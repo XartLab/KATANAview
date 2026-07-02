@@ -14,6 +14,9 @@ importers:
       lightweight-charts:
         specifier: ^5.2.0
         version: 5.2.0
+      lightweight-orderflow-charts:
+        specifier: ^0.2.0
+        version: 0.2.0(lightweight-charts@5.2.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       next:
         specifier: ^16.0.0
         version: 16.2.9(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -313,6 +316,19 @@ packages:
   lightweight-charts@5.2.0:
     resolution: {integrity: sha512-ey3Vas8UhV06ni+LT9TA1nEe4y8So4Mi6CL/oarNHFMyTktz/xy8e8+oh04Q//eO3t6etvFXgayz2fClyFQb5w==}
 
+  lightweight-orderflow-charts@0.2.0:
+    resolution: {integrity: sha512-p011x7cvBDeZztiwX/34PyiytahqXDwhsemz5/IHuSty5+KpC9tRA2GLu2KhTQ3COdWWBh1b6IJA4vd2kUMjKA==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      lightweight-charts: ^5.1.0
+      react: ^19.2.4
+      react-dom: ^19.2.4
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
   lit-element@4.2.2:
     resolution: {integrity: sha512-aFKhNToWxoyhkNDmWZwEva2SlQia+jfG0fjIWV//YeTaWrVnOxD89dPKfigCUspXFmjzOEUQpOkejH5Ly6sG0w==}
 
@@ -324,6 +340,11 @@ packages:
 
   loose-envify@1.4.0:
     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
+    hasBin: true
+
+  marked@18.0.5:
+    resolution: {integrity: sha512-S6GcvALHg6K4ohtu4E7x0a1AqhAjp6cV8KhLSyN9qVapnzJkusVBxZRcIU9AeYsbe6P1hKDusSbEOzGyyuce6w==}
+    engines: {node: '>= 20'}
     hasBin: true
 
   nanoid@3.3.12:
@@ -621,6 +642,14 @@ snapshots:
     dependencies:
       fancy-canvas: 2.1.0
 
+  lightweight-orderflow-charts@0.2.0(lightweight-charts@5.2.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7):
+    dependencies:
+      lightweight-charts: 5.2.0
+      marked: 18.0.5
+    optionalDependencies:
+      react: 19.2.7
+      react-dom: 19.2.7(react@19.2.7)
+
   lit-element@4.2.2:
     dependencies:
       '@lit-labs/ssr-dom-shim': 1.6.0
@@ -640,6 +669,8 @@ snapshots:
   loose-envify@1.4.0:
     dependencies:
       js-tokens: 4.0.0
+
+  marked@18.0.5: {}
 
   nanoid@3.3.12: {}
 
