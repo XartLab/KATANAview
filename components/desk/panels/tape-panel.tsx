@@ -25,11 +25,17 @@ export function TapePanel({ params }: PanelComponentProps) {
     setPrints([])
     const unsub = source.subscribe({ channel: 'trades', symbol }, (msg) => {
       setPrints((prev) => {
-        if (!seededRef.current) {
-          seededRef.current = true
-          return msg.prints.slice(0, 60)
+        const base = seededRef.current ? prev : []
+        seededRef.current = true
+        // 合并并按 id 去重（快照与实时流可能重叠，StrictMode 也可能重复投递）
+        const seen = new Set<string>()
+        const merged: TradePrint[] = []
+        for (const p of [...msg.prints, ...base]) {
+          if (seen.has(p.id)) continue
+          seen.add(p.id)
+          merged.push(p)
         }
-        return [...msg.prints, ...prev].slice(0, 60)
+        return merged.slice(0, 60)
       })
     })
     return unsub

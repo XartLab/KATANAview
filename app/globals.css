@@ -1,7 +1,9 @@
 /* Material Web typescale utility classes (.md-typescale-*) */
 @import '@material/web/typography/md-typescale-styles.css';
-/* react-grid-layout 拖拽/缩放样式 */
-@import 'react-grid-layout/css/styles.css';
+/* dockview 停靠系统基础样式 */
+@import 'dockview-react/dist/styles/dockview.css';
+/* KD Desk 工作站样式 */
+@import './desk.css';
 
 /*
  * Terminal theme — Material 3 token schemes tuned to a classic
