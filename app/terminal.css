@@ -1,0 +1,550 @@
+/* ===== 终端整体布局 ===== */
+
+.terminal {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--md-sys-color-background);
+}
+
+/* ===== 顶部命令栏 ===== */
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 2px solid var(--md-sys-color-primary);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.brand-block {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  padding: 2px 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.brand-text {
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.12em;
+}
+
+.command-field-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 200px;
+  max-width: 560px;
+}
+
+.command-field {
+  width: 100%;
+  --md-outlined-text-field-container-shape: 4px;
+  --md-outlined-text-field-top-space: 6px;
+  --md-outlined-text-field-bottom-space: 6px;
+  --md-outlined-text-field-input-text-color: var(--md-sys-color-primary);
+  --md-outlined-text-field-focus-input-text-color: var(--md-sys-color-primary);
+  --md-outlined-text-field-hover-input-text-color: var(--md-sys-color-primary);
+  --md-outlined-text-field-leading-icon-color: var(--md-sys-color-primary);
+}
+
+.fkeys {
+  display: flex;
+  gap: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.fkeys b {
+  color: var(--md-sys-color-primary);
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.command-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.clock {
+  color: var(--md-sys-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 指数跑马灯 ===== */
+
+.ticker-tape {
+  overflow: hidden;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding: 6px 0;
+}
+
+.tape-track {
+  display: flex;
+  width: max-content;
+  animation: tape-scroll 45s linear infinite;
+}
+
+.ticker-tape:hover .tape-track {
+  animation-play-state: paused;
+}
+
+@keyframes tape-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.tape-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tape-name {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.tape-price {
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ===== 主工作区网格 ===== */
+
+.terminal-main {
+  display: grid;
+  grid-template-columns: minmax(320px, 24%) 1fr minmax(300px, 24%);
+  gap: 8px;
+  padding: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ===== 面板通用 ===== */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  flex-shrink: 0;
+}
+
+.panel-header md-icon {
+  color: var(--md-sys-color-primary);
+  font-size: 18px;
+  --md-icon-size: 18px;
+}
+
+.panel-header h2 {
+  margin: 0;
+  color: var(--md-sys-color-primary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.panel-header-hint {
+  margin-left: auto;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ===== 涨跌颜色 ===== */
+
+.value-up {
+  color: var(--md-sys-color-tertiary);
+}
+
+.value-down {
+  color: var(--md-sys-color-error);
+}
+
+/* ===== 自选股表格 ===== */
+
+.watchlist-scroll {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th {
+  text-align: left;
+  color: var(--md-sys-color-on-surface-variant);
+  position: sticky;
+  top: 0;
+  background: var(--md-sys-color-surface-container-low);
+  z-index: 1;
+}
+
+.data-table td,
+.data-table th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.data-table .num {
+  text-align: right;
+}
+
+.watchlist-table tbody tr {
+  cursor: pointer;
+}
+
+.watchlist-table tbody tr:hover td {
+  background: var(--md-sys-color-surface-container);
+}
+
+.watchlist-table tbody tr:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.watchlist-table tr.row-selected td {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.cell-symbol {
+  display: block;
+  color: var(--md-sys-color-primary);
+}
+
+.row-selected .cell-symbol {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.cell-name {
+  display: block;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.cell-change,
+.cell-pct {
+  display: block;
+}
+
+.cell-volume {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.cell-price {
+  display: inline-block;
+  padding: 1px 4px;
+}
+
+@keyframes flash-up-anim {
+  0% {
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes flash-down-anim {
+  0% {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.flash-up {
+  animation: flash-up-anim 0.9s ease-out;
+}
+
+.flash-down {
+  animation: flash-down-anim 0.9s ease-out;
+}
+
+/* ===== 图表面板 ===== */
+
+.panel-chart {
+  min-width: 0;
+}
+
+.quote-strip {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px 4px;
+}
+
+.quote-price-block {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-last {
+  margin: 0;
+}
+
+.quote-stats {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quote-stats dt {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.quote-stats dd {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+.chart-tabs {
+  flex-shrink: 0;
+  --md-secondary-tab-container-color: transparent;
+}
+
+.chart-area {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  padding: 8px 16px 12px 8px;
+  gap: 4px;
+}
+
+.chart-y-labels {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-svg-wrap {
+  grid-row: 1;
+  grid-column: 2;
+  min-height: 160px;
+  position: relative;
+}
+
+.chart-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.chart-gridline {
+  stroke: var(--md-sys-color-outline-variant);
+  stroke-width: 1;
+  stroke-dasharray: 4 6;
+}
+
+.chart-line-up {
+  stroke: var(--md-sys-color-tertiary);
+  stroke-width: 1.8;
+}
+
+.chart-line-down {
+  stroke: var(--md-sys-color-error);
+  stroke-width: 1.8;
+}
+
+.chart-lastline {
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+
+.chart-x-labels {
+  grid-row: 2;
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ===== 新闻面板 ===== */
+
+.news-scroll {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.news-list {
+  --md-list-container-color: transparent;
+  padding: 0;
+}
+
+.news-headline {
+  color: var(--md-sys-color-on-surface);
+}
+
+.news-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 2px;
+}
+
+.news-tag {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+/* ===== 底部状态栏 ===== */
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: var(--md-sys-color-surface-container);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--md-sys-color-tertiary);
+  animation: pulse 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.status-message {
+  color: var(--md-sys-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-right {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ===== 响应式（M3 断点：compact <600 / medium 600–839 / expanded ≥840） ===== */
+
+@media (max-width: 1199px) {
+  .terminal-main {
+    grid-template-columns: minmax(300px, 38%) 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(200px, 40%);
+  }
+
+  .panel-news {
+    grid-column: 1 / -1;
+  }
+
+  .fkeys {
+    display: none;
+  }
+}
+
+@media (max-width: 839px) {
+  .terminal {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .terminal-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel {
+    min-height: 280px;
+    max-height: 60vh;
+  }
+
+  .quote-stats {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 599px) {
+  .command-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .command-field-wrap {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .brand-text {
+    display: none;
+  }
+}

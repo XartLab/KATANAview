@@ -1,0 +1,191 @@
+// 模拟市场数据 + 确定性随机序列（SSR 与客户端首次渲染一致）
+
+export type Quote = {
+  symbol: string
+  name: string
+  market: string
+  price: number
+  prevClose: number
+  open: number
+  high: number
+  low: number
+  volume: number
+}
+
+export type IndexQuote = {
+  symbol: string
+  name: string
+  price: number
+  changePct: number
+}
+
+export type NewsItem = {
+  id: string
+  headline: string
+  source: string
+  time: string
+  tag: string
+}
+
+export type Timeframe = '1D' | '5D' | '1M' | '1Y'
+
+/* ---------- 种子随机数 ---------- */
+
+function hashSeed(str: string): number {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+export function mulberry32(seed: number) {
+  let a = seed
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/* ---------- 自选股 ---------- */
+
+export const INITIAL_QUOTES: Quote[] = [
+  { symbol: 'AAPL', name: '苹果', market: 'NASDAQ', price: 228.44, prevClose: 226.1, open: 226.8, high: 229.3, low: 225.9, volume: 48_213_000 },
+  { symbol: 'NVDA', name: '英伟达', market: 'NASDAQ', price: 142.72, prevClose: 139.9, open: 140.2, high: 143.6, low: 139.5, volume: 195_640_000 },
+  { symbol: 'MSFT', name: '微软', market: 'NASDAQ', price: 448.13, prevClose: 450.6, open: 450.1, high: 451.2, low: 446.7, volume: 17_890_000 },
+  { symbol: 'TSLA', name: '特斯拉', market: 'NASDAQ', price: 262.35, prevClose: 254.7, open: 255.5, high: 264.8, low: 253.9, volume: 88_450_000 },
+  { symbol: 'AMZN', name: '亚马逊', market: 'NASDAQ', price: 197.61, prevClose: 199.2, open: 198.9, high: 199.6, low: 196.8, volume: 31_270_000 },
+  { symbol: 'META', name: 'Meta 平台', market: 'NASDAQ', price: 583.4, prevClose: 577.2, open: 578.0, high: 585.9, low: 575.6, volume: 12_340_000 },
+  { symbol: 'GOOGL', name: '谷歌 A', market: 'NASDAQ', price: 178.92, prevClose: 180.4, open: 180.1, high: 180.8, low: 178.2, volume: 21_560_000 },
+  { symbol: 'JPM', name: '摩根大通', market: 'NYSE', price: 211.85, prevClose: 209.3, open: 209.8, high: 212.4, low: 209.1, volume: 8_920_000 },
+  { symbol: '0700.HK', name: '腾讯控股', market: 'HKEX', price: 384.6, prevClose: 379.8, open: 380.4, high: 386.2, low: 379.0, volume: 15_670_000 },
+  { symbol: '9988.HK', name: '阿里巴巴', market: 'HKEX', price: 82.35, prevClose: 83.5, open: 83.2, high: 83.8, low: 81.9, volume: 42_180_000 },
+  { symbol: '600519.SS', name: '贵州茅台', market: 'SSE', price: 1462.0, prevClose: 1448.9, open: 1450.0, high: 1468.8, low: 1446.5, volume: 2_860_000 },
+  { symbol: '300750.SZ', name: '宁德时代', market: 'SZSE', price: 248.9, prevClose: 252.3, open: 251.8, high: 252.6, low: 247.4, volume: 18_940_000 },
+]
+
+/* ---------- 全球指数 / 大宗商品 ---------- */
+
+export const INITIAL_INDICES: IndexQuote[] = [
+  { symbol: 'SPX', name: '标普500', price: 6032.38, changePct: 0.56 },
+  { symbol: 'NDX', name: '纳斯达克100', price: 21491.3, changePct: 0.83 },
+  { symbol: 'INDU', name: '道琼斯', price: 44910.65, changePct: 0.42 },
+  { symbol: 'HSI', name: '恒生指数', price: 19424.51, changePct: -0.31 },
+  { symbol: 'SHCOMP', name: '上证综指', price: 3364.02, changePct: 0.93 },
+  { symbol: 'NKY', name: '日经225', price: 38208.03, changePct: -0.37 },
+  { symbol: 'UKX', name: '富时100', price: 8287.3, changePct: 0.07 },
+  { symbol: 'DAX', name: '德国DAX', price: 19626.45, changePct: 1.03 },
+  { symbol: 'DXY', name: '美元指数', price: 105.74, changePct: -0.06 },
+  { symbol: 'CL1', name: 'WTI原油', price: 68.72, changePct: -0.68 },
+  { symbol: 'XAU', name: '现货黄金', price: 2643.15, changePct: 0.34 },
+  { symbol: 'BTC', name: '比特币', price: 96412.5, changePct: 2.14 },
+  { symbol: 'USGG10YR', name: '美债10年', price: 4.192, changePct: -0.55 },
+]
+
+/* ---------- 新闻 ---------- */
+
+export const INITIAL_NEWS: NewsItem[] = [
+  { id: 'n1', headline: '美联储官员暗示 12 月可能再度降息，市场押注概率升至 78%', source: '路透', time: '09:42', tag: '宏观' },
+  { id: 'n2', headline: '英伟达新一代 AI 芯片供不应求，多家云厂商追加百亿美元订单', source: '彭博', time: '09:31', tag: '科技' },
+  { id: 'n3', headline: '央行开展 5000 亿元 MLF 操作，利率维持不变', source: '新华社', time: '09:15', tag: '宏观' },
+  { id: 'n4', headline: 'OPEC+ 同意将减产计划延长至明年一季度，油价短线拉升', source: '路透', time: '08:58', tag: '能源' },
+  { id: 'n5', headline: '腾讯季度营收超预期，游戏业务同比增长 12.6%', source: '财新', time: '08:47', tag: '财报' },
+  { id: 'n6', headline: '日元兑美元跌破 155 关口，日本财务省官员发出干预警告', source: '彭博', time: '08:32', tag: '外汇' },
+  { id: 'n7', headline: '特斯拉上海工厂产能扩建获批，年产能将提升至 110 万辆', source: '第一财经', time: '08:20', tag: '汽车' },
+  { id: 'n8', headline: '比特币突破 96000 美元创历史新高，加密货币总市值超 3.4 万亿', source: 'CoinDesk', time: '08:05', tag: '加密' },
+]
+
+export const NEWS_POOL: Omit<NewsItem, 'id' | 'time'>[] = [
+  { headline: '苹果据悉正与多家 AI 初创公司洽谈合作，加速 Siri 升级', source: '彭博', tag: '科技' },
+  { headline: '沪深两市成交额突破 1.8 万亿元，创近三个月新高', source: '证券时报', tag: 'A股' },
+  { headline: '欧洲央行管委：通胀回落趋势确立，进一步宽松空间打开', source: '路透', tag: '宏观' },
+  { headline: '贵州茅台披露分红方案，年度派息率提升至 75%', source: '财新', tag: '财报' },
+  { headline: '美国 11 月非农就业前瞻：市场预期新增 20 万，失业率持平', source: '彭博', tag: '数据' },
+  { headline: '宁德时代与欧洲车企签署十年期电池供应协议', source: '第一财经', tag: '汽车' },
+  { headline: '黄金 ETF 持仓量连续五周攀升，避险需求持续升温', source: '路透', tag: '商品' },
+  { headline: '港交所拟下调股票交易印花税，提振市场流动性', source: '信报', tag: '港股' },
+  { headline: '微软宣布追加 300 亿美元数据中心投资，聚焦 AI 基础设施', source: '彭博', tag: '科技' },
+  { headline: '人民币中间价调升 120 个基点，报 7.2214', source: '新华社', tag: '外汇' },
+]
+
+/* ---------- 序列生成与跳动 ---------- */
+
+const TIMEFRAME_POINTS: Record<Timeframe, number> = {
+  '1D': 120,
+  '5D': 150,
+  '1M': 132,
+  '1Y': 156,
+}
+
+const TIMEFRAME_VOL: Record<Timeframe, number> = {
+  '1D': 0.0018,
+  '5D': 0.004,
+  '1M': 0.009,
+  '1Y': 0.022,
+}
+
+export function generateSeries(
+  symbol: string,
+  timeframe: Timeframe,
+  endPrice: number,
+): number[] {
+  const points = TIMEFRAME_POINTS[timeframe]
+  const vol = TIMEFRAME_VOL[timeframe]
+  const rand = mulberry32(hashSeed(symbol + timeframe))
+  // 反向随机游走：从当前价往回推
+  const series: number[] = new Array(points)
+  series[points - 1] = endPrice
+  for (let i = points - 2; i >= 0; i--) {
+    const drift = (rand() - 0.5) * 2 * vol
+    series[i] = series[i + 1] / (1 + drift)
+  }
+  return series
+}
+
+export function tickQuote(q: Quote): Quote {
+  const drift = (Math.random() - 0.5) * 0.0035
+  const price = Math.max(0.01, q.price * (1 + drift))
+  return {
+    ...q,
+    price,
+    high: Math.max(q.high, price),
+    low: Math.min(q.low, price),
+    volume: q.volume + Math.floor(Math.random() * 60_000),
+  }
+}
+
+export function tickIndex(ix: IndexQuote): IndexQuote {
+  const drift = (Math.random() - 0.5) * 0.0012
+  const price = ix.price * (1 + drift)
+  return {
+    ...ix,
+    price,
+    changePct: ix.changePct + drift * 100,
+  }
+}
+
+/* ---------- 格式化 ---------- */
+
+export function fmtPrice(v: number): string {
+  if (v >= 10000) return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (v >= 100) return v.toFixed(2)
+  return v.toFixed(v >= 10 ? 2 : 3)
+}
+
+export function fmtVolume(v: number): string {
+  if (v >= 100_000_000) return (v / 100_000_000).toFixed(2) + '亿'
+  if (v >= 10_000) return (v / 10_000).toFixed(0) + '万'
+  return String(v)
+}
+
+export function fmtChange(v: number): string {
+  return (v >= 0 ? '+' : '') + v.toFixed(2)
+}
+
+export function fmtPct(v: number): string {
+  return (v >= 0 ? '+' : '') + v.toFixed(2) + '%'
+}

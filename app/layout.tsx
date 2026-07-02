@@ -1,25 +1,25 @@
 import type { Metadata, Viewport } from 'next'
-import { Roboto } from 'next/font/google'
+import { Roboto_Mono } from 'next/font/google'
 import { MaterialWebLoader } from '@/components/material-web-loader'
 import './globals.css'
 
-const roboto = Roboto({
-  weight: ['300', '400', '500', '700'],
+const robotoMono = Roboto_Mono({
+  weight: ['400', '500', '700'],
   subsets: ['latin'],
-  variable: '--font-roboto',
+  variable: '--font-roboto-mono',
   display: 'swap',
 })
 
 export const metadata: Metadata = {
-  title: 'Material 3 Starter',
+  title: 'MKT 终端 — 金融市场工作站',
   description:
-    "A starter app built with Material Web (@material/web), Google's Material Design 3 web components.",
+    '彭博风格的金融终端：实时行情、K线图表、全球指数与财经资讯，一屏尽览。',
 }
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fef7ff' },
-    { media: '(prefers-color-scheme: dark)', color: '#141218' },
+    { media: '(prefers-color-scheme: light)', color: '#fff8f2' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0804' },
   ],
 }
 
@@ -27,7 +27,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={roboto.variable} suppressHydrationWarning>
+    <html lang="zh-CN" className={robotoMono.variable} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -40,10 +40,10 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
           rel="stylesheet"
         />
-        {/* Apply stored theme before first paint to avoid a flash */}
+        {/* Terminal defaults to dark; apply stored theme before first paint */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+            __html: `try{if(localStorage.getItem("theme")!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}`,
           }}
         />
       </head>
