@@ -220,21 +220,32 @@ export function advanceFootprintBar(
   seed: number,
 ): FootprintBar {
   const rand = mulberry32(seed)
-  const p = alignToTick(price, tick)
+  let p = alignToTick(price, tick)
+  // 钳制单次推进步长（≤3 tick），防止模拟报价跳变把 bar 拉成贯穿全图的长柱
+  const maxStep = 3 * tick
+  if (p - bar.close > maxStep) p = alignToTick(bar.close + maxStep, tick)
+  else if (bar.close - p > maxStep) p = alignToTick(bar.close - maxStep, tick)
   const buy = p >= bar.close // 价升视为主动买
+  const from = bar.close
   bar.high = Math.max(bar.high, p)
   bar.low = Math.min(bar.low, p)
   bar.close = p
 
-  let lv = bar.levels.find((l) => Math.abs(l.price - p) < tick / 2)
-  if (!lv) {
-    lv = { price: p, bidVolume: 0, askVolume: 0 }
-    bar.levels.push(lv)
-    bar.levels.sort((a, b) => b.price - a.price)
+  // 从原 close 扫到新价，途经的每个价位都记量（模拟吃单扫档），不留空档
+  const steps = Math.max(1, Math.round(Math.abs(p - from) / tick))
+  const dir = p >= from ? 1 : -1
+  for (let i = 1; i <= steps; i++) {
+    const lp = alignToTick(from + dir * i * tick, tick)
+    let lv = bar.levels.find((l) => Math.abs(l.price - lp) < tick / 2)
+    if (!lv) {
+      lv = { price: lp, bidVolume: 0, askVolume: 0 }
+      bar.levels.push(lv)
+      bar.levels.sort((a, b) => b.price - a.price)
+    }
+    const size = 1 + Math.floor(rand() * 18)
+    if (buy) lv.askVolume += size
+    else lv.bidVolume += size
   }
-  const size = 1 + Math.floor(rand() * 18)
-  if (buy) lv.askVolume += size
-  else lv.bidVolume += size
   return summarizeFootprintBar(bar)
 }
 
