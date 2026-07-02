@@ -1,18 +1,28 @@
 'use client'
 
 import type { NewsItem } from '@/lib/market-data'
+import { newsSentiment, SENTIMENT_LABEL } from '@/lib/terminal-data'
+import { PanelShell } from './panel-shell'
 
-export function NewsFeed({ news }: { news: NewsItem[] }) {
+export function NewsFeed({
+  news,
+  onClose,
+}: {
+  news: NewsItem[]
+  onClose?: () => void
+}) {
   return (
-    <section id="panel-news" className="panel panel-news" aria-label="财经资讯">
-      <header className="panel-header">
-        <md-icon aria-hidden="true">newspaper</md-icon>
-        <h2 className="md-typescale-label-large">资讯 NEWS</h2>
-        <span className="panel-header-hint md-typescale-label-small">滚动更新</span>
-      </header>
-      <div className="news-scroll">
-        <md-list class="news-list" aria-label="新闻列表">
-          {news.map((item, i) => (
+    <PanelShell
+      icon="newspaper"
+      title="资讯 NEWS"
+      hint="AI 情绪 · 滚动更新"
+      onClose={onClose}
+      bodyClassName="news-scroll"
+    >
+      <md-list class="news-list" aria-label="新闻列表">
+        {news.map((item, i) => {
+          const s = newsSentiment(item.headline)
+          return (
             <div key={item.id}>
               {i > 0 && <md-divider />}
               <md-list-item type="button" class="news-item">
@@ -20,6 +30,9 @@ export function NewsFeed({ news }: { news: NewsItem[] }) {
                   {item.headline}
                 </div>
                 <div slot="supporting-text" className="news-meta">
+                  <span className={`news-sentiment sentiment-${s}`}>
+                    {SENTIMENT_LABEL[s]}
+                  </span>
                   <span className="news-tag">{item.tag}</span>
                   <span>{item.source}</span>
                   <span>·</span>
@@ -27,9 +40,9 @@ export function NewsFeed({ news }: { news: NewsItem[] }) {
                 </div>
               </md-list-item>
             </div>
-          ))}
-        </md-list>
-      </div>
-    </section>
+          )
+        })}
+      </md-list>
+    </PanelShell>
   )
 }

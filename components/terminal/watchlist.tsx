@@ -8,15 +8,18 @@ import {
   fmtVolume,
   type Quote,
 } from '@/lib/market-data'
+import { PanelShell } from './panel-shell'
 
 export function Watchlist({
   quotes,
   selected,
   onSelect,
+  onClose,
 }: {
   quotes: Quote[]
   selected: string
   onSelect: (symbol: string) => void
+  onClose?: () => void
 }) {
   // 记录上一轮价格，用于闪烁方向
   const prevRef = useRef<Record<string, number>>({})
@@ -33,19 +36,13 @@ export function Watchlist({
   }
 
   return (
-    <section
-      id="panel-watchlist"
-      className="panel panel-watchlist"
-      aria-label="自选股"
+    <PanelShell
+      icon="format_list_bulleted"
+      title="自选股 WL"
+      hint={`${quotes.length} 只`}
+      onClose={onClose}
+      bodyClassName="watchlist-scroll"
     >
-      <header className="panel-header">
-        <md-icon aria-hidden="true">format_list_bulleted</md-icon>
-        <h2 className="md-typescale-label-large">自选股 WL</h2>
-        <span className="panel-header-hint md-typescale-label-small">
-          {quotes.length} 只
-        </span>
-      </header>
-      <div className="watchlist-scroll">
         <table className="data-table watchlist-table">
           <thead>
             <tr className="md-typescale-label-medium">
@@ -111,7 +108,6 @@ export function Watchlist({
             })}
           </tbody>
         </table>
-      </div>
-    </section>
+    </PanelShell>
   )
 }

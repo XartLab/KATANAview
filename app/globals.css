@@ -1,5 +1,7 @@
 /* Material Web typescale utility classes (.md-typescale-*) */
 @import '@material/web/typography/md-typescale-styles.css';
+/* react-grid-layout 拖拽/缩放样式 */
+@import 'react-grid-layout/css/styles.css';
 
 /*
  * Terminal theme — Material 3 token schemes tuned to a classic

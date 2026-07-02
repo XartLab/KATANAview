@@ -17,6 +17,7 @@ import {
   type Quote,
   type Timeframe,
 } from '@/lib/market-data'
+import { PanelShell } from './panel-shell'
 
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
 
@@ -43,7 +44,13 @@ function toSeries(candles: Candle[]): CandlestickData[] {
   }))
 }
 
-export function PriceChart({ quote }: { quote: Quote }) {
+export function PriceChart({
+  quote,
+  onClose,
+}: {
+  quote: Quote
+  onClose?: () => void
+}) {
   const [tfIndex, setTfIndex] = useState(0)
   const timeframe = TIMEFRAMES[tfIndex]
 
@@ -167,17 +174,13 @@ export function PriceChart({ quote }: { quote: Quote }) {
   const trendClass = up ? 'value-up' : 'value-down'
 
   return (
-    <section className="panel panel-chart" aria-label="价格图表">
-      <header className="panel-header">
-        <md-icon aria-hidden="true">candlestick_chart</md-icon>
-        <h2 className="md-typescale-label-large">
-          {quote.symbol} · {quote.name}
-        </h2>
-        <span className="panel-header-hint md-typescale-label-small">
-          {quote.market}
-        </span>
-      </header>
-
+    <PanelShell
+      icon="candlestick_chart"
+      title={`${quote.symbol} · ${quote.name}`}
+      hint={quote.market}
+      onClose={onClose}
+      bodyClassName="chart-body"
+    >
       <div className="quote-strip">
         <div className="quote-price-block">
           <span className={`quote-last md-typescale-headline-medium ${trendClass}`}>
@@ -223,6 +226,6 @@ export function PriceChart({ quote }: { quote: Quote }) {
           aria-label={`${quote.name} ${timeframe} K线走势图`}
         />
       </div>
-    </section>
+    </PanelShell>
   )
 }

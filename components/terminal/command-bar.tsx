@@ -1,15 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ThemeSelector } from '@/components/theme-selector'
+import { PANEL_META, type PanelType } from './dashboard'
 
 export function CommandBar({
   onCommand,
+  onAddPanel,
+  onReset,
 }: {
   onCommand: (cmd: string) => void
+  onAddPanel: (type: PanelType) => void
+  onReset: () => void
 }) {
   const [value, setValue] = useState('')
   const [clock, setClock] = useState('--:--:--')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const anchorId = useRef(`add-panel-anchor`)
 
   useEffect(() => {
     const update = () => {
@@ -31,6 +38,8 @@ export function CommandBar({
     setValue('')
   }
 
+  const panelTypes = Object.keys(PANEL_META) as PanelType[]
+
   return (
     <header className="command-bar">
       <div className="brand" aria-label="MKT 终端">
@@ -41,7 +50,7 @@ export function CommandBar({
         <md-outlined-text-field
           class="command-field"
           aria-label="命令行"
-          placeholder="输入命令，如 NVDA GO / NEWS / HELP"
+          placeholder="输入命令，如 NVDA GO / SCR / AI / HELP"
           value={value}
           oninput={(e: Event) =>
             setValue((e.target as HTMLInputElement).value)
@@ -58,13 +67,43 @@ export function CommandBar({
           <md-icon>keyboard_return</md-icon>
         </md-icon-button>
       </div>
-      <div className="fkeys md-typescale-label-small" aria-hidden="true">
-        <span><b>F8</b> 股票</span>
-        <span><b>F9</b> 债券</span>
-        <span><b>F10</b> 外汇</span>
-        <span><b>F11</b> 商品</span>
-      </div>
       <div className="command-bar-right">
+        <div className="add-panel-wrap">
+          <md-filled-tonal-button
+            id={anchorId.current}
+            class="add-panel-btn"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <md-icon slot="icon">add</md-icon>
+            面板
+          </md-filled-tonal-button>
+          <md-menu
+            anchor={anchorId.current}
+            open={menuOpen || undefined}
+            onclosed={() => setMenuOpen(false)}
+            positioning="fixed"
+          >
+            {panelTypes.map((t) => (
+              <md-menu-item
+                key={t}
+                onclick={() => {
+                  onAddPanel(t)
+                  setMenuOpen(false)
+                }}
+              >
+                <md-icon slot="start">{PANEL_META[t].icon}</md-icon>
+                <div slot="headline">{PANEL_META[t].label}</div>
+              </md-menu-item>
+            ))}
+          </md-menu>
+        </div>
+        <md-icon-button
+          aria-label="重置布局"
+          title="重置布局"
+          onClick={onReset}
+        >
+          <md-icon>restart_alt</md-icon>
+        </md-icon-button>
         <time className="clock md-typescale-label-large" aria-label="当前时间">
           {clock}
         </time>
