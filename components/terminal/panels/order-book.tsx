@@ -6,20 +6,43 @@ import {
   alignToTick,
   inferTick,
   seedProfile,
-  seedSizes,
-  walkSizes,
+  seedDomLevels,
+  walkDomLevels,
+  type DomLevel,
 } from '@/lib/orderflow-data'
 import { PanelShell } from '../panel-shell'
 
-const LEVELS = 11 // 每侧档位数
+// 每侧档位数（ATAS 默认通常显示 15-20 档）
+const LEVELS = 14
 
-type Row = {
+type DomRow = {
   key: string
   side: 'ask' | 'bid'
   price: number
-  size: number
+  ask: DomLevel   // ask 侧数据（卖方挂单）
+  bid: DomLevel   // bid 侧数据（买方挂单）
   profile: number
-  best: boolean
+  isBest: boolean
+}
+
+function fmtChg(n: number): string {
+  if (n === 0) return ''
+  return (n > 0 ? '+' : '') + n.toLocaleString('en-US')
+}
+
+function fmtK(n: number): string {
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M'
+  if (n >= 1000) return (n / 1000).toFixed(0) + 'K'
+  return String(n)
+}
+
+function hash(str: string): number {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
 }
 
 export function OrderBookPanel({
@@ -30,13 +53,14 @@ export function OrderBookPanel({
   onClose?: () => void
 }) {
   const tick = inferTick(quote.price)
-  const [askSizes, setAskSizes] = useState<number[]>(() =>
-    seedSizes(quote.symbol + ':ask', LEVELS),
+  const decimals = tick < 0.01 ? 3 : tick < 1 ? 2 : 0
+
+  const [askLevels, setAskLevels] = useState<DomLevel[]>(() =>
+    seedDomLevels(quote.symbol + ':ask', LEVELS),
   )
-  const [bidSizes, setBidSizes] = useState<number[]>(() =>
-    seedSizes(quote.symbol + ':bid', LEVELS),
+  const [bidLevels, setBidLevels] = useState<DomLevel[]>(() =>
+    seedDomLevels(quote.symbol + ':bid', LEVELS),
   )
-  // 全阶梯的成交量分布（asks + bids 共 2*LEVELS 行，index 0 = 最高价）
   const profile = useMemo(
     () => seedProfile(quote.symbol, LEVELS * 2),
     [quote.symbol],
@@ -45,140 +69,171 @@ export function OrderBookPanel({
   const symRef = useRef(quote.symbol)
   const stepRef = useRef(0)
 
-  // 切换标的时重置阶梯
+  // 切换标的时重置
   useEffect(() => {
     if (symRef.current !== quote.symbol) {
       symRef.current = quote.symbol
-      setAskSizes(seedSizes(quote.symbol + ':ask', LEVELS))
-      setBidSizes(seedSizes(quote.symbol + ':bid', LEVELS))
+      setAskLevels(seedDomLevels(quote.symbol + ':ask', LEVELS))
+      setBidLevels(seedDomLevels(quote.symbol + ':bid', LEVELS))
       setLastTrade(null)
+      stepRef.current = 0
     }
   }, [quote.symbol])
 
-  // 挂单侵蚀/补充 + 模拟最新成交打在盘口
+  // 实时推进：挂单走量 + 模拟最新成交
   useEffect(() => {
     const id = setInterval(() => {
       stepRef.current += 1
       const s = stepRef.current
-      setAskSizes((a) => walkSizes(a, (hash(quote.symbol) ^ (s * 40503)) >>> 0))
-      setBidSizes((b) => walkSizes(b, (hash(quote.symbol) ^ (s * 19349)) >>> 0))
+      setAskLevels((a) => walkDomLevels(a, (hash(quote.symbol) ^ (s * 40503)) >>> 0, 'ask'))
+      setBidLevels((b) => walkDomLevels(b, (hash(quote.symbol) ^ (s * 19349)) >>> 0, 'bid'))
       const base = alignToTick(quote.price, tick)
       const buy = Math.random() < 0.5
       setLastTrade({ price: buy ? base + tick : base, side: buy ? 'buy' : 'sell' })
-    }, 550)
+    }, 400)
     return () => clearInterval(id)
   }, [quote.symbol, quote.price, tick])
 
-  const { rows, maxSize, maxProfile, spread, imbalance } = useMemo(() => {
+  const { rows, maxAskSize, maxBidSize, maxProfile, spread, imbalance } = useMemo(() => {
     const base = alignToTick(quote.price, tick)
-    const decimals = tick < 0.01 ? 3 : tick < 1 ? 2 : 0
     const round = (p: number) => +p.toFixed(decimals)
 
-    const askRows: Row[] = []
-    for (let i = 0; i < LEVELS; i++) {
-      askRows.push({
+    // 每行同时携带 ask 侧和 bid 侧数据，按价格从高到低排列
+    // ask 档：卖方挂单（价格高于盘口，index 0 = 卖一，最靠近盘口）
+    // bid 档：买方挂单（价格低于等于盘口，index 0 = 买一）
+    const domRows: DomRow[] = []
+    for (let i = LEVELS - 1; i >= 0; i--) {
+      // ask 侧，从最远到最近（因为我们要最高价在最上面）
+      domRows.push({
         key: `ask-${i}`,
         side: 'ask',
         price: round(base + tick * (i + 1)),
-        size: askSizes[i] ?? 0,
+        ask: askLevels[i] ?? { size: 0, today: 0, chg: 0 },
+        bid: { size: 0, today: 0, chg: 0 },
         profile: profile[LEVELS - 1 - i] ?? 0,
-        best: i === 0,
+        isBest: i === 0,
       })
     }
-    const bidRows: Row[] = []
     for (let i = 0; i < LEVELS; i++) {
-      bidRows.push({
+      domRows.push({
         key: `bid-${i}`,
         side: 'bid',
         price: round(base - tick * i),
-        size: bidSizes[i] ?? 0,
+        ask: { size: 0, today: 0, chg: 0 },
+        bid: bidLevels[i] ?? { size: 0, today: 0, chg: 0 },
         profile: profile[LEVELS + i] ?? 0,
-        best: i === 0,
+        isBest: i === 0,
       })
     }
-    // 顶部为最高卖档 → 盘口 → 最低买档
-    const ordered = [...askRows].reverse().concat(bidRows)
-    const maxSize = Math.max(
-      1,
-      ...askSizes.slice(0, LEVELS),
-      ...bidSizes.slice(0, LEVELS),
-    )
+
+    const maxAskSize = Math.max(1, ...askLevels.map((l) => l.size))
+    const maxBidSize = Math.max(1, ...bidLevels.map((l) => l.size))
     const maxProfile = Math.max(1, ...profile)
-    const bidSum = bidSizes.reduce((x, y) => x + y, 0)
-    const askSum = askSizes.reduce((x, y) => x + y, 0)
-    const imbalance = bidSum / (bidSum + askSum) // 0..1，偏买
+    const bidSum = bidLevels.reduce((x, l) => x + l.size, 0)
+    const askSum = askLevels.reduce((x, l) => x + l.size, 0)
+
     return {
-      rows: ordered,
-      maxSize,
+      rows: domRows,
+      maxAskSize,
+      maxBidSize,
       maxProfile,
       spread: round(base + tick) - round(base),
-      imbalance,
+      imbalance: bidSum / (bidSum + askSum),
     }
-  }, [askSizes, bidSizes, profile, quote.price, tick])
+  }, [askLevels, bidLevels, profile, quote.price, tick, decimals])
 
-  const decimals = tick < 0.01 ? 3 : tick < 1 ? 2 : 0
+  const bidPct = (imbalance * 100).toFixed(0)
+  const askPct = ((1 - imbalance) * 100).toFixed(0)
 
   return (
     <PanelShell
       icon="reorder"
-      title="盘口深度 DOM"
+      title="市场深度 DOM"
       hint={quote.symbol}
       headerExtra={
-        <span className="dom-spread md-typescale-label-small" aria-label="买卖价差">
-          点差 {spread.toFixed(decimals)}
+        <span className="dom-spread md-typescale-label-small">
+          价差 {spread.toFixed(decimals)}
         </span>
       }
       onClose={onClose}
       bodyClassName="dom-body"
     >
+      {/* 列标题：对齐 ATAS 截图 Orders/Today/Price/Ask Chg/Buys/Bid Chg/分布 */}
       <div className="dom-head md-typescale-label-small" aria-hidden="true">
-        <span className="dom-col-bidsize">买量</span>
-        <span className="dom-col-depth">深度</span>
+        <span className="dom-col-orders">挂单</span>
+        <span className="dom-col-today">今日量</span>
+        <span className="dom-col-chg dom-col-chg-ask">变化</span>
         <span className="dom-col-price">价格</span>
-        <span className="dom-col-depth">深度</span>
-        <span className="dom-col-asksize">卖量</span>
-        <span className="dom-col-prof">分布</span>
+        <span className="dom-col-chg dom-col-chg-bid">变化</span>
+        <span className="dom-col-today">今日量</span>
+        <span className="dom-col-orders">挂单</span>
+        <span className="dom-col-dist">分布</span>
       </div>
 
-      <div className="dom-ladder" role="grid" aria-label={`${quote.symbol} 盘口阶梯`}>
+      <div className="dom-ladder" role="grid" aria-label={`${quote.symbol} 盘口深度`}>
         {rows.map((r, idx) => {
-          const prevSide = rows[idx - 1]?.side
-          const showSpread = prevSide === 'ask' && r.side === 'bid'
+          const prevRow = rows[idx - 1]
+          const showSpread = prevRow?.side === 'ask' && r.side === 'bid'
           const isLast = lastTrade && Math.abs(lastTrade.price - r.price) < tick / 2
-          const w = `${Math.min(100, (r.size / maxSize) * 100)}%`
-          const pw = `${Math.min(100, (r.profile / maxProfile) * 100)}%`
+          // 深度热度条宽度
+          const askBarW = r.side === 'ask'
+            ? `${Math.min(100, (r.ask.size / maxAskSize) * 100).toFixed(1)}%`
+            : '0%'
+          const bidBarW = r.side === 'bid'
+            ? `${Math.min(100, (r.bid.size / maxBidSize) * 100).toFixed(1)}%`
+            : '0%'
+          const profW = `${Math.min(100, (r.profile / maxProfile) * 100).toFixed(1)}%`
+
+          const chgAsk = r.side === 'ask' ? r.ask.chg : 0
+          const chgBid = r.side === 'bid' ? r.bid.chg : 0
+
           return (
-            <div key={r.key} role="row" style={{ display: 'contents' }}>
+            <div key={r.key}>
               {showSpread && (
-                <div className="dom-spread-row" role="row" aria-hidden="true">
-                  <span />
+                <div className="dom-spread-row" aria-hidden="true">
                   <span className="dom-spread-label md-typescale-label-small">
                     价差 {spread.toFixed(decimals)}
                   </span>
-                  <span />
                 </div>
               )}
               <div
-                className={`dom-row ${r.side === 'ask' ? 'is-ask' : 'is-bid'} ${
-                  r.best ? 'is-best' : ''
-                } ${isLast ? 'is-last' : ''}`}
+                className={[
+                  'dom-row',
+                  r.side === 'ask' ? 'is-ask' : 'is-bid',
+                  r.isBest ? 'is-best' : '',
+                  isLast ? 'is-last' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 role="row"
               >
-                {/* 买量 */}
-                <span className="dom-cell dom-bidsize num">
-                  {r.side === 'bid' ? r.size.toLocaleString('en-US') : ''}
-                </span>
-                {/* 买方深度条（右对齐，向价格生长） */}
-                <span className="dom-cell dom-depth dom-depth-bid">
-                  {r.side === 'bid' && (
-                    <span className="dom-bar dom-bar-bid" style={{ width: w }} />
+                {/* Ask 侧挂单量 — 深度条叠底 */}
+                <span className="dom-cell dom-col-orders dom-cell-ask">
+                  {r.side === 'ask' && (
+                    <>
+                      <span className="dom-depth-bar dom-depth-bar-ask" style={{ width: askBarW }} />
+                      <span className="dom-cell-val">{r.ask.size.toLocaleString('en-US')}</span>
+                    </>
                   )}
                 </span>
-                {/* 价格 */}
+
+                {/* Ask 今日量 */}
+                <span className="dom-cell dom-col-today dom-cell-ask">
+                  {r.side === 'ask' && (
+                    <span className="dom-cell-val dim">{fmtK(r.ask.today)}</span>
+                  )}
+                </span>
+
+                {/* Ask Chg */}
+                <span className={`dom-cell dom-col-chg dom-col-chg-ask ${chgAsk > 0 ? 'chg-pos' : chgAsk < 0 ? 'chg-neg' : ''}`}>
+                  {r.side === 'ask' && chgAsk !== 0 && (
+                    <span className="dom-cell-val">{fmtChg(chgAsk)}</span>
+                  )}
+                </span>
+
+                {/* 价格（中间锚点） */}
                 <span
-                  className={`dom-cell dom-price num ${
-                    r.side === 'ask' ? 'value-down' : 'value-up'
-                  }`}
+                  className={`dom-cell dom-col-price ${r.side === 'ask' ? 'value-down' : 'value-up'}`}
                 >
                   {fmtPrice(r.price)}
                   {isLast && (
@@ -188,19 +243,34 @@ export function OrderBookPanel({
                     />
                   )}
                 </span>
-                {/* 卖方深度条（左对齐，向价格生长） */}
-                <span className="dom-cell dom-depth dom-depth-ask">
-                  {r.side === 'ask' && (
-                    <span className="dom-bar dom-bar-ask" style={{ width: w }} />
+
+                {/* Bid Chg */}
+                <span className={`dom-cell dom-col-chg dom-col-chg-bid ${chgBid > 0 ? 'chg-pos' : chgBid < 0 ? 'chg-neg' : ''}`}>
+                  {r.side === 'bid' && chgBid !== 0 && (
+                    <span className="dom-cell-val">{fmtChg(chgBid)}</span>
                   )}
                 </span>
-                {/* 卖量 */}
-                <span className="dom-cell dom-asksize num">
-                  {r.side === 'ask' ? r.size.toLocaleString('en-US') : ''}
+
+                {/* Bid 今日量 */}
+                <span className="dom-cell dom-col-today dom-cell-bid">
+                  {r.side === 'bid' && (
+                    <span className="dom-cell-val dim">{fmtK(r.bid.today)}</span>
+                  )}
                 </span>
-                {/* 成交量分布 */}
-                <span className="dom-cell dom-prof">
-                  <span className="dom-prof-bar" style={{ width: pw }} />
+
+                {/* Bid 挂单量 — 深度条叠底 */}
+                <span className="dom-cell dom-col-orders dom-cell-bid">
+                  {r.side === 'bid' && (
+                    <>
+                      <span className="dom-depth-bar dom-depth-bar-bid" style={{ width: bidBarW }} />
+                      <span className="dom-cell-val">{r.bid.size.toLocaleString('en-US')}</span>
+                    </>
+                  )}
+                </span>
+
+                {/* 成交量分布直方图 */}
+                <span className="dom-cell dom-col-dist">
+                  <span className="dom-prof-bar" style={{ width: profW }} />
                 </span>
               </div>
             </div>
@@ -208,29 +278,14 @@ export function OrderBookPanel({
         })}
       </div>
 
-      {/* 买卖失衡条 */}
+      {/* 底部买卖失衡条 */}
       <div className="dom-imbalance" aria-label="买卖挂单失衡">
-        <span
-          className="dom-imb-bid"
-          style={{ width: `${(imbalance * 100).toFixed(1)}%` }}
-        />
-        <span
-          className="dom-imb-ask"
-          style={{ width: `${((1 - imbalance) * 100).toFixed(1)}%` }}
-        />
+        <span className="dom-imb-bid" style={{ width: `${bidPct}%` }} />
+        <span className="dom-imb-ask" style={{ width: `${askPct}%` }} />
         <span className="dom-imb-label md-typescale-label-small">
-          买 {(imbalance * 100).toFixed(0)}% · 卖 {((1 - imbalance) * 100).toFixed(0)}%
+          买 {bidPct}% · 卖 {askPct}%
         </span>
       </div>
     </PanelShell>
   )
-}
-
-function hash(str: string): number {
-  let h = 2166136261
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return h >>> 0
 }

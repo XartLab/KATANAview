@@ -34,21 +34,56 @@ export function alignToTick(price: number, tick: number): number {
   return Math.round(price / tick) * tick
 }
 
+export type DomLevel = {
+  size: number    // 当前挂单量
+  today: number   // 今日累计成交量（该价位）
+  chg: number     // 挂单变化（正=新增，负=撤单）
+}
+
+/**
+ * 生成某一侧 N 档的初始 DOM 层级数据：挂单越靠近盘口越厚；
+ * today 为钟形分布（价值区内高量）；chg 初始为 0。
+ */
+export function seedDomLevels(seedKey: string, levels: number): DomLevel[] {
+  const rand = mulberry32(hashSeed(seedKey))
+  const rand2 = mulberry32(hashSeed(seedKey + ':today'))
+  const base = 120 + Math.floor(rand() * 380)
+  const todayBase = 3000 + Math.floor(rand2() * 12000)
+  const out: DomLevel[] = new Array(levels)
+  for (let i = 0; i < levels; i++) {
+    const decay = Math.pow(0.86, i)
+    let size = base * decay * (0.45 + rand() * 1.1)
+    if (rand() < 0.14) size *= 2.6 + rand() * 2.4
+    const todayDecay = Math.pow(0.78, i)
+    const today = Math.max(1, Math.round(todayBase * todayDecay * (0.5 + rand2() * 1.2)))
+    out[i] = { size: Math.max(1, Math.round(size)), today, chg: 0 }
+  }
+  return out
+}
+
+/** 挂单量随机游走：推进 size，顺带更新 chg 和 today */
+export function walkDomLevels(levels: DomLevel[], seed: number, side: 'ask' | 'bid'): DomLevel[] {
+  const rand = mulberry32(seed)
+  return levels.map((lv) => {
+    const prevSize = lv.size
+    let nextSize = prevSize * (0.82 + rand() * 0.4)
+    if (rand() < 0.05) nextSize = 20 + rand() * 900
+    const size = Math.max(1, Math.round(nextSize))
+    const chg = size - prevSize
+    // 模拟成交：价格侧（ask=卖方）有时被小量吃掉加进 today
+    const traded = rand() < 0.35 ? Math.round(1 + rand() * 30) : 0
+    return { size, chg, today: lv.today + traded }
+  })
+}
+
+// ─── 兼容旧调用（DOM 外的 walkSizes/seedSizes）─────────────────────────────
+
 /**
  * 生成某一侧 N 档的初始挂单量：越靠近盘口越厚，向外衰减，并随机插入"大单墙"。
  * 返回整数手数数组，index 0 = 盘口第一档。
  */
 export function seedSizes(seedKey: string, levels: number): number[] {
-  const rand = mulberry32(hashSeed(seedKey))
-  const base = 120 + Math.floor(rand() * 380) // 该标的的基准挂单厚度
-  const out: number[] = new Array(levels)
-  for (let i = 0; i < levels; i++) {
-    const decay = Math.pow(0.86, i)
-    let size = base * decay * (0.45 + rand() * 1.1)
-    if (rand() < 0.14) size *= 2.6 + rand() * 2.4 // 大单墙
-    out[i] = Math.max(1, Math.round(size))
-  }
-  return out
+  return seedDomLevels(seedKey, levels).map((l) => l.size)
 }
 
 /** 挂单量随机游走：侵蚀/补充，偶发撤墙或新墙，保持整数与非负 */
@@ -56,7 +91,7 @@ export function walkSizes(sizes: number[], seed: number): number[] {
   const rand = mulberry32(seed)
   return sizes.map((s) => {
     let next = s * (0.82 + rand() * 0.4)
-    if (rand() < 0.05) next = 20 + rand() * 900 // 突发挂撤
+    if (rand() < 0.05) next = 20 + rand() * 900
     return Math.max(1, Math.round(next))
   })
 }
