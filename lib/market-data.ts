@@ -152,6 +152,7 @@ export type Candle = {
   high: number
   low: number
   close: number
+  volume: number
 }
 
 const TIMEFRAME_STEP_SEC: Record<Timeframe, number> = {
@@ -191,12 +192,17 @@ export function generateCandles(
     const wick = Math.max(Math.abs(close - open), close * vol) * (0.6 + rand())
     const high = Math.max(open, close) + wick * rand()
     const low = Math.min(open, close) - wick * rand()
+    // volume: higher on bigger moves, varied by random factor
+    const bodyPct = Math.abs(close - open) / close
+    const baseVol = 50_000 + rand() * 200_000
+    const volume = Math.round(baseVol * (1 + bodyPct * 8))
     candles[i] = {
       time: endTime - (points - 1 - i) * step,
       open: +open.toFixed(3),
       high: +high.toFixed(3),
       low: +low.toFixed(3),
       close: +close.toFixed(3),
+      volume,
     }
   }
   return candles
