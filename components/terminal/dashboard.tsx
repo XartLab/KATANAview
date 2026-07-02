@@ -1,0 +1,221 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import RGL, { WidthProvider, type Layout, type LayoutItem } from 'react-grid-layout/legacy'
+import type { IndexQuote, NewsItem, Quote } from '@/lib/market-data'
+import type { PredictionMarket } from '@/lib/terminal-data'
+import { Watchlist } from './watchlist'
+import { PriceChart } from './price-chart'
+import { NewsFeed } from './news-feed'
+import { ScreenerPanel } from './panels/screener'
+import { OptionChainPanel } from './panels/option-chain'
+import { AiAnalysisPanel } from './panels/ai-analysis'
+import { PredictionMarketsPanel } from './panels/prediction-markets'
+import { OrderTicketPanel } from './panels/order-ticket'
+import { AlertsPanel } from './panels/alerts'
+import { HeatmapPanel } from './panels/heatmap'
+
+const GridLayout = WidthProvider(RGL)
+
+export type PanelType =
+  | 'watchlist'
+  | 'chart'
+  | 'news'
+  | 'screener'
+  | 'options'
+  | 'ai'
+  | 'prediction'
+  | 'order'
+  | 'alerts'
+  | 'heatmap'
+
+export type PanelInstance = { id: string; type: PanelType }
+
+type PanelContext = {
+  quotes: Quote[]
+  indices: IndexQuote[]
+  news: NewsItem[]
+  predictions: PredictionMarket[]
+  selectedQuote: Quote
+  onSelect: (s: string) => void
+}
+
+export const PANEL_META: Record<
+  PanelType,
+  { label: string; icon: string; w: number; h: number; minW: number; minH: number }
+> = {
+  watchlist: { label: '自选股', icon: 'format_list_bulleted', w: 3, h: 13, minW: 2, minH: 6 },
+  chart: { label: 'K线图表', icon: 'candlestick_chart', w: 6, h: 13, minW: 3, minH: 8 },
+  news: { label: '资讯', icon: 'newspaper', w: 4, h: 9, minW: 2, minH: 6 },
+  screener: { label: '筛选器', icon: 'filter_alt', w: 4, h: 9, minW: 3, minH: 6 },
+  options: { label: '期权链', icon: 'account_tree', w: 5, h: 10, minW: 4, minH: 6 },
+  ai: { label: 'AI 分析', icon: 'neurology', w: 3, h: 13, minW: 3, minH: 8 },
+  prediction: { label: '预测市场', icon: 'casino', w: 3, h: 10, minW: 3, minH: 6 },
+  order: { label: '交易/持仓', icon: 'swap_horiz', w: 4, h: 10, minW: 3, minH: 8 },
+  alerts: { label: '告警', icon: 'notifications_active', w: 6, h: 7, minW: 3, minH: 4 },
+  heatmap: { label: '热力图', icon: 'grid_view', w: 4, h: 9, minW: 3, minH: 6 },
+}
+
+export const DEFAULT_PANELS: PanelInstance[] = [
+  { id: 'watchlist-1', type: 'watchlist' },
+  { id: 'chart-1', type: 'chart' },
+  { id: 'ai-1', type: 'ai' },
+  { id: 'screener-1', type: 'screener' },
+  { id: 'heatmap-1', type: 'heatmap' },
+  { id: 'news-1', type: 'news' },
+  { id: 'options-1', type: 'options' },
+  { id: 'order-1', type: 'order' },
+  { id: 'prediction-1', type: 'prediction' },
+  { id: 'alerts-1', type: 'alerts' },
+]
+
+const DEFAULT_LAYOUT: Layout = [
+  { i: 'watchlist-1', x: 0, y: 0, w: 3, h: 13 },
+  { i: 'chart-1', x: 3, y: 0, w: 6, h: 13 },
+  { i: 'ai-1', x: 9, y: 0, w: 3, h: 13 },
+  { i: 'screener-1', x: 0, y: 13, w: 4, h: 9 },
+  { i: 'heatmap-1', x: 4, y: 13, w: 4, h: 9 },
+  { i: 'news-1', x: 8, y: 13, w: 4, h: 9 },
+  { i: 'options-1', x: 0, y: 22, w: 5, h: 10 },
+  { i: 'order-1', x: 5, y: 22, w: 4, h: 10 },
+  { i: 'prediction-1', x: 9, y: 22, w: 3, h: 10 },
+  { i: 'alerts-1', x: 0, y: 32, w: 6, h: 7 },
+]
+
+const LS_PANELS = 'terminal-panels-v2'
+const LS_LAYOUT = 'terminal-layout-v2'
+
+function renderPanel(
+  panel: PanelInstance,
+  ctx: PanelContext,
+  onClose: () => void,
+) {
+  switch (panel.type) {
+    case 'watchlist':
+      return (
+        <Watchlist
+          quotes={ctx.quotes}
+          selected={ctx.selectedQuote.symbol}
+          onSelect={ctx.onSelect}
+          onClose={onClose}
+        />
+      )
+    case 'chart':
+      return <PriceChart quote={ctx.selectedQuote} onClose={onClose} />
+    case 'news':
+      return <NewsFeed news={ctx.news} onClose={onClose} />
+    case 'screener':
+      return (
+        <ScreenerPanel quotes={ctx.quotes} onSelect={ctx.onSelect} onClose={onClose} />
+      )
+    case 'options':
+      return <OptionChainPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'ai':
+      return <AiAnalysisPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'prediction':
+      return <PredictionMarketsPanel markets={ctx.predictions} onClose={onClose} />
+    case 'order':
+      return (
+        <OrderTicketPanel
+          quote={ctx.selectedQuote}
+          quotes={ctx.quotes}
+          onClose={onClose}
+        />
+      )
+    case 'alerts':
+      return <AlertsPanel onClose={onClose} />
+    case 'heatmap':
+      return <HeatmapPanel onSelect={ctx.onSelect} onClose={onClose} />
+    default:
+      return null
+  }
+}
+
+export function Dashboard({
+  ctx,
+  panels,
+  setPanels,
+}: {
+  ctx: PanelContext
+  panels: PanelInstance[]
+  setPanels: (updater: (prev: PanelInstance[]) => PanelInstance[]) => void
+}) {
+  const [mounted, setMounted] = useState(false)
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT)
+
+  // 客户端挂载后再读取本地存储，避免 SSR 水合不一致
+  useEffect(() => {
+    try {
+      const savedLayout = localStorage.getItem(LS_LAYOUT)
+      if (savedLayout) setLayout(JSON.parse(savedLayout))
+    } catch {
+      /* ignore */
+    }
+    setMounted(true)
+  }, [])
+
+  // 持久化布局
+  useEffect(() => {
+    if (!mounted) return
+    try {
+      localStorage.setItem(LS_LAYOUT, JSON.stringify(layout))
+    } catch {
+      /* ignore */
+    }
+  }, [layout, mounted])
+
+  // 持久化面板列表
+  useEffect(() => {
+    if (!mounted) return
+    try {
+      localStorage.setItem(LS_PANELS, JSON.stringify(panels))
+    } catch {
+      /* ignore */
+    }
+  }, [panels, mounted])
+
+  const layoutWithMeta = useMemo<Layout>(() => {
+    return panels.map((p) => {
+      const meta = PANEL_META[p.type]
+      const existing = layout.find((l) => l.i === p.id)
+      const base: LayoutItem =
+        existing ?? { i: p.id, x: 0, y: Infinity, w: meta.w, h: meta.h }
+      return { ...base, minW: meta.minW, minH: meta.minH }
+    })
+  }, [panels, layout])
+
+  function removePanel(id: string) {
+    setPanels((prev) => prev.filter((p) => p.id !== id))
+    setLayout((prev) => prev.filter((l) => l.i !== id))
+  }
+
+  if (!mounted) {
+    return (
+      <div className="dashboard-loading md-typescale-body-medium" aria-hidden="true">
+        正在加载工作区…
+      </div>
+    )
+  }
+
+  return (
+    <GridLayout
+      className="dashboard-grid"
+      layout={layoutWithMeta}
+      cols={12}
+      rowHeight={26}
+      margin={[8, 8]}
+      containerPadding={[8, 8]}
+      draggableHandle=".panel-drag-handle"
+      draggableCancel=".no-drag"
+      onLayoutChange={(l: Layout) => setLayout(l)}
+      compactType="vertical"
+      resizeHandles={['se']}
+    >
+      {panels.map((p) => (
+        <div key={p.id} className="grid-panel">
+          {renderPanel(p, ctx, () => removePanel(p.id))}
+        </div>
+      ))}
+    </GridLayout>
+  )
+}

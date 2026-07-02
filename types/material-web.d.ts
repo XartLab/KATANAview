@@ -71,6 +71,8 @@ declare global {
           'menu-corner'?: string
           'anchor-corner'?: string
           quick?: boolean
+          onclosed?: (e: Event) => void
+          onopened?: (e: Event) => void
         }
         'md-menu-item': MdBaseProps & {
           disabled?: boolean
