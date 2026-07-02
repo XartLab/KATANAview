@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@material/web": "^2.4.1",
+    "dockview-react": "^7.0.2",
     "lightweight-charts": "^5.2.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
