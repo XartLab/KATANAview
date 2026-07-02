@@ -16,6 +16,7 @@ import { AlertsPanel } from './panels/alerts'
 import { HeatmapPanel } from './panels/heatmap'
 import { OrderBookPanel } from './panels/order-book'
 import { TapePanel } from './panels/tape'
+import { FootprintPanel } from './panels/footprint'
 
 const GridLayout = WidthProvider(RGL)
 
@@ -24,6 +25,7 @@ export type PanelType =
   | 'chart'
   | 'orderbook'
   | 'tape'
+  | 'footprint'
   | 'news'
   | 'screener'
   | 'options'
@@ -52,6 +54,7 @@ export const PANEL_META: Record<
   chart: { label: 'K线图表', icon: 'candlestick_chart', w: 6, h: 13, minW: 3, minH: 8 },
   orderbook: { label: '盘口深度 DOM', icon: 'reorder', w: 3, h: 16, minW: 2, minH: 10 },
   tape: { label: '逐笔成交 TAPE', icon: 'receipt_long', w: 2, h: 16, minW: 2, minH: 8 },
+  footprint: { label: '足迹图 FOOTPRINT', icon: 'grid_on', w: 5, h: 16, minW: 4, minH: 10 },
   news: { label: '资讯', icon: 'newspaper', w: 4, h: 9, minW: 2, minH: 6 },
   screener: { label: '筛选器', icon: 'filter_alt', w: 4, h: 9, minW: 3, minH: 6 },
   options: { label: '期权链', icon: 'account_tree', w: 5, h: 10, minW: 4, minH: 6 },
@@ -67,6 +70,7 @@ export const DEFAULT_PANELS: PanelInstance[] = [
   { id: 'chart-1', type: 'chart' },
   { id: 'orderbook-1', type: 'orderbook' },
   { id: 'tape-1', type: 'tape' },
+  { id: 'footprint-1', type: 'footprint' },
   { id: 'ai-1', type: 'ai' },
   { id: 'screener-1', type: 'screener' },
   { id: 'heatmap-1', type: 'heatmap' },
@@ -82,14 +86,15 @@ const DEFAULT_LAYOUT: Layout = [
   { i: 'chart-1', x: 3, y: 0, w: 4, h: 16 },
   { i: 'orderbook-1', x: 7, y: 0, w: 3, h: 16 },
   { i: 'tape-1', x: 10, y: 0, w: 2, h: 16 },
-  { i: 'ai-1', x: 0, y: 16, w: 3, h: 13 },
-  { i: 'screener-1', x: 3, y: 16, w: 4, h: 9 },
-  { i: 'heatmap-1', x: 7, y: 16, w: 5, h: 9 },
-  { i: 'news-1', x: 3, y: 25, w: 4, h: 9 },
-  { i: 'options-1', x: 7, y: 25, w: 5, h: 10 },
-  { i: 'order-1', x: 0, y: 29, w: 3, h: 10 },
-  { i: 'prediction-1', x: 3, y: 34, w: 4, h: 10 },
-  { i: 'alerts-1', x: 7, y: 35, w: 5, h: 7 },
+  { i: 'footprint-1', x: 0, y: 16, w: 7, h: 15 },
+  { i: 'ai-1', x: 7, y: 16, w: 5, h: 15 },
+  { i: 'screener-1', x: 0, y: 31, w: 4, h: 9 },
+  { i: 'heatmap-1', x: 4, y: 31, w: 4, h: 9 },
+  { i: 'news-1', x: 8, y: 31, w: 4, h: 9 },
+  { i: 'options-1', x: 0, y: 40, w: 5, h: 10 },
+  { i: 'order-1', x: 5, y: 40, w: 4, h: 10 },
+  { i: 'prediction-1', x: 9, y: 40, w: 3, h: 10 },
+  { i: 'alerts-1', x: 0, y: 50, w: 6, h: 7 },
 ]
 
 const LS_PANELS = 'terminal-panels-v2'
@@ -116,6 +121,8 @@ function renderPanel(
       return <OrderBookPanel quote={ctx.selectedQuote} onClose={onClose} />
     case 'tape':
       return <TapePanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'footprint':
+      return <FootprintPanel quote={ctx.selectedQuote} onClose={onClose} />
     case 'news':
       return <NewsFeed news={ctx.news} onClose={onClose} />
     case 'screener':

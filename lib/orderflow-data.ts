@@ -78,6 +78,166 @@ export function seedProfile(seedKey: string, rows: number): number[] {
   return out
 }
 
+// ===== Footprint 足迹图数据（对齐 lightweight-orderflow-charts 的 OrderFlowBar 契约） =====
+
+export type FootprintLevel = {
+  price: number
+  bidVolume: number // 主动卖（打在买一）成交量
+  askVolume: number // 主动买（打在卖一）成交量
+}
+
+export type FootprintBar = {
+  time: number // UTCTimestamp（秒）
+  open: number
+  high: number
+  low: number
+  close: number
+  levels: FootprintLevel[]
+  totalVolume: number
+  delta: number
+  bidVolume: number
+  askVolume: number
+  pocPrice: number
+  pocVolume: number
+}
+
+/** 依据 levels 重算 bar 的汇总字段（delta/total/poc） */
+export function summarizeFootprintBar(bar: FootprintBar): FootprintBar {
+  let bid = 0
+  let ask = 0
+  let pocPrice = bar.close
+  let pocVolume = -1
+  for (const lv of bar.levels) {
+    bid += lv.bidVolume
+    ask += lv.askVolume
+    const tot = lv.bidVolume + lv.askVolume
+    if (tot > pocVolume) {
+      pocVolume = tot
+      pocPrice = lv.price
+    }
+  }
+  bar.bidVolume = bid
+  bar.askVolume = ask
+  bar.totalVolume = bid + ask
+  bar.delta = ask - bid
+  bar.pocPrice = pocPrice
+  bar.pocVolume = pocVolume
+  return bar
+}
+
+/**
+ * 确定性生成一段 1 分钟足迹 K 线：
+ * 价格随机游走；每根 bar 内的价位在 low..high 按 tick 划档，
+ * 成交量围绕 bar 中枢呈钟形分布，买卖占比跟随 bar 方向倾斜，
+ * 并偶发单档大失衡（吃单扫档），供失衡高亮展示。
+ */
+export function genFootprintBars(
+  seedKey: string,
+  basePrice: number,
+  tick: number,
+  count: number,
+): FootprintBar[] {
+  const rand = mulberry32(hashSeed(seedKey + ':fp'))
+  // 以当前整分为终点往回推 count 根
+  const nowMin = Math.floor(Date.now() / 60000) * 60
+  let close = alignToTick(basePrice * (0.996 + rand() * 0.008), tick)
+  const bars: FootprintBar[] = []
+
+  for (let b = 0; b < count; b++) {
+    const time = nowMin - (count - 1 - b) * 60
+    const open = close
+    const drift = (rand() - 0.485) * 6 * tick
+    close = alignToTick(open + drift, tick)
+    const span = Math.max(2, Math.round(3 + rand() * 7)) // bar 覆盖的 tick 档数
+    const top = alignToTick(Math.max(open, close) + Math.ceil(rand() * 2) * tick, tick)
+    const bottom = alignToTick(top - span * tick, tick)
+    const high = top
+    const low = bottom
+    const up = close >= open
+
+    // bar 内价位从高到低划档
+    const levels: FootprintLevel[] = []
+    const mid = (high + low) / 2
+    const width = Math.max(1, span * 0.42)
+    const barBase = 40 + rand() * 160 // 该 bar 的量级
+    for (let i = 0; i <= span; i++) {
+      const price = +(top - i * tick).toFixed(6)
+      const d = (price - mid) / (width * tick)
+      const bell = Math.exp(-0.5 * d * d)
+      const tot = Math.max(2, Math.round(bell * barBase * (0.6 + rand() * 0.9)))
+      // 买卖占比：阳线偏 ask（主动买），阴线偏 bid
+      let askShare = up ? 0.54 + rand() * 0.18 : 0.28 + rand() * 0.18
+      if (rand() < 0.1) askShare = rand() < 0.5 ? 0.88 : 0.12 // 单档强失衡
+      const askVolume = Math.round(tot * askShare)
+      const bidVolume = Math.max(0, tot - askVolume)
+      levels.push({ price, bidVolume, askVolume })
+    }
+
+    bars.push(
+      summarizeFootprintBar({
+        time,
+        open,
+        high,
+        low,
+        close,
+        levels,
+        totalVolume: 0,
+        delta: 0,
+        bidVolume: 0,
+        askVolume: 0,
+        pocPrice: close,
+        pocVolume: 0,
+      }),
+    )
+  }
+
+  // 把整段序列平移锚定到 basePrice：让最后一根 close 落在当前价附近，
+  // 避免实时推进时新价与历史脱节、把最后一根 bar 拉成贯穿全图的巨柱。
+  const lastClose = bars[bars.length - 1].close
+  const offset = alignToTick(basePrice, tick) - lastClose
+  if (offset !== 0) {
+    for (const bar of bars) {
+      bar.open = +(bar.open + offset).toFixed(6)
+      bar.high = +(bar.high + offset).toFixed(6)
+      bar.low = +(bar.low + offset).toFixed(6)
+      bar.close = +(bar.close + offset).toFixed(6)
+      bar.pocPrice = +(bar.pocPrice + offset).toFixed(6)
+      for (const lv of bar.levels) lv.price = +(lv.price + offset).toFixed(6)
+    }
+  }
+  return bars
+}
+
+/**
+ * 实时推进最后一根足迹 bar：把最新价并入 OHLC，
+ * 并在成交价位追加带方向的量（价格上行按主动买记，下行按主动卖记）。
+ * 返回同一对象（已重算汇总），供 series.update 使用。
+ */
+export function advanceFootprintBar(
+  bar: FootprintBar,
+  price: number,
+  tick: number,
+  seed: number,
+): FootprintBar {
+  const rand = mulberry32(seed)
+  const p = alignToTick(price, tick)
+  const buy = p >= bar.close // 价升视为主动买
+  bar.high = Math.max(bar.high, p)
+  bar.low = Math.min(bar.low, p)
+  bar.close = p
+
+  let lv = bar.levels.find((l) => Math.abs(l.price - p) < tick / 2)
+  if (!lv) {
+    lv = { price: p, bidVolume: 0, askVolume: 0 }
+    bar.levels.push(lv)
+    bar.levels.sort((a, b) => b.price - a.price)
+  }
+  const size = 1 + Math.floor(rand() * 18)
+  if (buy) lv.askVolume += size
+  else lv.bidVolume += size
+  return summarizeFootprintBar(bar)
+}
+
 /**
  * 生成一批逐笔成交：价格贴近盘口(买一/卖一)，含少量深穿与大宗，
  * 方向带一点动量惯性，看起来更像真实的 Tape。

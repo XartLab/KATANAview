@@ -1464,3 +1464,69 @@
 .tape-row.is-block .tape-qty {
   color: inherit;
 }
+
+/* ===== 足迹图 FOOTPRINT（ATAS 风格订单流） ===== */
+
+.footprint-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.footprint-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.fp-k {
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.06em;
+}
+
+.fp-legend {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.fp-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.fp-dot-buy {
+  background: color-mix(in srgb, var(--term-up) 60%, transparent);
+  border: 1px solid var(--term-up);
+}
+
+.fp-dot-sell {
+  background: color-mix(in srgb, var(--term-down) 60%, transparent);
+  border: 1px solid var(--term-down);
+}
+
+.fp-dot-poc {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 25%, transparent);
+  border: 1px solid var(--md-sys-color-primary);
+}
+
+.footprint-chart {
+  flex: 1;
+  min-height: 0;
+}
