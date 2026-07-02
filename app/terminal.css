@@ -84,6 +84,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.theme-selector {
+  position: relative;
+  display: inline-flex;
+}
+
 /* ===== 指数跑马灯 ===== */
 
 .ticker-tape {
@@ -182,11 +187,11 @@
 /* ===== 涨跌颜色 ===== */
 
 .value-up {
-  color: var(--md-sys-color-tertiary);
+  color: var(--term-up);
 }
 
 .value-down {
-  color: var(--md-sys-color-error);
+  color: var(--term-down);
 }
 
 /* ===== 自选股表格 ===== */
@@ -270,8 +275,8 @@
 
 @keyframes flash-up-anim {
   0% {
-    background: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
+    background: var(--term-up-container);
+    color: var(--term-on-up-container);
   }
   100% {
     background: transparent;
@@ -280,8 +285,8 @@
 
 @keyframes flash-down-anim {
   0% {
-    background: var(--md-sys-color-error-container);
-    color: var(--md-sys-color-on-error-container);
+    background: var(--term-down-container);
+    color: var(--term-on-down-container);
   }
   100% {
     background: transparent;
@@ -352,69 +357,36 @@
 
 .chart-area {
   flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  padding: 8px 16px 12px 8px;
-  gap: 4px;
-}
-
-.chart-y-labels {
-  grid-row: 1;
-  grid-column: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  color: var(--md-sys-color-on-surface-variant);
-  padding: 0 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.chart-svg-wrap {
-  grid-row: 1;
-  grid-column: 2;
-  min-height: 160px;
+  min-height: 200px;
   position: relative;
+  padding: 8px 8px 12px;
 }
 
-.chart-svg {
+/* lightweight-charts (TradingView) 容器 */
+.tv-chart {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+  inset: 8px 8px 12px;
 }
 
-.chart-gridline {
-  stroke: var(--md-sys-color-outline-variant);
-  stroke-width: 1;
-  stroke-dasharray: 4 6;
-}
-
-.chart-line-up {
-  stroke: var(--md-sys-color-tertiary);
-  stroke-width: 1.8;
-}
-
-.chart-line-down {
-  stroke: var(--md-sys-color-error);
-  stroke-width: 1.8;
-}
-
-.chart-lastline {
-  stroke: var(--md-sys-color-primary);
-  stroke-width: 1;
-  stroke-dasharray: 2 5;
-}
-
-.chart-x-labels {
-  grid-row: 2;
-  grid-column: 2;
-  display: flex;
-  justify-content: space-between;
+.tv-chart-badge {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 80%, transparent);
   color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  pointer-events: none;
+  letter-spacing: 0.06em;
+}
+
+.tv-chart-badge b {
+  color: var(--md-sys-color-primary);
 }
 
 /* ===== 新闻面板 ===== */
@@ -467,7 +439,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--md-sys-color-tertiary);
+  background: var(--term-live);
   animation: pulse 2s ease-in-out infinite;
   flex-shrink: 0;
 }

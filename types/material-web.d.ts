@@ -64,6 +64,19 @@ declare global {
           indeterminate?: boolean
           value?: number
         }
+        'md-menu': MdBaseProps & {
+          anchor?: string
+          open?: boolean
+          positioning?: 'absolute' | 'fixed' | 'document' | 'popover'
+          'menu-corner'?: string
+          'anchor-corner'?: string
+          quick?: boolean
+        }
+        'md-menu-item': MdBaseProps & {
+          disabled?: boolean
+          selected?: boolean
+          type?: string
+        }
         'md-assist-chip': MdBaseProps & { label?: string; disabled?: boolean }
         'md-suggestion-chip': MdBaseProps & {
           label?: string

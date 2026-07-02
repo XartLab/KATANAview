@@ -1,88 +1,170 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type {
+  CandlestickData,
+  IChartApi,
+  ISeriesApi,
+  UTCTimestamp,
+} from 'lightweight-charts'
 import {
   fmtChange,
   fmtPct,
   fmtPrice,
   fmtVolume,
-  generateSeries,
+  generateCandles,
+  type Candle,
   type Quote,
   type Timeframe,
 } from '@/lib/market-data'
 
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
 
-const X_LABELS: Record<Timeframe, string[]> = {
-  '1D': ['09:30', '11:00', '12:30', '14:00', '15:30'],
-  '5D': ['周一', '周二', '周三', '周四', '周五'],
-  '1M': ['第1周', '第2周', '第3周', '第4周', '本周'],
-  '1Y': ['1月', '4月', '7月', '10月', '现在'],
+function cssVar(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
-const VIEW_W = 800
-const VIEW_H = 300
+function readTheme() {
+  return {
+    up: cssVar('--term-up') || '#26a69a',
+    down: cssVar('--term-down') || '#ef5350',
+    text: cssVar('--term-chart-text') || '#9598a1',
+    grid: cssVar('--term-chart-grid') || '#2a2e39',
+  }
+}
+
+function toSeries(candles: Candle[]): CandlestickData[] {
+  return candles.map((c) => ({
+    time: c.time as UTCTimestamp,
+    open: c.open,
+    high: c.high,
+    low: c.low,
+    close: c.close,
+  }))
+}
 
 export function PriceChart({ quote }: { quote: Quote }) {
   const [tfIndex, setTfIndex] = useState(0)
   const timeframe = TIMEFRAMES[tfIndex]
 
-  // 基础历史序列（确定性），加上实时跳动追加的点
-  const baseSeries = useMemo(
-    () => generateSeries(quote.symbol, timeframe, quote.prevClose),
-    [quote.symbol, quote.prevClose, timeframe],
-  )
-  const [livePoints, setLivePoints] = useState<number[]>([])
+  const containerRef = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<IChartApi | null>(null)
+  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const lastCandleRef = useRef<CandlestickData | null>(null)
+  const [ready, setReady] = useState(false)
 
+  // 1) 创建图表（仅挂载一次，客户端动态加载）
   useEffect(() => {
-    setLivePoints([])
-  }, [quote.symbol, timeframe])
+    let disposed = false
+    let chart: IChartApi | null = null
+    let ro: ResizeObserver | null = null
 
+    async function init() {
+      const LWC = await import('lightweight-charts')
+      if (disposed || !containerRef.current) return
+      const theme = readTheme()
+
+      chart = LWC.createChart(containerRef.current, {
+        layout: {
+          background: { type: LWC.ColorType.Solid, color: 'transparent' },
+          textColor: theme.text,
+          fontFamily: 'var(--font-roboto-mono), monospace',
+          attributionLogo: false,
+        },
+        grid: {
+          vertLines: { color: theme.grid },
+          horzLines: { color: theme.grid },
+        },
+        rightPriceScale: { borderColor: theme.grid },
+        timeScale: {
+          borderColor: theme.grid,
+          timeVisible: true,
+          secondsVisible: false,
+        },
+        crosshair: { mode: LWC.CrosshairMode.Normal },
+        autoSize: true,
+      })
+
+      const series = chart.addSeries(LWC.CandlestickSeries, {
+        upColor: theme.up,
+        downColor: theme.down,
+        borderUpColor: theme.up,
+        borderDownColor: theme.down,
+        wickUpColor: theme.up,
+        wickDownColor: theme.down,
+      })
+
+      chartRef.current = chart
+      seriesRef.current = series
+      setReady(true)
+    }
+
+    init()
+
+    // 主题切换 → 重新取色
+    const onThemeChange = () => {
+      if (!chartRef.current || !seriesRef.current) return
+      const theme = readTheme()
+      chartRef.current.applyOptions({
+        layout: { textColor: theme.text },
+        grid: {
+          vertLines: { color: theme.grid },
+          horzLines: { color: theme.grid },
+        },
+        rightPriceScale: { borderColor: theme.grid },
+        timeScale: { borderColor: theme.grid },
+      })
+      seriesRef.current.applyOptions({
+        upColor: theme.up,
+        downColor: theme.down,
+        borderUpColor: theme.up,
+        borderDownColor: theme.down,
+        wickUpColor: theme.up,
+        wickDownColor: theme.down,
+      })
+    }
+    window.addEventListener('terminal-theme-change', onThemeChange)
+
+    return () => {
+      disposed = true
+      window.removeEventListener('terminal-theme-change', onThemeChange)
+      ro?.disconnect()
+      chart?.remove()
+      chartRef.current = null
+      seriesRef.current = null
+    }
+  }, [])
+
+  // 2) 标的 / 时间范围变化 → 重新载入数据
   useEffect(() => {
-    setLivePoints((prev) => [...prev, quote.price].slice(-40))
-  }, [quote.price])
+    if (!ready || !seriesRef.current) return
+    const candles = generateCandles(quote.symbol, timeframe, quote.prevClose)
+    seriesRef.current.setData(toSeries(candles))
+    lastCandleRef.current = toSeries(candles)[candles.length - 1] ?? null
+    chartRef.current?.timeScale().fitContent()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, quote.symbol, quote.prevClose, timeframe])
 
-  const series = useMemo(
-    () => [...baseSeries, ...livePoints],
-    [baseSeries, livePoints],
-  )
-
-  const { path, areaPath, min, max, lastY } = useMemo(() => {
-    const lo = Math.min(...series)
-    const hi = Math.max(...series)
-    const pad = (hi - lo) * 0.08 || 1
-    const yMin = lo - pad
-    const yMax = hi + pad
-    const toX = (i: number) => (i / (series.length - 1)) * VIEW_W
-    const toY = (v: number) =>
-      VIEW_H - ((v - yMin) / (yMax - yMin)) * VIEW_H
-    let d = ''
-    for (let i = 0; i < series.length; i++) {
-      d += `${i === 0 ? 'M' : 'L'}${toX(i).toFixed(2)},${toY(series[i]).toFixed(2)}`
+  // 3) 实时价格 → 更新最后一根 K 线
+  useEffect(() => {
+    if (!ready || !seriesRef.current || !lastCandleRef.current) return
+    const last = lastCandleRef.current
+    const updated: CandlestickData = {
+      time: last.time,
+      open: last.open,
+      high: Math.max(last.high, quote.price),
+      low: Math.min(last.low, quote.price),
+      close: quote.price,
     }
-    const area = `${d}L${VIEW_W},${VIEW_H}L0,${VIEW_H}Z`
-    return {
-      path: d,
-      areaPath: area,
-      min: yMin,
-      max: yMax,
-      lastY: toY(series[series.length - 1]),
-    }
-  }, [series])
+    lastCandleRef.current = updated
+    seriesRef.current.update(updated)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote.price, ready])
 
   const change = quote.price - quote.prevClose
   const pct = (change / quote.prevClose) * 100
   const up = change >= 0
   const trendClass = up ? 'value-up' : 'value-down'
-
-  const yLabels = useMemo(() => {
-    const steps = 4
-    const out: string[] = []
-    for (let i = 0; i <= steps; i++) {
-      out.push(fmtPrice(max - ((max - min) / steps) * i))
-    }
-    return out
-  }, [min, max])
 
   return (
     <section className="panel panel-chart" aria-label="价格图表">
@@ -131,64 +213,15 @@ export function PriceChart({ quote }: { quote: Quote }) {
       </md-tabs>
 
       <div className="chart-area">
-        <div className="chart-y-labels md-typescale-label-small" aria-hidden="true">
-          {yLabels.map((label, i) => (
-            <span key={i}>{label}</span>
-          ))}
-        </div>
-        <div className="chart-svg-wrap">
-          <svg
-            className="chart-svg"
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`${quote.name} ${timeframe} 价格走势图`}
-          >
-            <defs>
-              <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor={`var(--md-sys-color-${up ? 'tertiary' : 'error'})`}
-                  stopOpacity="0.28"
-                />
-                <stop
-                  offset="100%"
-                  stopColor={`var(--md-sys-color-${up ? 'tertiary' : 'error'})`}
-                  stopOpacity="0"
-                />
-              </linearGradient>
-            </defs>
-            {[0.25, 0.5, 0.75].map((f) => (
-              <line
-                key={f}
-                x1="0"
-                x2={VIEW_W}
-                y1={VIEW_H * f}
-                y2={VIEW_H * f}
-                className="chart-gridline"
-              />
-            ))}
-            <path d={areaPath} fill="url(#chart-fill)" />
-            <path
-              d={path}
-              fill="none"
-              className={up ? 'chart-line-up' : 'chart-line-down'}
-              vectorEffect="non-scaling-stroke"
-            />
-            <line
-              x1="0"
-              x2={VIEW_W}
-              y1={lastY}
-              y2={lastY}
-              className="chart-lastline"
-            />
-          </svg>
-        </div>
-        <div className="chart-x-labels md-typescale-label-small" aria-hidden="true">
-          {X_LABELS[timeframe].map((label) => (
-            <span key={label}>{label}</span>
-          ))}
-        </div>
+        <span className="tv-chart-badge md-typescale-label-small">
+          <b>{quote.symbol}</b> · {timeframe} · K线
+        </span>
+        <div
+          ref={containerRef}
+          className="tv-chart"
+          role="img"
+          aria-label={`${quote.name} ${timeframe} K线走势图`}
+        />
       </div>
     </section>
   )

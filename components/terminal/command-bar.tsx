@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { ThemeSelector } from '@/components/theme-selector'
 
 export function CommandBar({
   onCommand,
@@ -68,7 +68,7 @@ export function CommandBar({
         <time className="clock md-typescale-label-large" aria-label="当前时间">
           {clock}
         </time>
-        <ThemeToggle />
+        <ThemeSelector />
       </div>
     </header>
   )

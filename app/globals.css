@@ -49,6 +49,18 @@
   --md-sys-color-surface-container-high: #f2e6da;
   --md-sys-color-surface-container-highest: #ece1d4;
 
+  /* Semantic price-direction tokens (Bloomberg 惯例：涨绿 跌红) */
+  --term-up: #006d3d;
+  --term-down: #ba1a1a;
+  --term-up-container: #97f7b6;
+  --term-on-up-container: #00210e;
+  --term-down-container: #ffdad6;
+  --term-on-down-container: #410002;
+  --term-live: #006d3d;
+  --term-chart-grid: #d3c4b4;
+  --term-chart-bg: transparent;
+  --term-chart-text: #4f4539;
+
   /* Typefaces: monospace terminal typeface for every component token */
   --md-ref-typeface-brand: var(--font-roboto-mono), 'Roboto Mono', monospace;
   --md-ref-typeface-plain: var(--font-roboto-mono), 'Roboto Mono', monospace;
@@ -93,6 +105,78 @@
   --md-sys-color-surface-container: #171410;
   --md-sys-color-surface-container-high: #211d16;
   --md-sys-color-surface-container-highest: #2c2820;
+
+  /* Semantic price-direction tokens (Bloomberg 惯例：涨绿 跌红) */
+  --term-up: #4ee38a;
+  --term-down: #ff5449;
+  --term-up-container: #00522c;
+  --term-on-up-container: #97f7b6;
+  --term-down-container: #8c1d18;
+  --term-on-down-container: #ffdad6;
+  --term-live: #4ee38a;
+  --term-chart-grid: #3a342a;
+  --term-chart-bg: transparent;
+  --term-chart-text: #cbbfae;
+}
+
+/*
+ * TradingView 主题 — 深蓝黑底、蓝色强调，采用中国市场惯例：
+ *   涨 = 红 (#ef5350)，跌 = 绿 (#26a69a)
+ */
+.tv {
+  color-scheme: dark;
+
+  --md-sys-color-primary: #2962ff;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #14315e;
+  --md-sys-color-on-primary-container: #ccdbff;
+  --md-sys-color-secondary: #5b9cff;
+  --md-sys-color-on-secondary: #001c3b;
+  --md-sys-color-secondary-container: #1c3055;
+  --md-sys-color-on-secondary-container: #d6e3ff;
+  --md-sys-color-tertiary: #5b9cff;
+  --md-sys-color-on-tertiary: #001c3b;
+  --md-sys-color-tertiary-container: #1c3055;
+  --md-sys-color-on-tertiary-container: #d6e3ff;
+  --md-sys-color-error: #ef5350;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #3a1f22;
+  --md-sys-color-on-error-container: #ffb4ab;
+  --md-sys-color-background: #131722;
+  --md-sys-color-on-background: #d1d4dc;
+  --md-sys-color-surface: #131722;
+  --md-sys-color-on-surface: #d1d4dc;
+  --md-sys-color-surface-variant: #2a2e39;
+  --md-sys-color-on-surface-variant: #9598a1;
+  --md-sys-color-outline: #4f5866;
+  --md-sys-color-outline-variant: #2a2e39;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-inverse-surface: #d1d4dc;
+  --md-sys-color-inverse-on-surface: #1e222d;
+  --md-sys-color-inverse-primary: #2962ff;
+  --md-sys-color-surface-dim: #131722;
+  --md-sys-color-surface-bright: #2a2e39;
+  --md-sys-color-surface-container-lowest: #0c0e15;
+  --md-sys-color-surface-container-low: #181c27;
+  --md-sys-color-surface-container: #1e222d;
+  --md-sys-color-surface-container-high: #252935;
+  --md-sys-color-surface-container-highest: #2a2e39;
+
+  --md-ref-typeface-brand: var(--font-roboto-mono), 'Roboto Mono', monospace;
+  --md-ref-typeface-plain: var(--font-roboto-mono), 'Roboto Mono', monospace;
+
+  /* 中国惯例：涨红 跌绿 */
+  --term-up: #ef5350;
+  --term-down: #26a69a;
+  --term-up-container: #3a1f22;
+  --term-on-up-container: #ff8a80;
+  --term-down-container: #12332b;
+  --term-on-down-container: #8ff0d5;
+  --term-live: #26a69a;
+  --term-chart-grid: #2a2e39;
+  --term-chart-bg: transparent;
+  --term-chart-text: #9598a1;
 }
 
 * {

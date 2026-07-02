@@ -43,7 +43,7 @@ export default function RootLayout({
         {/* Terminal defaults to dark; apply stored theme before first paint */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("theme")!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}`,
+            __html: `try{var t=localStorage.getItem("terminal-theme")||"dark";var c=document.documentElement.classList;if(t==="dark")c.add("dark");else if(t==="tv")c.add("tv")}catch(e){document.documentElement.classList.add("dark")}`,
           }}
         />
       </head>

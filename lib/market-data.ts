@@ -146,6 +146,62 @@ export function generateSeries(
   return series
 }
 
+export type Candle = {
+  time: number // UTC 秒级时间戳
+  open: number
+  high: number
+  low: number
+  close: number
+}
+
+const TIMEFRAME_STEP_SEC: Record<Timeframe, number> = {
+  '1D': 5 * 60, // 5 分钟 K
+  '5D': 30 * 60, // 30 分钟 K
+  '1M': 24 * 3600, // 日 K
+  '1Y': 24 * 3600, // 日 K
+}
+
+// 生成 OHLC K 线序列（确定性），最后一根收盘价 = endPrice
+export function generateCandles(
+  symbol: string,
+  timeframe: Timeframe,
+  endPrice: number,
+): Candle[] {
+  const points = TIMEFRAME_POINTS[timeframe]
+  const vol = TIMEFRAME_VOL[timeframe]
+  const step = TIMEFRAME_STEP_SEC[timeframe]
+  const rand = mulberry32(hashSeed(symbol + timeframe + 'ohlc'))
+
+  // 先用反向随机游走得到每根 K 的收盘价
+  const closes: number[] = new Array(points)
+  closes[points - 1] = endPrice
+  for (let i = points - 2; i >= 0; i--) {
+    const drift = (rand() - 0.5) * 2 * vol
+    closes[i] = closes[i + 1] / (1 + drift)
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000)
+  // 对齐到步长，保证时间戳递增且唯一
+  const endTime = Math.floor(nowSec / step) * step
+
+  const candles: Candle[] = new Array(points)
+  for (let i = 0; i < points; i++) {
+    const close = closes[i]
+    const open = i === 0 ? close / (1 + (rand() - 0.5) * vol) : closes[i - 1]
+    const wick = Math.max(Math.abs(close - open), close * vol) * (0.6 + rand())
+    const high = Math.max(open, close) + wick * rand()
+    const low = Math.min(open, close) - wick * rand()
+    candles[i] = {
+      time: endTime - (points - 1 - i) * step,
+      open: +open.toFixed(3),
+      high: +high.toFixed(3),
+      low: +low.toFixed(3),
+      close: +close.toFixed(3),
+    }
+  }
+  return candles
+}
+
 export function tickQuote(q: Quote): Quote {
   const drift = (Math.random() - 0.5) * 0.0035
   const price = Math.max(0.01, q.price * (1 + drift))
