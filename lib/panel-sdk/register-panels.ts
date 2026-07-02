@@ -34,9 +34,15 @@ export function registerDeskPanels() {
   ])
 
   // GO Bar 功能命令：关键字 → 打开面板
-  const openCmd = (keywords: string[], title: string, type: string) => ({
+  const openCmd = (
+    keywords: string[],
+    title: string,
+    type: string,
+    icon: string,
+  ) => ({
     keywords,
     title,
+    icon,
     run: (ctx: import('@/lib/commands/command-registry').CommandContext, symbol: string | null) => {
       ctx.openPanel(type, symbol ? { symbol } : undefined)
       ctx.emit(`打开面板：${title}${symbol ? ` · ${symbol}` : ''}`, 'ok')
@@ -44,38 +50,41 @@ export function registerDeskPanels() {
   })
 
   CommandRegistry.registerAll([
-    openCmd(['WL', 'WATCH'], '自选列表', 'watchlist'),
-    openCmd(['GP', 'CHART', 'GRAPH'], '主图工作台', 'workbench'),
-    openCmd(['MC', 'MINI'], '迷你图', 'minichart'),
-    openCmd(['DES', 'INFO', 'OV'], '证券概览', 'overview'),
-    openCmd(['OB', 'DEPTH', 'BOOK'], '盘口 L2', 'orderbook'),
-    openCmd(['TAPE', 'TS', 'PRINTS'], '逐笔成交', 'tape'),
-    openCmd(['N', 'NEWS'], '资讯流', 'news'),
-    openCmd(['RISK', 'PORT', 'PNL'], '风险敞口', 'risk'),
-    openCmd(['SRC', 'FEED'], '数据源', 'source'),
-    openCmd(['EV', 'EVID', 'RUN'], '运行证据', 'evidence'),
+    openCmd(['WL', 'WATCH'], '自选列表', 'watchlist', 'list'),
+    openCmd(['GP', 'CHART', 'GRAPH'], '主图工作台', 'workbench', 'candlestick_chart'),
+    openCmd(['MC', 'MINI'], '迷你图', 'minichart', 'show_chart'),
+    openCmd(['DES', 'INFO', 'OV'], '证券概览', 'overview', 'info'),
+    openCmd(['OB', 'DEPTH', 'BOOK'], '盘口 L2', 'orderbook', 'view_agenda'),
+    openCmd(['TAPE', 'TS', 'PRINTS'], '逐笔成交', 'tape', 'receipt_long'),
+    openCmd(['N', 'NEWS'], '资讯流', 'news', 'feed'),
+    openCmd(['RISK', 'PORT', 'PNL'], '风险敞口', 'risk', 'account_balance_wallet'),
+    openCmd(['SRC', 'FEED'], '数据源', 'source', 'sensors'),
+    openCmd(['EV', 'EVID', 'RUN'], '运行证据', 'evidence', 'fact_check'),
     // 装载 Desk 预设
     {
       keywords: ['GO'],
-      title: '装载个股研究 Desk',
+      title: '装载个股研究工作台',
+      icon: 'query_stats',
       run: (ctx, symbol) => {
         if (symbol) ctx.setActiveSymbol(symbol)
         ctx.loadDesk('research')
-        ctx.emit(`装载「个股研究」Desk${symbol ? ` · ${symbol}` : ''}`, 'ok')
+        ctx.emit(`装载「个股研究」工作台${symbol ? ` · ${symbol}` : ''}`, 'ok')
       },
     },
     {
       keywords: ['DESK', 'LAYOUT'],
-      title: '装载盯盘 Desk',
+      title: '装载盯盘工作台',
+      icon: 'grid_view',
       run: (ctx, _symbol, args) => {
         const preset = (args[0] || 'live').toLowerCase()
         ctx.loadDesk(preset === 'research' ? 'research' : 'live')
-        ctx.emit(`装载 Desk：${preset}`, 'ok')
+        ctx.emit(`装载工作台：${preset}`, 'ok')
       },
     },
     {
       keywords: ['SPEED'],
       title: '设置回放速度',
+      icon: 'speed',
       run: (ctx, _symbol, args) => {
         const m = Number(args[0])
         if (!Number.isNaN(m)) {
@@ -87,6 +96,7 @@ export function registerDeskPanels() {
     {
       keywords: ['HELP', 'H', '?'],
       title: '帮助',
+      icon: 'help',
       run: (ctx) => {
         ctx.emit('命令：<代码> 切换标的 · <代码> GO 研究台 · OB/TAPE/GP/WL/NEWS/RISK/SRC/EV 打开面板 · SPEED n 调速', 'info')
       },

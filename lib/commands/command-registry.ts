@@ -22,8 +22,18 @@ export interface CommandDef {
   /** 功能关键字（大写），可多个别名 */
   keywords: string[]
   title: string
+  /** Material Symbols 图标名（用于 GO Bar 补全项） */
+  icon?: string
   /** 触发时执行；symbol 为已解析的标的（若命令携带） */
   run: (ctx: CommandContext, symbol: string | null, args: string[]) => void
+}
+
+/** GO Bar 补全项 */
+export interface Suggestion {
+  code: string // 主关键字（展示用）
+  title: string
+  icon: string
+  kind: 'symbol' | 'command'
 }
 
 class CommandRegistryImpl {
@@ -45,6 +55,47 @@ class CommandRegistryImpl {
 
   lookup(keyword: string): CommandDef | undefined {
     return this.byKeyword.get(keyword.toUpperCase())
+  }
+
+  /**
+   * 为 GO Bar 提供补全项：先匹配标的（含别名/前缀），再匹配功能命令关键字/标题。
+   * resolveSymbol 由调用方注入（来自 kd-feed），避免此模块直接依赖行情数据。
+   */
+  suggest(
+    raw: string,
+    symbols: { code: string; name: string }[],
+    limit = 7,
+  ): Suggestion[] {
+    const q = raw.trim().toUpperCase()
+    if (!q) return []
+    const tokens = q.split(/\s+/)
+    const last = tokens[tokens.length - 1]
+
+    const out: Suggestion[] = []
+
+    // 标的匹配（仅在首 token 阶段建议）
+    if (tokens.length === 1) {
+      for (const s of symbols) {
+        if (s.code.toUpperCase().startsWith(last) || s.name.includes(raw.trim())) {
+          out.push({ code: s.code, title: s.name, icon: 'trending_up', kind: 'symbol' })
+        }
+      }
+    }
+
+    // 功能命令匹配
+    for (const def of this.defs) {
+      const hitKw = def.keywords.find((k) => k.startsWith(last))
+      if (hitKw || def.title.includes(raw.trim())) {
+        out.push({
+          code: hitKw ?? def.keywords[0],
+          title: def.title,
+          icon: def.icon ?? 'bolt',
+          kind: 'command',
+        })
+      }
+    }
+
+    return out.slice(0, limit)
   }
 
   /** 解析并执行一行命令 */

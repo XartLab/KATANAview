@@ -1,6 +1,6 @@
-import { Terminal } from '@/components/terminal/terminal'
+import { DeskWorkstation } from '@/components/desk/desk-workstation'
 import './terminal.css'
 
 export default function HomePage() {
-  return <Terminal />
+  return <DeskWorkstation />
 }
