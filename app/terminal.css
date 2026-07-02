@@ -1115,12 +1115,17 @@
   }
 }
 
-/* ===== 盘口深度 DOM（ATAS 风格阶梯） ===== */
+/* ===== 盘口深度 DOM（ATAS 风格 — Orders/Today/Chg/Price/Chg/Today/Orders/分布） ===== */
+
+/* 列定义：挂单 | 今日量 | 变化 | 价格 | 变化 | 今日量 | 挂单 | 分布 */
+:root {
+  --dom-col: 56px 46px 38px 72px 38px 46px 56px 28px;
+}
 
 .dom-spread {
   margin-left: auto;
   padding: 1px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface-variant);
   font-variant-numeric: tabular-nums;
@@ -1135,10 +1140,9 @@
 
 .dom-head {
   display: grid;
-  grid-template-columns: 52px 1fr 72px 1fr 52px 24px;
+  grid-template-columns: var(--dom-col);
   align-items: center;
-  gap: 0;
-  padding: 4px 8px;
+  padding: 3px 4px;
   color: var(--md-sys-color-on-surface-variant);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-low);
@@ -1146,180 +1150,178 @@
 }
 
 .dom-head > span {
-  text-align: center;
-}
-
-.dom-head .dom-col-bidsize {
   text-align: right;
+  padding: 0 3px;
 }
 
-.dom-head .dom-col-asksize {
-  text-align: left;
-}
+.dom-col-price { text-align: center !important; }
+.dom-col-dist  { text-align: center !important; }
+
+.dom-col-chg-ask { color: var(--term-down); }
+.dom-col-chg-bid { color: var(--term-up); }
 
 .dom-ladder {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
   font-variant-numeric: tabular-nums;
 }
 
+/* 每行 DOM */
 .dom-row {
   display: grid;
-  grid-template-columns: 52px 1fr 72px 1fr 52px 24px;
+  grid-template-columns: var(--dom-col);
   align-items: stretch;
-  height: 22px;
-  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+  height: 19px;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent);
 }
 
+/* 单元格基础 */
 .dom-cell {
+  position: relative;
   display: flex;
   align-items: center;
-  padding: 0 6px;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.dom-bidsize {
   justify-content: flex-end;
-  color: var(--term-up);
-}
-
-.dom-asksize {
-  justify-content: flex-start;
-  color: var(--term-down);
-}
-
-.dom-depth {
-  padding: 3px 2px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 1;
   overflow: hidden;
 }
 
-.dom-depth-bid {
-  justify-content: flex-end;
+.dom-cell-val {
+  position: relative;
+  z-index: 1;
 }
 
-.dom-depth-ask {
+/* 深度热度条：绝对定位叠底，右侧对齐（ask 侧）或左侧对齐（bid 侧） */
+.dom-depth-bar {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 1px;
+  border-radius: 1px;
+  z-index: 0;
+}
+
+.dom-depth-bar-ask {
+  right: 0;
+  background: color-mix(in srgb, var(--term-down) 35%, transparent);
+}
+
+.dom-depth-bar-bid {
+  left: 0;
+  background: color-mix(in srgb, var(--term-up) 35%, transparent);
+}
+
+/* Ask 侧单元格：右对齐（挂单/今日量），红色系 */
+.dom-cell-ask { color: var(--term-down); }
+
+/* Bid 侧单元格：左对齐（挂单/今日量），绿色系 */
+.dom-cell-bid {
+  color: var(--term-up);
   justify-content: flex-start;
 }
 
-.dom-bar {
-  height: 100%;
-  border-radius: 2px;
-  min-width: 1px;
-}
+/* 今日量偏暗 */
+.dim { opacity: 0.6; }
 
-.dom-bar-bid {
-  background: color-mix(in srgb, var(--term-up) 42%, transparent);
-}
+/* 挂单变化列 */
+.chg-pos { color: var(--term-up) !important; }
+.chg-neg { color: var(--term-down) !important; }
 
-.dom-bar-ask {
-  background: color-mix(in srgb, var(--term-down) 42%, transparent);
-}
-
-.dom-price {
+/* 价格中间列 */
+.dom-col-price {
   justify-content: center;
-  font-weight: 600;
-  position: relative;
+  font-weight: 700;
+  font-size: 12px;
   background: var(--md-sys-color-surface-container-low);
+  position: relative;
 }
 
+/* 最新成交点 */
 .dom-last-dot {
   position: absolute;
-  right: 4px;
-  width: 6px;
-  height: 6px;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
+  z-index: 2;
 }
 
-.dom-last-dot.is-buy {
-  background: var(--term-up);
-}
+.dom-last-dot.is-buy  { background: var(--term-up); }
+.dom-last-dot.is-sell { background: var(--term-down); }
 
-.dom-last-dot.is-sell {
-  background: var(--term-down);
-}
-
-/* 盘口第一档高亮 */
+/* 盘口第一档高亮行 */
 .dom-row.is-best.is-bid {
-  background: color-mix(in srgb, var(--term-up) 12%, transparent);
+  background: color-mix(in srgb, var(--term-up) 10%, transparent);
 }
 
 .dom-row.is-best.is-ask {
-  background: color-mix(in srgb, var(--term-down) 12%, transparent);
+  background: color-mix(in srgb, var(--term-down) 10%, transparent);
 }
 
-.dom-row.is-best .dom-price {
+.dom-row.is-best.is-bid .dom-col-price {
+  box-shadow: inset 2px 0 0 var(--term-up);
   background: transparent;
 }
 
-.dom-row.is-best.is-bid .dom-price {
-  box-shadow: inset 2px 0 0 var(--term-up);
-}
-
-.dom-row.is-best.is-ask .dom-price {
+.dom-row.is-best.is-ask .dom-col-price {
   box-shadow: inset -2px 0 0 var(--term-down);
+  background: transparent;
 }
 
-/* 最新成交行闪烁 */
-.dom-row.is-last .dom-price {
-  animation: dom-last-flash 0.6s ease-out;
+/* 最新成交行价格闪烁 */
+.dom-row.is-last .dom-col-price {
+  animation: dom-last-flash 0.5s ease-out;
 }
 
 @keyframes dom-last-flash {
-  0% {
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-  }
-  100% {
-    background: var(--md-sys-color-surface-container-low);
-  }
+  0%   { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+  100% { background: transparent; }
 }
 
-.dom-prof {
+/* 成交量分布直方图 */
+.dom-col-dist {
   justify-content: flex-start;
-  padding: 4px 0;
+  padding: 2px 1px;
 }
 
 .dom-prof-bar {
   height: 100%;
   min-width: 1px;
-  border-radius: 0 2px 2px 0;
-  background: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+  border-radius: 0 1px 1px 0;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
 }
 
+/* 价差分隔行 */
 .dom-spread-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 18px;
+  height: 16px;
   background: var(--md-sys-color-surface-container-high);
   border-block: 1px dashed var(--md-sys-color-outline);
 }
 
 .dom-spread-label {
   color: var(--md-sys-color-on-surface-variant);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
+/* 底部买卖失衡条 */
 .dom-imbalance {
   position: relative;
   display: flex;
-  height: 20px;
+  height: 18px;
   flex-shrink: 0;
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.dom-imb-bid {
-  background: color-mix(in srgb, var(--term-up) 55%, transparent);
-}
-
-.dom-imb-ask {
-  background: color-mix(in srgb, var(--term-down) 55%, transparent);
-}
+.dom-imb-bid { background: color-mix(in srgb, var(--term-up) 55%, transparent); }
+.dom-imb-ask { background: color-mix(in srgb, var(--term-down) 55%, transparent); }
 
 .dom-imb-label {
   position: absolute;
@@ -1463,4 +1465,70 @@
 
 .tape-row.is-block .tape-qty {
   color: inherit;
+}
+
+/* ===== 足迹图 FOOTPRINT（ATAS 风格订单流） ===== */
+
+.footprint-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.footprint-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.fp-k {
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.06em;
+}
+
+.fp-legend {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.fp-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.fp-dot-buy {
+  background: color-mix(in srgb, var(--term-up) 60%, transparent);
+  border: 1px solid var(--term-up);
+}
+
+.fp-dot-sell {
+  background: color-mix(in srgb, var(--term-down) 60%, transparent);
+  border: 1px solid var(--term-down);
+}
+
+.fp-dot-poc {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 25%, transparent);
+  border: 1px solid var(--md-sys-color-primary);
+}
+
+.footprint-chart {
+  flex: 1;
+  min-height: 0;
 }

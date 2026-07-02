@@ -40,6 +40,9 @@ const COMMAND_PANELS: Record<string, PanelType> = {
   TAPE: 'tape',
   TS: 'tape',
   TIME: 'tape',
+  FP: 'footprint',
+  FOOT: 'footprint',
+  FLOW: 'footprint',
   NEWS: 'news',
   SCR: 'screener',
   OPT: 'options',
@@ -128,7 +131,7 @@ export function Terminal() {
       if (!cmd) return
       if (cmd === 'HELP' || cmd === '?') {
         setStatus(
-          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯',
+          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯',
         )
         return
       }
