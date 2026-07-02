@@ -1114,3 +1114,353 @@
     display: none;
   }
 }
+
+/* ===== 盘口深度 DOM（ATAS 风格阶梯） ===== */
+
+.dom-spread {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.dom-head {
+  display: grid;
+  grid-template-columns: 52px 1fr 72px 1fr 52px 24px;
+  align-items: center;
+  gap: 0;
+  padding: 4px 8px;
+  color: var(--md-sys-color-on-surface-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  flex-shrink: 0;
+}
+
+.dom-head > span {
+  text-align: center;
+}
+
+.dom-head .dom-col-bidsize {
+  text-align: right;
+}
+
+.dom-head .dom-col-asksize {
+  text-align: left;
+}
+
+.dom-ladder {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 72px 1fr 52px 24px;
+  align-items: stretch;
+  height: 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+}
+
+.dom-cell {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.dom-bidsize {
+  justify-content: flex-end;
+  color: var(--term-up);
+}
+
+.dom-asksize {
+  justify-content: flex-start;
+  color: var(--term-down);
+}
+
+.dom-depth {
+  padding: 3px 2px;
+  overflow: hidden;
+}
+
+.dom-depth-bid {
+  justify-content: flex-end;
+}
+
+.dom-depth-ask {
+  justify-content: flex-start;
+}
+
+.dom-bar {
+  height: 100%;
+  border-radius: 2px;
+  min-width: 1px;
+}
+
+.dom-bar-bid {
+  background: color-mix(in srgb, var(--term-up) 42%, transparent);
+}
+
+.dom-bar-ask {
+  background: color-mix(in srgb, var(--term-down) 42%, transparent);
+}
+
+.dom-price {
+  justify-content: center;
+  font-weight: 600;
+  position: relative;
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.dom-last-dot {
+  position: absolute;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.dom-last-dot.is-buy {
+  background: var(--term-up);
+}
+
+.dom-last-dot.is-sell {
+  background: var(--term-down);
+}
+
+/* 盘口第一档高亮 */
+.dom-row.is-best.is-bid {
+  background: color-mix(in srgb, var(--term-up) 12%, transparent);
+}
+
+.dom-row.is-best.is-ask {
+  background: color-mix(in srgb, var(--term-down) 12%, transparent);
+}
+
+.dom-row.is-best .dom-price {
+  background: transparent;
+}
+
+.dom-row.is-best.is-bid .dom-price {
+  box-shadow: inset 2px 0 0 var(--term-up);
+}
+
+.dom-row.is-best.is-ask .dom-price {
+  box-shadow: inset -2px 0 0 var(--term-down);
+}
+
+/* 最新成交行闪烁 */
+.dom-row.is-last .dom-price {
+  animation: dom-last-flash 0.6s ease-out;
+}
+
+@keyframes dom-last-flash {
+  0% {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  100% {
+    background: var(--md-sys-color-surface-container-low);
+  }
+}
+
+.dom-prof {
+  justify-content: flex-start;
+  padding: 4px 0;
+}
+
+.dom-prof-bar {
+  height: 100%;
+  min-width: 1px;
+  border-radius: 0 2px 2px 0;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+}
+
+.dom-spread-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  background: var(--md-sys-color-surface-container-high);
+  border-block: 1px dashed var(--md-sys-color-outline);
+}
+
+.dom-spread-label {
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-imbalance {
+  position: relative;
+  display: flex;
+  height: 20px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dom-imb-bid {
+  background: color-mix(in srgb, var(--term-up) 55%, transparent);
+}
+
+.dom-imb-ask {
+  background: color-mix(in srgb, var(--term-down) 55%, transparent);
+}
+
+.dom-imb-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ===== 逐笔成交 TAPE（Time & Sales） ===== */
+
+.tape-imb {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tape-imb-sep {
+  color: var(--md-sys-color-outline);
+}
+
+.tape-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.tape-head,
+.tape-foot {
+  display: grid;
+  grid-template-columns: 1fr auto auto 40px;
+  gap: 8px;
+  padding: 4px 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-low);
+  flex-shrink: 0;
+}
+
+.tape-head {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.tape-foot {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  justify-content: space-between;
+  display: flex;
+}
+
+.tape-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.tape-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto auto 40px;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 10px;
+  height: 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);
+}
+
+.tape-size-bar {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  min-width: 1px;
+}
+
+.tape-row.is-buy .tape-size-bar {
+  background: color-mix(in srgb, var(--term-up) 16%, transparent);
+}
+
+.tape-row.is-sell .tape-size-bar {
+  background: color-mix(in srgb, var(--term-down) 16%, transparent);
+}
+
+.tape-row > span:not(.tape-size-bar) {
+  position: relative;
+  z-index: 1;
+}
+
+.tape-time {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.tape-price {
+  font-weight: 600;
+  text-align: right;
+}
+
+.tape-qty {
+  text-align: right;
+  color: var(--md-sys-color-on-surface);
+}
+
+.tape-dir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tape-dir md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+}
+
+.tape-row.is-buy .tape-dir {
+  color: var(--term-up);
+}
+
+.tape-row.is-sell .tape-dir {
+  color: var(--term-down);
+}
+
+/* 大宗成交高亮 */
+.tape-row.is-block {
+  font-weight: 700;
+}
+
+.tape-row.is-block.is-buy {
+  background: color-mix(in srgb, var(--term-up) 22%, transparent);
+}
+
+.tape-row.is-block.is-sell {
+  background: color-mix(in srgb, var(--term-down) 22%, transparent);
+}
+
+.tape-row.is-block .tape-qty {
+  color: inherit;
+}
