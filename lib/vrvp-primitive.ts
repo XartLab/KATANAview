@@ -16,7 +16,7 @@ import type {
   IPrimitivePaneView,
   SeriesAttachedParameter,
   SeriesOptionsMap,
-  UTCTimestamp,
+  Time,
 } from 'lightweight-charts'
 import type { Candle } from './market-data'
 
@@ -176,12 +176,12 @@ class VrvpPaneView implements IPrimitivePaneView {
 
 // ─── Public primitive ─────────────────────────────────────────────────────────
 
-export class VrvpPrimitive implements ISeriesPrimitive<UTCTimestamp> {
+export class VrvpPrimitive implements ISeriesPrimitive<Time> {
   private _data: VrvpData
   private _theme: VrvpTheme
   private _barWidthPct: number
   private _view: VrvpPaneView
-  private _series: ISeriesApi<keyof SeriesOptionsMap, UTCTimestamp> | null = null
+  private _series: ISeriesApi<keyof SeriesOptionsMap, Time> | null = null
   private _requestUpdate?: () => void
 
   constructor(candles: Candle[], theme: VrvpTheme, barWidthPct = 0.18) {
@@ -191,8 +191,8 @@ export class VrvpPrimitive implements ISeriesPrimitive<UTCTimestamp> {
     this._view = new VrvpPaneView(this._data, this._theme, this._barWidthPct)
   }
 
-  attached(param: SeriesAttachedParameter<UTCTimestamp>) {
-    this._series = param.series as ISeriesApi<keyof SeriesOptionsMap, UTCTimestamp>
+  attached(param: SeriesAttachedParameter<Time>) {
+    this._series = param.series as ISeriesApi<keyof SeriesOptionsMap, Time>
     this._requestUpdate = param.requestUpdate
     this._requestUpdate?.()
   }
@@ -215,7 +215,7 @@ export class VrvpPrimitive implements ISeriesPrimitive<UTCTimestamp> {
   updateAllViews() {
     const priceToY = this._series
       ? (p: number) => {
-          const c = (this._series as ISeriesApi<keyof SeriesOptionsMap, UTCTimestamp>).priceToCoordinate(p)
+          const c = this._series!.priceToCoordinate(p)
           return c === undefined || c === null ? null : (c as number)
         }
       : null
