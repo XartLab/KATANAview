@@ -55,6 +55,15 @@ export function Terminal() {
     { id: 'ws-1', name: 'Live Market', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT, universe: 'all' },
   ])
   const [activeId, setActiveId] = useState('ws-1')
+  // 始终指向最新 activeId：react-grid-layout 内部在 props.layout 变化后异步（下一轮 effect）
+  // 才回调 onLayoutChange，若该回调闭包捕获的是渲染时的 activeId，
+  // 遇到"点击切换工作区"与"RGL 内部因新 layout 引用触发的自我 compaction 回写"两者交叠时，
+  // 就可能把回调触发那一刻已经滞后的 activeId 当成目标，写坏/写回错的工作区，
+  // 表现为切换到新 tab 后又"弹回"旧 tab 的画面。用 ref 保证回调总是打到当前真正激活的工作区。
+  const activeIdRef = useRef(activeId)
+  useEffect(() => {
+    activeIdRef.current = activeId
+  }, [activeId])
   const [hydrated, setHydrated] = useState(false)
   const [status, setStatus] = useState<string>(
     '就绪 — 拖动面板标题可移动、右下角可缩放 · 输入代码或功能命令（HELP 查看）',
@@ -173,23 +182,23 @@ export function Terminal() {
   }, [activeWorkspace.id, activeWorkspace.universe])
 
   // 只更新当前激活工作区的面板集合，其余工作区不受影响
-  const setPanels = useCallback(
-    (updater: (prev: PanelInstance[]) => PanelInstance[]) => {
-      setWorkspaces((prev) =>
-        prev.map((w) => (w.id === activeId ? { ...w, panels: updater(w.panels) } : w)),
-      )
-    },
-    [activeId],
-  )
+  // 用 activeIdRef 而非闭包里的 activeId：调用方（Dashboard/RGL）可能在下一轮 effect 才回调，
+  // 此时若还用创建回调那一刻捕获的 activeId，切换工作区期间可能写错目标（见上方 activeIdRef 注释）
+  const setPanels = useCallback((updater: (prev: PanelInstance[]) => PanelInstance[]) => {
+    const id = activeIdRef.current
+    setWorkspaces((prev) => prev.map((w) => (w.id === id ? { ...w, panels: updater(w.panels) } : w)))
+  }, [])
 
-  const onLayoutChange = useCallback(
-    (nextLayout: Layout) => {
-      setWorkspaces((prev) =>
-        prev.map((w) => (w.id === activeId ? { ...w, layout: nextLayout } : w)),
-      )
-    },
-    [activeId],
-  )
+  const onLayoutChange = useCallback((nextLayout: Layout) => {
+    const id = activeIdRef.current
+    setWorkspaces((prev) => {
+      const target = prev.find((w) => w.id === id)
+      // 内容未变则不产生新 workspaces 引用：避免 RGL 自身因收到"新"layout 数组
+      // 又触发一轮内部 compaction → onLayoutChange 的自反馈循环
+      if (target && JSON.stringify(target.layout) === JSON.stringify(nextLayout)) return prev
+      return prev.map((w) => (w.id === id ? { ...w, layout: nextLayout } : w))
+    })
+  }, [])
 
   // 单例面板：每种类型同时只存在一份，id 固定为 `${type}-1`
   // 这样隐藏后再显示能命中 dashboard.tsx 里保留的原 layout 位置
