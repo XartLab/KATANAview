@@ -183,7 +183,7 @@ export function genFootprintBars(
     const open = close
     const drift = (rand() - 0.485) * 6 * tick
     close = alignToTick(open + drift, tick)
-    const span = Math.max(2, Math.round(3 + rand() * 7)) // bar 覆盖的 tick 档数
+    const span = Math.max(2, Math.round(4 + rand() * 11)) // bar 覆盖的 tick 档数（与实时累积 bar 波幅同量级）
     const top = alignToTick(Math.max(open, close) + Math.ceil(rand() * 2) * tick, tick)
     const bottom = alignToTick(top - span * tick, tick)
     const high = top
@@ -348,9 +348,12 @@ export function genTrades(
   const out: TradePrint[] = []
   for (let i = 0; i < count; i++) {
     const buy = rand() < 0.5 + bias * 0.28
-    // 主动买多打在卖一及以上，主动卖打在买一及以下；偶尔深穿几档
+    // 主动买多打在卖一及以上，主动卖打在买一及以下；偶尔深穿几档。
+    // 买卖两侧必须对称（均为 1+depth 档）：早前卖侧少了基础 1 档，
+    // 每笔期望漂移 +0.5 tick，500ms 一拍 = 每分钟单边上行 ~60 tick，
+    // 表现为全市场永涨、进行中足迹 bar 长成贯穿全图的巨柱。
     const depth = rand() < 0.82 ? 0 : Math.floor(rand() * 3)
-    const price = buy ? base + tick * (1 + depth) : base - tick * depth
+    const price = buy ? base + tick * (1 + depth) : base - tick * (1 + depth)
     let size = 1 + Math.floor(rand() * 24)
     if (rand() < 0.06) size = 120 + Math.floor(rand() * 680) // 大宗
     out.push({

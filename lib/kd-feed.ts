@@ -294,7 +294,11 @@ function tickDom(symbol: string): DomFrame {
 /** tape lane：每 tick 产出若干新逐笔成交，驱动 mid 演化，供 dom/footprint/quote 保持价格一致 */
 function tickTape(symbol: string): TapeFrame {
   const st = ensureState(symbol)
-  st.tapeBias = Math.max(-1, Math.min(1, st.tapeBias + (Math.random() - 0.5) * 0.6))
+  // 偏向随机游走 + 向会话 vwap 的软回归：防止 bias 长期钉在一侧时
+  // mid 单边漂移把进行中足迹 bar 拉成远超历史 bar 波幅的巨柱
+  const vwap = st.vwapPriceVol / st.vwapVol
+  const pull = Math.max(-0.5, Math.min(0.5, (vwap - st.mid) / (st.tick * 40)))
+  st.tapeBias = Math.max(-1, Math.min(1, st.tapeBias + (Math.random() - 0.5) * 0.6 + pull * 0.25))
   const count =
     TAPE_PRINTS_PER_TICK_MIN +
     Math.floor(Math.random() * (TAPE_PRINTS_PER_TICK_MAX - TAPE_PRINTS_PER_TICK_MIN + 1))
@@ -316,8 +320,10 @@ function tickTape(symbol: string): TapeFrame {
     st.recentSides.push(p.side)
     if (st.recentSides.length > CVD_WINDOW) st.recentSides.shift()
   }
-  if (prints.length > 0) {
-    // 用最后一笔成交价推进 mid，保证 dom/footprint/quote 与 tape 同源
+  if (prints.length > 0 && Math.random() < 0.45) {
+    // 用最后一笔成交价推进 mid，保证 dom/footprint/quote 与 tape 同源。
+    // 只按 ~45% 概率跟随：500ms 一拍全跟会让 1 分钟随机游走波幅（~20 tick）
+    // 远超 fixture 历史 bar（4-15 tick），进行中足迹 bar 视觉上永远撑满全图
     st.mid = prints[prints.length - 1].price
   }
   return { prints }
