@@ -14,6 +14,8 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'tape',
       'footprint',
       'liquidity',
+      'flowsummary',
+      'orderflowchart',
       'heatmap',
       'sentiment',
       'events',
@@ -42,7 +44,7 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
     ],
   },
   { label: '交易', types: ['order', 'options', 'prediction', 'portanalytics', 'stresstest', 'journal'] },
-  { label: '系统', types: ['alerts', 'intel', 'web'] },
+  { label: '系统', types: ['alerts', 'intel', 'web', 'evidence'] },
 ]
 
 export function PanelToggleMenu({

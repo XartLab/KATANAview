@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { genTrades, inferTick, type TradePrint } from '@/lib/orderflow-data'
+import { subscribeLane, type TapeFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
 
 const MAX_ROWS = 44 // 保留的逐笔行数
@@ -16,48 +17,30 @@ export function TapePanel({
   onClose?: () => void
 }) {
   const tick = inferTick(quote.price)
-  // 初始 useState 用 seqStart=0 生成 0..MAX_ROWS-1，流入 id 必须从 MAX_ROWS 起，避免 key 碰撞
-  const seqRef = useRef(MAX_ROWS)
-  const biasRef = useRef(0)
   const symRef = useRef(quote.symbol)
   const [prints, setPrints] = useState<TradePrint[]>(() =>
     genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse(),
   )
 
-  // 切换标的时重置
+  // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'tape' lane 接管跳动
   useEffect(() => {
     if (symRef.current !== quote.symbol) {
       symRef.current = quote.symbol
-      seqRef.current = MAX_ROWS
-      biasRef.current = 0
       setPrints(
         genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse(),
       )
     }
   }, [quote.symbol, quote.price, tick])
 
-  // 逐笔成交流入
+  // 订阅 kd-feed 'tape' lane：单一主时钟产出新逐笔成交，追加到滚动缓冲
   useEffect(() => {
-    const id = setInterval(() => {
-      // 买卖倾向做惯性随机游走，制造成串主动买/卖
-      biasRef.current = Math.max(
-        -1,
-        Math.min(1, biasRef.current + (Math.random() - 0.5) * 0.6),
-      )
-      const count = 1 + Math.floor(Math.random() * 4)
-      const fresh = genTrades(
-        quote.symbol + ':tape',
-        quote.price,
-        tick,
-        seqRef.current,
-        count,
-        biasRef.current,
-      )
-      seqRef.current += count
-      setPrints((prev) => [...fresh.reverse(), ...prev].slice(0, MAX_ROWS))
-    }, 620)
-    return () => clearInterval(id)
-  }, [quote.symbol, quote.price, tick])
+    const unsub = subscribeLane(quote.symbol, 'tape', (frame) => {
+      const f = frame as TapeFrame
+      if (f.prints.length === 0) return
+      setPrints((prev) => [...f.prints.slice().reverse(), ...prev].slice(0, MAX_ROWS))
+    })
+    return unsub
+  }, [quote.symbol])
 
   const { maxSize, buyRatio, tradesPerMin } = useMemo(() => {
     const maxSize = Math.max(1, ...prints.map((p) => p.size))

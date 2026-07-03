@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { ThemeSelector } from '@/components/theme-selector'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { PanelToggleMenu } from './panel-toggle-menu'
-import { COMMAND_PANELS, PANEL_META, type PanelType } from './dashboard'
+import { SourceStatusBar } from './source-status-bar'
+import { COMMAND_PANELS, PANEL_META, parseGoCommand, type CommandPlan, type PanelType } from './dashboard'
 
 type Suggestion =
+  | { kind: 'plan'; key: string; plan: CommandPlan }
   | { kind: 'symbol'; key: string; quote: Quote }
   | { kind: 'command'; key: string; code: string; type: PanelType }
   | { kind: 'help'; key: string }
@@ -18,19 +20,28 @@ function buildSuggestions(raw: string, quotes: Quote[]): Suggestion[] {
   if (!query) return []
   const q = query.toUpperCase()
 
-  const symbolMatches: Suggestion[] = quotes
-    .filter((quote) => quote.symbol.toUpperCase().includes(q) || quote.name.includes(query))
-    .slice(0, 6)
-    .map((quote) => ({ kind: 'symbol', key: `s-${quote.symbol}`, quote }))
+  // 动词命令语法解析成功时，CommandPlan 卡片作为第一行（仅补全展示，Enter 才真正执行）
+  const plan = parseGoCommand(query)
+  const planMatch: Suggestion[] = plan ? [{ kind: 'plan', key: 'plan', plan }] : []
 
-  const commandMatches: Suggestion[] = Object.entries(COMMAND_PANELS)
-    .filter(([code]) => code.startsWith(q))
-    .slice(0, 6)
-    .map(([code, type]) => ({ kind: 'command', key: `c-${code}`, code, type }))
+  const symbolMatches: Suggestion[] = plan
+    ? []
+    : quotes
+        .filter((quote) => quote.symbol.toUpperCase().includes(q) || quote.name.includes(query))
+        .slice(0, 6)
+        .map((quote) => ({ kind: 'symbol', key: `s-${quote.symbol}`, quote }))
 
-  const helpMatch: Suggestion[] = 'HELP'.startsWith(q) || query === '?' ? [{ kind: 'help', key: 'help' }] : []
+  const commandMatches: Suggestion[] = plan
+    ? []
+    : Object.entries(COMMAND_PANELS)
+        .filter(([code]) => code.startsWith(q))
+        .slice(0, 6)
+        .map(([code, type]) => ({ kind: 'command', key: `c-${code}`, code, type }))
 
-  return [...symbolMatches, ...commandMatches, ...helpMatch].slice(0, MAX_SUGGESTIONS)
+  const helpMatch: Suggestion[] =
+    !plan && ('HELP'.startsWith(q) || query === '?') ? [{ kind: 'help', key: 'help' }] : []
+
+  return [...planMatch, ...symbolMatches, ...commandMatches, ...helpMatch].slice(0, MAX_SUGGESTIONS)
 }
 
 export function CommandBar({
@@ -39,12 +50,20 @@ export function CommandBar({
   visibleTypes,
   onTogglePanel,
   onReset,
+  surface,
+  onSetSurface,
+  deskName,
+  caseId,
 }: {
   onCommand: (cmd: string) => void
   quotes: Quote[]
   visibleTypes: Set<PanelType>
   onTogglePanel: (type: PanelType) => void
   onReset: () => void
+  surface: 'desk' | 'lab'
+  onSetSurface: (s: 'desk' | 'lab') => void
+  deskName: string
+  caseId: string
 }) {
   const [value, setValue] = useState('')
   const [clock, setClock] = useState('--:--:--')
@@ -77,7 +96,8 @@ export function CommandBar({
   }, [value])
 
   function selectSuggestion(s: Suggestion) {
-    if (s.kind === 'symbol') onCommand(s.quote.symbol)
+    if (s.kind === 'plan') onCommand(value)
+    else if (s.kind === 'symbol') onCommand(s.quote.symbol)
     else if (s.kind === 'command') onCommand(s.code)
     else onCommand('HELP')
     setValue('')
@@ -101,11 +121,31 @@ export function CommandBar({
         <span className="brand-block md-typescale-title-medium">MKT</span>
         <span className="brand-text md-typescale-label-large">终端 PRO</span>
       </div>
+      <div className="kd-surface-switch no-drag" role="tablist" aria-label="Desk / Lab 切换">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={surface === 'desk'}
+          className={`kd-surface-btn${surface === 'desk' ? ' is-active' : ''}`}
+          onClick={() => onSetSurface('desk')}
+        >
+          DESK · {deskName}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={surface === 'lab'}
+          className={`kd-surface-btn${surface === 'lab' ? ' is-active' : ''}`}
+          onClick={() => onSetSurface('lab')}
+        >
+          LAB
+        </button>
+      </div>
       <div className="command-field-wrap">
         <md-outlined-text-field
           class="command-field"
           aria-label="命令行"
-          placeholder="输入代码或命令，如 NVDA / SCR / AI / HELP"
+          placeholder="AAPL / BTC-USDT / bt rsi btc-usdt / review run demo-001 / news nvda / help"
           value={value}
           oninput={(e: Event) => {
             setValue((e.target as HTMLInputElement).value)
@@ -143,11 +183,25 @@ export function CommandBar({
                 type="button"
                 role="option"
                 aria-selected={i === activeIndex}
-                className={`command-suggest-row${i === activeIndex ? ' is-active' : ''}`}
+                className={`command-suggest-row${i === activeIndex ? ' is-active' : ''}${s.kind === 'plan' ? ' kd-plan-card' : ''}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActiveIndex(i)}
                 onClick={() => selectSuggestion(s)}
               >
+                {s.kind === 'plan' && (
+                  <>
+                    <md-icon aria-hidden="true">route</md-icon>
+                    <span className="command-suggest-main kd-plan-main">
+                      <span className="kd-plan-summary">{s.plan.summary}</span>
+                      <span className="kd-plan-steps">
+                        {s.plan.steps.map((step, si) => (
+                          <span key={si} className="kd-plan-step">{step}</span>
+                        ))}
+                      </span>
+                    </span>
+                    <span className="kd-plan-enter-hint md-typescale-label-small">Enter 执行</span>
+                  </>
+                )}
                 {s.kind === 'symbol' && (
                   <>
                     <md-icon aria-hidden="true">trending_up</md-icon>
@@ -194,6 +248,7 @@ export function CommandBar({
         >
           <md-icon>restart_alt</md-icon>
         </md-icon-button>
+        <SourceStatusBar caseId={caseId} />
         <time className="clock md-typescale-label-large" aria-label="当前时间">
           {clock}
         </time>

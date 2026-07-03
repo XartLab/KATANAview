@@ -2020,3 +2020,392 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ===== KATANA system chrome (kd-*) ==========================================
+ * 命名空间前缀 kd- 专用于本次新增的系统级 chrome 组件，避免与既有类名冲突。
+ * 系统状态色调：--kd-status —— 蓝青，非品牌金色（金色仅用于品牌/焦点/重要边界，见 --md-sys-color-primary）。
+ * 各主题（:root 浅色 / .dark / .tv）复用已有的 secondary 蓝青 token 作为落地值，保证明暗/TV 三套主题都协调。
+ * ============================================================================ */
+
+:root {
+  --kd-status: var(--md-sys-color-secondary);
+  --kd-status-container: var(--md-sys-color-secondary-container);
+  --kd-status-on-container: var(--md-sys-color-on-secondary-container);
+}
+
+.dark {
+  --kd-status: var(--md-sys-color-secondary);
+  --kd-status-container: var(--md-sys-color-secondary-container);
+  --kd-status-on-container: var(--md-sys-color-on-secondary-container);
+}
+
+.tv {
+  --kd-status: var(--md-sys-color-secondary);
+  --kd-status-container: var(--md-sys-color-secondary-container);
+  --kd-status-on-container: var(--md-sys-color-on-secondary-container);
+}
+
+/* ---------- SourceStatusBar（Task 1） ---------- */
+
+.kd-source-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--kd-status) 40%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--kd-status) 8%, transparent);
+  color: var(--kd-status);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kd-source-status md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+  color: var(--kd-status);
+}
+
+.kd-source-seg {
+  color: var(--kd-status);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.kd-source-mode {
+  font-weight: 700;
+}
+
+.kd-source-seq {
+  min-width: 3ch;
+  display: inline-block;
+}
+
+.kd-source-quality {
+  font-weight: 700;
+}
+
+.kd-source-sep {
+  color: color-mix(in srgb, var(--kd-status) 40%, transparent);
+}
+
+/* ---------- MarketCaseRibbon（Task 2） ---------- */
+
+.kd-case-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 16px;
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  overflow-x: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kd-case-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kd-case-seg b {
+  color: var(--md-sys-color-on-surface);
+}
+
+.kd-case-name {
+  color: var(--md-sys-color-primary);
+  font-weight: 700;
+}
+
+.kd-case-name md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+  color: var(--md-sys-color-primary);
+}
+
+.kd-case-evidence {
+  color: var(--kd-status);
+  font-weight: 600;
+}
+
+.kd-case-sep {
+  color: var(--md-sys-color-outline-variant);
+}
+
+/* ---------- Desk/Lab surface switcher（Task 3） ---------- */
+
+.kd-surface-switch {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.kd-surface-btn {
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kd-surface-btn + .kd-surface-btn {
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.kd-surface-btn.is-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+/* ---------- LabSurface · Strategy Builder Board（Task 3） ---------- */
+
+.kd-lab-surface {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kd-lab-header {
+  color: var(--md-sys-color-primary);
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.kd-lab-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 260px 1fr 320px;
+  gap: 12px;
+  align-items: start;
+}
+
+.kd-lab-config-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 8px;
+}
+
+.kd-lab-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kd-lab-field label,
+.kd-lab-field > span:first-child {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.kd-lab-select {
+  padding: 6px 8px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.kd-lab-params-stub {
+  padding: 6px 8px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px dashed var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.kd-lab-run-btn {
+  margin-top: auto;
+  padding: 8px;
+  border: none;
+  border-radius: 4px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  cursor: pointer;
+}
+
+.kd-lab-center,
+.kd-lab-right {
+  min-width: 0;
+  height: 100%;
+  min-height: 480px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+}
+
+.kd-lab-center > *,
+.kd-lab-right > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- GO Bar CommandPlan preview card（Task 4） ---------- */
+
+.kd-plan-card {
+  align-items: flex-start !important;
+  background: color-mix(in srgb, var(--kd-status) 10%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--kd-status) 30%, transparent);
+}
+
+.kd-plan-card:hover,
+.kd-plan-card.is-active {
+  background: color-mix(in srgb, var(--kd-status) 20%, transparent) !important;
+}
+
+.kd-plan-card md-icon {
+  color: var(--kd-status) !important;
+  margin-top: 2px;
+}
+
+.kd-plan-main {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
+}
+
+.kd-plan-summary {
+  color: var(--kd-status);
+  font-weight: 700;
+}
+
+.kd-plan-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kd-plan-step {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.kd-plan-step::before {
+  content: '→ ';
+  color: var(--kd-status);
+}
+
+.kd-plan-enter-hint {
+  flex-shrink: 0;
+  color: var(--kd-status);
+  align-self: flex-start;
+}
+
+/* ---------- EvidenceCompactPanel（Task 5） ---------- */
+
+.kd-evidence-body {
+  overflow-y: auto;
+}
+
+.kd-evidence-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.kd-evidence-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.kd-evidence-label {
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.kd-evidence-value {
+  color: var(--kd-status);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Panel data-lane badges（Task 6） ---------- */
+
+.grid-panel {
+  position: relative;
+}
+
+.kd-lane-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 5;
+  pointer-events: none;
+  padding: 1px 5px;
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--md-sys-color-on-surface-variant);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 70%, transparent);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  opacity: 0.55;
+}
+
+/* ---------- 交易安全（Task 7） ---------- */
+
+.kd-order-safety-block {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 8px 0;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 50%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--md-sys-color-error) 10%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.kd-order-safety-block md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+  color: var(--md-sys-color-error);
+  flex-shrink: 0;
+}
+
+.kd-order-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.kd-order-actions .order-submit {
+  flex: 1;
+}
+
+.kd-order-clear-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}

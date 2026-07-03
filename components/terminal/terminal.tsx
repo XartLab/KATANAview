@@ -23,13 +23,17 @@ import {
 import { CommandBar } from './command-bar'
 import { TickerTape } from './ticker-tape'
 import { WorkspaceTabs } from './workspace-tabs'
+import { MarketCaseRibbon } from './market-case-ribbon'
+import { LabSurface, type LabConfig } from './lab-surface'
 import type { WorkspaceTemplate } from '@/lib/workspace-templates'
+import { resolveMarketCase } from '@/lib/market-case'
 import {
   COMMAND_PANELS,
   Dashboard,
   DEFAULT_LAYOUT,
   DEFAULT_PANELS,
   PANEL_META,
+  parseGoCommand,
   type PanelInstance,
   type PanelType,
   type Workspace,
@@ -48,7 +52,7 @@ export function Terminal() {
   const [predictions, setPredictions] = useState<PredictionMarket[]>(PREDICTION_MARKETS)
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
   const [workspaces, setWorkspaces] = useState<Workspace[]>([
-    { id: 'ws-1', name: '工作区 1', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT, universe: 'all' },
+    { id: 'ws-1', name: 'Live Market', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT, universe: 'all' },
   ])
   const [activeId, setActiveId] = useState('ws-1')
   const [hydrated, setHydrated] = useState(false)
@@ -56,6 +60,14 @@ export function Terminal() {
     '就绪 — 拖动面板标题可移动、右下角可缩放 · 输入代码或功能命令（HELP 查看）',
   )
   const newsIdRef = useRef(0)
+
+  // Desk/Lab 顶层 surface 切换（Task 3）：Lab 渲染 LabSurface 取代 Dashboard
+  const [surface, setSurface] = useState<'desk' | 'lab'>('desk')
+  const [labConfig, setLabConfig] = useState<LabConfig>({
+    symbol: 'BTC-USDT',
+    strategy: 'ma_cross',
+    runId: 'demo-run-001',
+  })
 
   // 载入已保存的工作区集合；若没有新格式存档，尝试从旧的单工作区存档迁移一次
   useEffect(() => {
@@ -226,16 +238,32 @@ export function Terminal() {
   const addWorkspace = useCallback((template?: WorkspaceTemplate) => {
     const id = `ws-${Date.now()}`
     const isNamedTemplate = !!template && template.id !== 'blank'
-    setWorkspaces((prev) => [
-      ...prev,
-      {
-        id,
-        name: isNamedTemplate ? template.name : `工作区 ${prev.length + 1}`,
-        panels: template ? template.panels.map((p) => ({ ...p })) : [],
-        layout: template ? template.layout.map((l) => ({ ...l })) : [],
-        universe: template?.universe ?? 'all',
-      },
-    ])
+    setWorkspaces((prev) => {
+      // 空白工作区命名去重：扫描已有 "Untitled N" 取最大 N + 1
+      let blankName = 'Untitled 1'
+      if (!isNamedTemplate) {
+        const used = new Set(
+          prev
+            .map((w) => /^Untitled (\d+)$/.exec(w.name)?.[1])
+            .filter((n): n is string => !!n)
+            .map(Number),
+        )
+        let n = 1
+        while (used.has(n)) n += 1
+        blankName = `Untitled ${n}`
+      }
+      return [
+        ...prev,
+        {
+          id,
+          name: isNamedTemplate ? template.name : blankName,
+          panels: template ? template.panels.map((p) => ({ ...p })) : [],
+          layout: template ? template.layout.map((l) => ({ ...l })) : [],
+          universe: template?.universe ?? 'all',
+          caseId: template?.caseId,
+        },
+      ]
+    })
     setActiveId(id)
     setStatus(isNamedTemplate ? `已新建工作区：${template.name}` : '已新建工作区')
   }, [])
@@ -262,11 +290,46 @@ export function Terminal() {
 
   const handleCommand = useCallback(
     (raw: string) => {
-      const cmd = raw.trim().toUpperCase().replace(/\s+(GO|EQUITY)$/g, '')
-      if (!cmd) return
+      const trimmed = raw.trim()
+      if (!trimmed) return
+
+      // 动词命令语法优先解析（bt / review run / news / risk / theme）——大小写不敏感，Enter 才执行，不自动触发
+      const plan = parseGoCommand(trimmed)
+      if (plan) {
+        if (plan.kind === 'bt') {
+          setLabConfig({ symbol: plan.symbol, strategy: plan.strategyId })
+          setSurface('lab')
+          setStatus(plan.summary)
+          return
+        }
+        if (plan.kind === 'review') {
+          setLabConfig((prev) => ({ ...prev, runId: plan.runId }))
+          setSurface('lab')
+          setStatus(plan.summary)
+          return
+        }
+        if (plan.kind === 'news') {
+          const match = universeQuotes.find((q) => q.symbol.toUpperCase() === plan.symbol)
+          if (match) setSelected(match.symbol)
+          addPanel('news')
+          setStatus(plan.summary)
+          return
+        }
+        if (plan.kind === 'risk') {
+          addPanel('stresstest')
+          setStatus(plan.summary)
+          return
+        }
+        if (plan.kind === 'theme') {
+          setStatus('主题切换：请使用右上角主题按钮（THEME 命令暂不可直接触发）')
+          return
+        }
+      }
+
+      const cmd = trimmed.toUpperCase().replace(/\s+(GO|EQUITY)$/g, '')
       if (cmd === 'HELP' || cmd === '?') {
         setStatus(
-          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯',
+          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯 · BT <策略> <代码> 回测 · REVIEW RUN <id> 复核 · RISK 压力测试',
         )
         return
       }
@@ -295,6 +358,18 @@ export function Terminal() {
     universeQuotes[0] ??
     quotes[0]
 
+  // 案例上下文单一事实来源：显式绑定优先，否则按当前选中标的兜底推导（Task 2）
+  const activeMarketCase = useMemo(
+    () =>
+      resolveMarketCase(
+        activeWorkspace.caseId,
+        undefined,
+        selectedQuote.symbol,
+        selectedQuote.name,
+      ),
+    [activeWorkspace.caseId, selectedQuote.symbol, selectedQuote.name],
+  )
+
   const onSelect = useCallback(
     (sym: string) => {
       setSelected(sym)
@@ -315,8 +390,13 @@ export function Terminal() {
         visibleTypes={visibleTypes}
         onTogglePanel={togglePanel}
         onReset={resetLayout}
+        surface={surface}
+        onSetSurface={setSurface}
+        deskName={activeWorkspace.name}
+        caseId={activeMarketCase.id}
       />
       <TickerTape indices={indices} />
+      <MarketCaseRibbon marketCase={activeMarketCase} />
       <WorkspaceTabs
         workspaces={workspaces}
         activeId={activeWorkspace.id}
@@ -330,6 +410,8 @@ export function Terminal() {
           <div className="dashboard-loading md-typescale-body-medium" aria-hidden="true">
             正在加载工作区…
           </div>
+        ) : surface === 'lab' ? (
+          <LabSurface labConfig={labConfig} onChangeConfig={setLabConfig} />
         ) : (
           <Dashboard
             ctx={{ quotes: universeQuotes, indices, news, predictions, selectedQuote, onSelect }}

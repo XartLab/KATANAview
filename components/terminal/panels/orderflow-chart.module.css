@@ -1,0 +1,31 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+.canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-high);
+  font-family: ui-monospace, monospace;
+}
+
+.hint {
+  position: absolute;
+  left: 8px;
+  bottom: 4px;
+  opacity: 0.45;
+  pointer-events: none;
+}

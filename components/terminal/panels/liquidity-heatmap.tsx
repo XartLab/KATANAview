@@ -18,9 +18,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelShell } from '../panel-shell'
 import { useBinanceL2 } from '@/lib/use-binance-l2'
-import { seedOrderBook, walkOrderBook } from '@/lib/orderflow-data'
+import { seedOrderBook } from '@/lib/orderflow-data'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
+import { subscribeLane, subscribeFeedStatus, type LiquidityFrame, type FeedStatus } from '@/lib/kd-feed'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -89,66 +90,84 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
   const liveL2 = useBinanceL2(quote.symbol, 20)
   const isLive = !!liveL2?.live
 
-  // Simulated orderbook for non-crypto symbols
-  const simRef = useRef<ReturnType<typeof seedOrderBook> | null>(null)
+  // Simulated orderbook seed for non-crypto symbols (first-frame only; kd-feed 'liquidity'
+  // lane owns the walk from here on)
   const [crosshairPrice, setCrosshairPrice] = useState<number | null>(null)
   const [stats, setStats] = useState({ bidVol: 0, askVol: 0 })
+  const [feedStatus, setFeedStatus] = useState<FeedStatus | null>(null)
+  const [elapsedTicks, setElapsedTicks] = useState(0)
 
   const tickRef = useRef(inferTickFromPrice(quote.price))
   const priceRef = useRef(quote.price)
   priceRef.current = quote.price
 
-  // Seed simulated orderbook once per symbol
+  // Seed initial column immediately so the canvas isn't empty before the first lane frame
   useEffect(() => {
-    if (!isLive) {
-      simRef.current = seedOrderBook(quote.symbol, quote.price, 30)
+    if (isLive) return
+    const seeded = seedOrderBook(quote.symbol, quote.price, 30)
+    const col: Column = { ts: Date.now(), levels: new Map(), lastPrice: quote.price }
+    for (const [p, q] of seeded.bids) col.levels.set(p, { bid: q, ask: 0 })
+    for (const [p, q] of seeded.asks) {
+      const prev = col.levels.get(p) ?? { bid: 0, ask: 0 }
+      col.levels.set(p, { bid: prev.bid, ask: q })
     }
+    columnsRef.current = [col]
   }, [quote.symbol, isLive, quote.price])
 
-  // Push a new column every 100ms
+  // Live crypto path: Binance L2 pushes its own snapshots — sample into a column
+  // whenever a fresh snapshot arrives (unrelated to kd-feed's playback clock).
   useEffect(() => {
-    let seed = Date.now()
-    const iv = setInterval(() => {
-      seed = (seed * 1664525 + 1013904223) >>> 0
-      const tick = tickRef.current
-      const price = priceRef.current
-      const col: Column = { ts: Date.now(), levels: new Map(), lastPrice: price }
+    if (!isLive || !liveL2?.bids || liveL2.bids.length === 0) return
+    const tick = tickRef.current
+    const price = priceRef.current
+    const col: Column = { ts: Date.now(), levels: new Map(), lastPrice: price }
+    for (const [p, q] of liveL2.bids) {
+      const alignedP = Math.round(p / tick) * tick
+      const prev = col.levels.get(alignedP) ?? { bid: 0, ask: 0 }
+      col.levels.set(alignedP, { ...prev, bid: prev.bid + q })
+    }
+    for (const [p, q] of liveL2.asks) {
+      const alignedP = Math.round(p / tick) * tick
+      const prev = col.levels.get(alignedP) ?? { bid: 0, ask: 0 }
+      col.levels.set(alignedP, { ...prev, ask: prev.ask + q })
+    }
+    const cols = columnsRef.current
+    cols.push(col)
+    if (cols.length > MAX_COLS) cols.splice(0, cols.length - MAX_COLS)
+    let bidVol = 0, askVol = 0
+    col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+    setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol) })
+  }, [isLive, liveL2])
 
-      if (liveL2?.bids && liveL2.bids.length > 0) {
-        // Real L2: read from live snapshot
-        for (const [p, q] of liveL2.bids) {
-          const alignedP = Math.round(p / tick) * tick
-          const prev = col.levels.get(alignedP) ?? { bid: 0, ask: 0 }
-          col.levels.set(alignedP, { ...prev, bid: prev.bid + q })
-        }
-        for (const [p, q] of liveL2.asks) {
-          const alignedP = Math.round(p / tick) * tick
-          const prev = col.levels.get(alignedP) ?? { bid: 0, ask: 0 }
-          col.levels.set(alignedP, { ...prev, ask: prev.ask + q })
-        }
-      } else if (simRef.current) {
-        // Simulated: walk and read
-        simRef.current = walkOrderBook(simRef.current, seed, price, tick)
-        for (const [p, q] of simRef.current.bids) {
-          col.levels.set(p, { bid: q, ask: 0 })
-        }
-        for (const [p, q] of simRef.current.asks) {
-          const prev = col.levels.get(p) ?? { bid: 0, ask: 0 }
-          col.levels.set(p, { bid: prev.bid, ask: q })
-        }
+  // Fixture path: subscribe to kd-feed 'liquidity' lane — single master clock drives
+  // every column push, no panel-owned setInterval.
+  useEffect(() => {
+    if (isLive) return
+    const unsub = subscribeLane(quote.symbol, 'liquidity', (frame) => {
+      const f = frame as LiquidityFrame
+      const col: Column = { ts: Date.now(), levels: new Map(), lastPrice: f.mid }
+      for (const [p, q] of f.book.bids) col.levels.set(p, { bid: q, ask: 0 })
+      for (const [p, q] of f.book.asks) {
+        const prev = col.levels.get(p) ?? { bid: 0, ask: 0 }
+        col.levels.set(p, { bid: prev.bid, ask: q })
       }
-
+      tickRef.current = f.tick
       const cols = columnsRef.current
       cols.push(col)
       if (cols.length > MAX_COLS) cols.splice(0, cols.length - MAX_COLS)
 
-      // quick stats for header
       let bidVol = 0, askVol = 0
       col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
       setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol) })
-    }, 100)
-    return () => clearInterval(iv)
-  }, [liveL2, quote.symbol])
+      setElapsedTicks((n) => n + 1)
+    })
+    return unsub
+  }, [isLive, quote.symbol])
+
+  // Header replay clock tag: feed seq / mode for the SIM · FIXTURE badge
+  useEffect(() => {
+    return subscribeFeedStatus(setFeedStatus)
+  }, [])
 
   // Canvas render loop
   const render = useCallback(() => {
@@ -228,7 +247,7 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
       })
     }
 
-    // last-price line
+    // last-price line (current price, labeled)
     const lastRow = Math.floor((priceHi - price) / tick)
     const lastY = lastRow * rowH + rowH / 2
     ctx.strokeStyle = colors.crosshair
@@ -237,7 +256,7 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
     ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(chartW, lastY); ctx.stroke()
     ctx.setLineDash([])
 
-    // price axis
+    // y price axis
     ctx.fillStyle = colors.grid
     ctx.fillRect(chartW, 0, 1, chartH)
 
@@ -252,6 +271,44 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
       ctx.fillRect(chartW, y, 4, 1)
       ctx.fillStyle = colors.text
       ctx.fillText(fmtPrice(p), chartW + 6, y + 4)
+    }
+
+    // x time axis (replay time, newest = rightmost) — a handful of gridline labels
+    const xLabelEvery = Math.max(1, Math.floor(visibleCols / 4))
+    ctx.textAlign = 'center'
+    for (let ci = startIdx; ci < cols.length; ci += xLabelEvery) {
+      const col = cols[ci]
+      const x = chartW - (cols.length - ci) * COL_WIDTH
+      const d = new Date(col.ts)
+      const label = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
+      ctx.fillStyle = colors.grid
+      ctx.fillRect(x, chartH - 14, 1, 14)
+      ctx.fillStyle = colors.text
+      ctx.fillText(label, x, chartH - 2)
+    }
+
+    // bid/ask wall labels — strongest resting level per side in the newest column
+    const newestCol = cols[cols.length - 1]
+    let bestBidP = 0, bestBidQ = 0, bestAskP = 0, bestAskQ = 0
+    newestCol.levels.forEach(({ bid, ask }, p) => {
+      if (bid > bestBidQ) { bestBidQ = bid; bestBidP = p }
+      if (ask > bestAskQ) { bestAskQ = ask; bestAskP = p }
+    })
+    const wallX = chartW - COL_WIDTH * 2
+    ctx.font = `10px "Roboto Mono", monospace`
+    if (bestBidQ > 0 && bestBidP >= priceLo && bestBidP <= priceHi) {
+      const row = Math.floor((priceHi - bestBidP) / tick)
+      const y = row * rowH + rowH / 2
+      ctx.textAlign = 'right'
+      ctx.fillStyle = colors.bidHigh
+      ctx.fillText(`买墙 ${Math.round(bestBidQ)}`, wallX, y + 3)
+    }
+    if (bestAskQ > 0 && bestAskP >= priceLo && bestAskP <= priceHi) {
+      const row = Math.floor((priceHi - bestAskP) / tick)
+      const y = row * rowH + rowH / 2
+      ctx.textAlign = 'right'
+      ctx.fillStyle = colors.askHigh
+      ctx.fillText(`卖墙 ${Math.round(bestAskQ)}`, wallX, y - 5)
     }
 
     // current price label
@@ -271,6 +328,23 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
       ctx.beginPath(); ctx.moveTo(0, cpY); ctx.lineTo(chartW, cpY); ctx.stroke()
       ctx.setLineDash([])
     }
+
+    // liquidity intensity legend (低→高 gradient bar, bottom-left of chart)
+    const legendW = 90, legendH = 8, legendX = 6, legendY = chartH - 20
+    const grad = ctx.createLinearGradient(legendX, 0, legendX + legendW, 0)
+    grad.addColorStop(0, interpolateColor(colors.bidHigh, 0.08))
+    grad.addColorStop(1, interpolateColor(colors.bidHigh, 1))
+    ctx.fillStyle = grad
+    ctx.fillRect(legendX, legendY, legendW, legendH)
+    ctx.strokeStyle = colors.grid
+    ctx.lineWidth = 1
+    ctx.strokeRect(legendX, legendY, legendW, legendH)
+    ctx.font = `9px "Roboto Mono", monospace`
+    ctx.fillStyle = colors.text
+    ctx.textAlign = 'left'
+    ctx.fillText('低', legendX, legendY - 3)
+    ctx.textAlign = 'right'
+    ctx.fillText('高', legendX + legendW, legendY - 3)
 
     animFrameRef.current = requestAnimationFrame(render)
   }, [crosshairPrice])
@@ -331,7 +405,12 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
         <>
           {isLive
             ? <span className="live-badge md-typescale-label-small">LIVE</span>
-            : <span className="sim-badge md-typescale-label-small">SIM</span>}
+            : <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>}
+          {!isLive && (
+            <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+              seq {feedStatus?.seq ?? elapsedTicks}
+            </span>
+          )}
           <span className="md-typescale-label-small" style={{ color: 'var(--term-up)' }}>
             Bid {imbalance}%
           </span>

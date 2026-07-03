@@ -7,9 +7,9 @@ import {
   inferTick,
   seedProfile,
   seedDomLevels,
-  walkDomLevels,
   type DomLevel,
 } from '@/lib/orderflow-data'
+import { subscribeLane, type DomFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
 
 // 每侧档位数（ATAS 默认通常显示 15-20 档）
@@ -36,15 +36,6 @@ function fmtK(n: number): string {
   return String(n)
 }
 
-function hash(str: string): number {
-  let h = 2166136261
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return h >>> 0
-}
-
 export function OrderBookPanel({
   quote,
   onClose,
@@ -67,32 +58,28 @@ export function OrderBookPanel({
   )
   const [lastTrade, setLastTrade] = useState<{ price: number; side: 'buy' | 'sell' } | null>(null)
   const symRef = useRef(quote.symbol)
-  const stepRef = useRef(0)
 
-  // 切换标的时重置
+  // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'dom' lane 接管跳动
   useEffect(() => {
     if (symRef.current !== quote.symbol) {
       symRef.current = quote.symbol
       setAskLevels(seedDomLevels(quote.symbol + ':ask', LEVELS))
       setBidLevels(seedDomLevels(quote.symbol + ':bid', LEVELS))
       setLastTrade(null)
-      stepRef.current = 0
     }
   }, [quote.symbol])
 
-  // 实时推进：挂单走量 + 模拟最新成交
+  // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮
   useEffect(() => {
-    const id = setInterval(() => {
-      stepRef.current += 1
-      const s = stepRef.current
-      setAskLevels((a) => walkDomLevels(a, (hash(quote.symbol) ^ (s * 40503)) >>> 0, 'ask'))
-      setBidLevels((b) => walkDomLevels(b, (hash(quote.symbol) ^ (s * 19349)) >>> 0, 'bid'))
-      const base = alignToTick(quote.price, tick)
+    const unsub = subscribeLane(quote.symbol, 'dom', (frame) => {
+      const f = frame as DomFrame
+      setAskLevels(f.askLevels)
+      setBidLevels(f.bidLevels)
       const buy = Math.random() < 0.5
-      setLastTrade({ price: buy ? base + tick : base, side: buy ? 'buy' : 'sell' })
-    }, 400)
-    return () => clearInterval(id)
-  }, [quote.symbol, quote.price, tick])
+      setLastTrade({ price: buy ? f.mid + f.spread : f.mid, side: buy ? 'buy' : 'sell' })
+    })
+    return unsub
+  }, [quote.symbol])
 
   const { rows, maxAskSize, maxBidSize, maxProfile, spread, imbalance } = useMemo(() => {
     const base = alignToTick(quote.price, tick)

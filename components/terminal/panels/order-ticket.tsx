@@ -38,19 +38,28 @@ export function OrderTicketPanel({
 
   function submit() {
     setFlash(
-      `${side === 'buy' ? '买入' : '卖出'} ${qty} ${quote.symbol} @ ${fmtPrice(quote.price)} 已提交`,
+      `${side === 'buy' ? '创建草稿' : '模拟成交'}：${qty} ${quote.symbol} @ ${fmtPrice(quote.price)}`,
     )
     setTimeout(() => setFlash(null), 2600)
+  }
+
+  function clear() {
+    setQty('100')
+    setFlash(null)
   }
 
   return (
     <PanelShell
       icon="swap_horiz"
-      title="交易 · 持仓"
+      title="ORDER TICKET · PAPER DRAFT"
       hint="多资产"
       onClose={onClose}
       bodyClassName="order-body"
     >
+      <div className="kd-order-safety-block no-drag" role="note">
+        <md-icon aria-hidden="true">block</md-icon>
+        <span>Broker: 未连接 · Live Trading Disabled · AI Execution Forbidden</span>
+      </div>
       <div className="order-ticket no-drag">
         <div className="order-symbol md-typescale-label-large">
           {quote.symbol}
@@ -62,14 +71,14 @@ export function OrderTicketPanel({
             className={`order-side-btn ${side === 'buy' ? 'side-buy-active' : ''}`}
             onClick={() => setSide('buy')}
           >
-            买入
+            多
           </button>
           <button
             type="button"
             className={`order-side-btn ${side === 'sell' ? 'side-sell-active' : ''}`}
             onClick={() => setSide('sell')}
           >
-            卖出
+            空
           </button>
         </div>
         <div className="order-qty">
@@ -87,13 +96,18 @@ export function OrderTicketPanel({
         <div className="order-est md-typescale-label-small">
           预估金额 <b>{fmtPrice(estCost)}</b>
         </div>
-        <button
-          type="button"
-          className={`order-submit md-typescale-label-large ${side === 'buy' ? 'submit-buy' : 'submit-sell'}`}
-          onClick={submit}
-        >
-          {side === 'buy' ? '买入' : '卖出'} {quote.symbol}
-        </button>
+        <div className="kd-order-actions">
+          <button
+            type="button"
+            className={`order-submit md-typescale-label-large ${side === 'buy' ? 'submit-buy' : 'submit-sell'}`}
+            onClick={submit}
+          >
+            {side === 'buy' ? '创建草稿' : '模拟成交'}
+          </button>
+          <button type="button" className="kd-order-clear-btn md-typescale-label-large" onClick={clear}>
+            清空
+          </button>
+        </div>
         {flash && <div className="order-flash md-typescale-label-small">{flash}</div>}
       </div>
 

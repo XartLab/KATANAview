@@ -3,12 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
-import {
-  advanceFootprintBar,
-  genFootprintBars,
-  inferTick,
-  type FootprintBar,
-} from '@/lib/orderflow-data'
+import { genFootprintBars, inferTick, type FootprintBar } from '@/lib/orderflow-data'
+import { subscribeLane, type FootprintFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
 
 function cssVar(name: string): string {
@@ -83,6 +79,7 @@ type CustomSeriesOptions = Parameters<ISeriesApi<'Custom'>['applyOptions']>[0]
 
 const BAR_COUNT = 48
 const VISIBLE_BARS = 10
+const MIN_BARS_FOR_FULL_RENDER = 3
 
 export function FootprintPanel({
   quote,
@@ -99,6 +96,8 @@ export function FootprintPanel({
   const tickRef = useRef(0.01)
   const [ready, setReady] = useState(false)
   const [stats, setStats] = useState<{ delta: number; total: number; poc: number } | null>(null)
+  const [barCount, setBarCount] = useState(0)
+  const [seqRange, setSeqRange] = useState<{ from: number; to: number } | null>(null)
 
   // 1) 创建图表 + footprint 自定义系列（仅挂载一次）
   useEffect(() => {
@@ -177,7 +176,7 @@ export function FootprintPanel({
     }
   }, [])
 
-  // 2) 标的变化 → 重建足迹数据并聚焦最近区间
+  // 2) 标的变化 → 用确定性首帧填充可视区间（SSR-safe 初始渲染）
   useEffect(() => {
     if (!ready || !seriesRef.current || !chartRef.current) return
     const tick = inferTick(quote.prevClose)
@@ -187,7 +186,8 @@ export function FootprintPanel({
       footprintOptions(theme, tick) as unknown as CustomSeriesOptions,
     )
 
-    // 锚定到当前实时价（而非昨收），保证后续实时推进与历史序列衔接
+    // 锚定到当前实时价（而非昨收），保证后续实时推进与历史序列衔接；
+    // BAR_COUNT 覆盖的根数足够填满可视区间，避免大片黑屏
     const bars = genFootprintBars(quote.symbol, quote.price, tick, BAR_COUNT)
     barsRef.current = bars
     seriesRef.current.setData(
@@ -199,49 +199,39 @@ export function FootprintPanel({
     })
     const last = bars[bars.length - 1]
     setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+    setBarCount(bars.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, quote.symbol, quote.prevClose])
 
-  // 3) 实时价格 → 推进最后一根足迹 bar；跨分钟时滚动开新 bar
+  // 3) 订阅 kd-feed 'footprint' lane：单一主时钟推进当前 bar，跨分钟滚动开新 bar
   useEffect(() => {
-    if (!ready || !seriesRef.current || barsRef.current.length === 0) return
-    const bars = barsRef.current
-    const tick = tickRef.current
-    const nowMin = Math.floor(Date.now() / 60000) * 60
-    let last = bars[bars.length - 1]
-
-    if (nowMin > last.time) {
-      // 分钟翻页：以当前价开新 bar
-      const p = Math.round(quote.price / tick) * tick
-      last = {
-        time: nowMin,
-        open: p,
-        high: p,
-        low: p,
-        close: p,
-        levels: [],
-        totalVolume: 0,
-        delta: 0,
-        bidVolume: 0,
-        askVolume: 0,
-        pocPrice: p,
-        pocVolume: 0,
+    if (!ready) return
+    const unsub = subscribeLane(quote.symbol, 'footprint', (frame, seq) => {
+      const f = frame as FootprintFrame
+      if (!seriesRef.current || !chartRef.current || f.bars.length === 0) return
+      barsRef.current = f.bars
+      const last = f.bars[f.bars.length - 1]
+      // 首次接到新 bar 数组（或 bar 数变化）需要整段 setData 以同步新增 bar；
+      // 否则只 update 末尾 bar，避免整表重排的开销
+      if (f.bars.length !== barCount) {
+        seriesRef.current.setData(f.bars.map((b) => ({ ...b, time: b.time as UTCTimestamp })))
+        chartRef.current.timeScale().setVisibleLogicalRange({
+          from: f.bars.length - VISIBLE_BARS,
+          to: f.bars.length + 0.5,
+        })
+        setBarCount(f.bars.length)
+      } else {
+        seriesRef.current.update({ ...last, time: last.time as UTCTimestamp })
       }
-      bars.push(last)
-    }
-
-    const updated = advanceFootprintBar(
-      last,
-      quote.price,
-      tick,
-      (Date.now() ^ bars.length) >>> 0,
-    )
-    seriesRef.current.update({ ...updated, time: updated.time as UTCTimestamp })
-    setStats({ delta: updated.delta, total: updated.totalVolume, poc: updated.pocPrice })
+      setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+      setSeqRange((prev) => ({ from: prev?.from ?? seq, to: seq }))
+    })
+    return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.price, ready])
+  }, [ready, quote.symbol, barCount])
 
   const deltaUp = (stats?.delta ?? 0) >= 0
+  const insufficientData = barCount > 0 && barCount < MIN_BARS_FOR_FULL_RENDER
 
   return (
     <PanelShell
@@ -272,12 +262,52 @@ export function FootprintPanel({
           <i className="fp-dot fp-dot-poc" /> POC
         </span>
       </div>
-      <div
-        ref={containerRef}
-        className="footprint-chart"
-        role="img"
-        aria-label={`${quote.name} 1分钟足迹图（买卖量阶梯）`}
-      />
+      <div className="footprint-chart-wrap" style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+        <div
+          className="footprint-fixture-tag md-typescale-label-small"
+          style={{
+            position: 'absolute',
+            top: 6,
+            left: 8,
+            zIndex: 2,
+            padding: '2px 6px',
+            background: 'color-mix(in srgb, var(--md-sys-color-surface) 70%, transparent)',
+            border: '1px solid var(--md-sys-color-outline-variant)',
+            color: 'var(--md-sys-color-on-surface-variant)',
+            pointerEvents: 'none',
+          }}
+          aria-hidden="true"
+        >
+          FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成
+          {seqRange && ` · seq ${seqRange.from}–${seqRange.to}`}
+        </div>
+        <div
+          ref={containerRef}
+          className="footprint-chart"
+          role="img"
+          aria-label={`${quote.name} 1分钟足迹图（买卖量阶梯）`}
+        />
+        {insufficientData && (
+          <div
+            className="footprint-partial-data md-typescale-body-medium"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 3,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              padding: '0 24px',
+              background: 'var(--md-sys-color-surface)',
+              color: 'var(--md-sys-color-on-surface-variant)',
+            }}
+            role="status"
+          >
+            PARTIAL DATA — 需要成交聚合帧才能渲染完整足迹。当前源仅提供 K 线 + 逐笔。
+          </div>
+        )}
+      </div>
     </PanelShell>
   )
 }

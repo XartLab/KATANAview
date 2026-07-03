@@ -41,6 +41,10 @@ import { VbtTearsheetPanel } from './panels/vbt-tearsheet'
 import { VbtSweepPanel } from './panels/vbt-sweep'
 import { VbtMonthlyPanel } from './panels/vbt-monthly'
 import { VbtMaeMfePanel } from './panels/vbt-maemfe'
+import { EvidenceCompactPanel } from './panels/evidence-compact'
+// 并行 agent 负责的订单流摘要面板：文件可能在开发过程中才出现，导入保留原样，由集成方 gate 最终构建。
+import { FlowSummaryPanel } from './panels/flow-summary'
+import { OrderflowChartPanel } from './panels/orderflow-chart'
 
 const GridLayout = WidthProvider(RGL)
 
@@ -81,8 +85,18 @@ export type PanelType =
   | 'vbtsweep'
   | 'vbtmonthly'
   | 'vbtmaemfe'
+  | 'evidence'
+  | 'flowsummary'
+  | 'orderflowchart'
 
 export type PanelInstance = { id: string; type: PanelType }
+
+// 面板数据通路：'HOT' 主时钟驱动 kd-feed 订阅 / 'SLOW' 请求式查询 / 'HYBRID' worker-job 混合 / 'AUDIT' 审计只读
+export type PanelLane = {
+  tier: 'HOT' | 'SLOW' | 'HYBRID' | 'AUDIT'
+  transport: 'kd-feed' | 'query' | 'worker-job' | 'local'
+  mode: 'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
+}
 
 type PanelContext = {
   quotes: Quote[]
@@ -95,44 +109,47 @@ type PanelContext = {
 
 export const PANEL_META: Record<
   PanelType,
-  { label: string; icon: string; w: number; h: number; minW: number; minH: number }
+  { label: string; icon: string; w: number; h: number; minW: number; minH: number; lane: PanelLane }
 > = {
-  watchlist: { label: '自选股', icon: 'format_list_bulleted', w: 3, h: 13, minW: 2, minH: 6 },
-  chart: { label: 'K线图表', icon: 'candlestick_chart', w: 6, h: 13, minW: 3, minH: 8 },
-  orderbook: { label: '盘口深度 DOM', icon: 'reorder', w: 3, h: 16, minW: 2, minH: 10 },
-  tape: { label: '逐笔成交 TAPE', icon: 'receipt_long', w: 2, h: 16, minW: 2, minH: 8 },
-  footprint: { label: '足迹图 FOOTPRINT', icon: 'grid_on', w: 5, h: 16, minW: 4, minH: 10 },
-  liquidity: { label: '流动性热力图', icon: 'gradient', w: 5, h: 14, minW: 3, minH: 8 },
-  news: { label: '资讯', icon: 'newspaper', w: 4, h: 9, minW: 2, minH: 6 },
-  screener: { label: '筛选器', icon: 'filter_alt', w: 4, h: 9, minW: 3, minH: 6 },
-  options: { label: '期权链', icon: 'account_tree', w: 5, h: 10, minW: 4, minH: 6 },
-  ai: { label: 'AI 分析', icon: 'neurology', w: 3, h: 13, minW: 3, minH: 8 },
-  prediction: { label: '预测市场', icon: 'casino', w: 3, h: 10, minW: 3, minH: 6 },
-  order: { label: '交易/持仓', icon: 'swap_horiz', w: 4, h: 10, minW: 3, minH: 8 },
-  alerts: { label: '告警', icon: 'notifications_active', w: 6, h: 7, minW: 3, minH: 4 },
-  heatmap: { label: '热力图', icon: 'grid_view', w: 4, h: 9, minW: 3, minH: 6 },
-  tvterminal: { label: 'TV终端', icon: 'monitoring', w: 8, h: 14, minW: 6, minH: 10 },
-  backtest: { label: '策略回测', icon: 'query_stats', w: 6, h: 12, minW: 4, minH: 8 },
-  viz: { label: '图表库', icon: 'bar_chart', w: 6, h: 12, minW: 4, minH: 8 },
-  financials: { label: '财务报表', icon: 'account_balance', w: 6, h: 12, minW: 4, minH: 8 },
-  fundmetrics: { label: '基本面', icon: 'analytics', w: 4, h: 10, minW: 3, minH: 7 },
-  shareholding: { label: '股东结构', icon: 'pie_chart', w: 4, h: 10, minW: 3, minH: 7 },
-  dividends: { label: '股息', icon: 'payments', w: 4, h: 10, minW: 3, minH: 7 },
-  sentiment: { label: '市场情绪', icon: 'sentiment_satisfied', w: 4, h: 10, minW: 3, minH: 7 },
-  events: { label: '财经日历', icon: 'calendar_month', w: 4, h: 12, minW: 3, minH: 8 },
-  rotation: { label: '板块轮动', icon: 'scatter_plot', w: 5, h: 11, minW: 4, minH: 8 },
-  optanalytics: { label: '期权分析', icon: 'finance', w: 6, h: 12, minW: 4, minH: 8 },
-  portanalytics: { label: '组合分析', icon: 'donut_large', w: 6, h: 12, minW: 4, minH: 8 },
-  correlation: { label: '相关性', icon: 'grid_4x4', w: 5, h: 10, minW: 4, minH: 7 },
-  stresstest: { label: '压力测试', icon: 'warning', w: 5, h: 10, minW: 4, minH: 7 },
-  intel: { label: '情报时间线', icon: 'history_toggle_off', w: 4, h: 12, minW: 3, minH: 8 },
-  fx: { label: '外汇监控', icon: 'currency_exchange', w: 5, h: 10, minW: 4, minH: 7 },
-  journal: { label: '交易日志', icon: 'fact_check', w: 8, h: 14, minW: 6, minH: 10 },
-  web: { label: '网页', icon: 'public', w: 6, h: 12, minW: 4, minH: 8 },
-  vbtstats: { label: '回测统计', icon: 'insights', w: 6, h: 14, minW: 4, minH: 10 },
-  vbtsweep: { label: '参数扫描', icon: 'view_module', w: 6, h: 12, minW: 4, minH: 8 },
-  vbtmonthly: { label: '月度收益', icon: 'calendar_view_month', w: 6, h: 10, minW: 4, minH: 7 },
-  vbtmaemfe: { label: 'MAE/MFE', icon: 'scatter_plot', w: 5, h: 10, minW: 4, minH: 7 },
+  watchlist: { label: '自选股', icon: 'format_list_bulleted', w: 3, h: 13, minW: 2, minH: 6, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  chart: { label: 'K线图表', icon: 'candlestick_chart', w: 6, h: 13, minW: 3, minH: 8, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  orderbook: { label: '盘口深度 DOM', icon: 'reorder', w: 3, h: 16, minW: 2, minH: 10, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  tape: { label: '逐笔成交 TAPE', icon: 'receipt_long', w: 2, h: 16, minW: 2, minH: 8, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  footprint: { label: '足迹图 FOOTPRINT', icon: 'grid_on', w: 5, h: 16, minW: 4, minH: 10, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  liquidity: { label: '流动性热力图', icon: 'gradient', w: 5, h: 14, minW: 3, minH: 8, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  news: { label: '资讯', icon: 'newspaper', w: 4, h: 9, minW: 2, minH: 6, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  screener: { label: '筛选器', icon: 'filter_alt', w: 4, h: 9, minW: 3, minH: 6, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  options: { label: '期权链', icon: 'account_tree', w: 5, h: 10, minW: 4, minH: 6, lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' } },
+  ai: { label: 'AI 分析', icon: 'neurology', w: 3, h: 13, minW: 3, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  prediction: { label: '预测市场', icon: 'casino', w: 3, h: 10, minW: 3, minH: 6, lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' } },
+  order: { label: '交易/持仓', icon: 'swap_horiz', w: 4, h: 10, minW: 3, minH: 8, lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' } },
+  alerts: { label: '告警', icon: 'notifications_active', w: 6, h: 7, minW: 3, minH: 4, lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' } },
+  heatmap: { label: '热力图', icon: 'grid_view', w: 4, h: 9, minW: 3, minH: 6, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  tvterminal: { label: 'TV终端', icon: 'monitoring', w: 8, h: 14, minW: 6, minH: 10, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  backtest: { label: '策略回测', icon: 'query_stats', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  viz: { label: '图表库', icon: 'bar_chart', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  financials: { label: '财务报表', icon: 'account_balance', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  fundmetrics: { label: '基本面', icon: 'analytics', w: 4, h: 10, minW: 3, minH: 7, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  shareholding: { label: '股东结构', icon: 'pie_chart', w: 4, h: 10, minW: 3, minH: 7, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  dividends: { label: '股息', icon: 'payments', w: 4, h: 10, minW: 3, minH: 7, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  sentiment: { label: '市场情绪', icon: 'sentiment_satisfied', w: 4, h: 10, minW: 3, minH: 7, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  events: { label: '财经日历', icon: 'calendar_month', w: 4, h: 12, minW: 3, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  rotation: { label: '板块轮动', icon: 'scatter_plot', w: 5, h: 11, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  optanalytics: { label: '期权分析', icon: 'finance', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  portanalytics: { label: '组合分析', icon: 'donut_large', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  correlation: { label: '相关性', icon: 'grid_4x4', w: 5, h: 10, minW: 4, minH: 7, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  stresstest: { label: '压力测试', icon: 'warning', w: 5, h: 10, minW: 4, minH: 7, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  intel: { label: '情报时间线', icon: 'history_toggle_off', w: 4, h: 12, minW: 3, minH: 8, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  fx: { label: '外汇监控', icon: 'currency_exchange', w: 5, h: 10, minW: 4, minH: 7, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  journal: { label: '交易日志', icon: 'fact_check', w: 8, h: 14, minW: 6, minH: 10, lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' } },
+  web: { label: '网页', icon: 'public', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'SLOW', transport: 'local', mode: 'LIVE' } },
+  vbtstats: { label: '回测统计', icon: 'insights', w: 6, h: 14, minW: 4, minH: 10, lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' } },
+  vbtsweep: { label: '参数扫描', icon: 'view_module', w: 6, h: 12, minW: 4, minH: 8, lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' } },
+  vbtmonthly: { label: '月度收益', icon: 'calendar_view_month', w: 6, h: 10, minW: 4, minH: 7, lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' } },
+  vbtmaemfe: { label: 'MAE/MFE', icon: 'scatter_plot', w: 5, h: 10, minW: 4, minH: 7, lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' } },
+  evidence: { label: 'Run Evidence', icon: 'verified', w: 4, h: 8, minW: 3, minH: 5, lane: { tier: 'AUDIT', transport: 'local', mode: 'FIXTURE' } },
+  flowsummary: { label: '订单流摘要', icon: 'insights', w: 12, h: 3, minW: 6, minH: 2, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
+  orderflowchart: { label: '订单流图', icon: 'blur_linear', w: 8, h: 16, minW: 5, minH: 10, lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' } },
 }
 
 // 命令 → 面板类型（供命令行 & 命令面板搜索共用）
@@ -185,6 +202,94 @@ export const COMMAND_PANELS: Record<string, PanelType> = {
   SWEEP: 'vbtsweep',
   MRET: 'vbtmonthly',
   MAE: 'vbtmaemfe',
+  EVID: 'evidence',
+  OFS: 'flowsummary',
+  OFC: 'orderflowchart',
+}
+
+/* ---------- GO Bar 动词命令语法（bt / review run / news / risk / theme / help） ---------- */
+
+const STRATEGY_ALIAS: Record<string, { id: string; label: string }> = {
+  RSI: { id: 'rsi_reversion', label: 'RSI 反转' },
+  MA: { id: 'ma_cross', label: '双均线' },
+  '均线': { id: 'ma_cross', label: '双均线' },
+  BB: { id: 'bbands_breakout', label: '布林突破' },
+  BOLL: { id: 'bbands_breakout', label: '布林突破' },
+}
+
+export type CommandPlan =
+  | {
+      kind: 'bt'
+      symbol: string
+      strategyId: string
+      strategyLabel: string
+      steps: string[]
+      summary: string
+    }
+  | { kind: 'review'; runId: string; steps: string[]; summary: string }
+  | { kind: 'news'; symbol: string; steps: string[]; summary: string }
+  | { kind: 'risk'; steps: string[]; summary: string }
+  | { kind: 'theme'; steps: string[]; summary: string }
+
+// 输入原文（未大写化，保留空格）解析为动词命令计划；返回 null 表示不是动词命令（走既有 bare symbol / 面板码逻辑）
+export function parseGoCommand(raw: string): CommandPlan | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const parts = trimmed.split(/\s+/)
+  const verb = parts[0].toUpperCase()
+
+  if (verb === 'BT' && parts.length >= 3) {
+    const aliasKey = parts[1].toUpperCase()
+    const alias = STRATEGY_ALIAS[aliasKey] ?? STRATEGY_ALIAS[parts[1]]
+    const symbol = parts[2].toUpperCase()
+    if (!alias) return null
+    return {
+      kind: 'bt',
+      symbol,
+      strategyId: alias.id,
+      strategyLabel: alias.label,
+      steps: ['打开 Lab · Strategy Builder Board', `Symbol: ${symbol}`, `Strategy: ${alias.label}`, 'Panels: 回测配置 · 资金曲线 · Run Evidence'],
+      summary: `bt ${parts[1]} ${symbol} → Lab · ${alias.label} · ${symbol}`,
+    }
+  }
+
+  if (verb === 'REVIEW' && parts[1]?.toUpperCase() === 'RUN' && parts[2]) {
+    const runId = parts[2]
+    return {
+      kind: 'review',
+      runId,
+      steps: ['打开 Lab · Strategy Builder Board', `Run: ${runId}`, 'Panels: 资金曲线 · Run Evidence（聚焦证据）'],
+      summary: `review run ${runId} → Lab · Evidence 聚焦`,
+    }
+  }
+
+  if (verb === 'NEWS' && parts[1]) {
+    const symbol = parts[1].toUpperCase()
+    return {
+      kind: 'news',
+      symbol,
+      steps: [`Symbol: ${symbol}`, '打开面板: 资讯 NEWS'],
+      summary: `news ${symbol} → 选中标的并打开资讯面板`,
+    }
+  }
+
+  if (verb === 'RISK') {
+    return {
+      kind: 'risk',
+      steps: ['打开面板: 压力测试 STRESS'],
+      summary: 'risk → 打开压力测试面板',
+    }
+  }
+
+  if (verb === 'THEME') {
+    return {
+      kind: 'theme',
+      steps: ['切换主题选择器'],
+      summary: 'theme → 切换主题',
+    }
+  }
+
+  return null
 }
 
 export const DEFAULT_PANELS: PanelInstance[] = [
@@ -234,6 +339,8 @@ export type Workspace = {
   layout: Layout
   /** 市场宇宙：决定自选股面板 / 命令行代码搜索可见的标的范围；旧存档无此字段时按 'all' 处理 */
   universe?: import('@/lib/market-data').MarketUniverse
+  /** 显式绑定的 MarketCase id（见 lib/market-case.ts）；旧存档 undefined 时由 MarketCaseRibbon 按选中标的兜底推导 */
+  caseId?: string
 }
 
 function renderPanel(
@@ -329,6 +436,12 @@ function renderPanel(
       return <VbtMonthlyPanel quote={ctx.selectedQuote} onClose={onClose} />
     case 'vbtmaemfe':
       return <VbtMaeMfePanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'evidence':
+      return <EvidenceCompactPanel onClose={onClose} />
+    case 'flowsummary':
+      return <FlowSummaryPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'orderflowchart':
+      return <OrderflowChartPanel quote={ctx.selectedQuote} onClose={onClose} />
     default:
       return null
   }
@@ -405,13 +518,19 @@ export function Dashboard({
       compactType="vertical"
       resizeHandles={['se']}
     >
-      {panels.map((p) => (
-        <div key={p.id} className="grid-panel">
-          <ErrorBoundary label={PANEL_META[p.type].label}>
-            {renderPanel(p, ctx, () => removePanel(p.id))}
-          </ErrorBoundary>
-        </div>
-      ))}
+      {panels.map((p) => {
+        const lane = PANEL_META[p.type].lane
+        return (
+          <div key={p.id} className="grid-panel">
+            <ErrorBoundary label={PANEL_META[p.type].label}>
+              {renderPanel(p, ctx, () => removePanel(p.id))}
+            </ErrorBoundary>
+            <span className="kd-lane-badge num" aria-hidden="true">
+              {lane.tier} · {lane.transport} · {lane.mode}
+            </span>
+          </div>
+        )
+      })}
     </GridLayout>
   )
 }

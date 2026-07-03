@@ -11,6 +11,8 @@ export type WorkspaceTemplate = {
   universe: MarketUniverse
   panels: PanelInstance[]
   layout: Layout
+  /** 绑定到 lib/market-case.ts 注册表的默认 MarketCase id；不设置时 ribbon 按选中标的兜底推导 */
+  caseId?: string
 }
 
 /* ---------- 1. A股盯盘 ---------- */
@@ -46,6 +48,7 @@ const cryptoFlowPanels: PanelInstance[] = [
   { id: 'tvterminal-1', type: 'tvterminal' },
   { id: 'orderbook-1', type: 'orderbook' },
   { id: 'tape-1', type: 'tape' },
+  { id: 'flowsummary-1', type: 'flowsummary' },
   { id: 'footprint-1', type: 'footprint' },
   { id: 'liquidity-1', type: 'liquidity' },
   { id: 'sentiment-1', type: 'sentiment' },
@@ -56,11 +59,13 @@ const cryptoFlowLayout: Layout = [
   { i: 'tvterminal-1', x: 0, y: 0, w: 7, h: 16 },
   { i: 'orderbook-1', x: 7, y: 0, w: 3, h: 16 },
   { i: 'tape-1', x: 10, y: 0, w: 2, h: 16 },
-  // Row 2 — 订单流 + 情绪
-  { i: 'footprint-1', x: 0, y: 16, w: 7, h: 15 },
-  { i: 'liquidity-1', x: 7, y: 16, w: 5, h: 15 },
-  // Row 3
-  { i: 'sentiment-1', x: 0, y: 31, w: 4, h: 10 },
+  // Row 2 — 订单流摘要（整行细条）
+  { i: 'flowsummary-1', x: 0, y: 16, w: 12, h: 3 },
+  // Row 3 — 订单流 + 情绪
+  { i: 'footprint-1', x: 0, y: 19, w: 7, h: 15 },
+  { i: 'liquidity-1', x: 7, y: 19, w: 5, h: 15 },
+  // Row 4
+  { i: 'sentiment-1', x: 0, y: 34, w: 4, h: 10 },
 ]
 
 /* ---------- 3. 期货订单流 ---------- */
@@ -97,6 +102,7 @@ const backtestLabPanels: PanelInstance[] = [
   { id: 'vbtmonthly-1', type: 'vbtmonthly' },
   { id: 'vbtmaemfe-1', type: 'vbtmaemfe' },
   { id: 'journal-1', type: 'journal' },
+  { id: 'evidence-1', type: 'evidence' },
 ]
 
 const backtestLabLayout: Layout = [
@@ -109,6 +115,7 @@ const backtestLabLayout: Layout = [
   { i: 'journal-1', x: 0, y: 40, w: 8, h: 14 },
   { i: 'stresstest-1', x: 8, y: 40, w: 4, h: 14 },
   { i: 'correlation-1', x: 0, y: 54, w: 6, h: 12 },
+  { i: 'evidence-1', x: 6, y: 54, w: 4, h: 8 },
 ]
 
 /* ---------- 5. 研究桌 ---------- */
@@ -154,6 +161,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     universe: 'cn',
     panels: cnStocksPanels,
     layout: cnStocksLayout,
+    caseId: 'moutai-watch-demo',
   },
   {
     id: 'crypto-flow',
@@ -163,6 +171,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     universe: 'crypto',
     panels: cryptoFlowPanels,
     layout: cryptoFlowLayout,
+    caseId: 'btc-orderflow-demo',
   },
   {
     id: 'futures-flow',
@@ -172,6 +181,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     universe: 'us_futures',
     panels: futuresFlowPanels,
     layout: futuresFlowLayout,
+    caseId: 'es-futures-demo',
   },
   {
     id: 'backtest-lab',
@@ -181,6 +191,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     universe: 'global',
     panels: backtestLabPanels,
     layout: backtestLabLayout,
+    caseId: 'ma-cross-strategy-demo',
   },
   {
     id: 'research-desk',
@@ -190,5 +201,6 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     universe: 'global',
     panels: researchDeskPanels,
     layout: researchDeskLayout,
+    caseId: 'sector-scan-demo',
   },
 ]
