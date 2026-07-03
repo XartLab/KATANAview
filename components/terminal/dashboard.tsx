@@ -86,20 +86,25 @@ export const DEFAULT_PANELS: PanelInstance[] = [
 ]
 
 const DEFAULT_LAYOUT: Layout = [
+  // Row 1 — 行情工作区 (12 cols)
   { i: 'watchlist-1', x: 0, y: 0, w: 3, h: 16 },
   { i: 'chart-1', x: 3, y: 0, w: 4, h: 16 },
   { i: 'orderbook-1', x: 7, y: 0, w: 3, h: 16 },
   { i: 'tape-1', x: 10, y: 0, w: 2, h: 16 },
+  // Row 2 — 订单流 (12 cols)
   { i: 'footprint-1', x: 0, y: 16, w: 7, h: 15 },
-  { i: 'liquidity-1', x: 0, y: 31, w: 5, h: 14 },
   { i: 'ai-1', x: 7, y: 16, w: 5, h: 15 },
-  { i: 'screener-1', x: 0, y: 31, w: 4, h: 9 },
-  { i: 'heatmap-1', x: 4, y: 31, w: 4, h: 9 },
-  { i: 'news-1', x: 8, y: 31, w: 4, h: 9 },
-  { i: 'options-1', x: 0, y: 40, w: 5, h: 10 },
-  { i: 'order-1', x: 5, y: 40, w: 4, h: 10 },
-  { i: 'prediction-1', x: 9, y: 40, w: 3, h: 10 },
-  { i: 'alerts-1', x: 0, y: 50, w: 6, h: 7 },
+  // Row 3 — 深度/筛选 (12 cols)
+  { i: 'liquidity-1', x: 0, y: 31, w: 7, h: 14 },
+  { i: 'screener-1', x: 7, y: 31, w: 5, h: 14 },
+  // Row 4 — 概览 (12 cols)
+  { i: 'heatmap-1', x: 0, y: 45, w: 4, h: 9 },
+  { i: 'news-1', x: 4, y: 45, w: 4, h: 9 },
+  { i: 'options-1', x: 8, y: 45, w: 4, h: 10 },
+  // Row 5 — 交易/预测/告警 (12 cols)
+  { i: 'order-1', x: 0, y: 55, w: 4, h: 10 },
+  { i: 'prediction-1', x: 4, y: 55, w: 4, h: 10 },
+  { i: 'alerts-1', x: 8, y: 55, w: 4, h: 10 },
 ]
 
 const LS_PANELS = 'terminal-panels-v2'

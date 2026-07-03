@@ -16,7 +16,8 @@ export function TapePanel({
   onClose?: () => void
 }) {
   const tick = inferTick(quote.price)
-  const seqRef = useRef(1)
+  // 初始 useState 用 seqStart=0 生成 0..MAX_ROWS-1，流入 id 必须从 MAX_ROWS 起，避免 key 碰撞
+  const seqRef = useRef(MAX_ROWS)
   const biasRef = useRef(0)
   const symRef = useRef(quote.symbol)
   const [prints, setPrints] = useState<TradePrint[]>(() =>
@@ -27,7 +28,7 @@ export function TapePanel({
   useEffect(() => {
     if (symRef.current !== quote.symbol) {
       symRef.current = quote.symbol
-      seqRef.current = 1
+      seqRef.current = MAX_ROWS
       biasRef.current = 0
       setPrints(
         genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse(),

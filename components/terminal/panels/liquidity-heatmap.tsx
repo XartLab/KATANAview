@@ -82,7 +82,9 @@ function interpolateColor(hex: string, intensity: number): string {
 
 export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
   const columnsRef = useRef<Column[]>([])
+  const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
   const liveL2 = useBinanceL2(quote.symbol, 20)
   const isLive = !!liveL2?.live
@@ -155,13 +157,10 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = window.devicePixelRatio || 1
-    const W = canvas.clientWidth
-    const H = canvas.clientHeight
-    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
-      canvas.width = W * dpr; canvas.height = H * dpr
-      ctx.scale(dpr, dpr)
-    }
+    const { w: W, h: H, dpr } = sizeRef.current
+    if (W === 0 || H === 0) { animFrameRef.current = requestAnimationFrame(render); return }
+    // 每帧重置变换矩阵，避免 scale 累积；按 dpr 缩放到 CSS 像素坐标系
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     const colors = readColors()
     const chartW = W - PRICE_AXIS_W
@@ -276,6 +275,30 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
     animFrameRef.current = requestAnimationFrame(render)
   }, [crosshairPrice])
 
+  // Keep canvas backing store in sync with its container size (DPR-aware)
+  useEffect(() => {
+    const wrap = wrapRef.current
+    const canvas = canvasRef.current
+    if (!wrap || !canvas) return
+
+    const sync = () => {
+      const dpr = window.devicePixelRatio || 1
+      const w = wrap.clientWidth
+      const h = wrap.clientHeight
+      if (w === 0 || h === 0) return
+      canvas.width = Math.round(w * dpr)
+      canvas.height = Math.round(h * dpr)
+      canvas.style.width = `${w}px`
+      canvas.style.height = `${h}px`
+      sizeRef.current = { w, h, dpr }
+    }
+
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(wrap)
+    return () => ro.disconnect()
+  }, [])
+
   useEffect(() => {
     animFrameRef.current = requestAnimationFrame(render)
     return () => cancelAnimationFrame(animFrameRef.current)
@@ -318,11 +341,11 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
         </>
       }
     >
-      <div className="heatmap-body">
-        <div className="heatmap-wrap">
+      <div className="lhm-body">
+        <div className="lhm-wrap" ref={wrapRef}>
           <canvas
             ref={canvasRef}
-            className="heatmap-canvas"
+            className="lhm-canvas"
             onMouseMove={handleMouseMove}
             onMouseLeave={() => setCrosshairPrice(null)}
             aria-label="流动性热力图画布"

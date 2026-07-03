@@ -995,11 +995,38 @@
 
 /* ===== 热力图面板 ===== */
 
+/* ===== 流动性热力图 (Bookmap) ===== */
+.lhm-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lhm-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.lhm-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.sim-badge {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 16%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
 .heatmap-body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
+  }
 
 .heatmap-scroll {
   flex: 1;
