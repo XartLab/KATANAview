@@ -1,11 +1,14 @@
 // 面板清单（PanelSpec）注册表完整性测试。
 // GOLDEN_COMMAND_PANELS 是迁移前 dashboard.tsx 里手工维护的 COMMAND_PANELS 表的固定快照
-// （见 git 历史 components/terminal/dashboard.tsx 迁移前版本）——不从当前代码派生，
+// （见 git 历史 components/terminal/dashboard.tsx 迁移前版本），issue #16 在其上补丁式追加
+// POS/ORDERS 两个新别名（PositionsOrders 面板升级替代 order-ticket，PanelType 'order' 字符串
+// 沿用不变，PORT/TRADE 旧别名继续指向同一 type）——不整体从当前代码派生，
 // 保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
 import { describe, expect, it } from 'vitest'
 import { COMMAND_PANELS, PANEL_META, PANEL_SPECS, type PanelType } from './panel-registry'
 
-// 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference）
+// 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference），
+// + issue #16 追加的 POS/ORDERS（PositionsOrders 面板新增命令别名）
 const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   WL: 'watchlist',
   GP: 'chart',
@@ -27,6 +30,8 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   PM: 'prediction',
   TRADE: 'order',
   PORT: 'order',
+  POS: 'order',
+  ORDERS: 'order',
   ALRT: 'alerts',
   HMAP: 'heatmap',
   LHM: 'liquidity',

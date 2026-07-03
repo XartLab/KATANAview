@@ -1369,112 +1369,116 @@
   color: var(--term-on-down-container);
 }
 
-/* ===== 交易/持仓面板 ===== */
+/* ===== 持仓 & 订单面板（PositionsOrders，issue #16） ===== */
+/* po-* = 面板内部 tab 条（区别于 PanelContainer 的 .pc-tab*——那是容器级 tab 组，
+   这里是单个面板内容自己的 4+1 tab：持仓/挂单/成交/账户/Bot Activity）。
+   视觉语言参照 .pc-tab（uppercase 小号 label、active=primary 色+低阶 surface），
+   但更扁平：无关闭按钮/无菜单/无 portal 弹层——静态内容 tab，非动态容器。 */
 
-.order-body {
+.po-body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-.order-ticket {
+.po-tabbar {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 2px;
+  padding: 4px 8px 0;
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   flex-shrink: 0;
+  overflow-x: auto;
 }
 
-.order-symbol {
+.po-tab {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  color: var(--md-sys-color-primary);
-}
-
-.order-symbol span {
-  color: var(--md-sys-color-on-surface);
-  font-variant-numeric: tabular-nums;
-}
-
-.order-side {
-  display: flex;
-  gap: 6px;
-}
-
-.order-side-btn {
-  flex: 1;
-  padding: 6px;
-  border: 1px solid var(--md-sys-color-outline);
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 4px 4px 0 0;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
-  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.order-side-btn.side-buy-active {
-  background: var(--term-up-container);
-  color: var(--term-on-up-container);
-  border-color: var(--term-up);
+.po-tab:hover {
+  background: var(--md-sys-color-surface-container-highest);
 }
 
-.order-side-btn.side-sell-active {
-  background: var(--term-down-container);
-  color: var(--term-on-down-container);
-  border-color: var(--term-down);
+.po-tab-active {
+  color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-low);
 }
 
-.order-qty {
+.po-tab md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+  flex-shrink: 0;
+}
+
+.po-tab-label {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.po-tab-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.po-tab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.po-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+}
+
+.po-empty-icon {
+  font-size: 28px;
+  --md-icon-size: 28px;
+  opacity: 0.5;
+}
+
+.po-account {
+  padding: 4px 12px;
+}
+
+.po-account-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.order-qty label {
+.po-account-row:last-child {
+  border-bottom: none;
+}
+
+.po-account-label {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.order-input {
-  flex: 1;
-  padding: 6px 8px;
-  background: var(--md-sys-color-surface-container-highest);
-  border: 1px solid var(--md-sys-color-outline);
-  border-radius: 4px;
-  color: var(--md-sys-color-on-surface);
-  font-family: inherit;
-  text-align: right;
-}
-
-.order-est {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.order-est b {
-  color: var(--md-sys-color-on-surface);
-}
-
-.order-submit {
-  padding: 8px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  color: var(--md-sys-color-on-primary);
-}
-
-.submit-buy {
-  background: var(--term-up);
-  color: #fff;
-}
-
-.submit-sell {
-  background: var(--term-down);
-  color: #fff;
-}
-
-.order-flash {
-  color: var(--md-sys-color-primary);
-  text-align: center;
+.po-account-value {
+  font-variant-numeric: tabular-nums;
 }
 
 .positions-head {
@@ -2631,22 +2635,4 @@
   --md-icon-size: 16px;
   color: var(--md-sys-color-error);
   flex-shrink: 0;
-}
-
-.kd-order-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.kd-order-actions .order-submit {
-  flex: 1;
-}
-
-.kd-order-clear-btn {
-  padding: 8px 12px;
-  border: 1px solid var(--md-sys-color-outline);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
 }
