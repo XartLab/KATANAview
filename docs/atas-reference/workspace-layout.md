@@ -50,12 +50,13 @@
 | widget 目录丰富度 | ~10 类 | **39 面板,我们更强** |
 | GO bar/单主时钟/Evidence | ✗ 没有 | ✓ **我们独有** |
 
-## 7. 定案(用户确认 2026-07-04)
+## 7. 定案(用户确认 2026-07-04;当日二修)
 
-- 壳引擎换 **Dockview**(tab 组/拖拽停靠/分割/浮动/序列化,现成轮子),RGL 退役不留双轨
-- PanelSpec 注册表(#5)不动——widget 目录与壳正交
-- #6 重定 scope:实例 placement 落 Dockview 布局树;workspace 存档 v2 = Dockview 序列化 + group/config 扩展
-- #7 联动组 / #8 设置抽屉不变(widget 层语义)
+- **Dockview 否决(用户实测评测:组件不如现用的好用,体验差)——此决策已锁,不再重提**
+- 壳=**演进现有组件**:RGL 网格保留(格子拖拽/缩放),新增自研 **PanelContainer(Tab 组容器)**:RGL item = 容器,容器带一行高 tab 条,内叠任意 PanelInstance(含统计整页/网页)
+- `PanelInstance` 增加 `containerId`;存档 v2 = RGL 布局 + 每容器 tab 栈 + group/config
+- v1 tab 操作走菜单(本格新增 tab / 移到其他格子 / 拆出新格子);tab 自由拖拽停靠手感后置打磨
+- PanelSpec 注册表(#5)不动;#7 联动组 / #8 设置抽屉语义不变
 - 统计页(JRNL 升格)、网页保持整页 widget
 
 ## 8. Anti-patterns
