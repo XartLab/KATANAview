@@ -38,8 +38,13 @@ export type CrosshairHandler = (point: CrosshairPoint) => void
  * 'terminal-theme-change' 事件，收到后调用 applyTheme() 重新取色即可（见 price-chart.tsx 现有模式）。
  */
 export interface ChartEngineAdapter {
-  /** 挂载图表到容器 DOM 节点。同一个 adapter 实例只应 create 一次；重新挂载请 destroy 后新建实例。 */
-  create(container: HTMLElement, theme: ChartTheme): void
+  /**
+   * 挂载图表到容器 DOM 节点。同一个 adapter 实例只应 create 一次；重新挂载请 destroy 后新建实例。
+   * 返回值可同步（如 fallback 渲染器）或 Promise（如 lightweight-charts 走客户端动态 import）——
+   * caller 一律 `await` 后再调用其它方法，兼容两种实现。
+   */
+  create(container: HTMLElement, theme: ChartTheme): void | Promise<void>
+
 
   /** 容器尺寸变化时调用（多数引擎有 autoSize，此方法用于手动触发场景 / fallback 渲染器）。 */
   resize(width: number, height: number): void
