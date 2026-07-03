@@ -67,6 +67,35 @@
   flex-shrink: 0;
 }
 
+.lab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+  transition: filter 0.14s ease;
+}
+
+.lab-link:hover {
+  filter: brightness(1.08);
+}
+
+.lab-link md-icon {
+  font-size: 18px;
+  --md-icon-size: 18px;
+}
+
+@media (max-width: 720px) {
+  .lab-link-text {
+    display: none;
+  }
+}
+
 .add-panel-wrap {
   position: relative;
   display: inline-flex;
@@ -995,11 +1024,38 @@
 
 /* ===== 热力图面板 ===== */
 
+/* ===== 流动性热力图 (Bookmap) ===== */
+.lhm-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lhm-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.lhm-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.sim-badge {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 16%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
 .heatmap-body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
+  }
 
 .heatmap-scroll {
   flex: 1;

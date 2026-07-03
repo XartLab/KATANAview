@@ -17,6 +17,7 @@ import {
   type Quote,
   type Timeframe,
 } from '@/lib/market-data'
+import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
 import { PanelShell } from './panel-shell'
 
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
@@ -58,7 +59,9 @@ export function PriceChart({
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const lastCandleRef = useRef<CandlestickData | null>(null)
+  const vrvpRef = useRef<VrvpPrimitive | null>(null)
   const [ready, setReady] = useState(false)
+  const [showVP, setShowVP] = useState(true)
 
   // 1) 创建图表（仅挂载一次，客户端动态加载）
   useEffect(() => {
@@ -111,6 +114,7 @@ export function PriceChart({
     const onThemeChange = () => {
       if (!chartRef.current || !seriesRef.current) return
       const theme = readTheme()
+      vrvpRef.current?.updateTheme(readVrvpTheme())
       chartRef.current.applyOptions({
         layout: { textColor: theme.text },
         grid: {
@@ -140,13 +144,22 @@ export function PriceChart({
     }
   }, [])
 
-  // 2) 标的 / 时间范围变化 → 重新载入数据
+  // 2) 标的 / 时间范围变化 → 重新载入数据 + 更新 VRVP
   useEffect(() => {
     if (!ready || !seriesRef.current) return
     const candles = generateCandles(quote.symbol, timeframe, quote.prevClose)
     seriesRef.current.setData(toSeries(candles))
     lastCandleRef.current = toSeries(candles)[candles.length - 1] ?? null
     chartRef.current?.timeScale().fitContent()
+
+    // Attach VRVP primitive first time; update data on subsequent renders
+    if (!vrvpRef.current) {
+      const prim = new VrvpPrimitive(candles, readVrvpTheme())
+      seriesRef.current.attachPrimitive(prim)
+      vrvpRef.current = prim
+    } else {
+      vrvpRef.current.updateData(candles)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, quote.symbol, quote.prevClose, timeframe])
 
@@ -217,6 +230,20 @@ export function PriceChart({
         <span className="tv-chart-badge md-typescale-label-small">
           <b>{quote.symbol}</b> · {timeframe} · K线
         </span>
+        <button
+          className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}
+          title="切换成交量分布 (VRVP)"
+          onClick={() => {
+            const next = !showVP
+            setShowVP(next)
+            if (vrvpRef.current && seriesRef.current) {
+              if (!next) seriesRef.current.detachPrimitive(vrvpRef.current)
+              else seriesRef.current.attachPrimitive(vrvpRef.current)
+            }
+          }}
+        >
+          VP
+        </button>
         <div
           ref={containerRef}
           className="tv-chart"

@@ -53,6 +53,9 @@ const COMMAND_PANELS: Record<string, PanelType> = {
   PORT: 'order',
   ALRT: 'alerts',
   HMAP: 'heatmap',
+  LHM: 'liquidity',
+  LHMAP: 'liquidity',
+  BOOKMAP: 'liquidity',
 }
 
 export function Terminal() {
