@@ -11,6 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { type Quote } from '@/lib/market-data'
+import { checkVbtHealth, fetchVbtSweep, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtSweep, type VbtSweepCell } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-sweep.module.css'
@@ -67,14 +68,64 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
   const [metric, setMetric] = useState<MetricKey>('total_return')
   const [hovered, setHovered] = useState<VbtSweepCell | null>(null)
 
-  const sweep = useMemo(() => generateVbtSweep(quote.symbol, 'fast_window', 'slow_window'), [quote.symbol])
-  const { xValues, yValues, cells, best } = sweep
+  const fixtureSweep = useMemo(
+    () => generateVbtSweep(quote.symbol, 'fast_window', 'slow_window'),
+    [quote.symbol],
+  )
+  const [cells, setCells] = useState<VbtSweepCell[]>(fixtureSweep.cells)
+  const [source, setSource] = useState<VbtDataSource>('fixture')
+  const [loading, setLoading] = useState(false)
+
+  const { xValues, yValues } = fixtureSweep
+
+  useEffect(() => {
+    let cancelled = false
+    const localFixture = generateVbtSweep(quote.symbol, 'fast_window', 'slow_window')
+    // 立即展示本地演示网格，避免布局跳动；再尝试服务，成功则静默升级
+    setCells(localFixture.cells)
+    setSource('fixture')
+    setLoading(true)
+
+    ;(async () => {
+      try {
+        const healthy = await checkVbtHealth()
+        if (!healthy) throw new Error('vbt.pro 服务不可用')
+        const res = await fetchVbtSweep({
+          symbol: quote.symbol,
+          strategy: 'ma_cross',
+          x_name: 'fast_window',
+          y_name: 'slow_window',
+          x_values: localFixture.xValues,
+          y_values: localFixture.yValues,
+        })
+        if (cancelled) return
+        setCells(res.cells)
+        setSource('vbt')
+      } catch {
+        if (cancelled) return
+        setCells(localFixture.cells)
+        setSource('fixture')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [quote.symbol])
 
   const cellMap = useMemo(() => {
     const m = new Map<string, VbtSweepCell>()
     for (const c of cells) m.set(`${c.param_x}-${c.param_y}`, c)
     return m
   }, [cells])
+
+  const best = useMemo(() => {
+    let b: VbtSweepCell | null = null
+    for (const c of cells) if (!b || c.sharpe_ratio > b.sharpe_ratio) b = c
+    return b ?? fixtureSweep.best
+  }, [cells, fixtureSweep.best])
 
   const metricDef = METRICS.find((m) => m.key === metric)!
   const values = cells.map((c) => c[metric])
@@ -90,6 +141,18 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
       hint="vbt.pro 签名热力图"
       onClose={onClose}
       bodyClassName={styles.body}
+      headerExtra={
+        <>
+          <span
+            className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
+          >
+            {source === 'vbt' ? '引擎 vbt.pro' : '演示数据'}
+          </span>
+          {loading && (
+            <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
+          )}
+        </>
+      }
     >
       <div className={`${styles.metricRow} no-drag`}>
         {METRICS.map((m) => (

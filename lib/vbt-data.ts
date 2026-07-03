@@ -84,6 +84,27 @@ export type VbtSweepResult = {
   best: VbtSweepCell
 }
 
+/* ---------- 月度收益 ---------- */
+
+export type VbtMonthlyRow = {
+  year: number
+  /** 12 个月的收益率(%)，未来月份为 null */
+  months: (number | null)[]
+}
+
+/* ---------- MAE / MFE（最大不利/有利偏移） ---------- */
+
+export type VbtMaeMfePoint = {
+  id: number
+  direction: 'Long' | 'Short'
+  /** 最大有利偏移 %（正值，越大越"顺风"） */
+  mfe_pct: number
+  /** 最大不利偏移 %（正值，越大越"坐过山车"） */
+  mae_pct: number
+  pnl: number
+  return_pct: number
+}
+
 function fmtDate(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -359,4 +380,84 @@ export function generateVbtSweep(
   }
 
   return { symbol, xName, yName, xValues, yValues, cells, best: best! }
+}
+
+/* ---------- 月度收益热力图（3 年 × 12 月） ---------- */
+
+export function generateVbtMonthly(symbol: string): VbtMonthlyRow[] {
+  const rand = mulberry32(hashSeed(symbol + 'monthly'))
+  const now = new Date()
+  const curYear = now.getFullYear()
+  const curMonth = now.getMonth() // 0-based，当前月及以后视为"未来"，留空
+
+  const startYear = curYear - 2
+  const rows: VbtMonthlyRow[] = []
+
+  // 轻微正向月度期望 + 随机幅度，制造合理的 ±8% 上下波动分布
+  const monthlyDrift = 0.3 + rand() * 0.6 // %
+  const monthlyVol = 3.5 + rand() * 2.5 // %
+
+  for (let year = startYear; year <= curYear; year++) {
+    const months: (number | null)[] = []
+    for (let m = 0; m < 12; m++) {
+      const isFuture = year === curYear && m >= curMonth
+      if (isFuture) {
+        months.push(null)
+        continue
+      }
+      const shock = (rand() - 0.5) * 2 * monthlyVol
+      const ret = monthlyDrift + shock
+      const clamped = Math.max(-8, Math.min(8, ret))
+      months.push(+clamped.toFixed(2))
+    }
+    rows.push({ year, months })
+  }
+
+  return rows
+}
+
+/* ---------- MAE / MFE 散点（~70 笔交易的最大有利/不利偏移分布） ---------- */
+
+export function generateVbtMaeMfe(symbol: string): VbtMaeMfePoint[] {
+  const rand = mulberry32(hashSeed(symbol + 'maemfe'))
+  const total = 65 + Math.floor(rand() * 11) // ~65..75
+
+  const points: VbtMaeMfePoint[] = []
+  const winRate = 0.45 + rand() * 0.2
+
+  for (let i = 0; i < total; i++) {
+    const isWin = rand() < winRate
+    const direction: VbtMaeMfePoint['direction'] = rand() > 0.45 ? 'Long' : 'Short'
+
+    let mfePct: number
+    let maePct: number
+    let returnPct: number
+
+    if (isWin) {
+      // 赢家聚集在"高 MFE / 低 MAE"：曾大幅顺风、很少深度回撤
+      mfePct = 1.5 + rand() * 8.5
+      maePct = 0.2 + rand() * 2.2
+      returnPct = maePct + rand() * mfePct * 0.7 + 0.2
+    } else {
+      // 输家相反："低 MFE / 高 MAE"：很少顺风、经历深度不利偏移后离场
+      mfePct = 0.2 + rand() * 2.2
+      maePct = 1.5 + rand() * 8.5
+      returnPct = -(maePct * (0.4 + rand() * 0.6))
+    }
+
+    const size = 10 + Math.floor(rand() * 90)
+    const basePrice = 50 + rand() * 400
+    const pnl = (returnPct / 100) * basePrice * size
+
+    points.push({
+      id: i,
+      direction,
+      mfe_pct: +mfePct.toFixed(2),
+      mae_pct: +maePct.toFixed(2),
+      pnl: +pnl.toFixed(2),
+      return_pct: +returnPct.toFixed(2),
+    })
+  }
+
+  return points
 }

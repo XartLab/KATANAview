@@ -94,17 +94,21 @@ const backtestLabPanels: PanelInstance[] = [
   { id: 'correlation-1', type: 'correlation' },
   { id: 'vbtstats-1', type: 'vbtstats' },
   { id: 'vbtsweep-1', type: 'vbtsweep' },
+  { id: 'vbtmonthly-1', type: 'vbtmonthly' },
+  { id: 'vbtmaemfe-1', type: 'vbtmaemfe' },
   { id: 'journal-1', type: 'journal' },
 ]
 
 const backtestLabLayout: Layout = [
   { i: 'vbtstats-1', x: 0, y: 0, w: 6, h: 16 },
   { i: 'vbtsweep-1', x: 6, y: 0, w: 6, h: 16 },
-  { i: 'backtest-1', x: 0, y: 16, w: 7, h: 14 },
-  { i: 'portanalytics-1', x: 7, y: 16, w: 5, h: 14 },
-  { i: 'journal-1', x: 0, y: 30, w: 8, h: 14 },
-  { i: 'stresstest-1', x: 8, y: 30, w: 4, h: 14 },
-  { i: 'correlation-1', x: 0, y: 44, w: 6, h: 12 },
+  { i: 'vbtmonthly-1', x: 0, y: 16, w: 7, h: 10 },
+  { i: 'vbtmaemfe-1', x: 7, y: 16, w: 5, h: 10 },
+  { i: 'backtest-1', x: 0, y: 26, w: 7, h: 14 },
+  { i: 'portanalytics-1', x: 7, y: 26, w: 5, h: 14 },
+  { i: 'journal-1', x: 0, y: 40, w: 8, h: 14 },
+  { i: 'stresstest-1', x: 8, y: 40, w: 4, h: 14 },
+  { i: 'correlation-1', x: 0, y: 54, w: 6, h: 12 },
 ]
 
 /* ---------- 5. 研究桌 ---------- */

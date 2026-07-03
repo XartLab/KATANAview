@@ -21,7 +21,14 @@ import {
   YAxis,
 } from 'recharts'
 import { fmtPrice, type Quote } from '@/lib/market-data'
-import { generateVbtBacktest, type VbtTradeRecord } from '@/lib/vbt-data'
+import { checkVbtHealth, fetchVbtBacktest, type VbtDataSource } from '@/lib/vbt-client'
+import {
+  generateVbtBacktest,
+  type VbtBacktest,
+  type VbtSeriesPoint,
+  type VbtStats,
+  type VbtTradeRecord,
+} from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-tearsheet.module.css'
 
@@ -72,10 +79,74 @@ function statusLabel(s: VbtTradeRecord['status']): string {
   return s === 'Open' ? '持仓中' : '已平仓'
 }
 
+// 服务返回的字段子集，映射进现有 VbtBacktest 形状，保留 fastWindow/slowWindow 由 fixture 补足
+// （服务契约本身不返回窗口参数，MA 窗口仅用于面板 hint 展示，取自本地 fixture 生成的确定性种子）
+type TearsheetData = {
+  stats: VbtStats
+  trades: VbtTradeRecord[]
+  equity: VbtSeriesPoint[]
+  underwater: VbtSeriesPoint[]
+  fastWindow: number
+  slowWindow: number
+}
+
+function toTearsheetData(bt: VbtBacktest): TearsheetData {
+  return {
+    stats: bt.stats,
+    trades: bt.trades,
+    equity: bt.equity,
+    underwater: bt.underwater,
+    fastWindow: bt.fastWindow,
+    slowWindow: bt.slowWindow,
+  }
+}
+
 export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
   const theme = useChartTheme()
-  const backtest = useMemo(() => generateVbtBacktest(quote.symbol), [quote.symbol])
-  const { stats, trades, equity, underwater, fastWindow, slowWindow } = backtest
+  const fixture = useMemo(() => generateVbtBacktest(quote.symbol), [quote.symbol])
+
+  const [data, setData] = useState<TearsheetData>(() => toTearsheetData(fixture))
+  const [source, setSource] = useState<VbtDataSource>('fixture')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    const localFixture = generateVbtBacktest(quote.symbol)
+    // 先立即展示本地演示数据，避免布局跳动；再尝试服务，成功则静默升级
+    setData(toTearsheetData(localFixture))
+    setSource('fixture')
+    setLoading(true)
+
+    ;(async () => {
+      try {
+        const healthy = await checkVbtHealth()
+        if (!healthy) throw new Error('vbt.pro 服务不可用')
+        const res = await fetchVbtBacktest(quote.symbol)
+        if (cancelled) return
+        setData({
+          stats: res.stats,
+          trades: res.trades,
+          equity: res.equity,
+          underwater: res.underwater,
+          fastWindow: localFixture.fastWindow,
+          slowWindow: localFixture.slowWindow,
+        })
+        setSource('vbt')
+      } catch {
+        if (cancelled) return
+        setData(toTearsheetData(localFixture))
+        setSource('fixture')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [quote.symbol])
+
+  const { stats, trades, equity, underwater, fastWindow, slowWindow } = data
 
   const returnUp = stats.total_return >= 0
 
@@ -92,6 +163,18 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
       hint={`双均线 MA(${fastWindow}, ${slowWindow}) · ${stats.period}`}
       onClose={onClose}
       bodyClassName={styles.body}
+      headerExtra={
+        <>
+          <span
+            className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
+          >
+            {source === 'vbt' ? '引擎 vbt.pro' : '演示数据'}
+          </span>
+          {loading && (
+            <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
+          )}
+        </>
+      }
     >
       {/* 收益 */}
       <div className={styles.statsSection}>

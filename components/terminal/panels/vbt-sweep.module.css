@@ -146,3 +146,28 @@
 .detailCell > span:last-child {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- 数据源徽标（vbt.pro 服务 / 演示数据） ---------- */
+
+.sourceBadge {
+  padding: 1px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sourceLive {
+  color: var(--term-up);
+  background: color-mix(in srgb, var(--term-up) 16%, transparent);
+}
+
+.sourceFixture {
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.loadingHint {
+  color: var(--md-sys-color-on-surface-variant);
+  margin-left: 6px;
+  flex-shrink: 0;
+}

@@ -1,0 +1,63 @@
+.body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 12px;
+}
+
+.explainer {
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.chartBox {
+  flex: 1;
+  min-height: 200px;
+}
+
+.tooltip {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.legendSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ---------- 数据源徽标（vbt.pro 服务 / 演示数据） ---------- */
+
+.sourceBadge {
+  padding: 1px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sourceLive {
+  color: var(--term-up);
+  background: color-mix(in srgb, var(--term-up) 16%, transparent);
+}
+
+.sourceFixture {
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.loadingHint {
+  color: var(--md-sys-color-on-surface-variant);
+  margin-left: 6px;
+  flex-shrink: 0;
+}

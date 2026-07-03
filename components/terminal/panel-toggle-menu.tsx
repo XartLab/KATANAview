@@ -37,6 +37,8 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'correlation',
       'vbtstats',
       'vbtsweep',
+      'vbtmonthly',
+      'vbtmaemfe',
     ],
   },
   { label: '交易', types: ['order', 'options', 'prediction', 'portanalytics', 'stresstest', 'journal'] },

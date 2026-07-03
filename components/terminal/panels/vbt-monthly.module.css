@@ -1,0 +1,94 @@
+.body {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 12px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 640px;
+}
+
+.headRow,
+.dataRow {
+  display: grid;
+  grid-template-columns: 52px repeat(12, 1fr) 64px;
+  gap: 3px;
+  align-items: stretch;
+}
+
+.yearHead,
+.monthHead,
+.totalHead {
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 2px 0;
+}
+
+.yearCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.monthCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border-radius: 3px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface);
+}
+
+.totalCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface);
+}
+
+/* 语义恒定：涨=--term-up / 跌=--term-down，红绿由主题决定（CN 主题 up=红） */
+.totalUp {
+  color: var(--term-up);
+}
+
+.totalDown {
+  color: var(--term-down);
+}
+
+/* ---------- 数据源徽标（vbt.pro 服务 / 演示数据） ---------- */
+
+.sourceBadge {
+  padding: 1px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sourceLive {
+  color: var(--term-up);
+  background: color-mix(in srgb, var(--term-up) 16%, transparent);
+}
+
+.sourceFixture {
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.loadingHint {
+  color: var(--md-sys-color-on-surface-variant);
+  margin-left: 6px;
+  flex-shrink: 0;
+}

@@ -39,6 +39,8 @@ import { JournalPanel } from './panels/journal'
 import { WebEmbedPanel } from './panels/web-embed'
 import { VbtTearsheetPanel } from './panels/vbt-tearsheet'
 import { VbtSweepPanel } from './panels/vbt-sweep'
+import { VbtMonthlyPanel } from './panels/vbt-monthly'
+import { VbtMaeMfePanel } from './panels/vbt-maemfe'
 
 const GridLayout = WidthProvider(RGL)
 
@@ -77,6 +79,8 @@ export type PanelType =
   | 'web'
   | 'vbtstats'
   | 'vbtsweep'
+  | 'vbtmonthly'
+  | 'vbtmaemfe'
 
 export type PanelInstance = { id: string; type: PanelType }
 
@@ -127,6 +131,8 @@ export const PANEL_META: Record<
   web: { label: '网页', icon: 'public', w: 6, h: 12, minW: 4, minH: 8 },
   vbtstats: { label: '回测统计', icon: 'insights', w: 6, h: 14, minW: 4, minH: 10 },
   vbtsweep: { label: '参数扫描', icon: 'view_module', w: 6, h: 12, minW: 4, minH: 8 },
+  vbtmonthly: { label: '月度收益', icon: 'calendar_view_month', w: 6, h: 10, minW: 4, minH: 7 },
+  vbtmaemfe: { label: 'MAE/MFE', icon: 'scatter_plot', w: 5, h: 10, minW: 4, minH: 7 },
 }
 
 // 命令 → 面板类型（供命令行 & 命令面板搜索共用）
@@ -177,6 +183,8 @@ export const COMMAND_PANELS: Record<string, PanelType> = {
   WEB: 'web',
   VBT: 'vbtstats',
   SWEEP: 'vbtsweep',
+  MRET: 'vbtmonthly',
+  MAE: 'vbtmaemfe',
 }
 
 export const DEFAULT_PANELS: PanelInstance[] = [
@@ -317,6 +325,10 @@ function renderPanel(
       return <VbtTearsheetPanel quote={ctx.selectedQuote} onClose={onClose} />
     case 'vbtsweep':
       return <VbtSweepPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'vbtmonthly':
+      return <VbtMonthlyPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'vbtmaemfe':
+      return <VbtMaeMfePanel quote={ctx.selectedQuote} onClose={onClose} />
     default:
       return null
   }
