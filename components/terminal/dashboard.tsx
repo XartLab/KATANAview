@@ -18,6 +18,8 @@ import { HeatmapPanel } from './panels/heatmap'
 import { OrderBookPanel } from './panels/order-book'
 import { TapePanel } from './panels/tape'
 import { FootprintPanel } from './panels/footprint'
+import { TvTerminalPanel } from './panels/tv-terminal'
+import { BacktestPanel } from './panels/backtest'
 
 const GridLayout = WidthProvider(RGL)
 
@@ -35,6 +37,8 @@ export type PanelType =
   | 'order'
   | 'alerts'
   | 'heatmap'
+  | 'tvterminal'
+  | 'backtest'
 
 export type PanelInstance = { id: string; type: PanelType }
 
@@ -64,6 +68,8 @@ export const PANEL_META: Record<
   order: { label: '交易/持仓', icon: 'swap_horiz', w: 4, h: 10, minW: 3, minH: 8 },
   alerts: { label: '告警', icon: 'notifications_active', w: 6, h: 7, minW: 3, minH: 4 },
   heatmap: { label: '热力图', icon: 'grid_view', w: 4, h: 9, minW: 3, minH: 6 },
+  tvterminal: { label: 'TV终端', icon: 'monitoring', w: 8, h: 14, minW: 6, minH: 10 },
+  backtest: { label: '策略回测', icon: 'query_stats', w: 6, h: 12, minW: 4, minH: 8 },
 }
 
 // 命令 → 面板类型（供命令行 & 命令面板搜索共用）
@@ -90,6 +96,8 @@ export const COMMAND_PANELS: Record<string, PanelType> = {
   PORT: 'order',
   ALRT: 'alerts',
   HMAP: 'heatmap',
+  TT: 'tvterminal',
+  BT: 'backtest',
 }
 
 export const DEFAULT_PANELS: PanelInstance[] = [
@@ -179,6 +187,10 @@ function renderPanel(
       return <AlertsPanel onClose={onClose} />
     case 'heatmap':
       return <HeatmapPanel onSelect={ctx.onSelect} onClose={onClose} />
+    case 'tvterminal':
+      return <TvTerminalPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'backtest':
+      return <BacktestPanel quote={ctx.selectedQuote} onClose={onClose} />
     default:
       return null
   }

@@ -17,3 +17,7 @@ node_modules
 # TypeScript / Next.js generated
 next-env.d.ts
 *.tsbuildinfo
+
+# TradingView licensed vendor bundle (staged from sibling repo by scripts/sync-tv-vendor.mjs)
+/public/charting_library/
+/public/datafeeds/

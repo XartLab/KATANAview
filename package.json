@@ -3,11 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/sync-tv-vendor.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/sync-tv-vendor.mjs",
     "build": "next build",
     "start": "next start"
   },
   "dependencies": {
+    "@katana/terminal": "workspace:*",
     "@material/web": "^2.4.1",
     "lightweight-charts": "^5.2.0",
     "lightweight-orderflow-charts": "^0.2.0",

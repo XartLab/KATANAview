@@ -1,0 +1,25 @@
+{
+  "name": "@katana/terminal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wrapped TradingView Trading Terminal (TT v31.2.0) as a reusable, themeable React component. Closed-source core stays vendored; all adjustment surface (overrides / theme / featuresets / datafeed) is exposed as typed API.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/datafeed/mock.ts",
+    "./theme": "./src/theme/presets.ts"
+  },
+  "files": [
+    "src",
+    "vendor"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "copy-assets": "node scripts/copy-assets.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

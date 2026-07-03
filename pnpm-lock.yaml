@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@katana/terminal':
+        specifier: workspace:*
+        version: link:packages/tv-chart
       '@material/web':
         specifier: ^2.4.1
         version: 2.4.1
@@ -42,6 +45,15 @@ importers:
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
+
+  packages/tv-chart:
+    dependencies:
+      react:
+        specifier: '>=18'
+        version: 19.2.7
+      react-dom:
+        specifier: '>=18'
+        version: 19.2.7(react@19.2.7)
 
 packages:
 

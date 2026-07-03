@@ -10,6 +10,8 @@ type MdBaseProps = React.DetailedHTMLProps<
   onchange?: (e: Event) => void
   oninput?: (e: Event) => void
   onkeydown?: (e: KeyboardEvent) => void
+  onfocus?: (e: FocusEvent) => void
+  onblur?: (e: FocusEvent) => void
 }
 
 declare global {

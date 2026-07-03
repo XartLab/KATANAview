@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { PANEL_META, type PanelType } from './dashboard'
 
 const CATEGORIES: { label: string; types: PanelType[] }[] = [
-  { label: '行情', types: ['watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'heatmap'] },
-  { label: '分析', types: ['screener', 'ai', 'news'] },
+  { label: '行情', types: ['watchlist', 'chart', 'tvterminal', 'orderbook', 'tape', 'footprint', 'heatmap'] },
+  { label: '分析', types: ['screener', 'ai', 'backtest', 'news'] },
   { label: '交易', types: ['order', 'options', 'prediction'] },
   { label: '系统', types: ['alerts'] },
 ]

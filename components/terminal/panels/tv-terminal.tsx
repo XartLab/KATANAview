@@ -1,0 +1,76 @@
+'use client'
+
+import { useCallback } from 'react'
+import {
+  TradingTerminal,
+  createMockDatafeed,
+  injectReplayButton,
+  CN_DARK_OVERRIDES,
+  type TvTradingDatafeed,
+  type TvWidget,
+} from '@katana/terminal'
+import { INITIAL_QUOTES, type Quote } from '@/lib/market-data'
+import { PanelShell } from '../panel-shell'
+
+// 与全站 demo 行情一致：用自选股 prevClose 作为 mock 数据源的基准价，
+// 终端里的价位与其余面板同一量级
+const SEED_PRICES: Record<string, number> = Object.fromEntries(
+  INITIAL_QUOTES.map((q) => [q.symbol, q.prevClose]),
+)
+
+// mock 数据源惰性单例：createMockDatafeed 内部起 setInterval，
+// 只在客户端首次渲染时创建（避免 SSR 起定时器 / 面板反复挂载泄漏定时器）
+let feed: TvTradingDatafeed | null = null
+function getFeed(): TvTradingDatafeed {
+  if (!feed) {
+    feed = createMockDatafeed({ prices: SEED_PRICES, exchange: 'KATANA' })
+  }
+  return feed
+}
+
+export function TvTerminalPanel({
+  quote,
+  onClose,
+}: {
+  quote: Quote
+  onClose?: () => void
+}) {
+  // 注入 TT 打包但隐藏的 K线回放按钮；私有内部面，失败必须静默
+  const handleReady = useCallback((widget: TvWidget) => {
+    try {
+      injectReplayButton(widget)
+    } catch {
+      /* 私有注入面不可用时静默降级 */
+    }
+  }, [])
+
+  return (
+    <PanelShell
+      icon="monitoring"
+      title={`TV 终端 · ${quote.symbol}`}
+      hint="Trading Terminal"
+      onClose={onClose}
+      bodyClassName="chart-body"
+    >
+      <div className="no-drag" style={{ flex: 1, minHeight: 0 }}>
+        <TradingTerminal
+          symbol={quote.symbol}
+          interval="5"
+          datafeed={getFeed()}
+          theme="Dark"
+          locale="zh"
+          timezone="Asia/Shanghai"
+          autosize
+          overrides={CN_DARK_OVERRIDES}
+          widgetbar={{
+            watchlist: true,
+            details: true,
+            datawindow: true,
+            watchlist_settings: { default_symbols: Object.keys(SEED_PRICES) },
+          }}
+          onReady={handleReady}
+        />
+      </div>
+    </PanelShell>
+  )
+}

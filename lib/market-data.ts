@@ -31,7 +31,7 @@ export type Timeframe = '1D' | '5D' | '1M' | '1Y'
 
 /* ---------- 种子随机数 ---------- */
 
-function hashSeed(str: string): number {
+export function hashSeed(str: string): number {
   let h = 2166136261
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i)

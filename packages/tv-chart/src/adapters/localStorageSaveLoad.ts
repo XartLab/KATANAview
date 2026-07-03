@@ -1,0 +1,180 @@
+/**
+ * localStorage-backed `IExternalSaveLoadAdapter` for the Trading Terminal.
+ *
+ * Wiring this as `save_load_adapter` (widget option) + the `header_saveload`
+ * featureset surfaces TV's **Save / Manage layouts** header buttons and makes
+ * chart layouts, study/drawing/chart templates persist across reloads. Zero
+ * backend — everything lives under a namespaced localStorage key. Swap this for
+ * an HTTP adapter when a real charts server exists; the interface is identical.
+ *
+ * Methods/signatures match the TradingView Charting Library v31
+ * `IExternalSaveLoadAdapter` (charts + study templates + drawing templates +
+ * chart templates). All async (Promise) as TT expects.
+ */
+
+interface ChartMetaInfo {
+  id: string;
+  name: string;
+  symbol: string;
+  resolution: string;
+  timestamp: number;
+}
+interface ChartData {
+  id?: string;
+  name: string;
+  symbol: string;
+  resolution: string;
+  content: string;
+}
+interface StudyTemplateMetaInfo { name: string }
+interface StudyTemplateData { name: string; content: string }
+
+export interface SaveLoadAdapter {
+  getAllCharts(): Promise<ChartMetaInfo[]>;
+  removeChart(id: string | number): Promise<void>;
+  saveChart(chartData: ChartData): Promise<string>;
+  getChartContent(chartId: string | number): Promise<string>;
+  getAllStudyTemplates(): Promise<StudyTemplateMetaInfo[]>;
+  removeStudyTemplate(info: StudyTemplateMetaInfo): Promise<void>;
+  saveStudyTemplate(data: StudyTemplateData): Promise<void>;
+  getStudyTemplateContent(info: StudyTemplateMetaInfo): Promise<string>;
+  getDrawingTemplates(toolName: string): Promise<string[]>;
+  loadDrawingTemplate(toolName: string, templateName: string): Promise<string>;
+  removeDrawingTemplate(toolName: string, templateName: string): Promise<void>;
+  saveDrawingTemplate(toolName: string, templateName: string, content: string): Promise<void>;
+  getAllChartTemplates(): Promise<string[]>;
+  saveChartTemplate(name: string, content: object): Promise<void>;
+  removeChartTemplate(name: string): Promise<void>;
+  getChartTemplateContent(name: string): Promise<{ content?: object }>;
+}
+
+/**
+ * Build a localStorage `IExternalSaveLoadAdapter`. Pass a `namespace` to isolate
+ * storage (e.g. per app/user). Safe on SSR / no-localStorage (falls back to an
+ * in-memory map).
+ */
+export function createLocalStorageSaveLoadAdapter(namespace = 'katana'): SaveLoadAdapter {
+  const prefix = `${namespace}.tv.`;
+  const mem = new Map<string, string>();
+  const store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> =
+    typeof localStorage !== 'undefined'
+      ? localStorage
+      : {
+          getItem: (k) => (mem.has(k) ? (mem.get(k) as string) : null),
+          setItem: (k, v) => void mem.set(k, v),
+          removeItem: (k) => void mem.delete(k),
+        };
+
+  const read = <T>(key: string, fallback: T): T => {
+    try {
+      const raw = store.getItem(prefix + key);
+      return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const write = (key: string, value: unknown): void => {
+    try {
+      store.setItem(prefix + key, JSON.stringify(value));
+    } catch {
+      /* quota / private mode */
+    }
+  };
+
+  type ChartRecord = ChartMetaInfo & { content: string };
+
+  return {
+    // --- chart layouts ---
+    async getAllCharts() {
+      const charts = read<ChartRecord[]>('charts', []);
+      // strip content for the list
+      return charts.map(({ content: _c, ...meta }) => meta);
+    },
+    async saveChart(chartData) {
+      const charts = read<ChartRecord[]>('charts', []);
+      const id = chartData.id ?? String(Date.now());
+      const record: ChartRecord = {
+        id,
+        name: chartData.name,
+        symbol: chartData.symbol,
+        resolution: chartData.resolution,
+        timestamp: Math.floor(Date.now() / 1000),
+        content: chartData.content,
+      };
+      const idx = charts.findIndex((c) => c.id === id);
+      if (idx >= 0) charts[idx] = record;
+      else charts.push(record);
+      write('charts', charts);
+      return id;
+    },
+    async getChartContent(chartId) {
+      const charts = read<ChartRecord[]>('charts', []);
+      const c = charts.find((x) => x.id === String(chartId));
+      return c?.content ?? '';
+    },
+    async removeChart(id) {
+      const charts = read<ChartRecord[]>('charts', []).filter((c) => c.id !== String(id));
+      write('charts', charts);
+    },
+
+    // --- study templates ---
+    async getAllStudyTemplates() {
+      const map = read<Record<string, string>>('studyTemplates', {});
+      return Object.keys(map).map((name) => ({ name }));
+    },
+    async saveStudyTemplate(data) {
+      const map = read<Record<string, string>>('studyTemplates', {});
+      map[data.name] = data.content;
+      write('studyTemplates', map);
+    },
+    async getStudyTemplateContent(info) {
+      const map = read<Record<string, string>>('studyTemplates', {});
+      return map[info.name] ?? '';
+    },
+    async removeStudyTemplate(info) {
+      const map = read<Record<string, string>>('studyTemplates', {});
+      delete map[info.name];
+      write('studyTemplates', map);
+    },
+
+    // --- drawing (line tool) templates, keyed by tool ---
+    async getDrawingTemplates(toolName) {
+      const map = read<Record<string, Record<string, string>>>('drawingTemplates', {});
+      return Object.keys(map[toolName] ?? {});
+    },
+    async loadDrawingTemplate(toolName, templateName) {
+      const map = read<Record<string, Record<string, string>>>('drawingTemplates', {});
+      return map[toolName]?.[templateName] ?? '';
+    },
+    async saveDrawingTemplate(toolName, templateName, content) {
+      const map = read<Record<string, Record<string, string>>>('drawingTemplates', {});
+      (map[toolName] ??= {})[templateName] = content;
+      write('drawingTemplates', map);
+    },
+    async removeDrawingTemplate(toolName, templateName) {
+      const map = read<Record<string, Record<string, string>>>('drawingTemplates', {});
+      if (map[toolName]) delete map[toolName][templateName];
+      write('drawingTemplates', map);
+    },
+
+    // --- chart templates ---
+    async getAllChartTemplates() {
+      const map = read<Record<string, object>>('chartTemplates', {});
+      return Object.keys(map);
+    },
+    async saveChartTemplate(name, content) {
+      const map = read<Record<string, object>>('chartTemplates', {});
+      map[name] = content;
+      write('chartTemplates', map);
+    },
+    async getChartTemplateContent(name) {
+      const map = read<Record<string, object>>('chartTemplates', {});
+      return { content: map[name] };
+    },
+    async removeChartTemplate(name) {
+      const map = read<Record<string, object>>('chartTemplates', {});
+      delete map[name];
+      write('chartTemplates', map);
+    },
+  };
+}
