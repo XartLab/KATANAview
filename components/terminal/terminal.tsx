@@ -28,16 +28,18 @@ import { LabSurface, type LabConfig } from './lab-surface'
 import type { WorkspaceTemplate } from '@/lib/workspace-templates'
 import { resolveMarketCase } from '@/lib/market-case'
 import {
-  COMMAND_PANELS,
   Dashboard,
   DEFAULT_LAYOUT,
   DEFAULT_PANELS,
-  PANEL_META,
   parseGoCommand,
-  type PanelInstance,
-  type PanelType,
   type Workspace,
 } from './dashboard'
+import {
+  COMMAND_PANELS,
+  PANEL_META,
+  type PanelInstance,
+  type PanelType,
+} from './panel-registry'
 
 const LS_WORKSPACES = 'terminal-workspaces-v1'
 // 旧版单工作区存档 key，只在首次迁移时读取一次

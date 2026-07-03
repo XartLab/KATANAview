@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PANEL_META, type PanelType } from './dashboard'
+import { PANEL_META, type PanelType } from './panel-registry'
 
 const CATEGORIES: { label: string; types: PanelType[] }[] = [
   {

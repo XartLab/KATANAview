@@ -5,7 +5,8 @@ import { ThemeSelector } from '@/components/theme-selector'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { PanelToggleMenu } from './panel-toggle-menu'
 import { SourceStatusBar } from './source-status-bar'
-import { COMMAND_PANELS, PANEL_META, parseGoCommand, type CommandPlan, type PanelType } from './dashboard'
+import { parseGoCommand, type CommandPlan } from './dashboard'
+import { COMMAND_PANELS, PANEL_META, type PanelType } from './panel-registry'
 
 type Suggestion =
   | { kind: 'plan'; key: string; plan: CommandPlan }
