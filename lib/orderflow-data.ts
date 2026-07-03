@@ -284,6 +284,49 @@ export function advanceFootprintBar(
   return summarizeFootprintBar(bar)
 }
 
+// ─── Heatmap orderbook sim ────────────────────────────────────────────────────
+
+export type OrderBook = {
+  bids: [number, number][]  // [price, qty] sorted best-bid first
+  asks: [number, number][]  // [price, qty] sorted best-ask first
+}
+
+/** Seed a simulated orderbook centred on basePrice */
+export function seedOrderBook(seedKey: string, basePrice: number, levels: number): OrderBook {
+  const rand = mulberry32(hashSeed(seedKey + ':ob'))
+  const tick = basePrice > 1000 ? 0.1 : basePrice > 100 ? 0.01 : basePrice > 10 ? 0.001 : 0.0001
+  const base = Math.round(basePrice / tick) * tick
+
+  const bids: [number, number][] = []
+  const asks: [number, number][] = []
+  for (let i = 0; i < levels; i++) {
+    const decay = Math.pow(0.84, i)
+    const bidQ = Math.max(1, Math.round((200 + rand() * 600) * decay))
+    const askQ = Math.max(1, Math.round((200 + rand() * 600) * decay))
+    bids.push([+(base - tick * (i + 1)).toFixed(6), bidQ])
+    asks.push([+(base + tick * (i + 1)).toFixed(6), askQ])
+  }
+  return { bids, asks }
+}
+
+/** Walk the orderbook one step (random erosion + refill) */
+export function walkOrderBook(ob: OrderBook, seed: number, price: number, tick: number): OrderBook {
+  const rand = mulberry32(seed)
+  const base = Math.round(price / tick) * tick
+
+  const bids: [number, number][] = ob.bids.map(([p, q], i) => {
+    let next = q * (0.78 + rand() * 0.5)
+    if (rand() < 0.07) next = 50 + rand() * 1200
+    return [+(base - tick * (i + 1)).toFixed(6), Math.max(1, Math.round(next))]
+  })
+  const asks: [number, number][] = ob.asks.map(([p, q], i) => {
+    let next = q * (0.78 + rand() * 0.5)
+    if (rand() < 0.07) next = 50 + rand() * 1200
+    return [+(base + tick * (i + 1)).toFixed(6), Math.max(1, Math.round(next))]
+  })
+  return { bids, asks }
+}
+
 /**
  * 生成一批逐笔成交：价格贴近盘口(买一/卖一)，含少量深穿与大宗，
  * 方向带一点动量惯性，看起来更像真实的 Tape。

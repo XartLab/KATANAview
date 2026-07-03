@@ -16,6 +16,7 @@ export function TapePanel({
   onClose?: () => void
 }) {
   const tick = inferTick(quote.price)
+  // 初始 useState 用 seqStart=0 生成 0..MAX_ROWS-1，流入 id 必须从 MAX_ROWS 起，避免 key 碰撞
   const seqRef = useRef(MAX_ROWS)
   const biasRef = useRef(0)
   const symRef = useRef(quote.symbol)

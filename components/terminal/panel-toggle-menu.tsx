@@ -13,6 +13,7 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'orderbook',
       'tape',
       'footprint',
+      'liquidity',
       'heatmap',
       'sentiment',
       'events',
