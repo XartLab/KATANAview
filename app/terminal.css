@@ -738,17 +738,19 @@
   --md-icon-size: 16px;
 }
 
-/* tab 菜单 / 新增 tab 菜单：绝对定位悬浮层，复用 panel-toggle-menu 的视觉语言 */
-.pc-tab-menu,
-.pc-add-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
+/* tab 菜单 / 新增 tab 菜单：portal 到 document.body 的悬浮层（见 panel-container.tsx AnchoredPopover 注释——
+   容器的 .grid-panel 设了 overflow:hidden，就地渲染在矮容器里会被裁切，故用 portal 逃逸），
+   复用 panel-toggle-menu 的视觉语言。.pc-popover 是 portal 外层（AnchoredPopover 内联定位 top/left），
+   .pc-tab-menu-inner / .pc-add-menu-inner 是内容外观本身。 */
+.pc-popover {
   z-index: 30;
+}
+
+.pc-tab-menu-inner,
+.pc-add-menu-inner {
   min-width: 180px;
   max-height: 320px;
   overflow-y: auto;
-  margin-top: 2px;
   padding: 4px;
   background: var(--md-sys-color-surface-container-high);
   border: 1px solid var(--md-sys-color-outline-variant);
