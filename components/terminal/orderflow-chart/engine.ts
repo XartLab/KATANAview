@@ -91,17 +91,22 @@ export class OrderflowChartEngine {
   setBars(bars: FootprintBar[], tickHint: number) {
     this.bars = bars
     // tick 以数据自证为准（相邻 level 价差最小值），外部 hint 仅兜底——
-    // 避免"真实报价量级的 tick × 合成数据量级的价格"错配导致足迹格糊屏
-    const last = bars[bars.length - 1]
+    // 避免"真实报价量级的 tick × 合成数据量级的价格"错配导致足迹格糊屏。
+    // 从最近一根 level 数 >1 的 bar 反向推导：进行中 bar 刚跨分钟开仓时只有
+    // 0-1 个 level，若只看最后一根会周期性退回 hint，导致格高/热力键抖动。
     let derived = Infinity
-    if (last && last.levels.length > 1) {
-      const ps = [...last.levels].map((l) => l.price).sort((a, b) => a - b)
+    for (let bi = bars.length - 1; bi >= 0; bi--) {
+      const levels = bars[bi].levels
+      if (levels.length < 2) continue
+      const ps = [...levels].map((l) => l.price).sort((a, b) => a - b)
       for (let i = 1; i < ps.length; i++) {
         const d = ps[i] - ps[i - 1]
         if (d > 1e-9 && d < derived) derived = d
       }
+      break
     }
-    this.tick = Number.isFinite(derived) ? derived : tickHint
+    if (Number.isFinite(derived) && derived > 0) this.tick = derived
+    else if (Number.isFinite(tickHint) && tickHint > 0) this.tick = tickHint
     // 丢弃已滚出窗口的热力列
     const alive = new Set(bars.map((b) => b.time))
     for (const t of this.heat.keys()) if (!alive.has(t)) this.heat.delete(t)
@@ -237,22 +242,20 @@ export class OrderflowChartEngine {
     const startIdx = Math.max(0, endIdx - visCount)
     const vis = bars.slice(startIdx, endIdx)
 
-    // 价格范围：可见 bar 高低 + 热力列极值,留 4% padding
+    // 价格范围：只取可见 bar 的真实高低（+现价），留 4% padding。
+    // 热力列刻意不参与定标——挂单簿深度覆盖 mid±30 档，远大于 bar 实际波幅，
+    // 若纳入会把 y 轴撑到全簿范围，令进行中 bar 的热力列成为贯穿全图的满高巨柱。
     let lo = Infinity
     let hi = -Infinity
     for (const b of vis) {
-      if (b.low < lo) lo = b.low
-      if (b.high > hi) hi = b.high
-      const col = this.heat.get(b.time)
-      if (col) for (const p of col.sum.keys()) {
-        if (p < lo) lo = p
-        if (p > hi) hi = p
-      }
+      if (Number.isFinite(b.low) && b.low < lo) lo = b.low
+      if (Number.isFinite(b.high) && b.high > hi) hi = b.high
     }
-    if (this.last) {
+    if (Number.isFinite(this.last) && this.last > 0) {
       lo = Math.min(lo, this.last)
       hi = Math.max(hi, this.last)
     }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return
     const pad = (hi - lo) * 0.04 || this.tick * 4
     lo -= pad
     hi += pad
@@ -260,12 +263,18 @@ export class OrderflowChartEngine {
     const cellH = Math.max(1, Math.abs(y(lo) - y(lo + this.tick)))
     const xAt = (i: number) => plotW - (vis.length - i) * this.barW
 
-    /* 1) 热力背景 */
+    /* 1) 热力背景——钳制到该 bar 实际成交高低范围（±1.5 tick 容差）：
+          挂单簿本身覆盖 mid±30 档，不钳制时进行中 bar 会画出满高热力柱 */
     for (let i = 0; i < vis.length; i++) {
-      const col = this.heat.get(vis[i].time)
+      const b = vis[i]
+      const col = this.heat.get(b.time)
       if (!col || !col.n) continue
+      if (!(b.high >= b.low)) continue // 退化/未初始化 bar：不画热力
+      const pLo = b.low - this.tick * 1.5
+      const pHi = b.high + this.tick * 1.5
       const x = xAt(i)
       for (const [price, sum] of col.sum) {
+        if (price < pLo || price > pHi) continue
         const v = sum / col.n / this.heatMax
         if (v < 0.03) continue
         ctx.fillStyle = heatColor(v)
