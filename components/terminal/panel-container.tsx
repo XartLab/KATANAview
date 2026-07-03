@@ -14,6 +14,7 @@ export function PanelContainer({
   container,
   instances,
   allContainers,
+  allPanels,
   ctx,
   onSetActiveTab,
   onCloseTab,
@@ -26,6 +27,9 @@ export function PanelContainer({
   instances: PanelInstance[]
   /** 全部容器（用于"移到其他容器"子菜单列出候选目标，排除自身） */
   allContainers: ContainerState[]
+  /** 全部工作区的面板实例（跨容器）——"移到其他容器"子菜单要显示目标容器当前激活 tab 的标签，
+   * 而 instances 只包含本容器成员，解析别的容器的 activeId 必须查全量列表 */
+  allPanels: PanelInstance[]
   ctx: PanelContext
   onSetActiveTab: (containerId: string, instanceId: string) => void
   onCloseTab: (instanceId: string) => void
@@ -139,7 +143,7 @@ export function PanelContainer({
                             }}
                           >
                             <md-icon aria-hidden="true">tab</md-icon>
-                            <span>{PANEL_META[instances.find((i) => i.id === target.activeId)?.type ?? inst.type]?.label ?? target.id}</span>
+                            <span>{PANEL_META[allPanels.find((i) => i.id === target.activeId)?.type as PanelType]?.label ?? target.id}</span>
                           </button>
                         ))
                       )}

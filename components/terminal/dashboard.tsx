@@ -262,6 +262,7 @@ export function Dashboard({
               container={c}
               instances={memberInstances}
               allContainers={containers}
+              allPanels={panels}
               ctx={ctx}
               onSetActiveTab={setActiveTabFor}
               onCloseTab={closeTab}
