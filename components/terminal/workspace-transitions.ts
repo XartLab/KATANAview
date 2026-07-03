@@ -190,7 +190,7 @@ export function moveInstanceToContainer<W extends TransitionableWorkspace>(
     p.id === instanceId ? { ...p, containerId: targetContainerId } : p,
   )
 
-  let nextContainers = ws.containers
+  const nextContainers = ws.containers
     .map((c) => {
       if (c.id === targetContainerId) {
         return { ...c, memberIds: [...c.memberIds, instanceId], activeId: instanceId }
