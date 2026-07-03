@@ -355,7 +355,7 @@ export function genTrades(
     const depth = rand() < 0.82 ? 0 : Math.floor(rand() * 3)
     const price = buy ? base + tick * (1 + depth) : base - tick * (1 + depth)
     let size = 1 + Math.floor(rand() * 24)
-    if (rand() < 0.06) size = 120 + Math.floor(rand() * 680) // 大宗
+    if (rand() < 0.035) size = 320 + Math.floor(rand() * 900) // 大宗（超气泡阈值才算，稀疏才醒目）
     out.push({
       id: seqStart + i,
       time,

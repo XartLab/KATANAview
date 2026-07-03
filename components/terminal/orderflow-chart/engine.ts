@@ -28,7 +28,9 @@ const MAX_BAR_W = 48
 const AXIS_W = 64
 const AXIS_H = 20
 const FOOTPRINT_TEXT_MIN_W = 26 // bar 宽达到该值时显示 bid|ask 数字
-const BUBBLE_MIN_SIZE = 150 // 大单气泡阈值（手数）
+const BUBBLE_MIN_SIZE = 300 // 大单气泡阈值（手数）——只标真·大单，避免糊屏
+const BUBBLES_PER_BAR = 3 // 每根 bar 最多画的气泡数（取最大者）
+const PRINTS_CAP = 90 // 保留的近期大单数上限（长时间运行后滚掉旧气泡）
 
 export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
@@ -135,7 +137,7 @@ export class OrderflowChartEngine {
       if (p.size < BUBBLE_MIN_SIZE) continue
       this.prints.push({ barTime, price: p.price, size: p.size, side: p.side })
     }
-    if (this.prints.length > 240) this.prints.splice(0, this.prints.length - 240)
+    if (this.prints.length > PRINTS_CAP) this.prints.splice(0, this.prints.length - PRINTS_CAP)
     this.invalidate()
   }
 
@@ -329,19 +331,29 @@ export class OrderflowChartEngine {
       ctx.strokeRect(cx - this.barW * 0.22, bodyTop, this.barW * 0.44, Math.max(bodyBot - bodyTop, 1))
     }
 
-    /* 4) 大单气泡 */
+    /* 4) 大单气泡——每根 bar 只画最大的 BUBBLES_PER_BAR 笔，
+          否则长时间运行后累积的气泡会盖满足迹格 */
     const visTimes = new Map(vis.map((b, i) => [b.time, i]))
+    const printsByBar = new Map<number, BigPrint[]>()
     for (const p of this.prints) {
-      const i = visTimes.get(p.barTime)
-      if (i === undefined) continue
-      const r = Math.min(16, 3 + Math.sqrt(p.size - BUBBLE_MIN_SIZE) * 0.5)
-      ctx.beginPath()
-      ctx.arc(xAt(i) + this.barW / 2, y(p.price), r, 0, Math.PI * 2)
-      ctx.fillStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.28)
-      ctx.fill()
-      ctx.strokeStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.8)
-      ctx.lineWidth = 1
-      ctx.stroke()
+      if (!visTimes.has(p.barTime)) continue
+      const arr = printsByBar.get(p.barTime)
+      if (arr) arr.push(p)
+      else printsByBar.set(p.barTime, [p])
+    }
+    for (const [barTime, group] of printsByBar) {
+      const i = visTimes.get(barTime)!
+      const top = group.sort((a, b) => b.size - a.size).slice(0, BUBBLES_PER_BAR)
+      for (const p of top) {
+        const r = Math.min(16, 3 + Math.sqrt(p.size - BUBBLE_MIN_SIZE) * 0.5)
+        ctx.beginPath()
+        ctx.arc(xAt(i) + this.barW / 2, y(p.price), r, 0, Math.PI * 2)
+        ctx.fillStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.28)
+        ctx.fill()
+        ctx.strokeStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.8)
+        ctx.lineWidth = 1
+        ctx.stroke()
+      }
     }
 
     /* 5) VWAP / 现价线 */
