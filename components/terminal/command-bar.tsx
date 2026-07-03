@@ -1,22 +1,56 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ThemeSelector } from '@/components/theme-selector'
-import { PANEL_META, type PanelType } from './dashboard'
+import { fmtPrice, type Quote } from '@/lib/market-data'
+import { PanelToggleMenu } from './panel-toggle-menu'
+import { COMMAND_PANELS, PANEL_META, type PanelType } from './dashboard'
+
+type Suggestion =
+  | { kind: 'symbol'; key: string; quote: Quote }
+  | { kind: 'command'; key: string; code: string; type: PanelType }
+  | { kind: 'help'; key: string }
+
+const MAX_SUGGESTIONS = 8
+
+function buildSuggestions(raw: string, quotes: Quote[]): Suggestion[] {
+  const query = raw.trim()
+  if (!query) return []
+  const q = query.toUpperCase()
+
+  const symbolMatches: Suggestion[] = quotes
+    .filter((quote) => quote.symbol.toUpperCase().includes(q) || quote.name.includes(query))
+    .slice(0, 6)
+    .map((quote) => ({ kind: 'symbol', key: `s-${quote.symbol}`, quote }))
+
+  const commandMatches: Suggestion[] = Object.entries(COMMAND_PANELS)
+    .filter(([code]) => code.startsWith(q))
+    .slice(0, 6)
+    .map(([code, type]) => ({ kind: 'command', key: `c-${code}`, code, type }))
+
+  const helpMatch: Suggestion[] = 'HELP'.startsWith(q) || query === '?' ? [{ kind: 'help', key: 'help' }] : []
+
+  return [...symbolMatches, ...commandMatches, ...helpMatch].slice(0, MAX_SUGGESTIONS)
+}
 
 export function CommandBar({
   onCommand,
-  onAddPanel,
+  quotes,
+  visibleTypes,
+  onTogglePanel,
   onReset,
 }: {
   onCommand: (cmd: string) => void
-  onAddPanel: (type: PanelType) => void
+  quotes: Quote[]
+  visibleTypes: Set<PanelType>
+  onTogglePanel: (type: PanelType) => void
   onReset: () => void
 }) {
   const [value, setValue] = useState('')
   const [clock, setClock] = useState('--:--:--')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const anchorId = useRef(`add-panel-anchor`)
+  const [focused, setFocused] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
 
   useEffect(() => {
     const update = () => {
@@ -32,13 +66,34 @@ export function CommandBar({
     return () => clearInterval(id)
   }, [])
 
+  const suggestions = useMemo(
+    () => (dismissed ? [] : buildSuggestions(value, quotes)),
+    [value, quotes, dismissed],
+  )
+  const showDropdown = focused && suggestions.length > 0
+
+  useEffect(() => {
+    setActiveIndex(-1)
+  }, [value])
+
+  function selectSuggestion(s: Suggestion) {
+    if (s.kind === 'symbol') onCommand(s.quote.symbol)
+    else if (s.kind === 'command') onCommand(s.code)
+    else onCommand('HELP')
+    setValue('')
+    setDismissed(false)
+  }
+
   function submit() {
+    if (activeIndex >= 0 && suggestions[activeIndex]) {
+      selectSuggestion(suggestions[activeIndex])
+      return
+    }
     if (!value.trim()) return
     onCommand(value)
     setValue('')
+    setDismissed(false)
   }
-
-  const panelTypes = Object.keys(PANEL_META) as PanelType[]
 
   return (
     <header className="command-bar">
@@ -50,14 +105,28 @@ export function CommandBar({
         <md-outlined-text-field
           class="command-field"
           aria-label="命令行"
-          placeholder="输入命令，如 NVDA GO / SCR / AI / HELP"
+          placeholder="输入代码或命令，如 NVDA / SCR / AI / HELP"
           value={value}
-          oninput={(e: Event) =>
+          oninput={(e: Event) => {
             setValue((e.target as HTMLInputElement).value)
-          }
+            setDismissed(false)
+          }}
+          onfocus={() => setFocused(true)}
+          onblur={() => setFocused(false)}
           onkeydown={(e: KeyboardEvent) => {
             if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+              e.preventDefault()
               submit()
+            } else if (e.key === 'ArrowDown') {
+              if (suggestions.length === 0) return
+              e.preventDefault()
+              setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1))
+            } else if (e.key === 'ArrowUp') {
+              if (suggestions.length === 0) return
+              e.preventDefault()
+              setActiveIndex((i) => Math.max(i - 1, 0))
+            } else if (e.key === 'Escape') {
+              setDismissed(true)
             }
           }}
         >
@@ -66,37 +135,54 @@ export function CommandBar({
         <md-icon-button aria-label="执行命令" onClick={submit}>
           <md-icon>keyboard_return</md-icon>
         </md-icon-button>
+        {showDropdown && (
+          <div className="command-suggest no-drag" role="listbox" aria-label="命令建议">
+            {suggestions.map((s, i) => (
+              <button
+                key={s.key}
+                type="button"
+                role="option"
+                aria-selected={i === activeIndex}
+                className={`command-suggest-row${i === activeIndex ? ' is-active' : ''}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActiveIndex(i)}
+                onClick={() => selectSuggestion(s)}
+              >
+                {s.kind === 'symbol' && (
+                  <>
+                    <md-icon aria-hidden="true">trending_up</md-icon>
+                    <span className="command-suggest-main">
+                      <span className="command-suggest-code">{s.quote.symbol}</span>
+                      <span className="command-suggest-hint">{s.quote.name}</span>
+                    </span>
+                    <span className="command-suggest-price num">{fmtPrice(s.quote.price)}</span>
+                  </>
+                )}
+                {s.kind === 'command' && (
+                  <>
+                    <md-icon aria-hidden="true">{PANEL_META[s.type].icon}</md-icon>
+                    <span className="command-suggest-main">
+                      <span className="command-suggest-code">{s.code}</span>
+                      <span className="command-suggest-hint">{PANEL_META[s.type].label}</span>
+                    </span>
+                  </>
+                )}
+                {s.kind === 'help' && (
+                  <>
+                    <md-icon aria-hidden="true">help</md-icon>
+                    <span className="command-suggest-main">
+                      <span className="command-suggest-code">HELP</span>
+                      <span className="command-suggest-hint">查看全部命令</span>
+                    </span>
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="command-bar-right">
-        <div className="add-panel-wrap">
-          <md-filled-tonal-button
-            id={anchorId.current}
-            class="add-panel-btn"
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <md-icon slot="icon">add</md-icon>
-            面板
-          </md-filled-tonal-button>
-          <md-menu
-            anchor={anchorId.current}
-            open={menuOpen || undefined}
-            onclosed={() => setMenuOpen(false)}
-            positioning="fixed"
-          >
-            {panelTypes.map((t) => (
-              <md-menu-item
-                key={t}
-                onclick={() => {
-                  onAddPanel(t)
-                  setMenuOpen(false)
-                }}
-              >
-                <md-icon slot="start">{PANEL_META[t].icon}</md-icon>
-                <div slot="headline">{PANEL_META[t].label}</div>
-              </md-menu-item>
-            ))}
-          </md-menu>
-        </div>
+        <PanelToggleMenu visibleTypes={visibleTypes} onToggle={onTogglePanel} />
         <md-icon-button
           aria-label="重置布局"
           title="重置布局"

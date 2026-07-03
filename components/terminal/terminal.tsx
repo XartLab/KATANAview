@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Layout } from 'react-grid-layout/legacy'
 import {
   INITIAL_INDICES,
   INITIAL_NEWS,
@@ -19,41 +20,22 @@ import {
 } from '@/lib/terminal-data'
 import { CommandBar } from './command-bar'
 import { TickerTape } from './ticker-tape'
+import { WorkspaceTabs } from './workspace-tabs'
 import {
+  COMMAND_PANELS,
   Dashboard,
+  DEFAULT_LAYOUT,
   DEFAULT_PANELS,
   PANEL_META,
   type PanelInstance,
   type PanelType,
+  type Workspace,
 } from './dashboard'
 
-const LS_PANELS = 'terminal-panels-v2'
-
-// 命令 → 面板类型
-const COMMAND_PANELS: Record<string, PanelType> = {
-  WL: 'watchlist',
-  GP: 'chart',
-  CHART: 'chart',
-  OB: 'orderbook',
-  DOM: 'orderbook',
-  DEPTH: 'orderbook',
-  TAPE: 'tape',
-  TS: 'tape',
-  TIME: 'tape',
-  FP: 'footprint',
-  FOOT: 'footprint',
-  FLOW: 'footprint',
-  NEWS: 'news',
-  SCR: 'screener',
-  OPT: 'options',
-  OMON: 'options',
-  AI: 'ai',
-  PM: 'prediction',
-  TRADE: 'order',
-  PORT: 'order',
-  ALRT: 'alerts',
-  HMAP: 'heatmap',
-}
+const LS_WORKSPACES = 'terminal-workspaces-v1'
+// 旧版单工作区存档 key，只在首次迁移时读取一次
+const LEGACY_LS_PANELS = 'terminal-panels-v2'
+const LEGACY_LS_LAYOUT = 'terminal-layout-v2'
 
 export function Terminal() {
   const [quotes, setQuotes] = useState<Quote[]>(INITIAL_QUOTES)
@@ -61,24 +43,68 @@ export function Terminal() {
   const [news, setNews] = useState<NewsItem[]>(INITIAL_NEWS)
   const [predictions, setPredictions] = useState<PredictionMarket[]>(PREDICTION_MARKETS)
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
-  const [panels, setPanels] = useState<PanelInstance[]>(DEFAULT_PANELS)
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([
+    { id: 'ws-1', name: '工作区 1', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT },
+  ])
+  const [activeId, setActiveId] = useState('ws-1')
+  const [hydrated, setHydrated] = useState(false)
   const [status, setStatus] = useState<string>(
     '就绪 — 拖动面板标题可移动、右下角可缩放 · 输入代码或功能命令（HELP 查看）',
   )
   const newsIdRef = useRef(0)
 
-  // 载入已保存的面板集合
+  // 载入已保存的工作区集合；若没有新格式存档，尝试从旧的单工作区存档迁移一次
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(LS_PANELS)
+      const saved = localStorage.getItem(LS_WORKSPACES)
       if (saved) {
-        const parsed = JSON.parse(saved) as PanelInstance[]
-        if (Array.isArray(parsed) && parsed.length) setPanels(parsed)
+        const parsed = JSON.parse(saved) as { workspaces: Workspace[]; activeId: string }
+        if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
+          setWorkspaces(parsed.workspaces)
+          setActiveId(
+            parsed.workspaces.some((w) => w.id === parsed.activeId)
+              ? parsed.activeId
+              : parsed.workspaces[0].id,
+          )
+          return
+        }
+      }
+      const legacyPanelsRaw = localStorage.getItem(LEGACY_LS_PANELS)
+      if (legacyPanelsRaw) {
+        const legacyPanels = JSON.parse(legacyPanelsRaw) as PanelInstance[]
+        const legacyLayoutRaw = localStorage.getItem(LEGACY_LS_LAYOUT)
+        const legacyLayout = legacyLayoutRaw
+          ? (JSON.parse(legacyLayoutRaw) as Layout)
+          : DEFAULT_LAYOUT
+        if (Array.isArray(legacyPanels) && legacyPanels.length) {
+          const migrated: Workspace = {
+            id: 'ws-1',
+            name: '工作区 1',
+            panels: legacyPanels,
+            layout: legacyLayout,
+          }
+          setWorkspaces([migrated])
+          setActiveId(migrated.id)
+          localStorage.removeItem(LEGACY_LS_PANELS)
+          localStorage.removeItem(LEGACY_LS_LAYOUT)
+        }
       }
     } catch {
       /* ignore */
+    } finally {
+      setHydrated(true)
     }
   }, [])
+
+  // 持久化工作区集合（挂载水合完成后才开始写入，避免用默认值覆盖已保存数据）
+  useEffect(() => {
+    if (!hydrated) return
+    try {
+      localStorage.setItem(LS_WORKSPACES, JSON.stringify({ workspaces, activeId }))
+    } catch {
+      /* ignore */
+    }
+  }, [workspaces, activeId, hydrated])
 
   // 行情跳动
   useEffect(() => {
@@ -109,21 +135,102 @@ export function Terminal() {
     return () => clearInterval(id)
   }, [])
 
+  // 当前激活工作区
+  const activeWorkspace = workspaces.find((w) => w.id === activeId) ?? workspaces[0]
+  const panels = activeWorkspace.panels
+  const layout = activeWorkspace.layout
+
+  // 只更新当前激活工作区的面板集合，其余工作区不受影响
+  const setPanels = useCallback(
+    (updater: (prev: PanelInstance[]) => PanelInstance[]) => {
+      setWorkspaces((prev) =>
+        prev.map((w) => (w.id === activeId ? { ...w, panels: updater(w.panels) } : w)),
+      )
+    },
+    [activeId],
+  )
+
+  const onLayoutChange = useCallback(
+    (nextLayout: Layout) => {
+      setWorkspaces((prev) =>
+        prev.map((w) => (w.id === activeId ? { ...w, layout: nextLayout } : w)),
+      )
+    },
+    [activeId],
+  )
+
+  // 单例面板：每种类型同时只存在一份，id 固定为 `${type}-1`
+  // 这样隐藏后再显示能命中 dashboard.tsx 里保留的原 layout 位置
   const addPanel = useCallback((type: PanelType) => {
-    const id = `${type}-${Date.now()}`
-    setPanels((prev) => [...prev, { id, type }])
-    setStatus(`已添加面板：${PANEL_META[type].label}`)
+    setPanels((prev) => {
+      if (prev.some((p) => p.type === type)) {
+        setStatus(`面板已存在：${PANEL_META[type].label}`)
+        return prev
+      }
+      setStatus(`已添加面板：${PANEL_META[type].label}`)
+      return [...prev, { id: `${type}-1`, type }]
+    })
+  }, [setPanels])
+
+  const togglePanel = useCallback((type: PanelType) => {
+    setPanels((prev) => {
+      const exists = prev.some((p) => p.type === type)
+      setStatus(
+        exists
+          ? `已隐藏面板：${PANEL_META[type].label}`
+          : `已显示面板：${PANEL_META[type].label}`,
+      )
+      return exists
+        ? prev.filter((p) => p.type !== type)
+        : [...prev, { id: `${type}-1`, type }]
+    })
+  }, [setPanels])
+
+  const visibleTypes = useMemo(() => new Set(panels.map((p) => p.type)), [panels])
+
+  // 只重置当前工作区（不影响其他工作区，也不再需要整页刷新）
+  const resetLayout = useCallback(() => {
+    setWorkspaces((prev) =>
+      prev.map((w) =>
+        w.id === activeId ? { ...w, panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT } : w,
+      ),
+    )
+    setStatus('已重置当前工作区布局')
+  }, [activeId])
+
+  const switchWorkspace = useCallback((id: string) => {
+    setActiveId(id)
   }, [])
 
-  const resetLayout = useCallback(() => {
-    try {
-      localStorage.removeItem('terminal-layout-v2')
-      localStorage.removeItem(LS_PANELS)
-    } catch {
-      /* ignore */
-    }
-    window.location.reload()
+  const addWorkspace = useCallback(() => {
+    const id = `ws-${Date.now()}`
+    setWorkspaces((prev) => [
+      ...prev,
+      { id, name: `工作区 ${prev.length + 1}`, panels: [], layout: [] },
+    ])
+    setActiveId(id)
+    setStatus('已新建工作区')
   }, [])
+
+  const renameWorkspace = useCallback((id: string, name: string) => {
+    setWorkspaces((prev) => prev.map((w) => (w.id === id ? { ...w, name } : w)))
+  }, [])
+
+  const closeWorkspace = useCallback(
+    (id: string) => {
+      if (workspaces.length <= 1) return
+      const idx = workspaces.findIndex((w) => w.id === id)
+      if (idx === -1) return
+      const next = workspaces.filter((w) => w.id !== id)
+      setWorkspaces(next)
+      if (activeId === id) {
+        const neighbor = next[Math.max(0, idx - 1)] ?? next[0]
+        setActiveId(neighbor.id)
+      }
+      setStatus('已关闭工作区')
+    },
+    [workspaces, activeId],
+  )
 
   const handleCommand = useCallback(
     (raw: string) => {
@@ -172,16 +279,34 @@ export function Terminal() {
     <div className="terminal">
       <CommandBar
         onCommand={handleCommand}
-        onAddPanel={addPanel}
+        quotes={quotes}
+        visibleTypes={visibleTypes}
+        onTogglePanel={togglePanel}
         onReset={resetLayout}
       />
       <TickerTape indices={indices} />
+      <WorkspaceTabs
+        workspaces={workspaces}
+        activeId={activeWorkspace.id}
+        onSwitch={switchWorkspace}
+        onAdd={addWorkspace}
+        onClose={closeWorkspace}
+        onRename={renameWorkspace}
+      />
       <main className="terminal-main" aria-label="市场工作区">
-        <Dashboard
-          ctx={{ quotes, indices, news, predictions, selectedQuote, onSelect }}
-          panels={panels}
-          setPanels={setPanels}
-        />
+        {!hydrated ? (
+          <div className="dashboard-loading md-typescale-body-medium" aria-hidden="true">
+            正在加载工作区…
+          </div>
+        ) : (
+          <Dashboard
+            ctx={{ quotes, indices, news, predictions, selectedQuote, onSelect }}
+            panels={panels}
+            setPanels={setPanels}
+            layout={layout}
+            onLayoutChange={onLayoutChange}
+          />
+        )}
       </main>
       <footer className="status-bar md-typescale-label-medium">
         <span className="status-dot" aria-hidden="true" />

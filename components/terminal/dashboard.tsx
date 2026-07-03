@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import RGL, { WidthProvider, type Layout, type LayoutItem } from 'react-grid-layout/legacy'
 import type { IndexQuote, NewsItem, Quote } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { Watchlist } from './watchlist'
 import { PriceChart } from './price-chart'
 import { NewsFeed } from './news-feed'
@@ -65,6 +66,32 @@ export const PANEL_META: Record<
   heatmap: { label: '热力图', icon: 'grid_view', w: 4, h: 9, minW: 3, minH: 6 },
 }
 
+// 命令 → 面板类型（供命令行 & 命令面板搜索共用）
+export const COMMAND_PANELS: Record<string, PanelType> = {
+  WL: 'watchlist',
+  GP: 'chart',
+  CHART: 'chart',
+  OB: 'orderbook',
+  DOM: 'orderbook',
+  DEPTH: 'orderbook',
+  TAPE: 'tape',
+  TS: 'tape',
+  TIME: 'tape',
+  FP: 'footprint',
+  FOOT: 'footprint',
+  FLOW: 'footprint',
+  NEWS: 'news',
+  SCR: 'screener',
+  OPT: 'options',
+  OMON: 'options',
+  AI: 'ai',
+  PM: 'prediction',
+  TRADE: 'order',
+  PORT: 'order',
+  ALRT: 'alerts',
+  HMAP: 'heatmap',
+}
+
 export const DEFAULT_PANELS: PanelInstance[] = [
   { id: 'watchlist-1', type: 'watchlist' },
   { id: 'chart-1', type: 'chart' },
@@ -81,7 +108,7 @@ export const DEFAULT_PANELS: PanelInstance[] = [
   { id: 'alerts-1', type: 'alerts' },
 ]
 
-const DEFAULT_LAYOUT: Layout = [
+export const DEFAULT_LAYOUT: Layout = [
   { i: 'watchlist-1', x: 0, y: 0, w: 3, h: 16 },
   { i: 'chart-1', x: 3, y: 0, w: 4, h: 16 },
   { i: 'orderbook-1', x: 7, y: 0, w: 3, h: 16 },
@@ -97,8 +124,13 @@ const DEFAULT_LAYOUT: Layout = [
   { i: 'alerts-1', x: 0, y: 50, w: 6, h: 7 },
 ]
 
-const LS_PANELS = 'terminal-panels-v2'
-const LS_LAYOUT = 'terminal-layout-v2'
+// 工作区：一个 = 一份独立的面板集合 + 布局，可在顶部 tab 间切换（参考 ATAS）
+export type Workspace = {
+  id: string
+  name: string
+  panels: PanelInstance[]
+  layout: Layout
+}
 
 function renderPanel(
   panel: PanelInstance,
@@ -156,44 +188,18 @@ export function Dashboard({
   ctx,
   panels,
   setPanels,
+  layout,
+  onLayoutChange,
 }: {
   ctx: PanelContext
   panels: PanelInstance[]
   setPanels: (updater: (prev: PanelInstance[]) => PanelInstance[]) => void
+  layout: Layout
+  onLayoutChange: (layout: Layout) => void
 }) {
+  // react-grid-layout 依赖真实 DOM 宽度测量，SSR 阶段无法渲染，挂载后再显示
   const [mounted, setMounted] = useState(false)
-  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT)
-
-  // 客户端挂载后再读取本地存储，避免 SSR 水合不一致
-  useEffect(() => {
-    try {
-      const savedLayout = localStorage.getItem(LS_LAYOUT)
-      if (savedLayout) setLayout(JSON.parse(savedLayout))
-    } catch {
-      /* ignore */
-    }
-    setMounted(true)
-  }, [])
-
-  // 持久化布局
-  useEffect(() => {
-    if (!mounted) return
-    try {
-      localStorage.setItem(LS_LAYOUT, JSON.stringify(layout))
-    } catch {
-      /* ignore */
-    }
-  }, [layout, mounted])
-
-  // 持久化面板列表
-  useEffect(() => {
-    if (!mounted) return
-    try {
-      localStorage.setItem(LS_PANELS, JSON.stringify(panels))
-    } catch {
-      /* ignore */
-    }
-  }, [panels, mounted])
+  useEffect(() => setMounted(true), [])
 
   const layoutWithMeta = useMemo<Layout>(() => {
     return panels.map((p) => {
@@ -206,8 +212,8 @@ export function Dashboard({
   }, [panels, layout])
 
   function removePanel(id: string) {
+    // 只从可见列表移除，layout 位置保留——下次同 id 面板重新显示时自动复用原位置
     setPanels((prev) => prev.filter((p) => p.id !== id))
-    setLayout((prev) => prev.filter((l) => l.i !== id))
   }
 
   if (!mounted) {
@@ -228,13 +234,15 @@ export function Dashboard({
       containerPadding={[8, 8]}
       draggableHandle=".panel-drag-handle"
       draggableCancel=".no-drag"
-      onLayoutChange={(l: Layout) => setLayout(l)}
+      onLayoutChange={(l: Layout) => onLayoutChange(l)}
       compactType="vertical"
       resizeHandles={['se']}
     >
       {panels.map((p) => (
         <div key={p.id} className="grid-panel">
-          {renderPanel(p, ctx, () => removePanel(p.id))}
+          <ErrorBoundary label={PANEL_META[p.type].label}>
+            {renderPanel(p, ctx, () => removePanel(p.id))}
+          </ErrorBoundary>
         </div>
       ))}
     </GridLayout>
