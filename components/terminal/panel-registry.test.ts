@@ -1,0 +1,162 @@
+// 面板清单（PanelSpec）注册表完整性测试。
+// GOLDEN_COMMAND_PANELS 是迁移前 dashboard.tsx 里手工维护的 COMMAND_PANELS 表的固定快照
+// （见 git 历史 components/terminal/dashboard.tsx 迁移前版本）——不从当前代码派生，
+// 保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
+import { describe, expect, it } from 'vitest'
+import { COMMAND_PANELS, PANEL_META, PANEL_SPECS, type PanelType } from './panel-registry'
+
+// 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference）
+const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
+  WL: 'watchlist',
+  GP: 'chart',
+  CHART: 'chart',
+  OB: 'orderbook',
+  DOM: 'orderbook',
+  DEPTH: 'orderbook',
+  TAPE: 'tape',
+  TS: 'tape',
+  TIME: 'tape',
+  FP: 'footprint',
+  FOOT: 'footprint',
+  FLOW: 'footprint',
+  NEWS: 'news',
+  SCR: 'screener',
+  OPT: 'options',
+  OMON: 'options',
+  AI: 'ai',
+  PM: 'prediction',
+  TRADE: 'order',
+  PORT: 'order',
+  ALRT: 'alerts',
+  HMAP: 'heatmap',
+  LHM: 'liquidity',
+  LHMAP: 'liquidity',
+  BOOKMAP: 'liquidity',
+  TT: 'tvterminal',
+  BT: 'backtest',
+  VIZ: 'viz',
+  FIN: 'financials',
+  RATIO: 'fundmetrics',
+  HOLD: 'shareholding',
+  DIV: 'dividends',
+  SENT: 'sentiment',
+  CAL: 'events',
+  RRG: 'rotation',
+  OPTA: 'optanalytics',
+  PORTA: 'portanalytics',
+  CORR: 'correlation',
+  STRESS: 'stresstest',
+  INTEL: 'intel',
+  FX: 'fx',
+  JRNL: 'journal',
+  STAT: 'journal',
+  WEB: 'web',
+  VBT: 'vbtstats',
+  SWEEP: 'vbtsweep',
+  MRET: 'vbtmonthly',
+  MAE: 'vbtmaemfe',
+  EVID: 'evidence',
+  OFS: 'flowsummary',
+  OFC: 'orderflowchart',
+}
+
+// 迁移前 39 个 PanelType（PANEL_META 的 key 集合），逐条硬编码
+const GOLDEN_PANEL_TYPES: PanelType[] = [
+  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news',
+  'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
+  'tvterminal', 'backtest', 'viz', 'financials', 'fundmetrics', 'shareholding',
+  'dividends', 'sentiment', 'events', 'rotation', 'optanalytics', 'portanalytics',
+  'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
+  'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
+]
+
+// 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
+const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
+  'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
+  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'portanalytics',
+  'stresstest', 'correlation', 'fx', 'flowsummary', 'viz',
+])
+
+describe('panel-registry completeness', () => {
+  it('has exactly 39 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(39)
+  })
+
+  it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
+    for (const spec of PANEL_SPECS) {
+      expect(spec.meta.label, `${spec.type}.meta.label`).toBeTruthy()
+      expect(spec.meta.icon, `${spec.type}.meta.icon`).toBeTruthy()
+      expect(spec.meta.w, `${spec.type}.meta.w`).toBeGreaterThan(0)
+      expect(spec.meta.h, `${spec.type}.meta.h`).toBeGreaterThan(0)
+      expect(spec.meta.minW, `${spec.type}.meta.minW`).toBeGreaterThan(0)
+      expect(spec.meta.minH, `${spec.type}.meta.minH`).toBeGreaterThan(0)
+      expect(spec.meta.lane, `${spec.type}.meta.lane`).toBeDefined()
+      expect(['HOT', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
+      expect(['kd-feed', 'query', 'worker-job', 'local']).toContain(spec.meta.lane.transport)
+      expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE']).toContain(spec.meta.lane.mode)
+    }
+  })
+
+  it('every spec has a component, commands array, and empty settings (this slice)', () => {
+    for (const spec of PANEL_SPECS) {
+      expect(spec.component, `${spec.type}.component`).toBeDefined()
+      expect(Array.isArray(spec.commands), `${spec.type}.commands`).toBe(true)
+      expect(spec.commands.length, `${spec.type}.commands should be non-empty`).toBeGreaterThan(0)
+      expect(spec.settings, `${spec.type}.settings`).toEqual([])
+    }
+  })
+
+  it('derived PanelType union matches the pre-migration 39 types exactly (order-independent)', () => {
+    const derivedTypes = PANEL_SPECS.map((s) => s.type)
+    expect(new Set(derivedTypes)).toEqual(new Set(GOLDEN_PANEL_TYPES))
+    expect(derivedTypes.length).toBe(GOLDEN_PANEL_TYPES.length)
+  })
+
+  it('all 49+ command aliases are collision-free (each alias maps to exactly one type)', () => {
+    const seen = new Map<string, PanelType>()
+    const collisions: string[] = []
+    for (const spec of PANEL_SPECS) {
+      for (const code of spec.commands) {
+        if (seen.has(code) && seen.get(code) !== spec.type) {
+          collisions.push(`${code}: ${seen.get(code)} vs ${spec.type}`)
+        }
+        seen.set(code, spec.type)
+      }
+    }
+    expect(collisions, `alias collisions found: ${collisions.join(', ')}`).toEqual([])
+  })
+
+  it('derived COMMAND_PANELS map equals the pre-migration golden table exactly', () => {
+    expect(COMMAND_PANELS).toEqual(GOLDEN_COMMAND_PANELS)
+    expect(Object.keys(COMMAND_PANELS).length).toBe(Object.keys(GOLDEN_COMMAND_PANELS).length)
+  })
+
+  it('derived PANEL_META has one entry per panel type with matching meta payloads', () => {
+    for (const spec of PANEL_SPECS) {
+      expect(PANEL_META[spec.type]).toEqual(spec.meta)
+    }
+    expect(Object.keys(PANEL_META).length).toBe(PANEL_SPECS.length)
+  })
+
+  it('multiInstance flags are booleans, and known singleton panels (watchlist/news/journal/status-like) are false', () => {
+    for (const spec of PANEL_SPECS) {
+      expect(typeof spec.multiInstance, `${spec.type}.multiInstance`).toBe('boolean')
+    }
+    for (const type of EXPECTED_SINGLETON_TYPES) {
+      const spec = PANEL_SPECS.find((s) => s.type === type)
+      expect(spec, `spec for ${type} should exist`).toBeDefined()
+      expect(spec!.multiInstance, `${type}.multiInstance should be false (singleton)`).toBe(false)
+    }
+  })
+
+  it('quoteBound flags are booleans', () => {
+    for (const spec of PANEL_SPECS) {
+      expect(typeof spec.quoteBound, `${spec.type}.quoteBound`).toBe('boolean')
+    }
+  })
+
+  it('no duplicate panel types in the spec array', () => {
+    const types = PANEL_SPECS.map((s) => s.type)
+    expect(new Set(types).size).toBe(types.length)
+  })
+})
