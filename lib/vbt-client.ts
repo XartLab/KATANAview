@@ -23,6 +23,20 @@ const HEALTH_CACHE_MS = 30_000
 
 export type VbtDataSource = 'vbt' | 'fixture'
 
+/** Underlying market data feed actually used by the vbt.pro service for a response. */
+export type VbtDataFeed = 'binance' | 'yahoo' | 'synthetic'
+
+const DATA_SOURCE_LABELS: Record<VbtDataFeed, string> = {
+  binance: '币安',
+  yahoo: '雅虎',
+  synthetic: '合成',
+}
+
+/** Chinese label for a service-reported `data_source` feed, for panel badges. */
+export function dataSourceLabel(ds: VbtDataFeed | undefined): string | undefined {
+  return ds ? DATA_SOURCE_LABELS[ds] : undefined
+}
+
 export class VbtClientError extends Error {
   readonly cause_kind: 'network' | 'timeout' | 'http' | 'parse'
   readonly status?: number
@@ -47,6 +61,7 @@ export type VbtBacktestRequest = {
 
 export type VbtBacktestResponse = {
   source: 'vbt'
+  data_source?: VbtDataFeed
   stats: VbtStats
   trades: VbtTradeRecord[]
   equity: VbtSeriesPoint[]
@@ -67,6 +82,7 @@ export type VbtSweepRequest = {
 
 export type VbtSweepResponse = {
   source: 'vbt'
+  data_source?: VbtDataFeed
   cells: VbtSweepCell[]
 }
 

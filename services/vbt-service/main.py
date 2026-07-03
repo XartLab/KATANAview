@@ -3,14 +3,21 @@
 Field names in responses mirror D:\\projects\\KATANAview\\lib\\vbt-data.ts exactly, so the
 frontend can point at this service instead of its synthetic fixture with zero changes.
 
-Data layer note: `load_ohlcv()` is the single swap point. It currently generates deterministic
-synthetic OHLCV (seeded by a stable hash of the symbol) so repeated calls for the same
-symbol+bars return identical series. Replace that one function with a real data feed later.
+Data layer note: `load_ohlcv()` is the swap point. It fetches REAL daily OHLCV — Binance
+klines for `XXX-USDT` crypto symbols, Yahoo Finance v8 chart API for everything else
+(equities, HK/CN tickers, indices) — with an on-disk + in-memory cache, and falls back to
+the deterministic synthetic generator (seeded by a stable hash of the symbol) if the fetch
+or parse fails, or if too few real rows come back.
 """
 
 from __future__ import annotations
 
+import json
+import re
+import time
+import urllib.request
 import zlib
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
@@ -43,16 +50,123 @@ MAX_SWEEP_COMBOS = 400
 
 
 # --------------------------------------------------------------------------------------
-# Data layer (SWAP POINT): synthetic-for-now, deterministic per symbol+bars.
+# Data layer (SWAP POINT): real market data (Binance / Yahoo) with synthetic fallback.
 # --------------------------------------------------------------------------------------
 
+_BINANCE_SYMBOL_RE = re.compile(r"^[A-Z]+-USDT$")
+_FETCH_TIMEOUT_S = 10
+_MIN_REAL_ROWS = 60
+_CACHE_TTL_S = 30 * 60
 
-def load_ohlcv(symbol: str, bars: int) -> pd.DataFrame:
-    """Generate deterministic synthetic daily OHLCV for `symbol`.
+_CACHE_DIR = Path(__file__).parent / ".cache"
+_mem_cache: dict[tuple[str, int], tuple[float, pd.DataFrame, str]] = {}
+
+# Last data_source resolved by load_ohlcv(), read by /backtest and /sweep right after the
+# (single) load_ohlcv call in each request. Simpler than threading a return value through
+# every strategy call site; fine because request handling is single-threaded per request.
+_last_data_source: str = "synthetic"
+
+
+def _cache_path(symbol: str, bars: int) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9_.-]", "_", symbol)
+    return _CACHE_DIR / f"{safe}_{bars}.csv"
+
+
+def _read_disk_cache(symbol: str, bars: int) -> pd.DataFrame | None:
+    path = _cache_path(symbol, bars)
+    if not path.exists():
+        return None
+    try:
+        if time.time() - path.stat().st_mtime > _CACHE_TTL_S:
+            return None
+        return pd.read_csv(path, index_col=0, parse_dates=True)
+    except Exception:
+        return None
+
+
+def _write_disk_cache(symbol: str, bars: int, df: pd.DataFrame) -> None:
+    try:
+        _CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        df.to_csv(_cache_path(symbol, bars))
+    except Exception:
+        pass  # cache is best-effort; never fail the request over it
+
+
+def _http_get_json(url: str, headers: dict[str, str] | None = None) -> object:
+    req = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=_FETCH_TIMEOUT_S) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _fetch_binance(symbol: str, bars: int) -> pd.DataFrame:
+    binance_symbol = symbol.replace("-", "")  # BTC-USDT -> BTCUSDT
+    limit = min(bars, 1000)
+    url = (
+        "https://api.binance.com/api/v3/klines"
+        f"?symbol={binance_symbol}&interval=1d&limit={limit}"
+    )
+    raw = _http_get_json(url)
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(f"binance: empty/invalid klines response for {symbol}")
+
+    rows = []
+    index = []
+    for k in raw:
+        open_time_ms, o, h, l, c, v = k[0], k[1], k[2], k[3], k[4], k[5]
+        index.append(pd.Timestamp(int(open_time_ms), unit="ms", tz="UTC"))
+        rows.append((float(o), float(h), float(l), float(c), float(v)))
+
+    df = pd.DataFrame(rows, columns=["Open", "High", "Low", "Close", "Volume"], index=pd.DatetimeIndex(index))
+    df.index.name = None
+    return df
+
+
+def _yahoo_range_for_bars(bars: int) -> str:
+    if bars <= 250:
+        return "1y"
+    if bars <= 500:
+        return "2y"
+    return "5y"
+
+
+def _fetch_yahoo(symbol: str, bars: int) -> pd.DataFrame:
+    rng = _yahoo_range_for_bars(bars)
+    url = (
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+        f"?range={rng}&interval=1d"
+    )
+    raw = _http_get_json(url, headers={"User-Agent": "Mozilla/5.0"})
+    result = (raw or {}).get("chart", {}).get("result") or None
+    if not result:
+        raise ValueError(f"yahoo: no result for {symbol}")
+    r0 = result[0]
+    timestamps = r0.get("timestamp") or []
+    quote = ((r0.get("indicators") or {}).get("quote") or [{}])[0]
+    if not timestamps or not quote:
+        raise ValueError(f"yahoo: missing timestamp/quote for {symbol}")
+
+    df = pd.DataFrame(
+        {
+            "Open": quote.get("open"),
+            "High": quote.get("high"),
+            "Low": quote.get("low"),
+            "Close": quote.get("close"),
+            "Volume": quote.get("volume"),
+        },
+        index=pd.to_datetime(pd.Series(timestamps), unit="s", utc=True),
+    )
+    df.index.name = None
+    df = df.dropna(subset=["Close"])
+    if df.empty:
+        raise ValueError(f"yahoo: all rows null-close for {symbol}")
+    return df.tail(bars)
+
+
+def _synthetic_ohlcv(symbol: str, bars: int) -> pd.DataFrame:
+    """Deterministic synthetic daily OHLCV, seeded by a stable hash of the symbol.
 
     Same (symbol, bars) always produces the identical series (seeded RNG), so repeated
-    frontend requests render identical charts. This is the ONLY function to replace when
-    wiring in a real market data feed (e.g. tdxcli / k-atana rawdata) later.
+    frontend requests render identical charts when live data is unavailable.
     """
     seed = zlib.crc32(symbol.encode("utf-8")) & 0xFFFFFFFF
     rng = np.random.RandomState(seed)
@@ -81,9 +195,67 @@ def load_ohlcv(symbol: str, bars: int) -> pd.DataFrame:
     index = pd.date_range(end=end, periods=bars, freq="1D")
 
     return pd.DataFrame(
-        {"open": open_, "high": high, "low": low, "close": close, "volume": volume},
+        {"Open": open_, "High": high, "Low": low, "Close": close, "Volume": volume},
         index=index,
     )
+
+
+def load_ohlcv(symbol: str, bars: int) -> pd.DataFrame:
+    """Load real daily OHLCV for `symbol`, falling back to synthetic data on any failure.
+
+    Routing: `XXX-USDT` symbols (e.g. BTC-USDT) go to Binance klines; everything else goes
+    to the Yahoo Finance v8 chart API (equities, HK/CN tickers like 0700.HK / 600519.SS).
+
+    Caching: in-memory dict + on-disk parquet under `.cache/`, both keyed by (symbol, bars),
+    TTL 30 minutes, so restarts and repeated requests don't refetch.
+
+    Sets module-level `_last_data_source` to 'binance' | 'yahoo' | 'synthetic' so callers
+    (which invoke this once per request) can report it back in the response JSON.
+
+    Real data may have fewer rows than `bars` requested (new listings, limited history) —
+    that's fine, we run on what's available. Falls back to synthetic if fewer than
+    `_MIN_REAL_ROWS` rows come back, or if the fetch/parse fails outright.
+    """
+    global _last_data_source
+
+    cache_key = (symbol, bars)
+    now = time.time()
+
+    cached = _mem_cache.get(cache_key)
+    if cached and now - cached[0] < _CACHE_TTL_S:
+        _last_data_source = cached[2]
+        return cached[1]
+
+    disk_df = _read_disk_cache(symbol, bars)
+    if disk_df is not None and len(disk_df) >= _MIN_REAL_ROWS:
+        source = "binance" if _BINANCE_SYMBOL_RE.match(symbol) else "yahoo"
+        _mem_cache[cache_key] = (now, disk_df, source)
+        _last_data_source = source
+        return disk_df
+
+    is_binance = bool(_BINANCE_SYMBOL_RE.match(symbol))
+    df: pd.DataFrame | None = None
+    source = "synthetic"
+
+    try:
+        df = _fetch_binance(symbol, bars) if is_binance else _fetch_yahoo(symbol, bars)
+        if df is None or len(df) < _MIN_REAL_ROWS:
+            df = None
+        else:
+            source = "binance" if is_binance else "yahoo"
+    except Exception as e:  # network/parse/timeout — fall back to synthetic
+        print(f"[load_ohlcv] real fetch failed for {symbol} ({'binance' if is_binance else 'yahoo'}): {e}")
+        df = None
+
+    if df is None:
+        df = _synthetic_ohlcv(symbol, bars)
+        source = "synthetic"
+    else:
+        _write_disk_cache(symbol, bars, df)
+
+    _mem_cache[cache_key] = (now, df, source)
+    _last_data_source = source
+    return df
 
 
 # --------------------------------------------------------------------------------------
@@ -347,7 +519,7 @@ def run_backtest(symbol: str, strategy: str, params: dict, bars: int, init_cash:
     if strategy not in STRATEGIES:
         raise HTTPException(status_code=422, detail=f"unknown strategy: {strategy}")
     df = load_ohlcv(symbol, bars)
-    close = df["close"]
+    close = df["Close"]
     try:
         entries, exits = STRATEGIES[strategy](close, params)
     except ValueError as e:
@@ -370,7 +542,7 @@ def run_backtest(symbol: str, strategy: str, params: dict, bars: int, init_cash:
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "engine": "vectorbtpro", "version": vbt.__version__}
+    return {"status": "ok", "engine": "vectorbtpro", "version": vbt.__version__, "data": "live"}
 
 
 @app.get("/strategies")
@@ -388,6 +560,7 @@ def backtest(req: BacktestRequest):
 
     return {
         "source": "vbt",
+        "data_source": _last_data_source,
         "stats": build_stats(pf, trades_arr),
         "trades": build_trades(pf, index),
         "equity": build_equity(pf),
@@ -409,7 +582,7 @@ def sweep(req: SweepRequest):
         raise HTTPException(status_code=422, detail=f"unknown strategy: {req.strategy}")
 
     df = load_ohlcv(req.symbol, req.bars)
-    close = df["close"]
+    close = df["Close"]
 
     cells = []
     for x in req.x_values:
@@ -449,7 +622,7 @@ def sweep(req: SweepRequest):
                 }
             )
 
-    return {"source": "vbt", "cells": cells}
+    return {"source": "vbt", "data_source": _last_data_source, "cells": cells}
 
 
 # --------------------------------------------------------------------------------------

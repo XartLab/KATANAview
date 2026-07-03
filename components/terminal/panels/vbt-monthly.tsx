@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { type Quote } from '@/lib/market-data'
-import { checkVbtHealth, fetchVbtBacktest, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtMonthly, type VbtMonthlyRow } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-monthly.module.css'
@@ -48,6 +48,7 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
 
   const [rows, setRows] = useState<VbtMonthlyRow[]>(fixtureRows)
   const [source, setSource] = useState<VbtDataSource>('fixture')
+  const [dataSource, setDataSource] = useState<VbtDataFeed | undefined>(undefined)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -55,6 +56,7 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
     const localFixture = generateVbtMonthly(quote.symbol)
     setRows(localFixture)
     setSource('fixture')
+    setDataSource(undefined)
     setLoading(true)
 
     ;(async () => {
@@ -66,10 +68,12 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
         if (!res.monthly || !res.monthly.length) throw new Error('monthly 字段为空')
         setRows(res.monthly)
         setSource('vbt')
+        setDataSource(res.data_source)
       } catch {
         if (cancelled) return
         setRows(localFixture)
         setSource('fixture')
+        setDataSource(undefined)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -98,7 +102,7 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? '引擎 vbt.pro' : '演示数据'}
+            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>

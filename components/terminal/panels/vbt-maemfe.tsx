@@ -22,7 +22,7 @@ import {
   YAxis,
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
-import { checkVbtHealth, fetchVbtBacktest, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtMaeMfe, type VbtMaeMfePoint } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-maemfe.module.css'
@@ -98,6 +98,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
 
   const [points, setPoints] = useState<VbtMaeMfePoint[]>(fixturePoints)
   const [source, setSource] = useState<VbtDataSource>('fixture')
+  const [dataSource, setDataSource] = useState<VbtDataFeed | undefined>(undefined)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -105,6 +106,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
     const localFixture = generateVbtMaeMfe(quote.symbol)
     setPoints(localFixture)
     setSource('fixture')
+    setDataSource(undefined)
     setLoading(true)
 
     ;(async () => {
@@ -116,10 +118,12 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
         if (!res.mae_mfe || !res.mae_mfe.length) throw new Error('mae_mfe 字段为空')
         setPoints(res.mae_mfe)
         setSource('vbt')
+        setDataSource(res.data_source)
       } catch {
         if (cancelled) return
         setPoints(localFixture)
         setSource('fixture')
+        setDataSource(undefined)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -151,7 +155,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? '引擎 vbt.pro' : '演示数据'}
+            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>

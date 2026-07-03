@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { type Quote } from '@/lib/market-data'
-import { checkVbtHealth, fetchVbtSweep, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, dataSourceLabel, fetchVbtSweep, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtSweep, type VbtSweepCell } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-sweep.module.css'
@@ -74,6 +74,7 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
   )
   const [cells, setCells] = useState<VbtSweepCell[]>(fixtureSweep.cells)
   const [source, setSource] = useState<VbtDataSource>('fixture')
+  const [dataSource, setDataSource] = useState<VbtDataFeed | undefined>(undefined)
   const [loading, setLoading] = useState(false)
 
   const { xValues, yValues } = fixtureSweep
@@ -84,6 +85,7 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
     // 立即展示本地演示网格，避免布局跳动；再尝试服务，成功则静默升级
     setCells(localFixture.cells)
     setSource('fixture')
+    setDataSource(undefined)
     setLoading(true)
 
     ;(async () => {
@@ -101,10 +103,12 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
         if (cancelled) return
         setCells(res.cells)
         setSource('vbt')
+        setDataSource(res.data_source)
       } catch {
         if (cancelled) return
         setCells(localFixture.cells)
         setSource('fixture')
+        setDataSource(undefined)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -146,7 +150,7 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? '引擎 vbt.pro' : '演示数据'}
+            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>

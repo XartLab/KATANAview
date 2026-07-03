@@ -21,7 +21,7 @@ import {
   YAxis,
 } from 'recharts'
 import { fmtPrice, type Quote } from '@/lib/market-data'
-import { checkVbtHealth, fetchVbtBacktest, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import {
   generateVbtBacktest,
   type VbtBacktest,
@@ -107,6 +107,7 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
 
   const [data, setData] = useState<TearsheetData>(() => toTearsheetData(fixture))
   const [source, setSource] = useState<VbtDataSource>('fixture')
+  const [dataSource, setDataSource] = useState<VbtDataFeed | undefined>(undefined)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -115,6 +116,7 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
     // 先立即展示本地演示数据，避免布局跳动；再尝试服务，成功则静默升级
     setData(toTearsheetData(localFixture))
     setSource('fixture')
+    setDataSource(undefined)
     setLoading(true)
 
     ;(async () => {
@@ -132,10 +134,12 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
           slowWindow: localFixture.slowWindow,
         })
         setSource('vbt')
+        setDataSource(res.data_source)
       } catch {
         if (cancelled) return
         setData(toTearsheetData(localFixture))
         setSource('fixture')
+        setDataSource(undefined)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -168,7 +172,7 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? '引擎 vbt.pro' : '演示数据'}
+            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
