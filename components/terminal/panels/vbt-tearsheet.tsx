@@ -29,8 +29,21 @@ import {
   type VbtStats,
   type VbtTradeRecord,
 } from '@/lib/vbt-data'
+import { STRATEGY_SHORT_LABELS } from '../lab-surface'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-tearsheet.module.css'
+
+const DEFAULT_STRATEGY = 'ma_cross'
+
+// 生成 hint 副标题：ma_cross 保留原有 MA(fast, slow) 展示（fixture 窗口有意义）；
+// 其它策略的 fastWindow/slowWindow 仅是 fixture 占位、对该策略无实际意义，不展示均线窗口。
+function strategyHint(strategy: string, fastWindow: number, slowWindow: number, period: string): string {
+  const label = STRATEGY_SHORT_LABELS[strategy] ?? strategy
+  if (strategy === DEFAULT_STRATEGY) {
+    return `${label} MA(${fastWindow}, ${slowWindow}) · ${period}`
+  }
+  return `${label} · ${period}`
+}
 
 const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
 
@@ -101,7 +114,15 @@ function toTearsheetData(bt: VbtBacktest): TearsheetData {
   }
 }
 
-export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
+export function VbtTearsheetPanel({
+  quote,
+  strategy = DEFAULT_STRATEGY,
+  onClose,
+}: {
+  quote: Quote
+  strategy?: string
+  onClose?: () => void
+}) {
   const theme = useChartTheme()
   const fixture = useMemo(() => generateVbtBacktest(quote.symbol), [quote.symbol])
 
@@ -123,7 +144,7 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
       try {
         const healthy = await checkVbtHealth()
         if (!healthy) throw new Error('vbt.pro 服务不可用')
-        const res = await fetchVbtBacktest(quote.symbol)
+        const res = await fetchVbtBacktest(quote.symbol, { strategy })
         if (cancelled) return
         setData({
           stats: res.stats,
@@ -148,7 +169,7 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
     return () => {
       cancelled = true
     }
-  }, [quote.symbol])
+  }, [quote.symbol, strategy])
 
   const { stats, trades, equity, underwater, fastWindow, slowWindow } = data
 
@@ -164,7 +185,7 @@ export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: 
     <PanelShell
       icon="query_stats"
       title={`回测统计 · ${quote.symbol}`}
-      hint={`双均线 MA(${fastWindow}, ${slowWindow}) · ${stats.period}`}
+      hint={strategyHint(strategy, fastWindow, slowWindow, stats.period)}
       onClose={onClose}
       bodyClassName={styles.body}
       headerExtra={

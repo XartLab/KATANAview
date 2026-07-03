@@ -20,6 +20,14 @@ const STRATEGY_OPTIONS: { id: string; label: string }[] = [
   { id: 'bbands_breakout', label: '布林突破 bbands_breakout' },
 ]
 
+// 策略 id → 中文短名（不含英文 id 后缀），供 VbtTearsheetPanel 的 hint 复用，
+// 确保 LAB 配置卡与回测统计面板对同一策略展示一致的中文标签。
+export const STRATEGY_SHORT_LABELS: Record<string, string> = {
+  ma_cross: '双均线',
+  rsi_reversion: 'RSI 反转',
+  bbands_breakout: '布林突破',
+}
+
 export function LabSurface({
   labConfig,
   onChangeConfig,
@@ -82,7 +90,7 @@ export function LabSurface({
           </button>
         </section>
         <section className="kd-lab-center" aria-label="资金曲线">
-          <VbtTearsheetPanel quote={quote} />
+          <VbtTearsheetPanel quote={quote} strategy={labConfig.strategy} />
         </section>
         <section className="kd-lab-right" aria-label="Run Evidence">
           <EvidenceCompactPanel runId={labConfig.runId} />
