@@ -18,7 +18,7 @@ import { SCREENER_SPEC } from './panels/screener'
 import { OPTION_CHAIN_SPEC } from './panels/option-chain'
 import { AI_ANALYSIS_SPEC } from './panels/ai-analysis'
 import { PREDICTION_MARKETS_SPEC } from './panels/prediction-markets'
-import { ORDER_TICKET_SPEC } from './panels/order-ticket'
+import { POSITIONS_ORDERS_SPEC } from './panels/positions-orders'
 import { ALERTS_SPEC } from './panels/alerts'
 import { HEATMAP_SPEC } from './panels/heatmap'
 import { TV_TERMINAL_SPEC } from './panels/tv-terminal'
@@ -60,7 +60,7 @@ export const PANEL_SPECS = [
   OPTION_CHAIN_SPEC,
   AI_ANALYSIS_SPEC,
   PREDICTION_MARKETS_SPEC,
-  ORDER_TICKET_SPEC,
+  POSITIONS_ORDERS_SPEC,
   ALERTS_SPEC,
   HEATMAP_SPEC,
   TV_TERMINAL_SPEC,
@@ -147,7 +147,6 @@ const CUSTOM_PROPS: Partial<
   news: (ctx, onClose) => ({ news: ctx.news, onClose }),
   screener: (ctx, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, onClose) => ({ markets: ctx.predictions, onClose }),
-  order: (ctx, onClose) => ({ quote: ctx.selectedQuote, quotes: ctx.quotes, onClose }),
   heatmap: (ctx, onClose) => ({ onSelect: ctx.onSelect, onClose }),
 }
 
