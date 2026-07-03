@@ -1,0 +1,135 @@
+.tabRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.empty {
+  padding: 16px 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ===== 按日分组 ===== */
+
+.dayGroup {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dayHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px 4px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+
+.dayDate {
+  font-variant-numeric: tabular-nums;
+}
+
+.dayWeek {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.eventList {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 6px;
+}
+
+.eventRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.eventRow:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+/* ===== 重要性圆点 ===== */
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.dot_high {
+  background: #ef5350;
+}
+
+.dot_medium {
+  background: #ffb74d;
+}
+
+.dot_low {
+  background: #78909c;
+}
+
+.time {
+  width: 34px;
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.eventMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eventMain > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.related {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ===== 图例 ===== */
+
+.legendBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.legendBar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legendNote {
+  margin-left: auto;
+}

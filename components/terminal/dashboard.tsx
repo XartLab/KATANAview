@@ -20,6 +20,20 @@ import { TapePanel } from './panels/tape'
 import { FootprintPanel } from './panels/footprint'
 import { TvTerminalPanel } from './panels/tv-terminal'
 import { BacktestPanel } from './panels/backtest'
+import { VizGalleryPanel } from './panels/viz-gallery'
+import { FinancialsPanel } from './panels/financials'
+import { FundamentalMetricsPanel } from './panels/fundamental-metrics'
+import { ShareholdingPanel } from './panels/shareholding'
+import { DividendsPanel } from './panels/dividends'
+import { SentimentPanel } from './panels/sentiment'
+import { EventCalendarPanel } from './panels/event-calendar'
+import { SectorRotationPanel } from './panels/sector-rotation'
+import { OptionsAnalyticsPanel } from './panels/options-analytics'
+import { PortfolioAnalyticsPanel } from './panels/portfolio-analytics'
+import { CorrelationPanel } from './panels/correlation'
+import { StressTestPanel } from './panels/stress-test'
+import { IntelTimelinePanel } from './panels/intel-timeline'
+import { FxMonitorPanel } from './panels/fx-monitor'
 
 const GridLayout = WidthProvider(RGL)
 
@@ -39,6 +53,20 @@ export type PanelType =
   | 'heatmap'
   | 'tvterminal'
   | 'backtest'
+  | 'viz'
+  | 'financials'
+  | 'fundmetrics'
+  | 'shareholding'
+  | 'dividends'
+  | 'sentiment'
+  | 'events'
+  | 'rotation'
+  | 'optanalytics'
+  | 'portanalytics'
+  | 'correlation'
+  | 'stresstest'
+  | 'intel'
+  | 'fx'
 
 export type PanelInstance = { id: string; type: PanelType }
 
@@ -70,6 +98,20 @@ export const PANEL_META: Record<
   heatmap: { label: '热力图', icon: 'grid_view', w: 4, h: 9, minW: 3, minH: 6 },
   tvterminal: { label: 'TV终端', icon: 'monitoring', w: 8, h: 14, minW: 6, minH: 10 },
   backtest: { label: '策略回测', icon: 'query_stats', w: 6, h: 12, minW: 4, minH: 8 },
+  viz: { label: '图表库', icon: 'bar_chart', w: 6, h: 12, minW: 4, minH: 8 },
+  financials: { label: '财务报表', icon: 'account_balance', w: 6, h: 12, minW: 4, minH: 8 },
+  fundmetrics: { label: '基本面', icon: 'analytics', w: 4, h: 10, minW: 3, minH: 7 },
+  shareholding: { label: '股东结构', icon: 'pie_chart', w: 4, h: 10, minW: 3, minH: 7 },
+  dividends: { label: '股息', icon: 'payments', w: 4, h: 10, minW: 3, minH: 7 },
+  sentiment: { label: '市场情绪', icon: 'sentiment_satisfied', w: 4, h: 10, minW: 3, minH: 7 },
+  events: { label: '财经日历', icon: 'calendar_month', w: 4, h: 12, minW: 3, minH: 8 },
+  rotation: { label: '板块轮动', icon: 'scatter_plot', w: 5, h: 11, minW: 4, minH: 8 },
+  optanalytics: { label: '期权分析', icon: 'finance', w: 6, h: 12, minW: 4, minH: 8 },
+  portanalytics: { label: '组合分析', icon: 'donut_large', w: 6, h: 12, minW: 4, minH: 8 },
+  correlation: { label: '相关性', icon: 'grid_4x4', w: 5, h: 10, minW: 4, minH: 7 },
+  stresstest: { label: '压力测试', icon: 'warning', w: 5, h: 10, minW: 4, minH: 7 },
+  intel: { label: '情报时间线', icon: 'history_toggle_off', w: 4, h: 12, minW: 3, minH: 8 },
+  fx: { label: '外汇监控', icon: 'currency_exchange', w: 5, h: 10, minW: 4, minH: 7 },
 }
 
 // 命令 → 面板类型（供命令行 & 命令面板搜索共用）
@@ -98,6 +140,20 @@ export const COMMAND_PANELS: Record<string, PanelType> = {
   HMAP: 'heatmap',
   TT: 'tvterminal',
   BT: 'backtest',
+  VIZ: 'viz',
+  FIN: 'financials',
+  RATIO: 'fundmetrics',
+  HOLD: 'shareholding',
+  DIV: 'dividends',
+  SENT: 'sentiment',
+  CAL: 'events',
+  RRG: 'rotation',
+  OPTA: 'optanalytics',
+  PORTA: 'portanalytics',
+  CORR: 'correlation',
+  STRESS: 'stresstest',
+  INTEL: 'intel',
+  FX: 'fx',
 }
 
 export const DEFAULT_PANELS: PanelInstance[] = [
@@ -191,6 +247,34 @@ function renderPanel(
       return <TvTerminalPanel quote={ctx.selectedQuote} onClose={onClose} />
     case 'backtest':
       return <BacktestPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'viz':
+      return <VizGalleryPanel onClose={onClose} />
+    case 'financials':
+      return <FinancialsPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'fundmetrics':
+      return <FundamentalMetricsPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'shareholding':
+      return <ShareholdingPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'dividends':
+      return <DividendsPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'sentiment':
+      return <SentimentPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'events':
+      return <EventCalendarPanel onClose={onClose} />
+    case 'rotation':
+      return <SectorRotationPanel onClose={onClose} />
+    case 'optanalytics':
+      return <OptionsAnalyticsPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'portanalytics':
+      return <PortfolioAnalyticsPanel onClose={onClose} />
+    case 'correlation':
+      return <CorrelationPanel onClose={onClose} />
+    case 'stresstest':
+      return <StressTestPanel onClose={onClose} />
+    case 'intel':
+      return <IntelTimelinePanel onClose={onClose} />
+    case 'fx':
+      return <FxMonitorPanel onClose={onClose} />
     default:
       return null
   }

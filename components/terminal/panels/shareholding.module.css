@@ -1,0 +1,68 @@
+.tabRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* ===== 结构（环形图 + 图例） ===== */
+
+.breakdownWrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.pieBox {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 120px;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legendName {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.legendPct {
+  margin-left: auto;
+  padding-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 趋势 ===== */
+
+.trendBox {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 8px;
+}

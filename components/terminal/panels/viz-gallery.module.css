@@ -1,0 +1,12 @@
+/* 图表库面板样式 */
+
+.canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+}
+
+.switcher {
+  gap: 4px;
+}

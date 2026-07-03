@@ -1,0 +1,20 @@
+.tabRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.unitNote {
+  margin-left: auto;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.chartBox {
+  height: 160px;
+  flex-shrink: 0;
+  padding: 8px 8px 0;
+}

@@ -1,0 +1,47 @@
+.body {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px;
+}
+
+.grid {
+  display: grid;
+  gap: 3px;
+}
+
+.headCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 2px;
+}
+
+.rowGroup {
+  display: contents;
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-radius: 2px;
+  color: var(--md-sys-color-on-surface);
+  cursor: default;
+}

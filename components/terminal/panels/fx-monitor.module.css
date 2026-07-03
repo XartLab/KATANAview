@@ -1,0 +1,48 @@
+.body {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.matrixTable th,
+.matrixTable td {
+  text-align: center;
+}
+
+.rateCell {
+  display: inline-block;
+  min-width: 56px;
+  padding: 4px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+
+.rateCell:hover:not(:disabled) {
+  border-color: var(--md-sys-color-primary);
+}
+
+.rateCellDiag {
+  cursor: default;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.rateCellActive {
+  border-color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+  color: var(--md-sys-color-primary);
+}
+
+.bpsTag {
+  margin-left: 6px;
+  font-size: 11px;
+}

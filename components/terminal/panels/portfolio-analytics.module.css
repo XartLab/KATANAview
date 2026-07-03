@@ -1,0 +1,31 @@
+.body {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.riskCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.riskCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.riskCardLabel {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.riskCardValue {
+  font-variant-numeric: tabular-nums;
+}

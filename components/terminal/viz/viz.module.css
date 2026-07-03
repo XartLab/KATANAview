@@ -1,0 +1,286 @@
+/* 图表库组件共享样式（替代源码里的 Tailwind 工具类） */
+
+.fill {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+}
+
+.scroll {
+  height: 100%;
+  overflow: auto;
+}
+
+.empty {
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 8px;
+}
+
+/* ---- 通用卡片（箱线图 / K线画廊 / 记分卡） ---- */
+
+.card {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.cardLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: 4px;
+}
+
+.listCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- 箱线图 ---- */
+
+.boxRow {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.boxTrack {
+  position: relative;
+  height: 20px;
+}
+
+.boxWhisker {
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  background: var(--md-sys-color-outline);
+}
+
+.boxEnd {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--md-sys-color-outline);
+}
+
+.boxIqr {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 2px;
+}
+
+.boxMedian {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--md-sys-color-primary);
+}
+
+.boxStats {
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- K 线画廊 ---- */
+
+.candleGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.candleCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.candleSvg {
+  flex-shrink: 0;
+}
+
+.candleOhlc {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 对比条形 ---- */
+
+.compHead,
+.compRow {
+  display: grid;
+  grid-template-columns: 96px 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.compHead {
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: 4px;
+}
+
+.compCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compTrack {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+
+.compFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 4px;
+}
+
+.compValue {
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.compLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 热力格 ---- */
+
+.heatGrid {
+  display: grid;
+  grid-template-columns: 72px repeat(5, 1fr);
+  gap: 3px;
+}
+
+.heatHead {
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  padding: 2px 0;
+}
+
+.heatRowLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  display: flex;
+  align-items: center;
+}
+
+.heatCell {
+  border-radius: 2px;
+  padding: 6px 4px;
+  text-align: center;
+  color: var(--md-sys-color-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- RRG 轮动象限 ---- */
+
+.rrgWrap {
+  position: relative;
+  height: 100%;
+  min-height: 220px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rrgAxisV {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.rrgAxisH {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.rrgQuadLabel {
+  position: absolute;
+  padding: 4px 6px;
+  opacity: 0.85;
+}
+
+.rrgNode {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+}
+
+.rrgDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rrgTrailDot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.35;
+}
+
+.rrgLabel {
+  white-space: nowrap;
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ---- 记分卡格 ---- */
+
+.scoreGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.scoreCell {
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.scoreVerdict {
+  margin-top: 2px;
+}
+
+/* ---- 仪表盘 ---- */
+
+.gaugeWrap {
+  height: 100%;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gaugeSvg {
+  width: 100%;
+  height: 100%;
+  max-width: 420px;
+  max-height: 260px;
+}
