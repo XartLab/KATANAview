@@ -1,0 +1,209 @@
+// LightweightChartsAdapter：ChartEngineAdapter 契约的主实现，包装 lightweight-charts v5。
+// 图表配置/生命周期与迁移前 price-chart.tsx 的 createChart 调用保持一致（同外观、同主题取色字段）。
+// 库通过动态 import 加载（沿用仓内既有的客户端动态加载模式），create() 是 async 的——
+// 调用方必须等 create() resolve 后再调用其它方法（同迁移前 price-chart.tsx 的 ready 状态门控）。
+
+import type {
+  CandlestickData,
+  HistogramData,
+  IChartApi,
+  ISeriesApi,
+  UTCTimestamp,
+} from 'lightweight-charts'
+import type {
+  ChartCandle,
+  ChartEngineAdapter,
+  ChartTheme,
+  CrosshairHandler,
+  CrosshairPoint,
+} from './chart-engine'
+
+type LWCModule = typeof import('lightweight-charts')
+
+function toCandlestickPoint(c: ChartCandle): CandlestickData {
+  return {
+    time: c.time as UTCTimestamp,
+    open: c.open,
+    high: c.high,
+    low: c.low,
+    close: c.close,
+  }
+}
+
+function toVolumePoint(c: ChartCandle, upColor: string, downColor: string): HistogramData {
+  return {
+    time: c.time as UTCTimestamp,
+    value: c.volume,
+    color: c.close >= c.open ? upColor : downColor,
+  }
+}
+
+export class LightweightChartsAdapter implements ChartEngineAdapter {
+  private lwc: LWCModule | null = null
+  private chart: IChartApi | null = null
+  private series: ISeriesApi<'Candlestick'> | null = null
+  private volumeSeries: ISeriesApi<'Histogram'> | null = null
+  private theme: ChartTheme | null = null
+  private crosshairHandlers = new Set<CrosshairHandler>()
+  private lastCandles: ChartCandle[] = []
+  // create() 是 async（动态 import）；destroy() 若在 import resolve 前调用需要短路，避免挂载已销毁的容器
+  private disposed = false
+
+  async create(container: HTMLElement, theme: ChartTheme): Promise<void> {
+    this.theme = theme
+    const LWC = await import('lightweight-charts')
+    if (this.disposed) return
+    this.lwc = LWC
+
+    const chart = LWC.createChart(container, {
+      layout: {
+        background: { type: LWC.ColorType.Solid, color: 'transparent' },
+        textColor: theme.text,
+        fontFamily: 'var(--font-roboto-mono), monospace',
+        attributionLogo: false,
+      },
+      grid: {
+        vertLines: { color: theme.grid },
+        horzLines: { color: theme.grid },
+      },
+      rightPriceScale: { borderColor: theme.grid },
+      timeScale: {
+        borderColor: theme.grid,
+        timeVisible: true,
+        secondsVisible: false,
+      },
+      crosshair: { mode: LWC.CrosshairMode.Normal },
+      autoSize: true,
+    })
+
+    const series = chart.addSeries(LWC.CandlestickSeries, {
+      upColor: theme.up,
+      downColor: theme.down,
+      borderUpColor: theme.up,
+      borderDownColor: theme.down,
+      wickUpColor: theme.up,
+      wickDownColor: theme.down,
+    })
+
+    chart.subscribeCrosshairMove((param) => {
+      if (this.crosshairHandlers.size === 0) return
+      const point = this.readCrosshairPoint(param)
+      for (const handler of this.crosshairHandlers) handler(point)
+    })
+
+    this.chart = chart
+    this.series = series
+  }
+
+  /**
+   * 逃生舱：暴露底层 candlestick series 供 vendor 专属能力使用（如 VRVP primitive attachPrimitive）。
+   * 刻意不进 ChartEngineAdapter 接口——VRVP 是 lightweight-charts 专属的 ISeriesPrimitive 机制，不是
+   * 通用图表概念，接口污染会让换引擎变难。调用方需 `instanceof LightweightChartsAdapter` 特性检测后使用，
+   * fallback/其它引擎下这个能力天然不存在。create() 完成前返回 null。
+   */
+  getSeriesForVendorExtensions(): ISeriesApi<'Candlestick'> | null {
+    return this.series
+  }
+
+  resize(width: number, height: number): void {
+    // autoSize:true 已让引擎跟随容器 ResizeObserver 自适应；显式 resize 仅用于非 autoSize 场景兜底
+    this.chart?.resize(width, height)
+  }
+
+  destroy(): void {
+    this.disposed = true
+    this.chart?.remove()
+    this.chart = null
+    this.series = null
+    this.volumeSeries = null
+    this.lwc = null
+    this.crosshairHandlers.clear()
+    this.lastCandles = []
+  }
+
+  setCandles(candles: ChartCandle[]): void {
+    if (!this.series) return
+    this.lastCandles = candles
+    this.series.setData(candles.map(toCandlestickPoint))
+    this.chart?.timeScale().fitContent()
+  }
+
+  updateLastCandle(candle: ChartCandle): void {
+    if (!this.series) return
+    this.series.update(toCandlestickPoint(candle))
+    if (this.lastCandles.length > 0) {
+      this.lastCandles[this.lastCandles.length - 1] = candle
+    }
+  }
+
+  appendCandle(candle: ChartCandle): void {
+    if (!this.series) return
+    this.series.update(toCandlestickPoint(candle))
+    this.lastCandles = [...this.lastCandles, candle]
+  }
+
+  setVolume(candles: ChartCandle[] | null): void {
+    if (!this.chart || !this.lwc) return
+    if (candles === null) {
+      if (this.volumeSeries) {
+        this.chart.removeSeries(this.volumeSeries)
+        this.volumeSeries = null
+      }
+      return
+    }
+    const upColor = this.theme?.up ?? '#26a69a'
+    const downColor = this.theme?.down ?? '#ef5350'
+    if (!this.volumeSeries) {
+      this.volumeSeries = this.chart.addSeries(this.lwc.HistogramSeries, {
+        priceFormat: { type: 'volume' },
+        priceScaleId: 'volume',
+      })
+      this.volumeSeries.priceScale().applyOptions({
+        scaleMargins: { top: 0.8, bottom: 0 },
+      })
+    }
+    this.volumeSeries.setData(candles.map((c) => toVolumePoint(c, upColor, downColor)))
+  }
+
+  applyTheme(theme: ChartTheme): void {
+    this.theme = theme
+    if (!this.chart || !this.series) return
+    this.chart.applyOptions({
+      layout: { textColor: theme.text },
+      grid: {
+        vertLines: { color: theme.grid },
+        horzLines: { color: theme.grid },
+      },
+      rightPriceScale: { borderColor: theme.grid },
+      timeScale: { borderColor: theme.grid },
+    })
+    this.series.applyOptions({
+      upColor: theme.up,
+      downColor: theme.down,
+      borderUpColor: theme.up,
+      borderDownColor: theme.down,
+      wickUpColor: theme.up,
+      wickDownColor: theme.down,
+    })
+  }
+
+  onCrosshairMove(handler: CrosshairHandler): () => void {
+    this.crosshairHandlers.add(handler)
+    return () => this.crosshairHandlers.delete(handler)
+  }
+
+  private readCrosshairPoint(
+    param: Parameters<Parameters<IChartApi['subscribeCrosshairMove']>[0]>[0],
+  ): CrosshairPoint {
+    if (!this.series || param.time === undefined) return null
+    const data = param.seriesData.get(this.series) as CandlestickData | undefined
+    if (!data) return null
+    return {
+      time: param.time as number,
+      open: data.open,
+      high: data.high,
+      low: data.low,
+      close: data.close,
+    }
+  }
+}
