@@ -26,6 +26,7 @@ import {
 } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './sector-rotation.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -196,4 +197,23 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const SECTOR_ROTATION_SPEC: PanelSpec<'rotation'> = {
+  type: 'rotation',
+  component: SectorRotationPanel,
+  meta: {
+    label: '板块轮动',
+    icon: 'scatter_plot',
+    w: 5,
+    h: 11,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['RRG'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

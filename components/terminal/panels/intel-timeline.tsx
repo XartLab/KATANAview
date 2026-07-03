@@ -10,6 +10,7 @@ import { useMemo } from 'react'
 import { generateIntelEvents, INTEL_TYPE_ICON, INTEL_TYPE_LABEL, type IntelEvent } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './intel-timeline.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const IMPACT_CLASS: Record<IntelEvent['impact'], string> = {
   positive: 'value-up',
@@ -56,4 +57,23 @@ export function IntelTimelinePanel({ onClose }: { onClose?: () => void }) {
       </ol>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const INTEL_TIMELINE_SPEC: PanelSpec<'intel'> = {
+  type: 'intel',
+  component: IntelTimelinePanel,
+  meta: {
+    label: '情报时间线',
+    icon: 'history_toggle_off',
+    w: 4,
+    h: 12,
+    minW: 3,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['INTEL'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

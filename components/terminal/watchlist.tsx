@@ -9,6 +9,7 @@ import {
   type Quote,
 } from '@/lib/market-data'
 import { PanelShell } from './panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function Watchlist({
   quotes,
@@ -110,4 +111,23 @@ export function Watchlist({
         </table>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const WATCHLIST_SPEC: PanelSpec<'watchlist'> = {
+  type: 'watchlist',
+  component: Watchlist,
+  meta: {
+    label: '自选股',
+    icon: 'format_list_bulleted',
+    w: 3,
+    h: 13,
+    minW: 2,
+    minH: 6,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['WL'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

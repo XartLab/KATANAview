@@ -22,6 +22,7 @@ import { seedOrderBook } from '@/lib/orderflow-data'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
 import { subscribeLane, subscribeFeedStatus, type LiquidityFrame, type FeedStatus } from '@/lib/kd-feed'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -443,4 +444,23 @@ function inferTickFromPrice(price: number): number {
   if (price > 100) return 0.01
   if (price > 10) return 0.001
   return 0.0001
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const LIQUIDITY_HEATMAP_SPEC: PanelSpec<'liquidity'> = {
+  type: 'liquidity',
+  component: LiquidityHeatmapPanel,
+  meta: {
+    label: '流动性热力图',
+    icon: 'gradient',
+    w: 5,
+    h: 14,
+    minW: 3,
+    minH: 8,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['BOOKMAP', 'LHM', 'LHMAP'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

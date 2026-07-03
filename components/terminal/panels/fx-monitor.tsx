@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { FX_CURRENCIES, generateCentralBanks, generateFxMatrix } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './fx-monitor.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type TabKey = 'cross' | 'banks'
 
@@ -136,4 +137,23 @@ export function FxMonitorPanel({ onClose }: { onClose?: () => void }) {
       )}
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const FX_MONITOR_SPEC: PanelSpec<'fx'> = {
+  type: 'fx',
+  component: FxMonitorPanel,
+  meta: {
+    label: '外汇监控',
+    icon: 'currency_exchange',
+    w: 5,
+    h: 10,
+    minW: 4,
+    minH: 7,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['FX'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

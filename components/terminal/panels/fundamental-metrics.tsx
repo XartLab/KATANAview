@@ -18,6 +18,7 @@ import {
 } from '@/lib/fundamentals-data'
 import { PanelShell } from '../panel-shell'
 import styles from './fundamental-metrics.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 // 评分 → 颜色（CN 约定：优 = 涨色红，差 = 跌色绿）
 function scoreColor(score: number): string {
@@ -130,4 +131,23 @@ export function FundamentalMetricsPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const FUNDAMENTAL_METRICS_SPEC: PanelSpec<'fundmetrics'> = {
+  type: 'fundmetrics',
+  component: FundamentalMetricsPanel,
+  meta: {
+    label: '基本面',
+    icon: 'analytics',
+    w: 4,
+    h: 10,
+    minW: 3,
+    minH: 7,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['RATIO'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

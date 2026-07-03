@@ -15,6 +15,7 @@ import { checkVbtHealth, dataSourceLabel, fetchVbtSweep, type VbtDataFeed, type 
 import { generateVbtSweep, type VbtSweepCell } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-sweep.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
 
@@ -265,4 +266,23 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const VBT_SWEEP_SPEC: PanelSpec<'vbtsweep'> = {
+  type: 'vbtsweep',
+  component: VbtSweepPanel,
+  meta: {
+    label: '参数扫描',
+    icon: 'view_module',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+  },
+  commands: ['SWEEP'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

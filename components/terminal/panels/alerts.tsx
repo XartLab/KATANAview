@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { INITIAL_ALERTS, type Alert } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function AlertsPanel({ onClose }: { onClose?: () => void }) {
   const [alerts, setAlerts] = useState<Alert[]>(INITIAL_ALERTS)
@@ -46,4 +47,23 @@ export function AlertsPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const ALERTS_SPEC: PanelSpec<'alerts'> = {
+  type: 'alerts',
+  component: AlertsPanel,
+  meta: {
+    label: '告警',
+    icon: 'notifications_active',
+    w: 6,
+    h: 7,
+    minW: 3,
+    minH: 4,
+    lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' },
+  },
+  commands: ['ALRT'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

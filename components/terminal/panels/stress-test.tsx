@@ -11,6 +11,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { generateStressImpact, STRESS_SCENARIOS } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './stress-test.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -134,4 +135,23 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const STRESS_TEST_SPEC: PanelSpec<'stresstest'> = {
+  type: 'stresstest',
+  component: StressTestPanel,
+  meta: {
+    label: '压力测试',
+    icon: 'warning',
+    w: 5,
+    h: 10,
+    minW: 4,
+    minH: 7,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['STRESS'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

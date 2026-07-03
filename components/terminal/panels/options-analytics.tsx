@@ -29,6 +29,7 @@ import {
 } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './options-analytics.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -209,4 +210,23 @@ export function OptionsAnalyticsPanel({
       )}
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const OPTIONS_ANALYTICS_SPEC: PanelSpec<'optanalytics'> = {
+  type: 'optanalytics',
+  component: OptionsAnalyticsPanel,
+  meta: {
+    label: '期权分析',
+    icon: 'finance',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['OPTA'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

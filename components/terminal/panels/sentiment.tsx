@@ -25,6 +25,7 @@ import { type Quote } from '@/lib/market-data'
 import { generateSentiment, type SourceSentiment } from '@/lib/fundamentals-data'
 import { PanelShell } from '../panel-shell'
 import styles from './sentiment.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const THEME_FALLBACK = {
   up: '#26a69a',
@@ -198,4 +199,23 @@ export function SentimentPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const SENTIMENT_SPEC: PanelSpec<'sentiment'> = {
+  type: 'sentiment',
+  component: SentimentPanel,
+  meta: {
+    label: '市场情绪',
+    icon: 'sentiment_satisfied',
+    w: 4,
+    h: 10,
+    minW: 3,
+    minH: 7,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['SENT'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

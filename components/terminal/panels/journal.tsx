@@ -26,6 +26,7 @@ import { fmtChange, fmtPct } from '@/lib/market-data'
 import { generateJournal, type JournalDay } from '@/lib/journal-data'
 import { PanelShell } from '../panel-shell'
 import styles from './journal.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
 
@@ -317,4 +318,23 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const JOURNAL_SPEC: PanelSpec<'journal'> = {
+  type: 'journal',
+  component: JournalPanel,
+  meta: {
+    label: '交易日志',
+    icon: 'fact_check',
+    w: 8,
+    h: 14,
+    minW: 6,
+    minH: 10,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['JRNL', 'STAT'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

@@ -24,6 +24,7 @@ import {
 import { PanelShell } from '../panel-shell'
 import { OrderflowChartEngine } from '../orderflow-chart/engine'
 import styles from './orderflow-chart.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -126,4 +127,23 @@ export function OrderflowChartPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const ORDERFLOW_CHART_SPEC: PanelSpec<'orderflowchart'> = {
+  type: 'orderflowchart',
+  component: OrderflowChartPanel,
+  meta: {
+    label: '订单流图',
+    icon: 'blur_linear',
+    w: 8,
+    h: 16,
+    minW: 5,
+    minH: 10,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['OFC'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

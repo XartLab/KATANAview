@@ -25,6 +25,7 @@ import { type Quote } from '@/lib/market-data'
 import { generateDividends } from '@/lib/fundamentals-data'
 import { PanelShell } from '../panel-shell'
 import styles from './dividends.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const THEME_FALLBACK = {
   up: '#26a69a',
@@ -174,4 +175,23 @@ export function DividendsPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const DIVIDENDS_SPEC: PanelSpec<'dividends'> = {
+  type: 'dividends',
+  component: DividendsPanel,
+  meta: {
+    label: '股息',
+    icon: 'payments',
+    w: 4,
+    h: 10,
+    minW: 3,
+    minH: 7,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['DIV'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

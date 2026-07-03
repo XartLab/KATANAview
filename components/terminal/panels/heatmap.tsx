@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { fmtPct } from '@/lib/market-data'
 import { generateHeatmap, heatColor } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function HeatmapPanel({
   onSelect,
@@ -49,4 +50,23 @@ export function HeatmapPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const HEATMAP_SPEC: PanelSpec<'heatmap'> = {
+  type: 'heatmap',
+  component: HeatmapPanel,
+  meta: {
+    label: '热力图',
+    icon: 'grid_view',
+    w: 4,
+    h: 9,
+    minW: 3,
+    minH: 6,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['HMAP'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

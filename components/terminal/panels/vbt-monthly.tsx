@@ -16,6 +16,7 @@ import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, ty
 import { generateVbtMonthly, type VbtMonthlyRow } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-monthly.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
@@ -150,4 +151,23 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const VBT_MONTHLY_SPEC: PanelSpec<'vbtmonthly'> = {
+  type: 'vbtmonthly',
+  component: VbtMonthlyPanel,
+  meta: {
+    label: '月度收益',
+    icon: 'calendar_view_month',
+    w: 6,
+    h: 10,
+    minW: 4,
+    minH: 7,
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+  },
+  commands: ['MRET'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

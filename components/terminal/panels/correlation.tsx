@@ -11,6 +11,7 @@ import { INITIAL_QUOTES } from '@/lib/market-data'
 import { generateCorrelationMatrix } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './correlation.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cellTone(v: number): string {
   const alpha = Math.min(0.85, Math.max(0.12, Math.abs(v)))
@@ -68,4 +69,23 @@ export function CorrelationPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const CORRELATION_SPEC: PanelSpec<'correlation'> = {
+  type: 'correlation',
+  component: CorrelationPanel,
+  meta: {
+    label: '相关性',
+    icon: 'grid_4x4',
+    w: 5,
+    h: 10,
+    minW: 4,
+    minH: 7,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['CORR'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

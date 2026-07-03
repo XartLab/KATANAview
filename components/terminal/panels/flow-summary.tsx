@@ -13,6 +13,7 @@ import { inferTick } from '@/lib/orderflow-data'
 import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
 import styles from './flow-summary.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function FlowSummaryPanel({
   quote,
@@ -100,4 +101,23 @@ export function FlowSummaryPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const FLOW_SUMMARY_SPEC: PanelSpec<'flowsummary'> = {
+  type: 'flowsummary',
+  component: FlowSummaryPanel,
+  meta: {
+    label: '订单流摘要',
+    icon: 'insights',
+    w: 12,
+    h: 3,
+    minW: 6,
+    minH: 2,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['OFS'],
+  quoteBound: true,
+  multiInstance: false,
+  settings: [],
 }
