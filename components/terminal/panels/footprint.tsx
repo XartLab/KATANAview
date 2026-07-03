@@ -29,8 +29,16 @@ function readTheme() {
   }
 }
 
+/** 头部图例开关：卖量格 / 买量格 / POC 高亮 显隐 */
+type FootprintShow = { sell: boolean; buy: boolean; poc: boolean }
+
 /** 依据当前主题生成 footprint 系列样式（买=up 色，卖=down 色，POC=主题主色） */
-function footprintOptions(theme: ReturnType<typeof readTheme>, tick: number) {
+function footprintOptions(
+  theme: ReturnType<typeof readTheme>,
+  tick: number,
+  show: FootprintShow,
+) {
+  const NONE = 'rgba(0, 0, 0, 0)'
   return {
     ladder: {
       priceStep: tick,
@@ -42,7 +50,7 @@ function footprintOptions(theme: ReturnType<typeof readTheme>, tick: number) {
     candle: { widthRatio: 0.12, minWidth: 3, maxWidth: 9, gap: 0 },
     layout: { barWidth: { min: 30, max: '100%' as const } },
     pointOfControl: {
-      visible: true,
+      visible: show.poc,
       backgroundColor: alpha(theme.accent, 0.14),
       borderColor: theme.accent,
       borderWidth: 1,
@@ -50,8 +58,8 @@ function footprintOptions(theme: ReturnType<typeof readTheme>, tick: number) {
     style: {
       fontSize: 10,
       textColor: theme.text,
-      bidTextColor: theme.down,
-      askTextColor: theme.up,
+      bidTextColor: show.sell ? theme.down : NONE,
+      askTextColor: show.buy ? theme.up : NONE,
       neutralTextColor: theme.text,
       positiveDeltaColor: theme.up,
       negativeDeltaColor: theme.down,
@@ -59,14 +67,14 @@ function footprintOptions(theme: ReturnType<typeof readTheme>, tick: number) {
       bearishCandleColor: theme.down,
       candleWickColor: theme.text,
       candleBorderColor: theme.text,
-      bidFillColor: alpha(theme.down, 0.34),
-      askFillColor: alpha(theme.up, 0.34),
-      buyImbalanceColor: theme.up,
-      sellImbalanceColor: theme.down,
-      buyImbalanceFillColor: alpha(theme.up, 0.5),
-      sellImbalanceFillColor: alpha(theme.down, 0.5),
-      stackedBuyImbalanceFillColor: alpha(theme.up, 0.68),
-      stackedSellImbalanceFillColor: alpha(theme.down, 0.68),
+      bidFillColor: show.sell ? alpha(theme.down, 0.34) : NONE,
+      askFillColor: show.buy ? alpha(theme.up, 0.34) : NONE,
+      buyImbalanceColor: show.buy ? theme.up : NONE,
+      sellImbalanceColor: show.sell ? theme.down : NONE,
+      buyImbalanceFillColor: show.buy ? alpha(theme.up, 0.5) : NONE,
+      sellImbalanceFillColor: show.sell ? alpha(theme.down, 0.5) : NONE,
+      stackedBuyImbalanceFillColor: show.buy ? alpha(theme.up, 0.68) : NONE,
+      stackedSellImbalanceFillColor: show.sell ? alpha(theme.down, 0.68) : NONE,
       stackedImbalanceOutline: theme.accent,
       ladderBorderColor: alpha(theme.grid.startsWith('#') ? theme.grid : '#2a2e39', 0.9),
       cellBorderColor: alpha(theme.grid.startsWith('#') ? theme.grid : '#2a2e39', 0.55),
@@ -98,6 +106,9 @@ export function FootprintPanel({
   const [stats, setStats] = useState<{ delta: number; total: number; poc: number } | null>(null)
   const [barCount, setBarCount] = useState(0)
   const [seqRange, setSeqRange] = useState<{ from: number; to: number } | null>(null)
+  const [show, setShow] = useState<FootprintShow>({ sell: true, buy: true, poc: true })
+  const showRef = useRef(show)
+  showRef.current = show
 
   // 1) 创建图表 + footprint 自定义系列（仅挂载一次）
   useEffect(() => {
@@ -136,7 +147,7 @@ export function FootprintPanel({
       })
 
       const series = chart.addCustomSeries(
-        OFC.createFootprintSeries(footprintOptions(theme, tickRef.current)),
+        OFC.createFootprintSeries(footprintOptions(theme, tickRef.current, showRef.current)),
         undefined,
         0,
       )
@@ -162,7 +173,7 @@ export function FootprintPanel({
         timeScale: { borderColor: theme.grid },
       })
       seriesRef.current.applyOptions(
-        footprintOptions(theme, tickRef.current) as unknown as CustomSeriesOptions,
+        footprintOptions(theme, tickRef.current, showRef.current) as unknown as CustomSeriesOptions,
       )
     }
     window.addEventListener('terminal-theme-change', onThemeChange)
@@ -183,7 +194,7 @@ export function FootprintPanel({
     tickRef.current = tick
     const theme = readTheme()
     seriesRef.current.applyOptions(
-      footprintOptions(theme, tick) as unknown as CustomSeriesOptions,
+      footprintOptions(theme, tick, showRef.current) as unknown as CustomSeriesOptions,
     )
 
     // 锚定到当前实时价（而非昨收），保证后续实时推进与历史序列衔接；
@@ -230,6 +241,14 @@ export function FootprintPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, quote.symbol, barCount])
 
+  // 图例开关变化 → 重新应用系列样式（隐藏侧渲染为全透明）
+  useEffect(() => {
+    if (!ready || !seriesRef.current) return
+    seriesRef.current.applyOptions(
+      footprintOptions(readTheme(), tickRef.current, show) as unknown as CustomSeriesOptions,
+    )
+  }, [ready, show])
+
   const deltaUp = (stats?.delta ?? 0) >= 0
   const insufficientData = barCount > 0 && barCount < MIN_BARS_FOR_FULL_RENDER
 
@@ -257,9 +276,33 @@ export function FootprintPanel({
           <span className="num">{stats ? fmtPrice(stats.poc) : '--'}</span>
         </span>
         <span className="fp-legend">
-          <i className="fp-dot fp-dot-sell" /> 卖
-          <i className="fp-dot fp-dot-buy" /> 买
-          <i className="fp-dot fp-dot-poc" /> POC
+          <button
+            type="button"
+            className="fp-toggle no-drag"
+            aria-pressed={show.sell}
+            aria-label="显示/隐藏卖量"
+            onClick={() => setShow((s) => ({ ...s, sell: !s.sell }))}
+          >
+            <i className="fp-dot fp-dot-sell" /> 卖
+          </button>
+          <button
+            type="button"
+            className="fp-toggle no-drag"
+            aria-pressed={show.buy}
+            aria-label="显示/隐藏买量"
+            onClick={() => setShow((s) => ({ ...s, buy: !s.buy }))}
+          >
+            <i className="fp-dot fp-dot-buy" /> 买
+          </button>
+          <button
+            type="button"
+            className="fp-toggle no-drag"
+            aria-pressed={show.poc}
+            aria-label="显示/隐藏 POC 高亮"
+            onClick={() => setShow((s) => ({ ...s, poc: !s.poc }))}
+          >
+            <i className="fp-dot fp-dot-poc" /> POC
+          </button>
         </span>
       </div>
       <div className="footprint-chart-wrap" style={{ position: 'relative', flex: 1, minHeight: 0 }}>

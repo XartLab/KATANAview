@@ -1902,8 +1902,26 @@
 }
 
 .footprint-chart {
-  flex: 1;
-  min-height: 0;
+  /* 父级 .footprint-chart-wrap 是普通 block（非 flex 容器），flex:1 在此无效，
+     图表会塌缩成 LWC 最小内容高（~30px）；改为绝对定位铺满已定位的 wrap */
+  position: absolute;
+  inset: 0;
+}
+
+.fp-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.fp-toggle[aria-pressed='false'] {
+  opacity: 0.35;
 }
 
 /* ===== 空工作区占位（ATAS 风格） ===== */
