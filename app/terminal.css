@@ -67,6 +67,35 @@
   flex-shrink: 0;
 }
 
+.lab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+  transition: filter 0.14s ease;
+}
+
+.lab-link:hover {
+  filter: brightness(1.08);
+}
+
+.lab-link md-icon {
+  font-size: 18px;
+  --md-icon-size: 18px;
+}
+
+@media (max-width: 720px) {
+  .lab-link-text {
+    display: none;
+  }
+}
+
 .add-panel-wrap {
   position: relative;
   display: inline-flex;

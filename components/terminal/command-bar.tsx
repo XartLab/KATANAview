@@ -97,6 +97,10 @@ export function CommandBar({
             ))}
           </md-menu>
         </div>
+        <a className="lab-link" href="/lab" aria-label="打开回测实验室" title="回测实验室">
+          <md-icon>science</md-icon>
+          <span className="lab-link-text md-typescale-label-large">回测实验室</span>
+        </a>
         <md-icon-button
           aria-label="重置布局"
           title="重置布局"
