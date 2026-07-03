@@ -1,0 +1,338 @@
+'use client'
+
+// PanelContainer（Tab 组容器）：RGL 的每个 item 对应一个此组件的实例。
+// 容器带一行高 tab 条，内堆叠若干 PanelInstance；同一时刻只渲染 activeId 指向的那个实例。
+// v1 tab 操作走菜单（面板菜单/tab context）：本格新增 tab / 移到其他容器 / 拆出新容器。
+// 自由拖拽停靠手感后置（deferred，见 docs/atas-reference/workspace-layout.md 第 7 节）。
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { ErrorBoundary } from '@/components/error-boundary'
+import { PANEL_META, renderPanel, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
+import type { ContainerState } from './panel-container-state'
+
+// 弹出菜单用 portal 挂到 document.body，锚点位置按触发按钮的 getBoundingClientRect 计算。
+// 原因：容器所在的 .grid-panel 设了 overflow:hidden（RGL 拖拽/缩放时裁切溢出内容用），
+// 若菜单就地渲染在容器内部，矮容器（如某些模板里 h:3 的整行细条面板）会把菜单裁掉一截——
+// 真实 bug，2026-07-04 live QA 发现。portal 逃逸出裁切祖先即可，不改动 RGL 本身的 overflow 规则。
+function AnchoredPopover({
+  anchorRef,
+  onRequestClose,
+  children,
+}: {
+  anchorRef: RefObject<HTMLElement | null>
+  onRequestClose: () => void
+  children: ReactNode
+}) {
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    setPos({ top: rect.bottom + 2, left: rect.left })
+  }, [anchorRef])
+
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as Node
+      if (popoverRef.current?.contains(target)) return
+      if (anchorRef.current?.contains(target)) return
+      onRequestClose()
+    }
+    // 延后一 tick：避免捕获到"打开菜单"这次点击自身冒泡（沿用 panel-toggle-menu.tsx 的既有套路）
+    const timer = setTimeout(() => document.addEventListener('mousedown', onDocClick), 0)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('mousedown', onDocClick)
+    }
+  }, [anchorRef, onRequestClose])
+
+  if (!pos) return null
+  return createPortal(
+    <div
+      ref={popoverRef}
+      className="pc-popover no-drag"
+      style={{ position: 'fixed', top: pos.top, left: pos.left }}
+    >
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+export function PanelContainer({
+  container,
+  instances,
+  allContainers,
+  allPanels,
+  ctx,
+  onSetActiveTab,
+  onCloseTab,
+  onAddTab,
+  onMoveTab,
+  onSplitTab,
+}: {
+  container: ContainerState
+  /** 本容器内成员实例，按 memberIds 顺序展开（仅此容器的） */
+  instances: PanelInstance[]
+  /** 全部容器（用于"移到其他容器"子菜单列出候选目标，排除自身） */
+  allContainers: ContainerState[]
+  /** 全部工作区的面板实例（跨容器）——"移到其他容器"子菜单要显示目标容器当前激活 tab 的标签，
+   * 而 instances 只包含本容器成员，解析别的容器的 activeId 必须查全量列表 */
+  allPanels: PanelInstance[]
+  ctx: PanelContext
+  onSetActiveTab: (containerId: string, instanceId: string) => void
+  onCloseTab: (instanceId: string) => void
+  onAddTab: (containerId: string, type: PanelType) => void
+  onMoveTab: (instanceId: string, targetContainerId: string) => void
+  onSplitTab: (instanceId: string) => void
+}) {
+  const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const addBtnRef = useRef<HTMLButtonElement>(null)
+
+  const activeInstance = instances.find((i) => i.id === container.activeId) ?? instances[0]
+  const otherContainers = useMemo(
+    () => allContainers.filter((c) => c.id !== container.id),
+    [allContainers, container.id],
+  )
+
+  if (!activeInstance) {
+    // 容器空态：正常情况下容器为空会被上层收编逻辑立即移除，此处仅作防御性兜底
+    return (
+      <div className="panel-container">
+        <div className="pc-empty md-typescale-body-small">空容器</div>
+      </div>
+    )
+  }
+
+  const activeMeta = PANEL_META[activeInstance.type]
+
+  return (
+    <div className="panel-container">
+      <div className="pc-tabbar panel-drag-handle" role="tablist" aria-label="面板标签页">
+        {instances.map((inst) => (
+          <PanelTab
+            key={inst.id}
+            inst={inst}
+            active={inst.id === container.activeId}
+            canSplit={instances.length > 1}
+            otherContainers={otherContainers}
+            allPanels={allPanels}
+            menuOpen={menuOpenFor === inst.id}
+            onOpenMenu={() => setMenuOpenFor(menuOpenFor === inst.id ? null : inst.id)}
+            onCloseMenu={() => setMenuOpenFor(null)}
+            onActivate={() => onSetActiveTab(container.id, inst.id)}
+            onClose={() => onCloseTab(inst.id)}
+            onMoveTo={(targetId) => {
+              onMoveTab(inst.id, targetId)
+              setMenuOpenFor(null)
+            }}
+            onSplit={() => {
+              onSplitTab(inst.id)
+              setMenuOpenFor(null)
+            }}
+          />
+        ))}
+        <div className="pc-tab-add">
+          <button
+            ref={addBtnRef}
+            type="button"
+            className="pc-tab-add-btn no-drag"
+            aria-label="新增标签页"
+            aria-haspopup="menu"
+            onClick={(e) => {
+              e.stopPropagation()
+              setAddMenuOpen((v) => !v)
+              setMenuOpenFor(null)
+            }}
+          >
+            <md-icon aria-hidden="true">add</md-icon>
+          </button>
+          {addMenuOpen && (
+            <AnchoredPopover anchorRef={addBtnRef} onRequestClose={() => setAddMenuOpen(false)}>
+              <AddTabMenu
+                onPick={(type) => {
+                  onAddTab(container.id, type)
+                  setAddMenuOpen(false)
+                }}
+              />
+            </AnchoredPopover>
+          )}
+        </div>
+      </div>
+      <div className="pc-body">
+        <ErrorBoundary label={activeMeta.label}>
+          {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id))}
+        </ErrorBoundary>
+        <span className="kd-lane-badge num" aria-hidden="true">
+          {activeMeta.lane.tier} · {activeMeta.lane.transport} · {activeMeta.lane.mode}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+// 单个 tab：标签 + 关闭 + 菜单按钮（移到其他容器子菜单 / 拆出新容器）。
+// 拆成独立组件是为了让每个 tab 拥有自己的 menuBtnRef——AnchoredPopover 按这个 ref 的
+// getBoundingClientRect 定位菜单，必须是"这个 tab 自己的按钮"而不是容器级共享的一个 ref。
+function PanelTab({
+  inst,
+  active,
+  canSplit,
+  otherContainers,
+  allPanels,
+  menuOpen,
+  onOpenMenu,
+  onCloseMenu,
+  onActivate,
+  onClose,
+  onMoveTo,
+  onSplit,
+}: {
+  inst: PanelInstance
+  active: boolean
+  canSplit: boolean
+  otherContainers: ContainerState[]
+  allPanels: PanelInstance[]
+  menuOpen: boolean
+  onOpenMenu: () => void
+  onCloseMenu: () => void
+  onActivate: () => void
+  onClose: () => void
+  onMoveTo: (targetContainerId: string) => void
+  onSplit: () => void
+}) {
+  const [moveSubmenuOpen, setMoveSubmenuOpen] = useState(false)
+  const menuBtnRef = useRef<HTMLButtonElement>(null)
+  const meta = PANEL_META[inst.type]
+
+  useEffect(() => {
+    if (!menuOpen) setMoveSubmenuOpen(false)
+  }, [menuOpen])
+
+  return (
+    <div
+      className={`pc-tab no-drag${active ? ' pc-tab-active' : ''}`}
+      role="tab"
+      aria-selected={active}
+      tabIndex={0}
+      onClick={onActivate}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') onActivate()
+      }}
+    >
+      <md-icon aria-hidden="true">{meta.icon}</md-icon>
+      <span className="pc-tab-label">{meta.label}</span>
+      <button
+        type="button"
+        className="pc-tab-close"
+        aria-label={`关闭标签页：${meta.label}`}
+        onClick={(e) => {
+          e.stopPropagation()
+          onClose()
+        }}
+      >
+        <md-icon aria-hidden="true">close</md-icon>
+      </button>
+      <button
+        ref={menuBtnRef}
+        type="button"
+        className="pc-tab-menu-btn"
+        aria-label={`标签页菜单：${meta.label}`}
+        aria-haspopup="menu"
+        onClick={(e) => {
+          e.stopPropagation()
+          onOpenMenu()
+        }}
+      >
+        <md-icon aria-hidden="true">more_vert</md-icon>
+      </button>
+      {menuOpen && (
+        <AnchoredPopover anchorRef={menuBtnRef} onRequestClose={onCloseMenu}>
+          <div className="pc-tab-menu-inner" role="menu">
+            <button
+              type="button"
+              className="pc-tab-menu-item"
+              role="menuitem"
+              disabled={otherContainers.length === 0}
+              onClick={(e) => {
+                e.stopPropagation()
+                setMoveSubmenuOpen((v) => !v)
+              }}
+            >
+              <md-icon aria-hidden="true">drive_file_move</md-icon>
+              <span>移到其他容器</span>
+              <md-icon aria-hidden="true" className="pc-menu-caret">chevron_right</md-icon>
+            </button>
+            {moveSubmenuOpen && (
+              <div className="pc-tab-submenu" role="menu">
+                {otherContainers.length === 0 ? (
+                  <div className="pc-tab-menu-empty md-typescale-body-small">无其他容器</div>
+                ) : (
+                  otherContainers.map((target) => (
+                    <button
+                      key={target.id}
+                      type="button"
+                      className="pc-tab-menu-item"
+                      role="menuitem"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onMoveTo(target.id)
+                      }}
+                    >
+                      <md-icon aria-hidden="true">tab</md-icon>
+                      <span>
+                        {PANEL_META[allPanels.find((i) => i.id === target.activeId)?.type as PanelType]?.label ??
+                          target.id}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              className="pc-tab-menu-item"
+              role="menuitem"
+              disabled={!canSplit}
+              onClick={(e) => {
+                e.stopPropagation()
+                onSplit()
+              }}
+            >
+              <md-icon aria-hidden="true">open_in_new</md-icon>
+              <span>拆出新容器</span>
+            </button>
+          </div>
+        </AnchoredPopover>
+      )}
+    </div>
+  )
+}
+
+// "+"新增 tab 子菜单：复用 PANEL_META 派生的全部面板类型列表；本片不做分类/搜索（沿用 panel-toggle-menu 的分类逃生舱）
+function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
+  const types = useMemo(() => Object.keys(PANEL_META) as PanelType[], [])
+  return (
+    <div className="pc-add-menu-inner" role="menu" aria-label="新增标签页">
+      {types.map((t) => (
+        <button
+          key={t}
+          type="button"
+          className="pc-tab-menu-item"
+          role="menuitem"
+          onClick={(e) => {
+            e.stopPropagation()
+            onPick(t)
+          }}
+        >
+          <md-icon aria-hidden="true">{PANEL_META[t].icon}</md-icon>
+          <span>{PANEL_META[t].label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}

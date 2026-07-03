@@ -93,7 +93,21 @@ export const PANEL_SPECS = [
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
 export type PanelType = (typeof PANEL_SPECS)[number]['type']
 
-export type PanelInstance = { id: string; type: PanelType }
+// 联动组（link-group）：本片（issue #6）只做持久化占位，无联动行为——联动语义见 issue #7。
+// null = 独立面板（不属于任何组）；新建实例默认 'A'（主组）。
+export type LinkGroup = 'A' | 'B' | 'C' | 'D' | null
+
+// 面板实例（PanelInstance）：工作区里的一个具体面板。
+// containerId 指向所属的 PanelContainer（tab 组容器，见 panel-container.tsx）；
+// 同一 containerId 下可堆叠多个实例（tab 栈），uniqueness 由 container 的 memberIds 顺序决定。
+// config 按面板 spec 的 settings schema 存值（issue #8 设置抽屉消费），本片默认 {}。
+export type PanelInstance = {
+  id: string
+  type: PanelType
+  containerId: string
+  group: LinkGroup
+  config: Record<string, unknown>
+}
 
 // ---------- 推导 2：META 查找（label / icon / 尺寸 / lane），供网格布局与面板菜单使用 ----------
 export const PANEL_META: Record<PanelType, PanelMeta> = Object.fromEntries(
