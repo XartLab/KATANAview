@@ -95,6 +95,16 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
     this.series = series
   }
 
+  /**
+   * 逃生舱：暴露底层 candlestick series 供 vendor 专属能力使用（如 VRVP primitive attachPrimitive）。
+   * 刻意不进 ChartEngineAdapter 接口——VRVP 是 lightweight-charts 专属的 ISeriesPrimitive 机制，不是
+   * 通用图表概念，接口污染会让换引擎变难。调用方需 `instanceof LightweightChartsAdapter` 特性检测后使用，
+   * fallback/其它引擎下这个能力天然不存在。create() 完成前返回 null。
+   */
+  getSeriesForVendorExtensions(): ISeriesApi<'Candlestick'> | null {
+    return this.series
+  }
+
   resize(width: number, height: number): void {
     // autoSize:true 已让引擎跟随容器 ResizeObserver 自适应；显式 resize 仅用于非 autoSize 场景兜底
     this.chart?.resize(width, height)

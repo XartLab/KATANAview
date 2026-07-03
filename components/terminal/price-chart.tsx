@@ -1,12 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type {
-  CandlestickData,
-  IChartApi,
-  ISeriesApi,
-  UTCTimestamp,
-} from 'lightweight-charts'
 import {
   fmtChange,
   fmtPct,
@@ -18,6 +12,9 @@ import {
   type Timeframe,
 } from '@/lib/market-data'
 import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
+import type { ChartEngineAdapter } from '@/lib/chart-engine'
+import { chartAdapters, createFallbackAdapter } from '@/lib/chart-adapters'
+import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
 import { PanelShell } from './panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -36,16 +33,6 @@ function readTheme() {
   }
 }
 
-function toSeries(candles: Candle[]): CandlestickData[] {
-  return candles.map((c) => ({
-    time: c.time as UTCTimestamp,
-    open: c.open,
-    high: c.high,
-    low: c.low,
-    close: c.close,
-  }))
-}
-
 export function PriceChart({
   quote,
   onClose,
@@ -57,126 +44,104 @@ export function PriceChart({
   const timeframe = TIMEFRAMES[tfIndex]
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<IChartApi | null>(null)
-  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
-  const lastCandleRef = useRef<CandlestickData | null>(null)
+  const adapterRef = useRef<ChartEngineAdapter | null>(null)
+  const lastCandleRef = useRef<Candle | null>(null)
   const vrvpRef = useRef<VrvpPrimitive | null>(null)
   const [ready, setReady] = useState(false)
   const [showVP, setShowVP] = useState(true)
+  const [usingFallback, setUsingFallback] = useState(false)
 
-  // 1) 创建图表（仅挂载一次，客户端动态加载）
+  // 1) 创建图表（仅挂载一次，经 ChartEngineAdapter——业务组件不直绑 lightweight-charts）
   useEffect(() => {
     let disposed = false
-    let chart: IChartApi | null = null
 
     async function init() {
-      const LWC = await import('lightweight-charts')
-      if (disposed || !containerRef.current) return
+      if (!containerRef.current) return
       const theme = readTheme()
+      const entry = chartAdapters.lightweight
+      let adapter: ChartEngineAdapter
+      let fellBack = false
 
-      chart = LWC.createChart(containerRef.current, {
-        layout: {
-          background: { type: LWC.ColorType.Solid, color: 'transparent' },
-          textColor: theme.text,
-          fontFamily: 'var(--font-roboto-mono), monospace',
-          attributionLogo: false,
-        },
-        grid: {
-          vertLines: { color: theme.grid },
-          horzLines: { color: theme.grid },
-        },
-        rightPriceScale: { borderColor: theme.grid },
-        timeScale: {
-          borderColor: theme.grid,
-          timeVisible: true,
-          secondsVisible: false,
-        },
-        crosshair: { mode: LWC.CrosshairMode.Normal },
-        autoSize: true,
-      })
+      // vendor 初始化失败 → 换 ChartAdapterFallback，仍出基本K线（issue #11 验收标准）
+      try {
+        if (entry.status !== 'active') throw new Error('lightweight adapter not active')
+        adapter = entry.create()
+        await adapter.create(containerRef.current, theme)
+      } catch (err) {
+        console.error('[price-chart] LightweightChartsAdapter init failed, falling back', err)
+        adapter = createFallbackAdapter()
+        await adapter.create(containerRef.current, theme)
+        fellBack = true
+      }
 
-      const series = chart.addSeries(LWC.CandlestickSeries, {
-        upColor: theme.up,
-        downColor: theme.down,
-        borderUpColor: theme.up,
-        borderDownColor: theme.down,
-        wickUpColor: theme.up,
-        wickDownColor: theme.down,
-      })
+      if (disposed) {
+        adapter.destroy()
+        return
+      }
 
-      chartRef.current = chart
-      seriesRef.current = series
+      adapterRef.current = adapter
+      setUsingFallback(fellBack)
       setReady(true)
     }
 
     init()
 
-    // 主题切换 → 重新取色
+    // 主题切换 → 重新取色（沿用仓内既有 'terminal-theme-change' 约定）
     const onThemeChange = () => {
-      if (!chartRef.current || !seriesRef.current) return
+      const adapter = adapterRef.current
+      if (!adapter) return
       const theme = readTheme()
       vrvpRef.current?.updateTheme(readVrvpTheme())
-      chartRef.current.applyOptions({
-        layout: { textColor: theme.text },
-        grid: {
-          vertLines: { color: theme.grid },
-          horzLines: { color: theme.grid },
-        },
-        rightPriceScale: { borderColor: theme.grid },
-        timeScale: { borderColor: theme.grid },
-      })
-      seriesRef.current.applyOptions({
-        upColor: theme.up,
-        downColor: theme.down,
-        borderUpColor: theme.up,
-        borderDownColor: theme.down,
-        wickUpColor: theme.up,
-        wickDownColor: theme.down,
-      })
+      adapter.applyTheme(theme)
     }
     window.addEventListener('terminal-theme-change', onThemeChange)
 
     return () => {
       disposed = true
       window.removeEventListener('terminal-theme-change', onThemeChange)
-      chart?.remove()
-      chartRef.current = null
-      seriesRef.current = null
+      adapterRef.current?.destroy()
+      adapterRef.current = null
+      vrvpRef.current = null
     }
   }, [])
 
-  // 2) 标的 / 时间范围变化 → 重新载入数据 + 更新 VRVP
+  // 2) 标的 / 时间范围变化 → 重新载入数据 + 更新 VRVP（VRVP 是 lightweight-charts 专属 primitive，
+  //    经逃生舱挂载，fallback 引擎下跳过——不是通用图表能力，不进 adapter 接口）
   useEffect(() => {
-    if (!ready || !seriesRef.current) return
+    const adapter = adapterRef.current
+    if (!ready || !adapter) return
     const candles = generateCandles(quote.symbol, timeframe, quote.prevClose)
-    seriesRef.current.setData(toSeries(candles))
-    lastCandleRef.current = toSeries(candles)[candles.length - 1] ?? null
-    chartRef.current?.timeScale().fitContent()
+    adapter.setCandles(candles)
+    lastCandleRef.current = candles[candles.length - 1] ?? null
 
-    // Attach VRVP primitive first time; update data on subsequent renders
-    if (!vrvpRef.current) {
-      const prim = new VrvpPrimitive(candles, readVrvpTheme())
-      seriesRef.current.attachPrimitive(prim)
-      vrvpRef.current = prim
-    } else {
-      vrvpRef.current.updateData(candles)
+    if (adapter instanceof LightweightChartsAdapter) {
+      const series = adapter.getSeriesForVendorExtensions()
+      if (series) {
+        if (!vrvpRef.current) {
+          const prim = new VrvpPrimitive(candles, readVrvpTheme())
+          if (showVP) series.attachPrimitive(prim)
+          vrvpRef.current = prim
+        } else {
+          vrvpRef.current.updateData(candles)
+        }
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, quote.symbol, quote.prevClose, timeframe])
 
   // 3) 实时价格 → 更新最后一根 K 线
   useEffect(() => {
-    if (!ready || !seriesRef.current || !lastCandleRef.current) return
+    const adapter = adapterRef.current
+    if (!ready || !adapter || !lastCandleRef.current) return
     const last = lastCandleRef.current
-    const updated: CandlestickData = {
-      time: last.time,
-      open: last.open,
+    const updated: Candle = {
+      ...last,
       high: Math.max(last.high, quote.price),
       low: Math.min(last.low, quote.price),
       close: quote.price,
     }
     lastCandleRef.current = updated
-    seriesRef.current.update(updated)
+    adapter.updateLastCandle(updated)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote.price, ready])
 
@@ -231,20 +196,35 @@ export function PriceChart({
         <span className="tv-chart-badge md-typescale-label-small">
           <b>{quote.symbol}</b> · {timeframe} · K线
         </span>
-        <button
-          className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}
-          title="切换成交量分布 (VRVP)"
-          onClick={() => {
-            const next = !showVP
-            setShowVP(next)
-            if (vrvpRef.current && seriesRef.current) {
-              if (!next) seriesRef.current.detachPrimitive(vrvpRef.current)
-              else seriesRef.current.attachPrimitive(vrvpRef.current)
-            }
-          }}
-        >
-          VP
-        </button>
+        {usingFallback && (
+          <span
+            className="tv-chart-badge md-typescale-label-small"
+            style={{ right: 8, left: 'auto' }}
+            title="图表引擎初始化失败，已切换到兜底渲染器"
+          >
+            FALLBACK RENDERER
+          </span>
+        )}
+        {!usingFallback && (
+          <button
+            className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}
+            title="切换成交量分布 (VRVP)"
+            onClick={() => {
+              const next = !showVP
+              setShowVP(next)
+              const adapter = adapterRef.current
+              if (vrvpRef.current && adapter instanceof LightweightChartsAdapter) {
+                const series = adapter.getSeriesForVendorExtensions()
+                if (series) {
+                  if (!next) series.detachPrimitive(vrvpRef.current)
+                  else series.attachPrimitive(vrvpRef.current)
+                }
+              }
+            }}
+          >
+            VP
+          </button>
+        )}
         <div
           ref={containerRef}
           className="tv-chart"
