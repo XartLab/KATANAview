@@ -35,10 +35,12 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'rotation',
       'optanalytics',
       'correlation',
+      'vbtstats',
+      'vbtsweep',
     ],
   },
-  { label: '交易', types: ['order', 'options', 'prediction', 'portanalytics', 'stresstest'] },
-  { label: '系统', types: ['alerts', 'intel'] },
+  { label: '交易', types: ['order', 'options', 'prediction', 'portanalytics', 'stresstest', 'journal'] },
+  { label: '系统', types: ['alerts', 'intel', 'web'] },
 ]
 
 export function PanelToggleMenu({

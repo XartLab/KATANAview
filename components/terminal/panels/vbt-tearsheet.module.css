@@ -1,0 +1,74 @@
+.body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.groupLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.04em;
+}
+
+.statsSection {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 16px;
+}
+
+.statCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.statCell > span:first-child {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.statCell > span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.statMuted {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.chartSection {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.equityBox {
+  height: 130px;
+  flex-shrink: 0;
+}
+
+.underwaterBox {
+  height: 60px;
+  flex-shrink: 0;
+}
+
+.tableSection {
+  padding: 8px 12px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tableScroll {
+  max-height: 260px;
+  overflow: auto;
+}

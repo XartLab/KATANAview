@@ -1,0 +1,194 @@
+.body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+
+/* ---------- (a) 顶部统计卡片 ---------- */
+
+.statRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  flex-shrink: 0;
+}
+
+.statCard {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  min-width: 110px;
+}
+
+.statLabel {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.statValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.statSub {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------- 通用小节 ---------- */
+
+.section {
+  padding: 8px 12px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sectionLast {
+  padding-bottom: 4px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- (b) 业绩曲线 ---------- */
+
+.chartBox {
+  height: 160px;
+  flex-shrink: 0;
+}
+
+/* ---------- (c) 交易日历 ---------- */
+
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.monthBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.monthBtn md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.calendarHeadRow,
+.calendarRow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.calendarHeadCell {
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+  padding-bottom: 2px;
+}
+
+.calendarCell {
+  min-height: 46px;
+  border-radius: 4px;
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.calendarCellEmpty {
+  border: none;
+  background: transparent;
+}
+
+.calendarCellNeutral {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.calendarCellUp {
+  background: var(--term-up-container);
+  color: var(--term-on-up-container);
+  border-color: transparent;
+}
+
+.calendarCellDown {
+  background: var(--term-down-container);
+  color: var(--term-on-down-container);
+  border-color: transparent;
+}
+
+.calendarDate {
+  opacity: 0.75;
+}
+
+.calendarPnl {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.calendarCount {
+  opacity: 0.75;
+}
+
+/* ---------- (d) 高级统计 ---------- */
+
+.advancedGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+
+.advancedRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--md-sys-color-outline-variant);
+}
+
+.advancedLabel {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.advancedValue {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- (e) 品种业绩 ---------- */
+
+.symbolChart {
+  flex-shrink: 0;
+}

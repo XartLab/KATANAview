@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Layout } from 'react-grid-layout/legacy'
 import {
+  ALL_QUOTES,
   INITIAL_INDICES,
   INITIAL_NEWS,
   INITIAL_QUOTES,
   NEWS_POOL,
   tickIndex,
   tickQuote,
+  universeFilter,
   type IndexQuote,
   type NewsItem,
   type Quote,
@@ -21,6 +23,7 @@ import {
 import { CommandBar } from './command-bar'
 import { TickerTape } from './ticker-tape'
 import { WorkspaceTabs } from './workspace-tabs'
+import type { WorkspaceTemplate } from '@/lib/workspace-templates'
 import {
   COMMAND_PANELS,
   Dashboard,
@@ -38,13 +41,14 @@ const LEGACY_LS_PANELS = 'terminal-panels-v2'
 const LEGACY_LS_LAYOUT = 'terminal-layout-v2'
 
 export function Terminal() {
-  const [quotes, setQuotes] = useState<Quote[]>(INITIAL_QUOTES)
+  // quotes 始终持有全部标的（含 crypto），各工作区按自身 universe 对其做视图过滤
+  const [quotes, setQuotes] = useState<Quote[]>(ALL_QUOTES)
   const [indices, setIndices] = useState<IndexQuote[]>(INITIAL_INDICES)
   const [news, setNews] = useState<NewsItem[]>(INITIAL_NEWS)
   const [predictions, setPredictions] = useState<PredictionMarket[]>(PREDICTION_MARKETS)
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
   const [workspaces, setWorkspaces] = useState<Workspace[]>([
-    { id: 'ws-1', name: '工作区 1', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT },
+    { id: 'ws-1', name: '工作区 1', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT, universe: 'all' },
   ])
   const [activeId, setActiveId] = useState('ws-1')
   const [hydrated, setHydrated] = useState(false)
@@ -106,7 +110,7 @@ export function Terminal() {
     }
   }, [workspaces, activeId, hydrated])
 
-  // 行情跳动
+  // 行情跳动：quotes 内含全部宇宙（us/hk/cn/crypto），无论当前工作区显示哪个子集都持续跳动
   useEffect(() => {
     const id = setInterval(() => {
       setQuotes((prev) => prev.map(tickQuote))
@@ -139,6 +143,22 @@ export function Terminal() {
   const activeWorkspace = workspaces.find((w) => w.id === activeId) ?? workspaces[0]
   const panels = activeWorkspace.panels
   const layout = activeWorkspace.layout
+
+  // 按当前工作区的市场宇宙过滤可见标的：自选股面板 + 命令行代码搜索都只看到该子集
+  const universeQuotes = useMemo(
+    () => universeFilter(quotes, activeWorkspace.universe ?? 'all'),
+    [quotes, activeWorkspace.universe],
+  )
+
+  // 切换工作区后，若当前选中标的不在新宇宙内，自动选中该宇宙第一只
+  useEffect(() => {
+    if (universeQuotes.length === 0) return
+    if (!universeQuotes.some((q) => q.symbol === selected)) {
+      setSelected(universeQuotes[0].symbol)
+    }
+    // 仅在切换工作区（宇宙变化）时触发，不因 quotes 每次跳动重新判定
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeWorkspace.id, activeWorkspace.universe])
 
   // 只更新当前激活工作区的面板集合，其余工作区不受影响
   const setPanels = useCallback(
@@ -202,14 +222,22 @@ export function Terminal() {
     setActiveId(id)
   }, [])
 
-  const addWorkspace = useCallback(() => {
+  // 从模板新建工作区：深拷贝面板/布局，保证不同工作区互不影响；面板实例 id 沿用模板本身（面板数据按工作区隔离）
+  const addWorkspace = useCallback((template?: WorkspaceTemplate) => {
     const id = `ws-${Date.now()}`
+    const isNamedTemplate = !!template && template.id !== 'blank'
     setWorkspaces((prev) => [
       ...prev,
-      { id, name: `工作区 ${prev.length + 1}`, panels: [], layout: [] },
+      {
+        id,
+        name: isNamedTemplate ? template.name : `工作区 ${prev.length + 1}`,
+        panels: template ? template.panels.map((p) => ({ ...p })) : [],
+        layout: template ? template.layout.map((l) => ({ ...l })) : [],
+        universe: template?.universe ?? 'all',
+      },
     ])
     setActiveId(id)
-    setStatus('已新建工作区')
+    setStatus(isNamedTemplate ? `已新建工作区：${template.name}` : '已新建工作区')
   }, [])
 
   const renameWorkspace = useCallback((id: string, name: string) => {
@@ -246,7 +274,7 @@ export function Terminal() {
         addPanel(COMMAND_PANELS[cmd])
         return
       }
-      const match = quotes.find(
+      const match = universeQuotes.find(
         (q) =>
           q.symbol.toUpperCase() === cmd ||
           q.symbol.toUpperCase().startsWith(cmd + '.'),
@@ -258,10 +286,14 @@ export function Terminal() {
         setStatus(`未找到代码 "${cmd}" — 可用代码见自选股列表，或输入 HELP`)
       }
     },
-    [quotes, addPanel],
+    [universeQuotes, addPanel],
   )
 
-  const selectedQuote = quotes.find((q) => q.symbol === selected) ?? quotes[0]
+  const selectedQuote =
+    universeQuotes.find((q) => q.symbol === selected) ??
+    quotes.find((q) => q.symbol === selected) ??
+    universeQuotes[0] ??
+    quotes[0]
 
   const onSelect = useCallback(
     (sym: string) => {
@@ -279,7 +311,7 @@ export function Terminal() {
     <div className="terminal">
       <CommandBar
         onCommand={handleCommand}
-        quotes={quotes}
+        quotes={universeQuotes}
         visibleTypes={visibleTypes}
         onTogglePanel={togglePanel}
         onReset={resetLayout}
@@ -300,7 +332,7 @@ export function Terminal() {
           </div>
         ) : (
           <Dashboard
-            ctx={{ quotes, indices, news, predictions, selectedQuote, onSelect }}
+            ctx={{ quotes: universeQuotes, indices, news, predictions, selectedQuote, onSelect }}
             panels={panels}
             setPanels={setPanels}
             layout={layout}

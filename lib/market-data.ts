@@ -10,6 +10,8 @@ export type Quote = {
   high: number
   low: number
   volume: number
+  /** 市场宇宙标签，用于工作区模板按品种过滤自选股/命令行搜索 */
+  universe?: 'us' | 'hk' | 'cn' | 'crypto'
 }
 
 export type IndexQuote = {
@@ -54,19 +56,51 @@ export function mulberry32(seed: number) {
 /* ---------- 自选股 ---------- */
 
 export const INITIAL_QUOTES: Quote[] = [
-  { symbol: 'AAPL', name: '苹果', market: 'NASDAQ', price: 228.44, prevClose: 226.1, open: 226.8, high: 229.3, low: 225.9, volume: 48_213_000 },
-  { symbol: 'NVDA', name: '英伟达', market: 'NASDAQ', price: 142.72, prevClose: 139.9, open: 140.2, high: 143.6, low: 139.5, volume: 195_640_000 },
-  { symbol: 'MSFT', name: '微软', market: 'NASDAQ', price: 448.13, prevClose: 450.6, open: 450.1, high: 451.2, low: 446.7, volume: 17_890_000 },
-  { symbol: 'TSLA', name: '特斯拉', market: 'NASDAQ', price: 262.35, prevClose: 254.7, open: 255.5, high: 264.8, low: 253.9, volume: 88_450_000 },
-  { symbol: 'AMZN', name: '亚马逊', market: 'NASDAQ', price: 197.61, prevClose: 199.2, open: 198.9, high: 199.6, low: 196.8, volume: 31_270_000 },
-  { symbol: 'META', name: 'Meta 平台', market: 'NASDAQ', price: 583.4, prevClose: 577.2, open: 578.0, high: 585.9, low: 575.6, volume: 12_340_000 },
-  { symbol: 'GOOGL', name: '谷歌 A', market: 'NASDAQ', price: 178.92, prevClose: 180.4, open: 180.1, high: 180.8, low: 178.2, volume: 21_560_000 },
-  { symbol: 'JPM', name: '摩根大通', market: 'NYSE', price: 211.85, prevClose: 209.3, open: 209.8, high: 212.4, low: 209.1, volume: 8_920_000 },
-  { symbol: '0700.HK', name: '腾讯控股', market: 'HKEX', price: 384.6, prevClose: 379.8, open: 380.4, high: 386.2, low: 379.0, volume: 15_670_000 },
-  { symbol: '9988.HK', name: '阿里巴巴', market: 'HKEX', price: 82.35, prevClose: 83.5, open: 83.2, high: 83.8, low: 81.9, volume: 42_180_000 },
-  { symbol: '600519.SS', name: '贵州茅台', market: 'SSE', price: 1462.0, prevClose: 1448.9, open: 1450.0, high: 1468.8, low: 1446.5, volume: 2_860_000 },
-  { symbol: '300750.SZ', name: '宁德时代', market: 'SZSE', price: 248.9, prevClose: 252.3, open: 251.8, high: 252.6, low: 247.4, volume: 18_940_000 },
+  { symbol: 'AAPL', name: '苹果', market: 'NASDAQ', price: 228.44, prevClose: 226.1, open: 226.8, high: 229.3, low: 225.9, volume: 48_213_000, universe: 'us' },
+  { symbol: 'NVDA', name: '英伟达', market: 'NASDAQ', price: 142.72, prevClose: 139.9, open: 140.2, high: 143.6, low: 139.5, volume: 195_640_000, universe: 'us' },
+  { symbol: 'MSFT', name: '微软', market: 'NASDAQ', price: 448.13, prevClose: 450.6, open: 450.1, high: 451.2, low: 446.7, volume: 17_890_000, universe: 'us' },
+  { symbol: 'TSLA', name: '特斯拉', market: 'NASDAQ', price: 262.35, prevClose: 254.7, open: 255.5, high: 264.8, low: 253.9, volume: 88_450_000, universe: 'us' },
+  { symbol: 'AMZN', name: '亚马逊', market: 'NASDAQ', price: 197.61, prevClose: 199.2, open: 198.9, high: 199.6, low: 196.8, volume: 31_270_000, universe: 'us' },
+  { symbol: 'META', name: 'Meta 平台', market: 'NASDAQ', price: 583.4, prevClose: 577.2, open: 578.0, high: 585.9, low: 575.6, volume: 12_340_000, universe: 'us' },
+  { symbol: 'GOOGL', name: '谷歌 A', market: 'NASDAQ', price: 178.92, prevClose: 180.4, open: 180.1, high: 180.8, low: 178.2, volume: 21_560_000, universe: 'us' },
+  { symbol: 'JPM', name: '摩根大通', market: 'NYSE', price: 211.85, prevClose: 209.3, open: 209.8, high: 212.4, low: 209.1, volume: 8_920_000, universe: 'us' },
+  { symbol: '0700.HK', name: '腾讯控股', market: 'HKEX', price: 384.6, prevClose: 379.8, open: 380.4, high: 386.2, low: 379.0, volume: 15_670_000, universe: 'hk' },
+  { symbol: '9988.HK', name: '阿里巴巴', market: 'HKEX', price: 82.35, prevClose: 83.5, open: 83.2, high: 83.8, low: 81.9, volume: 42_180_000, universe: 'hk' },
+  { symbol: '600519.SS', name: '贵州茅台', market: 'SSE', price: 1462.0, prevClose: 1448.9, open: 1450.0, high: 1468.8, low: 1446.5, volume: 2_860_000, universe: 'cn' },
+  { symbol: '300750.SZ', name: '宁德时代', market: 'SZSE', price: 248.9, prevClose: 252.3, open: 251.8, high: 252.6, low: 247.4, volume: 18_940_000, universe: 'cn' },
 ]
+
+/* ---------- Crypto 永续合约 ---------- */
+
+export const CRYPTO_QUOTES: Quote[] = [
+  { symbol: 'BTC-USDT', name: '比特币永续', market: 'PERP', price: 96491.2, prevClose: 94420.8, open: 94580.0, high: 97120.5, low: 94210.3, volume: 28_430_000, universe: 'crypto' },
+  { symbol: 'ETH-USDT', name: '以太坊永续', market: 'PERP', price: 1704.35, prevClose: 1682.9, open: 1685.4, high: 1718.6, low: 1679.2, volume: 412_600_000, universe: 'crypto' },
+  { symbol: 'SOL-USDT', name: 'Solana永续', market: 'PERP', price: 138.62, prevClose: 134.1, open: 134.6, high: 141.3, low: 133.5, volume: 890_400_000, universe: 'crypto' },
+  { symbol: 'BNB-USDT', name: 'BNB永续', market: 'PERP', price: 612.48, prevClose: 605.2, open: 606.0, high: 618.9, low: 603.7, volume: 65_720_000, universe: 'crypto' },
+  { symbol: 'XRP-USDT', name: 'XRP永续', market: 'PERP', price: 1.1842, prevClose: 1.1520, open: 1.1560, high: 1.2010, low: 1.1480, volume: 1_240_000_000, universe: 'crypto' },
+  { symbol: 'DOGE-USDT', name: 'DOGE永续', market: 'PERP', price: 0.3186, prevClose: 0.3092, open: 0.3105, high: 0.3241, low: 0.3078, volume: 2_180_000_000, universe: 'crypto' },
+]
+
+/** 全部标的（12 只传统 + 6 只 crypto），供跳动循环 / 工作区宇宙过滤使用 */
+export const ALL_QUOTES: Quote[] = [...INITIAL_QUOTES, ...CRYPTO_QUOTES]
+
+/** 工作区市场宇宙：模板据此过滤自选股面板与命令行代码搜索所见的标的范围 */
+export type MarketUniverse = 'all' | 'cn' | 'crypto' | 'us_futures' | 'global'
+
+export function universeFilter(quotes: Quote[], universe: MarketUniverse): Quote[] {
+  switch (universe) {
+    case 'cn':
+      return quotes.filter((q) => q.universe === 'cn' || q.universe === 'hk')
+    case 'crypto':
+      return quotes.filter((q) => q.universe === 'crypto')
+    case 'us_futures':
+    case 'global':
+      return quotes.filter((q) => q.universe === 'us' || q.universe === 'hk')
+    case 'all':
+    default:
+      return quotes
+  }
+}
 
 /* ---------- 全球指数 / 大宗商品 ---------- */
 

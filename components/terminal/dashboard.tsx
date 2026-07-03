@@ -35,6 +35,10 @@ import { CorrelationPanel } from './panels/correlation'
 import { StressTestPanel } from './panels/stress-test'
 import { IntelTimelinePanel } from './panels/intel-timeline'
 import { FxMonitorPanel } from './panels/fx-monitor'
+import { JournalPanel } from './panels/journal'
+import { WebEmbedPanel } from './panels/web-embed'
+import { VbtTearsheetPanel } from './panels/vbt-tearsheet'
+import { VbtSweepPanel } from './panels/vbt-sweep'
 
 const GridLayout = WidthProvider(RGL)
 
@@ -69,6 +73,10 @@ export type PanelType =
   | 'stresstest'
   | 'intel'
   | 'fx'
+  | 'journal'
+  | 'web'
+  | 'vbtstats'
+  | 'vbtsweep'
 
 export type PanelInstance = { id: string; type: PanelType }
 
@@ -115,6 +123,10 @@ export const PANEL_META: Record<
   stresstest: { label: '压力测试', icon: 'warning', w: 5, h: 10, minW: 4, minH: 7 },
   intel: { label: '情报时间线', icon: 'history_toggle_off', w: 4, h: 12, minW: 3, minH: 8 },
   fx: { label: '外汇监控', icon: 'currency_exchange', w: 5, h: 10, minW: 4, minH: 7 },
+  journal: { label: '交易日志', icon: 'fact_check', w: 8, h: 14, minW: 6, minH: 10 },
+  web: { label: '网页', icon: 'public', w: 6, h: 12, minW: 4, minH: 8 },
+  vbtstats: { label: '回测统计', icon: 'insights', w: 6, h: 14, minW: 4, minH: 10 },
+  vbtsweep: { label: '参数扫描', icon: 'view_module', w: 6, h: 12, minW: 4, minH: 8 },
 }
 
 // 命令 → 面板类型（供命令行 & 命令面板搜索共用）
@@ -160,6 +172,11 @@ export const COMMAND_PANELS: Record<string, PanelType> = {
   STRESS: 'stresstest',
   INTEL: 'intel',
   FX: 'fx',
+  JRNL: 'journal',
+  STAT: 'journal',
+  WEB: 'web',
+  VBT: 'vbtstats',
+  SWEEP: 'vbtsweep',
 }
 
 export const DEFAULT_PANELS: PanelInstance[] = [
@@ -207,6 +224,8 @@ export type Workspace = {
   name: string
   panels: PanelInstance[]
   layout: Layout
+  /** 市场宇宙：决定自选股面板 / 命令行代码搜索可见的标的范围；旧存档无此字段时按 'all' 处理 */
+  universe?: import('@/lib/market-data').MarketUniverse
 }
 
 function renderPanel(
@@ -290,6 +309,14 @@ function renderPanel(
       return <IntelTimelinePanel onClose={onClose} />
     case 'fx':
       return <FxMonitorPanel onClose={onClose} />
+    case 'journal':
+      return <JournalPanel onClose={onClose} />
+    case 'web':
+      return <WebEmbedPanel onClose={onClose} />
+    case 'vbtstats':
+      return <VbtTearsheetPanel quote={ctx.selectedQuote} onClose={onClose} />
+    case 'vbtsweep':
+      return <VbtSweepPanel quote={ctx.selectedQuote} onClose={onClose} />
     default:
       return null
   }
@@ -331,6 +358,23 @@ export function Dashboard({
     return (
       <div className="dashboard-loading md-typescale-body-medium" aria-hidden="true">
         正在加载工作区…
+      </div>
+    )
+  }
+
+  if (panels.length === 0) {
+    return (
+      <div className="ws-empty" role="status">
+        <md-icon className="ws-empty-icon" aria-hidden="true">
+          dashboard_customize
+        </md-icon>
+        <div className="ws-empty-title md-typescale-title-medium">添加所需的组件</div>
+        <div className="ws-empty-body md-typescale-body-medium">
+          要开始，请添加适当的组件。
+        </div>
+        <div className="ws-empty-hint md-typescale-body-small">
+          用顶部「面板」菜单或命令行添加（输入 HELP 查看命令）
+        </div>
       </div>
     )
   }

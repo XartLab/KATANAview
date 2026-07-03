@@ -9,13 +9,13 @@ import {
   type TvTradingDatafeed,
   type TvWidget,
 } from '@katana/terminal'
-import { INITIAL_QUOTES, type Quote } from '@/lib/market-data'
+import { ALL_QUOTES, type Quote } from '@/lib/market-data'
 import { PanelShell } from '../panel-shell'
 
-// 与全站 demo 行情一致：用自选股 prevClose 作为 mock 数据源的基准价，
+// 与全站 demo 行情一致：用全宇宙（含 crypto）prevClose 作为 mock 数据源的基准价，
 // 终端里的价位与其余面板同一量级
 const SEED_PRICES: Record<string, number> = Object.fromEntries(
-  INITIAL_QUOTES.map((q) => [q.symbol, q.prevClose]),
+  ALL_QUOTES.map((q) => [q.symbol, q.prevClose]),
 )
 
 // mock 数据源惰性单例：createMockDatafeed 内部起 setInterval，

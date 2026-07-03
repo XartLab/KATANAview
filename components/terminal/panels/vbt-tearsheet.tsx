@@ -1,0 +1,323 @@
+'use client'
+
+// PanelType: 'vbtstats'
+// PANEL_META 建议: vbtstats: { label: '回测统计', icon: 'query_stats', w: 6, h: 14, minW: 4, minH: 10 }
+// COMMAND_PANELS 建议: VBT: 'vbtstats'
+// 分类: 分析
+// quote-bound —— vectorbt.pro 风格回测统计面板（tearsheet）。
+// 契约类型（VbtStats / VbtTradeRecord 等）定义在 lib/vbt-data.ts，字段命名严格镜像 vbt.pro，
+// 未来接入真实 FastAPI 回测服务时可直接替换 generateVbtBacktest() 的数据来源，UI 不变。
+// （集成者据此在 dashboard.tsx 注册表接线）
+
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { fmtPrice, type Quote } from '@/lib/market-data'
+import { generateVbtBacktest, type VbtTradeRecord } from '@/lib/vbt-data'
+import { PanelShell } from '../panel-shell'
+import styles from './vbt-tearsheet.module.css'
+
+const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
+
+function cssVar(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+function useChartTheme() {
+  const [theme, setTheme] = useState(THEME_FALLBACK)
+  useEffect(() => {
+    const update = () =>
+      setTheme({
+        up: cssVar('--term-up') || THEME_FALLBACK.up,
+        down: cssVar('--term-down') || THEME_FALLBACK.down,
+        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
+        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
+      })
+    update()
+    window.addEventListener('terminal-theme-change', update)
+    return () => window.removeEventListener('terminal-theme-change', update)
+  }, [])
+  return theme
+}
+
+const TOOLTIP_STYLE = {
+  background: 'var(--md-sys-color-surface-container-high)',
+  border: '1px solid var(--md-sys-color-outline-variant)',
+  color: 'var(--md-sys-color-on-surface)',
+  borderRadius: 4,
+  fontSize: 12,
+} as const
+
+function fmtNum(v: number, digits = 2): string {
+  return v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+function fmtSignedPct(v: number): string {
+  return (v >= 0 ? '+' : '') + v.toFixed(2) + '%'
+}
+
+function directionLabel(d: VbtTradeRecord['direction']): string {
+  return d === 'Long' ? '多' : '空'
+}
+
+function statusLabel(s: VbtTradeRecord['status']): string {
+  return s === 'Open' ? '持仓中' : '已平仓'
+}
+
+export function VbtTearsheetPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
+  const theme = useChartTheme()
+  const backtest = useMemo(() => generateVbtBacktest(quote.symbol), [quote.symbol])
+  const { stats, trades, equity, underwater, fastWindow, slowWindow } = backtest
+
+  const returnUp = stats.total_return >= 0
+
+  // 合并权益/水下曲线用于共享 x 轴的堆叠双图
+  const combined = useMemo(
+    () => equity.map((p, i) => ({ time: p.time, equity: p.value, dd: underwater[i]?.value ?? 0 })),
+    [equity, underwater],
+  )
+
+  return (
+    <PanelShell
+      icon="query_stats"
+      title={`回测统计 · ${quote.symbol}`}
+      hint={`双均线 MA(${fastWindow}, ${slowWindow}) · ${stats.period}`}
+      onClose={onClose}
+      bodyClassName={styles.body}
+    >
+      {/* 收益 */}
+      <div className={styles.statsSection}>
+        <span className={`${styles.groupLabel} md-typescale-label-small`}>收益</span>
+        <div className={styles.statsGrid}>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">总收益</span>
+            <span className={`md-typescale-title-small ${returnUp ? 'value-up' : 'value-down'}`}>
+              {fmtSignedPct(stats.total_return)}
+            </span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">基准收益</span>
+            <span className="md-typescale-title-small">{fmtSignedPct(stats.benchmark_return)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">初始资金</span>
+            <span className="md-typescale-title-small">{fmtNum(stats.start_value, 0)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">期末资金</span>
+            <span className="md-typescale-title-small">{fmtNum(stats.end_value, 0)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 回撤 */}
+      <div className={styles.statsSection}>
+        <span className={`${styles.groupLabel} md-typescale-label-small`}>回撤</span>
+        <div className={styles.statsGrid}>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">最大回撤</span>
+            <span className="md-typescale-title-small value-down">{fmtSignedPct(stats.max_dd)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">回撤持续</span>
+            <span className="md-typescale-title-small">{stats.max_dd_duration}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">最大总敞口</span>
+            <span className="md-typescale-title-small">{stats.max_gross_exposure.toFixed(1)}%</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">总手续费</span>
+            <span className="md-typescale-title-small">{fmtNum(stats.total_fees_paid, 2)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 交易 */}
+      <div className={styles.statsSection}>
+        <span className={`${styles.groupLabel} md-typescale-label-small`}>交易</span>
+        <div className={styles.statsGrid}>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">总交易数</span>
+            <span className="md-typescale-title-small">
+              {stats.total_trades}
+              <span className={`${styles.statMuted} md-typescale-body-small`}>
+                {' '}
+                ({stats.total_closed_trades} 平 / {stats.total_open_trades} 仓)
+              </span>
+            </span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">胜率</span>
+            <span className="md-typescale-title-small">{stats.win_rate.toFixed(1)}%</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">最佳/最差交易</span>
+            <span className="md-typescale-title-small">
+              <span className="value-up">{fmtSignedPct(stats.best_trade)}</span>
+              {' / '}
+              <span className="value-down">{fmtSignedPct(stats.worst_trade)}</span>
+            </span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">持仓浮盈亏</span>
+            <span className={`md-typescale-title-small ${stats.open_trade_pnl >= 0 ? 'value-up' : 'value-down'}`}>
+              {fmtNum(stats.open_trade_pnl, 2)}
+            </span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">平均盈利交易</span>
+            <span className="md-typescale-title-small value-up">
+              {fmtNum(stats.avg_winning_trade, 2)}
+              <span className={`${styles.statMuted} md-typescale-body-small`}> · {stats.avg_winning_trade_duration}</span>
+            </span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">平均亏损交易</span>
+            <span className="md-typescale-title-small value-down">
+              {fmtNum(stats.avg_losing_trade, 2)}
+              <span className={`${styles.statMuted} md-typescale-body-small`}> · {stats.avg_losing_trade_duration}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 风险比率 */}
+      <div className={styles.statsSection}>
+        <span className={`${styles.groupLabel} md-typescale-label-small`}>风险比率</span>
+        <div className={styles.statsGrid}>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">利润系数</span>
+            <span className="md-typescale-title-small">{stats.profit_factor.toFixed(2)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">期望值</span>
+            <span className="md-typescale-title-small">{fmtNum(stats.expectancy, 2)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">夏普比率</span>
+            <span className="md-typescale-title-small">{stats.sharpe_ratio.toFixed(2)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">卡玛比率</span>
+            <span className="md-typescale-title-small">{stats.calmar_ratio.toFixed(2)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">欧米伽比率</span>
+            <span className="md-typescale-title-small">{stats.omega_ratio.toFixed(2)}</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className="md-typescale-label-small">索提诺比率</span>
+            <span className="md-typescale-title-small">{stats.sortino_ratio.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 权益曲线 + 水下图（共享 x 轴的堆叠双图） */}
+      <div className={styles.chartSection}>
+        <span className={`${styles.groupLabel} md-typescale-label-small`}>权益曲线 / 回撤</span>
+        <div className={styles.equityBox}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={combined} margin={{ top: 6, right: 8, bottom: 0, left: -12 }}>
+              <defs>
+                <linearGradient id="vbtEquityFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={theme.up} stopOpacity={0.3} />
+                  <stop offset="100%" stopColor={theme.up} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme.grid} />
+              <XAxis dataKey="time" hide />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: theme.text, fontSize: 9 }}
+                domain={['auto', 'auto']}
+                tickFormatter={(v: number) => fmtPrice(v)}
+              />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmtNum(Number(v ?? 0), 2), '权益']} />
+              <Area type="monotone" dataKey="equity" stroke={theme.up} strokeWidth={2} fill="url(#vbtEquityFill)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={styles.underwaterBox}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={combined} margin={{ top: 0, right: 8, bottom: 4, left: -12 }}>
+              <defs>
+                <linearGradient id="vbtDdFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={theme.down} stopOpacity={0.05} />
+                  <stop offset="100%" stopColor={theme.down} stopOpacity={0.4} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme.grid} />
+              <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 9 }} interval={40} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: theme.text, fontSize: 9 }}
+                domain={['dataMin', 0]}
+                tickFormatter={(v: number) => `${v.toFixed(0)}%`}
+              />
+              <ReferenceLine y={0} stroke={theme.grid} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [`${Number(v ?? 0).toFixed(2)}%`, '回撤']} />
+              <Area type="monotone" dataKey="dd" stroke={theme.down} strokeWidth={1.5} fill="url(#vbtDdFill)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* 成交记录 */}
+      <div className={styles.tableSection}>
+        <span className={`${styles.groupLabel} md-typescale-label-small`}>成交记录</span>
+        <div className={styles.tableScroll}>
+          <table className="data-table">
+            <thead>
+              <tr className="md-typescale-label-small">
+                <th scope="col">方向</th>
+                <th scope="col" className="num">入场</th>
+                <th scope="col" className="num">出场</th>
+                <th scope="col" className="num">盈亏</th>
+                <th scope="col" className="num">收益率</th>
+                <th scope="col">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trades.map((t) => {
+                const win = t.pnl >= 0
+                return (
+                  <tr key={t.id}>
+                    <td className={`md-typescale-label-medium ${t.direction === 'Long' ? 'value-up' : 'value-down'}`}>
+                      {directionLabel(t.direction)}
+                    </td>
+                    <td className="num md-typescale-body-small">
+                      <span>{fmtPrice(t.entry_price)}</span>
+                      <span className="cell-name">{t.entry_time}</span>
+                    </td>
+                    <td className="num md-typescale-body-small">
+                      <span>{t.status === 'Open' ? '—' : fmtPrice(t.exit_price)}</span>
+                      <span className="cell-name">{t.exit_time}</span>
+                    </td>
+                    <td className={`num md-typescale-body-small ${win ? 'value-up' : 'value-down'}`}>{fmtNum(t.pnl, 2)}</td>
+                    <td className={`num md-typescale-body-small ${win ? 'value-up' : 'value-down'}`}>{fmtSignedPct(t.return)}</td>
+                    <td>
+                      <span className={`signal-badge ${t.status === 'Open' ? 'signal-hold' : win ? 'signal-buy' : 'signal-sell'}`}>
+                        {statusLabel(t.status)}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </PanelShell>
+  )
+}

@@ -1,0 +1,119 @@
+.body {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.urlRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.urlIcon {
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 18px;
+  --md-icon-size: 18px;
+}
+
+.urlInput {
+  flex: 1;
+  min-width: 0;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface);
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: var(--font-roboto-mono), monospace;
+}
+
+.urlInput:focus {
+  outline: 1px solid var(--md-sys-color-primary);
+  outline-offset: -1px;
+}
+
+.goBtn {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reloadBtn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.reloadBtn md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+}
+
+.presetRow {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hint {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.4;
+}
+
+.frameWrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: #0b0d12;
+}
+
+.iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty md-icon {
+  font-size: 32px;
+  --md-icon-size: 32px;
+  opacity: 0.6;
+}
