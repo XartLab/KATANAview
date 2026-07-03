@@ -1,6 +1,6 @@
 // ATAS 风格工作区模板：预置面板组合 + 布局 + 市场宇宙，供"新建工作区"菜单选用
 import type { Layout } from 'react-grid-layout/legacy'
-import type { PanelInstance } from '@/components/terminal/dashboard'
+import type { PanelInstance } from '@/components/terminal/panel-registry'
 import type { MarketUniverse } from './market-data'
 
 export type WorkspaceTemplate = {

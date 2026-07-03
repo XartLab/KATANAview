@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react'
 import { getFeedStatus, subscribeFeedStatus } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function EvidenceCompactPanel({
   runId,
@@ -51,4 +52,23 @@ export function EvidenceCompactPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const EVIDENCE_COMPACT_SPEC: PanelSpec<'evidence'> = {
+  type: 'evidence',
+  component: EvidenceCompactPanel,
+  meta: {
+    label: 'Run Evidence',
+    icon: 'verified',
+    w: 4,
+    h: 8,
+    minW: 3,
+    minH: 5,
+    lane: { tier: 'AUDIT', transport: 'local', mode: 'FIXTURE' },
+  },
+  commands: ['EVID'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

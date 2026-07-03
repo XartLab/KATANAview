@@ -27,6 +27,7 @@ import { type Quote } from '@/lib/market-data'
 import { generateShareholding } from '@/lib/fundamentals-data'
 import { PanelShell } from '../panel-shell'
 import styles from './shareholding.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type ViewKey = 'breakdown' | 'trend' | 'holders'
 
@@ -210,4 +211,23 @@ export function ShareholdingPanel({
       )}
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const SHAREHOLDING_SPEC: PanelSpec<'shareholding'> = {
+  type: 'shareholding',
+  component: ShareholdingPanel,
+  meta: {
+    label: '股东结构',
+    icon: 'pie_chart',
+    w: 4,
+    h: 10,
+    minW: 3,
+    minH: 7,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['HOLD'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

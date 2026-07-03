@@ -32,6 +32,7 @@ import {
 } from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './portfolio-analytics.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -217,4 +218,23 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
       )}
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const PORTFOLIO_ANALYTICS_SPEC: PanelSpec<'portanalytics'> = {
+  type: 'portanalytics',
+  component: PortfolioAnalyticsPanel,
+  meta: {
+    label: '组合分析',
+    icon: 'donut_large',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['PORTA'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

@@ -11,6 +11,7 @@ import {
 } from '@katana/terminal'
 import { ALL_QUOTES, type Quote } from '@/lib/market-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 // 与全站 demo 行情一致：用全宇宙（含 crypto）prevClose 作为 mock 数据源的基准价，
 // 终端里的价位与其余面板同一量级
@@ -73,4 +74,23 @@ export function TvTerminalPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const TV_TERMINAL_SPEC: PanelSpec<'tvterminal'> = {
+  type: 'tvterminal',
+  component: TvTerminalPanel,
+  meta: {
+    label: 'TV终端',
+    icon: 'monitoring',
+    w: 8,
+    h: 14,
+    minW: 6,
+    minH: 10,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['TT'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

@@ -6,6 +6,7 @@ import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genFootprintBars, inferTick, type FootprintBar } from '@/lib/orderflow-data'
 import { subscribeLane, type FootprintFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -353,4 +354,23 @@ export function FootprintPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const FOOTPRINT_SPEC: PanelSpec<'footprint'> = {
+  type: 'footprint',
+  component: FootprintPanel,
+  meta: {
+    label: '足迹图 FOOTPRINT',
+    icon: 'grid_on',
+    w: 5,
+    h: 16,
+    minW: 4,
+    minH: 10,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['FLOW', 'FOOT', 'FP'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

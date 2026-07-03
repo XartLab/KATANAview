@@ -3,6 +3,7 @@
 import { fmtVolume } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function PredictionMarketsPanel({
   markets,
@@ -52,4 +53,23 @@ export function PredictionMarketsPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const PREDICTION_MARKETS_SPEC: PanelSpec<'prediction'> = {
+  type: 'prediction',
+  component: PredictionMarketsPanel,
+  meta: {
+    label: '预测市场',
+    icon: 'casino',
+    w: 3,
+    h: 10,
+    minW: 3,
+    minH: 6,
+    lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' },
+  },
+  commands: ['PM'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

@@ -11,6 +11,7 @@ import {
 } from '@/lib/orderflow-data'
 import { subscribeLane, type DomFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 // 每侧档位数（ATAS 默认通常显示 15-20 档）
 const LEVELS = 14
@@ -275,4 +276,23 @@ export function OrderBookPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const ORDER_BOOK_SPEC: PanelSpec<'orderbook'> = {
+  type: 'orderbook',
+  component: OrderBookPanel,
+  meta: {
+    label: '盘口深度 DOM',
+    icon: 'reorder',
+    w: 3,
+    h: 16,
+    minW: 2,
+    minH: 10,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['DEPTH', 'DOM', 'OB'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

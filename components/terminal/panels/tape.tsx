@@ -5,6 +5,7 @@ import { fmtPrice, type Quote } from '@/lib/market-data'
 import { genTrades, inferTick, type TradePrint } from '@/lib/orderflow-data'
 import { subscribeLane, type TapeFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const MAX_ROWS = 44 // 保留的逐笔行数
 const BLOCK_SIZE = 100 // 大宗成交阈值（高亮）
@@ -107,4 +108,23 @@ export function TapePanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const TAPE_SPEC: PanelSpec<'tape'> = {
+  type: 'tape',
+  component: TapePanel,
+  meta: {
+    label: '逐笔成交 TAPE',
+    icon: 'receipt_long',
+    w: 2,
+    h: 16,
+    minW: 2,
+    minH: 8,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['TAPE', 'TIME', 'TS'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

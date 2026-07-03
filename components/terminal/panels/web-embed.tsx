@@ -12,6 +12,7 @@
 import { useState } from 'react'
 import { PanelShell } from '../panel-shell'
 import styles from './web-embed.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type Preset = { label: string; url: string }
 
@@ -107,4 +108,23 @@ export function WebEmbedPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const WEB_EMBED_SPEC: PanelSpec<'web'> = {
+  type: 'web',
+  component: WebEmbedPanel,
+  meta: {
+    label: '网页',
+    icon: 'public',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'local', mode: 'LIVE' },
+  },
+  commands: ['WEB'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

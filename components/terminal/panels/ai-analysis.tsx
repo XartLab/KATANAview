@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { getAiAnalysis } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function AiAnalysisPanel({
   quote,
@@ -71,4 +72,23 @@ export function AiAnalysisPanel({
       </p>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const AI_ANALYSIS_SPEC: PanelSpec<'ai'> = {
+  type: 'ai',
+  component: AiAnalysisPanel,
+  meta: {
+    label: 'AI 分析',
+    icon: 'neurology',
+    w: 3,
+    h: 13,
+    minW: 3,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['AI'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

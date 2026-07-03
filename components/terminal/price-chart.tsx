@@ -19,6 +19,7 @@ import {
 } from '@/lib/market-data'
 import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
 import { PanelShell } from './panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
 
@@ -253,4 +254,23 @@ export function PriceChart({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const PRICE_CHART_SPEC: PanelSpec<'chart'> = {
+  type: 'chart',
+  component: PriceChart,
+  meta: {
+    label: 'K线图表',
+    icon: 'candlestick_chart',
+    w: 6,
+    h: 13,
+    minW: 3,
+    minH: 8,
+    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+  },
+  commands: ['CHART', 'GP'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

@@ -32,6 +32,7 @@ import {
 import { STRATEGY_SHORT_LABELS } from '../lab-surface'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-tearsheet.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const DEFAULT_STRATEGY = 'ma_cross'
 
@@ -428,4 +429,23 @@ export function VbtTearsheetPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const VBT_TEARSHEET_SPEC: PanelSpec<'vbtstats'> = {
+  type: 'vbtstats',
+  component: VbtTearsheetPanel,
+  meta: {
+    label: '回测统计',
+    icon: 'insights',
+    w: 6,
+    h: 14,
+    minW: 4,
+    minH: 10,
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+  },
+  commands: ['VBT'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

@@ -28,6 +28,7 @@ import {
 } from '@/lib/fundamentals-data'
 import { PanelShell } from '../panel-shell'
 import styles from './financials.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type TabKey = 'income' | 'balance' | 'cashflow' | 'quarterly'
 
@@ -243,4 +244,23 @@ export function FinancialsPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const FINANCIALS_SPEC: PanelSpec<'financials'> = {
+  type: 'financials',
+  component: FinancialsPanel,
+  meta: {
+    label: '财务报表',
+    icon: 'account_balance',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['FIN'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

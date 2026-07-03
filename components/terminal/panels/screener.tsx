@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { fmtPct, fmtPrice, mulberry32, type Quote } from '@/lib/market-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type FilterKey = 'all' | 'gainers' | 'losers' | 'oversold' | 'overbought'
 
@@ -117,4 +118,23 @@ export function ScreenerPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const SCREENER_SPEC: PanelSpec<'screener'> = {
+  type: 'screener',
+  component: ScreenerPanel,
+  meta: {
+    label: '筛选器',
+    icon: 'filter_alt',
+    w: 4,
+    h: 9,
+    minW: 3,
+    minH: 6,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['SCR'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

@@ -32,6 +32,7 @@ import { ScorecardGrid } from '../viz/scorecard-grid'
 import { SectorTreemap } from '../viz/sector-treemap'
 import { StackedAreaChart } from '../viz/stacked-area-chart'
 import styles from './viz-gallery.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type ChartKey =
   | 'box'
@@ -133,4 +134,23 @@ export function VizGalleryPanel({ onClose }: { onClose?: () => void }) {
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const VIZ_GALLERY_SPEC: PanelSpec<'viz'> = {
+  type: 'viz',
+  component: VizGalleryPanel,
+  meta: {
+    label: '图表库',
+    icon: 'bar_chart',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['VIZ'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

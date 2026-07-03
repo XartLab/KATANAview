@@ -14,6 +14,10 @@
 - **联动组(link-group)**:ATAS 式分组。quote-bound 面板归属 🔴A / 🔵B / 🟢C / 🟡D 四组之一,或"独立"。改组内任一面板的 symbol = 改全组。
 - **主组(A 组)**:GO bar 敲符号、自选股点击**永远**驱动 A 组——"命令行=主组"一句话语义。B/C/D 只从面板头部的 symbol 选择器改。独立面板不受任何全局入口影响。
 
+## 工具分工
+
+- **v0(v0.dev)车道**:只出**独立展示组件/视觉皮**(面板长相初稿、表单/控制条布局),输出走 `v0/*` 分支进 PR;**接线一律归 agent/人**(kd-feed 订阅、PanelSpec 注册、interactionTokens、PAPER 锁、i18n、不造假信号)。v0 禁区:订单流 canvas 引擎、注册表/架构、任何契约层。Lovable 与 v0 同类,本仓不用,不引第二个 UI 生成器。
+
 ## 既有概念(沿用)
 
 - **kd-feed / lane**:单主时钟 fixture 回放源(kd-protocol v0);lane = dom/tape/footprint/liquidity/quote。

@@ -18,6 +18,7 @@ import {
 } from '@/lib/fundamentals-data'
 import { PanelShell } from '../panel-shell'
 import styles from './event-calendar.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 type FilterKey = 'all' | EventCategory
 
@@ -136,4 +137,23 @@ export function EventCalendarPanel({ onClose }: { onClose?: () => void }) {
       </footer>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const EVENT_CALENDAR_SPEC: PanelSpec<'events'> = {
+  type: 'events',
+  component: EventCalendarPanel,
+  meta: {
+    label: '财经日历',
+    icon: 'calendar_month',
+    w: 4,
+    h: 12,
+    minW: 3,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['CAL'],
+  quoteBound: false,
+  multiInstance: false,
+  settings: [],
 }

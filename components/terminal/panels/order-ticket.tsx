@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { fmtChange, fmtPct, fmtPrice, type Quote } from '@/lib/market-data'
 import { INITIAL_POSITIONS } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function OrderTicketPanel({
   quote,
@@ -150,4 +151,23 @@ export function OrderTicketPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const ORDER_TICKET_SPEC: PanelSpec<'order'> = {
+  type: 'order',
+  component: OrderTicketPanel,
+  meta: {
+    label: '交易/持仓',
+    icon: 'swap_horiz',
+    w: 4,
+    h: 10,
+    minW: 3,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' },
+  },
+  commands: ['PORT', 'TRADE'],
+  quoteBound: true,
+  multiInstance: false,
+  settings: [],
 }

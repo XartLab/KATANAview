@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { generateOptionChain } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 export function OptionChainPanel({
   quote,
@@ -73,4 +74,23 @@ export function OptionChainPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const OPTION_CHAIN_SPEC: PanelSpec<'options'> = {
+  type: 'options',
+  component: OptionChainPanel,
+  meta: {
+    label: '期权链',
+    icon: 'account_tree',
+    w: 5,
+    h: 10,
+    minW: 4,
+    minH: 6,
+    lane: { tier: 'SLOW', transport: 'local', mode: 'FIXTURE' },
+  },
+  commands: ['OMON', 'OPT'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }

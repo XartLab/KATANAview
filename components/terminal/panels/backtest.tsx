@@ -10,6 +10,7 @@ import type {
 import { fmtChange, fmtPct, fmtPrice, type Quote } from '@/lib/market-data'
 import { generateBacktestResult, type BacktestTrade } from '@/lib/backtest-data'
 import { PanelShell } from '../panel-shell'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -249,4 +250,23 @@ export function BacktestPanel({
       </div>
     </PanelShell>
   )
+}
+
+// 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
+export const BACKTEST_SPEC: PanelSpec<'backtest'> = {
+  type: 'backtest',
+  component: BacktestPanel,
+  meta: {
+    label: '策略回测',
+    icon: 'query_stats',
+    w: 6,
+    h: 12,
+    minW: 4,
+    minH: 8,
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+  },
+  commands: ['BT'],
+  quoteBound: true,
+  multiInstance: true,
+  settings: [],
 }
