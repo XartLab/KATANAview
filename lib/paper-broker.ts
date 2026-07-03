@@ -97,10 +97,17 @@ function isoOffsetMinutes(nowMs: number, minutesAgo: number): string {
 export function generatePaperBrokerFixture(seed = 'paper-broker-default', nowMs = Date.UTC(2026, 6, 4, 9, 30)): PaperBrokerFixture {
   const rand = mulberry32(hashSeed(seed))
 
+  // 按目标名义市值（notional）反推 qty，而非固定股数区间——避免 BTC(~$95k) 这类高价标的
+  // 用和股票同量级的"10-500 股"区间时，marketValue 爆到千万级，把账户 equity/marginUsed 冲成
+  // 不合理的负数（真实 bug，2026-07-04 eyeball QA 用真机 preview_eval 读账户 tab 时发现）。
+  const TARGET_NOTIONAL_MIN = 3_000
+  const TARGET_NOTIONAL_MAX = 18_000
+
   const positions: Position[] = POSITION_SYMBOLS.map((symbol, i) => {
     const base = quoteBasePrice(symbol)
     const side: PositionSide = rand() > 0.2 ? 'long' : 'short'
-    const qty = Math.round(10 + rand() * 490)
+    const targetNotional = TARGET_NOTIONAL_MIN + rand() * (TARGET_NOTIONAL_MAX - TARGET_NOTIONAL_MIN)
+    const qty = Math.max(1, +(targetNotional / base).toFixed(base >= 1000 ? 3 : base >= 10 ? 1 : 0))
     // avgCost 相对 base 有小幅确定性偏移，模拟"建仓价与当前价不同"
     const avgCost = +(base * (0.92 + rand() * 0.14)).toFixed(base >= 100 ? 2 : 4)
     return {
@@ -119,7 +126,8 @@ export function generatePaperBrokerFixture(seed = 'paper-broker-default', nowMs 
     const base = quoteBasePrice(symbol)
     const side: OrderSide = rand() > 0.5 ? 'buy' : 'sell'
     const type: OrderType = rand() > 0.66 ? 'market' : rand() > 0.33 ? 'stop' : 'limit'
-    const qty = Math.round(5 + rand() * 195)
+    const targetNotional = TARGET_NOTIONAL_MIN + rand() * (TARGET_NOTIONAL_MAX - TARGET_NOTIONAL_MIN)
+    const qty = Math.max(1, +(targetNotional / base).toFixed(base >= 1000 ? 3 : base >= 10 ? 1 : 0))
     const price = type === 'market' ? undefined : +(base * (0.97 + rand() * 0.06)).toFixed(base >= 100 ? 2 : 4)
     // 挂单池全部标 working——本片不模拟自动成交/撤单迁移（成交 tab 走独立 FILL_SYMBOLS 池）
     return {
@@ -139,7 +147,9 @@ export function generatePaperBrokerFixture(seed = 'paper-broker-default', nowMs 
     const symbol = POSITION_SYMBOLS[i % POSITION_SYMBOLS.length]
     const base = quoteBasePrice(symbol)
     const side: OrderSide = rand() > 0.5 ? 'buy' : 'sell'
-    const qty = Math.round(1 + rand() * 99)
+    // 单笔成交名义值取仓位目标区间的一个零头（模拟"分批建仓"），同样按 notional 反推 qty
+    const fillNotional = (TARGET_NOTIONAL_MIN + rand() * (TARGET_NOTIONAL_MAX - TARGET_NOTIONAL_MIN)) * 0.3
+    const qty = Math.max(1, +(fillNotional / base).toFixed(base >= 1000 ? 3 : base >= 10 ? 1 : 0))
     const price = +(base * (0.98 + rand() * 0.04)).toFixed(base >= 100 ? 2 : 4)
     return {
       id: `pf-${i + 1}`,
