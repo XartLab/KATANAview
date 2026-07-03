@@ -29,20 +29,31 @@ import type { WorkspaceTemplate } from '@/lib/workspace-templates'
 import { resolveMarketCase } from '@/lib/market-case'
 import {
   Dashboard,
+  DEFAULT_CONTAINERS,
   DEFAULT_LAYOUT,
   DEFAULT_PANELS,
   parseGoCommand,
   type Workspace,
 } from './dashboard'
+import { COMMAND_PANELS, PANEL_META, type PanelType } from './panel-registry'
 import {
-  COMMAND_PANELS,
-  PANEL_META,
-  type PanelInstance,
-  type PanelType,
-} from './panel-registry'
+  addInstanceAsNewContainer,
+  toggleSingletonPanel,
+  type TransitionableWorkspace,
+} from './workspace-transitions'
+import {
+  isLegacyV1Shape,
+  migrateWorkspacesV1ToV2,
+  type LegacyWorkspaceV1,
+} from './workspace-migration'
 
-const LS_WORKSPACES = 'terminal-workspaces-v1'
-// 旧版单工作区存档 key，只在首次迁移时读取一次
+// 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
+// 新增 workspaces[].containers（tab 栈）。key 版本号随之升级——v1 旧存档 key 不再直接读取，
+// 改为显式迁移路径（见下方水合 effect），保证旧存档不会被新 schema 的读取逻辑误解析。
+const LS_WORKSPACES = 'terminal-workspaces-v2'
+// v1 存档 key（issue #6 之前），只在新 key 不存在时读取一次并做无损迁移
+const LEGACY_LS_WORKSPACES_V1 = 'terminal-workspaces-v1'
+// 更早的单工作区存档 key，只在首次迁移时读取一次
 const LEGACY_LS_PANELS = 'terminal-panels-v2'
 const LEGACY_LS_LAYOUT = 'terminal-layout-v2'
 
@@ -54,7 +65,14 @@ export function Terminal() {
   const [predictions, setPredictions] = useState<PredictionMarket[]>(PREDICTION_MARKETS)
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
   const [workspaces, setWorkspaces] = useState<Workspace[]>([
-    { id: 'ws-1', name: 'Live Market', panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT, universe: 'all' },
+    {
+      id: 'ws-1',
+      name: 'Live Market',
+      panels: DEFAULT_PANELS,
+      containers: DEFAULT_CONTAINERS,
+      layout: DEFAULT_LAYOUT,
+      universe: 'all',
+    },
   ])
   const [activeId, setActiveId] = useState('ws-1')
   // 始终指向最新 activeId：react-grid-layout 内部在 props.layout 变化后异步（下一轮 effect）
@@ -80,12 +98,14 @@ export function Terminal() {
     runId: 'demo-run-001',
   })
 
-  // 载入已保存的工作区集合；若没有新格式存档，尝试从旧的单工作区存档迁移一次
+  // 载入已保存的工作区集合。存档格式优先级（新→旧，逐级尝试一次性无损迁移）：
+  // v2（本 key，含 containers）→ v1（旧 key，面板缺 containerId）→ 更早的单工作区 panels/layout 拆分存档。
+  // 每一级迁移成功后都清理对应旧 key，避免下次启动重复迁移或新旧 key 同时存在造成歧义。
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(LS_WORKSPACES)
-      if (saved) {
-        const parsed = JSON.parse(saved) as { workspaces: Workspace[]; activeId: string }
+      const savedV2 = localStorage.getItem(LS_WORKSPACES)
+      if (savedV2) {
+        const parsed = JSON.parse(savedV2) as { workspaces: Workspace[]; activeId: string }
         if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
           setWorkspaces(parsed.workspaces)
           setActiveId(
@@ -96,20 +116,36 @@ export function Terminal() {
           return
         }
       }
+
+      const savedV1 = localStorage.getItem(LEGACY_LS_WORKSPACES_V1)
+      if (savedV1) {
+        const parsed = JSON.parse(savedV1) as { workspaces: LegacyWorkspaceV1[]; activeId: string }
+        if (
+          Array.isArray(parsed.workspaces) &&
+          parsed.workspaces.length &&
+          isLegacyV1Shape(parsed.workspaces)
+        ) {
+          const migrated = migrateWorkspacesV1ToV2(parsed.workspaces)
+          setWorkspaces(migrated)
+          setActiveId(
+            migrated.some((w) => w.id === parsed.activeId) ? parsed.activeId : migrated[0].id,
+          )
+          localStorage.removeItem(LEGACY_LS_WORKSPACES_V1)
+          return
+        }
+      }
+
       const legacyPanelsRaw = localStorage.getItem(LEGACY_LS_PANELS)
       if (legacyPanelsRaw) {
-        const legacyPanels = JSON.parse(legacyPanelsRaw) as PanelInstance[]
+        const legacyPanels = JSON.parse(legacyPanelsRaw) as LegacyWorkspaceV1['panels']
         const legacyLayoutRaw = localStorage.getItem(LEGACY_LS_LAYOUT)
         const legacyLayout = legacyLayoutRaw
           ? (JSON.parse(legacyLayoutRaw) as Layout)
           : DEFAULT_LAYOUT
         if (Array.isArray(legacyPanels) && legacyPanels.length) {
-          const migrated: Workspace = {
-            id: 'ws-1',
-            name: '工作区 1',
-            panels: legacyPanels,
-            layout: legacyLayout,
-          }
+          const [migrated] = migrateWorkspacesV1ToV2([
+            { id: 'ws-1', name: '工作区 1', panels: legacyPanels, layout: legacyLayout },
+          ])
           setWorkspaces([migrated])
           setActiveId(migrated.id)
           localStorage.removeItem(LEGACY_LS_PANELS)
@@ -165,6 +201,7 @@ export function Terminal() {
   // 当前激活工作区
   const activeWorkspace = workspaces.find((w) => w.id === activeId) ?? workspaces[0]
   const panels = activeWorkspace.panels
+  const containers = activeWorkspace.containers
   const layout = activeWorkspace.layout
 
   // 按当前工作区的市场宇宙过滤可见标的：自选股面板 + 命令行代码搜索都只看到该子集
@@ -183,13 +220,24 @@ export function Terminal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeWorkspace.id, activeWorkspace.universe])
 
-  // 只更新当前激活工作区的面板集合，其余工作区不受影响
-  // 用 activeIdRef 而非闭包里的 activeId：调用方（Dashboard/RGL）可能在下一轮 effect 才回调，
-  // 此时若还用创建回调那一刻捕获的 activeId，切换工作区期间可能写错目标（见上方 activeIdRef 注释）
-  const setPanels = useCallback((updater: (prev: PanelInstance[]) => PanelInstance[]) => {
-    const id = activeIdRef.current
-    setWorkspaces((prev) => prev.map((w) => (w.id === id ? { ...w, panels: updater(w.panels) } : w)))
-  }, [])
+  // 只更新当前激活工作区的 panels/containers/layout 三元组，其余工作区不受影响。
+  // 用 activeIdRef 而非闭包里的 activeId：调用方（Dashboard/RGL/PanelContainer 菜单操作）可能在
+  // 下一轮 effect 才回调，此时若还用创建回调那一刻捕获的 activeId，切换工作区期间可能写错目标
+  // （见上方 activeIdRef 注释）——本片（issue #6）把 setPanels 泛化为 setWorkspaceSlice，
+  // race 防护模式本身不变，只是 updater 现在作用于 { panels, containers, layout } 而非单纯 panels 数组。
+  const setWorkspaceSlice = useCallback(
+    (updater: (prev: TransitionableWorkspace) => TransitionableWorkspace) => {
+      const id = activeIdRef.current
+      setWorkspaces((prev) =>
+        prev.map((w) => {
+          if (w.id !== id) return w
+          const next = updater({ panels: w.panels, containers: w.containers, layout: w.layout })
+          return { ...w, panels: next.panels, containers: next.containers, layout: next.layout }
+        }),
+      )
+    },
+    [],
+  )
 
   const onLayoutChange = useCallback((nextLayout: Layout) => {
     const id = activeIdRef.current
@@ -202,32 +250,25 @@ export function Terminal() {
     })
   }, [])
 
-  // 单例面板：每种类型同时只存在一份，id 固定为 `${type}-1`
-  // 这样隐藏后再显示能命中 dashboard.tsx 里保留的原 layout 位置
+  // 新增面板：走纯函数状态层（workspace-transitions.ts）。multiInstance:true 的面板类型总落成新容器
+  // （可开多实例）；multiInstance:false 沿用旧 addPanel 的"已存在→提示"语义（不新增/不去重创建）。
   const addPanel = useCallback((type: PanelType) => {
-    setPanels((prev) => {
-      if (prev.some((p) => p.type === type)) {
-        setStatus(`面板已存在：${PANEL_META[type].label}`)
-        return prev
-      }
-      setStatus(`已添加面板：${PANEL_META[type].label}`)
-      return [...prev, { id: `${type}-1`, type }]
+    setWorkspaceSlice((prev) => {
+      const { workspace, created } = addInstanceAsNewContainer(prev, type)
+      setStatus(created ? `已添加面板：${PANEL_META[type].label}` : `面板已存在：${PANEL_META[type].label}`)
+      return workspace
     })
-  }, [setPanels])
+  }, [setWorkspaceSlice])
 
+  // 单例面板显隐切换（自选股/新闻/日志等 multiInstance:false 面板）：已显示则整份关闭（含所在容器），
+  // 未显示则新增为独立容器——语义与迁移前 togglePanel 一致，实现改走 toggleSingletonPanel。
   const togglePanel = useCallback((type: PanelType) => {
-    setPanels((prev) => {
-      const exists = prev.some((p) => p.type === type)
-      setStatus(
-        exists
-          ? `已隐藏面板：${PANEL_META[type].label}`
-          : `已显示面板：${PANEL_META[type].label}`,
-      )
-      return exists
-        ? prev.filter((p) => p.type !== type)
-        : [...prev, { id: `${type}-1`, type }]
+    setWorkspaceSlice((prev) => {
+      const { workspace, nowVisible } = toggleSingletonPanel(prev, type)
+      setStatus(nowVisible ? `已显示面板：${PANEL_META[type].label}` : `已隐藏面板：${PANEL_META[type].label}`)
+      return workspace
     })
-  }, [setPanels])
+  }, [setWorkspaceSlice])
 
   const visibleTypes = useMemo(() => new Set(panels.map((p) => p.type)), [panels])
 
@@ -235,7 +276,9 @@ export function Terminal() {
   const resetLayout = useCallback(() => {
     setWorkspaces((prev) =>
       prev.map((w) =>
-        w.id === activeId ? { ...w, panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT } : w,
+        w.id === activeId
+          ? { ...w, panels: DEFAULT_PANELS, containers: DEFAULT_CONTAINERS, layout: DEFAULT_LAYOUT }
+          : w,
       ),
     )
     setStatus('已重置当前工作区布局')
@@ -263,12 +306,28 @@ export function Terminal() {
         while (used.has(n)) n += 1
         blankName = `Untitled ${n}`
       }
+      const templatePanels = template ? template.panels.map((p) => ({ ...p })) : []
+      // containers 从模板面板的 containerId 分组派生（v2 模板 lib/workspace-templates.ts 显式声明每个面板
+      // 归属的容器；同 containerId 的多个面板 = 该容器初始就叠了多个 tab），不假设 1 面板 = 1 容器
+      const containersById = new Map<string, string[]>()
+      for (const p of templatePanels) {
+        const members = containersById.get(p.containerId) ?? []
+        members.push(p.id)
+        containersById.set(p.containerId, members)
+      }
+      const templateContainers = Array.from(containersById.entries()).map(([containerId, memberIds]) => ({
+        id: containerId,
+        memberIds,
+        activeId: memberIds[0],
+      }))
+
       return [
         ...prev,
         {
           id,
           name: isNamedTemplate ? template.name : blankName,
-          panels: template ? template.panels.map((p) => ({ ...p })) : [],
+          panels: templatePanels,
+          containers: templateContainers,
           layout: template ? template.layout.map((l) => ({ ...l })) : [],
           universe: template?.universe ?? 'all',
           caseId: template?.caseId,
@@ -427,7 +486,8 @@ export function Terminal() {
           <Dashboard
             ctx={{ quotes: universeQuotes, indices, news, predictions, selectedQuote, onSelect }}
             panels={panels}
-            setPanels={setPanels}
+            containers={containers}
+            setWorkspace={setWorkspaceSlice}
             layout={layout}
             onLayoutChange={onLayoutChange}
           />

@@ -2,13 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import RGL, { WidthProvider, type Layout, type LayoutItem } from 'react-grid-layout/legacy'
-import { ErrorBoundary } from '@/components/error-boundary'
+import { PANEL_META, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
+import { PanelContainer } from './panel-container'
+import type { ContainerState } from './panel-container-state'
 import {
-  PANEL_META,
-  renderPanel,
-  type PanelContext,
-  type PanelInstance,
-} from './panel-registry'
+  addInstanceAsTab,
+  closeInstance,
+  moveInstanceToContainer,
+  setActiveTab,
+  splitInstanceToNewContainer,
+  type TransitionableWorkspace,
+} from './workspace-transitions'
 
 // 面板清单（PanelSpec）注册表（./panel-registry）已接管 PanelType union / PANEL_META / COMMAND_PANELS /
 // 渲染查找 / 39 个面板 import——本文件不再手工接线，只消费注册表。
@@ -102,50 +106,60 @@ export function parseGoCommand(raw: string): CommandPlan | null {
   return null
 }
 
+// v2 默认工作区：每个面板各自占一个单 tab 容器（issue #6 前的状态等价形态）。
+// 容器 id 沿用 `ct-${type}-1` 命名，与旧版 `${type}-1` 面板 id 一一对应，方便 diff 审阅。
 export const DEFAULT_PANELS: PanelInstance[] = [
-  { id: 'watchlist-1', type: 'watchlist' },
-  { id: 'chart-1', type: 'chart' },
-  { id: 'orderbook-1', type: 'orderbook' },
-  { id: 'tape-1', type: 'tape' },
-  { id: 'footprint-1', type: 'footprint' },
-  { id: 'liquidity-1', type: 'liquidity' },
-  { id: 'ai-1', type: 'ai' },
-  { id: 'screener-1', type: 'screener' },
-  { id: 'heatmap-1', type: 'heatmap' },
-  { id: 'news-1', type: 'news' },
-  { id: 'options-1', type: 'options' },
-  { id: 'order-1', type: 'order' },
-  { id: 'prediction-1', type: 'prediction' },
-  { id: 'alerts-1', type: 'alerts' },
+  { id: 'watchlist-1', type: 'watchlist', containerId: 'ct-watchlist-1', group: 'A', config: {} },
+  { id: 'chart-1', type: 'chart', containerId: 'ct-chart-1', group: 'A', config: {} },
+  { id: 'orderbook-1', type: 'orderbook', containerId: 'ct-orderbook-1', group: 'A', config: {} },
+  { id: 'tape-1', type: 'tape', containerId: 'ct-tape-1', group: 'A', config: {} },
+  { id: 'footprint-1', type: 'footprint', containerId: 'ct-footprint-1', group: 'A', config: {} },
+  { id: 'liquidity-1', type: 'liquidity', containerId: 'ct-liquidity-1', group: 'A', config: {} },
+  { id: 'ai-1', type: 'ai', containerId: 'ct-ai-1', group: 'A', config: {} },
+  { id: 'screener-1', type: 'screener', containerId: 'ct-screener-1', group: 'A', config: {} },
+  { id: 'heatmap-1', type: 'heatmap', containerId: 'ct-heatmap-1', group: 'A', config: {} },
+  { id: 'news-1', type: 'news', containerId: 'ct-news-1', group: 'A', config: {} },
+  { id: 'options-1', type: 'options', containerId: 'ct-options-1', group: 'A', config: {} },
+  { id: 'order-1', type: 'order', containerId: 'ct-order-1', group: 'A', config: {} },
+  { id: 'prediction-1', type: 'prediction', containerId: 'ct-prediction-1', group: 'A', config: {} },
+  { id: 'alerts-1', type: 'alerts', containerId: 'ct-alerts-1', group: 'A', config: {} },
 ]
+
+export const DEFAULT_CONTAINERS: ContainerState[] = DEFAULT_PANELS.map((p) => ({
+  id: p.containerId,
+  memberIds: [p.id],
+  activeId: p.id,
+}))
 
 export const DEFAULT_LAYOUT: Layout = [
   // Row 1 — 行情工作区 (12 cols)
-  { i: 'watchlist-1', x: 0, y: 0, w: 3, h: 16 },
-  { i: 'chart-1', x: 3, y: 0, w: 4, h: 16 },
-  { i: 'orderbook-1', x: 7, y: 0, w: 3, h: 16 },
-  { i: 'tape-1', x: 10, y: 0, w: 2, h: 16 },
+  { i: 'ct-watchlist-1', x: 0, y: 0, w: 3, h: 16 },
+  { i: 'ct-chart-1', x: 3, y: 0, w: 4, h: 16 },
+  { i: 'ct-orderbook-1', x: 7, y: 0, w: 3, h: 16 },
+  { i: 'ct-tape-1', x: 10, y: 0, w: 2, h: 16 },
   // Row 2 — 订单流 (12 cols)
-  { i: 'footprint-1', x: 0, y: 16, w: 7, h: 15 },
-  { i: 'ai-1', x: 7, y: 16, w: 5, h: 15 },
+  { i: 'ct-footprint-1', x: 0, y: 16, w: 7, h: 15 },
+  { i: 'ct-ai-1', x: 7, y: 16, w: 5, h: 15 },
   // Row 3 — 深度/筛选 (12 cols)
-  { i: 'liquidity-1', x: 0, y: 31, w: 7, h: 14 },
-  { i: 'screener-1', x: 7, y: 31, w: 5, h: 14 },
+  { i: 'ct-liquidity-1', x: 0, y: 31, w: 7, h: 14 },
+  { i: 'ct-screener-1', x: 7, y: 31, w: 5, h: 14 },
   // Row 4 — 概览 (12 cols)
-  { i: 'heatmap-1', x: 0, y: 45, w: 4, h: 9 },
-  { i: 'news-1', x: 4, y: 45, w: 4, h: 9 },
-  { i: 'options-1', x: 8, y: 45, w: 4, h: 10 },
+  { i: 'ct-heatmap-1', x: 0, y: 45, w: 4, h: 9 },
+  { i: 'ct-news-1', x: 4, y: 45, w: 4, h: 9 },
+  { i: 'ct-options-1', x: 8, y: 45, w: 4, h: 10 },
   // Row 5 — 交易/预测/告警 (12 cols)
-  { i: 'order-1', x: 0, y: 55, w: 4, h: 10 },
-  { i: 'prediction-1', x: 4, y: 55, w: 4, h: 10 },
-  { i: 'alerts-1', x: 8, y: 55, w: 4, h: 10 },
+  { i: 'ct-order-1', x: 0, y: 55, w: 4, h: 10 },
+  { i: 'ct-prediction-1', x: 4, y: 55, w: 4, h: 10 },
+  { i: 'ct-alerts-1', x: 8, y: 55, w: 4, h: 10 },
 ]
 
 // 工作区：一个 = 一份独立的面板集合 + 布局，可在顶部 tab 间切换（参考 ATAS）
+// v2 存档形状：layout（RGL，键 = containerId）+ containers（tab 栈）+ panels（PanelInstance，含 containerId/group/config）
 export type Workspace = {
   id: string
   name: string
   panels: PanelInstance[]
+  containers: ContainerState[]
   layout: Layout
   /** 市场宇宙：决定自选股面板 / 命令行代码搜索可见的标的范围；旧存档无此字段时按 'all' 处理 */
   universe?: import('@/lib/market-data').MarketUniverse
@@ -156,13 +170,15 @@ export type Workspace = {
 export function Dashboard({
   ctx,
   panels,
-  setPanels,
+  containers,
+  setWorkspace,
   layout,
   onLayoutChange,
 }: {
   ctx: PanelContext
   panels: PanelInstance[]
-  setPanels: (updater: (prev: PanelInstance[]) => PanelInstance[]) => void
+  containers: ContainerState[]
+  setWorkspace: (updater: (prev: TransitionableWorkspace) => TransitionableWorkspace) => void
   layout: Layout
   onLayoutChange: (layout: Layout) => void
 }) {
@@ -170,19 +186,31 @@ export function Dashboard({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
+  // layout 现在按 containerId（不是面板 id）编排：容器的默认尺寸取自其激活 tab 的面板 meta
   const layoutWithMeta = useMemo<Layout>(() => {
-    return panels.map((p) => {
-      const meta = PANEL_META[p.type]
-      const existing = layout.find((l) => l.i === p.id)
-      const base: LayoutItem =
-        existing ?? { i: p.id, x: 0, y: Infinity, w: meta.w, h: meta.h }
+    return containers.map((c) => {
+      const activeInstance = panels.find((p) => p.id === c.activeId) ?? panels.find((p) => c.memberIds.includes(p.id))
+      const meta = activeInstance ? PANEL_META[activeInstance.type] : { w: 4, h: 12, minW: 3, minH: 6 }
+      const existing = layout.find((l) => l.i === c.id)
+      const base: LayoutItem = existing ?? { i: c.id, x: 0, y: Infinity, w: meta.w, h: meta.h }
       return { ...base, minW: meta.minW, minH: meta.minH }
     })
-  }, [panels, layout])
+  }, [containers, panels, layout])
 
-  function removePanel(id: string) {
-    // 只从可见列表移除，layout 位置保留——下次同 id 面板重新显示时自动复用原位置
-    setPanels((prev) => prev.filter((p) => p.id !== id))
+  function closeTab(instanceId: string) {
+    setWorkspace((prev) => closeInstance(prev, instanceId))
+  }
+  function setActiveTabFor(containerId: string, instanceId: string) {
+    setWorkspace((prev) => setActiveTab(prev, containerId, instanceId))
+  }
+  function addTabTo(containerId: string, type: PanelType) {
+    setWorkspace((prev) => addInstanceAsTab(prev, type, containerId).workspace)
+  }
+  function moveTab(instanceId: string, targetContainerId: string) {
+    setWorkspace((prev) => moveInstanceToContainer(prev, instanceId, targetContainerId))
+  }
+  function splitTab(instanceId: string) {
+    setWorkspace((prev) => splitInstanceToNewContainer(prev, instanceId))
   }
 
   if (!mounted) {
@@ -193,7 +221,7 @@ export function Dashboard({
     )
   }
 
-  if (panels.length === 0) {
+  if (containers.length === 0) {
     return (
       <div className="ws-empty" role="status">
         <md-icon className="ws-empty-icon" aria-hidden="true">
@@ -224,16 +252,23 @@ export function Dashboard({
       compactType="vertical"
       resizeHandles={['se']}
     >
-      {panels.map((p) => {
-        const lane = PANEL_META[p.type].lane
+      {containers.map((c) => {
+        const memberInstances = c.memberIds
+          .map((id) => panels.find((p) => p.id === id))
+          .filter((p): p is PanelInstance => p != null)
         return (
-          <div key={p.id} className="grid-panel">
-            <ErrorBoundary label={PANEL_META[p.type].label}>
-              {renderPanel(p, ctx, () => removePanel(p.id))}
-            </ErrorBoundary>
-            <span className="kd-lane-badge num" aria-hidden="true">
-              {lane.tier} · {lane.transport} · {lane.mode}
-            </span>
+          <div key={c.id} className="grid-panel">
+            <PanelContainer
+              container={c}
+              instances={memberInstances}
+              allContainers={containers}
+              ctx={ctx}
+              onSetActiveTab={setActiveTabFor}
+              onCloseTab={closeTab}
+              onAddTab={addTabTo}
+              onMoveTab={moveTab}
+              onSplitTab={splitTab}
+            />
           </div>
         )
       })}
