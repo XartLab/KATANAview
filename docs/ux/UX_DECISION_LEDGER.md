@@ -1,0 +1,131 @@
+# UX Decision Ledger（用户裁定台账）
+
+用户是 domain oracle,不是全职 QA。**裁过的事不再问**——本文件是唯一权威记录。新会话/新
+agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成 X",除非用户主动提起。
+
+## 使用规则
+
+- 每条决策格式:**Decision** / **Reason** / **Locked by**(日期)/ **Impacted files** / **Do not
+  change unless**(解锁条件)。
+- 决策只能"新增"或"追加变更记录",不做静默覆盖——若某条决策被后续会话推翻,原条目保留、
+  标注 `[SUPERSEDED by <新条目锚点>]`,新条目单独成条。
+- 回路(见 issue #10 §9,写入行为规则顶层):
+  1. 专业默认值(参照 `docs/ux/atas-capture/*.md` + `lib/interactionTokens.ts`)先落地
+  2. 截图/录屏证据(soak-qa 或 tests/visual 断言）
+  3. 用户四选一反馈:**能用 / 太吵 / 不像 ATAS / 密度不够** + 一句"最烦的是__"
+  4. 更新对应 token/schema + 在本文件新增一条锁定记录
+
+---
+
+## 决策条目
+
+### D-001：Fixture 播放不得伪装为 Live
+
+- **Decision**：任何面板在 `FIXTURE PLAYBACK` 模式下，StatusBar/徽章必须明示当前数据源为
+  fixture 回放，不存在任何交互路径可以隐藏或关闭该徽章。
+- **Reason**：Evidence-first 产品红线——用户是真实资金决策者，任何"看起来像实盘"的界面都构成
+  误导风险。P0/P1 阶段无真实数据源，必须显式区分。
+- **Locked by**：2026-07-03（e316f09 起 docs/atas-reference 骨架 + kd-feed 首版）
+- **Impacted files**：`lib/kd-feed.ts`（`FeedStatus.mode`）、`components/terminal/source-status-bar.tsx`、
+  全部订单流面板的 header badge
+- **Do not change unless**：产品明确进入 S1（真实数据源接入）阶段，且用户书面确认徽章切换规则
+
+### D-002：交易默认锁定（P0/P1 无真实交易）
+
+- **Decision**：`tradingLockedByDefault: true`——所有交易类控件（Flatten/Reverse/Cancel
+  All/下单点击）默认锁定，点击一律触发"演示模式：交易已锁定"提示，不执行任何真实/模拟动作
+  的副作用（P0 阶段连 PAPER 模拟成交都不接，只做 UI 结构预留）。
+- **Reason**：P0/P1 禁止真钱交易是产品红线（见 issue #10 Hard Context）；AI 不可执行真实交易
+  是 Evidence/PAPER 边界的核心约束（见仓根 CONTEXT.md）。
+- **Locked by**：2026-07-03（docs/atas-reference/dom-ladder.md 状态模型章节首次书面化）
+- **Impacted files**：`lib/interactionTokens.ts`（`safety.tradingLockedByDefault`）、
+  `lib/dom-columns.ts`（`requiresTrading` 列的渲染约束）、`components/terminal/panels/positions-orders.tsx`
+- **Do not change unless**：产品明确进入允许模拟/真实成交阶段，且有独立的风控/合规评审记录
+
+### D-003：气泡 TTL + 数量上限（防糊屏）
+
+- **Decision**：大单气泡渲染遵守硬上限——`maxBubblesPerBar: 3`（每 bar 最多画 3 个）、
+  `maxTickBubbles: 120`（全局保留上限，`engine.ts` 内部按 `PRINTS_CAP` 更保守地取 90）、
+  `tickBubbleTtlMs: 900`、`largeTradeMinNotional: 300`（低于此手数不算"大单"，不渲染气泡）。
+- **Reason**：真实回归（commit `3809eda`）——气泡按旧上限（240 保留 / 无每 bar 上限）累积，
+  30 分钟 soak 后糊满全图，78 秒时截图正常掩盖了问题。上限值来自该 commit 的实测调参
+  （150→300 阈值、240→90 保留量），不是凭空定的"专业默认值"。
+- **Locked by**：2026-07-03（commit `3809eda`，本 issue 落地为 token 时原样迁移，未二次调参）
+- **Impacted files**：`lib/interactionTokens.ts`（`visibility.*`）、
+  `components/terminal/orderflow-chart/engine.ts`（`BUBBLE_MIN_SIZE`/`BUBBLES_PER_BAR`/`PRINTS_CAP`
+  现从 token 读取）
+- **Do not change unless**：新一轮 soak-qa/tests/visual 证据显示当前上限仍然糊屏或过于稀疏，
+  用户给出"气泡糊屏"或"气泡太少看不清大单"反馈后调整并在此追加记录
+
+### D-004：涨跌色恒由主题定义，严禁硬编码
+
+- **Decision**：涨=`--term-up`，跌=`--term-down`。红绿语义由主题 CSS 变量决定，任何 canvas
+  引擎/组件都不得写死红绿 hex/rgb 字面量作为最终呈现色（默认/兜底占位值除外，且兜底值必须
+  在消费方被主题变量覆盖，不能是唯一色源）。
+- **Reason**：用户多次强调的产品铁律（见 `orderflow-chart.tsx` 的 `applyTheme()` 实现、
+  `footprint.tsx` 的 `readTheme()` 实现）；涨跌色映射可能因市场/地区惯例不同（如美股 vs A股
+  红绿颠倒），写死会导致主题切换失效。
+- **Locked by**：2026-07-03（`orderflow-chart.tsx`/`footprint.tsx` 首次实现 `readTheme()`/
+  `applyTheme()` 模式时确立，本 issue 书面化为台账条目）
+- **Impacted files**：`components/terminal/orderflow-chart/engine.ts`（`EngineTheme` 默认值仅为
+  挂载前占位，见文件内注释）、`components/terminal/panels/footprint.tsx`、
+  `components/terminal/panels/tape.tsx`、`components/terminal/panels/liquidity-heatmap.tsx`
+- **Do not change unless**：产品引入多套色彩语义方案（如可切换"美式/陆式"配色）且用户明确要求
+
+### D-005：kd-feed 是价格基准的唯一真源——面板/引擎不得另起随机游走
+
+- **Decision**：任一 symbol 的"当前价格"必须只有一个权威来源：`lib/kd-feed.ts` 内部
+  `SymbolState.mid`。所有消费方（DOM 阶梯价格锚点、流动性热力图价格轴、逐笔成交价、
+  持仓浮盈亏现价）必须从 kd-feed 的 lane frame 读取该值（`DomFrame.mid` /
+  `LiquidityFrame.mid` / `QuoteFrame.price`），不得使用面板 props 里独立传入、由另一条
+  随机游走驱动的 `Quote.price`（该值由 `components/terminal/terminal.tsx` 的
+  `tickQuote`/`setInterval` 驱动，服务于 watchlist/K 线展示，与 kd-feed 内部状态是两套独立
+  时钟）。
+- **Reason**：真机 QA 实锤（2026-07-06）——AAPL 在 DOM/K线显示 ~228-229，但 tape/footprint/
+  POC 锚死在 ~226.1x（昨收附近），价差恒定不收敛；进一步排查发现 BTC-USDT 持仓现价冻结在
+  入场 mark 不动。根因有三层，均已修复：
+  1. `seedBasePrice()` 用 `prevClose` 播种而非 `price`（两套系统种子不同起点）
+  2. `order-book.tsx`/`liquidity-heatmap.tsx` 的 UI 渲染锚定 `quote.price`（独立随机游走）
+     而非 kd-feed lane frame 的 `mid`（真实共享状态）
+  3. `quote` lane 本身不自驱动——`st.mid` 此前只在 `tickTape` 内部被动更新，若某 symbol
+     只有 `quote` lane 订阅者（如 positions-orders.tsx 的持仓浮盈亏订阅，从不订阅 `tape`/
+     `dom`），该 symbol 的价格永久冻结在种子值（`ensureMidAdvanced` 修复，去重用
+     `status.seq`，保证无论谁先触发都只推进一次）
+- **Locked by**：2026-07-06（本 issue 会话内修复并验证：`tests/visual/dom-ladder-density.test.ts`
+  含 5 条断言，验证过修复前会失败/修复后通过）
+- **Impacted files**：`lib/kd-feed.ts`（`seedBasePrice`/`ensureMidAdvanced`/`tickQuote`/
+  `tickTape`/`tickLiquidity`）、`components/terminal/panels/order-book.tsx`、
+  `components/terminal/panels/liquidity-heatmap.tsx`
+- **Do not change unless**：S1 真实数据源接入阶段——彼时 kd-feed 的 lane 生成器整体替换为
+  WS 帧解码，本条决策的"唯一真源"语义应延续到真实数据的单一订阅入口，不应重新引入并行的
+  客户端本地随机游走
+- **遗留**（未在本条修复范围内，已 spawn_task 追踪）：`lib/paper-broker.ts` 的
+  `quoteBasePrice()` 仍用 `prevClose` 播种 PAPER 持仓入场价，与 kd-feed 修复后的 `price`
+  基准不一致，会在首次 live tick 时产生一次性价格跳变（非本 issue 范围，paper-broker.ts
+  归另一 agent）
+
+### D-006：'liquidity' lane 需要自己的推进计数器，不可借用 'dom' lane 的 step
+
+- **Decision**：`tickLiquidity` 使用独立的 `SymbolState.liquidityStep` 字段推进随机种子，
+  不复用 `SymbolState.step`（后者只由 `tickDom` 递增）。
+- **Reason**：真机等价场景复现（tests/visual）——若某 symbol 只订阅 `'liquidity'` lane 而不
+  同时订阅 `'dom'` lane（完全合理的使用场景：只开流动性热力图面板），`st.step` 永远为
+  0，`walkOrderBook` 每 tick 拿到完全相同的 seed，导致挂单量以完全相同的乘法因子逐 tick
+  复合增长，长时间快进后数值溢出到 `Infinity`（tests/visual/heatmap-ringbuffer.test.ts
+  30 分钟等效快进断言曾捕获此问题）。
+- **Locked by**：2026-07-06（本 issue 会话内发现并修复）
+- **Impacted files**：`lib/kd-feed.ts`（`SymbolState.liquidityStep`/`tickLiquidity`）
+- **Do not change unless**：架构层面改为所有 lane 共享统一的 tick 计数器（需重新审视是否会
+  引入新的确定性/去重问题）
+
+---
+
+## 决策快查表（token 层面速查）
+
+| 用户反馈关键词 | 对应 token 路径 | 相关决策 |
+|---|---|---|
+| "DOM 太跳" | `motion.domLevelMoveMs` | — |
+| "气泡糊屏" | `visibility.maxTickBubbles` / `visibility.tickBubbleTtlMs` / `visibility.largeTradeMinNotional` | D-003 |
+| "太网页了" | `density.*` / `motion.*` | — |
+| "价格对不上"/"两个面板价格不一样" | 不是 token 问题，检查是否绕开了 kd-feed 共享状态 | D-005 |
+| "持仓价格不动了" | 检查该 symbol 是否只订阅了不自驱动 mid 的 lane | D-005/D-006 |

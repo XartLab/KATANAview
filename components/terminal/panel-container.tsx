@@ -3,7 +3,7 @@
 // PanelContainer（Tab 组容器）：RGL 的每个 item 对应一个此组件的实例。
 // 容器带一行高 tab 条，内堆叠若干 PanelInstance；同一时刻只渲染 activeId 指向的那个实例。
 // v1 tab 操作走菜单（面板菜单/tab context）：本格新增 tab / 移到其他容器 / 拆出新容器。
-// 自由拖拽停靠手感后置（deferred，见 docs/atas-reference/workspace-layout.md 第 7 节）。
+// 自由拖拽停靠手感后置（deferred，见 docs/ux/atas-capture/workspace-layout.md 第 7 节）。
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
