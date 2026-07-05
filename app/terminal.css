@@ -766,6 +766,69 @@
   --md-icon-size: 16px;
 }
 
+/* 联动组徽章（issue #7）：面板头部的组色点 + 当前品种，挂在 tabbar 右侧（"+"新增按钮之后）。
+   只对 quoteBound:true 的面板类型渲染（见 panel-container.tsx activeIsQuoteBound）。 */
+.pc-group-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 6px 2px 0;
+  flex-shrink: 0;
+}
+
+.pc-group-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pc-group-dot-a {
+  background: var(--link-group-a);
+  border-color: var(--link-group-a);
+}
+
+.pc-group-dot-b {
+  background: var(--link-group-b);
+  border-color: var(--link-group-b);
+}
+
+.pc-group-dot-c {
+  background: var(--link-group-c);
+  border-color: var(--link-group-c);
+}
+
+.pc-group-dot-d {
+  background: var(--link-group-d);
+  border-color: var(--link-group-d);
+}
+
+.pc-group-dot-independent {
+  background: transparent;
+  border-color: var(--md-sys-color-outline);
+}
+
+.pc-group-symbol {
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 0 2px;
+  cursor: pointer;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.pc-group-symbol:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-primary);
+}
+
 /* tab 菜单 / 新增 tab 菜单：portal 到 document.body 的悬浮层（见 panel-container.tsx AnchoredPopover 注释——
    容器的 .grid-panel 设了 overflow:hidden，就地渲染在矮容器里会被裁切，故用 portal 逃逸），
    复用 panel-toggle-menu 的视觉语言。.pc-popover 是 portal 外层（AnchoredPopover 内联定位 top/left），
