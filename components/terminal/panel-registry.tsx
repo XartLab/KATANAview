@@ -19,6 +19,7 @@ import { OPTION_CHAIN_SPEC } from './panels/option-chain'
 import { AI_ANALYSIS_SPEC } from './panels/ai-analysis'
 import { PREDICTION_MARKETS_SPEC } from './panels/prediction-markets'
 import { POSITIONS_ORDERS_SPEC } from './panels/positions-orders'
+import { TRADE_TICKET_SPEC } from './panels/trade-ticket'
 import { ALERTS_SPEC } from './panels/alerts'
 import { HEATMAP_SPEC } from './panels/heatmap'
 import { TV_TERMINAL_SPEC } from './panels/tv-terminal'
@@ -61,6 +62,7 @@ export const PANEL_SPECS = [
   AI_ANALYSIS_SPEC,
   PREDICTION_MARKETS_SPEC,
   POSITIONS_ORDERS_SPEC,
+  TRADE_TICKET_SPEC,
   ALERTS_SPEC,
   HEATMAP_SPEC,
   TV_TERMINAL_SPEC,
