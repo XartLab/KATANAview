@@ -3,15 +3,25 @@
 // 面板禁止自带 setInterval —— 一律 subscribeLane / subscribeOrderflowSummary 订阅本模块。
 // 全局状态（seq / clock / quality）供 SourceStatusBar 与 Evidence 面板消费。
 // S1 换真源时：mode 变 'kd-core LIVE'，lane 生成器换成 WS 帧解码，订阅面 API 不变。
+//
+// ReplayControlBar 挂钟（issue #18）：mode 新增 'REPLAY' 分支——回放态下 StatusBar 必须显示
+// REPLAY，绝不能伪装成 FIXTURE PLAYBACK（同为 fixture 数据源，但"回看历史"与"正常直播 fixture"
+// 是两种不同状态，语义对齐 docs/ux/atas-capture/hotkeys-riskgate.md 状态模型的 replay 行）。
+// playing 字段供 ReplayControlBar 播放/暂停按钮与 useHotkeys 的 replay.toggle 消费；退出回放
+// （exitReplay）必须把 mode/playing 完全还原到进入前的 FIXTURE PLAYBACK 状态，不留残留。
 
 export type FeedQuality = 'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
 
 export type FeedStatus = {
-  mode: 'FIXTURE PLAYBACK'
+  mode: 'FIXTURE PLAYBACK' | 'REPLAY'
   protocol: 'kd-protocol v0'
   seq: number
   clock: number // 回放速率倍数
   quality: FeedQuality
+  /** 是否处于 replay 态（mode==='REPLAY' 的布尔镜像，供不想比对字符串的调用方直接用） */
+  replay: boolean
+  /** replay 态下的播放/暂停；非 replay 态恒为 true（fixture 直播不存在"暂停"概念） */
+  playing: boolean
 }
 
 export type FeedLane = 'dom' | 'tape' | 'footprint' | 'liquidity' | 'quote'
@@ -38,6 +48,8 @@ const status: FeedStatus = {
   seq: 0,
   clock: 1.0,
   quality: 'FIXTURE',
+  replay: false,
+  playing: true,
 }
 
 const statusSubs = new Set<(s: FeedStatus) => void>()
@@ -126,8 +138,18 @@ function tick() {
   }
 }
 
+/**
+ * 启动/复用底层 tick 定时器——replay 态下且当前暂停（!status.playing）时拒绝启动。
+ * 这是 issue #18 修复的一个关键回归：subscribeLane/subscribeFeedStatus/subscribeOrderflowSummary
+ * 三个冻结签名的订阅函数每次都无条件调用 ensureLoop()（面板挂载/重挂载/新增订阅都会触发），
+ * 若 ensureLoop 只判断 `timer !== null` 就放行启动，pauseReplay() 清掉的定时器会被任何一次
+ * 面板重渲染的订阅副作用悄悄重新拉起——外部表现为"点了暂停，SEQ 还在自己涨"。
+ * enterReplay/playReplay/pauseReplay 仍是唯一改变 status.playing 的入口，本函数只负责
+ * "是否允许开定时器"这一层判断，不重复维护第二份播放状态。
+ */
 function ensureLoop() {
   if (timer !== null || typeof window === 'undefined') return
+  if (status.replay && !status.playing) return
   timer = setInterval(tick, BASE_INTERVAL_MS / status.clock)
 }
 
@@ -201,6 +223,97 @@ export function setClockSpeed(x: number) {
     timer = null
     ensureLoop()
   }
+}
+
+/* ---------- ReplayControlBar 挂钟接口（issue #18） ----------
+ * 单一主时钟原则：本节不建第二个 setInterval/时钟源——播放/暂停直接停开同一个 tick() 定时器，
+ * 步进/快进到 seq 直接同步调用 tick()（与 advanceFixtureClock 同一手法：tick() 本身不关心
+ * 时间来自哪里，lane 生成器读 fixtureNow()，注入态下确定性、生产态下退化为真实 Date.now()）。
+ * 全部热面板订阅的仍是同一份 laneSubs/statusSubs，回放事件因此天然走同一条 lane 管线，
+ * 面板零改动——满足 issue #18"回放事件进同一 lane 管线"的验收前提。
+ */
+
+/** 进入回放态前的 mode 快照，供 exitReplay 精确还原（当前只有两个 mode 值，但显式记录更稳健） */
+let modeBeforeReplay: FeedStatus['mode'] = 'FIXTURE PLAYBACK'
+
+/**
+ * 进入 replay 态：StatusBar 立即切换显示 REPLAY，不伪装成 live/FIXTURE PLAYBACK。
+ * 默认进入即暂停（playing:false）——回放是"用户主动翻看历史"的动作，不应该一进入就自己跑起来。
+ */
+export function enterReplay(): void {
+  if (status.replay) return
+  modeBeforeReplay = status.mode
+  status.mode = 'REPLAY'
+  status.replay = true
+  status.playing = false
+  if (timer !== null) {
+    clearInterval(timer)
+    timer = null
+  }
+  notifyStatus()
+}
+
+/** 退出回放：完全还原到进入前的状态（mode/replay/playing），不留 REPLAY 残留——验收标准"恢复 live-fixture 无残留" */
+export function exitReplay(): void {
+  if (!status.replay) return
+  status.mode = modeBeforeReplay
+  status.replay = false
+  status.playing = true
+  notifyStatus()
+  ensureLoop()
+}
+
+/** 播放：仅在 replay 态下有意义；非 replay 态是 no-op（fixture 直播不存在"暂停"概念） */
+export function playReplay(): void {
+  if (!status.replay || status.playing) return
+  status.playing = true
+  notifyStatus()
+  ensureLoop()
+}
+
+/** 暂停：停掉底层 tick 定时器，seq 冻结在当前位置，全部订阅方停止收帧直到 playReplay/step */
+export function pauseReplay(): void {
+  if (!status.replay || !status.playing) return
+  status.playing = false
+  if (timer !== null) {
+    clearInterval(timer)
+    timer = null
+  }
+  notifyStatus()
+}
+
+/** 播放/暂停切换（回放态热键 replay.toggle 消费）；非 replay 态是 no-op */
+export function toggleReplayPlaying(): void {
+  if (!status.replay) return
+  if (status.playing) pauseReplay()
+  else playReplay()
+}
+
+/**
+ * 步进 N 个 tick（默认 1）：无论当前是否在播放都可调用，同步推进 seq 并广播新帧——
+ * 用于"暂停时点一下步进"这种逐帧检视操作。steps<=0 视为 no-op。
+ */
+export function stepReplay(steps = 1): void {
+  if (!status.replay || steps <= 0) return
+  for (let i = 0; i < steps; i++) tick()
+}
+
+/**
+ * 快进/快退到目标 seq：同步调用 tick() 差值次数，不经过 setInterval——与 advanceFixtureClock
+ * 共享"同步跑多个 tick"的手法，唯一区别是这里以目标 seq 而非步数为参数，更贴近 ReplayControlBar
+ * "拖进度条到某个 seq"的 UI 语义。target<=当前 seq 或 target 非正整数时是 no-op（kd-protocol v0
+ * 的 seq 只能单调递增，回退到更早的 seq 需要 resetFixtureState 后重新播放，不在本函数职责内）。
+ */
+export function seekReplayToSeq(target: number): void {
+  if (!status.replay) return
+  if (!Number.isFinite(target) || target <= status.seq) return
+  const steps = Math.floor(target - status.seq)
+  for (let i = 0; i < steps; i++) tick()
+}
+
+/** 广播当前 status 快照给全部订阅方，不推进 seq（enterReplay/exitReplay/playReplay/pauseReplay 复用） */
+function notifyStatus(): void {
+  for (const cb of statusSubs) cb({ ...status })
 }
 
 /* ---------- 生成面（kd-feed 内部实现挂载点,由 lane 实现方填充） ---------- */
