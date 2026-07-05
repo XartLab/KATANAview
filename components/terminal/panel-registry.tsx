@@ -47,6 +47,8 @@ import { VBT_MAE_MFE_SPEC } from './panels/vbt-maemfe'
 import { EVIDENCE_COMPACT_SPEC } from './panels/evidence-compact'
 import { FLOW_SUMMARY_SPEC } from './panels/flow-summary'
 import { ORDERFLOW_CHART_SPEC } from './panels/orderflow-chart'
+import { HOTKEY_CENTER_SPEC } from './panels/hotkey-center'
+import { HotkeyRegistry } from '@/lib/hotkey-registry'
 
 // 全部面板清单（PanelSpec）数组——顺序与迁移前 PANEL_META / renderPanel 一致，纯为方便 diff 审阅
 export const PANEL_SPECS = [
@@ -90,6 +92,7 @@ export const PANEL_SPECS = [
   EVIDENCE_COMPACT_SPEC,
   FLOW_SUMMARY_SPEC,
   ORDERFLOW_CHART_SPEC,
+  HOTKEY_CENTER_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
@@ -130,6 +133,10 @@ export type PanelContext = {
   predictions: PredictionMarket[]
   selectedQuote: Quote
   onSelect: (s: string) => void
+  /** HotkeyRegistry 当前快照（issue #20），仅热键中心面板消费；其余面板不感知本字段是否存在 */
+  hotkeyRegistry?: HotkeyRegistry
+  /** 热键中心面板"修改键位"提交回调；未传入时面板退化为只读展示 */
+  onRebindHotkey?: (id: string, newKey: string | null) => void
 }
 
 // ---------- 推导 4：渲染查找 ----------
@@ -150,6 +157,13 @@ const CUSTOM_PROPS: Partial<
   screener: (ctx, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, onClose) => ({ markets: ctx.predictions, onClose }),
   heatmap: (ctx, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  // hotkeys 面板理论上总有 ctx.hotkeyRegistry（terminal.tsx 持有并传入）；字段设为 optional
+  // 只是为了不强迫其余 39 个面板的调用方都感知这个新字段，这里兜底一个空注册表防止渲染崩溃。
+  hotkeys: (ctx, onClose) => ({
+    registry: ctx.hotkeyRegistry ?? HotkeyRegistry.empty(),
+    onRebind: ctx.onRebindHotkey,
+    onClose,
+  }),
 }
 
 function defaultProps(

@@ -2918,3 +2918,181 @@
   color: var(--md-sys-color-error);
   flex-shrink: 0;
 }
+
+/* ---------- 热键中心 Hotkey Center（issue #20） ---------- */
+
+.hotkey-center-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.hotkey-center-toolbar {
+  padding: 0 8px;
+}
+
+.hotkey-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-size: 12px;
+}
+
+.hotkey-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.hotkey-tab {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hotkey-tab.is-active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
+.hotkey-conflict-banner,
+.hotkey-conflict-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-error);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  font-size: 11px;
+}
+
+.hotkey-conflict-banner md-icon,
+.hotkey-conflict-notice md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+  flex-shrink: 0;
+}
+
+.hotkey-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px 8px;
+}
+
+.hotkey-row {
+  display: grid;
+  grid-template-columns: 96px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.hotkey-row:nth-child(odd) {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.hotkey-row.is-conflicted {
+  border-color: var(--md-sys-color-error);
+}
+
+.hotkey-row-category {
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hotkey-row-label {
+  color: var(--md-sys-color-on-surface);
+}
+
+.hotkey-row-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+}
+
+.hotkey-row-key.is-unbound {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.hotkey-row-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.hotkey-row-edit-btn md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+}
+
+.hotkey-edit-inline {
+  grid-column: 3 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hotkey-edit-input {
+  width: 90px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+}
+
+.hotkey-edit-save,
+.hotkey-edit-cancel {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hotkey-empty {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+}
