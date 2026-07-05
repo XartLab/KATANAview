@@ -107,12 +107,20 @@ describe('panel-registry completeness', () => {
     }
   })
 
-  it('every spec has a component, commands array, and empty settings (this slice)', () => {
+  // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx
+  // CHART_SETTINGS 注释）——39 个其余面板本片行为不变，仍断言 settings:[]。
+  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart'])
+
+  it('every spec has a component, commands array, and empty settings except issue #19 pilot panels', () => {
     for (const spec of PANEL_SPECS) {
       expect(spec.component, `${spec.type}.component`).toBeDefined()
       expect(Array.isArray(spec.commands), `${spec.type}.commands`).toBe(true)
       expect(spec.commands.length, `${spec.type}.commands should be non-empty`).toBeGreaterThan(0)
-      expect(spec.settings, `${spec.type}.settings`).toEqual([])
+      if (EXPECTED_NON_EMPTY_SETTINGS.has(spec.type)) {
+        expect(spec.settings.length, `${spec.type}.settings should be non-empty`).toBeGreaterThan(0)
+      } else {
+        expect(spec.settings, `${spec.type}.settings`).toEqual([])
+      }
     }
   })
 

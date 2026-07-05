@@ -254,3 +254,21 @@ export function splitInstanceToNewContainer<W extends TransitionableWorkspace>(
 
   return { ...ws, panels: nextPanels, containers: nextContainers, layout: nextLayout }
 }
+
+/**
+ * 更新一个面板实例的 config（issue #19 设置抽屉消费）：整体替换该实例的 config 字段，
+ * 随工作区持久化（PanelInstance.config 本身已在存档 schema 里，见 issue #6）。
+ * 不存在的 instanceId 是安全 no-op（防御性，正常路径下调用方总是传当前渲染中的实例 id）。
+ */
+export function updateInstanceConfig<W extends TransitionableWorkspace>(
+  ws: W,
+  instanceId: string,
+  config: Record<string, unknown>,
+): W {
+  const exists = ws.panels.some((p) => p.id === instanceId)
+  if (!exists) return ws
+  return {
+    ...ws,
+    panels: ws.panels.map((p) => (p.id === instanceId ? { ...p, config } : p)),
+  }
+}

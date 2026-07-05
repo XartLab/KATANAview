@@ -11,6 +11,7 @@ import {
   moveInstanceToContainer,
   setActiveTab,
   splitInstanceToNewContainer,
+  updateInstanceConfig,
   type TransitionableWorkspace,
 } from './workspace-transitions'
 
@@ -212,6 +213,9 @@ export function Dashboard({
   function splitTab(instanceId: string) {
     setWorkspace((prev) => splitInstanceToNewContainer(prev, instanceId))
   }
+  function changeConfig(instanceId: string, config: Record<string, unknown>) {
+    setWorkspace((prev) => updateInstanceConfig(prev, instanceId, config))
+  }
 
   if (!mounted) {
     return (
@@ -269,6 +273,7 @@ export function Dashboard({
               onAddTab={addTabTo}
               onMoveTab={moveTab}
               onSplitTab={splitTab}
+              onConfigChange={changeConfig}
             />
           </div>
         )

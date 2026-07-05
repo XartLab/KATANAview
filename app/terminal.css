@@ -598,6 +598,34 @@
   --md-icon-size: 18px;
 }
 
+/* 面板设置齿轮（issue #19）：视觉与 .panel-close 一致，放在 headerExtra 槽位（onClose 按钮之前） */
+.panel-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.panel-settings-btn:hover,
+.panel-settings-btn.active {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-primary);
+}
+
+.panel-settings-btn md-icon {
+  color: inherit;
+  font-size: 18px;
+  --md-icon-size: 18px;
+}
+
 .panel-body {
   flex: 1;
   min-height: 0;
@@ -812,6 +840,138 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* SettingsDrawer（issue #19）：K线面板指标目录 + 每指标参数表单，同 .pc-tab-menu-inner 的视觉语言 */
+.settings-drawer {
+  z-index: 30;
+  width: 260px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-drawer-title {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.settings-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.settings-field input[type='number'],
+.settings-field select {
+  width: 96px;
+  padding: 3px 6px;
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 12px;
+}
+
+.settings-field-flag {
+  justify-content: flex-start;
+}
+
+/* 指标目录选择器（IndicatorCatalogPanel）：分类下拉 + 添加按钮 */
+.indicator-catalog-add {
+  display: flex;
+  gap: 6px;
+}
+
+.indicator-catalog-add select {
+  flex: 1;
+  padding: 3px 6px;
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 12px;
+}
+
+.indicator-catalog-add button {
+  padding: 3px 10px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* 已挂载指标实例列表（IndicatorSettingsPanel）：每条一个折叠头 + 展开参数表单 */
+.indicator-instance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding-top: 8px;
+}
+
+.indicator-instance-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.indicator-instance-label {
+  flex: 1;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  text-align: left;
+  padding: 4px 0;
+  font-size: 12px;
+}
+
+.indicator-instance-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.indicator-instance-remove:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-error);
+}
+
+.indicator-instance-remove md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+  color: inherit;
+}
+
+.indicator-instance-params {
+  padding: 4px 0 4px 8px;
+  border-left: 2px solid var(--md-sys-color-outline-variant);
 }
 
 .pc-body .panel {

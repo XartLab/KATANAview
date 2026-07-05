@@ -162,11 +162,35 @@ function defaultProps(
 
 const SPEC_BY_TYPE = new Map<PanelType, PanelSpec>(PANEL_SPECS.map((spec) => [spec.type, spec]))
 
-export function renderPanel(panel: PanelInstance, ctx: PanelContext, onClose: () => void) {
+// config/onConfigChange（issue #19 设置抽屉消费）：只在 spec.settings 非空时才注入这两个 prop——
+// 39 个既有面板 settings:[] 保持零改动（不会突然收到用不到的 config prop）；'chart' 面板
+// （settings 非空，本片新增）会收到 config（默认 {}）与 onConfigChange 回调，自行决定怎么用。
+function withSettingsProps(
+  spec: PanelSpec,
+  panel: PanelInstance,
+  onConfigChange: ((config: Record<string, unknown>) => void) | undefined,
+  props: Record<string, unknown>,
+): Record<string, unknown> {
+  if (spec.settings.length === 0) return props
+  return { ...props, config: panel.config, onConfigChange }
+}
+
+export function renderPanel(
+  panel: PanelInstance,
+  ctx: PanelContext,
+  onClose: () => void,
+  onConfigChange?: (instanceId: string, config: Record<string, unknown>) => void,
+) {
   const spec = SPEC_BY_TYPE.get(panel.type)
   if (!spec) return null
   const propsFn = CUSTOM_PROPS[panel.type]
-  const props = propsFn ? propsFn(ctx, onClose) : defaultProps(spec, ctx, onClose)
+  const baseProps = propsFn ? propsFn(ctx, onClose) : defaultProps(spec, ctx, onClose)
+  const props = withSettingsProps(
+    spec,
+    panel,
+    onConfigChange ? (next) => onConfigChange(panel.id, next) : undefined,
+    baseProps,
+  )
   const Component = spec.component as ComponentType<Record<string, unknown>>
   return <Component {...props} />
 }

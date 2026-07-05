@@ -73,6 +73,7 @@ export function PanelContainer({
   onAddTab,
   onMoveTab,
   onSplitTab,
+  onConfigChange,
 }: {
   container: ContainerState
   /** 本容器内成员实例，按 memberIds 顺序展开（仅此容器的） */
@@ -88,6 +89,8 @@ export function PanelContainer({
   onAddTab: (containerId: string, type: PanelType) => void
   onMoveTab: (instanceId: string, targetContainerId: string) => void
   onSplitTab: (instanceId: string) => void
+  /** 面板设置抽屉写回（issue #19）：settings:[] 的面板永远不会调用它，可选 prop 保持向后兼容 */
+  onConfigChange?: (instanceId: string, config: Record<string, unknown>) => void
 }) {
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
@@ -165,7 +168,7 @@ export function PanelContainer({
       </div>
       <div className="pc-body">
         <ErrorBoundary label={activeMeta.label}>
-          {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id))}
+          {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
         </ErrorBoundary>
         <span className="kd-lane-badge num" aria-hidden="true">
           {activeMeta.lane.tier} · {activeMeta.lane.transport} · {activeMeta.lane.mode}
