@@ -119,8 +119,10 @@ describe('panel-registry completeness', () => {
   // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx
   // CHART_SETTINGS 注释）；issue #13 给 'footprint' 加了非空 settings（模式/POC/失衡设置，
   // 见 lib/footprint-modes.ts FOOTPRINT_FIELD_SPECS）；issue #15 给 'tape' 加了 Smart Tape
-  // 设置 schema（见 tape.tsx TAPE_SETTINGS）——其余面板本片行为不变，仍断言 settings:[]。
-  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint', 'tape'])
+  // 设置 schema（见 tape.tsx TAPE_SETTINGS）；issue #12 给 'orderbook'（DOM Ladder）加了
+  // General tab 四项标量（见 order-book.tsx DOM_GENERAL_SETTINGS 注释）
+  // ——其余面板本片行为不变，仍断言 settings:[]。
+  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint', 'tape', 'orderbook'])
 
   it('every spec has a component, commands array, and empty settings except issue #19/#13 pilot panels', () => {
     for (const spec of PANEL_SPECS) {
