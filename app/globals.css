@@ -63,6 +63,12 @@
   --term-chart-bg: transparent;
   --term-chart-text: #4f4539;
 
+  /* 联动组色点（issue #7，ATAS 惯例：🔴A 🔵B 🟢C 🟡D）；独立面板走 --md-sys-color-outline，不单列 token */
+  --link-group-a: #c62828;
+  --link-group-b: #1565c0;
+  --link-group-c: #2e7d32;
+  --link-group-d: #f9a825;
+
   /* Typefaces: monospace terminal typeface for every component token */
   --md-ref-typeface-brand: var(--font-roboto-mono), 'Roboto Mono', monospace;
   --md-ref-typeface-plain: var(--font-roboto-mono), 'Roboto Mono', monospace;
@@ -119,6 +125,12 @@
   --term-chart-grid: #3a342a;
   --term-chart-bg: transparent;
   --term-chart-text: #cbbfae;
+
+  /* 联动组色点（issue #7，ATAS 惯例：🔴A 🔵B 🟢C 🟡D），暗色底提亮以保持可辨度 */
+  --link-group-a: #ff5449;
+  --link-group-b: #5b9cff;
+  --link-group-c: #4ee38a;
+  --link-group-d: #ffd54f;
 }
 
 /*
@@ -179,6 +191,12 @@
   --term-chart-grid: #2a2e39;
   --term-chart-bg: transparent;
   --term-chart-text: #9598a1;
+
+  /* 联动组色点（issue #7）：TV 主题涨跌色已被"中国惯例"占用（红=涨），组色点保持 ATAS 原色不随涨跌惯例改义 */
+  --link-group-a: #ff6e6e;
+  --link-group-b: #5b9cff;
+  --link-group-c: #4ee38a;
+  --link-group-d: #ffd54f;
 }
 
 * {

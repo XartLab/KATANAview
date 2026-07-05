@@ -5,6 +5,7 @@ import RGL, { WidthProvider, type Layout, type LayoutItem } from 'react-grid-lay
 import { PANEL_META, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
 import { PanelContainer } from './panel-container'
 import type { ContainerState } from './panel-container-state'
+import { defaultGroupQuotes, type GroupQuoteMap } from './link-groups'
 import {
   addInstanceAsTab,
   closeInstance,
@@ -132,6 +133,10 @@ export const DEFAULT_CONTAINERS: ContainerState[] = DEFAULT_PANELS.map((p) => ({
   activeId: p.id,
 }))
 
+// 默认四组品种表（issue #7）：新工作区四组统一钉在默认标的上，terminal.tsx 挂载时会用真实
+// selectedQuote 覆盖一次（见 hydration effect），这里只是类型完整性意义上的占位初值。
+export const DEFAULT_GROUP_QUOTES: GroupQuoteMap = defaultGroupQuotes('AAPL')
+
 export const DEFAULT_LAYOUT: Layout = [
   // Row 1 — 行情工作区 (12 cols)
   { i: 'ct-watchlist-1', x: 0, y: 0, w: 3, h: 16 },
@@ -166,6 +171,9 @@ export type Workspace = {
   universe?: import('@/lib/market-data').MarketUniverse
   /** 显式绑定的 MarketCase id（见 lib/market-case.ts）；旧存档 undefined 时由 MarketCaseRibbon 按选中标的兜底推导 */
   caseId?: string
+  /** 联动组（A/B/C/D）当前品种表（issue #7）；旧存档缺此字段时按 terminal.tsx 水合逻辑用
+   *  当前选中标的补齐四组，语义上等价于"迁移前所有面板本就同看一个全局标的"。 */
+  groupQuotes?: GroupQuoteMap
 }
 
 export function Dashboard({
@@ -175,6 +183,9 @@ export function Dashboard({
   setWorkspace,
   layout,
   onLayoutChange,
+  onChangeGroup,
+  onSetGroupQuote,
+  onPinSymbol,
 }: {
   ctx: PanelContext
   panels: PanelInstance[]
@@ -182,6 +193,12 @@ export function Dashboard({
   setWorkspace: (updater: (prev: TransitionableWorkspace) => TransitionableWorkspace) => void
   layout: Layout
   onLayoutChange: (layout: Layout) => void
+  /** 面板头部组色点点击换组（issue #7） */
+  onChangeGroup: (instanceId: string, nextGroup: PanelInstance['group']) => void
+  /** 面板头部品种点击换品种：面板属于 A/B/C/D 组时，广播给整组 */
+  onSetGroupQuote: (group: 'A' | 'B' | 'C' | 'D', symbol: string) => void
+  /** 面板头部品种点击换品种：面板独立（group:null）时，只钉自己 */
+  onPinSymbol: (instanceId: string, symbol: string) => void
 }) {
   // react-grid-layout 依赖真实 DOM 宽度测量，SSR 阶段无法渲染，挂载后再显示
   const [mounted, setMounted] = useState(false)
@@ -274,6 +291,9 @@ export function Dashboard({
               onMoveTab={moveTab}
               onSplitTab={splitTab}
               onConfigChange={changeConfig}
+              onChangeGroup={onChangeGroup}
+              onSetGroupQuote={onSetGroupQuote}
+              onPinSymbol={onPinSymbol}
             />
           </div>
         )

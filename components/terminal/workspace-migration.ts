@@ -6,6 +6,7 @@
 import type { Layout } from 'react-grid-layout/legacy'
 import type { PanelInstance, PanelType } from './panel-registry'
 import type { ContainerState } from './panel-container-state'
+import { defaultGroupQuotes, type GroupQuoteMap } from './link-groups'
 
 /** v1 存档里的面板实例形状（迁移前，无 containerId/group/config） */
 export type LegacyPanelInstanceV1 = { id: string; type: PanelType }
@@ -71,4 +72,38 @@ export function isLegacyV1Shape(workspaces: unknown): workspaces is LegacyWorksp
   if (first.panels.length === 0) return true
   const firstPanel = first.panels[0] as Record<string, unknown>
   return !('containerId' in firstPanel)
+}
+
+const VALID_GROUPS = new Set(['A', 'B', 'C', 'D'])
+
+/**
+ * 联动组字段防御性归一化（issue #7）：读 v2 存档时（本片之前存的档已经有 containerId，
+ * 不会走 v1→v2 迁移那条路径，isLegacyV1Shape 判它是 v2）用来兜底两类"读档不炸"场景：
+ *   1. panel.group 缺失或不是 'A'|'B'|'C'|'D'|null 之一（脏数据/未来字段被外部脚本改坏）→ 视为独立(null)，
+ *      不是"当它是主组 A"，语义上"没有明确归属信息"更接近"独立"而不是"默认最强连接"。
+ *   2. workspace.groupQuotes 缺失（issue #7 之前的 v2 存档就是这样：那时候还没有这个字段）→
+ *      用 fallbackSymbol 补齐四组默认值，保证下游 groupQuotes[group] 永远有值可读，不用到处判空。
+ * 纯函数，不修改输入；对已经干净的存档是恒等操作（不会产生无意义的对象churn）。
+ */
+export function normalizeWorkspaceGroups<
+  W extends { panels: Array<{ group?: unknown }>; groupQuotes?: GroupQuoteMap },
+>(workspace: W, fallbackSymbol: string): W {
+  let panelsChanged = false
+  const nextPanels = workspace.panels.map((p) => {
+    if (p.group === null || (typeof p.group === 'string' && VALID_GROUPS.has(p.group))) return p
+    panelsChanged = true
+    return { ...p, group: null }
+  })
+
+  const groupQuotesOk =
+    workspace.groupQuotes != null &&
+    (['A', 'B', 'C', 'D'] as const).every((g) => typeof workspace.groupQuotes?.[g] === 'string')
+
+  if (!panelsChanged && groupQuotesOk) return workspace
+
+  return {
+    ...workspace,
+    panels: (panelsChanged ? nextPanels : workspace.panels) as W['panels'],
+    groupQuotes: groupQuotesOk ? workspace.groupQuotes : defaultGroupQuotes(fallbackSymbol),
+  }
 }

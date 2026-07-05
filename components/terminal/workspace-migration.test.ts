@@ -7,6 +7,7 @@ import {
   isLegacyV1Shape,
   migrateWorkspaceV1ToV2,
   migrateWorkspacesV1ToV2,
+  normalizeWorkspaceGroups,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
 
@@ -128,5 +129,74 @@ describe('isLegacyV1Shape', () => {
     expect(isLegacyV1Shape(undefined)).toBe(false)
     expect(isLegacyV1Shape({})).toBe(false)
     expect(isLegacyV1Shape('not-an-array')).toBe(false)
+  })
+})
+
+// 联动组字段防御性归一化（issue #7 验收要求："旧档无 linkGroup = 独立，读档不炸，加迁移测试"）
+describe('normalizeWorkspaceGroups', () => {
+  it('is a pure no-op (same reference) on an already-clean v2+groupQuotes workspace', () => {
+    const ws = {
+      panels: [{ group: 'A' as const }, { group: null }],
+      groupQuotes: { A: 'BTC-USDT', B: 'ETH-USDT', C: 'SOL-USDT', D: 'DOGE-USDT' },
+    }
+    expect(normalizeWorkspaceGroups(ws, 'FALLBACK')).toBe(ws)
+  })
+
+  it('downgrades a panel with a missing group field to independent (null), not to A', () => {
+    const ws = {
+      panels: [{} as { group?: unknown }],
+      groupQuotes: { A: 'BTC-USDT', B: 'ETH-USDT', C: 'SOL-USDT', D: 'DOGE-USDT' },
+    }
+    const next = normalizeWorkspaceGroups(ws, 'FALLBACK')
+    expect(next.panels[0].group).toBe(null)
+  })
+
+  it('downgrades a panel with an invalid/garbage group value to independent (null)', () => {
+    const ws = {
+      panels: [{ group: 'Z' }, { group: 42 }, { group: 'a' /* lowercase, not valid */ }],
+      groupQuotes: { A: 'BTC-USDT', B: 'ETH-USDT', C: 'SOL-USDT', D: 'DOGE-USDT' },
+    }
+    const next = normalizeWorkspaceGroups(ws, 'FALLBACK')
+    expect(next.panels.every((p) => p.group === null)).toBe(true)
+  })
+
+  it('leaves valid A/B/C/D/null groups untouched', () => {
+    const ws = {
+      panels: [{ group: 'A' }, { group: 'B' }, { group: 'C' }, { group: 'D' }, { group: null }],
+      groupQuotes: { A: 'X', B: 'X', C: 'X', D: 'X' },
+    }
+    const next = normalizeWorkspaceGroups(ws, 'FALLBACK')
+    expect(next.panels.map((p) => p.group)).toEqual(['A', 'B', 'C', 'D', null])
+  })
+
+  it('fills in a missing groupQuotes field using the fallback symbol for all four groups (does not crash reading it)', () => {
+    // no groupQuotes at all — pre-issue-#7 v2 archive shape
+    const ws: { panels: { group: 'A' }[]; groupQuotes?: { A: string; B: string; C: string; D: string } } = {
+      panels: [{ group: 'A' }],
+    }
+    const next = normalizeWorkspaceGroups(ws, 'AAPL')
+    expect(next.groupQuotes).toEqual({ A: 'AAPL', B: 'AAPL', C: 'AAPL', D: 'AAPL' })
+  })
+
+  it('fills in a partially-corrupt groupQuotes (missing a group key) rather than leaving a hole', () => {
+    const ws = {
+      panels: [{ group: 'A' as const }],
+      groupQuotes: { A: 'BTC-USDT', B: 'ETH-USDT' } as unknown as {
+        A: string
+        B: string
+        C: string
+        D: string
+      },
+    }
+    const next = normalizeWorkspaceGroups(ws, 'FALLBACK')
+    expect(next.groupQuotes).toEqual({ A: 'FALLBACK', B: 'FALLBACK', C: 'FALLBACK', D: 'FALLBACK' })
+  })
+
+  it('does not mutate the input object (pure function)', () => {
+    const ws = { panels: [{ group: 'bogus' }] }
+    const frozenPanels = ws.panels
+    normalizeWorkspaceGroups(ws, 'FALLBACK')
+    expect(ws.panels).toBe(frozenPanels)
+    expect(ws.panels[0].group).toBe('bogus') // 原对象没被原地改写
   })
 })

@@ -8,8 +8,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { PANEL_META, renderPanel, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
+import {
+  PANEL_META,
+  QUOTE_BOUND_TYPES,
+  renderPanel,
+  type PanelContext,
+  type PanelInstance,
+  type PanelType,
+} from './panel-registry'
 import type { ContainerState } from './panel-container-state'
+import { cycleGroup, resolveInstanceSymbol } from './link-groups'
+
+// 联动组色点标签（issue #7 面板头部 UI）：ATAS 式 🔴A 🔵B 🟢C 🟡D，独立面板灰点。
+// 颜色走 CSS 变量（app/globals.css --link-group-a/b/c/d/independent），不同主题各自取色，
+// 与 --term-up/--term-down 的既有做法一致——本文件只负责挂 class，不硬编颜色值。
+const GROUP_LABEL: Record<'A' | 'B' | 'C' | 'D', string> = { A: 'A', B: 'B', C: 'C', D: 'D' }
+function groupDotClassName(group: PanelInstance['group']): string {
+  return group === null ? 'pc-group-dot pc-group-dot-independent' : `pc-group-dot pc-group-dot-${group.toLowerCase()}`
+}
 
 // 弹出菜单用 portal 挂到 document.body，锚点位置按触发按钮的 getBoundingClientRect 计算。
 // 原因：容器所在的 .grid-panel 设了 overflow:hidden（RGL 拖拽/缩放时裁切溢出内容用），
@@ -74,6 +90,9 @@ export function PanelContainer({
   onMoveTab,
   onSplitTab,
   onConfigChange,
+  onChangeGroup,
+  onSetGroupQuote,
+  onPinSymbol,
 }: {
   container: ContainerState
   /** 本容器内成员实例，按 memberIds 顺序展开（仅此容器的） */
@@ -91,10 +110,18 @@ export function PanelContainer({
   onSplitTab: (instanceId: string) => void
   /** 面板设置抽屉写回（issue #19）：settings:[] 的面板永远不会调用它，可选 prop 保持向后兼容 */
   onConfigChange?: (instanceId: string, config: Record<string, unknown>) => void
+  /** 面板头部组色点点击换组（issue #7）；未传入（旧调用方/测试）时组徽章退化为不可点 */
+  onChangeGroup?: (instanceId: string, nextGroup: PanelInstance['group']) => void
+  /** 面板头部品种点击换品种——面板属于 A/B/C/D 组时广播给整组 */
+  onSetGroupQuote?: (group: 'A' | 'B' | 'C' | 'D', symbol: string) => void
+  /** 面板头部品种点击换品种——面板独立（group:null）时只钉自己 */
+  onPinSymbol?: (instanceId: string, symbol: string) => void
 }) {
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const [symbolPickerOpen, setSymbolPickerOpen] = useState(false)
   const addBtnRef = useRef<HTMLButtonElement>(null)
+  const symbolBtnRef = useRef<HTMLButtonElement>(null)
 
   const activeInstance = instances.find((i) => i.id === container.activeId) ?? instances[0]
   const otherContainers = useMemo(
@@ -112,6 +139,10 @@ export function PanelContainer({
   }
 
   const activeMeta = PANEL_META[activeInstance.type]
+  const activeIsQuoteBound = QUOTE_BOUND_TYPES[activeInstance.type] === true
+  const activeSymbol = activeIsQuoteBound
+    ? resolveInstanceSymbol(activeInstance, ctx.groupQuotes, ctx.quotes[0]?.symbol ?? '')
+    : null
 
   return (
     <div className="panel-container">
@@ -165,6 +196,53 @@ export function PanelContainer({
             </AnchoredPopover>
           )}
         </div>
+        {activeIsQuoteBound && activeSymbol !== null && (
+          <div className="pc-group-badge no-drag">
+            <button
+              type="button"
+              className={groupDotClassName(activeInstance.group)}
+              aria-label={
+                activeInstance.group === null
+                  ? '独立面板：点击加入联动组 A'
+                  : `联动组 ${GROUP_LABEL[activeInstance.group]}：点击切换`
+              }
+              title={activeInstance.group === null ? '独立' : `联动组 ${GROUP_LABEL[activeInstance.group]}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                onChangeGroup?.(activeInstance.id, cycleGroup(activeInstance.group))
+              }}
+            />
+            <button
+              ref={symbolBtnRef}
+              type="button"
+              className="pc-group-symbol num"
+              aria-label={`当前品种：${activeSymbol}，点击切换`}
+              aria-haspopup="listbox"
+              onClick={(e) => {
+                e.stopPropagation()
+                setSymbolPickerOpen((v) => !v)
+                setMenuOpenFor(null)
+              }}
+            >
+              {activeSymbol}
+            </button>
+            {symbolPickerOpen && (
+              <AnchoredPopover anchorRef={symbolBtnRef} onRequestClose={() => setSymbolPickerOpen(false)}>
+                <SymbolPickerMenu
+                  quotes={ctx.quotes}
+                  onPick={(symbol) => {
+                    if (activeInstance.group === null) {
+                      onPinSymbol?.(activeInstance.id, symbol)
+                    } else {
+                      onSetGroupQuote?.(activeInstance.group, symbol)
+                    }
+                    setSymbolPickerOpen(false)
+                  }}
+                />
+              </AnchoredPopover>
+            )}
+          </div>
+        )}
       </div>
       <div className="pc-body">
         <ErrorBoundary label={activeMeta.label}>
@@ -334,6 +412,30 @@ function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
         >
           <md-icon aria-hidden="true">{PANEL_META[t].icon}</md-icon>
           <span>{PANEL_META[t].label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// 面板头部品种切换子菜单（issue #7）：v1 不做搜索框，直接列出当前工作区宇宙内全部标的
+// （沿用 AddTabMenu 的"小而直"套路）；列表较长时靠 .pc-tab-submenu 已有的 overflow 滚动兜底。
+function SymbolPickerMenu({ quotes, onPick }: { quotes: PanelContext['quotes']; onPick: (symbol: string) => void }) {
+  return (
+    <div className="pc-add-menu-inner" role="listbox" aria-label="切换品种">
+      {quotes.map((q) => (
+        <button
+          key={q.symbol}
+          type="button"
+          className="pc-tab-menu-item"
+          role="option"
+          onClick={(e) => {
+            e.stopPropagation()
+            onPick(q.symbol)
+          }}
+        >
+          <span className="num">{q.symbol}</span>
+          <span>{q.name}</span>
         </button>
       ))}
     </div>

@@ -6,6 +6,7 @@
 import type { Layout, LayoutItem } from 'react-grid-layout/legacy'
 import { PANEL_META, PANEL_SPECS, type PanelInstance, type PanelType } from './panel-registry'
 import { newContainerId, newInstanceId, type ContainerState } from './panel-container-state'
+import { changeInstanceGroup, pinIndependentSymbol, type GroupQuoteMap } from './link-groups'
 
 // 单例/多实例判定表：从 PANEL_SPECS 推导（模块加载时计算一次），供 addInstanceAsNewContainer 判断
 // 是否走"已存在→只激活"的去重路径（issue #5 的 multiInstance 标志消费方）
@@ -270,5 +271,41 @@ export function updateInstanceConfig<W extends TransitionableWorkspace>(
   return {
     ...ws,
     panels: ws.panels.map((p) => (p.id === instanceId ? { ...p, config } : p)),
+  }
+}
+
+/**
+ * 面板头部组色点点击换组（issue #7）：委托给 link-groups.ts 的 changeInstanceGroup 处理单个实例，
+ * 这里只负责在 panels 数组里定位并替换。groupQuotes 传入是为了"组→独立"那一刻能把即将失去的
+ * 组品种冻结进面板自己的 config.symbol（见 changeInstanceGroup 注释），本函数不修改 groupQuotes 本身。
+ */
+export function changePanelGroup<W extends TransitionableWorkspace>(
+  ws: W,
+  instanceId: string,
+  nextGroup: PanelInstance['group'],
+  groupQuotes: GroupQuoteMap,
+): W {
+  const exists = ws.panels.some((p) => p.id === instanceId)
+  if (!exists) return ws
+  return {
+    ...ws,
+    panels: ws.panels.map((p) => (p.id === instanceId ? changeInstanceGroup(p, nextGroup, groupQuotes) : p)),
+  }
+}
+
+/**
+ * 独立面板头部点击换品种（issue #7）：只写该面板自己的 config.symbol，不碰任何组表。
+ * 对非独立（group 非 null）面板调用是调用方逻辑错误，pinIndependentSymbol 内部已做防御性 no-op。
+ */
+export function pinPanelSymbol<W extends TransitionableWorkspace>(
+  ws: W,
+  instanceId: string,
+  symbol: string,
+): W {
+  const exists = ws.panels.some((p) => p.id === instanceId)
+  if (!exists) return ws
+  return {
+    ...ws,
+    panels: ws.panels.map((p) => (p.id === instanceId ? pinIndependentSymbol(p, symbol) : p)),
   }
 }
