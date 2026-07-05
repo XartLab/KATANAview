@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "vbt-service",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--directory", "services/vbt-service", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8412"],
+      "port": 8412
     }
   ]
 }
