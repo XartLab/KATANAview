@@ -30,13 +30,10 @@ import {
   generatePortfolioAllocation,
   generateRiskMetrics,
 } from '@/lib/quant-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './portfolio-analytics.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
 
 type TabKey = 'allocation' | 'risk' | 'benchmark' | 'attribution'
 
@@ -57,10 +54,8 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
   const benchmark = useMemo(() => generateBenchmarkOverlay(), [])
   const attribution = useMemo(() => generateAttribution(), [])
 
-  const grid = cssVar('--term-chart-grid') || '#2a2e39'
-  const text = cssVar('--term-chart-text') || '#9598a1'
-  const up = cssVar('--term-up') || '#ef5350'
-  const down = cssVar('--term-down') || '#26a69a'
+  // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
+  const { grid, text, up, down } = useTermTheme()
   const tooltipStyle = {
     background: 'var(--md-sys-color-surface-container-high)',
     border: `1px solid ${grid}`,

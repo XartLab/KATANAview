@@ -9,13 +9,10 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { generateStressImpact, STRESS_SCENARIOS } from '@/lib/quant-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './stress-test.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
 
 const SEVERITY_LABEL: Record<string, string> = {
   medium: '中度',
@@ -27,10 +24,8 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
   const [scenarioId, setScenarioId] = useState(STRESS_SCENARIOS[0].id)
   const result = useMemo(() => generateStressImpact(scenarioId), [scenarioId])
 
-  const grid = cssVar('--term-chart-grid') || '#2a2e39'
-  const text = cssVar('--term-chart-text') || '#9598a1'
-  const up = cssVar('--term-up') || '#ef5350'
-  const down = cssVar('--term-down') || '#26a69a'
+  // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
+  const { grid, text, up, down } = useTermTheme()
 
   return (
     <PanelShell

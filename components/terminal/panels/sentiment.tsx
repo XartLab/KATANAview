@@ -10,7 +10,7 @@
  * （集成者据此在 dashboard.tsx 注册表接线）
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   Area,
   AreaChart,
@@ -23,37 +23,10 @@ import {
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
 import { generateSentiment, type SourceSentiment } from '@/lib/fundamentals-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './sentiment.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-const THEME_FALLBACK = {
-  up: '#26a69a',
-  down: '#ef5350',
-  text: '#9598a1',
-  grid: '#2a2e39',
-}
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function useChartTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () =>
-      setTheme({
-        up: cssVar('--term-up') || THEME_FALLBACK.up,
-        down: cssVar('--term-down') || THEME_FALLBACK.down,
-        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-      })
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
-}
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',
@@ -140,7 +113,7 @@ export function SentimentPanel({
   quote: Quote
   onClose?: () => void
 }) {
-  const theme = useChartTheme()
+  const theme = useTermTheme()
   const data = useMemo(() => generateSentiment(quote.symbol), [quote.symbol])
 
   const bullish = data.currentScore > 0.15

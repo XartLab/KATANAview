@@ -24,13 +24,10 @@ import {
   type RrgQuadrant,
   type RrgSector,
 } from '@/lib/quant-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './sector-rotation.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
 
 const QUADRANT_COLOR: Record<RrgQuadrant, string> = {
   leading: '#22c55e',
@@ -67,8 +64,8 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
   const xDomain: [number, number] = [Math.min(...xs) - domainPad, Math.max(...xs) + domainPad]
   const yDomain: [number, number] = [Math.min(...ys) - domainPad, Math.max(...ys) + domainPad]
 
-  const gridColor = cssVar('--term-chart-grid') || '#2a2e39'
-  const textColor = cssVar('--term-chart-text') || '#9598a1'
+  // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
+  const { grid: gridColor, text: textColor } = useTermTheme()
 
   return (
     <PanelShell
