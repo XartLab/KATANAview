@@ -6,7 +6,8 @@ import type { ChartEngineAdapter } from './chart-engine'
 import { LightweightChartsAdapter } from './lightweight-charts-adapter'
 
 // ChartEngineAdapter 接口的完整方法名清单，逐个断言存在，防止某次重构悄悄漏掉一个方法
-// issue #19 追加 upsertIndicatorSeries/removeIndicatorSeries（指标叠加线增删改）
+// issue #19 追加 upsertIndicatorSeries/removeIndicatorSeries（指标叠加线增删改）；
+// issue #8 收尾追加 applyCandleStyle（K线试点：实心/空心蜡烛切换）
 const ADAPTER_METHODS: (keyof ChartEngineAdapter)[] = [
   'create',
   'resize',
@@ -19,6 +20,7 @@ const ADAPTER_METHODS: (keyof ChartEngineAdapter)[] = [
   'onCrosshairMove',
   'upsertIndicatorSeries',
   'removeIndicatorSeries',
+  'applyCandleStyle',
 ]
 
 describe('LightweightChartsAdapter conformance', () => {
@@ -73,5 +75,11 @@ describe('LightweightChartsAdapter conformance', () => {
   it('getSeriesForVendorExtensions() escape hatch returns null before create()', () => {
     const adapter = new LightweightChartsAdapter()
     expect(adapter.getSeriesForVendorExtensions()).toBeNull()
+  })
+
+  it('applyCandleStyle() before create() is a safe no-op (series not mounted yet)', () => {
+    const adapter = new LightweightChartsAdapter()
+    expect(() => adapter.applyCandleStyle('hollow')).not.toThrow()
+    expect(() => adapter.applyCandleStyle('solid')).not.toThrow()
   })
 })

@@ -12,6 +12,7 @@ import type {
   UTCTimestamp,
 } from 'lightweight-charts'
 import type {
+  CandleStyle,
   ChartCandle,
   ChartEngineAdapter,
   ChartTheme,
@@ -41,6 +42,30 @@ function toVolumePoint(c: ChartCandle, upColor: string, downColor: string): Hist
   }
 }
 
+/** 蜡烛 series 配色随 CandleStyle 分叉：'solid' 实心填充（迁移前既有外观，borderColor=fill 同色）；
+ *  'hollow' 空心——body 用 bg 色填充（挖空视觉），只留描边传达涨跌，wick 颜色不受样式影响。 */
+function candlestickSeriesOptions(theme: ChartTheme, style: CandleStyle) {
+  if (style === 'hollow') {
+    return {
+      upColor: 'rgba(0, 0, 0, 0)',
+      downColor: 'rgba(0, 0, 0, 0)',
+      borderUpColor: theme.up,
+      borderDownColor: theme.down,
+      wickUpColor: theme.up,
+      wickDownColor: theme.down,
+      borderVisible: true,
+    }
+  }
+  return {
+    upColor: theme.up,
+    downColor: theme.down,
+    borderUpColor: theme.up,
+    borderDownColor: theme.down,
+    wickUpColor: theme.up,
+    wickDownColor: theme.down,
+  }
+}
+
 export class LightweightChartsAdapter implements ChartEngineAdapter {
   private lwc: LWCModule | null = null
   private chart: IChartApi | null = null
@@ -53,6 +78,8 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
   private disposed = false
   // 指标叠加线：seriesId → 底层 LWC line series 句柄，供 upsertIndicatorSeries/removeIndicatorSeries 增删改
   private indicatorSeries = new Map<string, ISeriesApi<'Line'>>()
+  // 蜡烛渲染样式（issue #8）：出厂默认 'solid'（迁移前既有外观），随 applyCandleStyle() 更新
+  private candleStyle: CandleStyle = 'solid'
 
   async create(container: HTMLElement, theme: ChartTheme): Promise<void> {
     this.theme = theme
@@ -81,14 +108,7 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
       autoSize: true,
     })
 
-    const series = chart.addSeries(LWC.CandlestickSeries, {
-      upColor: theme.up,
-      downColor: theme.down,
-      borderUpColor: theme.up,
-      borderDownColor: theme.down,
-      wickUpColor: theme.up,
-      wickDownColor: theme.down,
-    })
+    const series = chart.addSeries(LWC.CandlestickSeries, candlestickSeriesOptions(theme, this.candleStyle))
 
     chart.subscribeCrosshairMove((param) => {
       if (this.crosshairHandlers.size === 0) return
@@ -226,14 +246,15 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
       rightPriceScale: { borderColor: theme.grid },
       timeScale: { borderColor: theme.grid },
     })
-    this.series.applyOptions({
-      upColor: theme.up,
-      downColor: theme.down,
-      borderUpColor: theme.up,
-      borderDownColor: theme.down,
-      wickUpColor: theme.up,
-      wickDownColor: theme.down,
-    })
+    this.series.applyOptions(candlestickSeriesOptions(theme, this.candleStyle))
+  }
+
+  /** issue #8：切换蜡烛渲染样式——实心（迁移前既有外观）/ 空心（只描边不填充）。
+   *  series 尚未挂载（create() 未完成）时安全 no-op，稍后 create() 会用最新 this.candleStyle 初始化。 */
+  applyCandleStyle(style: CandleStyle): void {
+    this.candleStyle = style
+    if (!this.series || !this.theme) return
+    this.series.applyOptions(candlestickSeriesOptions(this.theme, style))
   }
 
   onCrosshairMove(handler: CrosshairHandler): () => void {
