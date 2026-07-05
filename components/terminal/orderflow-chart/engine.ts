@@ -32,9 +32,18 @@ const MAX_BAR_W = INTERACTION_TOKENS.density.barWidthMax
 const AXIS_W = INTERACTION_TOKENS.density.axisWidth
 const AXIS_H = INTERACTION_TOKENS.density.axisHeight
 const FOOTPRINT_TEXT_MIN_W = INTERACTION_TOKENS.typography.footprintTextMinBarWidth // bar 宽达到该值时显示 bid|ask 数字
-const BUBBLE_MIN_SIZE = INTERACTION_TOKENS.visibility.largeTradeMinNotional // 大单气泡阈值（手数）——只标真·大单，避免糊屏
-const BUBBLES_PER_BAR = INTERACTION_TOKENS.visibility.maxBubblesPerBar // 每根 bar 最多画的气泡数（取最大者）
 const PRINTS_CAP = INTERACTION_TOKENS.visibility.maxTickBubbles - 30 // 保留的近期大单数上限（长时间运行后滚掉旧气泡）；90 = token(120) 的既有历史值，此处保留原有更保守的上限，未改变运行时行为
+
+// issue #8：大单气泡阈值 / 每 bar 气泡上限从"模块级常量"改为"实例可覆盖参数"——
+// 出厂默认仍取 interactionTokens（与迁移前行为完全一致），setOptions() 由面板组件按
+// PanelInstance.config（lib/orderflow-chart-settings.ts 的纯函数合成）传入覆盖值，
+// 未调用 setOptions() 时行为不变（见下方 private 字段初始值）。
+export type EngineOptions = {
+  /** 大单气泡触发阈值（手数），默认 INTERACTION_TOKENS.visibility.largeTradeMinNotional */
+  bubbleMinSize: number
+  /** 每根 bar 最多画的气泡数，默认 INTERACTION_TOKENS.visibility.maxBubblesPerBar */
+  bubblesPerBar: number
+}
 
 export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
@@ -55,6 +64,10 @@ export class OrderflowChartEngine {
   private hover: { x: number; y: number } | null = null
   private dragX: number | null = null
   private dragOffset = 0
+
+  // issue #8：出厂默认取 interactionTokens（与迁移前模块常量同值），setOptions() 可实例覆盖
+  private bubbleMinSize = INTERACTION_TOKENS.visibility.largeTradeMinNotional
+  private bubblesPerBar = INTERACTION_TOKENS.visibility.maxBubblesPerBar
 
   // 默认主题仅为"面板尚未接线主题 CSS 变量前"的兜底占位——涨跌色恒由消费方（orderflow-chart.tsx）
   // 从 --term-up/--term-down 读取后经 setTheme() 覆盖，这里的字面量绝不会是最终呈现色。
@@ -163,7 +176,7 @@ export class OrderflowChartEngine {
 
   pushPrints(prints: { price: number; size: number; side: 'buy' | 'sell' }[], barTime: number) {
     for (const p of prints) {
-      if (p.size < BUBBLE_MIN_SIZE) continue
+      if (p.size < this.bubbleMinSize) continue
       this.prints.push({ barTime, price: p.price, size: p.size, side: p.side })
     }
     if (this.prints.length > PRINTS_CAP) this.prints.splice(0, this.prints.length - PRINTS_CAP)
@@ -177,6 +190,13 @@ export class OrderflowChartEngine {
 
   setVwap(v: number) {
     this.vwap = v
+    this.invalidate()
+  }
+
+  /** issue #8：大单气泡阈值 / 每 bar 气泡上限的实例覆盖入口——只传变化的字段即可，未传字段保持现值不变 */
+  setOptions(opts: Partial<EngineOptions>) {
+    if (typeof opts.bubbleMinSize === 'number') this.bubbleMinSize = opts.bubbleMinSize
+    if (typeof opts.bubblesPerBar === 'number') this.bubblesPerBar = opts.bubblesPerBar
     this.invalidate()
   }
 
@@ -370,7 +390,7 @@ export class OrderflowChartEngine {
       ctx.strokeRect(cx - this.barW * 0.22, bodyTop, this.barW * 0.44, Math.max(bodyBot - bodyTop, 1))
     }
 
-    /* 4) 大单气泡——每根 bar 只画最大的 BUBBLES_PER_BAR 笔，
+    /* 4) 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔（issue #8 实例可覆盖，出厂默认取 token），
           否则长时间运行后累积的气泡会盖满足迹格 */
     const visTimes = new Map(vis.map((b, i) => [b.time, i]))
     const printsByBar = new Map<number, BigPrint[]>()
@@ -382,9 +402,9 @@ export class OrderflowChartEngine {
     }
     for (const [barTime, group] of printsByBar) {
       const i = visTimes.get(barTime)!
-      const top = group.sort((a, b) => b.size - a.size).slice(0, BUBBLES_PER_BAR)
+      const top = group.sort((a, b) => b.size - a.size).slice(0, this.bubblesPerBar)
       for (const p of top) {
-        const r = Math.min(16, 3 + Math.sqrt(p.size - BUBBLE_MIN_SIZE) * 0.5)
+        const r = Math.min(16, 3 + Math.sqrt(Math.max(0, p.size - this.bubbleMinSize)) * 0.5)
         ctx.beginPath()
         ctx.arc(xAt(i) + this.barW / 2, y(p.price), r, 0, Math.PI * 2)
         ctx.fillStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.28)

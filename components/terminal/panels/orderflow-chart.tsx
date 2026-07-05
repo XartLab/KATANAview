@@ -22,9 +22,14 @@ import {
   type TapeFrame,
 } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
+import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import { OrderflowChartEngine } from '../orderflow-chart/engine'
 import styles from './orderflow-chart.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
+import {
+  ORDERFLOW_CHART_FIELD_SPECS,
+  readOrderflowChartSettings,
+} from '@/lib/orderflow-chart-settings'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -33,14 +38,29 @@ function cssVar(name: string): string {
 export function OrderflowChartPanel({
   quote,
   onClose,
+  config,
+  onConfigChange,
 }: {
   quote: Quote
   onClose?: () => void
+  /** 大单气泡阈值 / 每 bar 气泡上限（issue #8），走 PanelInstance.config 随工作区持久化；
+   *  未传入时按 interactionTokens 出厂默认处理。 */
+  config?: Record<string, unknown>
+  onConfigChange?: (next: Record<string, unknown>) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<OrderflowChartEngine | null>(null)
   const barTimeRef = useRef(0)
   const [seq, setSeq] = useState(0)
+
+  // 设置齿轮 + FieldSpecForm 抽屉（复用 issue #19 的通用渲染器，同 footprint.tsx 用法）
+  const settings = readOrderflowChartSettings(config)
+  const settingsBtnRef = useRef<HTMLButtonElement>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  function updateSettings(patch: Record<string, boolean | string | number>) {
+    onConfigChange?.({ ...(config ?? {}), ...patch })
+  }
 
   // 引擎生命周期
   useEffect(() => {
@@ -73,6 +93,14 @@ export function OrderflowChartPanel({
       engineRef.current = null
     }
   }, [])
+
+  // 设置变化 → 立即应用到引擎（issue #8：气泡阈值/每 bar 上限，纯 setOptions 调用，无额外节流）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      bubbleMinSize: settings.largeTradeMinNotional,
+      bubblesPerBar: settings.maxBubblesPerBar,
+    })
+  }, [settings.largeTradeMinNotional, settings.maxBubblesPerBar])
 
   // kd-feed 订阅（随 symbol 重建）
   useEffect(() => {
@@ -116,9 +144,30 @@ export function OrderflowChartPanel({
       onClose={onClose}
       bodyClassName={styles.body}
       headerExtra={
-        <span className={`${styles.tag} md-typescale-label-small no-drag`}>
-          FIXTURE · kd-feed · SEQ {seq}
-        </span>
+        <>
+          <span className={`${styles.tag} md-typescale-label-small no-drag`}>
+            FIXTURE · kd-feed · SEQ {seq}
+          </span>
+          <button
+            ref={settingsBtnRef}
+            type="button"
+            className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
+            aria-label="订单流图设置"
+            aria-haspopup="dialog"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            <md-icon aria-hidden="true">tune</md-icon>
+          </button>
+          {settingsOpen && (
+            <SettingsPopover anchorRef={settingsBtnRef} onRequestClose={() => setSettingsOpen(false)}>
+              <FieldSpecForm
+                schema={ORDERFLOW_CHART_FIELD_SPECS}
+                values={settings as unknown as Record<string, boolean | string | number>}
+                onChange={updateSettings}
+              />
+            </SettingsPopover>
+          )}
+        </>
       }
     >
       <canvas ref={canvasRef} className={styles.canvas} aria-label={`${quote.symbol} 订单流图`} />
@@ -145,5 +194,7 @@ export const ORDERFLOW_CHART_SPEC: PanelSpec<'orderflowchart'> = {
   commands: ['OFC'],
   quoteBound: true,
   multiInstance: true,
-  settings: [],
+  // 非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange prop"的唯一信号
+  // （见 withSettingsProps）；真正渲染走通用 FieldSpecForm（settings-drawer.tsx），非自定义抽屉。
+  settings: ORDERFLOW_CHART_FIELD_SPECS,
 }

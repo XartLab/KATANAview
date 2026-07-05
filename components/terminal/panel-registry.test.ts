@@ -121,11 +121,20 @@ describe('panel-registry completeness', () => {
   // 见 lib/footprint-modes.ts FOOTPRINT_FIELD_SPECS）；issue #15 给 'tape' 加了 Smart Tape
   // 设置 schema（见 tape.tsx TAPE_SETTINGS）；issue #12 给 'orderbook'（DOM Ladder）加了
   // General tab 四项标量（见 order-book.tsx DOM_GENERAL_SETTINGS 注释）；issue #14 给
-  // 'liquidity' 加了 ring buffer 容量/强度/衰减/列宽/色带（见 liquidity-heatmap.tsx LHM_SETTINGS）
-  // ——其余面板本片行为不变，仍断言 settings:[]。
-  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint', 'tape', 'orderbook', 'liquidity'])
+  // 'liquidity' 加了 ring buffer 容量/强度/衰减/列宽/色带（见 liquidity-heatmap.tsx LHM_SETTINGS）；
+  // issue #8 收尾给 'orderflowchart'（OFC）加了大单气泡阈值 / 每 bar 上限两项（见
+  // lib/orderflow-chart-settings.ts ORDERFLOW_CHART_FIELD_SPECS）——issue #8 要求的三个试点面板
+  // （足迹图 #13 / OFC 本片 / K线 #19）至此全部补齐——其余面板本片行为不变，仍断言 settings:[]。
+  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>([
+    'chart',
+    'footprint',
+    'tape',
+    'orderbook',
+    'liquidity',
+    'orderflowchart',
+  ])
 
-  it('every spec has a component, commands array, and empty settings except issue #19/#13/#14 pilot panels', () => {
+  it('every spec has a component, commands array, and empty settings except issue #19/#13/#14/#8 pilot panels', () => {
     for (const spec of PANEL_SPECS) {
       expect(spec.component, `${spec.type}.component`).toBeDefined()
       expect(Array.isArray(spec.commands), `${spec.type}.commands`).toBe(true)
