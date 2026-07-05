@@ -35,7 +35,7 @@ export function OrderflowDebugPanel({ onClose }: { onClose?: () => void }) {
     { label: 'seq（回放位置）', value: String(feedStatus.seq) },
     { label: 'clock（倍速）', value: `${feedStatus.clock.toFixed(2)}x` },
     { label: 'quality', value: feedStatus.quality },
-    { label: 'active renderers', value: String(renderers.length) },
+    { label: 'active renderers（活跃渲染器）', value: String(renderers.length) },
   ]
 
   return (
@@ -68,7 +68,7 @@ export function OrderflowDebugPanel({ onClose }: { onClose?: () => void }) {
         {renderers.map((r) => (
           <div key={r.rendererId} className="kd-debug-renderer">
             <div className="kd-evidence-row">
-              <span className="kd-evidence-label md-typescale-label-small">panel</span>
+              <span className="kd-evidence-label md-typescale-label-small">panel（面板）</span>
               <span className="kd-evidence-value md-typescale-body-medium num">{r.panelType}</span>
             </div>
             <div className="kd-evidence-row">
@@ -76,19 +76,19 @@ export function OrderflowDebugPanel({ onClose }: { onClose?: () => void }) {
               <span className="kd-evidence-value md-typescale-body-medium num">{r.fps.toFixed(1)}</span>
             </div>
             <div className="kd-evidence-row">
-              <span className="kd-evidence-label md-typescale-label-small">draw time</span>
+              <span className="kd-evidence-label md-typescale-label-small">draw time（绘制耗时）</span>
               <span className="kd-evidence-value md-typescale-body-medium num">{r.lastDrawMs.toFixed(2)} ms</span>
             </div>
             <div className="kd-evidence-row">
-              <span className="kd-evidence-label md-typescale-label-small">object count</span>
+              <span className="kd-evidence-label md-typescale-label-small">object count（对象数）</span>
               <span className="kd-evidence-value md-typescale-body-medium num">{r.objectCount}</span>
             </div>
             <div className="kd-evidence-row">
-              <span className="kd-evidence-label md-typescale-label-small">dropped frames</span>
+              <span className="kd-evidence-label md-typescale-label-small">dropped frames（掉帧）</span>
               <span className="kd-evidence-value md-typescale-body-medium num">{r.droppedFrames}</span>
             </div>
             <div className="kd-evidence-row">
-              <span className="kd-evidence-label md-typescale-label-small">heap hint</span>
+              <span className="kd-evidence-label md-typescale-label-small">heap hint（堆内存参考）</span>
               <span className="kd-evidence-value md-typescale-body-medium num">
                 {r.memoryHint === null ? 'n/a（浏览器不支持）' : `${(r.memoryHint / 1_048_576).toFixed(1)} MB`}
               </span>

@@ -115,9 +115,9 @@ const DOM_GENERAL_SETTINGS: FieldSpec[] = [
     kind: 'select',
     default: 'ticks',
     options: [
-      { value: 'ticks', label: 'Ticks' },
-      { value: 'cash', label: 'Cash' },
-      { value: 'percent', label: 'Percent' },
+      { value: 'ticks', label: '跳动数（Ticks）' },
+      { value: 'cash', label: '金额（Cash）' },
+      { value: 'percent', label: '百分比（Percent）' },
     ],
   },
   // notes 不是 lib/dom-columns.ts 的 DomColumnId（该 schema 锁定 13 个 ATAS 列 id），
@@ -762,7 +762,7 @@ export function OrderBookPanel({
       {/* disconnected 遮罩：数据冻结在最后一帧，opacity 0.4-0.7（验收标准 12） */}
       {disconnected && (
         <div className="dom-disconnected-overlay" role="status" aria-label="数据源已断连">
-          <span className="dom-disconnected-badge">DISCONNECTED</span>
+          <span className="dom-disconnected-badge">已断连 DISCONNECTED</span>
         </div>
       )}
     </PanelShell>
