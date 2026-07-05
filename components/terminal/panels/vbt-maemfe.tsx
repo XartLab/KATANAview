@@ -24,32 +24,10 @@ import {
 import { type Quote } from '@/lib/market-data'
 import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtMaeMfe, type VbtMaeMfePoint } from '@/lib/vbt-data'
+import { useTermTheme, type TermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-maemfe.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function useChartTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () =>
-      setTheme({
-        up: cssVar('--term-up') || THEME_FALLBACK.up,
-        down: cssVar('--term-down') || THEME_FALLBACK.down,
-        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-      })
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
-}
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',
@@ -68,7 +46,7 @@ function fmtNum(v: number): string {
 }
 
 // 语义恒定：盈利=--term-up / 亏损=--term-down，红绿由主题决定（CN 主题 up=红）
-function dotColor(pnl: number, theme: typeof THEME_FALLBACK): string {
+function dotColor(pnl: number, theme: TermTheme): string {
   return pnl >= 0 ? theme.up : theme.down
 }
 
@@ -94,7 +72,7 @@ function MaeMfeTooltip({ active, payload }: { active?: boolean; payload?: Toolti
 }
 
 export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
-  const theme = useChartTheme()
+  const theme = useTermTheme()
   const fixturePoints = useMemo(() => generateVbtMaeMfe(quote.symbol), [quote.symbol])
 
   const [points, setPoints] = useState<VbtMaeMfePoint[]>(fixturePoints)

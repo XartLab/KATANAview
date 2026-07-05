@@ -10,7 +10,7 @@
  * （集成者据此在 dashboard.tsx 注册表接线）
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Area,
   AreaChart,
@@ -25,6 +25,7 @@ import {
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
 import { generateShareholding } from '@/lib/fundamentals-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './shareholding.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -39,30 +40,6 @@ const VIEWS: { key: ViewKey; label: string }[] = [
 
 // 分类色板（承接源组件 ShareholdingChart 的暗色四色）
 const PALETTE = ['#ff9f1a', '#00c176', '#26c6da', '#8e98a8']
-
-const THEME_FALLBACK = {
-  text: '#9598a1',
-  grid: '#2a2e39',
-}
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function useChartTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () =>
-      setTheme({
-        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-      })
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
-}
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',
@@ -87,7 +64,7 @@ export function ShareholdingPanel({
   onClose?: () => void
 }) {
   const [view, setView] = useState<ViewKey>('breakdown')
-  const theme = useChartTheme()
+  const theme = useTermTheme()
   const data = useMemo(() => generateShareholding(quote.symbol), [quote.symbol])
 
   return (

@@ -10,7 +10,7 @@
  * （集成者据此在 dashboard.tsx 注册表接线）
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   Bar,
   CartesianGrid,
@@ -23,37 +23,10 @@ import {
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
 import { generateDividends } from '@/lib/fundamentals-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './dividends.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-const THEME_FALLBACK = {
-  up: '#26a69a',
-  text: '#9598a1',
-  grid: '#2a2e39',
-  primary: '#8ab4f8',
-}
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function useChartTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () =>
-      setTheme({
-        up: cssVar('--term-up') || THEME_FALLBACK.up,
-        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-        primary: cssVar('--md-sys-color-primary') || THEME_FALLBACK.primary,
-      })
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
-}
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',
@@ -70,7 +43,7 @@ export function DividendsPanel({
   quote: Quote
   onClose?: () => void
 }) {
-  const theme = useChartTheme()
+  const theme = useTermTheme()
   const data = useMemo(() => generateDividends(quote.symbol), [quote.symbol])
   const latest = data.history[data.history.length - 1]
   const historyDesc = useMemo(() => [...data.history].reverse(), [data.history])

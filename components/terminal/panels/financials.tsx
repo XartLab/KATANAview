@@ -10,7 +10,7 @@
  * （集成者据此在 dashboard.tsx 注册表接线）
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -26,6 +26,7 @@ import {
   generateFinancials,
   type FinancialsData,
 } from '@/lib/fundamentals-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './financials.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -38,41 +39,6 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'cashflow', label: '现金流' },
   { key: 'quarterly', label: '季度' },
 ]
-
-/* ---------- 主题取色（同 price-chart / backtest 模式，SSR 安全） ---------- */
-
-const THEME_FALLBACK = {
-  up: '#26a69a',
-  down: '#ef5350',
-  text: '#9598a1',
-  grid: '#2a2e39',
-  primary: '#8ab4f8',
-}
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function readTheme() {
-  return {
-    up: cssVar('--term-up') || THEME_FALLBACK.up,
-    down: cssVar('--term-down') || THEME_FALLBACK.down,
-    text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-    grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-    primary: cssVar('--md-sys-color-primary') || THEME_FALLBACK.primary,
-  }
-}
-
-function useTermTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () => setTheme(readTheme())
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
-}
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',

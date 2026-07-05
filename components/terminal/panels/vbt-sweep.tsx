@@ -13,32 +13,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { type Quote } from '@/lib/market-data'
 import { checkVbtHealth, dataSourceLabel, fetchVbtSweep, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtSweep, type VbtSweepCell } from '@/lib/vbt-data'
+import { useTermTheme, type TermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-sweep.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function useChartTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () =>
-      setTheme({
-        up: cssVar('--term-up') || THEME_FALLBACK.up,
-        down: cssVar('--term-down') || THEME_FALLBACK.down,
-        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-      })
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
-}
 
 type MetricKey = 'total_return' | 'sharpe_ratio' | 'max_dd' | 'win_rate'
 
@@ -49,7 +27,7 @@ const METRICS: { key: MetricKey; label: string; kind: 'diverging' | 'sequential'
   { key: 'win_rate', label: '胜率', kind: 'sequential', suffix: '%' },
 ]
 
-function cellColor(value: number, min: number, max: number, kind: 'diverging' | 'sequential', theme: typeof THEME_FALLBACK): string {
+function cellColor(value: number, min: number, max: number, kind: 'diverging' | 'sequential', theme: TermTheme): string {
   if (kind === 'diverging') {
     // 以 0 为中心：正值染 up 色，负值染 down 色，强度按幅度归一化
     const extent = Math.max(Math.abs(min), Math.abs(max), 1e-6)
@@ -65,7 +43,7 @@ function cellColor(value: number, min: number, max: number, kind: 'diverging' | 
 }
 
 export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
-  const theme = useChartTheme()
+  const theme = useTermTheme()
   const [metric, setMetric] = useState<MetricKey>('total_return')
   const [hovered, setHovered] = useState<VbtSweepCell | null>(null)
 

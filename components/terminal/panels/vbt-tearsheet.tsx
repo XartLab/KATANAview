@@ -30,6 +30,7 @@ import {
   type VbtTradeRecord,
 } from '@/lib/vbt-data'
 import { STRATEGY_SHORT_LABELS } from '../lab-surface'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-tearsheet.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -44,29 +45,6 @@ function strategyHint(strategy: string, fastWindow: number, slowWindow: number, 
     return `${label} MA(${fastWindow}, ${slowWindow}) · ${period}`
   }
   return `${label} · ${period}`
-}
-
-const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function useChartTheme() {
-  const [theme, setTheme] = useState(THEME_FALLBACK)
-  useEffect(() => {
-    const update = () =>
-      setTheme({
-        up: cssVar('--term-up') || THEME_FALLBACK.up,
-        down: cssVar('--term-down') || THEME_FALLBACK.down,
-        text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-        grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-      })
-    update()
-    window.addEventListener('terminal-theme-change', update)
-    return () => window.removeEventListener('terminal-theme-change', update)
-  }, [])
-  return theme
 }
 
 const TOOLTIP_STYLE = {
@@ -124,7 +102,7 @@ export function VbtTearsheetPanel({
   strategy?: string
   onClose?: () => void
 }) {
-  const theme = useChartTheme()
+  const theme = useTermTheme()
   const fixture = useMemo(() => generateVbtBacktest(quote.symbol), [quote.symbol])
 
   const [data, setData] = useState<TearsheetData>(() => toTearsheetData(fixture))
