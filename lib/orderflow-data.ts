@@ -171,10 +171,13 @@ export function genFootprintBars(
   basePrice: number,
   tick: number,
   count: number,
+  // 可选注入当前时刻（ms）：测试/确定性快进模式传入虚拟时钟，缺省回退真实 Date.now()——
+  // 生产路径不传参数，行为与改造前一致。
+  nowMs: number = Date.now(),
 ): FootprintBar[] {
   const rand = mulberry32(hashSeed(seedKey + ':fp'))
   // 以当前整分为终点往回推 count 根
-  const nowMin = Math.floor(Date.now() / 60000) * 60
+  const nowMin = Math.floor(nowMs / 60000) * 60
   let close = alignToTick(basePrice * (0.996 + rand() * 0.008), tick)
   const bars: FootprintBar[] = []
 

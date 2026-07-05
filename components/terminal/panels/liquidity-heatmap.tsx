@@ -99,8 +99,13 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
   const [elapsedTicks, setElapsedTicks] = useState(0)
 
   const tickRef = useRef(inferTickFromPrice(quote.price))
+  // 价格轴锚点：fixture 模式下必须跟随 kd-feed 'liquidity' lane 的 LiquidityFrame.mid
+  // （与 dom/tape/footprint 共享同一份 st.mid），不可锚 quote.price——quote.price 由
+  // terminal.tsx 的独立 tickQuote 驱动，是另一条随机游走，长期运行会与本面板的热力数据
+  // （其 book 价位本身是绕 st.mid 生成）脱锚，轴线滚动方向与实际挂单堆积位置错位。
+  // isLive（Binance L2 真实数据）路径仍锚 quote.price——真实行情本就该跟随传入的报价。
   const priceRef = useRef(quote.price)
-  priceRef.current = quote.price
+  if (isLive) priceRef.current = quote.price
 
   // Seed initial column immediately so the canvas isn't empty before the first lane frame
   useEffect(() => {
@@ -153,6 +158,7 @@ export function LiquidityHeatmapPanel({ quote, onClose }: Props) {
         col.levels.set(p, { bid: prev.bid, ask: q })
       }
       tickRef.current = f.tick
+      priceRef.current = f.mid
       const cols = columnsRef.current
       cols.push(col)
       if (cols.length > MAX_COLS) cols.splice(0, cols.length - MAX_COLS)
