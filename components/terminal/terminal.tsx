@@ -30,20 +30,25 @@ import { resolveMarketCase } from '@/lib/market-case'
 import {
   Dashboard,
   DEFAULT_CONTAINERS,
+  DEFAULT_GROUP_QUOTES,
   DEFAULT_LAYOUT,
   DEFAULT_PANELS,
   parseGoCommand,
   type Workspace,
 } from './dashboard'
-import { COMMAND_PANELS, PANEL_META, type PanelType } from './panel-registry'
+import { COMMAND_PANELS, PANEL_META, type PanelInstance, type PanelType } from './panel-registry'
 import {
   addInstanceAsNewContainer,
+  changePanelGroup,
+  pinPanelSymbol,
   toggleSingletonPanel,
   type TransitionableWorkspace,
 } from './workspace-transitions'
+import { defaultGroupQuotes, type GroupQuoteMap, type NonNullLinkGroup } from './link-groups'
 import {
   isLegacyV1Shape,
   migrateWorkspacesV1ToV2,
+  normalizeWorkspaceGroups,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
@@ -81,6 +86,7 @@ export function Terminal() {
       containers: DEFAULT_CONTAINERS,
       layout: DEFAULT_LAYOUT,
       universe: 'all',
+      groupQuotes: DEFAULT_GROUP_QUOTES,
     },
   ])
   const [activeId, setActiveId] = useState('ws-1')
@@ -178,11 +184,15 @@ export function Terminal() {
       if (savedV2) {
         const parsed = JSON.parse(savedV2) as { workspaces: Workspace[]; activeId: string }
         if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
-          setWorkspaces(parsed.workspaces)
+          // 联动组字段防御性归一化（issue #7）：v2 存档早于本片就存在（issue #6 的 group 全钉 'A'，
+          // 那时还没有 groupQuotes 字段），也可能是脏数据（group 不属于 A/B/C/D/null 任一值）——
+          // 归一化不炸读档：group 非法一律降级独立(null)，groupQuotes 缺失按当前默认标的补齐四组。
+          const normalized = parsed.workspaces.map((w) =>
+            normalizeWorkspaceGroups(w, INITIAL_QUOTES[0].symbol),
+          )
+          setWorkspaces(normalized)
           setActiveId(
-            parsed.workspaces.some((w) => w.id === parsed.activeId)
-              ? parsed.activeId
-              : parsed.workspaces[0].id,
+            normalized.some((w) => w.id === parsed.activeId) ? parsed.activeId : normalized[0].id,
           )
           return
         }
@@ -274,6 +284,9 @@ export function Terminal() {
   const panels = activeWorkspace.panels
   const containers = activeWorkspace.containers
   const layout = activeWorkspace.layout
+  // B/C/D 组品种表：随工作区持久化，旧存档缺字段时按当前选中标的补齐（见下方 groupQuotes 合成）——
+  // A 组不在这里存一份独立状态，A 组的单一事实源就是 selected/selectedQuote 本身（见下方 groupQuotes 合成）。
+  const workspaceGroupQuotes = activeWorkspace.groupQuotes
 
   // 按当前工作区的市场宇宙过滤可见标的：自选股面板 + 命令行代码搜索都只看到该子集
   const universeQuotes = useMemo(
@@ -499,6 +512,50 @@ export function Terminal() {
     universeQuotes[0] ??
     quotes[0]
 
+  // 四组品种表合成（issue #7）：A 组永远等于当前全局选中标的（selected/selectedQuote 单一事实源，
+  // GO bar bare-symbol 与自选股点击本就是通过 setSelected 驱动它）；B/C/D 取自工作区持久化字段，
+  // 旧存档（迁移前，无 groupQuotes 字段）时用 selected 兜底补齐——语义等价于"迁移前所有面板
+  // 本就同看一个全局标的"，不会因为升级 schema 突然让 B/C/D 组面板显示出诡异的默认值。
+  const groupQuotes: GroupQuoteMap = useMemo(
+    () => ({
+      ...(workspaceGroupQuotes ?? defaultGroupQuotes(selected)),
+      A: selected,
+    }),
+    [workspaceGroupQuotes, selected],
+  )
+
+  // B/C/D 组换品种（面板头部点击触发）：只写目标组，不影响 A 组或其余组——A 组特殊处理，
+  // 复用既有 setSelected（它已经是 A 组的单一事实源，没必要再写一份重复状态到 workspace.groupQuotes.A）。
+  const setGroupQuote = useCallback(
+    (group: NonNullLinkGroup, symbol: string) => {
+      if (group === 'A') {
+        setSelected(symbol)
+        return
+      }
+      setWorkspaces((prev) =>
+        prev.map((w) => {
+          if (w.id !== activeIdRef.current) return w
+          const current = w.groupQuotes ?? defaultGroupQuotes(selected)
+          return { ...w, groupQuotes: { ...current, [group]: symbol } }
+        }),
+      )
+    },
+    [selected],
+  )
+
+  // 面板头部组色点点击换组：委托给纯函数层（workspace-transitions.ts changePanelGroup）
+  const changeGroup = useCallback(
+    (instanceId: string, nextGroup: PanelInstance['group']) => {
+      setWorkspaceSlice((prev) => changePanelGroup(prev, instanceId, nextGroup, groupQuotes))
+    },
+    [groupQuotes],
+  )
+
+  // 独立面板头部点击换品种：只写该面板自己的 config.symbol
+  const pinSymbol = useCallback((instanceId: string, symbol: string) => {
+    setWorkspaceSlice((prev) => pinPanelSymbol(prev, instanceId, symbol))
+  }, [])
+
   // 案例上下文单一事实来源：显式绑定优先，否则按当前选中标的兜底推导（Task 2）
   const activeMarketCase = useMemo(
     () =>
@@ -667,7 +724,7 @@ export function Terminal() {
               indices,
               news,
               predictions,
-              selectedQuote,
+              groupQuotes,
               onSelect,
               hotkeyRegistry,
               onRebindHotkey: rebindHotkey,
@@ -677,6 +734,9 @@ export function Terminal() {
             setWorkspace={setWorkspaceSlice}
             layout={layout}
             onLayoutChange={onLayoutChange}
+            onChangeGroup={changeGroup}
+            onSetGroupQuote={setGroupQuote}
+            onPinSymbol={pinSymbol}
           />
         )}
       </main>
