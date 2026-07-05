@@ -58,6 +58,11 @@ export function OrderBookPanel({
     [quote.symbol],
   )
   const [lastTrade, setLastTrade] = useState<{ price: number; side: 'buy' | 'sell' } | null>(null)
+  // DOM 阶梯的价格锚点：kd-feed 'dom' lane 的 DomFrame.mid 是 tape/footprint/quote 共享的同一份
+  // st.mid（见 lib/kd-feed.ts SymbolState），首帧（kd-feed 尚未 tick）落回 quote.price 兜底。
+  // 铁律：不可锚定 quote.price 本身随时间推进——它由 terminal.tsx 的独立 tickQuote 驱动，
+  // 与 kd-feed 内部 st.mid 是两条不同的随机游走，长期运行会与 tape/footprint 的价格基准分叉。
+  const [midAnchor, setMidAnchor] = useState<number | null>(null)
   const symRef = useRef(quote.symbol)
 
   // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'dom' lane 接管跳动
@@ -67,15 +72,17 @@ export function OrderBookPanel({
       setAskLevels(seedDomLevels(quote.symbol + ':ask', LEVELS))
       setBidLevels(seedDomLevels(quote.symbol + ':bid', LEVELS))
       setLastTrade(null)
+      setMidAnchor(null)
     }
   }, [quote.symbol])
 
-  // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮
+  // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮 + 价格锚点
   useEffect(() => {
     const unsub = subscribeLane(quote.symbol, 'dom', (frame) => {
       const f = frame as DomFrame
       setAskLevels(f.askLevels)
       setBidLevels(f.bidLevels)
+      setMidAnchor(f.mid)
       const buy = Math.random() < 0.5
       setLastTrade({ price: buy ? f.mid + f.spread : f.mid, side: buy ? 'buy' : 'sell' })
     })
@@ -83,7 +90,7 @@ export function OrderBookPanel({
   }, [quote.symbol])
 
   const { rows, maxAskSize, maxBidSize, maxProfile, spread, imbalance } = useMemo(() => {
-    const base = alignToTick(quote.price, tick)
+    const base = alignToTick(midAnchor ?? quote.price, tick)
     const round = (p: number) => +p.toFixed(decimals)
 
     // 每行同时携带 ask 侧和 bid 侧数据，按价格从高到低排列
@@ -128,7 +135,7 @@ export function OrderBookPanel({
       spread: round(base + tick) - round(base),
       imbalance: bidSum / (bidSum + askSum),
     }
-  }, [askLevels, bidLevels, profile, quote.price, tick, decimals])
+  }, [askLevels, bidLevels, profile, midAnchor, quote.price, tick, decimals])
 
   const bidPct = (imbalance * 100).toFixed(0)
   const askPct = ((1 - imbalance) * 100).toFixed(0)

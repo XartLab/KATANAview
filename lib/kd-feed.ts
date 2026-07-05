@@ -47,6 +47,65 @@ const summarySubs = new Map<string, Set<(s: OrderflowSummary) => void>>()
 
 let timer: ReturnType<typeof setInterval> | null = null
 
+/* ---------- 确定性快进注入缝（issue #10 P0.5 §6：clock/rng 注入） ----------
+ * 目的：tests/visual 需要在毫秒级跑完"30 分钟 soak"量级的 tick，不能真等 30 分钟，
+ * 也不能用真实 setInterval + Date.now() + Math.random()（不可复现，两次跑结果不同）。
+ * 生产路径（ensureLoop）不受影响——只有显式调用 configureDeterministicFixture 才切换到
+ * 注入的 now()/rng()；不调用则 now()==Date.now()、rng()==Math.random()，行为与改造前完全一致。
+ */
+let injectedNow: (() => number) | null = null
+let injectedRand: (() => number) | null = null
+
+/** 当前有效的时间源：注入优先，否则真实 Date.now()（生产路径默认） */
+export function fixtureNow(): number {
+  return injectedNow ? injectedNow() : Date.now()
+}
+
+/** 当前有效的随机源：注入优先，否则真实 Math.random()（生产路径默认） */
+export function fixtureRandom(): number {
+  return injectedRand ? injectedRand() : Math.random()
+}
+
+/**
+ * 切换到确定性模式：固定 seed 派生 rng + 可控起始时刻，同一 seed+seq 序列重放必产生
+ * 完全相同的帧（tests/visual 的核心前提）。传 null 清除注入，恢复真实 Date.now/Math.random。
+ */
+export function configureDeterministicFixture(opts: { seed: number; startMs?: number } | null): void {
+  if (opts === null) {
+    injectedNow = null
+    injectedRand = null
+    return
+  }
+  const rand = mulberry32(opts.seed)
+  let virtualMs = opts.startMs ?? 0
+  injectedRand = rand
+  injectedNow = () => virtualMs
+  // 供 advanceFixtureClock 内部推进虚拟时钟
+  advanceVirtualClock = (deltaMs: number) => {
+    virtualMs += deltaMs
+  }
+}
+
+let advanceVirtualClock: (deltaMs: number) => void = () => {}
+
+/**
+ * 同步快进 N 个 tick，不经过 setInterval/真实时间——每步照 BASE_INTERVAL_MS 推进虚拟时钟
+ * 并调用一次 tick()，用于 tests/visual 在毫秒级模拟"长时间 soak"（如 30 分钟 = 3600 步）。
+ * 必须先调用 configureDeterministicFixture 进入确定性模式，否则虚拟时钟不生效（仍用真实 Date.now）。
+ */
+export function advanceFixtureClock(steps: number): void {
+  for (let i = 0; i < steps; i++) {
+    advanceVirtualClock(BASE_INTERVAL_MS)
+    tick() // tick() 自己会把 status.seq += 1，这里不重复递增
+  }
+}
+
+/** 清空全部 per-symbol 播放状态 + 全局 seq/订阅无关状态，供测试用例之间隔离 */
+export function resetFixtureState(): void {
+  states.clear()
+  status.seq = 0
+}
+
 function tick() {
   status.seq += 1
   for (const cb of statusSubs) cb({ ...status })
@@ -230,15 +289,21 @@ type SymbolState = {
   vwapVol: number // Σ(size)
   liquidityBook: OrderBook
   step: number
+  liquidityStep: number // 'liquidity' lane 自己的推进计数——不可借用 step（见 tickLiquidity 注释）
+  midAdvancedAtSeq: number // 本 symbol 的 st.mid 上一次被推进时的全局 seq（去重用，见 ensureMidAdvanced）
+  pendingTapePrints: TradePrint[] // 本 seq 内 ensureMidAdvanced 生成的逐笔成交，供 tickTape 读取
 }
 
 const states = new Map<string, SymbolState>()
 
 function seedBasePrice(symbol: string): number {
-  // 优先对齐全站行情宇宙的 prevClose（DOM/Tape/Footprint 与自选股/报价条同量级）；
-  // 宇宙外符号才回落到确定性随机基准价。
+  // 必须对齐 Quote.price（当前实时价），不能用 prevClose（昨收）——
+  // 面板首帧用 quote.price 做确定性种子（如 footprint.tsx genFootprintBars(symbol, quote.price, ...)、
+  // tape.tsx genTrades(..., quote.price, ...)），若这里种子取 prevClose，kd-feed 内部 st.mid 会锚在
+  // 昨收附近，首帧却锚在实时价附近，两者永不收敛（价格基准分叉：tape/footprint 慢慢被拉回 prevClose，
+  // quote/K线仍在 price 附近，DOM 若锚 quote.price 则表现为与 tape/footprint 恒定几个点的价差）。
   const known = ALL_QUOTES.find((q) => q.symbol === symbol)
-  if (known) return known.prevClose
+  if (known) return known.price
   const rand = mulberry32(hashSeed(symbol + ':base-price'))
   return 8 + rand() * 480
 }
@@ -251,7 +316,7 @@ function ensureState(symbol: string): SymbolState {
   const tick = inferTick(basePrice)
   const askLevels = seedDomLevels(symbol + ':ask', 14)
   const bidLevels = seedDomLevels(symbol + ':bid', 14)
-  const footprintBars = genFootprintBars(symbol, basePrice, tick, FOOTPRINT_BAR_COUNT)
+  const footprintBars = genFootprintBars(symbol, basePrice, tick, FOOTPRINT_BAR_COUNT, fixtureNow())
   const lastBar = footprintBars[footprintBars.length - 1]
 
   st = {
@@ -269,6 +334,9 @@ function ensureState(symbol: string): SymbolState {
     vwapVol: 1,
     liquidityBook: seedOrderBook(symbol, basePrice, 30),
     step: 0,
+    liquidityStep: 0,
+    midAdvancedAtSeq: -1,
+    pendingTapePrints: [],
   }
   states.set(symbol, st)
   return st
@@ -291,25 +359,27 @@ function tickDom(symbol: string): DomFrame {
   }
 }
 
-/** tape lane：每 tick 产出若干新逐笔成交，驱动 mid 演化，供 dom/footprint/quote 保持价格一致 */
-function tickTape(symbol: string): TapeFrame {
-  const st = ensureState(symbol)
+/**
+ * 独立于任何 lane 是否被订阅，保证 st.mid 每个全局 seq 至多推进一次——
+ * 修复真机 QA 实锤的"BTC-USDT 持仓现价死在入场 mark 不动"：positions-orders.tsx 只订阅
+ * 'quote' lane（不订阅 'tape'/'dom'），而 st.mid 此前只在 tickTape 内部被动更新；
+ * kd-feed 的 tick() 只调用有订阅者的 lane 生成器（见 tick() 的 `if (!subs.size) continue`），
+ * 于是没有 tape 订阅的 symbol 的 st.mid 永远停在种子值——quote lane 表面在"发帧"（seq 递增、
+ * price 字段有值），但那个值从未变化，视觉上等价于"没热"。
+ * 用 status.seq 去重：同一 seq 内无论 tickTape/tickQuote 谁先跑，只推进一次，避免双倍步长。
+ */
+function ensureMidAdvanced(st: SymbolState, symbol: string): void {
+  if (st.midAdvancedAtSeq === status.seq) return
+  st.midAdvancedAtSeq = status.seq
   // 偏向随机游走 + 向会话 vwap 的软回归：防止 bias 长期钉在一侧时
   // mid 单边漂移把进行中足迹 bar 拉成远超历史 bar 波幅的巨柱
-  const vwap = st.vwapPriceVol / st.vwapVol
+  const vwap = st.vwapVol > 0 ? st.vwapPriceVol / st.vwapVol : st.mid
   const pull = Math.max(-0.5, Math.min(0.5, (vwap - st.mid) / (st.tick * 40)))
-  st.tapeBias = Math.max(-1, Math.min(1, st.tapeBias + (Math.random() - 0.5) * 0.6 + pull * 0.25))
+  st.tapeBias = Math.max(-1, Math.min(1, st.tapeBias + (fixtureRandom() - 0.5) * 0.6 + pull * 0.25))
   const count =
     TAPE_PRINTS_PER_TICK_MIN +
-    Math.floor(Math.random() * (TAPE_PRINTS_PER_TICK_MAX - TAPE_PRINTS_PER_TICK_MIN + 1))
-  const prints = genTrades(
-    symbol + ':tape',
-    st.mid,
-    st.tick,
-    st.tapeSeq,
-    count,
-    st.tapeBias,
-  )
+    Math.floor(fixtureRandom() * (TAPE_PRINTS_PER_TICK_MAX - TAPE_PRINTS_PER_TICK_MIN + 1))
+  const prints = genTrades(symbol + ':tape', st.mid, st.tick, st.tapeSeq, count, st.tapeBias)
   st.tapeSeq += count
 
   for (const p of prints) {
@@ -320,19 +390,28 @@ function tickTape(symbol: string): TapeFrame {
     st.recentSides.push(p.side)
     if (st.recentSides.length > CVD_WINDOW) st.recentSides.shift()
   }
-  if (prints.length > 0 && Math.random() < 0.45) {
+  if (prints.length > 0 && fixtureRandom() < 0.45) {
     // 用最后一笔成交价推进 mid，保证 dom/footprint/quote 与 tape 同源。
     // 只按 ~45% 概率跟随：500ms 一拍全跟会让 1 分钟随机游走波幅（~20 tick）
     // 远超 fixture 历史 bar（4-15 tick），进行中足迹 bar 视觉上永远撑满全图
     st.mid = prints[prints.length - 1].price
   }
-  return { prints }
+  st.pendingTapePrints = prints
+}
+
+/** tape lane：每 tick 产出若干新逐笔成交，驱动 mid 演化，供 dom/footprint/quote 保持价格一致 */
+function tickTape(symbol: string): TapeFrame {
+  const st = ensureState(symbol)
+  // ensureMidAdvanced 按 status.seq 去重：若同一 seq 内先被 tickQuote 触发过，这里直接拿到
+  // 同一批已生成的 prints（缓存在 pendingTapePrints），不会二次生成出不同的逐笔成交。
+  ensureMidAdvanced(st, symbol)
+  return { prints: st.pendingTapePrints }
 }
 
 /** footprint lane：推进当前 bar，跨分钟滚动开新 bar */
 function tickFootprint(symbol: string): FootprintFrame {
   const st = ensureState(symbol)
-  const nowMin = Math.floor(Date.now() / 60000) * 60
+  const nowMin = Math.floor(fixtureNow() / 60000) * 60
   let last = st.footprintBars[st.footprintBars.length - 1]
 
   if (nowMin > st.footprintBarMinute) {
@@ -359,21 +438,33 @@ function tickFootprint(symbol: string): FootprintFrame {
     }
   }
 
-  advanceFootprintBar(last, st.mid, st.tick, (Date.now() ^ st.footprintBars.length ^ st.step) >>> 0)
+  advanceFootprintBar(last, st.mid, st.tick, (fixtureNow() ^ st.footprintBars.length ^ st.step) >>> 0)
   return { bars: st.footprintBars }
 }
 
-/** quote lane：由 tape/dom 演化出的 mid 派生，保证跨 lane 价格一致 */
+/** quote lane：由 tape 演化出的 mid 派生，保证跨 lane 价格一致——
+ * 必须自己调用 ensureMidAdvanced，不能假设 'tape' lane 也被订阅（真机 QA 实锤：
+ * positions-orders.tsx 只订阅 quote lane，若这里只读 st.mid 不驱动它，价格会冻结在种子值，
+ * 详见 ensureMidAdvanced 的函数注释）。 */
 function tickQuote(symbol: string): QuoteFrame {
   const st = ensureState(symbol)
+  ensureMidAdvanced(st, symbol)
   const firstBar = st.footprintBars[0]
   return { price: st.mid, prevClose: firstBar ? firstBar.open : st.mid }
 }
 
-/** liquidity lane：独立的模拟盘口深度（供热力图逐列采样），随 mid 演化 */
+/** liquidity lane：独立的模拟盘口深度（供热力图逐列采样），随 mid 演化
+ *
+ * 用自己的 liquidityStep 计数器，不借用 st.step（st.step 只由 tickDom 递增）——
+ * 借用会导致本 lane 在没有 'dom' lane 同时订阅同一 symbol 时（如只开流动性热力图面板，
+ * 不开 DOM 面板），st.step 恒为 0，walkOrderBook 每 tick 拿到完全相同的 seed，
+ * mulberry32 每次从同一状态重放同一段随机数，对 q 施加的乘法因子逐 tick 完全相同，
+ * 长时间快进后指数复合增长到 Infinity（真实回归：tests/visual/heatmap-ringbuffer.test.ts
+ * 曾在 30 分钟等效快进后断言 qty 有限时失败，根因即此）。 */
 function tickLiquidity(symbol: string): LiquidityFrame {
   const st = ensureState(symbol)
-  const seed = (hashSeed(symbol) ^ (st.step * 2654435761)) >>> 0
+  st.liquidityStep += 1
+  const seed = (hashSeed(symbol) ^ (st.liquidityStep * 2654435761)) >>> 0
   st.liquidityBook = walkOrderBook(st.liquidityBook, seed, st.mid, st.tick)
   return { book: st.liquidityBook, tick: st.tick, mid: st.mid }
 }

@@ -16,7 +16,7 @@
 
 ## 工具分工
 
-- **Lovable 车道**(2026-07-04 起替代 v0,v0 已退役):只当**参考皮/交互 mockup 生成器**——新面板动工前在 Lovable 出变体供用户挑,选中的**截图+结构描述**进 `docs/atas-reference/` 当素材,agent 用本仓 Material Web 栈重写;**代码不直接落仓**(Lovable 输出 Tailwind/shadcn,栈不合)。禁区:订单流 canvas 引擎、注册表/架构、任何契约层、整应用生成(不造第二套壳)。接线(kd-feed 订阅、PanelSpec 注册、interactionTokens、PAPER 锁)一律归 agent/人。
+- **Lovable 车道**(2026-07-04 起替代 v0,v0 已退役):只当**参考皮/交互 mockup 生成器**——新面板动工前在 Lovable 出变体供用户挑,选中的**截图+结构描述**进 `docs/ux/atas-capture/` 当素材,agent 用本仓 Material Web 栈重写;**代码不直接落仓**(Lovable 输出 Tailwind/shadcn,栈不合)。禁区:订单流 canvas 引擎、注册表/架构、任何契约层、整应用生成(不造第二套壳)。接线(kd-feed 订阅、PanelSpec 注册、interactionTokens、PAPER 锁)一律归 agent/人。
 
 ## 既有概念(沿用)
 

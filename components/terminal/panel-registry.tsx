@@ -49,6 +49,7 @@ import { FLOW_SUMMARY_SPEC } from './panels/flow-summary'
 import { ORDERFLOW_CHART_SPEC } from './panels/orderflow-chart'
 import { HOTKEY_CENTER_SPEC } from './panels/hotkey-center'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
+import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
 
 // 全部面板清单（PanelSpec）数组——顺序与迁移前 PANEL_META / renderPanel 一致，纯为方便 diff 审阅
 export const PANEL_SPECS = [
@@ -93,6 +94,7 @@ export const PANEL_SPECS = [
   FLOW_SUMMARY_SPEC,
   ORDERFLOW_CHART_SPEC,
   HOTKEY_CENTER_SPEC,
+  ORDERFLOW_DEBUG_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------

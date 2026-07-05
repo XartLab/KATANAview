@@ -3256,3 +3256,35 @@
   text-align: center;
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* ---------- OrderflowDebugPanel（issue #10 P0.5 §7 Debug Telemetry） ---------- */
+
+.kd-debug-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kd-debug-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.kd-debug-section-title {
+  padding: 6px 12px 2px;
+  color: var(--md-sys-color-primary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kd-debug-empty {
+  padding: 8px 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.kd-debug-renderer {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}

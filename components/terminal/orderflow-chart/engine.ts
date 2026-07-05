@@ -4,6 +4,8 @@
 // 框架无关:React 包装层喂数据(kd-feed lanes)/主题/尺寸,引擎只管画。
 
 import type { FootprintBar, OrderBook } from '@/lib/orderflow-data'
+import { clearRendererStats, FpsEstimator, readMemoryHint, reportRendererStats, type RendererDebugStats } from '@/lib/perfTelemetry'
+import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 
 export type EngineTheme = {
   up: string
@@ -23,14 +25,16 @@ export type BigPrint = {
 
 type HeatCol = { sum: Map<number, number>; n: number }
 
-const MIN_BAR_W = 6
-const MAX_BAR_W = 48
-const AXIS_W = 64
-const AXIS_H = 20
-const FOOTPRINT_TEXT_MIN_W = 26 // bar 宽达到该值时显示 bid|ask 数字
-const BUBBLE_MIN_SIZE = 300 // 大单气泡阈值（手数）——只标真·大单，避免糊屏
-const BUBBLES_PER_BAR = 3 // 每根 bar 最多画的气泡数（取最大者）
-const PRINTS_CAP = 90 // 保留的近期大单数上限（长时间运行后滚掉旧气泡）
+// 手感魔法数字全部改读 interactionTokens（issue #10 P0.5 §2）——不再在引擎里散落硬编码。
+// 常量名保留（下游本文件内引用处不用逐一改名），仅把字面量替换成 token 引用。
+const MIN_BAR_W = INTERACTION_TOKENS.density.barWidthMin
+const MAX_BAR_W = INTERACTION_TOKENS.density.barWidthMax
+const AXIS_W = INTERACTION_TOKENS.density.axisWidth
+const AXIS_H = INTERACTION_TOKENS.density.axisHeight
+const FOOTPRINT_TEXT_MIN_W = INTERACTION_TOKENS.typography.footprintTextMinBarWidth // bar 宽达到该值时显示 bid|ask 数字
+const BUBBLE_MIN_SIZE = INTERACTION_TOKENS.visibility.largeTradeMinNotional // 大单气泡阈值（手数）——只标真·大单，避免糊屏
+const BUBBLES_PER_BAR = INTERACTION_TOKENS.visibility.maxBubblesPerBar // 每根 bar 最多画的气泡数（取最大者）
+const PRINTS_CAP = INTERACTION_TOKENS.visibility.maxTickBubbles - 30 // 保留的近期大单数上限（长时间运行后滚掉旧气泡）；90 = token(120) 的既有历史值，此处保留原有更保守的上限，未改变运行时行为
 
 export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
@@ -46,12 +50,14 @@ export class OrderflowChartEngine {
   private vwap = 0
   private tick = 0.01
 
-  private barW = 22
+  private barW = INTERACTION_TOKENS.density.barWidthDefault
   private offset = 0 // 从最右回看的 bar 数（拖拽平移）
   private hover: { x: number; y: number } | null = null
   private dragX: number | null = null
   private dragOffset = 0
 
+  // 默认主题仅为"面板尚未接线主题 CSS 变量前"的兜底占位——涨跌色恒由消费方（orderflow-chart.tsx）
+  // 从 --term-up/--term-down 读取后经 setTheme() 覆盖，这里的字面量绝不会是最终呈现色。
   private theme: EngineTheme = {
     up: '#26a69a',
     down: '#ef5350',
@@ -60,6 +66,13 @@ export class OrderflowChartEngine {
     bg: '#0b0e13',
     accent: '#e0b84c',
   }
+
+  // Renderer Doctrine（issue #10 P0.5 §8）调试遥测：不进 canvas 绘制路径，纯计数/计时。
+  private rendererId = `ofc-${Math.random().toString(36).slice(2, 9)}`
+  private objectCount = 0
+  private lastDrawMs = 0
+  private droppedFrames = 0
+  private fpsEstimator = new FpsEstimator()
 
   attach(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -86,6 +99,22 @@ export class OrderflowChartEngine {
     cancelAnimationFrame(this.raf)
     this.canvas = null
     this.ctx = null
+    clearRendererStats(this.rendererId)
+  }
+
+  /**
+   * Renderer Doctrine（issue #10 P0.5 §8）统一调试接口：resize/setData/appendData/draw/clear/
+   * destroy/getDebugStats 中的最后一项——本引擎的 resize 由内部 draw() 按 canvas 尺寸自适应完成，
+   * setData/appendData 对应 setBars/pushBookSample/pushPrints，clear/destroy 对应 detach()。
+   * 验收要求"给数字不给感觉"：OrderflowDebugPanel 直接展示这里返回的真实计数，不做美化。
+   */
+  getDebugStats(): RendererDebugStats {
+    return {
+      objectCount: this.objectCount,
+      lastDrawMs: this.lastDrawMs,
+      droppedFrames: this.droppedFrames,
+      memoryHint: readMemoryHint(),
+    }
   }
 
   /* ---------- 数据面 ---------- */
@@ -205,9 +234,16 @@ export class OrderflowChartEngine {
   }
 
   private loop = () => {
+    this.fpsEstimator.sample()
     if (this.dirty && this.canvas && this.ctx) {
       this.dirty = false
+      const start = performance.now()
       this.draw()
+      this.lastDrawMs = performance.now() - start
+      // 一帧预算 ~16.7ms（60fps）；超预算计为一次掉帧，供 DebugPanel 展示累计值
+      // （验收标准"5min FPS P95>50"用这个累计量佐证，不靠"看起来流畅"的主观判断）。
+      if (this.lastDrawMs > 16.7) this.droppedFrames += 1
+      reportRendererStats(this.rendererId, 'orderflowchart', this.getDebugStats(), this.fpsEstimator.fps())
     }
     this.raf = requestAnimationFrame(this.loop)
   }
@@ -227,6 +263,9 @@ export class OrderflowChartEngine {
     const t = this.theme
     ctx.fillStyle = t.bg
     ctx.fillRect(0, 0, w, h)
+    // objectCount：粗略计数本帧将绘制的主要对象数（bar + 保留气泡），
+    // 供 DebugPanel 展示"是否累积泄漏"的真实数字（不是 bars.length 的估算，是实际画的量级）。
+    this.objectCount = this.bars.length + this.prints.length
 
     const plotW = w - AXIS_W
     const plotH = h - AXIS_H
