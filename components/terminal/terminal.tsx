@@ -46,6 +46,10 @@ import {
   migrateWorkspacesV1ToV2,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
+import { HotkeyRegistry } from '@/lib/hotkey-registry'
+import { DEFAULT_HOTKEY_BINDINGS } from '@/lib/hotkey-defaults'
+import { useHotkeys } from './use-hotkeys'
+import { evaluateIntent, initialLockState, type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
 
 // 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
 // 新增 workspaces[].containers（tab 栈）。key 版本号随之升级——v1 旧存档 key 不再直接读取，
@@ -56,6 +60,9 @@ const LEGACY_LS_WORKSPACES_V1 = 'terminal-workspaces-v1'
 // 更早的单工作区存档 key，只在首次迁移时读取一次
 const LEGACY_LS_PANELS = 'terminal-panels-v2'
 const LEGACY_LS_LAYOUT = 'terminal-layout-v2'
+// 热键键位配置持久化（issue #20 验收标准"键位配置持久化"）：只存 { id: key } 的差异表，
+// 不落盘整份 HotkeyRegistry（label/category/scope 等结构性字段随代码升级演进，不应该被旧存档锁死）。
+const LS_HOTKEY_OVERRIDES = 'terminal-hotkey-overrides-v1'
 
 export function Terminal() {
   // quotes 始终持有全部标的（含 crypto），各工作区按自身 universe 对其做视图过滤
@@ -97,6 +104,60 @@ export function Terminal() {
     strategy: 'ma_cross',
     runId: 'demo-run-001',
   })
+
+  // HotkeyRegistry（issue #20）：全局单一事实源，GO bar 命令与真实 keydown 派发都读同一份注册表。
+  // 交易类 14 项键位默认值来自 lib/risk-gate.ts（不重复定义），非交易类默认值见 lib/hotkey-defaults.ts。
+  const [hotkeyRegistry, setHotkeyRegistry] = useState<HotkeyRegistry>(() =>
+    HotkeyRegistry.from(DEFAULT_HOTKEY_BINDINGS),
+  )
+  // 交易锁定态（issue #17 RiskGate）：全局共享一份，供 HotkeyRegistry 派发交易类热键时判断是否要
+  // 展示"演示模式：交易已锁定"提示。TradeTicket 面板自身仍持有面板内的锁定态用于 UI 展示——
+  // 两者语义一致（都源自 initialLockState 默认锁定），本片只加"全局键盘热键"这一条新触发路径，
+  // 不改变 TradeTicket 面板既有的鼠标点击交互。
+  const [globalTradeLock] = useState(() => initialLockState())
+  // 当前聚焦的面板类型（scope:'panel' 热键解析用）——v1 未接入真实的"面板聚焦"追踪机制，
+  // 恒为 null（等价于"只有 global scope 热键生效"），面板级 scope 的接线留给后续 issue。
+  const focusedPanelType = null as string | null
+
+  // 键位配置持久化：只读一次覆盖表，与 DEFAULT_HOTKEY_BINDINGS 合并成初始 registry。
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LS_HOTKEY_OVERRIDES)
+      if (!raw) return
+      const overrides = JSON.parse(raw) as Record<string, string | null>
+      setHotkeyRegistry((prev) => {
+        let next = prev
+        for (const [id, key] of Object.entries(overrides)) {
+          if (!next.get(id)) continue
+          const result = next.rebind(id, key)
+          if (result.ok) next = result.registry
+        }
+        return next
+      })
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  const rebindHotkey = useCallback((id: string, newKey: string | null) => {
+    setHotkeyRegistry((prev) => {
+      const result = prev.rebind(id, newKey)
+      if (!result.ok) {
+        setStatus(`键位冲突：已被「${prev.get(result.conflictWith)?.label ?? result.conflictWith}」占用，未保存`)
+        return prev
+      }
+      try {
+        const raw = localStorage.getItem(LS_HOTKEY_OVERRIDES)
+        const overrides = raw ? (JSON.parse(raw) as Record<string, string | null>) : {}
+        overrides[id] = newKey
+        localStorage.setItem(LS_HOTKEY_OVERRIDES, JSON.stringify(overrides))
+      } catch {
+        /* ignore */
+      }
+      setStatus(`已更新热键：${result.registry.get(id)?.label ?? id} → ${newKey ?? '<未绑定>'}`)
+      return result.registry
+    })
+  }, [])
 
   // 载入已保存的工作区集合。存档格式优先级（新→旧，逐级尝试一次性无损迁移）：
   // v2（本 key，含 containers）→ v1（旧 key，面板缺 containerId）→ 更早的单工作区 panels/layout 拆分存档。
@@ -399,7 +460,7 @@ export function Terminal() {
       const cmd = trimmed.toUpperCase().replace(/\s+(GO|EQUITY)$/g, '')
       if (cmd === 'HELP' || cmd === '?') {
         setStatus(
-          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯 · BT <策略> <代码> 回测 · REVIEW RUN <id> 复核 · RISK 压力测试',
+          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯 · HKEYS 热键中心 · BT <策略> <代码> 回测 · REVIEW RUN <id> 复核 · RISK 压力测试',
         )
         return
       }
@@ -452,6 +513,107 @@ export function Terminal() {
     [],
   )
 
+  // workspaces 顺序即 Tab/Shift 切换顺序，与 WorkspaceTabs 渲染顺序一致
+  const switchWorkspaceRelative = useCallback(
+    (dir: 1 | -1) => {
+      setWorkspaces((prev) => {
+        const idx = prev.findIndex((w) => w.id === activeIdRef.current)
+        if (idx === -1 || prev.length <= 1) return prev
+        const nextIdx = (idx + dir + prev.length) % prev.length
+        setActiveId(prev[nextIdx].id)
+        return prev
+      })
+    },
+    [],
+  )
+
+  // 交易类热键动作 → OrderIntentKind 映射（对齐 components/terminal/panels/trade-ticket.tsx
+  // 面板内既有的同一张映射表——GO bar/全局热键与面板内热键最终都过同一个 RiskGate.evaluateIntent）。
+  const TRADING_KIND_BY_ACTION: Partial<Record<string, OrderIntentKind>> = {
+    buyMarket: 'market',
+    sellMarket: 'market',
+    buyAsk: 'market',
+    buyBid: 'market',
+    sellAsk: 'market',
+    sellBid: 'market',
+    cancelAll: 'cancelAll',
+    cancelLimitOrders: 'cancelLimitOrders',
+    cancelStopOrders: 'cancelStopOrders',
+  }
+
+  // HotkeyRegistry → 真实 window keydown/keyup 派发（issue #20 唯一接线点，见 use-hotkeys.ts）。
+  // replay:false——v1 未接入全局 replay 状态位，交易类热键始终走"锁定态响应但拦截"分支，不静默。
+  useHotkeys(
+    hotkeyRegistry,
+    focusedPanelType,
+    { tradingLocked: globalTradeLock.locked, replay: false },
+    useCallback(
+      (binding, phase) => {
+        if (binding.category === 'trading') {
+          // hold 语义（tempReduceOnly）：v1 全局热键层只做"响应链路可验证"的最小实现——
+          // keyup 不产生额外副作用（面板内 TradeTicket 自己的 keydown/keyup 才驱动真实的模式位翻转），
+          // 这里只在 keydown 时给出统一的锁定态视觉反馈，避免与面板内状态机重复维护两份 modeFlags。
+          if (phase === 'up') return
+          const kind = TRADING_KIND_BY_ACTION[binding.id]
+          if (!kind) {
+            // switchReduceOnly / switchPostOnly / tempReduceOnly：非下单类交易热键，只做状态位提示
+            setStatus(`[热键] ${binding.label}（${globalTradeLock.locked ? '演示模式：交易已锁定' : 'PAPER 模拟盘'}）`)
+            return
+          }
+          const side: OrderSide | undefined = binding.id.toLowerCase().startsWith('sell') ? 'sell' : binding.id.toLowerCase().startsWith('buy') ? 'buy' : undefined
+          const verdict = evaluateIntent(
+            { kind, symbol: selectedQuote.symbol, side, qty: 1 },
+            globalTradeLock,
+          )
+          setStatus(`[热键 ${binding.label}] ${verdict.reason}`)
+          return
+        }
+
+        if (phase === 'up') return
+        switch (binding.id) {
+          case 'goto.watchlist':
+            addPanel('watchlist')
+            break
+          case 'goto.chart':
+            addPanel('chart')
+            break
+          case 'goto.orderbook':
+            addPanel('orderbook')
+            break
+          case 'workspace.next':
+            switchWorkspaceRelative(1)
+            break
+          case 'workspace.prev':
+            switchWorkspaceRelative(-1)
+            break
+          case 'commandBar.focus': {
+            const field = document.querySelector<HTMLElement>('.command-field')
+            field?.focus()
+            break
+          }
+          case 'layout.reset':
+            resetLayout()
+            break
+          case 'replay.toggle':
+            setStatus('回放控制：本工作区未接入 Market Replay（issue #18），按键已捕获但无回放目标')
+            break
+          case 'ui.dismiss':
+            // 无模态/弹层可关时是 no-op；具体面板（如 panel-toggle-menu）自带各自的 Escape 处理，
+            // 这里的全局绑定只保证 Escape 类在任何聚焦上下文（含输入框）都不会被吞掉。
+            break
+          case 'screenshot.copyImage':
+          case 'screenshot.copyLink':
+          case 'screenshot.downloadImage':
+            setStatus(`[热键] ${binding.label}（v1 结构占位，未接入真实截图导出）`)
+            break
+          default:
+            setStatus(`[热键] ${binding.label}`)
+        }
+      },
+      [addPanel, globalTradeLock, resetLayout, selectedQuote.symbol, switchWorkspaceRelative],
+    ),
+  )
+
   return (
     <div className="terminal">
       <CommandBar
@@ -484,7 +646,16 @@ export function Terminal() {
           <LabSurface labConfig={labConfig} onChangeConfig={setLabConfig} />
         ) : (
           <Dashboard
-            ctx={{ quotes: universeQuotes, indices, news, predictions, selectedQuote, onSelect }}
+            ctx={{
+              quotes: universeQuotes,
+              indices,
+              news,
+              predictions,
+              selectedQuote,
+              onSelect,
+              hotkeyRegistry,
+              onRebindHotkey: rebindHotkey,
+            }}
             panels={panels}
             containers={containers}
             setWorkspace={setWorkspaceSlice}
