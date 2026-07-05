@@ -79,8 +79,10 @@ function quoteName(symbol: string): string {
 }
 
 function quoteBasePrice(symbol: string): number {
+  // 与 kd-feed 的 seedBasePrice 同基准：用现价 price 而非昨收 prevClose，
+  // 否则持仓成本/挂单价整体锚在昨收，跟盘面五处现价（issue #10 修的分叉）差一个隔夜跳空。
   const known = ALL_QUOTES.find((q) => q.symbol === symbol)
-  if (known) return known.prevClose
+  if (known) return known.price
   const rand = mulberry32(hashSeed(symbol + ':paper-broker-base'))
   return 8 + rand() * 480
 }
