@@ -127,6 +127,40 @@ export type HitTargetTokens = {
   columnResizeHandlePx: number
 }
 
+/** Smart Tape 类：Tape/Time&Sales 专业化出厂默认（issue #15，spec=docs/ux/atas-capture/smart-tape.md）。
+ * 标注「推断」的字段 = ATAS 原厂文档信息缺口（spec 文档缺口章节），按工程推断给默认，可实例覆盖。 */
+export type TapeTokens = {
+  /** 大单高亮基础阈值（手）——原 tape.tsx BLOCK_SIZE 硬编码迁移（#10 尾巴） */
+  largeTradeThreshold: number
+  /** 大单分级倍数 [T1,T2,T3]：size ≥ 阈值×倍数 落入对应档（1/2/3 档）。推断：ATAS 未文档化分级倍数 */
+  largeTradeTierMultipliers: readonly [number, number, number]
+  /** 聚合打印（Show Cumulative Ticks）默认开启——spec C 节推断默认开启（博客称核心差异化能力） */
+  aggregationEnabled: boolean
+  /** 累计打印过滤最小手数（0=不过滤） */
+  cumulativeMinVolume: number
+  /** 累计打印过滤最大手数（0=无上限，对齐 Big Trades 模块「0=no limit」惯例） */
+  cumulativeMaxVolume: number
+  /** 分离打印过滤范围（仅聚合关闭时生效——官方文档明确约束） */
+  separatedMinVolume: number
+  separatedMaxVolume: number
+  /** 过滤未命中行的降权透明度——spec 交互#6 推断决策：降权不移除，避免用户误以为数据丢失 */
+  filteredRowOpacity: number
+  /** Speed of Tape 滚动统计窗口（ms）。推断：speed-of-tape 原厂页面正文抓取失败（spec D 节信息缺口） */
+  speedWindowMs: number
+  /** Speed of Tape 等级阈值（笔/秒）：≥[0]活跃 ≥[1]急速 ≥[2]爆发，未达[0]=平静。推断（同上缺口） */
+  speedLevelThresholds: readonly [number, number, number]
+  /** Speed of Tape 采样缓冲上限（ring buffer 封顶，防内存增长） */
+  speedSampleCap: number
+  /** tape 行高（px）——面板当前视觉基线，可实例覆盖 */
+  rowHeightPx: number
+  /** 默认显示 Speed of Tape 指示条 */
+  showSpeedIndicator: boolean
+  /** 默认显示成交额列（notional = price×size） */
+  showNotionalColumn: boolean
+  /** 成交量数值缩写（ATAS minimizeVolumeValues；本仓走既有 fmtVolume 万/亿 中文格式） */
+  minimizeVolumeValues: boolean
+}
+
 export type InteractionTokens = {
   density: DensityTokens
   motion: MotionTokens
@@ -136,6 +170,7 @@ export type InteractionTokens = {
   typography: TypographyTokens
   zIndex: ZIndexTokens
   hitTargets: HitTargetTokens
+  tape: TapeTokens
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -200,6 +235,23 @@ export const INTERACTION_TOKENS: InteractionTokens = {
   hitTargets: {
     minTapSizePx: 24,
     columnResizeHandlePx: 6,
+  },
+  tape: {
+    largeTradeThreshold: 100, // 原 tape.tsx BLOCK_SIZE=100 原值迁移，视觉行为不变
+    largeTradeTierMultipliers: [1, 4, 12] as const, // 推断：100/400/1200 手三档
+    aggregationEnabled: true,
+    cumulativeMinVolume: 0,
+    cumulativeMaxVolume: 0,
+    separatedMinVolume: 0,
+    separatedMaxVolume: 0,
+    filteredRowOpacity: 0.4, // spec 交互#6：v1 降权透明度 40%
+    speedWindowMs: 5000, // 推断：5s 滚动窗口，够平滑又能反映突变
+    speedLevelThresholds: [2, 6, 12] as const, // 推断：fixture 节拍 500ms×1-4 笔 ≈ 2-8 笔/s 常态
+    speedSampleCap: 64, // 5s 窗口 @500ms 节拍仅需 10 样本，64 留足 clock 加速余量
+    rowHeightPx: 22, // 原 terminal.css .tape-row height:22px 原值迁移
+    showSpeedIndicator: true,
+    showNotionalColumn: true,
+    minimizeVolumeValues: true,
   },
 }
 
