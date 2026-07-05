@@ -2150,8 +2150,20 @@
   gap: 8px;
   align-items: center;
   padding: 3px 10px;
-  height: 22px;
+  /* 行高走实例配置（默认 token interactionTokens.tape.rowHeightPx=22，原硬编码迁移） */
+  height: var(--tape-row-h, 22px);
   border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);
+  /* 新行注入闪烁（spec 验收#7）：时长走 motion token（--tape-flash-ms，reduced-motion 时为 0ms） */
+  animation: tape-row-flash var(--tape-flash-ms, 450ms) ease-out 1;
+}
+
+@keyframes tape-row-flash {
+  from {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
 }
 
 .tape-size-bar {
@@ -2210,21 +2222,184 @@
   color: var(--term-down);
 }
 
-/* 大宗成交高亮 */
-.tape-row.is-block {
+/* ===== Smart Tape 专业化（issue #15）===== */
+
+/* 大单高亮三档分级（原二元 .is-block 迁移升级；档界=阈值×倍数，走 interactionTokens.tape） */
+.tape-row.is-lg1 {
+  font-weight: 600;
+}
+
+.tape-row.is-lg2,
+.tape-row.is-lg3 {
   font-weight: 700;
 }
 
-.tape-row.is-block.is-buy {
+.tape-row.is-lg1.is-buy {
+  background: color-mix(in srgb, var(--term-up) 12%, transparent);
+}
+
+.tape-row.is-lg1.is-sell {
+  background: color-mix(in srgb, var(--term-down) 12%, transparent);
+}
+
+.tape-row.is-lg2.is-buy {
   background: color-mix(in srgb, var(--term-up) 22%, transparent);
 }
 
-.tape-row.is-block.is-sell {
+.tape-row.is-lg2.is-sell {
   background: color-mix(in srgb, var(--term-down) 22%, transparent);
 }
 
-.tape-row.is-block .tape-qty {
+.tape-row.is-lg3.is-buy {
+  background: color-mix(in srgb, var(--term-up) 34%, transparent);
+  box-shadow: inset 2px 0 0 var(--term-up);
+}
+
+.tape-row.is-lg3.is-sell {
+  background: color-mix(in srgb, var(--term-down) 34%, transparent);
+  box-shadow: inset 2px 0 0 var(--term-down);
+}
+
+.tape-row.is-lg1 .tape-qty,
+.tape-row.is-lg2 .tape-qty,
+.tape-row.is-lg3 .tape-qty {
   color: inherit;
+}
+
+/* 累计过滤未命中 → 降权不移除（spec 交互#6 推断决策，透明度走 token filteredRowOpacity） */
+.tape-row.is-dim {
+  opacity: var(--tape-dim-opacity, 0.4);
+}
+
+/* 分离打印过滤命中（仅聚合关闭时生效）：主题色描边高亮，不与买卖底色混淆 */
+.tape-row.is-sep {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 60%, transparent);
+}
+
+/* 成交额列开启时的五列网格（时间/价格/手数/成交额/方向） */
+.tape-head.has-notional,
+.tape-row.has-notional {
+  grid-template-columns: 1fr auto auto auto 40px;
+}
+
+.tape-notional {
+  text-align: right;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* tickDirection：相对上一笔的 +/− 符号（配色走 value-up/value-down 既有类） */
+.tape-tickdir {
+  display: inline-block;
+  width: 10px;
+  margin-right: 2px;
+  text-align: center;
+}
+
+.tape-tickdir.is-flat {
+  color: var(--md-sys-color-outline);
+}
+
+/* 聚合笔数徽标（×N，还原被拆分大单的原始打印数） */
+.tape-agg-count {
+  margin-left: 4px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: 9px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+}
+
+/* 买卖力量指示器（buySellStrengthIndicator，推断为水平力量条）：
+   填充=买方占比走 --term-up，底轨=卖方走 --term-down */
+.tape-strength {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--term-down) 55%, transparent);
+}
+
+.tape-strength-fill {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--term-up) 85%, transparent);
+}
+
+/* 冻结按钮角标：冻结期间后台累积的待更新笔数（spec 状态模型 frozen） */
+.tape-freeze-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  padding: 0 3px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  pointer-events: none;
+}
+
+/* Speed of Tape 指示条（spec D 节推断实现）：强度只用主题色透明度分级，不占用涨跌色 */
+.tape-speed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.tape-speed-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+}
+
+.tape-speed-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
+  transition: width 300ms ease-out;
+}
+
+.tape-speed.st-l1 .tape-speed-fill {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 65%, transparent);
+}
+
+.tape-speed.st-l2 .tape-speed-fill {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 85%, transparent);
+}
+
+.tape-speed.st-l3 .tape-speed-fill {
+  background: var(--md-sys-color-primary);
+}
+
+.tape-speed.st-l3 .tape-speed-label {
+  color: var(--md-sys-color-primary);
+  font-weight: 700;
+}
+
+/* 分离打印设置段：聚合开启时 fieldset[disabled] 整体置灰不可交互（spec 验收#3 断言点） */
+.tape-sep-fieldset {
+  margin: 8px 0 0;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 8px;
+}
+
+.tape-sep-fieldset legend {
+  padding: 0 4px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.tape-sep-fieldset[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 /* ===== 足迹图 FOOTPRINT（ATAS 风格订单流） ===== */

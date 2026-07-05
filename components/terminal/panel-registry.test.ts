@@ -117,8 +117,9 @@ describe('panel-registry completeness', () => {
   })
 
   // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx
-  // CHART_SETTINGS 注释）——39 个其余面板本片行为不变，仍断言 settings:[]。
-  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart'])
+  // CHART_SETTINGS 注释）；issue #15 给 'tape' 面板加了 Smart Tape 设置 schema（见 tape.tsx
+  // TAPE_SETTINGS）——其余面板本片行为不变，仍断言 settings:[]。
+  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'tape'])
 
   it('every spec has a component, commands array, and empty settings except issue #19 pilot panels', () => {
     for (const spec of PANEL_SPECS) {
