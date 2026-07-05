@@ -29,6 +29,8 @@ export type DensityTokens = {
   /** 价格轴/时间轴的像素宽高，对应 engine.ts AXIS_W/AXIS_H */
   axisWidth: number
   axisHeight: number
+  /** 热力图单列宽度（px）——列密度，对应 liquidity-heatmap.tsx 设置项 colWidth（issue #14） */
+  heatmapColumnWidth: number
 }
 
 /** 动效类：时长/缓动曲线——承接 #9 全部交付物（主时钟插值原语 + 轮子选型 + reduced-motion） */
@@ -95,6 +97,10 @@ export type ColorIntensityTokens = {
   bubbleFillAlpha: number
   /** 大单气泡描边透明度 */
   bubbleStrokeAlpha: number
+  /** 热力图列衰减系数（每老一列 alpha 乘一次，1=不衰减）——issue #14，可按实例覆盖 */
+  heatmapColumnDecay: number
+  /** 热力图自适应强度的分位数基准（0-1，对每列峰值取分位做归一化分母）——issue #14 */
+  heatmapIntensityPercentile: number
 }
 
 /** 排版类：字号/字重/数字对齐 */
@@ -152,6 +158,7 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     barWidthDefault: 22,
     axisWidth: 64,
     axisHeight: 20,
+    heatmapColumnWidth: 3,
   },
   motion: {
     tradeFlashDecayMs: 450,
@@ -185,6 +192,9 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     stackedImbalanceMinCount: 3,
     bubbleFillAlpha: 0.28,
     bubbleStrokeAlpha: 0.8,
+    // 0.998^599 ≈ 0.30：满窗（600 列）最老一列衰减到 ~30% 亮度，历史仍可读但不与新列争焦点
+    heatmapColumnDecay: 0.998,
+    heatmapIntensityPercentile: 0.99,
   },
   typography: {
     monoFontSizePx: 10,
