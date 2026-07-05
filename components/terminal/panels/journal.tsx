@@ -24,24 +24,10 @@ import {
 } from 'recharts'
 import { fmtChange, fmtPct } from '@/lib/market-data'
 import { generateJournal, type JournalDay } from '@/lib/journal-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './journal.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-const THEME_FALLBACK = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function readTheme() {
-  return {
-    up: cssVar('--term-up') || THEME_FALLBACK.up,
-    down: cssVar('--term-down') || THEME_FALLBACK.down,
-    text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
-    grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-  }
-}
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',
@@ -87,7 +73,8 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
   const [curveMode, setCurveMode] = useState<CurveMode>('cum')
   const [monthOffset, setMonthOffset] = useState(0)
 
-  const theme = readTheme()
+  // useTermTheme 监听 terminal-theme-change，切主题即时重取（原 readTheme() 渲染期快照不会刷新）
+  const theme = useTermTheme()
   const netUp = stats.netPnl >= 0
 
   const weeks = useMemo(() => buildCalendarWeeks(journal.days, monthOffset), [journal.days, monthOffset])

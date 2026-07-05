@@ -27,13 +27,10 @@ import {
   generateOiProfile,
   generateTermStructure,
 } from '@/lib/quant-data'
+import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './options-analytics.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
 
 type TabKey = 'greeks' | 'iv' | 'oi' | 'term'
 
@@ -66,10 +63,10 @@ export function OptionsAnalyticsPanel({
   const oiProfile = useMemo(() => generateOiProfile(quote.symbol, quote.price), [quote.symbol, quote.price])
   const termStructure = useMemo(() => generateTermStructure(quote.symbol, quote.price), [quote.symbol, quote.price])
 
-  const grid = cssVar('--term-chart-grid') || '#2a2e39'
-  const text = cssVar('--term-chart-text') || '#9598a1'
-  const up = cssVar('--term-up') || '#ef5350'
-  const down = cssVar('--term-down') || '#26a69a'
+  // 涨跌语义恒定：up=--term-up / down=--term-down，红绿由主题决定；
+  // useTermTheme 监听 terminal-theme-change，切主题即时重取（修复此前
+  // 渲染期一次性快照导致切主题后红绿反接观感的 bug）。
+  const { grid, text, up, down } = useTermTheme()
   const tooltipStyle = {
     background: 'var(--md-sys-color-surface-container-high)',
     border: `1px solid ${grid}`,
