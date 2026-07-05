@@ -3,6 +3,7 @@
 // 目的仅是"vendor 挂了也不黑屏"——不追求视觉对齐主引擎，越小越好。
 
 import type {
+  CandleStyle,
   ChartCandle,
   ChartEngineAdapter,
   ChartTheme,
@@ -21,6 +22,8 @@ export class ChartAdapterFallback implements ChartEngineAdapter {
   private theme: ChartTheme = { up: '#26a69a', down: '#ef5350', text: '#9598a1', grid: '#2a2e39' }
   private candles: ChartCandle[] = []
   private resizeObserver: ResizeObserver | null = null
+  // 蜡烛渲染样式（issue #8）：出厂默认 'solid'（迁移前既有外观：实心填充）
+  private candleStyle: CandleStyle = 'solid'
 
   create(container: HTMLElement, theme: ChartTheme): void {
     this.theme = theme
@@ -102,6 +105,12 @@ export class ChartAdapterFallback implements ChartEngineAdapter {
     return
   }
 
+  /** issue #8：兜底渲染器也遵循样式选择——'hollow' 时 body 只描边不填充，与主引擎视觉语义一致 */
+  applyCandleStyle(style: CandleStyle): void {
+    this.candleStyle = style
+    this.draw()
+  }
+
   private fitToContainer(container: HTMLElement): void {
     const rect = container.getBoundingClientRect()
     this.applySize(rect.width || container.clientWidth, rect.height || container.clientHeight)
@@ -155,12 +164,17 @@ export class ChartAdapterFallback implements ChartEngineAdapter {
       ctx.lineWidth = 1
       ctx.stroke()
 
-      // body
+      // body：'solid' 实心填充（迁移前既有外观）；'hollow' 只描边，body 内部保持透空
       const yOpen = priceToY(c.open)
       const yClose = priceToY(c.close)
       const top = Math.min(yOpen, yClose)
       const h = Math.max(1, Math.abs(yClose - yOpen))
-      ctx.fillRect(cx - bodyWidth / 2, top, bodyWidth, h)
+      if (this.candleStyle === 'hollow') {
+        ctx.lineWidth = 1
+        ctx.strokeRect(cx - bodyWidth / 2, top, bodyWidth, h)
+      } else {
+        ctx.fillRect(cx - bodyWidth / 2, top, bodyWidth, h)
+      }
     })
 
     // price axis：4 条参考刻度线 + 文本

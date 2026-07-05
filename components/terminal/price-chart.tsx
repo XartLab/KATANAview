@@ -18,18 +18,24 @@ import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
 import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
 import { getIndicatorDefinition } from '@/lib/indicators/catalog'
 import { PanelShell } from './panel-shell'
-import { SettingsPopover } from './settings-drawer'
+import { SettingsPopover, FieldSpecForm } from './settings-drawer'
 import { IndicatorSettingsPanel, type IndicatorInstanceConfig } from './indicator-settings-panel'
 import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
+import {
+  PRICE_CHART_DISPLAY_FIELD_SPECS,
+  readPriceChartDisplaySettings,
+} from '@/lib/price-chart-settings'
 
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
 
 // K线面板设置 schema：非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange
-// prop"的唯一信号（见 withSettingsProps）；指标目录本身的 UI 不是通用 FieldSpec 表单能表达的形状
-// （变长的指标实例列表，每条还各自嵌一份 FieldSpec 参数），所以真正渲染走 headerExtra 里的
-// IndicatorSettingsPanel 自定义抽屉——这个 key 只是"占位声明"，不会被通用设置抽屉消费/渲染。
+// prop"的唯一信号（见 withSettingsProps）。'indicators' 占位项（issue #19）保留——指标目录本身的 UI
+// 不是通用 FieldSpec 表单能表达的形状（变长的指标实例列表，每条还各自嵌一份 FieldSpec 参数），
+// 真正渲染走 headerExtra 里的 IndicatorSettingsPanel 自定义抽屉；timeframe/candleStyle（issue #8 收尾）
+// 是两个真正的标量字段，由 FieldSpecForm 通用渲染器在同一个抽屉里渲染（见下方 headerExtra JSX）。
 const CHART_SETTINGS: FieldSpec[] = [
   { key: 'indicators', label: '指标目录（自定义抽屉渲染，非通用表单字段）', kind: 'boolean', default: true },
+  ...PRICE_CHART_DISPLAY_FIELD_SPECS,
 ]
 
 // 指标叠加线固定色板（按添加顺序循环取色，避免和涨跌色 --term-up/--term-down 混淆——
@@ -73,8 +79,12 @@ export function PriceChart({
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
 }) {
-  const [tfIndex, setTfIndex] = useState(0)
-  const timeframe = TIMEFRAMES[tfIndex]
+  // 周期/样式（issue #8 收尾）：从 config 读取，替代迁移前的纯组件内 tfIndex useState——
+  // 刷新后不再回落到 1D，两个 chart 实例可各自保留不同周期/样式。
+  const display = readPriceChartDisplaySettings(config)
+  const timeframe = display.timeframe
+  const displayRef = useRef(display)
+  displayRef.current = display
 
   const containerRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<ChartEngineAdapter | null>(null)
@@ -85,7 +95,7 @@ export function PriceChart({
   const [showVP, setShowVP] = useState(true)
   const [usingFallback, setUsingFallback] = useState(false)
 
-  // 设置齿轮 + 指标目录抽屉（issue #19）
+  // 设置齿轮 + 指标目录抽屉（issue #19）+ 周期/样式（issue #8 收尾）
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const indicators = readIndicators(config)
@@ -94,6 +104,10 @@ export function PriceChart({
 
   function setIndicators(next: IndicatorInstanceConfig[]) {
     onConfigChange?.({ ...(config ?? {}), indicators: next })
+  }
+
+  function setDisplay(patch: Partial<{ timeframe: Timeframe; candleStyle: string }>) {
+    onConfigChange?.({ ...(config ?? {}), ...patch })
   }
 
   // CVD（issue #19）：不重算，直接订阅 kd-feed 已有聚合（OrderflowSummary.cvd），按 bar 时间戳对齐
@@ -198,6 +212,7 @@ export function PriceChart({
         return
       }
 
+      adapter.applyCandleStyle(displayRef.current.candleStyle)
       adapterRef.current = adapter
       setUsingFallback(fellBack)
       setReady(true)
@@ -223,6 +238,12 @@ export function PriceChart({
       vrvpRef.current = null
     }
   }, [])
+
+  // 蜡烛样式变化 → 立即应用（issue #8：纯 applyCandleStyle 调用，无额外节流，对齐"改动即时生效"验收标准）
+  useEffect(() => {
+    if (!ready) return
+    adapterRef.current?.applyCandleStyle(display.candleStyle)
+  }, [ready, display.candleStyle])
 
   // 2) 标的 / 时间范围变化 → 重新载入数据 + 更新 VRVP（VRVP 是 lightweight-charts 专属 primitive，
   //    经逃生舱挂载，fallback 引擎下跳过——不是通用图表能力，不进 adapter 接口）
@@ -301,6 +322,11 @@ export function PriceChart({
           </button>
           {settingsOpen && (
             <SettingsPopover anchorRef={settingsBtnRef} onRequestClose={() => setSettingsOpen(false)}>
+              <FieldSpecForm
+                schema={PRICE_CHART_DISPLAY_FIELD_SPECS}
+                values={display as unknown as Record<string, boolean | string | number>}
+                onChange={(next) => setDisplay(next as Partial<{ timeframe: Timeframe; candleStyle: string }>)}
+              />
               <IndicatorSettingsPanel instances={indicators} onChange={setIndicators} />
             </SettingsPopover>
           )}
@@ -327,14 +353,12 @@ export function PriceChart({
 
       <md-tabs
         class="chart-tabs"
-        active-tab-index={tfIndex}
+        active-tab-index={TIMEFRAMES.indexOf(timeframe)}
         aria-label="时间范围"
-        onchange={(e: Event) =>
-          setTfIndex(
-            (e.target as HTMLElement & { activeTabIndex: number })
-              .activeTabIndex,
-          )
-        }
+        onchange={(e: Event) => {
+          const idx = (e.target as HTMLElement & { activeTabIndex: number }).activeTabIndex
+          setDisplay({ timeframe: TIMEFRAMES[idx] })
+        }}
       >
         {TIMEFRAMES.map((tf) => (
           <md-secondary-tab key={tf}>{tf}</md-secondary-tab>

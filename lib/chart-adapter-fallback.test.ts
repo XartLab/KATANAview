@@ -194,4 +194,29 @@ describe('ChartAdapterFallback', () => {
     adapter.destroy()
     expect(() => adapter.resize(200, 100)).not.toThrow()
   })
+
+  it('applyCandleStyle("hollow") switches candle bodies to strokeRect (outline-only, no fillRect body)', () => {
+    const adapter = new ChartAdapterFallback()
+    const container = createContainerStub()
+    adapter.create(container as unknown as HTMLElement, THEME)
+    adapter.setCandles(CANDLES)
+    const stubWithStroke = ctxStub.ctx as typeof ctxStub.ctx & { strokeRect: ReturnType<typeof vi.fn> }
+    stubWithStroke.strokeRect = vi.fn()
+    ctxStub.calls.fillRect = 0
+
+    expect(() => adapter.applyCandleStyle('hollow')).not.toThrow()
+    expect(stubWithStroke.strokeRect).toHaveBeenCalledTimes(CANDLES.length)
+    expect(ctxStub.calls.fillRect).toBe(0)
+  })
+
+  it('applyCandleStyle("solid") keeps filled candle bodies (issue #8 default, pre-migration behavior)', () => {
+    const adapter = new ChartAdapterFallback()
+    const container = createContainerStub()
+    adapter.create(container as unknown as HTMLElement, THEME)
+    adapter.setCandles(CANDLES)
+    ctxStub.calls.fillRect = 0
+
+    expect(() => adapter.applyCandleStyle('solid')).not.toThrow()
+    expect(ctxStub.calls.fillRect).toBeGreaterThanOrEqual(CANDLES.length)
+  })
 })

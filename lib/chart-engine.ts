@@ -31,6 +31,10 @@ export type CrosshairPoint = {
 
 export type CrosshairHandler = (point: CrosshairPoint) => void
 
+/** K 线蜡烛渲染样式（issue #8 K线试点）：'solid' = 实心蜡烛（迁移前既有外观，涨跌纯色填充），
+ *  'hollow' = 空心蜡烛（只描边不填充，ATAS/主流终端常见的另一种阅读习惯）。 */
+export type CandleStyle = 'solid' | 'hollow'
+
 /** 单条指标线的渲染点：与 IndicatorLine.values 一一对应，time 对齐到同索引的 K 线时间戳。 */
 export type IndicatorLinePoint = { time: number; value: number }
 
@@ -96,6 +100,12 @@ export interface ChartEngineAdapter {
 
   /** 移除一条指标叠加线（删除指标实例或该实例某条子线时调用）。移除不存在的 seriesId 为安全 no-op。 */
   removeIndicatorSeries(seriesId: string): void
+
+  /**
+   * 切换蜡烛渲染样式（issue #8 K线试点：设置抽屉「样式」字段）。create() 完成前调用应安全 no-op
+   * （series 尚未挂载）；主题色（涨=up/跌=down）不受本方法影响，只改变填充/描边策略。
+   */
+  applyCandleStyle(style: CandleStyle): void
 }
 
 /** adapter 注册表条目：'placeholder' 状态标注暂未实现的引擎槽位及原因，供 UI/文档展示。 */
