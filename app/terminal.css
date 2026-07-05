@@ -2497,6 +2497,138 @@
   color: color-mix(in srgb, var(--kd-status) 40%, transparent);
 }
 
+/* ---------- ReplayControlBar（issue #18） ---------- */
+
+.kd-replay-enter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  margin: 0 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.kd-replay-enter:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.kd-replay-enter md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+}
+
+.kd-replay-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  background: color-mix(in srgb, var(--md-sys-color-error) 10%, var(--md-sys-color-surface-container-low));
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-error) 40%, transparent);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.kd-replay-badge {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error, #fff);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.kd-replay-bar md-icon-button {
+  --md-icon-button-icon-size: 18px;
+}
+
+.kd-replay-speeds {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.kd-replay-speed-btn {
+  padding: 3px 8px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kd-replay-speed-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.kd-replay-speed-btn.is-active {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error, #fff);
+}
+
+.kd-replay-seq {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  min-width: 6ch;
+}
+
+.kd-replay-seek {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kd-replay-seek-input {
+  width: 88px;
+  padding: 3px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+}
+
+.kd-replay-exit {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 50%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-error);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kd-replay-exit:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 12%, transparent);
+}
+
+.kd-replay-exit md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+}
+
 /* ---------- MarketCaseRibbon（Task 2） ---------- */
 
 .kd-case-ribbon {

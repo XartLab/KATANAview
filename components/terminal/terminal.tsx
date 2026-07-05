@@ -50,6 +50,8 @@ import { HotkeyRegistry } from '@/lib/hotkey-registry'
 import { DEFAULT_HOTKEY_BINDINGS } from '@/lib/hotkey-defaults'
 import { useHotkeys } from './use-hotkeys'
 import { evaluateIntent, initialLockState, type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
+import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
+import { ReplayControlBar } from './replay-control-bar'
 
 // 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
 // 新增 workspaces[].containers（tab 栈）。key 版本号随之升级——v1 旧存档 key 不再直接读取，
@@ -118,6 +120,14 @@ export function Terminal() {
   // 当前聚焦的面板类型（scope:'panel' 热键解析用）——v1 未接入真实的"面板聚焦"追踪机制，
   // 恒为 null（等价于"只有 global scope 热键生效"），面板级 scope 的接线留给后续 issue。
   const focusedPanelType = null as string | null
+
+  // 回放态（issue #18）：单一事实源是 lib/kd-feed.ts 的 FeedStatus.replay，这里只镜像一份到
+  // React state 供 useHotkeys 的 dispatchCtx.replay 消费——replay 期间 Trading 分类热键经
+  // resolveDispatch 完全静默（should:false，见 lib/hotkey-registry.ts），不同于锁定态"响应但拦截"。
+  const [isReplay, setIsReplay] = useState(() => getFeedStatus().replay)
+  useEffect(() => {
+    return subscribeFeedStatus((s) => setIsReplay(s.replay))
+  }, [])
 
   // 键位配置持久化：只读一次覆盖表，与 DEFAULT_HOTKEY_BINDINGS 合并成初始 registry。
   useEffect(() => {
@@ -542,11 +552,12 @@ export function Terminal() {
   }
 
   // HotkeyRegistry → 真实 window keydown/keyup 派发（issue #20 唯一接线点，见 use-hotkeys.ts）。
-  // replay:false——v1 未接入全局 replay 状态位，交易类热键始终走"锁定态响应但拦截"分支，不静默。
+  // replay:isReplay（issue #18 接线）——回放态下交易类热键经 resolveDispatch 完全静默，
+  // 非交易类热键（含 replay.toggle 自身）不受影响，语义见 lib/hotkey-registry.ts DispatchContext 注释。
   useHotkeys(
     hotkeyRegistry,
     focusedPanelType,
-    { tradingLocked: globalTradeLock.locked, replay: false },
+    { tradingLocked: globalTradeLock.locked, replay: isReplay },
     useCallback(
       (binding, phase) => {
         if (binding.category === 'trading') {
@@ -595,7 +606,11 @@ export function Terminal() {
             resetLayout()
             break
           case 'replay.toggle':
-            setStatus('回放控制：本工作区未接入 Market Replay（issue #18），按键已捕获但无回放目标')
+            // 只在已进入回放态时切换播放/暂停（toggleReplayPlaying 对非 replay 态是 no-op）——
+            // 进入回放态本身走 ReplayControlBar 的显式"回放"按钮，不用热键触发，避免误按space
+            // 意外把日常 fixture 直播切进回放模式。
+            toggleReplayPlaying()
+            setStatus(isReplay ? '回放控制：播放/暂停已切换' : '回放控制：未进入回放态，点击顶部「回放」按钮先进入')
             break
           case 'ui.dismiss':
             // 无模态/弹层可关时是 no-op；具体面板（如 panel-toggle-menu）自带各自的 Escape 处理，
@@ -610,7 +625,7 @@ export function Terminal() {
             setStatus(`[热键] ${binding.label}`)
         }
       },
-      [addPanel, globalTradeLock, resetLayout, selectedQuote.symbol, switchWorkspaceRelative],
+      [addPanel, globalTradeLock, isReplay, resetLayout, selectedQuote.symbol, switchWorkspaceRelative],
     ),
   )
 
@@ -628,6 +643,7 @@ export function Terminal() {
         caseId={activeMarketCase.id}
       />
       <TickerTape indices={indices} />
+      <ReplayControlBar />
       <MarketCaseRibbon marketCase={activeMarketCase} />
       <WorkspaceTabs
         workspaces={workspaces}
