@@ -4,6 +4,7 @@
 import type { Layout } from 'react-grid-layout/legacy'
 import type { PanelInstance } from '@/components/terminal/panel-registry'
 import type { MarketUniverse } from './market-data'
+import { ORDERFLOW_WORKSPACE_PRESETS } from './orderflowPresets'
 
 export type WorkspaceTemplate = {
   id: string
@@ -211,4 +212,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     layout: researchDeskLayout,
     caseId: 'sector-scan-demo',
   },
+  // 订单流场景预设（issue #10 P0.5 §3）：定义在 orderflowPresets.ts，
+  // 归并进同一个模板数组消费——"新建工作区"菜单与既有 5 套模板一视同仁，不留两套体系。
+  ...ORDERFLOW_WORKSPACE_PRESETS,
 ]
