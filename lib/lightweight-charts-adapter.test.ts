@@ -6,6 +6,7 @@ import type { ChartEngineAdapter } from './chart-engine'
 import { LightweightChartsAdapter } from './lightweight-charts-adapter'
 
 // ChartEngineAdapter 接口的完整方法名清单，逐个断言存在，防止某次重构悄悄漏掉一个方法
+// issue #19 追加 upsertIndicatorSeries/removeIndicatorSeries（指标叠加线增删改）
 const ADAPTER_METHODS: (keyof ChartEngineAdapter)[] = [
   'create',
   'resize',
@@ -16,6 +17,8 @@ const ADAPTER_METHODS: (keyof ChartEngineAdapter)[] = [
   'setVolume',
   'applyTheme',
   'onCrosshairMove',
+  'upsertIndicatorSeries',
+  'removeIndicatorSeries',
 ]
 
 describe('LightweightChartsAdapter conformance', () => {
@@ -48,6 +51,16 @@ describe('LightweightChartsAdapter conformance', () => {
     expect(() =>
       adapter.applyTheme({ up: '#000', down: '#fff', text: '#999', grid: '#111' }),
     ).not.toThrow()
+  })
+
+  it('upsertIndicatorSeries()/removeIndicatorSeries() before create() are safe no-ops', () => {
+    const adapter = new LightweightChartsAdapter()
+    expect(() =>
+      adapter.upsertIndicatorSeries('sma-1:sma', [{ time: 0, value: 10 }], { color: '#fff' }, 'price'),
+    ).not.toThrow()
+    expect(() => adapter.removeIndicatorSeries('sma-1:sma')).not.toThrow()
+    // removing an id that was never added is also a safe no-op
+    expect(() => adapter.removeIndicatorSeries('never-added')).not.toThrow()
   })
 
   it('onCrosshairMove() returns an unsubscribe function that is itself callable', () => {

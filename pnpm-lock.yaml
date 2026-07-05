@@ -11,6 +11,9 @@ importers:
 
   .:
     dependencies:
+      '@ixjb94/indicators':
+        specifier: 1.2.6
+        version: 1.2.6
       '@katana/terminal':
         specifier: workspace:*
         version: link:packages/tv-chart
@@ -230,6 +233,9 @@ packages:
     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
     cpu: [x64]
     os: [win32]
+
+  '@ixjb94/indicators@1.2.6':
+    resolution: {integrity: sha512-uCU4E1OZsZvGrsSZe145FlktRUDsoOAlUiryHFhcMXEVeCwSoJV/oNAgs8qVbVF/gDuxFa0MMETS+3WUoKx8Wg==}
 
   '@jridgewell/sourcemap-codec@1.5.5':
     resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
@@ -1150,6 +1156,8 @@ snapshots:
 
   '@img/sharp-win32-x64@0.34.5':
     optional: true
+
+  '@ixjb94/indicators@1.2.6': {}
 
   '@jridgewell/sourcemap-codec@1.5.5': {}
 

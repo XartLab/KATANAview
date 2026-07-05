@@ -31,9 +31,19 @@ export type CrosshairPoint = {
 
 export type CrosshairHandler = (point: CrosshairPoint) => void
 
+/** 单条指标线的渲染点：与 IndicatorLine.values 一一对应，time 对齐到同索引的 K 线时间戳。 */
+export type IndicatorLinePoint = { time: number; value: number }
+
+/** 指标叠加样式：颜色走调用方读 CSS 变量（--term-up/--term-down 或指标专属变量），本接口不内置调色板。 */
+export type IndicatorSeriesStyle = {
+  color: string
+  lineWidth?: number
+}
+
 /**
  * ChartEngineAdapter：图表引擎适配器契约。
- * 生命周期：create → (setCandles / updateLastCandle / appendCandle / setVolume / resize)* → destroy。
+ * 生命周期：create → (setCandles / updateLastCandle / appendCandle / setVolume / resize /
+ * upsertIndicatorSeries / removeIndicatorSeries)* → destroy。
  * 主题：不在接口里放 onThemeChange 方法——沿用仓内既有约定，caller 监听全局
  * 'terminal-theme-change' 事件，收到后调用 applyTheme() 重新取色即可（见 price-chart.tsx 现有模式）。
  */
@@ -69,6 +79,23 @@ export interface ChartEngineAdapter {
 
   /** 订阅十字光标移动（可选能力）。返回取消订阅函数；不支持时返回空操作函数。 */
   onCrosshairMove(handler: CrosshairHandler): () => void
+
+  /**
+   * 新增或更新一条指标叠加线（issue #19）。seriesId 由调用方分配且需全局唯一
+   * （建议 `${indicatorInstanceId}:${lineId}`），重复调用同一 seriesId 视为"更新"而不是新增第二条线——
+   * 同一序列内 NaN 点会被引擎跳过渲染（表示该位置窗口期未满，天然处理"前导空档"）。
+   * pane 'price' = 叠加在主价格轴；'separate' = 独立子面板（RSI/MACD 等震荡指标）。
+   * fallback 渲染器可将其实现为 no-op（极简兜底不追求覆盖指标叠加）。
+   */
+  upsertIndicatorSeries(
+    seriesId: string,
+    points: IndicatorLinePoint[],
+    style: IndicatorSeriesStyle,
+    pane: 'price' | 'separate',
+  ): void
+
+  /** 移除一条指标叠加线（删除指标实例或该实例某条子线时调用）。移除不存在的 seriesId 为安全 no-op。 */
+  removeIndicatorSeries(seriesId: string): void
 }
 
 /** adapter 注册表条目：'placeholder' 状态标注暂未实现的引擎槽位及原因，供 UI/文档展示。 */

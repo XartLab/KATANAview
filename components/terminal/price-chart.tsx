@@ -15,10 +15,38 @@ import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
 import type { ChartEngineAdapter } from '@/lib/chart-engine'
 import { chartAdapters, createFallbackAdapter } from '@/lib/chart-adapters'
 import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
+import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
+import { getIndicatorDefinition } from '@/lib/indicators/catalog'
 import { PanelShell } from './panel-shell'
-import type { PanelSpec } from '@/lib/panel-spec'
+import { SettingsPopover } from './settings-drawer'
+import { IndicatorSettingsPanel, type IndicatorInstanceConfig } from './indicator-settings-panel'
+import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
 
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
+
+// K线面板设置 schema：非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange
+// prop"的唯一信号（见 withSettingsProps）；指标目录本身的 UI 不是通用 FieldSpec 表单能表达的形状
+// （变长的指标实例列表，每条还各自嵌一份 FieldSpec 参数），所以真正渲染走 headerExtra 里的
+// IndicatorSettingsPanel 自定义抽屉——这个 key 只是"占位声明"，不会被通用设置抽屉消费/渲染。
+const CHART_SETTINGS: FieldSpec[] = [
+  { key: 'indicators', label: '指标目录（自定义抽屉渲染，非通用表单字段）', kind: 'boolean', default: true },
+]
+
+// 指标叠加线固定色板（按添加顺序循环取色，避免和涨跌色 --term-up/--term-down 混淆——
+// 那两个变量语义是"涨跌"专用，不能拿来给指标线上色）。CVD 单独用一个专属色，永远排最后。
+const INDICATOR_PALETTE = ['#f5a623', '#7c9eff', '#c77dff', '#4ecdc4', '#ff8fa3']
+const CVD_COLOR = '#9ca3af'
+
+function paletteColor(index: number): string {
+  return INDICATOR_PALETTE[index % INDICATOR_PALETTE.length]
+}
+
+type ChartConfig = { indicators?: IndicatorInstanceConfig[] }
+
+function readIndicators(config: Record<string, unknown> | undefined): IndicatorInstanceConfig[] {
+  const c = config as ChartConfig | undefined
+  return Array.isArray(c?.indicators) ? c!.indicators! : []
+}
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -36,9 +64,14 @@ function readTheme() {
 export function PriceChart({
   quote,
   onClose,
+  config,
+  onConfigChange,
 }: {
   quote: Quote
   onClose?: () => void
+  /** 指标目录挂载状态（issue #19），走 PanelInstance.config 随工作区持久化；未传入时按无指标处理。 */
+  config?: Record<string, unknown>
+  onConfigChange?: (next: Record<string, unknown>) => void
 }) {
   const [tfIndex, setTfIndex] = useState(0)
   const timeframe = TIMEFRAMES[tfIndex]
@@ -46,10 +79,96 @@ export function PriceChart({
   const containerRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<ChartEngineAdapter | null>(null)
   const lastCandleRef = useRef<Candle | null>(null)
+  const candlesRef = useRef<Candle[]>([])
   const vrvpRef = useRef<VrvpPrimitive | null>(null)
   const [ready, setReady] = useState(false)
   const [showVP, setShowVP] = useState(true)
   const [usingFallback, setUsingFallback] = useState(false)
+
+  // 设置齿轮 + 指标目录抽屉（issue #19）
+  const settingsBtnRef = useRef<HTMLButtonElement>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const indicators = readIndicators(config)
+  const indicatorsRef = useRef(indicators)
+  indicatorsRef.current = indicators
+
+  function setIndicators(next: IndicatorInstanceConfig[]) {
+    onConfigChange?.({ ...(config ?? {}), indicators: next })
+  }
+
+  // CVD（issue #19）：不重算，直接订阅 kd-feed 已有聚合（OrderflowSummary.cvd），按 bar 时间戳对齐
+  // 成一条独立面板线——同一根 bar 内多次 tick 只更新最后一个点，跨 bar 追加新点。
+  const cvdSeriesRef = useRef<{ time: number; value: number }[]>([])
+  const cvdEnabled = indicators.some((i) => i.indicatorId === 'cvd')
+
+  // 重算全部非 CVD 指标并写入 adapter。realtimeSafe:false 的指标类型目前目录里没有（6 个内置全是
+  // realtimeSafe:true），但接线预留判断——bar 收盘（appendBar=true）时不论标记都重算一次；
+  // 逐 tick 场景（appendBar=false）只重算 realtimeSafe:true 的指标，避免"重指标逐 tick 全量重算"。
+  function recomputeIndicators(bars: Candle[], appendBar: boolean) {
+    const adapter = adapterRef.current
+    if (!adapter || bars.length === 0) return
+    const inputBars = bars.map((b) => ({
+      time: b.time,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      volume: b.volume,
+    }))
+    for (const inst of indicatorsRef.current) {
+      if (inst.indicatorId === 'cvd') continue // CVD 走独立订阅路径，不进这条 compute 管线
+      const def = getIndicatorDefinition(inst.indicatorId)
+      if (!def || !def.compute) continue
+      if (!appendBar && !def.realtimeSafe) continue
+      const lines = def.compute(inputBars, inst.params)
+      lines.forEach((line, lineIdx) => {
+        const seriesId = `${inst.id}:${line.id}`
+        const points = line.values
+          .map((value, i) => ({ time: inputBars[i].time, value }))
+          .filter((p) => Number.isFinite(p.value))
+        adapter.upsertIndicatorSeries(
+          seriesId,
+          points,
+          { color: paletteColor(lineIdx) },
+          line.pane,
+        )
+      })
+    }
+  }
+
+  // 指标实例增删 / 参数改动 → 用当前已加载的 K 线全量重算一次（含窗口期回填，参数变了必须整段重画）
+  useEffect(() => {
+    if (!ready) return
+    recomputeIndicators(candlesRef.current, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, JSON.stringify(indicators)])
+
+  // CVD 订阅：独立于 compute 管线，直接消费 kd-feed 已有聚合；启用时按 candlesRef 的 bar 时间戳
+  // 对齐（同一 bar 内多次 tick 更新最后一点，跨 bar 追加新点），移除指标时清空该 series。
+  useEffect(() => {
+    const adapter = adapterRef.current
+    if (!ready || !adapter) return
+    if (!cvdEnabled) {
+      adapter.removeIndicatorSeries('cvd:cvd')
+      cvdSeriesRef.current = []
+      return
+    }
+    const unsub = subscribeOrderflowSummary(quote.symbol, (summary: OrderflowSummary) => {
+      const bars = candlesRef.current
+      const lastBar = bars[bars.length - 1]
+      if (!lastBar) return
+      const series = cvdSeriesRef.current
+      const lastPoint = series[series.length - 1]
+      if (lastPoint && lastPoint.time === lastBar.time) {
+        series[series.length - 1] = { time: lastBar.time, value: summary.cvd }
+      } else {
+        series.push({ time: lastBar.time, value: summary.cvd })
+      }
+      adapter.upsertIndicatorSeries('cvd:cvd', series, { color: CVD_COLOR }, 'separate')
+    })
+    return unsub
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, cvdEnabled, quote.symbol])
 
   // 1) 创建图表（仅挂载一次，经 ChartEngineAdapter——业务组件不直绑 lightweight-charts）
   useEffect(() => {
@@ -113,6 +232,8 @@ export function PriceChart({
     const candles = generateCandles(quote.symbol, timeframe, quote.prevClose)
     adapter.setCandles(candles)
     lastCandleRef.current = candles[candles.length - 1] ?? null
+    candlesRef.current = candles
+    cvdSeriesRef.current = [] // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
 
     if (adapter instanceof LightweightChartsAdapter) {
       const series = adapter.getSeriesForVendorExtensions()
@@ -126,10 +247,15 @@ export function PriceChart({
         }
       }
     }
+
+    // 新 K 线数组等同"全部 bar 收盘重算一次"（issue #19 验收标准：非 realtime-safe 指标只在 bar
+    // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
+    recomputeIndicators(candles, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, quote.symbol, quote.prevClose, timeframe])
 
-  // 3) 实时价格 → 更新最后一根 K 线
+  // 3) 实时价格 → 更新最后一根 K 线 + realtime-safe 指标增量重算（非 realtime-safe 指标跳过，
+  //    等下一次 bar 收盘——即效果 2 的 candles 数组变化——才重算，不逐 tick 全量重算）
   useEffect(() => {
     const adapter = adapterRef.current
     if (!ready || !adapter || !lastCandleRef.current) return
@@ -142,6 +268,10 @@ export function PriceChart({
     }
     lastCandleRef.current = updated
     adapter.updateLastCandle(updated)
+    if (candlesRef.current.length > 0) {
+      candlesRef.current = [...candlesRef.current.slice(0, -1), updated]
+    }
+    recomputeIndicators(candlesRef.current, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote.price, ready])
 
@@ -157,6 +287,25 @@ export function PriceChart({
       hint={quote.market}
       onClose={onClose}
       bodyClassName="chart-body"
+      headerExtra={
+        <>
+          <button
+            ref={settingsBtnRef}
+            type="button"
+            className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
+            aria-label="指标设置"
+            aria-haspopup="dialog"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            <md-icon aria-hidden="true">tune</md-icon>
+          </button>
+          {settingsOpen && (
+            <SettingsPopover anchorRef={settingsBtnRef} onRequestClose={() => setSettingsOpen(false)}>
+              <IndicatorSettingsPanel instances={indicators} onChange={setIndicators} />
+            </SettingsPopover>
+          )}
+        </>
+      }
     >
       <div className="quote-strip">
         <div className="quote-price-block">
@@ -252,5 +401,5 @@ export const PRICE_CHART_SPEC: PanelSpec<'chart'> = {
   commands: ['CHART', 'GP'],
   quoteBound: true,
   multiInstance: true,
-  settings: [],
+  settings: CHART_SETTINGS,
 }

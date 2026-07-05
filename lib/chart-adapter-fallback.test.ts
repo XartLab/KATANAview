@@ -169,6 +169,16 @@ describe('ChartAdapterFallback', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('upsertIndicatorSeries()/removeIndicatorSeries() are safe no-ops (fallback renderer draws candles only)', () => {
+    const adapter = new ChartAdapterFallback()
+    const container = createContainerStub()
+    adapter.create(container as unknown as HTMLElement, THEME)
+    expect(() =>
+      adapter.upsertIndicatorSeries('sma-1:sma', [{ time: 1, value: 11 }], { color: '#fff' }, 'price'),
+    ).not.toThrow()
+    expect(() => adapter.removeIndicatorSeries('sma-1:sma')).not.toThrow()
+  })
+
   it('destroy() removes the canvas and is safe to call twice', () => {
     const adapter = new ChartAdapterFallback()
     const container = createContainerStub()

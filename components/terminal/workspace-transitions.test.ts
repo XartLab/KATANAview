@@ -13,6 +13,7 @@ import {
   setActiveTab,
   splitInstanceToNewContainer,
   toggleSingletonPanel,
+  updateInstanceConfig,
   type TransitionableWorkspace,
 } from './workspace-transitions'
 
@@ -342,6 +343,33 @@ describe('splitInstanceToNewContainer', () => {
   it('is a no-op for an unknown instance id', () => {
     const ws = oneContainerWorkspace()
     const next = splitInstanceToNewContainer(ws, 'does-not-exist')
+    expect(next).toBe(ws)
+  })
+})
+
+describe('updateInstanceConfig', () => {
+  it('replaces the config of the targeted instance, leaving other instances untouched', () => {
+    const ws: TransitionableWorkspace = {
+      panels: [panel('chart-1', CHART, 'ct-1'), panel('footprint-a', FOOTPRINT, 'ct-2')],
+      containers: [container('ct-1', ['chart-1']), container('ct-2', ['footprint-a'])],
+      layout: [] as Layout,
+    }
+    const nextConfig = { indicators: [{ id: 'ind-1', indicatorId: 'sma', params: { period: 20 } }] }
+    const next = updateInstanceConfig(ws, 'chart-1', nextConfig)
+    expect(next.panels.find((p) => p.id === 'chart-1')?.config).toEqual(nextConfig)
+    expect(next.panels.find((p) => p.id === 'footprint-a')?.config).toEqual({})
+  })
+
+  it('does not mutate the input workspace (returns a new object)', () => {
+    const ws = oneContainerWorkspace()
+    const next = updateInstanceConfig(ws, 'footprint-a', { foo: 'bar' })
+    expect(next).not.toBe(ws)
+    expect(ws.panels[0].config).toEqual({})
+  })
+
+  it('is a no-op for an unknown instance id', () => {
+    const ws = oneContainerWorkspace()
+    const next = updateInstanceConfig(ws, 'does-not-exist', { foo: 'bar' })
     expect(next).toBe(ws)
   })
 })
