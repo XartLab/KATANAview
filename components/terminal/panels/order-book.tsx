@@ -1,7 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { fmtPrice, type Quote } from '@/lib/market-data'
+// DOM Ladder（Smart DOM / DOM Trader 专业化，issue #12）
+// 对标 docs/ux/atas-capture/dom-ladder.md。P0/P1 只做 fixture 回放 UI + 结构预留，
+// 不接真实成交——所有价位点击/撤单/Flatten/Reverse/CancelAll 一律先过 lib/risk-gate.ts
+// 的 evaluateIntent，产品红线：交易默认锁定，100% REJECTED，0 条真实网络请求。
+//
+// 数据源铁律：只订阅 kd-feed 'dom' lane（subscribeLane(symbol, 'dom', cb) 拿 DomFrame），
+// 不接其它 lane；列扩展在现有 askLevels/bidLevels/mid/spread 基础上做视觉/交互扩展。
+// 最新成交仍用 Math.random() 模拟买卖方向——这是保留行为（kd-feed fixture 本来就这样），不是 bug。
+//
+// 涨跌色铁律：全文件只用 --term-up/--term-down（含 value-up/value-down 既有 class 与
+// dom-cell-ask/dom-cell-bid 既有 class），不硬编码任何十六进制/rgb 色值。
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { fmtPrice, ALL_QUOTES, type Quote } from '@/lib/market-data'
 import {
   alignToTick,
   inferTick,
@@ -9,22 +21,109 @@ import {
   seedDomLevels,
   type DomLevel,
 } from '@/lib/orderflow-data'
-import { subscribeLane, type DomFrame } from '@/lib/kd-feed'
+import { subscribeLane, fixtureNow, type DomFrame } from '@/lib/kd-feed'
+import {
+  DOM_COLUMN_DEFINITIONS,
+  addDomColumn,
+  defaultDomColumnConfig,
+  removeDomColumn,
+  reorderDomColumn,
+  visibleDomColumnDefinitions,
+  type DomColumnConfig,
+  type DomColumnId,
+} from '@/lib/dom-columns'
+import {
+  centerDeviationPx,
+  centerScrollDelta,
+  DOM_COLUMNS_STORAGE_KEY,
+  DOM_TRADER_MODES,
+  domNotesStorageKey,
+  filterFreshTrades,
+  isFeedDisconnected,
+  isLargeOrder,
+  loadPersistedJson,
+  nextPnlDisplayMode,
+  savePersistedJson,
+  type CurrentTradeEntry,
+  type DomTraderMode,
+  type MinimalStorage,
+  type PnlDisplayMode,
+} from '@/lib/dom-ladder'
+import {
+  evaluateIntent,
+  initialLockState,
+  relock,
+  requestConfirmToken,
+  requiresConfirmToken,
+  unlock,
+  type OrderIntentKind,
+  type RiskGateVerdict,
+  type TradingLockState,
+} from '@/lib/risk-gate'
+import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import { PanelShell } from '../panel-shell'
-import type { PanelSpec } from '@/lib/panel-spec'
+import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
+import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
 
 // 每侧档位数（ATAS 默认通常显示 15-20 档）
 const LEVELS = 14
+
+// 断连判定阈值：超过 3 个 tick 周期（BASE_INTERVAL_MS=500）没收到新帧即视为 disconnected。
+// v1 推断值——kd-feed 本身不产出 DISCONNECTED quality（只读文件，见 lib/dom-ladder.ts 注释）。
+const DISCONNECTED_THRESHOLD_MS = 1600
+
+// 大单挂单量高亮阈值：复用 INTERACTION_TOKENS.visibility.largeTradeMinNotional（"大单"语义相近，
+// 详见 lib/dom-ladder.ts isLargeOrder 注释——避免为 DOM 场景重新定义一个会漂移的数字）。
+const LARGE_ORDER_THRESHOLD = INTERACTION_TOKENS.visibility.largeTradeMinNotional
+
+// fixture symbol 切换器候选列表（instrumentTicker「做」项）：3-5 个假 symbol，来自既有 ALL_QUOTES。
+const FIXTURE_SYMBOL_CHOICES = ALL_QUOTES.slice(0, 5).map((q) => q.symbol)
 
 type DomRow = {
   key: string
   side: 'ask' | 'bid'
   price: number
-  ask: DomLevel   // ask 侧数据（卖方挂单）
-  bid: DomLevel   // bid 侧数据（买方挂单）
+  ask: DomLevel
+  bid: DomLevel
   profile: number
   isBest: boolean
 }
+
+type DomPanelConfig = {
+  columns?: DomColumnConfig
+  mode?: DomTraderMode
+  autoCentre?: boolean
+  pnlDisplay?: PnlDisplayMode
+  notesEnabled?: boolean
+}
+
+// DOM 设置 schema：Columns tab 走自定义 checkbox+拖拽 UI（见 DomColumnsEditor），
+// General tab 的三个标量项走通用 FieldSpecForm。非空 settings 是 panel-registry.tsx
+// withSettingsProps() 判断"是否注入 config/onConfigChange prop"的唯一信号。
+const DOM_GENERAL_SETTINGS: FieldSpec[] = [
+  {
+    key: 'mode',
+    label: 'DOM Trader 模式',
+    kind: 'select',
+    default: 'onlyDom',
+    options: DOM_TRADER_MODES.map((m) => ({ value: m.id, label: m.label })),
+  },
+  { key: 'autoCentre', label: '自动居中（Auto Centre）', kind: 'boolean', default: true },
+  {
+    key: 'pnlDisplay',
+    label: '盈亏显示单位',
+    kind: 'select',
+    default: 'ticks',
+    options: [
+      { value: 'ticks', label: 'Ticks' },
+      { value: 'cash', label: 'Cash' },
+      { value: 'percent', label: 'Percent' },
+    ],
+  },
+  // notes 不是 lib/dom-columns.ts 的 DomColumnId（该 schema 锁定 13 个 ATAS 列 id），
+  // 按价位备注功能的显隐开关放在 General tab 标量设置里，不占用列显隐/排序系统。
+  { key: 'notesEnabled', label: '显示按价位备注列', kind: 'boolean', default: false },
+]
 
 function fmtChg(n: number): string {
   if (n === 0) return ''
@@ -37,68 +136,249 @@ function fmtK(n: number): string {
   return String(n)
 }
 
+function readColumnConfig(config: Record<string, unknown> | undefined): DomColumnConfig {
+  const c = (config as DomPanelConfig | undefined)?.columns
+  if (c && Array.isArray(c.visible) && Array.isArray(c.order)) return c
+  // 面板级 config 没有列配置时，回落到 localStorage（跨刷新持久化，验收标准 9），
+  // 再回落到出厂默认（defaultDomColumnConfig）
+  if (typeof window !== 'undefined') {
+    const persisted = loadPersistedJson<DomColumnConfig>(window.localStorage, DOM_COLUMNS_STORAGE_KEY)
+    if (persisted) return persisted
+  }
+  return defaultDomColumnConfig()
+}
+
 export function OrderBookPanel({
   quote,
   onClose,
+  config,
+  onConfigChange,
 }: {
   quote: Quote
   onClose?: () => void
+  /** DOM 列配置 + DOM Trader mode/autoCentre/pnlDisplay（issue #12），随 PanelInstance.config 持久化 */
+  config?: Record<string, unknown>
+  onConfigChange?: (next: Record<string, unknown>) => void
 }) {
-  const tick = inferTick(quote.price)
+  // instrumentTicker「做」：本面板可本地切换 fixture symbol，不依赖全局联动组——
+  // 初始锚定 quoteBound 传入的 quote，切换后完全接管，直到面板被移除或用户再次切换。
+  const [activeSymbol, setActiveSymbol] = useState(quote.symbol)
+  const activeQuote = useMemo(
+    () => ALL_QUOTES.find((q) => q.symbol === activeSymbol) ?? quote,
+    [activeSymbol, quote],
+  )
+  useEffect(() => {
+    setActiveSymbol(quote.symbol)
+  }, [quote.symbol])
+
+  const tick = inferTick(activeQuote.price)
   const decimals = tick < 0.01 ? 3 : tick < 1 ? 2 : 0
 
   const [askLevels, setAskLevels] = useState<DomLevel[]>(() =>
-    seedDomLevels(quote.symbol + ':ask', LEVELS),
+    seedDomLevels(activeSymbol + ':ask', LEVELS),
   )
   const [bidLevels, setBidLevels] = useState<DomLevel[]>(() =>
-    seedDomLevels(quote.symbol + ':bid', LEVELS),
+    seedDomLevels(activeSymbol + ':bid', LEVELS),
   )
-  const profile = useMemo(
-    () => seedProfile(quote.symbol, LEVELS * 2),
-    [quote.symbol],
-  )
+  const profile = useMemo(() => seedProfile(activeSymbol, LEVELS * 2), [activeSymbol])
   const [lastTrade, setLastTrade] = useState<{ price: number; side: 'buy' | 'sell' } | null>(null)
-  // DOM 阶梯的价格锚点：kd-feed 'dom' lane 的 DomFrame.mid 是 tape/footprint/quote 共享的同一份
-  // st.mid（见 lib/kd-feed.ts SymbolState），首帧（kd-feed 尚未 tick）落回 quote.price 兜底。
-  // 铁律：不可锚定 quote.price 本身随时间推进——它由 terminal.tsx 的独立 tickQuote 驱动，
-  // 与 kd-feed 内部 st.mid 是两条不同的随机游走，长期运行会与 tape/footprint 的价格基准分叉。
   const [midAnchor, setMidAnchor] = useState<number | null>(null)
-  const symRef = useRef(quote.symbol)
+  const [lastFrameAtMs, setLastFrameAtMs] = useState<number | null>(null)
+  const [nowTick, setNowTick] = useState(() => fixtureNow())
+  const symRef = useRef(activeSymbol)
+
+  // Buy/Sell Current Trades 自清空缓冲（验收标准 8：精确 2.5s 窗口，见 lib/dom-ladder.ts）
+  const [buyTrades, setBuyTrades] = useState<CurrentTradeEntry[]>([])
+  const [sellTrades, setSellTrades] = useState<CurrentTradeEntry[]>([])
 
   // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'dom' lane 接管跳动
   useEffect(() => {
-    if (symRef.current !== quote.symbol) {
-      symRef.current = quote.symbol
-      setAskLevels(seedDomLevels(quote.symbol + ':ask', LEVELS))
-      setBidLevels(seedDomLevels(quote.symbol + ':bid', LEVELS))
+    if (symRef.current !== activeSymbol) {
+      symRef.current = activeSymbol
+      setAskLevels(seedDomLevels(activeSymbol + ':ask', LEVELS))
+      setBidLevels(seedDomLevels(activeSymbol + ':bid', LEVELS))
       setLastTrade(null)
       setMidAnchor(null)
+      setBuyTrades([])
+      setSellTrades([])
     }
-  }, [quote.symbol])
+  }, [activeSymbol])
 
   // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮 + 价格锚点
   useEffect(() => {
-    const unsub = subscribeLane(quote.symbol, 'dom', (frame) => {
+    const unsub = subscribeLane(activeSymbol, 'dom', (frame) => {
       const f = frame as DomFrame
       setAskLevels(f.askLevels)
       setBidLevels(f.bidLevels)
       setMidAnchor(f.mid)
+      const now = fixtureNow()
+      setLastFrameAtMs(now)
+      setNowTick(now)
       const buy = Math.random() < 0.5
-      setLastTrade({ price: buy ? f.mid + f.spread : f.mid, side: buy ? 'buy' : 'sell' })
+      const price = buy ? f.mid + f.spread : f.mid
+      setLastTrade({ price, side: buy ? 'buy' : 'sell' })
+      const qty = 1 + Math.floor(Math.random() * 40)
+      const entry: CurrentTradeEntry = { price, qty, side: buy ? 'buy' : 'sell', atMs: now }
+      if (buy) setBuyTrades((prev) => [...filterFreshTrades(prev, now), entry])
+      else setSellTrades((prev) => [...filterFreshTrades(prev, now), entry])
     })
     return unsub
-  }, [quote.symbol])
+  }, [activeSymbol])
+
+  // 自清空的独立驱动：即便 kd-feed 暂停跳动（断连场景），过期条目仍要在 UI 上按真实时钟清空——
+  // 用一个轻量 interval 只做"重新求值 nowTick 触发重渲染"，不产生新数据、不订阅额外 lane。
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(fixtureNow()), 250)
+    return () => clearInterval(id)
+  }, [])
+
+  const freshBuyTrades = useMemo(() => filterFreshTrades(buyTrades, nowTick), [buyTrades, nowTick])
+  const freshSellTrades = useMemo(() => filterFreshTrades(sellTrades, nowTick), [sellTrades, nowTick])
+
+  const disconnected = isFeedDisconnected(lastFrameAtMs, nowTick, DISCONNECTED_THRESHOLD_MS)
+
+  /* ---------- 列配置：显隐 + 顺序，localStorage 持久化（验收标准 9） ---------- */
+  const [columnConfig, setColumnConfig] = useState<DomColumnConfig>(() => readColumnConfig(config))
+  useEffect(() => {
+    if (config?.columns) setColumnConfig(config.columns as DomColumnConfig)
+    // 仅在外部 config 显式带 columns 时同步；面板自身发起的变更走 updateColumnConfig 直接 setState，
+    // 不依赖这个 effect 回环（避免 onConfigChange 尚未把新 config 传回时又被这里覆盖）。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config?.columns])
+
+  const updateColumnConfig = useCallback(
+    (next: DomColumnConfig) => {
+      setColumnConfig(next)
+      if (typeof window !== 'undefined') savePersistedJson(window.localStorage, DOM_COLUMNS_STORAGE_KEY, next)
+      onConfigChange?.({ ...(config ?? {}), columns: next })
+    },
+    [config, onConfigChange],
+  )
+
+  const mode = (config as DomPanelConfig | undefined)?.mode ?? 'onlyDom'
+  const autoCentre = (config as DomPanelConfig | undefined)?.autoCentre ?? true
+  const pnlDisplay = (config as DomPanelConfig | undefined)?.pnlDisplay ?? 'ticks'
+  const notesEnabled = Boolean((config as Record<string, unknown> | undefined)?.notesEnabled ?? false)
+
+  function updateGeneralSettings(next: Record<string, boolean | string | number>) {
+    onConfigChange?.({ ...(config ?? {}), ...next })
+  }
+
+  const visibleColumns = useMemo(() => visibleDomColumnDefinitions(columnConfig), [columnConfig])
+  const isColumnVisible = useCallback(
+    (id: DomColumnId) => visibleColumns.some((c) => c.id === id),
+    [visibleColumns],
+  )
+
+  /* ---------- 交易锁定态（产品红线：默认锁定，全部意图 100% REJECTED） ---------- */
+  const [lock, setLock] = useState<TradingLockState>(() => initialLockState())
+  const [verdictToast, setVerdictToast] = useState<{ text: string; atMs: number } | null>(null)
+  const [pendingConfirm, setPendingConfirm] = useState<{ kind: 'flatten' | 'reverse' | 'cancelAll'; token: string } | null>(null)
+
+  const showVerdict = useCallback((v: RiskGateVerdict) => {
+    setVerdictToast({ text: v.reason, atMs: fixtureNow() })
+  }, [])
+
+  const attemptIntent = useCallback(
+    (kind: OrderIntentKind, extra: { price?: number; side?: 'buy' | 'sell' } = {}) => {
+      const verdict = evaluateIntent(
+        { kind, symbol: activeSymbol, qty: 1, ...extra },
+        lock,
+      )
+      showVerdict(verdict)
+      return verdict
+    },
+    [activeSymbol, lock, showVerdict],
+  )
+
+  const handleDangerAction = useCallback(
+    (kind: 'flatten' | 'reverse' | 'cancelAll') => {
+      if (!requiresConfirmToken(kind) || kind === 'cancelAll') {
+        if (pendingConfirm?.kind === kind) {
+          attemptIntent(kind, {})
+          setPendingConfirm(null)
+          return
+        }
+        setPendingConfirm({ kind, token: requestConfirmToken({ kind: kind as OrderIntentKind, symbol: activeSymbol }) })
+        return
+      }
+      if (pendingConfirm?.kind === kind) {
+        attemptIntent(kind, {})
+        setPendingConfirm(null)
+        return
+      }
+      setPendingConfirm({ kind, token: requestConfirmToken({ kind, symbol: activeSymbol }) })
+    },
+    [activeSymbol, attemptIntent, pendingConfirm],
+  )
+
+  /* ---------- 快捷手数（fastVolumeInput「做」：纯视觉，不下单） ---------- */
+  const [volume, setVolume] = useState<number>(1)
+
+  /* ---------- 居中（center / 双击 Price 列，验收标准 5） ---------- */
+  const ladderRef = useRef<HTMLDivElement>(null)
+  const [centerPulse, setCenterPulse] = useState(0)
+
+  const performCentering = useCallback(() => {
+    const container = ladderRef.current
+    if (!container) return
+    const bestRow = container.querySelector<HTMLElement>('.dom-row.is-best')
+    if (!bestRow) return
+    const containerRect = container.getBoundingClientRect()
+    const rowRect = bestRow.getBoundingClientRect()
+    const delta = centerScrollDelta(
+      { top: containerRect.top, height: containerRect.height },
+      { top: rowRect.top, height: rowRect.height },
+    )
+    container.scrollTop += delta
+    setCenterPulse((p) => p + 1)
+  }, [])
+
+  // autoCentre 打开时，每次 mid 变化后重新居中（DOM Trader D 组 autoCentre 联动 center 行为）
+  useEffect(() => {
+    if (autoCentre) performCentering()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [midAnchor, autoCentre])
+
+  /* ---------- Context Menu（右键，交互枚举 #3） ---------- */
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  function openContextMenu(e: React.MouseEvent) {
+    e.preventDefault()
+    setContextMenu({ x: e.clientX, y: e.clientY })
+  }
+  function closeContextMenu() {
+    setContextMenu(null)
+  }
+
+  /* ---------- 设置齿轮 + 抽屉 ---------- */
+  const settingsBtnRef = useRef<HTMLButtonElement>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<'columns' | 'general' | 'templates'>('columns')
+
+  /* ---------- Notes（按价位备注，localStorage，做「做」项，不同步后端） ---------- */
+  const notesStorage: MinimalStorage | null = typeof window !== 'undefined' ? window.localStorage : null
+  const [notes, setNotes] = useState<Record<string, string>>(() => {
+    if (!notesStorage) return {}
+    return loadPersistedJson<Record<string, string>>(notesStorage, domNotesStorageKey(activeSymbol)) ?? {}
+  })
+  useEffect(() => {
+    if (!notesStorage) return
+    setNotes(loadPersistedJson<Record<string, string>>(notesStorage, domNotesStorageKey(activeSymbol)) ?? {})
+  }, [activeSymbol, notesStorage])
+  function setNoteAt(priceKey: string, text: string) {
+    setNotes((prev) => {
+      const next = { ...prev, [priceKey]: text }
+      if (notesStorage) savePersistedJson(notesStorage, domNotesStorageKey(activeSymbol), next)
+      return next
+    })
+  }
 
   const { rows, maxAskSize, maxBidSize, maxProfile, spread, imbalance } = useMemo(() => {
-    const base = alignToTick(midAnchor ?? quote.price, tick)
+    const base = alignToTick(midAnchor ?? activeQuote.price, tick)
     const round = (p: number) => +p.toFixed(decimals)
 
-    // 每行同时携带 ask 侧和 bid 侧数据，按价格从高到低排列
-    // ask 档：卖方挂单（价格高于盘口，index 0 = 卖一，最靠近盘口）
-    // bid 档：买方挂单（价格低于等于盘口，index 0 = 买一）
     const domRows: DomRow[] = []
     for (let i = LEVELS - 1; i >= 0; i--) {
-      // ask 侧，从最远到最近（因为我们要最高价在最上面）
       domRows.push({
         key: `ask-${i}`,
         side: 'ask',
@@ -135,42 +415,115 @@ export function OrderBookPanel({
       spread: round(base + tick) - round(base),
       imbalance: bidSum / (bidSum + askSum),
     }
-  }, [askLevels, bidLevels, profile, midAnchor, quote.price, tick, decimals])
+  }, [askLevels, bidLevels, profile, midAnchor, activeQuote.price, tick, decimals])
 
   const bidPct = (imbalance * 100).toFixed(0)
   const askPct = ((1 - imbalance) * 100).toFixed(0)
+
+  // 假仓位/挂单状态（positionStatus/myOrders「做」：只读展示，数据来自本地确定性种子，非真实经纪商）
+  const position = useMemo(() => {
+    const h = Math.abs(hashCode(activeSymbol))
+    const qty = h % 5 === 0 ? 0 : (h % 20) - 10
+    return qty
+  }, [activeSymbol])
+  const mockOrders = useMemo(() => {
+    const h = Math.abs(hashCode(activeSymbol + ':orders'))
+    if (h % 4 === 0) return []
+    const base = alignToTick(midAnchor ?? activeQuote.price, tick)
+    return [
+      { price: round2(base + tick * (1 + (h % 3)), decimals), side: 'sell' as const },
+      { price: round2(base - tick * (1 + (h % 4)), decimals), side: 'buy' as const },
+    ]
+  }, [activeSymbol, midAnchor, activeQuote.price, tick, decimals])
 
   return (
     <PanelShell
       icon="reorder"
       title="市场深度 DOM"
-      hint={quote.symbol}
+      hint={activeQuote.symbol}
       headerExtra={
-        <span className="dom-spread md-typescale-label-small">
-          价差 {spread.toFixed(decimals)}
-        </span>
+        <>
+          <span className="dom-spread md-typescale-label-small">价差 {spread.toFixed(decimals)}</span>
+          <button
+            ref={settingsBtnRef}
+            type="button"
+            className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
+            aria-label="Smart DOM 设置"
+            aria-haspopup="dialog"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            <md-icon aria-hidden="true">tune</md-icon>
+          </button>
+          {settingsOpen && (
+            <SettingsPopover anchorRef={settingsBtnRef} onRequestClose={() => setSettingsOpen(false)}>
+              <DomSettingsPanel
+                tab={settingsTab}
+                onTabChange={setSettingsTab}
+                columnConfig={columnConfig}
+                onColumnConfigChange={updateColumnConfig}
+                generalValues={{ mode, autoCentre, pnlDisplay, notesEnabled }}
+                onGeneralChange={updateGeneralSettings}
+              />
+            </SettingsPopover>
+          )}
+        </>
       }
       onClose={onClose}
       bodyClassName="dom-body"
     >
-      {/* 列标题：对齐 ATAS 截图 Orders/Today/Price/Ask Chg/Buys/Bid Chg/分布 */}
-      <div className="dom-head md-typescale-label-small" aria-hidden="true">
-        <span className="dom-col-orders">挂单</span>
-        <span className="dom-col-today">今日量</span>
-        <span className="dom-col-chg dom-col-chg-ask">变化</span>
-        <span className="dom-col-price">价格</span>
-        <span className="dom-col-chg dom-col-chg-bid">变化</span>
-        <span className="dom-col-today">今日量</span>
-        <span className="dom-col-orders">挂单</span>
-        <span className="dom-col-dist">分布</span>
+      {/* 常驻 FIXTURE PLAYBACK 徽章——验收标准 3：不存在任何交互路径可隐藏/关闭它 */}
+      <div className="dom-fixture-badge" role="status" aria-label="数据源状态：FIXTURE PLAYBACK">
+        FIXTURE PLAYBACK
       </div>
 
-      <div className="dom-ladder" role="grid" aria-label={`${quote.symbol} 盘口深度`}>
+      <DomToolbar
+        symbol={activeQuote.symbol}
+        onSymbolChange={setActiveSymbol}
+        locked={lock.locked}
+        onToggleLock={() => setLock((s) => (s.locked ? unlock(s) : relock(s)))}
+        volume={volume}
+        onVolumeChange={setVolume}
+        position={position}
+        onCenter={performCentering}
+        onFlatten={() => handleDangerAction('flatten')}
+        onReverse={() => handleDangerAction('reverse')}
+        onCancelAll={() => handleDangerAction('cancelAll')}
+        pendingConfirm={pendingConfirm}
+      />
+
+      {/* 列标题：按 visibleColumns 顺序渲染，未勾选的列不残留 DOM 节点（验收标准 4） */}
+      <div className="dom-head md-typescale-label-small" aria-hidden="true">
+        {isColumnVisible('bids') && <span className="dom-col-orders">挂单</span>}
+        {isColumnVisible('bids') && <span className="dom-col-today">今日量</span>}
+        {isColumnVisible('depthChanges') && <span className="dom-col-chg dom-col-chg-ask">变化</span>}
+        {isColumnVisible('price') && <span className="dom-col-price">价格</span>}
+        {isColumnVisible('depthChanges') && <span className="dom-col-chg dom-col-chg-bid">变化</span>}
+        {isColumnVisible('asks') && <span className="dom-col-today">今日量</span>}
+        {isColumnVisible('asks') && <span className="dom-col-orders">挂单</span>}
+        {isColumnVisible('latestTrade') && <span className="dom-col-dist">分布</span>}
+        {isColumnVisible('queue') && (
+          <span className="dom-col-queue" title="该列为模拟排队量，交易所不提供真实排队数据，成交顺序不保证">
+            排队(模拟)
+          </span>
+        )}
+        {isColumnVisible('myOrders') && <span className="dom-col-myorders">我的挂单</span>}
+        {isColumnVisible('pnlOrders') && <span className="dom-col-pnl">盈亏</span>}
+        {/* notes 不是 lib/dom-columns.ts DomColumnId 枚举里的列（该 schema 锁定 13 个 ATAS 列 id，
+            不含 notes），本面板用独立的 notesEnabled 本地开关承载"做"这项功能，不占用列显隐系统。 */}
+        {notesEnabled && <span className="dom-col-notes">备注</span>}
+      </div>
+
+      <div
+        className={`dom-ladder dom-mode-${mode}${centerPulse % 2 === 0 ? '' : ''}`}
+        role="grid"
+        aria-label={`${activeQuote.symbol} 盘口深度`}
+        ref={ladderRef}
+        onContextMenu={openContextMenu}
+      >
         {rows.map((r, idx) => {
           const prevRow = rows[idx - 1]
           const showSpread = prevRow?.side === 'ask' && r.side === 'bid'
           const isLast = lastTrade && Math.abs(lastTrade.price - r.price) < tick / 2
-          // 深度热度条宽度
           const askBarW = r.side === 'ask'
             ? `${Math.min(100, (r.ask.size / maxAskSize) * 100).toFixed(1)}%`
             : '0%'
@@ -181,6 +534,10 @@ export function OrderBookPanel({
 
           const chgAsk = r.side === 'ask' ? r.ask.chg : 0
           const chgBid = r.side === 'bid' ? r.bid.chg : 0
+          const priceKey = r.price.toFixed(decimals)
+          const orderHere = mockOrders.find((o) => o.price.toFixed(decimals) === priceKey)
+          const isLargeAsk = r.side === 'ask' && isLargeOrder(r.ask.size, LARGE_ORDER_THRESHOLD)
+          const isLargeBid = r.side === 'bid' && isLargeOrder(r.bid.size, LARGE_ORDER_THRESHOLD)
 
           return (
             <div key={r.key}>
@@ -202,76 +559,149 @@ export function OrderBookPanel({
                   .join(' ')}
                 role="row"
               >
-                {/* Ask 侧挂单量 — 深度条叠底 */}
-                <span className="dom-cell dom-col-orders dom-cell-ask">
-                  {r.side === 'ask' && (
-                    <>
-                      <span className="dom-depth-bar dom-depth-bar-ask" style={{ width: askBarW }} />
-                      <span className="dom-cell-val">{r.ask.size.toLocaleString('en-US')}</span>
-                    </>
-                  )}
-                </span>
+                {isColumnVisible('bids') && (
+                  <span
+                    className={`dom-cell dom-col-orders dom-cell-ask${isLargeAsk ? ' is-large-order' : ''}`}
+                    onClick={() => attemptIntent('limit', { price: r.price, side: 'sell' })}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      if (orderHere) attemptIntent('cancelLimitOrders', { price: r.price })
+                    }}
+                  >
+                    {r.side === 'ask' && (
+                      <>
+                        <span className="dom-depth-bar dom-depth-bar-ask" style={{ width: askBarW }} />
+                        <span className="dom-cell-val">{r.ask.size.toLocaleString('en-US')}</span>
+                      </>
+                    )}
+                  </span>
+                )}
 
-                {/* Ask 今日量 */}
-                <span className="dom-cell dom-col-today dom-cell-ask">
-                  {r.side === 'ask' && (
-                    <span className="dom-cell-val dim">{fmtK(r.ask.today)}</span>
-                  )}
-                </span>
+                {isColumnVisible('bids') && (
+                  <span className="dom-cell dom-col-today dom-cell-ask">
+                    {r.side === 'ask' && <span className="dom-cell-val dim">{fmtK(r.ask.today)}</span>}
+                  </span>
+                )}
 
-                {/* Ask Chg */}
-                <span className={`dom-cell dom-col-chg dom-col-chg-ask ${chgAsk > 0 ? 'chg-pos' : chgAsk < 0 ? 'chg-neg' : ''}`}>
-                  {r.side === 'ask' && chgAsk !== 0 && (
-                    <span className="dom-cell-val">{fmtChg(chgAsk)}</span>
-                  )}
-                </span>
+                {isColumnVisible('depthChanges') && (
+                  <span className={`dom-cell dom-col-chg dom-col-chg-ask ${chgAsk > 0 ? 'chg-pos' : chgAsk < 0 ? 'chg-neg' : ''}`}>
+                    {r.side === 'ask' && chgAsk !== 0 && <span className="dom-cell-val">{fmtChg(chgAsk)}</span>}
+                  </span>
+                )}
 
-                {/* 价格（中间锚点） */}
-                <span
-                  className={`dom-cell dom-col-price ${r.side === 'ask' ? 'value-down' : 'value-up'}`}
-                >
-                  {fmtPrice(r.price)}
-                  {isLast && (
-                    <span
-                      className={`dom-last-dot ${lastTrade!.side === 'buy' ? 'is-buy' : 'is-sell'}`}
-                      aria-hidden="true"
-                    />
-                  )}
-                </span>
+                {isColumnVisible('price') && (
+                  <span
+                    className={`dom-cell dom-col-price ${r.side === 'ask' ? 'value-down' : 'value-up'}`}
+                    onDoubleClick={performCentering}
+                    title="双击居中"
+                  >
+                    {fmtPrice(r.price)}
+                    {isLast && (
+                      <span
+                        className={`dom-last-dot ${lastTrade!.side === 'buy' ? 'is-buy' : 'is-sell'}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                )}
 
-                {/* Bid Chg */}
-                <span className={`dom-cell dom-col-chg dom-col-chg-bid ${chgBid > 0 ? 'chg-pos' : chgBid < 0 ? 'chg-neg' : ''}`}>
-                  {r.side === 'bid' && chgBid !== 0 && (
-                    <span className="dom-cell-val">{fmtChg(chgBid)}</span>
-                  )}
-                </span>
+                {isColumnVisible('depthChanges') && (
+                  <span className={`dom-cell dom-col-chg dom-col-chg-bid ${chgBid > 0 ? 'chg-pos' : chgBid < 0 ? 'chg-neg' : ''}`}>
+                    {r.side === 'bid' && chgBid !== 0 && <span className="dom-cell-val">{fmtChg(chgBid)}</span>}
+                  </span>
+                )}
 
-                {/* Bid 今日量 */}
-                <span className="dom-cell dom-col-today dom-cell-bid">
-                  {r.side === 'bid' && (
-                    <span className="dom-cell-val dim">{fmtK(r.bid.today)}</span>
-                  )}
-                </span>
+                {isColumnVisible('asks') && (
+                  <span className="dom-cell dom-col-today dom-cell-bid">
+                    {r.side === 'bid' && <span className="dom-cell-val dim">{fmtK(r.bid.today)}</span>}
+                  </span>
+                )}
 
-                {/* Bid 挂单量 — 深度条叠底 */}
-                <span className="dom-cell dom-col-orders dom-cell-bid">
-                  {r.side === 'bid' && (
-                    <>
-                      <span className="dom-depth-bar dom-depth-bar-bid" style={{ width: bidBarW }} />
-                      <span className="dom-cell-val">{r.bid.size.toLocaleString('en-US')}</span>
-                    </>
-                  )}
-                </span>
+                {isColumnVisible('asks') && (
+                  <span
+                    className={`dom-cell dom-col-orders dom-cell-bid${isLargeBid ? ' is-large-order' : ''}`}
+                    onClick={() => attemptIntent('limit', { price: r.price, side: 'buy' })}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      if (orderHere) attemptIntent('cancelLimitOrders', { price: r.price })
+                    }}
+                  >
+                    {r.side === 'bid' && (
+                      <>
+                        <span className="dom-depth-bar dom-depth-bar-bid" style={{ width: bidBarW }} />
+                        <span className="dom-cell-val">{r.bid.size.toLocaleString('en-US')}</span>
+                      </>
+                    )}
+                  </span>
+                )}
 
-                {/* 成交量分布直方图 */}
-                <span className="dom-cell dom-col-dist">
-                  <span className="dom-prof-bar" style={{ width: profW }} />
-                </span>
+                {isColumnVisible('latestTrade') && (
+                  <span className="dom-cell dom-col-dist">
+                    <span className="dom-prof-bar" style={{ width: profW }} />
+                  </span>
+                )}
+
+                {isColumnVisible('queue') && (
+                  <span
+                    className="dom-cell dom-col-queue-cell dim"
+                    title="该列为模拟排队量，交易所不提供真实排队数据，成交顺序不保证"
+                  >
+                    {r.side === 'ask' ? fmtK(Math.round(r.ask.size * 0.3)) : r.side === 'bid' ? fmtK(Math.round(r.bid.size * 0.3)) : ''}
+                  </span>
+                )}
+
+                {isColumnVisible('myOrders') && (
+                  <span className="dom-cell dom-col-myorders-cell">
+                    {orderHere && (
+                      <button
+                        type="button"
+                        className={`dom-my-order-chip ${orderHere.side === 'buy' ? 'value-up' : 'value-down'}`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          attemptIntent('cancelLimitOrders', { price: orderHere.price })
+                        }}
+                        aria-label="撤销挂单"
+                      >
+                        {orderHere.side === 'buy' ? 'B' : 'S'} ×
+                      </button>
+                    )}
+                  </span>
+                )}
+
+                {isColumnVisible('pnlOrders') && (
+                  <span className="dom-cell dom-col-pnl-cell dim">
+                    {r.isBest ? formatPnl(position, r.price, activeQuote.price, pnlDisplay) : ''}
+                  </span>
+                )}
+
+                {notesEnabled && (
+                  <input
+                    className="dom-note-input no-drag"
+                    placeholder="备注"
+                    value={notes[priceKey] ?? ''}
+                    onChange={(e) => setNoteAt(priceKey, e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                )}
               </div>
             </div>
           )
         })}
       </div>
+
+      {/* Buy/Sell Current Trades 条：2.5s 自清空（验收标准 8） */}
+      {(isColumnVisible('bids') || isColumnVisible('asks')) && (
+        <div className="dom-current-trades" aria-label="实时买卖成交流（2.5秒自清空）">
+          <span className="dom-current-trades-buy value-up">
+            买 {freshBuyTrades.reduce((s, t) => s + t.qty, 0)}
+          </span>
+          <span className="dom-current-trades-sell value-down">
+            卖 {freshSellTrades.reduce((s, t) => s + t.qty, 0)}
+          </span>
+        </div>
+      )}
 
       {/* 底部买卖失衡条 */}
       <div className="dom-imbalance" aria-label="买卖挂单失衡">
@@ -281,8 +711,366 @@ export function OrderBookPanel({
           买 {bidPct}% · 卖 {askPct}%
         </span>
       </div>
+
+      {/* 演示模式提示 toast（Flatten/Reverse/CancelAll/价位点击/撤单，全部走 RiskGate） */}
+      {verdictToast && (
+        <div className="dom-verdict-toast no-drag" role="status">
+          <md-icon aria-hidden="true">block</md-icon>
+          <span>{verdictToast.text}</span>
+        </div>
+      )}
+
+      {/* 危险操作二次确认 Modal（Flatten/Reverse/CancelAll，验收标准 6） */}
+      {pendingConfirm && (
+        <div className="dom-confirm-modal-backdrop no-drag" role="presentation" onClick={() => setPendingConfirm(null)}>
+          <div className="dom-confirm-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p className="md-typescale-body-medium">
+              FIXTURE PLAYBACK：交易已锁定。确认执行「{dangerLabel(pendingConfirm.kind)}」？
+            </p>
+            <div className="dom-confirm-actions">
+              <button type="button" onClick={() => setPendingConfirm(null)}>取消</button>
+              <button type="button" className="danger" onClick={() => handleDangerAction(pendingConfirm.kind)}>
+                确认（仍不会真实成交）
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Context Menu（交互枚举 #3） */}
+      {contextMenu && (
+        <DomContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          locked={lock.locked}
+          onToggleLock={() => {
+            setLock((s) => (s.locked ? unlock(s) : relock(s)))
+            closeContextMenu()
+          }}
+          onShowAllElements={() => {
+            updateColumnConfig(defaultDomColumnConfig())
+            closeContextMenu()
+          }}
+          onOpenSettings={() => {
+            setSettingsOpen(true)
+            closeContextMenu()
+          }}
+          onClose={closeContextMenu}
+        />
+      )}
+
+      {/* disconnected 遮罩：数据冻结在最后一帧，opacity 0.4-0.7（验收标准 12） */}
+      {disconnected && (
+        <div className="dom-disconnected-overlay" role="status" aria-label="数据源已断连">
+          <span className="dom-disconnected-badge">DISCONNECTED</span>
+        </div>
+      )}
     </PanelShell>
   )
+}
+
+/* ---------- 顶部工具条（A 组「做」项） ---------- */
+
+function DomToolbar({
+  symbol,
+  onSymbolChange,
+  locked,
+  onToggleLock,
+  volume,
+  onVolumeChange,
+  position,
+  onCenter,
+  onFlatten,
+  onReverse,
+  onCancelAll,
+  pendingConfirm,
+}: {
+  symbol: string
+  onSymbolChange: (s: string) => void
+  locked: boolean
+  onToggleLock: () => void
+  volume: number
+  onVolumeChange: (v: number) => void
+  position: number
+  onCenter: () => void
+  onFlatten: () => void
+  onReverse: () => void
+  onCancelAll: () => void
+  pendingConfirm: { kind: 'flatten' | 'reverse' | 'cancelAll' } | null
+}) {
+  const [tickerOpen, setTickerOpen] = useState(false)
+  return (
+    <div className="dom-toolbar no-drag" role="toolbar" aria-label="Smart DOM 工具条">
+      <div className="dom-ticker-wrap">
+        <button
+          type="button"
+          className="dom-ticker-chip"
+          onClick={() => setTickerOpen((v) => !v)}
+          aria-haspopup="listbox"
+          aria-expanded={tickerOpen}
+        >
+          {symbol}
+        </button>
+        {tickerOpen && (
+          <div className="dom-ticker-menu" role="listbox">
+            {FIXTURE_SYMBOL_CHOICES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="option"
+                aria-selected={s === symbol}
+                onClick={() => {
+                  onSymbolChange(s)
+                  setTickerOpen(false)
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <span className="dom-account-chip">PAPER · Fixture</span>
+
+      <span className={`dom-position-chip ${position > 0 ? 'value-up' : position < 0 ? 'value-down' : ''}`}>
+        {position === 0 ? 'FLAT' : position > 0 ? `+${position}` : String(position)}
+      </span>
+
+      <div className="dom-fast-volume">
+        {[1, 5, 10, 25].map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={`dom-fast-volume-btn${volume === v ? ' is-active' : ''}`}
+            onClick={() => onVolumeChange(v)}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      <input
+        type="number"
+        className="dom-volume-input"
+        min={0}
+        value={volume}
+        onChange={(e) => onVolumeChange(Number(e.target.value) || 0)}
+        aria-label="手数"
+      />
+
+      <button type="button" className="dom-toolbar-btn" onClick={onCenter} aria-label="居中">
+        <md-icon aria-hidden="true">vertical_align_center</md-icon>
+      </button>
+
+      <button
+        type="button"
+        className={`dom-toolbar-btn dom-lock-btn${locked ? ' is-locked' : ''}`}
+        onClick={onToggleLock}
+        aria-label={locked ? '交易已锁定，点击解锁' : '交易已解锁，点击重新锁定'}
+      >
+        <md-icon aria-hidden="true">{locked ? 'lock' : 'lock_open'}</md-icon>
+      </button>
+
+      <div className="dom-danger-group">
+        <button
+          type="button"
+          className={`dom-danger-btn${pendingConfirm?.kind === 'flatten' ? ' is-confirming' : ''}`}
+          onClick={onFlatten}
+        >
+          Flatten
+        </button>
+        <button
+          type="button"
+          className={`dom-danger-btn${pendingConfirm?.kind === 'reverse' ? ' is-confirming' : ''}`}
+          onClick={onReverse}
+        >
+          Reverse
+        </button>
+        <button
+          type="button"
+          className={`dom-danger-btn${pendingConfirm?.kind === 'cancelAll' ? ' is-confirming' : ''}`}
+          onClick={onCancelAll}
+        >
+          Cancel All
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Context Menu ---------- */
+
+function DomContextMenu({
+  x,
+  y,
+  locked,
+  onToggleLock,
+  onShowAllElements,
+  onOpenSettings,
+  onClose,
+}: {
+  x: number
+  y: number
+  locked: boolean
+  onToggleLock: () => void
+  onShowAllElements: () => void
+  onOpenSettings: () => void
+  onClose: () => void
+}) {
+  useEffect(() => {
+    const onDocClick = () => onClose()
+    const timer = setTimeout(() => document.addEventListener('mousedown', onDocClick), 0)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('mousedown', onDocClick)
+    }
+  }, [onClose])
+
+  return (
+    <div className="dom-context-menu no-drag" style={{ left: x, top: y }} role="menu">
+      <button type="button" role="menuitem" onClick={onToggleLock}>
+        {locked ? 'Unlock trading' : 'Lock trading'}
+      </button>
+      <button type="button" role="menuitem" disabled title="P1 阶段预留，本期不实现编辑器本体">
+        Design mode
+      </button>
+      <button type="button" role="menuitem" onClick={onShowAllElements}>
+        Show all elements
+      </button>
+      <button type="button" role="menuitem" onClick={onOpenSettings}>
+        Settings
+      </button>
+      <button type="button" role="menuitem" disabled title="P0/P1 单实例面板，无多窗口克隆需求">
+        Clone window
+      </button>
+    </div>
+  )
+}
+
+/* ---------- 设置抽屉：Columns / General / Templates 三个 tab ---------- */
+
+function DomSettingsPanel({
+  tab,
+  onTabChange,
+  columnConfig,
+  onColumnConfigChange,
+  generalValues,
+  onGeneralChange,
+}: {
+  tab: 'columns' | 'general' | 'templates'
+  onTabChange: (t: 'columns' | 'general' | 'templates') => void
+  columnConfig: DomColumnConfig
+  onColumnConfigChange: (next: DomColumnConfig) => void
+  generalValues: Record<string, boolean | string | number>
+  onGeneralChange: (next: Record<string, boolean | string | number>) => void
+}) {
+  return (
+    <div className="dom-settings-panel">
+      <div className="dom-settings-tabs" role="tablist">
+        {(['columns', 'general', 'templates'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            className={`dom-settings-tab${tab === t ? ' is-active' : ''}`}
+            onClick={() => onTabChange(t)}
+          >
+            {t === 'columns' ? 'Columns' : t === 'general' ? 'General' : 'Templates'}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'columns' && (
+        <DomColumnsEditor config={columnConfig} onChange={onColumnConfigChange} />
+      )}
+      {tab === 'general' && (
+        <FieldSpecForm schema={DOM_GENERAL_SETTINGS} values={generalValues} onChange={onGeneralChange} />
+      )}
+      {tab === 'templates' && (
+        <div className="dom-templates-tab">
+          {['Load', 'Save', 'Add', 'Delete', 'Rename', 'Reset', 'Defaults', 'Export', 'Import'].map((label) => (
+            <button key={label} type="button" className="dom-template-btn" disabled title="敬请期待：统一在 templates-presets 模块实现">
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DomColumnsEditor({
+  config,
+  onChange,
+}: {
+  config: DomColumnConfig
+  onChange: (next: DomColumnConfig) => void
+}) {
+  return (
+    <ul className="dom-columns-editor" role="list">
+      {config.order.map((id, idx) => {
+        const def = DOM_COLUMN_DEFINITIONS[id]
+        const visible = config.visible.includes(id)
+        return (
+          <li key={id} className="dom-columns-editor-row">
+            <label className="settings-field settings-field-flag">
+              <input
+                type="checkbox"
+                checked={visible}
+                onChange={() => onChange(visible ? removeDomColumn(config, id) : addDomColumn(config, id))}
+              />
+              <span className="md-typescale-body-small">{def.label}</span>
+            </label>
+            <div className="dom-columns-editor-reorder">
+              <button
+                type="button"
+                aria-label={`将 ${def.label} 上移`}
+                disabled={idx === 0}
+                onClick={() => onChange(reorderDomColumn(config, id, idx - 1))}
+              >
+                <md-icon aria-hidden="true">arrow_upward</md-icon>
+              </button>
+              <button
+                type="button"
+                aria-label={`将 ${def.label} 下移`}
+                disabled={idx === config.order.length - 1}
+                onClick={() => onChange(reorderDomColumn(config, id, idx + 1))}
+              >
+                <md-icon aria-hidden="true">arrow_downward</md-icon>
+              </button>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/* ---------- 工具函数 ---------- */
+
+function hashCode(s: string): number {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
+  return h
+}
+
+function round2(n: number, decimals: number): number {
+  return +n.toFixed(decimals)
+}
+
+function dangerLabel(kind: 'flatten' | 'reverse' | 'cancelAll'): string {
+  if (kind === 'flatten') return 'Flatten 一键平仓'
+  if (kind === 'reverse') return 'Reverse 反手'
+  return 'Cancel All 撤销全部挂单'
+}
+
+function formatPnl(position: number, rowPrice: number, markPrice: number, mode: PnlDisplayMode): string {
+  if (position === 0) return ''
+  const diffTicks = rowPrice - markPrice
+  if (mode === 'cash') return (diffTicks * position).toFixed(2)
+  if (mode === 'percent') return `${((diffTicks / markPrice) * 100).toFixed(2)}%`
+  return diffTicks.toFixed(2)
 }
 
 // 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
@@ -301,5 +1089,8 @@ export const ORDER_BOOK_SPEC: PanelSpec<'orderbook'> = {
   commands: ['DEPTH', 'DOM', 'OB'],
   quoteBound: true,
   multiInstance: true,
-  settings: [],
+  // 非空 settings 是 panel-registry.tsx withSettingsProps() 注入 config/onConfigChange 的唯一信号。
+  // Columns tab 是自定义 checkbox+排序 UI（见 DomColumnsEditor），不是通用 FieldSpecForm 能表达的形状
+  // （变长列表 + 拖拽顺序），这里的 schema 只覆盖 General tab 三项标量设置。
+  settings: DOM_GENERAL_SETTINGS,
 }
