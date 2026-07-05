@@ -223,6 +223,8 @@ export function setClockSpeed(x: number) {
     timer = null
     ensureLoop()
   }
+  // 回放暂停时 timer 为 null，上面分支整个跳过——不广播的话倍速按钮高亮会停在旧档位
+  notifyStatus()
 }
 
 /* ---------- ReplayControlBar 挂钟接口（issue #18） ----------

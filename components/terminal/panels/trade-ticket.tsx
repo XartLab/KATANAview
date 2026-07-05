@@ -37,6 +37,7 @@ import {
   type TradingLockState,
 } from '@/lib/risk-gate'
 import { PanelShell } from '../panel-shell'
+import { isTextInputTarget } from '../use-hotkeys'
 import type { PanelSpec } from '@/lib/panel-spec'
 
 type OrderKind = 'market' | 'limit'
@@ -130,6 +131,7 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
   // Replay 态（v1 未接入 replay 全局状态位，此处只做面板级 hotkey，不做跨面板 replay 感知）。
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (isTextInputTarget(e.target)) return
       const action = hotkeyActionForKey(e.key)
       if (!action) return
       if (action === 'tempReduceOnly') {
@@ -161,6 +163,7 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
       submitIntent(kind, kind === 'market' ? { side: buySide } : {})
     }
     function onKeyUp(e: KeyboardEvent) {
+      if (isTextInputTarget(e.target)) return
       const action = hotkeyActionForKey(e.key)
       if (action === 'tempReduceOnly') {
         setModeFlags((prev) => releaseTempReduceOnly(prev))
