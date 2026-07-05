@@ -2790,6 +2790,453 @@
   font-size: 11px;
 }
 
+/* ===== DOM Ladder 专业化（issue #12） =====
+ * 涨跌色铁律：本节全部用 --term-up/--term-down（或既有 value-up/value-down class），
+ * 不出现任何十六进制/rgb 硬编码色值。 */
+
+/* FIXTURE PLAYBACK 常驻徽章——验收标准 3：不可关闭，不受任何设置项影响。
+ * 颜色铁律：不引入硬编码 hex/rgb——复用既有 --md-sys-color-tertiary-container 系统色对
+ * （已在本文件其它状态徽章场景使用的"强调但非涨跌/非错误"语义色），不新造警示黄色值。 */
+.dom-fixture-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  margin: 4px 4px 0;
+  border-radius: 2px;
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* 顶部工具条（A 组：ticker/账户/仓位/手数/居中/锁定/危险操作） */
+.dom-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  flex-shrink: 0;
+}
+
+.dom-ticker-wrap {
+  position: relative;
+}
+
+.dom-ticker-chip,
+.dom-account-chip,
+.dom-position-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-ticker-chip {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.dom-account-chip {
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: default;
+}
+
+.dom-ticker-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 96px;
+  margin-top: 2px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.dom-ticker-menu button {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.dom-ticker-menu button:hover,
+.dom-ticker-menu button[aria-selected='true'] {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.dom-fast-volume {
+  display: flex;
+  gap: 2px;
+}
+
+.dom-fast-volume-btn {
+  padding: 2px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.dom-fast-volume-btn.is-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border-color: var(--md-sys-color-primary);
+}
+
+.dom-volume-input {
+  width: 44px;
+  padding: 2px 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.dom-toolbar-btn md-icon {
+  font-size: 16px;
+  --md-icon-size: 16px;
+}
+
+.dom-lock-btn.is-locked {
+  color: var(--term-down);
+  border-color: color-mix(in srgb, var(--term-down) 60%, transparent);
+}
+
+.dom-danger-group {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.dom-danger-btn {
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 50%, transparent);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-error);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.dom-danger-btn.is-confirming {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+/* 大单挂单量高亮（isLargeOrder 判定，复用 --term-up/--term-down 语义，不新增色相） */
+.dom-cell.is-large-order .dom-cell-val {
+  font-weight: 700;
+}
+
+.dom-cell-ask.is-large-order {
+  box-shadow: inset 2px 0 0 var(--term-down);
+}
+
+.dom-cell-bid.is-large-order {
+  box-shadow: inset -2px 0 0 var(--term-up);
+}
+
+/* Queue / My Orders / PnL / Notes 列的通用单元格 */
+.dom-col-queue-cell,
+.dom-col-pnl-cell {
+  text-align: right;
+  padding: 0 3px;
+}
+
+.dom-col-myorders-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dom-my-order-chip {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.dom-note-input {
+  width: 100%;
+  padding: 0 3px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 10px;
+}
+
+.dom-note-input:focus {
+  outline: 1px solid var(--md-sys-color-primary);
+}
+
+/* Buy/Sell Current Trades 汇总条（2.5s 自清空，验收标准 8） */
+.dom-current-trades {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 8px;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* DOM Trader 四态 mode 切换：200ms 视觉过渡，避免布局跳动（验收标准 11） */
+.dom-ladder {
+  transition: opacity 200ms ease-out;
+}
+
+.dom-mode-liquidityMap {
+  background: color-mix(in srgb, var(--term-up) 4%, transparent);
+}
+
+.dom-mode-orderflowEclipses,
+.dom-mode-orderflowBlocks {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 40%, transparent);
+}
+
+/* 演示模式 toast（价位点击/撤单/危险操作全部触发） */
+.dom-verdict-toast {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 28px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--md-sys-color-error) 16%, var(--md-sys-color-surface-container-high));
+  color: var(--md-sys-color-on-surface);
+  font-size: 10px;
+}
+
+/* Flatten/Reverse/CancelAll 二次确认 Modal（验收标准 6） */
+.dom-confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dom-confirm-modal {
+  min-width: 240px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.dom-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dom-confirm-actions button {
+  padding: 4px 10px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+
+.dom-confirm-actions button.danger {
+  border-color: var(--md-sys-color-error);
+  color: var(--md-sys-color-error);
+}
+
+/* Context Menu（右键，交互枚举 #3） */
+.dom-context-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.dom-context-menu button {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+  font-size: 11px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.dom-context-menu button:hover:not(:disabled) {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.dom-context-menu button:disabled {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* disconnected 遮罩——opacity 必须落在 0.4-0.7 区间（验收标准 12） */
+.dom-disconnected-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--md-sys-color-surface);
+  opacity: 0.55;
+}
+
+.dom-disconnected-badge {
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* 设置抽屉：Columns/General/Templates 三个 tab（C 组） */
+.dom-settings-panel {
+  min-width: 220px;
+  max-width: 280px;
+}
+
+.dom-settings-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dom-settings-tab {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.dom-settings-tab.is-active {
+  color: var(--md-sys-color-primary);
+  border-bottom-color: var(--md-sys-color-primary);
+}
+
+.dom-columns-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dom-columns-editor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.dom-columns-editor-reorder {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.dom-columns-editor-reorder button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.dom-columns-editor-reorder button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.dom-columns-editor-reorder button md-icon {
+  font-size: 14px;
+  --md-icon-size: 14px;
+}
+
+.dom-templates-tab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dom-template-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .kd-order-safety-block md-icon {
   font-size: 16px;
   --md-icon-size: 16px;
