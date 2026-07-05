@@ -3,7 +3,8 @@
 // （见 git 历史 components/terminal/dashboard.tsx 迁移前版本），issue #16 在其上补丁式追加
 // POS/ORDERS 两个新别名（PositionsOrders 面板升级替代 order-ticket，PanelType 'order' 字符串
 // 沿用不变，PORT/TRADE 旧别名继续指向同一 type），issue #17 再补丁式追加 TICKET/QTRADE
-// 两个新别名（TradeTicket+QuickTradeBar 面板，新 PanelType 'ticket'，不与既有 'order' 冲突）
+// 两个新别名（TradeTicket+QuickTradeBar 面板，新 PanelType 'ticket'，不与既有 'order' 冲突）；
+// issue #20 再补丁式追加 HKEYS/HOTKEYS（HotkeyCenter 面板，新 PanelType 'hotkeys'）
 // ——不整体从当前代码派生，保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
 import { describe, expect, it } from 'vitest'
 import { COMMAND_PANELS, PANEL_META, PANEL_SPECS, type PanelType } from './panel-registry'
@@ -66,9 +67,12 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   EVID: 'evidence',
   OFS: 'flowsummary',
   OFC: 'orderflowchart',
+  HKEYS: 'hotkeys',
+  HOTKEYS: 'hotkeys',
 }
 
-// 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 补丁式追加的 'ticket'，逐条硬编码
+// 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 补丁式追加的 'ticket'
+// + issue #20 补丁式追加的 'hotkeys'，逐条硬编码
 const GOLDEN_PANEL_TYPES: PanelType[] = [
   'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news',
   'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
@@ -76,7 +80,7 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
   'dividends', 'sentiment', 'events', 'rotation', 'optanalytics', 'portanalytics',
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
-  'ticket',
+  'ticket', 'hotkeys',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -84,12 +88,12 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
 const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
   'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'portanalytics',
-  'stresstest', 'correlation', 'fx', 'flowsummary', 'viz',
+  'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 40 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(40)
+  it('has exactly 41 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(41)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
