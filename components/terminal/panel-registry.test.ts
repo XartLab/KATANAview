@@ -118,10 +118,12 @@ describe('panel-registry completeness', () => {
 
   // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx
   // CHART_SETTINGS 注释）；issue #13 给 'footprint' 加了非空 settings（模式/POC/失衡设置，
-  // 见 lib/footprint-modes.ts FOOTPRINT_FIELD_SPECS）——其余面板本片行为不变，仍断言 settings:[]。
-  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint'])
+  // 见 lib/footprint-modes.ts FOOTPRINT_FIELD_SPECS）；issue #14 给 'liquidity' 加了非空
+  // settings（ring buffer 容量/强度/衰减/列宽/色带，见 liquidity-heatmap.tsx LHM_SETTINGS）
+  // ——其余面板本片行为不变，仍断言 settings:[]。
+  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint', 'liquidity'])
 
-  it('every spec has a component, commands array, and empty settings except issue #19/#13 pilot panels', () => {
+  it('every spec has a component, commands array, and empty settings except issue #19/#13/#14 pilot panels', () => {
     for (const spec of PANEL_SPECS) {
       expect(spec.component, `${spec.type}.component`).toBeDefined()
       expect(Array.isArray(spec.commands), `${spec.type}.commands`).toBe(true)
