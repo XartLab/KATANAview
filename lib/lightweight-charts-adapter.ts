@@ -8,6 +8,7 @@ import type {
   HistogramData,
   IChartApi,
   ISeriesApi,
+  LineData,
   UTCTimestamp,
 } from 'lightweight-charts'
 import type {
@@ -16,6 +17,8 @@ import type {
   ChartTheme,
   CrosshairHandler,
   CrosshairPoint,
+  IndicatorLinePoint,
+  IndicatorSeriesStyle,
 } from './chart-engine'
 
 type LWCModule = typeof import('lightweight-charts')
@@ -48,6 +51,8 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
   private lastCandles: ChartCandle[] = []
   // create() 是 async（动态 import）；destroy() 若在 import resolve 前调用需要短路，避免挂载已销毁的容器
   private disposed = false
+  // 指标叠加线：seriesId → 底层 LWC line series 句柄，供 upsertIndicatorSeries/removeIndicatorSeries 增删改
+  private indicatorSeries = new Map<string, ISeriesApi<'Line'>>()
 
   async create(container: HTMLElement, theme: ChartTheme): Promise<void> {
     this.theme = theme
@@ -119,6 +124,7 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
     this.lwc = null
     this.crosshairHandlers.clear()
     this.lastCandles = []
+    this.indicatorSeries.clear()
   }
 
   setCandles(candles: ChartCandle[]): void {
@@ -163,6 +169,49 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
       })
     }
     this.volumeSeries.setData(candles.map((c) => toVolumePoint(c, upColor, downColor)))
+  }
+
+  /**
+   * 指标叠加线：'price' 挂在主价格轴（与蜡烛图共享），'separate' 挂一条独立的右侧价格轴
+   * （priceScaleId = `indicator-pane:${seriesId}`，每条 separate 线独立轴——v1 不做多指标共享一个
+   * 震荡面板的堆叠布局，简单换来正确：RSI 0-100 和 MACD 的量纲不同，共享一条轴会互相挤压）。
+   * 重复调用同一 seriesId 直接 setData 覆盖，不重建 series（保持视图缩放状态不跳动）。
+   */
+  upsertIndicatorSeries(
+    seriesId: string,
+    points: IndicatorLinePoint[],
+    style: IndicatorSeriesStyle,
+    pane: 'price' | 'separate',
+  ): void {
+    if (!this.chart || !this.lwc) return
+    const data: LineData[] = points
+      .filter((p) => Number.isFinite(p.value))
+      .map((p) => ({ time: p.time as UTCTimestamp, value: p.value }))
+
+    let series = this.indicatorSeries.get(seriesId)
+    if (!series) {
+      series = this.chart.addSeries(this.lwc.LineSeries, {
+        color: style.color,
+        lineWidth: (style.lineWidth ?? 1.5) as 1 | 2 | 3 | 4,
+        priceScaleId: pane === 'price' ? 'right' : `indicator-pane:${seriesId}`,
+        lastValueVisible: false,
+        priceLineVisible: false,
+      })
+      if (pane === 'separate') {
+        series.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } })
+      }
+      this.indicatorSeries.set(seriesId, series)
+    } else {
+      series.applyOptions({ color: style.color, lineWidth: (style.lineWidth ?? 1.5) as 1 | 2 | 3 | 4 })
+    }
+    series.setData(data)
+  }
+
+  removeIndicatorSeries(seriesId: string): void {
+    const series = this.indicatorSeries.get(seriesId)
+    if (!series || !this.chart) return
+    this.chart.removeSeries(series)
+    this.indicatorSeries.delete(seriesId)
   }
 
   applyTheme(theme: ChartTheme): void {
