@@ -4042,3 +4042,27 @@
   padding-bottom: 4px;
   margin-bottom: 4px;
 }
+
+/* ===== 流动性热力图 ring buffer + 自适应强度（issue #14） =====================
+ * 色带变量：LHM 面板此前消费 --term-hm-bid/--term-hm-ask 但 CSS 从未定义（一直走
+ * JS 里的 hex 兜底），此处补上定义并全部锚到主题既有 token——涨跌语义色相由
+ * --term-up/--term-down 决定，换主题自动跟随，禁止在 JS/token 层硬编码红绿。
+ * mono（单色密度带）用系统状态蓝青：密度≠方向的语义在色相上也成立。
+ * contrast（高对比带）刻意选 青/橙 非涨跌色相：给色弱场景与"只读密度"场景用，
+ * 不与 --term-up/--term-down 语义冲突（heatmap-depthmap.md saturationMeaning）。
+ * ============================================================================ */
+
+:root {
+  --term-hm-bid: var(--term-up);
+  --term-hm-ask: var(--term-down);
+  --term-hm-mono: var(--kd-status);
+  --term-hm-contrast-bid: #22d3ee;
+  --term-hm-contrast-ask: #fb923c;
+}
+
+/* ring buffer debug 徽标（列 n/cap，封顶可证）——等宽数字防抖动 */
+.lhm-ring-debug {
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

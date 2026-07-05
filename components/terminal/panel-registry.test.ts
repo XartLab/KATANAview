@@ -120,11 +120,12 @@ describe('panel-registry completeness', () => {
   // CHART_SETTINGS 注释）；issue #13 给 'footprint' 加了非空 settings（模式/POC/失衡设置，
   // 见 lib/footprint-modes.ts FOOTPRINT_FIELD_SPECS）；issue #15 给 'tape' 加了 Smart Tape
   // 设置 schema（见 tape.tsx TAPE_SETTINGS）；issue #12 给 'orderbook'（DOM Ladder）加了
-  // General tab 四项标量（见 order-book.tsx DOM_GENERAL_SETTINGS 注释）
+  // General tab 四项标量（见 order-book.tsx DOM_GENERAL_SETTINGS 注释）；issue #14 给
+  // 'liquidity' 加了 ring buffer 容量/强度/衰减/列宽/色带（见 liquidity-heatmap.tsx LHM_SETTINGS）
   // ——其余面板本片行为不变，仍断言 settings:[]。
-  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint', 'tape', 'orderbook'])
+  const EXPECTED_NON_EMPTY_SETTINGS = new Set<PanelType>(['chart', 'footprint', 'tape', 'orderbook', 'liquidity'])
 
-  it('every spec has a component, commands array, and empty settings except issue #19/#13 pilot panels', () => {
+  it('every spec has a component, commands array, and empty settings except issue #19/#13/#14 pilot panels', () => {
     for (const spec of PANEL_SPECS) {
       expect(spec.component, `${spec.type}.component`).toBeDefined()
       expect(Array.isArray(spec.commands), `${spec.type}.commands`).toBe(true)
