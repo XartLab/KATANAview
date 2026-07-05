@@ -50,6 +50,7 @@ import { ORDERFLOW_CHART_SPEC } from './panels/orderflow-chart'
 import { HOTKEY_CENTER_SPEC } from './panels/hotkey-center'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
 import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
+import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
 
 // 全部面板清单（PanelSpec）数组——顺序与迁移前 PANEL_META / renderPanel 一致，纯为方便 diff 审阅
 export const PANEL_SPECS = [
@@ -100,8 +101,9 @@ export const PANEL_SPECS = [
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
 export type PanelType = (typeof PANEL_SPECS)[number]['type']
 
-// 联动组（link-group）：本片（issue #6）只做持久化占位，无联动行为——联动语义见 issue #7。
-// null = 独立面板（不属于任何组）；新建实例默认 'A'（主组）。
+// 联动组（link-group，issue #7 落地联动语义，详见 ./link-groups.ts 与仓根 CONTEXT.md「联动组/主组」）。
+// null = 独立面板（不属于任何组，品种钉在自己的 PanelInstance.config.symbol 上）；
+// 新建实例默认 'A'（主组，GO bar bare-symbol 与自选股点击的路由目标）。
 export type LinkGroup = 'A' | 'B' | 'C' | 'D' | null
 
 // 面板实例（PanelInstance）：工作区里的一个具体面板。
@@ -121,6 +123,12 @@ export const PANEL_META: Record<PanelType, PanelMeta> = Object.fromEntries(
   PANEL_SPECS.map((spec) => [spec.type, spec.meta]),
 ) as Record<PanelType, PanelMeta>
 
+// quoteBound 查找（issue #7 面板头部组徽章 UI 消费）：只有 quoteBound:true 的面板类型才参与联动组，
+// 非 quote-bound 面板（新闻/热键中心等）头部不显示组色点/品种，见 PanelContainer isQuoteBound(type)。
+export const QUOTE_BOUND_TYPES: Record<PanelType, boolean> = Object.fromEntries(
+  PANEL_SPECS.map((spec) => [spec.type, spec.quoteBound]),
+) as Record<PanelType, boolean>
+
 // ---------- 推导 3：命令别名 → 面板类型（供命令行 & 命令面板搜索共用） ----------
 // 迁移前 COMMAND_PANELS 的 51 个别名逐条来自各 spec.commands 的展开；此处不做去重容错——
 // 完整性测试（registry.test.ts）负责断言无碰撞。
@@ -133,7 +141,11 @@ export type PanelContext = {
   indices: IndexQuote[]
   news: NewsItem[]
   predictions: PredictionMarket[]
-  selectedQuote: Quote
+  /** 联动组（A/B/C/D）当前品种表（issue #7）；quoteBound 面板不再吃单一全局 selectedQuote，
+   *  改由 renderPanel 按各自 panel.group 从这张表（或独立面板自己的 config.symbol）解析。 */
+  groupQuotes: GroupQuoteMap
+  /** 全局入口（GO bar bare-symbol / 自选股·筛选器·热力图点击）永远只驱动 A 主组——
+   *  语义见仓根 CONTEXT.md「主组(A 组)」，实现见 ./link-groups.ts routeGlobalEntrySymbol。 */
   onSelect: (s: string) => void
   /** HotkeyRegistry 当前快照（issue #20），仅热键中心面板消费；其余面板不感知本字段是否存在 */
   hotkeyRegistry?: HotkeyRegistry
@@ -141,27 +153,36 @@ export type PanelContext = {
   onRebindHotkey?: (id: string, newKey: string | null) => void
 }
 
+// 面板自身当前应显示的品种：quoteBound 面板按 panel.group 解析（组内广播/独立隔离，issue #7）；
+// 找不到对应 Quote 对象时兜底成 ctx.quotes[0]（防御性，正常路径下 group/独立品种总能在 quotes 里找到）。
+function resolvePanelQuote(panel: PanelInstance, ctx: PanelContext): Quote {
+  const fallback = ctx.quotes[0]
+  const symbol = resolveInstanceSymbol(panel, ctx.groupQuotes, fallback?.symbol ?? '')
+  return ctx.quotes.find((q) => q.symbol === symbol) ?? fallback
+}
+
 // ---------- 推导 4：渲染查找 ----------
-// 39 个面板里 33 个的 props 只由 quoteBound 决定（true → quote={selectedQuote}，false → 无额外 ctx 字段），
-// 直接从 spec 推导即可；其余 6 个消费的是 ctx 里别的字段（quotes/news/predictions/onSelect 的具体组合），
-// 那是各自组件天生的多字段签名，不是"面板清单"契约要覆盖的东西——用一张小的显式适配表兜底，
-// 和当初 renderPanel switch 里这几个 case 一一对应，其余全部走通用规则。
+// 39 个面板里 33 个的 props 只由 quoteBound 决定（true → quote={按面板自身 group 解析的 Quote}，
+// false → 无额外 ctx 字段），直接从 spec 推导即可；其余 6 个消费的是 ctx 里别的字段
+// （quotes/news/predictions/onSelect 的具体组合），那是各自组件天生的多字段签名，不是
+// "面板清单"契约要覆盖的东西——用一张小的显式适配表兜底，和当初 renderPanel switch 里这几个
+// case 一一对应，其余全部走通用规则。
 const CUSTOM_PROPS: Partial<
-  Record<PanelType, (ctx: PanelContext, onClose: () => void) => Record<string, unknown>>
+  Record<PanelType, (ctx: PanelContext, panel: PanelInstance, onClose: () => void) => Record<string, unknown>>
 > = {
-  watchlist: (ctx, onClose) => ({
+  watchlist: (ctx, panel, onClose) => ({
     quotes: ctx.quotes,
-    selected: ctx.selectedQuote.symbol,
+    selected: resolvePanelQuote(panel, ctx).symbol,
     onSelect: ctx.onSelect,
     onClose,
   }),
-  news: (ctx, onClose) => ({ news: ctx.news, onClose }),
-  screener: (ctx, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
-  prediction: (ctx, onClose) => ({ markets: ctx.predictions, onClose }),
-  heatmap: (ctx, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  news: (ctx, _panel, onClose) => ({ news: ctx.news, onClose }),
+  screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
+  prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
+  heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   // hotkeys 面板理论上总有 ctx.hotkeyRegistry（terminal.tsx 持有并传入）；字段设为 optional
   // 只是为了不强迫其余 39 个面板的调用方都感知这个新字段，这里兜底一个空注册表防止渲染崩溃。
-  hotkeys: (ctx, onClose) => ({
+  hotkeys: (ctx, _panel, onClose) => ({
     registry: ctx.hotkeyRegistry ?? HotkeyRegistry.empty(),
     onRebind: ctx.onRebindHotkey,
     onClose,
@@ -170,10 +191,11 @@ const CUSTOM_PROPS: Partial<
 
 function defaultProps(
   spec: PanelSpec,
+  panel: PanelInstance,
   ctx: PanelContext,
   onClose: () => void,
 ): Record<string, unknown> {
-  return spec.quoteBound ? { quote: ctx.selectedQuote, onClose } : { onClose }
+  return spec.quoteBound ? { quote: resolvePanelQuote(panel, ctx), onClose } : { onClose }
 }
 
 const SPEC_BY_TYPE = new Map<PanelType, PanelSpec>(PANEL_SPECS.map((spec) => [spec.type, spec]))
@@ -200,7 +222,7 @@ export function renderPanel(
   const spec = SPEC_BY_TYPE.get(panel.type)
   if (!spec) return null
   const propsFn = CUSTOM_PROPS[panel.type]
-  const baseProps = propsFn ? propsFn(ctx, onClose) : defaultProps(spec, ctx, onClose)
+  const baseProps = propsFn ? propsFn(ctx, panel, onClose) : defaultProps(spec, panel, ctx, onClose)
   const props = withSettingsProps(
     spec,
     panel,
