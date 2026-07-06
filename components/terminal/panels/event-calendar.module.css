@@ -72,6 +72,7 @@
   display: inline-block;
 }
 
+/* 事件重要度点色（高/中/低），非涨跌语义——不受 --term-up/--term-down 涨跌纪律约束 */
 .dot_high {
   background: #ef5350;
 }

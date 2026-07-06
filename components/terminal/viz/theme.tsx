@@ -22,10 +22,12 @@ export type VizTheme = {
   onSurface: string
 }
 
-// 兜底色与 TradingView 深色主题（globals.css 第三套）一致
+// 兜底色对齐默认加载主题（globals.css :root = Bloomberg 惯例 涨绿跌红），
+// 与 lib/terminal-theme.ts THEME_FALLBACK / engine.ts / *-adapter 的兜底方向统一，
+// 避免 SSR/水合前闪一帧反向色。最终呈现色恒由 cssVar('--term-up'/'--term-down') 覆盖。
 const FALLBACK: VizTheme = {
-  up: '#ef5350',
-  down: '#26a69a',
+  up: '#26a69a',
+  down: '#ef5350',
   primary: '#2962ff',
   accent: '#5b9cff',
   text: '#9598a1',
