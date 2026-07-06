@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Layout } from 'react-grid-layout/legacy'
 import {
   ALL_QUOTES,
+  A_SHARE_LIVE_UNIVERSE,
   INITIAL_INDICES,
   INITIAL_NEWS,
   INITIAL_QUOTES,
@@ -15,6 +16,7 @@ import {
   type NewsItem,
   type Quote,
 } from '@/lib/market-data'
+import { isLivePolling, startLivePoll, stopLivePoll } from '@/lib/live-source'
 import {
   PREDICTION_MARKETS,
   tickPrediction,
@@ -78,6 +80,10 @@ export function Terminal() {
   const [news, setNews] = useState<NewsItem[]>(INITIAL_NEWS)
   const [predictions, setPredictions] = useState<PredictionMarket[]>(PREDICTION_MARKETS)
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
+  // 实盘数据源（A股新浪快照）：liveSymbolsRef 里的标的由 live-source 轮询驱动真价，
+  // 报价板跳动 interval 对它们跳过 fixture 抖动，避免真价被随机游走覆盖。
+  // 数据源开关状态由 kd-feed status（SourceStatusBar 显示 LIVE/STALE）单一持有，此处不重复存。
+  const liveSymbolsRef = useRef<Set<string>>(new Set())
   const [workspaces, setWorkspaces] = useState<Workspace[]>([
     {
       id: 'ws-1',
@@ -253,12 +259,50 @@ export function Terminal() {
   // 行情跳动：quotes 内含全部宇宙（us/hk/cn/crypto），无论当前工作区显示哪个子集都持续跳动
   useEffect(() => {
     const id = setInterval(() => {
-      setQuotes((prev) => prev.map(tickQuote))
+      // 实盘标的跳过 fixture 抖动——真价由 live-source 的 onUpdate 覆盖，见 toggleLive
+      setQuotes((prev) =>
+        prev.map((q) => (liveSymbolsRef.current.has(q.symbol) ? q : tickQuote(q))),
+      )
       setIndices((prev) => prev.map(tickIndex))
       setPredictions((prev) => prev.map(tickPrediction))
     }, 1500)
     return () => clearInterval(id)
   }, [])
+
+  // 实盘轮询开关：开 = 订阅新浪快照真价并覆盖报价板对应标的；关 = 摘源回 fixture。
+  const toggleLive = useCallback((on: boolean) => {
+    if (on) {
+      if (isLivePolling()) return
+      liveSymbolsRef.current = new Set(A_SHARE_LIVE_UNIVERSE)
+      startLivePoll(A_SHARE_LIVE_UNIVERSE, {
+        onUpdate: ({ quotes: live }) => {
+          const bySym = new Map(live.map((q) => [q.symbol, q]))
+          setQuotes((prev) =>
+            prev.map((q) => {
+              const lq = bySym.get(q.symbol)
+              if (!lq) return q
+              // 只覆盖行情数值字段，保留本地 name/market/universe 元信息
+              return {
+                ...q,
+                price: lq.price,
+                prevClose: lq.prevClose,
+                open: lq.open || q.open,
+                high: lq.high || q.high,
+                low: lq.low || q.low,
+                volume: lq.volume || q.volume,
+              }
+            }),
+          )
+        },
+      })
+    } else {
+      stopLivePoll()
+      liveSymbolsRef.current = new Set()
+    }
+  }, [])
+
+  // 卸载时摘掉实盘源，避免轮询泄漏 + 数据源徽章残留
+  useEffect(() => () => stopLivePoll(), [])
 
   // 新闻滚动推送
   useEffect(() => {
@@ -483,8 +527,20 @@ export function Terminal() {
       const cmd = trimmed.toUpperCase().replace(/\s+(GO|EQUITY)$/g, '')
       if (cmd === 'HELP' || cmd === '?') {
         setStatus(
-          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯 · HKEYS 热键中心 · BT <策略> <代码> 回测 · REVIEW RUN <id> 复核 · RISK 压力测试',
+          '命令：<代码> 切换标的 · OB/DOM 盘口深度 · TAPE/TS 逐笔成交 · FP/FLOW 足迹图 · SCR 筛选器 · OPT 期权链 · AI 分析 · PM 预测市场 · TRADE 交易 · ALRT 告警 · HMAP 热力图 · NEWS 资讯 · HKEYS 热键中心 · BT <策略> <代码> 回测 · REVIEW RUN <id> 复核 · RISK 压力测试 · LIVE/实盘 开A股实盘 · FIXTURE 切回模拟',
         )
+        return
+      }
+      if (cmd === 'LIVE' || cmd === 'ALIVE' || cmd === '实盘') {
+        toggleLive(true)
+        setStatus(
+          `实盘数据源已开启（新浪 A股快照）：${A_SHARE_LIVE_UNIVERSE.length} 只沪深标的实时报价，盘中 3s 刷新 · tape/footprint/DOM 仍为 FIXTURE（诚实标注，非伪造）`,
+        )
+        return
+      }
+      if (cmd === 'FIXTURE' || cmd === 'SIM' || cmd === '模拟') {
+        toggleLive(false)
+        setStatus('已切回 FIXTURE 模拟数据源')
         return
       }
       if (COMMAND_PANELS[cmd]) {
@@ -503,7 +559,7 @@ export function Terminal() {
         setStatus(`未找到代码 "${cmd}" — 可用代码见自选股列表，或输入 HELP`)
       }
     },
-    [universeQuotes, addPanel],
+    [universeQuotes, addPanel, toggleLive],
   )
 
   const selectedQuote =

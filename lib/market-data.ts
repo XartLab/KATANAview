@@ -68,7 +68,19 @@ export const INITIAL_QUOTES: Quote[] = [
   { symbol: '9988.HK', name: '阿里巴巴', market: 'HKEX', price: 82.35, prevClose: 83.5, open: 83.2, high: 83.8, low: 81.9, volume: 42_180_000, universe: 'hk' },
   { symbol: '600519.SS', name: '贵州茅台', market: 'SSE', price: 1462.0, prevClose: 1448.9, open: 1450.0, high: 1468.8, low: 1446.5, volume: 2_860_000, universe: 'cn' },
   { symbol: '300750.SZ', name: '宁德时代', market: 'SZSE', price: 248.9, prevClose: 252.3, open: 251.8, high: 252.6, low: 247.4, volume: 18_940_000, universe: 'cn' },
+  { symbol: '601318.SS', name: '中国平安', market: 'SSE', price: 52.4, prevClose: 51.8, open: 51.9, high: 52.9, low: 51.6, volume: 78_400_000, universe: 'cn' },
+  { symbol: '600036.SS', name: '招商银行', market: 'SSE', price: 41.2, prevClose: 40.7, open: 40.8, high: 41.5, low: 40.6, volume: 92_100_000, universe: 'cn' },
+  { symbol: '000001.SZ', name: '平安银行', market: 'SZSE', price: 11.85, prevClose: 11.72, open: 11.75, high: 11.98, low: 11.7, volume: 156_300_000, universe: 'cn' },
+  { symbol: '002594.SZ', name: '比亚迪', market: 'SZSE', price: 268.5, prevClose: 265.1, open: 265.8, high: 271.2, low: 264.9, volume: 24_600_000, universe: 'cn' },
+  { symbol: '000858.SZ', name: '五粮液', market: 'SZSE', price: 142.6, prevClose: 140.9, open: 141.2, high: 143.8, low: 140.7, volume: 19_800_000, universe: 'cn' },
+  { symbol: '601012.SS', name: '隆基绿能', market: 'SSE', price: 18.72, prevClose: 18.4, open: 18.45, high: 19.05, low: 18.38, volume: 88_700_000, universe: 'cn' },
 ]
+
+/** A股实盘宇宙：ALL_QUOTES 里所有沪深标的（.SS/.SZ），/api/aquote 走新浪实时。
+ *  用户给代码清单后，把对应 Quote 加进 INITIAL_QUOTES 即自动并入本宇宙。 */
+export const A_SHARE_LIVE_UNIVERSE: string[] = INITIAL_QUOTES.filter((q) =>
+  /\.(SS|SZ|BJ)$/.test(q.symbol),
+).map((q) => q.symbol)
 
 /* ---------- Crypto 永续合约 ---------- */
 

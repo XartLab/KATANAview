@@ -13,7 +13,7 @@
 export type FeedQuality = 'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
 
 export type FeedStatus = {
-  mode: 'FIXTURE PLAYBACK' | 'REPLAY'
+  mode: 'FIXTURE PLAYBACK' | 'REPLAY' | 'LIVE'
   protocol: 'kd-protocol v0'
   seq: number
   clock: number // 回放速率倍数
@@ -318,6 +318,27 @@ function notifyStatus(): void {
   for (const cb of statusSubs) cb({ ...status })
 }
 
+/* ---------- 实时源接入缝（S1：A股新浪快照）----------
+ * lib/live-source.ts 轮询 /api/aquote 后经 setLiveQuoteProvider 注入一个只读取函数：
+ * 给定 symbol 返回实时 price/prevClose（有则 quote lane 用真价，无则退回 fixture）。
+ * 本缝只接管 'quote' lane（watchlist/K线头/持仓盈亏的价格源）——tape/footprint/dom
+ * 仍走 fixture 并各自诚实标 FIXTURE（新浪快照不含逐笔，DOM 5 档需 order-book 显式价渲染，
+ * 分列后续切片）。setFeedLiveMode 只切 mode/quality，不碰 replay 态。 */
+type LiveQuoteLookup = (symbol: string) => { price: number; prevClose: number } | null
+let liveQuoteProvider: LiveQuoteLookup | null = null
+
+export function setLiveQuoteProvider(fn: LiveQuoteLookup | null): void {
+  liveQuoteProvider = fn
+}
+
+/** 切换实时/回放-无关的数据源模式与质量徽章。replay 态下为 no-op（回放优先，不被实时覆盖）。 */
+export function setFeedLiveMode(on: boolean, quality: FeedQuality): void {
+  if (status.replay) return
+  status.mode = on ? 'LIVE' : 'FIXTURE PLAYBACK'
+  status.quality = quality
+  notifyStatus()
+}
+
 /* ---------- 生成面（kd-feed 内部实现挂载点,由 lane 实现方填充） ---------- */
 
 // lane 生成器注册：'dom' | 'tape' | 'footprint' | 'liquidity' 各自把
@@ -562,6 +583,9 @@ function tickFootprint(symbol: string): FootprintFrame {
  * positions-orders.tsx 只订阅 quote lane，若这里只读 st.mid 不驱动它，价格会冻结在种子值，
  * 详见 ensureMidAdvanced 的函数注释）。 */
 function tickQuote(symbol: string): QuoteFrame {
+  // 实时源接管：有真价则直接返回，不跑 fixture 的 mid 演化（避免真价被 fixture 抖动覆盖）。
+  const live = liveQuoteProvider ? liveQuoteProvider(symbol) : null
+  if (live) return { price: live.price, prevClose: live.prevClose }
   const st = ensureState(symbol)
   ensureMidAdvanced(st, symbol)
   const firstBar = st.footprintBars[0]
