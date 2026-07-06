@@ -5,6 +5,7 @@
 //   → { quotes: LiveQuote[], marketOpen: boolean, fetchedAt: number, source: 'sina' }
 
 import { isAShareMarketOpen, parseSinaResponse, toSinaCode } from '@/lib/sina-quote'
+import { fetchTdxQuotes } from '@/lib/tdx-serve'
 
 export const runtime = 'nodejs' // TextDecoder('gbk') 需 full-icu（Node 默认带）
 export const dynamic = 'force-dynamic'
@@ -38,6 +39,20 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const symbols = raw.split(',').map((s) => s.trim()).filter(Boolean)
+
+  // A股主源 = tdxcli-rs serve（全市场 + 真逐笔）；不可达/超时回落新浪快照。
+  try {
+    const tdx = await fetchTdxQuotes(symbols)
+    if (tdx.length > 0) {
+      return Response.json(
+        { quotes: tdx, marketOpen: isAShareMarketOpen(), fetchedAt: Date.now(), source: 'tdx' },
+        { headers: { 'Cache-Control': 'no-store' } },
+      )
+    }
+  } catch {
+    // serve 未起/超时 → 落新浪
+  }
+
   const sinaCodes: string[] = []
   for (const s of symbols) {
     const code = toSinaCode(s)
