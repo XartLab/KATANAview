@@ -1,0 +1,15 @@
+{
+  "planId": "20260706-katana-acceptance",
+  "brief": "把KATANAview(katana终端UX实验室)找问题修问题推进到能正常使用能验收级别。跑到2026-07-06 09:00 CST不问人。验收=build/test/tsc绿+dev真机QA过+issue板尽量推进+quality gate(ai-slop+verification+code-review)。",
+  "claudeGoalMode": "aggregate",
+  "createdAt": "2026-07-06T03:52:00+08:00",
+  "goals": [
+    {"id": "G001-baseline", "title": "基线健康", "objective": "tsc/vitest/build全绿,记录初始问题清单", "status": "complete", "evidence": "tsc EXIT=0; vitest 81/81 passed; next build EXIT=0; vbt-service DOWN(待起); dependabot 1 moderate未处理"},
+    {"id": "G002-i10-feel", "title": "issue#10 P0.5手感工程基建", "objective": "Capture Protocol+interactionTokens+Presets+schema+确定性快进+visual tests, 解锁#7/#8/#12-#15/#18", "status": "complete", "evidence": "PR#29本地解冲突合并;基准分叉三连修(seedBasePrice/quote自走/liquidity溢出)+paper-broker同源修;真机POC 228.40对齐DOM/watchlist;DEBUG面板活;253测全绿"},
+    {"id": "G003-c2-theme", "title": "C2主题债", "objective": "options-analytics红绿反接bug修+THEME_FALLBACK 6副本收敛+3面板主题事件监听", "status": "complete", "evidence": "PR#26合并;8副本->1(lib/terminal-theme.ts);5面板补监听;tests 103->113;真机验证浅色主题全局重涂+恢复深色"},
+    {"id": "G004-i17-ticket", "title": "issue#17 TradeTicket+RiskGate", "objective": "TradeTicket+QuickTradeBar锁定态+RiskGate(PAPER边界)", "status": "complete", "evidence": "PR#25合并(ebd3cec);103测全绿;真机QA:锁定态+PAPER DRAFT边界+价格跟quote lane"},
+    {"id": "G005-orderflow", "title": "issue#12-#15订单流专业化", "objective": "DOM Ladder/Footprint模式化/Heatmap ring buffer/Tape专业化(按spec)", "status": "pending", "dependsOn": "G002"},
+    {"id": "G006-shell", "title": "issue#18+#7+#8", "objective": "ReplayControlBar+联动组A-D+设置schema抽屉", "status": "pending", "dependsOn": "G002"},
+    {"id": "G007-acceptance", "title": "终验收", "objective": "vbt-service起+dev server真机QA全面板+quality gate(ai-slop-cleaner+verification+code-review)全清", "status": "complete", "evidence": "448测/tsc/build绿;正确性review(2发现全修:ticket输入守卫+setClockSpeed广播);slop review(3处i18n残留全修,2结构问题=issue#38);终机QA:基准五处对齐/回放/联动组/DOM Trader/SmartTape/指标线/vbt.pro雅虎徽章全过,console零错;worktree+分支全清;双远端同步dd388b1+"}
+  ]
+}

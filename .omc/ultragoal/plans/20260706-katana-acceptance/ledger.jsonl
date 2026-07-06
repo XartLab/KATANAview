@@ -1,0 +1,20 @@
+{"ts":"2026-07-06T03:44+08:00","event":"plan_created","by":"fable-5-main","note":"用户指令:找问题修问题推到能验收,跑到09:00不问人"}
+{"ts":"2026-07-06T03:51+08:00","event":"checkpoint","goalId":"G001-baseline","status":"complete","evidence":"tsc EXIT=0; vitest 81/81; next build EXIT=0; 问题清单: vbt-service down, dependabot moderate x1, C2主题债(options-analytics红绿反接), issue板#7/#8/#10/#12-#20开放, #10卡5个issue"}
+{"ts":"2026-07-06T04:07+08:00","event":"fix","note":"postcss XSS override(5b3a196)推双远端;vbt-service已起(8412 live);playwright headless shell 1208缺失=junction 1228解决"}
+{"ts":"2026-07-06T04:08+08:00","event":"bug_found","note":"kd-feed价格基准分叉:tape/footprint锚~226.1x(昨收),quote/DOM/K线~228-229;已追加给i10 agent修"}
+{"ts":"2026-07-06T04:11+08:00","event":"checkpoint","goalId":"G004-i17-ticket","status":"complete","evidence":"PR#25 merge=ebd3cec;tests 81->103;真机QA过(锁定态/PAPER边界/RiskGate全拒绝)"}
+{"ts":"2026-07-06T04:16+08:00","event":"checkpoint","goalId":"G003-c2-theme","status":"complete","evidence":"PR#26 merge;THEME_FALLBACK 8->1;5面板补terminal-theme-change监听;tests 113;真机浅色切换全局重涂验证过;遗留=viz/theme.tsx独立FALLBACK(PR body记录)"}
+{"ts":"2026-07-06T04:16+08:00","event":"qa_note","note":"SWEEP面板确认live(引擎vbt.pro·雅虎徽章);GO bar动词bt rsi btc-usdt路由LAB+策略symbol正确;TICKET/OPTA面板正常"}
+{"ts":"2026-07-06T04:28+08:00","event":"checkpoint","goalId":"G008-i20-hotkeys","status":"complete","evidence":"PR#27 merge=7d659c4;tests 113->169;真机QA:HKEYS面板26项0冲突,console干净;遗留=focusedPanelType未接线(panel scope逻辑有测试无接线),回放/截图键=占位等#18"}
+{"ts":"2026-07-06T05:12+08:00","event":"checkpoint","goalId":"G002-i10-feel","status":"complete","evidence":"PR#29合并(3文件冲突手解:registry/registry.test/terminal.css全追加型);tests 196->253;基准分叉修复真机验证(footprint POC 228.40≈DOM/watchlist 228.5x);paper-broker.quoteBasePrice同源bug我顺手修掉直推main;DEBUG面板seq活跳"}
+{"ts":"2026-07-06T05:12+08:00","event":"checkpoint","goalId":"G009-i19-indicators","status":"complete","evidence":"PR#28合并;+27测;真机:指标设置抽屉开合+RSI添加成功+周期参数;发现#8欠的FieldSpec抽屉这次真落了(chart试点)"}
+{"ts":"2026-07-06T05:13+08:00","event":"incident","note":"sonnet子agent转包链事故:全局memory'执行活下放Sonnet'被子agent自解读,连环4层空转(~76k token/层);已全部叫停+memory加免疫条款;Wave2的#14由原agent独干,#12=父等子模式放行"}
+{"ts":"2026-07-06T05:28+08:00","event":"checkpoint","goalId":"G005-orderflow","status":"partial","evidence":"#13完成:PR#30合并,tests 253->272,真机足迹模式设置抽屉通(买卖量/Delta/总量/失衡/POC);#12父等子/#14清场重干/#15重干中"}
+{"ts":"2026-07-06T05:36+08:00","event":"checkpoint","goalId":"G005-orderflow","status":"partial","evidence":"#15完成:PR#31合并(1冲突手解:settings白名单union),tests 272->308,build绿,真机Tape速度/力量/Freeze/设置全通;剩#12/#14在做"}
+{"ts":"2026-07-06T05:45+08:00","event":"checkpoint","goalId":"G006-shell","status":"partial","evidence":"#18完成:PR#32合并,tests 308->353,真机回放全周期(进入冻结/播放推进/退出恢复live);agent还修了ensureLoop暂停复活回归;剩#7/#8"}
+{"ts":"2026-07-06T06:05+08:00","event":"checkpoint","goalId":"G005-orderflow","status":"complete","evidence":"#12(PR#33)/#13(PR#30)/#14(PR#34,v2分支)/#15(PR#31)全部合并;tests 353->395;tsc/build绿;僵尸worktree kv-wt-i14+分支已强清"}
+{"ts":"2026-07-06T06:15+08:00","event":"incident_closed","note":"#14转包链僵尸交了重复PR#35,已关闭+删远端分支;正主PR#34已合并;salvage参考=globals.css三主题--term-hm-*命名(记录备查)"}
+{"ts":"2026-07-06T06:30+08:00","event":"checkpoint","goalId":"G010-i8-settings","status":"complete","evidence":"PR#36合并;OFC气泡阈值/K线样式试点补齐;#8三试点(足迹/OFC/K线)全闭环;tests 395->425;engine.ts模块常量改实例setOptions"}
+{"ts":"2026-07-06T07:05+08:00","event":"checkpoint","goalId":"G006-shell","status":"complete","evidence":"#7(PR#37)零冲突合并;tests 425->448;真机:A组7面板NVDA广播+B组DOM隔离AAPL+徽章循环+现场恢复;issue #7/#4关闭,issue板清零"}
+{"ts":"2026-07-06T07:55+08:00","event":"checkpoint","goalId":"G007-acceptance","status":"complete","evidence":"quality gate: 正确性review 2发现(P1 ticket热键输入守卫/P2 setClockSpeed暂停不广播)全修推main;slop review 3处i18n残留全修,热键分发分叉+command-registry死代码=issue#38跟踪;终机QA全过(截图kv-final-desk.png);issue板#4-#20全关;tests 81->448;PR#25-#34,#36,#37合并,#35重复关闭"}
+{"ts":"2026-07-06T07:56+08:00","event":"run_complete","note":"夜班ultragoal收口: 13个PR落地,367个新测试,3个真机bug根修(基准分叉/ensureLoop复活/tab弹回类),1次多agent转包链事故(扑灭+memory免疫条款),双远端同步;遗留=issue#38(热键收口)+viz/theme.tsx独立FALLBACK+TapeFrame L1扩帧"}
