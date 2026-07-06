@@ -22,6 +22,14 @@ import {
   type DomLevel,
 } from '@/lib/orderflow-data'
 import { subscribeLane, fixtureNow, type DomFrame } from '@/lib/kd-feed'
+import { getLiveQuote, isLivePolling } from '@/lib/live-source'
+import {
+  buildLiveDomRows,
+  isAShareSymbol,
+  livePriceKey,
+  type LiveDomBook,
+  type LiveDomRow,
+} from '@/lib/dom-live-book'
 import {
   DOM_COLUMN_DEFINITIONS,
   addDomColumn,
@@ -235,6 +243,36 @@ export function OrderBookPanel({
   const freshBuyTrades = useMemo(() => filterFreshTrades(buyTrades, nowTick), [buyTrades, nowTick])
   const freshSellTrades = useMemo(() => filterFreshTrades(sellTrades, nowTick), [sellTrades, nowTick])
 
+  /* ---------- P4：实盘态 A 股显式逐档定价（绕开 fixture 索引定价的稀疏盘口错位 bug） ----------
+   * 触发条件：isLivePolling()（用户在报价板开了 LIVE）且 activeSymbol 是 A 股（.SS/.SZ/.BJ）。
+   * 数据源：lib/live-source.ts getLiveQuote()（已修复的 TDX 五档解析，买价严格降序/卖价严格升序），
+   * 只读消费，不在本文件重新排序/推导 tick——buildLiveDomRows 的排序只是防御性兜底。
+   * 轮询节奏对齐 live-source 的 3s/30s（盘中/盘外），用独立 interval 读最新快照，
+   * 不订阅 kd-feed 'dom' lane（那条 lane 是 fixture 主时钟，实盘态下与本路径互斥渲染）。 */
+  const isLiveEligible = isAShareSymbol(activeSymbol)
+  const [liveQuoteTick, setLiveQuoteTick] = useState(0)
+  useEffect(() => {
+    if (!isLiveEligible) return
+    const id = setInterval(() => setLiveQuoteTick((t) => t + 1), 1000)
+    return () => clearInterval(id)
+  }, [isLiveEligible])
+
+  const liveActive = isLiveEligible && isLivePolling()
+  const liveQuote = useMemo(() => {
+    if (!liveActive) return null
+    return getLiveQuote(activeSymbol)
+    // liveQuoteTick 只用于驱动重新读取 getLiveQuote() 的最新快照，其本身值不参与计算
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveActive, activeSymbol, liveQuoteTick])
+
+  const liveBook: LiveDomBook | null = useMemo(() => {
+    if (!liveQuote) return null
+    return buildLiveDomRows({ bids: liveQuote.bids, asks: liveQuote.asks })
+  }, [liveQuote])
+
+  // liveQuote 存在即视为 LIVE；liveActive 但本轮暂无快照（首次轮询前/取数失败）视为 STALE。
+  const liveDataStatus: 'LIVE' | 'STALE' | null = liveActive ? (liveQuote ? 'LIVE' : 'STALE') : null
+
   const disconnected = isFeedDisconnected(lastFrameAtMs, nowTick, DISCONNECTED_THRESHOLD_MS)
 
   /* ---------- 列配置：显隐 + 顺序，localStorage 持久化（验收标准 9） ---------- */
@@ -417,8 +455,23 @@ export function OrderBookPanel({
     }
   }, [askLevels, bidLevels, profile, midAnchor, activeQuote.price, tick, decimals])
 
-  const bidPct = (imbalance * 100).toFixed(0)
-  const askPct = ((1 - imbalance) * 100).toFixed(0)
+  // 实盘态渲染行：卖档从远到近（卖五...卖一，与 askRows 数组顺序一致，无需 reverse——
+  // buildLiveDomRows 已按升序产出，index 0 是卖一/最优，渲染时反转让卖五在最上、卖一贴近价差行）。
+  const liveRows: LiveDomRow[] | null = useMemo(() => {
+    if (!liveBook) return null
+    return [...liveBook.askRows].reverse().concat(liveBook.bidRows)
+  }, [liveBook])
+
+  const liveMaxBidLots = liveBook ? Math.max(1, ...liveBook.bidRows.map((r) => r.lots)) : 1
+  const liveMaxAskLots = liveBook ? Math.max(1, ...liveBook.askRows.map((r) => r.lots)) : 1
+  const liveBidSum = liveBook ? liveBook.bidRows.reduce((s, r) => s + r.lots, 0) : 0
+  const liveAskSum = liveBook ? liveBook.askRows.reduce((s, r) => s + r.lots, 0) : 0
+  const liveImbalance = liveBidSum + liveAskSum > 0 ? liveBidSum / (liveBidSum + liveAskSum) : 0.5
+  const liveBidPct = (liveImbalance * 100).toFixed(0)
+  const liveAskPct = ((1 - liveImbalance) * 100).toFixed(0)
+
+  const bidPct = liveActive ? liveBidPct : (imbalance * 100).toFixed(0)
+  const askPct = liveActive ? liveAskPct : ((1 - imbalance) * 100).toFixed(0)
 
   // 假仓位/挂单状态（positionStatus/myOrders「做」：只读展示，数据来自本地确定性种子，非真实经纪商）
   const position = useMemo(() => {
@@ -443,7 +496,9 @@ export function OrderBookPanel({
       hint={activeQuote.symbol}
       headerExtra={
         <>
-          <span className="dom-spread md-typescale-label-small">价差 {spread.toFixed(decimals)}</span>
+          <span className="dom-spread md-typescale-label-small">
+            价差 {liveActive && liveBook ? (liveBook.spread ?? 0).toFixed(decimals) : spread.toFixed(decimals)}
+          </span>
           <button
             ref={settingsBtnRef}
             type="button"
@@ -471,10 +526,22 @@ export function OrderBookPanel({
       onClose={onClose}
       bodyClassName="dom-body"
     >
-      {/* 常驻 FIXTURE PLAYBACK 徽章——验收标准 3：不存在任何交互路径可隐藏/关闭它 */}
-      <div className="dom-fixture-badge" role="status" aria-label="数据源状态：FIXTURE PLAYBACK">
-        FIXTURE PLAYBACK
-      </div>
+      {/* 数据源徽章——常驻不可关闭（验收标准 3 的精神延伸到实盘态：无论 LIVE/STALE/FIXTURE，
+          用户必须始终能看到当前数据源真实身份，不存在任何交互路径隐藏它）。
+          P4：实盘态 A 股显示 LIVE/STALE（真买五卖五），其余场景（非实盘/非 A 股）不变仍显 FIXTURE PLAYBACK。 */}
+      {liveDataStatus ? (
+        <div
+          className={`dom-fixture-badge dom-live-badge${liveDataStatus === 'STALE' ? ' is-stale' : ' is-live'}`}
+          role="status"
+          aria-label={`数据源状态：${liveDataStatus === 'LIVE' ? 'LIVE 实盘真买五卖五' : 'STALE 数据陈旧'}`}
+        >
+          {liveDataStatus === 'LIVE' ? 'LIVE · TDX 真买五卖五' : 'STALE'}
+        </div>
+      ) : (
+        <div className="dom-fixture-badge" role="status" aria-label="数据源状态：FIXTURE PLAYBACK">
+          FIXTURE PLAYBACK
+        </div>
+      )}
 
       <DomToolbar
         symbol={activeQuote.symbol}
@@ -491,6 +558,78 @@ export function OrderBookPanel({
         pendingConfirm={pendingConfirm}
       />
 
+      {liveActive && liveRows ? (
+        <>
+          {/* 实盘态显式定价列标题——只有 价格/挂单手数 两列，不含 fixture 专属的
+              变化/今日量/分布/排队(模拟)/我的挂单/盈亏（这些字段 TDX 五档快照不提供，
+              诚实起见不伪造）。notes 仍可用（按真实价格 key）。 */}
+          <div className="dom-head md-typescale-label-small" aria-hidden="true">
+            <span className="dom-col-orders">挂单(手)</span>
+            <span className="dom-col-price">价格</span>
+            {notesEnabled && <span className="dom-col-notes">备注</span>}
+          </div>
+
+          <div
+            className={`dom-ladder dom-mode-${mode} dom-ladder-live`}
+            role="grid"
+            aria-label={`${activeQuote.symbol} 盘口深度（实盘 TDX 真买五卖五）`}
+            ref={ladderRef}
+            onContextMenu={openContextMenu}
+          >
+            {liveRows.map((r, idx) => {
+              const prevRow = liveRows[idx - 1]
+              const showSpread = prevRow?.side === 'ask' && r.side === 'bid'
+              const priceKey = livePriceKey(r.price, decimals)
+              const barW = `${Math.min(100, (r.lots / (r.side === 'ask' ? liveMaxAskLots : liveMaxBidLots)) * 100).toFixed(1)}%`
+
+              return (
+                <div key={r.key}>
+                  {showSpread && (
+                    <div className="dom-spread-row" aria-hidden="true">
+                      <span className="dom-spread-label md-typescale-label-small">
+                        价差 {(liveBook?.spread ?? 0).toFixed(decimals)}
+                      </span>
+                    </div>
+                  )}
+                  <div
+                    className={[
+                      'dom-row',
+                      r.side === 'ask' ? 'is-ask' : 'is-bid',
+                      r.isBest ? 'is-best' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    role="row"
+                  >
+                    <span className={`dom-cell dom-col-orders ${r.side === 'ask' ? 'dom-cell-ask' : 'dom-cell-bid'}`}>
+                      <span
+                        className={`dom-depth-bar ${r.side === 'ask' ? 'dom-depth-bar-ask' : 'dom-depth-bar-bid'}`}
+                        style={{ width: barW }}
+                      />
+                      <span className="dom-cell-val">{r.lots.toLocaleString('en-US')}</span>
+                    </span>
+
+                    <span className={`dom-cell dom-col-price ${r.side === 'ask' ? 'value-down' : 'value-up'}`}>
+                      {fmtPrice(r.price)}
+                    </span>
+
+                    {notesEnabled && (
+                      <input
+                        className="dom-note-input no-drag"
+                        placeholder="备注"
+                        value={notes[priceKey] ?? ''}
+                        onChange={(e) => setNoteAt(priceKey, e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      ) : (
+        <>
       {/* 列标题：按 visibleColumns 顺序渲染，未勾选的列不残留 DOM 节点（验收标准 4） */}
       <div className="dom-head md-typescale-label-small" aria-hidden="true">
         {isColumnVisible('bids') && <span className="dom-col-orders">挂单</span>}
@@ -690,9 +829,13 @@ export function OrderBookPanel({
           )
         })}
       </div>
+        </>
+      )}
 
-      {/* Buy/Sell Current Trades 条：2.5s 自清空（验收标准 8） */}
-      {(isColumnVisible('bids') || isColumnVisible('asks')) && (
+      {/* Buy/Sell Current Trades 条：2.5s 自清空（验收标准 8）——数据源是 kd-feed fixture 主时钟
+          Math.random() 模拟买卖方向（见文件头注释），实盘态下继续显示会误导为"真实成交流"，
+          违反证据链诚实原则，故实盘态隐藏本条。 */}
+      {!liveActive && (isColumnVisible('bids') || isColumnVisible('asks')) && (
         <div className="dom-current-trades" aria-label="实时买卖成交流（2.5秒自清空）">
           <span className="dom-current-trades-buy value-up">
             买 {freshBuyTrades.reduce((s, t) => s + t.qty, 0)}
