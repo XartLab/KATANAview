@@ -2210,6 +2210,29 @@
   color: var(--md-sys-color-outline);
 }
 
+/* 数据源徽章（P3 实盘接 TDX 真分笔）：FIXTURE/LIVE/STALE 三态，颜色铁律——不引入新硬编码色，
+ * FIXTURE/STALE 复用既有"强调但非涨跌/非错误"语义色（同 dom-fixture-badge），LIVE 复用
+ * --term-up 语义（"数据在正常流动"与涨跌色同属"看多/正向"语义簇，非新造色）。 */
+.tape-source-badge {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.tape-source-badge.is-fixture,
+.tape-source-badge.is-stale {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.tape-source-badge.is-live {
+  background: color-mix(in srgb, var(--term-up) 22%, transparent);
+  color: var(--term-up);
+}
+
 .tape-body {
   display: flex;
   flex-direction: column;
@@ -2322,6 +2345,13 @@
 
 .tape-row.is-sell .tape-dir {
   color: var(--term-down);
+}
+
+/* 中性方向（P3 实盘：TDX direction=0，无法判定主动方）：不新造颜色——降低方向图标的确定性
+ * 展示（复用既有 outline 语义色，同 .tape-tickdir.is-flat 的"平"语义），行底色仍保留
+ * is-buy/is-sell 的 --term-up/--term-down（tape-live.ts 已按上一笔延续摊平 side）。 */
+.tape-row.is-neutral .tape-dir {
+  color: var(--md-sys-color-outline);
 }
 
 /* ===== Smart Tape 专业化（issue #15）===== */
