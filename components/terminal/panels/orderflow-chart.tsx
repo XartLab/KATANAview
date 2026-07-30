@@ -64,13 +64,18 @@ function ofcOptionsFromTokens(): Partial<OfcOptions> {
     bubbleFillAlpha: INTERACTION_TOKENS.colorIntensity.bubbleFillAlpha,
     bubbleStrokeAlpha: INTERACTION_TOKENS.colorIntensity.bubbleStrokeAlpha,
 
-    // 以下五项 interactionTokens.ts 尚未定义对应 token（无处可映射）——显式落包默认值，
-    // 而非静默省略，方便日后若真的要挪进 token 时一眼看出缺口（见任务报告）。
+    // 以下八项 interactionTokens.ts 尚未定义对应 token（无处可映射）——显式落包默认值，
+    // 而非静默省略，方便日后若真的要挪进 token 时一眼看出缺口（见任务报告）。issue
+    // #ofc-visual-parity F1/F2 新增的 bubbleRadiusBarWidthFactor/footprintBackingAlpha/
+    // footprintPeakAlpha 同理直接取包默认值。
     heatColumnIntervalMs: OFC_DEFAULT_OPTIONS.heatColumnIntervalMs,
     intensityMode: OFC_DEFAULT_OPTIONS.intensityMode,
     bubbleRadiusMin: OFC_DEFAULT_OPTIONS.bubbleRadiusMin,
     bubbleRadiusMax: OFC_DEFAULT_OPTIONS.bubbleRadiusMax,
     bubbleLabelMinRadius: OFC_DEFAULT_OPTIONS.bubbleLabelMinRadius,
+    bubbleRadiusBarWidthFactor: OFC_DEFAULT_OPTIONS.bubbleRadiusBarWidthFactor,
+    footprintBackingAlpha: OFC_DEFAULT_OPTIONS.footprintBackingAlpha,
+    footprintPeakAlpha: OFC_DEFAULT_OPTIONS.footprintPeakAlpha,
   }
 }
 

@@ -11,7 +11,10 @@
 // issue #ofc-visual-parity：热力场（持久时间桶场，替代旧的逐 bar 钳制窄条）+ 大单气泡对数半径
 // 新增的选项字段，出厂默认全部取自 lib/interactionTokens.ts 的现值（见宿主
 // ofcOptionsFromTokens() 的映射；没有对应 token 的字段——heatColumnIntervalMs/intensityMode/
-// bubbleRadiusMin/bubbleRadiusMax/bubbleLabelMinRadius——直接采用这里的包默认值）。
+// bubbleRadiusMin/bubbleRadiusMax/bubbleLabelMinRadius/bubbleRadiusBarWidthFactor/
+// footprintBackingAlpha/footprintPeakAlpha——直接采用这里的包默认值）。
+// F1/F2 视觉走查（同 issue，见 draw() 里对应改动的行内注释）：气泡半径改按 bar 宽度封顶而非绝对
+// 像素上限；足迹格数字改用 fmtMagnitude 缩写 + 背景 alpha/峰值 alpha 两段式配色替代单一饱和斜坡。
 
 import type { IntensityMode } from './heatmap'
 
@@ -24,7 +27,8 @@ export type OfcOptions = {
   /** 价格轴/时间轴的像素宽高 */
   axisWidth: number
   axisHeight: number
-  /** 显示足迹格内 bid|ask 数字所需的最小 bar 宽度（px） */
+  /** 足迹格数字显示门槛的廉价前置筛（真正的显示判定见下方 F2b：实测 measureText 是否放得下，
+   *  这个字段只用来在 bar 明显太窄时提前 continue，省掉一次 measureText 调用；不是唯一判据）。 */
   footprintTextMinBarWidth: number
   /** 全局保留的近期大单气泡数上限（滚动窗口）；printsCap 派生为 maxTickBubbles - 30
    *  （90 = 迁移前既有的更保守历史值，保持这个派生关系不变运行时行为） */
@@ -61,12 +65,29 @@ export type OfcOptions = {
   /** 大单气泡填充/描边透明度，对应 colorIntensity.bubbleFillAlpha / bubbleStrokeAlpha */
   bubbleFillAlpha: number
   bubbleStrokeAlpha: number
+  /** 气泡半径相对当前 bar 宽度的封顶系数——真正生效的上限是
+   *  min(bubbleRadiusMax, barW * bubbleRadiusBarWidthFactor)，参照系是"气泡比 bar 宽多少倍"
+   *  而非绝对像素，避免窄 bar 下气泡互相覆盖、糊掉足迹/热力（issue #ofc-visual-parity F1）。
+   *  无对应 token，包默认值。 */
+  bubbleRadiusBarWidthFactor: number
+  /** 足迹格背景恒定 alpha（issue #ofc-visual-parity F2）——每一档都画这个底色,
+   *  让"安静"的档位读起来是淡淡的底纹而不是空白,同时不与 POC 附近的高亮争夺注意力。
+   *  无对应 token，包默认值。 */
+  footprintBackingAlpha: number
+  /** 足迹格随成交量份额叠加的峰值 alpha 上限（issue #ofc-visual-parity F2，round 2 修正）——
+   *  份额分母是"当前可见窗口内所有 bar 的最大单档量"（每帧算一次），不是各 bar 自己的
+   *  pocVolume：分母若取 bar 自己的 POC，同一根 bar 内多数档位天然都离 POC 不远，
+   *  share 普遍偏高、谁都不会真正"安静"下去；换成全窗口共享分母后，量小的 bar 里
+   *  即便是它自己的 POC 档，跟别的 bar 的真高峰比起来也可能只是"小热点"，读起来才有反差。
+   *  份额经 share**1.6 超线性曲线整形后乘这个系数叠加到 footprintBackingAlpha 上。
+   *  无对应 token，包默认值。 */
+  footprintPeakAlpha: number
 }
 
 export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   barWidthMin: 6,
-  barWidthMax: 48,
-  barWidthDefault: 22,
+  barWidthMax: 120,
+  barWidthDefault: 56,
   axisWidth: 64,
   axisHeight: 20,
   footprintTextMinBarWidth: 26,
@@ -89,6 +110,9 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   bubbleLabelMinRadius: 14,
   bubbleFillAlpha: 0.28,
   bubbleStrokeAlpha: 0.8,
+  bubbleRadiusBarWidthFactor: 1.1,
+  footprintBackingAlpha: 0.1,
+  footprintPeakAlpha: 0.55,
 }
 
 /** 合并出完整 OfcOptions：未传的字段落回 OFC_DEFAULT_OPTIONS */

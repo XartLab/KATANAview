@@ -393,10 +393,30 @@ export class OrderflowChartEngine {
       }
     }
 
-    /* 2) 足迹格 */
-    const showText = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= 9
-    ctx.font = `${Math.min(10, cellH - 1)}px ui-monospace, monospace`
+    /* 2) 足迹格——issue #ofc-visual-parity F2 round 2（round 1 的两个改动被证明都不对，这里是修正）：
+          ① 数字显示不再靠一个固定像素门槛猜"放不放得下"——那样在窄 bar 下只会把两个数字挤成一坨
+          噪声。真正的判据是实测：格式化后的文本用 ctx.measureText() 量宽度，两个数字里较宽的那个
+          必须塞进 barW/2 减一点 padding，且 cellH 得盖过字号，两者都满足才画。
+          footprintTextMinBarWidth 降级成"明显太窄就别付 measureText 成本"的廉价前置筛,不是判据本身。
+          ② alpha 的份额分母从"这根 bar 自己的 pocVolume"换成"当前可见窗口内所有 bar 的最大单档量"
+          （每帧只算一次,O(bars*levels),和主循环同量级,不是新增热点）——同 bar 内分母取自己 POC 时,
+          bar 内多数档位天然离 POC 不远,份额普遍偏高,谁都不会真正安静下去；换成全窗口共享分母后,
+          冷清 bar 里即便是它自己的 POC 档,跟别的 bar 的真高峰比也可能只是"小热点",才有反差。
+          份额经 share**1.6 超线性整形后叠加到 footprintBackingAlpha 之上。 */
+    let visMaxLevelTotal = 0
+    for (const vb of vis) {
+      for (const lv of vb.levels) {
+        const t2 = lv.bidVolume + lv.askVolume
+        if (t2 > visMaxLevelTotal) visMaxLevelTotal = t2
+      }
+    }
+    const footFontPx = Math.max(6, Math.min(10, cellH - 1))
+    ctx.font = `${footFontPx}px ui-monospace, monospace`
     ctx.textBaseline = 'middle'
+    // 廉价前置筛：bar/格子明显太小时直接跳过 measureText,而不是把它当唯一判据
+    const textCandidate = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= footFontPx + 1
+    const TEXT_PAD = 2
+    const halfBar = this.barW / 2 - TEXT_PAD
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
       const x = xAt(i)
@@ -405,7 +425,8 @@ export class OrderflowChartEngine {
         const total = lv.askVolume + lv.bidVolume
         if (!total) continue
         const yy = y(lv.price) - cellH / 2
-        const alpha = Math.min(0.55, 0.12 + (total / (b.pocVolume || 1)) * 0.45)
+        const share = visMaxLevelTotal > 0 ? Math.min(1, total / visMaxLevelTotal) : 0
+        const alpha = this.opts.footprintBackingAlpha + Math.pow(share, 1.6) * this.opts.footprintPeakAlpha
         ctx.fillStyle = withAlpha(d >= 0 ? t.up : t.down, alpha)
         ctx.fillRect(x + 1, yy, this.barW - 2, Math.max(cellH - 1, 1))
         if (lv.price === b.pocPrice) {
@@ -413,38 +434,65 @@ export class OrderflowChartEngine {
           ctx.lineWidth = 1
           ctx.strokeRect(x + 0.5, yy - 0.5, this.barW - 1, Math.max(cellH, 2))
         }
-        if (showText) {
-          ctx.fillStyle = withAlpha(t.down, 0.95)
-          ctx.textAlign = 'right'
-          ctx.fillText(String(lv.bidVolume), x + this.barW / 2 - 2, yy + cellH / 2)
-          ctx.fillStyle = withAlpha(t.up, 0.95)
-          ctx.textAlign = 'left'
-          ctx.fillText(String(lv.askVolume), x + this.barW / 2 + 2, yy + cellH / 2)
+        if (textCandidate) {
+          const bidText = fmtMagnitude(lv.bidVolume)
+          const askText = fmtMagnitude(lv.askVolume)
+          const widest = Math.max(ctx.measureText(bidText).width, ctx.measureText(askText).width)
+          if (widest <= halfBar) {
+            ctx.fillStyle = withAlpha(t.down, 0.95)
+            ctx.textAlign = 'right'
+            ctx.fillText(bidText, x + this.barW / 2 - 2, yy + cellH / 2)
+            ctx.fillStyle = withAlpha(t.up, 0.95)
+            ctx.textAlign = 'left'
+            ctx.fillText(askText, x + this.barW / 2 + 2, yy + cellH / 2)
+          }
         }
       }
     }
 
-    /* 3) K 线描边（细,让热力/足迹透出来） */
+    /* 3) K 线描边（细,让热力/足迹透出来）——issue #ofc-visual-parity F3：足迹格颜色跟涨跌同色系
+          (up 蜡烛的描边是绿色,恰好画在同样偏绿的足迹格上),细 1px 同色描边跟底色几乎融为一体。
+          先用底色（深色不透明）画一圈稍粗的"衬线"，再在上面叠加原来的彩色描边——不管足迹格
+          当下是什么颜色，深色衬线都能把蜡烛的轮廓从底纹里抠出来，两笔都很细,不挡视线。 */
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
       const cx = xAt(i) + this.barW / 2
       const up = b.close >= b.open
+      const bodyTop = y(Math.max(b.open, b.close))
+      const bodyBot = y(Math.min(b.open, b.close))
+      const bodyH = Math.max(bodyBot - bodyTop, 1)
+      const bodyX = cx - this.barW * 0.22
+      const bodyW = this.barW * 0.44
+
+      ctx.strokeStyle = withAlpha(t.bg, 0.85)
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(cx, y(b.high))
+      ctx.lineTo(cx, y(b.low))
+      ctx.stroke()
+      ctx.strokeRect(bodyX, bodyTop, bodyW, bodyH)
+
       ctx.strokeStyle = withAlpha(up ? t.up : t.down, 0.9)
       ctx.lineWidth = 1
       ctx.beginPath()
       ctx.moveTo(cx, y(b.high))
       ctx.lineTo(cx, y(b.low))
       ctx.stroke()
-      const bodyTop = y(Math.max(b.open, b.close))
-      const bodyBot = y(Math.min(b.open, b.close))
-      ctx.strokeRect(cx - this.barW * 0.22, bodyTop, this.barW * 0.44, Math.max(bodyBot - bodyTop, 1))
+      ctx.strokeRect(bodyX, bodyTop, bodyW, bodyH)
     }
 
     /* 4) 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔（issue #8 实例可覆盖，出厂默认取 token，
           D-003 锁定不可再改），否则长时间运行后累积的气泡会盖满足迹格。
           issue #ofc-visual-parity：半径从"硬 16px 天花板"换成对数刻度——旧公式把整个尺寸
           区间拍平成挤在天花板附近的一小撮,看不出大小差；现在按 log(size/bubbleMinSize) 在
-          [0, log(可见最大成交/bubbleMinSize)] 上插值到 [bubbleRadiusMin, bubbleRadiusMax]。 */
+          [0, log(可见最大成交/bubbleMinSize)] 上插值到 [effMinRadius, effMaxRadius]。
+          F1 修复：bubbleRadiusMax 曾是绝对像素上限（44px），而 barWidthDefault 只有 22px——
+          同一根 bar 上 3 个气泡互相重叠、糊住底下的足迹/热力。真正该锚定的是"气泡比 bar 宽多少倍"
+          而非绝对像素，所以这里把上限钳到 min(bubbleRadiusMax, barW * bubbleRadiusBarWidthFactor)；
+          下限同样钳到不超过这个有效上限，退化情形（barW 很窄导致有效上限本身就低于 bubbleRadiusMin）
+          两者一起收缩到同一个值，不会算出 min>max 的空区间。 */
+    const effMaxRadius = Math.min(this.opts.bubbleRadiusMax, this.barW * this.opts.bubbleRadiusBarWidthFactor)
+    const effMinRadius = Math.min(this.opts.bubbleRadiusMin, effMaxRadius)
     const visTimes = new Map(vis.map((b, i) => [b.time, i]))
     const printsByBar = new Map<number, BigPrint[]>()
     for (const p of this.prints) {
@@ -467,11 +515,11 @@ export class OrderflowChartEngine {
       for (const p of top) {
         let r: number
         if (logSpan <= 0) {
-          r = (this.opts.bubbleRadiusMin + this.opts.bubbleRadiusMax) / 2
+          r = (effMinRadius + effMaxRadius) / 2
         } else {
           const num = Math.log(Math.max(p.size, this.bubbleMinSize) / this.bubbleMinSize)
           const frac = Math.min(1, Math.max(0, num / logSpan))
-          r = this.opts.bubbleRadiusMin + frac * (this.opts.bubbleRadiusMax - this.opts.bubbleRadiusMin)
+          r = effMinRadius + frac * (effMaxRadius - effMinRadius)
         }
         const cx = xAt(i) + this.barW / 2
         const cy = y(p.price)
@@ -500,7 +548,9 @@ export class OrderflowChartEngine {
       ctx.setLineDash([2, 3])
       line(ctx, 0, y(this.vwap), plotW, y(this.vwap))
       ctx.setLineDash([])
-      label(ctx, 'VWAP', plotW - 40, y(this.vwap) - 6, t.text)
+      // F5 修复：原先钉在右边(plotW-40)，恰好是最新气泡 + 现价 pill 扎堆的地方，三者常年互相
+      // 覆盖；VWAP 线本身贯穿全图宽度，挪到左边缘同样能一眼看出是哪根线，且左边缘固定空闲。
+      label(ctx, 'VWAP', 4, y(this.vwap) - 6, t.text)
     }
     if (this.last > lo && this.last < hi) {
       const yl = y(this.last)

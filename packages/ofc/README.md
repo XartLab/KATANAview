@@ -77,11 +77,11 @@ All fields optional; unset fields fall back to `OFC_DEFAULT_OPTIONS`.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `barWidthMin` | `6` | Minimum bar width (px), wheel-zoom lower clamp |
-| `barWidthMax` | `48` | Maximum bar width (px), wheel-zoom upper clamp |
-| `barWidthDefault` | `22` | Initial / double-click-reset bar width (px) |
+| `barWidthMax` | `120` | Maximum bar width (px), wheel-zoom upper clamp |
+| `barWidthDefault` | `56` | Initial / double-click-reset bar width (px) — wide enough for a footprint cell to actually hold two numbers side by side |
 | `axisWidth` | `64` | Price axis width (px) |
 | `axisHeight` | `20` | Time axis height (px) |
-| `footprintTextMinBarWidth` | `26` | Min bar width (px) to show bid\|ask numbers in footprint cells |
+| `footprintTextMinBarWidth` | `26` | Cheap early-out before the real (measureText-based) footprint number gate — see below |
 | `maxTickBubbles` | `120` | Retained large-trade bubble count cap source; internal `printsCap = maxTickBubbles - 30` |
 | `bubbleMinSize` | `300` | Large-trade bubble trigger threshold (lots) |
 | `bubblesPerBar` | `3` | Max bubbles drawn per bar |
@@ -94,8 +94,18 @@ All fields optional; unset fields fall back to `OFC_DEFAULT_OPTIONS`.
 | `heatmapAlphaMin` / `heatmapAlphaMax` | `0.08` / `0.78` | Alpha range the normalized intensity maps into |
 | `intensityMode` | `'adaptive'` | `'adaptive'` (percentile) or `'max'` (rolling max, pre-#14 behavior) |
 | `bubbleRadiusMin` / `bubbleRadiusMax` | `4` / `44` | Log-scale radius range for large-trade bubbles |
+| `bubbleRadiusBarWidthFactor` | `1.1` | Effective bubble radius cap is `min(bubbleRadiusMax, barW * bubbleRadiusBarWidthFactor)` — ratio to current bar width, not an absolute pixel ceiling |
 | `bubbleLabelMinRadius` | `14` | Minimum radius to draw a centered magnitude label on a bubble |
 | `bubbleFillAlpha` / `bubbleStrokeAlpha` | `0.28` / `0.8` | Bubble fill/stroke alpha |
+| `footprintBackingAlpha` | `0.1` | Constant backing alpha painted under every footprint cell (quiet levels still read as faint texture) |
+| `footprintPeakAlpha` | `0.55` | Peak alpha added on top of the backing, scaled by `(total/visibleWindowMaxLevelTotal)**1.6` — the denominator is the max single-level total across *all currently visible bars* (recomputed once per frame), not each bar's own POC, so a level that's merely the biggest thing in a quiet bar doesn't falsely read as a hotspot |
+
+`footprintTextMinBarWidth` is **not** the sole gate for footprint bid|ask numbers. It's a cheap
+early-out to skip `ctx.measureText()` when a bar is obviously too narrow. The actual decision is a
+measured fit: both numbers are formatted (`fmtMagnitude`), measured, and only drawn if the wider of
+the two fits inside `barW / 2` (minus a small padding) and `cellH` clears the font height. This
+replaced an earlier attempt that just lowered the fixed pixel threshold — that made numbers overlap
+into noise on narrow bars instead of failing cleanly.
 
 ## Pure helpers
 

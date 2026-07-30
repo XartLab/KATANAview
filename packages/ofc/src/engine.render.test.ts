@@ -10,6 +10,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrderflowChartEngine } from './engine'
+import { fmtMagnitude } from './paint'
 import type { FootprintBar, OrderBook } from './types'
 
 /* ---------- Canvas2D 替身 ---------- */
@@ -158,8 +159,11 @@ function texts(calls: Call[]): string[] {
  *  这段公式本身不是本次改动范围（spec 明确说 lo/hi 不受热力改动影响），故照抄不算重复实现。 */
 const DEFAULT_AXIS_W = 64
 const DEFAULT_AXIS_H = 20
+// issue #ofc-visual-parity F2 round 2：barWidthDefault 22→56（22px 放不下两个 bid|ask 数字，
+// 逼得 round 1 去砍文字门槛反而挤成一坨噪声；见 OFC_DEFAULT_OPTIONS/interactionTokens.ts 注释）
+const DEFAULT_BAR_W = 56
 
-function computeGeom(bars: FootprintBar[], last: number, tick: number, clientW = 900, clientH = 500, barW = 22) {
+function computeGeom(bars: FootprintBar[], last: number, tick: number, clientW = 900, clientH = 500, barW = DEFAULT_BAR_W) {
   const plotW = clientW - DEFAULT_AXIS_W
   const plotH = clientH - DEFAULT_AXIS_H
   let lo = Infinity
@@ -349,7 +353,7 @@ describe('热力持久场——不再钳制到各 bar 自己的高低范围', ()
 
     const geom = computeGeom(bars, bars[5].close, TICK)
     const barIntervalMs = 60_000 // makeBars 相邻 bar 间隔 60s，median 派生同值
-    const colW = 22 * (10_000 / barIntervalMs)
+    const colW = DEFAULT_BAR_W * (10_000 / barIntervalMs)
     const yAsk = geom.y(100.13) - geom.cellH / 2
     const yBid = geom.y(100.02) - geom.cellH / 2
 
@@ -440,7 +444,7 @@ describe('热力年龄衰减 + 分位数归一化', () => {
     pumpFrame()
 
     const geom = computeGeom(bars, bars[5].close, TICK)
-    const colW = 22 * (10_000 / 60_000)
+    const colW = DEFAULT_BAR_W * (10_000 / 60_000)
     const yAt100 = geom.y(100) - geom.cellH / 2
     const heatCells = calls.filter(
       (c) => c.fn === 'fillRect' && Math.abs((c.args[2] as number) - colW) < 1e-6 && Math.abs((c.args[1] as number) - yAt100) < 1e-6,
@@ -477,7 +481,7 @@ describe('热力年龄衰减 + 分位数归一化', () => {
     const geom = computeGeom(bars, bars[5].close, TICK)
     // 引擎侧对列宽有 Math.max(1, ...) 下限钳位（bucketMs=1000 相对 barIntervalMs=60000 的
     // 名义列宽 0.367px 太窄，钳到 1px）——期望值必须照抄这条钳位，否则永远匹配不到
-    const colW = Math.max(1, 22 * (1_000 / 60_000))
+    const colW = Math.max(1, DEFAULT_BAR_W * (1_000 / 60_000))
     const yAt100 = geom.y(100) - geom.cellH / 2
     const heatCells = calls.filter(
       (c) => c.fn === 'fillRect' && Math.abs((c.args[2] as number) - colW) < 1e-6 && Math.abs((c.args[1] as number) - yAt100) < 1e-6,
@@ -494,7 +498,12 @@ describe('热力年龄衰减 + 分位数归一化', () => {
 })
 
 describe('大单气泡：对数半径 + 数量级标签', () => {
-  it('半径按 log(size/bubbleMinSize) 映射到 [bubbleRadiusMin, bubbleRadiusMax] 全区间', () => {
+  // F1 修复后有效上限被 bar 宽度封顶：barWidthDefault=56（F2 round 2 上调）, bubbleRadiusBarWidthFactor=1.1
+  // → barW*factor = 61.6 > bubbleRadiusMax(44)，此处包默认的绝对像素上限 44 才是真正生效的那个——
+  // 与 barW=22 时代（barW*factor=24.2 < 44）恰好相反，effMaxRadius 用 Math.min 两者都要算。
+  const EFF_MAX_AT_DEFAULT_BARW = Math.min(44, DEFAULT_BAR_W * 1.1)
+
+  it('半径按 log(size/bubbleMinSize) 映射到 [bubbleRadiusMin, effMaxRadius] 全区间（effMaxRadius 由 bar 宽度封顶，非绝对 44px）', () => {
     const { canvas, calls } = makeCanvas()
     const engine = new OrderflowChartEngine()
     engine.attach(canvas as unknown as HTMLCanvasElement)
@@ -503,13 +512,31 @@ describe('大单气泡：对数半径 + 数量级标签', () => {
     engine.setBars(bars, TICK)
     // 两笔放在不同 bar，避免被 bubblesPerBar=3 的同 bar 竞争影响
     engine.pushPrints([{ price: bars[0].close, size: 300, side: 'buy' }], bars[0].time) // = bubbleMinSize → r≈4
-    engine.pushPrints([{ price: bars[5].close, size: 3_000_000, side: 'sell' }], bars[5].time) // 可见最大 → r≈44
+    engine.pushPrints([{ price: bars[5].close, size: 3_000_000, side: 'sell' }], bars[5].time) // 可见最大 → r≈effMaxRadius
     engine.setLast(bars[5].close)
     pumpFrame()
 
     const radii = calls.filter((c) => c.fn === 'arc').map((c) => c.args[2] as number)
     expect(Math.min(...radii)).toBeCloseTo(4, 1)
-    expect(Math.max(...radii)).toBeCloseTo(44, 1)
+    expect(Math.max(...radii)).toBeCloseTo(EFF_MAX_AT_DEFAULT_BARW, 1)
+
+    engine.detach()
+  })
+
+  it('F1：有效半径上限永远不超过 barW * bubbleRadiusBarWidthFactor，即便请求的 bubbleRadiusMax 更大', () => {
+    const { canvas, calls } = makeCanvas()
+    // bubbleRadiusMax 故意给一个远大于 barW*factor 的值——验证真正生效的是较小的那个
+    const engine = new OrderflowChartEngine({ bubbleRadiusMax: 200, bubbleRadiusBarWidthFactor: 1.1 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(6)
+    engine.setBars(bars, TICK)
+    engine.pushPrints([{ price: bars[5].close, size: 3_000_000, side: 'sell' }], bars[5].time)
+    engine.setLast(bars[5].close)
+    pumpFrame()
+
+    const radii = calls.filter((c) => c.fn === 'arc').map((c) => c.args[2] as number)
+    for (const r of radii) expect(r).toBeLessThanOrEqual(DEFAULT_BAR_W * 1.1 + 1e-9)
 
     engine.detach()
   })
@@ -522,13 +549,205 @@ describe('大单气泡：对数半径 + 数量级标签', () => {
     const bars = makeBars(6)
     engine.setBars(bars, TICK)
     engine.pushPrints([{ price: bars[0].close, size: 300, side: 'buy' }], bars[0].time) // r≈4 < 14，不画标签
-    engine.pushPrints([{ price: bars[5].close, size: 3_000_000, side: 'sell' }], bars[5].time) // r≈44 ≥ 14，画标签
+    engine.pushPrints([{ price: bars[5].close, size: 3_000_000, side: 'sell' }], bars[5].time) // r≈effMaxRadius(44) ≥ 14，画标签
     engine.setLast(bars[5].close)
     pumpFrame()
 
     const allTexts = texts(calls)
     expect(allTexts).toContain('3.0M') // fmtMagnitude(3_000_000)
     expect(allTexts).not.toContain('300') // 小气泡的数量级文本没有被画出来
+
+    engine.detach()
+  })
+})
+
+describe('足迹格：measureText 实测显示门槛 + 缩写格式化（issue #ofc-visual-parity F2 round 2）', () => {
+  it('默认 bar 宽（56px）下数字会画出来——旧的 22px 默认值连一个数字的位置都不够', () => {
+    const bars = makeBars(12)
+    const { canvas, calls } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine() // 不覆盖 barWidthDefault，就是要测包默认值本身
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[11].close)
+    pumpFrame()
+
+    // 直接断言最后一根 bar 的具体 bidVolume/askVolume（fmtMagnitude 格式）都画出来了，
+    // 不用宽松的数字正则（避免误配价格轴"100.06"这类同样是数字的刻度文本）。
+    const lastBar = bars[11]
+    const allTexts = texts(calls)
+    for (const lv of lastBar.levels) {
+      expect(allTexts).toContain(fmtMagnitude(lv.bidVolume))
+      expect(allTexts).toContain(fmtMagnitude(lv.askVolume))
+    }
+
+    engine.detach()
+  })
+
+  it('足迹数字用 fmtMagnitude 缩写（大成交量画成 803K/3.5M 这类，不是原始整数）', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine() // 默认 barWidthDefault=56 足够放下 "803K"/"3.5M"
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(3).map((b) => ({
+      ...b,
+      levels: b.levels.map((lv) => ({ ...lv, bidVolume: 803_000, askVolume: 3_500_000 })),
+    }))
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[2].close)
+    pumpFrame()
+
+    const allTexts = texts(calls)
+    expect(allTexts).toContain('803K')
+    expect(allTexts).toContain('3.5M')
+    expect(allTexts).not.toContain('803000')
+    expect(allTexts).not.toContain('3500000')
+
+    engine.detach()
+  })
+
+  it('数字实测放不下半个 bar 宽时不画（不是靠固定像素门槛猜，是真的 measureText 量出来放不下）', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    // barW=30 顶住了 footprintTextMinBarWidth(26) 这道廉价前置筛（30>=26,测的就是它之后
+    // 真正生效的 measureText 判据），但两个格式化后的大数字实测宽度放不进 barW/2-2=13px
+    const engine = new OrderflowChartEngine({ barWidthDefault: 30 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(3).map((b) => ({
+      ...b,
+      levels: b.levels.map((lv) => ({ ...lv, bidVolume: 803_000, askVolume: 3_500_000 })),
+    }))
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[2].close)
+    pumpFrame()
+
+    const allTexts = texts(calls)
+    expect(allTexts).not.toContain('803K')
+    expect(allTexts).not.toContain('3.5M')
+    // 足迹格本身（颜色层）仍然照画——只是数字被 measureText 判定放不下才跳过，不是整层没画
+    const footprintFillRectCount = calls.filter((c) => c.fn === 'fillRect').length
+    expect(footprintFillRectCount).toBeGreaterThan(0)
+
+    engine.detach()
+  })
+})
+
+describe('足迹格颜色：恒定背景 alpha + 份额驱动的峰值（issue #ofc-visual-parity F2 round 2：分母改成全可见窗口最大值）', () => {
+  it('低份额档位 alpha 接近 footprintBackingAlpha；POC 档位（份额=1）alpha 显著更高', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    // 单根 bar，两档：一档量很小（份额≈0.01），POC 档量占满全窗口最大值（份额=1，此用例只有
+    // 一根 bar,窗口最大值就等于这根 bar 自己的 pocVolume,数值上和 round 1 的版本一致）。
+    // 两档价差刻意钉在 1 个 TICK(0.01)——deriveTick() 会从相邻 level 价差反推 tick，
+    // 若两档间距不是 0.01，引擎实际生效的 tick 就会偏离测试常量 TICK，cellH 随之对不上。
+    const pocLevel = { price: 100.02, bidVolume: 500, askVolume: 500 }
+    const quietLevel = { price: 100.01, bidVolume: 5, askVolume: 5 }
+    const bar: FootprintBar = {
+      time: T0,
+      open: 100.0,
+      high: 100.04,
+      low: 99.98,
+      close: 100.02,
+      levels: [quietLevel, pocLevel],
+      totalVolume: 1010,
+      delta: 0,
+      bidVolume: 505,
+      askVolume: 505,
+      pocPrice: pocLevel.price,
+      pocVolume: pocLevel.bidVolume + pocLevel.askVolume, // = 1000
+    }
+    engine.setBars([bar], TICK)
+    engine.setLast(bar.close)
+    pumpFrame()
+
+    const geom = computeGeom([bar], bar.close, TICK)
+    const yQuiet = geom.y(quietLevel.price) - geom.cellH / 2
+    const yPoc = geom.y(pocLevel.price) - geom.cellH / 2
+
+    const footprintFillRects = calls.filter((c) => c.fn === 'fillRect' && Math.abs((c.args[3] as number) - Math.max(geom.cellH - 1, 1)) < 1e-6)
+    const quietRect = footprintFillRects.find((c) => Math.abs((c.args[1] as number) - yQuiet) < 1e-6)
+    const pocRect = footprintFillRects.find((c) => Math.abs((c.args[1] as number) - yPoc) < 1e-6)
+    expect(quietRect).toBeDefined()
+    expect(pocRect).toBeDefined()
+
+    const BACKING = 0.1 // OFC_DEFAULT_OPTIONS.footprintBackingAlpha
+    const quietAlpha = rgbaAlpha(quietRect!.fillStyle)
+    const pocAlpha = rgbaAlpha(pocRect!.fillStyle)
+    // 低份额档位应当紧贴背景 alpha（份额=0.01，share**1.6 的峰值项接近 0）
+    expect(quietAlpha).toBeCloseTo(BACKING, 1)
+    // POC 档位份额=1，峰值项拉满 → alpha 显著高于安静档位
+    expect(pocAlpha).toBeGreaterThan(quietAlpha + 0.3)
+
+    engine.detach()
+  })
+
+  it('回归用例：档位是自己 bar 里最大的（=自己的 POC），但相对全窗口最大值很小 → 仍应贴着背景 alpha，' +
+    '不是 round 1 那个"分母取 bar 自己 pocVolume"的 bug（那样会把它误判成份额=1 的峰值）', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    // barA 只有一档，量很小(=10)，但因为它是 barA 里唯一/最大的档，就是 barA 自己的 POC——
+    // round 1 的 share=total/自己的pocVolume 在这里恒等于 1，会把它画成峰值。
+    const smallLevel = { price: 100.01, bidVolume: 5, askVolume: 5 } // total=10
+    const barA: FootprintBar = {
+      time: T0,
+      open: 100.0,
+      high: 100.02,
+      low: 99.99,
+      close: 100.01,
+      levels: [smallLevel],
+      totalVolume: 10,
+      delta: 0,
+      bidVolume: 5,
+      askVolume: 5,
+      pocPrice: smallLevel.price,
+      pocVolume: 10,
+    }
+    // barB 有一档巨量(=10000)，同时也是它自己的 POC——它把"全可见窗口最大值"定在 10000，
+    // 让 barA 那档相对全窗口来说其实微不足道。
+    const hugeLevel = { price: 100.03, bidVolume: 5000, askVolume: 5000 } // total=10000
+    const barB: FootprintBar = {
+      time: T0 + 60,
+      open: 100.0,
+      high: 100.04,
+      low: 99.99,
+      close: 100.03,
+      levels: [hugeLevel],
+      totalVolume: 10000,
+      delta: 0,
+      bidVolume: 5000,
+      askVolume: 5000,
+      pocPrice: hugeLevel.price,
+      pocVolume: 10000,
+    }
+    engine.setBars([barA, barB], TICK)
+    engine.setLast(barB.close)
+    pumpFrame()
+
+    const geom = computeGeom([barA, barB], barB.close, TICK)
+    const ySmall = geom.y(smallLevel.price) - geom.cellH / 2
+    const yHuge = geom.y(hugeLevel.price) - geom.cellH / 2
+
+    const footprintFillRects = calls.filter(
+      (c) => c.fn === 'fillRect' && Math.abs((c.args[3] as number) - Math.max(geom.cellH - 1, 1)) < 1e-6,
+    )
+    const smallRect = footprintFillRects.find((c) => Math.abs((c.args[1] as number) - ySmall) < 1e-6)
+    const hugeRect = footprintFillRects.find((c) => Math.abs((c.args[1] as number) - yHuge) < 1e-6)
+    expect(smallRect).toBeDefined()
+    expect(hugeRect).toBeDefined()
+
+    const BACKING = 0.1 // OFC_DEFAULT_OPTIONS.footprintBackingAlpha
+    const smallAlpha = rgbaAlpha(smallRect!.fillStyle)
+    const hugeAlpha = rgbaAlpha(hugeRect!.fillStyle)
+    // 这是本次回归本身：share 分母若还是"自己 bar 的 pocVolume"，smallAlpha 会被算成 ~0.65
+    // （backing 0.1 + peak 0.55，因为它是 barA 自己的 POC，份额=1）。换成全窗口最大值分母后，
+    // share=10/10000 极小，smallAlpha 应该几乎贴着背景 alpha，而不是峰值。
+    expect(smallAlpha).toBeCloseTo(BACKING, 1)
+    expect(smallAlpha).toBeLessThan(0.2)
+    // hugeLevel 同时是自己 bar 的 POC 和全窗口最大值,两套分母算出来都应该是份额=1 的峰值
+    expect(hugeAlpha).toBeGreaterThan(smallAlpha + 0.3)
 
     engine.detach()
   })

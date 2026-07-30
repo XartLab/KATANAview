@@ -109,7 +109,8 @@ export type TypographyTokens = {
   monoFontSizePx: number
   /** 足迹图簇内数字字号（px），bar 太窄时会跳过渲染（见 FOOTPRINT_TEXT_MIN_W 关联判断） */
   footprintCellFontSizePx: number
-  /** 显示簇内数字所需的最小 bar 宽度（px），对应 engine.ts FOOTPRINT_TEXT_MIN_W */
+  /** measureText 实测门槛前的廉价前置筛（px）——真正判定是 engine.ts draw() 里对格式化后的
+   *  文本调用 ctx.measureText() 实测是否放得下 barW/2，这个值只用来在明显太窄时提前跳过 */
   footprintTextMinBarWidth: number
 }
 
@@ -189,8 +190,8 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     compactRowHeight: 18,
     regularRowHeight: 24,
     barWidthMin: 6,
-    barWidthMax: 48,
-    barWidthDefault: 22,
+    barWidthMax: 120, // issue #ofc-visual-parity F2 round 2：56 的新默认值不能高于/贴着上限，留够放大空间
+    barWidthDefault: 56, // 22→56：足迹格要放两个数字(bid|ask)才叫"足迹",22px 连一个数字的位置都不够,逼得数字门槛硬砍到 18 反而挤成一坨
     axisWidth: 64,
     axisHeight: 20,
     heatmapColumnWidth: 3,
@@ -234,7 +235,7 @@ export const INTERACTION_TOKENS: InteractionTokens = {
   typography: {
     monoFontSizePx: 10,
     footprintCellFontSizePx: 10,
-    footprintTextMinBarWidth: 26,
+    footprintTextMinBarWidth: 26, // issue #ofc-visual-parity F2 round 2：回退——真正的显示判定已改成 measureText 实测是否放得下（见 engine.ts draw()），这里只是省一次 measureText 调用的廉价前置筛，不再是唯一门槛；56px 的新默认 bar 宽下这个筛选值本身也不太会成为瓶颈
   },
   zIndex: {
     canvasContent: 0,

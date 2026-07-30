@@ -22,10 +22,14 @@
   font-family: ui-monospace, monospace;
 }
 
+/* F4 修复：原先 absolute + bottom:4px 把提示条钉在画布正下方 4px 处，恰好落进引擎自己的
+   时间轴条带（AXIS_H=20px）里，"00:37 / 00:40 / 00:43" 与提示文字互相覆盖、两者都读不清。
+   改成正常文档流里紧跟 canvas 的一条独立窄行——canvas 是 flex:1，这一行占掉的高度会让
+   canvas.clientHeight 相应变矮，引擎 draw() 每帧按实际 clientHeight 重算轴位置，
+   两者从此再也不会共享同一批像素，不需要 hover 才显示、也不需要猜测轴带的像素高度。 */
 .hint {
-  position: absolute;
-  left: 8px;
-  bottom: 4px;
+  flex: none;
+  padding: 2px 8px 0;
   opacity: 0.45;
   pointer-events: none;
 }
