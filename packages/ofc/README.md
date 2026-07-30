@@ -48,8 +48,11 @@ engine.attach(canvas)
 
 - `setBars(bars: FootprintBar[], tickHint: number)` — replace the visible bar window; also
   (re-)derives the price tick from the data itself (see `deriveTick` below).
-- `pushBookSample(book: OrderBook, barTime: number)` — accumulate one orderbook snapshot into
-  the heatmap column for `barTime`.
+- `pushBookSample(book: OrderBook, barTime: number, atMs?: number)` — fold one orderbook
+  snapshot into the heatmap's persistent time-bucketed ring buffer. The bucket key is derived
+  from `atMs` (defaults to `Date.now()`), **not** from `barTime` — `barTime` is kept only for
+  call-site compatibility. Heat is independent of the bar window: it is never pruned when bars
+  roll out, only capacity-evicted (`maxHeatmapColumns`).
 - `pushPrints(prints: PrintInput[], barTime: number)` — feed trade prints; only prints at or
   above `bubbleMinSize` are retained and rendered as bubbles.
 - `setLast(price: number)` / `setVwap(v: number)` — update the current-price / VWAP lines.
@@ -84,9 +87,26 @@ All fields optional; unset fields fall back to `OFC_DEFAULT_OPTIONS`.
 | `bubblesPerBar` | `3` | Max bubbles drawn per bar |
 | `telemetryLabel` | `'orderflowchart'` | `panelType` label passed to the telemetry sink |
 | `emptyText` | `'等待数据…'` | Text shown when there are no bars yet |
+| `maxHeatmapColumns` | `600` | Heat ring buffer capacity (history column cap) |
+| `heatColumnIntervalMs` | `0` | Heat time-bucket width (ms); `0` = auto (`barIntervalMs / 8`, floored at 1000ms) |
+| `heatmapIntensityPercentile` | `0.99` | Percentile used as the adaptive normalization basis |
+| `heatmapColumnDecay` | `0.998` | Per-logical-index age decay multiplier applied to older columns |
+| `heatmapAlphaMin` / `heatmapAlphaMax` | `0.08` / `0.78` | Alpha range the normalized intensity maps into |
+| `intensityMode` | `'adaptive'` | `'adaptive'` (percentile) or `'max'` (rolling max, pre-#14 behavior) |
+| `bubbleRadiusMin` / `bubbleRadiusMax` | `4` / `44` | Log-scale radius range for large-trade bubbles |
+| `bubbleLabelMinRadius` | `14` | Minimum radius to draw a centered magnitude label on a bubble |
+| `bubbleFillAlpha` / `bubbleStrokeAlpha` | `0.28` / `0.8` | Bubble fill/stroke alpha |
 
 ## Pure helpers
 
 `deriveTick(bars, tickHint, fallback)` and `niceSteps(lo, hi, count)` in `./scale` are pure
 functions extracted from the draw loop, covered by `scale.test.ts` — useful if a host wants to
 reuse the same tick-derivation or axis-step logic elsewhere.
+
+## Heatmap ring buffer
+
+`HeatmapRingBuffer` / `IntensityScaler` / `addLevel` / `intensityToAlpha` (in `./heatmap`) are
+the fixed-capacity history-column store + adaptive-percentile normalizer backing the heat
+layer. They have zero engine/DOM coupling and are also consumed directly by the host app's
+`liquidity-heatmap.tsx` panel (via a re-export shim at `lib/heatmap-ring-buffer.ts`) — one
+implementation, two consumers.
