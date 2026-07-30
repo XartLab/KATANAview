@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ixjb94/indicators": "1.2.6",
+    "@katana/ofc": "workspace:*",
     "@katana/terminal": "workspace:*",
     "@material/web": "^2.4.1",
     "lightweight-charts": "^5.2.0",

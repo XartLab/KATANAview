@@ -51,7 +51,7 @@ describe('orderflow long-run: bubble saturation + live-bar full-height regressio
     advanceFixtureClock(3600)
 
     const largePrints = allPrints.filter((p) => p.size >= INTERACTION_TOKENS.visibility.largeTradeMinNotional)
-    // The engine (components/terminal/orderflow-chart/engine.ts) is responsible for capping
+    // The engine (packages/ofc/src/engine.ts, @katana/ofc) is responsible for capping
     // *rendered* bubbles to maxBubblesPerBar/maxTickBubbles — that cap is a rendering-layer
     // concern exercised directly below. Here we assert the data layer doesn't quietly change
     // shape (still well-formed TradePrint objects) even after sustained fast-forward.
@@ -64,7 +64,7 @@ describe('orderflow long-run: bubble saturation + live-bar full-height regressio
   })
 
   it('OrderflowChartEngine caps rendered bubbles per bar at the interactionTokens limit regardless of retained-print volume', async () => {
-    const { OrderflowChartEngine } = await import('@/components/terminal/orderflow-chart/engine')
+    const { OrderflowChartEngine } = await import('@katana/ofc')
     const engine = new OrderflowChartEngine()
 
     let bars: FootprintFrame['bars'] = []

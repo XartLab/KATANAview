@@ -89,8 +89,11 @@ interface RendererContract {
 - 渲染器应在自己的绘制循环（RAF loop）里调用 `lib/perfTelemetry.ts` 的
   `reportRendererStats(rendererId, panelType, stats, fps)` 上报，`detach()` 时调用
   `clearRendererStats(rendererId)` 清理
-- 当前落地示例：`components/terminal/orderflow-chart/engine.ts`
-  （`OrderflowChartEngine.getDebugStats()` + `loop()` 内的上报调用）
+- 当前落地示例：`packages/ofc/src/engine.ts`（独立包 `@katana/ofc`）
+  （`OrderflowChartEngine.getDebugStats()` + `loop()` 内的上报调用）。引擎抽包后不再直接
+  import `lib/perfTelemetry.ts`，改为构造时注入 `TelemetrySink`——由面板
+  （`components/terminal/panels/orderflow-chart.tsx`）适配到本仓的
+  `reportRendererStats` / `clearRendererStats`，上报语义不变。
 
 ### resize / clear / destroy
 

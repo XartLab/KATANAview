@@ -52,8 +52,9 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   （150→300 阈值、240→90 保留量），不是凭空定的"专业默认值"。
 - **Locked by**：2026-07-03（commit `3809eda`，本 issue 落地为 token 时原样迁移，未二次调参）
 - **Impacted files**：`lib/interactionTokens.ts`（`visibility.*`）、
-  `components/terminal/orderflow-chart/engine.ts`（`BUBBLE_MIN_SIZE`/`BUBBLES_PER_BAR`/`PRINTS_CAP`
-  现从 token 读取）
+  `packages/ofc/src/options.ts`（`bubbleMinSize`/`bubblesPerBar`/`maxTickBubbles` 的包内出厂默认，
+  数值与 token 逐字段相同）、`components/terminal/panels/orderflow-chart.tsx`
+  （`ofcOptionsFromTokens()` 把 token 现值铺进引擎 options——本仓的"手感"真源仍是 token）
 - **Do not change unless**：新一轮 soak-qa/tests/visual 证据显示当前上限仍然糊屏或过于稀疏，
   用户给出"气泡糊屏"或"气泡太少看不清大单"反馈后调整并在此追加记录
 
@@ -67,7 +68,7 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   红绿颠倒），写死会导致主题切换失效。
 - **Locked by**：2026-07-03（`orderflow-chart.tsx`/`footprint.tsx` 首次实现 `readTheme()`/
   `applyTheme()` 模式时确立，本 issue 书面化为台账条目）
-- **Impacted files**：`components/terminal/orderflow-chart/engine.ts`（`EngineTheme` 默认值仅为
+- **Impacted files**：`packages/ofc/src/engine.ts`（`EngineTheme` 默认值仅为
   挂载前占位，见文件内注释）、`components/terminal/panels/footprint.tsx`、
   `components/terminal/panels/tape.tsx`、`components/terminal/panels/liquidity-heatmap.tsx`
 - **Do not change unless**：产品引入多套色彩语义方案（如可切换"美式/陆式"配色）且用户明确要求

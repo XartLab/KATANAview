@@ -2,6 +2,7 @@
 // 确定性种子生成，保证 SSR 与客户端首帧一致；跳动逻辑只在客户端 setInterval 内运行。
 
 import { mulberry32 } from './market-data'
+import type { FootprintBar, FootprintLevel, OrderBook } from '@katana/ofc'
 
 export type TradePrint = {
   id: number
@@ -114,27 +115,10 @@ export function seedProfile(seedKey: string, rows: number): number[] {
 }
 
 // ===== Footprint 足迹图数据（对齐 lightweight-orderflow-charts 的 OrderFlowBar 契约） =====
+// FootprintLevel/FootprintBar 的定义现由 @katana/ofc（订单流图引擎包）持有——引擎抽取为
+// 独立 workspace 包时把这些类型一并带走，这里只重新导出，保证全仓只有一处定义、不会漂移。
 
-export type FootprintLevel = {
-  price: number
-  bidVolume: number // 主动卖（打在买一）成交量
-  askVolume: number // 主动买（打在卖一）成交量
-}
-
-export type FootprintBar = {
-  time: number // UTCTimestamp（秒）
-  open: number
-  high: number
-  low: number
-  close: number
-  levels: FootprintLevel[]
-  totalVolume: number
-  delta: number
-  bidVolume: number
-  askVolume: number
-  pocPrice: number
-  pocVolume: number
-}
+export type { FootprintLevel, FootprintBar }
 
 /** 依据 levels 重算 bar 的汇总字段（delta/total/poc） */
 export function summarizeFootprintBar(bar: FootprintBar): FootprintBar {
@@ -288,11 +272,9 @@ export function advanceFootprintBar(
 }
 
 // ─── Heatmap orderbook sim ────────────────────────────────────────────────────
+// OrderBook 定义同上迁往 @katana/ofc，这里只重新导出。
 
-export type OrderBook = {
-  bids: [number, number][]  // [price, qty] sorted best-bid first
-  asks: [number, number][]  // [price, qty] sorted best-ask first
-}
+export type { OrderBook }
 
 /** Seed a simulated orderbook centred on basePrice */
 export function seedOrderBook(seedKey: string, basePrice: number, levels: number): OrderBook {

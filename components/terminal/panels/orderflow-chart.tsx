@@ -23,7 +23,9 @@ import {
 } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
-import { OrderflowChartEngine } from '../orderflow-chart/engine'
+import { OrderflowChartEngine, type OfcOptions, type TelemetrySink } from '@katana/ofc'
+import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
+import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import styles from './orderflow-chart.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 import {
@@ -33,6 +35,31 @@ import {
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+/** interactionTokens → @katana/ofc OfcOptions 的纯映射——本仓的"手感"唯一真源仍是
+ *  interactionTokens,引擎包本身不认识这个概念,所以构造引擎时把 token 现值铺进
+ *  options 覆盖包的出厂默认（两者数值目前逐字段相同,迁移前后行为不变）。 */
+function ofcOptionsFromTokens(): Partial<OfcOptions> {
+  return {
+    barWidthMin: INTERACTION_TOKENS.density.barWidthMin,
+    barWidthMax: INTERACTION_TOKENS.density.barWidthMax,
+    barWidthDefault: INTERACTION_TOKENS.density.barWidthDefault,
+    axisWidth: INTERACTION_TOKENS.density.axisWidth,
+    axisHeight: INTERACTION_TOKENS.density.axisHeight,
+    footprintTextMinBarWidth: INTERACTION_TOKENS.typography.footprintTextMinBarWidth,
+    maxTickBubbles: INTERACTION_TOKENS.visibility.maxTickBubbles,
+    bubbleMinSize: INTERACTION_TOKENS.visibility.largeTradeMinNotional,
+    bubblesPerBar: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
+    telemetryLabel: 'orderflowchart',
+    emptyText: '等待 kd-feed footprint lane…',
+  }
+}
+
+/** 转发到宿主既有 lib/perfTelemetry.ts 的遥测适配器——OrderflowDebugPanel 继续展示真实数字 */
+const ofcTelemetry: TelemetrySink = {
+  report: reportRendererStats,
+  clear: clearRendererStats,
 }
 
 export function OrderflowChartPanel({
@@ -64,7 +91,7 @@ export function OrderflowChartPanel({
 
   // 引擎生命周期
   useEffect(() => {
-    const engine = new OrderflowChartEngine()
+    const engine = new OrderflowChartEngine(ofcOptionsFromTokens(), ofcTelemetry)
     engineRef.current = engine
     if (canvasRef.current) engine.attach(canvasRef.current)
 
