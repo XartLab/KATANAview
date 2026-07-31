@@ -12,11 +12,11 @@
 // 转发导入）+ packages/ofc/src/engine.ts（OFC 引擎热力层，issue #ofc-visual-parity 收口的第二消费方，
 // 本模块头部注释一开始就点名的"后续步骤"）。
 //
-// samples 字段（本次新增）：记录折叠进本列的挂单簿采样次数（OFC 引擎按时间桶折叠多次
-// pushBookSample 调用时用得上）。LHM 面板从不触碰这个字段，push() 在新列/回收列两条路径
-// 都把它清零，IntensityScaler.scale() 按 Math.max(1, samples) 做逐样本均值——LHM 侧
-// samples 恒为 0，Math.max(1,0)===1，除以 1 等于不除，行为逐字节不变（两条既有热力图测试
-// 仍然全绿即为证据）。
+// samples 字段：记录折叠进本列的挂单簿采样次数（OFC 引擎按时间桶折叠多次 pushBookSample
+// 调用时用得上，纯调试计数）。issue #ofc-visual-parity 1b：归一化/绘制不再拿它当除数——
+// 聚合已经从"累加求和/除以 samples 求均值"换成逐价位取 max（addLevelMax），列与列天然
+// 可比，除以 samples 只会把大墙抹平（正是本次要修的 bug）。LHM 面板从不设置这个字段，
+// push() 在新列/回收列两条路径都把它清零，两条既有热力图测试仍然全绿即为证据。
 
 // ─── 数据形状 ─────────────────────────────────────────────────────────────────
 
@@ -84,11 +84,9 @@ export class HeatmapRingBuffer {
     const old = this.slots[this.head]
     let col: HeatColumn
     if (old) {
-      old.levels.forEach((lv) => old.pool.push(lv))
-      old.levels.clear()
+      clearColumnLevels(old)
       old.ts = ts
       old.lastPrice = lastPrice
-      old.colMax = 0
       old.samples = 0
       col = old
       this._evicted += 1
@@ -170,6 +168,9 @@ export class HeatmapRingBuffer {
 /**
  * 向列写入一个价位的挂单量（同价位多次调用做累加合并）。
  * 优先从列对象池取 HeatLevel 复用；增量维护 colMax。
+ *
+ * 消费方：LHM 面板（components/terminal/panels/liquidity-heatmap.tsx）——行为不变，
+ * 本次改动（issue #ofc-visual-parity 1b）不碰这个函数。OFC 引擎改用下面的 addLevelMax 姐妹函数。
  */
 export function addLevel(col: HeatColumn, price: number, bid: number, ask: number): void {
   let lv = col.levels.get(price)
@@ -183,6 +184,38 @@ export function addLevel(col: HeatColumn, price: number, bid: number, ask: numbe
   lv.ask += ask
   const m = lv.bid > lv.ask ? lv.bid : lv.ask
   if (m > col.colMax) col.colMax = m
+}
+
+/**
+ * addLevel 的姐妹函数（issue #ofc-visual-parity 1b）：同价位多次调用取逐边 max 而非累加求和。
+ * 大额挂单在桶内哪怕只出现一次采样也会被保留为该列的峰值，不会被同价位后续更小的采样"冲淡"——
+ * 这正是深度热力图要看见"墙"的必要条件（累加/求均值只会把墙抹平）。
+ * OFC 引擎（engine.ts pushBookSample）用这个函数维护桶内运行中最大值；LHM 面板不使用。
+ */
+export function addLevelMax(col: HeatColumn, price: number, bid: number, ask: number): void {
+  let lv = col.levels.get(price)
+  if (!lv) {
+    lv = col.pool.pop() ?? { bid: 0, ask: 0 }
+    lv.bid = 0
+    lv.ask = 0
+    col.levels.set(price, lv)
+  }
+  if (bid > lv.bid) lv.bid = bid
+  if (ask > lv.ask) lv.ask = ask
+  const m = lv.bid > lv.ask ? lv.bid : lv.ask
+  if (m > col.colMax) col.colMax = m
+}
+
+/**
+ * 清空一列的价位数据但保留列对象本身（ts/lastPrice/samples 均不动）——issue #ofc-visual-parity 1c：
+ * 引擎在同一个桶内的后续挂单簿采样要把"实时列"整体替换成最新快照（而不是累加进旧快照），
+ * 用这个函数把上一次快照的 HeatLevel 对象回收进池、Map 清空、colMax 归零，调用方随后重新
+ * addLevel 写入本次快照即可。与 HeatmapRingBuffer.push() 内联的回收逻辑同源，抽出来给两处共用。
+ */
+export function clearColumnLevels(col: HeatColumn): void {
+  col.levels.forEach((lv) => col.pool.push(lv))
+  col.levels.clear()
+  col.colMax = 0
 }
 
 // ─── 自适应强度归一化 ─────────────────────────────────────────────────────────
@@ -199,8 +232,10 @@ export class IntensityScaler {
   }
 
   /**
-   * 计算当前归一化基准（分母）。每列聚合值取 colMax/max(1,samples)——逐样本均值，
-   * 而非整列累计值（避免折叠了更多采样的列在归一化里天然偏"重"）。
+   * 计算当前归一化基准（分母）。每列聚合值直接取 colMax——issue #ofc-visual-parity 1b：
+   * 聚合本身已经改成逐价位取 max（addLevelMax），列与列之间天然可比，不再需要除以 samples
+   * 做"逐样本均值"（那正是把墙抹平的根源：折叠了更多采样的列不会再比折叠得少的列偏重）。
+   * samples 字段仍然保留（调试用途），但从这里往后没有任何地方再拿它当除数。
    * 边界语义：空 buffer → 0；全零挂单 → 0；单列 → 该列峰值（自身钳到 1）；
    * 分位数落在 0 而窗口内仍有非零峰值（极稀疏）→ 退化到最大值，避免除零后全图拉满。
    */
@@ -210,15 +245,14 @@ export class IntensityScaler {
     if (mode === 'max') {
       let max = 0
       buf.forEach((c) => {
-        const v = c.colMax / Math.max(1, c.samples)
-        if (v > max) max = v
+        if (c.colMax > max) max = c.colMax
       })
       return max
     }
     if (this.scratch.length < n) this.scratch = new Float64Array(n)
     let k = 0
     buf.forEach((c) => {
-      this.scratch[k++] = c.colMax / Math.max(1, c.samples)
+      this.scratch[k++] = c.colMax
     })
     const view = this.scratch.subarray(0, n)
     view.sort() // TypedArray.sort 默认数值序

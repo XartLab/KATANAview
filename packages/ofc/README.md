@@ -82,13 +82,14 @@ All fields optional; unset fields fall back to `OFC_DEFAULT_OPTIONS`.
 | `axisWidth` | `64` | Price axis width (px) |
 | `axisHeight` | `20` | Time axis height (px) |
 | `footprintTextMinBarWidth` | `26` | Cheap early-out before the real (measureText-based) footprint number gate — see below |
+| `footprintDeltaLabelMinBarWidth` | `14` | Cheap early-out for the mid-density tier: a single signed delta number centered under the bar, shown when the bid\|ask grid is suppressed but the bar is still wide enough for one number — see below |
 | `maxTickBubbles` | `120` | Retained large-trade bubble count cap source; internal `printsCap = maxTickBubbles - 30` |
 | `bubbleMinSize` | `300` | Large-trade bubble trigger threshold (lots) |
 | `bubblesPerBar` | `3` | Max bubbles drawn per bar |
 | `telemetryLabel` | `'orderflowchart'` | `panelType` label passed to the telemetry sink |
 | `emptyText` | `'等待数据…'` | Text shown when there are no bars yet |
 | `maxHeatmapColumns` | `600` | Heat ring buffer capacity (history column cap) |
-| `heatColumnIntervalMs` | `0` | Heat time-bucket width (ms); `0` = auto (`barIntervalMs / 8`, floored at 1000ms) |
+| `heatColumnIntervalMs` | `0` | Heat time-bucket width (ms); `0` = auto (one column per bar interval, floored at 1000ms) |
 | `heatmapIntensityPercentile` | `0.99` | Percentile used as the adaptive normalization basis |
 | `heatmapColumnDecay` | `0.998` | Per-logical-index age decay multiplier applied to older columns |
 | `heatmapAlphaMin` / `heatmapAlphaMax` | `0.08` / `0.78` | Alpha range the normalized intensity maps into |
@@ -107,6 +108,13 @@ the two fits inside `barW / 2` (minus a small padding) and `cellH` clears the fo
 replaced an earlier attempt that just lowered the fixed pixel threshold — that made numbers overlap
 into noise on narrow bars instead of failing cleanly.
 
+Footprint density degrades in three tiers as bars narrow: full bid|ask grid → single centered delta
+label → nothing but the colored cells. The middle tier fires per-bar, once the grid is suppressed on
+every level of that bar (`footprintDeltaLabelMinBarWidth` cheap early-out + a real `measureText` fit
+of the signed, `fmtMagnitude`-formatted delta against the bar width). The label is drawn just below
+the bar's low, clamped so it never overlaps the time axis for bars whose low sits near the bottom of
+the plot area.
+
 ## Pure helpers
 
 `deriveTick(bars, tickHint, fallback)` and `niceSteps(lo, hi, count)` in `./scale` are pure
@@ -120,3 +128,10 @@ the fixed-capacity history-column store + adaptive-percentile normalizer backing
 layer. They have zero engine/DOM coupling and are also consumed directly by the host app's
 `liquidity-heatmap.tsx` panel (via a re-export shim at `lib/heatmap-ring-buffer.ts`) — one
 implementation, two consumers.
+
+`addLevel` accumulates (same-price calls sum); `addLevelMax` is a sibling that keeps the
+per-side maximum instead — the engine's heat layer uses `addLevelMax` so a resting wall that's
+only present for part of a bucket doesn't get averaged toward zero. `IntensityScaler.scale()`
+reads each column's `colMax` directly (no per-sample division) — that's only correct once the
+column holds maxima, which is why the LHM panel (still on `addLevel`) and the engine's heat
+layer (on `addLevelMax`) both produce comparable, undivided `colMax` values.

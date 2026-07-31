@@ -9,7 +9,7 @@ import { resolveOptions, type OfcOptions } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick, niceSteps } from './scale'
 import { alphaRoundsToZero, fmt, fmtMagnitude, heatColor, label, line, line2, pricePill, tooltip, withAlpha } from './paint'
-import { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha, type HeatColumn } from './heatmap'
+import { HeatmapRingBuffer, IntensityScaler, addLevel, addLevelMax, clearColumnLevels, intensityToAlpha, type HeatColumn } from './heatmap'
 
 // issue #8：大单气泡阈值 / 每 bar 气泡上限从"模块级常量"改为"实例可覆盖参数"——
 // 出厂默认仍取 OfcOptions（与迁移前行为完全一致），setOptions() 由宿主组件按
@@ -36,10 +36,19 @@ export class OrderflowChartEngine {
   // derivedBucketMs 这两个派生缓存,绝不触碰 heatRing 本身,见 setBars() 注释)。
   private heatRing: HeatmapRingBuffer
   private scaler: IntensityScaler
+  // issue #ofc-visual-parity 1c：当前未关闭桶的"运行中逐价位 max"暂存区——不进 ring buffer，
+  // 只在桶滚动（rollover）时把它的值整体写回即将关闭的那一列（见 pushBookSample）。
+  // ring buffer 里的"最新列"平时展示的是最新一次采样的即时快照（在原地整体替换，不累加）；
+  // 桶关闭那一刻，才把这段时间内逐价位见过的峰值（本字段）灌回去，让它变成"冻结"的历史列。
+  // 与参考实现 HeatmapAggregator 的 currentMaxColumn / lastDepthGrouped 是同一分工。
+  private curMaxCol: HeatColumn | null = null
   // bar 间隔的中位数缓存（ms）——heatColumnIntervalMs=0（自动）时用来派生桶宽；
-  // 少于 2 根 bar 时保持这个兜底值（60s bar 的 1/8）。
+  // 少于 2 根 bar 时保持这个兜底值。issue #ofc-visual-parity 1a：自动桶宽改成
+  // "每根 K 线一列"（等于 bar 间隔本身），不再是 bar 间隔的 1/8——对齐参考实现
+  // HeatmapAggregator 的 aggrTime = CANDLE_MS（逐子分桶只会把同一根蜡烛期间的挂单簿
+  // 切碎成好几列，读起来反而更碎；一列一根蜡烛才是"每根 K 线的深度快照"这个心智模型）。
   private barIntervalMsCache = 60_000
-  private derivedBucketMs = Math.max(1000, 60_000 / 8)
+  private derivedBucketMs = Math.max(1000, 60_000)
   private prints: BigPrint[] = []
   private last = 0
   private vwap = 0
@@ -141,7 +150,7 @@ export class OrderflowChartEngine {
       const median = gapsMs[Math.floor(gapsMs.length / 2)]
       if (Number.isFinite(median) && median > 0) {
         this.barIntervalMsCache = median
-        this.derivedBucketMs = Math.max(1000, median / 8)
+        this.derivedBucketMs = Math.max(1000, median)
       }
     }
     this.invalidate()
@@ -150,20 +159,49 @@ export class OrderflowChartEngine {
   /** 当前挂单簿采样 → 折叠进对应时间桶的热力列（issue #ofc-visual-parity：桶键来自采样
    *  自身的到达时间，不再来自 barTime——签名保留 barTime 形参只为不破坏既有调用方，
    *  atMs 才是本次折叠真正依据的时钟；测试用显式 atMs 驱动确定性，宿主面板不传，落回
-   *  Date.now()。 */
+   *  Date.now()。
+   *
+   *  issue #ofc-visual-parity 1c：ring buffer 里"当前桶"对应的那一列平时展示的是最新一次
+   *  采样的即时快照——每次调用先把它清空再重新写入本次快照（不是累加进旧快照）。真正的
+   *  "本桶峰值"单独记在 curMaxCol（不进 ring buffer）里，用 addLevelMax 逐价位维护运行中
+   *  最大值。桶滚动（atMs 跨进下一个桶）那一刻，把 curMaxCol 的值整体写回刚刚关闭的那一列，
+   *  完成"冻结"——从此以后 ring buffer 里除了最新一列，其余全部是各自桶内的峰值列，不是
+   *  被拍扁的均值。与参考实现 getCurrentColumn()（实时快照）/ getFrozenColumn()（冻结峰值）
+   *  是同一套分工。 */
   pushBookSample(book: OrderBook, _barTime: number, atMs: number = Date.now()) {
     const bucketMs = this.opts.heatColumnIntervalMs > 0 ? this.opts.heatColumnIntervalMs : this.derivedBucketMs
     const key = Math.floor(atMs / bucketMs) * bucketMs
+
+    // 桶滚动：把即将关闭的桶的运行中 max 写回它在 ring buffer 里的那一列（冻结）
+    if (this.curMaxCol && key > this.curMaxCol.ts) {
+      const closingCol = this.heatRing.newest()
+      if (closingCol && closingCol.ts === this.curMaxCol.ts) {
+        clearColumnLevels(closingCol)
+        this.curMaxCol.levels.forEach((lv, price) => addLevelMax(closingCol, price, lv.bid, lv.ask))
+      }
+      this.curMaxCol = null
+    }
+    if (!this.curMaxCol) {
+      this.curMaxCol = { ts: key, lastPrice: this.last, levels: new Map(), colMax: 0, pool: [], samples: 0 }
+    }
+
+    // 实时列：ring buffer 里"当前桶"那一列——已存在就整体清空重写（即时快照，不累加），
+    // 不存在（新桶）就新开一列
     let col = this.heatRing.newest()
     if (!col || col.ts !== key) {
       col = this.heatRing.push(key, this.last)
+    } else {
+      clearColumnLevels(col)
     }
+
     for (const [price, qty] of book.bids) {
       const snapped = Math.round(price / this.tick) * this.tick
+      addLevelMax(this.curMaxCol, snapped, qty, 0)
       addLevel(col, snapped, qty, 0)
     }
     for (const [price, qty] of book.asks) {
       const snapped = Math.round(price / this.tick) * this.tick
+      addLevelMax(this.curMaxCol, snapped, 0, qty)
       addLevel(col, snapped, 0, qty)
     }
     col.samples += 1
@@ -381,8 +419,10 @@ export class OrderflowChartEngine {
           const decayMul = Math.pow(this.opts.heatmapColumnDecay, newestLogical - logicalIdx)
           col.levels.forEach((lv, price) => {
             if (price < lo || price > hi) return // 只按可见价格窗口裁剪,为省成本,不为定标
-            const meanValue = (lv.bid + lv.ask) / Math.max(1, col.samples)
-            let intensity = this.scaler.normalize(meanValue, scale)
+            // issue #ofc-visual-parity 1b：col.levels 里存的已经是逐价位 max（addLevelMax），
+            // 不再除以 col.samples 做逐样本均值——除法正是把墙抹平的根源。
+            const value = lv.bid + lv.ask
+            let intensity = this.scaler.normalize(value, scale)
             intensity *= decayMul
             const alpha = intensityToAlpha(intensity, this.opts.heatmapAlphaMin, this.opts.heatmapAlphaMax)
             if (alphaRoundsToZero(alpha)) return
@@ -417,9 +457,13 @@ export class OrderflowChartEngine {
     const textCandidate = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= footFontPx + 1
     const TEXT_PAD = 2
     const halfBar = this.barW / 2 - TEXT_PAD
+    // issue #ofc-visual-parity Change 2：中档密度层的廉价前置筛（同款套路——先便宜地排除
+    // 明显太窄的 bar，真正的显示判据仍然是下面 measureText 实测）
+    const deltaLabelCandidate = this.barW >= this.opts.footprintDeltaLabelMinBarWidth
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
       const x = xAt(i)
+      let gridShown = false // 这根 bar 是否至少画出过一档 bid|ask 网格数字（决定要不要退化成 delta 标签）
       for (const lv of b.levels) {
         const d = lv.askVolume - lv.bidVolume
         const total = lv.askVolume + lv.bidVolume
@@ -439,6 +483,7 @@ export class OrderflowChartEngine {
           const askText = fmtMagnitude(lv.askVolume)
           const widest = Math.max(ctx.measureText(bidText).width, ctx.measureText(askText).width)
           if (widest <= halfBar) {
+            gridShown = true
             ctx.fillStyle = withAlpha(t.down, 0.95)
             ctx.textAlign = 'right'
             ctx.fillText(bidText, x + this.barW / 2 - 2, yy + cellH / 2)
@@ -446,6 +491,22 @@ export class OrderflowChartEngine {
             ctx.textAlign = 'left'
             ctx.fillText(askText, x + this.barW / 2 + 2, yy + cellH / 2)
           }
+        }
+      }
+      // issue #ofc-visual-parity Change 2：中档密度层——bid|ask 网格被 measureText 判定放不下
+      // （或直接被 textCandidate 廉价前置筛拦下）但 bar 还宽到能塞一个数字时，退化成这根 bar
+      // 的单一带符号 delta（居中，紧贴 low 下方），而不是直接跳到"什么都不画"的窄 bar 档位。
+      if (!gridShown && deltaLabelCandidate) {
+        const deltaText = `${b.delta >= 0 ? '+' : ''}${fmtMagnitude(b.delta)}`
+        const deltaWidth = ctx.measureText(deltaText).width
+        if (deltaWidth <= this.barW - TEXT_PAD * 2) {
+          // 贴着 bar 的 low 下方；bar 的 low 靠近绘图区底部时钳到 plotH 之上，避免和时间轴文字重叠
+          const deltaY = Math.min(y(b.low) + 3, plotH - footFontPx - 2)
+          ctx.fillStyle = withAlpha(b.delta >= 0 ? t.up : t.down, 0.95)
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'top'
+          ctx.fillText(deltaText, x + this.barW / 2, deltaY)
+          ctx.textBaseline = 'middle'
         }
       }
     }
@@ -607,7 +668,8 @@ export class OrderflowChartEngine {
         // 热力现在按时间桶存,不再按 bar 键——找落在该 bar 时间窗内、最新的那一列取值
         const heatCol = this.findColumnForBar(b)
         const heatLv = heatCol?.levels.get(snapped)
-        const liq = heatCol && heatCol.samples ? ((heatLv?.bid ?? 0) + (heatLv?.ask ?? 0)) / Math.max(1, heatCol.samples) : 0
+        // issue #ofc-visual-parity 1b：不再除以 samples——heatLv 存的已经是逐价位 max
+        const liq = heatCol ? (heatLv?.bid ?? 0) + (heatLv?.ask ?? 0) : 0
         const lines = [
           `O ${fmt(b.open, this.tick)}  H ${fmt(b.high, this.tick)}  L ${fmt(b.low, this.tick)}  C ${fmt(b.close, this.tick)}`,
           `Δ ${b.delta >= 0 ? '+' : ''}${b.delta}  量 ${b.totalVolume}  POC ${fmt(b.pocPrice, this.tick)}`,

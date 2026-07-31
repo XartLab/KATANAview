@@ -30,6 +30,11 @@ export type OfcOptions = {
   /** 足迹格数字显示门槛的廉价前置筛（真正的显示判定见下方 F2b：实测 measureText 是否放得下，
    *  这个字段只用来在 bar 明显太窄时提前 continue，省掉一次 measureText 调用；不是唯一判据）。 */
   footprintTextMinBarWidth: number
+  /** 足迹格"中档密度"层的廉价前置筛（issue #ofc-visual-parity Change 2）——bid|ask 数字网格
+   *  因 measureText 实测放不下而被抑制、但 bar 仍宽到能塞下一个数字时，改画这根 bar 的
+   *  单一带符号 delta 数字（居中，紧贴 bar 的 low 下方）。同样不是唯一判据，真正的显示门槛
+   *  还要过一次 measureText 实测（见 draw() 对应改动）。 */
+  footprintDeltaLabelMinBarWidth: number
   /** 全局保留的近期大单气泡数上限（滚动窗口）；printsCap 派生为 maxTickBubbles - 30
    *  （90 = 迁移前既有的更保守历史值，保持这个派生关系不变运行时行为） */
   maxTickBubbles: number
@@ -91,6 +96,7 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   axisWidth: 64,
   axisHeight: 20,
   footprintTextMinBarWidth: 26,
+  footprintDeltaLabelMinBarWidth: 14,
   maxTickBubbles: 120,
   bubbleMinSize: 300,
   bubblesPerBar: 3,

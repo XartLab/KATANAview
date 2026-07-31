@@ -10,6 +10,7 @@ export {
   HeatmapRingBuffer,
   IntensityScaler,
   addLevel,
+  addLevelMax,
   intensityToAlpha,
   type HeatLevel,
   type HeatColumn,

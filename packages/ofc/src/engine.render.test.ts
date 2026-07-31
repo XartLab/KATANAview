@@ -39,7 +39,11 @@ function makeRecorder() {
       calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle })
     },
     strokeRect: rec('strokeRect'),
-    fillText: rec('fillText'),
+    // fillText 同样快照当时的 fillStyle——delta 标签的颜色断言（按正负号取 up/down 主题色）需要它，
+    // 既有用例只按文本内容断言、不看颜色，加这个字段不影响它们。
+    fillText: (...args: unknown[]) => {
+      calls.push({ fn: 'fillText', args, fillStyle: ctx.fillStyle })
+    },
     beginPath: rec('beginPath'),
     moveTo: rec('moveTo'),
     lineTo: rec('lineTo'),
@@ -183,6 +187,28 @@ function computeGeom(bars: FootprintBar[], last: number, tick: number, clientW =
   const cellH = Math.max(1, Math.abs(y(lo) - y(lo + tick)))
   const xAt = (i: number, visLen: number) => plotW - (visLen - i) * barW
   return { lo, hi, plotW, plotH, y, cellH, xAt }
+}
+
+/** 复算 paint.ts#heatColor 落到 fillStyle 上的 alpha——连续值到字符串之间有两道损失，断言必须
+ *  两道都复刻，否则会因为对不上而假红：
+ *    1. 32 档量化（ALPHA_STEPS，步长 1/31≈0.032）
+ *    2. `a.toFixed(3)`（paint.ts:81）——rgba 字符串只保留 3 位小数，测试再 Number() 解析回来，
+ *       拿到的必然是舍入过的值（例：9/31=0.2903225… 落到字符串是 "0.290" → 0.29）
+ *  只做第 1 步会剩下 ~3e-4 的残差，在 toBeCloseTo(…, 5) 下必挂。 */
+function quantizeAlphaLikePaint(alpha: number): number {
+  const ALPHA_STEPS = 32
+  const clamped = Math.min(1, Math.max(0, alpha))
+  const stepped = Math.round(clamped * (ALPHA_STEPS - 1)) / (ALPHA_STEPS - 1)
+  return Number(stepped.toFixed(3))
+}
+
+/** value/scale → 期望的（量化后）热力 alpha，照抄 IntensityScaler.normalize + intensityToAlpha +
+ *  heatColor 三段公式；供热力聚合回归用例手算期望值，不依赖引擎内部状态。 */
+function expectedHeatAlpha(value: number, scale: number, alphaMin = 0.08, alphaMax = 0.78): number {
+  if (scale <= 0 || value <= 0) return 0
+  const intensity = Math.pow(Math.min(1, value / scale), 0.5)
+  const raw = alphaMin + Math.min(1, intensity) * (alphaMax - alphaMin)
+  return quantizeAlphaLikePaint(raw)
 }
 
 /** rgba(...) 字符串里的 alpha 分量——用来断言衰减/分位数归一化产出的 fillStyle 是否符合预期 */
@@ -748,6 +774,260 @@ describe('足迹格颜色：恒定背景 alpha + 份额驱动的峰值（issue #
     expect(smallAlpha).toBeLessThan(0.2)
     // hugeLevel 同时是自己 bar 的 POC 和全窗口最大值,两套分母算出来都应该是份额=1 的峰值
     expect(hugeAlpha).toBeGreaterThan(smallAlpha + 0.3)
+
+    engine.detach()
+  })
+})
+
+/* ---------- issue #ofc-visual-parity Change 1：热力列聚合修正（1a 自动桶宽 / 1b max 聚合 / 1c 实时快照 vs 冻结峰值） ---------- */
+
+describe('热力列聚合：max 聚合 + 实时快照/冻结峰值分工（issue #ofc-visual-parity 1b/1c）', () => {
+  it('回归：同一个桶内第二次采样更小时，桶关闭（冻结）后那一列仍保留较大的值（不是被第二次采样冲淡的均值）', () => {
+    const { canvas, calls } = makeCanvas()
+    // decay=1 + intensityMode='max'：去掉衰减和分位数两个变量，alpha 只由 value/scale 决定，
+    // 期望值可以直接照抄 normalize/intensityToAlpha 公式手算，不依赖引擎内部状态。
+    const engine = new OrderflowChartEngine({
+      heatColumnIntervalMs: 10_000,
+      heatmapColumnDecay: 1,
+      intensityMode: 'max',
+    })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(6)
+    engine.setBars(bars, TICK)
+
+    // T0 是整千秒，*1000 后 bar2Start 恰好是 10_000 的整数倍——桶边界算起来不会有余数干扰
+    const bar2Start = bars[2].time * 1000
+    const PA = 100 // 第一个桶：同一价位两次采样，第二次比第一次小
+    const PB = 100.05 // 第二个桶：只采一次，触发第一个桶的冻结
+
+    engine.pushBookSample({ bids: [[PA, 100]], asks: [] }, bars[2].time, bar2Start + 1_000) // 桶A 第一次采样：100
+    engine.pushBookSample({ bids: [[PA, 30]], asks: [] }, bars[2].time, bar2Start + 8_000) // 桶A 第二次采样：30（更小，同一个 10s 桶内）
+    engine.pushBookSample({ bids: [[PB, 999]], asks: [] }, bars[2].time, bar2Start + 10_500) // 桶B：跨桶,触发桶A冻结
+
+    engine.setLast(bars[5].close)
+    pumpFrame()
+
+    const geom = computeGeom(bars, bars[5].close, TICK)
+    const colW = Math.max(1, DEFAULT_BAR_W * (10_000 / 60_000))
+    const yA = geom.y(PA) - geom.cellH / 2
+    const yB = geom.y(PB) - geom.cellH / 2
+
+    const rectAt = (yy: number) =>
+      calls.find((c) => c.fn === 'fillRect' && Math.abs((c.args[2] as number) - colW) < 1e-6 && Math.abs((c.args[1] as number) - yy) < 1e-6)
+
+    const rectA = rectAt(yA)
+    const rectB = rectAt(yB)
+    expect(rectA).toBeDefined()
+    expect(rectB).toBeDefined()
+
+    // scale（intensityMode='max'）= 两列 colMax 的最大值 = max(100, 999) = 999
+    const SCALE = 999
+
+    const alphaA = rgbaAlpha(rectA!.fillStyle)
+    const alphaB = rgbaAlpha(rectB!.fillStyle)
+
+    // 桶A 冻结后的值必须是 max(100,30)=100，不是最后一次采样的 30，也不是均值 (100+30)/2=65
+    expect(alphaA).toBeCloseTo(expectedHeatAlpha(100, SCALE), 5)
+    // 若还是旧的"除以 samples 求均值"bug，这里会算成 value=30(最后一次快照)，alpha 明显更低
+    const wrongAlpha = expectedHeatAlpha(30, SCALE)
+    expect(alphaA).toBeGreaterThan(wrongAlpha + 0.03)
+
+    // 桶B（最新/实时列）就是它自己唯一一次采样的快照值 999 → 强度钳到 1，alpha=alphaMax（量化后）
+    expect(alphaB).toBeCloseTo(expectedHeatAlpha(999, SCALE), 5)
+
+    engine.detach()
+  })
+
+  it('实时列 = 最新快照（原地替换,不随桶内采样次数累加）；它后面那一列 = 该桶的运行中峰值', () => {
+    const { canvas, calls } = makeCanvas()
+    const engine = new OrderflowChartEngine({
+      heatColumnIntervalMs: 10_000,
+      heatmapColumnDecay: 1,
+      intensityMode: 'max',
+    })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(6)
+    engine.setBars(bars, TICK)
+
+    const bar2Start = bars[2].time * 1000
+    const P = 100.02 // 同一个价位,同一个桶内三次采样：50 → 200(峰值) → 20(最后一次,最小)
+
+    engine.pushBookSample({ bids: [[P, 50]], asks: [] }, bars[2].time, bar2Start + 1_000)
+    engine.pushBookSample({ bids: [[P, 200]], asks: [] }, bars[2].time, bar2Start + 4_000)
+    engine.pushBookSample({ bids: [[P, 20]], asks: [] }, bars[2].time, bar2Start + 9_000) // 桶内最后一次快照
+
+    engine.setLast(bars[5].close)
+    pumpFrame()
+
+    const geom = computeGeom(bars, bars[5].close, TICK)
+    const colW = Math.max(1, DEFAULT_BAR_W * (10_000 / 60_000))
+    const yP = geom.y(P) - geom.cellH / 2
+    const rectAtP = calls.filter(
+      (c) => c.fn === 'fillRect' && Math.abs((c.args[2] as number) - colW) < 1e-6 && Math.abs((c.args[1] as number) - yP) < 1e-6,
+    )
+    // 桶未关闭（没有第二个桶的采样触发冻结）——ring 里只有这一列,它就是"实时列"，
+    // 展示的应该是最后一次快照(20)，不是桶内峰值(200)、也不是三次的均值(90)
+    expect(rectAtP.length).toBe(1)
+
+    // 实时列每次采样"整列清空重写"，所以它的 colMax 就等于最后一次快照的值 20（不是桶内
+    // 峰值 200——峰值只活在引擎内部的 curMaxCol，不写回实时列）。ring 里只有这一列，
+    // scale(intensityMode='max')就是它自己的 colMax=20，自身钳到 1 → alpha=alphaMax（量化后）。
+    const alpha = rgbaAlpha(rectAtP[0].fillStyle)
+    expect(alpha).toBeCloseTo(expectedHeatAlpha(20, 20), 5)
+
+    engine.detach()
+  })
+
+  it('自动桶宽 = 整根 bar 间隔，不是 bar 间隔的 1/8（issue #ofc-visual-parity 1a）', () => {
+    const { canvas } = makeCanvas()
+    const engine = new OrderflowChartEngine() // 不传 heatColumnIntervalMs：走自动派生
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(6) // 相邻 bar 间隔 60s → barIntervalMsCache 派生为 60_000ms
+    engine.setBars(bars, TICK)
+
+    // T0 是整千秒，*1000 后是 60_000 的整数倍——base 本身正好落在一个桶的起点上
+    const base = T0 * 1000
+    const book = makeBook(100)
+
+    // 两次采样相隔 30s（半根 bar），若自动桶宽还是旧的 60_000/8=7_500ms，
+    // 30_000ms 跨越了 4 个 7_500ms 桶边界，两次采样会落进不同列；
+    // 新行为（桶宽=整根 bar 间隔 60_000ms）下两次采样落在同一个桶内。
+    engine.pushBookSample(book, bars[0].time, base + 100)
+    engine.pushBookSample(book, bars[0].time, base + 30_000)
+
+    const dbg = engine.getHeatRingDebug()
+    expect(dbg.size).toBe(1)
+    expect(dbg.newestSamples).toBe(2)
+
+    engine.detach()
+  })
+
+  it('显式 heatColumnIntervalMs 覆盖仍然生效（不受自动派生的改动影响）', () => {
+    const { canvas } = makeCanvas()
+    const engine = new OrderflowChartEngine({ heatColumnIntervalMs: 5_000 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(6)
+    engine.setBars(bars, TICK)
+
+    const base = T0 * 1000
+    const book = makeBook(100)
+    engine.pushBookSample(book, bars[0].time, base + 100)
+    engine.pushBookSample(book, bars[0].time, base + 4_999) // 仍在同一个 5s 桶内
+    let dbg = engine.getHeatRingDebug()
+    expect(dbg.size).toBe(1)
+    expect(dbg.newestSamples).toBe(2)
+
+    engine.pushBookSample(book, bars[0].time, base + 5_100) // 跨到下一个 5s 桶
+    dbg = engine.getHeatRingDebug()
+    expect(dbg.size).toBe(2)
+    expect(dbg.newestSamples).toBe(1)
+
+    engine.detach()
+  })
+})
+
+/* ---------- issue #ofc-visual-parity Change 2：足迹中档密度层——单一 delta 标签 ---------- */
+
+describe('足迹中档密度层：bid|ask 网格放不下时退化成单一 delta 标签', () => {
+  it('网格因数字太宽被 measureText 判定放不下、但 bar 仍够宽时，画出居中的带符号 delta 标签', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    // 复用"数字实测放不下"用例的构造：barW=30 顶住 footprintDeltaLabelMinBarWidth(14) 和
+    // footprintTextMinBarWidth(26) 两道前置筛，但巨量 bidVolume/askVolume 格式化后放不进网格。
+    // 注意：levels 的 bidVolume/askVolume 被覆盖成巨量仅影响网格文本，bar.delta 字段本身
+    // 还是 makeBars() 原始小数值算出来的（=10），所以 delta 标签量级很小，测的就是它放得下。
+    const engine = new OrderflowChartEngine({ barWidthDefault: 30 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(3).map((b) => ({
+      ...b,
+      levels: b.levels.map((lv) => ({ ...lv, bidVolume: 803_000, askVolume: 3_500_000 })),
+    }))
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[2].close)
+    pumpFrame()
+
+    const allTexts = texts(calls)
+    // 网格数字确认放不下（既有回归的重申）
+    expect(allTexts).not.toContain('803K')
+    expect(allTexts).not.toContain('3.5M')
+    // 中档密度层接管：三根 bar 的 delta 都是 10（原始小数值算出来的，未被覆盖）
+    const lastBar = bars[2]
+    const expectedDeltaText = `${lastBar.delta >= 0 ? '+' : ''}${fmtMagnitude(lastBar.delta)}`
+    expect(expectedDeltaText).toBe('+10')
+    expect(allTexts).toContain('+10')
+
+    engine.detach()
+  })
+
+  it('bar 宽度低于 footprintDeltaLabelMinBarWidth 时，即使网格放不下也不画 delta 标签', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    // barW=10 < 包默认 footprintDeltaLabelMinBarWidth(14)——中档层的廉价前置筛直接拦下
+    const engine = new OrderflowChartEngine({ barWidthDefault: 10 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(3).map((b) => ({
+      ...b,
+      levels: b.levels.map((lv) => ({ ...lv, bidVolume: 803_000, askVolume: 3_500_000 })),
+    }))
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[2].close)
+    pumpFrame()
+
+    const allTexts = texts(calls)
+    expect(allTexts).not.toContain('803K')
+    expect(allTexts).not.toContain('+10')
+
+    engine.detach()
+  })
+
+  it('bar 宽度足够画出完整 bid|ask 网格时（网格层接管），不画 delta 标签', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    // 默认 barWidthDefault=56 + makeBars() 原始小数值——网格数字放得下（既有用例已验证）
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(12)
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[11].close)
+    pumpFrame()
+
+    const allTexts = texts(calls)
+    const lastBar = bars[11]
+    // 网格数字确实画出来了（既有用例的断言，这里重申作为本用例的前提）
+    for (const lv of lastBar.levels) {
+      expect(allTexts).toContain(fmtMagnitude(lv.bidVolume))
+      expect(allTexts).toContain(fmtMagnitude(lv.askVolume))
+    }
+    // delta 标签格式 "+10"/"-10" 一律没有出现——网格层接管时中档层完全不触发
+    const deltaLike = allTexts.filter((tx) => /^[+-]\d/.test(tx))
+    expect(deltaLike.length).toBe(0)
+
+    engine.detach()
+  })
+
+  it('delta 标签按正负号使用 up/down 主题色，且贴着 bar 的 low 下方（不越过时间轴）', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine({ barWidthDefault: 30 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setTheme({ up: '#00ff00', down: '#ff0000' })
+
+    const bars = makeBars(3).map((b) => ({
+      ...b,
+      levels: b.levels.map((lv) => ({ ...lv, bidVolume: 803_000, askVolume: 3_500_000 })),
+    }))
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[2].close)
+    pumpFrame()
+
+    const deltaCall = calls.find((c) => c.fn === 'fillText' && c.args[0] === '+10')
+    expect(deltaCall).toBeDefined()
+    // delta=+10 为正 → 应该用 t.up（'#00ff00'）经 withAlpha(...,0.95) 转成的 rgba 字符串
+    expect(deltaCall!.fillStyle).toBe('rgba(0, 255, 0, 0.95)')
+    // y 坐标没有越过绘图区（plotH）——即没有和时间轴刻度重叠，同时确实画在 low 下方
+    const geom = computeGeom(bars, bars[2].close, TICK)
+    const deltaY = deltaCall!.args[2] as number
+    expect(deltaY).toBeLessThanOrEqual(geom.plotH)
+    expect(deltaY).toBeGreaterThan(geom.y(bars[2].low))
 
     engine.detach()
   })
