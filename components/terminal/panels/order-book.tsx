@@ -2,8 +2,8 @@
 
 // DOM Ladder（Smart DOM / DOM Trader 专业化，issue #12）
 // 对标 docs/ux/atas-capture/dom-ladder.md。P0/P1 只做 fixture 回放 UI + 结构预留，
-// 不接真实成交——所有价位点击/撤单/Flatten/Reverse/CancelAll 一律先过 lib/risk-gate.ts
-// 的 evaluateIntent，产品红线：交易默认锁定，100% REJECTED，0 条真实网络请求。
+// 不接真实成交——所有价位点击/撤单/Flatten/Reverse/CancelAll 一律先过应用唯一的
+// Execution Gateway，再由 lib/risk-gate.ts 判定；交易默认锁定，100% REJECTED，0 条真实网络请求。
 //
 // 数据源铁律：只订阅 kd-feed 'dom' lane（subscribeLane(symbol, 'dom', cb) 拿 DomFrame），
 // 不接其它 lane；列扩展在现有 askLevels/bidLevels/mid/spread 基础上做视觉/交互扩展。
@@ -12,7 +12,7 @@
 // 涨跌色铁律：全文件只用 --term-up/--term-down（含 value-up/value-down 既有 class 与
 // dom-cell-ask/dom-cell-bid 既有 class），不硬编码任何十六进制/rgb 色值。
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { fmtPrice, ALL_QUOTES, type Quote } from '@/lib/market-data'
 import {
   alignToTick,
@@ -58,16 +58,13 @@ import {
   type PnlDisplayMode,
 } from '@/lib/dom-ladder'
 import {
-  evaluateIntent,
-  initialLockState,
-  relock,
   requestConfirmToken,
   requiresConfirmToken,
-  unlock,
+  type OrderIntent,
   type OrderIntentKind,
   type RiskGateVerdict,
-  type TradingLockState,
 } from '@/lib/risk-gate'
+import type { ExecutionGateway } from '@/lib/execution-gateway'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
@@ -158,11 +155,13 @@ function readColumnConfig(config: Record<string, unknown> | undefined): DomColum
 
 export function OrderBookPanel({
   quote,
+  executionGateway,
   onClose,
   config,
   onConfigChange,
 }: {
   quote: Quote
+  executionGateway: ExecutionGateway
   onClose?: () => void
   /** DOM 列配置 + DOM Trader mode/autoCentre/pnlDisplay（issue #12），随 PanelInstance.config 持久化 */
   config?: Record<string, unknown>
@@ -309,7 +308,12 @@ export function OrderBookPanel({
   )
 
   /* ---------- 交易锁定态（产品红线：默认锁定，全部意图 100% REJECTED） ---------- */
-  const [lock, setLock] = useState<TradingLockState>(() => initialLockState())
+  const gatewaySnapshot = useSyncExternalStore(
+    executionGateway.subscribe,
+    executionGateway.getSnapshot,
+    executionGateway.getSnapshot,
+  )
+  const lock = gatewaySnapshot.lock
   const [verdictToast, setVerdictToast] = useState<{ text: string; atMs: number } | null>(null)
   const [pendingConfirm, setPendingConfirm] = useState<{ kind: 'flatten' | 'reverse' | 'cancelAll'; token: string } | null>(null)
 
@@ -318,22 +322,22 @@ export function OrderBookPanel({
   }, [])
 
   const attemptIntent = useCallback(
-    (kind: OrderIntentKind, extra: { price?: number; side?: 'buy' | 'sell' } = {}) => {
-      const verdict = evaluateIntent(
+    (kind: OrderIntentKind, extra: Pick<Partial<OrderIntent>, 'price' | 'side' | 'confirmToken'> = {}) => {
+      const verdict = executionGateway.submit(
+        'dom',
         { kind, symbol: activeSymbol, qty: 1, ...extra },
-        lock,
       )
       showVerdict(verdict)
       return verdict
     },
-    [activeSymbol, lock, showVerdict],
+    [activeSymbol, executionGateway, showVerdict],
   )
 
   const handleDangerAction = useCallback(
     (kind: 'flatten' | 'reverse' | 'cancelAll') => {
       if (!requiresConfirmToken(kind) || kind === 'cancelAll') {
         if (pendingConfirm?.kind === kind) {
-          attemptIntent(kind, {})
+          attemptIntent(kind, { confirmToken: pendingConfirm.token })
           setPendingConfirm(null)
           return
         }
@@ -341,7 +345,7 @@ export function OrderBookPanel({
         return
       }
       if (pendingConfirm?.kind === kind) {
-        attemptIntent(kind, {})
+        attemptIntent(kind, { confirmToken: pendingConfirm.token })
         setPendingConfirm(null)
         return
       }
@@ -547,7 +551,7 @@ export function OrderBookPanel({
         symbol={activeQuote.symbol}
         onSymbolChange={setActiveSymbol}
         locked={lock.locked}
-        onToggleLock={() => setLock((s) => (s.locked ? unlock(s) : relock(s)))}
+        onToggleLock={() => (lock.locked ? executionGateway.unlock() : executionGateway.relock())}
         volume={volume}
         onVolumeChange={setVolume}
         position={position}
@@ -868,7 +872,7 @@ export function OrderBookPanel({
         <div className="dom-confirm-modal-backdrop no-drag" role="presentation" onClick={() => setPendingConfirm(null)}>
           <div className="dom-confirm-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <p className="md-typescale-body-medium">
-              FIXTURE PLAYBACK：交易已锁定。确认执行「{dangerLabel(pendingConfirm.kind)}」？
+              FIXTURE PLAYBACK：{lock.locked ? '交易已锁定' : 'PAPER 模拟盘'}。确认执行「{dangerLabel(pendingConfirm.kind)}」？
             </p>
             <div className="dom-confirm-actions">
               <button type="button" onClick={() => setPendingConfirm(null)}>取消</button>
@@ -887,7 +891,8 @@ export function OrderBookPanel({
           y={contextMenu.y}
           locked={lock.locked}
           onToggleLock={() => {
-            setLock((s) => (s.locked ? unlock(s) : relock(s)))
+            if (lock.locked) executionGateway.unlock()
+            else executionGateway.relock()
             closeContextMenu()
           }}
           onShowAllElements={() => {

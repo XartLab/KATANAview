@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-07-13
+goal: Eliminate TradingView mock broker bypass and establish a single auditable
+  execution boundary.

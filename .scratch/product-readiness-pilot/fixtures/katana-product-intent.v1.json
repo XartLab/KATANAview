@@ -1,0 +1,79 @@
+{
+  "schema": "code-intel-productization-intent.v1",
+  "productLevel": "commercial",
+  "targetUsers": [
+    "active trader",
+    "order-flow researcher",
+    "quant workflow operator"
+  ],
+  "criticalJourneys": [
+    {
+      "id": "A-001",
+      "statement": "Use one isolated Replay Account to place and observe a deterministic limit order across every trading surface without contaminating PAPER or live state.",
+      "authorityRef": "docs/PRODUCTIZATION_READINESS.md#first-vertical-acceptance"
+    }
+  ],
+  "referenceProducts": [
+    {
+      "name": "ATAS",
+      "scope": "DOM, order-flow panels, SIM, Replay Account and professional operator semantics",
+      "sourceRefs": [
+        "docs/ux/ATAS_COMPATIBILITY_MATRIX.md",
+        "docs/ux/atas-capture/README.md"
+      ]
+    },
+    {
+      "name": "TradingView",
+      "scope": "Charting Terminal, Paper Trading and Replay Trading semantics",
+      "sourceRefs": [
+        "docs/ux/UX_DECISION_LEDGER.md#d-007交易模拟与回放沿用-atas--tradingview-成熟产品语义",
+        "packages/tv-chart/README.md"
+      ]
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-program-order",
+      "statement": "Deliver the accepted ATAS and TradingView commitments before unrelated feature expansion.",
+      "authorityRef": "docs/DEVELOPMENT_PIPELINE.md#program-order"
+    },
+    {
+      "id": "commitment-account-semantics",
+      "statement": "Market data connections, trading accounts, simulation accounts, replay sessions, replay accounts, trading lock and run evidence remain separate concepts.",
+      "authorityRef": "docs/ux/UX_DECISION_LEDGER.md#d-007交易模拟与回放沿用-atas--tradingview-成熟产品语义"
+    }
+  ],
+  "nonFunctionalRequirements": [
+    {
+      "id": "nfr-product-grade",
+      "statement": "Critical journeys require deterministic, browser, accessibility, failure-recovery, performance, observability, release and rollback evidence.",
+      "authorityRef": "docs/PRODUCTIZATION_READINESS.md#cqfrm-katana-profile"
+    }
+  ],
+  "risks": [
+    {
+      "id": "risk-execution-authority",
+      "statement": "An execution sink that bypasses the single Execution Gateway can split lock, account, order and position authority.",
+      "authorityRef": "docs/PRODUCTIZATION_READINESS.md#current-pilot-finding"
+    }
+  ],
+  "prohibitions": [
+    {
+      "id": "prohibit-live-agent-trading",
+      "statement": "Agents cannot execute real-money orders or receive broker credentials.",
+      "authorityRef": "CONTEXT.md"
+    },
+    {
+      "id": "prohibit-vendor-bundle",
+      "statement": "Do not commit license-restricted TradingView vendor assets.",
+      "authorityRef": "AGENTS.md"
+    }
+  ],
+  "authorityRefs": [
+    "CONTEXT.md",
+    "docs/DEVELOPMENT_PIPELINE.md",
+    "docs/PRODUCTIZATION_READINESS.md",
+    "docs/ux/UX_DECISION_LEDGER.md",
+    "docs/ux/ATAS_COMPATIBILITY_MATRIX.md"
+  ]
+}

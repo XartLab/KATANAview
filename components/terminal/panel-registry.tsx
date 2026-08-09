@@ -6,6 +6,7 @@ import type { ComponentType } from 'react'
 import type { IndexQuote, NewsItem, Quote } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
 import type { PanelMeta, PanelSpec } from '@/lib/panel-spec'
+import type { ExecutionGateway } from '@/lib/execution-gateway'
 
 import { WATCHLIST_SPEC } from './watchlist'
 import { PRICE_CHART_SPEC } from './price-chart'
@@ -151,6 +152,8 @@ export type PanelContext = {
   hotkeyRegistry?: HotkeyRegistry
   /** 热键中心面板"修改键位"提交回调；未传入时面板退化为只读展示 */
   onRebindHotkey?: (id: string, newKey: string | null) => void
+  /** 每个 Terminal 唯一的执行权威；所有交易表面必须消费同一个实例。 */
+  executionGateway: ExecutionGateway
 }
 
 // 面板自身当前应显示的品种：quoteBound 面板按 panel.group 解析（组内广播/独立隔离，issue #7）；
@@ -162,7 +165,7 @@ function resolvePanelQuote(panel: PanelInstance, ctx: PanelContext): Quote {
 }
 
 // ---------- 推导 4：渲染查找 ----------
-// 39 个面板里 33 个的 props 只由 quoteBound 决定（true → quote={按面板自身 group 解析的 Quote}，
+// 大多数面板的 props 只由 quoteBound 决定（true → quote={按面板自身 group 解析的 Quote}，
 // false → 无额外 ctx 字段），直接从 spec 推导即可；其余 6 个消费的是 ctx 里别的字段
 // （quotes/news/predictions/onSelect 的具体组合），那是各自组件天生的多字段签名，不是
 // "面板清单"契约要覆盖的东西——用一张小的显式适配表兜底，和当初 renderPanel switch 里这几个
@@ -180,8 +183,23 @@ const CUSTOM_PROPS: Partial<
   screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
   heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  orderbook: (ctx, panel, onClose) => ({
+    quote: resolvePanelQuote(panel, ctx),
+    executionGateway: ctx.executionGateway,
+    onClose,
+  }),
+  ticket: (ctx, panel, onClose) => ({
+    quote: resolvePanelQuote(panel, ctx),
+    executionGateway: ctx.executionGateway,
+    onClose,
+  }),
+  tvterminal: (ctx, panel, onClose) => ({
+    quote: resolvePanelQuote(panel, ctx),
+    executionGateway: ctx.executionGateway,
+    onClose,
+  }),
   // hotkeys 面板理论上总有 ctx.hotkeyRegistry（terminal.tsx 持有并传入）；字段设为 optional
-  // 只是为了不强迫其余 39 个面板的调用方都感知这个新字段，这里兜底一个空注册表防止渲染崩溃。
+  // 只是为了不强迫其余面板的调用方都感知这个新字段，这里兜底一个空注册表防止渲染崩溃。
   hotkeys: (ctx, _panel, onClose) => ({
     registry: ctx.hotkeyRegistry ?? HotkeyRegistry.empty(),
     onRebind: ctx.onRebindHotkey,
@@ -201,7 +219,7 @@ function defaultProps(
 const SPEC_BY_TYPE = new Map<PanelType, PanelSpec>(PANEL_SPECS.map((spec) => [spec.type, spec]))
 
 // config/onConfigChange（issue #19 设置抽屉消费）：只在 spec.settings 非空时才注入这两个 prop——
-// 39 个既有面板 settings:[] 保持零改动（不会突然收到用不到的 config prop）；'chart' 面板
+// 既有面板 settings:[] 保持零改动（不会突然收到用不到的 config prop）；'chart' 面板
 // （settings 非空，本片新增）会收到 config（默认 {}）与 onConfigChange 回调，自行决定怎么用。
 function withSettingsProps(
   spec: PanelSpec,

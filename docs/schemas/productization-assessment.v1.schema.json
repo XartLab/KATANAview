@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://katana.local/schemas/productization-assessment.v1.schema.json",
+  "title": "Code Intel Productization Assessment v1 (KATANA pilot)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "method",
+    "snapshotIdentity",
+    "productIntentRef",
+    "dimensions",
+    "findings",
+    "hypotheses",
+    "handoffs",
+    "advisoryReadiness"
+  ],
+  "properties": {
+    "schema": { "const": "code-intel-productization-assessment.v1" },
+    "method": { "const": "productization-readiness.v1" },
+    "snapshotIdentity": { "$ref": "#/definitions/sha256" },
+    "productIntentRef": { "type": "string", "minLength": 1 },
+    "dimensions": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "coverage", "evidenceRefs", "rationale"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "coverage": { "enum": ["proven", "partial", "unknown", "not_applicable"] },
+          "evidenceRefs": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "rationale": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/finding" }
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/hypothesis" }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/handoff" }
+    },
+    "advisoryReadiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "rationale", "blockingFindingIds"],
+      "properties": {
+        "state": { "enum": ["ready", "conditional", "not_ready", "unknown"] },
+        "rationale": { "type": "string", "minLength": 1 },
+        "blockingFindingIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  },
+  "definitions": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rule",
+        "dimension",
+        "classification",
+        "severity",
+        "releaseBlocking",
+        "statement",
+        "evidenceRefs",
+        "affectedUserJourneys",
+        "machineVerification",
+        "humanOrMultimodelQuestions",
+        "recommendedFrontierTicket"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "rule": { "type": "string", "minLength": 1 },
+        "dimension": { "type": "string", "minLength": 1 },
+        "classification": {
+          "enum": ["evidence_gap", "decision_gap", "capability_gap", "implementation_gap"]
+        },
+        "severity": { "enum": ["info", "warning", "high", "critical"] },
+        "releaseBlocking": { "type": "boolean" },
+        "statement": { "type": "string", "minLength": 1 },
+        "evidenceRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "affectedUserJourneys": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "machineVerification": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "humanOrMultimodelQuestions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "recommendedFrontierTicket": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "statement", "provider", "provenance", "status", "verificationNeeded"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "statement": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["proposed", "rejected", "accepted_as_question"] },
+        "verificationNeeded": { "type": "string", "minLength": 1 }
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "reason", "evidenceRefs"],
+      "properties": {
+        "target": {
+          "enum": [
+            "goal_clarify",
+            "benchmark_research",
+            "decision_gap",
+            "openspec_propose",
+            "delivery_plan",
+            "fleet_readiness",
+            "verify"
+          ]
+        },
+        "reason": { "type": "string", "minLength": 1 },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://katana.local/schemas/productization-intent.v1.schema.json",
+  "title": "Code Intel Productization Intent v1 (KATANA pilot)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "productLevel",
+    "targetUsers",
+    "criticalJourneys",
+    "referenceProducts",
+    "commitments",
+    "nonFunctionalRequirements",
+    "risks",
+    "prohibitions",
+    "authorityRefs"
+  ],
+  "properties": {
+    "schema": { "const": "code-intel-productization-intent.v1" },
+    "productLevel": { "enum": ["internal", "professional", "commercial"] },
+    "targetUsers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "criticalJourneys": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authorityItem" }
+    },
+    "referenceProducts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "scope", "sourceRefs"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "scope": { "type": "string", "minLength": 1 },
+          "sourceRefs": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "commitments": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authorityItem" }
+    },
+    "nonFunctionalRequirements": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authorityItem" }
+    },
+    "risks": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authorityItem" }
+    },
+    "prohibitions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authorityItem" }
+    },
+    "authorityRefs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  },
+  "definitions": {
+    "authorityItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "statement", "authorityRef"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "statement": { "type": "string", "minLength": 1 },
+        "authorityRef": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

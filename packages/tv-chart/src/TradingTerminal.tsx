@@ -2,8 +2,13 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import type { TvOverrides, TvWidget, TvWidgetOptions } from './types';
 import { loadTradingView } from './TvChart';
 import { createMockDatafeed, type TvTradingDatafeed } from './datafeed/mock';
-import { createMockBroker, type MockBrokerConfig } from './broker/mock';
-import type { BrokerConfigFlags, IBrokerConnectionAdapterHost, IBrokerTerminal } from './broker/types';
+import type { MockBrokerConfig } from './broker/mock';
+import type { BrokerConfigFlags } from './broker/types';
+import {
+  resolveTradingTerminalPolicy,
+  type BrokerFactory,
+  type BrokerMode,
+} from './trading-terminal-policy';
 
 export interface TradingTerminalProps {
   symbol?: string;
@@ -14,11 +19,12 @@ export interface TradingTerminalProps {
    */
   datafeed?: TvTradingDatafeed;
   /**
-   * Broker factory. Omit to use the in-memory `createMockBroker`. Receives the
-   * Trading Host and returns an `IBrokerTerminal`.
+   * Explicit broker authority. When omitted, the terminal is read-only.
    */
-  brokerFactory?: (host: IBrokerConnectionAdapterHost) => IBrokerTerminal;
-  /** Tweaks for the default mock broker (ignored when `brokerFactory` is set). */
+  brokerFactory?: BrokerFactory;
+  /** Built-in mock broker is available only through explicit `brokerMode="mock"`. */
+  brokerMode?: BrokerMode;
+  /** Tweaks for explicit mock mode (ignored when `brokerFactory` is set). */
   mockBroker?: MockBrokerConfig;
   /** Broker config flags merged over the terminal defaults. */
   brokerConfigFlags?: BrokerConfigFlags;
@@ -36,7 +42,7 @@ export interface TradingTerminalProps {
   customCssUrl?: string;
   /** Right-hand widget panel config. Defaults to `{ details: true }`. */
   widgetbar?: Record<string, unknown>;
-  /** Escape hatch: merged last over everything above. */
+  /** Escape hatch for non-security widget options; broker/feature keys are sanitized. */
   options?: Partial<TvWidgetOptions>;
   /** Fires once the chart is interactive, with the live widget handle. */
   onReady?: (widget: TvWidget) => void;
@@ -47,42 +53,17 @@ export interface TradingTerminalProps {
 const DEFAULT_LIB_PATH = '/charting_library/';
 const fill: CSSProperties = { width: '100%', height: '100%' };
 
-// Trading chrome the terminal needs on top of the plain chart: account manager,
-// DOM (depth) widget, order panel + buy/sell buttons, panel-on-start.
-const DEFAULT_TRADING_FEATURES = [
-  'trading_account_manager',
-  'dom_widget',
-  'order_panel',
-  'order_info',
-  'buy_sell_buttons',
-  // NOTE: 'show_order_panel_on_start' removed — auto-opening the order ticket at
-  // init races TT's custom-fields model construction (crash: customFieldsModel
-  // undefined). Panel opens fine on demand via buy/sell once broker is ready.
-];
-
-const DEFAULT_CONFIG_FLAGS: BrokerConfigFlags = {
-  supportPositions: true,
-  supportClosePosition: true,
-  supportLevel2Data: true,
-  supportPLUpdate: true,
-  supportEditAmount: true,
-  supportModifyOrderPrice: true,
-  showQuantityInsteadOfAmount: true,
-  supportOrdersHistory: false,
-};
-
 /**
- * Hosts the vendored TradingView **Trading Terminal** with a mock broker wired
- * in. Same StrictMode-safe lifecycle as `TvChart` (the `disposed` flag guards an
- * unmounted host; remount only on identity-bearing prop change). Pure front end —
- * the default broker matches orders in memory; pass `brokerFactory` for real
- * trading. The datafeed must implement `subscribeDepth` for the DOM widget.
+ * Hosts the vendored TradingView **Trading Terminal**. It is read-only unless a
+ * dedicated broker factory or explicit mock mode is supplied. The datafeed must
+ * implement `subscribeDepth` when broker-backed DOM is enabled.
  */
 export function TradingTerminal({
   symbol = 'BTC-USDT-SWAP.OKX',
   interval = '1',
   datafeed,
   brokerFactory,
+  brokerMode = 'disabled',
   mockBroker,
   brokerConfigFlags,
   libraryPath = DEFAULT_LIB_PATH,
@@ -110,10 +91,15 @@ export function TradingTerminal({
     let widget: TvWidget | undefined;
     let disposed = false;
     const feed = datafeed ?? createMockDatafeed();
-    const makeBroker =
-      brokerFactory ?? ((host: IBrokerConnectionAdapterHost) => createMockBroker(host, mockBroker));
-    const configFlags: BrokerConfigFlags = { ...DEFAULT_CONFIG_FLAGS, ...brokerConfigFlags };
-    const features = enabledFeatures ?? DEFAULT_TRADING_FEATURES;
+    const policy = resolveTradingTerminalPolicy({
+      brokerFactory,
+      brokerMode,
+      mockBroker,
+      brokerConfigFlags,
+      enabledFeatures,
+      disabledFeatures,
+      options,
+    });
 
     loadTradingView(libraryPath)
       .then(() => {
@@ -134,21 +120,16 @@ export function TradingTerminal({
           autosize,
           timezone,
           debug,
-          broker_factory: makeBroker,
-          broker_config: {
-            configFlags,
-            durations: [
-              { name: 'DAY', value: 'DAY' },
-              { name: 'GTC', value: 'GTC' },
-            ],
-          },
           widgetbar: widgetbar ?? { details: true },
-          enabled_features: features,
           ...(overrides ? { overrides } : {}),
           ...(studiesOverrides ? { studies_overrides: studiesOverrides } : {}),
           ...(customCssUrl ? { custom_css_url: customCssUrl } : {}),
-          ...(disabledFeatures ? { disabled_features: disabledFeatures } : {}),
-          ...options,
+          ...policy.sanitizedOptions,
+          enabled_features: policy.enabledFeatures,
+          disabled_features: policy.disabledFeatures,
+          ...(policy.hasBroker
+            ? { broker_factory: policy.brokerFactory, broker_config: policy.brokerConfig }
+            : {}),
         };
         widget = new window.TradingView.widget(opts);
         const cb = onReadyRef.current;
@@ -164,7 +145,7 @@ export function TradingTerminal({
     };
     // Identity-bearing deps only; cosmetic props applied at construction time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, interval, libraryPath, datafeed, brokerFactory]);
+  }, [symbol, interval, libraryPath, datafeed, brokerFactory, brokerMode]);
 
   return <div ref={ref} className={className} style={style ?? fill} />;
 }

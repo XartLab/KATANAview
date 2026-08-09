@@ -1,0 +1,26 @@
+schema: spec-driven
+
+context: |
+  KATANAview is a professional active-trading and order-flow frontend built with Next.js 16,
+  React 19 and TypeScript. Use the domain language in CONTEXT.md and the locked product semantics
+  in docs/ux/UX_DECISION_LEDGER.md. ATAS and TradingView are reference products, not code sources.
+  P0/P1 is fail-closed: no real-money execution, no broker credentials, and no licensed TradingView
+  vendor bundle in Git. Mutable program task state lives in .scratch; OpenSpec owns only approved
+  change artifacts. Read docs/PRODUCTIZATION_READINESS.md for product-level acceptance and the latest
+  Code Intel summary/hospital/understanding before high-risk implementation.
+
+rules:
+  proposal:
+    - Name the authoritative product decision or safety invariant being delivered.
+    - Include explicit non-goals when a larger terminal program is split into a vertical change.
+  specs:
+    - Use SHALL requirements and GIVEN/WHEN/THEN-equivalent scenarios with observable evidence.
+    - Keep market-data connection, account, PAPER, Replay, trading lock and run evidence separate.
+  design:
+    - Prefer a new boundary over adding complexity to components/terminal/terminal.tsx.
+    - Do not add dependencies without explicit approval.
+    - Identify fail-closed behavior, migration, rollback and evidence boundaries.
+  tasks:
+    - Write the regression test before the behavior change.
+    - Map every task to a requirement and a verification command.
+    - End with targeted tests, pnpm test, pnpm build, Sentrux and Code Intel verification.

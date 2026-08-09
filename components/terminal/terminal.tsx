@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { Layout } from 'react-grid-layout/legacy'
 import {
   ALL_QUOTES,
@@ -56,7 +56,8 @@ import {
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
 import { DEFAULT_HOTKEY_BINDINGS } from '@/lib/hotkey-defaults'
 import { useHotkeys } from './use-hotkeys'
-import { evaluateIntent, initialLockState, type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
+import { type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
+import { createExecutionGateway } from '@/lib/execution-gateway'
 import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
 import { ReplayControlBar } from './replay-control-bar'
 
@@ -124,11 +125,15 @@ export function Terminal() {
   const [hotkeyRegistry, setHotkeyRegistry] = useState<HotkeyRegistry>(() =>
     HotkeyRegistry.from(DEFAULT_HOTKEY_BINDINGS),
   )
-  // 交易锁定态（issue #17 RiskGate）：全局共享一份，供 HotkeyRegistry 派发交易类热键时判断是否要
-  // 展示"演示模式：交易已锁定"提示。TradeTicket 面板自身仍持有面板内的锁定态用于 UI 展示——
-  // 两者语义一致（都源自 initialLockState 默认锁定），本片只加"全局键盘热键"这一条新触发路径，
-  // 不改变 TradeTicket 面板既有的鼠标点击交互。
-  const [globalTradeLock] = useState(() => initialLockState())
+  // 每个 Terminal 唯一的执行权威：DOM、Trade Ticket、TV 安全指示器和全局交易热键
+  // 都观察同一份锁快照，任何面板实例都不得再创建私有交易锁。
+  const [executionGateway] = useState(() => createExecutionGateway())
+  const executionSnapshot = useSyncExternalStore(
+    executionGateway.subscribe,
+    executionGateway.getSnapshot,
+    executionGateway.getSnapshot,
+  )
+  const executionLock = executionSnapshot.lock
   // 当前聚焦的面板类型（scope:'panel' 热键解析用）——v1 未接入真实的"面板聚焦"追踪机制，
   // 恒为 null（等价于"只有 global scope 热键生效"），面板级 scope 的接线留给后续 issue。
   const focusedPanelType = null as string | null
@@ -651,7 +656,7 @@ export function Terminal() {
   )
 
   // 交易类热键动作 → OrderIntentKind 映射（对齐 components/terminal/panels/trade-ticket.tsx
-  // 面板内既有的同一张映射表——GO bar/全局热键与面板内热键最终都过同一个 RiskGate.evaluateIntent）。
+  // 全局热键最终提交到与面板一致的 Execution Gateway，由 Gateway 调用 RiskGate policy。
   const TRADING_KIND_BY_ACTION: Partial<Record<string, OrderIntentKind>> = {
     buyMarket: 'market',
     sellMarket: 'market',
@@ -670,7 +675,7 @@ export function Terminal() {
   useHotkeys(
     hotkeyRegistry,
     focusedPanelType,
-    { tradingLocked: globalTradeLock.locked, replay: isReplay },
+    { tradingLocked: executionLock.locked, replay: isReplay },
     useCallback(
       (binding, phase) => {
         if (binding.category === 'trading') {
@@ -681,13 +686,13 @@ export function Terminal() {
           const kind = TRADING_KIND_BY_ACTION[binding.id]
           if (!kind) {
             // switchReduceOnly / switchPostOnly / tempReduceOnly：非下单类交易热键，只做状态位提示
-            setStatus(`[热键] ${binding.label}（${globalTradeLock.locked ? '演示模式：交易已锁定' : 'PAPER 模拟盘'}）`)
+            setStatus(`[热键] ${binding.label}（${executionLock.locked ? '演示模式：交易已锁定' : 'PAPER 模拟盘'}）`)
             return
           }
           const side: OrderSide | undefined = binding.id.toLowerCase().startsWith('sell') ? 'sell' : binding.id.toLowerCase().startsWith('buy') ? 'buy' : undefined
-          const verdict = evaluateIntent(
+          const verdict = executionGateway.submit(
+            'hotkey',
             { kind, symbol: selectedQuote.symbol, side, qty: 1 },
-            globalTradeLock,
           )
           setStatus(`[热键 ${binding.label}] ${verdict.reason}`)
           return
@@ -738,7 +743,7 @@ export function Terminal() {
             setStatus(`[热键] ${binding.label}`)
         }
       },
-      [addPanel, globalTradeLock, isReplay, resetLayout, selectedQuote.symbol, switchWorkspaceRelative],
+      [addPanel, executionGateway, executionLock.locked, isReplay, resetLayout, selectedQuote.symbol, switchWorkspaceRelative],
     ),
   )
 
@@ -784,6 +789,7 @@ export function Terminal() {
               onSelect,
               hotkeyRegistry,
               onRebindHotkey: rebindHotkey,
+              executionGateway,
             }}
             panels={panels}
             containers={containers}

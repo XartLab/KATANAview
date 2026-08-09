@@ -3,6 +3,8 @@ export type { TvChartProps } from './TvChart';
 
 export { TradingTerminal } from './TradingTerminal';
 export type { TradingTerminalProps } from './TradingTerminal';
+export { TRADING_TERMINAL_FEATURES, resolveTradingTerminalPolicy } from './trading-terminal-policy';
+export type { BrokerFactory, BrokerMode } from './trading-terminal-policy';
 
 export { createMockBroker } from './broker/mock';
 export type { MockBrokerConfig } from './broker/mock';

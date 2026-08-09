@@ -9,7 +9,16 @@
 // 新 PanelType 'orderflowdebug'）
 // ——不整体从当前代码派生，保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
 import { describe, expect, it } from 'vitest'
-import { COMMAND_PANELS, PANEL_META, PANEL_SPECS, type PanelType } from './panel-registry'
+import type { ReactElement } from 'react'
+import { createExecutionGateway } from '@/lib/execution-gateway'
+import {
+  COMMAND_PANELS,
+  PANEL_META,
+  PANEL_SPECS,
+  renderPanel,
+  type PanelContext,
+  type PanelType,
+} from './panel-registry'
 
 // 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference），
 // + issue #16 追加的 POS/ORDERS（PositionsOrders 面板新增命令别名）
@@ -199,5 +208,28 @@ describe('panel-registry completeness', () => {
   it('no duplicate panel types in the spec array', () => {
     const types = PANEL_SPECS.map((s) => s.type)
     expect(new Set(types).size).toBe(types.length)
+  })
+
+  it('injects the same Execution Gateway into every trading surface', () => {
+    const executionGateway = createExecutionGateway()
+    const ctx = {
+      quotes: [],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: {},
+      onSelect: () => undefined,
+      executionGateway,
+    } as unknown as PanelContext
+
+    for (const type of ['orderbook', 'ticket', 'tvterminal'] as const) {
+      const element = renderPanel(
+        { id: `${type}-1`, type, containerId: 'container-1', group: null, config: {} },
+        ctx,
+        () => undefined,
+      ) as ReactElement<{ executionGateway?: unknown }>
+
+      expect(element.props.executionGateway, type).toBe(executionGateway)
+    }
   })
 })

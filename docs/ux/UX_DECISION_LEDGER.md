@@ -119,6 +119,18 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
 - **Do not change unless**：架构层面改为所有 lane 共享统一的 tick 计数器（需重新审视是否会
   引入新的确定性/去重问题）
 
+### D-007：交易、模拟与回放沿用 ATAS / TradingView 成熟产品语义
+
+- **Decision**：行情连接、交易账户、模拟交易账户、实盘交易账户、回放会话与回放账户
+  按 ATAS / TradingView 的成熟边界建模，不自造一套冲突概念。交易锁与运行证据是
+  KATANAview 的独立扩展，不得与 PAPER / LIVE / Replay 合并为单一模式。
+- **Reason**：用户确认基础产品逻辑优先复用现成方案。TradingView 将 Paper Trading 视为模拟账户连接，
+  并明确区分 Replay Trading；ATAS SIM 不提供行情，ATAS Replay 使用独立时钟与 Replay Account。
+- **Locked by**：2026-07-13（用户确认）
+- **Impacted files**：`CONTEXT.md`、`lib/risk-gate.ts`、`lib/paper-broker.ts`、`lib/kd-feed.ts`、
+  交易账户/回放 UI 与状态标识
+- **Do not change unless**：ATAS / TradingView 的模型不能满足 KATANAview 的真实交易场景，且新模型已通过具体场景验证
+
 ---
 
 ## 决策快查表（token 层面速查）

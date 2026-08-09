@@ -1,0 +1,27 @@
+protocolVersion: 1
+taskId: ""
+dispatchId: ""
+changeId: ""
+sourceTicket: ""
+repoUrl: ""
+baseRef: ""
+baseSha: ""
+assignee: "claude@5090"
+ownedPaths: []
+forbiddenPaths: []
+permissions:
+  codeWrite: true
+  pushFeatureBranch: false
+  merge: false
+  deploy: false
+  secrets: false
+inputs:
+  codeIntelArtifact: ""
+  productizationAssessment: ""
+  specs: []
+acceptance: []
+requiredChecks: []
+outputs:
+  branch: ""
+  reportPath: ""
+replyTo: ""

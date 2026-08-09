@@ -1,0 +1,31 @@
+# KATANAview structural guardrails.
+# Start conservatively: preserve current boundaries and prevent new cycles.
+
+[constraints]
+# Three legacy cycles are currently known. The baseline and the delivery map
+# track their removal; this rule prevents a fourth cycle from being added.
+max_cycles = 3
+pollution_exclusions = [
+  ".omx",
+  ".omc",
+  ".repowise",
+  ".understand-anything",
+  ".next",
+  "node_modules",
+  "public/charting_library",
+]
+
+[[boundaries]]
+from = "packages/tv-chart/*"
+to = "app/*"
+reason = "The reusable TradingView package must not depend on the host Next.js application."
+
+[[boundaries]]
+from = "packages/tv-chart/*"
+to = "components/*"
+reason = "The reusable TradingView package must not depend on host terminal UI components."
+
+[[boundaries]]
+from = "app/api/*"
+to = "components/*"
+reason = "API routes should use data and service modules, not client UI components."

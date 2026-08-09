@@ -21,3 +21,15 @@ next-env.d.ts
 # TradingView licensed vendor bundle (staged from sibling repo by scripts/sync-tv-vendor.mjs)
 /public/charting_library/
 /public/datafeeds/
+
+# Local agent and Code Intel working state
+.omx/
+.repowise/
+.understand-anything/
+
+# Sentrux rules and baseline are team-owned architecture guardrails. These
+# negations override a possible user-level `.sentrux/` ignore rule.
+!.sentrux/
+!.sentrux/rules.toml
+!.sentrux/baseline.json
+.sentrux/agent-sessions/

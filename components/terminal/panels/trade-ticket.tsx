@@ -3,32 +3,24 @@
 // TradeTicket + QuickTradeBar（锁定态）—— issue #17。
 // 目的：把 ATAS Smart DOM 交易执行中心的"结构"预留好，全程 PAPER，不接真实交易所。
 // 铁律：
-//   - 全局默认锁定（tradingLockedByDefault，见 lib/risk-gate.ts initialLockState），
-//     解锁需显式点击"解锁"按钮，且仅 PAPER 模式可解（unlock() 对非 PAPER 模式是 no-op）。
-//   - 所有订单意图（market/limit/TP-SL/reduce-only/post-only + flatten/reverse）过
-//     RiskGate.evaluateIntent，P0 阶段 100% REJECTED，附理由，0 条真实网络请求。
+//   - 每个 Terminal 的 Execution Gateway 默认锁定；解锁需显式点击，且仅 PAPER 模式可解。
+//   - 所有订单意图（market/limit/TP-SL/reduce-only/post-only + flatten/reverse）提交到
+//     同一 Gateway，再由 RiskGate 判定；P0 阶段 100% REJECTED，附理由，0 条真实网络请求。
 //   - 涨跌色只用 --term-up/--term-down（value-up/value-down 既有 CSS class），不硬编码红绿。
 //   - 现价来自 selectedQuote（面板 quoteBound:true，随全局联动组切换），不自建行情时钟。
 //
 // QuickTradeBar：面板头部下方的一行快速买卖条（市价 Buy/Sell + Flatten/Reverse），
 // 复用同一个 RiskGate + 锁定态，是 TradeTicket 的精简入口，不是独立面板/独立数据源。
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
 import {
-  activateTempReduceOnly,
-  evaluateIntent,
-  initialLockState,
   initialTradeModeFlags,
-  hotkeyActionForKey,
-  releaseTempReduceOnly,
   requestConfirmToken,
   requiresConfirmToken,
   toggleReduceOnly,
   togglePostOnly,
-  unlock,
-  relock,
   type OrderIntent,
   type OrderIntentKind,
   type OrderSide,
@@ -36,8 +28,8 @@ import {
   type TradeModeFlags,
   type TradingLockState,
 } from '@/lib/risk-gate'
+import type { ExecutionGateway } from '@/lib/execution-gateway'
 import { PanelShell } from '../panel-shell'
-import { isTextInputTarget } from '../use-hotkeys'
 import type { PanelSpec } from '@/lib/panel-spec'
 
 type OrderKind = 'market' | 'limit'
@@ -45,8 +37,21 @@ type OrderKind = 'market' | 'limit'
 /** 最近一次 RiskGate 判定 + 触发它的意图种类，供 UI 渲染理由提示 */
 type LastVerdict = { kind: OrderIntentKind; verdict: RiskGateVerdict }
 
-export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
-  const [lock, setLock] = useState<TradingLockState>(() => initialLockState())
+export function TradeTicketPanel({
+  quote,
+  executionGateway,
+  onClose,
+}: {
+  quote: Quote
+  executionGateway: ExecutionGateway
+  onClose?: () => void
+}) {
+  const gatewaySnapshot = useSyncExternalStore(
+    executionGateway.subscribe,
+    executionGateway.getSnapshot,
+    executionGateway.getSnapshot,
+  )
+  const lock = gatewaySnapshot.lock
   const [modeFlags, setModeFlags] = useState<TradeModeFlags>(() => initialTradeModeFlags())
 
   const [orderKind, setOrderKind] = useState<OrderKind>('market')
@@ -75,11 +80,11 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
         postOnly: modeFlags.postOnly,
         ...extra,
       }
-      const verdict = evaluateIntent(intent, lock)
+      const verdict = executionGateway.submit('trade_ticket', intent)
       setLastVerdict({ kind, verdict })
       return verdict
     },
-    [lock, modeFlags.postOnly, modeFlags.reduceOnly, qty, quote.symbol, side],
+    [executionGateway, modeFlags.postOnly, modeFlags.reduceOnly, qty, quote.symbol, side],
   )
 
   const handleSubmitOrder = useCallback(() => {
@@ -99,14 +104,14 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
         reduceOnly: modeFlags.reduceOnly,
         postOnly: modeFlags.postOnly,
       }
-      const verdict = evaluateIntent(intent, lock)
+      const verdict = executionGateway.submit('trade_ticket', intent)
       setLastVerdict({ kind: 'market', verdict })
     },
-    [lock, modeFlags.postOnly, modeFlags.reduceOnly, qty, quote.symbol],
+    [executionGateway, modeFlags.postOnly, modeFlags.reduceOnly, qty, quote.symbol],
   )
 
   // flatten/reverse 走 confirm token 两步：先 requestConfirmToken 进入"待确认"态，
-  // 再次点击才带 token 调 evaluateIntent（P0 阶段无论是否带 token 仍然 REJECTED）。
+  // 再次点击才带 token 提交 Gateway（P0 阶段无论是否带 token 仍然 REJECTED）。
   const handleDangerAction = useCallback(
     (kind: 'flatten' | 'reverse') => {
       if (!requiresConfirmToken(kind)) {
@@ -126,57 +131,6 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
 
   const cancelPendingConfirm = useCallback(() => setPendingConfirm(null), [])
 
-  // 14 项交易类热键：keydown 捕获交易意图（P0 恒定拒绝，仅验证键位绑定链路本身工作正常），
-  // tempReduceOnly（C 键）用"按住"语义——keydown 激活，keyup 恢复，不超时自动恢复。
-  // Replay 态（v1 未接入 replay 全局状态位，此处只做面板级 hotkey，不做跨面板 replay 感知）。
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (isTextInputTarget(e.target)) return
-      const action = hotkeyActionForKey(e.key)
-      if (!action) return
-      if (action === 'tempReduceOnly') {
-        setModeFlags((prev) => activateTempReduceOnly(prev))
-        return
-      }
-      if (action === 'switchReduceOnly') {
-        setModeFlags((prev) => toggleReduceOnly(prev))
-        return
-      }
-      if (action === 'switchPostOnly') {
-        setModeFlags((prev) => togglePostOnly(prev))
-        return
-      }
-      const kindByAction: Partial<Record<typeof action, OrderIntentKind>> = {
-        buyMarket: 'market',
-        sellMarket: 'market',
-        buyAsk: 'market',
-        buyBid: 'market',
-        sellAsk: 'market',
-        sellBid: 'market',
-        cancelAll: 'cancelAll',
-        cancelLimitOrders: 'cancelLimitOrders',
-        cancelStopOrders: 'cancelStopOrders',
-      }
-      const kind = kindByAction[action]
-      if (!kind) return
-      const buySide: OrderSide = action.toLowerCase().startsWith('buy') ? 'buy' : 'sell'
-      submitIntent(kind, kind === 'market' ? { side: buySide } : {})
-    }
-    function onKeyUp(e: KeyboardEvent) {
-      if (isTextInputTarget(e.target)) return
-      const action = hotkeyActionForKey(e.key)
-      if (action === 'tempReduceOnly') {
-        setModeFlags((prev) => releaseTempReduceOnly(prev))
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
-    }
-  }, [submitIntent])
-
   return (
     <PanelShell
       icon="point_of_sale"
@@ -193,7 +147,6 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
 
       <QuickTradeBar
         quote={quote}
-        locked={lock.locked}
         pendingConfirm={pendingConfirm}
         onBuy={() => handleQuickTrade('buy')}
         onSell={() => handleQuickTrade('sell')}
@@ -204,19 +157,19 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
 
       <div className="ticket-lockbar no-drag">
         {lock.locked ? (
-          <button type="button" className="ticket-unlock-btn" onClick={() => setLock((s) => unlock(s))}>
+          <button type="button" className="ticket-unlock-btn" onClick={executionGateway.unlock}>
             <md-icon aria-hidden="true">lock_open</md-icon>
             解锁交易（仅 PAPER）
           </button>
         ) : (
-          <button type="button" className="ticket-relock-btn" onClick={() => setLock((s) => relock(s))}>
+          <button type="button" className="ticket-relock-btn" onClick={executionGateway.relock}>
             <md-icon aria-hidden="true">lock</md-icon>
             重新锁定
           </button>
         )}
       </div>
 
-      <fieldset className="ticket-form no-drag" disabled={lock.locked} aria-disabled={lock.locked}>
+      <fieldset className="ticket-form no-drag" data-trading-locked={lock.locked}>
         <div className="ticket-row ticket-tabs" role="tablist" aria-label="订单类型">
           {(['market', 'limit'] as OrderKind[]).map((k) => (
             <button
@@ -322,7 +275,6 @@ export function TradeTicketPanel({ quote, onClose }: { quote: Quote; onClose?: (
             type="button"
             className={`ticket-submit-btn ${side === 'buy' ? 'side-buy' : 'side-sell'}`}
             onClick={handleSubmitOrder}
-            disabled={lock.locked}
           >
             提交{side === 'buy' ? '买' : '卖'}单（{orderKind === 'market' ? '市价' : '限价'}）
           </button>
@@ -357,7 +309,6 @@ function LockBadge({ lock }: { lock: TradingLockState }) {
 /** QuickTradeBar：面板头部下方的一行快速买卖条，复用同一套 RiskGate + 锁定态，不自建数据源 */
 function QuickTradeBar({
   quote,
-  locked,
   pendingConfirm,
   onBuy,
   onSell,
@@ -366,7 +317,6 @@ function QuickTradeBar({
   onCancelPendingConfirm,
 }: {
   quote: Quote
-  locked: boolean
   pendingConfirm: { kind: 'flatten' | 'reverse'; token: string } | null
   onBuy: () => void
   onSell: () => void
@@ -377,17 +327,16 @@ function QuickTradeBar({
   return (
     <div className="quick-trade-bar no-drag" role="toolbar" aria-label="快速交易条">
       <span className="quick-trade-price md-typescale-label-medium">{fmtPrice(quote.price)}</span>
-      <button type="button" className="quick-trade-btn side-buy" onClick={onBuy} disabled={locked}>
+      <button type="button" className="quick-trade-btn side-buy" onClick={onBuy}>
         市价买
       </button>
-      <button type="button" className="quick-trade-btn side-sell" onClick={onSell} disabled={locked}>
+      <button type="button" className="quick-trade-btn side-sell" onClick={onSell}>
         市价卖
       </button>
       <button
         type="button"
         className={`quick-trade-btn danger${pendingConfirm?.kind === 'flatten' ? ' is-confirming' : ''}`}
         onClick={onFlatten}
-        disabled={locked}
       >
         {pendingConfirm?.kind === 'flatten' ? '确认平仓？' : '一键平仓'}
       </button>
@@ -395,7 +344,6 @@ function QuickTradeBar({
         type="button"
         className={`quick-trade-btn danger${pendingConfirm?.kind === 'reverse' ? ' is-confirming' : ''}`}
         onClick={onReverse}
-        disabled={locked}
       >
         {pendingConfirm?.kind === 'reverse' ? '确认反手？' : '一键反手'}
       </button>

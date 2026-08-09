@@ -1,33 +1,107 @@
 # KATANAview
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [v0](https://v0.app).
+KATANAview 是面向主动交易与订单流研究的多面板前端工作台。系统把行情、K 线、DOM、Tape、Footprint、流动性热图、交易与持仓、基本面、组合分析和回测工具放进同一个可保存、可联动的工作区。
 
-## Built with v0
+> 当前处于持续开发阶段。交易能力遵守 **Evidence / PAPER** 安全边界：演示与分析功能不代表真实交易执行能力，AI 不得直接执行真实订单。
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
+## 当前能力
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_lX6WcbayQW1HtKFuACVeZIHlZ3bc)
+- 可拖拽、缩放、持久化的多面板工作区
+- A/B/C/D 四个品种联动组，以及独立面板模式
+- GO bar 命令入口；裸品种代码始终驱动 A 组
+- K 线、订单簿、Tape、Footprint、订单流图和流动性热图
+- 自选、新闻、筛选、期权、基本面、情绪、事件与行业视图
+- 交易票、持仓订单、告警、日志、组合/相关性/压力分析
+- TradingView Charting Library 封装包 `@katana/terminal`
+- VectorBT 分析面板与独立 Python 服务
+- `/lab` 回测组件实验室
 
-## Getting Started
+部分行情和交易链路仍使用 fixture 或 mock。开发具体面板前，请先确认它的数据来源和 PAPER 边界。
 
-First, run the development server:
+## 技术栈
+
+- Next.js 16、React 19、TypeScript 5.7
+- Material Web 2
+- lightweight-charts、lightweight-orderflow-charts、Recharts
+- react-grid-layout
+- pnpm workspace
+- Vitest
+- Python / FastAPI / vectorbt（`services/vbt-service`）
+
+## 本地开发
+
+需要 Node.js 22+ 和 pnpm 11+。
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打开 <http://localhost:3000>。组件实验室位于 <http://localhost:3000/lab>。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`predev` 和 `prebuild` 会自动运行 `scripts/sync-tv-vendor.mjs`，把 `packages/tv-chart` 所需的 TradingView vendor assets 同步到应用侧。若本地缺少对应资产，请先查看 [`packages/tv-chart/README.md`](packages/tv-chart/README.md)。
 
-## Learn More
+常用命令：
 
-To learn more, take a look at the following resources:
+```bash
+pnpm test
+pnpm build
+pnpm start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
+VectorBT 服务独立运行：
+
+```bash
+cd services/vbt-service
+uv sync
+uv run fastapi dev main.py
+```
+
+## 项目结构
+
+```text
+app/
+  page.tsx                 主交易终端入口
+  lab/page.tsx             回测组件实验室
+  api/{aquote,amarket,atrade}/
+components/
+  terminal/                工作区、面板注册表与交易终端 UI
+  backtest/                回测实验室组件
+lib/                       PanelSpec、行情、工作区等领域逻辑
+packages/tv-chart/         TradingView 终端封装包
+services/vbt-service/      VectorBT/FastAPI 分析服务
+docs/ux/                   UX 决策、验收门与 ATAS 参考资料
+```
+
+面板通过 `PanelSpec` 自描述并集中注册在 `components/terminal/panel-registry.tsx`。新增面板时应优先复用现有注册、设置、联动和命令机制，避免在 dashboard 中另建分支。
+
+## 协同开发约定
+
+1. 开工前先读 [`CONTEXT.md`](CONTEXT.md)，统一 PanelSpec、联动组、工作区、kd-feed 和 PAPER 边界等术语。
+2. 涉及 UX 或订单流交互时，按 [`docs/ux/README.md`](docs/ux/README.md) 的顺序检查已裁定事项和 ATAS 参考资料。
+3. Lovable 仅用于参考皮和交互 mockup；产物需按本仓 Material Web 技术栈重写，不直接提交生成代码。
+4. 保持改动小且可验证；提交前至少运行与改动相关的测试，重要改动再运行 `pnpm build`。
+5. 新增面板应声明完整 `PanelSpec`，并明确数据来源、`quoteBound`、多实例策略、设置 schema 与 PAPER 风险边界。
+
+## 文档索引
+
+- [`CONTEXT.md`](CONTEXT.md)：领域词汇与工具分工
+- [`docs/ux/README.md`](docs/ux/README.md)：UX 工程入口与检索顺序
+- [`docs/ux/UX_DECISION_LEDGER.md`](docs/ux/UX_DECISION_LEDGER.md)：已确认的 UX 决策
+- [`docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md`](docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md)：订单流功能验收门
+- [`docs/ux/ATAS_COMPATIBILITY_MATRIX.md`](docs/ux/ATAS_COMPATIBILITY_MATRIX.md)：ATAS 对标范围
+- [`docs/DEVELOPMENT_PIPELINE.md`](docs/DEVELOPMENT_PIPELINE.md)：Code Intel、产品化评估、OpenSpec 与交付管线
+- [`docs/PRODUCTIZATION_READINESS.md`](docs/PRODUCTIZATION_READINESS.md)：商业量化前端完备性模型与首个纵向验收旅程
+- [`docs/FLEET_COLLABORATION.md`](docs/FLEET_COLLABORATION.md)：Codex、Claude Code、Orca、GitHub 与 Linear 的协作边界
+- [`packages/tv-chart/README.md`](packages/tv-chart/README.md)：TradingView 封装说明
+
+## 当前开发重点
+
+- 持续校准订单流与 ATAS 工作流的兼容体验
+- 明确 mock、fixture 与实时数据链路的边界
+- 在已建立的 fail-closed Execution Gateway 上继续接入统一账户/订单生命周期；TradingView broker 保持显式、可审计
+- 补齐面板级测试、性能门槛和开发文档
+- 建立真实浏览器旅程、可访问性、可观测、发布、回滚、许可与数据权益证据
+- 维护工作区、面板注册和跨面板联动的一致性
+
+本仓早期由 v0 生成基础版本；v0 已于 2026-07-04 退出当前开发流程。后续开发以本仓代码、领域文档和 UX 决策台账为准。

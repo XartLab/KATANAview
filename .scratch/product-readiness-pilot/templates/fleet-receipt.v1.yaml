@@ -1,0 +1,11 @@
+protocolVersion: 1
+taskId: ""
+dispatchId: ""
+status: "completed"
+baseSha: ""
+headSha: ""
+filesModified: []
+checks: []
+findings: []
+remainingRisks: []
+handoff: ""

@@ -7,7 +7,8 @@
 ## 图例
 
 - ✅ 已实现（组件里能看到、能交互）
-- 🏗️ Schema 已定义，实现后置（类型系统不留死路，见 `lib/dom-columns.ts`/`lib/footprint-modes.ts`）
+- ⛔ 已发现跨表面语义或安全冲突，阻断商业级完成声明
+- 🏗️ 部分实现或 Schema 已定义，仍有明确的后续闭环
 - ⬜ 未做（有明确理由，见对应 atas-capture 文档的"v1建议"列）
 - 🔮 预留占位（禁用态 UI，不报错，但无实际功能）
 
@@ -76,10 +77,22 @@
 | Layout 内的 Layer / Universal 层 | ⬜ | 未实现（当前工作区模型无"层内再分层"概念） |
 | Chart/SmartDOM Templates（单模块设置存取） | 🏗️ | `DomPreset`/`FootprintPreset`/`HeatmapPreset`/`TapePreset` 已定义子预设，独立 Load/Save UI 未实现 |
 
+## Trading / Simulation / Replay
+
+| 成熟产品能力 | 状态 | 备注 |
+|---|---|---|
+| 统一交易执行权威 | 🏗️ | DOM、Trade Ticket、全局热键共享每个 Terminal 唯一的 Execution Gateway；TV 面板观察同一锁，wrapper 默认只读且 mock broker 只能显式开启。正向 PAPER/Replay broker adapter 尚未接入 Gateway |
+| 行情连接与交易账户独立 | 🏗️ | 领域模型已确定；当前 fixture 行情和 PAPER mock 尚未通过统一连接模型呈现 |
+| 模拟交易账户 | ⬜ | 当前标记为 PAPER 的链路不会模拟成交，而是拒绝全部订单；不等同于 TradingView Paper Trading 或 ATAS SIM |
+| 回放会话的独立时钟 | ✅ | `kd-feed` 已有单主时钟 fixture 回放基础，产品语义对齐 ATAS Replay / TradingView Replay Trading |
+| 回放账户 | ⬜ | 未实现与回放会话隔离的订单、成交、持仓和绩效状态 |
+| 实盘交易账户 | 🔮 | P0/P1 禁止真实下单，仅保留结构；交易锁必须与账户类型独立 |
+| 运行证据 | ✅ | KATANAview 自有能力，不作为 PAPER / LIVE / Replay 之一的模式 |
+
 ## 备注
 
-- 🏗️ 状态的条目全部满足"类型系统不留死路"——`lib/dom-columns.ts`/`lib/footprint-modes.ts`/
-  `lib/orderflowPresets.ts` 的类型定义已覆盖，后续 issue（#12/#13 等）可直接消费，不需要
-  推翻重来。
+- 🏗️ 状态表示能力已有可复用类型/边界或部分实现，但完整用户旅程仍需后续 change 闭环。
 - 本矩阵不是承诺清单——⬜ 状态的功能是否要做、何时做，取决于 `TRADING_ROUTINE_LOG.md` 里
   用户实际盯盘摩擦的优先级，不是"越像 ATAS 越好"的功能军备竞赛。
+- 交易、模拟与回放的基础产品语义优先沿用 ATAS / TradingView 的成熟划分；
+  KATANAview 只在交易锁和运行证据等自有能力上扩展。

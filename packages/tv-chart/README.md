@@ -19,6 +19,7 @@ API:
 | Feature toggles | `enabledFeatures` / `disabledFeatures` |
 | Skin / fonts | `customCssUrl` |
 | Data | implement `TvDatafeed` (the main editable seam) |
+| Broker | explicit `brokerFactory` or `brokerMode="mock"`; omitted means read-only |
 | Side panels | `widgetbar` |
 | Anything else | `options` escape hatch |
 
@@ -56,6 +57,27 @@ import { CN_DARK_OVERRIDES, DISABLED_FEATURES_EMBEDDED } from '@katana/terminal/
 
 `onReady(widget)` hands back the live widget for `applyOverrides`, `setSymbol`,
 etc.
+
+## Trading Terminal safety boundary
+
+`TradingTerminal` is read-only by default. Omitting `brokerFactory` does not
+create an account, order sink, position store or in-memory fill path, and all
+broker-backed TradingView features are disabled.
+
+The built-in broker is an explicit demo/test choice:
+
+```tsx
+<TradingTerminal
+  symbol="BTC-USDT-SWAP.OKX"
+  brokerMode="mock"
+  mockBroker={{ startingBalance: 100_000 }}
+/>
+```
+
+Production consumers must pass a dedicated `brokerFactory`. The generic
+`options` escape hatch cannot set `broker_factory`, broker configuration, or
+enabled/disabled feature arrays; use the typed props so the broker boundary is
+visible and reviewable in source.
 
 ## Real data
 
