@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Roboto_Mono } from 'next/font/google'
 import { MaterialWebLoader } from '@/components/material-web-loader'
+import { Providers } from './providers'
 import './globals.css'
 
 const robotoMono = Roboto_Mono({
@@ -49,7 +50,7 @@ export default function RootLayout({
       </head>
       <body>
         <MaterialWebLoader />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   )
