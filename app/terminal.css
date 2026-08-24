@@ -86,9 +86,8 @@
   background: var(--md-sys-color-surface-container-highest);
 }
 
-.command-suggest-row md-icon {
+.command-suggest-row .MuiIcon-root {
   font-size: 18px;
-  --md-icon-size: 18px;
   color: var(--md-sys-color-primary);
   flex-shrink: 0;
 }
@@ -123,13 +122,20 @@
 
 .command-field {
   width: 100%;
-  --md-outlined-text-field-container-shape: 4px;
-  --md-outlined-text-field-top-space: 6px;
-  --md-outlined-text-field-bottom-space: 6px;
-  --md-outlined-text-field-input-text-color: var(--md-sys-color-primary);
-  --md-outlined-text-field-focus-input-text-color: var(--md-sys-color-primary);
-  --md-outlined-text-field-hover-input-text-color: var(--md-sys-color-primary);
-  --md-outlined-text-field-leading-icon-color: var(--md-sys-color-primary);
+}
+
+.command-field .MuiOutlinedInput-root {
+  min-height: 32px;
+  border-radius: 4px;
+}
+
+.command-field .MuiOutlinedInput-input {
+  color: var(--md-sys-color-primary);
+  padding-block: 6px;
+}
+
+.command-field .MuiInputAdornment-root {
+  color: var(--md-sys-color-primary);
 }
 
 .command-bar-right {
@@ -158,9 +164,8 @@
   filter: brightness(1.08);
 }
 
-.lab-link md-icon {
+.lab-link .MuiIcon-root {
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 .settings-link {
@@ -193,12 +198,11 @@
   outline-offset: 2px;
 }
 
-.settings-link md-icon {
+.settings-link .MuiIcon-root {
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 
@@ -221,7 +225,7 @@
 }
 
 .add-panel-btn {
-  --md-filled-tonal-button-container-shape: 4px;
+  border-radius: 4px;
 }
 
 /* ===== 面板显隐菜单 ===== */
@@ -256,10 +260,9 @@
   flex-shrink: 0;
 }
 
-.panel-toggle-search md-icon {
+.panel-toggle-search .MuiIcon-root {
   color: var(--md-sys-color-on-surface-variant);
   font-size: 18px;
-  --md-icon-size: 18px;
   flex-shrink: 0;
 }
 
@@ -311,9 +314,8 @@
   background: var(--md-sys-color-surface-container-highest);
 }
 
-.panel-toggle-row md-icon {
+.panel-toggle-row .MuiIcon-root {
   font-size: 18px;
-  --md-icon-size: 18px;
   color: var(--md-sys-color-primary);
   flex-shrink: 0;
 }
@@ -348,16 +350,6 @@
   display: inline-flex;
 }
 
-.tv .theme-selector md-menu {
-  --md-menu-container-color: #1f1f1f;
-}
-
-.tv .theme-selector md-menu-item {
-  --md-menu-item-selected-container-color: transparent;
-  --md-menu-item-selected-label-text-color: var(--md-sys-color-on-surface);
-  --md-menu-item-hover-state-layer-color: var(--md-sys-color-on-surface);
-  --md-menu-item-hover-state-layer-opacity: 0.08;
-}
 
 /* ===== 指数跑马灯 ===== */
 
@@ -486,9 +478,8 @@
   color: var(--md-sys-color-error);
 }
 
-.workspace-tab-close md-icon {
+.workspace-tab-close .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
 }
 
 .workspace-tab-add {
@@ -512,9 +503,8 @@
   color: var(--md-sys-color-primary);
 }
 
-.workspace-tab-add md-icon {
+.workspace-tab-add .MuiIcon-root {
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 /* ===== 主工作区（可拖拽仪表盘容器） ===== */
@@ -605,10 +595,9 @@
   cursor: grabbing;
 }
 
-.panel-header md-icon {
+.panel-header .MuiIcon-root {
   color: var(--md-sys-color-primary);
   font-size: 18px;
-  --md-icon-size: 18px;
   flex-shrink: 0;
 }
 
@@ -649,10 +638,9 @@
   color: var(--md-sys-color-error);
 }
 
-.panel-close md-icon {
+.panel-close .MuiIcon-root {
   color: inherit;
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 /* 面板设置齿轮（issue #19）：视觉与 .panel-close 一致，放在 headerExtra 槽位（onClose 按钮之前） */
@@ -677,10 +665,9 @@
   color: var(--md-sys-color-primary);
 }
 
-.panel-settings-btn md-icon {
+.panel-settings-btn .MuiIcon-root {
   color: inherit;
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 .panel-body {
@@ -743,9 +730,8 @@
   background: var(--md-sys-color-surface-container-low);
 }
 
-.pc-tab md-icon {
+.pc-tab .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   flex-shrink: 0;
 }
 
@@ -784,10 +770,9 @@
   color: var(--md-sys-color-primary);
 }
 
-.pc-tab-close md-icon,
-.pc-tab-menu-btn md-icon {
+.pc-tab-close .MuiIcon-root,
+.pc-tab-menu-btn .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   color: inherit;
 }
 
@@ -818,9 +803,8 @@
   color: var(--md-sys-color-primary);
 }
 
-.pc-tab-add-btn md-icon {
+.pc-tab-add-btn .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
 }
 
 /* 联动组徽章（issue #7）：面板头部的组色点 + 当前品种，挂在 tabbar 右侧（"+"新增按钮之后）。
@@ -936,9 +920,8 @@
   cursor: not-allowed;
 }
 
-.pc-tab-menu-item md-icon {
+.pc-tab-menu-item .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
   flex-shrink: 0;
   color: var(--md-sys-color-primary);
 }
@@ -1083,9 +1066,8 @@
   color: var(--md-sys-color-error);
 }
 
-.indicator-instance-remove md-icon {
+.indicator-instance-remove .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
   color: inherit;
 }
 
@@ -1109,7 +1091,7 @@
 
 /* ===== 面板错误兜底 ===== */
 
-.panel-error .panel-header md-icon {
+.panel-error .panel-header .MuiIcon-root {
   color: var(--md-sys-color-error);
 }
 
@@ -1291,7 +1273,7 @@
 
 .chart-tabs {
   flex-shrink: 0;
-  --md-secondary-tab-container-color: transparent;
+  background: transparent;
 }
 
 .chart-area {
@@ -1330,8 +1312,16 @@
 /* ===== 新闻面板 ===== */
 
 .news-list {
-  --md-list-container-color: transparent;
   padding: 0;
+  background: transparent;
+}
+
+.news-item {
+  padding: 6px 12px;
+}
+
+.news-item .MuiListItemText-root {
+  margin: 0;
 }
 
 .news-headline {
@@ -1549,9 +1539,8 @@
   color: var(--md-sys-color-on-surface);
 }
 
-.ai-drivers li md-icon {
+.ai-drivers li .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
 }
 
 .ai-disclaimer {
@@ -1693,9 +1682,8 @@
   background: var(--md-sys-color-surface-container-low);
 }
 
-.po-tab md-icon {
+.po-tab .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   flex-shrink: 0;
 }
 
@@ -1733,7 +1721,6 @@
 
 .po-empty-icon {
   font-size: 28px;
-  --md-icon-size: 28px;
   opacity: 0.5;
 }
 
@@ -2016,6 +2003,21 @@
 }
 
 /* ===== 响应式 ===== */
+
+@media (max-width: 1919px) {
+  .command-bar {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .command-bar-right {
+    order: 4;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: 0;
+  }
+}
 
 @media (max-width: 599px) {
   .command-bar {
@@ -2391,9 +2393,8 @@
   justify-content: center;
 }
 
-.tape-dir md-icon {
+.tape-dir .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
 }
 
 .tape-row.is-buy .tape-dir {
@@ -2691,7 +2692,6 @@
 
 .ws-empty-icon {
   font-size: 48px;
-  --md-icon-size: 48px;
   color: var(--md-sys-color-outline);
   margin-bottom: 16px;
 }
@@ -2804,10 +2804,9 @@
   color: var(--md-sys-color-on-surface);
 }
 
-.ws-template-close md-icon,
-.ws-template-search-clear md-icon {
+.ws-template-close .MuiIcon-root,
+.ws-template-search-clear .MuiIcon-root {
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 .ws-template-search {
@@ -2824,11 +2823,10 @@
   box-shadow: inset 0 -2px var(--md-sys-color-primary);
 }
 
-.ws-template-search > md-icon {
+.ws-template-search > .MuiIcon-root {
   flex-shrink: 0;
   color: var(--md-sys-color-on-surface-variant);
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 .ws-template-search input {
@@ -2985,11 +2983,10 @@
   background: var(--md-sys-color-surface-container-highest);
 }
 
-.ws-template-row > md-icon:first-child {
+.ws-template-row > .MuiIcon-root:first-child {
   flex-shrink: 0;
   color: var(--md-sys-color-primary);
   font-size: 18px;
-  --md-icon-size: 18px;
 }
 
 .ws-template-row-main {
@@ -3029,7 +3026,6 @@
   flex-shrink: 0;
   color: var(--md-sys-color-outline);
   font-size: 16px;
-  --md-icon-size: 16px;
 }
 
 .ws-template-empty {
@@ -3167,12 +3163,13 @@
   font-size: 11px;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  flex-shrink: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
-.kd-source-status md-icon {
+.kd-source-status .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   color: var(--kd-status);
 }
 
@@ -3225,9 +3222,8 @@
   color: var(--md-sys-color-on-surface);
 }
 
-.kd-replay-enter md-icon {
+.kd-replay-enter .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
 }
 
 .kd-replay-bar {
@@ -3253,9 +3249,6 @@
   flex-shrink: 0;
 }
 
-.kd-replay-bar md-icon-button {
-  --md-icon-button-icon-size: 18px;
-}
 
 .kd-replay-speeds {
   display: flex;
@@ -3327,9 +3320,8 @@
   background: color-mix(in srgb, var(--md-sys-color-error) 12%, transparent);
 }
 
-.kd-replay-exit md-icon {
+.kd-replay-exit .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
 }
 
 /* ---------- MarketCaseRibbon（Task 2） ---------- */
@@ -3364,9 +3356,8 @@
   font-weight: 700;
 }
 
-.kd-case-name md-icon {
+.kd-case-name .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   color: var(--md-sys-color-primary);
 }
 
@@ -3518,7 +3509,7 @@
   background: color-mix(in srgb, var(--kd-status) 20%, transparent) !important;
 }
 
-.kd-plan-card md-icon {
+.kd-plan-card .MuiIcon-root {
   color: var(--kd-status) !important;
   margin-top: 2px;
 }
@@ -3809,9 +3800,8 @@
   cursor: pointer;
 }
 
-.dom-toolbar-btn md-icon {
+.dom-toolbar-btn .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
 }
 
 .dom-lock-btn.is-locked {
@@ -4099,9 +4089,8 @@
   cursor: not-allowed;
 }
 
-.dom-columns-editor-reorder button md-icon {
+.dom-columns-editor-reorder button .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
 }
 
 .dom-templates-tab {
@@ -4121,9 +4110,8 @@
   opacity: 0.6;
 }
 
-.kd-order-safety-block md-icon {
+.kd-order-safety-block .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
   color: var(--md-sys-color-error);
   flex-shrink: 0;
 }
@@ -4148,9 +4136,8 @@
   font-weight: 600;
 }
 
-.ticket-lock-badge md-icon {
+.ticket-lock-badge .MuiIcon-root {
   font-size: 13px;
-  --md-icon-size: 13px;
 }
 
 .ticket-lock-badge.is-locked {
@@ -4183,10 +4170,9 @@
   cursor: pointer;
 }
 
-.ticket-unlock-btn md-icon,
-.ticket-relock-btn md-icon {
+.ticket-unlock-btn .MuiIcon-root,
+.ticket-relock-btn .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
 }
 
 .ticket-unlock-btn:hover {
@@ -4403,9 +4389,8 @@
   font-size: 11px;
 }
 
-.ticket-verdict md-icon {
+.ticket-verdict .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   color: var(--md-sys-color-error);
   flex-shrink: 0;
 }
@@ -4471,10 +4456,9 @@
   font-size: 11px;
 }
 
-.hotkey-conflict-banner md-icon,
-.hotkey-conflict-notice md-icon {
+.hotkey-conflict-banner .MuiIcon-root,
+.hotkey-conflict-notice .MuiIcon-root {
   font-size: 14px;
-  --md-icon-size: 14px;
   flex-shrink: 0;
 }
 
@@ -4549,9 +4533,8 @@
   cursor: pointer;
 }
 
-.hotkey-row-edit-btn md-icon {
+.hotkey-row-edit-btn .MuiIcon-root {
   font-size: 16px;
-  --md-icon-size: 16px;
 }
 
 .hotkey-edit-inline {

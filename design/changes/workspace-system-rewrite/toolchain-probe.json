@@ -1,0 +1,32 @@
+{
+  "blockers": [],
+  "planSha256": "5aa89e7673444d71b88321a67a73113f5be15356c3f919ca0dee53373b0618e7",
+  "results": [
+    {
+      "message": "catalog route resolved",
+      "status": "available",
+      "toolId": "design-pipeline/core",
+      "version": null
+    },
+    {
+      "message": "catalog route resolved",
+      "status": "available",
+      "toolId": "design-pipeline/feedback-loop",
+      "version": null
+    },
+    {
+      "message": "catalog route resolved",
+      "status": "review",
+      "toolId": "wevm/frog",
+      "version": null
+    },
+    {
+      "message": "catalog route resolved",
+      "status": "available",
+      "toolId": "MengTo/skills",
+      "version": null
+    }
+  ],
+  "schema": "design-pipeline.toolchain-probe-result.v1",
+  "status": "ready"
+}

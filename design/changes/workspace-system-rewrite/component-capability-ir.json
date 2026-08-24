@@ -1,0 +1,41 @@
+{
+  "blockers": [],
+  "brief": "Operational workspace shell: command input and palette, workspace tabs, panel tab stacks, selection, keyboard roving focus, focus restoration, split and dock disclosure, resize handles, close confirmation, loading empty error invalid-layout and disabled states, data tables, sorting filtering, persistence recovery, and accessible overlays",
+  "capabilities": [
+    "aria.control-semantics",
+    "data.filtering",
+    "data.grid",
+    "data.sorting",
+    "disclosure.toggle",
+    "focus.management",
+    "keyboard.navigation",
+    "state.disabled",
+    "state.empty",
+    "state.error",
+    "state.loading"
+  ],
+  "components": [
+    "data-grid"
+  ],
+  "registryHash": "71fe3a1b807de5359554c0b46fe8dff4848c98d1d2ec123c5647b996f3d15017",
+  "requiredChecks": [
+    "aria-semantics",
+    "aria-sort",
+    "controlled-relationship",
+    "disabled-state",
+    "empty-state",
+    "error-state",
+    "expanded-state",
+    "filtering-behavior",
+    "focus-order",
+    "focus-restoration",
+    "grid-semantics",
+    "keyboard-navigation",
+    "loading-state",
+    "result-announcement",
+    "row-column-navigation",
+    "sorting-behavior"
+  ],
+  "schema": "design-pipeline.component-capability.v1",
+  "status": "ready"
+}

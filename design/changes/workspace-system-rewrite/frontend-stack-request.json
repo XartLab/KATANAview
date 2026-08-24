@@ -1,0 +1,24 @@
+{
+  "schema": "design-pipeline.frontend-stack-request.v1",
+  "framework": "react",
+  "brief": "KATANAview operational workspace rewrite. Keep the project-owned dense cockpit design system, use PostCSS-owned styles, and adopt React Aria as the headless behavioral primitive layer for ordinary controls. Workspace docking geometry and persistence remain project-owned.",
+  "existing": {
+    "styling": "postcss-only",
+    "uiLibrary": "mui"
+  },
+  "requested": {
+    "styling": "postcss-only",
+    "uiLibrary": "react-aria"
+  },
+  "capabilities": [
+    "accessible-operational-controls",
+    "keyboard-navigation",
+    "focus-restoration",
+    "workspace-docking",
+    "tab-composition",
+    "responsive-layout",
+    "durable-state-migration",
+    "component-playground",
+    "browser-evidence"
+  ]
+}

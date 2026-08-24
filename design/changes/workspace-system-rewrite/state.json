@@ -1,0 +1,23 @@
+{
+  "blockers": [],
+  "changeId": "workspace-system-rewrite",
+  "evidence": [],
+  "extensions": {},
+  "foundations": {
+    "design": null,
+    "motion": null
+  },
+  "lastEventSeq": 0,
+  "migration": null,
+  "nextActions": [
+    "toolchain-resolve",
+    "brief"
+  ],
+  "phase": "repo-read",
+  "registryVersion": "design-pipeline.phases.v2",
+  "revision": 0,
+  "sceneRuntime": null,
+  "schema": "design-pipeline.state.v2",
+  "status": "initialized",
+  "updatedAt": "2026-08-24T10:57:51.771Z"
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "design-pipeline.direction-preview.v1",
+  "changeId": "workspace-system-rewrite",
+  "applicability": {
+    "status": "required",
+    "reason": "material workspace redesign affecting geometry, density, interaction, and responsive behavior"
+  },
+  "comparison": {
+    "brief": "Compare three workspace systems with identical KATANAview fixtures, states, and viewport.",
+    "index": "direction-previews/index.html",
+    "viewport": { "width": 1440, "height": 900 },
+    "contentFixture": "fixtures/workspace-direction-fixture.json",
+    "stateCoverage": ["default", "status-overflow", "split-resize", "invalid-restore", "keyboard-focus"]
+  },
+  "candidates": [
+    {
+      "id": "operator-frame",
+      "axes": { "luminance": "neutral-dark", "typeFamily": "mono-operational", "color": "semantic-muted", "layout": "viewport-owned-dock", "density": "high", "era": "terminal", "material": "flat-separator" },
+      "visualThesis": "Quiet dense operator frame with local geometry ownership and explicit state.",
+      "productSignature": "Destination outline plus focus restoration after every workspace mutation.",
+      "screenshot": null
+    },
+    {
+      "id": "instrument-bench",
+      "axes": { "luminance": "layered-dark", "typeFamily": "compact-sans-mono", "color": "status-accented", "layout": "persistent-split-bench", "density": "high", "era": "professional-desktop", "material": "outlined-surface" },
+      "visualThesis": "Persistent instrument bench where split boundaries and active data lanes are legible at a glance.",
+      "productSignature": "Resize rails expose data-density and provenance without changing panel content.",
+      "screenshot": null
+    },
+    {
+      "id": "evidence-console",
+      "axes": { "luminance": "paper-dark", "typeFamily": "readable-mono", "color": "provenance-first", "layout": "evidence-ribbon-dock", "density": "moderate-high", "era": "forensic-console", "material": "subtle-depth" },
+      "visualThesis": "Evidence-first console that gives source, case, sequence, and recovery state equal structural weight.",
+      "productSignature": "Recovery and provenance are first-class workspace regions, not transient toasts.",
+      "screenshot": null
+    }
+  ],
+  "decision": {
+    "status": "pending",
+    "selectedDirectionId": null,
+    "rationale": "Selection requires comparable browser-rendered previews with the same fixture and state coverage."
+  }
+}

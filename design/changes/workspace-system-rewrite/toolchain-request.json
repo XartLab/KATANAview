@@ -1,0 +1,24 @@
+{
+  "schema": "design-pipeline.toolchain-request.v1",
+  "framework": "react",
+  "brief": "Rewrite the KATANAview operational workspace shell so viewport ownership, keyboard/focus behavior, docking and tab composition, responsive status priority, and durable workspace state are explicit contracts rather than side effects of MUI or react-grid-layout. Use accessible headless primitives for ordinary controls and project-owned geometry for the workspace model.",
+  "existing": {
+    "styling": "postcss-only",
+    "uiLibrary": "mui"
+  },
+  "requested": {
+    "styling": "postcss-only",
+    "uiLibrary": "react-aria"
+  },
+  "capabilities": [
+    "accessible-operational-controls",
+    "keyboard-navigation",
+    "focus-restoration",
+    "workspace-docking",
+    "tab-composition",
+    "responsive-layout",
+    "durable-state-migration",
+    "component-playground",
+    "browser-evidence"
+  ]
+}

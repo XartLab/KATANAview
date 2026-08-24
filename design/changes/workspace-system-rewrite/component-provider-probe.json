@@ -1,0 +1,124 @@
+{
+  "framework": "react",
+  "packageFile": "C:\\Users\\Administrator\\orca\\KATANAview\\package.json",
+  "providers": [
+    {
+      "activation": "project-owned",
+      "available": true,
+      "capabilities": [
+        "aria.control-semantics",
+        "focus.management",
+        "keyboard.navigation",
+        "state.loading",
+        "state.empty",
+        "state.error",
+        "state.disabled",
+        "selection.single",
+        "selection.multiple",
+        "data.filtering",
+        "data.sorting",
+        "data.pagination",
+        "data.grid",
+        "disclosure.toggle",
+        "overlay.dialog",
+        "form.validation",
+        "form.submission"
+      ],
+      "frameworks": [
+        "agnostic",
+        "react",
+        "vue",
+        "nuxt",
+        "svelte",
+        "solid"
+      ],
+      "id": "project-dom",
+      "installedPackages": [],
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "label": "Project-owned DOM implementation",
+      "mode": "project-owned",
+      "packages": [],
+      "source": "project-owned",
+      "status": "ready"
+    },
+    {
+      "activation": "candidate",
+      "available": false,
+      "capabilities": [
+        "aria.control-semantics",
+        "focus.management",
+        "keyboard.navigation",
+        "state.loading",
+        "state.empty",
+        "state.error",
+        "state.disabled",
+        "selection.single",
+        "selection.multiple",
+        "data.filtering",
+        "data.sorting",
+        "data.pagination",
+        "data.grid",
+        "disclosure.toggle",
+        "overlay.dialog",
+        "form.validation",
+        "form.submission"
+      ],
+      "frameworks": [
+        "react"
+      ],
+      "id": "react-aria",
+      "installedPackages": [],
+      "interfaces": [
+        "hook",
+        "component"
+      ],
+      "label": "React Aria",
+      "mode": "project-pinned-adapter",
+      "packages": [
+        "react-aria",
+        "react-aria-components"
+      ],
+      "source": "https://github.com/adobe/react-spectrum",
+      "status": "ready"
+    },
+    {
+      "activation": "candidate",
+      "available": false,
+      "capabilities": [
+        "aria.control-semantics",
+        "focus.management",
+        "keyboard.navigation",
+        "state.disabled",
+        "selection.single",
+        "selection.multiple",
+        "disclosure.toggle",
+        "overlay.dialog",
+        "form.validation"
+      ],
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte",
+        "solid"
+      ],
+      "id": "ark-ui",
+      "installedPackages": [],
+      "interfaces": [
+        "headless-component",
+        "state-machine"
+      ],
+      "label": "Ark UI",
+      "mode": "project-pinned-adapter",
+      "packages": [
+        "@ark-ui/react"
+      ],
+      "source": "https://github.com/chakra-ui/ark",
+      "status": "ready"
+    }
+  ],
+  "schema": "design-pipeline.component-provider-probe.v1",
+  "status": "ready"
+}

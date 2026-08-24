@@ -1,0 +1,28 @@
+{
+  "schema": "design-pipeline.component-resolution-request.v1",
+  "framework": "react",
+  "brief": "Accessible operational workspace controls and data surfaces: command input, workspace and panel tab selection, keyboard and focus management, disabled/loading/empty/error states, data grids, disclosure controls, dialogs, validation, and submission. Workspace geometry, docking, split, resize, persistence, and migration remain project-owned domain behavior.",
+  "capabilities": [
+    "aria.control-semantics",
+    "focus.management",
+    "keyboard.navigation",
+    "state.loading",
+    "state.empty",
+    "state.error",
+    "state.disabled",
+    "selection.single",
+    "selection.multiple",
+    "data.filtering",
+    "data.sorting",
+    "data.pagination",
+    "data.grid",
+    "disclosure.toggle",
+    "overlay.dialog",
+    "form.validation",
+    "form.submission"
+  ],
+  "preferredProviders": [
+    "react-aria",
+    "project-dom"
+  ]
+}

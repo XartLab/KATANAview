@@ -1,0 +1,113 @@
+{
+  "bindingPlanHash": "85ef5409e290adaaeb241c562da6c3548e797e35d1445fc73fcb6b7112765e80",
+  "constraints": [
+    "reuse requires explicit project capability declarations",
+    "adopt never installs a package"
+  ],
+  "decisions": [
+    {
+      "action": "custom",
+      "capability": "aria.control-semantics",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "data.filtering",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "data.grid",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "data.pagination",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "data.sorting",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "disclosure.toggle",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "focus.management",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "form.submission",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "form.validation",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "keyboard.navigation",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "overlay.dialog",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "selection.multiple",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "selection.single",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "state.disabled",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "state.empty",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "state.error",
+      "component": null,
+      "provider": "project-dom"
+    },
+    {
+      "action": "custom",
+      "capability": "state.loading",
+      "component": null,
+      "provider": "project-dom"
+    }
+  ],
+  "schema": "design-pipeline.component-binding-decision.v1",
+  "status": "ready"
+}

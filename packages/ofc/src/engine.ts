@@ -26,6 +26,7 @@ export class OrderflowChartEngine {
   private ctx: CanvasRenderingContext2D | null = null
   private raf = 0
   private dirty = false
+  private attached = false
 
   private opts: OfcOptions
   private telemetry: TelemetrySink
@@ -75,8 +76,10 @@ export class OrderflowChartEngine {
   }
 
   attach(canvas: HTMLCanvasElement) {
+    if (this.attached) this.detach()
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')
+    this.attached = true
     canvas.addEventListener('wheel', this.onWheel, { passive: false })
     canvas.addEventListener('mousemove', this.onMove)
     canvas.addEventListener('mouseleave', this.onLeave)
@@ -87,6 +90,8 @@ export class OrderflowChartEngine {
   }
 
   detach() {
+    if (!this.attached && !this.canvas) return
+    this.attached = false
     const c = this.canvas
     if (c) {
       c.removeEventListener('wheel', this.onWheel)
@@ -97,6 +102,7 @@ export class OrderflowChartEngine {
     }
     window.removeEventListener('mouseup', this.onUp)
     cancelAnimationFrame(this.raf)
+    this.raf = 0
     this.canvas = null
     this.ctx = null
     this.telemetry.clear(this.rendererId)
@@ -220,21 +226,22 @@ export class OrderflowChartEngine {
     this.invalidate()
   }
 
-  /* ---------- 渲染 ---------- */
-
   private invalidate() {
     this.dirty = true
   }
 
   private loop = () => {
+    if (!this.attached || !this.canvas || !this.ctx) {
+      this.raf = 0
+      return
+    }
     this.fpsEstimator.sample()
-    if (this.dirty && this.canvas && this.ctx) {
+    if (this.dirty) {
       this.dirty = false
       const start = performance.now()
       this.draw()
       this.lastDrawMs = performance.now() - start
       // 一帧预算 ~16.7ms（60fps）；超预算计为一次掉帧，供 DebugPanel 展示累计值
-      // （验收标准"5min FPS P95>50"用这个累计量佐证，不靠"看起来流畅"的主观判断）。
       if (this.lastDrawMs > 16.7) this.droppedFrames += 1
       this.telemetry.report(this.rendererId, this.opts.telemetryLabel, this.getDebugStats(), this.fpsEstimator.fps())
     }

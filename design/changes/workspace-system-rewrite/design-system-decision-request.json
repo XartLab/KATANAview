@@ -1,0 +1,13 @@
+{
+  "schema": "design-pipeline.design-system-decision-request.v1",
+  "version": "1",
+  "mode": "custom",
+  "project": {
+    "designMd": "DESIGN.md",
+    "react": "19.0.0",
+    "reactDom": "19.0.0"
+  },
+  "customId": "katanaview-dense-evidence-cockpit",
+  "frontendStackDecisionPath": "design/changes/workspace-system-rewrite/frontend-stack-decision.json",
+  "capabilityInventoryPath": "design/changes/workspace-system-rewrite/design-system-capability-inventory.json"
+}

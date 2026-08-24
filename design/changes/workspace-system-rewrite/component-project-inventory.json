@@ -1,0 +1,604 @@
+{
+  "components": [
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/ai-analysis.tsx",
+      "framework": "react",
+      "id": "ai-analysis",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/alerts.tsx",
+      "framework": "react",
+      "id": "alerts",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/backtest.tsx",
+      "framework": "react",
+      "id": "backtest",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/box-plot.tsx",
+      "framework": "react",
+      "id": "box-plot",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/bubble-chart.tsx",
+      "framework": "react",
+      "id": "bubble-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/candlestick-gallery.tsx",
+      "framework": "react",
+      "id": "candlestick-gallery",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/command-bar.tsx",
+      "framework": "react",
+      "id": "command-bar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/comparison-bars.tsx",
+      "framework": "react",
+      "id": "comparison-bars",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/correlation.tsx",
+      "framework": "react",
+      "id": "correlation",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/dashboard.tsx",
+      "framework": "react",
+      "id": "dashboard",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/settings/data-management-advanced.tsx",
+      "framework": "react",
+      "id": "data-management-advanced",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/settings/data-management-flows.tsx",
+      "framework": "react",
+      "id": "data-management-flows",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/settings/data-management-page.tsx",
+      "framework": "react",
+      "id": "data-management-page",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/settings/data-management-primitives.tsx",
+      "framework": "react",
+      "id": "data-management-primitives",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/distribution-histogram.tsx",
+      "framework": "react",
+      "id": "distribution-histogram",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/dividends.tsx",
+      "framework": "react",
+      "id": "dividends",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/equity-curve.tsx",
+      "framework": "react",
+      "id": "equity-curve",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/error-boundary.tsx",
+      "framework": "react",
+      "id": "error-boundary",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/event-calendar.tsx",
+      "framework": "react",
+      "id": "event-calendar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/evidence-compact.tsx",
+      "framework": "react",
+      "id": "evidence-compact",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/financials.tsx",
+      "framework": "react",
+      "id": "financials",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/flow-summary.tsx",
+      "framework": "react",
+      "id": "flow-summary",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/footprint.tsx",
+      "framework": "react",
+      "id": "footprint",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/fundamental-metrics.tsx",
+      "framework": "react",
+      "id": "fundamental-metrics",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/fx-monitor.tsx",
+      "framework": "react",
+      "id": "fx-monitor",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/gauge-dial.tsx",
+      "framework": "react",
+      "id": "gauge-dial",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/heatmap.tsx",
+      "framework": "react",
+      "id": "heatmap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/heatmap-grid.tsx",
+      "framework": "react",
+      "id": "heatmap-grid",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/hotkey-center.tsx",
+      "framework": "react",
+      "id": "hotkey-center",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/indicator-settings-panel.tsx",
+      "framework": "react",
+      "id": "indicator-settings-panel",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/intel-timeline.tsx",
+      "framework": "react",
+      "id": "intel-timeline",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/journal.tsx",
+      "framework": "react",
+      "id": "journal",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/lab.tsx",
+      "framework": "react",
+      "id": "lab",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/lab-surface.tsx",
+      "framework": "react",
+      "id": "lab-surface",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/liquidity-heatmap.tsx",
+      "framework": "react",
+      "id": "liquidity-heatmap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/market-case-ribbon.tsx",
+      "framework": "react",
+      "id": "market-case-ribbon",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/metric-cards.tsx",
+      "framework": "react",
+      "id": "metric-cards",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/monthly-heatmap.tsx",
+      "framework": "react",
+      "id": "monthly-heatmap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/news-feed.tsx",
+      "framework": "react",
+      "id": "news-feed",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/option-chain.tsx",
+      "framework": "react",
+      "id": "option-chain",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/options-analytics.tsx",
+      "framework": "react",
+      "id": "options-analytics",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/order-book.tsx",
+      "framework": "react",
+      "id": "order-book",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/orderflow-chart.tsx",
+      "framework": "react",
+      "id": "orderflow-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/orderflow-debug.tsx",
+      "framework": "react",
+      "id": "orderflow-debug",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-container.tsx",
+      "framework": "react",
+      "id": "panel-container",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-registry.tsx",
+      "framework": "react",
+      "id": "panel-registry",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-shell.tsx",
+      "framework": "react",
+      "id": "panel-shell",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-toggle-menu.tsx",
+      "framework": "react",
+      "id": "panel-toggle-menu",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/portfolio-analytics.tsx",
+      "framework": "react",
+      "id": "portfolio-analytics",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/positions-orders.tsx",
+      "framework": "react",
+      "id": "positions-orders",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/prediction-markets.tsx",
+      "framework": "react",
+      "id": "prediction-markets",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/price-chart.tsx",
+      "framework": "react",
+      "id": "price-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/radar-scorecard.tsx",
+      "framework": "react",
+      "id": "radar-scorecard",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/replay-control-bar.tsx",
+      "framework": "react",
+      "id": "replay-control-bar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/rrg-quadrant.tsx",
+      "framework": "react",
+      "id": "rrg-quadrant",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/scatter-plot.tsx",
+      "framework": "react",
+      "id": "scatter-plot",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/scorecard-grid.tsx",
+      "framework": "react",
+      "id": "scorecard-grid",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/screener.tsx",
+      "framework": "react",
+      "id": "screener",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/sector-rotation.tsx",
+      "framework": "react",
+      "id": "sector-rotation",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/sector-treemap.tsx",
+      "framework": "react",
+      "id": "sector-treemap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/sentiment.tsx",
+      "framework": "react",
+      "id": "sentiment",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/settings-drawer.tsx",
+      "framework": "react",
+      "id": "settings-drawer",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/shareholding.tsx",
+      "framework": "react",
+      "id": "shareholding",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/source-status-bar.tsx",
+      "framework": "react",
+      "id": "source-status-bar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/stacked-area-chart.tsx",
+      "framework": "react",
+      "id": "stacked-area-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/strategy-comparison.tsx",
+      "framework": "react",
+      "id": "strategy-comparison",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/strategy-definition.tsx",
+      "framework": "react",
+      "id": "strategy-definition",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/stress-test.tsx",
+      "framework": "react",
+      "id": "stress-test",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/tape.tsx",
+      "framework": "react",
+      "id": "tape",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/terminal.tsx",
+      "framework": "react",
+      "id": "terminal",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/theme.tsx",
+      "framework": "react",
+      "id": "theme",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/theme-selector.tsx",
+      "framework": "react",
+      "id": "theme-selector",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/ticker-tape.tsx",
+      "framework": "react",
+      "id": "ticker-tape",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/trade-blotter.tsx",
+      "framework": "react",
+      "id": "trade-blotter",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/trade-ticket.tsx",
+      "framework": "react",
+      "id": "trade-ticket",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/tv-terminal.tsx",
+      "framework": "react",
+      "id": "tv-terminal",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/tv-terminal.test.tsx",
+      "framework": "react",
+      "id": "tv-terminal.test",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-maemfe.tsx",
+      "framework": "react",
+      "id": "vbt-maemfe",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-monthly.tsx",
+      "framework": "react",
+      "id": "vbt-monthly",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-sweep.tsx",
+      "framework": "react",
+      "id": "vbt-sweep",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-tearsheet.tsx",
+      "framework": "react",
+      "id": "vbt-tearsheet",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/viz-gallery.tsx",
+      "framework": "react",
+      "id": "viz-gallery",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/watchlist.tsx",
+      "framework": "react",
+      "id": "watchlist",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/web-embed.tsx",
+      "framework": "react",
+      "id": "web-embed",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/workspace-tabs.tsx",
+      "framework": "react",
+      "id": "workspace-tabs",
+      "provenance": "unverified"
+    }
+  ],
+  "declarationFile": null,
+  "framework": "react",
+  "projectRoot": "C:\\Users\\Administrator\\orca\\KATANAview",
+  "schema": "design-pipeline.component-inventory.v1",
+  "status": "ready"
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "katanaview.product-capability-dictionary.v1",
+  "status": "draft",
+  "changeId": "workspace-system-rewrite",
+  "principle": "A surface is valid only when it serves a user job and has a complete behavior/evidence trace.",
+  "users": [
+    {"id":"operator","name":"市场操作员","jobs":["restore-work","scan-market","monitor-symbol","inspect-orderflow","replay-sequence"]},
+    {"id":"researcher","name":"研究者","jobs":["investigate-security","compare-evidence","save-research-view"]},
+    {"id":"quant","name":"量化研究者","jobs":["run-backtest","compare-strategies","inspect-risk"]},
+    {"id":"risk","name":"风险用户","jobs":["inspect-exposure","stress-portfolio","review-paper-intent"]}
+  ],
+  "jobs": [
+    {"id":"restore-work","surface":"workspace","entry":"native-client-start","outcome":"恢复工作区、主题、Tab Stack、品种上下文且不丢焦点"},
+    {"id":"scan-market","surface":"mkt","entry":"workspace","outcome":"在一屏内扫描 Watchlist、Chart、DOM、Tape 和来源状态"},
+    {"id":"monitor-symbol","surface":"mkt","entry":"watchlist-or-go","outcome":"选择标的只更新对应 Link Group 并保持布局/viewport"},
+    {"id":"inspect-orderflow","surface":"desk","entry":"market-workspace","outcome":"同步查看 Footprint、Liquidity、DOM、Tape 并识别状态"},
+    {"id":"replay-sequence","surface":"desk","entry":"replay-control","outcome":"按共享 seq/clock 回放且交易无副作用"},
+    {"id":"investigate-security","surface":"research","entry":"security-hub","outcome":"从行情、财报、新闻和估值形成可追溯结论"},
+    {"id":"run-backtest","surface":"lab","entry":"strategy-lab","outcome":"运行回测并区分真实、fixture、样本内外和服务不可用"},
+    {"id":"review-paper-intent","surface":"risk","entry":"dom-or-order","outcome":"RiskGate 明确拒绝且无副作用"}
+  ],
+  "capabilities": [
+    {"id":"workspace.viewport-ownership","jobs":["restore-work","scan-market"],"owner":"workspace-runtime","surfaces":["workspace"]},
+    {"id":"workspace.tab-stack","jobs":["restore-work","inspect-orderflow"],"owner":"workspace-runtime","surfaces":["workspace","desk"]},
+    {"id":"workspace.split-resize-dock","jobs":["restore-work","scan-market"],"owner":"workspace-runtime","surfaces":["workspace"]},
+    {"id":"market.link-group-routing","jobs":["monitor-symbol"],"owner":"katana-domain","surfaces":["mkt","desk"]},
+    {"id":"market.shared-hot-data","jobs":["monitor-symbol","inspect-orderflow","replay-sequence"],"owner":"kd-feed","surfaces":["mkt","desk"]},
+    {"id":"evidence.provenance-status","jobs":["scan-market","inspect-orderflow","investigate-security","run-backtest"],"owner":"katana-data","surfaces":["mkt","desk","research","lab"]},
+    {"id":"risk.paper-reject","jobs":["review-paper-intent"],"owner":"RiskGate","surfaces":["risk","desk"]}
+  ],
+  "traceabilityRules": [
+    "Every surface must reference at least one job.",
+    "Every capability must reference a job, owner, surface, state contract, test, and evidence artifact before release.",
+    "A component or page without a job is inventory-only and cannot be marked product-ready.",
+    "A passing component test cannot close a missing user-workflow trace."
+  ],
+  "missingForGate": [
+    "user-job-to-surface completeness report",
+    "capability-to-test-and-evidence crosswalk",
+    "page responsibility map",
+    "workflow-level acceptance scenarios"
+  ]
+}

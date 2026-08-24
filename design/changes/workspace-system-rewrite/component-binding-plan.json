@@ -1,0 +1,219 @@
+{
+  "bindingPlanHash": "85ef5409e290adaaeb241c562da6c3548e797e35d1445fc73fcb6b7112765e80",
+  "bindings": [
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "aria.control-semantics",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "data.filtering",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "data.grid",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "data.pagination",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "data.sorting",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "disclosure.toggle",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "focus.management",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "form.submission",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "form.validation",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "keyboard.navigation",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "overlay.dialog",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "selection.multiple",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "selection.single",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "state.disabled",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "state.empty",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "state.error",
+      "provider": "project-dom"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "binding": "project-component",
+      "capability": "state.loading",
+      "provider": "project-dom"
+    }
+  ],
+  "constraints": [
+    "binding planning never generates source or installs packages"
+  ],
+  "framework": "react",
+  "generatedFiles": [],
+  "inventoryComponents": [
+    "ai-analysis",
+    "alerts",
+    "backtest",
+    "box-plot",
+    "bubble-chart",
+    "candlestick-gallery",
+    "command-bar",
+    "comparison-bars",
+    "correlation",
+    "dashboard",
+    "data-management-advanced",
+    "data-management-flows",
+    "data-management-page",
+    "data-management-primitives",
+    "distribution-histogram",
+    "dividends",
+    "equity-curve",
+    "error-boundary",
+    "event-calendar",
+    "evidence-compact",
+    "financials",
+    "flow-summary",
+    "footprint",
+    "fundamental-metrics",
+    "fx-monitor",
+    "gauge-dial",
+    "heatmap",
+    "heatmap-grid",
+    "hotkey-center",
+    "indicator-settings-panel",
+    "intel-timeline",
+    "journal",
+    "lab",
+    "lab-surface",
+    "liquidity-heatmap",
+    "market-case-ribbon",
+    "metric-cards",
+    "monthly-heatmap",
+    "news-feed",
+    "option-chain",
+    "options-analytics",
+    "order-book",
+    "orderflow-chart",
+    "orderflow-debug",
+    "panel-container",
+    "panel-registry",
+    "panel-shell",
+    "panel-toggle-menu",
+    "portfolio-analytics",
+    "positions-orders",
+    "prediction-markets",
+    "price-chart",
+    "radar-scorecard",
+    "replay-control-bar",
+    "rrg-quadrant",
+    "scatter-plot",
+    "scorecard-grid",
+    "screener",
+    "sector-rotation",
+    "sector-treemap",
+    "sentiment",
+    "settings-drawer",
+    "shareholding",
+    "source-status-bar",
+    "stacked-area-chart",
+    "strategy-comparison",
+    "strategy-definition",
+    "stress-test",
+    "tape",
+    "terminal",
+    "theme",
+    "theme-selector",
+    "ticker-tape",
+    "trade-blotter",
+    "trade-ticket",
+    "tv-terminal",
+    "tv-terminal.test",
+    "vbt-maemfe",
+    "vbt-monthly",
+    "vbt-sweep",
+    "vbt-tearsheet",
+    "viz-gallery",
+    "watchlist",
+    "web-embed",
+    "workspace-tabs"
+  ],
+  "resolutionHash": "5276bee315b6c1fabb3c418c6012fd23b78b354bce5561d515ec1a40f3c471f8",
+  "schema": "design-pipeline.component-binding-plan.v1",
+  "status": "ready"
+}
