@@ -1,0 +1,101 @@
+{
+  "schema": "katanaview.design-pipeline-component-run.v1",
+  "cli": {
+    "path": "C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs",
+    "sha256": "a64731af352a94378b0be993b15dc59429231e62fbe49e1e30878be99399dc70"
+  },
+  "workingDirectory": "C:/Users/Administrator/orca/KATANAview",
+  "inputAuthority": [
+    {"path":"_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/prd.md","sha256":"919ae8a71f600238f0f75504ecd46f794881a3130b02078975fcceb89d6fe550","capturedAt":"2026-08-23T19:28:58.406Z","role":"consumed PRD snapshot at correction capture; mutable review document may change after capture"},
+    {"path":"_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/capability-parity-matrix.json","sha256":"1864249b7eb8fd75107f9efbab8846dbe37470990a29da9f03de62f8b78aeb5e"},
+    {"path":"_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/inputs/upstream-capability-inventory.md","sha256":"5b647c35b05a6298ebc6342db22707778dd72564f052f50a94e4c28532ea21d5"},
+    {"path":"_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/inputs/migration-gap-and-gates.md","sha256":"90888265f541ba7690e89750a73f38dec359b3a805a961b3e32b48d38d1c648e"},
+    {"path":"C:/Users/Administrator/.agents/skills/design-pipeline/references/component-capabilities.md","sha256":"e6868f1ac4c2da25748a08c5852d9117984ea88b1ba4850782f9acdab3d7dba6"},
+    {"path":"C:/Users/Administrator/.agents/skills/design-pipeline/references/component-capabilities.json","sha256":"3dc6cb95ca78529f21aaccf26a947c68ca025125680b9e96a10ca1dbd0f61837"}
+  ],
+  "queries": {
+    "designSystem": "OpenTerminalUI to KATANAview native GPUI operate-mode terminal workstation: app shell, side navigation, command palette, breadcrumbs, tabs, data tables, pagination, loading states, progress, toggles, date picker; watchlists, charts, order book DOM tape, query builder screener, research, portfolio risk PAPER preview, backtests model lab, F&O, macro calendar, AI research, plugins, settings, alerts, ops audit compliance; keyboard focus ARIA; empty error partial stale permission-denied offline recovery",
+    "component": "accessible ARIA control semantics; focus management; keyboard navigation; loading state; empty state; error state; disabled state; single selection; multiple selection; filtering; sorting; pagination; data grid and data table; disclosure expand collapse accordion; dialog and modal; form validation; form submission; partial state; stale state; permission-denied state; offline state; retry and recovery"
+  },
+  "runs": [
+    {
+      "name": "design-system-decompose",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs design-system decompose --query \"OpenTerminalUI to KATANAview native GPUI operate-mode terminal workstation: app shell, side navigation, command palette, breadcrumbs, tabs, data tables, pagination, loading states, progress, toggles, date picker; watchlists, charts, order book DOM tape, query builder screener, research, portfolio risk PAPER preview, backtests model lab, F&O, macro calendar, AI research, plugins, settings, alerts, ops audit compliance; keyboard focus ARIA; empty error partial stale permission-denied offline recovery\" --write --output design/changes/openterminalui-product-migration/component-routing/design-system-capability-inventory.json --json",
+      "exitCode": 0,
+      "status": "valid",
+      "output": {"path":"design-system-capability-inventory.json","sha256":"c5a256d883bbcd42ec3f93d10a9293f7500b65e7d9198e828e812c550404fdb6"}
+    },
+    {
+      "name": "design-system-route-web-reference",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs design-system route --query \"OpenTerminalUI to KATANAview native GPUI operate-mode terminal workstation: app shell, side navigation, command palette, breadcrumbs, tabs, data tables, pagination, loading states, progress, toggles, date picker; watchlists, charts, order book DOM tape, query builder screener, research, portfolio risk PAPER preview, backtests model lab, F&O, macro calendar, AI research, plugins, settings, alerts, ops audit compliance; keyboard focus ARIA; empty error partial stale permission-denied offline recovery\" --platform web --write --output design/changes/openterminalui-product-migration/component-routing/design-system-reference-routes.json --json",
+      "exitCode": 0,
+      "status": "review",
+      "output": {"path":"design-system-reference-routes.json","sha256":"31821ed9336bf57194f6b16fa4df75b15f2f5ac8986a7fd16cfa96eb79033549"},
+      "constraint": "Reference knowledge only; not a GPUI runtime recommendation."
+    },
+    {
+      "name": "design-system-route-native-target",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs design-system route --query \"OpenTerminalUI to KATANAview native GPUI operate-mode terminal workstation: app shell, side navigation, command palette, breadcrumbs, tabs, data tables, pagination, loading states, progress, toggles, date picker; watchlists, charts, order book DOM tape, query builder screener, research, portfolio risk PAPER preview, backtests model lab, F&O, macro calendar, AI research, plugins, settings, alerts, ops audit compliance; keyboard focus ARIA; empty error partial stale permission-denied offline recovery\" --platform native-desktop --json",
+      "exitCode": 1,
+      "status": "unsupported",
+      "error": {"code":"CONTRACT_INVALID","message":"component route: platform native-desktop is not supported"}
+    },
+    {
+      "name": "component-decompose",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component decompose --query \"accessible ARIA control semantics; focus management; keyboard navigation; loading state; empty state; error state; disabled state; single selection; multiple selection; filtering; sorting; pagination; data grid and data table; disclosure expand collapse accordion; dialog and modal; form validation; form submission; partial state; stale state; permission-denied state; offline state; retry and recovery\" --write --output design/changes/openterminalui-product-migration/component-routing/component-capability-ir.json --json",
+      "exitCode": 0,
+      "status": "ready",
+      "output": {"path":"component-capability-ir.json","sha256":"3f6bf2ad8081f029aeecb2790bfa63d648688ff735baa8a7a58f9ee598dedd9f"}
+    },
+    {
+      "name": "component-providers",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component providers --root C:/Users/Administrator/orca/KATANAview --framework agnostic --write --output design/changes/openterminalui-product-migration/component-routing/component-provider-probe.json --json",
+      "exitCode": 0,
+      "status": "ready",
+      "output": {"path":"component-provider-probe.json","sha256":"4da8380d39e6d3539e2d1d08b6976b1193ca2ec2fb7cdd03ea68fb88259600dd"}
+    },
+    {
+      "name": "component-resolve",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component resolve --root C:/Users/Administrator/orca/KATANAview --artifact design/changes/openterminalui-product-migration/component-routing/component-resolution-request.json --write --output design/changes/openterminalui-product-migration/component-routing/component-resolution.json --json",
+      "exitCode": 0,
+      "status": "ready",
+      "input": {"path":"component-resolution-request.json","sha256":"ad8287e123a4ba6f9064bf40b7a18b65832fb1bd2a092f508b0269e817118457"},
+      "output": {"path":"component-resolution.json","sha256":"0992079203d4c906c1c679816e1dfa8b5e1aaa2b96c221202b124261f9596ce3"}
+    },
+    {
+      "name": "component-inventory",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component inventory --root C:/Users/Administrator/orca/KATANAview --framework agnostic --write --output design/changes/openterminalui-product-migration/component-routing/component-project-inventory.json --json",
+      "exitCode": 0,
+      "status": "ready",
+      "output": {"path":"component-project-inventory.json","sha256":"a99ec37b6b8e272babb5e43b0df21e94568b783085e5af2b5c5fb6b7533e9cee","componentCount":90,"missingFiles":0}
+    },
+    {
+      "name": "component-bind",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component bind --root C:/Users/Administrator/orca/KATANAview --artifact design/changes/openterminalui-product-migration/component-routing/component-resolution.json --inventory design/changes/openterminalui-product-migration/component-routing/component-project-inventory.json --write --output design/changes/openterminalui-product-migration/component-routing/component-binding-plan.json --json",
+      "exitCode": 0,
+      "status": "ready",
+      "inputs": [{"path":"component-resolution.json","sha256":"0992079203d4c906c1c679816e1dfa8b5e1aaa2b96c221202b124261f9596ce3"},{"path":"component-project-inventory.json","sha256":"a99ec37b6b8e272babb5e43b0df21e94568b783085e5af2b5c5fb6b7533e9cee"}],
+      "output": {"path":"component-binding-plan.json","sha256":"711f4ac76271a12af8c5fd8f3455be4ace0bd2e9543cae5327917357531beac5"}
+    },
+    {
+      "name": "component-decide",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component decide --root C:/Users/Administrator/orca/KATANAview --artifact design/changes/openterminalui-product-migration/component-routing/component-binding-plan.json --inventory design/changes/openterminalui-product-migration/component-routing/component-project-inventory.json --write --output design/changes/openterminalui-product-migration/component-routing/component-binding-decision.json --json",
+      "exitCode": 0,
+      "status": "ready",
+      "inputs": [{"path":"component-binding-plan.json","sha256":"711f4ac76271a12af8c5fd8f3455be4ace0bd2e9543cae5327917357531beac5"},{"path":"component-project-inventory.json","sha256":"a99ec37b6b8e272babb5e43b0df21e94568b783085e5af2b5c5fb6b7533e9cee"}],
+      "output": {"path":"component-binding-decision.json","sha256":"56f6adfed99d04a38ad696fd33bbadda06ab7285c4210bc1e787dbbad0b9c6c6"}
+    },
+    {
+      "name": "component-verify",
+      "command": "node C:/Users/Administrator/.agents/skills/design-pipeline/scripts/designer-pipeline.cjs component verify --root C:/Users/Administrator/orca/KATANAview --artifact design/changes/openterminalui-product-migration/component-routing/component-resolution.json --receipt design/changes/openterminalui-product-migration/component-routing/component-verification-receipt.json --write --output design/changes/openterminalui-product-migration/component-routing/component-verification.json --json",
+      "exitCode": 2,
+      "status": "blocked",
+      "inputs": [{"path":"component-resolution.json","sha256":"0992079203d4c906c1c679816e1dfa8b5e1aaa2b96c221202b124261f9596ce3"},{"path":"component-verification-receipt.json","sha256":"1aedc911e4b3dc85b83b55410a707a1f8fb605c0c0d963a815a8eb89ce7c12b7"}],
+      "output": {"path":"component-verification.json","sha256":"efaecc4592ad3ae7dd30120bc201268ae0f4af30dbb0d76da4091eeac1d2642d"},
+      "evidencePolicy": "No browser or interaction evidence was fabricated; all required checks are explicitly missing."
+    }
+  ],
+  "derivedArtifacts": [
+    {"path":"component-ownership-map.json","sha256":"f278996a062297741988ea787009d00d295b2179effc6e5bcd54f224ec644039","role":"framework-neutral complete-migration ownership and unsupported-extension map"}
+  ]
+}

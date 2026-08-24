@@ -1,0 +1,46 @@
+{
+  "schema": "katanaview.tradingview-dom-state-evidence.v1",
+  "sourceUrl": "https://cn.tradingview.com/chart/?theme=dark",
+  "accessed": "2026-08-24",
+  "viewport": { "width": 1440, "height": 1000 },
+  "geometry": {
+    "topToolbarHeight": 38,
+    "leftRailWidth": 52,
+    "rightRailWidth": 44,
+    "rightPanelStartX": 1090,
+    "canvasStarts": [52, 38]
+  },
+  "typography": {
+    "family": "-apple-system, BlinkMacSystemFont, Trebuchet MS, Roboto, Ubuntu, sans-serif",
+    "dominant": [
+      { "size": 14, "weight": 400, "lineHeight": 18 },
+      { "size": 13, "weight": 400, "lineHeight": 18 },
+      { "size": 13, "weight": 600, "lineHeight": 18 },
+      { "size": 12, "weight": 400, "lineHeight": 16 },
+      { "size": 11, "weight": 400, "lineHeight": 16, "letterSpacing": 0.4 },
+      { "size": 16, "weight": 600, "lineHeight": 24 }
+    ],
+    "posture": "system sans for chrome and dense tables; tabular figures where data requires; not all-monospace"
+  },
+  "states": {
+    "normal": { "background": "transparent", "foreground": "#dbdbdb" },
+    "selected": { "background": "transparent", "foreground": "#dbdbdb", "indicator": "icon/text/pressed state" },
+    "hover": { "hostBackground": "transparent", "beforeLayer": "#2e2e2e" },
+    "popup": { "background": "#1f1f1f" },
+    "subduedActive": { "background": "transparent", "foreground": "#8c8c8c" },
+    "divider": { "color": "#2e2e2e to #4a4a4a", "width": 1 }
+  },
+  "colors": {
+    "base": "#0f0f0f",
+    "popup": "#1f1f1f",
+    "hover": "#2e2e2e",
+    "hoverStrong": "#3d3d3d",
+    "primaryText": "#dbdbdb",
+    "secondaryText": "#8c8c8c",
+    "disabledText": "#636363",
+    "positive": "#22ab94",
+    "negative": "#f23645"
+  },
+  "evidence": ["reference-1440x1000.webp"],
+  "limitations": ["Sampled public unauthenticated AAPL dark-chart state; proprietary complete token table unavailable."]
+}

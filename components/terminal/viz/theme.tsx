@@ -8,11 +8,13 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 export type VizTheme = {
-  /** CN 约定：红涨 */
+  /** Rising / positive */
   up: string
-  /** CN 约定：绿跌 */
+  /** Falling / negative */
   down: string
+  /** Primary data-series accent */
   primary: string
+  /** Secondary data-series accent */
   accent: string
   text: string
   grid: string
@@ -22,20 +24,18 @@ export type VizTheme = {
   onSurface: string
 }
 
-// 兜底色对齐默认加载主题（globals.css :root = Bloomberg 惯例 涨绿跌红），
-// 与 lib/terminal-theme.ts THEME_FALLBACK / engine.ts / *-adapter 的兜底方向统一，
-// 避免 SSR/水合前闪一帧反向色。最终呈现色恒由 cssVar('--term-up'/'--term-down') 覆盖。
+// SSR / 水合首帧使用中性无蓝兜底；挂载后读取实际主题与数据系列变量。
 const FALLBACK: VizTheme = {
-  up: '#26a69a',
-  down: '#ef5350',
-  primary: '#2962ff',
-  accent: '#5b9cff',
-  text: '#9598a1',
-  grid: '#2a2e39',
-  surface: '#1e222d',
-  border: '#2a2e39',
-  muted: '#9598a1',
-  onSurface: '#d1d4dc',
+  up: '#22ab94',
+  down: '#f23645',
+  primary: '#b388ff',
+  accent: '#ff9f43',
+  text: '#8c8c8c',
+  grid: '#2e2e2e',
+  surface: '#1d1d1d',
+  border: '#2e2e2e',
+  muted: '#8c8c8c',
+  onSurface: '#dbdbdb',
 }
 
 function cssVar(name: string): string {
@@ -46,8 +46,9 @@ export function readVizTheme(): VizTheme {
   return {
     up: cssVar('--term-up') || FALLBACK.up,
     down: cssVar('--term-down') || FALLBACK.down,
-    primary: cssVar('--md-sys-color-primary') || FALLBACK.primary,
-    accent: cssVar('--md-sys-color-tertiary') || FALLBACK.accent,
+    primary: cssVar('--term-series-accent') || cssVar('--md-sys-color-primary') || FALLBACK.primary,
+    accent:
+      cssVar('--term-series-secondary') || cssVar('--md-sys-color-tertiary') || FALLBACK.accent,
     text: cssVar('--term-chart-text') || FALLBACK.text,
     grid: cssVar('--term-chart-grid') || FALLBACK.grid,
     surface: cssVar('--md-sys-color-surface-container') || FALLBACK.surface,

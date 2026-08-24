@@ -1,0 +1,27 @@
+{
+  "schema": "design-pipeline.component-resolution-request.v1",
+  "framework": "agnostic",
+  "brief": "KATANAview Rust GPUI target-owned components must provide framework-neutral accessible terminal behavior. Resolve ARIA/control semantics, focus management, keyboard navigation, loading, empty, error, disabled, single and multiple selection, filtering, sorting, pagination, data grid, disclosure, dialog, form validation, and form submission before any provider choice. React, Vue, Nuxt, Svelte, and Solid providers are reference knowledge only and are not runtime dependencies.",
+  "capabilities": [
+    "aria.control-semantics",
+    "focus.management",
+    "keyboard.navigation",
+    "state.loading",
+    "state.empty",
+    "state.error",
+    "state.disabled",
+    "selection.single",
+    "selection.multiple",
+    "data.filtering",
+    "data.sorting",
+    "data.pagination",
+    "data.grid",
+    "disclosure.toggle",
+    "overlay.dialog",
+    "form.validation",
+    "form.submission"
+  ],
+  "preferredProviders": [
+    "project-dom"
+  ]
+}

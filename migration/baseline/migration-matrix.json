@@ -1,0 +1,71 @@
+{
+  "target_schema": "katana.workspace.v1",
+  "target_type": "katana_domain::Workspace",
+  "source_path": "components/terminal/workspace-migration.ts",
+  "rows": [
+    {
+      "source_version": "v0",
+      "storage_keys": ["terminal-panels-v2", "terminal-layout-v2"],
+      "shape": "single workspace with panels [{id,type}] and a separate RGL layout",
+      "mapping": {
+        "id": "ws-legacy",
+        "name": "Live Market",
+        "panels": "panels[].id/type -> PanelInstance; containerId=id; group=A; config={}",
+        "containers": "one container per panel; id and layout i reuse panel id",
+        "layout": "terminal-layout-v2 unchanged",
+        "universe": "all",
+        "groupQuotes": "all four groups use selected symbol fallback"
+      },
+      "expected_degradation": "missing panel or layout payload yields default workspace; no startup failure"
+    },
+    {
+      "source_version": "v1",
+      "storage_keys": ["terminal-workspaces-v1"],
+      "shape": "workspace array; panels [{id,type}] without containerId/group/config or containers",
+      "mapping": {
+        "panels": "components/terminal/workspace-migration.ts:migrateWorkspaceV1ToV2",
+        "containers": "one single-tab container per legacy panel",
+        "layout": "RGL coordinates remain unchanged; old panel id remains layout i",
+        "universe": "preserve when present, otherwise all",
+        "caseId": "preserve when present",
+        "groupQuotes": "all four groups use selected symbol fallback"
+      },
+      "expected_degradation": "empty panels are valid; missing optional fields use defaults"
+    },
+    {
+      "source_version": "v2",
+      "storage_keys": ["terminal-workspaces-v2"],
+      "shape": "workspace array; panels include containerId/group/config and containers include memberIds/activeId",
+      "mapping": {
+        "panels": "preserve id/type/containerId/group/config",
+        "containers": "preserve id/memberIds/activeId when members are valid",
+        "layout": "preserve container-keyed RGL coordinates",
+        "universe": "preserve, default all",
+        "caseId": "preserve when present",
+        "groupQuotes": "preserve complete A/B/C/D map; fill missing map from fallback symbol"
+      },
+      "expected_degradation": "normalize invalid groups and remove references to unknown panels/containers"
+    }
+  ],
+  "invalid_records": {
+    "illegal_group": {
+      "input": ["A", "B", "C", "D", null, "E", 7, ""],
+      "result": "A/B/C/D/null preserved; every other value becomes null (independent)"
+    },
+    "missing_fields": {
+      "panel_config": "{}",
+      "panel_group": "A for v0/v1; null for malformed v2 value",
+      "containers": "derive one single-tab container per recoverable panel",
+      "layout": "preserve valid items, otherwise empty/default layout",
+      "universe": "all",
+      "groupQuotes": "fallback symbol copied into A/B/C/D"
+    },
+    "unknown_panel_type": {
+      "result": "keep record readable, report panel type as unavailable, omit instance from active registry/container membership",
+      "workspace_effect": "other panels and layout remain usable; default workspace is used only when no recoverable panel remains"
+    },
+    "invalid_container_membership": {
+      "result": "drop missing member ids, choose first remaining member as activeId, remove empty container"
+    }
+  }
+}

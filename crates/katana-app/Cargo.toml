@@ -1,0 +1,15 @@
+[package]
+name = "katana-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gpui-component.workspace = true
+katana-data.workspace = true
+katana-domain.workspace = true
+katana-panels.workspace = true
+katana-render.workspace = true
+katana-theme.workspace = true
+serde_json.workspace = true

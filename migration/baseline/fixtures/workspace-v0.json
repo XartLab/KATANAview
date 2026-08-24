@@ -1,0 +1,13 @@
+{
+  "storage": {
+    "terminal-panels-v2": [
+      { "id": "watchlist-1", "type": "watchlist" },
+      { "id": "chart-1", "type": "chart" }
+    ],
+    "terminal-layout-v2": [
+      { "i": "watchlist-1", "x": 0, "y": 0, "w": 4, "h": 12 },
+      { "i": "chart-1", "x": 4, "y": 0, "w": 8, "h": 20 }
+    ]
+  },
+  "selectedSymbol": "AAPL"
+}

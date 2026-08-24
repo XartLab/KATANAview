@@ -1,0 +1,8 @@
+{
+  "schema": "design-pipeline.design-system-decision-request.v1",
+  "mode": "custom",
+  "customId": "katanaview-project-owned",
+  "project": { "designMd": "DESIGN.md", "designSystem": { "id": "katanaview-project-owned", "source": "DESIGN.md" } },
+  "frontendStackDecisionPath": "openspec/changes/tradingview-design-alignment/frontend-stack-decision.json",
+  "capabilityInventoryPath": "openspec/changes/tradingview-design-alignment/capability-inventory.json"
+}

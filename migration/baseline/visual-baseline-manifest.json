@@ -1,0 +1,206 @@
+{
+  "manifest_version": "2026-08-23.1",
+  "raw_reference": {
+    "path": "migration/baseline/default-web-1280x900.png",
+    "width": 1280,
+    "height": 900,
+    "source": "Edge window capture of the original Web terminal"
+  },
+  "product_crop": {
+    "path": "migration/baseline/default-web-product-crop.png",
+    "x": 48,
+    "y": 96,
+    "width": 1232,
+    "height": 742,
+    "note": "Crop excludes browser chrome and Windows taskbar from the captured raw window. Future captures must use the same raw-window geometry or an equivalent DOM viewport capture recorded here."
+  },
+  "themes": [
+    "dark",
+    "light",
+    "tv"
+  ],
+  "fixture": "default-workspace-AAPL",
+  "regions": [
+    {
+      "id": "shell-command",
+      "description": "MKT/DESK/LAB/GO command shell",
+      "required": true,
+      "bounds": [
+        0,
+        0,
+        1232,
+        40
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/shell-command"
+    },
+    {
+      "id": "ticker",
+      "description": "global index and market ticker",
+      "required": true,
+      "bounds": [
+        0,
+        40,
+        1232,
+        32
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/ticker"
+    },
+    {
+      "id": "case-source",
+      "description": "replay/case/symbol/source/evidence ribbon",
+      "required": true,
+      "bounds": [
+        0,
+        72,
+        1232,
+        30
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/case-source"
+    },
+    {
+      "id": "workspace-tabs",
+      "description": "workspace tabs and active state",
+      "required": true,
+      "bounds": [
+        0,
+        102,
+        1232,
+        34
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/workspace-tabs"
+    },
+    {
+      "id": "watchlist",
+      "description": "watchlist rows, columns, selection, status",
+      "required": true,
+      "bounds": [
+        0,
+        136,
+        340,
+        430
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/watchlist"
+    },
+    {
+      "id": "chart",
+      "description": "quote strip, candles, axes, volume/VP, timeframe, crosshair",
+      "required": true,
+      "bounds": [
+        308,
+        136,
+        400,
+        430
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/chart"
+    },
+    {
+      "id": "dom",
+      "description": "14x2 ladder, depth bars, spread/imbalance, controls",
+      "required": true,
+      "bounds": [
+        716,
+        136,
+        340,
+        430
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/dom"
+    },
+    {
+      "id": "tape",
+      "description": "44 smart-tape rows, direction, large tiers, speed/freeze",
+      "required": true,
+      "bounds": [
+        1060,
+        136,
+        164,
+        430
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/tape"
+    },
+    {
+      "id": "footprint",
+      "description": "footprint cells, POC/Delta, mode/legend",
+      "required": true,
+      "bounds": [
+        0,
+        570,
+        700,
+        150
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/footprint"
+    },
+    {
+      "id": "status-footer",
+      "description": "source, replay, PAPER lock and panel status",
+      "required": true,
+      "bounds": [
+        0,
+        720,
+        1232,
+        22
+      ],
+      "reference_artifact": "migration/baseline/default-web-product-crop.png",
+      "comparison_command": "pending: capture native product crop and compare region",
+      "comparison_key": "dark/status-footer"
+    }
+  ],
+  "thresholds": {
+    "geometry_keypoint_px": 2,
+    "semantic_color_exact": true,
+    "required_region_changed_pixels_max_ratio": 0.02,
+    "whole_product_changed_pixels_max_ratio": 0.05,
+    "missing_reference_is_failure": true,
+    "capture_error_is_failure": true
+  },
+  "evidence": {
+    "native_raw_pattern": "migration/baseline/native-raw-1280x900-<theme>.png",
+    "native_crop_pattern": "migration/baseline/native-product-1232x742-<theme>.png",
+    "comparison_report": "migration/baseline/visual-comparison-report.json",
+    "dimension_validator": "migration/baseline/validate-visual-evidence.py"
+  },
+  "theme_references": {
+    "dark": {
+      "path": "migration/baseline/default-web-product-crop.png",
+      "status": "captured"
+    },
+    "light": {
+      "path": "migration/baseline/light-product-crop.png",
+      "status": "pending-capture"
+    },
+    "tv": {
+      "path": "migration/baseline/tv-product-crop.png",
+      "status": "pending-capture"
+    }
+  },
+  "capture_command": "pending: capture fixed 1280x900 raw window, crop using product_crop coordinates, then compare all regions per theme",
+  "native_reference_geometry": {
+    "raw_window": [
+      1280,
+      900
+    ],
+    "product_crop": [
+      1232,
+      742
+    ],
+    "mismatched_dimensions_fail": true
+  },
+  "dimension_rule": "Only 1280x900 raw and 1232x742 crop with matching theme/fixture may enter comparison; all other images are noncanonical evidence."
+}

@@ -23,7 +23,7 @@ import type { PanelSpec } from '@/lib/panel-spec'
 // 评分 → 颜色（CN 约定：优 = 涨色红，差 = 跌色绿）
 function scoreColor(score: number): string {
   if (score >= 70) return 'var(--term-up)'
-  if (score >= 45) return 'var(--md-sys-color-primary)'
+  if (score >= 45) return 'var(--term-series-accent, var(--md-sys-color-primary))'
   return 'var(--term-down)'
 }
 

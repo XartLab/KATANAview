@@ -1,0 +1,15 @@
+[
+  {
+    "id": "ws-bad",
+    "name": "Recoverable",
+    "panels": [
+      { "id": "chart-1", "type": "chart", "containerId": "ct-chart-1", "group": "E" },
+      { "id": "future-1", "type": "future-panel", "containerId": "ct-future-1", "group": 7, "config": {} }
+    ],
+    "containers": [
+      { "id": "ct-chart-1", "memberIds": ["chart-1", "missing"], "activeId": "missing" },
+      { "id": "ct-future-1", "memberIds": ["future-1"], "activeId": "future-1" }
+    ],
+    "layout": [{ "i": "ct-chart-1", "x": 0, "y": 0, "w": 8, "h": 20 }]
+  }
+]

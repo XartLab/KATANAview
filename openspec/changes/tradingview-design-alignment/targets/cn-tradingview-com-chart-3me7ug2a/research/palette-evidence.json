@@ -1,0 +1,81 @@
+{
+  "schema": "design-pipeline.palette-evidence.v1",
+  "targetId": "cn-tradingview-com-chart-3me7ug2a",
+  "sourceUrl": "https://cn.tradingview.com/chart/3ME7UG2A/",
+  "status": "ready",
+  "capturedAt": "2026-08-24T00:00:00Z",
+  "sources": {
+    "domComputed": {
+      "status": "ready",
+      "evidencePaths": ["dom-state-measurement.json"],
+      "colors": [
+        { "hex": "#0f0f0f", "role": "base", "region": "platform, toolbar groups, chart field" },
+        { "hex": "#1f1f1f", "role": "popup", "region": "dialog and popup plane" },
+        { "hex": "#2e2e2e", "role": "hover", "region": "button pseudo-element state layer" },
+        { "hex": "#3d3d3d", "role": "hoverStrong", "region": "expanded or stronger hover state" },
+        { "hex": "#dbdbdb", "role": "textPrimary", "region": "toolbar text, icons, values" },
+        { "hex": "#8c8c8c", "role": "textSecondary", "region": "secondary controls, headers, axes" },
+        { "hex": "#636363", "role": "textDisabled", "region": "disabled and tertiary content" },
+        { "hex": "#4a4a4a", "role": "divider", "region": "strong one-pixel separator" },
+        { "hex": "#22ab94", "role": "positive", "region": "positive market data" },
+        { "hex": "#f23645", "role": "negative", "region": "negative market data" }
+      ]
+    },
+    "rasterMedia": {
+      "status": "ready",
+      "evidencePaths": ["reference-1440x1000.webp", "reference-public-dark.webp"],
+      "regions": ["top toolbar", "drawing rail", "chart canvas", "right inspector", "bottom range bar"],
+      "colors": [
+        { "hex": "#0f0f0f", "role": "base", "region": "dominant viewport field" },
+        { "hex": "#1f1f1f", "role": "popup", "region": "dialog surface" },
+        { "hex": "#2e2e2e", "role": "hover", "region": "localized control state" },
+        { "hex": "#dbdbdb", "role": "textPrimary", "region": "toolbar, watchlist, axes" },
+        { "hex": "#8c8c8c", "role": "textSecondary", "region": "secondary labels" },
+        { "hex": "#22ab94", "role": "positive", "region": "watchlist and chart positive values" },
+        { "hex": "#f23645", "role": "negative", "region": "watchlist and chart negative values" }
+      ]
+    }
+  },
+  "semanticRoles": [
+    { "role": "base", "sourceColor": "#0f0f0f", "targetToken": "--tv-base" },
+    { "role": "popup", "sourceColor": "#1f1f1f", "targetToken": "--tv-popup" },
+    { "role": "hover", "sourceColor": "#2e2e2e", "targetToken": "--tv-state-hover" },
+    { "role": "hoverStrong", "sourceColor": "#3d3d3d", "targetToken": "--tv-state-hover-strong" },
+    { "role": "textPrimary", "sourceColor": "#dbdbdb", "targetToken": "--tv-text-primary" },
+    { "role": "textSecondary", "sourceColor": "#8c8c8c", "targetToken": "--tv-text-secondary" },
+    { "role": "textDisabled", "sourceColor": "#636363", "targetToken": "--tv-text-disabled" },
+    { "role": "divider", "sourceColor": "#4a4a4a", "targetToken": "--tv-divider-strong" },
+    { "role": "positive", "sourceColor": "#22ab94", "targetToken": "--tv-positive" },
+    { "role": "negative", "sourceColor": "#f23645", "targetToken": "--tv-negative" }
+  ],
+  "relationships": {
+    "coverage": [
+      { "role": "base", "min": 0.7, "max": 0.9 },
+      { "role": "popup", "min": 0.01, "max": 0.08 },
+      { "role": "hover", "min": 0, "max": 0.04 },
+      { "role": "hoverStrong", "min": 0, "max": 0.02 },
+      { "role": "positive", "min": 0.005, "max": 0.08 },
+      { "role": "negative", "min": 0.005, "max": 0.08 }
+    ],
+    "luminanceHierarchy": ["#0f0f0f", "#1f1f1f", "#2e2e2e", "#3d3d3d", "#4a4a4a", "#636363", "#8c8c8c", "#dbdbdb"],
+    "saturationPosture": "Chrome is achromatic; saturation is sparse and semantic.",
+    "temperaturePosture": "Neutral, without warm amber or blue-black cast."
+  },
+  "targetProjectTokens": [
+    { "token": "--tv-base", "value": "#0f0f0f", "sourceRole": "base" },
+    { "token": "--tv-popup", "value": "#1f1f1f", "sourceRole": "popup" },
+    { "token": "--tv-state-hover", "value": "#2e2e2e", "sourceRole": "hover" },
+    { "token": "--tv-state-hover-strong", "value": "#3d3d3d", "sourceRole": "hoverStrong" },
+    { "token": "--tv-text-primary", "value": "#dbdbdb", "sourceRole": "textPrimary" },
+    { "token": "--tv-text-secondary", "value": "#8c8c8c", "sourceRole": "textSecondary" },
+    { "token": "--tv-text-disabled", "value": "#636363", "sourceRole": "textDisabled" },
+    { "token": "--tv-divider-strong", "value": "#4a4a4a", "sourceRole": "divider" },
+    { "token": "--tv-positive", "value": "#22ab94", "sourceRole": "positive" },
+    { "token": "--tv-negative", "value": "#f23645", "sourceRole": "negative" }
+  ],
+  "notes": [
+    "Selected controls are transparent; selected is a state, not a persistent fill color.",
+    "The palette is a role-and-coverage system, not a list of replacement hex values.",
+    "Blue exists in some TradingView action/data contexts but is rejected for KATANA UI chrome by explicit user direction."
+  ]
+}

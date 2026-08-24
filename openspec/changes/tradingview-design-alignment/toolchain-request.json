@@ -1,0 +1,25 @@
+{
+  "schema": "design-pipeline.toolchain-request.v1",
+  "framework": "react",
+  "brief": "Align KATANAview's complete TradingView theme design language with measured TradingView dark UI across foundation, components, states, charts, typography, density, borders, and interaction feedback before any further implementation.",
+  "existing": {
+    "styling": "none",
+    "uiLibrary": "none",
+    "source": "Next.js 16 / React 19 with project-owned CSS tokens, CSS Modules, Material Web behavior, and project-owned terminal components"
+  },
+  "requested": {
+    "styling": "none",
+    "uiLibrary": "none",
+    "source": "Preserve project-owned stack; no new runtime or dependency"
+  },
+  "capabilities": [
+    "design-token-governance",
+    "dense-operational-shell",
+    "menu-and-toolbar-state-parity",
+    "financial-chart-theming",
+    "cjk-typography",
+    "keyboard-focus-accessibility",
+    "desktop-responsive-evidence",
+    "actual-browser-comparison"
+  ]
+}

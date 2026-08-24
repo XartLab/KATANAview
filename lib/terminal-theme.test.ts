@@ -1,6 +1,7 @@
 // lib/terminal-theme 单测：兜底值契约 + 涨跌语义映射（反接回归）+ 主题事件订阅。
 // vitest 跑在 node 环境（无 DOM），用 stubGlobal 模拟 document/getComputedStyle/window。
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { applyTheme } from '@/components/theme-selector'
 import {
   THEME_FALLBACK,
   cssVar,
@@ -20,20 +21,28 @@ afterEach(() => {
 })
 
 describe('THEME_FALLBACK 契约', () => {
-  it('结构完整：up/down/text/grid/primary 五键齐全且为非空字符串', () => {
-    expect(Object.keys(THEME_FALLBACK).sort()).toEqual(['down', 'grid', 'primary', 'text', 'up'])
+  it('结构完整：方向、图表、主色与数据系列强调色齐全', () => {
+    expect(Object.keys(THEME_FALLBACK).sort()).toEqual([
+      'down',
+      'grid',
+      'primary',
+      'seriesAccent',
+      'text',
+      'up',
+    ])
     for (const v of Object.values(THEME_FALLBACK)) {
       expect(typeof v).toBe('string')
       expect(v).toMatch(/^#[0-9a-f]{6}$/i)
     }
   })
 
-  it('兜底取多数副本共识值（up=绿 down=红，与默认彭博主题同向）', () => {
-    expect(THEME_FALLBACK.up).toBe('#26a69a')
-    expect(THEME_FALLBACK.down).toBe('#ef5350')
-    expect(THEME_FALLBACK.text).toBe('#9598a1')
-    expect(THEME_FALLBACK.grid).toBe('#2a2e39')
-    expect(THEME_FALLBACK.primary).toBe('#8ab4f8')
+  it('SSR 兜底保持中性无蓝并使用标准 rising/falling 语义', () => {
+    expect(THEME_FALLBACK.up).toBe('#22ab94')
+    expect(THEME_FALLBACK.down).toBe('#f23645')
+    expect(THEME_FALLBACK.text).toBe('#8c8c8c')
+    expect(THEME_FALLBACK.grid).toBe('#2e2e2e')
+    expect(THEME_FALLBACK.primary).toBe('#dbdbdb')
+    expect(THEME_FALLBACK.seriesAccent).toBe('#b388ff')
   })
 })
 
@@ -57,6 +66,7 @@ describe('readTermTheme 涨跌语义映射（反接回归）', () => {
       '--term-chart-text': 'TEXT_SENTINEL',
       '--term-chart-grid': 'GRID_SENTINEL',
       '--md-sys-color-primary': 'PRIMARY_SENTINEL',
+      '--term-series-accent': 'SERIES_SENTINEL',
     })
     const t = readTermTheme()
     expect(t.up).toBe('UP_SENTINEL')
@@ -64,6 +74,7 @@ describe('readTermTheme 涨跌语义映射（反接回归）', () => {
     expect(t.text).toBe('TEXT_SENTINEL')
     expect(t.grid).toBe('GRID_SENTINEL')
     expect(t.primary).toBe('PRIMARY_SENTINEL')
+    expect(t.seriesAccent).toBe('SERIES_SENTINEL')
   })
 
   it('CN 主题（涨红跌绿）下 up 取到红、down 取到绿 —— 颜色由主题决定而非代码', () => {
@@ -81,6 +92,7 @@ describe('readTermTheme 涨跌语义映射（反接回归）', () => {
     expect(t.text).toBe(THEME_FALLBACK.text)
     expect(t.grid).toBe(THEME_FALLBACK.grid)
     expect(t.primary).toBe(THEME_FALLBACK.primary)
+    expect(t.seriesAccent).toBe(THEME_FALLBACK.primary)
   })
 
   it('完全无 DOM 时返回整套兜底', () => {
@@ -110,5 +122,34 @@ describe('subscribeTermThemeChange 主题事件订阅', () => {
     subscribeTermThemeChange(onChange)
     et.dispatchEvent(new Event('resize'))
     expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('applyTheme 主题通知', () => {
+  it('applying a workspace theme continues to notify chart subscribers', () => {
+    const events = new EventTarget()
+    const classList = { add: vi.fn(), remove: vi.fn() }
+    const setItem = vi.fn()
+    class ThemeChangeEvent extends Event {
+      detail: string
+
+      constructor(type: string, init: { detail: string }) {
+        super(type)
+        this.detail = init.detail
+      }
+    }
+    vi.stubGlobal('window', events)
+    vi.stubGlobal('document', { documentElement: { classList } })
+    vi.stubGlobal('localStorage', { setItem })
+    vi.stubGlobal('CustomEvent', ThemeChangeEvent)
+    const onChartThemeChange = vi.fn()
+    subscribeTermThemeChange(onChartThemeChange)
+
+    applyTheme('tv')
+
+    expect(onChartThemeChange).toHaveBeenCalledTimes(1)
+    expect(classList.remove).toHaveBeenCalledWith('dark', 'tv')
+    expect(classList.add).toHaveBeenCalledWith('tv')
+    expect(setItem).toHaveBeenCalledWith('terminal-theme', 'tv')
   })
 })

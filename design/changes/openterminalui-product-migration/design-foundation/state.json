@@ -1,0 +1,70 @@
+{
+  "schema": "design-pipeline.state.v1",
+  "changeId": "design-foundation",
+  "status": "needs-review",
+  "phase": "stage-3-design-spec",
+  "updatedAt": "2026-08-23T19:40:53.961Z",
+  "artifactRoot": "design/changes/openterminalui-product-migration/design-foundation",
+  "projectRoot": ".",
+  "surfaces": [
+    "DESIGN.md"
+  ],
+  "capabilities": {
+    "missing": [],
+    "fallbacks": []
+  },
+  "openSpec": {
+    "detected": true,
+    "changeId": "migrate-next-to-gpui-rust-kernel",
+    "paths": [
+      "openspec/changes/migrate-next-to-gpui-rust-kernel"
+    ]
+  },
+  "gbrain": {
+    "detected": false,
+    "syncPlanned": false,
+    "paths": []
+  },
+  "motion": {
+    "required": true,
+    "motionSpec": "MOTION.md",
+    "implementationLibrary": "native-gpui",
+    "reducedMotion": "ready"
+  },
+  "qa": {
+    "status": "not-run",
+    "evidenceRoot": "design/changes/openterminalui-product-migration/design-foundation",
+    "scores": {}
+  },
+  "decisions": [
+    "Autoplan D1=A confirms all eight premises without reducing product breadth",
+    "Treat reference sites and DESIGN.md templates as attributed evidence, not product authority"
+  ],
+  "blockers": [
+    "Downstream Autoplan Design→Eng→DX→approval is pending; implementation, visual, component, and reference evidence remain pending, and implementation_gate has not been lifted."
+  ],
+  "nextActions": [
+    "Complete Autoplan Design→Eng→DX→approval; implement only if implementation_gate is explicitly lifted."
+  ],
+  "designFoundation": {
+    "path": "DESIGN.md",
+    "status": "ready",
+    "sha256": "cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26"
+  },
+  "designSynthesis": {
+    "manifest": "design/changes/openterminalui-product-migration/design-foundation/design-synthesis.json",
+    "status": "ready-to-implement",
+    "stage": "implementation",
+    "output": "DESIGN.md"
+  },
+  "motionFoundation": {
+    "path": "MOTION.md",
+    "status": "ready",
+    "sha256": "453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31",
+    "posture": "minimal",
+    "primitiveRegistry": "design-pipeline.motion-primitives.v1",
+    "selectedPrimitives": [
+      "reveal.trim-line"
+    ]
+  }
+}

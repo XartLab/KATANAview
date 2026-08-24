@@ -1,0 +1,78 @@
+{
+  "schema": "design-pipeline.reference-evidence.v2",
+  "id": "tradingview-dark-ui-constraint",
+  "source": {
+    "availability": "resolved",
+    "path": "targets/cn-tradingview-com-chart-3me7ug2a/research/reference-1440x1000.webp",
+    "kind": "image",
+    "width": 1024,
+    "height": 711,
+    "sha256": "6e3008a9c46e77bbf5e7036a770d30ca2f33c571c69a163bd54b4c6cc9da6c47",
+    "resolvedAt": "2026-08-24T00:00:00Z"
+  },
+  "classification": {
+    "objectDimensionality": "2d",
+    "cameraModel": "none",
+    "interactionModel": "inspectable",
+    "outputSurface": "screen-space-ui",
+    "runtimeFamily": "dom-css"
+  },
+  "spatialCues": {
+    "thickness": { "present": false, "evidence": "Flat toolbar, rail, canvas, and inspector planes." },
+    "occlusion": { "present": false, "evidence": "Only ordinary popup stacking; no world-space occlusion." },
+    "contactShadows": { "present": false, "evidence": "Depth is expressed by adjacency and one-pixel dividers." },
+    "bevelHighlights": { "present": false, "evidence": "Controls use flat fills and state layers." },
+    "perspectiveConvergence": { "present": false, "evidence": "All regions use screen-space orthogonal geometry." },
+    "depthOfField": { "present": false, "evidence": "No camera blur or depth focus." }
+  },
+  "route": "2d",
+  "confidence": 0.99,
+  "requiredArtifacts": ["graybox.png", "reference.md", "design.md", "qa.md"],
+  "approval": {
+    "status": "approved",
+    "evidence": "User explicitly required designer-pipeline alignment to TradingView design style on 2026-08-24."
+  },
+  "intent": {
+    "role": "constraint",
+    "requestedFidelity": "directional-inspiration",
+    "effectiveFidelity": "directional-inspiration",
+    "reconstructionArtifact": null,
+    "downgrade": {
+      "status": "not-requested",
+      "evidence": "No exact or pixel-identical reconstruction was requested; KATANA topology remains project-owned."
+    }
+  },
+  "composition": {
+    "uniform": false,
+    "regions": [
+      { "id": "top-toolbar", "rows": 1, "columns": 3, "contents": "symbol and interval context; analysis and alert tools; layout trading and publish actions", "breaksFrom": [] },
+      { "id": "chart-workspace", "rows": 1, "columns": 3, "contents": "drawing rail; dominant chart canvas; right market inspector", "breaksFrom": [] },
+      { "id": "right-inspector", "rows": 3, "columns": 1, "contents": "watchlist table; selected-symbol details; statistics and news stack", "breaksFrom": ["top-toolbar", "chart-workspace", "bottom-rangebar"] },
+      { "id": "bottom-rangebar", "rows": 1, "columns": 3, "contents": "range presets; calendar and adjustment tools; time and status readout", "breaksFrom": [] }
+    ]
+  },
+  "graybox": {
+    "capture": "graybox.png",
+    "capturedAt": "2026-08-24T00:00:00Z",
+    "runtimeMode": {
+      "mechanism": "runtime-api",
+      "token": "capture-grayscale-suppression-v1",
+      "disables": ["materials", "glow", "bloom", "depth-of-field", "scanlines", "grading", "emissive", "optical", "texture"]
+    },
+    "viewport": { "width": 1024, "height": 711 },
+    "suppressed": ["materials", "glow", "bloom", "depth-of-field", "scanlines", "grading"],
+    "comparison": {
+      "mode": "qualitative",
+      "regions": [
+        { "id": "top-toolbar", "finding": "KATANA preserves more semantic shell rows; visual hierarchy must become one coordinated chrome stack.", "status": "accepted-deviation" },
+        { "id": "chart-workspace", "finding": "KATANA keeps multi-panel topology but must restore one dominant operating field.", "status": "accepted-deviation" },
+        { "id": "right-inspector", "finding": "KATANA distributes inspector jobs across panels instead of one right rail.", "status": "accepted-deviation" },
+        { "id": "bottom-rangebar", "finding": "KATANA footer and range controls retain project-owned information architecture.", "status": "accepted-deviation" }
+      ]
+    },
+    "approval": {
+      "status": "approved",
+      "evidence": "Approved as the layout-only KATANA comparison baseline; it is not approval of the rejected visual treatment."
+    }
+  }
+}

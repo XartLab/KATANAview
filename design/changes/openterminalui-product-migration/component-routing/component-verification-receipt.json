@@ -1,0 +1,33 @@
+{
+  "schema": "design-pipeline.component-verification-receipt.v1",
+  "resolutionHash": "29fe7cc97fd919258a2395c5d123b791fdd4d3eb1072e1cc7c19eb23640ffd6c",
+  "checks": [
+    {"id":"aria-semantics","status":"missing","evidence":["missing: pre-implementation decomposition has no target GPUI source/symbol and interaction receipt"]},
+    {"id":"aria-sort","status":"missing","evidence":["missing: no target GPUI sortable-grid interaction receipt"]},
+    {"id":"controlled-relationship","status":"missing","evidence":["missing: no target GPUI disclosure relationship receipt"]},
+    {"id":"dialog-semantics","status":"missing","evidence":["missing: no target GPUI dialog semantics receipt"]},
+    {"id":"disabled-state","status":"missing","evidence":["missing: no target GPUI disabled-state interaction receipt"]},
+    {"id":"duplicate-submit-guard","status":"missing","evidence":["missing: no target GPUI submission interaction receipt"]},
+    {"id":"empty-state","status":"missing","evidence":["missing: no target GPUI empty-state receipt"]},
+    {"id":"error-state","status":"missing","evidence":["missing: no target GPUI error/recovery receipt"]},
+    {"id":"escape-dismissal","status":"missing","evidence":["missing: no target GPUI Escape dismissal receipt"]},
+    {"id":"expanded-state","status":"missing","evidence":["missing: no target GPUI disclosure state receipt"]},
+    {"id":"filtering-behavior","status":"missing","evidence":["missing: no target GPUI filtering receipt"]},
+    {"id":"focus-order","status":"missing","evidence":["missing: no target GPUI focus-order receipt"]},
+    {"id":"focus-restoration","status":"missing","evidence":["missing: no target GPUI focus-restoration receipt"]},
+    {"id":"focus-trap","status":"missing","evidence":["missing: no target GPUI modal focus containment receipt"]},
+    {"id":"grid-semantics","status":"missing","evidence":["missing: no target GPUI grid accessibility receipt"]},
+    {"id":"invalid-state","status":"missing","evidence":["missing: no target GPUI validation-state receipt"]},
+    {"id":"keyboard-navigation","status":"missing","evidence":["missing: no target GPUI keyboard interaction receipt"]},
+    {"id":"loading-state","status":"missing","evidence":["missing: no target GPUI loading-state receipt"]},
+    {"id":"page-announcement","status":"missing","evidence":["missing: no target GPUI pagination announcement receipt"]},
+    {"id":"pagination-behavior","status":"missing","evidence":["missing: no target GPUI pagination behavior receipt"]},
+    {"id":"result-announcement","status":"missing","evidence":["missing: no target GPUI filtered-result announcement receipt"]},
+    {"id":"row-column-navigation","status":"missing","evidence":["missing: no target GPUI grid navigation receipt"]},
+    {"id":"selection-announcement","status":"missing","evidence":["missing: no target GPUI selection announcement receipt"]},
+    {"id":"selection-state","status":"missing","evidence":["missing: no target GPUI selection-state receipt"]},
+    {"id":"sorting-behavior","status":"missing","evidence":["missing: no target GPUI sorting behavior receipt"]},
+    {"id":"submission-behavior","status":"missing","evidence":["missing: no target GPUI form submission receipt"]},
+    {"id":"validation-message","status":"missing","evidence":["missing: no target GPUI validation message receipt"]}
+  ]
+}

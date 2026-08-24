@@ -1,0 +1,639 @@
+{
+  "components": [
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/ai-analysis.tsx",
+      "framework": "agnostic",
+      "id": "ai-analysis",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/alerts.tsx",
+      "framework": "agnostic",
+      "id": "alerts",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/backtest.tsx",
+      "framework": "agnostic",
+      "id": "backtest",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/box-plot.tsx",
+      "framework": "agnostic",
+      "id": "box-plot",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/bubble-chart.tsx",
+      "framework": "agnostic",
+      "id": "bubble-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/candlestick-gallery.tsx",
+      "framework": "agnostic",
+      "id": "candlestick-gallery",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/command-bar.tsx",
+      "framework": "agnostic",
+      "id": "command-bar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/comparison-bars.tsx",
+      "framework": "agnostic",
+      "id": "comparison-bars",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/correlation.tsx",
+      "framework": "agnostic",
+      "id": "correlation",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/dashboard.tsx",
+      "framework": "agnostic",
+      "id": "dashboard",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/distribution-histogram.tsx",
+      "framework": "agnostic",
+      "id": "distribution-histogram",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/dividends.tsx",
+      "framework": "agnostic",
+      "id": "dividends",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/equity-curve.tsx",
+      "framework": "agnostic",
+      "id": "equity-curve",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/error-boundary.tsx",
+      "framework": "agnostic",
+      "id": "error-boundary",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/event-calendar.tsx",
+      "framework": "agnostic",
+      "id": "event-calendar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/evidence-compact.tsx",
+      "framework": "agnostic",
+      "id": "evidence-compact",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/financials.tsx",
+      "framework": "agnostic",
+      "id": "financials",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/flow-summary.tsx",
+      "framework": "agnostic",
+      "id": "flow-summary",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/footprint.tsx",
+      "framework": "agnostic",
+      "id": "footprint",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/fundamental-metrics.tsx",
+      "framework": "agnostic",
+      "id": "fundamental-metrics",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/fx-monitor.tsx",
+      "framework": "agnostic",
+      "id": "fx-monitor",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/gauge-dial.tsx",
+      "framework": "agnostic",
+      "id": "gauge-dial",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/heatmap.tsx",
+      "framework": "agnostic",
+      "id": "heatmap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/heatmap-grid.tsx",
+      "framework": "agnostic",
+      "id": "heatmap-grid",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/hotkey-center.tsx",
+      "framework": "agnostic",
+      "id": "hotkey-center",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/indicator-settings-panel.tsx",
+      "framework": "agnostic",
+      "id": "indicator-settings-panel",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/intel-timeline.tsx",
+      "framework": "agnostic",
+      "id": "intel-timeline",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/journal.tsx",
+      "framework": "agnostic",
+      "id": "journal",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/lab.tsx",
+      "framework": "agnostic",
+      "id": "lab",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/lab-surface.tsx",
+      "framework": "agnostic",
+      "id": "lab-surface",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/link-groups.ts",
+      "framework": "agnostic",
+      "id": "link-groups",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/link-groups.test.ts",
+      "framework": "agnostic",
+      "id": "link-groups.test",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/liquidity-heatmap.tsx",
+      "framework": "agnostic",
+      "id": "liquidity-heatmap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/market-case-ribbon.tsx",
+      "framework": "agnostic",
+      "id": "market-case-ribbon",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/material-web-loader.tsx",
+      "framework": "agnostic",
+      "id": "material-web-loader",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/metric-cards.tsx",
+      "framework": "agnostic",
+      "id": "metric-cards",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/monthly-heatmap.tsx",
+      "framework": "agnostic",
+      "id": "monthly-heatmap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/news-feed.tsx",
+      "framework": "agnostic",
+      "id": "news-feed",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/option-chain.tsx",
+      "framework": "agnostic",
+      "id": "option-chain",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/options-analytics.tsx",
+      "framework": "agnostic",
+      "id": "options-analytics",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/order-book.tsx",
+      "framework": "agnostic",
+      "id": "order-book",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/orderflow-chart.tsx",
+      "framework": "agnostic",
+      "id": "orderflow-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/orderflow-debug.tsx",
+      "framework": "agnostic",
+      "id": "orderflow-debug",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-container.tsx",
+      "framework": "agnostic",
+      "id": "panel-container",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-container-state.ts",
+      "framework": "agnostic",
+      "id": "panel-container-state",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-registry.tsx",
+      "framework": "agnostic",
+      "id": "panel-registry",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-registry.test.ts",
+      "framework": "agnostic",
+      "id": "panel-registry.test",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-shell.tsx",
+      "framework": "agnostic",
+      "id": "panel-shell",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panel-toggle-menu.tsx",
+      "framework": "agnostic",
+      "id": "panel-toggle-menu",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/portfolio-analytics.tsx",
+      "framework": "agnostic",
+      "id": "portfolio-analytics",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/positions-orders.tsx",
+      "framework": "agnostic",
+      "id": "positions-orders",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/prediction-markets.tsx",
+      "framework": "agnostic",
+      "id": "prediction-markets",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/price-chart.tsx",
+      "framework": "agnostic",
+      "id": "price-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/radar-scorecard.tsx",
+      "framework": "agnostic",
+      "id": "radar-scorecard",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/replay-control-bar.tsx",
+      "framework": "agnostic",
+      "id": "replay-control-bar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/rrg-quadrant.tsx",
+      "framework": "agnostic",
+      "id": "rrg-quadrant",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/scatter-plot.tsx",
+      "framework": "agnostic",
+      "id": "scatter-plot",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/scorecard-grid.tsx",
+      "framework": "agnostic",
+      "id": "scorecard-grid",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/screener.tsx",
+      "framework": "agnostic",
+      "id": "screener",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/sector-rotation.tsx",
+      "framework": "agnostic",
+      "id": "sector-rotation",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/sector-treemap.tsx",
+      "framework": "agnostic",
+      "id": "sector-treemap",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/sentiment.tsx",
+      "framework": "agnostic",
+      "id": "sentiment",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/settings-drawer.tsx",
+      "framework": "agnostic",
+      "id": "settings-drawer",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/shareholding.tsx",
+      "framework": "agnostic",
+      "id": "shareholding",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/source-status-bar.tsx",
+      "framework": "agnostic",
+      "id": "source-status-bar",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/stacked-area-chart.tsx",
+      "framework": "agnostic",
+      "id": "stacked-area-chart",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/strategy-comparison.tsx",
+      "framework": "agnostic",
+      "id": "strategy-comparison",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/strategy-definition.tsx",
+      "framework": "agnostic",
+      "id": "strategy-definition",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/stress-test.tsx",
+      "framework": "agnostic",
+      "id": "stress-test",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/tape.tsx",
+      "framework": "agnostic",
+      "id": "tape",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/terminal.tsx",
+      "framework": "agnostic",
+      "id": "terminal",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/viz/theme.tsx",
+      "framework": "agnostic",
+      "id": "theme",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/theme-selector.tsx",
+      "framework": "agnostic",
+      "id": "theme-selector",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/ticker-tape.tsx",
+      "framework": "agnostic",
+      "id": "ticker-tape",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/backtest/trade-blotter.tsx",
+      "framework": "agnostic",
+      "id": "trade-blotter",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/trade-ticket.tsx",
+      "framework": "agnostic",
+      "id": "trade-ticket",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/tv-terminal.tsx",
+      "framework": "agnostic",
+      "id": "tv-terminal",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/use-hotkeys.ts",
+      "framework": "agnostic",
+      "id": "use-hotkeys",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-maemfe.tsx",
+      "framework": "agnostic",
+      "id": "vbt-maemfe",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-monthly.tsx",
+      "framework": "agnostic",
+      "id": "vbt-monthly",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-sweep.tsx",
+      "framework": "agnostic",
+      "id": "vbt-sweep",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/vbt-tearsheet.tsx",
+      "framework": "agnostic",
+      "id": "vbt-tearsheet",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/viz-gallery.tsx",
+      "framework": "agnostic",
+      "id": "viz-gallery",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/watchlist.tsx",
+      "framework": "agnostic",
+      "id": "watchlist",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/panels/web-embed.tsx",
+      "framework": "agnostic",
+      "id": "web-embed",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/workspace-migration.ts",
+      "framework": "agnostic",
+      "id": "workspace-migration",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/workspace-migration.test.ts",
+      "framework": "agnostic",
+      "id": "workspace-migration.test",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/workspace-tabs.tsx",
+      "framework": "agnostic",
+      "id": "workspace-tabs",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/workspace-transitions.ts",
+      "framework": "agnostic",
+      "id": "workspace-transitions",
+      "provenance": "unverified"
+    },
+    {
+      "capabilities": [],
+      "file": "components/terminal/workspace-transitions.test.ts",
+      "framework": "agnostic",
+      "id": "workspace-transitions.test",
+      "provenance": "unverified"
+    }
+  ],
+  "declarationFile": null,
+  "framework": "agnostic",
+  "projectRoot": "C:\\Users\\Administrator\\orca\\KATANAview",
+  "schema": "design-pipeline.component-inventory.v1",
+  "status": "ready"
+}

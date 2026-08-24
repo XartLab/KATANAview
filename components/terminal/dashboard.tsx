@@ -6,6 +6,11 @@ import { PANEL_META, type PanelContext, type PanelInstance, type PanelType } fro
 import { PanelContainer } from './panel-container'
 import type { ContainerState } from './panel-container-state'
 import { defaultGroupQuotes, type GroupQuoteMap } from './link-groups'
+import type {
+  WorkspaceTemplateFamilyId,
+  WorkspaceTemplateFilters,
+  WorkspaceTemplateTheme,
+} from '@/lib/workspace-templates'
 import {
   addInstanceAsTab,
   closeInstance,
@@ -167,6 +172,12 @@ export type Workspace = {
   panels: PanelInstance[]
   containers: ContainerState[]
   layout: Layout
+  /** 创建来源；手工创建或旧存档可不绑定模板。 */
+  templateId?: string
+  templateFamily?: WorkspaceTemplateFamilyId
+  /** 每个工作区独立持有主题与模板筛选条件，随工作区存档恢复。 */
+  theme: WorkspaceTemplateTheme
+  filters: WorkspaceTemplateFilters
   /** 市场宇宙：决定自选股面板 / 命令行代码搜索可见的标的范围；旧存档无此字段时按 'all' 处理 */
   universe?: import('@/lib/market-data').MarketUniverse
   /** 显式绑定的 MarketCase id（见 lib/market-case.ts）；旧存档 undefined 时由 MarketCaseRibbon 按选中标的兜底推导 */

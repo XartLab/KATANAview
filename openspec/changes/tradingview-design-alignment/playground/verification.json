@@ -1,0 +1,15 @@
+{
+  "schema": "design-pipeline.playground-verification.v1",
+  "changeId": "tradingview-design-alignment",
+  "method": "browser",
+  "checkedAt": "2026-08-24T00:00:00Z",
+  "surfaceSha256": "4270a952c02be92b0996d1651aadb9a2484b6b44f3fbae2741a2df168a219e7d",
+  "checks": {
+    "everyControlUpdatesState": true,
+    "everyPresetAppliesDeclaredState": true,
+    "previewUpdatesImmediately": true,
+    "promptUpdatesImmediately": true,
+    "copyMatchesPrompt": true,
+    "keyboardOperable": true
+  }
+}

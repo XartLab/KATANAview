@@ -807,6 +807,20 @@
   letter-spacing: 0.08em;
   border-radius: 3px;
 }
+
+.tv .bt-chip.active,
+.tv .bt-brand-block {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.tv .bt-chip.active {
+  border-color: var(--md-sys-color-primary-container);
+}
+
+.tv .bt-topbar {
+  border-bottom-color: var(--md-sys-color-outline);
+}
 .bt-brand-text {
   color: var(--md-sys-color-on-surface-variant);
   letter-spacing: 0.12em;

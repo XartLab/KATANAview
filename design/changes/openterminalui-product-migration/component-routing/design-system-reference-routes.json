@@ -1,0 +1,857 @@
+{
+  "capabilities": [
+    "app-shell",
+    "command-palette",
+    "date-picker",
+    "loading-state",
+    "progress",
+    "app-ui",
+    "breadcrumb",
+    "color-picker",
+    "empty-state",
+    "error-state",
+    "navigation",
+    "pagination",
+    "side-nav",
+    "tabs"
+  ],
+  "next": "Verify license/source authority or select a project-owned fallback before copying code.",
+  "platform": "web",
+  "query": "OpenTerminalUI to KATANAview native GPUI operate-mode terminal workstation: app shell, side navigation, command palette, breadcrumbs, tabs, data tables, pagination, loading states, progress, toggles, date picker; watchlists, charts, order book DOM tape, query builder screener, research, portfolio risk PAPER preview, backtests model lab, F&O, macro calendar, AI research, plugins, settings, alerts, ops audit compliance; keyboard focus ARIA; empty error partial stale permission-denied offline recovery",
+  "routes": [
+    {
+      "alternatives": [],
+      "capability": "app-shell",
+      "rationale": "No web route advertises app-shell.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [],
+      "capability": "command-palette",
+      "rationale": "No web route advertises command-palette.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [],
+      "capability": "date-picker",
+      "rationale": "No web route advertises date-picker.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [],
+      "capability": "loading-state",
+      "rationale": "No web route advertises loading-state.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "smoothui",
+            "animated-ui",
+            "animated-react-components",
+            "app-ui",
+            "button",
+            "dialog",
+            "drawer",
+            "form",
+            "text-input",
+            "select",
+            "combobox",
+            "toggle",
+            "progress",
+            "stepper",
+            "tabs",
+            "tooltip",
+            "accordion",
+            "toast-notification",
+            "file-upload",
+            "pagination",
+            "breadcrumb",
+            "carousel",
+            "interactive-card",
+            "text-animation",
+            "shader-background",
+            "transition"
+          ],
+          "evidenceStatus": "verified",
+          "fallback": "Use project-owned semantic DOM, current UI dependencies, and the existing motion runtime; adapt only the named interaction.",
+          "id": "frontend-component-sources:component:smoothui/animated-components",
+          "license": "MIT",
+          "matchedCapability": "progress",
+          "mode": "reference-adaptation",
+          "name": "SmoothUI animated React components",
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "review"
+        }
+      ],
+      "capability": "progress",
+      "rationale": "SmoothUI is the strongest compatible web route for progress.",
+      "selected": {
+        "capabilities": [
+          "accordion",
+          "ai-agent",
+          "ai-chat",
+          "ai-ui",
+          "animated-ui",
+          "app-ui",
+          "avatar",
+          "badge",
+          "basic-ui",
+          "button",
+          "card",
+          "carousel",
+          "data-display",
+          "dialog",
+          "drawer",
+          "dropdown",
+          "feedback",
+          "file-upload",
+          "form",
+          "input",
+          "layout",
+          "modal",
+          "navigation",
+          "pagination",
+          "progress",
+          "search",
+          "select",
+          "skeleton",
+          "slider",
+          "smoothui",
+          "stepper",
+          "tabs",
+          "text-animation",
+          "text-input",
+          "toast-notification",
+          "toggle",
+          "tooltip",
+          "transition",
+          "typography",
+          "orb"
+        ],
+        "componentCount": 130,
+        "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+        "evidenceStatus": "verified",
+        "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+        "id": "frontend-component-sources:component:smoothui/components",
+        "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+        "license": "MIT",
+        "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+        "matchedCapability": "progress",
+        "mode": "registry-copy",
+        "name": {
+          "en": "SmoothUI component catalog",
+          "zh": "SmoothUI 动效组件目录"
+        },
+        "platforms": [
+          "web"
+        ],
+        "recommendedComponentDetails": [
+          {
+            "category": "ai",
+            "complexity": "simple",
+            "dependencies": [
+              "motion"
+            ],
+            "displayName": "AiLoader",
+            "docUrl": "https://smoothui.dev/docs/components/ai-loader",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/ai-loader.json",
+            "name": "ai-loader"
+          },
+          {
+            "category": "basic-ui",
+            "complexity": "simple",
+            "dependencies": [
+              "motion"
+            ],
+            "displayName": "AnimatedProgressBar",
+            "docUrl": "https://smoothui.dev/docs/components/animated-progress-bar",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/animated-progress-bar.json",
+            "name": "animated-progress-bar"
+          },
+          {
+            "category": "feedback",
+            "complexity": "simple",
+            "dependencies": [
+              "motion"
+            ],
+            "displayName": "GridLoader",
+            "docUrl": "https://smoothui.dev/docs/components/grid-loader",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/grid-loader.json",
+            "name": "grid-loader"
+          },
+          {
+            "category": "basic-ui",
+            "complexity": "moderate",
+            "dependencies": [
+              "motion"
+            ],
+            "displayName": "Scrubber",
+            "docUrl": "https://smoothui.dev/docs/components/scrubber",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/scrubber.json",
+            "name": "scrubber"
+          },
+          {
+            "category": "basic-ui",
+            "complexity": "simple",
+            "displayName": "SkeletonLoader",
+            "docUrl": "https://smoothui.dev/docs/components/skeleton-loader",
+            "hasReducedMotion": false,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/skeleton-loader.json",
+            "name": "skeleton-loader"
+          }
+        ],
+        "recommendedComponents": [
+          "ai-loader",
+          "animated-progress-bar",
+          "grid-loader",
+          "scrubber",
+          "skeleton-loader"
+        ],
+        "source": "SmoothUI",
+        "sourceCode": "https://github.com/educlopez/smoothui",
+        "sourceUrl": "https://smoothui.dev/docs/components",
+        "status": "ready"
+      },
+      "status": "ready"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "accordion",
+            "ai-agent",
+            "ai-chat",
+            "ai-ui",
+            "animated-ui",
+            "app-ui",
+            "avatar",
+            "badge",
+            "basic-ui",
+            "button",
+            "card",
+            "carousel",
+            "data-display",
+            "dialog",
+            "drawer",
+            "dropdown",
+            "feedback",
+            "file-upload",
+            "form",
+            "input",
+            "layout",
+            "modal",
+            "navigation",
+            "pagination",
+            "progress",
+            "search",
+            "select",
+            "skeleton",
+            "slider",
+            "smoothui",
+            "stepper",
+            "tabs",
+            "text-animation",
+            "text-input",
+            "toast-notification",
+            "toggle",
+            "tooltip",
+            "transition",
+            "typography",
+            "orb"
+          ],
+          "componentCount": 130,
+          "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+          "evidenceStatus": "verified",
+          "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+          "id": "frontend-component-sources:component:smoothui/components",
+          "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+          "license": "MIT",
+          "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+          "matchedCapability": "app-ui",
+          "mode": "registry-copy",
+          "name": {
+            "en": "SmoothUI component catalog",
+            "zh": "SmoothUI 动效组件目录"
+          },
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceCode": "https://github.com/educlopez/smoothui",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "ready"
+        },
+        {
+          "capabilities": [
+            "smoothui",
+            "animated-ui",
+            "animated-react-components",
+            "app-ui",
+            "button",
+            "dialog",
+            "drawer",
+            "form",
+            "text-input",
+            "select",
+            "combobox",
+            "toggle",
+            "progress",
+            "stepper",
+            "tabs",
+            "tooltip",
+            "accordion",
+            "toast-notification",
+            "file-upload",
+            "pagination",
+            "breadcrumb",
+            "carousel",
+            "interactive-card",
+            "text-animation",
+            "shader-background",
+            "transition"
+          ],
+          "evidenceStatus": "verified",
+          "fallback": "Use project-owned semantic DOM, current UI dependencies, and the existing motion runtime; adapt only the named interaction.",
+          "id": "frontend-component-sources:component:smoothui/animated-components",
+          "license": "MIT",
+          "matchedCapability": "app-ui",
+          "mode": "reference-adaptation",
+          "name": "SmoothUI animated React components",
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "review"
+        },
+        {
+          "capabilities": [
+            "app-ui"
+          ],
+          "evidenceStatus": "user-provided",
+          "fallback": "Keep the project-owned semantic DOM and tokens; adopt only measured interaction ideas.",
+          "id": "frontend-component-sources:component:beautiful-ui/reference-library",
+          "license": "unverified",
+          "matchedCapability": "app-ui",
+          "mode": "reference-adaptation",
+          "name": {
+            "en": "Beautiful UI reference library",
+            "zh": "Beautiful UI 参考组件库"
+          },
+          "platforms": [
+            "web"
+          ],
+          "requiresLicense": true,
+          "source": "Beautiful UI",
+          "sourceUrl": "https://www.beautifului.dev/",
+          "status": "review"
+        }
+      ],
+      "capability": "app-ui",
+      "rationale": "React Bits Pro is the strongest recorded match, but its source or license still needs project authority.",
+      "selected": {
+        "capabilities": [
+          "animated-ui",
+          "app-ui",
+          "cta",
+          "faq",
+          "features",
+          "hero",
+          "navigation",
+          "page-block",
+          "pricing",
+          "stats"
+        ],
+        "evidenceStatus": "verified",
+        "fallback": "Use the project-owned catalog and CSS motion primitives when the license is unavailable.",
+        "id": "frontend-component-sources:component:reactbits-pro/app-ui",
+        "install": "npx shadcn@latest add @reactbits-pro/<name>",
+        "license": "commercial-license-required",
+        "matchedCapability": "app-ui",
+        "mode": "registry-copy",
+        "name": {
+          "en": "React Bits Pro app UI blocks",
+          "zh": "React Bits Pro 应用 UI 区块"
+        },
+        "package": "@reactbits-pro",
+        "platforms": [
+          "web"
+        ],
+        "requiresLicense": true,
+        "source": "React Bits Pro",
+        "sourceUrl": "https://reactbits.dev/pro/app-ui",
+        "status": "review"
+      },
+      "status": "review"
+    },
+    {
+      "alternatives": [],
+      "capability": "breadcrumb",
+      "rationale": "SmoothUI is the strongest recorded match, but its source or license still needs project authority.",
+      "selected": {
+        "capabilities": [
+          "smoothui",
+          "animated-ui",
+          "animated-react-components",
+          "app-ui",
+          "button",
+          "dialog",
+          "drawer",
+          "form",
+          "text-input",
+          "select",
+          "combobox",
+          "toggle",
+          "progress",
+          "stepper",
+          "tabs",
+          "tooltip",
+          "accordion",
+          "toast-notification",
+          "file-upload",
+          "pagination",
+          "breadcrumb",
+          "carousel",
+          "interactive-card",
+          "text-animation",
+          "shader-background",
+          "transition"
+        ],
+        "evidenceStatus": "verified",
+        "fallback": "Use project-owned semantic DOM, current UI dependencies, and the existing motion runtime; adapt only the named interaction.",
+        "id": "frontend-component-sources:component:smoothui/animated-components",
+        "license": "MIT",
+        "matchedCapability": "breadcrumb",
+        "mode": "reference-adaptation",
+        "name": "SmoothUI animated React components",
+        "platforms": [
+          "web"
+        ],
+        "source": "SmoothUI",
+        "sourceUrl": "https://smoothui.dev/docs/components",
+        "status": "review"
+      },
+      "status": "review"
+    },
+    {
+      "alternatives": [],
+      "capability": "color-picker",
+      "rationale": "No web route advertises color-picker.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [],
+      "capability": "empty-state",
+      "rationale": "No web route advertises empty-state.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [],
+      "capability": "error-state",
+      "rationale": "No web route advertises error-state.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "accordion",
+            "ai-agent",
+            "ai-chat",
+            "ai-ui",
+            "animated-ui",
+            "app-ui",
+            "avatar",
+            "badge",
+            "basic-ui",
+            "button",
+            "card",
+            "carousel",
+            "data-display",
+            "dialog",
+            "drawer",
+            "dropdown",
+            "feedback",
+            "file-upload",
+            "form",
+            "input",
+            "layout",
+            "modal",
+            "navigation",
+            "pagination",
+            "progress",
+            "search",
+            "select",
+            "skeleton",
+            "slider",
+            "smoothui",
+            "stepper",
+            "tabs",
+            "text-animation",
+            "text-input",
+            "toast-notification",
+            "toggle",
+            "tooltip",
+            "transition",
+            "typography",
+            "orb"
+          ],
+          "componentCount": 130,
+          "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+          "evidenceStatus": "verified",
+          "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+          "id": "frontend-component-sources:component:smoothui/components",
+          "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+          "license": "MIT",
+          "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+          "matchedCapability": "navigation",
+          "mode": "registry-copy",
+          "name": {
+            "en": "SmoothUI component catalog",
+            "zh": "SmoothUI 动效组件目录"
+          },
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceCode": "https://github.com/educlopez/smoothui",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "ready"
+        }
+      ],
+      "capability": "navigation",
+      "rationale": "React Bits Pro is the strongest recorded match, but its source or license still needs project authority.",
+      "selected": {
+        "capabilities": [
+          "animated-ui",
+          "app-ui",
+          "cta",
+          "faq",
+          "features",
+          "hero",
+          "navigation",
+          "page-block",
+          "pricing",
+          "stats"
+        ],
+        "evidenceStatus": "verified",
+        "fallback": "Use the project-owned catalog and CSS motion primitives when the license is unavailable.",
+        "id": "frontend-component-sources:component:reactbits-pro/app-ui",
+        "install": "npx shadcn@latest add @reactbits-pro/<name>",
+        "license": "commercial-license-required",
+        "matchedCapability": "navigation",
+        "mode": "registry-copy",
+        "name": {
+          "en": "React Bits Pro app UI blocks",
+          "zh": "React Bits Pro 应用 UI 区块"
+        },
+        "package": "@reactbits-pro",
+        "platforms": [
+          "web"
+        ],
+        "requiresLicense": true,
+        "source": "React Bits Pro",
+        "sourceUrl": "https://reactbits.dev/pro/app-ui",
+        "status": "review"
+      },
+      "status": "review"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "smoothui",
+            "animated-ui",
+            "animated-react-components",
+            "app-ui",
+            "button",
+            "dialog",
+            "drawer",
+            "form",
+            "text-input",
+            "select",
+            "combobox",
+            "toggle",
+            "progress",
+            "stepper",
+            "tabs",
+            "tooltip",
+            "accordion",
+            "toast-notification",
+            "file-upload",
+            "pagination",
+            "breadcrumb",
+            "carousel",
+            "interactive-card",
+            "text-animation",
+            "shader-background",
+            "transition"
+          ],
+          "evidenceStatus": "verified",
+          "fallback": "Use project-owned semantic DOM, current UI dependencies, and the existing motion runtime; adapt only the named interaction.",
+          "id": "frontend-component-sources:component:smoothui/animated-components",
+          "license": "MIT",
+          "matchedCapability": "pagination",
+          "mode": "reference-adaptation",
+          "name": "SmoothUI animated React components",
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "review"
+        }
+      ],
+      "capability": "pagination",
+      "rationale": "SmoothUI is the strongest compatible web route for pagination.",
+      "selected": {
+        "capabilities": [
+          "accordion",
+          "ai-agent",
+          "ai-chat",
+          "ai-ui",
+          "animated-ui",
+          "app-ui",
+          "avatar",
+          "badge",
+          "basic-ui",
+          "button",
+          "card",
+          "carousel",
+          "data-display",
+          "dialog",
+          "drawer",
+          "dropdown",
+          "feedback",
+          "file-upload",
+          "form",
+          "input",
+          "layout",
+          "modal",
+          "navigation",
+          "pagination",
+          "progress",
+          "search",
+          "select",
+          "skeleton",
+          "slider",
+          "smoothui",
+          "stepper",
+          "tabs",
+          "text-animation",
+          "text-input",
+          "toast-notification",
+          "toggle",
+          "tooltip",
+          "transition",
+          "typography",
+          "orb"
+        ],
+        "componentCount": 130,
+        "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+        "evidenceStatus": "verified",
+        "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+        "id": "frontend-component-sources:component:smoothui/components",
+        "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+        "license": "MIT",
+        "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+        "matchedCapability": "pagination",
+        "mode": "registry-copy",
+        "name": {
+          "en": "SmoothUI component catalog",
+          "zh": "SmoothUI 动效组件目录"
+        },
+        "platforms": [
+          "web"
+        ],
+        "source": "SmoothUI",
+        "sourceCode": "https://github.com/educlopez/smoothui",
+        "sourceUrl": "https://smoothui.dev/docs/components",
+        "status": "ready"
+      },
+      "status": "ready"
+    },
+    {
+      "alternatives": [],
+      "capability": "side-nav",
+      "rationale": "No web route advertises side-nav.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "smoothui",
+            "animated-ui",
+            "animated-react-components",
+            "app-ui",
+            "button",
+            "dialog",
+            "drawer",
+            "form",
+            "text-input",
+            "select",
+            "combobox",
+            "toggle",
+            "progress",
+            "stepper",
+            "tabs",
+            "tooltip",
+            "accordion",
+            "toast-notification",
+            "file-upload",
+            "pagination",
+            "breadcrumb",
+            "carousel",
+            "interactive-card",
+            "text-animation",
+            "shader-background",
+            "transition"
+          ],
+          "evidenceStatus": "verified",
+          "fallback": "Use project-owned semantic DOM, current UI dependencies, and the existing motion runtime; adapt only the named interaction.",
+          "id": "frontend-component-sources:component:smoothui/animated-components",
+          "license": "MIT",
+          "matchedCapability": "tabs",
+          "mode": "reference-adaptation",
+          "name": "SmoothUI animated React components",
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "review"
+        }
+      ],
+      "capability": "tabs",
+      "rationale": "SmoothUI is the strongest compatible web route for tabs.",
+      "selected": {
+        "capabilities": [
+          "accordion",
+          "ai-agent",
+          "ai-chat",
+          "ai-ui",
+          "animated-ui",
+          "app-ui",
+          "avatar",
+          "badge",
+          "basic-ui",
+          "button",
+          "card",
+          "carousel",
+          "data-display",
+          "dialog",
+          "drawer",
+          "dropdown",
+          "feedback",
+          "file-upload",
+          "form",
+          "input",
+          "layout",
+          "modal",
+          "navigation",
+          "pagination",
+          "progress",
+          "search",
+          "select",
+          "skeleton",
+          "slider",
+          "smoothui",
+          "stepper",
+          "tabs",
+          "text-animation",
+          "text-input",
+          "toast-notification",
+          "toggle",
+          "tooltip",
+          "transition",
+          "typography",
+          "orb"
+        ],
+        "componentCount": 130,
+        "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+        "evidenceStatus": "verified",
+        "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+        "id": "frontend-component-sources:component:smoothui/components",
+        "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+        "license": "MIT",
+        "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+        "matchedCapability": "tabs",
+        "mode": "registry-copy",
+        "name": {
+          "en": "SmoothUI component catalog",
+          "zh": "SmoothUI 动效组件目录"
+        },
+        "platforms": [
+          "web"
+        ],
+        "recommendedComponentDetails": [
+          {
+            "category": "basic-ui",
+            "complexity": "moderate",
+            "dependencies": [
+              "motion"
+            ],
+            "displayName": "AnimatedTabs",
+            "docUrl": "https://smoothui.dev/docs/components/animated-tabs",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/animated-tabs.json",
+            "name": "animated-tabs"
+          },
+          {
+            "category": "other",
+            "complexity": "moderate",
+            "dependencies": [
+              "motion",
+              "@radix-ui/react-tabs"
+            ],
+            "displayName": "Phototab",
+            "docUrl": "https://smoothui.dev/docs/components/phototab",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/phototab.json",
+            "name": "phototab"
+          }
+        ],
+        "recommendedComponents": [
+          "animated-tabs",
+          "phototab"
+        ],
+        "source": "SmoothUI",
+        "sourceCode": "https://github.com/educlopez/smoothui",
+        "sourceUrl": "https://smoothui.dev/docs/components",
+        "status": "ready"
+      },
+      "status": "ready"
+    }
+  ],
+  "schema": "design-pipeline.component-route.v1",
+  "status": "review",
+  "unavailable": [
+    "app-shell",
+    "command-palette",
+    "date-picker",
+    "loading-state",
+    "color-picker",
+    "empty-state",
+    "error-state",
+    "side-nav"
+  ]
+}

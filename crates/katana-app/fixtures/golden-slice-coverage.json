@@ -1,0 +1,9 @@
+{
+  "surface": "golden-slice-1280x900",
+  "theme": {"kind": "dark", "background": "#0a0804", "primary": "#ffb443", "up": "#4ee38a", "down": "#ff5449"},
+  "shell_layers": ["MKT/DESK/LAB", "GO", "ticker", "replay/case/source/evidence", "workspace-tab", "status-footer"],
+  "layout_columns": {"columns": 12, "top_row": {"watchlist": {"x": 0, "w": 3}, "chart": {"x": 3, "w": 4}, "orderbook": {"x": 7, "w": 3}, "tape": {"x": 10, "w": 2}}, "footprint": {"x": 0, "y": 16, "w": 7}},
+  "fixtures": {"watchlist_quotes": 8, "symbols": ["AAPL", "NVDA", "MSFT", "TSLA", "AMZN", "META", "GOOGL", "JPM"], "dom_ask_levels": 14, "dom_bid_levels": 14, "tape_rows": 44, "footprint_bars": 48},
+  "placeholder_forbidden": ["pending", "lane ready", "primitive count", "fixture empty state"],
+  "surfaces": {"watchlist": "gpui_component::Table", "chart": "PriceChartPanel::render", "orderbook": "OrderBookPanel::render", "tape": "TapePanel::render", "footprint": "FootprintPanelView::render"}
+}

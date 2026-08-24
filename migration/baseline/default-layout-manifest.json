@@ -1,0 +1,213 @@
+{
+  "manifest_version": "2026-08-23.1",
+  "source": "components/terminal/dashboard.tsx DEFAULT_LAYOUT",
+  "columns": 12,
+  "row_height": 26,
+  "margin": [
+    8,
+    8
+  ],
+  "container_padding": [
+    8,
+    8
+  ],
+  "containers": [
+    {
+      "id": "ct-watchlist-1",
+      "panel": "watchlist",
+      "x": 0,
+      "y": 0,
+      "w": 3,
+      "h": 16,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "watchlist-1"
+      ],
+      "active_id": "watchlist-1"
+    },
+    {
+      "id": "ct-chart-1",
+      "panel": "chart",
+      "x": 3,
+      "y": 0,
+      "w": 4,
+      "h": 16,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "chart-1"
+      ],
+      "active_id": "chart-1"
+    },
+    {
+      "id": "ct-orderbook-1",
+      "panel": "orderbook",
+      "x": 7,
+      "y": 0,
+      "w": 3,
+      "h": 16,
+      "min_w": 2,
+      "min_h": 6,
+      "member_ids": [
+        "orderbook-1"
+      ],
+      "active_id": "orderbook-1"
+    },
+    {
+      "id": "ct-tape-1",
+      "panel": "tape",
+      "x": 10,
+      "y": 0,
+      "w": 2,
+      "h": 16,
+      "min_w": 2,
+      "min_h": 6,
+      "member_ids": [
+        "tape-1"
+      ],
+      "active_id": "tape-1"
+    },
+    {
+      "id": "ct-footprint-1",
+      "panel": "footprint",
+      "x": 0,
+      "y": 16,
+      "w": 7,
+      "h": 15,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "footprint-1"
+      ],
+      "active_id": "footprint-1"
+    },
+    {
+      "id": "ct-ai-1",
+      "panel": "ai",
+      "x": 7,
+      "y": 16,
+      "w": 5,
+      "h": 15,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "ai-1"
+      ],
+      "active_id": "ai-1"
+    },
+    {
+      "id": "ct-liquidity-1",
+      "panel": "liquidity",
+      "x": 0,
+      "y": 31,
+      "w": 7,
+      "h": 14,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "liquidity-1"
+      ],
+      "active_id": "liquidity-1"
+    },
+    {
+      "id": "ct-screener-1",
+      "panel": "screener",
+      "x": 7,
+      "y": 31,
+      "w": 5,
+      "h": 14,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "screener-1"
+      ],
+      "active_id": "screener-1"
+    },
+    {
+      "id": "ct-heatmap-1",
+      "panel": "heatmap",
+      "x": 0,
+      "y": 45,
+      "w": 4,
+      "h": 9,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "heatmap-1"
+      ],
+      "active_id": "heatmap-1"
+    },
+    {
+      "id": "ct-news-1",
+      "panel": "news",
+      "x": 4,
+      "y": 45,
+      "w": 4,
+      "h": 9,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "news-1"
+      ],
+      "active_id": "news-1"
+    },
+    {
+      "id": "ct-options-1",
+      "panel": "options",
+      "x": 8,
+      "y": 45,
+      "w": 4,
+      "h": 10,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "options-1"
+      ],
+      "active_id": "options-1"
+    },
+    {
+      "id": "ct-order-1",
+      "panel": "order",
+      "x": 0,
+      "y": 55,
+      "w": 4,
+      "h": 10,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "order-1"
+      ],
+      "active_id": "order-1"
+    },
+    {
+      "id": "ct-prediction-1",
+      "panel": "prediction",
+      "x": 4,
+      "y": 55,
+      "w": 4,
+      "h": 10,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "prediction-1"
+      ],
+      "active_id": "prediction-1"
+    },
+    {
+      "id": "ct-alerts-1",
+      "panel": "alerts",
+      "x": 8,
+      "y": 55,
+      "w": 4,
+      "h": 10,
+      "min_w": 3,
+      "min_h": 6,
+      "member_ids": [
+        "alerts-1"
+      ],
+      "active_id": "alerts-1"
+    }
+  ],
+  "tab_stack_rule": "member_ids order and active_id are persisted; any mismatch fails restore parity."
+}

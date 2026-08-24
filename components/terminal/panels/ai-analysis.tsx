@@ -30,7 +30,7 @@ export function AiAnalysisPanel({
         <div
           className="ai-gauge"
           style={{
-            background: `conic-gradient(var(--md-sys-color-primary) ${ai.score * 3.6}deg, var(--md-sys-color-surface-variant) 0deg)`,
+            background: `conic-gradient(var(--term-series-accent, var(--md-sys-color-primary)) ${ai.score * 3.6}deg, var(--md-sys-color-surface-variant) 0deg)`,
           }}
         >
           <div className="ai-gauge-inner">

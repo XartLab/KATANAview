@@ -7,6 +7,7 @@ import {
   isLegacyV1Shape,
   migrateWorkspaceV1ToV2,
   migrateWorkspacesV1ToV2,
+  normalizeStoredWorkspace,
   normalizeWorkspaceGroups,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
@@ -198,5 +199,52 @@ describe('normalizeWorkspaceGroups', () => {
     normalizeWorkspaceGroups(ws, 'FALLBACK')
     expect(ws.panels).toBe(frozenPanels)
     expect(ws.panels[0].group).toBe('bogus') // 原对象没被原地改写
+  })
+})
+
+describe('normalizeStoredWorkspace', () => {
+  it('defaults legacy archives without theme or filters to dark and an empty filter map', () => {
+    const legacy = {
+      id: 'legacy',
+      name: '旧工作区',
+      panels: [{ group: 'A' as const }],
+      containers: [],
+      layout: [],
+      universe: 'all' as const,
+    }
+
+    const normalized = normalizeStoredWorkspace(legacy, 'BTC-USDT')
+
+    expect(normalized).toMatchObject({
+      id: 'legacy',
+      name: '旧工作区',
+      theme: 'dark',
+      filters: {},
+      universe: 'all',
+    })
+  })
+
+  it('falls back to dark for an unsupported archived theme', () => {
+    const normalized = normalizeStoredWorkspace(
+      { panels: [{ group: 'A' as const }], theme: 'sepia', filters: {} },
+      'BTC-USDT',
+    )
+
+    expect(normalized.theme).toBe('dark')
+  })
+
+  it('preserves unknown serializable filter keys and values', () => {
+    const filters = {
+      futureUniverse: ['BTC-USDT', 'ETH-USDT'],
+      minimumLiquidity: 25,
+      includePreMarket: true,
+    }
+    const normalized = normalizeStoredWorkspace(
+      { panels: [{ group: 'A' as const }], theme: 'tv', filters },
+      'BTC-USDT',
+    )
+
+    expect(normalized.theme).toBe('tv')
+    expect(normalized.filters).toEqual(filters)
   })
 })

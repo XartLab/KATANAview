@@ -134,67 +134,69 @@
 }
 
 /*
- * TradingView 主题 — 深蓝黑底、蓝色强调，采用中国市场惯例：
- *   涨 = 红 (#ef5350)，跌 = 绿 (#26a69a)
+ * TradingView 主题 — 中性黑灰界面层级；涨跌色仅承载行情语义。
  */
 .tv {
   color-scheme: dark;
 
-  --md-sys-color-primary: #2962ff;
-  --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #14315e;
-  --md-sys-color-on-primary-container: #ccdbff;
-  --md-sys-color-secondary: #5b9cff;
-  --md-sys-color-on-secondary: #001c3b;
-  --md-sys-color-secondary-container: #1c3055;
-  --md-sys-color-on-secondary-container: #d6e3ff;
-  --md-sys-color-tertiary: #5b9cff;
-  --md-sys-color-on-tertiary: #001c3b;
-  --md-sys-color-tertiary-container: #1c3055;
-  --md-sys-color-on-tertiary-container: #d6e3ff;
-  --md-sys-color-error: #ef5350;
-  --md-sys-color-on-error: #ffffff;
-  --md-sys-color-error-container: #3a1f22;
-  --md-sys-color-on-error-container: #ffb4ab;
-  --md-sys-color-background: #131722;
-  --md-sys-color-on-background: #d1d4dc;
-  --md-sys-color-surface: #131722;
-  --md-sys-color-on-surface: #d1d4dc;
-  --md-sys-color-surface-variant: #2a2e39;
-  --md-sys-color-on-surface-variant: #9598a1;
-  --md-sys-color-outline: #4f5866;
-  --md-sys-color-outline-variant: #2a2e39;
+  --tv-color-disabled: #636363;
+  --md-sys-color-primary: #dbdbdb;
+  --md-sys-color-on-primary: #0f0f0f;
+  --md-sys-color-primary-container: #2e2e2e;
+  --md-sys-color-on-primary-container: #dbdbdb;
+  --md-sys-color-secondary: #8c8c8c;
+  --md-sys-color-on-secondary: #0f0f0f;
+  --md-sys-color-secondary-container: #2e2e2e;
+  --md-sys-color-on-secondary-container: #dbdbdb;
+  --md-sys-color-tertiary: #8c8c8c;
+  --md-sys-color-on-tertiary: #0f0f0f;
+  --md-sys-color-tertiary-container: #2e2e2e;
+  --md-sys-color-on-tertiary-container: #dbdbdb;
+  --md-sys-color-error: #f23645;
+  --md-sys-color-on-error: #0f0f0f;
+  --md-sys-color-error-container: #2e2e2e;
+  --md-sys-color-on-error-container: #f23645;
+  --md-sys-color-background: #0f0f0f;
+  --md-sys-color-on-background: #dbdbdb;
+  --md-sys-color-surface: #0f0f0f;
+  --md-sys-color-on-surface: #dbdbdb;
+  --md-sys-color-surface-variant: #242424;
+  --md-sys-color-on-surface-variant: #8c8c8c;
+  --md-sys-color-outline: #4a4a4a;
+  --md-sys-color-outline-variant: #2e2e2e;
   --md-sys-color-shadow: #000000;
   --md-sys-color-scrim: #000000;
-  --md-sys-color-inverse-surface: #d1d4dc;
-  --md-sys-color-inverse-on-surface: #1e222d;
-  --md-sys-color-inverse-primary: #2962ff;
-  --md-sys-color-surface-dim: #131722;
-  --md-sys-color-surface-bright: #2a2e39;
-  --md-sys-color-surface-container-lowest: #0c0e15;
-  --md-sys-color-surface-container-low: #181c27;
-  --md-sys-color-surface-container: #1e222d;
-  --md-sys-color-surface-container-high: #252935;
-  --md-sys-color-surface-container-highest: #2a2e39;
+  --md-sys-color-inverse-surface: #dbdbdb;
+  --md-sys-color-inverse-on-surface: #0f0f0f;
+  --md-sys-color-inverse-primary: #636363;
+  --md-sys-color-surface-dim: #0f0f0f;
+  --md-sys-color-surface-bright: #2e2e2e;
+  --md-sys-color-surface-container-lowest: #0f0f0f;
+  --md-sys-color-surface-container-low: #171717;
+  --md-sys-color-surface-container: #1d1d1d;
+  --md-sys-color-surface-container-high: #242424;
+  --md-sys-color-surface-container-highest: #2e2e2e;
 
   --md-ref-typeface-brand: var(--font-roboto-mono), 'Roboto Mono', monospace;
   --md-ref-typeface-plain: var(--font-roboto-mono), 'Roboto Mono', monospace;
 
-  /* 中国惯例：涨红 跌绿 */
-  --term-up: #ef5350;
-  --term-down: #26a69a;
-  --term-up-container: #3a1f22;
-  --term-on-up-container: #ff8a80;
-  --term-down-container: #12332b;
-  --term-on-down-container: #8ff0d5;
-  --term-live: #26a69a;
-  --term-chart-grid: #2a2e39;
-  --term-chart-bg: transparent;
-  --term-chart-text: #9598a1;
+  /* 行情语义固定为标准 rising/falling，不随 locale 反转 */
+  --term-up: #22ab94;
+  --term-down: #f23645;
+  --term-up-container: #123a34;
+  --term-on-up-container: #8ee8d8;
+  --term-down-container: #4b1b21;
+  --term-on-down-container: #ffb3ba;
+  --term-live: #22ab94;
+  --term-chart-grid: #2e2e2e;
+  --term-chart-bg: #0f0f0f;
+  --term-chart-text: #8c8c8c;
+  --term-series-accent: #b388ff;
+  --term-series-secondary: #ff9f43;
 
-  /* 联动组色点（issue #7）：TV 主题涨跌色已被"中国惯例"占用（红=涨），组色点保持 ATAS 原色不随涨跌惯例改义 */
+  /* 联动组保留 A/B/C/D 文字标识；B 使用非蓝紫色，避免复用蓝色状态 */
   --link-group-a: #ff6e6e;
-  --link-group-b: #5b9cff;
+  --link-group-b: #b388ff;
   --link-group-c: #4ee38a;
   --link-group-d: #ffd54f;
 }

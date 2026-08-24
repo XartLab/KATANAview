@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 3,
+  "activeId": "ws-1",
+  "workspaces": [
+    {
+      "id": "ws-1",
+      "name": "Live Market",
+      "panels": [
+        {
+          "id": "watchlist-1",
+          "type": "watchlist",
+          "containerId": "ct-watchlist-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "chart-1",
+          "type": "chart",
+          "containerId": "ct-chart-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "orderbook-1",
+          "type": "orderbook",
+          "containerId": "ct-orderbook-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "tape-1",
+          "type": "tape",
+          "containerId": "ct-tape-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "footprint-1",
+          "type": "footprint",
+          "containerId": "ct-footprint-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "liquidity-1",
+          "type": "liquidity",
+          "containerId": "ct-liquidity-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "ai-1",
+          "type": "ai",
+          "containerId": "ct-ai-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "screener-1",
+          "type": "screener",
+          "containerId": "ct-screener-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "heatmap-1",
+          "type": "heatmap",
+          "containerId": "ct-heatmap-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "news-1",
+          "type": "news",
+          "containerId": "ct-news-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "options-1",
+          "type": "options",
+          "containerId": "ct-options-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "order-1",
+          "type": "order",
+          "containerId": "ct-order-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "prediction-1",
+          "type": "prediction",
+          "containerId": "ct-prediction-1",
+          "group": "A",
+          "config": {}
+        },
+        {
+          "id": "alerts-1",
+          "type": "alerts",
+          "containerId": "ct-alerts-1",
+          "group": "A",
+          "config": {}
+        }
+      ],
+      "containers": [
+        {
+          "id": "ct-watchlist-1",
+          "memberIds": [
+            "watchlist-1"
+          ],
+          "activeId": "watchlist-1"
+        },
+        {
+          "id": "ct-chart-1",
+          "memberIds": [
+            "chart-1"
+          ],
+          "activeId": "chart-1"
+        },
+        {
+          "id": "ct-orderbook-1",
+          "memberIds": [
+            "orderbook-1"
+          ],
+          "activeId": "orderbook-1"
+        },
+        {
+          "id": "ct-tape-1",
+          "memberIds": [
+            "tape-1"
+          ],
+          "activeId": "tape-1"
+        },
+        {
+          "id": "ct-footprint-1",
+          "memberIds": [
+            "footprint-1"
+          ],
+          "activeId": "footprint-1"
+        },
+        {
+          "id": "ct-liquidity-1",
+          "memberIds": [
+            "liquidity-1"
+          ],
+          "activeId": "liquidity-1"
+        },
+        {
+          "id": "ct-ai-1",
+          "memberIds": [
+            "ai-1"
+          ],
+          "activeId": "ai-1"
+        },
+        {
+          "id": "ct-screener-1",
+          "memberIds": [
+            "screener-1"
+          ],
+          "activeId": "screener-1"
+        },
+        {
+          "id": "ct-heatmap-1",
+          "memberIds": [
+            "heatmap-1"
+          ],
+          "activeId": "heatmap-1"
+        },
+        {
+          "id": "ct-news-1",
+          "memberIds": [
+            "news-1"
+          ],
+          "activeId": "news-1"
+        },
+        {
+          "id": "ct-options-1",
+          "memberIds": [
+            "options-1"
+          ],
+          "activeId": "options-1"
+        },
+        {
+          "id": "ct-order-1",
+          "memberIds": [
+            "order-1"
+          ],
+          "activeId": "order-1"
+        },
+        {
+          "id": "ct-prediction-1",
+          "memberIds": [
+            "prediction-1"
+          ],
+          "activeId": "prediction-1"
+        },
+        {
+          "id": "ct-alerts-1",
+          "memberIds": [
+            "alerts-1"
+          ],
+          "activeId": "alerts-1"
+        }
+      ],
+      "layout": [
+        {
+          "i": "ct-watchlist-1",
+          "x": 0,
+          "y": 0,
+          "w": 3,
+          "h": 16,
+          "minW": 2,
+          "minH": 6
+        },
+        {
+          "i": "ct-chart-1",
+          "x": 3,
+          "y": 0,
+          "w": 4,
+          "h": 16,
+          "minW": 3,
+          "minH": 8
+        },
+        {
+          "i": "ct-orderbook-1",
+          "x": 7,
+          "y": 0,
+          "w": 3,
+          "h": 16,
+          "minW": 2,
+          "minH": 10
+        },
+        {
+          "i": "ct-tape-1",
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 16,
+          "minW": 2,
+          "minH": 8
+        },
+        {
+          "i": "ct-footprint-1",
+          "x": 0,
+          "y": 16,
+          "w": 7,
+          "h": 15,
+          "minW": 4,
+          "minH": 10
+        },
+        {
+          "i": "ct-liquidity-1",
+          "x": 7,
+          "y": 16,
+          "w": 5,
+          "h": 15,
+          "minW": 3,
+          "minH": 8
+        },
+        {
+          "i": "ct-ai-1",
+          "x": 0,
+          "y": 31,
+          "w": 7,
+          "h": 14,
+          "minW": 3,
+          "minH": 8
+        },
+        {
+          "i": "ct-screener-1",
+          "x": 7,
+          "y": 31,
+          "w": 5,
+          "h": 14,
+          "minW": 3,
+          "minH": 6
+        },
+        {
+          "i": "ct-heatmap-1",
+          "x": 0,
+          "y": 45,
+          "w": 4,
+          "h": 9,
+          "minW": 3,
+          "minH": 6
+        },
+        {
+          "i": "ct-news-1",
+          "x": 4,
+          "y": 45,
+          "w": 4,
+          "h": 9,
+          "minW": 2,
+          "minH": 6
+        },
+        {
+          "i": "ct-options-1",
+          "x": 8,
+          "y": 45,
+          "w": 4,
+          "h": 10,
+          "minW": 4,
+          "minH": 6
+        },
+        {
+          "i": "ct-order-1",
+          "x": 0,
+          "y": 55,
+          "w": 4,
+          "h": 10,
+          "minW": 4,
+          "minH": 8
+        },
+        {
+          "i": "ct-prediction-1",
+          "x": 4,
+          "y": 55,
+          "w": 4,
+          "h": 10,
+          "minW": 3,
+          "minH": 6
+        },
+        {
+          "i": "ct-alerts-1",
+          "x": 8,
+          "y": 55,
+          "w": 4,
+          "h": 10,
+          "minW": 3,
+          "minH": 4
+        }
+      ],
+      "universe": "all",
+      "groupQuotes": {
+        "A": "AAPL",
+        "B": "AAPL",
+        "C": "AAPL",
+        "D": "AAPL"
+      },
+      "filters": {},
+      "theme": "terminal"
+    }
+  ]
+}

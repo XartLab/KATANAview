@@ -1,0 +1,145 @@
+{
+  "schema": "design-pipeline.reference-evidence.v2",
+  "id": "katana-default-workspace-aapl-dark-crop",
+  "source": {
+    "availability": "resolved",
+    "path": "migration/baseline/default-web-product-crop.png",
+    "kind": "image",
+    "width": 1232,
+    "height": 742,
+    "sha256": "5b0325555ea235d49029c957f694632ea4b0484cd91a4ed81859cf1b343beb83"
+  },
+  "classification": {
+    "objectDimensionality": "2d",
+    "cameraModel": "none",
+    "interactionModel": "none",
+    "outputSurface": "screen-space-ui",
+    "runtimeFamily": "screen-space-ui"
+  },
+  "spatialCues": {
+    "thickness": {
+      "present": false,
+      "evidence": "The source is a flat product-crop raster; no authored thickness is recorded."
+    },
+    "occlusion": {
+      "present": false,
+      "evidence": "The baseline manifest records rectangular screen-space regions, not world-space occlusion."
+    },
+    "contactShadows": {
+      "present": false,
+      "evidence": "No contact-shadow cue is declared by the baseline evidence."
+    },
+    "bevelHighlights": {
+      "present": false,
+      "evidence": "No bevel/highlight geometry cue is declared by the baseline evidence."
+    },
+    "perspectiveConvergence": {
+      "present": false,
+      "evidence": "The baseline is a fixed screen-space crop with no camera or vanishing-line contract."
+    },
+    "depthOfField": {
+      "present": false,
+      "evidence": "No depth-of-field or camera-focus behavior is declared."
+    }
+  },
+  "route": "2d",
+  "confidence": 0.98,
+  "requiredArtifacts": [
+    "reference.md",
+    "graybox.png",
+    "reconstruction.json",
+    "rectified-reference.png",
+    "front-elevation.svg",
+    "camera-calibration.json",
+    "landmark-overlay.png"
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": "Planning-stage inventory only; no approval or visual verification was produced. See reference-inventory.md."
+  },
+  "intent": {
+    "role": "primary-target",
+    "requestedFidelity": "adaptive-reconstruction",
+    "effectiveFidelity": "adaptive-reconstruction",
+    "reconstructionArtifact": "reconstruction.json",
+    "downgrade": {
+      "status": "not-requested",
+      "evidence": "Adaptive migration is the requested contract; no fidelity downgrade is being claimed."
+    }
+  },
+  "composition": {
+    "uniform": true,
+    "regions": [
+      {
+        "id": "shell-command",
+        "rows": 1,
+        "columns": 1,
+        "contents": "MKT/DESK/LAB/GO command shell region",
+        "breaksFrom": []
+      },
+      {
+        "id": "ticker",
+        "rows": 1,
+        "columns": 1,
+        "contents": "global index and market ticker region",
+        "breaksFrom": []
+      },
+      {
+        "id": "case-source",
+        "rows": 1,
+        "columns": 1,
+        "contents": "replay, case, symbol, source, and evidence ribbon region",
+        "breaksFrom": []
+      },
+      {
+        "id": "workspace-tabs",
+        "rows": 1,
+        "columns": 1,
+        "contents": "workspace tabs and active-state region",
+        "breaksFrom": []
+      },
+      {
+        "id": "watchlist",
+        "rows": 1,
+        "columns": 1,
+        "contents": "watchlist rows, columns, selection, and status region",
+        "breaksFrom": []
+      },
+      {
+        "id": "chart",
+        "rows": 1,
+        "columns": 1,
+        "contents": "quote strip, candles, axes, volume/VP, timeframe, and crosshair region",
+        "breaksFrom": []
+      },
+      {
+        "id": "dom",
+        "rows": 1,
+        "columns": 1,
+        "contents": "fourteen-by-two ladder, depth bars, spread/imbalance, and controls region",
+        "breaksFrom": []
+      },
+      {
+        "id": "tape",
+        "rows": 1,
+        "columns": 1,
+        "contents": "smart-tape rows, direction, large tiers, speed, and freeze region",
+        "breaksFrom": []
+      },
+      {
+        "id": "footprint",
+        "rows": 1,
+        "columns": 1,
+        "contents": "footprint cells, point of control/delta, mode, and legend region",
+        "breaksFrom": []
+      },
+      {
+        "id": "status-footer",
+        "rows": 1,
+        "columns": 1,
+        "contents": "source, replay, paper lock, and panel status footer region",
+        "breaksFrom": []
+      }
+    ]
+  }
+}

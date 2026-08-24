@@ -1,0 +1,26 @@
+{
+  "schema": "tradingview-dark-sampled-pixels.v1",
+  "sourceUrl": "https://cn.tradingview.com/chart/?theme=dark",
+  "accessed": "2026-08-24",
+  "screenshot": "tradingview-public-dark-1024x720.webp",
+  "viewportPixels": {"width": 1024, "height": 720, "total": 737280},
+  "method": {
+    "neutral": "max(rgb)-min(rgb) <= 10",
+    "blue": "b > 1.25*r and b > 1.12*g and max(rgb)-min(rgb) > 35",
+    "warning": "Approximate screenshot-state coverage; not an official token inventory."
+  },
+  "results": {
+    "neutralPercent": 89.712,
+    "bluePercent": 0.257,
+    "exact2962ffPercent": 0.0,
+    "tealLikePercent": 2.49,
+    "redLikePercent": 2.571
+  },
+  "topColors": [
+    {"hex":"#0f0f0f","percent":42.35},
+    {"hex":"#0e0e0e","percent":10.06},
+    {"hex":"#101010","percent":7.48},
+    {"hex":"#111111","percent":2.11},
+    {"hex":"#0d0d0d","percent":1.42}
+  ]
+}

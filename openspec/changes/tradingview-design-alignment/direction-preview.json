@@ -1,0 +1,15 @@
+{
+  "schema": "design-pipeline.direction-preview.v1",
+  "changeId": "tradingview-design-alignment",
+  "applicability": {
+    "status": "waived",
+    "reason": "single-user-direction"
+  },
+  "comparison": null,
+  "directions": [],
+  "decision": {
+    "status": "waived",
+    "selectedDirectionId": null,
+    "rationale": "The user explicitly selected TradingView design-system alignment and rejected alternative styling. The reference constrains one coherent direction; inventing unrelated alternatives would evade the requested alignment."
+  }
+}

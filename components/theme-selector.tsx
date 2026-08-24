@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-type ThemeId = 'light' | 'dark' | 'tv'
+export type ThemeId = 'light' | 'dark' | 'tv'
 
 const THEMES: { id: ThemeId; label: string; icon: string }[] = [
   { id: 'dark', label: '彭博 · 深色', icon: 'dark_mode' },
@@ -10,7 +10,7 @@ const THEMES: { id: ThemeId; label: string; icon: string }[] = [
   { id: 'tv', label: 'TradingView', icon: 'candlestick_chart' },
 ]
 
-function applyTheme(id: ThemeId) {
+export function applyTheme(id: ThemeId) {
   const c = document.documentElement.classList
   c.remove('dark', 'tv')
   if (id === 'dark') c.add('dark')
@@ -22,15 +22,23 @@ function applyTheme(id: ThemeId) {
   window.dispatchEvent(new CustomEvent('terminal-theme-change', { detail: id }))
 }
 
-export function ThemeSelector() {
-  const [current, setCurrent] = useState<ThemeId>('dark')
+export function ThemeSelector({
+  value,
+  onChange,
+}: {
+  value?: ThemeId
+  onChange?: (theme: ThemeId) => void
+} = {}) {
+  const [internalCurrent, setInternalCurrent] = useState<ThemeId>('dark')
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLElement & { open: boolean }>(null)
+  const current = value ?? internalCurrent
 
   useEffect(() => {
+    if (value !== undefined) return
     const c = document.documentElement.classList
-    setCurrent(c.contains('tv') ? 'tv' : c.contains('dark') ? 'dark' : 'light')
-  }, [])
+    setInternalCurrent(c.contains('tv') ? 'tv' : c.contains('dark') ? 'dark' : 'light')
+  }, [value])
 
   // 同步 md-menu 关闭事件（点击外部 / Esc）
   useEffect(() => {
@@ -41,11 +49,17 @@ export function ThemeSelector() {
     return () => el.removeEventListener('closed', onClosed)
   }, [])
 
-  const select = useCallback((id: ThemeId) => {
-    applyTheme(id)
-    setCurrent(id)
-    setOpen(false)
-  }, [])
+  const select = useCallback(
+    (id: ThemeId) => {
+      if (value === undefined) {
+        applyTheme(id)
+        setInternalCurrent(id)
+      }
+      onChange?.(id)
+      setOpen(false)
+    },
+    [onChange, value],
+  )
 
   const active = THEMES.find((t) => t.id === current) ?? THEMES[0]
 

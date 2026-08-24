@@ -1,0 +1,15 @@
+{
+  "tool": "sentrux-lite",
+  "saved_at": "2026-08-24T01:24:31.2550129Z",
+  "path": "C:\\Users\\Administrator\\orca\\KATANAview",
+  "quality_signal": 0,
+  "coupling_score": 37.38,
+  "cycle_count": 0,
+  "god_file_count": 12,
+  "complex_fn_count": 3,
+  "cross_module_edges": 927,
+  "total_import_edges": 927,
+  "files": 248,
+  "functions": 1755,
+  "max_complexity": 2626
+}

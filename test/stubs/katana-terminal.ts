@@ -6,13 +6,13 @@
 // 用这个 stub 顶替真实包即可，避免测试跑起来要转换整棵 TT 组件树。
 // 参见 vitest.config.ts 的 resolve.alias。
 
-import type { ComponentType } from 'react'
+import { vi } from 'vitest'
 
-export const TradingTerminal: ComponentType<Record<string, unknown>> = () => null
+export const TradingTerminal = vi.fn((_props: Record<string, unknown>) => null)
 export function createMockDatafeed(): unknown {
   return {}
 }
 export function injectReplayButton(): void {}
-export const CN_DARK_OVERRIDES: Record<string, unknown> = {}
+export const DARK_OVERRIDES: Record<string, unknown> = {}
 export type TvTradingDatafeed = unknown
 export type TvWidget = unknown

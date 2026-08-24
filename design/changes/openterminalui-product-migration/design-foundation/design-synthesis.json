@@ -1,0 +1,65 @@
+{
+  "schema": "design-pipeline.design-synthesis.v1",
+  "changeId": "design-foundation",
+  "status": "ready-to-implement",
+  "stage": "implementation",
+  "initializedAt": "2026-08-23T19:21:20.000Z",
+  "updatedAt": "2026-08-23T19:40:53.961Z",
+  "artifactRoot": "design/changes/openterminalui-product-migration/design-foundation",
+  "projectRoot": "../../../..",
+  "problem": "Synthesize KATANAview's reusable full-breadth Operate-mode design foundation for its Windows-first native Rust/GPUI product, preserving PanelSpec/PanelInstance, A/B/C/D, GO-to-A, one evidence authority, no false LIVE, PAPER reject-only, AI read-only, provenance, and evidence-closed delivery.",
+  "inputs": {
+    "mode": "template-evidence",
+    "framework": "native-rust-gpui",
+    "references": [],
+    "templates": [
+      {
+        "id": "planning-design-candidate",
+        "locator": "_bmad-output/planning-artifacts/ux-designs/ux-KATANAview-2026-08-23/DESIGN.md",
+        "role": "template"
+      }
+    ]
+  },
+  "interaction": {
+    "mode": "human-in-loop",
+    "nextCommand": "Complete Autoplan Design→Eng→DX→approval; implement only if implementation_gate is explicitly lifted.",
+    "message": "Project DESIGN.md and MOTION.md are ready for downstream design review. Implementation has not started; implementation_gate remains pending until explicitly lifted."
+  },
+  "scope": {
+    "budget": "program",
+    "threshold": 60,
+    "status": "fit",
+    "score": 57,
+    "surprise": false,
+    "counts": {
+      "surfaces": 5,
+      "workflows": 9,
+      "integrations": 4,
+      "unknowns": 0,
+      "decisions": 8
+    }
+  },
+  "wayfinder": {
+    "required": false,
+    "status": "not-required",
+    "mapUrl": null
+  },
+  "output": {
+    "path": "DESIGN.md",
+    "status": "validated",
+    "sha256": "cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26",
+    "validatedAt": "2026-08-23T19:26:27.398Z"
+  },
+  "evidence": [
+    {
+      "type": "grill",
+      "path": "design/changes/openterminalui-product-migration/design-foundation/foundation-synthesis.md",
+      "recordedAt": "2026-08-23T19:26:17.732Z"
+    },
+    {
+      "type": "design-validation",
+      "path": "DESIGN.md",
+      "recordedAt": "2026-08-23T19:26:27.398Z"
+    }
+  ]
+}

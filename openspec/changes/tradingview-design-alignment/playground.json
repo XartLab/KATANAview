@@ -1,0 +1,34 @@
+{
+  "schema": "design-pipeline.playground.v1",
+  "changeId": "tradingview-design-alignment",
+  "applicability": {
+    "status": "required",
+    "reason": "high-dimensional-visual",
+    "rationale": "Foundation, geometry, typography, state, and motion choices must be tuned together against one production-shaped preview."
+  },
+  "surface": {
+    "kind": "design-system",
+    "blueprint": { "source": "builtin", "id": "design-playground" },
+    "title": "KATANA TradingView Design Alignment",
+    "context": "Tune the accepted TradingView-aligned Operate surface before implementation.",
+    "artifact": { "path": "playground/index.html", "sha256": "6d892b756070f03c76c4392be5be07fc6bca15cb431b8c2afa54f1a23018bc4b" },
+    "controls": [
+      { "id": "base-coverage", "label": "Base coverage", "group": "Foundation", "type": "range", "default": 78, "min": 60, "max": 90, "step": 1 },
+      { "id": "type-posture", "label": "Typography posture", "group": "Foundation", "type": "select", "default": "system-sans", "options": ["mono", "mixed", "system-sans"] },
+      { "id": "shell-density", "label": "Shell density", "group": "Geometry", "type": "select", "default": "reference", "options": ["compact", "reference", "spacious"] },
+      { "id": "seam-mode", "label": "Dock geometry", "group": "Geometry", "type": "select", "default": "seam", "options": ["boxed", "mixed", "seam"] },
+      { "id": "radius", "label": "Docked radius", "group": "Geometry", "type": "range", "default": 2, "min": 0, "max": 8, "step": 1 },
+      { "id": "selected-state", "label": "Selected state", "group": "States", "type": "select", "default": "transparent-indicator", "options": ["filled", "transparent-indicator", "underline"] },
+      { "id": "hover-strength", "label": "Hover strength", "group": "States", "type": "select", "default": "reference", "options": ["low", "reference", "high"] },
+      { "id": "ticker-motion", "label": "Auto-scroll ticker", "group": "States", "type": "checkbox", "default": false }
+    ],
+    "presets": [
+      { "id": "tradingview-reference", "name": "TradingView reference", "values": { "base-coverage": 78, "type-posture": "system-sans", "shell-density": "reference", "seam-mode": "seam", "radius": 2, "selected-state": "transparent-indicator", "hover-strength": "reference", "ticker-motion": false } },
+      { "id": "katana-operate", "name": "KATANA operate", "values": { "base-coverage": 74, "type-posture": "mixed", "shell-density": "compact", "seam-mode": "seam", "radius": 2, "selected-state": "underline", "hover-strength": "low", "ticker-motion": false } },
+      { "id": "evidence-dense", "name": "Evidence dense", "values": { "base-coverage": 82, "type-posture": "system-sans", "shell-density": "compact", "seam-mode": "seam", "radius": 0, "selected-state": "transparent-indicator", "hover-strength": "reference", "ticker-motion": false } }
+    ]
+  },
+  "selection": { "status": "selected", "values": { "base-coverage": 78, "type-posture": "system-sans", "shell-density": "compact", "seam-mode": "seam", "radius": 2, "selected-state": "transparent-indicator", "hover-strength": "reference", "ticker-motion": false }, "changedControlIds": ["shell-density"], "stateSha256": "fb70f701fc44ba42606786edd22f28037cc28d7415829d7aa89f9cc7e79bcdfa", "prompt": { "path": "playground/selection-prompt.md", "sha256": "ec1aa9fe969abf9cad94e706e607069702a61d6eabf9895cb4b5dc9253befbaf" } },
+  "verification": { "status": "passed", "method": "browser", "checkedAt": "2026-08-24T00:00:00Z", "surfaceSha256": "4270a952c02be92b0996d1651aadb9a2484b6b44f3fbae2741a2df168a219e7d", "checks": { "everyControlUpdatesState": true, "everyPresetAppliesDeclaredState": true, "previewUpdatesImmediately": true, "promptUpdatesImmediately": true, "copyMatchesPrompt": true, "keyboardOperable": true }, "evidence": { "path": "playground/verification.json", "sha256": "66742e5f0b40696213004936cff1b9bd7865b696f3983f683a623b90544218ec" } },
+  "integration": { "status": "applied", "target": { "path": "design.md", "sha256": "b2ed7f08d9ad5cf7da2b5b77a231a90fc4fdece6af3be3615faeddd746170924" } }
+}

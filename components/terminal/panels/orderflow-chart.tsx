@@ -102,8 +102,8 @@ export function OrderflowChartPanel({
         down: '--term-down',
         text: '--term-chart-text',
         grid: '--term-chart-grid',
-        bg: '--md-sys-color-surface-container-lowest',
-        accent: '--md-sys-color-primary',
+        bg: '--term-chart-bg',
+        accent: '--term-series-accent',
       }
       for (const [k, v] of Object.entries(map)) {
         const val = cssVar(v)

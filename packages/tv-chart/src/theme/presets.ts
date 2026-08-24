@@ -35,13 +35,13 @@ export function buildOverrides(p: TvPalette): TvOverrides {
   };
 }
 
-// Green-up / red-down (western). Swap up<->down for the CN convention.
+// Standard rising/falling semantics; locale only affects formatting.
 export const DARK_PALETTE: TvPalette = {
-  background: '#0e1117',
-  grid: '#1b2230',
-  text: '#9aa4b2',
-  up: '#26a69a',
-  down: '#ef5350',
+  background: '#0f0f0f',
+  grid: '#2e2e2e',
+  text: '#8c8c8c',
+  up: '#22ab94',
+  down: '#f23645',
 };
 
 export const LIGHT_PALETTE: TvPalette = {
@@ -55,11 +55,11 @@ export const LIGHT_PALETTE: TvPalette = {
 export const DARK_OVERRIDES: TvOverrides = buildOverrides(DARK_PALETTE);
 export const LIGHT_OVERRIDES: TvOverrides = buildOverrides(LIGHT_PALETTE);
 
-// CN convention: red up, green down.
+// Explicit opt-in for clients that need the CN color convention.
 export const CN_DARK_OVERRIDES: TvOverrides = buildOverrides({
   ...DARK_PALETTE,
-  up: '#ef5350',
-  down: '#26a69a',
+  up: DARK_PALETTE.down,
+  down: DARK_PALETTE.up,
 });
 
 // Featureset presets — strings are TV "featureset" ids toggled via

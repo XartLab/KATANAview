@@ -1,0 +1,55 @@
+{
+  "tool": "session_end",
+  "session_id": "20260824-050724",
+  "path": "C:\\Users\\Administrator\\orca\\KATANAview\\crates",
+  "pass": false,
+  "signal_before": 8654,
+  "signal_after": 8423,
+  "delta": -231,
+  "summary": "Quality degraded during this session",
+  "metrics_observed_count": 4,
+  "backfilled_metrics": [],
+  "ended_at": "2026-08-24T05:35:54.9522778+08:00",
+  "gate": {
+    "pass": false,
+    "status": "failed",
+    "exit_code": 1,
+    "duration_ms": 642,
+    "metrics": {
+      "quality_before": 8654,
+      "quality_signal": 8423,
+      "coupling_before": 48.24,
+      "coupling": 62.11,
+      "cycles_before": 0.0,
+      "cycles": 0.0,
+      "god_files_before": 8.0,
+      "god_files": 9.0,
+      "distance_from_main_sequence": 0.6211,
+      "no_degradation": false,
+      "violations": null,
+      "scan": {
+        "resolvedImports": 118,
+        "unresolvedImports": 0,
+        "files": 19,
+        "importEdges": 118,
+        "callEdges": 7933,
+        "inheritEdges": 0
+      }
+    },
+    "baseline": {
+      "path": "C:\\Users\\Administrator\\orca\\KATANAview\\crates\\.sentrux\\cache\\lite-baseline.json",
+      "quality_signal": 8654,
+      "coupling": 48.24,
+      "cycles": 0.0,
+      "god_files": 8.0,
+      "complex_functions": 0.0,
+      "total_import_edges": 82.0,
+      "cross_module_edges": 82.0
+    },
+    "bottleneck": "god_files",
+    "raw_output": "[resolve] 118 resolved, 0 unresolved\r\n[build_graphs] 19 files | 118 import, 7933 call, 0 inherit edges\r\nQuality: 8654 -> 8423\r\nCoupling: 48.24 -> 62.11\r\nCycles: 0 -> 0\r\nGod files: 8 -> 9\r\nDistance from Main Sequence: 0.6211\r\nQuality degraded during this session",
+    "metrics_observed_count": 4,
+    "backfilled_metrics": []
+  },
+  "rules": null
+}

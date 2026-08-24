@@ -1,0 +1,50 @@
+{
+  "tool": "session_start",
+  "session_id": "20260824-092425",
+  "path": "C:\\Users\\Administrator\\orca\\KATANAview",
+  "status": "Baseline saved",
+  "quality_signal": 0,
+  "bottleneck": "god_files",
+  "started_at": "2026-08-24T09:24:31.3963751+08:00",
+  "gate": {
+    "pass": true,
+    "status": "passed",
+    "exit_code": 0,
+    "duration_ms": 5996,
+    "metrics": {
+      "quality_before": 0,
+      "quality_signal": 0,
+      "coupling_before": 37.38,
+      "coupling": 37.38,
+      "cycles_before": 0.0,
+      "cycles": 0.0,
+      "god_files_before": 12.0,
+      "god_files": 12.0,
+      "distance_from_main_sequence": 0.3738,
+      "no_degradation": false,
+      "violations": null,
+      "scan": {
+        "resolvedImports": 927,
+        "unresolvedImports": 0,
+        "files": 248,
+        "importEdges": 927,
+        "callEdges": 37299,
+        "inheritEdges": 0
+      }
+    },
+    "baseline": {
+      "path": "C:\\Users\\Administrator\\orca\\KATANAview\\.sentrux\\cache\\lite-baseline.json",
+      "quality_signal": 0,
+      "coupling": 37.38,
+      "cycles": 0.0,
+      "god_files": 12.0,
+      "complex_functions": 3.0,
+      "total_import_edges": 927.0,
+      "cross_module_edges": 927.0
+    },
+    "bottleneck": "god_files",
+    "raw_output": "[resolve] 927 resolved, 0 unresolved\r\n[build_graphs] 248 files | 927 import, 37299 call, 0 inherit edges\r\nQuality: 0 -> 0\r\nCoupling: 37.38 -> 37.38\r\nCycles: 0 -> 0\r\nGod files: 12 -> 12\r\nDistance from Main Sequence: 0.3738\r\nBaseline saved: C:\\Users\\Administrator\\orca\\KATANAview\\.sentrux\\cache\\lite-baseline.json",
+    "metrics_observed_count": 4,
+    "backfilled_metrics": []
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "panelSpec": {
+    "type": "chart",
+    "meta": {
+      "label": "Price Chart",
+      "icon": "show_chart",
+      "w": 8,
+      "h": 20,
+      "minW": 4,
+      "minH": 8,
+      "lane": { "tier": "HOT", "transport": "kd-feed", "mode": "FIXTURE" }
+    },
+    "commands": ["CHART", "C"],
+    "quoteBound": true,
+    "multiInstance": true,
+    "settings": []
+  },
+  "panelInstance": {
+    "id": "chart-1",
+    "type": "chart",
+    "containerId": "ct-chart-1",
+    "group": "A",
+    "config": { "timeframe": "1D" }
+  },
+  "workspace": {
+    "id": "ws-1",
+    "name": "Live Market",
+    "panels": [],
+    "containers": [],
+    "layout": [],
+    "universe": "all",
+    "caseId": "live-market",
+    "groupQuotes": { "A": "AAPL", "B": "AAPL", "C": "AAPL", "D": "AAPL" }
+  },
+  "quoteState": {
+    "symbol": "AAPL",
+    "name": "Apple",
+    "market": "NASDAQ",
+    "price": 228.44,
+    "prevClose": 226.1,
+    "open": 226.8,
+    "high": 229.3,
+    "low": 225.9,
+    "volume": 48213000,
+    "universe": "us",
+    "timestampMs": 0,
+    "status": {
+      "mode": "FIXTURE",
+      "source": "fixture.default",
+      "observedAtMs": 0,
+      "freshnessMs": 500,
+      "sequence": 0,
+      "replay": false
+    }
+  },
+  "commandPlan": {
+    "input": "bt RSI AAPL",
+    "kind": "backtest",
+    "intent": { "Backtest": { "strategy_id": "rsi_reversion", "symbol": "AAPL" } },
+    "steps": ["打开 Lab · Strategy Builder Board", "Symbol: AAPL"],
+    "summary": "bt RSI AAPL -> Lab"
+  },
+  "riskVerdict": {
+    "decision": "REJECTED",
+    "reason": "交易已锁定：演示模式下单已被 RiskGate 拦截",
+    "wasConfirmed": false,
+    "side_effects": []
+  },
+  "themeTokens": {
+    "kind": "dark",
+    "colors": {
+      "background": "#0a0804",
+      "surface": "#0a0804",
+      "surface_variant": "#4f4539",
+      "surface_container_low": "#12100a",
+      "surface_container": "#171410",
+      "surface_container_high": "#211d16",
+      "surface_container_highest": "#2c2820",
+      "foreground": "#efe5d8",
+      "foreground_muted": "#cbbfae",
+      "primary": "#ffb443",
+      "primary_container": "#4a2f00",
+      "secondary": "#4fd8eb",
+      "tertiary": "#4ee38a",
+      "error": "#ff5449",
+      "outline": "#94886f",
+      "outline_variant": "#3a342a"
+    },
+    "typography": { "brand_family": "Roboto Mono", "plain_family": "Roboto Mono", "cjk_fallback_family": "system-ui", "title_size": 14, "body_size": 13, "label_size": 11, "numeric_size": 12, "title_weight": 600, "body_weight": 400 },
+    "spacing": { "unit": 4, "panel_padding": 8, "panel_gap": 4, "header_height": 28, "table_row_height": 24, "control_gap": 6 },
+    "density": { "name": "terminal", "scale": 1, "compact": true },
+    "borders": { "width": 1, "radius": 4, "small_radius": 3, "pill_radius": 999, "divider_width": 1 },
+    "states": { "up": "#4ee38a", "down": "#ff5449", "up_container": "#00522c", "down_container": "#8c1d18", "live": "#4ee38a", "stale": "#ffb443", "replay": "#4fd8eb", "fixture": "#cbbfae", "locked": "#ff5449", "disabled": "#94886f", "error": "#ff5449", "link_group_a": "#ff5449", "link_group_b": "#5b9cff", "link_group_c": "#4ee38a", "link_group_d": "#ffd54f" },
+    "chart": { "background": "transparent", "grid": "#3a342a", "text": "#cbbfae", "crosshair": "#ffb443", "volume_up": "#4ee38a", "volume_down": "#ff5449" }
+  }
+}

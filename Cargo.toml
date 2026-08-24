@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/katana-app",
+    "crates/katana-theme",
+    "crates/katana-domain",
+    "crates/katana-data",
+    "crates/katana-render",
+    "crates/katana-panels",
+]
+default-members = ["crates/katana-app"]
+
+[workspace.package]
+edition = "2024"
+license = "UNLICENSED"
+version = "0.1.0"
+
+[workspace.dependencies]
+# GPUI 0.2.2 and gpui-component 0.5.1 are the pinned Wave 0 baseline.
+gpui = "=0.2.2"
+gpui-component = "=0.5.1"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+
+katana-app = { path = "crates/katana-app" }
+katana-theme = { path = "crates/katana-theme" }
+katana-domain = { path = "crates/katana-domain" }
+katana-data = { path = "crates/katana-data" }
+katana-render = { path = "crates/katana-render" }
+katana-panels = { path = "crates/katana-panels" }

@@ -1,0 +1,13 @@
+[package]
+name = "katana-panels"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gpui-component.workspace = true
+katana-data.workspace = true
+katana-domain.workspace = true
+katana-render.workspace = true
+katana-theme.workspace = true

@@ -1,0 +1,272 @@
+{
+  "capabilityInventory": {
+    "capabilityResults": {
+      "app-shell": {
+        "count": 140,
+        "matchedIds": [
+          "astryx:component:AppShell",
+          "astryx:template:AppShellShowcase",
+          "astryx:template:AppShellSideNavOnly",
+          "astryx:template:shell-nav",
+          "astryx:template:shell-side-nav",
+          "astryx:template:shell-top-nav",
+          "astryx:component:ChatComposer",
+          "astryx:component:ChatLayout",
+          "astryx:component:Layout",
+          "astryx:doc:layout",
+          "astryx:template:AppShellContentOnly",
+          "astryx:template:AppShellMobileHookUsage",
+          "astryx:template:CodeBlockTerminal",
+          "astryx:template:blank",
+          "astryx:template:messaging-shell",
+          "astryx:component:AspectRatio",
+          "astryx:component:AvatarGroup",
+          "astryx:component:Center",
+          "astryx:component:ChatLayoutScrollButton",
+          "astryx:component:Divider",
+          "astryx:component:FormLayout",
+          "astryx:component:Grid",
+          "astryx:component:GridSpan",
+          "astryx:component:LayoutContent",
+          "astryx:component:LayoutFooter",
+          "astryx:component:LayoutHeader",
+          "astryx:component:LayoutPanel",
+          "astryx:component:MetadataList",
+          "astryx:component:Section",
+          "astryx:component:Stack",
+          "astryx:component:Text",
+          "astryx:component:TopNav",
+          "astryx:hook:useAppShellMobile",
+          "astryx:hook:useOverflow",
+          "astryx:hook:useResizable",
+          "astryx:hook:useScrollLock",
+          "astryx:hook:useScrollOverflow",
+          "astryx:template:AppShellTopNavOnly",
+          "astryx:template:AppShellTopNavWithSideNav",
+          "astryx:template:AppShellWithBanner",
+          "astryx:template:AvatarGroupShowcase",
+          "astryx:template:BaseTypeaheadCustomSearch",
+          "astryx:template:CardWithInnerLayout",
+          "astryx:template:DialogHeaderBasic",
+          "astryx:template:DividerVertical",
+          "astryx:template:EmptyStateCompact",
+          "astryx:template:FormLayoutShowcase",
+          "astryx:template:GridDashboardLayout",
+          "astryx:template:HeadingCardGrid",
+          "astryx:template:HeadingPageLayout"
+        ],
+        "terms": [
+          "app shell",
+          "shell",
+          "layout",
+          "top bar",
+          "sidebar",
+          "navigation"
+        ]
+      },
+      "tabs": {
+        "count": 21,
+        "matchedIds": [
+          "astryx:component:Tab",
+          "astryx:component:TabList",
+          "astryx:component:TabMenu",
+          "astryx:hook:useFocusTrap",
+          "astryx:template:LinkExternalLinks",
+          "astryx:template:TabListTabsWithMenu",
+          "astryx:template:TabMenuShowcase",
+          "astryx:template:TabShowcase",
+          "astryx:template:TabWithSelectedIcon",
+          "astryx:template:ToolbarWithTabs",
+          "astryx:template:useContainerRevealHookUsage",
+          "astryx:component:SegmentedControl",
+          "astryx:hook:useKeyboardHint",
+          "astryx:template:TabListTabsFillLayout",
+          "astryx:template:TabListTabsWithActions",
+          "astryx:template:TabListTabsWithBadge",
+          "astryx:template:TabListTabsWithIcons",
+          "astryx:template:TabListTabsWithStatusDot",
+          "astryx:template:TabMenuBasic",
+          "astryx:template:classic-gallery",
+          "astryx:template:library"
+        ],
+        "terms": [
+          "tab",
+          "tabs",
+          "tab bar"
+        ]
+      },
+      "typography": {
+        "count": 98,
+        "matchedIds": [
+          "astryx:component:AvatarGroupOverflow",
+          "astryx:component:BreadcrumbItem",
+          "astryx:component:ChatComposerInput",
+          "astryx:component:ChatDictationButton",
+          "astryx:component:ChatTokenizedText",
+          "astryx:component:InputGroupText",
+          "astryx:component:Markdown",
+          "astryx:component:TabMenu",
+          "astryx:component:TableHeaderCell",
+          "astryx:component:Text",
+          "astryx:component:TextArea",
+          "astryx:component:TextInput",
+          "astryx:component:TopNavHeading",
+          "astryx:doc:color",
+          "astryx:doc:typography",
+          "astryx:hook:useInputContainer",
+          "astryx:hook:useStreamingText",
+          "astryx:hook:useTableFiltering",
+          "astryx:template:AvatarGroupOverflowCustomText",
+          "astryx:template:AvatarGroupOverflowShowcase",
+          "astryx:template:AvatarTooltip",
+          "astryx:template:BreadcrumbItemBasic",
+          "astryx:template:CardShowcase",
+          "astryx:template:CardWithSimpleContent",
+          "astryx:template:ChatComposerFlat",
+          "astryx:template:CitationInlineText",
+          "astryx:template:CodeAcrossTextSizes",
+          "astryx:template:CodeInlineInParagraph",
+          "astryx:template:CodeShowcase",
+          "astryx:template:DateInputFormats",
+          "astryx:template:DateInputWithDescription",
+          "astryx:template:DialogFullscreenDialog",
+          "astryx:template:DropdownMenuNoChevron",
+          "astryx:template:FieldShowcase",
+          "astryx:template:FieldWithDescription",
+          "astryx:template:FileInputBasic",
+          "astryx:template:FormLayoutMixedControls",
+          "astryx:template:FormLayoutShowcase",
+          "astryx:template:HeadingPageLayout",
+          "astryx:template:HoverCardInlineTextHoverCard",
+          "astryx:template:InternationalizationProvider03RtlDirection",
+          "astryx:template:ItemBasicItem",
+          "astryx:template:KbdInlineInstructions",
+          "astryx:template:LinkInlineLink",
+          "astryx:template:ListMessageList",
+          "astryx:template:MediaThemeImageOverlay",
+          "astryx:template:MediaThemeLightScrim",
+          "astryx:template:MediaThemeShowcase",
+          "astryx:template:MetadataListItemBasic",
+          "astryx:template:MetadataListItemShowcase"
+        ],
+        "terms": [
+          "text",
+          "heading",
+          "paragraph",
+          "typography",
+          "font"
+        ]
+      }
+    },
+    "directQuery": "TradingView-faithful dense financial terminal theme: shell hierarchy, menus, toolbars, tabs, selected/hover/focus/disabled states, dialogs, tables, charts, DOM/TAPE, CJK typography, accessibility, responsive desktop",
+    "directQueryResults": 0,
+    "searchedCapabilities": [
+      "app-shell",
+      "tabs",
+      "typography"
+    ],
+    "zeroResultInconclusive": true
+  },
+  "evidence": [
+    "project-authority:DESIGN.md",
+    "frontend-stack:8ef8f8c46e103619e081ad0b9f983d41d4317e41e384b4e72e9362f3b98d4f75",
+    "zero-result-inconclusive",
+    "capability-inventory:3:259",
+    "mode:custom"
+  ],
+  "frontendStackDecision": {
+    "blockers": [],
+    "capabilities": [
+      "design-workflow",
+      "friction-logging"
+    ],
+    "evidence": [
+      "registry:2026-08-14",
+      "mengto:3f4c22d10055d3fdddb17248d59d0c1b731cb8d3",
+      "tool:design-pipeline/core@bundled",
+      "tool:design-pipeline/feedback-loop@bundled",
+      "tool:wevm/frog@702c4eadefe175a208290a99c36e7f4ac1390e53",
+      "tool:MengTo/skills@3f4c22d10055d3fdddb17248d59d0c1b731cb8d3"
+    ],
+    "framework": "react",
+    "recommendedSkills": [],
+    "registryHash": "8ef8f8c46e103619e081ad0b9f983d41d4317e41e384b4e72e9362f3b98d4f75",
+    "reviews": [],
+    "schema": "design-pipeline.frontend-stack-decision.v1",
+    "selected": {
+      "styling": {
+        "id": "none",
+        "label": "None"
+      },
+      "uiLibrary": {
+        "id": "none",
+        "label": "None",
+        "license": "project",
+        "source": "project-owned"
+      }
+    },
+    "status": "ready",
+    "toolRoutes": [
+      {
+        "capabilities": [
+          "design-workflow"
+        ],
+        "id": "design-pipeline/core",
+        "mode": "project-owned",
+        "source": "bundled",
+        "status": "ready"
+      },
+      {
+        "capabilities": [
+          "friction-logging"
+        ],
+        "id": "design-pipeline/feedback-loop",
+        "mode": "project-owned",
+        "source": "bundled",
+        "status": "ready"
+      },
+      {
+        "capabilities": [
+          "friction-logging"
+        ],
+        "fallback": "design-pipeline/feedback-loop",
+        "id": "wevm/frog",
+        "license": "MIT",
+        "mode": "governed-candidate",
+        "requirements": [
+          "Node.js 22+",
+          "explicit GitHub repository and workflow permission"
+        ],
+        "revision": "702c4eadefe175a208290a99c36e7f4ac1390e53",
+        "source": "https://github.com/wevm/frog",
+        "status": "review"
+      },
+      {
+        "capabilities": [
+          "design-workflow"
+        ],
+        "id": "MengTo/skills",
+        "license": "MIT",
+        "mode": "bundled-index",
+        "revision": "3f4c22d10055d3fdddb17248d59d0c1b731cb8d3",
+        "source": "https://github.com/MengTo/skills",
+        "status": "ready"
+      }
+    ]
+  },
+  "mode": "custom",
+  "projectAuthority": {
+    "id": "katanaview-project-owned",
+    "source": "DESIGN.md"
+  },
+  "rationale": [
+    "Custom mode keeps the design system project-owned."
+  ],
+  "rejected": [],
+  "schema": "design-pipeline.design-system-decision.v1",
+  "selected": {
+    "id": "katanaview-project-owned",
+    "source": "DESIGN.md"
+  },
+  "status": "ready"
+}

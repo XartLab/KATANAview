@@ -1,0 +1,7 @@
+[
+  {"claim":"Lightweight Charts current official release is v5.2.1","class":"version/compatibility","pub_date":"2026-08-12"},
+  {"claim":"Lightweight Charts is Apache-2.0 official open source with attribution requirements","class":"ecosystem","pub_date":"2026-08-12"},
+  {"claim":"Advanced Charts/Charting Library remains proprietary and privately distributed","class":"version/compatibility","pub_date":"2026-08-24"},
+  {"claim":"TradingView live dark product is neutral near-black and blue is sparse","class":"version/compatibility","pub_date":"2026-08-24"},
+  {"claim":"No official public general-purpose TradingView UI design-system package was found","class":"ecosystem","pub_date":"2026-08-24"}
+]

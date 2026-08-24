@@ -1,0 +1,70 @@
+{
+  "blockers": [],
+  "changeId": "tradingview-design-alignment",
+  "evidence": [],
+  "extensions": {
+    "legacy": {
+      "artifactRoot": "openspec/changes/tradingview-design-alignment",
+      "capabilities": {
+        "fallbacks": [],
+        "missing": []
+      },
+      "decisions": [
+        "Use isolated evidence and research artifacts for every normalized target URL"
+      ],
+      "gbrain": {
+        "detected": false,
+        "paths": [],
+        "syncPlanned": false
+      },
+      "motion": {
+        "implementationLibrary": "unknown",
+        "motionSpec": "openspec/changes/tradingview-design-alignment/motion.md",
+        "reducedMotion": "pending",
+        "required": false
+      },
+      "openSpec": {
+        "changeId": "tradingview-design-alignment",
+        "detected": true,
+        "paths": [
+          "openspec/changes/tradingview-design-alignment"
+        ]
+      },
+      "projectRoot": ".",
+      "qa": {
+        "evidenceRoot": "openspec/changes/tradingview-design-alignment/qa.md",
+        "scores": {},
+        "status": "not-run"
+      },
+      "surfaces": [
+        "127-0-0-1",
+        "cn-tradingview-com-chart-3me7ug2a"
+      ]
+    },
+    "legacyStatus": "planned",
+    "unknown": {}
+  },
+  "foundations": {
+    "design": null,
+    "motion": null
+  },
+  "lastEventSeq": 0,
+  "migration": {
+    "sourceNextField": "nextActions",
+    "sourcePhaseField": "phase",
+    "sourceSchema": "design-pipeline.state.v1",
+    "sourceSha256": "70ad0cdfa2795579f88326ed651a7337763e21e4ff8b3dd5fa7c44f4b53a1cc1",
+    "sourceStatus": "planned"
+  },
+  "nextActions": [
+    "Verify authorization and browser capabilities for every target",
+    "Capture reconnaissance evidence for 127-0-0-1"
+  ],
+  "phase": "repo-read",
+  "registryVersion": "design-pipeline.phases.v2",
+  "revision": 0,
+  "sceneRuntime": null,
+  "schema": "design-pipeline.state.v2",
+  "status": "planning",
+  "updatedAt": "2026-08-24T02:00:25.248Z"
+}

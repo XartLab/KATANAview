@@ -140,7 +140,7 @@ export function FinancialsPanel({
               formatter={(value) => `${fmtYi(Number(value ?? 0))} 亿`}
             />
             <Legend wrapperStyle={{ fontSize: 11, color: theme.text }} />
-            <Bar dataKey="a" name={chart.aLabel} fill={theme.primary} radius={[2, 2, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="a" name={chart.aLabel} fill={theme.seriesAccent} radius={[2, 2, 0, 0]} maxBarSize={28} />
             <Bar dataKey="b" name={chart.bLabel} fill={theme.up} radius={[2, 2, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>

@@ -1,8 +1,28 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
+import { createPortal } from 'react-dom'
 import type { Workspace } from './dashboard'
-import { BLANK_TEMPLATE, WORKSPACE_TEMPLATES, type WorkspaceTemplate } from '@/lib/workspace-templates'
+import {
+  BLANK_TEMPLATE,
+  WORKSPACE_TEMPLATE_FAMILIES,
+  WORKSPACE_TEMPLATES,
+  type WorkspaceTemplate,
+  type WorkspaceTemplateFamilyId,
+} from '@/lib/workspace-templates'
+
+const PICKER_WIDTH = 720
+const PICKER_MAX_HEIGHT = 560
+const PICKER_GUTTER = 8
+const PICKER_OFFSET = 4
 
 export function WorkspaceTabs({
   workspaces,
@@ -22,8 +42,60 @@ export function WorkspaceTabs({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [activeFamilyId, setActiveFamilyId] = useState<WorkspaceTemplateFamilyId>(
+    WORKSPACE_TEMPLATE_FAMILIES[0].id,
+  )
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, maxHeight: PICKER_MAX_HEIGHT })
   const inputRef = useRef<HTMLInputElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const pickerRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const familyRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const pickerId = useId()
+
+  const activeFamily =
+    WORKSPACE_TEMPLATE_FAMILIES.find((family) => family.id === activeFamilyId) ??
+    WORKSPACE_TEMPLATE_FAMILIES[0]
+  const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN')
+  const visibleTemplates = useMemo(() => {
+    if (!normalizedQuery) {
+      return WORKSPACE_TEMPLATES.filter((template) => template.family === activeFamily.id)
+    }
+
+    return WORKSPACE_TEMPLATES.filter((template) => {
+      const family = WORKSPACE_TEMPLATE_FAMILIES.find((item) => item.id === template.family)
+      return [template.name, template.desc, family?.label, family?.description].some((value) =>
+        value?.toLocaleLowerCase('zh-CN').includes(normalizedQuery),
+      )
+    })
+  }, [activeFamily.id, normalizedQuery])
+
+  const updatePickerPosition = useCallback(() => {
+    const trigger = triggerRef.current
+    if (!trigger) return
+    const rect = trigger.getBoundingClientRect()
+    const width = Math.min(PICKER_WIDTH, Math.max(0, window.innerWidth - PICKER_GUTTER * 2))
+    const left = Math.max(
+      PICKER_GUTTER,
+      Math.min(rect.left, window.innerWidth - width - PICKER_GUTTER),
+    )
+    const availableBelow = window.innerHeight - rect.bottom - PICKER_OFFSET - PICKER_GUTTER
+    const availableAbove = rect.top - PICKER_OFFSET - PICKER_GUTTER
+    const openBelow = availableBelow >= Math.min(320, PICKER_MAX_HEIGHT) || availableBelow >= availableAbove
+    const availableHeight = Math.max(0, openBelow ? availableBelow : availableAbove)
+    const maxHeight = Math.min(PICKER_MAX_HEIGHT, availableHeight)
+    const top = openBelow
+      ? rect.bottom + PICKER_OFFSET
+      : Math.max(PICKER_GUTTER, rect.top - PICKER_OFFSET - maxHeight)
+    setMenuPosition({ top, left, maxHeight })
+  }, [])
+
+  const closePicker = useCallback((restoreFocus: boolean) => {
+    setMenuOpen(false)
+    setQuery('')
+    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus())
+  }, [])
 
   useEffect(() => {
     if (editingId) inputRef.current?.select()
@@ -31,26 +103,79 @@ export function WorkspaceTabs({
 
   useEffect(() => {
     if (!menuOpen) return
+    updatePickerPosition()
+    const focusFrame = requestAnimationFrame(() => searchRef.current?.focus())
+
     function onDocClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+      const target = e.target as Node
+      if (triggerRef.current?.contains(target) || pickerRef.current?.contains(target)) return
+      closePicker(false)
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setMenuOpen(false)
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      closePicker(true)
     }
-    const timer = setTimeout(() => {
-      document.addEventListener('mousedown', onDocClick)
-      document.addEventListener('keydown', onKey)
-    }, 0)
+
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('resize', updatePickerPosition)
+    window.addEventListener('scroll', updatePickerPosition, true)
     return () => {
-      clearTimeout(timer)
+      cancelAnimationFrame(focusFrame)
       document.removeEventListener('mousedown', onDocClick)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', updatePickerPosition)
+      window.removeEventListener('scroll', updatePickerPosition, true)
     }
-  }, [menuOpen])
+  }, [closePicker, menuOpen, updatePickerPosition])
 
-  function pickTemplate(tpl: WorkspaceTemplate) {
-    onAdd(tpl)
-    setMenuOpen(false)
+  function pickTemplate(template: WorkspaceTemplate) {
+    onAdd(template)
+    closePicker(true)
+  }
+
+  function selectFamily(familyId: WorkspaceTemplateFamilyId) {
+    setActiveFamilyId(familyId)
+    setQuery('')
+  }
+
+  function onFamilyKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex = index
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      nextIndex = (index + 1) % WORKSPACE_TEMPLATE_FAMILIES.length
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      nextIndex =
+        (index - 1 + WORKSPACE_TEMPLATE_FAMILIES.length) % WORKSPACE_TEMPLATE_FAMILIES.length
+    } else if (e.key === 'Home') {
+      nextIndex = 0
+    } else if (e.key === 'End') {
+      nextIndex = WORKSPACE_TEMPLATE_FAMILIES.length - 1
+    } else {
+      return
+    }
+
+    e.preventDefault()
+    const family = WORKSPACE_TEMPLATE_FAMILIES[nextIndex]
+    selectFamily(family.id)
+    familyRefs.current[nextIndex]?.focus()
+  }
+
+  function onTemplateActionKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    const actions = Array.from(
+      pickerRef.current?.querySelectorAll<HTMLButtonElement>('[data-template-action]') ?? [],
+    )
+    const currentIndex = actions.indexOf(e.currentTarget)
+    if (currentIndex < 0) return
+
+    e.preventDefault()
+    let nextIndex = currentIndex
+    if (e.key === 'ArrowDown') nextIndex = (currentIndex + 1) % actions.length
+    else if (e.key === 'ArrowUp') nextIndex = (currentIndex - 1 + actions.length) % actions.length
+    else if (e.key === 'Home') nextIndex = 0
+    else if (e.key === 'End') nextIndex = actions.length - 1
+    actions[nextIndex]?.focus()
   }
 
   function startRename(ws: Workspace) {
@@ -109,50 +234,209 @@ export function WorkspaceTabs({
           )}
         </div>
       ))}
-      <div className="ws-template-wrap" ref={menuRef}>
+      <div className="ws-template-wrap">
         <button
+          ref={triggerRef}
           type="button"
           className="workspace-tab-add"
           aria-label="新建工作区"
           title="新建工作区"
-          onClick={() => setMenuOpen((v) => !v)}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          aria-controls={menuOpen ? pickerId : undefined}
+          onClick={() => {
+            if (menuOpen) {
+              closePicker(false)
+              return
+            }
+            updatePickerPosition()
+            setMenuOpen(true)
+          }}
         >
           <md-icon aria-hidden="true">add</md-icon>
         </button>
-        {menuOpen && (
-          <div className="ws-template-menu no-drag" role="menu" aria-label="新建工作区模板">
-            <div className="ws-template-group-label">空白</div>
-            <button
-              type="button"
-              className="ws-template-row"
-              role="menuitem"
-              onClick={() => pickTemplate(BLANK_TEMPLATE)}
-            >
-              <md-icon aria-hidden="true">{BLANK_TEMPLATE.icon}</md-icon>
-              <span className="ws-template-row-main">
-                <span className="ws-template-row-name">{BLANK_TEMPLATE.name}</span>
-                <span className="ws-template-row-desc">{BLANK_TEMPLATE.desc}</span>
-              </span>
-            </button>
-            <div className="ws-template-group-label">模板</div>
-            {WORKSPACE_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                className="ws-template-row"
-                role="menuitem"
-                onClick={() => pickTemplate(tpl)}
-              >
-                <md-icon aria-hidden="true">{tpl.icon}</md-icon>
-                <span className="ws-template-row-main">
-                  <span className="ws-template-row-name">{tpl.name}</span>
-                  <span className="ws-template-row-desc">{tpl.desc}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
+      {menuOpen &&
+        createPortal(
+          <div
+            ref={pickerRef}
+            id={pickerId}
+            className="ws-template-menu no-drag"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby={`${pickerId}-title`}
+            style={menuPosition}
+          >
+            <header className="ws-template-header">
+              <div className="ws-template-heading">
+                <span id={`${pickerId}-title`} className="ws-template-title">
+                  新建工作区
+                </span>
+                <span className="ws-template-kicker">选择预设布局，创建后仍可调整面板</span>
+              </div>
+              <button
+                type="button"
+                className="ws-template-close"
+                aria-label="关闭模板选择器"
+                onClick={() => closePicker(true)}
+              >
+                <md-icon aria-hidden="true">close</md-icon>
+              </button>
+            </header>
+
+            <div className="ws-template-search">
+              <md-icon aria-hidden="true">search</md-icon>
+              <label className="sr-only" htmlFor={`${pickerId}-search`}>
+                搜索工作区模板
+              </label>
+              <input
+                ref={searchRef}
+                id={`${pickerId}-search`}
+                type="search"
+                inputMode="search"
+                placeholder="搜索 18 个预设…"
+                value={query}
+                aria-controls={`${pickerId}-templates`}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowDown') return
+                  const firstAction =
+                    pickerRef.current?.querySelector<HTMLButtonElement>('[data-template-action]')
+                  if (!firstAction) return
+                  e.preventDefault()
+                  firstAction.focus()
+                }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="ws-template-search-clear"
+                  aria-label="清除搜索"
+                  onClick={() => {
+                    setQuery('')
+                    searchRef.current?.focus()
+                  }}
+                >
+                  <md-icon aria-hidden="true">close</md-icon>
+                </button>
+              )}
+            </div>
+
+            <div className="ws-template-body">
+              <nav className="ws-template-families" aria-label="模板族">
+                <span className="ws-template-nav-label">模板族</span>
+                <div role="tablist" aria-orientation="vertical">
+                  {WORKSPACE_TEMPLATE_FAMILIES.map((family, index) => {
+                    const selected = family.id === activeFamily.id
+                    return (
+                      <button
+                        key={family.id}
+                        ref={(element) => {
+                          familyRefs.current[index] = element
+                        }}
+                        id={`${pickerId}-family-${family.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        aria-controls={`${pickerId}-panel`}
+                        tabIndex={selected ? 0 : -1}
+                        className={`ws-template-family${selected ? ' is-active' : ''}`}
+                        onClick={() => selectFamily(family.id)}
+                        onKeyDown={(e) => onFamilyKeyDown(e, index)}
+                      >
+                        <span>{family.label}</span>
+                        <span className="ws-template-family-count">
+                          {WORKSPACE_TEMPLATES.filter(
+                            (template) => template.family === family.id,
+                          ).length}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </nav>
+
+              <section
+                id={`${pickerId}-panel`}
+                className="ws-template-content"
+                role="tabpanel"
+                aria-labelledby={`${pickerId}-family-${activeFamily.id}`}
+              >
+                <div className="ws-template-family-header">
+                  <div>
+                    <span className="ws-template-family-title">
+                      {normalizedQuery ? '全部模板搜索' : activeFamily.label}
+                    </span>
+                    <p>
+                      {normalizedQuery
+                        ? `跨全部模板族搜索；当前模板族：${activeFamily.label}。${activeFamily.description}`
+                        : activeFamily.description}
+                    </p>
+                  </div>
+                  <span className="ws-template-count" aria-live="polite">
+                    {visibleTemplates.length} 个预设
+                  </span>
+                </div>
+
+                <ul id={`${pickerId}-templates`} className="ws-template-list">
+                  {visibleTemplates.map((template) => {
+                    const family = WORKSPACE_TEMPLATE_FAMILIES.find(
+                      (item) => item.id === template.family,
+                    )
+                    return (
+                      <li key={template.id}>
+                        <button
+                          type="button"
+                          className="ws-template-row"
+                          data-template-action
+                          onClick={() => pickTemplate(template)}
+                          onKeyDown={onTemplateActionKeyDown}
+                        >
+                          <md-icon aria-hidden="true">{template.icon}</md-icon>
+                          <span className="ws-template-row-main">
+                            <span className="ws-template-row-name">{template.name}</span>
+                            <span className="ws-template-row-desc">{template.desc}</span>
+                          </span>
+                          {normalizedQuery && (
+                            <span className="ws-template-row-family">{family?.label}</span>
+                          )}
+                          <md-icon className="ws-template-row-arrow" aria-hidden="true">
+                            arrow_forward
+                          </md-icon>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+
+                {visibleTemplates.length === 0 && (
+                  <div className="ws-template-empty" role="status">
+                    <span>没有匹配的模板</span>
+                    <span>更换关键词，或选择其他模板族浏览预设。</span>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <footer className="ws-template-footer">
+              <button
+                type="button"
+                className="ws-template-row ws-template-blank"
+                data-template-action
+                onClick={() => pickTemplate(BLANK_TEMPLATE)}
+                onKeyDown={onTemplateActionKeyDown}
+              >
+                <md-icon aria-hidden="true">{BLANK_TEMPLATE.icon}</md-icon>
+                <span className="ws-template-row-main">
+                  <span className="ws-template-row-name">{BLANK_TEMPLATE.name}</span>
+                  <span className="ws-template-row-desc">{BLANK_TEMPLATE.desc}</span>
+                </span>
+                <span className="ws-template-blank-action">从空白开始</span>
+              </button>
+            </footer>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

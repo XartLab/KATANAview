@@ -1,0 +1,134 @@
+{
+  "schema": "design-pipeline.website-cloning.v1",
+  "changeId": "tradingview-design-alignment",
+  "status": "planned",
+  "initializedAt": "2026-08-24T02:00:25.248Z",
+  "artifactRoot": "openspec/changes/tradingview-design-alignment",
+  "targets": [
+    {
+      "id": "127-0-0-1",
+      "url": "http://127.0.0.1:4173/",
+      "role": "primary",
+      "status": "planned",
+      "phase": "preflight",
+      "artifactRoot": "targets/127-0-0-1"
+    },
+    {
+      "id": "cn-tradingview-com-chart-3me7ug2a",
+      "url": "https://cn.tradingview.com/chart/3ME7UG2A/",
+      "role": "reference",
+      "status": "planned",
+      "phase": "preflight",
+      "artifactRoot": "targets/cn-tradingview-com-chart-3me7ug2a"
+    }
+  ],
+  "fidelity": {
+    "mode": "adaptive",
+    "comparisonPolicy": "Compare each primary target against its own normalized capture; reference targets supply constraints and are not assumed to be direct pixel baselines.",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "width": 768,
+        "height": 1024
+      },
+      {
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "gates": {
+      "textCoverage": 1,
+      "assetCoverage": 1,
+      "interactionCoverage": 1,
+      "maxPixelDifferenceRatio": null,
+      "maxLayoutDeltaPx": null
+    }
+  },
+  "implementationAuthority": {
+    "authorityTargetId": "127-0-0-1",
+    "designRecord": "design.md#implementation-authority",
+    "allowedDifferences": [
+      "KATANA product content and data",
+      "KATANA panel topology"
+    ],
+    "protectedInvariants": [
+      "functional workflows",
+      "data semantics",
+      "keyboard accessibility"
+    ],
+    "requiredInteractionEnvironment": "actual-browser"
+  },
+  "referenceMappings": [],
+  "ports": {
+    "browser": {
+      "status": "unresolved",
+      "adapter": null,
+      "availableCapabilities": [],
+      "lastProbe": null,
+      "requiredCapabilities": [
+        "navigate",
+        "report-final-url-status",
+        "set-viewport",
+        "set-device-scale",
+        "screenshot",
+        "evaluate",
+        "scroll",
+        "click",
+        "hover",
+        "focus",
+        "type",
+        "resize",
+        "wait-for-fonts",
+        "wait-for-page-ready",
+        "record-environment",
+        "record-provenance",
+        "visible-browser"
+      ]
+    },
+    "builder": {
+      "status": "unresolved",
+      "adapter": null,
+      "availableCapabilities": [],
+      "lastProbe": null,
+      "requiredCapabilities": [
+        "read-spec",
+        "read-evidence",
+        "write-files",
+        "run-project-checks"
+      ]
+    },
+    "evidence": {
+      "status": "unresolved",
+      "adapter": null,
+      "availableCapabilities": [],
+      "lastProbe": null,
+      "requiredCapabilities": [
+        "render-reference",
+        "render-implementation",
+        "content-diff",
+        "responsive-diff",
+        "state-diff",
+        "interaction-replay",
+        "mapped-interaction-replay",
+        "record-evidence-provenance"
+      ]
+    }
+  },
+  "verification": {
+    "status": "not-run",
+    "evaluatedAt": null,
+    "reportPath": null,
+    "reasons": []
+  },
+  "protocol": [
+    "preflight",
+    "reconnaissance",
+    "foundation",
+    "component-spec-and-build",
+    "assembly",
+    "visual-and-interaction-qa"
+  ]
+}

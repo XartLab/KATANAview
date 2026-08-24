@@ -1,0 +1,87 @@
+{
+  "schema": "design-pipeline.palette-evidence.v1",
+  "targetId": "127-0-0-1",
+  "sourceUrl": "http://127.0.0.1:4173/",
+  "status": "ready",
+  "capturedAt": "2026-08-24T00:00:00Z",
+  "sources": {
+    "domComputed": {
+      "status": "ready",
+      "evidencePaths": ["current-verification.json"],
+      "colors": [
+        { "hex": "#0f0f0f", "role": "base", "region": "body and chart" },
+        { "hex": "#171717", "role": "paneLow", "region": "command bar and panel body" },
+        { "hex": "#1d1d1d", "role": "pane", "region": "panel headers" },
+        { "hex": "#242424", "role": "paneHigh", "region": "section and elevated slab" },
+        { "hex": "#2e2e2e", "role": "selected", "region": "selected and action controls" },
+        { "hex": "#dbdbdb", "role": "textPrimary", "region": "labels and values" },
+        { "hex": "#8c8c8c", "role": "textSecondary", "region": "secondary labels" },
+        { "hex": "#636363", "role": "textDisabled", "region": "disabled controls" },
+        { "hex": "#4a4a4a", "role": "divider", "region": "strong border" },
+        { "hex": "#22ab94", "role": "positive", "region": "positive market data" },
+        { "hex": "#f23645", "role": "negative", "region": "negative market data" }
+      ]
+    },
+    "rasterMedia": {
+      "status": "ready",
+      "evidencePaths": ["current-dashboard.webp", "current-theme-menu.webp", "current-lab.webp"],
+      "regions": ["shell bands", "workspace panels", "theme menu", "lab metric cards", "charts and DOM/TAPE"],
+      "colors": [
+        { "hex": "#0f0f0f", "role": "base", "region": "dashboard operating field" },
+        { "hex": "#171717", "role": "paneLow", "region": "broad panel and lab surfaces" },
+        { "hex": "#1d1d1d", "role": "pane", "region": "headers" },
+        { "hex": "#242424", "role": "paneHigh", "region": "nested slabs" },
+        { "hex": "#2e2e2e", "role": "selected", "region": "selected controls and menu state" },
+        { "hex": "#dbdbdb", "role": "textPrimary", "region": "visible text and icons" },
+        { "hex": "#8c8c8c", "role": "textSecondary", "region": "metadata" },
+        { "hex": "#22ab94", "role": "positive", "region": "market data" },
+        { "hex": "#f23645", "role": "negative", "region": "market data" }
+      ]
+    }
+  },
+  "semanticRoles": [
+    { "role": "base", "sourceColor": "#0f0f0f", "targetToken": "--md-sys-color-background" },
+    { "role": "paneLow", "sourceColor": "#171717", "targetToken": "--md-sys-color-surface-container-low" },
+    { "role": "pane", "sourceColor": "#1d1d1d", "targetToken": "--md-sys-color-surface-container" },
+    { "role": "paneHigh", "sourceColor": "#242424", "targetToken": "--md-sys-color-surface-container-high" },
+    { "role": "selected", "sourceColor": "#2e2e2e", "targetToken": "--md-sys-color-primary-container" },
+    { "role": "textPrimary", "sourceColor": "#dbdbdb", "targetToken": "--md-sys-color-on-surface" },
+    { "role": "textSecondary", "sourceColor": "#8c8c8c", "targetToken": "--md-sys-color-on-surface-variant" },
+    { "role": "textDisabled", "sourceColor": "#636363", "targetToken": "--tv-color-disabled" },
+    { "role": "divider", "sourceColor": "#4a4a4a", "targetToken": "--md-sys-color-outline" },
+    { "role": "positive", "sourceColor": "#22ab94", "targetToken": "--term-up" },
+    { "role": "negative", "sourceColor": "#f23645", "targetToken": "--term-down" }
+  ],
+  "relationships": {
+    "coverage": [
+      { "role": "base", "min": 0.2, "max": 0.55 },
+      { "role": "paneLow", "min": 0.25, "max": 0.6 },
+      { "role": "pane", "min": 0.05, "max": 0.25 },
+      { "role": "paneHigh", "min": 0.02, "max": 0.12 },
+      { "role": "selected", "min": 0.005, "max": 0.08 },
+      { "role": "positive", "min": 0.005, "max": 0.12 },
+      { "role": "negative", "min": 0.005, "max": 0.12 }
+    ],
+    "luminanceHierarchy": ["#0f0f0f", "#171717", "#1d1d1d", "#242424", "#2e2e2e", "#4a4a4a", "#636363", "#8c8c8c", "#dbdbdb"],
+    "saturationPosture": "Mostly neutral chrome with semantic market and series accents.",
+    "temperaturePosture": "Neutral, but visually over-segmented by permanent gray slabs."
+  },
+  "targetProjectTokens": [
+    { "token": "--md-sys-color-background", "value": "#0f0f0f", "sourceRole": "base" },
+    { "token": "--md-sys-color-surface-container-low", "value": "#171717", "sourceRole": "paneLow" },
+    { "token": "--md-sys-color-surface-container", "value": "#1d1d1d", "sourceRole": "pane" },
+    { "token": "--md-sys-color-surface-container-high", "value": "#242424", "sourceRole": "paneHigh" },
+    { "token": "--md-sys-color-primary-container", "value": "#2e2e2e", "sourceRole": "selected" },
+    { "token": "--md-sys-color-on-surface", "value": "#dbdbdb", "sourceRole": "textPrimary" },
+    { "token": "--md-sys-color-on-surface-variant", "value": "#8c8c8c", "sourceRole": "textSecondary" },
+    { "token": "--tv-color-disabled", "value": "#636363", "sourceRole": "textDisabled" },
+    { "token": "--md-sys-color-outline", "value": "#4a4a4a", "sourceRole": "divider" },
+    { "token": "--term-up", "value": "#22ab94", "sourceRole": "positive" },
+    { "token": "--term-down", "value": "#f23645", "sourceRole": "negative" }
+  ],
+  "notes": [
+    "This is the rejected implementation baseline, not the target design.",
+    "The main defect is role misuse and area coverage: pane and state colors became permanent structure.",
+    "The Lab overuses pane slabs and rounded metric-card repetition."
+  ]
+}

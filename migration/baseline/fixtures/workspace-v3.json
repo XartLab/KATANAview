@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 3,
+  "activeId": "ws-1",
+  "workspaces": [
+    {
+      "id": "ws-1",
+      "name": "Live Market",
+      "panels": [
+        { "id": "watchlist-1", "type": "watchlist", "containerId": "ct-watchlist-1", "group": "A", "config": {} },
+        { "id": "chart-1", "type": "chart", "containerId": "ct-chart-1", "group": "A", "config": { "timeframe": "1D" } }
+      ],
+      "containers": [
+        { "id": "ct-watchlist-1", "memberIds": ["watchlist-1"], "activeId": "watchlist-1" },
+        { "id": "ct-chart-1", "memberIds": ["chart-1"], "activeId": "chart-1" }
+      ],
+      "layout": [
+        { "i": "ct-watchlist-1", "x": 0, "y": 0, "w": 4, "h": 12 },
+        { "i": "ct-chart-1", "x": 4, "y": 0, "w": 8, "h": 20 }
+      ],
+      "universe": "all",
+      "caseId": "live-market",
+      "groupQuotes": { "A": "AAPL", "B": "AAPL", "C": "AAPL", "D": "AAPL" },
+      "filters": { "market": "all" },
+      "theme": "terminal"
+    }
+  ]
+}

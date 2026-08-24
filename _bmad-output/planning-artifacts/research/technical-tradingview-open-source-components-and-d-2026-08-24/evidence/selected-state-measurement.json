@@ -1,0 +1,15 @@
+{
+  "schema": "tradingview-selected-state-sample.v1",
+  "sourceUrl": "https://cn.tradingview.com/chart/?theme=dark",
+  "accessed": "2026-08-24",
+  "viewport": { "width": 1440, "height": 1000 },
+  "observations": [
+    { "control": "current interval button", "background": "transparent", "foreground": "#dbdbdb" },
+    { "control": "active right toolbar button", "ariaPressed": true, "background": "transparent", "foreground": "#dbdbdb" },
+    { "control": "active cursor sub-control", "ariaPressed": true, "background": "transparent", "foreground": "#8c8c8c" },
+    { "control": "open dialog surface", "background": "#1f1f1f" },
+    { "control": "hovered/expanded surface", "background": "#2e2e2e to #3d3d3d depending on control" }
+  ],
+  "decision": "Do not use a persistent gray fill for the KATANA Theme Menu selected row. Keep selected transparent with light label/icon; reserve neutral gray for hover/expanded state layers.",
+  "scope": "Sampled controls and state only; not an official published token table."
+}

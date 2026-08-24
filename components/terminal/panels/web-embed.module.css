@@ -93,6 +93,16 @@
   background: #0b0d12;
 }
 
+:global(.tv) .frameWrap {
+  background: #0f0f0f;
+}
+
+:global(.tv) .goBtn {
+  border-color: var(--md-sys-color-primary-container);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
 .iframe {
   position: absolute;
   inset: 0;

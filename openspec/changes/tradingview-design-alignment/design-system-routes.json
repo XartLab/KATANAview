@@ -1,0 +1,263 @@
+{
+  "capabilities": [
+    "app-shell",
+    "tabs",
+    "typography"
+  ],
+  "platform": "web",
+  "query": "TradingView-faithful dense financial terminal theme with app shell, tabs, menus, toolbars, tables, charts, CJK typography, and complete interaction states",
+  "routes": [
+    {
+      "alternatives": [],
+      "capability": "app-shell",
+      "rationale": "No web route advertises app-shell.",
+      "selected": null,
+      "status": "blocked"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "smoothui",
+            "animated-ui",
+            "animated-react-components",
+            "app-ui",
+            "button",
+            "dialog",
+            "drawer",
+            "form",
+            "text-input",
+            "select",
+            "combobox",
+            "toggle",
+            "progress",
+            "stepper",
+            "tabs",
+            "tooltip",
+            "accordion",
+            "toast-notification",
+            "file-upload",
+            "pagination",
+            "breadcrumb",
+            "carousel",
+            "interactive-card",
+            "text-animation",
+            "shader-background",
+            "transition"
+          ],
+          "evidenceStatus": "verified",
+          "fallback": "Use project-owned semantic DOM, current UI dependencies, and the existing motion runtime; adapt only the named interaction.",
+          "id": "frontend-component-sources:component:smoothui/animated-components",
+          "license": "MIT",
+          "matchedCapability": "tabs",
+          "mode": "reference-adaptation",
+          "name": "SmoothUI animated React components",
+          "platforms": [
+            "web"
+          ],
+          "source": "SmoothUI",
+          "sourceUrl": "https://smoothui.dev/docs/components",
+          "status": "review"
+        }
+      ],
+      "capability": "tabs",
+      "rationale": "SmoothUI is the strongest compatible web route for tabs.",
+      "selected": {
+        "capabilities": [
+          "accordion",
+          "ai-agent",
+          "ai-chat",
+          "ai-ui",
+          "animated-ui",
+          "app-ui",
+          "avatar",
+          "badge",
+          "basic-ui",
+          "button",
+          "card",
+          "carousel",
+          "data-display",
+          "dialog",
+          "drawer",
+          "dropdown",
+          "feedback",
+          "file-upload",
+          "form",
+          "input",
+          "layout",
+          "modal",
+          "navigation",
+          "pagination",
+          "progress",
+          "search",
+          "select",
+          "skeleton",
+          "slider",
+          "smoothui",
+          "stepper",
+          "tabs",
+          "text-animation",
+          "text-input",
+          "toast-notification",
+          "toggle",
+          "tooltip",
+          "transition",
+          "typography",
+          "orb"
+        ],
+        "componentCount": 130,
+        "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+        "evidenceStatus": "verified",
+        "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+        "id": "frontend-component-sources:component:smoothui/components",
+        "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+        "license": "MIT",
+        "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+        "matchedCapability": "tabs",
+        "mode": "registry-copy",
+        "name": {
+          "en": "SmoothUI component catalog",
+          "zh": "SmoothUI 动效组件目录"
+        },
+        "platforms": [
+          "web"
+        ],
+        "recommendedComponentDetails": [
+          {
+            "category": "basic-ui",
+            "complexity": "moderate",
+            "dependencies": [
+              "motion"
+            ],
+            "displayName": "AnimatedTabs",
+            "docUrl": "https://smoothui.dev/docs/components/animated-tabs",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/animated-tabs.json",
+            "name": "animated-tabs"
+          },
+          {
+            "category": "other",
+            "complexity": "moderate",
+            "dependencies": [
+              "motion",
+              "@radix-ui/react-tabs"
+            ],
+            "displayName": "Phototab",
+            "docUrl": "https://smoothui.dev/docs/components/phototab",
+            "hasReducedMotion": true,
+            "install": "npx shadcn@latest add https://smoothui.dev/r/phototab.json",
+            "name": "phototab"
+          }
+        ],
+        "recommendedComponents": [
+          "animated-tabs",
+          "phototab"
+        ],
+        "source": "SmoothUI",
+        "sourceCode": "https://github.com/educlopez/smoothui",
+        "sourceUrl": "https://smoothui.dev/docs/components",
+        "status": "ready"
+      },
+      "status": "ready"
+    },
+    {
+      "alternatives": [
+        {
+          "capabilities": [
+            "react-bits",
+            "decrypted-text",
+            "text-animation",
+            "animated-ui",
+            "typography"
+          ],
+          "evidenceStatus": "verified",
+          "fallback": "Keep the real text in an accessible semantic layer and use the project motion runtime; reduced motion resolves directly to readable text.",
+          "id": "frontend-component-sources:component:react-bits/decrypted-text",
+          "license": "MIT + Commons Clause",
+          "matchedCapability": "typography",
+          "mode": "reference-adaptation",
+          "name": "React Bits DecryptedText",
+          "platforms": [
+            "web"
+          ],
+          "source": "React Bits DecryptedText",
+          "sourceUrl": "https://reactbits.dev/text-animations/decrypted-text",
+          "status": "review"
+        }
+      ],
+      "capability": "typography",
+      "rationale": "SmoothUI is the strongest compatible web route for typography.",
+      "selected": {
+        "capabilities": [
+          "accordion",
+          "ai-agent",
+          "ai-chat",
+          "ai-ui",
+          "animated-ui",
+          "app-ui",
+          "avatar",
+          "badge",
+          "basic-ui",
+          "button",
+          "card",
+          "carousel",
+          "data-display",
+          "dialog",
+          "drawer",
+          "dropdown",
+          "feedback",
+          "file-upload",
+          "form",
+          "input",
+          "layout",
+          "modal",
+          "navigation",
+          "pagination",
+          "progress",
+          "search",
+          "select",
+          "skeleton",
+          "slider",
+          "smoothui",
+          "stepper",
+          "tabs",
+          "text-animation",
+          "text-input",
+          "toast-notification",
+          "toggle",
+          "tooltip",
+          "transition",
+          "typography",
+          "orb"
+        ],
+        "componentCount": 130,
+        "degradation": "React + Tailwind + shadcn registry components; resolve each inventory item's Motion/GSAP/Radix dependency before installation.",
+        "evidenceStatus": "verified",
+        "fallback": "Keep semantic DOM and project-owned tokens; use CSS/DOM fallbacks and honor prefers-reduced-motion when Motion, GSAP, or WebGL effects are unavailable.",
+        "id": "frontend-component-sources:component:smoothui/components",
+        "install": "pnpm dlx shadcn@latest add https://smoothui.dev/r/<component>.json",
+        "license": "MIT",
+        "licenseNotice": "Retain the upstream MIT copyright and license notice when copying source.",
+        "matchedCapability": "typography",
+        "mode": "registry-copy",
+        "name": {
+          "en": "SmoothUI component catalog",
+          "zh": "SmoothUI 动效组件目录"
+        },
+        "platforms": [
+          "web"
+        ],
+        "source": "SmoothUI",
+        "sourceCode": "https://github.com/educlopez/smoothui",
+        "sourceUrl": "https://smoothui.dev/docs/components",
+        "status": "ready"
+      },
+      "status": "ready"
+    }
+  ],
+  "schema": "design-pipeline.component-route.v1",
+  "status": "ready",
+  "unavailable": [
+    "app-shell"
+  ]
+}

@@ -7,6 +7,7 @@ import type { Layout, LayoutItem } from 'react-grid-layout/legacy'
 import { PANEL_META, PANEL_SPECS, type PanelInstance, type PanelType } from './panel-registry'
 import { newContainerId, newInstanceId, type ContainerState } from './panel-container-state'
 import { changeInstanceGroup, pinIndependentSymbol, type GroupQuoteMap } from './link-groups'
+import type { WorkspaceTemplateTheme } from '@/lib/workspace-template-catalog'
 
 // 单例/多实例判定表：从 PANEL_SPECS 推导（模块加载时计算一次），供 addInstanceAsNewContainer 判断
 // 是否走"已存在→只激活"的去重路径（issue #5 的 multiInstance 标志消费方）
@@ -20,6 +21,19 @@ export type TransitionableWorkspace = {
   panels: PanelInstance[]
   containers: ContainerState[]
   layout: Layout
+}
+
+/**
+ * 更新当前工作区主题；未激活的工作区保持原对象和值，供持久化与切换继续独立保存。
+ */
+export function updateActiveWorkspaceTheme<W extends { id: string; theme: WorkspaceTemplateTheme }>(
+  workspaces: readonly W[],
+  activeId: string,
+  theme: WorkspaceTemplateTheme,
+): Array<Omit<W, 'theme'> & { theme: WorkspaceTemplateTheme }> {
+  return workspaces.map((workspace) =>
+    workspace.id === activeId ? { ...workspace, theme } : workspace,
+  )
 }
 
 function seedLayoutItem(containerId: string, type: PanelType): LayoutItem {

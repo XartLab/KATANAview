@@ -35,7 +35,7 @@ export function ComparisonBars({
                   className={styles.compFill}
                   style={{
                     width: `${Math.min(100, row.left)}%`,
-                    background: 'var(--md-sys-color-primary)',
+                    background: 'var(--term-series-accent, var(--md-sys-color-primary))',
                   }}
                 />
               </div>

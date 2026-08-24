@@ -1,0 +1,8 @@
+{
+  "schema": "design-pipeline.frontend-stack-request.v1",
+  "framework": "react",
+  "brief": "TradingView-aligned KATANA operational design system using the existing project-owned CSS and components without new dependencies.",
+  "existing": { "styling": "none", "uiLibrary": "none", "source": "project-owned Next.js/CSS/Material Web behavior" },
+  "requested": { "styling": "none", "uiLibrary": "none", "source": "preserve project-owned stack" },
+  "capabilities": ["design-workflow", "friction-logging"]
+}

@@ -22,12 +22,13 @@ import {
   tickPrediction,
   type PredictionMarket,
 } from '@/lib/terminal-data'
+import { applyTheme, type ThemeId } from '@/components/theme-selector'
 import { CommandBar } from './command-bar'
 import { TickerTape } from './ticker-tape'
 import { WorkspaceTabs } from './workspace-tabs'
 import { MarketCaseRibbon } from './market-case-ribbon'
 import { LabSurface, type LabConfig } from './lab-surface'
-import type { WorkspaceTemplate } from '@/lib/workspace-templates'
+import { cloneWorkspaceTemplate, type WorkspaceTemplate } from '@/lib/workspace-templates'
 import { resolveMarketCase } from '@/lib/market-case'
 import {
   Dashboard,
@@ -44,13 +45,14 @@ import {
   changePanelGroup,
   pinPanelSymbol,
   toggleSingletonPanel,
+  updateActiveWorkspaceTheme,
   type TransitionableWorkspace,
 } from './workspace-transitions'
 import { defaultGroupQuotes, type GroupQuoteMap, type NonNullLinkGroup } from './link-groups'
 import {
   isLegacyV1Shape,
   migrateWorkspacesV1ToV2,
-  normalizeWorkspaceGroups,
+  normalizeStoredWorkspace,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
@@ -74,6 +76,11 @@ const LEGACY_LS_LAYOUT = 'terminal-layout-v2'
 // 不落盘整份 HotkeyRegistry（label/category/scope 等结构性字段随代码升级演进，不应该被旧存档锁死）。
 const LS_HOTKEY_OVERRIDES = 'terminal-hotkey-overrides-v1'
 
+type StoredWorkspace = Omit<Workspace, 'theme' | 'filters'> & {
+  theme?: unknown
+  filters?: unknown
+}
+
 export function Terminal() {
   // quotes 始终持有全部标的（含 crypto），各工作区按自身 universe 对其做视图过滤
   const [quotes, setQuotes] = useState<Quote[]>(ALL_QUOTES)
@@ -94,6 +101,8 @@ export function Terminal() {
       layout: DEFAULT_LAYOUT,
       universe: 'all',
       groupQuotes: DEFAULT_GROUP_QUOTES,
+      theme: 'dark',
+      filters: {},
     },
   ])
   const [activeId, setActiveId] = useState('ws-1')
@@ -193,13 +202,14 @@ export function Terminal() {
     try {
       const savedV2 = localStorage.getItem(LS_WORKSPACES)
       if (savedV2) {
-        const parsed = JSON.parse(savedV2) as { workspaces: Workspace[]; activeId: string }
+        const parsed = JSON.parse(savedV2) as {
+          workspaces: StoredWorkspace[]
+          activeId: string
+        }
         if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
-          // 联动组字段防御性归一化（issue #7）：v2 存档早于本片就存在（issue #6 的 group 全钉 'A'，
-          // 那时还没有 groupQuotes 字段），也可能是脏数据（group 不属于 A/B/C/D/null 任一值）——
-          // 归一化不炸读档：group 非法一律降级独立(null)，groupQuotes 缺失按当前默认标的补齐四组。
-          const normalized = parsed.workspaces.map((w) =>
-            normalizeWorkspaceGroups(w, INITIAL_QUOTES[0].symbol),
+          // 历史 v2 存档没有工作区主题/筛选字段；与联动组一起做防御性补齐。
+          const normalized = parsed.workspaces.map((workspace) =>
+            normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
           )
           setWorkspaces(normalized)
           setActiveId(
@@ -217,7 +227,9 @@ export function Terminal() {
           parsed.workspaces.length &&
           isLegacyV1Shape(parsed.workspaces)
         ) {
-          const migrated = migrateWorkspacesV1ToV2(parsed.workspaces)
+          const migrated = migrateWorkspacesV1ToV2(parsed.workspaces).map((workspace) =>
+            normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+          )
           setWorkspaces(migrated)
           setActiveId(
             migrated.some((w) => w.id === parsed.activeId) ? parsed.activeId : migrated[0].id,
@@ -235,9 +247,10 @@ export function Terminal() {
           ? (JSON.parse(legacyLayoutRaw) as Layout)
           : DEFAULT_LAYOUT
         if (Array.isArray(legacyPanels) && legacyPanels.length) {
-          const [migrated] = migrateWorkspacesV1ToV2([
+          const [migratedV2] = migrateWorkspacesV1ToV2([
             { id: 'ws-1', name: '工作区 1', panels: legacyPanels, layout: legacyLayout },
           ])
+          const migrated = normalizeStoredWorkspace(migratedV2, INITIAL_QUOTES[0].symbol)
           setWorkspaces([migrated])
           setActiveId(migrated.id)
           localStorage.removeItem(LEGACY_LS_PANELS)
@@ -337,6 +350,12 @@ export function Terminal() {
   // A 组不在这里存一份独立状态，A 组的单一事实源就是 selected/selectedQuote 本身（见下方 groupQuotes 合成）。
   const workspaceGroupQuotes = activeWorkspace.groupQuotes
 
+  // DOM 主题是当前工作区主题的投影；切换、读档、新建和关闭都统一走既有 applyTheme/event 路径。
+  useEffect(() => {
+    if (!hydrated) return
+    applyTheme(activeWorkspace.theme)
+  }, [activeWorkspace.id, activeWorkspace.theme, hydrated])
+
   // 按当前工作区的市场宇宙过滤可见标的：自选股面板 + 命令行代码搜索都只看到该子集
   const universeQuotes = useMemo(
     () => universeFilter(quotes, activeWorkspace.universe ?? 'all'),
@@ -421,10 +440,17 @@ export function Terminal() {
     setActiveId(id)
   }, [])
 
-  // 从模板新建工作区：深拷贝面板/布局，保证不同工作区互不影响；面板实例 id 沿用模板本身（面板数据按工作区隔离）
+  const changeWorkspaceTheme = useCallback((theme: ThemeId) => {
+    const id = activeIdRef.current
+    setWorkspaces((prev) => updateActiveWorkspaceTheme(prev, id, theme))
+  }, [])
+
+  // 从模板新建工作区：catalog 的 clone helper 深拷贝 panel.config / containers / layout / filters，
+  // 避免模板与不同工作区之间共享任何可变嵌套对象。
   const addWorkspace = useCallback((template?: WorkspaceTemplate) => {
     const id = `ws-${Date.now()}`
-    const isNamedTemplate = !!template && template.id !== 'blank'
+    const clonedTemplate = template ? cloneWorkspaceTemplate(template) : undefined
+    const isNamedTemplate = !!clonedTemplate && clonedTemplate.id !== 'blank'
     setWorkspaces((prev) => {
       // 空白工作区命名去重：扫描已有 "Untitled N" 取最大 N + 1
       let blankName = 'Untitled 1'
@@ -439,36 +465,47 @@ export function Terminal() {
         while (used.has(n)) n += 1
         blankName = `Untitled ${n}`
       }
-      const templatePanels = template ? template.panels.map((p) => ({ ...p })) : []
-      // containers 从模板面板的 containerId 分组派生（v2 模板 lib/workspace-templates.ts 显式声明每个面板
-      // 归属的容器；同 containerId 的多个面板 = 该容器初始就叠了多个 tab），不假设 1 面板 = 1 容器
-      const containersById = new Map<string, string[]>()
-      for (const p of templatePanels) {
-        const members = containersById.get(p.containerId) ?? []
-        members.push(p.id)
-        containersById.set(p.containerId, members)
+
+      const templatePanels = clonedTemplate?.panels ?? []
+      let templateContainers = clonedTemplate?.containers
+      if (!templateContainers) {
+        // 兼容未显式声明 containers 的模板；同 containerId 的多个面板组成一个初始 tab 栈。
+        const containersById = new Map<string, string[]>()
+        for (const panel of templatePanels) {
+          const members = containersById.get(panel.containerId) ?? []
+          members.push(panel.id)
+          containersById.set(panel.containerId, members)
+        }
+        templateContainers = Array.from(containersById.entries()).map(
+          ([containerId, memberIds]) => ({
+            id: containerId,
+            memberIds,
+            activeId: memberIds[0],
+          }),
+        )
       }
-      const templateContainers = Array.from(containersById.entries()).map(([containerId, memberIds]) => ({
-        id: containerId,
-        memberIds,
-        activeId: memberIds[0],
-      }))
 
       return [
         ...prev,
         {
           id,
-          name: isNamedTemplate ? template.name : blankName,
+          name: isNamedTemplate ? (clonedTemplate?.name ?? blankName) : blankName,
           panels: templatePanels,
           containers: templateContainers,
-          layout: template ? template.layout.map((l) => ({ ...l })) : [],
-          universe: template?.universe ?? 'all',
-          caseId: template?.caseId,
+          layout: clonedTemplate?.layout ?? [],
+          templateId: clonedTemplate?.id,
+          templateFamily: clonedTemplate?.family,
+          theme: clonedTemplate?.theme ?? 'dark',
+          filters: clonedTemplate?.filters ?? {},
+          universe: clonedTemplate?.universe ?? 'all',
+          caseId: clonedTemplate?.caseId,
         },
       ]
     })
     setActiveId(id)
-    setStatus(isNamedTemplate ? `已新建工作区：${template.name}` : '已新建工作区')
+    setStatus(
+      isNamedTemplate ? `已新建工作区：${clonedTemplate?.name ?? '模板'}` : '已新建工作区',
+    )
   }, [])
 
   const renameWorkspace = useCallback((id: string, name: string) => {
@@ -759,6 +796,8 @@ export function Terminal() {
         onSetSurface={setSurface}
         deskName={activeWorkspace.name}
         caseId={activeMarketCase.id}
+        currentTheme={activeWorkspace.theme}
+        onThemeChange={changeWorkspaceTheme}
       />
       <TickerTape indices={indices} />
       <ReplayControlBar />
@@ -780,6 +819,7 @@ export function Terminal() {
           <LabSurface labConfig={labConfig} onChangeConfig={setLabConfig} />
         ) : (
           <Dashboard
+            key={activeWorkspace.id}
             ctx={{
               quotes: universeQuotes,
               indices,

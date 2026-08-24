@@ -10,7 +10,7 @@ import styles from './viz.module.css'
 function quadrantColor(x: number, y: number): string {
   if (x >= 0 && y >= 0) return 'var(--term-up)' // 领先
   if (x < 0 && y < 0) return 'var(--term-down)' // 落后
-  if (x < 0 && y >= 0) return 'var(--md-sys-color-primary)' // 改善
+  if (x < 0 && y >= 0) return 'var(--term-series-accent, var(--md-sys-color-primary))' // 改善
   return 'var(--md-sys-color-on-surface-variant)' // 转弱
 }
 
@@ -23,7 +23,7 @@ export function RRGQuadrant({ data }: { data: RRGPoint[] }) {
 
       <span
         className={`${styles.rrgQuadLabel} md-typescale-label-small`}
-        style={{ top: 0, left: 0, color: 'var(--md-sys-color-primary)' }}
+        style={{ top: 0, left: 0, color: 'var(--term-series-accent, var(--md-sys-color-primary))' }}
       >
         改善
       </span>

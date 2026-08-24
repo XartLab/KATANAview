@@ -1,0 +1,15 @@
+{
+  "tool": "sentrux-lite",
+  "saved_at": "2026-08-23T21:07:24.6974387Z",
+  "path": "C:\\Users\\Administrator\\orca\\KATANAview\\crates",
+  "quality_signal": 8654,
+  "coupling_score": 48.24,
+  "cycle_count": 0,
+  "god_file_count": 8,
+  "complex_fn_count": 0,
+  "cross_module_edges": 82,
+  "total_import_edges": 82,
+  "files": 17,
+  "functions": 746,
+  "max_complexity": 4
+}

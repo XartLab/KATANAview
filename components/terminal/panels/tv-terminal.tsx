@@ -5,7 +5,7 @@ import {
   TradingTerminal,
   createMockDatafeed,
   injectReplayButton,
-  CN_DARK_OVERRIDES,
+  DARK_OVERRIDES,
   type TvTradingDatafeed,
   type TvWidget,
 } from '@katana/terminal'
@@ -74,10 +74,11 @@ export function TvTerminalPanel({
           interval="5"
           datafeed={getFeed()}
           theme="Dark"
+          customCssUrl="/tradingview-neutral.css"
           locale="zh"
           timezone="Asia/Shanghai"
           autosize
-          overrides={CN_DARK_OVERRIDES}
+          overrides={DARK_OVERRIDES}
           widgetbar={{
             watchlist: true,
             details: true,

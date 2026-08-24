@@ -22,16 +22,17 @@ export type TermTheme = {
   grid: string
   /** 主色 —— --md-sys-color-primary */
   primary: string
+  /** 数据系列强调色 —— --term-series-accent，缺失时回退到 primary */
+  seriesAccent: string
 }
-
-// 兜底色仅在 SSR / CSS 变量缺失时生效，取收敛前多数副本的共识值
-// （up=绿 down=红，与默认「彭博」主题同向）。
+// SSR / 水合首帧使用中性无蓝兜底；挂载后立即读取实际主题变量。
 export const THEME_FALLBACK: TermTheme = {
-  up: '#26a69a',
-  down: '#ef5350',
-  text: '#9598a1',
-  grid: '#2a2e39',
-  primary: '#8ab4f8',
+  up: '#22ab94',
+  down: '#f23645',
+  text: '#8c8c8c',
+  grid: '#2e2e2e',
+  primary: '#dbdbdb',
+  seriesAccent: '#b388ff',
 }
 
 /** 读取根元素 CSS 变量；无 DOM 环境（SSR / node 测试）返回空串，走兜底。 */
@@ -42,12 +43,16 @@ export function cssVar(name: string): string {
 
 /** 立即读取当前主题色（缺失的变量落回 THEME_FALLBACK）。 */
 export function readTermTheme(): TermTheme {
+  const primary = cssVar('--md-sys-color-primary') || THEME_FALLBACK.primary
+  const seriesAccent = cssVar('--term-series-accent')
   return {
     up: cssVar('--term-up') || THEME_FALLBACK.up,
     down: cssVar('--term-down') || THEME_FALLBACK.down,
     text: cssVar('--term-chart-text') || THEME_FALLBACK.text,
     grid: cssVar('--term-chart-grid') || THEME_FALLBACK.grid,
-    primary: cssVar('--md-sys-color-primary') || THEME_FALLBACK.primary,
+    primary,
+    seriesAccent:
+      seriesAccent || (typeof document === 'undefined' ? THEME_FALLBACK.seriesAccent : primary),
   }
 }
 

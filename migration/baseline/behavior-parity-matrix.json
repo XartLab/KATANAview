@@ -1,0 +1,244 @@
+{
+  "manifest_version": "2026-08-23.1",
+  "authority": "prd.md FR-1..FR-18 + OpenSpec specs",
+  "cutover_rule": "Every FR row requires a deterministic probe, test path/result, visual artifact where applicable, and evidence_status=passed. Null/pending/failed evidence blocks cutover.",
+  "rows": [
+    {
+      "fr": "FR-1",
+      "journeys": [
+        "UJ-1"
+      ],
+      "probe": "native-start-without-node",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-2",
+      "journeys": [
+        "UJ-1"
+      ],
+      "probe": "full-14-container-layout-and-tab-membership",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-3",
+      "journeys": [
+        "UJ-1"
+      ],
+      "probe": "workspace-v0-v1-v2-migration-roundtrip",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-4",
+      "journeys": [
+        "UJ-1"
+      ],
+      "probe": "42-panel-registry-and-singleton-matrix",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-5",
+      "journeys": [
+        "UJ-1",
+        "UJ-2"
+      ],
+      "probe": "A-B-C-D-independent-routing",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-6",
+      "journeys": [
+        "UJ-1"
+      ],
+      "probe": "all-table-lane-content-selection-sort-filter",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-7",
+      "journeys": [
+        "UJ-2"
+      ],
+      "probe": "chart-full-load-incremental-viewport-crosshair",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-8",
+      "journeys": [
+        "UJ-2",
+        "UJ-3"
+      ],
+      "probe": "dom-14x2-settings-center-risk-disconnect",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": [
+        "dom-14x2-settings-center-risk-disconnect",
+        "tape-44-row-freeze-pending-source"
+      ]
+    },
+    {
+      "fr": "FR-9",
+      "journeys": [
+        "UJ-2"
+      ],
+      "probe": "footprint-ofc-lhm-incremental-modes-crosshair",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": [
+        "footprint-48bars-mode-poc-delta",
+        "ofc-incremental-viewport-crosshair",
+        "liquidity-history-decay-walls",
+        "market-heatmap-tiles-provenance",
+        "flow-summary-metrics-status"
+      ]
+    },
+    {
+      "fr": "FR-10",
+      "journeys": [
+        "UJ-2",
+        "UJ-4",
+        "UJ-5"
+      ],
+      "probe": "all-data-status-and-provenance-transitions",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-11",
+      "journeys": [
+        "UJ-4"
+      ],
+      "probe": "replay-enter-play-pause-step-seek-exit",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": [
+        "replay-enter-play-pause-step-seek-exit",
+        "replay-trading-suppression"
+      ]
+    },
+    {
+      "fr": "FR-12",
+      "journeys": [
+        "UJ-5"
+      ],
+      "probe": "vbt-success-unavailable-fixture-evidence",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": [
+        "backtest-success-stats-equity-trades",
+        "sweep-grid-selection",
+        "monthly-heatmap",
+        "mae-mfe",
+        "evidence-analytics-lab"
+      ]
+    },
+    {
+      "fr": "FR-13",
+      "journeys": [
+        "UJ-3"
+      ],
+      "probe": "dom-ticket-positions-stress-hotkey-riskgate-zero-side_effect",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": [
+        "dom-order",
+        "trade-ticket",
+        "positions-orders",
+        "stress-test",
+        "hotkey-buy-sell-cancel"
+      ]
+    },
+    {
+      "fr": "FR-14",
+      "journeys": [
+        "UJ-1",
+        "UJ-2"
+      ],
+      "probe": "dark-light-tv-token-and-theme-restore",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": [
+        "dark",
+        "light",
+        "tv"
+      ]
+    },
+    {
+      "fr": "FR-15",
+      "journeys": [
+        "UJ-1",
+        "UJ-2"
+      ],
+      "probe": "visual-baseline-manifest-region-comparison",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-16",
+      "journeys": [
+        "UJ-1"
+      ],
+      "probe": "42-row-panel-parity-matrix-complete",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-17",
+      "journeys": [
+        "UJ-1",
+        "UJ-2"
+      ],
+      "probe": "tvterminal-webembed-webview-boundary",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    },
+    {
+      "fr": "FR-18",
+      "journeys": [
+        "UJ-1",
+        "UJ-2",
+        "UJ-3",
+        "UJ-4",
+        "UJ-5"
+      ],
+      "probe": "native-cutover-runtime-scan-release-gate",
+      "test_path": "pending",
+      "visual_artifact": "pending",
+      "evidence_status": "pending",
+      "child_probes": []
+    }
+  ]
+}

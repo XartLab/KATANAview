@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ThemeSelector } from '@/components/theme-selector'
+import { ThemeSelector, type ThemeId } from '@/components/theme-selector'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { PanelToggleMenu } from './panel-toggle-menu'
 import { SourceStatusBar } from './source-status-bar'
@@ -55,6 +55,8 @@ export function CommandBar({
   onSetSurface,
   deskName,
   caseId,
+  currentTheme,
+  onThemeChange,
 }: {
   onCommand: (cmd: string) => void
   quotes: Quote[]
@@ -65,6 +67,8 @@ export function CommandBar({
   onSetSurface: (s: 'desk' | 'lab') => void
   deskName: string
   caseId: string
+  currentTheme: ThemeId
+  onThemeChange: (theme: ThemeId) => void
 }) {
   const [value, setValue] = useState('')
   const [clock, setClock] = useState('--:--:--')
@@ -242,6 +246,10 @@ export function CommandBar({
           <md-icon>science</md-icon>
           <span className="lab-link-text md-typescale-label-large">回测实验室</span>
         </a>
+        <a className="settings-link" href="/settings" aria-label="打开设置" title="设置">
+          <md-icon aria-hidden="true">settings</md-icon>
+          <span className="settings-link-text md-typescale-label-large">设置</span>
+        </a>
         <md-icon-button
           aria-label="重置布局"
           title="重置布局"
@@ -253,7 +261,7 @@ export function CommandBar({
         <time className="clock md-typescale-label-large" aria-label="当前时间">
           {clock}
         </time>
-        <ThemeSelector />
+        <ThemeSelector value={currentTheme} onChange={onThemeChange} />
       </div>
     </header>
   )

@@ -65,10 +65,10 @@ export function GaugeDial({
           y1={CY}
           x2={needle.x}
           y2={needle.y}
-          style={{ stroke: 'var(--md-sys-color-primary)' }}
+          style={{ stroke: 'var(--term-series-accent, var(--md-sys-color-primary))' }}
           strokeWidth={3}
         />
-        <circle cx={CX} cy={CY} r={4} style={{ fill: 'var(--md-sys-color-primary)' }} />
+        <circle cx={CX} cy={CY} r={4} style={{ fill: 'var(--term-series-accent, var(--md-sys-color-primary))' }} />
         <text
           x={CX}
           y={CY + 24}

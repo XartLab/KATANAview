@@ -7,6 +7,10 @@ import type { Layout } from 'react-grid-layout/legacy'
 import type { PanelInstance, PanelType } from './panel-registry'
 import type { ContainerState } from './panel-container-state'
 import { defaultGroupQuotes, type GroupQuoteMap } from './link-groups'
+import type {
+  WorkspaceTemplateFilters,
+  WorkspaceTemplateTheme,
+} from '@/lib/workspace-template-catalog'
 
 /** v1 存档里的面板实例形状（迁移前，无 containerId/group/config） */
 export type LegacyPanelInstanceV1 = { id: string; type: PanelType }
@@ -106,4 +110,45 @@ export function normalizeWorkspaceGroups<
     panels: (panelsChanged ? nextPanels : workspace.panels) as W['panels'],
     groupQuotes: groupQuotesOk ? workspace.groupQuotes : defaultGroupQuotes(fallbackSymbol),
   }
+}
+
+type StoredWorkspaceMetadata = {
+  panels: Array<{ group?: unknown }>
+  groupQuotes?: GroupQuoteMap
+  theme?: unknown
+  filters?: unknown
+}
+
+type NormalizedStoredWorkspace<W> = Omit<W, 'theme' | 'filters'> & {
+  theme: WorkspaceTemplateTheme
+  filters: WorkspaceTemplateFilters
+}
+
+const WORKSPACE_THEMES: Record<WorkspaceTemplateTheme, true> = {
+  light: true,
+  dark: true,
+  tv: true,
+}
+
+/**
+ * 统一旧存档的联动组与模板元数据；保留所有未知筛选键，不从名称或面板组合推断模板身份。
+ */
+export function normalizeStoredWorkspace<W extends StoredWorkspaceMetadata>(
+  workspace: W,
+  fallbackSymbol: string,
+): NormalizedStoredWorkspace<W> {
+  const normalized = normalizeWorkspaceGroups(workspace, fallbackSymbol)
+  const theme =
+    typeof normalized.theme === 'string' &&
+    WORKSPACE_THEMES[normalized.theme as WorkspaceTemplateTheme] === true
+      ? (normalized.theme as WorkspaceTemplateTheme)
+      : 'dark'
+  const filters =
+    normalized.filters != null &&
+    typeof normalized.filters === 'object' &&
+    !Array.isArray(normalized.filters)
+      ? (normalized.filters as WorkspaceTemplateFilters)
+      : {}
+
+  return { ...normalized, theme, filters }
 }

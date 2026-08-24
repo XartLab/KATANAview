@@ -36,7 +36,8 @@ function readTheme() {
     down: cssVar('--term-down') || '#ef5350',
     text: cssVar('--term-chart-text') || '#9598a1',
     grid: cssVar('--term-chart-grid') || '#2a2e39',
-    accent: cssVar('--md-sys-color-primary') || '#f5a623',
+    accent:
+      cssVar('--term-series-accent') || cssVar('--md-sys-color-primary') || '#f5a623',
   }
 }
 

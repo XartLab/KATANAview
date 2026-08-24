@@ -1,0 +1,271 @@
+{
+  "blockers": [],
+  "brief": "KATANAview Rust GPUI target-owned components must provide framework-neutral accessible terminal behavior. Resolve ARIA/control semantics, focus management, keyboard navigation, loading, empty, error, disabled, single and multiple selection, filtering, sorting, pagination, data grid, disclosure, dialog, form validation, and form submission before any provider choice. React, Vue, Nuxt, Svelte, and Solid providers are reference knowledge only and are not runtime dependencies.",
+  "capabilities": [
+    "aria.control-semantics",
+    "data.filtering",
+    "data.grid",
+    "data.pagination",
+    "data.sorting",
+    "disclosure.toggle",
+    "focus.management",
+    "form.submission",
+    "form.validation",
+    "keyboard.navigation",
+    "overlay.dialog",
+    "selection.multiple",
+    "selection.single",
+    "state.disabled",
+    "state.empty",
+    "state.error",
+    "state.loading"
+  ],
+  "constraints": [
+    "resolution never installs packages or rewrites project configuration",
+    "candidate providers require an explicit adoption decision"
+  ],
+  "framework": "agnostic",
+  "missingCapabilities": [],
+  "registryHashes": {
+    "capabilities": "71fe3a1b807de5359554c0b46fe8dff4848c98d1d2ec123c5647b996f3d15017",
+    "providers": "595566f3e440970107ae36a299af8983858def410ae048d37aade54ed10ef192"
+  },
+  "requiredChecks": [
+    "aria-semantics",
+    "aria-sort",
+    "controlled-relationship",
+    "dialog-semantics",
+    "disabled-state",
+    "duplicate-submit-guard",
+    "empty-state",
+    "error-state",
+    "escape-dismissal",
+    "expanded-state",
+    "filtering-behavior",
+    "focus-order",
+    "focus-restoration",
+    "focus-trap",
+    "grid-semantics",
+    "invalid-state",
+    "keyboard-navigation",
+    "loading-state",
+    "page-announcement",
+    "pagination-behavior",
+    "result-announcement",
+    "row-column-navigation",
+    "selection-announcement",
+    "selection-state",
+    "sorting-behavior",
+    "submission-behavior",
+    "validation-message"
+  ],
+  "resolutionHash": "29fe7cc97fd919258a2395c5d123b791fdd4d3eb1072e1cc7c19eb23640ffd6c",
+  "routes": [
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "aria.control-semantics",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "data.filtering",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "data.grid",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "data.pagination",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "data.sorting",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "disclosure.toggle",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "focus.management",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "form.submission",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "form.validation",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "keyboard.navigation",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "overlay.dialog",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "selection.multiple",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "selection.single",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "state.disabled",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "state.empty",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "state.error",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    },
+    {
+      "activation": "project-owned",
+      "adoptionRequired": false,
+      "capability": "state.loading",
+      "interfaces": [
+        "dom",
+        "project-component"
+      ],
+      "packages": [],
+      "provider": "project-dom",
+      "status": "ready"
+    }
+  ],
+  "schema": "design-pipeline.component-resolution.v1",
+  "status": "ready"
+}

@@ -104,7 +104,7 @@ export function DividendsPanel({
               yAxisId="amount"
               dataKey="perShare"
               name="每股派息(元)"
-              fill={theme.primary}
+              fill={theme.seriesAccent}
               radius={[2, 2, 0, 0]}
               maxBarSize={26}
             />

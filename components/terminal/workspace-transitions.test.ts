@@ -13,6 +13,7 @@ import {
   setActiveTab,
   splitInstanceToNewContainer,
   toggleSingletonPanel,
+  updateActiveWorkspaceTheme,
   updateInstanceConfig,
   type TransitionableWorkspace,
 } from './workspace-transitions'
@@ -371,5 +372,42 @@ describe('updateInstanceConfig', () => {
     const ws = oneContainerWorkspace()
     const next = updateInstanceConfig(ws, 'does-not-exist', { foo: 'bar' })
     expect(next).toBe(ws)
+  })
+})
+
+describe('updateActiveWorkspaceTheme', () => {
+  it('changes only the active workspace and preserves independent theme and filter state', () => {
+    const first = {
+      id: 'workspace-a',
+      theme: 'dark' as const,
+      filters: { symbols: ['AAPL'] },
+    }
+    const second = {
+      id: 'workspace-b',
+      theme: 'light' as const,
+      filters: { symbols: ['BTC-USDT'] },
+    }
+
+    const next = updateActiveWorkspaceTheme([first, second], 'workspace-b', 'tv')
+
+    expect(next.map(({ id, theme, filters }) => ({ id, theme, filters }))).toEqual([
+      { id: 'workspace-a', theme: 'dark', filters: { symbols: ['AAPL'] } },
+      { id: 'workspace-b', theme: 'tv', filters: { symbols: ['BTC-USDT'] } },
+    ])
+    expect(next[0]).toBe(first)
+    expect(next[1]).not.toBe(second)
+  })
+
+  it('does not change any workspace when the active id is absent', () => {
+    const workspaces = [
+      { id: 'workspace-a', theme: 'dark' as const },
+      { id: 'workspace-b', theme: 'light' as const },
+    ]
+
+    const next = updateActiveWorkspaceTheme(workspaces, 'missing', 'tv')
+
+    expect(next).toEqual(workspaces)
+    expect(next[0]).toBe(workspaces[0])
+    expect(next[1]).toBe(workspaces[1])
   })
 })

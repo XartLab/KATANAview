@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN" data-design-playground>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+  <title>KATANA TradingView Design Alignment Playground</title>
+  <style>
+    *{box-sizing:border-box} :root{color-scheme:dark;--base:#0f0f0f;--pane:#171717;--hover:#2e2e2e;--line:#2e2e2e;--strong:#4a4a4a;--text:#dbdbdb;--muted:#8c8c8c;--up:#22ab94;--down:#f23645;--gap:1px;--radius:2px;--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--data:"Roboto Mono",ui-monospace,monospace}
+    body{margin:0;background:#0b0b0b;color:var(--text);font:14px/1.45 var(--ui)}button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #dbdbdb;outline-offset:2px}
+    .shell{display:grid;grid-template-columns:minmax(260px,330px) 1fr;min-height:100vh}.controls{padding:20px;border-right:1px solid #333;background:#131313}.controls h1{font-size:18px;margin:0 0 6px}.controls>p{margin:0 0 18px;color:var(--muted)}fieldset{border:0;border-top:1px solid #333;margin:16px 0 0;padding:14px 0 0}legend{padding:0 8px 0 0;font-size:12px;font-weight:600;color:#bdbdbd}.field{display:grid;gap:6px;margin:0 0 12px}.field label{font-size:12px;color:#b8b8b8}.field output{justify-self:end;color:var(--muted);font-family:var(--data)}select,input[type=range]{width:100%;background:#1f1f1f;color:var(--text)}select{height:34px;border:1px solid #3d3d3d;border-radius:3px;padding:0 8px}.check{display:flex;gap:8px;align-items:center;color:#b8b8b8}.presets{display:grid;grid-template-columns:1fr;gap:7px}.presets button,.copy{border:1px solid #3d3d3d;background:transparent;color:var(--text);padding:8px 10px;border-radius:3px;text-align:left;cursor:pointer}.presets button:hover,.copy:hover{background:#2e2e2e}.copy{width:100%;text-align:center;margin-top:10px}
+    .stage{padding:18px;min-width:0}.stage-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:12px}.stage-head h2{font-size:15px;margin:0}.stage-head span{font:11px/1.2 var(--data);color:var(--muted)}
+    .preview{height:760px;border:1px solid #333;border-radius:6px;overflow:hidden;background:var(--base);display:grid;grid-template-rows:40px 24px 24px 28px 1fr 22px;font-family:var(--ui)}
+    .bar{display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--base);min-width:0}.bar.context,.bar.truth{font-size:12px;color:var(--muted)}.bar.truth{font-family:var(--data)}.brand{font-weight:700;letter-spacing:.04em}.control{height:28px;display:inline-flex;align-items:center;padding:0 8px;border:0;border-radius:var(--radius);background:transparent;color:var(--text)}.control:hover{background:var(--hover)}.control.selected{background:transparent;color:var(--text);box-shadow:inset 0 -2px #dbdbdb}.truth b{color:var(--text)}.spacer{flex:1}.market{color:var(--up)}.negative{color:var(--down)}
+    .workspace-tabs{display:flex;align-items:end;gap:0;border-bottom:1px solid var(--line);background:var(--base)}.tab{height:28px;border:0;border-right:1px solid var(--line);background:transparent;color:var(--muted);padding:0 12px}.tab.active{color:var(--text);box-shadow:inset 0 -2px #dbdbdb}.grid{display:grid;grid-template-columns:260px minmax(0,1fr) 310px;gap:var(--gap);background:var(--line);min-height:0}.pane{min-width:0;min-height:0;background:var(--base);display:flex;flex-direction:column}.pane-head{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--pane);font-size:12px}.pane-head strong{font-weight:600}.table{display:grid;font-family:var(--data);font-size:12px}.row{display:grid;grid-template-columns:1fr 80px 70px;min-height:26px;align-items:center;padding:0 10px;border-bottom:1px solid #202020}.row.head{font-family:var(--ui);font-size:11px;color:var(--muted)}.num{text-align:right;font-variant-numeric:tabular-nums}.chart{position:relative;flex:1;background:var(--base);overflow:hidden}.gridline{position:absolute;background:#242424}.gridline.h{left:0;right:0;height:1px}.gridline.v{top:0;bottom:0;width:1px}.candles{position:absolute;inset:80px 42px 55px;display:flex;align-items:flex-end;gap:8px}.candle{width:9px;background:var(--up);height:var(--h);position:relative}.candle.down{background:var(--down)}.candle:before{content:"";position:absolute;width:1px;height:calc(var(--h) + 25px);background:inherit;left:4px;bottom:-12px}.quote{position:absolute;top:16px;left:16px}.quote strong{font:600 28px/36px var(--ui)}.quote span{margin-left:8px;color:var(--up);font-weight:600}.inspector{padding:12px}.inspector h3{font-size:13px;margin:0 0 10px}.metric{display:grid;grid-template-columns:1fr auto;padding:7px 0;border-bottom:1px solid var(--line);font:12px/16px var(--data)}.status{display:flex;align-items:center;padding:0 10px;color:var(--muted);font:11px/1 var(--data);border-top:1px solid var(--line)}
+    .prompt{margin-top:14px;border:1px solid #333;background:#111;padding:12px;border-radius:4px;color:#bdbdbd;white-space:pre-wrap;font:12px/1.55 var(--data)}
+    @media(max-width:900px){.shell{grid-template-columns:1fr}.controls{border-right:0;border-bottom:1px solid #333}.preview{height:680px}.grid{grid-template-columns:220px minmax(420px,1fr) 280px;overflow:auto}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="controls" data-playground-controls>
+      <h1>TradingView Design Alignment</h1>
+      <p>先校准层级、密度、状态和字体，再写实现。</p>
+      <fieldset><legend>Foundation</legend>
+        <div class="field"><label for="baseCoverage">Base coverage</label><input id="baseCoverage" type="range" min="60" max="90" step="1" value="78" data-playground-control="base-coverage"><output id="baseCoverageOut">78%</output></div>
+        <div class="field"><label for="typePosture">Typography posture</label><select id="typePosture" data-playground-control="type-posture"><option value="mono">all mono</option><option value="mixed">mixed</option><option value="system-sans" selected>system sans + scoped data mono</option></select></div>
+      </fieldset>
+      <fieldset><legend>Geometry</legend>
+        <div class="field"><label for="shellDensity">Shell density</label><select id="shellDensity" data-playground-control="shell-density"><option value="compact">compact</option><option value="reference" selected>reference</option><option value="spacious">spacious</option></select></div>
+        <div class="field"><label for="seamMode">Dock geometry</label><select id="seamMode" data-playground-control="seam-mode"><option value="boxed">boxed gutters</option><option value="mixed">mixed</option><option value="seam" selected>shared 1px seams</option></select></div>
+        <div class="field"><label for="radius">Docked radius</label><input id="radius" type="range" min="0" max="8" step="1" value="2" data-playground-control="radius"><output id="radiusOut">2px</output></div>
+      </fieldset>
+      <fieldset><legend>States</legend>
+        <div class="field"><label for="selectedState">Selected state</label><select id="selectedState" data-playground-control="selected-state"><option value="filled">persistent fill</option><option value="transparent-indicator" selected>transparent + indicator</option><option value="underline">underline only</option></select></div>
+        <div class="field"><label for="hoverStrength">Hover strength</label><select id="hoverStrength" data-playground-control="hover-strength"><option value="low">low</option><option value="reference" selected>reference</option><option value="high">high</option></select></div>
+        <label class="check"><input type="checkbox" data-playground-control="ticker-motion"> Auto-scroll ticker</label>
+      </fieldset>
+      <fieldset><legend>Presets</legend><div class="presets">
+        <button type="button" data-playground-preset="tradingview-reference">TradingView reference</button>
+        <button type="button" data-playground-preset="katana-operate">KATANA operate</button>
+        <button type="button" data-playground-preset="evidence-dense">Evidence dense</button>
+      </div></fieldset>
+      <button class="copy" type="button" data-playground-copy>Copy design instruction</button>
+    </section>
+    <section class="stage">
+      <div class="stage-head"><h2>Production-shaped preview</h2><span>1440×1000 authority · scaled preview</span></div>
+      <div class="preview" data-playground-preview>
+        <div class="bar"><span class="brand">MKT</span><button class="control selected">DESK</button><button class="control">LAB</button><span class="spacer"></span><button class="control">指标</button><button class="control">警报</button><button class="control">设置</button></div>
+        <div class="bar context"><span>AAPL · NASDAQ</span><span class="market">+1.03%</span><span>BTC-USDT</span><span class="negative">-0.31%</span><span class="spacer"></span><span>UTC+8 09:31:22</span></div>
+        <div class="bar truth"><b>PAPER · LOCKED</b><span>状态 FIXTURE</span><span>来源 fixture-v0</span><span>截至 09:31:20</span><span class="spacer"></span><span>证据 demo-run-001</span></div>
+        <div class="workspace-tabs"><button class="tab active">Live Market</button><button class="tab">Research</button><button class="tab">Risk</button></div>
+        <div class="grid">
+          <section class="pane"><div class="pane-head"><strong>自选表</strong><span class="spacer"></span><span>24 项</span></div><div class="table"><div class="row head"><span>商品</span><span class="num">最新价</span><span class="num">涨跌%</span></div><div class="row"><span>AAPL</span><span class="num">228.44</span><span class="num market">+1.03</span></div><div class="row"><span>NVDA</span><span class="num">142.72</span><span class="num market">+2.02</span></div><div class="row"><span>MSFT</span><span class="num">448.13</span><span class="num negative">-1.83</span></div><div class="row"><span>TSLA</span><span class="num">262.35</span><span class="num market">+3.00</span></div></div></section>
+          <section class="pane"><div class="pane-head"><strong>AAPL · 苹果</strong><span>1天</span><span class="spacer"></span><span>NASDAQ</span></div><div class="chart"><div class="quote"><strong>228.44</strong><span>+2.34 (+1.03%)</span></div><i class="gridline h" style="top:32%"></i><i class="gridline h" style="top:60%"></i><i class="gridline v" style="left:25%"></i><i class="gridline v" style="left:50%"></i><i class="gridline v" style="left:75%"></i><div class="candles"><i class="candle" style="--h:34%"></i><i class="candle down" style="--h:28%"></i><i class="candle" style="--h:45%"></i><i class="candle" style="--h:58%"></i><i class="candle down" style="--h:39%"></i><i class="candle" style="--h:67%"></i><i class="candle" style="--h:74%"></i><i class="candle down" style="--h:55%"></i><i class="candle" style="--h:82%"></i></div></div></section>
+          <section class="pane"><div class="pane-head"><strong>市场详情</strong><span class="spacer"></span><span>FIXTURE</span></div><div class="inspector"><h3>AAPL</h3><div class="metric"><span>开盘</span><span>226.80</span></div><div class="metric"><span>最高</span><span>229.30</span></div><div class="metric"><span>最低</span><span>225.90</span></div><div class="metric"><span>成交量</span><span>4,821万</span></div></div></section>
+        </div>
+        <div class="status">状态 FIXTURE · 来源 fixture-v0 · PAPER · LOCKED · 14 个面板</div>
+      </div>
+      <div class="prompt" data-playground-prompt></div>
+    </section>
+  </main>
+  <script>
+    const state={"base-coverage":78,"type-posture":"system-sans","shell-density":"reference","seam-mode":"seam",radius:2,"selected-state":"transparent-indicator","hover-strength":"reference","ticker-motion":false};
+    const presetValues={
+      "tradingview-reference":{"base-coverage":78,"type-posture":"system-sans","shell-density":"reference","seam-mode":"seam",radius:2,"selected-state":"transparent-indicator","hover-strength":"reference","ticker-motion":false},
+      "katana-operate":{"base-coverage":74,"type-posture":"mixed","shell-density":"compact","seam-mode":"seam",radius:2,"selected-state":"underline","hover-strength":"low","ticker-motion":false},
+      "evidence-dense":{"base-coverage":82,"type-posture":"system-sans","shell-density":"compact","seam-mode":"seam",radius:0,"selected-state":"transparent-indicator","hover-strength":"reference","ticker-motion":false}
+    };
+    function renderPreview(){const root=document.documentElement;const base=state["base-coverage"];root.style.setProperty("--pane",base>=80?"#131313":base>=75?"#171717":"#1d1d1d");root.style.setProperty("--gap",state["seam-mode"]==="seam"?"1px":state["seam-mode"]==="mixed"?"4px":"8px");root.style.setProperty("--radius",state.radius+"px");root.style.setProperty("--hover",state["hover-strength"]==="low"?"#242424":state["hover-strength"]==="high"?"#3d3d3d":"#2e2e2e");root.style.setProperty("--ui",state["type-posture"]==="mono"?"var(--data)":"system-ui,-apple-system,Segoe UI,sans-serif");const p=document.querySelector("[data-playground-preview]");p.dataset.selected=state["selected-state"];p.dataset.density=state["shell-density"];const selected=p.querySelectorAll(".selected,.tab.active");selected.forEach(el=>{el.style.background=state["selected-state"]==="filled"?"var(--hover)":"transparent";el.style.boxShadow=state["selected-state"]==="transparent-indicator"?"inset 0 -2px #dbdbdb":state["selected-state"]==="underline"?"inset 0 -1px #8c8c8c":"none"});document.getElementById("baseCoverageOut").textContent=base+"%";document.getElementById("radiusOut").textContent=state.radius+"px"}
+    function updatePrompt(){document.querySelector("[data-playground-prompt]").textContent=`Align the KATANA TradingView appearance as an Operate surface. Use ${state["base-coverage"]}% dominant near-black base coverage, ${state["seam-mode"]} dock geometry, ${state["shell-density"]} shell density, ${state["type-posture"]} typography, ${state["selected-state"]} selection, ${state["hover-strength"]} hover state layers, ${state.radius}px docked radius, and ${state["ticker-motion"]?"controlled ticker motion with pause":"a static user-controlled ticker"}. Preserve KATANA panel topology, PAPER · LOCKED, provenance, data semantics, keyboard focus, and reduced motion. Do not implement another token-only recolor or broad permanent state fills.`}
+    function updateAll(){renderPreview();updatePrompt()}
+    document.querySelectorAll("[data-playground-control]").forEach(control=>{const write=()=>{state[control.dataset.playgroundControl]=control.type==="checkbox"?control.checked:control.type==="range"?Number(control.value):control.value;updateAll()};control.addEventListener("input",write);control.addEventListener("change",write)});
+    document.querySelectorAll("[data-playground-preset]").forEach(preset=>preset.addEventListener("click",()=>{Object.assign(state,presetValues[preset.dataset.playgroundPreset]);document.querySelectorAll("[data-playground-control]").forEach(control=>{const value=state[control.dataset.playgroundControl];if(control.type==="checkbox")control.checked=value;else control.value=value});updateAll()}));
+    document.querySelector("[data-playground-copy]").addEventListener("click",async event=>{await navigator.clipboard.writeText(document.querySelector('[data-playground-prompt]').textContent);event.currentTarget.textContent="Copied";setTimeout(()=>event.currentTarget.textContent="Copy design instruction",1200)});
+    updateAll();
+  </script>
+</body>
+</html>
