@@ -12,22 +12,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { toBinanceSymbol } from './market-data-real-sources'
 
-// Symbols that map cleanly to Binance USDT perpetual futures
-const CRYPTO_MAP: Record<string, string> = {
-  BTC: 'btcusdt', BTCUSDT: 'btcusdt',
-  ETH: 'ethusdt', ETHUSDT: 'ethusdt',
-  SOL: 'solusdt', SOLUSDT: 'solusdt',
-  BNB: 'bnbusdt', BNBUSDT: 'bnbusdt',
-  DOGE: 'dogeusdt', DOGEUSDT: 'dogeusdt',
-  XRP: 'xrpusdt',  XRPUSDT: 'xrpusdt',
-  ADA: 'adausdt',  ADAUSDT: 'adausdt',
-  AVAX: 'avaxusdt', AVAXUSDT: 'avaxusdt',
-  DOT: 'dotusdt',  DOTUSDT: 'dotusdt',
-  LINK: 'linkusdt', LINKUSDT: 'linkusdt',
-  LTC: 'ltcusdt',  LTCUSDT: 'ltcusdt',
-  MATIC: 'maticusdt', MATICUSDT: 'maticusdt',
-}
+// Symbols that map cleanly to Binance USDS-M perpetual futures.
+// The shared normalizer also accepts the UI form (for example BTC-USDT).
 
 export type L2Snapshot = {
   bids: [number, number][]   // [price, qty] best-bid first
@@ -40,7 +28,7 @@ function parseLevels(raw: [string, string][]): [number, number][] {
 }
 
 export function useBinanceL2(symbol: string, levels = 20): L2Snapshot | null {
-  const binanceSymbol = CRYPTO_MAP[symbol.toUpperCase()] ?? null
+  const binanceSymbol = toBinanceSymbol(symbol)?.toLowerCase() ?? null
   const [snapshot, setSnapshot] = useState<L2Snapshot | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const prevSymbolRef = useRef<string | null>(null)
