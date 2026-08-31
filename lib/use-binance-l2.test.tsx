@@ -221,4 +221,12 @@ describe('SourceStatusBar Binance badge', () => {
     expect(container.textContent).toContain('PRICE —')
     expect(container.textContent).toContain('REAL L2 EMPTY')
   })
+
+  it('shows UNSUPPORTED for an unallowlisted USDT symbol without fixture fallback', async () => {
+    await act(async () => root.render(<SourceStatusBar caseId="crypto" symbol="UNKNOWN-USDT" />))
+    expect(container.textContent).toContain('BINANCE QUOTE UNSUPPORTED')
+    expect(container.textContent).toContain('REAL L2 UNSUPPORTED')
+    expect(container.textContent).toContain('PRICE —')
+    expect(container.textContent).not.toContain('SYNTHETIC FIXTURE')
+  })
 })

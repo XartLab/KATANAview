@@ -17,7 +17,8 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
   const [status, setStatus] = useState<FeedStatus>(() => getFeedStatus())
   const l2 = useBinanceL2(symbol ?? '', 20)
   const quote = useBinanceQuote(symbol ?? '')
-  const isBinance = l2.binanceSymbol !== null
+  const compactSymbol = symbol?.trim().toUpperCase().replace(/[-_/]/g, '') ?? ''
+  const isBinance = l2.binanceSymbol !== null || (compactSymbol.endsWith('USDT') && quote.status === 'UNSUPPORTED')
 
   useEffect(() => {
     return subscribeFeedStatus(setStatus)

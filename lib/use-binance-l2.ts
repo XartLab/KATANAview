@@ -19,7 +19,7 @@ export const BINANCE_L2_SOURCE = 'Binance USDS-M Futures'
 export const BINANCE_L2_STALE_AFTER_MS = 5_000
 const RETRY_AFTER_MS = 3_000
 
-export type L2Status = 'LIVE' | 'STALE' | 'EMPTY' | 'ERROR'
+export type L2Status = 'LIVE' | 'STALE' | 'EMPTY' | 'ERROR' | 'UNSUPPORTED'
 export type L2Reason =
   | 'connecting'
   | 'connected'
@@ -61,7 +61,7 @@ function makeState(symbol: string, binanceSymbol: string | null): BinanceL2State
     source: BINANCE_L2_SOURCE,
     symbol: canonicalSymbol(symbol, binanceSymbol),
     binanceSymbol,
-    status: 'EMPTY',
+    status: binanceSymbol ? 'EMPTY' : 'UNSUPPORTED',
     reason: binanceSymbol ? 'connecting' : 'unsupported-symbol',
     bids: [],
     asks: [],
