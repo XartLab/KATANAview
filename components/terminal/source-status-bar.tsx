@@ -18,6 +18,7 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
   const l2 = useBinanceL2(symbol ?? '', 20)
   const quote = useBinanceQuote(symbol ?? '')
   const compactSymbol = symbol?.trim().toUpperCase().replace(/[-_/]/g, '') ?? ''
+  const isAShare = /^\d{6}\.(SS|SZ|BJ)$/i.test(symbol?.trim() ?? '')
   const isBinance = l2.binanceSymbol !== null || (compactSymbol.endsWith('USDT') && quote.status === 'UNSUPPORTED')
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
     <div className="kd-source-status" role="status" aria-label="数据源状态">
       <span className="kd-source-seg kd-source-mode">
         <md-icon aria-hidden="true">sensors</md-icon>
-        SOURCE {isBinance ? 'BINANCE USDS-M' : formatFeedSourceLabel(status)}
+        SOURCE {isBinance ? 'BINANCE USDS-M' : isAShare && status.mode === 'LIVE' ? 'A-SHARE LIVE' : formatFeedSourceLabel(status)}
       </span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CASE {caseId}</span>
@@ -42,13 +43,13 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
       <span className="kd-source-seg kd-source-quality">
         QUALITY {isBinance ? l2.status : status.quality}
       </span>
-      {isBinance && status.mode !== 'FIXTURE PLAYBACK' && (
+      {(isBinance || isAShare) && status.mode !== 'FIXTURE PLAYBACK' && (
         <>
           <span className="kd-source-sep" aria-hidden="true">·</span>
           <span className="kd-source-seg">LANES {formatFeedSourceLabel(status)}</span>
         </>
       )}
-      {isBinance ? (
+      {isBinance && (
         <>
           <span className="kd-source-sep" aria-hidden="true">·</span>
           <span className={`kd-source-seg kd-source-quality${quote.status === 'LIVE' ? '' : ' is-stale'}`} title={quote.error?.message}>
@@ -66,11 +67,6 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
           <span className="kd-source-seg" title={l2.reason}>
             LAST UPDATED {formatBinanceLastUpdated(l2.lastUpdated)}
           </span>
-        </>
-      ) : (
-        <>
-          <span className="kd-source-sep" aria-hidden="true">·</span>
-          <span className="kd-source-seg">SYNTHETIC FIXTURE</span>
         </>
       )}
     </div>
