@@ -6,7 +6,7 @@
 // 分类: 行情
 // quote-bound —— 自研单 canvas 订单流图(clean-room 概念对标 kline-orderbook-chart 商业引擎):
 // 订单簿热力背景 + 足迹格(bid|ask/delta) + K线描边 + POC/VWAP/现价线 + 大单气泡 + 十字光标。
-// 数据全部来自 kd-feed lanes(footprint/liquidity/tape/quote + OrderflowSummary),面板零 setInterval。
+// 数据源分层：fixture/replay 走 kd-feed lanes；支持的实时标的走真实逐笔流，拒绝混用。
 // 交互:滚轮缩放 bar 宽 / 拖拽平移 / 双击复位。
 
 import { useEffect, useRef, useState } from 'react'
@@ -21,6 +21,11 @@ import {
   type QuoteFrame,
   type TapeFrame,
 } from '@/lib/kd-feed'
+import {
+  aggregateTradesToFootprintBars,
+  summarizeRealTrades,
+  useOrderflowTrades,
+} from '@/lib/orderflow-live'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import { OrderflowChartEngine, type OfcOptions, type TelemetrySink } from '@katana/ofc'
@@ -75,10 +80,15 @@ export function OrderflowChartPanel({
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
 }) {
+  const liveTrades = useOrderflowTrades(quote.symbol)
+  const realOrderflow = liveTrades.source !== null
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<OrderflowChartEngine | null>(null)
   const barTimeRef = useRef(0)
+  const realTradeIdsRef = useRef(new Set<number>())
+  const realTradeSymbolRef = useRef('')
   const [seq, setSeq] = useState(0)
+  const [ready, setReady] = useState(false)
 
   // 设置齿轮 + FieldSpecForm 抽屉（复用 issue #19 的通用渲染器，同 footprint.tsx 用法）
   const settings = readOrderflowChartSettings(config)
@@ -94,6 +104,7 @@ export function OrderflowChartPanel({
     const engine = new OrderflowChartEngine(ofcOptionsFromTokens(), ofcTelemetry)
     engineRef.current = engine
     if (canvasRef.current) engine.attach(canvasRef.current)
+    setReady(true)
 
     const applyTheme = () => {
       const pick: Record<string, string> = {}
@@ -118,6 +129,7 @@ export function OrderflowChartPanel({
       window.removeEventListener('terminal-theme-change', applyTheme)
       engine.detach()
       engineRef.current = null
+      setReady(false)
     }
   }, [])
 
@@ -129,39 +141,65 @@ export function OrderflowChartPanel({
     })
   }, [settings.largeTradeMinNotional, settings.maxBubblesPerBar])
 
-  // kd-feed 订阅（随 symbol 重建）
+  // kd-feed 订阅（仅 fixture/replay；真实交易源不会再混入 kd-feed）
   useEffect(() => {
     const engine = engineRef.current
-    if (!engine) return
+    if (!engine || !ready) return
     const tick = inferTick(quote.price)
+    const unsubs: Array<() => void> = [subscribeFeedStatus((s) => setSeq(s.seq))]
 
-    const unsubs = [
-      subscribeLane(quote.symbol, 'footprint', (frame) => {
-        const f = frame as FootprintFrame
-        if (!f.bars.length) return
-        barTimeRef.current = f.bars[f.bars.length - 1].time
-        engine.setBars(f.bars, tick)
-      }),
-      subscribeLane(quote.symbol, 'liquidity', (frame) => {
-        const f = frame as LiquidityFrame
-        if (barTimeRef.current) engine.pushBookSample(f.book as OrderBook, barTimeRef.current)
-      }),
-      subscribeLane(quote.symbol, 'tape', (frame) => {
-        const f = frame as TapeFrame
-        if (barTimeRef.current && f.prints.length) {
-          engine.pushPrints(f.prints as TradePrint[], barTimeRef.current)
-        }
-      }),
-      subscribeLane(quote.symbol, 'quote', (frame) => {
-        engine.setLast((frame as QuoteFrame).price)
-      }),
-      subscribeOrderflowSummary(quote.symbol, (s) => {
-        engine.setVwap(s.vwap)
-      }),
-      subscribeFeedStatus((s) => setSeq(s.seq)),
-    ]
+    if (!realOrderflow) {
+      unsubs.push(
+        subscribeLane(quote.symbol, 'footprint', (frame) => {
+          const f = frame as FootprintFrame
+          if (!f.bars.length) return
+          barTimeRef.current = f.bars[f.bars.length - 1].time
+          engine.setBars(f.bars, tick)
+        }),
+        subscribeLane(quote.symbol, 'liquidity', (frame) => {
+          const f = frame as LiquidityFrame
+          if (barTimeRef.current) engine.pushBookSample(f.book as OrderBook, barTimeRef.current)
+        }),
+        subscribeLane(quote.symbol, 'tape', (frame) => {
+          const f = frame as TapeFrame
+          if (barTimeRef.current && f.prints.length) {
+            engine.pushPrints(f.prints as TradePrint[], barTimeRef.current)
+          }
+        }),
+        subscribeLane(quote.symbol, 'quote', (frame) => {
+          engine.setLast((frame as QuoteFrame).price)
+        }),
+        subscribeOrderflowSummary(quote.symbol, (s) => {
+          engine.setVwap(s.vwap)
+        }),
+      )
+    }
+
     return () => unsubs.forEach((u) => u())
-  }, [quote.symbol, quote.price])
+  }, [ready, realOrderflow, quote.symbol, quote.price])
+
+  useEffect(() => {
+    const engine = engineRef.current
+    if (!engine || !ready || !realOrderflow) return
+    if (realTradeSymbolRef.current !== quote.symbol) {
+      realTradeSymbolRef.current = quote.symbol
+      realTradeIdsRef.current.clear()
+    }
+
+    const tick = inferTick(quote.price)
+    const bars = aggregateTradesToFootprintBars(liveTrades.trades, tick, Date.now(), 48)
+    const realSummary = summarizeRealTrades(liveTrades.trades)
+    barTimeRef.current = bars.length ? bars[bars.length - 1].time : 0
+    engine.setBars(bars, tick)
+    engine.setLast(liveTrades.trades.length ? liveTrades.trades[0].price : 0)
+    engine.setVwap(realSummary?.vwap ?? 0)
+
+    const freshPrints = liveTrades.trades.filter((trade) => !realTradeIdsRef.current.has(trade.id))
+    for (const trade of liveTrades.trades) realTradeIdsRef.current.add(trade.id)
+    if (freshPrints.length && barTimeRef.current) {
+      engine.pushPrints(freshPrints, barTimeRef.current)
+    }
+  }, [ready, realOrderflow, quote.symbol, quote.price, liveTrades.trades])
 
   return (
     <PanelShell
@@ -172,8 +210,14 @@ export function OrderflowChartPanel({
       bodyClassName={styles.body}
       headerExtra={
         <>
-          <span className={`${styles.tag} md-typescale-label-small no-drag`}>
-            FIXTURE · kd-feed · SEQ {seq}
+          <span
+            className={`${styles.tag} md-typescale-label-small no-drag`}
+            role={realOrderflow ? 'status' : undefined}
+            title={liveTrades.error?.message}
+          >
+            {realOrderflow
+              ? `${liveTrades.status} · REAL ${liveTrades.source} · SEQ ${seq}`
+              : `FIXTURE · kd-feed · SEQ ${seq}`}
           </span>
           <button
             ref={settingsBtnRef}
@@ -198,6 +242,12 @@ export function OrderflowChartPanel({
       }
     >
       <canvas ref={canvasRef} className={styles.canvas} aria-label={`${quote.symbol} 订单流图`} />
+      {realOrderflow && liveTrades.trades.length === 0 && (
+        <div className={styles.hint} role="status">
+          NO REAL DATA — {liveTrades.status}
+          {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
+        </div>
+      )}
       <div className={`${styles.hint} md-typescale-label-small`} aria-hidden="true">
         滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单
       </div>
