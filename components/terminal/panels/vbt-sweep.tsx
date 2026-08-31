@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { type Quote } from '@/lib/market-data'
-import { checkVbtHealth, dataSourceLabel, fetchVbtSweep, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, fetchVbtSweep, formatVbtSourceLabel, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtSweep, type VbtSweepCell } from '@/lib/vbt-data'
 import { useTermTheme, type TermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
@@ -129,7 +129,7 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
+            {formatVbtSourceLabel(source, dataSource)}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
@@ -257,7 +257,7 @@ export const VBT_SWEEP_SPEC: PanelSpec<'vbtsweep'> = {
     h: 12,
     minW: 4,
     minH: 8,
-    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'FIXTURE' },
   },
   commands: ['SWEEP'],
   quoteBound: true,

@@ -122,6 +122,9 @@ describe('panel-registry completeness', () => {
       expect(['HOT', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
       expect(['kd-feed', 'query', 'worker-job', 'local']).toContain(spec.meta.lane.transport)
       expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE']).toContain(spec.meta.lane.mode)
+      if (['vbtstats', 'vbtsweep', 'vbtmonthly', 'vbtmaemfe'].includes(spec.type)) {
+        expect(spec.meta.lane.mode, `${spec.type} fixture fallback must not claim LIVE`).toBe('FIXTURE')
+      }
     }
   })
 

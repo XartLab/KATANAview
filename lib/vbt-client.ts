@@ -23,6 +23,9 @@ const HEALTH_CACHE_MS = 30_000
 
 export type VbtDataSource = 'vbt' | 'fixture'
 
+/** Explicit label for locally generated VBT fallback data; never imply a live provider. */
+export const VBT_FIXTURE_LABEL = 'SYNTHETIC FIXTURE'
+
 /** Underlying market data feed actually used by the vbt.pro service for a response. */
 export type VbtDataFeed = 'binance' | 'yahoo' | 'synthetic'
 
@@ -35,6 +38,12 @@ const DATA_SOURCE_LABELS: Record<VbtDataFeed, string> = {
 /** Chinese label for a service-reported `data_source` feed, for panel badges. */
 export function dataSourceLabel(ds: VbtDataFeed | undefined): string | undefined {
   return ds ? DATA_SOURCE_LABELS[ds] : undefined
+}
+/** Single source of truth for VBT panel provenance badges. */
+export function formatVbtSourceLabel(source: VbtDataSource, dataSource?: VbtDataFeed): string {
+  if (source === 'fixture') return VBT_FIXTURE_LABEL
+  const feedLabel = dataSourceLabel(dataSource)
+  return `引擎 vbt.pro${feedLabel ? ` · ${feedLabel}` : ''}`
 }
 
 export class VbtClientError extends Error {
