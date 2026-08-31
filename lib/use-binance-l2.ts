@@ -9,9 +9,12 @@
 'use client'
 
 import { useCallback, useSyncExternalStore } from 'react'
-import { normalizeBinanceSymbol } from './market-data-real-sources'
+import { toBinanceSymbol } from './market-data-real-sources'
 
-export { normalizeBinanceSymbol }
+/** Reuses the quote lane's allowlisted normalizer for lowercase stream paths. */
+export function normalizeBinanceSymbol(symbol: string): string | null {
+  return toBinanceSymbol(symbol)?.toLowerCase() ?? null
+}
 export const BINANCE_L2_SOURCE = 'Binance USDS-M Futures'
 export const BINANCE_L2_STALE_AFTER_MS = 5_000
 const RETRY_AFTER_MS = 3_000
