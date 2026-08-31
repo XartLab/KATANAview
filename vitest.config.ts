@@ -10,6 +10,7 @@ const vitestConfig = {
   },
   resolve: {
     alias: {
+      '@': configRoot,
       // packages/tv-chart（@katana/terminal）的 tsconfig.json 引用了仓库里实际不存在的
       // tsconfig.base.json（预置状态，非本次改动引入）；pnpm build / tsc --noEmit 都不受影响，
       // 只有 vitest 的 oxc 转换器解析该包会报错。注册表测试不渲染 TT 组件，用 stub 顶替即可。

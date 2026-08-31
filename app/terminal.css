@@ -349,6 +349,12 @@
   position: relative;
   display: inline-flex;
 }
+.tv .theme-selector md-menu-item {
+  --md-menu-item-selected-container-color: transparent;
+  --md-menu-item-selected-label-text-color: var(--md-sys-color-on-surface);
+  --md-menu-item-hover-state-layer-color: var(--md-sys-color-on-surface);
+  --md-menu-item-hover-state-layer-opacity: 0.08;
+}
 
 
 /* ===== 指数跑马灯 ===== */

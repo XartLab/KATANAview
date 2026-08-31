@@ -51,7 +51,7 @@ export function DistributionHistogram({
             labelStyle={TOOLTIP_LABEL_STYLE}
             itemStyle={TOOLTIP_ITEM_STYLE}
             cursor={{ fill: withAlpha(t.text, 0.08) }}
-            labelFormatter={(v: number) => `日收益率 ${v}%`}
+            labelFormatter={(v: unknown) => `日收益率 ${String(v)}%`}
           />
           <Bar dataKey="count" name="家数" isAnimationActive={false}>
             {data.map((d) => (

@@ -369,7 +369,7 @@ export function FootprintPanel({
   const deltaUp = (stats?.delta ?? 0) >= 0
   const insufficientData = barCount > 0 && barCount < MIN_BARS_FOR_FULL_RENDER
   const modeLabel =
-    FOOTPRINT_FIELD_SPECS[0].options?.find((o) => o.value === settings.mode)?.label ?? settings.mode
+    FOOTPRINT_FIELD_SPECS[0].options?.find((o: { value: string; label: string }) => o.value === settings.mode)?.label ?? settings.mode
 
   return (
     <PanelShell

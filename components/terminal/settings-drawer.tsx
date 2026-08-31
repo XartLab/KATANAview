@@ -6,7 +6,7 @@
 // 视觉复用 panel-container.tsx 的 AnchoredPopover 定位模式：portal 到 document.body，
 // 按锚点按钮的 getBoundingClientRect 定位，逃离 .grid-panel 的 overflow:hidden 裁切。
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { FieldSpec } from '@/lib/panel-spec'
 
@@ -74,7 +74,7 @@ function FieldRow({
         <input
           type="checkbox"
           checked={Boolean(value)}
-          onChange={(e: Event) => onChange((e.currentTarget as HTMLInputElement).checked)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.currentTarget.checked)}
         />
         <span className="md-typescale-body-small">{field.label}</span>
       </label>
@@ -87,7 +87,7 @@ function FieldRow({
         <span className="md-typescale-body-small">{field.label}</span>
         <select
           value={String(value)}
-          onChange={(e: Event) => onChange((e.currentTarget as HTMLSelectElement).value)}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => onChange(e.currentTarget.value)}
         >
           {(field.options ?? []).map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -107,8 +107,8 @@ function FieldRow({
         type="number"
         step="any"
         value={String(value)}
-        onChange={(e: Event) => {
-          const n = Number((e.currentTarget as HTMLInputElement).value)
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          const n = Number(e.currentTarget.value)
           onChange(Number.isFinite(n) ? n : 0)
         }}
       />

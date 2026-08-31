@@ -9,6 +9,7 @@
 
 import { INTERACTION_TOKENS } from './interactionTokens'
 import type { FootprintBar, FootprintLevel } from './orderflow-data'
+import type { FieldSpec } from './panel-spec'
 
 /** 足迹簇的数据内容类型——对齐 ATAS footprintContent 四大类（trades 暂只声明类型，fixture 数据不含笔数） */
 export type FootprintMode = 'volume' | 'trades' | 'bidAsk' | 'delta'
