@@ -42,7 +42,7 @@ export function DistributionHistogram({
             dataKey="bin"
             stroke={t.text}
             tick={{ fontSize: 10, fill: t.text }}
-            tickFormatter={(v) => `${v}%`}
+            tickFormatter={(v: number) => `${v}%`}
             interval="preserveStartEnd"
           />
           <YAxis stroke={t.text} tick={{ fontSize: 10, fill: t.text }} width={34} />
@@ -51,7 +51,7 @@ export function DistributionHistogram({
             labelStyle={TOOLTIP_LABEL_STYLE}
             itemStyle={TOOLTIP_ITEM_STYLE}
             cursor={{ fill: withAlpha(t.text, 0.08) }}
-            labelFormatter={(v) => `日收益率 ${v}%`}
+            labelFormatter={(v: number) => `日收益率 ${v}%`}
           />
           <Bar dataKey="count" name="家数" isAnimationActive={false}>
             {data.map((d) => (

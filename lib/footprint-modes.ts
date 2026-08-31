@@ -8,8 +8,7 @@
 // imbalance 高亮的强度阈值走 interactionTokens.colorIntensity，不在此处重复定义数值。
 
 import { INTERACTION_TOKENS } from './interactionTokens'
-import type { FootprintBar } from './orderflow-data'
-import type { FieldSpec } from './panel-spec'
+import type { FootprintBar, FootprintLevel } from './orderflow-data'
 
 /** 足迹簇的数据内容类型——对齐 ATAS footprintContent 四大类（trades 暂只声明类型，fixture 数据不含笔数） */
 export type FootprintMode = 'volume' | 'trades' | 'bidAsk' | 'delta'
@@ -134,7 +133,7 @@ export function computeImbalances(
   const volumeFilter = options.volumeFilter ?? 0
   const minimumDifference = options.minimumDifference ?? 0
 
-  const raw: Omit<LevelImbalance, 'isStacked'>[] = levels.map((lv, i) => {
+  const raw: Omit<LevelImbalance, 'isStacked'>[] = levels.map((lv: FootprintLevel, i: number) => {
     const totalAtLevel = lv.bidVolume + lv.askVolume
     if (totalAtLevel < volumeFilter) {
       return { index: i, price: lv.price, side: 'none' as const, ratio: 0 }

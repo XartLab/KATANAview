@@ -2,7 +2,9 @@
 // 加面板 = 写一个文件；不再需要同步编辑 dashboard.tsx 的 5 处手工接线。
 // 词汇见仓根 CONTEXT.md「面板清单 / 面板实例」。
 
-import type { ComponentType } from 'react'
+// Keep this contract independent from the React package so type-only consumers
+// (registries, persistence, and tests) do not need React's declarations.
+type ComponentType<Props> = (props: Props) => unknown
 
 // 面板数据通路：'HOT' 主时钟驱动 kd-feed 订阅 / 'SLOW' 请求式查询 / 'HYBRID' worker-job 混合 / 'AUDIT' 审计只读
 export type PanelLane = {

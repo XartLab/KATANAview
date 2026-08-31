@@ -156,7 +156,7 @@ export function VbtTearsheetPanel({
 
   // 合并权益/水下曲线用于共享 x 轴的堆叠双图
   const combined = useMemo(
-    () => equity.map((p, i) => ({ time: p.time, equity: p.value, dd: underwater[i]?.value ?? 0 })),
+    () => equity.map((p: VbtSeriesPoint, i: number) => ({ time: p.time, equity: p.value, dd: underwater[i]?.value ?? 0 })),
     [equity, underwater],
   )
 
@@ -329,7 +329,7 @@ export function VbtTearsheetPanel({
                 domain={['auto', 'auto']}
                 tickFormatter={(v: number) => fmtPrice(v)}
               />
-              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmtNum(Number(v ?? 0), 2), '权益']} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: unknown) => [fmtNum(Number(v ?? 0), 2), '权益']} />
               <Area type="monotone" dataKey="equity" stroke={theme.up} strokeWidth={2} fill="url(#vbtEquityFill)" />
             </AreaChart>
           </ResponsiveContainer>
@@ -353,7 +353,7 @@ export function VbtTearsheetPanel({
                 tickFormatter={(v: number) => `${v.toFixed(0)}%`}
               />
               <ReferenceLine y={0} stroke={theme.grid} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [`${Number(v ?? 0).toFixed(2)}%`, '回撤']} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: unknown) => [`${Number(v ?? 0).toFixed(2)}%`, '回撤']} />
               <Area type="monotone" dataKey="dd" stroke={theme.down} strokeWidth={1.5} fill="url(#vbtDdFill)" />
             </AreaChart>
           </ResponsiveContainer>
@@ -376,7 +376,7 @@ export function VbtTearsheetPanel({
               </tr>
             </thead>
             <tbody>
-              {trades.map((t) => {
+              {trades.map((t: VbtTradeRecord) => {
                 const win = t.pnl >= 0
                 return (
                   <tr key={t.id}>

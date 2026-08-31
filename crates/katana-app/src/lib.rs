@@ -237,16 +237,25 @@ fn replace_file(source: &Path, destination: &Path) -> std::io::Result<()> {
 fn fixture_status() -> DataStatus {
     DataStatus::fixture("native golden-slice fixture")
 }
-fn fixture_quote(
-    symbol: &str,
-    name: &str,
+
+struct FixtureQuoteMetrics {
     price: f64,
     prev_close: f64,
     open: f64,
     high: f64,
     low: f64,
     volume: f64,
-) -> QuoteState {
+}
+
+fn fixture_quote(symbol: &str, name: &str, metrics: FixtureQuoteMetrics) -> QuoteState {
+    let FixtureQuoteMetrics {
+        price,
+        prev_close,
+        open,
+        high,
+        low,
+        volume,
+    } = metrics;
     QuoteState {
         symbol: symbol.to_owned(),
         name: name.to_owned(),
@@ -273,82 +282,98 @@ fn fixture_quotes() -> Vec<QuoteState> {
         fixture_quote(
             "AAPL",
             "苹果",
-            228.44,
-            226.10,
-            226.80,
-            229.30,
-            225.90,
-            48_213_000.0,
+            FixtureQuoteMetrics {
+                price: 228.44,
+                prev_close: 226.10,
+                open: 226.80,
+                high: 229.30,
+                low: 225.90,
+                volume: 48_213_000.0,
+            },
         ),
         fixture_quote(
             "NVDA",
             "英伟达",
-            142.72,
-            139.90,
-            140.20,
-            143.60,
-            139.50,
-            195_640_000.0,
+            FixtureQuoteMetrics {
+                price: 142.72,
+                prev_close: 139.90,
+                open: 140.20,
+                high: 143.60,
+                low: 139.50,
+                volume: 195_640_000.0,
+            },
         ),
         fixture_quote(
             "MSFT",
             "微软",
-            448.13,
-            450.60,
-            450.10,
-            451.20,
-            446.70,
-            17_890_000.0,
+            FixtureQuoteMetrics {
+                price: 448.13,
+                prev_close: 450.60,
+                open: 450.10,
+                high: 451.20,
+                low: 446.70,
+                volume: 17_890_000.0,
+            },
         ),
         fixture_quote(
             "TSLA",
             "特斯拉",
-            262.35,
-            254.70,
-            255.50,
-            264.80,
-            253.90,
-            88_450_000.0,
+            FixtureQuoteMetrics {
+                price: 262.35,
+                prev_close: 254.70,
+                open: 255.50,
+                high: 264.80,
+                low: 253.90,
+                volume: 88_450_000.0,
+            },
         ),
         fixture_quote(
             "AMZN",
             "亚马逊",
-            197.61,
-            199.20,
-            198.90,
-            199.60,
-            196.80,
-            31_270_000.0,
+            FixtureQuoteMetrics {
+                price: 197.61,
+                prev_close: 199.20,
+                open: 198.90,
+                high: 199.60,
+                low: 196.80,
+                volume: 31_270_000.0,
+            },
         ),
         fixture_quote(
             "META",
             "Meta 平台",
-            583.40,
-            577.20,
-            578.00,
-            585.90,
-            575.60,
-            12_340_000.0,
+            FixtureQuoteMetrics {
+                price: 583.40,
+                prev_close: 577.20,
+                open: 578.00,
+                high: 585.90,
+                low: 575.60,
+                volume: 12_340_000.0,
+            },
         ),
         fixture_quote(
             "GOOGL",
             "谷歌 A",
-            178.92,
-            180.40,
-            180.10,
-            180.80,
-            178.20,
-            21_560_000.0,
+            FixtureQuoteMetrics {
+                price: 178.92,
+                prev_close: 180.40,
+                open: 180.10,
+                high: 180.80,
+                low: 178.20,
+                volume: 21_560_000.0,
+            },
         ),
         fixture_quote(
             "JPM",
             "摩根大通",
-            211.85,
-            209.30,
-            209.80,
-            212.40,
-            209.10,
-            8_920_000.0,
+            FixtureQuoteMetrics {
+                price: 211.85,
+                prev_close: 209.30,
+                open: 209.80,
+                high: 212.40,
+                low: 209.10,
+                volume: 8_920_000.0,
+            },
         ),
     ]
 }
@@ -595,7 +620,7 @@ fn cycle_active_workspace_theme_state(
 ) -> Option<(WorkspaceCollection, ThemeReference)> {
     let mut workspace = collection.active()?.clone();
     workspace.theme = workspace.theme.cycle();
-    let theme = workspace.theme.clone();
+    let theme = workspace.theme;
     Some((collection.update_active(workspace), theme))
 }
 
@@ -684,7 +709,7 @@ impl Shell {
             if !generation_is_current(&generation_gate, generation) {
                 return;
             }
-            let _ = dock.update(app, |dock, cx| {
+            dock.update(app, |dock, cx| {
                 if generation_is_current(&generation_gate, generation) {
                     dock.set_center(item, window, cx);
                 }

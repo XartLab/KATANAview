@@ -7,7 +7,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 describe('DataManagementHttpClient', () => {
   it('exposes one typed read/action surface over the fixed route adapter', async () => {
-    const fetcher = vi.fn(async (input: URL | RequestInfo, init?: RequestInit) => {
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async (input, init) => {
       const url = new URL(String(input), 'http://localhost')
       if (init?.method === 'POST') return jsonResponse({ ok: true, job_id: 'job_1' })
       if (url.searchParams.get('view') === 'endpoints') {
@@ -25,7 +25,7 @@ describe('DataManagementHttpClient', () => {
     await expect(client.getSchema('enriched')).resolves.toEqual([{ name: 'close', type: 'float', desc: '收盘价' }])
     await expect(client.execute({ type: 'sync' })).resolves.toEqual({ ok: true, job_id: 'job_1' })
 
-    expect(fetcher.mock.calls.map(([input]) => String(input))).toEqual([
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual([
       '/api/data-management',
       '/api/data-management?view=endpoints',
       '/api/data-management?view=job&id=job%201',

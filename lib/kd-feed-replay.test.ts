@@ -3,7 +3,7 @@
 //
 // 全部断言只经由 lib/kd-feed.ts 冻结的订阅面 API（subscribeFeedStatus/subscribeLane/
 // subscribeOrderflowSummary）与本片新增的 replay 挂钟函数，不碰内部实现细节。
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   configureDeterministicFixture,
   enterReplay,
@@ -282,27 +282,24 @@ describe('回归：暂停期间新增/重挂订阅不得偷偷复活底层定时
   // 并用 vi.useFakeTimers() 控制虚拟时钟前进，不依赖真实 wall-clock 等待。
   let originalWindow: typeof globalThis.window | undefined
 
-  beforeEach(async () => {
-    const vitest = await import('vitest')
-    vitest.vi.useFakeTimers()
+  beforeEach(() => {
+    vi.useFakeTimers()
     originalWindow = globalThis.window
     // @ts-expect-error 测试专用最小 stub：ensureLoop 只检查 `typeof window === 'undefined'`
     globalThis.window = {}
   })
 
-  afterEach(async () => {
-    const vitest = await import('vitest')
+  afterEach(() => {
     if (originalWindow === undefined) {
       // @ts-expect-error 还原成"无 window"（真实仓内 vitest node 环境的默认状态）
       delete globalThis.window
     } else {
       globalThis.window = originalWindow
     }
-    vitest.vi.useRealTimers()
+    vi.useRealTimers()
   })
 
-  it('enterReplay 后暂停：新增一个不相关的 lane 订阅不会重新拉起底层定时器', async () => {
-    const { vi } = await import('vitest')
+  it('enterReplay 后暂停：新增一个不相关的 lane 订阅不会重新拉起底层定时器', () => {
     enterReplay() // 默认进入即暂停
     expect(getFeedStatus().playing).toBe(false)
     const seqAfterEnter = getFeedStatus().seq
@@ -315,8 +312,7 @@ describe('回归：暂停期间新增/重挂订阅不得偷偷复活底层定时
     expect(getFeedStatus().seq).toBe(seqAfterEnter) // 修复后：暂停期间 seq 纹丝不动
   })
 
-  it('播放中暂停：暂停后新增订阅同样不得复活定时器', async () => {
-    const { vi } = await import('vitest')
+  it('播放中暂停：暂停后新增订阅同样不得复活定时器', () => {
     enterReplay()
     playReplay()
     vi.advanceTimersByTime(1000) // 播放中先真的跑一会儿，确认定时器确实在工作
@@ -331,8 +327,7 @@ describe('回归：暂停期间新增/重挂订阅不得偷偷复活底层定时
     expect(getFeedStatus().seq).toBe(seqAtPause)
   })
 
-  it('非 replay 态（日常 fixture 直播）不受本次修复影响：新增订阅仍正常驱动定时器', async () => {
-    const { vi } = await import('vitest')
+  it('非 replay 态（日常 fixture 直播）不受本次修复影响：新增订阅仍正常驱动定时器', () => {
     expect(getFeedStatus().replay).toBe(false)
     const seqBefore = getFeedStatus().seq
     const unsub = subscribeLane(SYMBOL, 'dom', () => {})

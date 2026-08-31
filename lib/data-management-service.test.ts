@@ -42,7 +42,7 @@ describe('DataManagementService', () => {
     expect(await service.getPipelineJob('job_1')).toEqual({ id: 'job_1', status: 'succeeded', result: { instruments_rows: 12 } })
     expect(await service.getSchema('enriched')).toEqual([{ name: 'close', type: 'float', desc: '收盘价' }])
     expect(await service.getQuoteInterval()).toEqual({ interval: 3, min_interval: 0.5, max_interval: 60 })
-    expect(fetcher.mock.calls.map(([input]) => String(input))).toContain('http://127.0.0.1:3018/api/pipeline/jobs?limit=20')
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo]) => String(input))).toContain('http://127.0.0.1:3018/api/pipeline/jobs?limit=20')
     expect(JSON.stringify(fetcher.mock.calls)).not.toContain('secret')
   })
 
@@ -205,7 +205,7 @@ describe('DataManagementService', () => {
     [{ type: 'setRegimeBatch', batchDays: 60, warmupDays: 40 }, '/api/settings/preferences/regime-batch-params', 'PUT'],
     [{ type: 'syncIndexInstruments' }, '/api/index/sync_instruments', 'POST'],
     [{ type: 'syncSymbol', symbol: '000001.SZ', days: 250 }, '/api/kline/sync?symbol=000001.SZ&days=250', 'POST'],
-  ])('executes the observed route for $type', async (action, expectedPath, expectedMethod) => {
+  ])('executes the observed route for $type', async (action: DataAction, expectedPath: string, expectedMethod: string) => {
     const fetcher = vi.fn().mockResolvedValue(jsonResponse({ ok: true }))
     const service = new DataManagementService({ fetcher })
     await expect(service.execute(action)).resolves.toEqual({ ok: true })

@@ -36,7 +36,7 @@ export function IntelTimelinePanel({ onClose }: { onClose?: () => void }) {
       bodyClassName={styles.body}
     >
       <ol className={styles.timeline}>
-        {events.map((e) => (
+        {events.map((e: IntelEvent) => (
           <li key={e.id} className={styles.item}>
             <div className={`${styles.iconWrap} ${IMPACT_CLASS[e.impact]}`}>
               <md-icon aria-hidden="true">{INTEL_TYPE_ICON[e.type]}</md-icon>

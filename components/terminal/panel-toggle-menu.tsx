@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { PANEL_META, type PanelType } from './panel-registry'
 
-const CATEGORIES: { label: string; types: PanelType[] }[] = [
+type PanelCategory = { label: string; types: PanelType[] }
+
+const CATEGORIES: PanelCategory[] = [
   {
     label: '行情',
     types: [
@@ -94,7 +96,7 @@ export function PanelToggleMenu({
     <div className="panel-toggle-wrap" ref={rootRef}>
       <md-filled-tonal-button
         class="add-panel-btn"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((v: boolean) => !v)}
       >
         <md-icon slot="icon">dashboard_customize</md-icon>
         面板
@@ -108,19 +110,19 @@ export function PanelToggleMenu({
               type="text"
               placeholder="搜索面板…"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
             />
           </div>
           <div className="panel-toggle-list">
             {filtered.length === 0 && (
               <div className="panel-toggle-empty md-typescale-body-small">无匹配面板</div>
             )}
-            {filtered.map((cat) => (
+            {filtered.map((cat: PanelCategory) => (
               <div key={cat.label} className="panel-toggle-group">
                 <div className="panel-toggle-group-label md-typescale-label-small">
                   {cat.label}
                 </div>
-                {cat.types.map((t) => {
+                {cat.types.map((t: PanelType) => {
                   const visible = visibleTypes.has(t)
                   return (
                     <button

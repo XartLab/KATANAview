@@ -316,7 +316,7 @@ export function PriceChart({
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="指标设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v) => !v)}
+            onClick={() => setSettingsOpen((v: boolean) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>

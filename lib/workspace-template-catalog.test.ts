@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Layout } from 'react-grid-layout/legacy'
 import { PANEL_META, PANEL_SPECS } from '@/components/terminal/panel-registry'
 import {
   BLANK_TEMPLATE,
@@ -68,7 +69,7 @@ describe('workspace template catalog', () => {
     for (const template of WORKSPACE_TEMPLATES) {
       const panelsById = new Map(template.panels.map((panel) => [panel.id, panel]))
       for (const container of template.containers ?? []) {
-        const item = template.layout.find((candidate) => candidate.i === container.id)
+        const item = template.layout.find((candidate: Layout[number]) => candidate.i === container.id)
         expect(item).toBeDefined()
         const meta = container.memberIds.map((id) => PANEL_META[panelsById.get(id)!.type])
         expect(item!.w).toBeGreaterThanOrEqual(Math.max(...meta.map((entry) => entry.minW)))

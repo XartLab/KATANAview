@@ -289,12 +289,11 @@ pub fn change_instance_group(
         return panel.clone();
     }
     let mut next = panel.clone();
-    if next_group.is_none() {
-        if let Some(previous) = panel.group.and_then(|group| group_quotes.get(&group)) {
+    if next_group.is_none()
+        && let Some(previous) = panel.group.and_then(|group| group_quotes.get(&group)) {
             next.config
                 .insert("symbol".to_owned(), Value::String(previous.clone()));
         }
-    }
     next.group = next_group;
     next
 }
@@ -345,6 +344,12 @@ fn lane(tier: PanelTier, transport: PanelTransport, mode: PanelMode) -> PanelLan
     }
 }
 
+struct SpecOptions {
+    quote_bound: bool,
+    multi_instance: bool,
+    settings: Vec<FieldSpec>,
+}
+
 fn spec(
     kind: &str,
     label: &str,
@@ -352,9 +357,7 @@ fn spec(
     dimensions: (u16, u16, u16, u16),
     lane: PanelLane,
     commands: &[&str],
-    quote_bound: bool,
-    multi_instance: bool,
-    settings: Vec<FieldSpec>,
+    options: SpecOptions,
 ) -> PanelSpec {
     PanelSpec {
         r#type: PanelType::from(kind),
@@ -371,9 +374,9 @@ fn spec(
             .iter()
             .map(|command| (*command).to_owned())
             .collect(),
-        quote_bound,
-        multi_instance,
-        settings,
+        quote_bound: options.quote_bound,
+        multi_instance: options.multi_instance,
+        settings: options.settings,
     }
 }
 
@@ -603,9 +606,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (3, 13, 2, 6),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["WL"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "chart",
@@ -614,9 +619,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 13, 3, 8),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["CHART", "GP"],
-            true,
-            true,
-            chart_settings(),
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: chart_settings(),
+            }
         ),
         spec(
             "orderbook",
@@ -625,9 +632,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (3, 16, 2, 10),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["DEPTH", "DOM", "OB"],
-            true,
-            true,
-            orderbook_settings(),
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: orderbook_settings(),
+            }
         ),
         spec(
             "tape",
@@ -636,9 +645,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (2, 16, 2, 8),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["TAPE", "TIME", "TS"],
-            true,
-            true,
-            tape_settings(),
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: tape_settings(),
+            }
         ),
         spec(
             "footprint",
@@ -647,9 +658,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 16, 4, 10),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["FLOW", "FOOT", "FP"],
-            true,
-            true,
-            footprint_settings(),
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: footprint_settings(),
+            }
         ),
         spec(
             "liquidity",
@@ -658,9 +671,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 14, 3, 8),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["BOOKMAP", "LHM", "LHMAP"],
-            true,
-            true,
-            liquidity_settings(),
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: liquidity_settings(),
+            }
         ),
         spec(
             "news",
@@ -669,9 +684,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 9, 2, 6),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["NEWS"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "screener",
@@ -680,9 +697,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 9, 3, 6),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["SCR"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "options",
@@ -691,9 +710,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 10, 4, 6),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Fixture),
             &["OMON", "OPT"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "ai",
@@ -702,9 +723,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (3, 13, 3, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["AI"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "prediction",
@@ -713,9 +736,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (3, 10, 3, 6),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Fixture),
             &["PM"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "order",
@@ -724,9 +749,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Fixture),
             &["PORT", "TRADE", "POS", "ORDERS"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "ticket",
@@ -735,9 +762,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (3, 14, 3, 10),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Fixture),
             &["TICKET", "QTRADE"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "alerts",
@@ -746,9 +775,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 7, 3, 4),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Fixture),
             &["ALRT"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "heatmap",
@@ -757,9 +788,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 9, 3, 6),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["HMAP"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "tvterminal",
@@ -768,9 +801,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (8, 14, 6, 10),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["TT"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "backtest",
@@ -779,9 +814,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["BT"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "viz",
@@ -790,9 +827,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["VIZ"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "financials",
@@ -801,9 +840,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["FIN"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "fundmetrics",
@@ -812,9 +853,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 10, 3, 7),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["RATIO"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "shareholding",
@@ -823,9 +866,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 10, 3, 7),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["HOLD"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "dividends",
@@ -834,9 +879,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 10, 3, 7),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["DIV"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "sentiment",
@@ -845,9 +892,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 10, 3, 7),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["SENT"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "events",
@@ -856,9 +905,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 12, 3, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["CAL"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "rotation",
@@ -867,9 +918,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 11, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["RRG"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "optanalytics",
@@ -878,9 +931,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["OPTA"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "portanalytics",
@@ -889,9 +944,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["PORTA"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "correlation",
@@ -900,9 +957,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 10, 4, 7),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["CORR"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "stresstest",
@@ -911,9 +970,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 10, 4, 7),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["STRESS"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "intel",
@@ -922,9 +983,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 12, 3, 8),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["INTEL"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "fx",
@@ -933,9 +996,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 10, 4, 7),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["FX"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "journal",
@@ -944,9 +1009,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (8, 14, 6, 10),
             lane(PanelTier::Slow, PanelTransport::Query, PanelMode::Fixture),
             &["JRNL", "STAT"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "web",
@@ -955,9 +1022,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (6, 12, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Live),
             &["WEB"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "vbtstats",
@@ -965,14 +1034,16 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             "insights",
             (6, 14, 4, 10),
             lane(
-                PanelTier::Hybrid,
-                PanelTransport::WorkerJob,
-                PanelMode::Live,
-            ),
+                            PanelTier::Hybrid,
+                            PanelTransport::WorkerJob,
+                            PanelMode::Live,
+                        ),
             &["VBT"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "vbtsweep",
@@ -980,14 +1051,16 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             "view_module",
             (6, 12, 4, 8),
             lane(
-                PanelTier::Hybrid,
-                PanelTransport::WorkerJob,
-                PanelMode::Live,
-            ),
+                            PanelTier::Hybrid,
+                            PanelTransport::WorkerJob,
+                            PanelMode::Live,
+                        ),
             &["SWEEP"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "vbtmonthly",
@@ -995,14 +1068,16 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             "calendar_view_month",
             (6, 10, 4, 7),
             lane(
-                PanelTier::Hybrid,
-                PanelTransport::WorkerJob,
-                PanelMode::Live,
-            ),
+                            PanelTier::Hybrid,
+                            PanelTransport::WorkerJob,
+                            PanelMode::Live,
+                        ),
             &["MRET"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "vbtmaemfe",
@@ -1010,14 +1085,16 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             "scatter_plot",
             (5, 10, 4, 7),
             lane(
-                PanelTier::Hybrid,
-                PanelTransport::WorkerJob,
-                PanelMode::Live,
-            ),
+                            PanelTier::Hybrid,
+                            PanelTransport::WorkerJob,
+                            PanelMode::Live,
+                        ),
             &["MAE"],
-            true,
-            true,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: vec![],
+            }
         ),
         spec(
             "evidence",
@@ -1026,9 +1103,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 8, 3, 5),
             lane(PanelTier::Audit, PanelTransport::Local, PanelMode::Fixture),
             &["EVID"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "flowsummary",
@@ -1037,9 +1116,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (12, 3, 6, 2),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["OFS"],
-            true,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "orderflowchart",
@@ -1048,9 +1129,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (8, 16, 5, 10),
             lane(PanelTier::Hot, PanelTransport::KdFeed, PanelMode::Fixture),
             &["OFC"],
-            true,
-            true,
-            orderflow_chart_settings(),
+            SpecOptions {
+                quote_bound: true,
+                multi_instance: true,
+                settings: orderflow_chart_settings(),
+            }
         ),
         spec(
             "hotkeys",
@@ -1059,9 +1142,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (5, 14, 4, 8),
             lane(PanelTier::Slow, PanelTransport::Local, PanelMode::Fixture),
             &["HKEYS", "HOTKEYS"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
         spec(
             "orderflowdebug",
@@ -1070,9 +1155,11 @@ fn build_panel_specs() -> Vec<PanelSpec> {
             (4, 10, 3, 6),
             lane(PanelTier::Audit, PanelTransport::Local, PanelMode::Fixture),
             &["DEBUG", "OFDEBUG"],
-            false,
-            false,
-            vec![],
+            SpecOptions {
+                quote_bound: false,
+                multi_instance: false,
+                settings: vec![],
+            }
         ),
     ]
 }
@@ -1192,8 +1279,10 @@ pub type Layout = Vec<LayoutItem>;
 /// Stable, UI-independent theme identity persisted with each workspace.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum ThemeReference {
     Light,
+    #[default]
     Dark,
     Terminal,
 }
@@ -1216,11 +1305,6 @@ impl ThemeReference {
     }
 }
 
-impl Default for ThemeReference {
-    fn default() -> Self {
-        Self::Dark
-    }
-}
 
 /// Versioned workspace state.  Legacy fields are completed by migration before shell use.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1461,8 +1545,8 @@ pub fn add_instance_as_new_container(
             instance_id: String::new(),
         };
     };
-    if spec.singleton() {
-        if let Some(existing) = workspace.panels.iter().find(|panel| panel.r#type == kind) {
+    if spec.singleton()
+        && let Some(existing) = workspace.panels.iter().find(|panel| panel.r#type == kind) {
             let containers = workspace
                 .containers
                 .iter()
@@ -1486,7 +1570,6 @@ pub fn add_instance_as_new_container(
                 instance_id: existing.id.clone(),
             };
         }
-    }
     let instance_id = new_instance_id(workspace, &kind);
     let container_id = new_container_id(workspace);
     let instance = PanelInstance {
@@ -1884,7 +1967,7 @@ pub fn migrate_workspaces_v1_to_v2<T: Serialize>(legacy: T) -> Vec<Workspace> {
     };
     array
         .iter()
-        .map(|workspace| migrate_workspace_v1_to_v2(workspace))
+        .map(migrate_workspace_v1_to_v2)
         .collect()
 }
 
@@ -2110,15 +2193,13 @@ fn parse_workspace_value(
         } else if let Some(container) = containers
             .iter_mut()
             .find(|container| container.id == panel.container_id)
-        {
-            if !container
+            && !container
                 .member_ids
                 .iter()
                 .any(|member| member == &panel.id)
             {
                 container.member_ids.push(panel.id.clone());
             }
-        }
     }
     let retained_container_ids: HashSet<String> = containers
         .iter()
@@ -2411,9 +2492,7 @@ pub fn parse_go_command(raw: &str) -> Option<CommandPlan> {
     let parts: Vec<&str> = trimmed.split_whitespace().collect();
     let verb = parts[0].to_ascii_uppercase();
     if verb == "BT" && parts.len() >= 3 {
-        let Some((strategy_id, strategy_label)) = strategy_alias(parts[1]) else {
-            return None;
-        };
+        let (strategy_id, strategy_label) = strategy_alias(parts[1])?;
         let symbol = parts[2].to_ascii_uppercase();
         return Some(CommandPlan {
             input: trimmed.to_owned(),
@@ -2876,8 +2955,8 @@ impl HotkeyRegistry {
 
     pub fn resolve(&self, key: &str, focused_panel_type: Option<&str>) -> Option<HotkeyBinding> {
         let normalized = normalize_key(key);
-        if let Some(panel_type) = focused_panel_type {
-            if let Some(binding) = self.bindings.values().find(|binding| {
+        if let Some(panel_type) = focused_panel_type
+            && let Some(binding) = self.bindings.values().find(|binding| {
                 binding
                     .key
                     .as_deref()
@@ -2887,7 +2966,6 @@ impl HotkeyRegistry {
             }) {
                 return Some(binding.clone());
             }
-        }
         self.bindings
             .values()
             .find(|binding| {
@@ -3127,6 +3205,7 @@ pub fn hotkey_action_for_key(key: &str) -> Option<String> {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct TradeModeFlags {
     #[serde(rename = "reduceOnly")]
     pub reduce_only: bool,
@@ -3136,15 +3215,6 @@ pub struct TradeModeFlags {
     pub temp_reduce_only_prev_value: Option<bool>,
 }
 
-impl Default for TradeModeFlags {
-    fn default() -> Self {
-        Self {
-            reduce_only: false,
-            post_only: false,
-            temp_reduce_only_prev_value: None,
-        }
-    }
-}
 
 pub fn initial_trade_mode_flags() -> TradeModeFlags {
     TradeModeFlags::default()

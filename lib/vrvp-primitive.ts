@@ -9,16 +9,37 @@
  * We avoid importing it directly and instead use a minimal duck-typed interface
  * so we don't need to add fancy-canvas as an explicit dependency.
  */
-import type {
-  ISeriesApi,
-  ISeriesPrimitive,
-  IPrimitivePaneRenderer,
-  IPrimitivePaneView,
-  SeriesAttachedParameter,
-  SeriesOptionsMap,
-  Time,
-} from 'lightweight-charts'
 import type { Candle } from './market-data'
+
+// Keep the primitive self-contained. The chart package is loaded dynamically by
+// the chart adapter, so this module must not require its type package at build
+// time (the primitive only relies on this small structural subset).
+type Time = unknown
+
+interface ISeriesApi<T> {
+  priceToCoordinate(price: number): number | null | undefined
+}
+
+interface SeriesAttachedParameter<T> {
+  series: ISeriesApi<T>
+  requestUpdate: () => void
+}
+
+interface IPrimitivePaneRenderer {
+  draw(target: unknown): void
+}
+
+interface IPrimitivePaneView {
+  renderer(): IPrimitivePaneRenderer
+  zOrder(): 'bottom' | 'normal' | 'top'
+}
+
+interface ISeriesPrimitive<T> {
+  attached(param: SeriesAttachedParameter<T>): void
+  detached(): void
+  updateAllViews(): void
+  paneViews(): IPrimitivePaneView[]
+}
 
 // ─── Theme ───────────────────────────────────────────────────────────────────
 
@@ -181,7 +202,7 @@ export class VrvpPrimitive implements ISeriesPrimitive<Time> {
   private _theme: VrvpTheme
   private _barWidthPct: number
   private _view: VrvpPaneView
-  private _series: ISeriesApi<keyof SeriesOptionsMap, Time> | null = null
+  private _series: ISeriesApi<Time> | null = null
   private _requestUpdate?: () => void
 
   constructor(candles: Candle[], theme: VrvpTheme, barWidthPct = 0.18) {
@@ -192,7 +213,7 @@ export class VrvpPrimitive implements ISeriesPrimitive<Time> {
   }
 
   attached(param: SeriesAttachedParameter<Time>) {
-    this._series = param.series as ISeriesApi<keyof SeriesOptionsMap, Time>
+    this._series = param.series as ISeriesApi<Time>
     this._requestUpdate = param.requestUpdate
     this._requestUpdate?.()
   }

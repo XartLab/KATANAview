@@ -261,7 +261,7 @@ describe('toUpstreamAction', () => {
     { action: { type: 'refreshCache' }, expected: { path: '/api/data/refresh-cache', method: 'POST' } },
   ]
 
-  it.each(cases)('稳定映射 $action.type 到上游请求', ({ action, expected }) => {
+  it.each(cases)('稳定映射 $action.type 到上游请求', ({ action, expected }: { action: DataAction; expected: UpstreamAction }) => {
     expect(toUpstreamAction(action)).toEqual(expected)
   })
 })

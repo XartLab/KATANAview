@@ -1159,7 +1159,7 @@ impl PredictionPanelState {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum QuantPanelState {
-    Backtest(BacktestPanelState),
+    Backtest(Box<BacktestPanelState>),
     Sweep(SweepPanelState),
     Evidence(EvidencePanelState),
     Analytics(AnalyticsPanelState),

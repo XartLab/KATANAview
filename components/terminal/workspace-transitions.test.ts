@@ -279,7 +279,7 @@ describe('moveInstanceToContainer', () => {
     const next = moveInstanceToContainer(ws, 'c', 'ct-1') // ct-2 只有一个成员 'c'
 
     expect(next.containers.find((c) => c.id === 'ct-2')).toBeUndefined()
-    expect(next.layout.find((l) => l.i === 'ct-2')).toBeUndefined()
+    expect(next.layout.find((l: Layout[number]) => l.i === 'ct-2')).toBeUndefined()
     expect(next.layout).toHaveLength(1)
   })
 
@@ -320,8 +320,8 @@ describe('splitInstanceToNewContainer', () => {
 
     // layout 新增一个 item 指向新容器，原 item 还在
     expect(next.layout).toHaveLength(2)
-    expect(next.layout.some((l) => l.i === newContainer?.id)).toBe(true)
-    expect(next.layout.some((l) => l.i === 'ct-1')).toBe(true)
+    expect(next.layout.some((l: Layout[number]) => l.i === newContainer?.id)).toBe(true)
+    expect(next.layout.some((l: Layout[number]) => l.i === 'ct-1')).toBe(true)
   })
 
   it('reassigns the source container activeId when the split tab was active', () => {

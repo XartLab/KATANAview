@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createDataManagementHttpClient,
   type DataAction,
@@ -10,6 +10,7 @@ import {
   type DataSchemaField,
   type DataSchemaTable,
   type EndpointRegistry,
+  type RegisteredEndpoint,
   type PipelineJob,
 } from '@/lib/data-management-client'
 import { dataClearConfirmation, type JsonRecord } from '@/lib/data-management'
@@ -66,7 +67,7 @@ function displayValue(value: unknown, fallback = '—'): string {
   if (typeof value === 'boolean') return value ? '已启用' : '已停用'
   if (typeof value === 'number') return new Intl.NumberFormat('zh-CN').format(value)
   if (typeof value === 'string') return value
-  if (Array.isArray(value)) return value.map((item) => displayValue(item, '')).filter(Boolean).join('、') || fallback
+  if (Array.isArray(value)) return value.map((item: unknown) => displayValue(item, '')).filter(Boolean).join('、') || fallback
   const object = objectValue(value)
   if (object) {
     const hour = typeof object.hour === 'number' ? object.hour : undefined
@@ -282,10 +283,10 @@ export function DataManagementPage() {
   )
   const effectiveState: LoadState = loadState === 'available' && endpointLoadError ? 'partial' : loadState
   const allWarnings = [...(overview?.warnings ?? []), ...(endpointLoadError ? [`端点登记表：${endpointLoadError}`] : [])]
-  const selectedEndpoint = registeredEndpoints?.endpoints.find((endpoint) => endpoint.url === endpointUrl)
+  const selectedEndpoint = registeredEndpoints?.endpoints.find((endpoint: RegisteredEndpoint) => endpoint.url === endpointUrl)
 
   function setCardVisible(id: CardId, visible: boolean) {
-    setHiddenCards((current) => {
+    setHiddenCards((current: Set<CardId>) => {
       const next = new Set(current)
       if (visible) next.delete(id)
       else next.add(id)
@@ -303,7 +304,7 @@ export function DataManagementPage() {
 
   async function submitEndpoint(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await postAction({ type: 'testEndpoint', url: endpointUrl }, '端点测速完成', (payload) => {
+    await postAction({ type: 'testEndpoint', url: endpointUrl }, '端点测速完成', (payload: JsonRecord) => {
       setEndpointResult(payload)
     })
   }
@@ -409,7 +410,7 @@ export function DataManagementPage() {
         <div className="dm-visibility-options">
           {CARD_DEFINITIONS.map(([id, label]) => (
             <label key={id} className="dm-check">
-              <input type="checkbox" checked={!hiddenCards.has(id)} onChange={(event) => setCardVisible(id, event.currentTarget.checked)} />
+              <input type="checkbox" checked={!hiddenCards.has(id)} onChange={(event: ChangeEvent<HTMLInputElement>) => setCardVisible(id, event.currentTarget.checked)} />
               <span>{label}</span>
             </label>
           ))}
@@ -474,7 +475,7 @@ export function DataManagementPage() {
                   role="switch"
                   checked={realtimeEnabled}
                   disabled={activeAction === 'setRealtime' || realtimeAllowed === false || loadState === 'unavailable'}
-                  onChange={(event) => {
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
                     const enabled = event.currentTarget.checked
                     setRealtimeEnabled(enabled)
                     void postAction({ type: 'setRealtime', enabled }, enabled ? '已启用实时行情' : '已停用实时行情')
@@ -485,7 +486,7 @@ export function DataManagementPage() {
             </label>
             <form
               className="dm-inline-form"
-              onSubmit={(event) => {
+              onSubmit={(event: FormEvent<HTMLFormElement>) => {
                 event.preventDefault()
                 void postAction({ type: 'setQuoteInterval', interval: quoteInterval }, `轮询间隔已设为 ${quoteInterval} 秒`)
               }}
@@ -499,7 +500,7 @@ export function DataManagementPage() {
                     max="60"
                     step="0.5"
                     value={quoteInterval}
-                    onChange={(event) => setQuoteInterval(event.currentTarget.valueAsNumber)}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) => setQuoteInterval(event.currentTarget.valueAsNumber)}
                     disabled={loadState === 'unavailable'}
                   />
                   <span>秒</span>
@@ -534,7 +535,7 @@ export function DataManagementPage() {
           />
           <form
             className="dm-pull-types"
-            onSubmit={(event) => {
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
               event.preventDefault()
               void postAction({ type: 'setPullTypes', aShare: true, index: pullIndex, etf: pullEtf }, '数据范围偏好已保存')
             }}
@@ -542,8 +543,8 @@ export function DataManagementPage() {
             <span className="dm-field-copy"><strong>流水线拉取范围</strong><span>A 股基础数据始终开启</span></span>
             <div className="dm-pull-options">
               <label className="dm-check"><input type="checkbox" checked readOnly disabled /><span>A 股</span></label>
-              <label className="dm-check"><input type="checkbox" checked={pullIndex} onChange={(event) => setPullIndex(event.currentTarget.checked)} /><span>指数</span></label>
-              <label className="dm-check"><input type="checkbox" checked={pullEtf} onChange={(event) => setPullEtf(event.currentTarget.checked)} /><span>ETF</span></label>
+              <label className="dm-check"><input type="checkbox" checked={pullIndex} onChange={(event: ChangeEvent<HTMLInputElement>) => setPullIndex(event.currentTarget.checked)} /><span>指数</span></label>
+              <label className="dm-check"><input type="checkbox" checked={pullEtf} onChange={(event: ChangeEvent<HTMLInputElement>) => setPullEtf(event.currentTarget.checked)} /><span>ETF</span></label>
               <button className="dm-button dm-button--quiet" type="submit" disabled={activeAction === 'setPullTypes' || loadState === 'unavailable'}>保存</button>
             </div>
           </form>
@@ -599,14 +600,14 @@ export function DataManagementPage() {
           </dl>
           <form
             className="dm-range-form"
-            onSubmit={(event) => {
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
               event.preventDefault()
               void postAction({ type: 'extendHistory', value: extendValue, unit: extendUnit }, `历史扩展 ${extendValue} ${extendUnit === 'month' ? '个月' : '年'}已提交`)
             }}
           >
             <div className="dm-field-copy"><strong>历史扩展</strong><span>在现有最早日期之前补齐更长区间。</span></div>
-            <label><span>数量</span><input type="number" min="1" max={extendUnit === 'year' ? 10 : 36} value={extendValue} onChange={(event) => setExtendValue(event.currentTarget.valueAsNumber)} /></label>
-            <label><span>单位</span><select value={extendUnit} onChange={(event) => setExtendUnit(event.currentTarget.value as 'month' | 'year')}><option value="month">月</option><option value="year">年</option></select></label>
+            <label><span>数量</span><input type="number" min="1" max={extendUnit === 'year' ? 10 : 36} value={extendValue} onChange={(event: ChangeEvent<HTMLInputElement>) => setExtendValue(event.currentTarget.valueAsNumber)} /></label>
+            <label><span>单位</span><select value={extendUnit} onChange={(event: ChangeEvent<HTMLSelectElement>) => setExtendUnit(event.currentTarget.value as 'month' | 'year')}><option value="month">月</option><option value="year">年</option></select></label>
             <button className="dm-button dm-button--quiet" type="submit" disabled={activeAction === 'extendHistory' || loadState === 'unavailable'}>扩展历史</button>
           </form>
         </Card>
@@ -617,8 +618,8 @@ export function DataManagementPage() {
               <form className="dm-endpoint-form" onSubmit={submitEndpoint}>
                 <label>
                   <span>已登记 HTTPS 端点</span>
-                  <select value={endpointUrl} onChange={(event) => setEndpointUrl(event.currentTarget.value)} required>
-                    {registeredEndpoints.endpoints.map((endpoint) => (
+                  <select value={endpointUrl} onChange={(event: ChangeEvent<HTMLSelectElement>) => setEndpointUrl(event.currentTarget.value)} required>
+                    {registeredEndpoints.endpoints.map((endpoint: RegisteredEndpoint) => (
                       <option key={endpoint.id} value={endpoint.url}>{endpoint.label} · {endpoint.region}</option>
                     ))}
                   </select>
@@ -652,7 +653,7 @@ export function DataManagementPage() {
               <table className="dm-table">
                 <thead><tr><th scope="col">扩展</th><th scope="col">状态</th><th scope="col">最近更新</th><th scope="col">操作</th></tr></thead>
                 <tbody>
-                  {extensions.map((extension) => (
+                  {extensions.map((extension: DataExtensions['items'][number]) => (
                     <tr key={extension.id}>
                       <th scope="row"><strong>{extension.label}</strong><span>{extension.description ?? '已登记的扩展数据源'}</span><code>{extension.id}</code></th>
                       <td><StatusBadge value={extension.pull?.last_status ?? 'registered'} /></td>
@@ -674,7 +675,7 @@ export function DataManagementPage() {
               <table className="dm-table">
                 <thead><tr><th scope="col">操作</th><th scope="col">状态</th><th scope="col">时间</th><th scope="col">说明</th></tr></thead>
                 <tbody>
-                  {history.map((item) => (
+                  {history.map((item: PipelineJob) => (
                     <tr key={item.id}>
                       <th scope="row"><button className="dm-table-row-button" type="button" onClick={() => void openJobDetails(item.id)}><strong>{item.stage ?? '数据同步'}</strong><code>{item.id}</code></button></th>
                       <td><StatusBadge value={item.status} /></td>
@@ -710,7 +711,7 @@ export function DataManagementPage() {
           onSave={(index, etf) => {
             setPullIndex(index)
             setPullEtf(etf)
-            void postAction({ type: 'setPullTypes', aShare: true, index, etf }, '数据范围偏好已保存').then((ok) => {
+            void postAction({ type: 'setPullTypes', aShare: true, index, etf }, '数据范围偏好已保存').then((ok: boolean) => {
               if (ok) setPullTypesOpen(false)
             })
           }}
@@ -721,7 +722,7 @@ export function DataManagementPage() {
           latest={latest}
           pending={activeAction === 'repairDaily'}
           onCancel={() => setRepairOpen(false)}
-          onSave={(startDate) => void postAction({ type: 'repairDaily', startDate }, `从 ${startDate} 开始的数据修正已提交`).then((ok) => { if (ok) setRepairOpen(false) })}
+          onSave={(startDate: string) => void postAction({ type: 'repairDaily', startDate }, `从 ${startDate} 开始的数据修正已提交`).then((ok: boolean) => { if (ok) setRepairOpen(false) })}
         />
       ) : null}
       {extensionOpen ? (
@@ -738,11 +739,11 @@ export function DataManagementPage() {
           selectedUrl={endpointUrl}
           pending={activeAction === 'testEndpoint' || activeAction === 'switchEndpoint'}
           onCancel={() => setEndpointOpen(false)}
-          onTest={(url) => {
+          onTest={(url: string) => {
             setEndpointUrl(url)
-            void postAction({ type: 'testEndpoint', url }, '端点测速完成', (payload) => setEndpointResult(payload))
+            void postAction({ type: 'testEndpoint', url }, '端点测速完成', (payload: JsonRecord) => setEndpointResult(payload))
           }}
-          onSwitch={(url) => {
+          onSwitch={(url: string) => {
             setEndpointUrl(url)
             void postAction({ type: 'switchEndpoint', url }, '数据端点已切换')
           }}
@@ -778,7 +779,7 @@ export function DataManagementPage() {
             setAnnouncement('已取消清除数据')
           }}
           onConfirm={() => {
-            void postAction({ type: 'clearData', confirmation: clearPhrase }, '本地市场数据已清除').then((succeeded) => {
+            void postAction({ type: 'clearData', confirmation: clearPhrase }, '本地市场数据已清除').then((succeeded: boolean) => {
               if (succeeded) {
                 setClearArmed(false)
                 setClearPhrase('')
@@ -798,7 +799,7 @@ export function DataManagementPage() {
             <input
               data-autofocus
               value={clearPhrase}
-              onChange={(event) => setClearPhrase(event.currentTarget.value)}
+              onChange={(event: ChangeEvent<HTMLInputElement>) => setClearPhrase(event.currentTarget.value)}
               autoComplete="off"
               spellCheck={false}
               aria-label="清除数据确认短语"

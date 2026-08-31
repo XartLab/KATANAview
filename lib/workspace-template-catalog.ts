@@ -1,4 +1,4 @@
-import type { Layout } from 'react-grid-layout/legacy'
+import type { Layout } from 'react-grid-layout'
 import type { ContainerState } from '@/components/terminal/panel-container-state'
 import {
   PANEL_META,

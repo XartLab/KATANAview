@@ -15,6 +15,8 @@ import styles from './web-embed.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
 type Preset = { label: string; url: string }
+type InputChangeEvent = { target: { value: string } }
+type InputKeyboardEvent = InputChangeEvent & { key: string }
 
 const PRESETS: Preset[] = [
   { label: 'TradingView 图表', url: 'https://s.tradingview.com/widgetembed/?symbol=NASDAQ%3AAAPL&interval=D&theme=dark' },
@@ -41,11 +43,11 @@ export function WebEmbedPanel({ onClose }: { onClose?: () => void }) {
     if (url === '') return
     setInputValue(url)
     setActiveUrl(url)
-    setFrameKey((k) => k + 1)
+    setFrameKey((k: number) => k + 1)
   }
 
   function reload() {
-    setFrameKey((k) => k + 1)
+    setFrameKey((k: number) => k + 1)
   }
 
   return (
@@ -59,8 +61,8 @@ export function WebEmbedPanel({ onClose }: { onClose?: () => void }) {
             className={styles.urlInput}
             type="text"
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => {
+            onChange={(e: InputChangeEvent) => setInputValue(e.target.value)}
+            onKeyDown={(e: InputKeyboardEvent) => {
               if (e.key === 'Enter') navigate(inputValue)
             }}
             placeholder="输入网址，回车访问…"

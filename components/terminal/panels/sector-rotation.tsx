@@ -22,6 +22,7 @@ import {
   generateSectorRotation,
   RRG_QUADRANT_LABEL,
   type RrgQuadrant,
+  type RrgPoint,
   type RrgSector,
 } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
@@ -37,12 +38,13 @@ const QUADRANT_COLOR: Record<RrgQuadrant, string> = {
 }
 
 type TrailPoint = { x: number; y: number; symbol: string; step: number }
+type CurrentPoint = RrgPoint & Pick<RrgSector, 'symbol' | 'name' | 'quadrant'>
 
 export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
   const sectors = useMemo(() => generateSectorRotation(), [])
   const [hovered, setHovered] = useState<string | null>(null)
 
-  const currentPoints = sectors.map((s) => {
+  const currentPoints: CurrentPoint[] = sectors.map((s: RrgSector) => {
     const last = s.trail[s.trail.length - 1]
     return { ...last, symbol: s.symbol, name: s.name, quadrant: s.quadrant }
   })
@@ -52,14 +54,15 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
     for (const s of sectors) {
       map.set(
         s.symbol,
-        s.trail.map((p, i) => ({ ...p, symbol: s.symbol, step: i })),
+        s.trail.map((p: RrgPoint, i: number) => ({ ...p, symbol: s.symbol, step: i })),
       )
     }
     return map
   }, [sectors])
 
-  const xs = currentPoints.map((p) => p.x)
-  const ys = currentPoints.map((p) => p.y)
+  const xs = currentPoints.map((p: CurrentPoint) => p.x)
+  const ys = currentPoints.map((p: CurrentPoint) => p.y)
+
   const domainPad = 6
   const xDomain: [number, number] = [Math.min(...xs) - domainPad, Math.max(...xs) + domainPad]
   const yDomain: [number, number] = [Math.min(...ys) - domainPad, Math.max(...ys) + domainPad]
@@ -111,13 +114,13 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
                 border: `1px solid ${gridColor}`,
                 fontSize: 12,
               }}
-              formatter={(value, name) => [
+              formatter={(value: unknown, name: unknown) => [
                 typeof value === 'number' ? value.toFixed(2) : String(value ?? ''),
                 name === 'x' ? '相对强度' : '相对动量',
               ]}
               labelFormatter={() => ''}
             />
-            {sectors.map((s) => (
+            {sectors.map((s: RrgSector) => (
               <Scatter
                 key={`trail-${s.symbol}`}
                 data={trailBySector.get(s.symbol)}
@@ -167,7 +170,7 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
             </tr>
           </thead>
           <tbody>
-            {sectors.map((s) => {
+            {sectors.map((s: RrgSector) => {
               const last = s.trail[s.trail.length - 1]
               return (
                 <tr

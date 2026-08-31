@@ -220,7 +220,7 @@ export function Dashboard({
     return containers.map((c) => {
       const activeInstance = panels.find((p) => p.id === c.activeId) ?? panels.find((p) => c.memberIds.includes(p.id))
       const meta = activeInstance ? PANEL_META[activeInstance.type] : { w: 4, h: 12, minW: 3, minH: 6 }
-      const existing = layout.find((l) => l.i === c.id)
+      const existing = layout.find((l: LayoutItem) => l.i === c.id)
       const base: LayoutItem = existing ?? { i: c.id, x: 0, y: Infinity, w: meta.w, h: meta.h }
       return { ...base, minW: meta.minW, minH: meta.minH }
     })

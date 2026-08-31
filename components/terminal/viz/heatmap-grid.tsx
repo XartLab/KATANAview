@@ -39,6 +39,7 @@ function RowCells({
   cellOf,
   maxAbs,
 }: {
+  key?: string
   row: string
   cols: string[]
   cellOf: (row: string, col: string) => HeatmapCell | undefined

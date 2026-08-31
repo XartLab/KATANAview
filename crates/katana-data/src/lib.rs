@@ -179,11 +179,10 @@ impl DataStatus {
         if self.mode != DataMode::Live {
             return;
         }
-        if let (Some(observed), Some(max_age)) = (self.observed_at_ms, self.freshness_ms) {
-            if now_ms.saturating_sub(observed) > max_age as i64 {
+        if let (Some(observed), Some(max_age)) = (self.observed_at_ms, self.freshness_ms)
+            && now_ms.saturating_sub(observed) > max_age as i64 {
                 self.mode = DataMode::Stale;
             }
-        }
     }
 }
 

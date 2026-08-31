@@ -12,6 +12,9 @@ import { ConfirmDialog, Metric, StatusBadge } from './data-management-primitives
 
 type ExtensionItem = DataExtensions['items'][number]
 type ActionType = DataAction['type']
+type InputChangeEvent = { currentTarget: HTMLInputElement }
+type SelectChangeEvent = { currentTarget: HTMLSelectElement }
+
 
 type DialogFrameProps = {
   title: string
@@ -41,10 +44,10 @@ function DialogFrame({ title, description, children, actions, onClose }: DialogF
       return
     }
     if (event.key !== 'Tab') return
-    const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href]') ?? [])
+    const focusable: HTMLElement[] = dialogRef.current ? Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href]')) : []
     if (!focusable.length) return
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
+    const first: HTMLElement = focusable[0]!
+    const last: HTMLElement = focusable[focusable.length - 1]!
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault()
       last.focus()
@@ -98,8 +101,8 @@ export function PullTypesDialog({
     >
       <div className="dm-dialog-options">
         <label className="dm-check"><input type="checkbox" checked readOnly disabled /><span>A 股基础数据（始终开启）</span></label>
-        <label className="dm-check"><input data-autofocus type="checkbox" checked={nextIndex} onChange={(event) => setNextIndex(event.currentTarget.checked)} /><span>指数</span></label>
-        <label className="dm-check"><input type="checkbox" checked={nextEtf} onChange={(event) => setNextEtf(event.currentTarget.checked)} /><span>ETF</span></label>
+        <label className="dm-check"><input data-autofocus type="checkbox" checked={nextIndex} onChange={(event: InputChangeEvent) => setNextIndex(event.currentTarget.checked)} /><span>指数</span></label>
+        <label className="dm-check"><input type="checkbox" checked={nextEtf} onChange={(event: InputChangeEvent) => setNextEtf(event.currentTarget.checked)} /><span>ETF</span></label>
       </div>
     </ConfirmDialog>
   )
@@ -137,7 +140,7 @@ export function RepairDialog({
     >
       <label className="dm-dialog-field">
         <span>起始日期</span>
-        <input data-autofocus type="date" value={startDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setStartDate(event.currentTarget.value)} required />
+        <input data-autofocus type="date" value={startDate} max={new Date().toISOString().slice(0, 10)} onChange={(event: InputChangeEvent) => setStartDate(event.currentTarget.value)} required />
       </label>
       <p className="dm-dialog-hint">将覆盖选定区间的 A 股日 K、除权因子、指数并重算指标；不会重复写入。</p>
     </ConfirmDialog>
@@ -176,7 +179,7 @@ export function EndpointDialog({
     >
       <label className="dm-dialog-field">
         <span>登记 HTTPS 端点</span>
-        <select data-autofocus value={url} onChange={(event) => setUrl(event.currentTarget.value)}>
+        <select data-autofocus value={url} onChange={(event: SelectChangeEvent) => setUrl(event.currentTarget.value)}>
           {registry.endpoints.map((endpoint) => <option key={endpoint.url} value={endpoint.url}>{endpoint.label ?? endpoint.url} · {endpoint.region ?? '未标注'}</option>)}
         </select>
       </label>
@@ -232,14 +235,14 @@ export function ExtensionManagementDialog({
       actions={<button className="dm-button dm-button--quiet" type="button" onClick={onCancel}>关闭</button>}
     >
       {extensions.length ? (
-        <label className="dm-dialog-field"><span>已登记扩展</span><select value={selectedId} onChange={(event) => setSelectedId(event.currentTarget.value)}><option value="">新建安全扩展</option>{extensions.map((extension) => <option key={extension.id} value={extension.id}>{extension.label} · {extension.id}</option>)}</select></label>
+        <label className="dm-dialog-field"><span>已登记扩展</span><select value={selectedId} onChange={(event: SelectChangeEvent) => setSelectedId(event.currentTarget.value)}><option value="">新建安全扩展</option>{extensions.map((extension) => <option key={extension.id} value={extension.id}>{extension.label} · {extension.id}</option>)}</select></label>
       ) : null}
       <div className="dm-dialog-grid">
-        <label className="dm-dialog-field"><span>标识符</span><input data-autofocus value={id} onChange={(event) => setId(event.currentTarget.value)} disabled={!isCreate} /></label>
-        <label className="dm-dialog-field"><span>显示名称</span><input value={label} onChange={(event) => setLabel(event.currentTarget.value)} /></label>
-        <label className="dm-dialog-field"><span>类型</span><select value={mode} onChange={(event) => setMode(event.currentTarget.value as 'snapshot' | 'timeseries')}><option value="snapshot">快照型</option><option value="timeseries">时序型</option></select></label>
+        <label className="dm-dialog-field"><span>标识符</span><input data-autofocus value={id} onChange={(event: InputChangeEvent) => setId(event.currentTarget.value)} disabled={!isCreate} /></label>
+        <label className="dm-dialog-field"><span>显示名称</span><input value={label} onChange={(event: InputChangeEvent) => setLabel(event.currentTarget.value)} /></label>
+        <label className="dm-dialog-field"><span>类型</span><select value={mode} onChange={(event: SelectChangeEvent) => setMode(event.currentTarget.value as 'snapshot' | 'timeseries')}><option value="snapshot">快照型</option><option value="timeseries">时序型</option></select></label>
       </div>
-      <label className="dm-dialog-field"><span>字段名（逗号分隔）</span><input value={fields} onChange={(event) => setFields(event.currentTarget.value)} placeholder="symbol, label, score" /></label>
+      <label className="dm-dialog-field"><span>字段名（逗号分隔）</span><input value={fields} onChange={(event: InputChangeEvent) => setFields(event.currentTarget.value)} placeholder="symbol, label, score" /></label>
       <div className="dm-dialog-actions dm-dialog-actions--inside">
         <button className="dm-button dm-button--primary" type="button" disabled={!id || !label || !definition.fields.length || pending === 'createExtension' || pending === 'updateExtension'} onClick={() => void onExecute(isCreate ? { type: 'createExtension', definition } : { type: 'updateExtension', id, update: { label, fields: definition.fields } }, isCreate ? '扩展已创建' : '扩展已更新')}> {isCreate ? '创建定义' : '保存更新'} </button>
         {selected ? <>
@@ -248,7 +251,7 @@ export function ExtensionManagementDialog({
           <button className="dm-button dm-button--quiet" type="button" disabled={pending !== null} onClick={() => void onExecute({ type: 'fixExtensionSymbol', id }, '扩展标识修正已提交')}>修复标识</button>
         </> : null}
       </div>
-      {selected ? <div className="dm-dialog-delete"><label className="dm-dialog-field"><span>删除确认：输入 {selected.id}</span><input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.currentTarget.value)} /></label><button className="dm-button dm-button--danger" type="button" disabled={deleteConfirmation !== selected.id || pending !== null} onClick={() => void onExecute({ type: 'deleteExtension', id: selected.id, confirmation: deleteConfirmation }, '扩展已删除')}>删除扩展</button></div> : null}
+      {selected ? <div className="dm-dialog-delete"><label className="dm-dialog-field"><span>删除确认：输入 {selected.id}</span><input value={deleteConfirmation} onChange={(event: InputChangeEvent) => setDeleteConfirmation(event.currentTarget.value)} /></label><button className="dm-button dm-button--danger" type="button" disabled={deleteConfirmation !== selected.id || pending !== null} onClick={() => void onExecute({ type: 'deleteExtension', id: selected.id, confirmation: deleteConfirmation }, '扩展已删除')}>删除扩展</button></div> : null}
     </DialogFrame>
   )
 }

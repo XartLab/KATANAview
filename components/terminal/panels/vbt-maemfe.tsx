@@ -119,8 +119,8 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
     return Math.ceil(m * 1.1)
   }, [points])
 
-  const winners = useMemo(() => points.filter((p) => p.pnl >= 0), [points])
-  const losers = useMemo(() => points.filter((p) => p.pnl < 0), [points])
+  const winners = useMemo(() => points.filter((p: VbtMaeMfePoint) => p.pnl >= 0), [points])
+  const losers = useMemo(() => points.filter((p: VbtMaeMfePoint) => p.pnl < 0), [points])
 
   return (
     <PanelShell

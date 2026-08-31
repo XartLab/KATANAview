@@ -55,9 +55,9 @@ import {
   normalizeStoredWorkspace,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
-import { HotkeyRegistry } from '@/lib/hotkey-registry'
+import { HotkeyRegistry, type HotkeyBinding } from '@/lib/hotkey-registry'
 import { DEFAULT_HOTKEY_BINDINGS } from '@/lib/hotkey-defaults'
-import { useHotkeys } from './use-hotkeys'
+import { useHotkeys, type HotkeyPhase } from './use-hotkeys'
 import { type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
@@ -161,7 +161,7 @@ export function Terminal() {
       const raw = localStorage.getItem(LS_HOTKEY_OVERRIDES)
       if (!raw) return
       const overrides = JSON.parse(raw) as Record<string, string | null>
-      setHotkeyRegistry((prev) => {
+      setHotkeyRegistry((prev: HotkeyRegistry) => {
         let next = prev
         for (const [id, key] of Object.entries(overrides)) {
           if (!next.get(id)) continue
@@ -176,7 +176,7 @@ export function Terminal() {
   }, [])
 
   const rebindHotkey = useCallback((id: string, newKey: string | null) => {
-    setHotkeyRegistry((prev) => {
+    setHotkeyRegistry((prev: HotkeyRegistry) => {
       const result = prev.rebind(id, newKey)
       if (!result.ok) {
         setStatus(`键位冲突：已被「${prev.get(result.conflictWith)?.label ?? result.conflictWith}」占用，未保存`)
@@ -213,7 +213,7 @@ export function Terminal() {
           )
           setWorkspaces(normalized)
           setActiveId(
-            normalized.some((w) => w.id === parsed.activeId) ? parsed.activeId : normalized[0].id,
+            normalized.some((w: Workspace) => w.id === parsed.activeId) ? parsed.activeId : normalized[0].id,
           )
           return
         }
@@ -232,7 +232,7 @@ export function Terminal() {
           )
           setWorkspaces(migrated)
           setActiveId(
-            migrated.some((w) => w.id === parsed.activeId) ? parsed.activeId : migrated[0].id,
+            migrated.some((w: Workspace) => w.id === parsed.activeId) ? parsed.activeId : migrated[0].id,
           )
           localStorage.removeItem(LEGACY_LS_WORKSPACES_V1)
           return
@@ -278,11 +278,11 @@ export function Terminal() {
   useEffect(() => {
     const id = setInterval(() => {
       // 实盘标的跳过 fixture 抖动——真价由 live-source 的 onUpdate 覆盖，见 toggleLive
-      setQuotes((prev) =>
-        prev.map((q) => (liveSymbolsRef.current.has(q.symbol) ? q : tickQuote(q))),
+      setQuotes((prev: Quote[]) =>
+        prev.map((q: Quote) => (liveSymbolsRef.current.has(q.symbol) ? q : tickQuote(q))),
       )
-      setIndices((prev) => prev.map(tickIndex))
-      setPredictions((prev) => prev.map(tickPrediction))
+      setIndices((prev: IndexQuote[]) => prev.map(tickIndex))
+      setPredictions((prev: PredictionMarket[]) => prev.map(tickPrediction))
     }, 1500)
     return () => clearInterval(id)
   }, [])
@@ -295,8 +295,8 @@ export function Terminal() {
       startLivePoll(A_SHARE_LIVE_UNIVERSE, {
         onUpdate: ({ quotes: live }) => {
           const bySym = new Map(live.map((q) => [q.symbol, q]))
-          setQuotes((prev) =>
-            prev.map((q) => {
+          setQuotes((prev: Quote[]) =>
+            prev.map((q: Quote) => {
               const lq = bySym.get(q.symbol)
               if (!lq) return q
               // 只覆盖行情数值字段，保留本地 name/market/universe 元信息
@@ -325,7 +325,7 @@ export function Terminal() {
   // 新闻滚动推送
   useEffect(() => {
     const id = setInterval(() => {
-      setNews((prev) => {
+      setNews((prev: NewsItem[]) => {
         const pool = NEWS_POOL[newsIdRef.current % NEWS_POOL.length]
         newsIdRef.current += 1
         const now = new Date()
@@ -340,9 +340,9 @@ export function Terminal() {
     }, 9000)
     return () => clearInterval(id)
   }, [])
-
   // 当前激活工作区
-  const activeWorkspace = workspaces.find((w) => w.id === activeId) ?? workspaces[0]
+
+  const activeWorkspace = workspaces.find((w: Workspace) => w.id === activeId) ?? workspaces[0]
   const panels = activeWorkspace.panels
   const containers = activeWorkspace.containers
   const layout = activeWorkspace.layout
@@ -365,7 +365,7 @@ export function Terminal() {
   // 切换工作区后，若当前选中标的不在新宇宙内，自动选中该宇宙第一只
   useEffect(() => {
     if (universeQuotes.length === 0) return
-    if (!universeQuotes.some((q) => q.symbol === selected)) {
+    if (!universeQuotes.some((q: Quote) => q.symbol === selected)) {
       setSelected(universeQuotes[0].symbol)
     }
     // 仅在切换工作区（宇宙变化）时触发，不因 quotes 每次跳动重新判定
@@ -380,8 +380,8 @@ export function Terminal() {
   const setWorkspaceSlice = useCallback(
     (updater: (prev: TransitionableWorkspace) => TransitionableWorkspace) => {
       const id = activeIdRef.current
-      setWorkspaces((prev) =>
-        prev.map((w) => {
+      setWorkspaces((prev: Workspace[]) =>
+        prev.map((w: Workspace) => {
           if (w.id !== id) return w
           const next = updater({ panels: w.panels, containers: w.containers, layout: w.layout })
           return { ...w, panels: next.panels, containers: next.containers, layout: next.layout }
@@ -393,19 +393,19 @@ export function Terminal() {
 
   const onLayoutChange = useCallback((nextLayout: Layout) => {
     const id = activeIdRef.current
-    setWorkspaces((prev) => {
-      const target = prev.find((w) => w.id === id)
+    setWorkspaces((prev: Workspace[]) => {
+      const target = prev.find((w: Workspace) => w.id === id)
       // 内容未变则不产生新 workspaces 引用：避免 RGL 自身因收到"新"layout 数组
       // 又触发一轮内部 compaction → onLayoutChange 的自反馈循环
       if (target && JSON.stringify(target.layout) === JSON.stringify(nextLayout)) return prev
-      return prev.map((w) => (w.id === id ? { ...w, layout: nextLayout } : w))
+      return prev.map((w: Workspace) => (w.id === id ? { ...w, layout: nextLayout } : w))
     })
   }, [])
 
   // 新增面板：走纯函数状态层（workspace-transitions.ts）。multiInstance:true 的面板类型总落成新容器
   // （可开多实例）；multiInstance:false 沿用旧 addPanel 的"已存在→提示"语义（不新增/不去重创建）。
   const addPanel = useCallback((type: PanelType) => {
-    setWorkspaceSlice((prev) => {
+    setWorkspaceSlice((prev: TransitionableWorkspace) => {
       const { workspace, created } = addInstanceAsNewContainer(prev, type)
       setStatus(created ? `已添加面板：${PANEL_META[type].label}` : `面板已存在：${PANEL_META[type].label}`)
       return workspace
@@ -415,19 +415,19 @@ export function Terminal() {
   // 单例面板显隐切换（自选股/新闻/日志等 multiInstance:false 面板）：已显示则整份关闭（含所在容器），
   // 未显示则新增为独立容器——语义与迁移前 togglePanel 一致，实现改走 toggleSingletonPanel。
   const togglePanel = useCallback((type: PanelType) => {
-    setWorkspaceSlice((prev) => {
+    setWorkspaceSlice((prev: TransitionableWorkspace) => {
       const { workspace, nowVisible } = toggleSingletonPanel(prev, type)
       setStatus(nowVisible ? `已显示面板：${PANEL_META[type].label}` : `已隐藏面板：${PANEL_META[type].label}`)
       return workspace
     })
   }, [setWorkspaceSlice])
 
-  const visibleTypes = useMemo(() => new Set(panels.map((p) => p.type)), [panels])
+  const visibleTypes = useMemo(() => new Set(panels.map((p: PanelInstance) => p.type)), [panels])
 
   // 只重置当前工作区（不影响其他工作区，也不再需要整页刷新）
   const resetLayout = useCallback(() => {
-    setWorkspaces((prev) =>
-      prev.map((w) =>
+    setWorkspaces((prev: Workspace[]) =>
+      prev.map((w: Workspace) =>
         w.id === activeId
           ? { ...w, panels: DEFAULT_PANELS, containers: DEFAULT_CONTAINERS, layout: DEFAULT_LAYOUT }
           : w,
@@ -442,7 +442,7 @@ export function Terminal() {
 
   const changeWorkspaceTheme = useCallback((theme: ThemeId) => {
     const id = activeIdRef.current
-    setWorkspaces((prev) => updateActiveWorkspaceTheme(prev, id, theme))
+    setWorkspaces((prev: Workspace[]) => updateActiveWorkspaceTheme(prev, id, theme))
   }, [])
 
   // 从模板新建工作区：catalog 的 clone helper 深拷贝 panel.config / containers / layout / filters，
@@ -451,13 +451,13 @@ export function Terminal() {
     const id = `ws-${Date.now()}`
     const clonedTemplate = template ? cloneWorkspaceTemplate(template) : undefined
     const isNamedTemplate = !!clonedTemplate && clonedTemplate.id !== 'blank'
-    setWorkspaces((prev) => {
+    setWorkspaces((prev: Workspace[]) => {
       // 空白工作区命名去重：扫描已有 "Untitled N" 取最大 N + 1
       let blankName = 'Untitled 1'
       if (!isNamedTemplate) {
         const used = new Set(
           prev
-            .map((w) => /^Untitled (\d+)$/.exec(w.name)?.[1])
+            .map((w: Workspace) => /^Untitled (\d+)$/.exec(w.name)?.[1])
             .filter((n): n is string => !!n)
             .map(Number),
         )
@@ -509,15 +509,15 @@ export function Terminal() {
   }, [])
 
   const renameWorkspace = useCallback((id: string, name: string) => {
-    setWorkspaces((prev) => prev.map((w) => (w.id === id ? { ...w, name } : w)))
+    setWorkspaces((prev: Workspace[]) => prev.map((w: Workspace) => (w.id === id ? { ...w, name } : w)))
   }, [])
 
   const closeWorkspace = useCallback(
     (id: string) => {
       if (workspaces.length <= 1) return
-      const idx = workspaces.findIndex((w) => w.id === id)
+      const idx = workspaces.findIndex((w: Workspace) => w.id === id)
       if (idx === -1) return
-      const next = workspaces.filter((w) => w.id !== id)
+      const next = workspaces.filter((w: Workspace) => w.id !== id)
       setWorkspaces(next)
       if (activeId === id) {
         const neighbor = next[Math.max(0, idx - 1)] ?? next[0]
@@ -543,13 +543,13 @@ export function Terminal() {
           return
         }
         if (plan.kind === 'review') {
-          setLabConfig((prev) => ({ ...prev, runId: plan.runId }))
+          setLabConfig((prev: LabConfig) => ({ ...prev, runId: plan.runId }))
           setSurface('lab')
           setStatus(plan.summary)
           return
         }
         if (plan.kind === 'news') {
-          const match = universeQuotes.find((q) => q.symbol.toUpperCase() === plan.symbol)
+          const match = universeQuotes.find((q: Quote) => q.symbol.toUpperCase() === plan.symbol)
           if (match) setSelected(match.symbol)
           addPanel('news')
           setStatus(plan.summary)
@@ -590,7 +590,7 @@ export function Terminal() {
         return
       }
       const match = universeQuotes.find(
-        (q) =>
+        (q: Quote) =>
           q.symbol.toUpperCase() === cmd ||
           q.symbol.toUpperCase().startsWith(cmd + '.'),
       )
@@ -605,8 +605,8 @@ export function Terminal() {
   )
 
   const selectedQuote =
-    universeQuotes.find((q) => q.symbol === selected) ??
-    quotes.find((q) => q.symbol === selected) ??
+    universeQuotes.find((q: Quote) => q.symbol === selected) ??
+    quotes.find((q: Quote) => q.symbol === selected) ??
     universeQuotes[0] ??
     quotes[0]
 
@@ -630,8 +630,8 @@ export function Terminal() {
         setSelected(symbol)
         return
       }
-      setWorkspaces((prev) =>
-        prev.map((w) => {
+      setWorkspaces((prev: Workspace[]) =>
+        prev.map((w: Workspace) => {
           if (w.id !== activeIdRef.current) return w
           const current = w.groupQuotes ?? defaultGroupQuotes(selected)
           return { ...w, groupQuotes: { ...current, [group]: symbol } }
@@ -644,14 +644,14 @@ export function Terminal() {
   // 面板头部组色点点击换组：委托给纯函数层（workspace-transitions.ts changePanelGroup）
   const changeGroup = useCallback(
     (instanceId: string, nextGroup: PanelInstance['group']) => {
-      setWorkspaceSlice((prev) => changePanelGroup(prev, instanceId, nextGroup, groupQuotes))
+      setWorkspaceSlice((prev: TransitionableWorkspace) => changePanelGroup(prev, instanceId, nextGroup, groupQuotes))
     },
     [groupQuotes],
   )
 
   // 独立面板头部点击换品种：只写该面板自己的 config.symbol
   const pinSymbol = useCallback((instanceId: string, symbol: string) => {
-    setWorkspaceSlice((prev) => pinPanelSymbol(prev, instanceId, symbol))
+    setWorkspaceSlice((prev: TransitionableWorkspace) => pinPanelSymbol(prev, instanceId, symbol))
   }, [])
 
   // 案例上下文单一事实来源：显式绑定优先，否则按当前选中标的兜底推导（Task 2）
@@ -669,8 +669,8 @@ export function Terminal() {
   const onSelect = useCallback(
     (sym: string) => {
       setSelected(sym)
-      setQuotes((prev) => {
-        const q = prev.find((x) => x.symbol === sym)
+      setQuotes((prev: Quote[]) => {
+        const q = prev.find((x: Quote) => x.symbol === sym)
         if (q) setStatus(`${q.symbol} ${q.name} — 已加载行情`)
         return prev
       })
@@ -681,8 +681,8 @@ export function Terminal() {
   // workspaces 顺序即 Tab/Shift 切换顺序，与 WorkspaceTabs 渲染顺序一致
   const switchWorkspaceRelative = useCallback(
     (dir: 1 | -1) => {
-      setWorkspaces((prev) => {
-        const idx = prev.findIndex((w) => w.id === activeIdRef.current)
+      setWorkspaces((prev: Workspace[]) => {
+        const idx = prev.findIndex((w: Workspace) => w.id === activeIdRef.current)
         if (idx === -1 || prev.length <= 1) return prev
         const nextIdx = (idx + dir + prev.length) % prev.length
         setActiveId(prev[nextIdx].id)

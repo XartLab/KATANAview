@@ -122,11 +122,10 @@ impl<T: DataTransport> VbtClient<T> {
         format!("{}{}", self.base_path.trim_end_matches('/'), path)
     }
     pub fn health(&mut self, now_ms: i64) -> Result<bool, VbtClientError> {
-        if let Some((value, at)) = self.health_cached {
-            if now_ms.saturating_sub(at) < HEALTH_CACHE_MS {
+        if let Some((value, at)) = self.health_cached
+            && now_ms.saturating_sub(at) < HEALTH_CACHE_MS {
                 return Ok(value);
             }
-        }
         let path = self.path("/health");
         let req = HttpRequest::get(path.clone(), HEALTH_TIMEOUT_MS);
         let response = self.transport.send(&req).map_err(|e| {

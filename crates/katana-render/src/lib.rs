@@ -451,6 +451,7 @@ impl FootprintBar {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct OrderBook {
     /// `(price, quantity)`, best level first on each side.
     #[serde(default)]
@@ -459,14 +460,6 @@ pub struct OrderBook {
     pub asks: Vec<(f64, f64)>,
 }
 
-impl Default for OrderBook {
-    fn default() -> Self {
-        Self {
-            bids: Vec::new(),
-            asks: Vec::new(),
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -972,11 +965,11 @@ fn add_axes(
     viewport: &Viewport,
     config: &RenderConfig,
     theme: &ThemeTokens,
-    lo: f64,
-    hi: f64,
+    bounds: (f64, f64),
     tick: f64,
     times: &[EpochSeconds],
 ) {
+    let (lo, hi) = bounds;
     let plot_w = viewport.plot_width(config.axis_width);
     let plot_h = viewport.plot_height(config.axis_height);
     let y0 = viewport.y;
@@ -1161,8 +1154,7 @@ pub fn render_chart(
         viewport,
         config,
         theme,
-        lo,
-        hi,
+        (lo, hi),
         tick,
         visible
             .iter()
@@ -1522,8 +1514,7 @@ pub fn render_orderflow(
         viewport,
         config,
         theme,
-        lo,
-        hi,
+        (lo, hi),
         tick,
         &visible.iter().map(|bar| bar.time).collect::<Vec<_>>(),
     );
@@ -1671,19 +1662,29 @@ impl Default for OrderflowRenderer {
     }
 }
 
+/// Inputs shared by the stateless liquidity heatmap renderer.
+pub struct LiquidityHeatmapInput<'a> {
+    pub columns: &'a [LiquidityColumn],
+    pub last_price: f64,
+    pub tick: f64,
+    pub status: &'a RenderStatus,
+    pub sequence: u64,
+}
+
 /// Stateless liquidity heatmap primitive.  Newest columns are rightmost, and the price axis is
 /// centered on the latest price across exactly `centered_ticks` rows.
 pub fn render_liquidity_heatmap(
-    columns: &[LiquidityColumn],
-    last_price: f64,
-    tick: f64,
-    status: &RenderStatus,
-    sequence: u64,
+    input: &LiquidityHeatmapInput<'_>,
     viewport: &Viewport,
     crosshair: &Crosshair,
     theme: &ThemeTokens,
     config: &HeatmapConfig,
 ) -> RenderFrame {
+    let columns = input.columns;
+    let last_price = input.last_price;
+    let tick = input.tick;
+    let status = input.status;
+    let sequence = input.sequence;
     let mut frame = RenderFrame::new("liquidity", viewport.clone(), sequence, status.clone());
     frame.primitives.push(RenderPrimitive::Background {
         x: viewport.x,
@@ -1864,9 +1865,9 @@ pub fn render_liquidity_heatmap(
         low_color: theme.chart.background.clone(),
         high_color: color_up(theme),
     });
-    if crosshair.visible {
-        if let (Some(x), Some(y)) = (crosshair.x, crosshair.y) {
-            if x >= viewport.x
+    if crosshair.visible
+        && let (Some(x), Some(y)) = (crosshair.x, crosshair.y)
+            && x >= viewport.x
                 && x <= viewport.x + chart_w
                 && y >= viewport.y
                 && y <= viewport.y + viewport.height
@@ -1880,8 +1881,6 @@ pub fn render_liquidity_heatmap(
                     alpha: 0.5,
                 });
             }
-        }
-    }
     add_status_overlay(&mut frame, theme);
     frame.finish(crosshair)
 }
@@ -1964,14 +1963,15 @@ impl LiquidityHeatmapRenderer {
         self.status = status;
         self.sequence = self.sequence.saturating_add(1);
     }
-
     pub fn render(&self, theme: &ThemeTokens) -> RenderFrame {
         render_liquidity_heatmap(
-            &self.columns,
-            self.last_price,
-            self.tick,
-            &self.status,
-            self.sequence,
+            &LiquidityHeatmapInput {
+                columns: &self.columns,
+                last_price: self.last_price,
+                tick: self.tick,
+                status: &self.status,
+                sequence: self.sequence,
+            },
             &self.viewport,
             &self.crosshair,
             theme,
@@ -2011,7 +2011,7 @@ pub fn render_market_heatmap(
         return frame.finish(&Crosshair::default());
     }
     let columns = (snapshot.cells.len() as f32).sqrt().ceil().max(1.0) as usize;
-    let rows = (snapshot.cells.len() + columns - 1) / columns;
+    let rows = snapshot.cells.len().div_ceil(columns);
     let cell_w = viewport.width / columns as f32;
     let cell_h = viewport.height / rows as f32;
     let max_abs = snapshot

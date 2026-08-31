@@ -74,7 +74,7 @@ function FieldRow({
         <input
           type="checkbox"
           checked={Boolean(value)}
-          onChange={(e) => onChange(e.target.checked)}
+          onChange={(e: Event) => onChange((e.currentTarget as HTMLInputElement).checked)}
         />
         <span className="md-typescale-body-small">{field.label}</span>
       </label>
@@ -87,7 +87,7 @@ function FieldRow({
         <span className="md-typescale-body-small">{field.label}</span>
         <select
           value={String(value)}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e: Event) => onChange((e.currentTarget as HTMLSelectElement).value)}
         >
           {(field.options ?? []).map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -107,8 +107,8 @@ function FieldRow({
         type="number"
         step="any"
         value={String(value)}
-        onChange={(e) => {
-          const n = Number(e.target.value)
+        onChange={(e: Event) => {
+          const n = Number((e.currentTarget as HTMLInputElement).value)
           onChange(Number.isFinite(n) ? n : 0)
         }}
       />

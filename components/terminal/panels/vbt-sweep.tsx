@@ -111,7 +111,7 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
   }, [cells, fixtureSweep.best])
 
   const metricDef = METRICS.find((m) => m.key === metric)!
-  const values = cells.map((c) => c[metric])
+  const values = cells.map((c: VbtSweepCell) => c[metric])
   const min = Math.min(...values)
   const max = Math.max(...values)
 
@@ -155,7 +155,7 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
         <div className={styles.gridArea}>
           <div className={styles.colHeadRow}>
             <div className={styles.cornerCell} />
-            {xValues.map((x) => (
+            {xValues.map((x: number) => (
               <div key={x} className={`${styles.axisTick} md-typescale-body-small`}>
                 {x}
               </div>
@@ -164,10 +164,10 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
           {yValues
             .slice()
             .reverse()
-            .map((y) => (
+            .map((y: number) => (
               <div className={styles.gridRow} key={y}>
                 <div className={`${styles.rowHead} md-typescale-body-small`}>{y}</div>
-                {xValues.map((x) => {
+                {xValues.map((x: number) => {
                   const cell = cellMap.get(`${x}-${y}`)
                   if (!cell) return <div key={x} className={styles.cell} />
                   const isBest = cell.param_x === best.param_x && cell.param_y === best.param_y

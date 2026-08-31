@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ThemeSelector } from '@/components/theme-selector'
 import {
   BACKTESTS,
@@ -16,6 +16,7 @@ import { StrategyComparison } from './strategy-comparison'
 import { StrategyDefinition } from './strategy-definition'
 
 type View = 'dashboard' | 'gallery'
+type SelectChangeEvent = { currentTarget: HTMLSelectElement }
 
 function Card({
   title,
@@ -26,8 +27,8 @@ function Card({
 }: {
   title: string
   icon: string
-  sub?: React.ReactNode
-  children: React.ReactNode
+  sub?: ReactNode
+  children: ReactNode
   className?: string
 }) {
   return (
@@ -53,7 +54,7 @@ function GalleryItem({
   name: string
   tag: string
   desc: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
     <section className="bt-gallery-item">
@@ -231,7 +232,7 @@ export function Lab() {
               <select
                 aria-label="选择策略"
                 value={strategyId}
-                onChange={(e) => setStrategyId(e.target.value)}
+                onChange={(e: SelectChangeEvent) => setStrategyId(e.currentTarget.value)}
               >
                 {BACKTESTS.map((b) => (
                   <option key={b.id} value={b.id}>

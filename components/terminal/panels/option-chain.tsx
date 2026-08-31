@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { fmtPrice, type Quote } from '@/lib/market-data'
-import { generateOptionChain } from '@/lib/terminal-data'
+import { generateOptionChain, type OptionRow } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -41,7 +41,7 @@ export function OptionChainPanel({
             </tr>
           </thead>
           <tbody>
-            {chain.map((row) => (
+            {chain.map((row: OptionRow) => (
               <tr key={row.strike} className={row.itmCall ? 'opt-itm' : undefined}>
                 <td className="num md-typescale-body-small">
                   {(row.callIv * 100).toFixed(1)}%

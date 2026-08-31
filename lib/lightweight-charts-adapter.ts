@@ -9,6 +9,8 @@ import type {
   IChartApi,
   ISeriesApi,
   LineData,
+  MouseEventParams,
+  Time,
   UTCTimestamp,
 } from 'lightweight-charts'
 import type {
@@ -107,10 +109,9 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
       crosshair: { mode: LWC.CrosshairMode.Normal },
       autoSize: true,
     })
-
     const series = chart.addSeries(LWC.CandlestickSeries, candlestickSeriesOptions(theme, this.candleStyle))
 
-    chart.subscribeCrosshairMove((param) => {
+    chart.subscribeCrosshairMove((param: MouseEventParams<Time>) => {
       if (this.crosshairHandlers.size === 0) return
       const point = this.readCrosshairPoint(param)
       for (const handler of this.crosshairHandlers) handler(point)
@@ -262,9 +263,7 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
     return () => this.crosshairHandlers.delete(handler)
   }
 
-  private readCrosshairPoint(
-    param: Parameters<Parameters<IChartApi['subscribeCrosshairMove']>[0]>[0],
-  ): CrosshairPoint {
+  private readCrosshairPoint(param: MouseEventParams<Time>): CrosshairPoint {
     if (!this.series || param.time === undefined) return null
     const data = param.seriesData.get(this.series) as CandlestickData | undefined
     if (!data) return null

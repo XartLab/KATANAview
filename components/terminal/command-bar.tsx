@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { ThemeSelector, type ThemeId } from '@/components/theme-selector'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { PanelToggleMenu } from './panel-toggle-menu'
@@ -165,11 +165,11 @@ export function CommandBar({
             } else if (e.key === 'ArrowDown') {
               if (suggestions.length === 0) return
               e.preventDefault()
-              setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1))
+              setActiveIndex((i: number) => Math.min(i + 1, suggestions.length - 1))
             } else if (e.key === 'ArrowUp') {
               if (suggestions.length === 0) return
               e.preventDefault()
-              setActiveIndex((i) => Math.max(i - 1, 0))
+              setActiveIndex((i: number) => Math.max(i - 1, 0))
             } else if (e.key === 'Escape') {
               setDismissed(true)
             }
@@ -182,14 +182,14 @@ export function CommandBar({
         </md-icon-button>
         {showDropdown && (
           <div className="command-suggest no-drag" role="listbox" aria-label="命令建议">
-            {suggestions.map((s, i) => (
+            {suggestions.map((s: Suggestion, i: number) => (
               <button
                 key={s.key}
                 type="button"
                 role="option"
                 aria-selected={i === activeIndex}
                 className={`command-suggest-row${i === activeIndex ? ' is-active' : ''}${s.kind === 'plan' ? ' kd-plan-card' : ''}`}
-                onMouseDown={(e) => e.preventDefault()}
+                onMouseDown={(e: ReactMouseEvent) => e.preventDefault()}
                 onMouseEnter={() => setActiveIndex(i)}
                 onClick={() => selectSuggestion(s)}
               >
@@ -199,7 +199,7 @@ export function CommandBar({
                     <span className="command-suggest-main kd-plan-main">
                       <span className="kd-plan-summary">{s.plan.summary}</span>
                       <span className="kd-plan-steps">
-                        {s.plan.steps.map((step, si) => (
+                        {s.plan.steps.map((step: string, si: number) => (
                           <span key={si} className="kd-plan-step">{step}</span>
                         ))}
                       </span>

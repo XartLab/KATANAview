@@ -22,7 +22,7 @@ import {
   YAxis,
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
-import { generateDividends } from '@/lib/fundamentals-data'
+import { generateDividends, type DividendRecord } from '@/lib/fundamentals-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './dividends.module.css'
@@ -133,7 +133,7 @@ export function DividendsPanel({
             </tr>
           </thead>
           <tbody>
-            {historyDesc.map((r) => (
+            {historyDesc.map((r: DividendRecord) => (
               <tr key={r.year}>
                 <td>
                   <span className="cell-symbol md-typescale-label-medium">FY{String(r.year).slice(-2)}</span>

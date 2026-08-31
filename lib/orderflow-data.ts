@@ -2,7 +2,7 @@
 // 确定性种子生成，保证 SSR 与客户端首帧一致；跳动逻辑只在客户端 setInterval 内运行。
 
 import { mulberry32 } from './market-data'
-import type { FootprintBar, FootprintLevel, OrderBook } from '@katana/ofc'
+import type { FootprintBar, FootprintLevel, OrderBook } from '@/packages/ofc/src/types'
 
 export type TradePrint = {
   id: number

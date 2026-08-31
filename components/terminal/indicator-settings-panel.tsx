@@ -5,7 +5,7 @@
 // FieldSpec 参数表单（复用 settings-drawer.tsx 的 FieldSpecForm，issue #8 同款渲染）。
 // 纯 UI 组件：不知道 kd-feed / ChartEngineAdapter，只认 IndicatorInstanceConfig[] 的增删改。
 
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { FieldSpecForm } from './settings-drawer'
 import { INDICATOR_CATALOG, defaultParamsFor, getIndicatorDefinition } from '@/lib/indicators/catalog'
 
@@ -55,7 +55,7 @@ export function IndicatorSettingsPanel({
     <div>
       <div className="settings-drawer-title md-typescale-label-large">指标目录</div>
       <div className="indicator-catalog-add">
-        <select value={pickedId} onChange={(e) => setPickedId(e.target.value)} aria-label="选择指标">
+        <select value={pickedId} onChange={(e: ChangeEvent<HTMLSelectElement>) => setPickedId(e.target.value)} aria-label="选择指标">
           {INDICATOR_CATALOG.map((def) => (
             <option key={def.id} value={def.id}>
               {def.label}

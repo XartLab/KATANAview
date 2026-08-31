@@ -18,7 +18,6 @@ import time
 import urllib.request
 import zlib
 from pathlib import Path
-from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -112,9 +111,9 @@ def _fetch_binance(symbol: str, bars: int) -> pd.DataFrame:
     rows = []
     index = []
     for k in raw:
-        open_time_ms, o, h, l, c, v = k[0], k[1], k[2], k[3], k[4], k[5]
+        open_time_ms, o, h, low, c, v = k[0], k[1], k[2], k[3], k[4], k[5]
         index.append(pd.Timestamp(int(open_time_ms), unit="ms", tz="UTC"))
-        rows.append((float(o), float(h), float(l), float(c), float(v)))
+        rows.append((float(o), float(h), float(low), float(c), float(v)))
 
     df = pd.DataFrame(rows, columns=["Open", "High", "Low", "Close", "Volume"], index=pd.DatetimeIndex(index))
     df.index.name = None

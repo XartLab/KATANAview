@@ -64,7 +64,7 @@ export function EventCalendarPanel({ onClose }: { onClose?: () => void }) {
   const events = useMemo(() => generateEventCalendar(), [])
 
   const groups = useMemo(() => {
-    const filtered = filter === 'all' ? events : events.filter((e) => e.category === filter)
+    const filtered = filter === 'all' ? events : events.filter((e: CalendarEvent) => e.category === filter)
     return groupByDate(filtered)
   }, [events, filter])
 
@@ -93,7 +93,7 @@ export function EventCalendarPanel({ onClose }: { onClose?: () => void }) {
         {groups.length === 0 && (
           <div className={`${styles.empty} md-typescale-body-small`}>该分类下暂无事件。</div>
         )}
-        {groups.map((group) => {
+        {groups.map((group: DayGroup) => {
           const { md, weekday } = dateLabel(group.date)
           return (
             <section key={group.date} className={styles.dayGroup}>
@@ -102,7 +102,7 @@ export function EventCalendarPanel({ onClose }: { onClose?: () => void }) {
                 <span className={styles.dayWeek}>{weekday}</span>
               </header>
               <ul className={styles.eventList}>
-                {group.events.map((evt) => (
+                {group.events.map((evt: CalendarEvent) => (
                   <li key={evt.id} className={styles.eventRow}>
                     <span
                       className={`${styles.dot} ${styles[`dot_${evt.importance}`]}`}

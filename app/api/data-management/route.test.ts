@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET, POST } from './route'
 
+const testEnv = (globalThis as typeof globalThis & {
+  process?: { env: Record<string, string | undefined> }
+}).process?.env ?? {}
+
 const upstreamPaths = [
   '/api/data/status',
   '/api/regime/coverage',
@@ -18,21 +22,21 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   })
 }
-let fetchMock = vi.fn()
+type FetchMock = (input: URL | RequestInfo, init?: RequestInit) => Promise<Response>
+let fetchMock = vi.fn<FetchMock>()
 
 describe('/api/data-management', () => {
   beforeEach(() => {
-    delete process.env.KATANA_DATA_API_URL
-    delete process.env.KATANA_DATA_API_ALLOW_REMOTE
-    delete process.env.KATANA_DATA_API_BEARER_TOKEN
-    fetchMock = vi.fn()
+    delete testEnv.KATANA_DATA_API_URL
+    delete testEnv.KATANA_DATA_API_ALLOW_REMOTE
+    fetchMock = vi.fn<FetchMock>()
     vi.stubGlobal('fetch', fetchMock)
   })
 
   afterEach(() => {
-    delete process.env.KATANA_DATA_API_URL
-    delete process.env.KATANA_DATA_API_ALLOW_REMOTE
-    delete process.env.KATANA_DATA_API_BEARER_TOKEN
+    delete testEnv.KATANA_DATA_API_URL
+    delete testEnv.KATANA_DATA_API_ALLOW_REMOTE
+    delete testEnv.KATANA_DATA_API_BEARER_TOKEN
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
@@ -341,21 +345,21 @@ describe('/api/data-management', () => {
   })
 
   it('requires explicit HTTPS and a bearer credential for a remote upstream', async () => {
-    process.env.KATANA_DATA_API_URL = 'https://data-service.example'
-    process.env.KATANA_DATA_API_ALLOW_REMOTE = 'true'
+    testEnv.KATANA_DATA_API_URL = 'https://data-service.example'
+    testEnv.KATANA_DATA_API_ALLOW_REMOTE = 'true'
 
     const missingCredential = await GET(new Request('http://localhost/api/data-management?view=endpoints'))
     expect(missingCredential.status).toBe(503)
     expect(await missingCredential.json()).toEqual({ error: '数据服务配置无效' })
     expect(fetchMock).not.toHaveBeenCalled()
 
-    process.env.KATANA_DATA_API_URL = 'http://data-service.example'
-    process.env.KATANA_DATA_API_BEARER_TOKEN = 'remote-test-credential'
+    testEnv.KATANA_DATA_API_URL = 'http://data-service.example'
+    testEnv.KATANA_DATA_API_BEARER_TOKEN = 'remote-test-credential'
     const insecure = await GET(new Request('http://localhost/api/data-management?view=endpoints'))
     expect(insecure.status).toBe(503)
     expect(fetchMock).not.toHaveBeenCalled()
 
-    process.env.KATANA_DATA_API_URL = 'https://data-service.example'
+    testEnv.KATANA_DATA_API_URL = 'https://data-service.example'
     fetchMock.mockResolvedValue(jsonResponse({ endpoints: [{ url: 'https://api.tickflow.org' }] }))
     const authorized = await GET(new Request('http://localhost/api/data-management?view=endpoints'))
 
