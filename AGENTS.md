@@ -36,3 +36,13 @@
 - 模型输出只能作为带 provenance 的 hypothesis 或 review；未经人类接受，不得写成产品承诺或已确认决策。
 - 跨机器派发固定 base SHA、owned paths、权限和验收；每个 worker 使用独立 worktree/branch 并返回验证回执。
 - 不提交 TradingView 受许可限制的 vendor bundle。
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
