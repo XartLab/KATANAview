@@ -47,15 +47,32 @@ class FakeWebSocket {
 let container: HTMLDivElement
 let root: Root
 let latestState: BinanceL2State | null
-
 function Probe({ symbol }: { symbol: string }) {
   latestState = useBinanceL2(symbol)
   return <span data-testid="l2-status">{latestState.status}</span>
 }
 
+const quoteTicker = {
+  symbol: 'BTCUSDT',
+  lastPrice: '64000.10',
+  priceChange: '-100.10',
+  openPrice: '64100.20',
+  highPrice: '65000.00',
+  lowPrice: '63000.00',
+  volume: '1234.5',
+}
+
+function publicQuoteResponse(): Response {
+  return new Response(JSON.stringify(quoteTicker), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('WebSocket', FakeWebSocket)
+  vi.stubGlobal('fetch', vi.fn(async () => publicQuoteResponse()))
   FakeWebSocket.instances = []
   latestState = null
   container = document.createElement('div')
@@ -173,17 +190,35 @@ describe('Binance L2 connection lifecycle', () => {
 })
 
 describe('SourceStatusBar Binance badge', () => {
-  it('uses the shared real-L2 source, status, and lastUpdated fields', async () => {
+  it('shows independent Binance quote status and real-L2 status with a quote price', async () => {
     await act(async () => root.render(<SourceStatusBar caseId="crypto" symbol="BTC-USDT" />))
     expect(container.textContent).toContain('SOURCE BINANCE USDS-M')
     expect(container.textContent).toContain('QUALITY EMPTY')
     expect(container.textContent).toContain('REAL L2 EMPTY')
-    expect(container.textContent).toContain('LAST UPDATED —')
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(container.textContent).toContain('BINANCE QUOTE LIVE')
+    expect(container.textContent).toContain('PRICE 64,000.10')
+    expect(container.textContent).toContain('REAL L2 EMPTY')
 
     const socket = FakeWebSocket.instances[0]
     await act(async () => socket.message({ s: 'BTCUSDT', b: [['100', '2']], a: [['101', '3']] }))
     expect(container.textContent).toContain('QUALITY LIVE')
+    expect(container.textContent).toContain('BINANCE QUOTE LIVE')
     expect(container.textContent).toContain('REAL L2 LIVE')
     expect(container.textContent).not.toContain('SIM · FIXTURE')
+  })
+
+  it('shows quote ERROR without replacing the quote with fixture data', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 503 })))
+    await act(async () => root.render(<SourceStatusBar caseId="crypto" symbol="BTC-USDT" />))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(container.textContent).toContain('BINANCE QUOTE ERROR')
+    expect(container.textContent).toContain('PRICE —')
+    expect(container.textContent).toContain('REAL L2 EMPTY')
   })
 })
