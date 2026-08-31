@@ -10,8 +10,12 @@
 export type RendererDebugStats = {
   /** 当前画布内绘制的对象数（bar/cell/bubble 等，用于判断是否累积泄漏） */
   objectCount: number
-  /** 上一帧绘制耗时（ms） */
+  /** 上一帧绘制耗时（ms）；保留此字段以兼容既有调试面板和宿主遥测。 */
   lastDrawMs: number
+  /** CPU wall-clock time for the renderer's latest draw (ms); lastDrawMs remains the compatibility alias. */
+  cpuTimeMs?: number
+  /** Asynchronously resolved GPU pass time (ms), or null when timestamp queries are unavailable. */
+  gpuTimeMs?: number | null
   /** 因节流/帧预算超限而跳过的帧数（累计） */
   droppedFrames: number
   /** 内存占用提示（字节，来源如 performance.memory.usedJSHeapSize，不支持时为 null） */
