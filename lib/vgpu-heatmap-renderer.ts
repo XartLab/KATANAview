@@ -214,7 +214,11 @@ export class VgpuHeatmapRenderer {
         for (const column of dirty) {
           const start = column * CELLS_PER_COLUMN * 4
           const end = start + CELLS_PER_COLUMN * 4
-          this.levels.write(this.packed.subarray(start, end), start * Float32Array.BYTES_PER_ELEMENT)
+          // vgpu's public facade omits the offset overload; the RingStorageBuffer
+          // implementation supports queue.writeBuffer-style byte offsets.
+          ;(this.levels as StorageBuffer & {
+            write(data: BufferSource, offset: number): void
+          }).write(this.packed.subarray(start, end), start * Float32Array.BYTES_PER_ELEMENT)
         }
       }
       this.uploadedVersion = options.dataVersion
@@ -226,7 +230,9 @@ export class VgpuHeatmapRenderer {
       columns: HEATMAP_COLUMNS,
       rows: HEATMAP_ROWS,
       visibleColumns: Math.max(1, Math.min(HEATMAP_COLUMNS, options.visibleColumns)),
+      newestColumn: Math.max(0, Math.min(HEATMAP_COLUMNS - 1, options.newestColumn)),
       chartRatio: Math.max(0, Math.min(1, options.chartRatio)),
+      columnDecay: Math.max(0, Math.min(1, options.columnDecay)),
       alphaMin: options.alphaMin,
       alphaMax: options.alphaMax,
       intensityMode: options.intensityMode === 'max' ? 1 : 0,
