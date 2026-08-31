@@ -37,9 +37,14 @@ import {
   IntensityScaler,
   addLevel,
   intensityToAlpha,
+  type HeatColumn,
   type IntensityMode,
 } from '@/lib/heatmap-ring-buffer'
-import { VgpuHeatmapRenderer, type VgpuHeatLevel } from '@/lib/vgpu-heatmap-renderer'
+import {
+  VgpuHeatmapRenderer,
+  type VgpuHeatLevel,
+  type VgpuHeatmapPalette,
+} from '@/lib/vgpu-heatmap-renderer'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -166,9 +171,13 @@ function readColors(palette: LhmPalette): HeatmapColors {
   const s = getComputedStyle(document.documentElement)
   const get = (v: string) => s.getPropertyValue(v).trim()
   const pv = paletteVars(palette)
+  const bidValue = get(pv.bid)
+  const askValue = get(pv.ask)
+  const fallbackBid = palette === 'mono' ? get('--kd-status') : get('--term-up')
+  const fallbackAsk = palette === 'mono' ? get('--kd-status') : get('--term-down')
   return {
-    bid: get(pv.bid) || pv.bidFb,
-    ask: get(pv.ask) || pv.askFb,
+    bid: bidValue && !bidValue.includes('var(') ? bidValue : fallbackBid || pv.bidFb,
+    ask: askValue && !askValue.includes('var(') ? askValue : fallbackAsk || pv.askFb,
     price: get('--md-sys-color-on-surface') || '#e0d6c8',
     grid: get('--md-sys-color-outline-variant') || '#3a342a',
     bg: get('--md-sys-color-surface') || '#16120e',
@@ -177,6 +186,39 @@ function readColors(palette: LhmPalette): HeatmapColors {
   }
 }
 
+function colorToRgb(value: string, fallback: readonly [number, number, number]): [number, number, number] {
+  const hex = /^#([0-9a-f]{6})$/i.exec(value)
+  if (hex) {
+    const n = Number.parseInt(hex[1], 16)
+    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+  }
+  const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(value)
+  if (!rgb) return [fallback[0], fallback[1], fallback[2]]
+  return [
+    Number.parseFloat(rgb[1]) / 255,
+    Number.parseFloat(rgb[2]) / 255,
+    Number.parseFloat(rgb[3]) / 255,
+  ]
+}
+
+function gpuPalette(colors: HeatmapColors): VgpuHeatmapPalette {
+  return {
+    bid: colorToRgb(colors.bid, [0.3, 0.8, 0.5]),
+    ask: colorToRgb(colors.ask, [0.9, 0.2, 0.3]),
+    bg: colorToRgb(colors.bg, [0.025, 0.03, 0.04]),
+  }
+}
+
+type HeatmapHover = {
+  x: number
+  y: number
+  price: number
+  bid: number
+  ask: number
+  ts: number
+}
+
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }: Props) {
@@ -184,6 +226,10 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   const gpuCanvasRef = useRef<HTMLCanvasElement>(null)
   const gpuRendererRef = useRef<VgpuHeatmapRenderer | null>(null)
   const gpuReadyRef = useRef(false)
+  const gpuDataVersionRef = useRef(1)
+  const gpuFullUploadRef = useRef(true)
+  const gpuNewestRef = useRef<HeatColumn | null>(null)
+  const gpuColumnSlotsRef = useRef(new WeakMap<HeatColumn, number>())
   const wrapRef = useRef<HTMLDivElement>(null)
   const bufferRef = useRef<HeatmapRingBuffer | null>(null)
   const scalerRef = useRef<IntensityScaler | null>(null)
@@ -196,7 +242,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   const cfgRef = useRef(cfg)
   cfgRef.current = cfg
 
-  const [crosshairPrice, setCrosshairPrice] = useState<number | null>(null)
+  const [crosshair, setCrosshair] = useState<HeatmapHover | null>(null)
   const [stats, setStats] = useState({
     bidVol: 0,
     askVol: 0,
@@ -205,6 +251,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   })
   const [feedStatus, setFeedStatus] = useState<FeedStatus | null>(null)
   const [elapsedTicks, setElapsedTicks] = useState(0)
+  const [overlaySize, setOverlaySize] = useState({ w: 0, h: 0 })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -264,6 +311,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const buf = bufferRef.current
     if (buf && buf.capacity !== cfg.capacity) {
       buf.setCapacity(cfg.capacity)
+      gpuDataVersionRef.current += 1
+      gpuFullUploadRef.current = true
+      gpuNewestRef.current = null
       setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
     }
   }, [cfg.capacity])
@@ -282,6 +332,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const col = buf.push(Date.now(), quote.price)
     for (const [p, q] of seeded.bids) addLevel(col, p, q, 0)
     for (const [p, q] of seeded.asks) addLevel(col, p, 0, q)
+    gpuDataVersionRef.current += 1
+    gpuFullUploadRef.current = true
+    gpuNewestRef.current = col
     setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote.symbol, isLive, quote.price])
@@ -298,6 +351,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     for (const [p, q] of liveL2.asks) addLevel(col, Math.round(p / tick) * tick, 0, q)
     let bidVol = 0, askVol = 0
     col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+    gpuDataVersionRef.current += 1
     setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLive, liveL2])
@@ -318,6 +372,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       let bidVol = 0, askVol = 0
       col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
       setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+      gpuDataVersionRef.current += 1
       setElapsedTicks((n) => n + 1)
     })
     return unsub
@@ -337,230 +392,131 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     if (!ctx) return
 
     const { w: W, h: H, dpr } = sizeRef.current
-    if (W === 0 || H === 0) { animFrameRef.current = requestAnimationFrame(render); return }
-    // 每帧重置变换矩阵，避免 scale 累积；按 dpr 缩放到 CSS 像素坐标系
+    if (W === 0 || H === 0) {
+      animFrameRef.current = requestAnimationFrame(render)
+      return
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.globalAlpha = 1
 
     const cfg = cfgRef.current
     const t = INTERACTION_TOKENS
     const colors = readColors(cfg.palette)
-    const chartW = W - PRICE_AXIS_W
+    const chartW = Math.max(0, W - PRICE_AXIS_W)
     const chartH = H
+    const rowH = chartH / TICK_COUNT
+    const buf = bufferRef.current
 
     ctx.fillStyle = colors.bg
     ctx.fillRect(0, 0, W, H)
-
-    const buf = bufferRef.current
-    if (!buf || buf.size === 0) { animFrameRef.current = requestAnimationFrame(render); return }
+    if (!buf || buf.size === 0 || chartW <= 0) {
+      animFrameRef.current = requestAnimationFrame(render)
+      return
+    }
 
     const price = priceRef.current
     const tick = tickRef.current
     const halfTicks = Math.floor(TICK_COUNT / 2)
     const priceHi = Math.round((price + halfTicks * tick) / tick) * tick
     const priceLo = priceHi - TICK_COUNT * tick
-
-    if (gpuReadyRef.current) {
-      const cells: VgpuHeatLevel[] = []
-      let maxBid = 0
-      let maxAsk = 0
-      const visibleCols = Math.min(buf.size, 256)
-      const startIdx = buf.size - visibleCols
-      for (let ci = startIdx; ci < buf.size; ci++) {
-        const col = buf.at(ci)
-        if (!col) continue
-        const x = ci - startIdx
-        col.levels.forEach(({ bid, ask }, p) => {
-          if (p < priceLo || p > priceHi) return
-          const row = Math.floor((priceHi - p) / tick)
-          cells.push([x, row, bid, ask])
-          maxBid = Math.max(maxBid, bid)
-          maxAsk = Math.max(maxAsk, ask)
-        })
-      }
-      gpuRendererRef.current?.render(cells, maxBid, maxAsk)
-      animFrameRef.current = requestAnimationFrame(render)
-      return
-    }
-    const rowH = chartH / TICK_COUNT
-
-    // 自适应强度基准（issue #14）：滚动窗口分位数/最大值，替代全窗口全价位绝对 max——
-    // 单面大墙自己钳到 1，不再把其余列全部压黑；全零窗口 → 基准 0 → 跳过绘制（不除零）
     const scaler = ensureScaler()
     const scaleBase = scaler.scale(buf, cfg.intensityMode, t.colorIntensity.heatmapIntensityPercentile)
-    if (scaleBase <= 0) { animFrameRef.current = requestAnimationFrame(render); return }
-
     const colWidth = cfg.colWidth
-    const alphaMin = t.colorIntensity.heatmapAlphaMin
-    const size = buf.size
-    const newestIdx = size - 1
+    const visibleCols = Math.min(buf.size, Math.min(256, Math.floor(chartW / colWidth)))
+    const startIdx = buf.size - visibleCols
+    const newest = buf.newest()
+    const cells: VgpuHeatLevel[] = []
+    const dirtySlots = new Set<number>()
+    const usedSlots = new Set<number>()
+    let maxBid = 0
+    let maxAsk = 0
 
-    // draw columns right-to-left (newest = rightmost)
-    const visibleCols = Math.min(size, Math.floor(chartW / colWidth))
-    const startIdx = size - visibleCols
-
-    for (let ci = startIdx; ci < size; ci++) {
+    for (let ci = startIdx; ci < buf.size; ci += 1) {
       const col = buf.at(ci)
       if (!col) continue
-      const x = chartW - (size - ci) * colWidth
-      // 列衰减：每老一列 alpha 乘一次 decay（1=不衰减），历史渐隐但不失读
-      const decayMul = cfg.columnDecay >= 1 ? 1 : Math.pow(cfg.columnDecay, newestIdx - ci)
+      let slot = gpuColumnSlotsRef.current.get(col)
+      if (slot === undefined || usedSlots.has(slot)) {
+        slot = 0
+        while (slot < 256 && usedSlots.has(slot)) slot += 1
+        if (slot >= 256) {
+          const oldest = buf.at(startIdx)
+          slot = oldest ? gpuColumnSlotsRef.current.get(oldest) ?? 0 : 0
+          if (oldest) gpuColumnSlotsRef.current.delete(oldest)
+        }
+        gpuColumnSlotsRef.current.set(col, slot)
+        dirtySlots.add(slot)
+      }
+      usedSlots.add(slot)
+      if (newest === col && gpuNewestRef.current !== col) dirtySlots.add(slot)
 
       col.levels.forEach(({ bid, ask }, p) => {
         if (p < priceLo || p > priceHi) return
         const row = Math.floor((priceHi - p) / tick)
-        const y = row * rowH
-
-        if (bid > 0) {
-          const intensity = scaler.normalize(bid, scaleBase)
-          const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
-          if (alpha > 0.004) {
-            ctx.globalAlpha = alpha
-            ctx.fillStyle = colors.bid
-            ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
-            // large order bubble
-            if (intensity > BLOCK_RATIO) {
-              const r = Math.min(rowH * 0.45, colWidth * 0.9)
-              ctx.globalAlpha = t.colorIntensity.bubbleStrokeAlpha * decayMul
-              ctx.beginPath()
-              ctx.arc(x + colWidth / 2, y + rowH / 2, r, 0, Math.PI * 2)
-              ctx.fill()
-            }
-          }
-        }
-
-        if (ask > 0) {
-          const intensity = scaler.normalize(ask, scaleBase)
-          const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
-          if (alpha > 0.004) {
-            ctx.globalAlpha = alpha
-            ctx.fillStyle = colors.ask
-            ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
-            if (intensity > BLOCK_RATIO) {
-              const r = Math.min(rowH * 0.45, colWidth * 0.9)
-              ctx.globalAlpha = t.colorIntensity.bubbleStrokeAlpha * decayMul
-              ctx.beginPath()
-              ctx.arc(x + colWidth / 2, y + rowH / 2, r, 0, Math.PI * 2)
-              ctx.fill()
-            }
-          }
-        }
+        if (row < 0 || row >= TICK_COUNT) return
+        cells.push([slot, row, bid, ask])
+        maxBid = Math.max(maxBid, bid)
+        maxAsk = Math.max(maxAsk, ask)
       })
     }
-    ctx.globalAlpha = 1
+    gpuNewestRef.current = newest
 
-    // last-price line (current price, labeled)
-    const lastRow = Math.floor((priceHi - price) / tick)
-    const lastY = lastRow * rowH + rowH / 2
-    ctx.strokeStyle = colors.crosshair
-    ctx.lineWidth = 1
-    ctx.setLineDash([3, 3])
-    ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(chartW, lastY); ctx.stroke()
-    ctx.setLineDash([])
-
-    // y price axis
-    ctx.fillStyle = colors.grid
-    ctx.fillRect(chartW, 0, 1, chartH)
-
-    ctx.font = `10px "Roboto Mono", monospace`
-    ctx.fillStyle = colors.text
-    ctx.textAlign = 'left'
-    const labelEvery = Math.max(1, Math.round(8 / rowH))
-    for (let r = 0; r <= TICK_COUNT; r += labelEvery) {
-      const p = priceHi - r * tick
-      const y = r * rowH
-      ctx.fillStyle = colors.grid
-      ctx.fillRect(chartW, y, 4, 1)
-      ctx.fillStyle = colors.text
-      ctx.fillText(fmtPrice(p), chartW + 6, y + 4)
-    }
-
-    // x time axis (replay time, newest = rightmost) — a handful of gridline labels
-    const xLabelEvery = Math.max(1, Math.floor(visibleCols / 4))
-    ctx.textAlign = 'center'
-    for (let ci = startIdx; ci < size; ci += xLabelEvery) {
-      const col = buf.at(ci)
-      if (!col) continue
-      const x = chartW - (size - ci) * colWidth
-      const d = new Date(col.ts)
-      const label = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
-      ctx.fillStyle = colors.grid
-      ctx.fillRect(x, chartH - 14, 1, 14)
-      ctx.fillStyle = colors.text
-      ctx.fillText(label, x, chartH - 2)
-    }
-
-    // bid/ask wall markers — strongest resting level per side in the newest column
-    // （issue #14 wall marker 占位：识别逻辑=每侧 max 挂单，样式复用文本标签，后续可升级）
-    const newestCol = buf.newest()
-    if (newestCol) {
-      let bestBidP = 0, bestBidQ = 0, bestAskP = 0, bestAskQ = 0
-      newestCol.levels.forEach(({ bid, ask }, p) => {
-        if (bid > bestBidQ) { bestBidQ = bid; bestBidP = p }
-        if (ask > bestAskQ) { bestAskQ = ask; bestAskP = p }
+    if (gpuReadyRef.current) {
+      gpuRendererRef.current?.render(cells, maxBid, maxAsk, {
+        visibleColumns: visibleCols,
+        newestColumn: newest ? gpuColumnSlotsRef.current.get(newest) ?? 0 : 0,
+        chartRatio: W > 0 ? chartW / W : 1,
+        columnDecay: cfg.columnDecay,
+        alphaMin: t.colorIntensity.heatmapAlphaMin,
+        alphaMax: cfg.intensity,
+        intensityMode: cfg.intensityMode,
+        intensityBase: scaleBase,
+        palette: gpuPalette(colors),
+        dataVersion: gpuDataVersionRef.current,
+        dirtyColumns: [...dirtySlots],
+        fullUpload: gpuFullUploadRef.current,
       })
-      const wallX = chartW - colWidth * 2
-      ctx.font = `10px "Roboto Mono", monospace`
-      if (bestBidQ > 0 && bestBidP >= priceLo && bestBidP <= priceHi) {
-        const row = Math.floor((priceHi - bestBidP) / tick)
-        const y = row * rowH + rowH / 2
-        ctx.textAlign = 'right'
-        ctx.fillStyle = colors.bid
-        ctx.fillText(`买墙 ${Math.round(bestBidQ)}`, wallX, y + 3)
-      }
-      if (bestAskQ > 0 && bestAskP >= priceLo && bestAskP <= priceHi) {
-        const row = Math.floor((priceHi - bestAskP) / tick)
-        const y = row * rowH + rowH / 2
-        ctx.textAlign = 'right'
-        ctx.fillStyle = colors.ask
-        ctx.fillText(`卖墙 ${Math.round(bestAskQ)}`, wallX, y - 5)
-      }
+      gpuFullUploadRef.current = false
+      animFrameRef.current = requestAnimationFrame(render)
+      return
     }
 
-    // current price label
-    ctx.fillStyle = colors.crosshair
-    ctx.fillRect(chartW, lastY - 8, PRICE_AXIS_W, 16)
-    ctx.fillStyle = colors.bg
-    ctx.textAlign = 'center'
-    ctx.fillText(fmtPrice(price), chartW + PRICE_AXIS_W / 2, lastY + 3.5)
-
-    // crosshair price label
-    if (crosshairPrice !== null) {
-      const cpRow = Math.floor((priceHi - crosshairPrice) / tick)
-      const cpY = cpRow * rowH
-      ctx.strokeStyle = colors.crosshair
-      ctx.globalAlpha = 0.5
-      ctx.lineWidth = 0.5
-      ctx.setLineDash([2, 4])
-      ctx.beginPath(); ctx.moveTo(0, cpY); ctx.lineTo(chartW, cpY); ctx.stroke()
-      ctx.setLineDash([])
-      ctx.globalAlpha = 1
-    }
-
-    // liquidity intensity legend (低→高 gradient bar, bottom-left of chart)
-    // 分段小矩形 + globalAlpha 渐变：不做 hex 拼接，色带值可以是任意 CSS 颜色格式
-    const legendW = 90, legendH = 8, legendX = 6, legendY = chartH - 20
-    const steps = 24
-    const stepW = legendW / steps
-    ctx.fillStyle = colors.bid
-    for (let s = 0; s < steps; s++) {
-      const frac = s / (steps - 1)
-      ctx.globalAlpha = intensityToAlpha(Math.max(frac, 0.001), alphaMin, cfg.intensity)
-      ctx.fillRect(legendX + stepW * s, legendY, stepW + 0.5, legendH)
+    if (scaleBase > 0) {
+      const alphaMin = t.colorIntensity.heatmapAlphaMin
+      const newestIdx = buf.size - 1
+      for (let ci = startIdx; ci < buf.size; ci += 1) {
+        const col = buf.at(ci)
+        if (!col) continue
+        const x = chartW - (buf.size - ci) * colWidth
+        const decayMul = cfg.columnDecay >= 1 ? 1 : Math.pow(cfg.columnDecay, newestIdx - ci)
+        col.levels.forEach(({ bid, ask }, p) => {
+          if (p < priceLo || p > priceHi) return
+          const row = Math.floor((priceHi - p) / tick)
+          if (row < 0 || row >= TICK_COUNT) return
+          const y = row * rowH
+          if (bid > 0) {
+            const intensity = scaler.normalize(bid, scaleBase)
+            const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
+            if (alpha > 0.004) {
+              ctx.globalAlpha = alpha
+              ctx.fillStyle = colors.bid
+              ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
+            }
+          }
+          if (ask > 0) {
+            const intensity = scaler.normalize(ask, scaleBase)
+            const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
+            if (alpha > 0.004) {
+              ctx.globalAlpha = alpha
+              ctx.fillStyle = colors.ask
+              ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
+            }
+          }
+        })
+      }
     }
     ctx.globalAlpha = 1
-    ctx.strokeStyle = colors.grid
-    ctx.lineWidth = 1
-    ctx.strokeRect(legendX, legendY, legendW, legendH)
-    ctx.font = `9px "Roboto Mono", monospace`
-    ctx.fillStyle = colors.text
-    ctx.textAlign = 'left'
-    ctx.fillText('低', legendX, legendY - 3)
-    ctx.textAlign = 'right'
-    ctx.fillText('高', legendX + legendW, legendY - 3)
-
     animFrameRef.current = requestAnimationFrame(render)
-  }, [crosshairPrice])
+  }, [])
 
   // Keep canvas backing store in sync with its container size (DPR-aware)
   useEffect(() => {
@@ -578,6 +534,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       canvas.style.width = `${w}px`
       canvas.style.height = `${h}px`
       sizeRef.current = { w, h, dpr }
+      setOverlaySize((previous) => previous.w === w && previous.h === h ? previous : { w, h })
     }
 
     sync()
@@ -590,24 +547,86 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     animFrameRef.current = requestAnimationFrame(render)
     return () => cancelAnimationFrame(animFrameRef.current)
   }, [render])
-
-  // Crosshair on mousemove
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const rect = canvas.getBoundingClientRect()
-    const chartH = rect.height
-    const ry = e.clientY - rect.top
+  // Crosshair and tooltip are DOM overlay annotations, never canvas pixels.
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const wrap = wrapRef.current
+    const buf = bufferRef.current
+    if (!wrap || !buf || buf.size === 0) return
+    const rect = wrap.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const chartW = rect.width - PRICE_AXIS_W
+    if (x < 0 || y < 0 || x >= chartW || y >= rect.height) {
+      setCrosshair(null)
+      return
+    }
     const tick = tickRef.current
     const price = priceRef.current
     const priceHi = Math.round((price + (TICK_COUNT / 2) * tick) / tick) * tick
-    const row = Math.floor(ry / (chartH / TICK_COUNT))
-    setCrosshairPrice(priceHi - row * tick)
+    const row = Math.min(TICK_COUNT - 1, Math.max(0, Math.floor(y / (rect.height / TICK_COUNT))))
+    const colWidth = cfgRef.current.colWidth
+    const visibleCols = Math.min(buf.size, Math.floor(chartW / colWidth))
+    const ci = buf.size - visibleCols + Math.min(visibleCols - 1, Math.max(0, Math.floor(x / colWidth)))
+    const col = buf.at(ci)
+    const hoverPrice = priceHi - row * tick
+    const level = col?.levels.get(hoverPrice)
+    setCrosshair({
+      x,
+      y,
+      price: hoverPrice,
+      bid: level?.bid ?? 0,
+      ask: level?.ask ?? 0,
+      ts: col?.ts ?? Date.now(),
+    })
   }, [])
 
   const imbalance = stats.bidVol + stats.askVol > 0
     ? Math.round((stats.bidVol / (stats.bidVol + stats.askVol)) * 100)
     : 50
+  const overlayChartW = Math.max(0, overlaySize.w - PRICE_AXIS_W)
+  const overlayRowH = overlaySize.h / TICK_COUNT
+  const overlayTickSize = tickRef.current
+  const overlayPrice = priceRef.current
+  const overlayPriceHi = Math.round((overlayPrice + (TICK_COUNT / 2) * overlayTickSize) / overlayTickSize) * overlayTickSize
+  const overlayBuffer = bufferRef.current
+  const overlayVisibleCols = overlayBuffer
+    ? Math.min(overlayBuffer.size, Math.max(1, Math.floor(overlayChartW / cfg.colWidth)))
+    : 0
+  const overlayStartIdx = overlayBuffer ? overlayBuffer.size - overlayVisibleCols : 0
+  const axisLabelEvery = Math.max(1, Math.round(8 / Math.max(1, overlayRowH)))
+  const priceLabels = Array.from({ length: Math.floor(TICK_COUNT / axisLabelEvery) + 1 }, (_, index) => {
+    const row = index * axisLabelEvery
+    return { row, price: overlayPriceHi - row * overlayTickSize }
+  })
+  const timeLabels = overlayBuffer
+    ? Array.from({ length: 4 }, (_, index) => {
+      const ci = Math.min(overlayBuffer.size - 1, overlayStartIdx + Math.floor((overlayVisibleCols - 1) * index / 3))
+      const col = overlayBuffer.at(ci)
+      if (!col) return null
+      const d = new Date(col.ts)
+      return {
+        x: overlayChartW - (overlayBuffer.size - ci) * cfg.colWidth,
+        label: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`,
+      }
+    }).filter((label): label is { x: number; label: string } => label !== null)
+    : []
+  const newestColumn = overlayBuffer?.newest()
+  let bestBidPrice = 0
+  let bestBidQuantity = 0
+  let bestAskPrice = 0
+  let bestAskQuantity = 0
+  newestColumn?.levels.forEach(({ bid, ask }, price) => {
+    if (bid > bestBidQuantity) {
+      bestBidQuantity = bid
+      bestBidPrice = price
+    }
+    if (ask > bestAskQuantity) {
+      bestAskQuantity = ask
+      bestAskPrice = price
+    }
+  })
+  const lastRow = Math.floor((overlayPriceHi - overlayPrice) / overlayTickSize)
+  const lastY = lastRow * overlayRowH + overlayRowH / 2
 
   return (
     <PanelShell
@@ -682,10 +701,65 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
           <canvas
             ref={canvasRef}
             className="lhm-canvas"
-            onMouseMove={handleMouseMove}
-            onMouseLeave={() => setCrosshairPrice(null)}
-            aria-label="流动性热力图画布"
+            aria-label="流动性热力图 2D 画布（GPU fallback）"
           />
+          <div
+            className="lhm-overlay"
+            onMouseMove={handleMouseMove}
+            onMouseLeave={() => setCrosshair(null)}
+            aria-label="流动性热力图标注层"
+          >
+            <div className="lhm-price-axis">
+              {priceLabels.map(({ row, price }) => (
+                <span key={row} style={{ top: row * overlayRowH }}>
+                  <i />
+                  {fmtPrice(price)}
+                </span>
+              ))}
+              <strong style={{ top: lastY - 8 }}>{fmtPrice(overlayPrice)}</strong>
+            </div>
+            <div className="lhm-time-axis">
+              {timeLabels.map(({ x, label }) => (
+                <span key={`${x}-${label}`} style={{ left: x }}>{label}</span>
+              ))}
+            </div>
+            <div className="lhm-last-price-line" style={{ top: lastY, width: overlayChartW }} />
+            {bestBidQuantity > 0 && bestBidPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestBidPrice <= overlayPriceHi && (
+              <span
+                className="lhm-wall-marker lhm-wall-bid"
+                style={{ left: Math.max(4, overlayChartW - cfg.colWidth * 2), top: (overlayPriceHi - bestBidPrice) / overlayTickSize * overlayRowH }}
+              >
+                买墙 {Math.round(bestBidQuantity)}
+              </span>
+            )}
+            {bestAskQuantity > 0 && bestAskPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestAskPrice <= overlayPriceHi && (
+              <span
+                className="lhm-wall-marker lhm-wall-ask"
+                style={{ left: Math.max(4, overlayChartW - cfg.colWidth * 2), top: (overlayPriceHi - bestAskPrice) / overlayTickSize * overlayRowH }}
+              >
+                卖墙 {Math.round(bestAskQuantity)}
+              </span>
+            )}
+            <div className="lhm-legend" aria-label="流动性密度图例">
+              <span>低</span><i /><span>高</span>
+            </div>
+            {crosshair && (
+              <>
+                <div className="lhm-crosshair-line" style={{ top: crosshair.y, width: overlayChartW }} />
+                <strong className="lhm-crosshair-price" style={{ top: crosshair.y - 8 }}>
+                  {fmtPrice(crosshair.price)}
+                </strong>
+                <div
+                  className="lhm-tooltip"
+                  style={{ left: Math.min(Math.max(4, crosshair.x + 10), Math.max(4, overlayChartW - 150)), top: Math.min(Math.max(4, crosshair.y + 10), Math.max(4, overlaySize.h - 54)) }}
+                >
+                  <b>{fmtPrice(crosshair.price)}</b>
+                  <span>Bid {Math.round(crosshair.bid)} · Ask {Math.round(crosshair.ask)}</span>
+                  <time>{new Date(crosshair.ts).toLocaleTimeString()}</time>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </PanelShell>

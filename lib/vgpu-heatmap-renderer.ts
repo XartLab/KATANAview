@@ -2,9 +2,10 @@
 
 import { draw, init, storage, surface, type Draw, type Gpu, type Surface, type StorageBuffer } from 'vgpu'
 
-const MAX_LEVELS = 8192
 const HEATMAP_COLUMNS = 256
 const HEATMAP_ROWS = 60
+const CELLS_PER_COLUMN = HEATMAP_ROWS
+const MAX_CELLS = HEATMAP_COLUMNS * HEATMAP_ROWS
 
 const HEATMAP_SHADER = /* wgsl */ `
 struct Params {
@@ -12,14 +13,31 @@ struct Params {
   maxAsk: f32,
   columns: f32,
   rows: f32,
+  visibleColumns: f32,
+  newestColumn: f32,
+  chartRatio: f32,
+  columnDecay: f32,
+  alphaMin: f32,
+  alphaMax: f32,
+  intensityMode: f32,
+  intensityBase: f32,
+  bidR: f32,
+  bidG: f32,
+  bidB: f32,
+  askR: f32,
+  askG: f32,
+  askB: f32,
+  bgR: f32,
+  bgG: f32,
+  bgB: f32,
 }
 
 struct VertexOut {
   @builtin(position) position: vec4f,
   @location(0) bid: f32,
   @location(1) ask: f32,
+  @location(2) columnDistance: f32,
 }
-
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> levels: array<vec4f>;
 
@@ -28,42 +46,106 @@ struct VertexOut {
   @builtin(instance_index) instanceIndex: u32,
 ) -> VertexOut {
   let level = levels[instanceIndex];
-  let cellMin = vec2f(level.x / params.columns, level.y / params.rows);
-  let cellMax = cellMin + vec2f(1.0 / params.columns, 1.0 / params.rows);
+  let slot = u32(level.x);
+  let newest = u32(max(params.newestColumn, 0.0));
+  let capacity = u32(params.columns);
+  let distance = (newest + capacity - slot) % capacity;
+  let visible = distance < u32(params.visibleColumns);
+  let logicalColumn = params.visibleColumns - 1.0 - f32(distance);
+  let cellMin = vec2f(logicalColumn / max(params.visibleColumns, 1.0) * params.chartRatio, level.y / params.rows);
+  let cellMax = cellMin + vec2f(params.chartRatio / max(params.visibleColumns, 1.0), 1.0 / params.rows);
   let corners = array<vec2f, 6>(
     vec2f(cellMin.x, cellMin.y), vec2f(cellMax.x, cellMin.y), vec2f(cellMin.x, cellMax.y),
     vec2f(cellMin.x, cellMax.y), vec2f(cellMax.x, cellMin.y), vec2f(cellMax.x, cellMax.y),
   );
   let uv = corners[vertexIndex];
   var out: VertexOut;
-  out.position = vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
-  out.bid = level.z;
-  out.ask = level.w;
+  out.position = select(
+    vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0),
+    vec4f(-2.0, -2.0, -2.0, 1.0),
+    visible,
+  );
+  out.bid = select(0.0, level.z, visible);
+  out.ask = select(0.0, level.w, visible);
+  out.columnDistance = f32(distance);
   return out;
 }
 
 @fragment fn fs_main(input: VertexOut) -> @location(0) vec4f {
-  let bid = clamp(input.bid / max(params.maxBid, 0.0001), 0.0, 1.0);
-  let ask = clamp(input.ask / max(params.maxAsk, 0.0001), 0.0, 1.0);
-  let base = vec3f(0.025, 0.03, 0.04);
-  let bidColor = vec3f(0.08, 0.72, 0.48);
-  let askColor = vec3f(0.86, 0.2, 0.28);
-  let side = select(bidColor, askColor, ask > bid);
-  let intensity = max(bid, ask);
-  return vec4f(mix(base, side, intensity), 1.0);
+  let bidScale = select(params.intensityBase, params.maxBid, params.intensityMode > 0.5);
+  let askScale = select(params.intensityBase, params.maxAsk, params.intensityMode > 0.5);
+  let bid = clamp(input.bid / max(bidScale, 0.0001), 0.0, 1.0);
+  let ask = clamp(input.ask / max(askScale, 0.0001), 0.0, 1.0);
+  let bidIntensity = sqrt(bid);
+  let askIntensity = sqrt(ask);
+  let intensity = max(bidIntensity, askIntensity);
+  let alpha = select(0.0, params.alphaMin + intensity * (params.alphaMax - params.alphaMin), intensity > 0.0);
+  let fade = pow(clamp(params.columnDecay, 0.0, 1.0), input.columnDistance);
+  let side = select(
+    vec3f(params.bidR, params.bidG, params.bidB),
+    vec3f(params.askR, params.askG, params.askB),
+    askIntensity > bidIntensity,
+  );
+  let base = vec3f(params.bgR, params.bgG, params.bgB);
+  return vec4f(mix(base, side, clamp(alpha * fade, 0.0, 1.0)), 1.0);
 }
 `
 
 export type VgpuHeatLevel = readonly [column: number, row: number, bid: number, ask: number]
 
-/** GPU-backed Level 3 renderer. The owner supplies already-normalized heatmap cells. */
+export type VgpuHeatmapPalette = {
+  bid: readonly [number, number, number]
+  ask: readonly [number, number, number]
+  bg: readonly [number, number, number]
+}
+
+export type VgpuHeatmapRenderOptions = {
+  visibleColumns: number
+  newestColumn: number
+  chartRatio: number
+  columnDecay: number
+  alphaMin: number
+  alphaMax: number
+  intensityMode: 'adaptive' | 'max'
+  intensityBase: number
+  palette: VgpuHeatmapPalette
+  /** Incremented only when cell data changes; avoids re-uploading on animation frames. */
+  dataVersion: number
+  /** Physical storage columns whose rows changed since the previous version. */
+  dirtyColumns?: readonly number[]
+  fullUpload?: boolean
+}
+const DEFAULT_RENDER_OPTIONS: VgpuHeatmapRenderOptions = {
+  visibleColumns: HEATMAP_COLUMNS,
+  newestColumn: HEATMAP_COLUMNS - 1,
+  chartRatio: 1,
+  columnDecay: 1,
+  alphaMin: 0,
+  alphaMax: 1,
+  intensityMode: 'adaptive',
+  intensityBase: 1,
+  palette: {
+    bid: [0.3, 0.8, 0.5],
+    ask: [0.9, 0.2, 0.3],
+    bg: [0.025, 0.03, 0.04],
+  },
+  dataVersion: 0,
+}
+
+/**
+ * GPU-backed Level 3 renderer. Cell data is retained in a fixed physical
+ * ring; only dirty columns are uploaded after the initial frame. The shader
+ * maps physical slots to logical screen columns and owns decay, normalization,
+ * alpha, and palette selection.
+ */
 export class VgpuHeatmapRenderer {
   private gpu: Gpu | null = null
   private target: Surface | null = null
   private pipeline: Draw | null = null
   private levels: StorageBuffer | null = null
-  private packed = new Float32Array(MAX_LEVELS * 4)
+  private packed = new Float32Array(MAX_CELLS * 4)
   private attachedCanvas: HTMLCanvasElement | null = null
+  private uploadedVersion = -1
 
   async attach(canvas: HTMLCanvasElement): Promise<boolean> {
     if (this.target) return true
@@ -72,16 +154,19 @@ export class VgpuHeatmapRenderer {
       this.gpu = await init()
       this.target = surface(this.gpu, canvas, { dpr: [1, 2], autoResize: true })
       this.levels = storage(this.gpu, this.packed.byteLength, 'read')
+      this.initializePackedSlots()
       this.pipeline = draw(this.gpu, {
         shader: HEATMAP_SHADER,
         vertices: 6,
         set: {
-          params: { maxBid: 1, maxAsk: 1, columns: HEATMAP_COLUMNS, rows: HEATMAP_ROWS },
+          params: this.defaultParams(),
           levels: this.levels,
         },
         label: 'KATANAview liquidity heatmap',
       })
       this.attachedCanvas = canvas
+      this.levels.write(this.packed)
+      this.uploadedVersion = 0
       return true
     } catch {
       this.detach()
@@ -89,17 +174,74 @@ export class VgpuHeatmapRenderer {
     }
   }
 
-  render(cells: readonly VgpuHeatLevel[], maxBid: number, maxAsk: number): void {
+  render(
+    cells: readonly VgpuHeatLevel[],
+    maxBid: number,
+    maxAsk: number,
+    options: VgpuHeatmapRenderOptions = DEFAULT_RENDER_OPTIONS,
+  ): void {
     if (!this.target || !this.pipeline || !this.levels) return
-    const count = Math.min(cells.length, MAX_LEVELS)
-    for (let index = 0; index < count; index += 1) {
-      this.packed.set(cells[index], index * 4)
+
+    if (options.dataVersion !== this.uploadedVersion) {
+      if (options.fullUpload || !options.dirtyColumns) {
+        this.initializePackedSlots()
+        for (const [column, row, bid, ask] of cells) {
+          if (column < 0 || column >= HEATMAP_COLUMNS || row < 0 || row >= HEATMAP_ROWS) continue
+          const offset = (column * CELLS_PER_COLUMN + row) * 4
+          this.packed[offset + 2] = bid
+          this.packed[offset + 3] = ask
+        }
+        this.levels.write(this.packed)
+      } else {
+        const dirty = new Set<number>()
+        for (const column of options.dirtyColumns) {
+          if (column >= 0 && column < HEATMAP_COLUMNS) dirty.add(column)
+        }
+        for (const column of dirty) {
+          const start = column * CELLS_PER_COLUMN * 4
+          const end = start + CELLS_PER_COLUMN * 4
+          for (let offset = start; offset < end; offset += 4) {
+            this.packed[offset + 2] = 0
+            this.packed[offset + 3] = 0
+          }
+        }
+        for (const [column, row, bid, ask] of cells) {
+          if (!dirty.has(column) || row < 0 || row >= HEATMAP_ROWS) continue
+          const offset = (column * CELLS_PER_COLUMN + row) * 4
+          this.packed[offset + 2] = bid
+          this.packed[offset + 3] = ask
+        }
+        for (const column of dirty) {
+          const start = column * CELLS_PER_COLUMN * 4
+          const end = start + CELLS_PER_COLUMN * 4
+          this.levels.write(this.packed.subarray(start, end), start * Float32Array.BYTES_PER_ELEMENT)
+        }
+      }
+      this.uploadedVersion = options.dataVersion
     }
-    this.levels.write(this.packed)
-    this.pipeline.set({
-      params: { maxBid, maxAsk, columns: HEATMAP_COLUMNS, rows: HEATMAP_ROWS },
-    })
-    this.pipeline.draw({ target: this.target, instances: count })
+
+    this.pipeline.set({ params: {
+      maxBid,
+      maxAsk,
+      columns: HEATMAP_COLUMNS,
+      rows: HEATMAP_ROWS,
+      visibleColumns: Math.max(1, Math.min(HEATMAP_COLUMNS, options.visibleColumns)),
+      chartRatio: Math.max(0, Math.min(1, options.chartRatio)),
+      alphaMin: options.alphaMin,
+      alphaMax: options.alphaMax,
+      intensityMode: options.intensityMode === 'max' ? 1 : 0,
+      intensityBase: options.intensityBase,
+      bidR: options.palette.bid[0],
+      bidG: options.palette.bid[1],
+      bidB: options.palette.bid[2],
+      askR: options.palette.ask[0],
+      askG: options.palette.ask[1],
+      askB: options.palette.ask[2],
+      bgR: options.palette.bg[0],
+      bgG: options.palette.bg[1],
+      bgB: options.palette.bg[2],
+    } })
+    this.pipeline.draw({ target: this.target, instances: MAX_CELLS })
   }
 
   detach(): void {
@@ -110,9 +252,47 @@ export class VgpuHeatmapRenderer {
     this.gpu?.dispose()
     this.gpu = null
     this.attachedCanvas = null
+    this.uploadedVersion = -1
   }
 
   get canvas(): HTMLCanvasElement | null {
     return this.attachedCanvas
+  }
+
+  private initializePackedSlots(): void {
+    this.packed.fill(0)
+    for (let slot = 0; slot < HEATMAP_COLUMNS; slot += 1) {
+      for (let row = 0; row < HEATMAP_ROWS; row += 1) {
+        const offset = (slot * CELLS_PER_COLUMN + row) * 4
+        this.packed[offset] = slot
+        this.packed[offset + 1] = row
+      }
+    }
+  }
+
+  private defaultParams() {
+    return {
+      maxBid: 1,
+      maxAsk: 1,
+      columns: HEATMAP_COLUMNS,
+      rows: HEATMAP_ROWS,
+      visibleColumns: 1,
+      newestColumn: 0,
+      chartRatio: 1,
+      columnDecay: 1,
+      alphaMin: 0,
+      alphaMax: 1,
+      intensityMode: 0,
+      intensityBase: 1,
+      bidR: 0.3,
+      bidG: 0.8,
+      bidB: 0.5,
+      askR: 0.9,
+      askG: 0.2,
+      askB: 0.3,
+      bgR: 0.025,
+      bgG: 0.03,
+      bgB: 0.04,
+    }
   }
 }
