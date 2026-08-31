@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { fmtPrice } from '@/lib/market-data'
-import { getFeedStatus, subscribeFeedStatus, type FeedStatus } from '@/lib/kd-feed'
+import { formatFeedSourceLabel, getFeedStatus, subscribeFeedStatus, type FeedStatus } from '@/lib/kd-feed'
 import {
   formatBinanceLastUpdated,
   useBinanceL2,
@@ -28,7 +28,7 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
     <div className="kd-source-status" role="status" aria-label="数据源状态">
       <span className="kd-source-seg kd-source-mode">
         <md-icon aria-hidden="true">sensors</md-icon>
-        SOURCE {isBinance ? 'BINANCE USDS-M' : status.mode}
+        SOURCE {isBinance ? 'BINANCE USDS-M' : formatFeedSourceLabel(status)}
       </span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CASE {caseId}</span>
@@ -42,6 +42,12 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
       <span className="kd-source-seg kd-source-quality">
         QUALITY {isBinance ? l2.status : status.quality}
       </span>
+      {isBinance && status.mode !== 'FIXTURE PLAYBACK' && (
+        <>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className="kd-source-seg">LANES {formatFeedSourceLabel(status)}</span>
+        </>
+      )}
       {isBinance ? (
         <>
           <span className="kd-source-sep" aria-hidden="true">·</span>

@@ -90,7 +90,8 @@ export function Terminal() {
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
   // 实盘数据源（A股新浪快照）：liveSymbolsRef 里的标的由 live-source 轮询驱动真价，
   // 报价板跳动 interval 对它们跳过 fixture 抖动，避免真价被随机游走覆盖。
-  // 数据源开关状态由 kd-feed status（SourceStatusBar 显示 LIVE/STALE）单一持有，此处不重复存。
+  // 数据源开关状态由 kd-feed status 单一持有；SourceStatus/MarketCase 会显示 quote-only PARTIAL，
+  // 各面板通过 PanelSpec lane 标注自身的 LIVE/PARTIAL/SYNTHETIC FIXTURE。
   const liveSymbolsRef = useRef<Set<string>>(new Set())
   const [workspaces, setWorkspaces] = useState<Workspace[]>([
     {
