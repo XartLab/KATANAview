@@ -39,6 +39,7 @@ import {
   intensityToAlpha,
   type IntensityMode,
 } from '@/lib/heatmap-ring-buffer'
+import { VgpuHeatmapRenderer, type VgpuHeatLevel } from '@/lib/vgpu-heatmap-renderer'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -180,6 +181,9 @@ function readColors(palette: LhmPalette): HeatmapColors {
 
 export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const gpuCanvasRef = useRef<HTMLCanvasElement>(null)
+  const gpuRendererRef = useRef<VgpuHeatmapRenderer | null>(null)
+  const gpuReadyRef = useRef(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const bufferRef = useRef<HeatmapRingBuffer | null>(null)
   const scalerRef = useRef<IntensityScaler | null>(null)
@@ -209,6 +213,30 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   // （与 dom/tape/footprint 共享同一份 st.mid），不可锚 quote.price——quote.price 由
   // terminal.tsx 的独立 tickQuote 驱动，是另一条随机游走，长期运行会与本面板的热力数据
   // （其 book 价位本身是绕 st.mid 生成）脱锚，轴线滚动方向与实际挂单堆积位置错位。
+
+  // WebGPU is the primary Level 3 renderer; the 2D canvas remains the
+  // deterministic fallback for browsers without WebGPU.
+  useEffect(() => {
+    const canvas = gpuCanvasRef.current
+    if (!canvas) return
+    const renderer = new VgpuHeatmapRenderer()
+    gpuRendererRef.current = renderer
+    let active = true
+    void renderer.attach(canvas).then((ready) => {
+      if (!active) {
+        renderer.detach()
+        return
+      }
+      gpuReadyRef.current = ready
+      if (ready) canvas.classList.add('is-ready')
+    })
+    return () => {
+      active = false
+      gpuReadyRef.current = false
+      renderer.detach()
+      gpuRendererRef.current = null
+    }
+  }, [])
   // isLive（Binance L2 真实数据）路径仍锚 quote.price——真实行情本就该跟随传入的报价。
   const priceRef = useRef(quote.price)
   if (isLive) priceRef.current = quote.price
@@ -331,6 +359,29 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const halfTicks = Math.floor(TICK_COUNT / 2)
     const priceHi = Math.round((price + halfTicks * tick) / tick) * tick
     const priceLo = priceHi - TICK_COUNT * tick
+
+    if (gpuReadyRef.current) {
+      const cells: VgpuHeatLevel[] = []
+      let maxBid = 0
+      let maxAsk = 0
+      const visibleCols = Math.min(buf.size, 256)
+      const startIdx = buf.size - visibleCols
+      for (let ci = startIdx; ci < buf.size; ci++) {
+        const col = buf.at(ci)
+        if (!col) continue
+        const x = ci - startIdx
+        col.levels.forEach(({ bid, ask }, p) => {
+          if (p < priceLo || p > priceHi) return
+          const row = Math.floor((priceHi - p) / tick)
+          cells.push([x, row, bid, ask])
+          maxBid = Math.max(maxBid, bid)
+          maxAsk = Math.max(maxAsk, ask)
+        })
+      }
+      gpuRendererRef.current?.render(cells, maxBid, maxAsk)
+      animFrameRef.current = requestAnimationFrame(render)
+      return
+    }
     const rowH = chartH / TICK_COUNT
 
     // 自适应强度基准（issue #14）：滚动窗口分位数/最大值，替代全窗口全价位绝对 max——
@@ -623,6 +674,11 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
           ref={wrapRef}
           title="色阶表示相对挂单密度，不构成方向性预测"
         >
+          <canvas
+            ref={gpuCanvasRef}
+            className="lhm-gpu-canvas"
+            aria-label="流动性热力图 WebGPU 画布"
+          />
           <canvas
             ref={canvasRef}
             className="lhm-canvas"

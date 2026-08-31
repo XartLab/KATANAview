@@ -38,7 +38,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-grid-layout": "^2.2.3",
-    "recharts": "^3.9.1"
+    "recharts": "^3.9.1",
+    "vgpu": "^0.3.1"
   },
   "devDependencies": {
     "@tanstack/react-devtools": "0.10.12",
