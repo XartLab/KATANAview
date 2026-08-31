@@ -1,4 +1,4 @@
-import { draw, init, storage, surface, type Draw, type Gpu, type StorageBuffer, type Surface } from 'vgpu'
+import { draw, frame, init, storage, surface, timer, type Draw, type Gpu, type StorageBuffer, type Surface, type Timer, type TimerSpan } from 'vgpu'
 
 /** A footprint cell in CSS-pixel coordinates. Side is 1 for ask/up, 0 for bid/down. */
 export type InstancedFootprintCell = readonly [
@@ -113,9 +113,19 @@ export class FootprintInstancedRenderer {
   private target: Surface | null = null
   private pipeline: Draw | null = null
   private cells: StorageBuffer | null = null
+  private gpuTimer: Timer | null = null
+  private gpuTimerSpan: TimerSpan | null = null
+  private unsubscribeGpuTimer: (() => void) | null = null
+  private lastGpuTimeMs: number | null = null
+  private lastCpuTimeMs = 0
   private packed = new Float32Array(MAX_CELLS * FLOATS_PER_CELL)
   private gpuCanvas: HTMLCanvasElement | null = null
   private failed = false
+  private readonly onGpuTime?: (gpuTimeMs: number) => void
+
+  constructor(onGpuTime?: (gpuTimeMs: number) => void) {
+    this.onGpuTime = onGpuTime
+  }
 
   async attach(): Promise<boolean> {
     if (this.target) return true
@@ -123,7 +133,13 @@ export class FootprintInstancedRenderer {
     if (typeof document === 'undefined') return false
 
     try {
-      this.gpu = await init()
+      // Request timestamp queries when available, but retain the GPU renderer on devices
+      // that expose WebGPU without the optional profiling feature.
+      try {
+        this.gpu = await init({ requiredFeatures: ['timestamp-query'] })
+      } catch {
+        this.gpu = await init()
+      }
       const gpuCanvas = document.createElement('canvas')
       gpuCanvas.setAttribute('aria-hidden', 'true')
       gpuCanvas.style.display = 'none'
@@ -156,6 +172,23 @@ export class FootprintInstancedRenderer {
         },
         label: 'KATANAview footprint instanced cells',
       })
+      if (this.gpu.device.features.has('timestamp-query')) {
+        try {
+          this.gpuTimer = timer(this.gpu)
+          this.gpuTimerSpan = this.gpuTimer.span('footprint')
+          this.unsubscribeGpuTimer = this.gpuTimer.onResults((spans) => {
+            const gpuTimeMs = spans.footprint
+            if (typeof gpuTimeMs === 'number' && Number.isFinite(gpuTimeMs)) {
+              this.lastGpuTimeMs = gpuTimeMs
+              this.onGpuTime?.(gpuTimeMs)
+            }
+          })
+        } catch {
+          // Timestamp queries are optional telemetry; rendering remains available without them.
+          this.gpuTimer = null
+          this.gpuTimerSpan = null
+        }
+      }
       return true
     } catch {
       this.failed = true
@@ -171,6 +204,14 @@ export class FootprintInstancedRenderer {
   get canvas(): HTMLCanvasElement | null {
     return this.gpuCanvas
   }
+  get cpuTimeMs(): number {
+    return this.lastCpuTimeMs
+  }
+
+  get gpuTimeMs(): number | null {
+    return this.lastGpuTimeMs
+  }
+
 
   render(
     cells: readonly InstancedFootprintCell[],
@@ -182,6 +223,7 @@ export class FootprintInstancedRenderer {
     // Falling back is preferable to silently dropping cells if an unusually dense viewport ever
     // exceeds the fixed GPU buffer. Normal footprint windows stay far below this guard.
     if (!this.isReady || cells.length > MAX_CELLS) return false
+    const start = performance.now()
 
     try {
       const targetWidth = Math.max(1, Math.round(width * dpr))
@@ -219,7 +261,12 @@ export class FootprintInstancedRenderer {
           downB: down[2],
         },
       })
-      this.pipeline!.draw({ target: this.target!, instances: count })
+      frame(this.gpu!, (currentFrame) => {
+        currentFrame.pass({ target: this.target!, timer: this.gpuTimerSpan ?? undefined }, (pass) => {
+          pass.draw(this.pipeline!, { instances: count })
+        })
+      })
+      this.lastCpuTimeMs = performance.now() - start
       return true
     } catch {
       this.failed = true
@@ -229,6 +276,11 @@ export class FootprintInstancedRenderer {
   }
 
   detach(): void {
+    this.unsubscribeGpuTimer?.()
+    this.unsubscribeGpuTimer = null
+    this.gpuTimer?.dispose()
+    this.gpuTimer = null
+    this.gpuTimerSpan = null
     this.pipeline = null
     this.cells = null
     this.target?.dispose()
@@ -236,5 +288,6 @@ export class FootprintInstancedRenderer {
     this.gpuCanvas = null
     this.gpu?.dispose()
     this.gpu = null
+    this.lastGpuTimeMs = null
   }
 }

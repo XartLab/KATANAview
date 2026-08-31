@@ -66,8 +66,19 @@ export class OrderflowChartEngine {
   private rendererId = `ofc-${Math.random().toString(36).slice(2, 9)}`
   private objectCount = 0
   private lastDrawMs = 0
+  private cpuTimeMs = 0
+  private gpuTimeMs: number | null = null
   private droppedFrames = 0
   private fpsEstimator = new FpsEstimator()
+
+  private onFootprintGpuTime = (gpuTimeMs: number) => {
+    this.gpuTimeMs = gpuTimeMs
+    // Timer results are asynchronous (normally 1–2 submitted frames later). Push them
+    // immediately so a non-dirty engine still exposes the latest real GPU duration.
+    if (this.attached) {
+      this.telemetry.report(this.rendererId, this.opts.telemetryLabel, this.getDebugStats(), this.fpsEstimator.fps())
+    }
+  }
 
   constructor(options?: Partial<OfcOptions>, telemetry: TelemetrySink = NOOP_TELEMETRY) {
     this.opts = resolveOptions(options)
@@ -82,7 +93,8 @@ export class OrderflowChartEngine {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')
     this.attached = true
-    const gpuRenderer = new FootprintInstancedRenderer()
+    this.gpuTimeMs = null
+    const gpuRenderer = new FootprintInstancedRenderer(this.onFootprintGpuTime)
     this.footprintGpu = gpuRenderer
     void gpuRenderer.attach().then((enabled) => {
       if (this.footprintGpu !== gpuRenderer || !this.attached) {
@@ -130,6 +142,8 @@ export class OrderflowChartEngine {
     return {
       objectCount: this.objectCount,
       lastDrawMs: this.lastDrawMs,
+      cpuTimeMs: this.cpuTimeMs,
+      gpuTimeMs: this.gpuTimeMs,
       droppedFrames: this.droppedFrames,
       memoryHint: readMemoryHint(),
     }
@@ -252,7 +266,8 @@ export class OrderflowChartEngine {
       this.dirty = false
       const start = performance.now()
       this.draw()
-      this.lastDrawMs = performance.now() - start
+      this.cpuTimeMs = performance.now() - start
+      this.lastDrawMs = this.cpuTimeMs
       // 一帧预算 ~16.7ms（60fps）；超预算计为一次掉帧，供 DebugPanel 展示累计值
       if (this.lastDrawMs > 16.7) this.droppedFrames += 1
       this.telemetry.report(this.rendererId, this.opts.telemetryLabel, this.getDebugStats(), this.fpsEstimator.fps())
