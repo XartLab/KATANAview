@@ -5,10 +5,20 @@
 // 系统状态色调（蓝青），非品牌金色——与 command-bar 右侧时钟并列，占用此前的空白区。
 
 import { useEffect, useState } from 'react'
+import { fmtPrice } from '@/lib/market-data'
 import { getFeedStatus, subscribeFeedStatus, type FeedStatus } from '@/lib/kd-feed'
+import {
+  formatBinanceLastUpdated,
+  useBinanceL2,
+} from '@/lib/use-binance-l2'
+import { useBinanceQuote } from '@/lib/use-binance-quote'
 
-export function SourceStatusBar({ caseId }: { caseId: string }) {
+export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: string }) {
   const [status, setStatus] = useState<FeedStatus>(() => getFeedStatus())
+  const l2 = useBinanceL2(symbol ?? '', 20)
+  const quote = useBinanceQuote(symbol ?? '')
+  const compactSymbol = symbol?.trim().toUpperCase().replace(/[-_/]/g, '') ?? ''
+  const isBinance = l2.binanceSymbol !== null || (compactSymbol.endsWith('USDT') && quote.status === 'UNSUPPORTED')
 
   useEffect(() => {
     return subscribeFeedStatus(setStatus)
@@ -18,18 +28,45 @@ export function SourceStatusBar({ caseId }: { caseId: string }) {
     <div className="kd-source-status" role="status" aria-label="数据源状态">
       <span className="kd-source-seg kd-source-mode">
         <md-icon aria-hidden="true">sensors</md-icon>
-        SOURCE {status.mode}
+        SOURCE {isBinance ? 'BINANCE USDS-M' : status.mode}
       </span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CASE {caseId}</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
-      <span className="kd-source-seg">PROTO {status.protocol}</span>
+      <span className="kd-source-seg">PROTO {isBinance ? 'public read-only quote + L2' : status.protocol}</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg kd-source-seq num">SEQ {status.seq}</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CLOCK {status.clock.toFixed(1)}x</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
-      <span className="kd-source-seg kd-source-quality">QUALITY {status.quality}</span>
+      <span className="kd-source-seg kd-source-quality">
+        QUALITY {isBinance ? l2.status : status.quality}
+      </span>
+      {isBinance ? (
+        <>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className={`kd-source-seg kd-source-quality${quote.status === 'LIVE' ? '' : ' is-stale'}`} title={quote.error?.message}>
+            BINANCE QUOTE {quote.status}
+          </span>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className="kd-source-seg">
+            PRICE {quote.quote ? fmtPrice(quote.quote.price) : '—'}
+          </span>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className={`kd-source-seg kd-source-quality${l2.status === 'LIVE' ? '' : ' is-stale'}`}>
+            REAL L2 {l2.status}
+          </span>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className="kd-source-seg" title={l2.reason}>
+            LAST UPDATED {formatBinanceLastUpdated(l2.lastUpdated)}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className="kd-source-seg">SYNTHETIC FIXTURE</span>
+        </>
+      )}
     </div>
   )
 }
