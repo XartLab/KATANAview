@@ -29,6 +29,7 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'ai',
       'backtest',
       'news',
+      'pokieticker',
       'viz',
       'financials',
       'fundmetrics',

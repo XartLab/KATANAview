@@ -36,6 +36,8 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   FOOT: 'footprint',
   FLOW: 'footprint',
   NEWS: 'news',
+  POKIE: 'pokieticker',
+  WHY: 'pokieticker',
   SCR: 'screener',
   OPT: 'options',
   OMON: 'options',
@@ -87,7 +89,7 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
 const GOLDEN_PANEL_TYPES: PanelType[] = [
-  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news',
+  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news', 'pokieticker',
   'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
   'tvterminal', 'backtest', 'viz', 'financials', 'fundmetrics', 'shareholding',
   'dividends', 'sentiment', 'events', 'rotation', 'optanalytics', 'portanalytics',
@@ -106,8 +108,8 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 42 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(42)
+  it('has exactly 43 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(43)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
