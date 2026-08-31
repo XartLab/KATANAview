@@ -796,6 +796,7 @@ export function Terminal() {
         onSetSurface={setSurface}
         deskName={activeWorkspace.name}
         caseId={activeMarketCase.id}
+        symbol={selectedQuote.symbol}
         currentTheme={activeWorkspace.theme}
         onThemeChange={changeWorkspaceTheme}
       />

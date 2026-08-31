@@ -6,9 +6,15 @@
 
 import { useEffect, useState } from 'react'
 import { getFeedStatus, subscribeFeedStatus, type FeedStatus } from '@/lib/kd-feed'
+import {
+  formatBinanceLastUpdated,
+  useBinanceL2,
+} from '@/lib/use-binance-l2'
 
-export function SourceStatusBar({ caseId }: { caseId: string }) {
+export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: string }) {
   const [status, setStatus] = useState<FeedStatus>(() => getFeedStatus())
+  const l2 = useBinanceL2(symbol ?? '', 20)
+  const isBinance = l2.binanceSymbol !== null
 
   useEffect(() => {
     return subscribeFeedStatus(setStatus)
@@ -18,18 +24,37 @@ export function SourceStatusBar({ caseId }: { caseId: string }) {
     <div className="kd-source-status" role="status" aria-label="数据源状态">
       <span className="kd-source-seg kd-source-mode">
         <md-icon aria-hidden="true">sensors</md-icon>
-        SOURCE {status.mode}
+        SOURCE {isBinance ? 'BINANCE USDS-M' : status.mode}
       </span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CASE {caseId}</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
-      <span className="kd-source-seg">PROTO {status.protocol}</span>
+      <span className="kd-source-seg">PROTO {isBinance ? 'public read-only L2' : status.protocol}</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg kd-source-seq num">SEQ {status.seq}</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CLOCK {status.clock.toFixed(1)}x</span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
-      <span className="kd-source-seg kd-source-quality">QUALITY {status.quality}</span>
+      <span className="kd-source-seg kd-source-quality">
+        QUALITY {isBinance ? l2.status : status.quality}
+      </span>
+      {isBinance ? (
+        <>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className={`kd-source-seg kd-source-quality${l2.status === 'LIVE' ? '' : ' is-stale'}`}>
+            REAL L2 {l2.status}
+          </span>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className="kd-source-seg" title={l2.reason}>
+            LAST UPDATED {formatBinanceLastUpdated(l2.lastUpdated)}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="kd-source-sep" aria-hidden="true">·</span>
+          <span className="kd-source-seg">SYNTHETIC FIXTURE</span>
+        </>
+      )}
     </div>
   )
 }
