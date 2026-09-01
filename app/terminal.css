@@ -1067,15 +1067,17 @@
   border-radius: 4px;
 }
 
-.pc-tab-menu-item:hover:not(:disabled),
+.pc-tab-menu-item:hover:not(:disabled):not([data-disabled]),
 .pc-tab-menu-item[data-highlighted] {
   background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
   color: var(--md-sys-color-on-surface);
 }
 
-.pc-tab-menu-item:disabled {
+.pc-tab-menu-item:disabled,
+.pc-tab-menu-item[data-disabled] {
   color: var(--md-sys-color-outline);
   cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .pc-tab-menu-item .MuiIcon-root {
