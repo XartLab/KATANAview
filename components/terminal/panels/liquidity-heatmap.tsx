@@ -459,7 +459,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
         if (p < priceLo || p > priceHi) return
         const row = Math.floor((priceHi - p) / tick)
         if (row < 0 || row >= TICK_COUNT) return
-        cells.push([slot, p, bid, ask])
+        cells.push([slot, row, bid, ask])
         maxBid = Math.max(maxBid, bid)
         maxAsk = Math.max(maxAsk, ask)
       })
@@ -480,8 +480,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
         dataVersion: gpuDataVersionRef.current,
         dirtyColumns: [...dirtySlots],
         fullUpload: gpuFullUploadRef.current,
-        priceHi,
-        tick,
+
       })
       gpuFullUploadRef.current = false
       animFrameRef.current = requestAnimationFrame(render)
