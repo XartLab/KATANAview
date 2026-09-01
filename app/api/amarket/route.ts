@@ -1,8 +1,10 @@
 // 全市场快照代理：转发 tdxcli-rs serve 的 /allquotes（~5200 只 A股实时）。
-// GET /api/amarket → { quotes: Quote[], count, fetchedAt, source: 'tdx' }
-// screener / 热力图 / 市场宽度在实盘态消费本路由；serve 不可达返回空（面板回落 fixture）。
+// GET /api/amarket → { quotes: Quote[], count, fetchedAt, source, status, error }
+// 只有 TDX serve 返回的数据进入真实分析面板；不可达时由面板明确显示 UNAVAILABLE，
+// 不用 fixture 冒充分析结果。
 // ~3MB 响应，2s 内复用缓存避免多面板并发重复拉全市场。
 
+import { isAShareMarketOpen } from '@/lib/sina-quote'
 import { fetchTdxAllQuotes } from '@/lib/tdx-serve'
 import type { Quote } from '@/lib/market-data'
 
@@ -12,11 +14,29 @@ export const dynamic = 'force-dynamic'
 let cache: { at: number; quotes: Quote[] } | null = null
 const THROTTLE_MS = 2000
 
+type AMarketStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE'
+
+function responseBody(
+  quotes: Quote[],
+  fetchedAt: number,
+  status: AMarketStatus,
+  error: string | null = null,
+) {
+  return {
+    quotes,
+    count: quotes.length,
+    fetchedAt,
+    source: 'tdx',
+    status,
+    error,
+  }
+}
+
 export async function GET(): Promise<Response> {
   const now = Date.now()
   if (cache && now - cache.at < THROTTLE_MS) {
     return Response.json(
-      { quotes: cache.quotes, count: cache.quotes.length, fetchedAt: cache.at, source: 'tdx' },
+      responseBody(cache.quotes, cache.at, isAShareMarketOpen() ? 'LIVE' : 'STALE'),
       { headers: { 'Cache-Control': 'no-store' } },
     )
   }
@@ -24,10 +44,14 @@ export async function GET(): Promise<Response> {
     const quotes = await fetchTdxAllQuotes()
     cache = { at: now, quotes }
     return Response.json(
-      { quotes, count: quotes.length, fetchedAt: now, source: 'tdx' },
+      responseBody(quotes, now, isAShareMarketOpen(now) ? 'LIVE' : 'STALE'),
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch (e) {
-    return Response.json({ quotes: [], count: 0, error: (e as Error).message }, { status: 502 })
+    const error = e instanceof Error ? e.message : String(e)
+    return Response.json(
+      responseBody([], now, 'UNAVAILABLE', error),
+      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
 }

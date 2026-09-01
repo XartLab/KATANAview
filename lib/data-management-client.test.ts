@@ -15,11 +15,15 @@ describe('DataManagementHttpClient', () => {
       }
       if (url.searchParams.get('view') === 'job') return jsonResponse({ id: url.searchParams.get('id'), status: 'running' })
       if (url.searchParams.get('view') === 'schema') return jsonResponse([{ name: 'close', type: 'float', desc: '收盘价' }])
+      if (url.searchParams.get('view') === 'capability-matrix') {
+        return jsonResponse({ tickflow_tier: 'plugin', capabilities: [] })
+      }
       return jsonResponse({ warnings: [], fetchedAt: '2026-08-24T00:00:00.000Z' })
     })
     const client = new DataManagementHttpClient({ fetcher })
 
     await expect(client.getOverview()).resolves.toMatchObject({ warnings: [] })
+    await expect(client.getCapabilityMatrix()).resolves.toEqual({ tickflow_tier: 'plugin', capabilities: [] })
     await expect(client.listEndpoints()).resolves.toMatchObject({ testRounds: 4 })
     await expect(client.getPipelineJob('job 1')).resolves.toEqual({ id: 'job 1', status: 'running' })
     await expect(client.getSchema('enriched')).resolves.toEqual([{ name: 'close', type: 'float', desc: '收盘价' }])
@@ -27,12 +31,13 @@ describe('DataManagementHttpClient', () => {
 
     expect(fetcher.mock.calls.map(([input]) => String(input))).toEqual([
       '/api/data-management',
+      '/api/data-management?view=capability-matrix',
       '/api/data-management?view=endpoints',
       '/api/data-management?view=job&id=job%201',
       '/api/data-management?view=schema&table=enriched',
       '/api/data-management',
     ])
-    expect(fetcher.mock.calls[4]?.[1]).toMatchObject({
+    expect(fetcher.mock.calls[5]?.[1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({ type: 'sync' }),
     })

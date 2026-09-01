@@ -21,7 +21,7 @@ import {
   YAxis,
 } from 'recharts'
 import { fmtPrice, type Quote } from '@/lib/market-data'
-import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, fetchVbtBacktest, formatVbtSourceLabel, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import {
   generateVbtBacktest,
   type VbtBacktest,
@@ -29,7 +29,6 @@ import {
   type VbtStats,
   type VbtTradeRecord,
 } from '@/lib/vbt-data'
-import { STRATEGY_SHORT_LABELS } from '../lab-surface'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-tearsheet.module.css'
@@ -40,7 +39,7 @@ const DEFAULT_STRATEGY = 'ma_cross'
 // 生成 hint 副标题：ma_cross 保留原有 MA(fast, slow) 展示（fixture 窗口有意义）；
 // 其它策略的 fastWindow/slowWindow 仅是 fixture 占位、对该策略无实际意义，不展示均线窗口。
 function strategyHint(strategy: string, fastWindow: number, slowWindow: number, period: string): string {
-  const label = STRATEGY_SHORT_LABELS[strategy] ?? strategy
+  const label = strategy
   if (strategy === DEFAULT_STRATEGY) {
     return `${label} MA(${fastWindow}, ${slowWindow}) · ${period}`
   }
@@ -172,7 +171,7 @@ export function VbtTearsheetPanel({
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
+            {formatVbtSourceLabel(source, dataSource)}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
@@ -420,7 +419,7 @@ export const VBT_TEARSHEET_SPEC: PanelSpec<'vbtstats'> = {
     h: 14,
     minW: 4,
     minH: 10,
-    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'FIXTURE' },
   },
   commands: ['VBT'],
   quoteBound: true,

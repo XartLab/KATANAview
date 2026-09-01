@@ -5,12 +5,13 @@
 // command: 'OFS'
 // category: 行情
 // Quote-bound compact horizontal strip — spread / bid-ask imbalance / delta / cvd /
-// aggressor buy% / POC / VWAP. Values live from kd-feed subscribeOrderflowSummary.
+// 支持的实时标的由真实逐笔流派生；fixture/replay 明确标注并继续使用 kd-feed。
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { inferTick } from '@/lib/orderflow-data'
 import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
+import { summarizeRealTrades, useOrderflowTrades } from '@/lib/orderflow-live'
 import { PanelShell } from '../panel-shell'
 import styles from './flow-summary.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -23,16 +24,27 @@ export function FlowSummaryPanel({
   onClose?: () => void
 }) {
   const decimals = inferTick(quote.price) < 0.01 ? 3 : inferTick(quote.price) < 1 ? 2 : 0
-  const [summary, setSummary] = useState<OrderflowSummary | null>(null)
+  const liveTrades = useOrderflowTrades(quote.symbol)
+  const realOrderflow = liveTrades.source !== null
+  const [fixtureSummary, setFixtureSummary] = useState<OrderflowSummary | null>(null)
 
   useEffect(() => {
-    setSummary(null)
-    const unsub = subscribeOrderflowSummary(quote.symbol, setSummary)
+    if (realOrderflow) {
+      setFixtureSummary(null)
+      return
+    }
+    setFixtureSummary(null)
+    const unsub = subscribeOrderflowSummary(quote.symbol, setFixtureSummary)
     return unsub
-  }, [quote.symbol])
+  }, [quote.symbol, realOrderflow])
 
-  const bidPct = summary ? Math.round(summary.bidImbalancePct) : 50
-  const askPct = 100 - bidPct
+  const realSummary = useMemo(() => summarizeRealTrades(liveTrades.trades), [liveTrades.trades])
+  const summary = realOrderflow ? realSummary : fixtureSummary
+  const bidPct =
+    summary?.bidImbalancePct === null || summary?.bidImbalancePct === undefined
+      ? null
+      : Math.round(summary.bidImbalancePct)
+  const askPct = bidPct === null ? null : 100 - bidPct
   const deltaUp = (summary?.delta ?? 0) >= 0
   const cvdUp = (summary?.cvd ?? 0) >= 0
 
@@ -44,23 +56,28 @@ export function FlowSummaryPanel({
       onClose={onClose}
       bodyClassName={styles.body}
     >
+      <div className={`flow-summary-source ${realOrderflow ? `is-${liveTrades.status.toLowerCase()}` : 'is-fixture'}`} role="status" title={liveTrades.error?.message}>
+        {realOrderflow
+          ? `${liveTrades.status} · ${liveTrades.source}${liveTrades.trades.length === 0 ? ' · NO REAL DATA' : ''}`
+          : 'FIXTURE PLAYBACK · kd-feed'}
+      </div>
       <div className={styles.strip} role="row" aria-label={`${quote.symbol} 订单流摘要`}>
         <div className={styles.stat}>
           <span className={`${styles.k} md-typescale-label-small`}>价差</span>
           <span className={`${styles.v} num md-typescale-body-medium`}>
-            {summary ? summary.spread.toFixed(decimals) : '--'}
+            {summary?.spread === null || summary?.spread === undefined ? '--' : summary.spread.toFixed(decimals)}
           </span>
         </div>
 
         <div className={`${styles.stat} ${styles.imbalanceStat}`}>
           <span className={`${styles.k} md-typescale-label-small`}>盘口失衡</span>
           <div className={styles.imbalanceBar} aria-hidden="true">
-            <span className={styles.imbalanceBid} style={{ width: `${bidPct}%` }} />
-            <span className={styles.imbalanceAsk} style={{ width: `${askPct}%` }} />
+            <span className={styles.imbalanceBid} style={{ width: `${bidPct ?? 0}%` }} />
+            <span className={styles.imbalanceAsk} style={{ width: `${askPct ?? 0}%` }} />
           </div>
           <span className={`${styles.imbalanceLabels} md-typescale-body-small`}>
-            <span className="value-up">买 {bidPct}%</span>
-            <span className="value-down">卖 {askPct}%</span>
+            <span className="value-up">买 {bidPct === null ? '—' : `${bidPct}%`}</span>
+            <span className="value-down">卖 {askPct === null ? '—' : `${askPct}%`}</span>
           </span>
         </div>
 

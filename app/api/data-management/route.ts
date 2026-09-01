@@ -18,8 +18,9 @@ const DESTRUCTIVE_ACTIONS: Record<DataAction['type'], boolean> = {
   clearData: true,
   testEndpoint: false,
   switchEndpoint: false,
-  setRealtimeScope: false,
   setRealtime: false,
+  setDataProviders: false,
+  setRealtimeScope: false,
   setQuoteInterval: false,
   refreshIntraday: false,
   setSchedule: false,
@@ -149,6 +150,7 @@ export async function GET(request: Request): Promise<Response> {
     if (view === 'intraday') return noStoreJson(await service.getIntradayStatus())
     if (view === 'preferences') return noStoreJson(await service.getPreferences())
     if (view === 'capabilities') return noStoreJson(await service.getCapabilities())
+    if (view === 'capability-matrix') return noStoreJson(await service.getCapabilityMatrix())
     if (view === 'extensions') return noStoreJson(await service.listExtensions())
     if (view === 'endpoints') return noStoreJson(await service.listEndpoints())
     if (view === 'quote-interval') return noStoreJson(await service.getQuoteInterval())

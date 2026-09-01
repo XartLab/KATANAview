@@ -23,6 +23,7 @@ describe('mapTdxQuote', () => {
     expect(q.price).toBe(1203.15)
     expect(q.prevClose).toBe(1194.45)
     expect(q.volume).toBe(30100)
+    expect(q.amount).toBe(3603201536)
     expect(q.bids).toEqual([[1202.03, 2]])
     expect(q.asks).toEqual([[1203.38, 1]])
     expect(q.ts).toBe(new Date(1783308373665).toISOString())

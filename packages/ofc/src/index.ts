@@ -1,6 +1,7 @@
 // @katana/ofc public surface
 
 export { OrderflowChartEngine } from './engine'
+export { GpuRasterCompositor } from './gpu-raster-compositor'
 
 export type { BigPrint, EngineTheme, FootprintBar, FootprintLevel, OrderBook, PrintInput } from './types'
 export { OFC_DEFAULT_OPTIONS, resolveOptions, type OfcOptions } from './options'

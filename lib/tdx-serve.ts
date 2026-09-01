@@ -86,7 +86,7 @@ function marketName(market: string): string {
   return market === 'sh' ? 'SSE' : market === 'sz' ? 'SZSE' : market === 'bj' ? 'BSE' : market
 }
 
-/** TDX serve 单条 → KATANAview Quote（报价板/screener/热力图用，无五档，universe 固定 cn）。 */
+/** 全市场/报价板用 Quote：保留真实成交额，供 A 股行情摘要展示。 */
 export function mapTdxToQuote(q: TdxQuote): Quote {
   return {
     symbol: q.code + marketSuffix(q.market),
@@ -98,6 +98,7 @@ export function mapTdxToQuote(q: TdxQuote): Quote {
     high: n(q.high),
     low: n(q.low),
     volume: n(q.volume),
+    amount: n(q.amount),
     universe: 'cn',
   }
 }

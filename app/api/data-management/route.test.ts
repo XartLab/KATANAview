@@ -183,6 +183,44 @@ describe('/api/data-management', () => {
     })
     expect(JSON.stringify(body)).not.toContain('secret')
   })
+  it('returns the sanitized capability routing matrix as an independent view', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        tickflow_tier: 'plugin',
+        capabilities: [
+          {
+            id: 'daily',
+            label: '日线',
+            desc: '日线行情',
+            field: 'daily_data_provider',
+            default: 'tushare',
+            tf_tier: 'full',
+            tf_available: true,
+            usable: true,
+            current: 'tushare',
+            current_display: 'Tushare',
+            effective: 'custom',
+            effective_display: 'Custom',
+            candidates: [{ name: 'custom', display: 'Custom', kind: 'custom', available: true, status: 'ready', note: null }],
+            pending: [],
+          },
+        ],
+        secret: 'matrix-secret',
+      }),
+    )
+
+    const response = await GET(new Request('http://localhost/api/data-management?view=capability-matrix'))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    const body = await response.json()
+    expect(body).toMatchObject({
+      tickflow_tier: 'plugin',
+      capabilities: [{ id: 'daily', field: 'daily_data_provider', effective: 'custom' }],
+    })
+    expect(JSON.stringify(body)).not.toContain('matrix-secret')
+  })
+
 
 
   it('adapts reusable job, schema, and quote-interval reads to fixed upstream paths', async () => {
@@ -299,6 +337,31 @@ describe('/api/data-management', () => {
     expect(await response.json()).toEqual({ error: '端点未登记' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+  it('接受单个数据集路由更新并转发原始 provider id', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true }))
+
+    const response = await POST(
+      new Request('http://localhost/api/data-management', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'setDataProviders',
+          providers: { daily_data_provider: 'custom' },
+        }),
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [input, init] = fetchMock.mock.calls[0]!
+    expect(new URL(String(input)).pathname).toBe('/api/settings/preferences/data-providers')
+    expect(init).toMatchObject({
+      method: 'PUT',
+      body: JSON.stringify({ daily_data_provider: 'custom' }),
+    })
+  })
+
 
   it('checks that an extension exists before running it', async () => {
     fetchMock.mockImplementation(async (input: URL | RequestInfo, init?: RequestInit) => {

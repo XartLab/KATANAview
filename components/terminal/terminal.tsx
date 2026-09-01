@@ -22,6 +22,7 @@ import {
   tickPrediction,
   type PredictionMarket,
 } from '@/lib/terminal-data'
+import { setFeedLiveMode } from '@/lib/kd-feed'
 import { applyTheme, type ThemeId } from '@/components/theme-selector'
 import { CommandBar } from './command-bar'
 import { TickerTape } from './ticker-tape'
@@ -62,6 +63,7 @@ import { type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
 import { ReplayControlBar } from './replay-control-bar'
+import { useAlternativeDataStore } from './alternative-data-context'
 
 // 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
 // 新增 workspaces[].containers（tab 栈）。key 版本号随之升级——v1 旧存档 key 不再直接读取，
@@ -82,6 +84,7 @@ type StoredWorkspace = Omit<Workspace, 'theme' | 'filters'> & {
 }
 
 export function Terminal() {
+  const alternativeData = useAlternativeDataStore()
   // quotes 始终持有全部标的（含 crypto），各工作区按自身 universe 对其做视图过滤
   const [quotes, setQuotes] = useState<Quote[]>(ALL_QUOTES)
   const [indices, setIndices] = useState<IndexQuote[]>(INITIAL_INDICES)
@@ -90,7 +93,8 @@ export function Terminal() {
   const [selected, setSelected] = useState<string>(INITIAL_QUOTES[0].symbol)
   // 实盘数据源（A股新浪快照）：liveSymbolsRef 里的标的由 live-source 轮询驱动真价，
   // 报价板跳动 interval 对它们跳过 fixture 抖动，避免真价被随机游走覆盖。
-  // 数据源开关状态由 kd-feed status（SourceStatusBar 显示 LIVE/STALE）单一持有，此处不重复存。
+  // 数据源开关状态由 kd-feed status 单一持有；SourceStatus/MarketCase 会显示 quote-only PARTIAL，
+  // 各面板通过 PanelSpec lane 标注自身的 LIVE/PARTIAL/SYNTHETIC FIXTURE。
   const liveSymbolsRef = useRef<Set<string>>(new Set())
   const [workspaces, setWorkspaces] = useState<Workspace[]>([
     {
@@ -290,7 +294,6 @@ export function Terminal() {
   // 实盘轮询开关：开 = 订阅新浪快照真价并覆盖报价板对应标的；关 = 摘源回 fixture。
   const toggleLive = useCallback((on: boolean) => {
     if (on) {
-      if (isLivePolling()) return
       liveSymbolsRef.current = new Set(A_SHARE_LIVE_UNIVERSE)
       startLivePoll(A_SHARE_LIVE_UNIVERSE, {
         onUpdate: ({ quotes: live }) => {
@@ -308,11 +311,14 @@ export function Terminal() {
                 high: lq.high || q.high,
                 low: lq.low || q.low,
                 volume: lq.volume || q.volume,
+                amount: lq.amount ?? q.amount,
               }
             }),
           )
         },
       })
+      // 启动请求后再置为 STALE，等待第一批真实快照时不暴露 fixture。
+      setFeedLiveMode(true, 'STALE')
     } else {
       stopLivePoll()
       liveSymbolsRef.current = new Set()
@@ -576,7 +582,7 @@ export function Terminal() {
       if (cmd === 'LIVE' || cmd === 'ALIVE' || cmd === '实盘') {
         toggleLive(true)
         setStatus(
-          `实盘数据源已开启（新浪 A股快照）：${A_SHARE_LIVE_UNIVERSE.length} 只沪深标的实时报价，盘中 3s 刷新 · tape/footprint/DOM 仍为 FIXTURE（诚实标注，非伪造）`,
+          `实盘数据源已开启（TDX → 新浪 A股快照）：${A_SHARE_LIVE_UNIVERSE.length} 只沪深北标的；TAPE/FOOTPRINT 读取 /api/atrade，DOM 读取真实五档，无数据显示 NO REAL DATA`,
         )
         return
       }
@@ -796,6 +802,7 @@ export function Terminal() {
         onSetSurface={setSurface}
         deskName={activeWorkspace.name}
         caseId={activeMarketCase.id}
+        symbol={selectedQuote.symbol}
         currentTheme={activeWorkspace.theme}
         onThemeChange={changeWorkspaceTheme}
       />
@@ -826,6 +833,7 @@ export function Terminal() {
               news,
               predictions,
               groupQuotes,
+              alternativeData,
               onSelect,
               hotkeyRegistry,
               onRebindHotkey: rebindHotkey,

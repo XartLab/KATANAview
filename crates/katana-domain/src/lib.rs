@@ -289,12 +289,11 @@ pub fn change_instance_group(
         return panel.clone();
     }
     let mut next = panel.clone();
-    if next_group.is_none() {
-        if let Some(previous) = panel.group.and_then(|group| group_quotes.get(&group)) {
+    if next_group.is_none()
+        && let Some(previous) = panel.group.and_then(|group| group_quotes.get(&group)) {
             next.config
                 .insert("symbol".to_owned(), Value::String(previous.clone()));
         }
-    }
     next.group = next_group;
     next
 }
@@ -1192,8 +1191,10 @@ pub type Layout = Vec<LayoutItem>;
 /// Stable, UI-independent theme identity persisted with each workspace.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum ThemeReference {
     Light,
+    #[default]
     Dark,
     Terminal,
 }
@@ -1216,11 +1217,6 @@ impl ThemeReference {
     }
 }
 
-impl Default for ThemeReference {
-    fn default() -> Self {
-        Self::Dark
-    }
-}
 
 /// Versioned workspace state.  Legacy fields are completed by migration before shell use.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1461,8 +1457,8 @@ pub fn add_instance_as_new_container(
             instance_id: String::new(),
         };
     };
-    if spec.singleton() {
-        if let Some(existing) = workspace.panels.iter().find(|panel| panel.r#type == kind) {
+    if spec.singleton()
+        && let Some(existing) = workspace.panels.iter().find(|panel| panel.r#type == kind) {
             let containers = workspace
                 .containers
                 .iter()
@@ -1486,7 +1482,6 @@ pub fn add_instance_as_new_container(
                 instance_id: existing.id.clone(),
             };
         }
-    }
     let instance_id = new_instance_id(workspace, &kind);
     let container_id = new_container_id(workspace);
     let instance = PanelInstance {
@@ -1884,7 +1879,7 @@ pub fn migrate_workspaces_v1_to_v2<T: Serialize>(legacy: T) -> Vec<Workspace> {
     };
     array
         .iter()
-        .map(|workspace| migrate_workspace_v1_to_v2(workspace))
+        .map(migrate_workspace_v1_to_v2)
         .collect()
 }
 
@@ -2110,15 +2105,13 @@ fn parse_workspace_value(
         } else if let Some(container) = containers
             .iter_mut()
             .find(|container| container.id == panel.container_id)
-        {
-            if !container
+            && !container
                 .member_ids
                 .iter()
                 .any(|member| member == &panel.id)
             {
                 container.member_ids.push(panel.id.clone());
             }
-        }
     }
     let retained_container_ids: HashSet<String> = containers
         .iter()
@@ -2876,8 +2869,8 @@ impl HotkeyRegistry {
 
     pub fn resolve(&self, key: &str, focused_panel_type: Option<&str>) -> Option<HotkeyBinding> {
         let normalized = normalize_key(key);
-        if let Some(panel_type) = focused_panel_type {
-            if let Some(binding) = self.bindings.values().find(|binding| {
+        if let Some(panel_type) = focused_panel_type
+            && let Some(binding) = self.bindings.values().find(|binding| {
                 binding
                     .key
                     .as_deref()
@@ -2887,7 +2880,6 @@ impl HotkeyRegistry {
             }) {
                 return Some(binding.clone());
             }
-        }
         self.bindings
             .values()
             .find(|binding| {
@@ -3127,6 +3119,7 @@ pub fn hotkey_action_for_key(key: &str) -> Option<String> {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct TradeModeFlags {
     #[serde(rename = "reduceOnly")]
     pub reduce_only: bool,
@@ -3136,15 +3129,6 @@ pub struct TradeModeFlags {
     pub temp_reduce_only_prev_value: Option<bool>,
 }
 
-impl Default for TradeModeFlags {
-    fn default() -> Self {
-        Self {
-            reduce_only: false,
-            post_only: false,
-            temp_reduce_only_prev_value: None,
-        }
-    }
-}
 
 pub fn initial_trade_mode_flags() -> TradeModeFlags {
     TradeModeFlags::default()

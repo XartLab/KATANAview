@@ -1,4 +1,4 @@
-// OrderflowChartEngine —— 自研单 canvas 订单流图（clean-room,概念对标商业引擎,零外部依赖）
+// OrderflowChartEngine —— 自研单 canvas 订单流图；密集足迹格可选 vgpu instancing，Canvas2D 负责回退与叠加层。
 // 层序：订单簿热力背景 → 足迹格(bid|ask / delta 色) → K线描边 → POC/VWAP/现价线 → 大单气泡 → 轴 → 十字光标
 // 时间轴 = footprint bar 索引对齐;热力列 = 每 bar 聚合的挂单簿均值(当前 bar 实时累积)。
 // 框架无关:宿主喂数据(kd-feed lanes 一类)/主题/尺寸,引擎只管画。
@@ -7,6 +7,7 @@ import type { BigPrint, EngineTheme, FootprintBar, OrderBook, PrintInput } from 
 import { resolveOptions, type OfcOptions } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick, niceSteps } from './scale'
+import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
 import { fmt, heatColor, label, line, line2, pricePill, tooltip, withAlpha } from './paint'
 
 type HeatCol = { sum: Map<number, number>; n: number }
@@ -24,6 +25,7 @@ export type EngineOptions = {
 export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
   private ctx: CanvasRenderingContext2D | null = null
+  private footprintGpu: FootprintInstancedRenderer | null = null
   private raf = 0
   private dirty = false
   private attached = false
@@ -64,8 +66,19 @@ export class OrderflowChartEngine {
   private rendererId = `ofc-${Math.random().toString(36).slice(2, 9)}`
   private objectCount = 0
   private lastDrawMs = 0
+  private cpuTimeMs = 0
+  private gpuTimeMs: number | null = null
   private droppedFrames = 0
   private fpsEstimator = new FpsEstimator()
+
+  private onFootprintGpuTime = (gpuTimeMs: number) => {
+    this.gpuTimeMs = gpuTimeMs
+    // Timer results are asynchronous (normally 1–2 submitted frames later). Push them
+    // immediately so a non-dirty engine still exposes the latest real GPU duration.
+    if (this.attached) {
+      this.telemetry.report(this.rendererId, this.opts.telemetryLabel, this.getDebugStats(), this.fpsEstimator.fps())
+    }
+  }
 
   constructor(options?: Partial<OfcOptions>, telemetry: TelemetrySink = NOOP_TELEMETRY) {
     this.opts = resolveOptions(options)
@@ -80,6 +93,16 @@ export class OrderflowChartEngine {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')
     this.attached = true
+    this.gpuTimeMs = null
+    const gpuRenderer = new FootprintInstancedRenderer(this.onFootprintGpuTime)
+    this.footprintGpu = gpuRenderer
+    void gpuRenderer.attach().then((enabled) => {
+      if (this.footprintGpu !== gpuRenderer || !this.attached) {
+        gpuRenderer.detach()
+        return
+      }
+      if (enabled) this.invalidate()
+    })
     canvas.addEventListener('wheel', this.onWheel, { passive: false })
     canvas.addEventListener('mousemove', this.onMove)
     canvas.addEventListener('mouseleave', this.onLeave)
@@ -103,11 +126,12 @@ export class OrderflowChartEngine {
     window.removeEventListener('mouseup', this.onUp)
     cancelAnimationFrame(this.raf)
     this.raf = 0
+    this.footprintGpu?.detach()
+    this.footprintGpu = null
     this.canvas = null
     this.ctx = null
     this.telemetry.clear(this.rendererId)
   }
-
   /**
    * Renderer Doctrine（issue #10 P0.5 §8）统一调试接口：resize/setData/appendData/draw/clear/
    * destroy/getDebugStats 中的最后一项——本引擎的 resize 由内部 draw() 按 canvas 尺寸自适应完成，
@@ -118,6 +142,8 @@ export class OrderflowChartEngine {
     return {
       objectCount: this.objectCount,
       lastDrawMs: this.lastDrawMs,
+      cpuTimeMs: this.cpuTimeMs,
+      gpuTimeMs: this.gpuTimeMs,
       droppedFrames: this.droppedFrames,
       memoryHint: readMemoryHint(),
     }
@@ -240,7 +266,8 @@ export class OrderflowChartEngine {
       this.dirty = false
       const start = performance.now()
       this.draw()
-      this.lastDrawMs = performance.now() - start
+      this.cpuTimeMs = performance.now() - start
+      this.lastDrawMs = this.cpuTimeMs
       // 一帧预算 ~16.7ms（60fps）；超预算计为一次掉帧，供 DebugPanel 展示累计值
       if (this.lastDrawMs > 16.7) this.droppedFrames += 1
       this.telemetry.report(this.rendererId, this.opts.telemetryLabel, this.getDebugStats(), this.fpsEstimator.fps())
@@ -324,9 +351,45 @@ export class OrderflowChartEngine {
         ctx.fillRect(x, y(price) - cellH / 2, this.barW, Math.max(cellH, 1))
       }
     }
-
-    /* 2) 足迹格 */
+    /* 2) 足迹格：GPU 可用时将所有单元格作为实例一次提交；Canvas2D 保持可用回退。
+          文字和 POC 描边仍在 2D 上绘制，避免为稀疏文字/边框引入额外 GPU passes。 */
     const showText = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= 9
+    const gpu = this.footprintGpu
+    const gpuAttempted = gpu?.isReady === true
+    const gpuCells: InstancedFootprintCell[] | null = gpuAttempted ? [] : null
+    for (let i = 0; i < vis.length; i++) {
+      const b = vis[i]
+      const x = xAt(i)
+      for (const lv of b.levels) {
+        const d = lv.askVolume - lv.bidVolume
+        const total = lv.askVolume + lv.bidVolume
+        if (!total || !gpuCells) continue
+        const yy = y(lv.price) - cellH / 2
+        gpuCells.push([
+          x + 1,
+          yy,
+          this.barW - 2,
+          Math.max(cellH - 1, 1),
+          d >= 0 ? 1 : 0,
+          Math.min(0.55, 0.12 + (total / (b.pocVolume || 1)) * 0.45),
+        ])
+      }
+    }
+    let gpuDrawn = false
+    if (gpu && gpuCells) {
+      gpuDrawn = gpu.render(gpuCells, w, h, dpr, { up: t.up, down: t.down })
+      if (gpuDrawn && gpu.canvas) {
+        try {
+          ctx.drawImage(gpu.canvas, 0, 0, w, h)
+        } catch {
+          // Some WebGPU/browser combinations can reject canvas-to-canvas compositing. Disable the
+          // optional path and render the complete cell set through Canvas2D in this same frame.
+          gpu.detach()
+          gpuDrawn = false
+        }
+      }
+    }
+
     ctx.font = `${Math.min(10, cellH - 1)}px ui-monospace, monospace`
     ctx.textBaseline = 'middle'
     for (let i = 0; i < vis.length; i++) {
@@ -337,9 +400,11 @@ export class OrderflowChartEngine {
         const total = lv.askVolume + lv.bidVolume
         if (!total) continue
         const yy = y(lv.price) - cellH / 2
-        const alpha = Math.min(0.55, 0.12 + (total / (b.pocVolume || 1)) * 0.45)
-        ctx.fillStyle = withAlpha(d >= 0 ? t.up : t.down, alpha)
-        ctx.fillRect(x + 1, yy, this.barW - 2, Math.max(cellH - 1, 1))
+        if (!gpuDrawn) {
+          const alpha = Math.min(0.55, 0.12 + (total / (b.pocVolume || 1)) * 0.45)
+          ctx.fillStyle = withAlpha(d >= 0 ? t.up : t.down, alpha)
+          ctx.fillRect(x + 1, yy, this.barW - 2, Math.max(cellH - 1, 1))
+        }
         if (lv.price === b.pocPrice) {
           ctx.strokeStyle = t.accent
           ctx.lineWidth = 1
@@ -355,7 +420,6 @@ export class OrderflowChartEngine {
         }
       }
     }
-
     /* 3) K 线描边（细,让热力/足迹透出来） */
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
@@ -371,7 +435,6 @@ export class OrderflowChartEngine {
       const bodyBot = y(Math.min(b.open, b.close))
       ctx.strokeRect(cx - this.barW * 0.22, bodyTop, this.barW * 0.44, Math.max(bodyBot - bodyTop, 1))
     }
-
     /* 4) 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔（issue #8 实例可覆盖，出厂默认取 token），
           否则长时间运行后累积的气泡会盖满足迹格 */
     const visTimes = new Map(vis.map((b, i) => [b.time, i]))

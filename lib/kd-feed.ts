@@ -51,6 +51,15 @@ const status: FeedStatus = {
   replay: false,
   playing: true,
 }
+/** Honest shell-level provenance: LIVE currently covers quotes only; kd-feed lanes remain fixture. */
+export function formatFeedSourceLabel(feed: Pick<FeedStatus, 'mode' | 'quality'>): string {
+  if (feed.mode === 'REPLAY') return 'REPLAY · SYNTHETIC FIXTURE'
+  if (feed.mode === 'LIVE') {
+    const quoteState = feed.quality === 'LIVE' ? 'LIVE' : 'STALE'
+    return `PARTIAL · QUOTE ${quoteState} / FIXTURE LANES`
+  }
+  return 'SYNTHETIC FIXTURE'
+}
 
 const statusSubs = new Set<(s: FeedStatus) => void>()
 const laneSubs = new Map<LaneKey, Set<LaneCb>>()
@@ -583,9 +592,15 @@ function tickFootprint(symbol: string): FootprintFrame {
  * positions-orders.tsx 只订阅 quote lane，若这里只读 st.mid 不驱动它，价格会冻结在种子值，
  * 详见 ensureMidAdvanced 的函数注释）。 */
 function tickQuote(symbol: string): QuoteFrame {
-  // 实时源接管：有真价则直接返回，不跑 fixture 的 mid 演化（避免真价被 fixture 抖动覆盖）。
+  // 实时源接管期间，A 股缺失报价也不得继续推进 fixture mid；保持上一真实/初始值，
+  // 由面板通过 STALE/NO REAL DATA 暴露不可用状态。
   const live = liveQuoteProvider ? liveQuoteProvider(symbol) : null
   if (live) return { price: live.price, prevClose: live.prevClose }
+  if (liveQuoteProvider && /^\d{6}\.(SS|SZ|BJ)$/i.test(symbol)) {
+    const st = ensureState(symbol)
+    const firstBar = st.footprintBars[0]
+    return { price: st.mid, prevClose: firstBar ? firstBar.open : st.mid }
+  }
   const st = ensureState(symbol)
   ensureMidAdvanced(st, symbol)
   const firstBar = st.footprintBars[0]

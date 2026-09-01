@@ -196,7 +196,7 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     heatmapColumnWidth: 3,
   },
   motion: {
-    tradeFlashDecayMs: 450,
+    tradeFlashDecayMs: 400,
     domLevelMoveMs: 80,
     panelTransitionMs: 200,
     hoverDelayMs: 300,

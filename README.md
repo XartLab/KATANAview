@@ -17,6 +17,7 @@ KATANAview 是面向主动交易与订单流研究的多面板前端工作台。
 - `/lab` 回测组件实验室
 
 部分行情和交易链路仍使用 fixture 或 mock。开发具体面板前，请先确认它的数据来源和 PAPER 边界。
+概念成分面板通过服务端 `/api/tsp/concepts` 读取个人维护的 TSP `ths-concepts` 低频研究接口。该接口并非官方行情源，面板会显示来源、更新时间和错误/部分数据状态；概念标签仅表示数据源关系，不是行业分类、荐股或预测结论。数据管理设置页通过 TSP 能力矩阵展示日线、复权因子、实时、分钟、五档和财务数据集的独立提供方路由；不可用或未就绪的数据源保持显式状态，不伪装成可用。
 
 ## 技术栈
 
@@ -63,8 +64,7 @@ uv run fastapi dev main.py
 app/
   page.tsx                 主交易终端入口
   lab/page.tsx             回测组件实验室
-  api/{aquote,amarket,atrade}/
-components/
+  api/{aquote,amarket,atrade,tsp/concepts}/
   terminal/                工作区、面板注册表与交易终端 UI
   backtest/                回测实验室组件
 lib/                       PanelSpec、行情、工作区等领域逻辑

@@ -13,7 +13,7 @@ import type { DepthLevel, LiveQuote } from './sina-quote'
 
 /** A 股符号判定：.SS/.SZ/.BJ 结尾（沪/深/北交所）。非 A 股一律走 fixture 索引定价路径。 */
 export function isAShareSymbol(symbol: string): boolean {
-  return /\.(SS|SZ|BJ)$/.test(symbol)
+  return /\.(SS|SZ|BJ)$/i.test(symbol)
 }
 
 export type LiveDomRow = {

@@ -6,6 +6,7 @@
 // 自由拖拽停靠手感后置（deferred，见 docs/ux/atas-capture/workspace-layout.md 第 7 节）。
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Menu } from '@base-ui/react/menu'
 import { createPortal } from 'react-dom'
 import { ErrorBoundary } from '@/components/error-boundary'
 import {
@@ -18,6 +19,9 @@ import {
 } from './panel-registry'
 import type { ContainerState } from './panel-container-state'
 import { cycleGroup, resolveInstanceSymbol } from './link-groups'
+import { panelSourceLabel } from '@/lib/panel-spec'
+import { TerminalStatus } from './terminal-status'
+import { TerminalPanelTabs } from './terminal-panel-header'
 
 // 联动组色点标签（issue #7 面板头部 UI）：ATAS 式 🔴A 🔵B 🟢C 🟡D，独立面板灰点。
 // 颜色走 CSS 变量（app/globals.css --link-group-a/b/c/d/independent），不同主题各自取色，
@@ -120,7 +124,6 @@ export function PanelContainer({
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [symbolPickerOpen, setSymbolPickerOpen] = useState(false)
-  const addBtnRef = useRef<HTMLButtonElement>(null)
   const symbolBtnRef = useRef<HTMLButtonElement>(null)
 
   const activeInstance = instances.find((i) => i.id === container.activeId) ?? instances[0]
@@ -146,7 +149,7 @@ export function PanelContainer({
 
   return (
     <div className="panel-container">
-      <div className="pc-tabbar panel-drag-handle" role="tablist" aria-label="面板标签页">
+      <TerminalPanelTabs>
         {instances.map((inst) => (
           <PanelTab
             key={inst.id}
@@ -156,8 +159,12 @@ export function PanelContainer({
             otherContainers={otherContainers}
             allPanels={allPanels}
             menuOpen={menuOpenFor === inst.id}
-            onOpenMenu={() => setMenuOpenFor(menuOpenFor === inst.id ? null : inst.id)}
-            onCloseMenu={() => setMenuOpenFor(null)}
+            onOpenMenu={() => {
+              setMenuOpenFor((current) => (current === inst.id ? null : inst.id))
+              setAddMenuOpen(false)
+              setSymbolPickerOpen(false)
+            }}
+            onCloseMenu={() => setMenuOpenFor((current) => (current === inst.id ? null : current))}
             onActivate={() => onSetActiveTab(container.id, inst.id)}
             onClose={() => onCloseTab(inst.id)}
             onMoveTo={(targetId) => {
@@ -171,30 +178,36 @@ export function PanelContainer({
           />
         ))}
         <div className="pc-tab-add">
-          <button
-            ref={addBtnRef}
-            type="button"
-            className="pc-tab-add-btn no-drag"
-            aria-label="新增标签页"
-            aria-haspopup="menu"
-            onClick={(e) => {
-              e.stopPropagation()
-              setAddMenuOpen((v) => !v)
-              setMenuOpenFor(null)
+          <Menu.Root
+            open={addMenuOpen}
+            onOpenChange={(open) => {
+              setAddMenuOpen(open)
+              if (open) {
+                setMenuOpenFor(null)
+                setSymbolPickerOpen(false)
+              }
             }}
           >
-            <md-icon aria-hidden="true">add</md-icon>
-          </button>
-          {addMenuOpen && (
-            <AnchoredPopover anchorRef={addBtnRef} onRequestClose={() => setAddMenuOpen(false)}>
-              <AddTabMenu
-                onPick={(type) => {
-                  onAddTab(container.id, type)
-                  setAddMenuOpen(false)
-                }}
-              />
-            </AnchoredPopover>
-          )}
+            <Menu.Trigger
+              className="pc-tab-add-btn no-drag"
+              aria-label="新增标签页"
+              aria-haspopup="menu"
+            >
+              <md-icon aria-hidden="true">add</md-icon>
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner sideOffset={4}>
+                <Menu.Popup className="pc-popover pc-modern-menu">
+                  <AddTabMenu
+                    onPick={(type) => {
+                      onAddTab(container.id, type)
+                      setAddMenuOpen(false)
+                    }}
+                  />
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
         </div>
         {activeIsQuoteBound && activeSymbol !== null && (
           <div className="pc-group-badge no-drag">
@@ -243,22 +256,25 @@ export function PanelContainer({
             )}
           </div>
         )}
-      </div>
+      </TerminalPanelTabs>
       <div className="pc-body">
         <ErrorBoundary label={activeMeta.label}>
           {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
         </ErrorBoundary>
-        <span className="kd-lane-badge num" aria-hidden="true">
-          {activeMeta.lane.tier} · {activeMeta.lane.transport} · {activeMeta.lane.mode}
-        </span>
+        <TerminalStatus
+          status={activeMeta.lane.mode}
+          label={panelSourceLabel(activeMeta.lane.mode)}
+          detail={`LANE ${activeMeta.lane.tier} · ${activeMeta.lane.transport}`}
+          className="kd-lane-badge num"
+          ariaLabel={`面板数据通路：${activeMeta.lane.tier} · ${activeMeta.lane.transport} · ${panelSourceLabel(activeMeta.lane.mode)}`}
+        />
       </div>
     </div>
   )
 }
 
-// 单个 tab：标签 + 关闭 + 菜单按钮（移到其他容器子菜单 / 拆出新容器）。
-// 拆成独立组件是为了让每个 tab 拥有自己的 menuBtnRef——AnchoredPopover 按这个 ref 的
-// getBoundingClientRect 定位菜单，必须是"这个 tab 自己的按钮"而不是容器级共享的一个 ref。
+// 单个 tab：标签 + 关闭 + Base UI 菜单（移到其他容器子菜单 / 拆出新容器）。
+// 拆成独立组件是为了让每个 tab 维持自己的菜单开关状态，并让父容器按实例隔离关闭回调。
 function PanelTab({
   inst,
   active,
@@ -287,7 +303,6 @@ function PanelTab({
   onSplit: () => void
 }) {
   const [moveSubmenuOpen, setMoveSubmenuOpen] = useState(false)
-  const menuBtnRef = useRef<HTMLButtonElement>(null)
   const meta = PANEL_META[inst.type]
 
   useEffect(() => {
@@ -302,7 +317,11 @@ function PanelTab({
       tabIndex={0}
       onClick={onActivate}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onActivate()
+        if (e.currentTarget !== e.target) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onActivate()
+        }
       }}
     >
       <md-icon aria-hidden="true">{meta.icon}</md-icon>
@@ -318,78 +337,80 @@ function PanelTab({
       >
         <md-icon aria-hidden="true">close</md-icon>
       </button>
-      <button
-        ref={menuBtnRef}
-        type="button"
-        className="pc-tab-menu-btn"
-        aria-label={`标签页菜单：${meta.label}`}
-        aria-haspopup="menu"
-        onClick={(e) => {
-          e.stopPropagation()
-          onOpenMenu()
+      <Menu.Root
+        open={menuOpen}
+        onOpenChange={(open) => {
+          if (open) onOpenMenu()
+          else onCloseMenu()
         }}
       >
-        <md-icon aria-hidden="true">more_vert</md-icon>
-      </button>
-      {menuOpen && (
-        <AnchoredPopover anchorRef={menuBtnRef} onRequestClose={onCloseMenu}>
-          <div className="pc-tab-menu-inner" role="menu">
-            <button
-              type="button"
-              className="pc-tab-menu-item"
-              role="menuitem"
-              disabled={otherContainers.length === 0}
-              onClick={(e) => {
-                e.stopPropagation()
-                setMoveSubmenuOpen((v) => !v)
-              }}
-            >
-              <md-icon aria-hidden="true">drive_file_move</md-icon>
-              <span>移到其他容器</span>
-              <md-icon aria-hidden="true" className="pc-menu-caret">chevron_right</md-icon>
-            </button>
-            {moveSubmenuOpen && (
-              <div className="pc-tab-submenu" role="menu">
-                {otherContainers.length === 0 ? (
-                  <div className="pc-tab-menu-empty md-typescale-body-small">无其他容器</div>
-                ) : (
-                  otherContainers.map((target) => (
-                    <button
-                      key={target.id}
-                      type="button"
-                      className="pc-tab-menu-item"
-                      role="menuitem"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onMoveTo(target.id)
-                      }}
-                    >
-                      <md-icon aria-hidden="true">tab</md-icon>
-                      <span>
-                        {PANEL_META[allPanels.find((i) => i.id === target.activeId)?.type as PanelType]?.label ??
-                          target.id}
-                      </span>
-                    </button>
-                  ))
-                )}
+        <Menu.Trigger
+          type="button"
+          className="pc-tab-menu-btn"
+          aria-label={`标签页菜单：${meta.label}`}
+          aria-haspopup="menu"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <md-icon aria-hidden="true">more_vert</md-icon>
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner sideOffset={4}>
+            <Menu.Popup className="pc-popover pc-modern-menu">
+              <div className="pc-tab-menu-inner">
+                <Menu.SubmenuRoot open={moveSubmenuOpen} onOpenChange={setMoveSubmenuOpen}>
+                  <Menu.SubmenuTrigger
+                    className="pc-tab-menu-item"
+                    disabled={otherContainers.length === 0}
+                  >
+                    <md-icon aria-hidden="true">drive_file_move</md-icon>
+                    <span>移到其他容器</span>
+                    <md-icon aria-hidden="true" className="pc-menu-caret">
+                      chevron_right
+                    </md-icon>
+                  </Menu.SubmenuTrigger>
+                  <Menu.Portal>
+                    <Menu.Positioner side="right" align="start" sideOffset={4}>
+                      <Menu.Popup className="pc-tab-menu-inner">
+                        {otherContainers.length === 0 ? (
+                          <div className="pc-tab-menu-empty md-typescale-body-small">无其他容器</div>
+                        ) : (
+                          otherContainers.map((target) => (
+                            <Menu.Item
+                              key={target.id}
+                              className="pc-tab-menu-item"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onMoveTo(target.id)
+                              }}
+                            >
+                              <md-icon aria-hidden="true">tab</md-icon>
+                              <span>
+                                {PANEL_META[allPanels.find((i) => i.id === target.activeId)?.type as PanelType]?.label ??
+                                  target.id}
+                              </span>
+                            </Menu.Item>
+                          ))
+                        )}
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Portal>
+                </Menu.SubmenuRoot>
+                <Menu.Item
+                  className="pc-tab-menu-item"
+                  disabled={!canSplit}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onSplit()
+                  }}
+                >
+                  <md-icon aria-hidden="true">open_in_new</md-icon>
+                  <span>拆出新容器</span>
+                </Menu.Item>
               </div>
-            )}
-            <button
-              type="button"
-              className="pc-tab-menu-item"
-              role="menuitem"
-              disabled={!canSplit}
-              onClick={(e) => {
-                e.stopPropagation()
-                onSplit()
-              }}
-            >
-              <md-icon aria-hidden="true">open_in_new</md-icon>
-              <span>拆出新容器</span>
-            </button>
-          </div>
-        </AnchoredPopover>
-      )}
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
     </div>
   )
 }
@@ -400,11 +421,9 @@ function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
   return (
     <div className="pc-add-menu-inner" role="menu" aria-label="新增标签页">
       {types.map((t) => (
-        <button
+        <Menu.Item
           key={t}
-          type="button"
           className="pc-tab-menu-item"
-          role="menuitem"
           onClick={(e) => {
             e.stopPropagation()
             onPick(t)
@@ -412,7 +431,7 @@ function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
         >
           <md-icon aria-hidden="true">{PANEL_META[t].icon}</md-icon>
           <span>{PANEL_META[t].label}</span>
-        </button>
+        </Menu.Item>
       ))}
     </div>
   )

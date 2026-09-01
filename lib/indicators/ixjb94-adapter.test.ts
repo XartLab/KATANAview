@@ -1,7 +1,7 @@
 // IxIndicatorsAdapter 对拍：固定已知序列 + 手算/权威参考值断言，覆盖 issue #19 验收标准
 // "指标计算纯函数至少 6 组对拍用例"。数值容差用 toBeCloseTo（浮点递推误差）。
 import { describe, expect, it } from 'vitest'
-import { calcBOLL, calcEMA, calcMACD, calcRSI, calcSMA, calcVWAP } from './ixjb94-adapter'
+import { calcATR, calcBOLL, calcEMA, calcMACD, calcROC, calcRSI, calcSMA, calcVWAP } from './ixjb94-adapter'
 
 // 10 个递增收盘价，SMA/EMA 手算简单，是最基础的对拍锚点
 const CLOSES_10 = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
@@ -110,6 +110,26 @@ describe('calcBOLL', () => {
       expect(boll.upper[i]).toBeCloseTo(42, 6)
       expect(boll.lower[i]).toBeCloseTo(42, 6)
     }
+  })
+})
+
+describe('calcATR', () => {
+  it('delegates to the synchronous ATR implementation and left-pads to source length', () => {
+    const result = calcATR([11, 12, 13, 14, 15], [9, 10, 11, 12, 13], [10, 11, 12, 13, 14], 3)
+    expect(result).toHaveLength(5)
+    expect(result.slice(2)).toEqual([2, 2, 2])
+    expect(Number.isNaN(result[0])).toBe(true)
+    expect(Number.isNaN(result[1])).toBe(true)
+  })
+})
+
+describe('calcROC', () => {
+  it('delegates to the synchronous ROC implementation and left-pads to source length', () => {
+    const result = calcROC([100, 110, 121, 133.1], 2)
+    expect(result[2]).toBeCloseTo(0.21, 12)
+    expect(result[3]).toBeCloseTo(0.21, 12)
+    expect(Number.isNaN(result[0])).toBe(true)
+    expect(Number.isNaN(result[1])).toBe(true)
   })
 })
 

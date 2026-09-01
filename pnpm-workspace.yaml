@@ -2,7 +2,9 @@ packages:
   - 'packages/*'
 
 allowBuilds:
+  '@vgpu/adapter-node': true
   sharp: true
+  webgpu: true
 
 minimumReleaseAgeExclude:
   - '@tanstack/query-core@5.102.1'

@@ -22,6 +22,19 @@ describe('reportRendererStats / clearRendererStats / getAllRendererStats', () =>
     expect(all[0].panelType).toBe('orderflowchart')
     expect(all[0].fps).toBe(60)
   })
+  it('preserves CPU and asynchronously resolved GPU timing fields', () => {
+    reportRendererStats('r1', 'liquidityheatmap', {
+      objectCount: 42,
+      lastDrawMs: 1.25,
+      cpuTimeMs: 1.25,
+      gpuTimeMs: 0.31,
+      droppedFrames: 0,
+      memoryHint: null,
+    }, 60)
+    const [sample] = getAllRendererStats()
+    expect(sample.cpuTimeMs).toBe(1.25)
+    expect(sample.gpuTimeMs).toBe(0.31)
+  })
 
   it('overwrites (not accumulates) samples from the same rendererId', () => {
     reportRendererStats('r1', 'orderflowchart', { objectCount: 10, lastDrawMs: 2, droppedFrames: 0, memoryHint: null }, 60)

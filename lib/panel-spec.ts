@@ -10,6 +10,12 @@ export type PanelLane = {
   transport: 'kd-feed' | 'query' | 'worker-job' | 'local'
   mode: 'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
 }
+/** User-facing lane provenance; FIXTURE is explicit about synthetic/generated values. */
+export type PanelSourceLabel = 'SYNTHETIC FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
+
+export function panelSourceLabel(mode: PanelLane['mode']): PanelSourceLabel {
+  return mode === 'FIXTURE' ? 'SYNTHETIC FIXTURE' : mode
+}
 
 export type PanelMeta = {
   label: string

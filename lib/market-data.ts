@@ -9,9 +9,12 @@ export type Quote = {
   open: number
   high: number
   low: number
+  /** 累计成交量；真实 A 股行情源与行情快照均提供，演示行情为合成值 */
   volume: number
+  /** 累计成交额（元）；仅真实 A 股行情源提供 */
+  amount?: number
   /** 市场宇宙标签，用于工作区模板按品种过滤自选股/命令行搜索 */
-  universe?: 'us' | 'hk' | 'cn' | 'crypto'
+  universe?: 'us' | 'hk' | 'cn' | 'crypto' | 'us_futures'
 }
 
 export type IndexQuote = {
@@ -26,6 +29,8 @@ export type NewsItem = {
   headline: string
   source: string
   time: string
+  /** Stable UTC publication time for deterministic event research; live producers may omit it. */
+  eventTime?: string
   tag: string
 }
 
@@ -74,12 +79,13 @@ export const INITIAL_QUOTES: Quote[] = [
   { symbol: '002594.SZ', name: '比亚迪', market: 'SZSE', price: 268.5, prevClose: 265.1, open: 265.8, high: 271.2, low: 264.9, volume: 24_600_000, universe: 'cn' },
   { symbol: '000858.SZ', name: '五粮液', market: 'SZSE', price: 142.6, prevClose: 140.9, open: 141.2, high: 143.8, low: 140.7, volume: 19_800_000, universe: 'cn' },
   { symbol: '601012.SS', name: '隆基绿能', market: 'SSE', price: 18.72, prevClose: 18.4, open: 18.45, high: 19.05, low: 18.38, volume: 88_700_000, universe: 'cn' },
+  { symbol: '830799.BJ', name: '北交所 830799', market: 'BSE', price: 10.0, prevClose: 10.0, open: 10.0, high: 10.0, low: 10.0, volume: 0, universe: 'cn' },
 ]
 
-/** A股实盘宇宙：ALL_QUOTES 里所有沪深标的（.SS/.SZ），/api/aquote 走新浪实时。
+/** A股实盘宇宙：ALL_QUOTES 里的沪深北标的，/api/aquote 走 TDX → 新浪。
  *  用户给代码清单后，把对应 Quote 加进 INITIAL_QUOTES 即自动并入本宇宙。 */
 export const A_SHARE_LIVE_UNIVERSE: string[] = INITIAL_QUOTES.filter((q) =>
-  /\.(SS|SZ|BJ)$/.test(q.symbol),
+  /\.(SS|SZ|BJ)$/i.test(q.symbol),
 ).map((q) => q.symbol)
 
 /* ---------- Crypto 永续合约 ---------- */
@@ -135,14 +141,14 @@ export const INITIAL_INDICES: IndexQuote[] = [
 /* ---------- 新闻 ---------- */
 
 export const INITIAL_NEWS: NewsItem[] = [
-  { id: 'n1', headline: '美联储官员暗示 12 月可能再度降息，市场押注概率升至 78%', source: '路透', time: '09:42', tag: '宏观' },
-  { id: 'n2', headline: '英伟达新一代 AI 芯片供不应求，多家云厂商追加百亿美元订单', source: '彭博', time: '09:31', tag: '科技' },
-  { id: 'n3', headline: '央行开展 5000 亿元 MLF 操作，利率维持不变', source: '新华社', time: '09:15', tag: '宏观' },
-  { id: 'n4', headline: 'OPEC+ 同意将减产计划延长至明年一季度，油价短线拉升', source: '路透', time: '08:58', tag: '能源' },
-  { id: 'n5', headline: '腾讯季度营收超预期，游戏业务同比增长 12.6%', source: '财新', time: '08:47', tag: '财报' },
-  { id: 'n6', headline: '日元兑美元跌破 155 关口，日本财务省官员发出干预警告', source: '彭博', time: '08:32', tag: '外汇' },
-  { id: 'n7', headline: '特斯拉上海工厂产能扩建获批，年产能将提升至 110 万辆', source: '第一财经', time: '08:20', tag: '汽车' },
-  { id: 'n8', headline: '比特币突破 96000 美元创历史新高，加密货币总市值超 3.4 万亿', source: 'CoinDesk', time: '08:05', tag: '加密' },
+  { id: 'n1', headline: '美联储官员暗示 12 月可能再度降息，市场押注概率升至 78%', source: '路透', time: '09:42', eventTime: '2025-01-03T09:42:00.000Z', tag: '宏观' },
+  { id: 'n2', headline: '英伟达新一代 AI 芯片供不应求，多家云厂商追加百亿美元订单', source: '彭博', time: '09:31', eventTime: '2025-01-03T09:31:00.000Z', tag: '科技' },
+  { id: 'n3', headline: '央行开展 5000 亿元 MLF 操作，利率维持不变', source: '新华社', time: '09:15', eventTime: '2025-01-03T09:15:00.000Z', tag: '宏观' },
+  { id: 'n4', headline: 'OPEC+ 同意将减产计划延长至明年一季度，油价短线拉升', source: '路透', time: '08:58', eventTime: '2025-01-03T08:58:00.000Z', tag: '能源' },
+  { id: 'n5', headline: '腾讯季度营收超预期，游戏业务同比增长 12.6%', source: '财新', time: '08:47', eventTime: '2025-01-03T08:47:00.000Z', tag: '财报' },
+  { id: 'n6', headline: '日元兑美元跌破 155 关口，日本财务省官员发出干预警告', source: '彭博', time: '08:32', eventTime: '2025-01-03T08:32:00.000Z', tag: '外汇' },
+  { id: 'n7', headline: '特斯拉上海工厂产能扩建获批，年产能将提升至 110 万辆', source: '第一财经', time: '08:20', eventTime: '2025-01-03T08:20:00.000Z', tag: '汽车' },
+  { id: 'n8', headline: '比特币突破 96000 美元创历史新高，加密货币总市值超 3.4 万亿', source: 'CoinDesk', time: '08:05', eventTime: '2025-01-03T08:05:00.000Z', tag: '加密' },
 ]
 
 export const NEWS_POOL: Omit<NewsItem, 'id' | 'time'>[] = [
@@ -213,6 +219,7 @@ export function generateCandles(
   symbol: string,
   timeframe: Timeframe,
   endPrice: number,
+  options: { endTimeSec?: number } = {},
 ): Candle[] {
   const points = TIMEFRAME_POINTS[timeframe]
   const vol = TIMEFRAME_VOL[timeframe]
@@ -228,8 +235,8 @@ export function generateCandles(
   }
 
   const nowSec = Math.floor(Date.now() / 1000)
-  // 对齐到步长，保证时间戳递增且唯一
-  const endTime = Math.floor(nowSec / step) * step
+  // 分析切片传入固定 endTimeSec；旧调用仍沿用当前挂钟以保持 API 兼容。
+  const endTime = Math.floor((options.endTimeSec ?? nowSec) / step) * step
 
   const candles: Candle[] = new Array(points)
   for (let i = 0; i < points; i++) {

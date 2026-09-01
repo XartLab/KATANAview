@@ -5,7 +5,6 @@ import { fmtPct } from '@/lib/market-data'
 import type { Quote } from '@/lib/market-data'
 import { generateHeatmap, heatColor } from '@/lib/terminal-data'
 import { isLivePolling } from '@/lib/live-source'
-import { isAShareMarketOpen } from '@/lib/sina-quote'
 import { computeBoardBreadth, computeBreadth, type BoardBreadth } from '@/lib/market-breadth'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -13,7 +12,15 @@ import type { PanelSpec } from '@/lib/panel-spec'
 // 全市场轮询节奏：≥5s 一次，配合 /api/amarket 自身 2s 缓存
 const ALL_MARKET_POLL_MS = 5000
 
-type AmarketResponse = { quotes: Quote[]; count: number; fetchedAt: number; source: string }
+type AMarketStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE'
+type AmarketResponse = {
+  quotes: Quote[]
+  count: number
+  fetchedAt: number
+  source: string
+  status: AMarketStatus
+  error: string | null
+}
 
 /** 板块涨跌均值 → 复用 heatColor 的 --term-up/--term-down 强度映射（不新造色相）。 */
 function boardHeatStyle(avgPct: number): React.CSSProperties {
@@ -31,7 +38,10 @@ export function HeatmapPanel({
 
   const [allQuotes, setAllQuotes] = useState<Quote[] | null>(null)
   const [live, setLive] = useState(false)
-  const [stale, setStale] = useState(false)
+  const [polling, setPolling] = useState(false)
+  const [status, setStatus] = useState<AMarketStatus>('UNAVAILABLE')
+  const [source, setSource] = useState('tdx')
+  const [error, setError] = useState<string | null>(null)
   const [fetchedAt, setFetchedAt] = useState<number | null>(null)
   // wasLiveRef：只做开关翻转检测，不参与拉取节奏（节奏完全由 pollOnce 自身的
   // setTimeout 链条驱动），避免 gate 定时器读到闭包里过期的 state 导致请求风暴
@@ -41,28 +51,29 @@ export function HeatmapPanel({
 
   useEffect(() => {
     let cancelled = false
-    let fetchTimer: ReturnType<typeof setTimeout> | null = null
+    let fetchTimer: NodeJS.Timeout | undefined
 
     async function pollOnce() {
       if (inFlightRef.current) return
       inFlightRef.current = true
       try {
         const res = await fetch('/api/amarket', { cache: 'no-store' })
-        if (!res.ok) throw new Error(`amarket ${res.status}`)
         const data = (await res.json()) as AmarketResponse
+        if (!res.ok) throw new Error(data.error ?? `amarket ${res.status}`)
         if (cancelled) return
         setAllQuotes(data.quotes)
         setFetchedAt(data.fetchedAt)
+        setSource(data.source)
+        setStatus(data.status)
+        setError(data.error)
         setLive(true)
-        setStale(!isAShareMarketOpen())
-      } catch {
+      } catch (e) {
         if (cancelled) return
-        setStale(true)
+        setStatus('UNAVAILABLE')
+        setError(e instanceof Error ? e.message : String(e))
       } finally {
         inFlightRef.current = false
-        if (!cancelled) {
-          fetchTimer = setTimeout(pollOnce, ALL_MARKET_POLL_MS)
-        }
+        if (!cancelled) fetchTimer = setTimeout(pollOnce, ALL_MARKET_POLL_MS)
       }
     }
 
@@ -70,33 +81,46 @@ export function HeatmapPanel({
       const nowLive = isLivePolling()
       if (nowLive && !wasLiveRef.current) {
         wasLiveRef.current = true
-        if (fetchTimer !== null) clearTimeout(fetchTimer)
-        pollOnce()
+        setPolling(true)
+        setStatus('UNAVAILABLE')
+        setError(null)
+        clearTimeout(fetchTimer)
+        void pollOnce()
       } else if (!nowLive && wasLiveRef.current) {
         wasLiveRef.current = false
+        setPolling(false)
         setLive(false)
         setAllQuotes(null)
-        if (fetchTimer !== null) {
-          clearTimeout(fetchTimer)
-          fetchTimer = null
-        }
+        setStatus('UNAVAILABLE')
+        setError(null)
+        clearTimeout(fetchTimer)
+        fetchTimer = undefined
       }
     }, 1000)
 
     if (isLivePolling()) {
       wasLiveRef.current = true
-      pollOnce()
+      setPolling(true)
+      void pollOnce()
     }
 
     return () => {
       cancelled = true
       clearInterval(gate)
-      if (fetchTimer !== null) clearTimeout(fetchTimer)
+      clearTimeout(fetchTimer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const isLiveMode = live && allQuotes !== null
+  const isLiveMode = polling && live && allQuotes !== null
+  const showingLiveUnavailable = polling && !isLiveMode
+  const sourceLabel = source.toUpperCase()
+  const sourceStatusLabel = polling ? `${sourceLabel} · ${status}` : 'SYNTHETIC FIXTURE'
+  const sourceStatusTitle = error
+    ? `${sourceLabel} · ${status} · ${error}`
+    : fetchedAt
+      ? `${sourceLabel} · 数据时间 ${new Date(fetchedAt).toLocaleTimeString('zh-CN')}`
+      : '非实盘态仅展示确定性演示数据'
 
   const breadth = useMemo(() => (isLiveMode ? computeBreadth(allQuotes!) : null), [isLiveMode, allQuotes])
   const boards: BoardBreadth[] = useMemo(
@@ -108,22 +132,32 @@ export function HeatmapPanel({
     <PanelShell
       icon="grid_view"
       title="市场热力图 HMAP"
-      hint={isLiveMode ? `全市场 ${breadth!.total} 只` : '板块 · 涨跌'}
+      hint={isLiveMode ? `全市场 ${breadth!.total} 只` : polling ? '全市场数据不可用' : '板块 · 涨跌'}
       onClose={onClose}
       bodyClassName="heatmap-body"
       headerExtra={
-        isLiveMode ? (
-          <span
-            className={`live-badge md-typescale-label-small ${stale ? 'is-stale' : ''}`}
-            title={fetchedAt ? `数据时间 ${new Date(fetchedAt).toLocaleTimeString('zh-CN')}` : undefined}
-          >
-            {stale ? 'STALE' : 'LIVE'}
-          </span>
-        ) : undefined
+        <span
+          className={`live-badge md-typescale-label-small${status !== 'LIVE' || !polling ? ' is-stale' : ''}`}
+          title={sourceStatusTitle}
+          role="status"
+          aria-label={`数据源 ${sourceStatusLabel}`}
+        >
+          {sourceStatusLabel}
+        </span>
       }
     >
       <div className="heatmap-scroll">
-        {isLiveMode && breadth ? (
+        {error && !showingLiveUnavailable && (
+          <div className="status-message" role="status">
+            SOURCE {sourceLabel} · STATUS {status} · ERROR {error}
+          </div>
+        )}
+        {showingLiveUnavailable ? (
+          <div className="status-message" role="status">
+            SOURCE {sourceLabel} · STATUS UNAVAILABLE
+            {error ? ` · ERROR ${error}` : ' · ERROR 未收到全市场快照'}
+          </div>
+        ) : isLiveMode && breadth ? (
           <>
             <div className="heat-sector">
               <div className="heat-sector-name md-typescale-label-small">市场宽度（全A股）</div>
@@ -207,7 +241,7 @@ export const HEATMAP_SPEC: PanelSpec<'heatmap'> = {
     h: 9,
     minW: 3,
     minH: 6,
-    lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
+    lane: { tier: 'SLOW', transport: 'query', mode: 'PARTIAL' },
   },
   commands: ['HMAP'],
   quoteBound: false,

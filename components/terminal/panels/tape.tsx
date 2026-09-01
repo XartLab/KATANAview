@@ -1,27 +1,29 @@
 'use client'
 
 // Smart Tape / 逐笔成交面板（issue #15 专业化，spec=docs/ux/atas-capture/smart-tape.md）
-// 数据只走 kd-feed 'tape' lane；聚合/过滤/分级/速度全部走 lib/smart-tape.ts 纯函数，
-// 本文件只做渲染与交互接线。默认值恒取 interactionTokens.tape（可经设置抽屉按实例覆盖）。
+// Fixture symbols consume kd-feed; supported A-share/Crypto symbols consume the
+// validated real orderflow adapter. Aggregation/filtering/rendering remain shared.
+// The real source never falls back to fixture data.
 // 涨跌色铁律：只用 --term-up/--term-down（CSS 类），本文件零硬编码颜色。
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genTrades, inferTick, type TradePrint } from '@/lib/orderflow-data'
-import { subscribeFeedStatus, subscribeLane, type TapeFrame } from '@/lib/kd-feed'
+import { subscribeLane, type TapeFrame } from '@/lib/kd-feed'
 import { getEffectiveMotionTokens, INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import {
   aggregateTapePrints,
   annotateTapeRows,
   computeTapeSpeed,
   computeVisibleStats,
+  formatTapeTime,
   pushSpeedSample,
   readTapeConfig,
   TAPE_SPEED_LABELS,
   type TapeSpeedSample,
 } from '@/lib/smart-tape'
-import { isLivePolling } from '@/lib/live-source'
-import { diffNewTicks, fetchAtrade, isAShareSymbol, tapeTickKey } from '@/lib/tape-live'
+import { TerminalStatus } from '../terminal-status'
+import { useOrderflowTrades } from '@/lib/orderflow-live'
 import { PanelShell } from '../panel-shell'
 import { FieldSpecForm, SettingsPopover } from '../settings-drawer'
 import type { FieldSpec, PanelSpec } from '@/lib/panel-spec'
@@ -29,12 +31,6 @@ import type { FieldSpec, PanelSpec } from '@/lib/panel-spec'
 const TOKENS = INTERACTION_TOKENS
 // ring buffer 封顶：保留的逐笔原始打印上限（#10 尾巴迁移：原本地常量 MAX_ROWS=44 → token）
 const MAX_ROWS = TOKENS.visibility.maxTapeRows
-// 实盘态 /api/atrade 轮询节拍（P3）：serve 侧非推送式，3s 与 live-source 报价轮询同频，
-// 足以覆盖真分笔到达速率且不过度打 serve。去重去重靠 tapeTickKey，故轮询偏保守无副作用。
-const LIVE_POLL_MS = 3000
-// 轮询失败连续超过此时长（ms）判定 STALE——与 live-source.ts 的 STALE_AFTER_MS 同量级语义
-const LIVE_STALE_AFTER_MS = 15000
-
 /* ---------- 设置 schema（FieldSpec，#19 settings-drawer 机制）----------
  * default 全部取 interactionTokens.tape 出厂值；写回走 PanelInstance.config（随工作区持久化）。
  * 拆成主表单 + 分离打印两段：后者在聚合开启时必须整体置灰（官方约束，spec 验收#3），
@@ -48,6 +44,7 @@ const TAPE_MAIN_SETTINGS: FieldSpec[] = [
   { key: 'showNotional', label: '显示成交额列', kind: 'boolean', default: TOKENS.tape.showNotionalColumn },
   { key: 'compactVolume', label: '成交量缩写（万/亿）', kind: 'boolean', default: TOKENS.tape.minimizeVolumeValues },
   { key: 'rowHeight', label: '行高（px）', kind: 'number', default: TOKENS.tape.rowHeightPx },
+  { key: 'showMilliseconds', label: '时间显示毫秒', kind: 'boolean', default: false },
 ]
 
 const TAPE_SEP_SETTINGS: FieldSpec[] = [
@@ -70,18 +67,13 @@ export function TapePanel({
   onConfigChange?: (next: Record<string, unknown>) => void
 }) {
   const cfg = useMemo(() => readTapeConfig(config), [config])
+  const liveTrades = useOrderflowTrades(quote.symbol)
+  const liveActive = liveTrades.source !== null
   const tick = inferTick(quote.price)
   const symRef = useRef(quote.symbol)
   const [prints, setPrints] = useState<TradePrint[]>(() =>
-    genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse(),
+    liveActive ? [] : genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse(),
   )
-
-  // Freeze（spec A 节）：冻结后新数据仍在后台累积计数但不渲染；解冻走 v1「跳过」策略
-  // （spec 参数表 freeze 行的推断决策：避免长时间冻结后瞬间涌入大量行造成卡顿）。
-  const [frozen, setFrozen] = useState(false)
-  const [pendingCount, setPendingCount] = useState(0)
-  const frozenRef = useRef(frozen)
-  frozenRef.current = frozen
 
   // Speed of Tape 采样缓冲（ring buffer 封顶见 pushSpeedSample）；冻结期间继续采样——
   // 速度指示反映市场本身的节奏，与显示是否冻结无关。
@@ -91,48 +83,34 @@ export function TapePanel({
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // 实盘态判定（P3）：live-source 轮询开启（isLivePolling）且当前标的是 A 股 → 本面板接 TDX 真分笔。
-  // isLivePolling() 本身非响应式，借 kd-feed subscribeFeedStatus 的 quality 变化触发重渲染
-  // （live-source 的 startLivePoll/stopLivePoll 都会经 setFeedLiveMode 更新该 quality）。
-  const [feedQuality, setFeedQuality] = useState<'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'>('FIXTURE')
-  useEffect(() => {
-    const unsub = subscribeFeedStatus((s) => setFeedQuality(s.quality))
-    return unsub
-  }, [])
-  const isLiveSymbol = isAShareSymbol(quote.symbol)
-  const liveActive = isLivePolling() && isLiveSymbol
-  // 实盘态徽章：盘中数据新鲜=LIVE；盘外/取数暂时失败=STALE（收盘冻结值，诚实标注非伪造跳动）
-  const [liveBadge, setLiveBadge] = useState<'LIVE' | 'STALE'>('STALE')
-  // 轮询去重 key 集合：/api/atrade 每次回整批快照（非增量），按 tapeTickKey 过滤出真正新笔
-  const knownKeysRef = useRef<Set<number>>(new Set())
-  const liveFailSinceRef = useRef<number | null>(null)
-  // TradePrint.side 只有 buy/sell（既有类型契约，聚合/买卖力量指示器等下游逻辑依赖），
-  // 中性笔（direction=0）的原始方向单独存一份 id→dir 映射，供渲染层显示"中性"视觉态而不
-  // 摊平进 smart-tape 的 side 语义（tape-live.ts diffNewTicks 已把 dir=0 映射为延续上一笔 side）。
   const [dirById, setDirById] = useState<Map<number, 1 | -1 | 0>>(new Map())
+  const liveTradeIdsRef = useRef<Set<number>>(new Set())
+  const [frozen, setFrozen] = useState(false)
+  const frozenRef = useRef(false)
+  frozenRef.current = frozen
+  const [pendingCount, setPendingCount] = useState(0)
 
-  // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'tape' lane 或实盘轮询接管跳动
+  // Reset the ring when the instrument changes. Real symbols start empty until
+  // their provider emits data; this prevents a false fixture first frame.
   useEffect(() => {
     if (symRef.current !== quote.symbol) {
       symRef.current = quote.symbol
-      setPrints(
-        genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse(),
-      )
+      const next = liveActive
+        ? []
+        : genTrades(quote.symbol + ':tape', quote.price, tick, 0, MAX_ROWS, 0).reverse()
+      setPrints(next)
       setSpeedSamples([])
       setPendingCount(0)
-      knownKeysRef.current = new Set()
-      liveFailSinceRef.current = null
-      setLiveBadge('STALE')
+      liveTradeIdsRef.current.clear()
       setDirById(new Map())
     }
-  }, [quote.symbol, quote.price, tick])
+  }, [quote.symbol, quote.price, tick, liveActive])
 
-  // 订阅 kd-feed 'tape' lane：单一主时钟产出新逐笔成交，追加到滚动缓冲（封顶 MAX_ROWS）。
-  // 实盘态（liveActive）本标的改由下方轮询 effect 接管，此订阅原地跳过（不清零，只是不消费帧）
-  // ——切回非实盘/切标的时无缝续用同一条 kd-feed 订阅，零重挂。
+
+  // Fixture/replay lane，仅在非实时标的消费；真实适配器状态（含 ERROR/STALE）不混入 kd-feed。
   useEffect(() => {
+    if (liveActive) return
     const unsub = subscribeLane(quote.symbol, 'tape', (frame) => {
-      if (liveActive) return // 实盘接管期间 fixture 帧原地丢弃，不进渲染缓冲
       const f = frame as TapeFrame
       if (f.prints.length === 0) return
       setSpeedSamples((s) =>
@@ -147,59 +125,34 @@ export function TapePanel({
     })
     return unsub
   }, [quote.symbol, liveActive])
-
-  // 实盘轮询（P3）：liveActive 时打 /api/atrade，把真分笔去重后映射进同一条 prints 缓冲。
-  // 切 symbol/切实盘态时下方 cleanup 清 interval，避免残留轮询打错标的或叠加多个定时器。
+  // Real symbols are fed by the shared adapter store. No fixture frame is
+  // consumed while a real provider is selected, including ERROR/STALE states.
   useEffect(() => {
-    if (!liveActive) return
-    let cancelled = false
-    // 进入实盘态：清空 fixture 遗留缓冲，从真分笔起步（避免真假数据混排）
-    setPrints([])
-    knownKeysRef.current = new Set()
-    liveFailSinceRef.current = null
-    setLiveBadge('STALE')
-    setDirById(new Map())
-
-    async function pollOnce() {
-      try {
-        const { ticks } = await fetchAtrade(quote.symbol)
-        if (cancelled) return
-        const { rows, keys } = diffNewTicks(ticks, knownKeysRef.current)
-        if (keys.length > 0) {
-          for (const k of keys) knownKeysRef.current.add(k)
-          setSpeedSamples((s) => pushSpeedSample(s, { t: Date.now(), n: rows.length }))
-          setDirById((prev) => {
-            const next = new Map(prev)
-            for (const r of rows) next.set(r.id, r.dir)
-            // 封顶随 MAX_ROWS：avoid unbounded growth across a long-running live session
-            if (next.size > MAX_ROWS * 2) {
-              const ids = [...next.keys()].slice(0, next.size - MAX_ROWS * 2)
-              for (const id of ids) next.delete(id)
-            }
-            return next
-          })
-          if (frozenRef.current) {
-            setPendingCount((c) => c + rows.length)
-          } else {
-            setPrints((prev) => [...rows, ...prev].slice(0, MAX_ROWS))
-          }
-        }
-        liveFailSinceRef.current = null
-        setLiveBadge('LIVE')
-      } catch {
-        // 取数失败：保留已有缓冲，若持续失败超阈值才降级 STALE（偶发抖动不闪烁徽章）
-        if (liveFailSinceRef.current === null) liveFailSinceRef.current = Date.now()
-        if (Date.now() - liveFailSinceRef.current > LIVE_STALE_AFTER_MS) setLiveBadge('STALE')
+    const previousIds = liveTradeIdsRef.current
+    const nextTrades = liveTrades.trades
+    const nextIds = new Set(nextTrades.map((trade) => trade.id))
+    let newCount = 0
+    for (const trade of nextTrades) {
+      if (!previousIds.has(trade.id)) newCount += 1
+    }
+    liveTradeIdsRef.current = nextIds
+    setDirById((previous) => {
+      const next = new Map(previous)
+      for (const trade of nextTrades) {
+        if (trade.direction !== undefined) next.set(trade.id, trade.direction)
       }
+      return next
+    })
+    if (newCount > 0) {
+      setSpeedSamples((samples) => pushSpeedSample(samples, { t: Date.now(), n: newCount }))
     }
+    if (frozenRef.current) {
+      if (newCount > 0) setPendingCount((count) => count + newCount)
+      return
+    }
+    setPrints(nextTrades)
+  }, [liveActive, liveTrades.trades])
 
-    void pollOnce()
-    const id = setInterval(() => void pollOnce(), LIVE_POLL_MS)
-    return () => {
-      cancelled = true
-      clearInterval(id)
-    }
-  }, [quote.symbol, liveActive])
 
   // 渲染管线：原始打印 → 聚合（可开关）→ 行级标注（过滤降权/大单分级/分离命中/tick方向）
   const rows = useMemo(
@@ -226,35 +179,28 @@ export function TapePanel({
     <PanelShell
       icon="receipt_long"
       title="逐笔成交 TAPE"
-      hint={quote.symbol}
-      headerExtra={
+      metadata={<span className="panel-header-instrument num">{quote.symbol}</span>}
+      status={
+        liveActive ? (
+          <TerminalStatus
+            status={liveTrades.status}
+            detail={liveTrades.source ?? 'REAL PROVIDER'}
+            title={liveTrades.error?.message}
+          />
+        ) : (
+          <TerminalStatus status="FIXTURE" label="FIXTURE PLAYBACK" />
+        )
+      }
+      toolbar={
         <>
-          {liveActive ? (
-            <span
-              className={`tape-source-badge is-${liveBadge.toLowerCase()} md-typescale-label-small`}
-              role="status"
-              aria-label={`数据源状态：${liveBadge === 'LIVE' ? 'LIVE 实盘 TDX 真分笔' : 'STALE 已收盘/暂时掉线，展示冻结分笔'}`}
-            >
-              {liveBadge}
-            </span>
-          ) : (
-            <span
-              className="tape-source-badge is-fixture md-typescale-label-small"
-              role="status"
-              aria-label="数据源状态：FIXTURE PLAYBACK"
-            >
-              FIXTURE
-            </span>
-          )}
           <span className="tape-imb md-typescale-label-small" aria-label="主动买卖占比">
             <span className="value-up">买 {(buyRatio * 100).toFixed(0)}%</span>
-            {/* 买卖力量指示器（spec A 节 buySellStrengthIndicator）：渲染形式未文档化，
-                推断为水平力量条——填充宽度=买方占比 */}
             <span className="tape-strength" aria-hidden="true">
               <span className="tape-strength-fill" style={{ width: `${(buyRatio * 100).toFixed(0)}%` }} />
             </span>
             <span className="value-down">卖 {((1 - buyRatio) * 100).toFixed(0)}%</span>
           </span>
+          <span aria-hidden="true" className="panel-toolbar-divider" />
           <button
             type="button"
             className={`panel-settings-btn no-drag${frozen ? ' active' : ''}`}
@@ -290,8 +236,7 @@ export function TapePanel({
                 values={settingsValues}
                 onChange={(next) => onConfigChange?.(next)}
               />
-              {/* 官方约束（spec C 节）：分离打印过滤器仅在聚合关闭时生效——聚合开启时整体
-                  置灰不可交互（fieldset disabled 原生禁用 + pointer-events 断言点，spec 验收#3） */}
+              {/* 官方约束：分离打印过滤器仅在聚合打印关闭时生效。 */}
               <fieldset
                 className="tape-sep-fieldset"
                 disabled={cfg.aggregate}
@@ -312,7 +257,17 @@ export function TapePanel({
       }
       onClose={onClose}
       bodyClassName="tape-body"
+      density="compact"
     >
+      {liveActive && liveTrades.status !== 'LIVE' && (
+        <div
+          className={`tape-state-message is-${liveTrades.status.toLowerCase()} md-typescale-label-small`}
+          role={liveTrades.status === 'ERROR' ? 'alert' : 'status'}
+        >
+          SOURCE {liveTrades.source ?? 'REAL PROVIDER'} · STATUS {liveTrades.status}
+          {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
+        </div>
+      )}
       {cfg.showSpeed && (
         /* Speed of Tape（spec D 节）：原厂页面正文抓取失败，按推断实现为滚动窗口
            笔/秒 力度条 + 四级活跃度（平静/活跃/急速/爆发），窗口与阈值走 token */
@@ -356,6 +311,12 @@ export function TapePanel({
           } as React.CSSProperties
         }
       >
+        {liveActive && rows.length === 0 && (
+          <div className="tape-empty md-typescale-body-small" role="status">
+            NO REAL DATA — {liveTrades.status}
+            {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
+          </div>
+        )}
         {rows.map((r) => {
           const buy = r.side === 'buy'
           // 实盘真分笔中性方向（TDX direction=0，无法判定主动方）：side 已按 tape-live.ts
@@ -384,7 +345,9 @@ export function TapePanel({
               title={r.count > 1 ? `聚合 ${r.count} 笔原始打印` : undefined}
             >
               <span className="tape-size-bar" style={{ width: w }} aria-hidden="true" />
-              <span className="tape-time num md-typescale-label-small">{r.time}</span>
+              <span className="tape-time num md-typescale-label-small">
+                {formatTapeTime(r.time, r.eventTime, cfg.showMilliseconds)}
+              </span>
               <span className={`tape-price num ${buy ? 'value-up' : 'value-down'}`}>
                 {/* tickDirection（spec A 节）：相对上一笔的 +/− UpTick/DownTick，联动配色 */}
                 <span

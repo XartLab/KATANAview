@@ -16,7 +16,9 @@ import { dataClearConfirmation, type JsonRecord } from '@/lib/data-management'
 import { Card, ConfirmDialog, Metric, ScheduleEditor, StatusBadge } from './data-management-primitives'
 import { AdvancedOperations } from './data-management-advanced'
 import { EndpointDialog, ExtensionManagementDialog, JobDetailsDialog, PullTypesDialog, RepairDialog } from './data-management-flows'
+import { CapabilityRouting } from './capability-routing'
 import { humanizeKey } from './data-management-formatters'
+import type { DataCapabilityMatrix, DataProviderPreferenceKey, DataProviderPreferences } from '@/lib/data-management'
 
 type LoadState = 'loading' | 'available' | 'partial' | 'unavailable'
 type ActionType = DataAction['type']
@@ -29,6 +31,7 @@ const CARD_DEFINITIONS = [
   ['schedule', '盘前 / 盘后调度'],
   ['storage', '存储统计'],
   ['profile', '数据画像'],
+  ['routing', '能力路由'],
   ['operations', '数据操作'],
   ['advanced', '高级数据操作'],
   ['range', '数据范围与历史'],
@@ -144,6 +147,9 @@ export function DataManagementPage() {
   const [endpointUrl, setEndpointUrl] = useState('')
   const [registeredEndpoints, setRegisteredEndpoints] = useState<EndpointRegistry | null>(null)
   const [endpointLoadError, setEndpointLoadError] = useState('')
+  const [capabilityMatrix, setCapabilityMatrix] = useState<DataCapabilityMatrix | null>(null)
+  const [capabilityLoading, setCapabilityLoading] = useState(true)
+  const [capabilityLoadError, setCapabilityLoadError] = useState('')
   const [endpointResult, setEndpointResult] = useState<JsonRecord | null>(null)
   const [extensionToRun, setExtensionToRun] = useState<DataExtensions['items'][number] | null>(null)
   const [extensionList, setExtensionList] = useState<DataExtensions['items']>([])
@@ -187,9 +193,22 @@ export function DataManagementPage() {
     }
   }, [client])
 
+  const loadCapabilityMatrix = useCallback(async () => {
+    setCapabilityLoading(true)
+    try {
+      setCapabilityMatrix(await client.getCapabilityMatrix())
+      setCapabilityLoadError('')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '无法读取能力路由矩阵'
+      setCapabilityLoadError(message)
+    } finally {
+      setCapabilityLoading(false)
+    }
+  }, [client])
+
   useEffect(() => {
-    void Promise.all([loadOverview(), loadEndpoints()])
-  }, [loadEndpoints, loadOverview])
+    void Promise.all([loadOverview(), loadEndpoints(), loadCapabilityMatrix()])
+  }, [loadCapabilityMatrix, loadEndpoints, loadOverview])
 
   useEffect(() => {
     if (!endpointUrl && registeredEndpoints?.endpoints[0]) {
@@ -250,6 +269,17 @@ export function DataManagementPage() {
     },
     [client, loadOverview],
   )
+  const routeCapability = useCallback(
+    async (field: DataProviderPreferenceKey, provider: string) => {
+      const succeeded = await postAction(
+        { type: 'setDataProviders', providers: { [field]: provider } as DataProviderPreferences },
+        `${field} 已切换至 ${provider}`,
+      )
+      if (succeeded) await loadCapabilityMatrix()
+    },
+    [loadCapabilityMatrix, postAction],
+  )
+
 
   const extensions = extensionList
   const history = overview?.jobs?.jobs ?? []
@@ -379,7 +409,7 @@ export function DataManagementPage() {
         <div className="dm-header-meta" aria-label="数据服务元信息">
           <span>API {overview?.version ?? '—'}</span>
           <span>获取 {formatTimestamp(overview?.fetchedAt)}</span>
-          <button className="dm-button dm-button--quiet" type="button" onClick={() => void Promise.all([loadOverview(true), loadEndpoints()])} disabled={loadState === 'loading'}>
+          <button className="dm-button dm-button--quiet" type="button" onClick={() => void Promise.all([loadOverview(true), loadEndpoints(), loadCapabilityMatrix()])} disabled={loadState === 'loading'}>
             刷新状态
           </button>
         </div>
@@ -568,6 +598,17 @@ export function DataManagementPage() {
           ) : (
             <div className="dm-empty"><strong>EMPTY · 暂无画像</strong><span>服务未返回可展示的数据覆盖指标。</span></div>
           )}
+        </Card>
+
+        <Card id="routing" title="能力路由" eyebrow="CAPABILITY MATRIX" hidden={hiddenCards.has('routing')} onHide={hideCard}>
+          <CapabilityRouting
+            matrix={capabilityMatrix}
+            loading={capabilityLoading}
+            error={capabilityLoadError}
+            pending={activeAction === 'setDataProviders'}
+            onRetry={() => void loadCapabilityMatrix()}
+            onRoute={routeCapability}
+          />
         </Card>
 
         <Card id="operations" title="数据操作" eyebrow="RUN NOW" hidden={hiddenCards.has('operations')} onHide={hideCard}>

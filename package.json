@@ -6,11 +6,13 @@
     "predev": "node scripts/sync-tv-vendor.mjs",
     "dev": "next dev",
     "prebuild": "node scripts/sync-tv-vendor.mjs",
+    "verify:alternative-data": "node scripts/verify-alternative-data.mjs",
     "build": "next build",
     "start": "next start",
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.7.0",
     "@ixjb94/indicators": "1.2.6",
     "@katana/ofc": "workspace:*",
     "@katana/terminal": "workspace:*",
@@ -38,7 +40,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-grid-layout": "^2.2.3",
-    "recharts": "^3.9.1"
+    "recharts": "^3.9.1",
+    "vgpu": "^0.3.1"
   },
   "devDependencies": {
     "@tanstack/react-devtools": "0.10.12",
@@ -46,6 +49,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "jsdom": "^30.0.1",
     "typescript": "^5.7.0",
     "vitest": "^4.1.9"
   }

@@ -8,7 +8,7 @@
 // issue #10 再补丁式追加 DEBUG/OFDEBUG（OrderflowDebugPanel，P0.5 §7 Debug Telemetry，
 // 新 PanelType 'orderflowdebug'）
 // ——不整体从当前代码派生，保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import {
@@ -19,6 +19,7 @@ import {
   type PanelContext,
   type PanelType,
 } from './panel-registry'
+import { panelSourceLabel } from '@/lib/panel-spec'
 
 // 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference），
 // + issue #16 追加的 POS/ORDERS（PositionsOrders 面板新增命令别名）
@@ -36,6 +37,8 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   FOOT: 'footprint',
   FLOW: 'footprint',
   NEWS: 'news',
+  POKIE: 'pokieticker',
+  WHY: 'pokieticker',
   SCR: 'screener',
   OPT: 'options',
   OMON: 'options',
@@ -82,15 +85,17 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   HOTKEYS: 'hotkeys',
   DEBUG: 'orderflowdebug',
   OFDEBUG: 'orderflowdebug',
+  CONCEPTS: 'concepts',
+  CONCEPT: 'concepts',
+  CPT: 'concepts',
 }
-
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
 const GOLDEN_PANEL_TYPES: PanelType[] = [
-  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news',
+  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news', 'pokieticker',
   'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
   'tvterminal', 'backtest', 'viz', 'financials', 'fundmetrics', 'shareholding',
-  'dividends', 'sentiment', 'events', 'rotation', 'optanalytics', 'portanalytics',
+  'dividends', 'sentiment', 'events', 'rotation', 'concepts', 'optanalytics', 'portanalytics',
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
   'ticket', 'hotkeys', 'orderflowdebug',
@@ -101,13 +106,13 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
 // issue #10 新增 orderflowdebug：全局调试面板，同类语义只需一个实例。
 const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
-  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'portanalytics',
+  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 42 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(42)
+  it('has exactly 44 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(44)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
@@ -122,7 +127,16 @@ describe('panel-registry completeness', () => {
       expect(['HOT', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
       expect(['kd-feed', 'query', 'worker-job', 'local']).toContain(spec.meta.lane.transport)
       expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE']).toContain(spec.meta.lane.mode)
+      if (['vbtstats', 'vbtsweep', 'vbtmonthly', 'vbtmaemfe'].includes(spec.type)) {
+        expect(spec.meta.lane.mode, `${spec.type} fixture fallback must not claim LIVE`).toBe('FIXTURE')
+      }
     }
+  })
+  it('renders fixture lane provenance as SYNTHETIC FIXTURE instead of LIVE', () => {
+    expect(panelSourceLabel('FIXTURE')).toBe('SYNTHETIC FIXTURE')
+    expect(panelSourceLabel('FIXTURE')).not.toBe('LIVE')
+    expect(panelSourceLabel('LIVE')).toBe('LIVE')
+    expect(panelSourceLabel('PARTIAL')).toBe('PARTIAL')
   })
 
   // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx
@@ -231,5 +245,56 @@ describe('panel-registry completeness', () => {
 
       expect(element.props.executionGateway, type).toBe(executionGateway)
     }
+  })
+
+  it('injects Tape settings with the owning instance id', () => {
+    const onConfigChange = vi.fn()
+    const panel = {
+      id: 'tape-7',
+      type: 'tape',
+      containerId: 'container-1',
+      group: 'A',
+      config: { aggregate: false, showMilliseconds: true },
+    } as const
+    const ctx = {
+      quotes: [{ symbol: 'AAPL', price: 100 }],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: 'AAPL' },
+      onSelect: () => undefined,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    const element = renderPanel(panel, ctx, () => undefined, onConfigChange) as ReactElement<{
+      config?: Record<string, unknown>
+      onConfigChange?: (config: Record<string, unknown>) => void
+    }>
+
+    expect(element.props.config).toEqual(panel.config)
+    element.props.onConfigChange?.({ aggregate: true })
+    expect(onConfigChange).toHaveBeenCalledWith(panel.id, { aggregate: true })
+  })
+
+  it('injects the global selection callback into the concepts panel', () => {
+    const executionGateway = createExecutionGateway()
+    const onSelect = () => undefined
+    const ctx = {
+      quotes: [],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: {},
+      onSelect,
+      executionGateway,
+    } as unknown as PanelContext
+
+    const element = renderPanel(
+      { id: 'concepts-1', type: 'concepts', containerId: 'container-1', group: null, config: {} },
+      ctx,
+      () => undefined,
+    ) as ReactElement<{ onSelect?: (symbol: string) => void }>
+
+    expect(element.props.onSelect).toBe(onSelect)
   })
 })

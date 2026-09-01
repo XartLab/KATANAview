@@ -22,17 +22,14 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum ThemeKind {
     Light,
+    #[default]
     Dark,
     Terminal,
 }
 
-impl Default for ThemeKind {
-    fn default() -> Self {
-        Self::Dark
-    }
-}
 
 impl ThemeKind {
     /// Construct the complete KATANAview token set for this theme.
