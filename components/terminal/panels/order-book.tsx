@@ -5,9 +5,9 @@
 // 不接真实成交——所有价位点击/撤单/Flatten/Reverse/CancelAll 一律先过应用唯一的
 // Execution Gateway，再由 lib/risk-gate.ts 判定；交易默认锁定，100% REJECTED，0 条真实网络请求。
 //
-// 数据源铁律：只订阅 kd-feed 'dom' lane（subscribeLane(symbol, 'dom', cb) 拿 DomFrame），
-// 不接其它 lane；列扩展在现有 askLevels/bidLevels/mid/spread 基础上做视觉/交互扩展。
-// 最新成交仍用 Math.random() 模拟买卖方向——这是保留行为（kd-feed fixture 本来就这样），不是 bug。
+// 数据源铁律：支持的 Binance Crypto 品种走 useBinanceL2 的真实 bids/asks；
+// A 股实盘走 live-source 五档；只有其它演示品种订阅 kd-feed 'dom' lane。
+// 真实行情连接中/失败/不支持时保持显式状态和空数据，绝不回退到 fixture DOM。
 //
 // 涨跌色铁律：全文件只用 --term-up/--term-down（含 value-up/value-down 既有 class 与
 // dom-cell-ask/dom-cell-bid 既有 class），不硬编码任何十六进制/rgb 色值。
@@ -28,8 +28,8 @@ import {
   isAShareSymbol,
   livePriceKey,
   type LiveDomBook,
-  type LiveDomRow,
 } from '@/lib/dom-live-book'
+import { useBinanceL2 } from '@/lib/use-binance-l2'
 import {
   DOM_COLUMN_DEFINITIONS,
   addDomColumn,
@@ -174,6 +174,14 @@ export function OrderBookPanel({
     () => ALL_QUOTES.find((q) => q.symbol === activeSymbol) ?? quote,
     [activeSymbol, quote],
   )
+  const binanceL2 = useBinanceL2(activeSymbol, 20)
+  // A crypto quote is a real-source surface even while Binance is connecting,
+  // failed, or unsupported. This keeps every non-LIVE state empty instead of
+  // allowing the fixture DOM lane to leak into a real-data panel.
+  const isBinanceCrypto = activeQuote.universe === 'crypto' || binanceL2.binanceSymbol !== null
+  const cryptoL2Live = isBinanceCrypto && binanceL2.status === 'LIVE' && binanceL2.live
+  const cryptoL2StatusLabel =
+    binanceL2.status === 'EMPTY' && binanceL2.reason === 'connecting' ? 'CONNECTING' : binanceL2.status
   useEffect(() => {
     setActiveSymbol(quote.symbol)
   }, [quote.symbol])
@@ -211,8 +219,10 @@ export function OrderBookPanel({
     }
   }, [activeSymbol])
 
-  // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮 + 价格锚点
+  // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮 + 价格锚点。
+  // 受支持的 Binance Crypto 走独立真实 L2，不能同时订阅或消费 fixture DOM。
   useEffect(() => {
+    if (isBinanceCrypto) return
     const unsub = subscribeLane(activeSymbol, 'dom', (frame) => {
       const f = frame as DomFrame
       setAskLevels(f.askLevels)
@@ -230,7 +240,7 @@ export function OrderBookPanel({
       else setSellTrades((prev) => [...filterFreshTrades(prev, now), entry])
     })
     return unsub
-  }, [activeSymbol])
+  }, [activeSymbol, isBinanceCrypto])
 
   // 自清空的独立驱动：即便 kd-feed 暂停跳动（断连场景），过期条目仍要在 UI 上按真实时钟清空——
   // 用一个轻量 interval 只做"重新求值 nowTick 触发重渲染"，不产生新数据、不订阅额外 lane。
@@ -461,22 +471,31 @@ export function OrderBookPanel({
 
   // 实盘态渲染行：卖档从远到近（卖五...卖一，与 askRows 数组顺序一致，无需 reverse——
   // buildLiveDomRows 已按升序产出，index 0 是卖一/最优，渲染时反转让卖五在最上、卖一贴近价差行）。
-  const liveRows: LiveDomRow[] | null = useMemo(() => {
-    if (!liveBook) return null
-    return [...liveBook.askRows].reverse().concat(liveBook.bidRows)
-  }, [liveBook])
-  const renderedLiveRows = liveRows ?? []
+  const cryptoL2Book: LiveDomBook | null = useMemo(() => {
+    if (!cryptoL2Live) return null
+    return buildLiveDomRows({ bids: binanceL2.bids, asks: binanceL2.asks })
+  }, [binanceL2.asks, binanceL2.bids, cryptoL2Live])
+  const activeDepthBook = isBinanceCrypto ? cryptoL2Book : liveBook
+  const renderedLiveRows = useMemo(() => {
+    if (!activeDepthBook) return []
+    return [...activeDepthBook.askRows].reverse().concat(activeDepthBook.bidRows)
+  }, [activeDepthBook])
 
-  const liveMaxBidLots = liveBook ? Math.max(1, ...liveBook.bidRows.map((r) => r.lots)) : 1
-  const liveMaxAskLots = liveBook ? Math.max(1, ...liveBook.askRows.map((r) => r.lots)) : 1
-  const liveBidSum = liveBook ? liveBook.bidRows.reduce((s, r) => s + r.lots, 0) : 0
-  const liveAskSum = liveBook ? liveBook.askRows.reduce((s, r) => s + r.lots, 0) : 0
+  const liveMaxBidLots = activeDepthBook ? Math.max(1, ...activeDepthBook.bidRows.map((r) => r.lots)) : 1
+  const liveMaxAskLots = activeDepthBook ? Math.max(1, ...activeDepthBook.askRows.map((r) => r.lots)) : 1
+  const liveBidSum = activeDepthBook ? activeDepthBook.bidRows.reduce((s, r) => s + r.lots, 0) : 0
+  const liveAskSum = activeDepthBook ? activeDepthBook.askRows.reduce((s, r) => s + r.lots, 0) : 0
   const liveImbalance = liveBidSum + liveAskSum > 0 ? liveBidSum / (liveBidSum + liveAskSum) : 0.5
   const liveBidPct = (liveImbalance * 100).toFixed(0)
   const liveAskPct = ((1 - liveImbalance) * 100).toFixed(0)
 
-  const bidPct = liveActive ? liveBidPct : (imbalance * 100).toFixed(0)
-  const askPct = liveActive ? liveAskPct : ((1 - imbalance) * 100).toFixed(0)
+  const bidPct = isBinanceCrypto
+    ? activeDepthBook ? liveBidPct : '0'
+    : liveActive ? liveBidPct : (imbalance * 100).toFixed(0)
+  const askPct = isBinanceCrypto
+    ? activeDepthBook ? liveAskPct : '0'
+    : liveActive ? liveAskPct : ((1 - imbalance) * 100).toFixed(0)
+  const activeDepthSpread = activeDepthBook?.spread ?? null
 
   // 假仓位/挂单状态（positionStatus/myOrders「做」：只读展示，数据来自本地确定性种子，非真实经纪商）
   const position = useMemo(() => {
@@ -494,6 +513,10 @@ export function OrderBookPanel({
     ]
   }, [activeSymbol, midAnchor, activeQuote.price, tick, decimals])
 
+  const displaySpread = isBinanceCrypto
+    ? activeDepthSpread
+    : liveActive && liveBook ? liveBook.spread ?? 0 : spread
+
   return (
     <PanelShell
       icon="reorder"
@@ -502,7 +525,7 @@ export function OrderBookPanel({
       headerExtra={
         <>
           <span className="dom-spread md-typescale-label-small">
-            价差 {liveActive && liveBook ? (liveBook.spread ?? 0).toFixed(decimals) : spread.toFixed(decimals)}
+            价差 {displaySpread === null ? '—' : displaySpread.toFixed(decimals)}
           </span>
           <button
             ref={settingsBtnRef}
@@ -531,10 +554,18 @@ export function OrderBookPanel({
       onClose={onClose}
       bodyClassName="dom-body"
     >
-      {/* 数据源徽章——常驻不可关闭（验收标准 3 的精神延伸到实盘态：无论 LIVE/STALE/FIXTURE，
-          用户必须始终能看到当前数据源真实身份，不存在任何交互路径隐藏它）。
-          P4：实盘态 A 股显示 LIVE/STALE（真买五卖五），其余场景（非实盘/非 A 股）不变仍显 FIXTURE PLAYBACK。 */}
-      {liveDataStatus ? (
+      {/* 数据源徽章常驻不可关闭：真实行情必须始终显示 Binance/A 股来源与状态，
+          演示品种才显示 FIXTURE PLAYBACK。 */}
+      {isBinanceCrypto ? (
+        <div
+          className={`dom-fixture-badge dom-live-badge${cryptoL2Live ? ' is-live' : ' is-stale'}`}
+          role="status"
+          aria-label={`数据源状态：BINANCE USDS-M ${cryptoL2StatusLabel}（${binanceL2.reason}）${binanceL2.error ? `：${binanceL2.error}` : ''}`}
+          title={binanceL2.error ?? binanceL2.reason}
+        >
+          BINANCE USDS-M · {cryptoL2StatusLabel}
+        </div>
+      ) : liveDataStatus ? (
         <div
           className={`dom-fixture-badge dom-live-badge${liveDataStatus === 'STALE' ? ' is-stale' : ' is-live'}`}
           role="status"
@@ -563,11 +594,9 @@ export function OrderBookPanel({
         pendingConfirm={pendingConfirm}
       />
 
-      {liveActive ? (
+      {isBinanceCrypto || liveActive ? (
         <>
-          {/* 实盘态显式定价列标题——只有 价格/挂单手数 两列，不含 fixture 专属的
-              变化/今日量/分布/排队(模拟)/我的挂单/盈亏（这些字段 TDX 五档快照不提供，
-              诚实起见不伪造）。notes 仍可用（按真实价格 key）。 */}
+          {/* 显式真实盘口定价——只渲染实际存在的 Binance L2/A 股五档，不补 fixture 索引行。 */}
           <div className="dom-head md-typescale-label-small" aria-hidden="true">
             <span className="dom-col-orders">挂单(手)</span>
             <span className="dom-col-price">价格</span>
@@ -577,13 +606,13 @@ export function OrderBookPanel({
           <div
             className={`dom-ladder dom-mode-${mode} dom-ladder-live`}
             role="grid"
-            aria-label={`${activeQuote.symbol} 盘口深度（实盘 TDX 真买五卖五）`}
+            aria-label={`${activeQuote.symbol} 盘口深度（${isBinanceCrypto ? 'Binance USDS-M Futures L2' : '实盘 TDX 真买五卖五'}）`}
             ref={ladderRef}
             onContextMenu={openContextMenu}
           >
             {renderedLiveRows.length === 0 && (
               <div className="dom-live-empty md-typescale-body-medium" role="status">
-                NO REAL DATA — {liveDataStatus ?? 'STALE'}
+                NO REAL DATA — {isBinanceCrypto ? cryptoL2StatusLabel : (liveDataStatus ?? 'STALE')}
               </div>
             )}
             {renderedLiveRows.map((r, idx) => {
@@ -597,7 +626,7 @@ export function OrderBookPanel({
                   {showSpread && (
                     <div className="dom-spread-row" aria-hidden="true">
                       <span className="dom-spread-label md-typescale-label-small">
-                        价差 {(liveBook?.spread ?? 0).toFixed(decimals)}
+                        价差 {activeDepthSpread === null ? '—' : activeDepthSpread.toFixed(decimals)}
                       </span>
                     </div>
                   )}
@@ -845,7 +874,7 @@ export function OrderBookPanel({
       {/* Buy/Sell Current Trades 条：2.5s 自清空（验收标准 8）——数据源是 kd-feed fixture 主时钟
           Math.random() 模拟买卖方向（见文件头注释），实盘态下继续显示会误导为"真实成交流"，
           违反证据链诚实原则，故实盘态隐藏本条。 */}
-      {!liveActive && (isColumnVisible('bids') || isColumnVisible('asks')) && (
+      {!liveActive && !isBinanceCrypto && (isColumnVisible('bids') || isColumnVisible('asks')) && (
         <div className="dom-current-trades" aria-label="实时买卖成交流（2.5秒自清空）">
           <span className="dom-current-trades-buy value-up">
             买 {freshBuyTrades.reduce((s, t) => s + t.qty, 0)}
