@@ -5,6 +5,7 @@ import {
   type BinanceFuturesQuoteSource,
   type BinanceQuoteSourceOptions,
   type MarketDataResult,
+  type OkxQuoteSource,
 } from './market-data-real-sources'
 
 export type MarketDataGateway = {
@@ -12,9 +13,8 @@ export type MarketDataGateway = {
   fetchQuote: (symbol: string) => Promise<MarketDataResult>
   clear: () => void
 }
-
 export type MarketDataGatewayOptions = BinanceQuoteSourceOptions & {
-  source?: BinanceFuturesQuoteSource
+  source?: BinanceFuturesQuoteSource | OkxQuoteSource
 }
 
 function emptyResult(symbol: string): MarketDataResult {

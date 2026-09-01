@@ -53,7 +53,7 @@ describe('footprint accumulation + one-sided-rally regression', () => {
   })
 
   it('footprint bar count grows monotonically but stays bounded by the rolling window (no unbounded growth)', () => {
-    let barCounts: number[] = []
+    const barCounts: number[] = []
     const unsub = subscribeLane(SYMBOL, 'footprint', (frame) => {
       barCounts.push((frame as FootprintFrame).bars.length)
     })

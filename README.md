@@ -46,9 +46,14 @@ pnpm dev
 
 ```bash
 pnpm test
+pnpm lint
+pnpm lint:code
+pnpm lint:md
 pnpm build
 pnpm start
 ```
+
+`pnpm lint` 会依次运行 TypeScript/Next.js 代码检查和 Markdown 检查。代码规则使用 `eslint-config-next` 的 Core Web Vitals 与 TypeScript 预设，配置位于 [`eslint.config.mjs`](eslint.config.mjs)；Markdown 检查使用 `markdownlint-cli2`，配置位于 [`.markdownlint-cli2.jsonc`](.markdownlint-cli2.jsonc)。构建产物、依赖、TradingView vendor、Rust/Python 子项目和历史生成目录按配置排除，lint 不会自动修改业务文件。
 
 VectorBT 服务独立运行：
 

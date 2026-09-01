@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { TvOverrides, TvWidget, TvWidgetOptions } from './types';
 import { loadTradingView } from './TvChart';
+import { TvGpuOverlayRenderer } from './gpu-overlay';
 import { createMockDatafeed, type TvTradingDatafeed } from './datafeed/mock';
 import type { MockBrokerConfig } from './broker/mock';
 import type { BrokerConfigFlags } from './broker/types';
@@ -44,6 +45,8 @@ export interface TradingTerminalProps {
   widgetbar?: Record<string, unknown>;
   /** Escape hatch for non-security widget options; broker/feature keys are sanitized. */
   options?: Partial<TvWidgetOptions>;
+  /** Optional GPU line overlay rendered above the isolated TradingView iframe. */
+  gpuOverlay?: TvGpuOverlayRenderer;
   /** Fires once the chart is interactive, with the live widget handle. */
   onReady?: (widget: TvWidget) => void;
   className?: string;
@@ -79,13 +82,18 @@ export function TradingTerminal({
   customCssUrl,
   widgetbar,
   options,
+  gpuOverlay,
   onReady,
   className,
   style,
 }: TradingTerminalProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const onReadyRef = useRef(onReady);
-  onReadyRef.current = onReady;
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     let widget: TvWidget | undefined;
@@ -146,6 +154,49 @@ export function TradingTerminal({
     // Identity-bearing deps only; cosmetic props applied at construction time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, interval, libraryPath, datafeed, brokerFactory, brokerMode]);
+  useEffect(() => {
+    const canvas = overlayCanvasRef.current;
+    if (!gpuOverlay || !canvas) return;
+    let active = true;
+    let raf = 0;
+    const render = () => {
+      if (!active) return;
+      const host = canvas.parentElement;
+      if (host) {
+        const dpr = window.devicePixelRatio || 1;
+        gpuOverlay.render(undefined, host.clientWidth, host.clientHeight, dpr);
+      }
+      raf = requestAnimationFrame(render);
+    };
+    queueMicrotask(() => {
+      if (!active) return;
+      void gpuOverlay.attach(canvas).then((ready) => {
+        if (!active) {
+          gpuOverlay.detach();
+          return;
+        }
+        canvas.classList.toggle('is-ready', ready);
+        if (ready) render();
+      });
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(raf);
+      gpuOverlay.detach();
+    };
+  }, [gpuOverlay]);
 
-  return <div ref={ref} className={className} style={style ?? fill} />;
+  return (
+    <div className={`tv-terminal-host${className ? ` ${className}` : ''}`} style={style ?? fill}>
+      <div ref={ref} style={fill} />
+      {gpuOverlay && (
+        <canvas
+          ref={overlayCanvasRef}
+          className="tv-terminal-gpu-overlay"
+          aria-label="TradingView GPU overlay"
+        />
+      )}
+    </div>
+  );
+
 }

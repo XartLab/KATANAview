@@ -87,7 +87,9 @@ export function TapePanel({
   const liveTradeIdsRef = useRef<Set<number>>(new Set())
   const [frozen, setFrozen] = useState(false)
   const frozenRef = useRef(false)
-  frozenRef.current = frozen
+  useEffect(() => {
+    frozenRef.current = frozen
+  }, [frozen])
   const [pendingCount, setPendingCount] = useState(0)
 
   // Reset the ring when the instrument changes. Real symbols start empty until
@@ -136,21 +138,27 @@ export function TapePanel({
       if (!previousIds.has(trade.id)) newCount += 1
     }
     liveTradeIdsRef.current = nextIds
-    setDirById((previous) => {
-      const next = new Map(previous)
-      for (const trade of nextTrades) {
-        if (trade.direction !== undefined) next.set(trade.id, trade.direction)
-      }
-      return next
+    queueMicrotask(() => {
+      setDirById((previous) => {
+        const next = new Map(previous)
+        for (const trade of nextTrades) {
+          if (trade.direction !== undefined) next.set(trade.id, trade.direction)
+        }
+        return next
+      })
     })
     if (newCount > 0) {
-      setSpeedSamples((samples) => pushSpeedSample(samples, { t: Date.now(), n: newCount }))
+      queueMicrotask(() => {
+        setSpeedSamples((samples) => pushSpeedSample(samples, { t: Date.now(), n: newCount }))
+      })
     }
     if (frozenRef.current) {
-      if (newCount > 0) setPendingCount((count) => count + newCount)
+      if (newCount > 0) {
+        queueMicrotask(() => setPendingCount((count) => count + newCount))
+      }
       return
     }
-    setPrints(nextTrades)
+    queueMicrotask(() => setPrints(nextTrades))
   }, [liveActive, liveTrades.trades])
 
 
@@ -161,9 +169,12 @@ export function TapePanel({
   )
   const { avgVol, buyRatio } = useMemo(() => computeVisibleStats(rows), [rows])
   const maxSize = useMemo(() => Math.max(1, ...rows.map((r) => r.size)), [rows])
-
-  // Speed of Tape：帧到达驱动重渲染（500ms 节拍），render 时按当前时刻求滚动窗口速度
-  const speed = computeTapeSpeed(speedSamples, Date.now())
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [])
+  const speed = computeTapeSpeed(speedSamples, now)
 
   const motion = getEffectiveMotionTokens()
   const fmtQty = (n: number) => (cfg.compactVolume ? fmtVolume(n) : n.toLocaleString('en-US'))

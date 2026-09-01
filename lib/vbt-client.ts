@@ -66,6 +66,12 @@ export type VbtParameterDefinition = {
   max?: number
 }
 
+export type VbtFactorOutput = {
+  kind: 'series'
+  dtype: string
+  semantic: string
+}
+
 export type VbtFactor = {
   id: string
   version: number
@@ -75,6 +81,7 @@ export type VbtFactor = {
   expression: string
   inputs: string[]
   params: VbtParameterDefinition[]
+  output?: VbtFactorOutput
   direction: 'higher_is_better' | 'lower_is_better' | 'neutral'
   normalization: string
   status: 'draft' | 'active' | 'archived'
@@ -91,12 +98,33 @@ export type VbtStrategy = {
   factor_ids: string[]
   weights?: Record<string, number>
   params: VbtParameterDefinition[]
+
   entry_expression: string
   exit_expression: string
   status: 'draft' | 'active' | 'archived'
   provenance: 'builtin' | 'user' | 'imported'
   created_at?: string
   updated_at?: string
+}
+export type VbtFactorEvaluation = {
+  factor_id: string
+  factor_version: number
+  sample_count: number
+  valid_count: number
+  coverage: number
+  mean: number | null
+  std: number | null
+  min: number | null
+  max: number | null
+  forward_ic: number | null
+  source: VbtDataSource
+  data_source?: VbtDataFeed
+}
+
+export type VbtRunEvidence = {
+  status: 'persisted' | 'unavailable'
+  evidence_id: string
+  reason?: string
 }
 
 /* ---------- 请求契约类型 ---------- */
@@ -116,6 +144,7 @@ export type VbtBacktestResponse = {
     strategy: VbtStrategy
     factors: VbtFactor[]
   }
+  evidence?: VbtRunEvidence
   stats: VbtStats
   trades: VbtTradeRecord[]
   equity: VbtSeriesPoint[]
@@ -231,6 +260,16 @@ export function fetchVbtFactors(includeArchived = false): Promise<VbtFactor[]> {
 
 export function fetchVbtStrategies(includeArchived = false): Promise<VbtStrategy[]> {
   return fetchRegistry<VbtStrategy[]>(`/strategies${includeArchived ? '?include_archived=true' : ''}`)
+}
+
+export function evaluateVbtFactor(
+  factorId: string,
+  request: { symbol?: string; bars?: number; params?: Record<string, unknown> } = {},
+): Promise<VbtFactorEvaluation> {
+  return fetchRegistry<VbtFactorEvaluation>(`/factors/${encodeURIComponent(factorId)}/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
 }
 
 export function createVbtFactor(payload: Omit<VbtFactor, 'version' | 'created_at' | 'updated_at'>): Promise<VbtFactor> {

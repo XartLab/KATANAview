@@ -1076,3 +1076,81 @@
     min-height: 0;
   }
 }
+
+/* ---------- 因子评估 ---------- */
+.bt-factor-evaluation {
+  width: 100%;
+}
+
+.bt-evaluation-state {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.bt-evaluation-table {
+  display: grid;
+  gap: 0;
+  overflow-x: auto;
+}
+
+.bt-evaluation-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.5fr) repeat(3, minmax(90px, 1fr));
+  align-items: center;
+  gap: 12px;
+  min-width: 470px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-evaluation-row:last-child {
+  border-bottom: 0;
+}
+
+.bt-evaluation-head {
+  padding-top: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+}
+
+.bt-workflow-btn {
+  margin-left: auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 5px;
+  padding: 5px 8px;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bt-workflow-btn:hover,
+.bt-workflow-btn:focus-visible {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.bt-workflow-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.bt-workflow-result {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  border-left: 2px solid var(--md-sys-color-outline);
+  padding-left: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+}
+
+.bt-workflow-result.is-success {
+  border-left-color: var(--term-up);
+}
+
+.bt-workflow-result.is-failed {
+  border-left-color: var(--term-down);
+}

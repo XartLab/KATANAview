@@ -37,6 +37,8 @@ beforeEach(() => {
     live: false,
     lastUpdated: null,
     eventTime: null,
+    snapshot: null,
+    summary: null,
     error: 'Invalid Binance depth payload: bids are required',
   })
   vi.mocked(subscribeLane).mockClear()

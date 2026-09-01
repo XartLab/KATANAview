@@ -2404,9 +2404,7 @@ pub fn parse_go_command(raw: &str) -> Option<CommandPlan> {
     let parts: Vec<&str> = trimmed.split_whitespace().collect();
     let verb = parts[0].to_ascii_uppercase();
     if verb == "BT" && parts.len() >= 3 {
-        let Some((strategy_id, strategy_label)) = strategy_alias(parts[1]) else {
-            return None;
-        };
+        let (strategy_id, strategy_label) = strategy_alias(parts[1])?;
         let symbol = parts[2].to_ascii_uppercase();
         return Some(CommandPlan {
             input: trimmed.to_owned(),

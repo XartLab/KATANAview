@@ -69,7 +69,15 @@ export function useAlternativeDataStore(): AlternativeDataStore {
   const [latestSnapshotId, setLatestSnapshotId] = useState<string | null>(null)
   const inFlight = useRef(new Map<string, Promise<AlternativeDataSlice>>())
   useEffect(() => {
-    if (typeof localStorage !== 'undefined') setLatestSnapshotId(localStorage.getItem('katana-alternative-snapshot:last'))
+    let active = true
+    queueMicrotask(() => {
+      if (active && typeof localStorage !== 'undefined') {
+        setLatestSnapshotId(localStorage.getItem('katana-alternative-snapshot:last'))
+      }
+    })
+    return () => {
+      active = false
+    }
   }, [])
 
   const request = useCallback((symbol: string, timeframe: Timeframe) => {

@@ -198,14 +198,19 @@ export function FootprintPanel({
   const [seqRange, setSeqRange] = useState<{ from: number; to: number } | null>(null)
   const [show, setShow] = useState<FootprintShow>({ sell: true, buy: true, poc: true })
   const showRef = useRef(show)
-  showRef.current = show
+  useEffect(() => {
+    showRef.current = show
+  }, [show])
   const liveTrades = useOrderflowTrades(quote.symbol)
   const realOrderflow = liveTrades.source !== null
 
   // 模式化设置（issue #13）：mode/POC/边框/失衡阈值，随 PanelInstance.config 持久化
-  const settings = readFootprintSettings(config, tickRef.current)
+  const currentTick = inferTick(quote.price)
+  const settings = readFootprintSettings(config, currentTick)
   const settingsRef = useRef(settings)
-  settingsRef.current = settings
+  useEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
 
   function updateSettings(patch: Partial<FootprintSettings>) {
     onConfigChange?.({ ...(config ?? {}), ...patch })
@@ -267,7 +272,7 @@ export function FootprintPanel({
 
       chartRef.current = chart
       seriesRef.current = series as unknown as ISeriesApi<'Custom'>
-      setReady(true)
+      queueMicrotask(() => setReady(true))
     }
 
     init()
@@ -318,9 +323,11 @@ export function FootprintPanel({
     if (realOrderflow) {
       barsRef.current = []
       seriesRef.current.setData([])
-      setStats(null)
-      setBarCount(0)
-      setSeqRange(null)
+      queueMicrotask(() => {
+        setStats(null)
+        setBarCount(0)
+        setSeqRange(null)
+      })
       return
     }
 
@@ -331,11 +338,12 @@ export function FootprintPanel({
     )
     focusLatestBars(chartRef.current, bars.length)
     const last = bars[bars.length - 1]
-    setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
-    setBarCount(bars.length)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose, quote.price, realOrderflow])
+    queueMicrotask(() => {
+      setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+      setBarCount(bars.length)
+    })
 
+  }, [ready, quote.symbol, quote.prevClose, quote.price, realOrderflow])
   // 3) 订阅 kd-feed 'footprint' lane：仅非实盘标的使用 fixture/replay
   useEffect(() => {
     if (!ready || realOrderflow) return
@@ -349,15 +357,16 @@ export function FootprintPanel({
       if (f.bars.length !== barCount) {
         seriesRef.current.setData(f.bars.map((b) => ({ ...b, time: b.time as UTCTimestamp })))
         focusLatestBars(chartRef.current, f.bars.length)
-        setBarCount(f.bars.length)
+        queueMicrotask(() => setBarCount(f.bars.length))
       } else {
         seriesRef.current.update({ ...last, time: last.time as UTCTimestamp })
       }
-      setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
-      setSeqRange((prev) => ({ from: prev?.from ?? seq, to: seq }))
+      queueMicrotask(() => {
+        setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+        setSeqRange((prev) => ({ from: prev?.from ?? 0, to: seq }))
+      })
     })
     return unsub
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, quote.symbol, barCount, realOrderflow])
   // 4) 实盘逐笔 → 1 分钟足迹；空数据保持空状态，不生成 fixture bars
   useEffect(() => {
@@ -370,11 +379,15 @@ export function FootprintPanel({
     if (bars.length > 0) {
       focusLatestBars(chartRef.current, bars.length)
       const last = bars[bars.length - 1]
-      setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
-      setBarCount(bars.length)
+      queueMicrotask(() => {
+        setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+        setBarCount(bars.length)
+      })
     } else {
-      setStats(null)
-      setBarCount(0)
+      queueMicrotask(() => {
+        setStats(null)
+        setBarCount(0)
+      })
     }
   }, [ready, realOrderflow, quote.price, liveTrades.trades])
   useEffect(() => {
@@ -454,7 +467,7 @@ export function FootprintPanel({
                   const nextMode = next.mode
                   // '__more__' 是禁用占位项（spec 验收标准 12），选中不写入 config，模式保持不变
                   if (typeof nextMode === 'string' && isPlaceholderModeValue(nextMode)) {
-                    const { mode: _ignored, ...rest } = next
+                    const rest = Object.fromEntries(Object.entries(next).filter(([key]) => key !== 'mode'))
                     updateSettings(rest as Partial<FootprintSettings>)
                     return
                   }

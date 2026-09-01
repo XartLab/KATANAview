@@ -70,7 +70,6 @@ export function PositionsOrdersPanel({ onClose }: { onClose?: () => void }) {
       }),
     )
     return () => unsubs.forEach((u) => u())
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fixture])
 
   const positionsWithPnl = useMemo(() => {

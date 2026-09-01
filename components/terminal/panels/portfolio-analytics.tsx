@@ -55,7 +55,7 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
   const attribution = useMemo(() => generateAttribution(), [])
 
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
-  const { grid, text, up, down } = useTermTheme()
+  const { grid, text, up } = useTermTheme()
   const tooltipStyle = {
     background: 'var(--md-sys-color-surface-container-high)',
     border: `1px solid ${grid}`,

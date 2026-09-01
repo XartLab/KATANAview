@@ -99,9 +99,6 @@ export function CommandBar({
   )
   const showDropdown = focused && suggestions.length > 0
 
-  useEffect(() => {
-    setActiveIndex(-1)
-  }, [value])
 
   function selectSuggestion(s: Suggestion) {
     if (s.kind === 'plan') onCommand(value)
@@ -156,6 +153,7 @@ export function CommandBar({
           placeholder="AAPL / BTC-USDT / bt rsi btc-usdt / review run demo-001 / news nvda / help"
           value={value}
           oninput={(e: Event) => {
+            setActiveIndex(-1)
             setValue((e.target as HTMLInputElement).value)
             setDismissed(false)
           }}

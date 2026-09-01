@@ -9,6 +9,7 @@
 // 转成显式逐档渲染行——每行 price 字段就是该档的真实成交所报价，不做任何 ± tick 推导，
 // 不重新排序（数据源已排好，这里排序只是防御性兜底，见 buildLiveDomRows 注释）。
 
+import { createRealL2Snapshot, parseL2Timestamp, type RealL2Snapshot } from './orderflow-data'
 import type { DepthLevel, LiveQuote } from './sina-quote'
 
 /** A 股符号判定：.SS/.SZ/.BJ 结尾（沪/深/北交所）。非 A 股一律走 fixture 索引定价路径。 */
@@ -38,9 +39,21 @@ export type LiveDomBook = {
   bestAsk: number | null
   /** 买一卖一价差；任一侧缺失时为 null */
   spread: number | null
+  /** Bid depth share across all displayed levels; missing side is null. */
+  depthImbalancePct: number | null
+  /** Provider event/snapshot timestamp; never the client observation time. */
+  timestamp: number | null
+  /** Real source identifier; absent on a quote-shaped input is explicitly null. */
+  provenance: string | null
   /** 居中锚点：买一卖一中点；缺一侧时退回另一侧最优价；两侧皆无则 null */
   mid: number | null
 }
+
+type LiveDomInput = Pick<LiveQuote, 'bids' | 'asks'> &
+  Partial<Pick<RealL2Snapshot, 'timestamp' | 'provenance'>> & {
+    ts?: string
+  }
+
 
 /**
  * 校验 depth 数组是否满足"买价严格降序 / 卖价严格升序"契约（best 在 index 0）。
@@ -64,9 +77,16 @@ export function isStrictlyOrdered(levels: DepthLevel[], direction: 'desc' | 'asc
  * 排序防御：数据源契约是 best-first 已排序，这里用 slice+sort 兜底（不信任上游到底），
  * 但绝不重新推导价格——sort 只调整行的显示顺序，price 字段始终原样取自 DepthLevel[0]。
  */
-export function buildLiveDomRows(quote: Pick<LiveQuote, 'bids' | 'asks'>): LiveDomBook {
-  const bids = [...quote.bids].sort((a, b) => b[0] - a[0]) // 买价降序，best 在前
-  const asks = [...quote.asks].sort((a, b) => a[0] - b[0]) // 卖价升序，best 在前
+export function buildLiveDomRows(quote: LiveDomInput): LiveDomBook {
+  const hasTimestamp = Object.prototype.hasOwnProperty.call(quote, 'timestamp')
+  const snapshot = createRealL2Snapshot({
+    bids: quote.bids,
+    asks: quote.asks,
+    timestamp: hasTimestamp ? quote.timestamp ?? null : parseL2Timestamp(quote.ts),
+    provenance: quote.provenance ?? null,
+  })
+  const bids = snapshot.bids
+  const asks = snapshot.asks
 
   const bidRows: LiveDomRow[] = bids.map((lvl, i) => ({
     key: `live-bid-${i}`,
@@ -86,15 +106,22 @@ export function buildLiveDomRows(quote: Pick<LiveQuote, 'bids' | 'asks'>): LiveD
     isBest: i === 0,
   }))
 
-  const bestBid = bids.length > 0 ? bids[0][0] : null
-  const bestAsk = asks.length > 0 ? asks[0][0] : null
-  const spread = bestBid !== null && bestAsk !== null ? +(bestAsk - bestBid).toFixed(6) : null
   const mid =
-    bestBid !== null && bestAsk !== null
-      ? (bestBid + bestAsk) / 2
-      : bestBid ?? bestAsk ?? null
+    snapshot.bestBid !== null && snapshot.bestAsk !== null
+      ? (snapshot.bestBid + snapshot.bestAsk) / 2
+      : snapshot.bestBid ?? snapshot.bestAsk ?? null
 
-  return { askRows, bidRows, bestBid, bestAsk, spread, mid }
+  return {
+    askRows,
+    bidRows,
+    bestBid: snapshot.bestBid,
+    bestAsk: snapshot.bestAsk,
+    spread: snapshot.spread,
+    depthImbalancePct: snapshot.depthImbalancePct,
+    timestamp: snapshot.timestamp,
+    provenance: snapshot.provenance,
+    mid,
+  }
 }
 
 /** 显式价渲染模式下的备注 key：直接用真实价格（复用 fixture 路径同款 toFixed(decimals) 格式）。 */

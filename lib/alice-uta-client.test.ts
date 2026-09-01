@@ -70,7 +70,7 @@ describe('Alice UTA read-only adapter', () => {
   })
 
   it('serves per-account resources through GET only and never forwards credentials', async () => {
-    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => fetchResponse({ baseCurrency: 'USDT', netLiquidation: '1' }, 200))
+    const fetchImpl = vi.fn(async () => fetchResponse({ baseCurrency: 'USDT', netLiquidation: '1' }, 200))
     const client = createAliceUTAClient({ baseUrl: 'http://127.0.0.1:47333', fetchImpl, now: observedAt })
     const handler = createAccountResourceHandler(client)
     const response = await handler(new Request('http://katana.test/api/account/demo?resource=balances'), { params: Promise.resolve({ accountId: 'demo' }) })

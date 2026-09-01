@@ -113,7 +113,7 @@ export function createGatewayBrokerFactory(
       orders: async () => [],
       ordersHistory: async () => [],
       positions: async () => [],
-      executions: async (_symbol: string): Promise<Execution[]> => [],
+      executions: async (): Promise<Execution[]> => [],
       accountsMetainfo: async (): Promise<AccountMetainfo[]> => [],
       currentAccount: () => '',
       accountManagerInfo,
@@ -128,9 +128,9 @@ export function createGatewayBrokerFactory(
         rejectMutation(intentForOrder(pre, fallbackSymbol)),
       modifyOrder: async (order: Order): Promise<void> =>
         rejectMutation(intentForModify(order, fallbackSymbol)),
-      cancelOrder: async (_orderId: string): Promise<void> =>
+      cancelOrder: async (): Promise<void> =>
         rejectMutation({ kind: 'cancelAll', symbol: fallbackSymbol }),
-      closePosition: async (_positionId: string): Promise<void> =>
+      closePosition: async (): Promise<void> =>
         rejectMutation({ kind: 'flatten', symbol: fallbackSymbol }),
       getOrderDialogOptions: async () => ({ customFields: [] }),
     };

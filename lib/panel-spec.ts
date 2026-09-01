@@ -4,14 +4,14 @@
 
 import type { ComponentType } from 'react'
 
-// 面板数据通路：'HOT' 主时钟驱动 kd-feed 订阅 / 'SLOW' 请求式查询 / 'HYBRID' worker-job 混合 / 'AUDIT' 审计只读
+// 面板数据通路：HOT 主时钟驱动 kd-feed 订阅 / WARM 低频快照 / SLOW 请求式查询 / HYBRID worker-job 混合 / AUDIT 审计只读
 export type PanelLane = {
-  tier: 'HOT' | 'SLOW' | 'HYBRID' | 'AUDIT'
-  transport: 'kd-feed' | 'query' | 'worker-job' | 'local'
-  mode: 'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
+  tier: 'HOT' | 'WARM' | 'SLOW' | 'HYBRID' | 'AUDIT'
+  transport: 'kd-feed' | 'amarket' | 'query' | 'worker-job' | 'local'
+  mode: 'FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE' | 'SNAPSHOT'
 }
 /** User-facing lane provenance; FIXTURE is explicit about synthetic/generated values. */
-export type PanelSourceLabel = 'SYNTHETIC FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE'
+export type PanelSourceLabel = 'SYNTHETIC FIXTURE' | 'LIVE' | 'PARTIAL' | 'STALE' | 'SNAPSHOT'
 
 export function panelSourceLabel(mode: PanelLane['mode']): PanelSourceLabel {
   return mode === 'FIXTURE' ? 'SYNTHETIC FIXTURE' : mode
@@ -43,13 +43,12 @@ export type PanelSpec<Type extends string = string> = {
   component: ComponentType<any>
   meta: PanelMeta
   // 命令行 & 命令面板搜索可用的别名（大写），如 ['OB', 'DOM', 'DEPTH']
-  commands: string[]
+  commands: readonly string[]
   // 是否随全局选中标的（联动组）驱动；true = quote-bound 面板
   quoteBound: boolean
   // 是否允许同类型多实例（预留，本片行为不变：addPanel/togglePanel 仍按 type 去重）
   multiInstance: boolean
-  settings: FieldSpec[]
+  settings: readonly FieldSpec[]
   // 自定义设置 UI 逃生舱槽位：v1 不实现，仅占位类型
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   SettingsComponent?: ComponentType<{ config: Record<string, unknown>; onChange: (next: Record<string, unknown>) => void }>
 }

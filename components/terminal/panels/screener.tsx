@@ -142,7 +142,7 @@ export function ScreenerPanel({
 
     if (isLivePolling()) {
       wasLiveRef.current = true
-      setPolling(true)
+      queueMicrotask(() => setPolling(true))
       void pollOnce()
     }
 
@@ -151,7 +151,6 @@ export function ScreenerPanel({
       clearInterval(gate)
       clearTimeout(fetchTimer)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const isLiveMode = polling && live && allQuotes !== null
@@ -163,7 +162,10 @@ export function ScreenerPanel({
     : fetchedAt
       ? `${sourceLabel} · 数据时间 ${new Date(fetchedAt).toLocaleTimeString('zh-CN')}`
       : '非实盘态仅展示确定性演示数据'
-  const sourceQuotes = isLiveMode ? allQuotes! : polling ? [] : quotes
+  const sourceQuotes = useMemo(
+    () => isLiveMode ? allQuotes ?? [] : polling ? [] : quotes,
+    [allQuotes, isLiveMode, polling, quotes],
+  )
 
   const rows = useMemo(() => {
     if (isLiveMode) {

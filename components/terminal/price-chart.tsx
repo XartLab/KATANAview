@@ -110,7 +110,9 @@ export function PriceChart({
   const display = readPriceChartDisplaySettings(config)
   const timeframe = display.timeframe
   const displayRef = useRef(display)
-  displayRef.current = display
+  useEffect(() => {
+    displayRef.current = display
+  }, [display])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<ChartEngineAdapter | null>(null)
@@ -142,7 +144,9 @@ export function PriceChart({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const indicators = readIndicators(config)
   const indicatorsRef = useRef(indicators)
-  indicatorsRef.current = indicators
+  useEffect(() => {
+    indicatorsRef.current = indicators
+  }, [indicators])
 
   function setIndicators(next: IndicatorInstanceConfig[]) {
     onConfigChange?.({ ...(config ?? {}), indicators: next })
@@ -232,7 +236,6 @@ export function PriceChart({
       adapter.upsertIndicatorSeries('cvd:cvd', series, { color: CVD_COLOR }, 'separate')
     })
     return unsub
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cvdEnabled, quote.symbol])
 
   // 1) 创建图表（仅挂载一次，经 ChartEngineAdapter——业务组件不直绑 lightweight-charts）
@@ -360,7 +363,6 @@ export function PriceChart({
       adapter.updateLastCandle(updated)
     }
     recomputeIndicators(result.candles, result.candles.length !== previousCandles.length)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote.price, quote.volume, quote.symbol, ready, timeframe])
 
   const change = quote.price - quote.prevClose
@@ -473,8 +475,8 @@ export function PriceChart({
           {alternativeSlice?.markers.map((marker) => {
             const observation = alternativeSlice.observations.find((item) => item.id === marker.eventId)
             if (!observation) return null
-            const index = alignedMarkerCandleIndex(marker.barTime, candlesRef.current)
-            const style = newsMarkerStyle({ candleIndex: index }, candlesRef.current.length)
+            const index = alignedMarkerCandleIndex(marker.barTime, alternativeSlice?.candles ?? [])
+            const style = newsMarkerStyle({ candleIndex: index }, alternativeSlice?.candles?.length ?? 0)
             const title = observation.headline ?? `${observation.category} · ${observation.id}`
             return (
               <button

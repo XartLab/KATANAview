@@ -105,6 +105,10 @@ function unavailable<T>(error: UtaReadError, now: () => Date): UtaReadResult<T> 
   return { status: 'UNAVAILABLE', data: null, observedAt: now().toISOString(), source: 'uta', error }
 }
 
+function unavailableFrom<T>(result: UtaReadResult<unknown>, now: () => Date): UtaReadResult<T> {
+  return unavailable(result.error ?? { code: 'NETWORK_ERROR', message: 'UTA request unavailable' }, now)
+}
+
 function configuredBaseUrl(value: string | undefined): string | null {
   const raw = value?.trim() || process.env['OPENALICE_UTA_URL']?.trim() || DEFAULT_BASE_URL
   try {
@@ -189,7 +193,7 @@ export function createAliceUTAClient(options: AliceUTAClientOptions = {}): Alice
   }
   async function listAccounts(): Promise<UtaReadResult<readonly UtaAccountSummary[]>> {
     const result = await request<{ utas?: unknown }>('GET', '/api/trading/uta')
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const rows = asArray(result.data, 'utas')
     if (!rows) return unavailable({ code: 'INVALID_RESPONSE', message: 'UTA account list is malformed' }, now)
     return live(rows.filter(isAccountSummary), now)
@@ -201,14 +205,14 @@ export function createAliceUTAClient(options: AliceUTAClientOptions = {}): Alice
 
   async function getAccount(accountId: string): Promise<UtaReadResult<UtaAccountRead>> {
     const result = await request<unknown>('GET', accountPath(accountId, '/account'))
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const account = asObject(result.data)
     return account ? live({ accountId, account }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA account response is malformed' }, now)
   }
 
   async function getBalances(accountId: string): Promise<UtaReadResult<UtaBalancesRead>> {
     const result = await request<unknown>('GET', accountPath(accountId, '/account'))
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const balances = asObject(result.data)
     return balances ? live({ accountId, balances }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA balance response is malformed' }, now)
   }
@@ -216,7 +220,7 @@ export function createAliceUTAClient(options: AliceUTAClientOptions = {}): Alice
   async function getPositions(accountId: string, subAccountId?: string): Promise<UtaReadResult<UtaPositionsRead>> {
     const suffix = `/positions${subAccountId ? `?subAccountId=${encodeURIComponent(subAccountId)}` : ''}`
     const result = await request<{ positions?: unknown }>('GET', accountPath(accountId, suffix))
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const positions = asArray(result.data, 'positions')
     return positions ? live({ accountId, positions }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA positions response is malformed' }, now)
   }
@@ -224,7 +228,7 @@ export function createAliceUTAClient(options: AliceUTAClientOptions = {}): Alice
   async function getOrders(accountId: string, orderIds?: readonly string[]): Promise<UtaReadResult<UtaOrdersRead>> {
     const ids = orderIds?.filter(Boolean).join(',')
     const result = await request<{ orders?: unknown }>('GET', accountPath(accountId, `/orders${ids ? `?ids=${encodeURIComponent(ids)}` : ''}`))
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const orders = asArray(result.data, 'orders')
     return orders ? live({ accountId, orders }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA orders response is malformed' }, now)
   }
@@ -232,7 +236,7 @@ export function createAliceUTAClient(options: AliceUTAClientOptions = {}): Alice
   async function getFills(accountId: string, limit?: number): Promise<UtaReadResult<UtaFillsRead>> {
     const query = limit === undefined ? '' : `?limit=${encodeURIComponent(String(limit))}`
     const result = await request<{ trades?: unknown }>('GET', accountPath(accountId, `/trade-history${query}`))
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const fills = asArray(result.data, 'trades')
     return fills ? live({ accountId, fills }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA trade history response is malformed' }, now)
   }
@@ -241,29 +245,29 @@ export function createAliceUTAClient(options: AliceUTAClientOptions = {}): Alice
     const normalized = symbol.trim()
     if (!normalized) return unavailable({ code: 'INVALID_RESPONSE', message: 'Quote symbol is required' }, now)
     const result = await request<unknown>('GET', accountPath(accountId, `/quote/${encodeURIComponent(normalized)}`))
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const quote = asObject(result.data)
     return quote ? live({ accountId, symbol: normalized, quote }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA quote response is malformed' }, now)
   }
 
   async function getHistorical(accountId: string, input: { contract: unknown; params: unknown }): Promise<UtaReadResult<UtaHistoricalRead>> {
     const result = await request<{ bars?: unknown }>('POST', accountPath(accountId, '/historical'), input)
-    if (result.status === 'UNAVAILABLE') return result
+    if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
     const bars = asArray(result.data, 'bars')
     return bars ? live({ accountId, bars }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA historical response is malformed' }, now)
   }
   async function getHealth(accountId?: string): Promise<UtaReadResult<UtaHealthRead>> {
     if (!accountId) {
       const result = await request<unknown>('GET', '/__uta/health')
-      if (result.status === 'UNAVAILABLE') return result
+      if (result.status === 'UNAVAILABLE') return unavailableFrom(result, now)
       const health = asObject(result.data)
       return health ? live({ health }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA health response is malformed' }, now)
     }
     const result = await listAccounts()
     if (result.status === 'UNAVAILABLE') {
-      return unavailable(result.error ?? { code: 'NETWORK_ERROR', message: 'UTA account list unavailable' }, now)
+      return unavailableFrom(result, now)
     }
-    const account = result.data.find((item) => item.id === accountId)
+    const account = result.data?.find((item) => item.id === accountId)
     if (!account) return unavailable({ code: 'INVALID_RESPONSE', message: `UTA account "${accountId}" was not found` }, now)
     const health = account.health
     return health ? live({ accountId, health }, now) : unavailable({ code: 'INVALID_RESPONSE', message: 'UTA account health is missing' }, now)

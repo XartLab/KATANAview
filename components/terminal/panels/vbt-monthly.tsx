@@ -54,11 +54,13 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
 
   useEffect(() => {
     let cancelled = false
-    const localFixture = generateVbtMonthly(quote.symbol)
-    setRows(localFixture)
-    setSource('fixture')
-    setDataSource(undefined)
-    setLoading(true)
+    queueMicrotask(() => {
+      if (cancelled) return
+      setRows(fixtureRows)
+      setSource('fixture')
+      setDataSource(undefined)
+      setLoading(true)
+    })
 
     ;(async () => {
       try {
@@ -72,7 +74,7 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
         setDataSource(res.data_source)
       } catch {
         if (cancelled) return
-        setRows(localFixture)
+        setRows(fixtureRows)
         setSource('fixture')
         setDataSource(undefined)
       } finally {

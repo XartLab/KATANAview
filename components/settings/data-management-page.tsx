@@ -207,27 +207,31 @@ export function DataManagementPage() {
   }, [client])
 
   useEffect(() => {
-    void Promise.all([loadOverview(), loadEndpoints(), loadCapabilityMatrix()])
+    queueMicrotask(() => {
+      void Promise.all([loadOverview(), loadEndpoints(), loadCapabilityMatrix()])
+    })
   }, [loadCapabilityMatrix, loadEndpoints, loadOverview])
 
   useEffect(() => {
     if (!endpointUrl && registeredEndpoints?.endpoints[0]) {
-      setEndpointUrl(registeredEndpoints.endpoints[0].url)
+      queueMicrotask(() => setEndpointUrl(registeredEndpoints.endpoints[0].url))
     }
   }, [endpointUrl, registeredEndpoints])
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(VISIBILITY_KEY)
-      if (stored) {
-        const visible = new Set(JSON.parse(stored) as CardId[])
-        setHiddenCards(new Set(CARD_DEFINITIONS.map(([id]) => id).filter((id) => !visible.has(id))))
+    queueMicrotask(() => {
+      try {
+        const stored = window.localStorage.getItem(VISIBILITY_KEY)
+        if (stored) {
+          const visible = new Set(JSON.parse(stored) as CardId[])
+          setHiddenCards(new Set(CARD_DEFINITIONS.map(([id]) => id).filter((id) => !visible.has(id))))
+        }
+      } catch {
+        setHiddenCards(new Set())
+      } finally {
+        setVisibilityReady(true)
       }
-    } catch {
-      setHiddenCards(new Set())
-    } finally {
-      setVisibilityReady(true)
-    }
+    })
   }, [])
 
   useEffect(() => {
@@ -238,14 +242,16 @@ export function DataManagementPage() {
 
   useEffect(() => {
     if (!overview) return
-    const realtime = pick(overview, 'preferences.realtime_quotes_enabled', 'intradayStatus.realtime_quotes_enabled', 'intradayStatus.enabled')
-    const interval = Number(pick(overview, 'preferences.quote_interval', 'preferences.quote_interval_seconds', 'intradayStatus.poll_interval', 'intradayStatus.interval'))
-    const index = pick(overview, 'preferences.pipeline_pull_index')
-    const etf = pick(overview, 'preferences.pipeline_pull_etf')
-    if (typeof realtime === 'boolean') setRealtimeEnabled(realtime)
-    if (Number.isFinite(interval) && interval >= 0.5 && interval <= 60) setQuoteInterval(interval)
-    if (typeof index === 'boolean') setPullIndex(index)
-    if (typeof etf === 'boolean') setPullEtf(etf)
+    queueMicrotask(() => {
+      const realtime = pick(overview, 'preferences.realtime_quotes_enabled', 'intradayStatus.realtime_quotes_enabled', 'intradayStatus.enabled')
+      const interval = Number(pick(overview, 'preferences.quote_interval', 'preferences.quote_interval_seconds', 'intradayStatus.poll_interval', 'intradayStatus.interval'))
+      const index = pick(overview, 'preferences.pipeline_pull_index')
+      const etf = pick(overview, 'preferences.pipeline_pull_etf')
+      if (typeof realtime === 'boolean') setRealtimeEnabled(realtime)
+      if (Number.isFinite(interval) && interval >= 0.5 && interval <= 60) setQuoteInterval(interval)
+      if (typeof index === 'boolean') setPullIndex(index)
+      if (typeof etf === 'boolean') setPullEtf(etf)
+    })
   }, [overview])
 
 

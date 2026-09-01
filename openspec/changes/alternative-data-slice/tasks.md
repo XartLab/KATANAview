@@ -21,3 +21,10 @@
 - Focused command: `pnpm vitest run scripts/verify-alternative-data.test.ts` — 8 tests passed.
 - Read-only shadow command: `pnpm verify:alternative-data`; without `ALTERNATIVE_DATA_SHADOW_URL`, observed `status=unavailable`, `writes=false`, `sourceMode=UNAVAILABLE` (not a production pass).
 - `package.json` retains `predev`, `dev`, `prebuild`, `verify:alternative-data`, `build`, `start`, and `test`.
+
+## 4. OpenCLI optional read-only bridge
+
+- [x] 4.1 Add `scripts/opencli-alternative-data.mjs` with fixed `news`/`klines` allowlist, argv-only `shell:false` execution, timeout/output caps, JSON parsing, and explicit source/ToS gating.
+- [x] 4.2 Normalize only payloads carrying entity, UTC event clocks, provider sequence/cursor/freshness, provenance/license metadata and valid OHLC; emit `alternative-data.provider-envelope.v1` with `sourceMode=OFFLINE PROVIDER`.
+- [x] 4.3 Add tests for argv injection, invalid JSON, missing metadata, UTC/event/asOf checks, OHLC invariants and graceful unavailable behavior; add `pnpm verify:alternative-data:opencli`.
+- [x] 4.4 Record that this host has `opencli` 1.8.6 but no `opencliadmin`; no cookies/secrets/network data command was used, and production source rights/ToS/schema/credentials remain blockers.

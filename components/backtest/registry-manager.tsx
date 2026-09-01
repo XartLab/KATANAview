@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   archiveVbtFactor,
   archiveVbtStrategy,
@@ -63,6 +64,7 @@ function SourceBadge({ item }: { item: VbtFactor | VbtStrategy }) {
 }
 
 export function RegistryManager() {
+  const router = useRouter()
   const [mode, setMode] = useState<Mode>('factors')
   const [factors, setFactors] = useState<VbtFactor[]>([])
   const [strategies, setStrategies] = useState<VbtStrategy[]>([])
@@ -93,7 +95,9 @@ export function RegistryManager() {
   }
 
   useEffect(() => {
-    void refresh()
+    queueMicrotask(() => {
+      void refresh()
+    })
   }, [])
 
   function selectItem(id: string) {
@@ -185,7 +189,7 @@ export function RegistryManager() {
         </div>
         <div className="registry-actions">
           <button type="button" onClick={() => { void refresh() }}>刷新</button>
-          <button type="button" onClick={() => { window.location.href = '/lab' }}>返回回测</button>
+          <button type="button" onClick={() => router.push('/lab')}>返回回测</button>
         </div>
       </header>
 

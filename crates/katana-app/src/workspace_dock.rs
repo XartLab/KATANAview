@@ -49,7 +49,6 @@ pub struct DockContainerPlan {
 pub struct DockTabPlan {
     pub title: String,
     pub surface: PanelSurface,
-    pub unavailable_reason: Option<&'static str>,
     pub mount: PanelMountContext,
 }
 
@@ -261,7 +260,6 @@ pub fn build_dock_plan(
                 tabs.push(DockTabPlan {
                     title: spec.meta.label.clone(),
                     surface: mounted.dispatch.surface,
-                    unavailable_reason: mounted.dispatch.unavailable_reason,
                     mount: mounted.context,
                 });
             }
@@ -478,7 +476,7 @@ mod tests {
     }
 
     #[test]
-    fn retains_known_pending_tabs_as_named_unavailable_mounts() {
+    fn mounts_every_registered_tab_on_a_concrete_surface() {
         let plan = build_dock_plan(
             &default_workspace("AAPL"),
             &ThemeKind::Dark.tokens(),
@@ -492,10 +490,15 @@ mod tests {
             .flat_map(|container| &container.tabs)
             .find(|tab| tab.mount.panel.r#type.as_str() == "alerts")
             .unwrap();
-        assert_eq!(alerts.surface, PanelSurface::Pending);
-        assert!(alerts.unavailable_reason.unwrap().contains("UNAVAILABLE"));
+        assert_eq!(alerts.surface, PanelSurface::System);
+        assert!(
+            plan.rows
+                .iter()
+                .flat_map(|row| &row.containers)
+                .flat_map(|container| &container.tabs)
+                .all(|tab| tab.mount.panel.r#type.as_str() != "unknown")
+        );
     }
-
     #[test]
     fn reports_the_complete_invalid_graph_without_gpui() {
         let mut workspace = workspace_fixture();

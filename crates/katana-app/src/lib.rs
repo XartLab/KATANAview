@@ -6,12 +6,14 @@
 
 use std::{
     fs::OpenOptions,
-    io::Write,
+    io::{Read, Write},
+    net::TcpStream,
     path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
+    time::Duration,
 };
 
 use gpui::{
@@ -23,7 +25,19 @@ use gpui_component::{
     Root,
     dock::{DockArea, Panel, PanelEvent, PanelView},
 };
-use katana_data::{DataStatus, OrderBookLevel, OrderBookState, QuoteState};
+mod workspace_dock;
+
+use serde_json::Value;
+
+pub use katana_data;
+pub use katana_domain;
+pub use katana_panels;
+pub use katana_render;
+pub use katana_theme;
+
+use katana_data::{
+    DataStatus, OrderBookLevel, OrderBookState, QuoteEnvelope, QuoteState, TradeEnvelope,
+};
 use katana_domain::{
     CommandIntent, OrderIntent, ReplayState, ThemeReference, TradingLockState, Workspace,
     WorkspaceCollection, default_workspace, enter_replay, evaluate_intent, exit_replay,
@@ -36,19 +50,11 @@ use katana_panels::{
     market_panels::{
         MarketPanelConfig, OrderBookPanel, PriceChartPanel, TapePanel, market_panel_mount,
     },
+    orderflow_panels::FootprintPanelView,
     registered_specs,
-    table_panels::{TablePanelConfig, watchlist_view, watchlist_view_model},
+    table_panels::{fixture_table_view_model, table_panel_mount, table_panel_view},
 };
 use katana_theme::{ThemeKind, ThemeTokens};
-use serde_json::Value;
-
-pub mod workspace_dock;
-
-pub use katana_data;
-pub use katana_domain;
-pub use katana_panels;
-pub use katana_render;
-pub use katana_theme;
 
 static STARTUP_FAILED: AtomicBool = AtomicBool::new(false);
 static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -268,6 +274,73 @@ fn fixture_quote(
     }
 }
 
+fn native_api_json(path: &str) -> Result<Vec<u8>, String> {
+    let base = std::env::var("KATANA_API_BASE_URL")
+        .unwrap_or_else(|_| "http://127.0.0.1:3000".to_owned());
+    let authority = base
+        .strip_prefix("http://")
+        .ok_or_else(|| "KATANA_API_BASE_URL must use http:// for native transport".to_owned())?;
+    let (host, base_path) = authority.split_once('/').unwrap_or((authority, ""));
+    let target = format!("/{}{}", base_path.trim_end_matches('/'), path);
+    let mut stream =
+        TcpStream::connect(host).map_err(|error| format!("connect {host}: {error}"))?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(12)))
+        .map_err(|error| error.to_string())?;
+    stream
+        .write_all(
+            format!(
+                "GET {target} HTTP/1.1\r\nHost: {host}\r\nAccept: application/json\r\nConnection: close\r\n\r\n"
+            )
+            .as_bytes(),
+        )
+        .map_err(|error| error.to_string())?;
+    let mut response = Vec::new();
+    stream
+        .read_to_end(&mut response)
+        .map_err(|error| error.to_string())?;
+    let separator = response
+        .windows(4)
+        .position(|window| window == b"\r\n\r\n")
+        .ok_or_else(|| "native provider returned malformed HTTP".to_owned())?;
+    let (headers, body) = response.split_at(separator);
+    let status = headers
+        .split(|byte| *byte == b'\n')
+        .next()
+        .and_then(|line| line.split(|byte| *byte == b' ').nth(1))
+        .and_then(|value| std::str::from_utf8(value).ok())
+        .and_then(|value| value.trim().parse::<u16>().ok())
+        .ok_or_else(|| "native provider returned malformed status".to_owned())?;
+    if !(200..300).contains(&status) {
+        return Err(format!("native provider HTTP {status}"));
+    }
+    Ok(body[4..].to_vec())
+}
+
+fn live_quotes(symbols: &[String]) -> Result<Vec<QuoteState>, String> {
+    if symbols.is_empty() {
+        return Err("live quote request has no symbols".to_owned());
+    }
+    let query = symbols.join(",");
+    let envelope: QuoteEnvelope =
+        serde_json::from_slice(&native_api_json(&format!("/api/aquote?symbols={query}"))?)
+            .map_err(|error| format!("aquote decode: {error}"))?;
+    if !envelope.status.is_live() {
+        return Err(format!("aquote status is {:?}", envelope.status.mode));
+    }
+    Ok(envelope.quotes)
+}
+
+fn live_ticks(symbol: &str) -> Result<TradeEnvelope, String> {
+    let envelope: TradeEnvelope =
+        serde_json::from_slice(&native_api_json(&format!("/api/atrade?symbol={symbol}"))?)
+            .map_err(|error| format!("atrade decode: {error}"))?;
+    if envelope.ticks.is_empty() || !envelope.status.is_live() {
+        return Err(format!("atrade status is {:?}", envelope.status.mode));
+    }
+    Ok(envelope)
+}
+
 fn fixture_quotes() -> Vec<QuoteState> {
     vec![
         fixture_quote(
@@ -407,16 +480,22 @@ fn native_lane_view(
     let kind = context.panel.r#type.as_str();
     let symbol = context.symbol.as_str();
     let theme = &context.theme;
-    let quote = fixture_quotes()
-        .into_iter()
-        .find(|quote| quote.symbol == symbol)
-        .unwrap_or_else(|| fixture_quotes().into_iter().next().expect("fixture quote"));
     match (surface, kind) {
-        (PanelSurface::Table, "watchlist") => {
-            let config = TablePanelConfig::from_mount_context(context);
-            let model = watchlist_view_model(config, fixture_quotes());
+        (PanelSurface::Table, _) => {
+            let mount = table_panel_mount(context.clone())?;
+            if !matches!(
+                mount.kind,
+                katana_panels::table_panels::TablePanelKind::Watchlist
+                    | katana_panels::table_panels::TablePanelKind::Screener
+                    | katana_panels::table_panels::TablePanelKind::Positions
+                    | katana_panels::table_panels::TablePanelKind::OptionChain
+            ) {
+                return None;
+            }
+            let quotes = live_quotes(&[symbol.to_owned()]).ok()?;
+            let model = fixture_table_view_model(mount.kind, mount.config, quotes);
             Some(
-                app.new(|cx| watchlist_view(model, theme.clone(), window, cx))
+                app.new(|cx| table_panel_view(model, theme.clone(), window, cx))
                     .into(),
             )
         }
@@ -425,8 +504,9 @@ fn native_lane_view(
             else {
                 return None;
             };
+            let quote = live_quotes(&[symbol.to_owned()]).ok()?.into_iter().next()?;
             Some(
-                app.new(|_| PriceChartPanel::with_config(quote.clone(), theme.clone(), config))
+                app.new(|_| PriceChartPanel::with_config(quote, theme.clone(), config))
                     .into(),
             )
         }
@@ -435,17 +515,17 @@ fn native_lane_view(
             else {
                 return None;
             };
+            let quote = live_quotes(&[symbol.to_owned()]).ok()?.into_iter().next()?;
+            let order_book = OrderBookState {
+                symbol: symbol.to_owned(),
+                bids: quote.bids.unwrap_or_default(),
+                asks: quote.asks.unwrap_or_default(),
+                timestamp_ms: quote.timestamp_ms,
+                status: quote.status,
+            };
             Some(
-                app.new(|_| {
-                    let mut panel = OrderBookPanel::with_config(
-                        fixture_order_book(symbol),
-                        theme.clone(),
-                        config,
-                    );
-                    panel.update_quote(quote.clone());
-                    panel
-                })
-                .into(),
+                app.new(|_| OrderBookPanel::with_config(order_book, theme.clone(), config))
+                    .into(),
             )
         }
         (PanelSurface::Market, "tape") => {
@@ -454,23 +534,24 @@ fn native_lane_view(
                 return None;
             };
             let entity = app.new(|_| TapePanel::with_config(symbol, theme.clone(), config));
-            let ticks = fixture_ticks(symbol, quote.price);
+            let ticks = live_ticks(symbol).ok()?.ticks;
             entity.update(app, |panel, _| panel.update_ticks(ticks));
             Some(entity.into())
         }
-        (PanelSurface::Orderflow, "footprint") => Some(
-            app.new(|_| {
-                katana_panels::orderflow_panels::FootprintPanelView::fixture(symbol, theme.clone())
-            })
-            .into(),
-        ),
-        _ => None,
+        (PanelSurface::Orderflow, "footprint") => {
+            let ticks = live_ticks(symbol).ok()?.ticks;
+            let view = FootprintPanelView::live(symbol, theme.clone(), &ticks)?;
+            Some(app.new(|_| view).into())
+        }
+        (PanelSurface::Orderflow, _) => None,
+        (PanelSurface::Quant, _) => None,
+        (PanelSurface::System, _) => None,
+        (PanelSurface::Market, _) => None,
     }
 }
 
 struct UnavailableView {
     panel_type: String,
-    reason: String,
     theme: ThemeTokens,
 }
 
@@ -485,12 +566,8 @@ impl Render for UnavailableView {
             .gap(px(8.0))
             .bg(shell_color(&self.theme.colors.surface))
             .text_color(shell_color(&self.theme.colors.foreground_muted))
-            .child(
-                div()
-                    .text_color(shell_color(&self.theme.states.disabled))
-                    .child(format!("{} · UNAVAILABLE", self.panel_type)),
-            )
-            .child(self.reason.clone())
+            .child(format!("{} · LIVE PROVIDER UNAVAILABLE", self.panel_type))
+            .child("No fixture fallback is permitted")
     }
 }
 
@@ -499,33 +576,20 @@ fn mount_native_tab(
     window: &mut Window,
     app: &mut App,
 ) -> Arc<dyn PanelView> {
-    let kind = tab.mount.panel.r#type.as_str();
-    let unavailable_reason = tab.unavailable_reason.or_else(|| {
-        (tab.surface == PanelSurface::Pending)
-            .then_some("UNAVAILABLE: native panel renderer is not implemented")
-    });
-    let view = if unavailable_reason.is_none() {
-        native_lane_view(&tab.mount, tab.surface, window, app)
-    } else {
-        None
-    }
-    .unwrap_or_else(|| {
-        let reason = unavailable_reason
-            .unwrap_or("UNAVAILABLE: native lane does not expose this renderer")
-            .to_owned();
-        app.new(|_| UnavailableView {
-            panel_type: kind.to_owned(),
-            reason,
-            theme: tab.mount.theme.clone(),
-        })
-        .into()
-    });
+    let view = native_lane_view(&tab.mount, tab.surface, window, app)
+        .unwrap_or_else(|| {
+            app.new(|_| UnavailableView {
+                panel_type: tab.mount.panel.r#type.to_string(),
+                theme: tab.mount.theme.clone(),
+            })
+            .into()
+        });
     let panel = app.new(|cx| NativePanel::new(tab.title.clone(), view, cx.focus_handle()));
     Arc::new(panel)
 }
 
-/// Dock adapter for a concrete native panel view or a truthful named
-/// UNAVAILABLE surface. Every persisted tab owns a GPUI entity.
+/// Dock adapter for a concrete native panel view. Every persisted tab owns a
+/// GPUI entity and every registered type is mounted before reaching this edge.
 struct NativePanel {
     title: SharedString,
     view: AnyView,

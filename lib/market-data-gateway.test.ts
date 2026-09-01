@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createBinanceFuturesQuoteSource,
+  createOkxQuoteSource,
   normalizeCryptoSymbol,
   parseBinanceTicker,
   toBinanceSymbol,
@@ -108,9 +109,50 @@ describe('Binance USDS-M quote lane', () => {
         init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
       }),
     })
+
     const result = await timeout.fetchQuote('ETH-USDT')
     expect(result.status).toBe('ERROR')
     expect(result.error).toEqual({ code: 'TIMEOUT', message: 'Binance quote request timed out' })
+  })
+  it('uses the fixed public OKX endpoint without account credentials', async () => {
+    let requestedUrl = ''
+    let requestedHeaders: Headers | undefined
+    const source = createOkxQuoteSource({
+      fetchImpl: async (input, init) => {
+        requestedUrl = String(input)
+        requestedHeaders = new Headers(init?.headers)
+        return response({ data: [{ instId: 'BTC-USDT-SWAP', last: '100', open24h: '99', high24h: '101', low24h: '98', vol24h: '2' }] })
+      },
+    })
+    const result = await source.fetchQuote('BTC-USDT')
+    expect(result.status).toBe('LIVE')
+    expect(requestedUrl).toBe('https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT-SWAP')
+    expect(requestedHeaders?.get('OK-ACCESS-KEY')).toBeNull()
+    expect(requestedHeaders?.get('OK-ACCESS-SIGN')).toBeNull()
+  })
+
+  it('does not depend on account credentials for the public Binance source', async () => {
+    let requestedHeaders: Headers | undefined
+    const source = createBinanceFuturesQuoteSource({
+      fetchImpl: async (_input, init) => {
+        requestedHeaders = new Headers(init?.headers)
+        return response(ticker)
+      },
+    })
+    const result = await source.fetchQuote('BTC-USDT')
+    expect(result.status).toBe('LIVE')
+    expect(requestedHeaders?.get('X-MBX-APIKEY')).toBeNull()
+    expect(requestedHeaders?.get('OK-ACCESS-SIGN')).toBeNull()
+  })
+
+  
+
+  it('redacts upstream errors from public source results', async () => {
+    const source = createOkxQuoteSource({ fetchImpl: async () => { throw new Error('api-key=secret signature=hidden') } })
+    const result = await source.fetchQuote('BTC-USDT')
+    expect(result.status).toBe('ERROR')
+    expect(JSON.stringify(result)).not.toContain('secret')
+    expect(JSON.stringify(result)).not.toContain('hidden')
   })
 
   it('returns EMPTY before first fetch and STALE after an upstream error, never fixture data', async () => {

@@ -39,8 +39,8 @@ export function TradeBlotter({
       return true
     })
     list = [...list].sort((a, b) => {
-      let av: number | string = a[sortKey]
-      let bv: number | string = b[sortKey]
+      const av: number | string = a[sortKey]
+      const bv: number | string = b[sortKey]
       if (typeof av === 'string' && typeof bv === 'string') {
         return asc ? av.localeCompare(bv) : bv.localeCompare(av)
       }

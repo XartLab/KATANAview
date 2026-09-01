@@ -50,7 +50,7 @@ export type RiskGateVerdict = {
  * 这是产品红线，不是一个"以后会改"的临时占位判断分支。
  */
 export function evaluateIntent(intent: OrderIntent, lock: TradingLockState): RiskGateVerdict {
-  const wasConfirmed = isConfirmTokenValid(intent, lock)
+  const wasConfirmed = isConfirmTokenValid(intent)
   if (lock.locked) {
     return { decision: 'REJECTED', reason: '交易已锁定：演示模式下单已被 RiskGate 拦截', wasConfirmed }
   }
@@ -59,6 +59,11 @@ export function evaluateIntent(intent: OrderIntent, lock: TradingLockState): Ris
     reason: 'RiskGate P0：全部真实下单路径关闭，仅 PAPER 结构演示',
     wasConfirmed,
   }
+}
+
+/** Read-only risk preview; identical policy path, with no execution side effect. */
+export function previewRiskCheck(intent: OrderIntent, lock: TradingLockState): RiskGateVerdict {
+  return evaluateIntent(intent, lock)
 }
 
 /* ---------- 锁定态状态机 ---------- */
@@ -101,7 +106,7 @@ export function requestConfirmToken(intent: Pick<OrderIntent, 'kind' | 'symbol'>
   return `${CONFIRM_TOKEN_PREFIX}${intent.kind}-${intent.symbol}-${Date.now().toString(36)}`
 }
 
-function isConfirmTokenValid(intent: OrderIntent, _lock: TradingLockState): boolean {
+function isConfirmTokenValid(intent: OrderIntent): boolean {
   if (intent.kind !== 'flatten' && intent.kind !== 'reverse') return true
   return typeof intent.confirmToken === 'string' && intent.confirmToken.startsWith(CONFIRM_TOKEN_PREFIX)
 }

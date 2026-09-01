@@ -26,14 +26,11 @@ function initialResult(symbol: string): MarketDataResult {
 
 /** Browser-only, public Binance quote polling with no fixture fallback. */
 export function useBinanceQuote(symbol: string, pollMs = DEFAULT_POLL_MS): MarketDataResult {
+  const canonical = normalizeCryptoSymbol(symbol)
   const [result, setResult] = useState<MarketDataResult>(() => initialResult(symbol))
 
   useEffect(() => {
-    const canonical = normalizeCryptoSymbol(symbol)
-    if (!canonical) {
-      setResult(initialResult(symbol))
-      return
-    }
+    if (!canonical) return
 
     const gateway: MarketDataGateway = createMarketDataGateway()
     let cancelled = false
@@ -42,14 +39,13 @@ export function useBinanceQuote(symbol: string, pollMs = DEFAULT_POLL_MS): Marke
       if (!cancelled) setResult(next)
     }
 
-    setResult(initialResult(canonical))
     void poll()
     const timer = setInterval(() => void poll(), Math.max(1_000, Math.floor(pollMs)))
     return () => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [pollMs, symbol])
+  }, [canonical, pollMs])
 
-  return result
+  return result.symbol === canonical ? result : initialResult(symbol)
 }

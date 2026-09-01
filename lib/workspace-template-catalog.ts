@@ -78,6 +78,12 @@ const STRUCTURAL_SOURCE: WorkspaceTemplateSource = {
   codeCopied: false,
 }
 
+const OPEN_TERMINAL_UI_SOURCE: WorkspaceTemplateSource = {
+  kind: 'structural-reference',
+  label: 'OpenTerminalUI MIT 前端的信息层级参考（未复制代码）',
+  codeCopied: false,
+}
+
 export const WORKSPACE_TEMPLATE_FAMILIES: readonly WorkspaceTemplateFamily[] = [
   { id: 'market-monitor', label: '市场监控', description: '行情、自选与盘中状态的高密度监控桌面' },
   { id: 'capital-flow', label: '资金流向', description: '资金强弱、板块轮动与订单流方向' },
@@ -165,14 +171,17 @@ function buildTemplate(
 
 const MARKET_MONITOR_ARCHETYPES = {
   stocks: [
-    slot(0, 0, 3, 16, panel('watchlist')),
-    slot(3, 0, 6, 16, panel('chart')),
-    slot(9, 0, 3, 16, panel('heatmap')),
-    slot(0, 16, 6, 12, panel('financials')),
-    slot(6, 16, 3, 12, panel('fundmetrics')),
-    slot(9, 16, 3, 12, panel('shareholding')),
-    slot(0, 28, 6, 12, panel('news')),
-    slot(6, 28, 6, 12, panel('events')),
+    slot(0, 0, 12, 10, panel('marketoverview')),
+    slot(0, 10, 12, 8, panel('indexstrip')),
+    slot(0, 18, 3, 16, panel('watchlist')),
+    slot(3, 18, 6, 16, panel('chart')),
+    slot(9, 18, 3, 16, panel('heatmap')),
+    slot(0, 34, 6, 12, panel('financials')),
+    slot(6, 34, 3, 12, panel('fundmetrics')),
+    slot(9, 34, 3, 12, panel('shareholding')),
+    slot(0, 46, 6, 12, panel('news')),
+    slot(6, 46, 6, 12, panel('events')),
+    slot(8, 58, 4, 10, panel('marketscan')),
   ],
   intraday: [
     slot(0, 0, 3, 16, panel('watchlist')),
@@ -395,7 +404,7 @@ const FAMILY_TEMPLATES: Record<WorkspaceTemplateFamilyId, WorkspaceTemplate[]> =
     buildMarketMonitorTemplate('stocks', {
       id: 'cn-stocks', name: 'A股盯盘', desc: '自选股、行情、基本面与资讯的一体化监控桌面',
       icon: 'monitoring', universe: 'cn', caseId: 'moutai-watch-demo',
-      filters: { market: 'cn', session: 'regular' }, source: PROJECT_SOURCE,
+      filters: { market: 'cn', session: 'regular' }, source: OPEN_TERMINAL_UI_SOURCE,
     }),
     buildMarketMonitorTemplate('intraday', {
       id: 'intraday-overview', name: '盘中综合', desc: '盘中行情、盘口、筛选与告警的综合视图',

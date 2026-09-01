@@ -1,4 +1,4 @@
-// OrderflowChartEngine —— 自研单 canvas 订单流图；密集足迹格可选 vgpu instancing，Canvas2D 负责回退与叠加层。
+// OrderflowChartEngine —— 自研单 canvas 订单流图；密集足迹格 GPU-first，Canvas2D 负责兼容回退与文字/标注叠加层。
 // 层序：订单簿热力背景 → 足迹格(bid|ask / delta 色) → K线描边 → POC/VWAP/现价线 → 大单气泡 → 轴 → 十字光标
 // 时间轴 = footprint bar 索引对齐;热力列 = 每 bar 聚合的挂单簿均值(当前 bar 实时累积)。
 // 框架无关:宿主喂数据(kd-feed lanes 一类)/主题/尺寸,引擎只管画。
@@ -372,6 +372,8 @@ export class OrderflowChartEngine {
           Math.max(cellH - 1, 1),
           d >= 0 ? 1 : 0,
           Math.min(0.55, 0.12 + (total / (b.pocVolume || 1)) * 0.45),
+          Math.min(1, total / (b.pocVolume || 1)),
+          ((Math.abs(lv.price / this.tick) % 1) + 1) % 1,
         ])
       }
     }

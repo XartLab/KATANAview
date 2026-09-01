@@ -9,6 +9,7 @@
 'use client'
 
 import { useCallback, useSyncExternalStore } from 'react'
+import { createRealL2Snapshot, summarizeRealL2, type RealL2Summary, type RealL2Snapshot } from './orderflow-data'
 import { toBinanceSymbol } from './market-data-real-sources'
 
 /** Reuses the quote lane's allowlisted normalizer for lowercase stream paths. */
@@ -29,11 +30,9 @@ export type L2Reason =
   | 'socket-error'
   | 'unsupported-symbol'
   | 'websocket-unavailable'
-
-export type L2Snapshot = {
-  bids: [number, number][] // [price, qty], best bid first
-  asks: [number, number][] // [price, qty], best ask first
+export type L2Snapshot = RealL2Snapshot & {
   live: true
+  /** Kept as a compatibility alias for existing consumers. */
   eventTime: number | null
 }
 
@@ -48,6 +47,8 @@ export type BinanceL2State = {
   live: boolean
   lastUpdated: number | null
   eventTime: number | null
+  snapshot: L2Snapshot | null
+  summary: RealL2Summary | null
   error: string | null
 }
 
@@ -68,6 +69,8 @@ function makeState(symbol: string, binanceSymbol: string | null): BinanceL2State
     live: false,
     lastUpdated: null,
     eventTime: null,
+    snapshot: null,
+    summary: null,
     error: null,
   }
 }
@@ -126,17 +129,21 @@ export function parseBinanceDepthPayload(
   if (!Array.isArray(msg.b) || !Array.isArray(msg.a)) {
     throw new Error('Invalid Binance depth payload: bids and asks are required')
   }
-
-  const eventTime = msg.E === undefined ? null : Number(msg.E)
+  const rawEventTime = msg.E
+  const eventTime =
+    rawEventTime === undefined || rawEventTime === null || (typeof rawEventTime === 'string' && rawEventTime.trim() === '')
+      ? null
+      : Number(rawEventTime)
   if (eventTime !== null && (!Number.isFinite(eventTime) || eventTime < 0)) {
     throw new Error('Invalid Binance depth payload: event time is invalid')
   }
-  return {
+  const snapshot = createRealL2Snapshot({
     bids: parseLevelSide(msg.b, 'bids', maxLevels),
     asks: parseLevelSide(msg.a, 'asks', maxLevels),
-    live: true,
-    eventTime,
-  }
+    timestamp: eventTime,
+    provenance: BINANCE_L2_SOURCE,
+  })
+  return { ...snapshot, live: true, eventTime }
 }
 
 export function formatBinanceLastUpdated(timestamp: number | null): string {
@@ -242,7 +249,6 @@ function connect(store: L2Store): void {
     updateState(store, { reason: 'connected', error: null })
   }
   ws.onmessage = (event) => {
-    if (store.destroyed || store.ws !== ws) return
     try {
       const snapshot = parseBinanceDepthPayload(event.data, store.symbol, store.levels)
       const now = Date.now()
@@ -254,6 +260,8 @@ function connect(store: L2Store): void {
         asks: snapshot.asks,
         lastUpdated: now,
         eventTime: snapshot.eventTime,
+        snapshot,
+        summary: summarizeRealL2(snapshot),
         error: null,
       })
       armStaleTimer(store, now)

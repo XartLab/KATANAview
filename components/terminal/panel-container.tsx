@@ -243,6 +243,7 @@ export function PanelContainer({
               <AnchoredPopover anchorRef={symbolBtnRef} onRequestClose={() => setSymbolPickerOpen(false)}>
                 <SymbolPickerMenu
                   quotes={ctx.quotes}
+                  activeSymbol={activeSymbol}
                   onPick={(symbol) => {
                     if (activeInstance.group === null) {
                       onPinSymbol?.(activeInstance.id, symbol)
@@ -305,9 +306,6 @@ function PanelTab({
   const [moveSubmenuOpen, setMoveSubmenuOpen] = useState(false)
   const meta = PANEL_META[inst.type]
 
-  useEffect(() => {
-    if (!menuOpen) setMoveSubmenuOpen(false)
-  }, [menuOpen])
 
   return (
     <div
@@ -341,7 +339,10 @@ function PanelTab({
         open={menuOpen}
         onOpenChange={(open) => {
           if (open) onOpenMenu()
-          else onCloseMenu()
+          else {
+            setMoveSubmenuOpen(false)
+            onCloseMenu()
+          }
         }}
       >
         <Menu.Trigger
@@ -429,7 +430,6 @@ function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
             onPick(t)
           }}
         >
-          <md-icon aria-hidden="true">{PANEL_META[t].icon}</md-icon>
           <span>{PANEL_META[t].label}</span>
         </Menu.Item>
       ))}
@@ -439,7 +439,7 @@ function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
 
 // 面板头部品种切换子菜单（issue #7）：v1 不做搜索框，直接列出当前工作区宇宙内全部标的
 // （沿用 AddTabMenu 的"小而直"套路）；列表较长时靠 .pc-tab-submenu 已有的 overflow 滚动兜底。
-function SymbolPickerMenu({ quotes, onPick }: { quotes: PanelContext['quotes']; onPick: (symbol: string) => void }) {
+function SymbolPickerMenu({ quotes, activeSymbol, onPick }: { quotes: PanelContext['quotes']; activeSymbol: string; onPick: (symbol: string) => void }) {
   return (
     <div className="pc-add-menu-inner" role="listbox" aria-label="切换品种">
       {quotes.map((q) => (
@@ -448,6 +448,7 @@ function SymbolPickerMenu({ quotes, onPick }: { quotes: PanelContext['quotes']; 
           type="button"
           className="pc-tab-menu-item"
           role="option"
+          aria-selected={q.symbol === activeSymbol}
           onClick={(e) => {
             e.stopPropagation()
             onPick(q.symbol)

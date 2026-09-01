@@ -2044,6 +2044,101 @@ pub fn render_prediction(state: &PredictionPanelState, theme: &ThemeTokens) -> Q
     render
 }
 
+/// Build a concrete fixture-backed view for every quant/risk registry kind.
+///
+/// Service-backed records can be attached later without changing the mounted
+/// view type. Until then, the view carries explicit fixture provenance.
+pub fn fixture_quant_panel_view(
+    context: PanelMountContext,
+    theme: ThemeTokens,
+) -> Option<QuantPanelView> {
+    let mount = quant_panel_mount(context.clone())?;
+    let kind = mount.kind;
+    let config = mount.config;
+    let state = match kind {
+        QuantPanelKind::Backtest
+        | QuantPanelKind::VbtStats
+        | QuantPanelKind::VbtMaeMfe
+        | QuantPanelKind::VbtMonthly => QuantPanelState::Backtest(
+            BacktestPanelState::fixture_fallback(kind, config, None, "native fixture"),
+        ),
+        QuantPanelKind::VbtSweep => QuantPanelState::Sweep(SweepPanelState::fixture_fallback(
+            config,
+            None,
+            "native fixture",
+        )),
+        QuantPanelKind::Evidence => QuantPanelState::Evidence(EvidencePanelState {
+            config,
+            run_id: format!("fixture-{}", context.panel.id),
+            rows: vec![EvidenceRow {
+                label: "source".into(),
+                value: "native fixture".into(),
+            }],
+            status: fixture_status("evidence fixture"),
+        }),
+        QuantPanelKind::Analytics => {
+            QuantPanelState::Analytics(AnalyticsPanelState::empty(config, "native fixture"))
+        }
+        QuantPanelKind::TradeTicket => {
+            QuantPanelState::TradeTicket(TradeTicketState::new(context.panel.id, context.symbol))
+        }
+        QuantPanelKind::PositionsOrders => {
+            QuantPanelState::PositionsOrders(PositionsOrdersState::new(context.panel.id))
+        }
+        QuantPanelKind::StressTest => QuantPanelState::StressTest(StressTestState {
+            config,
+            scenario: StressScenario {
+                id: "fixture-base".into(),
+                name: "基础压力情景".into(),
+                description: "Native fixture review-only scenario".into(),
+                severity: StressSeverity::Medium,
+            },
+            holdings: Vec::new(),
+            total_impact_pct: 0.0,
+            total_impact_value: 0.0,
+            lock: TradingLockState {
+                locked: true,
+                mode: TradingMode::Paper,
+            },
+            replay: false,
+        }),
+        QuantPanelKind::Journal => QuantPanelState::Journal(JournalPanelState {
+            config,
+            stats: JournalStats {
+                net_pnl: 0.0,
+                win_rate: 0.0,
+                wins: 0,
+                losses: 0,
+                profit_factor: 0.0,
+                avg_win: 0.0,
+                avg_loss: 0.0,
+                max_drawdown: 0.0,
+            },
+            days: Vec::new(),
+            equity_curve: Vec::new(),
+            status: fixture_status("journal fixture"),
+        }),
+        QuantPanelKind::Intel => QuantPanelState::Intel(IntelPanelState {
+            config,
+            events: Vec::new(),
+            status: fixture_status("intel fixture"),
+        }),
+        QuantPanelKind::Sentiment => QuantPanelState::Sentiment(SentimentPanelState {
+            config,
+            symbol: context.symbol,
+            current_score: 50.0,
+            trend: Vec::new(),
+            sources: Vec::new(),
+            status: fixture_status("sentiment fixture"),
+        }),
+        QuantPanelKind::Prediction => QuantPanelState::Prediction(PredictionPanelState {
+            config,
+            markets: Vec::new(),
+            status: fixture_status("prediction fixture"),
+        }),
+    };
+    Some(QuantPanelView::new(state, theme))
+}
 /// Single dispatch entry point for a future GPUI PanelHost adapter.
 pub fn render_quant_panel(state: &QuantPanelState, theme: &ThemeTokens) -> QuantPanelRender {
     match state {

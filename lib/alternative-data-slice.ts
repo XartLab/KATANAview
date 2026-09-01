@@ -23,6 +23,30 @@ export const MAX_SNAPSHOTS = 32
 const STEP_SEC: Record<Timeframe, number> = { '1D': 300, '5D': 1800, '1M': 86400, '1Y': 86400 }
 const TIMEFRAMES: readonly Timeframe[] = ['1D', '5D', '1M', '1Y']
 
+export type AlternativeDataMarketData = {
+  status: 'LIVE' | 'STALE' | 'UNAVAILABLE'
+  candles: readonly Candle[]
+  provider: string
+  dataset: string
+  observedAt: string
+  sequence: number
+  cursor: string
+  freshnessSec: number
+  asOf: string
+  error?: { code: string; message: string }
+}
+export type AlternativeDataNewsData = {
+  status: 'PASS' | 'UNAVAILABLE'
+  sourceMode: 'FIXTURE PLAYBACK' | 'OFFLINE PROVIDER' | 'UNAVAILABLE'
+  provider: string
+  dataset: string
+  observedAt: string
+  sequence: readonly number[]
+  cursor: string
+  freshnessSec: number
+  asOf: string
+  error?: { message: string }
+}
 export type AlternativeDataProvider = (plan: SlicePlan) => readonly EventObservation[]
 
 function assertObject(value: unknown, label: string): Record<string, unknown> {
@@ -166,13 +190,17 @@ function returnsFor(markers: readonly EventMarker[], candles: readonly Candle[],
   })
 }
 
-export function buildAlternativeDataSlice(input: SlicePlan, provider: AlternativeDataProvider = fixtureAlternativeDataProvider): AlternativeDataSlice {
+export function buildAlternativeDataSlice(input: SlicePlan, provider: AlternativeDataProvider = fixtureAlternativeDataProvider, options: { marketData?: AlternativeDataMarketData; newsData?: AlternativeDataNewsData } = {}): AlternativeDataSlice {
   const plan = parseSlicePlan(input)
   const stepSec = STEP_SEC[plan.timeframe]
   const endTime = Math.floor(Date.parse(plan.asOf) / 1000 / stepSec) * stepSec
-  const candleEndPrice = 80 + (hashSeed(`${plan.instrumentRef.venue}:${plan.instrumentRef.symbol}`) % 12000) / 100
-  const candles = generateCandles(plan.instrumentRef.symbol, plan.timeframe, candleEndPrice, { endTimeSec: endTime })
-  const startTime = candles[0].time
+  const marketData = options.marketData
+  const newsData = options.newsData
+  const candles = marketData ? [...marketData.candles] : (() => {
+    const candleEndPrice = 80 + (hashSeed(`${plan.instrumentRef.venue}:${plan.instrumentRef.symbol}`) % 12000) / 100
+    return generateCandles(plan.instrumentRef.symbol, plan.timeframe, candleEndPrice, { endTimeSec: endTime })
+  })()
+  const startTime = candles.length > 0 ? candles[0].time : endTime
   const raw = provider(plan).slice(0, MAX_SLICE_OBSERVATIONS)
   const flags = new Set<AlternativeDataQualityFlag>()
   const missing: string[] = []
@@ -251,13 +279,24 @@ export function buildAlternativeDataSlice(input: SlicePlan, provider: Alternativ
     else neutral++
   }
   const staleOnly = raw.length > 0 && limited.length === 0 && raw.every((item) => Date.parse(item.eventTime) < startTime * 1000)
-  const quality = buildQuality(flags, missing, late, duplicate, revised, withdrawn, sequenceGaps, sequenceDuplicates, sequenceInvalid, freshnessInvalid, limited.length, raw.length, staleOnly)
+  let quality = buildQuality(flags, missing, late, duplicate, revised, withdrawn, sequenceGaps, sequenceDuplicates, sequenceInvalid, freshnessInvalid, limited.length, raw.length, staleOnly)
+  if (marketData?.status === 'STALE') quality = { ...quality, status: 'stale' }
+  if (marketData?.status === 'UNAVAILABLE' || newsData?.status === 'UNAVAILABLE') {
+    const unavailableFlags: AlternativeDataQualityFlag[] = [...quality.flags]
+    if (!unavailableFlags.includes('missing')) unavailableFlags.push('missing')
+    quality = { ...quality, status: 'unavailable', flags: unavailableFlags.sort() }
+  }
   const clock = { asOf: plan.asOf, startTime, endTime, stepSec, candleCount: candles.length }
-  const lineage = { sourceObservationIds: limited.map((item) => item.id), transformations: ['utc-normalize', 'asOf-window-filter', 'category-direction-provider-filter', 'event-bar-alignment', 'event-study-returns'] }
-  const fixtureProvider = provider === fixtureAlternativeDataProvider
-  const providerName = fixtureProvider ? 'INITIAL_NEWS fixture provider' : 'offline provider'
-  const dataVersion = fixtureProvider ? 'initial-news.v1' : 'offline-provider.v1'
-  const runId = `alternative-data-${digest({ plan, clock, raw })}`
+  const lineage = { sourceObservationIds: limited.map((item) => item.id), transformations: ['utc-normalize', 'asOf-window-filter', 'category-direction-provider-filter', 'event-bar-alignment', 'event-study-returns', ...(marketData ? ['canonical-binance-ohlc'] : []), ...(newsData ? ['news-provider-observations'] : [])] }
+  const fixtureProvider = !marketData && !newsData && provider === fixtureAlternativeDataProvider
+  const sourceMode = newsData?.status === 'UNAVAILABLE'
+    ? 'UNAVAILABLE' as const
+    : marketData
+      ? marketData.status === 'LIVE' ? 'LIVE' as const : 'UNAVAILABLE' as const
+      : newsData?.sourceMode ?? (fixtureProvider ? 'FIXTURE PLAYBACK' as const : 'OFFLINE PROVIDER' as const)
+  const providerName = marketData?.provider ?? newsData?.provider ?? (fixtureProvider ? 'INITIAL_NEWS fixture provider' : 'offline provider')
+  const dataVersion = marketData?.dataset ?? newsData?.dataset ?? (fixtureProvider ? 'initial-news.v1' : 'offline-provider.v1')
+  const runId = `alternative-data-${digest({ plan, clock, raw, marketData, newsData })}`
   const base = {
     schemaVersion: ALTERNATIVE_DATA_SCHEMA_VERSION,
     plan,
@@ -268,7 +307,28 @@ export function buildAlternativeDataSlice(input: SlicePlan, provider: Alternativ
     markers,
     eventReturns: returnsFor(markers, candles, plan.horizons),
     quality,
-    provenance: { sourceMode: fixtureProvider ? 'FIXTURE PLAYBACK' as const : 'OFFLINE PROVIDER' as const, provider: providerName, runId, dataVersion, asOf: plan.asOf, resultHash: '' },
+    provenance: {
+      sourceMode,
+      provider: providerName,
+      runId,
+      ...(marketData ? { observedAt: marketData.observedAt, sequence: marketData.sequence, cursor: marketData.cursor, freshnessSec: marketData.freshnessSec, ...(marketData.error ? { error: marketData.error } : {}) } : {}),
+      dataVersion,
+      asOf: marketData?.asOf ?? newsData?.asOf ?? plan.asOf,
+      resultHash: '',
+      ...(newsData ? {
+        news: {
+          sourceMode: newsData.sourceMode,
+          provider: newsData.provider,
+          dataset: newsData.dataset,
+          observedAt: newsData.observedAt,
+          sequence: newsData.sequence,
+          cursor: newsData.cursor,
+          freshnessSec: newsData.freshnessSec,
+          asOf: newsData.asOf,
+          ...(newsData.error ? { error: newsData.error } : {}),
+        },
+      } : {}),
+    },
     lineage,
     evidence: { runId, dataVersion, resultHash: '', verified: false as const, verificationNote: 'Deterministic local result; external verification not claimed.' },
   } satisfies Omit<AlternativeDataSlice, 'provenance' | 'evidence'> & { provenance: AlternativeDataSlice['provenance']; evidence: AlternativeDataSlice['evidence'] }

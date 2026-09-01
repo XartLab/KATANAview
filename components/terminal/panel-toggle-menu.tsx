@@ -17,9 +17,11 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'flowsummary',
       'orderflowchart',
       'heatmap',
+      'marketoverview',
+      'indexstrip',
+      'marketscan',
       'sentiment',
       'events',
-      'fx',
     ],
   },
   {
@@ -80,9 +82,6 @@ export function PanelToggleMenu({
     }
   }, [open])
 
-  useEffect(() => {
-    if (!open) setQuery('')
-  }, [open])
 
   const q = query.trim().toLowerCase()
   const filtered = useMemo(() => {
@@ -96,7 +95,12 @@ export function PanelToggleMenu({
     <div className="panel-toggle-wrap" ref={rootRef}>
       <md-filled-tonal-button
         class="add-panel-btn"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setOpen((value) => {
+            if (value) setQuery('')
+            return !value
+          })
+        }}
       >
         <md-icon slot="icon">dashboard_customize</md-icon>
         面板

@@ -54,6 +54,13 @@
 - `pnpm exec tsc --noEmit --pretty false` — 无本次 metadata hardening 错误；剩余为既有并行工作树 `components/terminal/panels/screener.tsx` sourceQuotes/implicit-any、`lib/use-binance-l2.test.tsx` 缺失导出与 props，以及 `scripts/verify-alternative-data.test.ts` mock fetch 返回值缺少 Response 字段。
 - `openspec validate alternative-data-slice` — valid。
 
+## OpenCLI 可选桥接（当前 change）
+
+- 本机没有 `opencliadmin`；只有 PATH 中的 `opencli` 1.8.6（npm 包 `@jackwener/opencli`）。
+- `scripts/opencli-alternative-data.mjs` 只读桥接固定 allowlist：`sinafinance news`、`binance klines`；argv 数组、`shell:false`、timeout/output cap、JSON-only。
+- 规范化要求实体、UTC event/available/effective/asOf、每条 sequence/cursor/freshness、source/provider/dataset、接受的 ToS URL 与 OHLC invariant；任一缺失均 fail/unavailable。
+- 输出 canonical `alternative-data.provider-envelope.v1`，sourceMode 固定 `OFFLINE PROVIDER`，可交给 `validateShadowEnvelope`，不写库、不替换 fixture、不接交易、不把 OpenCLI 或 synthetic 标 LIVE。
+- `pnpm verify:alternative-data:opencli` 未配置 bin/source/ToS 时 exit 0 `status=unavailable`；真实生产阻断为 source rights、ToS、稳定 JSON schema 与凭据。
 ## T4 收束
 
 - 读回 `types/alternative-data.ts`、`lib/alternative-data-slice.ts`（normalization 主路径）与 `lib/alternative-data-verification.test.ts`；兼容策略保持：EventObservation metadata 输入字段可选，slice 输出为 required `NormalizedEventObservation`，live-like envelope 的 observedAt/sequence/cursor/freshnessSec 明确映射保留。

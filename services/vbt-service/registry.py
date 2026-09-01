@@ -149,11 +149,39 @@ def evaluate_expression(expression: str, frame: pd.DataFrame, params: dict[str, 
 
     return visit(tree)
 
+def evaluate_factor_metrics(
+    factor: dict[str, Any],
+    frame: pd.DataFrame,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Evaluate one factor and return bounded, explainable research metrics."""
+    values = _series(
+        evaluate_expression(factor["expression"], frame, params or {}),
+        frame.index,
+    ).replace([np.inf, -np.inf], np.nan)
+    valid = values.dropna()
+    forward_returns = frame["Close"].pct_change().shift(-1)
+    paired = pd.concat([valid.rename("factor"), forward_returns.rename("forward_return")], axis=1).dropna()
+    ic = paired["factor"].corr(paired["forward_return"]) if len(paired) >= 2 else np.nan
+    return {
+        "factor_id": factor["id"],
+        "factor_version": int(factor.get("version", 1)),
+        "sample_count": int(len(frame)),
+        "valid_count": int(valid.size),
+        "coverage": round(float(valid.size / len(frame)), 6) if len(frame) else 0.0,
+        "mean": round(float(valid.mean()), 8) if not valid.empty else None,
+        "std": round(float(valid.std(ddof=0)), 8) if not valid.empty else None,
+        "min": round(float(valid.min()), 8) if not valid.empty else None,
+        "max": round(float(valid.max()), 8) if not valid.empty else None,
+        "forward_ic": round(float(ic), 8) if pd.notna(ic) else None,
+    }
+
+
 
 def _validate_definition(item: dict[str, Any], kind: str) -> dict[str, Any]:
     required = ["id", "name", "status", "provenance"]
     if kind == "factor":
-        required.append("expression")
+        required.extend(["expression", "inputs", "params"])
     else:
         required.extend(["entry_expression", "exit_expression"])
     missing = [key for key in required if not item.get(key)]
@@ -165,6 +193,18 @@ def _validate_definition(item: dict[str, Any], kind: str) -> dict[str, Any]:
         raise ValueError("status must be draft, active or archived")
     if item["provenance"] not in {"builtin", "user", "imported"}:
         raise ValueError("provenance must be builtin, user or imported")
+    if kind == "factor":
+        if not isinstance(item["inputs"], list) or not all(isinstance(value, str) for value in item["inputs"]):
+            raise ValueError("inputs must be a list of column names")
+        if not isinstance(item["params"], list):
+            raise ValueError("params must be a list")
+        item.setdefault(
+            "output",
+            {"kind": "series", "dtype": "float64", "semantic": "factor_value"},
+        )
+        output = item["output"]
+        if not isinstance(output, dict) or output.get("kind") != "series" or not output.get("dtype"):
+            raise ValueError("output must declare a series kind and dtype")
     item.setdefault("version", 1)
     item.setdefault("created_at", _now())
     item["updated_at"] = _now()

@@ -2,11 +2,20 @@
 
 export { OrderflowChartEngine } from './engine'
 export { GpuRasterCompositor } from './gpu-raster-compositor'
+export { GpuDeviceManager, getSharedGpuDeviceManager, NO_GPU_CAPABILITIES, inspectGpuCapabilities } from './gpu-runtime'
+export type { GpuCapabilities, GpuLease } from './gpu-runtime'
+export { GPU_COMPOSITE_SHADER, GPU_GLOW_SHADER } from './gpu-vfx'
 
 export type { BigPrint, EngineTheme, FootprintBar, FootprintLevel, OrderBook, PrintInput } from './types'
 export { OFC_DEFAULT_OPTIONS, resolveOptions, type OfcOptions } from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
+
+// 热图通用件（自 lib/ 迁入，host lib/heatmap-ring-buffer.ts、lib/vgpu-heatmap-renderer.ts 已是 re-export 垫片）
+export { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha } from './heatmap-ring-buffer'
+export type { HeatColumn, HeatLevel, HeatmapRingStats, IntensityMode } from './heatmap-ring-buffer'
+export { VgpuHeatmapRenderer } from './vgpu-heatmap-renderer'
+export type { VgpuHeatLevel, VgpuHeatmapPalette, VgpuHeatmapRenderOptions } from './vgpu-heatmap-renderer'
 
 import { OrderflowChartEngine } from './engine'
 import type { OfcOptions } from './options'

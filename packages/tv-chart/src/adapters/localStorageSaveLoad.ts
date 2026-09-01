@@ -88,7 +88,11 @@ export function createLocalStorageSaveLoadAdapter(namespace = 'katana'): SaveLoa
     async getAllCharts() {
       const charts = read<ChartRecord[]>('charts', []);
       // strip content for the list
-      return charts.map(({ content: _c, ...meta }) => meta);
+      return charts.map((chart) => {
+        const { content, ...meta } = chart;
+        void content;
+        return meta;
+      });
     },
     async saveChart(chartData) {
       const charts = read<ChartRecord[]>('charts', []);

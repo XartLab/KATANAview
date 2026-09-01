@@ -80,7 +80,6 @@ export function generateJournal(seed = 'journal-default'): JournalResult {
   }
   dayDates.reverse()
 
-  let equity = 0
   let tradeSeq = 0
 
   for (const d of dayDates) {
@@ -113,7 +112,6 @@ export function generateJournal(seed = 'journal-default'): JournalResult {
     }
 
     days.push({ date: dateStr, pnl: +dayPnl.toFixed(2), trades: nTrades })
-    equity += dayPnl
   }
 
   // ---------- 汇总统计（全部从 trades / days 派生，保证一致） ----------

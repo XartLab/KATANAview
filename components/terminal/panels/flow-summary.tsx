@@ -11,7 +11,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { inferTick } from '@/lib/orderflow-data'
 import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
-import { summarizeRealTrades, useOrderflowTrades } from '@/lib/orderflow-live'
+import { summarizeRealOrderflow, useOrderflowTrades } from '@/lib/orderflow-live'
+import { useBinanceL2 } from '@/lib/use-binance-l2'
 import { PanelShell } from '../panel-shell'
 import styles from './flow-summary.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -25,20 +26,27 @@ export function FlowSummaryPanel({
 }) {
   const decimals = inferTick(quote.price) < 0.01 ? 3 : inferTick(quote.price) < 1 ? 2 : 0
   const liveTrades = useOrderflowTrades(quote.symbol)
+  const l2State = useBinanceL2(quote.symbol)
   const realOrderflow = liveTrades.source !== null
   const [fixtureSummary, setFixtureSummary] = useState<OrderflowSummary | null>(null)
 
   useEffect(() => {
-    if (realOrderflow) {
-      setFixtureSummary(null)
-      return
-    }
-    setFixtureSummary(null)
+    queueMicrotask(() => setFixtureSummary(null))
+    if (realOrderflow) return
     const unsub = subscribeOrderflowSummary(quote.symbol, setFixtureSummary)
     return unsub
   }, [quote.symbol, realOrderflow])
-
-  const realSummary = useMemo(() => summarizeRealTrades(liveTrades.trades), [liveTrades.trades])
+  const realSummary = useMemo(
+    () =>
+      liveTrades.source
+        ? summarizeRealOrderflow(
+            liveTrades.trades,
+            l2State.live && l2State.snapshot ? l2State.snapshot : null,
+            liveTrades.source,
+          )
+        : null,
+    [liveTrades.source, liveTrades.trades, l2State.live, l2State.snapshot],
+  )
   const summary = realOrderflow ? realSummary : fixtureSummary
   const bidPct =
     summary?.bidImbalancePct === null || summary?.bidImbalancePct === undefined
@@ -56,7 +64,14 @@ export function FlowSummaryPanel({
       onClose={onClose}
       bodyClassName={styles.body}
     >
-      <div className={`flow-summary-source ${realOrderflow ? `is-${liveTrades.status.toLowerCase()}` : 'is-fixture'}`} role="status" title={liveTrades.error?.message}>
+      <div
+        className={`flow-summary-source ${realOrderflow ? `is-${liveTrades.status.toLowerCase()}` : 'is-fixture'}`}
+        role="status"
+        title={liveTrades.error?.message}
+        data-summary-source={realSummary?.source ?? (realOrderflow ? liveTrades.source : 'kd-feed')}
+        data-summary-provenance={realSummary?.provenance ?? (realOrderflow ? 'REAL_TRADE_PENDING' : 'FIXTURE')}
+        data-summary-timestamp={realSummary?.timestamp ?? undefined}
+      >
         {realOrderflow
           ? `${liveTrades.status} · ${liveTrades.source}${liveTrades.trades.length === 0 ? ' · NO REAL DATA' : ''}`
           : 'FIXTURE PLAYBACK · kd-feed'}

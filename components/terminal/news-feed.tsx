@@ -53,7 +53,6 @@ function eventScoreLabel(item: EventObservation): string {
 }
 
 export function NewsFeed({
-  news: _news,
   onClose,
   symbol,
   alternativeData,
@@ -77,7 +76,9 @@ export function NewsFeed({
     alternativeData?.request(symbol, range)
   }, [alternativeData, range, symbol])
   useEffect(() => {
-    if (!snapshotId && alternativeData?.latestSnapshotId) setSnapshotId(alternativeData.latestSnapshotId)
+    if (!snapshotId && alternativeData?.latestSnapshotId) {
+      queueMicrotask(() => setSnapshotId(alternativeData.latestSnapshotId ?? ''))
+    }
   }, [alternativeData?.latestSnapshotId, snapshotId])
 
   const observations = useMemo(
@@ -100,10 +101,6 @@ export function NewsFeed({
     return () => window.removeEventListener('news-event-selected', onSelected)
   }, [slice])
 
-  useEffect(() => {
-    if (!selected || !slice) return
-    if (selectedId !== selected.id) setSelectedId(selected.id)
-  }, [selected, selectedId, slice])
 
   function selectEvent(item: EventObservation) {
     setSelectedId(item.id)

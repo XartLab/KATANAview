@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  BINANCE_L2_SOURCE,
   BINANCE_L2_STALE_AFTER_MS,
   normalizeBinanceSymbol,
   parseBinanceDepthPayload,
@@ -49,8 +50,11 @@ let container: HTMLDivElement
 let root: Root
 let latestState: BinanceL2State | null
 function Probe({ symbol }: { symbol: string }) {
-  latestState = useBinanceL2(symbol)
-  return <span data-testid="l2-status">{latestState.status}</span>
+  const state = useBinanceL2(symbol)
+  useEffect(() => {
+    latestState = state
+  }, [state])
+  return <span data-testid="l2-status">{state.status}</span>
 }
 
 const quoteTicker = {
@@ -113,8 +117,20 @@ describe('Binance depth payload validation', () => {
       bids: [[101, 2], [99, 1]],
       asks: [[102, 4], [103, 3]],
       eventTime: 123,
+      timestamp: 123,
+      provenance: BINANCE_L2_SOURCE,
+      bestBid: 101,
+      bestAsk: 102,
+      spread: 1,
+      depthImbalancePct: expect.closeTo(3 / 10 * 100, 8),
       live: true,
     })
+  })
+
+  it('keeps missing exchange event time unknown instead of converting null to epoch zero', () => {
+    const snapshot = parseBinanceDepthPayload({ b: [['100', '2']], a: [['101', '3']], E: null })
+    expect(snapshot.eventTime).toBeNull()
+    expect(snapshot.timestamp).toBeNull()
   })
 
   it('rejects malformed, missing, non-finite, and mismatched payloads', () => {
@@ -148,6 +164,8 @@ describe('Binance L2 connection lifecycle', () => {
     await act(async () => root.render(<Probe symbol="BTC-USDT" />))
     const socket = FakeWebSocket.instances[0]
     await act(async () => socket.message({ s: 'BTCUSDT', b: [['100', '2']], a: [['101', '3']] }))
+    expect(latestState?.snapshot).toMatchObject({ bids: [[100, 2]], asks: [[101, 3]], provenance: BINANCE_L2_SOURCE })
+    expect(latestState?.summary).toMatchObject({ bestBid: 100, bestAsk: 101, spread: 1, bidDepth: 2, askDepth: 3 })
     await act(async () => socket.closeFromServer())
     expect(latestState).toMatchObject({
       status: 'STALE',

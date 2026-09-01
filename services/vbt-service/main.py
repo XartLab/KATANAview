@@ -17,8 +17,10 @@ import re
 import time
 import urllib.request
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -26,7 +28,7 @@ import vectorbtpro as vbt
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from registry import registry
+from registry import evaluate_factor_metrics, registry
 
 # --------------------------------------------------------------------------------------
 # App setup
@@ -67,6 +69,8 @@ _mem_cache: dict[tuple[str, int], tuple[float, pd.DataFrame, str]] = {}
 # Last data_source resolved by load_ohlcv(), read by /backtest and /sweep right after the
 # (single) load_ohlcv call in each request. Simpler than threading a return value through
 # every strategy call site; fine because request handling is single-threaded per request.
+
+_EVIDENCE_DIR = Path(__file__).with_name(".evidence")
 _last_data_source: str = "synthetic"
 
 
@@ -115,9 +119,9 @@ def _fetch_binance(symbol: str, bars: int) -> pd.DataFrame:
     rows = []
     index = []
     for k in raw:
-        open_time_ms, o, h, l, c, v = k[0], k[1], k[2], k[3], k[4], k[5]
+        open_time_ms, open_price, high_price, low_price, close_price, volume = k[0], k[1], k[2], k[3], k[4], k[5]
         index.append(pd.Timestamp(int(open_time_ms), unit="ms", tz="UTC"))
-        rows.append((float(o), float(h), float(l), float(c), float(v)))
+        rows.append((float(open_price), float(high_price), float(low_price), float(close_price), float(volume)))
 
     df = pd.DataFrame(rows, columns=["Open", "High", "Low", "Close", "Volume"], index=pd.DatetimeIndex(index))
     df.index.name = None
@@ -328,6 +332,11 @@ class RegistryPayload(BaseModel):
     payload: dict[str, Any]
 
 
+class FactorEvaluationRequest(BaseModel):
+    symbol: str = "AAPL"
+    params: dict[str, Any] = Field(default_factory=dict)
+    bars: int = 365
+
 # --------------------------------------------------------------------------------------
 # Mapping helpers: vbt.pro Portfolio -> exact VbtStats / VbtTradeRecord / VbtSeriesPoint
 # --------------------------------------------------------------------------------------
@@ -508,6 +517,28 @@ def run_backtest(symbol: str, strategy: str, params: dict, bars: int, init_cash:
     return pf, snapshot
 
 
+
+def write_run_evidence(
+    req: BacktestRequest,
+    snapshot: dict[str, Any],
+    stats: dict[str, Any],
+) -> dict[str, Any]:
+    evidence_id = f"run-{uuid4().hex[:12]}"
+    record = {
+        "evidence_id": evidence_id,
+        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "request": req.model_dump(),
+        "data_source": _last_data_source,
+        "strategy_snapshot": snapshot,
+        "stats": stats,
+    }
+    try:
+        _EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+        path = _EVIDENCE_DIR / f"{evidence_id}.json"
+        path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return {"status": "persisted", "evidence_id": evidence_id}
+    except OSError as exc:
+        return {"status": "unavailable", "evidence_id": evidence_id, "reason": str(exc)}
 # --------------------------------------------------------------------------------------
 # Routes
 # --------------------------------------------------------------------------------------
@@ -536,6 +567,25 @@ def get_factor(factor_id: str):
     except KeyError:
         raise HTTPException(status_code=404, detail=f"unknown factor: {factor_id}")
 
+
+@app.post("/factors/{factor_id}/evaluate")
+def evaluate_factor(factor_id: str, req: FactorEvaluationRequest):
+    if req.bars < 30:
+        raise HTTPException(status_code=422, detail="bars must be >= 30")
+    try:
+        factor = registry.get("factor", factor_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown factor: {factor_id}")
+    frame = load_ohlcv(req.symbol, req.bars)
+    try:
+        metrics = evaluate_factor_metrics(factor, frame, req.params)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {
+        **metrics,
+        "source": "vbt",
+        "data_source": _last_data_source,
+    }
 
 @app.put("/factors/{factor_id}")
 def update_factor(factor_id: str, payload: dict[str, Any]):
@@ -601,12 +651,15 @@ def backtest(req: BacktestRequest):
     pf, snapshot = run_backtest(req.symbol, req.strategy, req.params, req.bars, req.init_cash)
     index = pf.wrapper.index
     trades_arr = pf.trades.records_arr
+    stats = build_stats(pf, trades_arr)
+    evidence = write_run_evidence(req, snapshot, stats)
 
     return {
         "source": "vbt",
         "data_source": _last_data_source,
         "strategy_snapshot": snapshot,
-        "stats": build_stats(pf, trades_arr),
+        "evidence": evidence,
+        "stats": stats,
         "trades": build_trades(pf, index),
         "equity": build_equity(pf),
         "underwater": build_underwater(pf),

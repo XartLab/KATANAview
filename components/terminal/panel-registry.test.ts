@@ -88,6 +88,9 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   CONCEPTS: 'concepts',
   CONCEPT: 'concepts',
   CPT: 'concepts',
+  MKTOV: 'marketoverview',
+  IDX: 'indexstrip',
+  SCAN: 'marketscan',
 }
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
@@ -98,7 +101,7 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
   'dividends', 'sentiment', 'events', 'rotation', 'concepts', 'optanalytics', 'portanalytics',
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
-  'ticket', 'hotkeys', 'orderflowdebug',
+  'ticket', 'hotkeys', 'orderflowdebug', 'marketoverview', 'indexstrip', 'marketscan',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -108,11 +111,12 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
   'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
+  'marketoverview', 'indexstrip', 'marketscan',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 44 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(44)
+  it('has exactly 47 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(47)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
@@ -124,9 +128,9 @@ describe('panel-registry completeness', () => {
       expect(spec.meta.minW, `${spec.type}.meta.minW`).toBeGreaterThan(0)
       expect(spec.meta.minH, `${spec.type}.meta.minH`).toBeGreaterThan(0)
       expect(spec.meta.lane, `${spec.type}.meta.lane`).toBeDefined()
-      expect(['HOT', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
-      expect(['kd-feed', 'query', 'worker-job', 'local']).toContain(spec.meta.lane.transport)
-      expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE']).toContain(spec.meta.lane.mode)
+      expect(['HOT', 'WARM', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
+      expect(['kd-feed', 'amarket', 'query', 'worker-job', 'local', 'market-data']).toContain(spec.meta.lane.transport)
+      expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE', 'SNAPSHOT']).toContain(spec.meta.lane.mode)
       if (['vbtstats', 'vbtsweep', 'vbtmonthly', 'vbtmaemfe'].includes(spec.type)) {
         expect(spec.meta.lane.mode, `${spec.type} fixture fallback must not claim LIVE`).toBe('FIXTURE')
       }

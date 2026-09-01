@@ -9,7 +9,7 @@ use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px}
 use gpui_component::{StyledExt as _, scroll::ScrollableElement};
 use katana_data::{
     DataMode, DataStatus, FootprintBar as DataFootprintBar, FootprintLevel as DataFootprintLevel,
-    OrderflowRecord, OrderflowSummary, QuoteState, TradeSide as DataTradeSide,
+    OrderflowRecord, OrderflowSummary, QuoteState, TradeSide as DataTradeSide, TradeTick,
 };
 use katana_domain::PanelConfig;
 use katana_render::{
@@ -455,10 +455,11 @@ impl FootprintConfig {
     }
 
     fn render_config(&self) -> RenderConfig {
-        let mut config = RenderConfig::default();
-        config.bubble_threshold = self.bubble_threshold;
-        config.max_bubbles_per_bar = self.max_bubbles_per_bar;
-        config
+        RenderConfig {
+            bubble_threshold: self.bubble_threshold,
+            max_bubbles_per_bar: self.max_bubbles_per_bar,
+            ..RenderConfig::default()
+        }
     }
 }
 
@@ -665,9 +666,68 @@ impl FootprintPanelView {
         Self { panel, theme }
     }
 
-    pub fn panel(&self) -> &FootprintPanel {
-        &self.panel
+    pub fn live(symbol: impl Into<String>, theme: ThemeTokens, ticks: &[TradeTick]) -> Option<Self> {
+        let symbol = symbol.into();
+        let status = ticks.first()?.status.clone();
+        let bars = ticks
+            .iter()
+            .map(|tick| {
+                let volume = tick.quantity.max(0.0);
+                let (bid_volume, ask_volume) = match tick.side {
+                    DataTradeSide::Sell => (volume, 0.0),
+                    DataTradeSide::Buy => (0.0, volume),
+                    DataTradeSide::Unknown => (volume * 0.5, volume * 0.5),
+                };
+                DataFootprintBar {
+                    time: tick.timestamp_ms / 1_000,
+                    open: tick.price,
+                    high: tick.price,
+                    low: tick.price,
+                    close: tick.price,
+                    levels: vec![DataFootprintLevel {
+                        price: tick.price,
+                        bid_volume,
+                        ask_volume,
+                    }],
+                    total_bid: bid_volume,
+                    total_ask: ask_volume,
+                    delta: ask_volume - bid_volume,
+                    poc: tick.price,
+                }
+            })
+            .collect::<Vec<_>>();
+        let total_bid: f64 = bars.iter().map(|bar| bar.total_bid).sum();
+        let total_ask: f64 = bars.iter().map(|bar| bar.total_ask).sum();
+        let last_price = bars.last()?.close;
+        let record = OrderflowRecord {
+            symbol,
+            bars,
+            summary: OrderflowSummary {
+                spread: 0.0,
+                bid_imbalance_pct: if total_bid + total_ask > 0.0 {
+                    total_bid / (total_bid + total_ask) * 100.0
+                } else {
+                    50.0
+                },
+                delta: total_ask - total_bid,
+                cvd: total_ask - total_bid,
+                aggressor_buy_pct: if total_bid + total_ask > 0.0 {
+                    total_ask / (total_bid + total_ask) * 100.0
+                } else {
+                    50.0
+                },
+                poc: last_price,
+                vwap: last_price,
+                status: status.clone(),
+            },
+            status,
+        };
+        let mut panel = FootprintPanel::new(record.symbol.clone());
+        panel.update_record(&record, "tick", Some(last_price));
+        panel.viewport_mut().set_dimensions(1400.0, 220.0);
+        Some(Self { panel, theme })
     }
+
 }
 
 impl Render for FootprintPanelView {
@@ -941,10 +1001,11 @@ impl Default for OrderflowChartConfig {
 }
 impl OrderflowChartConfig {
     fn render_config(&self) -> RenderConfig {
-        let mut config = RenderConfig::default();
-        config.bubble_threshold = self.large_trade_min_notional.max(0.0);
-        config.max_bubbles_per_bar = self.max_bubbles_per_bar.min(32);
-        config
+        RenderConfig {
+            bubble_threshold: self.large_trade_min_notional.max(0.0),
+            max_bubbles_per_bar: self.max_bubbles_per_bar.min(32),
+            ..RenderConfig::default()
+        }
     }
     pub fn from_panel_config(config: &PanelConfig) -> Self {
         let base = Self::default();
@@ -1194,7 +1255,7 @@ impl MarketHeatmapConfig {
     }
 
     pub fn from_panel_config(config: &PanelConfig) -> Self {
-        let mut next = Self::default();
+        let mut next = Self { filter: MarketHeatmapFilter::All, query: String::new() };
         next.filter = match config_str(config, "filter") {
             Some("gainers") => MarketHeatmapFilter::Gainers,
             Some("losers") => MarketHeatmapFilter::Losers,
@@ -1432,6 +1493,79 @@ impl GpuiPanel for FlowSummaryPanel {
     }
     fn render_frame(&self, theme: &ThemeTokens) -> RenderFrame {
         FlowSummaryPanel::render_frame(self, theme)
+    }
+}
+/// GPUI adapter covering every orderflow lane registered by the domain.
+pub enum OrderflowPanelView {
+    Footprint {
+        panel: FootprintPanelView,
+        theme: ThemeTokens,
+    },
+    Liquidity {
+        panel: LiquidityHeatmapPanel,
+        theme: ThemeTokens,
+    },
+    Chart {
+        panel: OrderflowChartPanel,
+        theme: ThemeTokens,
+    },
+    Heatmap {
+        panel: MarketHeatmapPanel,
+        theme: ThemeTokens,
+    },
+    Summary {
+        panel: FlowSummaryPanel,
+        theme: ThemeTokens,
+    },
+}
+
+impl OrderflowPanelView {
+    pub fn fixture(
+        context: PanelMountContext,
+        theme: ThemeTokens,
+        quotes: &[QuoteState],
+    ) -> Option<Self> {
+        let kind = context.panel.r#type.as_str();
+        match orderflow_panel_mount(context.clone())?.config {
+            OrderflowPanelConfig::Footprint(_) => Some(Self::Footprint {
+                panel: FootprintPanelView::fixture(context.symbol, theme.clone()),
+                theme,
+            }),
+            OrderflowPanelConfig::Liquidity(config) => {
+                let mut panel = LiquidityHeatmapPanel::new(context.symbol);
+                panel.set_config(config);
+                Some(Self::Liquidity { panel, theme })
+            }
+            OrderflowPanelConfig::MarketHeatmap(config) => {
+                let mut panel = MarketHeatmapPanel::new();
+                panel.config = config;
+                panel.set_quotes(quotes, &DataStatus::fixture(format!("{kind} fixture")));
+                Some(Self::Heatmap { panel, theme })
+            }
+            OrderflowPanelConfig::OrderflowChart(config) => {
+                let mut panel = OrderflowChartPanel::new(context.symbol);
+                panel.set_config(config);
+                Some(Self::Chart { panel, theme })
+            }
+            OrderflowPanelConfig::FlowSummary => Some(Self::Summary {
+                panel: FlowSummaryPanel::new(context.symbol),
+                theme,
+            }),
+        }
+    }
+}
+
+impl Render for OrderflowPanelView {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        match self {
+            Self::Footprint { panel, .. } => {
+                GpuiPanel::view(&panel.panel, &panel.theme).into_any_element()
+            }
+            Self::Liquidity { panel, theme } => panel.view(theme).into_any_element(),
+            Self::Chart { panel, theme } => panel.view(theme).into_any_element(),
+            Self::Heatmap { panel, theme } => panel.view(theme).into_any_element(),
+            Self::Summary { panel, theme } => panel.view(theme).into_any_element(),
+        }
     }
 }
 

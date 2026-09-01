@@ -56,9 +56,6 @@ export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbo
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setResult(null)
-    setExpandedConcepts(new Set())
     fetch('/api/tsp/concepts', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         const body: unknown = await response.json()
@@ -161,7 +158,12 @@ export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbo
         <div className={styles.state} role="alert">
           <strong>概念成分数据暂不可用</strong>
           <span>未显示本地 fixture，数据源恢复后可重新读取。</span>
-          <button type="button" className="md-button md-button-tonal" onClick={() => setRetryKey((key) => key + 1)}>
+          <button type="button" className="md-button md-button-tonal" onClick={() => {
+            setLoading(true)
+            setResult(null)
+            setExpandedConcepts(new Set())
+            setRetryKey((key) => key + 1)
+          }}>
             重试
           </button>
         </div>

@@ -33,7 +33,7 @@ export function LabSurface({
         }
       })
       .catch((error: unknown) => setRegistryError(error instanceof Error ? error.message : 'registry 不可用'))
-  }, [onChangeConfig])
+  }, [labConfig, onChangeConfig])
 
   const quote = ALL_QUOTES.find((q) => q.symbol === labConfig.symbol) ?? ALL_QUOTES[0]
   const selectedStrategy = strategies.find((item) => item.id === labConfig.strategy)

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { ThemeSelector } from '@/components/theme-selector'
 import {
   BACKTESTS,
@@ -14,6 +15,7 @@ import { MonthlyHeatmap } from './monthly-heatmap'
 import { TradeBlotter } from './trade-blotter'
 import { StrategyComparison } from './strategy-comparison'
 import { StrategyDefinition } from './strategy-definition'
+import { FactorEvaluation } from './factor-evaluation'
 
 type View = 'dashboard' | 'gallery'
 
@@ -174,6 +176,7 @@ function Dashboard({
           <TradeBlotter trades={result.trades} />
         </div>
       </Card>
+      <FactorEvaluation symbol={result.symbol} />
 
       <Card title="策略对比排名" icon="leaderboard" className="bt-span-full">
         <div style={{ maxHeight: 420 }}>
@@ -244,14 +247,14 @@ export function Lab() {
           <a className="bt-home-link" href="/lab/manage" aria-label="管理因子与策略" title="管理因子与策略">
             <md-icon>tune</md-icon>
           </a>
-          <a
+          <Link
             className="bt-home-link"
             href="/"
             aria-label="返回终端"
             title="返回 MKT 终端"
           >
             <md-icon>candlestick_chart</md-icon>
-          </a>
+          </Link>
           <ThemeSelector />
         </div>
       </header>

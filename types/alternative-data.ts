@@ -71,7 +71,9 @@ export type AlternativeDataQuality = {
   sequenceInvalid: readonly string[]
   freshnessInvalid: readonly string[]
 }
-export type AlternativeDataProvenance = { sourceMode: 'FIXTURE PLAYBACK' | 'OFFLINE PROVIDER'; provider: string; runId: string; dataVersion: string; asOf: string; resultHash: string }
+export type AlternativeDataSourceMode = 'FIXTURE PLAYBACK' | 'OFFLINE PROVIDER' | 'LIVE' | 'UNAVAILABLE'
+export type AlternativeDataNewsProvenance = { sourceMode: 'FIXTURE PLAYBACK' | 'OFFLINE PROVIDER' | 'UNAVAILABLE'; provider: string; dataset: string; observedAt: string; sequence: readonly number[]; cursor: string; freshnessSec: number; asOf: string; error?: { message: string } }
+export type AlternativeDataProvenance = { sourceMode: AlternativeDataSourceMode; provider: string; runId: string; dataVersion: string; asOf: string; resultHash: string; observedAt?: string; sequence?: number; cursor?: string; freshnessSec?: number; error?: { code: string; message: string }; news?: AlternativeDataNewsProvenance }
 export type AlternativeDataLineage = { sourceObservationIds: readonly string[]; transformations: readonly string[] }
 export type AlternativeDataEvidence = { runId: string; dataVersion: string; resultHash: string; verified: false; verificationNote: string }
 export type NormalizedEventObservation = EventObservation & {

@@ -8,7 +8,10 @@
 
 import { vi } from 'vitest'
 
-export const TradingTerminal = vi.fn((_props: Record<string, unknown>) => null)
+export const TradingTerminal = vi.fn((props: Record<string, unknown>) => {
+  void props
+  return null
+})
 export function createMockDatafeed(): unknown {
   return {}
 }

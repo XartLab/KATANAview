@@ -49,6 +49,7 @@ import {
   type VgpuHeatLevel,
   type VgpuHeatmapPalette,
 } from '@/lib/vgpu-heatmap-renderer'
+import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -75,7 +76,6 @@ type Props = {
 
 const PRICE_AXIS_W = 52       // px for price labels on right
 const TICK_COUNT = 60         // visible price rows
-const BLOCK_RATIO = 0.65      // intensity fraction that triggers bubble
 
 // ─── 设置 schema（issue #14）：默认值全部读 token——token 是唯一出厂真相源 ────────
 
@@ -237,6 +237,11 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   const wrapRef = useRef<HTMLDivElement>(null)
   const bufferRef = useRef<HeatmapRingBuffer | null>(null)
   const scalerRef = useRef<IntensityScaler | null>(null)
+  const [overlayState, setOverlayState] = useState<{
+    buffer: HeatmapRingBuffer
+    price: number
+    tick: number
+  } | null>(null)
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
   const liveL2 = useBinanceL2(quote.symbol, 20)
@@ -245,8 +250,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
 
   const cfg = readLhmConfig(config)
   const cfgRef = useRef(cfg)
-  cfgRef.current = cfg
-
+  useEffect(() => {
+    cfgRef.current = cfg
+  }, [cfg])
   const [crosshair, setCrosshair] = useState<HeatmapHover | null>(null)
   const [stats, setStats] = useState({
     bidVol: 0,
@@ -271,16 +277,19 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   useEffect(() => {
     const canvas = gpuCanvasRef.current
     if (!canvas) return
-    const renderer = new VgpuHeatmapRenderer()
+    const renderer = new VgpuHeatmapRenderer({ report: reportRendererStats, clear: clearRendererStats })
     gpuRendererRef.current = renderer
     let active = true
-    void renderer.attach(canvas).then((ready) => {
-      if (!active) {
-        renderer.detach()
-        return
-      }
-      gpuReadyRef.current = ready
-      if (ready) canvas.classList.add('is-ready')
+    queueMicrotask(() => {
+      if (!active) return
+      void renderer.attach(canvas).then((ready) => {
+        if (!active) {
+          renderer.detach()
+          return
+        }
+        gpuReadyRef.current = ready
+        if (ready) canvas.classList.add('is-ready')
+      })
     })
     return () => {
       active = false
@@ -291,8 +300,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   }, [])
   // isLive（Binance L2 真实数据）路径仍锚 quote.price——真实行情本就该跟随传入的报价。
   const priceRef = useRef(quote.price)
-  if (isLive) priceRef.current = quote.price
-
+  useEffect(() => {
+    if (isLive) priceRef.current = quote.price
+  }, [isLive, quote.price])
   function ensureBuffer(): HeatmapRingBuffer {
     let b = bufferRef.current
     if (!b) {
@@ -300,6 +310,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       bufferRef.current = b
     }
     return b
+  }
+  function publishBuffer(buffer: HeatmapRingBuffer, price: number, tick: number) {
+    setOverlayState({ buffer, price, tick })
   }
 
   function ensureScaler(): IntensityScaler {
@@ -319,9 +332,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       gpuDataVersionRef.current += 1
       gpuFullUploadRef.current = true
       gpuNewestRef.current = null
-      setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+      queueMicrotask(() => {
+        setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+        setOverlayState((previous) => previous ? { ...previous, buffer: buf } : { buffer: buf, price: quote.price, tick: tickRef.current })
+      })
     }
-  }, [cfg.capacity])
+  }, [cfg.capacity, quote.price])
   // Seed only explicitly synthetic/non-Binance symbols. A recognized Binance
   // symbol stays empty until a real payload arrives, including after failures.
   const seededSymbolRef = useRef<string | null>(null)
@@ -331,7 +347,10 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     seededSymbolRef.current = quote.symbol
     buf.clear()
     if (isBinance) {
-      setStats((s) => ({ ...s, bidVol: 0, askVol: 0, cols: buf.size, cap: buf.capacity }))
+      queueMicrotask(() => {
+        setStats((s) => ({ ...s, bidVol: 0, askVol: 0, cols: buf.size, cap: buf.capacity }))
+        publishBuffer(buf, quote.price, tickRef.current)
+      })
       return
     }
     const seeded = seedOrderBook(quote.symbol, quote.price, 30)
@@ -341,10 +360,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     gpuDataVersionRef.current += 1
     gpuFullUploadRef.current = true
     gpuNewestRef.current = col
-    setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.symbol, isBinance, quote.price])
+    queueMicrotask(() => {
+      setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+      publishBuffer(buf, quote.price, tickRef.current)
+    })
 
+  }, [quote.symbol, isBinance, quote.price])
   // Live crypto path: Binance L2 pushes its own snapshots — sample into a
   // column whenever a fresh valid snapshot arrives.
   useEffect(() => {
@@ -358,10 +379,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     let bidVol = 0, askVol = 0
     col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
     gpuDataVersionRef.current += 1
-    setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLive, liveL2])
+    queueMicrotask(() => {
+      setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+      publishBuffer(buf, price, tick)
+    })
 
+  }, [isLive, liveL2])
   // Fixture path: subscribe to kd-feed only for non-Binance symbols. A real
   // Binance stream in EMPTY/STALE/ERROR never gets synthetic replacement data.
   useEffect(() => {
@@ -377,12 +400,13 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
 
       let bidVol = 0, askVol = 0
       col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
-      setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
-      gpuDataVersionRef.current += 1
-      setElapsedTicks((n) => n + 1)
+      queueMicrotask(() => {
+        setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+        setElapsedTicks((n) => n + 1)
+        publishBuffer(buf, f.mid, f.tick)
+      })
     })
     return unsub
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isBinance, quote.symbol])
 
   // Header replay clock tag: feed seq / mode for the SIM · FIXTURE badge
@@ -391,6 +415,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   }, [])
 
   // Canvas render loop
+  const renderRef = useRef<() => void>(() => undefined)
   const render = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -399,7 +424,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
 
     const { w: W, h: H, dpr } = sizeRef.current
     if (W === 0 || H === 0) {
-      animFrameRef.current = requestAnimationFrame(render)
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -416,7 +441,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     ctx.fillStyle = colors.bg
     ctx.fillRect(0, 0, W, H)
     if (!buf || buf.size === 0 || chartW <= 0) {
-      animFrameRef.current = requestAnimationFrame(render)
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
 
@@ -483,7 +508,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
 
       })
       gpuFullUploadRef.current = false
-      animFrameRef.current = requestAnimationFrame(render)
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
 
@@ -522,7 +547,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       }
     }
     ctx.globalAlpha = 1
-    animFrameRef.current = requestAnimationFrame(render)
+    animFrameRef.current = requestAnimationFrame(() => renderRef.current())
   }, [])
 
   // Keep canvas backing store in sync with its container size (DPR-aware)
@@ -552,7 +577,10 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   }, [])
 
   useEffect(() => {
-    animFrameRef.current = requestAnimationFrame(render)
+    renderRef.current = render
+  }, [render])
+  useEffect(() => {
+    animFrameRef.current = requestAnimationFrame(() => renderRef.current())
     return () => cancelAnimationFrame(animFrameRef.current)
   }, [render])
   // Crosshair and tooltip are DOM overlay annotations, never canvas pixels.
@@ -593,10 +621,10 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     : 50
   const overlayChartW = Math.max(0, overlaySize.w - PRICE_AXIS_W)
   const overlayRowH = overlaySize.h / TICK_COUNT
-  const overlayTickSize = tickRef.current
-  const overlayPrice = priceRef.current
+  const overlayTickSize = overlayState?.tick ?? inferTickFromPrice(quote.price)
+  const overlayPrice = overlayState?.price ?? quote.price
   const overlayPriceHi = Math.round((overlayPrice + (TICK_COUNT / 2) * overlayTickSize) / overlayTickSize) * overlayTickSize
-  const overlayBuffer = bufferRef.current
+  const overlayBuffer = overlayState?.buffer ?? null
   const overlayVisibleCols = overlayBuffer
     ? Math.min(overlayBuffer.size, Math.max(1, Math.floor(overlayChartW / cfg.colWidth)))
     : 0

@@ -1,6 +1,6 @@
 // 量化/衍生品/宏观扩展面板的模拟数据（板块轮动、期权分析、组合分析、相关性、压力测试、情报时间线、外汇监控）
 // 全部确定性生成：mulberry32(hashSeed(...))，禁止 Math.random / Date.now 参与渲染值
-import { hashSeed, mulberry32, type Quote } from './market-data'
+import { hashSeed, mulberry32 } from './market-data'
 import { INITIAL_POSITIONS } from './terminal-data'
 
 /* =========================================================================
@@ -488,7 +488,6 @@ const FX_BASE_PER_USD: Record<string, number> = {
 
 export function generateFxMatrix(): number[][] {
   const rand = mulberry32(hashSeed('fx-cross'))
-  const n = FX_CURRENCIES.length
   return FX_CURRENCIES.map((base, i) =>
     FX_CURRENCIES.map((quote, j) => {
       if (i === j) return 1

@@ -3,7 +3,7 @@
 // 词汇见仓根 CONTEXT.md「面板清单 / 面板实例」。
 
 import type { ComponentType } from 'react'
-import type { IndexQuote, NewsItem, Quote } from '@/lib/market-data'
+import { generateSeries, type IndexQuote, type NewsItem, type Quote } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
 import type { PanelMeta, PanelSpec } from '@/lib/panel-spec'
 import type { ExecutionGateway } from '@/lib/execution-gateway'
@@ -53,6 +53,9 @@ import { ORDERFLOW_CHART_SPEC } from './panels/orderflow-chart'
 import { HOTKEY_CENTER_SPEC } from './panels/hotkey-center'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
 import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
+import { MARKET_OVERVIEW_SPEC } from './panels/market-overview'
+import { INDEX_STRIP_SPEC } from './panels/index-strip'
+import { MARKET_SCAN_SPEC } from './panels/market-scan'
 import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
 import type { AlternativeDataStore } from './alternative-data-context'
 
@@ -102,6 +105,9 @@ export const PANEL_SPECS = [
   ORDERFLOW_CHART_SPEC,
   HOTKEY_CENTER_SPEC,
   ORDERFLOW_DEBUG_SPEC,
+  MARKET_OVERVIEW_SPEC,
+  INDEX_STRIP_SPEC,
+  MARKET_SCAN_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
@@ -190,7 +196,13 @@ const CUSTOM_PROPS: Partial<
   chart: (ctx, panel, onClose) => ({ quote: resolvePanelQuote(panel, ctx), alternativeData: ctx.alternativeData, onClose }),
   screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
-  heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  marketoverview: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
+  indexstrip: (ctx, _panel, onClose) => ({
+    indices: ctx.indices,
+    seriesBySymbol: new Map(ctx.indices.map((index) => [index.symbol, generateSeries(index.symbol, '1D', index.price)])),
+    onClose,
+  }),
+  marketscan: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
   concepts: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   pokieticker: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),

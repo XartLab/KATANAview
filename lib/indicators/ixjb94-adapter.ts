@@ -100,3 +100,65 @@ export function calcVWAP(
 ): IndicatorSeries {
   return pad(ind.vwap(highs, lows, closes, volumes, period), closes.length)
 }
+
+/** 平均趋向指标（Average Directional Index）。 */
+export function calcADX(highs: number[], lows: number[], period: number): IndicatorSeries {
+  return pad(ind.adx(highs, lows, period), highs.length)
+}
+
+/** 顺势指标（Commodity Channel Index）。 */
+export function calcCCI(
+  highs: number[],
+  lows: number[],
+  closes: number[],
+  period: number,
+): IndicatorSeries {
+  return pad(ind.cci(highs, lows, closes, period), closes.length)
+}
+
+/** 资金流量指标（Money Flow Index）。 */
+export function calcMFI(
+  highs: number[],
+  lows: number[],
+  closes: number[],
+  volumes: number[],
+  period: number,
+): IndicatorSeries {
+  return pad(ind.mfi(highs, lows, closes, volumes, period), closes.length)
+}
+
+/** 能量潮（On-Balance Volume）。 */
+export function calcOBV(closes: number[], volumes: number[]): IndicatorSeries {
+  return pad(ind.obv(closes, volumes), closes.length)
+}
+
+export type StochResult = {
+  k: IndicatorSeries
+  d: IndicatorSeries
+}
+
+/** 随机指标（Stochastic Oscillator）：ixjb94 返回 [K, D]。 */
+export function calcStochastic(
+  highs: number[],
+  lows: number[],
+  closes: number[],
+  kPeriod: number,
+  kSlow: number,
+  dPeriod: number,
+): StochResult {
+  const [k, d] = ind.stoch(highs, lows, closes, kPeriod, kSlow, dPeriod)
+  return {
+    k: pad(k, closes.length),
+    d: pad(d, closes.length),
+  }
+}
+
+/** 成交量加权移动平均（Volume-Weighted Moving Average）。 */
+export function calcVWMA(closes: number[], volumes: number[], period: number): IndicatorSeries {
+  return pad(ind.vwma(closes, volumes, period), closes.length)
+}
+
+/** 加权移动平均（Weighted Moving Average）。 */
+export function calcWMA(closes: number[], period: number): IndicatorSeries {
+  return pad(ind.wma(closes, period), closes.length)
+}

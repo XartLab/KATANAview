@@ -61,11 +61,13 @@ export function VbtSweepPanel({ quote, onClose }: { quote: Quote; onClose?: () =
   useEffect(() => {
     let cancelled = false
     const localFixture = generateVbtSweep(quote.symbol, 'fast_window', 'slow_window')
-    // 立即展示本地演示网格，避免布局跳动；再尝试服务，成功则静默升级
-    setCells(localFixture.cells)
-    setSource('fixture')
-    setDataSource(undefined)
-    setLoading(true)
+    queueMicrotask(() => {
+      if (cancelled) return
+      setCells(localFixture.cells)
+      setSource('fixture')
+      setDataSource(undefined)
+      setLoading(true)
+    })
 
     ;(async () => {
       try {

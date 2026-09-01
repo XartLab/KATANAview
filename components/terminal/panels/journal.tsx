@@ -22,7 +22,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { fmtChange, fmtPct } from '@/lib/market-data'
+import { fmtChange } from '@/lib/market-data'
 import { generateJournal, type JournalDay } from '@/lib/journal-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'

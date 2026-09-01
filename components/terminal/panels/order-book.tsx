@@ -30,6 +30,7 @@ import {
   type LiveDomBook,
 } from '@/lib/dom-live-book'
 import { useBinanceL2 } from '@/lib/use-binance-l2'
+import { TerminalStatus } from '../terminal-status'
 import {
   DOM_COLUMN_DEFINITIONS,
   addDomColumn,
@@ -41,7 +42,6 @@ import {
   type DomColumnId,
 } from '@/lib/dom-columns'
 import {
-  centerDeviationPx,
   centerScrollDelta,
   DOM_COLUMNS_STORAGE_KEY,
   DOM_TRADER_MODES,
@@ -50,7 +50,6 @@ import {
   isFeedDisconnected,
   isLargeOrder,
   loadPersistedJson,
-  nextPnlDisplayMode,
   savePersistedJson,
   type CurrentTradeEntry,
   type DomTraderMode,
@@ -69,6 +68,7 @@ import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
+import { VgpuDomBackgroundRenderer, type VgpuDomBackgroundRow } from '@/lib/vgpu-dom-background-renderer'
 
 // 每侧档位数（ATAS 默认通常显示 15-20 档）
 const LEVELS = 14
@@ -183,7 +183,7 @@ export function OrderBookPanel({
   const cryptoL2StatusLabel =
     binanceL2.status === 'EMPTY' && binanceL2.reason === 'connecting' ? 'CONNECTING' : binanceL2.status
   useEffect(() => {
-    setActiveSymbol(quote.symbol)
+    queueMicrotask(() => setActiveSymbol(quote.symbol))
   }, [quote.symbol])
 
   const tick = inferTick(activeQuote.price)
@@ -287,10 +287,11 @@ export function OrderBookPanel({
   /* ---------- 列配置：显隐 + 顺序，localStorage 持久化（验收标准 9） ---------- */
   const [columnConfig, setColumnConfig] = useState<DomColumnConfig>(() => readColumnConfig(config))
   useEffect(() => {
-    if (config?.columns) setColumnConfig(config.columns as DomColumnConfig)
+    if (config?.columns) {
+      queueMicrotask(() => setColumnConfig(config.columns as DomColumnConfig))
+    }
     // 仅在外部 config 显式带 columns 时同步；面板自身发起的变更走 updateColumnConfig 直接 setState，
     // 不依赖这个 effect 回环（避免 onConfigChange 尚未把新 config 传回时又被这里覆盖）。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config?.columns])
 
   const updateColumnConfig = useCallback(
@@ -367,8 +368,11 @@ export function OrderBookPanel({
   /* ---------- 快捷手数（fastVolumeInput「做」：纯视觉，不下单） ---------- */
   const [volume, setVolume] = useState<number>(1)
 
-  /* ---------- 居中（center / 双击 Price 列，验收标准 5） ---------- */
   const ladderRef = useRef<HTMLDivElement>(null)
+  const domSurfaceRef = useRef<HTMLDivElement>(null)
+  const domBackgroundCanvasRef = useRef<HTMLCanvasElement>(null)
+  const domBackgroundRendererRef = useRef<VgpuDomBackgroundRenderer | null>(null)
+  const [domGpuReady, setDomGpuReady] = useState(false)
   const [centerPulse, setCenterPulse] = useState(0)
 
   const performCentering = useCallback(() => {
@@ -415,7 +419,9 @@ export function OrderBookPanel({
   })
   useEffect(() => {
     if (!notesStorage) return
-    setNotes(loadPersistedJson<Record<string, string>>(notesStorage, domNotesStorageKey(activeSymbol)) ?? {})
+    queueMicrotask(() => {
+      setNotes(loadPersistedJson<Record<string, string>>(notesStorage, domNotesStorageKey(activeSymbol)) ?? {})
+    })
   }, [activeSymbol, notesStorage])
   function setNoteAt(priceKey: string, text: string) {
     setNotes((prev) => {
@@ -496,6 +502,85 @@ export function OrderBookPanel({
     ? activeDepthBook ? liveAskPct : '0'
     : liveActive ? liveAskPct : ((1 - imbalance) * 100).toFixed(0)
   const activeDepthSpread = activeDepthBook?.spread ?? null
+  const domGpuRows = useMemo<VgpuDomBackgroundRow[]>(() => {
+    if (isBinanceCrypto || liveActive) {
+      let extraTop = 0
+      return renderedLiveRows.map((row, index) => {
+        const previous = renderedLiveRows[index - 1]
+        if (previous?.side === 'ask' && row.side === 'bid') extraTop += 16
+        return {
+          top: index * 19 + extraTop,
+          side: row.side,
+          ratio: row.lots / (row.side === 'ask' ? liveMaxAskLots : liveMaxBidLots),
+          best: row.isBest,
+        }
+      })
+    }
+    return rows.map((row, index) => ({
+      top: index * 19 + (index >= LEVELS ? 16 : 0),
+      side: row.side,
+      ratio: row.side === 'ask' ? row.ask.size / maxAskSize : row.bid.size / maxBidSize,
+      best: row.isBest,
+    }))
+  }, [isBinanceCrypto, liveActive, renderedLiveRows, liveMaxAskLots, liveMaxBidLots, rows, maxAskSize, maxBidSize])
+
+  const renderDomBackground = useCallback(() => {
+    const surface = domSurfaceRef.current
+    const canvas = domBackgroundCanvasRef.current
+    const renderer = domBackgroundRendererRef.current
+    if (!surface || !canvas || !renderer || !domGpuReady) return
+    const ladder = ladderRef.current
+    const dpr = window.devicePixelRatio || 1
+    const topOffset = ladder?.offsetTop ?? 0
+    const scrollTop = ladder?.scrollTop ?? 0
+    const style = getComputedStyle(document.documentElement)
+    const colors = {
+      bid: style.getPropertyValue('--term-up').trim(),
+      ask: style.getPropertyValue('--term-down').trim(),
+      accent: style.getPropertyValue('--md-sys-color-primary').trim(),
+    }
+    renderer.render(
+      domGpuRows.map((row) => ({ ...row, top: row.top + topOffset - scrollTop })),
+      surface.clientWidth,
+      surface.clientHeight,
+      dpr,
+      colors,
+    )
+  }, [domGpuRows, domGpuReady])
+
+  useEffect(() => {
+    const canvas = domBackgroundCanvasRef.current
+    if (!canvas) return
+    const renderer = new VgpuDomBackgroundRenderer()
+    domBackgroundRendererRef.current = renderer
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      void renderer.attach(canvas).then((ready) => {
+        if (!active) {
+          renderer.detach()
+          return
+        }
+        setDomGpuReady(ready)
+        if (ready) canvas.classList.add('is-ready')
+      })
+    })
+    return () => {
+      active = false
+      setDomGpuReady(false)
+      renderer.detach()
+      domBackgroundRendererRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    renderDomBackground()
+    const surface = domSurfaceRef.current
+    if (!surface || typeof ResizeObserver === 'undefined') return
+    const resizeObserver = new ResizeObserver(renderDomBackground)
+    resizeObserver.observe(surface)
+    return () => resizeObserver.disconnect()
+  }, [renderDomBackground])
 
   // 假仓位/挂单状态（positionStatus/myOrders「做」：只读展示，数据来自本地确定性种子，非真实经纪商）
   const position = useMemo(() => {
@@ -590,6 +675,9 @@ export function OrderBookPanel({
         pendingConfirm={pendingConfirm}
       />
 
+      <div ref={domSurfaceRef} className={`dom-ladder-surface${domGpuReady ? ' dom-gpu-ready' : ''}`}>
+        <canvas ref={domBackgroundCanvasRef} className="dom-background-gpu" aria-hidden="true" />
+        <div className="dom-ladder-content">
       {isBinanceCrypto || liveActive ? (
         <>
           {/* 显式真实盘口定价——只渲染实际存在的 Binance L2/A 股五档，不补 fixture 索引行。 */}
@@ -604,6 +692,7 @@ export function OrderBookPanel({
             role="grid"
             aria-label={`${activeQuote.symbol} 盘口深度（${isBinanceCrypto ? 'Binance USDS-M Futures L2' : '实盘 TDX 真买五卖五'}）`}
             ref={ladderRef}
+            onScroll={renderDomBackground}
             onContextMenu={openContextMenu}
           >
             {renderedLiveRows.length === 0 && (
@@ -692,6 +781,7 @@ export function OrderBookPanel({
         role="grid"
         aria-label={`${activeQuote.symbol} 盘口深度`}
         ref={ladderRef}
+        onScroll={renderDomBackground}
         onContextMenu={openContextMenu}
       >
         {rows.map((r, idx) => {
@@ -866,6 +956,8 @@ export function OrderBookPanel({
       </div>
         </>
       )}
+        </div>
+      </div>
 
       {/* Buy/Sell Current Trades 条：2.5s 自清空（验收标准 8）——数据源是 kd-feed fixture 主时钟
           Math.random() 模拟买卖方向（见文件头注释），实盘态下继续显示会误导为"真实成交流"，
@@ -1273,4 +1365,3 @@ export const ORDER_BOOK_SPEC: PanelSpec<'orderbook'> = {
   // （变长列表 + 拖拽顺序），这里的 schema 只覆盖 General tab 三项标量设置。
   settings: DOM_GENERAL_SETTINGS,
 }
-import { TerminalStatus } from '../terminal-status'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import RGL, { type Layout, type LayoutItem } from 'react-grid-layout/legacy'
 import { PANEL_META, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
 import { PanelContainer } from './panel-container'
@@ -212,8 +212,11 @@ export function Dashboard({
   onPinSymbol: (instanceId: string, symbol: string) => void
 }) {
   // react-grid-layout 依赖真实 DOM 宽度测量，SSR 阶段无法渲染，挂载后再显示
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  )
   const [isMobile, setIsMobile] = useState(false)
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')

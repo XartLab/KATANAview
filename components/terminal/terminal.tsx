@@ -16,7 +16,7 @@ import {
   type NewsItem,
   type Quote,
 } from '@/lib/market-data'
-import { isLivePolling, startLivePoll, stopLivePoll } from '@/lib/live-source'
+import { startLivePoll, stopLivePoll } from '@/lib/live-source'
 import {
   PREDICTION_MARKETS,
   tickPrediction,
@@ -161,22 +161,24 @@ export function Terminal() {
 
   // 键位配置持久化：只读一次覆盖表，与 DEFAULT_HOTKEY_BINDINGS 合并成初始 registry。
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LS_HOTKEY_OVERRIDES)
-      if (!raw) return
-      const overrides = JSON.parse(raw) as Record<string, string | null>
-      setHotkeyRegistry((prev) => {
-        let next = prev
-        for (const [id, key] of Object.entries(overrides)) {
-          if (!next.get(id)) continue
-          const result = next.rebind(id, key)
-          if (result.ok) next = result.registry
-        }
-        return next
-      })
-    } catch {
-      /* ignore */
-    }
+    queueMicrotask(() => {
+      try {
+        const raw = localStorage.getItem(LS_HOTKEY_OVERRIDES)
+        if (!raw) return
+        const overrides = JSON.parse(raw) as Record<string, string | null>
+        setHotkeyRegistry((prev) => {
+          let next = prev
+          for (const [id, key] of Object.entries(overrides)) {
+            if (!next.get(id)) continue
+            const result = next.rebind(id, key)
+            if (result.ok) next = result.registry
+          }
+          return next
+        })
+      } catch {
+        /* ignore */
+      }
+    })
   }, [])
 
   const rebindHotkey = useCallback((id: string, newKey: string | null) => {
@@ -203,68 +205,74 @@ export function Terminal() {
   // v2（本 key，含 containers）→ v1（旧 key，面板缺 containerId）→ 更早的单工作区 panels/layout 拆分存档。
   // 每一级迁移成功后都清理对应旧 key，避免下次启动重复迁移或新旧 key 同时存在造成歧义。
   useEffect(() => {
-    try {
-      const savedV2 = localStorage.getItem(LS_WORKSPACES)
-      if (savedV2) {
-        const parsed = JSON.parse(savedV2) as {
-          workspaces: StoredWorkspace[]
-          activeId: string
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      try {
+        const savedV2 = localStorage.getItem(LS_WORKSPACES)
+        if (savedV2) {
+          const parsed = JSON.parse(savedV2) as {
+            workspaces: StoredWorkspace[]
+            activeId: string
+          }
+          if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
+            const normalized = parsed.workspaces.map((workspace) =>
+              normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+            )
+            setWorkspaces(normalized)
+            setActiveId(
+              normalized.some((w) => w.id === parsed.activeId) ? parsed.activeId : normalized[0].id,
+            )
+            return
+          }
         }
-        if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
-          // 历史 v2 存档没有工作区主题/筛选字段；与联动组一起做防御性补齐。
-          const normalized = parsed.workspaces.map((workspace) =>
-            normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
-          )
-          setWorkspaces(normalized)
-          setActiveId(
-            normalized.some((w) => w.id === parsed.activeId) ? parsed.activeId : normalized[0].id,
-          )
-          return
-        }
-      }
 
-      const savedV1 = localStorage.getItem(LEGACY_LS_WORKSPACES_V1)
-      if (savedV1) {
-        const parsed = JSON.parse(savedV1) as { workspaces: LegacyWorkspaceV1[]; activeId: string }
-        if (
-          Array.isArray(parsed.workspaces) &&
-          parsed.workspaces.length &&
-          isLegacyV1Shape(parsed.workspaces)
-        ) {
-          const migrated = migrateWorkspacesV1ToV2(parsed.workspaces).map((workspace) =>
-            normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
-          )
-          setWorkspaces(migrated)
-          setActiveId(
-            migrated.some((w) => w.id === parsed.activeId) ? parsed.activeId : migrated[0].id,
-          )
-          localStorage.removeItem(LEGACY_LS_WORKSPACES_V1)
-          return
+        const savedV1 = localStorage.getItem(LEGACY_LS_WORKSPACES_V1)
+        if (savedV1) {
+          const parsed = JSON.parse(savedV1) as { workspaces: LegacyWorkspaceV1[]; activeId: string }
+          if (
+            Array.isArray(parsed.workspaces) &&
+            parsed.workspaces.length &&
+            isLegacyV1Shape(parsed.workspaces)
+          ) {
+            const migrated = migrateWorkspacesV1ToV2(parsed.workspaces).map((workspace) =>
+              normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+            )
+            setWorkspaces(migrated)
+            setActiveId(
+              migrated.some((w) => w.id === parsed.activeId) ? parsed.activeId : migrated[0].id,
+            )
+            localStorage.removeItem(LEGACY_LS_WORKSPACES_V1)
+            return
+          }
         }
-      }
 
-      const legacyPanelsRaw = localStorage.getItem(LEGACY_LS_PANELS)
-      if (legacyPanelsRaw) {
-        const legacyPanels = JSON.parse(legacyPanelsRaw) as LegacyWorkspaceV1['panels']
-        const legacyLayoutRaw = localStorage.getItem(LEGACY_LS_LAYOUT)
-        const legacyLayout = legacyLayoutRaw
-          ? (JSON.parse(legacyLayoutRaw) as Layout)
-          : DEFAULT_LAYOUT
-        if (Array.isArray(legacyPanels) && legacyPanels.length) {
-          const [migratedV2] = migrateWorkspacesV1ToV2([
-            { id: 'ws-1', name: '工作区 1', panels: legacyPanels, layout: legacyLayout },
-          ])
-          const migrated = normalizeStoredWorkspace(migratedV2, INITIAL_QUOTES[0].symbol)
-          setWorkspaces([migrated])
-          setActiveId(migrated.id)
-          localStorage.removeItem(LEGACY_LS_PANELS)
-          localStorage.removeItem(LEGACY_LS_LAYOUT)
+        const legacyPanelsRaw = localStorage.getItem(LEGACY_LS_PANELS)
+        if (legacyPanelsRaw) {
+          const legacyPanels = JSON.parse(legacyPanelsRaw) as LegacyWorkspaceV1['panels']
+          const legacyLayoutRaw = localStorage.getItem(LEGACY_LS_LAYOUT)
+          const legacyLayout = legacyLayoutRaw
+            ? (JSON.parse(legacyLayoutRaw) as Layout)
+            : DEFAULT_LAYOUT
+          if (Array.isArray(legacyPanels) && legacyPanels.length) {
+            const [migratedV2] = migrateWorkspacesV1ToV2([
+              { id: 'ws-1', name: '工作区 1', panels: legacyPanels, layout: legacyLayout },
+            ])
+            const migrated = normalizeStoredWorkspace(migratedV2, INITIAL_QUOTES[0].symbol)
+            setWorkspaces([migrated])
+            setActiveId(migrated.id)
+            localStorage.removeItem(LEGACY_LS_PANELS)
+            localStorage.removeItem(LEGACY_LS_LAYOUT)
+          }
         }
+      } catch {
+        /* ignore */
+      } finally {
+        setHydrated(true)
       }
-    } catch {
-      /* ignore */
-    } finally {
-      setHydrated(true)
+    })
+    return () => {
+      active = false
     }
   }, [])
 
@@ -371,12 +379,13 @@ export function Terminal() {
   // 切换工作区后，若当前选中标的不在新宇宙内，自动选中该宇宙第一只
   useEffect(() => {
     if (universeQuotes.length === 0) return
-    if (!universeQuotes.some((q) => q.symbol === selected)) {
-      setSelected(universeQuotes[0].symbol)
-    }
-    // 仅在切换工作区（宇宙变化）时触发，不因 quotes 每次跳动重新判定
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeWorkspace.id, activeWorkspace.universe])
+    if (universeQuotes.some((q) => q.symbol === selected)) return
+    queueMicrotask(() => {
+      if (!universeQuotes.some((q) => q.symbol === selected)) {
+        setSelected(universeQuotes[0].symbol)
+      }
+    })
+  }, [activeWorkspace.id, activeWorkspace.universe, selected, universeQuotes])
 
   // 只更新当前激活工作区的 panels/containers/layout 三元组，其余工作区不受影响。
   // 用 activeIdRef 而非闭包里的 activeId：调用方（Dashboard/RGL/PanelContainer 菜单操作）可能在
@@ -652,13 +661,13 @@ export function Terminal() {
     (instanceId: string, nextGroup: PanelInstance['group']) => {
       setWorkspaceSlice((prev) => changePanelGroup(prev, instanceId, nextGroup, groupQuotes))
     },
-    [groupQuotes],
+    [groupQuotes, setWorkspaceSlice],
   )
 
   // 独立面板头部点击换品种：只写该面板自己的 config.symbol
   const pinSymbol = useCallback((instanceId: string, symbol: string) => {
     setWorkspaceSlice((prev) => pinPanelSymbol(prev, instanceId, symbol))
-  }, [])
+  }, [setWorkspaceSlice])
 
   // 案例上下文单一事实来源：显式绑定优先，否则按当前选中标的兜底推导（Task 2）
   const activeMarketCase = useMemo(
@@ -700,17 +709,20 @@ export function Terminal() {
 
   // 交易类热键动作 → OrderIntentKind 映射（对齐 components/terminal/panels/trade-ticket.tsx
   // 全局热键最终提交到与面板一致的 Execution Gateway，由 Gateway 调用 RiskGate policy。
-  const TRADING_KIND_BY_ACTION: Partial<Record<string, OrderIntentKind>> = {
-    buyMarket: 'market',
-    sellMarket: 'market',
-    buyAsk: 'market',
-    buyBid: 'market',
-    sellAsk: 'market',
-    sellBid: 'market',
-    cancelAll: 'cancelAll',
-    cancelLimitOrders: 'cancelLimitOrders',
-    cancelStopOrders: 'cancelStopOrders',
-  }
+  const TRADING_KIND_BY_ACTION = useMemo<Partial<Record<string, OrderIntentKind>>>(
+    () => ({
+      buyMarket: 'market',
+      sellMarket: 'market',
+      buyAsk: 'market',
+      buyBid: 'market',
+      sellAsk: 'market',
+      sellBid: 'market',
+      cancelAll: 'cancelAll',
+      cancelLimitOrders: 'cancelLimitOrders',
+      cancelStopOrders: 'cancelStopOrders',
+    }),
+    [],
+  )
 
   // HotkeyRegistry → 真实 window keydown/keyup 派发（issue #20 唯一接线点，见 use-hotkeys.ts）。
   // replay:isReplay（issue #18 接线）——回放态下交易类热键经 resolveDispatch 完全静默，
@@ -786,7 +798,7 @@ export function Terminal() {
             setStatus(`[热键] ${binding.label}`)
         }
       },
-      [addPanel, executionGateway, executionLock.locked, isReplay, resetLayout, selectedQuote.symbol, switchWorkspaceRelative],
+      [addPanel, executionGateway, executionLock.locked, isReplay, resetLayout, selectedQuote.symbol, switchWorkspaceRelative, TRADING_KIND_BY_ACTION],
     ),
   )
 

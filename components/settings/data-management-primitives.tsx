@@ -215,8 +215,10 @@ export function ScheduleEditor({
   const [minute, setMinute] = useState(Number.isInteger(initialMinute) ? initialMinute : 0)
 
   useEffect(() => {
-    setHour(Number.isInteger(initialHour) ? initialHour : 0)
-    setMinute(Number.isInteger(initialMinute) ? initialMinute : 0)
+    queueMicrotask(() => {
+      setHour(Number.isInteger(initialHour) ? initialHour : 0)
+      setMinute(Number.isInteger(initialMinute) ? initialMinute : 0)
+    })
   }, [initialHour, initialMinute])
 
   return (

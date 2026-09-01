@@ -37,6 +37,8 @@ function l2State(overrides: Partial<BinanceL2State>): BinanceL2State {
     live: false,
     lastUpdated: null,
     eventTime: null,
+    snapshot: null,
+    summary: null,
     error: null,
     ...overrides,
   }

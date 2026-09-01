@@ -12,7 +12,8 @@
 
 import { useCallback, useSyncExternalStore } from 'react'
 import { normalizeCryptoSymbol, toBinanceSymbol } from './market-data-real-sources'
-import type { FootprintBar, FootprintLevel, TradePrint } from './orderflow-data'
+import { parseTradeEventTime } from './orderflow-data'
+import type { FootprintBar, FootprintLevel, RealL2Snapshot, TradePrint } from './orderflow-data'
 import type { TdxTick } from './tdx-serve'
 
 export const ASHARE_TRADE_SOURCE = 'tdxcli-rs trade' as const
@@ -95,6 +96,7 @@ function unsupportedState(symbol: string): OrderflowTradeState {
     }
     unsupportedStates.set(key, state)
   }
+
   return state
 }
 
@@ -109,7 +111,7 @@ function hhmmss(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
   if (!text) return null
-  const match = text.match(/(\d{2}:\d{2}:\d{2})(?:\.\d+)?$/)
+  const match = text.match(/(\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/)
   return match?.[1] ?? null
 }
 
@@ -143,13 +145,20 @@ export function parseAshareTradePayload(raw: unknown): TdxTick[] {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('invalid A-share trade row')
     const row = item as Record<string, unknown>
     const time = hhmmss(row.time)
+    const eventTime = parseTradeEventTime(row.eventTime ?? row.timestamp ?? row.ts ?? row.time)
     const price = numberValue(row.price)
     const volume = numberValue(row.volume ?? row.qty ?? row.quantity)
     const direction = normalizedDirection(row.direction ?? row.dir)
     if (!time || price === null || price <= 0 || volume === null || volume <= 0 || direction === null) {
       throw new Error('invalid A-share trade row')
     }
-    ticks.push({ time, price, volume: Math.round(volume), direction })
+    ticks.push({
+      time,
+      ...(eventTime === undefined ? {} : { eventTime }),
+      price,
+      volume: Math.round(volume),
+      direction,
+    })
   }
   return ticks
 }
@@ -159,6 +168,7 @@ function tdxToPrint(tick: TdxTick, previousSide: 'buy' | 'sell'): TradePrint {
   return {
     id: hashTrade(['tdx', tick.time, tick.price, tick.volume, tick.direction]),
     time: tick.time,
+    ...(tick.eventTime === undefined ? {} : { eventTime: tick.eventTime }),
     price: tick.price,
     size: tick.volume,
     side,
@@ -202,19 +212,24 @@ export function aggregateTradesToFootprintBars(
   }
   const byMinute = new Map<number, MutableBar>()
   for (const trade of trades.slice().reverse()) {
-    const match = /^(\d{2}):(\d{2}):(\d{2})$/.exec(trade.time)
-    if (!match) continue
-    const hour = Number(match[1])
-    const minute = Number(match[2])
-    const second = Number(match[3])
-    if (hour > 23 || minute > 59 || second > 59) continue
-    const minuteOfDay = hour * 60 + minute
-    const barTime = (dayStart + minuteOfDay * 60_000) / 1000
+    let barTime: number
+    if (trade.eventTime !== undefined && Number.isFinite(trade.eventTime)) {
+      barTime = Math.floor(trade.eventTime / 60_000) * 60
+    } else {
+      const match = /^(\d{2}):(\d{2}):(\d{2})$/.exec(trade.time)
+      if (!match) continue
+      const hour = Number(match[1])
+      const minute = Number(match[2])
+      const second = Number(match[3])
+      if (hour > 23 || minute > 59 || second > 59) continue
+      const minuteOfDay = hour * 60 + minute
+      barTime = (dayStart + minuteOfDay * 60_000) / 1000
+    }
     const price = Math.round(trade.price / tickSize) * tickSize
-    let bar = byMinute.get(minuteOfDay)
+    let bar = byMinute.get(barTime)
     if (!bar) {
       bar = { time: barTime, open: price, high: price, low: price, close: price, levels: new Map() }
-      byMinute.set(minuteOfDay, bar)
+      byMinute.set(barTime, bar)
     }
     bar.close = price
     bar.high = Math.max(bar.high, price)
@@ -272,7 +287,12 @@ export type RealTradeSummary = {
 /** Derive trade-only summary fields; book-dependent fields remain null. */
 export function summarizeRealTrades(trades: readonly TradePrint[]): RealTradeSummary | null {
   if (trades.length === 0) return null
+  const eventTimes = trades
+    .map((trade) => trade.eventTime)
+    .filter((value): value is number => value !== undefined && Number.isFinite(value))
+  const latestEventTime = eventTimes.length > 0 ? Math.max(...eventTimes) : null
   const latestMinute = trades[0].time.slice(0, 5)
+  const latestEventMinute = latestEventTime === null ? null : Math.floor(latestEventTime / 60_000)
   const byPrice = new Map<number, number>()
   let delta = 0
   let cvd = 0
@@ -282,7 +302,12 @@ export function summarizeRealTrades(trades: readonly TradePrint[]): RealTradeSum
   for (const trade of trades) {
     const signedSize = trade.side === 'buy' ? trade.size : -trade.size
     cvd += signedSize
-    if (trade.time.slice(0, 5) === latestMinute) delta += signedSize
+    if (
+      (latestEventMinute !== null && trade.eventTime !== undefined && Math.floor(trade.eventTime / 60_000) === latestEventMinute) ||
+      (latestEventMinute === null && trade.time.slice(0, 5) === latestMinute)
+    ) {
+      delta += signedSize
+    }
     if (trade.side === 'buy') buyCount++
     totalVolume += trade.size
     priceVolume += trade.price * trade.size
@@ -304,6 +329,37 @@ export function summarizeRealTrades(trades: readonly TradePrint[]): RealTradeSum
     aggressorBuyPct: (buyCount / trades.length) * 100,
     poc,
     vwap: totalVolume > 0 ? priceVolume / totalVolume : trades[0].price,
+  }
+}
+export type RealOrderflowSummary = RealTradeSummary & {
+  source: OrderflowSource
+  provenance: 'REAL_TRADE' | 'REAL_TRADE_L2'
+  /** Latest provider event time among the real trade and L2 inputs. */
+  timestamp: number | null
+}
+
+/** Compose real trade metrics with optional real L2 fields without fixture fallback. */
+export function summarizeRealOrderflow(
+  trades: readonly TradePrint[],
+  l2: RealL2Snapshot | null,
+  source: OrderflowSource,
+): RealOrderflowSummary | null {
+  const tradeSummary = summarizeRealTrades(trades)
+  if (!tradeSummary) return null
+
+  const eventTimes = trades
+    .map((trade) => trade.eventTime)
+    .filter((value): value is number => value !== undefined && Number.isFinite(value))
+  if (l2?.timestamp !== null && l2?.timestamp !== undefined && Number.isFinite(l2.timestamp)) {
+    eventTimes.push(l2.timestamp)
+  }
+  return {
+    ...tradeSummary,
+    spread: l2?.spread ?? null,
+    bidImbalancePct: l2?.depthImbalancePct ?? null,
+    source,
+    provenance: l2 ? 'REAL_TRADE_L2' : 'REAL_TRADE',
+    timestamp: eventTimes.length > 0 ? Math.max(...eventTimes) : null,
   }
 }
 export type AShareTradeFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
@@ -438,11 +494,17 @@ export function createAshareTradeAdapter(options: AShareTradeAdapterOptions = {}
           const oldKey = store.seenOrder.shift()
           if (oldKey !== undefined) store.seen.delete(oldKey)
         }
+        const epochTimes = freshTicks
+          .map((tick) => tick.eventTime)
+          .filter((value): value is number => value !== undefined && Number.isFinite(value))
+        const latestEventTime = epochTimes.length > 0
+          ? Math.max(...epochTimes)
+          : store.state.lastEventTime
         updateStore(store, {
           status: 'LIVE',
           trades: nextTrades,
           lastUpdated: now(),
-          lastEventTime: null,
+          lastEventTime: latestEventTime,
           error: undefined,
         })
       }
@@ -550,6 +612,7 @@ function binanceToPrint(trade: BinanceTradePayload): TradePrint {
   return {
     id: hashTrade(['binance', trade.symbol, trade.tradeId]),
     time: date.toISOString().slice(11, 19),
+    eventTime: trade.eventTime,
     price: trade.price,
     size: trade.quantity,
     side: trade.side,

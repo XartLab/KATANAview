@@ -104,7 +104,7 @@ export function OrderflowChartPanel({
     const engine = new OrderflowChartEngine(ofcOptionsFromTokens(), ofcTelemetry)
     engineRef.current = engine
     if (canvasRef.current) engine.attach(canvasRef.current)
-    setReady(true)
+    queueMicrotask(() => setReady(true))
 
     const applyTheme = () => {
       const pick: Record<string, string> = {}

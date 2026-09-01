@@ -1,14 +1,21 @@
-// IndicatorCatalog 完整性 + 接线测试：9 个内置指标（SMA/EMA/RSI/MACD/BOLL/VWAP/ATR/ROC/CVD）的 schema/compute 形状对拍。
+// IndicatorCatalog 完整性 + 接线测试：16 个内置指标（SMA/EMA/RSI/MACD/BOLL/VWAP/ATR/ROC/ADX/CCI/MFI/OBV/Stochastic/VWMA/WMA/CVD）的 schema/compute 形状对拍。
 import { describe, expect, it } from 'vitest'
 import {
+  ADX_INDICATOR,
   ATR_INDICATOR,
+  CCI_INDICATOR,
   CVD_INDICATOR,
   INDICATOR_CATALOG,
   defaultParamsFor,
   getIndicatorDefinition,
+  MFI_INDICATOR,
+  OBV_INDICATOR,
   ROC_INDICATOR,
+  STOCHASTIC_INDICATOR,
   type IndicatorInputBar,
   VWAP_INDICATOR,
+  VWMA_INDICATOR,
+  WMA_INDICATOR,
 } from './catalog'
 import { calcVWAP } from './ixjb94-adapter'
 
@@ -28,9 +35,9 @@ const BARS_20 = makeBars(
 )
 
 describe('INDICATOR_CATALOG completeness', () => {
-  it('registers exactly the 9 indicators required by the catalog (SMA/EMA/RSI/MACD/BOLL/VWAP/ATR/ROC/CVD)', () => {
+  it('registers exactly the 16 indicators required by the catalog', () => {
     const ids = INDICATOR_CATALOG.map((d) => d.id).sort()
-    expect(ids).toEqual(['atr', 'boll', 'cvd', 'ema', 'macd', 'roc', 'rsi', 'sma', 'vwap'])
+    expect(ids).toEqual(['adx', 'atr', 'boll', 'cci', 'cvd', 'ema', 'macd', 'mfi', 'obv', 'roc', 'rsi', 'sma', 'stochastic', 'vwap', 'vwma', 'wma'])
   })
 
   it('every definition has a non-empty label, valid category, and boolean realtimeSafe flag', () => {
@@ -91,6 +98,13 @@ describe('defaultParamsFor', () => {
     expect(defaultParamsFor(atr)).toEqual({ period: 14 })
     const roc = getIndicatorDefinition('roc')!
     expect(defaultParamsFor(roc)).toEqual({ period: 12 })
+    expect(defaultParamsFor(ADX_INDICATOR)).toEqual({ period: 14 })
+    expect(defaultParamsFor(CCI_INDICATOR)).toEqual({ period: 20 })
+    expect(defaultParamsFor(MFI_INDICATOR)).toEqual({ period: 14 })
+    expect(defaultParamsFor(OBV_INDICATOR)).toEqual({})
+    expect(defaultParamsFor(STOCHASTIC_INDICATOR)).toEqual({ kPeriod: 14, kSlow: 3, dPeriod: 3 })
+    expect(defaultParamsFor(VWMA_INDICATOR)).toEqual({ period: 20 })
+    expect(defaultParamsFor(WMA_INDICATOR)).toEqual({ period: 20 })
   })
 })
 
@@ -124,6 +138,34 @@ describe('ATR and ROC catalog wiring', () => {
     expect(lines[0].id).toBe('roc')
     expect(lines[0].pane).toBe('separate')
     expect(lines[0].values).toHaveLength(BARS_20.length)
+  })
+})
+
+describe('ADX/CCI/MFI/OBV/Stochastic/VWMA/WMA catalog wiring', () => {
+  it('returns separate-pane lines and preserves bar alignment for oscillators/volume indicators', () => {
+    for (const def of [ADX_INDICATOR, CCI_INDICATOR, MFI_INDICATOR, OBV_INDICATOR]) {
+      const lines = def.compute!(BARS_20, defaultParamsFor(def))
+      expect(lines).toHaveLength(1)
+      expect(lines[0].id).toBe(def.id)
+      expect(lines[0].pane).toBe('separate')
+      expect(lines[0].values).toHaveLength(BARS_20.length)
+    }
+  })
+
+  it('returns aligned separate-pane K and D stochastic lines', () => {
+    const lines = STOCHASTIC_INDICATOR.compute!(BARS_20, defaultParamsFor(STOCHASTIC_INDICATOR))
+    expect(lines.map((line) => line.id)).toEqual(['stochastic-k', 'stochastic-d'])
+    expect(lines.every((line) => line.values.length === BARS_20.length)).toBe(true)
+  })
+
+  it('returns aligned price-pane VWMA and WMA lines', () => {
+    for (const def of [VWMA_INDICATOR, WMA_INDICATOR]) {
+      const lines = def.compute!(BARS_20, defaultParamsFor(def))
+      expect(lines).toHaveLength(1)
+      expect(lines[0].id).toBe(def.id)
+      expect(lines[0].pane).toBe('price')
+      expect(lines[0].values).toHaveLength(BARS_20.length)
+    }
   })
 })
 

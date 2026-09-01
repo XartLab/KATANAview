@@ -82,11 +82,13 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
 
   useEffect(() => {
     let cancelled = false
-    const localFixture = generateVbtMaeMfe(quote.symbol)
-    setPoints(localFixture)
-    setSource('fixture')
-    setDataSource(undefined)
-    setLoading(true)
+    queueMicrotask(() => {
+      if (cancelled) return
+      setPoints(fixturePoints)
+      setSource('fixture')
+      setDataSource(undefined)
+      setLoading(true)
+    })
 
     ;(async () => {
       try {
@@ -100,7 +102,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
         setDataSource(res.data_source)
       } catch {
         if (cancelled) return
-        setPoints(localFixture)
+        setPoints(fixturePoints)
         setSource('fixture')
         setDataSource(undefined)
       } finally {

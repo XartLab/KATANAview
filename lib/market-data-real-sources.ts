@@ -27,7 +27,7 @@ export type QuoteError = {
 }
 
 export type MarketDataResult = {
-  source: typeof BINANCE_USDS_M_SOURCE
+  source: typeof BINANCE_USDS_M_SOURCE | typeof OKX_SOURCE
   status: QuoteStatus
   symbol: string
   quote: Quote | null
@@ -209,4 +209,55 @@ export function createBinanceFuturesQuoteSource(options: BinanceQuoteSourceOptio
       }
     },
   }
+}
+export const OKX_REST_URL = 'https://www.okx.com/api/v5/market/ticker'
+export const OKX_SOURCE = 'okx' as const
+
+export type OkxQuoteSourceOptions = {
+  fetchImpl?: FetchLike
+  endpoint?: string
+  timeoutMs?: number
+  now?: () => number
+}
+
+function parseOkxTicker(payload: unknown, requestedSymbol: string): Quote {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('invalid OKX ticker payload')
+  const data = (payload as { data?: unknown }).data
+  if (!Array.isArray(data) || data.length !== 1 || !data[0] || typeof data[0] !== 'object' || Array.isArray(data[0])) throw new Error('invalid OKX ticker payload')
+  const ticker = data[0] as Record<string, unknown>
+  const instrument = `${requestedSymbol.slice(0, -5)}-USDT-SWAP`
+  if (ticker.instId !== instrument) throw new Error('OKX ticker instrument mismatch')
+  const values = ['last', 'open24h', 'high24h', 'low24h', 'vol24h'].map((key) => numberField(ticker, key, { positive: key !== 'vol24h' }))
+  const [price, open, high, low, volume] = values
+  if (price === null || open === null || high === null || low === null || volume === null || volume < 0) throw new Error('invalid OKX ticker numeric field')
+  const base = requestedSymbol.slice(0, -5)
+  return { symbol: requestedSymbol, name: `${base} 永续`, market: 'PERP', price, prevClose: open, open, high, low, volume, universe: 'crypto' }
+}
+
+export type OkxQuoteSource = { fetchQuote: (input: string) => Promise<MarketDataResult> }
+
+/** Public OKX market ticker. It never reads account credentials or sends signed headers. */
+export function createOkxQuoteSource(options: OkxQuoteSourceOptions = {}): OkxQuoteSource {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const endpoint = options.endpoint ?? OKX_REST_URL
+  const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? 5000))
+  const now = options.now ?? Date.now
+  return { async fetchQuote(input: string): Promise<MarketDataResult> {
+    const canonical = normalizeCryptoSymbol(input)
+    if (!canonical) return { source: OKX_SOURCE, status: 'UNSUPPORTED', symbol: input.trim().toUpperCase(), quote: null, lastUpdated: null }
+    const instrument = `${canonical.slice(0, -5)}-USDT-SWAP`
+    const url = `${endpoint}?instId=${encodeURIComponent(instrument)}`
+    const controller = new AbortController()
+    let timedOut = false
+    let timer!: ReturnType<typeof setTimeout>
+    const timeoutSignal = new Promise<Response>((_, reject) => { timer = setTimeout(() => { timedOut = true; controller.abort(); reject(new Error('request timeout')) }, timeoutMs) })
+    try {
+      const response = await Promise.race([fetchImpl(url, { method: 'GET', headers: { accept: 'application/json' }, cache: 'no-store', signal: controller.signal }), timeoutSignal])
+      if (!response.ok) return { source: OKX_SOURCE, status: 'ERROR', symbol: canonical, quote: null, lastUpdated: null, error: { code: 'HTTP_ERROR', message: `OKX quote request failed (HTTP ${response.status})` } }
+      let payload: unknown
+      try { payload = await response.json() } catch { return { source: OKX_SOURCE, status: 'ERROR', symbol: canonical, quote: null, lastUpdated: null, error: { code: 'INVALID_PAYLOAD', message: 'OKX returned an invalid quote payload' } } }
+      try { return { source: OKX_SOURCE, status: 'LIVE', symbol: canonical, quote: parseOkxTicker(payload, canonical), lastUpdated: now() } } catch { return { source: OKX_SOURCE, status: 'ERROR', symbol: canonical, quote: null, lastUpdated: null, error: { code: 'INVALID_PAYLOAD', message: 'OKX returned an invalid quote payload' } } }
+    } catch { return { source: OKX_SOURCE, status: 'ERROR', symbol: canonical, quote: null, lastUpdated: null, error: { code: timedOut ? 'TIMEOUT' : 'NETWORK_ERROR', message: timedOut ? 'OKX quote request timed out' : 'OKX quote request failed' } }
+    } finally { clearTimeout(timer) }
+  } }
 }

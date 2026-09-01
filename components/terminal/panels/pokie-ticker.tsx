@@ -136,8 +136,10 @@ export function PokieTickerPanel({ quote, news, onClose }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   useEffect(() => {
-    setCategory(POKIE_TICKER_ALL)
-    setSelectedId(null)
+    queueMicrotask(() => {
+      setCategory(POKIE_TICKER_ALL)
+      setSelectedId(null)
+    })
   }, [quote?.symbol])
 
   const fixture = useMemo(
@@ -150,7 +152,9 @@ export function PokieTickerPanel({ quote, news, onClose }: Props) {
   )
 
   useEffect(() => {
-    if (selectedId && !fixture.events.some((event) => event.id === selectedId)) setSelectedId(null)
+    if (selectedId && !fixture.events.some((event) => event.id === selectedId)) {
+      queueMicrotask(() => setSelectedId(null))
+    }
   }, [fixture.events, selectedId])
 
   const selectedEvent = events.find((event) => event.id === selectedId) ?? null

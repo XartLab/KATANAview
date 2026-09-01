@@ -1,5 +1,7 @@
-import { draw, frame, storage, timer, type Draw, type Gpu, type StorageBuffer, type Surface, type Timer, type TimerSpan } from 'vgpu'
+import { draw, effect, sampler, storage, target, timer, type Draw, type Effect, type Gpu, type StorageBuffer, type Surface, type Target, type Timer, type TimerSpan } from 'vgpu'
 import { GpuRasterCompositor } from './gpu-raster-compositor'
+import { GpuDeviceManager } from './gpu-runtime'
+import { GPU_COMPOSITE_SHADER, GPU_GLOW_SHADER } from './gpu-vfx'
 
 /** A footprint cell in CSS-pixel coordinates. Side is 1 for ask/up, 0 for bid/down. */
 export type InstancedFootprintCell = readonly [
@@ -9,6 +11,8 @@ export type InstancedFootprintCell = readonly [
   height: number,
   side: 0 | 1,
   opacity: number,
+  activity?: number,
+  phase?: number,
 ]
 
 export type FootprintGpuTheme = {
@@ -20,12 +24,15 @@ type Rgb = readonly [number, number, number]
 
 const MAX_CELLS = 65_536
 const FLOATS_PER_CELL = 8
+const TAU = Math.PI * 2
 
 const FOOTPRINT_SHADER = /* wgsl */ `
 struct Params {
   viewportWidth: f32,
   viewportHeight: f32,
   dpr: f32,
+  time: f32,
+  vfxIntensity: f32,
   upR: f32,
   upG: f32,
   upB: f32,
@@ -38,6 +45,8 @@ struct VertexOut {
   @builtin(position) position: vec4f,
   @location(0) side: f32,
   @location(1) opacity: f32,
+  @location(2) activity: f32,
+  @location(3) phase: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -65,6 +74,8 @@ struct VertexOut {
   );
   out.side = style.x;
   out.opacity = style.y;
+  out.activity = style.z;
+  out.phase = style.w;
   return out;
 }
 
@@ -72,9 +83,12 @@ struct VertexOut {
   let down = vec3f(params.downR, params.downG, params.downB);
   let up = vec3f(params.upR, params.upG, params.upB);
   let color = select(down, up, input.side > 0.5);
-  return vec4f(color, clamp(input.opacity, 0.0, 1.0));
+  let pulse = 1.0 + sin(params.time * 3.0 + input.phase * 6.2831853) *
+    input.activity * params.vfxIntensity * 0.12;
+  return vec4f(color * pulse, clamp(input.opacity, 0.0, 1.0));
 }
 `
+
 
 function parseColor(value: string, fallback: Rgb): Rgb {
   const hex = /^#([\da-f]{6})$/i.exec(value.trim())
@@ -108,12 +122,16 @@ function parseColor(value: string, fallback: Rgb): Rgb {
   return fallback
 }
 
-/** Optional GPU path for the dense footprint fill layer. Canvas2D remains the fallback. */
+/** GPU-first dense footprint fill with offscreen VFX passes; callers retain a Canvas2D fallback. */
 export class FootprintInstancedRenderer {
-  private readonly compositor = new GpuRasterCompositor()
+  private readonly compositor: GpuRasterCompositor
   private gpu: Gpu | null = null
   private target: Surface | null = null
+  private baseTarget: Target | null = null
+  private glowTarget: Target | null = null
   private pipeline: Draw | null = null
+  private glowEffect: Effect | null = null
+  private compositeEffect: Effect | null = null
   private cells: StorageBuffer | null = null
   private gpuTimer: Timer | null = null
   private gpuTimerSpan: TimerSpan | null = null
@@ -125,14 +143,14 @@ export class FootprintInstancedRenderer {
   private failed = false
   private readonly onGpuTime?: (gpuTimeMs: number) => void
 
-  constructor(onGpuTime?: (gpuTimeMs: number) => void) {
+  constructor(onGpuTime?: (gpuTimeMs: number) => void, deviceManager?: GpuDeviceManager) {
+    this.compositor = new GpuRasterCompositor(deviceManager)
     this.onGpuTime = onGpuTime
   }
 
   async attach(): Promise<boolean> {
     if (this.target) return true
-    if (this.failed || typeof navigator === 'undefined' || !('gpu' in navigator)) return false
-    if (typeof document === 'undefined') return false
+    if (this.failed || typeof document === 'undefined') return false
     try {
 
       const gpuCanvas = document.createElement('canvas')
@@ -140,13 +158,16 @@ export class FootprintInstancedRenderer {
       gpuCanvas.style.display = 'none'
       this.gpuCanvas = gpuCanvas
       const ready = await this.compositor.attach(gpuCanvas, {
-        requiredFeatures: ['timestamp-query'],
         clearColor: [0, 0, 0, 0],
         label: 'KATANAview footprint cells',
       })
       if (!ready || !this.compositor.device || !this.compositor.renderTarget) return false
       this.gpu = this.compositor.device
       this.target = this.compositor.renderTarget
+      this.baseTarget = target(this.gpu, { size: [1, 1], format: 'rgba8unorm', clearColor: [0, 0, 0, 0], label: 'KATANAview footprint base' })
+      this.glowTarget = target(this.gpu, { size: [1, 1], format: 'rgba8unorm', clearColor: [0, 0, 0, 0], label: 'KATANAview footprint glow' })
+      this.cells = storage(this.gpu, MAX_CELLS * FLOATS_PER_CELL * Float32Array.BYTES_PER_ELEMENT, 'read')
+      const linearSampler = sampler(this.gpu, { minFilter: 'linear', magFilter: 'linear' })
       this.pipeline = draw(this.gpu, {
         shader: FOOTPRINT_SHADER,
         vertices: 6,
@@ -157,6 +178,8 @@ export class FootprintInstancedRenderer {
             viewportWidth: 1,
             viewportHeight: 1,
             dpr: 1,
+            time: 0,
+            vfxIntensity: 1,
             upR: 0.149,
             upG: 0.651,
             upB: 0.604,
@@ -168,7 +191,20 @@ export class FootprintInstancedRenderer {
         },
         label: 'KATANAview footprint instanced cells',
       })
-      if (this.gpu.device.features.has('timestamp-query')) {
+      this.glowEffect = effect(this.gpu, GPU_GLOW_SHADER, {
+        set: { source: this.baseTarget, sourceSampler: linearSampler },
+        label: 'KATANAview footprint glow',
+      })
+      this.compositeEffect = effect(this.gpu, GPU_COMPOSITE_SHADER, {
+        set: {
+          base: this.baseTarget,
+          glow: this.glowTarget,
+          baseSampler: linearSampler,
+          glowSampler: linearSampler,
+        },
+        label: 'KATANAview footprint composite',
+      })
+      if (this.compositor.capabilities.timestampQuery) {
         try {
           this.gpuTimer = timer(this.gpu)
           this.gpuTimerSpan = this.gpuTimer.span('footprint')
@@ -180,7 +216,6 @@ export class FootprintInstancedRenderer {
             }
           })
         } catch {
-          // Timestamp queries are optional telemetry; rendering remains available without them.
           this.gpuTimer = null
           this.gpuTimerSpan = null
         }
@@ -194,12 +229,20 @@ export class FootprintInstancedRenderer {
   }
 
   get isReady(): boolean {
-    return this.target !== null && this.pipeline !== null && this.cells !== null && !this.failed
+    return this.target !== null &&
+      this.baseTarget !== null &&
+      this.glowTarget !== null &&
+      this.pipeline !== null &&
+      this.glowEffect !== null &&
+      this.compositeEffect !== null &&
+      this.cells !== null &&
+      !this.failed
   }
 
   get canvas(): HTMLCanvasElement | null {
     return this.gpuCanvas
   }
+
   get cpuTimeMs(): number {
     return this.lastCpuTimeMs
   }
@@ -208,7 +251,6 @@ export class FootprintInstancedRenderer {
     return this.lastGpuTimeMs
   }
 
-
   render(
     cells: readonly InstancedFootprintCell[],
     width: number,
@@ -216,16 +258,15 @@ export class FootprintInstancedRenderer {
     dpr: number,
     theme: FootprintGpuTheme,
   ): boolean {
-    // Falling back is preferable to silently dropping cells if an unusually dense viewport ever
-    // exceeds the fixed GPU buffer. Normal footprint windows stay far below this guard.
     if (!this.isReady || cells.length > MAX_CELLS) return false
     const start = performance.now()
 
     try {
       const targetWidth = Math.max(1, Math.round(width * dpr))
       const targetHeight = Math.max(1, Math.round(height * dpr))
-      if (this.target!.size[0] !== targetWidth || this.target!.size[1] !== targetHeight) {
-        this.target!.resize([targetWidth, targetHeight])
+      if (this.baseTarget!.size[0] !== targetWidth || this.baseTarget!.size[1] !== targetHeight) {
+        this.baseTarget!.resize([targetWidth, targetHeight])
+        this.glowTarget!.resize([targetWidth, targetHeight])
       }
 
       const count = Math.min(cells.length, MAX_CELLS)
@@ -240,8 +281,8 @@ export class FootprintInstancedRenderer {
         this.packed[offset + 3] = cell[3]
         this.packed[offset + 4] = cell[4]
         this.packed[offset + 5] = cell[5]
-        this.packed[offset + 6] = 0
-        this.packed[offset + 7] = 0
+        this.packed[offset + 6] = cell[6] ?? 0
+        this.packed[offset + 7] = cell[7] ?? ((cell[0] + cell[1]) % TAU + TAU) % TAU / TAU
       }
       this.cells!.write(this.packed)
       this.pipeline!.set({
@@ -249,6 +290,8 @@ export class FootprintInstancedRenderer {
           viewportWidth: targetWidth,
           viewportHeight: targetHeight,
           dpr,
+          time: performance.now() / 1000,
+          vfxIntensity: 1,
           upR: up[0],
           upG: up[1],
           upB: up[2],
@@ -257,10 +300,15 @@ export class FootprintInstancedRenderer {
           downB: down[2],
         },
       })
-      this.compositor.resize(targetWidth, targetHeight, dpr)
-      this.compositor.submit((pass) => {
-        pass.draw(this.pipeline!, { instances: count })
-      }, this.gpuTimerSpan)
+      this.compositor.resize(width, height, dpr)
+      this.compositor.submitFrame((currentFrame) => {
+        currentFrame.pass(
+          { target: this.baseTarget!, clear: [0, 0, 0, 0], timer: this.gpuTimerSpan ?? undefined },
+          (pass) => pass.draw(this.pipeline!, { instances: count }),
+        )
+        currentFrame.pass({ target: this.glowTarget!, clear: [0, 0, 0, 0] }, this.glowEffect!)
+        currentFrame.pass({ target: this.target!, clear: [0, 0, 0, 0] }, this.compositeEffect!)
+      })
       this.lastCpuTimeMs = performance.now() - start
       return true
     } catch {
@@ -277,7 +325,11 @@ export class FootprintInstancedRenderer {
     this.gpuTimer = null
     this.gpuTimerSpan = null
     this.pipeline = null
+    this.glowEffect = null
+    this.compositeEffect = null
     this.cells = null
+    this.baseTarget = null
+    this.glowTarget = null
     this.compositor.detach()
     this.target = null
     this.gpuCanvas = null

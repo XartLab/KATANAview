@@ -4,6 +4,7 @@ import {
   BINANCE_TRADE_SOURCE,
   BINANCE_TRADE_WS_URL,
   aggregateTradesToFootprintBars,
+  summarizeRealOrderflow,
   summarizeRealTrades,
   createAshareTradeAdapter,
   createBinanceTradeAdapter,
@@ -12,6 +13,7 @@ import {
   parseAshareTradePayload,
   parseBinanceTradePayload,
 } from './orderflow-live'
+import { createRealL2Snapshot, parseTradeEventTime } from './orderflow-data'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -36,6 +38,17 @@ afterEach(() => {
 })
 
 describe('real orderflow payload adapters', () => {
+  it('preserves provider epoch timestamps while retaining display time', () => {
+    const epoch = Date.UTC(2026, 0, 2, 1, 30, 1)
+    expect(parseTradeEventTime('09:30:01')).toBeUndefined()
+    const ticks = parseAshareTradePayload({
+      items: [tdxTick({ time: '2026-01-02T01:30:01.000Z', eventTime: epoch })],
+    })
+    expect(ticks[0]).toMatchObject({ time: '01:30:01', eventTime: epoch })
+    expect(mapAshareTrades(ticks)[0]).toMatchObject({ time: '01:30:01', eventTime: epoch })
+    expect(parseTradeEventTime(epoch)).toBe(epoch)
+    expect(parseTradeEventTime(epoch / 1000)).toBe(epoch)
+  })
   it('only accepts supported A-share codes and preserves source direction in side mapping', () => {
     expect(isAShareTradeSymbol('600519.SS')).toBe(true)
     expect(isAShareTradeSymbol('000001.SZ')).toBe(true)
@@ -62,12 +75,12 @@ describe('real orderflow payload adapters', () => {
   it('aggregates real prints into bounded one-minute footprint bars without synthetic rows', () => {
     const trades = mapAshareTrades(parseAshareTradePayload({
       items: [
-        tdxTick({ time: '09:30:01', price: 10.25, volume: 200, direction: 1 }),
-        tdxTick({ time: '09:30:20', price: 10.25, volume: 100, direction: -1 }),
-        tdxTick({ time: '09:31:01', price: 10.27, volume: 300, direction: 1 }),
+        tdxTick({ time: '09:30:01', eventTime: Date.UTC(2026, 0, 2, 1, 30, 1), price: 10.25, volume: 200, direction: 1 }),
+        tdxTick({ time: '09:30:20', eventTime: Date.UTC(2026, 0, 2, 1, 30, 20), price: 10.25, volume: 100, direction: -1 }),
+        tdxTick({ time: '09:31:01', eventTime: Date.UTC(2026, 0, 2, 1, 31, 1), price: 10.27, volume: 300, direction: 1 }),
       ],
     }))
-    const bars = aggregateTradesToFootprintBars(trades, 0.01, Date.UTC(2026, 0, 2, 9, 32), 48)
+    const bars = aggregateTradesToFootprintBars(trades, 0.01, Date.UTC(2030, 0, 2, 9, 32), 48)
     expect(bars).toHaveLength(2)
     expect(bars[0]).toMatchObject({ open: 10.25, close: 10.25, totalVolume: 300, delta: 100, pocPrice: 10.25 })
     expect(bars[1]).toMatchObject({ open: 10.27, close: 10.27, totalVolume: 300, delta: 300 })
@@ -81,6 +94,39 @@ describe('real orderflow payload adapters', () => {
       vwap: expect.closeTo((10.25 * 300 + 10.27 * 300) / 600, 8),
     })
     expect(summarizeRealTrades([])).toBeNull()
+  })
+  it('combines real trade metrics with optional L2 without fixture fallback', () => {
+    const firstEvent = Date.UTC(2026, 0, 2, 1, 30, 1)
+    const latestEvent = Date.UTC(2026, 0, 2, 1, 30, 20)
+    const trades = [
+      { id: 2, time: '01:30:20', eventTime: latestEvent, price: 10.1, size: 100, side: 'buy' as const },
+      { id: 1, time: '23:59:59', eventTime: firstEvent, price: 10.2, size: 50, side: 'sell' as const },
+    ]
+    const l2 = createRealL2Snapshot({
+      bids: [[10, 300]],
+      asks: [[10.2, 100]],
+      timestamp: latestEvent + 500,
+      provenance: 'Binance USDS-M public depth',
+    })
+    expect(summarizeRealOrderflow(trades, l2, BINANCE_TRADE_SOURCE)).toMatchObject({
+      spread: 0.2,
+      bidImbalancePct: 75,
+      delta: 50,
+      cvd: 50,
+      poc: 10.1,
+      vwap: (10.1 * 100 + 10.2 * 50) / 150,
+      source: BINANCE_TRADE_SOURCE,
+      provenance: 'REAL_TRADE_L2',
+      timestamp: latestEvent + 500,
+    })
+    expect(summarizeRealOrderflow(trades, null, ASHARE_TRADE_SOURCE)).toMatchObject({
+      spread: null,
+      bidImbalancePct: null,
+      source: ASHARE_TRADE_SOURCE,
+      provenance: 'REAL_TRADE',
+      timestamp: latestEvent,
+    })
+    expect(summarizeRealOrderflow([], l2, BINANCE_TRADE_SOURCE)).toBeNull()
   })
 })
 
@@ -108,6 +154,23 @@ describe('A-share adapter status and no-fixture fallback', () => {
     unsubscribe()
   })
 
+  it('exposes an epoch event time when the provider supplies one', async () => {
+    vi.useFakeTimers()
+    const eventTime = Date.UTC(2026, 0, 2, 1, 30, 1)
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse({ items: [tdxTick({ time: '2026-01-02 01:30:01', eventTime })] }),
+    )
+    const adapter = createAshareTradeAdapter({ fetchImpl: fetcher, pollMs: 10_000, now: () => 123 })
+    const unsubscribe = adapter.subscribe('600519.SS', () => {})
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(adapter.getSnapshot('600519.SS')).toMatchObject({
+      status: 'LIVE',
+      lastEventTime: eventTime,
+      trades: [{ eventTime, time: '01:30:01' }],
+    })
+    unsubscribe()
+  })
   it('reports UNSUPPORTED and never calls the network for non-A-share symbols', () => {
     const fetcher = vi.fn()
     const adapter = createAshareTradeAdapter({ fetchImpl: fetcher })
@@ -131,7 +194,7 @@ describe('Binance public trade adapter lifecycle', () => {
     const unsubscribe = adapter.subscribe('BTC-USDT', () => {})
     expect(adapter.getSnapshot('BTC-USDT')).toMatchObject({ source: BINANCE_TRADE_SOURCE, status: 'STALE', trades: [] })
     socket!.onmessage!({ data: { e: 'trade', s: 'BTCUSDT', t: 7, p: '60123.4', q: '0.02', T: 1_700_000_000_123, m: false } })
-    expect(adapter.getSnapshot('BTC-USDT')).toMatchObject({ status: 'LIVE', trades: [{ price: 60123.4, size: 0.02, side: 'buy' }], lastEventTime: 1_700_000_000_123 })
+    expect(adapter.getSnapshot('BTC-USDT')).toMatchObject({ status: 'LIVE', trades: [{ price: 60123.4, size: 0.02, side: 'buy', eventTime: 1_700_000_000_123 }], lastEventTime: 1_700_000_000_123 })
     await vi.advanceTimersByTimeAsync(1000)
     expect(adapter.getSnapshot('BTC-USDT').status).toBe('STALE')
     unsubscribe()

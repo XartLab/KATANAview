@@ -111,12 +111,13 @@ export function VbtTearsheetPanel({
 
   useEffect(() => {
     let cancelled = false
-    const localFixture = generateVbtBacktest(quote.symbol)
-    // 先立即展示本地演示数据，避免布局跳动；再尝试服务，成功则静默升级
-    setData(toTearsheetData(localFixture))
-    setSource('fixture')
-    setDataSource(undefined)
-    setLoading(true)
+    queueMicrotask(() => {
+      if (cancelled) return
+      setData(toTearsheetData(fixture))
+      setSource('fixture')
+      setDataSource(undefined)
+      setLoading(true)
+    })
 
     ;(async () => {
       try {
@@ -129,14 +130,14 @@ export function VbtTearsheetPanel({
           trades: res.trades,
           equity: res.equity,
           underwater: res.underwater,
-          fastWindow: localFixture.fastWindow,
-          slowWindow: localFixture.slowWindow,
+          fastWindow: fixture.fastWindow,
+          slowWindow: fixture.slowWindow,
         })
         setSource('vbt')
         setDataSource(res.data_source)
       } catch {
         if (cancelled) return
-        setData(toTearsheetData(localFixture))
+        setData(toTearsheetData(fixture))
         setSource('fixture')
         setDataSource(undefined)
       } finally {

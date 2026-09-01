@@ -6,6 +6,7 @@ const nextConfig = {
   // 尝试直接处理 node_modules 里的 .ts 文件而报 "Unknown module type"——转译清单里加它，
   // 让 Next 用自己的 TS/SWC 转译管线处理这份源码（同 @katana/terminal 的既有解法）。
   transpilePackages: ['@katana/terminal', '@katana/ofc', '@ixjb94/indicators', 'vgpu', '@vgpu/core', '@vgpu/wgsl'],
+  allowedDevOrigins: ['127.0.0.1'],
   turbopack: {
     rules: {
       '*.wgsl': {

@@ -21,5 +21,9 @@
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
+  },
+  "dependencies": {
+    "@katana/ofc": "workspace:*",
+    "vgpu": "^0.3.1"
   }
 }

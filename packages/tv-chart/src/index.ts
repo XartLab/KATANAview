@@ -3,11 +3,18 @@ export type { TvChartProps } from './TvChart';
 
 export { TradingTerminal } from './TradingTerminal';
 export type { TradingTerminalProps } from './TradingTerminal';
+export { TvGpuOverlayRenderer } from './gpu-overlay'
+export type { TvGpuOverlayLine } from './gpu-overlay'
 export { TRADING_TERMINAL_FEATURES, resolveTradingTerminalPolicy } from './trading-terminal-policy';
 export type { BrokerFactory, BrokerMode } from './trading-terminal-policy';
 
 export { createMockBroker } from './broker/mock';
 export type { MockBrokerConfig } from './broker/mock';
+export {
+  createGatewayBrokerFactory,
+  GatewayBrokerRejectedError,
+} from './broker/gateway';
+export type { GatewayBrokerConfig } from './broker/gateway';
 
 export {
   Side,
