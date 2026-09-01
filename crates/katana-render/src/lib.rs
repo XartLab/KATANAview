@@ -451,6 +451,7 @@ impl FootprintBar {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct OrderBook {
     /// `(price, quantity)`, best level first on each side.
     #[serde(default)]
@@ -459,14 +460,6 @@ pub struct OrderBook {
     pub asks: Vec<(f64, f64)>,
 }
 
-impl Default for OrderBook {
-    fn default() -> Self {
-        Self {
-            bids: Vec::new(),
-            asks: Vec::new(),
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -1864,9 +1857,9 @@ pub fn render_liquidity_heatmap(
         low_color: theme.chart.background.clone(),
         high_color: color_up(theme),
     });
-    if crosshair.visible {
-        if let (Some(x), Some(y)) = (crosshair.x, crosshair.y) {
-            if x >= viewport.x
+    if crosshair.visible
+        && let (Some(x), Some(y)) = (crosshair.x, crosshair.y)
+            && x >= viewport.x
                 && x <= viewport.x + chart_w
                 && y >= viewport.y
                 && y <= viewport.y + viewport.height
@@ -1880,8 +1873,6 @@ pub fn render_liquidity_heatmap(
                     alpha: 0.5,
                 });
             }
-        }
-    }
     add_status_overlay(&mut frame, theme);
     frame.finish(crosshair)
 }
@@ -2011,7 +2002,7 @@ pub fn render_market_heatmap(
         return frame.finish(&Crosshair::default());
     }
     let columns = (snapshot.cells.len() as f32).sqrt().ceil().max(1.0) as usize;
-    let rows = (snapshot.cells.len() + columns - 1) / columns;
+    let rows = snapshot.cells.len().div_ceil(columns);
     let cell_w = viewport.width / columns as f32;
     let cell_h = viewport.height / rows as f32;
     let max_abs = snapshot

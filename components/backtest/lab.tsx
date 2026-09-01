@@ -241,6 +241,9 @@ export function Lab() {
               </select>
             </label>
           )}
+          <a className="bt-home-link" href="/lab/manage" aria-label="管理因子与策略" title="管理因子与策略">
+            <md-icon>tune</md-icon>
+          </a>
           <a
             className="bt-home-link"
             href="/"

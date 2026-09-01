@@ -62,6 +62,7 @@ import { type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
 import { ReplayControlBar } from './replay-control-bar'
+import { useAlternativeDataStore } from './alternative-data-context'
 
 // 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
 // 新增 workspaces[].containers（tab 栈）。key 版本号随之升级——v1 旧存档 key 不再直接读取，
@@ -82,6 +83,7 @@ type StoredWorkspace = Omit<Workspace, 'theme' | 'filters'> & {
 }
 
 export function Terminal() {
+  const alternativeData = useAlternativeDataStore()
   // quotes 始终持有全部标的（含 crypto），各工作区按自身 universe 对其做视图过滤
   const [quotes, setQuotes] = useState<Quote[]>(ALL_QUOTES)
   const [indices, setIndices] = useState<IndexQuote[]>(INITIAL_INDICES)
@@ -828,6 +830,7 @@ export function Terminal() {
               news,
               predictions,
               groupQuotes,
+              alternativeData,
               onSelect,
               hotkeyRegistry,
               onRebindHotkey: rebindHotkey,

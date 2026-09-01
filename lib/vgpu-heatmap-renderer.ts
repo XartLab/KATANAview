@@ -1,6 +1,7 @@
 'use client'
 
-import { draw, frame, init, storage, surface, timer, type Draw, type Gpu, type Surface, type StorageBuffer, type Timer, type TimerSpan } from 'vgpu'
+import { compute, draw, storage, timer, type Compute, type Draw, type Gpu, type StorageBuffer, type Surface, type Timer, type TimerSpan } from 'vgpu'
+import { GpuRasterCompositor } from '@katana/ofc'
 import { clearRendererStats, FpsEstimator, readMemoryHint, reportRendererStats } from './perfTelemetry'
 
 const HEATMAP_COLUMNS = 256
@@ -91,8 +92,32 @@ struct VertexOut {
   return vec4f(mix(base, side, clamp(alpha * fade, 0.0, 1.0)), 1.0);
 }
 `
+const HEATMAP_COMPUTE_SHADER = /* wgsl */ `
+struct Params {
+  priceHi: f32,
+  tick: f32,
+  rows: f32,
+  activeCells: f32,
+}
 
-export type VgpuHeatLevel = readonly [column: number, row: number, bid: number, ask: number]
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var<storage, read> rawLevels: array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> levels: array<vec4f>;
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3u) {
+  let index = gid.x;
+  if (index >= u32(params.activeCells)) {
+    return;
+  }
+  let raw = rawLevels[index];
+  let row = floor((params.priceHi - raw.y) / max(params.tick, 0.000001));
+  let valid = row >= 0.0 && row < params.rows;
+  levels[index] = select(vec4f(raw.x, 0.0, 0.0, 0.0), vec4f(raw.x, row, raw.z, raw.w), valid);
+}
+`
+
+export type VgpuHeatLevel = readonly [column: number, price: number, bid: number, ask: number]
 
 export type VgpuHeatmapPalette = {
   bid: readonly [number, number, number]
@@ -110,11 +135,11 @@ export type VgpuHeatmapRenderOptions = {
   intensityMode: 'adaptive' | 'max'
   intensityBase: number
   palette: VgpuHeatmapPalette
-  /** Incremented only when cell data changes; avoids re-uploading on animation frames. */
   dataVersion: number
-  /** Physical storage columns whose rows changed since the previous version. */
   dirtyColumns?: readonly number[]
   fullUpload?: boolean
+  priceHi: number
+  tick: number
 }
 const DEFAULT_RENDER_OPTIONS: VgpuHeatmapRenderOptions = {
   visibleColumns: HEATMAP_COLUMNS,
@@ -131,6 +156,8 @@ const DEFAULT_RENDER_OPTIONS: VgpuHeatmapRenderOptions = {
     bg: [0.025, 0.03, 0.04],
   },
   dataVersion: 0,
+  priceHi: 0,
+  tick: 1,
 }
 
 /**
@@ -140,15 +167,21 @@ const DEFAULT_RENDER_OPTIONS: VgpuHeatmapRenderOptions = {
  * alpha, and palette selection.
  */
 export class VgpuHeatmapRenderer {
+  private readonly compositor = new GpuRasterCompositor()
   private gpu: Gpu | null = null
   private target: Surface | null = null
   private pipeline: Draw | null = null
+  private computePipeline: Compute | null = null
+  private rawLevels: StorageBuffer | null = null
   private levels: StorageBuffer | null = null
   private gpuTimer: Timer | null = null
   private gpuTimerSpan: TimerSpan | null = null
   private unsubscribeGpuTimer: (() => void) | null = null
   private packed = new Float32Array(MAX_CELLS * 4)
   private attachedCanvas: HTMLCanvasElement | null = null
+  private computedVersion = -1
+  private computedPriceHi = Number.NaN
+  private computedTick = Number.NaN
   private uploadedVersion = -1
   private lastCpuTimeMs = 0
   private lastGpuTimeMs: number | null = null
@@ -163,13 +196,24 @@ export class VgpuHeatmapRenderer {
     try {
       // Timestamp queries are optional: keep rendering on WebGPU-only devices, while
       // requesting the feature up front when the adapter advertises it.
-      try {
-        this.gpu = await init({ requiredFeatures: ['timestamp-query'] })
-      } catch {
-        this.gpu = await init()
-      }
-      this.levels = storage(this.gpu, this.packed.byteLength, 'read')
+      const ready = await this.compositor.attach(canvas, {
+        dpr: [1, 2],
+        label: 'KATANAview liquidity heatmap',
+      })
+      if (!ready || !this.compositor.device || !this.compositor.renderTarget) return false
+      this.gpu = this.compositor.device
+      this.target = this.compositor.renderTarget
+      this.rawLevels = storage(this.gpu, this.packed.byteLength, 'read')
+      this.levels = storage(this.gpu, this.packed.byteLength, 'read-write')
       this.initializePackedSlots()
+      this.computePipeline = compute(this.gpu, HEATMAP_COMPUTE_SHADER, {
+        set: {
+          params: { priceHi: 0, tick: 1, rows: HEATMAP_ROWS, activeCells: MAX_CELLS },
+          rawLevels: this.rawLevels,
+          levels: this.levels,
+        },
+        label: 'KATANAview heatmap aggregation',
+      })
       this.pipeline = draw(this.gpu, {
         shader: HEATMAP_SHADER,
         vertices: 6,
@@ -196,15 +240,24 @@ export class VgpuHeatmapRenderer {
           this.gpuTimerSpan = null
         }
       }
-      this.attachedCanvas = canvas
-      this.levels.write(this.packed)
+      this.rawLevels.write(this.packed)
       this.uploadedVersion = 0
+      this.computedVersion = -1
       return true
     } catch {
       this.detach()
       return false
     }
   }
+  resize(width: number, height: number, dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1): void {
+    if (!this.target) return
+    const physicalWidth = Math.max(1, Math.round(width * dpr))
+    const physicalHeight = Math.max(1, Math.round(height * dpr))
+    if (this.target.size[0] !== physicalWidth || this.target.size[1] !== physicalHeight) {
+      this.target.resize([physicalWidth, physicalHeight])
+    }
+  }
+
 
   render(
     cells: readonly VgpuHeatLevel[],
@@ -212,19 +265,25 @@ export class VgpuHeatmapRenderer {
     maxAsk: number,
     options: VgpuHeatmapRenderOptions = DEFAULT_RENDER_OPTIONS,
   ): void {
-    if (!this.target || !this.pipeline || !this.levels) return
+    if (!this.target || !this.pipeline || !this.levels || !this.rawLevels || !this.computePipeline) return
     const start = performance.now()
     this.fpsEstimator.sample()
     if (options.dataVersion !== this.uploadedVersion) {
       if (options.fullUpload || !options.dirtyColumns) {
         this.initializePackedSlots()
-        for (const [column, row, bid, ask] of cells) {
-          if (column < 0 || column >= HEATMAP_COLUMNS || row < 0 || row >= HEATMAP_ROWS) continue
+        const cursor = new Map<number, number>()
+        for (const [column, price, bid, ask] of cells) {
+          if (column < 0 || column >= HEATMAP_COLUMNS) continue
+          const row = cursor.get(column) ?? 0
+          if (row >= CELLS_PER_COLUMN) continue
+          cursor.set(column, row + 1)
           const offset = (column * CELLS_PER_COLUMN + row) * 4
+          this.packed[offset] = column
+          this.packed[offset + 1] = price
           this.packed[offset + 2] = bid
           this.packed[offset + 3] = ask
         }
-        this.levels.write(this.packed)
+        this.rawLevels.write(this.packed)
       } else {
         const dirty = new Set<number>()
         for (const column of options.dirtyColumns) {
@@ -234,22 +293,26 @@ export class VgpuHeatmapRenderer {
           const start = column * CELLS_PER_COLUMN * 4
           const end = start + CELLS_PER_COLUMN * 4
           for (let offset = start; offset < end; offset += 4) {
+            this.packed[offset + 1] = 0
             this.packed[offset + 2] = 0
             this.packed[offset + 3] = 0
           }
         }
-        for (const [column, row, bid, ask] of cells) {
-          if (!dirty.has(column) || row < 0 || row >= HEATMAP_ROWS) continue
+        const cursor = new Map<number, number>()
+        for (const [column, price, bid, ask] of cells) {
+          if (!dirty.has(column)) continue
+          const row = cursor.get(column) ?? 0
+          if (row >= CELLS_PER_COLUMN) continue
+          cursor.set(column, row + 1)
           const offset = (column * CELLS_PER_COLUMN + row) * 4
+          this.packed[offset + 1] = price
           this.packed[offset + 2] = bid
           this.packed[offset + 3] = ask
         }
         for (const column of dirty) {
           const start = column * CELLS_PER_COLUMN * 4
           const end = start + CELLS_PER_COLUMN * 4
-          // vgpu's public facade omits the offset overload; the RingStorageBuffer
-          // implementation supports queue.writeBuffer-style byte offsets.
-          ;(this.levels as StorageBuffer & { write(data: BufferSource, offset?: number): void }).write(
+          ;(this.rawLevels as StorageBuffer & { write(data: BufferSource, offset?: number): void }).write(
             this.packed.subarray(start, end),
             start * Float32Array.BYTES_PER_ELEMENT,
           )
@@ -258,6 +321,21 @@ export class VgpuHeatmapRenderer {
       this.uploadedVersion = options.dataVersion
     }
 
+    if (options.dataVersion !== this.computedVersion || options.priceHi !== this.computedPriceHi || options.tick !== this.computedTick) {
+      this.computePipeline.set({
+        params: {
+          priceHi: options.priceHi,
+          tick: options.tick,
+          rows: HEATMAP_ROWS,
+          activeCells: MAX_CELLS,
+        },
+      })
+      this.computePipeline.dispatch(Math.ceil(MAX_CELLS / 64))
+      this.computedVersion = options.dataVersion
+      this.computedPriceHi = options.priceHi
+      this.computedTick = options.tick
+    }
+    this.syncCanvasSize()
     this.pipeline.set({ params: {
       maxBid,
       maxAsk,
@@ -281,15 +359,24 @@ export class VgpuHeatmapRenderer {
       bgG: options.palette.bg[1],
       bgB: options.palette.bg[2],
     } })
-    frame(this.gpu!, (currentFrame) => {
-      currentFrame.pass({ target: this.target!, timer: this.gpuTimerSpan ?? undefined }, (pass) => {
-        pass.draw(this.pipeline!, { instances: MAX_CELLS })
-      })
-    })
+
+    this.compositor.submit((pass) => {
+      pass.draw(this.pipeline!, { instances: MAX_CELLS })
+    }, this.gpuTimerSpan)
     this.lastCpuTimeMs = performance.now() - start
     this.lastObjectCount = cells.length
     this.reportTelemetry()
 
+  }
+  private syncCanvasSize(): void {
+    const canvas = this.attachedCanvas
+    if (!canvas || !this.target) return
+    const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
+    const width = Math.max(1, Math.round(canvas.clientWidth * dpr))
+    const height = Math.max(1, Math.round(canvas.clientHeight * dpr))
+    if (this.target.size[0] !== width || this.target.size[1] !== height) {
+      this.target.resize([width, height])
+    }
   }
 
   private reportTelemetry(): void {
@@ -309,13 +396,17 @@ export class VgpuHeatmapRenderer {
     this.gpuTimer = null
     this.gpuTimerSpan = null
     this.pipeline = null
+    this.computePipeline = null
+    this.rawLevels = null
     this.levels = null
-    this.target?.dispose()
+    this.compositor.detach()
     this.target = null
-    this.gpu?.dispose()
     this.gpu = null
     this.attachedCanvas = null
     this.uploadedVersion = -1
+    this.computedVersion = -1
+    this.computedPriceHi = Number.NaN
+    this.computedTick = Number.NaN
     this.lastGpuTimeMs = null
     clearRendererStats(this.rendererId)
   }

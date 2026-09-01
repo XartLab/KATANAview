@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type ChangeEventHandler,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -50,6 +51,34 @@ export function Card({
       </header>
       <div className="dm-card-body">{children}</div>
     </section>
+  )
+}
+
+export function DataTable({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="dm-table-wrap" tabIndex={0} role="region" aria-label={label}>
+      <table className="dm-table">{children}</table>
+    </div>
+  )
+}
+
+export function DataSelect({
+  label,
+  value,
+  disabled = false,
+  onChange,
+  children,
+}: {
+  label: string
+  value: string
+  disabled?: boolean
+  onChange: ChangeEventHandler<HTMLSelectElement>
+  children: ReactNode
+}) {
+  return (
+    <select aria-label={label} value={value} disabled={disabled} onChange={onChange}>
+      {children}
+    </select>
   )
 }
 

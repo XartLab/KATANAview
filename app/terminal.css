@@ -349,6 +349,13 @@
   position: relative;
   display: inline-flex;
 }
+/* TradingView theme menu keeps selected rows neutral and transparent. */
+.tv .theme-selector md-menu-item {
+  --md-menu-item-selected-container-color: transparent;
+  --md-menu-item-selected-label-text-color: var(--md-sys-color-on-surface);
+  --md-menu-item-hover-state-layer-color: var(--md-sys-color-on-surface);
+  --md-menu-item-hover-state-layer-opacity: 0.08;
+}
 
 
 /* ===== 指数跑马灯 ===== */
@@ -1308,6 +1315,198 @@
 .tv-chart-badge b {
   color: var(--md-sys-color-primary);
 }
+.alternative-chart-status {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 4;
+  padding: 2px 5px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  letter-spacing: .03em;
+  pointer-events: none;
+}
+
+.news-chart-markers {
+  position: absolute;
+  inset: 28px 8px 18px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.news-chart-marker {
+  position: absolute;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 999px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+.news-chart-marker.is-selected {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.news-chart-marker:hover,
+.news-chart-marker:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.news-chart-marker.bullish { color: var(--term-up); }
+.news-chart-marker.bearish { color: var(--term-down); }
+
+.news-intelligence-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.news-range-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.news-filter-row,
+.news-snapshot-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 0;
+  flex-wrap: wrap;
+}
+
+.news-filter-row input,
+.news-filter-row select,
+.news-snapshot-tools input {
+  min-width: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.news-filter-row input {
+  flex: 1 1 150px;
+}
+
+.news-filter-row select {
+  flex: 0 1 100px;
+}
+
+.news-snapshot-tools button {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 4px 7px;
+  cursor: pointer;
+}
+
+.news-snapshot-tools button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.news-readonly-note,
+.news-snapshot-message,
+.news-quality-detail {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.news-quality-detail {
+  display: grid;
+  gap: 2px;
+  margin: 6px 10px 0;
+  border-left: 2px solid var(--md-sys-color-outline);
+  padding-left: 6px;
+}
+
+.alternative-quality {
+  border-radius: 3px;
+  padding: 2px 5px;
+  font-size: 10px;
+  letter-spacing: .02em;
+}
+
+.quality-complete {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.quality-partial,
+.quality-stale {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.quality-unavailable {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.news-snapshot-message {
+  margin: 4px 10px 0;
+}
+
+.news-intelligence-toolbar button,
+.news-similar button {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.news-intelligence-toolbar button.active,
+.news-intelligence-toolbar button:focus-visible,
+.news-similar button:focus-visible {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+}
+
+.source-badge {
+  margin-left: auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+
+.news-state,
+.news-impact-detail,
+.news-range-explanation,
+.news-similar,
+.news-prediction {
+  display: grid;
+  gap: 4px;
+  margin: 8px 10px;
+  color: var(--md-sys-color-on-surface);
+}
+
+.news-state { color: var(--md-sys-color-on-surface-variant); }
+.news-event-markers { display: flex; gap: 4px; padding: 8px 10px 2px; flex-wrap: wrap; }
+.news-event-marker { border: 0; background: transparent; color: var(--md-sys-color-on-surface-variant); cursor: pointer; padding: 3px 5px; }
+.news-event-marker:hover, .news-event-marker:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; }
+.news-event-marker.bullish { color: var(--term-up); }
+.news-event-marker.bearish { color: var(--term-down); }
+.news-similar { border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 8px; }
+.news-similar button { text-align: left; }
+.news-prediction { border-left: 3px solid var(--md-sys-color-primary); padding-left: 8px; }
 
 /* ===== 新闻面板 ===== */
 
@@ -1858,6 +2057,8 @@
 }
 .lhm-gpu-canvas {
   z-index: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 .lhm-canvas {

@@ -85,15 +85,17 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   HOTKEYS: 'hotkeys',
   DEBUG: 'orderflowdebug',
   OFDEBUG: 'orderflowdebug',
+  CONCEPTS: 'concepts',
+  CONCEPT: 'concepts',
+  CPT: 'concepts',
 }
-
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
 const GOLDEN_PANEL_TYPES: PanelType[] = [
   'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news', 'pokieticker',
   'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
   'tvterminal', 'backtest', 'viz', 'financials', 'fundmetrics', 'shareholding',
-  'dividends', 'sentiment', 'events', 'rotation', 'optanalytics', 'portanalytics',
+  'dividends', 'sentiment', 'events', 'rotation', 'concepts', 'optanalytics', 'portanalytics',
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
   'ticket', 'hotkeys', 'orderflowdebug',
@@ -104,7 +106,7 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
 // issue #10 新增 orderflowdebug：全局调试面板，同类语义只需一个实例。
 const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
-  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'portanalytics',
+  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
 ])
 
@@ -243,5 +245,27 @@ describe('panel-registry completeness', () => {
 
       expect(element.props.executionGateway, type).toBe(executionGateway)
     }
+  })
+
+  it('injects the global selection callback into the concepts panel', () => {
+    const executionGateway = createExecutionGateway()
+    const onSelect = () => undefined
+    const ctx = {
+      quotes: [],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: {},
+      onSelect,
+      executionGateway,
+    } as unknown as PanelContext
+
+    const element = renderPanel(
+      { id: 'concepts-1', type: 'concepts', containerId: 'container-1', group: null, config: {} },
+      ctx,
+      () => undefined,
+    ) as ReactElement<{ onSelect?: (symbol: string) => void }>
+
+    expect(element.props.onSelect).toBe(onSelect)
   })
 })

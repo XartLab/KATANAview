@@ -459,7 +459,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
         if (p < priceLo || p > priceHi) return
         const row = Math.floor((priceHi - p) / tick)
         if (row < 0 || row >= TICK_COUNT) return
-        cells.push([slot, row, bid, ask])
+        cells.push([slot, p, bid, ask])
         maxBid = Math.max(maxBid, bid)
         maxAsk = Math.max(maxAsk, ask)
       })
@@ -480,6 +480,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
         dataVersion: gpuDataVersionRef.current,
         dirtyColumns: [...dirtySlots],
         fullUpload: gpuFullUploadRef.current,
+        priceHi,
+        tick,
       })
       gpuFullUploadRef.current = false
       animFrameRef.current = requestAnimationFrame(render)
@@ -539,6 +541,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       canvas.height = Math.round(h * dpr)
       canvas.style.width = `${w}px`
       canvas.style.height = `${h}px`
+      gpuRendererRef.current?.resize(w, h, dpr)
       sizeRef.current = { w, h, dpr }
       setOverlaySize((previous) => previous.w === w && previous.h === h ? previous : { w, h })
     }

@@ -4,12 +4,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtPct, fmtPrice, fmtVolume, mulberry32, type Quote } from '@/lib/market-data'
 import { isLivePolling } from '@/lib/live-source'
 import {
+  applyScreenerStrategies,
   buildScreenerRows,
   filterScreenerRows,
+  SCREENER_STRATEGIES,
   sortScreenerRows,
   type ScreenerFilterKey,
   type ScreenerRow,
   type ScreenerSortKey,
+  type ScreenerStrategyKey,
+  type ScreenerStrategyMode,
 } from '@/lib/market-breadth'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -69,6 +73,8 @@ export function ScreenerPanel({
   const [filter, setFilter] = useState<ScreenerFilterKey>('all')
   const [sortKey, setSortKey] = useState<ScreenerSortKey>('pct')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [strategies, setStrategies] = useState<ScreenerStrategyKey[]>([])
+  const [strategyMode, setStrategyMode] = useState<ScreenerStrategyMode>('and')
 
   // 实盘态：全市场快照（~5200 只），非实盘：null → 渲染路径明确标注 SYNTHETIC FIXTURE
   const [allQuotes, setAllQuotes] = useState<Quote[] | null>(null)
@@ -162,7 +168,8 @@ export function ScreenerPanel({
   const rows = useMemo(() => {
     if (isLiveMode) {
       const built = buildScreenerRows(sourceQuotes)
-      const filtered = filterScreenerRows(built, filter)
+      const strategyFiltered = applyScreenerStrategies(built, strategies, strategyMode)
+      const filtered = filterScreenerRows(strategyFiltered, filter)
       return sortScreenerRows(filtered, sortKey, sortDir)
     }
     // fixture 路径：保留原确定性伪随机指标展示（RSI/市盈率/信号），非实盘不冒充真数据
@@ -176,7 +183,7 @@ export function ScreenerPanel({
         return true
       })
       .sort((a, b) => b.m.pct - a.m.pct)
-  }, [sourceQuotes, filter, sortKey, sortDir, isLiveMode])
+  }, [sourceQuotes, filter, sortKey, sortDir, isLiveMode, strategies, strategyMode])
 
   const countHint = isLiveMode
     ? `全市场 ${sourceQuotes.length} 只 · ${rows.length} 命中`
@@ -213,6 +220,40 @@ export function ScreenerPanel({
             {f.label}
           </button>
         ))}
+        {isLiveMode && (
+          <span className="screener-sort-group" aria-label="策略组合">
+            <span className="md-typescale-label-medium">策略</span>
+            {SCREENER_STRATEGIES.map((strategy) => {
+              const selected = strategies.includes(strategy.key)
+              return (
+                <button
+                  key={strategy.key}
+                  type="button"
+                  title={strategy.description}
+                  aria-pressed={selected}
+                  className={`chip-btn md-typescale-label-medium ${selected ? 'chip-active' : ''}`}
+                  onClick={() =>
+                    setStrategies((current) =>
+                      selected ? current.filter((key) => key !== strategy.key) : [...current, strategy.key],
+                    )
+                  }
+                >
+                  {strategy.label}
+                </button>
+              )
+            })}
+            {strategies.length > 1 ? (
+              <button
+                type="button"
+                className="chip-btn md-typescale-label-medium"
+                aria-label="切换策略组合关系"
+                onClick={() => setStrategyMode((mode) => (mode === 'and' ? 'or' : 'and'))}
+              >
+                {strategyMode.toUpperCase()}
+              </button>
+            ) : null}
+          </span>
+        )}
         {isLiveMode && (
           <span className="screener-sort-group">
             {SORTS.map((s) => (

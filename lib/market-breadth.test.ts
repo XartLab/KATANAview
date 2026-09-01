@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from './market-data'
 import {
+  applyScreenerStrategies,
   boardOf,
   buildScreenerRows,
   computeBoardBreadth,
@@ -56,6 +57,25 @@ describe('filterScreenerRows', () => {
   })
   it('overbought keeps pct >= 5', () => {
     expect(filterScreenerRows(rows, 'overbought').map((r) => r.q.symbol)).toEqual(['A', 'D'])
+  })
+})
+
+describe('applyScreenerStrategies', () => {
+  const rows = buildScreenerRows([
+    q('M', 105, 100, 3000),
+    q('R', 97, 100, 900),
+    q('V', 101, 100, 2000),
+    q('F', 100, 100, 50),
+  ])
+
+  it('applies one strategy and keeps the source order', () => {
+    expect(applyScreenerStrategies(rows, ['momentum']).map((row) => row.q.symbol)).toEqual(['M'])
+  })
+
+  it('supports AND and OR composition without mutating rows', () => {
+    expect(applyScreenerStrategies(rows, ['momentum', 'volume'], 'and').map((row) => row.q.symbol)).toEqual(['M'])
+    expect(applyScreenerStrategies(rows, ['reversal', 'volume'], 'or').map((row) => row.q.symbol)).toEqual(['M', 'R'])
+    expect(rows.map((row) => row.q.symbol)).toEqual(['M', 'R', 'V', 'F'])
   })
 })
 

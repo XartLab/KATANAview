@@ -163,6 +163,25 @@ describe('parseDataAction', () => {
     expect(() => parseDataAction({ type: 'setRealtimeScope' })).toThrow('实时行情范围不能为空')
     expect(() => parseDataAction({ type: 'setRealtimeScope', indexSymbols: ['../secret'] })).toThrow('指数实时标的无效')
   })
+  it('仅接受白名单数据集路由并要求至少一个来源', () => {
+    expect(
+      parseDataAction({
+        type: 'setDataProviders',
+        providers: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+      }),
+    ).toEqual({
+      type: 'setDataProviders',
+      providers: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+    })
+    expect(() => parseDataAction({ type: 'setDataProviders', providers: {} })).toThrow('至少选择一个数据集路由')
+    expect(() =>
+      parseDataAction({ type: 'setDataProviders', providers: { unknown_provider: 'custom' } }),
+    ).toThrow('至少选择一个数据集路由')
+    expect(() =>
+      parseDataAction({ type: 'setDataProviders', providers: { daily_data_provider: '../secret' } }),
+    ).toThrow('数据源标识无效')
+  })
+
   it('规范化扩展定义的必需字段并要求删除时精确匹配 id', () => {
     const definition = {
       id: 'concept',
@@ -215,6 +234,17 @@ describe('toUpstreamAction', () => {
     {
       action: { type: 'repairDaily', startDate: '2024-01-02' },
       expected: { path: '/api/kline/repair_daily', method: 'POST', body: { start_date: '2024-01-02' } },
+    },
+    {
+      action: {
+        type: 'setDataProviders',
+        providers: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+      },
+      expected: {
+        path: '/api/settings/preferences/data-providers',
+        method: 'PUT',
+        body: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+      },
     },
     {
       action: { type: 'extendHistory', value: 6, unit: 'month' },

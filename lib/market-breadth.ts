@@ -74,6 +74,31 @@ export function sortScreenerRows(
   return sorted
 }
 
+export type ScreenerStrategyKey = 'momentum' | 'reversal' | 'volume'
+export type ScreenerStrategyMode = 'and' | 'or'
+
+export const SCREENER_STRATEGIES: ReadonlyArray<{ key: ScreenerStrategyKey; label: string; description: string }> = [
+  { key: 'momentum', label: '趋势动量', description: '涨跌幅 ≥ 2%' },
+  { key: 'reversal', label: '超跌反转', description: '涨跌幅 ≤ -2%' },
+  { key: 'volume', label: '放量活跃', description: '成交量位于横截面前 25%' },
+]
+
+/** 对当前快照应用一个或多个可解释策略；不使用缺失的历史指标伪造信号。 */
+export function applyScreenerStrategies(
+  rows: ScreenerRow[],
+  strategies: readonly ScreenerStrategyKey[],
+  mode: ScreenerStrategyMode = 'and',
+): ScreenerRow[] {
+  if (strategies.length === 0) return rows
+  const volumeThreshold = [...rows].sort((a, b) => b.q.volume - a.q.volume)[Math.max(0, Math.ceil(rows.length * 0.25) - 1)]?.q.volume ?? Number.POSITIVE_INFINITY
+  const matches = (row: ScreenerRow, strategy: ScreenerStrategyKey): boolean => {
+    if (strategy === 'momentum') return row.pct >= 2
+    if (strategy === 'reversal') return row.pct <= -2
+    return row.q.volume >= volumeThreshold
+  }
+  return rows.filter((row) => mode === 'or' ? strategies.some((strategy) => matches(row, strategy)) : strategies.every((strategy) => matches(row, strategy)))
+}
+
 /* ---------- 市场宽度（热力图） ---------- */
 
 export type BreadthStats = {

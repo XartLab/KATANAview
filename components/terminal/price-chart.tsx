@@ -18,6 +18,8 @@ import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
 import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
 import { getIndicatorDefinition } from '@/lib/indicators/catalog'
 import { PanelShell } from './panel-shell'
+import { eventDirectionLabel, newsMarkerStyle } from './news-feed'
+import type { AlternativeDataStore } from './alternative-data-context'
 import { SettingsPopover, FieldSpecForm } from './settings-drawer'
 import { IndicatorSettingsPanel, type IndicatorInstanceConfig } from './indicator-settings-panel'
 import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
@@ -26,6 +28,39 @@ import {
   readPriceChartDisplaySettings,
 } from '@/lib/price-chart-settings'
 
+/** Match event barTime (UTC seconds) to the rendered candle, preferring exact bars then nearest bar. */
+export function alignedMarkerCandleIndex(barTime: number, candles: readonly Candle[]): number {
+  if (candles.length === 0) return 0
+  let nearest = 0
+  let distance = Math.abs(candles[0].time - barTime)
+  for (let index = 1; index < candles.length; index += 1) {
+    const nextDistance = Math.abs(candles[index].time - barTime)
+    if (nextDistance < distance) {
+      nearest = index
+      distance = nextDistance
+    }
+  }
+  return nearest
+}
+
+export function selectChartCandles(
+  alternativeCandles: readonly Candle[] | undefined,
+  fallbackCandles: readonly Candle[],
+): Candle[] {
+  return alternativeCandles?.length ? [...alternativeCandles] : [...fallbackCandles]
+}
+function cssVar(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+function readTheme() {
+  return {
+    up: cssVar('--term-up') || '#26a69a',
+    down: cssVar('--term-down') || '#ef5350',
+    text: cssVar('--term-chart-text') || '#9598a1',
+    grid: cssVar('--term-chart-grid') || '#2a2e39',
+  }
+}
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
 
 // K线面板设置 schema：非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange
@@ -54,27 +89,17 @@ function readIndicators(config: Record<string, unknown> | undefined): IndicatorI
   return Array.isArray(c?.indicators) ? c!.indicators! : []
 }
 
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function readTheme() {
-  return {
-    up: cssVar('--term-up') || '#26a69a',
-    down: cssVar('--term-down') || '#ef5350',
-    text: cssVar('--term-chart-text') || '#9598a1',
-    grid: cssVar('--term-chart-grid') || '#2a2e39',
-  }
-}
-
 export function PriceChart({
   quote,
   onClose,
   config,
   onConfigChange,
+  alternativeData,
 }: {
   quote: Quote
   onClose?: () => void
+  /** Shared terminal provider; chart and NewsFeed consume the same cached slice. */
+  alternativeData?: AlternativeDataStore
   /** 指标目录挂载状态（issue #19），走 PanelInstance.config 随工作区持久化；未传入时按无指标处理。 */
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
@@ -94,6 +119,21 @@ export function PriceChart({
   const [ready, setReady] = useState(false)
   const [showVP, setShowVP] = useState(true)
   const [usingFallback, setUsingFallback] = useState(false)
+  const alternativeResource = alternativeData?.get(quote.symbol, timeframe) ?? { status: 'idle' as const }
+  const alternativeSlice = alternativeResource.slice
+
+  const [selectedAlternativeEventId, setSelectedAlternativeEventId] = useState<string | null>(null)
+  useEffect(() => {
+    const onSelected = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id
+      if (id) setSelectedAlternativeEventId(id)
+    }
+    window.addEventListener('news-event-selected', onSelected)
+    return () => window.removeEventListener('news-event-selected', onSelected)
+  }, [])
+  useEffect(() => {
+    alternativeData?.request(quote.symbol, timeframe)
+  }, [alternativeData, quote.symbol, timeframe])
 
   // 设置齿轮 + 指标目录抽屉（issue #19）+ 周期/样式（issue #8 收尾）
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
@@ -113,6 +153,7 @@ export function PriceChart({
   // CVD（issue #19）：不重算，直接订阅 kd-feed 已有聚合（OrderflowSummary.cvd），按 bar 时间戳对齐
   // 成一条独立面板线——同一根 bar 内多次 tick 只更新最后一个点，跨 bar 追加新点。
   const cvdSeriesRef = useRef<{ time: number; value: number }[]>([])
+  const renderedIndicatorSeriesRef = useRef<Set<string>>(new Set())
   const cvdEnabled = indicators.some((i) => i.indicatorId === 'cvd')
 
   // 重算全部非 CVD 指标并写入 adapter。realtimeSafe:false 的指标类型目前目录里没有（6 个内置全是
@@ -129,6 +170,7 @@ export function PriceChart({
       close: b.close,
       volume: b.volume,
     }))
+    const nextSeries = new Set<string>()
     for (const inst of indicatorsRef.current) {
       if (inst.indicatorId === 'cvd') continue // CVD 走独立订阅路径，不进这条 compute 管线
       const def = getIndicatorDefinition(inst.indicatorId)
@@ -137,6 +179,7 @@ export function PriceChart({
       const lines = def.compute(inputBars, inst.params)
       lines.forEach((line, lineIdx) => {
         const seriesId = `${inst.id}:${line.id}`
+        nextSeries.add(seriesId)
         const points = line.values
           .map((value, i) => ({ time: inputBars[i].time, value }))
           .filter((p) => Number.isFinite(p.value))
@@ -147,6 +190,12 @@ export function PriceChart({
           line.pane,
         )
       })
+    }
+    if (appendBar) {
+      for (const seriesId of renderedIndicatorSeriesRef.current) {
+        if (!nextSeries.has(seriesId)) adapter.removeIndicatorSeries(seriesId)
+      }
+      renderedIndicatorSeriesRef.current = nextSeries
     }
   }
 
@@ -250,7 +299,13 @@ export function PriceChart({
   useEffect(() => {
     const adapter = adapterRef.current
     if (!ready || !adapter) return
-    const candles = generateCandles(quote.symbol, timeframe, quote.prevClose)
+    const fallbackCandles = generateCandles(
+      quote.symbol,
+      timeframe,
+      quote.prevClose,
+    )
+    // Slice candles carry the authoritative clock; fallback is used only while loading.
+    const candles = selectChartCandles(alternativeSlice?.candles, fallbackCandles)
     adapter.setCandles(candles)
     lastCandleRef.current = candles[candles.length - 1] ?? null
     candlesRef.current = candles
@@ -273,7 +328,8 @@ export function PriceChart({
     // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
     recomputeIndicators(candles, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose, timeframe])
+  }, [ready, quote.symbol, quote.prevClose, timeframe, alternativeSlice?.provenance.resultHash])
+
 
   // 3) 实时价格 → 更新最后一根 K 线 + realtime-safe 指标增量重算（非 realtime-safe 指标跳过，
   //    等下一次 bar 收盘——即效果 2 的 candles 数组变化——才重算，不逐 tick 全量重算）
@@ -378,6 +434,9 @@ export function PriceChart({
             FALLBACK RENDERER
           </span>
         )}
+        <span className="alternative-chart-status" title={alternativeSlice ? `provenance ${alternativeSlice.provenance.provider} · ${alternativeSlice.provenance.dataVersion}` : 'alternative data'}>
+          ALT {alternativeSlice?.provenance.sourceMode ?? 'FIXTURE PLAYBACK'} · {alternativeSlice?.quality.status ?? alternativeResource.status}
+        </span>
         {!usingFallback && (
           <button
             className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}
@@ -398,6 +457,27 @@ export function PriceChart({
             VP
           </button>
         )}
+        <div className="news-chart-markers" aria-label="K线新闻事件标记" role="list">
+          {alternativeSlice?.markers.map((marker) => {
+            const observation = alternativeSlice.observations.find((item) => item.id === marker.eventId)
+            if (!observation) return null
+            const index = alignedMarkerCandleIndex(marker.barTime, candlesRef.current)
+            const style = newsMarkerStyle({ candleIndex: index }, candlesRef.current.length)
+            const title = observation.headline ?? `${observation.category} · ${observation.id}`
+            return (
+              <button
+                key={marker.eventId}
+                className={`news-chart-marker ${observation.direction}${selectedAlternativeEventId === marker.eventId ? ' is-selected' : ''}`}
+                style={style}
+                aria-label={`${title}，${eventDirectionLabel(observation.direction)}`}
+                title={`${title} · ${new Date(marker.eventTime).toISOString()} · bar ${marker.barTime}`}
+                onClick={() => window.dispatchEvent(new CustomEvent('news-event-selected', { detail: { id: marker.eventId } }))}
+              >
+                {observation.direction === 'bullish' ? '▲' : observation.direction === 'bearish' ? '▼' : '•'}
+              </button>
+            )
+          })}
+        </div>
         <div
           ref={containerRef}
           className="tv-chart"

@@ -1,0 +1,8 @@
+C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\deps\gpui_http_client-642d70b4e9858520.d: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\http_client.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\async_body.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\github.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\github_download.rs
+
+C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\deps\libgpui_http_client-642d70b4e9858520.rmeta: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\http_client.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\async_body.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\github.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\github_download.rs
+
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\http_client.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\async_body.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\github.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\gpui_http_client-0.2.2\src\github_download.rs:

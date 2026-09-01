@@ -780,7 +780,7 @@ fn build_archetype(family: WorkspaceTemplateFamily) -> WorkspaceTemplate {
 
     let mut type_counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut panels = Vec::with_capacity(seeds.len());
-    let container_capacity = (seeds.len() + 1) / 2;
+    let container_capacity = seeds.len().div_ceil(2);
     let mut containers = Vec::with_capacity(container_capacity);
     let mut layout = Vec::with_capacity(container_capacity);
     let mut y = 0_i32;

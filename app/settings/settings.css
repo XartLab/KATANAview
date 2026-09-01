@@ -1069,6 +1069,58 @@
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
+.dm-routing {
+  display: grid;
+  gap: 8px;
+}
+
+.dm-routing-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 14px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.dm-routing-summary strong {
+  color: var(--md-sys-color-primary);
+}
+
+.dm-routing-error,
+.dm-routing-unusable {
+  color: var(--md-sys-color-error);
+}
+
+.dm-routing-usable {
+  color: var(--term-up);
+}
+
+.dm-routing-current {
+  display: block;
+  margin-top: 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}
+
+.dm-routing-pending {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-routing-pending li {
+  display: grid;
+  gap: 1px;
+}
+
+.dm-routing-pending small {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}
+
 @media (max-width: 980px) {
   .dm-page {
     padding: 12px;

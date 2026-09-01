@@ -36,6 +36,7 @@ const CATEGORIES: { label: string; types: PanelType[] }[] = [
       'shareholding',
       'dividends',
       'rotation',
+      'concepts',
       'optanalytics',
       'correlation',
       'vbtstats',

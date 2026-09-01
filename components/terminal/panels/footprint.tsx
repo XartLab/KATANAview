@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
+import { DARK_REFERENCE_FOOTPRINT_BASE_OPTIONS, type FootprintSeriesPartialOptions } from 'lightweight-orderflow-charts'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genFootprintBars, inferTick, type FootprintBar } from '@/lib/orderflow-data'
 import { subscribeLane, type FootprintFrame } from '@/lib/kd-feed'
-import { aggregateTradesToFootprintBars, useOrderflowTrades } from '@/lib/orderflow-live'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -31,7 +31,15 @@ function alpha(hex: string, a: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
 }
 
-function readTheme() {
+type FootprintTheme = {
+  up: string
+  down: string
+  text: string
+  grid: string
+  accent: string
+}
+
+function readTheme(): FootprintTheme {
   return {
     up: cssVar('--term-up') || '#26a69a',
     down: cssVar('--term-down') || '#ef5350',
@@ -75,16 +83,33 @@ function readFootprintSettings(
  *  imbalanceRatio/stackedImbalanceLength 渲染高亮，与 lib/footprint-modes.ts 的 computeImbalances
  *  （供设置面板/单测独立验证）对同一份 bar 数据保证一致结论。 */
 function footprintOptions(
-  theme: ReturnType<typeof readTheme>,
+  theme: FootprintTheme,
   tick: number,
   show: FootprintShow,
   settings: FootprintSettings,
-) {
+): FootprintSeriesPartialOptions {
   const NONE = 'rgba(0, 0, 0, 0)'
+  const base = DARK_REFERENCE_FOOTPRINT_BASE_OPTIONS
+  const grid = theme.grid.startsWith('#') ? theme.grid : '#2a2e39'
   return {
+    layout: {
+      ...base.layout,
+      barWidth: { ...base.layout?.barWidth, min: 26, max: '100%' },
+    },
+    candle: {
+      ...base.candle,
+      widthRatio: 0.1,
+      minWidth: 3,
+      maxWidth: 10,
+      gap: 0,
+      showWicks: true,
+    },
     ladder: {
+      ...base.ladder,
       priceStep: tick,
       textMode: footprintModeToTextMode(settings.mode),
+      showHeatmap: true,
+      bidAskFillMode: 'by-side',
       highlightImbalances: settings.showImbalance,
       highlightStackedImbalances: settings.showImbalance,
       highlightImbalanceText: settings.showImbalance,
@@ -92,50 +117,61 @@ function footprintOptions(
       stackedImbalanceLength: settings.stackedImbalanceMinCount,
       borderWidth: settings.drawBorders ? 1 : 0,
       cellBorderWidth: settings.drawBorders ? 1 : 0,
-      minOpacity: 0.12,
-      maxOpacity: 0.85,
+      minOpacity: 0.08,
+      maxOpacity: 0.68,
+      cellPadding: 1,
     },
-    candle: { widthRatio: 0.12, minWidth: 3, maxWidth: 9, gap: 0 },
-    layout: { barWidth: { min: 30, max: '100%' as const } },
     pointOfControl: {
+      ...base.pointOfControl,
       visible: show.poc && settings.showPoc,
-      backgroundColor: alpha(theme.accent, 0.14),
+      backgroundColor: alpha(theme.accent, 0.16),
       borderColor: theme.accent,
       borderWidth: 1,
     },
     style: {
+      ...base.style,
+      fontFamily: 'var(--font-roboto-mono), monospace',
       fontSize: 10,
       textColor: theme.text,
+      neutralTextColor: theme.text,
       bidTextColor: show.sell ? theme.down : NONE,
       askTextColor: show.buy ? theme.up : NONE,
-      neutralTextColor: theme.text,
       positiveDeltaColor: theme.up,
       negativeDeltaColor: theme.down,
       bullishCandleColor: theme.up,
       bearishCandleColor: theme.down,
       candleWickColor: theme.text,
       candleBorderColor: theme.text,
-      bidFillColor: show.sell ? alpha(theme.down, 0.34) : NONE,
-      askFillColor: show.buy ? alpha(theme.up, 0.34) : NONE,
+      bidFillColor: show.sell ? alpha(theme.down, 0.16) : NONE,
+      askFillColor: show.buy ? alpha(theme.up, 0.16) : NONE,
       buyImbalanceColor: show.buy ? theme.up : NONE,
       sellImbalanceColor: show.sell ? theme.down : NONE,
-      buyImbalanceFillColor: show.buy ? alpha(theme.up, 0.5) : NONE,
-      sellImbalanceFillColor: show.sell ? alpha(theme.down, 0.5) : NONE,
-      stackedBuyImbalanceFillColor: show.buy ? alpha(theme.up, 0.68) : NONE,
-      stackedSellImbalanceFillColor: show.sell ? alpha(theme.down, 0.68) : NONE,
+      buyImbalanceFillColor: show.buy ? alpha(theme.up, 0.38) : NONE,
+      sellImbalanceFillColor: show.sell ? alpha(theme.down, 0.38) : NONE,
+      stackedBuyImbalanceFillColor: show.buy ? alpha(theme.up, 0.54) : NONE,
+      stackedSellImbalanceFillColor: show.sell ? alpha(theme.down, 0.54) : NONE,
       stackedImbalanceOutline: theme.accent,
-      ladderBorderColor: alpha(theme.grid.startsWith('#') ? theme.grid : '#2a2e39', 0.9),
-      cellBorderColor: alpha(theme.grid.startsWith('#') ? theme.grid : '#2a2e39', 0.55),
+      ladderBorderColor: alpha(grid, 0.72),
+      cellBorderColor: alpha(grid, 0.38),
     },
   }
+}
+
+const BAR_COUNT = 48
+const VISIBLE_BARS = 12
+const MIN_BARS_FOR_FULL_RENDER = 3
+
+function focusLatestBars(chart: IChartApi, barCount: number): void {
+  if (barCount <= 0) return
+  chart.timeScale().setVisibleLogicalRange({
+    from: Math.max(-0.5, barCount - VISIBLE_BARS - 0.5),
+    to: barCount - 0.5,
+  })
 }
 
 /** 自定义系列的 applyOptions 参数被 LWC 收窄为 CustomStyleOptions，footprint 扩展项需显式转换 */
 type CustomSeriesOptions = Parameters<ISeriesApi<'Custom'>['applyOptions']>[0]
 
-const BAR_COUNT = 48
-const VISIBLE_BARS = 10
-const MIN_BARS_FOR_FULL_RENDER = 3
 
 export function FootprintPanel({
   quote,
@@ -149,8 +185,6 @@ export function FootprintPanel({
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
 }) {
-  const liveTrades = useOrderflowTrades(quote.symbol)
-  const realOrderflow = liveTrades.source !== null
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   // 自定义系列 API：setData/update/applyOptions 与内置系列一致
@@ -214,7 +248,7 @@ export function FootprintPanel({
           timeVisible: true,
           secondsVisible: false,
           barSpacing: 56,
-          rightOffset: 1,
+          rightOffset: 0,
         },
         crosshair: { mode: LWC.CrosshairMode.Normal },
         autoSize: true,
@@ -270,7 +304,7 @@ export function FootprintPanel({
 
   // 2) 标的变化 → 用确定性首帧填充可视区间（SSR-safe 初始渲染）
   useEffect(() => {
-    if (!ready || !seriesRef.current || !chartRef.current || realOrderflow) return
+    if (!ready || !seriesRef.current || !chartRef.current) return
     const tick = inferTick(quote.prevClose)
     tickRef.current = tick
     const theme = readTheme()
@@ -285,19 +319,16 @@ export function FootprintPanel({
     seriesRef.current.setData(
       bars.map((b) => ({ ...b, time: b.time as UTCTimestamp })),
     )
-    chartRef.current.timeScale().setVisibleLogicalRange({
-      from: BAR_COUNT - VISIBLE_BARS,
-      to: BAR_COUNT + 0.5,
-    })
+    focusLatestBars(chartRef.current, bars.length)
     const last = bars[bars.length - 1]
     setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
     setBarCount(bars.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose, realOrderflow])
+  }, [ready, quote.symbol, quote.prevClose])
 
   // 3) 订阅 kd-feed 'footprint' lane：单一主时钟推进当前 bar，跨分钟滚动开新 bar
   useEffect(() => {
-    if (!ready || realOrderflow) return
+    if (!ready) return
     const unsub = subscribeLane(quote.symbol, 'footprint', (frame, seq) => {
       const f = frame as FootprintFrame
       if (!seriesRef.current || !chartRef.current || f.bars.length === 0) return
@@ -307,10 +338,7 @@ export function FootprintPanel({
       // 否则只 update 末尾 bar，避免整表重排的开销
       if (f.bars.length !== barCount) {
         seriesRef.current.setData(f.bars.map((b) => ({ ...b, time: b.time as UTCTimestamp })))
-        chartRef.current.timeScale().setVisibleLogicalRange({
-          from: f.bars.length - VISIBLE_BARS,
-          to: f.bars.length + 0.5,
-        })
+        focusLatestBars(chartRef.current, f.bars.length)
         setBarCount(f.bars.length)
       } else {
         seriesRef.current.update({ ...last, time: last.time as UTCTimestamp })
@@ -320,33 +348,7 @@ export function FootprintPanel({
     })
     return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, barCount, realOrderflow])
-  // Real provider path: derive bars solely from validated source trades.
-  // No source rows means an empty chart, never generated footprint bars.
-  useEffect(() => {
-    if (!ready || !realOrderflow || !seriesRef.current || !chartRef.current) return
-    const tick = inferTick(quote.price)
-    tickRef.current = tick
-    const bars = aggregateTradesToFootprintBars(liveTrades.trades, tick, Date.now(), BAR_COUNT)
-    barsRef.current = bars
-    seriesRef.current.setData(bars.map((bar) => ({ ...bar, time: bar.time as UTCTimestamp })))
-    setBarCount(bars.length)
-    setSeqRange(null)
-    const last = bars[bars.length - 1]
-    if (!last) {
-      setStats(null)
-      return
-    }
-    setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
-    chartRef.current.timeScale().setVisibleLogicalRange({
-      from: Math.max(0, bars.length - VISIBLE_BARS),
-      to: bars.length + 0.5,
-    })
-  }, [ready, realOrderflow, liveTrades.trades, quote.price])
-
-  // 图例开关 / 模式设置变化 → 重新应用系列样式（隐藏侧渲染为全透明；
-  // mode/POC/边框/失衡阈值改动 ≤200ms 内生效，对齐 spec 验收标准 4——
-  // 这里是纯 applyOptions 同步调用，不经过额外节流/防抖）
+  }, [ready, quote.symbol, barCount])
   useEffect(() => {
     if (!ready || !seriesRef.current) return
     seriesRef.current.applyOptions(
@@ -393,7 +395,6 @@ export function FootprintPanel({
 
   const deltaUp = (stats?.delta ?? 0) >= 0
   const insufficientData = barCount > 0 && barCount < MIN_BARS_FOR_FULL_RENDER
-  const noRealData = realOrderflow && liveTrades.trades.length === 0
   const modeLabel =
     FOOTPRINT_FIELD_SPECS[0].options?.find((o) => o.value === settings.mode)?.label ?? settings.mode
 
@@ -406,15 +407,6 @@ export function FootprintPanel({
       bodyClassName="footprint-body"
       headerExtra={
         <>
-          {realOrderflow && (
-            <span
-              className={`footprint-source-tag is-${liveTrades.status.toLowerCase()} md-typescale-label-small`}
-              role="status"
-              title={liveTrades.error?.message}
-            >
-              {liveTrades.status}
-            </span>
-          )}
           <button
             ref={settingsBtnRef}
             type="button"
@@ -511,9 +503,8 @@ export function FootprintPanel({
           }}
           aria-hidden="true"
         >
-          {realOrderflow
-            ? `${liveTrades.status} FOOTPRINT · REAL ${liveTrades.source ?? ''}`
-            : `FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成${seqRange ? ` · seq ${seqRange.from}–${seqRange.to}` : ''}`}
+          FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成
+          {seqRange && ` · seq ${seqRange.from}–${seqRange.to}`}
         </div>
         <div
           ref={containerRef}
@@ -522,7 +513,7 @@ export function FootprintPanel({
           aria-label={`${quote.name} 1分钟足迹图（买卖量阶梯）— Shift+K 或滚轮切换模式`}
           tabIndex={0}
         />
-        {(insufficientData || noRealData) && (
+        {insufficientData && (
           <div
             className="footprint-partial-data md-typescale-body-medium"
             style={{
@@ -539,7 +530,7 @@ export function FootprintPanel({
             }}
             role="status"
           >
-            {noRealData ? `NO REAL DATA — ${liveTrades.status}${liveTrades.error ? ` · ${liveTrades.error.message}` : ''}` : 'PARTIAL DATA — 需要成交聚合帧才能渲染完整足迹。当前源仅提供 K 线 + 逐笔。'}
+            PARTIAL DATA — 需要成交聚合帧才能渲染完整足迹。当前源仅提供 K 线 + 逐笔。
           </div>
         )}
       </div>

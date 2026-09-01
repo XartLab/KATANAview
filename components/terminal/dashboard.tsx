@@ -117,7 +117,7 @@ export function parseGoCommand(raw: string): CommandPlan | null {
 // 容器 id 沿用 `ct-${type}-1` 命名，与旧版 `${type}-1` 面板 id 一一对应，方便 diff 审阅。
 export const DEFAULT_PANELS: PanelInstance[] = [
   { id: 'watchlist-1', type: 'watchlist', containerId: 'ct-watchlist-1', group: 'A', config: {} },
-  { id: 'chart-1', type: 'chart', containerId: 'ct-chart-1', group: 'A', config: {} },
+  { id: 'chart-1', type: 'tvterminal', containerId: 'ct-chart-1', group: 'A', config: {} },
   { id: 'orderbook-1', type: 'orderbook', containerId: 'ct-orderbook-1', group: 'A', config: {} },
   { id: 'tape-1', type: 'tape', containerId: 'ct-tape-1', group: 'A', config: {} },
   { id: 'footprint-1', type: 'footprint', containerId: 'ct-footprint-1', group: 'A', config: {} },

@@ -24,6 +24,47 @@ export type ExtensionDefinition = {
 
 export type ExtensionUpdate = Pick<ExtensionDefinition, 'label' | 'fields'> & { description?: string }
 
+export type DataProviderPreferenceKey =
+  | 'daily_data_provider'
+  | 'adj_factor_provider'
+  | 'minute_data_provider'
+  | 'depth5_data_provider'
+  | 'realtime_data_provider'
+  | 'financial_data_provider'
+
+export type DataProviderPreferences = Partial<Record<DataProviderPreferenceKey, string>>
+
+export type DataCapabilitySource = {
+  name: string
+  display: string
+  kind: 'builtin' | 'plugin' | 'custom'
+  available: boolean
+  status: string
+  note: string | null
+}
+
+export type DataCapability = {
+  id: string
+  label: string
+  desc: string
+  field: string | null
+  default: string
+  tf_tier: string
+  tf_available: boolean
+  usable: boolean
+  current: string
+  current_display: string
+  effective: string
+  effective_display: string
+  candidates: DataCapabilitySource[]
+  pending: DataCapabilitySource[]
+}
+
+export type DataCapabilityMatrix = {
+  tickflow_tier: string
+  capabilities: DataCapability[]
+}
+
 export type DataAction =
   | { type: 'sync' }
   | { type: 'repairDaily'; startDate: string }
@@ -32,6 +73,7 @@ export type DataAction =
   | { type: 'testEndpoint'; url: string; rounds?: number }
   | { type: 'switchEndpoint'; url: string }
   | { type: 'setRealtime'; enabled: boolean }
+  | { type: 'setDataProviders'; providers: DataProviderPreferences }
   | { type: 'setQuoteInterval'; interval: number }
   | {
       type: 'setRealtimeScope'
@@ -79,7 +121,6 @@ export type DataMetric = {
   latest_as_of?: string | null
   named?: number
 }
-
 export type DataStatus = {
   daily?: DataMetric | null
   enriched?: DataMetric | null
@@ -101,6 +142,7 @@ export type DataStatus = {
   checked_at?: string
   indicators_ready?: boolean
 }
+
 
 export type IntradayStatus = {
   enabled?: boolean
@@ -201,6 +243,7 @@ export interface DataManagementClient {
   getIntradayStatus(): Promise<IntradayStatus>
   getPreferences(): Promise<DataPreferences>
   getCapabilities(): Promise<DataCapabilities>
+  getCapabilityMatrix(): Promise<DataCapabilityMatrix>
   listPipelineJobs(limit?: number): Promise<PipelineJobs>
   getPipelineJob(id: string): Promise<PipelineJob>
   getQuoteInterval(): Promise<QuoteInterval>
@@ -250,9 +293,10 @@ const PROVIDER_PREFERENCE_KEYS = [
   'daily_data_provider',
   'adj_factor_provider',
   'minute_data_provider',
+  'depth5_data_provider',
   'realtime_data_provider',
   'financial_data_provider',
-] as const
+] as const satisfies readonly DataProviderPreferenceKey[]
 const SYMBOL_RE = /^\d{6}\.(?:SH|SZ|BJ)$/
 const SCHEDULE_PREFERENCE_KEYS = ['pipeline_schedule', 'instruments_schedule'] as const
 
@@ -417,6 +461,17 @@ function parseExtensionUpdate(value: unknown): ExtensionUpdate {
   return update
 }
 
+function parseDataProviders(value: unknown): Extract<DataAction, { type: 'setDataProviders' }> {
+  if (!isObject(value)) throw new Error('数据源路由参数无效')
+  const providers: DataProviderPreferences = {}
+  for (const key of PROVIDER_PREFERENCE_KEYS) {
+    if (value[key] === undefined) continue
+    if (typeof value[key] !== 'string' || !PROVIDER_ID_RE.test(value[key])) throw new Error('数据源标识无效')
+    providers[key] = value[key]
+  }
+  if (Object.keys(providers).length === 0) throw new Error('至少选择一个数据集路由')
+  return { type: 'setDataProviders', providers }
+}
 export function parseDataAction(input: unknown): DataAction {
   if (!isObject(input) || typeof input.type !== 'string') throw new Error('缺少操作类型')
 
@@ -491,6 +546,8 @@ export function parseDataAction(input: unknown): DataAction {
     case 'setIndexDailyBatchSize':
       assertInteger(input.size, '批处理大小', 1, 10_000)
       return { type: input.type, size: input.size }
+    case 'setDataProviders':
+      return parseDataProviders(input.providers)
     case 'syncSymbol':
       if (typeof input.symbol !== 'string' || !SYMBOL_RE.test(input.symbol)) throw new Error('证券标识无效')
       assertInteger(input.days, '证券同步范围', 1, 3650)
@@ -559,6 +616,12 @@ export function toUpstreamAction(action: DataAction): UpstreamAction {
         path: '/api/settings/preferences/realtime-quotes',
         method: 'PUT',
         body: { realtime_quotes_enabled: action.enabled },
+      }
+    case 'setDataProviders':
+      return {
+        path: '/api/settings/preferences/data-providers',
+        method: 'PUT',
+        body: action.providers,
       }
     case 'setQuoteInterval':
       return {

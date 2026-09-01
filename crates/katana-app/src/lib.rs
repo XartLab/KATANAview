@@ -595,7 +595,7 @@ fn cycle_active_workspace_theme_state(
 ) -> Option<(WorkspaceCollection, ThemeReference)> {
     let mut workspace = collection.active()?.clone();
     workspace.theme = workspace.theme.cycle();
-    let theme = workspace.theme.clone();
+    let theme = workspace.theme;
     Some((collection.update_active(workspace), theme))
 }
 
@@ -684,7 +684,7 @@ impl Shell {
             if !generation_is_current(&generation_gate, generation) {
                 return;
             }
-            let _ = dock.update(app, |dock, cx| {
+            dock.update(app, |dock, cx| {
                 if generation_is_current(&generation_gate, generation) {
                     dock.set_center(item, window, cx);
                 }

@@ -1,4 +1,5 @@
-import { draw, frame, init, storage, surface, timer, type Draw, type Gpu, type StorageBuffer, type Surface, type Timer, type TimerSpan } from 'vgpu'
+import { draw, frame, storage, timer, type Draw, type Gpu, type StorageBuffer, type Surface, type Timer, type TimerSpan } from 'vgpu'
+import { GpuRasterCompositor } from './gpu-raster-compositor'
 
 /** A footprint cell in CSS-pixel coordinates. Side is 1 for ask/up, 0 for bid/down. */
 export type InstancedFootprintCell = readonly [
@@ -109,6 +110,7 @@ function parseColor(value: string, fallback: Rgb): Rgb {
 
 /** Optional GPU path for the dense footprint fill layer. Canvas2D remains the fallback. */
 export class FootprintInstancedRenderer {
+  private readonly compositor = new GpuRasterCompositor()
   private gpu: Gpu | null = null
   private target: Surface | null = null
   private pipeline: Draw | null = null
@@ -131,26 +133,19 @@ export class FootprintInstancedRenderer {
     if (this.target) return true
     if (this.failed || typeof navigator === 'undefined' || !('gpu' in navigator)) return false
     if (typeof document === 'undefined') return false
-
     try {
-      // Request timestamp queries when available, but retain the GPU renderer on devices
-      // that expose WebGPU without the optional profiling feature.
-      try {
-        this.gpu = await init({ requiredFeatures: ['timestamp-query'] })
-      } catch {
-        this.gpu = await init()
-      }
       const gpuCanvas = document.createElement('canvas')
       gpuCanvas.setAttribute('aria-hidden', 'true')
       gpuCanvas.style.display = 'none'
       this.gpuCanvas = gpuCanvas
-      this.target = surface(this.gpu, gpuCanvas, {
-        size: [1, 1],
-        alphaMode: 'premultiplied',
+      const ready = await this.compositor.attach(gpuCanvas, {
+        requiredFeatures: ['timestamp-query'],
         clearColor: [0, 0, 0, 0],
         label: 'KATANAview footprint cells',
       })
-      this.cells = storage(this.gpu, this.packed.byteLength, 'read')
+      if (!ready || !this.compositor.device || !this.compositor.renderTarget) return false
+      this.gpu = this.compositor.device
+      this.target = this.compositor.renderTarget
       this.pipeline = draw(this.gpu, {
         shader: FOOTPRINT_SHADER,
         vertices: 6,
@@ -261,11 +256,10 @@ export class FootprintInstancedRenderer {
           downB: down[2],
         },
       })
-      frame(this.gpu!, (currentFrame) => {
-        currentFrame.pass({ target: this.target!, timer: this.gpuTimerSpan ?? undefined }, (pass) => {
-          pass.draw(this.pipeline!, { instances: count })
-        })
-      })
+      this.compositor.resize(targetWidth, targetHeight, dpr)
+      this.compositor.submit((pass) => {
+        pass.draw(this.pipeline!, { instances: count })
+      }, this.gpuTimerSpan)
       this.lastCpuTimeMs = performance.now() - start
       return true
     } catch {
@@ -283,10 +277,9 @@ export class FootprintInstancedRenderer {
     this.gpuTimerSpan = null
     this.pipeline = null
     this.cells = null
-    this.target?.dispose()
+    this.compositor.detach()
     this.target = null
     this.gpuCanvas = null
-    this.gpu?.dispose()
     this.gpu = null
     this.lastGpuTimeMs = null
   }

@@ -1,0 +1,174 @@
+{
+  "factors": [
+    {
+      "id": "sma_fast",
+      "version": 1,
+      "name": "短期均线",
+      "category": "trend",
+      "description": "收盘价的简单移动平均。",
+      "expression": "sma(close, window)",
+      "inputs": [
+        "close"
+      ],
+      "params": [
+        {
+          "name": "window",
+          "type": "int",
+          "default": 20,
+          "min": 2,
+          "max": 500
+        }
+      ],
+      "direction": "higher_is_better",
+      "normalization": "none",
+      "status": "active",
+      "provenance": "builtin"
+    },
+    {
+      "id": "rsi",
+      "version": 1,
+      "name": "RSI 动量",
+      "category": "momentum",
+      "description": "相对强弱指标。",
+      "expression": "rsi(close, window)",
+      "inputs": [
+        "close"
+      ],
+      "params": [
+        {
+          "name": "window",
+          "type": "int",
+          "default": 14,
+          "min": 2,
+          "max": 200
+        }
+      ],
+      "direction": "higher_is_better",
+      "normalization": "none",
+      "status": "active",
+      "provenance": "builtin"
+    },
+    {
+      "id": "atr_percent",
+      "version": 1,
+      "name": "ATR 波动率",
+      "category": "volatility",
+      "description": "平均真实波幅相对收盘价。",
+      "expression": "atr(high, low, close, window) / close",
+      "inputs": [
+        "high",
+        "low",
+        "close"
+      ],
+      "params": [
+        {
+          "name": "window",
+          "type": "int",
+          "default": 14,
+          "min": 2,
+          "max": 200
+        }
+      ],
+      "direction": "lower_is_better",
+      "normalization": "zscore",
+      "status": "active",
+      "provenance": "builtin"
+    }
+  ],
+  "strategies": [
+    {
+      "id": "ma_cross",
+      "version": 1,
+      "name": "双均线",
+      "description": "短期均线上穿长期均线开仓，下穿平仓。",
+      "factor_ids": [
+        "sma_fast"
+      ],
+      "params": [
+        {
+          "name": "fast_window",
+          "type": "int",
+          "default": 7,
+          "min": 2,
+          "max": 60
+        },
+        {
+          "name": "slow_window",
+          "type": "int",
+          "default": 26,
+          "min": 5,
+          "max": 250
+        }
+      ],
+      "entry_expression": "cross_above(sma(close, fast_window), sma(close, slow_window))",
+      "exit_expression": "cross_below(sma(close, fast_window), sma(close, slow_window))",
+      "status": "active",
+      "provenance": "builtin"
+    },
+    {
+      "id": "rsi_reversion",
+      "version": 1,
+      "name": "RSI 反转",
+      "description": "RSI 下穿超卖线开仓，上穿超买线平仓。",
+      "factor_ids": [
+        "rsi"
+      ],
+      "params": [
+        {
+          "name": "rsi_window",
+          "type": "int",
+          "default": 14,
+          "min": 2,
+          "max": 60
+        },
+        {
+          "name": "entry_level",
+          "type": "float",
+          "default": 30,
+          "min": 1,
+          "max": 49
+        },
+        {
+          "name": "exit_level",
+          "type": "float",
+          "default": 70,
+          "min": 51,
+          "max": 99
+        }
+      ],
+      "entry_expression": "cross_below(rsi(close, rsi_window), entry_level)",
+      "exit_expression": "cross_above(rsi(close, rsi_window), exit_level)",
+      "status": "active",
+      "provenance": "builtin"
+    },
+    {
+      "id": "bbands_breakout",
+      "version": 1,
+      "name": "布林突破",
+      "description": "收盘价上穿布林上轨开仓，跌破中轨平仓。",
+      "factor_ids": [
+        "sma_fast"
+      ],
+      "params": [
+        {
+          "name": "window",
+          "type": "int",
+          "default": 20,
+          "min": 2,
+          "max": 100
+        },
+        {
+          "name": "alpha",
+          "type": "float",
+          "default": 2.0,
+          "min": 0.5,
+          "max": 5.0
+        }
+      ],
+      "entry_expression": "cross_above(close, bb_upper(close, window, alpha))",
+      "exit_expression": "cross_below(close, sma(close, window))",
+      "status": "active",
+      "provenance": "builtin"
+    }
+  ]
+}

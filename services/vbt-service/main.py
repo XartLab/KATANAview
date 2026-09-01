@@ -18,7 +18,7 @@ import time
 import urllib.request
 import zlib
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -26,6 +26,7 @@ import vectorbtpro as vbt
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from registry import registry
 
 # --------------------------------------------------------------------------------------
 # App setup
@@ -38,7 +39,9 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3210",
         "http://localhost:3000",
+        "http://localhost:3102",
         "http://127.0.0.1:3210",
+        "http://127.0.0.1:3102",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -296,39 +299,6 @@ def strategy_bbands_breakout(close: pd.Series, params: dict) -> tuple[pd.Series,
     return entries.fillna(False), exits.fillna(False)
 
 
-STRATEGIES = {
-    "ma_cross": strategy_ma_cross,
-    "rsi_reversion": strategy_rsi_reversion,
-    "bbands_breakout": strategy_bbands_breakout,
-}
-
-STRATEGY_CATALOG = [
-    {
-        "id": "ma_cross",
-        "name": "双均线",
-        "params": [
-            {"name": "fast_window", "default": 7, "min": 2, "max": 60},
-            {"name": "slow_window", "default": 26, "min": 5, "max": 250},
-        ],
-    },
-    {
-        "id": "rsi_reversion",
-        "name": "RSI 反转",
-        "params": [
-            {"name": "rsi_window", "default": 14, "min": 2, "max": 60},
-            {"name": "entry_level", "default": 30, "min": 1, "max": 49},
-            {"name": "exit_level", "default": 70, "min": 51, "max": 99},
-        ],
-    },
-    {
-        "id": "bbands_breakout",
-        "name": "布林突破",
-        "params": [
-            {"name": "window", "default": 20, "min": 2, "max": 100},
-            {"name": "alpha", "default": 2.0, "min": 0.5, "max": 5.0},
-        ],
-    },
-]
 
 
 # --------------------------------------------------------------------------------------
@@ -352,6 +322,10 @@ class SweepRequest(BaseModel):
     x_values: list[float]
     y_values: list[float]
     bars: int = 365
+
+
+class RegistryPayload(BaseModel):
+    payload: dict[str, Any]
 
 
 # --------------------------------------------------------------------------------------
@@ -515,24 +489,23 @@ def build_mae_mfe(pf: "vbt.Portfolio") -> list[dict]:
 # --------------------------------------------------------------------------------------
 
 
-def run_backtest(symbol: str, strategy: str, params: dict, bars: int, init_cash: float) -> "vbt.Portfolio":
-    if strategy not in STRATEGIES:
-        raise HTTPException(status_code=422, detail=f"unknown strategy: {strategy}")
-    df = load_ohlcv(symbol, bars)
-    close = df["Close"]
+def run_backtest(symbol: str, strategy: str, params: dict, bars: int, init_cash: float) -> tuple["vbt.Portfolio", dict[str, Any]]:
     try:
-        entries, exits = STRATEGIES[strategy](close, params)
+        df = load_ohlcv(symbol, bars)
+        entries, exits, snapshot = registry.evaluate_strategy(strategy, df, params)
+    except KeyError:
+        raise HTTPException(status_code=422, detail=f"unknown strategy: {strategy}")
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     pf = vbt.Portfolio.from_signals(
-        close,
+        df["Close"],
         entries,
         exits,
         init_cash=init_cash,
         fees=FEES,
         freq="1D",
     )
-    return pf
+    return pf, snapshot
 
 
 # --------------------------------------------------------------------------------------
@@ -543,24 +516,96 @@ def run_backtest(symbol: str, strategy: str, params: dict, bars: int, init_cash:
 @app.get("/health")
 def health():
     return {"status": "ok", "engine": "vectorbtpro", "version": vbt.__version__, "data": "live"}
+@app.get("/factors")
+def factors(include_archived: bool = False):
+    return registry.list("factor", include_archived)
+
+
+@app.post("/factors", status_code=201)
+def create_factor(payload: dict[str, Any]):
+    try:
+        return registry.upsert("factor", payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/factors/{factor_id}")
+def get_factor(factor_id: str):
+    try:
+        return registry.get("factor", factor_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown factor: {factor_id}")
+
+
+@app.put("/factors/{factor_id}")
+def update_factor(factor_id: str, payload: dict[str, Any]):
+    try:
+        return registry.upsert("factor", payload, factor_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown factor: {factor_id}")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.delete("/factors/{factor_id}")
+def archive_factor(factor_id: str):
+    try:
+        return registry.archive("factor", factor_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown factor: {factor_id}")
 
 
 @app.get("/strategies")
-def strategies():
-    return STRATEGY_CATALOG
+def strategies(include_archived: bool = False):
+    return registry.list("strategy", include_archived)
+
+
+@app.post("/strategies", status_code=201)
+def create_strategy(payload: dict[str, Any]):
+    try:
+        return registry.upsert("strategy", payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/strategies/{strategy_id}")
+def get_strategy(strategy_id: str):
+    try:
+        return registry.get("strategy", strategy_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown strategy: {strategy_id}")
+
+
+@app.put("/strategies/{strategy_id}")
+def update_strategy(strategy_id: str, payload: dict[str, Any]):
+    try:
+        return registry.upsert("strategy", payload, strategy_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown strategy: {strategy_id}")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.delete("/strategies/{strategy_id}")
+def archive_strategy(strategy_id: str):
+    try:
+        return registry.archive("strategy", strategy_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown strategy: {strategy_id}")
 
 
 @app.post("/backtest")
 def backtest(req: BacktestRequest):
     if req.bars < 30:
         raise HTTPException(status_code=422, detail="bars must be >= 30")
-    pf = run_backtest(req.symbol, req.strategy, req.params, req.bars, req.init_cash)
+    pf, snapshot = run_backtest(req.symbol, req.strategy, req.params, req.bars, req.init_cash)
     index = pf.wrapper.index
     trades_arr = pf.trades.records_arr
 
     return {
         "source": "vbt",
         "data_source": _last_data_source,
+        "strategy_snapshot": snapshot,
         "stats": build_stats(pf, trades_arr),
         "trades": build_trades(pf, index),
         "equity": build_equity(pf),
@@ -578,21 +623,19 @@ def sweep(req: SweepRequest):
             status_code=422,
             detail=f"too many combos: {n_combos_raw} > {MAX_SWEEP_COMBOS}",
         )
-    if req.strategy not in STRATEGIES:
+    try:
+        registry.get("strategy", req.strategy)
+    except KeyError:
         raise HTTPException(status_code=422, detail=f"unknown strategy: {req.strategy}")
 
     df = load_ohlcv(req.symbol, req.bars)
     close = df["Close"]
-
     cells = []
     for x in req.x_values:
         for y in req.y_values:
-            # skip invalid combos fast >= slow for ma_cross-like param pairs
-            if req.strategy == "ma_cross" and req.x_name == "fast_window" and req.y_name == "slow_window" and x >= y:
-                continue
             params = {req.x_name: x, req.y_name: y}
             try:
-                entries, exits = STRATEGIES[req.strategy](close, params)
+                entries, exits, _ = registry.evaluate_strategy(req.strategy, df, params)
             except ValueError:
                 continue
             if not entries.any():

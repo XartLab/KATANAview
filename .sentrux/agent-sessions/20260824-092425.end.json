@@ -1,43 +1,43 @@
 {
   "tool": "session_end",
   "session_id": "20260824-092425",
-  "path": "C:\\Users\\Administrator\\orca\\KATANAview",
-  "pass": true,
+  "path": "C:\\Users\\Administrator\\orca\\workspaces\\KATANAview\\处理合并项目分支",
+  "pass": false,
   "signal_before": 0,
   "signal_after": 0,
   "delta": 0,
-  "summary": "No structural degradation during this session",
+  "summary": "Quality degraded during this session",
   "metrics_observed_count": 4,
   "backfilled_metrics": [],
-  "ended_at": "2026-08-24T13:00:19.1677910+08:00",
+  "ended_at": "2026-09-01T01:59:30.3809568+08:00",
   "gate": {
-    "pass": true,
-    "status": "passed",
-    "exit_code": 0,
-    "duration_ms": 6209,
+    "pass": false,
+    "status": "failed",
+    "exit_code": 1,
+    "duration_ms": 4766,
     "metrics": {
       "quality_before": 0,
       "quality_signal": 0,
       "coupling_before": 37.38,
-      "coupling": 36.56,
+      "coupling": 35.99,
       "cycles_before": 0.0,
       "cycles": 0.0,
       "god_files_before": 12.0,
-      "god_files": 12.0,
-      "distance_from_main_sequence": 0.3656,
-      "no_degradation": true,
+      "god_files": 13.0,
+      "distance_from_main_sequence": 0.3599,
+      "no_degradation": false,
       "violations": null,
       "scan": {
-        "resolvedImports": 958,
+        "resolvedImports": 997,
         "unresolvedImports": 0,
-        "files": 262,
-        "importEdges": 958,
-        "callEdges": 39429,
+        "files": 277,
+        "importEdges": 997,
+        "callEdges": 40225,
         "inheritEdges": 0
       }
     },
     "baseline": {
-      "path": "C:\\Users\\Administrator\\orca\\KATANAview\\.sentrux\\cache\\lite-baseline.json",
+      "path": "C:\\Users\\Administrator\\orca\\workspaces\\KATANAview\\处理合并项目分支\\.sentrux\\cache\\lite-baseline.json",
       "quality_signal": 0,
       "coupling": 37.38,
       "cycles": 0.0,
@@ -47,9 +47,18 @@
       "cross_module_edges": 927.0
     },
     "bottleneck": "god_files",
-    "raw_output": "[resolve] 958 resolved, 0 unresolved\r\n[build_graphs] 262 files | 958 import, 39429 call, 0 inherit edges\r\nQuality: 0 -> 0\r\nCoupling: 37.38 -> 36.56\r\nCycles: 0 -> 0\r\nGod files: 12 -> 12\r\nDistance from Main Sequence: 0.3656\r\nNo degradation detected",
+    "raw_output": "[resolve] 997 resolved, 0 unresolved\r\n[build_graphs] 277 files | 997 import, 40225 call, 0 inherit edges\r\nQuality: 0 -> 0\r\nCoupling: 37.38 -> 35.99\r\nCycles: 0 -> 0\r\nGod files: 12 -> 13\r\nDistance from Main Sequence: 0.3599\r\nQuality degraded during this session",
     "metrics_observed_count": 4,
     "backfilled_metrics": []
   },
-  "rules": null
+  "rules": {
+    "tool": "check_rules",
+    "path": "C:\\Users\\Administrator\\orca\\workspaces\\KATANAview\\处理合并项目分支",
+    "pass": true,
+    "status": "passed",
+    "quality_signal": 0,
+    "violations": null,
+    "bottleneck": "quality",
+    "raw_output": "[resolve] 997 resolved, 0 unresolved\r\n[build_graphs] 277 files | 997 import, 40225 call, 0 inherit edges\r\nAll rules passed - Quality: 0"
+  }
 }

@@ -1,0 +1,9 @@
+C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\deps\futures_lite-5fad93e0ba69f4dc.d: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\future.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\prelude.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\stream.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\io.rs
+
+C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\deps\libfutures_lite-5fad93e0ba69f4dc.rmeta: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\future.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\prelude.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\stream.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\io.rs
+
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\lib.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\future.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\prelude.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\stream.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\futures-lite-1.13.0\src\io.rs:

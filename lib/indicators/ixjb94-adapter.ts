@@ -38,6 +38,21 @@ export function calcRSI(closes: number[], period: number): IndicatorSeries {
   return pad(ind.rsi(closes, period), closes.length)
 }
 
+/** 平均真实波幅（Average True Range）。 */
+export function calcATR(
+  highs: number[],
+  lows: number[],
+  closes: number[],
+  period: number,
+): IndicatorSeries {
+  return pad(ind.atr(highs, lows, closes, period), closes.length)
+}
+
+/** 变动率（Rate of Change）。 */
+export function calcROC(closes: number[], period: number): IndicatorSeries {
+  return pad(ind.roc(closes, period), closes.length)
+}
+
 export type MacdResult = {
   macd: IndicatorSeries
   signal: IndicatorSeries
