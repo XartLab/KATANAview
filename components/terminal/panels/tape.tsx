@@ -16,11 +16,13 @@ import {
   annotateTapeRows,
   computeTapeSpeed,
   computeVisibleStats,
+  formatTapeTime,
   pushSpeedSample,
   readTapeConfig,
   TAPE_SPEED_LABELS,
   type TapeSpeedSample,
 } from '@/lib/smart-tape'
+import { TerminalStatus } from '../terminal-status'
 import { useOrderflowTrades } from '@/lib/orderflow-live'
 import { PanelShell } from '../panel-shell'
 import { FieldSpecForm, SettingsPopover } from '../settings-drawer'
@@ -42,6 +44,7 @@ const TAPE_MAIN_SETTINGS: FieldSpec[] = [
   { key: 'showNotional', label: '显示成交额列', kind: 'boolean', default: TOKENS.tape.showNotionalColumn },
   { key: 'compactVolume', label: '成交量缩写（万/亿）', kind: 'boolean', default: TOKENS.tape.minimizeVolumeValues },
   { key: 'rowHeight', label: '行高（px）', kind: 'number', default: TOKENS.tape.rowHeightPx },
+  { key: 'showMilliseconds', label: '时间显示毫秒', kind: 'boolean', default: false },
 ]
 
 const TAPE_SEP_SETTINGS: FieldSpec[] = [
@@ -81,7 +84,7 @@ export function TapePanel({
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const [dirById, setDirById] = useState<Map<number, 1 | -1 | 0>>(new Map())
-  const liveTradeCountRef = useRef(0)
+  const liveTradeIdsRef = useRef<Set<number>>(new Set())
   const [frozen, setFrozen] = useState(false)
   const frozenRef = useRef(false)
   frozenRef.current = frozen
@@ -98,7 +101,7 @@ export function TapePanel({
       setPrints(next)
       setSpeedSamples([])
       setPendingCount(0)
-      liveTradeCountRef.current = 0
+      liveTradeIdsRef.current.clear()
       setDirById(new Map())
     }
   }, [quote.symbol, quote.price, tick, liveActive])
@@ -106,8 +109,8 @@ export function TapePanel({
 
   // Fixture/replay lane，仅在非实时标的消费；真实适配器状态（含 ERROR/STALE）不混入 kd-feed。
   useEffect(() => {
+    if (liveActive) return
     const unsub = subscribeLane(quote.symbol, 'tape', (frame) => {
-      if (liveActive) return // 实盘接管期间 fixture 帧原地丢弃，不进渲染缓冲
       const f = frame as TapeFrame
       if (f.prints.length === 0) return
       setSpeedSamples((s) =>
@@ -125,11 +128,14 @@ export function TapePanel({
   // Real symbols are fed by the shared adapter store. No fixture frame is
   // consumed while a real provider is selected, including ERROR/STALE states.
   useEffect(() => {
-    if (!liveActive) return
-    const previousCount = liveTradeCountRef.current
+    const previousIds = liveTradeIdsRef.current
     const nextTrades = liveTrades.trades
-    const newCount = Math.max(0, nextTrades.length - previousCount)
-    liveTradeCountRef.current = nextTrades.length
+    const nextIds = new Set(nextTrades.map((trade) => trade.id))
+    let newCount = 0
+    for (const trade of nextTrades) {
+      if (!previousIds.has(trade.id)) newCount += 1
+    }
+    liveTradeIdsRef.current = nextIds
     setDirById((previous) => {
       const next = new Map(previous)
       for (const trade of nextTrades) {
@@ -173,36 +179,28 @@ export function TapePanel({
     <PanelShell
       icon="receipt_long"
       title="逐笔成交 TAPE"
-      hint={quote.symbol}
-      headerExtra={
+      metadata={<span className="panel-header-instrument num">{quote.symbol}</span>}
+      status={
+        liveActive ? (
+          <TerminalStatus
+            status={liveTrades.status}
+            detail={liveTrades.source ?? 'REAL PROVIDER'}
+            title={liveTrades.error?.message}
+          />
+        ) : (
+          <TerminalStatus status="FIXTURE" label="FIXTURE PLAYBACK" />
+        )
+      }
+      toolbar={
         <>
-          {liveActive ? (
-            <span
-              className={`tape-source-badge is-${liveTrades.status.toLowerCase()} md-typescale-label-small`}
-              role="status"
-              aria-label={`数据源状态：${liveTrades.status} ${liveTrades.source ?? 'real provider'}`}
-              title={liveTrades.error?.message}
-            >
-              {liveTrades.status}
-            </span>
-          ) : (
-            <span
-              className="tape-source-badge is-fixture md-typescale-label-small"
-              role="status"
-              aria-label="数据源状态：FIXTURE PLAYBACK"
-            >
-              FIXTURE
-            </span>
-          )}
           <span className="tape-imb md-typescale-label-small" aria-label="主动买卖占比">
             <span className="value-up">买 {(buyRatio * 100).toFixed(0)}%</span>
-            {/* 买卖力量指示器（spec A 节 buySellStrengthIndicator）：渲染形式未文档化，
-                推断为水平力量条——填充宽度=买方占比 */}
             <span className="tape-strength" aria-hidden="true">
               <span className="tape-strength-fill" style={{ width: `${(buyRatio * 100).toFixed(0)}%` }} />
             </span>
             <span className="value-down">卖 {((1 - buyRatio) * 100).toFixed(0)}%</span>
           </span>
+          <span aria-hidden="true" className="panel-toolbar-divider" />
           <button
             type="button"
             className={`panel-settings-btn no-drag${frozen ? ' active' : ''}`}
@@ -238,8 +236,7 @@ export function TapePanel({
                 values={settingsValues}
                 onChange={(next) => onConfigChange?.(next)}
               />
-              {/* 官方约束（spec C 节）：分离打印过滤器仅在聚合关闭时生效——聚合开启时整体
-                  置灰不可交互（fieldset disabled 原生禁用 + pointer-events 断言点，spec 验收#3） */}
+              {/* 官方约束：分离打印过滤器仅在聚合打印关闭时生效。 */}
               <fieldset
                 className="tape-sep-fieldset"
                 disabled={cfg.aggregate}
@@ -260,7 +257,17 @@ export function TapePanel({
       }
       onClose={onClose}
       bodyClassName="tape-body"
+      density="compact"
     >
+      {liveActive && liveTrades.status !== 'LIVE' && (
+        <div
+          className={`tape-state-message is-${liveTrades.status.toLowerCase()} md-typescale-label-small`}
+          role={liveTrades.status === 'ERROR' ? 'alert' : 'status'}
+        >
+          SOURCE {liveTrades.source ?? 'REAL PROVIDER'} · STATUS {liveTrades.status}
+          {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
+        </div>
+      )}
       {cfg.showSpeed && (
         /* Speed of Tape（spec D 节）：原厂页面正文抓取失败，按推断实现为滚动窗口
            笔/秒 力度条 + 四级活跃度（平静/活跃/急速/爆发），窗口与阈值走 token */
@@ -307,6 +314,7 @@ export function TapePanel({
         {liveActive && rows.length === 0 && (
           <div className="tape-empty md-typescale-body-small" role="status">
             NO REAL DATA — {liveTrades.status}
+            {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
           </div>
         )}
         {rows.map((r) => {
@@ -337,7 +345,9 @@ export function TapePanel({
               title={r.count > 1 ? `聚合 ${r.count} 笔原始打印` : undefined}
             >
               <span className="tape-size-bar" style={{ width: w }} aria-hidden="true" />
-              <span className="tape-time num md-typescale-label-small">{r.time}</span>
+              <span className="tape-time num md-typescale-label-small">
+                {formatTapeTime(r.time, r.eventTime, cfg.showMilliseconds)}
+              </span>
               <span className={`tape-price num ${buy ? 'value-up' : 'value-down'}`}>
                 {/* tickDirection（spec A 节）：相对上一笔的 +/− UpTick/DownTick，联动配色 */}
                 <span

@@ -27,6 +27,8 @@ export type SmartTapeConfig = {
   showNotional: boolean
   compactVolume: boolean
   rowHeight: number
+  /** 时间列是否保留毫秒（关闭时直接截断，不四舍五入）。 */
+  showMilliseconds: boolean
 }
 
 function readNum(v: unknown, fallback: number): number {
@@ -38,7 +40,6 @@ function readNum(v: unknown, fallback: number): number {
 function readBool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback
 }
-
 /** PanelInstance.config（松散 Record）→ SmartTapeConfig。缺失/非法字段回落 token 出厂默认。 */
 export function readTapeConfig(config: Record<string, unknown> | undefined): SmartTapeConfig {
   const c = config ?? {}
@@ -55,8 +56,26 @@ export function readTapeConfig(config: Record<string, unknown> | undefined): Sma
     compactVolume: readBool(c.compactVolume, T.minimizeVolumeValues),
     // 行高 <12px 会把行压塌成不可读细条，钳到 12 起
     rowHeight: rowHeight >= 12 ? rowHeight : T.rowHeightPx,
+    showMilliseconds: readBool(c.showMilliseconds, false),
   }
 }
+
+/**
+ * 格式化成交时间：显示毫秒时补齐到三位；关闭时只保留 HH:MM:SS。
+ * eventTime 仅用于补充上游没有在 time 中携带的毫秒，不推断日期或时区。
+ */
+export function formatTapeTime(time: string, eventTime: number | undefined, showMilliseconds: boolean): string {
+  const second = time.split('.')[0] ?? time
+  if (!showMilliseconds) return second
+  const fractional = time.match(/\.(\d{1,3})/)?.[1]
+  const millis = fractional
+    ? fractional.padEnd(3, '0')
+    : Number.isFinite(eventTime)
+      ? String(Math.abs(Math.trunc(eventTime!)) % 1000).padStart(3, '0')
+      : '000'
+  return `${second}.${millis}`
+}
+
 
 /* ---------- 聚合（Show Cumulative Ticks） ---------- */
 

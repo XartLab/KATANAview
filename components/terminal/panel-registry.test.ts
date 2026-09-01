@@ -8,7 +8,7 @@
 // issue #10 再补丁式追加 DEBUG/OFDEBUG（OrderflowDebugPanel，P0.5 §7 Debug Telemetry，
 // 新 PanelType 'orderflowdebug'）
 // ——不整体从当前代码派生，保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import {
@@ -245,6 +245,35 @@ describe('panel-registry completeness', () => {
 
       expect(element.props.executionGateway, type).toBe(executionGateway)
     }
+  })
+
+  it('injects Tape settings with the owning instance id', () => {
+    const onConfigChange = vi.fn()
+    const panel = {
+      id: 'tape-7',
+      type: 'tape',
+      containerId: 'container-1',
+      group: 'A',
+      config: { aggregate: false, showMilliseconds: true },
+    } as const
+    const ctx = {
+      quotes: [{ symbol: 'AAPL', price: 100 }],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: 'AAPL' },
+      onSelect: () => undefined,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    const element = renderPanel(panel, ctx, () => undefined, onConfigChange) as ReactElement<{
+      config?: Record<string, unknown>
+      onConfigChange?: (config: Record<string, unknown>) => void
+    }>
+
+    expect(element.props.config).toEqual(panel.config)
+    element.props.onConfigChange?.({ aggregate: true })
+    expect(onConfigChange).toHaveBeenCalledWith(panel.id, { aggregate: true })
   })
 
   it('injects the global selection callback into the concepts panel', () => {
