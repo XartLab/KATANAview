@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { fmtPrice } from '@/lib/market-data'
 import { formatFeedSourceLabel, getFeedStatus, subscribeFeedStatus, type FeedStatus } from '@/lib/kd-feed'
+import { getLiveQuoteSource } from '@/lib/live-source'
 import {
   formatBinanceLastUpdated,
   useBinanceL2,
@@ -20,6 +21,7 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
   const compactSymbol = symbol?.trim().toUpperCase().replace(/[-_/]/g, '') ?? ''
   const isAShare = /^\d{6}\.(SS|SZ|BJ)$/i.test(symbol?.trim() ?? '')
   const isBinance = l2.binanceSymbol !== null || (compactSymbol.endsWith('USDT') && quote.status === 'UNSUPPORTED')
+  const ashareSource = getLiveQuoteSource()
 
   useEffect(() => {
     return subscribeFeedStatus(setStatus)
@@ -29,7 +31,7 @@ export function SourceStatusBar({ caseId, symbol }: { caseId: string; symbol?: s
     <div className="kd-source-status" role="status" aria-label="数据源状态">
       <span className="kd-source-seg kd-source-mode">
         <md-icon aria-hidden="true">sensors</md-icon>
-        SOURCE {isBinance ? 'BINANCE USDS-M' : isAShare && status.mode === 'LIVE' ? 'A-SHARE LIVE' : formatFeedSourceLabel(status)}
+        SOURCE {isBinance ? 'BINANCE USDS-M' : isAShare ? `A-SHARE LIVE · ${(ashareSource ?? 'NO SOURCE').toUpperCase()} · ${status.quality}` : formatFeedSourceLabel(status)}
       </span>
       <span className="kd-source-sep" aria-hidden="true">·</span>
       <span className="kd-source-seg">CASE {caseId}</span>

@@ -15,7 +15,8 @@ import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
 import type { ChartEngineAdapter } from '@/lib/chart-engine'
 import { chartAdapters, createFallbackAdapter } from '@/lib/chart-adapters'
 import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
-import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
+import { getFeedStatus, subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
+import { aggregateRealtimeQuote, createRealtimeCandleState, type RealtimeCandleState } from '@/lib/realtime-candle'
 import { getIndicatorDefinition } from '@/lib/indicators/catalog'
 import { PanelShell } from './panel-shell'
 import { eventDirectionLabel, newsMarkerStyle } from './news-feed'
@@ -114,6 +115,7 @@ export function PriceChart({
   const containerRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<ChartEngineAdapter | null>(null)
   const lastCandleRef = useRef<Candle | null>(null)
+  const realtimeCandleStateRef = useRef<RealtimeCandleState>(createRealtimeCandleState())
   const candlesRef = useRef<Candle[]>([])
   const vrvpRef = useRef<VrvpPrimitive | null>(null)
   const [ready, setReady] = useState(false)
@@ -309,6 +311,7 @@ export function PriceChart({
     adapter.setCandles(candles)
     lastCandleRef.current = candles[candles.length - 1] ?? null
     candlesRef.current = candles
+    realtimeCandleStateRef.current = createRealtimeCandleState()
     cvdSeriesRef.current = [] // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
 
     if (adapter instanceof LightweightChartsAdapter) {
@@ -335,22 +338,30 @@ export function PriceChart({
   //    等下一次 bar 收盘——即效果 2 的 candles 数组变化——才重算，不逐 tick 全量重算）
   useEffect(() => {
     const adapter = adapterRef.current
-    if (!ready || !adapter || !lastCandleRef.current) return
-    const last = lastCandleRef.current
-    const updated: Candle = {
-      ...last,
-      high: Math.max(last.high, quote.price),
-      low: Math.min(last.low, quote.price),
-      close: quote.price,
-    }
+    if (!ready || !adapter || !lastCandleRef.current || candlesRef.current.length === 0) return
+    const previousCandles = candlesRef.current
+    const liveAshare = getFeedStatus().mode === 'LIVE' && /^\d{6}\.(SS|SZ|BJ)$/i.test(quote.symbol)
+    const volume = liveAshare && typeof quote.volume === 'number' && Number.isFinite(quote.volume)
+      ? quote.volume
+      : undefined
+    const result = aggregateRealtimeQuote(
+      previousCandles,
+      timeframe,
+      { price: quote.price, volume, time: Math.floor(Date.now() / 1000) },
+      realtimeCandleStateRef.current,
+    )
+    realtimeCandleStateRef.current = result.state
+    candlesRef.current = result.candles
+    const updated = result.candles[result.candles.length - 1]
     lastCandleRef.current = updated
-    adapter.updateLastCandle(updated)
-    if (candlesRef.current.length > 0) {
-      candlesRef.current = [...candlesRef.current.slice(0, -1), updated]
+    if (result.candles.length !== previousCandles.length) {
+      adapter.setCandles(result.candles)
+    } else {
+      adapter.updateLastCandle(updated)
     }
-    recomputeIndicators(candlesRef.current, false)
+    recomputeIndicators(result.candles, result.candles.length !== previousCandles.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.price, ready])
+  }, [quote.price, quote.volume, quote.symbol, ready, timeframe])
 
   const change = quote.price - quote.prevClose
   const pct = (change / quote.prevClose) * 100
@@ -404,6 +415,7 @@ export function PriceChart({
           <div><dt>最低</dt><dd className="value-down">{fmtPrice(quote.low)}</dd></div>
           <div><dt>昨收</dt><dd>{fmtPrice(quote.prevClose)}</dd></div>
           <div><dt>成交量</dt><dd>{fmtVolume(quote.volume)}</dd></div>
+          <div><dt>成交额</dt><dd>{quote.amount === undefined ? '—' : fmtVolume(quote.amount)}</dd></div>
         </dl>
       </div>
 

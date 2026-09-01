@@ -22,7 +22,7 @@ import {
   type DomLevel,
 } from '@/lib/orderflow-data'
 import { subscribeLane, fixtureNow, type DomFrame } from '@/lib/kd-feed'
-import { getLiveQuote, isLivePolling } from '@/lib/live-source'
+import { getLiveQuote, getLiveQuoteSource, isLivePolling } from '@/lib/live-source'
 import {
   buildLiveDomRows,
   isAShareSymbol,
@@ -465,6 +465,7 @@ export function OrderBookPanel({
     if (!liveBook) return null
     return [...liveBook.askRows].reverse().concat(liveBook.bidRows)
   }, [liveBook])
+  const renderedLiveRows = liveRows ?? []
 
   const liveMaxBidLots = liveBook ? Math.max(1, ...liveBook.bidRows.map((r) => r.lots)) : 1
   const liveMaxAskLots = liveBook ? Math.max(1, ...liveBook.askRows.map((r) => r.lots)) : 1
@@ -537,9 +538,9 @@ export function OrderBookPanel({
         <div
           className={`dom-fixture-badge dom-live-badge${liveDataStatus === 'STALE' ? ' is-stale' : ' is-live'}`}
           role="status"
-          aria-label={`数据源状态：${liveDataStatus === 'LIVE' ? 'LIVE 实盘真买五卖五' : 'STALE 数据陈旧'}`}
+          aria-label={`数据源状态：${liveDataStatus === 'LIVE' ? `LIVE ${getLiveQuoteSource()?.toUpperCase() ?? 'A-SHARE'} 真买五卖五` : 'STALE 数据陈旧'}`}
         >
-          {liveDataStatus === 'LIVE' ? 'LIVE · TDX 真买五卖五' : 'STALE'}
+          {liveDataStatus === 'LIVE' ? `LIVE · ${getLiveQuoteSource()?.toUpperCase() ?? 'A-SHARE'} 真买五卖五` : 'STALE'}
         </div>
       ) : (
         <div className="dom-fixture-badge" role="status" aria-label="数据源状态：FIXTURE PLAYBACK">
@@ -562,7 +563,7 @@ export function OrderBookPanel({
         pendingConfirm={pendingConfirm}
       />
 
-      {liveActive && liveRows ? (
+      {liveActive ? (
         <>
           {/* 实盘态显式定价列标题——只有 价格/挂单手数 两列，不含 fixture 专属的
               变化/今日量/分布/排队(模拟)/我的挂单/盈亏（这些字段 TDX 五档快照不提供，
@@ -580,8 +581,13 @@ export function OrderBookPanel({
             ref={ladderRef}
             onContextMenu={openContextMenu}
           >
-            {liveRows.map((r, idx) => {
-              const prevRow = liveRows[idx - 1]
+            {renderedLiveRows.length === 0 && (
+              <div className="dom-live-empty md-typescale-body-medium" role="status">
+                NO REAL DATA — {liveDataStatus ?? 'STALE'}
+              </div>
+            )}
+            {renderedLiveRows.map((r, idx) => {
+              const prevRow = renderedLiveRows[idx - 1]
               const showSpread = prevRow?.side === 'ask' && r.side === 'bid'
               const priceKey = livePriceKey(r.price, decimals)
               const barW = `${Math.min(100, (r.lots / (r.side === 'ask' ? liveMaxAskLots : liveMaxBidLots)) * 100).toFixed(1)}%`

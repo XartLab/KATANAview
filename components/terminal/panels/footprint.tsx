@@ -5,6 +5,7 @@ import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { DARK_REFERENCE_FOOTPRINT_BASE_OPTIONS, type FootprintSeriesPartialOptions } from 'lightweight-orderflow-charts'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genFootprintBars, inferTick, type FootprintBar } from '@/lib/orderflow-data'
+import { aggregateTradesToFootprintBars, useOrderflowTrades } from '@/lib/orderflow-live'
 import { subscribeLane, type FootprintFrame } from '@/lib/kd-feed'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
@@ -198,6 +199,8 @@ export function FootprintPanel({
   const [show, setShow] = useState<FootprintShow>({ sell: true, buy: true, poc: true })
   const showRef = useRef(show)
   showRef.current = show
+  const liveTrades = useOrderflowTrades(quote.symbol)
+  const realOrderflow = liveTrades.source !== null
 
   // 模式化设置（issue #13）：mode/POC/边框/失衡阈值，随 PanelInstance.config 持久化
   const settings = readFootprintSettings(config, tickRef.current)
@@ -302,18 +305,25 @@ export function FootprintPanel({
     }
   }, [])
 
-  // 2) 标的变化 → 用确定性首帧填充可视区间（SSR-safe 初始渲染）
+  // 2) 标的变化 → fixture 仅用于非实盘标的；真实逐笔为空时保持空图。
   useEffect(() => {
     if (!ready || !seriesRef.current || !chartRef.current) return
-    const tick = inferTick(quote.prevClose)
+    const tick = inferTick(quote.price)
     tickRef.current = tick
     const theme = readTheme()
     seriesRef.current.applyOptions(
       footprintOptions(theme, tick, showRef.current, settingsRef.current) as unknown as CustomSeriesOptions,
     )
 
-    // 锚定到当前实时价（而非昨收），保证后续实时推进与历史序列衔接；
-    // BAR_COUNT 覆盖的根数足够填满可视区间，避免大片黑屏
+    if (realOrderflow) {
+      barsRef.current = []
+      seriesRef.current.setData([])
+      setStats(null)
+      setBarCount(0)
+      setSeqRange(null)
+      return
+    }
+
     const bars = genFootprintBars(quote.symbol, quote.price, tick, BAR_COUNT)
     barsRef.current = bars
     seriesRef.current.setData(
@@ -324,11 +334,11 @@ export function FootprintPanel({
     setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
     setBarCount(bars.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose])
+  }, [ready, quote.symbol, quote.prevClose, quote.price, realOrderflow])
 
-  // 3) 订阅 kd-feed 'footprint' lane：单一主时钟推进当前 bar，跨分钟滚动开新 bar
+  // 3) 订阅 kd-feed 'footprint' lane：仅非实盘标的使用 fixture/replay
   useEffect(() => {
-    if (!ready) return
+    if (!ready || realOrderflow) return
     const unsub = subscribeLane(quote.symbol, 'footprint', (frame, seq) => {
       const f = frame as FootprintFrame
       if (!seriesRef.current || !chartRef.current || f.bars.length === 0) return
@@ -348,7 +358,25 @@ export function FootprintPanel({
     })
     return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, barCount])
+  }, [ready, quote.symbol, barCount, realOrderflow])
+  // 4) 实盘逐笔 → 1 分钟足迹；空数据保持空状态，不生成 fixture bars
+  useEffect(() => {
+    if (!ready || !realOrderflow || !seriesRef.current || !chartRef.current) return
+    const tick = inferTick(quote.price)
+    tickRef.current = tick
+    const bars = aggregateTradesToFootprintBars(liveTrades.trades, tick, Date.now(), BAR_COUNT)
+    barsRef.current = bars
+    seriesRef.current.setData(bars.map((b) => ({ ...b, time: b.time as UTCTimestamp })))
+    if (bars.length > 0) {
+      focusLatestBars(chartRef.current, bars.length)
+      const last = bars[bars.length - 1]
+      setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+      setBarCount(bars.length)
+    } else {
+      setStats(null)
+      setBarCount(0)
+    }
+  }, [ready, realOrderflow, quote.price, liveTrades.trades])
   useEffect(() => {
     if (!ready || !seriesRef.current) return
     seriesRef.current.applyOptions(
@@ -503,7 +531,9 @@ export function FootprintPanel({
           }}
           aria-hidden="true"
         >
-          FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成
+          {realOrderflow
+            ? `${liveTrades.trades.length === 0 ? 'NO REAL DATA' : `${liveTrades.status} · REAL ${liveTrades.source ?? ''}`} · 1m`
+            : 'FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成'}
           {seqRange && ` · seq ${seqRange.from}–${seqRange.to}`}
         </div>
         <div

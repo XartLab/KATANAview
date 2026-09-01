@@ -9,9 +9,12 @@ export type Quote = {
   open: number
   high: number
   low: number
+  /** 累计成交量；真实 A 股行情源与行情快照均提供，演示行情为合成值 */
   volume: number
+  /** 累计成交额（元）；仅真实 A 股行情源提供 */
+  amount?: number
   /** 市场宇宙标签，用于工作区模板按品种过滤自选股/命令行搜索 */
-  universe?: 'us' | 'hk' | 'cn' | 'crypto'
+  universe?: 'us' | 'hk' | 'cn' | 'crypto' | 'us_futures'
 }
 
 export type IndexQuote = {
@@ -76,12 +79,13 @@ export const INITIAL_QUOTES: Quote[] = [
   { symbol: '002594.SZ', name: '比亚迪', market: 'SZSE', price: 268.5, prevClose: 265.1, open: 265.8, high: 271.2, low: 264.9, volume: 24_600_000, universe: 'cn' },
   { symbol: '000858.SZ', name: '五粮液', market: 'SZSE', price: 142.6, prevClose: 140.9, open: 141.2, high: 143.8, low: 140.7, volume: 19_800_000, universe: 'cn' },
   { symbol: '601012.SS', name: '隆基绿能', market: 'SSE', price: 18.72, prevClose: 18.4, open: 18.45, high: 19.05, low: 18.38, volume: 88_700_000, universe: 'cn' },
+  { symbol: '830799.BJ', name: '北交所 830799', market: 'BSE', price: 10.0, prevClose: 10.0, open: 10.0, high: 10.0, low: 10.0, volume: 0, universe: 'cn' },
 ]
 
-/** A股实盘宇宙：ALL_QUOTES 里所有沪深标的（.SS/.SZ），/api/aquote 走新浪实时。
+/** A股实盘宇宙：ALL_QUOTES 里的沪深北标的，/api/aquote 走 TDX → 新浪。
  *  用户给代码清单后，把对应 Quote 加进 INITIAL_QUOTES 即自动并入本宇宙。 */
 export const A_SHARE_LIVE_UNIVERSE: string[] = INITIAL_QUOTES.filter((q) =>
-  /\.(SS|SZ|BJ)$/.test(q.symbol),
+  /\.(SS|SZ|BJ)$/i.test(q.symbol),
 ).map((q) => q.symbol)
 
 /* ---------- Crypto 永续合约 ---------- */

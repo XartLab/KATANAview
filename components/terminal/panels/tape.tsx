@@ -304,6 +304,11 @@ export function TapePanel({
           } as React.CSSProperties
         }
       >
+        {liveActive && rows.length === 0 && (
+          <div className="tape-empty md-typescale-body-small" role="status">
+            NO REAL DATA — {liveTrades.status}
+          </div>
+        )}
         {rows.map((r) => {
           const buy = r.side === 'buy'
           // 实盘真分笔中性方向（TDX direction=0，无法判定主动方）：side 已按 tape-live.ts

@@ -22,6 +22,7 @@ import {
   tickPrediction,
   type PredictionMarket,
 } from '@/lib/terminal-data'
+import { setFeedLiveMode } from '@/lib/kd-feed'
 import { applyTheme, type ThemeId } from '@/components/theme-selector'
 import { CommandBar } from './command-bar'
 import { TickerTape } from './ticker-tape'
@@ -293,7 +294,6 @@ export function Terminal() {
   // 实盘轮询开关：开 = 订阅新浪快照真价并覆盖报价板对应标的；关 = 摘源回 fixture。
   const toggleLive = useCallback((on: boolean) => {
     if (on) {
-      if (isLivePolling()) return
       liveSymbolsRef.current = new Set(A_SHARE_LIVE_UNIVERSE)
       startLivePoll(A_SHARE_LIVE_UNIVERSE, {
         onUpdate: ({ quotes: live }) => {
@@ -311,11 +311,14 @@ export function Terminal() {
                 high: lq.high || q.high,
                 low: lq.low || q.low,
                 volume: lq.volume || q.volume,
+                amount: lq.amount ?? q.amount,
               }
             }),
           )
         },
       })
+      // 启动请求后再置为 STALE，等待第一批真实快照时不暴露 fixture。
+      setFeedLiveMode(true, 'STALE')
     } else {
       stopLivePoll()
       liveSymbolsRef.current = new Set()
@@ -579,7 +582,7 @@ export function Terminal() {
       if (cmd === 'LIVE' || cmd === 'ALIVE' || cmd === '实盘') {
         toggleLive(true)
         setStatus(
-          `实盘数据源已开启（新浪 A股快照）：${A_SHARE_LIVE_UNIVERSE.length} 只沪深标的实时报价，盘中 3s 刷新 · tape/footprint/DOM 仍为 FIXTURE（诚实标注，非伪造）`,
+          `实盘数据源已开启（TDX → 新浪 A股快照）：${A_SHARE_LIVE_UNIVERSE.length} 只沪深北标的；TAPE/FOOTPRINT 读取 /api/atrade，DOM 读取真实五档，无数据显示 NO REAL DATA`,
         )
         return
       }
