@@ -599,6 +599,19 @@
   flex-shrink: 0;
 }
 
+.panel-header-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.panel-header-tabs {
+  width: 100%;
+  min-width: 0;
+}
+
 .panel-drag-handle {
   cursor: grab;
   user-select: none;
