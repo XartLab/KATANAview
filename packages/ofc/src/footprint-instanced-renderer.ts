@@ -207,7 +207,6 @@ export class FootprintInstancedRenderer {
     return this.lastGpuTimeMs
   }
 
-
   render(
     cells: readonly InstancedFootprintCell[],
     width: number,
