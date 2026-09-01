@@ -21,7 +21,7 @@ import {
   YAxis,
 } from 'recharts'
 import { fmtPrice, type Quote } from '@/lib/market-data'
-import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, fetchVbtBacktest, formatVbtSourceLabel, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import {
   generateVbtBacktest,
   type VbtBacktest,
@@ -172,7 +172,7 @@ export function VbtTearsheetPanel({
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
+            {formatVbtSourceLabel(source, dataSource)}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
@@ -420,7 +420,7 @@ export const VBT_TEARSHEET_SPEC: PanelSpec<'vbtstats'> = {
     h: 14,
     minW: 4,
     minH: 10,
-    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'FIXTURE' },
   },
   commands: ['VBT'],
   quoteBound: true,

@@ -55,6 +55,7 @@ export function CommandBar({
   onSetSurface,
   deskName,
   caseId,
+  symbol,
   currentTheme,
   onThemeChange,
 }: {
@@ -67,6 +68,8 @@ export function CommandBar({
   onSetSurface: (s: 'desk' | 'lab') => void
   deskName: string
   caseId: string
+  /** 当前主组品种，供 SourceStatusBar 与 L2 heatmap 复用同一 Binance store */
+  symbol?: string
   currentTheme: ThemeId
   onThemeChange: (theme: ThemeId) => void
 }) {
@@ -257,7 +260,7 @@ export function CommandBar({
         >
           <md-icon>restart_alt</md-icon>
         </md-icon-button>
-        <SourceStatusBar caseId={caseId} />
+        <SourceStatusBar caseId={caseId} symbol={symbol} />
         <time className="clock md-typescale-label-large" aria-label="当前时间">
           {clock}
         </time>

@@ -51,6 +51,15 @@ const status: FeedStatus = {
   replay: false,
   playing: true,
 }
+/** Honest shell-level provenance: LIVE currently covers quotes only; kd-feed lanes remain fixture. */
+export function formatFeedSourceLabel(feed: Pick<FeedStatus, 'mode' | 'quality'>): string {
+  if (feed.mode === 'REPLAY') return 'REPLAY · SYNTHETIC FIXTURE'
+  if (feed.mode === 'LIVE') {
+    const quoteState = feed.quality === 'LIVE' ? 'LIVE' : 'STALE'
+    return `PARTIAL · QUOTE ${quoteState} / FIXTURE LANES`
+  }
+  return 'SYNTHETIC FIXTURE'
+}
 
 const statusSubs = new Set<(s: FeedStatus) => void>()
 const laneSubs = new Map<LaneKey, Set<LaneCb>>()

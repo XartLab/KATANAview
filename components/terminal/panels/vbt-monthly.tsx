@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { type Quote } from '@/lib/market-data'
-import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, fetchVbtBacktest, formatVbtSourceLabel, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtMonthly, type VbtMonthlyRow } from '@/lib/vbt-data'
 import { PanelShell } from '../panel-shell'
 import styles from './vbt-monthly.module.css'
@@ -103,7 +103,7 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
+            {formatVbtSourceLabel(source, dataSource)}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
@@ -164,7 +164,7 @@ export const VBT_MONTHLY_SPEC: PanelSpec<'vbtmonthly'> = {
     h: 10,
     minW: 4,
     minH: 7,
-    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'FIXTURE' },
   },
   commands: ['MRET'],
   quoteBound: true,

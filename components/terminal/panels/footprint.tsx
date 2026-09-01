@@ -5,6 +5,7 @@ import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genFootprintBars, inferTick, type FootprintBar } from '@/lib/orderflow-data'
 import { subscribeLane, type FootprintFrame } from '@/lib/kd-feed'
+import { aggregateTradesToFootprintBars, useOrderflowTrades } from '@/lib/orderflow-live'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -148,6 +149,8 @@ export function FootprintPanel({
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
 }) {
+  const liveTrades = useOrderflowTrades(quote.symbol)
+  const realOrderflow = liveTrades.source !== null
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   // 自定义系列 API：setData/update/applyOptions 与内置系列一致
@@ -267,7 +270,7 @@ export function FootprintPanel({
 
   // 2) 标的变化 → 用确定性首帧填充可视区间（SSR-safe 初始渲染）
   useEffect(() => {
-    if (!ready || !seriesRef.current || !chartRef.current) return
+    if (!ready || !seriesRef.current || !chartRef.current || realOrderflow) return
     const tick = inferTick(quote.prevClose)
     tickRef.current = tick
     const theme = readTheme()
@@ -290,11 +293,11 @@ export function FootprintPanel({
     setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
     setBarCount(bars.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose])
+  }, [ready, quote.symbol, quote.prevClose, realOrderflow])
 
   // 3) 订阅 kd-feed 'footprint' lane：单一主时钟推进当前 bar，跨分钟滚动开新 bar
   useEffect(() => {
-    if (!ready) return
+    if (!ready || realOrderflow) return
     const unsub = subscribeLane(quote.symbol, 'footprint', (frame, seq) => {
       const f = frame as FootprintFrame
       if (!seriesRef.current || !chartRef.current || f.bars.length === 0) return
@@ -317,7 +320,29 @@ export function FootprintPanel({
     })
     return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, barCount])
+  }, [ready, quote.symbol, barCount, realOrderflow])
+  // Real provider path: derive bars solely from validated source trades.
+  // No source rows means an empty chart, never generated footprint bars.
+  useEffect(() => {
+    if (!ready || !realOrderflow || !seriesRef.current || !chartRef.current) return
+    const tick = inferTick(quote.price)
+    tickRef.current = tick
+    const bars = aggregateTradesToFootprintBars(liveTrades.trades, tick, Date.now(), BAR_COUNT)
+    barsRef.current = bars
+    seriesRef.current.setData(bars.map((bar) => ({ ...bar, time: bar.time as UTCTimestamp })))
+    setBarCount(bars.length)
+    setSeqRange(null)
+    const last = bars[bars.length - 1]
+    if (!last) {
+      setStats(null)
+      return
+    }
+    setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
+    chartRef.current.timeScale().setVisibleLogicalRange({
+      from: Math.max(0, bars.length - VISIBLE_BARS),
+      to: bars.length + 0.5,
+    })
+  }, [ready, realOrderflow, liveTrades.trades, quote.price])
 
   // 图例开关 / 模式设置变化 → 重新应用系列样式（隐藏侧渲染为全透明；
   // mode/POC/边框/失衡阈值改动 ≤200ms 内生效，对齐 spec 验收标准 4——
@@ -368,6 +393,7 @@ export function FootprintPanel({
 
   const deltaUp = (stats?.delta ?? 0) >= 0
   const insufficientData = barCount > 0 && barCount < MIN_BARS_FOR_FULL_RENDER
+  const noRealData = realOrderflow && liveTrades.trades.length === 0
   const modeLabel =
     FOOTPRINT_FIELD_SPECS[0].options?.find((o) => o.value === settings.mode)?.label ?? settings.mode
 
@@ -380,6 +406,15 @@ export function FootprintPanel({
       bodyClassName="footprint-body"
       headerExtra={
         <>
+          {realOrderflow && (
+            <span
+              className={`footprint-source-tag is-${liveTrades.status.toLowerCase()} md-typescale-label-small`}
+              role="status"
+              title={liveTrades.error?.message}
+            >
+              {liveTrades.status}
+            </span>
+          )}
           <button
             ref={settingsBtnRef}
             type="button"
@@ -476,8 +511,9 @@ export function FootprintPanel({
           }}
           aria-hidden="true"
         >
-          FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成
-          {seqRange && ` · seq ${seqRange.from}–${seqRange.to}`}
+          {realOrderflow
+            ? `${liveTrades.status} FOOTPRINT · REAL ${liveTrades.source ?? ''}`
+            : `FIXTURE FOOTPRINT · 1m — 由 TradeFrame 回放序列生成${seqRange ? ` · seq ${seqRange.from}–${seqRange.to}` : ''}`}
         </div>
         <div
           ref={containerRef}
@@ -486,7 +522,7 @@ export function FootprintPanel({
           aria-label={`${quote.name} 1分钟足迹图（买卖量阶梯）— Shift+K 或滚轮切换模式`}
           tabIndex={0}
         />
-        {insufficientData && (
+        {(insufficientData || noRealData) && (
           <div
             className="footprint-partial-data md-typescale-body-medium"
             style={{
@@ -503,7 +539,7 @@ export function FootprintPanel({
             }}
             role="status"
           >
-            PARTIAL DATA — 需要成交聚合帧才能渲染完整足迹。当前源仅提供 K 线 + 逐笔。
+            {noRealData ? `NO REAL DATA — ${liveTrades.status}${liveTrades.error ? ` · ${liveTrades.error.message}` : ''}` : 'PARTIAL DATA — 需要成交聚合帧才能渲染完整足迹。当前源仅提供 K 线 + 逐笔。'}
           </div>
         )}
       </div>

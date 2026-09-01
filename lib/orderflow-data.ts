@@ -10,6 +10,8 @@ export type TradePrint = {
   price: number
   size: number
   side: 'buy' | 'sell' // 主动方向：buy = 打在卖一(主动买)，sell = 打在买一(主动卖)
+  /** 原始提供方方向；0 表示 provider 无法判定主动方。 */
+  direction?: -1 | 0 | 1
 }
 
 function hashSeed(str: string): number {

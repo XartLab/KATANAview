@@ -19,6 +19,7 @@ import {
   type PanelContext,
   type PanelType,
 } from './panel-registry'
+import { panelSourceLabel } from '@/lib/panel-spec'
 
 // 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference），
 // + issue #16 追加的 POS/ORDERS（PositionsOrders 面板新增命令别名）
@@ -122,7 +123,16 @@ describe('panel-registry completeness', () => {
       expect(['HOT', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
       expect(['kd-feed', 'query', 'worker-job', 'local']).toContain(spec.meta.lane.transport)
       expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE']).toContain(spec.meta.lane.mode)
+      if (['vbtstats', 'vbtsweep', 'vbtmonthly', 'vbtmaemfe'].includes(spec.type)) {
+        expect(spec.meta.lane.mode, `${spec.type} fixture fallback must not claim LIVE`).toBe('FIXTURE')
+      }
     }
+  })
+  it('renders fixture lane provenance as SYNTHETIC FIXTURE instead of LIVE', () => {
+    expect(panelSourceLabel('FIXTURE')).toBe('SYNTHETIC FIXTURE')
+    expect(panelSourceLabel('FIXTURE')).not.toBe('LIVE')
+    expect(panelSourceLabel('LIVE')).toBe('LIVE')
+    expect(panelSourceLabel('PARTIAL')).toBe('PARTIAL')
   })
 
   // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx

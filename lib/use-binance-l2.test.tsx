@@ -9,6 +9,7 @@ import {
   type BinanceL2State,
   useBinanceL2,
 } from './use-binance-l2'
+import { setFeedLiveMode } from './kd-feed'
 import { SourceStatusBar } from '@/components/terminal/source-status-bar'
 
 const reactGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -228,5 +229,19 @@ describe('SourceStatusBar Binance badge', () => {
     expect(container.textContent).toContain('REAL L2 UNSUPPORTED')
     expect(container.textContent).toContain('PRICE —')
     expect(container.textContent).not.toContain('SYNTHETIC FIXTURE')
+  })
+})
+ 
+describe('SourceStatusBar A-share provenance', () => {
+  it('shows live A-share quote scope separately from fixture kd-feed lanes', async () => {
+    setFeedLiveMode(true, 'LIVE')
+    try {
+      await act(async () => root.render(<SourceStatusBar caseId="cn" symbol="600519.SS" />))
+      expect(container.textContent).toContain('SOURCE A-SHARE LIVE')
+      expect(container.textContent).toContain('LANES PARTIAL · QUOTE LIVE / FIXTURE LANES')
+      expect(container.textContent).not.toContain('SYNTHETIC FIXTURE')
+    } finally {
+      setFeedLiveMode(false, 'FIXTURE')
+    }
   })
 })

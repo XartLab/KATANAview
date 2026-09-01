@@ -1,6 +1,6 @@
 // A股逐笔成交代理：转发 tdxcli-rs serve 的 /trade（真分笔，direction 买卖向）。
 // GET /api/atrade?symbol=600519.SS → { ticks: TdxTick[], symbol, source: 'tdx' }
-// tape 面板在实盘态消费本路由；serve 不可达返回空 ticks（面板回落 fixture）。
+// 上游不可达时保留错误响应；客户端必须展示 ERROR/STALE，不得回落为 fixture 实时数据。
 
 import { fetchTdxTrades } from '@/lib/tdx-serve'
 

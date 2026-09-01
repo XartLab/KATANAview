@@ -19,14 +19,18 @@
  * alpha/强度。色阶表示相对挂单密度，不构成方向性预测（见 docs/ux/atas-capture/
  * heatmap-depthmap.md saturationMeaning）。
  *
- * Real L2 data via useBinanceL2 when available; otherwise uses simulated
- * data from orderflow-data seeded first-frame + kd-feed 'liquidity' lane.
+ * Real L2 data via useBinanceL2. A supported Binance symbol never falls
+ * back to simulated data after a connection failure; synthetic fixture data
+ * remains explicit for non-Binance/demo symbols only.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
-import { useBinanceL2 } from '@/lib/use-binance-l2'
+import {
+  formatBinanceLastUpdated,
+  useBinanceL2,
+} from '@/lib/use-binance-l2'
 import { seedOrderBook } from '@/lib/orderflow-data'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
@@ -236,7 +240,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
   const liveL2 = useBinanceL2(quote.symbol, 20)
-  const isLive = !!liveL2?.live
+  const isBinance = liveL2.binanceSymbol !== null
+  const isLive = liveL2.status === 'LIVE'
 
   const cfg = readLhmConfig(config)
   const cfgRef = useRef(cfg)
@@ -317,17 +322,18 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
     }
   }, [cfg.capacity])
-
-  // Seed initial column immediately so the canvas isn't empty before the first lane frame.
-  // seededSymbolRef 守卫：只在换标的/空 buffer 时播种——quote.price 每 tick 都变，
-  // 不能让它触发整段历史重置（ring buffer 的历史就是本面板的存在意义）。
+  // Seed only explicitly synthetic/non-Binance symbols. A recognized Binance
+  // symbol stays empty until a real payload arrives, including after failures.
   const seededSymbolRef = useRef<string | null>(null)
   useEffect(() => {
-    if (isLive) return
     const buf = ensureBuffer()
     if (seededSymbolRef.current === quote.symbol && buf.size > 0) return
     seededSymbolRef.current = quote.symbol
     buf.clear()
+    if (isBinance) {
+      setStats((s) => ({ ...s, bidVol: 0, askVol: 0, cols: buf.size, cap: buf.capacity }))
+      return
+    }
     const seeded = seedOrderBook(quote.symbol, quote.price, 30)
     const col = buf.push(Date.now(), quote.price)
     for (const [p, q] of seeded.bids) addLevel(col, p, q, 0)
@@ -337,12 +343,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     gpuNewestRef.current = col
     setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.symbol, isLive, quote.price])
+  }, [quote.symbol, isBinance, quote.price])
 
-  // Live crypto path: Binance L2 pushes its own snapshots — sample into a column
-  // whenever a fresh snapshot arrives (unrelated to kd-feed's playback clock).
+  // Live crypto path: Binance L2 pushes its own snapshots — sample into a
+  // column whenever a fresh valid snapshot arrives.
   useEffect(() => {
-    if (!isLive || !liveL2?.bids || liveL2.bids.length === 0) return
+    if (!isLive) return
     const tick = tickRef.current
     const price = priceRef.current
     const buf = ensureBuffer()
@@ -356,10 +362,10 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLive, liveL2])
 
-  // Fixture path: subscribe to kd-feed 'liquidity' lane — single master clock drives
-  // every column push, no panel-owned setInterval.
+  // Fixture path: subscribe to kd-feed only for non-Binance symbols. A real
+  // Binance stream in EMPTY/STALE/ERROR never gets synthetic replacement data.
   useEffect(() => {
-    if (isLive) return
+    if (isBinance) return
     const unsub = subscribeLane(quote.symbol, 'liquidity', (frame) => {
       const f = frame as LiquidityFrame
       const buf = ensureBuffer()
@@ -377,7 +383,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     })
     return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLive, quote.symbol])
+  }, [isBinance, quote.symbol])
 
   // Header replay clock tag: feed seq / mode for the SIM · FIXTURE badge
   useEffect(() => {
@@ -635,14 +641,33 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       onClose={onClose}
       headerExtra={
         <>
-          {isLive
-            ? <span className="live-badge md-typescale-label-small">LIVE</span>
-            : <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>}
-          {!isLive && (
-            <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-              seq {feedStatus?.seq ?? elapsedTicks}
-            </span>
-          )}
+          {isBinance
+            ? (
+              <>
+                <span className={`live-badge md-typescale-label-small${isLive ? '' : ' is-stale'}`}>
+                  {liveL2.status}
+                </span>
+                <span
+                  className="md-typescale-label-small"
+                  title={liveL2.error ?? '公共只读 Binance USDS-M Futures L2'}
+                >
+                  BINANCE USDS-M
+                </span>
+                <span className="md-typescale-label-small" title={liveL2.reason}>
+                  LAST UPDATED {formatBinanceLastUpdated(liveL2.lastUpdated)}
+                </span>
+                <span className="md-typescale-label-small">REAL L2</span>
+              </>
+            )
+            : (
+              <>
+                <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>
+                <span className="md-typescale-label-small">SYNTHETIC FIXTURE</span>
+                <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+                  seq {feedStatus?.seq ?? elapsedTicks}
+                </span>
+              </>
+            )}
           {/* ring buffer debug stat（issue #14 AC：列数封顶可证）——恒 ≤ 上限 */}
           <span
             className="md-typescale-label-small lhm-ring-debug"

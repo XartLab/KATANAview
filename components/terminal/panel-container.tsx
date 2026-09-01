@@ -18,6 +18,7 @@ import {
 } from './panel-registry'
 import type { ContainerState } from './panel-container-state'
 import { cycleGroup, resolveInstanceSymbol } from './link-groups'
+import { panelSourceLabel } from '@/lib/panel-spec'
 
 // 联动组色点标签（issue #7 面板头部 UI）：ATAS 式 🔴A 🔵B 🟢C 🟡D，独立面板灰点。
 // 颜色走 CSS 变量（app/globals.css --link-group-a/b/c/d/independent），不同主题各自取色，
@@ -248,8 +249,12 @@ export function PanelContainer({
         <ErrorBoundary label={activeMeta.label}>
           {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
         </ErrorBoundary>
-        <span className="kd-lane-badge num" aria-hidden="true">
-          {activeMeta.lane.tier} · {activeMeta.lane.transport} · {activeMeta.lane.mode}
+        <span
+          className="kd-lane-badge num"
+          role="status"
+          aria-label={`面板数据通路：${activeMeta.lane.tier} · ${activeMeta.lane.transport} · ${panelSourceLabel(activeMeta.lane.mode)}`}
+        >
+          LANE {activeMeta.lane.tier} · {activeMeta.lane.transport} · {panelSourceLabel(activeMeta.lane.mode)}
         </span>
       </div>
     </div>
