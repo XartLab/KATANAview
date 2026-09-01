@@ -557,26 +557,22 @@ export function OrderBookPanel({
       {/* 数据源徽章常驻不可关闭：真实行情必须始终显示 Binance/A 股来源与状态，
           演示品种才显示 FIXTURE PLAYBACK。 */}
       {isBinanceCrypto ? (
-        <div
+        <TerminalStatus
+          status={cryptoL2StatusLabel}
+          label={`BINANCE USDS-M · ${cryptoL2StatusLabel}`}
+          detail={binanceL2.reason}
           className={`dom-fixture-badge dom-live-badge${cryptoL2Live ? ' is-live' : ' is-stale'}`}
-          role="status"
-          aria-label={`数据源状态：BINANCE USDS-M ${cryptoL2StatusLabel}（${binanceL2.reason}）${binanceL2.error ? `：${binanceL2.error}` : ''}`}
           title={binanceL2.error ?? binanceL2.reason}
-        >
-          BINANCE USDS-M · {cryptoL2StatusLabel}
-        </div>
+        />
       ) : liveDataStatus ? (
-        <div
+        <TerminalStatus
+          status={liveDataStatus}
+          label={liveDataStatus === 'LIVE' ? `LIVE · ${getLiveQuoteSource()?.toUpperCase() ?? 'A-SHARE'} 真买五卖五` : 'STALE'}
+          detail={liveDataStatus === 'LIVE' ? undefined : '数据陈旧'}
           className={`dom-fixture-badge dom-live-badge${liveDataStatus === 'STALE' ? ' is-stale' : ' is-live'}`}
-          role="status"
-          aria-label={`数据源状态：${liveDataStatus === 'LIVE' ? `LIVE ${getLiveQuoteSource()?.toUpperCase() ?? 'A-SHARE'} 真买五卖五` : 'STALE 数据陈旧'}`}
-        >
-          {liveDataStatus === 'LIVE' ? `LIVE · ${getLiveQuoteSource()?.toUpperCase() ?? 'A-SHARE'} 真买五卖五` : 'STALE'}
-        </div>
+        />
       ) : (
-        <div className="dom-fixture-badge" role="status" aria-label="数据源状态：FIXTURE PLAYBACK">
-          FIXTURE PLAYBACK
-        </div>
+        <TerminalStatus status="FIXTURE" label="FIXTURE PLAYBACK" className="dom-fixture-badge" />
       )}
 
       <DomToolbar
@@ -1277,3 +1273,4 @@ export const ORDER_BOOK_SPEC: PanelSpec<'orderbook'> = {
   // （变长列表 + 拖拽顺序），这里的 schema 只覆盖 General tab 三项标量设置。
   settings: DOM_GENERAL_SETTINGS,
 }
+import { TerminalStatus } from '../terminal-status'
