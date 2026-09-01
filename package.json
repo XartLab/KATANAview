@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.7.0",
     "@ixjb94/indicators": "1.2.6",
     "@katana/ofc": "workspace:*",
     "@katana/terminal": "workspace:*",
