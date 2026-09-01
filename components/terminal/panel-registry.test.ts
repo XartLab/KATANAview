@@ -111,8 +111,8 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 43 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(43)
+  it('has exactly 44 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(44)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
