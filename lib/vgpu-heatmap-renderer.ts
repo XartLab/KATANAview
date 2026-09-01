@@ -150,16 +150,30 @@ export class VgpuHeatmapRenderer {
   private computePipeline: Compute | null = null
   private rawLevels: StorageBuffer | null = null
   private levels: StorageBuffer | null = null
+  private gpuTimer: Timer | null = null
+  private gpuTimerSpan: TimerSpan | null = null
+  private unsubscribeGpuTimer: (() => void) | null = null
   private packed = new Float32Array(MAX_CELLS * 4)
   private attachedCanvas: HTMLCanvasElement | null = null
   private uploadedVersion = -1
+  private lastCpuTimeMs = 0
+  private lastGpuTimeMs: number | null = null
+  private lastObjectCount = 0
+  private droppedFrames = 0
+  private readonly rendererId = `vgpu-heatmap-${Math.random().toString(36).slice(2, 9)}`
+  private readonly fpsEstimator = new FpsEstimator()
 
   async attach(canvas: HTMLCanvasElement): Promise<boolean> {
     if (this.target) return true
     if (!('gpu' in navigator)) return false
     try {
-      this.gpu = await init()
-      this.target = surface(this.gpu, canvas, { dpr: [1, 2], autoResize: true })
+      // Timestamp queries are optional: keep rendering on WebGPU-only devices, while
+      // requesting the feature up front when the adapter advertises it.
+      try {
+        this.gpu = await init({ requiredFeatures: ['timestamp-query'] })
+      } catch {
+        this.gpu = await init()
+      }
       this.levels = storage(this.gpu, this.packed.byteLength, 'read')
       this.initializePackedSlots()
       this.pipeline = draw(this.gpu, {
@@ -171,6 +185,23 @@ export class VgpuHeatmapRenderer {
         },
         label: 'KATANAview liquidity heatmap',
       })
+      if (this.gpu.device.features.has('timestamp-query')) {
+        try {
+          this.gpuTimer = timer(this.gpu)
+          this.gpuTimerSpan = this.gpuTimer.span('heatmap')
+          this.unsubscribeGpuTimer = this.gpuTimer.onResults((spans) => {
+            const gpuTimeMs = spans.heatmap
+            if (typeof gpuTimeMs === 'number' && Number.isFinite(gpuTimeMs)) {
+              this.lastGpuTimeMs = gpuTimeMs
+              this.reportTelemetry()
+            }
+          })
+        } catch {
+          // Timestamp queries are optional telemetry; rendering remains available without them.
+          this.gpuTimer = null
+          this.gpuTimerSpan = null
+        }
+      }
       this.attachedCanvas = canvas
       this.levels.write(this.packed)
       this.uploadedVersion = 0
@@ -188,7 +219,8 @@ export class VgpuHeatmapRenderer {
     options: VgpuHeatmapRenderOptions = DEFAULT_RENDER_OPTIONS,
   ): void {
     if (!this.target || !this.pipeline || !this.levels) return
-
+    const start = performance.now()
+    this.fpsEstimator.sample()
     if (options.dataVersion !== this.uploadedVersion) {
       if (options.fullUpload || !options.dirtyColumns) {
         this.initializePackedSlots()
@@ -221,7 +253,10 @@ export class VgpuHeatmapRenderer {
         for (const column of dirty) {
           const start = column * CELLS_PER_COLUMN * 4
           const end = start + CELLS_PER_COLUMN * 4
-          this.levels.write(this.packed.subarray(start, end), start * Float32Array.BYTES_PER_ELEMENT)
+          ;(this.levels as StorageBuffer & { write(data: BufferSource, offset?: number): void }).write(
+            this.packed.subarray(start, end),
+            start * Float32Array.BYTES_PER_ELEMENT,
+          )
         }
       }
       this.uploadedVersion = options.dataVersion
@@ -248,7 +283,15 @@ export class VgpuHeatmapRenderer {
       bgG: options.palette.bg[1],
       bgB: options.palette.bg[2],
     } })
-    this.pipeline.draw({ target: this.target, instances: MAX_CELLS })
+    frame(this.gpu!, (currentFrame) => {
+      currentFrame.pass({ target: this.target!, timer: this.gpuTimerSpan ?? undefined }, (pass) => {
+        pass.draw(this.pipeline!, { instances: MAX_CELLS })
+      })
+    })
+    this.lastCpuTimeMs = performance.now() - start
+    this.lastObjectCount = cells.length
+    this.reportTelemetry()
+
   }
 
 
@@ -371,7 +414,6 @@ export class VgpuHeatmapRenderer {
       this.target.resize([width, height])
     }
   }
-
   private reportTelemetry(): void {
     reportRendererStats(this.rendererId, 'liquidityheatmap', {
       objectCount: this.lastObjectCount,

@@ -134,6 +134,7 @@ export class FootprintInstancedRenderer {
     if (this.failed || typeof navigator === 'undefined' || !('gpu' in navigator)) return false
     if (typeof document === 'undefined') return false
     try {
+
       const gpuCanvas = document.createElement('canvas')
       gpuCanvas.setAttribute('aria-hidden', 'true')
       gpuCanvas.style.display = 'none'
@@ -206,6 +207,7 @@ export class FootprintInstancedRenderer {
   get gpuTimeMs(): number | null {
     return this.lastGpuTimeMs
   }
+
 
   render(
     cells: readonly InstancedFootprintCell[],
