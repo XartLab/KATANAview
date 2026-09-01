@@ -121,7 +121,7 @@ describe('A-share adapter status and no-fixture fallback', () => {
 describe('Binance public trade adapter lifecycle', () => {
   it('connects to read-only @trade, emits LIVE, then STALE on silence without fixture data', async () => {
     vi.useFakeTimers()
-    let socket: { onopen: (() => void) | null; onmessage: ((event: { data: unknown }) => void) | null; onerror: (() => void) | null; onclose: (() => void) | null; close: ReturnType<typeof vi.fn> }
+    let socket: { onopen: (() => void) | null; onmessage: ((event: { data: unknown }) => void) | null; onerror: (() => void) | null; onclose: (() => void) | null; close: () => void }
     const createWebSocket = vi.fn((url: string) => {
       expect(url).toBe(`${BINANCE_TRADE_WS_URL}/btcusdt@trade`)
       socket = { onopen: null, onmessage: null, onerror: null, onclose: null, close: vi.fn() }
@@ -139,7 +139,7 @@ describe('Binance public trade adapter lifecycle', () => {
   })
 
   it('reports ERROR for malformed events and UNSUPPORTED without opening a socket', () => {
-    let socket: { onopen: (() => void) | null; onmessage: ((event: { data: unknown }) => void) | null; onerror: (() => void) | null; onclose: (() => void) | null; close: ReturnType<typeof vi.fn> } | null = null
+    let socket: { onopen: (() => void) | null; onmessage: ((event: { data: unknown }) => void) | null; onerror: (() => void) | null; onclose: (() => void) | null; close: () => void } | null = null
     const createWebSocket = vi.fn(() => {
       socket = { onopen: null, onmessage: null, onerror: null, onclose: null, close: vi.fn() }
       return socket

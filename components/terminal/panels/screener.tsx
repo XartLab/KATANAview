@@ -93,7 +93,7 @@ export function ScreenerPanel({
 
   useEffect(() => {
     let cancelled = false
-    let fetchTimer: ReturnType<typeof setTimeout> | null = null
+    let fetchTimer: NodeJS.Timeout | undefined
 
     async function pollOnce() {
       if (inFlightRef.current) return
@@ -136,7 +136,7 @@ export function ScreenerPanel({
         setStatus('UNAVAILABLE')
         setError(null)
         clearTimeout(fetchTimer)
-        fetchTimer = null
+        fetchTimer = undefined
       }
     }, 1000)
 

@@ -51,7 +51,7 @@ export function HeatmapPanel({
 
   useEffect(() => {
     let cancelled = false
-    let fetchTimer: ReturnType<typeof setTimeout> | null = null
+    let fetchTimer: NodeJS.Timeout | undefined
 
     async function pollOnce() {
       if (inFlightRef.current) return
@@ -94,7 +94,7 @@ export function HeatmapPanel({
         setStatus('UNAVAILABLE')
         setError(null)
         clearTimeout(fetchTimer)
-        fetchTimer = null
+        fetchTimer = undefined
       }
     }, 1000)
 

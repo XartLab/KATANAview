@@ -538,10 +538,10 @@ export function parseBinanceTradePayload(raw: unknown, expectedSymbol: string): 
   }
   return {
     symbol,
-    tradeId,
-    price,
-    quantity,
-    eventTime,
+    tradeId: tradeId!,
+    price: price!,
+    quantity: quantity!,
+    eventTime: eventTime!,
     side: body.m ? 'sell' : 'buy',
   }
 }
