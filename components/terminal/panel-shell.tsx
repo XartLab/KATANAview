@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
+import { TerminalPanelHeader } from './terminal-panel-header'
 
 type PanelDensity = 'default' | 'compact' | 'dense'
 
@@ -51,34 +52,17 @@ export function PanelShell({
 
   return (
     <section className={panelClass} role="region" aria-labelledby={titleId}>
-      <header className="panel-header panel-drag-handle">
-        <md-icon aria-hidden="true">{icon}</md-icon>
-        <h2 id={titleId} className="md-typescale-label-large panel-title">
-          {title}
-        </h2>
-        {metadata != null && <span className="panel-header-meta no-drag">{metadata}</span>}
-        {status != null && (
-          <span className="panel-header-status no-drag" role="status">
-            {status}
-          </span>
-        )}
-        {hint != null && (
-          <span className="panel-header-hint md-typescale-label-small">{hint}</span>
-        )}
-        {headerSlot != null && <div className="panel-header-slot no-drag">{headerSlot}</div>}
-        {headerExtra != null && <div className="panel-header-extra no-drag">{headerExtra}</div>}
-        {onClose && (
-          <button
-            type="button"
-            className="panel-close no-drag"
-            aria-label="关闭面板"
-            onClick={onClose}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <md-icon aria-hidden="true">close</md-icon>
-          </button>
-        )}
-      </header>
+      <TerminalPanelHeader
+        icon={icon}
+        title={title}
+        titleId={titleId}
+        metadata={metadata}
+        status={status}
+        hint={hint}
+        headerSlot={headerSlot}
+        headerExtra={headerExtra}
+        onClose={onClose}
+      />
       <div className={bodyClass}>
         {toolbar != null && (
           <div className="panel-toolbar no-drag" role="toolbar" aria-label="面板工具栏">

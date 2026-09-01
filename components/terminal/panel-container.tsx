@@ -21,6 +21,7 @@ import type { ContainerState } from './panel-container-state'
 import { cycleGroup, resolveInstanceSymbol } from './link-groups'
 import { panelSourceLabel } from '@/lib/panel-spec'
 import { TerminalStatus } from './terminal-status'
+import { TerminalPanelTabs } from './terminal-panel-header'
 
 // 联动组色点标签（issue #7 面板头部 UI）：ATAS 式 🔴A 🔵B 🟢C 🟡D，独立面板灰点。
 // 颜色走 CSS 变量（app/globals.css --link-group-a/b/c/d/independent），不同主题各自取色，
@@ -148,7 +149,7 @@ export function PanelContainer({
 
   return (
     <div className="panel-container">
-      <div className="pc-tabbar panel-drag-handle" role="tablist" aria-label="面板标签页">
+      <TerminalPanelTabs>
         {instances.map((inst) => (
           <PanelTab
             key={inst.id}
@@ -242,7 +243,7 @@ export function PanelContainer({
             )}
           </div>
         )}
-      </div>
+      </TerminalPanelTabs>
       <div className="pc-body">
         <ErrorBoundary label={activeMeta.label}>
           {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
