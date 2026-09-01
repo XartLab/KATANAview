@@ -51,6 +51,7 @@ import { ORDERFLOW_CHART_SPEC } from './panels/orderflow-chart'
 import { HOTKEY_CENTER_SPEC } from './panels/hotkey-center'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
 import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
+import { POKIE_TICKER_SPEC } from './panels/pokie-ticker'
 import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
 
 // 全部面板清单（PanelSpec）数组——顺序与迁移前 PANEL_META / renderPanel 一致，纯为方便 diff 审阅
@@ -97,6 +98,7 @@ export const PANEL_SPECS = [
   ORDERFLOW_CHART_SPEC,
   HOTKEY_CENTER_SPEC,
   ORDERFLOW_DEBUG_SPEC,
+  POKIE_TICKER_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
@@ -180,6 +182,11 @@ const CUSTOM_PROPS: Partial<
     onClose,
   }),
   news: (ctx, _panel, onClose) => ({ news: ctx.news, onClose }),
+  pokieticker: (ctx, panel, onClose) => ({
+    quote: resolvePanelQuote(panel, ctx),
+    news: ctx.news,
+    onClose,
+  }),
   screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
   heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
