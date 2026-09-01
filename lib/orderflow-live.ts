@@ -533,7 +533,7 @@ export function parseBinanceTradePayload(raw: unknown, expectedSymbol: string): 
   const price = numberValue(body.p)
   const quantity = numberValue(body.q)
   const eventTime = numberValue(body.T ?? body.E)
-  if (!expected || symbol !== expected || !Number.isSafeInteger(tradeId) || tradeId < 0 || price === null || price <= 0 || quantity === null || quantity <= 0 || eventTime === null || eventTime < 0 || typeof body.m !== 'boolean') {
+  if (!expected || symbol !== expected || tradeId === null || !Number.isSafeInteger(tradeId) || tradeId < 0 || price === null || price <= 0 || quantity === null || quantity <= 0 || eventTime === null || eventTime < 0 || typeof body.m !== 'boolean') {
     throw new Error('invalid Binance trade payload')
   }
   return {
