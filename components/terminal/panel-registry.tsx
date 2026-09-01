@@ -33,6 +33,8 @@ import { DIVIDENDS_SPEC } from './panels/dividends'
 import { SENTIMENT_SPEC } from './panels/sentiment'
 import { EVENT_CALENDAR_SPEC } from './panels/event-calendar'
 import { SECTOR_ROTATION_SPEC } from './panels/sector-rotation'
+import { CONCEPT_MEMBERSHIP_SPEC } from './panels/concept-membership'
+import { POKIE_TICKER_SPEC } from './panels/pokie-ticker'
 import { OPTIONS_ANALYTICS_SPEC } from './panels/options-analytics'
 import { PORTFOLIO_ANALYTICS_SPEC } from './panels/portfolio-analytics'
 import { CORRELATION_SPEC } from './panels/correlation'
@@ -51,8 +53,8 @@ import { ORDERFLOW_CHART_SPEC } from './panels/orderflow-chart'
 import { HOTKEY_CENTER_SPEC } from './panels/hotkey-center'
 import { HotkeyRegistry } from '@/lib/hotkey-registry'
 import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
-import { POKIE_TICKER_SPEC } from './panels/pokie-ticker'
 import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
+import type { AlternativeDataStore } from './alternative-data-context'
 
 // 全部面板清单（PanelSpec）数组——顺序与迁移前 PANEL_META / renderPanel 一致，纯为方便 diff 审阅
 export const PANEL_SPECS = [
@@ -81,6 +83,8 @@ export const PANEL_SPECS = [
   SENTIMENT_SPEC,
   EVENT_CALENDAR_SPEC,
   SECTOR_ROTATION_SPEC,
+  CONCEPT_MEMBERSHIP_SPEC,
+  POKIE_TICKER_SPEC,
   OPTIONS_ANALYTICS_SPEC,
   PORTFOLIO_ANALYTICS_SPEC,
   CORRELATION_SPEC,
@@ -98,7 +102,6 @@ export const PANEL_SPECS = [
   ORDERFLOW_CHART_SPEC,
   HOTKEY_CENTER_SPEC,
   ORDERFLOW_DEBUG_SPEC,
-  POKIE_TICKER_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
@@ -144,6 +147,8 @@ export type PanelContext = {
   indices: IndexQuote[]
   news: NewsItem[]
   predictions: PredictionMarket[]
+  /** Shared alternative-data query/cache; NewsFeed and PriceChart never fetch the same slice themselves. */
+  alternativeData?: AlternativeDataStore
   /** 联动组（A/B/C/D）当前品种表（issue #7）；quoteBound 面板不再吃单一全局 selectedQuote，
    *  改由 renderPanel 按各自 panel.group 从这张表（或独立面板自己的 config.symbol）解析。 */
   groupQuotes: GroupQuoteMap
@@ -181,15 +186,17 @@ const CUSTOM_PROPS: Partial<
     onSelect: ctx.onSelect,
     onClose,
   }),
-  news: (ctx, _panel, onClose) => ({ news: ctx.news, onClose }),
+  news: (ctx, _panel, onClose) => ({ news: ctx.news, symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '', alternativeData: ctx.alternativeData, onClose }),
+  chart: (ctx, panel, onClose) => ({ quote: resolvePanelQuote(panel, ctx), alternativeData: ctx.alternativeData, onClose }),
+  screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
+  prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
+  heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  concepts: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   pokieticker: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),
     news: ctx.news,
     onClose,
   }),
-  screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
-  prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
-  heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   orderbook: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),
     executionGateway: ctx.executionGateway,
