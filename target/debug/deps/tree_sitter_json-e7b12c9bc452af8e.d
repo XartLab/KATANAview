@@ -1,7 +1,0 @@
-C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\deps\tree_sitter_json-e7b12c9bc452af8e.d: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\../../src/node-types.json C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\../../queries/highlights.scm
-
-C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\deps\libtree_sitter_json-e7b12c9bc452af8e.rmeta: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\../../src/node-types.json C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\../../queries/highlights.scm
-
-C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\lib.rs:
-C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\../../src/node-types.json:
-C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tree-sitter-json-0.24.8\bindings\rust\../../queries/highlights.scm:

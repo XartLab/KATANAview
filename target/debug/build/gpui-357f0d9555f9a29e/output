@@ -1,8 +1,0 @@
-cargo::rustc-check-cfg=cfg(gles)
-cargo:rerun-if-changed=resources/windows/gpui.manifest.xml
-cargo:rerun-if-changed=resources/windows/gpui.rc
-Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
-Copyright (C) Microsoft Corporation.  All rights reserved.
-
-cargo:rustc-link-search=native=C:\Users\Administrator\orca\workspaces\KATANAview\处理合并项目分支\target\debug\build\gpui-357f0d9555f9a29e\out
-cargo:rustc-link-lib=dylib=gpui
