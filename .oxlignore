@@ -1,0 +1,6 @@
+**/vendor/**
+**/node_modules/**
+**/.next/**
+**/kline-orderbook-chart-dist/**
+**/kline-orderbook-chart-demo/**
+**/..tv-udf-adapter/**
