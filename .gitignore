@@ -27,6 +27,13 @@ next-env.d.ts
 .repowise/
 .understand-anything/
 
+# Ephemeral agent/verification output (never commit)
+.scratch/
+verify-output/
+test-results/
+.turbo/
+..tv-udf-adapter/
+
 # Sentrux rules and baseline are team-owned architecture guardrails. These
 # negations override a possible user-level `.sentrux/` ignore rule.
 !.sentrux/
