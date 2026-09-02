@@ -8,6 +8,7 @@
 // 出厂默认取值与其余 token 同源，setOptions()/构造参数允许运行期按实例覆盖
 // （对应宿主同类型两个 OFC 面板互不干扰地设置不同气泡阈值的场景）。
 
+import type { ClusterKind, ClusterScaling } from './types'
 import type { ImbalanceMethod } from './imbalance'
 
 export type OfcOptions = {
@@ -69,6 +70,12 @@ export type OfcOptions = {
   bubbleMinSize: number
   /** 每根 bar 最多画的气泡数 */
   bubblesPerBar: number
+  /** Footprint 聚类模式（Phase T1）：bidAsk=双边买卖量（默认）/ volume=总量 / delta=差值 / table=四列混合 */
+  clusterKind: ClusterKind
+  /** Cluster 强度缩放策略（Phase T1）：visibleRange=全局最大归一化 / datapoint=单根 bar 最大归一化 / hybrid=加权混合 */
+  clusterScaling: ClusterScaling
+  /** Naked POC 判断：POC 被后续 bar 覆盖时标记为 Filled（默认关闭） */
+  showNakedPoc: boolean
   /** 渲染器上报遥测时使用的 panelType 标签 */
   telemetryLabel: string
   /** 无数据时画布左上角提示文案——通用默认是"等待数据…"，宿主可注入自己的领域文案 */
@@ -102,6 +109,9 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   maxTickBubbles: 120,
   bubbleMinSize: 300,
   bubblesPerBar: 3,
+  clusterKind: 'bidAsk',
+  clusterScaling: 'visibleRange',
+  showNakedPoc: false,
   telemetryLabel: 'orderflowchart',
   emptyText: '等待数据…',
 }

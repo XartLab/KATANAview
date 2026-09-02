@@ -6,7 +6,7 @@ export { GpuDeviceManager, getSharedGpuDeviceManager, NO_GPU_CAPABILITIES, inspe
 export type { GpuCapabilities, GpuLease } from './gpu-runtime'
 export { GPU_COMPOSITE_SHADER, GPU_GLOW_SHADER } from './gpu-vfx'
 
-export type { BigPrint, DepthUpdate, EngineTheme, FootprintBar, FootprintLevel, OrderBook, PrintInput, Wall } from './types'
+export type { BigPrint, ClusterKind, ClusterScaling, DepthUpdate, EngineTheme, FootprintBar, FootprintLevel, OrderBook, PrintInput, Wall } from './types'
 export { groupFootprintLevels, type FootprintView } from './aggregate'
 export {
   computeBarImbalances,

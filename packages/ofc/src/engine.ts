@@ -3,7 +3,7 @@
 // 时间轴 = footprint bar 索引对齐;热力列 = 每 bar 聚合的挂单簿均值(当前 bar 实时累积)。
 // 框架无关:宿主喂数据(kd-feed lanes 一类)/主题/尺寸,引擎只管画。
 
-import type { BigPrint, DepthUpdate, EngineTheme, FootprintBar, OrderBook, PrintInput, Wall } from './types'
+import type { BigPrint, ClusterCell, ClusterKind, ClusterScaling, DepthUpdate, EngineTheme, FootprintBar, NPocStatus, OrderBook, PrintInput, Wall } from './types'
 import { groupFootprintLevels, type FootprintView } from './aggregate'
 import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from './imbalance'
 import { buildVolumeProfile, type VolumeProfile } from './volume-profile'
@@ -98,6 +98,12 @@ export type EngineOptions = {
   drawingMarkerSize: number
   /** 绘图工具默认颜色（Phase 4.1）；undefined = 主题 accent，不影响既有渲染 */
   drawingColor?: string
+  /** Footprint 聚类模式（T1），默认 OFC_DEFAULT_OPTIONS.clusterKind */
+  clusterKind: ClusterKind
+  /** Cluster 强度缩放策略（T1），默认 OFC_DEFAULT_OPTIONS.clusterScaling */
+  clusterScaling: ClusterScaling
+  /** Naked POC 高亮（T1），默认 OFC_DEFAULT_OPTIONS.showNakedPoc */
+  showNakedPoc: boolean
 }
 
 export class OrderflowChartEngine {
@@ -184,6 +190,10 @@ export class OrderflowChartEngine {
   private heatmapAlphaMax: number
   private heatmapColumnDecay: number
   private wallsMax: number
+  // T1 cluster 模式 / scaling / naked poc
+  private clusterKind: ClusterKind
+  private clusterScaling: ClusterScaling
+  private showNakedPoc: boolean
 
   // Phase 4.1 绘图：drawings 数据 + draw-mode 状态机（点放锚点/拖手柄/Esc 取消）。
   // drawingStyle 与其余渲染选项同款「实例可覆盖」模式：setOptions/构造函数 option 覆盖，默认透明。
@@ -247,6 +257,9 @@ export class OrderflowChartEngine {
     this.heatmapAlphaMax = this.opts.heatmapAlphaMax
     this.heatmapColumnDecay = this.opts.heatmapColumnDecay
     this.wallsMax = this.opts.wallsMax
+    this.clusterKind = this.opts.clusterKind
+    this.clusterScaling = this.opts.clusterScaling
+    this.showNakedPoc = this.opts.showNakedPoc
     this.drawingStyle = {
       ...(this.opts.drawingColor !== undefined ? { color: this.opts.drawingColor } : {}),
       lineWidth: this.opts.drawingLineWidth,
@@ -625,6 +638,15 @@ export class OrderflowChartEngine {
     if (opts.drawingColor !== undefined) {
       this.drawingStyle = { ...this.drawingStyle, color: opts.drawingColor }
     }
+    if (opts.clusterKind === 'bidAsk' || opts.clusterKind === 'volume' || opts.clusterKind === 'delta' || opts.clusterKind === 'table') {
+      this.clusterKind = opts.clusterKind
+    }
+    if (opts.clusterScaling === 'visibleRange' || opts.clusterScaling === 'datapoint' || typeof opts.clusterScaling === 'object') {
+      this.clusterScaling = opts.clusterScaling
+    }
+    if (typeof opts.showNakedPoc === 'boolean') {
+      this.showNakedPoc = opts.showNakedPoc
+    }
     this.invalidate()
   }
 
@@ -973,31 +995,141 @@ export class OrderflowChartEngine {
     if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     /* 2) 足迹格：GPU 可用时将所有单元格作为实例一次提交；Canvas2D 保持可用回退。
           文字和 POC 描边仍在 2D 上绘制，避免为稀疏文字/边框引入额外 GPU passes。 */
+    /* 2) 足迹格：GPU 实例渲染 + Canvas2D 回退。T1 ClusterKind 4 种模式 + ClusterScaling 强度缩放 + Naked POC。
+          GPU cells 格式（InstancedFootprintCell）不变，clusterKind 通过 cellContent 区分：
+          - bidAsk: [bid, ask, 0, 0]  双列 bid|ask
+          - volume: [total, 0, 0, 0]  单列总量
+          - delta:  [delta, 0, 0, 0]   单列差值
+          - table:  [bid, ask, total, delta]  四列混合
+          Canvas2D text 仅 bidAsk（bid右/ask左）和 table（四列）两种文本布局；volume/delta 不绘文字。 */
     const showText = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= 9
     const gpu = this.footprintGpu
     const gpuAttempted = gpu?.isReady === true
-    const gpuCells: InstancedFootprintCell[] | null = gpuAttempted ? [] : null
+
+    // Precompute visible-range max for ClusterScaling（全局最大，用于 visibleRange / hybrid）
+    let globalMaxVol = 0
+    for (const b of vis) {
+      const view = this.footprintViewOf(b)
+      if (view.pocVolume > globalMaxVol) globalMaxVol = view.pocVolume
+    }
+
+    // Naked POC 状态机：逐 bar 查找该 bar 的 POC 是否被后续 bar 的价格范围覆盖
+    // npocMap[barTime] = 'naked' | 'filled'
+    const npocMap = new Map<number, NPocStatus>()
+    if (this.showNakedPoc) {
+      for (let i = 0; i < vis.length - 1; i++) {
+        const bar = vis[i]
+        const view = this.footprintViewOf(bar)
+        if (!view.pocPrice) continue
+        let status: NPocStatus = 'naked'
+        for (let j = i + 1; j < vis.length; j++) {
+          const nextBar = vis[j]
+          if (nextBar.low <= view.pocPrice && nextBar.high >= view.pocPrice) {
+            status = 'filled'
+            break
+          }
+        }
+        npocMap.set(bar.time, status)
+      }
+    }
+
+    // Build ClusterCell array for both GPU path and Canvas2D path
+    const clusterCells: ClusterCell[] = []
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
       const view = this.footprintViewOf(b)
       const x = xAt(i)
+
+      // Per-bar max for datapoint scaling
+      let barMaxVol = 0
       for (const lv of view.levels) {
-        const d = lv.askVolume - lv.bidVolume
         const total = lv.askVolume + lv.bidVolume
-        if (!total || !gpuCells) continue
+        if (total > barMaxVol) barMaxVol = total
+      }
+
+      for (const lv of view.levels) {
+        const bid = lv.bidVolume
+        const ask = lv.askVolume
+        const d = ask - bid
+        const total = bid + ask
+        if (!total) continue
+
         const yy = y(lv.price) - cellH / 2
-        gpuCells.push([
-          x + 1,
-          yy,
-          this.barW - 2,
-          Math.max(cellH - 1, 1),
-          d >= 0 ? 1 : 0,
-          Math.min(0.55, 0.12 + (total / (view.pocVolume || 1)) * 0.45),
-          Math.min(1, total / (view.pocVolume || 1)),
-          ((Math.abs(lv.price / this.tick) % 1) + 1) % 1,
-        ])
+        const isPocPrice = lv.price === view.pocPrice
+        const npoc = npocMap.get(b.time) ?? 'none'
+
+        // ClusterScaling alpha: visibleRange | datapoint | hybrid
+        let effectiveQty = total
+        if (this.clusterScaling === 'visibleRange') {
+          effectiveQty = total
+          // globalMaxVol is the denominator — alpha = total / globalMaxVol
+        } else if (this.clusterScaling === 'datapoint') {
+          effectiveQty = barMaxVol > 0 ? (total / barMaxVol) * (globalMaxVol || 1) : 0
+        } else if (typeof this.clusterScaling === 'object' && 'hybrid' in this.clusterScaling) {
+          // hybrid: effective = visible_total * (1-weight) + datapoint_total * weight
+          // alpha uses effectiveQty which blends both normalizations
+          const w = this.clusterScaling.hybrid
+          const visibleQty = globalMaxVol > 0 ? total : 0
+          const datapointQty = barMaxVol > 0 ? (total / barMaxVol) * (globalMaxVol || 1) : 0
+          effectiveQty = visibleQty * (1 - w) + datapointQty * w
+        }
+        const alpha = globalMaxVol > 0
+          ? Math.min(this.opts.heatmapAlphaMax, this.opts.heatmapAlphaMin + (effectiveQty / globalMaxVol) * (this.opts.heatmapAlphaMax - this.opts.heatmapAlphaMin))
+          : this.opts.heatmapAlphaMin
+        const activity = globalMaxVol > 0 ? Math.min(1, total / (globalMaxVol || 1)) : 0
+        const phase = ((Math.abs(lv.price / this.tick) % 1) + 1) % 1
+
+        let cellContent: [number, number, number, number]
+        let side: number
+        if (this.clusterKind === 'bidAsk') {
+          cellContent = [bid, ask, 0, 0]
+          side = d >= 0 ? 1 : 0
+        } else if (this.clusterKind === 'volume') {
+          cellContent = [total, 0, 0, 0]
+          side = 1 // volume mode: color by overall bar direction? use delta sign or just up
+          // For volume mode: color by delta sign of this level
+          side = d >= 0 ? 1 : 0
+        } else if (this.clusterKind === 'delta') {
+          cellContent = [d, 0, 0, 0]
+          side = d >= 0 ? 1 : 0
+        } else {
+          // table mode
+          cellContent = [bid, ask, total, d]
+          side = d >= 0 ? 1 : 0
+        }
+
+        clusterCells.push({
+          x: x + 1,
+          y: yy,
+          width: this.barW - 2,
+          height: Math.max(cellH - 1, 1),
+          side,
+          alpha,
+          activity,
+          phase,
+          cellContent,
+          pocPrice: isPocPrice,
+          npocStatus: npoc,
+        })
       }
     }
+
+    // GPU path: convert ClusterCell → InstancedFootprintCell (backward-compatible format)
+    const gpuCells: InstancedFootprintCell[] | null = gpuAttempted ? [] : null
+    for (const cell of clusterCells) {
+      if (!gpuCells) continue
+      gpuCells.push([
+        cell.x,
+        cell.y,
+        cell.width,
+        cell.height,
+        cell.side as 0 | 1,
+        cell.alpha,
+        cell.activity,
+        cell.phase,
+      ])
+    }
+
     let gpuDrawn = false
     if (gpu && gpuCells) {
       gpuDrawn = gpu.render(gpuCells, w, h, dpr, { up: t.up, down: t.down })
@@ -1005,42 +1137,64 @@ export class OrderflowChartEngine {
         try {
           ctx.drawImage(gpu.canvas, 0, 0, w, h)
         } catch {
-          // Some WebGPU/browser combinations can reject canvas-to-canvas compositing. Disable the
-          // optional path and render the complete cell set through Canvas2D in this same frame.
           gpu.detach()
           gpuDrawn = false
         }
       }
     }
 
+    // Canvas2D fallback / overlay: POC outline + naked POC highlight + text
     ctx.font = `${Math.min(10, cellH - 1)}px ui-monospace, monospace`
     ctx.textBaseline = 'middle'
-    for (let i = 0; i < vis.length; i++) {
-      const b = vis[i]
-      const view = this.footprintViewOf(b)
-      const x = xAt(i)
-      for (const lv of view.levels) {
-        const d = lv.askVolume - lv.bidVolume
-        const total = lv.askVolume + lv.bidVolume
-        if (!total) continue
-        const yy = y(lv.price) - cellH / 2
-        if (!gpuDrawn) {
-          const alpha = Math.min(0.55, 0.12 + (total / (view.pocVolume || 1)) * 0.45)
-          ctx.fillStyle = withAlpha(d >= 0 ? t.up : t.down, alpha)
-          ctx.fillRect(x + 1, yy, this.barW - 2, Math.max(cellH - 1, 1))
+    for (const cell of clusterCells) {
+      const x = cell.x - 1 // restore original x (gpuCells shift by +1)
+      const yy = cell.y
+
+      if (!gpuDrawn) {
+        // Naked POC full-row highlight (behind the cell)
+        if (this.showNakedPoc && cell.npocStatus === 'naked') {
+          ctx.fillStyle = withAlpha(t.accent, 0.22)
+          ctx.fillRect(x, yy, cell.width + 1, cell.height + 1)
         }
-        if (lv.price === view.pocPrice) {
-          ctx.strokeStyle = t.accent
-          ctx.lineWidth = 1
-          ctx.strokeRect(x + 0.5, yy - 0.5, this.barW - 1, Math.max(cellH, 2))
-        }
-        if (showText) {
+        ctx.fillStyle = withAlpha(cell.side === 1 ? t.up : t.down, cell.alpha)
+        ctx.fillRect(x, yy, cell.width, cell.height)
+      }
+
+      // POC price outline (always, even if GPU drew)
+      if (cell.pocPrice) {
+        ctx.strokeStyle = t.accent
+        ctx.lineWidth = 1
+        ctx.strokeRect(x + 0.5, yy - 0.5, cell.width, Math.max(cell.height, 2))
+      }
+
+      // Text: only when bar is wide enough AND (bidAsk OR table mode)
+      if (showText && (this.clusterKind === 'bidAsk' || this.clusterKind === 'table')) {
+        const [bid, ask, total, delta] = cell.cellContent
+        if (this.clusterKind === 'bidAsk') {
+          // bid right-aligned, ask left-aligned
           ctx.fillStyle = withAlpha(t.down, 0.95)
           ctx.textAlign = 'right'
-          ctx.fillText(String(lv.bidVolume), x + this.barW / 2 - 2, yy + cellH / 2)
+          ctx.fillText(String(bid), x + cell.width / 2 - 2, yy + cell.height / 2)
           ctx.fillStyle = withAlpha(t.up, 0.95)
           ctx.textAlign = 'left'
-          ctx.fillText(String(lv.askVolume), x + this.barW / 2 + 2, yy + cellH / 2)
+          ctx.fillText(String(ask), x + cell.width / 2 + 2, yy + cell.height / 2)
+        } else {
+          // table: 4 columns — bid | ask | total | delta (condensed)
+          const colW = cell.width / 4
+          const txtSize = Math.min(8, cell.height - 1)
+          ctx.font = `${txtSize}px ui-monospace, monospace`
+          ctx.fillStyle = withAlpha(t.down, 0.9)
+          ctx.textAlign = 'right'
+          ctx.fillText(String(bid), x + colW, yy + cell.height / 2)
+          ctx.fillStyle = withAlpha(t.up, 0.9)
+          ctx.fillText(String(ask), x + colW * 2, yy + cell.height / 2)
+          ctx.fillStyle = withAlpha(t.text, 0.8)
+          ctx.fillText(String(total), x + colW * 3, yy + cell.height / 2)
+          // delta: sign + color
+          ctx.textAlign = 'left'
+          ctx.fillStyle = delta >= 0 ? withAlpha(t.up, 0.85) : withAlpha(t.down, 0.85)
+          ctx.fillText(delta >= 0 ? `+${delta}` : String(delta), x + colW * 3 + colW * 0.05, yy + cell.height / 2)
+          ctx.font = `${Math.min(10, cellH - 1)}px ui-monospace, monospace` // restore
         }
       }
     }
