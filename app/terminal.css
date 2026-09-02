@@ -277,6 +277,57 @@
   font-size: 13px;
   font-family: inherit;
 }
+.panel-toggle-categories {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.panel-toggle-categories button,
+.panel-toggle-add {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel-toggle-categories button {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.panel-toggle-categories button:hover,
+.panel-toggle-categories button[aria-selected='true'] {
+  border-color: var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.panel-toggle-entry {
+  display: flex;
+  align-items: center;
+}
+
+.panel-toggle-entry .panel-toggle-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-toggle-add {
+  flex: 0 0 auto;
+  margin-right: 8px;
+  padding: 3px 7px;
+  color: var(--md-sys-color-primary);
+}
+
+.panel-toggle-add:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
 
 .panel-toggle-list {
   overflow-y: auto;
@@ -3237,6 +3288,51 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Phase 2.1 DOM 信号行：只读指示徽标，色值仅用主题变量（--term-up/--term-down 语义簇），无硬编码 hex */
+.dom-signal-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding: 4px 8px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-sig-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  white-space: nowrap;
+}
+
+.dom-sig-chip.is-active {
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-lowest));
+}
+
+.dom-sig-chip.dim { opacity: 0.55; }
+
+.dom-sig-label {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.dom-sig-val {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.dom-sig-sep {
+  color: var(--md-sys-color-outline);
+  margin: 0 1px;
+}
+
 /* 底部买卖失衡条 */
 .dom-imbalance {
   position: relative;
@@ -4843,6 +4939,65 @@
   border-color: color-mix(in srgb, var(--term-down) 60%, transparent);
 }
 
+/* ===== 绘图工具工具栏（Phase 4.1）===== */
+
+.drawing-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.drawing-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.drawing-toolbar-btn md-icon,
+.drawing-toolbar-btn .MuiIcon-root {
+  font-size: 16px;
+}
+
+.drawing-toolbar-btn:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-primary);
+}
+
+.drawing-toolbar-btn.is-active {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.drawing-toolbar-btn.is-exit {
+  color: var(--term-down);
+}
+
+.drawing-toolbar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.drawing-toolbar-divider {
+  width: 1px;
+  align-self: stretch;
+  margin-block: 2px;
+  background: var(--md-sys-color-outline-variant);
+  flex-shrink: 0;
+}
+
 .dom-danger-group {
   display: flex;
   gap: 2px;
@@ -5852,4 +6007,206 @@
   overflow: auto;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+.saved-views-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.workspace-view-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  cursor: pointer;
+}
+
+.workspace-view-button:hover,
+.workspace-view-button.is-active {
+  color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container);
+}
+
+.saved-views-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  font: 10px/14px var(--term-font-mono, monospace);
+  text-align: center;
+}
+
+.saved-views-menu {
+  position: absolute;
+  z-index: 90;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(300px, calc(100vw - 16px));
+  padding: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  background: var(--md-sys-color-surface-container);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+.saved-view-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.saved-view-row > button:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-start;
+  padding: 7px 8px;
+  border: 0;
+  color: var(--md-sys-color-on-surface);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.saved-view-row > button:first-child:hover,
+.saved-view-row > button:last-child:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.saved-view-row small {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}
+
+.saved-view-row > button:last-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  color: var(--md-sys-color-error);
+  background: transparent;
+  cursor: pointer;
+}
+
+.saved-views-empty {
+  display: block;
+  padding: 12px 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.terminal-launchpad {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.terminal-launchpad-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.terminal-launchpad-button:hover,
+.terminal-launchpad-button:focus-visible {
+  border-color: var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container);
+}
+
+@media (max-width: 960px) {
+  .terminal-launchpad-button span {
+    display: none;
+  }
+
+  .terminal-launchpad-button {
+    width: 28px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .terminal-launchpad {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding-top: 2px;
+  }
+
+  .terminal-launchpad-button span {
+    display: inline;
+  }
+}
+
+.saved-view-form {
+  position: absolute;
+  z-index: 91;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: min(250px, calc(100vw - 16px));
+  padding: 4px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  background: var(--md-sys-color-surface-container);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+.saved-view-form input {
+  min-width: 0;
+  flex: 1;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  font-size: 11px;
+}
+
+.saved-view-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  cursor: pointer;
+}
+
+.saved-view-form button:hover {
+  color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-highest);
 }

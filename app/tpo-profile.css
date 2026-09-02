@@ -1,0 +1,59 @@
+/* app/tpo-profile.css —— TPO profile 面板样式（Phase 4.2）。
+ * 颜色铁律（#5）：本文件只用主题 CSS 变量，不硬编码任何 hex/rgb 色值。
+ * 样式归口本文件（#6）：不编辑 app/terminal.css。
+ */
+
+.tpo-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tpo-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.tpo-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.tpo-k {
+  color: var(--md-sys-color-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 10px;
+}
+
+.tpo-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface);
+}
+
+.tpo-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.tpo-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tpo-source {
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.04em;
+}
+
+.tpo-source-real {
+  color: var(--term-up);
+}

@@ -1,0 +1,185 @@
+/* ===== 清算热力图（liquidation heatmap）=====
+ * 色相 100% 来自主题 CSS 变量：buy（空头强平）→ value-up / --term-up，
+ * sell（多头强平）→ value-down / --term-down。本文件零硬编码色相。
+ * 布局结构镜像流动性热力图（lhm-*），但类名独立（liq-*），不改 terminal.css。 */
+
+.liq-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.liq-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--md-sys-color-surface);
+}
+
+.liq-canvas,
+.liq-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.liq-canvas {
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.liq-overlay {
+  z-index: 2;
+  pointer-events: auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 10px "Roboto Mono", monospace;
+  user-select: none;
+}
+
+.liq-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.liq-price-axis {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 52px;
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 78%, transparent);
+}
+
+.liq-price-axis span {
+  position: absolute;
+  left: 4px;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.liq-price-axis span i {
+  display: inline-block;
+  width: 4px;
+  margin-right: 2px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  vertical-align: middle;
+}
+
+.liq-price-axis strong,
+.liq-crosshair-price {
+  position: absolute;
+  left: 0;
+  width: 52px;
+  padding: 3px 2px;
+  box-sizing: border-box;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  text-align: center;
+  font-weight: 600;
+}
+
+.liq-time-axis {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(100% - 52px);
+  height: 14px;
+  pointer-events: none;
+}
+
+.liq-time-axis span {
+  position: absolute;
+  bottom: 1px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.liq-last-price-line,
+.liq-crosshair-line {
+  position: absolute;
+  left: 0;
+  border-top: 1px dashed var(--md-sys-color-primary);
+  pointer-events: none;
+}
+
+.liq-crosshair-line {
+  opacity: 0.55;
+}
+
+.liq-legend {
+  position: absolute;
+  left: 6px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+}
+
+.liq-legend-buy {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--term-up);
+}
+
+.liq-legend-sell {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--term-down);
+}
+
+.liq-legend-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.liq-legend-scale i {
+  display: inline-block;
+  width: 60px;
+  height: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: linear-gradient(to right, color-mix(in srgb, var(--term-up) 10%, transparent), var(--term-up));
+}
+
+.liq-tooltip {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  padding: 5px 7px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 94%, transparent);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 30%);
+  pointer-events: none;
+}
+
+.liq-tooltip b {
+  color: var(--md-sys-color-on-surface);
+}
+
+.liq-tooltip time {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.liq-ring-debug {
+  font-variant-numeric: tabular-nums;
+}

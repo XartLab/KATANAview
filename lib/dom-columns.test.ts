@@ -13,8 +13,36 @@ import {
 const ALL_IDS = Object.keys(DOM_COLUMN_DEFINITIONS) as DomColumnId[]
 
 describe('DOM_COLUMN_DEFINITIONS schema completeness', () => {
-  it('covers all 13 column ids from the ATAS dom-ladder.md spec', () => {
-    expect(ALL_IDS).toHaveLength(13)
+  // 13 个 ATAS dom-ladder.md 出厂列 + Phase 2.1 新增 7 个 DOM 信号列（OBI/Spoof/吸收/墙单/缺口/主动/Δ）
+  const ATAS_IDS: DomColumnId[] = [
+    'price',
+    'bids',
+    'asks',
+    'bidAskLadder',
+    'myOrders',
+    'latestTrade',
+    'depthChanges',
+    'liquidityMap',
+    'orderFlow',
+    'footprint',
+    'rollingFootprint',
+    'pnlOrders',
+    'queue',
+  ]
+  const SIGNAL_IDS: DomColumnId[] = ['obi', 'spoofing', 'absorption', 'walls', 'gaps', 'aggression', 'domDelta']
+
+  it('covers the 13 ATAS ids + 7 Phase 2.1 signal ids', () => {
+    expect(ALL_IDS).toHaveLength(ATAS_IDS.length + SIGNAL_IDS.length)
+    for (const id of ATAS_IDS) expect(DOM_COLUMN_DEFINITIONS[id]).toBeTruthy()
+    for (const id of SIGNAL_IDS) expect(DOM_COLUMN_DEFINITIONS[id]).toBeTruthy()
+  })
+
+  it('signal columns declare requiresOrderflow and default hidden (Phase 2.1)', () => {
+    for (const id of SIGNAL_IDS) {
+      expect(DOM_COLUMN_DEFINITIONS[id].requiresOrderflow).toBe(true)
+      expect(DOM_COLUMN_DEFINITIONS[id].visibleByDefault).toBe(false)
+      expect(DOM_COLUMN_DEFINITIONS[id].requiresTrading).toBe(false)
+    }
   })
 
   it('every definition has positive width bounds and a valid align value', () => {

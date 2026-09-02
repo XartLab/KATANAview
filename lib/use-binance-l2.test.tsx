@@ -133,6 +133,14 @@ describe('Binance depth payload validation', () => {
     expect(snapshot.timestamp).toBeNull()
   })
 
+  it('reads the update id from either lastUpdateId or u, tolerating absence', () => {
+    expect(parseBinanceDepthPayload({ b: [['100', '2']], a: [['101', '3']], lastUpdateId: 55 }).updateId).toBe(55)
+    expect(parseBinanceDepthPayload({ b: [['100', '2']], a: [['101', '3']], u: 66 }).updateId).toBe(66)
+    expect(parseBinanceDepthPayload({ b: [['100', '2']], a: [['101', '3']], u: null }).updateId).toBeNull()
+    expect(parseBinanceDepthPayload({ b: [['100', '2']], a: [['101', '3']] }).updateId).toBeNull()
+    expect(() => parseBinanceDepthPayload({ b: [['100', '2']], a: [['101', '3']], u: 'x' })).toThrow(/update id is invalid/)
+  })
+
   it('rejects malformed, missing, non-finite, and mismatched payloads', () => {
     expect(() => parseBinanceDepthPayload('{')).toThrow(/malformed JSON/)
     expect(() => parseBinanceDepthPayload({ b: [], s: 'BTCUSDT' })).toThrow(/bids and asks are required/)
@@ -205,6 +213,51 @@ describe('Binance L2 connection lifecycle', () => {
     expect(socket.closeCalls).toBe(1)
     await act(async () => vi.advanceTimersByTime(10_000))
     expect(FakeWebSocket.instances).toHaveLength(1)
+  })
+
+  it('drops stale, out-of-order, and duplicate depth frames by update id', async () => {
+    await act(async () => root.render(<Probe symbol="BTC-USDT" />))
+    const socket = FakeWebSocket.instances[0]
+    await act(async () => socket.message({ s: 'BTCUSDT', u: 100, b: [['100', '2']], a: [['101', '3']] }))
+    expect(latestState).toMatchObject({ status: 'LIVE', bids: [[100, 2]], asks: [[101, 3]] })
+    const lastUpdated = latestState?.lastUpdated
+
+    // older id → ignored entirely (book unchanged, stale timer not refreshed)
+    await act(async () => socket.message({ s: 'BTCUSDT', u: 99, b: [['100', '9']], a: [['101', '9']] }))
+    expect(latestState).toMatchObject({ bids: [[100, 2]], asks: [[101, 3]] })
+    expect(latestState?.lastUpdated).toBe(lastUpdated)
+
+    // duplicate id → also ignored
+    await act(async () => socket.message({ s: 'BTCUSDT', u: 100, b: [['100', '7']], a: [['101', '8']] }))
+    expect(latestState).toMatchObject({ bids: [[100, 2]], asks: [[101, 3]] })
+
+    // newer id → applied
+    await act(async () => socket.message({ s: 'BTCUSDT', u: 101, b: [['100', '5']], a: [['101', '6']] }))
+    expect(latestState).toMatchObject({ bids: [[100, 5]], asks: [[101, 6]] })
+  })
+
+  it('reconnects with exponential backoff and jitter bounds', async () => {
+    await act(async () => root.render(<Probe symbol="BTCUSDT" />))
+    const first = FakeWebSocket.instances[0]
+    await act(async () => first.open())
+    await act(async () => first.message({ s: 'BTCUSDT', b: [['100', '2']], a: [['101', '3']] }))
+    expect(latestState).toMatchObject({ status: 'LIVE' })
+
+    // first retry: 1000ms base + 0–25% jitter → fires in [1000, 1250]
+    await act(async () => first.closeFromServer())
+    await act(async () => vi.advanceTimersByTime(999))
+    expect(FakeWebSocket.instances).toHaveLength(1)
+    await act(async () => vi.advanceTimersByTime(251)) // total 1250
+    expect(FakeWebSocket.instances).toHaveLength(2)
+    const second = FakeWebSocket.instances[1]
+    expect(second.url).toContain('/btcusdt@depth20@100ms')
+
+    // second retry doubles: 2000ms base + jitter → fires in [2000, 2500]
+    await act(async () => second.closeFromServer())
+    await act(async () => vi.advanceTimersByTime(1999))
+    expect(FakeWebSocket.instances).toHaveLength(2)
+    await act(async () => vi.advanceTimersByTime(501)) // total 2500
+    expect(FakeWebSocket.instances).toHaveLength(3)
   })
 })
 

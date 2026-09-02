@@ -1,0 +1,184 @@
+/* app/historical-replay.css —— 历史 Bar 回放控制条（Phase 3.2）。
+ * 颜色铁律（#5）：本文件只用主题 CSS 变量，不硬编码任何 hex/rgb 色值。
+ * 与 kd-feed 的 ReplayControlBar（error 红主题）区分，用 primary 强调色，避免两条回放条视觉混淆。
+ * 样式归口本文件（#6）：不编辑 app/terminal.css。
+ */
+
+.hr-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 2px 16px;
+  flex-shrink: 0;
+}
+
+.hr-enter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  margin: 0 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.hr-enter:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.hr-enter .MuiIcon-root {
+  font-size: 14px;
+}
+
+.hr-config {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 16px;
+  flex-shrink: 0;
+}
+
+.hr-symbol {
+  width: 120px;
+  padding: 3px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.hr-interval,
+.hr-bars {
+  padding: 3px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hr-load {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 4px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hr-load:hover {
+  opacity: 0.9;
+}
+
+.hr-active {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-low));
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 35%, transparent);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+}
+
+.hr-badge {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.hr-status {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.hr-error {
+  color: var(--md-sys-color-error);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.hr-speeds {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.hr-speed-btn {
+  padding: 3px 8px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hr-speed-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.hr-speed-btn.is-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.hr-seek {
+  width: 140px;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hr-seq {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  min-width: 9ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.hr-exit {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 50%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-error);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hr-exit:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 12%, transparent);
+}
+
+.hr-exit .MuiIcon-root {
+  font-size: 14px;
+}

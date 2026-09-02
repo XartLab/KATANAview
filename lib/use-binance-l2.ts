@@ -18,7 +18,12 @@ export function normalizeBinanceSymbol(symbol: string): string | null {
 }
 export const BINANCE_L2_SOURCE = 'Binance USDS-M Futures'
 export const BINANCE_L2_STALE_AFTER_MS = 5_000
-const RETRY_AFTER_MS = 3_000
+
+/** Exponential backoff for socket reconnect: base → ×2 per attempt, capped, +0–25% jitter. */
+const RETRY_BASE_MS = 1_000
+const RETRY_MAX_MS = 30_000
+const RETRY_FACTOR = 2
+const RETRY_JITTER = 0.25
 
 export type L2Status = 'LIVE' | 'STALE' | 'EMPTY' | 'ERROR' | 'UNSUPPORTED'
 export type L2Reason =
@@ -34,6 +39,12 @@ export type L2Snapshot = RealL2Snapshot & {
   live: true
   /** Kept as a compatibility alias for existing consumers. */
   eventTime: number | null
+  /**
+   * Exchange update id (`lastUpdateId` on spot-style partial snapshots, `u` on
+   * futures diff-style envelopes), used to drop stale/out-of-order frames.
+   * `null` when the payload carries none (monotonicity guard becomes a no-op).
+   */
+  updateId: number | null
 }
 
 export type BinanceL2State = {
@@ -122,7 +133,10 @@ export function parseBinanceDepthPayload(
     throw new Error('Invalid Binance depth payload: expected an object')
   }
 
-  const msg = payload as { b?: unknown; a?: unknown; s?: unknown; E?: unknown }
+  const msg = payload as {
+    b?: unknown; a?: unknown; s?: unknown; E?: unknown
+    lastUpdateId?: unknown; u?: unknown
+  }
   if (msg.s !== undefined && (typeof msg.s !== 'string' || (expectedSymbol && msg.s.toLowerCase() !== expectedSymbol))) {
     throw new Error('Invalid Binance depth payload: symbol mismatch')
   }
@@ -137,13 +151,23 @@ export function parseBinanceDepthPayload(
   if (eventTime !== null && (!Number.isFinite(eventTime) || eventTime < 0)) {
     throw new Error('Invalid Binance depth payload: event time is invalid')
   }
+  // Futures partial-book envelopes expose `u`; spot-style partial snapshots use
+  // `lastUpdateId`. Accept either so the monotonicity guard works on both.
+  const rawUpdateId = msg.lastUpdateId !== undefined ? msg.lastUpdateId : msg.u
+  const updateId =
+    rawUpdateId === undefined || rawUpdateId === null || (typeof rawUpdateId === 'string' && rawUpdateId.trim() === '')
+      ? null
+      : Number(rawUpdateId)
+  if (updateId !== null && (!Number.isFinite(updateId) || updateId < 0)) {
+    throw new Error('Invalid Binance depth payload: update id is invalid')
+  }
   const snapshot = createRealL2Snapshot({
     bids: parseLevelSide(msg.b, 'bids', maxLevels),
     asks: parseLevelSide(msg.a, 'asks', maxLevels),
     timestamp: eventTime,
     provenance: BINANCE_L2_SOURCE,
   })
-  return { ...snapshot, live: true, eventTime }
+  return { ...snapshot, live: true, eventTime, updateId }
 }
 
 export function formatBinanceLastUpdated(timestamp: number | null): string {
@@ -160,6 +184,10 @@ type L2Store = {
   staleTimer: ReturnType<typeof setTimeout> | undefined
   started: boolean
   destroyed: boolean
+  /** Highest exchange update id applied; stale/out-of-order frames are dropped. */
+  lastUpdateId: number | null
+  /** Consecutive reconnect attempts since the last successful open (for backoff). */
+  retryAttempt: number
 }
 
 const stores = new Map<string, L2Store>()
@@ -201,10 +229,15 @@ function armStaleTimer(store: L2Store, updatedAt: number): void {
 
 function scheduleRetry(store: L2Store): void {
   if (store.destroyed || store.retryTimer !== undefined) return
+  const attempt = store.retryAttempt
+  const capped = Math.min(RETRY_BASE_MS * RETRY_FACTOR ** attempt, RETRY_MAX_MS)
+  // 0–25% jitter spreads reconnect storms from a shared outage.
+  const delay = capped + Math.floor(Math.random() * capped * RETRY_JITTER)
+  store.retryAttempt = attempt + 1
   store.retryTimer = setTimeout(() => {
     store.retryTimer = undefined
     connect(store)
-  }, RETRY_AFTER_MS)
+  }, delay)
 }
 
 function connect(store: L2Store): void {
@@ -246,11 +279,22 @@ function connect(store: L2Store): void {
 
   ws.onopen = () => {
     if (store.destroyed || store.ws !== ws) return
+    // Fresh connection, fresh sequence window: reset the monotonicity baseline
+    // so a lower first update id after an exchange restart can't deadlock us.
+    store.lastUpdateId = null
+    store.retryAttempt = 0
     updateState(store, { reason: 'connected', error: null })
   }
   ws.onmessage = (event) => {
     try {
       const snapshot = parseBinanceDepthPayload(event.data, store.symbol, store.levels)
+      // Monotonicity guard: drop stale/duplicate/out-of-order frames (top-N
+      // snapshots are self-consistent, so an older id is never a real update).
+      // Do not refresh the stale timer for a frame we discard.
+      if (snapshot.updateId !== null && store.lastUpdateId !== null && snapshot.updateId <= store.lastUpdateId) {
+        return
+      }
+      if (snapshot.updateId !== null) store.lastUpdateId = snapshot.updateId
       const now = Date.now()
       updateState(store, {
         status: 'LIVE',
@@ -316,6 +360,8 @@ function getStore(symbol: string, levels: number): L2Store {
       staleTimer: undefined,
       started: false,
       destroyed: false,
+      lastUpdateId: null,
+      retryAttempt: 0,
     }
     stores.set(key, store)
   }

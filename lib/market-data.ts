@@ -14,7 +14,7 @@ export type Quote = {
   /** 累计成交额（元）；仅真实 A 股行情源提供 */
   amount?: number
   /** 市场宇宙标签，用于工作区模板按品种过滤自选股/命令行搜索 */
-  universe?: 'us' | 'hk' | 'cn' | 'crypto' | 'us_futures'
+  universe?: 'us' | 'hk' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity'
 }
 
 export type IndexQuote = {
@@ -99,11 +99,27 @@ export const CRYPTO_QUOTES: Quote[] = [
   { symbol: 'DOGE-USDT', name: 'DOGE永续', market: 'PERP', price: 0.3186, prevClose: 0.3092, open: 0.3105, high: 0.3241, low: 0.3078, volume: 2_180_000_000, universe: 'crypto' },
 ]
 
-/** 全部标的（12 只传统 + 6 只 crypto），供跳动循环 / 工作区宇宙过滤使用 */
-export const ALL_QUOTES: Quote[] = [...INITIAL_QUOTES, ...CRYPTO_QUOTES]
+/** ETF、外汇与商品的确定性演示行情，供跨资产工作区使用；不标作实时行情。 */
+export const CROSS_ASSET_QUOTES: Quote[] = [
+  { symbol: 'SPY', name: '标普500 ETF', market: 'AMEX', price: 562.18, prevClose: 558.92, open: 560.2, high: 563.1, low: 559.4, volume: 35_240_000, universe: 'etf' },
+  { symbol: 'QQQ', name: '纳斯达克100 ETF', market: 'NASDAQ', price: 482.61, prevClose: 479.85, open: 480.6, high: 483.2, low: 479.8, volume: 21_780_000, universe: 'etf' },
+  { symbol: 'GLD', name: '黄金 ETF', market: 'AMEX', price: 244.38, prevClose: 242.95, open: 243.2, high: 245.0, low: 242.7, volume: 8_420_000, universe: 'etf' },
+  { symbol: 'EURUSD', name: '欧元/美元', market: 'FX', price: 1.1084, prevClose: 1.1069, open: 1.1072, high: 1.1091, low: 1.1061, volume: 1_240_000, universe: 'forex' },
+  { symbol: 'USDJPY', name: '美元/日元', market: 'FX', price: 147.62, prevClose: 148.04, open: 147.9, high: 148.2, low: 147.3, volume: 980_000, universe: 'forex' },
+  { symbol: 'XAUUSD', name: '现货黄金', market: 'FX', price: 2483.7, prevClose: 2468.2, open: 2472.4, high: 2491.0, low: 2464.6, volume: 620_000, universe: 'commodity' },
+  { symbol: 'WTI', name: 'WTI 原油现货', market: 'NYMEX', price: 76.84, prevClose: 75.92, open: 76.1, high: 77.5, low: 75.7, volume: 418_000, universe: 'commodity' },
+  { symbol: 'CL1!', name: 'WTI 原油连续', market: 'NYMEX', price: 76.84, prevClose: 75.92, open: 76.1, high: 77.5, low: 75.7, volume: 418_000, universe: 'us_futures' },
+  { symbol: 'ES1!', name: '标普 E-mini 连续', market: 'CME', price: 5612.25, prevClose: 5589.5, open: 5598.25, high: 5620.0, low: 5582.0, volume: 1_820_000, universe: 'us_futures' },
+]
 
-/** 工作区市场宇宙：模板据此过滤自选股面板与命令行代码搜索所见的标的范围 */
-export type MarketUniverse = 'all' | 'cn' | 'crypto' | 'us_futures' | 'global'
+export const ETF_QUOTES = CROSS_ASSET_QUOTES.filter((quote) => quote.universe === 'etf')
+
+/** 全部标的，供行情跳动、工作区宇宙过滤和跨资产页面使用。 */
+export const ALL_QUOTES: Quote[] = [...INITIAL_QUOTES, ...CRYPTO_QUOTES, ...CROSS_ASSET_QUOTES]
+
+/** 工作区市场宇宙：模板据此过滤自选股面板与命令行搜索所见的标的范围 */
+export type MarketUniverse = 'all' | 'cn' | 'crypto' | 'us_futures' | 'global' | 'etf' | 'forex' | 'commodity'
+
 
 export function universeFilter(quotes: Quote[], universe: MarketUniverse): Quote[] {
   switch (universe) {
@@ -111,9 +127,16 @@ export function universeFilter(quotes: Quote[], universe: MarketUniverse): Quote
       return quotes.filter((q) => q.universe === 'cn' || q.universe === 'hk')
     case 'crypto':
       return quotes.filter((q) => q.universe === 'crypto')
+    case 'etf':
+      return quotes.filter((q) => q.universe === 'etf')
+    case 'forex':
+      return quotes.filter((q) => q.universe === 'forex')
+    case 'commodity':
+      return quotes.filter((q) => q.universe === 'commodity')
     case 'us_futures':
+      return quotes.filter((q) => q.universe === 'us_futures')
     case 'global':
-      return quotes.filter((q) => q.universe === 'us' || q.universe === 'hk')
+      return quotes.filter((q) => q.universe === 'us' || q.universe === 'hk' || q.universe === 'etf' || q.universe === 'forex' || q.universe === 'commodity')
     case 'all':
     default:
       return quotes

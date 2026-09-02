@@ -19,6 +19,14 @@ export type DomColumnId =
   | 'rollingFootprint'
   | 'pnlOrders'
   | 'queue'
+  // Phase 2.1 —— DOM 信号列（纯只读指示，requiresOrderflow: true 且默认隐藏）
+  | 'obi'
+  | 'spoofing'
+  | 'absorption'
+  | 'walls'
+  | 'gaps'
+  | 'aggression'
+  | 'domDelta'
 
 export type DomColumnAlign = 'left' | 'center' | 'right'
 
@@ -168,6 +176,77 @@ export const DOM_COLUMN_DEFINITIONS: Record<DomColumnId, DomColumnDefinition> = 
     align: 'right',
     requiresTrading: false,
     requiresOrderflow: false,
+    visibleByDefault: false,
+  },
+  // ---- Phase 2.1 信号列：只读指示徽标，默认隐藏；依赖 tape 成交 + dom 历史 ----
+  obi: {
+    id: 'obi',
+    label: 'OBI 不平衡',
+    defaultWidth: 96,
+    minWidth: 72,
+    align: 'center',
+    requiresTrading: false,
+    requiresOrderflow: true,
+    visibleByDefault: false,
+  },
+  spoofing: {
+    id: 'spoofing',
+    label: 'Spoof 撤单',
+    defaultWidth: 96,
+    minWidth: 72,
+    align: 'center',
+    requiresTrading: false,
+    requiresOrderflow: true,
+    visibleByDefault: false,
+  },
+  absorption: {
+    id: 'absorption',
+    label: '吸收',
+    defaultWidth: 96,
+    minWidth: 72,
+    align: 'center',
+    requiresTrading: false,
+    requiresOrderflow: true,
+    visibleByDefault: false,
+  },
+  walls: {
+    id: 'walls',
+    label: '墙单',
+    defaultWidth: 96,
+    minWidth: 72,
+    align: 'center',
+    requiresTrading: false,
+    requiresOrderflow: true,
+    visibleByDefault: false,
+  },
+  gaps: {
+    id: 'gaps',
+    label: '缺口',
+    defaultWidth: 96,
+    minWidth: 72,
+    align: 'center',
+    requiresTrading: false,
+    requiresOrderflow: true,
+    visibleByDefault: false,
+  },
+  aggression: {
+    id: 'aggression',
+    label: '主动买卖',
+    defaultWidth: 120,
+    minWidth: 88,
+    align: 'right',
+    requiresTrading: false,
+    requiresOrderflow: true,
+    visibleByDefault: false,
+  },
+  domDelta: {
+    id: 'domDelta',
+    label: 'DOM 累计 Δ',
+    defaultWidth: 88,
+    minWidth: 64,
+    align: 'right',
+    requiresTrading: false,
+    requiresOrderflow: true,
     visibleByDefault: false,
   },
 }

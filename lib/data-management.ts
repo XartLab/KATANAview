@@ -67,6 +67,7 @@ export type DataCapabilityMatrix = {
 
 export type DataAction =
   | { type: 'sync' }
+  | { type: 'cancelPipelineJob'; id: string }
   | { type: 'repairDaily'; startDate: string }
   | { type: 'extendHistory'; value: number; unit: 'month' | 'year' }
   | { type: 'clearData'; confirmation: string }
@@ -268,6 +269,7 @@ export type DataOverview = {
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 const EXTENSION_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/
+const JOB_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/
 const PROVIDER_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/
 const CLEAR_CONFIRMATION = 'CLEAR LOCAL MARKET DATA'
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const
@@ -383,6 +385,11 @@ function parseExtensionId(value: unknown): string {
   return value
 }
 
+function parsePipelineJobId(value: unknown): string {
+  if (typeof value !== 'string' || !JOB_ID_RE.test(value)) throw new Error('任务标识无效')
+  return value
+}
+
 function parseBoundedText(value: unknown, field: string, maxLength: number, optional = false): string | undefined {
   if (optional && (value === undefined || value === '')) return undefined
   if (typeof value !== 'string' || value.trim() !== value || value.length < 1 || value.length > maxLength) {
@@ -477,11 +484,14 @@ export function parseDataAction(input: unknown): DataAction {
 
   switch (input.type) {
     case 'sync':
+    case 'cancelPipelineJob':
     case 'refreshIntraday':
     case 'rebuildEnriched':
     case 'syncIndexInstruments':
     case 'refreshCache':
-      return { type: input.type }
+      return input.type === 'cancelPipelineJob'
+        ? { type: 'cancelPipelineJob', id: parsePipelineJobId(input.id) }
+        : { type: input.type }
     case 'repairDaily': {
       if (typeof input.startDate !== 'string' || !isValidCalendarDate(input.startDate)) {
         throw new Error('起始日期必须是有效的 YYYY-MM-DD 日期')
@@ -597,6 +607,8 @@ export function toUpstreamAction(action: DataAction): UpstreamAction {
   switch (action.type) {
     case 'sync':
       return { path: '/api/pipeline/run', method: 'POST' }
+    case 'cancelPipelineJob':
+      return { path: `/api/pipeline/jobs/${encodeURIComponent(action.id)}/cancel`, method: 'POST' }
     case 'repairDaily':
       return { path: '/api/kline/repair_daily', method: 'POST', body: { start_date: action.startDate } }
     case 'extendHistory':

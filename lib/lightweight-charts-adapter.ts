@@ -9,6 +9,8 @@ import type {
   IChartApi,
   ISeriesApi,
   LineData,
+  MouseEventParams,
+  Time,
   UTCTimestamp,
 } from 'lightweight-charts'
 import type {
@@ -128,6 +130,27 @@ export class LightweightChartsAdapter implements ChartEngineAdapter {
    */
   getSeriesForVendorExtensions(): ISeriesApi<'Candlestick'> | null {
     return this.series
+  }
+
+  /**
+   * Phase 4.1 逃生舱：订阅图表点击并映射到数据坐标 { time, price }。
+   * 刻意不进 ChartEngineAdapter 接口——绘图工具是 lightweight-charts 专属能力，
+   * 需要 `instanceof LightweightChartsAdapter` 特性检测后使用（fallback 引擎无此能力）。
+   * time/price 为 null 表示点击未落在数据/可映射区域（如空白区），调用方应忽略。
+   */
+  subscribeChartClick(handler: (point: { time: number | null; price: number | null }) => void): () => void {
+    if (!this.chart || !this.series) return () => {}
+    const onMouseEvent = (param: MouseEventParams<Time>) => {
+      const time = param.time !== undefined && param.time !== null ? (param.time as number) : null
+      let price: number | null = null
+      if (param.point && this.series) {
+        const p = this.series.coordinateToPrice(param.point.y)
+        price = p !== undefined && p !== null ? (p as number) : null
+      }
+      handler({ time, price })
+    }
+    this.chart.subscribeClick(onMouseEvent)
+    return () => this.chart?.unsubscribeClick(onMouseEvent)
   }
 
   resize(width: number, height: number): void {
