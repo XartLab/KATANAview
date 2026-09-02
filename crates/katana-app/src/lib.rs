@@ -35,9 +35,9 @@ pub use katana_panels;
 pub use katana_render;
 pub use katana_theme;
 
-use katana_data::{
-    DataStatus, OrderBookLevel, OrderBookState, QuoteEnvelope, QuoteState, TradeEnvelope,
-};
+use katana_data::{OrderBookState, QuoteEnvelope, QuoteState, TradeEnvelope};
+#[cfg(test)]
+use katana_data::{DataStatus, OrderBookLevel};
 use katana_domain::{
     CommandIntent, OrderIntent, ReplayState, ThemeReference, TradingLockState, Workspace,
     WorkspaceCollection, default_workspace, enter_replay, evaluate_intent, exit_replay,
@@ -240,9 +240,15 @@ fn replace_file(source: &Path, destination: &Path) -> std::io::Result<()> {
     }
 }
 
+#[cfg(test)]
 fn fixture_status() -> DataStatus {
     DataStatus::fixture("native golden-slice fixture")
 }
+#[cfg(test)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The golden-slice fixture mirrors the complete quote payload."
+)]
 fn fixture_quote(
     symbol: &str,
     name: &str,
@@ -341,6 +347,7 @@ fn live_ticks(symbol: &str) -> Result<TradeEnvelope, String> {
     Ok(envelope)
 }
 
+#[cfg(test)]
 fn fixture_quotes() -> Vec<QuoteState> {
     vec![
         fixture_quote(
@@ -426,6 +433,7 @@ fn fixture_quotes() -> Vec<QuoteState> {
     ]
 }
 
+#[cfg(test)]
 fn fixture_order_book(symbol: &str) -> OrderBookState {
     let mid = fixture_quotes()
         .into_iter()
@@ -453,6 +461,7 @@ fn fixture_order_book(symbol: &str) -> OrderBookState {
     }
 }
 
+#[cfg(test)]
 fn fixture_ticks(symbol: &str, price: f64) -> Vec<katana_data::TradeTick> {
     (0..44)
         .map(|index| katana_data::TradeTick {

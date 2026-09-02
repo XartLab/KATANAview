@@ -18,14 +18,11 @@ use katana_theme::ThemeTokens;
 /// A complete, immutable snapshot of the active Workspace's Dock composition.
 #[derive(Clone, Debug)]
 pub struct DockPlan {
-    pub workspace_id: String,
     pub rows: Vec<DockRowPlan>,
 }
 
 #[derive(Clone, Debug)]
 pub struct DockRowPlan {
-    pub y: i32,
-    pub height: u16,
     /// The row's share of all retained row heights.
     pub ratio: f32,
     pub containers: Vec<DockContainerPlan>,
@@ -33,14 +30,7 @@ pub struct DockRowPlan {
 
 #[derive(Clone, Debug)]
 pub struct DockContainerPlan {
-    pub container_id: String,
-    pub x: i32,
-    pub height: u16,
-    pub width: u16,
-    /// The persisted 12-column share (`width / 12`).
     pub ratio: f32,
-    pub min_w: u16,
-    pub min_h: u16,
     pub active_index: usize,
     pub tabs: Vec<DockTabPlan>,
 }
@@ -247,16 +237,12 @@ pub fn build_dock_plan(
         for item in row_layout {
             let container = containers[item.i.as_str()];
             let mut tabs = Vec::with_capacity(container.member_ids.len());
-            let mut min_w = item.min_w.unwrap_or(0);
-            let mut min_h = item.min_h.unwrap_or(0);
             for member_id in &container.member_ids {
                 let panel = panels[member_id.as_str()];
                 let mounted = host
                     .mount(panel, fallback_symbol)
                     .expect("validated panel type");
                 let spec = mounted.dispatch.spec;
-                min_w = min_w.max(spec.meta.min_w);
-                min_h = min_h.max(spec.meta.min_h);
                 tabs.push(DockTabPlan {
                     title: spec.meta.label.clone(),
                     surface: mounted.dispatch.surface,
@@ -269,27 +255,18 @@ pub fn build_dock_plan(
                 .position(|member_id| member_id == &container.active_id)
                 .expect("validated active tab");
             row_containers.push(DockContainerPlan {
-                container_id: container.id.clone(),
-                x: item.x,
-                width: item.w,
-                height: item.h,
                 ratio: f32::from(item.w) / 12.0,
-                min_w,
-                min_h,
                 active_index,
                 tabs,
             });
         }
         rows.push(DockRowPlan {
-            y,
-            height,
             ratio: f32::from(height) / total_height,
             containers: row_containers,
         });
     }
 
     Ok(DockPlan {
-        workspace_id: workspace.id.clone(),
         rows,
     })
 }

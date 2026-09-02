@@ -814,6 +814,10 @@ fn resources() -> ResourceTokens {
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The palette constructor mirrors the stable theme token schema."
+)]
 fn colors(
     background: &str,
     surface_variant: &str,

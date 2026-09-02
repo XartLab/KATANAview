@@ -1159,7 +1159,7 @@ impl PredictionPanelState {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum QuantPanelState {
-    Backtest(BacktestPanelState),
+    Backtest(Box<BacktestPanelState>),
     Sweep(SweepPanelState),
     Evidence(EvidencePanelState),
     Analytics(AnalyticsPanelState),
@@ -2059,9 +2059,9 @@ pub fn fixture_quant_panel_view(
         QuantPanelKind::Backtest
         | QuantPanelKind::VbtStats
         | QuantPanelKind::VbtMaeMfe
-        | QuantPanelKind::VbtMonthly => QuantPanelState::Backtest(
+        | QuantPanelKind::VbtMonthly => QuantPanelState::Backtest(Box::new(
             BacktestPanelState::fixture_fallback(kind, config, None, "native fixture"),
-        ),
+        )),
         QuantPanelKind::VbtSweep => QuantPanelState::Sweep(SweepPanelState::fixture_fallback(
             config,
             None,

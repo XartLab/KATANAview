@@ -344,6 +344,10 @@ fn lane(tier: PanelTier, transport: PanelTransport, mode: PanelMode) -> PanelLan
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Panel metadata is defined once per catalog entry and matches the persisted schema."
+)]
 fn spec(
     kind: &str,
     label: &str,

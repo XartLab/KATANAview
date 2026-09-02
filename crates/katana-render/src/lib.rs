@@ -965,11 +965,11 @@ fn add_axes(
     viewport: &Viewport,
     config: &RenderConfig,
     theme: &ThemeTokens,
-    lo: f64,
-    hi: f64,
+    bounds: (f64, f64),
     tick: f64,
     times: &[EpochSeconds],
 ) {
+    let (lo, hi) = bounds;
     let plot_w = viewport.plot_width(config.axis_width);
     let plot_h = viewport.plot_height(config.axis_height);
     let y0 = viewport.y;
@@ -1154,8 +1154,7 @@ pub fn render_chart(
         viewport,
         config,
         theme,
-        lo,
-        hi,
+        (lo, hi),
         tick,
         visible
             .iter()
@@ -1515,8 +1514,7 @@ pub fn render_orderflow(
         viewport,
         config,
         theme,
-        lo,
-        hi,
+        (lo, hi),
         tick,
         &visible.iter().map(|bar| bar.time).collect::<Vec<_>>(),
     );
@@ -1666,6 +1664,10 @@ impl Default for OrderflowRenderer {
 
 /// Stateless liquidity heatmap primitive.  Newest columns are rightmost, and the price axis is
 /// centered on the latest price across exactly `centered_ticks` rows.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "This public primitive keeps the renderer's stateless inputs explicit."
+)]
 pub fn render_liquidity_heatmap(
     columns: &[LiquidityColumn],
     last_price: f64,

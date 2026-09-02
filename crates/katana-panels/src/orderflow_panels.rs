@@ -1498,7 +1498,7 @@ impl GpuiPanel for FlowSummaryPanel {
 /// GPUI adapter covering every orderflow lane registered by the domain.
 pub enum OrderflowPanelView {
     Footprint {
-        panel: FootprintPanelView,
+        panel: Box<FootprintPanelView>,
         theme: ThemeTokens,
     },
     Liquidity {
@@ -1528,7 +1528,7 @@ impl OrderflowPanelView {
         let kind = context.panel.r#type.as_str();
         match orderflow_panel_mount(context.clone())?.config {
             OrderflowPanelConfig::Footprint(_) => Some(Self::Footprint {
-                panel: FootprintPanelView::fixture(context.symbol, theme.clone()),
+                panel: Box::new(FootprintPanelView::fixture(context.symbol, theme.clone())),
                 theme,
             }),
             OrderflowPanelConfig::Liquidity(config) => {
