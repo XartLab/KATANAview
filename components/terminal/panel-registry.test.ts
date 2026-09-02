@@ -91,17 +91,26 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   MKTOV: 'marketoverview',
   IDX: 'indexstrip',
   SCAN: 'marketscan',
+  TPO: 'tpo',
+  TICKSTREAM: 'tickstream',
+  DEPTHPROFILE: 'depthprofile',
+  DP: 'depthprofile',
+  LIQHEAT: 'liquidation',
+  LHEAT: 'liquidation',
 }
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
+// Phase 4.2 追加 'tpo'（TPO profile 面板，命令 TPO）
+// Phase 2.2/2.3/3.1 追加 'tickstream' / 'depthprofile' / 'liquidation'
 const GOLDEN_PANEL_TYPES: PanelType[] = [
-  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news', 'pokieticker',
+  'watchlist', 'chart', 'orderbook', 'tape', 'tickstream', 'depthprofile', 'footprint', 'liquidity', 'news', 'pokieticker',
   'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
   'tvterminal', 'backtest', 'viz', 'financials', 'fundmetrics', 'shareholding',
   'dividends', 'sentiment', 'events', 'rotation', 'concepts', 'optanalytics', 'portanalytics',
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
   'ticket', 'hotkeys', 'orderflowdebug', 'marketoverview', 'indexstrip', 'marketscan',
+  'tpo', 'liquidation',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -115,8 +124,8 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 47 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(47)
+  it('has exactly 51 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(51)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
@@ -159,6 +168,9 @@ describe('panel-registry completeness', () => {
     'orderbook',
     'liquidity',
     'orderflowchart',
+    'tpo',
+    'depthprofile',
+    'liquidation',
   ])
 
   it('every spec has a component, commands array, and empty settings except issue #19/#13/#14/#8 pilot panels', () => {
@@ -300,5 +312,73 @@ describe('panel-registry completeness', () => {
     ) as ReactElement<{ onSelect?: (symbol: string) => void }>
 
     expect(element.props.onSelect).toBe(onSelect)
+  })
+  it('keeps every migrated page family backed by a concrete registered panel', () => {
+    const pageFamilies = {
+      portfolio: ['portanalytics', 'financials', 'fundmetrics', 'shareholding', 'dividends'],
+      derivatives: ['options', 'optanalytics', 'orderbook', 'footprint'],
+      crossAsset: ['fx', 'chart', 'orderbook', 'tape', 'footprint'],
+      research: ['screener', 'rotation', 'heatmap', 'news'],
+      quantRisk: ['backtest', 'vbtstats', 'vbtsweep', 'stresstest', 'evidence'],
+    } as const
+    const registered = new Set(PANEL_SPECS.map((spec) => spec.type))
+
+    for (const [family, types] of Object.entries(pageFamilies)) {
+      expect(types.every((type) => registered.has(type)), family).toBe(true)
+    }
+  })
+  it('routes ETF and derivatives detail panels through the selected quote context', () => {
+    const executionGateway = createExecutionGateway()
+    const quote = {
+      symbol: 'SPY',
+      name: '标普500 ETF',
+      market: 'AMEX',
+      price: 562.18,
+      prevClose: 558.92,
+      open: 560.2,
+      high: 563.1,
+      low: 559.4,
+      volume: 35_240_000,
+      universe: 'etf',
+    } as const
+    const ctx = {
+      quotes: [quote],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: quote.symbol },
+      onSelect: () => undefined,
+      executionGateway,
+    } as unknown as PanelContext
+
+    for (const type of ['financials', 'fundmetrics', 'shareholding', 'dividends', 'options', 'optanalytics'] as const) {
+      const element = renderPanel(
+        { id: `${type}-spy`, type, containerId: 'container-1', group: 'A', config: {} },
+        ctx,
+        () => undefined,
+      ) as ReactElement<{ quote?: { symbol?: string } }>
+      expect(element.props.quote?.symbol, type).toBe('SPY')
+    }
+  })
+  it('wires research selection actions back to the active group', () => {
+    const onSelect = vi.fn()
+    const ctx = {
+      quotes: [],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: {},
+      onSelect,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    for (const type of ['heatmap', 'rotation'] as const) {
+      const element = renderPanel(
+        { id: `${type}-selection`, type, containerId: 'container-1', group: null, config: {} },
+        ctx,
+        () => undefined,
+      ) as ReactElement<{ onSelect?: (symbol: string) => void }>
+      expect(element.props.onSelect, type).toBe(onSelect)
+    }
   })
 })

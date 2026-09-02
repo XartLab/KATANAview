@@ -18,6 +18,7 @@ import {
   type WorkspaceTemplate,
   type WorkspaceTemplateFamilyId,
 } from '@/lib/workspace-templates'
+import type { SavedView } from '@/lib/saved-views'
 
 const PICKER_WIDTH = 720
 const PICKER_MAX_HEIGHT = 560
@@ -31,6 +32,10 @@ export function WorkspaceTabs({
   onAdd,
   onClose,
   onRename,
+  savedViews,
+  onSaveView,
+  onLoadView,
+  onDeleteView,
 }: {
   workspaces: Workspace[]
   activeId: string
@@ -38,10 +43,17 @@ export function WorkspaceTabs({
   onAdd: (template?: WorkspaceTemplate) => void
   onClose: (id: string) => void
   onRename: (id: string, name: string) => void
+  savedViews: SavedView[]
+  onSaveView: (name: string, viewId?: string) => void
+  onLoadView: (view: SavedView) => void
+  onDeleteView: (id: string) => void
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [viewsOpen, setViewsOpen] = useState(false)
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [saveDraft, setSaveDraft] = useState('')
   const [query, setQuery] = useState('')
   const [activeFamilyId, setActiveFamilyId] = useState<WorkspaceTemplateFamilyId>(
     WORKSPACE_TEMPLATE_FAMILIES[0].id,
@@ -234,6 +246,71 @@ export function WorkspaceTabs({
           )}
         </div>
       ))}
+      <div className="saved-views-wrap no-drag">
+        {saveOpen && (
+          <form
+            className="saved-view-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              onSaveView(saveDraft)
+              setSaveDraft('')
+              setSaveOpen(false)
+            }}
+          >
+            <label className="sr-only" htmlFor="saved-view-name">保存视图名称</label>
+            <input
+              id="saved-view-name"
+              autoFocus
+              value={saveDraft}
+              placeholder="视图名称"
+              onChange={(event) => setSaveDraft(event.target.value)}
+            />
+            <button type="submit" aria-label="确认保存视图"><md-icon aria-hidden="true">check</md-icon></button>
+            <button type="button" aria-label="取消保存视图" onClick={() => setSaveOpen(false)}><md-icon aria-hidden="true">close</md-icon></button>
+          </form>
+        )}
+        <button
+          type="button"
+          className="workspace-view-button"
+          aria-label="保存当前视图"
+          title="保存当前视图"
+          onClick={() => {
+            setSaveDraft(workspaces.find((ws) => ws.id === activeId)?.name ?? '')
+            setSaveOpen(true)
+          }}
+        >
+          <md-icon aria-hidden="true">bookmark_add</md-icon>
+        </button>
+        <button
+          type="button"
+          className={`workspace-view-button${viewsOpen ? ' is-active' : ''}`}
+          aria-label="打开保存视图"
+          aria-expanded={viewsOpen}
+          onClick={() => setViewsOpen((open) => !open)}
+        >
+          <md-icon aria-hidden="true">bookmarks</md-icon>
+          {savedViews.length > 0 && <span className="saved-views-count">{savedViews.length}</span>}
+        </button>
+        {viewsOpen && (
+          <div className="saved-views-menu" role="menu" aria-label="保存视图列表">
+            {savedViews.length === 0 ? (
+              <span className="saved-views-empty">还没有保存的视图</span>
+            ) : (
+              savedViews.map((view) => (
+                <div className="saved-view-row" key={view.id}>
+                  <button type="button" role="menuitem" onClick={() => { onLoadView(view); setViewsOpen(false) }}>
+                    <span>{view.name}</span>
+                    <small>{new Date(view.updatedAt).toLocaleDateString('zh-CN')}</small>
+                  </button>
+                  <button type="button" aria-label={`删除 ${view.name}`} onClick={() => onDeleteView(view.id)}>
+                    <md-icon aria-hidden="true">delete</md-icon>
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
       <div className="ws-template-wrap">
         <button
           ref={triggerRef}
@@ -294,7 +371,7 @@ export function WorkspaceTabs({
                 id={`${pickerId}-search`}
                 type="search"
                 inputMode="search"
-                placeholder="搜索 18 个预设…"
+                placeholder={`搜索 ${WORKSPACE_TEMPLATES.length} 个预设…`}
                 value={query}
                 aria-controls={`${pickerId}-templates`}
                 onChange={(e) => setQuery(e.target.value)}

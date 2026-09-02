@@ -72,6 +72,7 @@ export function ShareholdingPanel({
       icon="pie_chart"
       title={`股东结构 · ${quote.symbol}`}
       hint={quote.name}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName="chart-body"
     >

@@ -69,6 +69,7 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
       icon="donut_large"
       title="组合分析"
       hint={`总市值 ${totalValue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
+      status="PAPER · SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName={styles.body}
     >

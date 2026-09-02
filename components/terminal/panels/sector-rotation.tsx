@@ -38,7 +38,13 @@ const QUADRANT_COLOR: Record<RrgQuadrant, string> = {
 
 type TrailPoint = { x: number; y: number; symbol: string; step: number }
 
-export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
+export function SectorRotationPanel({
+  onSelect,
+  onClose,
+}: {
+  onSelect?: (symbol: string) => void
+  onClose?: () => void
+}) {
   const sectors = useMemo(() => generateSectorRotation(), [])
   const [hovered, setHovered] = useState<string | null>(null)
 
@@ -72,6 +78,7 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
       icon="scatter_plot"
       title="板块轮动 RRG"
       hint="相对强度 · 相对动量"
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName={styles.body}
     >
@@ -172,8 +179,10 @@ export function SectorRotationPanel({ onClose }: { onClose?: () => void }) {
               return (
                 <tr
                   key={s.symbol}
+                  onClick={() => onSelect?.(s.symbol)}
                   onMouseEnter={() => setHovered(s.symbol)}
                   onMouseLeave={() => setHovered(null)}
+                  style={{ cursor: onSelect ? 'pointer' : undefined }}
                 >
                   <td>
                     <span className="cell-symbol md-typescale-label-medium">{s.symbol}</span>

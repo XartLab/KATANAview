@@ -30,6 +30,15 @@ import { WorkspaceTabs } from './workspace-tabs'
 import { MarketCaseRibbon } from './market-case-ribbon'
 import { LabSurface, type LabConfig } from './lab-surface'
 import { cloneWorkspaceTemplate, type WorkspaceTemplate } from '@/lib/workspace-templates'
+import {
+  SAVED_VIEWS_STORAGE_KEY,
+  createSavedView,
+  parseSavedViews,
+  removeSavedView,
+  restoreSavedView,
+  upsertSavedView,
+  type SavedView,
+} from '@/lib/saved-views'
 import { resolveMarketCase } from '@/lib/market-case'
 import {
   Dashboard,
@@ -63,6 +72,7 @@ import { type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
 import { ReplayControlBar } from './replay-control-bar'
+import { HistoricalReplayBar } from './historical-replay-bar'
 import { useAlternativeDataStore } from './alternative-data-context'
 
 // 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
@@ -110,6 +120,7 @@ export function Terminal() {
     },
   ])
   const [activeId, setActiveId] = useState('ws-1')
+  const [savedViews, setSavedViews] = useState<SavedView[]>([])
   // 始终指向最新 activeId：react-grid-layout 内部在 props.layout 变化后异步（下一轮 effect）
   // 才回调 onLayoutChange，若该回调闭包捕获的是渲染时的 activeId，
   // 遇到"点击切换工作区"与"RGL 内部因新 layout 引用触发的自我 compaction 回写"两者交叠时，
@@ -267,6 +278,7 @@ export function Terminal() {
         }
       } catch {
         /* ignore */
+
       } finally {
         setHydrated(true)
       }
@@ -275,6 +287,24 @@ export function Terminal() {
       active = false
     }
   }, [])
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        setSavedViews(parseSavedViews(localStorage.getItem(SAVED_VIEWS_STORAGE_KEY)))
+      } catch {
+        setSavedViews([])
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    try {
+      localStorage.setItem(SAVED_VIEWS_STORAGE_KEY, JSON.stringify(savedViews))
+    } catch {
+      /* ignore storage quota/private-mode errors */
+    }
+  }, [savedViews, hydrated])
 
   // 持久化工作区集合（挂载水合完成后才开始写入，避免用默认值覆盖已保存数据）
   useEffect(() => {
@@ -542,6 +572,31 @@ export function Terminal() {
     },
     [workspaces, activeId],
   )
+  const saveCurrentView = useCallback((name: string, viewId?: string) => {
+    const current = workspaces.find((workspace) => workspace.id === activeIdRef.current)
+    if (!current) return
+    const existing = viewId ? savedViews.find((view) => view.id === viewId) : undefined
+    const created = createSavedView(current, name)
+    const next = existing
+      ? { ...created, id: existing.id, createdAt: existing.createdAt }
+      : created
+    setSavedViews((views) => upsertSavedView(views, next))
+    setStatus(`已保存视图：${next.name}`)
+  }, [savedViews, workspaces])
+
+  const loadSavedView = useCallback((view: SavedView) => {
+    setWorkspaces((prev) =>
+      prev.map((workspace) =>
+        workspace.id === activeIdRef.current ? restoreSavedView(workspace, view) : workspace,
+      ),
+    )
+    setStatus(`已载入视图：${view.name}`)
+  }, [])
+
+  const deleteSavedView = useCallback((id: string) => {
+    setSavedViews((views) => removeSavedView(views, id))
+    setStatus('已删除保存视图')
+  }, [])
 
   const handleCommand = useCallback(
     (raw: string) => {
@@ -794,6 +849,7 @@ export function Terminal() {
           case 'screenshot.downloadImage':
             setStatus(`[热键] ${binding.label}（v1 结构占位，未接入真实截图导出）`)
             break
+
           default:
             setStatus(`[热键] ${binding.label}`)
         }
@@ -809,6 +865,7 @@ export function Terminal() {
         quotes={universeQuotes}
         visibleTypes={visibleTypes}
         onTogglePanel={togglePanel}
+        onAddPanel={addPanel}
         onReset={resetLayout}
         surface={surface}
         onSetSurface={setSurface}
@@ -820,6 +877,7 @@ export function Terminal() {
       />
       <TickerTape indices={indices} />
       <ReplayControlBar />
+      <HistoricalReplayBar defaultSymbol={selectedQuote.symbol} />
       <MarketCaseRibbon marketCase={activeMarketCase} />
       <WorkspaceTabs
         workspaces={workspaces}
@@ -828,6 +886,10 @@ export function Terminal() {
         onAdd={addWorkspace}
         onClose={closeWorkspace}
         onRename={renameWorkspace}
+        savedViews={savedViews}
+        onSaveView={saveCurrentView}
+        onLoadView={loadSavedView}
+        onDeleteView={deleteSavedView}
       />
       <main className="terminal-main" aria-label="市场工作区">
         {!hydrated ? (

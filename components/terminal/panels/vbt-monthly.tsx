@@ -85,7 +85,7 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
     return () => {
       cancelled = true
     }
-  }, [quote.symbol])
+  }, [fixtureRows, quote.symbol])
 
   const maxAbs = useMemo(() => {
     let m = 0

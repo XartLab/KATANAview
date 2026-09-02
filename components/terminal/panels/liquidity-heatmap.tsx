@@ -400,6 +400,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
 
       let bidVol = 0, askVol = 0
       col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+      gpuDataVersionRef.current += 1
       queueMicrotask(() => {
         setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
         setElapsedTicks((n) => n + 1)
@@ -641,10 +642,13 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       if (!col) return null
       const d = new Date(col.ts)
       return {
+        ci,
         x: overlayChartW - (overlayBuffer.size - ci) * cfg.colWidth,
         label: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`,
       }
-    }).filter((label): label is { x: number; label: string } => label !== null)
+    }).filter((label): label is { ci: number; x: number; label: string } => label !== null)
+      // 可见列 ≤ 3 时多个 index 会塌缩到同一列(ci 相同,x/label 相同)→ 只保留首个,避免重复 key + 叠字
+      .filter((label, index, arr) => arr.findIndex((l) => l.ci === label.ci) === index)
     : []
   const newestColumn = overlayBuffer?.newest()
   let bestBidPrice = 0
@@ -774,8 +778,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
               <strong style={{ top: lastY - 8 }}>{fmtPrice(overlayPrice)}</strong>
             </div>
             <div className="lhm-time-axis">
-              {timeLabels.map(({ x, label }) => (
-                <span key={`${x}-${label}`} style={{ left: x }}>{label}</span>
+              {timeLabels.map(({ ci, x, label }) => (
+                <span key={ci} style={{ left: x }}>{label}</span>
               ))}
             </div>
             <div className="lhm-last-price-line" style={{ top: lastY, width: overlayChartW }} />

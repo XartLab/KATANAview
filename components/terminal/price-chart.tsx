@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   fmtChange,
   fmtPct,
@@ -12,9 +12,24 @@ import {
   type Timeframe,
 } from '@/lib/market-data'
 import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
+import { DrawingsPrimitive, readDrawingsTheme } from '@/lib/drawings-primitive'
+import {
+  createDrawing,
+  parseDrawings,
+  readDrawingsFromString,
+  serializeDrawings,
+  type Drawing,
+  type DrawingType,
+} from '@/lib/drawing-model'
+import { downloadDrawingsJson, DrawingsToolbar } from './drawing-toolbar'
 import type { ChartEngineAdapter } from '@/lib/chart-engine'
 import { chartAdapters, createFallbackAdapter } from '@/lib/chart-adapters'
 import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
+import {
+  getHistoricalReplayState,
+  replayWindowCandles,
+  subscribeHistoricalReplay,
+} from '@/lib/historical-replay'
 import { getFeedStatus, subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
 import { aggregateRealtimeQuote, createRealtimeCandleState, type RealtimeCandleState } from '@/lib/realtime-candle'
 import { getIndicatorDefinition } from '@/lib/indicators/catalog'
@@ -120,9 +135,64 @@ export function PriceChart({
   const realtimeCandleStateRef = useRef<RealtimeCandleState>(createRealtimeCandleState())
   const candlesRef = useRef<Candle[]>([])
   const vrvpRef = useRef<VrvpPrimitive | null>(null)
+  const drawingsPrimitiveRef = useRef<DrawingsPrimitive | null>(null)
   const [ready, setReady] = useState(false)
   const [showVP, setShowVP] = useState(true)
   const [usingFallback, setUsingFallback] = useState(false)
+
+  // Phase 4.1 绘图：drawings 走 PanelInstance.config（config.drawings = serializeDrawings JSON 串）随
+  // 工作区持久化；activeTool 为当前激活工具，激活后点击图表放置锚点（trendline 两次点击）。
+  const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawingsFromString(config?.drawings))
+  const drawingsRef = useRef(drawings)
+  useEffect(() => {
+    drawingsRef.current = drawings
+  }, [drawings])
+  const [activeTool, setActiveTool] = useState<DrawingType | null>(null)
+  // trendline 两次点击的中间态：首锚点已落但未完成。**不持久化**——只存在于内存，
+  // 渲染层把它作为 1 锚点 draft 画起点圆点，等第二击完成后再提交为完整 Drawing。
+  const [draftAnchor, setDraftAnchor] = useState<{ time: number; price: number } | null>(null)
+  // draftAnchor 走 ref 供订阅中的 click handler 读取（handler 闭包持有的是订阅时那次 render 的快照）
+  const draftAnchorRef = useRef(draftAnchor)
+  useEffect(() => {
+    draftAnchorRef.current = draftAnchor
+  }, [draftAnchor])
+
+  function commitDrawings(next: Drawing[]) {
+    setDrawings(next)
+    onConfigChange?.({ ...(config ?? {}), drawings: serializeDrawings(next) })
+  }
+  const commitDrawingsRef = useRef(commitDrawings)
+  useEffect(() => {
+    commitDrawingsRef.current = commitDrawings
+  })
+
+  function selectTool(tool: DrawingType | null) {
+    setActiveTool(tool)
+    setDraftAnchor(null) // 任何工具切换都丢弃未完成的 trendline draft
+  }
+
+  function placeDrawing(tool: DrawingType, time: number, price: number) {
+    const cur = drawingsRef.current
+    if (tool === 'trendline') {
+      const pending = draftAnchorRef.current
+      if (!pending) {
+        setDraftAnchor({ time, price }) // 首击：只落 draft，不提交（避免非法的 1 锚点趋势线入库）
+        return
+      }
+      commitDrawingsRef.current([...cur, createDrawing('trendline', [pending, { time, price }])])
+      setDraftAnchor(null)
+      return
+    }
+    const d = createDrawing(tool, [{ time, price }])
+    commitDrawingsRef.current([...cur, d])
+  }
+
+  // Phase 3.2 历史回放：全局会话与本面板 quote.symbol 匹配时，回放窗口 K 线覆盖
+  // alternative/fallback 数据；realtime 增量 effect 在回放态停用（两套时钟不混）。
+  const replayState = useSyncExternalStore(subscribeHistoricalReplay, getHistoricalReplayState)
+  const replayActive =
+    (replayState.status === 'ready' || replayState.status === 'playing') &&
+    replayState.symbol === quote.symbol
   const alternativeResource = alternativeData?.get(quote.symbol, timeframe) ?? { status: 'idle' as const }
   const alternativeSlice = alternativeResource.slice
 
@@ -280,6 +350,7 @@ export function PriceChart({
       if (!adapter) return
       const theme = readTheme()
       vrvpRef.current?.updateTheme(readVrvpTheme())
+      drawingsPrimitiveRef.current?.updateTheme(readDrawingsTheme())
       adapter.applyTheme(theme)
     }
     window.addEventListener('terminal-theme-change', onThemeChange)
@@ -290,6 +361,7 @@ export function PriceChart({
       adapterRef.current?.destroy()
       adapterRef.current = null
       vrvpRef.current = null
+      drawingsPrimitiveRef.current = null
     }
   }, [])
 
@@ -303,7 +375,7 @@ export function PriceChart({
   //    经逃生舱挂载，fallback 引擎下跳过——不是通用图表能力，不进 adapter 接口）
   useEffect(() => {
     const adapter = adapterRef.current
-    if (!ready || !adapter) return
+    if (!ready || !adapter || replayActive) return
     const fallbackCandles = generateCandles(
       quote.symbol,
       timeframe,
@@ -327,6 +399,14 @@ export function PriceChart({
         } else {
           vrvpRef.current.updateData(candles)
         }
+        // Phase 4.1：DrawingsPrimitive 挂同一逃生舱（渲染层，数据由 [drawings] effect 更新）
+        if (!drawingsPrimitiveRef.current) {
+          const drawingsPrim = new DrawingsPrimitive(drawingsRef.current, readDrawingsTheme())
+          series.attachPrimitive(drawingsPrim)
+          drawingsPrimitiveRef.current = drawingsPrim
+        } else {
+          drawingsPrimitiveRef.current.updateDrawings(drawingsRef.current)
+        }
       }
     }
 
@@ -334,14 +414,14 @@ export function PriceChart({
     // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
     recomputeIndicators(candles, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose, timeframe, alternativeSlice?.provenance.resultHash])
+  }, [ready, replayActive, quote.symbol, quote.prevClose, timeframe, alternativeSlice?.provenance.resultHash])
 
 
   // 3) 实时价格 → 更新最后一根 K 线 + realtime-safe 指标增量重算（非 realtime-safe 指标跳过，
   //    等下一次 bar 收盘——即效果 2 的 candles 数组变化——才重算，不逐 tick 全量重算）
   useEffect(() => {
     const adapter = adapterRef.current
-    if (!ready || !adapter || !lastCandleRef.current || candlesRef.current.length === 0) return
+    if (!ready || !adapter || !lastCandleRef.current || candlesRef.current.length === 0 || replayActive) return
     const previousCandles = candlesRef.current
     const liveAshare = getFeedStatus().mode === 'LIVE' && /^\d{6}\.(SS|SZ|BJ)$/i.test(quote.symbol)
     const volume = liveAshare && typeof quote.volume === 'number' && Number.isFinite(quote.volume)
@@ -363,7 +443,63 @@ export function PriceChart({
       adapter.updateLastCandle(updated)
     }
     recomputeIndicators(result.candles, result.candles.length !== previousCandles.length)
-  }, [quote.price, quote.volume, quote.symbol, ready, timeframe])
+  }, [quote.price, quote.volume, quote.symbol, ready, replayActive, timeframe])
+
+  // 历史回放：会话游标/窗口变化 → 整窗 K 线重喂 adapter（不走 realtime 增量）。
+  // 退出回放时 effect 2 因 replayActive 翻转重跑，恢复 alternative/fallback 数据。
+  useEffect(() => {
+    const adapter = adapterRef.current
+    if (!ready || !adapter || !replayActive) return
+    const candles = replayWindowCandles(replayState)
+    if (candles.length === 0) return
+    adapter.setCandles(candles)
+    lastCandleRef.current = candles[candles.length - 1] ?? null
+    candlesRef.current = candles
+    realtimeCandleStateRef.current = createRealtimeCandleState()
+    if (adapter instanceof LightweightChartsAdapter) {
+      const series = adapter.getSeriesForVendorExtensions()
+      if (series) {
+        if (vrvpRef.current) vrvpRef.current.updateData(candles)
+      }
+    }
+    recomputeIndicators(candles, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, replayActive, replayState.sequence])
+
+  // Phase 4.1：drawings / draftAnchor 变化 → 更新 primitive（渲染层数据源是宿主状态，非 primitive 内部持有）。
+  // draftAnchor 以 1 锚点 trendline 形式只做渲染（起点圆点），绝不进入 commitDrawings/持久化。
+  useEffect(() => {
+    const renderList: Drawing[] = draftAnchor
+      ? [...drawings, { id: 'draft-trendline', type: 'trendline', anchors: [draftAnchor], createdAt: 0 } as Drawing]
+      : drawings
+    drawingsPrimitiveRef.current?.updateDrawings(renderList)
+  }, [drawings, draftAnchor])
+
+  // Phase 4.1：激活绘图工具时订阅图表点击放置锚点（trendline 两次点击；单锚工具单击完成）。
+  // 走 LightweightChartsAdapter 逃生舱；fallback 渲染器无此能力，工具栏点击会被忽略。
+  useEffect(() => {
+    if (!ready || !activeTool) return
+    const adapter = adapterRef.current
+    if (!(adapter instanceof LightweightChartsAdapter)) return
+    const unsub = adapter.subscribeChartClick(({ time, price }) => {
+      if (time === null || price === null) return
+      placeDrawing(activeTool, time, price)
+    })
+    return unsub
+  }, [ready, activeTool])
+
+  // Phase 4.1：Esc 退出绘图并丢弃未完成 draft（与 ofc 引擎的 Esc 语义对齐）
+  useEffect(() => {
+    if (!activeTool) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveTool(null)
+        setDraftAnchor(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [activeTool])
 
   const change = quote.price - quote.prevClose
   const pct = (change / quote.prevClose) * 100
@@ -377,6 +513,24 @@ export function PriceChart({
       hint={quote.market}
       onClose={onClose}
       bodyClassName="chart-body"
+      toolbar={
+        <DrawingsToolbar
+          activeTool={activeTool}
+          onSelectTool={selectTool}
+          onClear={() => {
+            setDraftAnchor(null)
+            commitDrawings([])
+          }}
+          onExport={() => downloadDrawingsJson(serializeDrawings(drawingsRef.current), quote.symbol)}
+          onImportText={(text) => {
+            try {
+              commitDrawings(parseDrawings(text))
+            } catch {
+              // 非法绘图 JSON：忽略，保持现有绘图
+            }
+          }}
+        />
+      }
       headerExtra={
         <>
           <button
@@ -451,6 +605,14 @@ export function PriceChart({
         <span className="alternative-chart-status" title={alternativeSlice ? `provenance ${alternativeSlice.provenance.provider} · ${alternativeSlice.provenance.dataVersion}` : 'alternative data'}>
           ALT {alternativeSlice?.provenance.sourceMode ?? 'FIXTURE PLAYBACK'} · {alternativeSlice?.quality.status ?? alternativeResource.status}
         </span>
+        {replayActive && (
+          <span
+            className="alternative-chart-status"
+            title="历史回放：真实历史 K 线（经我们自己的 API 代理），随回放游标推进"
+          >
+            REPLAY · historical · {replayState.interval} · {replayState.cursor + 1}/{replayState.candles.length}
+          </span>
+        )}
         {!usingFallback && (
           <button
             className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}

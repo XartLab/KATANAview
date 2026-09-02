@@ -78,6 +78,7 @@ export function OptionsAnalyticsPanel({
       icon="finance"
       title={`期权分析 · ${quote.symbol}`}
       hint="21DTE"
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName={styles.body}
     >

@@ -21,7 +21,9 @@ import {
   seedDomLevels,
   type DomLevel,
 } from '@/lib/orderflow-data'
-import { subscribeLane, fixtureNow, type DomFrame } from '@/lib/kd-feed'
+import { subscribeLane, fixtureNow, type DomFrame, type TapeFrame } from '@/lib/kd-feed'
+import { DomHistory } from '@/lib/dom-history'
+import { computeDomSignals, DOM_SIGNAL_DEFAULTS, type DomSignals } from '@/lib/dom-signals'
 import { getLiveQuote, getLiveQuoteSource, isLivePolling } from '@/lib/live-source'
 import {
   buildLiveDomRows,
@@ -100,7 +102,20 @@ type DomPanelConfig = {
   autoCentre?: boolean
   pnlDisplay?: PnlDisplayMode
   notesEnabled?: boolean
+  /** Phase 2.1：DOM 信号行总开关（默认关；fixture 随机游走易误报） */
+  signalsEnabled?: boolean
 }
+
+// Phase 2.1 信号列 id 全集——用于判断"是否渲染信号条"（需配合 signalsEnabled 主开关）
+const SIGNAL_COLUMN_IDS: DomColumnId[] = [
+  'obi',
+  'spoofing',
+  'absorption',
+  'walls',
+  'gaps',
+  'aggression',
+  'domDelta',
+]
 
 // DOM 设置 schema：Columns tab 走自定义 checkbox+拖拽 UI（见 DomColumnsEditor），
 // General tab 的三个标量项走通用 FieldSpecForm。非空 settings 是 panel-registry.tsx
@@ -128,6 +143,9 @@ const DOM_GENERAL_SETTINGS: FieldSpec[] = [
   // notes 不是 lib/dom-columns.ts 的 DomColumnId（该 schema 锁定 13 个 ATAS 列 id），
   // 按价位备注功能的显隐开关放在 General tab 标量设置里，不占用列显隐/排序系统。
   { key: 'notesEnabled', label: '显示按价位备注列', kind: 'boolean', default: false },
+  // Phase 2.1：DOM 信号行主开关（默认关——fixture 随机游走信号易误报，见 lib/dom-signals.ts 文件头）。
+  // 具体信号（OBI/Spoof/吸收/墙单/缺口/主动/Δ）的显隐走 Columns tab 的 7 个信号列。
+  { key: 'signalsEnabled', label: 'DOM 信号行', kind: 'boolean', default: false },
 ]
 
 function fmtChg(n: number): string {
@@ -141,14 +159,34 @@ function fmtK(n: number): string {
   return String(n)
 }
 
+// Phase 2.1 信号条格式化：带符号百分比 / 带符号整数（无硬编码色值，正负色由调用方用 value-up/down 决定）
+function fmtPct(ratio: number): string {
+  const pct = Math.round(ratio * 100)
+  return `${pct > 0 ? '+' : ''}${pct}%`
+}
+
+function fmtSigned(n: number): string {
+  if (n === 0) return '0'
+  return `${n > 0 ? '+' : ''}${n.toLocaleString('en-US')}`
+}
+
 function readColumnConfig(config: Record<string, unknown> | undefined): DomColumnConfig {
   const c = (config as DomPanelConfig | undefined)?.columns
-  if (c && Array.isArray(c.visible) && Array.isArray(c.order)) return c
+  // Phase 2.1：老持久化 config 缺 7 个信号列 id 时补齐到 order（出厂排序追加在末尾），
+  // 让升级前已保存过列配置的会话在 Columns tab 也能看到并勾选信号列。
+  const normalize = (raw: DomColumnConfig): DomColumnConfig => {
+    const known = Object.keys(DOM_COLUMN_DEFINITIONS) as DomColumnId[]
+    const order = [...raw.order]
+    for (const id of known) if (!order.includes(id)) order.push(id)
+    if (order.length === raw.order.length) return raw
+    return { ...raw, order }
+  }
+  if (c && Array.isArray(c.visible) && Array.isArray(c.order)) return normalize(c)
   // 面板级 config 没有列配置时，回落到 localStorage（跨刷新持久化，验收标准 9），
   // 再回落到出厂默认（defaultDomColumnConfig）
   if (typeof window !== 'undefined') {
     const persisted = loadPersistedJson<DomColumnConfig>(window.localStorage, DOM_COLUMNS_STORAGE_KEY)
-    if (persisted) return persisted
+    if (persisted) return normalize(persisted)
   }
   return defaultDomColumnConfig()
 }
@@ -202,11 +240,56 @@ export function OrderBookPanel({
   const [nowTick, setNowTick] = useState(() => fixtureNow())
   const symRef = useRef(activeSymbol)
 
+  // ---- Phase 2.1 DOM 信号数据面：有界环形历史（外部 store）+ 会话累计 Δ ----
+  // DomHistory 是可变的（有界环），用 useSyncExternalStore 把"版本号"作为快照暴露给渲染：
+  // 每次喂帧/清空都 notify() 递增版本并通知订阅者，useMemo 依版本号重算信号。
+  // 这样既不直接 setState（满足 react-hooks/set-state-in-effect），也不在渲染期读 ref
+  // （满足 react-hooks/refs）。数据源按 evidence-chain 铁律：fixture 走 dom/tape lane，
+  // 实盘 Binance 走 L2、A 股走 liveBook。
+  const historyStore = useState(() => {
+    const history = new DomHistory()
+    let version = 0
+    const listeners = new Set<() => void>()
+    const notify = () => {
+      version += 1
+      for (const l of listeners) l()
+    }
+    return {
+      history,
+      getVersion: () => version,
+      subscribe: (cb: () => void) => {
+        listeners.add(cb)
+        return () => {
+          listeners.delete(cb)
+        }
+      },
+      pushLevel: (price: number, bid: number, ask: number, ts?: number) => {
+        history.pushLevel(price, bid, ask, ts)
+        notify()
+      },
+      pushPrint: (price: number, size: number, side: 'buy' | 'sell', ts?: number) => {
+        history.pushPrint(price, size, side, ts)
+        notify()
+      },
+      clear: () => {
+        history.clear()
+        notify()
+      },
+    }
+  })[0]
+  const historyTick = useSyncExternalStore(
+    historyStore.subscribe,
+    historyStore.getVersion,
+    historyStore.getVersion,
+  )
+  const [sessionDelta, setSessionDelta] = useState(0)
+
   // Buy/Sell Current Trades 自清空缓冲（验收标准 8：精确 2.5s 窗口，见 lib/dom-ladder.ts）
   const [buyTrades, setBuyTrades] = useState<CurrentTradeEntry[]>([])
   const [sellTrades, setSellTrades] = useState<CurrentTradeEntry[]>([])
 
-  // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'dom' lane 接管跳动
+  // 切换标的时重置到确定性首帧（SSR-safe），随后由 kd-feed 'dom' lane 接管跳动。
+  // Phase 2.1：信号历史同样清空（会话累计 Δ 归零、ring 清空、触发重算）。
   useEffect(() => {
     if (symRef.current !== activeSymbol) {
       symRef.current = activeSymbol
@@ -216,11 +299,15 @@ export function OrderBookPanel({
       setMidAnchor(null)
       setBuyTrades([])
       setSellTrades([])
+      historyStore.clear() // 清空信号历史 + notify 触发重算
+      setSessionDelta(0)
     }
-  }, [activeSymbol])
+  }, [activeSymbol, historyStore])
 
   // 订阅 kd-feed 'dom' lane：单一主时钟推进挂单量 + 最新成交高亮 + 价格锚点。
   // 受支持的 Binance Crypto 走独立真实 L2，不能同时订阅或消费 fixture DOM。
+  const isLiveEligible = isAShareSymbol(activeSymbol)
+  const liveActive = isLiveEligible && isLivePolling()
   useEffect(() => {
     if (isBinanceCrypto) return
     const unsub = subscribeLane(activeSymbol, 'dom', (frame) => {
@@ -231,6 +318,17 @@ export function OrderBookPanel({
       const now = fixtureNow()
       setLastFrameAtMs(now)
       setNowTick(now)
+      // Phase 2.1：fixture DOM 快照 → 信号历史（价格用与渲染行一致的 tick 网格，见 rows useMemo）。
+      // A 股实盘态（liveActive）下真实五档走 liveBook 喂信号历史，fixture DOM 不得混入（evidence-chain）。
+      if (!liveActive) {
+        const base = alignToTick(f.mid, tick)
+        for (let i = 0; i < f.askLevels.length; i++) {
+          historyStore.pushLevel(round2(base + tick * (i + 1), decimals), 0, f.askLevels[i].size)
+        }
+        for (let i = 0; i < f.bidLevels.length; i++) {
+          historyStore.pushLevel(round2(base - tick * i, decimals), f.bidLevels[i].size, 0)
+        }
+      }
       const buy = Math.random() < 0.5
       const price = buy ? f.mid + f.spread : f.mid
       setLastTrade({ price, side: buy ? 'buy' : 'sell' })
@@ -240,7 +338,10 @@ export function OrderBookPanel({
       else setSellTrades((prev) => [...filterFreshTrades(prev, now), entry])
     })
     return unsub
-  }, [activeSymbol, isBinanceCrypto])
+    // tick/decimals 对同一标的恒定（inferTick 只随价格量级变化），随 activeSymbol 重订阅即可，
+    // 不必把它们放进 deps——否则价格每次跳动都会销毁重建订阅。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSymbol, isBinanceCrypto, liveActive])
 
   // 自清空的独立驱动：即便 kd-feed 暂停跳动（断连场景），过期条目仍要在 UI 上按真实时钟清空——
   // 用一个轻量 interval 只做"重新求值 nowTick 触发重渲染"，不产生新数据、不订阅额外 lane。
@@ -258,7 +359,6 @@ export function OrderBookPanel({
    * 只读消费，不在本文件重新排序/推导 tick——buildLiveDomRows 的排序只是防御性兜底。
    * 轮询节奏对齐 live-source 的 3s/30s（盘中/盘外），用独立 interval 读最新快照，
    * 不订阅 kd-feed 'dom' lane（那条 lane 是 fixture 主时钟，实盘态下与本路径互斥渲染）。 */
-  const isLiveEligible = isAShareSymbol(activeSymbol)
   const [liveQuoteTick, setLiveQuoteTick] = useState(0)
   useEffect(() => {
     if (!isLiveEligible) return
@@ -266,7 +366,6 @@ export function OrderBookPanel({
     return () => clearInterval(id)
   }, [isLiveEligible])
 
-  const liveActive = isLiveEligible && isLivePolling()
   const liveQuote = useMemo(() => {
     if (!liveActive) return null
     return getLiveQuote(activeSymbol)
@@ -281,6 +380,39 @@ export function OrderBookPanel({
 
   // liveQuote 存在即视为 LIVE；liveActive 但本轮暂无快照（首次轮询前/取数失败）视为 STALE。
   const liveDataStatus: 'LIVE' | 'STALE' | null = liveActive ? (liveQuote ? 'LIVE' : 'STALE') : null
+
+  /* ---------- Phase 2.1 数据喂送（全部证据链诚实：fixture 数据绝不进入实盘面板） ----------
+   * - fixture 品种：dom lane → 挂单快照历史；tape lane → 逐笔成交历史（OBI/walls/gaps/spoof
+   *   需要簿；absorption/aggression/Δ 需要 prints）
+   * - 实盘 Binance：useBinanceL2 快照 → 挂单历史；该面板无 aggTrades 源，prints 诚实留空，
+   *   吸收/主动/Δ 保持中性，簿类信号照常工作
+   * - A 股实盘：liveBook 五档 → 挂单历史（prints 同样留空） */
+  useEffect(() => {
+    if (isBinanceCrypto || liveActive) return
+    const unsub = subscribeLane(activeSymbol, 'tape', (frame) => {
+      const f = frame as TapeFrame
+      if (!f.prints || f.prints.length === 0) return
+      let delta = 0
+      for (const p of f.prints) {
+        historyStore.pushPrint(p.price, p.size, p.side)
+        delta += p.side === 'buy' ? p.size : -p.size
+      }
+      setSessionDelta((d) => d + delta)
+    })
+    return unsub
+  }, [activeSymbol, isBinanceCrypto, liveActive, historyStore])
+
+  useEffect(() => {
+    if (!isBinanceCrypto || !cryptoL2Live) return
+    for (const [price, size] of binanceL2.bids) historyStore.pushLevel(price, size, 0)
+    for (const [price, size] of binanceL2.asks) historyStore.pushLevel(price, 0, size)
+  }, [binanceL2.bids, binanceL2.asks, cryptoL2Live, isBinanceCrypto, historyStore])
+
+  useEffect(() => {
+    if (!liveActive || !liveBook) return
+    for (const r of liveBook.bidRows) historyStore.pushLevel(r.price, r.lots, 0)
+    for (const r of liveBook.askRows) historyStore.pushLevel(r.price, 0, r.lots)
+  }, [liveActive, liveBook, historyStore])
 
   const disconnected = isFeedDisconnected(lastFrameAtMs, nowTick, DISCONNECTED_THRESHOLD_MS)
 
@@ -307,6 +439,7 @@ export function OrderBookPanel({
   const autoCentre = (config as DomPanelConfig | undefined)?.autoCentre ?? true
   const pnlDisplay = (config as DomPanelConfig | undefined)?.pnlDisplay ?? 'ticks'
   const notesEnabled = Boolean((config as Record<string, unknown> | undefined)?.notesEnabled ?? false)
+  const signalsEnabled = Boolean((config as DomPanelConfig | undefined)?.signalsEnabled ?? false)
 
   function updateGeneralSettings(next: Record<string, boolean | string | number>) {
     onConfigChange?.({ ...(config ?? {}), ...next })
@@ -316,6 +449,19 @@ export function OrderBookPanel({
   const isColumnVisible = useCallback(
     (id: DomColumnId) => visibleColumns.some((c) => c.id === id),
     [visibleColumns],
+  )
+
+  /* ---------- Phase 2.1 信号计算（历史纯函数，见 lib/dom-signals.ts） ----------
+   * historyTick 是历史内容版本号（useSyncExternalStore 快照），每次喂帧/清空后变化，驱动重算；
+   * historyStore.history 是 useState 初始化的稳定对象（非 ref），渲染期读取合法。 */
+  const signals = useMemo<DomSignals>(
+    () => computeDomSignals(tick, historyStore.history, DOM_SIGNAL_DEFAULTS),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [historyTick, tick],
+  )
+  const anySignalColumnVisible = useMemo(
+    () => signalsEnabled && SIGNAL_COLUMN_IDS.some((id) => isColumnVisible(id)),
+    [signalsEnabled, isColumnVisible],
   )
 
   /* ---------- 交易锁定态（产品红线：默认锁定，全部意图 100% REJECTED） ---------- */
@@ -629,7 +775,7 @@ export function OrderBookPanel({
                 onTabChange={setSettingsTab}
                 columnConfig={columnConfig}
                 onColumnConfigChange={updateColumnConfig}
-                generalValues={{ mode, autoCentre, pnlDisplay, notesEnabled }}
+                generalValues={{ mode, autoCentre, pnlDisplay, notesEnabled, signalsEnabled }}
                 onGeneralChange={updateGeneralSettings}
               />
             </SettingsPopover>
@@ -958,6 +1104,71 @@ export function OrderBookPanel({
       )}
         </div>
       </div>
+
+      {/* Phase 2.1 DOM 信号行：只在 signalsEnabled + 任一信号列勾选时渲染。
+          纯只读指示，无硬编码色值——正负色沿用 --term-up/--term-down 的 value-up/value-down。 */}
+      {anySignalColumnVisible && (
+        <div className="dom-signal-strip md-typescale-label-small" role="status" aria-label="DOM 信号">
+          {isColumnVisible('obi') && signals.obi && (
+            <span className={`dom-sig-chip${Math.abs(signals.obi.ratio) < 0.05 ? ' dim' : ''}`}>
+              <span className="dom-sig-label">OBI</span>
+              <span className={`dom-sig-val ${signals.obi.ratio >= 0 ? 'value-up' : 'value-down'}`}>
+                {fmtPct(signals.obi.ratio)}
+              </span>
+            </span>
+          )}
+          {isColumnVisible('spoofing') && (
+            <span className={`dom-sig-chip${signals.spoofing.length > 0 ? ' is-active value-down' : ' dim'}`}>
+              <span className="dom-sig-label">SPF</span>
+              <span className="dom-sig-val">
+                {signals.spoofing.length > 0
+                  ? `${signals.spoofing.length}@${fmtPrice(signals.spoofing[0].price)}`
+                  : '0'}
+              </span>
+            </span>
+          )}
+          {isColumnVisible('absorption') && (
+            <span className={`dom-sig-chip${signals.absorption ? ' is-active' : ' dim'}`}>
+              <span className="dom-sig-label">吸收</span>
+              <span className="dom-sig-val">
+                {signals.absorption ? `${fmtK(signals.absorption.volume)}@${fmtPrice(signals.absorption.price)}` : '—'}
+              </span>
+            </span>
+          )}
+          {isColumnVisible('walls') && (
+            <span className={`dom-sig-chip${signals.walls.length > 0 ? ' is-active' : ' dim'}`}>
+              <span className="dom-sig-label">墙单</span>
+              <span className="dom-sig-val">
+                {signals.walls.length > 0 ? `${signals.walls.length}@${fmtPrice(signals.walls[0].price)}` : '—'}
+              </span>
+            </span>
+          )}
+          {isColumnVisible('gaps') && (
+            <span className={`dom-sig-chip${signals.gaps.length > 0 ? ' is-active value-down' : ' dim'}`}>
+              <span className="dom-sig-label">缺口</span>
+              <span className="dom-sig-val">{signals.gaps.length > 0 ? String(signals.gaps.length) : '0'}</span>
+            </span>
+          )}
+          {isColumnVisible('aggression') && (
+            <span className="dom-sig-chip">
+              <span className="dom-sig-label">买卖</span>
+              <span className="dom-sig-val">
+                <span className="value-up">{fmtK(signals.aggression.buyVol)}</span>
+                <span className="dom-sig-sep">/</span>
+                <span className="value-down">{fmtK(signals.aggression.sellVol)}</span>
+              </span>
+            </span>
+          )}
+          {isColumnVisible('domDelta') && (
+            <span className="dom-sig-chip">
+              <span className="dom-sig-label">Δ</span>
+              <span className={`dom-sig-val ${sessionDelta >= 0 ? 'value-up' : 'value-down'}`}>
+                {fmtSigned(sessionDelta)}
+              </span>
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Buy/Sell Current Trades 条：2.5s 自清空（验收标准 8）——数据源是 kd-feed fixture 主时钟
           Math.random() 模拟买卖方向（见文件头注释），实盘态下继续显示会误导为"真实成交流"，

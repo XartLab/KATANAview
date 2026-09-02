@@ -235,9 +235,15 @@ export function HeatmapPanel({
   const displayReason = unsupportedReason ?? noDataReason
 
   useEffect(() => {
-    if (activeGroupName && !groups.some((group) => group.name === activeGroupName)) setActiveGroupName(null)
+    if (!activeGroupName || groups.some((group) => group.name === activeGroupName)) return
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) setActiveGroupName(null)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [activeGroupName, groups])
-
   return (
     <PanelShell
       icon="grid_view"

@@ -12,8 +12,12 @@ import { WATCHLIST_SPEC } from './watchlist'
 import { PRICE_CHART_SPEC } from './price-chart'
 import { ORDER_BOOK_SPEC } from './panels/order-book'
 import { TAPE_SPEC } from './panels/tape'
+import { TICK_STREAM_SPEC } from './panels/tick-stream'
+import { DEPTH_PROFILE_SPEC } from './panels/depth-profile'
 import { FOOTPRINT_SPEC } from './panels/footprint'
+import { TPO_PROFILE_SPEC } from './panels/tpo-profile'
 import { LIQUIDITY_HEATMAP_SPEC } from './panels/liquidity-heatmap'
+import { LIQUIDATION_HEATMAP_SPEC } from './panels/liquidation-heatmap'
 import { NEWS_FEED_SPEC } from './news-feed'
 import { SCREENER_SPEC } from './panels/screener'
 import { OPTION_CHAIN_SPEC } from './panels/option-chain'
@@ -65,8 +69,12 @@ export const PANEL_SPECS = [
   PRICE_CHART_SPEC,
   ORDER_BOOK_SPEC,
   TAPE_SPEC,
+  TICK_STREAM_SPEC,
+  DEPTH_PROFILE_SPEC,
   FOOTPRINT_SPEC,
+  TPO_PROFILE_SPEC,
   LIQUIDITY_HEATMAP_SPEC,
+  LIQUIDATION_HEATMAP_SPEC,
   NEWS_FEED_SPEC,
   SCREENER_SPEC,
   OPTION_CHAIN_SPEC,
@@ -195,6 +203,8 @@ const CUSTOM_PROPS: Partial<
   news: (ctx, _panel, onClose) => ({ news: ctx.news, symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '', alternativeData: ctx.alternativeData, onClose }),
   chart: (ctx, panel, onClose) => ({ quote: resolvePanelQuote(panel, ctx), alternativeData: ctx.alternativeData, onClose }),
   screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
+  heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  rotation: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
   marketoverview: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
   indexstrip: (ctx, _panel, onClose) => ({

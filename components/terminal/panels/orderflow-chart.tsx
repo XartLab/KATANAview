@@ -9,7 +9,7 @@
 // 数据源分层：fixture/replay 走 kd-feed lanes；支持的实时标的走真实逐笔流，拒绝混用。
 // 交互:滚轮缩放 bar 宽 / 拖拽平移 / 双击复位。
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { type Quote } from '@/lib/market-data'
 import { inferTick, type OrderBook, type TradePrint } from '@/lib/orderflow-data'
 import {
@@ -26,6 +26,12 @@ import {
   summarizeRealTrades,
   useOrderflowTrades,
 } from '@/lib/orderflow-live'
+import {
+  getHistoricalReplayState,
+  replayWindowCandles,
+  replayWindowFootprintBars,
+  subscribeHistoricalReplay,
+} from '@/lib/historical-replay'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import { OrderflowChartEngine, type OfcOptions, type TelemetrySink } from '@katana/ofc'
@@ -37,6 +43,14 @@ import {
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
 } from '@/lib/orderflow-chart-settings'
+import {
+  parseDrawings,
+  readDrawingsFromString,
+  serializeDrawings,
+  type Drawing,
+  type DrawingType,
+} from '@/lib/drawing-model'
+import { downloadDrawingsJson, DrawingsToolbar } from '../drawing-toolbar'
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -90,6 +104,13 @@ export function OrderflowChartPanel({
   const [seq, setSeq] = useState(0)
   const [ready, setReady] = useState(false)
 
+  // Phase 3.2 历史回放：全局会话与本面板 quote.symbol 匹配时，回放窗口数据覆盖实时/fixture 流
+  // （两套时钟不混——回放只喂 setBars，kd-feed 订阅与真实成交 effect 都在 replayActive 时停用）。
+  const replayState = useSyncExternalStore(subscribeHistoricalReplay, getHistoricalReplayState)
+  const replayActive =
+    (replayState.status === 'ready' || replayState.status === 'playing') &&
+    replayState.symbol === quote.symbol
+
   // 设置齿轮 + FieldSpecForm 抽屉（复用 issue #19 的通用渲染器，同 footprint.tsx 用法）
   const settings = readOrderflowChartSettings(config)
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
@@ -99,11 +120,39 @@ export function OrderflowChartPanel({
     onConfigChange?.({ ...(config ?? {}), ...patch })
   }
 
+  // Phase 4.1 绘图：drawings 走 PanelInstance.config（config.drawings = serializeDrawings 的 JSON 串），
+  // 随工作区持久化；activeTool 是当前激活的绘图工具（draw-mode）。
+  const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawingsFromString(config?.drawings))
+  const drawingsRef = useRef(drawings)
+  useEffect(() => {
+    drawingsRef.current = drawings
+  }, [drawings])
+  const [activeTool, setActiveTool] = useState<DrawingType | null>(null)
+  const activeToolRef = useRef(activeTool)
+  useEffect(() => {
+    activeToolRef.current = activeTool
+  }, [activeTool])
+
+  function commitDrawings(next: Drawing[]) {
+    setDrawings(next)
+    onConfigChange?.({ ...(config ?? {}), drawings: serializeDrawings(next) })
+  }
+  const commitDrawingsRef = useRef(commitDrawings)
+  useEffect(() => {
+    commitDrawingsRef.current = commitDrawings
+  })
+
   // 引擎生命周期
   useEffect(() => {
     const engine = new OrderflowChartEngine(ofcOptionsFromTokens(), ofcTelemetry)
     engineRef.current = engine
     if (canvasRef.current) engine.attach(canvasRef.current)
+    // Phase 4.1：恢复持久化绘图 + 接线变更回调（画线/拖手柄 → 落盘；Esc 退出 draw-mode → 同步工具栏）
+    engine.setDrawings(drawingsRef.current)
+    engine.setOnDrawingsChange((d) => commitDrawingsRef.current(d as Drawing[]))
+    engine.setOnDrawModeChange((active) => {
+      if (!active) setActiveTool(null)
+    })
     queueMicrotask(() => setReady(true))
 
     const applyTheme = () => {
@@ -141,6 +190,22 @@ export function OrderflowChartPanel({
     })
   }, [settings.largeTradeMinNotional, settings.maxBubblesPerBar])
 
+  // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
+  useEffect(() => {
+    const engine = engineRef.current
+    if (!engine || !ready) return
+    if (activeTool) engine.startDrawing(activeTool)
+    else engine.cancelDrawing()
+  }, [activeTool, ready])
+
+  // Phase 4.1：宿主侧绘图变更（导入/清除）→ 全量喂回引擎；引擎内部画图会经
+  // onDrawingsChange 回写宿主，setDrawings 不触发该回调，因此不会形成循环。
+  useEffect(() => {
+    const engine = engineRef.current
+    if (!engine || !ready) return
+    engine.setDrawings(drawings)
+  }, [drawings, ready])
+
   // kd-feed 订阅（仅 fixture/replay；真实交易源不会再混入 kd-feed）
   useEffect(() => {
     const engine = engineRef.current
@@ -148,7 +213,7 @@ export function OrderflowChartPanel({
     const tick = inferTick(quote.price)
     const unsubs: Array<() => void> = [subscribeFeedStatus((s) => setSeq(s.seq))]
 
-    if (!realOrderflow) {
+    if (!realOrderflow && !replayActive) {
       unsubs.push(
         subscribeLane(quote.symbol, 'footprint', (frame) => {
           const f = frame as FootprintFrame
@@ -176,11 +241,11 @@ export function OrderflowChartPanel({
     }
 
     return () => unsubs.forEach((u) => u())
-  }, [ready, realOrderflow, quote.symbol, quote.price])
+  }, [ready, realOrderflow, replayActive, quote.symbol, quote.price])
 
   useEffect(() => {
     const engine = engineRef.current
-    if (!engine || !ready || !realOrderflow) return
+    if (!engine || !ready || !realOrderflow || replayActive) return
     if (realTradeSymbolRef.current !== quote.symbol) {
       realTradeSymbolRef.current = quote.symbol
       realTradeIdsRef.current.clear()
@@ -199,7 +264,23 @@ export function OrderflowChartPanel({
     if (freshPrints.length && barTimeRef.current) {
       engine.pushPrints(freshPrints, barTimeRef.current)
     }
-  }, [ready, realOrderflow, quote.symbol, quote.price, liveTrades.trades])
+  }, [ready, realOrderflow, replayActive, quote.symbol, quote.price, liveTrades.trades])
+
+  // 历史回放：会话游标/窗口变化 → 整窗足迹重喂引擎（aggTrades 聚合，或空档位 klines 回退）。
+  // setVwap(0) 清掉实时 VWAP 线——历史回放没有实时聚合，不留残留。
+  useEffect(() => {
+    const engine = engineRef.current
+    if (!engine || !ready || !replayActive) return
+    const tick = inferTick(quote.price)
+    const bars = replayWindowFootprintBars(replayState, tick)
+    if (!bars.length) return
+    barTimeRef.current = bars[bars.length - 1].time
+    engine.setBars(bars, tick)
+    const last = replayWindowCandles(replayState)
+    engine.setLast(last.length ? last[last.length - 1].close : 0)
+    engine.setVwap(0)
+    // replayState 对象引用在每次会话 notify 时更换——等价于依赖 sequence，但满足 exhaustive-deps
+  }, [ready, replayActive, replayState, quote.symbol, quote.price])
 
   return (
     <PanelShell
@@ -208,6 +289,21 @@ export function OrderflowChartPanel({
       hint="OFC"
       onClose={onClose}
       bodyClassName={styles.body}
+      toolbar={
+        <DrawingsToolbar
+          activeTool={activeTool}
+          onSelectTool={setActiveTool}
+          onClear={() => commitDrawings([])}
+          onExport={() => downloadDrawingsJson(serializeDrawings(drawingsRef.current), quote.symbol)}
+          onImportText={(text) => {
+            try {
+              commitDrawings(parseDrawings(text))
+            } catch {
+              // 非法绘图 JSON：忽略，保持现有绘图
+            }
+          }}
+        />
+      }
       headerExtra={
         <>
           <span
@@ -215,9 +311,11 @@ export function OrderflowChartPanel({
             role={realOrderflow ? 'status' : undefined}
             title={liveTrades.error?.message}
           >
-            {realOrderflow
-              ? `${liveTrades.status} · REAL ${liveTrades.source} · SEQ ${seq}`
-              : `FIXTURE · kd-feed · SEQ ${seq}`}
+            {replayActive
+              ? `REPLAY · historical · ${replayState.interval} · ${replayState.cursor + 1}/${replayState.candles.length}`
+              : realOrderflow
+                ? `${liveTrades.status} · REAL ${liveTrades.source} · SEQ ${seq}`
+                : `FIXTURE · kd-feed · SEQ ${seq}`}
           </span>
           <button
             ref={settingsBtnRef}

@@ -32,6 +32,7 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
       icon="warning"
       title="压力测试"
       hint={result.scenario.name}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName={styles.body}
     >

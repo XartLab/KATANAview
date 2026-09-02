@@ -8,6 +8,13 @@ import { SourceStatusBar } from './source-status-bar'
 import { parseGoCommand, type CommandPlan } from './dashboard'
 import { COMMAND_PANELS, PANEL_META, type PanelType } from './panel-registry'
 
+export const LAUNCHPAD_GROUPS: readonly { label: string; icon: string; types: readonly PanelType[] }[] = [
+  { label: '市场', icon: 'candlestick_chart', types: ['marketoverview', 'indexstrip', 'watchlist', 'chart', 'heatmap', 'marketscan'] },
+  { label: '资产', icon: 'account_balance_wallet', types: ['portanalytics', 'financials', 'fundmetrics', 'shareholding', 'dividends', 'options', 'optanalytics', 'fx'] },
+  { label: '研究', icon: 'science', types: ['screener', 'rotation', 'news', 'pokieticker', 'sentiment', 'events', 'intel', 'concepts', 'correlation', 'ai', 'prediction', 'web'] },
+  { label: '交易', icon: 'show_chart', types: ['orderbook', 'tape', 'tickstream', 'depthprofile', 'footprint', 'tpo', 'liquidity', 'liquidation', 'orderflowchart', 'flowsummary', 'order', 'ticket', 'tvterminal', 'alerts', 'journal', 'hotkeys', 'orderflowdebug'] },
+  { label: '量化', icon: 'query_stats', types: ['backtest', 'viz', 'vbtstats', 'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'stresstest', 'evidence'] },
+]
 type Suggestion =
   | { kind: 'plan'; key: string; plan: CommandPlan }
   | { kind: 'symbol'; key: string; quote: Quote }
@@ -48,8 +55,9 @@ function buildSuggestions(raw: string, quotes: Quote[]): Suggestion[] {
 export function CommandBar({
   onCommand,
   quotes,
-  visibleTypes,
   onTogglePanel,
+  onAddPanel,
+  visibleTypes,
   onReset,
   surface,
   onSetSurface,
@@ -63,6 +71,7 @@ export function CommandBar({
   quotes: Quote[]
   visibleTypes: Set<PanelType>
   onTogglePanel: (type: PanelType) => void
+  onAddPanel?: (type: PanelType) => void
   onReset: () => void
   surface: 'desk' | 'lab'
   onSetSurface: (s: 'desk' | 'lab') => void
@@ -122,6 +131,21 @@ export function CommandBar({
 
   return (
     <header className="command-bar">
+      <nav className="terminal-launchpad no-drag" aria-label="工作台导航">
+        {LAUNCHPAD_GROUPS.map((group) => (
+          <button
+            key={group.label}
+            type="button"
+            className="terminal-launchpad-button"
+            aria-label={group.label}
+            title={`${group.label}：${group.types.map((type) => PANEL_META[type].label).join('、')}`}
+            onClick={() => onTogglePanel(group.types[0])}
+          >
+            <md-icon aria-hidden="true">{group.icon}</md-icon>
+            <span>{group.label}</span>
+          </button>
+        ))}
+      </nav>
       <div className="brand" aria-label="MKT 终端">
         <span className="brand-block md-typescale-title-medium">MKT</span>
         <span className="brand-text md-typescale-label-large">终端 PRO</span>
@@ -242,7 +266,7 @@ export function CommandBar({
         )}
       </div>
       <div className="command-bar-right">
-        <PanelToggleMenu visibleTypes={visibleTypes} onToggle={onTogglePanel} />
+        <PanelToggleMenu visibleTypes={visibleTypes} onToggle={onTogglePanel} onAddPanel={onAddPanel} />
         <a className="lab-link" href="/lab" aria-label="打开回测实验室" title="回测实验室">
           <md-icon>science</md-icon>
           <span className="lab-link-text md-typescale-label-large">回测实验室</span>

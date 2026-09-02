@@ -108,6 +108,7 @@ export function FinancialsPanel({
       icon="account_balance"
       title={`财务报表 · ${quote.symbol}`}
       hint={quote.name}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName="chart-body"
     >

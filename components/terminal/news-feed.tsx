@@ -166,7 +166,7 @@ export function NewsFeed({
 
       {state === 'idle' || state === 'loading' ? <div className="news-state" role="status">正在加载分析切片…</div> : null}
       {state === 'error' && <div className="news-state" role="alert">事件切片暂不可用：{resource.error}</div>}
-      {state === 'ready' && slice && slice.observations.length === 0 && <div className="news-state" role="status">所选区间暂无可解释事件。</div>}
+      {state === 'ready' && slice && observations.length === 0 && <div className="news-state" role="status">所选筛选条件暂无可解释事件。</div>}
       {state === 'ready' && slice && (
         <>
           <div className="news-quality-detail" aria-label="新闻数据质量">

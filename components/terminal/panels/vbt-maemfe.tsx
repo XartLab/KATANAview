@@ -113,7 +113,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
     return () => {
       cancelled = true
     }
-  }, [quote.symbol])
+  }, [fixturePoints, quote.symbol])
 
   const maxAxis = useMemo(() => {
     let m = 1

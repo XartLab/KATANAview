@@ -148,7 +148,7 @@ export function VbtTearsheetPanel({
     return () => {
       cancelled = true
     }
-  }, [quote.symbol, strategy])
+  }, [fixture, quote.symbol, strategy])
 
   const { stats, trades, equity, underwater, fastWindow, slowWindow } = data
 
