@@ -6,7 +6,19 @@ export { GpuDeviceManager, getSharedGpuDeviceManager, NO_GPU_CAPABILITIES, inspe
 export type { GpuCapabilities, GpuLease } from './gpu-runtime'
 export { GPU_COMPOSITE_SHADER, GPU_GLOW_SHADER } from './gpu-vfx'
 
-export type { BigPrint, EngineTheme, FootprintBar, FootprintLevel, OrderBook, PrintInput } from './types'
+export type { BigPrint, DepthUpdate, EngineTheme, FootprintBar, FootprintLevel, OrderBook, PrintInput, Wall } from './types'
+export { groupFootprintLevels, type FootprintView } from './aggregate'
+export {
+  computeBarImbalances,
+  computeImbalanceDots,
+  resolveImbalanceOptions,
+  type ImbalanceDot,
+  type ImbalanceMethod,
+  type ImbalanceOptions,
+  type ImbalanceSide,
+  type LevelImbalance,
+} from './imbalance'
+export { buildVolumeProfile, type VolumeBin, type VolumeProfile } from './volume-profile'
 export { OFC_DEFAULT_OPTIONS, resolveOptions, type OfcOptions } from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
@@ -16,6 +28,26 @@ export { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha } from '
 export type { HeatColumn, HeatLevel, HeatmapRingStats, IntensityMode } from './heatmap-ring-buffer'
 export { VgpuHeatmapRenderer } from './vgpu-heatmap-renderer'
 export type { VgpuHeatLevel, VgpuHeatmapPalette, VgpuHeatmapRenderOptions } from './vgpu-heatmap-renderer'
+export { clampPan, pixelDeltaToBars, pinchFactor, pointerDistance, pointerMidpoint } from './touch'
+export type { PointerPos } from './touch'
+export {
+  clipLineToRect,
+  distanceToPoint,
+  distanceToSegment,
+  hitTestDrawings,
+  renderDrawingHandles,
+  renderDrawingLayer,
+} from './drawings'
+export type {
+  DrawHit,
+  DrawingMappers,
+  DrawingStyle,
+  DrawingTool,
+  OfcDrawing,
+  OfcDrawingAnchor,
+  OfcDrawingType,
+  Rect,
+} from './drawings'
 
 import { OrderflowChartEngine } from './engine'
 import type { OfcOptions } from './options'

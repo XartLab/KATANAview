@@ -52,3 +52,9 @@ export type PrintInput = {
   size: number
   side: 'buy' | 'sell'
 }
+
+/** pushDepth() 深度增量更新：[price, size, isAsk]。size=0 表示该价位撤单移除。 */
+export type DepthUpdate = readonly [price: number, size: number, isAsk: boolean]
+
+/** pushWalls() 挂单墙：[ts, price, size]。渲染时按 size 取前 wallsMax 个突出显示。 */
+export type Wall = readonly [ts: number, price: number, size: number]

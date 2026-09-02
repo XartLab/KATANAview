@@ -8,13 +8,13 @@
 // 断言七个图层各自留下了痕迹（热力矩形 / 足迹格 / K线描边 / 气泡圆 / VWAP·现价线 / 轴文字 / 空态文案），
 // 以及气泡上限这条既有验收铁律。不做像素快照——断言的是"画了什么"，不是"长什么样"。
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrderflowChartEngine } from './engine'
 import type { FootprintBar, OrderBook } from './types'
 
 /* ---------- Canvas2D 替身 ---------- */
 
-type Call = { fn: string; args: unknown[] }
+type Call = { fn: string; args: unknown[]; fillStyle?: string; globalAlpha?: number }
 
 function makeRecorder() {
   const calls: Call[] = []
@@ -31,8 +31,15 @@ function makeRecorder() {
     textAlign: '',
     textBaseline: '',
     lineWidth: 0,
+    globalAlpha: 1,
     setTransform: rec('setTransform'),
-    fillRect: rec('fillRect'),
+    clearRect: rec('clearRect'),
+    // 热力 2D 回退：光栅重建发生在离屏 ctx（offscreen recorder），主 ctx 只收到 drawImage 合成。
+    drawImage: rec('drawImage'),
+    // fillRect 额外带出调用时刻的 fillStyle/globalAlpha：热力 2D 回退靠 globalAlpha≠1 与
+    // 足迹/轴/背景（恒 1）区分，色系断言靠 fillStyle。
+    fillRect: (...args: unknown[]) =>
+      calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle, globalAlpha: ctx.globalAlpha }),
     strokeRect: rec('strokeRect'),
     fillText: rec('fillText'),
     beginPath: rec('beginPath'),
@@ -55,12 +62,24 @@ function makeCanvas(clientWidth = 900, clientHeight = 500) {
     height: 150,
     clientWidth,
     clientHeight,
+    style: { touchAction: '' },
+    pointerCaptureCount: 0,
     getContext: () => ctx,
     addEventListener: (type: string, fn: EventListener) => listeners.set(type, fn),
     removeEventListener: (type: string) => listeners.delete(type),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: clientWidth, height: clientHeight }),
+    setPointerCapture: () => {
+      canvas.pointerCaptureCount += 1
+    },
   }
   return { canvas, ctx, calls, listeners }
+}
+
+/** 向画布上已注册的事件监听器派发一个合成的 pointer 事件（无 DOM，直接调存储的 listener） */
+function dispatch(listeners: Map<string, EventListener>, type: string, ev: Partial<PointerEvent>) {
+  const fn = listeners.get(type)
+  expect(fn).toBeDefined()
+  fn!(ev as Event)
 }
 
 /* ---------- rAF / window 替身（vitest environment=node,两者都不存在） ---------- */
@@ -147,6 +166,41 @@ function names(calls: Call[]): string[] {
 
 function texts(calls: Call[]): string[] {
   return calls.filter((c) => c.fn === 'fillText').map((c) => String(c.args[0]))
+}
+
+/** 热力层 2D 回退的 fillRect：热力单元格走 ctx.globalAlpha 调透明度，足迹/轴/背景恒为 1 */
+function heatFills(calls: Call[]): Call[] {
+  return calls.filter((c) => c.fn === 'fillRect' && typeof c.globalAlpha === 'number' && c.globalAlpha !== 1)
+}
+
+/* ---------- 热力 2D 回退的离屏光栅替身（vitest environment=node，无 document） ---------- */
+
+let offscreenCanvases: { calls: Call[] }[] = []
+
+/**
+ * 为引擎注入离屏光栅画布替身：document.createElement('canvas') 返回一个
+ * recorder-backed canvas，热力光栅重建的 fillRect 就落在 offscreenCanvases 里；
+ * 主 ctx 只记录 drawImage 合成。返回后由 afterEach 的 vi.unstubAllGlobals() 还原。
+ */
+function stubOffscreenRaster(): { calls: Call[] }[] {
+  offscreenCanvases = []
+  const patchedCreateElement = (tag: string) => {
+    if (tag === 'canvas') {
+      const { ctx, calls } = makeRecorder()
+      const canvas = {
+        width: 300,
+        height: 150,
+        getContext: () => ctx,
+        setAttribute: () => {},
+        style: {},
+      }
+      offscreenCanvases.push({ calls })
+      return canvas
+    }
+    return null
+  }
+  vi.stubGlobal('document', { createElement: patchedCreateElement })
+  return offscreenCanvases
 }
 
 /* ---------- 用例 ---------- */
@@ -250,6 +304,45 @@ describe('OrderflowChartEngine 渲染路径', () => {
     engine.detach()
   })
 
+  it('失衡圆点：强 imbalance 档画点，setOptions({showImbalance:false}) 后不再新增', () => {
+    const { canvas, calls } = makeCanvas()
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bar: FootprintBar = {
+      time: T0,
+      open: 102,
+      high: 102,
+      low: 100,
+      close: 102,
+      // 102 档 ask=100 vs 101 档 bid=1 → 比值 100 ≥ 3，diagonal buy 失衡
+      levels: [
+        { price: 102, bidVolume: 2, askVolume: 100 },
+        { price: 101, bidVolume: 1, askVolume: 1 },
+        { price: 100, bidVolume: 1, askVolume: 1 },
+      ],
+      totalVolume: 106,
+      delta: 98,
+      bidVolume: 4,
+      askVolume: 102,
+      pocPrice: 101,
+      pocVolume: 2,
+    }
+    engine.setBars([bar], TICK)
+    engine.setLast(102)
+    pumpFrame()
+
+    // 无大单气泡参与，arc 全部来自失衡圆点
+    expect(calls.filter((c) => c.fn === 'arc').length).toBe(1)
+
+    const before = calls.filter((c) => c.fn === 'arc').length
+    engine.setOptions({ showImbalance: false })
+    pumpFrame()
+    expect(calls.filter((c) => c.fn === 'arc').length).toBe(before)
+
+    engine.detach()
+  })
+
   it('画布过小时提前退出（不产生任何绘制调用之外的画面内容）', () => {
     const { canvas, calls } = makeCanvas(30, 30)
     const engine = new OrderflowChartEngine()
@@ -284,6 +377,213 @@ describe('OrderflowChartEngine 渲染路径', () => {
     expect(seen.length).toBe(1)
     expect(seen[0].label).toBe('orderflowchart')
     expect(seen[0].objectCount).toBe(8 + 1) // bars.length + 保留的大单数
+    engine.detach()
+  })
+
+  /* ---------- Phase 1.4 热力层（node 无 navigator.gpu，天然走 Canvas2D 回退冒烟） ---------- */
+
+  it('热力层：无挂单簿数据不落笔；pushBookSample 走 2D 回退光栅且 rg 色系 bid=up/ask=down', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const offscreens = stubOffscreenRaster()
+    const engine = new OrderflowChartEngine({ heatmapColorScheme: 'rg' })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+
+    const bars = makeBars(12)
+    engine.setBars(bars, TICK)
+    engine.setLast(bars[11].close)
+    pumpFrame()
+    expect(heatFills(calls)).toHaveLength(0) // 无挂单簿 → 热力层静默
+    expect(names(calls)).not.toContain('drawImage') // 也无光栅可合成
+
+    for (const b of bars) engine.pushBookSample(makeBook(b.close), b.time)
+    pumpFrame()
+    // 主 ctx 只合成缓存光栅，不逐格画热力
+    expect(names(calls)).toContain('drawImage')
+    const heat = heatFills(offscreens.flatMap((o) => o.calls))
+    expect(heat.length).toBeGreaterThan(0)
+    const fills = new Set(heat.map((c) => c.fillStyle))
+    // rg 色系：bid 列主升色、ask 列主跌色（引擎缺省 up=#26a69a / down=#ef5350）
+    expect(fills.has('#26a69a')).toBe(true)
+    expect(fills.has('#ef5350')).toBe(true)
+    engine.detach()
+  })
+
+  it('热力层色系：mono 单色密度、by 蓝/橙，与 rg 的 up/down 互斥', () => {
+    const { canvas } = makeCanvas(900, 500)
+    const bars = makeBars(8)
+    for (const scheme of ['mono', 'by'] as const) {
+      const offscreens = stubOffscreenRaster()
+      const engine = new OrderflowChartEngine({ heatmapColorScheme: scheme })
+      engine.attach(canvas as unknown as HTMLCanvasElement)
+      engine.setBars(bars, TICK)
+      for (const b of bars) engine.pushBookSample(makeBook(b.close), b.time)
+      engine.setLast(bars[7].close)
+      pumpFrame()
+      const fills = new Set(heatFills(offscreens.flatMap((o) => o.calls)).map((c) => c.fillStyle))
+      if (scheme === 'mono') {
+        expect(fills.size).toBe(1)
+        expect([...fills][0]).toBe('#4fc3f7')
+      } else {
+        // by：蓝(bid)/橙(ask) 两色都出现，且不是 rg 的 up/down 缺省色
+        expect(fills.has('#22d3ee')).toBe(true)
+        expect(fills.has('#fb923c')).toBe(true)
+        expect(fills.has('#26a69a')).toBe(false)
+        expect(fills.has('#ef5350')).toBe(false)
+      }
+      engine.detach()
+    }
+  })
+
+  it('热力层 intensity 模式：adaptive 与 max 都走通，样式切换强制光栅重建', () => {
+    const { canvas } = makeCanvas(900, 500)
+    const offscreens = stubOffscreenRaster()
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(8)
+    engine.setBars(bars, TICK)
+    for (const b of bars) engine.pushBookSample(makeBook(b.close), b.time)
+    engine.setLast(bars[7].close)
+
+    for (const mode of ['adaptive', 'max'] as const) {
+      const before = heatFills(offscreens.flatMap((o) => o.calls)).length
+      engine.setOptions({ heatmapIntensityMode: mode })
+      pumpFrame()
+      const after = heatFills(offscreens.flatMap((o) => o.calls)).length
+      expect(after).toBeGreaterThan(before) // 样式键变更 → 重建出新的热力矩形
+    }
+    engine.detach()
+  })
+
+  it('pushDepth 网格/深度模式：连续更新同一深度列、size=0 撤单移除该档', () => {
+    const { canvas } = makeCanvas(900, 500)
+    const offscreens = stubOffscreenRaster()
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setBars(makeBars(8), TICK)
+    engine.setLast(100.04)
+
+    engine.pushDepth([[100.02, 500, false], [100.06, 600, true]])
+    pumpFrame()
+    const mark = heatFills(offscreens.flatMap((o) => o.calls)).length
+    expect(mark).toBeGreaterThan(0)
+
+    engine.pushDepth([[100.06, 0, true]]) // 撤掉 100.06 的 ask 档
+    pumpFrame()
+    // 光栅重建追加重画当前深度列（offscreen 调用是累计的）：测最后一次重建的增量
+    const after = heatFills(offscreens.flatMap((o) => o.calls)).length - mark
+    expect(after).toBeGreaterThan(0)
+    expect(after).toBeLessThan(mark) // 撤档后只剩 1 档 < 先前 2 档
+    engine.detach()
+  })
+
+  it('setHeatmap 批量网格：右对齐横跨绘图区渲染（2D 回退）', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const offscreens = stubOffscreenRaster()
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setBars(makeBars(8), TICK)
+    const rows = 30
+    const cols = 20
+    const data = new Array<number>(rows * cols * 2).fill(0)
+    // 可见价格范围 ~[100, 100.19]：把量铺在中段行（price ~100.10–100.17）
+    for (let c = 3; c < 15; c++) {
+      for (let r = 15; r < 25; r++) {
+        data[(c * rows + r) * 2] = 50
+        data[(c * rows + r) * 2 + 1] = 40
+      }
+    }
+    engine.setHeatmap(data, rows, cols, 100, 100.2, T0, T0 + 8 * 60)
+    engine.setLast(100.1)
+    pumpFrame()
+    expect(heatFills(offscreens.flatMap((o) => o.calls)).length).toBeGreaterThan(0)
+    expect(names(calls)).toContain('drawImage')
+    engine.detach()
+  })
+
+  it('pushWalls 画挂单墙（accent 横线 + 「墙 N」标签），受 wallsMax 截断且不依赖热力数据', () => {
+    const { canvas, calls } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine({ wallsMax: 2 })
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(6)
+    engine.setBars(bars, TICK) // 不喂 book sample——墙独立渲染
+    engine.pushWalls([
+      [bars[5].time, bars[5].close, 500],
+      [bars[4].time, bars[4].close, 900],
+      [bars[3].time, bars[3].close, 700],
+    ])
+    engine.setLast(bars[5].close)
+    pumpFrame()
+
+    const labels = texts(calls).filter((t) => t.startsWith('墙'))
+    expect(labels).toHaveLength(2) // wallsMax=2 → 只画前 2 个（500、900）
+    expect(labels.some((t) => t.includes('500'))).toBe(true)
+    expect(labels.some((t) => t.includes('900'))).toBe(true)
+    expect(labels.some((t) => t.includes('700'))).toBe(false)
+    engine.detach()
+  })
+
+  /* ---------- Phase 1.5 触控/pointer 交互（无 DOM，直接向注册的 listener 派发合成事件） ---------- */
+
+  it('单指/鼠标拖拽平移：pointerdown→pointermove 换算 offset，并钳位到至少 4 根 bar 可见', () => {
+    const { canvas, listeners } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setBars(makeBars(20), TICK) // 20 bar → max offset 16
+    const ev = (clientX: number) => ({ pointerId: 1, pointerType: 'mouse', clientX, clientY: 250 })
+
+    dispatch(listeners, 'pointerdown', { ...ev(500), preventDefault: () => {} })
+    dispatch(listeners, 'pointermove', ev(544)) // barW=22 → +2 bars
+    expect(engine.viewOffset).toBe(2)
+
+    dispatch(listeners, 'pointermove', ev(500 + 44 * 100)) // 拖过头 → 钳到 16
+    expect(engine.viewOffset).toBe(16)
+
+    dispatch(listeners, 'pointermove', ev(500 - 44 * 100)) // 左拖回负 → 钳到 0
+    expect(engine.viewOffset).toBe(0)
+    engine.detach()
+  })
+
+  it('双指捏合：两指距离放大 → barWidth 放大，捏合回原距 → 恢复', () => {
+    const { canvas, listeners } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setBars(makeBars(8), TICK)
+    expect(engine.barWidth).toBe(22)
+    const ev = (id: number, clientX: number) => ({ pointerId: id, pointerType: 'touch', clientX, clientY: 200 })
+
+    dispatch(listeners, 'pointerdown', { ...ev(1, 300), preventDefault: () => {} })
+    dispatch(listeners, 'pointerdown', { ...ev(2, 400), preventDefault: () => {} }) // 起始距离 100
+    dispatch(listeners, 'pointermove', ev(1, 250))
+    dispatch(listeners, 'pointermove', ev(2, 450)) // 距离 200 → factor 2 → 22*2=44
+    expect(engine.barWidth).toBe(44)
+
+    dispatch(listeners, 'pointermove', ev(1, 300))
+    dispatch(listeners, 'pointermove', ev(2, 400)) // 回到距离 100 → factor 1 → 恢复 22
+    expect(engine.barWidth).toBe(22)
+    engine.detach()
+  })
+
+  it('pointercancel 清理会话：取消后同 pointerId 不再拖拽', () => {
+    const { canvas, listeners } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    engine.setBars(makeBars(20), TICK)
+
+    dispatch(listeners, 'pointerdown', { pointerId: 1, pointerType: 'touch', clientX: 500, clientY: 200, preventDefault: () => {} })
+    dispatch(listeners, 'pointercancel', { pointerId: 1, pointerType: 'touch' })
+    dispatch(listeners, 'pointermove', { pointerId: 1, pointerType: 'touch', clientX: 900, clientY: 200 })
+    expect(engine.viewOffset).toBe(0)
+    engine.detach()
+  })
+
+  it('attach 设置 canvas touch-action:none；pointerdown 触发 setPointerCapture', () => {
+    const { canvas, listeners } = makeCanvas(900, 500)
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    expect((canvas.style as { touchAction: string }).touchAction).toBe('none')
+
+    dispatch(listeners, 'pointerdown', { pointerId: 7, pointerType: 'touch', clientX: 100, clientY: 100, preventDefault: () => {} })
+    expect((canvas as { pointerCaptureCount: number }).pointerCaptureCount).toBe(1)
     engine.detach()
   })
 })

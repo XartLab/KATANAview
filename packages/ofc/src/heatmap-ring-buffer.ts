@@ -22,6 +22,12 @@ export type HeatColumn = {
   levels: Map<number, HeatLevel>
   /** 本列全价位的 max(bid, ask)——写入时增量维护，归一化器的每列聚合输入 */
   colMax: number
+  /**
+   * 本列已累加的挂单簿采样次数。宿主 LHM（每列=一次快照）从不递增、恒为 0；
+   * @katana/ofc 引擎的 pushBookSample 按 bar 累积时递增它，渲染按 lv.bid/n 取均值，
+   * 并把 colMax 同步为"平均峰值"（除以 n），使归一化基准与渲染值同量纲。
+   */
+  n: number
   /** 列被逐出时回收的 HeatLevel 对象池（零分配稳态的第二半） */
   pool: HeatLevel[]
 }
@@ -80,11 +86,12 @@ export class HeatmapRingBuffer {
       old.ts = ts
       old.lastPrice = lastPrice
       old.colMax = 0
+      old.n = 0
       col = old
       this._evicted += 1
       this._recycled += 1
     } else {
-      col = { ts, lastPrice, levels: new Map(), colMax: 0, pool: [] }
+      col = { ts, lastPrice, levels: new Map(), colMax: 0, n: 0, pool: [] }
       this.slots[this.head] = col
     }
     this.head = (this.head + 1) % this._capacity
