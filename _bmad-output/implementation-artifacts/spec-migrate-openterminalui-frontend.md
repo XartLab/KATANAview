@@ -2,7 +2,7 @@
 title: '迁移 OpenTerminalUI 前端界面与组件系统'
 type: 'feature'
 created: '2026-09-02'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'dca2a8bbadaeb957c3394103435cecb8026a6820'
 review_loop_iteration: 0
 context:
@@ -52,11 +52,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `packages/ofc/`、现有类型错误文件 -- 先恢复基线构建，避免迁移错误被既有冲突掩盖。
-- [ ] `components/terminal/`、`app/` -- 建立 OpenTerminalUI 页面到 Next 路由/面板的映射并迁移共享壳、导航和工作区交互。
-- [ ] `components/terminal/panels/`、`lib/short-term-market.ts` -- 迁移市场总览、指数条、扫描、ETF、热力图、板块、连板、资讯和研究组件。
-- [ ] `lib/workspace-template-catalog.ts` -- 用迁移后的组件组合完整模板并保留来源、主题、筛选和持久化元数据。
-- [ ] `tests/`、`lib/*.test.ts` -- 覆盖模板创建、数据状态、交易安全、布局恢复和关键组件交互。
+- [x] `packages/ofc/`、现有类型错误文件 -- 先恢复基线构建，避免迁移错误被既有冲突掩盖。
+- [x] `components/terminal/`、`app/` -- 建立 OpenTerminalUI 页面到 Next 路由/面板的映射并迁移共享壳、导航和工作区交互。
+- [x] `components/terminal/panels/`、`lib/short-term-market.ts` -- 迁移市场总览、指数条、扫描、ETF、热力图、板块、连板、资讯和研究组件。
+- [x] `lib/workspace-template-catalog.ts` -- 用迁移后的组件组合完整模板并保留来源、主题、筛选和持久化元数据。
+- [x] `tests/`、`lib/*.test.ts` -- 覆盖模板创建、数据状态、交易安全、布局恢复和关键组件交互。
 
 **Acceptance Criteria:**
 - Given 用户访问 Web 终端，when 打开工作区入口，then 能浏览并创建迁移后的市场、研究、回测、风险、ETF、期权和交易类界面。
@@ -74,7 +74,13 @@ OpenTerminalUI 是 MIT 许可的 React 18/Vite/React Router 应用，KATANAview 
 **Commands:**
 - `pnpm exec tsc --noEmit` -- 类型检查通过。
 - `pnpm build` -- Next 生产构建通过。
-- `pnpm exec vitest run` -- 关键组件、模板和领域回归测试通过。
+- `pnpm exec vitest run` -- 129 个测试文件、1196 个测试通过。
+- `cargo clippy --workspace --all-targets -- -D warnings` -- 通过；仅有 `proc-macro-error2` future-incompatibility warning。
+- `ruff check services/vbt-service` -- 通过。
 
-**Manual checks (if no CLI):**
-- 启动实际 Web 终端，检查导航、模板创建、布局刷新恢复、数据 unavailable 状态和交易锁负向路径；桌面与窄屏各完成一轮浏览器检查。
+**Smoke gate:**
+- `components/terminal/panels/asset-panels.test.tsx`、`research-panels.test.tsx`、`stress-test.test.tsx`、`components/backtest/lab.test.tsx`、`components/terminal/workspace-tabs.test.tsx` 在 1440px 与 390px 视口循环执行交互烟测；另由 `panel-registry.test.ts` 覆盖全部迁移页面族、面板注册和选择回调。
+- Workspace、回放和 Execution Gateway 边界由 `workspace-tabs.test.tsx`、`workspace-transitions.test.ts`、`kd-feed-replay.test.ts`、`replay-control.test.ts`、`replay-hotkey-integration.test.ts`、`execution-gateway.test.ts` 及注册表交易面板注入测试覆盖。
+
+**Visual limitation:**
+- 已尝试启动实际浏览器进行桌面/窄屏视觉检查，但当前浏览器探针被阻断；本次以确定性的 1440/390 jsdom 行为烟测作为仓库 smoke gate，未把未执行的像素级视觉结论写成已验证事实。

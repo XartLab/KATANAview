@@ -19,6 +19,8 @@ KATANAview 是面向主动交易与订单流研究的多面板前端工作台。
 部分行情和交易链路仍使用 fixture 或 mock。开发具体面板前，请先确认它的数据来源和 PAPER 边界。
 概念成分面板通过服务端 `/api/tsp/concepts` 读取个人维护的 TSP `ths-concepts` 低频研究接口。该接口并非官方行情源，面板会显示来源、更新时间和错误/部分数据状态；概念标签仅表示数据源关系，不是行业分类、荐股或预测结论。数据管理设置页通过 TSP 能力矩阵展示日线、复权因子、实时、分钟、五档和财务数据集的独立提供方路由；不可用或未就绪的数据源保持显式状态，不伪装成可用。
 
+> **实盘订单簿（已知限制，下一轮修）**：L2 实盘链路订阅 Binance 部分深度流 `@depth<levels>@100ms`，该流是 **top-N 部分快照流**（每包自洽完整 top-N），当前整表替换对显示语义**正确**。已知缺口：未做 `u` 单调性保护（乱序/迟到包），断线固定 3s 重连（无指数退避+jitter），且 20 档是**全深热图**（Bookmap 语义 mid±30 档）的数据天花板——全深需升级 `@depth@100ms` 全深 diff 流并做 `U/u/pu` 对账 + REST 重同步。tick size 由价格推断而非 exchangeInfo 元数据，个别真实品种（BTC/DOGE 等）分桶可能错位。这些已列入下一轮（见 `docs/compatibility/status.md`）。清算热图不受影响——它绑定自有 `/api/aliquidation` 服务端代理，浏览器不直连 Binance WS。
+
 ## 技术栈
 
 - Next.js 16、React 19、TypeScript 5.7
@@ -95,6 +97,7 @@ docs/ux/                   UX 决策、验收门与 ATAS 参考资料
 - [`docs/ux/UX_DECISION_LEDGER.md`](docs/ux/UX_DECISION_LEDGER.md)：已确认的 UX 决策
 - [`docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md`](docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md)：订单流功能验收门
 - [`docs/ux/ATAS_COMPATIBILITY_MATRIX.md`](docs/ux/ATAS_COMPATIBILITY_MATRIX.md)：ATAS 对标范围
+- [`docs/compatibility/README.md`](docs/compatibility/README.md)：TapeDelta `kline-orderbook-chart` clean-room 兼容冻结（scope / API / 数据契约 / footprint / heatmap / 渲染 / 交互 / 主题 / status）
 - [`docs/DEVELOPMENT_PIPELINE.md`](docs/DEVELOPMENT_PIPELINE.md)：Code Intel、产品化评估、OpenSpec 与交付管线
 - [`docs/PRODUCTIZATION_READINESS.md`](docs/PRODUCTIZATION_READINESS.md)：商业量化前端完备性模型与首个纵向验收旅程
 - [`docs/FLEET_COLLABORATION.md`](docs/FLEET_COLLABORATION.md)：Codex、Claude Code、Orca、GitHub 与 Linear 的协作边界
