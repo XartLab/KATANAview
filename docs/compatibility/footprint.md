@@ -4,7 +4,7 @@
 
 | 模式 | 内容 |
 |---|---|
-| BidAsk | 每档 `[bidVolume | askVolume]`（主动卖 | 主动买） |
+| BidAsk | 每档 `[bidVolume \| askVolume]`（主动卖 \| 主动买） |
 | Delta | `askVolume - bidVolume` |
 | Volume | `askVolume + bidVolume` |
 
