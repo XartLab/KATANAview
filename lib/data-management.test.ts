@@ -221,6 +221,14 @@ describe('parseDataAction', () => {
       '删除扩展确认不匹配',
     )
   })
+  it('支持取消进行中的同步任务', () => {
+    expect(parseDataAction({ type: 'cancelPipelineJob', id: 'job_123' })).toEqual({
+      type: 'cancelPipelineJob',
+      id: 'job_123',
+    })
+    expect(() => parseDataAction({ type: 'cancelPipelineJob', id: 'job id' })).toThrow('任务标识无效')
+    expect(() => parseDataAction({ type: 'cancelPipelineJob' })).toThrow('任务标识无效')
+  })
   it('拒绝缺少或未知的操作类型', () => {
     expect(() => parseDataAction(null)).toThrow('缺少操作类型')
     expect(() => parseDataAction({})).toThrow('缺少操作类型')
@@ -231,6 +239,7 @@ describe('parseDataAction', () => {
 describe('toUpstreamAction', () => {
   const cases: Array<{ action: DataAction; expected: UpstreamAction }> = [
     { action: { type: 'sync' }, expected: { path: '/api/pipeline/run', method: 'POST' } },
+    { action: { type: 'cancelPipelineJob', id: 'job_123' }, expected: { path: '/api/pipeline/jobs/job_123/cancel', method: 'POST' } },
     {
       action: { type: 'repairDaily', startDate: '2024-01-02' },
       expected: { path: '/api/kline/repair_daily', method: 'POST', body: { start_date: '2024-01-02' } },

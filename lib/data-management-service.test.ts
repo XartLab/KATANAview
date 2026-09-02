@@ -257,9 +257,13 @@ describe('DataManagementService', () => {
       )
     }
   })
-
   it.each<[DataAction, string, string]>([
-    [{ type: 'refreshIntraday' }, '/api/intraday/refresh', 'POST'],
+    [{ type: 'cancelPipelineJob', id: 'job_123' }, '/api/pipeline/jobs/job_123/cancel', 'POST'],
+    [
+      { type: 'refreshIntraday' },
+      '/api/intraday/refresh',
+      'POST',
+    ],
     [
       { type: 'setRealtimeScope', stock: true, etf: false, index: true, indexMode: 'core', indexSymbols: ['000001.SH'] },
       '/api/settings/preferences/realtime-quote-scope',

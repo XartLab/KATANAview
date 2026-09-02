@@ -31,6 +31,8 @@ import {
   formatBinanceLastUpdated,
   useBinanceL2,
 } from '@/lib/use-binance-l2'
+import { BINANCE_DEPTH_REST_LIMIT } from '@/lib/binance-depth'
+
 import { seedOrderBook } from '@/lib/orderflow-data'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
@@ -244,7 +246,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   } | null>(null)
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
-  const liveL2 = useBinanceL2(quote.symbol, 20)
+  const liveL2 = useBinanceL2(quote.symbol, { levels: BINANCE_DEPTH_REST_LIMIT, fullDepth: true })
   const isBinance = liveL2.binanceSymbol !== null
   const isLive = liveL2.status === 'LIVE'
 

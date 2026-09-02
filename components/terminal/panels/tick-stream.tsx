@@ -20,6 +20,7 @@ import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { inferTick, type TradePrint } from '@/lib/orderflow-data'
 import { subscribeLane, type LiquidityFrame, type TapeFrame } from '@/lib/kd-feed'
 import { useBinanceL2 } from '@/lib/use-binance-l2'
+import { BINANCE_DEPTH_REST_LIMIT } from '@/lib/binance-depth'
 import {
   MicroHeatmap,
   addBookLevels,
@@ -100,7 +101,7 @@ export function TickStreamPanel({
   quote: Quote
   onClose?: () => void
 }) {
-  const binanceL2 = useBinanceL2(quote.symbol, 20)
+  const binanceL2 = useBinanceL2(quote.symbol, { levels: BINANCE_DEPTH_REST_LIMIT, fullDepth: true })
   // 实盘 crypto 面：即使 Binance 连接中/失败/不支持，也保持为空而不是让 fixture lane 泄漏进来。
   const isBinanceCrypto = quote.universe === 'crypto' || binanceL2.binanceSymbol !== null
   const cryptoL2Live = isBinanceCrypto && binanceL2.status === 'LIVE' && binanceL2.live

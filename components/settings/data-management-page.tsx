@@ -161,9 +161,9 @@ export function DataManagementPage() {
   const [endpointOpen, setEndpointOpen] = useState(false)
   const [jobDetail, setJobDetail] = useState<PipelineJob | null>(null)
   const [jobDetailLoading, setJobDetailLoading] = useState(false)
-
+  const [stopConfirmOpen, setStopConfirmOpen] = useState(false)
+  const [stopJobId, setStopJobId] = useState('')
   const loadOverview = useCallback(async (announce = false) => {
-    if (announce) setAnnouncement('正在刷新数据管理状态')
     try {
       const next = await client.getOverview()
       const missing = ['dataStatus', 'intradayStatus', 'jobs', 'preferences', 'capabilities', 'extensions', 'regimeCoverage'].filter(
@@ -286,48 +286,99 @@ export function DataManagementPage() {
     [loadCapabilityMatrix, postAction],
   )
 
-
   const extensions = extensionList
   const history = overview?.jobs?.jobs ?? []
-  const storagePairs = useMemo(() => compactPairs(pick(overview, 'dataStatus.storage', 'dataStatus.statistics', 'dataStatus.stats') ?? overview?.dataStatus, 10), [overview])
-  const profilePairs = useMemo(() => compactPairs(pick(overview, 'dataStatus.profile', 'dataStatus.coverage', 'dataStatus.datasets') ?? overview?.capabilities, 14), [overview])
+  const activeJobId = overview?.jobs?.active_id ?? null
+  const activeJob = useMemo(
+    () => history.find((job) => job.id === activeJobId) ?? null,
+    [activeJobId, history],
+  )
+  const canCancelActiveJob = Boolean(
+    activeJobId &&
+      activeJob !== null &&
+      typeof activeJob.status === 'string' &&
+      ['running', 'pending', 'queued'].includes(activeJob.status),
+  )
+  const dataStatus = overview?.dataStatus
+  const intradayStatus = overview?.intradayStatus
+  const preferences = overview?.preferences
+  const regimeCoverage = overview?.regimeCoverage
+  const capabilities = overview?.capabilities
+  const earliest = String(
+    pick(
+      dataStatus,
+      'daily.earliest_date',
+      'enriched.earliest_date',
+      'index_daily.earliest_date',
+      'etf_daily.earliest_date',
+      'regimeCoverage.earliest_date',
+      'regimeCoverage.earliest',
+      'checked_at',
+    ) || pick(regimeCoverage, 'earliest_date') || ''
+  ) as string
+  const latest = String(
+    pick(
+      dataStatus,
+      'daily.latest_date',
+      'enriched.latest_date',
+      'index_daily.latest_date',
+      'etf_daily.latest_date',
+      'regimeCoverage.latest_date',
+      'regimeCoverage.latest',
+    ) || pick(regimeCoverage, 'latest_date') ||
+      '',
+  )
+  const effectiveState = loadState
+  const providerState = displayValue(pick(preferences, 'daily_data_provider', 'data_provider', 'provider'), '未报告')
+  const permissionState = (() => {
+    const permission = pick(preferences, 'permission_enabled')
+    if (typeof permission === 'boolean') return permission ? '已授权' : '未授权'
+    const intradayEnabled = pick(intradayStatus, 'enabled', 'running')
+    if (typeof intradayEnabled === 'boolean') return intradayEnabled ? '实时通道可用' : '实时通道关闭'
+    return '未报告'
+  })()
+  const freshnessState = formatTimestamp(pick(dataStatus, 'checked_at', 'last_update', 'updated_at'))
+  const provenanceState = displayValue(capabilities?.label ?? pick(preferences, 'provenance'), '未报告')
+  const realtimeAllowed = pick(intradayStatus, 'realtime_allowed')
+  const realtimeStatus = (() => {
+    if (pick(intradayStatus, 'running') === true) return 'running'
+    if (pick(intradayStatus, 'final_sync_done') === true) return 'available'
+    if (pick(intradayStatus, 'enabled') === false) return 'disabled'
+    if (pick(intradayStatus, 'paused') === true) return 'paused'
+    return 'partial'
+  })()
+  const allWarnings = useMemo(
+    () => [
+      ...(overview?.warnings ?? []),
+      ...(endpointLoadError ? [`端点加载：${endpointLoadError}`] : []),
+      ...(capabilityLoadError ? [`能力路由：${capabilityLoadError}`] : []),
+    ],
+    [capabilityLoadError, endpointLoadError, overview?.warnings],
+  )
+  const instrumentsSchedule = pick(preferences, 'instruments_schedule')
+  const pipelineSchedule = pick(preferences, 'pipeline_schedule')
+  const dbSize = (() => {
+    const direct = pick(dataStatus?.storage, 'total_size_mb', 'database_size', 'db_size')
+    if (typeof direct === 'number' && Number.isFinite(direct)) return direct
+    return undefined
+  })()
+  const recordCount = pick(dataStatus, 'daily.rows', 'instruments.rows', 'minute.rows', 'named')
 
-  const realtimeStatus = displayValue(pick(overview, 'intradayStatus.status', 'intradayStatus.state', 'intradayStatus.connected'), loadState === 'unavailable' ? '不可用' : '未知')
-  const realtimeAllowed = pick(overview, 'preferences.realtime_allowed', 'capabilities.realtime_allowed', 'capabilities.realtime')
-  const pipelineSchedule = pick(overview, 'preferences.pipeline_schedule')
-  const instrumentsSchedule = pick(overview, 'preferences.instruments_schedule')
-  const earliest = displayValue(pick(overview, 'dataStatus.range.earliest', 'dataStatus.earliest', 'dataStatus.start_date', 'dataStatus.min_date'))
-  const latest = displayValue(pick(overview, 'dataStatus.range.latest', 'dataStatus.latest', 'dataStatus.end_date', 'dataStatus.max_date'))
-  const dbSize = pick(overview, 'dataStatus.storage.bytes', 'dataStatus.storage.database_bytes', 'dataStatus.database_size_bytes', 'dataStatus.db_size_bytes')
-  const recordCount = pick(overview, 'dataStatus.storage.rows', 'dataStatus.total_rows', 'dataStatus.row_count', 'dataStatus.records')
-  const providerState = displayValue(
-    pick(overview, 'dataStatus.provider', 'dataStatus.data_provider', 'preferences.provider', 'capabilities.provider'),
-    '未报告',
+  const profilePairs = useMemo(() => compactPairs(overview?.regimeCoverage ?? overview?.dataStatus ?? overview?.capabilities, 12), [overview])
+  const selectedEndpoint = useMemo(
+    () => registeredEndpoints?.endpoints.find((endpoint) => endpoint.url === endpointUrl),
+    [endpointUrl, registeredEndpoints],
   )
-  const permissionState = displayValue(
-    pick(overview, 'capabilities.permission', 'capabilities.permission_status', 'preferences.permission', 'intradayStatus.permission'),
-    '未报告',
-  )
-  const freshnessState = displayValue(
-    pick(overview, 'dataStatus.freshness', 'dataStatus.freshness_status', 'intradayStatus.freshness', 'intradayStatus.freshness_status'),
-    latest === '—' ? '未报告' : `最新 ${latest}`,
-  )
-  const provenanceState = displayValue(
-    pick(overview, 'dataStatus.provenance', 'dataStatus.source', 'dataStatus.origin', 'capabilities.provenance'),
-    '未报告',
-  )
-  const effectiveState: LoadState = loadState === 'available' && endpointLoadError ? 'partial' : loadState
-  const allWarnings = [...(overview?.warnings ?? []), ...(endpointLoadError ? [`端点登记表：${endpointLoadError}`] : [])]
-  const selectedEndpoint = registeredEndpoints?.endpoints.find((endpoint) => endpoint.url === endpointUrl)
-
-  function setCardVisible(id: CardId, visible: boolean) {
+  const setCardVisible = useCallback((id: CardId, visible: boolean) => {
     setHiddenCards((current) => {
       const next = new Set(current)
       if (visible) next.delete(id)
       else next.add(id)
       return next
     })
-  }
+  }, [])
+  const storagePairs = useMemo(() => compactPairs(pick(overview, 'dataStatus.storage', 'dataStatus.statistics', 'dataStatus.stats') ?? overview?.dataStatus, 10), [overview])
+
 
   function hideCard(id: string) {
     const definition = CARD_DEFINITIONS.find(([cardId]) => cardId === id)
@@ -423,6 +474,19 @@ export function DataManagementPage() {
       <nav className="dm-toolbar" aria-label="数据操作">
         <button className="dm-toolbar-button dm-toolbar-button--primary" type="button" disabled={activeAction === 'sync' || loadState === 'unavailable'} onClick={() => void postAction({ type: 'sync' }, '数据同步已提交')}>
           立即同步
+        </button>
+        <button
+          className="dm-toolbar-button"
+          type="button"
+          disabled={loadState === 'unavailable' || !canCancelActiveJob || activeAction === 'cancelPipelineJob'}
+          onClick={() => {
+            if (activeJobId) {
+              setStopJobId(activeJobId)
+              setStopConfirmOpen(true)
+            }
+          }}
+        >
+          停止同步
         </button>
         <button className="dm-toolbar-button" type="button" disabled={loadState === 'unavailable'} onClick={() => setPullTypesOpen(true)}>数据范围</button>
         <button className="dm-toolbar-button" type="button" disabled={loadState === 'unavailable'} onClick={() => setRepairOpen(true)}>修正数据</button>
@@ -624,12 +688,30 @@ export function DataManagementPage() {
               <button className="dm-button dm-button--primary" type="button" disabled={activeAction === 'sync' || loadState === 'unavailable'} onClick={() => void postAction({ type: 'sync' }, '数据同步已提交')}>{activeAction === 'sync' ? '提交中…' : '立即同步'}</button>
             </div>
             <div className="dm-action-row">
+              <div className="dm-field-copy">
+                <strong>停止同步</strong>
+                <span>任务运行中时可提交停止信号，任务会尽快退出并保留已写入数据。</span>
+              </div>
+              <button
+                className="dm-button dm-button--quiet"
+                type="button"
+                disabled={loadState === 'unavailable' || !canCancelActiveJob || activeAction === 'cancelPipelineJob'}
+                onClick={() => {
+                  if (activeJobId) {
+                    setStopJobId(activeJobId)
+                    setStopConfirmOpen(true)
+                  }
+                }}
+              >
+                {activeAction === 'cancelPipelineJob' ? '提交中…' : '停止同步'}
+              </button>
+            </div>
+            <div className="dm-action-row">
               <div className="dm-field-copy"><strong>Enriched 重算</strong><span>从现有基础数据重新生成增强字段，不清除原始数据。</span></div>
               <button className="dm-button dm-button--quiet" type="button" disabled={activeAction === 'rebuildEnriched' || loadState === 'unavailable'} onClick={() => void postAction({ type: 'rebuildEnriched' }, 'Enriched 重算已提交')}>{activeAction === 'rebuildEnriched' ? '提交中…' : '开始重算'}</button>
             </div>
           </div>
         </Card>
-
         <Card id="advanced" title="高级数据操作" eyebrow="ADVANCED" hidden={hiddenCards.has('advanced')} onHide={hideCard}>
           <AdvancedOperations
             preferences={overview?.preferences ?? null}
@@ -797,6 +879,36 @@ export function DataManagementPage() {
       ) : null}
       {jobDetail || jobDetailLoading ? <JobDetailsDialog job={jobDetail} loading={jobDetailLoading} onClose={() => { setJobDetail(null); setJobDetailLoading(false) }} /> : null}
 
+      {stopConfirmOpen ? (
+        <ConfirmDialog
+          title="确认停止当前同步？"
+          description={`将向上游提交“停止”信号，任务会尽快退出并保留已写入数据。`}
+          confirmLabel="停止同步"
+          confirmDanger
+          pending={activeAction === 'cancelPipelineJob'}
+          onCancel={() => {
+            setStopConfirmOpen(false)
+            setStopJobId('')
+            setAnnouncement('已取消停止同步')
+          }}
+          onConfirm={() => {
+            const targetJobId = stopJobId
+            if (!targetJobId) {
+              setStopConfirmOpen(false)
+              setAnnouncement('未找到可停止的任务')
+              return Promise.resolve()
+            }
+            return postAction({ type: 'cancelPipelineJob', id: targetJobId }, '数据同步停止已提交').then((succeeded) => {
+              if (succeeded) {
+                setStopConfirmOpen(false)
+                setStopJobId('')
+              }
+            })
+          }}
+        >
+          <p className="dm-dialog-note">这是协作式停止，不会清除已完成的数据；若需完整覆盖结果可在停止后重新触发“立即同步”。</p>
+        </ConfirmDialog>
+      ) : null}
       {extensionToRun ? (
         <ConfirmDialog
           title={`手动拉取 ${extensionToRun.label}`}

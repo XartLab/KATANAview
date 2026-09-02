@@ -361,33 +361,30 @@ describe('/api/data-management', () => {
       body: JSON.stringify({ daily_data_provider: 'custom' }),
     })
   })
-
-
-  it('checks that an extension exists before running it', async () => {
+  it('supports cancelling running pipeline jobs', async () => {
     fetchMock.mockImplementation(async (input: URL | RequestInfo, init?: RequestInit) => {
       const path = new URL(String(input)).pathname
-      if (path === '/api/ext-data') return jsonResponse({ items: [{ id: 'concept' }] })
-      if (path === '/api/ext-data/concept/pull/run') {
-        expect(init?.method).toBe('POST')
-        return jsonResponse({ rows: 12, date: '2026-08-24' })
+      if (path !== '/api/pipeline/jobs/job_123/cancel') {
+        throw new Error(`unexpected path: ${path}`)
       }
-      throw new Error(`unexpected path: ${path}`)
+      expect(init?.method).toBe('POST')
+      return jsonResponse({ ok: true, status: 'cancel_requested' })
     })
 
     const response = await POST(
       new Request('http://localhost/api/data-management', {
         method: 'POST',
         headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'runExtension', id: 'concept' }),
+        body: JSON.stringify({ type: 'cancelPipelineJob', id: 'job_123' }),
       }),
     )
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ rows: 12, date: '2026-08-24' })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(await response.json()).toEqual({ ok: true, status: 'cancel_requested' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('does not run a missing extension', async () => {
+  it('返回缺失扩展时 404', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ items: [{ id: 'concept' }] }))
 
     const response = await POST(

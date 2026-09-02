@@ -10,6 +10,7 @@ import {
   type BinanceL2State,
   useBinanceL2,
 } from './use-binance-l2'
+import { BINANCE_DEPTH_REST_LIMIT } from './binance-depth'
 import { setFeedLiveMode } from './kd-feed'
 import { SourceStatusBar } from '@/components/terminal/source-status-bar'
 
@@ -49,8 +50,17 @@ class FakeWebSocket {
 let container: HTMLDivElement
 let root: Root
 let latestState: BinanceL2State | null
-function Probe({ symbol }: { symbol: string }) {
-  const state = useBinanceL2(symbol)
+let depthSnapshotResponse = new Response(JSON.stringify({
+  lastUpdateId: 100,
+  bids: [['100.0', '1.0']],
+  asks: [['101.0', '1.0']],
+  symbol: "BTCUSDT",
+}), {
+  status: 200,
+  headers: { 'content-type': 'application/json' },
+})
+function Probe({ symbol, fullDepth = false }: { symbol: string; fullDepth?: boolean }) {
+  const state = useBinanceL2(symbol, fullDepth ? { levels: BINANCE_DEPTH_REST_LIMIT, fullDepth: true } : 20)
   useEffect(() => {
     latestState = state
   }, [state])
@@ -77,7 +87,20 @@ function publicQuoteResponse(): Response {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('WebSocket', FakeWebSocket)
-  vi.stubGlobal('fetch', vi.fn(async () => publicQuoteResponse()))
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('/api/binance-depth-snapshot')) return depthSnapshotResponse
+    return publicQuoteResponse()
+  }))
+  depthSnapshotResponse = new Response(JSON.stringify({
+    lastUpdateId: 100,
+    bids: [['100.0', '1.0']],
+    asks: [['101.0', '1.0']],
+    symbol: 'BTCUSDT',
+  }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
   FakeWebSocket.instances = []
   latestState = null
   container = document.createElement('div')
@@ -258,6 +281,60 @@ describe('Binance L2 connection lifecycle', () => {
     expect(FakeWebSocket.instances).toHaveLength(2)
     await act(async () => vi.advanceTimersByTime(501)) // total 2500
     expect(FakeWebSocket.instances).toHaveLength(3)
+  })
+
+  it('supports full-depth U/u/pu sync from REST snapshot', async () => {
+    depthSnapshotResponse = new Response(JSON.stringify({
+      lastUpdateId: 100,
+      bids: [['100.0', '2.5']],
+      asks: [['101.0', '1.5']],
+      symbol: 'BTCUSDT',
+    }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+
+    await act(async () => root.render(<Probe symbol="BTC-USDT" fullDepth />))
+    const socket = FakeWebSocket.instances[0]
+    expect(socket.url).toContain('/btcusdt@depth@100ms')
+
+    await act(async () => {
+      socket.open()
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(latestState).toMatchObject({ status: 'LIVE', live: true })
+    expect(latestState?.bids).toEqual([[100, 2.5]])
+    expect(latestState?.asks).toEqual([[101, 1.5]])
+
+    await act(async () => {
+      socket.message({
+        s: 'BTCUSDT',
+        E: 1_700_000_000_100,
+        U: 100,
+        u: 110,
+        pu: 100,
+        b: [['100', '0'], ['99', '4.0']],
+        a: [['101', '0'], ['102', '3.0']],
+      })
+    })
+    expect(latestState?.bids).toEqual([[99, 4]])
+    expect(latestState?.asks).toEqual([[102, 3]])
+
+    await act(async () => {
+      socket.message({
+        s: 'BTCUSDT',
+        E: 1_700_000_000_200,
+        U: 111,
+        u: 120,
+        pu: 110,
+        b: [['99', '6']],
+        a: [['102', '2']],
+      })
+    })
+    expect(latestState?.bids).toEqual([[99, 6]])
+    expect(latestState?.asks).toEqual([[102, 2]])
   })
 })
 

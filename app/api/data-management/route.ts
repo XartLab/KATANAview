@@ -13,6 +13,7 @@ const MAX_CONCURRENT_MUTATIONS = 4
 const DESTRUCTIVE_MUTATION_COOLDOWN_MS = 60_000
 const DESTRUCTIVE_ACTIONS: Record<DataAction['type'], boolean> = {
   sync: false,
+  cancelPipelineJob: false,
   repairDaily: false,
   extendHistory: false,
   clearData: true,

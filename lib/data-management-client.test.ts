@@ -28,6 +28,7 @@ describe('DataManagementHttpClient', () => {
     await expect(client.getPipelineJob('job 1')).resolves.toEqual({ id: 'job 1', status: 'running' })
     await expect(client.getSchema('enriched')).resolves.toEqual([{ name: 'close', type: 'float', desc: '收盘价' }])
     await expect(client.execute({ type: 'sync' })).resolves.toEqual({ ok: true, job_id: 'job_1' })
+    await expect(client.execute({ type: 'cancelPipelineJob', id: 'job 1' })).resolves.toEqual({ ok: true, job_id: 'job_1' })
 
     expect(fetcher.mock.calls.map(([input]) => String(input))).toEqual([
       '/api/data-management',
@@ -36,13 +37,17 @@ describe('DataManagementHttpClient', () => {
       '/api/data-management?view=job&id=job%201',
       '/api/data-management?view=schema&table=enriched',
       '/api/data-management',
+      '/api/data-management',
     ])
     expect(fetcher.mock.calls[5]?.[1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({ type: 'sync' }),
     })
+    expect(fetcher.mock.calls[6]?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ type: 'cancelPipelineJob', id: 'job 1' }),
+    })
   })
-
   it('surfaces the route adapter status and redacted error', async () => {
     const client = new DataManagementHttpClient({
       fetcher: vi.fn().mockResolvedValue(jsonResponse({ error: '端点未登记' }, 400)),

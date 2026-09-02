@@ -11,6 +11,20 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { createRealL2Snapshot, summarizeRealL2, type RealL2Summary, type RealL2Snapshot } from './orderflow-data'
 import { toBinanceSymbol } from './market-data-real-sources'
+import {
+  BINANCE_DEPTH_REST_LIMIT,
+  BINANCE_DEPTH_SOURCE,
+  applyBinanceDepthDelta,
+  createBinanceDepthBook,
+  isConsecutiveBinanceDepthDelta,
+  isInitialBinanceDepthDelta,
+  materializeBinanceDepthBook,
+  parseBinanceDepthEvent,
+  parseBinanceDepthSnapshot,
+  snapshotFromBinanceDepthBook,
+  type BinanceDepthBook,
+  type BinanceDepthDelta,
+} from './binance-depth'
 
 /** Reuses the quote lane's allowlisted normalizer for lowercase stream paths. */
 export function normalizeBinanceSymbol(symbol: string): string | null {
@@ -24,6 +38,7 @@ const RETRY_BASE_MS = 1_000
 const RETRY_MAX_MS = 30_000
 const RETRY_FACTOR = 2
 const RETRY_JITTER = 0.25
+const SNAPSHOT_ENDPOINT = '/api/binance-depth-snapshot'
 
 export type L2Status = 'LIVE' | 'STALE' | 'EMPTY' | 'ERROR' | 'UNSUPPORTED'
 export type L2Reason =
@@ -47,6 +62,16 @@ export type L2Snapshot = RealL2Snapshot & {
   updateId: number | null
 }
 
+export type BinanceL2Options = {
+  /** Depth rows to keep for each side when materializing local book snapshots. */
+  levels?: number
+  /**
+   * `true` enables full-depth incremental feed (`@depth@100ms`) + snapshot +
+   * U/u/pu continuity checks.
+   */
+  fullDepth?: boolean
+}
+
 export type BinanceL2State = {
   source: typeof BINANCE_L2_SOURCE
   symbol: string
@@ -62,7 +87,6 @@ export type BinanceL2State = {
   summary: RealL2Summary | null
   error: string | null
 }
-
 
 function canonicalSymbol(symbol: string, binanceSymbol: string | null): string {
   return binanceSymbol ? binanceSymbol.toUpperCase() : symbol.trim().toUpperCase()
@@ -184,17 +208,29 @@ type L2Store = {
   staleTimer: ReturnType<typeof setTimeout> | undefined
   started: boolean
   destroyed: boolean
-  /** Highest exchange update id applied; stale/out-of-order frames are dropped. */
+  /** Highest exchange update id applied; stale/out-of-order frames are dropped (partial mode). */
   lastUpdateId: number | null
   /** Consecutive reconnect attempts since the last successful open (for backoff). */
   retryAttempt: number
+  /** full-depth mode toggles and state */
+  fullDepth: boolean
+  /** Buffered full-depth deltas received before snapshot sync or during brief reorder. */
+  deltaBuffer: BinanceDepthDelta[]
+  /** Local full-depth book after sync. */
+  book: BinanceDepthBook | null
+  /** Has book been initialized from snapshot? */
+  hasSynced: boolean
+  /** Prevents multiple snapshot syncs at once. */
+  syncInFlight: boolean
+  /** Abort-controller for in-flight snapshot fetch. */
+  syncAbort: AbortController | null
 }
 
 const stores = new Map<string, L2Store>()
 const unsupportedStates = new Map<string, BinanceL2State>()
 
-function storeKey(symbol: string, levels: number): string {
-  return `${symbol}:${levels}`
+function storeKey(symbol: string, levels: number, fullDepth: boolean): string {
+  return `${symbol}:${fullDepth ? 'full' : 'partial'}:${levels}`
 }
 
 function notify(store: L2Store): void {
@@ -211,6 +247,14 @@ function clearStoreTimers(store: L2Store): void {
   clearTimeout(store.staleTimer)
   store.retryTimer = undefined
   store.staleTimer = undefined
+}
+
+function stopSnapshotSync(store: L2Store): void {
+  store.syncInFlight = false
+  if (store.syncAbort) {
+    store.syncAbort.abort()
+    store.syncAbort = null
+  }
 }
 
 function armStaleTimer(store: L2Store, updatedAt: number): void {
@@ -240,18 +284,252 @@ function scheduleRetry(store: L2Store): void {
   }, delay)
 }
 
-function connect(store: L2Store): void {
-  if (store.destroyed || store.ws !== null) return
-  if (typeof WebSocket === 'undefined') {
+function emitPartialSnapshot(store: L2Store, snapshot: L2Snapshot, now: number): void {
+  updateState(store, {
+    status: 'LIVE',
+    live: true,
+    reason: 'connected',
+    bids: snapshot.bids,
+    asks: snapshot.asks,
+    lastUpdated: now,
+    eventTime: snapshot.eventTime,
+    snapshot,
+    summary: summarizeRealL2(snapshot),
+    error: null,
+  })
+  armStaleTimer(store, now)
+}
+
+function emitFullSnapshot(store: L2Store, eventTime: number | null, now: number): void {
+  if (!store.book) return
+  const snapshot = snapshotFromBinanceDepthBook(store.book, store.levels, eventTime)
+  updateState(store, {
+    status: 'LIVE',
+    live: true,
+    reason: 'connected',
+    bids: snapshot.bids,
+    asks: snapshot.asks,
+    lastUpdated: now,
+    eventTime,
+    snapshot: { ...snapshot, live: true, eventTime: snapshot.timestamp, updateId: store.lastUpdateId },
+    summary: summarizeRealL2(snapshot),
+    error: null,
+  })
+  armStaleTimer(store, now)
+}
+
+async function syncFullDepthSnapshot(store: L2Store): Promise<void> {
+  if (store.destroyed || !store.ws || store.syncInFlight) return
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const fetchTimeoutMs = 8_000
+  const controller = new AbortController()
+  store.syncAbort = controller
+  store.syncInFlight = true
+
+  try {
+    const symbol = `${store.symbol}`.toUpperCase()
+    const snapshotUrl = `${SNAPSHOT_ENDPOINT}?symbol=${encodeURIComponent(symbol)}&limit=${Math.min(BINANCE_DEPTH_REST_LIMIT, store.levels)}`
+    const timeoutPromise = new Promise<Response>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort()
+        reject(new Error('snapshot request timeout'))
+      }, fetchTimeoutMs)
+    })
+    const response = await Promise.race([
+      fetch(snapshotUrl, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal,
+      }),
+      timeoutPromise,
+    ])
+    if (!response.ok) {
+      throw new Error(`snapshot request failed (HTTP ${response.status})`)
+    }
+    const body = await response.json()
+    const rawSnapshot = (body as { data?: unknown }).data ?? body
+    const parsed = parseBinanceDepthSnapshot(rawSnapshot, symbol)
+
+    if (store.destroyed || store.ws === null) return
+
+    store.book = createBinanceDepthBook(parsed)
+    store.lastUpdateId = parsed.lastUpdateId
+    store.hasSynced = false
+
+    // full-depth bootstrap path: keep applying buffered updates as long as the
+    // official U/u/pu continuity rules are satisfied.
+    for (const delta of store.deltaBuffer) {
+      if (store.lastUpdateId === null || delta.lastUpdateId <= store.lastUpdateId) {
+        continue
+      }
+      if (!store.hasSynced) {
+        if (!isInitialBinanceDepthDelta(delta, parsed.lastUpdateId)) {
+          continue
+        }
+      } else if (!isConsecutiveBinanceDepthDelta(delta, store.lastUpdateId)) {
+        return requestFullDepthResync(store, `Binance depth delta continuity break at u=${delta.lastUpdateId}`)
+      }
+
+      applyBinanceDepthDelta(store.book, delta)
+      store.lastUpdateId = delta.lastUpdateId
+      store.hasSynced = true
+      emitFullSnapshot(store, delta.eventTime, Date.now())
+    }
+
+    if (!store.hasSynced) {
+      // No matching delta yet; start with snapshot state so the first paint is real.
+      store.hasSynced = true
+      emitFullSnapshot(store, null, Date.now())
+    }
+
+    // Keep buffer bounded; anything older than last applied id is discardable.
+    store.deltaBuffer = store.deltaBuffer.filter((delta) => delta.lastUpdateId > (store.lastUpdateId ?? -1))
+  } catch (error) {
+    stopSnapshotSync(store)
+    if (store.destroyed || store.ws === null) return
     updateState(store, {
       status: 'ERROR',
       live: false,
-      reason: 'websocket-unavailable',
-      error: 'WebSocket is unavailable in this runtime',
+      reason: 'invalid-payload',
+      error: error instanceof Error ? error.message : 'Binance depth snapshot failed',
     })
+    return
+  } finally {
+    clearTimeout(timer)
+    store.syncInFlight = false
+  }
+}
+
+function requestFullDepthResync(store: L2Store, reason: string): void {
+  if (store.destroyed || store.ws === null) return
+  store.book = null
+  store.lastUpdateId = null
+  store.hasSynced = false
+  store.deltaBuffer = []
+  stopSnapshotSync(store)
+  updateState(store, {
+    status: 'ERROR',
+    live: false,
+    reason: 'invalid-payload',
+    error: reason,
+  })
+  void syncFullDepthSnapshot(store)
+}
+
+function connectFullDepth(store: L2Store): void {
+  const url = `wss://fstream.binance.com/ws/${store.symbol}@depth@100ms`
+  let ws: WebSocket
+  try {
+    ws = new WebSocket(url)
+  } catch {
+    updateState(store, {
+      status: 'ERROR',
+      live: false,
+      reason: 'socket-error',
+      error: 'Unable to open Binance depth stream',
+    })
+    scheduleRetry(store)
     return
   }
 
+  store.ws = ws
+  if (store.state.lastUpdated === null) {
+    updateState(store, {
+      status: 'EMPTY',
+      live: false,
+      reason: 'connecting',
+      error: null,
+    })
+  }
+
+  ws.onopen = () => {
+    if (store.destroyed || store.ws !== ws) return
+    store.lastUpdateId = null
+    store.retryAttempt = 0
+    store.hasSynced = false
+    store.book = null
+    store.deltaBuffer = []
+    updateState(store, {
+      reason: 'connected',
+      error: null,
+      status: 'EMPTY',
+      live: false,
+    })
+    void syncFullDepthSnapshot(store)
+  }
+
+  ws.onmessage = (event) => {
+    if (store.destroyed || store.ws !== ws) return
+    try {
+      const delta = parseBinanceDepthEvent(event.data, store.symbol)
+      if (!store.book || !store.hasSynced) {
+        if (store.deltaBuffer.length >= 500) {
+          store.deltaBuffer = store.deltaBuffer.slice(-250)
+        }
+        store.deltaBuffer.push(delta)
+        return
+      }
+
+      if (store.lastUpdateId !== null && delta.lastUpdateId <= store.lastUpdateId) {
+        return
+      }
+      if (store.lastUpdateId !== null && !isConsecutiveBinanceDepthDelta(delta, store.lastUpdateId)) {
+        requestFullDepthResync(store, `Binance depth delta continuity break at u=${delta.lastUpdateId}`)
+        return
+      }
+      if (!store.book) return
+      applyBinanceDepthDelta(store.book, delta)
+      store.lastUpdateId = delta.lastUpdateId
+      const now = Date.now()
+      emitFullSnapshot(store, delta.eventTime, now)
+    } catch (error) {
+      clearTimeout(store.staleTimer)
+      store.staleTimer = undefined
+      updateState(store, {
+        status: 'ERROR',
+        live: false,
+        reason: 'invalid-payload',
+        error: error instanceof Error ? error.message : 'Invalid Binance depth payload',
+      })
+    }
+  }
+
+  ws.onerror = () => {
+    if (store.destroyed || store.ws !== ws) return
+    clearTimeout(store.staleTimer)
+    store.staleTimer = undefined
+    updateState(store, {
+      status: 'ERROR',
+      live: false,
+      reason: 'socket-error',
+      error: 'Binance depth stream socket error',
+    })
+    ws.close()
+  }
+
+  ws.onclose = () => {
+    if (store.destroyed || store.ws !== ws) return
+    store.ws = null
+    stopSnapshotSync(store)
+    clearTimeout(store.staleTimer)
+    store.staleTimer = undefined
+    if (store.state.status !== 'ERROR') {
+      updateState(store, {
+        status: store.state.lastUpdated === null
+          ? 'EMPTY'
+          : 'STALE',
+        live: false,
+        reason: 'disconnected',
+        error: null,
+      })
+    }
+    scheduleRetry(store)
+  }
+}
+
+function connectPartial(store: L2Store): void {
   const url = `wss://fstream.binance.com/ws/${store.symbol}@depth${store.levels}@100ms`
   let ws: WebSocket
   try {
@@ -295,20 +573,7 @@ function connect(store: L2Store): void {
         return
       }
       if (snapshot.updateId !== null) store.lastUpdateId = snapshot.updateId
-      const now = Date.now()
-      updateState(store, {
-        status: 'LIVE',
-        live: true,
-        reason: 'connected',
-        bids: snapshot.bids,
-        asks: snapshot.asks,
-        lastUpdated: now,
-        eventTime: snapshot.eventTime,
-        snapshot,
-        summary: summarizeRealL2(snapshot),
-        error: null,
-      })
-      armStaleTimer(store, now)
+      emitPartialSnapshot(store, snapshot, Date.now())
     } catch (error) {
       clearTimeout(store.staleTimer)
       store.staleTimer = undefined
@@ -346,8 +611,34 @@ function connect(store: L2Store): void {
   }
 }
 
-function getStore(symbol: string, levels: number): L2Store {
-  const key = storeKey(symbol, levels)
+function connect(store: L2Store): void {
+  if (store.destroyed || store.ws !== null) return
+  if (typeof WebSocket === 'undefined') {
+    updateState(store, {
+      status: 'ERROR',
+      live: false,
+      reason: 'websocket-unavailable',
+      error: 'WebSocket is unavailable in this runtime',
+    })
+    return
+  }
+
+  if (store.fullDepth) connectFullDepth(store)
+  else connectPartial(store)
+}
+
+function normalizeL2Arguments(levelsOrOptions?: number | BinanceL2Options): { levels: number; fullDepth: boolean } {
+  if (typeof levelsOrOptions === 'number') {
+    return { levels: Math.max(1, Math.floor(levelsOrOptions)), fullDepth: false }
+  }
+  if (!levelsOrOptions) {
+    return { levels: 20, fullDepth: false }
+  }
+  return { levels: Math.max(1, Math.floor(levelsOrOptions.levels ?? 20)), fullDepth: levelsOrOptions.fullDepth ?? false }
+}
+
+function getStore(symbol: string, levels: number, fullDepth: boolean): L2Store {
+  const key = storeKey(symbol, levels, fullDepth)
   let store = stores.get(key)
   if (!store) {
     store = {
@@ -362,14 +653,20 @@ function getStore(symbol: string, levels: number): L2Store {
       destroyed: false,
       lastUpdateId: null,
       retryAttempt: 0,
+      fullDepth,
+      deltaBuffer: [],
+      book: null,
+      hasSynced: false,
+      syncInFlight: false,
+      syncAbort: null,
     }
     stores.set(key, store)
   }
   return store
 }
 
-function subscribeBinanceL2(symbol: string, levels: number, listener: () => void): () => void {
-  const store = getStore(symbol, levels)
+function subscribeBinanceL2(symbol: string, levels: number, listener: () => void, fullDepth: boolean): () => void {
+  const store = getStore(symbol, levels, fullDepth)
   store.listeners.add(listener)
   if (!store.started) {
     store.started = true
@@ -383,6 +680,7 @@ function subscribeBinanceL2(symbol: string, levels: number, listener: () => void
     if (store.listeners.size > 0) return
     store.destroyed = true
     clearStoreTimers(store)
+    stopSnapshotSync(store)
     if (store.ws) {
       store.ws.onopen = null
       store.ws.onmessage = null
@@ -391,12 +689,12 @@ function subscribeBinanceL2(symbol: string, levels: number, listener: () => void
       store.ws.close()
       store.ws = null
     }
-    stores.delete(storeKey(symbol, levels))
+    stores.delete(storeKey(symbol, levels, fullDepth))
   }
 }
 
-function getBinanceL2State(symbol: string, levels: number): BinanceL2State {
-  return getStore(symbol, levels).state
+function getBinanceL2State(symbol: string, levels: number, fullDepth: boolean): BinanceL2State {
+  return getStore(symbol, levels, fullDepth).state
 }
 
 function getUnsupportedState(symbol: string): BinanceL2State {
@@ -415,11 +713,12 @@ function getUnsupportedState(symbol: string): BinanceL2State {
  */
 export function subscribeBinanceL2State(
   symbol: string,
-  levels: number,
+  levelsOrOptions: number | BinanceL2Options,
   listener: () => void,
 ): () => void {
   const normalized = normalizeBinanceSymbol(symbol)
-  return normalized ? subscribeBinanceL2(normalized, Math.max(1, Math.floor(levels)), listener) : () => {}
+  const { levels, fullDepth } = normalizeL2Arguments(levelsOrOptions)
+  return normalized ? subscribeBinanceL2(normalized, levels, listener, fullDepth) : () => {}
 }
 
 /**
@@ -427,16 +726,16 @@ export function subscribeBinanceL2State(
  * produce a stable EMPTY state; callers may explicitly choose fixture data for
  * those symbols, but a supported symbol never falls back implicitly.
  */
-export function useBinanceL2(symbol: string, levels = 20): BinanceL2State {
+export function useBinanceL2(symbol: string, levelsOrOptions: number | BinanceL2Options = 20): BinanceL2State {
   const normalized = normalizeBinanceSymbol(symbol)
-  const safeLevels = Math.max(1, Math.floor(levels))
+  const { levels, fullDepth } = normalizeL2Arguments(levelsOrOptions)
   const subscribe = useCallback(
-    (listener: () => void) => normalized ? subscribeBinanceL2(normalized, safeLevels, listener) : () => {},
-    [normalized, safeLevels],
+    (listener: () => void) => normalized ? subscribeBinanceL2(normalized, levels, listener, fullDepth) : () => {},
+    [normalized, levels, fullDepth],
   )
   const getSnapshot = useCallback(
-    () => normalized ? getBinanceL2State(normalized, safeLevels) : getUnsupportedState(symbol),
-    [normalized, safeLevels, symbol],
+    () => normalized ? getBinanceL2State(normalized, levels, fullDepth) : getUnsupportedState(symbol),
+    [normalized, levels, fullDepth, symbol],
   )
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
