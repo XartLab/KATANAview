@@ -21,6 +21,7 @@ next-env.d.ts
 # TradingView licensed vendor bundle (staged from sibling repo by scripts/sync-tv-vendor.mjs)
 /public/charting_library/
 /public/datafeeds/
+packages/tv-chart/vendor/
 
 # Local agent and Code Intel working state
 .omx/
