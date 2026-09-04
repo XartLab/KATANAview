@@ -22,17 +22,6 @@ export { buildVolumeProfile, type VolumeBin, type VolumeProfile } from './volume
 export { OFC_DEFAULT_OPTIONS, resolveOptions, type OfcOptions } from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
-export {
-  HeatmapRingBuffer,
-  IntensityScaler,
-  addLevel,
-  addLevelMax,
-  intensityToAlpha,
-  type HeatLevel,
-  type HeatColumn,
-  type HeatmapRingStats,
-  type IntensityMode,
-} from './heatmap'
 
 // 热图通用件（自 lib/ 迁入，host lib/heatmap-ring-buffer.ts、lib/vgpu-heatmap-renderer.ts 已是 re-export 垫片）
 export { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha } from './heatmap-ring-buffer'

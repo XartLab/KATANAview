@@ -34,7 +34,7 @@ import {
 } from '@/lib/historical-replay'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
-import { OFC_DEFAULT_OPTIONS, OrderflowChartEngine, type OfcOptions, type TelemetrySink } from '@katana/ofc'
+import { OrderflowChartEngine, type OfcOptions, type TelemetrySink } from '@katana/ofc'
 import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import styles from './orderflow-chart.module.css'
@@ -72,29 +72,6 @@ function ofcOptionsFromTokens(): Partial<OfcOptions> {
     bubblesPerBar: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
     telemetryLabel: 'orderflowchart',
     emptyText: '等待 kd-feed footprint lane…',
-
-    // issue #ofc-visual-parity：热力持久场 + 大单气泡对数半径新增的选项，凡有对应 token 的
-    // 一律从这里映射，interactionTokens 仍是唯一"手感"真源。
-    maxHeatmapColumns: INTERACTION_TOKENS.visibility.maxHeatmapColumns,
-    heatmapIntensityPercentile: INTERACTION_TOKENS.colorIntensity.heatmapIntensityPercentile,
-    heatmapColumnDecay: INTERACTION_TOKENS.colorIntensity.heatmapColumnDecay,
-    heatmapAlphaMin: INTERACTION_TOKENS.colorIntensity.heatmapAlphaMin,
-    heatmapAlphaMax: INTERACTION_TOKENS.colorIntensity.heatmapAlphaMax,
-    bubbleFillAlpha: INTERACTION_TOKENS.colorIntensity.bubbleFillAlpha,
-    bubbleStrokeAlpha: INTERACTION_TOKENS.colorIntensity.bubbleStrokeAlpha,
-
-    // 以下八项 interactionTokens.ts 尚未定义对应 token（无处可映射）——显式落包默认值，
-    // 而非静默省略，方便日后若真的要挪进 token 时一眼看出缺口（见任务报告）。issue
-    // #ofc-visual-parity F1/F2 新增的 bubbleRadiusBarWidthFactor/footprintBackingAlpha/
-    // footprintPeakAlpha 同理直接取包默认值。
-    heatColumnIntervalMs: OFC_DEFAULT_OPTIONS.heatColumnIntervalMs,
-    intensityMode: OFC_DEFAULT_OPTIONS.intensityMode,
-    bubbleRadiusMin: OFC_DEFAULT_OPTIONS.bubbleRadiusMin,
-    bubbleRadiusMax: OFC_DEFAULT_OPTIONS.bubbleRadiusMax,
-    bubbleLabelMinRadius: OFC_DEFAULT_OPTIONS.bubbleLabelMinRadius,
-    bubbleRadiusBarWidthFactor: OFC_DEFAULT_OPTIONS.bubbleRadiusBarWidthFactor,
-    footprintBackingAlpha: OFC_DEFAULT_OPTIONS.footprintBackingAlpha,
-    footprintPeakAlpha: OFC_DEFAULT_OPTIONS.footprintPeakAlpha,
   }
 }
 
@@ -346,7 +323,7 @@ export function OrderflowChartPanel({
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="订单流图设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v: boolean) => !v)}
+            onClick={() => setSettingsOpen((v) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>
