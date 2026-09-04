@@ -1,0 +1,46 @@
+{
+  "schema": "design-pipeline.state.v1",
+  "changeId": "atas-smart-dom-operator-flow",
+  "status": "archived",
+  "phase": "stage-8-archived",
+  "updatedAt": "2026-07-15T18:49:37+08:00",
+  "artifactRoot": "openspec/changes/atas-smart-dom-operator-flow",
+  "projectRoot": "D:/projects/KATANAview",
+  "surfaces": ["Smart DOM fixture ladder", "DOM settings", "Trade Ticket", "terminal hotkey runtime"],
+  "capabilities": {
+    "missing": [],
+    "fallbacks": ["GBrain is not enabled; OpenSpec is the durable state", "next-dev-loop requires Next.js 16.3+ but the repository uses 16.2.9; use Vitest, TypeScript, build, HTTP smoke, and available browser QA"]
+  },
+  "openSpec": {
+    "detected": true,
+    "changeId": "atas-smart-dom-operator-flow",
+    "paths": ["openspec/changes/atas-smart-dom-operator-flow"]
+  },
+  "gbrain": {
+    "detected": false,
+    "syncPlanned": false,
+    "paths": []
+  },
+  "motion": {
+    "required": false,
+    "motionSpec": "",
+    "implementationLibrary": "existing CSS",
+    "reducedMotion": "existing global policy"
+  },
+  "qa": {
+    "status": "passed",
+    "evidenceRoot": "openspec/changes/atas-smart-dom-operator-flow/qa.md",
+    "scores": {
+      "visualTaste": 8,
+      "uxClarity": 9,
+      "accessibility": 8,
+      "responsiveness": 8,
+      "motionQuality": 9,
+      "engineeringFit": 9,
+      "performanceRisk": 9
+    }
+  },
+  "decisions": ["Preserve dense terminal styling", "Use one rendered track per configured DOM column", "Keep terminal useHotkeys as the only window listener"],
+  "blockers": [],
+  "nextActions": ["continue the ATAS operator-workbench roadmap without claiming real broker or embedded Footprint support"]
+}

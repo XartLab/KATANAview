@@ -1,0 +1,17 @@
+{
+  "schema": "design-pipeline.state.v1",
+  "changeId": "atas-operator-settings-data-sources",
+  "status": "complete",
+  "phase": "stage-7-archive",
+  "updatedAt": "2026-07-16T04:33:20+08:00",
+  "artifactRoot": "openspec/changes/archive/2026-07-15-atas-operator-settings-data-sources",
+  "projectRoot": "D:/projects/KATANAview",
+  "surfaces": ["terminal chrome", "operator settings", "connection health", "shared panel settings"],
+  "capabilities": { "missing": [], "fallbacks": ["GBrain is not enabled; OpenSpec is durable state", "Browser console streaming is unavailable; viewport, DOM, interaction, server-log, and soak evidence are available"] },
+  "openSpec": { "detected": true, "changeId": "atas-operator-settings-data-sources" },
+  "motion": { "required": false, "motionSpec": "", "implementationLibrary": "existing CSS", "reducedMotion": "existing global policy" },
+  "qa": { "status": "passed", "evidenceRoot": "openspec/changes/atas-operator-settings-data-sources/qa.md" },
+  "decisions": ["Keep the dense Material operator workbench", "Treat quote-only live mode as PARTIAL", "Keep URLs and credentials server-managed"],
+  "blockers": [],
+  "nextActions": ["start ATAS order-flow workspace composition as the next frontend change", "start canonical Rust provider/event runtime as a later separate change"]
+}
