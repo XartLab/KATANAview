@@ -5,9 +5,12 @@ import {
   sanitizePreferences,
   toUpstreamAction,
   type DataAction,
+  type DataCapabilities,
   type DataManagementClient,
   type DataMetric,
-  type DataCapabilities,
+  type DataCapability,
+  type DataCapabilityMatrix,
+  type DataCapabilitySource,
   type DataExtensions,
   type DataOverview,
   type DataPreferences,
@@ -62,6 +65,7 @@ const OVERVIEW_PATHS = {
   version: '/api/data/version',
   regimeCoverage: '/api/regime/coverage',
 } as const
+const CAPABILITY_MATRIX_PATH = '/api/settings/capability-matrix'
 
 const PUBLIC_RESPONSE_KEYS: Record<string, true> = {
   ok: true,
@@ -329,6 +333,96 @@ function sanitizeEndpointRegistry(value: unknown): EndpointRegistry | null {
   return registry
 }
 
+function sanitizeCapabilitySource(value: unknown): DataCapabilitySource | null {
+  if (!isObject(value)) return null
+  const name = boundedText(value.name, 80)
+  const display = boundedText(value.display, 120)
+  const status = typeof value.status === 'string' ? value.status.slice(0, 80) : undefined
+  const kind = value.kind
+  if (
+    name === undefined ||
+    !/^[a-zA-Z0-9_-]{1,80}$/.test(name) ||
+    display === undefined ||
+    status === undefined ||
+    (kind !== 'builtin' && kind !== 'plugin' && kind !== 'custom') ||
+    typeof value.available !== 'boolean'
+  ) {
+    return null
+  }
+  const note = value.note === null ? null : boundedText(value.note, 200) ?? null
+  return { name, display, kind, available: value.available, status, note }
+}
+
+function sanitizeCapabilitySources(value: unknown): DataCapabilitySource[] | null {
+  if (!Array.isArray(value)) return null
+  return value
+    .slice(0, MAX_COLLECTION_ITEMS)
+    .flatMap<DataCapabilitySource>((candidate) => {
+      const source = sanitizeCapabilitySource(candidate)
+      return source === null ? [] : [source]
+    })
+}
+
+function sanitizeCapabilityMatrix(value: unknown): DataCapabilityMatrix | null {
+  if (!isObject(value) || !Array.isArray(value.capabilities)) return null
+  const capabilities = value.capabilities.slice(0, MAX_COLLECTION_ITEMS).flatMap<DataCapability>((candidate) => {
+    if (!isObject(candidate)) return []
+    const id = boundedText(candidate.id, 80)
+    const label = boundedText(candidate.label, 120)
+    const desc = boundedText(candidate.desc, 500)
+    const field =
+      candidate.field === null
+        ? null
+        : typeof candidate.field === 'string' && /^[a-zA-Z][a-zA-Z0-9_]{0,80}$/.test(candidate.field)
+          ? candidate.field
+          : undefined
+    const defaults = [
+      boundedText(candidate.default, 80),
+      boundedText(candidate.current, 80),
+      boundedText(candidate.current_display, 120),
+      boundedText(candidate.effective, 80),
+      boundedText(candidate.effective_display, 120),
+      boundedText(candidate.tf_tier, 32),
+    ]
+    const candidates = sanitizeCapabilitySources(candidate.candidates)
+    const pending = sanitizeCapabilitySources(candidate.pending)
+    if (
+      id === undefined ||
+      label === undefined ||
+      desc === undefined ||
+      field === undefined ||
+      defaults.some((item) => item === undefined) ||
+      typeof candidate.tf_available !== 'boolean' ||
+      typeof candidate.usable !== 'boolean' ||
+      candidates === null ||
+      pending === null
+    ) {
+      return []
+    }
+    return [{
+      id,
+      label,
+      desc,
+      field,
+      default: defaults[0]!,
+      current: defaults[1]!,
+      current_display: defaults[2]!,
+      effective: defaults[3]!,
+      effective_display: defaults[4]!,
+      tf_tier: defaults[5]!,
+      tf_available: candidate.tf_available,
+      usable: candidate.usable,
+      candidates,
+      pending,
+    }]
+  })
+  if (capabilities.length === 0) return null
+  return {
+    tickflow_tier: boundedText(value.tickflow_tier, 32) ?? 'none',
+    capabilities,
+  }
+}
+
 function sanitizeSchema(value: unknown): DataSchemaField[] | null {
   if (!Array.isArray(value)) return null
   const fields = value.slice(0, MAX_COLLECTION_ITEMS).flatMap<DataSchemaField>((candidate) => {
@@ -486,6 +580,11 @@ export class DataManagementService implements DataManagementClient {
   async getCapabilities(): Promise<DataCapabilities> {
     const value = sanitizeCapabilities(await this.request(OVERVIEW_PATHS.capabilities))
     if (value === null) throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', OVERVIEW_PATHS.capabilities)
+    return value
+  }
+  async getCapabilityMatrix(): Promise<DataCapabilityMatrix> {
+    const value = sanitizeCapabilityMatrix(await this.request(CAPABILITY_MATRIX_PATH))
+    if (value === null) throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', CAPABILITY_MATRIX_PATH)
     return value
   }
 

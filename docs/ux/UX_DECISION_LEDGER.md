@@ -131,6 +131,20 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   交易账户/回放 UI 与状态标识
 - **Do not change unless**：ATAS / TradingView 的模型不能满足 KATANAview 的真实交易场景，且新模型已通过具体场景验证
 
+### D-008：Footprint 视窗优先采用 Lightweight Orderflow Charts 的 Web 渲染路线
+
+- **Decision**：Footprint 面板复用 `lightweight-orderflow-charts` 的
+  `lightweight-charts` custom series 路线；当前视窗优先对齐其深色参考预设的布局、阶梯、
+  热力强度与 POC 表现，不引入 Flowsurface 的 GPLv3 代码。
+- **Reason**：用户裁定当前 Footprint 视窗效果太差，需要先改善现有 WebUI 视窗。该上游项目
+  是 MIT 许可、直接面向 React/Web 和 Lightweight Charts；Flowsurface 继续只作为完整订单流
+  产品形态和交互参考。
+- **Locked by**：2026-09-01（用户确认）
+- **Impacted files**：`components/terminal/panels/footprint.tsx`、
+  `package.json`（`lightweight-orderflow-charts`）、当前 Footprint WebUI 视觉验收
+- **Do not change unless**：用户重新裁定 Footprint 的 Web 实现路线，或真实浏览器验收证明该路线
+  无法满足可读性、交互或性能要求
+
 ---
 
 ## 决策快查表（token 层面速查）

@@ -6,23 +6,12 @@
 // 用这个 stub 顶替真实包即可，避免测试跑起来要转换整棵 TT 组件树。
 // 参见 vitest.config.ts 的 resolve.alias。
 
-type TradingTerminalMock = ((props: Record<string, unknown>) => null) & {
-  mock: { calls: Array<[Record<string, unknown>]> }
-  mockClear: () => void
-}
+import { vi } from 'vitest'
 
-export const TradingTerminal: TradingTerminalMock = Object.assign(
-  (props: Record<string, unknown>) => {
-    TradingTerminal.mock.calls.push([props])
-    return null
-  },
-  {
-    mock: { calls: [] as Array<[Record<string, unknown>]> },
-    mockClear() {
-      this.mock.calls.length = 0
-    },
-  },
-)
+export const TradingTerminal = vi.fn((props: Record<string, unknown>) => {
+  void props
+  return null
+})
 export function createMockDatafeed(): unknown {
   return {}
 }

@@ -52,25 +52,24 @@ export function PositionsOrdersPanel({ onClose }: { onClose?: () => void }) {
   useEffect(() => {
     return subscribePaperBroker(FIXTURE_SEED, (f) => {
       setFixture(f)
-      setLastPrices(new Map<string, number>(f.positions.map((p: Position): [string, number] => [p.symbol, p.last])))
+      setLastPrices(new Map(f.positions.map((p) => [p.symbol, p.last])))
     })
   }, [])
 
   // 持仓浮盈亏跳动：每个持仓 symbol 各订阅一路 kd-feed quote lane，禁止面板自建 setInterval
   useEffect(() => {
     if (!fixture) return
-    const unsubs: Array<() => void> = fixture.positions.map((p: Position) =>
-      subscribeLane(p.symbol, 'quote', (frame: unknown) => {
+    const unsubs = fixture.positions.map((p) =>
+      subscribeLane(p.symbol, 'quote', (frame) => {
         const { price } = frame as { price: number; prevClose: number }
-        setLastPrices((prev: Map<string, number>) => {
+        setLastPrices((prev) => {
           const next = new Map(prev)
           next.set(p.symbol, price)
           return next
         })
       }),
     )
-    return () => unsubs.forEach((u: () => void) => u())
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => unsubs.forEach((u) => u())
   }, [fixture])
 
   const positionsWithPnl = useMemo(() => {
@@ -78,7 +77,7 @@ export function PositionsOrdersPanel({ onClose }: { onClose?: () => void }) {
     return withLivePrices(fixture.positions, lastPrices)
   }, [fixture, lastPrices])
 
-  const totalPnl = useMemo(() => positionsWithPnl.reduce((a: number, p: PositionWithPnl) => a + p.pnl, 0), [positionsWithPnl])
+  const totalPnl = useMemo(() => positionsWithPnl.reduce((a, p) => a + p.pnl, 0), [positionsWithPnl])
 
   return (
     <PanelShell

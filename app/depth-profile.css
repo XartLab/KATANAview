@@ -1,0 +1,98 @@
+/* 深度分布（Depth Profile）面板样式 —— 自包含，只引用主题 CSS 变量（铁律：不硬编码 hex/rgb）。 */
+
+.dp-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 6px;
+  padding: 4px 8px 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.dp-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  background: var(--md-sys-color-surface);
+}
+
+.dp-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* 数据源徽标：只读状态展示，色相来自 TerminalStatus 既有主题类 */
+.dp-source-badge {
+  margin-inline-end: 8px;
+}
+
+/* 图例 */
+.dp-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 2px 2px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.dp-legend-bid,
+.dp-legend-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dp-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.dp-swatch-bid {
+  background: var(--term-up);
+}
+
+.dp-swatch-ask {
+  background: var(--term-down);
+}
+
+/* 十字线 tooltip（DOM overlay；canvas 只画线，色值全在主题类） */
+.dp-tooltip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  padding: 6px 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 92%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--md-sys-color-on-surface) 25%, transparent);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface);
+}
+
+.dp-tooltip b {
+  font-weight: 600;
+}
+
+.dp-tooltip-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.dp-tooltip-row span {
+  min-width: 58px;
+}

@@ -21,11 +21,19 @@ next-env.d.ts
 # TradingView licensed vendor bundle (staged from sibling repo by scripts/sync-tv-vendor.mjs)
 /public/charting_library/
 /public/datafeeds/
+packages/tv-chart/vendor/
 
 # Local agent and Code Intel working state
 .omx/
 .repowise/
 .understand-anything/
+
+# Ephemeral agent/verification output (never commit)
+.scratch/
+verify-output/
+test-results/
+.turbo/
+..tv-udf-adapter/
 
 # Sentrux rules and baseline are team-owned architecture guardrails. These
 # negations override a possible user-level `.sentrux/` ignore rule.
@@ -35,5 +43,4 @@ next-env.d.ts
 target/debug/
 .sentrux/agent-sessions/
 
-# Rust build artifacts (committed by accident in ebd8e16)
 target/

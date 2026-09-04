@@ -6,6 +6,7 @@
 pub mod market_panels;
 pub mod orderflow_panels;
 pub mod quant_panels;
+pub mod system_panels;
 pub mod table_panels;
 
 use katana_domain::{
@@ -25,25 +26,20 @@ pub enum PanelSurface {
     Market,
     Orderflow,
     Quant,
-    Pending,
+    System,
 }
-
-pub const PENDING_PANEL_REASON: &str = "UNAVAILABLE: native panel renderer is not implemented";
 
 #[derive(Clone, Copy, Debug)]
 pub struct PanelDispatch {
     pub spec: &'static PanelSpec,
     pub surface: PanelSurface,
-    /// Present only for a registered type whose native surface is not implemented.
-    pub unavailable_reason: Option<&'static str>,
 }
 
 impl PanelDispatch {
     pub const fn is_available(self) -> bool {
-        self.unavailable_reason.is_none()
+        true
     }
 }
-
 /// Owned one-time mount snapshot. Views retain this state per instance; render callbacks do not
 /// re-read or clone the Workspace on every frame.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,9 +90,7 @@ impl<'a> PanelHost<'a> {
         dispatch_panel(kind)
     }
 
-    /// Resolve registry metadata and snapshot instance-local state with one canonical lookup.
-    /// Unknown types return `None`; known Pending types return a mount carrying an UNAVAILABLE
-    /// reason so the shell cannot silently drop their container.
+    /// Unknown types return `None`; every registered type returns a concrete native surface.
     pub fn mount(&self, panel: &PanelInstance, fallback: &str) -> Option<PanelMount> {
         let dispatch = dispatch_panel(panel.r#type.as_str())?;
         Some(PanelMount {
@@ -118,8 +112,8 @@ pub fn registered_specs() -> &'static [PanelSpec] {
 
 /// Route a registered panel type to exactly one implementation lane.
 ///
-/// Unknown types return `None`. A known but not-yet-rendered type resolves to `Pending` with an
-/// explicit UNAVAILABLE reason; callers must mount that diagnostic instead of dropping it.
+/// Unknown types return `None`; every current registered panel type is assigned
+/// to a concrete surface before it can reach the shell.
 pub fn dispatch_panel(kind: &str) -> Option<PanelDispatch> {
     let spec = panel_spec(kind)?;
     let surface = match spec.r#type.as_str() {
@@ -132,13 +126,11 @@ pub fn dispatch_panel(kind: &str) -> Option<PanelDispatch> {
         "backtest" | "vbtstats" | "vbtsweep" | "vbtmonthly" | "vbtmaemfe" | "evidence"
         | "portanalytics" | "ticket" | "order" | "stresstest" | "journal" | "intel"
         | "sentiment" | "prediction" => PanelSurface::Quant,
-        _ => PanelSurface::Pending,
+        "ai" | "viz" | "tvterminal" | "alerts" | "events" | "rotation" | "optanalytics"
+        | "correlation" | "fx" | "web" | "hotkeys" | "orderflowdebug" => PanelSurface::System,
+        _ => return None,
     };
-    Some(PanelDispatch {
-        spec,
-        surface,
-        unavailable_reason: (surface == PanelSurface::Pending).then_some(PENDING_PANEL_REASON),
-    })
+    Some(PanelDispatch { spec, surface })
 }
 
 #[cfg(test)]
@@ -157,7 +149,7 @@ mod tests {
     }
 
     #[test]
-    fn dispatches_each_rendered_lane_and_truthful_pending() {
+    fn dispatches_every_registered_type_to_a_concrete_surface() {
         assert_eq!(
             dispatch_panel("watchlist").unwrap().surface,
             PanelSurface::Table
@@ -174,14 +166,14 @@ mod tests {
             dispatch_panel("backtest").unwrap().surface,
             PanelSurface::Quant
         );
-        let pending = dispatch_panel("correlation").unwrap();
-        assert_eq!(pending.surface, PanelSurface::Pending);
-        assert_eq!(pending.unavailable_reason, Some(PENDING_PANEL_REASON));
+        assert_eq!(
+            dispatch_panel("correlation").unwrap().surface,
+            PanelSurface::System
+        );
         assert!(
-            pending
-                .unavailable_reason
-                .unwrap()
-                .starts_with("UNAVAILABLE")
+            registered_specs()
+                .iter()
+                .all(|spec| dispatch_panel(spec.r#type.as_str()).unwrap().is_available())
         );
         assert!(dispatch_panel("not-a-panel").is_none());
     }

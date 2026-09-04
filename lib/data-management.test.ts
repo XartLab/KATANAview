@@ -163,6 +163,25 @@ describe('parseDataAction', () => {
     expect(() => parseDataAction({ type: 'setRealtimeScope' })).toThrow('实时行情范围不能为空')
     expect(() => parseDataAction({ type: 'setRealtimeScope', indexSymbols: ['../secret'] })).toThrow('指数实时标的无效')
   })
+  it('仅接受白名单数据集路由并要求至少一个来源', () => {
+    expect(
+      parseDataAction({
+        type: 'setDataProviders',
+        providers: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+      }),
+    ).toEqual({
+      type: 'setDataProviders',
+      providers: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+    })
+    expect(() => parseDataAction({ type: 'setDataProviders', providers: {} })).toThrow('至少选择一个数据集路由')
+    expect(() =>
+      parseDataAction({ type: 'setDataProviders', providers: { unknown_provider: 'custom' } }),
+    ).toThrow('至少选择一个数据集路由')
+    expect(() =>
+      parseDataAction({ type: 'setDataProviders', providers: { daily_data_provider: '../secret' } }),
+    ).toThrow('数据源标识无效')
+  })
+
   it('规范化扩展定义的必需字段并要求删除时精确匹配 id', () => {
     const definition = {
       id: 'concept',
@@ -202,6 +221,14 @@ describe('parseDataAction', () => {
       '删除扩展确认不匹配',
     )
   })
+  it('支持取消进行中的同步任务', () => {
+    expect(parseDataAction({ type: 'cancelPipelineJob', id: 'job_123' })).toEqual({
+      type: 'cancelPipelineJob',
+      id: 'job_123',
+    })
+    expect(() => parseDataAction({ type: 'cancelPipelineJob', id: 'job id' })).toThrow('任务标识无效')
+    expect(() => parseDataAction({ type: 'cancelPipelineJob' })).toThrow('任务标识无效')
+  })
   it('拒绝缺少或未知的操作类型', () => {
     expect(() => parseDataAction(null)).toThrow('缺少操作类型')
     expect(() => parseDataAction({})).toThrow('缺少操作类型')
@@ -212,9 +239,21 @@ describe('parseDataAction', () => {
 describe('toUpstreamAction', () => {
   const cases: Array<{ action: DataAction; expected: UpstreamAction }> = [
     { action: { type: 'sync' }, expected: { path: '/api/pipeline/run', method: 'POST' } },
+    { action: { type: 'cancelPipelineJob', id: 'job_123' }, expected: { path: '/api/pipeline/jobs/job_123/cancel', method: 'POST' } },
     {
       action: { type: 'repairDaily', startDate: '2024-01-02' },
       expected: { path: '/api/kline/repair_daily', method: 'POST', body: { start_date: '2024-01-02' } },
+    },
+    {
+      action: {
+        type: 'setDataProviders',
+        providers: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+      },
+      expected: {
+        path: '/api/settings/preferences/data-providers',
+        method: 'PUT',
+        body: { daily_data_provider: 'custom', depth5_data_provider: 'tickflow' },
+      },
     },
     {
       action: { type: 'extendHistory', value: 6, unit: 'month' },

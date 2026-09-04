@@ -6,11 +6,176 @@ import type { FootprintBar, FootprintLevel, OrderBook } from '@/packages/ofc/src
 
 export type TradePrint = {
   id: number
-  time: string // HH:MM:SS
+  /** 展示时间，保留 HH:MM:SS 兼容现有 Tape/Footprint UI。 */
+  time: string
+  /** 真实成交事件的 Unix epoch（毫秒）；上游只给时分秒时保持缺失，不猜测日期。 */
+  eventTime?: number
   price: number
   size: number
   side: 'buy' | 'sell' // 主动方向：buy = 打在卖一(主动买)，sell = 打在买一(主动卖)
+  /** 原始提供方方向；0 表示 provider 无法判定主动方。 */
+  direction?: -1 | 0 | 1
 }
+
+/** Provider-neutral level-2 snapshot. Quantities use the provider's native unit. */
+export type L2Level = [price: number, size: number]
+
+export type RealL2Provenance = string | null
+
+export type RealL2Snapshot = {
+  bids: L2Level[]
+  asks: L2Level[]
+  bestBid: number | null
+  bestAsk: number | null
+  spread: number | null
+  /** Bid depth share across the supplied levels, expressed as 0..100%. */
+  depthImbalancePct: number | null
+  /** Epoch milliseconds from the provider event/snapshot, never client-observed time. */
+  timestamp: number | null
+  provenance: RealL2Provenance
+}
+
+export type RealL2Summary = Pick<
+  RealL2Snapshot,
+  'bestBid' | 'bestAsk' | 'spread' | 'depthImbalancePct' | 'timestamp' | 'provenance'
+> & {
+  bidDepth: number | null
+  askDepth: number | null
+}
+
+export type RealL2SnapshotInput = {
+  bids?: readonly (readonly [number, number])[]
+  asks?: readonly (readonly [number, number])[]
+  timestamp?: number | null
+  provenance?: RealL2Provenance
+}
+
+function validL2Level(level: readonly [number, number]): level is L2Level {
+  return Array.isArray(level) && Number.isFinite(level[0]) && level[0] > 0 && Number.isFinite(level[1]) && level[1] >= 0
+}
+
+/** Build a canonical best-first snapshot without inventing absent provider fields. */
+export function createRealL2Snapshot(input: RealL2SnapshotInput): RealL2Snapshot {
+  const bids = (input.bids ?? []).filter(validL2Level).map(([price, size]) => [price, size] as L2Level)
+  const asks = (input.asks ?? []).filter(validL2Level).map(([price, size]) => [price, size] as L2Level)
+  bids.sort((a, b) => b[0] - a[0])
+  asks.sort((a, b) => a[0] - b[0])
+
+  const bestBid = bids[0]?.[0] ?? null
+  const bestAsk = asks[0]?.[0] ?? null
+  const spread = bestBid !== null && bestAsk !== null ? +(bestAsk - bestBid).toFixed(6) : null
+  const bidDepth = bids.reduce((sum, [, size]) => sum + size, 0)
+  const askDepth = asks.reduce((sum, [, size]) => sum + size, 0)
+  const totalDepth = bidDepth + askDepth
+  return {
+    bids,
+    asks,
+    bestBid,
+    bestAsk,
+    spread,
+    depthImbalancePct: bids.length > 0 && asks.length > 0 && totalDepth > 0 ? (bidDepth / totalDepth) * 100 : null,
+    timestamp: input.timestamp ?? null,
+    provenance: input.provenance ?? null,
+  }
+}
+
+export function summarizeRealL2(snapshot: RealL2Snapshot): RealL2Summary {
+  const bidDepth = snapshot.bids.length > 0 ? snapshot.bids.reduce((sum, [, size]) => sum + size, 0) : null
+  const askDepth = snapshot.asks.length > 0 ? snapshot.asks.reduce((sum, [, size]) => sum + size, 0) : null
+  return {
+    bestBid: snapshot.bestBid,
+    bestAsk: snapshot.bestAsk,
+    spread: snapshot.spread,
+    depthImbalancePct: snapshot.depthImbalancePct,
+    timestamp: snapshot.timestamp,
+    provenance: snapshot.provenance,
+    bidDepth,
+    askDepth,
+  }
+}
+
+/** Parse provider timestamps without treating a missing/ambiguous value as "now". */
+export function parseL2Timestamp(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null
+  if (typeof value !== 'string' || value.trim() === '') return null
+  const text = value.trim()
+  if (/^\d+(?:\.\d+)?$/.test(text)) {
+    const numeric = Number(text)
+    return Number.isFinite(numeric) && numeric >= 0 ? numeric : null
+  }
+  const sina = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/)
+  if (sina) {
+    const [, year, month, day, hour, minute, second] = sina
+    return Date.UTC(+year, +month - 1, +day, +hour, +minute, +second) - 8 * 3600 * 1000
+  }
+  const parsed = Date.parse(text)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
+}
+
+/** Parse provider timestamps without assigning a wall-clock date to HH:MM:SS-only data. */
+export function parseTradeEventTime(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (value >= 1_000_000_000_000) return Math.trunc(value)
+    if (value >= 1_000_000_000) return Math.trunc(value * 1000)
+    return undefined
+  }
+
+  if (typeof value !== 'string' || !value.trim() || /^\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value.trim())) return undefined
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+export const TDX_L2_PROVENANCE = 'tdxcli-rs /quote' as const
+export const SINA_L2_PROVENANCE = 'Sina hq quote' as const
+
+export type TdxL2Level = { price: number | string; volume: number | string }
+export type TdxL2Payload = {
+  bids?: readonly TdxL2Level[]
+  asks?: readonly TdxL2Level[]
+  ts?: number | string
+}
+
+function l2Number(value: unknown): number | null {
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  if (typeof value === 'string' && value.trim() === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Adapt TDX /quote's object levels without treating malformed levels as orders. */
+export function mapTdxL2Snapshot(payload: TdxL2Payload): RealL2Snapshot {
+  const map = (levels: readonly TdxL2Level[] | undefined): L2Level[] =>
+    (levels ?? []).flatMap((level) => {
+      const price = l2Number(level.price)
+      const size = l2Number(level.volume)
+      return price !== null && price > 0 && size !== null && size >= 0 ? [[price, size]] : []
+    })
+  return createRealL2Snapshot({
+    bids: map(payload.bids),
+    asks: map(payload.asks),
+    timestamp: (() => {
+      const numericTimestamp = l2Number(payload.ts)
+      return numericTimestamp !== null && numericTimestamp >= 0 ? numericTimestamp : parseL2Timestamp(payload.ts)
+    })(),
+    provenance: TDX_L2_PROVENANCE,
+  })
+}
+
+/** Adapt Sina's already normalized [price, lots] five-level quote. */
+export function mapSinaL2Snapshot(quote: {
+  bids: readonly (readonly [number, number])[]
+  asks: readonly (readonly [number, number])[]
+  ts?: string
+}): RealL2Snapshot {
+  return createRealL2Snapshot({
+    bids: quote.bids,
+    asks: quote.asks,
+    timestamp: parseL2Timestamp(quote.ts),
+    provenance: SINA_L2_PROVENANCE,
+  })
+}
+
+export const adaptTdxL2Snapshot = mapTdxL2Snapshot
+export const adaptSinaL2Snapshot = mapSinaL2Snapshot
 
 function hashSeed(str: string): number {
   let h = 2166136261
@@ -64,6 +229,7 @@ export function seedDomLevels(seedKey: string, levels: number): DomLevel[] {
 
 /** 挂单量随机游走：推进 size，顺带更新 chg 和 today */
 export function walkDomLevels(levels: DomLevel[], seed: number, side: 'ask' | 'bid'): DomLevel[] {
+  void side
   const rand = mulberry32(seed)
   return levels.map((lv) => {
     const prevSize = lv.size
@@ -299,12 +465,12 @@ export function walkOrderBook(ob: OrderBook, seed: number, price: number, tick: 
   const rand = mulberry32(seed)
   const base = Math.round(price / tick) * tick
 
-  const bids: [number, number][] = ob.bids.map(([p, q], i) => {
+  const bids: [number, number][] = ob.bids.map(([, q], i) => {
     let next = q * (0.78 + rand() * 0.5)
     if (rand() < 0.07) next = 50 + rand() * 1200
     return [+(base - tick * (i + 1)).toFixed(6), Math.max(1, Math.round(next))]
   })
-  const asks: [number, number][] = ob.asks.map(([p, q], i) => {
+  const asks: [number, number][] = ob.asks.map(([, q], i) => {
     let next = q * (0.78 + rand() * 0.5)
     if (rand() < 0.07) next = 50 + rand() * 1200
     return [+(base + tick * (i + 1)).toFixed(6), Math.max(1, Math.round(next))]

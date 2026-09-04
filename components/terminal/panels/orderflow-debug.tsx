@@ -86,6 +86,18 @@ export function OrderflowDebugPanel({ onClose }: { onClose?: () => void }) {
               <span className="kd-evidence-value md-typescale-body-medium num">{r.lastDrawMs.toFixed(2)} ms</span>
             </div>
             <div className="kd-evidence-row">
+              <span className="kd-evidence-label md-typescale-label-small">CPU draw（CPU 绘制）</span>
+              <span className="kd-evidence-value md-typescale-body-medium num">
+                {(r.cpuTimeMs ?? r.lastDrawMs).toFixed(2)} ms
+              </span>
+            </div>
+            <div className="kd-evidence-row">
+              <span className="kd-evidence-label md-typescale-label-small">GPU pass（GPU 通道）</span>
+              <span className="kd-evidence-value md-typescale-body-medium num">
+                {r.gpuTimeMs === null || r.gpuTimeMs === undefined ? 'n/a（无 timestamp-query）' : `${r.gpuTimeMs.toFixed(2)} ms`}
+              </span>
+            </div>
+            <div className="kd-evidence-row">
               <span className="kd-evidence-label md-typescale-label-small">object count（对象数）</span>
               <span className="kd-evidence-value md-typescale-body-medium num">{r.objectCount}</span>
             </div>

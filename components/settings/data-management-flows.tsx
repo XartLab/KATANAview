@@ -86,8 +86,15 @@ export function PullTypesDialog({
   const [nextIndex, setNextIndex] = useState(index)
   const [nextEtf, setNextEtf] = useState(etf)
   useEffect(() => {
-    setNextIndex(index)
-    setNextEtf(etf)
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      setNextIndex(index)
+      setNextEtf(etf)
+    })
+    return () => {
+      active = false
+    }
   }, [index, etf])
 
   return (
@@ -119,14 +126,11 @@ export function RepairDialog({
   onCancel: () => void
   onSave: (startDate: string) => void
 }) {
-  const [startDate, setStartDate] = useState('')
-  useEffect(() => {
-    if (!startDate) {
-      const date = new Date()
-      date.setDate(date.getDate() - 30)
-      setStartDate(date.toISOString().slice(0, 10))
-    }
-  }, [startDate])
+  const [startDate, setStartDate] = useState(() => {
+    const date = new Date()
+    date.setDate(date.getDate() - 30)
+    return date.toISOString().slice(0, 10)
+  })
 
   return (
     <ConfirmDialog
@@ -218,11 +222,18 @@ export function ExtensionManagementDialog({
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
 
   useEffect(() => {
-    setId(selected?.id ?? '')
-    setLabel(selected?.label ?? '')
-    setMode(selected?.mode ?? 'snapshot')
-    setFields(selected?.fields.map((field) => field.name).join(', ') ?? '')
-    setDeleteConfirmation('')
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      setId(selected?.id ?? '')
+      setLabel(selected?.label ?? '')
+      setMode(selected?.mode ?? 'snapshot')
+      setFields(selected?.fields.map((field) => field.name).join(', ') ?? '')
+      setDeleteConfirmation('')
+    })
+    return () => {
+      active = false
+    }
   }, [selected])
 
   const definition: ExtensionDefinition = { id, label, mode, fields: fieldsFromText(fields) }

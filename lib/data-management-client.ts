@@ -1,5 +1,6 @@
 import type {
   DataAction,
+  DataCapabilityMatrix,
   DataCapabilities,
   DataExtensions,
   DataManagementClient,
@@ -19,11 +20,12 @@ import type {
 
 export type {
   DataAction,
+  DataCapabilityMatrix,
   DataCapabilities,
   DataExtensions,
   DataManagementClient,
-  DataMetric,
   DataOverview,
+  DataMetric,
   DataPreferences,
   DataSchemaField,
   DataSchemaTable,
@@ -103,6 +105,9 @@ export class DataManagementHttpClient implements DataManagementClient {
 
   getCapabilities(): Promise<DataCapabilities> {
     return this.request<DataCapabilities>('?view=capabilities')
+  }
+  getCapabilityMatrix(): Promise<DataCapabilityMatrix> {
+    return this.request<DataCapabilityMatrix>('?view=capability-matrix')
   }
 
   listPipelineJobs(limit = 20): Promise<PipelineJobs> {

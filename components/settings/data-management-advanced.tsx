@@ -58,14 +58,21 @@ export function AdvancedOperations({
   const [clearPhrase, setClearPhrase] = useState('')
 
   useEffect(() => {
-    setMinuteEnabled(preferenceBoolean(preferences, 'minute_sync_enabled'))
-    setMinuteDays(preferenceNumber(preferences, 'minute_sync_days', 5))
-    setSegmentDays(preferenceNumber(preferences, 'minute_sync_segment_days', 5))
-    setEnrichedBatch(preferenceNumber(preferences, 'enriched_batch_size', 1000))
-    setIndexBatch(preferenceNumber(preferences, 'index_daily_batch_size', 100))
-    setRegimeEnabled(preferenceBoolean(preferences, 'pipeline_regime_enabled'))
-    setRegimeBatch(preferenceNumber(preferences, 'regime_batch_days', 60))
-    setRegimeWarmup(preferenceNumber(preferences, 'regime_warmup_days', 45))
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      setMinuteEnabled(preferenceBoolean(preferences, 'minute_sync_enabled'))
+      setMinuteDays(preferenceNumber(preferences, 'minute_sync_days', 5))
+      setSegmentDays(preferenceNumber(preferences, 'minute_sync_segment_days', 5))
+      setEnrichedBatch(preferenceNumber(preferences, 'enriched_batch_size', 1000))
+      setIndexBatch(preferenceNumber(preferences, 'index_daily_batch_size', 100))
+      setRegimeEnabled(preferenceBoolean(preferences, 'pipeline_regime_enabled'))
+      setRegimeBatch(preferenceNumber(preferences, 'regime_batch_days', 60))
+      setRegimeWarmup(preferenceNumber(preferences, 'regime_warmup_days', 45))
+    })
+    return () => {
+      active = false
+    }
   }, [preferences])
 
   async function loadSchema() {

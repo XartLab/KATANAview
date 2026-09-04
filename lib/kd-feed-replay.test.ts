@@ -8,8 +8,9 @@ import {
   configureDeterministicFixture,
   enterReplay,
   exitReplay,
-  getFeedStatus,
+  formatFeedSourceLabel,
   pauseReplay,
+  getFeedStatus,
   playReplay,
   resetFixtureState,
   seekReplayToSeq,
@@ -32,6 +33,22 @@ afterEach(() => {
   if (getFeedStatus().replay) exitReplay()
   configureDeterministicFixture(null)
   setClockSpeed(1)
+})
+
+describe('feed source provenance', () => {
+  it('labels quote-only LIVE mode as PARTIAL while fixture lanes stay explicit', () => {
+    expect(formatFeedSourceLabel({ mode: 'LIVE', quality: 'LIVE' })).toBe(
+      'PARTIAL · QUOTE LIVE / FIXTURE LANES',
+    )
+    expect(formatFeedSourceLabel({ mode: 'LIVE', quality: 'STALE' })).toBe(
+      'PARTIAL · QUOTE STALE / FIXTURE LANES',
+    )
+  })
+
+  it('labels the default and replay paths as synthetic fixture', () => {
+    expect(formatFeedSourceLabel({ mode: 'FIXTURE PLAYBACK', quality: 'FIXTURE' })).toBe('SYNTHETIC FIXTURE')
+    expect(formatFeedSourceLabel({ mode: 'REPLAY', quality: 'FIXTURE' })).toBe('REPLAY · SYNTHETIC FIXTURE')
+  })
 })
 
 describe('enterReplay / exitReplay — StatusBar 语义，无残留', () => {

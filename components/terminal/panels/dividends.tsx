@@ -53,6 +53,7 @@ export function DividendsPanel({
       icon="payments"
       title={`股息 · ${quote.symbol}`}
       hint={quote.name}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName="chart-body"
     >

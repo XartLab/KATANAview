@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { IBrokerConnectionAdapterHost, IBrokerTerminal } from './broker/types'
+import type { IBrokerTerminal } from './broker/types'
 import {
   TRADING_TERMINAL_FEATURES,
   resolveTradingTerminalPolicy,
@@ -37,7 +37,7 @@ describe('TradingTerminal policy', () => {
   })
 
   it('preserves an explicit broker factory and lets disabled features win conflicts', () => {
-    const brokerFactory: BrokerFactory = (_host: IBrokerConnectionAdapterHost) => ({} as IBrokerTerminal)
+    const brokerFactory: BrokerFactory = () => ({} as IBrokerTerminal)
     const resolved = resolveTradingTerminalPolicy({
       brokerFactory,
       enabledFeatures: ['dom_widget', 'header_widget'],

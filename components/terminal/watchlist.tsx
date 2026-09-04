@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   fmtChange,
   fmtPct,
@@ -24,17 +24,21 @@ export function Watchlist({
 }) {
   // 记录上一轮价格，用于闪烁方向
   const prevRef = useRef<Record<string, number>>({})
-  const directions: Record<string, 'up' | 'down' | 'flat'> = {}
-  for (const q of quotes) {
-    const prev = prevRef.current[q.symbol]
-    directions[q.symbol] =
-      prev === undefined || prev === q.price
-        ? 'flat'
-        : q.price > prev
-          ? 'up'
-          : 'down'
-    prevRef.current[q.symbol] = q.price
-  }
+  const [directions, setDirections] = useState<Record<string, 'up' | 'down' | 'flat'>>({})
+  useEffect(() => {
+    const nextDirections: Record<string, 'up' | 'down' | 'flat'> = {}
+    for (const q of quotes) {
+      const prev = prevRef.current[q.symbol]
+      nextDirections[q.symbol] =
+        prev === undefined || prev === q.price
+          ? 'flat'
+          : q.price > prev
+            ? 'up'
+            : 'down'
+      prevRef.current[q.symbol] = q.price
+    }
+    queueMicrotask(() => setDirections(nextDirections))
+  }, [quotes])
 
   return (
     <PanelShell
@@ -65,7 +69,7 @@ export function Watchlist({
                   className={q.symbol === selected ? 'row-selected' : undefined}
                   onClick={() => onSelect(q.symbol)}
                   tabIndex={0}
-                  onKeyDown={(e: ReactKeyboardEvent<HTMLTableRowElement>) => {
+                  onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       onSelect(q.symbol)

@@ -22,7 +22,7 @@ import {
   YAxis,
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
-import { checkVbtHealth, dataSourceLabel, fetchVbtBacktest, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
+import { checkVbtHealth, fetchVbtBacktest, formatVbtSourceLabel, type VbtDataFeed, type VbtDataSource } from '@/lib/vbt-client'
 import { generateVbtMaeMfe, type VbtMaeMfePoint } from '@/lib/vbt-data'
 import { useTermTheme, type TermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
@@ -82,11 +82,13 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
 
   useEffect(() => {
     let cancelled = false
-    const localFixture = generateVbtMaeMfe(quote.symbol)
-    setPoints(localFixture)
-    setSource('fixture')
-    setDataSource(undefined)
-    setLoading(true)
+    queueMicrotask(() => {
+      if (cancelled) return
+      setPoints(fixturePoints)
+      setSource('fixture')
+      setDataSource(undefined)
+      setLoading(true)
+    })
 
     ;(async () => {
       try {
@@ -100,7 +102,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
         setDataSource(res.data_source)
       } catch {
         if (cancelled) return
-        setPoints(localFixture)
+        setPoints(fixturePoints)
         setSource('fixture')
         setDataSource(undefined)
       } finally {
@@ -111,7 +113,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
     return () => {
       cancelled = true
     }
-  }, [quote.symbol])
+  }, [fixturePoints, quote.symbol])
 
   const maxAxis = useMemo(() => {
     let m = 1
@@ -134,7 +136,7 @@ export function VbtMaeMfePanel({ quote, onClose }: { quote: Quote; onClose?: () 
           <span
             className={`${styles.sourceBadge} ${source === 'vbt' ? styles.sourceLive : styles.sourceFixture} md-typescale-label-small no-drag`}
           >
-            {source === 'vbt' ? `引擎 vbt.pro${dataSourceLabel(dataSource) ? ` · ${dataSourceLabel(dataSource)}` : ''}` : '演示数据'}
+            {formatVbtSourceLabel(source, dataSource)}
           </span>
           {loading && (
             <span className={`${styles.loadingHint} md-typescale-label-small no-drag`}>加载中…</span>
@@ -219,7 +221,7 @@ export const VBT_MAE_MFE_SPEC: PanelSpec<'vbtmaemfe'> = {
     h: 10,
     minW: 4,
     minH: 7,
-    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'LIVE' },
+    lane: { tier: 'HYBRID', transport: 'worker-job', mode: 'FIXTURE' },
   },
   commands: ['MAE'],
   quoteBound: true,

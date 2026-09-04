@@ -6,7 +6,7 @@ const vitestConfig = {
   test: {
     environment: 'node',
     include: ['**/*.test.ts', '**/*.test.tsx'],
-    exclude: ['node_modules/**', '.next/**'],
+    exclude: ['node_modules/**', '.next/**', '**/..tv-udf-adapter/**'],
   },
   resolve: {
     alias: {

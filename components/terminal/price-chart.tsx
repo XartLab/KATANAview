@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   fmtChange,
   fmtPct,
@@ -12,12 +12,30 @@ import {
   type Timeframe,
 } from '@/lib/market-data'
 import { VrvpPrimitive, readVrvpTheme } from '@/lib/vrvp-primitive'
+import { DrawingsPrimitive, readDrawingsTheme } from '@/lib/drawings-primitive'
+import {
+  createDrawing,
+  parseDrawings,
+  readDrawingsFromString,
+  serializeDrawings,
+  type Drawing,
+  type DrawingType,
+} from '@/lib/drawing-model'
+import { downloadDrawingsJson, DrawingsToolbar } from './drawing-toolbar'
 import type { ChartEngineAdapter } from '@/lib/chart-engine'
 import { chartAdapters, createFallbackAdapter } from '@/lib/chart-adapters'
 import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
-import { subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
+import {
+  getHistoricalReplayState,
+  replayWindowCandles,
+  subscribeHistoricalReplay,
+} from '@/lib/historical-replay'
+import { getFeedStatus, subscribeOrderflowSummary, type OrderflowSummary } from '@/lib/kd-feed'
+import { aggregateRealtimeQuote, createRealtimeCandleState, type RealtimeCandleState } from '@/lib/realtime-candle'
 import { getIndicatorDefinition } from '@/lib/indicators/catalog'
 import { PanelShell } from './panel-shell'
+import { eventDirectionLabel, newsMarkerStyle } from './news-feed'
+import type { AlternativeDataStore } from './alternative-data-context'
 import { SettingsPopover, FieldSpecForm } from './settings-drawer'
 import { IndicatorSettingsPanel, type IndicatorInstanceConfig } from './indicator-settings-panel'
 import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
@@ -26,6 +44,39 @@ import {
   readPriceChartDisplaySettings,
 } from '@/lib/price-chart-settings'
 
+/** Match event barTime (UTC seconds) to the rendered candle, preferring exact bars then nearest bar. */
+export function alignedMarkerCandleIndex(barTime: number, candles: readonly Candle[]): number {
+  if (candles.length === 0) return 0
+  let nearest = 0
+  let distance = Math.abs(candles[0].time - barTime)
+  for (let index = 1; index < candles.length; index += 1) {
+    const nextDistance = Math.abs(candles[index].time - barTime)
+    if (nextDistance < distance) {
+      nearest = index
+      distance = nextDistance
+    }
+  }
+  return nearest
+}
+
+export function selectChartCandles(
+  alternativeCandles: readonly Candle[] | undefined,
+  fallbackCandles: readonly Candle[],
+): Candle[] {
+  return alternativeCandles?.length ? [...alternativeCandles] : [...fallbackCandles]
+}
+function cssVar(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+function readTheme() {
+  return {
+    up: cssVar('--term-up') || '#26a69a',
+    down: cssVar('--term-down') || '#ef5350',
+    text: cssVar('--term-chart-text') || '#9598a1',
+    grid: cssVar('--term-chart-grid') || '#2a2e39',
+  }
+}
 const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '1Y']
 
 // K线面板设置 schema：非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange
@@ -54,27 +105,17 @@ function readIndicators(config: Record<string, unknown> | undefined): IndicatorI
   return Array.isArray(c?.indicators) ? c!.indicators! : []
 }
 
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function readTheme() {
-  return {
-    up: cssVar('--term-up') || '#26a69a',
-    down: cssVar('--term-down') || '#ef5350',
-    text: cssVar('--term-chart-text') || '#9598a1',
-    grid: cssVar('--term-chart-grid') || '#2a2e39',
-  }
-}
-
 export function PriceChart({
   quote,
   onClose,
   config,
   onConfigChange,
+  alternativeData,
 }: {
   quote: Quote
   onClose?: () => void
+  /** Shared terminal provider; chart and NewsFeed consume the same cached slice. */
+  alternativeData?: AlternativeDataStore
   /** 指标目录挂载状态（issue #19），走 PanelInstance.config 随工作区持久化；未传入时按无指标处理。 */
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
@@ -84,23 +125,98 @@ export function PriceChart({
   const display = readPriceChartDisplaySettings(config)
   const timeframe = display.timeframe
   const displayRef = useRef(display)
-  displayRef.current = display
+  useEffect(() => {
+    displayRef.current = display
+  }, [display])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<ChartEngineAdapter | null>(null)
   const lastCandleRef = useRef<Candle | null>(null)
+  const realtimeCandleStateRef = useRef<RealtimeCandleState>(createRealtimeCandleState())
   const candlesRef = useRef<Candle[]>([])
   const vrvpRef = useRef<VrvpPrimitive | null>(null)
+  const drawingsPrimitiveRef = useRef<DrawingsPrimitive | null>(null)
   const [ready, setReady] = useState(false)
   const [showVP, setShowVP] = useState(true)
   const [usingFallback, setUsingFallback] = useState(false)
+
+  // Phase 4.1 绘图：drawings 走 PanelInstance.config（config.drawings = serializeDrawings JSON 串）随
+  // 工作区持久化；activeTool 为当前激活工具，激活后点击图表放置锚点（trendline 两次点击）。
+  const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawingsFromString(config?.drawings))
+  const drawingsRef = useRef(drawings)
+  useEffect(() => {
+    drawingsRef.current = drawings
+  }, [drawings])
+  const [activeTool, setActiveTool] = useState<DrawingType | null>(null)
+  // trendline 两次点击的中间态：首锚点已落但未完成。**不持久化**——只存在于内存，
+  // 渲染层把它作为 1 锚点 draft 画起点圆点，等第二击完成后再提交为完整 Drawing。
+  const [draftAnchor, setDraftAnchor] = useState<{ time: number; price: number } | null>(null)
+  // draftAnchor 走 ref 供订阅中的 click handler 读取（handler 闭包持有的是订阅时那次 render 的快照）
+  const draftAnchorRef = useRef(draftAnchor)
+  useEffect(() => {
+    draftAnchorRef.current = draftAnchor
+  }, [draftAnchor])
+
+  function commitDrawings(next: Drawing[]) {
+    setDrawings(next)
+    onConfigChange?.({ ...(config ?? {}), drawings: serializeDrawings(next) })
+  }
+  const commitDrawingsRef = useRef(commitDrawings)
+  useEffect(() => {
+    commitDrawingsRef.current = commitDrawings
+  })
+
+  function selectTool(tool: DrawingType | null) {
+    setActiveTool(tool)
+    setDraftAnchor(null) // 任何工具切换都丢弃未完成的 trendline draft
+  }
+
+  function placeDrawing(tool: DrawingType, time: number, price: number) {
+    const cur = drawingsRef.current
+    if (tool === 'trendline') {
+      const pending = draftAnchorRef.current
+      if (!pending) {
+        setDraftAnchor({ time, price }) // 首击：只落 draft，不提交（避免非法的 1 锚点趋势线入库）
+        return
+      }
+      commitDrawingsRef.current([...cur, createDrawing('trendline', [pending, { time, price }])])
+      setDraftAnchor(null)
+      return
+    }
+    const d = createDrawing(tool, [{ time, price }])
+    commitDrawingsRef.current([...cur, d])
+  }
+
+  // Phase 3.2 历史回放：全局会话与本面板 quote.symbol 匹配时，回放窗口 K 线覆盖
+  // alternative/fallback 数据；realtime 增量 effect 在回放态停用（两套时钟不混）。
+  const replayState = useSyncExternalStore(subscribeHistoricalReplay, getHistoricalReplayState)
+  const replayActive =
+    (replayState.status === 'ready' || replayState.status === 'playing') &&
+    replayState.symbol === quote.symbol
+  const alternativeResource = alternativeData?.get(quote.symbol, timeframe) ?? { status: 'idle' as const }
+  const alternativeSlice = alternativeResource.slice
+
+  const [selectedAlternativeEventId, setSelectedAlternativeEventId] = useState<string | null>(null)
+  useEffect(() => {
+    const onSelected = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id
+      if (id) setSelectedAlternativeEventId(id)
+    }
+    window.addEventListener('news-event-selected', onSelected)
+    return () => window.removeEventListener('news-event-selected', onSelected)
+  }, [])
+  useEffect(() => {
+    alternativeData?.request(quote.symbol, timeframe)
+  }, [alternativeData, quote.symbol, timeframe])
 
   // 设置齿轮 + 指标目录抽屉（issue #19）+ 周期/样式（issue #8 收尾）
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const indicators = readIndicators(config)
   const indicatorsRef = useRef(indicators)
-  indicatorsRef.current = indicators
+  useEffect(() => {
+    indicatorsRef.current = indicators
+  }, [indicators])
 
   function setIndicators(next: IndicatorInstanceConfig[]) {
     onConfigChange?.({ ...(config ?? {}), indicators: next })
@@ -113,6 +229,7 @@ export function PriceChart({
   // CVD（issue #19）：不重算，直接订阅 kd-feed 已有聚合（OrderflowSummary.cvd），按 bar 时间戳对齐
   // 成一条独立面板线——同一根 bar 内多次 tick 只更新最后一个点，跨 bar 追加新点。
   const cvdSeriesRef = useRef<{ time: number; value: number }[]>([])
+  const renderedIndicatorSeriesRef = useRef<Set<string>>(new Set())
   const cvdEnabled = indicators.some((i) => i.indicatorId === 'cvd')
 
   // 重算全部非 CVD 指标并写入 adapter。realtimeSafe:false 的指标类型目前目录里没有（6 个内置全是
@@ -129,6 +246,7 @@ export function PriceChart({
       close: b.close,
       volume: b.volume,
     }))
+    const nextSeries = new Set<string>()
     for (const inst of indicatorsRef.current) {
       if (inst.indicatorId === 'cvd') continue // CVD 走独立订阅路径，不进这条 compute 管线
       const def = getIndicatorDefinition(inst.indicatorId)
@@ -137,6 +255,7 @@ export function PriceChart({
       const lines = def.compute(inputBars, inst.params)
       lines.forEach((line, lineIdx) => {
         const seriesId = `${inst.id}:${line.id}`
+        nextSeries.add(seriesId)
         const points = line.values
           .map((value, i) => ({ time: inputBars[i].time, value }))
           .filter((p) => Number.isFinite(p.value))
@@ -147,6 +266,12 @@ export function PriceChart({
           line.pane,
         )
       })
+    }
+    if (appendBar) {
+      for (const seriesId of renderedIndicatorSeriesRef.current) {
+        if (!nextSeries.has(seriesId)) adapter.removeIndicatorSeries(seriesId)
+      }
+      renderedIndicatorSeriesRef.current = nextSeries
     }
   }
 
@@ -181,7 +306,6 @@ export function PriceChart({
       adapter.upsertIndicatorSeries('cvd:cvd', series, { color: CVD_COLOR }, 'separate')
     })
     return unsub
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cvdEnabled, quote.symbol])
 
   // 1) 创建图表（仅挂载一次，经 ChartEngineAdapter——业务组件不直绑 lightweight-charts）
@@ -226,6 +350,7 @@ export function PriceChart({
       if (!adapter) return
       const theme = readTheme()
       vrvpRef.current?.updateTheme(readVrvpTheme())
+      drawingsPrimitiveRef.current?.updateTheme(readDrawingsTheme())
       adapter.applyTheme(theme)
     }
     window.addEventListener('terminal-theme-change', onThemeChange)
@@ -236,6 +361,7 @@ export function PriceChart({
       adapterRef.current?.destroy()
       adapterRef.current = null
       vrvpRef.current = null
+      drawingsPrimitiveRef.current = null
     }
   }, [])
 
@@ -249,11 +375,18 @@ export function PriceChart({
   //    经逃生舱挂载，fallback 引擎下跳过——不是通用图表能力，不进 adapter 接口）
   useEffect(() => {
     const adapter = adapterRef.current
-    if (!ready || !adapter) return
-    const candles = generateCandles(quote.symbol, timeframe, quote.prevClose)
+    if (!ready || !adapter || replayActive) return
+    const fallbackCandles = generateCandles(
+      quote.symbol,
+      timeframe,
+      quote.prevClose,
+    )
+    // Slice candles carry the authoritative clock; fallback is used only while loading.
+    const candles = selectChartCandles(alternativeSlice?.candles, fallbackCandles)
     adapter.setCandles(candles)
     lastCandleRef.current = candles[candles.length - 1] ?? null
     candlesRef.current = candles
+    realtimeCandleStateRef.current = createRealtimeCandleState()
     cvdSeriesRef.current = [] // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
 
     if (adapter instanceof LightweightChartsAdapter) {
@@ -266,6 +399,14 @@ export function PriceChart({
         } else {
           vrvpRef.current.updateData(candles)
         }
+        // Phase 4.1：DrawingsPrimitive 挂同一逃生舱（渲染层，数据由 [drawings] effect 更新）
+        if (!drawingsPrimitiveRef.current) {
+          const drawingsPrim = new DrawingsPrimitive(drawingsRef.current, readDrawingsTheme())
+          series.attachPrimitive(drawingsPrim)
+          drawingsPrimitiveRef.current = drawingsPrim
+        } else {
+          drawingsPrimitiveRef.current.updateDrawings(drawingsRef.current)
+        }
       }
     }
 
@@ -273,28 +414,92 @@ export function PriceChart({
     // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
     recomputeIndicators(candles, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, quote.symbol, quote.prevClose, timeframe])
+  }, [ready, replayActive, quote.symbol, quote.prevClose, timeframe, alternativeSlice?.provenance.resultHash])
+
 
   // 3) 实时价格 → 更新最后一根 K 线 + realtime-safe 指标增量重算（非 realtime-safe 指标跳过，
   //    等下一次 bar 收盘——即效果 2 的 candles 数组变化——才重算，不逐 tick 全量重算）
   useEffect(() => {
     const adapter = adapterRef.current
-    if (!ready || !adapter || !lastCandleRef.current) return
-    const last = lastCandleRef.current
-    const updated: Candle = {
-      ...last,
-      high: Math.max(last.high, quote.price),
-      low: Math.min(last.low, quote.price),
-      close: quote.price,
-    }
+    if (!ready || !adapter || !lastCandleRef.current || candlesRef.current.length === 0 || replayActive) return
+    const previousCandles = candlesRef.current
+    const liveAshare = getFeedStatus().mode === 'LIVE' && /^\d{6}\.(SS|SZ|BJ)$/i.test(quote.symbol)
+    const volume = liveAshare && typeof quote.volume === 'number' && Number.isFinite(quote.volume)
+      ? quote.volume
+      : undefined
+    const result = aggregateRealtimeQuote(
+      previousCandles,
+      timeframe,
+      { price: quote.price, volume, time: Math.floor(Date.now() / 1000) },
+      realtimeCandleStateRef.current,
+    )
+    realtimeCandleStateRef.current = result.state
+    candlesRef.current = result.candles
+    const updated = result.candles[result.candles.length - 1]
     lastCandleRef.current = updated
-    adapter.updateLastCandle(updated)
-    if (candlesRef.current.length > 0) {
-      candlesRef.current = [...candlesRef.current.slice(0, -1), updated]
+    if (result.candles.length !== previousCandles.length) {
+      adapter.setCandles(result.candles)
+    } else {
+      adapter.updateLastCandle(updated)
     }
-    recomputeIndicators(candlesRef.current, false)
+    recomputeIndicators(result.candles, result.candles.length !== previousCandles.length)
+  }, [quote.price, quote.volume, quote.symbol, ready, replayActive, timeframe])
+
+  // 历史回放：会话游标/窗口变化 → 整窗 K 线重喂 adapter（不走 realtime 增量）。
+  // 退出回放时 effect 2 因 replayActive 翻转重跑，恢复 alternative/fallback 数据。
+  useEffect(() => {
+    const adapter = adapterRef.current
+    if (!ready || !adapter || !replayActive) return
+    const candles = replayWindowCandles(replayState)
+    if (candles.length === 0) return
+    adapter.setCandles(candles)
+    lastCandleRef.current = candles[candles.length - 1] ?? null
+    candlesRef.current = candles
+    realtimeCandleStateRef.current = createRealtimeCandleState()
+    if (adapter instanceof LightweightChartsAdapter) {
+      const series = adapter.getSeriesForVendorExtensions()
+      if (series) {
+        if (vrvpRef.current) vrvpRef.current.updateData(candles)
+      }
+    }
+    recomputeIndicators(candles, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.price, ready])
+  }, [ready, replayActive, replayState.sequence])
+
+  // Phase 4.1：drawings / draftAnchor 变化 → 更新 primitive（渲染层数据源是宿主状态，非 primitive 内部持有）。
+  // draftAnchor 以 1 锚点 trendline 形式只做渲染（起点圆点），绝不进入 commitDrawings/持久化。
+  useEffect(() => {
+    const renderList: Drawing[] = draftAnchor
+      ? [...drawings, { id: 'draft-trendline', type: 'trendline', anchors: [draftAnchor], createdAt: 0 } as Drawing]
+      : drawings
+    drawingsPrimitiveRef.current?.updateDrawings(renderList)
+  }, [drawings, draftAnchor])
+
+  // Phase 4.1：激活绘图工具时订阅图表点击放置锚点（trendline 两次点击；单锚工具单击完成）。
+  // 走 LightweightChartsAdapter 逃生舱；fallback 渲染器无此能力，工具栏点击会被忽略。
+  useEffect(() => {
+    if (!ready || !activeTool) return
+    const adapter = adapterRef.current
+    if (!(adapter instanceof LightweightChartsAdapter)) return
+    const unsub = adapter.subscribeChartClick(({ time, price }) => {
+      if (time === null || price === null) return
+      placeDrawing(activeTool, time, price)
+    })
+    return unsub
+  }, [ready, activeTool])
+
+  // Phase 4.1：Esc 退出绘图并丢弃未完成 draft（与 ofc 引擎的 Esc 语义对齐）
+  useEffect(() => {
+    if (!activeTool) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveTool(null)
+        setDraftAnchor(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [activeTool])
 
   const change = quote.price - quote.prevClose
   const pct = (change / quote.prevClose) * 100
@@ -308,6 +513,24 @@ export function PriceChart({
       hint={quote.market}
       onClose={onClose}
       bodyClassName="chart-body"
+      toolbar={
+        <DrawingsToolbar
+          activeTool={activeTool}
+          onSelectTool={selectTool}
+          onClear={() => {
+            setDraftAnchor(null)
+            commitDrawings([])
+          }}
+          onExport={() => downloadDrawingsJson(serializeDrawings(drawingsRef.current), quote.symbol)}
+          onImportText={(text) => {
+            try {
+              commitDrawings(parseDrawings(text))
+            } catch {
+              // 非法绘图 JSON：忽略，保持现有绘图
+            }
+          }}
+        />
+      }
       headerExtra={
         <>
           <button
@@ -348,6 +571,7 @@ export function PriceChart({
           <div><dt>最低</dt><dd className="value-down">{fmtPrice(quote.low)}</dd></div>
           <div><dt>昨收</dt><dd>{fmtPrice(quote.prevClose)}</dd></div>
           <div><dt>成交量</dt><dd>{fmtVolume(quote.volume)}</dd></div>
+          <div><dt>成交额</dt><dd>{quote.amount === undefined ? '—' : fmtVolume(quote.amount)}</dd></div>
         </dl>
       </div>
 
@@ -378,6 +602,17 @@ export function PriceChart({
             FALLBACK RENDERER
           </span>
         )}
+        <span className="alternative-chart-status" title={alternativeSlice ? `provenance ${alternativeSlice.provenance.provider} · ${alternativeSlice.provenance.dataVersion}` : 'alternative data'}>
+          ALT {alternativeSlice?.provenance.sourceMode ?? 'FIXTURE PLAYBACK'} · {alternativeSlice?.quality.status ?? alternativeResource.status}
+        </span>
+        {replayActive && (
+          <span
+            className="alternative-chart-status"
+            title="历史回放：真实历史 K 线（经我们自己的 API 代理），随回放游标推进"
+          >
+            REPLAY · historical · {replayState.interval} · {replayState.cursor + 1}/{replayState.candles.length}
+          </span>
+        )}
         {!usingFallback && (
           <button
             className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}
@@ -398,6 +633,27 @@ export function PriceChart({
             VP
           </button>
         )}
+        <div className="news-chart-markers" aria-label="K线新闻事件标记" role="list">
+          {alternativeSlice?.markers.map((marker) => {
+            const observation = alternativeSlice.observations.find((item) => item.id === marker.eventId)
+            if (!observation) return null
+            const index = alignedMarkerCandleIndex(marker.barTime, alternativeSlice?.candles ?? [])
+            const style = newsMarkerStyle({ candleIndex: index }, alternativeSlice?.candles?.length ?? 0)
+            const title = observation.headline ?? `${observation.category} · ${observation.id}`
+            return (
+              <button
+                key={marker.eventId}
+                className={`news-chart-marker ${observation.direction}${selectedAlternativeEventId === marker.eventId ? ' is-selected' : ''}`}
+                style={style}
+                aria-label={`${title}，${eventDirectionLabel(observation.direction)}`}
+                title={`${title} · ${new Date(marker.eventTime).toISOString()} · bar ${marker.barTime}`}
+                onClick={() => window.dispatchEvent(new CustomEvent('news-event-selected', { detail: { id: marker.eventId } }))}
+              >
+                {observation.direction === 'bullish' ? '▲' : observation.direction === 'bearish' ? '▼' : '•'}
+              </button>
+            )
+          })}
+        </div>
         <div
           ref={containerRef}
           className="tv-chart"

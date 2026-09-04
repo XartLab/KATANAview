@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import RGL, { WidthProvider, type Layout, type LayoutItem } from 'react-grid-layout/legacy'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import RGL, { type Layout, type LayoutItem } from 'react-grid-layout/legacy'
 import { PANEL_META, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
 import { PanelContainer } from './panel-container'
 import type { ContainerState } from './panel-container-state'
@@ -26,7 +26,7 @@ import {
 // 其余消费方（terminal.tsx / panel-toggle-menu.tsx / command-bar.tsx）改为直接从 './panel-registry' 取，
 // 不再经本文件转手。
 
-const GridLayout = WidthProvider(RGL)
+const GridLayout = RGL
 
 /* ---------- GO Bar 动词命令语法（bt / review run / news / risk / theme / help） ---------- */
 
@@ -117,7 +117,7 @@ export function parseGoCommand(raw: string): CommandPlan | null {
 // 容器 id 沿用 `ct-${type}-1` 命名，与旧版 `${type}-1` 面板 id 一一对应，方便 diff 审阅。
 export const DEFAULT_PANELS: PanelInstance[] = [
   { id: 'watchlist-1', type: 'watchlist', containerId: 'ct-watchlist-1', group: 'A', config: {} },
-  { id: 'chart-1', type: 'chart', containerId: 'ct-chart-1', group: 'A', config: {} },
+  { id: 'chart-1', type: 'tvterminal', containerId: 'ct-chart-1', group: 'A', config: {} },
   { id: 'orderbook-1', type: 'orderbook', containerId: 'ct-orderbook-1', group: 'A', config: {} },
   { id: 'tape-1', type: 'tape', containerId: 'ct-tape-1', group: 'A', config: {} },
   { id: 'footprint-1', type: 'footprint', containerId: 'ct-footprint-1', group: 'A', config: {} },
@@ -143,22 +143,22 @@ export const DEFAULT_CONTAINERS: ContainerState[] = DEFAULT_PANELS.map((p) => ({
 export const DEFAULT_GROUP_QUOTES: GroupQuoteMap = defaultGroupQuotes('AAPL')
 
 export const DEFAULT_LAYOUT: Layout = [
-  // Row 1 — 行情工作区 (12 cols)
-  { i: 'ct-watchlist-1', x: 0, y: 0, w: 3, h: 16 },
-  { i: 'ct-chart-1', x: 3, y: 0, w: 4, h: 16 },
-  { i: 'ct-orderbook-1', x: 7, y: 0, w: 3, h: 16 },
-  { i: 'ct-tape-1', x: 10, y: 0, w: 2, h: 16 },
-  // Row 2 — 订单流 (12 cols)
-  { i: 'ct-footprint-1', x: 0, y: 16, w: 7, h: 15 },
-  { i: 'ct-ai-1', x: 7, y: 16, w: 5, h: 15 },
-  // Row 3 — 深度/筛选 (12 cols)
-  { i: 'ct-liquidity-1', x: 0, y: 31, w: 7, h: 14 },
-  { i: 'ct-screener-1', x: 7, y: 31, w: 5, h: 14 },
-  // Row 4 — 概览 (12 cols)
-  { i: 'ct-heatmap-1', x: 0, y: 45, w: 4, h: 9 },
-  { i: 'ct-news-1', x: 4, y: 45, w: 4, h: 9 },
-  { i: 'ct-options-1', x: 8, y: 45, w: 4, h: 10 },
-  // Row 5 — 交易/预测/告警 (12 cols)
+  // Row 1 — 主交易工作区：K线 + DOM + TAPE，避免四个核心面板同时被压窄
+  { i: 'ct-chart-1', x: 0, y: 0, w: 6, h: 18 },
+  { i: 'ct-orderbook-1', x: 6, y: 0, w: 3, h: 18 },
+  { i: 'ct-tape-1', x: 9, y: 0, w: 3, h: 18 },
+  // Row 2 — 标的上下文 + 足迹 + AI
+  { i: 'ct-watchlist-1', x: 0, y: 18, w: 3, h: 14 },
+  { i: 'ct-footprint-1', x: 3, y: 18, w: 6, h: 14 },
+  { i: 'ct-ai-1', x: 9, y: 18, w: 3, h: 14 },
+  // Row 3 — 深度/筛选
+  { i: 'ct-liquidity-1', x: 0, y: 32, w: 6, h: 14 },
+  { i: 'ct-screener-1', x: 6, y: 32, w: 6, h: 14 },
+  // Row 4 — 概览
+  { i: 'ct-heatmap-1', x: 0, y: 46, w: 4, h: 9 },
+  { i: 'ct-news-1', x: 4, y: 46, w: 4, h: 9 },
+  { i: 'ct-options-1', x: 8, y: 46, w: 4, h: 9 },
+  // Row 5 — 交易/预测/告警
   { i: 'ct-order-1', x: 0, y: 55, w: 4, h: 10 },
   { i: 'ct-prediction-1', x: 4, y: 55, w: 4, h: 10 },
   { i: 'ct-alerts-1', x: 8, y: 55, w: 4, h: 10 },
@@ -212,19 +212,68 @@ export function Dashboard({
   onPinSymbol: (instanceId: string, symbol: string) => void
 }) {
   // react-grid-layout 依赖真实 DOM 宽度测量，SSR 阶段无法渲染，挂载后再显示
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  )
+  const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)')
+    const sync = () => setIsMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  const [viewportWidth, setViewportWidth] = useState(0)
+  useEffect(() => {
+    const sync = () => setViewportWidth(window.innerWidth)
+    sync()
+    window.addEventListener('resize', sync)
+    return () => window.removeEventListener('resize', sync)
+  }, [])
 
-  // layout 现在按 containerId（不是面板 id）编排：容器的默认尺寸取自其激活 tab 的面板 meta
   const layoutWithMeta = useMemo<Layout>(() => {
     return containers.map((c) => {
-      const activeInstance = panels.find((p) => p.id === c.activeId) ?? panels.find((p) => c.memberIds.includes(p.id))
+      const activeInstance =
+        panels.find((p) => p.id === c.activeId) ?? panels.find((p) => c.memberIds.includes(p.id))
       const meta = activeInstance ? PANEL_META[activeInstance.type] : { w: 4, h: 12, minW: 3, minH: 6 }
       const existing = layout.find((l: LayoutItem) => l.i === c.id)
       const base: LayoutItem = existing ?? { i: c.id, x: 0, y: Infinity, w: meta.w, h: meta.h }
       return { ...base, minW: meta.minW, minH: meta.minH }
     })
   }, [containers, panels, layout])
+
+  const mobileLayout = useMemo(() => {
+    const mobilePriority = [
+      'ct-chart-1',
+      'ct-orderbook-1',
+      'ct-tape-1',
+      'ct-watchlist-1',
+      'ct-footprint-1',
+      'ct-ai-1',
+      'ct-liquidity-1',
+      'ct-screener-1',
+      'ct-heatmap-1',
+      'ct-news-1',
+      'ct-options-1',
+      'ct-order-1',
+      'ct-prediction-1',
+      'ct-alerts-1',
+    ]
+    const priority = new Map(mobilePriority.map((id, index) => [id, index]))
+    return [...layoutWithMeta]
+      .sort((a, b) => (priority.get(a.i) ?? Number.MAX_SAFE_INTEGER) - (priority.get(b.i) ?? Number.MAX_SAFE_INTEGER))
+      .map((item, index) => ({
+        ...item,
+        x: 0,
+        y: index * 16,
+        w: 1,
+        h: Math.min(16, Math.max(10, item.h)),
+      }))
+  }, [layoutWithMeta])
+
+  const renderedLayout = isMobile ? mobileLayout : layoutWithMeta
 
   function closeTab(instanceId: string) {
     setWorkspace((prev) => closeInstance(prev, instanceId))
@@ -269,18 +318,22 @@ export function Dashboard({
       </div>
     )
   }
-
   return (
     <GridLayout
-      className="dashboard-grid"
-      layout={layoutWithMeta}
-      cols={12}
-      rowHeight={26}
-      margin={[8, 8]}
-      containerPadding={[8, 8]}
+      width={viewportWidth || 1}
+      className={`dashboard-grid${isMobile ? ' is-mobile' : ''}`}
+      layout={renderedLayout}
+      cols={isMobile ? 1 : 12}
+      rowHeight={isMobile ? 24 : 26}
+      margin={isMobile ? [0, 12] : [8, 8]}
+      containerPadding={isMobile ? [12, 12] : [8, 8]}
       draggableHandle=".panel-drag-handle"
       draggableCancel=".no-drag"
-      onLayoutChange={(l: Layout) => onLayoutChange(l)}
+      isDraggable={!isMobile}
+      isResizable={!isMobile}
+      onLayoutChange={(next: Layout) => {
+        if (!isMobile) onLayoutChange(next)
+      }}
       compactType="vertical"
       resizeHandles={['se']}
     >

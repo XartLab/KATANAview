@@ -41,6 +41,7 @@ export function FxMonitorPanel({ onClose }: { onClose?: () => void }) {
       icon="currency_exchange"
       title="外汇监控"
       hint={selected ?? '主要货币对'}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName={styles.body}
     >

@@ -29,6 +29,9 @@ const HEALTH_CACHE_MS = 30_000
 
 export type VbtDataSource = 'vbt' | 'fixture'
 
+/** Explicit label for locally generated VBT fallback data; never imply a live provider. */
+export const VBT_FIXTURE_LABEL = 'SYNTHETIC FIXTURE'
+
 /** Underlying market data feed actually used by the vbt.pro service for a response. */
 export type VbtDataFeed = 'binance' | 'yahoo' | 'synthetic'
 
@@ -42,6 +45,12 @@ const DATA_SOURCE_LABELS: Record<VbtDataFeed, string> = {
 export function dataSourceLabel(ds: VbtDataFeed | undefined): string | undefined {
   return ds ? DATA_SOURCE_LABELS[ds] : undefined
 }
+/** Single source of truth for VBT panel provenance badges. */
+export function formatVbtSourceLabel(source: VbtDataSource, dataSource?: VbtDataFeed): string {
+  if (source === 'fixture') return VBT_FIXTURE_LABEL
+  const feedLabel = dataSourceLabel(dataSource)
+  return `引擎 vbt.pro${feedLabel ? ` · ${feedLabel}` : ''}`
+}
 
 export class VbtClientError extends Error {
   readonly cause_kind: 'network' | 'timeout' | 'http' | 'parse'
@@ -53,6 +62,75 @@ export class VbtClientError extends Error {
     this.cause_kind = cause_kind
     this.status = status
   }
+}
+
+export type VbtParameterDefinition = {
+  name: string
+  type: 'int' | 'float' | 'bool'
+  default?: number | boolean
+  min?: number
+  max?: number
+}
+
+export type VbtFactorOutput = {
+  kind: 'series'
+  dtype: string
+  semantic: string
+}
+
+export type VbtFactor = {
+  id: string
+  version: number
+  name: string
+  category: string
+  description?: string
+  expression: string
+  inputs: string[]
+  params: VbtParameterDefinition[]
+  output?: VbtFactorOutput
+  direction: 'higher_is_better' | 'lower_is_better' | 'neutral'
+  normalization: string
+  status: 'draft' | 'active' | 'archived'
+  provenance: 'builtin' | 'user' | 'imported'
+  created_at?: string
+  updated_at?: string
+}
+
+export type VbtStrategy = {
+  id: string
+  version: number
+  name: string
+  description?: string
+  factor_ids: string[]
+  weights?: Record<string, number>
+  params: VbtParameterDefinition[]
+
+  entry_expression: string
+  exit_expression: string
+  status: 'draft' | 'active' | 'archived'
+  provenance: 'builtin' | 'user' | 'imported'
+  created_at?: string
+  updated_at?: string
+}
+export type VbtFactorEvaluation = {
+  factor_id: string
+  factor_version: number
+  sample_count: number
+  valid_count: number
+  coverage: number
+  mean: number | null
+  std: number | null
+  min: number | null
+  max: number | null
+  forward_ic: number | null
+  source: VbtDataSource
+  data_source?: VbtDataFeed
+}
+
+export type VbtRunEvidence = {
+  status: 'persisted' | 'unavailable'
+  evidence_id: string
+  reason?: string
 }
 
 /* ---------- 请求契约类型 ---------- */
@@ -68,6 +146,11 @@ export type VbtBacktestRequest = {
 export type VbtBacktestResponse = {
   source: 'vbt'
   data_source?: VbtDataFeed
+  strategy_snapshot?: {
+    strategy: VbtStrategy
+    factors: VbtFactor[]
+  }
+  evidence?: VbtRunEvidence
   stats: VbtStats
   trades: VbtTradeRecord[]
   equity: VbtSeriesPoint[]
@@ -163,6 +246,74 @@ export async function checkVbtHealth(): Promise<boolean> {
 /** 测试/手动刷新用：清空健康检查缓存。 */
 export function invalidateVbtHealthCache(): void {
   healthCache = null
+}
+
+/* ---------- 因子 / 策略 registry ---------- */
+
+async function fetchRegistry<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetchWithTimeout(path, {
+    method: init?.method ?? 'GET',
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    body: init?.body,
+    timeoutMs: HEALTH_TIMEOUT_MS,
+  })
+  return parseJson<T>(res, path)
+}
+
+export function fetchVbtFactors(includeArchived = false): Promise<VbtFactor[]> {
+  return fetchRegistry<VbtFactor[]>(`/factors${includeArchived ? '?include_archived=true' : ''}`)
+}
+
+export function fetchVbtStrategies(includeArchived = false): Promise<VbtStrategy[]> {
+  return fetchRegistry<VbtStrategy[]>(`/strategies${includeArchived ? '?include_archived=true' : ''}`)
+}
+
+export function evaluateVbtFactor(
+  factorId: string,
+  request: { symbol?: string; bars?: number; params?: Record<string, unknown> } = {},
+): Promise<VbtFactorEvaluation> {
+  return fetchRegistry<VbtFactorEvaluation>(`/factors/${encodeURIComponent(factorId)}/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+export function createVbtFactor(payload: Omit<VbtFactor, 'version' | 'created_at' | 'updated_at'>): Promise<VbtFactor> {
+  return fetchRegistry<VbtFactor>('/factors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function createVbtStrategy(
+  payload: Omit<VbtStrategy, 'version' | 'created_at' | 'updated_at'>,
+): Promise<VbtStrategy> {
+  return fetchRegistry<VbtStrategy>('/strategies', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateVbtFactor(id: string, payload: Partial<VbtFactor>): Promise<VbtFactor> {
+  return fetchRegistry<VbtFactor>(`/factors/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateVbtStrategy(id: string, payload: Partial<VbtStrategy>): Promise<VbtStrategy> {
+  return fetchRegistry<VbtStrategy>(`/strategies/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function archiveVbtFactor(id: string): Promise<VbtFactor> {
+  return fetchRegistry<VbtFactor>(`/factors/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+export function archiveVbtStrategy(id: string): Promise<VbtStrategy> {
+  return fetchRegistry<VbtStrategy>(`/strategies/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 /* ---------- 回测 / 扫描 ---------- */

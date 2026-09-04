@@ -19,14 +19,20 @@
  * alpha/强度。色阶表示相对挂单密度，不构成方向性预测（见 docs/ux/atas-capture/
  * heatmap-depthmap.md saturationMeaning）。
  *
- * Real L2 data via useBinanceL2 when available; otherwise uses simulated
- * data from orderflow-data seeded first-frame + kd-feed 'liquidity' lane.
+ * Real L2 data via useBinanceL2. A supported Binance symbol never falls
+ * back to simulated data after a connection failure; synthetic fixture data
+ * remains explicit for non-Binance/demo symbols only.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
-import { useBinanceL2 } from '@/lib/use-binance-l2'
+import {
+  formatBinanceLastUpdated,
+  useBinanceL2,
+} from '@/lib/use-binance-l2'
+import { BINANCE_DEPTH_REST_LIMIT } from '@/lib/binance-depth'
+
 import { seedOrderBook } from '@/lib/orderflow-data'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
@@ -37,9 +43,15 @@ import {
   IntensityScaler,
   addLevel,
   intensityToAlpha,
+  type HeatColumn,
   type IntensityMode,
-  type HeatLevel,
 } from '@/lib/heatmap-ring-buffer'
+import {
+  VgpuHeatmapRenderer,
+  type VgpuHeatLevel,
+  type VgpuHeatmapPalette,
+} from '@/lib/vgpu-heatmap-renderer'
+import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -62,18 +74,10 @@ type Props = {
   onConfigChange?: (next: Record<string, unknown>) => void
 }
 
-type HeatmapStats = {
-  bidVol: number
-  askVol: number
-  cols: number
-  cap: number
-}
-
 // ─── Canvas constants ─────────────────────────────────────────────────────────
 
 const PRICE_AXIS_W = 52       // px for price labels on right
 const TICK_COUNT = 60         // visible price rows
-const BLOCK_RATIO = 0.65      // intensity fraction that triggers bubble
 
 // ─── 设置 schema（issue #14）：默认值全部读 token——token 是唯一出厂真相源 ────────
 
@@ -173,9 +177,13 @@ function readColors(palette: LhmPalette): HeatmapColors {
   const s = getComputedStyle(document.documentElement)
   const get = (v: string) => s.getPropertyValue(v).trim()
   const pv = paletteVars(palette)
+  const bidValue = get(pv.bid)
+  const askValue = get(pv.ask)
+  const fallbackBid = palette === 'mono' ? get('--kd-status') : get('--term-up')
+  const fallbackAsk = palette === 'mono' ? get('--kd-status') : get('--term-down')
   return {
-    bid: get(pv.bid) || pv.bidFb,
-    ask: get(pv.ask) || pv.askFb,
+    bid: bidValue && !bidValue.includes('var(') ? bidValue : fallbackBid || pv.bidFb,
+    ask: askValue && !askValue.includes('var(') ? askValue : fallbackAsk || pv.askFb,
     price: get('--md-sys-color-on-surface') || '#e0d6c8',
     grid: get('--md-sys-color-outline-variant') || '#3a342a',
     bg: get('--md-sys-color-surface') || '#16120e',
@@ -184,25 +192,71 @@ function readColors(palette: LhmPalette): HeatmapColors {
   }
 }
 
+function colorToRgb(value: string, fallback: readonly [number, number, number]): [number, number, number] {
+  const hex = /^#([0-9a-f]{6})$/i.exec(value)
+  if (hex) {
+    const n = Number.parseInt(hex[1], 16)
+    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+  }
+  const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(value)
+  if (!rgb) return [fallback[0], fallback[1], fallback[2]]
+  return [
+    Number.parseFloat(rgb[1]) / 255,
+    Number.parseFloat(rgb[2]) / 255,
+    Number.parseFloat(rgb[3]) / 255,
+  ]
+}
+
+function gpuPalette(colors: HeatmapColors): VgpuHeatmapPalette {
+  return {
+    bid: colorToRgb(colors.bid, [0.3, 0.8, 0.5]),
+    ask: colorToRgb(colors.ask, [0.9, 0.2, 0.3]),
+    bg: colorToRgb(colors.bg, [0.025, 0.03, 0.04]),
+  }
+}
+
+type HeatmapHover = {
+  x: number
+  y: number
+  price: number
+  bid: number
+  ask: number
+  ts: number
+}
+
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const gpuCanvasRef = useRef<HTMLCanvasElement>(null)
+  const gpuRendererRef = useRef<VgpuHeatmapRenderer | null>(null)
+  const gpuReadyRef = useRef(false)
+  const gpuDataVersionRef = useRef(1)
+  const gpuFullUploadRef = useRef(true)
+  const gpuNewestRef = useRef<HeatColumn | null>(null)
+  const gpuColumnSlotsRef = useRef(new WeakMap<HeatColumn, number>())
   const wrapRef = useRef<HTMLDivElement>(null)
   const bufferRef = useRef<HeatmapRingBuffer | null>(null)
   const scalerRef = useRef<IntensityScaler | null>(null)
+  const [overlayState, setOverlayState] = useState<{
+    buffer: HeatmapRingBuffer
+    price: number
+    tick: number
+  } | null>(null)
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
-  const liveL2 = useBinanceL2(quote.symbol, 20)
-  const isLive = !!liveL2?.live
+  const liveL2 = useBinanceL2(quote.symbol, { levels: BINANCE_DEPTH_REST_LIMIT, fullDepth: true })
+  const isBinance = liveL2.binanceSymbol !== null
+  const isLive = liveL2.status === 'LIVE'
 
   const cfg = readLhmConfig(config)
   const cfgRef = useRef(cfg)
-  cfgRef.current = cfg
-
-  const [crosshairPrice, setCrosshairPrice] = useState<number | null>(null)
-
-  const [stats, setStats] = useState<HeatmapStats>({
+  useEffect(() => {
+    cfgRef.current = cfg
+  }, [cfg])
+  const [crosshair, setCrosshair] = useState<HeatmapHover | null>(null)
+  const [stats, setStats] = useState({
     bidVol: 0,
     askVol: 0,
     cols: 0,
@@ -210,6 +264,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   })
   const [feedStatus, setFeedStatus] = useState<FeedStatus | null>(null)
   const [elapsedTicks, setElapsedTicks] = useState(0)
+  const [overlaySize, setOverlaySize] = useState({ w: 0, h: 0 })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -218,10 +273,38 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   // （与 dom/tape/footprint 共享同一份 st.mid），不可锚 quote.price——quote.price 由
   // terminal.tsx 的独立 tickQuote 驱动，是另一条随机游走，长期运行会与本面板的热力数据
   // （其 book 价位本身是绕 st.mid 生成）脱锚，轴线滚动方向与实际挂单堆积位置错位。
+
+  // WebGPU is the primary Level 3 renderer; the 2D canvas remains the
+  // deterministic fallback for browsers without WebGPU.
+  useEffect(() => {
+    const canvas = gpuCanvasRef.current
+    if (!canvas) return
+    const renderer = new VgpuHeatmapRenderer({ report: reportRendererStats, clear: clearRendererStats })
+    gpuRendererRef.current = renderer
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      void renderer.attach(canvas).then((ready) => {
+        if (!active) {
+          renderer.detach()
+          return
+        }
+        gpuReadyRef.current = ready
+        if (ready) canvas.classList.add('is-ready')
+      })
+    })
+    return () => {
+      active = false
+      gpuReadyRef.current = false
+      renderer.detach()
+      gpuRendererRef.current = null
+    }
+  }, [])
   // isLive（Binance L2 真实数据）路径仍锚 quote.price——真实行情本就该跟随传入的报价。
   const priceRef = useRef(quote.price)
-  if (isLive) priceRef.current = quote.price
-
+  useEffect(() => {
+    if (isLive) priceRef.current = quote.price
+  }, [isLive, quote.price])
   function ensureBuffer(): HeatmapRingBuffer {
     let b = bufferRef.current
     if (!b) {
@@ -229,6 +312,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       bufferRef.current = b
     }
     return b
+  }
+  function publishBuffer(buffer: HeatmapRingBuffer, price: number, tick: number) {
+    setOverlayState({ buffer, price, tick })
   }
 
   function ensureScaler(): IntensityScaler {
@@ -245,32 +331,47 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const buf = bufferRef.current
     if (buf && buf.capacity !== cfg.capacity) {
       buf.setCapacity(cfg.capacity)
-      setStats((s: HeatmapStats) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+      gpuDataVersionRef.current += 1
+      gpuFullUploadRef.current = true
+      gpuNewestRef.current = null
+      queueMicrotask(() => {
+        setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+        setOverlayState((previous) => previous ? { ...previous, buffer: buf } : { buffer: buf, price: quote.price, tick: tickRef.current })
+      })
     }
-  }, [cfg.capacity])
-
-  // Seed initial column immediately so the canvas isn't empty before the first lane frame.
-  // seededSymbolRef 守卫：只在换标的/空 buffer 时播种——quote.price 每 tick 都变，
-  // 不能让它触发整段历史重置（ring buffer 的历史就是本面板的存在意义）。
+  }, [cfg.capacity, quote.price])
+  // Seed only explicitly synthetic/non-Binance symbols. A recognized Binance
+  // symbol stays empty until a real payload arrives, including after failures.
   const seededSymbolRef = useRef<string | null>(null)
   useEffect(() => {
-    if (isLive) return
     const buf = ensureBuffer()
     if (seededSymbolRef.current === quote.symbol && buf.size > 0) return
     seededSymbolRef.current = quote.symbol
     buf.clear()
+    if (isBinance) {
+      queueMicrotask(() => {
+        setStats((s) => ({ ...s, bidVol: 0, askVol: 0, cols: buf.size, cap: buf.capacity }))
+        publishBuffer(buf, quote.price, tickRef.current)
+      })
+      return
+    }
     const seeded = seedOrderBook(quote.symbol, quote.price, 30)
     const col = buf.push(Date.now(), quote.price)
     for (const [p, q] of seeded.bids) addLevel(col, p, q, 0)
     for (const [p, q] of seeded.asks) addLevel(col, p, 0, q)
-    setStats((s: HeatmapStats) => ({ ...s, cols: buf.size, cap: buf.capacity }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.symbol, isLive, quote.price])
+    gpuDataVersionRef.current += 1
+    gpuFullUploadRef.current = true
+    gpuNewestRef.current = col
+    queueMicrotask(() => {
+      setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+      publishBuffer(buf, quote.price, tickRef.current)
+    })
 
-  // Live crypto path: Binance L2 pushes its own snapshots — sample into a column
-  // whenever a fresh snapshot arrives (unrelated to kd-feed's playback clock).
+  }, [quote.symbol, isBinance, quote.price])
+  // Live crypto path: Binance L2 pushes its own snapshots — sample into a
+  // column whenever a fresh valid snapshot arrives.
   useEffect(() => {
-    if (!isLive || !liveL2?.bids || liveL2.bids.length === 0) return
+    if (!isLive) return
     const tick = tickRef.current
     const price = priceRef.current
     const buf = ensureBuffer()
@@ -278,15 +379,18 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     for (const [p, q] of liveL2.bids) addLevel(col, Math.round(p / tick) * tick, q, 0)
     for (const [p, q] of liveL2.asks) addLevel(col, Math.round(p / tick) * tick, 0, q)
     let bidVol = 0, askVol = 0
-    col.levels.forEach(({ bid, ask }: HeatLevel) => { bidVol += bid; askVol += ask })
-    setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLive, liveL2])
+    col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+    gpuDataVersionRef.current += 1
+    queueMicrotask(() => {
+      setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+      publishBuffer(buf, price, tick)
+    })
 
-  // Fixture path: subscribe to kd-feed 'liquidity' lane — single master clock drives
-  // every column push, no panel-owned setInterval.
+  }, [isLive, liveL2])
+  // Fixture path: subscribe to kd-feed only for non-Binance symbols. A real
+  // Binance stream in EMPTY/STALE/ERROR never gets synthetic replacement data.
   useEffect(() => {
-    if (isLive) return
+    if (isBinance) return
     const unsub = subscribeLane(quote.symbol, 'liquidity', (frame) => {
       const f = frame as LiquidityFrame
       const buf = ensureBuffer()
@@ -297,13 +401,16 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       priceRef.current = f.mid
 
       let bidVol = 0, askVol = 0
-      col.levels.forEach(({ bid, ask }: HeatLevel) => { bidVol += bid; askVol += ask })
-      setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
-      setElapsedTicks((n: number) => n + 1)
+      col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+      gpuDataVersionRef.current += 1
+      queueMicrotask(() => {
+        setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+        setElapsedTicks((n) => n + 1)
+        publishBuffer(buf, f.mid, f.tick)
+      })
     })
     return unsub
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLive, quote.symbol])
+  }, [isBinance, quote.symbol])
 
   // Header replay clock tag: feed seq / mode for the SIM · FIXTURE badge
   useEffect(() => {
@@ -311,6 +418,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   }, [])
 
   // Canvas render loop
+  const renderRef = useRef<() => void>(() => undefined)
   const render = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -318,207 +426,132 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     if (!ctx) return
 
     const { w: W, h: H, dpr } = sizeRef.current
-    if (W === 0 || H === 0) { animFrameRef.current = requestAnimationFrame(render); return }
-    // 每帧重置变换矩阵，避免 scale 累积；按 dpr 缩放到 CSS 像素坐标系
+    if (W === 0 || H === 0) {
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
+      return
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.globalAlpha = 1
 
     const cfg = cfgRef.current
     const t = INTERACTION_TOKENS
     const colors = readColors(cfg.palette)
-    const chartW = W - PRICE_AXIS_W
+    const chartW = Math.max(0, W - PRICE_AXIS_W)
     const chartH = H
+    const rowH = chartH / TICK_COUNT
+    const buf = bufferRef.current
 
     ctx.fillStyle = colors.bg
     ctx.fillRect(0, 0, W, H)
-
-    const buf = bufferRef.current
-    if (!buf || buf.size === 0) { animFrameRef.current = requestAnimationFrame(render); return }
+    if (!buf || buf.size === 0 || chartW <= 0) {
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
+      return
+    }
 
     const price = priceRef.current
     const tick = tickRef.current
     const halfTicks = Math.floor(TICK_COUNT / 2)
     const priceHi = Math.round((price + halfTicks * tick) / tick) * tick
     const priceLo = priceHi - TICK_COUNT * tick
-    const rowH = chartH / TICK_COUNT
-
-    // 自适应强度基准（issue #14）：滚动窗口分位数/最大值，替代全窗口全价位绝对 max——
-    // 单面大墙自己钳到 1，不再把其余列全部压黑；全零窗口 → 基准 0 → 跳过绘制（不除零）
     const scaler = ensureScaler()
     const scaleBase = scaler.scale(buf, cfg.intensityMode, t.colorIntensity.heatmapIntensityPercentile)
-    if (scaleBase <= 0) { animFrameRef.current = requestAnimationFrame(render); return }
-
     const colWidth = cfg.colWidth
-    const alphaMin = t.colorIntensity.heatmapAlphaMin
-    const size = buf.size
-    const newestIdx = size - 1
+    const visibleCols = Math.min(buf.size, Math.min(256, Math.floor(chartW / colWidth)))
+    const startIdx = buf.size - visibleCols
+    const newest = buf.newest()
+    const cells: VgpuHeatLevel[] = []
+    const dirtySlots = new Set<number>()
+    const usedSlots = new Set<number>()
+    let maxBid = 0
+    let maxAsk = 0
 
-    // draw columns right-to-left (newest = rightmost)
-    const visibleCols = Math.min(size, Math.floor(chartW / colWidth))
-    const startIdx = size - visibleCols
-
-    for (let ci = startIdx; ci < size; ci++) {
+    for (let ci = startIdx; ci < buf.size; ci += 1) {
       const col = buf.at(ci)
       if (!col) continue
-      const x = chartW - (size - ci) * colWidth
-      // 列衰减：每老一列 alpha 乘一次 decay（1=不衰减），历史渐隐但不失读
-      const decayMul = cfg.columnDecay >= 1 ? 1 : Math.pow(cfg.columnDecay, newestIdx - ci)
+      let slot = gpuColumnSlotsRef.current.get(col)
+      if (slot === undefined || usedSlots.has(slot)) {
+        slot = 0
+        while (slot < 256 && usedSlots.has(slot)) slot += 1
+        if (slot >= 256) {
+          const oldest = buf.at(startIdx)
+          slot = oldest ? gpuColumnSlotsRef.current.get(oldest) ?? 0 : 0
+          if (oldest) gpuColumnSlotsRef.current.delete(oldest)
+        }
+        gpuColumnSlotsRef.current.set(col, slot)
+        dirtySlots.add(slot)
+      }
+      usedSlots.add(slot)
+      if (newest === col && gpuNewestRef.current !== col) dirtySlots.add(slot)
 
-      col.levels.forEach(({ bid, ask }: HeatLevel, p: number) => {
+      col.levels.forEach(({ bid, ask }, p) => {
         if (p < priceLo || p > priceHi) return
         const row = Math.floor((priceHi - p) / tick)
-        const y = row * rowH
-
-        if (bid > 0) {
-          const intensity = scaler.normalize(bid, scaleBase)
-          const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
-          if (alpha > 0.004) {
-            ctx.globalAlpha = alpha
-            ctx.fillStyle = colors.bid
-            ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
-            // large order bubble
-            if (intensity > BLOCK_RATIO) {
-              const r = Math.min(rowH * 0.45, colWidth * 0.9)
-              ctx.globalAlpha = t.colorIntensity.bubbleStrokeAlpha * decayMul
-              ctx.beginPath()
-              ctx.arc(x + colWidth / 2, y + rowH / 2, r, 0, Math.PI * 2)
-              ctx.fill()
-            }
-          }
-        }
-
-        if (ask > 0) {
-          const intensity = scaler.normalize(ask, scaleBase)
-          const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
-          if (alpha > 0.004) {
-            ctx.globalAlpha = alpha
-            ctx.fillStyle = colors.ask
-            ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
-            if (intensity > BLOCK_RATIO) {
-              const r = Math.min(rowH * 0.45, colWidth * 0.9)
-              ctx.globalAlpha = t.colorIntensity.bubbleStrokeAlpha * decayMul
-              ctx.beginPath()
-              ctx.arc(x + colWidth / 2, y + rowH / 2, r, 0, Math.PI * 2)
-              ctx.fill()
-            }
-          }
-        }
+        if (row < 0 || row >= TICK_COUNT) return
+        cells.push([slot, row, bid, ask])
+        maxBid = Math.max(maxBid, bid)
+        maxAsk = Math.max(maxAsk, ask)
       })
     }
-    ctx.globalAlpha = 1
+    gpuNewestRef.current = newest
 
-    // last-price line (current price, labeled)
-    const lastRow = Math.floor((priceHi - price) / tick)
-    const lastY = lastRow * rowH + rowH / 2
-    ctx.strokeStyle = colors.crosshair
-    ctx.lineWidth = 1
-    ctx.setLineDash([3, 3])
-    ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(chartW, lastY); ctx.stroke()
-    ctx.setLineDash([])
+    if (gpuReadyRef.current) {
+      gpuRendererRef.current?.render(cells, maxBid, maxAsk, {
+        visibleColumns: visibleCols,
+        newestColumn: newest ? gpuColumnSlotsRef.current.get(newest) ?? 0 : 0,
+        chartRatio: W > 0 ? chartW / W : 1,
+        columnDecay: cfg.columnDecay,
+        alphaMin: t.colorIntensity.heatmapAlphaMin,
+        alphaMax: cfg.intensity,
+        intensityMode: cfg.intensityMode,
+        intensityBase: scaleBase,
+        palette: gpuPalette(colors),
+        dataVersion: gpuDataVersionRef.current,
+        dirtyColumns: [...dirtySlots],
+        fullUpload: gpuFullUploadRef.current,
 
-    // y price axis
-    ctx.fillStyle = colors.grid
-    ctx.fillRect(chartW, 0, 1, chartH)
-
-    ctx.font = `10px "Roboto Mono", monospace`
-    ctx.fillStyle = colors.text
-    ctx.textAlign = 'left'
-    const labelEvery = Math.max(1, Math.round(8 / rowH))
-    for (let r = 0; r <= TICK_COUNT; r += labelEvery) {
-      const p = priceHi - r * tick
-      const y = r * rowH
-      ctx.fillStyle = colors.grid
-      ctx.fillRect(chartW, y, 4, 1)
-      ctx.fillStyle = colors.text
-      ctx.fillText(fmtPrice(p), chartW + 6, y + 4)
-    }
-
-    // x time axis (replay time, newest = rightmost) — a handful of gridline labels
-    const xLabelEvery = Math.max(1, Math.floor(visibleCols / 4))
-    ctx.textAlign = 'center'
-    for (let ci = startIdx; ci < size; ci += xLabelEvery) {
-      const col = buf.at(ci)
-      if (!col) continue
-      const x = chartW - (size - ci) * colWidth
-      const d = new Date(col.ts)
-      const label = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
-      ctx.fillStyle = colors.grid
-      ctx.fillRect(x, chartH - 14, 1, 14)
-      ctx.fillStyle = colors.text
-      ctx.fillText(label, x, chartH - 2)
-    }
-
-    // bid/ask wall markers — strongest resting level per side in the newest column
-    // （issue #14 wall marker 占位：识别逻辑=每侧 max 挂单，样式复用文本标签，后续可升级）
-    const newestCol = buf.newest()
-    if (newestCol) {
-      let bestBidP = 0, bestBidQ = 0, bestAskP = 0, bestAskQ = 0
-      newestCol.levels.forEach(({ bid, ask }: HeatLevel, p: number) => {
-        if (bid > bestBidQ) { bestBidQ = bid; bestBidP = p }
-        if (ask > bestAskQ) { bestAskQ = ask; bestAskP = p }
       })
-      const wallX = chartW - colWidth * 2
-      ctx.font = `10px "Roboto Mono", monospace`
-      if (bestBidQ > 0 && bestBidP >= priceLo && bestBidP <= priceHi) {
-        const row = Math.floor((priceHi - bestBidP) / tick)
-        const y = row * rowH + rowH / 2
-        ctx.textAlign = 'right'
-        ctx.fillStyle = colors.bid
-        ctx.fillText(`买墙 ${Math.round(bestBidQ)}`, wallX, y + 3)
-      }
-      if (bestAskQ > 0 && bestAskP >= priceLo && bestAskP <= priceHi) {
-        const row = Math.floor((priceHi - bestAskP) / tick)
-        const y = row * rowH + rowH / 2
-        ctx.textAlign = 'right'
-        ctx.fillStyle = colors.ask
-        ctx.fillText(`卖墙 ${Math.round(bestAskQ)}`, wallX, y - 5)
-      }
+      gpuFullUploadRef.current = false
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
+      return
     }
 
-    // current price label
-    ctx.fillStyle = colors.crosshair
-    ctx.fillRect(chartW, lastY - 8, PRICE_AXIS_W, 16)
-    ctx.fillStyle = colors.bg
-    ctx.textAlign = 'center'
-    ctx.fillText(fmtPrice(price), chartW + PRICE_AXIS_W / 2, lastY + 3.5)
-
-    // crosshair price label
-    if (crosshairPrice !== null) {
-      const cpRow = Math.floor((priceHi - crosshairPrice) / tick)
-      const cpY = cpRow * rowH
-      ctx.strokeStyle = colors.crosshair
-      ctx.globalAlpha = 0.5
-      ctx.lineWidth = 0.5
-      ctx.setLineDash([2, 4])
-      ctx.beginPath(); ctx.moveTo(0, cpY); ctx.lineTo(chartW, cpY); ctx.stroke()
-      ctx.setLineDash([])
-      ctx.globalAlpha = 1
-    }
-
-    // liquidity intensity legend (低→高 gradient bar, bottom-left of chart)
-    // 分段小矩形 + globalAlpha 渐变：不做 hex 拼接，色带值可以是任意 CSS 颜色格式
-    const legendW = 90, legendH = 8, legendX = 6, legendY = chartH - 20
-    const steps = 24
-    const stepW = legendW / steps
-    ctx.fillStyle = colors.bid
-    for (let s: number = 0; s < steps; s++) {
-      const frac = s / (steps - 1)
-      ctx.globalAlpha = intensityToAlpha(Math.max(frac, 0.001), alphaMin, cfg.intensity)
-      ctx.fillRect(legendX + stepW * s, legendY, stepW + 0.5, legendH)
+    if (scaleBase > 0) {
+      const alphaMin = t.colorIntensity.heatmapAlphaMin
+      const newestIdx = buf.size - 1
+      for (let ci = startIdx; ci < buf.size; ci += 1) {
+        const col = buf.at(ci)
+        if (!col) continue
+        const x = chartW - (buf.size - ci) * colWidth
+        const decayMul = cfg.columnDecay >= 1 ? 1 : Math.pow(cfg.columnDecay, newestIdx - ci)
+        col.levels.forEach(({ bid, ask }, p) => {
+          if (p < priceLo || p > priceHi) return
+          const row = Math.floor((priceHi - p) / tick)
+          if (row < 0 || row >= TICK_COUNT) return
+          const y = row * rowH
+          if (bid > 0) {
+            const intensity = scaler.normalize(bid, scaleBase)
+            const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
+            if (alpha > 0.004) {
+              ctx.globalAlpha = alpha
+              ctx.fillStyle = colors.bid
+              ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
+            }
+          }
+          if (ask > 0) {
+            const intensity = scaler.normalize(ask, scaleBase)
+            const alpha = intensityToAlpha(intensity, alphaMin, cfg.intensity) * decayMul
+            if (alpha > 0.004) {
+              ctx.globalAlpha = alpha
+              ctx.fillStyle = colors.ask
+              ctx.fillRect(x, y, colWidth, Math.max(1, rowH - 0.5))
+            }
+          }
+        })
+      }
     }
     ctx.globalAlpha = 1
-    ctx.strokeStyle = colors.grid
-    ctx.lineWidth = 1
-    ctx.strokeRect(legendX, legendY, legendW, legendH)
-    ctx.font = `9px "Roboto Mono", monospace`
-    ctx.fillStyle = colors.text
-    ctx.textAlign = 'left'
-    ctx.fillText('低', legendX, legendY - 3)
-    ctx.textAlign = 'right'
-    ctx.fillText('高', legendX + legendW, legendY - 3)
-
-    animFrameRef.current = requestAnimationFrame(render)
-  }, [crosshairPrice])
+    animFrameRef.current = requestAnimationFrame(() => renderRef.current())
+  }, [])
 
   // Keep canvas backing store in sync with its container size (DPR-aware)
   useEffect(() => {
@@ -535,7 +568,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       canvas.height = Math.round(h * dpr)
       canvas.style.width = `${w}px`
       canvas.style.height = `${h}px`
+      gpuRendererRef.current?.resize(w, h, dpr)
       sizeRef.current = { w, h, dpr }
+      setOverlaySize((previous) => previous.w === w && previous.h === h ? previous : { w, h })
     }
 
     sync()
@@ -545,28 +580,95 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   }, [])
 
   useEffect(() => {
-    animFrameRef.current = requestAnimationFrame(render)
+    renderRef.current = render
+  }, [render])
+  useEffect(() => {
+    animFrameRef.current = requestAnimationFrame(() => renderRef.current())
     return () => cancelAnimationFrame(animFrameRef.current)
   }, [render])
-
-  // Keep the handler parameter structural so this file does not depend on the
-  // React namespace for event typing.
-  const handleMouseMove = useCallback((e: { clientY: number }) => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const rect = canvas.getBoundingClientRect()
-    const chartH = rect.height
-    const ry = e.clientY - rect.top
+  // Crosshair and tooltip are DOM overlay annotations, never canvas pixels.
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const wrap = wrapRef.current
+    const buf = bufferRef.current
+    if (!wrap || !buf || buf.size === 0) return
+    const rect = wrap.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const chartW = rect.width - PRICE_AXIS_W
+    if (x < 0 || y < 0 || x >= chartW || y >= rect.height) {
+      setCrosshair(null)
+      return
+    }
     const tick = tickRef.current
     const price = priceRef.current
     const priceHi = Math.round((price + (TICK_COUNT / 2) * tick) / tick) * tick
-    const row = Math.floor(ry / (chartH / TICK_COUNT))
-    setCrosshairPrice(priceHi - row * tick)
+    const row = Math.min(TICK_COUNT - 1, Math.max(0, Math.floor(y / (rect.height / TICK_COUNT))))
+    const colWidth = cfgRef.current.colWidth
+    const visibleCols = Math.min(buf.size, Math.floor(chartW / colWidth))
+    const ci = buf.size - visibleCols + Math.min(visibleCols - 1, Math.max(0, Math.floor(x / colWidth)))
+    const col = buf.at(ci)
+    const hoverPrice = priceHi - row * tick
+    const level = col?.levels.get(hoverPrice)
+    setCrosshair({
+      x,
+      y,
+      price: hoverPrice,
+      bid: level?.bid ?? 0,
+      ask: level?.ask ?? 0,
+      ts: col?.ts ?? Date.now(),
+    })
   }, [])
 
   const imbalance = stats.bidVol + stats.askVol > 0
     ? Math.round((stats.bidVol / (stats.bidVol + stats.askVol)) * 100)
     : 50
+  const overlayChartW = Math.max(0, overlaySize.w - PRICE_AXIS_W)
+  const overlayRowH = overlaySize.h / TICK_COUNT
+  const overlayTickSize = overlayState?.tick ?? inferTickFromPrice(quote.price)
+  const overlayPrice = overlayState?.price ?? quote.price
+  const overlayPriceHi = Math.round((overlayPrice + (TICK_COUNT / 2) * overlayTickSize) / overlayTickSize) * overlayTickSize
+  const overlayBuffer = overlayState?.buffer ?? null
+  const overlayVisibleCols = overlayBuffer
+    ? Math.min(overlayBuffer.size, Math.max(1, Math.floor(overlayChartW / cfg.colWidth)))
+    : 0
+  const overlayStartIdx = overlayBuffer ? overlayBuffer.size - overlayVisibleCols : 0
+  const axisLabelEvery = Math.max(1, Math.round(8 / Math.max(1, overlayRowH)))
+  const priceLabels = Array.from({ length: Math.floor(TICK_COUNT / axisLabelEvery) + 1 }, (_, index) => {
+    const row = index * axisLabelEvery
+    return { row, price: overlayPriceHi - row * overlayTickSize }
+  })
+  const timeLabels = overlayBuffer
+    ? Array.from({ length: 4 }, (_, index) => {
+      const ci = Math.min(overlayBuffer.size - 1, overlayStartIdx + Math.floor((overlayVisibleCols - 1) * index / 3))
+      const col = overlayBuffer.at(ci)
+      if (!col) return null
+      const d = new Date(col.ts)
+      return {
+        ci,
+        x: overlayChartW - (overlayBuffer.size - ci) * cfg.colWidth,
+        label: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`,
+      }
+    }).filter((label): label is { ci: number; x: number; label: string } => label !== null)
+      // 可见列 ≤ 3 时多个 index 会塌缩到同一列(ci 相同,x/label 相同)→ 只保留首个,避免重复 key + 叠字
+      .filter((label, index, arr) => arr.findIndex((l) => l.ci === label.ci) === index)
+    : []
+  const newestColumn = overlayBuffer?.newest()
+  let bestBidPrice = 0
+  let bestBidQuantity = 0
+  let bestAskPrice = 0
+  let bestAskQuantity = 0
+  newestColumn?.levels.forEach(({ bid, ask }, price) => {
+    if (bid > bestBidQuantity) {
+      bestBidQuantity = bid
+      bestBidPrice = price
+    }
+    if (ask > bestAskQuantity) {
+      bestAskQuantity = ask
+      bestAskPrice = price
+    }
+  })
+  const lastRow = Math.floor((overlayPriceHi - overlayPrice) / overlayTickSize)
+  const lastY = lastRow * overlayRowH + overlayRowH / 2
 
   return (
     <PanelShell
@@ -575,14 +677,33 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       onClose={onClose}
       headerExtra={
         <>
-          {isLive
-            ? <span className="live-badge md-typescale-label-small">LIVE</span>
-            : <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>}
-          {!isLive && (
-            <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-              seq {feedStatus?.seq ?? elapsedTicks}
-            </span>
-          )}
+          {isBinance
+            ? (
+              <>
+                <span className={`live-badge md-typescale-label-small${isLive ? '' : ' is-stale'}`}>
+                  {liveL2.status}
+                </span>
+                <span
+                  className="md-typescale-label-small"
+                  title={liveL2.error ?? '公共只读 Binance USDS-M Futures L2'}
+                >
+                  BINANCE USDS-M
+                </span>
+                <span className="md-typescale-label-small" title={liveL2.reason}>
+                  LAST UPDATED {formatBinanceLastUpdated(liveL2.lastUpdated)}
+                </span>
+                <span className="md-typescale-label-small">REAL L2</span>
+              </>
+            )
+            : (
+              <>
+                <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>
+                <span className="md-typescale-label-small">SYNTHETIC FIXTURE</span>
+                <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+                  seq {feedStatus?.seq ?? elapsedTicks}
+                </span>
+              </>
+            )}
           {/* ring buffer debug stat（issue #14 AC：列数封顶可证）——恒 ≤ 上限 */}
           <span
             className="md-typescale-label-small lhm-ring-debug"
@@ -602,7 +723,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="热力图设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v: boolean) => !v)}
+            onClick={() => setSettingsOpen((v) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>
@@ -634,12 +755,72 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
           title="色阶表示相对挂单密度，不构成方向性预测"
         >
           <canvas
+            ref={gpuCanvasRef}
+            className="lhm-gpu-canvas"
+            aria-label="流动性热力图 WebGPU 画布"
+          />
+          <canvas
             ref={canvasRef}
             className="lhm-canvas"
-            onMouseMove={handleMouseMove}
-            onMouseLeave={() => setCrosshairPrice(null)}
-            aria-label="流动性热力图画布"
+            aria-label="流动性热力图 2D 画布（GPU fallback）"
           />
+          <div
+            className="lhm-overlay"
+            onMouseMove={handleMouseMove}
+            onMouseLeave={() => setCrosshair(null)}
+            aria-label="流动性热力图标注层"
+          >
+            <div className="lhm-price-axis">
+              {priceLabels.map(({ row, price }) => (
+                <span key={row} style={{ top: row * overlayRowH }}>
+                  <i />
+                  {fmtPrice(price)}
+                </span>
+              ))}
+              <strong style={{ top: lastY - 8 }}>{fmtPrice(overlayPrice)}</strong>
+            </div>
+            <div className="lhm-time-axis">
+              {timeLabels.map(({ ci, x, label }) => (
+                <span key={ci} style={{ left: x }}>{label}</span>
+              ))}
+            </div>
+            <div className="lhm-last-price-line" style={{ top: lastY, width: overlayChartW }} />
+            {bestBidQuantity > 0 && bestBidPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestBidPrice <= overlayPriceHi && (
+              <span
+                className="lhm-wall-marker lhm-wall-bid"
+                style={{ left: Math.max(4, overlayChartW - cfg.colWidth * 2), top: (overlayPriceHi - bestBidPrice) / overlayTickSize * overlayRowH }}
+              >
+                买墙 {Math.round(bestBidQuantity)}
+              </span>
+            )}
+            {bestAskQuantity > 0 && bestAskPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestAskPrice <= overlayPriceHi && (
+              <span
+                className="lhm-wall-marker lhm-wall-ask"
+                style={{ left: Math.max(4, overlayChartW - cfg.colWidth * 2), top: (overlayPriceHi - bestAskPrice) / overlayTickSize * overlayRowH }}
+              >
+                卖墙 {Math.round(bestAskQuantity)}
+              </span>
+            )}
+            <div className="lhm-legend" aria-label="流动性密度图例">
+              <span>低</span><i /><span>高</span>
+            </div>
+            {crosshair && (
+              <>
+                <div className="lhm-crosshair-line" style={{ top: crosshair.y, width: overlayChartW }} />
+                <strong className="lhm-crosshair-price" style={{ top: crosshair.y - 8 }}>
+                  {fmtPrice(crosshair.price)}
+                </strong>
+                <div
+                  className="lhm-tooltip"
+                  style={{ left: Math.min(Math.max(4, crosshair.x + 10), Math.max(4, overlayChartW - 150)), top: Math.min(Math.max(4, crosshair.y + 10), Math.max(4, overlaySize.h - 54)) }}
+                >
+                  <b>{fmtPrice(crosshair.price)}</b>
+                  <span>Bid {Math.round(crosshair.bid)} · Ask {Math.round(crosshair.ask)}</span>
+                  <time>{new Date(crosshair.ts).toLocaleTimeString()}</time>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </PanelShell>

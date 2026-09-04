@@ -78,6 +78,12 @@ const STRUCTURAL_SOURCE: WorkspaceTemplateSource = {
   codeCopied: false,
 }
 
+const OPEN_TERMINAL_UI_SOURCE: WorkspaceTemplateSource = {
+  kind: 'structural-reference',
+  label: 'OpenTerminalUI MIT 前端的信息层级参考（未复制代码）',
+  codeCopied: false,
+}
+
 export const WORKSPACE_TEMPLATE_FAMILIES: readonly WorkspaceTemplateFamily[] = [
   { id: 'market-monitor', label: '市场监控', description: '行情、自选与盘中状态的高密度监控桌面' },
   { id: 'capital-flow', label: '资金流向', description: '资金强弱、板块轮动与订单流方向' },
@@ -165,14 +171,17 @@ function buildTemplate(
 
 const MARKET_MONITOR_ARCHETYPES = {
   stocks: [
-    slot(0, 0, 3, 16, panel('watchlist')),
-    slot(3, 0, 6, 16, panel('chart')),
-    slot(9, 0, 3, 16, panel('heatmap')),
-    slot(0, 16, 6, 12, panel('financials')),
-    slot(6, 16, 3, 12, panel('fundmetrics')),
-    slot(9, 16, 3, 12, panel('shareholding')),
-    slot(0, 28, 6, 12, panel('news')),
-    slot(6, 28, 6, 12, panel('events')),
+    slot(0, 0, 12, 10, panel('marketoverview')),
+    slot(0, 10, 12, 8, panel('indexstrip')),
+    slot(0, 18, 3, 16, panel('watchlist')),
+    slot(3, 18, 6, 16, panel('chart')),
+    slot(9, 18, 3, 16, panel('heatmap')),
+    slot(0, 34, 6, 12, panel('financials')),
+    slot(6, 34, 3, 12, panel('fundmetrics')),
+    slot(9, 34, 3, 12, panel('shareholding')),
+    slot(0, 46, 6, 12, panel('news')),
+    slot(6, 46, 6, 12, panel('events')),
+    slot(8, 58, 4, 10, panel('marketscan')),
   ],
   intraday: [
     slot(0, 0, 3, 16, panel('watchlist')),
@@ -191,6 +200,20 @@ const MARKET_MONITOR_ARCHETYPES = {
     slot(6, 16, 6, 12, panel('fx')),
     slot(0, 28, 6, 12, panel('events')),
     slot(6, 28, 6, 12, panel('news')),
+  ],
+  etf: [
+    slot(0, 0, 12, 10, panel('marketoverview')),
+    slot(0, 10, 12, 8, panel('indexstrip')),
+    slot(0, 18, 3, 16, panel('watchlist')),
+    slot(3, 18, 6, 16, panel('chart')),
+    slot(9, 18, 3, 16, panel('heatmap')),
+    slot(0, 34, 6, 12, panel('financials')),
+    slot(6, 34, 3, 12, panel('fundmetrics')),
+    slot(9, 34, 3, 12, panel('shareholding')),
+    slot(0, 46, 6, 12, panel('dividends')),
+    slot(6, 46, 6, 12, panel('news')),
+    slot(0, 58, 6, 10, panel('events')),
+    slot(6, 58, 6, 10, panel('marketscan')),
   ],
 } as const
 export function buildMarketMonitorTemplate(
@@ -304,6 +327,15 @@ const ORDERFLOW_ARCHETYPES = {
     slot(0, 16, 8, 14, panel('liquidity', LIQUIDITY_STANDARD_CONFIG)),
     slot(8, 16, 4, 14, panel('alerts')),
   ],
+  fno: [
+    slot(0, 0, 4, 16, panel('options')),
+    slot(4, 0, 4, 16, panel('optanalytics')),
+    slot(8, 0, 4, 16, panel('chart')),
+    slot(0, 16, 4, 16, panel('orderbook', DOM_CONFIG)),
+    slot(4, 16, 4, 16, panel('footprint', FOOTPRINT_DELTA_CONFIG)),
+    slot(8, 16, 4, 16, panel('tape', TAPE_STANDARD_CONFIG)),
+    slot(0, 32, 12, 12, panel('order')),
+  ],
   dom: [
     slot(0, 0, 5, 20, panel('orderbook', DOM_CONFIG)),
     slot(5, 0, 3, 20, panel('tape', TAPE_HUNTER_CONFIG)),
@@ -395,7 +427,7 @@ const FAMILY_TEMPLATES: Record<WorkspaceTemplateFamilyId, WorkspaceTemplate[]> =
     buildMarketMonitorTemplate('stocks', {
       id: 'cn-stocks', name: 'A股盯盘', desc: '自选股、行情、基本面与资讯的一体化监控桌面',
       icon: 'monitoring', universe: 'cn', caseId: 'moutai-watch-demo',
-      filters: { market: 'cn', session: 'regular' }, source: PROJECT_SOURCE,
+      filters: { market: 'cn', session: 'regular' }, source: OPEN_TERMINAL_UI_SOURCE,
     }),
     buildMarketMonitorTemplate('intraday', {
       id: 'intraday-overview', name: '盘中综合', desc: '盘中行情、盘口、筛选与告警的综合视图',
@@ -404,6 +436,18 @@ const FAMILY_TEMPLATES: Record<WorkspaceTemplateFamilyId, WorkspaceTemplate[]> =
     buildMarketMonitorTemplate('global', {
       id: 'global-indices', name: '全球指数', desc: '全球指数、外汇与市场事件的跨时区概览',
       icon: 'public', universe: 'global', filters: { market: 'global', session: 'all' }, source: STRUCTURAL_SOURCE,
+    }),
+    buildMarketMonitorTemplate('etf', {
+      id: 'etf-monitor', name: 'ETF 资产监控', desc: 'ETF 行情、成分观察、基本面、股息与资讯联动',
+      icon: 'account_balance', universe: 'etf', filters: { market: 'etf', session: 'regular' }, source: OPEN_TERMINAL_UI_SOURCE,
+    }),
+    buildMarketMonitorTemplate('global', {
+      id: 'forex-monitor', name: '外汇工作台', desc: '主要货币对、全球事件与外汇状态监控',
+      icon: 'currency_exchange', universe: 'forex', filters: { market: 'forex', session: 'all' }, source: OPEN_TERMINAL_UI_SOURCE,
+    }),
+    buildMarketMonitorTemplate('global', {
+      id: 'commodity-monitor', name: '商品工作台', desc: '黄金、原油与跨市场事件的商品监控',
+      icon: 'oil_barrel', universe: 'commodity', filters: { market: 'commodity', session: 'all' }, source: OPEN_TERMINAL_UI_SOURCE,
     }),
   ],
   'capital-flow': [
@@ -446,6 +490,11 @@ const FAMILY_TEMPLATES: Record<WorkspaceTemplateFamilyId, WorkspaceTemplate[]> =
       id: 'futures-flow', name: '期货订单流', desc: '足迹、DOM、逐笔与流动性联动',
       icon: 'candlestick_chart', universe: 'us_futures', caseId: 'es-futures-demo',
       filters: { market: 'us_futures', session: 'regular' }, source: PROJECT_SOURCE,
+    }),
+    buildOrderflowTemplate('fno', {
+      id: 'fno-workbench', name: 'FNO 期权期货', desc: '期权链、希腊值、期货盘口与足迹执行联动',
+      icon: 'account_tree', universe: 'us_futures', caseId: 'fno-demo',
+      filters: { market: 'us_futures', session: 'regular' }, source: OPEN_TERMINAL_UI_SOURCE,
     }),
     buildOrderflowTemplate('dom', {
       id: 'dom-scalp', name: 'DOM Scalp', desc: 'DOM 执行、逐笔与订单流图的紧凑组合',

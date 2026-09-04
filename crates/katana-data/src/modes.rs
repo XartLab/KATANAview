@@ -11,7 +11,6 @@ pub struct DataFrame<T> {
 }
 
 type Subscriber<T> = Box<dyn FnMut(&DataFrame<T>)>;
-
 /// Deterministic fixture/replay stream. It never upgrades fixture frames to LIVE.
 pub struct DataFeed<T> {
     frames: Vec<T>,

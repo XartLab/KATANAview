@@ -3,14 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtPct, fmtPrice, fmtVolume, mulberry32, type Quote } from '@/lib/market-data'
 import { isLivePolling } from '@/lib/live-source'
-import { isAShareMarketOpen } from '@/lib/sina-quote'
 import {
+  applyScreenerStrategies,
   buildScreenerRows,
   filterScreenerRows,
+  SCREENER_STRATEGIES,
   sortScreenerRows,
   type ScreenerFilterKey,
   type ScreenerRow,
   type ScreenerSortKey,
+  type ScreenerStrategyKey,
+  type ScreenerStrategyMode,
 } from '@/lib/market-breadth'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -33,7 +36,15 @@ const SORTS: { key: ScreenerSortKey; label: string }[] = [
 // 全市场轮询节奏：≥5s 一次，配合 /api/amarket 自身 2s 缓存，避免 ~3MB 响应被面板高频重复拉取。
 const ALL_MARKET_POLL_MS = 5000
 
-type AmarketResponse = { quotes: Quote[]; count: number; fetchedAt: number; source: string }
+type AMarketStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE'
+type AmarketResponse = {
+  quotes: Quote[]
+  count: number
+  fetchedAt: number
+  source: string
+  status: AMarketStatus
+  error: string | null
+}
 
 /** fixture 兜底路径（非实盘态）沿用原先的确定性伪随机指标，仅供演示，不冒充真数据。 */
 function fixtureMetricsFor(q: Quote) {
@@ -62,11 +73,16 @@ export function ScreenerPanel({
   const [filter, setFilter] = useState<ScreenerFilterKey>('all')
   const [sortKey, setSortKey] = useState<ScreenerSortKey>('pct')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [strategies, setStrategies] = useState<ScreenerStrategyKey[]>([])
+  const [strategyMode, setStrategyMode] = useState<ScreenerStrategyMode>('and')
 
-  // 实盘态：全市场快照（~5200 只），非实盘：null → 渲染路径回落 fixture watchlist quotes
+  // 实盘态：全市场快照（~5200 只），非实盘：null → 渲染路径明确标注 SYNTHETIC FIXTURE
   const [allQuotes, setAllQuotes] = useState<Quote[] | null>(null)
   const [live, setLive] = useState(false)
-  const [stale, setStale] = useState(false)
+  const [polling, setPolling] = useState(false)
+  const [status, setStatus] = useState<AMarketStatus>('UNAVAILABLE')
+  const [source, setSource] = useState('tdx')
+  const [error, setError] = useState<string | null>(null)
   const [fetchedAt, setFetchedAt] = useState<number | null>(null)
   // wasLiveRef 只给"开关检测"用（判断要不要清空/要不要立即触发首拉），不参与拉取节奏本身——
   // 拉取节奏完全由下面的自驱动 setTimeout 链条决定，避免依赖某个 state 闭包（此前的 bug 根因：
@@ -77,71 +93,85 @@ export function ScreenerPanel({
 
   useEffect(() => {
     let cancelled = false
-    let fetchTimer: ReturnType<typeof setTimeout> | null = null
+    let fetchTimer: NodeJS.Timeout | undefined
 
     async function pollOnce() {
       if (inFlightRef.current) return
       inFlightRef.current = true
       try {
         const res = await fetch('/api/amarket', { cache: 'no-store' })
-        if (!res.ok) throw new Error(`amarket ${res.status}`)
         const data = (await res.json()) as AmarketResponse
+        if (!res.ok) throw new Error(data.error ?? `amarket ${res.status}`)
         if (cancelled) return
         setAllQuotes(data.quotes)
         setFetchedAt(data.fetchedAt)
+        setSource(data.source)
+        setStatus(data.status)
+        setError(data.error)
         setLive(true)
-        setStale(!isAShareMarketOpen())
-      } catch {
+      } catch (e) {
         if (cancelled) return
-        // 取数失败：保留上一批数据但标 STALE，不清空面板
-        setStale(true)
+        setStatus('UNAVAILABLE')
+        setError(e instanceof Error ? e.message : String(e))
       } finally {
         inFlightRef.current = false
-        if (!cancelled) {
-          fetchTimer = setTimeout(pollOnce, ALL_MARKET_POLL_MS)
-        }
+        if (!cancelled) fetchTimer = setTimeout(pollOnce, ALL_MARKET_POLL_MS)
       }
     }
 
-    // 每 1s 只检查"实盘开关"是否发生了翻转（开→拉/关→清），不驱动拉取节奏本身；
-    // 拉取节奏由 pollOnce 自身的 setTimeout 链条以 ALL_MARKET_POLL_MS 自驱动。
     const gate = setInterval(() => {
       const nowLive = isLivePolling()
       if (nowLive && !wasLiveRef.current) {
         wasLiveRef.current = true
-        if (fetchTimer !== null) clearTimeout(fetchTimer)
-        pollOnce()
+        setPolling(true)
+        setStatus('UNAVAILABLE')
+        setError(null)
+        clearTimeout(fetchTimer)
+        void pollOnce()
       } else if (!nowLive && wasLiveRef.current) {
         wasLiveRef.current = false
+        setPolling(false)
         setLive(false)
         setAllQuotes(null)
-        if (fetchTimer !== null) {
-          clearTimeout(fetchTimer)
-          fetchTimer = null
-        }
+        setStatus('UNAVAILABLE')
+        setError(null)
+        clearTimeout(fetchTimer)
+        fetchTimer = undefined
       }
     }, 1000)
 
     if (isLivePolling()) {
       wasLiveRef.current = true
-      pollOnce()
+      queueMicrotask(() => setPolling(true))
+      void pollOnce()
     }
 
     return () => {
       cancelled = true
       clearInterval(gate)
-      if (fetchTimer !== null) clearTimeout(fetchTimer)
+      clearTimeout(fetchTimer)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const isLiveMode = live && allQuotes !== null
-  const sourceQuotes = isLiveMode ? allQuotes! : quotes
+  const isLiveMode = polling && live && allQuotes !== null
+  const showingLiveUnavailable = polling && !isLiveMode
+  const sourceLabel = source.toUpperCase()
+  const sourceStatusLabel = polling ? `${sourceLabel} · ${status}` : 'SYNTHETIC FIXTURE'
+  const sourceStatusTitle = error
+    ? `${sourceLabel} · ${status} · ${error}`
+    : fetchedAt
+      ? `${sourceLabel} · 数据时间 ${new Date(fetchedAt).toLocaleTimeString('zh-CN')}`
+      : '非实盘态仅展示确定性演示数据'
+  const sourceQuotes = useMemo(
+    () => isLiveMode ? allQuotes ?? [] : polling ? [] : quotes,
+    [allQuotes, isLiveMode, polling, quotes],
+  )
 
   const rows = useMemo(() => {
     if (isLiveMode) {
       const built = buildScreenerRows(sourceQuotes)
-      const filtered = filterScreenerRows(built, filter)
+      const strategyFiltered = applyScreenerStrategies(built, strategies, strategyMode)
+      const filtered = filterScreenerRows(strategyFiltered, filter)
       return sortScreenerRows(filtered, sortKey, sortDir)
     }
     // fixture 路径：保留原确定性伪随机指标展示（RSI/市盈率/信号），非实盘不冒充真数据
@@ -155,11 +185,13 @@ export function ScreenerPanel({
         return true
       })
       .sort((a, b) => b.m.pct - a.m.pct)
-  }, [sourceQuotes, filter, sortKey, sortDir, isLiveMode])
+  }, [sourceQuotes, filter, sortKey, sortDir, isLiveMode, strategies, strategyMode])
 
   const countHint = isLiveMode
     ? `全市场 ${sourceQuotes.length} 只 · ${rows.length} 命中`
-    : `${rows.length} / ${sourceQuotes.length}`
+    : polling
+      ? '全市场数据不可用'
+      : `${rows.length} / ${sourceQuotes.length}`
 
   return (
     <PanelShell
@@ -169,14 +201,14 @@ export function ScreenerPanel({
       onClose={onClose}
       bodyClassName="screener-body"
       headerExtra={
-        isLiveMode ? (
-          <span
-            className={`live-badge md-typescale-label-small ${stale ? 'is-stale' : ''}`}
-            title={fetchedAt ? `数据时间 ${new Date(fetchedAt).toLocaleTimeString('zh-CN')}` : undefined}
-          >
-            {stale ? 'STALE' : 'LIVE'}
-          </span>
-        ) : undefined
+        <span
+          className={`live-badge md-typescale-label-small${status !== 'LIVE' || !polling ? ' is-stale' : ''}`}
+          title={sourceStatusTitle}
+          role="status"
+          aria-label={`数据源 ${sourceStatusLabel}`}
+        >
+          {sourceStatusLabel}
+        </span>
       }
     >
       <div className="screener-filters no-drag">
@@ -190,6 +222,40 @@ export function ScreenerPanel({
             {f.label}
           </button>
         ))}
+        {isLiveMode && (
+          <span className="screener-sort-group" aria-label="策略组合">
+            <span className="md-typescale-label-medium">策略</span>
+            {SCREENER_STRATEGIES.map((strategy) => {
+              const selected = strategies.includes(strategy.key)
+              return (
+                <button
+                  key={strategy.key}
+                  type="button"
+                  title={strategy.description}
+                  aria-pressed={selected}
+                  className={`chip-btn md-typescale-label-medium ${selected ? 'chip-active' : ''}`}
+                  onClick={() =>
+                    setStrategies((current) =>
+                      selected ? current.filter((key) => key !== strategy.key) : [...current, strategy.key],
+                    )
+                  }
+                >
+                  {strategy.label}
+                </button>
+              )
+            })}
+            {strategies.length > 1 ? (
+              <button
+                type="button"
+                className="chip-btn md-typescale-label-medium"
+                aria-label="切换策略组合关系"
+                onClick={() => setStrategyMode((mode) => (mode === 'and' ? 'or' : 'and'))}
+              >
+                {strategyMode.toUpperCase()}
+              </button>
+            ) : null}
+          </span>
+        )}
         {isLiveMode && (
           <span className="screener-sort-group">
             {SORTS.map((s) => (
@@ -214,72 +280,84 @@ export function ScreenerPanel({
         )}
       </div>
       <div className="screener-scroll">
-        <table className="data-table">
-          <thead>
-            <tr className="md-typescale-label-medium">
-              <th scope="col">代码</th>
-              <th scope="col" className="num">现价</th>
-              <th scope="col" className="num">涨跌%</th>
-              {isLiveMode ? (
-                <>
-                  <th scope="col" className="num">成交量</th>
-                  <th scope="col" className="num">换手率</th>
-                  <th scope="col" className="num">RSI</th>
-                </>
-              ) : (
-                <>
-                  <th scope="col" className="num">市盈率</th>
-                  <th scope="col" className="num">RSI</th>
-                  <th scope="col" className="num">信号</th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {isLiveMode
-              ? (rows as ScreenerRow[]).map(({ q, pct, turnover, rsi }) => (
-                  <tr key={q.symbol} onClick={() => onSelect(q.symbol)} tabIndex={0}>
-                    <td>
-                      <span className="cell-symbol md-typescale-label-large">{q.symbol}</span>
-                      <span className="cell-name md-typescale-body-small">{q.name}</span>
-                    </td>
-                    <td className="num md-typescale-body-medium">{fmtPrice(q.price)}</td>
-                    <td className={`num md-typescale-body-medium ${pct >= 0 ? 'value-up' : 'value-down'}`}>
-                      {fmtPct(pct)}
-                    </td>
-                    <td className="num md-typescale-body-small">{fmtVolume(q.volume)}</td>
-                    <td className="num md-typescale-body-small">{turnover === null ? '—' : `${turnover}%`}</td>
-                    <td className="num md-typescale-body-small">{rsi === null ? '—' : rsi}</td>
-                  </tr>
-                ))
-              : (rows as { q: Quote; m: ReturnType<typeof fixtureMetricsFor> }[]).map(({ q, m }) => (
-                  <tr key={q.symbol} onClick={() => onSelect(q.symbol)} tabIndex={0}>
-                    <td>
-                      <span className="cell-symbol md-typescale-label-large">{q.symbol}</span>
-                    </td>
-                    <td className="num md-typescale-body-medium">{fmtPrice(q.price)}</td>
-                    <td className={`num md-typescale-body-medium ${m.pct >= 0 ? 'value-up' : 'value-down'}`}>
-                      {fmtPct(m.pct)}
-                    </td>
-                    <td className="num md-typescale-body-small">{m.pe}</td>
-                    <td className="num md-typescale-body-small">
-                      <span className={m.rsi < 35 ? 'value-up' : m.rsi > 68 ? 'value-down' : ''}>
-                        {m.rsi}
-                      </span>
-                    </td>
-                    <td className="num">
-                      <span
-                        className={`signal-badge signal-${
-                          m.signal === '买入' ? 'buy' : m.signal === '卖出' ? 'sell' : 'hold'
-                        }`}
-                      >
-                        {m.signal}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-          </tbody>
-        </table>
+        {error && !showingLiveUnavailable && (
+          <div className="status-message" role="status">
+            SOURCE {sourceLabel} · STATUS {status} · ERROR {error}
+          </div>
+        )}
+        {showingLiveUnavailable ? (
+          <div className="status-message" role="status">
+            SOURCE {sourceLabel} · STATUS UNAVAILABLE
+            {error ? ` · ERROR ${error}` : ' · ERROR 未收到全市场快照'}
+          </div>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr className="md-typescale-label-medium">
+                <th scope="col">代码</th>
+                <th scope="col" className="num">现价</th>
+                <th scope="col" className="num">涨跌%</th>
+                {isLiveMode ? (
+                  <>
+                    <th scope="col" className="num">成交量</th>
+                    <th scope="col" className="num">换手率</th>
+                    <th scope="col" className="num">RSI</th>
+                  </>
+                ) : (
+                  <>
+                    <th scope="col" className="num">市盈率</th>
+                    <th scope="col" className="num">RSI</th>
+                    <th scope="col" className="num">信号</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {isLiveMode
+                ? (rows as ScreenerRow[]).map(({ q, pct, turnover, rsi }) => (
+                    <tr key={q.symbol} onClick={() => onSelect(q.symbol)} tabIndex={0}>
+                      <td>
+                        <span className="cell-symbol md-typescale-label-large">{q.symbol}</span>
+                        <span className="cell-name md-typescale-body-small">{q.name}</span>
+                      </td>
+                      <td className="num md-typescale-body-medium">{fmtPrice(q.price)}</td>
+                      <td className={`num md-typescale-body-medium ${pct >= 0 ? 'value-up' : 'value-down'}`}>
+                        {fmtPct(pct)}
+                      </td>
+                      <td className="num md-typescale-body-small">{fmtVolume(q.volume)}</td>
+                      <td className="num md-typescale-body-small">{turnover === null ? '—' : `${turnover}%`}</td>
+                      <td className="num md-typescale-body-small">{rsi === null ? '—' : rsi}</td>
+                    </tr>
+                  ))
+                : (rows as { q: Quote; m: ReturnType<typeof fixtureMetricsFor> }[]).map(({ q, m }) => (
+                    <tr key={q.symbol} onClick={() => onSelect(q.symbol)} tabIndex={0}>
+                      <td>
+                        <span className="cell-symbol md-typescale-label-large">{q.symbol}</span>
+                      </td>
+                      <td className="num md-typescale-body-medium">{fmtPrice(q.price)}</td>
+                      <td className={`num md-typescale-body-medium ${m.pct >= 0 ? 'value-up' : 'value-down'}`}>
+                        {fmtPct(m.pct)}
+                      </td>
+                      <td className="num md-typescale-body-small">{m.pe}</td>
+                      <td className="num md-typescale-body-small">
+                        <span className={m.rsi < 35 ? 'value-up' : m.rsi > 68 ? 'value-down' : ''}>
+                          {m.rsi}
+                        </span>
+                      </td>
+                      <td className="num">
+                        <span
+                          className={`signal-badge signal-${
+                            m.signal === '买入' ? 'buy' : m.signal === '卖出' ? 'sell' : 'hold'
+                          }`}
+                        >
+                          {m.signal}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </PanelShell>
   )
@@ -296,7 +374,7 @@ export const SCREENER_SPEC: PanelSpec<'screener'> = {
     h: 9,
     minW: 3,
     minH: 6,
-    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+    lane: { tier: 'SLOW', transport: 'query', mode: 'PARTIAL' },
   },
   commands: ['SCR'],
   quoteBound: false,

@@ -154,6 +154,7 @@ export function BacktestPanel({
       icon="query_stats"
       title={`策略回测 · ${quote.symbol}`}
       hint={meta.strategyName}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName="chart-body"
     >

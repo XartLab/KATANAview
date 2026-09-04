@@ -39,7 +39,9 @@ export function useHotkeys(
 ) {
   // 用 ref 持有最新闭包依赖，避免每次 registry/focusedPanelType 变化都拆装 window 监听器
   const stateRef = useRef({ registry, focusedPanelType, dispatchCtx, onDispatch })
-  stateRef.current = { registry, focusedPanelType, dispatchCtx, onDispatch }
+  useEffect(() => {
+    stateRef.current = { registry, focusedPanelType, dispatchCtx, onDispatch }
+  }, [registry, focusedPanelType, dispatchCtx, onDispatch])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -53,7 +55,7 @@ export function useHotkeys(
       onDispatch(decision.binding, 'down', e)
     }
     function onKeyUp(e: KeyboardEvent) {
-      const { registry, focusedPanelType, dispatchCtx, onDispatch } = stateRef.current
+      const { registry, focusedPanelType, onDispatch } = stateRef.current
       const combo = comboFromEvent(e)
       const binding = registry.resolve(combo, focusedPanelType)
       if (!binding?.hold) return

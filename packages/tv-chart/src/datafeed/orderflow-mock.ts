@@ -138,7 +138,9 @@ export function createMockOrderflowFeed(config: MockOrderflowConfig = {}): Order
   };
 
   return {
-    async getFootprint(symbol, resolution, _from, _to) {
+    async getFootprint(symbol, resolution, from, to) {
+      void from;
+      void to;
       return buildHistory(symbol, resolution, history);
     },
 

@@ -9,6 +9,7 @@ import {
   classifyTradeMagnitude,
   computeTapeSpeed,
   computeVisibleStats,
+  formatTapeTime,
   pushSpeedSample,
   readTapeConfig,
   TAPE_SPEED_LABELS,
@@ -256,6 +257,14 @@ describe('computeVisibleStats（avgVol / 买卖力量指示器数据源）', () 
     expect(buyRatio).toBe(0.5)
   })
 })
+describe('formatTapeTime（Time 列精度）', () => {
+  it('显示毫秒时补齐三位，关闭时直接截断不四舍五入', () => {
+    expect(formatTapeTime('10:00:01.2', undefined, true)).toBe('10:00:01.200')
+    expect(formatTapeTime('10:00:01', 1_234, true)).toBe('10:00:01.234')
+    expect(formatTapeTime('10:00:01.999', undefined, false)).toBe('10:00:01')
+  })
+})
+
 
 describe('readTapeConfig（配置读取回落）', () => {
   it('undefined → token 出厂默认全量', () => {
@@ -270,13 +279,15 @@ describe('readTapeConfig（配置读取回落）', () => {
     expect(c.showNotional).toBe(T.showNotionalColumn)
     expect(c.compactVolume).toBe(T.minimizeVolumeValues)
     expect(c.rowHeight).toBe(T.rowHeightPx)
+    expect(c.showMilliseconds).toBe(false)
   })
 
   it('合法覆盖生效（数字字符串也接受——FieldSpec number 输入框产物）', () => {
-    const c = readTapeConfig({ aggregate: false, filterMin: '25', largeThreshold: 200 })
+    const c = readTapeConfig({ aggregate: false, filterMin: '25', largeThreshold: 200, showMilliseconds: true })
     expect(c.aggregate).toBe(false)
     expect(c.filterMin).toBe(25)
     expect(c.largeThreshold).toBe(200)
+    expect(c.showMilliseconds).toBe(true)
   })
 
   it('非法值（负数/NaN/类型不符）回落默认；行高 <12px 钳回默认', () => {

@@ -22,7 +22,8 @@ export function OptionChainPanel({
     <PanelShell
       icon="account_tree"
       title={`期权链 · ${quote.symbol}`}
-      hint="21DTE · 实时希腊值"
+      hint="21DTE · 确定性演示"
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName="options-body"
     >

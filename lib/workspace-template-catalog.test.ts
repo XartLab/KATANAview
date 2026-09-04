@@ -13,6 +13,9 @@ const EXPECTED_NAMES = [
   'A股盯盘',
   '盘中综合',
   '全球指数',
+  'ETF 资产监控',
+  '外汇工作台',
+  '商品工作台',
   '盘中资金动向',
   '题材资金',
   '连板天梯',
@@ -21,6 +24,7 @@ const EXPECTED_NAMES = [
   '集合竞价',
   'Crypto订单流',
   '期货订单流',
+  'FNO 期权期货',
   'DOM Scalp',
   'Footprint Focus',
   'Liquidity Hunter',
@@ -40,11 +44,16 @@ const EXPECTED_FAMILIES = [
   'quant-risk',
   'multi-asset',
 ]
-
 describe('workspace template catalog', () => {
-  it('exposes exactly eight non-empty families and the 18 owned presets', () => {
+  it('exposes eight non-empty families and all cross-asset owned presets', () => {
     expect(WORKSPACE_TEMPLATE_FAMILIES.map((family) => family.id)).toEqual(EXPECTED_FAMILIES)
-    expect(WORKSPACE_TEMPLATES).toHaveLength(18)
+    expect(WORKSPACE_TEMPLATES).toHaveLength(22)
+    const etf = WORKSPACE_TEMPLATES.find((template) => template.id === 'etf-monitor')!
+    expect(etf.universe).toBe('etf')
+    expect(etf.panels.map((panel) => panel.type)).toEqual(expect.arrayContaining(['financials', 'fundmetrics', 'shareholding', 'dividends']))
+    const fno = WORKSPACE_TEMPLATES.find((template) => template.id === 'fno-workbench')!
+    expect(fno.universe).toBe('us_futures')
+    expect(fno.panels.map((panel) => panel.type)).toEqual(expect.arrayContaining(['options', 'optanalytics', 'orderbook', 'footprint', 'tape', 'order']))
     expect(WORKSPACE_TEMPLATES.map((template) => template.name)).toEqual(EXPECTED_NAMES)
     for (const family of WORKSPACE_TEMPLATE_FAMILIES) {
       expect(WORKSPACE_TEMPLATES.some((template) => template.family === family.id)).toBe(true)
@@ -54,7 +63,7 @@ describe('workspace template catalog', () => {
   it('keeps every preset id unique and does not introduce a panel type', () => {
     const ids = WORKSPACE_TEMPLATES.map((template) => template.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(PANEL_SPECS).toHaveLength(42)
+    expect(PANEL_SPECS).toHaveLength(51)
     const knownTypes = new Set(PANEL_SPECS.map((spec) => spec.type))
     for (const template of WORKSPACE_TEMPLATES) {
       for (const panel of template.panels) expect(knownTypes.has(panel.type)).toBe(true)

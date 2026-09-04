@@ -72,6 +72,7 @@ export function FundamentalMetricsPanel({
       icon="analytics"
       title={`基本面 · ${quote.symbol}`}
       hint={quote.name}
+      status="SYNTHETIC FIXTURE"
       onClose={onClose}
     >
       <div className={styles.body}>

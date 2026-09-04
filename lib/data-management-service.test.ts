@@ -45,6 +45,63 @@ describe('DataManagementService', () => {
     expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo]) => String(input))).toContain('http://127.0.0.1:3018/api/pipeline/jobs?limit=20')
     expect(JSON.stringify(fetcher.mock.calls)).not.toContain('secret')
   })
+  it('读取并清洗多数据集能力路由矩阵', async () => {
+    const fetcher = vi.fn(async (input: URL | RequestInfo) => {
+      expect(new URL(String(input)).pathname).toBe('/api/settings/capability-matrix')
+      return jsonResponse({
+        tickflow_tier: 'plugin',
+        capabilities: [
+          {
+            id: 'daily',
+            label: '日线',
+            desc: '日线行情',
+            field: 'daily_data_provider',
+            default: 'tushare',
+            tf_tier: 'full',
+            tf_available: true,
+            usable: true,
+            current: 'tushare',
+            current_display: 'Tushare',
+            effective: 'custom',
+            effective_display: 'Custom',
+            candidates: [
+              { name: 'custom', display: 'Custom', kind: 'custom', available: true, status: 'ready', note: null },
+              { name: '../secret', display: 'bad', kind: 'custom', available: true, status: 'ready', note: null },
+            ],
+            pending: [
+              { name: 'akshare', display: 'AkShare', kind: 'plugin', available: false, status: 'pending', note: '插件未安装' },
+            ],
+          },
+        ],
+        secret: 'removed',
+      })
+    })
+
+    await expect(new DataManagementService({ fetcher }).getCapabilityMatrix()).resolves.toEqual({
+      tickflow_tier: 'plugin',
+      capabilities: [
+        {
+          id: 'daily',
+          label: '日线',
+          desc: '日线行情',
+          field: 'daily_data_provider',
+          default: 'tushare',
+          tf_tier: 'full',
+          tf_available: true,
+          usable: true,
+          current: 'tushare',
+          current_display: 'Tushare',
+          effective: 'custom',
+          effective_display: 'Custom',
+          candidates: [{ name: 'custom', display: 'Custom', kind: 'custom', available: true, status: 'ready', note: null }],
+          pending: [
+            { name: 'akshare', display: 'AkShare', kind: 'plugin', available: false, status: 'pending', note: '插件未安装' },
+          ],
+        },
+      ],
+    })
+  })
+
 
   it('aggregates partial overview failures and returns 503 when every source fails', async () => {
     const partialFetcher = vi.fn(async (input: URL | RequestInfo) => {
@@ -114,6 +171,19 @@ describe('DataManagementService', () => {
     await expect(service.execute({ type: 'testEndpoint', url: 'https://sg.example' })).resolves.toEqual({ ok: true, median_ms: 21 })
     await expect(service.execute({ type: 'switchEndpoint', url: 'https://sg.example' })).resolves.toEqual({ ok: true })
   })
+  it('将数据集路由更新发送到固定 preferences 端点', async () => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ ok: true }))
+    const service = new DataManagementService({ fetcher })
+
+    await expect(
+      service.execute({ type: 'setDataProviders', providers: { daily_data_provider: 'custom' } }),
+    ).resolves.toEqual({ ok: true })
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(new URL(String(input)).pathname).toBe('/api/settings/preferences/data-providers')
+    expect(init?.method).toBe('PUT')
+    expect(JSON.parse(String(init?.body))).toEqual({ daily_data_provider: 'custom' })
+  })
+
 
   it('uses fixed extension routes and requires registry membership', async () => {
     const calls: Array<{ path: string; method?: string; body?: unknown }> = []
@@ -187,9 +257,13 @@ describe('DataManagementService', () => {
       )
     }
   })
-
   it.each<[DataAction, string, string]>([
-    [{ type: 'refreshIntraday' }, '/api/intraday/refresh', 'POST'],
+    [{ type: 'cancelPipelineJob', id: 'job_123' }, '/api/pipeline/jobs/job_123/cancel', 'POST'],
+    [
+      { type: 'refreshIntraday' },
+      '/api/intraday/refresh',
+      'POST',
+    ],
     [
       { type: 'setRealtimeScope', stock: true, etf: false, index: true, indexMode: 'core', indexSymbols: ['000001.SH'] },
       '/api/settings/preferences/realtime-quote-scope',

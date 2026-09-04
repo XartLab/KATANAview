@@ -72,7 +72,7 @@ export function createMockBroker(
   const orders = new Map<string, Order>();
   const positions = new Map<string, Position>(); // keyed by symbol (single-account netting)
   const executions: Execution[] = [];
-  let balance = startingBalance;
+  const balance = startingBalance;
   let seq = 0;
   // Host equity/PL delegates are created lazily by TT the first time the broker's
   // subscribeEquity() is called — pushing before that dereferences an undefined

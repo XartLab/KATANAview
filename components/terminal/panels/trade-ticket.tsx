@@ -67,7 +67,7 @@ export function TradeTicketPanel({
 
   // 切换标的时把限价栏位重置到新标的现价（不跨标的保留旧限价，避免误下单在错误价位上的观感）
   useEffect(() => {
-    setLimitPrice(quote.price)
+    queueMicrotask(() => setLimitPrice(quote.price))
   }, [quote.symbol, quote.price])
 
   const submitIntent = useCallback(

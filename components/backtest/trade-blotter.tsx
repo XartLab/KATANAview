@@ -10,21 +10,6 @@ import {
 type SortKey = 'exitDate' | 'pnl' | 'pnlPct' | 'holdingDays' | 'symbol'
 type FilterKey = 'all' | 'win' | 'loss' | 'long' | 'short'
 
-function sortValue(trade: Trade, key: SortKey): number | string {
-  switch (key) {
-    case 'exitDate':
-      return trade.exitDate
-    case 'pnl':
-      return trade.pnl
-    case 'pnlPct':
-      return trade.pnlPct
-    case 'holdingDays':
-      return trade.holdingDays
-    case 'symbol':
-      return trade.symbol
-  }
-}
-
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'all', label: '全部' },
   { key: 'win', label: '盈利' },
@@ -54,15 +39,12 @@ export function TradeBlotter({
       return true
     })
     list = [...list].sort((a, b) => {
-      const av = sortValue(a, sortKey)
-      const bv = sortValue(b, sortKey)
+      const av: number | string = a[sortKey]
+      const bv: number | string = b[sortKey]
       if (typeof av === 'string' && typeof bv === 'string') {
         return asc ? av.localeCompare(bv) : bv.localeCompare(av)
       }
-      if (typeof av === 'number' && typeof bv === 'number') {
-        return asc ? av - bv : bv - av
-      }
-      return 0
+      return asc ? (av as number) - (bv as number) : (bv as number) - (av as number)
     })
     if (maxRows) list = list.slice(0, maxRows)
     return list
@@ -86,7 +68,7 @@ export function TradeBlotter({
   }, [trades, filter])
 
   function toggleSort(k: SortKey) {
-    if (sortKey === k) setAsc((v: boolean) => !v)
+    if (sortKey === k) setAsc((v) => !v)
     else {
       setSortKey(k)
       setAsc(false)
@@ -154,7 +136,7 @@ export function TradeBlotter({
             </tr>
           </thead>
           <tbody>
-            {rows.map((t: Trade) => (
+            {rows.map((t) => (
               <tr key={t.id}>
                 <td className="bt-sym">{t.symbol}</td>
                 <td>

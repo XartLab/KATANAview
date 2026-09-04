@@ -7,6 +7,7 @@
 // 故本层映射深度但报价路径（P2）不消费深度；真 DOM 五档（P4）须先修 tdx-net wire 解析。
 
 import type { DepthLevel, LiveQuote } from './sina-quote'
+import { parseTradeEventTime } from './orderflow-data'
 import type { Quote } from './market-data'
 
 const TDX_SERVE_URL =
@@ -88,7 +89,7 @@ function marketName(market: string): string {
   return market === 'sh' ? 'SSE' : market === 'sz' ? 'SZSE' : market === 'bj' ? 'BSE' : market
 }
 
-/** TDX serve 单条 → KATANAview Quote（报价板/screener/热力图用，无五档，universe 固定 cn）。 */
+/** 全市场/报价板用 Quote：保留真实成交额，供 A 股行情摘要展示。 */
 export function mapTdxToQuote(q: TdxQuote): Quote {
   return {
     symbol: q.code + marketSuffix(q.market),
@@ -100,6 +101,7 @@ export function mapTdxToQuote(q: TdxQuote): Quote {
     high: n(q.high),
     low: n(q.low),
     volume: n(q.volume),
+    amount: n(q.amount),
     universe: 'cn',
   }
 }
@@ -114,8 +116,7 @@ export async function fetchTdxAllQuotes(): Promise<Quote[]> {
   const data = (await res.json()) as TdxQuote[]
   return data.map(mapTdxToQuote).filter((q) => q.price > 0)
 }
-
-export type TdxTick = { time: string; price: number; volume: number; direction: number }
+export type TdxTick = { time: string; eventTime?: number; price: number; volume: number; direction: number }
 
 /** 逐笔成交：serve /trade?code= → tick[]（最近~300 笔，direction 1买/-1卖/0中性）。 */
 export async function fetchTdxTrades(symbol: string): Promise<TdxTick[]> {
@@ -128,12 +129,16 @@ export async function fetchTdxTrades(symbol: string): Promise<TdxTick[]> {
   if (!res.ok) throw new Error(`tdx trade ${res.status}`)
   const data = (await res.json()) as { items?: unknown[] } | unknown[]
   const items = (Array.isArray(data) ? data : (data.items ?? [])) as Array<Record<string, unknown>>
-  return items.map((t) => ({
-    time: String(t.time ?? ''),
-    price: n(t.price as string | number),
-    volume: Math.round(n(t.volume as string | number)),
-    direction: Math.trunc(n(t.direction as string | number)),
-  }))
+  return items.map((t) => {
+    const eventTime = parseTradeEventTime(t.eventTime ?? t.timestamp ?? t.ts ?? t.time)
+    return {
+      time: String(t.time ?? ''),
+      ...(eventTime === undefined ? {} : { eventTime }),
+      price: n(t.price as string | number),
+      volume: Math.round(n(t.volume as string | number)),
+      direction: Math.trunc(n(t.direction as string | number)),
+    }
+  })
 }
 
 /** serve 健康探测（/health）；不可达返回 null，供 /api/aquote 决定是否回落新浪。 */

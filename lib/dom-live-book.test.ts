@@ -141,6 +141,14 @@ describe('buildLiveDomRows — explicit real-price rendering (sparse A-share boo
     expect(book.mid).toBeCloseTo(1462.5, 6)
   })
 
+  it('carries canonical L2 metadata and computes depth imbalance without a client timestamp', () => {
+    const book = buildLiveDomRows({ bids, asks, timestamp: 1_700_000_000_123, provenance: 'test-real-l2' })
+    expect(book.depthImbalancePct).toBeCloseTo((75 / 147) * 100, 8)
+    expect(book.timestamp).toBe(1_700_000_000_123)
+    expect(book.provenance).toBe('test-real-l2')
+    expect(buildLiveDomRows({ bids, asks: [] }).depthImbalancePct).toBeNull()
+  })
+
   it('handles empty bids (limit-down / no buyers) without throwing, bestBid null, mid falls back to bestAsk', () => {
     const book = buildLiveDomRows({ bids: [], asks })
     expect(book.bidRows).toHaveLength(0)

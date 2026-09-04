@@ -50,6 +50,16 @@ If a layer's instruction requires subagents and none are available, for each suc
      ```
    - **reject** — Drop silently.
 
+### Independent post-execute verification (EVL)
+
+After all review findings are classified and any required patch or loopback is complete, launch a fresh verification subagent. It must read `{spec_file}` and the linked OpenSpec change, then re-run every command in the change/plan's verification contract; it must not treat the implementation subagent's report as evidence. At minimum, run `pnpm exec tsc --noEmit`, the relevant targeted tests, `pnpm test`, and `pnpm build`. For order-flow, interaction, rendering, or long-running changes, run the applicable browser, visual, or soak acceptance gate as well.
+
+The verifier does not fix code. It returns `EVL_PASS` only when every required gate ran and passed, or `EVL_FAIL` with each failed or unrun gate, command, and material output. Append an EVL receipt to the associated `.scratch/<effort>/issues/<NN>-<slug>.md` `## Comments` section; when no issue file exists, append it to the effort's existing `map.md` and link the OpenSpec change. Record the round, commands actually run, pass/fail, uncovered gates, residual risks, and next action. Do not use chat or an external tracker as the evidence authority.
+
+On `EVL_FAIL`, re-engage the implementation subagent only for confirmed failures, then re-run the complete verification contract. Allow at most five EVL rounds; if the cap, a regression, or missing evidence is reached, keep the spec in review and escalate to the human. Never bypass product, security, licensing, account, trading-lock, or real-money gates, even in an autonomous or one-shot route.
+
+Proceed to the next step only after `EVL_PASS` and a receipt that names every required gate. A passing implementation report or diff review alone is not sufficient.
+
 ## NEXT
 
 Read fully and follow `[[bmad-snapshot:step-05-present.md]]`

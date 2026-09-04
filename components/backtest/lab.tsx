@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import Link from 'next/link'
 import { ThemeSelector } from '@/components/theme-selector'
 import {
   BACKTESTS,
@@ -14,9 +15,9 @@ import { MonthlyHeatmap } from './monthly-heatmap'
 import { TradeBlotter } from './trade-blotter'
 import { StrategyComparison } from './strategy-comparison'
 import { StrategyDefinition } from './strategy-definition'
+import { FactorEvaluation } from './factor-evaluation'
 
 type View = 'dashboard' | 'gallery'
-type SelectChangeEvent = { currentTarget: HTMLSelectElement }
 
 function Card({
   title,
@@ -27,8 +28,8 @@ function Card({
 }: {
   title: string
   icon: string
-  sub?: ReactNode
-  children: ReactNode
+  sub?: React.ReactNode
+  children: React.ReactNode
   className?: string
 }) {
   return (
@@ -54,7 +55,7 @@ function GalleryItem({
   name: string
   tag: string
   desc: string
-  children: ReactNode
+  children: React.ReactNode
 }) {
   return (
     <section className="bt-gallery-item">
@@ -175,6 +176,7 @@ function Dashboard({
           <TradeBlotter trades={result.trades} />
         </div>
       </Card>
+      <FactorEvaluation symbol={result.symbol} />
 
       <Card title="策略对比排名" icon="leaderboard" className="bt-span-full">
         <div style={{ maxHeight: 420 }}>
@@ -232,7 +234,7 @@ export function Lab() {
               <select
                 aria-label="选择策略"
                 value={strategyId}
-                onChange={(e: SelectChangeEvent) => setStrategyId(e.currentTarget.value)}
+                onChange={(e) => setStrategyId(e.target.value)}
               >
                 {BACKTESTS.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -242,14 +244,17 @@ export function Lab() {
               </select>
             </label>
           )}
-          <a
+          <a className="bt-home-link" href="/lab/manage" aria-label="管理因子与策略" title="管理因子与策略">
+            <md-icon>tune</md-icon>
+          </a>
+          <Link
             className="bt-home-link"
             href="/"
             aria-label="返回终端"
             title="返回 MKT 终端"
           >
             <md-icon>candlestick_chart</md-icon>
-          </a>
+          </Link>
           <ThemeSelector />
         </div>
       </header>

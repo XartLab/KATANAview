@@ -15,7 +15,9 @@ import {
   configureDeterministicFixture,
   resetFixtureState,
   subscribeLane,
+  subscribeOrderflowSummary,
   type FootprintFrame,
+  type OrderflowSummary,
   type TapeFrame,
 } from '@/lib/kd-feed'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
@@ -135,5 +137,52 @@ describe('orderflow long-run: bubble saturation + live-bar full-height regressio
     // a full-height regression would blow this out to ~60 ticks (order-book depth), which is
     // multiple times any single historical bar's span.
     expect(liveSpan).toBeLessThanOrEqual(Math.max(maxHistoricalSpan, 15) * 3)
+  })
+  it('keeps Tape and orderflow checkpoints byte-stable across a 30-minute deterministic soak', () => {
+    const run = (seed: number) => {
+      resetFixtureState()
+      configureDeterministicFixture({ seed, startMs: 1_700_000_000_000 })
+
+      let printCount = 0
+      let lastPrint: TapeFrame['prints'][number] | null = null
+      let latestSummary: OrderflowSummary | null = null
+      const checkpoints: unknown[] = []
+
+      const unsubTape = subscribeLane(SYMBOL, 'tape', (frame) => {
+        const prints = (frame as TapeFrame).prints
+        printCount += prints.length
+        lastPrint = prints.at(-1) ?? lastPrint
+      })
+      const unsubSummary = subscribeOrderflowSummary(SYMBOL, (summary) => {
+        latestSummary = summary
+      })
+
+      const sample = (elapsedTicks: number) => {
+        checkpoints.push({
+          elapsedTicks,
+          printCount,
+          lastPrint,
+          summary: latestSummary,
+        })
+      }
+
+      advanceFixtureClock(1)
+      sample(1)
+      advanceFixtureClock(599)
+      sample(600)
+      advanceFixtureClock(3_000)
+      sample(3_600)
+
+      unsubTape()
+      unsubSummary()
+      return { checkpoints, printCount }
+    }
+
+    const first = run(7)
+    const second = run(7)
+
+    expect(first).toEqual(second)
+    expect(first.printCount).toBeGreaterThan(3_600)
+    expect(first.checkpoints.every((checkpoint) => checkpoint !== null)).toBe(true)
   })
 })

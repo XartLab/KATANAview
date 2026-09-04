@@ -1673,6 +1673,10 @@ pub struct LiquidityHeatmapInput<'a> {
 
 /// Stateless liquidity heatmap primitive.  Newest columns are rightmost, and the price axis is
 /// centered on the latest price across exactly `centered_ticks` rows.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "This public primitive keeps the renderer's stateless inputs explicit."
+)]
 pub fn render_liquidity_heatmap(
     input: &LiquidityHeatmapInput<'_>,
     viewport: &Viewport,

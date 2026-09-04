@@ -1,8 +1,7 @@
 'use client'
 
 import {
-  type ChangeEvent,
-  type FormEvent,
+  type ChangeEventHandler,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -52,6 +51,34 @@ export function Card({
       </header>
       <div className="dm-card-body">{children}</div>
     </section>
+  )
+}
+
+export function DataTable({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="dm-table-wrap" tabIndex={0} role="region" aria-label={label}>
+      <table className="dm-table">{children}</table>
+    </div>
+  )
+}
+
+export function DataSelect({
+  label,
+  value,
+  disabled = false,
+  onChange,
+  children,
+}: {
+  label: string
+  value: string
+  disabled?: boolean
+  onChange: ChangeEventHandler<HTMLSelectElement>
+  children: ReactNode
+}) {
+  return (
+    <select aria-label={label} value={value} disabled={disabled} onChange={onChange}>
+      {children}
+    </select>
   )
 }
 
@@ -124,8 +151,8 @@ export function ConfirmDialog({
       ) ?? [],
     )
     if (focusable.length === 0) return
-    const first = focusable[0]!
-    const last = focusable[focusable.length - 1]!
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault()
       last.focus()
@@ -188,14 +215,16 @@ export function ScheduleEditor({
   const [minute, setMinute] = useState(Number.isInteger(initialMinute) ? initialMinute : 0)
 
   useEffect(() => {
-    setHour(Number.isInteger(initialHour) ? initialHour : 0)
-    setMinute(Number.isInteger(initialMinute) ? initialMinute : 0)
+    queueMicrotask(() => {
+      setHour(Number.isInteger(initialHour) ? initialHour : 0)
+      setMinute(Number.isInteger(initialMinute) ? initialMinute : 0)
+    })
   }, [initialHour, initialMinute])
 
   return (
     <form
       className="dm-schedule-row"
-      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+      onSubmit={(event) => {
         event.preventDefault()
         void onSave(schedule, hour, minute)
       }}
@@ -207,12 +236,12 @@ export function ScheduleEditor({
       <div className="dm-time-fields" aria-label={`${label}时间`}>
         <label>
           <span>时</span>
-          <input type="number" min="0" max="23" value={hour} onChange={(event: ChangeEvent<HTMLInputElement>) => setHour(event.currentTarget.valueAsNumber)} required />
+          <input type="number" min="0" max="23" value={hour} onChange={(event) => setHour(event.currentTarget.valueAsNumber)} required />
         </label>
         <span aria-hidden="true">:</span>
         <label>
           <span>分</span>
-          <input type="number" min="0" max="59" value={minute} onChange={(event: ChangeEvent<HTMLInputElement>) => setMinute(event.currentTarget.valueAsNumber)} required />
+          <input type="number" min="0" max="59" value={minute} onChange={(event) => setMinute(event.currentTarget.valueAsNumber)} required />
         </label>
         <button className="dm-button dm-button--quiet" type="submit" disabled={pending || !Number.isInteger(hour) || !Number.isInteger(minute)}>
           保存

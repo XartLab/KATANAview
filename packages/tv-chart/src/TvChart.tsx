@@ -80,8 +80,10 @@ export function TvChart({
 }: TvChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
-  onReadyRef.current = onReady;
 
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
   useEffect(() => {
     let widget: TvWidget | undefined;
     let disposed = false;

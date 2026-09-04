@@ -17,6 +17,15 @@ describe('Execution Gateway', () => {
     unsubscribe()
   })
 
+
+  it('previews risk without adding an audit record and exposes lock/audit views', () => {
+    const gateway = createExecutionGateway()
+    const intent = { kind: 'market' as const, symbol: 'AAPL', side: 'buy' as const, qty: 1 }
+
+    expect(gateway.preview('trade_ticket', intent).decision).toBe('REJECTED')
+    expect(gateway.getLockState()).toEqual({ locked: true, mode: 'PAPER' })
+    expect(gateway.getAuditRecords()).toHaveLength(0)
+  })
   it('fails closed for P0 both while locked and unlocked', () => {
     const gateway = createExecutionGateway()
 
@@ -52,5 +61,36 @@ describe('Execution Gateway', () => {
 
     expect(gateway.getSnapshot().sequence).toBe(3)
     expect(gateway.getSnapshot().attempts.map((attempt) => attempt.sequence)).toEqual([2, 3])
+  })
+  it('admits only validated server paper intents as simulation and records complete audit metadata', () => {
+    const gateway = createExecutionGateway({ paperMaxQty: 10, paperMaxNotional: 1_000 })
+    const metadata = {
+      mode: 'PAPER' as const,
+      clientOrderId: 'client-1',
+      idempotencyKey: 'idem-1',
+      actorId: 'operator-1',
+      requestId: 'request-1',
+    }
+    const intent = { kind: 'limit' as const, symbol: 'AAPL', side: 'buy' as const, qty: 2, price: 100 }
+
+    expect(gateway.submitPaper('server_api', intent, metadata).decision).toBe('REJECTED')
+    gateway.unlock()
+    expect(gateway.submitPaper('dom', intent, metadata).decision).toBe('REJECTED')
+    expect(gateway.submitPaper('server_api', intent, metadata)).toMatchObject({
+      decision: 'ADMITTED_FOR_SIMULATION',
+      wasConfirmed: false,
+    })
+    expect(gateway.getAuditRecords()[0]).toMatchObject({ metadata, verdict: { decision: 'ADMITTED_FOR_SIMULATION' } })
+  })
+
+  it('rejects malformed paper metadata, intent, confirmation-sensitive actions, and limits', () => {
+    const gateway = createExecutionGateway({ paperMaxQty: 1, paperMaxNotional: 10 })
+    gateway.unlock()
+    const metadata = { mode: 'PAPER' as const, clientOrderId: 'c', idempotencyKey: 'i', actorId: 'a', requestId: 'r' }
+
+    expect(gateway.submitPaper('server_api', { kind: 'market', symbol: 'AAPL', side: 'buy', qty: 2 }, metadata).decision).toBe('REJECTED')
+    expect(gateway.submitPaper('server_api', { kind: 'limit', symbol: 'AAPL', side: 'buy', qty: 1, price: 11 }, metadata).decision).toBe('REJECTED')
+    expect(gateway.submitPaper('server_api', { kind: 'flatten', symbol: 'AAPL', confirmToken: 'confirm-flatten-AAPL' }, metadata).decision).toBe('REJECTED')
+    expect(gateway.submitPaper('server_api', { kind: 'market', symbol: 'AAPL', side: 'buy', qty: 1 }, { ...metadata, requestId: '' }).decision).toBe('REJECTED')
   })
 })

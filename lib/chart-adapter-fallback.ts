@@ -76,7 +76,8 @@ export class ChartAdapterFallback implements ChartEngineAdapter {
   }
 
   // 极简兜底渲染器不画成交量——保持"tiny"，只承诺基本K线不黑屏
-  setVolume(_candles: ChartCandle[] | null): void {
+  setVolume(candles: ChartCandle[] | null): void {
+    void candles
     return
   }
 
@@ -86,22 +87,28 @@ export class ChartAdapterFallback implements ChartEngineAdapter {
   }
 
   // 无交互：十字光标订阅永远拿不到回调，返回空操作取消函数
-  onCrosshairMove(_handler: CrosshairHandler): () => void {
+  onCrosshairMove(handler: CrosshairHandler): () => void {
+    void handler
     return () => {}
   }
 
   // 极简兜底渲染器不画指标叠加线——保持"tiny"，同 setVolume 的取舍（只承诺基本K线不黑屏）。
   // caller（price-chart.tsx）仍可安全调用这两个方法，只是视觉上没有效果。
   upsertIndicatorSeries(
-    _seriesId: string,
-    _points: IndicatorLinePoint[],
-    _style: IndicatorSeriesStyle,
-    _pane: 'price' | 'separate',
+    seriesId: string,
+    points: IndicatorLinePoint[],
+    style: IndicatorSeriesStyle,
+    pane: 'price' | 'separate',
   ): void {
+    void seriesId
+    void points
+    void style
+    void pane
     return
   }
 
-  removeIndicatorSeries(_seriesId: string): void {
+  removeIndicatorSeries(seriesId: string): void {
+    void seriesId
     return
   }
 

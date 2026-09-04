@@ -1,0 +1,48 @@
+{
+  "globs": [
+    "README.md",
+    "docs/**/*.md",
+    "packages/**/README.md"
+  ],
+  "ignores": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/_bmad/**",
+    "**/_bmad-output/**",
+    "**/.scratch/**",
+    "**/.sentrux/**",
+    "**/.omc/**",
+    "**/.katana/**",
+    "**/.design-pipeline/**",
+    "**/.claude/**",
+    "**/.agents/**",
+    "**/design/**",
+    "**/migration/**",
+    "**/kline-orderbook-chart-demo/**",
+    "**/kline-orderbook-chart-dist/**",
+    "**/services/**",
+    "**/crates/**",
+    "**/DESIGN.md",
+    "**/MOTION.md"
+  ],
+  "config": {
+    "default": true,
+    "MD004": false,
+    "MD013": false,
+    "MD032": false,
+    "MD033": false,
+    "MD041": false,
+    "MD024": {
+      "siblings_only": true
+    },
+    "MD029": {
+      "style": "ordered"
+    },
+    "MD036": false,
+    "MD040": false,
+    "MD060": false
+  }
+}

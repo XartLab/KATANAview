@@ -4,13 +4,29 @@
 // 计算后端见 ./ixjb94-adapter.ts；本文件不 import 任何图表/React 依赖，保持可独立 vitest 覆盖。
 //
 // realtime-safe 语义（issue #19 验收标准："非 realtime-safe 指标按 bar 收盘重算，不逐 tick"）：
-// - true  = 计算够轻，可以每次报价跳动都重算（当前 6 个内置指标窗口都很小，全部标 true）；
+// - true  = 计算够轻，可以每次报价跳动都重算（当前 16 个内置指标窗口都很小，全部标 true）；
 //   预留 false 给将来可能引入的重指标（如长周期 ichimoku 之类），price-chart.tsx 消费方按此标记
 //   决定是每 tick 重算还是只在 candles.length 变化（新 bar 收盘）时重算。
 // - CVD 不经过 compute()：它是 kd-feed 已有聚合（OrderflowSummary.cvd），见 CVD_INDICATOR 定义。
 
 import type { FieldSpec } from '@/lib/panel-spec'
-import { calcBOLL, calcEMA, calcMACD, calcRSI, calcSMA } from './ixjb94-adapter'
+import {
+  calcADX,
+  calcATR,
+  calcBOLL,
+  calcCCI,
+  calcEMA,
+  calcMACD,
+  calcMFI,
+  calcOBV,
+  calcROC,
+  calcRSI,
+  calcSMA,
+  calcStochastic,
+  calcVWAP,
+  calcVWMA,
+  calcWMA,
+} from './ixjb94-adapter'
 
 /** compute() 的输入：与 ChartCandle 字段一致的最小子集，避免循环依赖 lib/chart-engine.ts。 */
 export type IndicatorInputBar = {
@@ -93,6 +109,117 @@ export const RSI_INDICATOR: IndicatorDefinition = {
   },
 }
 
+export const ATR_INDICATOR: IndicatorDefinition = {
+  id: 'atr',
+  label: 'ATR 平均真实波幅',
+  category: 'volatility',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 14 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 14)
+    return [{
+      id: 'atr',
+      label: `ATR(${period})`,
+      values: calcATR(
+        bars.map((b) => b.high),
+        bars.map((b) => b.low),
+        closesOf(bars),
+        period,
+      ),
+      pane: 'separate',
+    }]
+  },
+}
+
+
+export const ADX_INDICATOR: IndicatorDefinition = {
+  id: 'adx',
+  label: 'ADX 平均趋向指标',
+  category: 'trend',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 14 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 14)
+    return [{ id: 'adx', label: `ADX(${period})`, values: calcADX(bars.map((b) => b.high), bars.map((b) => b.low), period), pane: 'separate' }]
+  },
+}
+
+export const CCI_INDICATOR: IndicatorDefinition = {
+  id: 'cci',
+  label: 'CCI 顺势指标',
+  category: 'momentum',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 20 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 20)
+    return [{ id: 'cci', label: `CCI(${period})`, values: calcCCI(bars.map((b) => b.high), bars.map((b) => b.low), closesOf(bars), period), pane: 'separate' }]
+  },
+}
+
+export const MFI_INDICATOR: IndicatorDefinition = {
+  id: 'mfi',
+  label: 'MFI 资金流量指标',
+  category: 'volume',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 14 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 14)
+    return [{
+      id: 'mfi',
+      label: `MFI(${period})`,
+      values: calcMFI(bars.map((b) => b.high), bars.map((b) => b.low), closesOf(bars), bars.map((b) => b.volume), period),
+      pane: 'separate',
+    }]
+  },
+}
+
+export const OBV_INDICATOR: IndicatorDefinition = {
+  id: 'obv',
+  label: 'OBV 能量潮',
+  category: 'volume',
+  paramsSchema: [],
+  realtimeSafe: true,
+  compute: (bars) => [{ id: 'obv', label: 'OBV', values: calcOBV(closesOf(bars), bars.map((b) => b.volume)), pane: 'separate' }],
+}
+
+export const STOCHASTIC_INDICATOR: IndicatorDefinition = {
+  id: 'stochastic',
+  label: 'Stochastic 随机指标',
+  category: 'momentum',
+  paramsSchema: [
+    { key: 'kPeriod', label: 'K 周期', kind: 'number', default: 14 },
+    { key: 'kSlow', label: 'K 平滑', kind: 'number', default: 3 },
+    { key: 'dPeriod', label: 'D 周期', kind: 'number', default: 3 },
+  ],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const kPeriod = paramNumber(params, 'kPeriod', 14)
+    const kSlow = paramNumber(params, 'kSlow', 3)
+    const dPeriod = paramNumber(params, 'dPeriod', 3)
+    const { k, d } = calcStochastic(bars.map((b) => b.high), bars.map((b) => b.low), closesOf(bars), kPeriod, kSlow, dPeriod)
+    return [
+      { id: 'stochastic-k', label: `%K(${kPeriod},${kSlow})`, values: k, pane: 'separate' },
+      { id: 'stochastic-d', label: `%D(${dPeriod})`, values: d, pane: 'separate' },
+    ]
+  },
+}
+export const ROC_INDICATOR: IndicatorDefinition = {
+  id: 'roc',
+  label: 'ROC 变动率',
+  category: 'momentum',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 12 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 12)
+    return [{
+      id: 'roc',
+      label: `ROC(${period})`,
+      values: calcROC(closesOf(bars), period),
+      pane: 'separate',
+    }]
+  },
+}
+
 export const MACD_INDICATOR: IndicatorDefinition = {
   id: 'macd',
   label: 'MACD',
@@ -137,6 +264,54 @@ export const BOLL_INDICATOR: IndicatorDefinition = {
   },
 }
 
+/** 滚动窗口成交量加权平均价；不同于 kd-feed 提供的会话累计 VWAP。 */
+export const VWAP_INDICATOR: IndicatorDefinition = {
+  id: 'vwap',
+  label: 'VWAP 滚动成交量加权平均价',
+  category: 'volume',
+  paramsSchema: [{ key: 'period', label: '滚动周期', kind: 'number', default: 20 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 20)
+    return [{
+      id: 'vwap',
+      label: `VWAP(${period})`,
+      values: calcVWAP(
+        bars.map((b) => b.high),
+        bars.map((b) => b.low),
+        closesOf(bars),
+        bars.map((b) => b.volume),
+        period,
+      ),
+      pane: 'price',
+    }]
+  },
+}
+
+
+export const VWMA_INDICATOR: IndicatorDefinition = {
+  id: 'vwma',
+  label: 'VWMA 成交量加权移动平均',
+  category: 'volume',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 20 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 20)
+    return [{ id: 'vwma', label: `VWMA(${period})`, values: calcVWMA(closesOf(bars), bars.map((b) => b.volume), period), pane: 'price' }]
+  },
+}
+export const WMA_INDICATOR: IndicatorDefinition = {
+  id: 'wma',
+  label: 'WMA 加权移动平均',
+  category: 'trend',
+  paramsSchema: [{ key: 'period', label: '周期', kind: 'number', default: 20 }],
+  realtimeSafe: true,
+  compute: (bars, params) => {
+    const period = paramNumber(params, 'period', 20)
+    return [{ id: 'wma', label: `WMA(${period})`, values: calcWMA(closesOf(bars), period), pane: 'price' }]
+  },
+}
+
 // CVD 特判：不带 compute()——数值来自 kd-feed 已有聚合（OrderflowSummary.cvd），不重算。
 // 消费方（price-chart.tsx）看到 compute 为 undefined 时，改为订阅 subscribeOrderflowSummary()
 // 拿 cvd 字段直接画线，不调用本文件的任何计算路径。
@@ -155,6 +330,16 @@ export const INDICATOR_CATALOG: IndicatorDefinition[] = [
   RSI_INDICATOR,
   MACD_INDICATOR,
   BOLL_INDICATOR,
+  VWAP_INDICATOR,
+  ATR_INDICATOR,
+  ROC_INDICATOR,
+  ADX_INDICATOR,
+  CCI_INDICATOR,
+  MFI_INDICATOR,
+  OBV_INDICATOR,
+  STOCHASTIC_INDICATOR,
+  VWMA_INDICATOR,
+  WMA_INDICATOR,
   CVD_INDICATOR,
 ]
 

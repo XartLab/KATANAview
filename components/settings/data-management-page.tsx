@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createDataManagementHttpClient,
   type DataAction,
@@ -10,14 +10,15 @@ import {
   type DataSchemaField,
   type DataSchemaTable,
   type EndpointRegistry,
-  type RegisteredEndpoint,
   type PipelineJob,
 } from '@/lib/data-management-client'
 import { dataClearConfirmation, type JsonRecord } from '@/lib/data-management'
 import { Card, ConfirmDialog, Metric, ScheduleEditor, StatusBadge } from './data-management-primitives'
 import { AdvancedOperations } from './data-management-advanced'
 import { EndpointDialog, ExtensionManagementDialog, JobDetailsDialog, PullTypesDialog, RepairDialog } from './data-management-flows'
+import { CapabilityRouting } from './capability-routing'
 import { humanizeKey } from './data-management-formatters'
+import type { DataCapabilityMatrix, DataProviderPreferenceKey, DataProviderPreferences } from '@/lib/data-management'
 
 type LoadState = 'loading' | 'available' | 'partial' | 'unavailable'
 type ActionType = DataAction['type']
@@ -30,6 +31,7 @@ const CARD_DEFINITIONS = [
   ['schedule', '盘前 / 盘后调度'],
   ['storage', '存储统计'],
   ['profile', '数据画像'],
+  ['routing', '能力路由'],
   ['operations', '数据操作'],
   ['advanced', '高级数据操作'],
   ['range', '数据范围与历史'],
@@ -67,7 +69,7 @@ function displayValue(value: unknown, fallback = '—'): string {
   if (typeof value === 'boolean') return value ? '已启用' : '已停用'
   if (typeof value === 'number') return new Intl.NumberFormat('zh-CN').format(value)
   if (typeof value === 'string') return value
-  if (Array.isArray(value)) return value.map((item: unknown) => displayValue(item, '')).filter(Boolean).join('、') || fallback
+  if (Array.isArray(value)) return value.map((item) => displayValue(item, '')).filter(Boolean).join('、') || fallback
   const object = objectValue(value)
   if (object) {
     const hour = typeof object.hour === 'number' ? object.hour : undefined
@@ -145,6 +147,9 @@ export function DataManagementPage() {
   const [endpointUrl, setEndpointUrl] = useState('')
   const [registeredEndpoints, setRegisteredEndpoints] = useState<EndpointRegistry | null>(null)
   const [endpointLoadError, setEndpointLoadError] = useState('')
+  const [capabilityMatrix, setCapabilityMatrix] = useState<DataCapabilityMatrix | null>(null)
+  const [capabilityLoading, setCapabilityLoading] = useState(true)
+  const [capabilityLoadError, setCapabilityLoadError] = useState('')
   const [endpointResult, setEndpointResult] = useState<JsonRecord | null>(null)
   const [extensionToRun, setExtensionToRun] = useState<DataExtensions['items'][number] | null>(null)
   const [extensionList, setExtensionList] = useState<DataExtensions['items']>([])
@@ -156,9 +161,9 @@ export function DataManagementPage() {
   const [endpointOpen, setEndpointOpen] = useState(false)
   const [jobDetail, setJobDetail] = useState<PipelineJob | null>(null)
   const [jobDetailLoading, setJobDetailLoading] = useState(false)
-
+  const [stopConfirmOpen, setStopConfirmOpen] = useState(false)
+  const [stopJobId, setStopJobId] = useState('')
   const loadOverview = useCallback(async (announce = false) => {
-    if (announce) setAnnouncement('正在刷新数据管理状态')
     try {
       const next = await client.getOverview()
       const missing = ['dataStatus', 'intradayStatus', 'jobs', 'preferences', 'capabilities', 'extensions', 'regimeCoverage'].filter(
@@ -188,28 +193,45 @@ export function DataManagementPage() {
     }
   }, [client])
 
+  const loadCapabilityMatrix = useCallback(async () => {
+    setCapabilityLoading(true)
+    try {
+      setCapabilityMatrix(await client.getCapabilityMatrix())
+      setCapabilityLoadError('')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '无法读取能力路由矩阵'
+      setCapabilityLoadError(message)
+    } finally {
+      setCapabilityLoading(false)
+    }
+  }, [client])
+
   useEffect(() => {
-    void Promise.all([loadOverview(), loadEndpoints()])
-  }, [loadEndpoints, loadOverview])
+    queueMicrotask(() => {
+      void Promise.all([loadOverview(), loadEndpoints(), loadCapabilityMatrix()])
+    })
+  }, [loadCapabilityMatrix, loadEndpoints, loadOverview])
 
   useEffect(() => {
     if (!endpointUrl && registeredEndpoints?.endpoints[0]) {
-      setEndpointUrl(registeredEndpoints.endpoints[0].url)
+      queueMicrotask(() => setEndpointUrl(registeredEndpoints.endpoints[0].url))
     }
   }, [endpointUrl, registeredEndpoints])
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(VISIBILITY_KEY)
-      if (stored) {
-        const visible = new Set(JSON.parse(stored) as CardId[])
-        setHiddenCards(new Set(CARD_DEFINITIONS.map(([id]) => id).filter((id) => !visible.has(id))))
+    queueMicrotask(() => {
+      try {
+        const stored = window.localStorage.getItem(VISIBILITY_KEY)
+        if (stored) {
+          const visible = new Set(JSON.parse(stored) as CardId[])
+          setHiddenCards(new Set(CARD_DEFINITIONS.map(([id]) => id).filter((id) => !visible.has(id))))
+        }
+      } catch {
+        setHiddenCards(new Set())
+      } finally {
+        setVisibilityReady(true)
       }
-    } catch {
-      setHiddenCards(new Set())
-    } finally {
-      setVisibilityReady(true)
-    }
+    })
   }, [])
 
   useEffect(() => {
@@ -220,14 +242,16 @@ export function DataManagementPage() {
 
   useEffect(() => {
     if (!overview) return
-    const realtime = pick(overview, 'preferences.realtime_quotes_enabled', 'intradayStatus.realtime_quotes_enabled', 'intradayStatus.enabled')
-    const interval = Number(pick(overview, 'preferences.quote_interval', 'preferences.quote_interval_seconds', 'intradayStatus.poll_interval', 'intradayStatus.interval'))
-    const index = pick(overview, 'preferences.pipeline_pull_index')
-    const etf = pick(overview, 'preferences.pipeline_pull_etf')
-    if (typeof realtime === 'boolean') setRealtimeEnabled(realtime)
-    if (Number.isFinite(interval) && interval >= 0.5 && interval <= 60) setQuoteInterval(interval)
-    if (typeof index === 'boolean') setPullIndex(index)
-    if (typeof etf === 'boolean') setPullEtf(etf)
+    queueMicrotask(() => {
+      const realtime = pick(overview, 'preferences.realtime_quotes_enabled', 'intradayStatus.realtime_quotes_enabled', 'intradayStatus.enabled')
+      const interval = Number(pick(overview, 'preferences.quote_interval', 'preferences.quote_interval_seconds', 'intradayStatus.poll_interval', 'intradayStatus.interval'))
+      const index = pick(overview, 'preferences.pipeline_pull_index')
+      const etf = pick(overview, 'preferences.pipeline_pull_etf')
+      if (typeof realtime === 'boolean') setRealtimeEnabled(realtime)
+      if (Number.isFinite(interval) && interval >= 0.5 && interval <= 60) setQuoteInterval(interval)
+      if (typeof index === 'boolean') setPullIndex(index)
+      if (typeof etf === 'boolean') setPullEtf(etf)
+    })
   }, [overview])
 
 
@@ -251,48 +275,110 @@ export function DataManagementPage() {
     },
     [client, loadOverview],
   )
+  const routeCapability = useCallback(
+    async (field: DataProviderPreferenceKey, provider: string) => {
+      const succeeded = await postAction(
+        { type: 'setDataProviders', providers: { [field]: provider } as DataProviderPreferences },
+        `${field} 已切换至 ${provider}`,
+      )
+      if (succeeded) await loadCapabilityMatrix()
+    },
+    [loadCapabilityMatrix, postAction],
+  )
 
   const extensions = extensionList
   const history = overview?.jobs?.jobs ?? []
-  const storagePairs = useMemo(() => compactPairs(pick(overview, 'dataStatus.storage', 'dataStatus.statistics', 'dataStatus.stats') ?? overview?.dataStatus, 10), [overview])
-  const profilePairs = useMemo(() => compactPairs(pick(overview, 'dataStatus.profile', 'dataStatus.coverage', 'dataStatus.datasets') ?? overview?.capabilities, 14), [overview])
+  const activeJobId = overview?.jobs?.active_id ?? null
+  const activeJob = useMemo(
+    () => history.find((job) => job.id === activeJobId) ?? null,
+    [activeJobId, history],
+  )
+  const canCancelActiveJob = Boolean(
+    activeJobId &&
+      activeJob !== null &&
+      typeof activeJob.status === 'string' &&
+      ['running', 'pending', 'queued'].includes(activeJob.status),
+  )
+  const dataStatus = overview?.dataStatus
+  const intradayStatus = overview?.intradayStatus
+  const preferences = overview?.preferences
+  const regimeCoverage = overview?.regimeCoverage
+  const capabilities = overview?.capabilities
+  const earliest = String(
+    pick(
+      dataStatus,
+      'daily.earliest_date',
+      'enriched.earliest_date',
+      'index_daily.earliest_date',
+      'etf_daily.earliest_date',
+      'regimeCoverage.earliest_date',
+      'regimeCoverage.earliest',
+      'checked_at',
+    ) || pick(regimeCoverage, 'earliest_date') || ''
+  ) as string
+  const latest = String(
+    pick(
+      dataStatus,
+      'daily.latest_date',
+      'enriched.latest_date',
+      'index_daily.latest_date',
+      'etf_daily.latest_date',
+      'regimeCoverage.latest_date',
+      'regimeCoverage.latest',
+    ) || pick(regimeCoverage, 'latest_date') ||
+      '',
+  )
+  const effectiveState = loadState
+  const providerState = displayValue(pick(preferences, 'daily_data_provider', 'data_provider', 'provider'), '未报告')
+  const permissionState = (() => {
+    const permission = pick(preferences, 'permission_enabled')
+    if (typeof permission === 'boolean') return permission ? '已授权' : '未授权'
+    const intradayEnabled = pick(intradayStatus, 'enabled', 'running')
+    if (typeof intradayEnabled === 'boolean') return intradayEnabled ? '实时通道可用' : '实时通道关闭'
+    return '未报告'
+  })()
+  const freshnessState = formatTimestamp(pick(dataStatus, 'checked_at', 'last_update', 'updated_at'))
+  const provenanceState = displayValue(capabilities?.label ?? pick(preferences, 'provenance'), '未报告')
+  const realtimeAllowed = pick(intradayStatus, 'realtime_allowed')
+  const realtimeStatus = (() => {
+    if (pick(intradayStatus, 'running') === true) return 'running'
+    if (pick(intradayStatus, 'final_sync_done') === true) return 'available'
+    if (pick(intradayStatus, 'enabled') === false) return 'disabled'
+    if (pick(intradayStatus, 'paused') === true) return 'paused'
+    return 'partial'
+  })()
+  const allWarnings = useMemo(
+    () => [
+      ...(overview?.warnings ?? []),
+      ...(endpointLoadError ? [`端点加载：${endpointLoadError}`] : []),
+      ...(capabilityLoadError ? [`能力路由：${capabilityLoadError}`] : []),
+    ],
+    [capabilityLoadError, endpointLoadError, overview?.warnings],
+  )
+  const instrumentsSchedule = pick(preferences, 'instruments_schedule')
+  const pipelineSchedule = pick(preferences, 'pipeline_schedule')
+  const dbSize = (() => {
+    const direct = pick(dataStatus?.storage, 'total_size_mb', 'database_size', 'db_size')
+    if (typeof direct === 'number' && Number.isFinite(direct)) return direct
+    return undefined
+  })()
+  const recordCount = pick(dataStatus, 'daily.rows', 'instruments.rows', 'minute.rows', 'named')
 
-  const realtimeStatus = displayValue(pick(overview, 'intradayStatus.status', 'intradayStatus.state', 'intradayStatus.connected'), loadState === 'unavailable' ? '不可用' : '未知')
-  const realtimeAllowed = pick(overview, 'preferences.realtime_allowed', 'capabilities.realtime_allowed', 'capabilities.realtime')
-  const pipelineSchedule = pick(overview, 'preferences.pipeline_schedule')
-  const instrumentsSchedule = pick(overview, 'preferences.instruments_schedule')
-  const earliest = displayValue(pick(overview, 'dataStatus.range.earliest', 'dataStatus.earliest', 'dataStatus.start_date', 'dataStatus.min_date'))
-  const latest = displayValue(pick(overview, 'dataStatus.range.latest', 'dataStatus.latest', 'dataStatus.end_date', 'dataStatus.max_date'))
-  const dbSize = pick(overview, 'dataStatus.storage.bytes', 'dataStatus.storage.database_bytes', 'dataStatus.database_size_bytes', 'dataStatus.db_size_bytes')
-  const recordCount = pick(overview, 'dataStatus.storage.rows', 'dataStatus.total_rows', 'dataStatus.row_count', 'dataStatus.records')
-  const providerState = displayValue(
-    pick(overview, 'dataStatus.provider', 'dataStatus.data_provider', 'preferences.provider', 'capabilities.provider'),
-    '未报告',
+  const profilePairs = useMemo(() => compactPairs(overview?.regimeCoverage ?? overview?.dataStatus ?? overview?.capabilities, 12), [overview])
+  const selectedEndpoint = useMemo(
+    () => registeredEndpoints?.endpoints.find((endpoint) => endpoint.url === endpointUrl),
+    [endpointUrl, registeredEndpoints],
   )
-  const permissionState = displayValue(
-    pick(overview, 'capabilities.permission', 'capabilities.permission_status', 'preferences.permission', 'intradayStatus.permission'),
-    '未报告',
-  )
-  const freshnessState = displayValue(
-    pick(overview, 'dataStatus.freshness', 'dataStatus.freshness_status', 'intradayStatus.freshness', 'intradayStatus.freshness_status'),
-    latest === '—' ? '未报告' : `最新 ${latest}`,
-  )
-  const provenanceState = displayValue(
-    pick(overview, 'dataStatus.provenance', 'dataStatus.source', 'dataStatus.origin', 'capabilities.provenance'),
-    '未报告',
-  )
-  const effectiveState: LoadState = loadState === 'available' && endpointLoadError ? 'partial' : loadState
-  const allWarnings = [...(overview?.warnings ?? []), ...(endpointLoadError ? [`端点登记表：${endpointLoadError}`] : [])]
-  const selectedEndpoint = registeredEndpoints?.endpoints.find((endpoint: RegisteredEndpoint) => endpoint.url === endpointUrl)
-
-  function setCardVisible(id: CardId, visible: boolean) {
-    setHiddenCards((current: Set<CardId>) => {
+  const setCardVisible = useCallback((id: CardId, visible: boolean) => {
+    setHiddenCards((current) => {
       const next = new Set(current)
       if (visible) next.delete(id)
       else next.add(id)
       return next
     })
-  }
+  }, [])
+  const storagePairs = useMemo(() => compactPairs(pick(overview, 'dataStatus.storage', 'dataStatus.statistics', 'dataStatus.stats') ?? overview?.dataStatus, 10), [overview])
+
 
   function hideCard(id: string) {
     const definition = CARD_DEFINITIONS.find(([cardId]) => cardId === id)
@@ -304,7 +390,7 @@ export function DataManagementPage() {
 
   async function submitEndpoint(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await postAction({ type: 'testEndpoint', url: endpointUrl }, '端点测速完成', (payload: JsonRecord) => {
+    await postAction({ type: 'testEndpoint', url: endpointUrl }, '端点测速完成', (payload) => {
       setEndpointResult(payload)
     })
   }
@@ -380,7 +466,7 @@ export function DataManagementPage() {
         <div className="dm-header-meta" aria-label="数据服务元信息">
           <span>API {overview?.version ?? '—'}</span>
           <span>获取 {formatTimestamp(overview?.fetchedAt)}</span>
-          <button className="dm-button dm-button--quiet" type="button" onClick={() => void Promise.all([loadOverview(true), loadEndpoints()])} disabled={loadState === 'loading'}>
+          <button className="dm-button dm-button--quiet" type="button" onClick={() => void Promise.all([loadOverview(true), loadEndpoints(), loadCapabilityMatrix()])} disabled={loadState === 'loading'}>
             刷新状态
           </button>
         </div>
@@ -388,6 +474,19 @@ export function DataManagementPage() {
       <nav className="dm-toolbar" aria-label="数据操作">
         <button className="dm-toolbar-button dm-toolbar-button--primary" type="button" disabled={activeAction === 'sync' || loadState === 'unavailable'} onClick={() => void postAction({ type: 'sync' }, '数据同步已提交')}>
           立即同步
+        </button>
+        <button
+          className="dm-toolbar-button"
+          type="button"
+          disabled={loadState === 'unavailable' || !canCancelActiveJob || activeAction === 'cancelPipelineJob'}
+          onClick={() => {
+            if (activeJobId) {
+              setStopJobId(activeJobId)
+              setStopConfirmOpen(true)
+            }
+          }}
+        >
+          停止同步
         </button>
         <button className="dm-toolbar-button" type="button" disabled={loadState === 'unavailable'} onClick={() => setPullTypesOpen(true)}>数据范围</button>
         <button className="dm-toolbar-button" type="button" disabled={loadState === 'unavailable'} onClick={() => setRepairOpen(true)}>修正数据</button>
@@ -410,7 +509,7 @@ export function DataManagementPage() {
         <div className="dm-visibility-options">
           {CARD_DEFINITIONS.map(([id, label]) => (
             <label key={id} className="dm-check">
-              <input type="checkbox" checked={!hiddenCards.has(id)} onChange={(event: ChangeEvent<HTMLInputElement>) => setCardVisible(id, event.currentTarget.checked)} />
+              <input type="checkbox" checked={!hiddenCards.has(id)} onChange={(event) => setCardVisible(id, event.currentTarget.checked)} />
               <span>{label}</span>
             </label>
           ))}
@@ -475,7 +574,7 @@ export function DataManagementPage() {
                   role="switch"
                   checked={realtimeEnabled}
                   disabled={activeAction === 'setRealtime' || realtimeAllowed === false || loadState === 'unavailable'}
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                  onChange={(event) => {
                     const enabled = event.currentTarget.checked
                     setRealtimeEnabled(enabled)
                     void postAction({ type: 'setRealtime', enabled }, enabled ? '已启用实时行情' : '已停用实时行情')
@@ -486,7 +585,7 @@ export function DataManagementPage() {
             </label>
             <form
               className="dm-inline-form"
-              onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              onSubmit={(event) => {
                 event.preventDefault()
                 void postAction({ type: 'setQuoteInterval', interval: quoteInterval }, `轮询间隔已设为 ${quoteInterval} 秒`)
               }}
@@ -500,7 +599,7 @@ export function DataManagementPage() {
                     max="60"
                     step="0.5"
                     value={quoteInterval}
-                    onChange={(event: ChangeEvent<HTMLInputElement>) => setQuoteInterval(event.currentTarget.valueAsNumber)}
+                    onChange={(event) => setQuoteInterval(event.currentTarget.valueAsNumber)}
                     disabled={loadState === 'unavailable'}
                   />
                   <span>秒</span>
@@ -535,7 +634,7 @@ export function DataManagementPage() {
           />
           <form
             className="dm-pull-types"
-            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            onSubmit={(event) => {
               event.preventDefault()
               void postAction({ type: 'setPullTypes', aShare: true, index: pullIndex, etf: pullEtf }, '数据范围偏好已保存')
             }}
@@ -543,8 +642,8 @@ export function DataManagementPage() {
             <span className="dm-field-copy"><strong>流水线拉取范围</strong><span>A 股基础数据始终开启</span></span>
             <div className="dm-pull-options">
               <label className="dm-check"><input type="checkbox" checked readOnly disabled /><span>A 股</span></label>
-              <label className="dm-check"><input type="checkbox" checked={pullIndex} onChange={(event: ChangeEvent<HTMLInputElement>) => setPullIndex(event.currentTarget.checked)} /><span>指数</span></label>
-              <label className="dm-check"><input type="checkbox" checked={pullEtf} onChange={(event: ChangeEvent<HTMLInputElement>) => setPullEtf(event.currentTarget.checked)} /><span>ETF</span></label>
+              <label className="dm-check"><input type="checkbox" checked={pullIndex} onChange={(event) => setPullIndex(event.currentTarget.checked)} /><span>指数</span></label>
+              <label className="dm-check"><input type="checkbox" checked={pullEtf} onChange={(event) => setPullEtf(event.currentTarget.checked)} /><span>ETF</span></label>
               <button className="dm-button dm-button--quiet" type="submit" disabled={activeAction === 'setPullTypes' || loadState === 'unavailable'}>保存</button>
             </div>
           </form>
@@ -571,6 +670,17 @@ export function DataManagementPage() {
           )}
         </Card>
 
+        <Card id="routing" title="能力路由" eyebrow="CAPABILITY MATRIX" hidden={hiddenCards.has('routing')} onHide={hideCard}>
+          <CapabilityRouting
+            matrix={capabilityMatrix}
+            loading={capabilityLoading}
+            error={capabilityLoadError}
+            pending={activeAction === 'setDataProviders'}
+            onRetry={() => void loadCapabilityMatrix()}
+            onRoute={routeCapability}
+          />
+        </Card>
+
         <Card id="operations" title="数据操作" eyebrow="RUN NOW" hidden={hiddenCards.has('operations')} onHide={hideCard}>
           <div className="dm-action-list">
             <div className="dm-action-row">
@@ -578,12 +688,30 @@ export function DataManagementPage() {
               <button className="dm-button dm-button--primary" type="button" disabled={activeAction === 'sync' || loadState === 'unavailable'} onClick={() => void postAction({ type: 'sync' }, '数据同步已提交')}>{activeAction === 'sync' ? '提交中…' : '立即同步'}</button>
             </div>
             <div className="dm-action-row">
+              <div className="dm-field-copy">
+                <strong>停止同步</strong>
+                <span>任务运行中时可提交停止信号，任务会尽快退出并保留已写入数据。</span>
+              </div>
+              <button
+                className="dm-button dm-button--quiet"
+                type="button"
+                disabled={loadState === 'unavailable' || !canCancelActiveJob || activeAction === 'cancelPipelineJob'}
+                onClick={() => {
+                  if (activeJobId) {
+                    setStopJobId(activeJobId)
+                    setStopConfirmOpen(true)
+                  }
+                }}
+              >
+                {activeAction === 'cancelPipelineJob' ? '提交中…' : '停止同步'}
+              </button>
+            </div>
+            <div className="dm-action-row">
               <div className="dm-field-copy"><strong>Enriched 重算</strong><span>从现有基础数据重新生成增强字段，不清除原始数据。</span></div>
               <button className="dm-button dm-button--quiet" type="button" disabled={activeAction === 'rebuildEnriched' || loadState === 'unavailable'} onClick={() => void postAction({ type: 'rebuildEnriched' }, 'Enriched 重算已提交')}>{activeAction === 'rebuildEnriched' ? '提交中…' : '开始重算'}</button>
             </div>
           </div>
         </Card>
-
         <Card id="advanced" title="高级数据操作" eyebrow="ADVANCED" hidden={hiddenCards.has('advanced')} onHide={hideCard}>
           <AdvancedOperations
             preferences={overview?.preferences ?? null}
@@ -600,14 +728,14 @@ export function DataManagementPage() {
           </dl>
           <form
             className="dm-range-form"
-            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            onSubmit={(event) => {
               event.preventDefault()
               void postAction({ type: 'extendHistory', value: extendValue, unit: extendUnit }, `历史扩展 ${extendValue} ${extendUnit === 'month' ? '个月' : '年'}已提交`)
             }}
           >
             <div className="dm-field-copy"><strong>历史扩展</strong><span>在现有最早日期之前补齐更长区间。</span></div>
-            <label><span>数量</span><input type="number" min="1" max={extendUnit === 'year' ? 10 : 36} value={extendValue} onChange={(event: ChangeEvent<HTMLInputElement>) => setExtendValue(event.currentTarget.valueAsNumber)} /></label>
-            <label><span>单位</span><select value={extendUnit} onChange={(event: ChangeEvent<HTMLSelectElement>) => setExtendUnit(event.currentTarget.value as 'month' | 'year')}><option value="month">月</option><option value="year">年</option></select></label>
+            <label><span>数量</span><input type="number" min="1" max={extendUnit === 'year' ? 10 : 36} value={extendValue} onChange={(event) => setExtendValue(event.currentTarget.valueAsNumber)} /></label>
+            <label><span>单位</span><select value={extendUnit} onChange={(event) => setExtendUnit(event.currentTarget.value as 'month' | 'year')}><option value="month">月</option><option value="year">年</option></select></label>
             <button className="dm-button dm-button--quiet" type="submit" disabled={activeAction === 'extendHistory' || loadState === 'unavailable'}>扩展历史</button>
           </form>
         </Card>
@@ -618,8 +746,8 @@ export function DataManagementPage() {
               <form className="dm-endpoint-form" onSubmit={submitEndpoint}>
                 <label>
                   <span>已登记 HTTPS 端点</span>
-                  <select value={endpointUrl} onChange={(event: ChangeEvent<HTMLSelectElement>) => setEndpointUrl(event.currentTarget.value)} required>
-                    {registeredEndpoints.endpoints.map((endpoint: RegisteredEndpoint) => (
+                  <select value={endpointUrl} onChange={(event) => setEndpointUrl(event.currentTarget.value)} required>
+                    {registeredEndpoints.endpoints.map((endpoint) => (
                       <option key={endpoint.id} value={endpoint.url}>{endpoint.label} · {endpoint.region}</option>
                     ))}
                   </select>
@@ -653,7 +781,7 @@ export function DataManagementPage() {
               <table className="dm-table">
                 <thead><tr><th scope="col">扩展</th><th scope="col">状态</th><th scope="col">最近更新</th><th scope="col">操作</th></tr></thead>
                 <tbody>
-                  {extensions.map((extension: DataExtensions['items'][number]) => (
+                  {extensions.map((extension) => (
                     <tr key={extension.id}>
                       <th scope="row"><strong>{extension.label}</strong><span>{extension.description ?? '已登记的扩展数据源'}</span><code>{extension.id}</code></th>
                       <td><StatusBadge value={extension.pull?.last_status ?? 'registered'} /></td>
@@ -675,7 +803,7 @@ export function DataManagementPage() {
               <table className="dm-table">
                 <thead><tr><th scope="col">操作</th><th scope="col">状态</th><th scope="col">时间</th><th scope="col">说明</th></tr></thead>
                 <tbody>
-                  {history.map((item: PipelineJob) => (
+                  {history.map((item) => (
                     <tr key={item.id}>
                       <th scope="row"><button className="dm-table-row-button" type="button" onClick={() => void openJobDetails(item.id)}><strong>{item.stage ?? '数据同步'}</strong><code>{item.id}</code></button></th>
                       <td><StatusBadge value={item.status} /></td>
@@ -711,7 +839,7 @@ export function DataManagementPage() {
           onSave={(index, etf) => {
             setPullIndex(index)
             setPullEtf(etf)
-            void postAction({ type: 'setPullTypes', aShare: true, index, etf }, '数据范围偏好已保存').then((ok: boolean) => {
+            void postAction({ type: 'setPullTypes', aShare: true, index, etf }, '数据范围偏好已保存').then((ok) => {
               if (ok) setPullTypesOpen(false)
             })
           }}
@@ -722,7 +850,7 @@ export function DataManagementPage() {
           latest={latest}
           pending={activeAction === 'repairDaily'}
           onCancel={() => setRepairOpen(false)}
-          onSave={(startDate: string) => void postAction({ type: 'repairDaily', startDate }, `从 ${startDate} 开始的数据修正已提交`).then((ok: boolean) => { if (ok) setRepairOpen(false) })}
+          onSave={(startDate) => void postAction({ type: 'repairDaily', startDate }, `从 ${startDate} 开始的数据修正已提交`).then((ok) => { if (ok) setRepairOpen(false) })}
         />
       ) : null}
       {extensionOpen ? (
@@ -739,11 +867,11 @@ export function DataManagementPage() {
           selectedUrl={endpointUrl}
           pending={activeAction === 'testEndpoint' || activeAction === 'switchEndpoint'}
           onCancel={() => setEndpointOpen(false)}
-          onTest={(url: string) => {
+          onTest={(url) => {
             setEndpointUrl(url)
-            void postAction({ type: 'testEndpoint', url }, '端点测速完成', (payload: JsonRecord) => setEndpointResult(payload))
+            void postAction({ type: 'testEndpoint', url }, '端点测速完成', (payload) => setEndpointResult(payload))
           }}
-          onSwitch={(url: string) => {
+          onSwitch={(url) => {
             setEndpointUrl(url)
             void postAction({ type: 'switchEndpoint', url }, '数据端点已切换')
           }}
@@ -751,6 +879,36 @@ export function DataManagementPage() {
       ) : null}
       {jobDetail || jobDetailLoading ? <JobDetailsDialog job={jobDetail} loading={jobDetailLoading} onClose={() => { setJobDetail(null); setJobDetailLoading(false) }} /> : null}
 
+      {stopConfirmOpen ? (
+        <ConfirmDialog
+          title="确认停止当前同步？"
+          description={`将向上游提交“停止”信号，任务会尽快退出并保留已写入数据。`}
+          confirmLabel="停止同步"
+          confirmDanger
+          pending={activeAction === 'cancelPipelineJob'}
+          onCancel={() => {
+            setStopConfirmOpen(false)
+            setStopJobId('')
+            setAnnouncement('已取消停止同步')
+          }}
+          onConfirm={() => {
+            const targetJobId = stopJobId
+            if (!targetJobId) {
+              setStopConfirmOpen(false)
+              setAnnouncement('未找到可停止的任务')
+              return Promise.resolve()
+            }
+            return postAction({ type: 'cancelPipelineJob', id: targetJobId }, '数据同步停止已提交').then((succeeded) => {
+              if (succeeded) {
+                setStopConfirmOpen(false)
+                setStopJobId('')
+              }
+            })
+          }}
+        >
+          <p className="dm-dialog-note">这是协作式停止，不会清除已完成的数据；若需完整覆盖结果可在停止后重新触发“立即同步”。</p>
+        </ConfirmDialog>
+      ) : null}
       {extensionToRun ? (
         <ConfirmDialog
           title={`手动拉取 ${extensionToRun.label}`}
@@ -779,7 +937,7 @@ export function DataManagementPage() {
             setAnnouncement('已取消清除数据')
           }}
           onConfirm={() => {
-            void postAction({ type: 'clearData', confirmation: clearPhrase }, '本地市场数据已清除').then((succeeded: boolean) => {
+            void postAction({ type: 'clearData', confirmation: clearPhrase }, '本地市场数据已清除').then((succeeded) => {
               if (succeeded) {
                 setClearArmed(false)
                 setClearPhrase('')
@@ -799,7 +957,7 @@ export function DataManagementPage() {
             <input
               data-autofocus
               value={clearPhrase}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setClearPhrase(event.currentTarget.value)}
+              onChange={(event) => setClearPhrase(event.currentTarget.value)}
               autoComplete="off"
               spellCheck={false}
               aria-label="清除数据确认短语"

@@ -92,7 +92,11 @@ pnpm build
 
 订单流和交互改动还必须通过 `docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md`，提供 fixture/PAPER 边界、视觉证据和长时间运行数字。
 
-产品级 change 还必须重新生成 Productization Readiness Advisory。只有 release-blocking finding 已清零或由明确权威接受，跨 Agent receipt 与实际 commit 对得上，才可进入归档。
+实现 Agent 报告完成后，coordinator 必须启动一次独立的 post-execute verification（EVL）。验证 Agent 使用新上下文，按对应 OpenSpec change / 计划中列出的**全部**命令重新执行，不得把实现 Agent 的自报结果当作证据；至少包含 `pnpm exec tsc --noEmit`、相关定向测试、`pnpm test` 和 `pnpm build`。涉及订单流、交互、渲染或长时间运行时，还必须执行对应的浏览器、视觉或 soak gate。
+
+每一轮 EVL 都要在关联 `.scratch/<effort>/issues/<NN>-<slug>.md` 的 `## Comments` 中追加 receipt：轮次、实际命令、通过/失败、关键输出、未覆盖 gate、剩余风险和下一步。若没有对应 issue 文件，则追加到该 effort 的现有 `map.md` 并链接 OpenSpec change；不得把聊天或外部看板作为证据权威。验证失败时，只修复已确认的失败项并重新执行完整 gate 集，最多 5 轮；达到上限、出现回归或证据不足时保持未完成并升级人工，不得缩短、跳过或伪造 gate。
+
+产品级 change 还必须重新生成 Productization Readiness Advisory。只有 release-blocking finding 已清零或由明确权威接受，跨 Agent receipt 与实际 commit 对得上，且独立 EVL receipt 明确所有必需 gate 已通过，才可进入归档。
 
 ## Stage 7 — Close and archive
 

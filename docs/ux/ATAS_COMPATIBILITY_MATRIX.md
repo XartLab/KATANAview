@@ -77,6 +77,19 @@
 | Layout 内的 Layer / Universal 层 | ⬜ | 未实现（当前工作区模型无"层内再分层"概念） |
 | Chart/SmartDOM Templates（单模块设置存取） | 🏗️ | `DomPreset`/`FootprintPreset`/`HeatmapPreset`/`TapePreset` 已定义子预设，独立 Load/Save UI 未实现 |
 
+## Event-driven News Analysis（PokieTicker）
+
+| 能力 | 状态 | 备注 |
+|---|---|---|
+| K 线新闻事件 marker | 🏗️ | `lib/news-analysis.ts` 生成 `candleIndex`；`/api/news-analysis` 支持 `1D/5D/1M/1Y`，当前为 fixture 索引映射，不是新闻发布时间对齐 |
+| 新闻影响分类 / 多空 | 🏗️ | `impact.direction` 为确定性标题关键词规则；`bullish` / `bearish` / `neutral`，不是 ML 或交易信号 |
+| 区间涨跌解释 | 🏗️ | `rangeExplanation` 提供区间变化与最多三个 fixture 驱动；不替代人工复核 |
+| 相似历史事件 | 🏗️ | `similarEvents` 仅来自 `INITIAL_NEWS` 的确定性候选摘要，尚无真实历史事件库 |
+| 新闻 + 技术指标预测 | 🏗️ | `forecast` 组合 fixture 情绪与 candle momentum，method 标明 deterministic / not ML；只能作为 hypothesis/review |
+| 数据来源徽章与 provenance | ✅ | 响应带 `provenance.sourceMode = FIXTURE PLAYBACK`、provider、evidenceId；界面不得标作实时/真实新闻 |
+
+交互规则：marker 只读、点击后展示 headline/source/time/category 与 impact rationale；forecast 必须显示“FIXTURE PLAYBACK / 非 ML 假设”徽章，不得提供下单或修改交易锁入口。真实 provider、事件时间对齐、许可 entitlement、历史索引、回测与实时推送需另立 change；不得借本能力改变下方 Trading / Simulation / Replay 的交易语义。
+
 ## Trading / Simulation / Replay
 
 | 成熟产品能力 | 状态 | 备注 |

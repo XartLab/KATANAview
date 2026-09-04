@@ -1,0 +1,53 @@
+id: orderflow-advanced-rendering
+type: enhancement
+status: draft
+created: 2026-09-02
+author: claude
+
+summary: >
+  将 Flowsurface 和 TapeDelta 的高级订单流算法内化：
+  ClusterKind 4模式聚类、Naked POC、ClusterScaling、6种TapeDelta信号检测、
+  CumulativeDelta指标、TickAggri和DOM ChaseTracker。
+
+references:
+  proposal: proposal.md
+  specs:
+    - specs/orderflow-algorithms/spec.md
+
+sources:
+  flowsurface:
+    path: /tmp/flowsurface
+    license: GPL-3.0
+    read_files:
+      - data/src/chart/kline.rs
+      - data/src/aggr/ticks.rs
+      - data/src/aggr/time.rs
+      - data/src/panel/ladder.rs
+      - src/chart/indicator/kline/cumulative_delta.rs
+  tapedelta:
+    path: /tmp/tapedelta-kline
+    url: https://tapedelta.com
+    read_files:
+      - demo/src/composables/useChart.js
+      - demo/src/indicators/alphaTrend.js
+      - docs/guides/footprint-chart.md
+      - docs/guides/orderbook-heatmap.md
+      - docs/guides/custom-indicators.md
+      - docs/guides/indicators.md
+    signals:
+      - ABS (Absorption)
+      - IMB (Imbalance Stack)
+      - DIV (Delta Divergence)
+      - EXH (Exhaustion)
+      - UA (Unfinished Auction)
+      - HVN (High Volume Node)
+
+fields:
+  commitment_source: AGENTS.md §6; RENDERING_DOCTRINE.md Level 3
+  license_note: >
+    Flowsurface 数据层算法（纯函数，无 GPL UI 依赖）复刻到 katana-data/katana-render。
+    不直接引入 GPL 代码到 katana-app。
+  breaking: false
+
+owners:
+  - lunnynight

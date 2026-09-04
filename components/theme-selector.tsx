@@ -36,8 +36,15 @@ export function ThemeSelector({
 
   useEffect(() => {
     if (value !== undefined) return
-    const c = document.documentElement.classList
-    setInternalCurrent(c.contains('tv') ? 'tv' : c.contains('dark') ? 'dark' : 'light')
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      const c = document.documentElement.classList
+      setInternalCurrent(c.contains('tv') ? 'tv' : c.contains('dark') ? 'dark' : 'light')
+    })
+    return () => {
+      active = false
+    }
   }, [value])
 
   // 同步 md-menu 关闭事件（点击外部 / Esc）

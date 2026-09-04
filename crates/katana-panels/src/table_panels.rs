@@ -1040,6 +1040,69 @@ pub fn shareholding_view(
 ) -> TablePanelView {
     TablePanelView::new(model, theme, window, cx)
 }
+/// Build a complete fixture-backed model for every table lane kind.
+///
+/// The model remains a real table view with explicit fixture provenance; it is
+/// not a placeholder or a primitive-count projection.
+pub fn fixture_table_view_model(
+    kind: TablePanelKind,
+    config: TablePanelConfig,
+    quotes: Vec<QuoteState>,
+) -> TablePanelViewModel {
+    match kind {
+        TablePanelKind::Watchlist => watchlist_view_model(config, quotes),
+        TablePanelKind::Screener => screener_view_model(config, quotes),
+        TablePanelKind::Positions => row_model(
+            kind,
+            config,
+            quote_rows(&quotes, kind),
+            quote_status(&quotes),
+            quote_columns(kind),
+        ),
+        TablePanelKind::OptionChain => row_model(
+            kind,
+            config,
+            quote_rows(&quotes, kind),
+            quote_status(&quotes),
+            quote_columns(kind),
+        ),
+        TablePanelKind::News => news_view_model(config, Vec::new()),
+        TablePanelKind::Financials
+        | TablePanelKind::Fundamentals
+        | TablePanelKind::Shareholding => {
+            let rows: Vec<Vec<String>> = quotes
+                .into_iter()
+                .take(8)
+                .map(|quote| {
+                    vec![
+                        quote.name,
+                        format!("{:.2}", quote.price),
+                        format!("{:.2}%", quote.price - quote.prev_close),
+                    ]
+                })
+                .collect();
+            row_model(
+                kind,
+                config,
+                rows.into_iter()
+                    .map(|values| TableRow { values, symbol: None })
+                    .collect(),
+                DataStatus::fixture(format!("{} fixture", kind.title())),
+                info_columns(kind),
+            )
+        }
+    }
+}
+
+/// Shared GPUI adapter used by all table-backed panel types.
+pub fn table_panel_view(
+    model: TablePanelViewModel,
+    theme: ThemeTokens,
+    window: &mut Window,
+    cx: &mut Context<TablePanelView>,
+) -> TablePanelView {
+    TablePanelView::new(model, theme, window, cx)
+}
 
 #[cfg(test)]
 mod tests {

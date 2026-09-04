@@ -8,7 +8,8 @@
 // issue #10 再补丁式追加 DEBUG/OFDEBUG（OrderflowDebugPanel，P0.5 §7 Debug Telemetry，
 // 新 PanelType 'orderflowdebug'）
 // ——不整体从当前代码派生，保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { ReactElement } from 'react'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import {
   COMMAND_PANELS,
@@ -18,7 +19,7 @@ import {
   type PanelContext,
   type PanelType,
 } from './panel-registry'
-type PanelElement = { props: { executionGateway?: unknown } }
+import { panelSourceLabel } from '@/lib/panel-spec'
 
 // 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference），
 // + issue #16 追加的 POS/ORDERS（PositionsOrders 面板新增命令别名）
@@ -36,6 +37,8 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   FOOT: 'footprint',
   FLOW: 'footprint',
   NEWS: 'news',
+  POKIE: 'pokieticker',
+  WHY: 'pokieticker',
   SCR: 'screener',
   OPT: 'options',
   OMON: 'options',
@@ -82,18 +85,32 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   HOTKEYS: 'hotkeys',
   DEBUG: 'orderflowdebug',
   OFDEBUG: 'orderflowdebug',
+  CONCEPTS: 'concepts',
+  CONCEPT: 'concepts',
+  CPT: 'concepts',
+  MKTOV: 'marketoverview',
+  IDX: 'indexstrip',
+  SCAN: 'marketscan',
+  TPO: 'tpo',
+  TICKSTREAM: 'tickstream',
+  DEPTHPROFILE: 'depthprofile',
+  DP: 'depthprofile',
+  LIQHEAT: 'liquidation',
+  LHEAT: 'liquidation',
 }
-
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
+// Phase 4.2 追加 'tpo'（TPO profile 面板，命令 TPO）
+// Phase 2.2/2.3/3.1 追加 'tickstream' / 'depthprofile' / 'liquidation'
 const GOLDEN_PANEL_TYPES: PanelType[] = [
-  'watchlist', 'chart', 'orderbook', 'tape', 'footprint', 'liquidity', 'news',
+  'watchlist', 'chart', 'orderbook', 'tape', 'tickstream', 'depthprofile', 'footprint', 'liquidity', 'news', 'pokieticker',
   'screener', 'options', 'ai', 'prediction', 'order', 'alerts', 'heatmap',
   'tvterminal', 'backtest', 'viz', 'financials', 'fundmetrics', 'shareholding',
-  'dividends', 'sentiment', 'events', 'rotation', 'optanalytics', 'portanalytics',
+  'dividends', 'sentiment', 'events', 'rotation', 'concepts', 'optanalytics', 'portanalytics',
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
-  'ticket', 'hotkeys', 'orderflowdebug',
+  'ticket', 'hotkeys', 'orderflowdebug', 'marketoverview', 'indexstrip', 'marketscan',
+  'tpo', 'liquidation',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -101,13 +118,14 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
 // issue #10 新增 orderflowdebug：全局调试面板，同类语义只需一个实例。
 const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
-  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'portanalytics',
+  'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
+  'marketoverview', 'indexstrip', 'marketscan',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 42 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(42)
+  it('has exactly 51 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(51)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
@@ -119,10 +137,19 @@ describe('panel-registry completeness', () => {
       expect(spec.meta.minW, `${spec.type}.meta.minW`).toBeGreaterThan(0)
       expect(spec.meta.minH, `${spec.type}.meta.minH`).toBeGreaterThan(0)
       expect(spec.meta.lane, `${spec.type}.meta.lane`).toBeDefined()
-      expect(['HOT', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
-      expect(['kd-feed', 'query', 'worker-job', 'local']).toContain(spec.meta.lane.transport)
-      expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE']).toContain(spec.meta.lane.mode)
+      expect(['HOT', 'WARM', 'SLOW', 'HYBRID', 'AUDIT']).toContain(spec.meta.lane.tier)
+      expect(['kd-feed', 'amarket', 'query', 'worker-job', 'local', 'market-data']).toContain(spec.meta.lane.transport)
+      expect(['FIXTURE', 'LIVE', 'PARTIAL', 'STALE', 'SNAPSHOT']).toContain(spec.meta.lane.mode)
+      if (['vbtstats', 'vbtsweep', 'vbtmonthly', 'vbtmaemfe'].includes(spec.type)) {
+        expect(spec.meta.lane.mode, `${spec.type} fixture fallback must not claim LIVE`).toBe('FIXTURE')
+      }
     }
+  })
+  it('renders fixture lane provenance as SYNTHETIC FIXTURE instead of LIVE', () => {
+    expect(panelSourceLabel('FIXTURE')).toBe('SYNTHETIC FIXTURE')
+    expect(panelSourceLabel('FIXTURE')).not.toBe('LIVE')
+    expect(panelSourceLabel('LIVE')).toBe('LIVE')
+    expect(panelSourceLabel('PARTIAL')).toBe('PARTIAL')
   })
 
   // issue #19 给 'chart' 面板加了非空 settings（指标目录抽屉的存在信号，见 price-chart.tsx
@@ -141,6 +168,9 @@ describe('panel-registry completeness', () => {
     'orderbook',
     'liquidity',
     'orderflowchart',
+    'tpo',
+    'depthprofile',
+    'liquidation',
   ])
 
   it('every spec has a component, commands array, and empty settings except issue #19/#13/#14/#8 pilot panels', () => {
@@ -227,9 +257,128 @@ describe('panel-registry completeness', () => {
         { id: `${type}-1`, type, containerId: 'container-1', group: null, config: {} },
         ctx,
         () => undefined,
-      ) as PanelElement
+      ) as ReactElement<{ executionGateway?: unknown }>
 
       expect(element.props.executionGateway, type).toBe(executionGateway)
+    }
+  })
+
+  it('injects Tape settings with the owning instance id', () => {
+    const onConfigChange = vi.fn()
+    const panel = {
+      id: 'tape-7',
+      type: 'tape',
+      containerId: 'container-1',
+      group: 'A',
+      config: { aggregate: false, showMilliseconds: true },
+    } as const
+    const ctx = {
+      quotes: [{ symbol: 'AAPL', price: 100 }],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: 'AAPL' },
+      onSelect: () => undefined,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    const element = renderPanel(panel, ctx, () => undefined, onConfigChange) as ReactElement<{
+      config?: Record<string, unknown>
+      onConfigChange?: (config: Record<string, unknown>) => void
+    }>
+
+    expect(element.props.config).toEqual(panel.config)
+    element.props.onConfigChange?.({ aggregate: true })
+    expect(onConfigChange).toHaveBeenCalledWith(panel.id, { aggregate: true })
+  })
+
+  it('injects the global selection callback into the concepts panel', () => {
+    const executionGateway = createExecutionGateway()
+    const onSelect = () => undefined
+    const ctx = {
+      quotes: [],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: {},
+      onSelect,
+      executionGateway,
+    } as unknown as PanelContext
+
+    const element = renderPanel(
+      { id: 'concepts-1', type: 'concepts', containerId: 'container-1', group: null, config: {} },
+      ctx,
+      () => undefined,
+    ) as ReactElement<{ onSelect?: (symbol: string) => void }>
+
+    expect(element.props.onSelect).toBe(onSelect)
+  })
+  it('keeps every migrated page family backed by a concrete registered panel', () => {
+    const pageFamilies = {
+      portfolio: ['portanalytics', 'financials', 'fundmetrics', 'shareholding', 'dividends'],
+      derivatives: ['options', 'optanalytics', 'orderbook', 'footprint'],
+      crossAsset: ['fx', 'chart', 'orderbook', 'tape', 'footprint'],
+      research: ['screener', 'rotation', 'heatmap', 'news'],
+      quantRisk: ['backtest', 'vbtstats', 'vbtsweep', 'stresstest', 'evidence'],
+    } as const
+    const registered = new Set(PANEL_SPECS.map((spec) => spec.type))
+
+    for (const [family, types] of Object.entries(pageFamilies)) {
+      expect(types.every((type) => registered.has(type)), family).toBe(true)
+    }
+  })
+  it('routes ETF and derivatives detail panels through the selected quote context', () => {
+    const executionGateway = createExecutionGateway()
+    const quote = {
+      symbol: 'SPY',
+      name: '标普500 ETF',
+      market: 'AMEX',
+      price: 562.18,
+      prevClose: 558.92,
+      open: 560.2,
+      high: 563.1,
+      low: 559.4,
+      volume: 35_240_000,
+      universe: 'etf',
+    } as const
+    const ctx = {
+      quotes: [quote],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: quote.symbol },
+      onSelect: () => undefined,
+      executionGateway,
+    } as unknown as PanelContext
+
+    for (const type of ['financials', 'fundmetrics', 'shareholding', 'dividends', 'options', 'optanalytics'] as const) {
+      const element = renderPanel(
+        { id: `${type}-spy`, type, containerId: 'container-1', group: 'A', config: {} },
+        ctx,
+        () => undefined,
+      ) as ReactElement<{ quote?: { symbol?: string } }>
+      expect(element.props.quote?.symbol, type).toBe('SPY')
+    }
+  })
+  it('wires research selection actions back to the active group', () => {
+    const onSelect = vi.fn()
+    const ctx = {
+      quotes: [],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: {},
+      onSelect,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    for (const type of ['heatmap', 'rotation'] as const) {
+      const element = renderPanel(
+        { id: `${type}-selection`, type, containerId: 'container-1', group: null, config: {} },
+        ctx,
+        () => undefined,
+      ) as ReactElement<{ onSelect?: (symbol: string) => void }>
+      expect(element.props.onSelect, type).toBe(onSelect)
     }
   })
 })
