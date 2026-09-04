@@ -33,3 +33,6 @@ next-env.d.ts
 !.sentrux/rules.toml
 !.sentrux/baseline.json
 .sentrux/agent-sessions/
+
+# Rust build artifacts (committed by accident in ebd8e16)
+target/
