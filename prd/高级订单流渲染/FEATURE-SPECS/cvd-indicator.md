@@ -1,136 +1,48 @@
-# FEATURE-SPEC：CVD 指标
+# FEATURE-SPEC：CVD 指标（v2 · 复刻 TapeDelta CVD）
 
-## 1. Feature Overview
+> v2 依据：TapeDelta Web App → Indicators → CVD — Cumulative Volume Delta。v1 的"reliable/unreliable 段"来自
+> Flowsurface `CumulativeDelta`，TapeDelta 没有该概念，改为可选附加（默认关）。
 
 | 项目 | 内容 |
 |------|------|
-| Feature | Cumulative Volume Delta（CVD）指标 |
-| User Story | Story 5 |
+| Feature | CVD 独立指标（Indicators → CVD） |
 | Priority | P1 |
-| Owner | lunnynight |
 
 ---
 
-## 2. User Experience
+## 1. 定义
 
-### 2.1 面板定位
+`delta[i] = 主动买量 − 主动卖量`；`CVD[i] = Σ delta[0..i]`。"tells you who is paying — buyers lifting the offer or sellers hitting the bid — independently of the price action."
 
-- CVD 作为独立 sub-pane 显示在 Delta Histogram 下方（可调顺序）
-- 也可作为 **overlay** 叠加在主图上（可配置）
-- 面板高度默认 150px
+## 2. 面板
 
-### 2.2 CVD 计算公式
+- 独立子面板，主图下方，默认高 150px，可拖。
+- 内容：
+  1. 累计曲线，可画成 **Line / Candles / Bars**（三种显示）；颜色随最近 delta 方向（买色 / 卖色）。
+  2. **bar 级 delta 直方图**（叠在面板底部，正买色负卖色）。
+  3. **背离线**（可选）：四种——Regular Bullish（价格更低低点、CVD 更高低点）/ Regular Bearish（价格更高高点、CVD 更低高点）/
+     Hidden Bullish（价格更高低点、CVD 更低低点）/ Hidden Bearish（价格更低高点、CVD 更高高点）。线连接两个转折点，颜色 bull 买色 / bear 卖色，1px dashed。
+- **Source**：Futures / Spot / **Both**（并排两条线 + 一致/分歧标记）。
+- 右轴刻度：自动缩放；零线 1px `#262635`。
+- 悬停 tooltip：`CVD: +550 · Delta: +300 · Bar #42 · 12:35`（Both 模式加 Futures/Spot 两行）。
 
-```
-delta[i] = buy_volume[i] - sell_volume[i]
-CVD[i]   = Σ(delta[0..i])
-```
+## 3. 设置
 
-### 2.3 可靠性标记（Reliable Segment）
+| 键 | 取值 | 默认 |
+|----|------|------|
+| source | futures / spot / both | futures |
+| style | line / candles / bars | line |
+| showDeltaHistogram | bool | on |
+| showDivergence | bool | off |
+| divergenceKinds | regular / hidden | regular |
+| paneHeight | px | 150 |
+| reliableSegments（附加，Flowsurface） | bool | off |
 
-**触发条件**：连续 2+ 个非零 delta bar
+## 4. 与 footprint 的关系
 
-- **Reliable 段**：连续 2+ 个非零 delta 之后的 CVD 部分，用 **实线** 表示
-- **Unreliable 段**：不满足上述条件的部分，用 **虚线** 或 **半透明（alpha=0.4）** 表示
+- Delta strip（`delta-histogram.md`）是 footprint 的薄面板；CVD 是独立指标。两者可同时开，不互斥。
+- DIV footprint 信号（bar 级）与 CVD 背离线（摆动级）是两套逻辑。
 
-```
-Bar:    1    2    3    4    5    6    7
-delta: +100  -50  +200  +0  +300  +0  +100
-        ✗    ✗    ✓    ✓    ✓    ✓    ✓
-CVD:   100   50  250  250  550  550  650
-              ↑
-        从 Bar 3 开始 reliable（与 Bar 2 连续非零 ≥ 2）
-```
+## 5. 验收
 
-### 2.4 Delta Divergence（DIV）信号
-
-- **触发条件**：价格创 N 周期新高 AND CVD 未创新高 → 看跌背离
-- **触发条件**：价格创 N 周期新低 AND CVD 未创新低 → 看涨背离
-- **视觉**：在分叉位置画一条垂直虚线，并显示 DIV 图标
-
-### 2.5 Tooltip
-
-Hover CVD 曲线任意点，显示：
-```
-CVD: +550
-Delta: +300
-Reliable: Yes
-Bar: #42
-Time: 12:35
-```
-
----
-
-## 3. Visual Design
-
-### 3.1 颜色规范
-
-| 用途 | 颜色 |
-|------|------|
-| CVD 上涨线（delta > 0）| `#26a69a`（绿）|
-| CVD 下跌线（delta < 0）| `#ef5350`（红）|
-| Reliable 段 | 原色，实线，alpha=1.0 |
-| Unreliable 段 | 原色，虚线，alpha=0.4 |
-| 零线 | `#555` 虚线 |
-| DIV 标记 | `#ffc107`（黄）三角 |
-| 子面板背景 | `#0d0d0d` |
-
-### 3.2 线条规范
-
-| 用途 | 线宽 | 线型 |
-|------|------|------|
-| CVD 实线 | 1.5px | solid |
-| CVD 虚线 | 1.5px | dash(4,4) |
-| 零线 | 1px | dash(8,4) |
-| DIV 标记线 | 1px | dash(2,2) |
-
-### 3.3 布局规范
-
-- 左轴：delta 值刻度
-- 右轴：CVD 值刻度（与左轴同步缩放）
-- 零线水平居中
-- 上方空间允许 CVD 曲线超出零线
-
----
-
-## 4. Interaction
-
-| 操作 | 行为 |
-|------|------|
-| Hover CVD 线 | 显示 tooltip |
-| 点击 CVD 面板 | 同步主图 crosshair |
-| 右键 CVD 面板 | 打开 CVD 配置菜单（显示模式、可靠性阈值）|
-| 配置项：显示模式 | 切换：Cumulative（累计）/ Delta（单根柱体）|
-| 配置项：可靠性阈值 | 连续 N 个非零 bar 才标记 reliable（默认 N=2）|
-
----
-
-## 5. Data Requirements
-
-| 数据 | 来源 | 备注 |
-|------|------|------|
-| taker_buy_volume | Binance aggTrade stream | 计算 delta 的必要输入 |
-| total_volume | Binance aggTrade stream | |
-| reliable_indices | katana-render 计算 | |
-
----
-
-## 6. ATAS 对照
-
-| ATAS 功能 | KATANAview 实现 |
-|-----------|----------------|
-| CVD 曲线 | ✅ |
-| Reliable/Unreliable 区分 | ✅ |
-| Delta 直方图叠加 | ✅ |
-| DIV 信号 | ✅ |
-| CVD 子面板 | ✅ |
-| CVD overlay 模式 | 待实现 |
-
----
-
-## 7. Dependencies
-
-- T4（FootprintSummary.delta）
-- T6（CumulativeDeltaIndicator）
-- T5（DIV 信号检测）
-- 数据管道：taker_buy_volume 接入
+- `computeCvd` 累计正确；四种背离检测各 1 条用例；Line/Candles/Bars 三种画法各出现对应绘制调用；Both 模式两条线。

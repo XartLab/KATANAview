@@ -30,6 +30,7 @@ function makeRecorder() {
     lineWidth: 0,
     globalAlpha: 1,
     setTransform: rec('setTransform'),
+    clearRect: rec('clearRect'),
     fillRect: (...args: unknown[]) =>
       calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle, globalAlpha: ctx.globalAlpha }),
     strokeRect: rec('strokeRect'),
@@ -156,7 +157,8 @@ function makeBars(n = 60): FootprintBar[] {
 
 function setup() {
   const { canvas, ctx, calls, listeners } = makeCanvas()
-  const engine = new OrderflowChartEngine()
+  // 关掉子面板：绘图只在主图区放置，测试坐标按整幅画布为主图算
+  const engine = new OrderflowChartEngine({ showDeltaPane: false, showCvdPane: false, showSignals: false })
   engine.attach(canvas as unknown as HTMLCanvasElement)
   engine.setBars(makeBars(), TICK)
   engine.setLast(100.5)

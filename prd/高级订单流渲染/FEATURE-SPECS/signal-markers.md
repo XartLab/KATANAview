@@ -1,160 +1,53 @@
-# FEATURE-SPEC：TapeDelta 6 种信号标记
+# FEATURE-SPEC：Footprint 信号标记（v2 · 按 TapeDelta 文档重写）
 
-## 1. Feature Overview
+> v2 依据：TapeDelta Web App → Footprint → Footprint signal markers；Footprint Settings → Display → Signal markers；
+> 截图 `advanced-01.png` / `settings-01.png`（标签、点、三角的实际画法）。
+> v1 的检测公式（avg(20)×2 / ATR×0.3 / wick÷body / 多 bar POC 聚集）是别处来的，与 TapeDelta 定义不符，本版全部替换。
 
 | 项目 | 内容 |
 |------|------|
-| Feature | TapeDelta 6 种信号检测 + 视觉标记 |
-| User Story | Story 3, 4 |
+| Feature | 六种信号：ABS / IMB / DIV / EXH / UA / HVN |
 | Priority | P1 |
-| Owner | lunnynight |
+| 原文定位 | "detection helpers, not buy / sell recommendations" |
 
 ---
 
-## 2. Signal Overview
+## 1. 六种信号定义（原文 + 我们的可判定实现）
 
-| 信号 | 全称 | 含义 | 默认阈值 |
-|------|------|------|----------|
-| ABS | Absorption | 主力在某价位吸收流动性 | vol > 2× avg(20)，body < 0.3× ATR |
-| IMB | Imbalance Stack | 多空失衡堆积 | bid/ask > 3:1，连续 3+ levels |
-| DIV | Delta Divergence | 价格与 CVD 背离 | 价格新高，CVD 未确认 |
-| EXH | Exhaustion | 趋势衰竭 | wick/body > 2×，反向收盘 |
-| UA | Unfinished Auction | 未完成拍卖 | 高低位双向大量，价格未推动 |
-| HVN | High Volume Node | 高成交量节点 | 多 bar POC 聚集同一价格区 |
+| 信号 | 原文定义 | 可判定实现（默认阈值） | 方向 |
+|------|---------|----------------------|------|
+| **ABS** Absorption | One side aggresses heavily near an extreme of the bar, but price does not follow through in that direction by the close. | 取 bar 高/低端各 `extremeRows`（默认 3）行：若该端主动买量 ≥ 本 bar 主动买总量 × `absShare`（默认 0.4）且收阴 → 看跌 ABS（bid 端）；对称 → 看涨 ABS | bull / bear |
+| **IMB** Imbalance stack | Multiple consecutive price levels show one-sided dominance (ratio of bid-initiated vs ask-initiated exceeds threshold for several rows in a row). | 复用 §Stacked Imbalances 检测（Diagonal，250%，≥3 行） | bull / bear |
+| **DIV** Delta divergence | Price makes a new short-term extreme (higher high or lower low over a small lookback window) while bar delta disagrees. | `divLookback`（默认 20）根内严格新高且本 bar delta < 0 → 看跌；严格新低且 delta > 0 → 看涨 | bull / bear |
+| **EXH** Exhaustion | A very-high-volume bar with a large wick relative to range, and a directional close consistent with counter-pressure. | 总量 ≥ 近 `exhVolWindow`（20）根均量 × `exhVolRatio`（1.8）且 (上影线 ÷ range ≥ `exhWickRatio` 0.4 且收阴) 或 (下影线 ÷ range ≥ 0.4 且收阳) | bull / bear |
+| **UA** Unfinished auction | At the extreme tick of the bar (top tick or bottom tick), only one side traded — e.g. bids without asks at the high tick. | 最高档 ask>0 且 bid==0 或 bid>0 且 ask==0 → UA@high；最低档同理 → UA@low（最后一根进行中 bar 不判） | 无方向（标高/低） |
+| **HVN** High volume node | The bar's POC volume is large vs the recent average POC size — a prominent high-volume price within the recent session window. | POC 量 ≥ 近 `hvnWindow`（20）根 POC 量均值 × `hvnRatio`（2.0） | 无方向 |
 
----
+## 2. 视觉（按截图）
 
-## 3. 视觉规范（每种信号）
+- 标签：9–10px 等宽大写文字 `ABS` / `IMB` / `DIV` / `EXH` / `UA` / `HVN`，贴在触发位置旁，不画大面积区域。
+- 位置与符号：
+  - **IMB**：区间旁一个 4px 圆点 + `IMB` 文字（买在右缘、卖在左缘）；同时由 Stacked Imbalances 画 tint + 括号。
+  - **DIV**：bar 底部 footer 上方一个实心三角 `▲`（看涨，金色 `#E4B33D`）/ `▼`（看跌），文字 `DIV` 在三角下。
+  - **EXH**：bar 顶（看跌）或底（看涨）一个 6px 圆环（紫 `#B388FF`）+ `EXH` 文字。
+  - **ABS**：极值端 chip 外 1px 描边（卖端红 / 买端青）+ `ABS` 文字。
+  - **UA**：极值档右侧短横 + `UA` 文字。
+  - **HVN**：POC 行右侧 `HVN` 文字（无色块）。
+- 信号强度：不做 alpha 映射（TapeDelta 文档没有），全部 100% 不透明。
+- 每种信号独立开关（Display → Signal markers）；关闭只是不渲染，检测照常（tooltip 里仍列出）。
+- bar tooltip 的 `SIGNALS` 区列出本 bar 全部信号：`▲ IMB Imbalance Stack  80340.00` 形式（方向符号 + 代号 + 全名 + 价位）。
 
-### 3.1 ABS（Absorption）
+## 3. 推荐组合（文档）
 
-**检测条件**：
-```
-bar.total_volume > avg_vol(20) × abs_volume_ratio (默认 2.0)
-AND bar.body_size < ATR × abs_body_ratio (默认 0.3)
-```
+- 入门：ABS + IMB；进阶：+ DIV + HVN；全开：六种。
+- 信号不是入场；结构、止损、目标另算；用 Replay 复盘。
 
-**视觉**：
-- 在对应 price level 左侧（bid side）显示红色边框
-- 在 bid/ask imbalance 最大的 cell 显示红色三角标记（向下）
-- ABS 强度 = `(actual_vol / threshold_vol)`，用于 alpha 映射
+## 4. 不做
 
-### 3.2 IMB（Imbalance Stack）
+- 独立的"信号面板/右侧列表"（TapeDelta 的 Live Signals 是另一个指标，与 footprint 标签无关）；v1 的主图左上角浮层删除。
+- HVN 多 bar 紫色区间、UA 全宽黄带、ABS/EXH alpha 强度——均非 TapeDelta 画法，删除。
 
-**检测条件**：
-```
-level.bid_volume / level.ask_volume > imb_threshold (默认 3.0)
-连续 3+ 个 level 满足条件 → stacked
-```
+## 5. 验收
 
-**视觉**：
-- 在失衡堆叠区域显示蓝色上箭头（▲），表示向上扫筹
-- 失衡 ask > bid 显示红色下箭头（▼），表示向下扫筹
-- 颜色深度表示堆叠强度（3 level = 浅蓝，5+ level = 深蓝）
-
-### 3.3 DIV（Delta Divergence）
-
-**检测条件**：
-```
-价格创 20 周期新高 AND CVD <= CVD[n-20]
-→ 看跌背离
-
-价格创 20 周期新低 AND CVD >= CVD[n-20]
-→ 看涨背离
-```
-
-**视觉**：
-- 在价格和 CVD 分叉处显示黄色虚线连接
-- 显示 DIV 图标（类似TradingView 的 ⟂ 符号）
-- 分叉方向用颜色表示：看跌背离 = 红色，看涨背离 = 绿色
-
-### 3.4 EXH（Exhaustion）
-
-**检测条件**：
-```
-wick_volume / body_volume > exh_wick_body_ratio (默认 2.0)
-AND bar.close 方向与 wick 方向相反
-```
-
-**视觉**：
-- 在 wick 区域（high 或 low 端）显示蓝色边框
-- 衰竭点显示蓝色三角标记
-- 例如：上影线很长 + 收盘在中间以下 = 看跌衰竭
-
-### 3.5 UA（Unfinished Auction）
-
-**检测条件**：
-```
-bar 在 high 或 low 位置
-AND bid_vol > ua_min_vol AND ask_vol > ua_min_vol
-AND 价格未通过该 high/low
-```
-
-**视觉**：
-- 在 high / low 位置画水平虚线区域
-- 区域宽度 = 该 bar 的 bid+ask 总量
-- 颜色：黄色，alpha = 0.3
-
-### 3.6 HVN（High Volume Node）
-
-**检测条件**：
-```
-多个 bar 的 POC 聚集在同一价格区域
-distance(poc[i], poc[j]) < tick_size × hvn_proximity_ticks (默认 5.0)
-bar 数量 >= 3
-```
-
-**视觉**：
-- 渲染为一个 **价格区间矩形**（不是单行）
-- 区间高度 = max_poc_price - min_poc_price
-- 宽度 = 参与 HVN 的 bar 数量 × bar_width
-- 颜色：紫色（`#7c4dff`），alpha = 0.3
-
----
-
-## 4. 信号面板（Signal Panel）
-
-- 浮动面板或右侧边栏，列出所有激活信号
-- 每条信号显示：
-  - 信号类型图标 + 名称
-  - 触发 bar 的时间戳
-  - 价格水平
-  - 触发条件的具体数值
-- 点击信号 → 主图 crosshair 跳转到对应 bar
-
----
-
-## 5. 颜色总览
-
-| 信号 | 主色 | 辅助色 |
-|------|------|--------|
-| ABS | `#ef5350`（红）| `#ffcdd2` |
-| IMB（买）| `#26a69a`（绿）| `#a7f3d0` |
-| IMB（卖）| `#ef5350`（红）| `#fecaca` |
-| DIV 看跌 | `#f44336`（深红）| — |
-| DIV 看涨 | `#4caf50`（深绿）| — |
-| EXH | `#2196f3`（蓝）| `#90caf9` |
-| UA | `#ffc107`（黄）| `#fff8e1` |
-| HVN | `#7c4dff`（紫）| `#ede7f6` |
-
----
-
-## 6. ATAS 对照
-
-| ATAS 信号 | KATANAview 实现 |
-|-----------|----------------|
-| Absorption | ✅ ABS |
-| Imbalance Stack | ✅ IMB |
-| Delta Divergence | ✅ DIV |
-| Exhaustion | ✅ EXH |
-| Unfinished Auction | ✅ UA |
-| HVN | ✅ HVN |
-
----
-
-## 7. Dependencies
-
-- T5（TapeDelta 6 种信号检测）
-- T4（FootprintSummary.delta_pct）
-- T6（CVD）
-- 数据管道：ATR 数据（可计算）
+- `signals.test.ts`：六种检测各 ≥ 2 条用例（触发 / 不触发），UA 排除进行中 bar，DIV 严格新高。
+- 渲染用例：每种标签文字出现、位置在对应 bar、开关关闭后不画但 tooltip 仍列。

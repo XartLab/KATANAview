@@ -1,7 +1,7 @@
 'use client'
 
 // PanelType: 'orderflowchart'
-// PANEL_META 建议: orderflowchart: { label: '订单流图', icon: 'blur_linear', w: 8, h: 16, minW: 5, minH: 10 }
+// PANEL_META 建议: orderflowchart: { label: '订单流图', icon: 'blur_linear', w: 8, h: 22, minW: 5, minH: 12 }
 // COMMAND_PANELS 建议: OFC: 'orderflowchart'
 // 分类: 行情
 // quote-bound —— 自研单 canvas 订单流图(clean-room 概念对标 kline-orderbook-chart 商业引擎):
@@ -40,6 +40,9 @@ import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import styles from './orderflow-chart.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 import {
+  CLUSTER_KINDS,
+  CLUSTER_KIND_LABELS,
+  clusterScalingOption,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
 } from '@/lib/orderflow-chart-settings'
@@ -70,6 +73,8 @@ function ofcOptionsFromTokens(): Partial<OfcOptions> {
     maxTickBubbles: INTERACTION_TOKENS.visibility.maxTickBubbles,
     bubbleMinSize: INTERACTION_TOKENS.visibility.largeTradeMinNotional,
     bubblesPerBar: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
+    // PRD orderbook-heatmap.md §3.1：bid 蓝系 / ask 红系
+    heatmapColorScheme: 'br',
     telemetryLabel: 'orderflowchart',
     emptyText: '等待 kd-feed footprint lane…',
   }
@@ -119,6 +124,12 @@ export function OrderflowChartPanel({
   function updateSettings(patch: Record<string, boolean | string | number>) {
     onConfigChange?.({ ...(config ?? {}), ...patch })
   }
+  // 引擎键盘快捷键 1-4 切换 Cluster 模式（PRD footprint-panel.md §2.1）→ 回写 config；
+  // 回调在引擎生命周期 effect 里只接一次，经 ref 读最新的 config 闭包
+  const updateSettingsRef = useRef(updateSettings)
+  useEffect(() => {
+    updateSettingsRef.current = updateSettings
+  })
 
   // Phase 4.1 绘图：drawings 走 PanelInstance.config（config.drawings = serializeDrawings 的 JSON 串），
   // 随工作区持久化；activeTool 是当前激活的绘图工具（draw-mode）。
@@ -153,6 +164,7 @@ export function OrderflowChartPanel({
     engine.setOnDrawModeChange((active) => {
       if (!active) setActiveTool(null)
     })
+    engine.setOnClusterKindChange((kind) => updateSettingsRef.current({ clusterKind: kind }))
     queueMicrotask(() => setReady(true))
 
     const applyTheme = () => {
@@ -189,6 +201,43 @@ export function OrderflowChartPanel({
       bubblesPerBar: settings.maxBubblesPerBar,
     })
   }, [settings.largeTradeMinNotional, settings.maxBubblesPerBar])
+
+  // Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）→ 引擎：Cluster 模式 / 强度缩放 / Naked POC / tick 聚合
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      clusterKind: settings.clusterKind,
+      cellShape: settings.cellShape,
+      footprintColors: settings.footprintColors,
+      colorIntensity: settings.colorIntensity,
+      fontSizeKey: settings.fontSize,
+      volumeUnit: settings.volumeUnit,
+      volumeColoring: settings.volumeColoring,
+      clusterScaling: clusterScalingOption(settings.clusterScaling),
+      showNakedPoc: settings.showNakedPoc,
+      footprintPriceGrouping: settings.footprintPriceGrouping,
+      showHeatmap: settings.showHeatmap,
+      showDeltaPane: settings.showDeltaPane,
+      showCvdPane: settings.showCvdPane,
+      showVolumePane: settings.showVolumePane,
+      showSignals: settings.showSignals,
+    })
+  }, [
+    settings.clusterKind,
+    settings.cellShape,
+    settings.footprintColors,
+    settings.colorIntensity,
+    settings.fontSize,
+    settings.volumeUnit,
+    settings.volumeColoring,
+    settings.clusterScaling,
+    settings.showNakedPoc,
+    settings.footprintPriceGrouping,
+    settings.showHeatmap,
+    settings.showDeltaPane,
+    settings.showCvdPane,
+    settings.showVolumePane,
+    settings.showSignals,
+  ])
 
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
@@ -290,19 +339,57 @@ export function OrderflowChartPanel({
       onClose={onClose}
       bodyClassName={styles.body}
       toolbar={
-        <DrawingsToolbar
-          activeTool={activeTool}
-          onSelectTool={setActiveTool}
-          onClear={() => commitDrawings([])}
-          onExport={() => downloadDrawingsJson(serializeDrawings(drawingsRef.current), quote.symbol)}
-          onImportText={(text) => {
-            try {
-              commitDrawings(parseDrawings(text))
-            } catch {
-              // 非法绘图 JSON：忽略，保持现有绘图
-            }
-          }}
-        />
+        <>
+          {/* PRD footprint-panel.md §2.1：工具栏 Cluster Mode 按钮（快捷键 1-4 在引擎里处理，悬停画布时生效） */}
+          <div className={`drawing-toolbar no-drag ${styles.clusterBar}`} role="radiogroup" aria-label="Cluster 模式">
+            {CLUSTER_KINDS.map((kind) => {
+              const meta = CLUSTER_KIND_LABELS[kind]
+              const active = settings.clusterKind === kind
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`drawing-toolbar-btn ${styles.clusterBtn}${active ? ' is-active' : ''}`}
+                  title={`${meta.label} (${meta.key})`}
+                  onClick={() => updateSettings({ clusterKind: kind })}
+                >
+                  {meta.short}
+                </button>
+              )
+            })}
+          </div>
+          <div className={`drawing-toolbar no-drag ${styles.clusterBar}`} role="radiogroup" aria-label="Cell Shape">
+            {(['basic', 'advanced'] as const).map((shape) => (
+              <button
+                key={shape}
+                type="button"
+                role="radio"
+                aria-checked={settings.cellShape === shape}
+                className={`drawing-toolbar-btn ${styles.clusterBtn}${settings.cellShape === shape ? ' is-active' : ''}`}
+                title={shape === 'basic' ? 'Cell Shape — Basic（等宽 cluster cell）' : 'Cell Shape — Advanced（变宽 profile 条）'}
+                onClick={() => updateSettings({ cellShape: shape })}
+              >
+                {shape === 'basic' ? 'Basic' : 'Adv'}
+              </button>
+            ))}
+          </div>
+          <span className="drawing-toolbar-divider" aria-hidden="true" />
+          <DrawingsToolbar
+            activeTool={activeTool}
+            onSelectTool={setActiveTool}
+            onClear={() => commitDrawings([])}
+            onExport={() => downloadDrawingsJson(serializeDrawings(drawingsRef.current), quote.symbol)}
+            onImportText={(text) => {
+              try {
+                commitDrawings(parseDrawings(text))
+              } catch {
+                // 非法绘图 JSON：忽略，保持现有绘图
+              }
+            }}
+          />
+        </>
       }
       headerExtra={
         <>
@@ -347,7 +434,7 @@ export function OrderflowChartPanel({
         </div>
       )}
       <div className={`${styles.hint} md-typescale-label-small`} aria-hidden="true">
-        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单
+        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1/2/3 = Bid×Ask / Delta / Volume
       </div>
     </PanelShell>
   )
@@ -361,9 +448,9 @@ export const ORDERFLOW_CHART_SPEC: PanelSpec<'orderflowchart'> = {
     label: '订单流图',
     icon: 'blur_linear',
     w: 8,
-    h: 16,
+    h: 22, // 16→22：主图 + Delta/CVD 子面板（RENDERING-SPEC §5）需要更多纵向空间
     minW: 5,
-    minH: 10,
+    minH: 12,
     lane: { tier: 'HOT', transport: 'kd-feed', mode: 'FIXTURE' },
   },
   commands: ['OFC'],

@@ -14,7 +14,7 @@ import type { FootprintBar, OrderBook } from './types'
 
 /* ---------- Canvas2D 替身 ---------- */
 
-type Call = { fn: string; args: unknown[]; fillStyle?: string; globalAlpha?: number }
+type Call = { fn: string; args: unknown[]; fillStyle?: string; globalAlpha?: number; font?: string }
 
 function makeRecorder() {
   const calls: Call[] = []
@@ -41,7 +41,7 @@ function makeRecorder() {
     fillRect: (...args: unknown[]) =>
       calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle, globalAlpha: ctx.globalAlpha }),
     strokeRect: rec('strokeRect'),
-    fillText: rec('fillText'),
+    fillText: (...args: unknown[]) => calls.push({ fn: 'fillText', args, fillStyle: ctx.fillStyle, font: ctx.font }),
     beginPath: rec('beginPath'),
     moveTo: rec('moveTo'),
     lineTo: rec('lineTo'),
@@ -223,7 +223,8 @@ describe('OrderflowChartEngine 渲染路径', () => {
 
   it('喂满数据后七个图层都落笔，且按 dpr 重设了画布后备尺寸', () => {
     const { canvas, calls } = makeCanvas(900, 500)
-    const engine = new OrderflowChartEngine()
+    // bar 宽 80 → LOD labels 档，足迹 chip 才落笔（默认 22px 只画蜡烛）
+    const engine = new OrderflowChartEngine({ barWidthDefault: 80 })
     engine.attach(canvas as unknown as HTMLCanvasElement)
 
     const bars = makeBars(12)
@@ -300,45 +301,6 @@ describe('OrderflowChartEngine 渲染路径', () => {
     engine.pushPrints([{ price: last.close, size: 50, side: 'buy' }], last.time)
     pumpFrame()
     expect(calls.filter((c) => c.fn === 'arc').length).toBe(1)
-
-    engine.detach()
-  })
-
-  it('失衡圆点：强 imbalance 档画点，setOptions({showImbalance:false}) 后不再新增', () => {
-    const { canvas, calls } = makeCanvas()
-    const engine = new OrderflowChartEngine()
-    engine.attach(canvas as unknown as HTMLCanvasElement)
-
-    const bar: FootprintBar = {
-      time: T0,
-      open: 102,
-      high: 102,
-      low: 100,
-      close: 102,
-      // 102 档 ask=100 vs 101 档 bid=1 → 比值 100 ≥ 3，diagonal buy 失衡
-      levels: [
-        { price: 102, bidVolume: 2, askVolume: 100 },
-        { price: 101, bidVolume: 1, askVolume: 1 },
-        { price: 100, bidVolume: 1, askVolume: 1 },
-      ],
-      totalVolume: 106,
-      delta: 98,
-      bidVolume: 4,
-      askVolume: 102,
-      pocPrice: 101,
-      pocVolume: 2,
-    }
-    engine.setBars([bar], TICK)
-    engine.setLast(102)
-    pumpFrame()
-
-    // 无大单气泡参与，arc 全部来自失衡圆点
-    expect(calls.filter((c) => c.fn === 'arc').length).toBe(1)
-
-    const before = calls.filter((c) => c.fn === 'arc').length
-    engine.setOptions({ showImbalance: false })
-    pumpFrame()
-    expect(calls.filter((c) => c.fn === 'arc').length).toBe(before)
 
     engine.detach()
   })

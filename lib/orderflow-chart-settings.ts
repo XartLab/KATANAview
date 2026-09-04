@@ -7,23 +7,82 @@
 // 铁律对齐 lib/interactionTokens.ts 顶部注释：token = 全局专业默认值，config = 用户按面板覆盖值。
 // engine.ts 本体保持只读——本文件只新增"读 config 合成 engine 选项"的纯函数，
 // 不改变 engine 内部常量的默认取值来源（仍是 INTERACTION_TOKENS），只是新增一层可覆盖入口。
+//
+// PRD-高级订单流渲染 / footprint-panel.md 落地（2026-09-05）：新增 Footprint 面板四项设置——
+// clusterKind（4 种 Cluster 模式，§2.1）、clusterScaling（3 种强度缩放，§2.2）、
+// showNakedPoc（Naked POC 高亮，§2.3）、footprintPriceGrouping（tick 聚合倍数，§2.4 Tick Size 的宿主映射）。
 
+import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, VolumeColoring, VolumeUnit } from '@katana/ofc'
 import { INTERACTION_TOKENS } from './interactionTokens'
 import type { FieldSpec } from './panel-spec'
 
-/** OFC 引擎可由实例 config 覆盖的两项参数——其余渲染层常量（bar 宽度范围/轴尺寸等）不参与本片试点范围 */
+/** clusterScaling 设置项落盘值（引擎侧 hybrid 是对象 {hybrid: weight}，设置抽屉只存字符串键） */
+export type ClusterScalingSetting = 'visibleRange' | 'datapoint' | 'hybrid'
+
+/** Hybrid 缩放的固定权重（PRD §2.2：visible × weight + datapoint × (1 − weight)） */
+export const HYBRID_SCALING_WEIGHT = 0.5
+
+export const CLUSTER_KINDS: readonly ClusterKind[] = ['bidAsk', 'delta', 'volume'] as const
+const CELL_SHAPES: readonly CellShape[] = ['basic', 'advanced'] as const
+const FOOTPRINT_COLORS: readonly FootprintColors[] = ['default', 'classic', 'sapphire', 'mono', 'reversed', 'inherit'] as const
+const FONT_SIZES: readonly FootprintFontSize[] = ['xs', 's', 'default', 'l', 'xl'] as const
+const COLOR_INTENSITIES = [50, 75, 100, 125, 150] as const
+const CLUSTER_SCALINGS: readonly ClusterScalingSetting[] = ['visibleRange', 'datapoint', 'hybrid'] as const
+
+/** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
   /** 大单气泡触发阈值（手数）——低于此值的成交不画气泡，对应 engine.ts BUBBLE_MIN_SIZE */
   largeTradeMinNotional: number
   /** 每根 bar 最多画的气泡数（取最大者）——对应 engine.ts BUBBLES_PER_BAR */
   maxBubblesPerBar: number
+  /** Footprint 显示模式（PRD v2 §2）：bidAsk / delta / volume */
+  clusterKind: ClusterKind
+  /** PRD v2 §3 Cell Shape */
+  cellShape: CellShape
+  /** PRD v2 §5：色板 / 强度 / 字号 / 量单位 / Volume 着色 */
+  footprintColors: FootprintColors
+  colorIntensity: number
+  fontSize: FootprintFontSize
+  volumeUnit: VolumeUnit
+  volumeColoring: VolumeColoring
+  /** Cluster 强度缩放（PRD §2.2）：visibleRange 可见范围 / datapoint 单 bar / hybrid 混合 */
+  clusterScaling: ClusterScalingSetting
+  /** Naked POC 高亮（PRD §2.3） */
+  showNakedPoc: boolean
+  /** 足迹格每格合并的 tick 数（PRD §2.4 Tick Size；0 = 自动按格高推导，1 = 原始档位） */
+  footprintPriceGrouping: number
+  /** 订单簿热图（TapeDelta 顶栏 Heatmap 可见度；S4 换滑杆） */
+  showHeatmap: boolean
+  /** 子面板开关（RENDERING-SPEC §5）：Delta 直方图 / CVD / Volume */
+  showDeltaPane: boolean
+  showCvdPane: boolean
+  showVolumePane: boolean
+  /** 6 种 TapeDelta 信号标记 + 信号面板（signal-markers.md） */
+  showSignals: boolean
 }
 
-/** 出厂默认 OrderflowChartSettings：两项默认值均取自 interactionTokens.visibility（与 engine.ts 模块常量同源） */
+/** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
 export function defaultOrderflowChartSettings(): OrderflowChartSettings {
   return {
     largeTradeMinNotional: INTERACTION_TOKENS.visibility.largeTradeMinNotional,
     maxBubblesPerBar: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
+    clusterKind: 'bidAsk',
+    cellShape: 'advanced',
+    footprintColors: 'default',
+    colorIntensity: 100,
+    fontSize: 'default',
+    volumeUnit: 'usd',
+    volumeColoring: 'mono',
+    // Flowsurface 附加项默认关（PRD v2 §9）；tick 自动合并例外：交易所 tick 表接入前，0 = 自动是唯一让 BTC 行高可读的默认
+    clusterScaling: 'datapoint',
+    showNakedPoc: false,
+    footprintPriceGrouping: 0,
+    showHeatmap: true,
+    // 子面板 / 信号：TapeDelta 默认关（PRD v2 §8）；S3 再接
+    showDeltaPane: false,
+    showCvdPane: false,
+    showVolumePane: false,
+    showSignals: false,
   }
 }
 
@@ -46,7 +105,39 @@ export function readOrderflowChartSettings(
       typeof c.maxBubblesPerBar === 'number' && Number.isFinite(c.maxBubblesPerBar) && c.maxBubblesPerBar >= 1
         ? Math.floor(c.maxBubblesPerBar)
         : base.maxBubblesPerBar,
+    clusterKind: CLUSTER_KINDS.includes(c.clusterKind as ClusterKind) ? (c.clusterKind as ClusterKind) : base.clusterKind,
+    cellShape: CELL_SHAPES.includes(c.cellShape as CellShape) ? (c.cellShape as CellShape) : base.cellShape,
+    footprintColors: FOOTPRINT_COLORS.includes(c.footprintColors as FootprintColors) ? (c.footprintColors as FootprintColors) : base.footprintColors,
+    colorIntensity: (COLOR_INTENSITIES as readonly number[]).includes(Number(c.colorIntensity)) ? Number(c.colorIntensity) : base.colorIntensity,
+    fontSize: FONT_SIZES.includes(c.fontSize as FootprintFontSize) ? (c.fontSize as FootprintFontSize) : base.fontSize,
+    volumeUnit: c.volumeUnit === 'usd' || c.volumeUnit === 'coin' ? c.volumeUnit : base.volumeUnit,
+    volumeColoring: c.volumeColoring === 'mono' || c.volumeColoring === 'deltaTinted' ? c.volumeColoring : base.volumeColoring,
+    clusterScaling: CLUSTER_SCALINGS.includes(c.clusterScaling as ClusterScalingSetting)
+      ? (c.clusterScaling as ClusterScalingSetting)
+      : base.clusterScaling,
+    showNakedPoc: typeof c.showNakedPoc === 'boolean' ? c.showNakedPoc : base.showNakedPoc,
+    footprintPriceGrouping:
+      typeof c.footprintPriceGrouping === 'number' && Number.isFinite(c.footprintPriceGrouping) && c.footprintPriceGrouping >= 0
+        ? Math.floor(c.footprintPriceGrouping)
+        : base.footprintPriceGrouping,
+    showHeatmap: typeof c.showHeatmap === 'boolean' ? c.showHeatmap : base.showHeatmap,
+    showDeltaPane: typeof c.showDeltaPane === 'boolean' ? c.showDeltaPane : base.showDeltaPane,
+    showCvdPane: typeof c.showCvdPane === 'boolean' ? c.showCvdPane : base.showCvdPane,
+    showVolumePane: typeof c.showVolumePane === 'boolean' ? c.showVolumePane : base.showVolumePane,
+    showSignals: typeof c.showSignals === 'boolean' ? c.showSignals : base.showSignals,
   }
+}
+
+/** 设置值 → 引擎 clusterScaling 选项（hybrid 展开为 {hybrid: weight}） */
+export function clusterScalingOption(setting: ClusterScalingSetting): 'visibleRange' | 'datapoint' | { hybrid: number } {
+  return setting === 'hybrid' ? { hybrid: HYBRID_SCALING_WEIGHT } : setting
+}
+
+/** Cluster 模式的工具栏文案（PRD §2.1 表格：模式名 + 快捷键 1-4） */
+export const CLUSTER_KIND_LABELS: Record<ClusterKind, { short: string; label: string; key: string }> = {
+  bidAsk: { short: 'Bid×Ask', label: 'Footprint — Bid×Ask', key: '1' },
+  delta: { short: 'Delta', label: 'Footprint — Delta', key: '2' },
+  volume: { short: 'Volume', label: 'Footprint — Volume', key: '3' },
 }
 
 // 设置抽屉 FieldSpec schema（issue #8 契约，FieldSpecForm 通用渲染器消费）——
@@ -65,4 +156,61 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     kind: 'number',
     default: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
   },
+  {
+    key: 'clusterKind',
+    label: 'Cluster 模式',
+    kind: 'select',
+    default: 'bidAsk',
+    options: CLUSTER_KINDS.map((k) => ({ value: k, label: `${CLUSTER_KIND_LABELS[k].label}（${CLUSTER_KIND_LABELS[k].key}）` })),
+  },
+  { key: 'cellShape', label: 'Cell Shape', kind: 'select', default: 'advanced', options: [
+    { value: 'basic', label: 'Basic — 等宽 cluster cell，强度随量' },
+    { value: 'advanced', label: 'Advanced — 变宽 profile 条（默认）' },
+  ] },
+  { key: 'footprintColors', label: 'Footprint Colors', kind: 'select', default: 'default', options: [
+    { value: 'default', label: 'Default（红 / 青）' },
+    { value: 'classic', label: 'Classic（红 / 绿）' },
+    { value: 'sapphire', label: 'Sapphire（洋红 / 石板蓝）' },
+    { value: 'mono', label: 'Mono' },
+    { value: 'reversed', label: 'Reversed' },
+    { value: 'inherit', label: 'Inherit（跟随蜡烛色）' },
+  ] },
+  { key: 'colorIntensity', label: 'Color Intensity', kind: 'select', default: '100', options: COLOR_INTENSITIES.map((v) => ({ value: String(v), label: `${v}%` })) },
+  { key: 'fontSize', label: 'Font Size', kind: 'select', default: 'default', options: FONT_SIZES.map((v) => ({ value: v, label: v.toUpperCase() })) },
+  { key: 'volumeUnit', label: 'Volume Unit', kind: 'select', default: 'usd', options: [
+    { value: 'usd', label: 'USD（名义价值）' },
+    { value: 'coin', label: 'Coin（交易所原始量）' },
+  ] },
+  { key: 'volumeColoring', label: 'Volume Coloring（Volume 模式）', kind: 'select', default: 'mono', options: [
+    { value: 'mono', label: 'Mono' },
+    { value: 'deltaTinted', label: 'Delta-tinted' },
+  ] },
+  {
+    key: 'clusterScaling',
+    label: 'Cluster 强度缩放（Flowsurface 附加）',
+    kind: 'select',
+    default: 'datapoint',
+    options: [
+      { value: 'visibleRange', label: 'VisibleRange 可见范围' },
+      { value: 'datapoint', label: 'Datapoint 单 bar' },
+      { value: 'hybrid', label: `Hybrid 混合（权重 ${HYBRID_SCALING_WEIGHT}）` },
+    ],
+  },
+  {
+    key: 'showNakedPoc',
+    label: 'Naked POC 高亮（Flowsurface 附加）',
+    kind: 'boolean',
+    default: false,
+  },
+  {
+    key: 'footprintPriceGrouping',
+    label: '足迹档位合并（tick 倍数，0 = 自动）',
+    kind: 'number',
+    default: 0,
+  },
+  { key: 'showHeatmap', label: 'Orderbook Heatmap（背景）', kind: 'boolean', default: true },
+  { key: 'showDeltaPane', label: 'Delta strip（S3 接入前为旧版面板）', kind: 'boolean', default: false },
+  { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
+  { key: 'showVolumePane', label: 'Volume 子面板', kind: 'boolean', default: false },
+  { key: 'showSignals', label: '信号标记（S3 重写前为旧版）', kind: 'boolean', default: false },
 ]

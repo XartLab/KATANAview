@@ -1,173 +1,98 @@
-# RENDERING-SPEC — 渲染效果规范
+# RENDERING-SPEC — 渲染效果规范（v2 · 以 TapeDelta Chart Terminal 为基准）
 
-## 1. 渲染模式
+> v2 依据：TapeDelta Chart Settings dialog（默认值表）、Charting Library → Theming & Colors、Footprint Settings、
+> 官方截图。v1 的"子面板固定布局（Delta 120 / CVD 150 / Volume 80）"改为 TapeDelta 的"主图 + 可选薄面板/指标面板"。
 
-| 渲染层 | 技术 |
-|--------|------|
-| 主渲染管线 | GPUI 2D Canvas |
-| 热图背景 | GPU 加速纹理贴图（待确认 GPUI 支持） |
-| Footprint Cells | Instanced rendering（每个 cell 一个 instance） |
-| CVD / Delta 曲线 | Path rendering（贝塞尔或折线）|
-| 信号标记 | Sprite 或 Path（三角/箭头）|
-
----
-
-## 2. 颜色系统
-
-### 2.1 基础色板
-
-```rust
-// 交易方向色
-BUY_COLOR  = "#26a69a"   // 绿色（多头主导）
-SELL_COLOR = "#ef5350"   // 红色（空头主导）
-NEUTRAL    = "#666666"   // 中性灰
-
-// 信号色
-ABS_COLOR  = "#ef5350"   // 吸收（红）
-IMB_BUY    = "#26a69a"   // 失衡买（绿）
-IMB_SELL   = "#ef5350"   // 失衡卖（红）
-DIV_BEAR   = "#f44336"   // 看跌背离（深红）
-DIV_BULL   = "#4caf50"   // 看涨背离（深绿）
-EXH_COLOR  = "#2196f3"   // 衰竭（蓝）
-UA_COLOR   = "#ffc107"   // 未完成拍卖（黄）
-HVN_COLOR  = "#7c4dff"   // 高成交量节点（紫）
-
-// 面板色
-PANEL_BG    = "#121212"   // 子面板背景
-CHART_BG    = "#0d0d0d"   // 主图背景
-ZERO_LINE   = "#444444"   // 零线
-GRID_LINE   = "#2a2a2a"   // 网格线
-LABEL_TEXT  = "#aaaaaa"   // 标签文字
-```
-
-### 2.2 Alpha 映射
-
-| 用途 | alpha 范围 |
-|------|------------|
-| Cell 背景（低量）| 0.1 – 0.3 |
-| Cell 背景（高量）| 0.6 – 0.9 |
-| Naked POC 背景 | 0.5 |
-| HVN 区域 | 0.3 |
-| CVD unreliable 段 | 0.4 |
-| Signal Marker | 0.7 – 1.0 |
-
----
-
-## 3. 字体规范
-
-| 用途 | 字体 | 大小 | 字重 |
-|------|------|------|------|
-| Footprint Cell 数值 | JetBrains Mono | 9px | 400 |
-| POC 标签 | JetBrains Mono | 10px | 700 |
-| 子面板标签 | System UI | 10px | 500 |
-| Tooltip 正文 | System UI | 11px | 400 |
-| Tooltip 标题 | System UI | 12px | 600 |
-| CVD / Delta 值 | JetBrains Mono | 10px | 400 |
-| 信号面板文字 | System UI | 11px | 400 |
-| 右轴标签 | JetBrains Mono | 9px | 400 |
-
----
-
-## 4. Footprint Cell 渲染规范
-
-### 4.1 BidAsk 模式
+## 1. 渲染层序（自下而上）
 
 ```
-┌──────────────────────────────┐
-│  45.2      │      42.1      │  ← bid | ask
-│  绿色文字  │      红色文字  │
-└──────────────────────────────┘
-Cell 宽: 60px（可配置）
-Cell 高: tick_size × price_to_pixel
+背景（纯色/渐变）→ 网格 → 订单簿热图（含格子标量）→ 影线 → footprint chip（Basic / Advanced）→ 蜡烛实体外框
+→ 堆叠失衡 tint / 括号 / retest ray → POC marker（glow / ticks）→ 信号标签 → 大单气泡 → VRVP / Side profile
+→ 指标线（VWAP / EMA…）→ 现价线 / Session levels → 绘图 → 十字光标 + tooltip → 轴
 ```
 
-### 4.2 VolumeProfile 模式
+## 2. 主题默认（Chart Settings，Dark）
 
-```
-┌─────────────────────────────────────┐
-│  ████████████████████░░░░░░░░░░░░  │  ← 线段宽度 = volume
-└─────────────────────────────────────┘
-最大宽度 = 80px，最小 = 4px
-```
+| Token | 值 | 用途 |
+|-------|----|------|
+| bg | `#111111`（Pure Dark；可选 Charcoal / Navy / Midnight / Slate 及 6 种渐变） | 画布 |
+| grid | `#262635`（横竖线可分别开关） | 网格 |
+| crosshair | `#9598A1`，dashed，1px，Magnet Off/Weak/Strong | 十字光标 |
+| candleUp / candleDown | `#089981` / `#F23645`（Green/Red 预设；Binance 预设 `#0ECB81 / #F6465D`；16 套预设） | 蜡烛 body/wick/border 各自可调 |
+| lastPriceLine | 开，1px，dash 4 / gap 4，颜色随涨跌 | 现价线 |
+| font general / legend / axis | 11 / 11 / 10 px（Quick Size S 9 · M 11 · L 13 · XL 15） | 文字 |
+| watermark | `SYMBOL · TF`，opacity 6%（2–30%），size 100%（50–200%） | 画布水印 |
+| axis text | `#9598A1` | 轴刻度 |
 
-### 4.3 DeltaProfile 模式
+Footprint 专属色板见 `footprint-panel.md` §5；信号色见 `signal-markers.md` §2；热图调色板见 `orderbook-heatmap.md` §1。
 
-```
-┌─────────────────────────────────────┐
-│     ←─────── 0 ───────→            │
-│  +250  ←───────│───────→  -100    │
-└─────────────────────────────────────┘
-零线居中，正负向延伸
-```
+## 3. Footprint chip 几何
 
-### 4.4 Table 模式
+| 参数 | 值 |
+|------|----|
+| chipMaxWidth | 96px（Basic 等宽 chip 宽 = min(barW − gap, 96)） |
+| chipMinWidth（Advanced） | 14px |
+| bar 间距 gap | ≥ 25% barW，且 ≥ 6px |
+| 行高 | tick 像素高；< 13px 降 LOD |
+| chip 内边距 | 3px 横 / 1px 纵 |
+| 文字 | 等宽，`#F2F2F2`，默认 11px；Font Size XS 9 / S 10 / L 12.5 / XL 14 |
+| 底色 alpha | Basic：0.18 + 0.72 × 量归一 × Intensity；Advanced：base 0.55 / hi 0.8 / POC 0.55 + 金色描边 |
+| 影线 | 1px，蜡烛方向色，alpha 0.9 |
+| 实体外框（Advanced） | 1px，蜡烛方向色，包住 open..close 范围内的 chip 列 |
+| footer | 10px 等宽，两行，bar 最低 chip 下 6px |
 
-```
-┌──────────────────────────────┐
-│ 45.2  │ 42.1 │ 87.3 │ +3.0  │  ← bid | ask | total | delta
-└──────────────────────────────┘
-四列等宽，字体 9px
-```
+## 4. LOD
 
----
-
-## 5. Sub-pane 布局规范
-
-```
-┌─────────────────────────────────────┐
-│           主图（K线 + Footprint）     │  flex: 1
-├─────────────────────────────────────┤
-│  Delta Histogram          [120px]   │  可拖动调整
-├─────────────────────────────────────┤
-│  CVD Indicator            [150px]   │  可拖动调整
-├─────────────────────────────────────┤
-│  Volume Pane             [80px]     │  可拖动调整
-└─────────────────────────────────────┘
-```
-
-- 子面板间分隔线：4px 可拖动手柄
-- 拖动时显示高度预览
-- 双击分隔线重置为默认高度
-
----
-
-## 6. 热图渲染规范
-
-### 6.1 GPU 加速
-
-- 热图数据存储为 `Float32Array` 纹理
-- 每帧更新最后一列（texture subimage upload）
-- 使用 `gl.LINEAR` 插值避免色块
-
-### 6.2 性能目标
-
-| 配置 | 目标 |
+| barW | 内容 |
 |------|------|
-| 200×500 cell | 60fps |
-| 200×1000 cell | 60fps |
-| 200×2000 cell（滚动预取）| 30fps minimum |
+| ≥ 64px | chip + 数字 + footer + 信号文字 + 括号 |
+| 24–64px | chip 无数字；信号只画符号 |
+| < 24px | 仅蜡烛 |
 
----
+行高 < 13px 时强制降到"chip 无数字"。
 
-## 7. 动画与过渡
+## 5. 面板布局
+
+```
+┌──────────────────────────────────────────┐
+│ 指标面板（已启用指标一行摘要 + focus + 齿轮） │
+├──────────────────────────────────────────┤
+│ 主图：热图 + 蜡烛/footprint + 叠加层        │  flex: 1
+│   右缘：VRVP / Depth profile / Side profile（叠加，不缩绘图区，宽 ≤ 18%） │
+├──────────────────────────────────────────┤
+│ Delta strip（可选，默认关，72px，可拖）      │
+├──────────────────────────────────────────┤
+│ 指标子面板（CVD / RSI / OI…，各自可拖）      │
+├──────────────────────────────────────────┤
+│ Volume（可选，主图底部 20% 叠加，非独立面板） │
+└──────────────────────────────────────────┘
+```
+
+- 分隔手柄 4px；拖动即时生效；双击复位。
+- 子面板合计 ≤ 45% 画布高。
+
+## 6. 热图渲染
+
+- GPU 纹理 / 实例渲染优先，Canvas2D 离屏光栅回退（现有 `renderHeatLayer`）。
+- 每帧只更新最后一列；列右对齐；线性插值避免色块。
+- 性能目标：200×500 60fps（GPU）；200×2000 30fps。
+
+## 7. 动画
 
 | 动画 | 时长 | 缓动 |
 |------|------|------|
-| Cluster mode 切换 | 150ms | ease-out |
-| Naked POC 高亮出现 | 200ms | ease-in |
-| ChaseTracker Fading alpha | 连续衰减 | linear |
-| Signal marker 出现 | 100ms | ease-out |
-| 子面板展开/折叠 | 250ms | ease-in-out |
-| Crosshair 跳转 | 即时 | — |
+| chart type 切换 | 即时（保留 viewport） | — |
+| 分隔手柄拖动 | 即时 | — |
+| 大单气泡 3D 高光 | 静态 | — |
+| 十字光标 | 即时 | — |
 
----
+不做淡入淡出：TapeDelta 文档没有任何过渡动画描述，v1 §7 的 150/200ms 动画删除。
 
 ## 8. 性能约束
 
 | 场景 | 约束 |
 |------|------|
-| Footprint 可视 bar 数 | 500 max |
+| Footprint 可视 bar 数 | 500 max（超出自动降 LOD） |
 | 热图最大 cell 数 | 250,000 / frame |
-| 每帧 draw call 上限 | 1000（用 instancing 减少）|
-| Delta Histogram 柱体数 | = 可视 bar 数 |
-| CVD 点数 | = 可视 bar 数 |
+| 每帧 draw call | 1000（instancing） |
+| 帧预算 | 16.7ms；Canvas2D 回退 33ms |

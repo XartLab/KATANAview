@@ -73,3 +73,47 @@ export function fmt(price: number, tick: number): string {
   const dp = tick >= 1 ? 0 : tick >= 0.01 ? 2 : tick >= 0.001 ? 3 : 4
   return price.toFixed(dp)
 }
+
+/** 足迹格数量文本：整数原样；小数按量级保留 0-3 位（避免 IEEE-754 尾数直接上屏）；≥1e4 用 k/M 缩写 */
+export function fmtQty(v: number): string {
+  if (!Number.isFinite(v)) return '0'
+  const a = Math.abs(v)
+  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
+  if (a >= 1e4) return `${(v / 1e3).toFixed(1)}k`
+  if (Number.isInteger(v)) return String(v)
+  const dp = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3
+  const s = v.toFixed(dp)
+  return dp > 0 ? s.replace(/\.?0+$/, '') : s
+}
+
+/** 带符号的 delta 文本（+/-），复用 fmtQty 的量级规则 */
+export function fmtDelta(d: number): string {
+  if (d > 0) return `+${fmtQty(d)}`
+  if (d < 0) return `-${fmtQty(-d)}`
+  return '0'
+}
+
+/** USD 名义价值缩写（PRD v2 §1）：≥1e6 → 1.2M，≥1e3 → 450K，其余整数 */
+export function fmtNotional(v: number): string {
+  if (!Number.isFinite(v)) return '0'
+  const a = Math.abs(v)
+  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
+  if (a >= 1e3) return `${(v / 1e3).toFixed(1)}K`
+  return v.toFixed(0)
+}
+
+/** Coin 单位：保留 2 位小数（PRD v2 §1）；≥1e4 用 K 缩写 */
+export function fmtCoin(v: number): string {
+  if (!Number.isFinite(v)) return '0'
+  const a = Math.abs(v)
+  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
+  if (a >= 1e4) return `${(v / 1e3).toFixed(1)}K`
+  return v.toFixed(2)
+}
+
+/** 带符号：+/−，0 不带号 */
+export function fmtSigned(v: number, f: (n: number) => string): string {
+  if (v > 0) return `+${f(v)}`
+  if (v < 0) return `-${f(-v)}`
+  return f(0)
+}

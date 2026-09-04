@@ -19,7 +19,22 @@ export {
   type LevelImbalance,
 } from './imbalance'
 export { buildVolumeProfile, type VolumeBin, type VolumeProfile } from './volume-profile'
-export { OFC_DEFAULT_OPTIONS, resolveOptions, type OfcOptions } from './options'
+export { computeCvd, type CvdPoint } from './cvd'
+export {
+  computeSignals,
+  computeAtr,
+  detectAbsorption,
+  detectDivergence,
+  detectExhaustion,
+  detectHvn,
+  detectImbalanceStacks,
+  detectUnfinishedAuction,
+  DEFAULT_SIGNAL_OPTIONS,
+  type Signal,
+  type SignalKind,
+  type SignalOptions,
+} from './signals'
+export { FOOTPRINT_PALETTES, OFC_DEFAULT_OPTIONS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

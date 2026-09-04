@@ -190,8 +190,8 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     compactRowHeight: 18,
     regularRowHeight: 24,
     barWidthMin: 6,
-    barWidthMax: 120, // issue #ofc-visual-parity F2 round 2：56 的新默认值不能高于/贴着上限，留够放大空间
-    barWidthDefault: 56, // 22→56：足迹格要放两个数字(bid|ask)才叫"足迹",22px 连一个数字的位置都不够,逼得数字门槛硬砍到 18 反而挤成一坨
+    barWidthMax: 200, // PRD v2：TapeDelta 截图里 5m bar 宽 ≈ 110px，上限要容得下
+    barWidthDefault: 84, // 22→56→60→84：PRD v2 RENDERING-SPEC §4 LOD ≥ 64px 才出数字 + footer；84 = chip 60 + 两侧各 12 留白
     axisWidth: 64,
     axisHeight: 20,
     heatmapColumnWidth: 3,

@@ -9,6 +9,23 @@
 // （对应宿主同类型两个 OFC 面板互不干扰地设置不同气泡阈值的场景）。
 
 import type { ClusterKind, ClusterScaling } from './types'
+
+/** PRD v2 footprint-panel.md §3：basic = 等宽 cluster cell、强度随量；advanced = 变宽 profile 条、三档色 */
+export type CellShape = 'basic' | 'advanced'
+/** PRD v2 §5 六套色板 */
+export type FootprintColors = 'default' | 'classic' | 'sapphire' | 'mono' | 'reversed' | 'inherit'
+export type FootprintFontSize = 'xs' | 's' | 'default' | 'l' | 'xl'
+export type VolumeUnit = 'usd' | 'coin'
+export type VolumeColoring = 'mono' | 'deltaTinted'
+
+/** 色板字面值（PRD v2 §5）：sell = 主动卖（bid 列 / 负 delta），buy = 主动买（ask 列 / 正 delta） */
+export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { sell: string; buy: string; neutral: string }> = {
+  default: { sell: '#F23645', buy: '#0FBF9F', neutral: '#8A93A6' },
+  classic: { sell: '#EF5350', buy: '#26A69A', neutral: '#8A93A6' },
+  sapphire: { sell: '#E23A78', buy: '#3B7DD8', neutral: '#8A93A6' },
+  mono: { sell: '#8A8F98', buy: '#C9CED6', neutral: '#8A93A6' },
+  reversed: { sell: '#0FBF9F', buy: '#F23645', neutral: '#8A93A6' },
+} as const
 import type { ImbalanceMethod } from './imbalance'
 
 export type OfcOptions = {
@@ -22,8 +39,8 @@ export type OfcOptions = {
   axisHeight: number
   /** 显示足迹格内 bid|ask 数字所需的最小 bar 宽度（px） */
   footprintTextMinBarWidth: number
-  /** 足迹格每格合并的 tick 数（tick 聚合）。1 = 原始档位；>1 按 span=tick*N 合并相邻档。
-   *  只影响单元格内容，价格轴/十字光标仍按原始 tick 定标。 */
+  /** 足迹格每格合并的 tick 数（tick 聚合）。0 = 自动（按 footprintMinCellPx 推导，PRD §2.4 的"Tick Size"自动档）；
+   *  1 = 原始档位；>1 按 span=tick*N 合并相邻档。只影响单元格内容，价格轴/十字光标仍按原始 tick 定标。 */
   footprintPriceGrouping: number
   /** 是否绘制失衡圆点（Phase 1.2），默认开启以对齐参考行为 */
   showImbalance: boolean
@@ -39,10 +56,12 @@ export type OfcOptions = {
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度（量柱横向延伸的最大长度，叠在绘图区右缘，不缩绘图区） */
   volumeProfileWidth: number
+  /** 订单簿热图开关（TapeDelta 顶栏 Heatmap 可见度；S4 换成滑杆） */
+  showHeatmap: boolean
   /** 订单簿热图色系（Phase 1.4）：'rg'=涨跌双色（bid 主升/ask 主跌，对齐宿主经典带）,
    *  'by'=蓝黄双色,'mono'=单色密度。色相在本包内固定（引擎不读 CSS 变量），
    *  宿主若要接 CSS 变量可在构造时用 setTheme 后的 theme.up/down 覆盖行为。 */
-  heatmapColorScheme: 'rg' | 'by' | 'mono'
+  heatmapColorScheme: 'rg' | 'by' | 'br' | 'mono'
   /** 热图强度归一化模式（Phase 1.4）：'adaptive'=滚动分位数（抗单面大墙污染全局），
    *  'max'=滚动最大值。默认值镜像 lib/interactionTokens.ts 的 heatmapIntensityMode 语义。 */
   heatmapIntensityMode: 'adaptive' | 'max'
@@ -70,12 +89,62 @@ export type OfcOptions = {
   bubbleMinSize: number
   /** 每根 bar 最多画的气泡数 */
   bubblesPerBar: number
-  /** Footprint 聚类模式（Phase T1）：bidAsk=双边买卖量（默认）/ volume=总量 / delta=差值 / table=四列混合 */
+  /** Footprint 显示模式（PRD v2 §2）：bidAsk（默认）/ delta / volume */
   clusterKind: ClusterKind
+  /** PRD v2 §3 Cell Shape：basic / advanced（默认 advanced，官方截图形态） */
+  cellShape: CellShape
+  /** PRD v2 §5 色板 / 强度 50–150 / 字号 / 量单位 / Volume 着色 */
+  footprintColors: FootprintColors
+  colorIntensity: number
+  fontSizeKey: FootprintFontSize
+  volumeUnit: VolumeUnit
+  volumeColoring: VolumeColoring
+  /** bar 底 footer V/D（PRD v2 §7） */
+  showFooter: boolean
+  /** chip 几何（RENDERING-SPEC §3）：最大宽 96px、Advanced 最小宽 14px */
+  chipMaxWidth: number
+  chipMinWidth: number
+  /** LOD 阈值（RENDERING-SPEC §4）：≥ 64px labels，≥ 24px blocks，否则只画蜡烛 */
+  lodLabelsMinBarWidth: number
+  lodBlocksMinBarWidth: number
   /** Cluster 强度缩放策略（Phase T1）：visibleRange=全局最大归一化 / datapoint=单根 bar 最大归一化 / hybrid=加权混合 */
   clusterScaling: ClusterScaling
   /** Naked POC 判断：POC 被后续 bar 覆盖时标记为 Filled（默认关闭） */
   showNakedPoc: boolean
+  /** 足迹格底色 alpha 下限/上限（PRD footprint-panel.md §3.1：低量 0.1 / 高量 0.8），
+   *  alpha = min + norm × (max - min)，norm 由 clusterScaling 策略给出 */
+  footprintAlphaMin: number
+  footprintAlphaMax: number
+  /** 足迹格数值字号（PRD §3.2：9px 等宽）与 POC 行字号（10px bold） */
+  footprintFontSize: number
+  footprintPocFontSize: number
+  /** 足迹格内边距（PRD §3.3：4px 横向 / 2px 纵向） */
+  footprintCellPaddingX: number
+  footprintCellPaddingY: number
+  /** VolumeProfile 模式线段宽度上下限（RENDERING-SPEC §4.2：最大 80px / 最小 4px） */
+  footprintVolumeBarMaxWidth: number
+  footprintVolumeBarMinWidth: number
+  /** 自动档位合并（footprintPriceGrouping=0）时保证的最小格高（px）：数字 9px + 上下留白 */
+  footprintMinCellPx: number
+  /** 子面板开关与默认高度（RENDERING-SPEC §5：Delta 120 / CVD 150 / Volume 80，可拖动） */
+  showDeltaPane: boolean
+  showCvdPane: boolean
+  showVolumePane: boolean
+  deltaPaneHeight: number
+  cvdPaneHeight: number
+  volumePaneHeight: number
+  /** 6 种信号标记 + 信号面板（signal-markers.md） */
+  showSignals: boolean
+  /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
+  cvdReliableMin: number
+  /** 信号阈值（signal-markers.md §2 默认值） */
+  absVolumeRatio: number
+  absBodyRatio: number
+  divLookback: number
+  exhWickBodyRatio: number
+  uaMinVolRatio: number
+  hvnProximityTicks: number
+  hvnMinBars: number
   /** 渲染器上报遥测时使用的 panelType 标签 */
   telemetryLabel: string
   /** 无数据时画布左上角提示文案——通用默认是"等待数据…"，宿主可注入自己的领域文案 */
@@ -95,8 +164,9 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   imbalanceRatio: 3.0,
   stackedImbalanceMinCount: 3,
   imbalanceMaxAge: 100,
-  showVolumeProfile: true,
-  volumeProfileWidth: 120,
+  showVolumeProfile: false,
+  volumeProfileWidth: 80,
+  showHeatmap: true,
   heatmapColorScheme: 'rg',
   heatmapIntensityMode: 'adaptive',
   heatmapIntensityPercentile: 0.99,
@@ -110,8 +180,43 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   bubbleMinSize: 300,
   bubblesPerBar: 3,
   clusterKind: 'bidAsk',
-  clusterScaling: 'visibleRange',
+  cellShape: 'advanced',
+  footprintColors: 'default',
+  colorIntensity: 100,
+  fontSizeKey: 'default',
+  volumeUnit: 'usd',
+  volumeColoring: 'mono',
+  showFooter: true,
+  chipMaxWidth: 96,
+  chipMinWidth: 14,
+  lodLabelsMinBarWidth: 64,
+  lodBlocksMinBarWidth: 24,
+  clusterScaling: 'datapoint',
   showNakedPoc: false,
+  footprintAlphaMin: 0.1,
+  footprintAlphaMax: 0.8,
+  footprintFontSize: 9,
+  footprintPocFontSize: 10,
+  footprintCellPaddingX: 4,
+  footprintCellPaddingY: 2,
+  footprintVolumeBarMaxWidth: 80,
+  footprintVolumeBarMinWidth: 4,
+  footprintMinCellPx: 12,
+  showDeltaPane: false,
+  showCvdPane: false,
+  showVolumePane: false,
+  deltaPaneHeight: 120,
+  cvdPaneHeight: 150,
+  volumePaneHeight: 80,
+  showSignals: false,
+  cvdReliableMin: 2,
+  absVolumeRatio: 2.0,
+  absBodyRatio: 0.3,
+  divLookback: 20,
+  exhWickBodyRatio: 2.0,
+  uaMinVolRatio: 0.25,
+  hvnProximityTicks: 5,
+  hvnMinBars: 3,
   telemetryLabel: 'orderflowchart',
   emptyText: '等待数据…',
 }

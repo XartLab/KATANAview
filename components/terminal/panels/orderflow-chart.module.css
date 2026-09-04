@@ -33,3 +33,18 @@
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* PRD footprint-panel.md §2.1：工具栏 Cluster Mode 切换（双边/总量/净差/表格），复用 drawing-toolbar 按钮皮肤，
+   文字按钮比图标按钮宽一点，字号跟面板标签一致 */
+.clusterBar {
+  flex-shrink: 0;
+}
+
+.clusterBtn {
+  width: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  font-family: ui-monospace, monospace;
+}

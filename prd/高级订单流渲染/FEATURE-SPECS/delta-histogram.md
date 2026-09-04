@@ -1,105 +1,37 @@
-# FEATURE-SPEC：Delta Histogram 子面板
+# FEATURE-SPEC：Delta strip（v2 · 按 TapeDelta 定位改写）
 
-## 1. Feature Overview
+> v2 依据：TapeDelta Footprint display modes → "Per-bar delta strip"；Footprint Settings → Display → Show delta strip；
+> CVD 指标页。v1 把它定成 P0 独立子面板，与 TapeDelta 不符：TapeDelta 的主展示是 **bar 底部 footer `V:` / `D:`**，
+> delta strip 是**可选薄面板，默认关**。
 
 | 项目 | 内容 |
 |------|------|
-| Feature | Delta Histogram Sub-pane |
-| User Story | Story 1, 5 |
-| Priority | P0 |
-| Owner | lunnynight |
+| Feature | bar 底 footer（V/D）+ Delta strip 薄面板 |
+| Priority | footer P0；strip P1 |
 
 ---
 
-## 2. User Experience
+## 1. bar 底 footer（默认，属于 Footprint 本体）
 
-### 2.1 面板定位
+- LOD 第一档（bar ≥ 64px）时在每根 bar 最低 chip 下方 6px 画两行：`V: 633`、`D: +223`。
+- 字体 10px 等宽；`V:` 用 `#B8BEC8`；`D:` 正 = 买色、负 = 卖色。
+- 单位跟随 Volume Unit（USD 缩写 / Coin 两位小数）。
+- 见 `footprint-panel.md` §7。
 
-- Delta Histogram 面板位于主图下方，独立 sub-pane
-- 高度可配置（默认 120px），可拖动调整
-- 与主图 **同一 x 轴**（时间轴），crosshair 同步
+## 2. Delta strip（Display → Show delta strip，默认关）
 
-### 2.2 视觉规范
+- 位置：主图下方**薄面板**，默认高 72px，可拖分隔手柄（40–200px），双击复位。
+- 内容：每根 bar 一根柱，高 ∝ \|delta\| / 可见最大 \|delta\|，正向上买色、负向下卖色；零线 1px `#262635`。
+- 可选 **CVD 线**（strip 内叠加运行累计 delta 折线，1.5px，颜色随最近 delta 方向）。
+- 与主图共用 x 映射，滚动/缩放/十字光标同步；随时间框重聚合。
+- 悬停：柱高亮 + tooltip `Bar n | Delta: +250 | Buy: 800 | Sell: 550`。
+- 右轴：`+max / 0 / −max` 三个刻度。
 
-**每个 bar 的 delta 渲染为垂直柱状图：**
+## 3. CVD 指标（独立指标，见 cvd-indicator.md）
 
-| delta 符号 | 颜色 | 方向 |
-|------------|------|------|
-| delta > 0（多头主导）| `#26a69a`（绿）| 向上 |
-| delta < 0（空头主导）| `#ef5350`（红）| 向下 |
-| delta = 0 | `#666` | 无显示 |
+TapeDelta 的 CVD 是**独立指标**（Indicators → CVD），不是 footprint 的一部分：独立子面板，曲线可画成线/蜡烛/柱，
+自带 bar 级 delta 直方图，四种背离线，Futures / Spot / Both 三源。Delta strip 不承担这些。
 
-**柱体高度 = |delta| / visible_max × panel_height**
+## 4. 验收
 
-### 2.3 与主图同步
-
-- 当主图 crosshair 移动到 bar[i]，Delta 面板对应柱体高亮
-- 当主图横向滚动，Delta 面板同步滚动
-- Hover Delta 柱体，显示 tooltip："Bar 42 | Delta: +250 | Buy: 800 | Sell: 550"
-
-### 2.4 子面板标签
-
-- 左上角显示 "DELTA" 标签
-- 右侧 y 轴显示 delta 值刻度（自动缩放）
-
----
-
-## 3. Visual Design
-
-### 3.1 颜色规范
-
-| 用途 | 颜色 |
-|------|------|
-| 多头 delta 柱 | `#26a69a` |
-| 空头 delta 柱 | `#ef5350` |
-| 零线 | `#444` 虚线 |
-| 高亮柱体 | 原色 + 边框 |
-| 子面板背景 | `#121212` |
-| 标签文字 | `#aaa` |
-
-### 3.2 间距规范
-
-- 子面板上边框：1px `#333`
-- 柱体之间间隔：1px
-- 标签与边缘：8px
-
----
-
-## 4. Interaction
-
-| 操作 | 行为 |
-|------|------|
-| Hover 柱体 | 显示 tooltip（delta 明细）|
-| 点击子面板 | 同步主图 crosshair 到该 bar |
-| 拖动子面板下边框 | 调整子面板高度 |
-| 双击子面板 | 重置为默认高度 |
-| Ctrl + 点击 | 打开 Delta 配置菜单 |
-
----
-
-## 5. Data Requirements
-
-| 数据 | 来源 | 备注 |
-|------|------|------|
-| delta per bar | katana-data FootprintSummary | buy - sell |
-| visible_max_delta | katana-render 实时计算 | 用于归一化 |
-
----
-
-## 6. ATAS 对照
-
-| ATAS 功能 | KATANAview 实现 |
-|-----------|----------------|
-| Delta 直方图 | ✅ |
-| 与主图同步 | ✅ |
-| 零线 | ✅ |
-| 高亮 | ✅ |
-| Tooltip | ✅ |
-| 可调高度 | 待实现 |
-
----
-
-## 7. Dependencies
-
-- T4（FootprintSummary，含 delta）
-- katana-panels sub-pane 同步机制
+- footer 在 ≥ 64px 出现、< 64px 消失；strip 默认关、开启后高度可拖；柱色与符号一致；tooltip 文案精确匹配。
