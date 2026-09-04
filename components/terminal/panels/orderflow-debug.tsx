@@ -19,7 +19,13 @@ import type { PanelSpec } from '@/lib/panel-spec'
 
 /** dev 模式判定：仅 development 环境暴露（生产构建仍保留面板类型/注册，只是不建议常驻打开） */
 export function isDebugPanelDevMode(): boolean {
-  return process.env.NODE_ENV !== 'production'
+  // Read the optional runtime process through globalThis so this client panel does
+  // not require Node's ambient `process` declaration when type-checked in a
+  // browser-only environment.
+  const runtime = globalThis as typeof globalThis & {
+    process?: { env?: { NODE_ENV?: string } }
+  }
+  return runtime.process?.env?.NODE_ENV !== 'production'
 }
 
 export function OrderflowDebugPanel({ onClose }: { onClose?: () => void }) {
@@ -65,7 +71,7 @@ export function OrderflowDebugPanel({ onClose }: { onClose?: () => void }) {
             当前没有活跃渲染器上报——打开订单流图/足迹图/流动性热力图等面板后这里会出现真实数字
           </div>
         )}
-        {renderers.map((r) => (
+        {renderers.map((r: TelemetrySample) => (
           <div key={r.rendererId} className="kd-debug-renderer">
             <div className="kd-evidence-row">
               <span className="kd-evidence-label md-typescale-label-small">panel（面板）</span>

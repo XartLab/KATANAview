@@ -9,6 +9,7 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { generateStressImpact, STRESS_SCENARIOS } from '@/lib/quant-data'
+import type { StressHoldingImpact, StressResult } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './stress-test.module.css'
@@ -22,7 +23,7 @@ const SEVERITY_LABEL: Record<string, string> = {
 
 export function StressTestPanel({ onClose }: { onClose?: () => void }) {
   const [scenarioId, setScenarioId] = useState(STRESS_SCENARIOS[0].id)
-  const result = useMemo(() => generateStressImpact(scenarioId), [scenarioId])
+  const result = useMemo<StressResult>(() => generateStressImpact(scenarioId), [scenarioId])
 
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
   const { grid, text, up, down } = useTermTheme()
@@ -86,10 +87,10 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
                 border: `1px solid ${grid}`,
                 fontSize: 12,
               }}
-              formatter={(v) => `${Number(v ?? 0).toFixed(2)}%`}
+              formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`}
             />
             <Bar dataKey="impactPct" radius={[0, 3, 3, 0]}>
-              {result.holdings.map((h) => (
+              {result.holdings.map((h: StressHoldingImpact) => (
                 <Cell key={h.symbol} fill={h.impactPct >= 0 ? up : down} />
               ))}
             </Bar>
@@ -108,7 +109,7 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
             </tr>
           </thead>
           <tbody>
-            {result.holdings.map((h) => (
+            {result.holdings.map((h: StressHoldingImpact) => (
               <tr key={h.symbol}>
                 <td>
                   <span className="cell-symbol md-typescale-label-medium">{h.symbol}</span>

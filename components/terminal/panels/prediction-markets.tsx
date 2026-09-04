@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { fmtVolume } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
 import { PanelShell } from '../panel-shell'
@@ -11,7 +12,7 @@ export function PredictionMarketsPanel({
 }: {
   markets: PredictionMarket[]
   onClose?: () => void
-}) {
+}): ReactNode {
   return (
     <PanelShell
       icon="casino"

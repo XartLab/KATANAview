@@ -68,7 +68,7 @@ export function ThemeSelector({
       <md-icon-button
         id="theme-anchor"
         aria-label="切换主题"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((v: boolean) => !v)}
       >
         <md-icon>{active.icon}</md-icon>
       </md-icon-button>

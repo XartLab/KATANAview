@@ -13,6 +13,7 @@ import {
   type FootprintFrame,
   type TapeFrame,
 } from '@/lib/kd-feed'
+import type { FootprintLevel } from '@/lib/orderflow-data'
 
 const SYMBOL = 'VISUAL-TEST-FOOTPRINT'
 
@@ -81,7 +82,7 @@ describe('footprint accumulation + one-sided-rally regression', () => {
 
     for (const bar of bars) {
       if (!bar.levels.length) continue
-      const maxVolLevel = bar.levels.reduce((max, lv) => {
+      const maxVolLevel = bar.levels.reduce((max: FootprintLevel, lv: FootprintLevel) => {
         const tot = lv.bidVolume + lv.askVolume
         const maxTot = max.bidVolume + max.askVolume
         return tot > maxTot ? lv : max

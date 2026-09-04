@@ -123,7 +123,7 @@ describe('classifyTradeMagnitude（大单高亮分级）', () => {
     [1199, 2],
     [1200, 3],
     [99999, 3],
-  ] as const)('size=%i → %i 档', (size, expected) => {
+  ] as const)('size=%i → %i 档', (size: number, expected: number) => {
     expect(classifyTradeMagnitude(size, 100, [1, 4, 12])).toBe(expected)
   })
 
@@ -204,7 +204,7 @@ describe('Speed of Tape（推断实现：滚动窗口笔/秒 + 四级活跃度�
     [15, 1], // 3 笔/s → 活跃
     [35, 2], // 7 笔/s → 急速
     [60, 3], // 12 笔/s → 爆发（含等号）
-  ] as const)('5s 窗口内 %i 笔 → 等级 %i', (total, level) => {
+  ] as const)('5s 窗口内 %i 笔 → 等级 %i', (total: number, level: number) => {
     const out = computeTapeSpeed([{ t: 9_000, n: total }], 10_000, 5_000, [2, 6, 12])
     expect(out.level).toBe(level)
   })

@@ -122,12 +122,12 @@ export function VbtMonthlyPanel({ quote, onClose }: { quote: Quote; onClose?: ()
             ))}
             <div className={`${styles.totalHead} md-typescale-label-small`}>年度</div>
           </div>
-          {rows.map((row) => {
+          {rows.map((row: VbtMonthlyRow) => {
             const total = yearTotal(row.months)
             return (
               <div className={styles.dataRow} key={row.year}>
                 <div className={`${styles.yearCell} md-typescale-label-medium`}>{row.year}</div>
-                {row.months.map((v, i) => (
+                {row.months.map((v: number | null, i: number) => (
                   <div
                     key={i}
                     className={styles.monthCell}

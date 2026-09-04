@@ -39,6 +39,7 @@ import {
   visibleDomColumnDefinitions,
   type DomColumnConfig,
   type DomColumnId,
+  type DomColumnDefinition,
 } from '@/lib/dom-columns'
 import {
   centerDeviationPx,
@@ -92,6 +93,20 @@ type DomRow = {
   bid: DomLevel
   profile: number
   isBest: boolean
+}
+type ContextMenuEvent = {
+  preventDefault: () => void
+  stopPropagation: () => void
+  clientX: number
+  clientY: number
+}
+
+type InputChangeEvent = {
+  target: { value: string }
+}
+
+type PropagationEvent = {
+  stopPropagation: () => void
 }
 
 type DomPanelConfig = {
@@ -226,12 +241,11 @@ export function OrderBookPanel({
       setLastTrade({ price, side: buy ? 'buy' : 'sell' })
       const qty = 1 + Math.floor(Math.random() * 40)
       const entry: CurrentTradeEntry = { price, qty, side: buy ? 'buy' : 'sell', atMs: now }
-      if (buy) setBuyTrades((prev) => [...filterFreshTrades(prev, now), entry])
-      else setSellTrades((prev) => [...filterFreshTrades(prev, now), entry])
+      if (buy) setBuyTrades((prev: CurrentTradeEntry[]) => [...filterFreshTrades(prev, now), entry])
+      else setSellTrades((prev: CurrentTradeEntry[]) => [...filterFreshTrades(prev, now), entry])
     })
     return unsub
   }, [activeSymbol])
-
   // 自清空的独立驱动：即便 kd-feed 暂停跳动（断连场景），过期条目仍要在 UI 上按真实时钟清空——
   // 用一个轻量 interval 只做"重新求值 nowTick 触发重渲染"，不产生新数据、不订阅额外 lane。
   useEffect(() => {
@@ -252,7 +266,7 @@ export function OrderBookPanel({
   const [liveQuoteTick, setLiveQuoteTick] = useState(0)
   useEffect(() => {
     if (!isLiveEligible) return
-    const id = setInterval(() => setLiveQuoteTick((t) => t + 1), 1000)
+    const id = setInterval(() => setLiveQuoteTick((t: number) => t + 1), 1000)
     return () => clearInterval(id)
   }, [isLiveEligible])
 
@@ -303,7 +317,7 @@ export function OrderBookPanel({
 
   const visibleColumns = useMemo(() => visibleDomColumnDefinitions(columnConfig), [columnConfig])
   const isColumnVisible = useCallback(
-    (id: DomColumnId) => visibleColumns.some((c) => c.id === id),
+    (id: DomColumnId) => visibleColumns.some((c: DomColumnDefinition) => c.id === id),
     [visibleColumns],
   )
 
@@ -322,7 +336,7 @@ export function OrderBookPanel({
   }, [])
 
   const attemptIntent = useCallback(
-    (kind: OrderIntentKind, extra: Pick<Partial<OrderIntent>, 'price' | 'side' | 'confirmToken'> = {}) => {
+    (kind: OrderIntentKind, extra: Partial<Pick<OrderIntent, 'price' | 'side' | 'confirmToken'>> = {}) => {
       const verdict = executionGateway.submit(
         'dom',
         { kind, symbol: activeSymbol, qty: 1, ...extra },
@@ -373,7 +387,7 @@ export function OrderBookPanel({
       { top: rowRect.top, height: rowRect.height },
     )
     container.scrollTop += delta
-    setCenterPulse((p) => p + 1)
+    setCenterPulse((p: number) => p + 1)
   }, [])
 
   // autoCentre 打开时，每次 mid 变化后重新居中（DOM Trader D 组 autoCentre 联动 center 行为）
@@ -384,7 +398,7 @@ export function OrderBookPanel({
 
   /* ---------- Context Menu（右键，交互枚举 #3） ---------- */
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
-  function openContextMenu(e: React.MouseEvent) {
+  function openContextMenu(e: ContextMenuEvent) {
     e.preventDefault()
     setContextMenu({ x: e.clientX, y: e.clientY })
   }
@@ -408,7 +422,7 @@ export function OrderBookPanel({
     setNotes(loadPersistedJson<Record<string, string>>(notesStorage, domNotesStorageKey(activeSymbol)) ?? {})
   }, [activeSymbol, notesStorage])
   function setNoteAt(priceKey: string, text: string) {
-    setNotes((prev) => {
+    setNotes((prev: Record<string, string>) => {
       const next = { ...prev, [priceKey]: text }
       if (notesStorage) savePersistedJson(notesStorage, domNotesStorageKey(activeSymbol), next)
       return next
@@ -443,11 +457,11 @@ export function OrderBookPanel({
       })
     }
 
-    const maxAskSize = Math.max(1, ...askLevels.map((l) => l.size))
-    const maxBidSize = Math.max(1, ...bidLevels.map((l) => l.size))
+    const maxAskSize = Math.max(1, ...askLevels.map((l: DomLevel) => l.size))
+    const maxBidSize = Math.max(1, ...bidLevels.map((l: DomLevel) => l.size))
     const maxProfile = Math.max(1, ...profile)
-    const bidSum = bidLevels.reduce((x, l) => x + l.size, 0)
-    const askSum = askLevels.reduce((x, l) => x + l.size, 0)
+    const bidSum = bidLevels.reduce((x: number, l: DomLevel) => x + l.size, 0)
+    const askSum = askLevels.reduce((x: number, l: DomLevel) => x + l.size, 0)
 
     return {
       rows: domRows,
@@ -466,10 +480,10 @@ export function OrderBookPanel({
     return [...liveBook.askRows].reverse().concat(liveBook.bidRows)
   }, [liveBook])
 
-  const liveMaxBidLots = liveBook ? Math.max(1, ...liveBook.bidRows.map((r) => r.lots)) : 1
-  const liveMaxAskLots = liveBook ? Math.max(1, ...liveBook.askRows.map((r) => r.lots)) : 1
-  const liveBidSum = liveBook ? liveBook.bidRows.reduce((s, r) => s + r.lots, 0) : 0
-  const liveAskSum = liveBook ? liveBook.askRows.reduce((s, r) => s + r.lots, 0) : 0
+  const liveMaxBidLots = liveBook ? Math.max(1, ...liveBook.bidRows.map((r: LiveDomRow) => r.lots)) : 1
+  const liveMaxAskLots = liveBook ? Math.max(1, ...liveBook.askRows.map((r: LiveDomRow) => r.lots)) : 1
+  const liveBidSum = liveBook ? liveBook.bidRows.reduce((s: number, r: LiveDomRow) => s + r.lots, 0) : 0
+  const liveAskSum = liveBook ? liveBook.askRows.reduce((s: number, r: LiveDomRow) => s + r.lots, 0) : 0
   const liveImbalance = liveBidSum + liveAskSum > 0 ? liveBidSum / (liveBidSum + liveAskSum) : 0.5
   const liveBidPct = (liveImbalance * 100).toFixed(0)
   const liveAskPct = ((1 - liveImbalance) * 100).toFixed(0)
@@ -509,7 +523,7 @@ export function OrderBookPanel({
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="Smart DOM 设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v) => !v)}
+            onClick={() => setSettingsOpen((v: boolean) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>
@@ -580,7 +594,7 @@ export function OrderBookPanel({
             ref={ladderRef}
             onContextMenu={openContextMenu}
           >
-            {liveRows.map((r, idx) => {
+            {liveRows.map((r: LiveDomRow, idx: number) => {
               const prevRow = liveRows[idx - 1]
               const showSpread = prevRow?.side === 'ask' && r.side === 'bid'
               const priceKey = livePriceKey(r.price, decimals)
@@ -622,8 +636,8 @@ export function OrderBookPanel({
                         className="dom-note-input no-drag"
                         placeholder="备注"
                         value={notes[priceKey] ?? ''}
-                        onChange={(e) => setNoteAt(priceKey, e.target.value)}
-                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e: InputChangeEvent) => setNoteAt(priceKey, e.target.value)}
+                        onClick={(e: PropagationEvent) => e.stopPropagation()}
                       />
                     )}
                   </div>
@@ -663,7 +677,7 @@ export function OrderBookPanel({
         ref={ladderRef}
         onContextMenu={openContextMenu}
       >
-        {rows.map((r, idx) => {
+        {rows.map((r: DomRow, idx: number) => {
           const prevRow = rows[idx - 1]
           const showSpread = prevRow?.side === 'ask' && r.side === 'bid'
           const isLast = lastTrade && Math.abs(lastTrade.price - r.price) < tick / 2
@@ -678,7 +692,7 @@ export function OrderBookPanel({
           const chgAsk = r.side === 'ask' ? r.ask.chg : 0
           const chgBid = r.side === 'bid' ? r.bid.chg : 0
           const priceKey = r.price.toFixed(decimals)
-          const orderHere = mockOrders.find((o) => o.price.toFixed(decimals) === priceKey)
+          const orderHere = mockOrders.find((o: { price: number; side: 'buy' | 'sell' }) => o.price.toFixed(decimals) === priceKey)
           const isLargeAsk = r.side === 'ask' && isLargeOrder(r.ask.size, LARGE_ORDER_THRESHOLD)
           const isLargeBid = r.side === 'bid' && isLargeOrder(r.bid.size, LARGE_ORDER_THRESHOLD)
 
@@ -706,7 +720,7 @@ export function OrderBookPanel({
                   <span
                     className={`dom-cell dom-col-orders dom-cell-ask${isLargeAsk ? ' is-large-order' : ''}`}
                     onClick={() => attemptIntent('limit', { price: r.price, side: 'sell' })}
-                    onContextMenu={(e) => {
+                    onContextMenu={(e: ContextMenuEvent) => {
                       e.preventDefault()
                       e.stopPropagation()
                       if (orderHere) attemptIntent('cancelLimitOrders', { price: r.price })
@@ -765,7 +779,7 @@ export function OrderBookPanel({
                   <span
                     className={`dom-cell dom-col-orders dom-cell-bid${isLargeBid ? ' is-large-order' : ''}`}
                     onClick={() => attemptIntent('limit', { price: r.price, side: 'buy' })}
-                    onContextMenu={(e) => {
+                    onContextMenu={(e: ContextMenuEvent) => {
                       e.preventDefault()
                       e.stopPropagation()
                       if (orderHere) attemptIntent('cancelLimitOrders', { price: r.price })
@@ -801,7 +815,7 @@ export function OrderBookPanel({
                       <button
                         type="button"
                         className={`dom-my-order-chip ${orderHere.side === 'buy' ? 'value-up' : 'value-down'}`}
-                        onClick={(e) => {
+                        onClick={(e: PropagationEvent) => {
                           e.stopPropagation()
                           attemptIntent('cancelLimitOrders', { price: orderHere.price })
                         }}
@@ -824,8 +838,8 @@ export function OrderBookPanel({
                     className="dom-note-input no-drag"
                     placeholder="备注"
                     value={notes[priceKey] ?? ''}
-                    onChange={(e) => setNoteAt(priceKey, e.target.value)}
-                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e: InputChangeEvent) => setNoteAt(priceKey, e.target.value)}
+                    onClick={(e: PropagationEvent) => e.stopPropagation()}
                   />
                 )}
               </div>
@@ -842,10 +856,10 @@ export function OrderBookPanel({
       {!liveActive && (isColumnVisible('bids') || isColumnVisible('asks')) && (
         <div className="dom-current-trades" aria-label="实时买卖成交流（2.5秒自清空）">
           <span className="dom-current-trades-buy value-up">
-            买 {freshBuyTrades.reduce((s, t) => s + t.qty, 0)}
+            买 {freshBuyTrades.reduce((s: number, t: CurrentTradeEntry) => s + t.qty, 0)}
           </span>
           <span className="dom-current-trades-sell value-down">
-            卖 {freshSellTrades.reduce((s, t) => s + t.qty, 0)}
+            卖 {freshSellTrades.reduce((s: number, t: CurrentTradeEntry) => s + t.qty, 0)}
           </span>
         </div>
       )}
@@ -870,7 +884,7 @@ export function OrderBookPanel({
       {/* 危险操作二次确认 Modal（Flatten/Reverse/CancelAll，验收标准 6） */}
       {pendingConfirm && (
         <div className="dom-confirm-modal-backdrop no-drag" role="presentation" onClick={() => setPendingConfirm(null)}>
-          <div className="dom-confirm-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div className="dom-confirm-modal" role="dialog" aria-modal="true" onClick={(e: PropagationEvent) => e.stopPropagation()}>
             <p className="md-typescale-body-medium">
               FIXTURE PLAYBACK：{lock.locked ? '交易已锁定' : 'PAPER 模拟盘'}。确认执行「{dangerLabel(pendingConfirm.kind)}」？
             </p>
@@ -953,7 +967,7 @@ function DomToolbar({
         <button
           type="button"
           className="dom-ticker-chip"
-          onClick={() => setTickerOpen((v) => !v)}
+          onClick={() => setTickerOpen((v: boolean) => !v)}
           aria-haspopup="listbox"
           aria-expanded={tickerOpen}
         >
@@ -961,7 +975,7 @@ function DomToolbar({
         </button>
         {tickerOpen && (
           <div className="dom-ticker-menu" role="listbox">
-            {FIXTURE_SYMBOL_CHOICES.map((s) => (
+            {FIXTURE_SYMBOL_CHOICES.map((s: string) => (
               <button
                 key={s}
                 type="button"
@@ -986,7 +1000,7 @@ function DomToolbar({
       </span>
 
       <div className="dom-fast-volume">
-        {[1, 5, 10, 25].map((v) => (
+        {[1, 5, 10, 25].map((v: number) => (
           <button
             key={v}
             type="button"
@@ -1115,7 +1129,7 @@ function DomSettingsPanel({
   return (
     <div className="dom-settings-panel">
       <div className="dom-settings-tabs" role="tablist">
-        {(['columns', 'general', 'templates'] as const).map((t) => (
+        {(['columns', 'general', 'templates'] as const).map((t: 'columns' | 'general' | 'templates') => (
           <button
             key={t}
             type="button"
@@ -1157,7 +1171,7 @@ function DomColumnsEditor({
 }) {
   return (
     <ul className="dom-columns-editor" role="list">
-      {config.order.map((id, idx) => {
+      {config.order.map((id: DomColumnId, idx: number) => {
         const def = DOM_COLUMN_DEFINITIONS[id]
         const visible = config.visible.includes(id)
         return (

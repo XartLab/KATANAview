@@ -7,7 +7,12 @@
 // Symbol-free — cross rates matrix + central bank policy table.
 
 import { useMemo, useState } from 'react'
-import { FX_CURRENCIES, generateCentralBanks, generateFxMatrix } from '@/lib/quant-data'
+import {
+  FX_CURRENCIES,
+  generateCentralBanks,
+  generateFxMatrix,
+  type CentralBank,
+} from '@/lib/quant-data'
 import { PanelShell } from '../panel-shell'
 import styles from './fx-monitor.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -29,7 +34,7 @@ export function FxMonitorPanel({ onClose }: { onClose?: () => void }) {
   const [tab, setTab] = useState<TabKey>('cross')
   const [selected, setSelected] = useState<string | null>(null)
   const matrix = useMemo(() => generateFxMatrix(), [])
-  const banks = useMemo(() => generateCentralBanks(), [])
+  const banks = useMemo<CentralBank[]>(() => generateCentralBanks(), [])
 
   return (
     <PanelShell

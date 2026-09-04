@@ -24,7 +24,11 @@ import {
 import { type Quote } from '@/lib/market-data'
 import {
   generateFinancials,
+  type BalanceSheetRow,
+  type CashFlowRow,
   type FinancialsData,
+  type IncomeStatementRow,
+  type QuarterlyFinancial,
 } from '@/lib/fundamentals-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
@@ -32,6 +36,7 @@ import styles from './financials.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
 type TabKey = 'income' | 'balance' | 'cashflow' | 'quarterly'
+type StatementRow = IncomeStatementRow | BalanceSheetRow | CashFlowRow
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'income', label: '利润表' },
@@ -53,11 +58,11 @@ const TOOLTIP_STYLE = {
 function fmtYi(v: number): string {
   return v.toLocaleString('zh-CN', { maximumFractionDigits: 1 })
 }
-
 function rowByMetric(data: FinancialsData, tab: Exclude<TabKey, 'quarterly'>, metric: string): number[] {
   const section = tab === 'income' ? data.income : tab === 'balance' ? data.balance : data.cashflow
-  return section.find((r) => r.metric === metric)?.values ?? []
+  return section.find((r: StatementRow) => r.metric === metric)?.values ?? []
 }
+
 
 /* ---------- 面板 ---------- */
 
@@ -71,12 +76,11 @@ export function FinancialsPanel({
   const [tab, setTab] = useState<TabKey>('income')
   const theme = useTermTheme()
   const data = useMemo(() => generateFinancials(quote.symbol), [quote.symbol])
-
   // 趋势柱状图数据：随选中报表切换（FinancialTrend / QuarterlyFinancialsChart 移植）
   const chart = useMemo(() => {
     if (tab === 'quarterly') {
       return {
-        rows: data.quarterly.map((q) => ({
+        rows: data.quarterly.map((q: QuarterlyFinancial) => ({
           name: q.quarter,
           a: q.revenue,
           b: q.netIncome,
@@ -90,11 +94,11 @@ export function FinancialsPanel({
       balance: ['总资产', '总负债'],
       cashflow: ['经营活动现金流', '自由现金流'],
     }
-    const [aMetric, bMetric] = pick[tab]
-    const a = rowByMetric(data, tab, aMetric)
-    const b = rowByMetric(data, tab, bMetric)
+    const [aMetric, bMetric] = pick[tab as Exclude<TabKey, 'quarterly'>]
+    const a = rowByMetric(data, tab as Exclude<TabKey, 'quarterly'>, aMetric)
+    const b = rowByMetric(data, tab as Exclude<TabKey, 'quarterly'>, bMetric)
     return {
-      rows: data.years.map((y, i) => ({ name: String(y), a: a[i] ?? 0, b: b[i] ?? 0 })),
+      rows: data.years.map((y: number, i: number) => ({ name: String(y), a: a[i] ?? 0, b: b[i] ?? 0 })),
       aLabel: aMetric,
       bLabel: bMetric,
     }
@@ -137,7 +141,7 @@ export function FinancialsPanel({
               contentStyle={TOOLTIP_STYLE}
               labelStyle={{ color: 'var(--md-sys-color-on-surface-variant)' }}
               cursor={{ fill: 'transparent' }}
-              formatter={(value) => `${fmtYi(Number(value ?? 0))} 亿`}
+              formatter={(value: unknown) => `${fmtYi(Number(value ?? 0))} 亿`}
             />
             <Legend wrapperStyle={{ fontSize: 11, color: theme.text }} />
             <Bar dataKey="a" name={chart.aLabel} fill={theme.seriesAccent} radius={[2, 2, 0, 0]} maxBarSize={28} />
@@ -153,7 +157,7 @@ export function FinancialsPanel({
             <thead>
               <tr className="md-typescale-label-small">
                 <th scope="col">科目</th>
-                {data.years.map((y) => (
+                {data.years.map((y: number) => (
                   <th key={y} scope="col" className="num">
                     FY{String(y).slice(-2)}
                   </th>
@@ -161,10 +165,10 @@ export function FinancialsPanel({
               </tr>
             </thead>
             <tbody>
-              {statementRows.map((row) => (
+              {statementRows.map((row: StatementRow) => (
                 <tr key={row.metric}>
                   <td className="md-typescale-body-small">{row.metric}</td>
-                  {row.values.map((v, i) => (
+                  {row.values.map((v: number, i: number) => (
                     <td
                       key={i}
                       className={`num md-typescale-body-small ${
@@ -190,7 +194,7 @@ export function FinancialsPanel({
               </tr>
             </thead>
             <tbody>
-              {data.quarterly.map((q) => (
+              {data.quarterly.map((q: QuarterlyFinancial) => (
                 <tr key={q.quarter}>
                   <td>
                     <span className="cell-symbol md-typescale-label-medium">{q.quarter}</span>

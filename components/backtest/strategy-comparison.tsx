@@ -68,9 +68,10 @@ export function StrategyComparison({
 
   const ranked = useMemo(() => {
     const opt = RANK_OPTIONS.find((o) => o.key === rankKey)!
+    const key: RankKey = rankKey
     const sorted = [...results].sort((a, b) => {
-      const av = a.metrics[rankKey]
-      const bv = b.metrics[rankKey]
+      const av = a.metrics[key]
+      const bv = b.metrics[key]
       return opt.better === 'high' ? bv - av : av - bv
     })
     return sorted
@@ -110,7 +111,7 @@ export function StrategyComparison({
             </tr>
           </thead>
           <tbody>
-            {ranked.map((r, i) => (
+            {ranked.map((r: BacktestResult, i: number) => (
               <tr
                 key={r.id}
                 className={`${selectedId === r.id ? 'bt-row-active' : ''} ${onSelect ? 'bt-row-click' : ''}`}

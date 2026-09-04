@@ -101,8 +101,8 @@ export function ReplayControlBar() {
           placeholder="快进到 seq…"
           aria-label="快进到指定 seq"
           value={seekInput}
-          onChange={(e) => setSeekInput(e.target.value)}
-          onKeyDown={(e) => {
+          onChange={(e: { target: { value: string } }) => setSeekInput(e.target.value)}
+          onKeyDown={(e: { key: string }) => {
             if (e.key === 'Enter') handleSeekSubmit()
           }}
         />

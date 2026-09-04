@@ -80,7 +80,7 @@ export function SectorTreemap({ data }: { data: TreemapSector[] }) {
             contentStyle={TOOLTIP_CONTENT_STYLE}
             labelStyle={TOOLTIP_LABEL_STYLE}
             itemStyle={TOOLTIP_ITEM_STYLE}
-            formatter={(value) => [`${value} 亿`, '伪市值']}
+            formatter={(value: unknown) => [`${value} 亿`, '伪市值']}
           />
         </Treemap>
       </ResponsiveContainer>

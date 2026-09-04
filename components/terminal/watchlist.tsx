@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   fmtChange,
   fmtPct,
@@ -65,7 +65,7 @@ export function Watchlist({
                   className={q.symbol === selected ? 'row-selected' : undefined}
                   onClick={() => onSelect(q.symbol)}
                   tabIndex={0}
-                  onKeyDown={(e) => {
+                  onKeyDown={(e: ReactKeyboardEvent<HTMLTableRowElement>) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       onSelect(q.symbol)

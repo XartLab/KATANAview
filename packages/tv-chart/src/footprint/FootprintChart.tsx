@@ -215,7 +215,7 @@ export function FootprintChart({
         }
 
         // POC outline
-        const pocLv = bar.levels.find((l) => l.price === bar.poc);
+        const pocLv = bar.levels.find((l: OfPriceLevel) => l.price === bar.poc);
         if (pocLv) {
           const cy = yFor(bar.poc);
           ctx.strokeStyle = col.poc;
@@ -360,7 +360,7 @@ export function FootprintChart({
       pMin -= tick; pMax += tick;
       const span = pMax - pMin || 1;
       const price = pMax - ((my - plotY0) / (plotY1 - plotY0)) * span;
-      const level = bar.levels.reduce<OfPriceLevel | undefined>((best, lv) =>
+      const level = bar.levels.reduce<OfPriceLevel | undefined>((best: OfPriceLevel | undefined, lv: OfPriceLevel) =>
         !best || Math.abs(lv.price - price) < Math.abs(best.price - price) ? lv : best, undefined);
       return { x: mx, y: my, barIndex, level };
     };

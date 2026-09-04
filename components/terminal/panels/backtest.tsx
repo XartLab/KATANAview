@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type {
-  BaselineData,
-  IChartApi,
-  ISeriesApi,
-  UTCTimestamp,
-} from 'lightweight-charts'
+import type { BaselineData, IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { fmtChange, fmtPct, fmtPrice, type Quote } from '@/lib/market-data'
-import { generateBacktestResult, type BacktestTrade } from '@/lib/backtest-data'
+import {
+  generateBacktestResult,
+  type BacktestTrade,
+  type EquityPoint,
+} from '@/lib/backtest-data'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -137,7 +136,7 @@ export function BacktestPanel({
   // 2) 标的变化 → 重灌资金曲线
   useEffect(() => {
     if (!ready || !seriesRef.current) return
-    const data: BaselineData[] = result.equityCurve.map((p) => ({
+    const data: BaselineData[] = result.equityCurve.map((p: EquityPoint) => ({
       time: Math.floor(p.time / 1000) as UTCTimestamp,
       value: p.equity,
     }))
@@ -216,7 +215,7 @@ export function BacktestPanel({
             </tr>
           </thead>
           <tbody>
-            {result.trades.map((t) => {
+            {result.trades.map((t: BacktestTrade) => {
               const win = (t.pnl ?? 0) >= 0
               return (
                 <tr key={t.id}>

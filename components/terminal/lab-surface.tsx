@@ -4,6 +4,7 @@
 // 渲染时机：terminal.tsx 中 surface === 'lab' 时取代 Dashboard。
 // 无需 RGL —— 简单 CSS grid 三栏页面：左配置卡 / 中 VbtTearsheetPanel / 右 EvidenceCompactPanel。
 
+import type { ChangeEvent } from 'react'
 import { ALL_QUOTES } from '@/lib/market-data'
 import { VbtTearsheetPanel } from './panels/vbt-tearsheet'
 import { EvidenceCompactPanel } from './panels/evidence-compact'
@@ -53,7 +54,7 @@ export function LabSurface({
               id="lab-symbol-select"
               className="kd-lab-select no-drag"
               value={labConfig.symbol}
-              onChange={(e) => onChangeConfig({ ...labConfig, symbol: e.target.value })}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => onChangeConfig({ ...labConfig, symbol: e.currentTarget.value })}
             >
               {ALL_QUOTES.map((q) => (
                 <option key={q.symbol} value={q.symbol}>
@@ -70,7 +71,7 @@ export function LabSurface({
               id="lab-strategy-select"
               className="kd-lab-select no-drag"
               value={labConfig.strategy}
-              onChange={(e) => onChangeConfig({ ...labConfig, strategy: e.target.value })}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => onChangeConfig({ ...labConfig, strategy: e.currentTarget.value })}
             >
               {STRATEGY_OPTIONS.map((s) => (
                 <option key={s.id} value={s.id}>

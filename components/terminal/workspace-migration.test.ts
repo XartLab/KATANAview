@@ -78,7 +78,7 @@ describe('migrateWorkspaceV1ToV2', () => {
   it('every container id in the migrated result has a matching layout item (no orphaned containers)', () => {
     const legacy = legacyWorkspace()
     const migrated = migrateWorkspaceV1ToV2(legacy)
-    const layoutIds = new Set(migrated.layout.map((l) => l.i))
+    const layoutIds = new Set(migrated.layout.map((l: Layout[number]) => l.i))
     for (const c of migrated.containers) {
       expect(layoutIds.has(c.id)).toBe(true)
     }

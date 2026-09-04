@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import {
   fmtPctSigned,
   monthLabel,
@@ -12,7 +12,7 @@ type Props = {
 }
 
 /** 依据收益率返回背景色（绿涨红跌，随强度渐变） */
-function cellStyle(ret: number | undefined, maxAbs: number): React.CSSProperties {
+function cellStyle(ret: number | undefined, maxAbs: number): CSSProperties {
   if (ret === undefined) {
     return { background: 'var(--md-sys-color-surface-variant)', opacity: 0.35 }
   }
@@ -27,7 +27,7 @@ function cellStyle(ret: number | undefined, maxAbs: number): React.CSSProperties
 
 export function MonthlyHeatmap({ data }: Props) {
   const { years, matrix, yearTotals, maxAbs } = useMemo(() => {
-    const years = [...new Set(data.map((d) => d.year))].sort()
+    const years: number[] = [...new Set(data.map((d) => d.year))].sort()
     const matrix = new Map<string, number>()
     for (const d of data) matrix.set(`${d.year}-${d.month}`, d.ret)
     const maxAbs = Math.max(...data.map((d) => Math.abs(d.ret)), 0.001)

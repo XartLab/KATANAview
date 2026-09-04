@@ -40,15 +40,15 @@ export function CorrelationPanel({ onClose }: { onClose?: () => void }) {
           style={{ gridTemplateColumns: `72px repeat(${symbols.length}, minmax(56px, 1fr))` }}
         >
           <div />
-          {symbols.map((s) => (
+          {symbols.map((s: string) => (
             <div key={`h-${s}`} className={`${styles.headCell} md-typescale-label-small`}>
               {s}
             </div>
           ))}
-          {symbols.map((rowSym, i) => (
+          {symbols.map((rowSym: string, i: number) => (
             <div key={`row-${rowSym}`} className={styles.rowGroup}>
               <div className={`${styles.rowHead} md-typescale-label-small`}>{rowSym}</div>
-              {symbols.map((colSym, j) => {
+              {symbols.map((colSym: string, j: number) => {
                 const value = matrix[i][j]
                 return (
                   <div

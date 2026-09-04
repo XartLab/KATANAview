@@ -23,7 +23,12 @@ import {
   YAxis,
 } from 'recharts'
 import { fmtChange, fmtPct } from '@/lib/market-data'
-import { generateJournal, type JournalDay } from '@/lib/journal-data'
+import {
+  generateJournal,
+  type JournalDay,
+  type JournalEquityPoint,
+  type JournalSymbolPnl,
+} from '@/lib/journal-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './journal.module.css'
@@ -164,7 +169,7 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
                 <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 9 }} interval={13} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 9 }} />
                 <ReferenceLine y={0} stroke={theme.grid} strokeDasharray="2 2" />
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmtChange(Number(v ?? 0)), '累计盈亏']} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: unknown) => [fmtChange(Number(v ?? 0)), '累计盈亏']} />
                 <Area
                   type="monotone"
                   dataKey="equity"
@@ -179,9 +184,9 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
                 <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 9 }} interval={13} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 9 }} />
                 <ReferenceLine y={0} stroke={theme.grid} strokeDasharray="2 2" />
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmtChange(Number(v ?? 0)), '每日盈亏']} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: unknown) => [fmtChange(Number(v ?? 0)), '每日盈亏']} />
                 <Bar dataKey="dailyPnl">
-                  {equityCurve.map((p) => (
+                  {equityCurve.map((p: JournalEquityPoint) => (
                     <Cell key={p.date} fill={p.dailyPnl >= 0 ? theme.up : theme.down} />
                   ))}
                 </Bar>
@@ -196,11 +201,11 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
         <div className={styles.sectionHead}>
           <span className="md-typescale-label-medium">交易日历</span>
           <div className={styles.monthNav}>
-            <button type="button" className={`${styles.monthBtn} no-drag`} onClick={() => setMonthOffset((v) => v - 1)} aria-label="上月">
+            <button type="button" className={`${styles.monthBtn} no-drag`} onClick={() => setMonthOffset((v: number) => v - 1)} aria-label="上月">
               <md-icon aria-hidden="true">chevron_left</md-icon>
             </button>
             <span className="md-typescale-label-small">{monthLabel}</span>
-            <button type="button" className={`${styles.monthBtn} no-drag`} onClick={() => setMonthOffset((v) => v + 1)} aria-label="下月">
+            <button type="button" className={`${styles.monthBtn} no-drag`} onClick={() => setMonthOffset((v: number) => v + 1)} aria-label="下月">
               <md-icon aria-hidden="true">chevron_right</md-icon>
             </button>
             {monthOffset !== 0 && (
@@ -218,9 +223,9 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
               </span>
             ))}
           </div>
-          {weeks.map((week, wi) => (
+          {weeks.map((week: (JournalDay | null)[], wi: number) => (
             <div className={styles.calendarRow} key={wi}>
-              {week.map((day, di) =>
+              {week.map((day: JournalDay | null, di: number) =>
                 day == null ? (
                   <div key={di} className={`${styles.calendarCell} ${styles.calendarCellEmpty}`} />
                 ) : (
@@ -261,7 +266,7 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
             { label: '利润系数', value: stats.profitFactor.toFixed(2) },
             { label: '最大连续盈利', value: `${stats.maxWinStreak} 笔`, tone: 'up' as const },
             { label: '最大连续亏损', value: `${stats.maxLossStreak} 笔`, tone: 'down' as const },
-          ].map((row) => (
+          ].map((row: { label: string; value: string; tone?: 'up' | 'down' }) => (
             <div className={styles.advancedRow} key={row.label}>
               <span className={`${styles.advancedLabel} md-typescale-body-small`}>{row.label}</span>
               <span
@@ -293,9 +298,9 @@ export function JournalPanel({ onClose }: { onClose?: () => void }) {
                 width={70}
               />
               <ReferenceLine x={0} stroke={theme.grid} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmtChange(Number(v ?? 0)), '盈亏']} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: unknown) => [fmtChange(Number(v ?? 0)), '盈亏']} />
               <Bar dataKey="pnl">
-                {symbolBarData.map((row) => (
+                {symbolBarData.map((row: JournalSymbolPnl) => (
                   <Cell key={row.symbol} fill={row.pnl >= 0 ? theme.up : theme.down} />
                 ))}
               </Bar>

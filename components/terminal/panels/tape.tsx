@@ -5,7 +5,7 @@
 // 本文件只做渲染与交互接线。默认值恒取 interactionTokens.tape（可经设置抽屉按实例覆盖）。
 // 涨跌色铁律：只用 --term-up/--term-down（CSS 类），本文件零硬编码颜色。
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genTrades, inferTick, type TradePrint } from '@/lib/orderflow-data'
 import { subscribeFeedStatus, subscribeLane, type TapeFrame } from '@/lib/kd-feed'
@@ -19,6 +19,7 @@ import {
   readTapeConfig,
   TAPE_SPEED_LABELS,
   type TapeSpeedSample,
+  type TapeRowView,
 } from '@/lib/smart-tape'
 import { isLivePolling } from '@/lib/live-source'
 import { diffNewTicks, fetchAtrade, isAShareSymbol, tapeTickKey } from '@/lib/tape-live'
@@ -135,15 +136,15 @@ export function TapePanel({
       if (liveActive) return // 实盘接管期间 fixture 帧原地丢弃，不进渲染缓冲
       const f = frame as TapeFrame
       if (f.prints.length === 0) return
-      setSpeedSamples((s) =>
+      setSpeedSamples((s: TapeSpeedSample[]) =>
         pushSpeedSample(s, { t: Date.now(), n: f.prints.length }),
       )
       if (frozenRef.current) {
         // 冻结态：只计数不渲染（spec 状态模型 frozen：角标小计待更新笔数）
-        setPendingCount((c) => c + f.prints.length)
+        setPendingCount((c: number) => c + f.prints.length)
         return
       }
-      setPrints((prev) => [...f.prints.slice().reverse(), ...prev].slice(0, MAX_ROWS))
+      setPrints((prev: TradePrint[]) => [...f.prints.slice().reverse(), ...prev].slice(0, MAX_ROWS))
     })
     return unsub
   }, [quote.symbol, liveActive])
@@ -167,8 +168,8 @@ export function TapePanel({
         const { rows, keys } = diffNewTicks(ticks, knownKeysRef.current)
         if (keys.length > 0) {
           for (const k of keys) knownKeysRef.current.add(k)
-          setSpeedSamples((s) => pushSpeedSample(s, { t: Date.now(), n: rows.length }))
-          setDirById((prev) => {
+          setSpeedSamples((s: TapeSpeedSample[]) => pushSpeedSample(s, { t: Date.now(), n: rows.length }))
+          setDirById((prev: Map<number, 1 | -1 | 0>) => {
             const next = new Map(prev)
             for (const r of rows) next.set(r.id, r.dir)
             // 封顶随 MAX_ROWS：avoid unbounded growth across a long-running live session
@@ -179,9 +180,9 @@ export function TapePanel({
             return next
           })
           if (frozenRef.current) {
-            setPendingCount((c) => c + rows.length)
+            setPendingCount((c: number) => c + rows.length)
           } else {
-            setPrints((prev) => [...rows, ...prev].slice(0, MAX_ROWS))
+            setPrints((prev: TradePrint[]) => [...rows, ...prev].slice(0, MAX_ROWS))
           }
         }
         liveFailSinceRef.current = null
@@ -207,7 +208,7 @@ export function TapePanel({
     [prints, cfg],
   )
   const { avgVol, buyRatio } = useMemo(() => computeVisibleStats(rows), [rows])
-  const maxSize = useMemo(() => Math.max(1, ...rows.map((r) => r.size)), [rows])
+  const maxSize = useMemo(() => Math.max(1, ...rows.map((r: TapeRowView) => r.size)), [rows])
 
   // Speed of Tape：帧到达驱动重渲染（500ms 节拍），render 时按当前时刻求滚动窗口速度
   const speed = computeTapeSpeed(speedSamples, Date.now())
@@ -262,7 +263,7 @@ export function TapePanel({
             aria-pressed={frozen}
             title={frozen ? '解冻（冻结期间新增成交已跳过）' : '冻结数据流'}
             onClick={toggleFreeze}
-            onMouseDown={(e) => e.stopPropagation()}
+            onMouseDown={(e: MouseEvent<HTMLButtonElement>) => e.stopPropagation()}
           >
             <md-icon aria-hidden="true">{frozen ? 'play_arrow' : 'pause'}</md-icon>
             {frozen && pendingCount > 0 && (
@@ -277,8 +278,8 @@ export function TapePanel({
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="TAPE 设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v) => !v)}
-            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => setSettingsOpen((v: boolean) => !v)}
+            onMouseDown={(e: MouseEvent<HTMLButtonElement>) => e.stopPropagation()}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>
@@ -353,10 +354,10 @@ export function TapePanel({
             '--tape-row-h': `${cfg.rowHeight}px`,
             '--tape-flash-ms': `${motion.tradeFlashDecayMs}ms`,
             '--tape-dim-opacity': TOKENS.tape.filteredRowOpacity,
-          } as React.CSSProperties
+          } as CSSProperties
         }
       >
-        {rows.map((r) => {
+        {rows.map((r: TapeRowView) => {
           const buy = r.side === 'buy'
           // 实盘真分笔中性方向（TDX direction=0，无法判定主动方）：side 已按 tape-live.ts
           // 的回退规则摊平为 buy/sell（供聚合/买卖占比等既有逻辑消费），但行上单独叠加

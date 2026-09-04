@@ -38,6 +38,7 @@ import {
   addLevel,
   intensityToAlpha,
   type IntensityMode,
+  type HeatLevel,
 } from '@/lib/heatmap-ring-buffer'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 
@@ -59,6 +60,13 @@ type Props = {
   /** 面板实例设置（issue #14）：容量/强度/衰减/列宽/色带，随工作区持久化 */
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
+}
+
+type HeatmapStats = {
+  bidVol: number
+  askVol: number
+  cols: number
+  cap: number
 }
 
 // ─── Canvas constants ─────────────────────────────────────────────────────────
@@ -193,7 +201,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   cfgRef.current = cfg
 
   const [crosshairPrice, setCrosshairPrice] = useState<number | null>(null)
-  const [stats, setStats] = useState({
+
+  const [stats, setStats] = useState<HeatmapStats>({
     bidVol: 0,
     askVol: 0,
     cols: 0,
@@ -236,7 +245,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const buf = bufferRef.current
     if (buf && buf.capacity !== cfg.capacity) {
       buf.setCapacity(cfg.capacity)
-      setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+      setStats((s: HeatmapStats) => ({ ...s, cols: buf.size, cap: buf.capacity }))
     }
   }, [cfg.capacity])
 
@@ -254,7 +263,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const col = buf.push(Date.now(), quote.price)
     for (const [p, q] of seeded.bids) addLevel(col, p, q, 0)
     for (const [p, q] of seeded.asks) addLevel(col, p, 0, q)
-    setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+    setStats((s: HeatmapStats) => ({ ...s, cols: buf.size, cap: buf.capacity }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote.symbol, isLive, quote.price])
 
@@ -269,7 +278,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     for (const [p, q] of liveL2.bids) addLevel(col, Math.round(p / tick) * tick, q, 0)
     for (const [p, q] of liveL2.asks) addLevel(col, Math.round(p / tick) * tick, 0, q)
     let bidVol = 0, askVol = 0
-    col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+    col.levels.forEach(({ bid, ask }: HeatLevel) => { bidVol += bid; askVol += ask })
     setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLive, liveL2])
@@ -288,9 +297,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       priceRef.current = f.mid
 
       let bidVol = 0, askVol = 0
-      col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
+      col.levels.forEach(({ bid, ask }: HeatLevel) => { bidVol += bid; askVol += ask })
       setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
-      setElapsedTicks((n) => n + 1)
+      setElapsedTicks((n: number) => n + 1)
     })
     return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -355,7 +364,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       // 列衰减：每老一列 alpha 乘一次 decay（1=不衰减），历史渐隐但不失读
       const decayMul = cfg.columnDecay >= 1 ? 1 : Math.pow(cfg.columnDecay, newestIdx - ci)
 
-      col.levels.forEach(({ bid, ask }, p) => {
+      col.levels.forEach(({ bid, ask }: HeatLevel, p: number) => {
         if (p < priceLo || p > priceHi) return
         const row = Math.floor((priceHi - p) / tick)
         const y = row * rowH
@@ -444,7 +453,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const newestCol = buf.newest()
     if (newestCol) {
       let bestBidP = 0, bestBidQ = 0, bestAskP = 0, bestAskQ = 0
-      newestCol.levels.forEach(({ bid, ask }, p) => {
+      newestCol.levels.forEach(({ bid, ask }: HeatLevel, p: number) => {
         if (bid > bestBidQ) { bestBidQ = bid; bestBidP = p }
         if (ask > bestAskQ) { bestAskQ = ask; bestAskP = p }
       })
@@ -492,7 +501,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const steps = 24
     const stepW = legendW / steps
     ctx.fillStyle = colors.bid
-    for (let s = 0; s < steps; s++) {
+    for (let s: number = 0; s < steps; s++) {
       const frac = s / (steps - 1)
       ctx.globalAlpha = intensityToAlpha(Math.max(frac, 0.001), alphaMin, cfg.intensity)
       ctx.fillRect(legendX + stepW * s, legendY, stepW + 0.5, legendH)
@@ -540,8 +549,9 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     return () => cancelAnimationFrame(animFrameRef.current)
   }, [render])
 
-  // Crosshair on mousemove
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+  // Keep the handler parameter structural so this file does not depend on the
+  // React namespace for event typing.
+  const handleMouseMove = useCallback((e: { clientY: number }) => {
     const canvas = canvasRef.current
     if (!canvas) return
     const rect = canvas.getBoundingClientRect()
@@ -592,7 +602,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="热力图设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v) => !v)}
+            onClick={() => setSettingsOpen((v: boolean) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>

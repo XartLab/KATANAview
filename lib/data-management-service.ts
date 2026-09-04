@@ -27,6 +27,16 @@ const DEFAULT_UPSTREAM_URL = 'http://127.0.0.1:3018'
 const UPSTREAM_TIMEOUT_MS = 8_000
 const MAX_RESPONSE_BYTES = 256 * 1024
 const MAX_COLLECTION_ITEMS = 100
+
+function readRuntimeEnvironmentVariable(name: string): string | undefined {
+  const processLike: unknown = Reflect.get(globalThis, 'process')
+  if (typeof processLike !== 'object' || processLike === null || !('env' in processLike)) return undefined
+  const environment = processLike.env
+  if (typeof environment !== 'object' || environment === null || !(name in environment)) return undefined
+  const value: unknown = Reflect.get(environment, name)
+  return typeof value === 'string' ? value : undefined
+}
+
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/
 const DATA_SCHEMA_TABLES: Record<DataSchemaTable, true> = {
   instruments: true,
@@ -375,7 +385,7 @@ export class DataManagementService implements DataManagementClient {
   private readonly maxResponseBytes: number
 
   constructor(options: DataManagementServiceOptions = {}) {
-    const configured = options.baseUrl?.trim() || process.env.KATANA_DATA_API_URL?.trim() || DEFAULT_UPSTREAM_URL
+    const configured = options.baseUrl?.trim() || readRuntimeEnvironmentVariable('KATANA_DATA_API_URL')?.trim() || DEFAULT_UPSTREAM_URL
     let baseUrl: URL
     try {
       baseUrl = new URL(configured)
@@ -394,8 +404,8 @@ export class DataManagementService implements DataManagementClient {
     }
 
     const remote = !isLoopbackHostname(baseUrl.hostname)
-    const allowRemote = options.allowRemote ?? process.env.KATANA_DATA_API_ALLOW_REMOTE === 'true'
-    const bearer = options.bearerToken ?? process.env.KATANA_DATA_API_BEARER_TOKEN
+    const allowRemote = options.allowRemote ?? readRuntimeEnvironmentVariable('KATANA_DATA_API_ALLOW_REMOTE') === 'true'
+    const bearer = options.bearerToken ?? readRuntimeEnvironmentVariable('KATANA_DATA_API_BEARER_TOKEN')
     if (
       remote &&
       (!allowRemote ||

@@ -313,7 +313,7 @@ export function FootprintPanel({
         seriesRef.current.update({ ...last, time: last.time as UTCTimestamp })
       }
       setStats({ delta: last.delta, total: last.totalVolume, poc: last.pocPrice })
-      setSeqRange((prev) => ({ from: prev?.from ?? seq, to: seq }))
+      setSeqRange((prev: { from: number; to: number } | null) => ({ from: prev?.from ?? seq, to: seq }))
     })
     return unsub
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -369,7 +369,7 @@ export function FootprintPanel({
   const deltaUp = (stats?.delta ?? 0) >= 0
   const insufficientData = barCount > 0 && barCount < MIN_BARS_FOR_FULL_RENDER
   const modeLabel =
-    FOOTPRINT_FIELD_SPECS[0].options?.find((o) => o.value === settings.mode)?.label ?? settings.mode
+    FOOTPRINT_FIELD_SPECS[0].options?.find((o: { value: string; label: string }) => o.value === settings.mode)?.label ?? settings.mode
 
   return (
     <PanelShell
@@ -386,7 +386,7 @@ export function FootprintPanel({
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="足迹模式设置"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen((v) => !v)}
+            onClick={() => setSettingsOpen((v: boolean) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>
@@ -436,7 +436,7 @@ export function FootprintPanel({
             className="fp-toggle no-drag"
             aria-pressed={show.sell}
             aria-label="显示/隐藏卖量"
-            onClick={() => setShow((s) => ({ ...s, sell: !s.sell }))}
+            onClick={() => setShow((s: FootprintShow) => ({ ...s, sell: !s.sell }))}
           >
             <i className="fp-dot fp-dot-sell" /> 卖
           </button>
@@ -445,7 +445,7 @@ export function FootprintPanel({
             className="fp-toggle no-drag"
             aria-pressed={show.buy}
             aria-label="显示/隐藏买量"
-            onClick={() => setShow((s) => ({ ...s, buy: !s.buy }))}
+            onClick={() => setShow((s: FootprintShow) => ({ ...s, buy: !s.buy }))}
           >
             <i className="fp-dot fp-dot-buy" /> 买
           </button>
@@ -454,7 +454,7 @@ export function FootprintPanel({
             className="fp-toggle no-drag"
             aria-pressed={show.poc}
             aria-label="显示/隐藏 POC 高亮"
-            onClick={() => setShow((s) => ({ ...s, poc: !s.poc }))}
+            onClick={() => setShow((s: FootprintShow) => ({ ...s, poc: !s.poc }))}
           >
             <i className="fp-dot fp-dot-poc" /> POC
           </button>

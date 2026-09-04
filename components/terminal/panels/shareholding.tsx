@@ -24,7 +24,7 @@ import {
   YAxis,
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
-import { generateShareholding } from '@/lib/fundamentals-data'
+import { generateShareholding, type HolderBreakdown, type TopHolder } from '@/lib/fundamentals-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
 import styles from './shareholding.module.css'
@@ -93,7 +93,7 @@ export function ShareholdingPanel({
           <div className={styles.pieBox}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => `${Number(value ?? 0).toFixed(1)}%`} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value: unknown) => `${Number(value ?? 0).toFixed(1)}%`} />
                 <Pie
                   data={data.breakdown}
                   dataKey="pct"
@@ -105,7 +105,7 @@ export function ShareholdingPanel({
                   stroke="none"
                   paddingAngle={2}
                 >
-                  {data.breakdown.map((entry, i) => (
+                  {data.breakdown.map((entry: HolderBreakdown, i: number) => (
                     <Cell key={entry.name} fill={PALETTE[i % PALETTE.length]} />
                   ))}
                 </Pie>
@@ -113,7 +113,7 @@ export function ShareholdingPanel({
             </ResponsiveContainer>
           </div>
           <ul className={styles.legend}>
-            {data.breakdown.map((entry, i) => (
+            {data.breakdown.map((entry: HolderBreakdown, i: number) => (
               <li key={entry.name} className="md-typescale-body-small">
                 <span className={styles.legendDot} style={{ background: PALETTE[i % PALETTE.length] }} />
                 <span className={styles.legendName}>{entry.name}</span>
@@ -140,7 +140,7 @@ export function ShareholdingPanel({
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
                 labelStyle={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-                formatter={(value) => `${Number(value ?? 0).toFixed(1)}%`}
+                formatter={(value: unknown) => `${Number(value ?? 0).toFixed(1)}%`}
               />
               {TREND_SERIES.map((s, i) => (
                 <Area
@@ -171,7 +171,7 @@ export function ShareholdingPanel({
               </tr>
             </thead>
             <tbody>
-              {data.topHolders.map((h) => (
+              {data.topHolders.map((h: TopHolder) => (
                 <tr key={h.name}>
                   <td className="md-typescale-body-small">{h.name}</td>
                   <td className="num md-typescale-body-small">{h.pct.toFixed(2)}%</td>

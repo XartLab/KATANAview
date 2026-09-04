@@ -31,6 +31,7 @@ import {
 import type { ExecutionGateway } from '@/lib/execution-gateway'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
+type InputChangeEvent = { currentTarget: HTMLInputElement }
 
 type OrderKind = 'market' | 'limit'
 
@@ -209,7 +210,7 @@ export function TradeTicketPanel({
             min={0}
             step="any"
             value={qty}
-            onChange={(e) => setQty(Number(e.target.value))}
+            onChange={(e: InputChangeEvent) => setQty(Number(e.currentTarget.value))}
           />
         </label>
 
@@ -221,7 +222,7 @@ export function TradeTicketPanel({
               min={0}
               step="any"
               value={limitPrice}
-              onChange={(e) => setLimitPrice(Number(e.target.value))}
+              onChange={(e: InputChangeEvent) => setLimitPrice(Number(e.currentTarget.value))}
             />
           </label>
         )}
@@ -233,9 +234,9 @@ export function TradeTicketPanel({
               type="number"
               min={0}
               step="any"
-              placeholder="可选"
               value={takeProfit}
-              onChange={(e) => setTakeProfit(e.target.value)}
+              placeholder="可选"
+              onChange={(e: InputChangeEvent) => setTakeProfit(e.currentTarget.value)}
             />
           </label>
           <label className="ticket-field">
@@ -244,9 +245,9 @@ export function TradeTicketPanel({
               type="number"
               min={0}
               step="any"
-              placeholder="可选"
               value={stopLoss}
-              onChange={(e) => setStopLoss(e.target.value)}
+              placeholder="可选"
+              onChange={(e: InputChangeEvent) => setStopLoss(e.currentTarget.value)}
             />
           </label>
         </div>
@@ -256,7 +257,7 @@ export function TradeTicketPanel({
             <input
               type="checkbox"
               checked={modeFlags.reduceOnly}
-              onChange={() => setModeFlags((prev) => toggleReduceOnly(prev))}
+              onChange={() => setModeFlags((prev: TradeModeFlags) => toggleReduceOnly(prev))}
             />
             <span>只减仓 Reduce-Only</span>
           </label>
@@ -264,7 +265,7 @@ export function TradeTicketPanel({
             <input
               type="checkbox"
               checked={modeFlags.postOnly}
-              onChange={() => setModeFlags((prev) => togglePostOnly(prev))}
+              onChange={() => setModeFlags((prev: TradeModeFlags) => togglePostOnly(prev))}
             />
             <span>只做 Maker Post-Only</span>
           </label>

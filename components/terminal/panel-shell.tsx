@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 export function PanelShell({
   icon,
@@ -34,7 +34,7 @@ export function PanelShell({
             className="panel-close no-drag"
             aria-label="关闭面板"
             onClick={onClose}
-            onMouseDown={(e) => e.stopPropagation()}
+            onMouseDown={(e: MouseEvent<HTMLButtonElement>) => e.stopPropagation()}
           >
             <md-icon aria-hidden="true">close</md-icon>
           </button>

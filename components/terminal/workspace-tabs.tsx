@@ -7,7 +7,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import type { Workspace } from './dashboard'
@@ -163,7 +165,7 @@ export function WorkspaceTabs({
 
   function onTemplateActionKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
-    const actions = Array.from(
+    const actions: HTMLButtonElement[] = Array.from(
       pickerRef.current?.querySelectorAll<HTMLButtonElement>('[data-template-action]') ?? [],
     )
     const currentIndex = actions.indexOf(e.currentTarget)
@@ -208,13 +210,13 @@ export function WorkspaceTabs({
               autoFocus
               className="workspace-tab-input no-drag"
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setDraft(e.target.value)}
               onBlur={commitRename}
-              onKeyDown={(e) => {
+              onKeyDown={(e: ReactKeyboardEvent<HTMLInputElement>) => {
                 if (e.key === 'Enter') commitRename()
                 else if (e.key === 'Escape') setEditingId(null)
               }}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e: ReactMouseEvent<HTMLInputElement>) => e.stopPropagation()}
             />
           ) : (
             <span className="workspace-tab-label">{ws.name}</span>
@@ -224,7 +226,7 @@ export function WorkspaceTabs({
               type="button"
               className="workspace-tab-close no-drag"
               aria-label={`关闭 ${ws.name}`}
-              onClick={(e) => {
+              onClick={(e: ReactMouseEvent<HTMLButtonElement>) => {
                 e.stopPropagation()
                 onClose(ws.id)
               }}
@@ -297,8 +299,8 @@ export function WorkspaceTabs({
                 placeholder="搜索 18 个预设…"
                 value={query}
                 aria-controls={`${pickerId}-templates`}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+                onKeyDown={(e: ReactKeyboardEvent<HTMLInputElement>) => {
                   if (e.key !== 'ArrowDown') return
                   const firstAction =
                     pickerRef.current?.querySelector<HTMLButtonElement>('[data-template-action]')
@@ -331,7 +333,7 @@ export function WorkspaceTabs({
                     return (
                       <button
                         key={family.id}
-                        ref={(element) => {
+                        ref={(element: HTMLButtonElement | null) => {
                           familyRefs.current[index] = element
                         }}
                         id={`${pickerId}-family-${family.id}`}
@@ -342,7 +344,9 @@ export function WorkspaceTabs({
                         tabIndex={selected ? 0 : -1}
                         className={`ws-template-family${selected ? ' is-active' : ''}`}
                         onClick={() => selectFamily(family.id)}
-                        onKeyDown={(e) => onFamilyKeyDown(e, index)}
+                        onKeyDown={(e: ReactKeyboardEvent<HTMLButtonElement>) =>
+                          onFamilyKeyDown(e, index)
+                        }
                       >
                         <span>{family.label}</span>
                         <span className="ws-template-family-count">

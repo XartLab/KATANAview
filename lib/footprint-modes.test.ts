@@ -103,7 +103,7 @@ describe('FOOTPRINT_FIELD_SPECS (settings drawer schema, issue #8/#19 contract)'
 
   it('mode select surfaces exactly one disabled placeholder for all unimplemented display modes (acceptance criterion 12)', () => {
     const modeField = FOOTPRINT_FIELD_SPECS.find((f) => f.key === 'mode')!
-    const values = (modeField.options ?? []).map((o) => o.value)
+    const values = (modeField.options ?? []).map((o: { value: string; label: string }) => o.value)
     expect(values).toEqual(['bidAsk', 'delta', 'volume', '__more__'])
     expect(isPlaceholderModeValue('__more__')).toBe(true)
     expect(isPlaceholderModeValue('bidAsk')).toBe(false)

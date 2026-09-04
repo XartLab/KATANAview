@@ -14,9 +14,10 @@ use katana_data::{
 use katana_domain::PanelConfig;
 use katana_render::{
     BigPrint, Crosshair, FootprintBar, FootprintLevel, HeatmapConfig, LiquidityColumn,
-    LiquidityLevel, MarketHeatmapCell, MarketHeatmapSnapshot, OrderBook, OrderflowDelta,
-    OrderflowSnapshot, RenderConfig, RenderFrame, RenderPrimitive, RenderStatus, RenderStatusKind,
-    TradeSide, Viewport, render_liquidity_heatmap, render_market_heatmap, render_orderflow,
+    LiquidityHeatmapInput, LiquidityLevel, MarketHeatmapCell, MarketHeatmapSnapshot, OrderBook,
+    OrderflowDelta, OrderflowSnapshot, RenderConfig, RenderFrame, RenderPrimitive, RenderStatus,
+    RenderStatusKind, TradeSide, Viewport, render_liquidity_heatmap, render_market_heatmap,
+    render_orderflow,
 };
 use katana_theme::ThemeTokens;
 
@@ -455,10 +456,11 @@ impl FootprintConfig {
     }
 
     fn render_config(&self) -> RenderConfig {
-        let mut config = RenderConfig::default();
-        config.bubble_threshold = self.bubble_threshold;
-        config.max_bubbles_per_bar = self.max_bubbles_per_bar;
-        config
+        RenderConfig {
+            bubble_threshold: self.bubble_threshold,
+            max_bubbles_per_bar: self.max_bubbles_per_bar,
+            ..RenderConfig::default()
+        }
     }
 }
 
@@ -880,12 +882,15 @@ impl LiquidityHeatmapPanel {
         themed
     }
     pub fn render_frame(&self, theme: &ThemeTokens) -> RenderFrame {
+        let input = LiquidityHeatmapInput {
+            columns: &self.columns,
+            last_price: self.last_price,
+            tick: self.tick,
+            status: &self.status,
+            sequence: self.sequence,
+        };
         render_liquidity_heatmap(
-            &self.columns,
-            self.last_price,
-            self.tick,
-            &self.status,
-            self.sequence,
+            &input,
             &self.viewport,
             &self.crosshair,
             &self.themed(theme),
@@ -941,10 +946,11 @@ impl Default for OrderflowChartConfig {
 }
 impl OrderflowChartConfig {
     fn render_config(&self) -> RenderConfig {
-        let mut config = RenderConfig::default();
-        config.bubble_threshold = self.large_trade_min_notional.max(0.0);
-        config.max_bubbles_per_bar = self.max_bubbles_per_bar.min(32);
-        config
+        RenderConfig {
+            bubble_threshold: self.large_trade_min_notional.max(0.0),
+            max_bubbles_per_bar: self.max_bubbles_per_bar.min(32),
+            ..RenderConfig::default()
+        }
     }
     pub fn from_panel_config(config: &PanelConfig) -> Self {
         let base = Self::default();
@@ -1194,14 +1200,14 @@ impl MarketHeatmapConfig {
     }
 
     pub fn from_panel_config(config: &PanelConfig) -> Self {
-        let mut next = Self::default();
-        next.filter = match config_str(config, "filter") {
-            Some("gainers") => MarketHeatmapFilter::Gainers,
-            Some("losers") => MarketHeatmapFilter::Losers,
-            _ => MarketHeatmapFilter::All,
-        };
-        next.query = config_str(config, "query").unwrap_or_default().to_owned();
-        next
+        Self {
+            filter: match config_str(config, "filter") {
+                Some("gainers") => MarketHeatmapFilter::Gainers,
+                Some("losers") => MarketHeatmapFilter::Losers,
+                _ => MarketHeatmapFilter::All,
+            },
+            query: config_str(config, "query").unwrap_or_default().to_owned(),
+        }
     }
 }
 
@@ -1545,12 +1551,15 @@ mod tests {
         assert!(message.contains("seq=4"));
 
         let theme = ThemeTokens::dark();
+        let input = LiquidityHeatmapInput {
+            columns: &[],
+            last_price: 0.0,
+            tick: 0.01,
+            status: &status,
+            sequence: replay.sequence,
+        };
         let frame = render_liquidity_heatmap(
-            &[],
-            0.0,
-            0.01,
-            &status,
-            replay.sequence,
+            &input,
             &Viewport::new(320.0, 180.0),
             &Crosshair::default(),
             &theme,

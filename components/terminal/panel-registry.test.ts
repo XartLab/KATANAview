@@ -9,7 +9,6 @@
 // 新 PanelType 'orderflowdebug'）
 // ——不整体从当前代码派生，保证测试真的是"迁移前 vs 迁移后"的独立对照，而不是拿注册表验证它自己。
 import { describe, expect, it } from 'vitest'
-import type { ReactElement } from 'react'
 import { createExecutionGateway } from '@/lib/execution-gateway'
 import {
   COMMAND_PANELS,
@@ -19,6 +18,7 @@ import {
   type PanelContext,
   type PanelType,
 } from './panel-registry'
+type PanelElement = { props: { executionGateway?: unknown } }
 
 // 迁移前 dashboard.tsx 的 COMMAND_PANELS 表，逐条硬编码（51 个别名，来自 issue #5 golden reference），
 // + issue #16 追加的 POS/ORDERS（PositionsOrders 面板新增命令别名）
@@ -227,7 +227,7 @@ describe('panel-registry completeness', () => {
         { id: `${type}-1`, type, containerId: 'container-1', group: null, config: {} },
         ctx,
         () => undefined,
-      ) as ReactElement<{ executionGateway?: unknown }>
+      ) as PanelElement
 
       expect(element.props.executionGateway, type).toBe(executionGateway)
     }

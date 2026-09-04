@@ -9,15 +9,15 @@ export function AlertsPanel({ onClose }: { onClose?: () => void }) {
   const [alerts, setAlerts] = useState<Alert[]>(INITIAL_ALERTS)
 
   const toggle = (id: string) =>
-    setAlerts((prev) =>
-      prev.map((a) =>
+    setAlerts((prev: Alert[]) =>
+      prev.map((a: Alert) =>
         a.id === id
           ? { ...a, status: a.status === 'active' ? 'triggered' : 'active' }
           : a,
       ),
     )
 
-  const activeCount = alerts.filter((a) => a.status === 'active').length
+  const activeCount = alerts.filter((a: Alert) => a.status === 'active').length
 
   return (
     <PanelShell
@@ -28,7 +28,7 @@ export function AlertsPanel({ onClose }: { onClose?: () => void }) {
       bodyClassName="alerts-body"
     >
       <div className="alerts-scroll">
-        {alerts.map((a) => (
+        {alerts.map((a: Alert) => (
           <div key={a.id} className="alert-item">
             <div className="alert-main">
               <span className="alert-symbol md-typescale-label-large">{a.symbol}</span>

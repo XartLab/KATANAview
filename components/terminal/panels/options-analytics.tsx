@@ -26,6 +26,7 @@ import {
   generateIvSmile,
   generateOiProfile,
   generateTermStructure,
+  type GreekRow,
 } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
@@ -108,7 +109,7 @@ export function OptionsAnalyticsPanel({
               </tr>
             </thead>
             <tbody>
-              {greeks.map((row) => (
+              {greeks.map((row: GreekRow) => (
                 <tr key={row.strike} className={row.strike < quote.price ? 'opt-itm' : undefined}>
                   <td className="num strike-col md-typescale-label-medium">{fmtPrice(row.strike)}</td>
                   <td className="num md-typescale-body-small" style={{ background: greekTone(row.delta, 1) }}>
@@ -145,8 +146,8 @@ export function OptionsAnalyticsPanel({
               <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(0)}%`} />
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(v) => `${Number(v ?? 0).toFixed(2)}%`}
-                labelFormatter={(v) => `行权价 ${fmtPrice(Number(v ?? 0))}`}
+                formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`}
+                labelFormatter={(v: unknown) => `行权价 ${fmtPrice(Number(v ?? 0))}`}
               />
               <Legend wrapperStyle={{ fontSize: 11, color: text }} />
               <ReferenceLine x={quote.price} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: '现价', fill: '#f59e0b', fontSize: 10 }} />
@@ -167,7 +168,7 @@ export function OptionsAnalyticsPanel({
               <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="strike" tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => fmtPrice(v)} />
               <YAxis tick={{ fill: text, fontSize: 10 }} />
-              <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => `行权价 ${fmtPrice(Number(v ?? 0))}`} />
+              <Tooltip contentStyle={tooltipStyle} labelFormatter={(v: unknown) => `行权价 ${fmtPrice(Number(v ?? 0))}`} />
               <Legend wrapperStyle={{ fontSize: 11, color: text }} />
               <ReferenceLine x={quote.price} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: '现价', fill: '#f59e0b', fontSize: 10 }} />
               <Bar dataKey="callOi" name="看涨持仓" fill={up} radius={[2, 2, 0, 0]} />
@@ -189,7 +190,7 @@ export function OptionsAnalyticsPanel({
               <YAxis tick={{ fill: text, fontSize: 10 }} domain={['auto', 'auto']} />
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(v, name) => {
+                formatter={(v: unknown, name: unknown) => {
                   const num = Number(v ?? 0)
                   return [name === 'price' ? fmtPrice(num) : `${num.toFixed(2)}%`, name === 'price' ? '期货价' : '基差%']
                 }}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtPct } from '@/lib/market-data'
 import type { Quote } from '@/lib/market-data'
-import { generateHeatmap, heatColor } from '@/lib/terminal-data'
+import { generateHeatmap, heatColor, type HeatSector, type HeatTile } from '@/lib/terminal-data'
 import { isLivePolling } from '@/lib/live-source'
 import { isAShareMarketOpen } from '@/lib/sina-quote'
 import { computeBoardBreadth, computeBreadth, type BoardBreadth } from '@/lib/market-breadth'
@@ -16,7 +16,9 @@ const ALL_MARKET_POLL_MS = 5000
 type AmarketResponse = { quotes: Quote[]; count: number; fetchedAt: number; source: string }
 
 /** 板块涨跌均值 → 复用 heatColor 的 --term-up/--term-down 强度映射（不新造色相）。 */
-function boardHeatStyle(avgPct: number): React.CSSProperties {
+type HeatStyle = { background: string }
+
+function boardHeatStyle(avgPct: number): HeatStyle {
   return { background: heatColor(avgPct) }
 }
 
@@ -167,11 +169,11 @@ export function HeatmapPanel({
             </div>
           </>
         ) : (
-          fixtureSectors.map((sec) => (
+          fixtureSectors.map((sec: HeatSector) => (
             <div key={sec.name} className="heat-sector">
               <div className="heat-sector-name md-typescale-label-small">{sec.name}</div>
               <div className="heat-tiles">
-                {sec.tiles.map((t) => (
+                {sec.tiles.map((t: HeatTile) => (
                   <button
                     key={t.symbol}
                     type="button"

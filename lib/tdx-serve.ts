@@ -9,7 +9,9 @@
 import type { DepthLevel, LiveQuote } from './sina-quote'
 import type { Quote } from './market-data'
 
-const TDX_SERVE_URL = process.env.TDX_SERVE_URL ?? 'http://127.0.0.1:7788'
+const TDX_SERVE_URL =
+  (globalThis as typeof globalThis & { process?: { env?: { TDX_SERVE_URL?: string } } }).process?.env?.TDX_SERVE_URL ??
+  'http://127.0.0.1:7788'
 
 type TdxLevel = { price: string | number; volume: number }
 type TdxQuote = {

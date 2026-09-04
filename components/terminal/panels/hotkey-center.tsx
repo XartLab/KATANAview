@@ -7,8 +7,8 @@
 // 一个最小的"输入新键位"交互，不做完整的"按下新键位捕获"弹窗——那属于视觉细节，
 // 文档"文档没有的"一节已标注为需人工确认，此处先把可编程的注册表功能打通）。
 
-import { useMemo, useState } from 'react'
-import { HotkeyRegistry, type HotkeyBinding, type HotkeyCategory } from '@/lib/hotkey-registry'
+import { useMemo, useState, type ChangeEvent } from 'react'
+import { HotkeyRegistry, type HotkeyBinding, type HotkeyCategory, type HotkeyConflict } from '@/lib/hotkey-registry'
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -44,7 +44,7 @@ export function HotkeyCenterPanel({
   const [conflictNotice, setConflictNotice] = useState<string | null>(null)
 
   const conflicts = useMemo(() => registry.findConflicts(), [registry])
-  const conflictedIds = useMemo(() => new Set(conflicts.flatMap((c) => c.ids)), [conflicts])
+  const conflictedIds = useMemo(() => new Set(conflicts.flatMap((c: HotkeyConflict) => c.ids)), [conflicts])
 
   const bindings = useMemo(() => {
     let list = registry.all()
@@ -91,7 +91,7 @@ export function HotkeyCenterPanel({
           className="hotkey-search"
           placeholder="搜索热键（名称/键位）"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
           aria-label="搜索热键"
         />
       </div>
@@ -125,7 +125,7 @@ export function HotkeyCenterPanel({
           <md-icon aria-hidden="true">warning</md-icon>
           <span>
             检测到 {conflicts.length} 处键位冲突：
-            {conflicts.map((c) => `「${keyLabel(c.key)}」×${c.ids.length}`).join('、')}
+            {conflicts.map((c: HotkeyConflict) => `「${keyLabel(c.key)}」×${c.ids.length}`).join('、')}
           </span>
         </div>
       )}
@@ -138,7 +138,7 @@ export function HotkeyCenterPanel({
       )}
 
       <div className="hotkey-list no-drag" role="list">
-        {bindings.map((b) => (
+        {bindings.map((b: HotkeyBinding) => (
           <div key={b.id} className={`hotkey-row${conflictedIds.has(b.id) ? ' is-conflicted' : ''}`} role="listitem">
             <span className="hotkey-row-category md-typescale-label-small">{CATEGORY_LABELS[b.category]}</span>
             <span className="hotkey-row-label md-typescale-body-medium">{b.label}</span>
@@ -148,7 +148,7 @@ export function HotkeyCenterPanel({
                   type="text"
                   className="hotkey-edit-input"
                   value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setEditValue(e.target.value)}
                   aria-label={`修改「${b.label}」的键位`}
                   autoFocus
                 />

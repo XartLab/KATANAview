@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import {
   fmtPctSigned,
   type EquityPoint,
@@ -80,7 +80,7 @@ export function EquityCurve({ data, showBenchmark = true, height = 340 }: Props)
 
   const totalH = PAD_T + EQ_H + GAP + DD_H + PAD_T
 
-  function onMove(e: React.PointerEvent<SVGSVGElement>) {
+  function onMove(e: PointerEvent<SVGSVGElement>) {
     const svg = svgRef.current
     if (!svg) return
     const rect = svg.getBoundingClientRect()

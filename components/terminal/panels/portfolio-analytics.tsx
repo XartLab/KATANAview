@@ -29,6 +29,10 @@ import {
   generateBenchmarkOverlay,
   generatePortfolioAllocation,
   generateRiskMetrics,
+  type AllocationSlice,
+  type AttributionRow,
+  type BenchmarkPoint,
+  type RiskMetrics,
 } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
@@ -49,10 +53,10 @@ const SLICE_COLORS = ['#5aa9ff', '#00c176', '#fbbf24', '#ef4444', '#9b59b6', '#1
 export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
   const [tab, setTab] = useState<TabKey>('allocation')
 
-  const allocation = useMemo(() => generatePortfolioAllocation(), [])
-  const risk = useMemo(() => generateRiskMetrics(), [])
-  const benchmark = useMemo(() => generateBenchmarkOverlay(), [])
-  const attribution = useMemo(() => generateAttribution(), [])
+  const allocation = useMemo<AllocationSlice[]>(() => generatePortfolioAllocation(), [])
+  const risk = useMemo<RiskMetrics>(() => generateRiskMetrics(), [])
+  const benchmark = useMemo<BenchmarkPoint[]>(() => generateBenchmarkOverlay(), [])
+  const attribution = useMemo<AttributionRow[]>(() => generateAttribution(), [])
 
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
   const { grid, text, up, down } = useTermTheme()
@@ -108,8 +112,8 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
                 </Pie>
                 <Tooltip
                   contentStyle={tooltipStyle}
-                  formatter={(value, _name, item) => {
-                    const p = item?.payload as { pct?: number; pnlPct?: number } | undefined
+                  formatter={(value: unknown, _name: unknown, item: unknown) => {
+                    const p = (item as { payload?: { pct?: number; pnlPct?: number } } | undefined)?.payload
                     const num = Number(value ?? 0)
                     return [`${num.toLocaleString('en-US')} (${(p?.pct ?? 0).toFixed(1)}%) · P&L ${(p?.pnlPct ?? 0).toFixed(2)}%`, '']
                   }}
@@ -185,7 +189,7 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
               <CartesianGrid stroke={grid} strokeDasharray="3 3" />
               <XAxis dataKey="t" hide />
               <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(0)}%`} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${Number(v ?? 0).toFixed(2)}%`} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`} />
               <Legend wrapperStyle={{ fontSize: 11, color: text }} />
               <Line type="monotone" dataKey="portfolio" name="组合" stroke={up} dot={false} strokeWidth={2} />
               <Line type="monotone" dataKey="benchmark" name="基准 (SPX)" stroke={text} dot={false} strokeWidth={2} />
@@ -202,7 +206,7 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
               <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="sector" tick={{ fill: text, fontSize: 10 }} />
               <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(1)}%`} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${Number(v ?? 0).toFixed(2)}%`} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`} />
               <Legend wrapperStyle={{ fontSize: 11, color: text }} />
               <Bar dataKey="allocation" name="配置贡献" stackId="attr" fill="#5aa9ff" />
               <Bar dataKey="selection" name="选股贡献" stackId="attr" fill={up} />

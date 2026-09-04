@@ -151,7 +151,7 @@ export function SentimentPanel({
             <Tooltip
               contentStyle={TOOLTIP_STYLE}
               labelStyle={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-              formatter={(value) => [`${Number(value ?? 0).toFixed(2)}`, '情绪分']}
+              formatter={(value: unknown) => [`${Number(value ?? 0).toFixed(2)}`, '情绪分']}
             />
             <Area type="monotone" dataKey="score" stroke={tone} strokeWidth={2} fill={tone} fillOpacity={0.18} />
           </AreaChart>
@@ -160,7 +160,7 @@ export function SentimentPanel({
 
       {/* 分来源情绪 */}
       <div className={styles.sourceList}>
-        {data.sources.map((s) => (
+        {data.sources.map((s: SourceSentiment) => (
           <div key={s.source} className={styles.sourceRow}>
             <span className={`${styles.sourceName} md-typescale-body-small`}>{s.source}</span>
             <span className={`news-sentiment ${badgeClass(s.label)} md-typescale-label-small`}>{s.label}</span>

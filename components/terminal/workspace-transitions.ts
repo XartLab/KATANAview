@@ -3,7 +3,7 @@
 // `(workspace, ...args) => workspace`，不可变——总是返回新对象，不原地修改输入。
 // 词汇见仓根 CONTEXT.md「面板清单 / 面板实例」；容器模型见 panel-container-state.ts。
 
-import type { Layout, LayoutItem } from 'react-grid-layout/legacy'
+import type { Layout, LayoutItem } from 'react-grid-layout'
 import { PANEL_META, PANEL_SPECS, type PanelInstance, type PanelType } from './panel-registry'
 import { newContainerId, newInstanceId, type ContainerState } from './panel-container-state'
 import { changeInstanceGroup, pinIndependentSymbol, type GroupQuoteMap } from './link-groups'
@@ -148,7 +148,7 @@ export function closeInstance<W extends TransitionableWorkspace>(ws: W, instance
       ...ws,
       panels: nextPanels,
       containers: ws.containers.filter((c) => c.id !== container.id),
-      layout: ws.layout.filter((l) => l.i !== container.id),
+      layout: ws.layout.filter((l: LayoutItem) => l.i !== container.id),
     }
   }
 
@@ -222,7 +222,7 @@ export function moveInstanceToContainer<W extends TransitionableWorkspace>(
     .filter((c) => !(sourceCollapses && c.id === sourceContainerId))
 
   const nextLayout = sourceCollapses
-    ? ws.layout.filter((l) => l.i !== sourceContainerId)
+    ? ws.layout.filter((l: LayoutItem) => l.i !== sourceContainerId)
     : ws.layout
 
   return { ...ws, panels: nextPanels, containers: nextContainers, layout: nextLayout }

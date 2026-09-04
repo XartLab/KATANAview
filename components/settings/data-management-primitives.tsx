@@ -1,6 +1,8 @@
 'use client'
 
 import {
+  type ChangeEvent,
+  type FormEvent,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -122,8 +124,8 @@ export function ConfirmDialog({
       ) ?? [],
     )
     if (focusable.length === 0) return
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
+    const first = focusable[0]!
+    const last = focusable[focusable.length - 1]!
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault()
       last.focus()
@@ -193,7 +195,7 @@ export function ScheduleEditor({
   return (
     <form
       className="dm-schedule-row"
-      onSubmit={(event) => {
+      onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
         void onSave(schedule, hour, minute)
       }}
@@ -205,12 +207,12 @@ export function ScheduleEditor({
       <div className="dm-time-fields" aria-label={`${label}时间`}>
         <label>
           <span>时</span>
-          <input type="number" min="0" max="23" value={hour} onChange={(event) => setHour(event.currentTarget.valueAsNumber)} required />
+          <input type="number" min="0" max="23" value={hour} onChange={(event: ChangeEvent<HTMLInputElement>) => setHour(event.currentTarget.valueAsNumber)} required />
         </label>
         <span aria-hidden="true">:</span>
         <label>
           <span>分</span>
-          <input type="number" min="0" max="59" value={minute} onChange={(event) => setMinute(event.currentTarget.valueAsNumber)} required />
+          <input type="number" min="0" max="59" value={minute} onChange={(event: ChangeEvent<HTMLInputElement>) => setMinute(event.currentTarget.valueAsNumber)} required />
         </label>
         <button className="dm-button dm-button--quiet" type="submit" disabled={pending || !Number.isInteger(hour) || !Number.isInteger(minute)}>
           保存

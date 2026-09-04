@@ -119,7 +119,7 @@ describe('orderflow long-run: bubble saturation + live-bar full-height regressio
     const tick = historicalBars.length
       ? Math.min(
           ...historicalBars
-            .flatMap((b) => b.levels.map((l) => l.price))
+            .flatMap((b) => b.levels.map((l: { price: number }) => l.price))
             .sort((a, b) => a - b)
             .slice(1)
             .map((p, i, arr) => Math.abs(p - arr[i - 1] || Infinity))
