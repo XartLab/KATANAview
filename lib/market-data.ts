@@ -317,7 +317,10 @@ export function fmtPrice(v: number): string {
 export function fmtVolume(v: number): string {
   if (v >= 100_000_000) return (v / 100_000_000).toFixed(2) + '亿'
   if (v >= 10_000) return (v / 10_000).toFixed(0) + '万'
-  return String(v)
+  // A股整股手数走 String(v) 原样输出；crypto 等小数量（如 BTC 0.011）在此裸
+  // String() 会把浮点误差（0.011 -> 0.010999999999999999）直接吐给用户，
+  // 用 toLocaleString 四舍五入到 6 位小数并去掉尾随零/误差位。
+  return v % 1 === 0 ? String(v) : v.toLocaleString('en-US', { maximumFractionDigits: 6 })
 }
 
 export function fmtChange(v: number): string {

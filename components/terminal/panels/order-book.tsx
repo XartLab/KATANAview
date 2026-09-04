@@ -414,7 +414,12 @@ export function OrderBookPanel({
     for (const r of liveBook.askRows) historyStore.pushLevel(r.price, 0, r.lots)
   }, [liveActive, liveBook, historyStore])
 
-  const disconnected = isFeedDisconnected(lastFrameAtMs, nowTick, DISCONNECTED_THRESHOLD_MS)
+  // Binance crypto 走独立 L2（见 313 行 isBinanceCrypto 分支跳过 kd-feed 订阅），
+  // lastFrameAtMs 永远不会被喂值；断连状态必须读 binanceL2.status，不能沿用 kd-feed 心跳判据
+  // （否则真机截图复现：顶部徽章显示 LIVE connected，阶梯却常驻"已断连"遮罩）。
+  const disconnected = isBinanceCrypto
+    ? !cryptoL2Live
+    : isFeedDisconnected(lastFrameAtMs, nowTick, DISCONNECTED_THRESHOLD_MS)
 
   /* ---------- 列配置：显隐 + 顺序，localStorage 持久化（验收标准 9） ---------- */
   const [columnConfig, setColumnConfig] = useState<DomColumnConfig>(() => readColumnConfig(config))

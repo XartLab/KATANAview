@@ -6117,6 +6117,7 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .terminal-launchpad-button {
