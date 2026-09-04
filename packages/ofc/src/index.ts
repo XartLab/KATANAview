@@ -6,6 +6,17 @@ export type { BigPrint, EngineTheme, FootprintBar, FootprintLevel, OrderBook, Pr
 export { OFC_DEFAULT_OPTIONS, resolveOptions, type OfcOptions } from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
+export {
+  HeatmapRingBuffer,
+  IntensityScaler,
+  addLevel,
+  addLevelMax,
+  intensityToAlpha,
+  type HeatLevel,
+  type HeatColumn,
+  type HeatmapRingStats,
+  type IntensityMode,
+} from './heatmap'
 
 import { OrderflowChartEngine } from './engine'
 import type { OfcOptions } from './options'

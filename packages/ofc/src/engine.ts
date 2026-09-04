@@ -1,15 +1,15 @@
 // OrderflowChartEngine —— 自研单 canvas 订单流图（clean-room,概念对标商业引擎,零外部依赖）
 // 层序：订单簿热力背景 → 足迹格(bid|ask / delta 色) → K线描边 → POC/VWAP/现价线 → 大单气泡 → 轴 → 十字光标
-// 时间轴 = footprint bar 索引对齐;热力列 = 每 bar 聚合的挂单簿均值(当前 bar 实时累积)。
+// 时间轴 = footprint bar 索引对齐;热力列 = 持久的时间桶场(HeatmapRingBuffer,issue #ofc-visual-parity)——
+// 按挂单簿采样到达时间分桶折叠,与 bars 的生命周期解耦,不再逐 bar 聚合/随 bar 滚出而删列。
 // 框架无关:宿主喂数据(kd-feed lanes 一类)/主题/尺寸,引擎只管画。
 
 import type { BigPrint, EngineTheme, FootprintBar, OrderBook, PrintInput } from './types'
 import { resolveOptions, type OfcOptions } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick, niceSteps } from './scale'
-import { fmt, heatColor, label, line, line2, pricePill, tooltip, withAlpha } from './paint'
-
-type HeatCol = { sum: Map<number, number>; n: number }
+import { alphaRoundsToZero, fmt, fmtMagnitude, heatColor, label, line, line2, pricePill, tooltip, withAlpha } from './paint'
+import { HeatmapRingBuffer, IntensityScaler, addLevel, addLevelMax, clearColumnLevels, intensityToAlpha, type HeatColumn } from './heatmap'
 
 // issue #8：大单气泡阈值 / 每 bar 气泡上限从"模块级常量"改为"实例可覆盖参数"——
 // 出厂默认仍取 OfcOptions（与迁移前行为完全一致），setOptions() 由宿主组件按
@@ -32,8 +32,24 @@ export class OrderflowChartEngine {
   private telemetry: TelemetrySink
 
   private bars: FootprintBar[] = []
-  private heat = new Map<number, HeatCol>() // barTime -> 聚合挂单簿
-  private heatMax = 1
+  // issue #ofc-visual-parity：热力从"逐 bar 聚合、随 bar 滚出而删列"换成持久的时间桶场——
+  // ring buffer 只按容量淘汰,与 bars 生命周期完全解耦（setBars 只更新 barIntervalMsCache/
+  // derivedBucketMs 这两个派生缓存,绝不触碰 heatRing 本身,见 setBars() 注释)。
+  private heatRing: HeatmapRingBuffer
+  private scaler: IntensityScaler
+  // issue #ofc-visual-parity 1c：当前未关闭桶的"运行中逐价位 max"暂存区——不进 ring buffer，
+  // 只在桶滚动（rollover）时把它的值整体写回即将关闭的那一列（见 pushBookSample）。
+  // ring buffer 里的"最新列"平时展示的是最新一次采样的即时快照（在原地整体替换，不累加）；
+  // 桶关闭那一刻，才把这段时间内逐价位见过的峰值（本字段）灌回去，让它变成"冻结"的历史列。
+  // 与参考实现 HeatmapAggregator 的 currentMaxColumn / lastDepthGrouped 是同一分工。
+  private curMaxCol: HeatColumn | null = null
+  // bar 间隔的中位数缓存（ms）——heatColumnIntervalMs=0（自动）时用来派生桶宽；
+  // 少于 2 根 bar 时保持这个兜底值。issue #ofc-visual-parity 1a：自动桶宽改成
+  // "每根 K 线一列"（等于 bar 间隔本身），不再是 bar 间隔的 1/8——对齐参考实现
+  // HeatmapAggregator 的 aggrTime = CANDLE_MS（逐子分桶只会把同一根蜡烛期间的挂单簿
+  // 切碎成好几列，读起来反而更碎；一列一根蜡烛才是"每根 K 线的深度快照"这个心智模型）。
+  private barIntervalMsCache = 60_000
+  private derivedBucketMs = Math.max(1000, 60_000)
   private prints: BigPrint[] = []
   private last = 0
   private vwap = 0
@@ -73,6 +89,8 @@ export class OrderflowChartEngine {
     this.barW = this.opts.barWidthDefault
     this.bubbleMinSize = this.opts.bubbleMinSize
     this.bubblesPerBar = this.opts.bubblesPerBar
+    this.heatRing = new HeatmapRingBuffer(this.opts.maxHeatmapColumns)
+    this.scaler = new IntensityScaler(this.opts.maxHeatmapColumns)
   }
 
   attach(canvas: HTMLCanvasElement) {
@@ -129,27 +147,98 @@ export class OrderflowChartEngine {
     this.bars = bars
     // tick 推导：数据自证优先，外部 hint/当前值兜底（见 scale.ts#deriveTick 详细注释）。
     this.tick = deriveTick(bars, tickHint, this.tick)
-    // 丢弃已滚出窗口的热力列
-    const alive = new Set(bars.map((b) => b.time))
-    for (const t of this.heat.keys()) if (!alive.has(t)) this.heat.delete(t)
+    // 只更新派生缓存（bar 间隔中位数 / 自动桶宽），绝不触碰 heatRing——热力场与 bar 生命周期
+    // 完全解耦是"持久场"设计的前提：这里删列/重键都会把场重新变回逐 bar 的东西。
+    if (bars.length >= 2) {
+      const gapsMs: number[] = []
+      for (let i = 1; i < bars.length; i++) gapsMs.push((bars[i].time - bars[i - 1].time) * 1000)
+      gapsMs.sort((a, b) => a - b)
+      const median = gapsMs[Math.floor(gapsMs.length / 2)]
+      if (Number.isFinite(median) && median > 0) {
+        this.barIntervalMsCache = median
+        this.derivedBucketMs = Math.max(1000, median)
+      }
+    }
     this.invalidate()
   }
 
-  /** 当前挂单簿采样 → 累积进当前 bar 的热力列（均值） */
-  pushBookSample(book: OrderBook, barTime: number) {
-    let col = this.heat.get(barTime)
-    if (!col) {
-      col = { sum: new Map(), n: 0 }
-      this.heat.set(barTime, col)
+  /** 当前挂单簿采样 → 折叠进对应时间桶的热力列（issue #ofc-visual-parity：桶键来自采样
+   *  自身的到达时间，不再来自 barTime——签名保留 barTime 形参只为不破坏既有调用方，
+   *  atMs 才是本次折叠真正依据的时钟；测试用显式 atMs 驱动确定性，宿主面板不传，落回
+   *  Date.now()。
+   *
+   *  issue #ofc-visual-parity 1c：ring buffer 里"当前桶"对应的那一列平时展示的是最新一次
+   *  采样的即时快照——每次调用先把它清空再重新写入本次快照（不是累加进旧快照）。真正的
+   *  "本桶峰值"单独记在 curMaxCol（不进 ring buffer）里，用 addLevelMax 逐价位维护运行中
+   *  最大值。桶滚动（atMs 跨进下一个桶）那一刻，把 curMaxCol 的值整体写回刚刚关闭的那一列，
+   *  完成"冻结"——从此以后 ring buffer 里除了最新一列，其余全部是各自桶内的峰值列，不是
+   *  被拍扁的均值。与参考实现 getCurrentColumn()（实时快照）/ getFrozenColumn()（冻结峰值）
+   *  是同一套分工。 */
+  pushBookSample(book: OrderBook, _barTime: number, atMs: number = Date.now()) {
+    const bucketMs = this.opts.heatColumnIntervalMs > 0 ? this.opts.heatColumnIntervalMs : this.derivedBucketMs
+    const key = Math.floor(atMs / bucketMs) * bucketMs
+
+    // 桶滚动：把即将关闭的桶的运行中 max 写回它在 ring buffer 里的那一列（冻结）
+    if (this.curMaxCol && key > this.curMaxCol.ts) {
+      const closingCol = this.heatRing.newest()
+      if (closingCol && closingCol.ts === this.curMaxCol.ts) {
+        clearColumnLevels(closingCol)
+        this.curMaxCol.levels.forEach((lv, price) => addLevelMax(closingCol, price, lv.bid, lv.ask))
+      }
+      this.curMaxCol = null
     }
-    col.n += 1
-    for (const [price, qty] of [...book.bids, ...book.asks]) {
-      const key = Math.round(price / this.tick) * this.tick
-      col.sum.set(key, (col.sum.get(key) ?? 0) + qty)
+    if (!this.curMaxCol) {
+      this.curMaxCol = { ts: key, lastPrice: this.last, levels: new Map(), colMax: 0, pool: [], samples: 0 }
     }
-    // 更新强度上限（滚动近似,避免全量扫描）
-    for (const [, v] of col.sum) if (v / col.n > this.heatMax) this.heatMax = v / col.n
+
+    // 实时列：ring buffer 里"当前桶"那一列——已存在就整体清空重写（即时快照，不累加），
+    // 不存在（新桶）就新开一列
+    let col = this.heatRing.newest()
+    if (!col || col.ts !== key) {
+      col = this.heatRing.push(key, this.last)
+    } else {
+      clearColumnLevels(col)
+    }
+
+    for (const [price, qty] of book.bids) {
+      const snapped = Math.round(price / this.tick) * this.tick
+      addLevelMax(this.curMaxCol, snapped, qty, 0)
+      addLevel(col, snapped, qty, 0)
+    }
+    for (const [price, qty] of book.asks) {
+      const snapped = Math.round(price / this.tick) * this.tick
+      addLevelMax(this.curMaxCol, snapped, 0, qty)
+      addLevel(col, snapped, 0, qty)
+    }
+    col.samples += 1
     this.invalidate()
+  }
+
+  /** tooltip 专用：给定一根 bar,找落在它时间窗 [time, time+barInterval) 内、最新的热力列
+   *  （热力现在按时间桶存,不再按 bar 键,tooltip 想显示"这根 bar 期间的挂单"只能反查）。 */
+  private findColumnForBar(b: FootprintBar): HeatColumn | null {
+    const barIntervalSec = this.barIntervalMsCache / 1000
+    const startSec = b.time
+    const endSec = b.time + barIntervalSec
+    let found: HeatColumn | null = null
+    this.heatRing.forEach((col) => {
+      const ts = col.ts / 1000
+      if (ts >= startSec && ts < endSec) found = col // forEach 旧→新,最后一次赋值即最新命中列
+    })
+    return found
+  }
+
+  /** Renderer Doctrine 同款"给数字不给感觉"调试接口——热力 ring buffer 的封顶/列数/最新列
+   *  采样数快照。不在绘制路径里用；渲染测试拿它断言渲染调用记录本身覆盖不到的内部状态
+   *  （例如"两次挂单簿采样是否折进了同一个时间桶"），纯只读，无副作用。 */
+  getHeatRingDebug(): { size: number; capacity: number; newestSamples: number; newestTs: number | null } {
+    const newest = this.heatRing.newest()
+    return {
+      size: this.heatRing.size,
+      capacity: this.heatRing.capacity,
+      newestSamples: newest?.samples ?? 0,
+      newestTs: newest?.ts ?? null,
+    }
   }
 
   pushPrints(prints: PrintInput[], barTime: number) {
@@ -306,38 +395,89 @@ export class OrderflowChartEngine {
     const cellH = Math.max(1, Math.abs(y(lo) - y(lo + this.tick)))
     const xAt = (i: number) => plotW - (vis.length - i) * this.barW
 
-    /* 1) 热力背景——钳制到该 bar 实际成交高低范围（±1.5 tick 容差）：
-          挂单簿本身覆盖 mid±30 档，不钳制时进行中 bar 会画出满高热力柱 */
-    for (let i = 0; i < vis.length; i++) {
-      const b = vis[i]
-      const col = this.heat.get(b.time)
-      if (!col || !col.n) continue
-      if (!(b.high >= b.low)) continue // 退化/未初始化 bar：不画热力
-      const pLo = b.low - this.tick * 1.5
-      const pHi = b.high + this.tick * 1.5
-      const x = xAt(i)
-      for (const [price, sum] of col.sum) {
-        if (price < pLo || price > pHi) continue
-        const v = sum / col.n / this.heatMax
-        if (v < 0.03) continue
-        ctx.fillStyle = heatColor(v)
-        ctx.fillRect(x, y(price) - cellH / 2, this.barW, Math.max(cellH, 1))
+    /* 1) 热力背景——issue #ofc-visual-parity：持久时间桶场,不再钳制到各 bar 自己的高低范围。
+          旧版历史 bug：挂单簿本身覆盖 mid±30 档,远超 bar 实际波幅,不钳制会让进行中 bar 画出
+          满高的热力柱；这里换掉的正是"钳制"这个止血带本身——钳制到位后每根 bar 各画各的窄条,
+          天然不连续,永远读不出"场"。解除钳制后,每一列都跨出各自 bar 的窄幅,不对称感消失,
+          全部列观感一致,才读成一整片连续场。
+          y 轴定标仍然只看 bars+现价（见上方 lo/hi 注释）——热力列不参与定标,这条边界没变。 */
+    if (this.heatRing.size > 0 && vis.length > 0) {
+      const bucketMs = this.opts.heatColumnIntervalMs > 0 ? this.opts.heatColumnIntervalMs : this.derivedBucketMs
+      const barIntervalMs = this.barIntervalMsCache
+      const barIntervalSec = barIntervalMs / 1000
+      const colW = Math.max(1, this.barW * (bucketMs / barIntervalMs))
+      const visStartSec = vis[0].time
+      const visEndSec = vis[vis.length - 1].time + barIntervalSec
+      const newestLogical = this.heatRing.size - 1
+      const scale = this.scaler.scale(this.heatRing, this.opts.intensityMode, this.opts.heatmapIntensityPercentile)
+      if (scale > 0) {
+        // 两指针扫描：ring buffer 按 forEach 保证旧→新遍历,vis 本身按时间升序——两者同向单调,
+        // 用一个只前进不回退的 barPtr 就能把"列属于哪根 bar"的定位摊成整帧 O(bars+columns),
+        // 不必对每一列在 vis 里二分或线性搜索。
+        let barPtr = 0
+        this.heatRing.forEach((col, logicalIdx) => {
+          const colTimeSec = col.ts / 1000
+          if (colTimeSec < visStartSec || colTimeSec >= visEndSec) return
+          while (barPtr < vis.length - 1 && colTimeSec >= vis[barPtr].time + barIntervalSec) barPtr++
+          const b = vis[barPtr]
+          if (colTimeSec < b.time || colTimeSec >= b.time + barIntervalSec) return // 落在 bar 间隙（如跨会话缺口）
+          const frac = (colTimeSec - b.time) / barIntervalSec
+          const x = xAt(barPtr) + frac * this.barW
+          const decayMul = Math.pow(this.opts.heatmapColumnDecay, newestLogical - logicalIdx)
+          col.levels.forEach((lv, price) => {
+            if (price < lo || price > hi) return // 只按可见价格窗口裁剪,为省成本,不为定标
+            // issue #ofc-visual-parity 1b：col.levels 里存的已经是逐价位 max（addLevelMax），
+            // 不再除以 col.samples 做逐样本均值——除法正是把墙抹平的根源。
+            const value = lv.bid + lv.ask
+            let intensity = this.scaler.normalize(value, scale)
+            intensity *= decayMul
+            const alpha = intensityToAlpha(intensity, this.opts.heatmapAlphaMin, this.opts.heatmapAlphaMax)
+            if (alphaRoundsToZero(alpha)) return
+            ctx.fillStyle = heatColor(intensity, alpha)
+            ctx.fillRect(x, y(price) - cellH / 2, colW, Math.max(cellH, 1))
+          })
+        })
       }
     }
 
-    /* 2) 足迹格 */
-    const showText = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= 9
-    ctx.font = `${Math.min(10, cellH - 1)}px ui-monospace, monospace`
+    /* 2) 足迹格——issue #ofc-visual-parity F2 round 2（round 1 的两个改动被证明都不对，这里是修正）：
+          ① 数字显示不再靠一个固定像素门槛猜"放不放得下"——那样在窄 bar 下只会把两个数字挤成一坨
+          噪声。真正的判据是实测：格式化后的文本用 ctx.measureText() 量宽度，两个数字里较宽的那个
+          必须塞进 barW/2 减一点 padding，且 cellH 得盖过字号，两者都满足才画。
+          footprintTextMinBarWidth 降级成"明显太窄就别付 measureText 成本"的廉价前置筛,不是判据本身。
+          ② alpha 的份额分母从"这根 bar 自己的 pocVolume"换成"当前可见窗口内所有 bar 的最大单档量"
+          （每帧只算一次,O(bars*levels),和主循环同量级,不是新增热点）——同 bar 内分母取自己 POC 时,
+          bar 内多数档位天然离 POC 不远,份额普遍偏高,谁都不会真正安静下去；换成全窗口共享分母后,
+          冷清 bar 里即便是它自己的 POC 档,跟别的 bar 的真高峰比也可能只是"小热点",才有反差。
+          份额经 share**1.6 超线性整形后叠加到 footprintBackingAlpha 之上。 */
+    let visMaxLevelTotal = 0
+    for (const vb of vis) {
+      for (const lv of vb.levels) {
+        const t2 = lv.bidVolume + lv.askVolume
+        if (t2 > visMaxLevelTotal) visMaxLevelTotal = t2
+      }
+    }
+    const footFontPx = Math.max(6, Math.min(10, cellH - 1))
+    ctx.font = `${footFontPx}px ui-monospace, monospace`
     ctx.textBaseline = 'middle'
+    // 廉价前置筛：bar/格子明显太小时直接跳过 measureText,而不是把它当唯一判据
+    const textCandidate = this.barW >= this.opts.footprintTextMinBarWidth && cellH >= footFontPx + 1
+    const TEXT_PAD = 2
+    const halfBar = this.barW / 2 - TEXT_PAD
+    // issue #ofc-visual-parity Change 2：中档密度层的廉价前置筛（同款套路——先便宜地排除
+    // 明显太窄的 bar，真正的显示判据仍然是下面 measureText 实测）
+    const deltaLabelCandidate = this.barW >= this.opts.footprintDeltaLabelMinBarWidth
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
       const x = xAt(i)
+      let gridShown = false // 这根 bar 是否至少画出过一档 bid|ask 网格数字（决定要不要退化成 delta 标签）
       for (const lv of b.levels) {
         const d = lv.askVolume - lv.bidVolume
         const total = lv.askVolume + lv.bidVolume
         if (!total) continue
         const yy = y(lv.price) - cellH / 2
-        const alpha = Math.min(0.55, 0.12 + (total / (b.pocVolume || 1)) * 0.45)
+        const share = visMaxLevelTotal > 0 ? Math.min(1, total / visMaxLevelTotal) : 0
+        const alpha = this.opts.footprintBackingAlpha + Math.pow(share, 1.6) * this.opts.footprintPeakAlpha
         ctx.fillStyle = withAlpha(d >= 0 ? t.up : t.down, alpha)
         ctx.fillRect(x + 1, yy, this.barW - 2, Math.max(cellH - 1, 1))
         if (lv.price === b.pocPrice) {
@@ -345,35 +485,82 @@ export class OrderflowChartEngine {
           ctx.lineWidth = 1
           ctx.strokeRect(x + 0.5, yy - 0.5, this.barW - 1, Math.max(cellH, 2))
         }
-        if (showText) {
-          ctx.fillStyle = withAlpha(t.down, 0.95)
-          ctx.textAlign = 'right'
-          ctx.fillText(String(lv.bidVolume), x + this.barW / 2 - 2, yy + cellH / 2)
-          ctx.fillStyle = withAlpha(t.up, 0.95)
-          ctx.textAlign = 'left'
-          ctx.fillText(String(lv.askVolume), x + this.barW / 2 + 2, yy + cellH / 2)
+        if (textCandidate) {
+          const bidText = fmtMagnitude(lv.bidVolume)
+          const askText = fmtMagnitude(lv.askVolume)
+          const widest = Math.max(ctx.measureText(bidText).width, ctx.measureText(askText).width)
+          if (widest <= halfBar) {
+            gridShown = true
+            ctx.fillStyle = withAlpha(t.down, 0.95)
+            ctx.textAlign = 'right'
+            ctx.fillText(bidText, x + this.barW / 2 - 2, yy + cellH / 2)
+            ctx.fillStyle = withAlpha(t.up, 0.95)
+            ctx.textAlign = 'left'
+            ctx.fillText(askText, x + this.barW / 2 + 2, yy + cellH / 2)
+          }
+        }
+      }
+      // issue #ofc-visual-parity Change 2：中档密度层——bid|ask 网格被 measureText 判定放不下
+      // （或直接被 textCandidate 廉价前置筛拦下）但 bar 还宽到能塞一个数字时，退化成这根 bar
+      // 的单一带符号 delta（居中，紧贴 low 下方），而不是直接跳到"什么都不画"的窄 bar 档位。
+      if (!gridShown && deltaLabelCandidate) {
+        const deltaText = `${b.delta >= 0 ? '+' : ''}${fmtMagnitude(b.delta)}`
+        const deltaWidth = ctx.measureText(deltaText).width
+        if (deltaWidth <= this.barW - TEXT_PAD * 2) {
+          // 贴着 bar 的 low 下方；bar 的 low 靠近绘图区底部时钳到 plotH 之上，避免和时间轴文字重叠
+          const deltaY = Math.min(y(b.low) + 3, plotH - footFontPx - 2)
+          ctx.fillStyle = withAlpha(b.delta >= 0 ? t.up : t.down, 0.95)
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'top'
+          ctx.fillText(deltaText, x + this.barW / 2, deltaY)
+          ctx.textBaseline = 'middle'
         }
       }
     }
 
-    /* 3) K 线描边（细,让热力/足迹透出来） */
+    /* 3) K 线描边（细,让热力/足迹透出来）——issue #ofc-visual-parity F3：足迹格颜色跟涨跌同色系
+          (up 蜡烛的描边是绿色,恰好画在同样偏绿的足迹格上),细 1px 同色描边跟底色几乎融为一体。
+          先用底色（深色不透明）画一圈稍粗的"衬线"，再在上面叠加原来的彩色描边——不管足迹格
+          当下是什么颜色，深色衬线都能把蜡烛的轮廓从底纹里抠出来，两笔都很细,不挡视线。 */
     for (let i = 0; i < vis.length; i++) {
       const b = vis[i]
       const cx = xAt(i) + this.barW / 2
       const up = b.close >= b.open
+      const bodyTop = y(Math.max(b.open, b.close))
+      const bodyBot = y(Math.min(b.open, b.close))
+      const bodyH = Math.max(bodyBot - bodyTop, 1)
+      const bodyX = cx - this.barW * 0.22
+      const bodyW = this.barW * 0.44
+
+      ctx.strokeStyle = withAlpha(t.bg, 0.85)
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(cx, y(b.high))
+      ctx.lineTo(cx, y(b.low))
+      ctx.stroke()
+      ctx.strokeRect(bodyX, bodyTop, bodyW, bodyH)
+
       ctx.strokeStyle = withAlpha(up ? t.up : t.down, 0.9)
       ctx.lineWidth = 1
       ctx.beginPath()
       ctx.moveTo(cx, y(b.high))
       ctx.lineTo(cx, y(b.low))
       ctx.stroke()
-      const bodyTop = y(Math.max(b.open, b.close))
-      const bodyBot = y(Math.min(b.open, b.close))
-      ctx.strokeRect(cx - this.barW * 0.22, bodyTop, this.barW * 0.44, Math.max(bodyBot - bodyTop, 1))
+      ctx.strokeRect(bodyX, bodyTop, bodyW, bodyH)
     }
 
-    /* 4) 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔（issue #8 实例可覆盖，出厂默认取 token），
-          否则长时间运行后累积的气泡会盖满足迹格 */
+    /* 4) 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔（issue #8 实例可覆盖，出厂默认取 token，
+          D-003 锁定不可再改），否则长时间运行后累积的气泡会盖满足迹格。
+          issue #ofc-visual-parity：半径从"硬 16px 天花板"换成对数刻度——旧公式把整个尺寸
+          区间拍平成挤在天花板附近的一小撮,看不出大小差；现在按 log(size/bubbleMinSize) 在
+          [0, log(可见最大成交/bubbleMinSize)] 上插值到 [effMinRadius, effMaxRadius]。
+          F1 修复：bubbleRadiusMax 曾是绝对像素上限（44px），而 barWidthDefault 只有 22px——
+          同一根 bar 上 3 个气泡互相重叠、糊住底下的足迹/热力。真正该锚定的是"气泡比 bar 宽多少倍"
+          而非绝对像素，所以这里把上限钳到 min(bubbleRadiusMax, barW * bubbleRadiusBarWidthFactor)；
+          下限同样钳到不超过这个有效上限，退化情形（barW 很窄导致有效上限本身就低于 bubbleRadiusMin）
+          两者一起收缩到同一个值，不会算出 min>max 的空区间。 */
+    const effMaxRadius = Math.min(this.opts.bubbleRadiusMax, this.barW * this.opts.bubbleRadiusBarWidthFactor)
+    const effMinRadius = Math.min(this.opts.bubbleRadiusMin, effMaxRadius)
     const visTimes = new Map(vis.map((b, i) => [b.time, i]))
     const printsByBar = new Map<number, BigPrint[]>()
     for (const p of this.prints) {
@@ -382,20 +569,46 @@ export class OrderflowChartEngine {
       if (arr) arr.push(p)
       else printsByBar.set(p.barTime, [p])
     }
+    const topByBar = new Map<number, BigPrint[]>()
+    let maxVisibleSize = this.bubbleMinSize
     for (const [barTime, group] of printsByBar) {
-      const i = visTimes.get(barTime)!
       const top = group.sort((a, b) => b.size - a.size).slice(0, this.bubblesPerBar)
+      topByBar.set(barTime, top)
+      for (const p of top) if (p.size > maxVisibleSize) maxVisibleSize = p.size
+    }
+    // 退化情形（可见成交只有一笔,或全部等大）：log(max/min) 分母为 0,不除零,直接落中点半径
+    const logSpan = Math.log(Math.max(maxVisibleSize, this.bubbleMinSize * (1 + 1e-9)) / this.bubbleMinSize)
+    for (const [barTime, top] of topByBar) {
+      const i = visTimes.get(barTime)!
       for (const p of top) {
-        const r = Math.min(16, 3 + Math.sqrt(Math.max(0, p.size - this.bubbleMinSize)) * 0.5)
+        let r: number
+        if (logSpan <= 0) {
+          r = (effMinRadius + effMaxRadius) / 2
+        } else {
+          const num = Math.log(Math.max(p.size, this.bubbleMinSize) / this.bubbleMinSize)
+          const frac = Math.min(1, Math.max(0, num / logSpan))
+          r = effMinRadius + frac * (effMaxRadius - effMinRadius)
+        }
+        const cx = xAt(i) + this.barW / 2
+        const cy = y(p.price)
+        const color = p.side === 'buy' ? t.up : t.down
         ctx.beginPath()
-        ctx.arc(xAt(i) + this.barW / 2, y(p.price), r, 0, Math.PI * 2)
-        ctx.fillStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.28)
+        ctx.arc(cx, cy, r, 0, Math.PI * 2)
+        ctx.fillStyle = withAlpha(color, this.opts.bubbleFillAlpha)
         ctx.fill()
-        ctx.strokeStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.8)
+        ctx.strokeStyle = withAlpha(color, this.opts.bubbleStrokeAlpha)
         ctx.lineWidth = 1
         ctx.stroke()
+        if (r >= this.opts.bubbleLabelMinRadius) {
+          ctx.fillStyle = t.text
+          ctx.font = `${Math.max(8, Math.min(r * 0.62, 12))}px ui-monospace, monospace`
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(fmtMagnitude(p.size), cx, cy)
+        }
       }
     }
+    ctx.textBaseline = 'alphabetic'
 
     /* 5) VWAP / 现价线 */
     if (this.vwap > lo && this.vwap < hi) {
@@ -403,7 +616,9 @@ export class OrderflowChartEngine {
       ctx.setLineDash([2, 3])
       line(ctx, 0, y(this.vwap), plotW, y(this.vwap))
       ctx.setLineDash([])
-      label(ctx, 'VWAP', plotW - 40, y(this.vwap) - 6, t.text)
+      // F5 修复：原先钉在右边(plotW-40)，恰好是最新气泡 + 现价 pill 扎堆的地方，三者常年互相
+      // 覆盖；VWAP 线本身贯穿全图宽度，挪到左边缘同样能一眼看出是哪根线，且左边缘固定空闲。
+      label(ctx, 'VWAP', 4, y(this.vwap) - 6, t.text)
     }
     if (this.last > lo && this.last < hi) {
       const yl = y(this.last)
@@ -457,8 +672,11 @@ export class OrderflowChartEngine {
       if (b) {
         const snapped = Math.round(price / this.tick) * this.tick
         const lv = b.levels.find((l) => Math.abs(l.price - snapped) < this.tick / 2)
-        const col = this.heat.get(b.time)
-        const liq = col && col.n ? (col.sum.get(snapped) ?? 0) / col.n : 0
+        // 热力现在按时间桶存,不再按 bar 键——找落在该 bar 时间窗内、最新的那一列取值
+        const heatCol = this.findColumnForBar(b)
+        const heatLv = heatCol?.levels.get(snapped)
+        // issue #ofc-visual-parity 1b：不再除以 samples——heatLv 存的已经是逐价位 max
+        const liq = heatCol ? (heatLv?.bid ?? 0) + (heatLv?.ask ?? 0) : 0
         const lines = [
           `O ${fmt(b.open, this.tick)}  H ${fmt(b.high, this.tick)}  L ${fmt(b.low, this.tick)}  C ${fmt(b.close, this.tick)}`,
           `Δ ${b.delta >= 0 ? '+' : ''}${b.delta}  量 ${b.totalVolume}  POC ${fmt(b.pocPrice, this.tick)}`,
