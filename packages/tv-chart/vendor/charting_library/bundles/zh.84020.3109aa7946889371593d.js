@@ -1,1 +1,0 @@
-(self.webpackChunktradingview=self.webpackChunktradingview||[]).push([[84020],{384020:e=>{e.exports={en:["All sources"],zh:["全部来源"]}}}]);
