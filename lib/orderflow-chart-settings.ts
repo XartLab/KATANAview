@@ -36,6 +36,12 @@ import {
   STAT_ROW_KEYS,
   STAT_ROW_LABELS,
   normalizeHeatScheme,
+  CLUSTER_SEARCH_MAX_RULES,
+  CLUSTER_SEARCH_STYLES,
+  clusterSearchRuleActive,
+  type ClusterSearchRule,
+  type ClusterSearchStyle,
+  type SignalMarkerToggles,
   type StatRowKey,
   type CellShape,
   type ImbalanceMethod,
@@ -240,6 +246,82 @@ export function imbalanceMaxAgeOption(setting: ImbalanceMaxAgeSetting): number {
   return setting === 'all' ? IMBALANCE_MAX_AGE_ALL : Number(setting)
 }
 
+// ---- Signals 组（CERE-337 / signal-markers.md v2 §2 + ATAS Cluster Search）----
+// 六种标签各一个渲染开关（PRD footprint-panel.md §11 signals.{abs,imb,div,exh,ua,hvn}，默认全开；总开关仍是 showSignals）；
+// Cluster Search 最多 5 条规则：FieldSpec 只有 boolean / select / number，每条规则展开成 10 个键
+// clusterSearch{n}{Enabled|VolumeGte|DeltaGte|DeltaLte|TradesGte|TimeGte|BidAskRatioGte|AskBidRatioGte|Color|Style}，
+// "增 / 删规则" = 启用 / 停用一槽；停用或没有任何条件的槽不下发引擎。
+export const CLUSTER_SEARCH_SLOTS = [1, 2, 3, 4, 5] as const
+export type ClusterSearchSlot = (typeof CLUSTER_SEARCH_SLOTS)[number]
+export const CLUSTER_SEARCH_NUMBER_FIELDS = ['VolumeGte', 'DeltaGte', 'DeltaLte', 'TradesGte', 'TimeGte', 'BidAskRatioGte', 'AskBidRatioGte'] as const
+export type ClusterSearchNumberField = (typeof CLUSTER_SEARCH_NUMBER_FIELDS)[number]
+export type ClusterSearchSettings = Record<`clusterSearch${ClusterSearchSlot}Enabled`, boolean> &
+  Record<`clusterSearch${ClusterSearchSlot}${ClusterSearchNumberField}`, number> &
+  Record<`clusterSearch${ClusterSearchSlot}Color`, string> &
+  Record<`clusterSearch${ClusterSearchSlot}Style`, ClusterSearchStyle>
+export type ClusterSearchSettingKey = keyof ClusterSearchSettings
+/** 每槽的默认高亮色（互不相同，都在 CUSTOM_COLOR_PRESETS 里） */
+export const CLUSTER_SEARCH_SLOT_COLORS: Record<ClusterSearchSlot, string> = { 1: '#E4B33D', 2: '#3B7DD8', 3: '#FF9800', 4: '#E23A78', 5: '#C9CED6' }
+/** 抽屉里的样式选项（与 @katana/ofc CLUSTER_SEARCH_STYLES 一致，由单测断言） */
+export const CLUSTER_SEARCH_STYLE_OPTIONS: ReadonlyArray<{ value: ClusterSearchStyle; label: string }> = [
+  { value: 'fill', label: 'Fill — 整格铺规则色（alpha 0.35）' },
+  { value: 'border', label: 'Border — 1.5px 规则色边' },
+  { value: 'text', label: 'Text — 该档数字着规则色' },
+]
+export const SIGNAL_MARKER_SETTING_KEYS = ['signalAbs', 'signalImb', 'signalDiv', 'signalExh', 'signalUa', 'signalHvn'] as const
+export type SignalMarkerSettingKey = (typeof SIGNAL_MARKER_SETTING_KEYS)[number]
+
+export const csKey = <S extends 'Enabled' | ClusterSearchNumberField | 'Color' | 'Style'>(slot: ClusterSearchSlot, suffix: S) =>
+  `clusterSearch${slot}${suffix}` as `clusterSearch${ClusterSearchSlot}${S}`
+
+function clusterSearchDefaults(): ClusterSearchSettings {
+  const out: Record<string, boolean | number | string> = {}
+  for (const slot of CLUSTER_SEARCH_SLOTS) {
+    out[csKey(slot, 'Enabled')] = false
+    for (const f of CLUSTER_SEARCH_NUMBER_FIELDS) out[csKey(slot, f)] = 0
+    out[csKey(slot, 'Color')] = CLUSTER_SEARCH_SLOT_COLORS[slot]
+    out[csKey(slot, 'Style')] = 'fill'
+  }
+  return out as ClusterSearchSettings
+}
+
+/** 六个开关 → 引擎 signalMarkers */
+export function signalMarkersFromSettings(s: Record<SignalMarkerSettingKey, boolean>): SignalMarkerToggles {
+  return { abs: s.signalAbs, imb: s.signalImb, div: s.signalDiv, exh: s.signalExh, ua: s.signalUa, hvn: s.signalHvn }
+}
+
+/**
+ * 五槽 → 引擎 clusterSearchRules：只取启用且至少有一个条件的槽；Volume / Trades / Time / 两种 ratio 与 Delta ≥ 在 > 0 时生效，
+ * Delta ≤ 在 < 0 时生效（0 = 不限）；label 固定 `#槽号`，tooltip 行读作 `• CS #n …`（槽号不随停用的槽重排）
+ */
+export function clusterSearchRulesFromSettings(s: ClusterSearchSettings): ClusterSearchRule[] {
+  const rules: ClusterSearchRule[] = []
+  const pos = (v: number) => (Number.isFinite(v) && v > 0 ? v : undefined)
+  const neg = (v: number) => (Number.isFinite(v) && v < 0 ? v : undefined)
+  for (const slot of CLUSTER_SEARCH_SLOTS) {
+    if (!s[csKey(slot, 'Enabled')]) continue
+    const rule: ClusterSearchRule = { color: s[csKey(slot, 'Color')], style: s[csKey(slot, 'Style')], label: `#${slot}` }
+    const volumeGte = pos(s[csKey(slot, 'VolumeGte')])
+    const deltaGte = pos(s[csKey(slot, 'DeltaGte')])
+    const deltaLte = neg(s[csKey(slot, 'DeltaLte')])
+    const tradesGte = pos(s[csKey(slot, 'TradesGte')])
+    const timeGte = pos(s[csKey(slot, 'TimeGte')])
+    const bidAskRatioGte = pos(s[csKey(slot, 'BidAskRatioGte')])
+    const askBidRatioGte = pos(s[csKey(slot, 'AskBidRatioGte')])
+    if (volumeGte !== undefined) rule.volumeGte = volumeGte
+    if (deltaGte !== undefined) rule.deltaGte = deltaGte
+    if (deltaLte !== undefined) rule.deltaLte = deltaLte
+    if (tradesGte !== undefined) rule.tradesGte = tradesGte
+    if (timeGte !== undefined) rule.timeGte = timeGte
+    if (bidAskRatioGte !== undefined) rule.bidAskRatioGte = bidAskRatioGte
+    if (askBidRatioGte !== undefined) rule.askBidRatioGte = askBidRatioGte
+    if (!clusterSearchRuleActive(rule)) continue
+    rules.push(rule)
+    if (rules.length >= CLUSTER_SEARCH_MAX_RULES) break
+  }
+  return rules
+}
+
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
   /** 大单气泡触发阈值（手数）——低于此值的成交不画气泡，对应 engine.ts BUBBLE_MIN_SIZE */
@@ -383,7 +465,14 @@ export type OrderflowChartSettings = {
   profileBar: ProfileBar
   profileType: ProfileType
   profileWidthPct: number
-}
+  /** Signals 组（CERE-337）：六种标签各自的渲染开关（总开关 showSignals；关掉只是不画，tooltip SIGNALS 区照列） */
+  signalAbs: boolean
+  signalImb: boolean
+  signalDiv: boolean
+  signalExh: boolean
+  signalUa: boolean
+  signalHvn: boolean
+} & ClusterSearchSettings
 
 /** 统计行键 → 设置抽屉布尔键（FieldSpec 只有 boolean / select / number，十二行各一个开关） */
 export const STATS_ROW_SETTING_KEYS = {
@@ -521,7 +610,15 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     profileBar: 'latest',
     profileType: 'volume',
     profileWidthPct: PROFILE_WIDTH_PCT_RANGE.default,
+    // Signals（CERE-337）：六种标签默认全开（PRD §11），Cluster Search 五槽默认停用
+    signalAbs: true,
+    signalImb: true,
+    signalDiv: true,
+    signalExh: true,
+    signalUa: true,
+    signalHvn: true,
     ...statsRowDefaults(),
+    ...clusterSearchDefaults(),
   }
 }
 
@@ -682,8 +779,33 @@ export function readOrderflowChartSettings(
     profileBar: PROFILE_BAR_OPTIONS.includes(c.profileBar as ProfileBar) ? (c.profileBar as ProfileBar) : base.profileBar,
     profileType: PROFILE_TYPE_OPTIONS.includes(c.profileType as ProfileType) ? (c.profileType as ProfileType) : base.profileType,
     profileWidthPct: clampNumber(c.profileWidthPct, PROFILE_WIDTH_PCT_RANGE.min, PROFILE_WIDTH_PCT_RANGE.max, base.profileWidthPct, true),
+    signalAbs: typeof c.signalAbs === 'boolean' ? c.signalAbs : base.signalAbs,
+    signalImb: typeof c.signalImb === 'boolean' ? c.signalImb : base.signalImb,
+    signalDiv: typeof c.signalDiv === 'boolean' ? c.signalDiv : base.signalDiv,
+    signalExh: typeof c.signalExh === 'boolean' ? c.signalExh : base.signalExh,
+    signalUa: typeof c.signalUa === 'boolean' ? c.signalUa : base.signalUa,
+    signalHvn: typeof c.signalHvn === 'boolean' ? c.signalHvn : base.signalHvn,
     ...readStatsRows(c, base),
+    ...readClusterSearch(config, base),
   }
+}
+
+/** Cluster Search 五槽：启用只收布尔；数值只收有限数字（Delta ≤ 允许负数，其余负数原样存但不生效）；色只收 #rrggbb；样式只收枚举 */
+function readClusterSearch(c: Record<string, unknown>, base: ClusterSearchSettings): ClusterSearchSettings {
+  const out: Record<string, boolean | number | string> = {}
+  for (const slot of CLUSTER_SEARCH_SLOTS) {
+    const en = c[csKey(slot, 'Enabled')]
+    out[csKey(slot, 'Enabled')] = typeof en === 'boolean' ? en : base[csKey(slot, 'Enabled')]
+    for (const f of CLUSTER_SEARCH_NUMBER_FIELDS) {
+      const v = c[csKey(slot, f)]
+      out[csKey(slot, f)] = typeof v === 'number' && Number.isFinite(v) ? v : base[csKey(slot, f)]
+    }
+    const color = c[csKey(slot, 'Color')]
+    out[csKey(slot, 'Color')] = isHexColor(color) ? color : base[csKey(slot, 'Color')]
+    const style = c[csKey(slot, 'Style')]
+    out[csKey(slot, 'Style')] = CLUSTER_SEARCH_STYLES.includes(style as ClusterSearchStyle) ? (style as ClusterSearchStyle) : base[csKey(slot, 'Style')]
+  }
+  return out as ClusterSearchSettings
 }
 
 /** 十二个统计行开关：只有布尔值覆盖默认 */
@@ -847,7 +969,7 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   { key: 'showHeatmapMagnifier', label: 'Heatmap · Magnifier（悬停热图格 Price | Time | Depth）', kind: 'boolean', default: true },
   { key: 'showDeltaPane', label: 'Delta · Show delta strip（主图下方 72px 薄面板，可拖；画法 / 累计线见 Delta · 组）', kind: 'boolean', default: false },
   { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
-  { key: 'showSignals', label: '信号标记（S3 重写前为旧版）', kind: 'boolean', default: false },
+  { key: 'showSignals', label: '信号标记总开关（TapeDelta 六种标签 ABS / IMB / DIV / EXH / UA / HVN；细项见 Signals · 组）', kind: 'boolean', default: false },
   // CVD 组（cvd-indicator.md §3 / CERE-339）——只在 showCvdPane 开时生效
   { key: 'cvdStyle', label: 'CVD · Style', kind: 'select', default: 'line', options: [
     { value: 'line', label: 'Line（折线）' },
@@ -991,4 +1113,24 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { value: 'time', label: 'Time（驻留时间，需数据源提供）' },
   ] },
   { key: 'profileWidthPct', label: `Side profile · 宽度 %（${PROFILE_WIDTH_PCT_RANGE.min}–${PROFILE_WIDTH_PCT_RANGE.max}，占绘图区宽）`, kind: 'number', default: PROFILE_WIDTH_PCT_RANGE.default },
+  // Signals 组（CERE-337 / signal-markers.md v2 §2 + ATAS Cluster Search）：六种标签独立开关（总开关 = 上面的 showSignals）
+  // + 五槽 Cluster Search 规则（启用 / 七个条件 / 高亮色 / 样式；命中进 tooltip SIGNALS 区 `CS #n`）
+  { key: 'signalAbs', label: 'Signals · ABS 吸收（极值端 chip 描边 + 标签）', kind: 'boolean', default: true },
+  { key: 'signalImb', label: 'Signals · IMB 失衡堆叠（圆点 + 标签，买右卖左）', kind: 'boolean', default: true },
+  { key: 'signalDiv', label: 'Signals · DIV 背离（bar 底金色 ▲ / ▼ + 标签）', kind: 'boolean', default: true },
+  { key: 'signalExh', label: 'Signals · EXH 衰竭（bar 顶 / 底紫色圆环 + 标签）', kind: 'boolean', default: true },
+  { key: 'signalUa', label: 'Signals · UA 未完成拍卖（极值档右侧短横 + 标签）', kind: 'boolean', default: true },
+  { key: 'signalHvn', label: 'Signals · HVN 高量节点（POC 行右侧标签）', kind: 'boolean', default: true },
+  ...CLUSTER_SEARCH_SLOTS.flatMap((slot): FieldSpec[] => [
+    { key: csKey(slot, 'Enabled'), label: `Signals · Cluster Search #${slot} · 启用`, kind: 'boolean', default: false },
+    { key: csKey(slot, 'VolumeGte'), label: `Signals · Cluster Search #${slot} · Volume ≥（档位原始量；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'DeltaGte'), label: `Signals · Cluster Search #${slot} · Delta ≥（> 0 生效；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'DeltaLte'), label: `Signals · Cluster Search #${slot} · Delta ≤（< 0 生效；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'TradesGte'), label: `Signals · Cluster Search #${slot} · Trades ≥（需数据源提供；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'TimeGte'), label: `Signals · Cluster Search #${slot} · Time ≥（秒，需数据源提供；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'BidAskRatioGte'), label: `Signals · Cluster Search #${slot} · Bid:Ask ≥（主动卖占优；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'AskBidRatioGte'), label: `Signals · Cluster Search #${slot} · Ask:Bid ≥（主动买占优；0 = 不限）`, kind: 'number', default: 0 },
+    { key: csKey(slot, 'Color'), label: `Signals · Cluster Search #${slot} · 高亮色`, kind: 'select', default: CLUSTER_SEARCH_SLOT_COLORS[slot], options: [...CUSTOM_COLOR_PRESETS] },
+    { key: csKey(slot, 'Style'), label: `Signals · Cluster Search #${slot} · 样式`, kind: 'select', default: 'fill', options: [...CLUSTER_SEARCH_STYLE_OPTIONS] },
+  ]),
 ]

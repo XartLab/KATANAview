@@ -111,8 +111,14 @@ v2 逐项以 TapeDelta 文档为准；Flowsurface 只保留语义性附加功能
   - CERE-331 POC Marker Off / Glow / Ticks / Both（默认 Both）+ bar 级 VAH/VAL + Session POC·VA 跨图线 + developing POC；Naked POC 归 POC 组
   - CERE-344 堆叠失衡之一：检测参数（默认 250% / Max Age All）+ Cell Highlights tint（+0.15 / +0.35）+ Stack Bracket `]` `[`；Horizontal 检测买卖标签修正（待 principal 确认）
   - CERE-345 底部统计行（ATAS Cluster Statistic）：12 行可勾选、渐变着色、点标题折叠、可拖高；宿主默认开
-- **第三波**：worktree agent 于 2026-09-05 12:4x 被 API 限额打断（16:00 重置），CERE-336 两级 tooltip 由协调者直接做完并合 main（`a04dced`：TapeDelta bar 版式 + ATAS Trades / Time / VAH·VAL / Naked + Alt 切 cell 六行版）；CERE-335 Retest Ray / 332 Side profile / 338 热图 Depth Profile 待重派。
-- 被阻塞：CERE-337（← 336 ✓ 344 ✓，可派）、340（← 337, 332）、341（← 340）、342（← 334，可派）。
+- **第三波已合 main（2026-09-05 晚，`1177c49`）**：
+  - CERE-336 两级 tooltip（协调者直接做，`a04dced`）：TapeDelta bar 版式 + ATAS Trades / Time / VAH·VAL / Naked + Alt 切 cell 六行版
+  - CERE-335 Retest Ray / Keep Filled Rays / Origin Box / Max Filled Rays（默认关，按 PRD §6 / §11）
+  - CERE-332 Side profile：右缘独立缩放 profile 锚定 latest / active bar，五种 type，绘图区缩 6–20%
+  - CERE-338 热图 Depth Profile / Wall Signals（wall / pulled / iceberg）/ Magnifier
+  - 第一次派发 12:4x 被 API 限额打断，20:25 重派后全部完成
+  - CERE-337 六信号按 TapeDelta v2 定义重写 + 标签画法 + ATAS Cluster Search 五槽规则
+- 待派：CERE-340 Footprint Settings 四 tab 对话框（依赖全部到齐）、342 Tick·Heatmap；341 Chart Settings ← 340。
 
 ### v1 → v2 删除/降级项
 

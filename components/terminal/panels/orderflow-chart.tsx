@@ -35,7 +35,7 @@ import {
 } from '@/lib/historical-replay'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
-import { OrderflowChartEngine, type OfcOptions, type TelemetrySink } from '@katana/ofc'
+import { OrderflowChartEngine, type ClusterSearchRule, type OfcOptions, type TelemetrySink } from '@katana/ofc'
 import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import styles from './orderflow-chart.module.css'
@@ -45,6 +45,7 @@ import {
   CLUSTER_KIND_LABELS,
   clusterScalingOption,
   depthUnitFromSymbol,
+  clusterSearchRulesFromSettings,
   heatmapVisibilityToAlphaMax,
   imbalanceMaxAgeOption,
   imbalanceRatioOption,
@@ -455,6 +456,16 @@ export function OrderflowChartPanel({
       profileWidthPct: settings.profileWidthPct,
     })
   }, [settings.showProfile, settings.profileBar, settings.profileType, settings.profileWidthPct])
+
+  // 信号标签（CERE-337）→ 引擎：六种渲染开关 + Cluster Search 规则（五槽 × 10 键合成一个 JSON 键做依赖；
+  // 总开关 showSignals 仍走上面的 Footprint effect）
+  const clusterSearchKey = JSON.stringify(clusterSearchRulesFromSettings(settings))
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      signalMarkers: { abs: settings.signalAbs, imb: settings.signalImb, div: settings.signalDiv, exh: settings.signalExh, ua: settings.signalUa, hvn: settings.signalHvn },
+      clusterSearchRules: JSON.parse(clusterSearchKey) as ClusterSearchRule[],
+    })
+  }, [settings.signalAbs, settings.signalImb, settings.signalDiv, settings.signalExh, settings.signalUa, settings.signalHvn, clusterSearchKey])
 
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {

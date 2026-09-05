@@ -6,7 +6,8 @@
 // 任何顺序、坐标、颜色、字号的改动都会让快照失败。
 //
 // 场景覆盖：advanced/basic × bidAsk/delta/volume、LOD 三档、Naked POC、VRVP 侧栏、子面板（delta+cvd）+ 面板悬停、
-// 热图 2D 回退 + 挂单墙 + 大单气泡 + VWAP/现价、主图悬停 tooltip、POC Marker 四态 / bar 级 VA / Session VA / developing POC（CERE-331）。
+// 热图 2D 回退 + 挂单墙 + 大单气泡 + VWAP/现价、主图悬停 tooltip、POC Marker 四态 / bar 级 VA / Session VA / developing POC（CERE-331）、
+// 六种信号标签 + ATAS Cluster Search（CERE-337，信号出厂关 → 既有场景不受影响）。
 // 更新快照（只在有意改变视觉时）：`npx vitest run src/engine.golden.test.ts -u`
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -304,6 +305,53 @@ describe('draw() 调用流水黄金快照', () => {
       engine.detach()
     })
   }
+
+  /** CERE-337：五根 bar 触发六种信号各 ≥ 1 次（IMB + UA@high / ABS↓ + EXH↓ / DIV↓ + HVN / EXH↑；进行中 bar 的 UA 被排除），
+   *  阈值窗口缩到 2–3 根；Cluster Search 三条规则覆盖 fill / border / text 三种样式 */
+  function signalScenarioBars(): FootprintBar[] {
+    return [
+      bar(T0, [[100.03, 5, 5], [100.02, 30, 30], [100.01, 10, 10], [100.0, 5, 5]], [100.0, 100.02]),
+      bar(T0 + 60, [[100.05, 0, 3], [100.04, 1, 30], [100.03, 1, 30], [100.02, 1, 30], [100.01, 5, 5], [100.0, 4, 4]], [100.0, 100.05]),
+      bar(T0 + 120, [[100.08, 20, 50], [100.07, 22, 50], [100.06, 18, 40], [100.05, 5, 5], [100.04, 5, 5], [100.03, 6, 4], [100.02, 5, 3]], [100.03, 100.02]),
+      bar(T0 + 180, [[100.1, 40, 5], [100.09, 70, 50], [100.08, 30, 10], [100.07, 5, 5]], [100.09, 100.07]),
+      bar(T0 + 240, [[100.09, 5, 5], [100.08, 5, 6], [100.07, 60, 80], [100.06, 50, 60], [100.05, 0, 80]], [100.08, 100.09]),
+    ]
+  }
+  const SIGNALS_ON = { showSignals: true, divLookback: 2, exhVolWindow: 3, exhVolRatio: 1.5, hvnWindow: 3 } as const
+  const CLUSTER_SEARCH = [
+    { volumeGte: 100, color: '#E4B33D', style: 'fill' },
+    { deltaLte: -30, color: '#3B7DD8', style: 'border' },
+    { askBidRatioGte: 5, color: '#FF9800', style: 'text' },
+  ] as const
+  for (const [name, opts] of [
+    ['signals on（六种标签：IMB+UA / ABS↓+EXH↓ / DIV↓+HVN / EXH↑）', SIGNALS_ON],
+    ['signals on + 六开关全关（只检测不画）', { ...SIGNALS_ON, signalMarkers: { abs: false, imb: false, div: false, exh: false, ua: false, hvn: false } }],
+    ['signals on + footer off（bar 底标签直接贴 chip）', { ...SIGNALS_ON, showFooter: false }],
+    ['Cluster Search fill / border / text（signals off）', { clusterSearchRules: [...CLUSTER_SEARCH] }],
+    ['signals + Cluster Search + basic delta', { ...SIGNALS_ON, clusterSearchRules: [...CLUSTER_SEARCH], cellShape: 'basic', clusterKind: 'delta' }],
+  ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
+    it(name, () => {
+      const { engine, calls } = mount(opts)
+      engine.setBars(signalScenarioBars(), TICK)
+      engine.setLast(100.06)
+      pumpFrame()
+      expect(calls).toMatchSnapshot()
+      engine.detach()
+    })
+  }
+
+  it('signals 悬停 tooltip SIGNALS 区（#3：DIV↓ + HVN + CS#1）', () => {
+    const { engine, calls, listeners } = mount({ ...SIGNALS_ON, clusterSearchRules: [...CLUSTER_SEARCH] })
+    engine.setBars(signalScenarioBars(), TICK)
+    engine.setLast(100.06)
+    pumpFrame()
+    calls.length = 0
+    // #3 的列 [676, 756)，中心 716
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 716, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
 
   it('热图 2D 回退 + 挂单墙 + 大单气泡', () => {
     const { engine, calls } = mount()

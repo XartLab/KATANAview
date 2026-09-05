@@ -81,7 +81,7 @@ describe('buildBarTooltip（TapeDelta 版式 + ATAS 字段，coin 单位）', ()
     expect(r.kind === 'text' && r.color).toBe(COLORS.sell)
   })
   it('USD 单位：量 × 价 → 名义缩写；bar.trades 优先于档位求和；Naked / Filled 行；SIGNALS 段', () => {
-    const sig: Signal = { kind: 'IMB', barIdx: 42, barTime: T0, price: 100.01, side: 'buy', strength: 1, detail: 'Imbalance Stack' }
+    const sig: Signal = { kind: 'IMB', barIdx: 42, barTime: T0, price: 100.01, side: 'buy', detail: 'Imbalance Stack' }
     const m = bar({ volumeUnit: 'usd', trades: 99, npoc: { status: 'filled', filledAt: T0 + 60 }, signals: [sig] })
     const t = texts(m)
     expect(t[0]).toBe('Volume 5.0K')

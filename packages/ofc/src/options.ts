@@ -76,10 +76,13 @@ import type { VolumeColorMode } from './render/volume-overlay'
 import type { TooltipMode } from './render/tooltip'
 import type { ProfileBar, ProfileType } from './render/side-profile'
 import type { VrvpRange, VrvpType } from './volume-profile'
+import type { SignalMarkerToggles } from './render/signal-labels'
+import type { ClusterSearchRule } from './render/cluster-search'
 
 export type { VolumeColorMode, VrvpRange, VrvpType }
 export type { TooltipMode }
 export type { ProfileBar, ProfileType }
+export type { SignalMarkerToggles, ClusterSearchRule }
 
 export type OfcOptions = {
   /** 单根 bar 的最小/最大宽度（px） */
@@ -306,8 +309,13 @@ export type OfcOptions = {
   profileBar: ProfileBar
   profileType: ProfileType
   profileWidthPct: number
-  /** 6 种信号标记 + 信号面板（signal-markers.md） */
+  /** 6 种信号标记总开关（signal-markers.md v2 / CERE-337）：关 = 不检测也不画（Cluster Search 不受此开关影响） */
   showSignals: boolean
+  /** 六种信号各自的渲染开关（PRD footprint-panel.md §11 Display → signals.{abs,imb,div,exh,ua,hvn}，默认全开）；
+   *  关掉只是不画标签，检测照常、tooltip SIGNALS 区照列 */
+  signalMarkers: SignalMarkerToggles
+  /** ATAS Cluster Search（render/cluster-search.ts）：≤ 5 条规则，命中档按 style 高亮并进 SIGNALS 区（`CS#n`）；默认无规则 */
+  clusterSearchRules: readonly ClusterSearchRule[]
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
   cvdReliableMin: number
   /** CVD 指标（cvd-indicator.md v2 / ATAS Cumulative Delta，CERE-339）：
@@ -323,14 +331,15 @@ export type OfcOptions = {
   /** 背离两个摆动点的最大 bar 间距（默认 20） */
   cvdDivergenceLookback: number
   cvdReliableSegments: boolean
-  /** 信号阈值（signal-markers.md §2 默认值） */
-  absVolumeRatio: number
-  absBodyRatio: number
+  /** 信号阈值（signal-markers.md v2 §1 默认值；语义见 signals.ts 头注释） */
+  absExtremeRows: number
+  absShare: number
   divLookback: number
-  exhWickBodyRatio: number
-  uaMinVolRatio: number
-  hvnProximityTicks: number
-  hvnMinBars: number
+  exhVolWindow: number
+  exhVolRatio: number
+  exhWickRatio: number
+  hvnWindow: number
+  hvnRatio: number
   /** 渲染器上报遥测时使用的 panelType 标签 */
   telemetryLabel: string
   /** 无数据时画布左上角提示文案——通用默认是"等待数据…"，宿主可注入自己的领域文案 */
@@ -457,6 +466,8 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   profileType: 'volume',
   profileWidthPct: 12, // = PROFILE_WIDTH_PCT_DEFAULT（字面值：避免 options ↔ render 运行时环依赖；一致性由 side-profile.test.ts 断言）
   showSignals: false,
+  signalMarkers: { abs: true, imb: true, div: true, exh: true, ua: true, hvn: true }, // = DEFAULT_SIGNAL_MARKERS（字面值：避免 options ↔ render 运行时环依赖）
+  clusterSearchRules: [],
   cvdReliableMin: 2,
   cvdStyle: 'line',
   cvdSource: 'futures',
@@ -466,13 +477,14 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   cvdDivergenceKinds: 'regular',
   cvdDivergenceLookback: 20,
   cvdReliableSegments: false,
-  absVolumeRatio: 2.0,
-  absBodyRatio: 0.3,
+  absExtremeRows: 3,
+  absShare: 0.4,
   divLookback: 20,
-  exhWickBodyRatio: 2.0,
-  uaMinVolRatio: 0.25,
-  hvnProximityTicks: 5,
-  hvnMinBars: 3,
+  exhVolWindow: 20,
+  exhVolRatio: 1.8,
+  exhWickRatio: 0.4,
+  hvnWindow: 20,
+  hvnRatio: 2.0,
   telemetryLabel: 'orderflowchart',
   emptyText: '等待数据…',
 }

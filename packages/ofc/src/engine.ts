@@ -22,6 +22,8 @@ import {
   type CvdStyle,
 } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
+import { clusterSearchHits, clusterSearchSignals, drawClusterSearchHighlights, layoutClusterSearch, normalizeClusterSearchRules, recolorClusterSearchTexts, type ClusterSearchRule } from './render/cluster-search'
+import { drawSignalMarks, layoutSignalLabels, mergeSignalMarkers, SIGNAL_FOOTER_H, type SignalLabelColors, type SignalMark, type SignalMarkerToggles } from './render/signal-labels'
 import { CLUSTER_KIND_ORDER, FOOTPRINT_COLOR_MODES, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, NUMBER_FORMATS, POC_MARKERS, isHexColor, resolveOptions, type CellShape, type CustomColors, type FootprintColorMode, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type NumberFormat, type OfcOptions, type PocMarker, type SessionVaRange, type VolumeColoring, type VolumeUnit } from './options'
 import { developingPocSeries, drawDevelopingPoc, drawPocMarkElements, drawSessionValueArea, type DevelopingPocPoint } from './render/poc-markers'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
@@ -298,8 +300,12 @@ export type EngineOptions = {
   profileBar: ProfileBar
   profileType: ProfileType
   profileWidthPct: number
-  /** 6 种信号标记 + 信号面板（signal-markers.md），默认 OFC_DEFAULT_OPTIONS.showSignals */
+  /** 6 种信号标记总开关（signal-markers.md v2 / CERE-337），默认 OFC_DEFAULT_OPTIONS.showSignals */
   showSignals: boolean
+  /** 六种信号各自的渲染开关（只影响标签，检测与 tooltip 不受影响），部分传入即合并，默认全开 */
+  signalMarkers: Partial<SignalMarkerToggles>
+  /** ATAS Cluster Search 规则（≤ 5 条；非法条目丢弃），默认 [] */
+  clusterSearchRules: readonly ClusterSearchRule[]
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
   cvdReliableMin: number
   /** CVD 指标（cvd-indicator.md v2 / CERE-339），默认 OFC_DEFAULT_OPTIONS.cvd*：画法 / 源 / 累计重置 / 直方图 / 背离 / reliable 段 */
@@ -527,9 +533,11 @@ export class OrderflowChartEngine {
   private lastLayout: OfcLayout | null = null
   /** 本帧生效的档位合并倍数（footprintPriceGrouping=0 时由格高自动推导） */
   private effGrouping = 1
-  // 信号（signal-markers.md）+ CVD（cvd-indicator.md）缓存与信号面板点击热区
+  // 信号（signal-markers.md v2 / CERE-337）：总开关 / 阈值 / 六种渲染开关 / Cluster Search 规则；CVD（cvd-indicator.md）缓存
   private showSignals: boolean
   private signalOptions: Partial<SignalOptions>
+  private signalMarkers: SignalMarkerToggles
+  private clusterSearchRules: ClusterSearchRule[]
   private cvdReliableMin: number
   // CVD 指标（cvd-indicator.md v2 / CERE-339）：画法 / 源 / 累计重置 / 直方图 / 背离 / reliable 段（实例可覆盖）
   private cvdStyle: CvdStyle
@@ -579,9 +587,10 @@ export class OrderflowChartEngine {
     sigAbs: '#ef5350',
     sigImbBuy: '#26a69a',
     sigImbSell: '#ef5350',
-    sigDivBear: '#f44336',
-    sigDivBull: '#4caf50',
-    sigExh: '#2196f3',
+    // signal-markers.md v2 §2：DIV 金色三角 / EXH 紫色圆环（ABS / IMB 用 footprint 色板买卖色，不走这里）
+    sigDivBear: '#E4B33D',
+    sigDivBull: '#E4B33D',
+    sigExh: '#B388FF',
     sigUa: '#ffc107',
     sigHvn: '#7c4dff',
   }
@@ -714,14 +723,17 @@ export class OrderflowChartEngine {
     this.cvdDivergenceLookback = this.opts.cvdDivergenceLookback
     this.cvdReliableSegments = this.opts.cvdReliableSegments
     this.signalOptions = {
-      absVolumeRatio: this.opts.absVolumeRatio,
-      absBodyRatio: this.opts.absBodyRatio,
+      absExtremeRows: this.opts.absExtremeRows,
+      absShare: this.opts.absShare,
       divLookback: this.opts.divLookback,
-      exhWickBodyRatio: this.opts.exhWickBodyRatio,
-      uaMinVolRatio: this.opts.uaMinVolRatio,
-      hvnProximityTicks: this.opts.hvnProximityTicks,
-      hvnMinBars: this.opts.hvnMinBars,
+      exhVolWindow: this.opts.exhVolWindow,
+      exhVolRatio: this.opts.exhVolRatio,
+      exhWickRatio: this.opts.exhWickRatio,
+      hvnWindow: this.opts.hvnWindow,
+      hvnRatio: this.opts.hvnRatio,
     }
+    this.signalMarkers = mergeSignalMarkers({ abs: true, imb: true, div: true, exh: true, ua: true, hvn: true }, this.opts.signalMarkers)
+    this.clusterSearchRules = normalizeClusterSearchRules(this.opts.clusterSearchRules)
     this.effGrouping = Math.max(1, this.opts.footprintPriceGrouping)
     this.drawingStyle = {
       ...(this.opts.drawingColor !== undefined ? { color: this.opts.drawingColor } : {}),
@@ -1130,6 +1142,9 @@ export class OrderflowChartEngine {
     if (opts.signalOptions && typeof opts.signalOptions === 'object') {
       this.signalOptions = { ...this.signalOptions, ...opts.signalOptions }
     }
+    // CERE-337：六种渲染开关只收布尔；Cluster Search 规则逐条校验（color #rrggbb / style 枚举 / 至少一个条件），最多 5 条
+    if (opts.signalMarkers && typeof opts.signalMarkers === 'object') this.signalMarkers = mergeSignalMarkers(this.signalMarkers, opts.signalMarkers)
+    if (opts.clusterSearchRules !== undefined) this.clusterSearchRules = normalizeClusterSearchRules(opts.clusterSearchRules)
     if (typeof opts.showImbalance === 'boolean') this.showImbalance = opts.showImbalance
     if (opts.imbalanceMethod === 'diagonal' || opts.imbalanceMethod === 'horizontal') {
       this.imbalanceMethod = opts.imbalanceMethod
@@ -1829,8 +1844,8 @@ export class OrderflowChartEngine {
     return data
   }
 
-  /** 全部 bars 的失衡圆点 + 6 种信号（PRD signal-markers.md），按 bars 身份 + tick/聚合/阈值缓存。
-   *  聚合视图 > 1 时用聚合后的档位判定（与画面上的行一致）。 */
+  /** 全部 bars 的失衡圆点 + 6 种信号（PRD signal-markers.md v2）+ Cluster Search 命中（kind = 'CS'），按 bars 身份 + tick/聚合/阈值/规则缓存。
+   *  聚合视图 > 1 时用聚合后的档位判定（与画面上的行一致）。Cluster Search 独立于 showSignals 总开关。 */
   private signalsOf(cvd: CvdPoint[]): { dots: ImbalanceDot[]; signals: Signal[] } {
     const key = [
       this.tick,
@@ -1842,6 +1857,7 @@ export class OrderflowChartEngine {
       this.imbalanceMinDifference,
       this.showSignals ? 1 : 0,
       JSON.stringify(this.signalOptions),
+      JSON.stringify(this.clusterSearchRules),
     ].join('|')
     if (this.signalCache && this.signalCache.bars === this.bars && this.signalCache.key === key) return this.signalCache.data
     const bars = this.bars
@@ -1860,12 +1876,11 @@ export class OrderflowChartEngine {
       volumeFilter: this.imbalanceMinVolume,
       minimumDifference: this.imbalanceMinDifference,
     })
-    const signals = this.showSignals
-      ? computeSignals(gbars, cvd, dots, this.tick * Math.max(1, this.effGrouping), {
-          ...this.signalOptions,
-          stackedMinCount: this.stackedImbalanceMinCount,
-        })
-      : []
+    const signals = [
+      ...(this.showSignals ? computeSignals(gbars, cvd, dots, this.tick * Math.max(1, this.effGrouping), this.signalOptions) : []),
+      ...clusterSearchSignals(gbars, this.clusterSearchRules),
+    ]
+    signals.sort((a, b) => a.barIdx - b.barIdx)
     const data = { dots, signals }
     this.signalCache = { bars, key, data }
     return data
@@ -1970,8 +1985,7 @@ export class OrderflowChartEngine {
     for (const s of signals) {
       if (s.kind === 'IMB' && !this.showImbalance) continue
       const i = s.barIdx - startIdx
-      const iEnd = (s.endBarIdx ?? s.barIdx) - startIdx
-      if (iEnd < 0 || i >= vis.length) continue
+      if (i < 0 || i >= vis.length) continue
       visSignals.push({ s, i })
     }
 
@@ -1996,9 +2010,10 @@ export class OrderflowChartEngine {
     if (this.showVolumeOverlay) {
       drawVolumeOverlay(ctx, v, { ma: this.volumeMaSeries(), startIdx, colorMode: this.volumeColorMode, showMa: this.showVolumeMa, showClimax: this.showClimax, minFilter: this.volumeMinFilter, hoverIdx })
     }
-    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts）
-          → 堆叠失衡括号（render/imbalance-overlay.ts；tint 已并入 chip 底色） */
-    this.drawFootprint(ctx, v, w, h, dpr, dots)
+    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → Cluster Search 高亮（render/cluster-search.ts）
+          → 数字 + footer（render/footprint-layout.ts）→ 堆叠失衡括号（render/imbalance-overlay.ts；tint 已并入 chip 底色）
+          → 六种信号标签（render/signal-labels.ts） */
+    this.drawFootprint(ctx, v, w, h, dpr, dots, visSignals)
     /* 2.5) POC 叠加（CERE-331，render/poc-markers.ts）：Session POC / VAH / VAL 跨图虚线 + developing POC 折线，足迹之上、气泡之下 */
     if (this.sessionValueArea || this.developingPoc) this.drawPocOverlays(ctx, v)
     /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
@@ -2022,8 +2037,6 @@ export class OrderflowChartEngine {
       xAt,
       hoverIdx,
       cvd,
-      signals: visSignals,
-      yMain: y,
       dragDivider: this.dragDivider,
       // Delta strip（CERE-333）：bars / candles 画法 + 可选累计线（按 cumulativeReset 分段）
       deltaStripStyle: this.deltaStripStyle,
@@ -2068,8 +2081,16 @@ export class OrderflowChartEngine {
     this.drawCrosshair(ctx, L, v, cvd, visSignals, dots)
   }
 
-  /** Footprint 图层：起源框 → 影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 → 堆叠括号 → Retest Ray */
-  private drawFootprint(ctx: CanvasRenderingContext2D, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number, dots: readonly ImbalanceDot[]) {
+  /** Footprint 图层：起源框 → 影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → Cluster Search 高亮 → 文本 → 堆叠括号 → Retest Ray → 信号标签 */
+  private drawFootprint(
+    ctx: CanvasRenderingContext2D,
+    v: ReturnType<OrderflowChartEngine['computeMainView']> & object,
+    w: number,
+    h: number,
+    dpr: number,
+    dots: readonly ImbalanceDot[],
+    visSignals: ReadonlyArray<{ s: Signal; i: number }>,
+  ) {
     const { vis, xAt, cellH, cellTop, snap, tick } = v
     const t = this.theme
     const pal = this.footprintPalette()
@@ -2121,6 +2142,20 @@ export class OrderflowChartEngine {
           )
         : null
 
+    // CERE-337：Cluster Search 高亮（fill / border 元素；text 直接改数字色）+ 六种信号标签（只在 labels LOD）
+    const csRules = this.clusterSearchRules
+    const csFills: FpRect[] = []
+    const csOutlines: FpOutline[] = []
+    const sigMarks: SignalMark[] = []
+    const sigByBar = new Map<number, Signal[]>()
+    for (const { s, i } of visSignals) {
+      if (s.kind === 'CS') continue
+      const arr = sigByBar.get(i)
+      if (arr) arr.push(s)
+      else sigByBar.set(i, [s])
+    }
+    const sigColors: SignalLabelColors = { buy: pal.buy, sell: pal.sell, div: t.sigDivBull, exh: t.sigExh, ua: t.sigUa, hvn: t.sigHvn }
+
     // ⓪ 起源框（Origin Box）：压在影线与 chip 之下（TapeDelta "shaded rectangle behind the source candle"）
     if (rays) drawOriginBoxes(ctx, rays.boxes)
     // ① 影线 + （candles LOD）细蜡烛：所有 bar 先画，压在 chip 之下
@@ -2164,6 +2199,17 @@ export class OrderflowChartEngine {
           { x: xAt(i), barW: this.barW, chipW, chipMin, rowPx, cellH, tick, cellTop, snap },
           opts,
         )
+        const chipX = xAt(i) + this.barW / 2 - chipW / 2
+        // Cluster Search（CERE-337）：命中档 fill / border 元素；text 样式在数字入列前改色
+        if (csRules.length) {
+          const hits = clusterSearchHits(view.levels, csRules)
+          if (hits.size) {
+            const cs = layoutClusterSearch(hits, csRules, { chipX, chipW, rowPx, cellTop }, withAlpha)
+            csFills.push(...cs.fills)
+            csOutlines.push(...cs.outlines)
+            if (cs.textColors.size) recolorClusterSearchTexts(out.texts, cs.textColors, (p) => cellTop(p) + rowPx / 2)
+          }
+        }
         fills.push(...out.fills)
         outlines.push(...out.outlines)
         texts.push(...out.texts)
@@ -2171,7 +2217,20 @@ export class OrderflowChartEngine {
         marks.push(...out.marks)
         // Stack Bracket 只在 labels LOD（RENDERING-SPEC §4：≥ 64px 才画括号），锚定起源 bar 的 chip 列边缘
         if (imbMarks && this.imbalanceStackBracket && lod === 'labels') {
-          brackets.push(...layoutStackBrackets(imbMarks, { chipX: xAt(i) + this.barW / 2 - chipW / 2, chipW, rowPx, cellH, cellTop }, imbColorOf))
+          brackets.push(...layoutStackBrackets(imbMarks, { chipX, chipW, rowPx, cellH, cellTop }, imbColorOf))
+        }
+        // 六种信号标签（CERE-337）：与括号同档只在 labels LOD；bar 底标签从 footer 块之下开始叠
+        const sigs = sigByBar.get(i)
+        if (sigs && lod === 'labels') {
+          const bottomY = Number.isFinite(out.lowestBottom) ? out.lowestBottom : cellTop(snap(b.low)) + rowPx
+          sigMarks.push(
+            ...layoutSignalLabels(
+              sigs,
+              { chipX, chipW, rowPx, cellTop, snap, topY: cellTop(snap(b.high)), bottomY, footerBottom: this.showFooter ? bottomY + SIGNAL_FOOTER_H : bottomY },
+              sigColors,
+              this.signalMarkers,
+            ),
+          )
         }
       }
     }
@@ -2208,6 +2267,8 @@ export class OrderflowChartEngine {
     ctx.lineWidth = 1
     // ③.5 bar 级 VAH/VAL 标记 + POC ticks（CERE-331）
     if (marks.length || lines.length) drawPocMarkElements(ctx, marks, lines)
+    // ③.7 Cluster Search 高亮（CERE-337）：fill 铺在 chip 底色之上、数字之下；border 1.5px
+    if (csFills.length || csOutlines.length) drawClusterSearchHighlights(ctx, csFills, csOutlines)
     // ④ 文本
     ctx.textBaseline = 'middle'
     for (const tx of texts) {
@@ -2220,6 +2281,8 @@ export class OrderflowChartEngine {
     drawStackBrackets(ctx, brackets)
     // ⑥ Retest Ray（CERE-335）：区间上下沿水平线，压在括号之上
     if (rays) drawImbalanceRays(ctx, rays.rays, { lineWidth: this.imbalanceRayLineWidth, lineStyle: this.imbalanceRayLineStyle })
+    // ⑥ 六种信号标签（CERE-337，render/signal-labels.ts）：9px 大写标签 + 圆点 / 圆环 / 三角 / 短横 / 描边，最上层
+    drawSignalMarks(ctx, sigMarks)
   }
 
   /** Session POC / VA 的 profile（CERE-331）：visible 按可见窗口 / session 按最后一根 bar 所在 UTC 日；
@@ -2315,7 +2378,8 @@ export class OrderflowChartEngine {
       const gi = startIdx + idx
       const pal = this.footprintPalette()
       const colors = { buy: pal.buy, sell: pal.sell }
-      const sigs = visSignals.filter(({ s }) => s.barIdx === gi || (s.endBarIdx !== undefined && gi >= s.barIdx && gi <= s.endBarIdx)).map(({ s }) => s)
+      // SIGNALS 区列出本 bar 全部信号（含 Cluster Search 命中），不受六种渲染开关影响
+      const sigs = visSignals.filter(({ s }) => s.barIdx === gi).map(({ s }) => s)
       const marks = this.showImbalance
         ? imbalanceMarksByBar(dots, { onlyStacked: this.imbalanceOnlyStacked, minBarTime: imbalanceMinBarTime(this.bars, this.imbalanceMaxAge) }).get(b.time)
         : undefined
