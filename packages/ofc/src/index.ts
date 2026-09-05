@@ -88,6 +88,21 @@ export {
   VA_MARK_W,
 } from './render/poc-markers'
 export type { BarValueArea, DevelopingPocPoint, PocRect } from './render/poc-markers'
+// 堆叠失衡渲染（CERE-344，render/imbalance-overlay.ts）：Cell Highlights tint + Stack Bracket 的纯布局函数
+export {
+  bracketSegments,
+  drawStackBrackets,
+  imbalanceMarksByBar,
+  imbalanceMinBarTime,
+  imbalanceSideColor,
+  imbalanceTintAlpha,
+  layoutStackBrackets,
+  BRACKET_ARM,
+  BRACKET_GAP,
+  IMBALANCE_TINT_SINGLE,
+  IMBALANCE_TINT_STACKED,
+} from './render/imbalance-overlay'
+export type { BracketGeom, ImbalanceMark, ImbalanceMarks, StackBracket } from './render/imbalance-overlay'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 // Delta strip（CERE-333）：bars / ATAS delta candles + 可选累计线
@@ -129,6 +144,7 @@ export {
   LARGE_TRADE_SHAPES,
   LARGE_TRADE_STYLES,
   NUMBER_FORMATS,
+  IMBALANCE_MAX_AGE_ALL,
   OFC_DEFAULT_OPTIONS,
   isHexColor,
   POC_MARKERS,

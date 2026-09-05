@@ -45,6 +45,8 @@ import {
   CLUSTER_KIND_LABELS,
   clusterScalingOption,
   heatmapVisibilityToAlphaMax,
+  imbalanceMaxAgeOption,
+  imbalanceRatioOption,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
 } from '@/lib/orderflow-chart-settings'
@@ -355,6 +357,38 @@ export function OrderflowChartPanel({
       developingPoc: settings.developingPoc,
     })
   }, [settings.pocMarker, settings.showValueArea, settings.sessionValueArea, settings.sessionValueAreaRange, settings.developingPoc])
+
+  // 堆叠失衡（CERE-344 / PRD v2 §6）→ 引擎：Detection（Mode / Ratio % → 倍数 / Min Rows / Max Age / ATAS 最小量·最小差·只看堆叠）
+  // + Display（Cell Highlights / Stack Bracket / 买卖自定义色，'' = 跟随色板）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      showImbalance: settings.showImbalance,
+      imbalanceMethod: settings.imbalanceMode,
+      imbalanceRatio: imbalanceRatioOption(settings.imbalanceRatio),
+      stackedImbalanceMinCount: settings.minRowsInStack,
+      imbalanceMaxAge: imbalanceMaxAgeOption(settings.imbalanceMaxAge),
+      imbalanceMinVolume: settings.imbalanceMinVolume,
+      imbalanceMinDifference: settings.imbalanceMinDifference,
+      imbalanceOnlyStacked: settings.imbalanceOnlyStacked,
+      imbalanceCellHighlights: settings.imbalanceCellHighlights,
+      imbalanceStackBracket: settings.imbalanceStackBracket,
+      imbalanceBuyColor: settings.imbalanceBuyColor,
+      imbalanceSellColor: settings.imbalanceSellColor,
+    })
+  }, [
+    settings.showImbalance,
+    settings.imbalanceMode,
+    settings.imbalanceRatio,
+    settings.minRowsInStack,
+    settings.imbalanceMaxAge,
+    settings.imbalanceMinVolume,
+    settings.imbalanceMinDifference,
+    settings.imbalanceOnlyStacked,
+    settings.imbalanceCellHighlights,
+    settings.imbalanceStackBracket,
+    settings.imbalanceBuyColor,
+    settings.imbalanceSellColor,
+  ])
 
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {

@@ -24,10 +24,12 @@ import {
   FOOTPRINT_COLOR_MODES,
   HEAT_SCHEMES,
   NUMBER_FORMATS,
+  IMBALANCE_MAX_AGE_ALL,
   OFC_DEFAULT_OPTIONS,
   isHexColor,
   normalizeHeatScheme,
   type CellShape,
+  type ImbalanceMethod,
   type ClusterKind,
   type CvdDivergenceFilter,
   type CvdResetMode,
@@ -132,6 +134,42 @@ export const CUSTOM_COLOR_PRESETS: ReadonlyArray<{ value: string; label: string 
 export const POC_MARKERS: readonly PocMarker[] = ['off', 'glow', 'ticks', 'both'] as const
 export const SESSION_VA_RANGES: readonly SessionVaRange[] = ['visible', 'session'] as const
 
+/** Imbalance 组（CERE-344 / PRD v2 footprint-panel.md §6 + ATAS）：枚举值集与区间 */
+export const IMBALANCE_MODES: readonly ImbalanceMethod[] = ['diagonal', 'horizontal'] as const
+/** Ratio 百分比滑杆 250–1000（PRD v2 §6）；预设 Default 250 / Standard 300 / Strict 500 / Extreme 1000 */
+export const IMBALANCE_RATIO_RANGE = { min: 250, max: 1000, default: 250 } as const
+export const IMBALANCE_RATIO_PRESETS = { default: 250, standard: 300, strict: 500, extreme: 1000 } as const
+/** Min Rows in Stack 2–6，默认 3 */
+export const IMBALANCE_MIN_ROWS = [2, 3, 4, 5, 6] as const
+/** Max Age：All / 50 / 100 / 200 bars（select 落盘为字符串；PRD v2 §11 默认 All） */
+export type ImbalanceMaxAgeSetting = 'all' | '50' | '100' | '200'
+export const IMBALANCE_MAX_AGES: readonly ImbalanceMaxAgeSetting[] = ['all', '50', '100', '200'] as const
+/** 失衡买/卖自定义色预设（FieldSpec 没有 color 类型，抽屉用 select 给常用色；'' = 跟随 footprint 色板同侧色；
+ *  config 里手写的任意 #rrggbb 也接受） */
+export const IMBALANCE_COLOR_PRESETS: { value: string; label: string }[] = [
+  { value: '', label: 'Auto（跟随色板同侧色）' },
+  { value: '#0FBF9F', label: 'Teal 青' },
+  { value: '#26A69A', label: 'Green 绿' },
+  { value: '#3B7DD8', label: 'Blue 蓝' },
+  { value: '#E4B33D', label: 'Gold 金' },
+  { value: '#FF9800', label: 'Orange 橙' },
+  { value: '#F23645', label: 'Red 红' },
+  { value: '#E23A78', label: 'Magenta 洋红' },
+  { value: '#C9CED6', label: 'Light 浅灰' },
+  { value: '#FFFFFF', label: 'White 白' },
+]
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i
+
+/** Ratio 百分比 → 引擎 imbalanceRatio 倍数（250 → 2.5） */
+export function imbalanceRatioOption(pct: number): number {
+  return pct / 100
+}
+
+/** Max Age 设置 → 引擎 imbalanceMaxAge（'all' → IMBALANCE_MAX_AGE_ALL；其余为 bar 数） */
+export function imbalanceMaxAgeOption(setting: ImbalanceMaxAgeSetting): number {
+  return setting === 'all' ? IMBALANCE_MAX_AGE_ALL : Number(setting)
+}
+
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
   /** 大单气泡触发阈值（手数）——低于此值的成交不画气泡，对应 engine.ts BUBBLE_MIN_SIZE */
@@ -222,6 +260,20 @@ export type OrderflowChartSettings = {
   sessionValueArea: boolean
   sessionValueAreaRange: SessionVaRange
   developingPoc: boolean
+  /** Imbalance 组（CERE-344）：PRD v2 §6 Detection（总开关 / Mode / Ratio % / Min Rows / Max Age）+ ATAS（最小量 / 最小差 /
+   *  只看堆叠 / 买卖自定义色）+ Display（Cell Highlights / Stack Bracket）。Retest Ray 另票（T5） */
+  showImbalance: boolean
+  imbalanceMode: ImbalanceMethod
+  imbalanceRatio: number
+  minRowsInStack: number
+  imbalanceMaxAge: ImbalanceMaxAgeSetting
+  imbalanceMinVolume: number
+  imbalanceMinDifference: number
+  imbalanceOnlyStacked: boolean
+  imbalanceCellHighlights: boolean
+  imbalanceStackBracket: boolean
+  imbalanceBuyColor: string
+  imbalanceSellColor: string
 }
 
 /** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
@@ -296,7 +348,25 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     sessionValueArea: false,
     sessionValueAreaRange: 'session',
     developingPoc: false,
+    // Imbalance（PRD v2 §6 / §11 默认）：开 / Diagonal / 250% / 3 行 / All；ATAS 过滤关、只看堆叠关；Highlights + Bracket 开；色跟随色板
+    showImbalance: true,
+    imbalanceMode: 'diagonal',
+    imbalanceRatio: IMBALANCE_RATIO_RANGE.default,
+    minRowsInStack: 3,
+    imbalanceMaxAge: 'all',
+    imbalanceMinVolume: 0,
+    imbalanceMinDifference: 0,
+    imbalanceOnlyStacked: false,
+    imbalanceCellHighlights: true,
+    imbalanceStackBracket: true,
+    imbalanceBuyColor: '',
+    imbalanceSellColor: '',
   }
+}
+
+/** '' 或 #rrggbb 原样返回，其余落回 fallback（失衡自定义色） */
+function hexOrAuto(v: unknown, fallback: string): string {
+  return typeof v === 'string' && (v === '' || HEX_COLOR_RE.test(v)) ? v : fallback
 }
 
 function clampNumber(v: unknown, min: number, max: number, fallback: number, integer = false): number {
@@ -408,6 +478,21 @@ export function readOrderflowChartSettings(
       ? (c.sessionValueAreaRange as SessionVaRange)
       : base.sessionValueAreaRange,
     developingPoc: typeof c.developingPoc === 'boolean' ? c.developingPoc : base.developingPoc,
+    // Imbalance 组（CERE-344）：select 项落盘为字符串，数值型用 Number() 归一；越界/非法一律回默认
+    showImbalance: typeof c.showImbalance === 'boolean' ? c.showImbalance : base.showImbalance,
+    imbalanceMode: IMBALANCE_MODES.includes(c.imbalanceMode as ImbalanceMethod) ? (c.imbalanceMode as ImbalanceMethod) : base.imbalanceMode,
+    imbalanceRatio: clampNumber(c.imbalanceRatio, IMBALANCE_RATIO_RANGE.min, IMBALANCE_RATIO_RANGE.max, base.imbalanceRatio, true),
+    minRowsInStack: (IMBALANCE_MIN_ROWS as readonly number[]).includes(Number(c.minRowsInStack)) ? Number(c.minRowsInStack) : base.minRowsInStack,
+    imbalanceMaxAge: IMBALANCE_MAX_AGES.includes(String(c.imbalanceMaxAge) as ImbalanceMaxAgeSetting)
+      ? (String(c.imbalanceMaxAge) as ImbalanceMaxAgeSetting)
+      : base.imbalanceMaxAge,
+    imbalanceMinVolume: nonNegative(c.imbalanceMinVolume, base.imbalanceMinVolume),
+    imbalanceMinDifference: nonNegative(c.imbalanceMinDifference, base.imbalanceMinDifference),
+    imbalanceOnlyStacked: typeof c.imbalanceOnlyStacked === 'boolean' ? c.imbalanceOnlyStacked : base.imbalanceOnlyStacked,
+    imbalanceCellHighlights: typeof c.imbalanceCellHighlights === 'boolean' ? c.imbalanceCellHighlights : base.imbalanceCellHighlights,
+    imbalanceStackBracket: typeof c.imbalanceStackBracket === 'boolean' ? c.imbalanceStackBracket : base.imbalanceStackBracket,
+    imbalanceBuyColor: hexOrAuto(c.imbalanceBuyColor, base.imbalanceBuyColor),
+    imbalanceSellColor: hexOrAuto(c.imbalanceSellColor, base.imbalanceSellColor),
   }
 }
 
@@ -614,4 +699,31 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   ] },
   { key: 'developingPoc', label: 'POC · Developing POC（session 内逐 bar 累计 POC 折线）', kind: 'boolean', default: false },
   { key: 'showNakedPoc', label: 'POC · Naked POC 高亮（未被后续 bar 覆盖 = Naked 橙 2px 边 / Filled 1px）', kind: 'boolean', default: false },
+  // Imbalance 组（CERE-344 / PRD v2 §6）：Detection（总开关 / Mode / Ratio / Min Rows / Max Age + ATAS 最小量·最小差·只看堆叠）
+  // + Display（Cell Highlights / Stack Bracket / 买卖自定义色）
+  { key: 'showImbalance', label: 'Imbalance · Stacked Imbalances（总开关）', kind: 'boolean', default: true },
+  { key: 'imbalanceMode', label: 'Imbalance · Mode', kind: 'select', default: 'diagonal', options: [
+    { value: 'diagonal', label: 'Diagonal — P 档买 vs P−1 档卖（默认）' },
+    { value: 'horizontal', label: 'Horizontal — 同档买 vs 卖（更松、更多噪音）' },
+  ] },
+  {
+    key: 'imbalanceRatio',
+    label: `Imbalance · Ratio %（${IMBALANCE_RATIO_RANGE.min}–${IMBALANCE_RATIO_RANGE.max}；Default ${IMBALANCE_RATIO_PRESETS.default} / Standard ${IMBALANCE_RATIO_PRESETS.standard} / Strict ${IMBALANCE_RATIO_PRESETS.strict} / Extreme ${IMBALANCE_RATIO_PRESETS.extreme}）`,
+    kind: 'number',
+    default: IMBALANCE_RATIO_RANGE.default,
+  },
+  { key: 'minRowsInStack', label: 'Imbalance · Min Rows in Stack', kind: 'select', default: '3', options: IMBALANCE_MIN_ROWS.map((v) => ({ value: String(v), label: String(v) })) },
+  { key: 'imbalanceMaxAge', label: 'Imbalance · Max Age（bars）', kind: 'select', default: 'all', options: [
+    { value: 'all', label: 'All — 不限' },
+    { value: '50', label: '50' },
+    { value: '100', label: '100' },
+    { value: '200', label: '200' },
+  ] },
+  { key: 'imbalanceMinVolume', label: 'Imbalance · 最小量（ATAS Volume filter；双边之和 < N 不判，0 = 关）', kind: 'number', default: 0 },
+  { key: 'imbalanceMinDifference', label: 'Imbalance · 最小差（ATAS Minimum difference；绝对差 < N 不判，0 = 关）', kind: 'number', default: 0 },
+  { key: 'imbalanceOnlyStacked', label: 'Imbalance · 只看堆叠（ATAS；隐藏单行失衡）', kind: 'boolean', default: false },
+  { key: 'imbalanceCellHighlights', label: 'Imbalance · Cell Highlights（失衡格加浓 + 数字变色）', kind: 'boolean', default: true },
+  { key: 'imbalanceStackBracket', label: 'Imbalance · Stack Bracket（起源 bar 边缘 ] / [ 括号）', kind: 'boolean', default: true },
+  { key: 'imbalanceBuyColor', label: 'Imbalance · 买失衡色', kind: 'select', default: '', options: [...IMBALANCE_COLOR_PRESETS] },
+  { key: 'imbalanceSellColor', label: 'Imbalance · 卖失衡色', kind: 'select', default: '', options: [...IMBALANCE_COLOR_PRESETS] },
 ]

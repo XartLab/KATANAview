@@ -274,7 +274,8 @@ describe('§1 一根 bar 的解剖（默认 advanced + bidAsk + Default 色板�
 
 describe('§3 Basic cell shape', () => {
   it('bidAsk：每行两个等宽半格（chipW/2），底色 alpha = 0.18 + 0.72 × 本 bar 单边归一', () => {
-    const { engine, calls } = mount({ cellShape: 'basic' })
+    // CERE-344 起失衡 Cell Highlights 默认开：POC 行 ask 18 vs 下档 bid 7 = 2.57× ≥ 250% 会再 +0.15；这里只验基线 alpha，关掉它（tint 见 engine.imbalance.test.ts）
+    const { engine, calls } = mount({ cellShape: 'basic', imbalanceCellHighlights: false })
     draw(engine)
     const sells = fills(calls).filter(isSell)
     const buys = fills(calls).filter(isBuy)
@@ -602,7 +603,8 @@ describe('General 组（CERE-330）经 setOptions 热更新到画面', () => {
     engine.detach()
   })
   it('maxVolumeFilter / minTextWidth / numberFormat：过滤档不画、数字消失、raw 不缩写；非法值（负数 / 未知枚举）落回关', () => {
-    const { engine, calls } = mount()
+    // 关掉失衡 Cell Highlights（CERE-344 默认开）：否则 POC 档的失衡数字取失衡色，不再是白色 fpText，计数会少 1
+    const { engine, calls } = mount({ imbalanceCellHighlights: false })
     // 足迹档位数字 = 白色 fpText（footer 是 labelText / 买卖色，轴刻度是主题 text 色）
     const numbers = () => texts(calls).filter((c) => c.fillStyle === WHITE)
     draw(engine)
