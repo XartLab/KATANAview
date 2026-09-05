@@ -26,6 +26,7 @@ import {
   type CvdResetMode,
   type CvdSource,
   type CvdStyle,
+  type DeltaStripStyle,
   type FootprintColors,
   type FootprintFontSize,
   type HeatmapColorScheme,
@@ -97,6 +98,8 @@ export const VRVP_RANGES: readonly VrvpRange[] = ['visible', 'session', 'fixed']
 /** MA 周期允许区间（镜像 @katana/ofc VOLUME_MA_PERIOD_MIN/MAX；这里不引运行时依赖，只存字面值） */
 export const VOLUME_MA_PERIOD_RANGE = { min: 2, max: 200, default: 20 } as const
 export const VALUE_AREA_PCT_RANGE = { min: 1, max: 100, default: 70 } as const
+/** Delta strip 画法（CERE-333；镜像 @katana/ofc DELTA_STRIP_STYLES，一致性由单测断言）；累计重置复用 CVD_RESETS */
+export const DELTA_STRIP_STYLES: readonly DeltaStripStyle[] = ['bars', 'candles'] as const
 
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
@@ -171,6 +174,10 @@ export type OrderflowChartSettings = {
   vrvpRange: VrvpRange
   showVrvpPocLine: boolean
   volumeProfileWidth: number
+  /** Delta strip 组（delta-histogram.md §2 / CERE-333；开关仍是 showDeltaPane）：画法 bars / candles、运行累计 delta 线、累计重置 */
+  deltaStripStyle: DeltaStripStyle
+  showCumulativeLine: boolean
+  cumulativeReset: CvdResetMode
 }
 
 /** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
@@ -228,6 +235,10 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     vrvpRange: 'visible',
     showVrvpPocLine: true,
     volumeProfileWidth: 80,
+    // Delta strip（CERE-333）：TapeDelta 默认 bars、累计线关、累计不重置
+    deltaStripStyle: 'bars',
+    showCumulativeLine: false,
+    cumulativeReset: 'never',
   }
 }
 
@@ -324,6 +335,9 @@ export function readOrderflowChartSettings(
     vrvpRange: VRVP_RANGES.includes(c.vrvpRange as VrvpRange) ? (c.vrvpRange as VrvpRange) : base.vrvpRange,
     showVrvpPocLine: typeof c.showVrvpPocLine === 'boolean' ? c.showVrvpPocLine : base.showVrvpPocLine,
     volumeProfileWidth: clampNumber(c.volumeProfileWidth, 20, 400, base.volumeProfileWidth, true),
+    deltaStripStyle: DELTA_STRIP_STYLES.includes(c.deltaStripStyle as DeltaStripStyle) ? (c.deltaStripStyle as DeltaStripStyle) : base.deltaStripStyle,
+    showCumulativeLine: typeof c.showCumulativeLine === 'boolean' ? c.showCumulativeLine : base.showCumulativeLine,
+    cumulativeReset: CVD_RESETS.includes(c.cumulativeReset as CvdResetMode) ? (c.cumulativeReset as CvdResetMode) : base.cumulativeReset,
   }
 }
 
@@ -437,7 +451,7 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   },
   { key: 'heatmapLabels', label: 'Heatmap 格子标量（格宽 ≥ 28px 且行高 ≥ 12px）', kind: 'boolean', default: true },
   { key: 'bigOrderLabelMinNotional', label: '大单标数阈值（名义价值，0 = 关；ATAS DOM Levels）', kind: 'number', default: 0 },
-  { key: 'showDeltaPane', label: 'Delta strip（S3 接入前为旧版面板）', kind: 'boolean', default: false },
+  { key: 'showDeltaPane', label: 'Delta · Show delta strip（主图下方 72px 薄面板，可拖；画法 / 累计线见 Delta · 组）', kind: 'boolean', default: false },
   { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
   { key: 'showSignals', label: '信号标记（S3 重写前为旧版）', kind: 'boolean', default: false },
   // CVD 组（cvd-indicator.md §3 / CERE-339）——只在 showCvdPane 开时生效
@@ -491,4 +505,15 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   ] },
   { key: 'showVrvpPocLine', label: 'VRVP · POC 跨图虚线', kind: 'boolean', default: true },
   { key: 'volumeProfileWidth', label: 'VRVP · 最大宽度（px）', kind: 'number', default: 80 },
+  // Delta strip 组（delta-histogram.md §2 / CERE-333）——只在 showDeltaPane 开时生效
+  { key: 'deltaStripStyle', label: 'Delta · Style', kind: 'select', default: 'bars', options: [
+    { value: 'bars', label: 'Bars — 每根 bar 一根 delta 柱（TapeDelta）' },
+    { value: 'candles', label: 'Candles — ATAS delta candles（bar 内 delta OHLC）' },
+  ] },
+  { key: 'showCumulativeLine', label: 'Delta · 累计线（运行累计 delta，1.5px）', kind: 'boolean', default: false },
+  { key: 'cumulativeReset', label: 'Delta · 累计重置（ATAS）', kind: 'select', default: 'never', options: [
+    { value: 'never', label: 'Never' },
+    { value: 'session', label: 'Session（bar 间隔 ≥ 4h 视为新 session）' },
+    { value: 'daily', label: 'Daily（UTC 日界）' },
+  ] },
 ]

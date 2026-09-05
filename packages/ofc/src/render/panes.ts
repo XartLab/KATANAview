@@ -1,9 +1,11 @@
 // render/panes.ts —— 主图下方子面板（RENDERING-SPEC §5：Delta strip / CVD）的布局与绘制（CERE-327 从 engine.ts 搬出）。
 // 与主图共用 xAt，天然同步；分隔手柄可拖（拖动逻辑在 engine 指针事件里，这里只画）。
 // v1 的 Volume 子面板已删除（CERE-347）：Volume 改为主图底部 20% 叠加层，见 render/volume-overlay.ts。
+// Delta strip（CERE-333）：72px 薄面板，bars / ATAS delta candles + 可选累计线，几何与绘制在 render/delta-strip.ts。
 
 import type { CvdCandle, CvdDivergence, CvdPoint, CvdSource, CvdStyle } from '../cvd'
 import { fmtDelta, fmtQty, line, withAlpha } from '../paint'
+import { drawDeltaStrip, layoutDeltaStrip, type DeltaCandle, type DeltaStripStyle } from './delta-strip'
 import type { Signal } from '../signals'
 import type { EngineTheme, FootprintBar } from '../types'
 
@@ -62,6 +64,11 @@ export type PaneParams = {
   yMain: (price: number) => number
   /** 正在拖动的手柄（高亮） */
   dragDivider: PaneKind | null
+  /** Delta strip（delta-histogram.md §2 / CERE-333）：画法 bars（默认）/ candles；candles 需要 deltaCandles（缺省退回 bars）；
+   *  deltaCum = 运行累计 delta（computeCvd，已按 cumulativeReset 分段），传了才画 1.5px 累计线 */
+  deltaStripStyle?: DeltaStripStyle
+  deltaCandles?: DeltaCandle[] | null
+  deltaCum?: CvdPoint[] | null
   /** CVD 指标（cvd-indicator.md v2 / CERE-339）——全部可选，缺省 = line + futures + 直方图开 + 背离关 + reliable 段关 */
   cvdStyle?: CvdStyle
   cvdSource?: CvdSource
@@ -110,33 +117,33 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   }
 
   if (pane.kind === 'delta') {
-    let maxAbs = 0
-    for (const b of vis) maxAbs = Math.max(maxAbs, Math.abs(b.delta))
-    const half = innerH / 2
-    const y0 = innerTop + half
-    for (let i = 0; i < vis.length; i++) {
-      const d = vis[i].delta
-      if (!d || !maxAbs) continue
-      const hgt = Math.max(1, (Math.abs(d) / maxAbs) * (half - 2))
-      const x = xAt(i) + 0.5
-      ctx.fillStyle = withAlpha(d > 0 ? t.up : t.down, i === hoverIdx ? 1 : 0.8)
-      if (d > 0) ctx.fillRect(x, y0 - hgt, barW - 1, hgt)
-      else ctx.fillRect(x, y0, barW - 1, hgt)
-      if (i === hoverIdx) {
-        ctx.strokeStyle = withAlpha(t.text, 0.9)
-        ctx.lineWidth = 1
-        ctx.strokeRect(x + 0.5, (d > 0 ? y0 - hgt : y0) + 0.5, barW - 2, hgt - 1)
-      }
+    // Delta strip（delta-histogram.md §2 / CERE-333）：柱或 ATAS delta candles → 零线 1px #262635 → 可选累计线（render/delta-strip.ts）
+    const g = layoutDeltaStrip({
+      vis,
+      startIdx,
+      style: P.deltaStripStyle ?? 'bars',
+      candles: P.deltaCandles,
+      cum: P.deltaCum,
+      innerTop,
+      innerH,
+      barW,
+      xAt,
+      hoverIdx,
+    })
+    drawDeltaStrip(ctx, g, t, plotW)
+    // 悬停且累计线开：面板头右侧 "Σ +1.2k"（tooltip 文案保持 Bar n | Delta | Buy | Sell 不变）
+    const cumAt = P.deltaCum && hoverIdx >= 0 ? P.deltaCum[startIdx + hoverIdx] : undefined
+    if (cumAt) {
+      ctx.font = '9px "JetBrains Mono", ui-monospace, monospace'
+      ctx.fillStyle = t.labelText
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'top'
+      ctx.fillText(`Σ ${fmtDelta(cumAt.cvd)}`, plotW - 8, top + 5)
     }
-    ctx.strokeStyle = t.zeroLine
-    ctx.lineWidth = 1
-    ctx.setLineDash([4, 4])
-    line(ctx, 0, Math.round(y0) + 0.5, plotW, Math.round(y0) + 0.5)
-    ctx.setLineDash([])
-    if (maxAbs) {
-      axisLabel(innerTop + 4, `+${fmtQty(maxAbs)}`)
-      axisLabel(y0, '0')
-      axisLabel(innerTop + innerH - 4, `-${fmtQty(maxAbs)}`)
+    if (g.maxAbs) {
+      axisLabel(innerTop + 4, `+${fmtQty(g.maxAbs)}`)
+      axisLabel(g.y0, '0')
+      axisLabel(innerTop + innerH - 4, `-${fmtQty(g.maxAbs)}`)
     }
     return
   }

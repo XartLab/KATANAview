@@ -490,18 +490,19 @@ describe('RENDERING-SPEC §5 子面板与分隔手柄（默认关，显式开启
   it('拖分隔手柄改高度，双击手柄复位', () => {
     const { engine, listeners } = mount({ showDeltaPane: true })
     draw(engine, bars())
-    expect(engine.paneLayout.delta).toBe(120)
-    const dividerY = 356 + 2 // avail 480 − (120 + 4)
+    // CERE-333：Delta strip 默认 72px（delta-histogram.md §2）
+    expect(engine.paneLayout.delta).toBe(72)
+    const dividerY = 404 + 2 // avail 480 − (72 + 4)
     const ev = (type: string, y: number) =>
       listeners.get(type)!({ pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: y, preventDefault: () => {} } as unknown as Event)
     ev('pointerdown', dividerY)
     ev('pointermove', dividerY - 40)
     ev('pointerup', dividerY - 40)
-    expect(engine.paneLayout.delta).toBe(160)
+    expect(engine.paneLayout.delta).toBe(112)
     expect(engine.viewOffset).toBe(0)
     pumpFrame()
-    listeners.get('dblclick')!({ clientX: 300, clientY: 480 - 164 + 2 } as unknown as Event)
-    expect(engine.paneLayout.delta).toBe(120)
+    listeners.get('dblclick')!({ clientX: 300, clientY: 480 - 116 + 2 } as unknown as Event)
+    expect(engine.paneLayout.delta).toBe(72)
     engine.detach()
   })
 
