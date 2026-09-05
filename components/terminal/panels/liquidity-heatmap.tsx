@@ -226,10 +226,10 @@ type HeatmapHover = {
 
 
 /** 只订阅 kd-feed seq 的最小组件：把 2Hz 重渲染限制在这一个 <span> 内（视觉落地 HP2.b）。 */
-function FeedSeqBadge({ fallback }: { fallback: number }) {
-  const [seq, setSeq] = useState<number | null>(null)
+function FeedSeqBadge() {
+  const [seq, setSeq] = useState(0)
   useEffect(() => subscribeFeedStatus((s) => setSeq(s.seq)), [])
-  return <>{seq ?? fallback}</>
+  return <>{seq}</>
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -276,7 +276,6 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     cols: 0,
     cap: cfg.capacity,
   })
-  const [elapsedTicks, setElapsedTicks] = useState(0)
   const [overlaySize, setOverlaySize] = useState({ w: 0, h: 0 })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
@@ -418,7 +417,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       gpuDataVersionRef.current += 1
       queueMicrotask(() => {
         setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
-        setElapsedTicks((n) => n + 1)
+        // 这里原来还有一句 setElapsedTicks((n) => n + 1)：它只在 feedStatus 为 null 时才会被显示，
+        // 却每 tick 都递增并触发整块面板重渲染，等于同一个数字有两条 2Hz 驱动。已删，显示由 FeedSeqBadge 自己订阅。
         publishBuffer(buf, f.mid, f.tick)
       })
     })
@@ -757,7 +757,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
                 <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>
                 <span className="md-typescale-label-small">SYNTHETIC FIXTURE</span>
                 <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-                  seq <FeedSeqBadge fallback={elapsedTicks} />
+                  seq <FeedSeqBadge />
                 </span>
               </>
             )}
