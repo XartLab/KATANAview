@@ -65,7 +65,7 @@ import {
   type HeatmapColorScheme,
 } from './render/heat-lut'
 import { fmt, fmtCoin, fmtNotional, line, pricePill, tooltip, withAlpha } from './paint'
-import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, resolveFootprintPalette, type FootprintLayoutOpts, type FootprintVisibleMax, type FpFill, type FpLine, type FpOutline, type FpRect, type FpText } from './render/footprint-layout'
+import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, resolveFootprintPalette, type FootprintLayoutOpts, type FootprintLod, type FootprintVisibleMax, type FpFill, type FpLine, type FpOutline, type FpRect, type FpText } from './render/footprint-layout'
 import { drawStackBrackets, imbalanceMarksByBar, imbalanceMinBarTime, imbalanceSideColor, layoutStackBrackets, type StackBracket } from './render/imbalance-overlay'
 import { clampRayLineWidth, computeImbalanceZones, drawImbalanceRays, drawOriginBoxes, layoutImbalanceRays, RAY_LINE_STYLES, type ImbalanceZone, type RayLineStyle } from './render/imbalance-rays'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
@@ -599,6 +599,10 @@ export class OrderflowChartEngine {
   private dividerStartY = 0
   private dividerStartH = 0
   private lastLayout: OfcLayout | null = null
+  /** 已定标的价格窗口（稳定化用）：只有冲破它、或原始跨度缩得太小时才重新定标 */
+  private priceWindow: { lo: number; hi: number; tick: number; plotH: number } | null = null
+  /** 上一帧的 LOD 档位，供 lodOf 迟滞判定 */
+  private prevLod: FootprintLod | null = null
   /** 本帧生效的档位合并倍数（footprintPriceGrouping=0 时由格高自动推导） */
   private effGrouping = 1
   // 信号（signal-markers.md v2 / CERE-337）：总开关 / 阈值 / 六种渲染开关 / Cluster Search 规则；CVD（cvd-indicator.md）缓存
@@ -2016,6 +2020,55 @@ export class OrderflowChartEngine {
     return data
   }
 
+  /**
+   * 价格窗口稳定化。旧行为是每帧按「可见 bar 高低 + 现价 + 4% padding」重算 lo/hi，
+   * 于是进行中 bar 的 high 每 tick 抬高一点，整条价格轴与全部行的 y 就逐帧微移 ——
+   * 真机实测默认工作区里价格轴标签位置约每秒变一次，标签条数在 8～18 之间来回摆。
+   *
+   * 现在：新范围仍落在已定标窗口内、且原始跨度没缩到窗口跨度的 priceWindowKeepRatio 以下时，
+   * 沿用旧窗口（像素完全不动）。冲破窗口时只把被顶破的那一侧推出去 25%，另一侧保持不动，
+   * 避免趋势行情里「顶破 → 按 4% 重算 → 立刻又顶破」的反复整窗跳档。
+   * 跨度骤缩 / 换 tick / 换容器高度才整窗重新定标。
+   *
+   * commit=false 供命中测试路径复用，保证鼠标命中与画面用的是同一个窗口。
+   */
+  private stablePriceWindow(
+    lo: number,
+    hi: number,
+    plotH: number,
+    commit: boolean,
+  ): { lo: number; hi: number } {
+    const keep = this.priceWindow
+    const keepRatio = this.opts.priceWindowKeepRatio
+    const span = hi - lo
+    // plotH 用 ±1px 容差而非精确相等：容器高度在滚动条出现/消失的临界点会 1px 震荡，
+    // 精确比对会让稳定化在那里整体失效（参见 a7c968d「stop idle canvas size oscillation」）。
+    const sameFrame =
+      keep !== null && keepRatio > 0 && keep.tick === this.tick && Math.abs(keep.plotH - plotH) <= 1
+    if (sameFrame && keep !== null) {
+      const keepSpan = keep.hi - keep.lo
+      if (lo >= keep.lo && hi <= keep.hi && span >= keepSpan * keepRatio) {
+        return { lo: keep.lo, hi: keep.hi }
+      }
+      // 只顶破一侧时软跟随：推出去 1/4 个窗口跨度，另一侧原地不动
+      const grow = keepSpan * 0.25
+      const nlo = lo < keep.lo ? lo - grow : keep.lo
+      const nhi = hi > keep.hi ? hi + grow : keep.hi
+      // 门槛比的是**扩张前**的窗口跨度。拿扩张后的比会自相矛盾：原始跨度约为窗口的 1/1.08（4% pad 双边），
+      // 一扩 25% 就必然跌破 0.7 门槛，于是每次顶破都退化成整窗重定标 —— 实测就是这样，
+      // 价格轴位置每秒仍变 1.2 次，比不做稳定化还多。
+      if (span >= keepSpan * keepRatio) {
+        if (commit) this.priceWindow = { lo: nlo, hi: nhi, tick: this.tick, plotH: Math.round(plotH) }
+        return { lo: nlo, hi: nhi }
+      }
+    }
+    // 首次定标 / 整窗重新定标：算式与稳定化之前逐字相同，首帧几何不变
+    const pad = span * 0.04 || this.tick * 4
+    const next = { lo: lo - pad, hi: hi + pad }
+    if (commit) this.priceWindow = { ...next, tick: this.tick, plotH: Math.round(plotH) }
+    return next
+  }
+
   /** 每帧的主图像素视图：可见窗口、价格范围、聚合倍数、y/x 映射 */
   private computeMainView(L: OfcLayout): (MainView & { startIdx: number; grouping: number; cellH: number; cellTop: (p: number) => number; snap: (p: number) => number }) | null {
     // CERE-332：side profile 开时绘图区右缘缩到 L.plotW − profile 宽（bar 右对齐到这里；价格轴仍在 L.plotW）
@@ -2042,17 +2095,30 @@ export class OrderflowChartEngine {
       hi = Math.max(hi, this.last)
     }
     if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null
-    const pad = (hi - lo) * 0.04 || this.tick * 4
-    lo -= pad
-    hi += pad
+    const win = this.stablePriceWindow(lo, hi, plotH, true)
+    lo = win.lo
+    hi = win.hi
     const yOf = (l: number, h2: number) => (price: number) => plotH - ((price - l) / (h2 - l)) * plotH
     const rawCellH0 = Math.max(1, Math.abs(yOf(lo, hi)(lo) - yOf(lo, hi)(lo + this.tick)))
-    // 自动档位合并（PRD §2.4 Tick Size 的自动档）：footprintPriceGrouping=0 时按"格高 ≥ footprintMinCellPx"
-    // 选最小合并倍数，保证数字永远放得下；手动值 ≥1 原样使用。
+    // 自动档位合并（PRD §2.4 Tick Size 的自动档）：footprintPriceGrouping=0 时选最小合并倍数，
+    // 保证数字放得下；手动值 ≥1 原样使用。
+    //
+    // 目标格高不能写死 12：进 labels 档要 rowPx = cellH − 1 ≥ fontPx + 2，已在 blocks 档时还要再多跨
+    // lodHysteresisPx，默认字号 11 下门槛是 19，而 12 连首帧门槛 13 都够不到。
+    // 另外 :hi/:lo 在**选完 grouping 之后**还会各扩半格/整格，所以求解时必须把这一截补偿回去，
+    // 否则实际 cellH 永远比目标矮 plotH/(plotH+target) 那一截：
+    //   记 X = grouping × rawCellH0，扩张后 cellH = X·plotH/(plotH + X)
+    //   要 cellH ≥ T，解得 X ≥ T·plotH/(plotH − T)
+    const autoFontPx = FOOTPRINT_FONT_PX[this.fontSizeKey]
+    const targetCellPx = Math.max(this.opts.footprintMinCellPx, autoFontPx + 3 + this.opts.lodHysteresisPx)
+    const autoGrouping =
+      plotH > targetCellPx
+        ? Math.ceil((targetCellPx * plotH) / ((plotH - targetCellPx) * rawCellH0))
+        : Math.ceil(targetCellPx / rawCellH0) // 画布比一个格子还矮：退回旧口径，此时怎么合并都放不下数字
     const grouping =
       this.footprintPriceGrouping >= 1
         ? this.footprintPriceGrouping
-        : Math.max(1, Math.ceil(this.opts.footprintMinCellPx / rawCellH0))
+        : Math.max(1, autoGrouping)
     this.effGrouping = grouping
     // 聚合桶按 floor 对齐：最高档的格顶可比原始 high 高出 (grouping − 0.5) tick，价格范围要把这一截也留出来，
     // 否则最上一行格子被画布顶边切掉
@@ -2311,7 +2377,19 @@ export class OrderflowChartEngine {
     const fontPx = FOOTPRINT_FONT_PX[this.fontSizeKey]
     const rowPx = Math.max(1, cellH - 1) // 行高（chip 高），行间留 1px
     // CERE-342 chartType = candle：LOD 强制 candles（只画影线 + 细蜡烛，无 chip / 数字 / 括号 / 信号标签）
-    const lod = this.chartType === 'candle' ? 'candles' : lodOf(this.barW, rowPx, fontPx, this.opts.lodLabelsMinBarWidth, this.opts.lodBlocksMinBarWidth)
+    const lod =
+      this.chartType === 'candle'
+        ? 'candles'
+        : lodOf(
+            this.barW,
+            rowPx,
+            fontPx,
+            this.opts.lodLabelsMinBarWidth,
+            this.opts.lodBlocksMinBarWidth,
+            this.prevLod ?? undefined,
+            this.opts.lodHysteresisPx,
+          )
+    this.prevLod = lod
     const gap = Math.max(6, this.barW * 0.25)
     const chipW = Math.max(4, Math.min(this.barW - gap, this.opts.chipMaxWidth))
     const chipMin = Math.min(this.opts.chipMinWidth, chipW)
@@ -3203,9 +3281,10 @@ export class OrderflowChartEngine {
       hi = Math.max(hi, this.last)
     }
     if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null
-    const pad = (hi - lo) * 0.04 || this.tick * 4
-    lo -= pad
-    hi += pad
+    // 命中测试必须和画面用同一个窗口，否则鼠标位置与画出来的行会错位
+    const hitWin = this.stablePriceWindow(lo, hi, plotH, false)
+    lo = hitWin.lo
+    hi = hitWin.hi
     const barW = this.barW
     const xAt = (i: number) => plotW - (vis.length - i) * barW
     // CERE-342 Tick · Heatmap：price ↔ y 走上一帧的行网格，time ↔ x 走列 snapshot 时间（绘图锚点 / 手柄命中落在 tick 列上）

@@ -135,9 +135,25 @@ export type FootprintBarLayout = {
 }
 
 /** LOD：barW 决定档位，行高不够字高 + 2 时 labels 降到 blocks（RENDERING-SPEC §4） */
-export function lodOf(barW: number, rowPx: number, fontPx: number, labelsMin: number, blocksMin: number): FootprintLod {
-  if (barW < blocksMin) return 'candles'
-  if (barW < labelsMin || rowPx < fontPx + 2) return 'blocks'
+export function lodOf(
+  barW: number,
+  rowPx: number,
+  fontPx: number,
+  labelsMin: number,
+  blocksMin: number,
+  prev?: FootprintLod,
+  hysteresisPx = 0,
+): FootprintLod {
+  // 迟滞：已经在某一档时，要越过阈值 hysteresisPx 才换档。没有迟滞时，barW / 行高只要在阈值上下
+  // 抖 1px（价格窗口每帧重算、容器 1px 抖动都会引起），簇内数字就会逐帧出现-消失 —— 这就是
+  // 「OFC LOD 文字消失」的直接成因。省略 prev 时行为与旧签名逐字相同（单阈值，无迟滞）。
+  const h = prev === undefined || hysteresisPx <= 0 ? 0 : hysteresisPx
+  // 阈值按当前档位单向放宽：升档要多走 h，降档要多跌 h，保证同一 barW 不会两边都成立
+  const blocksMinEff = prev === 'candles' ? blocksMin + h : blocksMin - h
+  const labelsMinEff = prev === 'labels' ? labelsMin - h : labelsMin + h
+  const rowMinEff = prev === 'labels' ? fontPx + 2 - h : fontPx + 2 + h
+  if (barW < blocksMinEff) return 'candles'
+  if (barW < labelsMinEff || rowPx < rowMinEff) return 'blocks'
   return 'labels'
 }
 

@@ -272,6 +272,12 @@ export type OfcOptions = {
   /** LOD 阈值（RENDERING-SPEC §4）：≥ 64px labels，≥ 24px blocks，否则只画蜡烛 */
   lodLabelsMinBarWidth: number
   lodBlocksMinBarWidth: number
+  /** LOD 换档迟滞（px）：已在某一档时要越过阈值这么多才换档，消除阈值附近逐帧翻转 */
+  lodHysteresisPx: number
+  /** 价格窗口保持比例（0 = 关闭稳定化，退回逐帧重算）。
+   *  新范围仍落在已定标窗口内、且原始跨度 ≥ 窗口跨度 × 此比例时，沿用旧窗口，
+   *  价格轴刻度与全部行的 y 因此逐帧不动。跌破比例或冲破窗口才重新定标。 */
+  priceWindowKeepRatio: number
   /** Cluster 强度缩放策略（Phase T1）：visibleRange=全局最大归一化 / datapoint=单根 bar 最大归一化 / hybrid=加权混合 */
   clusterScaling: ClusterScaling
   /** Naked POC 判断：POC 被后续 bar 覆盖时标记为 Filled（默认关闭） */
@@ -298,7 +304,11 @@ export type OfcOptions = {
   /** VolumeProfile 模式线段宽度上下限（RENDERING-SPEC §4.2：最大 80px / 最小 4px） */
   footprintVolumeBarMaxWidth: number
   footprintVolumeBarMinWidth: number
-  /** 自动档位合并（footprintPriceGrouping=0）时保证的最小格高（px）：数字 9px + 上下留白 */
+  /** 自动档位合并（footprintPriceGrouping=0）时的格高下限（px）。
+   *  注意这只是**下限**：自动档真正的目标格高由字号与 lodHysteresisPx 推导
+   *  （见 engine.ts computeMainView），因为进 labels 档要 rowPx = cellH − 1 ≥ fontPx + 2，
+   *  已在 blocks 档时还要再多跨 lodHysteresisPx。这个 12 是按 xs 字号（9px）定的历史值，
+   *  对默认字号 11px 不够用 —— 光靠它会让自动档永远进不了 labels，簇内数字不出现。 */
   footprintMinCellPx: number
   /** 子面板开关与默认高度（RENDERING-SPEC §5：Delta strip 72 / CVD 150，可拖动，下限 PANE_MIN_H=40；Volume 已改为主图叠加层） */
   showDeltaPane: boolean
@@ -471,6 +481,8 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   chipMinWidth: 14,
   lodLabelsMinBarWidth: 64,
   lodBlocksMinBarWidth: 24,
+  lodHysteresisPx: 6,
+  priceWindowKeepRatio: 0.7,
   clusterScaling: 'datapoint',
   showNakedPoc: false,
   pocMarker: 'both',
