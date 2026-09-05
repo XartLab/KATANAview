@@ -49,6 +49,8 @@ import {
   type NumberFormat,
   type PocMarker,
   type RayLineStyle,
+  type ProfileBar,
+  type ProfileType,
   type SessionVaRange,
   type TooltipMode,
   type VolumeColorMode,
@@ -118,6 +120,10 @@ export const VRVP_RANGES: readonly VrvpRange[] = ['visible', 'session', 'fixed']
 export const VOLUME_MA_PERIOD_RANGE = { min: 2, max: 200, default: 20 } as const
 /** 两级 tooltip 模式（CERE-336；与 @katana/ofc TOOLTIP_MODES 一致，测试断言） */
 export const TOOLTIP_MODE_OPTIONS: readonly TooltipMode[] = ['bar', 'cell'] as const
+/** Side profile（CERE-332；与 @katana/ofc PROFILE_BARS / PROFILE_TYPES / PROFILE_WIDTH_PCT_* 一致，测试断言）：锚定 bar / ATAS 五种 type / 宽度 % 6–20 */
+export const PROFILE_BAR_OPTIONS: readonly ProfileBar[] = ['latest', 'active'] as const
+export const PROFILE_TYPE_OPTIONS: readonly ProfileType[] = ['volume', 'delta', 'bidAsk', 'trades', 'time'] as const
+export const PROFILE_WIDTH_PCT_RANGE = { min: 6, max: 20, default: 12 } as const
 export const VALUE_AREA_PCT_RANGE = { min: 1, max: 100, default: 70 } as const
 /** Delta strip 画法（CERE-333；镜像 @katana/ofc DELTA_STRIP_STYLES，一致性由单测断言）；累计重置复用 CVD_RESETS */
 export const DELTA_STRIP_STYLES: readonly DeltaStripStyle[] = ['bars', 'candles'] as const
@@ -312,6 +318,12 @@ export type OrderflowChartSettings = {
   statsRowVwap: boolean
   /** 两级 tooltip（CERE-336）：bar = TapeDelta 截图版式 / cell = 六行单元版（按住 Alt 临时切 cell） */
   tooltipMode: TooltipMode
+  /** Side profile 组（CERE-332；PRD §8 Display → Show profile，默认关）：右缘独立缩放 profile（绘图区按宽度 % 缩窄），
+   *  锚定 latest / active（十字光标所在 bar），ATAS profile type 五选一，宽度 % 6–20 */
+  showProfile: boolean
+  profileBar: ProfileBar
+  profileType: ProfileType
+  profileWidthPct: number
 }
 
 /** 统计行键 → 设置抽屉布尔键（FieldSpec 只有 boolean / select / number，十二行各一个开关） */
@@ -437,6 +449,11 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     // 底部统计行（CERE-345）：默认开（TapeDelta 首页图形态），默认行 = DEFAULT_STAT_ROWS
     showStatsPane: true,
     tooltipMode: 'bar',
+    // Side profile（CERE-332）：TapeDelta 默认关；参数镜像 @katana/ofc OFC_DEFAULT_OPTIONS（latest / volume / 12%）
+    showProfile: false,
+    profileBar: 'latest',
+    profileType: 'volume',
+    profileWidthPct: PROFILE_WIDTH_PCT_RANGE.default,
     ...statsRowDefaults(),
   }
 }
@@ -583,6 +600,11 @@ export function readOrderflowChartSettings(
       : base.imbalanceRayLineStyle,
     showStatsPane: typeof c.showStatsPane === 'boolean' ? c.showStatsPane : base.showStatsPane,
     tooltipMode: TOOLTIP_MODE_OPTIONS.includes(c.tooltipMode as TooltipMode) ? (c.tooltipMode as TooltipMode) : base.tooltipMode,
+    // Side profile 组（CERE-332）：布尔只认布尔；枚举只认枚举；宽度 % 钳到 6–20 取整
+    showProfile: typeof c.showProfile === 'boolean' ? c.showProfile : base.showProfile,
+    profileBar: PROFILE_BAR_OPTIONS.includes(c.profileBar as ProfileBar) ? (c.profileBar as ProfileBar) : base.profileBar,
+    profileType: PROFILE_TYPE_OPTIONS.includes(c.profileType as ProfileType) ? (c.profileType as ProfileType) : base.profileType,
+    profileWidthPct: clampNumber(c.profileWidthPct, PROFILE_WIDTH_PCT_RANGE.min, PROFILE_WIDTH_PCT_RANGE.max, base.profileWidthPct, true),
     ...readStatsRows(c, base),
   }
 }
@@ -853,4 +875,18 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { value: 'bar', label: 'Bar — Bar #n · 时间 / LEVEL / Bid Ask Δ / Volume / Delta + 比例条 / POC / Max Δ / Levels / Trades·Time / VAH·VAL / SIGNALS' },
     { value: 'cell', label: 'Cell — Price level / Bid / Ask / Delta / Imbalance ratio / Aggressor side' },
   ] },
+  // Side profile 组（CERE-332 / PRD §8 Display → Show profile）：右缘独立缩放 profile，锚定当前 bar；ATAS profile type 五选一
+  { key: 'showProfile', label: 'Side profile · Show profile（右缘独立缩放 profile，锚定当前 bar；绘图区按宽度 % 缩窄，不叠在 chip 上）', kind: 'boolean', default: false },
+  { key: 'profileBar', label: 'Side profile · 锚定 bar', kind: 'select', default: 'latest', options: [
+    { value: 'latest', label: 'Latest — 最新 bar（看历史时仍读当前 bar）' },
+    { value: 'active', label: 'Active — 十字光标所在 bar（移入 profile 区保持）' },
+  ] },
+  { key: 'profileType', label: 'Side profile · Profile type（ATAS）', kind: 'select', default: 'volume', options: [
+    { value: 'volume', label: 'Volume（总量，单色）' },
+    { value: 'delta', label: 'Delta（|买−卖|，按符号双色）' },
+    { value: 'bidAsk', label: 'Bid×Ask（左卖右买）' },
+    { value: 'trades', label: 'Trades（成交笔数，需数据源提供）' },
+    { value: 'time', label: 'Time（驻留时间，需数据源提供）' },
+  ] },
+  { key: 'profileWidthPct', label: `Side profile · 宽度 %（${PROFILE_WIDTH_PCT_RANGE.min}–${PROFILE_WIDTH_PCT_RANGE.max}，占绘图区宽）`, kind: 'number', default: PROFILE_WIDTH_PCT_RANGE.default },
 ]

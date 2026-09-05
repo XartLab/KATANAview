@@ -178,6 +178,43 @@ export {
   TOOLTIP_W,
 } from './render/tooltip'
 export type { BarTooltipInput, CellTooltipInput, TooltipColors, TooltipMode, TooltipModel, TooltipRow } from './render/tooltip'
+// Side profile（CERE-332，render/side-profile.ts）：右缘独立缩放 profile，锚定最新 / 十字光标所在 bar，ATAS 五种 profile type
+export {
+  buildSideProfile,
+  clampProfileWidthPct,
+  drawSideProfile,
+  drawSideProfileHover,
+  layoutSideProfile,
+  profileRowValue,
+  sideProfileRowAt,
+  sideProfileTooltip,
+  sideProfileWidth,
+  PROFILE_BARS,
+  PROFILE_TYPES,
+  PROFILE_WIDTH_PCT_DEFAULT,
+  PROFILE_WIDTH_PCT_MAX,
+  PROFILE_WIDTH_PCT_MIN,
+  SIDE_PROFILE_ALPHA,
+  SIDE_PROFILE_HOVER_ALPHA,
+  SIDE_PROFILE_LABELS,
+  SIDE_PROFILE_PAD,
+  SIDE_PROFILE_POC_ALPHA,
+  SIDE_PROFILE_VA_ALPHA,
+} from './render/side-profile'
+export type {
+  ProfileBar,
+  ProfileType,
+  SideProfile,
+  SideProfileColors,
+  SideProfileGeom,
+  SideProfileHoverInput,
+  SideProfileLayout,
+  SideProfileOptions,
+  SideProfileRow,
+  SideProfileRowLayout,
+  SideProfileSegment,
+  SideProfileTooltipInput,
+} from './render/side-profile'
 export {
   bubbleRadius,
   drawLargeTrades,
