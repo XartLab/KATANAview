@@ -47,6 +47,7 @@ import {
   heatmapVisibilityToAlphaMax,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
+  statsRowsFromSettings,
 } from '@/lib/orderflow-chart-settings'
 import {
   parseDrawings,
@@ -323,6 +324,12 @@ export function OrderflowChartPanel({
     settings.volumeProfileWidth,
   ])
 
+  // 底部统计行（CERE-345）→ 引擎：面板开关 + 勾选行（十二个布尔按 STAT_ROW_KEYS 规范序合成一个字符串键做依赖）
+  const statsRowsKey = statsRowsFromSettings(settings).join(',')
+  useEffect(() => {
+    engineRef.current?.setOptions({ showStatsPane: settings.showStatsPane, statsRows: statsRowsKey ? statsRowsKey.split(',') : [] })
+  }, [settings.showStatsPane, statsRowsKey])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current
@@ -535,7 +542,7 @@ export function OrderflowChartPanel({
         </div>
       )}
       <div className={`${styles.hint} md-typescale-label-small`} aria-hidden="true">
-        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time
+        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time · 点 STATISTIC 折叠统计行
       </div>
     </PanelShell>
   )

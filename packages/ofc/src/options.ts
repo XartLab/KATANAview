@@ -196,6 +196,11 @@ export type OfcOptions = {
   showCvdPane: boolean
   deltaPaneHeight: number
   cvdPaneHeight: number
+  /** 底部统计行（CERE-345；ATAS Cluster Statistic = TapeDelta 首页图底部表格，render/statistic-row.ts）：
+   *  面板开关（引擎出厂关——既有黄金快照 / 热图·量叠加单测按 plotH = h − 时间轴 定标；宿主 defaultOrderflowChartSettings 默认开）
+   *  + 勾选行（顺序即显示顺序，未知键忽略；键集见 STAT_ROW_KEYS，默认 Volume / Delta / Delta% = DEFAULT_STAT_ROWS） */
+  showStatsPane: boolean
+  statsRows: readonly string[]
   /** 6 种信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
@@ -305,6 +310,8 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   showCvdPane: false,
   deltaPaneHeight: 120,
   cvdPaneHeight: 150,
+  showStatsPane: false,
+  statsRows: ['volume', 'delta', 'deltaPct'], // = DEFAULT_STAT_ROWS（字面值：避免 options ↔ render 运行时环依赖；一致性由 statistic-row.test.ts 断言）
   showSignals: false,
   cvdReliableMin: 2,
   cvdStyle: 'line',

@@ -67,8 +67,48 @@ export {
 } from './cvd'
 export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
 export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
-export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
+export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, STATS_PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
+// 底部统计行（CERE-345，render/statistic-row.ts）：ATAS Cluster Statistic / TapeDelta 底部表格
+export {
+  computeBarStats,
+  computeStatColumns,
+  drawStatisticPane,
+  formatStatCell,
+  layoutStatisticRows,
+  normalizeStatRows,
+  sessionDeltaSeries,
+  statCellFill,
+  statisticPaneHeight,
+  statisticTooltipLines,
+  statRowHeight,
+  statRowMaxAbs,
+  DEFAULT_STAT_ROWS,
+  STAT_ALPHA_MAX,
+  STAT_ALPHA_MIN,
+  STAT_ROW_H,
+  STAT_ROW_KEYS,
+  STAT_ROW_KIND,
+  STAT_ROW_LABELS,
+  STAT_ROW_MAX_H,
+  STAT_ROW_MIN_H,
+  STAT_TITLE,
+  STAT_TITLE_H,
+} from './render/statistic-row'
+export type {
+  BarStats,
+  StatCellLayout,
+  StatColumnsOpts,
+  StatFormatOpts,
+  StatGeom,
+  StatisticLayout,
+  StatisticPaneParams,
+  StatPalette,
+  StatRowKey,
+  StatRowKind,
+  StatRowLayout,
+  StatValueOpts,
+} from './render/statistic-row'
 export {
   bubbleRadius,
   drawLargeTrades,

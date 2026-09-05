@@ -44,6 +44,7 @@ import {
 import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
+import { computeStatColumns, drawStatisticPane, normalizeStatRows, STAT_TITLE_H, statisticPaneHeight, statisticTooltipLines, type StatRowKey } from './render/statistic-row'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
@@ -181,6 +182,10 @@ export type EngineOptions = {
   /** 子面板开关（RENDERING-SPEC §5），默认 OFC_DEFAULT_OPTIONS.showDeltaPane / showCvdPane */
   showDeltaPane: boolean
   showCvdPane: boolean
+  /** 底部统计行（CERE-345，render/statistic-row.ts）：面板开关 + 勾选行（顺序即显示顺序，未知键忽略），
+   *  默认 OFC_DEFAULT_OPTIONS.showStatsPane / statsRows；行数变化时面板回到自然高度（行数 × 18 + 20） */
+  showStatsPane: boolean
+  statsRows: readonly string[]
   /** 6 种信号标记 + 信号面板（signal-markers.md），默认 OFC_DEFAULT_OPTIONS.showSignals */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
@@ -342,6 +347,10 @@ export class OrderflowChartEngine {
   // 子面板（RENDERING-SPEC §5）：开关 + 每块高度（拖分隔手柄可改，双击手柄复位）
   private showDeltaPane: boolean
   private showCvdPane: boolean
+  // CERE-345 底部统计行：开关 / 勾选行 / 折叠（点标题）；高度走 paneHeights.stats（自然高度 = 行数 × 18 + 20，可拖，双击手柄复位）
+  private showStatsPane: boolean
+  private statsRows: StatRowKey[]
+  private statsCollapsed = false
   private paneHeights: Record<PaneKind, number>
   private dragDivider: PaneKind | null = null
   private dividerStartY = 0
@@ -477,7 +486,9 @@ export class OrderflowChartEngine {
     this.showFooter = this.opts.showFooter
     this.showDeltaPane = this.opts.showDeltaPane
     this.showCvdPane = this.opts.showCvdPane
-    this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight }
+    this.showStatsPane = this.opts.showStatsPane
+    this.statsRows = normalizeStatRows(this.opts.statsRows)
+    this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, stats: statisticPaneHeight(this.statsRows.length, false) }
     this.showSignals = this.opts.showSignals
     this.cvdReliableMin = this.opts.cvdReliableMin
     this.cvdStyle = this.opts.cvdStyle
@@ -850,6 +861,15 @@ export class OrderflowChartEngine {
     }
     if (typeof opts.showDeltaPane === 'boolean') this.showDeltaPane = opts.showDeltaPane
     if (typeof opts.showCvdPane === 'boolean') this.showCvdPane = opts.showCvdPane
+    // CERE-345 底部统计行：未知键忽略；行集合变了才动（并把面板高度复位到新的自然高度）
+    if (typeof opts.showStatsPane === 'boolean') this.showStatsPane = opts.showStatsPane
+    if (Array.isArray(opts.statsRows)) {
+      const rows = normalizeStatRows(opts.statsRows)
+      if (rows.join('|') !== this.statsRows.join('|')) {
+        this.statsRows = rows
+        this.paneHeights.stats = statisticPaneHeight(rows.length, false)
+      }
+    }
     if (typeof opts.showSignals === 'boolean') this.showSignals = opts.showSignals
     if (typeof opts.cvdReliableMin === 'number') this.cvdReliableMin = Math.max(1, Math.round(opts.cvdReliableMin))
     if (opts.cvdStyle === 'line' || opts.cvdStyle === 'candles' || opts.cvdStyle === 'bars') this.cvdStyle = opts.cvdStyle
@@ -1125,6 +1145,12 @@ export class OrderflowChartEngine {
       this.handleDrawModePointerDown(p, e)
       return
     }
+    // CERE-345：点统计面板标题 → 折叠 / 展开（不平移）
+    if (this.pointers.size === 0 && this.statsTitleAt(p)) {
+      this.statsCollapsed = !this.statsCollapsed
+      this.invalidate()
+      return
+    }
     // 子面板分隔手柄：命中即进入拖高模式（不平移）
     const div = this.dividerAt(p.y)
     if (div && this.pointers.size === 0) {
@@ -1168,10 +1194,11 @@ export class OrderflowChartEngine {
       const L = this.lastLayout
       const maxH = L ? Math.max(PANE_MIN_H, L.axisTop * PANE_MAX_RATIO) : 400
       this.paneHeights[this.dragDivider] = Math.min(maxH, Math.max(PANE_MIN_H, Math.round(this.dividerStartH - (p.y - this.dividerStartY))))
+      if (this.dragDivider === 'stats') this.statsCollapsed = false // CERE-345：拖折叠中的统计面板手柄 = 展开
       this.invalidate()
       return
     }
-    if (this.canvas?.style) this.canvas.style.cursor = this.dividerAt(p.y) ? 'row-resize' : ''
+    if (this.canvas?.style) this.canvas.style.cursor = this.dividerAt(p.y) ? 'row-resize' : this.statsTitleAt(p) ? 'pointer' : ''
     this.pointers.set(e.pointerId, p)
 
     // Phase 4.1：拖拽已放置图形的锚点手柄（实时更新 time/price，pointerup 时统一通知宿主）
@@ -1289,7 +1316,7 @@ export class OrderflowChartEngine {
     if (e && this.canvas) {
       const rect = this.canvas.getBoundingClientRect()
       if (this.dividerAt(e.clientY - rect.top)) {
-        this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight }
+        this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, stats: statisticPaneHeight(this.statsRows.length, false) }
         this.invalidate()
         return
       }
@@ -1307,6 +1334,30 @@ export class OrderflowChartEngine {
       if (yPx >= p.dividerTop - 3 && yPx <= p.dividerTop + PANE_DIVIDER_H + 3) return p
     }
     return null
+  }
+
+  /** CERE-345：指针是否落在统计面板标题条上（面板顶 STAT_TITLE_H 高、绘图区宽内），点击即折叠/展开 */
+  private statsTitleAt(p: { x: number; y: number }): OfcPane | null {
+    const L = this.lastLayout
+    if (!L || p.x < 0 || p.x >= L.plotW) return null
+    const pane = L.panes.find((q) => q.kind === 'stats')
+    return pane && p.y >= pane.top && p.y < pane.top + STAT_TITLE_H ? pane : null
+  }
+
+  /** 统计面板是否折叠（点标题切换；宿主/测试可读） */
+  get statsPaneCollapsed(): boolean {
+    return this.statsCollapsed
+  }
+
+  /** 折叠 / 展开统计面板（与点标题等价） */
+  setStatsPaneCollapsed(collapsed: boolean) {
+    this.statsCollapsed = collapsed
+    this.invalidate()
+  }
+
+  /** 可见窗口 [startIdx, startIdx + count) 的逐 bar 统计（Session Δ 从序列头按 UTC 日累计；POC 取当前聚合视图） */
+  private statColumns(startIdx: number, count: number) {
+    return computeStatColumns(this.bars, startIdx, count, { volumeUnit: this.volumeUnit, pocPriceOf: (b) => this.footprintViewOf(b).pocPrice })
   }
 
   /** 把某根 bar 滚到可见窗口中央并把十字光标钉在其 price 上（宿主信号列表点击用） */
@@ -1352,6 +1403,8 @@ export class OrderflowChartEngine {
   /** 主图/子面板/轴的像素布局（render/panes.ts#layoutPanes）；子面板开关与高度来自实例状态 */
   private layoutOf(w: number, h: number): OfcLayout {
     const enabled: Array<{ kind: PaneKind; height: number }> = []
+    // CERE-345 统计行紧贴主图之下（ATAS Cluster Statistic 位置；列与 bar 同 x），折叠只留标题高
+    if (this.showStatsPane) enabled.push({ kind: 'stats', height: this.statsCollapsed ? STAT_TITLE_H : this.paneHeights.stats })
     if (this.showDeltaPane) enabled.push({ kind: 'delta', height: this.paneHeights.delta })
     if (this.showCvdPane) enabled.push({ kind: 'cvd', height: this.paneHeights.cvd })
     return layoutPanes(w, h, this.opts.axisWidth, this.opts.axisHeight, enabled)
@@ -1595,7 +1648,27 @@ export class OrderflowChartEngine {
       cvdDivergences: this.cvdDivergencesOf(cvd),
       cvdReliableSegments: this.cvdReliableSegments,
     }
-    for (const pane of L.panes) renderPane(ctx, pane, paneP)
+    for (const pane of L.panes) {
+      renderPane(ctx, pane, paneP)
+      /* 6.3) 底部统计行（CERE-345，render/statistic-row.ts）：renderPane 只画手柄/底/边框，内容在这里 */
+      if (pane.kind === 'stats') {
+        drawStatisticPane(ctx, pane, {
+          t,
+          cols: this.statsCollapsed ? [] : this.statColumns(startIdx, vis.length),
+          rows: this.statsRows,
+          plotW,
+          axisW: L.axisW,
+          w,
+          barW: this.barW,
+          xAt,
+          hoverIdx,
+          collapsed: this.statsCollapsed,
+          volumeUnit: this.volumeUnit,
+          tick: this.tick,
+          palette: this.footprintPalette(),
+        })
+      }
+    }
     /* 6.4) 底部时间轴 */
     drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
     /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
@@ -1767,7 +1840,10 @@ export class OrderflowChartEngine {
       }
       tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(8, hy - 54), lines, t)
     } else if (pane && b) {
-      const lines = paneTooltipLines(pane, b, startIdx + idx, cvd, { cvdSource: this.cvdSource, cvdSpot: null, cvdReliableSegments: this.cvdReliableSegments })
+      const lines =
+        pane.kind === 'stats'
+          ? statisticTooltipLines(b, startIdx + idx, this.statColumns(startIdx + idx, 1)[0], { volumeUnit: this.volumeUnit, tick: this.tick })
+          : paneTooltipLines(pane, b, startIdx + idx, cvd, { cvdSource: this.cvdSource, cvdSpot: null, cvdReliableSegments: this.cvdReliableSegments })
       if (lines.length) tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(pane.top + 4, Math.min(hy - 10, pane.top + pane.height - 14 * lines.length - 12)), lines, t)
     }
   }

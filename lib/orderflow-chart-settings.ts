@@ -17,9 +17,13 @@
 // largeTradeMinNotional 实为"手数"入池阈值（对应 engine bubbleMinSize，同时充当渲染期 minLots），名字沿用不改。
 
 import {
+  DEFAULT_STAT_ROWS,
   HEAT_SCHEMES,
   OFC_DEFAULT_OPTIONS,
+  STAT_ROW_KEYS,
+  STAT_ROW_LABELS,
   normalizeHeatScheme,
+  type StatRowKey,
   type CellShape,
   type ClusterKind,
   type CvdDivergenceFilter,
@@ -171,6 +175,49 @@ export type OrderflowChartSettings = {
   vrvpRange: VrvpRange
   showVrvpPocLine: boolean
   volumeProfileWidth: number
+  /** 底部统计行（CERE-345；ATAS Cluster Statistic = TapeDelta 首页图底部表格）：面板开关（默认开）+ 十二行勾选
+   *  （默认 Volume / Delta / Delta%；引擎 statsRows 由 statsRowsFromSettings 按 STAT_ROW_KEYS 规范序合成） */
+  showStatsPane: boolean
+  statsRowVolume: boolean
+  statsRowDelta: boolean
+  statsRowDeltaPct: boolean
+  statsRowSessionDelta: boolean
+  statsRowMaxDelta: boolean
+  statsRowMinDelta: boolean
+  statsRowBid: boolean
+  statsRowAsk: boolean
+  statsRowTrades: boolean
+  statsRowTime: boolean
+  statsRowMaxVolumePrice: boolean
+  statsRowVwap: boolean
+}
+
+/** 统计行键 → 设置抽屉布尔键（FieldSpec 只有 boolean / select / number，十二行各一个开关） */
+export const STATS_ROW_SETTING_KEYS = {
+  volume: 'statsRowVolume',
+  delta: 'statsRowDelta',
+  deltaPct: 'statsRowDeltaPct',
+  sessionDelta: 'statsRowSessionDelta',
+  maxDelta: 'statsRowMaxDelta',
+  minDelta: 'statsRowMinDelta',
+  bid: 'statsRowBid',
+  ask: 'statsRowAsk',
+  trades: 'statsRowTrades',
+  time: 'statsRowTime',
+  maxVolumePrice: 'statsRowMaxVolumePrice',
+  vwap: 'statsRowVwap',
+} as const satisfies Record<StatRowKey, keyof OrderflowChartSettings>
+export type StatsRowSettingKey = (typeof STATS_ROW_SETTING_KEYS)[StatRowKey]
+
+function statsRowDefaults(): Record<StatsRowSettingKey, boolean> {
+  const out = {} as Record<StatsRowSettingKey, boolean>
+  for (const k of STAT_ROW_KEYS) out[STATS_ROW_SETTING_KEYS[k]] = DEFAULT_STAT_ROWS.includes(k)
+  return out
+}
+
+/** 设置 → 引擎 statsRows（按 STAT_ROW_KEYS 规范序，只含勾选行） */
+export function statsRowsFromSettings(s: Pick<OrderflowChartSettings, StatsRowSettingKey>): StatRowKey[] {
+  return STAT_ROW_KEYS.filter((k) => s[STATS_ROW_SETTING_KEYS[k]])
 }
 
 /** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
@@ -228,6 +275,9 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     vrvpRange: 'visible',
     showVrvpPocLine: true,
     volumeProfileWidth: 80,
+    // 底部统计行（CERE-345）：默认开（TapeDelta 首页图形态），默认行 = DEFAULT_STAT_ROWS
+    showStatsPane: true,
+    ...statsRowDefaults(),
   }
 }
 
@@ -324,7 +374,20 @@ export function readOrderflowChartSettings(
     vrvpRange: VRVP_RANGES.includes(c.vrvpRange as VrvpRange) ? (c.vrvpRange as VrvpRange) : base.vrvpRange,
     showVrvpPocLine: typeof c.showVrvpPocLine === 'boolean' ? c.showVrvpPocLine : base.showVrvpPocLine,
     volumeProfileWidth: clampNumber(c.volumeProfileWidth, 20, 400, base.volumeProfileWidth, true),
+    showStatsPane: typeof c.showStatsPane === 'boolean' ? c.showStatsPane : base.showStatsPane,
+    ...readStatsRows(c, base),
   }
+}
+
+/** 十二个统计行开关：只有布尔值覆盖默认 */
+function readStatsRows(c: Partial<OrderflowChartSettings>, base: OrderflowChartSettings): Record<StatsRowSettingKey, boolean> {
+  const out = {} as Record<StatsRowSettingKey, boolean>
+  for (const k of STAT_ROW_KEYS) {
+    const key = STATS_ROW_SETTING_KEYS[k]
+    const v = c[key]
+    out[key] = typeof v === 'boolean' ? v : base[key]
+  }
+  return out
 }
 
 /** 设置值 → 引擎 clusterScaling 选项（hybrid 展开为 {hybrid: weight}） */
@@ -491,4 +554,14 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   ] },
   { key: 'showVrvpPocLine', label: 'VRVP · POC 跨图虚线', kind: 'boolean', default: true },
   { key: 'volumeProfileWidth', label: 'VRVP · 最大宽度（px）', kind: 'number', default: 80 },
+  // Statistic 组（CERE-345）：底部统计行开关 + 十二行勾选（顺序 = STAT_ROW_KEYS = 面板行序）
+  { key: 'showStatsPane', label: 'Statistic · 底部统计行（ATAS Cluster Statistic；点标题折叠、拖手柄调高）', kind: 'boolean', default: true },
+  ...STAT_ROW_KEYS.map(
+    (k): FieldSpec => ({
+      key: STATS_ROW_SETTING_KEYS[k],
+      label: `Statistic · 行 · ${STAT_ROW_LABELS[k]}${k === 'trades' || k === 'time' ? '（需数据源提供，历史为 —）' : ''}`,
+      kind: 'boolean',
+      default: DEFAULT_STAT_ROWS.includes(k),
+    }),
+  ),
 ]
