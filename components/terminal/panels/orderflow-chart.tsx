@@ -44,6 +44,7 @@ import {
   CLUSTER_KINDS,
   CLUSTER_KIND_LABELS,
   clusterScalingOption,
+  depthUnitFromSymbol,
   heatmapVisibilityToAlphaMax,
   imbalanceMaxAgeOption,
   imbalanceRatioOption,
@@ -272,6 +273,30 @@ export function OrderflowChartPanel({
     settings.showDeltaPane,
     settings.showCvdPane,
     settings.showSignals,
+  ])
+
+  // Heatmap 组（CERE-338，PRD orderbook-heatmap.md §3）→ 引擎：Depth Profile（源 / 亮度 / 长度）、Wall Signals（墙阈值）、Magnifier；
+  // Magnifier 的 Depth 单位后缀按品种代码剥计价币（BTCUSDT → BTC；股票代码无单位）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      showDepthProfile: settings.showDepthProfile,
+      depthProfileSource: settings.depthProfileSource,
+      depthProfileBrightness: settings.depthProfileBrightness,
+      depthProfileLength: settings.depthProfileLength,
+      showWallSignals: settings.showWallSignals,
+      wallMinNotional: settings.wallMinNotional,
+      showHeatmapMagnifier: settings.showHeatmapMagnifier,
+      heatmapDepthUnit: depthUnitFromSymbol(quote.symbol),
+    })
+  }, [
+    settings.showDepthProfile,
+    settings.depthProfileSource,
+    settings.depthProfileBrightness,
+    settings.depthProfileLength,
+    settings.showWallSignals,
+    settings.wallMinNotional,
+    settings.showHeatmapMagnifier,
+    quote.symbol,
   ])
 
   // CVD 指标设置（cvd-indicator.md v2 / CERE-339）→ 引擎：曲线样式 / 源 / 累计重置 / delta 直方图 / 背离 / reliable 段

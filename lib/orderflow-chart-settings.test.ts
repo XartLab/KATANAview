@@ -8,6 +8,11 @@ import {
   DELTA_STRIP_STYLES,
   CUSTOM_COLOR_PRESETS,
   defaultOrderflowChartSettings,
+  DEPTH_PROFILE_BRIGHTNESS_LABELS,
+  DEPTH_PROFILE_LENGTH_RANGE,
+  DEPTH_PROFILE_SOURCE_LABELS,
+  depthUnitFromSymbol,
+  HEATMAP_GROUP_KEYS,
   HEAT_SCHEME_LABELS,
   HEATMAP_VISIBILITY_DEFAULT,
   heatmapVisibilityToAlphaMax,
@@ -49,7 +54,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, DEPTH_PROFILE_BRIGHTNESS, DEPTH_PROFILE_SOURCES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
 
 /** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
 const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
@@ -314,6 +319,84 @@ describe('订单簿热图设置（CERE-334 / PRD orderbook-heatmap.md §3）', (
   })
 })
 
+describe('Heatmap 组：Depth Profile / Wall Signals / Magnifier（CERE-338 / PRD orderbook-heatmap.md §3）', () => {
+  it('defaults mirror engine OFC_DEFAULT_OPTIONS: profile off / heatmap / normal / 100, walls off / auto, magnifier on', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.showDepthProfile).toBe(OFC_DEFAULT_OPTIONS.showDepthProfile)
+    expect(s.depthProfileSource).toBe(OFC_DEFAULT_OPTIONS.depthProfileSource)
+    expect(s.depthProfileBrightness).toBe(OFC_DEFAULT_OPTIONS.depthProfileBrightness)
+    expect(s.depthProfileLength).toBe(OFC_DEFAULT_OPTIONS.depthProfileLength)
+    expect(s.showWallSignals).toBe(OFC_DEFAULT_OPTIONS.showWallSignals)
+    expect(s.wallMinNotional).toBe(OFC_DEFAULT_OPTIONS.wallMinNotional)
+    expect(s.showHeatmapMagnifier).toBe(OFC_DEFAULT_OPTIONS.showHeatmapMagnifier)
+    expect([s.showDepthProfile, s.depthProfileSource, s.depthProfileBrightness, s.depthProfileLength, s.showWallSignals, s.wallMinNotional, s.showHeatmapMagnifier]).toEqual([
+      false,
+      'heatmap',
+      'normal',
+      100,
+      false,
+      0,
+      true,
+    ])
+    expect(DEPTH_PROFILE_LENGTH_RANGE).toEqual({ min: 30, max: 200, default: 100 })
+  })
+
+  it('enums: every engine source / brightness accepted, unknown → default; booleans only booleans', () => {
+    for (const src of DEPTH_PROFILE_SOURCES) expect(readOrderflowChartSettings({ depthProfileSource: src }).depthProfileSource).toBe(src)
+    expect(readOrderflowChartSettings({ depthProfileSource: 'exchange' }).depthProfileSource).toBe('heatmap')
+    for (const b of DEPTH_PROFILE_BRIGHTNESS) expect(readOrderflowChartSettings({ depthProfileBrightness: b }).depthProfileBrightness).toBe(b)
+    expect(readOrderflowChartSettings({ depthProfileBrightness: 'neon' }).depthProfileBrightness).toBe('normal')
+    expect(readOrderflowChartSettings({ showDepthProfile: true }).showDepthProfile).toBe(true)
+    expect(readOrderflowChartSettings({ showDepthProfile: 'yes' }).showDepthProfile).toBe(false)
+    expect(readOrderflowChartSettings({ showWallSignals: true }).showWallSignals).toBe(true)
+    expect(readOrderflowChartSettings({ showWallSignals: 1 }).showWallSignals).toBe(false)
+    expect(readOrderflowChartSettings({ showHeatmapMagnifier: false }).showHeatmapMagnifier).toBe(false)
+    expect(readOrderflowChartSettings({ showHeatmapMagnifier: 'off' }).showHeatmapMagnifier).toBe(true)
+  })
+
+  it('depthProfileLength clamps 30..200 and rounds; wallMinNotional finite ≥ 0 else default (0 = auto)', () => {
+    expect(readOrderflowChartSettings({ depthProfileLength: 10 }).depthProfileLength).toBe(30)
+    expect(readOrderflowChartSettings({ depthProfileLength: 250 }).depthProfileLength).toBe(200)
+    expect(readOrderflowChartSettings({ depthProfileLength: 149.6 }).depthProfileLength).toBe(150)
+    expect(readOrderflowChartSettings({ depthProfileLength: NaN }).depthProfileLength).toBe(100)
+    expect(readOrderflowChartSettings({ depthProfileLength: '80' }).depthProfileLength).toBe(100)
+    expect(readOrderflowChartSettings({ wallMinNotional: 12_400_000 }).wallMinNotional).toBe(12_400_000)
+    expect(readOrderflowChartSettings({ wallMinNotional: -1 }).wallMinNotional).toBe(0)
+    expect(readOrderflowChartSettings({ wallMinNotional: Infinity }).wallMinNotional).toBe(0)
+    expect(readOrderflowChartSettings({ wallMinNotional: 'big' }).wallMinNotional).toBe(0)
+  })
+
+  it('FieldSpecs: the seven Heatmap · keys sit contiguously right after bigOrderLabelMinNotional; select options = engine value sets', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const start = keys.indexOf('bigOrderLabelMinNotional') + 1
+    expect(start).toBeGreaterThan(0)
+    expect(keys.slice(start, start + HEATMAP_GROUP_KEYS.length)).toEqual([...HEATMAP_GROUP_KEYS])
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of HEATMAP_GROUP_KEYS) expect(byKey[k].label.startsWith('Heatmap · ')).toBe(true)
+    expect(byKey.showDepthProfile).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.depthProfileSource.options!.map((o) => o.value)).toEqual([...DEPTH_PROFILE_SOURCES])
+    for (const o of byKey.depthProfileSource.options!) expect(o.label).toBe(DEPTH_PROFILE_SOURCE_LABELS[o.value as keyof typeof DEPTH_PROFILE_SOURCE_LABELS])
+    expect(byKey.depthProfileBrightness.options!.map((o) => o.value)).toEqual([...DEPTH_PROFILE_BRIGHTNESS])
+    for (const o of byKey.depthProfileBrightness.options!) expect(o.label).toBe(DEPTH_PROFILE_BRIGHTNESS_LABELS[o.value as keyof typeof DEPTH_PROFILE_BRIGHTNESS_LABELS])
+    expect(byKey.depthProfileLength).toMatchObject({ kind: 'number', default: 100 })
+    expect(byKey.showWallSignals).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.wallMinNotional).toMatchObject({ kind: 'number', default: 0 })
+    expect(byKey.showHeatmapMagnifier).toMatchObject({ kind: 'boolean', default: true })
+  })
+
+  it('depthUnitFromSymbol: strips the quote currency (BTCUSDT / BTC-PERP / ETH/USDT / SOLUSDC.P); stock tickers → no unit', () => {
+    expect(depthUnitFromSymbol('BTCUSDT')).toBe('BTC')
+    expect(depthUnitFromSymbol('btcusd')).toBe('BTC')
+    expect(depthUnitFromSymbol('BTC-PERP')).toBe('BTC')
+    expect(depthUnitFromSymbol('ETH/USDT')).toBe('ETH')
+    expect(depthUnitFromSymbol('SOLUSDC.P')).toBe('SOL')
+    expect(depthUnitFromSymbol('BINANCE:ETHUSDT')).toBe('ETH')
+    expect(depthUnitFromSymbol('AAPL')).toBe('')
+    expect(depthUnitFromSymbol('USD')).toBe('')
+    expect(depthUnitFromSymbol('')).toBe('')
+  })
+})
+
 describe('Volume 叠加 / VRVP 设置（CERE-347）', () => {
   it('enums: accepts every listed value, rejects unknown strings', () => {
     for (const m of VOLUME_COLOR_MODES) expect(readOrderflowChartSettings({ volumeColorMode: m }).volumeColorMode).toBe(m)
@@ -516,6 +599,8 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'heatmapColorScheme',
       'heatmapLabels',
       'bigOrderLabelMinNotional',
+      // Heatmap 组（CERE-338）：Depth Profile / Wall Signals / Magnifier，紧随热图基础项之后
+      ...HEATMAP_GROUP_KEYS,
       'showDeltaPane',
       'showCvdPane',
       'showSignals',

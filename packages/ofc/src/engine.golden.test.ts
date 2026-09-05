@@ -291,6 +291,71 @@ describe('draw() 调用流水黄金快照', () => {
     engine.detach()
   })
 
+  // CERE-338：Depth Profile（默认关）三种源 / Wall Signals（默认关）墙 · pulled · iceberg / Magnifier（默认开，悬停热图格）
+  it('Depth Profile heatmap 源（length 150）', () => {
+    const { engine, calls } = mount({ showDepthProfile: true, depthProfileLength: 150 })
+    const bars = scenarioBars()
+    engine.setBars(bars, TICK)
+    for (const b of bars) engine.pushBookSample(makeBook(b.close), b.time)
+    engine.setLast(100.025)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  it('Depth Profile both 源 vivid + live 深度', () => {
+    const { engine, calls } = mount({ showDepthProfile: true, depthProfileSource: 'both', depthProfileBrightness: 'vivid' })
+    const bars = scenarioBars()
+    engine.setBars(bars, TICK)
+    for (const b of bars) engine.pushBookSample(makeBook(b.close), b.time)
+    engine.setHeatmapProfileLiveDepth([100.01, 900, 0, 100.0, 300, 0, 100.03, 500, 1, 100.04, 700, 1])
+    engine.setLast(100.025)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  /** 九根同区间 bar：100.01 大买墙在 0,1,2 / 4,5,6 / 8 → 墙 ×2、第 3 根 pulled（low 100.02 未触及）、第 7 根吃掉、第 8 根 iceberg */
+  function wallScenarioBars(): FootprintBar[] {
+    return Array.from({ length: 9 }, (_, i) => {
+      const low = i === 3 ? 100.02 : 100.0
+      const levels: Array<[number, number, number]> = []
+      for (let p = low; p <= 100.04 + 1e-9; p += TICK) levels.push([Number(p.toFixed(4)), 2, 2])
+      return bar(T0 + i * 60, levels, [low, 100.04])
+    })
+  }
+  it('Wall Signals（墙 / pulled / iceberg）', () => {
+    const { engine, calls } = mount({ showWallSignals: true, wallMinNotional: 100_000 })
+    const bars = wallScenarioBars()
+    engine.setBars(bars, TICK)
+    bars.forEach((b, i) => {
+      const bids: [number, number][] = [[100.0, 10]]
+      if ([0, 1, 2, 4, 5, 6, 8].includes(i)) bids.push([100.01, 5000])
+      engine.pushBookSample({ bids, asks: [[100.03, 10]] }, b.time)
+    })
+    engine.setLast(100.02)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  it('Magnifier 悬停热图格（默认开）', () => {
+    const { engine, calls, listeners } = mount({ heatmapDepthUnit: 'BTC' })
+    const bars = scenarioBars()
+    engine.setBars(bars, TICK)
+    for (const b of bars) engine.pushBookSample(makeBook(b.close), b.time)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    // 最后一根 bar（close 100.0）的 ask 档 100.03（k=3 → 270）所在行：y 200 → 行 25
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    // 价格位数跟引擎 tick（scenarioBars 相邻档最小价差略小于 0.01 → 3 位），与 bar tooltip 的 `LEVEL @ 100.030` 同口径
+    expect(calls.some((c) => c.fn === 'fillText' && /^Price: 100\.030? \| Time: \d\d:\d\d \| Depth: 270 BTC$/.test(String((c.args as unknown[])[0])))).toBe(true)
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
   it('主图悬停 POC 行 tooltip + 十字光标', () => {
     const { engine, calls, listeners } = mount({ showNakedPoc: true })
     engine.setBars(scenarioBars(), TICK)
