@@ -48,3 +48,35 @@
   white-space: nowrap;
   font-family: ui-monospace, monospace;
 }
+
+/* PRD orderbook-heatmap.md §1：顶栏 Heatmap 可见度滑杆（0–100% → 引擎 heatmapAlphaMax，0 = 关）。
+   与 clusterBtn 同字号同等宽字体；滑杆本身收窄到 72px，免得挤掉绘图工具栏 */
+.heatSlider {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+  font-family: ui-monospace, monospace;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.heatSlider input[type='range'] {
+  width: 72px;
+  height: 12px;
+  margin: 0;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+}
+
+.heatSliderLabel {
+  white-space: nowrap;
+}
+
+.heatSliderValue {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

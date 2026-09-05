@@ -38,7 +38,32 @@ export {
   type SignalKind,
   type SignalOptions,
 } from './signals'
-export { FOOTPRINT_PALETTES, OFC_DEFAULT_OPTIONS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+export { FOOTPRINT_PALETTES, OFC_DEFAULT_OPTIONS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type HeatmapRange, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+// 订单簿热图调色板 LUT（CERE-334）：八套色带 + Charting Library 兼容色系，GPU 着色器与 2D 光栅共用
+export {
+  HEAT_LABEL_MIN_CELL_W,
+  HEAT_LABEL_MIN_ROW_H,
+  HEAT_LUT_SIZE,
+  HEAT_LUT_STRIDE,
+  HEAT_RAMP_ANCHORS,
+  HEAT_RAMP_LUTS,
+  HEAT_RAMPS,
+  HEAT_SCHEME_ALIASES,
+  HEAT_SCHEMES,
+  HEAT_SIDE_SCHEMES,
+  buildHeatLut,
+  flatHeatLut,
+  heatIntensity,
+  heatLabelsVisible,
+  heatLutHex,
+  heatLutIndex,
+  heatLutPairFor,
+  isHeatRamp,
+  normalizeHeatScheme,
+  parseCssRgb,
+  sampleHeatLut,
+} from './render/heat-lut'
+export type { HeatLutPair, HeatRamp, HeatSideScheme, HeatmapColorScheme, Rgb01 } from './render/heat-lut'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

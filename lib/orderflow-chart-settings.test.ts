@@ -5,12 +5,16 @@ import {
   CLUSTER_KINDS,
   clusterScalingOption,
   defaultOrderflowChartSettings,
+  HEAT_SCHEME_LABELS,
+  HEATMAP_VISIBILITY_DEFAULT,
+  heatmapVisibilityToAlphaMax,
   HYBRID_SCALING_WEIGHT,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
   type OrderflowChartSettings,
 } from './orderflow-chart-settings'
 import { INTERACTION_TOKENS } from './interactionTokens'
+import { HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -141,6 +145,56 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
   })
 })
 
+describe('订单簿热图设置（CERE-334 / PRD orderbook-heatmap.md §3）', () => {
+  it('defaults: viridis / visibility mirrors OFC_DEFAULT_OPTIONS.heatmapAlphaMax / labels on / big-order labels off', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.heatmapColorScheme).toBe('viridis')
+    expect(s.heatmapVisibility).toBe(HEATMAP_VISIBILITY_DEFAULT)
+    expect(HEATMAP_VISIBILITY_DEFAULT).toBe(Math.round(OFC_DEFAULT_OPTIONS.heatmapAlphaMax * 100))
+    expect(s.heatmapLabels).toBe(true)
+    expect(s.bigOrderLabelMinNotional).toBe(0)
+  })
+
+  it('heatmapColorScheme: all 12 engine keys accepted, Charting Library aliases normalized, unknown → default', () => {
+    for (const scheme of HEAT_SCHEMES) expect(readOrderflowChartSettings({ heatmapColorScheme: scheme }).heatmapColorScheme).toBe(scheme)
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 'red-green' }).heatmapColorScheme).toBe('rg')
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 'blue-yellow' }).heatmapColorScheme).toBe('by')
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 'rainbow' }).heatmapColorScheme).toBe('viridis')
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 7 }).heatmapColorScheme).toBe('viridis')
+  })
+
+  it('heatmapVisibility: clamps to 0..100 and rounds; non-finite → default; 0 maps to alphaMax 0 (layer off)', () => {
+    expect(readOrderflowChartSettings({ heatmapVisibility: 0 }).heatmapVisibility).toBe(0)
+    expect(readOrderflowChartSettings({ heatmapVisibility: 100 }).heatmapVisibility).toBe(100)
+    expect(readOrderflowChartSettings({ heatmapVisibility: 140 }).heatmapVisibility).toBe(100)
+    expect(readOrderflowChartSettings({ heatmapVisibility: -5 }).heatmapVisibility).toBe(0)
+    expect(readOrderflowChartSettings({ heatmapVisibility: 33.6 }).heatmapVisibility).toBe(34)
+    expect(readOrderflowChartSettings({ heatmapVisibility: NaN }).heatmapVisibility).toBe(HEATMAP_VISIBILITY_DEFAULT)
+    expect(readOrderflowChartSettings({ heatmapVisibility: '50' }).heatmapVisibility).toBe(HEATMAP_VISIBILITY_DEFAULT)
+    expect(heatmapVisibilityToAlphaMax(0)).toBe(0)
+    expect(heatmapVisibilityToAlphaMax(78)).toBeCloseTo(0.78, 9)
+    expect(heatmapVisibilityToAlphaMax(100)).toBe(1)
+    expect(heatmapVisibilityToAlphaMax(250)).toBe(1)
+    expect(heatmapVisibilityToAlphaMax(NaN)).toBeCloseTo(HEATMAP_VISIBILITY_DEFAULT / 100, 9)
+  })
+
+  it('heatmapLabels: only booleans; bigOrderLabelMinNotional: finite ≥ 0 else default', () => {
+    expect(readOrderflowChartSettings({ heatmapLabels: false }).heatmapLabels).toBe(false)
+    expect(readOrderflowChartSettings({ heatmapLabels: 'yes' }).heatmapLabels).toBe(true)
+    expect(readOrderflowChartSettings({ bigOrderLabelMinNotional: 250_000 }).bigOrderLabelMinNotional).toBe(250_000)
+    expect(readOrderflowChartSettings({ bigOrderLabelMinNotional: -1 }).bigOrderLabelMinNotional).toBe(0)
+    expect(readOrderflowChartSettings({ bigOrderLabelMinNotional: Infinity }).bigOrderLabelMinNotional).toBe(0)
+  })
+
+  it('scheme select options cover exactly the engine key set with a label each', () => {
+    const field = ORDERFLOW_CHART_FIELD_SPECS.find((f) => f.key === 'heatmapColorScheme')!
+    expect(field.kind).toBe('select')
+    expect(field.default).toBe('viridis')
+    expect(field.options!.map((o) => o.value)).toEqual([...HEAT_SCHEMES])
+    for (const o of field.options!) expect(o.label).toBe(HEAT_SCHEME_LABELS[o.value as keyof typeof HEAT_SCHEME_LABELS])
+  })
+})
+
 describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract)', () => {
   it('declares the two pilot bubble fields plus the four PRD footprint fields', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
@@ -158,6 +212,10 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'showNakedPoc',
       'footprintPriceGrouping',
       'showHeatmap',
+      'heatmapVisibility',
+      'heatmapColorScheme',
+      'heatmapLabels',
+      'bigOrderLabelMinNotional',
       'showDeltaPane',
       'showCvdPane',
       'showVolumePane',

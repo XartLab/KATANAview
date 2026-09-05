@@ -43,6 +43,7 @@ import {
   CLUSTER_KINDS,
   CLUSTER_KIND_LABELS,
   clusterScalingOption,
+  heatmapVisibilityToAlphaMax,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
 } from '@/lib/orderflow-chart-settings'
@@ -73,8 +74,8 @@ function ofcOptionsFromTokens(): Partial<OfcOptions> {
     maxTickBubbles: INTERACTION_TOKENS.visibility.maxTickBubbles,
     bubbleMinSize: INTERACTION_TOKENS.visibility.largeTradeMinNotional,
     bubblesPerBar: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
-    // PRD orderbook-heatmap.md §3.1：bid 蓝系 / ask 红系
-    heatmapColorScheme: 'br',
+    // 热图色系/可见度/标量/大单标数由面板设置（readOrderflowChartSettings）经 setOptions 下发，
+    // 不在此处硬编码——出厂即引擎默认 viridis（PRD orderbook-heatmap.md §3）。
     telemetryLabel: 'orderflowchart',
     emptyText: '等待 kd-feed footprint lane…',
   }
@@ -216,6 +217,11 @@ export function OrderflowChartPanel({
       showNakedPoc: settings.showNakedPoc,
       footprintPriceGrouping: settings.footprintPriceGrouping,
       showHeatmap: settings.showHeatmap,
+      // 订单簿热图（CERE-334）：顶栏可见度滑杆 → alphaMax（0 = 整层不画）、八套色带、格子标量、大单标数
+      heatmapAlphaMax: heatmapVisibilityToAlphaMax(settings.heatmapVisibility),
+      heatmapColorScheme: settings.heatmapColorScheme,
+      heatmapLabels: settings.heatmapLabels,
+      bigOrderLabelMinNotional: settings.bigOrderLabelMinNotional,
       showDeltaPane: settings.showDeltaPane,
       showCvdPane: settings.showCvdPane,
       showVolumePane: settings.showVolumePane,
@@ -233,6 +239,10 @@ export function OrderflowChartPanel({
     settings.showNakedPoc,
     settings.footprintPriceGrouping,
     settings.showHeatmap,
+    settings.heatmapVisibility,
+    settings.heatmapColorScheme,
+    settings.heatmapLabels,
+    settings.bigOrderLabelMinNotional,
     settings.showDeltaPane,
     settings.showCvdPane,
     settings.showVolumePane,
@@ -376,6 +386,23 @@ export function OrderflowChartPanel({
             ))}
           </div>
           <span className="drawing-toolbar-divider" aria-hidden="true" />
+          {/* PRD orderbook-heatmap.md §1：顶栏 Heatmap 可见度滑杆 0–100% → 引擎 heatmapAlphaMax（0 = 关） */}
+          <label className={`no-drag ${styles.heatSlider}`} title="Orderbook Heatmap 可见度（0 = 关）">
+            <span className={styles.heatSliderLabel}>Heat</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={settings.heatmapVisibility}
+              aria-label="Heatmap 可见度"
+              aria-valuetext={`${settings.heatmapVisibility}%`}
+              onChange={(e) => updateSettings({ heatmapVisibility: Number(e.currentTarget.value) })}
+            />
+            <span className={styles.heatSliderValue} aria-hidden="true">
+              {settings.heatmapVisibility}%
+            </span>
+          </label>
           <DrawingsToolbar
             activeTool={activeTool}
             onSelectTool={setActiveTool}

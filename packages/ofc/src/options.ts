@@ -27,6 +27,12 @@ export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { s
   reversed: { sell: '#0FBF9F', buy: '#F23645', neutral: '#8A93A6' },
 } as const
 import type { ImbalanceMethod } from './imbalance'
+import type { HeatmapColorScheme } from './render/heat-lut'
+
+export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat-lut'
+
+/** 热图强度范围（PRD orderbook-heatmap.md §1）：'auto' = 自适应分位（heatmapIntensityPercentile）；{min,max} = 手动区间 */
+export type HeatmapRange = 'auto' | { min: number; max: number }
 
 export type OfcOptions = {
   /** 单根 bar 的最小/最大宽度（px） */
@@ -56,21 +62,28 @@ export type OfcOptions = {
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度（量柱横向延伸的最大长度，叠在绘图区右缘，不缩绘图区） */
   volumeProfileWidth: number
-  /** 订单簿热图开关（TapeDelta 顶栏 Heatmap 可见度；S4 换成滑杆） */
+  /** 订单簿热图开关（TapeDelta 顶栏 Heatmap 可见度滑杆另走 heatmapAlphaMax；两者都保留） */
   showHeatmap: boolean
-  /** 订单簿热图色系（Phase 1.4）：'rg'=涨跌双色（bid 主升/ask 主跌，对齐宿主经典带）,
-   *  'by'=蓝黄双色,'mono'=单色密度。色相在本包内固定（引擎不读 CSS 变量），
-   *  宿主若要接 CSS 变量可在构造时用 setTheme 后的 theme.up/down 覆盖行为。 */
-  heatmapColorScheme: 'rg' | 'by' | 'br' | 'mono'
+  /** 订单簿热图色系（CERE-334，render/heat-lut.ts）：八套 TapeDelta 色带 viridis（默认）/ thermal / ocean /
+   *  plasma / inferno / cyanFire / greenGlow / magma（单条强度 → 颜色的 LUT，不分 bid/ask 色相），
+   *  以及 Charting Library 兼容的双色/单色值 'rg'=涨跌双色（bid 主升/ask 主跌，取 theme.up/down）、
+   *  'by'=蓝/橙、'br'=蓝/红、'mono'=单色密度。'red-green' / 'blue-yellow' 等文档键名经 setOptions 自动归一。 */
+  heatmapColorScheme: HeatmapColorScheme
   /** 热图强度归一化模式（Phase 1.4）：'adaptive'=滚动分位数（抗单面大墙污染全局），
    *  'max'=滚动最大值。默认值镜像 lib/interactionTokens.ts 的 heatmapIntensityMode 语义。 */
   heatmapIntensityMode: 'adaptive' | 'max'
-  /** adaptive 模式的归一化分位数（0..1），镜像 token colorIntensity.heatmapIntensityPercentile */
+  /** adaptive 模式的归一化分位数（0..1）；PRD orderbook-heatmap.md §1 默认自适应 95 分位 */
   heatmapIntensityPercentile: number
+  /** 强度范围：'auto' 走上面的自适应分位；{min,max} 手动区间（Mobile 双滑杆 / Full·Soft·Medium·Sharp 预设的落点） */
+  heatmapRange: HeatmapRange
   /** 热图单元格 alpha 下限（强度 0 恒不画，避免给空白格上底色） */
   heatmapAlphaMin: number
-  /** 热图单元格 alpha 上限（最热格子的最高透明度） */
+  /** 热图单元格 alpha 上限（最热格子的最高透明度）；宿主顶栏可见度滑杆 0–100% 映射到此，0 = 整层不画 */
   heatmapAlphaMax: number
+  /** 格子标量（PRD §1）：格宽 ≥ 28px 且行高 ≥ 12px 时在格中心写 fmtNotional（10px 等宽 #B8BEC8，墙格白字） */
+  heatmapLabels: boolean
+  /** ATAS DOM Levels 风格大单标数：每列峰值挂单的名义价值（量 × 价）≥ 此阈值时在该价位右缘标数值 + 短横；0 = 关 */
+  bigOrderLabelMinNotional: number
   /** 热图列衰减系数（0..1，=1 不衰减）。镜像 token heatmapColumnDecay=0.998：
    *  0.998^n，满窗最老一列衰减到 ~30% 亮度，历史可读但不与新列争焦点 */
   heatmapColumnDecay: number
@@ -167,11 +180,14 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   showVolumeProfile: false,
   volumeProfileWidth: 80,
   showHeatmap: true,
-  heatmapColorScheme: 'rg',
+  heatmapColorScheme: 'viridis',
   heatmapIntensityMode: 'adaptive',
-  heatmapIntensityPercentile: 0.99,
+  heatmapIntensityPercentile: 0.95,
+  heatmapRange: 'auto',
   heatmapAlphaMin: 0.08,
   heatmapAlphaMax: 0.78,
+  heatmapLabels: true,
+  bigOrderLabelMinNotional: 0,
   heatmapColumnDecay: 0.998,
   wallsMax: 6,
   drawingLineWidth: 1.5,

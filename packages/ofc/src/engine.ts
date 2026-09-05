@@ -9,13 +9,26 @@ import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from '.
 import { buildVolumeProfile, type VolumeProfile } from './volume-profile'
 import { computeCvd, type CvdPoint } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
-import { FOOTPRINT_PALETTES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+import { FOOTPRINT_PALETTES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type HeatmapRange, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
 import { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha, type HeatColumn } from './heatmap-ring-buffer'
-import { VgpuHeatmapRenderer, type VgpuHeatLevel, type VgpuHeatmapPalette } from './vgpu-heatmap-renderer'
-import { fmt, fmtDelta, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
+import { VgpuHeatmapRenderer, type VgpuHeatLevel } from './vgpu-heatmap-renderer'
+import {
+  HEAT_LABEL_COLOR,
+  HEAT_LABEL_FONT,
+  HEAT_WALL_LABEL_COLOR,
+  heatIntensity,
+  heatLabelsVisible,
+  heatLutHex,
+  heatLutPairFor,
+  heatWallThreshold,
+  normalizeHeatScheme,
+  type HeatLutPair,
+  type HeatmapColorScheme,
+} from './render/heat-lut'
+import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { drawBubbles, drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
@@ -87,15 +100,21 @@ export type EngineOptions = {
   volumeProfileWidth: number
   /** 热图开关，默认 OFC_DEFAULT_OPTIONS.showHeatmap */
   showHeatmap: boolean
-  /** 热图色系（Phase 1.4），默认 OFC_DEFAULT_OPTIONS.heatmapColorScheme */
-  heatmapColorScheme: 'rg' | 'by' | 'br' | 'mono'
+  /** 热图色系（CERE-334 八套色带 + rg/by/br/mono 兼容值；'red-green' 等文档键名自动归一），默认 OFC_DEFAULT_OPTIONS.heatmapColorScheme */
+  heatmapColorScheme: HeatmapColorScheme
   /** 热图强度归一化模式，默认 OFC_DEFAULT_OPTIONS.heatmapIntensityMode */
   heatmapIntensityMode: 'adaptive' | 'max'
   /** adaptive 模式分位数，默认 OFC_DEFAULT_OPTIONS.heatmapIntensityPercentile */
   heatmapIntensityPercentile: number
-  /** 热图单元格 alpha 上下限，默认 OFC_DEFAULT_OPTIONS.heatmapAlphaMin/Max */
+  /** 强度范围 'auto' | {min,max}，默认 OFC_DEFAULT_OPTIONS.heatmapRange */
+  heatmapRange: HeatmapRange
+  /** 热图单元格 alpha 上下限，默认 OFC_DEFAULT_OPTIONS.heatmapAlphaMin/Max；alphaMax=0 时整层不渲染（顶栏滑杆 0%） */
   heatmapAlphaMin: number
   heatmapAlphaMax: number
+  /** 格子标量开关，默认 OFC_DEFAULT_OPTIONS.heatmapLabels */
+  heatmapLabels: boolean
+  /** ATAS DOM Levels 风格大单标数阈值（名义价值），默认 OFC_DEFAULT_OPTIONS.bigOrderLabelMinNotional（0 = 关） */
+  bigOrderLabelMinNotional: number
   /** 热图列衰减系数，默认 OFC_DEFAULT_OPTIONS.heatmapColumnDecay */
   heatmapColumnDecay: number
   /** 挂单墙渲染上限，默认 OFC_DEFAULT_OPTIONS.wallsMax */
@@ -211,12 +230,17 @@ export class OrderflowChartEngine {
 
   // Phase 1.4 热图：色系/自适应强度/alpha/衰减/walls（实例可覆盖，出厂默认取 OfcOptions）
   private showHeatmap: boolean
-  private heatmapColorScheme: 'rg' | 'by' | 'br' | 'mono'
+  private heatmapColorScheme: HeatmapColorScheme
   private heatmapIntensityMode: 'adaptive' | 'max'
   private heatmapIntensityPercentile: number
+  private heatmapRange: HeatmapRange
   private heatmapAlphaMin: number
   private heatmapAlphaMax: number
   private heatmapColumnDecay: number
+  private heatmapLabels: boolean
+  private bigOrderLabelMinNotional: number
+  /** 当前色系 + 主题派生色的 LUT 对（GPU 与 2D 光栅共用；按 key 缓存，setOptions/setTheme 后自然失效） */
+  private heatLut: HeatLutPair | null = null
   private wallsMax: number
   // T1 cluster 模式 / scaling / naked poc
   private clusterKind: ClusterKind
@@ -335,9 +359,12 @@ export class OrderflowChartEngine {
     this.heatmapColorScheme = this.opts.heatmapColorScheme
     this.heatmapIntensityMode = this.opts.heatmapIntensityMode
     this.heatmapIntensityPercentile = this.opts.heatmapIntensityPercentile
+    this.heatmapRange = this.opts.heatmapRange
     this.heatmapAlphaMin = this.opts.heatmapAlphaMin
     this.heatmapAlphaMax = this.opts.heatmapAlphaMax
     this.heatmapColumnDecay = this.opts.heatmapColumnDecay
+    this.heatmapLabels = this.opts.heatmapLabels
+    this.bigOrderLabelMinNotional = Math.max(0, this.opts.bigOrderLabelMinNotional)
     this.wallsMax = this.opts.wallsMax
     this.clusterKind = this.opts.clusterKind
     this.clusterScaling = this.opts.clusterScaling
@@ -726,14 +753,24 @@ export class OrderflowChartEngine {
       this.volumeProfileWidth = Math.max(20, Math.round(opts.volumeProfileWidth))
     }
     if (typeof opts.showHeatmap === 'boolean') this.showHeatmap = opts.showHeatmap
-    if (opts.heatmapColorScheme === 'rg' || opts.heatmapColorScheme === 'by' || opts.heatmapColorScheme === 'br' || opts.heatmapColorScheme === 'mono') {
-      this.heatmapColorScheme = opts.heatmapColorScheme
-    }
+    const scheme = normalizeHeatScheme(opts.heatmapColorScheme)
+    if (scheme) this.heatmapColorScheme = scheme
     if (opts.heatmapIntensityMode === 'adaptive' || opts.heatmapIntensityMode === 'max') {
       this.heatmapIntensityMode = opts.heatmapIntensityMode
     }
     if (typeof opts.heatmapIntensityPercentile === 'number') {
       this.heatmapIntensityPercentile = Math.min(1, Math.max(0.5, opts.heatmapIntensityPercentile))
+    }
+    if (opts.heatmapRange === 'auto') {
+      this.heatmapRange = 'auto'
+    } else if (opts.heatmapRange && typeof opts.heatmapRange === 'object') {
+      const { min, max } = opts.heatmapRange
+      // 非法区间（NaN / max ≤ min）忽略，保留现值
+      if (Number.isFinite(min) && Number.isFinite(max) && max > min) this.heatmapRange = { min: Math.max(0, min), max }
+    }
+    if (typeof opts.heatmapLabels === 'boolean') this.heatmapLabels = opts.heatmapLabels
+    if (typeof opts.bigOrderLabelMinNotional === 'number' && Number.isFinite(opts.bigOrderLabelMinNotional)) {
+      this.bigOrderLabelMinNotional = Math.max(0, opts.bigOrderLabelMinNotional)
     }
     if (typeof opts.heatmapAlphaMin === 'number') {
       this.heatmapAlphaMin = Math.min(1, Math.max(0, opts.heatmapAlphaMin))
@@ -1312,8 +1349,9 @@ export class OrderflowChartEngine {
     /* 1) 热力背景（Phase 1.4）——ring 列 → 固定 60 行网格，自适应强度归一化 + 色系 + 列衰减。
           每 bar 模式的热力价格范围钳制到 [low, high]±1.5 tick：挂单簿本身覆盖 mid±30 档，
           不钳制时进行中 bar 会画出满高热力柱（「实时 bar 不满高」不变式）。
-          GPU 优先（独立 surface，合成在 footprint 格之下）；失败/不可用回退 Canvas2D。 */
-    if (this.showHeatmap) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+          GPU 优先（独立 surface，合成在 footprint 格之下）；失败/不可用回退 Canvas2D。
+          顶栏可见度滑杆 0%（heatmapAlphaMax=0）= 整层不进入渲染。 */
+    if (this.showHeatmap && this.heatmapAlphaMax > 0) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
     if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     /* 1.5) VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
@@ -1516,7 +1554,8 @@ export class OrderflowChartEngine {
     return null
   }
 
-  /** 色系：rg=涨跌双色（bid 主升/ask 主跌），by=蓝/橙，br=蓝/红（PRD 热图色板），mono=单色密度 */
+  /** 双色/单色色系的 bid/ask 侧色：rg=涨跌双色（bid 主升/ask 主跌），by=蓝/橙，br=蓝/红，mono=单色密度；
+   *  八套色带（viridis…）不分侧，此处返回值不参与取色（heatLutPairFor 忽略）。 */
   private heatScheme(): { bid: string; ask: string } {
     const t = this.theme
     switch (this.heatmapColorScheme) {
@@ -1532,15 +1571,15 @@ export class OrderflowChartEngine {
     }
   }
 
-  /** 色系 → WebGPU 调色板（引擎不读 CSS 变量，色相固定） */
-  private heatGpuPalette(scheme: { bid: string; ask: string }): VgpuHeatmapPalette {
-    const rgb = (hex: string, fb: readonly [number, number, number]): [number, number, number] => {
-      const m = /^#([0-9a-f]{6})$/i.exec(hex)
-      if (!m) return [fb[0], fb[1], fb[2]]
-      const n = parseInt(m[1], 16)
-      return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+  /** 当前色系的 LUT 对（GPU 着色器与 2D 光栅共用同一张表）；key 变了才重建（引擎不读 CSS 变量，色相固定） */
+  private heatLutPair(): HeatLutPair {
+    const side = this.heatScheme()
+    const key = `${this.heatmapColorScheme}|${side.bid}|${side.ask}`
+    if (!this.heatLut || this.heatLut.key !== key) {
+      const pair = heatLutPairFor(this.heatmapColorScheme, side)
+      this.heatLut = { bid: pair.bid, ask: pair.ask, key }
     }
-    return { bid: rgb(scheme.bid, [0.3, 0.8, 0.5]), ask: rgb(scheme.ask, [0.9, 0.2, 0.3]), bg: [0, 0, 0] }
+    return this.heatLut
   }
 
   /** 2D 回退离屏光栅：懒创建、按 dpr 调整后备尺寸、CSS 坐标渲染。ctx 不可用返回 null（静默降级）。 */
@@ -1587,12 +1626,17 @@ export class OrderflowChartEngine {
       const r = Math.floor((hi - price) / rowSpan)
       return r >= 0 && r < HEATMAP_ROWS ? r : -1
     }
-    const scaleBase = this.heatScaler.scale(buf, this.heatmapIntensityMode, this.heatmapIntensityPercentile)
+    // 强度区间：'auto' = [0, 自适应分位/滚动最大值]；{min,max} = 手动。GPU 与 2D 都按 heatIntensity 同式取强度。
+    const range = this.heatmapRange
+    const scaleFloor = range === 'auto' ? 0 : range.min
+    const scaleBase = range === 'auto' ? this.heatScaler.scale(buf, this.heatmapIntensityMode, this.heatmapIntensityPercentile) : range.max
     const alphaMin = this.heatmapAlphaMin
     const alphaMax = this.heatmapAlphaMax
     const decay = this.heatmapColumnDecay
+    const lut = this.heatLutPair()
 
-    // ① 组装网格（VgpuHeatLevel 四元组 [slot, row, bid, ask]，bid/ask 为该列均值）
+    // ① 组装网格（VgpuHeatLevel 四元组 [slot, row, bid, ask]，bid/ask 为该列均值）。
+    //    同时为标量 / 大单标数收集：每格主导侧的量与价（同一 (slot,row) 多个档位取量最大者）、每列峰值档。
     const gridMode = this.heatFixedGrid
     const cells: VgpuHeatLevel[] = []
     let maxBid = 0
@@ -1602,6 +1646,35 @@ export class OrderflowChartEngine {
     let slotW: number
     if (gridMode) {
       heatVisCols = Math.min(buf.size, HEATMAP_COLUMNS, Math.max(1, Math.floor(plotW / this.barW)))
+      slotW = plotW / heatVisCols
+      slotX = (s) => s * slotW
+    } else {
+      heatVisCols = vis.length
+      slotW = this.barW
+      slotX = (s) => P.xAt(s)
+    }
+    const wantLabels = this.heatmapLabels && heatLabelsVisible(slotW, rowH)
+    const wantBigOrders = this.bigOrderLabelMinNotional > 0
+    /** 标量：(slot,row) → 主导侧量 + 价 */
+    const labelCells = wantLabels ? new Map<number, { value: number; price: number }>() : null
+    /** 大单标数：每列峰值 [row, value, price] */
+    const columnPeaks = wantBigOrders ? new Map<number, { row: number; value: number; price: number }>() : null
+    const collect = (slot: number, row: number, ab: number, aa: number, price: number) => {
+      cells.push([slot, row, ab, aa])
+      if (ab > maxBid) maxBid = ab
+      if (aa > maxAsk) maxAsk = aa
+      const v = ab > aa ? ab : aa
+      if (labelCells) {
+        const k = slot * HEATMAP_ROWS + row
+        const cur = labelCells.get(k)
+        if (!cur || v > cur.value) labelCells.set(k, { value: v, price })
+      }
+      if (columnPeaks) {
+        const cur = columnPeaks.get(slot)
+        if (!cur || v > cur.value) columnPeaks.set(slot, { row, value: v, price })
+      }
+    }
+    if (gridMode) {
       const startIdx = buf.size - heatVisCols
       for (let ci = startIdx; ci < buf.size; ci++) {
         const col = buf.at(ci)
@@ -1613,15 +1686,10 @@ export class OrderflowChartEngine {
           const ab = bid / (col.n || 1)
           const aa = ask / (col.n || 1)
           if (ab <= 0 && aa <= 0) return
-          cells.push([slot, row, ab, aa])
-          if (ab > maxBid) maxBid = ab
-          if (aa > maxAsk) maxAsk = aa
+          collect(slot, row, ab, aa, price)
         })
       }
-      slotX = (s) => s * (plotW / heatVisCols)
-      slotW = plotW / heatVisCols
     } else {
-      heatVisCols = vis.length
       const tick = this.tick
       for (let i = 0; i < vis.length; i++) {
         const b = vis[i]
@@ -1637,13 +1705,9 @@ export class OrderflowChartEngine {
           const ab = bid / col.n
           const aa = ask / col.n
           if (ab <= 0 && aa <= 0) return
-          cells.push([i, row, ab, aa])
-          if (ab > maxBid) maxBid = ab
-          if (aa > maxAsk) maxAsk = aa
+          collect(i, row, ab, aa, price)
         })
       }
-      slotX = (s) => P.xAt(s)
-      slotW = this.barW
     }
 
     // ② GPU 渲染（独立 surface，合成在 footprint 之下）；空格也 render（清透明底，防旧帧残留）
@@ -1669,9 +1733,13 @@ export class OrderflowChartEngine {
           columnDecay: decay,
           alphaMin,
           alphaMax,
-          intensityMode: this.heatmapIntensityMode,
+          // 两路同一归一化基准：'max' 模式的滚动最大值也已算进 scaleBase，故着色器恒走 intensityBase
+          //（渲染器自身的 'max' = 按 bid/ask 各自最大值，那是宿主 LHM 面板的语义，引擎不用）
+          intensityMode: 'adaptive',
           intensityBase: scaleBase,
-          palette: this.heatGpuPalette(this.heatScheme()),
+          intensityFloor: scaleFloor,
+          lut,
+          vfxIntensity: 0,
           dataVersion: this.heatDataVersion,
           fullUpload: true,
         })
@@ -1682,20 +1750,19 @@ export class OrderflowChartEngine {
       }
     }
     if (!heatGpuDrawn) {
-      // ②' Canvas2D 回退：offscreen 光栅缓存（与 GPU 同网格、同归一化、同色系）。
+      // ②' Canvas2D 回退：offscreen 光栅缓存（与 GPU 同网格、同归一化、同 LUT、同主导侧规则）。
       // 数据或窗口几何变更才重建（heatDataVersion + 几何键门控），帧循环只 drawImage ——
       // 免去逐格 fillRect 的 canvas 状态机开销（原最慢画法）。
-      const scaler = this.heatScaler
-      const scheme = this.heatScheme()
       const newestIdx = heatVisCols - 1
       const rasterW = heatVisCols * slotW
-      // 数据（heatDataVersion）、几何（gridMode/行列/尺寸/dpr）、样式（色系/强度/alpha/衰减，
-      // 含 theme up/down 派生色）任一变更 → 重建。样式不进 heatDataVersion（setOptions/setTheme
+      // 数据（heatDataVersion）、几何（gridMode/行列/尺寸/dpr）、样式（LUT key 含色系与 theme 派生色 /
+      // 强度模式与区间 / alpha / 衰减）任一变更 → 重建。样式不进 heatDataVersion（setOptions/setTheme
       // 不 bump），故并入复合键 —— 与 GPU 每帧按当前 options 渲染的语义一致。
+      const rangeKey = range === 'auto' ? 'auto' : `${range.min}:${range.max}`
       const cacheKey =
         `${this.heatDataVersion}|${gridMode}|${heatVisCols}|${slotW}|${rowH}|${plotW}|${plotH}|${dpr}|` +
-        `${this.heatmapColorScheme}|${this.heatmapIntensityMode}|${this.heatmapIntensityPercentile}|` +
-        `${alphaMin}|${alphaMax}|${decay}|${scheme.bid}|${scheme.ask}`
+        `${lut.key}|${this.heatmapIntensityMode}|${this.heatmapIntensityPercentile}|${rangeKey}|` +
+        `${alphaMin}|${alphaMax}|${decay}`
       if (this.heatRasterKey !== cacheKey) {
         this.heatRasterKey = cacheKey
         const raster = this.ensureHeatRaster(rasterW, plotH, dpr)
@@ -1703,25 +1770,20 @@ export class OrderflowChartEngine {
           const rctx = raster.ctx
           rctx.clearRect(0, 0, rasterW, plotH)
           for (const [slot, row, bid, ask] of cells) {
-            const x = slotX(slot)
+            // 光栅内坐标从 0 起（合成时整张贴到 x0）；每 bar 模式下 slotX 是主画布坐标，不能直接用
+            const x = slot * slotW
             const y = row * rowH
+            const bi = heatIntensity(bid, scaleFloor, scaleBase)
+            const ai = heatIntensity(ask, scaleFloor, scaleBase)
+            const isAsk = ai > bi
+            const intensity = isAsk ? ai : bi
+            if (intensity <= 0) continue
             const decayMul = decay >= 1 ? 1 : Math.pow(decay, newestIdx - slot)
-            if (bid > 0) {
-              const alpha = intensityToAlpha(scaler.normalize(bid, scaleBase), alphaMin, alphaMax) * decayMul
-              if (alpha > 0.004) {
-                rctx.globalAlpha = alpha
-                rctx.fillStyle = scheme.bid
-                rctx.fillRect(x, y, slotW, Math.max(1, rowH - 0.5))
-              }
-            }
-            if (ask > 0) {
-              const alpha = intensityToAlpha(scaler.normalize(ask, scaleBase), alphaMin, alphaMax) * decayMul
-              if (alpha > 0.004) {
-                rctx.globalAlpha = alpha
-                rctx.fillStyle = scheme.ask
-                rctx.fillRect(x, y, slotW, Math.max(1, rowH - 0.5))
-              }
-            }
+            const alpha = intensityToAlpha(intensity, alphaMin, alphaMax) * decayMul
+            if (alpha <= 0.004) continue
+            rctx.globalAlpha = alpha
+            rctx.fillStyle = heatLutHex(isAsk ? lut.ask : lut.bid, intensity)
+            rctx.fillRect(x, y, slotW, Math.max(1, rowH - 0.5))
           }
           rctx.globalAlpha = 1
         }
@@ -1731,6 +1793,77 @@ export class OrderflowChartEngine {
         ctx.drawImage(this.heatRasterCanvas, x0, 0, rasterW, plotH)
       }
     }
+
+    // ③ 格子标量（PRD §1）：格中心写量，墙格（≥ p90）白字；画在热力之上、足迹 chip 之下
+    if (labelCells && labelCells.size) this.drawHeatLabels(ctx, labelCells, slotX, slotW, rowH, plotW)
+    // ④ ATAS DOM Levels：每列峰值挂单名义价值 ≥ 阈值 → 该价位右缘短横 + 数值
+    if (columnPeaks && columnPeaks.size) this.drawBigOrderLabels(ctx, P, columnPeaks, slotX, slotW, rowH)
+  }
+
+  /** 热图格子里的量文本：volumeUnit=usd → fmtNotional(量 × 价)，coin → fmtCoin(量) */
+  private heatCellText(value: number, price: number): string {
+    return this.volumeUnit === 'coin' ? fmtCoin(value) : fmtNotional(value * price)
+  }
+
+  private drawHeatLabels(
+    ctx: CanvasRenderingContext2D,
+    labelCells: Map<number, { value: number; price: number }>,
+    slotX: (slot: number) => number,
+    slotW: number,
+    rowH: number,
+    plotW: number,
+  ) {
+    const values: number[] = []
+    labelCells.forEach((c) => values.push(c.value))
+    const wall = heatWallThreshold(values)
+    ctx.font = HEAT_LABEL_FONT
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const maxW = slotW - 2
+    labelCells.forEach(({ value, price }, key) => {
+      const slot = Math.floor(key / HEATMAP_ROWS)
+      const row = key - slot * HEATMAP_ROWS
+      const cx = slotX(slot) + slotW / 2
+      if (cx < 0 || cx > plotW) return
+      const text = this.heatCellText(value, price)
+      if (ctx.measureText(text).width > maxW) return
+      ctx.fillStyle = value >= wall ? HEAT_WALL_LABEL_COLOR : HEAT_LABEL_COLOR
+      ctx.fillText(text, cx, row * rowH + rowH / 2)
+    })
+  }
+
+  private drawBigOrderLabels(
+    ctx: CanvasRenderingContext2D,
+    P: HeatLayerParams,
+    peaks: Map<number, { row: number; value: number; price: number }>,
+    slotX: (slot: number) => number,
+    slotW: number,
+    rowH: number,
+  ) {
+    const t = P.t
+    const threshold = this.bigOrderLabelMinNotional
+    ctx.font = '9px ui-monospace, monospace'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 1
+    peaks.forEach(({ row, value, price }, slot) => {
+      const notional = value * price
+      if (!(notional >= threshold)) return
+      const xRight = slotX(slot) + slotW
+      if (xRight <= 0 || xRight > P.plotW) return
+      const yc = Math.round(row * rowH + rowH / 2) + 0.5
+      const text = fmtNotional(notional)
+      const tw = ctx.measureText(text).width
+      // 右缘短横 + 数值；贴到右侧放不下时翻到格内左侧
+      const fits = xRight + 8 + tw <= P.plotW
+      ctx.strokeStyle = withAlpha(t.accent, 0.9)
+      ctx.beginPath()
+      ctx.moveTo(fits ? xRight : xRight - 6, yc)
+      ctx.lineTo(fits ? xRight + 6 : xRight, yc)
+      ctx.stroke()
+      ctx.fillStyle = t.fpText
+      ctx.textAlign = fits ? 'left' : 'right'
+      ctx.fillText(text, fits ? xRight + 8 : xRight - 8, yc)
+    })
   }
 
   /** 挂单墙标记：accent 色横线段 + 尺寸标签，锚定到墙所在 bar（找不到贴右缘）。
