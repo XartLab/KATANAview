@@ -1134,3 +1134,156 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { key: csKey(slot, 'Style'), label: `Signals · Cluster Search #${slot} · 样式`, kind: 'select', default: 'fill', options: [...CLUSTER_SEARCH_STYLE_OPTIONS] },
   ]),
 ]
+
+// ---- CERE-340 Footprint Settings 四 tab 对话框（PRD footprint-panel.md §10 / §11）----
+// FieldSpec 契约（lib/panel-spec.ts）没有 tab / group 字段，而 ORDERFLOW_CHART_FIELD_SPECS 的顺序是单测断言的 key 列表，
+// 所以 tab 归属与分组标题由这一节的纯函数从 key / 标签前缀推导，schema 本身不动、引擎与落盘语义不变。
+// 规则：§11 点名的键 + 无 "前缀 · " 的键走显式表；其余按标签前缀——General → General、Signals → Signals、
+// Imbalance → Detection（Display 层的键在显式表里改归 Display）、其它前缀（Large Trades / Heatmap / Delta / CVD / Volume / VRVP /
+// POC / Statistic / Side profile）→ Display。§11 表格（同文件）由 orderflow-chart-settings.test.ts 与本表逐键核对。
+
+export const SETTINGS_TABS = ['general', 'detection', 'display', 'signals'] as const
+export type SettingsTab = (typeof SETTINGS_TABS)[number]
+export type SettingsValue = FieldSpec['default']
+
+export const SETTINGS_TAB_META: Record<SettingsTab, { label: string; icon: string; hint: string }> = {
+  general: { label: 'General', icon: 'tune', hint: 'Cluster 模式 / 色板 / 强度 / 字号 / 量单位 / 数字格式 / Tick' },
+  detection: { label: 'Detection', icon: 'radar', hint: '堆叠失衡检测：Mode / Ratio / Min Rows / Max Age / ATAS 过滤' },
+  display: { label: 'Display', icon: 'visibility', hint: '失衡视觉 / POC / Profile / Delta strip / 统计行 / 热图 / 大单 / CVD / Volume' },
+  signals: { label: 'Signals', icon: 'flag', hint: '六种信号标签开关 + Cluster Search 规则' },
+}
+
+/** 显式 tab 归属：§11 点名的 Detection / Display 拆分 + 无前缀键；查不到的走标签前缀 */
+const SETTINGS_TAB_BY_KEY: Record<string, SettingsTab> = {
+  clusterKind: 'general',
+  footprintTickSize: 'general',
+  tooltipMode: 'general',
+  // Imbalance 组：§6 "检测" 五项 + ATAS 三个检测过滤留在 Detection（前缀规则）；"三层视觉" + 自定义色 + Retest Ray 参数归 Display
+  imbalanceCellHighlights: 'display',
+  imbalanceStackBracket: 'display',
+  imbalanceBuyColor: 'display',
+  imbalanceSellColor: 'display',
+  imbalanceRetestRay: 'display',
+  imbalanceKeepFilledRays: 'display',
+  imbalanceOriginBox: 'display',
+  imbalanceMaxFilledRays: 'display',
+  imbalanceRayLineWidth: 'display',
+  imbalanceRayLineStyle: 'display',
+}
+const SETTINGS_TAB_BY_PREFIX: Record<string, SettingsTab> = { General: 'general', Signals: 'signals', Imbalance: 'detection' }
+
+/** 分组标题的显式表：General tab 按 TapeDelta 版式拆成 Footprint / Colors / Text / Volume Unit；无前缀的热图 / 子面板开关归各自组 */
+const SETTINGS_GROUP_BY_KEY: Record<string, string> = {
+  clusterKind: 'Footprint',
+  cellShape: 'Footprint',
+  clusterScaling: 'Footprint',
+  footprintTickSize: 'Footprint',
+  maxVolumeFilter: 'Footprint',
+  footprintColors: 'Colors',
+  colorIntensity: 'Colors',
+  colorMode: 'Colors',
+  customColorUp: 'Colors',
+  customColorDown: 'Colors',
+  fontSize: 'Text',
+  numberFormat: 'Text',
+  minTextWidth: 'Text',
+  volumeUnit: 'Volume Unit',
+  volumeColoring: 'Volume Unit',
+  showHeatmap: 'Heatmap',
+  heatmapVisibility: 'Heatmap',
+  heatmapColorScheme: 'Heatmap',
+  heatmapLabels: 'Heatmap',
+  bigOrderLabelMinNotional: 'Heatmap',
+  showDeltaPane: 'Delta',
+  showCvdPane: 'CVD',
+  showSignals: 'Signals',
+}
+
+/** 分组在 tab 内的排序（TapeDelta settings-01 的 Display 顺序：Highlights / Bracket / Ray → Profile → Delta strip → Stats → POC → Signals，
+ *  其后是 ATAS / 热图 / 大单等附加组）；不在表里的组按 schema 首次出现顺序排在最后 */
+const SETTINGS_GROUP_ORDER = [
+  'Footprint', 'Colors', 'Text', 'Volume Unit', 'Tooltip',
+  'Imbalance', 'POC', 'Side profile', 'Delta', 'Statistic', 'Signals', 'CVD', 'Volume', 'VRVP', 'Heatmap', 'Large Trades',
+] as const
+
+const CLUSTER_SEARCH_KEY_RE = /^clusterSearch([1-5])(Enabled|VolumeGte|DeltaGte|DeltaLte|TradesGte|TimeGte|BidAskRatioGte|AskBidRatioGte|Color|Style)$/
+
+let fieldByKeyCache: Map<string, FieldSpec> | null = null
+function fieldByKey(key: string): FieldSpec | undefined {
+  if (!fieldByKeyCache) fieldByKeyCache = new Map(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+  return fieldByKeyCache.get(key)
+}
+
+/** 标签 "前缀 · 其余" 的前缀：组名从不含括号——括号里的 " · "（如 "…细项见 Signals · 组）"）不算分隔；无前缀时 null */
+export function settingsLabelPrefix(label: string): string | null {
+  const i = label.indexOf(' · ')
+  if (i <= 0) return null
+  const prefix = label.slice(0, i)
+  return /[（(]/.test(prefix) ? null : prefix
+}
+
+/** Cluster Search 五槽键 → 槽号（非该组键 → null） */
+export function clusterSearchSlotOf(key: string): ClusterSearchSlot | null {
+  const m = CLUSTER_SEARCH_KEY_RE.exec(key)
+  return m ? (Number(m[1]) as ClusterSearchSlot) : null
+}
+
+/** 设置键 → 所属 tab（传 key 时按 ORDERFLOW_CHART_FIELD_SPECS 查标签；未知键落 Display） */
+export function settingsTabOf(field: string | Pick<FieldSpec, 'key' | 'label'>): SettingsTab {
+  const f = typeof field === 'string' ? (fieldByKey(field) ?? { key: field, label: '' }) : field
+  const explicit = SETTINGS_TAB_BY_KEY[f.key]
+  if (explicit) return explicit
+  const prefix = settingsLabelPrefix(f.label)
+  return (prefix && SETTINGS_TAB_BY_PREFIX[prefix]) || 'display'
+}
+
+/** 设置键 → tab 内分组标题（显式表 → 标签前缀 → Footprint） */
+export function settingsGroupOf(field: string | Pick<FieldSpec, 'key' | 'label'>): string {
+  const f = typeof field === 'string' ? (fieldByKey(field) ?? { key: field, label: '' }) : field
+  return SETTINGS_GROUP_BY_KEY[f.key] ?? settingsLabelPrefix(f.label) ?? 'Footprint'
+}
+
+/** 对话框里的字段文案：去掉 "组 · " 前缀（Cluster Search 键再去掉 "Cluster Search #n · "），分组标题已经说明归属 */
+export function settingsFieldLabel(field: Pick<FieldSpec, 'key' | 'label'>): string {
+  const prefix = settingsLabelPrefix(field.label)
+  if (prefix === null) return field.label
+  const rest = field.label.slice(prefix.length + ' · '.length)
+  return clusterSearchSlotOf(field.key) !== null ? rest.replace(/^Cluster Search #\d · /, '') : rest
+}
+
+export type SettingsSection = { group: string; fields: FieldSpec[] }
+
+/**
+ * 一个 tab 的渲染清单：按分组聚合（组内保持 schema 顺序，组序按 SETTINGS_GROUP_ORDER，其余按首次出现），
+ * Cluster Search 五槽键单独抽出（对话框用增删行子表单渲染，不进分组）。纯函数，供对话框与单测共用。
+ */
+export function settingsTabSections(schema: readonly FieldSpec[], tab: SettingsTab): { sections: SettingsSection[]; clusterSearch: FieldSpec[] } {
+  const byGroup = new Map<string, FieldSpec[]>()
+  const clusterSearch: FieldSpec[] = []
+  for (const field of schema) {
+    if (settingsTabOf(field) !== tab) continue
+    if (clusterSearchSlotOf(field.key) !== null) {
+      clusterSearch.push(field)
+      continue
+    }
+    const group = settingsGroupOf(field)
+    const list = byGroup.get(group)
+    if (list) list.push(field)
+    else byGroup.set(group, [field])
+  }
+  const rank = (g: string) => {
+    const i = (SETTINGS_GROUP_ORDER as readonly string[]).indexOf(g)
+    return i < 0 ? SETTINGS_GROUP_ORDER.length : i
+  }
+  const sections = [...byGroup.entries()].map(([group, fields]) => ({ group, fields }))
+  // 稳定排序：同 rank（都不在表里）保持首次出现顺序
+  sections.sort((a, b) => rank(a.group) - rank(b.group))
+  return { sections, clusterSearch }
+}
+
+/** 一槽 Cluster Search 恢复出厂（"删规则" = 停用 + 十个键回默认；槽号不重排，与 clusterSearchRulesFromSettings 的 `#n` 标签一致） */
+export function clusterSearchSlotDefaults(slot: ClusterSearchSlot): Record<string, SettingsValue> {
+  const out: Record<string, SettingsValue> = {}
+  for (const f of ORDERFLOW_CHART_FIELD_SPECS) if (clusterSearchSlotOf(f.key) === slot) out[f.key] = f.default
+  return out
+}
