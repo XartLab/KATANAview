@@ -103,6 +103,21 @@ export {
   IMBALANCE_TINT_STACKED,
 } from './render/imbalance-overlay'
 export type { BracketGeom, ImbalanceMark, ImbalanceMarks, StackBracket } from './render/imbalance-overlay'
+// Retest Ray（CERE-335，render/imbalance-rays.ts）：堆叠区间的回测射线 / Keep Filled Rays / Origin Box（= ATAS Imbalance lines）
+export {
+  clampRayLineWidth,
+  computeImbalanceZones,
+  drawImbalanceRays,
+  drawOriginBoxes,
+  layoutImbalanceRays,
+  ORIGIN_BOX_ALPHA,
+  RAY_DASH,
+  RAY_FILLED_ALPHA,
+  RAY_LINE_STYLES,
+  RAY_LINE_WIDTH_MAX,
+  RAY_LINE_WIDTH_MIN,
+} from './render/imbalance-rays'
+export type { ImbalanceRay, ImbalanceRayLayout, ImbalanceZone, OriginBox, RayGeom, RayLineStyle, RayOpts, ZoneOpts } from './render/imbalance-rays'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, STATS_PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 // Delta strip（CERE-333）：bars / ATAS delta candles + 可选累计线

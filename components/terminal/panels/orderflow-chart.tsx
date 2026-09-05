@@ -391,6 +391,25 @@ export function OrderflowChartPanel({
     settings.imbalanceSellColor,
   ])
 
+  // Retest Ray（CERE-335 / PRD v2 §6 Display 层 3 = ATAS Imbalance lines）→ 引擎：射线 / Keep Filled Rays / Origin Box / 已触及线上限 / 线宽 / 线型
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      imbalanceRetestRay: settings.imbalanceRetestRay,
+      imbalanceKeepFilledRays: settings.imbalanceKeepFilledRays,
+      imbalanceOriginBox: settings.imbalanceOriginBox,
+      imbalanceMaxFilledRays: settings.imbalanceMaxFilledRays,
+      imbalanceRayLineWidth: settings.imbalanceRayLineWidth,
+      imbalanceRayLineStyle: settings.imbalanceRayLineStyle,
+    })
+  }, [
+    settings.imbalanceRetestRay,
+    settings.imbalanceKeepFilledRays,
+    settings.imbalanceOriginBox,
+    settings.imbalanceMaxFilledRays,
+    settings.imbalanceRayLineWidth,
+    settings.imbalanceRayLineStyle,
+  ])
+
   // 底部统计行（CERE-345）→ 引擎：面板开关 + 勾选行（十二个布尔按 STAT_ROW_KEYS 规范序合成一个字符串键做依赖）
   const statsRowsKey = statsRowsFromSettings(settings).join(',')
   useEffect(() => {

@@ -271,6 +271,32 @@ describe('draw() 调用流水黄金快照', () => {
     })
   }
 
+  /** CERE-335 Retest Ray：第 1 根买堆叠 100.06..100.08（被第 2 根触及）+ 卖堆叠 100.01..100.03（被第 3 根触及）；
+   *  第 2 根买堆叠 100.08..100.10 未被触及（naked → 射线延到轴列前）；第 3 根无失衡（触及 bar） */
+  function rayScenarioBars(): FootprintBar[] {
+    return [
+      bar(T0, [[100.08, 2, 30], [100.07, 2, 30], [100.06, 2, 30], [100.05, 2, 2], [100.04, 2, 2], [100.03, 30, 2], [100.02, 30, 2], [100.01, 30, 2], [100.0, 2, 2]], [100.0, 100.08]),
+      bar(T0 + 60, [[100.1, 2, 30], [100.09, 2, 30], [100.08, 2, 30], [100.07, 2, 2], [100.06, 2, 2]], [100.06, 100.1]),
+      bar(T0 + 120, [[100.05, 4, 4], [100.04, 4, 4], [100.03, 4, 4], [100.02, 4, 4], [100.01, 4, 4], [100.0, 4, 4]], [100.05, 100.0]),
+    ]
+  }
+  for (const [name, opts] of [
+    ['retest ray 默认关（基线：只有 tint + 括号）', {}],
+    ['retest ray on：naked 射线延到轴列前，已触及不画', { imbalanceRetestRay: true }],
+    ['retest ray keepFilled（alpha 0.35，终点在触及 bar 中心）+ originBox', { imbalanceRetestRay: true, imbalanceKeepFilledRays: true, imbalanceOriginBox: true }],
+    ['retest ray maxFilledRays 1（只留最近触及的一段）', { imbalanceRetestRay: true, imbalanceKeepFilledRays: true, imbalanceMaxFilledRays: 1 }],
+    ['retest ray dashed 2px', { imbalanceRetestRay: true, imbalanceRayLineStyle: 'dashed', imbalanceRayLineWidth: 2 }],
+  ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
+    it(name, () => {
+      const { engine, calls } = mount(opts)
+      engine.setBars(rayScenarioBars(), TICK)
+      engine.setLast(100.025)
+      pumpFrame()
+      expect(calls).toMatchSnapshot()
+      engine.detach()
+    })
+  }
+
   it('热图 2D 回退 + 挂单墙 + 大单气泡', () => {
     const { engine, calls } = mount()
     const bars = scenarioBars()

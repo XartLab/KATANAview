@@ -48,6 +48,7 @@ import {
   type LargeTradeStyle,
   type NumberFormat,
   type PocMarker,
+  type RayLineStyle,
   type SessionVaRange,
   type TooltipMode,
   type VolumeColorMode,
@@ -166,6 +167,11 @@ export const IMBALANCE_COLOR_PRESETS: { value: string; label: string }[] = [
   { value: '#FFFFFF', label: 'White 白' },
 ]
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i
+/** Retest Ray（CERE-335 / PRD v2 §6 Display 层 3 = ATAS Imbalance lines）：线型 / 线宽 1–3 / 已触及线上限
+ *  （镜像 @katana/ofc RAY_LINE_STYLES / RAY_LINE_WIDTH_MIN..MAX；这里不引运行时依赖，一致性由单测断言） */
+export const IMBALANCE_RAY_LINE_STYLES: readonly RayLineStyle[] = ['solid', 'dashed'] as const
+export const IMBALANCE_RAY_LINE_WIDTHS = [1, 2, 3] as const
+export const IMBALANCE_MAX_FILLED_RAYS_RANGE = { min: 0, max: 500, default: 20 } as const
 
 /** Ratio 百分比 → 引擎 imbalanceRatio 倍数（250 → 2.5） */
 export function imbalanceRatioOption(pct: number): number {
@@ -268,7 +274,7 @@ export type OrderflowChartSettings = {
   sessionValueAreaRange: SessionVaRange
   developingPoc: boolean
   /** Imbalance 组（CERE-344）：PRD v2 §6 Detection（总开关 / Mode / Ratio % / Min Rows / Max Age）+ ATAS（最小量 / 最小差 /
-   *  只看堆叠 / 买卖自定义色）+ Display（Cell Highlights / Stack Bracket）。Retest Ray 另票（T5） */
+   *  只看堆叠 / 买卖自定义色）+ Display（Cell Highlights / Stack Bracket） */
   showImbalance: boolean
   imbalanceMode: ImbalanceMethod
   imbalanceRatio: number
@@ -281,6 +287,14 @@ export type OrderflowChartSettings = {
   imbalanceStackBracket: boolean
   imbalanceBuyColor: string
   imbalanceSellColor: string
+  /** Display 层 3 Retest Ray（CERE-335 = ATAS Imbalance lines）：射线 / Keep Filled Rays / Origin Box（PRD v2 §11 默认关）
+   *  + 已触及线上限（默认 20）/ 线宽 1–3 / 线型 solid · dashed */
+  imbalanceRetestRay: boolean
+  imbalanceKeepFilledRays: boolean
+  imbalanceOriginBox: boolean
+  imbalanceMaxFilledRays: number
+  imbalanceRayLineWidth: number
+  imbalanceRayLineStyle: RayLineStyle
   /** 底部统计行（CERE-345；ATAS Cluster Statistic = TapeDelta 首页图底部表格）：面板开关（默认开）+ 十二行勾选
    *  （默认 Volume / Delta / Delta%；引擎 statsRows 由 statsRowsFromSettings 按 STAT_ROW_KEYS 规范序合成） */
   showStatsPane: boolean
@@ -413,6 +427,13 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     imbalanceStackBracket: true,
     imbalanceBuyColor: '',
     imbalanceSellColor: '',
+    // Retest Ray（CERE-335；PRD v2 §11 三开关默认关；上限 / 线宽 / 线型镜像 OFC_DEFAULT_OPTIONS）
+    imbalanceRetestRay: false,
+    imbalanceKeepFilledRays: false,
+    imbalanceOriginBox: false,
+    imbalanceMaxFilledRays: IMBALANCE_MAX_FILLED_RAYS_RANGE.default,
+    imbalanceRayLineWidth: 1,
+    imbalanceRayLineStyle: 'solid',
     // 底部统计行（CERE-345）：默认开（TapeDelta 首页图形态），默认行 = DEFAULT_STAT_ROWS
     showStatsPane: true,
     tooltipMode: 'bar',
@@ -549,6 +570,17 @@ export function readOrderflowChartSettings(
     imbalanceStackBracket: typeof c.imbalanceStackBracket === 'boolean' ? c.imbalanceStackBracket : base.imbalanceStackBracket,
     imbalanceBuyColor: hexOrAuto(c.imbalanceBuyColor, base.imbalanceBuyColor),
     imbalanceSellColor: hexOrAuto(c.imbalanceSellColor, base.imbalanceSellColor),
+    // Retest Ray（CERE-335）：布尔只认布尔；上限钳到 0–500 取整；线宽只接受 1/2/3（select 落盘的字符串也接受）；线型只接受枚举
+    imbalanceRetestRay: typeof c.imbalanceRetestRay === 'boolean' ? c.imbalanceRetestRay : base.imbalanceRetestRay,
+    imbalanceKeepFilledRays: typeof c.imbalanceKeepFilledRays === 'boolean' ? c.imbalanceKeepFilledRays : base.imbalanceKeepFilledRays,
+    imbalanceOriginBox: typeof c.imbalanceOriginBox === 'boolean' ? c.imbalanceOriginBox : base.imbalanceOriginBox,
+    imbalanceMaxFilledRays: clampNumber(c.imbalanceMaxFilledRays, IMBALANCE_MAX_FILLED_RAYS_RANGE.min, IMBALANCE_MAX_FILLED_RAYS_RANGE.max, base.imbalanceMaxFilledRays, true),
+    imbalanceRayLineWidth: (IMBALANCE_RAY_LINE_WIDTHS as readonly number[]).includes(Number(c.imbalanceRayLineWidth))
+      ? Number(c.imbalanceRayLineWidth)
+      : base.imbalanceRayLineWidth,
+    imbalanceRayLineStyle: IMBALANCE_RAY_LINE_STYLES.includes(c.imbalanceRayLineStyle as RayLineStyle)
+      ? (c.imbalanceRayLineStyle as RayLineStyle)
+      : base.imbalanceRayLineStyle,
     showStatsPane: typeof c.showStatsPane === 'boolean' ? c.showStatsPane : base.showStatsPane,
     tooltipMode: TOOLTIP_MODE_OPTIONS.includes(c.tooltipMode as TooltipMode) ? (c.tooltipMode as TooltipMode) : base.tooltipMode,
     ...readStatsRows(c, base),
@@ -796,6 +828,16 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   { key: 'imbalanceStackBracket', label: 'Imbalance · Stack Bracket（起源 bar 边缘 ] / [ 括号）', kind: 'boolean', default: true },
   { key: 'imbalanceBuyColor', label: 'Imbalance · 买失衡色', kind: 'select', default: '', options: [...IMBALANCE_COLOR_PRESETS] },
   { key: 'imbalanceSellColor', label: 'Imbalance · 卖失衡色', kind: 'select', default: '', options: [...IMBALANCE_COLOR_PRESETS] },
+  // Display 层 3 Retest Ray（CERE-335 = ATAS Imbalance lines）：射线 / Keep Filled Rays / Origin Box + 上限 / 线宽 / 线型
+  { key: 'imbalanceRetestRay', label: 'Imbalance · Retest Ray（区间上下沿向右延伸，价格回测即终止；ATAS Imbalance lines）', kind: 'boolean', default: false },
+  { key: 'imbalanceKeepFilledRays', label: 'Imbalance · Keep Filled Rays（已触及线淡显保留）', kind: 'boolean', default: false },
+  { key: 'imbalanceOriginBox', label: 'Imbalance · Origin Box（起源 bar 后加阴影框）', kind: 'boolean', default: false },
+  { key: 'imbalanceMaxFilledRays', label: `Imbalance · 已触及线保留上限（${IMBALANCE_MAX_FILLED_RAYS_RANGE.min}–${IMBALANCE_MAX_FILLED_RAYS_RANGE.max}，最近触及者优先）`, kind: 'number', default: IMBALANCE_MAX_FILLED_RAYS_RANGE.default },
+  { key: 'imbalanceRayLineWidth', label: 'Imbalance · 射线线宽（px）', kind: 'select', default: '1', options: IMBALANCE_RAY_LINE_WIDTHS.map((v) => ({ value: String(v), label: `${v} px` })) },
+  { key: 'imbalanceRayLineStyle', label: 'Imbalance · 射线线型', kind: 'select', default: 'solid', options: [
+    { value: 'solid', label: 'Solid 实线' },
+    { value: 'dashed', label: 'Dashed 虚线' },
+  ] },
   // Statistic 组（CERE-345）：底部统计行开关 + 十二行勾选（顺序 = STAT_ROW_KEYS = 面板行序）
   { key: 'showStatsPane', label: 'Statistic · 底部统计行（ATAS Cluster Statistic；点标题折叠、拖手柄调高）', kind: 'boolean', default: true },
   ...STAT_ROW_KEYS.map(
