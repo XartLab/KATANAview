@@ -438,6 +438,53 @@ describe('draw() 调用流水黄金快照', () => {
     engine.detach()
   })
 
+  // CERE-342 Tick · Heatmap chart type（引擎出厂 footprint → 既有场景不受影响）：tick 行 / 聚合 5 tick + 列宽 8 + 行高 6 / 悬停；chartType = candle
+  function pushTickSnapshots(engine: OrderflowChartEngine, n = 8) {
+    for (let i = 0; i < n; i++) engine.pushBookSnapshot(makeBook(100 + (i % 3) * TICK), T0 + 240 + i)
+  }
+  for (const [name, opts] of [
+    ['Tick Heatmap（tick 行 · 列宽 4 · 8 snapshot）', { chartType: 'tickHeatmap', heatmapDepthUnit: 'BTC' }],
+    ['Tick Heatmap 聚合 5 tick · 列宽 8 · 行高 6', { chartType: 'tickHeatmap', tickPriceGrouping: 5, tickColumnWidth: 8, tickRowHeight: 6 }],
+    ['Tick Heatmap + Depth Profile + VRVP + Delta 子面板（指标保留）', { chartType: 'tickHeatmap', showDepthProfile: true, showVolumeProfile: true, showDeltaPane: true }],
+  ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
+    it(name, () => {
+      const { engine, calls } = mount(opts)
+      engine.setBars(scenarioBars(), TICK)
+      pushTickSnapshots(engine)
+      engine.setLast(100.025)
+      engine.setVwap(100.02)
+      pumpFrame()
+      expect(calls).toMatchSnapshot()
+      expect(offscreen.map((c) => c.length)).toMatchSnapshot()
+      engine.detach()
+    })
+  }
+
+  it('Tick Heatmap 悬停（列时间标签 HH:MM:SS + 行网格价格 pill + Magnifier）', () => {
+    const { engine, calls, listeners } = mount({ chartType: 'tickHeatmap', heatmapDepthUnit: 'BTC' })
+    engine.setBars(scenarioBars(), TICK)
+    pushTickSnapshots(engine)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    // 最新列（slot 7，x ∈ [832, 836)）；y 200 落在现价上方几行
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 834, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls.some((c) => c.fn === 'fillText' && /^Price: [\d.]+ \| Time: \d\d:\d\d:\d\d \| Depth: [\d.]+ BTC$/.test(String((c.args as unknown[])[0])))).toBe(true)
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  it('chartType candle（只画蜡烛）', () => {
+    const { engine, calls } = mount({ chartType: 'candle' })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    engine.setVwap(100.02)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
   it('主图悬停 POC 行 tooltip + 十字光标', () => {
     const { engine, calls, listeners } = mount({ showNakedPoc: true })
     engine.setBars(scenarioBars(), TICK)

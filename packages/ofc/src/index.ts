@@ -293,6 +293,7 @@ export {
   SESSION_VA_RANGES,
   resolveOptions,
   type CellShape,
+  type ChartType,
   type CustomColors,
   type FootprintColorMode,
   type FootprintColors,
@@ -378,6 +379,36 @@ export {
 export type { WallColumn, WallDetectOpts, WallGlyph, WallLayoutGeom, WallMark, WallMarkKind, WallSide } from './render/heat-walls'
 export { buildMagnifierModel, drawMagnifier, findHeatCell, magnifierPosition, magnifierText, magnifierWidth, MAGNIFIER_MARGIN, MAGNIFIER_OFFSET } from './render/heat-magnifier'
 export type { HeatCellHit, MagnifierInput, MagnifierPlacement } from './render/heat-magnifier'
+// Tick · Heatmap chart type（CERE-342，render/tick-heatmap.ts）：列排布 / 现价居中行网格 / 时间轴 / 绘图映射的纯函数
+export {
+  clampTickColumnWidth,
+  clampTickGrouping,
+  clampTickRowHeight,
+  drawTickTimeAxis,
+  drawTickTimeTag,
+  isChartType,
+  layoutTickColumns,
+  layoutTickRows,
+  layoutTickTimeLabels,
+  tickDepthRange,
+  tickSlotAt,
+  tickTimeAtX,
+  tickTimeLabel,
+  tickXForTime,
+  CHART_TYPES,
+  TICK_COLUMN_WIDTH_DEFAULT,
+  TICK_COLUMN_WIDTH_MAX,
+  TICK_COLUMN_WIDTH_MIN,
+  TICK_EMPTY_HALF_ROWS,
+  TICK_GROUPING_AUTO,
+  TICK_GROUPING_MAX,
+  TICK_ROW_HEIGHT_AUTO,
+  TICK_ROW_HEIGHT_MAX,
+  TICK_ROW_HEIGHT_MIN,
+  TICK_ROW_MIN_PX,
+  TICK_TIME_LABEL_MIN_PX,
+} from './render/tick-heatmap'
+export type { TickColumnLayout, TickDepthColumn, TickRowGrid, TickRowGridInput, TickTimeLabel } from './render/tick-heatmap'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

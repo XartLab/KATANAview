@@ -240,6 +240,10 @@ v1 表里的短名 → 宿主键：stackedImbalances → `showImbalance`、maxAg
 | Display | Large Trades | `largeTradeNotionalMax` | number | 0 | Max notional（USD，0 = 自动最大值） |
 | Display | Large Trades | `largeTradeShowLabels` | bool | on | 气泡内 USD 标签 |
 | Display | Large Trades | `largeTradeWhaleThreshold` | number | 0 | Whale 阈值（USD，0 = 自动前 5%） |
+| Display | Tick Heatmap | `chartType` | candle / footprint / tickHeatmap | footprint | 主图类型（顶栏 chart-type 菜单同值） |
+| Display | Tick Heatmap | `tickColumnWidth` | number | 4 | 列宽 px（每 snapshot 一列，2–12） |
+| Display | Tick Heatmap | `tickRowHeight` | number | 0 | 行高 px（0 = 自动铺满深度范围；2–40） |
+| Display | Tick Heatmap | `tickPriceGrouping` | number | 0 | tick 聚合倍数（0 = 自动按行高推导；≥ 1 每行合并 N tick） |
 | Signals | Signals | `signalAbs` | bool | on | ABS 吸收（极值端 chip 描边 + 标签） |
 | Signals | Signals | `signalImb` | bool | on | IMB 失衡堆叠（圆点 + 标签，买右卖左） |
 | Signals | Signals | `signalDiv` | bool | on | DIV 背离（bar 底金色 ▲ / ▼ + 标签） |

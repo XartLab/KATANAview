@@ -78,7 +78,9 @@ import type { ProfileBar, ProfileType } from './render/side-profile'
 import type { VrvpRange, VrvpType } from './volume-profile'
 import type { SignalMarkerToggles } from './render/signal-labels'
 import type { ClusterSearchRule } from './render/cluster-search'
+import type { ChartType } from './render/tick-heatmap'
 
+export type { ChartType }
 export type { VolumeColorMode, VrvpRange, VrvpType }
 export type { TooltipMode }
 export type { ProfileBar, ProfileType }
@@ -229,6 +231,16 @@ export type OfcOptions = {
   bubbleShowLabels: boolean
   /** Whale 变体阈值（notional）；0 = 自动（可见成交前 5%）。达标者 alpha 0.95，重叠时先看到大单 */
   bubbleWhaleThreshold: number
+  /** 主图类型（CERE-342，TapeDelta chart-type 菜单）：candle = 只画蜡烛（footprint LOD 强制 candles）；footprint（默认，再按 clusterKind 分七种）；
+   *  tickHeatmap = Tick · Heatmap——不画 bar / chip，每个深度 snapshot（pushBookSnapshot / appendHeatmapColumn / pushDepth 列）一列，
+   *  列宽 tickColumnWidth，价格轴按可见列深度范围自适应并把现价放在正中；行高 / tick 聚合见 tickRowHeight / tickPriceGrouping */
+  chartType: ChartType
+  /** Tick · Heatmap 列宽 2–12px（默认 4） */
+  tickColumnWidth: number
+  /** Tick · Heatmap 行高（Smart DOM Row height）px：0 = 自动（深度范围铺满绘图区）；手动 2–40 */
+  tickRowHeight: number
+  /** Tick · Heatmap tick 聚合倍数（Smart DOM Tick aggregation）：0 = 自动（按行高推导）；≥ 1 手动。独立于足迹的 footprintPriceGrouping */
+  tickPriceGrouping: number
   /** Footprint 显示模式（PRD v2 §2 + CERE-329）：bidAsk（默认）/ delta / deltaCentered / volume / table / trades / time */
   clusterKind: ClusterKind
   /** PRD v2 §3 Cell Shape：basic / advanced（默认 advanced，官方截图形态） */
@@ -418,6 +430,10 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   bubbleMaxNotional: 0,
   bubbleShowLabels: true,
   bubbleWhaleThreshold: 0,
+  chartType: 'footprint',
+  tickColumnWidth: 4, // = TICK_COLUMN_WIDTH_DEFAULT（字面值：避免 options ↔ render 运行时环依赖；一致性由 tick-heatmap.test.ts 断言）
+  tickRowHeight: 0,
+  tickPriceGrouping: 0,
   clusterKind: 'bidAsk',
   cellShape: 'advanced',
   footprintColors: 'default',

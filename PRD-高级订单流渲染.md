@@ -118,7 +118,10 @@ v2 逐项以 TapeDelta 文档为准；Flowsurface 只保留语义性附加功能
   - CERE-338 热图 Depth Profile / Wall Signals（wall / pulled / iceberg）/ Magnifier
   - 第一次派发 12:4x 被 API 限额打断，20:25 重派后全部完成
   - CERE-337 六信号按 TapeDelta v2 定义重写 + 标签画法 + ATAS Cluster Search 五槽规则
-- 待派：CERE-340 Footprint Settings 四 tab 对话框（依赖全部到齐）、342 Tick·Heatmap；341 Chart Settings ← 340。
+- **第四波已合 main（2026-09-05 深夜）**：
+  - CERE-340 Footprint Settings 四 tab 对话框（General / Detection / Display / Signals；Reset / Save；§11 设置表由测试与 schema 同步，123 键）
+  - CERE-342 Tick · Heatmap chart type（`chartType` candle / footprint / tickHeatmap；逐 snapshot 深度列、Smart DOM 行高 / tick 聚合；只走 2D 光栅）
+- 进行中：CERE-341 Chart Settings 七 tab（worktree agent）。合完即 PRD v2 复刻范围表全部落地（DOM widget 子票除外，待开票）。
 
 ### v1 → v2 删除/降级项
 

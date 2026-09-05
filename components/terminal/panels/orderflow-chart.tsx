@@ -35,12 +35,13 @@ import {
 } from '@/lib/historical-replay'
 import { PanelShell } from '../panel-shell'
 import { OrderflowSettingsDialog } from './orderflow-settings-dialog'
-import { OrderflowChartEngine, type ClusterSearchRule, type OfcOptions, type TelemetrySink } from '@katana/ofc'
+import { OrderflowChartEngine, type ChartType, type ClusterSearchRule, type OfcOptions, type TelemetrySink } from '@katana/ofc'
 import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import styles from './orderflow-chart.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 import {
+  CHART_TYPE_LABELS,
   CLUSTER_KINDS,
   CLUSTER_KIND_LABELS,
   clusterScalingOption,
@@ -141,6 +142,12 @@ export function OrderflowChartPanel({
   useEffect(() => {
     updateSettingsRef.current = updateSettings
   })
+  // CERE-342：kd-feed liquidity 帧在 Tick · Heatmap 下逐帧落一列（pushBookSnapshot），footprint 下仍按 bar 累积均值；
+  // 订阅 effect 不依赖 chartType（切换不重订阅），经 ref 读当前值
+  const chartTypeRef = useRef<ChartType>(settings.chartType)
+  useEffect(() => {
+    chartTypeRef.current = settings.chartType
+  }, [settings.chartType])
 
   // Phase 4.1 绘图：drawings 走 PanelInstance.config（config.drawings = serializeDrawings 的 JSON 串），
   // 随工作区持久化；activeTool 是当前激活的绘图工具（draw-mode）。
@@ -467,6 +474,16 @@ export function OrderflowChartPanel({
     })
   }, [settings.signalAbs, settings.signalImb, settings.signalDiv, settings.signalExh, settings.signalUa, settings.signalHvn, clusterSearchKey])
 
+  // Tick Heatmap 组（CERE-342）→ 引擎：主图类型 candle / footprint / tickHeatmap + 列宽 / 行高 / tick 聚合（切换保留数据、指标子面板与绘图）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      chartType: settings.chartType,
+      tickColumnWidth: settings.tickColumnWidth,
+      tickRowHeight: settings.tickRowHeight,
+      tickPriceGrouping: settings.tickPriceGrouping,
+    })
+  }, [settings.chartType, settings.tickColumnWidth, settings.tickRowHeight, settings.tickPriceGrouping])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current
@@ -491,6 +508,8 @@ export function OrderflowChartPanel({
     const unsubs: Array<() => void> = [subscribeFeedStatus((s) => setSeq(s.seq))]
 
     if (!realOrderflow && !replayActive) {
+      // CERE-342：Tick · Heatmap 的 snapshot 列不随 setBars 裁剪，品种 / tick 切换时手动清空（footprint 的按 bar 列仍由引擎按 alive 集裁）
+      if (chartTypeRef.current === 'tickHeatmap') engine.clearHeatmap()
       unsubs.push(
         subscribeLane(quote.symbol, 'footprint', (frame) => {
           const f = frame as FootprintFrame
@@ -500,7 +519,9 @@ export function OrderflowChartPanel({
         }),
         subscribeLane(quote.symbol, 'liquidity', (frame) => {
           const f = frame as LiquidityFrame
-          if (barTimeRef.current) engine.pushBookSample(f.book as OrderBook, barTimeRef.current)
+          // Tick · Heatmap：每帧簿快照一列（tick-by-tick）；footprint：按当前 bar 累积均值
+          if (chartTypeRef.current === 'tickHeatmap') engine.pushBookSnapshot(f.book as OrderBook)
+          else if (barTimeRef.current) engine.pushBookSample(f.book as OrderBook, barTimeRef.current)
         }),
         subscribeLane(quote.symbol, 'tape', (frame) => {
           const f = frame as TapeFrame
@@ -568,11 +589,12 @@ export function OrderflowChartPanel({
       bodyClassName={styles.body}
       toolbar={
         <>
-          {/* PRD footprint-panel.md §2.1：工具栏 Cluster Mode 按钮（快捷键 1-4 在引擎里处理，悬停画布时生效） */}
-          <div className={`drawing-toolbar no-drag ${styles.clusterBar}`} role="radiogroup" aria-label="Cluster 模式">
+          {/* PRD footprint-panel.md §2.1：工具栏 Cluster Mode 按钮（快捷键 1-4 在引擎里处理，悬停画布时生效）；
+              CERE-342 chart-type 菜单：七种 Footprint 簇 → 分隔线 → Candle / Tick · Heatmap，点簇按钮即回到 footprint */}
+          <div className={`drawing-toolbar no-drag ${styles.clusterBar}`} role="radiogroup" aria-label="Chart type">
             {CLUSTER_KINDS.map((kind) => {
               const meta = CLUSTER_KIND_LABELS[kind]
-              const active = settings.clusterKind === kind
+              const active = settings.chartType === 'footprint' && settings.clusterKind === kind
               return (
                 <button
                   key={kind}
@@ -581,12 +603,26 @@ export function OrderflowChartPanel({
                   aria-checked={active}
                   className={`drawing-toolbar-btn ${styles.clusterBtn}${active ? ' is-active' : ''}`}
                   title={`${meta.label} (${meta.key})`}
-                  onClick={() => updateSettings({ clusterKind: kind })}
+                  onClick={() => updateSettings({ chartType: 'footprint', clusterKind: kind })}
                 >
                   {meta.short}
                 </button>
               )
             })}
+            <span className="drawing-toolbar-divider" aria-hidden="true" />
+            {(['candle', 'tickHeatmap'] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                role="radio"
+                aria-checked={settings.chartType === type}
+                className={`drawing-toolbar-btn ${styles.clusterBtn}${settings.chartType === type ? ' is-active' : ''}`}
+                title={CHART_TYPE_LABELS[type].label}
+                onClick={() => updateSettings({ chartType: type })}
+              >
+                {CHART_TYPE_LABELS[type].short}
+              </button>
+            ))}
           </div>
           <div className={`drawing-toolbar no-drag ${styles.clusterBar}`} role="radiogroup" aria-label="Cell Shape">
             {(['basic', 'advanced'] as const).map((shape) => (
@@ -678,7 +714,7 @@ export function OrderflowChartPanel({
         </div>
       )}
       <div className={`${styles.hint} md-typescale-label-small`} aria-hidden="true">
-        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time · 点 STATISTIC 折叠统计行
+        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time · Tick·Heat 逐 snapshot 深度列 · 点 STATISTIC 折叠统计行
       </div>
     </PanelShell>
   )

@@ -50,6 +50,11 @@ engine.attach(canvas)
   (re-)derives the price tick from the data itself (see `deriveTick` below).
 - `pushBookSample(book: OrderBook, barTime: number)` — accumulate one orderbook snapshot into
   the heatmap column for `barTime`.
+- `pushBookSnapshot(book: OrderBook, time?: number)` — one heatmap column per call (tick-by-tick,
+  CERE-342): the data entry for the `chartType: 'tickHeatmap'` chart type, where every snapshot is
+  drawn as a `tickColumnWidth`-px column and the price axis is centred on the last price
+  (`tickRowHeight` / `tickPriceGrouping` = Smart-DOM style row height / tick aggregation, 0 = auto).
+  Snapshot columns are not pruned by `setBars`; call `clearHeatmap()` on symbol / tick switches.
 - `pushPrints(prints: PrintInput[], barTime: number)` — feed trade prints; only prints at or
   above `bubbleMinSize` are retained and rendered as bubbles.
 - `setLast(price: number)` / `setVwap(v: number)` — update the current-price / VWAP lines.
