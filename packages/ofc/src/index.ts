@@ -1,6 +1,8 @@
 // @katana/ofc public surface
 
 export { OrderflowChartEngine } from './engine'
+export { Canvas2DBackend } from './draw-backend'
+export type { DrawBackend, DrawGradient } from './draw-backend'
 export { GpuRasterCompositor } from './gpu-raster-compositor'
 export { GpuDeviceManager, getSharedGpuDeviceManager, NO_GPU_CAPABILITIES, inspectGpuCapabilities } from './gpu-runtime'
 export type { GpuCapabilities, GpuLease } from './gpu-runtime'

@@ -1,5 +1,6 @@
 // @katana/ofc paint —— 绘制小工具（从 engine.ts 的 /* 绘制小工具 */ 区块原样移出）
 
+import type { DrawBackend } from './draw-backend'
 import type { EngineTheme } from './types'
 
 export function heatColor(v: number): string {
@@ -22,21 +23,21 @@ export function withAlpha(hex: string, a: number): string {
   return `rgba(${r}, ${g}, ${b}, ${a})`
 }
 
-export function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+export function line(ctx: DrawBackend, x1: number, y1: number, x2: number, y2: number) {
   ctx.beginPath()
   ctx.moveTo(x1, y1)
   ctx.lineTo(x2, y2)
   ctx.stroke()
 }
 
-export function line2(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, style: string) {
+export function line2(ctx: DrawBackend, x1: number, y1: number, x2: number, y2: number, style: string) {
   const prev = ctx.strokeStyle
   ctx.strokeStyle = style
   line(ctx, x1, y1, x2, y2)
   ctx.strokeStyle = prev
 }
 
-export function pricePill(ctx: CanvasRenderingContext2D, plotW: number, y: number, text: string, fg: string, bg: string) {
+export function pricePill(ctx: DrawBackend, plotW: number, y: number, text: string, fg: string, bg: string) {
   ctx.font = '10px ui-monospace, monospace'
   const w = ctx.measureText(text).width + 10
   ctx.fillStyle = fg
@@ -47,7 +48,7 @@ export function pricePill(ctx: CanvasRenderingContext2D, plotW: number, y: numbe
   ctx.fillText(text, plotW + 5, y)
 }
 
-export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
+export function label(ctx: DrawBackend, text: string, x: number, y: number, color: string) {
   ctx.font = '9px ui-monospace, monospace'
   ctx.fillStyle = color
   ctx.textAlign = 'left'
@@ -55,7 +56,7 @@ export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y:
   ctx.fillText(text, x, y)
 }
 
-export function tooltip(ctx: CanvasRenderingContext2D, x: number, y: number, lines: string[], t: EngineTheme) {
+export function tooltip(ctx: DrawBackend, x: number, y: number, lines: string[], t: EngineTheme) {
   ctx.font = '10px ui-monospace, monospace'
   const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16
   const h = lines.length * 14 + 10

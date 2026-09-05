@@ -8,6 +8,7 @@
 // 调用方（engine.draw()）把当前可见窗口的 xForTime/yForPrice 闭包传进来，模型零像素。
 // 渲染层顺序：所有图形 clip 到绘图区（plot rect），十字光标由引擎画在绘图层之上。
 
+import type { DrawBackend } from './draw-backend'
 import type { EngineTheme } from './types'
 
 export type OfcDrawingType = 'marker' | 'trendline' | 'horizontal' | 'executionArrow'
@@ -144,7 +145,7 @@ function extendLine(
 }
 
 function drawTrendline(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   d: OfcDrawing,
   mappers: DrawingMappers,
   style: Required<Pick<DrawingStyle, 'color' | 'lineWidth'>>,
@@ -174,7 +175,7 @@ function drawTrendline(
 }
 
 function drawHorizontal(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   d: OfcDrawing,
   mappers: DrawingMappers,
   style: { color: string; lineWidth: number },
@@ -201,7 +202,7 @@ function drawHorizontal(
 }
 
 function drawMarker(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   d: OfcDrawing,
   mappers: DrawingMappers,
   style: { color: string; lineWidth: number; markerSize: number },
@@ -227,7 +228,7 @@ function drawMarker(
 }
 
 function drawExecutionArrow(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   d: OfcDrawing,
   mappers: DrawingMappers,
   style: { color: string; lineWidth: number; markerSize: number },
@@ -258,7 +259,7 @@ function drawExecutionArrow(
 }
 
 function drawOne(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   d: OfcDrawing,
   mappers: DrawingMappers,
   style: { color: string; lineWidth: number; markerSize: number },
@@ -288,7 +289,7 @@ function drawOne(
  * @param style 用户/选项覆盖的样式
  */
 export function renderDrawingLayer(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   drawings: readonly OfcDrawing[],
   mappers: DrawingMappers,
   theme: EngineTheme,
@@ -322,7 +323,7 @@ export function renderDrawingLayer(
 
 /** 渲染 draw-mode 下的锚点手柄（小方块），让用户看到哪些点可拖动。 */
 export function renderDrawingHandles(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   drawings: readonly OfcDrawing[],
   mappers: DrawingMappers,
   theme: EngineTheme,

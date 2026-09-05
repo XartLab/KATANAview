@@ -8,6 +8,7 @@
 // drawLargeTrades 只消费布局结果落笔。Flat 不调用 createRadialGradient，3D 每个气泡两次
 // （主体渐变 + 高光）——engine.render / golden 测试的记录型替身据此区分两种风格。
 
+import type { DrawBackend } from '../draw-backend'
 import { fmtNotional, withAlpha } from '../paint'
 import type { LargeTradeShape, LargeTradeStyle } from '../options'
 import type { BigPrint, EngineTheme } from '../types'
@@ -174,7 +175,7 @@ export function layoutLargeTrades(v: LargeTradesView, prints: readonly BigPrint[
 }
 
 /** 按 shape 走一条闭合路径（circle = arc；square/triangle = moveTo/lineTo/closePath；triangle 买朝上、卖朝下） */
-function tracePath(ctx: CanvasRenderingContext2D, b: LargeTradeBubble, shape: LargeTradeShape) {
+function tracePath(ctx: DrawBackend, b: LargeTradeBubble, shape: LargeTradeShape) {
   ctx.beginPath()
   if (shape === 'square') {
     const s = b.r * SQUARE_HALF_SIDE
@@ -202,7 +203,7 @@ function tracePath(ctx: CanvasRenderingContext2D, b: LargeTradeBubble, shape: La
  * 标签白色粗体等宽、居中；结束时把 lineWidth 复位为 1（后续 VWAP/现价线不设线宽）。返回本帧画出的气泡。
  */
 export function drawLargeTrades(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawBackend,
   v: LargeTradesView & { t: Pick<EngineTheme, 'fpText'> },
   prints: readonly BigPrint[],
   opts: LargeTradesOpts,

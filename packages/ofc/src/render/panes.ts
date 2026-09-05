@@ -2,6 +2,7 @@
 // 与主图共用 xAt，天然同步；分隔手柄可拖（拖动逻辑在 engine 指针事件里，这里只画）。
 
 import type { CvdPoint } from '../cvd'
+import type { DrawBackend } from '../draw-backend'
 import { fmtDelta, fmtQty, line, withAlpha } from '../paint'
 import type { Signal } from '../signals'
 import type { EngineTheme, FootprintBar } from '../types'
@@ -64,7 +65,7 @@ export type PaneParams = {
 }
 
 /** 子面板：分隔手柄 + 面板底 + 标签 + 内容 + 右轴刻度 */
-export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: PaneParams) {
+export function renderPane(ctx: DrawBackend, pane: OfcPane, P: PaneParams) {
   const { t, vis, startIdx, plotW, barW, xAt, hoverIdx } = P
   const { top, height } = pane
   // 分隔手柄（4px 可拖动）

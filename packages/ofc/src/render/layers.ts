@@ -2,6 +2,7 @@
 // VRPOC 侧栏、影线/蜡烛、VWAP/现价线、价格轴、时间轴。每个函数只依赖传入的 view，不读引擎私有状态。
 // 大单气泡自 CERE-346 起在 render/large-trades.ts（Large Trades：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale）。
 
+import type { DrawBackend } from '../draw-backend'
 import { fmt, label, line, line2, pricePill, withAlpha } from '../paint'
 import { niceSteps } from '../scale'
 import type { EngineTheme, FootprintBar } from '../types'
@@ -23,7 +24,7 @@ export type MainView = {
 }
 
 /** VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
-export function drawVolumeProfileSidebar(ctx: CanvasRenderingContext2D, v: MainView, vp: VolumeProfile, paneW: number) {
+export function drawVolumeProfileSidebar(ctx: DrawBackend, v: MainView, vp: VolumeProfile, paneW: number) {
   const { t, plotW, plotH, y } = v
   const { bins, pocPrice, maxVol } = vp
   let binPxH = v.rawCellH
@@ -51,7 +52,7 @@ export function drawVolumeProfileSidebar(ctx: CanvasRenderingContext2D, v: MainV
 }
 
 /** 影线（贯穿 high..low，画在 chip 之下）；candles LOD 时再画细实体框 */
-export function drawWicks(ctx: CanvasRenderingContext2D, v: MainView, candlesOnly: boolean) {
+export function drawWicks(ctx: DrawBackend, v: MainView, candlesOnly: boolean) {
   const { t, vis, y, xAt, barW } = v
   for (let i = 0; i < vis.length; i++) {
     const b = vis[i]
@@ -73,7 +74,7 @@ export function drawWicks(ctx: CanvasRenderingContext2D, v: MainView, candlesOnl
 }
 
 /** VWAP 虚线 + 现价虚线 + 价格 pill */
-export function drawVwapAndLast(ctx: CanvasRenderingContext2D, v: MainView, vwap: number, last: number) {
+export function drawVwapAndLast(ctx: DrawBackend, v: MainView, vwap: number, last: number) {
   const { t, lo, hi, plotW, y, tick } = v
   if (vwap > lo && vwap < hi) {
     ctx.strokeStyle = withAlpha(t.text, 0.7)
@@ -93,7 +94,7 @@ export function drawVwapAndLast(ctx: CanvasRenderingContext2D, v: MainView, vwap
 }
 
 /** 右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
-export function drawPriceAxis(ctx: CanvasRenderingContext2D, v: MainView, axisW: number, h: number, axisTop: number) {
+export function drawPriceAxis(ctx: DrawBackend, v: MainView, axisW: number, h: number, axisTop: number) {
   const { t, lo, hi, plotW, plotH, y, tick } = v
   ctx.fillStyle = t.bg
   ctx.fillRect(plotW, 0, axisW, h)
@@ -114,7 +115,7 @@ export function drawPriceAxis(ctx: CanvasRenderingContext2D, v: MainView, axisW:
 }
 
 /** 底部时间轴 */
-export function drawTimeAxis(ctx: CanvasRenderingContext2D, v: MainView, w: number, axisTop: number, axisH: number) {
+export function drawTimeAxis(ctx: DrawBackend, v: MainView, w: number, axisTop: number, axisH: number) {
   const { t, vis, xAt, barW } = v
   ctx.fillStyle = t.bg
   ctx.fillRect(0, axisTop, w, axisH)
@@ -133,7 +134,7 @@ export function drawTimeAxis(ctx: CanvasRenderingContext2D, v: MainView, w: numb
 }
 
 /** 十字光标时间标签（bar 时间，跨面板共享） */
-export function drawTimeTag(ctx: CanvasRenderingContext2D, t: EngineTheme, b: FootprintBar, x: number, plotW: number, axisTop: number, axisH: number) {
+export function drawTimeTag(ctx: DrawBackend, t: EngineTheme, b: FootprintBar, x: number, plotW: number, axisTop: number, axisH: number) {
   const d = new Date(b.time * 1000)
   const tl = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   ctx.font = '10px ui-monospace, monospace'

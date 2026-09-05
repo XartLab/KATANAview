@@ -15,6 +15,7 @@ import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
 import { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha, type HeatColumn } from './heatmap-ring-buffer'
 import { VgpuHeatmapRenderer, type VgpuHeatLevel, type VgpuHeatmapPalette } from './vgpu-heatmap-renderer'
+import { Canvas2DBackend, type DrawBackend } from './draw-backend'
 import { fmt, fmtDelta, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
@@ -145,7 +146,7 @@ export type EngineOptions = {
 
 export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
-  private ctx: CanvasRenderingContext2D | null = null
+  private backend: DrawBackend | null = null
   private footprintGpu: FootprintInstancedRenderer | null = null
   private raf = 0
   private dirty = false
@@ -400,7 +401,8 @@ export class OrderflowChartEngine {
   attach(canvas: HTMLCanvasElement) {
     if (this.attached) this.detach()
     this.canvas = canvas
-    this.ctx = canvas.getContext('2d')
+    const raw = canvas.getContext('2d')
+    this.backend = raw ? new Canvas2DBackend(raw) : null
     this.attached = true
     this.gpuTimeMs = null
     const gpuRenderer = new FootprintInstancedRenderer(this.onFootprintGpuTime)
@@ -475,7 +477,7 @@ export class OrderflowChartEngine {
     this.heatRasterCanvas = null
     this.heatRasterCtx = null
     this.canvas = null
-    this.ctx = null
+    this.backend = null
     this.telemetry.clear(this.rendererId)
   }
   /**
@@ -1186,7 +1188,7 @@ export class OrderflowChartEngine {
   }
 
   private loop = () => {
-    if (!this.attached || !this.canvas || !this.ctx) {
+    if (!this.attached || !this.canvas || !this.backend) {
       this.raf = 0
       return
     }
@@ -1317,7 +1319,7 @@ export class OrderflowChartEngine {
 
   private draw() {
     const canvas = this.canvas!
-    const ctx = this.ctx!
+    const ctx = this.backend!
     const dpr = window.devicePixelRatio || 1
     const w = canvas.clientWidth
     const h = canvas.clientHeight
@@ -1392,7 +1394,7 @@ export class OrderflowChartEngine {
   }
 
   /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 */
-  private drawFootprint(ctx: CanvasRenderingContext2D, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number) {
+  private drawFootprint(ctx: DrawBackend, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number) {
     const { vis, xAt, cellH, cellTop, snap, tick } = v
     const t = this.theme
     const pal = this.footprintPalette()
@@ -1492,7 +1494,7 @@ export class OrderflowChartEngine {
 
   /** 十字光标 + tooltip（sub-pane-sync.md：竖线贯穿主图与全部子面板；横线只在指针所在区域） */
   private drawCrosshair(
-    ctx: CanvasRenderingContext2D,
+    ctx: DrawBackend,
     L: OfcLayout,
     v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>,
     cvd: CvdPoint[],
@@ -1631,7 +1633,7 @@ export class OrderflowChartEngine {
    * 每 bar 模式（heatFixedGrid=false）slot=可见 bar 下标，与足迹格逐像素对齐；网格/深度模式
    * slot=距最新列下标，右对齐横跨绘图区。GPU 优先合成在 footprint 之下；失败/不可用回退 2D。
    */
-  private renderHeatLayer(ctx: CanvasRenderingContext2D, P: HeatLayerParams) {
+  private renderHeatLayer(ctx: DrawBackend, P: HeatLayerParams) {
     const buf = this.heatBuffer
     if (buf.size === 0) return
     const { dpr, vis, lo, hi, plotW, plotH } = P
@@ -1789,7 +1791,7 @@ export class OrderflowChartEngine {
 
   /** 挂单墙标记：accent 色横线段 + 尺寸标签，锚定到墙所在 bar（找不到贴右缘）。
    *  由 draw() 在热力层之后、足迹格之前调用（热力之上、足迹之下）。 */
-  private drawWalls(ctx: CanvasRenderingContext2D, P: HeatLayerParams) {
+  private drawWalls(ctx: DrawBackend, P: HeatLayerParams) {
     const { vis, plotW, plotH } = P
     const t = P.t
     const visTimes = new Map<number, number>()
@@ -2001,7 +2003,7 @@ export class OrderflowChartEngine {
 
   /** draw() 的绘图层 seam：footprint 之上、十字光标之下；含 draft 预览与 draw-mode 手柄。 */
   private renderDrawingsLayer(
-    ctx: CanvasRenderingContext2D,
+    ctx: DrawBackend,
     v: { vis: FootprintBar[]; lo: number; hi: number; plotW: number; plotH: number; xAt: (i: number) => number; y: (price: number) => number; barW: number },
   ) {
     if (!this.drawings.length && !this.draft) return
