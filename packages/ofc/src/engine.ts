@@ -16,6 +16,8 @@ import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footp
 import { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha, type HeatColumn } from './heatmap-ring-buffer'
 import { VgpuHeatmapRenderer, type VgpuHeatLevel, type VgpuHeatmapPalette } from './vgpu-heatmap-renderer'
 import { Canvas2DBackend, type DrawBackend } from './draw-backend'
+import { flushDrawBackend, isGpuBackend, tryCreateGpuBackend, type GpuBackend } from './gpu-backend'
+import { getSharedGpuDeviceManager, type GpuLease } from './gpu-runtime'
 import { fmt, fmtDelta, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
@@ -147,6 +149,9 @@ export type EngineOptions = {
 export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
   private backend: DrawBackend | null = null
+  private drawGpu: GpuBackend | null = null
+  private drawGpuLease: GpuLease | null = null
+  private drawGpuGen = 0
   private footprintGpu: FootprintInstancedRenderer | null = null
   private raf = 0
   private dirty = false
@@ -402,9 +407,14 @@ export class OrderflowChartEngine {
     if (this.attached) this.detach()
     this.canvas = canvas
     const raw = canvas.getContext('2d')
-    this.backend = raw ? new Canvas2DBackend(raw) : null
+    const fallback = raw ? new Canvas2DBackend(raw) : null
+    this.backend = fallback
     this.attached = true
     this.gpuTimeMs = null
+    if (fallback && typeof navigator !== 'undefined' && 'gpu' in navigator) {
+      const gen = ++this.drawGpuGen
+      void this.tryAttachDrawGpu(canvas, fallback, gen)
+    }
     const gpuRenderer = new FootprintInstancedRenderer(this.onFootprintGpuTime)
     this.footprintGpu = gpuRenderer
     void gpuRenderer.attach().then((enabled) => {
@@ -455,6 +465,7 @@ export class OrderflowChartEngine {
   detach() {
     if (!this.attached && !this.canvas) return
     this.attached = false
+    this.releaseDrawGpu()
     const c = this.canvas
     if (c) {
       c.removeEventListener('wheel', this.onWheel)
@@ -479,6 +490,35 @@ export class OrderflowChartEngine {
     this.canvas = null
     this.backend = null
     this.telemetry.clear(this.rendererId)
+  }
+
+  /** WebGPU/vgpu 可用则把 DrawBackend 换成 GpuBackend；失败保持 Canvas2D。 */
+  private async tryAttachDrawGpu(canvas: HTMLCanvasElement, fallback: Canvas2DBackend, gen: number) {
+    const lease = await getSharedGpuDeviceManager().acquire()
+    if (!lease) return
+    if (this.drawGpuGen !== gen || !this.attached || this.canvas !== canvas || this.backend !== fallback) {
+      lease.release()
+      return
+    }
+    const width = Math.max(1, canvas.width || canvas.clientWidth || 1)
+    const height = Math.max(1, canvas.height || canvas.clientHeight || 1)
+    const gpuBackend = tryCreateGpuBackend(lease.gpu, fallback, [width, height])
+    if (!gpuBackend) {
+      lease.release()
+      return
+    }
+    this.drawGpu = gpuBackend
+    this.drawGpuLease = lease
+    this.backend = gpuBackend
+    this.invalidate()
+  }
+
+  private releaseDrawGpu() {
+    this.drawGpuGen += 1
+    this.drawGpu?.dispose()
+    this.drawGpu = null
+    this.drawGpuLease?.release()
+    this.drawGpuLease = null
   }
   /**
    * Renderer Doctrine（issue #10 P0.5 §8）统一调试接口：resize/setData/appendData/draw/clear/
@@ -1328,69 +1368,74 @@ export class OrderflowChartEngine {
       canvas.width = w * dpr
       canvas.height = h * dpr
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const t = this.theme
-    // 先 clearRect 再铺底色：宿主主题的 --term-chart-bg 可能是 transparent（fillRect 透明色是 no-op），
-    // 不清屏的话上一帧（例如 fixture lane 切到实时源之前画的几十根 bar）会永久残留在画布上。
-    ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = t.bg
-    ctx.fillRect(0, 0, w, h)
-    // objectCount：粗略计数本帧将绘制的主要对象数（bar + 保留气泡），
-    // 供 DebugPanel 展示"是否累积泄漏"的真实数字（不是 bars.length 的估算，是实际画的量级）。
-    this.objectCount = this.bars.length + this.prints.length
+    if (isGpuBackend(ctx)) ctx.resize(canvas.width, canvas.height)
+    try {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const t = this.theme
+      // 先 clearRect 再铺底色：宿主主题的 --term-chart-bg 可能是 transparent（fillRect 透明色是 no-op），
+      // 不清屏的话上一帧（例如 fixture lane 切到实时源之前画的几十根 bar）会永久残留在画布上。
+      ctx.clearRect(0, 0, w, h)
+      ctx.fillStyle = t.bg
+      ctx.fillRect(0, 0, w, h)
+      // objectCount：粗略计数本帧将绘制的主要对象数（bar + 保留气泡），
+      // 供 DebugPanel 展示"是否累积泄漏"的真实数字（不是 bars.length 的估算，是实际画的量级）。
+      this.objectCount = this.bars.length + this.prints.length
 
-    const L = this.layoutOf(w, h)
-    this.lastLayout = L
-    if (!this.bars.length) {
-      ctx.fillStyle = t.text
-      ctx.font = '12px ui-monospace, monospace'
-      ctx.fillText(this.opts.emptyText, 12, 24)
-      return
+      const L = this.layoutOf(w, h)
+      this.lastLayout = L
+      if (!this.bars.length) {
+        ctx.fillStyle = t.text
+        ctx.font = '12px ui-monospace, monospace'
+        ctx.fillText(this.opts.emptyText, 12, 24)
+        return
+      }
+      if (L.plotW < 40 || L.mainH < 40) return
+      const v = this.computeMainView(L)
+      if (!v) return
+      const { vis, lo, hi, plotW, plotH, xAt, y, startIdx } = v
+
+      const cvd = this.cvdSeries()
+      const { signals } = this.signalsOf(cvd)
+      const hoverIdx =
+        this.hover && this.hover.x < plotW ? Math.floor(vis.length - (plotW - this.hover.x) / this.barW) : -1
+      const visSignals: Array<{ s: Signal; i: number }> = []
+      for (const s of signals) {
+        if (s.kind === 'IMB' && !this.showImbalance) continue
+        const i = s.barIdx - startIdx
+        const iEnd = (s.endBarIdx ?? s.barIdx) - startIdx
+        if (iEnd < 0 || i >= vis.length) continue
+        visSignals.push({ s, i })
+      }
+
+      /* 1) 热力背景（Phase 1.4）——ring 列 → 固定 60 行网格，自适应强度归一化 + 色系 + 列衰减。
+            每 bar 模式的热力价格范围钳制到 [low, high]±1.5 tick：挂单簿本身覆盖 mid±30 档，
+            不钳制时进行中 bar 会画出满高热力柱（「实时 bar 不满高」不变式）。
+            GPU 优先（独立 surface，合成在 footprint 格之下）；失败/不可用回退 Canvas2D。 */
+      if (this.showHeatmap) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+      // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
+      if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+      /* 1.5) VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
+      if (this.showVolumeProfile && this.vp && this.vp.bins.length) drawVolumeProfileSidebar(ctx, v, this.vp, this.volumeProfileWidth)
+      /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
+      this.drawFootprint(ctx, v, w, h, dpr)
+      /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
+      drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
+      /* 5) VWAP / 现价线 */
+      drawVwapAndLast(ctx, v, this.vwap, this.last)
+      /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
+      drawPriceAxis(ctx, v, L.axisW, h, L.axisTop)
+      /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步 */
+      const paneP: PaneParams = { t, vis, startIdx, plotW, axisW: L.axisW, w, barW: this.barW, xAt, hoverIdx, cvd, signals: visSignals, yMain: y, dragDivider: this.dragDivider }
+      for (const pane of L.panes) renderPane(ctx, pane, paneP)
+      /* 6.4) 底部时间轴 */
+      drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
+      /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
+      this.renderDrawingsLayer(ctx, { vis, lo, hi, plotW, plotH, xAt, y, barW: this.barW })
+      /* 7) 十字光标 + tooltip */
+      this.drawCrosshair(ctx, L, v, cvd, visSignals)
+    } finally {
+      flushDrawBackend(ctx)
     }
-    if (L.plotW < 40 || L.mainH < 40) return
-    const v = this.computeMainView(L)
-    if (!v) return
-    const { vis, lo, hi, plotW, plotH, xAt, y, startIdx } = v
-
-    const cvd = this.cvdSeries()
-    const { signals } = this.signalsOf(cvd)
-    const hoverIdx =
-      this.hover && this.hover.x < plotW ? Math.floor(vis.length - (plotW - this.hover.x) / this.barW) : -1
-    const visSignals: Array<{ s: Signal; i: number }> = []
-    for (const s of signals) {
-      if (s.kind === 'IMB' && !this.showImbalance) continue
-      const i = s.barIdx - startIdx
-      const iEnd = (s.endBarIdx ?? s.barIdx) - startIdx
-      if (iEnd < 0 || i >= vis.length) continue
-      visSignals.push({ s, i })
-    }
-
-    /* 1) 热力背景（Phase 1.4）——ring 列 → 固定 60 行网格，自适应强度归一化 + 色系 + 列衰减。
-          每 bar 模式的热力价格范围钳制到 [low, high]±1.5 tick：挂单簿本身覆盖 mid±30 档，
-          不钳制时进行中 bar 会画出满高热力柱（「实时 bar 不满高」不变式）。
-          GPU 优先（独立 surface，合成在 footprint 格之下）；失败/不可用回退 Canvas2D。 */
-    if (this.showHeatmap) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
-    if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    /* 1.5) VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
-    if (this.showVolumeProfile && this.vp && this.vp.bins.length) drawVolumeProfileSidebar(ctx, v, this.vp, this.volumeProfileWidth)
-    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
-    this.drawFootprint(ctx, v, w, h, dpr)
-    /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
-    drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
-    /* 5) VWAP / 现价线 */
-    drawVwapAndLast(ctx, v, this.vwap, this.last)
-    /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
-    drawPriceAxis(ctx, v, L.axisW, h, L.axisTop)
-    /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步 */
-    const paneP: PaneParams = { t, vis, startIdx, plotW, axisW: L.axisW, w, barW: this.barW, xAt, hoverIdx, cvd, signals: visSignals, yMain: y, dragDivider: this.dragDivider }
-    for (const pane of L.panes) renderPane(ctx, pane, paneP)
-    /* 6.4) 底部时间轴 */
-    drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
-    /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
-    this.renderDrawingsLayer(ctx, { vis, lo, hi, plotW, plotH, xAt, y, barW: this.barW })
-    /* 7) 十字光标 + tooltip */
-    this.drawCrosshair(ctx, L, v, cvd, visSignals)
   }
 
   /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 */

@@ -1,11 +1,10 @@
-// draw-backend.ts —— 引擎实际用到的 2D 绘制表面（CERE-352）。
+// draw-backend.ts —— 引擎实际用到的 2D 绘制表面（CERE-352 / CERE-353）。
 //
 // 只收录 engine.draw() / render/* / paint / drawings 的真实调用：rect / stroke / path /
-// text / blit / state，外加 Large Trades 3D 的 createRadialGradient。不发明 GPU 方法
-// （GpuBackend 是 CERE-353）。
+// text / blit / state，外加 Large Trades 3D 的 createRadialGradient。
 //
-// Canvas2DBackend 薄转发到 CanvasRenderingContext2D：粘性状态与调用顺序与今天一致，
-// 生产路径仍是 Canvas2D。layoutFootprintBar 已经吐 { fills, outlines, texts }，本层只落笔。
+// Canvas2DBackend 薄转发到 CanvasRenderingContext2D。GpuBackend（gpu-backend.ts）在
+// WebGPU/vgpu 可用时吸收 fillRect/strokeRect/折线，其余 op 仍走本类，避免文字空白。
 
 /** 径向渐变：Large Trades 3D 只调用 addColorStop */
 export type DrawGradient = {
