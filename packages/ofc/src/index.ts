@@ -20,6 +20,10 @@ export {
 } from './imbalance'
 export { buildVolumeProfile, type VolumeBin, type VolumeProfile } from './volume-profile'
 export { computeCvd, type CvdPoint } from './cvd'
+export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
+export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
+export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
+export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 export {
   computeSignals,
   computeAtr,

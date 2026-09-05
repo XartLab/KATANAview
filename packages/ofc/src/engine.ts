@@ -11,11 +11,14 @@ import { computeCvd, type CvdPoint } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
 import { FOOTPRINT_PALETTES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
-import { deriveTick, niceSteps } from './scale'
+import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
 import { HeatmapRingBuffer, IntensityScaler, addLevel, intensityToAlpha, type HeatColumn } from './heatmap-ring-buffer'
 import { VgpuHeatmapRenderer, type VgpuHeatLevel, type VgpuHeatmapPalette } from './vgpu-heatmap-renderer'
-import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, fmtSigned, label, line, line2, pricePill, tooltip, withAlpha } from './paint'
+import { fmt, fmtDelta, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
+import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
+import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
+import { drawBubbles, drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import {
   clampPan,
   pixelDeltaToBars,
@@ -53,34 +56,6 @@ type HeatLayerParams = {
   plotH: number
   xAt: (i: number) => number
 }
-
-/** 子面板种类（RENDERING-SPEC §5） */
-type PaneKind = 'delta' | 'cvd' | 'volume'
-type OfcPane = { kind: PaneKind; dividerTop: number; top: number; height: number }
-type OfcLayout = { w: number; h: number; plotW: number; mainH: number; panes: OfcPane[]; axisTop: number; axisW: number; axisH: number }
-type PaneParams = {
-  t: EngineTheme
-  vis: FootprintBar[]
-  startIdx: number
-  plotW: number
-  axisW: number
-  w: number
-  barW: number
-  xAt: (i: number) => number
-  hoverIdx: number
-  cvd: CvdPoint[]
-  signals: Array<{ s: Signal; i: number }>
-  yMain: (price: number) => number
-}
-/** Footprint 字号（PRD v2 §5：XS 9 / S 10 / Default 11 / L 12.5 / XL 14） */
-const FOOTPRINT_FONT_PX: Record<FootprintFontSize, number> = { xs: 9, s: 10, default: 11, l: 12.5, xl: 14 }
-
-/** 子面板分隔手柄高度（RENDERING-SPEC §5：4px 可拖动） */
-const PANE_DIVIDER_H = 4
-/** 子面板最小高度（拖动下限） */
-const PANE_MIN_H = 40
-/** 子面板合计最多占（画布高 − 时间轴）的比例：主图永远是主角 */
-const PANE_MAX_RATIO = 0.45
 
 /** Naked POC 状态机单条结果：filledAt = 首个覆盖 POC 价格的后续 bar 时间（秒） */
 type NPocEntry = { status: NPocStatus; filledAt?: number }
@@ -1177,32 +1152,13 @@ export class OrderflowChartEngine {
 
   /* ---------- 布局（RENDERING-SPEC §5：主图 flex:1 + Delta / CVD / Volume 子面板 + 4px 分隔手柄 + 底部时间轴） ---------- */
 
-  /** 按画布尺寸算出主图/子面板/轴的像素布局。子面板总高封顶 60%，超出按比例压缩，主图永远拿到 ≥40%。 */
+  /** 主图/子面板/轴的像素布局（render/panes.ts#layoutPanes）；子面板开关与高度来自实例状态 */
   private layoutOf(w: number, h: number): OfcLayout {
-    const axisW = this.opts.axisWidth
-    const axisH = this.opts.axisHeight
-    const plotW = w - axisW
-    const avail = h - axisH
-    const defs: Array<{ kind: PaneKind; height: number }> = []
-    if (this.showDeltaPane) defs.push({ kind: 'delta', height: this.paneHeights.delta })
-    if (this.showCvdPane) defs.push({ kind: 'cvd', height: this.paneHeights.cvd })
-    if (this.showVolumePane) defs.push({ kind: 'volume', height: this.paneHeights.volume })
-    const dividers = defs.length * PANE_DIVIDER_H
-    let sub = defs.reduce((s, d) => s + d.height, 0)
-    const maxSub = Math.max(0, avail * PANE_MAX_RATIO - dividers)
-    if (sub > maxSub && sub > 0) {
-      const k = maxSub / sub
-      for (const d of defs) d.height = Math.max(PANE_MIN_H, Math.floor(d.height * k))
-      sub = defs.reduce((s, d) => s + d.height, 0)
-    }
-    const mainH = avail - sub - dividers
-    const panes: OfcPane[] = []
-    let top = mainH
-    for (const d of defs) {
-      panes.push({ kind: d.kind, dividerTop: top, top: top + PANE_DIVIDER_H, height: d.height })
-      top += PANE_DIVIDER_H + d.height
-    }
-    return { w, h, plotW, mainH, panes, axisTop: avail, axisW, axisH }
+    const enabled: Array<{ kind: PaneKind; height: number }> = []
+    if (this.showDeltaPane) enabled.push({ kind: 'delta', height: this.paneHeights.delta })
+    if (this.showCvdPane) enabled.push({ kind: 'cvd', height: this.paneHeights.cvd })
+    if (this.showVolumePane) enabled.push({ kind: 'volume', height: this.paneHeights.volume })
+    return layoutPanes(w, h, this.opts.axisWidth, this.opts.axisHeight, enabled)
   }
 
   /** 当前 bars 的 CVD 序列（PRD cvd-indicator.md），按 bars 身份 + reliableMin 缓存 */
@@ -1252,42 +1208,11 @@ export class OrderflowChartEngine {
     return data
   }
 
-  private draw() {
-    const canvas = this.canvas!
-    const ctx = this.ctx!
-    const dpr = window.devicePixelRatio || 1
-    const w = canvas.clientWidth
-    const h = canvas.clientHeight
-    if (w < 40 || h < 40) return
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr
-      canvas.height = h * dpr
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const t = this.theme
-    // 先 clearRect 再铺底色：宿主主题的 --term-chart-bg 可能是 transparent（fillRect 透明色是 no-op），
-    // 不清屏的话上一帧（例如 fixture lane 切到实时源之前画的几十根 bar）会永久残留在画布上。
-    ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = t.bg
-    ctx.fillRect(0, 0, w, h)
-    // objectCount：粗略计数本帧将绘制的主要对象数（bar + 保留气泡），
-    // 供 DebugPanel 展示"是否累积泄漏"的真实数字（不是 bars.length 的估算，是实际画的量级）。
-    this.objectCount = this.bars.length + this.prints.length
-
-    const L = this.layoutOf(w, h)
-    this.lastLayout = L
-    const AXIS_W = L.axisW
+  /** 每帧的主图像素视图：可见窗口、价格范围、聚合倍数、y/x 映射 */
+  private computeMainView(L: OfcLayout): (MainView & { startIdx: number; grouping: number; cellH: number; cellTop: (p: number) => number; snap: (p: number) => number }) | null {
     const plotW = L.plotW
     const plotH = L.mainH
     const bars = this.bars
-    if (!bars.length) {
-      ctx.fillStyle = t.text
-      ctx.font = '12px ui-monospace, monospace'
-      ctx.fillText(this.opts.emptyText, 12, 24)
-      return
-    }
-    if (plotW < 40 || plotH < 40) return
-
     // 可见窗口（右对齐 + 平移偏移）
     const visCount = Math.min(bars.length, Math.ceil(plotW / this.barW))
     const endIdx = bars.length - this.offset
@@ -1307,7 +1232,7 @@ export class OrderflowChartEngine {
       lo = Math.min(lo, this.last)
       hi = Math.max(hi, this.last)
     }
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null
     const pad = (hi - lo) * 0.04 || this.tick * 4
     lo -= pad
     hi += pad
@@ -1333,6 +1258,44 @@ export class OrderflowChartEngine {
     /** 原始价 → 所在聚合桶的桶价（grouping=1 恒等） */
     const snap = (p: number) =>
       grouping > 1 ? Math.floor(Math.round(p / this.tick) / grouping) * grouping * this.tick : p
+    return { t: this.theme, vis, lo, hi, plotW, plotH, barW: this.barW, tick: this.tick, rawCellH, y, xAt, startIdx, grouping, cellH, cellTop, snap }
+  }
+
+  private draw() {
+    const canvas = this.canvas!
+    const ctx = this.ctx!
+    const dpr = window.devicePixelRatio || 1
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    if (w < 40 || h < 40) return
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr
+      canvas.height = h * dpr
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const t = this.theme
+    // 先 clearRect 再铺底色：宿主主题的 --term-chart-bg 可能是 transparent（fillRect 透明色是 no-op），
+    // 不清屏的话上一帧（例如 fixture lane 切到实时源之前画的几十根 bar）会永久残留在画布上。
+    ctx.clearRect(0, 0, w, h)
+    ctx.fillStyle = t.bg
+    ctx.fillRect(0, 0, w, h)
+    // objectCount：粗略计数本帧将绘制的主要对象数（bar + 保留气泡），
+    // 供 DebugPanel 展示"是否累积泄漏"的真实数字（不是 bars.length 的估算，是实际画的量级）。
+    this.objectCount = this.bars.length + this.prints.length
+
+    const L = this.layoutOf(w, h)
+    this.lastLayout = L
+    if (!this.bars.length) {
+      ctx.fillStyle = t.text
+      ctx.font = '12px ui-monospace, monospace'
+      ctx.fillText(this.opts.emptyText, 12, 24)
+      return
+    }
+    if (L.plotW < 40 || L.mainH < 40) return
+    const v = this.computeMainView(L)
+    if (!v) return
+    const { vis, lo, hi, plotW, plotH, xAt, y, startIdx } = v
+
     const cvd = this.cvdSeries()
     const { signals } = this.signalsOf(cvd)
     const hoverIdx =
@@ -1353,67 +1316,38 @@ export class OrderflowChartEngine {
     if (this.showHeatmap) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
     if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+    /* 1.5) VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
+    if (this.showVolumeProfile && this.vp && this.vp.bins.length) drawVolumeProfileSidebar(ctx, v, this.vp, this.volumeProfileWidth)
+    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
+    this.drawFootprint(ctx, v, w, h, dpr)
+    /* 4) 大单气泡 */
+    drawBubbles(ctx, v, this.prints, this.bubblesPerBar, this.bubbleMinSize)
+    /* 5) VWAP / 现价线 */
+    drawVwapAndLast(ctx, v, this.vwap, this.last)
+    /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
+    drawPriceAxis(ctx, v, L.axisW, h, L.axisTop)
+    /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步 */
+    const paneP: PaneParams = { t, vis, startIdx, plotW, axisW: L.axisW, w, barW: this.barW, xAt, hoverIdx, cvd, signals: visSignals, yMain: y, dragDivider: this.dragDivider }
+    for (const pane of L.panes) renderPane(ctx, pane, paneP)
+    /* 6.4) 底部时间轴 */
+    drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
+    /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
+    this.renderDrawingsLayer(ctx, { vis, lo, hi, plotW, plotH, xAt, y, barW: this.barW })
+    /* 7) 十字光标 + tooltip */
+    this.drawCrosshair(ctx, L, v, cvd, visSignals)
+  }
 
-    /* 1.5) VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度：右缘叠加不再盖住最新几根 bar 的数字。
-          profile 在 setBars 时缓存，此处只做可见价格范围内的渲染；量柱宽 ∝ 桶量/最大桶量，
-          POC 用 poc 色、价值区内用主升色、其余淡色。 */
-    if (this.showVolumeProfile && this.vp && this.vp.bins.length) {
-      const { bins, pocPrice, maxVol } = this.vp
-      const paneW = this.volumeProfileWidth
-      let binPxH = rawCellH
-      if (bins.length >= 2) {
-        const y0 = y(bins[0].price)
-        const y1 = y(bins[1].price)
-        if (Number.isFinite(y0) && Number.isFinite(y1)) binPxH = Math.max(1, Math.abs(y1 - y0))
-      }
-      for (const bin of bins) {
-        const cy = y(bin.price)
-        if (!Number.isFinite(cy) || cy < -binPxH || cy > plotH + binPxH) continue
-        const bw = Math.round((bin.volume / maxVol) * paneW)
-        if (bw < 1) continue
-        ctx.fillStyle = bin.isPoc ? withAlpha(t.poc, 0.35) : bin.isVa ? withAlpha(t.up, 0.16) : withAlpha(t.text, 0.08)
-        ctx.fillRect(plotW - bw, cy - binPxH / 2, bw, Math.max(1, binPxH - 1))
-      }
-      const pocY = y(pocPrice)
-      if (Number.isFinite(pocY)) {
-        ctx.strokeStyle = withAlpha(t.poc, 0.45)
-        ctx.lineWidth = 1
-        ctx.setLineDash([4, 4])
-        line(ctx, 0, pocY, plotW, pocY)
-        ctx.setLineDash([])
-      }
-    }
-
-    /* 2) Footprint（PRD v2 footprint-panel.md §1–§5、§7；RENDERING-SPEC §3–§4）—— 复刻 TapeDelta 的"一根 bar"
-          一根 bar = 影线（贯穿 high..low，画在 chip 之下）+ 居中的紧凑 chip 列 +（Advanced）实体外框 + footer `V:` / `D:`。
-          bar 之间留白（≥ 25% barW），不画格线，不撑满 bar 宽。
-          Cell Shape：basic = 等宽 chip、底色 alpha 随量（0.18 + 0.72 × 归一）；advanced = chip 宽随量、三档色 base / hi / POC。
-          LOD：barW ≥ 64 且行高 ≥ 字高 + 2 → labels（数字 + footer）；barW ≥ 24 → blocks（只画 chip）；否则只画蜡烛。
-          模式：bidAsk（中轴 spine，卖向左 / 买向右）、delta（单向条 + 带符号数）、volume（Mono 中性色 / Delta-tinted）。 */
+  /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 */
+  private drawFootprint(ctx: CanvasRenderingContext2D, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number) {
+    const { vis, xAt, cellH, cellTop, snap, tick } = v
+    const t = this.theme
     const pal = this.footprintPalette()
-    const intensity = this.colorIntensity / 100
     const fontPx = FOOTPRINT_FONT_PX[this.fontSizeKey]
-    const fpFamily = '"JetBrains Mono", ui-monospace, monospace'
     const rowPx = Math.max(1, cellH - 1) // 行高（chip 高），行间留 1px
-    const lod: 'labels' | 'blocks' | 'candles' =
-      this.barW < this.opts.lodBlocksMinBarWidth
-        ? 'candles'
-        : this.barW < this.opts.lodLabelsMinBarWidth || rowPx < fontPx + 2
-          ? 'blocks'
-          : 'labels'
+    const lod = lodOf(this.barW, rowPx, fontPx, this.opts.lodLabelsMinBarWidth, this.opts.lodBlocksMinBarWidth)
     const gap = Math.max(6, this.barW * 0.25)
     const chipW = Math.max(4, Math.min(this.barW - gap, this.opts.chipMaxWidth))
     const chipMin = Math.min(this.opts.chipMinWidth, chipW)
-    const shape = this.cellShape
-    const mode = this.clusterKind
-    const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
-    const clampA = (a: number) => Math.min(1, Math.max(0.12, a))
-    /** basic：底色 alpha 随量 */
-    const basicAlpha = (norm: number) => clampA((0.18 + 0.72 * clamp01(norm)) * intensity)
-    /** advanced：三档 base 0.55 / hi 0.8（≥ 70% 分位）/ POC 0.55 + 金色描边 */
-    const tierAlpha = (norm: number, isPoc: boolean) => clampA((isPoc ? 0.55 : norm >= 0.7 ? 0.8 : 0.55) * intensity)
-    const unitOf = (qty: number, price: number) => (this.volumeUnit === 'usd' ? qty * price : qty)
-    const fmtUnit = (v: number) => (this.volumeUnit === 'usd' ? fmtNotional(v) : fmtCoin(v))
     const npocMap = this.showNakedPoc ? this.npocStatusMap() : null
     const gpu = this.footprintGpu
     const gpuAttempted = gpu?.isReady === true
@@ -1425,184 +1359,40 @@ export class OrderflowChartEngine {
         if (total > globalMaxTotal) globalMaxTotal = total
       }
     }
-
-    type Row = {
-      price: number
-      y: number
-      h: number
-      bid: number
-      ask: number
-      total: number
-      delta: number
-      nb: number
-      na: number
-      nt: number
-      nd: number
-      isPoc: boolean
-      npoc: NPocEntry | undefined
-    }
-    type Fill = { x: number; y: number; w: number; h: number; side: 0 | 1 | 2; alpha: number; activity: number; phase: number }
-    type Outline = { x: number; y: number; w: number; h: number; color: string; width: number }
-    type Text = { x: number; y: number; s: string; align: CanvasTextAlign; color: string; font: string }
-    const fills: Fill[] = []
-    const outlines: Outline[] = []
-    const texts: Text[] = []
+    const fills: FpFill[] = []
+    const outlines: FpOutline[] = []
+    const texts: FpText[] = []
 
     // ① 影线 + （candles LOD）细蜡烛：所有 bar 先画，压在 chip 之下
-    for (let i = 0; i < vis.length; i++) {
-      const b = vis[i]
-      const cx = Math.round(xAt(i) + this.barW / 2) + 0.5
-      const col = b.close >= b.open ? t.up : t.down
-      ctx.strokeStyle = withAlpha(col, 0.9)
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.moveTo(cx, y(b.high))
-      ctx.lineTo(cx, y(b.low))
-      ctx.stroke()
-      if (lod === 'candles') {
-        const bw = Math.max(2, Math.round(this.barW * 0.6))
-        const top = y(Math.max(b.open, b.close))
-        const bot = y(Math.min(b.open, b.close))
-        ctx.strokeRect(cx - bw / 2, Math.round(top) + 0.5, bw, Math.max(1, Math.round(bot - top)))
-      }
-    }
-
+    drawWicks(ctx, v, lod === 'candles')
     if (lod !== 'candles') {
+      const opts: FootprintLayoutOpts = {
+        shape: this.cellShape,
+        mode: this.clusterKind,
+        lod,
+        palette: pal,
+        intensity: this.colorIntensity / 100,
+        fontPx,
+        fontFamily: FOOTPRINT_FONT_FAMILY,
+        volumeUnit: this.volumeUnit,
+        volumeColoring: this.volumeColoring,
+        showFooter: this.showFooter,
+        showNakedPoc: this.showNakedPoc,
+        globalMaxTotal,
+        colors: { pocMarker: t.pocMarker, nakedPoc: t.nakedPoc, fpText: t.fpText, labelText: t.labelText, up: t.up, down: t.down },
+        withAlpha,
+      }
       for (let i = 0; i < vis.length; i++) {
         const b = vis[i]
         const view = this.footprintViewOf(b)
-        const x = xAt(i)
-        const cx = x + this.barW / 2
-        const chipX = cx - chipW / 2
-        const npoc = npocMap?.get(b.time)
-
-        let barMaxTotal = 0
-        let barMaxSide = 0
-        let barMaxAbsDelta = 0
-        for (const lv of view.levels) {
-          const total = lv.askVolume + lv.bidVolume
-          if (total > barMaxTotal) barMaxTotal = total
-          const side = lv.bidVolume > lv.askVolume ? lv.bidVolume : lv.askVolume
-          if (side > barMaxSide) barMaxSide = side
-          const ad = Math.abs(lv.askVolume - lv.bidVolume)
-          if (ad > barMaxAbsDelta) barMaxAbsDelta = ad
-        }
-        const rows: Row[] = []
-        let lowestBottom = -Infinity
-        for (const lv of view.levels) {
-          const total = lv.bidVolume + lv.askVolume
-          if (!total) continue
-          const yy = cellTop(lv.price)
-          const r: Row = {
-            price: lv.price,
-            y: yy,
-            h: rowPx,
-            bid: lv.bidVolume,
-            ask: lv.askVolume,
-            total,
-            delta: lv.askVolume - lv.bidVolume,
-            nb: barMaxSide > 0 ? lv.bidVolume / barMaxSide : 0,
-            na: barMaxSide > 0 ? lv.askVolume / barMaxSide : 0,
-            nt: barMaxTotal > 0 ? total / barMaxTotal : 0,
-            nd: barMaxAbsDelta > 0 ? Math.abs(lv.askVolume - lv.bidVolume) / barMaxAbsDelta : 0,
-            isPoc: lv.price === view.pocPrice,
-            npoc,
-          }
-          rows.push(r)
-          if (yy + rowPx > lowestBottom) lowestBottom = yy + rowPx
-        }
-        if (!rows.length) continue
-
-        const activity = globalMaxTotal > 0 ? Math.min(1, barMaxTotal / globalMaxTotal) : 0
-        const sideOf = (d: number): 0 | 1 | 2 => (d > 0 ? 1 : d < 0 ? 0 : 2)
-        for (const r of rows) {
-          const phase = ((Math.abs(r.price / this.tick) % 1) + 1) % 1
-          const base = { y: r.y, h: r.h, activity, phase }
-          if (shape === 'basic') {
-            if (mode === 'bidAsk') {
-              const half = chipW / 2
-              fills.push({ ...base, x: chipX, w: half, side: 0, alpha: basicAlpha(r.nb) })
-              fills.push({ ...base, x: chipX + half, w: chipW - half, side: 1, alpha: basicAlpha(r.na) })
-            } else if (mode === 'delta') {
-              fills.push({ ...base, x: chipX, w: chipW, side: sideOf(r.delta), alpha: basicAlpha(r.nt) })
-            } else {
-              fills.push({ ...base, x: chipX, w: chipW, side: this.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: basicAlpha(r.nt) })
-            }
-            if (r.isPoc) outlines.push({ x: chipX, y: r.y, w: chipW, h: r.h, color: t.pocMarker, width: 1 })
-          } else {
-            // advanced：宽随量
-            if (mode === 'bidAsk') {
-              const half = chipW / 2
-              if (r.bid > 0) {
-                const bw = Math.max(chipMin / 2, r.nb * half)
-                fills.push({ ...base, x: cx - bw, w: bw, side: 0, alpha: tierAlpha(r.nb, r.isPoc) })
-              }
-              if (r.ask > 0) {
-                const aw = Math.max(chipMin / 2, r.na * half)
-                fills.push({ ...base, x: cx, w: aw, side: 1, alpha: tierAlpha(r.na, r.isPoc) })
-              }
-              if (r.isPoc) outlines.push({ x: cx - half, y: r.y, w: chipW, h: r.h, color: t.pocMarker, width: 1 })
-            } else if (mode === 'delta') {
-              const w = chipMin + r.nd * (chipW - chipMin)
-              const side = sideOf(r.delta)
-              fills.push({ ...base, x: cx - w / 2, w, side, alpha: tierAlpha(r.nt, r.isPoc) })
-              if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: t.pocMarker, width: 1 })
-            } else {
-              const w = chipMin + r.nt * (chipW - chipMin)
-              fills.push({ ...base, x: cx - w / 2, w, side: this.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
-              if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: t.pocMarker, width: 1 })
-            }
-          }
-          // 附加：Naked POC（Flowsurface 语义，默认关）——POC chip 橙色粗边；Filled 细边
-          if (r.isPoc && this.showNakedPoc && r.npoc) {
-            outlines.push({ x: chipX - 1, y: r.y - 1, w: chipW + 2, h: r.h + 2, color: t.nakedPoc, width: r.npoc.status === 'naked' ? 2 : 1 })
-          }
-        }
-
-        // advanced：实体外框包住 open..close 范围内的 chip 列（1px 蜡烛方向色）
-        if (shape === 'advanced') {
-          const bodyTop = cellTop(snap(Math.max(b.open, b.close)))
-          const bodyBot = cellTop(snap(Math.min(b.open, b.close))) + cellH
-          outlines.push({ x: chipX - 1, y: bodyTop, w: chipW + 2, h: Math.max(2, bodyBot - bodyTop - 1), color: withAlpha(b.close >= b.open ? t.up : t.down, 0.9), width: 1 })
-        }
-
-        if (lod === 'labels') {
-          const font = `${fontPx}px ${fpFamily}`
-          const fits = (s: string, avail: number) => s.length * fontPx * 0.62 <= avail
-          for (const r of rows) {
-            const cy = r.y + r.h / 2
-            if (mode === 'bidAsk') {
-              const sb = fmtUnit(unitOf(r.bid, r.price))
-              const sa = fmtUnit(unitOf(r.ask, r.price))
-              if (shape === 'basic') {
-                if (fits(sb, chipW / 2 - 2)) texts.push({ x: chipX + chipW / 4, y: cy, s: sb, align: 'center', color: t.fpText, font })
-                if (fits(sa, chipW / 2 - 2)) texts.push({ x: chipX + (3 * chipW) / 4, y: cy, s: sa, align: 'center', color: t.fpText, font })
-              } else {
-                if (r.bid > 0 && fits(sb, chipW / 2)) texts.push({ x: cx - 3, y: cy, s: sb, align: 'right', color: t.fpText, font })
-                if (r.ask > 0 && fits(sa, chipW / 2)) texts.push({ x: cx + 3, y: cy, s: sa, align: 'left', color: t.fpText, font })
-              }
-            } else if (mode === 'delta') {
-              const s = fmtSigned(unitOf(r.delta, r.price), fmtUnit)
-              if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: t.fpText, font })
-            } else {
-              const s = fmtUnit(unitOf(r.total, r.price))
-              if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: t.fpText, font })
-            }
-          }
-          // footer：bar 最低 chip 下 6px，两行 `V:` / `D:`（PRD v2 §7）
-          if (this.showFooter) {
-            let vol = 0
-            let del = 0
-            for (const r of rows) {
-              vol += unitOf(r.total, r.price)
-              del += unitOf(r.delta, r.price)
-            }
-            const fy = lowestBottom + 6
-            const ffont = `10px ${fpFamily}`
-            texts.push({ x: cx, y: fy + 5, s: `V: ${fmtUnit(vol)}`, align: 'center', color: t.labelText, font: ffont })
-            texts.push({ x: cx, y: fy + 17, s: `D: ${fmtSigned(del, fmtUnit)}`, align: 'center', color: del > 0 ? pal.buy : del < 0 ? pal.sell : t.labelText, font: ffont })
-          }
-        }
+        const out = layoutFootprintBar(
+          { levels: view.levels, pocPrice: view.pocPrice, open: b.open, close: b.close, npoc: npocMap?.get(b.time) },
+          { x: xAt(i), barW: this.barW, chipW, chipMin, rowPx, cellH, tick, cellTop, snap },
+          opts,
+        )
+        fills.push(...out.fills)
+        outlines.push(...out.outlines)
+        texts.push(...out.texts)
       }
     }
 
@@ -1644,346 +1434,75 @@ export class OrderflowChartEngine {
       ctx.textAlign = tx.align
       ctx.fillText(tx.s, tx.x, tx.y)
     }
+  }
 
-    /* 4) 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔（issue #8 实例可覆盖，出厂默认取 token），
-          否则长时间运行后累积的气泡会盖满足迹格；淡填充 + 细描边，不压数字 */
-    const visTimes = new Map(vis.map((b, i) => [b.time, i]))
-    const printsByBar = new Map<number, BigPrint[]>()
-    for (const p of this.prints) {
-      if (!visTimes.has(p.barTime)) continue
-      const arr = printsByBar.get(p.barTime)
-      if (arr) arr.push(p)
-      else printsByBar.set(p.barTime, [p])
-    }
-    for (const [barTime, group] of printsByBar) {
-      const i = visTimes.get(barTime)!
-      const top = group.sort((a, b) => b.size - a.size).slice(0, this.bubblesPerBar)
-      for (const p of top) {
-        const r = Math.min(12, 3 + Math.sqrt(Math.max(0, p.size - this.bubbleMinSize)) * 0.4)
-        ctx.beginPath()
-        ctx.arc(xAt(i) + this.barW / 2, y(p.price), r, 0, Math.PI * 2)
-        ctx.fillStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.16)
-        ctx.fill()
-        ctx.strokeStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.6)
-        ctx.lineWidth = 1
-        ctx.stroke()
-      }
-    }
-
-    /* 5) VWAP / 现价线 */
-    if (this.vwap > lo && this.vwap < hi) {
-      ctx.strokeStyle = withAlpha(t.text, 0.7)
-      ctx.setLineDash([2, 3])
-      line(ctx, 0, y(this.vwap), plotW, y(this.vwap))
-      ctx.setLineDash([])
-      label(ctx, 'VWAP', plotW - 40, y(this.vwap) - 6, t.text)
-    }
-    if (this.last > lo && this.last < hi) {
-      const yl = y(this.last)
-      ctx.strokeStyle = t.accent
-      ctx.setLineDash([4, 3])
-      line(ctx, 0, yl, plotW, yl)
-      ctx.setLineDash([])
-      pricePill(ctx, plotW, yl, fmt(this.last, this.tick), t.accent, t.bg)
-    }
-
-    /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
-    ctx.fillStyle = t.bg
-    ctx.fillRect(plotW, 0, AXIS_W, h)
-    ctx.strokeStyle = t.grid
-    line(ctx, plotW + 0.5, 0, plotW + 0.5, L.axisTop)
-    ctx.fillStyle = t.text
-    ctx.font = '10px ui-monospace, monospace'
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'middle'
-    const steps = niceSteps(lo, hi, Math.max(3, Math.floor(plotH / 46)))
-    for (const p of steps) {
-      const yy = y(p)
-      if (yy < 0 || yy > plotH) continue
-      line2(ctx, 0, yy, plotW, yy, withAlpha(t.grid, 0.35))
-      ctx.fillStyle = t.text
-      ctx.fillText(fmt(p, this.tick), plotW + 6, yy)
-    }
-
-    /* 6.2) 子面板（RENDERING-SPEC §5；delta-histogram.md / cvd-indicator.md）——与主图同一 xAt，天然同步 */
-    const paneP: PaneParams = { t, vis, startIdx, plotW, axisW: AXIS_W, w, barW: this.barW, xAt, hoverIdx, cvd, signals: visSignals, yMain: y }
-    for (const pane of L.panes) this.renderPane(ctx, pane, paneP)
-
-    /* 6.4) 底部时间轴 */
-    ctx.fillStyle = t.bg
-    ctx.fillRect(0, L.axisTop, w, L.axisH)
-    ctx.strokeStyle = t.grid
-    line(ctx, 0, L.axisTop + 0.5, w, L.axisTop + 0.5)
-    ctx.fillStyle = t.text
-    ctx.font = '10px ui-monospace, monospace'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'top'
-    const every = Math.max(1, Math.ceil(64 / this.barW))
-    for (let i = 0; i < vis.length; i += every) {
-      const d = new Date(vis[i].time * 1000)
-      const tl = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-      ctx.fillText(tl, xAt(i) + this.barW / 2, L.axisTop + 5)
-    }
-
-    /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
-    this.renderDrawingsLayer(ctx, { vis, lo, hi, plotW, plotH, xAt, y, barW: this.barW })
-
-    /* 7) 十字光标 + tooltip（sub-pane-sync.md：竖线贯穿主图与全部子面板；横线只在指针所在区域） */
+  /** 十字光标 + tooltip（sub-pane-sync.md：竖线贯穿主图与全部子面板；横线只在指针所在区域） */
+  private drawCrosshair(
+    ctx: CanvasRenderingContext2D,
+    L: OfcLayout,
+    v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>,
+    cvd: CvdPoint[],
+    visSignals: Array<{ s: Signal; i: number }>,
+  ) {
+    const t = this.theme
+    const { vis, lo, hi, plotW, plotH, xAt, y, startIdx, grouping } = v
     if (this.hoverLock) {
       const i = this.hoverLock.barIdx - startIdx
       if (i >= 0 && i < vis.length) this.hover = { x: xAt(i) + this.barW / 2, y: Math.min(plotH - 1, Math.max(0, y(this.hoverLock.price))) }
     }
-    if (this.hover && this.hover.x < plotW && this.hover.y < L.axisTop) {
-      const { x, y: hy } = this.hover
-      ctx.strokeStyle = withAlpha(t.text, 0.55)
-      ctx.setLineDash([3, 3])
-      line(ctx, x + 0.5, 0, x + 0.5, L.axisTop)
-      const inMain = hy < plotH
-      const pane = L.panes.find((p) => hy >= p.top && hy < p.top + p.height) ?? null
-      if (inMain) line(ctx, 0, hy + 0.5, plotW, hy + 0.5)
-      else if (pane) line(ctx, 0, hy + 0.5, plotW, hy + 0.5)
-      ctx.setLineDash([])
-      const idx = Math.floor(vis.length - (plotW - x) / this.barW)
-      const b = vis[idx]
-      if (b) {
-        // 时间标签（跨面板共享）
-        const d = new Date(b.time * 1000)
-        const tl = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-        ctx.font = '10px ui-monospace, monospace'
-        const tw = ctx.measureText(tl).width + 10
-        ctx.fillStyle = t.text
-        ctx.fillRect(Math.min(plotW - tw, Math.max(0, x - tw / 2)), L.axisTop, tw, L.axisH)
-        ctx.fillStyle = t.bg
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'top'
-        ctx.fillText(tl, Math.min(plotW - tw / 2, Math.max(tw / 2, x)), L.axisTop + 5)
-      }
-      if (inMain) {
-        const price = lo + (1 - hy / plotH) * (hi - lo)
-        pricePill(ctx, plotW, hy, fmt(price, this.tick), t.text, t.bg)
-        if (b) {
-          const view = this.footprintViewOf(b)
-          const snapped = Math.round(price / this.tick) * this.tick
-          // 聚合档容差随 grouping 加宽：grouping=1 时仍等于 tick/2（与现状一致）
-          const halfSpan = (this.tick * grouping) / 2
-          const lv = view.levels.find((l) => Math.abs(l.price + ((grouping - 1) * this.tick) / 2 - snapped) <= halfSpan + 1e-9)
-          const col = this.heatColumnOf(b.time)
-          const lvHeat = col?.levels.get(snapped)
-          const liq = lvHeat && col && col.n ? (lvHeat.bid > lvHeat.ask ? lvHeat.bid : lvHeat.ask) / col.n : 0
-          const lines = [
-            `O ${fmt(b.open, this.tick)}  H ${fmt(b.high, this.tick)}  L ${fmt(b.low, this.tick)}  C ${fmt(b.close, this.tick)}`,
-            `Δ ${fmtDelta(b.delta)}  量 ${fmtQty(b.totalVolume)}  POC ${fmt(view.pocPrice, this.tick)}`,
-            lv
-              ? `${fmt(snapped, this.tick)}  卖${fmtQty(lv.bidVolume)} | 买${fmtQty(lv.askVolume)}  Δ${fmtDelta(lv.askVolume - lv.bidVolume)}  量${fmtQty(lv.bidVolume + lv.askVolume)}  挂单≈${Math.round(liq)}`
-              : `${fmt(snapped, this.tick)}  挂单≈${Math.round(liq)}`,
-          ]
-          // PRD §2.3：悬停 POC 行显示 "POC: 价 | Naked/Filled | Total: 量"，Filled 追加 "Filled at: HH:MM"
-          if (lv && lv.price === view.pocPrice) {
-            const npoc = this.showNakedPoc ? this.npocStatusMap().get(b.time) : undefined
-            const status = npoc?.status === 'naked' ? 'Naked' : npoc?.status === 'filled' ? 'Filled' : '—'
-            lines.push(`POC: ${fmt(view.pocPrice, this.tick)} | ${status} | Total: ${fmtQty(view.pocVolume)}`)
-            if (npoc?.status === 'filled' && npoc.filledAt) {
-              const fd = new Date(npoc.filledAt * 1000)
-              lines.push(`Filled at: ${String(fd.getHours()).padStart(2, '0')}:${String(fd.getMinutes()).padStart(2, '0')}`)
-            }
-          }
-          // 本 bar 的信号（信号面板同款文案）
-          for (const { s } of visSignals) {
-            if (s.barIdx === startIdx + idx || (s.endBarIdx !== undefined && startIdx + idx >= s.barIdx && startIdx + idx <= s.endBarIdx)) {
-              lines.push(`${s.kind}${s.side ? ` ${s.side}` : ''} @${fmt(s.price, this.tick)} · ${s.detail}`)
-            }
-          }
-          tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(8, hy - 54), lines, t)
-        }
-      } else if (pane && b) {
-        const gi = startIdx + idx
-        const lines: string[] = []
-        if (pane.kind === 'delta') {
-          lines.push(`Bar ${gi} | Delta: ${fmtDelta(b.delta)} | Buy: ${fmtQty(b.askVolume)} | Sell: ${fmtQty(b.bidVolume)}`)
-        } else if (pane.kind === 'cvd') {
-          const c = cvd[gi]
-          if (c) {
-            const d = new Date(b.time * 1000)
-            lines.push(
-              `CVD: ${fmtDelta(c.cvd)}`,
-              `Delta: ${fmtDelta(c.delta)}`,
-              `Reliable: ${c.reliable ? 'Yes' : 'No'}`,
-              `Bar: #${gi}`,
-              `Time: ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
-            )
-          }
-        } else {
-          lines.push(`Bar ${gi} | Volume: ${fmtQty(b.totalVolume)} | Δ ${fmtDelta(b.delta)}`)
-        }
-        if (lines.length) tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(pane.top + 4, Math.min(hy - 10, pane.top + pane.height - 14 * lines.length - 12)), lines, t)
-      }
-    }
-
-  }
-
-  /** 子面板：分隔手柄 + 面板底 + 标签 + 内容 + 右轴刻度 */
-  private renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: PaneParams) {
-    const { t, vis, startIdx, plotW, barW, xAt, hoverIdx } = P
-    const { top, height } = pane
-    // 分隔手柄（4px 可拖动）
-    ctx.fillStyle = t.paneBorder
-    ctx.fillRect(0, pane.dividerTop, P.w, PANE_DIVIDER_H)
-    ctx.fillStyle = withAlpha(t.text, this.dragDivider === pane.kind ? 0.6 : 0.25)
-    ctx.fillRect(plotW / 2 - 12, pane.dividerTop + 1, 24, 2)
-    // 面板底 + 上边框
-    ctx.fillStyle = t.paneBg
-    ctx.fillRect(0, top, P.w, height)
-    ctx.fillStyle = t.paneBorder
-    ctx.fillRect(0, top, P.w, 1)
-    // 标签
-    ctx.font = '500 10px system-ui, sans-serif'
-    ctx.fillStyle = t.labelText
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'top'
-    ctx.fillText(pane.kind === 'delta' ? 'DELTA' : pane.kind === 'cvd' ? 'CVD' : 'VOLUME', 8, top + 5)
-    const padTop = 18
-    const padBot = 4
-    const innerTop = top + padTop
-    const innerH = Math.max(4, height - padTop - padBot)
-    const axisLabel = (yy: number, txt: string) => {
-      ctx.font = '9px "JetBrains Mono", ui-monospace, monospace'
-      ctx.fillStyle = t.labelText
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(txt, plotW + 6, yy)
-    }
-
-    if (pane.kind === 'delta') {
-      let maxAbs = 0
-      for (const b of vis) maxAbs = Math.max(maxAbs, Math.abs(b.delta))
-      const half = innerH / 2
-      const y0 = innerTop + half
-      for (let i = 0; i < vis.length; i++) {
-        const d = vis[i].delta
-        if (!d || !maxAbs) continue
-        const hgt = Math.max(1, (Math.abs(d) / maxAbs) * (half - 2))
-        const x = xAt(i) + 0.5
-        ctx.fillStyle = withAlpha(d > 0 ? t.up : t.down, i === hoverIdx ? 1 : 0.8)
-        if (d > 0) ctx.fillRect(x, y0 - hgt, barW - 1, hgt)
-        else ctx.fillRect(x, y0, barW - 1, hgt)
-        if (i === hoverIdx) {
-          ctx.strokeStyle = withAlpha(t.text, 0.9)
-          ctx.lineWidth = 1
-          ctx.strokeRect(x + 0.5, (d > 0 ? y0 - hgt : y0) + 0.5, barW - 2, hgt - 1)
-        }
-      }
-      ctx.strokeStyle = t.zeroLine
-      ctx.lineWidth = 1
-      ctx.setLineDash([4, 4])
-      line(ctx, 0, Math.round(y0) + 0.5, plotW, Math.round(y0) + 0.5)
-      ctx.setLineDash([])
-      if (maxAbs) {
-        axisLabel(innerTop + 4, `+${fmtQty(maxAbs)}`)
-        axisLabel(y0, '0')
-        axisLabel(innerTop + innerH - 4, `-${fmtQty(maxAbs)}`)
-      }
-      return
-    }
-
-    if (pane.kind === 'volume') {
-      let maxVol = 0
-      for (const b of vis) maxVol = Math.max(maxVol, b.totalVolume)
-      const base = innerTop + innerH
-      for (let i = 0; i < vis.length; i++) {
-        const b = vis[i]
-        if (!b.totalVolume || !maxVol) continue
-        const hgt = Math.max(1, (b.totalVolume / maxVol) * (innerH - 2))
-        ctx.fillStyle = withAlpha(b.delta > 0 ? t.up : b.delta < 0 ? t.down : t.fpNeutral, i === hoverIdx ? 0.95 : 0.7)
-        ctx.fillRect(xAt(i) + 0.5, base - hgt, barW - 1, hgt)
-      }
-      if (maxVol) axisLabel(innerTop + 4, fmtQty(maxVol))
-      return
-    }
-
-    // CVD：折线（可靠段实线 / 不可靠段虚线 alpha 0.4，颜色随 delta 方向）+ 零线 + DIV 标记
-    const pts: Array<{ x: number; y: number; c: CvdPoint }> = []
-    let vmin = Infinity
-    let vmax = -Infinity
-    for (let i = 0; i < vis.length; i++) {
-      const c = P.cvd[startIdx + i]
-      if (!c) continue
-      if (c.cvd < vmin) vmin = c.cvd
-      if (c.cvd > vmax) vmax = c.cvd
-    }
-    if (!Number.isFinite(vmin)) return
-    // 零线尽量居中（PRD §3.3）：0 落在 [min,max] 附近时按对称范围取，否则按数据范围取
-    let rlo = vmin
-    let rhi = vmax
-    const span = Math.max(vmax - vmin, 1e-9)
-    if (vmin <= span * 0.5 && vmax >= -span * 0.5) {
-      const m = Math.max(Math.abs(vmin), Math.abs(vmax), 1e-9)
-      rlo = -m
-      rhi = m
-    }
-    const padV = (rhi - rlo) * 0.08 || 1
-    rlo -= padV
-    rhi += padV
-    const yv = (v: number) => innerTop + (1 - (v - rlo) / (rhi - rlo)) * innerH
-    for (let i = 0; i < vis.length; i++) {
-      const c = P.cvd[startIdx + i]
-      if (!c) continue
-      pts.push({ x: xAt(i) + barW / 2, y: yv(c.cvd), c })
-    }
-    if (rlo < 0 && rhi > 0) {
-      ctx.strokeStyle = t.cvdZero
-      ctx.lineWidth = 1
-      ctx.setLineDash([8, 4])
-      line(ctx, 0, Math.round(yv(0)) + 0.5, plotW, Math.round(yv(0)) + 0.5)
-      ctx.setLineDash([])
-    }
-    ctx.lineWidth = 1.5
-    let lastColor = t.up
-    for (let k = 1; k < pts.length; k++) {
-      const a = pts[k - 1]
-      const b = pts[k]
-      const col = b.c.delta > 0 ? t.up : b.c.delta < 0 ? t.down : lastColor
-      lastColor = col
-      ctx.strokeStyle = withAlpha(col, b.c.reliable ? 1 : 0.4)
-      ctx.setLineDash(b.c.reliable ? [] : [4, 4])
-      ctx.beginPath()
-      ctx.moveTo(a.x, a.y)
-      ctx.lineTo(b.x, b.y)
-      ctx.stroke()
-    }
+    if (!this.hover || this.hover.x >= plotW || this.hover.y >= L.axisTop) return
+    const { x, y: hy } = this.hover
+    ctx.strokeStyle = withAlpha(t.text, 0.55)
+    ctx.setLineDash([3, 3])
+    line(ctx, x + 0.5, 0, x + 0.5, L.axisTop)
+    const inMain = hy < plotH
+    const pane = L.panes.find((p) => hy >= p.top && hy < p.top + p.height) ?? null
+    if (inMain) line(ctx, 0, hy + 0.5, plotW, hy + 0.5)
+    else if (pane) line(ctx, 0, hy + 0.5, plotW, hy + 0.5)
     ctx.setLineDash([])
-    ctx.lineWidth = 1
-    // DIV 标记：黄色三角在 CVD 点上 + 价格分叉处到 CVD 点的虚线连接（红=看跌 / 绿=看涨）
-    for (const { s, i } of P.signals) {
-      if (s.kind !== 'DIV' || i < 0 || i >= pts.length) continue
-      const p = pts[i]
-      const col = s.side === 'bear' ? t.sigDivBear : t.sigDivBull
-      ctx.strokeStyle = withAlpha(col, 0.7)
-      ctx.setLineDash([2, 2])
-      line(ctx, p.x + 0.5, P.yMain(s.price), p.x + 0.5, p.y)
-      ctx.setLineDash([])
-      ctx.fillStyle = t.sigUa
-      ctx.beginPath()
-      if (s.side === 'bear') {
-        ctx.moveTo(p.x, p.y - 2)
-        ctx.lineTo(p.x - 4, p.y - 9)
-        ctx.lineTo(p.x + 4, p.y - 9)
-      } else {
-        ctx.moveTo(p.x, p.y + 2)
-        ctx.lineTo(p.x - 4, p.y + 9)
-        ctx.lineTo(p.x + 4, p.y + 9)
+    const idx = Math.floor(vis.length - (plotW - x) / this.barW)
+    const b = vis[idx]
+    if (b) drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
+    if (inMain) {
+      const price = lo + (1 - hy / plotH) * (hi - lo)
+      pricePill(ctx, plotW, hy, fmt(price, this.tick), t.text, t.bg)
+      if (!b) return
+      const view = this.footprintViewOf(b)
+      const snapped = Math.round(price / this.tick) * this.tick
+      // 聚合档容差随 grouping 加宽：grouping=1 时仍等于 tick/2（与现状一致）
+      const halfSpan = (this.tick * grouping) / 2
+      const lv = view.levels.find((l) => Math.abs(l.price + ((grouping - 1) * this.tick) / 2 - snapped) <= halfSpan + 1e-9)
+      const col = this.heatColumnOf(b.time)
+      const lvHeat = col?.levels.get(snapped)
+      const liq = lvHeat && col && col.n ? (lvHeat.bid > lvHeat.ask ? lvHeat.bid : lvHeat.ask) / col.n : 0
+      const lines = [
+        `O ${fmt(b.open, this.tick)}  H ${fmt(b.high, this.tick)}  L ${fmt(b.low, this.tick)}  C ${fmt(b.close, this.tick)}`,
+        `Δ ${fmtDelta(b.delta)}  量 ${fmtQty(b.totalVolume)}  POC ${fmt(view.pocPrice, this.tick)}`,
+        lv
+          ? `${fmt(snapped, this.tick)}  卖${fmtQty(lv.bidVolume)} | 买${fmtQty(lv.askVolume)}  Δ${fmtDelta(lv.askVolume - lv.bidVolume)}  量${fmtQty(lv.bidVolume + lv.askVolume)}  挂单≈${Math.round(liq)}`
+          : `${fmt(snapped, this.tick)}  挂单≈${Math.round(liq)}`,
+      ]
+      // PRD §2.3：悬停 POC 行显示 "POC: 价 | Naked/Filled | Total: 量"，Filled 追加 "Filled at: HH:MM"
+      if (lv && lv.price === view.pocPrice) {
+        const npoc = this.showNakedPoc ? this.npocStatusMap().get(b.time) : undefined
+        const status = npoc?.status === 'naked' ? 'Naked' : npoc?.status === 'filled' ? 'Filled' : '—'
+        lines.push(`POC: ${fmt(view.pocPrice, this.tick)} | ${status} | Total: ${fmtQty(view.pocVolume)}`)
+        if (npoc?.status === 'filled' && npoc.filledAt) {
+          const fd = new Date(npoc.filledAt * 1000)
+          lines.push(`Filled at: ${String(fd.getHours()).padStart(2, '0')}:${String(fd.getMinutes()).padStart(2, '0')}`)
+        }
       }
-      ctx.closePath()
-      ctx.fill()
+      // 本 bar 的信号（信号面板同款文案）
+      for (const { s } of visSignals) {
+        if (s.barIdx === startIdx + idx || (s.endBarIdx !== undefined && startIdx + idx >= s.barIdx && startIdx + idx <= s.endBarIdx)) {
+          lines.push(`${s.kind}${s.side ? ` ${s.side}` : ''} @${fmt(s.price, this.tick)} · ${s.detail}`)
+        }
+      }
+      tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(8, hy - 54), lines, t)
+    } else if (pane && b) {
+      const lines = paneTooltipLines(pane, b, startIdx + idx, cvd)
+      if (lines.length) tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(pane.top + 4, Math.min(hy - 10, pane.top + pane.height - 14 * lines.length - 12)), lines, t)
     }
-    if (hoverIdx >= 0 && hoverIdx < pts.length) {
-      const p = pts[hoverIdx]
-      ctx.fillStyle = t.text
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    axisLabel(innerTop + 4, fmtDelta(rhi - padV))
-    axisLabel(innerTop + innerH - 4, fmtDelta(rlo + padV))
   }
 
   /* ---------- 热力层（Phase 1.4） ---------- */
