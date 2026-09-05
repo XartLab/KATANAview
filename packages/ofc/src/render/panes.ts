@@ -2,6 +2,7 @@
 // 与主图共用 xAt，天然同步；分隔手柄可拖（拖动逻辑在 engine 指针事件里，这里只画）。
 // v1 的 Volume 子面板已删除（CERE-347）：Volume 改为主图底部 20% 叠加层，见 render/volume-overlay.ts。
 // Delta strip（CERE-333）：72px 薄面板，bars / ATAS delta candles + 可选累计线，几何与绘制在 render/delta-strip.ts。
+// `stats` 底部统计行（CERE-345）：内容定高的表格条，紧贴主图之下；标题/行/单元格在 render/statistic-row.ts。
 
 import type { CvdCandle, CvdDivergence, CvdPoint, CvdSource, CvdStyle } from '../cvd'
 import { fmtDelta, fmtQty, line, withAlpha } from '../paint'
@@ -9,7 +10,7 @@ import { drawDeltaStrip, layoutDeltaStrip, type DeltaCandle, type DeltaStripStyl
 import type { Signal } from '../signals'
 import type { EngineTheme, FootprintBar } from '../types'
 
-export type PaneKind = 'delta' | 'cvd'
+export type PaneKind = 'stats' | 'delta' | 'cvd'
 export type OfcPane = { kind: PaneKind; dividerTop: number; top: number; height: number }
 export type OfcLayout = { w: number; h: number; plotW: number; mainH: number; panes: OfcPane[]; axisTop: number; axisW: number; axisH: number }
 
@@ -19,8 +20,11 @@ export const PANE_DIVIDER_H = 4
 export const PANE_MIN_H = 40
 /** 子面板合计最多占（画布高 − 时间轴）的比例：主图永远是主角 */
 export const PANE_MAX_RATIO = 0.45
+/** 统计面板（stats，CERE-345）最多占（画布高 − 时间轴）的比例：作为固定条先扣，不参与 PANE_MAX_RATIO 压缩 */
+export const STATS_PANE_MAX_RATIO = 0.5
 
-/** 按画布尺寸算出主图/子面板/轴的像素布局。子面板总高封顶 PANE_MAX_RATIO，超出按比例压缩。 */
+/** 按画布尺寸算出主图/子面板/轴的像素布局。stats 先按 STATS_PANE_MAX_RATIO 封顶扣掉；其余子面板总高在剩余高度内
+ *  封顶 PANE_MAX_RATIO，超出按比例压缩（没有 stats 时与 CERE-327 原公式逐字节一致）。 */
 export function layoutPanes(
   w: number,
   h: number,
@@ -32,14 +36,21 @@ export function layoutPanes(
   const avail = h - axisH
   const defs = enabled.map((d) => ({ ...d }))
   const dividers = defs.length * PANE_DIVIDER_H
-  let sub = defs.reduce((s, d) => s + d.height, 0)
-  const maxSub = Math.max(0, avail * PANE_MAX_RATIO - dividers)
+  let fixed = 0
+  for (const d of defs) {
+    if (d.kind !== 'stats') continue
+    d.height = Math.max(0, Math.min(d.height, Math.floor(avail * STATS_PANE_MAX_RATIO)))
+    fixed += d.height
+  }
+  const flex = defs.filter((d) => d.kind !== 'stats')
+  let sub = flex.reduce((s, d) => s + d.height, 0)
+  const maxSub = Math.max(0, (avail - fixed) * PANE_MAX_RATIO - dividers)
   if (sub > maxSub && sub > 0) {
     const k = maxSub / sub
-    for (const d of defs) d.height = Math.max(PANE_MIN_H, Math.floor(d.height * k))
-    sub = defs.reduce((s, d) => s + d.height, 0)
+    for (const d of flex) d.height = Math.max(PANE_MIN_H, Math.floor(d.height * k))
+    sub = flex.reduce((s, d) => s + d.height, 0)
   }
-  const mainH = avail - sub - dividers
+  const mainH = avail - sub - fixed - dividers
   const panes: OfcPane[] = []
   let top = mainH
   for (const d of defs) {
@@ -97,6 +108,8 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   ctx.fillRect(0, top, P.w, height)
   ctx.fillStyle = t.paneBorder
   ctx.fillRect(0, top, P.w, 1)
+  // CERE-345 统计面板：标题 / 行 / 单元格由 render/statistic-row.ts#drawStatisticPane 画（引擎在本函数之后调用）
+  if (pane.kind === 'stats') return
   // 标签
   ctx.font = '500 10px system-ui, sans-serif'
   ctx.fillStyle = t.labelText
@@ -374,6 +387,8 @@ export type PaneTooltipExtras = {
 /** 子面板悬停 tooltip 文案（engine 十字光标层调用）。CVD：`CVD: +550 · Delta: +300 · Bar #42 · 12:35`（单行；
  *  Both 且有 spot 数据时 Futures / Spot 两行；reliable 段开关开时不可靠点追加 " · Unreliable"） */
 export function paneTooltipLines(pane: OfcPane, b: FootprintBar, gi: number, cvd: CvdPoint[], extras?: PaneTooltipExtras): string[] {
+  // CERE-345 统计面板的 tooltip 走 render/statistic-row.ts#statisticTooltipLines（引擎分流）
+  if (pane.kind === 'stats') return []
   const lines: string[] = []
   if (pane.kind === 'delta') {
     lines.push(`Bar ${gi} | Delta: ${fmtDelta(b.delta)} | Buy: ${fmtQty(b.askVolume)} | Sell: ${fmtQty(b.bidVolume)}`)

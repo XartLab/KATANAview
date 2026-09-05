@@ -103,11 +103,51 @@ export {
   IMBALANCE_TINT_STACKED,
 } from './render/imbalance-overlay'
 export type { BracketGeom, ImbalanceMark, ImbalanceMarks, StackBracket } from './render/imbalance-overlay'
-export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
+export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, STATS_PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 // Delta strip（CERE-333）：bars / ATAS delta candles + 可选累计线
 export { deltaStripCandles, layoutDeltaStrip, DELTA_STRIP_CUM_LINE_WIDTH, DELTA_STRIP_STYLES, DELTA_STRIP_ZERO_LINE } from './render/delta-strip'
 export type { DeltaCandle, DeltaStripGeom, DeltaStripInput, DeltaStripStyle } from './render/delta-strip'
+// 底部统计行（CERE-345，render/statistic-row.ts）：ATAS Cluster Statistic / TapeDelta 底部表格
+export {
+  computeBarStats,
+  computeStatColumns,
+  drawStatisticPane,
+  formatStatCell,
+  layoutStatisticRows,
+  normalizeStatRows,
+  sessionDeltaSeries,
+  statCellFill,
+  statisticPaneHeight,
+  statisticTooltipLines,
+  statRowHeight,
+  statRowMaxAbs,
+  DEFAULT_STAT_ROWS,
+  STAT_ALPHA_MAX,
+  STAT_ALPHA_MIN,
+  STAT_ROW_H,
+  STAT_ROW_KEYS,
+  STAT_ROW_KIND,
+  STAT_ROW_LABELS,
+  STAT_ROW_MAX_H,
+  STAT_ROW_MIN_H,
+  STAT_TITLE,
+  STAT_TITLE_H,
+} from './render/statistic-row'
+export type {
+  BarStats,
+  StatCellLayout,
+  StatColumnsOpts,
+  StatFormatOpts,
+  StatGeom,
+  StatisticLayout,
+  StatisticPaneParams,
+  StatPalette,
+  StatRowKey,
+  StatRowKind,
+  StatRowLayout,
+  StatValueOpts,
+} from './render/statistic-row'
 export {
   bubbleRadius,
   drawLargeTrades,

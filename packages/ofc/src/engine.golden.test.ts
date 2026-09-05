@@ -11,6 +11,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrderflowChartEngine } from './engine'
+import { STAT_ROW_KEYS } from './render/statistic-row'
 import type { FootprintBar, OrderBook } from './types'
 
 type Call = Record<string, unknown>
@@ -203,6 +204,11 @@ describe('draw() 调用流水黄金快照', () => {
     ['bar Value Area on（70%）', { showValueArea: true, pocMarker: 'off' }],
     ['Session VA 跨图线（visible）', { sessionValueArea: true, sessionValueAreaRange: 'visible', pocMarker: 'off' }],
     ['developing POC 折线', { developingPoc: true, pocMarker: 'off' }],
+    // CERE-345 底部统计行（引擎出厂关；宿主默认开）：默认三行 / 行选择 / 与 delta+cvd 子面板并存 / 显式关 = 出厂默认
+    ['stats 默认三行 Volume/Delta/Delta%', { showStatsPane: true }],
+    ['stats 行选择 bid/ask/vwap', { showStatsPane: true, statsRows: ['bid', 'ask', 'vwap'] }],
+    ['stats + 子面板 delta+cvd', { showStatsPane: true, showDeltaPane: true, showCvdPane: true }],
+    ['stats off（引擎出厂默认）', { showStatsPane: false }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {
@@ -228,6 +234,8 @@ describe('draw() 调用流水黄金快照', () => {
     // CERE-330：Color mode 按 trades / time 复用同一份 level.trades / dwellMs（第 4 根 bar 缺数据 → 最低档 alpha）
     ['colorMode trades（advanced bidAsk）', { colorMode: 'trades' }],
     ['colorMode time（basic volume）', { cellShape: 'basic', clusterKind: 'volume', colorMode: 'time' }],
+    // CERE-345：全部十二行（Trades / Time 第 4 根 bar 无数据 → —）
+    ['stats 全部十二行（含 trades/time）', { showStatsPane: true, statsRows: [...STAT_ROW_KEYS] }],
   ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
     it(name, () => {
       const { engine, calls } = mount(opts)
@@ -338,6 +346,35 @@ describe('draw() 调用流水黄金快照', () => {
     calls.length = 0
     // 最后一根 bar 中心 x = 836 − 40；y 落在 Delta strip（avail 480 − 72 … 480）内
     listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 450 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-345 底部统计行的交互态：点标题折叠 / 面板悬停 tooltip（900×500：手柄 402..406，面板 top 406）
+  it('stats 折叠（点标题）', () => {
+    const { engine, calls, listeners } = mount({ showStatsPane: true })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    const ev = (type: string, y: number) =>
+      listeners.get(type)!({ pointerId: 1, pointerType: 'mouse', clientX: 100, clientY: y, preventDefault: () => {} } as unknown as Event)
+    ev('pointerdown', 416)
+    ev('pointerup', 416)
+    pumpFrame()
+    expect(engine.statsPaneCollapsed).toBe(true)
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  it('stats 面板悬停 tooltip', () => {
+    const { engine, calls, listeners } = mount({ showStatsPane: true })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 700, clientY: 450 } as unknown as Event)
     pumpFrame()
     expect(calls).toMatchSnapshot()
     engine.detach()

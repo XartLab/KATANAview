@@ -25,6 +25,8 @@ import {
   POC_MARKERS,
   readOrderflowChartSettings,
   SESSION_VA_RANGES,
+  STATS_ROW_SETTING_KEYS,
+  statsRowsFromSettings,
   VALUE_AREA_PCT_RANGE,
   VOLUME_COLOR_MODES,
   VOLUME_MA_PERIOD_RANGE,
@@ -46,7 +48,10 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS } from '@katana/ofc'
+
+/** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
+const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -445,6 +450,44 @@ describe('POC 组设置（CERE-331 / PRD footprint-panel.md §7 + §9）', () =>
   })
 })
 
+describe('底部统计行设置（CERE-345 / ATAS Cluster Statistic）', () => {
+  it('defaults: 面板开；默认行 = 引擎 DEFAULT_STAT_ROWS（Volume / Delta / Delta%）', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.showStatsPane).toBe(true)
+    expect(statsRowsFromSettings(s)).toEqual([...DEFAULT_STAT_ROWS])
+    expect(STAT_ROW_KEYS).toHaveLength(12)
+    for (const k of STAT_ROW_KEYS) expect(s[STATS_ROW_SETTING_KEYS[k]]).toBe(DEFAULT_STAT_ROWS.includes(k))
+  })
+
+  it('booleans only override; statsRowsFromSettings 按 STAT_ROW_KEYS 规范序合成', () => {
+    expect(readOrderflowChartSettings({ showStatsPane: false }).showStatsPane).toBe(false)
+    expect(readOrderflowChartSettings({ showStatsPane: 'no' as unknown as boolean }).showStatsPane).toBe(true)
+    expect(readOrderflowChartSettings({ statsRowVwap: true }).statsRowVwap).toBe(true)
+    expect(readOrderflowChartSettings({ statsRowVolume: 0 as unknown as boolean }).statsRowVolume).toBe(true)
+    const picked = readOrderflowChartSettings({ statsRowVolume: false, statsRowDelta: false, statsRowDeltaPct: false, statsRowVwap: true, statsRowBid: true })
+    expect(statsRowsFromSettings(picked)).toEqual(['bid', 'vwap'])
+    const all = readOrderflowChartSettings(Object.fromEntries(STAT_ROW_KEYS.map((k) => [STATS_ROW_SETTING_KEYS[k], true])))
+    expect(statsRowsFromSettings(all)).toEqual([...STAT_ROW_KEYS])
+    const none = readOrderflowChartSettings(Object.fromEntries(STAT_ROW_KEYS.map((k) => [STATS_ROW_SETTING_KEYS[k], false])))
+    expect(statsRowsFromSettings(none)).toEqual([])
+  })
+
+  it('FieldSpecs：Statistic 组 13 个布尔项收尾 schema，标签带 "Statistic · " 前缀，默认与引擎默认行一致', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    expect(keys.slice(-STATS_KEYS.length)).toEqual(STATS_KEYS)
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of STATS_KEYS) {
+      expect(byKey[k].kind).toBe('boolean')
+      expect(byKey[k].label.startsWith('Statistic · ')).toBe(true)
+    }
+    expect(byKey.showStatsPane.default).toBe(true)
+    for (const k of STAT_ROW_KEYS) {
+      expect(byKey[STATS_ROW_SETTING_KEYS[k]].default).toBe(DEFAULT_STAT_ROWS.includes(k))
+      expect(byKey[STATS_ROW_SETTING_KEYS[k]].label).toContain(STAT_ROW_LABELS[k])
+    }
+  })
+})
+
 describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract)', () => {
   it('declares the Large Trades group plus the PRD footprint / heatmap / pane / signal fields', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
@@ -519,6 +562,8 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'imbalanceStackBracket',
       'imbalanceBuyColor',
       'imbalanceSellColor',
+      // Statistic 组（CERE-345）
+      ...STATS_KEYS,
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
@@ -699,7 +744,8 @@ describe('堆叠失衡设置（CERE-344 / PRD v2 footprint-panel.md §6 + ATAS�
 
   it('FieldSpecs：十二项 Imbalance · 前缀连成一组排在 schema 末尾；select 选项与接受值集一致', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
-    expect(keys.slice(-IMBALANCE_KEYS.length)).toEqual(IMBALANCE_KEYS)
+    const ii = keys.indexOf('showImbalance')
+    expect(keys.slice(ii, ii + IMBALANCE_KEYS.length)).toEqual(IMBALANCE_KEYS) // Statistic 组（CERE-345）排在其后
     const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
     for (const k of IMBALANCE_KEYS) expect(byKey[k].label.startsWith('Imbalance · ')).toBe(true)
     expect(byKey.imbalanceMode.options!.map((o) => o.value)).toEqual([...IMBALANCE_MODES])
