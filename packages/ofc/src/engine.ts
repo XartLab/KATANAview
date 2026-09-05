@@ -93,7 +93,23 @@ import {
 } from './render/heat-depth-profile'
 import { detectWallMarks, drawWallMarks, layoutWallMarks, wallThresholdOf, WALL_SIGNAL_FONT, type WallColumn, type WallMark } from './render/heat-walls'
 import { buildMagnifierModel, drawMagnifier, findHeatCell, magnifierText } from './render/heat-magnifier'
-import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
+import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type AxisDrawOpts, type MainView } from './render/layers'
+// CERE-341 Chart Settings 外观项：网格 / 十字光标 / 现价线 / 字号 / 水印 / Session levels / 蜡烛 delta 着色 / 渐变背景 / 时区（纯模块）
+import {
+  applyChartAppearance,
+  candleColorResolver,
+  crosshairColor,
+  crosshairDash,
+  drawChartBackground,
+  drawSessionLevels,
+  drawVerticalGrid,
+  drawWatermark,
+  magnetPrice,
+  resolveChartAppearance,
+  sessionLevelsOf,
+  type ChartAppearance,
+  type ChartAppearanceInput,
+} from './render/chart-appearance'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
   buildSideProfile,
@@ -351,6 +367,20 @@ export type EngineOptions = {
   cvdReliableSegments: boolean
   /** 信号阈值覆盖（signal-markers.md §2 默认阈值） */
   signalOptions: Partial<SignalOptions>
+  /** Chart Settings 外观项（CERE-341，render/chart-appearance.ts）：与 OfcOptions 同名，嵌套对象可部分传入，非法值忽略，
+   *  默认见 OFC_DEFAULT_OPTIONS（= 旧画法）；水印文案由宿主传 `SYMBOL · TF` */
+  gridHVisible: boolean
+  gridVVisible: boolean
+  crosshairStyle: ChartAppearance['crosshairStyle']
+  crosshairWidth: number
+  crosshairMagnet: ChartAppearance['crosshairMagnet']
+  lastPriceLine: ChartAppearanceInput['lastPriceLine']
+  fontSizes: ChartAppearanceInput['fontSizes']
+  watermark: ChartAppearanceInput['watermark']
+  sessionLevels: ChartAppearanceInput['sessionLevels']
+  candleColorMode: ChartAppearance['candleColorMode']
+  bgGradient: ChartAppearance['bgGradient']
+  timeZone: string
 }
 
 export class OrderflowChartEngine {
@@ -598,6 +628,8 @@ export class OrderflowChartEngine {
   private signalCache: { bars: FootprintBar[]; key: string; data: { dots: ImbalanceDot[]; signals: Signal[] } } | null = null
   /** 点击信号面板后把十字光标钉在该 bar（指针再移动即解除） */
   private hoverLock: { barIdx: number; price: number } | null = null
+  // CERE-341 Chart Settings 外观项（一份结构，resolve / apply 在 render/chart-appearance.ts 校验；出厂默认 = 旧画法）
+  private appearance: ChartAppearance
 
   // 默认主题仅为"宿主尚未接线主题 CSS 变量前"的兜底占位——涨跌色恒由消费方
   // 从 --term-up/--term-down 读取后经 setTheme() 覆盖，这里的字面量绝不会是最终呈现色。
@@ -631,6 +663,12 @@ export class OrderflowChartEngine {
     sigExh: '#B388FF',
     sigUa: '#ffc107',
     sigHvn: '#7c4dff',
+    // CERE-341：'' = 跟随（crosshair → text alpha 0.55；wick / border → up / down）
+    crosshair: '',
+    wickUp: '',
+    wickDown: '',
+    borderUp: '',
+    borderDown: '',
   }
 
   // Renderer Doctrine（issue #10 P0.5 §8）调试遥测：不进 canvas 绘制路径，纯计数/计时。
@@ -782,6 +820,7 @@ export class OrderflowChartEngine {
       lineWidth: this.opts.drawingLineWidth,
       markerSize: this.opts.drawingMarkerSize,
     }
+    this.appearance = resolveChartAppearance(this.opts)
   }
 
   attach(canvas: HTMLCanvasElement) {
@@ -1368,6 +1407,8 @@ export class OrderflowChartEngine {
     if (typeof opts.sessionValueArea === 'boolean') this.sessionValueArea = opts.sessionValueArea
     if (opts.sessionValueAreaRange === 'visible' || opts.sessionValueAreaRange === 'session') this.sessionValueAreaRange = opts.sessionValueAreaRange
     if (typeof opts.developingPoc === 'boolean') this.developingPoc = opts.developingPoc
+    // CERE-341 Chart Settings 外观项：一次合并（非法值忽略 / 数值钳区间 / 嵌套对象逐字段），见 render/chart-appearance.ts
+    this.appearance = applyChartAppearance(this.appearance, opts)
     this.invalidate()
   }
 
@@ -2042,17 +2083,20 @@ export class OrderflowChartEngine {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     const t = this.theme
+    const ap = this.appearance
     // 先 clearRect 再铺底色：宿主主题的 --term-chart-bg 可能是 transparent（fillRect 透明色是 no-op），
     // 不清屏的话上一帧（例如 fixture lane 切到实时源之前画的几十根 bar）会永久残留在画布上。
+    // CERE-341：底色可为 from → to 纵向渐变（RENDERING-SPEC §1 "背景（纯色/渐变）"），轴列仍铺纯色 bg
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = t.bg
-    ctx.fillRect(0, 0, w, h)
+    drawChartBackground(ctx, w, h, t.bg, ap.bgGradient)
     // objectCount：粗略计数本帧将绘制的主要对象数（bar + 保留气泡），
     // 供 DebugPanel 展示"是否累积泄漏"的真实数字（不是 bars.length 的估算，是实际画的量级）。
     this.objectCount = this.bars.length + this.prints.length
 
     const L = this.layoutOf(w, h)
     this.lastLayout = L
+    /* 0.5) 画布水印（CERE-341，RENDERING-SPEC §2 `SYMBOL · TF` opacity 6%）：主图中心、最底层，无数据时也画 */
+    drawWatermark(ctx, L.plotW, L.mainH, ap.watermark, t.text)
     // CERE-342：Tick · Heatmap 只要有 snapshot 列就能画（无 bar 的纯 tick 源也成图）
     const tickMode = this.chartType === 'tickHeatmap'
     if (!this.bars.length && !(tickMode && this.heatBuffer.size > 0)) {
@@ -2086,6 +2130,8 @@ export class OrderflowChartEngine {
       visSignals.push({ s, i })
     }
 
+    /* 0.8) 竖网格（CERE-341）：与时间轴标签同步长，背景之上、热力之下（横网格仍随价格刻度在 drawPriceAxis 画）；tick 模式无 bar 列不画 */
+    if (ap.gridVVisible && !tickMode) drawVerticalGrid(ctx, v, t.grid)
     if (tickMode) {
       /* CERE-342 Tick · Heatmap：热图列（每 snapshot 一列）→ 挂单墙 / Wall Signals / VRVP / Depth Profile（价格轴同源）；
          不画影线 / chip / 气泡 / POC 叠加 / side profile / Volume 叠加（都是 bar 下标件） */
@@ -2125,10 +2171,16 @@ export class OrderflowChartEngine {
             POC 金框 + VA 淡底；本帧布局留给 drawCrosshair 做行命中 tooltip */
       this.sideProfileFrame = this.showProfile ? this.drawSideProfileLayer(ctx, v, L.plotW, hoverIdx) : null
     }
-    /* 5) VWAP / 现价线 */
-    drawVwapAndLast(ctx, va, this.vwap, this.last)
+    /* 5) VWAP / 现价线（CERE-341：现价线 enabled / width / dash / 颜色 accent 或随最新 bar 涨跌）+ Session levels SH / SL / PDC */
+    const lastBar = vis[vis.length - 1]
+    const lp = ap.lastPriceLine
+    const lastColor = lp.color === 'direction' && lastBar ? (lastBar.close >= lastBar.open ? t.up : t.down) : t.accent
+    drawVwapAndLast(ctx, va, this.vwap, this.last, { ...lp, color: lastColor }, ap.fontSizes)
+    const sl = ap.sessionLevels
+    if (sl.high || sl.low || sl.prevClose) drawSessionLevels(ctx, va, sessionLevelsOf(this.bars, sl), Math.max(7, ap.fontSizes.general - 2))
     /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
-    drawPriceAxis(ctx, va, L.axisW, h, L.axisTop)
+    const axisOpts: AxisDrawOpts = { axisFontPx: ap.fontSizes.axis, gridH: ap.gridHVisible, timeZone: ap.timeZone }
+    drawPriceAxis(ctx, va, L.axisW, h, L.axisTop, axisOpts)
     /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步；刻度文字贴价格轴左缘（L.plotW） */
     const paneP: PaneParams = {
       t,
@@ -2155,6 +2207,7 @@ export class OrderflowChartEngine {
       cvdShowDivergence: this.cvdShowDivergence,
       cvdDivergences: this.cvdDivergencesOf(cvd),
       cvdReliableSegments: this.cvdReliableSegments,
+      legendFontPx: ap.fontSizes.legend,
     }
     for (const pane of L.panes) {
       renderPane(ctx, pane, paneP)
@@ -2177,9 +2230,9 @@ export class OrderflowChartEngine {
         })
       }
     }
-    /* 6.4) 底部时间轴（tick 模式：列 snapshot 时间 HH:MM:SS，render/tick-heatmap.ts） */
+    /* 6.4) 底部时间轴（tick 模式：列 snapshot 时间 HH:MM:SS，render/tick-heatmap.ts；CERE-341 轴字号 / 时区走 axisOpts） */
     if (tv) this.drawTickTimeAxisLayer(ctx, tv, w, L)
-    else drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
+    else drawTimeAxis(ctx, v, w, L.axisTop, L.axisH, axisOpts)
     /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下；tick 模式 time→x 按列 snapshot 时间映射（绘图随切换保留） */
     this.renderDrawingsLayer(ctx, { vis, lo: mv.lo, hi: mv.hi, plotW, plotH, xAt, y: mv.y, barW: this.barW }, tv ? this.tickXForTimeMapper(plotW) : undefined)
     /* 7) 十字光标 + tooltip */
@@ -2320,8 +2373,10 @@ export class OrderflowChartEngine {
 
     // ⓪ 起源框（Origin Box）：压在影线与 chip 之下（TapeDelta "shaded rectangle behind the source candle"）
     if (rays) drawOriginBoxes(ctx, rays.boxes)
+    // CERE-341 蜡烛取色：candleColorMode = delta（ATAS）或主题 wick / border 分调时逐 bar 解析；否则 null = 旧的 up / down 路径
+    const candleColorOf = candleColorResolver(t, this.appearance.candleColorMode)
     // ① 影线 + （candles LOD）细蜡烛：所有 bar 先画，压在 chip 之下
-    drawWicks(ctx, v, lod === 'candles')
+    drawWicks(ctx, v, lod === 'candles', candleColorOf ?? undefined)
     if (lod !== 'candles') {
       const opts: FootprintLayoutOpts = {
         shape: this.cellShape,
@@ -2352,10 +2407,16 @@ export class OrderflowChartEngine {
         cellHighlights: this.imbalanceCellHighlights,
         imbalanceColors: imbColors,
       }
+      const baseColors = opts.colors
       for (let i = 0; i < vis.length; i++) {
         const b = vis[i]
         const view = this.footprintViewOf(b)
         const imbMarks = imb?.get(b.time)
+        // 实体外框（advanced）取 colors.up / down：delta 着色 / border 分调时把两者都换成本 bar 解析色（layout 模块不改）
+        if (candleColorOf) {
+          const body = candleColorOf(b).body
+          opts.colors = { ...baseColors, up: body, down: body }
+        }
         const out = layoutFootprintBar(
           { levels: view.levels, pocPrice: view.pocPrice, open: b.open, close: b.close, npoc: npocMap?.get(b.time), imbalances: imbMarks },
           { x: xAt(i), barW: this.barW, chipW, chipMin, rowPx, cellH, tick, cellTop, snap },
@@ -2510,18 +2571,26 @@ export class OrderflowChartEngine {
       return
     }
     if (!this.hover || this.hover.x >= plotW || this.hover.y >= L.axisTop) return
-    const { x, y: hy } = this.hover
-    ctx.strokeStyle = withAlpha(t.text, 0.55)
-    ctx.setLineDash([3, 3])
+    const ap = this.appearance
+    const { x, y: hy0 } = this.hover
+    const inMain = hy0 < plotH
+    const idx = Math.floor(vis.length - (plotW - x) / this.barW)
+    const b = vis[idx]
+    // CERE-341 Magnet：主图内把横线 / 价格 pill / tooltip 档位吸附到 tick 档（weak）或所在 bar 的 OHLC（strong）；off = 指针原位
+    const rawPrice = lo + (1 - hy0 / plotH) * (hi - lo)
+    const price = inMain ? magnetPrice(rawPrice, this.tick, ap.crosshairMagnet, b) : rawPrice
+    const hy = inMain && ap.crosshairMagnet !== 'off' ? Math.min(plotH - 1, Math.max(0, y(price))) : hy0
+    ctx.strokeStyle = crosshairColor(t)
+    ctx.lineWidth = ap.crosshairWidth
+    ctx.setLineDash(crosshairDash(ap.crosshairStyle))
     line(ctx, x + 0.5, 0, x + 0.5, L.axisTop)
-    const inMain = hy < plotH
     const pane = L.panes.find((p) => hy >= p.top && hy < p.top + p.height) ?? null
     // 横线贯穿到价格轴左缘（L.plotW；side profile 关时 = plotW）
     if (inMain) line(ctx, 0, hy + 0.5, L.plotW, hy + 0.5)
     else if (pane) line(ctx, 0, hy + 0.5, L.plotW, hy + 0.5)
     ctx.setLineDash([])
-    const idx = Math.floor(vis.length - (plotW - x) / this.barW)
-    const b = vis[idx]
+    ctx.lineWidth = 1
+    const axisOpts: AxisDrawOpts = { axisFontPx: ap.fontSizes.axis, timeZone: ap.timeZone }
     if (tv) {
       // CERE-342 Tick · Heatmap：主图内 → 指针所在列的 snapshot 时间标签（HH:MM:SS）+ 行网格价格 pill + Magnifier（该格深度，复用 CERE-338）；
       // 无 bar tooltip（列不是 bar）；子面板悬停仍按 bar 下标查 tooltip（指标随 bar 走）
@@ -2529,7 +2598,7 @@ export class OrderflowChartEngine {
       const slot = inMain ? tickSlotAt(x, cl) : -1
       const col = slot >= 0 ? this.heatBuffer.at(cl.startIdx + slot) : null
       if (col) drawTickTimeTag(ctx, t, col.ts, x, plotW, L.axisTop, L.axisH)
-      else if (b) drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
+      else if (b) drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH, axisOpts)
       if (inMain) {
         const price = this.tickGrid ? this.tickGrid.priceAt(hy) : tv.lo + (1 - hy / plotH) * (tv.hi - tv.lo)
         pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg)
@@ -2538,11 +2607,10 @@ export class OrderflowChartEngine {
         return
       }
     } else if (b) {
-      drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
+      drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH, axisOpts)
     }
     if (inMain) {
-      const price = lo + (1 - hy / plotH) * (hi - lo)
-      pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg)
+      pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg, ap.fontSizes.axis)
       // CERE-338 Magnifier（render/heat-magnifier.ts）：指针所在热图格 → `Price | Time | Depth` 单行盒；无格不画
       const magnifier = this.showHeatmapMagnifier ? this.heatMagnifierModel(x, hy, v) : null
       const magColors = { buy: t.up, sell: t.down }

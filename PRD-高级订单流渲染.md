@@ -121,7 +121,8 @@ v2 逐项以 TapeDelta 文档为准；Flowsurface 只保留语义性附加功能
 - **第四波已合 main（2026-09-05 深夜）**：
   - CERE-340 Footprint Settings 四 tab 对话框（General / Detection / Display / Signals；Reset / Save；§11 设置表由测试与 schema 同步，123 键）
   - CERE-342 Tick · Heatmap chart type（`chartType` candle / footprint / tickHeatmap；逐 snapshot 深度列、Smart DOM 行高 / tick 聚合；只走 2D 光栅）
-- 进行中：CERE-341 Chart Settings 七 tab（worktree agent）。合完即 PRD v2 复刻范围表全部落地（DOM widget 子票除外，待开票）。
+  - CERE-341 Chart Settings 七 tab（Candles 16 预设 / Background 14 预设 / Text / Crosshair / Time Axis / Price Axis / Positions；localStorage `chart_appearance_settings`；ATAS 蜡烛按 delta 着色；引擎补网格 / 十字光标 / 现价线 / 字号 / 水印 / Session levels / 渐变背景 / 时区）
+- **状态：PRD v2 复刻范围表 21 张票全部合 main（2026-09-05）**；剩 DOM widget 6 张子票草案待开票、CERE-344 Horizontal 语义 / CERE-337 六信号 v2 语义待 principal 确认、各票真机截图对照 TapeDelta 官方截图的验收由 principal 在测试前端完成。
 
 ### v1 → v2 删除/降级项
 

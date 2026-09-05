@@ -1,5 +1,6 @@
-/* CERE-340 Footprint Settings 四 tab 对话框：只用 Material Web 主题变量（--md-sys-color-*），
-   z-index 与 .dom-confirm-modal-backdrop（40）同层，盖过 .settings-drawer（30）与面板 header。 */
+/* 分 tab 设置对话框壳（CERE-340 Footprint Settings 四 tab / CERE-341 Chart Settings 七 tab 共用）：
+   只用 Material Web 主题变量（--md-sys-color-*），z-index 与 .dom-confirm-modal-backdrop（40）同层，
+   盖过 .settings-drawer（30）与面板 header。 */
 
 .backdrop {
   position: fixed;

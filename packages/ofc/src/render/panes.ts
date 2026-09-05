@@ -89,6 +89,8 @@ export type PaneParams = {
   /** 全局 bar 下标的背离（detectCvdDivergences） */
   cvdDivergences?: CvdDivergence[]
   cvdReliableSegments?: boolean
+  /** Chart Settings legend 字号（CERE-341）：面板标题 = legend − 1、刻度 / 读数 = legend − 2；缺省 11 = 旧 10 / 9 字面值 */
+  legendFontPx?: number
 }
 
 /** 子面板：分隔手柄 + 面板底 + 标签 + 内容 + 右轴刻度 */
@@ -107,8 +109,10 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   ctx.fillRect(0, top, P.w, 1)
   // CERE-345 统计面板：标题 / 行 / 单元格由 render/statistic-row.ts#drawStatisticPane 画（引擎在本函数之后调用）
   if (pane.kind === 'stats') return
-  // 标签
-  ctx.font = '500 10px system-ui, sans-serif'
+  // 标签（CERE-341 legend 字号：标题 = legend − 1、刻度 = legend − 2；缺省 legend 11 = 旧 10 / 9 字面值）
+  const legendPx = P.legendFontPx ?? 11
+  const legendFont = `${Math.max(7, legendPx - 2)}px "JetBrains Mono", ui-monospace, monospace`
+  ctx.font = `500 ${Math.max(7, legendPx - 1)}px system-ui, sans-serif`
   ctx.fillStyle = t.labelText
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
@@ -119,7 +123,7 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   const innerTop = top + padTop
   const innerH = Math.max(4, height - padTop - padBot)
   const axisLabel = (yy: number, txt: string) => {
-    ctx.font = '9px "JetBrains Mono", ui-monospace, monospace'
+    ctx.font = legendFont
     ctx.fillStyle = t.labelText
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
@@ -144,7 +148,7 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
     // 悬停且累计线开：面板头右侧 "Σ +1.2k"（tooltip 文案保持 Bar n | Delta | Buy | Sell 不变）
     const cumAt = P.deltaCum && hoverIdx >= 0 ? P.deltaCum[startIdx + hoverIdx] : undefined
     if (cumAt) {
-      ctx.font = '9px "JetBrains Mono", ui-monospace, monospace'
+      ctx.font = legendFont
       ctx.fillStyle = t.labelText
       ctx.textAlign = 'right'
       ctx.textBaseline = 'top'
@@ -337,7 +341,7 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
     ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2)
     ctx.fill()
     // ATAS Delta% 行：面板头右侧 "Δ +300 (+12.5%)"
-    ctx.font = '9px "JetBrains Mono", ui-monospace, monospace'
+    ctx.font = legendFont
     ctx.fillStyle = t.labelText
     ctx.textAlign = 'right'
     ctx.textBaseline = 'top'

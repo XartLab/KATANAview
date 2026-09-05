@@ -409,6 +409,46 @@ export {
   TICK_TIME_LABEL_MIN_PX,
 } from './render/tick-heatmap'
 export type { TickColumnLayout, TickDepthColumn, TickRowGrid, TickRowGridInput, TickTimeLabel } from './render/tick-heatmap'
+// Chart Settings 外观项（CERE-341，render/chart-appearance.ts）：网格 / 十字光标 / 现价线 / 字号 / 水印 / Session levels / 蜡烛 delta 着色 / 渐变背景 / 时区
+export {
+  applyChartAppearance,
+  candleColorsOf,
+  crosshairDash,
+  formatBarTime,
+  isValidTimeZone,
+  lastPriceDash,
+  magnetPrice,
+  resolveChartAppearance,
+  sessionLevelsOf,
+  timeAxisStep,
+  watermarkFontPx,
+  CANDLE_COLOR_MODES,
+  CROSSHAIR_MAGNETS,
+  CROSSHAIR_STYLES,
+  CROSSHAIR_WIDTH_RANGE,
+  DASH_RANGE,
+  DEFAULT_CHART_APPEARANCE,
+  FONT_SIZE_RANGE,
+  LAST_PRICE_COLORS,
+  LINE_WIDTH_RANGE,
+  WATERMARK_OPACITY_RANGE,
+  WATERMARK_SIZE_RANGE,
+} from './render/chart-appearance'
+export type {
+  BgGradient,
+  CandleColorMode,
+  ChartAppearance,
+  ChartAppearanceInput,
+  CrosshairMagnet,
+  CrosshairStyle,
+  FontSizes,
+  LastPriceColor,
+  LastPriceLine,
+  SessionLevels,
+  SessionLevelValues,
+  Watermark,
+} from './render/chart-appearance'
+export type { EngineOptions } from './engine'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

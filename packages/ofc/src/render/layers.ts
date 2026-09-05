@@ -6,6 +6,17 @@ import { fmt, label, line, line2, pricePill, withAlpha } from '../paint'
 import { niceSteps } from '../scale'
 import type { EngineTheme, FootprintBar } from '../types'
 import { VRVP_POC_GOLD, type VolumeProfile } from '../volume-profile'
+import { formatBarTime, lastPriceDash, timeAxisStep, type CandleColors, type LastPriceLine } from './chart-appearance'
+
+/** Chart Settings（CERE-341）传给轴 / 现价线的外观参数——全部可选，缺省 = 旧字面值（axis 10px / general 11 / 横网格开 / 本地时区） */
+export type AxisDrawOpts = {
+  /** 轴刻度 / 价格 pill / 时间标签字号（缺省 10） */
+  axisFontPx?: number
+  /** 主图横网格线（缺省画） */
+  gridH?: boolean
+  /** 时间轴时区 'local' | 'utc' | IANA（缺省 local） */
+  timeZone?: string
+}
 
 /** 主图像素视图（draw() 每帧算一次，各图层共享） */
 export type MainView = {
@@ -135,13 +146,15 @@ export function drawVolumeProfileSidebar(ctx: CanvasRenderingContext2D, v: MainV
   }
 }
 
-/** 影线（贯穿 high..low，画在 chip 之下）；candles LOD 时再画细实体框 */
-export function drawWicks(ctx: CanvasRenderingContext2D, v: MainView, candlesOnly: boolean) {
+/** 影线（贯穿 high..low，画在 chip 之下）；candles LOD 时再画细实体框。
+ *  colorOf（CERE-341）：逐 bar 影线 / 实体色（按 delta 着色或 wick / border 分调）；缺省按收盘方向取 up / down */
+export function drawWicks(ctx: CanvasRenderingContext2D, v: MainView, candlesOnly: boolean, colorOf?: (b: FootprintBar) => CandleColors) {
   const { t, vis, y, xAt, barW } = v
   for (let i = 0; i < vis.length; i++) {
     const b = vis[i]
     const cx = Math.round(xAt(i) + barW / 2) + 0.5
-    const col = b.close >= b.open ? t.up : t.down
+    const cc = colorOf ? colorOf(b) : null
+    const col = cc ? cc.wick : b.close >= b.open ? t.up : t.down
     ctx.strokeStyle = withAlpha(col, 0.9)
     ctx.lineWidth = 1
     ctx.beginPath()
@@ -152,76 +165,82 @@ export function drawWicks(ctx: CanvasRenderingContext2D, v: MainView, candlesOnl
       const bw = Math.max(2, Math.round(barW * 0.6))
       const top = y(Math.max(b.open, b.close))
       const bot = y(Math.min(b.open, b.close))
+      if (cc && cc.body !== cc.wick) ctx.strokeStyle = withAlpha(cc.body, 0.9)
       ctx.strokeRect(cx - bw / 2, Math.round(top) + 0.5, bw, Math.max(1, Math.round(bot - top)))
     }
   }
 }
 
-/** VWAP 虚线 + 现价虚线 + 价格 pill */
-export function drawVwapAndLast(ctx: CanvasRenderingContext2D, v: MainView, vwap: number, last: number) {
+/** 现价线外观（CERE-341）：lp 缺省 = 旧行为（accent 色 dash [4,3] 1px）；color 由调用方按 accent / 涨跌解析成色值 */
+export type LastPriceDrawOpts = Pick<LastPriceLine, 'enabled' | 'width' | 'dashLen' | 'gapLen'> & { color: string }
+
+/** VWAP 虚线 + 现价虚线 + 价格 pill；generalFontPx 决定 VWAP 标签字号（general − 2，缺省 9） */
+export function drawVwapAndLast(ctx: CanvasRenderingContext2D, v: MainView, vwap: number, last: number, lp?: LastPriceDrawOpts, fonts?: { general?: number; axis?: number }) {
   const { t, lo, hi, plotW, y, tick } = v
+  const labelPx = fonts?.general !== undefined ? Math.max(7, fonts.general - 2) : 9
+  const axisPx = fonts?.axis ?? 10
   if (vwap > lo && vwap < hi) {
     ctx.strokeStyle = withAlpha(t.text, 0.7)
     ctx.setLineDash([2, 3])
     line(ctx, 0, y(vwap), plotW, y(vwap))
     ctx.setLineDash([])
-    label(ctx, 'VWAP', plotW - 40, y(vwap) - 6, t.text)
+    label(ctx, 'VWAP', plotW - 40, y(vwap) - 6, t.text, labelPx)
   }
-  if (last > lo && last < hi) {
+  if (last > lo && last < hi && (lp?.enabled ?? true)) {
     const yl = y(last)
-    ctx.strokeStyle = t.accent
-    ctx.setLineDash([4, 3])
+    const color = lp?.color ?? t.accent
+    ctx.strokeStyle = color
+    ctx.lineWidth = lp?.width ?? 1
+    ctx.setLineDash(lp ? lastPriceDash(lp) : [4, 3])
     line(ctx, 0, yl, plotW, yl)
     ctx.setLineDash([])
-    pricePill(ctx, plotW, yl, fmt(last, tick), t.accent, t.bg)
+    ctx.lineWidth = 1
+    pricePill(ctx, plotW, yl, fmt(last, tick), color, t.bg, axisPx)
   }
 }
 
-/** 右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
-export function drawPriceAxis(ctx: CanvasRenderingContext2D, v: MainView, axisW: number, h: number, axisTop: number) {
+/** 右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格（gridH = false 只画刻度不画横线） */
+export function drawPriceAxis(ctx: CanvasRenderingContext2D, v: MainView, axisW: number, h: number, axisTop: number, o?: AxisDrawOpts) {
   const { t, lo, hi, plotW, plotH, y, tick } = v
   ctx.fillStyle = t.bg
   ctx.fillRect(plotW, 0, axisW, h)
   ctx.strokeStyle = t.grid
   line(ctx, plotW + 0.5, 0, plotW + 0.5, axisTop)
   ctx.fillStyle = t.text
-  ctx.font = '10px ui-monospace, monospace'
+  ctx.font = `${o?.axisFontPx ?? 10}px ui-monospace, monospace`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   const steps = niceSteps(lo, hi, Math.max(3, Math.floor(plotH / 46)))
   for (const p of steps) {
     const yy = y(p)
     if (yy < 0 || yy > plotH) continue
-    line2(ctx, 0, yy, plotW, yy, withAlpha(t.grid, 0.35))
+    if (o?.gridH ?? true) line2(ctx, 0, yy, plotW, yy, withAlpha(t.grid, 0.35))
     ctx.fillStyle = t.text
     ctx.fillText(fmt(p, tick), plotW + 6, yy)
   }
 }
 
 /** 底部时间轴 */
-export function drawTimeAxis(ctx: CanvasRenderingContext2D, v: MainView, w: number, axisTop: number, axisH: number) {
+export function drawTimeAxis(ctx: CanvasRenderingContext2D, v: MainView, w: number, axisTop: number, axisH: number, o?: AxisDrawOpts) {
   const { t, vis, xAt, barW } = v
   ctx.fillStyle = t.bg
   ctx.fillRect(0, axisTop, w, axisH)
   ctx.strokeStyle = t.grid
   line(ctx, 0, axisTop + 0.5, w, axisTop + 0.5)
   ctx.fillStyle = t.text
-  ctx.font = '10px ui-monospace, monospace'
+  ctx.font = `${o?.axisFontPx ?? 10}px ui-monospace, monospace`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
-  const every = Math.max(1, Math.ceil(64 / barW))
+  const every = timeAxisStep(barW)
   for (let i = 0; i < vis.length; i += every) {
-    const d = new Date(vis[i].time * 1000)
-    const tl = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-    ctx.fillText(tl, xAt(i) + barW / 2, axisTop + 5)
+    ctx.fillText(formatBarTime(vis[i].time, o?.timeZone), xAt(i) + barW / 2, axisTop + 5)
   }
 }
 
 /** 十字光标时间标签（bar 时间，跨面板共享） */
-export function drawTimeTag(ctx: CanvasRenderingContext2D, t: EngineTheme, b: FootprintBar, x: number, plotW: number, axisTop: number, axisH: number) {
-  const d = new Date(b.time * 1000)
-  const tl = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  ctx.font = '10px ui-monospace, monospace'
+export function drawTimeTag(ctx: CanvasRenderingContext2D, t: EngineTheme, b: FootprintBar, x: number, plotW: number, axisTop: number, axisH: number, o?: AxisDrawOpts) {
+  const tl = formatBarTime(b.time, o?.timeZone)
+  ctx.font = `${o?.axisFontPx ?? 10}px ui-monospace, monospace`
   const tw = ctx.measureText(tl).width + 10
   ctx.fillStyle = t.text
   ctx.fillRect(Math.min(plotW - tw, Math.max(0, x - tw / 2)), axisTop, tw, axisH)
