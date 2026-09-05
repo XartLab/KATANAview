@@ -1,0 +1,274 @@
+/* CERE-340 Footprint Settings 四 tab 对话框：只用 Material Web 主题变量（--md-sys-color-*），
+   z-index 与 .dom-confirm-modal-backdrop（40）同层，盖过 .settings-drawer（30）与面板 header。 */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 94vw);
+  height: min(600px, 88vh);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  flex-shrink: 0;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.kicker {
+  flex: 1;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.8;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-primary);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 左侧 tab 列（图标 + 名） */
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 148px;
+  flex-shrink: 0;
+  padding: 8px;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.tabActive {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 600;
+}
+
+/* 右侧内容区：分组 section 竖排，自身滚动 */
+.content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 10px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.groupTitle {
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.groupHead .groupTitle {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.groupHint {
+  flex: 1;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.8;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* FieldRow 输出的全局 .settings-field 皮肤在抽屉里是 260px 窄栏；对话框内容区更宽，控件放宽、标签允许换行 */
+.fields :global(.settings-field) {
+  align-items: center;
+  gap: 12px;
+}
+
+.fields :global(.settings-field) > span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.fields :global(.settings-field) input[type='number'],
+.fields :global(.settings-field) select {
+  width: 240px;
+  flex-shrink: 0;
+}
+
+.fields :global(.settings-field-flag) > span {
+  flex: initial;
+}
+
+.empty {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.7;
+}
+
+/* Cluster Search 规则行 */
+.rule {
+  position: relative;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.ruleTitle {
+  padding: 0 4px;
+  color: var(--md-sys-color-on-surface);
+}
+
+.ruleRemove {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.ruleRemove:hover {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  flex-shrink: 0;
+}
+
+.btnQuiet,
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btnQuiet {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.btnQuiet:hover:not(:disabled) {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.btnQuiet:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btnPrimary {
+  border: 1px solid transparent;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 600;
+}
+
+.btnPrimary:hover {
+  filter: brightness(1.08);
+}

@@ -59,7 +59,8 @@ export function SettingsPopover({
   )
 }
 
-function FieldRow({
+/** 单字段渲染器（boolean / select / number）——FieldSpecForm 与 CERE-340 的分 tab 设置对话框共用，控件皮肤同 .settings-field */
+export function FieldRow({
   field,
   value,
   onChange,

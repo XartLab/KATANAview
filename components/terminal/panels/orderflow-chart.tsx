@@ -34,7 +34,7 @@ import {
   subscribeHistoricalReplay,
 } from '@/lib/historical-replay'
 import { PanelShell } from '../panel-shell'
-import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
+import { OrderflowSettingsDialog } from './orderflow-settings-dialog'
 import { OrderflowChartEngine, type ClusterSearchRule, type OfcOptions, type TelemetrySink } from '@katana/ofc'
 import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
@@ -127,9 +127,9 @@ export function OrderflowChartPanel({
     (replayState.status === 'ready' || replayState.status === 'playing') &&
     replayState.symbol === quote.symbol
 
-  // 设置齿轮 + FieldSpecForm 抽屉（复用 issue #19 的通用渲染器，同 footprint.tsx 用法）
+  // 设置齿轮 → CERE-340 四 tab 对话框（General / Detection / Display / Signals；改动即时 updateSettings，Save 只关窗）。
+  // 扁平 FieldSpecForm 抽屉已由对话框取代——schema 仍是 ORDERFLOW_CHART_FIELD_SPECS，tab 归属见 settingsTabOf。
   const settings = readOrderflowChartSettings(config)
-  const settingsBtnRef = useRef<HTMLButtonElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   function updateSettings(patch: Record<string, boolean | string | number>) {
@@ -650,23 +650,22 @@ export function OrderflowChartPanel({
                 : `FIXTURE · kd-feed · SEQ ${seq}`}
           </span>
           <button
-            ref={settingsBtnRef}
             type="button"
             className={`panel-settings-btn no-drag${settingsOpen ? ' active' : ''}`}
             aria-label="订单流图设置"
             aria-haspopup="dialog"
+            aria-expanded={settingsOpen}
             onClick={() => setSettingsOpen((v) => !v)}
           >
             <md-icon aria-hidden="true">tune</md-icon>
           </button>
           {settingsOpen && (
-            <SettingsPopover anchorRef={settingsBtnRef} onRequestClose={() => setSettingsOpen(false)}>
-              <FieldSpecForm
-                schema={ORDERFLOW_CHART_FIELD_SPECS}
-                values={settings as unknown as Record<string, boolean | string | number>}
-                onChange={updateSettings}
-              />
-            </SettingsPopover>
+            <OrderflowSettingsDialog
+              schema={ORDERFLOW_CHART_FIELD_SPECS}
+              values={settings as unknown as Record<string, boolean | string | number>}
+              onChange={updateSettings}
+              onClose={() => setSettingsOpen(false)}
+            />
           )}
         </>
       }
@@ -702,6 +701,7 @@ export const ORDERFLOW_CHART_SPEC: PanelSpec<'orderflowchart'> = {
   quoteBound: true,
   multiInstance: true,
   // 非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange prop"的唯一信号
-  // （见 withSettingsProps）；真正渲染走通用 FieldSpecForm（settings-drawer.tsx），非自定义抽屉。
+  // （见 withSettingsProps）；真正渲染走 CERE-340 的四 tab 对话框（orderflow-settings-dialog.tsx），
+  // 字段控件仍复用 settings-drawer.tsx 的 FieldRow，schema 就是这份 FieldSpec[]。
   settings: ORDERFLOW_CHART_FIELD_SPECS,
 }

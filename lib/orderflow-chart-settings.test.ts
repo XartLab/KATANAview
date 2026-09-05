@@ -52,8 +52,22 @@ import {
   VOLUME_MA_PERIOD_RANGE,
   VRVP_RANGES,
   VRVP_TYPES,
+  clusterSearchSlotDefaults,
+  clusterSearchSlotOf,
+  SETTINGS_TAB_META,
+  SETTINGS_TABS,
+  settingsFieldLabel,
+  settingsGroupOf,
+  settingsTabOf,
+  settingsTabSections,
   type OrderflowChartSettings,
+  type SettingsTab,
 } from './orderflow-chart-settings'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { FieldSpec } from './panel-spec'
 
 /** 设置抽屉 Large Trades 组（CERE-346）：两项历史气泡键 + 七项新键，连续排在 schema 最前 */
 const LARGE_TRADE_KEYS = [
@@ -1127,5 +1141,144 @@ describe('Signals 组设置（CERE-337 / signal-markers.md v2 §2 + ATAS Cluster
       // 抽屉默认值 = readOrderflowChartSettings 默认值
       expect(byKey[csKey(slot, 'Color')].default).toBe(s[csKey(slot, 'Color')])
     }
+  })
+})
+
+// ---- CERE-340 四 tab 对话框：tab 归属 / 分组 / 文案 / PRD §11 同步 ----
+const PRD_FOOTPRINT_PANEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'prd', '高级订单流渲染', 'FEATURE-SPECS', 'footprint-panel.md')
+const PRD_TABLE_BEGIN = '<!-- settings-table:begin -->'
+const PRD_TABLE_END = '<!-- settings-table:end -->'
+
+const prdCell = (s: string) => s.replace(/\|/g, '\\|')
+const prdDefault = (v: FieldSpec['default']) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : typeof v === 'string' ? (v === '' ? "''" : v) : String(v))
+const prdValues = (f: FieldSpec) =>
+  f.kind === 'boolean' ? 'bool' : f.kind === 'number' ? 'number' : (f.options ?? []).map((o) => (o.value === '' ? "''" : o.value)).join(' / ')
+const prdRow = (tab: SettingsTab, group: string, key: string, values: string, def: string, desc: string) =>
+  `| ${SETTINGS_TAB_META[tab].label} | ${group} | \`${key}\` | ${values} | ${def} | ${desc} |`
+
+/** PRD §11 表格：与对话框同序（tab → 组 → schema 序）；Cluster Search 五槽 × 10 键压成 10 行（键写 clusterSearch{n}…，逐槽不同的默认色并列） */
+function prdSettingsTable(): string {
+  const lines = ['| Tab | 组 | 键 | 取值 | 默认 | 说明（对话框文案） |', '|-----|----|----|------|------|--------------------|']
+  for (const tab of SETTINGS_TABS) {
+    const { sections, clusterSearch } = settingsTabSections(ORDERFLOW_CHART_FIELD_SPECS, tab)
+    for (const s of sections) for (const f of s.fields) lines.push(prdRow(tab, s.group, f.key, prdValues(f), prdDefault(f.default), prdCell(settingsFieldLabel(f))))
+    for (const f of clusterSearch.filter((x) => clusterSearchSlotOf(x.key) === 1)) {
+      const suffix = f.key.slice('clusterSearch1'.length)
+      const defaults = [...new Set(CLUSTER_SEARCH_SLOTS.map((slot) => prdDefault(clusterSearch.find((x) => x.key === `clusterSearch${slot}${suffix}`)!.default)))]
+      const def = defaults.length === 1 ? defaults[0] : `${defaults.join(' / ')}（槽 1–5）`
+      lines.push(prdRow(tab, 'Cluster Search', `clusterSearch{n}${suffix}`, prdValues(f), def, `${prdCell(settingsFieldLabel(f))}（n = 1–5）`))
+    }
+  }
+  return lines.join('\n')
+}
+
+describe('CERE-340 四 tab 对话框：settingsTabOf / settingsGroupOf / settingsFieldLabel / settingsTabSections', () => {
+  const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+  const keysOf = (tab: SettingsTab) => ORDERFLOW_CHART_FIELD_SPECS.filter((f) => settingsTabOf(f) === tab).map((f) => f.key)
+
+  it('每个键恰好归一个 tab（按 key 与按 field 一致），四 tab 都非空，四 tab 之和 = schema', () => {
+    for (const f of ORDERFLOW_CHART_FIELD_SPECS) {
+      expect(SETTINGS_TABS).toContain(settingsTabOf(f))
+      expect(settingsTabOf(f.key)).toBe(settingsTabOf(f))
+    }
+    const counts = Object.fromEntries(SETTINGS_TABS.map((t) => [t, keysOf(t).length]))
+    for (const t of SETTINGS_TABS) expect(counts[t], t).toBeGreaterThan(0)
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(ORDERFLOW_CHART_FIELD_SPECS.length)
+    expect(settingsTabOf('noSuchKey')).toBe('display') // 未知键兜底 Display，不抛
+  })
+
+  it('PRD §11 点名的键落在对应 tab（General 六项 / Detection 五项 / Display 视觉层 + Profile + Delta strip + POC + 信号总开关 / Signals 六开关 + Cluster Search）', () => {
+    for (const k of ['footprintColors', 'colorIntensity', 'cellShape', 'fontSize', 'volumeUnit', 'volumeColoring']) expect(settingsTabOf(k), k).toBe('general')
+    // §9 附加项 + 无前缀的图级项也在 General
+    for (const k of ['clusterKind', 'clusterScaling', 'footprintTickSize', 'colorMode', 'numberFormat', 'tooltipMode']) expect(settingsTabOf(k), k).toBe('general')
+    expect(keysOf('detection')).toEqual(['showImbalance', 'imbalanceMode', 'imbalanceRatio', 'minRowsInStack', 'imbalanceMaxAge', 'imbalanceMinVolume', 'imbalanceMinDifference', 'imbalanceOnlyStacked'])
+    for (const k of [
+      'imbalanceCellHighlights', 'imbalanceStackBracket', 'imbalanceRetestRay', 'imbalanceKeepFilledRays', 'imbalanceOriginBox',
+      'imbalanceBuyColor', 'imbalanceSellColor', 'imbalanceMaxFilledRays', 'imbalanceRayLineWidth', 'imbalanceRayLineStyle',
+      'showProfile', 'showDeltaPane', 'pocMarker', 'showNakedPoc', 'showSignals', 'showStatsPane', 'showHeatmap', 'largeTradeStyle', 'cvdStyle', 'showVolumeOverlay', 'vrvpType',
+    ]) expect(settingsTabOf(k), k).toBe('display')
+    expect(keysOf('signals')).toEqual(SIGNALS_KEYS)
+  })
+
+  it('settingsTabSections：组内保持 schema 顺序；General 分组序 Footprint / Colors / Text / Volume Unit / Tooltip；Display 按 TapeDelta 版式排组；Cluster Search 只在 Signals 单独抽出', () => {
+    const general = settingsTabSections(ORDERFLOW_CHART_FIELD_SPECS, 'general')
+    expect(general.clusterSearch).toEqual([])
+    expect(general.sections.map((s) => s.group)).toEqual(['Footprint', 'Colors', 'Text', 'Volume Unit', 'Tooltip'])
+    expect(general.sections[0].fields.map((f) => f.key)).toEqual(['clusterKind', 'cellShape', 'clusterScaling', 'maxVolumeFilter', 'footprintTickSize'])
+    expect(general.sections[1].fields.map((f) => f.key)).toEqual(['footprintColors', 'colorIntensity', 'colorMode', 'customColorUp', 'customColorDown'])
+    const detection = settingsTabSections(ORDERFLOW_CHART_FIELD_SPECS, 'detection')
+    expect(detection.sections.map((s) => [s.group, s.fields.length])).toEqual([['Imbalance', 8]])
+    const display = settingsTabSections(ORDERFLOW_CHART_FIELD_SPECS, 'display')
+    expect(display.sections.map((s) => s.group)).toEqual(['Imbalance', 'POC', 'Side profile', 'Delta', 'Statistic', 'Signals', 'CVD', 'Volume', 'VRVP', 'Heatmap', 'Large Trades'])
+    // 开关领头：Delta / CVD 的无前缀开关与各自参数组合并，热图基础五项与 Heatmap · 组合并
+    expect(display.sections.find((s) => s.group === 'Delta')!.fields.map((f) => f.key)).toEqual(['showDeltaPane', 'deltaStripStyle', 'showCumulativeLine', 'cumulativeReset'])
+    expect(display.sections.find((s) => s.group === 'CVD')!.fields[0].key).toBe('showCvdPane')
+    expect(display.sections.find((s) => s.group === 'Signals')!.fields.map((f) => f.key)).toEqual(['showSignals'])
+    expect(display.sections.find((s) => s.group === 'Heatmap')!.fields.map((f) => f.key)).toEqual(['showHeatmap', 'heatmapVisibility', 'heatmapColorScheme', 'heatmapLabels', 'bigOrderLabelMinNotional', ...HEATMAP_GROUP_KEYS])
+    expect(display.sections.find((s) => s.group === 'Imbalance')!.fields.map((f) => f.key)).toEqual([
+      'imbalanceCellHighlights', 'imbalanceStackBracket', 'imbalanceBuyColor', 'imbalanceSellColor',
+      'imbalanceRetestRay', 'imbalanceKeepFilledRays', 'imbalanceOriginBox', 'imbalanceMaxFilledRays', 'imbalanceRayLineWidth', 'imbalanceRayLineStyle',
+    ])
+    const signals = settingsTabSections(ORDERFLOW_CHART_FIELD_SPECS, 'signals')
+    expect(signals.sections.map((s) => [s.group, s.fields.map((f) => f.key)])).toEqual([['Signals', [...SIGNAL_MARKER_SETTING_KEYS]]])
+    expect(signals.clusterSearch.map((f) => f.key)).toEqual(SIGNALS_KEYS.slice(6))
+    // 四 tab 的 sections + clusterSearch 恰好覆盖 schema 一次
+    const all = SETTINGS_TABS.flatMap((t) => {
+      const r = settingsTabSections(ORDERFLOW_CHART_FIELD_SPECS, t)
+      return [...r.sections.flatMap((s) => s.fields), ...r.clusterSearch]
+    })
+    expect(all.map((f) => f.key).sort()).toEqual(ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key).sort())
+  })
+
+  it('settingsGroupOf / settingsFieldLabel：前缀即组名、文案去前缀；Statistic 行保留 "行 · X"；Cluster Search 再去掉 "Cluster Search #n · "', () => {
+    expect(settingsGroupOf('largeTradeStyle')).toBe('Large Trades')
+    expect(settingsGroupOf('statsRowVolume')).toBe('Statistic')
+    expect(settingsGroupOf('imbalanceMode')).toBe('Imbalance')
+    expect(settingsGroupOf('clusterKind')).toBe('Footprint')
+    expect(settingsGroupOf('heatmapColorScheme')).toBe('Heatmap')
+    expect(settingsFieldLabel(byKey.cellShape)).toBe('Cell Shape')
+    expect(settingsFieldLabel(byKey.statsRowVolume)).toBe(`行 · ${STAT_ROW_LABELS.volume}`)
+    expect(settingsFieldLabel(byKey.clusterKind)).toBe(byKey.clusterKind.label) // 无前缀原样
+    // 括号里的 " · " 不是前缀分隔（"…细项见 Signals · 组）"）：文案原样、组按显式表、tab 兜底 Display
+    expect(settingsFieldLabel(byKey.showSignals)).toBe(byKey.showSignals.label)
+    expect(settingsGroupOf('showSignals')).toBe('Signals')
+    expect(settingsTabOf('showSignals')).toBe('display')
+    expect(settingsFieldLabel(byKey.clusterSearch3VolumeGte)).toBe('Volume ≥（档位原始量；0 = 不限）')
+    expect(settingsFieldLabel(byKey.clusterSearch1Enabled)).toBe('启用')
+    for (const f of ORDERFLOW_CHART_FIELD_SPECS) expect(settingsFieldLabel(f).length, f.key).toBeGreaterThan(0)
+  })
+
+  it('clusterSearchSlotOf / clusterSearchSlotDefaults：只认五槽十键；一槽默认 = 停用 + 数值 0 + 槽色 + fill', () => {
+    expect(clusterSearchSlotOf('clusterSearch4DeltaLte')).toBe(4)
+    expect(clusterSearchSlotOf('clusterSearch6DeltaLte')).toBeNull()
+    expect(clusterSearchSlotOf('clusterSearch1Foo')).toBeNull()
+    expect(clusterSearchSlotOf('signalAbs')).toBeNull()
+    const d = clusterSearchSlotDefaults(2)
+    expect(Object.keys(d).sort()).toEqual(SIGNALS_KEYS.filter((k) => k.startsWith('clusterSearch2')).sort())
+    expect(d.clusterSearch2Enabled).toBe(false)
+    for (const f of CLUSTER_SEARCH_NUMBER_FIELDS) expect(d[csKey(2, f)]).toBe(0)
+    expect(d.clusterSearch2Color).toBe(CLUSTER_SEARCH_SLOT_COLORS[2])
+    expect(d.clusterSearch2Style).toBe('fill')
+    // 与 readOrderflowChartSettings 的出厂值一致
+    const base = defaultOrderflowChartSettings() as unknown as Record<string, unknown>
+    for (const [k, v] of Object.entries(d)) expect(base[k], k).toBe(v)
+  })
+
+  it('PRD footprint-panel.md §11 表格与 schema 逐键一致（不一致时期望表写到 os.tmpdir()/ofc-footprint-panel-settings-table.md，粘回标记之间即可）', () => {
+    const expected = prdSettingsTable()
+    const md = readFileSync(PRD_FOOTPRINT_PANEL, 'utf8').replace(/\r\n/g, '\n')
+    const begin = md.indexOf(PRD_TABLE_BEGIN)
+    const end = md.indexOf(PRD_TABLE_END)
+    const actual = begin >= 0 && end > begin ? md.slice(begin + PRD_TABLE_BEGIN.length, end).trim() : ''
+    const out = path.join(tmpdir(), 'ofc-footprint-panel-settings-table.md')
+    if (actual !== expected) writeFileSync(out, `${expected}\n`, 'utf8')
+    expect(begin, `缺 ${PRD_TABLE_BEGIN}（期望表已写到 ${out}）`).toBeGreaterThan(0)
+    expect(end, `缺 ${PRD_TABLE_END}（期望表已写到 ${out}）`).toBeGreaterThan(begin)
+    const actualRows = actual.split('\n').slice(2)
+    const expectedRows = expected.split('\n').slice(2)
+    // 先逐行比（缺 / 多 / 改了哪一键一眼可见），再整块比
+    expect(actualRows.length, `PRD §11 行数（期望表已写到 ${out}）`).toBe(expectedRows.length)
+    for (let i = 0; i < expectedRows.length; i++) expect(actualRows[i], `PRD §11 第 ${i + 1} 行（期望表已写到 ${out}）`).toBe(expectedRows[i])
+    expect(actual).toBe(expected)
   })
 })
