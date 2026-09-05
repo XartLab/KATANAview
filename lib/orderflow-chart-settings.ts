@@ -23,6 +23,11 @@
 import {
   FOOTPRINT_COLOR_MODES,
   DEFAULT_STAT_ROWS,
+  DEPTH_PROFILE_BRIGHTNESS,
+  DEPTH_PROFILE_LENGTH_DEFAULT,
+  DEPTH_PROFILE_LENGTH_MAX,
+  DEPTH_PROFILE_LENGTH_MIN,
+  DEPTH_PROFILE_SOURCES,
   HEAT_SCHEMES,
   NUMBER_FORMATS,
   IMBALANCE_MAX_AGE_ALL,
@@ -40,6 +45,8 @@ import {
   type CvdSource,
   type CvdStyle,
   type DeltaStripStyle,
+  type DepthProfileBrightness,
+  type DepthProfileSource,
   type FootprintColorMode,
   type FootprintColors,
   type FootprintFontSize,
@@ -107,6 +114,50 @@ export const HEAT_SCHEME_LABELS: Record<HeatmapColorScheme, string> = {
 }
 
 /** CVD 指标（cvd-indicator.md §3）的枚举值集：抽屉里选得到的都存得下，未知字符串落回默认 */
+/** Heatmap 组（CERE-338，PRD orderbook-heatmap.md §3 Depth Profile / Walls 组）：设置抽屉键的连续顺序（紧随 bigOrderLabelMinNotional 之后） */
+export const HEATMAP_GROUP_KEYS = [
+  'showDepthProfile',
+  'depthProfileSource',
+  'depthProfileBrightness',
+  'depthProfileLength',
+  'showWallSignals',
+  'wallMinNotional',
+  'showHeatmapMagnifier',
+] as const
+export const DEPTH_PROFILE_LENGTH_RANGE = { min: DEPTH_PROFILE_LENGTH_MIN, max: DEPTH_PROFILE_LENGTH_MAX, default: DEPTH_PROFILE_LENGTH_DEFAULT } as const
+export const DEPTH_PROFILE_SOURCE_LABELS: Record<DepthProfileSource, string> = {
+  heatmap: 'OB Heatmap — 可见热图列聚合',
+  live: 'Orderbook Exchange — 实时深度（最近簿 / setHeatmapProfileLiveDepth）',
+  both: 'Both — live 叠在淡显聚合上',
+}
+export const DEPTH_PROFILE_BRIGHTNESS_LABELS: Record<DepthProfileBrightness, string> = {
+  dim: 'Dim 60%',
+  soft: 'Soft 80%',
+  normal: 'Normal 100%',
+  bright: 'Bright 140%',
+  vivid: 'Vivid 180%',
+}
+
+/** 常见计价后缀（长的在前，保证 'USDT' 先于 'USD' 匹配） */
+const QUOTE_SUFFIXES = ['USDT', 'USDC', 'BUSD', 'FDUSD', 'TUSD', 'USD', 'PERP', 'BTC', 'ETH', 'EUR', 'JPY'] as const
+
+/** Magnifier `Depth: 250 BTC` 的单位后缀：从品种代码剥掉计价币（BTCUSDT / BTC-PERP / ETH/USDT → BTC / BTC / ETH）；
+ *  剥不出基础币（股票代码 AAPL 等）→ ''（不带单位） */
+export function depthUnitFromSymbol(symbol: string): string {
+  const raw = String(symbol ?? '')
+    .toUpperCase()
+    .replace(/\.P$/, '')
+  // 交易所前缀（BINANCE:ETHUSDT）只取冒号后的品种段
+  const s = raw.includes(':') ? raw.slice(raw.lastIndexOf(':') + 1) : raw
+  const parts = s.split(/[-/_]/).filter(Boolean)
+  const head = parts[0] ?? ''
+  if (parts.length >= 2 && (QUOTE_SUFFIXES as readonly string[]).includes(parts[parts.length - 1])) return head
+  for (const q of QUOTE_SUFFIXES) {
+    if (head.length > q.length && head.endsWith(q)) return head.slice(0, -q.length)
+  }
+  return ''
+}
+
 export const CVD_STYLES: readonly CvdStyle[] = ['line', 'candles', 'bars'] as const
 export const CVD_SOURCES: readonly CvdSource[] = ['futures', 'spot', 'both'] as const
 export const CVD_RESETS: readonly CvdResetMode[] = ['never', 'session', 'daily'] as const
@@ -242,6 +293,14 @@ export type OrderflowChartSettings = {
   heatmapLabels: boolean
   /** ATAS DOM Levels 风格大单标数阈值（名义价值 = 量 × 价；0 = 关） */
   bigOrderLabelMinNotional: number
+  /** Heatmap 组（CERE-338）：Depth Profile（默认关；源 / 亮度五档 / 长度 30–200%）、Wall Signals（默认关；墙阈值 0 = 自动 p90）、Magnifier（默认开） */
+  showDepthProfile: boolean
+  depthProfileSource: DepthProfileSource
+  depthProfileBrightness: DepthProfileBrightness
+  depthProfileLength: number
+  showWallSignals: boolean
+  wallMinNotional: number
+  showHeatmapMagnifier: boolean
   /** 子面板开关（RENDERING-SPEC §5）：Delta 直方图 / CVD（Volume 已改为主图叠加层，见下） */
   showDeltaPane: boolean
   showCvdPane: boolean
@@ -391,6 +450,14 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     heatmapColorScheme: 'viridis',
     heatmapLabels: true,
     bigOrderLabelMinNotional: 0,
+    // Heatmap 组（CERE-338，PRD §3）：Depth Profile 关 / OB Heatmap / Normal / 100%；Wall Signals 关（阈值自动）；Magnifier 开
+    showDepthProfile: false,
+    depthProfileSource: 'heatmap',
+    depthProfileBrightness: 'normal',
+    depthProfileLength: DEPTH_PROFILE_LENGTH_RANGE.default,
+    showWallSignals: false,
+    wallMinNotional: 0,
+    showHeatmapMagnifier: true,
     // 子面板 / 信号：TapeDelta 默认关（PRD v2 §8）；S3 再接
     showDeltaPane: false,
     showCvdPane: false,
@@ -538,6 +605,16 @@ export function readOrderflowChartSettings(
       typeof c.bigOrderLabelMinNotional === 'number' && Number.isFinite(c.bigOrderLabelMinNotional) && c.bigOrderLabelMinNotional >= 0
         ? c.bigOrderLabelMinNotional
         : base.bigOrderLabelMinNotional,
+    // Heatmap 组（CERE-338）：枚举只收合法值；长度 30–200 取整；阈值有限 ≥ 0（0 = 自动）
+    showDepthProfile: typeof c.showDepthProfile === 'boolean' ? c.showDepthProfile : base.showDepthProfile,
+    depthProfileSource: DEPTH_PROFILE_SOURCES.includes(c.depthProfileSource as DepthProfileSource) ? (c.depthProfileSource as DepthProfileSource) : base.depthProfileSource,
+    depthProfileBrightness: DEPTH_PROFILE_BRIGHTNESS.includes(c.depthProfileBrightness as DepthProfileBrightness)
+      ? (c.depthProfileBrightness as DepthProfileBrightness)
+      : base.depthProfileBrightness,
+    depthProfileLength: clampNumber(c.depthProfileLength, DEPTH_PROFILE_LENGTH_RANGE.min, DEPTH_PROFILE_LENGTH_RANGE.max, base.depthProfileLength, true),
+    showWallSignals: typeof c.showWallSignals === 'boolean' ? c.showWallSignals : base.showWallSignals,
+    wallMinNotional: nonNegative(c.wallMinNotional, base.wallMinNotional),
+    showHeatmapMagnifier: typeof c.showHeatmapMagnifier === 'boolean' ? c.showHeatmapMagnifier : base.showHeatmapMagnifier,
     showDeltaPane: typeof c.showDeltaPane === 'boolean' ? c.showDeltaPane : base.showDeltaPane,
     showCvdPane: typeof c.showCvdPane === 'boolean' ? c.showCvdPane : base.showCvdPane,
     showSignals: typeof c.showSignals === 'boolean' ? c.showSignals : base.showSignals,
@@ -743,6 +820,31 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   },
   { key: 'heatmapLabels', label: 'Heatmap 格子标量（格宽 ≥ 28px 且行高 ≥ 12px）', kind: 'boolean', default: true },
   { key: 'bigOrderLabelMinNotional', label: '大单标数阈值（名义价值，0 = 关；ATAS DOM Levels）', kind: 'number', default: 0 },
+  // ---- Heatmap 组（CERE-338，PRD orderbook-heatmap.md §3 Depth Profile / Walls；顺序 = HEATMAP_GROUP_KEYS） ----
+  { key: 'showDepthProfile', label: 'Heatmap · Depth Profile（右缘累计 bid 现价下 / ask 现价上）', kind: 'boolean', default: false },
+  {
+    key: 'depthProfileSource',
+    label: 'Heatmap · Profile Source',
+    kind: 'select',
+    default: 'heatmap',
+    options: DEPTH_PROFILE_SOURCES.map((s) => ({ value: s, label: DEPTH_PROFILE_SOURCE_LABELS[s] })),
+  },
+  {
+    key: 'depthProfileBrightness',
+    label: 'Heatmap · Profile Brightness',
+    kind: 'select',
+    default: 'normal',
+    options: DEPTH_PROFILE_BRIGHTNESS.map((b) => ({ value: b, label: DEPTH_PROFILE_BRIGHTNESS_LABELS[b] })),
+  },
+  {
+    key: 'depthProfileLength',
+    label: `Heatmap · Profile Length %（${DEPTH_PROFILE_LENGTH_RANGE.min}–${DEPTH_PROFILE_LENGTH_RANGE.max}；100 = 绘图区宽 9%）`,
+    kind: 'number',
+    default: DEPTH_PROFILE_LENGTH_RANGE.default,
+  },
+  { key: 'showWallSignals', label: 'Heatmap · Wall Signals（连续 ≥ 3 列 = 墙 `W 12.4M`；消失未触及 = pulled ×；吃掉后 ≤ 2 列回填 = iceberg ↻）', kind: 'boolean', default: false },
+  { key: 'wallMinNotional', label: 'Heatmap · 墙阈值（名义价值，0 = 自动 p90）', kind: 'number', default: 0 },
+  { key: 'showHeatmapMagnifier', label: 'Heatmap · Magnifier（悬停热图格 Price | Time | Depth）', kind: 'boolean', default: true },
   { key: 'showDeltaPane', label: 'Delta · Show delta strip（主图下方 72px 薄面板，可拖；画法 / 累计线见 Delta · 组）', kind: 'boolean', default: false },
   { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
   { key: 'showSignals', label: '信号标记（S3 重写前为旧版）', kind: 'boolean', default: false },

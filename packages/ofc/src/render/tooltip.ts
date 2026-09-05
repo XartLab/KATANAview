@@ -225,9 +225,9 @@ export function tooltipHeight(m: TooltipModel): number {
   return h
 }
 
-/** 画 tooltip：宽 260、行高 14、分段 1px 分隔线、#0d0d0d 底 alpha 0.92、#262635 边 */
-export function drawTooltip(ctx: CanvasRenderingContext2D, m: TooltipModel, x: number, y: number, t: EngineTheme, colors: TooltipColors) {
-  const w = TOOLTIP_W
+/** 画 tooltip：宽 260（width 可覆盖——热图 Magnifier 按文本自适应）、行高 14、分段 1px 分隔线、#0d0d0d 底 alpha 0.92、#262635 边 */
+export function drawTooltip(ctx: CanvasRenderingContext2D, m: TooltipModel, x: number, y: number, t: EngineTheme, colors: TooltipColors, width = TOOLTIP_W) {
+  const w = width
   const h = tooltipHeight(m)
   ctx.fillStyle = withAlpha(TOOLTIP_BG, TOOLTIP_BG_ALPHA)
   ctx.fillRect(x, y, w, h)

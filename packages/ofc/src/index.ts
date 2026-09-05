@@ -297,6 +297,52 @@ export {
   sampleHeatLut,
 } from './render/heat-lut'
 export type { HeatLutPair, HeatRamp, HeatSideScheme, HeatmapColorScheme, Rgb01 } from './render/heat-lut'
+// CERE-338：热图 Depth Profile / Wall Signals（墙 · 拉单 · 冰山）/ Magnifier 纯模块
+export {
+  aggregateHeatDepth,
+  clampProfileLength,
+  cumulativeDepthRows,
+  depthFromBook,
+  drawDepthProfile,
+  inColumnRange,
+  layoutDepthProfile,
+  maxCumOf,
+  parseLiveDepth,
+  profileBrightnessAlpha,
+  profileWidthPx,
+  DEPTH_PROFILE_ALPHA,
+  DEPTH_PROFILE_BASE_RATIO,
+  DEPTH_PROFILE_BRIGHTNESS,
+  DEPTH_PROFILE_BRIGHTNESS_MUL,
+  DEPTH_PROFILE_DIM_MUL,
+  DEPTH_PROFILE_LENGTH_DEFAULT,
+  DEPTH_PROFILE_LENGTH_MAX,
+  DEPTH_PROFILE_LENGTH_MIN,
+  DEPTH_PROFILE_SOURCES,
+} from './render/heat-depth-profile'
+export type { DepthLevel, DepthProfileBar, DepthProfileBrightness, DepthProfileGeom, DepthProfileRow, DepthProfileSource, HeatDepthColumn } from './render/heat-depth-profile'
+export {
+  detectWallMarks,
+  drawWallMarks,
+  layoutWallMarks,
+  wallLabel,
+  wallThresholdOf,
+  ICEBERG_COLOR,
+  ICEBERG_GLYPH,
+  ICEBERG_MAX_GAP,
+  PULLED_COLOR,
+  PULLED_GLYPH,
+  WALL_GLYPH_FONT,
+  WALL_LABEL_PREFIX,
+  WALL_LINE_WIDTH,
+  WALL_MIN_RUN,
+  WALL_SIGNAL_ALPHA,
+  WALL_SIGNAL_COLOR,
+  WALL_SIGNAL_FONT,
+} from './render/heat-walls'
+export type { WallColumn, WallDetectOpts, WallGlyph, WallLayoutGeom, WallMark, WallMarkKind, WallSide } from './render/heat-walls'
+export { buildMagnifierModel, drawMagnifier, findHeatCell, magnifierPosition, magnifierText, magnifierWidth, MAGNIFIER_MARGIN, MAGNIFIER_OFFSET } from './render/heat-magnifier'
+export type { HeatCellHit, MagnifierInput, MagnifierPlacement } from './render/heat-magnifier'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

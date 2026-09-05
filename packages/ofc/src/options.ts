@@ -64,8 +64,10 @@ export const IMBALANCE_MAX_AGE_ALL = Number.POSITIVE_INFINITY
 import type { HeatmapColorScheme } from './render/heat-lut'
 import type { DeltaStripStyle } from './render/delta-strip'
 import type { RayLineStyle } from './render/imbalance-rays'
+import type { DepthProfileBrightness, DepthProfileSource } from './render/heat-depth-profile'
 
 export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat-lut'
+export type { DepthProfileBrightness, DepthProfileSource }
 
 /** 热图强度范围（PRD orderbook-heatmap.md §1）：'auto' = 自适应分位（heatmapIntensityPercentile）；{min,max} = 手动区间 */
 export type HeatmapRange = 'auto' | { min: number; max: number }
@@ -183,6 +185,21 @@ export type OfcOptions = {
   heatmapColumnDecay: number
   /** 挂单墙渲染上限：pushWalls 后每帧只画 size 最大的前 N 个墙 */
   wallsMax: number
+  /** Depth Profile（CERE-338，render/heat-depth-profile.ts；TapeDelta 默认关）：图右缘水平 profile，累计 bid 在现价下 / 累计 ask 在现价上。
+   *  源 heatmap = 可见热图列聚合（OB Heatmap）/ live = setHeatmapProfileLiveDepth（~4Hz）或最近一次 pushBookSample 的簿（Orderbook Exchange）/
+   *  both = live 叠在淡显聚合上；亮度 dim 60% / soft 80% / normal 100% / bright 140% / vivid 180%；长度 30–200%（100% = 绘图区宽 9%） */
+  showDepthProfile: boolean
+  depthProfileSource: DepthProfileSource
+  depthProfileBrightness: DepthProfileBrightness
+  depthProfileLength: number
+  /** Wall Signals（CERE-338，render/heat-walls.ts；TapeDelta 默认关）：同价位同侧名义价值 ≥ wallMinNotional 连续 ≥ 3 列 = 墙（格右缘 `W 12.4M` + 竖线）；
+   *  墙消失且价格未触及 = pulled（灰 ×）；被吃掉后 ≤ 2 列内同价回填 = iceberg（蓝 ↻）。wallMinNotional 0 = 自动（可见档 p90） */
+  showWallSignals: boolean
+  wallMinNotional: number
+  /** Magnifier（CERE-338，render/heat-magnifier.ts；默认开）：悬停热图格 tooltip `Price: 67500 | Time: 12:35 | Depth: 250 BTC`；
+   *  heatmapDepthUnit = Depth 的单位后缀（宿主按品种给，'' = 不带） */
+  showHeatmapMagnifier: boolean
+  heatmapDepthUnit: string
   /** 绘图工具（Phase 4.1）默认线宽；仅作用于 drawing 层，不影响既有渲染 */
   drawingLineWidth: number
   /** 绘图工具（Phase 4.1）默认标记尺寸（px）；仅作用于 drawing 层 */
@@ -372,6 +389,14 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   bigOrderLabelMinNotional: 0,
   heatmapColumnDecay: 0.998,
   wallsMax: 6,
+  showDepthProfile: false,
+  depthProfileSource: 'heatmap',
+  depthProfileBrightness: 'normal',
+  depthProfileLength: 100,
+  showWallSignals: false,
+  wallMinNotional: 0,
+  showHeatmapMagnifier: true,
+  heatmapDepthUnit: '',
   drawingLineWidth: 1.5,
   drawingMarkerSize: 6,
   maxTickBubbles: 120,

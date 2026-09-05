@@ -49,7 +49,28 @@ import { clampRayLineWidth, computeImbalanceZones, drawImbalanceRays, drawOrigin
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { DELTA_STRIP_STYLES, deltaStripCandles, type DeltaCandle, type DeltaStripStyle } from './render/delta-strip'
 import { computeStatColumns, drawStatisticPane, normalizeStatRows, STAT_TITLE_H, statisticPaneHeight, statisticTooltipLines, type StatRowKey } from './render/statistic-row'
-import { buildBarTooltip, buildCellTooltip, drawTooltip, tooltipHeight, TOOLTIP_MODES, TOOLTIP_W, type TooltipMode } from './render/tooltip'
+import { buildBarTooltip, buildCellTooltip, drawTooltip, tooltipHeight, TOOLTIP_MODES, TOOLTIP_W, type TooltipMode, type TooltipModel } from './render/tooltip'
+// CERE-338：Depth Profile / Wall Signals（墙 · 拉单 · 冰山）/ Magnifier —— 纯模块，引擎只做列视图与几何
+import {
+  aggregateHeatDepth,
+  clampProfileLength,
+  cumulativeDepthRows,
+  depthFromBook,
+  drawDepthProfile,
+  layoutDepthProfile,
+  maxCumOf,
+  parseLiveDepth,
+  profileBrightnessAlpha,
+  profileWidthPx,
+  DEPTH_PROFILE_BRIGHTNESS,
+  DEPTH_PROFILE_DIM_MUL,
+  DEPTH_PROFILE_SOURCES,
+  type DepthLevel,
+  type DepthProfileBrightness,
+  type DepthProfileSource,
+} from './render/heat-depth-profile'
+import { detectWallMarks, drawWallMarks, layoutWallMarks, wallThresholdOf, WALL_SIGNAL_FONT, type WallColumn, type WallMark } from './render/heat-walls'
+import { buildMagnifierModel, drawMagnifier, findHeatCell, magnifierText } from './render/heat-magnifier'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
@@ -105,6 +126,22 @@ type HeatLayerParams = {
   plotH: number
   xAt: (i: number) => number
 }
+
+/** 热图 slot / 行几何（CERE-338：renderHeatLayer 与 Depth Profile / Wall Signals / Magnifier 共用同一套排布，GPU 与 2D 光栅亦由此组格） */
+type HeatGeom = {
+  gridMode: boolean
+  /** 可见列数（网格模式 ≤ HEATMAP_COLUMNS；每 bar 模式 = vis.length） */
+  cols: number
+  /** 网格模式：ring 里第一可见列的逻辑下标；每 bar 模式恒 0 */
+  startIdx: number
+  slotW: number
+  slotX: (slot: number) => number
+  rowH: number
+  heatRow: (price: number) => number
+}
+
+/** 空热图列（每 bar 模式该 bar 无热图列时占位，保持 slot 下标对齐） */
+const EMPTY_HEAT_LEVELS: ReadonlyMap<number, { bid: number; ask: number }> = new Map()
 
 /** Naked POC 状态机单条结果：filledAt = 首个覆盖 POC 价格的后续 bar 时间（秒） */
 type NPocEntry = { status: NPocStatus; filledAt?: number }
@@ -196,6 +233,17 @@ export type EngineOptions = {
   heatmapColumnDecay: number
   /** 挂单墙渲染上限，默认 OFC_DEFAULT_OPTIONS.wallsMax */
   wallsMax: number
+  /** Depth Profile（CERE-338）：开关 / 源 heatmap · live · both / 亮度五档 / 长度 30–200%，默认见 OFC_DEFAULT_OPTIONS.depthProfile* */
+  showDepthProfile: boolean
+  depthProfileSource: DepthProfileSource
+  depthProfileBrightness: DepthProfileBrightness
+  depthProfileLength: number
+  /** Wall Signals（CERE-338）：开关 + 墙名义价值阈值（0 = 自动 p90），默认 OFC_DEFAULT_OPTIONS.showWallSignals / wallMinNotional */
+  showWallSignals: boolean
+  wallMinNotional: number
+  /** Magnifier（CERE-338）：悬停热图格 tooltip 开关（默认开）+ Depth 单位后缀（默认 ''） */
+  showHeatmapMagnifier: boolean
+  heatmapDepthUnit: string
   /** 绘图工具默认线宽（Phase 4.1），默认 OFC_DEFAULT_OPTIONS.drawingLineWidth */
   drawingLineWidth: number
   /** 绘图工具默认标记尺寸（px，Phase 4.1），默认 OFC_DEFAULT_OPTIONS.drawingMarkerSize */
@@ -396,6 +444,21 @@ export class OrderflowChartEngine {
   /** 当前色系 + 主题派生色的 LUT 对（GPU 与 2D 光栅共用；按 key 缓存，setOptions/setTheme 后自然失效） */
   private heatLut: HeatLutPair | null = null
   private wallsMax: number
+  // CERE-338 Depth Profile / Wall Signals / Magnifier（实例可覆盖，出厂默认取 OfcOptions）
+  private showDepthProfile: boolean
+  private depthProfileSource: DepthProfileSource
+  private depthProfileBrightness: DepthProfileBrightness
+  private depthProfileLength: number
+  private showWallSignals: boolean
+  private wallMinNotional: number
+  private showHeatmapMagnifier: boolean
+  private heatmapDepthUnit: string
+  /** live 深度源：setHeatmapProfileLiveDepth 显式喂入优先；否则取最近一次 pushBookSample 的簿（按身份缓存转换结果，热路径零分配） */
+  private liveDepth: DepthLevel[] | null = null
+  private liveBook: OrderBook | null = null
+  private liveBookCache: { book: OrderBook; levels: DepthLevel[] } | null = null
+  /** 墙检测结果按（数据版本 | 窗口 | 阈值）键缓存：帧循环（悬停重画）不重扫列 */
+  private wallMarksCache: { key: string; marks: WallMark[] } | null = null
   // T1 cluster 模式 / scaling / naked poc
   private clusterKind: ClusterKind
   // PRD v2 Footprint Settings → General
@@ -599,6 +662,14 @@ export class OrderflowChartEngine {
     this.heatmapLabels = this.opts.heatmapLabels
     this.bigOrderLabelMinNotional = Math.max(0, this.opts.bigOrderLabelMinNotional)
     this.wallsMax = this.opts.wallsMax
+    this.showDepthProfile = this.opts.showDepthProfile
+    this.depthProfileSource = DEPTH_PROFILE_SOURCES.includes(this.opts.depthProfileSource) ? this.opts.depthProfileSource : 'heatmap'
+    this.depthProfileBrightness = DEPTH_PROFILE_BRIGHTNESS.includes(this.opts.depthProfileBrightness) ? this.opts.depthProfileBrightness : 'normal'
+    this.depthProfileLength = clampProfileLength(this.opts.depthProfileLength)
+    this.showWallSignals = this.opts.showWallSignals
+    this.wallMinNotional = Math.max(0, this.opts.wallMinNotional)
+    this.showHeatmapMagnifier = this.opts.showHeatmapMagnifier
+    this.heatmapDepthUnit = typeof this.opts.heatmapDepthUnit === 'string' ? this.opts.heatmapDepthUnit : ''
     this.clusterKind = this.opts.clusterKind
     this.clusterScaling = this.opts.clusterScaling
     this.showNakedPoc = this.opts.showNakedPoc
@@ -823,8 +894,20 @@ export class OrderflowChartEngine {
       if (m > peak) peak = m
     })
     col.colMax = peak / col.n
+    // CERE-338：最近一次簿快照即 Depth Profile 的 live 源（Orderbook Exchange）；只存引用，draw() 按需转换
+    this.liveBook = book
     this.heatDataVersion += 1
     this.invalidate()
+  }
+
+  /**
+   * Depth Profile 实时深度（CERE-338，对齐参考库 setHeatmapProfileLiveDepth 的 API 面，~4Hz）：
+   * 扁平数组 [price, size, isAsk, ...] 三元组；显式喂入后优先于 pushBookSample 的簿。空数组 = 清除，回退到簿。
+   */
+  setHeatmapProfileLiveDepth(flat: ArrayLike<number>) {
+    const levels = parseLiveDepth(flat)
+    this.liveDepth = levels.length ? levels : null
+    if (this.showDepthProfile && this.depthProfileSource !== 'heatmap') this.invalidate()
   }
 
   /**
@@ -1139,6 +1222,17 @@ export class OrderflowChartEngine {
       this.wallsMax = Math.max(0, Math.round(opts.wallsMax))
       if (this.walls.length > this.wallsMax) this.walls = this.walls.slice(0, this.wallsMax)
     }
+    // CERE-338：非法枚举 / 非有限数忽略，保留现值
+    if (typeof opts.showDepthProfile === 'boolean') this.showDepthProfile = opts.showDepthProfile
+    if (opts.depthProfileSource !== undefined && DEPTH_PROFILE_SOURCES.includes(opts.depthProfileSource)) this.depthProfileSource = opts.depthProfileSource
+    if (opts.depthProfileBrightness !== undefined && DEPTH_PROFILE_BRIGHTNESS.includes(opts.depthProfileBrightness)) {
+      this.depthProfileBrightness = opts.depthProfileBrightness
+    }
+    if (typeof opts.depthProfileLength === 'number' && Number.isFinite(opts.depthProfileLength)) this.depthProfileLength = clampProfileLength(opts.depthProfileLength)
+    if (typeof opts.showWallSignals === 'boolean') this.showWallSignals = opts.showWallSignals
+    if (typeof opts.wallMinNotional === 'number' && Number.isFinite(opts.wallMinNotional)) this.wallMinNotional = Math.max(0, opts.wallMinNotional)
+    if (typeof opts.showHeatmapMagnifier === 'boolean') this.showHeatmapMagnifier = opts.showHeatmapMagnifier
+    if (typeof opts.heatmapDepthUnit === 'string') this.heatmapDepthUnit = opts.heatmapDepthUnit
     if (typeof opts.drawingLineWidth === 'number') {
       this.drawingStyle = { ...this.drawingStyle, lineWidth: opts.drawingLineWidth }
     }
@@ -1889,11 +1983,15 @@ export class OrderflowChartEngine {
     if (this.showHeatmap && this.heatmapAlphaMax > 0) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
     if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+    /* 1.2) Wall Signals（CERE-338，render/heat-walls.ts）：墙 `W 12.4M` + 竖线 / pulled × / iceberg ↻，热力之上、足迹之下 */
+    if (this.showWallSignals) this.drawWallSignals(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     /* 1.5) VRVP 量分布侧栏（CERE-347）——画在足迹格之下 */
     if (this.showVolumeProfile) {
       const vp = this.volumeProfileFor(startIdx, startIdx + vis.length)
       if (vp.bins.length) drawVolumeProfileSidebar(ctx, v, vp, { width: this.volumeProfileWidth, showPocLine: this.showVrvpPocLine, showNodes: this.showVrvpNodes })
     }
+    /* 1.55) Depth Profile（CERE-338，render/heat-depth-profile.ts）：右缘累计 bid（现价下）/ ask（现价上），与 VRVP 同层（足迹之下） */
+    if (this.showDepthProfile) this.drawDepthProfile(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     /* 1.6) Volume 叠加（CERE-347）——主图底部 20%，画在足迹格之下 */
     if (this.showVolumeOverlay) {
       drawVolumeOverlay(ctx, v, { ma: this.volumeMaSeries(), startIdx, colorMode: this.volumeColorMode, showMa: this.showVolumeMa, showClimax: this.showClimax, minFilter: this.volumeMinFilter, hoverIdx })
@@ -2201,7 +2299,13 @@ export class OrderflowChartEngine {
     if (inMain) {
       const price = lo + (1 - hy / plotH) * (hi - lo)
       pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg)
-      if (!b) return
+      // CERE-338 Magnifier（render/heat-magnifier.ts）：指针所在热图格 → `Price | Time | Depth` 单行盒；无格不画
+      const magnifier = this.showHeatmapMagnifier ? this.heatMagnifierModel(x, hy, v) : null
+      const magColors = { buy: t.up, sell: t.down }
+      if (!b) {
+        if (magnifier) drawMagnifier(ctx, magnifier, { x, y: hy, plotW, plotH }, t, magColors)
+        return
+      }
       const view = this.footprintViewOf(b)
       const snapped = Math.round(price / this.tick) * this.tick
       // 聚合档容差随 grouping 加宽：grouping=1 时仍等于 tick/2（与现状一致）
@@ -2234,7 +2338,11 @@ export class OrderflowChartEngine {
               colors,
             })
       const th = tooltipHeight(model)
-      drawTooltip(ctx, model, Math.min(x + 12, plotW - TOOLTIP_W - 4), Math.max(4, Math.min(hy - 54, plotH - th - 4)), t, colors)
+      const tx = Math.min(x + 12, plotW - TOOLTIP_W - 4)
+      const ty = Math.max(4, Math.min(hy - 54, plotH - th - 4))
+      drawTooltip(ctx, model, tx, ty, t, colors)
+      // Magnifier 画在 bar tooltip 之后（之上）：左侧优先，被迫右侧时避开 bar tooltip 盒
+      if (magnifier) drawMagnifier(ctx, magnifier, { x, y: hy, plotW, plotH, avoid: { x: tx, y: ty, w: TOOLTIP_W, h: th } }, t, magColors)
     } else if (pane && b) {
       const lines =
         pane.kind === 'stats'
@@ -2312,6 +2420,27 @@ export class OrderflowChartEngine {
     return { canvas, ctx }
   }
 
+  /** slot / 行几何（CERE-338 抽出，与抽出前 renderHeatLayer 内联算式逐字相同）：每 bar 模式 slot = 可见 bar 下标（slotX = xAt），
+   *  网格模式 slot = 距最旧可见列下标（右对齐横跨绘图区）；行 = HEATMAP_ROWS 行横跨 [lo, hi]。buf 为空时网格模式 cols = 0。
+   *  GPU（VgpuHeatmapRenderer cells）与 2D 光栅都由这套 slot/row 组格，Depth Profile / Wall Signals / Magnifier 也只读它——两路天然对齐。 */
+  private heatGeom(P: HeatLayerParams): HeatGeom {
+    const buf = this.heatBuffer
+    const { vis, lo, hi, plotW, plotH } = P
+    const rowSpan = (hi - lo) / HEATMAP_ROWS
+    const rowH = plotH / HEATMAP_ROWS
+    const heatRow = (price: number) => {
+      const r = Math.floor((hi - price) / rowSpan)
+      return r >= 0 && r < HEATMAP_ROWS ? r : -1
+    }
+    const gridMode = this.heatFixedGrid
+    if (gridMode) {
+      const cols = Math.min(buf.size, HEATMAP_COLUMNS, Math.max(1, Math.floor(plotW / this.barW)))
+      const slotW = plotW / cols
+      return { gridMode, cols, startIdx: buf.size - cols, slotW, slotX: (s) => s * slotW, rowH, heatRow }
+    }
+    return { gridMode, cols: vis.length, startIdx: 0, slotW: this.barW, slotX: (s) => P.xAt(s), rowH, heatRow }
+  }
+
   /**
    * 热力背景主入口：ring 列 → 固定 HEATMAP_ROWS 行网格，自适应强度归一化 + 色系 + 列衰减。
    * 每 bar 模式（heatFixedGrid=false）slot=可见 bar 下标，与足迹格逐像素对齐；网格/深度模式
@@ -2320,13 +2449,8 @@ export class OrderflowChartEngine {
   private renderHeatLayer(ctx: CanvasRenderingContext2D, P: HeatLayerParams) {
     const buf = this.heatBuffer
     if (buf.size === 0) return
-    const { dpr, vis, lo, hi, plotW, plotH } = P
-    const rowSpan = (hi - lo) / HEATMAP_ROWS
-    const rowH = plotH / HEATMAP_ROWS
-    const heatRow = (price: number) => {
-      const r = Math.floor((hi - price) / rowSpan)
-      return r >= 0 && r < HEATMAP_ROWS ? r : -1
-    }
+    const { dpr, vis, plotW, plotH } = P
+    const { gridMode, cols: heatVisCols, slotW, slotX, rowH, heatRow } = this.heatGeom(P)
     // 强度区间：'auto' = [0, 自适应分位/滚动最大值]；{min,max} = 手动。GPU 与 2D 都按 heatIntensity 同式取强度。
     const range = this.heatmapRange
     const scaleFloor = range === 'auto' ? 0 : range.min
@@ -2338,22 +2462,9 @@ export class OrderflowChartEngine {
 
     // ① 组装网格（VgpuHeatLevel 四元组 [slot, row, bid, ask]，bid/ask 为该列均值）。
     //    同时为标量 / 大单标数收集：每格主导侧的量与价（同一 (slot,row) 多个档位取量最大者）、每列峰值档。
-    const gridMode = this.heatFixedGrid
     const cells: VgpuHeatLevel[] = []
     let maxBid = 0
     let maxAsk = 0
-    let heatVisCols: number
-    let slotX: (slot: number) => number
-    let slotW: number
-    if (gridMode) {
-      heatVisCols = Math.min(buf.size, HEATMAP_COLUMNS, Math.max(1, Math.floor(plotW / this.barW)))
-      slotW = plotW / heatVisCols
-      slotX = (s) => s * slotW
-    } else {
-      heatVisCols = vis.length
-      slotW = this.barW
-      slotX = (s) => P.xAt(s)
-    }
     const wantLabels = this.heatmapLabels && heatLabelsVisible(slotW, rowH)
     const wantBigOrders = this.bigOrderLabelMinNotional > 0
     /** 标量：(slot,row) → 主导侧量 + 价 */
@@ -2594,6 +2705,129 @@ export class OrderflowChartEngine {
       ctx.textAlign = 'left'
       ctx.fillText(`墙 ${Math.round(size)}`, Math.min(plotW - 44, cx + span / 2 + 3), yy - 4)
     }
+  }
+
+  /* ---------- CERE-338：Depth Profile / Wall Signals / Magnifier ---------- */
+
+  /** 热图列视图（墙检测 / 深度聚合共用）：一 slot 一列，与 renderHeatLayer 同一排布与价格钳制。
+   *  每 bar 模式：列 = 该 bar 的热图列（无列 / 退化 bar → 空占位），traded = bar low..high，priceLo/Hi = ±1.5 tick 钳制；
+   *  网格模式：列 = ring 可见切片，traded = 该列 lastPrice。 */
+  private heatWallColumns(P: HeatLayerParams, g: HeatGeom): WallColumn[] {
+    const out: WallColumn[] = []
+    if (g.gridMode) {
+      for (let ci = g.startIdx; ci < this.heatBuffer.size; ci++) {
+        const col = this.heatBuffer.at(ci)
+        const last = col?.lastPrice ?? NaN
+        out.push({ levels: col ? col.levels : EMPTY_HEAT_LEVELS, n: col?.n || 1, tradedLo: last, tradedHi: last })
+      }
+      return out
+    }
+    const tick = this.tick
+    for (let i = 0; i < P.vis.length; i++) {
+      const b = P.vis[i]
+      const col = this.heatColumnOf(b.time)
+      const live = col && col.n > 0 && b.high >= b.low ? col : null
+      out.push({
+        levels: live ? live.levels : EMPTY_HEAT_LEVELS,
+        n: live ? live.n : 1,
+        tradedLo: b.low,
+        tradedHi: b.high,
+        priceLo: b.low - tick * 1.5,
+        priceHi: b.high + tick * 1.5,
+      })
+    }
+    return out
+  }
+
+  /** Wall Signals：列视图 → 阈值（手动 / 自动 p90）→ 墙 · 拉单 · 冰山标记（按数据版本 + 窗口 + 阈值缓存）→ 像素字形 */
+  private drawWallSignals(ctx: CanvasRenderingContext2D, P: HeatLayerParams) {
+    if (this.heatBuffer.size === 0) return
+    const g = this.heatGeom(P)
+    if (g.cols <= 0) return
+    const cols = this.heatWallColumns(P, g)
+    const thr = wallThresholdOf(cols, this.wallMinNotional)
+    if (!Number.isFinite(thr)) return
+    // 键：数据版本 + 窗口（模式 / 列数 / 首列）+ 进行中 bar 的成交区间（low/high 变 → pulled/吃掉判定变）+ 阈值
+    const first = P.vis.length ? P.vis[0].time : g.startIdx
+    const lastBar = P.vis.length ? P.vis[P.vis.length - 1] : null
+    const lastKey = lastBar ? `${lastBar.time}:${lastBar.low}:${lastBar.high}` : ''
+    const key = `${this.heatDataVersion}|${g.gridMode}|${g.cols}|${first}|${lastKey}|${this.tick}|${thr}`
+    let marks: WallMark[]
+    if (this.wallMarksCache && this.wallMarksCache.key === key) marks = this.wallMarksCache.marks
+    else {
+      marks = detectWallMarks(cols, thr)
+      this.wallMarksCache = { key, marks }
+    }
+    if (!marks.length) return
+    ctx.font = WALL_SIGNAL_FONT
+    const glyphs = layoutWallMarks(marks, {
+      slotX: g.slotX,
+      slotW: g.slotW,
+      rowOf: g.heatRow,
+      rowH: g.rowH,
+      plotW: P.plotW,
+      measure: (s) => ctx.measureText(s).width,
+    })
+    drawWallMarks(ctx, glyphs)
+  }
+
+  /** live 源档位：显式 setHeatmapProfileLiveDepth 优先；否则最近一次 pushBookSample 的簿（按簿身份缓存转换） */
+  private liveDepthLevels(): DepthLevel[] {
+    if (this.liveDepth) return this.liveDepth
+    const book = this.liveBook
+    if (!book) return []
+    if (!this.liveBookCache || this.liveBookCache.book !== book) this.liveBookCache = { book, levels: depthFromBook(book) }
+    return this.liveBookCache.levels
+  }
+
+  /** Depth Profile：右缘累计 bid（现价下）/ ask（现价上）；heatmap = 可见列聚合，live = 实时簿，both = live 叠在淡显聚合上（共用归一化分母） */
+  private drawDepthProfile(ctx: CanvasRenderingContext2D, P: HeatLayerParams) {
+    const { t, vis, lo, hi, plotW } = P
+    const g = this.heatGeom(P)
+    const last = this.last > 0 ? this.last : vis.length ? vis[vis.length - 1].close : NaN
+    if (!Number.isFinite(last)) return
+    const lastRow = last >= hi ? -1 : last < lo ? HEATMAP_ROWS : g.heatRow(last)
+    const src = this.depthProfileSource
+    const heatRows = src !== 'live' && this.heatBuffer.size > 0 && g.cols > 0 ? cumulativeDepthRows(aggregateHeatDepth(this.heatWallColumns(P, g)), lastRow, g.heatRow, HEATMAP_ROWS) : null
+    const liveRows = src !== 'heatmap' ? cumulativeDepthRows(this.liveDepthLevels(), lastRow, g.heatRow, HEATMAP_ROWS) : null
+    const maxCum = maxCumOf(heatRows, liveRows)
+    if (!(maxCum > 0)) return
+    const geom = { plotW, rowH: g.rowH, widthPx: profileWidthPx(plotW, this.depthProfileLength), maxCum }
+    const alpha = profileBrightnessAlpha(this.depthProfileBrightness)
+    const colors = { bid: t.up, ask: t.down }
+    if (heatRows) drawDepthProfile(ctx, layoutDepthProfile(heatRows, geom).bars, colors, src === 'both' ? alpha * DEPTH_PROFILE_DIM_MUL : alpha)
+    if (liveRows) drawDepthProfile(ctx, layoutDepthProfile(liveRows, geom).bars, colors, alpha)
+  }
+
+  /** Magnifier 命中：指针 (x, hy) → slot / 行 → 该列该行主导档 → `Price | Time | Depth` 模型；无热图格 → null */
+  private heatMagnifierModel(x: number, hy: number, v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>): TooltipModel | null {
+    if (this.heatBuffer.size === 0) return null
+    const { vis, lo, hi, plotW, plotH, xAt } = v
+    const g = this.heatGeom({ dpr: 1, t: this.theme, vis, lo, hi, plotW, plotH, xAt })
+    if (g.cols <= 0) return null
+    const row = Math.floor(hy / g.rowH)
+    if (row < 0 || row >= HEATMAP_ROWS) return null
+    let col: HeatColumn | null
+    let time: number
+    let range: { priceLo?: number; priceHi?: number } = {}
+    if (g.gridMode) {
+      const slot = Math.floor(x / g.slotW)
+      if (slot < 0 || slot >= g.cols) return null
+      col = this.heatBuffer.at(g.startIdx + slot)
+      if (!col) return null
+      time = col.ts
+    } else {
+      const i = Math.floor(vis.length - (plotW - x) / this.barW)
+      const b = vis[i]
+      if (!b || !(b.high >= b.low)) return null
+      col = this.heatColumnOf(b.time)
+      if (!col || !col.n) return null
+      time = b.time
+      range = { priceLo: b.low - this.tick * 1.5, priceHi: b.high + this.tick * 1.5 }
+    }
+    const hit = findHeatCell(col.levels, col.n || 1, row, g.heatRow, range)
+    if (!hit) return null
+    return buildMagnifierModel(magnifierText({ price: hit.price, tick: this.tick, time, depth: hit.depth, unit: this.heatmapDepthUnit }))
   }
 
   /* ---------- Phase 4.1 绘图 ---------- */
