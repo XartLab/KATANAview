@@ -6,7 +6,8 @@
 import type { BigPrint, ClusterKind, ClusterScaling, DepthUpdate, EngineTheme, FootprintBar, NPocStatus, OrderBook, PrintInput, Wall } from './types'
 import { groupFootprintLevels, type FootprintView } from './aggregate'
 import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from './imbalance'
-import { buildVolumeProfile, type VolumeProfile } from './volume-profile'
+import { buildVolumeProfile, clampValueAreaPct, selectProfileBars, type VolumeProfile, type VrvpRange, type VrvpType } from './volume-profile'
+import { clampMaPeriod, drawVolumeOverlay, volumeMa, type VolumeColorMode } from './render/volume-overlay'
 import {
   computeCvd,
   computeCvdCandles,
@@ -116,10 +117,25 @@ export type EngineOptions = {
   stackedImbalanceMinCount: number
   /** 失衡圆点距最新 bar 的最大 bar 数窗口，默认 OFC_DEFAULT_OPTIONS.imbalanceMaxAge */
   imbalanceMaxAge: number
-  /** 是否显示右侧 VRPOC 量分布侧栏，默认 OFC_DEFAULT_OPTIONS.showVolumeProfile */
+  /** 是否显示右缘 VRVP 量分布侧栏，默认 OFC_DEFAULT_OPTIONS.showVolumeProfile */
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度，默认 OFC_DEFAULT_OPTIONS.volumeProfileWidth */
   volumeProfileWidth: number
+  /** VRVP（CERE-347）：profile type / 价值区百分比 / 范围 / fixed 两端时间 / POC 虚线 / HVN·LVN 标记，默认见 OFC_DEFAULT_OPTIONS */
+  vrvpType: VrvpType
+  valueAreaPct: number
+  vrvpRange: VrvpRange
+  vrvpFixedFrom: number
+  vrvpFixedTo: number
+  showVrvpPocLine: boolean
+  showVrvpNodes: boolean
+  /** Volume 叠加（CERE-347）：主图底部 20%；着色模式 / MA 周期 / MA 线 / CLX / 最小量过滤，默认见 OFC_DEFAULT_OPTIONS */
+  showVolumeOverlay: boolean
+  volumeColorMode: VolumeColorMode
+  volumeMaPeriod: number
+  showVolumeMa: boolean
+  showClimax: boolean
+  volumeMinFilter: number
   /** 热图开关，默认 OFC_DEFAULT_OPTIONS.showHeatmap */
   showHeatmap: boolean
   /** 热图色系（CERE-334 八套色带 + rg/by/br/mono 兼容值；'red-green' 等文档键名自动归一），默认 OFC_DEFAULT_OPTIONS.heatmapColorScheme */
@@ -162,10 +178,9 @@ export type EngineOptions = {
   volumeColoring: VolumeColoring
   /** bar 底 footer V/D（PRD v2 §7），默认开 */
   showFooter: boolean
-  /** 子面板开关（RENDERING-SPEC §5），默认 OFC_DEFAULT_OPTIONS.showDeltaPane / showCvdPane / showVolumePane */
+  /** 子面板开关（RENDERING-SPEC §5），默认 OFC_DEFAULT_OPTIONS.showDeltaPane / showCvdPane */
   showDeltaPane: boolean
   showCvdPane: boolean
-  showVolumePane: boolean
   /** 6 种信号标记 + 信号面板（signal-markers.md），默认 OFC_DEFAULT_OPTIONS.showSignals */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
@@ -261,11 +276,26 @@ export class OrderflowChartEngine {
   private stackedImbalanceMinCount: number
   private imbalanceMaxAge: number
 
-  // Phase 1.3 VRPOC 量分布侧栏；profile 在 setBars 时按全部已加载 bars 计算一次并缓存，
-  // 平移/缩放不重分桶（"绝对价格网格"——见 volume-profile.ts 头部注释）
+  // CERE-347 VRVP 量分布侧栏；profile 按 (range/type/VA%/窗口) 键缓存，setBars 整体失效；
+  // visible 范围随窗口平移重建（bin 锚在绝对价格网格，同价同桶——见 volume-profile.ts 头部注释）
   private showVolumeProfile: boolean
   private volumeProfileWidth: number
-  private vp: VolumeProfile | null = null
+  private vrvpType: VrvpType
+  private valueAreaPct: number
+  private vrvpRange: VrvpRange
+  private vrvpFixedFrom: number
+  private vrvpFixedTo: number
+  private showVrvpPocLine: boolean
+  private showVrvpNodes: boolean
+  private vpCache: { key: string; vp: VolumeProfile } | null = null
+  // CERE-347 Volume 叠加（主图底部 20%）；MA 序列按 bars 身份 + 周期缓存
+  private showVolumeOverlay: boolean
+  private volumeColorMode: VolumeColorMode
+  private volumeMaPeriod: number
+  private showVolumeMa: boolean
+  private showClimax: boolean
+  private volumeMinFilter: number
+  private volMaCache: { bars: FootprintBar[]; period: number; ma: Float64Array } | null = null
 
   // Phase 1.4 热图：色系/自适应强度/alpha/衰减/walls（实例可覆盖，出厂默认取 OfcOptions）
   private showHeatmap: boolean
@@ -312,7 +342,6 @@ export class OrderflowChartEngine {
   // 子面板（RENDERING-SPEC §5）：开关 + 每块高度（拖分隔手柄可改，双击手柄复位）
   private showDeltaPane: boolean
   private showCvdPane: boolean
-  private showVolumePane: boolean
   private paneHeights: Record<PaneKind, number>
   private dragDivider: PaneKind | null = null
   private dividerStartY = 0
@@ -412,6 +441,19 @@ export class OrderflowChartEngine {
     this.imbalanceMaxAge = this.opts.imbalanceMaxAge
     this.showVolumeProfile = this.opts.showVolumeProfile
     this.volumeProfileWidth = this.opts.volumeProfileWidth
+    this.vrvpType = this.opts.vrvpType
+    this.valueAreaPct = clampValueAreaPct(this.opts.valueAreaPct)
+    this.vrvpRange = this.opts.vrvpRange
+    this.vrvpFixedFrom = this.opts.vrvpFixedFrom
+    this.vrvpFixedTo = this.opts.vrvpFixedTo
+    this.showVrvpPocLine = this.opts.showVrvpPocLine
+    this.showVrvpNodes = this.opts.showVrvpNodes
+    this.showVolumeOverlay = this.opts.showVolumeOverlay
+    this.volumeColorMode = this.opts.volumeColorMode
+    this.volumeMaPeriod = clampMaPeriod(this.opts.volumeMaPeriod)
+    this.showVolumeMa = this.opts.showVolumeMa
+    this.showClimax = this.opts.showClimax
+    this.volumeMinFilter = Math.max(0, this.opts.volumeMinFilter)
     this.showHeatmap = this.opts.showHeatmap
     this.heatmapColorScheme = this.opts.heatmapColorScheme
     this.heatmapIntensityMode = this.opts.heatmapIntensityMode
@@ -435,8 +477,7 @@ export class OrderflowChartEngine {
     this.showFooter = this.opts.showFooter
     this.showDeltaPane = this.opts.showDeltaPane
     this.showCvdPane = this.opts.showCvdPane
-    this.showVolumePane = this.opts.showVolumePane
-    this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, volume: this.opts.volumePaneHeight }
+    this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight }
     this.showSignals = this.opts.showSignals
     this.cvdReliableMin = this.opts.cvdReliableMin
     this.cvdStyle = this.opts.cvdStyle
@@ -588,8 +629,9 @@ export class OrderflowChartEngine {
     this.cvdCandlesCache = null
     this.cvdDivCache = null
     this.signalCache = null
-    // 平移/缩放不重分桶：profile 只在数据变更时重建
-    this.vp = this.showVolumeProfile ? buildVolumeProfile(bars, this.tick) : null
+    // VRVP profile / Volume MA 缓存整体失效（按需在 draw() 内重建）
+    this.vpCache = null
+    this.volMaCache = null
     this.invalidate()
   }
 
@@ -808,7 +850,6 @@ export class OrderflowChartEngine {
     }
     if (typeof opts.showDeltaPane === 'boolean') this.showDeltaPane = opts.showDeltaPane
     if (typeof opts.showCvdPane === 'boolean') this.showCvdPane = opts.showCvdPane
-    if (typeof opts.showVolumePane === 'boolean') this.showVolumePane = opts.showVolumePane
     if (typeof opts.showSignals === 'boolean') this.showSignals = opts.showSignals
     if (typeof opts.cvdReliableMin === 'number') this.cvdReliableMin = Math.max(1, Math.round(opts.cvdReliableMin))
     if (opts.cvdStyle === 'line' || opts.cvdStyle === 'candles' || opts.cvdStyle === 'bars') this.cvdStyle = opts.cvdStyle
@@ -835,16 +876,29 @@ export class OrderflowChartEngine {
     if (typeof opts.imbalanceMaxAge === 'number') {
       this.imbalanceMaxAge = Math.max(0, Math.round(opts.imbalanceMaxAge))
     }
-    if (typeof opts.showVolumeProfile === 'boolean') {
-      this.showVolumeProfile = opts.showVolumeProfile
-      // 重新开启时若无缓存 profile，则重建（与 setBars 同款规则）
-      if (opts.showVolumeProfile && !this.vp && this.bars.length) {
-        this.vp = buildVolumeProfile(this.bars, this.tick)
-      }
-    }
+    if (typeof opts.showVolumeProfile === 'boolean') this.showVolumeProfile = opts.showVolumeProfile
     if (typeof opts.volumeProfileWidth === 'number') {
       this.volumeProfileWidth = Math.max(20, Math.round(opts.volumeProfileWidth))
     }
+    // VRVP（CERE-347）：profile 参数改变 → 缓存键自然失效（键含 type/VA%/range/fixed 窗口），此处只校验取值
+    if (opts.vrvpType === 'volume' || opts.vrvpType === 'delta' || opts.vrvpType === 'bidAsk' || opts.vrvpType === 'trades') {
+      this.vrvpType = opts.vrvpType
+    }
+    if (typeof opts.valueAreaPct === 'number') this.valueAreaPct = clampValueAreaPct(opts.valueAreaPct)
+    if (opts.vrvpRange === 'visible' || opts.vrvpRange === 'session' || opts.vrvpRange === 'fixed') this.vrvpRange = opts.vrvpRange
+    if (typeof opts.vrvpFixedFrom === 'number' && Number.isFinite(opts.vrvpFixedFrom)) this.vrvpFixedFrom = opts.vrvpFixedFrom
+    if (typeof opts.vrvpFixedTo === 'number' && Number.isFinite(opts.vrvpFixedTo)) this.vrvpFixedTo = opts.vrvpFixedTo
+    if (typeof opts.showVrvpPocLine === 'boolean') this.showVrvpPocLine = opts.showVrvpPocLine
+    if (typeof opts.showVrvpNodes === 'boolean') this.showVrvpNodes = opts.showVrvpNodes
+    // Volume 叠加（CERE-347）
+    if (typeof opts.showVolumeOverlay === 'boolean') this.showVolumeOverlay = opts.showVolumeOverlay
+    if (opts.volumeColorMode === 'classic' || opts.volumeColorMode === 'pressure' || opts.volumeColorMode === 'delta') {
+      this.volumeColorMode = opts.volumeColorMode
+    }
+    if (typeof opts.volumeMaPeriod === 'number') this.volumeMaPeriod = clampMaPeriod(opts.volumeMaPeriod)
+    if (typeof opts.showVolumeMa === 'boolean') this.showVolumeMa = opts.showVolumeMa
+    if (typeof opts.showClimax === 'boolean') this.showClimax = opts.showClimax
+    if (typeof opts.volumeMinFilter === 'number' && Number.isFinite(opts.volumeMinFilter)) this.volumeMinFilter = Math.max(0, opts.volumeMinFilter)
     if (typeof opts.showHeatmap === 'boolean') this.showHeatmap = opts.showHeatmap
     const scheme = normalizeHeatScheme(opts.heatmapColorScheme)
     if (scheme) this.heatmapColorScheme = scheme
@@ -1235,7 +1289,7 @@ export class OrderflowChartEngine {
     if (e && this.canvas) {
       const rect = this.canvas.getBoundingClientRect()
       if (this.dividerAt(e.clientY - rect.top)) {
-        this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, volume: this.opts.volumePaneHeight }
+        this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight }
         this.invalidate()
         return
       }
@@ -1266,7 +1320,7 @@ export class OrderflowChartEngine {
   }
 
   /** 当前子面板高度（像素），供宿主持久化/测试 */
-  get paneLayout(): { delta: number; cvd: number; volume: number } {
+  get paneLayout(): Record<PaneKind, number> {
     return { ...this.paneHeights }
   }
 
@@ -1293,15 +1347,34 @@ export class OrderflowChartEngine {
     this.raf = requestAnimationFrame(this.loop)
     }
 
-  /* ---------- 布局（RENDERING-SPEC §5：主图 flex:1 + Delta / CVD / Volume 子面板 + 4px 分隔手柄 + 底部时间轴） ---------- */
+  /* ---------- 布局（RENDERING-SPEC §5：主图 flex:1 + Delta / CVD 子面板 + 4px 分隔手柄 + 底部时间轴；Volume 是主图叠加层） ---------- */
 
   /** 主图/子面板/轴的像素布局（render/panes.ts#layoutPanes）；子面板开关与高度来自实例状态 */
   private layoutOf(w: number, h: number): OfcLayout {
     const enabled: Array<{ kind: PaneKind; height: number }> = []
     if (this.showDeltaPane) enabled.push({ kind: 'delta', height: this.paneHeights.delta })
     if (this.showCvdPane) enabled.push({ kind: 'cvd', height: this.paneHeights.cvd })
-    if (this.showVolumePane) enabled.push({ kind: 'volume', height: this.paneHeights.volume })
     return layoutPanes(w, h, this.opts.axisWidth, this.opts.axisHeight, enabled)
+  }
+
+  /** VRVP profile（CERE-347）：按 range/type/VA%/窗口 键缓存；setBars 整体失效 */
+  private volumeProfileFor(startIdx: number, endIdx: number): VolumeProfile {
+    const win = this.vrvpRange === 'visible' ? `${startIdx}:${endIdx}` : this.vrvpRange === 'fixed' ? `${this.vrvpFixedFrom}:${this.vrvpFixedTo}` : ''
+    const key = `${this.tick}|${this.vrvpRange}|${this.vrvpType}|${this.valueAreaPct}|${win}`
+    if (this.vpCache && this.vpCache.key === key) return this.vpCache.vp
+    const bars = selectProfileBars(this.bars, this.vrvpRange, { startIdx, endIdx, fixedFrom: this.vrvpFixedFrom, fixedTo: this.vrvpFixedTo })
+    const vp = buildVolumeProfile(bars, this.tick, { type: this.vrvpType, valueAreaPct: this.valueAreaPct })
+    this.vpCache = { key, vp }
+    return vp
+  }
+
+  /** Volume 叠加的 MA 序列（CERE-347）：全部已加载 bars 的 totalVolume 滑动平均，按 bars 身份 + 周期缓存 */
+  private volumeMaSeries(): Float64Array {
+    const c = this.volMaCache
+    if (c && c.bars === this.bars && c.period === this.volumeMaPeriod) return c.ma
+    const ma = volumeMa(this.bars.map((b) => b.totalVolume), this.volumeMaPeriod)
+    this.volMaCache = { bars: this.bars, period: this.volumeMaPeriod, ma }
+    return ma
   }
 
   /** 当前 bars 的 CVD 序列（PRD cvd-indicator.md），按 bars 身份 + reliableMin + 累计重置模式缓存 */
@@ -1480,8 +1553,15 @@ export class OrderflowChartEngine {
     if (this.showHeatmap && this.heatmapAlphaMax > 0) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
     // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
     if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    /* 1.5) VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
-    if (this.showVolumeProfile && this.vp && this.vp.bins.length) drawVolumeProfileSidebar(ctx, v, this.vp, this.volumeProfileWidth)
+    /* 1.5) VRVP 量分布侧栏（CERE-347）——画在足迹格之下 */
+    if (this.showVolumeProfile) {
+      const vp = this.volumeProfileFor(startIdx, startIdx + vis.length)
+      if (vp.bins.length) drawVolumeProfileSidebar(ctx, v, vp, { width: this.volumeProfileWidth, showPocLine: this.showVrvpPocLine, showNodes: this.showVrvpNodes })
+    }
+    /* 1.6) Volume 叠加（CERE-347）——主图底部 20%，画在足迹格之下 */
+    if (this.showVolumeOverlay) {
+      drawVolumeOverlay(ctx, v, { ma: this.volumeMaSeries(), startIdx, colorMode: this.volumeColorMode, showMa: this.showVolumeMa, showClimax: this.showClimax, minFilter: this.volumeMinFilter, hoverIdx })
+    }
     /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
     this.drawFootprint(ctx, v, w, h, dpr)
     /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */

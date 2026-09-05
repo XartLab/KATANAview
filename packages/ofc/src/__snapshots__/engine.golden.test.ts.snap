@@ -2685,97 +2685,226 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [
-      815,
-      389.414,
-      21,
-      69.313,
+      756,
+      165,
+      80,
+      225,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
     "fn": "fillRect",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 0,
     "strokeStyle": "",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [
+      [],
+    ],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "setLineDash",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "beginPath",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       756,
-      319.102,
-      80,
-      69.313,
+      165.5,
     ],
-    "fillStyle": "rgba(255, 193, 7, 0.35)",
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "moveTo",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [
+      836,
+      165.5,
+    ],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "lineTo",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "stroke",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "beginPath",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [
+      756,
+      390.5,
+    ],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "moveTo",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [
+      836,
+      390.5,
+    ],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "lineTo",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [],
+    "fillStyle": "rgba(149, 152, 161, 0.05)",
+    "fn": "stroke",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [
+      815,
+      390,
+      21,
+      74,
+    ],
+    "fillStyle": "rgba(149, 152, 161, 0.46)",
     "fn": "fillRect",
     "font": "",
     "globalAlpha": 1,
-    "lineWidth": 0,
-    "strokeStyle": "",
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
+    "textAlign": "",
+    "textBaseline": "",
+  },
+  {
+    "args": [
+      756,
+      315,
+      80,
+      74,
+    ],
+    "fillStyle": "rgba(228, 179, 61, 0.55)",
+    "fn": "fillRect",
+    "font": "",
+    "globalAlpha": 1,
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       760,
-      242.93,
+      240,
       76,
-      69.313,
+      74,
     ],
-    "fillStyle": "rgba(38, 166, 154, 0.16)",
+    "fillStyle": "rgba(149, 152, 161, 0.46)",
     "fn": "fillRect",
     "font": "",
     "globalAlpha": 1,
-    "lineWidth": 0,
-    "strokeStyle": "",
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       799,
-      166.758,
+      165,
       37,
-      69.313,
+      74,
     ],
-    "fillStyle": "rgba(38, 166, 154, 0.16)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "fillRect",
     "font": "",
     "globalAlpha": 1,
-    "lineWidth": 0,
-    "strokeStyle": "",
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       802,
-      90.586,
+      90,
       34,
-      69.313,
+      74,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "fillRect",
     "font": "",
     "globalAlpha": 1,
-    "lineWidth": 0,
-    "strokeStyle": "",
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       823,
-      14.414,
+      15,
       13,
-      69.313,
+      74,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "fillRect",
     "font": "",
     "globalAlpha": 1,
-    "lineWidth": 0,
-    "strokeStyle": "",
+    "lineWidth": 1,
+    "strokeStyle": "rgba(149, 152, 161, 0.4)",
     "textAlign": "",
     "textBaseline": "",
   },
@@ -2786,62 +2915,62 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
         4,
       ],
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "setLineDash",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 1,
-    "strokeStyle": "rgba(255, 193, 7, 0.45)",
+    "strokeStyle": "rgba(228, 179, 61, 0.45)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "beginPath",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 1,
-    "strokeStyle": "rgba(255, 193, 7, 0.45)",
+    "strokeStyle": "rgba(228, 179, 61, 0.45)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       0,
-      354.258,
+      352.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "moveTo",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 1,
-    "strokeStyle": "rgba(255, 193, 7, 0.45)",
+    "strokeStyle": "rgba(228, 179, 61, 0.45)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [
       836,
-      354.258,
+      352.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "lineTo",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 1,
-    "strokeStyle": "rgba(255, 193, 7, 0.45)",
+    "strokeStyle": "rgba(228, 179, 61, 0.45)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "stroke",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 1,
-    "strokeStyle": "rgba(255, 193, 7, 0.45)",
+    "strokeStyle": "rgba(228, 179, 61, 0.45)",
     "textAlign": "",
     "textBaseline": "",
   },
@@ -2849,18 +2978,18 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
     "args": [
       [],
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "setLineDash",
     "font": "",
     "globalAlpha": 1,
     "lineWidth": 1,
-    "strokeStyle": "rgba(255, 193, 7, 0.45)",
+    "strokeStyle": "rgba(228, 179, 61, 0.45)",
     "textAlign": "",
     "textBaseline": "",
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "beginPath",
     "font": "",
     "globalAlpha": 1,
@@ -2874,7 +3003,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       556.5,
       277.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "moveTo",
     "font": "",
     "globalAlpha": 1,
@@ -2888,7 +3017,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       556.5,
       427.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "lineTo",
     "font": "",
     "globalAlpha": 1,
@@ -2899,7 +3028,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "stroke",
     "font": "",
     "globalAlpha": 1,
@@ -2910,7 +3039,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "beginPath",
     "font": "",
     "globalAlpha": 1,
@@ -2924,7 +3053,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       636.5,
       127.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "moveTo",
     "font": "",
     "globalAlpha": 1,
@@ -2938,7 +3067,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       636.5,
       352.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "lineTo",
     "font": "",
     "globalAlpha": 1,
@@ -2949,7 +3078,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "stroke",
     "font": "",
     "globalAlpha": 1,
@@ -2960,7 +3089,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "beginPath",
     "font": "",
     "globalAlpha": 1,
@@ -2974,7 +3103,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       716.5,
       52.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "moveTo",
     "font": "",
     "globalAlpha": 1,
@@ -2988,7 +3117,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       716.5,
       202.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "lineTo",
     "font": "",
     "globalAlpha": 1,
@@ -2999,7 +3128,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "stroke",
     "font": "",
     "globalAlpha": 1,
@@ -3010,7 +3139,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "beginPath",
     "font": "",
     "globalAlpha": 1,
@@ -3024,7 +3153,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       796.5,
       202.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "moveTo",
     "font": "",
     "globalAlpha": 1,
@@ -3038,7 +3167,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
       796.5,
       427.5,
     ],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "lineTo",
     "font": "",
     "globalAlpha": 1,
@@ -3049,7 +3178,7 @@ exports[`draw() 调用流水黄金快照 > VRPOC 侧栏 on 1`] = `
   },
   {
     "args": [],
-    "fillStyle": "rgba(149, 152, 161, 0.08)",
+    "fillStyle": "rgba(149, 152, 161, 0.16)",
     "fn": "stroke",
     "font": "",
     "globalAlpha": 1,
@@ -32998,7 +33127,7 @@ exports[`draw() 调用流水黄金快照 > 主图悬停 POC 行 tooltip + 十字
 ]
 `;
 
-exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
+exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd 1`] = `
 [
   {
     "args": [
@@ -33064,7 +33193,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       556.5,
-      153.781,
+      153.203,
     ],
     "fillStyle": "#0b0e13",
     "fn": "moveTo",
@@ -33078,7 +33207,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       556.5,
-      236.906,
+      236.016,
     ],
     "fillStyle": "#0b0e13",
     "fn": "lineTo",
@@ -33114,7 +33243,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636.5,
-      70.656,
+      70.391,
     ],
     "fillStyle": "#0b0e13",
     "fn": "moveTo",
@@ -33128,7 +33257,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636.5,
-      195.344,
+      194.609,
     ],
     "fillStyle": "#0b0e13",
     "fn": "lineTo",
@@ -33164,7 +33293,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716.5,
-      29.094,
+      28.984,
     ],
     "fillStyle": "#0b0e13",
     "fn": "moveTo",
@@ -33178,7 +33307,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716.5,
-      112.219,
+      111.797,
     ],
     "fillStyle": "#0b0e13",
     "fn": "lineTo",
@@ -33214,7 +33343,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796.5,
-      112.219,
+      111.797,
     ],
     "fillStyle": "#0b0e13",
     "fn": "moveTo",
@@ -33228,7 +33357,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796.5,
-      236.906,
+      236.016,
     ],
     "fillStyle": "#0b0e13",
     "fn": "lineTo",
@@ -33253,9 +33382,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       549,
-      133,
+      132.5,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33269,9 +33398,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       556,
-      133,
+      132.5,
       10,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33285,9 +33414,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       536,
-      174.563,
+      173.906,
       20,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33301,9 +33430,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       556,
-      174.563,
+      173.906,
       30,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33317,9 +33446,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       544.333,
-      216.125,
+      215.313,
       11.667,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33333,9 +33462,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       556,
-      216.125,
+      215.313,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33349,9 +33478,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       629,
-      49.875,
+      49.687,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33365,9 +33494,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636,
-      49.875,
+      49.687,
       13.5,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33381,9 +33510,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       628.5,
-      91.437,
+      91.094,
       7.5,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33397,9 +33526,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636,
-      91.437,
+      91.094,
       7.5,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33413,9 +33542,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       606,
-      133,
+      132.5,
       30,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33429,9 +33558,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636,
-      133,
+      132.5,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33445,9 +33574,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       629,
-      174.563,
+      173.906,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33461,9 +33590,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636,
-      174.563,
+      173.906,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33477,9 +33606,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       694.182,
-      8.312,
+      8.281,
       21.818,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.8)",
     "fn": "fillRect",
@@ -33493,9 +33622,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716,
-      8.312,
+      8.281,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33509,9 +33638,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       699.636,
-      49.875,
+      49.687,
       16.364,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33525,9 +33654,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716,
-      49.875,
+      49.687,
       16.364,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33541,9 +33670,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       709,
-      91.437,
+      91.094,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33557,9 +33686,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716,
-      91.437,
+      91.094,
       30,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33573,9 +33702,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       789,
-      91.437,
+      91.094,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33589,9 +33718,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796,
-      91.437,
+      91.094,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33605,9 +33734,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       766,
-      133,
+      132.5,
       30,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.8)",
     "fn": "fillRect",
@@ -33621,9 +33750,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796,
-      133,
+      132.5,
       7,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33637,9 +33766,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       778,
-      174.563,
+      173.906,
       18,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(242, 54, 69, 0.55)",
     "fn": "fillRect",
@@ -33653,9 +33782,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796,
-      174.563,
+      173.906,
       18,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33669,9 +33798,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796,
-      216.125,
+      215.313,
       8,
-      40.562,
+      40.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "fillRect",
@@ -33685,9 +33814,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       526.5,
-      175.063,
+      174.406,
       59,
-      39.562,
+      39.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33701,9 +33830,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       525.5,
-      133.5,
+      133,
       61,
-      122.687,
+      122.219,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33717,9 +33846,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       606.5,
-      133.5,
+      133,
       59,
-      39.562,
+      39.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33733,9 +33862,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       605.5,
-      50.375,
+      50.187,
       61,
-      164.25,
+      163.625,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33749,9 +33878,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       686.5,
-      91.937,
+      91.594,
       59,
-      39.562,
+      39.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33765,9 +33894,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       685.5,
-      8.812,
+      8.781,
       61,
-      122.687,
+      122.219,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33781,9 +33910,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       766.5,
-      175.063,
+      174.406,
       59,
-      39.562,
+      39.406,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33797,9 +33926,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       765.5,
-      91.937,
+      91.594,
       61,
-      164.25,
+      163.625,
     ],
     "fillStyle": "rgba(15, 191, 159, 0.55)",
     "fn": "strokeRect",
@@ -33814,7 +33943,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "400",
       553,
-      153.281,
+      152.703,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33829,7 +33958,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "600",
       559,
-      153.281,
+      152.703,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33844,7 +33973,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "1.2K",
       553,
-      194.844,
+      194.109,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33859,7 +33988,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "1.8K",
       559,
-      194.844,
+      194.109,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33874,7 +34003,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "700",
       553,
-      236.406,
+      235.516,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33889,7 +34018,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "300",
       559,
-      236.406,
+      235.516,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33904,7 +34033,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "V: 5.0K",
       556,
-      267.688,
+      266.719,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -33919,7 +34048,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "D: +400",
       556,
-      279.688,
+      278.719,
     ],
     "fillStyle": "#0FBF9F",
     "fn": "fillText",
@@ -33934,7 +34063,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "200",
       633,
-      70.156,
+      69.891,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33949,7 +34078,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "900",
       639,
-      70.156,
+      69.891,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33964,7 +34093,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "500",
       633,
-      111.719,
+      111.297,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33979,7 +34108,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "500",
       639,
-      111.719,
+      111.297,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -33994,7 +34123,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "2.0K",
       633,
-      153.281,
+      152.703,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34009,7 +34138,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "400",
       639,
-      153.281,
+      152.703,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34024,7 +34153,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "300",
       633,
-      194.844,
+      194.109,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34039,7 +34168,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "300",
       639,
-      194.844,
+      194.109,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34054,7 +34183,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "V: 5.1K",
       636,
-      226.125,
+      225.312,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -34069,7 +34198,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "D: -900",
       636,
-      238.125,
+      237.312,
     ],
     "fillStyle": "#F23645",
     "fn": "fillText",
@@ -34084,7 +34213,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "800",
       713,
-      28.594,
+      28.484,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34099,7 +34228,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100",
       719,
-      28.594,
+      28.484,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34114,7 +34243,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "600",
       713,
-      70.156,
+      69.891,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34129,7 +34258,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "600",
       719,
-      70.156,
+      69.891,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34144,7 +34273,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "200",
       713,
-      111.719,
+      111.297,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34159,7 +34288,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "1.1K",
       719,
-      111.719,
+      111.297,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34174,7 +34303,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "V: 3.4K",
       716,
-      143,
+      142.5,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -34189,7 +34318,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "D: +200",
       716,
-      155,
+      154.5,
     ],
     "fillStyle": "#0FBF9F",
     "fn": "fillText",
@@ -34204,7 +34333,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100",
       793,
-      111.719,
+      111.297,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34219,7 +34348,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100",
       799,
-      111.719,
+      111.297,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34234,7 +34363,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "1.5K",
       793,
-      153.281,
+      152.703,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34249,7 +34378,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "200",
       799,
-      153.281,
+      152.703,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34264,7 +34393,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "900",
       793,
-      194.844,
+      194.109,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34279,7 +34408,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "900",
       799,
-      194.844,
+      194.109,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34294,7 +34423,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "400",
       799,
-      236.406,
+      235.516,
     ],
     "fillStyle": "#f2f2f2",
     "fn": "fillText",
@@ -34309,7 +34438,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "V: 4.1K",
       796,
-      267.688,
+      266.719,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -34324,7 +34453,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "D: -900",
       796,
-      279.688,
+      278.719,
     ],
     "fillStyle": "#F23645",
     "fn": "fillText",
@@ -34365,7 +34494,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      153.781,
+      153.203,
     ],
     "fillStyle": "#F23645",
     "fn": "moveTo",
@@ -34379,7 +34508,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      153.781,
+      153.203,
     ],
     "fillStyle": "#F23645",
     "fn": "lineTo",
@@ -34418,7 +34547,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "VWAP",
       796,
-      147.781,
+      147.203,
     ],
     "fillStyle": "#9598a1",
     "fn": "fillText",
@@ -34459,7 +34588,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      133,
+      132.5,
     ],
     "fillStyle": "#9598a1",
     "fn": "moveTo",
@@ -34473,7 +34602,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      133,
+      132.5,
     ],
     "fillStyle": "#9598a1",
     "fn": "lineTo",
@@ -34511,7 +34640,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      125,
+      124.5,
       52,
       16,
     ],
@@ -34528,7 +34657,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100.025",
       841,
-      133,
+      132.5,
     ],
     "fillStyle": "#0b0e13",
     "fn": "fillText",
@@ -34619,7 +34748,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      236.906,
+      236.016,
     ],
     "fillStyle": "#9598a1",
     "fn": "moveTo",
@@ -34633,7 +34762,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      236.906,
+      236.016,
     ],
     "fillStyle": "#9598a1",
     "fn": "lineTo",
@@ -34659,7 +34788,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100.000",
       842,
-      236.906,
+      236.016,
     ],
     "fillStyle": "#9598a1",
     "fn": "fillText",
@@ -34684,7 +34813,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      153.781,
+      153.203,
     ],
     "fillStyle": "#9598a1",
     "fn": "moveTo",
@@ -34698,7 +34827,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      153.781,
+      153.203,
     ],
     "fillStyle": "#9598a1",
     "fn": "lineTo",
@@ -34724,7 +34853,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100.020",
       842,
-      153.781,
+      153.203,
     ],
     "fillStyle": "#9598a1",
     "fn": "fillText",
@@ -34749,7 +34878,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      70.656,
+      70.391,
     ],
     "fillStyle": "#9598a1",
     "fn": "moveTo",
@@ -34763,7 +34892,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      70.656,
+      70.391,
     ],
     "fillStyle": "#9598a1",
     "fn": "lineTo",
@@ -34789,7 +34918,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "100.040",
       842,
-      70.656,
+      70.391,
     ],
     "fillStyle": "#9598a1",
     "fn": "fillText",
@@ -34803,7 +34932,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      266,
+      265,
       900,
       4,
     ],
@@ -34819,7 +34948,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       406,
-      267,
+      266,
       24,
       2,
     ],
@@ -34835,9 +34964,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      270,
+      269,
       900,
-      69,
+      92,
     ],
     "fillStyle": "#121212",
     "fn": "fillRect",
@@ -34851,7 +34980,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      270,
+      269,
       900,
       1,
     ],
@@ -34868,7 +34997,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "DELTA",
       8,
-      275,
+      274,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -34882,9 +35011,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       516.5,
-      301.944,
+      307.333,
       79,
-      9.556,
+      14.667,
     ],
     "fillStyle": "rgba(38, 166, 154, 0.8)",
     "fn": "fillRect",
@@ -34898,9 +35027,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       596.5,
-      311.5,
+      322,
       79,
-      21.5,
+      33,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.8)",
     "fn": "fillRect",
@@ -34914,9 +35043,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       676.5,
-      306.722,
+      314.667,
       79,
-      4.778,
+      7.333,
     ],
     "fillStyle": "rgba(38, 166, 154, 0.8)",
     "fn": "fillRect",
@@ -34930,9 +35059,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       756.5,
-      311.5,
+      322,
       79,
-      21.5,
+      33,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.8)",
     "fn": "fillRect",
@@ -34973,7 +35102,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      312.5,
+      322.5,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.8)",
     "fn": "moveTo",
@@ -34987,7 +35116,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      312.5,
+      322.5,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.8)",
     "fn": "lineTo",
@@ -35026,7 +35155,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "+9",
       842,
-      292,
+      291,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -35041,7 +35170,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "0",
       842,
-      311.5,
+      322,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -35056,7 +35185,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "-9",
       842,
-      331,
+      353,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -35070,7 +35199,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      339,
+      361,
       900,
       4,
     ],
@@ -35086,7 +35215,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       406,
-      340,
+      362,
       24,
       2,
     ],
@@ -35102,9 +35231,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      343,
+      365,
       900,
-      87,
+      115,
     ],
     "fillStyle": "#121212",
     "fn": "fillRect",
@@ -35118,7 +35247,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      343,
+      365,
       900,
       1,
     ],
@@ -35135,7 +35264,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "CVD",
       8,
-      348,
+      370,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -35149,9 +35278,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       516.5,
-      417.333,
+      463.6,
       79,
-      8.667,
+      12.4,
     ],
     "fillStyle": "rgba(38, 166, 154, 0.5)",
     "fn": "fillRect",
@@ -35165,9 +35294,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       596.5,
-      406.5,
+      448.1,
       79,
-      19.5,
+      27.9,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "fillRect",
@@ -35181,9 +35310,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       676.5,
-      421.667,
+      469.8,
       79,
-      4.333,
+      6.2,
     ],
     "fillStyle": "rgba(38, 166, 154, 0.5)",
     "fn": "fillRect",
@@ -35197,9 +35326,9 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       756.5,
-      406.5,
+      448.1,
       79,
-      19.5,
+      27.9,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "fillRect",
@@ -35240,7 +35369,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       0,
-      394.5,
+      430.5,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "moveTo",
@@ -35254,7 +35383,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       836,
-      394.5,
+      430.5,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "lineTo",
@@ -35303,7 +35432,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       556,
-      384.161,
+      416.138,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "moveTo",
@@ -35317,7 +35446,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636,
-      405.174,
+      446.203,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "lineTo",
@@ -35353,7 +35482,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       636,
-      405.174,
+      446.203,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "moveTo",
@@ -35367,7 +35496,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716,
-      400.504,
+      439.522,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "lineTo",
@@ -35403,7 +35532,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       716,
-      400.504,
+      439.522,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "moveTo",
@@ -35417,7 +35546,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
   {
     "args": [
       796,
-      421.517,
+      469.586,
     ],
     "fillStyle": "rgba(239, 83, 80, 0.5)",
     "fn": "lineTo",
@@ -35456,7 +35585,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "+12",
       842,
-      365,
+      387,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",
@@ -35471,165 +35600,7 @@ exports[`draw() 调用流水黄金快照 > 子面板 delta+cvd+volume 1`] = `
     "args": [
       "-12",
       842,
-      422,
-    ],
-    "fillStyle": "#B8BEC8",
-    "fn": "fillText",
-    "font": "9px "JetBrains Mono", ui-monospace, monospace",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "middle",
-  },
-  {
-    "args": [
-      0,
-      430,
-      900,
-      4,
-    ],
-    "fillStyle": "#333333",
-    "fn": "fillRect",
-    "font": "9px "JetBrains Mono", ui-monospace, monospace",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "middle",
-  },
-  {
-    "args": [
-      406,
-      431,
-      24,
-      2,
-    ],
-    "fillStyle": "rgba(149, 152, 161, 0.25)",
-    "fn": "fillRect",
-    "font": "9px "JetBrains Mono", ui-monospace, monospace",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "middle",
-  },
-  {
-    "args": [
-      0,
-      434,
-      900,
-      46,
-    ],
-    "fillStyle": "#121212",
-    "fn": "fillRect",
-    "font": "9px "JetBrains Mono", ui-monospace, monospace",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "middle",
-  },
-  {
-    "args": [
-      0,
-      434,
-      900,
-      1,
-    ],
-    "fillStyle": "#333333",
-    "fn": "fillRect",
-    "font": "9px "JetBrains Mono", ui-monospace, monospace",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "middle",
-  },
-  {
-    "args": [
-      "VOLUME",
-      8,
-      439,
-    ],
-    "fillStyle": "#B8BEC8",
-    "fn": "fillText",
-    "font": "500 10px system-ui, sans-serif",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "top",
-  },
-  {
-    "args": [
-      516.5,
-      454.431,
-      79,
-      21.569,
-    ],
-    "fillStyle": "rgba(38, 166, 154, 0.7)",
-    "fn": "fillRect",
-    "font": "500 10px system-ui, sans-serif",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "top",
-  },
-  {
-    "args": [
-      596.5,
-      454,
-      79,
-      22,
-    ],
-    "fillStyle": "rgba(239, 83, 80, 0.7)",
-    "fn": "fillRect",
-    "font": "500 10px system-ui, sans-serif",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "top",
-  },
-  {
-    "args": [
-      676.5,
-      461.333,
-      79,
-      14.667,
-    ],
-    "fillStyle": "rgba(38, 166, 154, 0.7)",
-    "fn": "fillRect",
-    "font": "500 10px system-ui, sans-serif",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "top",
-  },
-  {
-    "args": [
-      756.5,
-      458.314,
-      79,
-      17.686,
-    ],
-    "fillStyle": "rgba(239, 83, 80, 0.7)",
-    "fn": "fillRect",
-    "font": "500 10px system-ui, sans-serif",
-    "globalAlpha": 1,
-    "lineWidth": 1,
-    "strokeStyle": "rgba(239, 83, 80, 1)",
-    "textAlign": "left",
-    "textBaseline": "top",
-  },
-  {
-    "args": [
-      "51",
-      842,
-      456,
+      472,
     ],
     "fillStyle": "#B8BEC8",
     "fn": "fillText",

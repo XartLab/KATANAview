@@ -44,6 +44,11 @@ export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat
 /** 热图强度范围（PRD orderbook-heatmap.md §1）：'auto' = 自适应分位（heatmapIntensityPercentile）；{min,max} = 手动区间 */
 export type HeatmapRange = 'auto' | { min: number; max: number }
 
+import type { VolumeColorMode } from './render/volume-overlay'
+import type { VrvpRange, VrvpType } from './volume-profile'
+
+export type { VolumeColorMode, VrvpRange, VrvpType }
+
 export type OfcOptions = {
   /** 单根 bar 的最小/最大宽度（px） */
   barWidthMin: number
@@ -68,10 +73,34 @@ export type OfcOptions = {
   stackedImbalanceMinCount: number
   /** 失衡圆点距最新 bar 的最大 bar 数窗口（0 = 仅最新 bar） */
   imbalanceMaxAge: number
-  /** 是否显示右侧 VRPOC 量分布侧栏（Phase 1.3），默认开启以对齐参考行为 */
+  /** 是否显示右缘 VRVP 量分布侧栏（CERE-347；TapeDelta 默认关） */
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度（量柱横向延伸的最大长度，叠在绘图区右缘，不缩绘图区） */
   volumeProfileWidth: number
+  /** VRVP profile type（ATAS）：volume / delta / bidAsk（买右卖左）/ trades */
+  vrvpType: VrvpType
+  /** 价值区覆盖总量百分比（1–100，默认 70） */
+  valueAreaPct: number
+  /** 统计范围：visible 可见窗口 / session 最后一根 bar 所在 UTC 日 / fixed 两根 bar 时间之间 */
+  vrvpRange: VrvpRange
+  /** fixed 范围的两端 bar 时间（秒；顺序无关；都为 0 时退回 visible） */
+  vrvpFixedFrom: number
+  vrvpFixedTo: number
+  /** POC 金带之外再画跨图虚线 */
+  showVrvpPocLine: boolean
+  /** HVN ▲ / LVN ▼ 行左缘标记 */
+  showVrvpNodes: boolean
+  /** Volume 叠加（CERE-347；主图底部 20%，非独立面板；TapeDelta 默认关） */
+  showVolumeOverlay: boolean
+  /** classic 蜡烛方向 + 三档亮度 / pressure 收盘位置三色 / delta 按 delta 符号 */
+  volumeColorMode: VolumeColorMode
+  /** MA 周期（2–200，默认 20）与 MA 线开关 */
+  volumeMaPeriod: number
+  showVolumeMa: boolean
+  /** CLX 高潮标记：量 > MA×2.5 且影线 ≥ 40% range */
+  showClimax: boolean
+  /** 低于此量的 bar 不画柱（0 = 不过滤） */
+  volumeMinFilter: number
   /** 订单簿热图开关（TapeDelta 顶栏 Heatmap 可见度滑杆另走 heatmapAlphaMax；两者都保留） */
   showHeatmap: boolean
   /** 订单簿热图色系（CERE-334，render/heat-lut.ts）：八套 TapeDelta 色带 viridis（默认）/ thermal / ocean /
@@ -162,13 +191,11 @@ export type OfcOptions = {
   footprintVolumeBarMinWidth: number
   /** 自动档位合并（footprintPriceGrouping=0）时保证的最小格高（px）：数字 9px + 上下留白 */
   footprintMinCellPx: number
-  /** 子面板开关与默认高度（RENDERING-SPEC §5：Delta 120 / CVD 150 / Volume 80，可拖动） */
+  /** 子面板开关与默认高度（RENDERING-SPEC §5：Delta 120 / CVD 150，可拖动；Volume 已改为主图叠加层） */
   showDeltaPane: boolean
   showCvdPane: boolean
-  showVolumePane: boolean
   deltaPaneHeight: number
   cvdPaneHeight: number
-  volumePaneHeight: number
   /** 6 种信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
@@ -215,6 +242,19 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   imbalanceMaxAge: 100,
   showVolumeProfile: false,
   volumeProfileWidth: 80,
+  vrvpType: 'volume',
+  valueAreaPct: 70,
+  vrvpRange: 'visible',
+  vrvpFixedFrom: 0,
+  vrvpFixedTo: 0,
+  showVrvpPocLine: true,
+  showVrvpNodes: true,
+  showVolumeOverlay: false,
+  volumeColorMode: 'classic',
+  volumeMaPeriod: 20,
+  showVolumeMa: true,
+  showClimax: true,
+  volumeMinFilter: 0,
   showHeatmap: true,
   heatmapColorScheme: 'viridis',
   heatmapIntensityMode: 'adaptive',
@@ -263,10 +303,8 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   footprintMinCellPx: 12,
   showDeltaPane: false,
   showCvdPane: false,
-  showVolumePane: false,
   deltaPaneHeight: 120,
   cvdPaneHeight: 150,
-  volumePaneHeight: 80,
   showSignals: false,
   cvdReliableMin: 2,
   cvdStyle: 'line',

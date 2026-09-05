@@ -247,7 +247,6 @@ export function OrderflowChartPanel({
       bigOrderLabelMinNotional: settings.bigOrderLabelMinNotional,
       showDeltaPane: settings.showDeltaPane,
       showCvdPane: settings.showCvdPane,
-      showVolumePane: settings.showVolumePane,
       showSignals: settings.showSignals,
     })
   }, [
@@ -269,7 +268,6 @@ export function OrderflowChartPanel({
     settings.bigOrderLabelMinNotional,
     settings.showDeltaPane,
     settings.showCvdPane,
-    settings.showVolumePane,
     settings.showSignals,
   ])
 
@@ -292,6 +290,37 @@ export function OrderflowChartPanel({
     settings.cvdShowDivergence,
     settings.cvdDivergenceKinds,
     settings.cvdReliableSegments,
+  ])
+
+  // Volume 叠加 / VRVP（CERE-347）→ 引擎：主图底部 20% 量柱 + 右缘量分布
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      showVolumeOverlay: settings.showVolumeOverlay,
+      volumeColorMode: settings.volumeColorMode,
+      volumeMaPeriod: settings.volumeMaPeriod,
+      showVolumeMa: settings.showVolumeMa,
+      showClimax: settings.showClimax,
+      volumeMinFilter: settings.volumeMinFilter,
+      showVolumeProfile: settings.showVolumeProfile,
+      vrvpType: settings.vrvpType,
+      valueAreaPct: settings.valueAreaPct,
+      vrvpRange: settings.vrvpRange,
+      showVrvpPocLine: settings.showVrvpPocLine,
+      volumeProfileWidth: settings.volumeProfileWidth,
+    })
+  }, [
+    settings.showVolumeOverlay,
+    settings.volumeColorMode,
+    settings.volumeMaPeriod,
+    settings.showVolumeMa,
+    settings.showClimax,
+    settings.volumeMinFilter,
+    settings.showVolumeProfile,
+    settings.vrvpType,
+    settings.valueAreaPct,
+    settings.vrvpRange,
+    settings.showVrvpPocLine,
+    settings.volumeProfileWidth,
   ])
 
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
