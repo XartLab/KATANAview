@@ -51,6 +51,7 @@ const THEME: EngineTheme = {
   fpBuy: '#26a69a', fpSell: '#ef5350', fpNeutral: '#666666', fpGrid: '#333333', poc: '#ffc107', nakedPoc: '#ff9800', zeroLine: '#444444',
   fpText: '#f2f2f2', paneBg: '#121212', paneBorder: '#333333', labelText: '#B8BEC8', cvdZero: '#555555', pocMarker: '#E4B33D',
   sigAbs: '#ef5350', sigImbBuy: '#26a69a', sigImbSell: '#ef5350', sigDivBear: '#f44336', sigDivBull: '#4caf50', sigExh: '#2196f3', sigUa: '#ffc107', sigHvn: '#7c4dff',
+  crosshair: '', wickUp: '', wickDown: '', borderUp: '', borderDown: '',
 }
 
 type Call = { fn: string; args: unknown[]; fillStyle: string; strokeStyle: string; textAlign: string; font: string }

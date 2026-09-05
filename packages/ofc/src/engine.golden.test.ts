@@ -42,6 +42,12 @@ function makeRecorder() {
     closePath: rec('closePath'),
     setLineDash: rec('setLineDash'),
     measureText: (t: string) => ({ width: String(t).length * 6 }),
+    // CERE-341 渐变背景：fillStyle 记成带 stops 的对象（快照里可见两端色）；默认纯色场景绝不调用
+    createLinearGradient: (...args: unknown[]) => {
+      const g = { gradient: 'linear', args: args.map((a) => (typeof a === 'number' ? Math.round(a * 1000) / 1000 : a)), stops: [] as unknown[] }
+      calls.push({ fn: 'createLinearGradient', args: g.args, ...state })
+      return Object.assign(g, { addColorStop: (o: number, c: string) => g.stops.push([o, c]) })
+    },
   }
   // 状态属性写入时同步到 state（rec 读的是 state）
   for (const k of Object.keys(state) as Array<keyof typeof state>) {
@@ -215,6 +221,16 @@ describe('draw() 调用流水黄金快照', () => {
     ['Side profile delta', { showProfile: true, profileType: 'delta' }],
     ['Side profile bidAsk 20%', { showProfile: true, profileType: 'bidAsk', profileWidthPct: 20 }],
     ['Side profile + VRVP 并存', { showProfile: true, showVolumeProfile: true }],
+    // CERE-341 Chart Settings 外观项（引擎出厂默认 = 旧画法，既有场景不变）：网格 / 现价线 / 字号 / 水印 / delta 蜡烛 / 渐变 / 时区
+    ['grid 横关竖开', { gridHVisible: false, gridVVisible: true }],
+    ['last price line 2px dash 6/2 direction 色', { lastPriceLine: { enabled: true, width: 2, dashLen: 6, gapLen: 2, color: 'direction' } }],
+    ['last price line off', { lastPriceLine: { enabled: false, width: 1, dashLen: 4, gapLen: 3, color: 'accent' } }],
+    ['fontSizes 13/13/12 + delta 面板', { fontSizes: { general: 13, legend: 13, axis: 12 }, showDeltaPane: true }],
+    ['watermark BTCUSDT · 1m 10% 120%', { watermark: { enabled: true, text: 'BTCUSDT · 1m', opacity: 10, size: 120 } }],
+    ['candleColorMode delta（advanced 外框 + 影线）', { candleColorMode: 'delta' }],
+    ['candleColorMode delta LOD candles（barW 20）', { candleColorMode: 'delta', barWidthDefault: 20 }],
+    ['bgGradient #0b0e13 → #1a1f2b', { bgGradient: { from: '#0b0e13', to: '#1a1f2b' } }],
+    ['timeZone utc', { timeZone: 'utc' }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {
@@ -446,6 +462,33 @@ describe('draw() 调用流水黄金快照', () => {
     calls.length = 0
     // 最后一根 bar 的 POC 行（100.02）中心：x = 836 − 40，y 由第一帧的金框 strokeRect 取
     listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-341：十字光标 dotted 2px + 主题 crosshair 色 + Magnet strong（横线 / pill 吸到最后一根 bar 的 OHLC 最近者）
+  it('十字光标 dotted 2px #9598A1 + magnet strong', () => {
+    const { engine, calls, listeners } = mount({ crosshairStyle: 'dotted', crosshairWidth: 2, crosshairMagnet: 'strong' })
+    engine.setTheme({ crosshair: '#9598A1' })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-341：Session levels——后两根 bar 晚 2h 跨 UTC 日界 → SH / SL 取新 session，PDC = 前一日最后收盘
+  it('Session levels SH / SL / PDC（跨 UTC 日界）', () => {
+    const { engine, calls } = mount({ sessionLevels: { high: true, low: true, prevClose: true } })
+    engine.setBars(
+      scenarioBars().map((b, i) => (i >= 2 ? { ...b, time: b.time + 7200 } : b)),
+      TICK,
+    )
+    engine.setLast(100.025)
     pumpFrame()
     expect(calls).toMatchSnapshot()
     engine.detach()

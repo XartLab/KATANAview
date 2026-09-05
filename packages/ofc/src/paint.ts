@@ -36,8 +36,8 @@ export function line2(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2:
   ctx.strokeStyle = prev
 }
 
-export function pricePill(ctx: CanvasRenderingContext2D, plotW: number, y: number, text: string, fg: string, bg: string) {
-  ctx.font = '10px ui-monospace, monospace'
+export function pricePill(ctx: CanvasRenderingContext2D, plotW: number, y: number, text: string, fg: string, bg: string, fontPx = 10) {
+  ctx.font = `${fontPx}px ui-monospace, monospace`
   const w = ctx.measureText(text).width + 10
   ctx.fillStyle = fg
   ctx.fillRect(plotW, y - 8, w, 16)
@@ -47,8 +47,8 @@ export function pricePill(ctx: CanvasRenderingContext2D, plotW: number, y: numbe
   ctx.fillText(text, plotW + 5, y)
 }
 
-export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
-  ctx.font = '9px ui-monospace, monospace'
+export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, fontPx = 9) {
+  ctx.font = `${fontPx}px ui-monospace, monospace`
   ctx.fillStyle = color
   ctx.textAlign = 'left'
   ctx.textBaseline = 'bottom'

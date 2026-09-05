@@ -35,6 +35,8 @@ import {
 } from '@/lib/historical-replay'
 import { PanelShell } from '../panel-shell'
 import { OrderflowSettingsDialog } from './orderflow-settings-dialog'
+import { ChartSettingsDialog, useChartAppearance } from './chart-settings-dialog'
+import { chartAppearanceOptions, chartAppearanceTheme, type ChartAppearanceSettings } from '@/lib/chart-appearance-settings'
 import { OrderflowChartEngine, type ClusterSearchRule, type OfcOptions, type TelemetrySink } from '@katana/ofc'
 import { clearRendererStats, reportRendererStats } from '@/lib/perfTelemetry'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
@@ -131,6 +133,13 @@ export function OrderflowChartPanel({
   // 扁平 FieldSpecForm 抽屉已由对话框取代——schema 仍是 ORDERFLOW_CHART_FIELD_SPECS，tab 归属见 settingsTabOf。
   const settings = readOrderflowChartSettings(config)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // CERE-341 Chart Settings（图表外观，整图共用，localStorage `chart_appearance_settings`）→ 调色板齿轮开七 tab 对话框；
+  // 主题色（up / down / bg / grid / text / crosshair / wick · border）叠在终端主题 CSS 变量之上，其余走 setOptions
+  const appearance = useChartAppearance()
+  const [chartSettingsOpen, setChartSettingsOpen] = useState(false)
+  const appearanceRef = useRef<ChartAppearanceSettings>(appearance)
+  const applyThemeRef = useRef<(() => void) | null>(null)
+  const watermarkText = `${quote.symbol} · ${replayActive ? replayState.interval : '1m'}`
 
   function updateSettings(patch: Record<string, boolean | string | number>) {
     onConfigChange?.({ ...(config ?? {}), ...patch })
@@ -192,18 +201,29 @@ export function OrderflowChartPanel({
         const val = cssVar(v)
         if (val) pick[k] = val
       }
-      engine.setTheme(pick)
+      // CERE-341：Chart Settings 的颜色压在终端主题之上（Reset 回 RENDERING-SPEC §2 的 TapeDelta 默认，不是回 CSS 变量）
+      engine.setTheme({ ...pick, ...chartAppearanceTheme(appearanceRef.current) })
     }
+    applyThemeRef.current = applyTheme
     applyTheme()
     window.addEventListener('terminal-theme-change', applyTheme)
 
     return () => {
       window.removeEventListener('terminal-theme-change', applyTheme)
+      applyThemeRef.current = null
       engine.detach()
       engineRef.current = null
       setReady(false)
     }
   }, [])
+
+  // CERE-341 Chart Settings → 引擎：主题色经 applyTheme（与终端主题合成），其余（网格 / 十字光标 / 现价线 / 字号 / 水印 `SYMBOL · TF` /
+  // Session levels / delta 着色 / 渐变 / 时区）走 setOptions；对话框改动 → store 通知 → 本 effect 即时下发
+  useEffect(() => {
+    appearanceRef.current = appearance
+    applyThemeRef.current?.()
+    engineRef.current?.setOptions(chartAppearanceOptions(appearance, watermarkText))
+  }, [appearance, watermarkText])
 
   // 设置变化 → 立即应用到引擎（issue #8：气泡阈值/每 bar 上限；CERE-346 Large Trades 风格/形状/倍率/窗口/标签/whale；
   // 纯 setOptions 调用，无额外节流）
@@ -667,6 +687,19 @@ export function OrderflowChartPanel({
               onClose={() => setSettingsOpen(false)}
             />
           )}
+          {/* CERE-341：图表外观（Chart Settings 七 tab，整图共用） */}
+          <button
+            type="button"
+            className={`panel-settings-btn no-drag${chartSettingsOpen ? ' active' : ''}`}
+            aria-label="图表外观设置"
+            aria-haspopup="dialog"
+            aria-expanded={chartSettingsOpen}
+            title="Chart Settings：蜡烛 / 背景 / 文字 / 十字光标 / 时间轴 / 价格轴 / 持仓"
+            onClick={() => setChartSettingsOpen((v) => !v)}
+          >
+            <md-icon aria-hidden="true">palette</md-icon>
+          </button>
+          {chartSettingsOpen && <ChartSettingsDialog onClose={() => setChartSettingsOpen(false)} watermarkText={watermarkText} />}
         </>
       }
     >

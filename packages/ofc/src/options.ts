@@ -78,7 +78,9 @@ import type { ProfileBar, ProfileType } from './render/side-profile'
 import type { VrvpRange, VrvpType } from './volume-profile'
 import type { SignalMarkerToggles } from './render/signal-labels'
 import type { ClusterSearchRule } from './render/cluster-search'
+import type { BgGradient, CandleColorMode, CrosshairMagnet, CrosshairStyle, FontSizes, LastPriceLine, SessionLevels, Watermark } from './render/chart-appearance'
 
+export type { BgGradient, CandleColorMode, CrosshairMagnet, CrosshairStyle, FontSizes, LastPriceLine, SessionLevels, Watermark }
 export type { VolumeColorMode, VrvpRange, VrvpType }
 export type { TooltipMode }
 export type { ProfileBar, ProfileType }
@@ -340,6 +342,23 @@ export type OfcOptions = {
   exhWickRatio: number
   hvnWindow: number
   hvnRatio: number
+  /** Chart Settings 外观项（CERE-341，render/chart-appearance.ts；RENDERING-SPEC §1 层序 / §2 主题默认）——出厂默认全部等价于旧画法：
+   *  主图横 / 竖网格开关（竖线此前不存在 → 默认关）；十字光标线型 solid / dashed / dotted、宽 1–3、Magnet off / weak / strong；
+   *  现价线 {enabled, width, dashLen, gapLen, color: accent | direction}（默认 accent 色 dash 4/3）；三档字号 general / legend / axis（11/11/10）；
+   *  水印 {enabled, text, opacity 2–30, size 50–200}（默认关，文案由宿主给 `SYMBOL · TF`）；Session levels SH / SL / PDC（默认关）；
+   *  蜡烛取色 direction / delta（ATAS）；渐变背景 {from, to} | null；时间轴时区 'local' | 'utc' | IANA */
+  gridHVisible: boolean
+  gridVVisible: boolean
+  crosshairStyle: CrosshairStyle
+  crosshairWidth: number
+  crosshairMagnet: CrosshairMagnet
+  lastPriceLine: LastPriceLine
+  fontSizes: FontSizes
+  watermark: Watermark
+  sessionLevels: SessionLevels
+  candleColorMode: CandleColorMode
+  bgGradient: BgGradient
+  timeZone: string
   /** 渲染器上报遥测时使用的 panelType 标签 */
   telemetryLabel: string
   /** 无数据时画布左上角提示文案——通用默认是"等待数据…"，宿主可注入自己的领域文案 */
@@ -485,6 +504,19 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   exhWickRatio: 0.4,
   hvnWindow: 20,
   hvnRatio: 2.0,
+  // = DEFAULT_CHART_APPEARANCE（字面值：避免 options ↔ render 运行时环依赖；一致性由 render/chart-appearance.test.ts 断言）
+  gridHVisible: true,
+  gridVVisible: false,
+  crosshairStyle: 'dashed',
+  crosshairWidth: 1,
+  crosshairMagnet: 'off',
+  lastPriceLine: { enabled: true, width: 1, dashLen: 4, gapLen: 3, color: 'accent' },
+  fontSizes: { general: 11, legend: 11, axis: 10 },
+  watermark: { enabled: false, text: '', opacity: 6, size: 100 },
+  sessionLevels: { high: false, low: false, prevClose: false },
+  candleColorMode: 'direction',
+  bgGradient: null,
+  timeZone: 'local',
   telemetryLabel: 'orderflowchart',
   emptyText: '等待数据…',
 }

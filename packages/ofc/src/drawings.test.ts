@@ -47,6 +47,11 @@ const THEME: EngineTheme = {
   sigExh: '#2196f3',
   sigUa: '#ffc107',
   sigHvn: '#7c4dff',
+  crosshair: '',
+  wickUp: '',
+  wickDown: '',
+  borderUp: '',
+  borderDown: '',
 }
 
 /** 确定性映射：time→x 线性（每 60 秒一格），price→y 反比（高价在顶）。 */
