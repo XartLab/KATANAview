@@ -162,6 +162,13 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'showCvdPane',
       'showVolumePane',
       'showSignals',
+      'cvdStyle',
+      'cvdSource',
+      'cvdReset',
+      'cvdShowDeltaHistogram',
+      'cvdShowDivergence',
+      'cvdDivergenceKinds',
+      'cvdReliableSegments',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')

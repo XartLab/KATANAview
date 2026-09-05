@@ -1,7 +1,7 @@
 // render/panes.ts —— 主图下方子面板（RENDERING-SPEC §5：Delta strip / CVD / Volume）的布局与绘制（CERE-327 从 engine.ts 搬出）。
 // 与主图共用 xAt，天然同步；分隔手柄可拖（拖动逻辑在 engine 指针事件里，这里只画）。
 
-import type { CvdPoint } from '../cvd'
+import type { CvdCandle, CvdDivergence, CvdPoint, CvdSource, CvdStyle } from '../cvd'
 import { fmtDelta, fmtQty, line, withAlpha } from '../paint'
 import type { Signal } from '../signals'
 import type { EngineTheme, FootprintBar } from '../types'
@@ -61,6 +61,18 @@ export type PaneParams = {
   yMain: (price: number) => number
   /** 正在拖动的手柄（高亮） */
   dragDivider: PaneKind | null
+  /** CVD 指标（cvd-indicator.md v2 / CERE-339）——全部可选，缺省 = line + futures + 直方图开 + 背离关 + reliable 段关 */
+  cvdStyle?: CvdStyle
+  cvdSource?: CvdSource
+  /** spot 源的 CVD 序列（与 cvd 同 bar 对齐）；宿主暂无 spot 流 → null，spot / both 降级为 futures */
+  cvdSpot?: CvdPoint[] | null
+  /** candles 画法所需的 bar 级 OHLC（computeCvdCandles）；缺省时 candles 退回 line */
+  cvdCandles?: CvdCandle[] | null
+  cvdShowDeltaHistogram?: boolean
+  cvdShowDivergence?: boolean
+  /** 全局 bar 下标的背离（detectCvdDivergences） */
+  cvdDivergences?: CvdDivergence[]
+  cvdReliableSegments?: boolean
 }
 
 /** 子面板：分隔手柄 + 面板底 + 标签 + 内容 + 右轴刻度 */
@@ -82,7 +94,13 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   ctx.fillStyle = t.labelText
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
-  ctx.fillText(pane.kind === 'delta' ? 'DELTA' : pane.kind === 'cvd' ? 'CVD' : 'VOLUME', 8, top + 5)
+  const label =
+    pane.kind === 'delta'
+      ? 'DELTA'
+      : pane.kind === 'cvd'
+        ? cvdPaneLabel(P.cvdSource ?? 'futures', !!(P.cvdSpot && P.cvdSpot.length))
+        : 'VOLUME'
+  ctx.fillText(label, 8, top + 5)
   const padTop = 18
   const padBot = 4
   const innerTop = top + padTop
@@ -142,17 +160,45 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
     return
   }
 
-  // CVD：折线（可靠段实线 / 不可靠段虚线 alpha 0.4，颜色随 delta 方向）+ 零线 + DIV 标记
+  // CVD（cvd-indicator.md v2 / CERE-339）：底部 delta 直方图（alpha 0.5）→ 零线 → 曲线（line / candles / bars，
+  // 颜色随 delta 方向）→ spot 副线（both）→ 背离线（1px dashed，bull 买色 / bear 卖色）→ DIV 信号标记 → 悬停点 + Delta% 行。
+  // reliable 段（Flowsurface 附加）默认关：开时不可靠段虚线 alpha 0.4；关时整条实线。
+  const style: CvdStyle = P.cvdStyle ?? 'line'
+  const source: CvdSource = P.cvdSource ?? 'futures'
+  const spotSeries = P.cvdSpot && P.cvdSpot.length ? P.cvdSpot : null
+  // spot 源有数据时主序列换成 spot（candles 需要 spot 档位数据，宿主接入 spot 流前退回 line）
+  const primary = source === 'spot' && spotSeries ? spotSeries : P.cvd
+  const secondary = source === 'both' && spotSeries ? spotSeries : null
+  const candles = style === 'candles' && primary === P.cvd && P.cvdCandles ? P.cvdCandles : null
+  const effStyle: CvdStyle = style === 'candles' && !candles ? 'line' : style
+  const showHist = P.cvdShowDeltaHistogram ?? true
+  const reliableSeg = P.cvdReliableSegments ?? false
   const pts: Array<{ x: number; y: number; c: CvdPoint }> = []
   let vmin = Infinity
   let vmax = -Infinity
+  const seen = (v: number) => {
+    if (v < vmin) vmin = v
+    if (v > vmax) vmax = v
+  }
   for (let i = 0; i < vis.length; i++) {
-    const c = P.cvd[startIdx + i]
-    if (!c) continue
-    if (c.cvd < vmin) vmin = c.cvd
-    if (c.cvd > vmax) vmax = c.cvd
+    const gi = startIdx + i
+    if (candles) {
+      const c = candles[gi]
+      if (c) {
+        seen(c.high)
+        seen(c.low)
+      }
+    } else {
+      const c = primary[gi]
+      if (c) seen(c.cvd)
+    }
+    if (secondary) {
+      const s = secondary[gi]
+      if (s) seen(s.cvd)
+    }
   }
   if (!Number.isFinite(vmin)) return
+  if (effStyle === 'bars') seen(0) // 柱从零线起，范围必须含 0
   // 零线尽量居中（PRD §3.3）：0 落在 [min,max] 附近时按对称范围取，否则按数据范围取
   let rlo = vmin
   let rhi = vmax
@@ -166,10 +212,30 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   rlo -= padV
   rhi += padV
   const yv = (v: number) => innerTop + (1 - (v - rlo) / (rhi - rlo)) * innerH
+  const clampY = (yy: number) => Math.min(innerTop + innerH, Math.max(innerTop, yy))
   for (let i = 0; i < vis.length; i++) {
-    const c = P.cvd[startIdx + i]
+    const c = primary[startIdx + i]
     if (!c) continue
     pts.push({ x: xAt(i) + barW / 2, y: yv(c.cvd), c })
+  }
+  // bar 级 delta 直方图叠在面板底部（高度 ≤ 30% 面板内高，正买色 / 负卖色，alpha 0.5），画在曲线之下
+  if (showHist) {
+    let maxAbs = 0
+    for (let i = 0; i < vis.length; i++) {
+      const c = primary[startIdx + i]
+      if (c) maxAbs = Math.max(maxAbs, Math.abs(c.delta))
+    }
+    if (maxAbs) {
+      const base = innerTop + innerH
+      const hMax = innerH * 0.3
+      for (let i = 0; i < vis.length; i++) {
+        const c = primary[startIdx + i]
+        if (!c || !c.delta) continue
+        const hgt = Math.max(1, (Math.abs(c.delta) / maxAbs) * hMax)
+        ctx.fillStyle = withAlpha(c.delta > 0 ? t.up : t.down, 0.5)
+        ctx.fillRect(xAt(i) + 0.5, base - hgt, Math.max(1, barW - 1), hgt)
+      }
+    }
   }
   if (rlo < 0 && rhi > 0) {
     ctx.strokeStyle = t.cvdZero
@@ -178,22 +244,92 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
     line(ctx, 0, Math.round(yv(0)) + 0.5, plotW, Math.round(yv(0)) + 0.5)
     ctx.setLineDash([])
   }
-  ctx.lineWidth = 1.5
-  let lastColor = t.up
-  for (let k = 1; k < pts.length; k++) {
-    const a = pts[k - 1]
-    const b = pts[k]
-    const col = b.c.delta > 0 ? t.up : b.c.delta < 0 ? t.down : lastColor
-    lastColor = col
-    ctx.strokeStyle = withAlpha(col, b.c.reliable ? 1 : 0.4)
-    ctx.setLineDash(b.c.reliable ? [] : [4, 4])
-    ctx.beginPath()
-    ctx.moveTo(a.x, a.y)
-    ctx.lineTo(b.x, b.y)
-    ctx.stroke()
+  if (effStyle === 'candles' && candles) {
+    // ATAS delta candles：影线 high..low 1px + 实体 open..close（阳买色 / 阴卖色）
+    const bodyW = Math.max(1, barW - 2)
+    ctx.lineWidth = 1
+    for (let i = 0; i < vis.length; i++) {
+      const c = candles[startIdx + i]
+      if (!c) continue
+      const col = c.close >= c.open ? t.up : t.down
+      const x = xAt(i)
+      const cx = Math.round(x + barW / 2) + 0.5
+      ctx.strokeStyle = col
+      line(ctx, cx, yv(c.high), cx, yv(c.low))
+      const yO = yv(c.open)
+      const yC = yv(c.close)
+      ctx.fillStyle = withAlpha(col, i === hoverIdx ? 1 : 0.9)
+      ctx.fillRect(x + 1, Math.min(yO, yC), bodyW, Math.max(1, Math.abs(yC - yO)))
+    }
+  } else if (effStyle === 'bars') {
+    // 柱：零线到累计值，颜色随 delta 方向
+    const y0 = clampY(yv(0))
+    for (let i = 0; i < vis.length; i++) {
+      const c = primary[startIdx + i]
+      if (!c) continue
+      const yc = yv(c.cvd)
+      ctx.fillStyle = withAlpha(c.delta > 0 ? t.up : c.delta < 0 ? t.down : t.fpNeutral, i === hoverIdx ? 1 : 0.8)
+      ctx.fillRect(xAt(i) + 0.5, Math.min(y0, yc), Math.max(1, barW - 1), Math.max(1, Math.abs(yc - y0)))
+    }
+  } else {
+    ctx.lineWidth = 1.5
+    let lastColor = t.up
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1]
+      const b = pts[k]
+      const col = b.c.delta > 0 ? t.up : b.c.delta < 0 ? t.down : lastColor
+      lastColor = col
+      if (b.c.reset) continue // 新累计段：不与上一段相连
+      const unreliable = reliableSeg && !b.c.reliable
+      ctx.strokeStyle = withAlpha(col, unreliable ? 0.4 : 1)
+      if (reliableSeg) ctx.setLineDash(unreliable ? [4, 4] : [])
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    }
+    ctx.setLineDash([])
+    ctx.lineWidth = 1
   }
-  ctx.setLineDash([])
-  ctx.lineWidth = 1
+  if (secondary) {
+    // Both：spot 副线（1px，标签色）+ 分歧标记（本 bar 期货 / 现货 delta 方向相反 → accent 小点在 spot 点上）
+    ctx.strokeStyle = withAlpha(t.labelText, 0.85)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    let started = false
+    for (let i = 0; i < vis.length; i++) {
+      const s = secondary[startIdx + i]
+      if (!s) continue
+      const x = xAt(i) + barW / 2
+      const yy = yv(s.cvd)
+      if (!started || s.reset) ctx.moveTo(x, yy)
+      else ctx.lineTo(x, yy)
+      started = true
+    }
+    if (started) ctx.stroke()
+    ctx.fillStyle = t.accent
+    for (let i = 0; i < vis.length; i++) {
+      const f = P.cvd[startIdx + i]
+      const s = secondary[startIdx + i]
+      if (!f || !s || f.delta * s.delta >= 0) continue
+      ctx.beginPath()
+      ctx.arc(xAt(i) + barW / 2, yv(s.cvd), 2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  if (P.cvdShowDivergence && P.cvdDivergences && P.cvdDivergences.length) {
+    // 背离线：连接两个摆动点（两点都在窗内才画），1px dashed，bull 买色 / bear 卖色
+    ctx.lineWidth = 1
+    ctx.setLineDash([4, 3])
+    for (const d of P.cvdDivergences) {
+      const i0 = d.fromIdx - startIdx
+      const i1 = d.toIdx - startIdx
+      if (i0 < 0 || i1 >= vis.length) continue
+      ctx.strokeStyle = d.side === 'bull' ? t.up : t.down
+      line(ctx, xAt(i0) + barW / 2, clampY(yv(d.fromCvd)), xAt(i1) + barW / 2, clampY(yv(d.toCvd)))
+    }
+    ctx.setLineDash([])
+  }
   // DIV 标记：黄色三角在 CVD 点上 + 价格分叉处到 CVD 点的虚线连接（红=看跌 / 绿=看涨）
   for (const { s, i } of P.signals) {
     if (s.kind !== 'DIV' || i < 0 || i >= pts.length) continue
@@ -223,13 +359,33 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
     ctx.beginPath()
     ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2)
     ctx.fill()
+    // ATAS Delta% 行：面板头右侧 "Δ +300 (+12.5%)"
+    ctx.font = '9px "JetBrains Mono", ui-monospace, monospace'
+    ctx.fillStyle = t.labelText
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'top'
+    ctx.fillText(`Δ ${fmtDelta(p.c.delta)} (${p.c.deltaPct > 0 ? '+' : ''}${p.c.deltaPct.toFixed(1)}%)`, plotW - 8, top + 5)
   }
   axisLabel(innerTop + 4, fmtDelta(rhi - padV))
   axisLabel(innerTop + innerH - 4, fmtDelta(rlo + padV))
 }
 
-/** 子面板悬停 tooltip 文案（engine 十字光标层调用） */
-export function paneTooltipLines(pane: OfcPane, b: FootprintBar, gi: number, cvd: CvdPoint[]): string[] {
+/** CVD 面板标签：源降级要在标签上注明（宿主无 spot 流：spot / both → "CVD (futures)"） */
+export function cvdPaneLabel(source: CvdSource, hasSpot: boolean): string {
+  if (source === 'futures') return 'CVD'
+  if (!hasSpot) return 'CVD (futures)'
+  return source === 'spot' ? 'CVD (spot)' : 'CVD (futures + spot)'
+}
+
+export type PaneTooltipExtras = {
+  cvdSource?: CvdSource
+  cvdSpot?: CvdPoint[] | null
+  cvdReliableSegments?: boolean
+}
+
+/** 子面板悬停 tooltip 文案（engine 十字光标层调用）。CVD：`CVD: +550 · Delta: +300 · Bar #42 · 12:35`（单行；
+ *  Both 且有 spot 数据时 Futures / Spot 两行；reliable 段开关开时不可靠点追加 " · Unreliable"） */
+export function paneTooltipLines(pane: OfcPane, b: FootprintBar, gi: number, cvd: CvdPoint[], extras?: PaneTooltipExtras): string[] {
   const lines: string[] = []
   if (pane.kind === 'delta') {
     lines.push(`Bar ${gi} | Delta: ${fmtDelta(b.delta)} | Buy: ${fmtQty(b.askVolume)} | Sell: ${fmtQty(b.bidVolume)}`)
@@ -237,13 +393,15 @@ export function paneTooltipLines(pane: OfcPane, b: FootprintBar, gi: number, cvd
     const c = cvd[gi]
     if (c) {
       const d = new Date(b.time * 1000)
-      lines.push(
-        `CVD: ${fmtDelta(c.cvd)}`,
-        `Delta: ${fmtDelta(c.delta)}`,
-        `Reliable: ${c.reliable ? 'Yes' : 'No'}`,
-        `Bar: #${gi}`,
-        `Time: ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
-      )
+      const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+      const spot = extras?.cvdSource === 'both' ? extras.cvdSpot?.[gi] : undefined
+      if (spot) {
+        lines.push(`Futures · CVD: ${fmtDelta(c.cvd)} · Delta: ${fmtDelta(c.delta)} · Bar #${gi} · ${hhmm}`)
+        lines.push(`Spot · CVD: ${fmtDelta(spot.cvd)} · Delta: ${fmtDelta(spot.delta)}`)
+      } else {
+        const tail = extras?.cvdReliableSegments && !c.reliable ? ' · Unreliable' : ''
+        lines.push(`CVD: ${fmtDelta(c.cvd)} · Delta: ${fmtDelta(c.delta)} · Bar #${gi} · ${hhmm}${tail}`)
+      }
     }
   } else {
     lines.push(`Bar ${gi} | Volume: ${fmtQty(b.totalVolume)} | Δ ${fmtDelta(b.delta)}`)

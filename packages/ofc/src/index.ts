@@ -19,7 +19,25 @@ export {
   type LevelImbalance,
 } from './imbalance'
 export { buildVolumeProfile, type VolumeBin, type VolumeProfile } from './volume-profile'
-export { computeCvd, type CvdPoint } from './cvd'
+export {
+  computeCvd,
+  computeCvdCandles,
+  cvdDivergenceClasses,
+  detectCvdDivergences,
+  DEFAULT_CVD_DIVERGENCE_OPTIONS,
+  DEFAULT_CVD_OPTIONS,
+  type CvdCandle,
+  type CvdDivergence,
+  type CvdDivergenceClass,
+  type CvdDivergenceFilter,
+  type CvdDivergenceKind,
+  type CvdDivergenceOptions,
+  type CvdOptions,
+  type CvdPoint,
+  type CvdResetMode,
+  type CvdSource,
+  type CvdStyle,
+} from './cvd'
 export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
 export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'

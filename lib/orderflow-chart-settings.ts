@@ -12,7 +12,18 @@
 // clusterKind（4 种 Cluster 模式，§2.1）、clusterScaling（3 种强度缩放，§2.2）、
 // showNakedPoc（Naked POC 高亮，§2.3）、footprintPriceGrouping（tick 聚合倍数，§2.4 Tick Size 的宿主映射）。
 
-import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, VolumeColoring, VolumeUnit } from '@katana/ofc'
+import type {
+  CellShape,
+  ClusterKind,
+  CvdDivergenceFilter,
+  CvdResetMode,
+  CvdSource,
+  CvdStyle,
+  FootprintColors,
+  FootprintFontSize,
+  VolumeColoring,
+  VolumeUnit,
+} from '@katana/ofc'
 import { INTERACTION_TOKENS } from './interactionTokens'
 import type { FieldSpec } from './panel-spec'
 
@@ -28,6 +39,11 @@ const FOOTPRINT_COLORS: readonly FootprintColors[] = ['default', 'classic', 'sap
 const FONT_SIZES: readonly FootprintFontSize[] = ['xs', 's', 'default', 'l', 'xl'] as const
 const COLOR_INTENSITIES = [50, 75, 100, 125, 150] as const
 const CLUSTER_SCALINGS: readonly ClusterScalingSetting[] = ['visibleRange', 'datapoint', 'hybrid'] as const
+/** CVD 指标（cvd-indicator.md §3）的枚举值集：抽屉里选得到的都存得下，未知字符串落回默认 */
+export const CVD_STYLES: readonly CvdStyle[] = ['line', 'candles', 'bars'] as const
+export const CVD_SOURCES: readonly CvdSource[] = ['futures', 'spot', 'both'] as const
+export const CVD_RESETS: readonly CvdResetMode[] = ['never', 'session', 'daily'] as const
+export const CVD_DIVERGENCE_KINDS: readonly CvdDivergenceFilter[] = ['regular', 'hidden', 'both'] as const
 
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
@@ -59,6 +75,14 @@ export type OrderflowChartSettings = {
   showVolumePane: boolean
   /** 6 种 TapeDelta 信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
+  /** CVD 指标（cvd-indicator.md v2 / CERE-339）：曲线画法 / 源 / 累计重置 / delta 直方图 / 背离 + 大类 / reliable 段 */
+  cvdStyle: CvdStyle
+  cvdSource: CvdSource
+  cvdReset: CvdResetMode
+  cvdShowDeltaHistogram: boolean
+  cvdShowDivergence: boolean
+  cvdDivergenceKinds: CvdDivergenceFilter
+  cvdReliableSegments: boolean
 }
 
 /** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
@@ -83,6 +107,14 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     showCvdPane: false,
     showVolumePane: false,
     showSignals: false,
+    // CVD 指标（cvd-indicator.md §3 默认值）：line / futures / never / 直方图开 / 背离关（regular）/ reliable 段关
+    cvdStyle: 'line',
+    cvdSource: 'futures',
+    cvdReset: 'never',
+    cvdShowDeltaHistogram: true,
+    cvdShowDivergence: false,
+    cvdDivergenceKinds: 'regular',
+    cvdReliableSegments: false,
   }
 }
 
@@ -125,6 +157,15 @@ export function readOrderflowChartSettings(
     showCvdPane: typeof c.showCvdPane === 'boolean' ? c.showCvdPane : base.showCvdPane,
     showVolumePane: typeof c.showVolumePane === 'boolean' ? c.showVolumePane : base.showVolumePane,
     showSignals: typeof c.showSignals === 'boolean' ? c.showSignals : base.showSignals,
+    cvdStyle: CVD_STYLES.includes(c.cvdStyle as CvdStyle) ? (c.cvdStyle as CvdStyle) : base.cvdStyle,
+    cvdSource: CVD_SOURCES.includes(c.cvdSource as CvdSource) ? (c.cvdSource as CvdSource) : base.cvdSource,
+    cvdReset: CVD_RESETS.includes(c.cvdReset as CvdResetMode) ? (c.cvdReset as CvdResetMode) : base.cvdReset,
+    cvdShowDeltaHistogram: typeof c.cvdShowDeltaHistogram === 'boolean' ? c.cvdShowDeltaHistogram : base.cvdShowDeltaHistogram,
+    cvdShowDivergence: typeof c.cvdShowDivergence === 'boolean' ? c.cvdShowDivergence : base.cvdShowDivergence,
+    cvdDivergenceKinds: CVD_DIVERGENCE_KINDS.includes(c.cvdDivergenceKinds as CvdDivergenceFilter)
+      ? (c.cvdDivergenceKinds as CvdDivergenceFilter)
+      : base.cvdDivergenceKinds,
+    cvdReliableSegments: typeof c.cvdReliableSegments === 'boolean' ? c.cvdReliableSegments : base.cvdReliableSegments,
   }
 }
 
@@ -213,4 +254,28 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
   { key: 'showVolumePane', label: 'Volume 子面板', kind: 'boolean', default: false },
   { key: 'showSignals', label: '信号标记（S3 重写前为旧版）', kind: 'boolean', default: false },
+  // CVD 组（cvd-indicator.md §3 / CERE-339）——只在 showCvdPane 开时生效
+  { key: 'cvdStyle', label: 'CVD · Style', kind: 'select', default: 'line', options: [
+    { value: 'line', label: 'Line（折线）' },
+    { value: 'candles', label: 'Candles（累计 delta OHLC）' },
+    { value: 'bars', label: 'Bars（零线起柱）' },
+  ] },
+  { key: 'cvdSource', label: 'CVD · Source（宿主暂无 spot 流：spot / both 降级为 futures）', kind: 'select', default: 'futures', options: [
+    { value: 'futures', label: 'Futures' },
+    { value: 'spot', label: 'Spot' },
+    { value: 'both', label: 'Both（两条线 + 分歧标记）' },
+  ] },
+  { key: 'cvdReset', label: 'CVD · 累计重置（ATAS）', kind: 'select', default: 'never', options: [
+    { value: 'never', label: 'Never' },
+    { value: 'session', label: 'Session（bar 间隔 ≥ 4h 视为新 session）' },
+    { value: 'daily', label: 'Daily（UTC 日界）' },
+  ] },
+  { key: 'cvdShowDeltaHistogram', label: 'CVD · 底部 delta 直方图', kind: 'boolean', default: true },
+  { key: 'cvdShowDivergence', label: 'CVD · 背离线', kind: 'boolean', default: false },
+  { key: 'cvdDivergenceKinds', label: 'CVD · 背离类型', kind: 'select', default: 'regular', options: [
+    { value: 'regular', label: 'Regular（常规）' },
+    { value: 'hidden', label: 'Hidden（隐藏）' },
+    { value: 'both', label: 'Regular + Hidden' },
+  ] },
+  { key: 'cvdReliableSegments', label: 'CVD · reliable 段虚线（Flowsurface 附加）', kind: 'boolean', default: false },
 ]

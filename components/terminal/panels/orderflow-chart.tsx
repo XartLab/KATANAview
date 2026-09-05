@@ -239,6 +239,27 @@ export function OrderflowChartPanel({
     settings.showSignals,
   ])
 
+  // CVD 指标设置（cvd-indicator.md v2 / CERE-339）→ 引擎：曲线样式 / 源 / 累计重置 / delta 直方图 / 背离 / reliable 段
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      cvdStyle: settings.cvdStyle,
+      cvdSource: settings.cvdSource,
+      cvdReset: settings.cvdReset,
+      cvdShowDeltaHistogram: settings.cvdShowDeltaHistogram,
+      cvdShowDivergence: settings.cvdShowDivergence,
+      cvdDivergenceKinds: settings.cvdDivergenceKinds,
+      cvdReliableSegments: settings.cvdReliableSegments,
+    })
+  }, [
+    settings.cvdStyle,
+    settings.cvdSource,
+    settings.cvdReset,
+    settings.cvdShowDeltaHistogram,
+    settings.cvdShowDivergence,
+    settings.cvdDivergenceKinds,
+    settings.cvdReliableSegments,
+  ])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current
