@@ -111,8 +111,8 @@ v2 逐项以 TapeDelta 文档为准；Flowsurface 只保留语义性附加功能
   - CERE-331 POC Marker Off / Glow / Ticks / Both（默认 Both）+ bar 级 VAH/VAL + Session POC·VA 跨图线 + developing POC；Naked POC 归 POC 组
   - CERE-344 堆叠失衡之一：检测参数（默认 250% / Max Age All）+ Cell Highlights tint（+0.15 / +0.35）+ Stack Bracket `]` `[`；Horizontal 检测买卖标签修正（待 principal 确认）
   - CERE-345 底部统计行（ATAS Cluster Statistic）：12 行可勾选、渐变着色、点标题折叠、可拖高；宿主默认开
-- **第三波（worktree 并行，2026-09-05 派发）**：CERE-335 Retest Ray / Keep Filled / Origin Box · CERE-336 两级 tooltip · CERE-332 Side profile · CERE-338 热图 Depth Profile / Wall Signals / Magnifier。
-- 被阻塞：CERE-337（← 336）、340（← 337, 332）、341（← 340）、342（← 334，可派）。
+- **第三波**：worktree agent 于 2026-09-05 12:4x 被 API 限额打断（16:00 重置），CERE-336 两级 tooltip 由协调者直接做完并合 main（`a04dced`：TapeDelta bar 版式 + ATAS Trades / Time / VAH·VAL / Naked + Alt 切 cell 六行版）；CERE-335 Retest Ray / 332 Side profile / 338 热图 Depth Profile 待重派。
+- 被阻塞：CERE-337（← 336 ✓ 344 ✓，可派）、340（← 337, 332）、341（← 340）、342（← 334，可派）。
 
 ### v1 → v2 删除/降级项
 
