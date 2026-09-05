@@ -22,7 +22,8 @@ import {
   type CvdStyle,
 } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
-import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, POC_MARKERS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type OfcOptions, type PocMarker, type SessionVaRange, type VolumeColoring, type VolumeUnit } from './options'
+import { developingPocSeries, drawDevelopingPoc, drawPocMarkElements, drawSessionValueArea, type DevelopingPocPoint } from './render/poc-markers'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
@@ -42,7 +43,7 @@ import {
   type HeatmapColorScheme,
 } from './render/heat-lut'
 import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
-import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
+import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpLine, type FpOutline, type FpRect, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
@@ -169,6 +170,13 @@ export type EngineOptions = {
   clusterScaling: ClusterScaling
   /** Naked POC 高亮（T1），默认 OFC_DEFAULT_OPTIONS.showNakedPoc */
   showNakedPoc: boolean
+  /** POC 叠加（CERE-331，render/poc-markers.ts）：POC Marker 四态 / bar 级 Value Area / Session POC·VA 跨图线 + 范围 / developing POC，
+   *  默认 OFC_DEFAULT_OPTIONS.pocMarker（both）/ showValueArea（关）/ sessionValueArea（关，session）/ developingPoc（关） */
+  pocMarker: PocMarker
+  showValueArea: boolean
+  sessionValueArea: boolean
+  sessionValueAreaRange: SessionVaRange
+  developingPoc: boolean
   /** PRD v2 Footprint Settings → General */
   cellShape: CellShape
   footprintColors: FootprintColors
@@ -323,6 +331,14 @@ export class OrderflowChartEngine {
   private showFooter: boolean
   private clusterScaling: ClusterScaling
   private showNakedPoc: boolean
+  // CERE-331 POC 叠加：marker 四态 / bar 级 VA / Session POC·VA（profile 按 range/VA%/窗口键缓存）/ developing POC（按 bars 身份 + tick/聚合键缓存）
+  private pocMarker: PocMarker
+  private showValueArea: boolean
+  private sessionValueArea: boolean
+  private sessionValueAreaRange: SessionVaRange
+  private developingPoc: boolean
+  private sessionVaCache: { key: string; vp: VolumeProfile } | null = null
+  private devPocCache: { bars: FootprintBar[]; key: string; data: DevelopingPocPoint[] } | null = null
 
   // Phase 4.1 绘图：drawings 数据 + draw-mode 状态机（点放锚点/拖手柄/Esc 取消）。
   // drawingStyle 与其余渲染选项同款「实例可覆盖」模式：setOptions/构造函数 option 覆盖，默认透明。
@@ -468,6 +484,11 @@ export class OrderflowChartEngine {
     this.clusterKind = this.opts.clusterKind
     this.clusterScaling = this.opts.clusterScaling
     this.showNakedPoc = this.opts.showNakedPoc
+    this.pocMarker = this.opts.pocMarker
+    this.showValueArea = this.opts.showValueArea
+    this.sessionValueArea = this.opts.sessionValueArea
+    this.sessionValueAreaRange = this.opts.sessionValueAreaRange
+    this.developingPoc = this.opts.developingPoc
     this.cellShape = this.opts.cellShape
     this.footprintColors = this.opts.footprintColors
     this.colorIntensity = this.opts.colorIntensity
@@ -632,6 +653,8 @@ export class OrderflowChartEngine {
     // VRVP profile / Volume MA 缓存整体失效（按需在 draw() 内重建）
     this.vpCache = null
     this.volMaCache = null
+    this.sessionVaCache = null
+    this.devPocCache = null
     this.invalidate()
   }
 
@@ -955,6 +978,12 @@ export class OrderflowChartEngine {
     if (typeof opts.showNakedPoc === 'boolean') {
       this.showNakedPoc = opts.showNakedPoc
     }
+    // CERE-331 POC 叠加：非法枚举忽略；Session VA / developing POC 的缓存键含范围/tick，改值后自然失效
+    if (opts.pocMarker !== undefined && POC_MARKERS.includes(opts.pocMarker)) this.pocMarker = opts.pocMarker
+    if (typeof opts.showValueArea === 'boolean') this.showValueArea = opts.showValueArea
+    if (typeof opts.sessionValueArea === 'boolean') this.sessionValueArea = opts.sessionValueArea
+    if (opts.sessionValueAreaRange === 'visible' || opts.sessionValueAreaRange === 'session') this.sessionValueAreaRange = opts.sessionValueAreaRange
+    if (typeof opts.developingPoc === 'boolean') this.developingPoc = opts.developingPoc
     this.invalidate()
   }
 
@@ -1564,6 +1593,8 @@ export class OrderflowChartEngine {
     }
     /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
     this.drawFootprint(ctx, v, w, h, dpr)
+    /* 2.5) POC 叠加（CERE-331，render/poc-markers.ts）：Session POC / VAH / VAL 跨图虚线 + developing POC 折线，足迹之上、气泡之下 */
+    if (this.sessionValueArea || this.developingPoc) this.drawPocOverlays(ctx, v)
     /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
     drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
     /* 5) VWAP / 现价线 */
@@ -1629,6 +1660,8 @@ export class OrderflowChartEngine {
     const fills: FpFill[] = []
     const outlines: FpOutline[] = []
     const texts: FpText[] = []
+    const lines: FpLine[] = []
+    const marks: FpRect[] = []
 
     // ① 影线 + （candles LOD）细蜡烛：所有 bar 先画，压在 chip 之下
     drawWicks(ctx, v, lod === 'candles')
@@ -1645,6 +1678,9 @@ export class OrderflowChartEngine {
         volumeColoring: this.volumeColoring,
         showFooter: this.showFooter,
         showNakedPoc: this.showNakedPoc,
+        pocMarker: this.pocMarker,
+        showValueArea: this.showValueArea,
+        valueAreaPct: this.valueAreaPct,
         globalMaxTotal,
         colors: { pocMarker: t.pocMarker, nakedPoc: t.nakedPoc, fpText: t.fpText, labelText: t.labelText, up: t.up, down: t.down },
         withAlpha,
@@ -1660,6 +1696,8 @@ export class OrderflowChartEngine {
         fills.push(...out.fills)
         outlines.push(...out.outlines)
         texts.push(...out.texts)
+        lines.push(...out.lines)
+        marks.push(...out.marks)
       }
     }
 
@@ -1686,13 +1724,15 @@ export class OrderflowChartEngine {
       ctx.fillStyle = withAlpha(f.side === 1 ? pal.buy : f.side === 0 ? pal.sell : pal.neutral, f.alpha)
       ctx.fillRect(f.x, f.y, f.w, f.h)
     }
-    // ③ 描边（POC 金框 / 实体外框 / Naked POC）
+    // ③ 描边（POC glow / POC 金框 / 实体外框 / Naked POC）
     for (const o of outlines) {
       ctx.strokeStyle = o.color
       ctx.lineWidth = o.width
       ctx.strokeRect(o.x + 0.5, o.y + 0.5, Math.max(1, o.w - 1), Math.max(1, o.h - 1))
     }
     ctx.lineWidth = 1
+    // ③.5 bar 级 VAH/VAL 标记 + POC ticks（CERE-331）
+    if (marks.length || lines.length) drawPocMarkElements(ctx, marks, lines)
     // ④ 文本
     ctx.textBaseline = 'middle'
     for (const tx of texts) {
@@ -1701,6 +1741,33 @@ export class OrderflowChartEngine {
       ctx.textAlign = tx.align
       ctx.fillText(tx.s, tx.x, tx.y)
     }
+  }
+
+  /** Session POC / VA 的 profile（CERE-331）：visible 按可见窗口 / session 按最后一根 bar 所在 UTC 日；
+   *  与 VRVP 侧栏同一 buildVolumeProfile（POC / VA 永远按总量，与 profile type 无关），按 tick/range/VA%/窗口 键缓存 */
+  private sessionValueAreaProfile(startIdx: number, endIdx: number): VolumeProfile {
+    const range = this.sessionValueAreaRange
+    const key = `${this.tick}|${range}|${this.valueAreaPct}|${range === 'visible' ? `${startIdx}:${endIdx}` : ''}`
+    if (this.sessionVaCache && this.sessionVaCache.key === key) return this.sessionVaCache.vp
+    const vp = buildVolumeProfile(selectProfileBars(this.bars, range, { startIdx, endIdx }), this.tick, { valueAreaPct: this.valueAreaPct })
+    this.sessionVaCache = { key, vp }
+    return vp
+  }
+
+  /** developing POC 序列（CERE-331）：全部已加载 bars 的聚合视图档位逐 bar 累计，按 bars 身份 + tick/聚合键缓存 */
+  private developingPocPoints(): DevelopingPocPoint[] {
+    const key = `${this.tick}|${this.effGrouping}`
+    if (this.devPocCache && this.devPocCache.bars === this.bars && this.devPocCache.key === key) return this.devPocCache.data
+    const data = developingPocSeries(this.bars.map((b) => ({ time: b.time, levels: this.footprintViewOf(b).levels })), this.tick)
+    this.devPocCache = { bars: this.bars, key, data }
+    return data
+  }
+
+  /** POC 叠加层（CERE-331）：Session POC / VAH / VAL 跨图虚线 + developing POC 折线（render/poc-markers.ts） */
+  private drawPocOverlays(ctx: CanvasRenderingContext2D, v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>) {
+    const { startIdx, vis, cellTop, cellH } = v
+    if (this.sessionValueArea) drawSessionValueArea(ctx, v, this.sessionValueAreaProfile(startIdx, startIdx + vis.length))
+    if (this.developingPoc) drawDevelopingPoc(ctx, v, this.developingPocPoints(), startIdx, (p) => cellTop(p) + cellH / 2)
   }
 
   /** 十字光标 + tooltip（sub-pane-sync.md：竖线贯穿主图与全部子面板；横线只在指针所在区域） */

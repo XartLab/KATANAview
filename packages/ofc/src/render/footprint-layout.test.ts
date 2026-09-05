@@ -95,6 +95,64 @@ describe('layoutFootprintBar · advanced bidAsk', () => {
   })
 })
 
+describe('layoutFootprintBar · POC Marker 四态 + bar 级 Value Area（CERE-331）', () => {
+  const GLOW = withAlpha('#E4B33D', 0.35)
+  const gold = (o: { color: string }) => o.color === '#E4B33D'
+  it('off：只剩 S1 的 1px 金框，无 glow / ticks；缺省（不传）= both', () => {
+    const off = layoutFootprintBar(BAR, geom, opts({ pocMarker: 'off' }))
+    expect(off.outlines.filter(gold)).toHaveLength(1)
+    expect(off.outlines.some((o) => o.color === GLOW)).toBe(false)
+    expect(off.lines).toEqual([])
+    expect(off.marks).toEqual([])
+    const dflt = layoutFootprintBar(BAR, geom, opts())
+    expect(dflt.outlines.some((o) => o.color === GLOW)).toBe(true)
+    expect(dflt.lines).toHaveLength(2)
+  })
+  it('glow：金框之前多一圈 lineWidth 4、alpha 0.35 的同色描边，外扩 2.5px 包住 POC chip', () => {
+    const out = layoutFootprintBar(BAR, geom, opts({ pocMarker: 'glow' }))
+    const gi = out.outlines.findIndex((o) => o.color === GLOW)
+    const fi = out.outlines.findIndex(gold)
+    expect(gi).toBeGreaterThanOrEqual(0)
+    expect(gi).toBeLessThan(fi)
+    expect(out.outlines[gi]).toEqual({ x: CHIP_X - 2.5, y: 176 - 2.5, w: 65, h: 28, color: GLOW, width: 4 })
+    expect(out.lines).toEqual([])
+  })
+  it('ticks：POC 行中心左右各 6px、2px 粗金色线段，无 glow；blocks LOD 下不画', () => {
+    const out = layoutFootprintBar(BAR, geom, opts({ pocMarker: 'ticks' }))
+    expect(out.outlines.some((o) => o.color === GLOW)).toBe(false)
+    expect(out.lines).toEqual([
+      { x1: CHIP_X - 7, y1: 188, x2: CHIP_X - 1, y2: 188, color: '#E4B33D', width: 2 },
+      { x1: CHIP_X + 60 + 1, y1: 188, x2: CHIP_X + 60 + 7, y2: 188, color: '#E4B33D', width: 2 },
+    ])
+    expect(layoutFootprintBar(BAR, geom, opts({ pocMarker: 'ticks', lod: 'blocks' })).lines).toEqual([])
+  })
+  it('both：glow + ticks；delta 模式的 POC chip 变宽时 glow / ticks 跟随实际 chip 宽', () => {
+    const both = layoutFootprintBar(BAR, geom, opts({ pocMarker: 'both' }))
+    expect(both.outlines.filter((o) => o.color === GLOW)).toHaveLength(1)
+    expect(both.lines).toHaveLength(2)
+    // delta：POC 行 |Δ| = 6 = max → 宽 60（满宽）；非 POC 行不带 marker
+    const delta = layoutFootprintBar(BAR, geom, opts({ pocMarker: 'both', mode: 'delta' }))
+    expect(delta.outlines.filter((o) => o.color === GLOW)).toHaveLength(1)
+    expect(delta.lines).toHaveLength(2)
+    const narrow = layoutFootprintBar({ ...BAR, levels: [...LEVELS, { price: 100.03, bidVolume: 0, askVolume: 40 }] }, geom, opts({ pocMarker: 'both', mode: 'delta' }))
+    // 现在 max|Δ| = 40（非 POC 行），POC 行宽 = 14 + 6/40 × 46 = 20.9
+    const g = narrow.outlines.find((o) => o.color === GLOW)!
+    expect(g.w).toBeCloseTo(20.9 + 5)
+    expect(narrow.lines[0].x2).toBeCloseTo(CX - 20.9 / 2 - 1)
+  })
+  it('showValueArea：三档 bar 70% → VA = [100.01, 100.02]，VAH 行 / VAL 行左缘 3px 标记 + 细轨；关时无标记', () => {
+    const out = layoutFootprintBar(BAR, geom, opts({ pocMarker: 'off', showValueArea: true, valueAreaPct: 70 }))
+    // VAH 100.02 顶边 152，VAL 100.01 顶边 176（行高 23）
+    expect(out.marks).toEqual([
+      { x: CHIP_X - 4, y: 152, w: 3, h: 23, color: withAlpha('#E4B33D', 0.85) },
+      { x: CHIP_X - 4, y: 175, w: 3, h: 1, color: withAlpha('#E4B33D', 0.3) },
+      { x: CHIP_X - 4, y: 176, w: 3, h: 23, color: withAlpha('#E4B33D', 0.85) },
+    ])
+    expect(layoutFootprintBar(BAR, geom, opts({ showValueArea: true, valueAreaPct: 1 })).marks).toHaveLength(1)
+    expect(layoutFootprintBar(BAR, geom, opts({ showValueArea: false })).marks).toEqual([])
+  })
+})
+
 describe('layoutFootprintBar · basic', () => {
   it('bidAsk：两个等宽半格，alpha = 0.18 + 0.72 × 单边归一；数字各自居中；POC 金框包整 chip；无实体外框', () => {
     const out = layoutFootprintBar(BAR, geom, opts({ shape: 'basic' }))

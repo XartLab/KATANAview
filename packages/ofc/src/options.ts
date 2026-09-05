@@ -26,6 +26,13 @@ export type LargeTradeStyle = 'flat' | '3d'
 export type LargeTradeShape = 'circle' | 'square' | 'triangle'
 export const LARGE_TRADE_STYLES: readonly LargeTradeStyle[] = ['flat', '3d'] as const
 export const LARGE_TRADE_SHAPES: readonly LargeTradeShape[] = ['circle', 'square', 'triangle'] as const
+/** POC Marker 四态（PRD footprint-panel.md §7 / CERE-331）：off = 只保留 S1 的 1px 金框；glow = chip 外 4px 同色 alpha 0.35 光晕；
+ *  ticks = POC 行左右各 6px 金色短横；both = 二者都画（默认） */
+export type PocMarker = 'off' | 'glow' | 'ticks' | 'both'
+export const POC_MARKERS: readonly PocMarker[] = ['off', 'glow', 'ticks', 'both'] as const
+/** Session POC / VA 跨图线的统计范围：visible 可见窗口 / session 最后一根 bar 所在 UTC 日 */
+export type SessionVaRange = 'visible' | 'session'
+export const SESSION_VA_RANGES: readonly SessionVaRange[] = ['visible', 'session'] as const
 
 /** 色板字面值（PRD v2 §5）：sell = 主动卖（bid 列 / 负 delta），buy = 主动买（ask 列 / 正 delta） */
 export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { sell: string; buy: string; neutral: string }> = {
@@ -176,6 +183,15 @@ export type OfcOptions = {
   clusterScaling: ClusterScaling
   /** Naked POC 判断：POC 被后续 bar 覆盖时标记为 Filled（默认关闭） */
   showNakedPoc: boolean
+  /** POC Marker（PRD §7 / CERE-331，render/poc-markers.ts）：off / glow / ticks / both（默认 both） */
+  pocMarker: PocMarker
+  /** bar 级价值区（ATAS Value Area）：按 bar 内档量从 POC 向两侧贪心扩到 valueAreaPct%，VAH/VAL 行在 chip 左缘画 3px 淡金标记（默认关） */
+  showValueArea: boolean
+  /** Session POC / VAH / VAL 三条跨图虚线（复用 volume-profile.ts 的 VA 算法；默认关）及其范围（默认 session） */
+  sessionValueArea: boolean
+  sessionValueAreaRange: SessionVaRange
+  /** developing POC：从 session 起点逐 bar 累计 profile 的 POC 连成折线（默认关） */
+  developingPoc: boolean
   /** 足迹格底色 alpha 下限/上限（PRD footprint-panel.md §3.1：低量 0.1 / 高量 0.8），
    *  alpha = min + norm × (max - min)，norm 由 clusterScaling 策略给出 */
   footprintAlphaMin: number
@@ -292,6 +308,11 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   lodBlocksMinBarWidth: 24,
   clusterScaling: 'datapoint',
   showNakedPoc: false,
+  pocMarker: 'both',
+  showValueArea: false,
+  sessionValueArea: false,
+  sessionValueAreaRange: 'session',
+  developingPoc: false,
   footprintAlphaMin: 0.1,
   footprintAlphaMax: 0.8,
   footprintFontSize: 9,

@@ -407,6 +407,121 @@ describe('§5 色板', () => {
   })
 })
 
+describe('§7 POC Marker 四态（CERE-331，默认 Both）+ bar 级 Value Area', () => {
+  const GLOW = 'rgba(228, 179, 61, 0.35)'
+  const glows = (calls: Call[]) => strokes(calls).filter((c) => c.strokeStyle === GLOW)
+  const ticks = (calls: Call[]) => calls.filter((c) => c.fn === 'stroke' && c.strokeStyle === POC && c.lineWidth === 2)
+  const lineStrokes = (calls: Call[]) => calls.filter((c) => c.fn === 'stroke')
+
+  it('四态的 stroke 调用差异：off 只有 1px 金框；glow 多一次 lineWidth 4 的 strokeRect；ticks 多两次 2px 金色 stroke；both 全有', () => {
+    const off = mount({ pocMarker: 'off' })
+    draw(off.engine)
+    expect(strokes(off.calls).filter((c) => c.strokeStyle === POC)).toHaveLength(1)
+    expect(glows(off.calls)).toHaveLength(0)
+    expect(ticks(off.calls)).toHaveLength(0)
+    off.engine.detach()
+
+    const glow = mount({ pocMarker: 'glow' })
+    draw(glow.engine)
+    expect(glows(glow.calls)).toHaveLength(1)
+    expect(glows(glow.calls)[0].lineWidth).toBe(4)
+    expect(ticks(glow.calls)).toHaveLength(0)
+    // glow 描边在 1px 金框之前（金框压在光晕之上）
+    const gi = strokes(glow.calls).findIndex((c) => c.strokeStyle === GLOW)
+    const fi = strokes(glow.calls).findIndex((c) => c.strokeStyle === POC)
+    expect(gi).toBeLessThan(fi)
+    // 光晕包住 chip：路径 x = chipX − 2 … 宽 chipW + 4
+    expect(Number(glows(glow.calls)[0].args[0])).toBeCloseTo(CHIP_X - 2, 5)
+    expect(Number(glows(glow.calls)[0].args[2])).toBeCloseTo(CHIP_W + 4, 5)
+    glow.engine.detach()
+
+    const tk = mount({ pocMarker: 'ticks' })
+    draw(tk.engine)
+    expect(glows(tk.calls)).toHaveLength(0)
+    expect(ticks(tk.calls)).toHaveLength(2)
+    tk.engine.detach()
+
+    const both = mount({ pocMarker: 'both' })
+    draw(both.engine)
+    expect(glows(both.calls)).toHaveLength(1)
+    expect(ticks(both.calls)).toHaveLength(2)
+    // stroke 总数：off 最少，ticks 比 off 多 2
+    expect(lineStrokes(both.calls).length - lineStrokes(off.calls).length).toBe(2)
+    both.engine.detach()
+
+    const dflt = mount()
+    draw(dflt.engine)
+    expect(glows(dflt.calls)).toHaveLength(1)
+    expect(ticks(dflt.calls)).toHaveLength(2)
+    dflt.engine.detach()
+  })
+
+  it('blocks LOD（barW 40）：glow 照画、ticks 不画；setOptions 非法枚举忽略', () => {
+    const { engine, calls } = mount({ barWidthDefault: 40 })
+    draw(engine)
+    expect(glows(calls)).toHaveLength(1)
+    expect(ticks(calls)).toHaveLength(0)
+    calls.length = 0
+    engine.setOptions({ pocMarker: 'neon' as unknown as 'off' })
+    pumpFrame()
+    expect(glows(calls)).toHaveLength(1)
+    calls.length = 0
+    engine.setOptions({ pocMarker: 'off' })
+    pumpFrame()
+    expect(glows(calls)).toHaveLength(0)
+    engine.detach()
+  })
+
+  it('showValueArea：三档 bar 70% → VAH 100.02 / VAL 100.01 两块 3px 淡金标记 + 细轨，贴在 chip 左缘外', () => {
+    const { engine, calls } = mount({ pocMarker: 'off', showValueArea: true })
+    draw(engine)
+    const marks = fills(calls).filter((c) => String(c.fillStyle).startsWith('rgba(228, 179, 61'))
+    expect(marks).toHaveLength(3)
+    for (const m of marks) {
+      expect(Number(m.args[0])).toBeCloseTo(CHIP_X - 4, 5)
+      expect(Number(m.args[2])).toBe(3)
+    }
+    // VAH 行在 VAL 行之上；两块实心之间的细轨 alpha 0.3
+    const caps = marks.filter((m) => alphaOf(m.fillStyle) === 0.85)
+    expect(caps).toHaveLength(2)
+    expect(Number(caps[0].args[1])).toBeLessThan(Number(caps[1].args[1]))
+    expect(marks.some((m) => alphaOf(m.fillStyle) === 0.3)).toBe(true)
+    engine.detach()
+  })
+
+  it('developingPoc：折线点数 = 可见 bar 数（同一 session 一条连续折线）；sessionValueArea：VAH / POC / VAL 三条虚线 + 文字', () => {
+    const bars = [
+      oneBar(T0),
+      bar(T0 + 60, [[100.02, 3, 3], [100.01, 8, 8], [100.0, 1, 1]]),
+      bar(T0 + 120, [[100.03, 30, 30], [100.02, 1, 1]]),
+      bar(T0 + 180, [[100.02, 2, 2], [100.01, 1, 1]]),
+    ]
+    const dev = mount({ pocMarker: 'off', developingPoc: true })
+    draw(dev.engine, bars)
+    const si = dev.calls.findIndex((c) => c.fn === 'stroke' && c.strokeStyle === 'rgba(228, 179, 61, 0.9)' && c.lineWidth === 1.5)
+    expect(si).toBeGreaterThan(0)
+    let bi = si
+    while (bi > 0 && dev.calls[bi].fn !== 'beginPath') bi--
+    const pts = dev.calls.slice(bi, si).filter((c) => c.fn === 'moveTo' || c.fn === 'lineTo')
+    expect(pts).toHaveLength(bars.length)
+    expect(pts[0].fn).toBe('moveTo')
+    expect(pts.slice(1).every((c) => c.fn === 'lineTo')).toBe(true)
+    // 折线 x = 各 bar 中心，从左到右
+    const xs = pts.map((c) => Number(c.args[0]))
+    expect(xs).toEqual([...xs].sort((a, b) => a - b))
+    expect(xs[xs.length - 1]).toBeCloseTo(CX, 5)
+    dev.engine.detach()
+
+    const sva = mount({ pocMarker: 'off', sessionValueArea: true, sessionValueAreaRange: 'visible' })
+    draw(sva.engine, bars)
+    const labels = texts(sva.calls).map((c) => c.args[0])
+    expect(labels).toEqual(expect.arrayContaining(['VAH', 'POC', 'VAL']))
+    expect(sva.calls.filter((c) => c.fn === 'stroke' && c.strokeStyle === 'rgba(228, 179, 61, 0.7)')).toHaveLength(1)
+    expect(sva.calls.filter((c) => c.fn === 'stroke' && c.strokeStyle === 'rgba(228, 179, 61, 0.45)')).toHaveLength(2)
+    sva.engine.detach()
+  })
+})
+
 describe('§9 附加：Naked POC（默认关）', () => {
   it('开启后 naked 的 POC chip 橙色 2px 边，filled 1px', () => {
     // bar0 POC 100.01；bar1 覆盖 100.01 → bar0 filled；bar1 自身最后一根 → naked

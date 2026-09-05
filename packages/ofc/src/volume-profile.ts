@@ -105,6 +105,34 @@ export function sessionStartOf(time: number, sessionSeconds = SESSION_SECONDS): 
   return Math.floor(time / sessionSeconds) * sessionSeconds
 }
 
+/**
+ * 价值区贪心扩张（VRVP 与 bar 级 Value Area 共用口径，CERE-331 从 buildVolumeProfile 抽出）：
+ * 从 pocIdx 出发，每步并入相邻两侧中量较大的一侧（相等取上侧），直到累计 ≥ vaPct% 总量或两侧耗尽；
+ * 返回闭区间下标 [lo, hi]。vol 为按价格升序排列的行量（空行按 0 参与）。
+ */
+export function valueAreaBounds(vol: ArrayLike<number>, pocIdx: number, vaPct: number): { lo: number; hi: number } {
+  const count = vol.length
+  if (count === 0) return { lo: 0, hi: 0 }
+  let totalVolume = 0
+  for (let i = 0; i < count; i++) totalVolume += vol[i]
+  const target = totalVolume * (clampValueAreaPct(vaPct) / 100)
+  let vaVol = vol[pocIdx]
+  let vaLo = pocIdx
+  let vaHi = pocIdx
+  while (vaVol < target - 1e-9 && (vaLo > 0 || vaHi < count - 1)) {
+    const up = vaHi < count - 1 ? vol[vaHi + 1] : -1
+    const dn = vaLo > 0 ? vol[vaLo - 1] : -1
+    if (up >= dn) {
+      vaHi += 1
+      vaVol += vol[vaHi]
+    } else {
+      vaLo -= 1
+      vaVol += vol[vaLo]
+    }
+  }
+  return { lo: vaLo, hi: vaHi }
+}
+
 export type ProfileWindow = {
   /** visible：可见窗口 [startIdx, endIdx) */
   startIdx: number
@@ -193,22 +221,8 @@ export function buildVolumeProfile(bars: readonly FootprintBar[], tick: number, 
   }
   if (pocVol === 0) return emptyVolumeProfile(type)
 
-  // 价值区：从 POC 出发，每步并入相邻桶中量较大的一侧，直到覆盖 vaPct% 总量
-  const target = totalVolume * (vaPct / 100)
-  let vaVol = vol[pocIdx]
-  let vaLo = pocIdx
-  let vaHi = pocIdx
-  while (vaVol < target - 1e-9 && (vaLo > 0 || vaHi < count - 1)) {
-    const up = vaHi < count - 1 ? vol[vaHi + 1] : -1
-    const dn = vaLo > 0 ? vol[vaLo - 1] : -1
-    if (up >= dn) {
-      vaHi += 1
-      vaVol += vol[vaHi]
-    } else {
-      vaLo -= 1
-      vaVol += vol[vaLo]
-    }
-  }
+  // 价值区：从 POC 出发，每步并入相邻桶中量较大的一侧，直到覆盖 vaPct% 总量（valueAreaBounds，与 bar 级 VA 同口径）
+  const { lo: vaLo, hi: vaHi } = valueAreaBounds(vol, pocIdx, vaPct)
 
   // 非空行（按价格升序）
   const rows: Array<{ i: number; value: number }> = []

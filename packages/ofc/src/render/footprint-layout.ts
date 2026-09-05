@@ -10,10 +10,12 @@
 //   模式 bidAsk = 中轴 spine 卖左买右；delta = 单向条 + 带符号数；volume = Mono 中性色 / Delta-tinted
 //   ATAS 结合（CERE-329）：deltaCentered = 零线居中的双向条；table = bid | ask | vol | Δ 四列；trades = 每档笔数；time = 每档驻留秒
 //   LOD labels（数字 + footer）/ blocks（只 chip）/ candles（不画 chip，由调用方画蜡烛）
+//   POC Marker 四态 + bar 级 Value Area（CERE-331）：几何在 render/poc-markers.ts，这里只在 POC 行 / VAH·VAL 行挂上元素
 
-import type { CellShape, FootprintFontSize, VolumeColoring, VolumeUnit } from '../options'
+import type { CellShape, FootprintFontSize, PocMarker, VolumeColoring, VolumeUnit } from '../options'
 import { fmtCoin, fmtNotional, fmtSigned } from '../paint'
 import type { ClusterKind, FootprintLevel, NPocStatus } from '../types'
+import { barValueArea, layoutPocMarker, valueAreaMarks } from './poc-markers'
 
 export type FootprintLod = 'labels' | 'blocks' | 'candles'
 
@@ -25,6 +27,9 @@ export const FOOTPRINT_FONT_FAMILY = '"JetBrains Mono", ui-monospace, monospace'
 export type FpFill = { x: number; y: number; w: number; h: number; side: 0 | 1 | 2; alpha: number; activity: number; phase: number }
 export type FpOutline = { x: number; y: number; w: number; h: number; color: string; width: number }
 export type FpText = { x: number; y: number; s: string; align: CanvasTextAlign; color: string; font: string }
+/** 线段（POC ticks）与带色实心矩形（VA 标记）——CERE-331，画在描边之后、数字之前 */
+export type FpLine = { x1: number; y1: number; x2: number; y2: number; color: string; width: number }
+export type FpRect = { x: number; y: number; w: number; h: number; color: string }
 
 export type FootprintBarGeom = {
   /** bar 左缘 x */
@@ -62,6 +67,10 @@ export type FootprintLayoutOpts = {
   volumeColoring: VolumeColoring
   showFooter: boolean
   showNakedPoc: boolean
+  /** POC Marker 四态（CERE-331；缺省 both）与 bar 级 Value Area 开关 / 百分比（缺省关 / 70） */
+  pocMarker?: PocMarker
+  showValueArea?: boolean
+  valueAreaPct?: number
   /** 可见范围最大档量（GPU 脉冲 activity 用） */
   globalMaxTotal: number
   colors: { pocMarker: string; nakedPoc: string; fpText: string; labelText: string; up: string; down: string }
@@ -81,6 +90,10 @@ export type FootprintBarLayout = {
   fills: FpFill[]
   outlines: FpOutline[]
   texts: FpText[]
+  /** POC ticks（CERE-331） */
+  lines: FpLine[]
+  /** bar 级 VAH / VAL 标记（CERE-331） */
+  marks: FpRect[]
   /** 最低 chip 的底边 y（footer 锚点；无档位时 -Infinity） */
   lowestBottom: number
 }
@@ -100,6 +113,8 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
   const fills: FpFill[] = []
   const outlines: FpOutline[] = []
   const texts: FpText[] = []
+  const lines: FpLine[] = []
+  const marks: FpRect[] = []
   const cx = g.x + g.barW / 2
   const chipX = cx - g.chipW / 2
   const { chipW, chipMin, rowPx } = g
@@ -176,13 +191,21 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
     })
     if (yy + rowPx > lowestBottom) lowestBottom = yy + rowPx
   }
-  if (!rows.length) return { fills, outlines, texts, lowestBottom }
+  if (!rows.length) return { fills, outlines, texts, lines, marks, lowestBottom }
 
   const activity = o.globalMaxTotal > 0 ? Math.min(1, barMaxTotal / o.globalMaxTotal) : 0
   const sideOf = (d: number): 0 | 1 | 2 => (d > 0 ? 1 : d < 0 ? 0 : 2)
+  const pocMarker = o.pocMarker ?? 'both'
   for (const r of rows) {
     const phase = ((Math.abs(r.price / g.tick) % 1) + 1) % 1
     const base = { y: r.y, h: r.h, activity, phase }
+    /** POC 行：glow（先于金框，让 1px 金框压在光晕之上）→ 1px 金框 → ticks（PRD §7 四态） */
+    const markPoc = (x: number, w: number) => {
+      const m = layoutPocMarker({ x, y: r.y, w, h: r.h }, pocMarker, o.lod, o.colors.pocMarker, o.withAlpha)
+      if (m.glow) outlines.push(m.glow)
+      outlines.push({ x, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
+      lines.push(...m.ticks)
+    }
     if (o.shape === 'basic') {
       if (o.mode === 'bidAsk') {
         const half = chipW / 2
@@ -202,7 +225,7 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
       } else {
         fills.push({ ...base, x: chipX, w: chipW, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: basicAlpha(r.nt) })
       }
-      if (r.isPoc) outlines.push({ x: chipX, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
+      if (r.isPoc) markPoc(chipX, chipW)
     } else {
       if (o.mode === 'bidAsk') {
         const half = chipW / 2
@@ -214,34 +237,44 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
           const aw = Math.max(chipMin / 2, r.na * half)
           fills.push({ ...base, x: cx, w: aw, side: 1, alpha: tierAlpha(r.na, r.isPoc) })
         }
-        if (r.isPoc) outlines.push({ x: cx - half, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
+        if (r.isPoc) markPoc(cx - half, chipW)
       } else if (o.mode === 'delta') {
         const w = chipMin + r.nd * (chipW - chipMin)
         fills.push({ ...base, x: cx - w / 2, w, side: sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
-        if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
+        if (r.isPoc) markPoc(cx - w / 2, w)
       } else if (o.mode === 'deltaCentered') {
         if (r.delta !== 0) {
           const w = Math.max(chipMin / 2, r.nd * (chipW / 2))
           fills.push({ ...base, x: r.delta > 0 ? cx : cx - w, w, side: sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
         }
-        if (r.isPoc) outlines.push({ x: cx - chipW / 2, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
+        if (r.isPoc) markPoc(cx - chipW / 2, chipW)
       } else if (o.mode === 'table') {
         // 表格：整格宽用满 chipW，底色按 Δ 符号 + 三档 alpha
         fills.push({ ...base, x: chipX, w: chipW, side: sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
-        if (r.isPoc) outlines.push({ x: chipX, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
+        if (r.isPoc) markPoc(chipX, chipW)
       } else if (o.mode === 'trades' || o.mode === 'time') {
         const w = chipMin + r.nx * (chipW - chipMin)
         fills.push({ ...base, x: cx - w / 2, w, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: tierAlpha(r.nx, r.isPoc) })
-        if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
+        if (r.isPoc) markPoc(cx - w / 2, w)
       } else {
         const w = chipMin + r.nt * (chipW - chipMin)
         fills.push({ ...base, x: cx - w / 2, w, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
-        if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
+        if (r.isPoc) markPoc(cx - w / 2, w)
       }
     }
     // 附加：Naked POC（Flowsurface 语义，默认关）——POC chip 橙色粗边；Filled 细边
     if (r.isPoc && o.showNakedPoc && bar.npoc) {
       outlines.push({ x: chipX - 1, y: r.y - 1, w: chipW + 2, h: r.h + 2, color: o.colors.nakedPoc, width: bar.npoc.status === 'naked' ? 2 : 1 })
+    }
+  }
+
+  // bar 级 Value Area（ATAS；CERE-331）：从 POC 行贪心扩到 valueAreaPct%，VAH/VAL 行 chip 左缘 3px 淡金标记 + 细轨
+  if (o.showValueArea) {
+    const va = barValueArea(rows, bar.pocPrice, o.valueAreaPct ?? 70)
+    if (va) {
+      const vahRow = rows.find((r) => r.price === va.vah)
+      const valRow = rows.find((r) => r.price === va.val)
+      if (vahRow && valRow) marks.push(...valueAreaMarks(vahRow, valRow, chipX, o.colors.pocMarker, o.withAlpha))
     }
   }
 
@@ -320,5 +353,5 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
       })
     }
   }
-  return { fills, outlines, texts, lowestBottom }
+  return { fills, outlines, texts, lines, marks, lowestBottom }
 }

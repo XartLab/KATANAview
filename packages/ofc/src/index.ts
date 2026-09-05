@@ -23,6 +23,7 @@ export {
   selectProfileBars,
   sessionStartOf,
   clampValueAreaPct,
+  valueAreaBounds,
   DEFAULT_VALUE_AREA_PCT,
   VRVP_POC_GOLD,
   type VolumeBin,
@@ -66,7 +67,26 @@ export {
   type CvdStyle,
 } from './cvd'
 export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
-export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
+export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpLine, FpOutline, FpRect, FpText } from './render/footprint-layout'
+// POC 叠加件（CERE-331）：POC Marker 四态 / bar 级 Value Area / Session POC·VA / developing POC
+export {
+  barValueArea,
+  developingPocSeries,
+  drawDevelopingPoc,
+  drawPocMarkElements,
+  drawSessionValueArea,
+  layoutPocMarker,
+  pocGlowOutline,
+  pocMarkerWants,
+  pocTickLines,
+  valueAreaMarks,
+  POC_GLOW_ALPHA,
+  POC_GLOW_PX,
+  POC_TICK_LEN,
+  POC_TICK_WIDTH,
+  VA_MARK_W,
+} from './render/poc-markers'
+export type { BarValueArea, DevelopingPocPoint, PocRect } from './render/poc-markers'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 export {
@@ -104,6 +124,8 @@ export {
   LARGE_TRADE_SHAPES,
   LARGE_TRADE_STYLES,
   OFC_DEFAULT_OPTIONS,
+  POC_MARKERS,
+  SESSION_VA_RANGES,
   resolveOptions,
   type CellShape,
   type FootprintColors,
@@ -112,6 +134,8 @@ export {
   type LargeTradeShape,
   type LargeTradeStyle,
   type OfcOptions,
+  type PocMarker,
+  type SessionVaRange,
   type VolumeColoring,
   type VolumeUnit,
 } from './options'

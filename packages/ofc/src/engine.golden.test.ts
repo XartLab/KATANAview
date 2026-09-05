@@ -6,7 +6,7 @@
 // 任何顺序、坐标、颜色、字号的改动都会让快照失败。
 //
 // 场景覆盖：advanced/basic × bidAsk/delta/volume、LOD 三档、Naked POC、VRVP 侧栏、子面板（delta+cvd）+ 面板悬停、
-// 热图 2D 回退 + 挂单墙 + 大单气泡 + VWAP/现价、主图悬停 tooltip。
+// 热图 2D 回退 + 挂单墙 + 大单气泡 + VWAP/现价、主图悬停 tooltip、POC Marker 四态 / bar 级 VA / Session VA / developing POC（CERE-331）。
 // 更新快照（只在有意改变视觉时）：`npx vitest run src/engine.golden.test.ts -u`
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -183,6 +183,13 @@ describe('draw() 调用流水黄金快照', () => {
     ['deltaCentered basic', { clusterKind: 'deltaCentered', cellShape: 'basic' }],
     ['table（barW 160 才放得下四列）', { clusterKind: 'table', barWidthDefault: 160, chipMaxWidth: 150 }],
     ['table 窄 bar 只留底色', { clusterKind: 'table' }],
+    // CERE-331：POC Marker 四态（默认 both 已在上面各场景里）+ bar 级 VA + Session VA + developing POC
+    ['POC marker off', { pocMarker: 'off' }],
+    ['POC marker glow', { pocMarker: 'glow' }],
+    ['POC marker ticks', { pocMarker: 'ticks' }],
+    ['bar Value Area on（70%）', { showValueArea: true, pocMarker: 'off' }],
+    ['Session VA 跨图线（visible）', { sessionValueArea: true, sessionValueAreaRange: 'visible', pocMarker: 'off' }],
+    ['developing POC 折线', { developingPoc: true, pocMarker: 'off' }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {

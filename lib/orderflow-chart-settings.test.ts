@@ -11,7 +11,9 @@ import {
   HYBRID_SCALING_WEIGHT,
   LARGE_TRADE_SCALE_RANGE,
   ORDERFLOW_CHART_FIELD_SPECS,
+  POC_MARKERS,
   readOrderflowChartSettings,
+  SESSION_VA_RANGES,
   VALUE_AREA_PCT_RANGE,
   VOLUME_COLOR_MODES,
   VOLUME_MA_PERIOD_RANGE,
@@ -33,7 +35,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -340,6 +342,57 @@ describe('Volume 叠加 / VRVP 设置（CERE-347）', () => {
   })
 })
 
+describe('POC 组设置（CERE-331 / PRD footprint-panel.md §7 + §9）', () => {
+  it('defaults: marker both / VA off / Session VA off (session) / developing POC off / naked POC off — mirror OFC_DEFAULT_OPTIONS', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.pocMarker).toBe('both')
+    expect(s.showValueArea).toBe(false)
+    expect(s.sessionValueArea).toBe(false)
+    expect(s.sessionValueAreaRange).toBe('session')
+    expect(s.developingPoc).toBe(false)
+    expect(s.showNakedPoc).toBe(false)
+    expect(s.pocMarker).toBe(OFC_DEFAULT_OPTIONS.pocMarker)
+    expect(s.showValueArea).toBe(OFC_DEFAULT_OPTIONS.showValueArea)
+    expect(s.sessionValueArea).toBe(OFC_DEFAULT_OPTIONS.sessionValueArea)
+    expect(s.sessionValueAreaRange).toBe(OFC_DEFAULT_OPTIONS.sessionValueAreaRange)
+    expect(s.developingPoc).toBe(OFC_DEFAULT_OPTIONS.developingPoc)
+  })
+
+  it('enum sets match the engine (POC_MARKERS / SESSION_VA_RANGES)', () => {
+    expect([...POC_MARKERS]).toEqual([...OFC_POC_MARKERS])
+    expect([...SESSION_VA_RANGES]).toEqual([...OFC_SESSION_VA_RANGES])
+  })
+
+  it('pocMarker / sessionValueAreaRange: every listed value accepted, unknown strings fall back; booleans only booleans', () => {
+    for (const m of POC_MARKERS) expect(readOrderflowChartSettings({ pocMarker: m }).pocMarker).toBe(m)
+    expect(readOrderflowChartSettings({ pocMarker: 'neon' }).pocMarker).toBe('both')
+    expect(readOrderflowChartSettings({ pocMarker: 1 }).pocMarker).toBe('both')
+    for (const r of SESSION_VA_RANGES) expect(readOrderflowChartSettings({ sessionValueAreaRange: r }).sessionValueAreaRange).toBe(r)
+    expect(readOrderflowChartSettings({ sessionValueAreaRange: 'fixed' }).sessionValueAreaRange).toBe('session')
+    expect(readOrderflowChartSettings({ showValueArea: true }).showValueArea).toBe(true)
+    expect(readOrderflowChartSettings({ showValueArea: 'yes' }).showValueArea).toBe(false)
+    expect(readOrderflowChartSettings({ sessionValueArea: true }).sessionValueArea).toBe(true)
+    expect(readOrderflowChartSettings({ developingPoc: true }).developingPoc).toBe(true)
+    expect(readOrderflowChartSettings({ developingPoc: 1 }).developingPoc).toBe(false)
+  })
+
+  it('FieldSpecs: the six POC fields close the schema as one "POC ·" group; showNakedPoc keeps its persisted key; select options match the value sets', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const POC_KEYS = ['pocMarker', 'showValueArea', 'sessionValueArea', 'sessionValueAreaRange', 'developingPoc', 'showNakedPoc']
+    expect(keys.slice(-POC_KEYS.length)).toEqual(POC_KEYS)
+    expect(keys.filter((k) => k === 'showNakedPoc')).toHaveLength(1)
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of POC_KEYS) expect(byKey[k].label.startsWith('POC · ')).toBe(true)
+    expect(byKey.pocMarker).toMatchObject({ kind: 'select', default: 'both' })
+    expect(byKey.pocMarker.options!.map((o) => o.value)).toEqual([...POC_MARKERS])
+    expect(byKey.sessionValueAreaRange.options!.map((o) => o.value).sort()).toEqual([...SESSION_VA_RANGES].sort())
+    expect(byKey.showValueArea).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.sessionValueArea).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.developingPoc).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.showNakedPoc).toMatchObject({ kind: 'boolean', default: false })
+  })
+})
+
 describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract)', () => {
   it('declares the Large Trades group plus the PRD footprint / heatmap / pane / signal fields', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
@@ -353,7 +406,6 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'volumeUnit',
       'volumeColoring',
       'clusterScaling',
-      'showNakedPoc',
       'footprintTickSize',
       'showHeatmap',
       'heatmapVisibility',
@@ -384,6 +436,13 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'vrvpRange',
       'showVrvpPocLine',
       'volumeProfileWidth',
+      // POC 组（CERE-331）：showNakedPoc 从 Footprint 组归到这里（持久化键不变）
+      'pocMarker',
+      'showValueArea',
+      'sessionValueArea',
+      'sessionValueAreaRange',
+      'developingPoc',
+      'showNakedPoc',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
