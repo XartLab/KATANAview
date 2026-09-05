@@ -344,6 +344,18 @@ export function OrderflowChartPanel({
     })
   }, [settings.colorMode, settings.customColorUp, settings.customColorDown, settings.maxVolumeFilter, settings.minTextWidth, settings.numberFormat])
 
+  // POC 组（CERE-331）→ 引擎：Marker 四态 / bar 级 Value Area / Session POC·VA + 范围 / developing POC
+  //（Naked POC 仍走上面的 Footprint effect；VA 百分比走 VRVP effect 的 valueAreaPct）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      pocMarker: settings.pocMarker,
+      showValueArea: settings.showValueArea,
+      sessionValueArea: settings.sessionValueArea,
+      sessionValueAreaRange: settings.sessionValueAreaRange,
+      developingPoc: settings.developingPoc,
+    })
+  }, [settings.pocMarker, settings.showValueArea, settings.sessionValueArea, settings.sessionValueAreaRange, settings.developingPoc])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current

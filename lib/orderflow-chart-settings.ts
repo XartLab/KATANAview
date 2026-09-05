@@ -15,6 +15,10 @@
 // CERE-346 Large Trades（PRD large-trades.md）：设置抽屉 "Large Trades ·" 组——风格 flat/3d、marker 形状、
 // Bubble scale（%）、Min/Max notional 窗口（USD，0 = 自动分位）、气泡内标签、whale 阈值。历史键
 // largeTradeMinNotional 实为"手数"入池阈值（对应 engine bubbleMinSize，同时充当渲染期 minLots），名字沿用不改。
+//
+// CERE-331 POC（PRD footprint-panel.md §7 / §9）："POC ·" 组——POC Marker 四态（默认 both）、bar 级 Value Area
+//（百分比与 VRVP 共用 valueAreaPct，引擎只有一个）、Session POC/VA 跨图线 + 范围、developing POC；
+// Naked POC（showNakedPoc，持久化键不变）从 Footprint 组归到本组（Display），默认仍关。
 
 import {
   FOOTPRINT_COLOR_MODES,
@@ -37,6 +41,8 @@ import {
   type LargeTradeShape,
   type LargeTradeStyle,
   type NumberFormat,
+  type PocMarker,
+  type SessionVaRange,
   type VolumeColorMode,
   type VolumeColoring,
   type VolumeUnit,
@@ -122,6 +128,10 @@ export const CUSTOM_COLOR_PRESETS: ReadonlyArray<{ value: string; label: string 
   { value: '#8A8F98', label: 'Gray 灰 #8A8F98' },
 ]
 
+/** CERE-331 POC 组的枚举值集（与 @katana/ofc POC_MARKERS / SESSION_VA_RANGES 一致，由单测断言） */
+export const POC_MARKERS: readonly PocMarker[] = ['off', 'glow', 'ticks', 'both'] as const
+export const SESSION_VA_RANGES: readonly SessionVaRange[] = ['visible', 'session'] as const
+
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
   /** 大单气泡触发阈值（手数）——低于此值的成交不画气泡，对应 engine.ts BUBBLE_MIN_SIZE */
@@ -206,6 +216,12 @@ export type OrderflowChartSettings = {
   deltaStripStyle: DeltaStripStyle
   showCumulativeLine: boolean
   cumulativeReset: CvdResetMode
+  /** POC 组（CERE-331）：Marker 四态 / bar 级 Value Area（% 共用 valueAreaPct）/ Session POC·VA + 范围 / developing POC */
+  pocMarker: PocMarker
+  showValueArea: boolean
+  sessionValueArea: boolean
+  sessionValueAreaRange: SessionVaRange
+  developingPoc: boolean
 }
 
 /** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
@@ -274,6 +290,12 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     deltaStripStyle: 'bars',
     showCumulativeLine: false,
     cumulativeReset: 'never',
+    // POC（PRD §7 默认 Both；VA / Session VA / developing POC 为 ATAS 附加，默认关）
+    pocMarker: 'both',
+    showValueArea: false,
+    sessionValueArea: false,
+    sessionValueAreaRange: 'session',
+    developingPoc: false,
   }
 }
 
@@ -379,6 +401,13 @@ export function readOrderflowChartSettings(
     deltaStripStyle: DELTA_STRIP_STYLES.includes(c.deltaStripStyle as DeltaStripStyle) ? (c.deltaStripStyle as DeltaStripStyle) : base.deltaStripStyle,
     showCumulativeLine: typeof c.showCumulativeLine === 'boolean' ? c.showCumulativeLine : base.showCumulativeLine,
     cumulativeReset: CVD_RESETS.includes(c.cumulativeReset as CvdResetMode) ? (c.cumulativeReset as CvdResetMode) : base.cumulativeReset,
+    pocMarker: POC_MARKERS.includes(c.pocMarker as PocMarker) ? (c.pocMarker as PocMarker) : base.pocMarker,
+    showValueArea: typeof c.showValueArea === 'boolean' ? c.showValueArea : base.showValueArea,
+    sessionValueArea: typeof c.sessionValueArea === 'boolean' ? c.sessionValueArea : base.sessionValueArea,
+    sessionValueAreaRange: SESSION_VA_RANGES.includes(c.sessionValueAreaRange as SessionVaRange)
+      ? (c.sessionValueAreaRange as SessionVaRange)
+      : base.sessionValueAreaRange,
+    developingPoc: typeof c.developingPoc === 'boolean' ? c.developingPoc : base.developingPoc,
   }
 }
 
@@ -489,12 +518,6 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { value: 'k', label: 'K — 一律千位（≥1M 仍 M）' },
   ] },
   {
-    key: 'showNakedPoc',
-    label: 'Naked POC 高亮（Flowsurface 附加）',
-    kind: 'boolean',
-    default: false,
-  },
-  {
     key: 'footprintTickSize',
     label: 'Tick（价格步长；0 = 自动 = 交易所 tick × 行高合并；BTC 建议 5–25）',
     kind: 'number',
@@ -576,4 +599,19 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { value: 'session', label: 'Session（bar 间隔 ≥ 4h 视为新 session）' },
     { value: 'daily', label: 'Daily（UTC 日界）' },
   ] },
+  // POC 组（CERE-331；PRD §7 Display → POC Marker + ATAS Value Area / Session VA / developing POC + Naked POC 转正）
+  { key: 'pocMarker', label: 'POC · Marker', kind: 'select', default: 'both', options: [
+    { value: 'off', label: 'Off — 只保留 1px 金框' },
+    { value: 'glow', label: 'Glow — chip 外 4px 同色光晕' },
+    { value: 'ticks', label: 'Ticks — POC 行左右各 6px 短横' },
+    { value: 'both', label: 'Both — 光晕 + 短横（默认）' },
+  ] },
+  { key: 'showValueArea', label: 'POC · Value Area（bar 级 VAH/VAL 左缘标记；百分比共用 VRVP · 价值区 %）', kind: 'boolean', default: false },
+  { key: 'sessionValueArea', label: 'POC · Session VA（POC / VAH / VAL 跨图虚线）', kind: 'boolean', default: false },
+  { key: 'sessionValueAreaRange', label: 'POC · Session VA 范围', kind: 'select', default: 'session', options: [
+    { value: 'session', label: 'Session — 当前交易日（UTC）' },
+    { value: 'visible', label: 'Visible — 可见窗口' },
+  ] },
+  { key: 'developingPoc', label: 'POC · Developing POC（session 内逐 bar 累计 POC 折线）', kind: 'boolean', default: false },
+  { key: 'showNakedPoc', label: 'POC · Naked POC 高亮（未被后续 bar 覆盖 = Naked 橙 2px 边 / Filled 1px）', kind: 'boolean', default: false },
 ]

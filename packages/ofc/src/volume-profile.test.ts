@@ -19,6 +19,7 @@ import {
   selectProfileBars,
   sessionStartOf,
   SESSION_SECONDS,
+  valueAreaBounds,
   type VrvpType,
 } from './volume-profile'
 import type { FootprintBar } from './types'
@@ -97,6 +98,20 @@ describe('buildVolumeProfile', () => {
     expect(p.bins.find((b) => b.isPoc)?.isVa).toBe(true)
     expect(p.val).toBe(100.5)
     expect(p.vah).toBe(102.5)
+  })
+
+  it('valueAreaBounds（CERE-331 抽出的共用贪心，bar 级 VA 同口径）：相等取上侧、越界钳位、空输入', () => {
+    expect(valueAreaBounds([10, 40, 30, 20], 1, 70)).toEqual({ lo: 1, hi: 2 })
+    expect(valueAreaBounds([10, 40, 30, 20], 1, 100)).toEqual({ lo: 0, hi: 3 })
+    expect(valueAreaBounds([10, 40, 30, 20], 1, 1)).toEqual({ lo: 1, hi: 1 })
+    expect(valueAreaBounds([10, 40, 30, 20], 1, 500)).toEqual({ lo: 0, hi: 3 })
+    // 上下相等（10 / 10）→ 先并入上侧
+    expect(valueAreaBounds([10, 30, 10], 1, 70)).toEqual({ lo: 1, hi: 2 })
+    expect(valueAreaBounds([], 0, 70)).toEqual({ lo: 0, hi: 0 })
+    // 与 buildVolumeProfile 的 isVa 行一致
+    const p = buildVolumeProfile([FOUR()], TICK)
+    const { lo, hi } = valueAreaBounds(p.bins.map((b) => b.volume), p.bins.findIndex((b) => b.isPoc), 70)
+    expect(p.bins.map((b) => b.isVa)).toEqual(p.bins.map((_, i) => i >= lo && i <= hi))
   })
 
   it('valueAreaPct 可配：100 覆盖全部行，1 只剩 POC 行；越界值钳到 1–100', () => {
