@@ -42,11 +42,10 @@ type StateField = (typeof STATE_FIELDS)[number]
 const RELEVANT_FIELDS: Readonly<Record<string, readonly StateField[]>> = {
   fillRect: ['fillStyle', 'globalAlpha'],
   fill: ['fillStyle', 'globalAlpha'],
-  strokeRect: ['strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'],
-  stroke: ['strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'],
+  strokeRect: ['strokeStyle', 'lineWidth', 'globalAlpha'],
+  stroke: ['strokeStyle', 'lineWidth', 'globalAlpha'],
   fillText: ['fillStyle', 'font', 'textAlign', 'textBaseline', 'globalAlpha'],
   measureText: ['font'],
-  drawImage: ['globalAlpha'],
 }
 
 /** 录制的操作全集——即引擎与各图层实际用到的 Canvas2D 表面 */

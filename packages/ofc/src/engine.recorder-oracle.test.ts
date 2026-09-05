@@ -10,13 +10,12 @@
 //
 // 收紧口径要有证据，不能只靠说明。本文件在同一次运行内、用同一份确定性输入分别跑一遍
 // 全量记录与相关性记录，逐条比对，证明收紧只丢弃了无关字段：
-//
 //   1. 两者的调用条数相同；
 //   2. 逐条的 fn 与 args 完全相同——即绘制序列与几何参数一字不差；
 //   3. 相关性记录里出现的每一个状态字段，其值与全量记录中同一条的同名字段相同——即没有任何
-//      被保留的字段发生改变，收紧是纯粹的删减而非替换。
-//
-// 这三条成立，则新口径下的快照与旧口径下的快照在视觉等价性上等强。
+//      被保留的字段发生改变，收紧是纯粹的删减而非替换；
+//   4. 默认场景下 relevant 条目的字段集是本文件的字面合同（fillRect 必须带 fillStyle 等），
+//      不从 harness 的 RELEVANT_FIELDS 推导——否则「漏记 fillStyle」仍能过子集检查。
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrderflowChartEngine } from './engine'
@@ -70,6 +69,33 @@ function record(mode: RecorderMode, opts: EngineCtorOptions, bars = scenarioBars
   return calls
 }
 
+/**
+ * relevant 模式的字段合同。字面量，不从 record-harness 导入。
+ * 子集检查只扫已有 key，挡不住「该有的字段被丢掉」；本表才是那道门。
+ */
+const RELEVANT_KEYSET: Record<string, readonly string[]> = {
+  fillRect: ['fn', 'args', 'fillStyle', 'globalAlpha'],
+  strokeRect: ['fn', 'args', 'strokeStyle', 'lineWidth', 'globalAlpha'],
+  stroke: ['fn', 'args', 'strokeStyle', 'lineWidth', 'globalAlpha'],
+  fillText: ['fn', 'args', 'fillStyle', 'font', 'textAlign', 'textBaseline', 'globalAlpha'],
+  drawImage: ['fn', 'args'],
+}
+
+function expectRelevantKeyset(calls: RecordedCall[]) {
+  const seen: Record<string, number> = { fillRect: 0, strokeRect: 0, stroke: 0, fillText: 0, drawImage: 0 }
+  for (const c of calls) {
+    const expected = RELEVANT_KEYSET[c.fn]
+    if (!expected) continue
+    seen[c.fn] += 1
+    expect({ fn: c.fn, keys: Object.keys(c).sort() }).toEqual({ fn: c.fn, keys: [...expected].sort() })
+  }
+  expect(seen.fillRect).toBeGreaterThan(0)
+  expect(seen.strokeRect).toBeGreaterThan(0)
+  expect(seen.stroke).toBeGreaterThan(0)
+  expect(seen.fillText).toBeGreaterThan(0)
+  expect(seen.drawImage).toBeGreaterThan(0)
+}
+
 /** 相关性记录必须是全量记录的忠实子集 */
 function expectFaithfulSubset(relevant: RecordedCall[], full: RecordedCall[]) {
   expect(relevant.length).toBe(full.length)
@@ -104,6 +130,14 @@ describe('recorder 口径收紧的等价性证明', () => {
 
   it('热图 2D 回退 + 挂单墙 + 大单气泡 —— 相关性记录是全量记录的忠实子集', () => {
     expectFaithfulSubset(record('relevant', {}, scenarioBars(), true), record('full', {}, scenarioBars(), true))
+  })
+
+  it('relevant 字段集是字面合同（漏记 fillStyle 必须红）', () => {
+    // 默认场景覆盖 fillRect / strokeRect / stroke / fillText；热图回退才有 drawImage
+    const def = record('relevant', {})
+    const heat = record('relevant', {}, scenarioBars(), true)
+    expectRelevantKeyset([...def, ...heat])
+    expectFaithfulSubset(def, record('full', {}))
   })
 
   it('收紧确实丢弃了无关字段——否则本次收紧没有意义', () => {
