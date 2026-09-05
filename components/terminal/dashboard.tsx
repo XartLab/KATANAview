@@ -120,7 +120,7 @@ export const DEFAULT_PANELS: PanelInstance[] = [
   { id: 'chart-1', type: 'tvterminal', containerId: 'ct-chart-1', group: 'A', config: {} },
   { id: 'orderbook-1', type: 'orderbook', containerId: 'ct-orderbook-1', group: 'A', config: {} },
   { id: 'tape-1', type: 'tape', containerId: 'ct-tape-1', group: 'A', config: {} },
-  { id: 'footprint-1', type: 'footprint', containerId: 'ct-footprint-1', group: 'A', config: {} },
+  { id: 'orderflowchart-1', type: 'orderflowchart', containerId: 'ct-orderflowchart-1', group: 'A', config: {} },
   { id: 'liquidity-1', type: 'liquidity', containerId: 'ct-liquidity-1', group: 'A', config: {} },
   { id: 'ai-1', type: 'ai', containerId: 'ct-ai-1', group: 'A', config: {} },
   { id: 'screener-1', type: 'screener', containerId: 'ct-screener-1', group: 'A', config: {} },
@@ -147,21 +147,21 @@ export const DEFAULT_LAYOUT: Layout = [
   { i: 'ct-chart-1', x: 0, y: 0, w: 6, h: 18 },
   { i: 'ct-orderbook-1', x: 6, y: 0, w: 3, h: 18 },
   { i: 'ct-tape-1', x: 9, y: 0, w: 3, h: 18 },
-  // Row 2 — 标的上下文 + 足迹 + AI
-  { i: 'ct-watchlist-1', x: 0, y: 18, w: 3, h: 14 },
-  { i: 'ct-footprint-1', x: 3, y: 18, w: 6, h: 14 },
-  { i: 'ct-ai-1', x: 9, y: 18, w: 3, h: 14 },
+  // Row 2 — 标的上下文 + 订单流图 + AI（订单流图 18 行：主图 + 底部 STATISTIC 行）
+  { i: 'ct-watchlist-1', x: 0, y: 18, w: 3, h: 18 },
+  { i: 'ct-orderflowchart-1', x: 3, y: 18, w: 6, h: 18 },
+  { i: 'ct-ai-1', x: 9, y: 18, w: 3, h: 18 },
   // Row 3 — 深度/筛选
-  { i: 'ct-liquidity-1', x: 0, y: 32, w: 6, h: 14 },
-  { i: 'ct-screener-1', x: 6, y: 32, w: 6, h: 14 },
+  { i: 'ct-liquidity-1', x: 0, y: 36, w: 6, h: 14 },
+  { i: 'ct-screener-1', x: 6, y: 36, w: 6, h: 14 },
   // Row 4 — 概览
-  { i: 'ct-heatmap-1', x: 0, y: 46, w: 4, h: 9 },
-  { i: 'ct-news-1', x: 4, y: 46, w: 4, h: 9 },
-  { i: 'ct-options-1', x: 8, y: 46, w: 4, h: 9 },
+  { i: 'ct-heatmap-1', x: 0, y: 50, w: 4, h: 9 },
+  { i: 'ct-news-1', x: 4, y: 50, w: 4, h: 9 },
+  { i: 'ct-options-1', x: 8, y: 50, w: 4, h: 9 },
   // Row 5 — 交易/预测/告警
-  { i: 'ct-order-1', x: 0, y: 55, w: 4, h: 10 },
-  { i: 'ct-prediction-1', x: 4, y: 55, w: 4, h: 10 },
-  { i: 'ct-alerts-1', x: 8, y: 55, w: 4, h: 10 },
+  { i: 'ct-order-1', x: 0, y: 59, w: 4, h: 10 },
+  { i: 'ct-prediction-1', x: 4, y: 59, w: 4, h: 10 },
+  { i: 'ct-alerts-1', x: 8, y: 59, w: 4, h: 10 },
 ]
 
 // 工作区：一个 = 一份独立的面板集合 + 布局，可在顶部 tab 间切换（参考 ATAS）
@@ -250,7 +250,7 @@ export function Dashboard({
       'ct-orderbook-1',
       'ct-tape-1',
       'ct-watchlist-1',
-      'ct-footprint-1',
+      'ct-orderflowchart-1',
       'ct-ai-1',
       'ct-liquidity-1',
       'ct-screener-1',
