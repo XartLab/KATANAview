@@ -209,6 +209,11 @@ describe('draw() 调用流水黄金快照', () => {
     ['stats 行选择 bid/ask/vwap', { showStatsPane: true, statsRows: ['bid', 'ask', 'vwap'] }],
     ['stats + 子面板 delta+cvd', { showStatsPane: true, showDeltaPane: true, showCvdPane: true }],
     ['stats off（引擎出厂默认）', { showStatsPane: false }],
+    // CERE-332 Side profile（引擎出厂关）：右缘 12% 独立缩放 profile 锚定最新 bar；type volume / delta / bidAsk（20% 宽）；与 VRVP 并存
+    ['Side profile volume（latest，12%）', { showProfile: true }],
+    ['Side profile delta', { showProfile: true, profileType: 'delta' }],
+    ['Side profile bidAsk 20%', { showProfile: true, profileType: 'bidAsk', profileWidthPct: 20 }],
+    ['Side profile + VRVP 并存', { showProfile: true, showVolumeProfile: true }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {
@@ -236,6 +241,9 @@ describe('draw() 调用流水黄金快照', () => {
     ['colorMode time（basic volume）', { cellShape: 'basic', clusterKind: 'volume', colorMode: 'time' }],
     // CERE-345：全部十二行（Trades / Time 第 4 根 bar 无数据 → —）
     ['stats 全部十二行（含 trades/time）', { showStatsPane: true, statsRows: [...STAT_ROW_KEYS] }],
+    // CERE-332：trades / time 型 side profile 锚定最新 bar（第 4 根无 trades/dwellMs → 条长 0，只剩 VA 淡底 + 角标）；active 锚定无 hover 时也是最新
+    ['Side profile trades（最新 bar 无数据）', { showProfile: true, profileType: 'trades' }],
+    ['Side profile time（最新 bar 无数据）', { showProfile: true, profileType: 'time' }],
   ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
     it(name, () => {
       const { engine, calls } = mount(opts)
@@ -312,6 +320,35 @@ describe('draw() 调用流水黄金快照', () => {
     pumpFrame()
     calls.length = 0
     listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-332：profileBar = active → 悬停第 0 根 bar（xAt(0) = 736 − 320，中心 456）后 profile 锚定 #0（10/30/10）+ 主图 bar tooltip
+  it('Side profile active 锚定悬停 bar', () => {
+    const { engine, calls, listeners } = mount({ showProfile: true, profileBar: 'active' })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 456, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-332：trades 型 + 指针落在 profile 区（x 790 ∈ [736, 836)）→ 行高亮 + 横线到轴 + 该档 cell tooltip（含 Trades / Time 行），不画竖线
+  it('Side profile 悬停 profile 行 tooltip（trades）', () => {
+    const { engine, calls, listeners } = mount({ showProfile: true, profileType: 'trades', profileBar: 'active' })
+    engine.setBars(scenarioBarsWithTrades(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    // 先悬停第 2 根（有 trades）把锚点钉在 #2，再移入 profile 区
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 616, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    calls.length = 0
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 790, clientY: 200 } as unknown as Event)
     pumpFrame()
     expect(calls).toMatchSnapshot()
     engine.detach()

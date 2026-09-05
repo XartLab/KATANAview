@@ -402,6 +402,16 @@ export function OrderflowChartPanel({
     engineRef.current?.setOptions({ tooltipMode: settings.tooltipMode })
   }, [settings.tooltipMode])
 
+  // Side profile（CERE-332）→ 引擎：开关 / 锚定 bar / ATAS profile type / 宽度 %（绘图区随之缩窄）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      showProfile: settings.showProfile,
+      profileBar: settings.profileBar,
+      profileType: settings.profileType,
+      profileWidthPct: settings.profileWidthPct,
+    })
+  }, [settings.showProfile, settings.profileBar, settings.profileType, settings.profileWidthPct])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current

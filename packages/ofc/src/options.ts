@@ -71,10 +71,12 @@ export type HeatmapRange = 'auto' | { min: number; max: number }
 
 import type { VolumeColorMode } from './render/volume-overlay'
 import type { TooltipMode } from './render/tooltip'
+import type { ProfileBar, ProfileType } from './render/side-profile'
 import type { VrvpRange, VrvpType } from './volume-profile'
 
 export type { VolumeColorMode, VrvpRange, VrvpType }
 export type { TooltipMode }
+export type { ProfileBar, ProfileType }
 
 export type OfcOptions = {
   /** 单根 bar 的最小/最大宽度（px） */
@@ -267,6 +269,13 @@ export type OfcOptions = {
   statsRows: readonly string[]
   /** 两级 tooltip（CERE-336，render/tooltip.ts）：bar = TapeDelta 截图版式（默认）/ cell = 六行单元版；按住 Alt 临时切 cell */
   tooltipMode: TooltipMode
+  /** Side profile（CERE-332，render/side-profile.ts；PRD v2 §8 Display → Show profile，TapeDelta 默认关）：右缘保留
+   *  profileWidthPct% × 绘图区宽的独立缩放 profile（绘图区随之缩窄，不叠在 chip 上），锚定 latest（最新 bar）/ active
+   *  （十字光标所在 bar）；ATAS profile type 五选一 volume / delta / bidAsk / trades / time；宽度 % 6–20（默认 12） */
+  showProfile: boolean
+  profileBar: ProfileBar
+  profileType: ProfileType
+  profileWidthPct: number
   /** 6 种信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
@@ -399,6 +408,10 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   showStatsPane: false,
   statsRows: ['volume', 'delta', 'deltaPct'], // = DEFAULT_STAT_ROWS（字面值：避免 options ↔ render 运行时环依赖；一致性由 statistic-row.test.ts 断言）
   tooltipMode: 'bar',
+  showProfile: false,
+  profileBar: 'latest',
+  profileType: 'volume',
+  profileWidthPct: 12, // = PROFILE_WIDTH_PCT_DEFAULT（字面值：避免 options ↔ render 运行时环依赖；一致性由 side-profile.test.ts 断言）
   showSignals: false,
   cvdReliableMin: 2,
   cvdStyle: 'line',

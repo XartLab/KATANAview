@@ -52,6 +52,22 @@ import { buildBarTooltip, buildCellTooltip, drawTooltip, tooltipHeight, TOOLTIP_
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
+  buildSideProfile,
+  clampProfileWidthPct,
+  drawSideProfile,
+  drawSideProfileHover,
+  layoutSideProfile,
+  PROFILE_BARS,
+  PROFILE_TYPES,
+  sideProfileRowAt,
+  sideProfileTooltip,
+  sideProfileWidth,
+  type ProfileBar,
+  type ProfileType,
+  type SideProfile,
+  type SideProfileLayout,
+} from './render/side-profile'
+import {
   clampPan,
   pixelDeltaToBars,
   pinchFactor,
@@ -219,6 +235,12 @@ export type EngineOptions = {
   statsRows: readonly string[]
   /** 两级 tooltip（CERE-336，render/tooltip.ts）：bar = TapeDelta 截图版式（默认）/ cell = 六行单元版；按住 Alt 临时切 cell */
   tooltipMode: TooltipMode
+  /** Side profile（CERE-332，render/side-profile.ts）：右缘独立缩放 profile，锚定 latest / active（十字光标所在 bar）；ATAS type 五选一；
+   *  宽度 % 6–20（绘图区随之缩窄），默认 OFC_DEFAULT_OPTIONS.showProfile（关）/ profileBar（latest）/ profileType（volume）/ profileWidthPct（12） */
+  showProfile: boolean
+  profileBar: ProfileBar
+  profileType: ProfileType
+  profileWidthPct: number
   /** 6 种信号标记 + 信号面板（signal-markers.md），默认 OFC_DEFAULT_OPTIONS.showSignals */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
@@ -409,6 +431,15 @@ export class OrderflowChartEngine {
   // CERE-336 两级 tooltip：模式 + Alt 按住态（keydown/keyup 跟踪，松开即回 bar 版式）
   private tooltipMode: TooltipMode
   private altHeld = false
+  // CERE-332 Side profile：开关 / 锚定 / type / 宽度 %。active 锚点 = 全局 bar 下标（指针在 bar 上时更新、移入 profile 区保持、离开画布回 −1 = 最新）；
+  // profile 行按 (bars 身份 + bar.time + type + VA% + tick/聚合) 键缓存；本帧布局留给 drawCrosshair 做行命中 tooltip
+  private showProfile: boolean
+  private profileBar: ProfileBar
+  private profileType: ProfileType
+  private profileWidthPct: number
+  private profileAnchorIdx = -1
+  private sideProfileCache: { bars: FootprintBar[]; key: string; profile: SideProfile } | null = null
+  private sideProfileFrame: { layout: SideProfileLayout; profile: SideProfile; barIdx: number; bar: FootprintBar } | null = null
   private paneHeights: Record<PaneKind, number>
   private dragDivider: PaneKind | null = null
   private dividerStartY = 0
@@ -570,6 +601,10 @@ export class OrderflowChartEngine {
     this.showStatsPane = this.opts.showStatsPane
     this.statsRows = normalizeStatRows(this.opts.statsRows)
     this.tooltipMode = this.opts.tooltipMode
+    this.showProfile = this.opts.showProfile
+    this.profileBar = this.opts.profileBar
+    this.profileType = this.opts.profileType
+    this.profileWidthPct = clampProfileWidthPct(this.opts.profileWidthPct)
     this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, stats: statisticPaneHeight(this.statsRows.length, false) }
     this.deltaStripStyle = this.opts.deltaStripStyle
     this.showCumulativeLine = this.opts.showCumulativeLine
@@ -962,6 +997,11 @@ export class OrderflowChartEngine {
     if (typeof opts.showStatsPane === 'boolean') this.showStatsPane = opts.showStatsPane
     // CERE-336：非法枚举忽略
     if (opts.tooltipMode !== undefined && TOOLTIP_MODES.includes(opts.tooltipMode)) this.tooltipMode = opts.tooltipMode
+    // CERE-332 Side profile：非法枚举忽略；宽度 % 钳到 6–20（缓存键含 type/VA%，参数改变自然失效）
+    if (typeof opts.showProfile === 'boolean') this.showProfile = opts.showProfile
+    if (opts.profileBar !== undefined && PROFILE_BARS.includes(opts.profileBar)) this.profileBar = opts.profileBar
+    if (opts.profileType !== undefined && PROFILE_TYPES.includes(opts.profileType)) this.profileType = opts.profileType
+    if (typeof opts.profileWidthPct === 'number' && Number.isFinite(opts.profileWidthPct)) this.profileWidthPct = clampProfileWidthPct(opts.profileWidthPct)
     if (Array.isArray(opts.statsRows)) {
       const rows = normalizeStatRows(opts.statsRows)
       if (rows.join('|') !== this.statsRows.join('|')) {
@@ -1547,6 +1587,51 @@ export class OrderflowChartEngine {
     return vp
   }
 
+  /** Side profile 占用的右缘像素宽（CERE-332）：关时 0；开时 round(绘图区宽 × profileWidthPct%) */
+  private sideProfilePx(plotW: number): number {
+    return this.showProfile ? sideProfileWidth(plotW, this.profileWidthPct) : 0
+  }
+
+  /** 锚定 bar 的单 bar profile（CERE-332）：与 chip 同一聚合视图；按 bars 身份 + bar.time/type/VA%/tick/聚合 键缓存 */
+  private sideProfileOf(bar: FootprintBar): SideProfile {
+    const key = `${bar.time}|${this.profileType}|${this.valueAreaPct}|${this.tick}|${this.effGrouping}`
+    const c = this.sideProfileCache
+    if (c && c.bars === this.bars && c.key === key) return c.profile
+    const view = this.footprintViewOf(bar)
+    const profile = buildSideProfile(view.levels, view.pocPrice, { type: this.profileType, valueAreaPct: this.valueAreaPct })
+    this.sideProfileCache = { bars: this.bars, key, profile }
+    return profile
+  }
+
+  /**
+   * Side profile 图层（CERE-332）：选锚定 bar → profile → 布局 → 画；返回本帧布局供 drawCrosshair 做行命中。
+   * latest = 全部已加载 bars 的最后一根（平移看历史时仍读当前 bar）；active = 十字光标所在 bar（jumpToBar 钉住的优先），
+   * 指针移入 profile 区 / 子面板时保持上一锚点，离开画布回最新。
+   */
+  private drawSideProfileLayer(
+    ctx: CanvasRenderingContext2D,
+    v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>,
+    axisX: number,
+    hoverIdx: number,
+  ): { layout: SideProfileLayout; profile: SideProfile; barIdx: number; bar: FootprintBar } | null {
+    const { vis, startIdx, plotW, plotH, cellTop, cellH } = v
+    let barIdx = this.bars.length - 1
+    if (this.profileBar === 'active') {
+      if (this.hoverLock) this.profileAnchorIdx = this.hoverLock.barIdx
+      else if (this.hover && this.hover.x < plotW && hoverIdx >= 0 && hoverIdx < vis.length) this.profileAnchorIdx = startIdx + hoverIdx
+      else if (!this.hover) this.profileAnchorIdx = -1
+      if (this.profileAnchorIdx >= 0 && this.profileAnchorIdx < this.bars.length) barIdx = this.profileAnchorIdx
+    }
+    const bar = this.bars[barIdx]
+    if (!bar) return null
+    const profile = this.sideProfileOf(bar)
+    const pal = this.footprintPalette()
+    const t = this.theme
+    const layout = layoutSideProfile(profile, { x0: plotW, x1: axisX, plotH, cellTop, cellH }, { buy: pal.buy, sell: pal.sell, neutral: pal.neutral, accent: t.accent, text: t.text })
+    drawSideProfile(ctx, layout, t)
+    return { layout, profile, barIdx, bar }
+  }
+
   /** Volume 叠加的 MA 序列（CERE-347）：全部已加载 bars 的 totalVolume 滑动平均，按 bars 身份 + 周期缓存 */
   private volumeMaSeries(): Float64Array {
     const c = this.volMaCache
@@ -1648,7 +1733,8 @@ export class OrderflowChartEngine {
 
   /** 每帧的主图像素视图：可见窗口、价格范围、聚合倍数、y/x 映射 */
   private computeMainView(L: OfcLayout): (MainView & { startIdx: number; grouping: number; cellH: number; cellTop: (p: number) => number; snap: (p: number) => number }) | null {
-    const plotW = L.plotW
+    // CERE-332：side profile 开时绘图区右缘缩到 L.plotW − profile 宽（bar 右对齐到这里；价格轴仍在 L.plotW）
+    const plotW = L.plotW - this.sideProfilePx(L.plotW)
     const plotH = L.mainH
     const bars = this.bars
     // 可见窗口（右对齐 + 平移偏移）
@@ -1733,6 +1819,8 @@ export class OrderflowChartEngine {
     const v = this.computeMainView(L)
     if (!v) return
     const { vis, lo, hi, plotW, plotH, xAt, y, startIdx } = v
+    /** 轴锚定视图（CERE-332）：side profile 开时绘图区右缘 v.plotW ≠ 价格轴左缘 L.plotW；轴列 / 现价 pill / 子面板刻度用这一份（关时同一对象） */
+    const va: MainView = plotW === L.plotW ? v : { ...v, plotW: L.plotW }
 
     const cvd = this.cvdSeries()
     const { dots, signals } = this.signalsOf(cvd)
@@ -1771,16 +1859,19 @@ export class OrderflowChartEngine {
     if (this.sessionValueArea || this.developingPoc) this.drawPocOverlays(ctx, v)
     /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
     drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
+    /* 4.5) Side profile（CERE-332，render/side-profile.ts）：右缘 [v.plotW, L.plotW) 区域，锚定最新 / 十字光标所在 bar，条长按该 bar 自身最大值归一，
+          POC 金框 + VA 淡底；本帧布局留给 drawCrosshair 做行命中 tooltip */
+    this.sideProfileFrame = this.showProfile ? this.drawSideProfileLayer(ctx, v, L.plotW, hoverIdx) : null
     /* 5) VWAP / 现价线 */
-    drawVwapAndLast(ctx, v, this.vwap, this.last)
+    drawVwapAndLast(ctx, va, this.vwap, this.last)
     /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
-    drawPriceAxis(ctx, v, L.axisW, h, L.axisTop)
-    /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步 */
+    drawPriceAxis(ctx, va, L.axisW, h, L.axisTop)
+    /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步；刻度文字贴价格轴左缘（L.plotW） */
     const paneP: PaneParams = {
       t,
       vis,
       startIdx,
-      plotW,
+      plotW: L.plotW,
       axisW: L.axisW,
       w,
       barW: this.barW,
@@ -1812,7 +1903,7 @@ export class OrderflowChartEngine {
           t,
           cols: this.statsCollapsed ? [] : this.statColumns(startIdx, vis.length),
           rows: this.statsRows,
-          plotW,
+          plotW: L.plotW,
           axisW: L.axisW,
           w,
           barW: this.barW,
@@ -2016,6 +2107,24 @@ export class OrderflowChartEngine {
       const i = this.hoverLock.barIdx - startIdx
       if (i >= 0 && i < vis.length) this.hover = { x: xAt(i) + this.barW / 2, y: Math.min(plotH - 1, Math.max(0, y(this.hoverLock.price))) }
     }
+    // CERE-332：指针在 side profile 区 → 行高亮 + 横向光标线 + 该档 cell tooltip（render/side-profile.ts），不画竖线 / bar tooltip
+    const sp = this.sideProfileFrame
+    if (sp && this.hover && this.hover.x >= sp.layout.x0 && this.hover.x < sp.layout.x1 && this.hover.y < plotH) {
+      const row = sideProfileRowAt(sp.layout, this.hover.y)
+      if (row) {
+        const src = sp.profile.rows.find((r) => r.price === row.price)
+        const pal = this.footprintPalette()
+        const colors = { buy: pal.buy, sell: pal.sell }
+        const marks = this.showImbalance
+          ? imbalanceMarksByBar(dots, { onlyStacked: this.imbalanceOnlyStacked, minBarTime: imbalanceMinBarTime(this.bars, this.imbalanceMaxAge) }).get(sp.bar.time)
+          : undefined
+        if (src) {
+          const model = sideProfileTooltip(src, { barIdx: sp.barIdx, tick: this.tick, volumeUnit: this.volumeUnit, imbalance: marks?.get(row.price), colors })
+          drawSideProfileHover(ctx, sp.layout, { hover: this.hover, row, model, price: lo + (1 - this.hover.y / plotH) * (hi - lo), tick: this.tick, t, colors })
+        }
+      }
+      return
+    }
     if (!this.hover || this.hover.x >= plotW || this.hover.y >= L.axisTop) return
     const { x, y: hy } = this.hover
     ctx.strokeStyle = withAlpha(t.text, 0.55)
@@ -2023,15 +2132,16 @@ export class OrderflowChartEngine {
     line(ctx, x + 0.5, 0, x + 0.5, L.axisTop)
     const inMain = hy < plotH
     const pane = L.panes.find((p) => hy >= p.top && hy < p.top + p.height) ?? null
-    if (inMain) line(ctx, 0, hy + 0.5, plotW, hy + 0.5)
-    else if (pane) line(ctx, 0, hy + 0.5, plotW, hy + 0.5)
+    // 横线贯穿到价格轴左缘（L.plotW；side profile 关时 = plotW）
+    if (inMain) line(ctx, 0, hy + 0.5, L.plotW, hy + 0.5)
+    else if (pane) line(ctx, 0, hy + 0.5, L.plotW, hy + 0.5)
     ctx.setLineDash([])
     const idx = Math.floor(vis.length - (plotW - x) / this.barW)
     const b = vis[idx]
     if (b) drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
     if (inMain) {
       const price = lo + (1 - hy / plotH) * (hi - lo)
-      pricePill(ctx, plotW, hy, fmt(price, this.tick), t.text, t.bg)
+      pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg)
       if (!b) return
       const view = this.footprintViewOf(b)
       const snapped = Math.round(price / this.tick) * this.tick
@@ -2453,7 +2563,7 @@ export class OrderflowChartEngine {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     const L = this.layoutOf(w, h)
-    const plotW = L.plotW
+    const plotW = L.plotW - this.sideProfilePx(L.plotW) // CERE-332：与 computeMainView 同一绘图区右缘（绘图层 time↔x 映射一致）
     const plotH = L.mainH
     const bars = this.bars
     if (!bars.length || plotW < 40 || plotH < 40) return null

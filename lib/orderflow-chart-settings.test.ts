@@ -24,6 +24,9 @@ import {
   ORDERFLOW_CHART_FIELD_SPECS,
   TOOLTIP_MODE_OPTIONS,
   POC_MARKERS,
+  PROFILE_BAR_OPTIONS,
+  PROFILE_TYPE_OPTIONS,
+  PROFILE_WIDTH_PCT_RANGE,
   readOrderflowChartSettings,
   SESSION_VA_RANGES,
   STATS_ROW_SETTING_KEYS,
@@ -49,7 +52,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, PROFILE_BARS, PROFILE_TYPES, PROFILE_WIDTH_PCT_DEFAULT, PROFILE_WIDTH_PCT_MAX, PROFILE_WIDTH_PCT_MIN, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
 
 /** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
 const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
@@ -568,6 +571,11 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       ...STATS_KEYS,
       // Tooltip 组（CERE-336）
       'tooltipMode',
+      // Side profile 组（CERE-332）
+      'showProfile',
+      'profileBar',
+      'profileType',
+      'profileWidthPct',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
@@ -785,5 +793,56 @@ describe('Tooltip 设置（CERE-336 / PRD footprint-panel.md §10）', () => {
     expect(f.label.startsWith('Tooltip · ')).toBe(true)
     expect(f).toMatchObject({ kind: 'select', default: 'bar' })
     expect(f.options!.map((o) => o.value)).toEqual([...TOOLTIP_MODE_OPTIONS])
+  })
+})
+
+describe('Side profile 设置（CERE-332 / PRD footprint-panel.md §8 Display → Show profile）', () => {
+  it('defaults 镜像引擎 OFC_DEFAULT_OPTIONS：关 / latest / volume / 12%；枚举与引擎导出一致', () => {
+    const d = defaultOrderflowChartSettings()
+    expect(d.showProfile).toBe(OFC_DEFAULT_OPTIONS.showProfile)
+    expect(d.profileBar).toBe(OFC_DEFAULT_OPTIONS.profileBar)
+    expect(d.profileType).toBe(OFC_DEFAULT_OPTIONS.profileType)
+    expect(d.profileWidthPct).toBe(OFC_DEFAULT_OPTIONS.profileWidthPct)
+    expect(d).toMatchObject({ showProfile: false, profileBar: 'latest', profileType: 'volume', profileWidthPct: 12 })
+    expect([...PROFILE_BAR_OPTIONS]).toEqual([...PROFILE_BARS])
+    expect([...PROFILE_TYPE_OPTIONS]).toEqual([...PROFILE_TYPES])
+    expect(PROFILE_WIDTH_PCT_RANGE).toEqual({ min: PROFILE_WIDTH_PCT_MIN, max: PROFILE_WIDTH_PCT_MAX, default: PROFILE_WIDTH_PCT_DEFAULT })
+  })
+  it('showProfile 只认布尔；profileBar / profileType 只认枚举，未知字符串落回默认', () => {
+    expect(readOrderflowChartSettings({ showProfile: true }).showProfile).toBe(true)
+    expect(readOrderflowChartSettings({ showProfile: 'true' }).showProfile).toBe(false)
+    for (const v of PROFILE_BAR_OPTIONS) expect(readOrderflowChartSettings({ profileBar: v }).profileBar).toBe(v)
+    for (const v of PROFILE_TYPE_OPTIONS) expect(readOrderflowChartSettings({ profileType: v }).profileType).toBe(v)
+    expect(readOrderflowChartSettings({ profileBar: 'hover' }).profileBar).toBe('latest')
+    expect(readOrderflowChartSettings({ profileType: 'vrvp' }).profileType).toBe('volume')
+    expect(readOrderflowChartSettings({ profileType: 3 }).profileType).toBe('volume')
+  })
+  it('profileWidthPct：钳到 6–20 并取整；非数字 / NaN 落回 12', () => {
+    expect(readOrderflowChartSettings({ profileWidthPct: 15.4 }).profileWidthPct).toBe(15)
+    expect(readOrderflowChartSettings({ profileWidthPct: 3 }).profileWidthPct).toBe(6)
+    expect(readOrderflowChartSettings({ profileWidthPct: 40 }).profileWidthPct).toBe(20)
+    expect(readOrderflowChartSettings({ profileWidthPct: '12' }).profileWidthPct).toBe(12)
+    expect(readOrderflowChartSettings({ profileWidthPct: Number.NaN }).profileWidthPct).toBe(12)
+  })
+  it('FieldSpecs：四项以 "Side profile · " 前缀连成一组（按 indexOf 连续）；select 选项与接受值集一致；两实例互不影响', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const si = keys.indexOf('showProfile')
+    expect(si).toBeGreaterThan(keys.indexOf('tooltipMode'))
+    expect(keys.slice(si, si + 4)).toEqual(['showProfile', 'profileBar', 'profileType', 'profileWidthPct'])
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of ['showProfile', 'profileBar', 'profileType', 'profileWidthPct']) expect(byKey[k].label.startsWith('Side profile · ')).toBe(true)
+    expect(byKey.showProfile).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.profileBar).toMatchObject({ kind: 'select', default: 'latest' })
+    expect(byKey.profileBar.options!.map((o) => o.value)).toEqual([...PROFILE_BAR_OPTIONS])
+    expect(byKey.profileType).toMatchObject({ kind: 'select', default: 'volume' })
+    expect(byKey.profileType.options!.map((o) => o.value)).toEqual([...PROFILE_TYPE_OPTIONS])
+    expect(byKey.profileWidthPct).toMatchObject({ kind: 'number', default: 12 })
+    for (const k of ['profileBar', 'profileType'] as const) {
+      for (const o of byKey[k].options!) expect(readOrderflowChartSettings({ [k]: o.value })[k]).toBe(o.value)
+    }
+    const a = readOrderflowChartSettings({ showProfile: true, profileType: 'bidAsk', profileWidthPct: 18 })
+    const b = readOrderflowChartSettings({ profileBar: 'active' })
+    expect(a).toMatchObject({ showProfile: true, profileBar: 'latest', profileType: 'bidAsk', profileWidthPct: 18 })
+    expect(b).toMatchObject({ showProfile: false, profileBar: 'active', profileType: 'volume', profileWidthPct: 12 })
   })
 })
