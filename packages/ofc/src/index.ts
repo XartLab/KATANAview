@@ -65,8 +65,9 @@ export {
   type CvdSource,
   type CvdStyle,
 } from './cvd'
-export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
-export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
+export { layoutFootprintBar, lodOf, resolveFootprintPalette, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
+export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FootprintPalette, FootprintVisibleMax, FpFill, FpOutline, FpText } from './render/footprint-layout'
+export { fmtCoin, fmtNotional, fmtSigned } from './paint'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 export {
@@ -100,17 +101,23 @@ export {
 } from './signals'
 export {
   CLUSTER_KIND_ORDER,
+  FOOTPRINT_COLOR_MODES,
   FOOTPRINT_PALETTES,
   LARGE_TRADE_SHAPES,
   LARGE_TRADE_STYLES,
+  NUMBER_FORMATS,
   OFC_DEFAULT_OPTIONS,
+  isHexColor,
   resolveOptions,
   type CellShape,
+  type CustomColors,
+  type FootprintColorMode,
   type FootprintColors,
   type FootprintFontSize,
   type HeatmapRange,
   type LargeTradeShape,
   type LargeTradeStyle,
+  type NumberFormat,
   type OfcOptions,
   type VolumeColoring,
   type VolumeUnit,

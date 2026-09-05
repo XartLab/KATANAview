@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CLUSTER_KINDS,
   clusterScalingOption,
+  CUSTOM_COLOR_PRESETS,
   defaultOrderflowChartSettings,
   HEAT_SCHEME_LABELS,
   HEATMAP_VISIBILITY_DEFAULT,
@@ -33,7 +34,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -353,6 +354,13 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'volumeUnit',
       'volumeColoring',
       'clusterScaling',
+      // General 组新增（CERE-330）：紧跟 TapeDelta General 六项 + Cluster Scaling 之后，抽屉里连成一组
+      'colorMode',
+      'customColorUp',
+      'customColorDown',
+      'maxVolumeFilter',
+      'minTextWidth',
+      'numberFormat',
       'showNakedPoc',
       'footprintTickSize',
       'showHeatmap',
@@ -402,5 +410,74 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
     const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.default]))
     expect(byKey.largeTradeMinNotional).toBe(INTERACTION_TOKENS.visibility.largeTradeMinNotional)
     expect(byKey.maxBubblesPerBar).toBe(INTERACTION_TOKENS.visibility.maxBubblesPerBar)
+  })
+})
+
+describe('General 组（CERE-330：ATAS Color mode / Custom 双色 / Max volume filter / 最小文本宽 / 数字格式）', () => {
+  it('defaults 镜像引擎 OFC_DEFAULT_OPTIONS：default / Default 色板双色 / 0 / 0 / auto', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.colorMode).toBe('default')
+    expect(s.customColorUp).toBe(OFC_DEFAULT_OPTIONS.customColors.up)
+    expect(s.customColorDown).toBe(OFC_DEFAULT_OPTIONS.customColors.down)
+    expect(s.maxVolumeFilter).toBe(0)
+    expect(s.minTextWidth).toBe(0)
+    expect(s.numberFormat).toBe('auto')
+  })
+  it('colorMode / numberFormat 只接受引擎枚举；customColor 只接受 #rrggbb（任意合法 hex，不限预设）', () => {
+    for (const m of FOOTPRINT_COLOR_MODES) expect(readOrderflowChartSettings({ colorMode: m }).colorMode).toBe(m)
+    expect(readOrderflowChartSettings({ colorMode: 'rainbow' }).colorMode).toBe('default')
+    for (const f of NUMBER_FORMATS) expect(readOrderflowChartSettings({ numberFormat: f }).numberFormat).toBe(f)
+    expect(readOrderflowChartSettings({ numberFormat: 'm' }).numberFormat).toBe('auto')
+    expect(readOrderflowChartSettings({ customColorUp: '#123abc', customColorDown: '#FFFFFF' })).toMatchObject({ customColorUp: '#123abc', customColorDown: '#FFFFFF' })
+    expect(readOrderflowChartSettings({ customColorUp: 'blue' }).customColorUp).toBe(OFC_DEFAULT_OPTIONS.customColors.up)
+    expect(readOrderflowChartSettings({ customColorDown: '#fff' }).customColorDown).toBe(OFC_DEFAULT_OPTIONS.customColors.down)
+  })
+  it('maxVolumeFilter / minTextWidth：有限且 ≥ 0 原样，负数 / NaN / 非数字落回 0', () => {
+    expect(readOrderflowChartSettings({ maxVolumeFilter: 250, minTextWidth: 18 })).toMatchObject({ maxVolumeFilter: 250, minTextWidth: 18 })
+    expect(readOrderflowChartSettings({ maxVolumeFilter: 0.5 }).maxVolumeFilter).toBe(0.5)
+    expect(readOrderflowChartSettings({ maxVolumeFilter: -1 }).maxVolumeFilter).toBe(0)
+    expect(readOrderflowChartSettings({ minTextWidth: NaN }).minTextWidth).toBe(0)
+    expect(readOrderflowChartSettings({ minTextWidth: '20' as unknown as number }).minTextWidth).toBe(0)
+  })
+  it('抽屉 schema：六个新键都带 "General ·" 前缀且与既有 General 项连成一组；select 选项 = 引擎枚举；双色预设全为合法 hex', () => {
+    const general = ORDERFLOW_CHART_FIELD_SPECS.filter((f) => f.label.startsWith('General · ')).map((f) => f.key)
+    expect(general).toEqual([
+      'cellShape',
+      'footprintColors',
+      'colorIntensity',
+      'fontSize',
+      'volumeUnit',
+      'volumeColoring',
+      'clusterScaling',
+      'colorMode',
+      'customColorUp',
+      'customColorDown',
+      'maxVolumeFilter',
+      'minTextWidth',
+      'numberFormat',
+    ])
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const first = keys.indexOf('cellShape')
+    expect(keys.slice(first, first + general.length)).toEqual(general) // 连续
+    const opt = (key: string) => ORDERFLOW_CHART_FIELD_SPECS.find((f) => f.key === key)!.options!.map((o) => o.value)
+    expect(opt('colorMode')).toEqual([...FOOTPRINT_COLOR_MODES])
+    expect(opt('numberFormat')).toEqual([...NUMBER_FORMATS])
+    expect(opt('customColorUp')).toEqual(CUSTOM_COLOR_PRESETS.map((p) => p.value))
+    for (const p of CUSTOM_COLOR_PRESETS) expect(p.value).toMatch(/^#[0-9A-F]{6}$/)
+    expect(CUSTOM_COLOR_PRESETS.map((p) => p.value)).toContain(OFC_DEFAULT_OPTIONS.customColors.up)
+    expect(CUSTOM_COLOR_PRESETS.map((p) => p.value)).toContain(OFC_DEFAULT_OPTIONS.customColors.down)
+    const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
+    expect(kinds.maxVolumeFilter).toBe('number')
+    expect(kinds.minTextWidth).toBe('number')
+    expect(kinds.colorMode).toBe('select')
+    // 抽屉默认值 = readOrderflowChartSettings 默认值
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.default]))
+    const s = defaultOrderflowChartSettings()
+    expect(byKey.colorMode).toBe(s.colorMode)
+    expect(byKey.customColorUp).toBe(s.customColorUp)
+    expect(byKey.customColorDown).toBe(s.customColorDown)
+    expect(byKey.maxVolumeFilter).toBe(s.maxVolumeFilter)
+    expect(byKey.minTextWidth).toBe(s.minTextWidth)
+    expect(byKey.numberFormat).toBe(s.numberFormat)
   })
 })

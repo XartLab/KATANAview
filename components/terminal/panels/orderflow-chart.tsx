@@ -323,6 +323,18 @@ export function OrderflowChartPanel({
     settings.volumeProfileWidth,
   ])
 
+  // General 组（CERE-330）→ 引擎：ATAS Color mode / Custom 双色 / Max volume filter / 最小文本宽 / 数字格式
+  // （Cluster Scaling 仍走上面的 Footprint 面板 effect：clusterScalingOption）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      colorMode: settings.colorMode,
+      customColors: { up: settings.customColorUp, down: settings.customColorDown },
+      maxVolumeFilter: settings.maxVolumeFilter,
+      minTextWidth: settings.minTextWidth,
+      numberFormat: settings.numberFormat,
+    })
+  }, [settings.colorMode, settings.customColorUp, settings.customColorDown, settings.maxVolumeFilter, settings.minTextWidth, settings.numberFormat])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current

@@ -22,7 +22,7 @@ import {
   type CvdStyle,
 } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
-import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+import { CLUSTER_KIND_ORDER, FOOTPRINT_COLOR_MODES, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, NUMBER_FORMATS, isHexColor, resolveOptions, type CellShape, type CustomColors, type FootprintColorMode, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type NumberFormat, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
@@ -42,7 +42,7 @@ import {
   type HeatmapColorScheme,
 } from './render/heat-lut'
 import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
-import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
+import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, resolveFootprintPalette, type FootprintLayoutOpts, type FootprintVisibleMax, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
@@ -176,6 +176,12 @@ export type EngineOptions = {
   fontSizeKey: FootprintFontSize
   volumeUnit: VolumeUnit
   volumeColoring: VolumeColoring
+  /** General 组（CERE-330）：ATAS Color mode / 自定义双色 / Max volume filter / 最小文本宽 / 数字格式，默认见 OFC_DEFAULT_OPTIONS */
+  colorMode: FootprintColorMode
+  customColors: CustomColors
+  maxVolumeFilter: number
+  minTextWidth: number
+  numberFormat: NumberFormat
   /** bar 底 footer V/D（PRD v2 §7），默认开 */
   showFooter: boolean
   /** 子面板开关（RENDERING-SPEC §5），默认 OFC_DEFAULT_OPTIONS.showDeltaPane / showCvdPane */
@@ -323,6 +329,12 @@ export class OrderflowChartEngine {
   private showFooter: boolean
   private clusterScaling: ClusterScaling
   private showNakedPoc: boolean
+  // General 组（CERE-330）
+  private colorMode: FootprintColorMode
+  private customColors: CustomColors
+  private maxVolumeFilter: number
+  private minTextWidth: number
+  private numberFormat: NumberFormat
 
   // Phase 4.1 绘图：drawings 数据 + draw-mode 状态机（点放锚点/拖手柄/Esc 取消）。
   // drawingStyle 与其余渲染选项同款「实例可覆盖」模式：setOptions/构造函数 option 覆盖，默认透明。
@@ -475,6 +487,11 @@ export class OrderflowChartEngine {
     this.volumeUnit = this.opts.volumeUnit
     this.volumeColoring = this.opts.volumeColoring
     this.showFooter = this.opts.showFooter
+    this.colorMode = this.opts.colorMode
+    this.customColors = { ...this.opts.customColors }
+    this.maxVolumeFilter = Math.max(0, this.opts.maxVolumeFilter)
+    this.minTextWidth = Math.max(0, this.opts.minTextWidth)
+    this.numberFormat = this.opts.numberFormat
     this.showDeltaPane = this.opts.showDeltaPane
     this.showCvdPane = this.opts.showCvdPane
     this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight }
@@ -955,6 +972,14 @@ export class OrderflowChartEngine {
     if (typeof opts.showNakedPoc === 'boolean') {
       this.showNakedPoc = opts.showNakedPoc
     }
+    // General 组（CERE-330）：非法枚举忽略；customColors 只接受 #rrggbb；阈值 < 0 / 非有限值视为 0（= 关）
+    if (opts.colorMode !== undefined && FOOTPRINT_COLOR_MODES.includes(opts.colorMode)) this.colorMode = opts.colorMode
+    if (opts.customColors && isHexColor(opts.customColors.up) && isHexColor(opts.customColors.down)) {
+      this.customColors = { up: opts.customColors.up, down: opts.customColors.down }
+    }
+    if (typeof opts.maxVolumeFilter === 'number') this.maxVolumeFilter = Number.isFinite(opts.maxVolumeFilter) ? Math.max(0, opts.maxVolumeFilter) : 0
+    if (typeof opts.minTextWidth === 'number') this.minTextWidth = Number.isFinite(opts.minTextWidth) ? Math.max(0, opts.minTextWidth) : 0
+    if (opts.numberFormat !== undefined && NUMBER_FORMATS.includes(opts.numberFormat)) this.numberFormat = opts.numberFormat
     this.invalidate()
   }
 
@@ -1056,11 +1081,12 @@ export class OrderflowChartEngine {
     return this.clusterKind
   }
 
-  /** Footprint 色板（PRD v2 §5）：inherit = 跟随主题蜡烛色；reversed = Default 买卖互换 */
+  /** Footprint 色板（PRD v2 §5）：inherit = 跟随主题蜡烛色；reversed = Default 买卖互换；
+   *  colorMode = custom（CERE-330）时买 / 卖色换成 customColors（与 layout footer 取色共用 resolveFootprintPalette） */
   private footprintPalette(): { sell: string; buy: string; neutral: string } {
     const t = this.theme
-    if (this.footprintColors === 'inherit') return { sell: t.down, buy: t.up, neutral: FOOTPRINT_PALETTES.mono.neutral }
-    return FOOTPRINT_PALETTES[this.footprintColors]
+    const base = this.footprintColors === 'inherit' ? { sell: t.down, buy: t.up, neutral: FOOTPRINT_PALETTES.mono.neutral } : FOOTPRINT_PALETTES[this.footprintColors]
+    return resolveFootprintPalette(base, this.colorMode, this.customColors)
   }
 
   /** 当前 bars 的 Naked POC 状态（PRD §2.3：POC 价格未被后续任意 bar 的 [low, high] 覆盖即 naked）。
@@ -1618,14 +1644,22 @@ export class OrderflowChartEngine {
     const npocMap = this.showNakedPoc ? this.npocStatusMap() : null
     const gpu = this.footprintGpu
     const gpuAttempted = gpu?.isReady === true
-    // 可见范围最大档量：只用于 GPU 脉冲 activity（chip 底色一律按本 bar 归一，PRD v2 §3）
-    let globalMaxTotal = 0
+    // 可见范围各量最大值：total 兼作 GPU 脉冲 activity；全部作为 clusterScaling = visibleRange / hybrid 的 alpha 分母（CERE-330）。
+    // 默认 datapoint 仍按本 bar 归一（PRD v2 §3），layout 里不读 visibleMax。
+    const visibleMax: FootprintVisibleMax = { side: 0, total: 0, absDelta: 0, trades: 0, dwell: 0 }
     for (const b of vis) {
       for (const lv of this.footprintViewOf(b).levels) {
         const total = lv.bidVolume + lv.askVolume
-        if (total > globalMaxTotal) globalMaxTotal = total
+        if (total > visibleMax.total) visibleMax.total = total
+        const side = lv.bidVolume > lv.askVolume ? lv.bidVolume : lv.askVolume
+        if (side > visibleMax.side) visibleMax.side = side
+        const ad = Math.abs(lv.askVolume - lv.bidVolume)
+        if (ad > visibleMax.absDelta) visibleMax.absDelta = ad
+        if ((lv.trades ?? 0) > visibleMax.trades) visibleMax.trades = lv.trades ?? 0
+        if ((lv.dwellMs ?? 0) > visibleMax.dwell) visibleMax.dwell = lv.dwellMs ?? 0
       }
     }
+    const globalMaxTotal = visibleMax.total
     const fills: FpFill[] = []
     const outlines: FpOutline[] = []
     const texts: FpText[] = []
@@ -1648,6 +1682,14 @@ export class OrderflowChartEngine {
         globalMaxTotal,
         colors: { pocMarker: t.pocMarker, nakedPoc: t.nakedPoc, fpText: t.fpText, labelText: t.labelText, up: t.up, down: t.down },
         withAlpha,
+        // General 组（CERE-330）——pal 已经过 resolveFootprintPalette，这里再传 customColors 是幂等的
+        colorMode: this.colorMode,
+        customColors: this.customColors,
+        maxVolumeFilter: this.maxVolumeFilter,
+        minTextWidth: this.minTextWidth,
+        numberFormat: this.numberFormat,
+        scaling: this.clusterScaling,
+        visibleMax,
       }
       for (let i = 0; i < vis.length; i++) {
         const b = vis[i]

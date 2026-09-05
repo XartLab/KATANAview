@@ -468,6 +468,57 @@ describe('快捷键 1–7 = CLUSTER_KIND_ORDER（TapeDelta 三种在前，ATAS �
   })
 })
 
+describe('General 组（CERE-330）经 setOptions 热更新到画面', () => {
+  it('colorMode custom：fills 用 customColors（买 #112233 / 卖 #445566）；非法 hex 忽略；回到 default 恢复色板', () => {
+    const { engine, calls } = mount()
+    engine.setOptions({ colorMode: 'custom', customColors: { up: '#112233', down: '#445566' } })
+    draw(engine)
+    expect(fills(calls).some((c) => String(c.fillStyle).startsWith('rgba(17, 34, 51'))).toBe(true)
+    expect(fills(calls).some((c) => String(c.fillStyle).startsWith('rgba(68, 85, 102'))).toBe(true)
+    expect(fills(calls).some(isBuy)).toBe(false)
+    calls.length = 0
+    engine.setOptions({ customColors: { up: 'blue', down: '#445566' } })
+    pumpFrame()
+    expect(fills(calls).some((c) => String(c.fillStyle).startsWith('rgba(17, 34, 51'))).toBe(true)
+    calls.length = 0
+    engine.setOptions({ colorMode: 'default' })
+    pumpFrame()
+    expect(fills(calls).some(isBuy)).toBe(true)
+    engine.detach()
+  })
+  it('maxVolumeFilter / minTextWidth / numberFormat：过滤档不画、数字消失、raw 不缩写；非法值（负数 / 未知枚举）落回关', () => {
+    const { engine, calls } = mount()
+    // 足迹档位数字 = 白色 fpText（footer 是 labelText / 买卖色，轴刻度是主题 text 色）
+    const numbers = () => texts(calls).filter((c) => c.fillStyle === WHITE)
+    draw(engine)
+    const baseFills = cellFills(calls).length
+    const baseNumbers = numbers().length
+    expect(baseNumbers).toBe(6)
+    calls.length = 0
+    engine.setOptions({ maxVolumeFilter: 25 })
+    pumpFrame()
+    expect(cellFills(calls).length).toBeLessThan(baseFills)
+    expect(numbers().length).toBe(2) // 只剩 POC 档（总量 30）
+    calls.length = 0
+    engine.setOptions({ maxVolumeFilter: -5, minTextWidth: 999 })
+    pumpFrame()
+    expect(cellFills(calls).length).toBe(baseFills)
+    expect(numbers()).toHaveLength(0)
+    expect(texts(calls).some((c) => String(c.args[0]).startsWith('V:'))).toBe(true) // footer 不受最小文本宽影响
+    calls.length = 0
+    engine.setOptions({ minTextWidth: 0, numberFormat: 'raw' })
+    pumpFrame()
+    expect(numbers().length).toBe(baseNumbers)
+    expect(numbers().some((c) => /^\d{4}$/.test(String(c.args[0])))).toBe(true)
+    expect(numbers().some((c) => /K$/.test(String(c.args[0])))).toBe(false)
+    calls.length = 0
+    engine.setOptions({ numberFormat: 'bogus' as unknown as 'auto' })
+    pumpFrame()
+    expect(numbers().some((c) => /K$/.test(String(c.args[0])))).toBe(false) // 仍是 raw：未知枚举被忽略
+    engine.detach()
+  })
+})
+
 describe('RENDERING-SPEC §5 子面板与分隔手柄（默认关，显式开启后仍可用）', () => {
   const bars = () => [oneBar(T0), oneBar(T0 + 60), oneBar(T0 + 120)]
 

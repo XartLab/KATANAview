@@ -9,6 +9,7 @@
 // （对应宿主同类型两个 OFC 面板互不干扰地设置不同气泡阈值的场景）。
 
 import type { ClusterKind, ClusterScaling } from './types'
+import type { NumberFormat } from './paint'
 
 /** chart-type 菜单顺序 = 快捷键 1–7（CERE-329）：TapeDelta 三种在前，ATAS 四种在后 */
 export const CLUSTER_KIND_ORDER: readonly ClusterKind[] = ['bidAsk', 'delta', 'deltaCentered', 'volume', 'table', 'trades', 'time'] as const
@@ -20,6 +21,19 @@ export type FootprintColors = 'default' | 'classic' | 'sapphire' | 'mono' | 'rev
 export type FootprintFontSize = 'xs' | 's' | 'default' | 'l' | 'xl'
 export type VolumeUnit = 'usd' | 'coin'
 export type VolumeColoring = 'mono' | 'deltaTinted'
+/** ATAS Color mode（CERE-330）：default = 各簇类型自己的规则；volume / delta / trades / time = 强制 chip 底色强度按该量归一
+ *  （delta 额外按 Δ 符号取色）；custom = 沿用 default 规则，只把买/卖色换成 customColors */
+export type FootprintColorMode = 'default' | 'volume' | 'delta' | 'trades' | 'time' | 'custom'
+export const FOOTPRINT_COLOR_MODES: readonly FootprintColorMode[] = ['default', 'volume', 'delta', 'trades', 'time', 'custom'] as const
+/** Color mode = custom 的双色：up = 主动买 / 正 Δ，down = 主动卖 / 负 Δ（hex） */
+export type CustomColors = { up: string; down: string }
+/** customColors 合法值：#rrggbb（withAlpha 只解析 6 位 hex） */
+export function isHexColor(v: unknown): v is string {
+  return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)
+}
+/** 足迹数字格式（CERE-330，定义在 paint.ts 与 fmtNotional/fmtCoin 同处）：auto = 现行 K/M 缩写；raw = 原始不缩写；k = 一律千位 K（≥1e6 仍 M） */
+export type { NumberFormat } from './paint'
+export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'raw', 'k'] as const
 /** Large Trades 气泡风格（PRD large-trades.md §1）：flat = 实心哑光盘（默认）；3d = 径向渐变 + 柔光 + 高光 */
 export type LargeTradeStyle = 'flat' | '3d'
 /** Large Trades marker 形状（ATAS Big Trades）：circle / square / triangle（triangle 买朝上、卖朝下） */
@@ -164,6 +178,16 @@ export type OfcOptions = {
   fontSizeKey: FootprintFontSize
   volumeUnit: VolumeUnit
   volumeColoring: VolumeColoring
+  /** ATAS Color mode（CERE-330）：default = 各簇类型自己的规则；其余强制底色强度按该量归一（见 FootprintColorMode） */
+  colorMode: FootprintColorMode
+  /** colorMode = custom 时的买 / 卖色（hex） */
+  customColors: CustomColors
+  /** ATAS Max volume filter：档位总量（交易所原始量，与 Volume Unit 无关）< N 的档不画 chip 也不画数字；0 = 不过滤 */
+  maxVolumeFilter: number
+  /** ATAS Min cluster width for text：chip 可用宽 < N px 不画数字；0 = 只按"放得下才画"（默认） */
+  minTextWidth: number
+  /** 足迹数字格式：auto（K/M 缩写）/ raw（原始）/ k（一律千位） */
+  numberFormat: NumberFormat
   /** bar 底 footer V/D（PRD v2 §7） */
   showFooter: boolean
   /** chip 几何（RENDERING-SPEC §3）：最大宽 96px、Advanced 最小宽 14px */
@@ -285,6 +309,11 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   fontSizeKey: 'default',
   volumeUnit: 'usd',
   volumeColoring: 'mono',
+  colorMode: 'default',
+  customColors: { up: FOOTPRINT_PALETTES.default.buy, down: FOOTPRINT_PALETTES.default.sell },
+  maxVolumeFilter: 0,
+  minTextWidth: 0,
+  numberFormat: 'auto',
   showFooter: true,
   chipMaxWidth: 96,
   chipMinWidth: 14,

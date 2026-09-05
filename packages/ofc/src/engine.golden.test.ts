@@ -183,6 +183,16 @@ describe('draw() 调用流水黄金快照', () => {
     ['deltaCentered basic', { clusterKind: 'deltaCentered', cellShape: 'basic' }],
     ['table（barW 160 才放得下四列）', { clusterKind: 'table', barWidthDefault: 160, chipMaxWidth: 150 }],
     ['table 窄 bar 只留底色', { clusterKind: 'table' }],
+    // CERE-330 General 组：Color mode / Cluster Scaling / Max volume filter / 最小文本宽 / 数字格式
+    ['colorMode volume（basic bidAsk：两半格 alpha 按总量）', { cellShape: 'basic', colorMode: 'volume' }],
+    ['colorMode delta（advanced bidAsk：整档按 Δ 符号取色）', { colorMode: 'delta' }],
+    ['colorMode custom（sapphire 双色换入 default 规则）', { colorMode: 'custom', customColors: { up: '#3B7DD8', down: '#E23A78' } }],
+    ['clusterScaling visibleRange（basic）', { cellShape: 'basic', clusterScaling: 'visibleRange' }],
+    ['clusterScaling hybrid 0.5（basic）', { cellShape: 'basic', clusterScaling: { hybrid: 0.5 } }],
+    ['maxVolumeFilter 10（总量 < 10 的档不画）', { maxVolumeFilter: 10 }],
+    ['minTextWidth 40（半格 30px 不画数字，footer 保留）', { minTextWidth: 40 }],
+    ['numberFormat raw', { numberFormat: 'raw' }],
+    ['numberFormat k', { numberFormat: 'k' }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {
@@ -205,6 +215,9 @@ describe('draw() 调用流水黄金快照', () => {
   for (const [name, opts] of [
     ['trades（mono）', { clusterKind: 'trades' }],
     ['time（delta-tinted）', { clusterKind: 'time', volumeColoring: 'deltaTinted' }],
+    // CERE-330：Color mode 按 trades / time 复用同一份 level.trades / dwellMs（第 4 根 bar 缺数据 → 最低档 alpha）
+    ['colorMode trades（advanced bidAsk）', { colorMode: 'trades' }],
+    ['colorMode time（basic volume）', { cellShape: 'basic', clusterKind: 'volume', colorMode: 'time' }],
   ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
     it(name, () => {
       const { engine, calls } = mount(opts)

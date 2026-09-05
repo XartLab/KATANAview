@@ -17,8 +17,11 @@
 // largeTradeMinNotional 实为"手数"入池阈值（对应 engine bubbleMinSize，同时充当渲染期 minLots），名字沿用不改。
 
 import {
+  FOOTPRINT_COLOR_MODES,
   HEAT_SCHEMES,
+  NUMBER_FORMATS,
   OFC_DEFAULT_OPTIONS,
+  isHexColor,
   normalizeHeatScheme,
   type CellShape,
   type ClusterKind,
@@ -26,11 +29,13 @@ import {
   type CvdResetMode,
   type CvdSource,
   type CvdStyle,
+  type FootprintColorMode,
   type FootprintColors,
   type FootprintFontSize,
   type HeatmapColorScheme,
   type LargeTradeShape,
   type LargeTradeStyle,
+  type NumberFormat,
   type VolumeColorMode,
   type VolumeColoring,
   type VolumeUnit,
@@ -98,6 +103,22 @@ export const VRVP_RANGES: readonly VrvpRange[] = ['visible', 'session', 'fixed']
 export const VOLUME_MA_PERIOD_RANGE = { min: 2, max: 200, default: 20 } as const
 export const VALUE_AREA_PCT_RANGE = { min: 1, max: 100, default: 70 } as const
 
+/** General 组（CERE-330）Color mode = Custom 的买 / 卖色预设：FieldSpec 只有 select，没有取色器；
+ *  值 = #rrggbb，readOrderflowChartSettings 接受任何合法 hex（手改 config 也能存） */
+export const CUSTOM_COLOR_PRESETS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: '#0FBF9F', label: 'Teal 青 #0FBF9F（Default 买）' },
+  { value: '#26A69A', label: 'Green 绿 #26A69A（Classic 买）' },
+  { value: '#089981', label: 'Green 蜡烛绿 #089981' },
+  { value: '#3B7DD8', label: 'Sapphire 石板蓝 #3B7DD8' },
+  { value: '#F23645', label: 'Red 红 #F23645（Default 卖）' },
+  { value: '#EF5350', label: 'Red 经典红 #EF5350（Classic 卖）' },
+  { value: '#E23A78', label: 'Magenta 洋红 #E23A78' },
+  { value: '#FF9800', label: 'Orange 橙 #FF9800' },
+  { value: '#E4B33D', label: 'Gold 金 #E4B33D' },
+  { value: '#C9CED6', label: 'Light gray 浅灰 #C9CED6' },
+  { value: '#8A8F98', label: 'Gray 灰 #8A8F98' },
+]
+
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
   /** 大单气泡触发阈值（手数）——低于此值的成交不画气泡，对应 engine.ts BUBBLE_MIN_SIZE */
@@ -129,6 +150,13 @@ export type OrderflowChartSettings = {
   volumeColoring: VolumeColoring
   /** Cluster 强度缩放（PRD §2.2）：visibleRange 可见范围 / datapoint 单 bar / hybrid 混合 */
   clusterScaling: ClusterScalingSetting
+  /** General 组（CERE-330，ATAS）：Color mode / Custom 买卖色（hex）/ Max volume filter / 最小文本宽（px）/ 数字格式 */
+  colorMode: FootprintColorMode
+  customColorUp: string
+  customColorDown: string
+  maxVolumeFilter: number
+  minTextWidth: number
+  numberFormat: NumberFormat
   /** Naked POC 高亮（PRD §2.3） */
   showNakedPoc: boolean
   /** Footprint Tick（PRD v2 §12 / CERE-328）：0 = 自动（交易所 tick × 行高自动合并倍数）；>0 = 手动价格步长，
@@ -195,6 +223,13 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     volumeColoring: 'mono',
     // Flowsurface 附加项默认关（PRD v2 §9）；tick 自动合并例外：交易所 tick 表接入前，0 = 自动是唯一让 BTC 行高可读的默认
     clusterScaling: 'datapoint',
+    // General 组（CERE-330）默认 = 引擎默认（Color mode default / 双色 = Default 色板 / 不过滤 / 放得下才画 / auto）
+    colorMode: 'default',
+    customColorUp: OFC_DEFAULT_OPTIONS.customColors.up,
+    customColorDown: OFC_DEFAULT_OPTIONS.customColors.down,
+    maxVolumeFilter: 0,
+    minTextWidth: 0,
+    numberFormat: 'auto',
     showNakedPoc: false,
     footprintTickSize: 0,
     showHeatmap: true,
@@ -284,6 +319,12 @@ export function readOrderflowChartSettings(
     clusterScaling: CLUSTER_SCALINGS.includes(c.clusterScaling as ClusterScalingSetting)
       ? (c.clusterScaling as ClusterScalingSetting)
       : base.clusterScaling,
+    colorMode: FOOTPRINT_COLOR_MODES.includes(c.colorMode as FootprintColorMode) ? (c.colorMode as FootprintColorMode) : base.colorMode,
+    customColorUp: isHexColor(c.customColorUp) ? c.customColorUp : base.customColorUp,
+    customColorDown: isHexColor(c.customColorDown) ? c.customColorDown : base.customColorDown,
+    maxVolumeFilter: nonNegative(c.maxVolumeFilter, base.maxVolumeFilter),
+    minTextWidth: nonNegative(c.minTextWidth, base.minTextWidth),
+    numberFormat: NUMBER_FORMATS.includes(c.numberFormat as NumberFormat) ? (c.numberFormat as NumberFormat) : base.numberFormat,
     showNakedPoc: typeof c.showNakedPoc === 'boolean' ? c.showNakedPoc : base.showNakedPoc,
     footprintTickSize:
       typeof c.footprintTickSize === 'number' && Number.isFinite(c.footprintTickSize) && c.footprintTickSize >= 0
@@ -381,11 +422,13 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     default: 'bidAsk',
     options: CLUSTER_KINDS.map((k) => ({ value: k, label: `${CLUSTER_KIND_LABELS[k].label}（${CLUSTER_KIND_LABELS[k].key}）` })),
   },
-  { key: 'cellShape', label: 'Cell Shape', kind: 'select', default: 'advanced', options: [
+  // ---- General 组（footprint-panel.md §11 General + CERE-330 ATAS 项）：TapeDelta 的 Cell Shape / Colors / Intensity / Font / Unit /
+  //      Volume Coloring 与 ATAS 的 Cluster Scaling / Color mode / Custom 双色 / Max volume filter / 最小文本宽 / 数字格式合成一组 ----
+  { key: 'cellShape', label: 'General · Cell Shape', kind: 'select', default: 'advanced', options: [
     { value: 'basic', label: 'Basic — 等宽 cluster cell，强度随量' },
     { value: 'advanced', label: 'Advanced — 变宽 profile 条（默认）' },
   ] },
-  { key: 'footprintColors', label: 'Footprint Colors', kind: 'select', default: 'default', options: [
+  { key: 'footprintColors', label: 'General · Footprint Colors', kind: 'select', default: 'default', options: [
     { value: 'default', label: 'Default（红 / 青）' },
     { value: 'classic', label: 'Classic（红 / 绿）' },
     { value: 'sapphire', label: 'Sapphire（洋红 / 石板蓝）' },
@@ -393,27 +436,44 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { value: 'reversed', label: 'Reversed' },
     { value: 'inherit', label: 'Inherit（跟随蜡烛色）' },
   ] },
-  { key: 'colorIntensity', label: 'Color Intensity', kind: 'select', default: '100', options: COLOR_INTENSITIES.map((v) => ({ value: String(v), label: `${v}%` })) },
-  { key: 'fontSize', label: 'Font Size', kind: 'select', default: 'default', options: FONT_SIZES.map((v) => ({ value: v, label: v.toUpperCase() })) },
-  { key: 'volumeUnit', label: 'Volume Unit', kind: 'select', default: 'usd', options: [
+  { key: 'colorIntensity', label: 'General · Color Intensity', kind: 'select', default: '100', options: COLOR_INTENSITIES.map((v) => ({ value: String(v), label: `${v}%` })) },
+  { key: 'fontSize', label: 'General · Font Size', kind: 'select', default: 'default', options: FONT_SIZES.map((v) => ({ value: v, label: v.toUpperCase() })) },
+  { key: 'volumeUnit', label: 'General · Volume Unit', kind: 'select', default: 'usd', options: [
     { value: 'usd', label: 'USD（名义价值）' },
     { value: 'coin', label: 'Coin（交易所原始量）' },
   ] },
-  { key: 'volumeColoring', label: 'Volume Coloring（Volume 模式）', kind: 'select', default: 'mono', options: [
+  { key: 'volumeColoring', label: 'General · Volume Coloring（Volume / Trades / Time 模式）', kind: 'select', default: 'mono', options: [
     { value: 'mono', label: 'Mono' },
     { value: 'deltaTinted', label: 'Delta-tinted' },
   ] },
   {
     key: 'clusterScaling',
-    label: 'Cluster 强度缩放（Flowsurface 附加）',
+    label: 'General · Cluster Scaling（ATAS：chip 底色强度的归一分母）',
     kind: 'select',
     default: 'datapoint',
     options: [
-      { value: 'visibleRange', label: 'VisibleRange 可见范围' },
-      { value: 'datapoint', label: 'Datapoint 单 bar' },
-      { value: 'hybrid', label: `Hybrid 混合（权重 ${HYBRID_SCALING_WEIGHT}）` },
+      { value: 'visibleRange', label: 'Visible range — 可见 bars 最大档量' },
+      { value: 'datapoint', label: 'Data point — 本 bar 最大档量（默认）' },
+      { value: 'hybrid', label: `Hybrid — visible × ${HYBRID_SCALING_WEIGHT} + bar × ${1 - HYBRID_SCALING_WEIGHT}` },
     ],
   },
+  { key: 'colorMode', label: 'General · Color mode（ATAS）', kind: 'select', default: 'default', options: [
+    { value: 'default', label: 'Default — 各簇类型自己的规则' },
+    { value: 'volume', label: 'Volume — 底色强度按档位总量' },
+    { value: 'delta', label: 'Delta — 按 Δ 符号取色、强度按 |Δ|' },
+    { value: 'trades', label: 'Trades — 强度按成交笔数（需数据源提供）' },
+    { value: 'time', label: 'Time — 强度按驻留时间（需数据源提供）' },
+    { value: 'custom', label: 'Custom — 自定义买 / 卖双色' },
+  ] },
+  { key: 'customColorUp', label: 'General · Custom 买色（Color mode = Custom）', kind: 'select', default: OFC_DEFAULT_OPTIONS.customColors.up, options: [...CUSTOM_COLOR_PRESETS] },
+  { key: 'customColorDown', label: 'General · Custom 卖色（Color mode = Custom）', kind: 'select', default: OFC_DEFAULT_OPTIONS.customColors.down, options: [...CUSTOM_COLOR_PRESETS] },
+  { key: 'maxVolumeFilter', label: 'General · Max volume filter（档位原始量 < N 不画；0 = 关）', kind: 'number', default: 0 },
+  { key: 'minTextWidth', label: 'General · 最小文本宽（px；chip 可用宽 < N 不画数字；0 = 放得下才画）', kind: 'number', default: 0 },
+  { key: 'numberFormat', label: 'General · 数字格式', kind: 'select', default: 'auto', options: [
+    { value: 'auto', label: 'Auto — ≥1K 缩写 K / M（默认）' },
+    { value: 'raw', label: 'Raw — 原始数字' },
+    { value: 'k', label: 'K — 一律千位（≥1M 仍 M）' },
+  ] },
   {
     key: 'showNakedPoc',
     label: 'Naked POC 高亮（Flowsurface 附加）',
