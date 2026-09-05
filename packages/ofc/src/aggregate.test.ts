@@ -175,3 +175,25 @@ describe('groupFootprintLevels', () => {
     ])
   })
 })
+
+describe('groupFootprintLevels · trades / dwellMs（CERE-328）', () => {
+  it('桶内 trades 求和、dwellMs 取最大；未提供时字段缺省', () => {
+    const bar = makeBar([
+      [10, 1, 1],
+      [11, 1, 1],
+      [12, 1, 1],
+      [13, 1, 1],
+    ])
+    bar.levels[0].trades = 3
+    bar.levels[0].dwellMs = 500
+    bar.levels[1].trades = 2
+    bar.levels[1].dwellMs = 1500
+    const view = groupFootprintLevels(bar, 1, 2)
+    const low = view.levels.find((l) => l.price === 10)!
+    const high = view.levels.find((l) => l.price === 12)!
+    expect(low.trades).toBe(5)
+    expect(low.dwellMs).toBe(1500)
+    expect(high.trades).toBeUndefined()
+    expect(high.dwellMs).toBeUndefined()
+  })
+})

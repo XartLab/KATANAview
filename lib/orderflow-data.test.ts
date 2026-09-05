@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  advanceFootprintBar,
   createRealL2Snapshot,
+  genFootprintBars,
   mapSinaL2Snapshot,
   mapTdxL2Snapshot,
   parseL2Timestamp,
@@ -42,5 +44,25 @@ describe('real L2 canonical contract', () => {
     const snapshot = createRealL2Snapshot({ bids: [[100, 2]] })
     expect(snapshot).toMatchObject({ bestBid: 100, bestAsk: null, spread: null, depthImbalancePct: null, timestamp: null, provenance: null })
     expect(summarizeRealL2(snapshot)).toMatchObject({ bidDepth: 2, askDepth: null })
+  })
+})
+
+describe('fixture footprint carries trades / dwellMs（CERE-328）', () => {
+  it('genFootprintBars 每档 trades ≥ 1、dwellMs ∈ [0, 59000]，bar.trades = Σ；advanceFootprintBar 累加', () => {
+    const bars = genFootprintBars('AAPL', 228, 0.02, 3, Date.UTC(2026, 0, 2, 1, 30))
+    for (const b of bars) {
+      let sum = 0
+      for (const lv of b.levels) {
+        expect(lv.trades).toBeGreaterThanOrEqual(1)
+        expect(lv.dwellMs).toBeGreaterThanOrEqual(0)
+        expect(lv.dwellMs).toBeLessThanOrEqual(59_000)
+        sum += lv.trades ?? 0
+      }
+      expect(b.trades).toBe(sum)
+    }
+    const last = bars[bars.length - 1]
+    const before = last.trades ?? 0
+    advanceFootprintBar(last, last.close + 0.04, 0.02, 7)
+    expect(last.trades ?? 0).toBeGreaterThan(before)
   })
 })

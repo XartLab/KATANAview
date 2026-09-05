@@ -33,7 +33,7 @@ export function groupFootprintLevels(bar: FootprintBar, tick: number, grouping: 
     return { levels: bar.levels, pocPrice: bar.pocPrice, pocVolume: bar.pocVolume }
   }
 
-  const buckets = new Map<number, { bid: number; ask: number }>()
+  const buckets = new Map<number, { bid: number; ask: number; trades?: number; dwellMs?: number }>()
   for (const lv of bar.levels) {
     const tickIdx = Math.round(lv.price / tick)
     const bucketIdx = Math.floor(tickIdx / n) * n
@@ -42,8 +42,11 @@ export function groupFootprintLevels(bar: FootprintBar, tick: number, grouping: 
     if (cur) {
       cur.bid += lv.bidVolume
       cur.ask += lv.askVolume
+      // trades 求和；dwell 只有时长没有时间戳，桶内取最大值近似"并集跨度"（CERE-328）
+      if (lv.trades !== undefined) cur.trades = (cur.trades ?? 0) + lv.trades
+      if (lv.dwellMs !== undefined) cur.dwellMs = Math.max(cur.dwellMs ?? 0, lv.dwellMs)
     } else {
-      buckets.set(key, { bid: lv.bidVolume, ask: lv.askVolume })
+      buckets.set(key, { bid: lv.bidVolume, ask: lv.askVolume, trades: lv.trades, dwellMs: lv.dwellMs })
     }
   }
 
@@ -56,7 +59,10 @@ export function groupFootprintLevels(bar: FootprintBar, tick: number, grouping: 
       pocVolume = total
       pocPrice = price
     }
-    levels.push({ price, bidVolume: v.bid, askVolume: v.ask })
+    const out: FootprintLevel = { price, bidVolume: v.bid, askVolume: v.ask }
+    if (v.trades !== undefined) out.trades = v.trades
+    if (v.dwellMs !== undefined) out.dwellMs = v.dwellMs
+    levels.push(out)
   }
   // 保持与输入 levels 相同的排序方向：宿主数据按价格从高到低（imbalance.ts 依赖相邻档方向），
   // 聚合输出必须沿用，否则下游判定会错位。Map 迭代序在单调输入下天然同向，这里按输入方向

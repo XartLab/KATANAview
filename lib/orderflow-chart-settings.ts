@@ -49,8 +49,9 @@ export type OrderflowChartSettings = {
   clusterScaling: ClusterScalingSetting
   /** Naked POC 高亮（PRD §2.3） */
   showNakedPoc: boolean
-  /** 足迹格每格合并的 tick 数（PRD §2.4 Tick Size；0 = 自动按格高推导，1 = 原始档位） */
-  footprintPriceGrouping: number
+  /** Footprint Tick（PRD v2 §12 / CERE-328）：0 = 自动（交易所 tick × 行高自动合并倍数）；>0 = 手动价格步长，
+   *  宿主按 resolveFootprintTick 折算成引擎的 (baseTick, grouping) */
+  footprintTickSize: number
   /** 订单簿热图（TapeDelta 顶栏 Heatmap 可见度；S4 换滑杆） */
   showHeatmap: boolean
   /** 子面板开关（RENDERING-SPEC §5）：Delta 直方图 / CVD / Volume */
@@ -76,7 +77,7 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     // Flowsurface 附加项默认关（PRD v2 §9）；tick 自动合并例外：交易所 tick 表接入前，0 = 自动是唯一让 BTC 行高可读的默认
     clusterScaling: 'datapoint',
     showNakedPoc: false,
-    footprintPriceGrouping: 0,
+    footprintTickSize: 0,
     showHeatmap: true,
     // 子面板 / 信号：TapeDelta 默认关（PRD v2 §8）；S3 再接
     showDeltaPane: false,
@@ -116,10 +117,10 @@ export function readOrderflowChartSettings(
       ? (c.clusterScaling as ClusterScalingSetting)
       : base.clusterScaling,
     showNakedPoc: typeof c.showNakedPoc === 'boolean' ? c.showNakedPoc : base.showNakedPoc,
-    footprintPriceGrouping:
-      typeof c.footprintPriceGrouping === 'number' && Number.isFinite(c.footprintPriceGrouping) && c.footprintPriceGrouping >= 0
-        ? Math.floor(c.footprintPriceGrouping)
-        : base.footprintPriceGrouping,
+    footprintTickSize:
+      typeof c.footprintTickSize === 'number' && Number.isFinite(c.footprintTickSize) && c.footprintTickSize >= 0
+        ? c.footprintTickSize
+        : base.footprintTickSize,
     showHeatmap: typeof c.showHeatmap === 'boolean' ? c.showHeatmap : base.showHeatmap,
     showDeltaPane: typeof c.showDeltaPane === 'boolean' ? c.showDeltaPane : base.showDeltaPane,
     showCvdPane: typeof c.showCvdPane === 'boolean' ? c.showCvdPane : base.showCvdPane,
@@ -203,8 +204,8 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     default: false,
   },
   {
-    key: 'footprintPriceGrouping',
-    label: '足迹档位合并（tick 倍数，0 = 自动）',
+    key: 'footprintTickSize',
+    label: 'Tick（价格步长；0 = 自动 = 交易所 tick × 行高合并；BTC 建议 5–25）',
     kind: 'number',
     default: 0,
   },

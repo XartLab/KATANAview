@@ -98,7 +98,7 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
     expect(s.volumeColoring).toBe('mono')
     expect(s.clusterScaling).toBe('datapoint')
     expect(s.showNakedPoc).toBe(false)
-    expect(s.footprintPriceGrouping).toBe(0) // 0 = 自动按格高合并
+    expect(s.footprintTickSize).toBe(0) // 0 = 自动（交易所 tick × 行高合并）
     expect(s.showHeatmap).toBe(true)
     expect(s.showDeltaPane).toBe(false)
     expect(s.showCvdPane).toBe(false)
@@ -119,13 +119,13 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
     expect(readOrderflowChartSettings({ clusterScaling: 'global' }).clusterScaling).toBe('datapoint')
   })
 
-  it('showNakedPoc: only booleans override; grouping: floors, rejects <1 / non-finite', () => {
+  it('showNakedPoc: only booleans override; tick: rejects negative / non-finite', () => {
     expect(readOrderflowChartSettings({ showNakedPoc: true }).showNakedPoc).toBe(true)
     expect(readOrderflowChartSettings({ showNakedPoc: 'no' }).showNakedPoc).toBe(false)
-    expect(readOrderflowChartSettings({ footprintPriceGrouping: 3.7 }).footprintPriceGrouping).toBe(3)
-    expect(readOrderflowChartSettings({ footprintPriceGrouping: 1 }).footprintPriceGrouping).toBe(1)
-    expect(readOrderflowChartSettings({ footprintPriceGrouping: -2 }).footprintPriceGrouping).toBe(0)
-    expect(readOrderflowChartSettings({ footprintPriceGrouping: NaN }).footprintPriceGrouping).toBe(0)
+    expect(readOrderflowChartSettings({ footprintTickSize: 10 }).footprintTickSize).toBe(10)
+    expect(readOrderflowChartSettings({ footprintTickSize: 0.5 }).footprintTickSize).toBe(0.5)
+    expect(readOrderflowChartSettings({ footprintTickSize: -2 }).footprintTickSize).toBe(0)
+    expect(readOrderflowChartSettings({ footprintTickSize: NaN }).footprintTickSize).toBe(0)
   })
 
   it('sub-pane / signal toggles: only booleans override', () => {
@@ -156,7 +156,7 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'volumeColoring',
       'clusterScaling',
       'showNakedPoc',
-      'footprintPriceGrouping',
+      'footprintTickSize',
       'showHeatmap',
       'showDeltaPane',
       'showCvdPane',
@@ -169,7 +169,7 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
     expect(kinds.clusterKind).toBe('select')
     expect(kinds.clusterScaling).toBe('select')
     expect(kinds.showNakedPoc).toBe('boolean')
-    expect(kinds.footprintPriceGrouping).toBe('number')
+    expect(kinds.footprintTickSize).toBe('number')
     for (const field of ORDERFLOW_CHART_FIELD_SPECS) expect(field.label).toBeTruthy()
     // select 选项与 readOrderflowChartSettings 接受的值集一致（抽屉里选得到的都存得下）
     const kindOpts = ORDERFLOW_CHART_FIELD_SPECS.find((f) => f.key === 'clusterKind')!.options!.map((o) => o.value)

@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { type Quote } from '@/lib/market-data'
 import { inferTick, type OrderBook, type TradePrint } from '@/lib/orderflow-data'
+import { resolveFootprintTick, useExchangeTick } from '@/lib/exchange-tick'
 import {
   subscribeFeedStatus,
   subscribeLane,
@@ -101,6 +102,10 @@ export function OrderflowChartPanel({
 }) {
   const liveTrades = useOrderflowTrades(quote.symbol)
   const realOrderflow = liveTrades.source !== null
+  // CERE-328：交易所 tick（/api/exchange-info）优先，取不到回落 inferTick 启发式；
+  // 设置里的 Tick（0 = 自动）折算成引擎的 (baseTick, grouping)
+  const exchangeTick = useExchangeTick(quote.symbol)
+  const baseTick = exchangeTick?.tickSize ?? inferTick(quote.price)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<OrderflowChartEngine | null>(null)
   const barTimeRef = useRef(0)
@@ -214,7 +219,7 @@ export function OrderflowChartPanel({
       volumeColoring: settings.volumeColoring,
       clusterScaling: clusterScalingOption(settings.clusterScaling),
       showNakedPoc: settings.showNakedPoc,
-      footprintPriceGrouping: settings.footprintPriceGrouping,
+      footprintPriceGrouping: resolveFootprintTick(settings.footprintTickSize, baseTick).grouping,
       showHeatmap: settings.showHeatmap,
       showDeltaPane: settings.showDeltaPane,
       showCvdPane: settings.showCvdPane,
@@ -231,7 +236,8 @@ export function OrderflowChartPanel({
     settings.volumeColoring,
     settings.clusterScaling,
     settings.showNakedPoc,
-    settings.footprintPriceGrouping,
+    settings.footprintTickSize,
+    baseTick,
     settings.showHeatmap,
     settings.showDeltaPane,
     settings.showCvdPane,
@@ -259,7 +265,7 @@ export function OrderflowChartPanel({
   useEffect(() => {
     const engine = engineRef.current
     if (!engine || !ready) return
-    const tick = inferTick(quote.price)
+    const tick = baseTick
     const unsubs: Array<() => void> = [subscribeFeedStatus((s) => setSeq(s.seq))]
 
     if (!realOrderflow && !replayActive) {
@@ -290,7 +296,7 @@ export function OrderflowChartPanel({
     }
 
     return () => unsubs.forEach((u) => u())
-  }, [ready, realOrderflow, replayActive, quote.symbol, quote.price])
+  }, [ready, realOrderflow, replayActive, quote.symbol, baseTick])
 
   useEffect(() => {
     const engine = engineRef.current
@@ -300,7 +306,7 @@ export function OrderflowChartPanel({
       realTradeIdsRef.current.clear()
     }
 
-    const tick = inferTick(quote.price)
+    const tick = baseTick
     const bars = aggregateTradesToFootprintBars(liveTrades.trades, tick, Date.now(), 48)
     const realSummary = summarizeRealTrades(liveTrades.trades)
     barTimeRef.current = bars.length ? bars[bars.length - 1].time : 0
@@ -313,14 +319,14 @@ export function OrderflowChartPanel({
     if (freshPrints.length && barTimeRef.current) {
       engine.pushPrints(freshPrints, barTimeRef.current)
     }
-  }, [ready, realOrderflow, replayActive, quote.symbol, quote.price, liveTrades.trades])
+  }, [ready, realOrderflow, replayActive, quote.symbol, baseTick, liveTrades.trades])
 
   // 历史回放：会话游标/窗口变化 → 整窗足迹重喂引擎（aggTrades 聚合，或空档位 klines 回退）。
   // setVwap(0) 清掉实时 VWAP 线——历史回放没有实时聚合，不留残留。
   useEffect(() => {
     const engine = engineRef.current
     if (!engine || !ready || !replayActive) return
-    const tick = inferTick(quote.price)
+    const tick = baseTick
     const bars = replayWindowFootprintBars(replayState, tick)
     if (!bars.length) return
     barTimeRef.current = bars[bars.length - 1].time
@@ -329,7 +335,7 @@ export function OrderflowChartPanel({
     engine.setLast(last.length ? last[last.length - 1].close : 0)
     engine.setVwap(0)
     // replayState 对象引用在每次会话 notify 时更换——等价于依赖 sequence，但满足 exhaustive-deps
-  }, [ready, replayActive, replayState, quote.symbol, quote.price])
+  }, [ready, replayActive, replayState, quote.symbol, baseTick])
 
   return (
     <PanelShell

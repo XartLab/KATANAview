@@ -290,11 +290,17 @@ export type { FootprintLevel, FootprintBar }
 export function summarizeFootprintBar(bar: FootprintBar): FootprintBar {
   let bid = 0
   let ask = 0
+  let trades = 0
+  let hasTrades = false
   let pocPrice = bar.close
   let pocVolume = -1
   for (const lv of bar.levels) {
     bid += lv.bidVolume
     ask += lv.askVolume
+    if (lv.trades !== undefined) {
+      trades += lv.trades
+      hasTrades = true
+    }
     const tot = lv.bidVolume + lv.askVolume
     if (tot > pocVolume) {
       pocVolume = tot
@@ -307,6 +313,7 @@ export function summarizeFootprintBar(bar: FootprintBar): FootprintBar {
   bar.delta = ask - bid
   bar.pocPrice = pocPrice
   bar.pocVolume = pocVolume
+  if (hasTrades) bar.trades = trades
   return bar
 }
 
@@ -358,7 +365,10 @@ export function genFootprintBars(
       if (rand() < 0.1) askShare = rand() < 0.5 ? 0.88 : 0.12 // 单档强失衡
       const askVolume = Math.round(tot * askShare)
       const bidVolume = Math.max(0, tot - askVolume)
-      levels.push({ price, bidVolume, askVolume })
+      // CERE-328：笔数 ≈ 量 / 平均单笔（3–9），驻留 ≈ 该档占 bar 的量比 × 60s（钟形中心档驻留最久）
+      const trades = Math.max(1, Math.round(tot / (3 + rand() * 6)))
+      const dwellMs = Math.round(Math.min(59_000, bell * 45_000 * (0.7 + rand() * 0.6)))
+      levels.push({ price, bidVolume, askVolume, trades, dwellMs })
     }
 
     bars.push(
@@ -426,13 +436,16 @@ export function advanceFootprintBar(
     const lp = alignToTick(from + dir * i * tick, tick)
     let lv = bar.levels.find((l) => Math.abs(l.price - lp) < tick / 2)
     if (!lv) {
-      lv = { price: lp, bidVolume: 0, askVolume: 0 }
+      lv = { price: lp, bidVolume: 0, askVolume: 0, trades: 0, dwellMs: 0 }
       bar.levels.push(lv)
       bar.levels.sort((a, b) => b.price - a.price)
     }
     const size = 1 + Math.floor(rand() * 18)
     if (buy) lv.askVolume += size
     else lv.bidVolume += size
+    // CERE-328：每次扫到该档记一笔；驻留按 fixture 节拍累加（200–1400ms/笔）
+    lv.trades = (lv.trades ?? 0) + 1
+    lv.dwellMs = (lv.dwellMs ?? 0) + 200 + Math.floor(rand() * 1200)
   }
   return summarizeFootprintBar(bar)
 }

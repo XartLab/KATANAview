@@ -8,6 +8,10 @@ export type FootprintLevel = {
   price: number
   bidVolume: number // 主动卖（打在买一）成交量
   askVolume: number // 主动买（打在卖一）成交量
+  /** 该档成交笔数（CERE-328；ATAS Trades 簇类型 / 统计行）。缺省 = 数据源未提供 */
+  trades?: number
+  /** 该档驻留时间：首笔到末笔成交的毫秒差（CERE-328；ATAS Time 簇类型）。单笔 = 0；缺省 = 未提供 */
+  dwellMs?: number
 }
 
 export type FootprintBar = {
@@ -23,6 +27,8 @@ export type FootprintBar = {
   askVolume: number
   pocPrice: number
   pocVolume: number
+  /** 全 bar 成交笔数（= Σ levels.trades），缺省 = 未提供 */
+  trades?: number
 }
 
 export type OrderBook = {

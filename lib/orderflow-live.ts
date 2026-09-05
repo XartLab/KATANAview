@@ -209,12 +209,16 @@ export function aggregateTradesToFootprintBars(
     low: number
     close: number
     levels: Map<number, FootprintLevel>
+    /** 每档首笔/末笔成交的毫秒时间（CERE-328 驻留时间） */
+    span: Map<number, { first: number; last: number }>
   }
   const byMinute = new Map<number, MutableBar>()
   for (const trade of trades.slice().reverse()) {
     let barTime: number
+    let tradeMs: number
     if (trade.eventTime !== undefined && Number.isFinite(trade.eventTime)) {
       barTime = Math.floor(trade.eventTime / 60_000) * 60
+      tradeMs = trade.eventTime
     } else {
       const match = /^(\d{2}):(\d{2}):(\d{2})$/.exec(trade.time)
       if (!match) continue
@@ -224,19 +228,30 @@ export function aggregateTradesToFootprintBars(
       if (hour > 23 || minute > 59 || second > 59) continue
       const minuteOfDay = hour * 60 + minute
       barTime = (dayStart + minuteOfDay * 60_000) / 1000
+      tradeMs = dayStart + (minuteOfDay * 60 + second) * 1000
     }
     const price = Math.round(trade.price / tickSize) * tickSize
     let bar = byMinute.get(barTime)
     if (!bar) {
-      bar = { time: barTime, open: price, high: price, low: price, close: price, levels: new Map() }
+      bar = { time: barTime, open: price, high: price, low: price, close: price, levels: new Map(), span: new Map() }
       byMinute.set(barTime, bar)
     }
     bar.close = price
     bar.high = Math.max(bar.high, price)
     bar.low = Math.min(bar.low, price)
-    const level = bar.levels.get(price) ?? { price, bidVolume: 0, askVolume: 0 }
+    const level = bar.levels.get(price) ?? { price, bidVolume: 0, askVolume: 0, trades: 0, dwellMs: 0 }
     if (trade.side === 'buy') level.askVolume += trade.size
     else level.bidVolume += trade.size
+    level.trades = (level.trades ?? 0) + 1
+    const sp = bar.span.get(price)
+    if (sp) {
+      if (tradeMs < sp.first) sp.first = tradeMs
+      if (tradeMs > sp.last) sp.last = tradeMs
+      level.dwellMs = sp.last - sp.first
+    } else {
+      bar.span.set(price, { first: tradeMs, last: tradeMs })
+      level.dwellMs = 0
+    }
     bar.levels.set(price, level)
   }
 
@@ -245,11 +260,13 @@ export function aggregateTradesToFootprintBars(
     const levels = [...bar.levels.values()].sort((a, b) => b.price - a.price)
     let bidVolume = 0
     let askVolume = 0
+    let trades = 0
     let pocPrice = bar.close
     let pocVolume = -1
     for (const level of levels) {
       bidVolume += level.bidVolume
       askVolume += level.askVolume
+      trades += level.trades ?? 0
       const volume = level.bidVolume + level.askVolume
       if (volume > pocVolume) {
         pocVolume = volume
@@ -269,6 +286,7 @@ export function aggregateTradesToFootprintBars(
       askVolume,
       pocPrice,
       pocVolume,
+      trades,
     })
   }
   return bars

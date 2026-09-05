@@ -84,6 +84,10 @@ describe('real orderflow payload adapters', () => {
     expect(bars).toHaveLength(2)
     expect(bars[0]).toMatchObject({ open: 10.25, close: 10.25, totalVolume: 300, delta: 100, pocPrice: 10.25 })
     expect(bars[1]).toMatchObject({ open: 10.27, close: 10.27, totalVolume: 300, delta: 300 })
+    // CERE-328：每档笔数 + 驻留（首末 eventTime 差）；bar 级笔数 = Σ
+    expect(bars[0].levels[0]).toMatchObject({ price: 10.25, trades: 2, dwellMs: 19_000 })
+    expect(bars[0].trades).toBe(2)
+    expect(bars[1].levels[0]).toMatchObject({ trades: 1, dwellMs: 0 })
     expect(aggregateTradesToFootprintBars([], 0.01)).toEqual([])
     expect(summarizeRealTrades(trades)).toMatchObject({
       spread: null,
