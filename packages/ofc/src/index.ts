@@ -69,6 +69,9 @@ export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } f
 export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
+// Delta strip（CERE-333）：bars / ATAS delta candles + 可选累计线
+export { deltaStripCandles, layoutDeltaStrip, DELTA_STRIP_CUM_LINE_WIDTH, DELTA_STRIP_STYLES, DELTA_STRIP_ZERO_LINE } from './render/delta-strip'
+export type { DeltaCandle, DeltaStripGeom, DeltaStripInput, DeltaStripStyle } from './render/delta-strip'
 export {
   bubbleRadius,
   drawLargeTrades,

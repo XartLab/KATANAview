@@ -38,6 +38,7 @@ export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { s
 import type { ImbalanceMethod } from './imbalance'
 import type { CvdDivergenceFilter, CvdResetMode, CvdSource, CvdStyle } from './cvd'
 import type { HeatmapColorScheme } from './render/heat-lut'
+import type { DeltaStripStyle } from './render/delta-strip'
 
 export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat-lut'
 
@@ -191,11 +192,16 @@ export type OfcOptions = {
   footprintVolumeBarMinWidth: number
   /** 自动档位合并（footprintPriceGrouping=0）时保证的最小格高（px）：数字 9px + 上下留白 */
   footprintMinCellPx: number
-  /** 子面板开关与默认高度（RENDERING-SPEC §5：Delta 120 / CVD 150，可拖动；Volume 已改为主图叠加层） */
+  /** 子面板开关与默认高度（RENDERING-SPEC §5：Delta strip 72 / CVD 150，可拖动，下限 PANE_MIN_H=40；Volume 已改为主图叠加层） */
   showDeltaPane: boolean
   showCvdPane: boolean
   deltaPaneHeight: number
   cvdPaneHeight: number
+  /** Delta strip（delta-histogram.md §2 / CERE-333）：画法 bars（TapeDelta 默认）/ candles（ATAS delta candles，bar 内 delta OHLC）；
+   *  可选运行累计 delta 折线（1.5px）及其累计重置 never / session / daily（复用 cvd.ts 的 reset 语义） */
+  deltaStripStyle: DeltaStripStyle
+  showCumulativeLine: boolean
+  cumulativeReset: CvdResetMode
   /** 6 种信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
@@ -303,8 +309,11 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   footprintMinCellPx: 12,
   showDeltaPane: false,
   showCvdPane: false,
-  deltaPaneHeight: 120,
+  deltaPaneHeight: 72,
   cvdPaneHeight: 150,
+  deltaStripStyle: 'bars',
+  showCumulativeLine: false,
+  cumulativeReset: 'never',
   showSignals: false,
   cvdReliableMin: 2,
   cvdStyle: 'line',

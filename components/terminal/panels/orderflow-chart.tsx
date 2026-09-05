@@ -323,6 +323,15 @@ export function OrderflowChartPanel({
     settings.volumeProfileWidth,
   ])
 
+  // Delta strip（delta-histogram.md §2 / CERE-333）→ 引擎：bars / candles 画法、运行累计 delta 线、累计重置（开关 showDeltaPane 走上面的 Footprint 效果）
+  useEffect(() => {
+    engineRef.current?.setOptions({
+      deltaStripStyle: settings.deltaStripStyle,
+      showCumulativeLine: settings.showCumulativeLine,
+      cumulativeReset: settings.cumulativeReset,
+    })
+  }, [settings.deltaStripStyle, settings.showCumulativeLine, settings.cumulativeReset])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current

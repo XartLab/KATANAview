@@ -44,6 +44,7 @@ import {
 import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
+import { DELTA_STRIP_STYLES, deltaStripCandles, type DeltaCandle, type DeltaStripStyle } from './render/delta-strip'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
@@ -181,6 +182,11 @@ export type EngineOptions = {
   /** 子面板开关（RENDERING-SPEC §5），默认 OFC_DEFAULT_OPTIONS.showDeltaPane / showCvdPane */
   showDeltaPane: boolean
   showCvdPane: boolean
+  /** Delta strip（delta-histogram.md §2 / CERE-333），默认 OFC_DEFAULT_OPTIONS.deltaStripStyle / showCumulativeLine / cumulativeReset：
+   *  画法 bars / candles；运行累计 delta 线开关；累计重置 never / session / daily */
+  deltaStripStyle: DeltaStripStyle
+  showCumulativeLine: boolean
+  cumulativeReset: CvdResetMode
   /** 6 种信号标记 + 信号面板（signal-markers.md），默认 OFC_DEFAULT_OPTIONS.showSignals */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
@@ -365,6 +371,12 @@ export class OrderflowChartEngine {
   private cvdCache: { bars: FootprintBar[]; key: string; data: CvdPoint[] } | null = null
   private cvdCandlesCache: { bars: FootprintBar[]; key: string; data: CvdCandle[] } | null = null
   private cvdDivCache: { bars: FootprintBar[]; key: string; data: CvdDivergence[] } | null = null
+  // Delta strip（delta-histogram.md §2 / CERE-333）：画法 / 累计线 / 累计重置（实例可覆盖）+ 序列缓存（按 bars 身份 + 键）
+  private deltaStripStyle: DeltaStripStyle
+  private showCumulativeLine: boolean
+  private cumulativeReset: CvdResetMode
+  private deltaCumCache: { bars: FootprintBar[]; key: string; data: CvdPoint[] } | null = null
+  private deltaCandlesCache: { bars: FootprintBar[]; data: DeltaCandle[] } | null = null
   private signalCache: { bars: FootprintBar[]; key: string; data: { dots: ImbalanceDot[]; signals: Signal[] } } | null = null
   /** 点击信号面板后把十字光标钉在该 bar（指针再移动即解除） */
   private hoverLock: { barIdx: number; price: number } | null = null
@@ -478,6 +490,9 @@ export class OrderflowChartEngine {
     this.showDeltaPane = this.opts.showDeltaPane
     this.showCvdPane = this.opts.showCvdPane
     this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight }
+    this.deltaStripStyle = this.opts.deltaStripStyle
+    this.showCumulativeLine = this.opts.showCumulativeLine
+    this.cumulativeReset = this.opts.cumulativeReset
     this.showSignals = this.opts.showSignals
     this.cvdReliableMin = this.opts.cvdReliableMin
     this.cvdStyle = this.opts.cvdStyle
@@ -628,6 +643,8 @@ export class OrderflowChartEngine {
     this.cvdCache = null
     this.cvdCandlesCache = null
     this.cvdDivCache = null
+    this.deltaCumCache = null
+    this.deltaCandlesCache = null
     this.signalCache = null
     // VRVP profile / Volume MA 缓存整体失效（按需在 draw() 内重建）
     this.vpCache = null
@@ -850,6 +867,12 @@ export class OrderflowChartEngine {
     }
     if (typeof opts.showDeltaPane === 'boolean') this.showDeltaPane = opts.showDeltaPane
     if (typeof opts.showCvdPane === 'boolean') this.showCvdPane = opts.showCvdPane
+    // CERE-333 Delta strip：非法枚举忽略
+    if (opts.deltaStripStyle !== undefined && DELTA_STRIP_STYLES.includes(opts.deltaStripStyle)) this.deltaStripStyle = opts.deltaStripStyle
+    if (typeof opts.showCumulativeLine === 'boolean') this.showCumulativeLine = opts.showCumulativeLine
+    if (opts.cumulativeReset === 'never' || opts.cumulativeReset === 'session' || opts.cumulativeReset === 'daily') {
+      this.cumulativeReset = opts.cumulativeReset
+    }
     if (typeof opts.showSignals === 'boolean') this.showSignals = opts.showSignals
     if (typeof opts.cvdReliableMin === 'number') this.cvdReliableMin = Math.max(1, Math.round(opts.cvdReliableMin))
     if (opts.cvdStyle === 'line' || opts.cvdStyle === 'candles' || opts.cvdStyle === 'bars') this.cvdStyle = opts.cvdStyle
@@ -1396,6 +1419,25 @@ export class OrderflowChartEngine {
     return data
   }
 
+  /** Delta strip 累计线（CERE-333）：computeCvd 按 cumulativeReset 分段，只在 showCumulativeLine 时计算；按 bars 身份 + reset 键缓存 */
+  private deltaCumSeries(): CvdPoint[] | null {
+    if (!this.showCumulativeLine) return null
+    const key = this.cumulativeReset
+    if (this.deltaCumCache && this.deltaCumCache.bars === this.bars && this.deltaCumCache.key === key) return this.deltaCumCache.data
+    const data = computeCvd(this.bars, { reset: this.cumulativeReset })
+    this.deltaCumCache = { bars: this.bars, key, data }
+    return data
+  }
+
+  /** Delta strip 蜡烛（ATAS delta candles，每根从 0 起），只在 deltaStripStyle=candles 时计算；按 bars 身份缓存 */
+  private deltaCandlesSeries(): DeltaCandle[] | null {
+    if (this.deltaStripStyle !== 'candles') return null
+    if (this.deltaCandlesCache && this.deltaCandlesCache.bars === this.bars) return this.deltaCandlesCache.data
+    const data = deltaStripCandles(this.bars)
+    this.deltaCandlesCache = { bars: this.bars, data }
+    return data
+  }
+
   /** 四种 CVD 背离（cvd-indicator.md §2），只在 cvdShowDivergence 时计算；按 bars 身份 + 大类 + lookback + CVD 键缓存 */
   private cvdDivergencesOf(cvd: CvdPoint[]): CvdDivergence[] {
     if (!this.cvdShowDivergence) return []
@@ -1585,6 +1627,10 @@ export class OrderflowChartEngine {
       signals: visSignals,
       yMain: y,
       dragDivider: this.dragDivider,
+      // Delta strip（CERE-333）：bars / candles 画法 + 可选累计线（按 cumulativeReset 分段）
+      deltaStripStyle: this.deltaStripStyle,
+      deltaCandles: this.deltaCandlesSeries(),
+      deltaCum: this.deltaCumSeries(),
       // CVD 指标（CERE-339）：宿主暂无 spot 流 → cvdSpot 恒 null，spot / both 在面板内降级为 futures 并在标签注明
       cvdStyle: this.cvdStyle,
       cvdSource: this.cvdSource,

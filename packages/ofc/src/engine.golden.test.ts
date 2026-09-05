@@ -183,6 +183,9 @@ describe('draw() 调用流水黄金快照', () => {
     ['deltaCentered basic', { clusterKind: 'deltaCentered', cellShape: 'basic' }],
     ['table（barW 160 才放得下四列）', { clusterKind: 'table', barWidthDefault: 160, chipMaxWidth: 150 }],
     ['table 窄 bar 只留底色', { clusterKind: 'table' }],
+    // CERE-333：Delta strip（72px 薄面板）——ATAS delta candles 画法 / bars + 1.5px 累计线
+    ['Delta strip candles', { showDeltaPane: true, deltaStripStyle: 'candles' }],
+    ['Delta strip bars + 累计线', { showDeltaPane: true, showCumulativeLine: true }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {
@@ -265,6 +268,33 @@ describe('draw() 调用流水黄金快照', () => {
   it('空数据', () => {
     const { engine, calls } = mount()
     engine.setLast(100)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-333：累计线的累计重置——后两根 bar 晚 2h，跨 UTC 日界（T0 = 22:13:20Z）→ daily 在第 3 根重置，折线断开一段
+  it('Delta strip 累计线 daily 重置（第 3 根跨 UTC 日界）', () => {
+    const { engine, calls } = mount({ showDeltaPane: true, showCumulativeLine: true, cumulativeReset: 'daily' })
+    engine.setBars(
+      scenarioBars().map((b, i) => (i >= 2 ? { ...b, time: b.time + 7200 } : b)),
+      TICK,
+    )
+    engine.setLast(100.025)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
+  // CERE-333：Delta strip 悬停——tooltip 文案不变（Bar n | Delta | Buy | Sell）+ 累计线开时面板头右侧 Σ 读数
+  it('Delta strip 悬停 + 累计线 Σ', () => {
+    const { engine, calls, listeners } = mount({ showDeltaPane: true, showCumulativeLine: true })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    // 最后一根 bar 中心 x = 836 − 40；y 落在 Delta strip（avail 480 − 72 … 480）内
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 450 } as unknown as Event)
     pumpFrame()
     expect(calls).toMatchSnapshot()
     engine.detach()

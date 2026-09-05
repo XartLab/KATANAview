@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CLUSTER_KINDS,
   clusterScalingOption,
+  CVD_RESETS,
+  DELTA_STRIP_STYLES,
   defaultOrderflowChartSettings,
   HEAT_SCHEME_LABELS,
   HEATMAP_VISIBILITY_DEFAULT,
@@ -33,7 +35,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -340,6 +342,45 @@ describe('Volume 叠加 / VRVP 设置（CERE-347）', () => {
   })
 })
 
+describe('Delta strip 设置（delta-histogram.md §2 / CERE-333）', () => {
+  it('defaults: bars / 累计线关 / never；showDeltaPane 仍是开关键且默认关；引擎默认高 72', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.deltaStripStyle).toBe('bars')
+    expect(s.showCumulativeLine).toBe(false)
+    expect(s.cumulativeReset).toBe('never')
+    expect(s.showDeltaPane).toBe(false)
+    expect(OFC_DEFAULT_OPTIONS.deltaStripStyle).toBe('bars')
+    expect(OFC_DEFAULT_OPTIONS.showCumulativeLine).toBe(false)
+    expect(OFC_DEFAULT_OPTIONS.cumulativeReset).toBe('never')
+    expect(OFC_DEFAULT_OPTIONS.deltaPaneHeight).toBe(72)
+  })
+
+  it('DELTA_STRIP_STYLES 与引擎导出一致；style / reset 只接受枚举值，未知字符串落回默认', () => {
+    expect([...DELTA_STRIP_STYLES]).toEqual([...ENGINE_DELTA_STRIP_STYLES])
+    for (const st of DELTA_STRIP_STYLES) expect(readOrderflowChartSettings({ deltaStripStyle: st }).deltaStripStyle).toBe(st)
+    expect(readOrderflowChartSettings({ deltaStripStyle: 'line' }).deltaStripStyle).toBe('bars')
+    for (const r of CVD_RESETS) expect(readOrderflowChartSettings({ cumulativeReset: r }).cumulativeReset).toBe(r)
+    expect(readOrderflowChartSettings({ cumulativeReset: 'weekly' }).cumulativeReset).toBe('never')
+  })
+
+  it('showCumulativeLine: only booleans override', () => {
+    expect(readOrderflowChartSettings({ showCumulativeLine: true }).showCumulativeLine).toBe(true)
+    expect(readOrderflowChartSettings({ showCumulativeLine: 'yes' as unknown as boolean }).showCumulativeLine).toBe(false)
+  })
+
+  it('FieldSpecs: 三项以 "Delta · " 前缀成组排在 schema 末尾；select 选项与接受值集一致', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    expect(keys.slice(-3)).toEqual(['deltaStripStyle', 'showCumulativeLine', 'cumulativeReset'])
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of ['showDeltaPane', 'deltaStripStyle', 'showCumulativeLine', 'cumulativeReset']) expect(byKey[k].label.startsWith('Delta · ')).toBe(true)
+    expect(byKey.deltaStripStyle).toMatchObject({ kind: 'select', default: 'bars' })
+    expect(byKey.deltaStripStyle.options!.map((o) => o.value)).toEqual([...DELTA_STRIP_STYLES])
+    expect(byKey.showCumulativeLine).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.cumulativeReset).toMatchObject({ kind: 'select', default: 'never' })
+    expect(byKey.cumulativeReset.options!.map((o) => o.value)).toEqual([...CVD_RESETS])
+  })
+})
+
 describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract)', () => {
   it('declares the Large Trades group plus the PRD footprint / heatmap / pane / signal fields', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
@@ -384,6 +425,10 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'vrvpRange',
       'showVrvpPocLine',
       'volumeProfileWidth',
+      // Delta strip 组（CERE-333）
+      'deltaStripStyle',
+      'showCumulativeLine',
+      'cumulativeReset',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
