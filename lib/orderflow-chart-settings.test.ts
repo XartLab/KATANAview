@@ -8,6 +8,11 @@ import {
   HYBRID_SCALING_WEIGHT,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
+  VALUE_AREA_PCT_RANGE,
+  VOLUME_COLOR_MODES,
+  VOLUME_MA_PERIOD_RANGE,
+  VRVP_RANGES,
+  VRVP_TYPES,
   type OrderflowChartSettings,
 } from './orderflow-chart-settings'
 import { INTERACTION_TOKENS } from './interactionTokens'
@@ -102,8 +107,21 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
     expect(s.showHeatmap).toBe(true)
     expect(s.showDeltaPane).toBe(false)
     expect(s.showCvdPane).toBe(false)
-    expect(s.showVolumePane).toBe(false)
     expect(s.showSignals).toBe(false)
+    // CERE-347 Volume 叠加 / VRVP：默认关，参数镜像 OFC_DEFAULT_OPTIONS
+    expect(s.showVolumeOverlay).toBe(false)
+    expect(s.volumeColorMode).toBe('classic')
+    expect(s.volumeMaPeriod).toBe(20)
+    expect(s.showVolumeMa).toBe(true)
+    expect(s.showClimax).toBe(true)
+    expect(s.volumeMinFilter).toBe(0)
+    expect(s.showVolumeProfile).toBe(false)
+    expect(s.vrvpType).toBe('volume')
+    expect(s.valueAreaPct).toBe(70)
+    expect(s.vrvpRange).toBe('visible')
+    expect(s.showVrvpPocLine).toBe(true)
+    expect(s.volumeProfileWidth).toBe(80)
+    expect('showVolumePane' in s).toBe(false) // v1 Volume 子面板已删除
   })
 
   it('accepts each of the four cluster kinds and three scalings; rejects unknown strings', () => {
@@ -130,14 +148,62 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
 
   it('sub-pane / signal toggles: only booleans override', () => {
     expect(readOrderflowChartSettings({ showCvdPane: true }).showCvdPane).toBe(true)
-    expect(readOrderflowChartSettings({ showVolumePane: true }).showVolumePane).toBe(true)
     expect(readOrderflowChartSettings({ showSignals: 'off' }).showSignals).toBe(false)
+    // 旧 config 里残留的 showVolumePane 被忽略，不落到结果里
+    const legacy = readOrderflowChartSettings({ showVolumePane: true } as Record<string, unknown>)
+    expect('showVolumePane' in legacy).toBe(false)
+    expect(legacy).toEqual(defaultOrderflowChartSettings())
   })
 
   it('clusterScalingOption expands hybrid into the engine {hybrid: weight} form', () => {
     expect(clusterScalingOption('visibleRange')).toBe('visibleRange')
     expect(clusterScalingOption('datapoint')).toBe('datapoint')
     expect(clusterScalingOption('hybrid')).toEqual({ hybrid: HYBRID_SCALING_WEIGHT })
+  })
+})
+
+describe('Volume 叠加 / VRVP 设置（CERE-347）', () => {
+  it('enums: accepts every listed value, rejects unknown strings', () => {
+    for (const m of VOLUME_COLOR_MODES) expect(readOrderflowChartSettings({ volumeColorMode: m }).volumeColorMode).toBe(m)
+    expect(readOrderflowChartSettings({ volumeColorMode: 'rainbow' }).volumeColorMode).toBe('classic')
+    for (const t of VRVP_TYPES) expect(readOrderflowChartSettings({ vrvpType: t }).vrvpType).toBe(t)
+    expect(readOrderflowChartSettings({ vrvpType: 'time' }).vrvpType).toBe('volume')
+    for (const r of VRVP_RANGES) expect(readOrderflowChartSettings({ vrvpRange: r }).vrvpRange).toBe(r)
+    expect(readOrderflowChartSettings({ vrvpRange: 'all' }).vrvpRange).toBe('visible')
+  })
+
+  it('booleans: only booleans override', () => {
+    expect(readOrderflowChartSettings({ showVolumeOverlay: true }).showVolumeOverlay).toBe(true)
+    expect(readOrderflowChartSettings({ showVolumeOverlay: 'yes' }).showVolumeOverlay).toBe(false)
+    expect(readOrderflowChartSettings({ showVolumeMa: false }).showVolumeMa).toBe(false)
+    expect(readOrderflowChartSettings({ showClimax: false }).showClimax).toBe(false)
+    expect(readOrderflowChartSettings({ showVolumeProfile: true }).showVolumeProfile).toBe(true)
+    expect(readOrderflowChartSettings({ showVrvpPocLine: false }).showVrvpPocLine).toBe(false)
+  })
+
+  it('numbers: MA 周期钳到 2–200 取整；VA% 钳到 1–100；最小量过滤 ≥ 0；宽度 20–400', () => {
+    expect(VOLUME_MA_PERIOD_RANGE).toEqual({ min: 2, max: 200, default: 20 })
+    expect(readOrderflowChartSettings({ volumeMaPeriod: 1 }).volumeMaPeriod).toBe(2)
+    expect(readOrderflowChartSettings({ volumeMaPeriod: 500 }).volumeMaPeriod).toBe(200)
+    expect(readOrderflowChartSettings({ volumeMaPeriod: 20.6 }).volumeMaPeriod).toBe(21)
+    expect(readOrderflowChartSettings({ volumeMaPeriod: NaN }).volumeMaPeriod).toBe(20)
+    expect(readOrderflowChartSettings({ volumeMaPeriod: '50' as unknown as number }).volumeMaPeriod).toBe(20)
+    expect(VALUE_AREA_PCT_RANGE).toEqual({ min: 1, max: 100, default: 70 })
+    expect(readOrderflowChartSettings({ valueAreaPct: 0 }).valueAreaPct).toBe(1)
+    expect(readOrderflowChartSettings({ valueAreaPct: 150 }).valueAreaPct).toBe(100)
+    expect(readOrderflowChartSettings({ valueAreaPct: 68.5 }).valueAreaPct).toBe(68.5)
+    expect(readOrderflowChartSettings({ volumeMinFilter: -5 }).volumeMinFilter).toBe(0)
+    expect(readOrderflowChartSettings({ volumeMinFilter: 250 }).volumeMinFilter).toBe(250)
+    expect(readOrderflowChartSettings({ volumeProfileWidth: 10 }).volumeProfileWidth).toBe(20)
+    expect(readOrderflowChartSettings({ volumeProfileWidth: 1000 }).volumeProfileWidth).toBe(400)
+    expect(readOrderflowChartSettings({ volumeProfileWidth: 120 }).volumeProfileWidth).toBe(120)
+  })
+
+  it('select field options match the accepted value sets', () => {
+    const opt = (key: string) => ORDERFLOW_CHART_FIELD_SPECS.find((f) => f.key === key)!.options!.map((o) => o.value)
+    expect(opt('volumeColorMode')).toEqual([...VOLUME_COLOR_MODES])
+    expect(opt('vrvpType')).toEqual([...VRVP_TYPES])
+    expect(opt('vrvpRange')).toEqual([...VRVP_RANGES])
   })
 })
 
@@ -160,8 +226,21 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'showHeatmap',
       'showDeltaPane',
       'showCvdPane',
-      'showVolumePane',
       'showSignals',
+      // Volume 组（CERE-347）
+      'showVolumeOverlay',
+      'volumeColorMode',
+      'volumeMaPeriod',
+      'showVolumeMa',
+      'showClimax',
+      'volumeMinFilter',
+      // VRVP 组（CERE-347）
+      'showVolumeProfile',
+      'vrvpType',
+      'valueAreaPct',
+      'vrvpRange',
+      'showVrvpPocLine',
+      'volumeProfileWidth',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')

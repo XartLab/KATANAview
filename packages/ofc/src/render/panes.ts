@@ -1,12 +1,13 @@
-// render/panes.ts —— 主图下方子面板（RENDERING-SPEC §5：Delta strip / CVD / Volume）的布局与绘制（CERE-327 从 engine.ts 搬出）。
+// render/panes.ts —— 主图下方子面板（RENDERING-SPEC §5：Delta strip / CVD）的布局与绘制（CERE-327 从 engine.ts 搬出）。
 // 与主图共用 xAt，天然同步；分隔手柄可拖（拖动逻辑在 engine 指针事件里，这里只画）。
+// v1 的 Volume 子面板已删除（CERE-347）：Volume 改为主图底部 20% 叠加层，见 render/volume-overlay.ts。
 
 import type { CvdPoint } from '../cvd'
 import { fmtDelta, fmtQty, line, withAlpha } from '../paint'
 import type { Signal } from '../signals'
 import type { EngineTheme, FootprintBar } from '../types'
 
-export type PaneKind = 'delta' | 'cvd' | 'volume'
+export type PaneKind = 'delta' | 'cvd'
 export type OfcPane = { kind: PaneKind; dividerTop: number; top: number; height: number }
 export type OfcLayout = { w: number; h: number; plotW: number; mainH: number; panes: OfcPane[]; axisTop: number; axisW: number; axisH: number }
 
@@ -82,7 +83,7 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
   ctx.fillStyle = t.labelText
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
-  ctx.fillText(pane.kind === 'delta' ? 'DELTA' : pane.kind === 'cvd' ? 'CVD' : 'VOLUME', 8, top + 5)
+  ctx.fillText(pane.kind === 'delta' ? 'DELTA' : 'CVD', 8, top + 5)
   const padTop = 18
   const padBot = 4
   const innerTop = top + padTop
@@ -124,21 +125,6 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
       axisLabel(y0, '0')
       axisLabel(innerTop + innerH - 4, `-${fmtQty(maxAbs)}`)
     }
-    return
-  }
-
-  if (pane.kind === 'volume') {
-    let maxVol = 0
-    for (const b of vis) maxVol = Math.max(maxVol, b.totalVolume)
-    const base = innerTop + innerH
-    for (let i = 0; i < vis.length; i++) {
-      const b = vis[i]
-      if (!b.totalVolume || !maxVol) continue
-      const hgt = Math.max(1, (b.totalVolume / maxVol) * (innerH - 2))
-      ctx.fillStyle = withAlpha(b.delta > 0 ? t.up : b.delta < 0 ? t.down : t.fpNeutral, i === hoverIdx ? 0.95 : 0.7)
-      ctx.fillRect(xAt(i) + 0.5, base - hgt, barW - 1, hgt)
-    }
-    if (maxVol) axisLabel(innerTop + 4, fmtQty(maxVol))
     return
   }
 
@@ -233,7 +219,7 @@ export function paneTooltipLines(pane: OfcPane, b: FootprintBar, gi: number, cvd
   const lines: string[] = []
   if (pane.kind === 'delta') {
     lines.push(`Bar ${gi} | Delta: ${fmtDelta(b.delta)} | Buy: ${fmtQty(b.askVolume)} | Sell: ${fmtQty(b.bidVolume)}`)
-  } else if (pane.kind === 'cvd') {
+  } else {
     const c = cvd[gi]
     if (c) {
       const d = new Date(b.time * 1000)
@@ -245,8 +231,6 @@ export function paneTooltipLines(pane: OfcPane, b: FootprintBar, gi: number, cvd
         `Time: ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
       )
     }
-  } else {
-    lines.push(`Bar ${gi} | Volume: ${fmtQty(b.totalVolume)} | Δ ${fmtDelta(b.delta)}`)
   }
   return lines
 }

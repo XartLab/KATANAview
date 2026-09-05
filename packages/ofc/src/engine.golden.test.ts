@@ -5,7 +5,7 @@
 // 重构（把足迹布局 / 子面板 / 各图层抽成模块）前生成快照，重构后必须逐条相等——这比像素 diff 更严格：
 // 任何顺序、坐标、颜色、字号的改动都会让快照失败。
 //
-// 场景覆盖：advanced/basic × bidAsk/delta/volume、LOD 三档、Naked POC、子面板 + 面板悬停、
+// 场景覆盖：advanced/basic × bidAsk/delta/volume、LOD 三档、Naked POC、VRVP 侧栏、子面板（delta+cvd）+ 面板悬停、
 // 热图 2D 回退 + 挂单墙 + 大单气泡 + VWAP/现价、主图悬停 tooltip。
 // 更新快照（只在有意改变视觉时）：`npx vitest run src/engine.golden.test.ts -u`
 
@@ -177,7 +177,7 @@ describe('draw() 调用流水黄金快照', () => {
     ['naked POC on', { showNakedPoc: true }],
     ['footer off, font xl', { showFooter: false, fontSizeKey: 'xl' }],
     ['VRPOC 侧栏 on', { showVolumeProfile: true }],
-    ['子面板 delta+cvd+volume', { showDeltaPane: true, showCvdPane: true, showVolumePane: true }],
+    ['子面板 delta+cvd', { showDeltaPane: true, showCvdPane: true }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {

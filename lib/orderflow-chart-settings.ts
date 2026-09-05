@@ -12,7 +12,7 @@
 // clusterKind（4 种 Cluster 模式，§2.1）、clusterScaling（3 种强度缩放，§2.2）、
 // showNakedPoc（Naked POC 高亮，§2.3）、footprintPriceGrouping（tick 聚合倍数，§2.4 Tick Size 的宿主映射）。
 
-import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, VolumeColoring, VolumeUnit } from '@katana/ofc'
+import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, VolumeColorMode, VolumeColoring, VolumeUnit, VrvpRange, VrvpType } from '@katana/ofc'
 import { INTERACTION_TOKENS } from './interactionTokens'
 import type { FieldSpec } from './panel-spec'
 
@@ -28,6 +28,13 @@ const FOOTPRINT_COLORS: readonly FootprintColors[] = ['default', 'classic', 'sap
 const FONT_SIZES: readonly FootprintFontSize[] = ['xs', 's', 'default', 'l', 'xl'] as const
 const COLOR_INTENSITIES = [50, 75, 100, 125, 150] as const
 const CLUSTER_SCALINGS: readonly ClusterScalingSetting[] = ['visibleRange', 'datapoint', 'hybrid'] as const
+/** CERE-347 Volume 叠加 / VRVP 的枚举值集（与 @katana/ofc 类型一致；抽屉里选得到的都存得下） */
+export const VOLUME_COLOR_MODES: readonly VolumeColorMode[] = ['classic', 'pressure', 'delta'] as const
+export const VRVP_TYPES: readonly VrvpType[] = ['volume', 'delta', 'bidAsk', 'trades'] as const
+export const VRVP_RANGES: readonly VrvpRange[] = ['visible', 'session', 'fixed'] as const
+/** MA 周期允许区间（镜像 @katana/ofc VOLUME_MA_PERIOD_MIN/MAX；这里不引运行时依赖，只存字面值） */
+export const VOLUME_MA_PERIOD_RANGE = { min: 2, max: 200, default: 20 } as const
+export const VALUE_AREA_PCT_RANGE = { min: 1, max: 100, default: 70 } as const
 
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
@@ -54,12 +61,25 @@ export type OrderflowChartSettings = {
   footprintTickSize: number
   /** 订单簿热图（TapeDelta 顶栏 Heatmap 可见度；S4 换滑杆） */
   showHeatmap: boolean
-  /** 子面板开关（RENDERING-SPEC §5）：Delta 直方图 / CVD / Volume */
+  /** 子面板开关（RENDERING-SPEC §5）：Delta 直方图 / CVD（Volume 已改为主图叠加层，见下） */
   showDeltaPane: boolean
   showCvdPane: boolean
-  showVolumePane: boolean
   /** 6 种 TapeDelta 信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
+  /** Volume 组（CERE-347）：主图底部 20% 叠加；着色 / MA 周期 / MA 线 / CLX / 最小量过滤 */
+  showVolumeOverlay: boolean
+  volumeColorMode: VolumeColorMode
+  volumeMaPeriod: number
+  showVolumeMa: boolean
+  showClimax: boolean
+  volumeMinFilter: number
+  /** VRVP 组（CERE-347）：右缘量分布；profile type / 价值区 % / 范围 / POC 虚线 / 宽度 */
+  showVolumeProfile: boolean
+  vrvpType: VrvpType
+  valueAreaPct: number
+  vrvpRange: VrvpRange
+  showVrvpPocLine: boolean
+  volumeProfileWidth: number
 }
 
 /** 出厂默认 OrderflowChartSettings：气泡两项取自 interactionTokens.visibility；Footprint 四项按 PRD 默认 */
@@ -82,9 +102,27 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     // 子面板 / 信号：TapeDelta 默认关（PRD v2 §8）；S3 再接
     showDeltaPane: false,
     showCvdPane: false,
-    showVolumePane: false,
     showSignals: false,
+    // Volume 叠加 / VRVP：TapeDelta 默认关；参数默认镜像 @katana/ofc OFC_DEFAULT_OPTIONS
+    showVolumeOverlay: false,
+    volumeColorMode: 'classic',
+    volumeMaPeriod: VOLUME_MA_PERIOD_RANGE.default,
+    showVolumeMa: true,
+    showClimax: true,
+    volumeMinFilter: 0,
+    showVolumeProfile: false,
+    vrvpType: 'volume',
+    valueAreaPct: VALUE_AREA_PCT_RANGE.default,
+    vrvpRange: 'visible',
+    showVrvpPocLine: true,
+    volumeProfileWidth: 80,
   }
+}
+
+function clampNumber(v: unknown, min: number, max: number, fallback: number, integer = false): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
+  const c = Math.min(max, Math.max(min, v))
+  return integer ? Math.round(c) : c
 }
 
 /**
@@ -124,8 +162,19 @@ export function readOrderflowChartSettings(
     showHeatmap: typeof c.showHeatmap === 'boolean' ? c.showHeatmap : base.showHeatmap,
     showDeltaPane: typeof c.showDeltaPane === 'boolean' ? c.showDeltaPane : base.showDeltaPane,
     showCvdPane: typeof c.showCvdPane === 'boolean' ? c.showCvdPane : base.showCvdPane,
-    showVolumePane: typeof c.showVolumePane === 'boolean' ? c.showVolumePane : base.showVolumePane,
     showSignals: typeof c.showSignals === 'boolean' ? c.showSignals : base.showSignals,
+    showVolumeOverlay: typeof c.showVolumeOverlay === 'boolean' ? c.showVolumeOverlay : base.showVolumeOverlay,
+    volumeColorMode: VOLUME_COLOR_MODES.includes(c.volumeColorMode as VolumeColorMode) ? (c.volumeColorMode as VolumeColorMode) : base.volumeColorMode,
+    volumeMaPeriod: clampNumber(c.volumeMaPeriod, VOLUME_MA_PERIOD_RANGE.min, VOLUME_MA_PERIOD_RANGE.max, base.volumeMaPeriod, true),
+    showVolumeMa: typeof c.showVolumeMa === 'boolean' ? c.showVolumeMa : base.showVolumeMa,
+    showClimax: typeof c.showClimax === 'boolean' ? c.showClimax : base.showClimax,
+    volumeMinFilter: clampNumber(c.volumeMinFilter, 0, Number.MAX_SAFE_INTEGER, base.volumeMinFilter),
+    showVolumeProfile: typeof c.showVolumeProfile === 'boolean' ? c.showVolumeProfile : base.showVolumeProfile,
+    vrvpType: VRVP_TYPES.includes(c.vrvpType as VrvpType) ? (c.vrvpType as VrvpType) : base.vrvpType,
+    valueAreaPct: clampNumber(c.valueAreaPct, VALUE_AREA_PCT_RANGE.min, VALUE_AREA_PCT_RANGE.max, base.valueAreaPct),
+    vrvpRange: VRVP_RANGES.includes(c.vrvpRange as VrvpRange) ? (c.vrvpRange as VrvpRange) : base.vrvpRange,
+    showVrvpPocLine: typeof c.showVrvpPocLine === 'boolean' ? c.showVrvpPocLine : base.showVrvpPocLine,
+    volumeProfileWidth: clampNumber(c.volumeProfileWidth, 20, 400, base.volumeProfileWidth, true),
   }
 }
 
@@ -212,6 +261,32 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
   { key: 'showHeatmap', label: 'Orderbook Heatmap（背景）', kind: 'boolean', default: true },
   { key: 'showDeltaPane', label: 'Delta strip（S3 接入前为旧版面板）', kind: 'boolean', default: false },
   { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
-  { key: 'showVolumePane', label: 'Volume 子面板', kind: 'boolean', default: false },
   { key: 'showSignals', label: '信号标记（S3 重写前为旧版）', kind: 'boolean', default: false },
+  // Volume 组（CERE-347）：主图底部 20% 叠加
+  { key: 'showVolumeOverlay', label: 'Volume · 叠加（主图底部 20%）', kind: 'boolean', default: false },
+  { key: 'volumeColorMode', label: 'Volume · 着色', kind: 'select', default: 'classic', options: [
+    { value: 'classic', label: 'Classic — 蜡烛方向 + 量级三档亮度' },
+    { value: 'pressure', label: 'Pressure — 收盘位置三色' },
+    { value: 'delta', label: 'Delta — 按 delta 符号' },
+  ] },
+  { key: 'volumeMaPeriod', label: `Volume · MA 周期（${VOLUME_MA_PERIOD_RANGE.min}–${VOLUME_MA_PERIOD_RANGE.max}）`, kind: 'number', default: VOLUME_MA_PERIOD_RANGE.default },
+  { key: 'showVolumeMa', label: 'Volume · MA 线', kind: 'boolean', default: true },
+  { key: 'showClimax', label: 'Volume · CLX 高潮标记（量 > MA×2.5 且影线 ≥ 40%）', kind: 'boolean', default: true },
+  { key: 'volumeMinFilter', label: 'Volume · 最小量过滤（0 = 不过滤）', kind: 'number', default: 0 },
+  // VRVP 组（CERE-347）：右缘量分布
+  { key: 'showVolumeProfile', label: 'VRVP · 量分布侧栏', kind: 'boolean', default: false },
+  { key: 'vrvpType', label: 'VRVP · Profile type', kind: 'select', default: 'volume', options: [
+    { value: 'volume', label: 'Volume（总量）' },
+    { value: 'delta', label: 'Delta（|买−卖|，按符号着色）' },
+    { value: 'bidAsk', label: 'Bid×Ask（买右卖左分色）' },
+    { value: 'trades', label: 'Trades（成交笔数）' },
+  ] },
+  { key: 'valueAreaPct', label: `VRVP · 价值区 %（${VALUE_AREA_PCT_RANGE.min}–${VALUE_AREA_PCT_RANGE.max}）`, kind: 'number', default: VALUE_AREA_PCT_RANGE.default },
+  { key: 'vrvpRange', label: 'VRVP · 范围', kind: 'select', default: 'visible', options: [
+    { value: 'visible', label: 'Visible — 可见窗口' },
+    { value: 'session', label: 'Session — 当前交易日（UTC）' },
+    { value: 'fixed', label: 'Fixed — 两根 bar 之间（引擎 vrvpFixedFrom/To）' },
+  ] },
+  { key: 'showVrvpPocLine', label: 'VRVP · POC 跨图虚线', kind: 'boolean', default: true },
+  { key: 'volumeProfileWidth', label: 'VRVP · 最大宽度（px）', kind: 'number', default: 80 },
 ]

@@ -4,7 +4,7 @@
 import { fmt, label, line, line2, pricePill, withAlpha } from '../paint'
 import { niceSteps } from '../scale'
 import type { BigPrint, EngineTheme, FootprintBar } from '../types'
-import type { VolumeProfile } from '../volume-profile'
+import { VRVP_POC_GOLD, type VolumeProfile } from '../volume-profile'
 
 /** 主图像素视图（draw() 每帧算一次，各图层共享） */
 export type MainView = {
@@ -21,27 +21,112 @@ export type MainView = {
   xAt: (i: number) => number
 }
 
-/** VRPOC 量分布侧栏（Phase 1.3）——画在足迹格之下、低透明度 */
-export function drawVolumeProfileSidebar(ctx: CanvasRenderingContext2D, v: MainView, vp: VolumeProfile, paneW: number) {
+export type VrvpDrawOpts = {
+  /** 量柱横向最大长度（px），叠在绘图区右缘 */
+  width: number
+  /** POC 行之外再画一条跨图虚线 */
+  showPocLine: boolean
+  /** HVN / LVN 行左缘 ▲▼ 标记 */
+  showNodes: boolean
+}
+
+/** 三档饱和的 fill alpha：普通 / 高量 / POC 邻近 */
+export const VRVP_TIER_ALPHA: readonly [number, number, number] = [0.16, 0.3, 0.46]
+/** 价值区底带 / VAH·VAL 沿线 alpha */
+const VRVP_VA_BAND_ALPHA = 0.05
+const VRVP_VA_EDGE_ALPHA = 0.4
+
+/**
+ * VRVP 量分布侧栏（CERE-347）——画在足迹格之下：
+ * 行条按 profile type 着色（volume 灰 / delta 按符号 / bidAsk 买右卖左分色 / trades accent），三档饱和，
+ * POC 行金带（VRVP_POC_GOLD）+ 可选跨图虚线，价值区底带 + VAH/VAL 沿线，HVN ▲ / LVN ▼ 在 profile 左缘。
+ */
+export function drawVolumeProfileSidebar(ctx: CanvasRenderingContext2D, v: MainView, vp: VolumeProfile, o: VrvpDrawOpts) {
   const { t, plotW, plotH, y } = v
-  const { bins, pocPrice, maxVol } = vp
+  const { bins, pocPrice, maxVol, binSize } = vp
+  if (!bins.length || !(maxVol > 0)) return
+  const paneW = o.width
+  const left = plotW - paneW
   let binPxH = v.rawCellH
-  if (bins.length >= 2) {
+  if (binSize > 0) {
     const y0 = y(bins[0].price)
-    const y1 = y(bins[1].price)
+    const y1 = y(bins[0].price + binSize)
     if (Number.isFinite(y0) && Number.isFinite(y1)) binPxH = Math.max(1, Math.abs(y1 - y0))
   }
+  const rowH = Math.max(1, binPxH - 1)
+
+  // 价值区底带 + 上下沿
+  const yVah = y(vp.vah)
+  const yVal = y(vp.val)
+  if (Number.isFinite(yVah) && Number.isFinite(yVal)) {
+    const top = Math.max(0, Math.min(yVah, yVal))
+    const bot = Math.min(plotH, Math.max(yVah, yVal))
+    if (bot > top) {
+      ctx.fillStyle = withAlpha(t.text, VRVP_VA_BAND_ALPHA)
+      ctx.fillRect(left, top, paneW, bot - top)
+    }
+    ctx.strokeStyle = withAlpha(t.text, VRVP_VA_EDGE_ALPHA)
+    ctx.lineWidth = 1
+    ctx.setLineDash([])
+    if (yVah >= 0 && yVah <= plotH) line(ctx, left, Math.round(yVah) + 0.5, plotW, Math.round(yVah) + 0.5)
+    if (yVal >= 0 && yVal <= plotH) line(ctx, left, Math.round(yVal) + 0.5, plotW, Math.round(yVal) + 0.5)
+  }
+
+  const nodes: Array<{ cy: number; hvn: boolean }> = []
   for (const bin of bins) {
     const cy = y(bin.price)
     if (!Number.isFinite(cy) || cy < -binPxH || cy > plotH + binPxH) continue
-    const bw = Math.round((bin.volume / maxVol) * paneW)
+    const bw = Math.round((bin.value / maxVol) * paneW)
     if (bw < 1) continue
-    ctx.fillStyle = bin.isPoc ? withAlpha(t.poc, 0.35) : bin.isVa ? withAlpha(t.up, 0.16) : withAlpha(t.text, 0.08)
-    ctx.fillRect(plotW - bw, cy - binPxH / 2, bw, Math.max(1, binPxH - 1))
+    const top = cy - binPxH / 2
+    if (bin.isPoc) {
+      ctx.fillStyle = withAlpha(VRVP_POC_GOLD, 0.55)
+      ctx.fillRect(plotW - bw, top, bw, rowH)
+    } else if (vp.type === 'bidAsk') {
+      // 买右卖左：ask（主动买）贴轴，bid（主动卖）在外侧
+      const alpha = VRVP_TIER_ALPHA[bin.tier]
+      const buyW = bin.volume > 0 ? Math.round((bin.ask / bin.volume) * bw) : 0
+      const sellW = bw - buyW
+      if (sellW > 0) {
+        ctx.fillStyle = withAlpha(t.down, alpha)
+        ctx.fillRect(plotW - bw, top, sellW, rowH)
+      }
+      if (buyW > 0) {
+        ctx.fillStyle = withAlpha(t.up, alpha)
+        ctx.fillRect(plotW - buyW, top, buyW, rowH)
+      }
+    } else {
+      const color = vp.type === 'delta' ? (bin.delta > 0 ? t.up : bin.delta < 0 ? t.down : t.fpNeutral) : vp.type === 'trades' ? t.accent : t.text
+      ctx.fillStyle = withAlpha(color, VRVP_TIER_ALPHA[bin.tier])
+      ctx.fillRect(plotW - bw, top, bw, rowH)
+    }
+    if (o.showNodes && (bin.hvn || bin.lvn)) nodes.push({ cy, hvn: bin.hvn })
   }
+
+  // HVN ▲ / LVN ▼：profile 左缘外侧 6px
+  if (nodes.length) {
+    const r = Math.max(2, Math.min(4, binPxH / 2))
+    const cx = left - 6
+    for (const n of nodes) {
+      ctx.fillStyle = n.hvn ? withAlpha(t.sigHvn, 0.9) : withAlpha(t.text, 0.55)
+      ctx.beginPath()
+      if (n.hvn) {
+        ctx.moveTo(cx, n.cy - r)
+        ctx.lineTo(cx - r, n.cy + r)
+        ctx.lineTo(cx + r, n.cy + r)
+      } else {
+        ctx.moveTo(cx, n.cy + r)
+        ctx.lineTo(cx - r, n.cy - r)
+        ctx.lineTo(cx + r, n.cy - r)
+      }
+      ctx.closePath()
+      ctx.fill()
+    }
+  }
+
   const pocY = y(pocPrice)
-  if (Number.isFinite(pocY)) {
-    ctx.strokeStyle = withAlpha(t.poc, 0.45)
+  if (o.showPocLine && Number.isFinite(pocY)) {
+    ctx.strokeStyle = withAlpha(VRVP_POC_GOLD, 0.45)
     ctx.lineWidth = 1
     ctx.setLineDash([4, 4])
     line(ctx, 0, pocY, plotW, pocY)

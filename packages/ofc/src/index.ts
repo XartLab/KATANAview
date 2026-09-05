@@ -18,7 +18,34 @@ export {
   type ImbalanceSide,
   type LevelImbalance,
 } from './imbalance'
-export { buildVolumeProfile, type VolumeBin, type VolumeProfile } from './volume-profile'
+export {
+  buildVolumeProfile,
+  selectProfileBars,
+  sessionStartOf,
+  clampValueAreaPct,
+  DEFAULT_VALUE_AREA_PCT,
+  VRVP_POC_GOLD,
+  type VolumeBin,
+  type VolumeProfile,
+  type VolumeProfileOptions,
+  type VrvpRange,
+  type VrvpTier,
+  type VrvpType,
+} from './volume-profile'
+export {
+  clampMaPeriod,
+  isClimax,
+  pressureSide,
+  volumeMa,
+  volumeTier,
+  VOLUME_MA_PERIOD_DEFAULT,
+  VOLUME_MA_PERIOD_MAX,
+  VOLUME_MA_PERIOD_MIN,
+  VOLUME_OVERLAY_RATIO,
+  type PressureSide,
+  type VolumeColorMode,
+  type VolumeTier,
+} from './render/volume-overlay'
 export { computeCvd, type CvdPoint } from './cvd'
 export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
 export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
