@@ -24,7 +24,7 @@
  * remains explicit for non-Binance/demo symbols only.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { PanelShell } from '../panel-shell'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import {
@@ -215,15 +215,289 @@ function gpuPalette(colors: HeatmapColors): VgpuHeatmapPalette {
   }
 }
 
-type HeatmapHover = {
-  x: number
-  y: number
-  price: number
-  bid: number
-  ask: number
-  ts: number
+
+type OverlaySnapshot = { buffer: HeatmapRingBuffer; price: number; tick: number } | null
+type OverlayBus = {
+  state: OverlaySnapshot
+  size: { w: number; h: number }
+  /** useSyncExternalStore 的快照：必须是「不变即同一个值」的标量，所以用递增计数而不是对象 */
+  version: number
+  subs: Set<() => void>
 }
 
+function emitOverlayState(bus: OverlayBus, next: OverlaySnapshot | ((prev: OverlaySnapshot) => OverlaySnapshot)): void {
+  bus.state = typeof next === 'function' ? next(bus.state) : next
+  bus.version += 1
+  for (const cb of bus.subs) cb()
+}
+
+function emitOverlaySize(bus: OverlayBus, w: number, h: number): void {
+  if (bus.size.w === w && bus.size.h === h) return
+  bus.size = { w, h }
+  bus.version += 1
+  for (const cb of bus.subs) cb()
+}
+
+/**
+ * DOM 标注层（价格轴 / 时间轴 / 现价线 / 买卖墙 / 十字光标 + tooltip）。
+ *
+ * 独立成叶子组件的理由是频率：数据到达是 2Hz（kd-feed fixture）到约 20Hz（Binance @depth@100ms），
+ * 鼠标移动更是 60–120Hz，而这一层每次重渲染都要重算 60 档价格标签与 4 个时间标签，
+ * 还要对最新一列的全部价位做一次 Map 遍历找买卖墙。放在面板顶层时，这些开销会连同
+ * PanelShell、header 徽章、设置弹层、两块 canvas 元素一起重跑。
+ *
+ * 父组件只保留 wrapRef 与两块 canvas；数据经 OverlayBus 直达本组件，十字光标 state 也只住在这里。
+ */
+function HeatmapOverlay({
+  bus,
+  wrapRef,
+  bufferRef,
+  tickRef,
+  priceRef,
+  cfgRef,
+  colWidth,
+  fallbackPrice,
+}: {
+  bus: OverlayBus
+  wrapRef: React.RefObject<HTMLDivElement | null>
+  bufferRef: React.RefObject<HeatmapRingBuffer | null>
+  tickRef: React.RefObject<number>
+  priceRef: React.RefObject<number>
+  cfgRef: React.RefObject<LhmConfig>
+  colWidth: number
+  fallbackPrice: number
+}) {
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      bus.subs.add(cb)
+      return () => {
+        bus.subs.delete(cb)
+      }
+    },
+    [bus],
+  )
+  const getVersion = useCallback(() => bus.version, [bus])
+  useSyncExternalStore(subscribe, getVersion, getVersion)
+  // 十字光标不走 React state：mousemove 是 60–120Hz，走 state 等于每次移动都重渲染整个标注层
+  // （21 个价格标签 + 4 个时间标签 + 找买卖墙的全档 Map 遍历都要重跑）。实测那样悬停 p99 = 83.4ms，
+  // 远超 33ms 门限。改为常驻这三个节点、用 ref 直接写 style / textContent。
+  const crossLineRef = useRef<HTMLDivElement>(null)
+  const crossPriceRef = useRef<HTMLElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
+  const tipPriceRef = useRef<HTMLElement>(null)
+  const tipVolRef = useRef<HTMLElement>(null)
+  const tipTimeRef = useRef<HTMLTimeElement>(null)
+  const hideCrosshair = useCallback(() => {
+    for (const r of [crossLineRef, crossPriceRef, tipRef]) if (r.current) r.current.hidden = true
+  }, [])
+  const state = bus.state
+  const size = bus.size
+
+  // Crosshair and tooltip are DOM overlay annotations, never canvas pixels.
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const wrap = wrapRef.current
+    const buf = bufferRef.current
+    if (!wrap || !buf || buf.size === 0) return
+    const rect = wrap.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const chartW = rect.width - PRICE_AXIS_W
+    if (x < 0 || y < 0 || x >= chartW || y >= rect.height) {
+      hideCrosshair()
+      return
+    }
+    const tick = tickRef.current
+    const price = priceRef.current
+    const priceHi = Math.round((price + (TICK_COUNT / 2) * tick) / tick) * tick
+    const row = Math.min(TICK_COUNT - 1, Math.max(0, Math.floor(y / (rect.height / TICK_COUNT))))
+    const colWidth = cfgRef.current.colWidth
+    const visibleCols = Math.min(buf.size, Math.floor(chartW / colWidth))
+    const ci = buf.size - visibleCols + Math.min(visibleCols - 1, Math.max(0, Math.floor(x / colWidth)))
+    const col = buf.at(ci)
+    const hoverPrice = priceHi - row * tick
+    const level = col?.levels.get(hoverPrice)
+    const line = crossLineRef.current
+    if (line) {
+      line.hidden = false
+      line.style.top = `${y}px`
+      line.style.width = `${chartW}px`
+    }
+    const label = crossPriceRef.current
+    if (label) {
+      label.hidden = false
+      label.style.top = `${y - 8}px`
+      label.textContent = fmtPrice(hoverPrice)
+    }
+    const tip = tipRef.current
+    if (tip) {
+      tip.hidden = false
+      tip.style.left = `${Math.min(Math.max(4, x + 10), Math.max(4, chartW - 150))}px`
+      tip.style.top = `${Math.min(Math.max(4, y + 10), Math.max(4, rect.height - 54))}px`
+    }
+    if (tipPriceRef.current) tipPriceRef.current.textContent = fmtPrice(hoverPrice)
+    if (tipVolRef.current) {
+      tipVolRef.current.textContent = `Bid ${Math.round(level?.bid ?? 0)} · Ask ${Math.round(level?.ask ?? 0)}`
+    }
+    if (tipTimeRef.current) {
+      tipTimeRef.current.textContent = new Date(col?.ts ?? Date.now()).toLocaleTimeString()
+    }
+  }, [bufferRef, cfgRef, hideCrosshair, priceRef, tickRef, wrapRef])
+
+  const overlayChartW = Math.max(0, size.w - PRICE_AXIS_W)
+  const overlayRowH = size.h / TICK_COUNT
+  const overlayTickSize = state?.tick ?? inferTickFromPrice(fallbackPrice)
+  const overlayPrice = state?.price ?? fallbackPrice
+  const overlayPriceHi = Math.round((overlayPrice + (TICK_COUNT / 2) * overlayTickSize) / overlayTickSize) * overlayTickSize
+  const overlayBuffer = state?.buffer ?? null
+  const overlayVisibleCols = overlayBuffer
+    ? Math.min(overlayBuffer.size, Math.max(1, Math.floor(overlayChartW / colWidth)))
+    : 0
+  const overlayStartIdx = overlayBuffer ? overlayBuffer.size - overlayVisibleCols : 0
+  // 价格轴抽稀（视觉落地 HP3）：旧式 round(8 / rowH) 在 rowH≈6.3px（60 档铺满 379px）时算出 1，
+  // 于是 61 个 13px 高的标签挤在 379px 里互相压字——实测该面板价格轴糊成一团。
+  // 改为「按标签实际占位向上取整」：间距 ≥ axisLabelMinSpacingPx，相邻标签不再重叠。
+  const axisLabelEvery = Math.max(
+    1,
+    Math.ceil(INTERACTION_TOKENS.density.axisLabelMinSpacingPx / Math.max(1, overlayRowH)),
+  )
+  const priceLabels = Array.from({ length: Math.floor(TICK_COUNT / axisLabelEvery) + 1 }, (_, index) => {
+    const row = index * axisLabelEvery
+    return { row, price: overlayPriceHi - row * overlayTickSize }
+  })
+  const timeLabels = overlayBuffer
+    ? Array.from({ length: 4 }, (_, index) => {
+      const ci = Math.min(overlayBuffer.size - 1, overlayStartIdx + Math.floor((overlayVisibleCols - 1) * index / 3))
+      const col = overlayBuffer.at(ci)
+      if (!col) return null
+      const d = new Date(col.ts)
+      return {
+        ci,
+        x: overlayChartW - (overlayBuffer.size - ci) * colWidth,
+        label: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`,
+      }
+    }).filter((label): label is { ci: number; x: number; label: string } => label !== null)
+      // 可见列 ≤ 3 时多个 index 会塌缩到同一列(ci 相同,x/label 相同)→ 只保留首个,避免重复 key + 叠字
+      .filter((label, index, arr) => arr.findIndex((l) => l.ci === label.ci) === index)
+    : []
+  const newestColumn = overlayBuffer?.newest()
+  let bestBidPrice = 0
+  let bestBidQuantity = 0
+  let bestAskPrice = 0
+  let bestAskQuantity = 0
+  newestColumn?.levels.forEach(({ bid, ask }, price) => {
+    if (bid > bestBidQuantity) {
+      bestBidQuantity = bid
+      bestBidPrice = price
+    }
+    if (ask > bestAskQuantity) {
+      bestAskQuantity = ask
+      bestAskPrice = price
+    }
+  })
+  const lastRow = Math.floor((overlayPriceHi - overlayPrice) / overlayTickSize)
+  const lastY = lastRow * overlayRowH + overlayRowH / 2
+  return (
+      <div
+        className="lhm-overlay"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={hideCrosshair}
+        aria-label="流动性热力图标注层"
+      >
+        <div className="lhm-price-axis">
+          {priceLabels.map(({ row, price }) => (
+            <span key={row} style={{ top: row * overlayRowH }}>
+              <i />
+              {fmtPrice(price)}
+            </span>
+          ))}
+          <strong style={{ top: lastY - 8 }}>{fmtPrice(overlayPrice)}</strong>
+        </div>
+        <div className="lhm-time-axis">
+          {timeLabels.map(({ ci, x, label }) => (
+            <span key={ci} style={{ left: x }}>{label}</span>
+          ))}
+        </div>
+        <div className="lhm-last-price-line" style={{ top: lastY, width: overlayChartW }} />
+        {bestBidQuantity > 0 && bestBidPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestBidPrice <= overlayPriceHi && (
+          <span
+            className="lhm-wall-marker lhm-wall-bid"
+            style={{ left: Math.max(4, overlayChartW - colWidth * 2), top: (overlayPriceHi - bestBidPrice) / overlayTickSize * overlayRowH }}
+          >
+            买墙 {Math.round(bestBidQuantity)}
+          </span>
+        )}
+        {bestAskQuantity > 0 && bestAskPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestAskPrice <= overlayPriceHi && (
+          <span
+            className="lhm-wall-marker lhm-wall-ask"
+            style={{ left: Math.max(4, overlayChartW - colWidth * 2), top: (overlayPriceHi - bestAskPrice) / overlayTickSize * overlayRowH }}
+          >
+            卖墙 {Math.round(bestAskQuantity)}
+          </span>
+        )}
+        <div className="lhm-legend" aria-label="流动性密度图例">
+          <span>低</span><i /><span>高</span>
+        </div>
+        {/* 常驻但默认 hidden：内容由 handleMouseMove 直接写，不经 React */}
+        <div ref={crossLineRef} className="lhm-crosshair-line" hidden />
+        <strong ref={crossPriceRef} className="lhm-crosshair-price" hidden />
+        <div ref={tipRef} className="lhm-tooltip" hidden>
+          <b ref={tipPriceRef} />
+          <span ref={tipVolRef} />
+          <time ref={tipTimeRef} />
+        </div>
+      </div>
+  )
+}
+
+type HeatStats = { bidVol: number; askVol: number; cols: number; cap: number }
+type StatsBus = { last: HeatStats; subs: Set<() => void> }
+
+/**
+ * 面板统计的发布总线。列数 / Bid% / Ask% 这三个数字以 2Hz（fixture）到 ~20Hz（Binance @depth@100ms）
+ * 更新；原来它们是面板顶层 state，于是每次数据到达都重渲染整棵面板树 —— 而这棵树里有
+ * 价格轴 60 档标签、时间轴、以及找买卖墙的全档 Map 遍历这些真正贵的东西。
+ * 走总线之后 setState 只发生在 HeaderStats 这一个叶子里。
+ */
+function emitStats(bus: StatsBus, next: HeatStats | ((prev: HeatStats) => HeatStats)): void {
+  bus.last = typeof next === 'function' ? next(bus.last) : next
+  for (const cb of bus.subs) cb()
+}
+
+/** header 里的三个统计 span，自订阅总线；父组件不再因它们重渲染。 */
+function HeaderStats({ bus }: { bus: StatsBus }) {
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      const wrapped = () => cb()
+      bus.subs.add(wrapped)
+      return () => {
+        bus.subs.delete(wrapped)
+      }
+    },
+    [bus],
+  )
+  const getSnapshot = useCallback(() => bus.last, [bus])
+  const s = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  const imbalance = s.bidVol + s.askVol > 0
+    ? Math.round((s.bidVol / (s.bidVol + s.askVol)) * 100)
+    : 50
+  return (
+    <>
+      {/* ring buffer debug stat（issue #14 AC：列数封顶可证）——恒 ≤ 上限 */}
+      <span
+        className="md-typescale-label-small lhm-ring-debug"
+        title="ring buffer：历史列数 / 容量上限（封顶可证，无无界累积）"
+      >
+        列 {s.cols}/{s.cap}
+      </span>
+      <span className="md-typescale-label-small" style={{ color: 'var(--term-up)' }}>
+        Bid {imbalance}%
+      </span>
+      <span className="md-typescale-label-small" style={{ color: 'var(--term-down)' }}>
+        Ask {100 - imbalance}%
+      </span>
+    </>
+  )
+}
 
 /** 只订阅 kd-feed seq 的最小组件：把 2Hz 重渲染限制在这一个 <span> 内（视觉落地 HP2.b）。 */
 function FeedSeqBadge() {
@@ -246,11 +520,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   const wrapRef = useRef<HTMLDivElement>(null)
   const bufferRef = useRef<HeatmapRingBuffer | null>(null)
   const scalerRef = useRef<IntensityScaler | null>(null)
-  const [overlayState, setOverlayState] = useState<{
-    buffer: HeatmapRingBuffer
-    price: number
-    tick: number
-  } | null>(null)
+  const [overlayBus] = useState<OverlayBus>(() => ({ state: null, size: { w: 0, h: 0 }, version: 0, subs: new Set() }))
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
   // 排帧闸（视觉落地 HP4.a）：rAF 常驻，但只有「数据版本 / 尺寸 / 主题 / 配置」四者之一变了才真正重画。
@@ -269,14 +539,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   useEffect(() => {
     cfgRef.current = cfg
   }, [cfg])
-  const [crosshair, setCrosshair] = useState<HeatmapHover | null>(null)
-  const [stats, setStats] = useState({
-    bidVol: 0,
-    askVol: 0,
-    cols: 0,
-    cap: cfg.capacity,
-  })
-  const [overlaySize, setOverlaySize] = useState({ w: 0, h: 0 })
+  // 用 useState 的惰性初始化而不是 useRef：这两个总线要在 render 期作为 prop 传下去，
+  // 而 render 期读 ref.current 是 React 明令禁止的（react-hooks/refs）。
+  const [statsBus] = useState<StatsBus>(() => ({
+    last: { bidVol: 0, askVol: 0, cols: 0, cap: cfg.capacity },
+    subs: new Set(),
+  }))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -325,9 +593,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     }
     return b
   }
-  function publishBuffer(buffer: HeatmapRingBuffer, price: number, tick: number) {
-    setOverlayState({ buffer, price, tick })
-  }
+  const publishBuffer = useCallback(
+    (buffer: HeatmapRingBuffer, price: number, tick: number) => {
+      emitOverlayState(overlayBus, { buffer, price, tick })
+    },
+    [overlayBus],
+  )
 
   function ensureScaler(): IntensityScaler {
     let s = scalerRef.current
@@ -347,11 +618,11 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       gpuFullUploadRef.current = true
       gpuNewestRef.current = null
       queueMicrotask(() => {
-        setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
-        setOverlayState((previous) => previous ? { ...previous, buffer: buf } : { buffer: buf, price: quote.price, tick: tickRef.current })
+        emitStats(statsBus, (s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+        emitOverlayState(overlayBus, (previous) => previous ? { ...previous, buffer: buf } : { buffer: buf, price: quote.price, tick: tickRef.current })
       })
     }
-  }, [cfg.capacity, quote.price])
+  }, [cfg.capacity, quote.price, overlayBus, statsBus])
   // Seed only explicitly synthetic/non-Binance symbols. A recognized Binance
   // symbol stays empty until a real payload arrives, including after failures.
   const seededSymbolRef = useRef<string | null>(null)
@@ -362,7 +633,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     buf.clear()
     if (isBinance) {
       queueMicrotask(() => {
-        setStats((s) => ({ ...s, bidVol: 0, askVol: 0, cols: buf.size, cap: buf.capacity }))
+        emitStats(statsBus, (s) => ({ ...s, bidVol: 0, askVol: 0, cols: buf.size, cap: buf.capacity }))
         publishBuffer(buf, quote.price, tickRef.current)
       })
       return
@@ -375,11 +646,11 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     gpuFullUploadRef.current = true
     gpuNewestRef.current = col
     queueMicrotask(() => {
-      setStats((s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
+      emitStats(statsBus, (s) => ({ ...s, cols: buf.size, cap: buf.capacity }))
       publishBuffer(buf, quote.price, tickRef.current)
     })
 
-  }, [quote.symbol, isBinance, quote.price])
+  }, [quote.symbol, isBinance, quote.price, publishBuffer, statsBus])
   // Live crypto path: Binance L2 pushes its own snapshots — sample into a
   // column whenever a fresh valid snapshot arrives.
   useEffect(() => {
@@ -394,11 +665,11 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
     gpuDataVersionRef.current += 1
     queueMicrotask(() => {
-      setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+      emitStats(statsBus, { bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
       publishBuffer(buf, price, tick)
     })
 
-  }, [isLive, liveL2])
+  }, [isLive, liveL2, publishBuffer, statsBus])
   // Fixture path: subscribe to kd-feed only for non-Binance symbols. A real
   // Binance stream in EMPTY/STALE/ERROR never gets synthetic replacement data.
   useEffect(() => {
@@ -416,14 +687,14 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       col.levels.forEach(({ bid, ask }) => { bidVol += bid; askVol += ask })
       gpuDataVersionRef.current += 1
       queueMicrotask(() => {
-        setStats({ bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
+        emitStats(statsBus, { bidVol: Math.round(bidVol), askVol: Math.round(askVol), cols: buf.size, cap: buf.capacity })
         // 这里原来还有一句 setElapsedTicks((n) => n + 1)：它只在 feedStatus 为 null 时才会被显示，
         // 却每 tick 都递增并触发整块面板重渲染，等于同一个数字有两条 2Hz 驱动。已删，显示由 FeedSeqBadge 自己订阅。
         publishBuffer(buf, f.mid, f.tick)
       })
     })
     return unsub
-  }, [isBinance, quote.symbol])
+  }, [isBinance, quote.symbol, publishBuffer, statsBus])
 
   // Header replay clock tag：seq 只驱动一个 8 字符的徽章，交给 FeedSeqBadge 自己订阅，
   // 不再把整个 FeedStatus 对象塞进本组件 state（否则 kd-feed 2Hz → 整块面板重渲染）。
@@ -611,14 +882,14 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       const prev = sizeRef.current
       if (prev.w !== w || prev.h !== h || prev.dpr !== dpr) sizeVersionRef.current += 1
       sizeRef.current = { w, h, dpr }
-      setOverlaySize((previous) => previous.w === w && previous.h === h ? previous : { w, h })
+      emitOverlaySize(overlayBus, w, h)
     }
 
     sync()
     const ro = new ResizeObserver(sync)
     ro.observe(wrap)
     return () => ro.disconnect()
-  }, [])
+  }, [overlayBus])
 
   useEffect(() => {
     // 主题切换：readColors 结果与已画像素同时作废（否则排帧闸会把换肤吞掉）
@@ -637,95 +908,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     animFrameRef.current = requestAnimationFrame(() => renderRef.current())
     return () => cancelAnimationFrame(animFrameRef.current)
   }, [render])
-  // Crosshair and tooltip are DOM overlay annotations, never canvas pixels.
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const wrap = wrapRef.current
-    const buf = bufferRef.current
-    if (!wrap || !buf || buf.size === 0) return
-    const rect = wrap.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    const chartW = rect.width - PRICE_AXIS_W
-    if (x < 0 || y < 0 || x >= chartW || y >= rect.height) {
-      setCrosshair(null)
-      return
-    }
-    const tick = tickRef.current
-    const price = priceRef.current
-    const priceHi = Math.round((price + (TICK_COUNT / 2) * tick) / tick) * tick
-    const row = Math.min(TICK_COUNT - 1, Math.max(0, Math.floor(y / (rect.height / TICK_COUNT))))
-    const colWidth = cfgRef.current.colWidth
-    const visibleCols = Math.min(buf.size, Math.floor(chartW / colWidth))
-    const ci = buf.size - visibleCols + Math.min(visibleCols - 1, Math.max(0, Math.floor(x / colWidth)))
-    const col = buf.at(ci)
-    const hoverPrice = priceHi - row * tick
-    const level = col?.levels.get(hoverPrice)
-    setCrosshair({
-      x,
-      y,
-      price: hoverPrice,
-      bid: level?.bid ?? 0,
-      ask: level?.ask ?? 0,
-      ts: col?.ts ?? Date.now(),
-    })
-  }, [])
 
-  const imbalance = stats.bidVol + stats.askVol > 0
-    ? Math.round((stats.bidVol / (stats.bidVol + stats.askVol)) * 100)
-    : 50
-  const overlayChartW = Math.max(0, overlaySize.w - PRICE_AXIS_W)
-  const overlayRowH = overlaySize.h / TICK_COUNT
-  const overlayTickSize = overlayState?.tick ?? inferTickFromPrice(quote.price)
-  const overlayPrice = overlayState?.price ?? quote.price
-  const overlayPriceHi = Math.round((overlayPrice + (TICK_COUNT / 2) * overlayTickSize) / overlayTickSize) * overlayTickSize
-  const overlayBuffer = overlayState?.buffer ?? null
-  const overlayVisibleCols = overlayBuffer
-    ? Math.min(overlayBuffer.size, Math.max(1, Math.floor(overlayChartW / cfg.colWidth)))
-    : 0
-  const overlayStartIdx = overlayBuffer ? overlayBuffer.size - overlayVisibleCols : 0
-  // 价格轴抽稀（视觉落地 HP3）：旧式 round(8 / rowH) 在 rowH≈6.3px（60 档铺满 379px）时算出 1，
-  // 于是 61 个 13px 高的标签挤在 379px 里互相压字——实测该面板价格轴糊成一团。
-  // 改为「按标签实际占位向上取整」：间距 ≥ axisLabelMinSpacingPx，相邻标签不再重叠。
-  const axisLabelEvery = Math.max(
-    1,
-    Math.ceil(INTERACTION_TOKENS.density.axisLabelMinSpacingPx / Math.max(1, overlayRowH)),
-  )
-  const priceLabels = Array.from({ length: Math.floor(TICK_COUNT / axisLabelEvery) + 1 }, (_, index) => {
-    const row = index * axisLabelEvery
-    return { row, price: overlayPriceHi - row * overlayTickSize }
-  })
-  const timeLabels = overlayBuffer
-    ? Array.from({ length: 4 }, (_, index) => {
-      const ci = Math.min(overlayBuffer.size - 1, overlayStartIdx + Math.floor((overlayVisibleCols - 1) * index / 3))
-      const col = overlayBuffer.at(ci)
-      if (!col) return null
-      const d = new Date(col.ts)
-      return {
-        ci,
-        x: overlayChartW - (overlayBuffer.size - ci) * cfg.colWidth,
-        label: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`,
-      }
-    }).filter((label): label is { ci: number; x: number; label: string } => label !== null)
-      // 可见列 ≤ 3 时多个 index 会塌缩到同一列(ci 相同,x/label 相同)→ 只保留首个,避免重复 key + 叠字
-      .filter((label, index, arr) => arr.findIndex((l) => l.ci === label.ci) === index)
-    : []
-  const newestColumn = overlayBuffer?.newest()
-  let bestBidPrice = 0
-  let bestBidQuantity = 0
-  let bestAskPrice = 0
-  let bestAskQuantity = 0
-  newestColumn?.levels.forEach(({ bid, ask }, price) => {
-    if (bid > bestBidQuantity) {
-      bestBidQuantity = bid
-      bestBidPrice = price
-    }
-    if (ask > bestAskQuantity) {
-      bestAskQuantity = ask
-      bestAskPrice = price
-    }
-  })
-  const lastRow = Math.floor((overlayPriceHi - overlayPrice) / overlayTickSize)
-  const lastY = lastRow * overlayRowH + overlayRowH / 2
 
   return (
     <PanelShell
@@ -761,19 +944,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
                 </span>
               </>
             )}
-          {/* ring buffer debug stat（issue #14 AC：列数封顶可证）——恒 ≤ 上限 */}
-          <span
-            className="md-typescale-label-small lhm-ring-debug"
-            title="ring buffer：历史列数 / 容量上限（封顶可证，无无界累积）"
-          >
-            列 {stats.cols}/{stats.cap}
-          </span>
-          <span className="md-typescale-label-small" style={{ color: 'var(--term-up)' }}>
-            Bid {imbalance}%
-          </span>
-          <span className="md-typescale-label-small" style={{ color: 'var(--term-down)' }}>
-            Ask {100 - imbalance}%
-          </span>
+          <HeaderStats bus={statsBus} />
           <button
             ref={settingsBtnRef}
             type="button"
@@ -821,63 +992,17 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
             className="lhm-canvas"
             aria-label="流动性热力图 2D 画布（GPU fallback）"
           />
-          <div
-            className="lhm-overlay"
-            onMouseMove={handleMouseMove}
-            onMouseLeave={() => setCrosshair(null)}
-            aria-label="流动性热力图标注层"
-          >
-            <div className="lhm-price-axis">
-              {priceLabels.map(({ row, price }) => (
-                <span key={row} style={{ top: row * overlayRowH }}>
-                  <i />
-                  {fmtPrice(price)}
-                </span>
-              ))}
-              <strong style={{ top: lastY - 8 }}>{fmtPrice(overlayPrice)}</strong>
-            </div>
-            <div className="lhm-time-axis">
-              {timeLabels.map(({ ci, x, label }) => (
-                <span key={ci} style={{ left: x }}>{label}</span>
-              ))}
-            </div>
-            <div className="lhm-last-price-line" style={{ top: lastY, width: overlayChartW }} />
-            {bestBidQuantity > 0 && bestBidPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestBidPrice <= overlayPriceHi && (
-              <span
-                className="lhm-wall-marker lhm-wall-bid"
-                style={{ left: Math.max(4, overlayChartW - cfg.colWidth * 2), top: (overlayPriceHi - bestBidPrice) / overlayTickSize * overlayRowH }}
-              >
-                买墙 {Math.round(bestBidQuantity)}
-              </span>
-            )}
-            {bestAskQuantity > 0 && bestAskPrice >= overlayPriceHi - TICK_COUNT * overlayTickSize && bestAskPrice <= overlayPriceHi && (
-              <span
-                className="lhm-wall-marker lhm-wall-ask"
-                style={{ left: Math.max(4, overlayChartW - cfg.colWidth * 2), top: (overlayPriceHi - bestAskPrice) / overlayTickSize * overlayRowH }}
-              >
-                卖墙 {Math.round(bestAskQuantity)}
-              </span>
-            )}
-            <div className="lhm-legend" aria-label="流动性密度图例">
-              <span>低</span><i /><span>高</span>
-            </div>
-            {crosshair && (
-              <>
-                <div className="lhm-crosshair-line" style={{ top: crosshair.y, width: overlayChartW }} />
-                <strong className="lhm-crosshair-price" style={{ top: crosshair.y - 8 }}>
-                  {fmtPrice(crosshair.price)}
-                </strong>
-                <div
-                  className="lhm-tooltip"
-                  style={{ left: Math.min(Math.max(4, crosshair.x + 10), Math.max(4, overlayChartW - 150)), top: Math.min(Math.max(4, crosshair.y + 10), Math.max(4, overlaySize.h - 54)) }}
-                >
-                  <b>{fmtPrice(crosshair.price)}</b>
-                  <span>Bid {Math.round(crosshair.bid)} · Ask {Math.round(crosshair.ask)}</span>
-                  <time>{new Date(crosshair.ts).toLocaleTimeString()}</time>
-                </div>
-              </>
-            )}
-          </div>
+
+          <HeatmapOverlay
+            bus={overlayBus}
+            wrapRef={wrapRef}
+            bufferRef={bufferRef}
+            tickRef={tickRef}
+            priceRef={priceRef}
+            cfgRef={cfgRef}
+            colWidth={cfg.colWidth}
+            fallbackPrice={quote.price}
+          />
         </div>
       </div>
     </PanelShell>
