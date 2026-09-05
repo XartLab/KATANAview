@@ -7,7 +7,19 @@ import type { BigPrint, ClusterKind, ClusterScaling, DepthUpdate, EngineTheme, F
 import { groupFootprintLevels, type FootprintView } from './aggregate'
 import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from './imbalance'
 import { buildVolumeProfile, type VolumeProfile } from './volume-profile'
-import { computeCvd, type CvdPoint } from './cvd'
+import {
+  computeCvd,
+  computeCvdCandles,
+  cvdDivergenceClasses,
+  detectCvdDivergences,
+  type CvdCandle,
+  type CvdDivergence,
+  type CvdDivergenceFilter,
+  type CvdPoint,
+  type CvdResetMode,
+  type CvdSource,
+  type CvdStyle,
+} from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
 import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
@@ -158,6 +170,15 @@ export type EngineOptions = {
   showSignals: boolean
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
   cvdReliableMin: number
+  /** CVD 指标（cvd-indicator.md v2 / CERE-339），默认 OFC_DEFAULT_OPTIONS.cvd*：画法 / 源 / 累计重置 / 直方图 / 背离 / reliable 段 */
+  cvdStyle: CvdStyle
+  cvdSource: CvdSource
+  cvdReset: CvdResetMode
+  cvdShowDeltaHistogram: boolean
+  cvdShowDivergence: boolean
+  cvdDivergenceKinds: CvdDivergenceFilter
+  cvdDivergenceLookback: number
+  cvdReliableSegments: boolean
   /** 信号阈值覆盖（signal-markers.md §2 默认阈值） */
   signalOptions: Partial<SignalOptions>
 }
@@ -303,7 +324,18 @@ export class OrderflowChartEngine {
   private showSignals: boolean
   private signalOptions: Partial<SignalOptions>
   private cvdReliableMin: number
+  // CVD 指标（cvd-indicator.md v2 / CERE-339）：画法 / 源 / 累计重置 / 直方图 / 背离 / reliable 段（实例可覆盖）
+  private cvdStyle: CvdStyle
+  private cvdSource: CvdSource
+  private cvdReset: CvdResetMode
+  private cvdShowDeltaHistogram: boolean
+  private cvdShowDivergence: boolean
+  private cvdDivergenceKinds: CvdDivergenceFilter
+  private cvdDivergenceLookback: number
+  private cvdReliableSegments: boolean
   private cvdCache: { bars: FootprintBar[]; key: string; data: CvdPoint[] } | null = null
+  private cvdCandlesCache: { bars: FootprintBar[]; key: string; data: CvdCandle[] } | null = null
+  private cvdDivCache: { bars: FootprintBar[]; key: string; data: CvdDivergence[] } | null = null
   private signalCache: { bars: FootprintBar[]; key: string; data: { dots: ImbalanceDot[]; signals: Signal[] } } | null = null
   /** 点击信号面板后把十字光标钉在该 bar（指针再移动即解除） */
   private hoverLock: { barIdx: number; price: number } | null = null
@@ -407,6 +439,14 @@ export class OrderflowChartEngine {
     this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, volume: this.opts.volumePaneHeight }
     this.showSignals = this.opts.showSignals
     this.cvdReliableMin = this.opts.cvdReliableMin
+    this.cvdStyle = this.opts.cvdStyle
+    this.cvdSource = this.opts.cvdSource
+    this.cvdReset = this.opts.cvdReset
+    this.cvdShowDeltaHistogram = this.opts.cvdShowDeltaHistogram
+    this.cvdShowDivergence = this.opts.cvdShowDivergence
+    this.cvdDivergenceKinds = this.opts.cvdDivergenceKinds
+    this.cvdDivergenceLookback = this.opts.cvdDivergenceLookback
+    this.cvdReliableSegments = this.opts.cvdReliableSegments
     this.signalOptions = {
       absVolumeRatio: this.opts.absVolumeRatio,
       absBodyRatio: this.opts.absBodyRatio,
@@ -545,6 +585,8 @@ export class OrderflowChartEngine {
     this.groupingCache.clear()
     this.npocCache = null
     this.cvdCache = null
+    this.cvdCandlesCache = null
+    this.cvdDivCache = null
     this.signalCache = null
     // 平移/缩放不重分桶：profile 只在数据变更时重建
     this.vp = this.showVolumeProfile ? buildVolumeProfile(bars, this.tick) : null
@@ -769,6 +811,16 @@ export class OrderflowChartEngine {
     if (typeof opts.showVolumePane === 'boolean') this.showVolumePane = opts.showVolumePane
     if (typeof opts.showSignals === 'boolean') this.showSignals = opts.showSignals
     if (typeof opts.cvdReliableMin === 'number') this.cvdReliableMin = Math.max(1, Math.round(opts.cvdReliableMin))
+    if (opts.cvdStyle === 'line' || opts.cvdStyle === 'candles' || opts.cvdStyle === 'bars') this.cvdStyle = opts.cvdStyle
+    if (opts.cvdSource === 'futures' || opts.cvdSource === 'spot' || opts.cvdSource === 'both') this.cvdSource = opts.cvdSource
+    if (opts.cvdReset === 'never' || opts.cvdReset === 'session' || opts.cvdReset === 'daily') this.cvdReset = opts.cvdReset
+    if (typeof opts.cvdShowDeltaHistogram === 'boolean') this.cvdShowDeltaHistogram = opts.cvdShowDeltaHistogram
+    if (typeof opts.cvdShowDivergence === 'boolean') this.cvdShowDivergence = opts.cvdShowDivergence
+    if (opts.cvdDivergenceKinds === 'regular' || opts.cvdDivergenceKinds === 'hidden' || opts.cvdDivergenceKinds === 'both') {
+      this.cvdDivergenceKinds = opts.cvdDivergenceKinds
+    }
+    if (typeof opts.cvdDivergenceLookback === 'number') this.cvdDivergenceLookback = Math.max(2, Math.round(opts.cvdDivergenceLookback))
+    if (typeof opts.cvdReliableSegments === 'boolean') this.cvdReliableSegments = opts.cvdReliableSegments
     if (opts.signalOptions && typeof opts.signalOptions === 'object') {
       this.signalOptions = { ...this.signalOptions, ...opts.signalOptions }
     }
@@ -1252,12 +1304,32 @@ export class OrderflowChartEngine {
     return layoutPanes(w, h, this.opts.axisWidth, this.opts.axisHeight, enabled)
   }
 
-  /** 当前 bars 的 CVD 序列（PRD cvd-indicator.md），按 bars 身份 + reliableMin 缓存 */
+  /** 当前 bars 的 CVD 序列（PRD cvd-indicator.md），按 bars 身份 + reliableMin + 累计重置模式缓存 */
   private cvdSeries(): CvdPoint[] {
-    const key = `${this.cvdReliableMin}`
+    const key = `${this.cvdReliableMin}|${this.cvdReset}`
     if (this.cvdCache && this.cvdCache.bars === this.bars && this.cvdCache.key === key) return this.cvdCache.data
-    const data = computeCvd(this.bars, this.cvdReliableMin)
+    const data = computeCvd(this.bars, { reliableMin: this.cvdReliableMin, reset: this.cvdReset })
     this.cvdCache = { bars: this.bars, key, data }
+    return data
+  }
+
+  /** candles 画法所需的累计 delta OHLC（ATAS delta candles），只在 cvdStyle=candles 时计算；同 cvdSeries 缓存规则 */
+  private cvdCandlesSeries(): CvdCandle[] | null {
+    if (this.cvdStyle !== 'candles') return null
+    const key = `${this.cvdReset}`
+    if (this.cvdCandlesCache && this.cvdCandlesCache.bars === this.bars && this.cvdCandlesCache.key === key) return this.cvdCandlesCache.data
+    const data = computeCvdCandles(this.bars, { reset: this.cvdReset })
+    this.cvdCandlesCache = { bars: this.bars, key, data }
+    return data
+  }
+
+  /** 四种 CVD 背离（cvd-indicator.md §2），只在 cvdShowDivergence 时计算；按 bars 身份 + 大类 + lookback + CVD 键缓存 */
+  private cvdDivergencesOf(cvd: CvdPoint[]): CvdDivergence[] {
+    if (!this.cvdShowDivergence) return []
+    const key = `${this.cvdDivergenceKinds}|${this.cvdDivergenceLookback}|${this.cvdReliableMin}|${this.cvdReset}`
+    if (this.cvdDivCache && this.cvdDivCache.bars === this.bars && this.cvdDivCache.key === key) return this.cvdDivCache.data
+    const data = detectCvdDivergences(this.bars, cvd, { lookback: this.cvdDivergenceLookback, kinds: cvdDivergenceClasses(this.cvdDivergenceKinds) })
+    this.cvdDivCache = { bars: this.bars, key, data }
     return data
   }
 
@@ -1419,7 +1491,30 @@ export class OrderflowChartEngine {
     /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
     drawPriceAxis(ctx, v, L.axisW, h, L.axisTop)
     /* 6.2) 子面板（RENDERING-SPEC §5）——与主图同一 xAt，天然同步 */
-    const paneP: PaneParams = { t, vis, startIdx, plotW, axisW: L.axisW, w, barW: this.barW, xAt, hoverIdx, cvd, signals: visSignals, yMain: y, dragDivider: this.dragDivider }
+    const paneP: PaneParams = {
+      t,
+      vis,
+      startIdx,
+      plotW,
+      axisW: L.axisW,
+      w,
+      barW: this.barW,
+      xAt,
+      hoverIdx,
+      cvd,
+      signals: visSignals,
+      yMain: y,
+      dragDivider: this.dragDivider,
+      // CVD 指标（CERE-339）：宿主暂无 spot 流 → cvdSpot 恒 null，spot / both 在面板内降级为 futures 并在标签注明
+      cvdStyle: this.cvdStyle,
+      cvdSource: this.cvdSource,
+      cvdSpot: null,
+      cvdCandles: this.cvdCandlesSeries(),
+      cvdShowDeltaHistogram: this.cvdShowDeltaHistogram,
+      cvdShowDivergence: this.cvdShowDivergence,
+      cvdDivergences: this.cvdDivergencesOf(cvd),
+      cvdReliableSegments: this.cvdReliableSegments,
+    }
     for (const pane of L.panes) renderPane(ctx, pane, paneP)
     /* 6.4) 底部时间轴 */
     drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
@@ -1592,7 +1687,7 @@ export class OrderflowChartEngine {
       }
       tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(8, hy - 54), lines, t)
     } else if (pane && b) {
-      const lines = paneTooltipLines(pane, b, startIdx + idx, cvd)
+      const lines = paneTooltipLines(pane, b, startIdx + idx, cvd, { cvdSource: this.cvdSource, cvdSpot: null, cvdReliableSegments: this.cvdReliableSegments })
       if (lines.length) tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(pane.top + 4, Math.min(hy - 10, pane.top + pane.height - 14 * lines.length - 12)), lines, t)
     }
   }

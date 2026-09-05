@@ -36,6 +36,7 @@ export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { s
   reversed: { sell: '#0FBF9F', buy: '#F23645', neutral: '#8A93A6' },
 } as const
 import type { ImbalanceMethod } from './imbalance'
+import type { CvdDivergenceFilter, CvdResetMode, CvdSource, CvdStyle } from './cvd'
 import type { HeatmapColorScheme } from './render/heat-lut'
 
 export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat-lut'
@@ -172,6 +173,19 @@ export type OfcOptions = {
   showSignals: boolean
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
   cvdReliableMin: number
+  /** CVD 指标（cvd-indicator.md v2 / ATAS Cumulative Delta，CERE-339）：
+   *  曲线画法 line / candles / bars；数据源 futures / spot / both（宿主无 spot 流时降级为 futures，标签注明）；
+   *  累计重置 never / session / daily；底部 delta 直方图（默认开）；背离线（默认关）及其大类；
+   *  reliable 段（Flowsurface 附加，默认关——关时整条实线） */
+  cvdStyle: CvdStyle
+  cvdSource: CvdSource
+  cvdReset: CvdResetMode
+  cvdShowDeltaHistogram: boolean
+  cvdShowDivergence: boolean
+  cvdDivergenceKinds: CvdDivergenceFilter
+  /** 背离两个摆动点的最大 bar 间距（默认 20） */
+  cvdDivergenceLookback: number
+  cvdReliableSegments: boolean
   /** 信号阈值（signal-markers.md §2 默认值） */
   absVolumeRatio: number
   absBodyRatio: number
@@ -255,6 +269,14 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   volumePaneHeight: 80,
   showSignals: false,
   cvdReliableMin: 2,
+  cvdStyle: 'line',
+  cvdSource: 'futures',
+  cvdReset: 'never',
+  cvdShowDeltaHistogram: true,
+  cvdShowDivergence: false,
+  cvdDivergenceKinds: 'regular',
+  cvdDivergenceLookback: 20,
+  cvdReliableSegments: false,
   absVolumeRatio: 2.0,
   absBodyRatio: 0.3,
   divLookback: 20,
