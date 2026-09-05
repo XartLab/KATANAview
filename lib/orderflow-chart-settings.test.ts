@@ -5,6 +5,9 @@ import {
   CLUSTER_KINDS,
   clusterScalingOption,
   defaultOrderflowChartSettings,
+  HEAT_SCHEME_LABELS,
+  HEATMAP_VISIBILITY_DEFAULT,
+  heatmapVisibilityToAlphaMax,
   HYBRID_SCALING_WEIGHT,
   LARGE_TRADE_SCALE_RANGE,
   ORDERFLOW_CHART_FIELD_SPECS,
@@ -25,7 +28,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -221,6 +224,56 @@ describe('Large Trades 设置（PRD large-trades.md / CERE-346）', () => {
   })
 })
 
+describe('订单簿热图设置（CERE-334 / PRD orderbook-heatmap.md §3）', () => {
+  it('defaults: viridis / visibility mirrors OFC_DEFAULT_OPTIONS.heatmapAlphaMax / labels on / big-order labels off', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.heatmapColorScheme).toBe('viridis')
+    expect(s.heatmapVisibility).toBe(HEATMAP_VISIBILITY_DEFAULT)
+    expect(HEATMAP_VISIBILITY_DEFAULT).toBe(Math.round(OFC_DEFAULT_OPTIONS.heatmapAlphaMax * 100))
+    expect(s.heatmapLabels).toBe(true)
+    expect(s.bigOrderLabelMinNotional).toBe(0)
+  })
+
+  it('heatmapColorScheme: all 12 engine keys accepted, Charting Library aliases normalized, unknown → default', () => {
+    for (const scheme of HEAT_SCHEMES) expect(readOrderflowChartSettings({ heatmapColorScheme: scheme }).heatmapColorScheme).toBe(scheme)
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 'red-green' }).heatmapColorScheme).toBe('rg')
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 'blue-yellow' }).heatmapColorScheme).toBe('by')
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 'rainbow' }).heatmapColorScheme).toBe('viridis')
+    expect(readOrderflowChartSettings({ heatmapColorScheme: 7 }).heatmapColorScheme).toBe('viridis')
+  })
+
+  it('heatmapVisibility: clamps to 0..100 and rounds; non-finite → default; 0 maps to alphaMax 0 (layer off)', () => {
+    expect(readOrderflowChartSettings({ heatmapVisibility: 0 }).heatmapVisibility).toBe(0)
+    expect(readOrderflowChartSettings({ heatmapVisibility: 100 }).heatmapVisibility).toBe(100)
+    expect(readOrderflowChartSettings({ heatmapVisibility: 140 }).heatmapVisibility).toBe(100)
+    expect(readOrderflowChartSettings({ heatmapVisibility: -5 }).heatmapVisibility).toBe(0)
+    expect(readOrderflowChartSettings({ heatmapVisibility: 33.6 }).heatmapVisibility).toBe(34)
+    expect(readOrderflowChartSettings({ heatmapVisibility: NaN }).heatmapVisibility).toBe(HEATMAP_VISIBILITY_DEFAULT)
+    expect(readOrderflowChartSettings({ heatmapVisibility: '50' }).heatmapVisibility).toBe(HEATMAP_VISIBILITY_DEFAULT)
+    expect(heatmapVisibilityToAlphaMax(0)).toBe(0)
+    expect(heatmapVisibilityToAlphaMax(78)).toBeCloseTo(0.78, 9)
+    expect(heatmapVisibilityToAlphaMax(100)).toBe(1)
+    expect(heatmapVisibilityToAlphaMax(250)).toBe(1)
+    expect(heatmapVisibilityToAlphaMax(NaN)).toBeCloseTo(HEATMAP_VISIBILITY_DEFAULT / 100, 9)
+  })
+
+  it('heatmapLabels: only booleans; bigOrderLabelMinNotional: finite ≥ 0 else default', () => {
+    expect(readOrderflowChartSettings({ heatmapLabels: false }).heatmapLabels).toBe(false)
+    expect(readOrderflowChartSettings({ heatmapLabels: 'yes' }).heatmapLabels).toBe(true)
+    expect(readOrderflowChartSettings({ bigOrderLabelMinNotional: 250_000 }).bigOrderLabelMinNotional).toBe(250_000)
+    expect(readOrderflowChartSettings({ bigOrderLabelMinNotional: -1 }).bigOrderLabelMinNotional).toBe(0)
+    expect(readOrderflowChartSettings({ bigOrderLabelMinNotional: Infinity }).bigOrderLabelMinNotional).toBe(0)
+  })
+
+  it('scheme select options cover exactly the engine key set with a label each', () => {
+    const field = ORDERFLOW_CHART_FIELD_SPECS.find((f) => f.key === 'heatmapColorScheme')!
+    expect(field.kind).toBe('select')
+    expect(field.default).toBe('viridis')
+    expect(field.options!.map((o) => o.value)).toEqual([...HEAT_SCHEMES])
+    for (const o of field.options!) expect(o.label).toBe(HEAT_SCHEME_LABELS[o.value as keyof typeof HEAT_SCHEME_LABELS])
+  })
+})
+
 describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract)', () => {
   it('declares the Large Trades group plus the PRD footprint / heatmap / pane / signal fields', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
@@ -237,6 +290,10 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'showNakedPoc',
       'footprintTickSize',
       'showHeatmap',
+      'heatmapVisibility',
+      'heatmapColorScheme',
+      'heatmapLabels',
+      'bigOrderLabelMinNotional',
       'showDeltaPane',
       'showCvdPane',
       'showVolumePane',

@@ -16,7 +16,20 @@
 // Bubble scale（%）、Min/Max notional 窗口（USD，0 = 自动分位）、气泡内标签、whale 阈值。历史键
 // largeTradeMinNotional 实为"手数"入池阈值（对应 engine bubbleMinSize，同时充当渲染期 minLots），名字沿用不改。
 
-import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, LargeTradeShape, LargeTradeStyle, VolumeColoring, VolumeUnit } from '@katana/ofc'
+import {
+  HEAT_SCHEMES,
+  OFC_DEFAULT_OPTIONS,
+  normalizeHeatScheme,
+  type CellShape,
+  type ClusterKind,
+  type FootprintColors,
+  type FootprintFontSize,
+  type HeatmapColorScheme,
+  type LargeTradeShape,
+  type LargeTradeStyle,
+  type VolumeColoring,
+  type VolumeUnit,
+} from '@katana/ofc'
 import { INTERACTION_TOKENS } from './interactionTokens'
 import type { FieldSpec } from './panel-spec'
 
@@ -38,6 +51,31 @@ const LARGE_TRADE_STYLES: readonly LargeTradeStyle[] = ['flat', '3d'] as const
 const LARGE_TRADE_SHAPES: readonly LargeTradeShape[] = ['circle', 'square', 'triangle'] as const
 /** Bubble scale 百分比区间（TapeDelta 滑杆 50–200%，默认 100） */
 export const LARGE_TRADE_SCALE_RANGE = { min: 50, max: 200, default: 100 } as const
+
+/** 顶栏 Heatmap 可见度滑杆 0–100%（CERE-334）：出厂值镜像引擎 heatmapAlphaMax（0.78 → 78），0 = 整层关 */
+export const HEATMAP_VISIBILITY_DEFAULT = Math.round(OFC_DEFAULT_OPTIONS.heatmapAlphaMax * 100)
+
+/** 可见度百分比 → 引擎 heatmapAlphaMax（0 = 不渲染热图层） */
+export function heatmapVisibilityToAlphaMax(visibility: number): number {
+  const v = Number.isFinite(visibility) ? Math.min(100, Math.max(0, visibility)) : HEATMAP_VISIBILITY_DEFAULT
+  return v / 100
+}
+
+/** 色系下拉文案（PRD orderbook-heatmap.md §1：八套色带 + Charting Library 双色/单色） */
+export const HEAT_SCHEME_LABELS: Record<HeatmapColorScheme, string> = {
+  viridis: 'Viridis（默认）',
+  thermal: 'Thermal',
+  ocean: 'Ocean',
+  plasma: 'Plasma',
+  inferno: 'Inferno',
+  cyanFire: 'Cyan Fire',
+  greenGlow: 'Green Glow',
+  magma: 'Magma',
+  rg: 'Red / Green（Charting Library：bid 涨色 / ask 跌色）',
+  by: 'Blue / Yellow（Charting Library）',
+  br: 'Blue / Red',
+  mono: 'Mono（单色密度）',
+}
 
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
@@ -75,8 +113,16 @@ export type OrderflowChartSettings = {
   /** Footprint Tick（PRD v2 §12 / CERE-328）：0 = 自动（交易所 tick × 行高自动合并倍数）；>0 = 手动价格步长，
    *  宿主按 resolveFootprintTick 折算成引擎的 (baseTick, grouping) */
   footprintTickSize: number
-  /** 订单簿热图（TapeDelta 顶栏 Heatmap 可见度；S4 换滑杆） */
+  /** 订单簿热图开关（保留）；顶栏可见度滑杆另走 heatmapVisibility */
   showHeatmap: boolean
+  /** 顶栏 Heatmap 可见度 0–100%（→ 引擎 heatmapAlphaMax；0 = 关） */
+  heatmapVisibility: number
+  /** 热图色系：八套色带（viridis 默认）+ rg/by/br/mono 兼容值 */
+  heatmapColorScheme: HeatmapColorScheme
+  /** 格子够大时直接标量（PRD §1） */
+  heatmapLabels: boolean
+  /** ATAS DOM Levels 风格大单标数阈值（名义价值 = 量 × 价；0 = 关） */
+  bigOrderLabelMinNotional: number
   /** 子面板开关（RENDERING-SPEC §5）：Delta 直方图 / CVD / Volume */
   showDeltaPane: boolean
   showCvdPane: boolean
@@ -110,6 +156,11 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     showNakedPoc: false,
     footprintTickSize: 0,
     showHeatmap: true,
+    // 热图（PRD orderbook-heatmap.md §3）：Viridis 默认、可见度镜像引擎 alphaMax、标量默认开、大单标数默认关（Wall Signals 默认关）
+    heatmapVisibility: HEATMAP_VISIBILITY_DEFAULT,
+    heatmapColorScheme: 'viridis',
+    heatmapLabels: true,
+    bigOrderLabelMinNotional: 0,
     // 子面板 / 信号：TapeDelta 默认关（PRD v2 §8）；S3 再接
     showDeltaPane: false,
     showCvdPane: false,
@@ -171,6 +222,16 @@ export function readOrderflowChartSettings(
         ? c.footprintTickSize
         : base.footprintTickSize,
     showHeatmap: typeof c.showHeatmap === 'boolean' ? c.showHeatmap : base.showHeatmap,
+    heatmapVisibility:
+      typeof c.heatmapVisibility === 'number' && Number.isFinite(c.heatmapVisibility)
+        ? Math.round(Math.min(100, Math.max(0, c.heatmapVisibility)))
+        : base.heatmapVisibility,
+    heatmapColorScheme: normalizeHeatScheme(c.heatmapColorScheme) ?? base.heatmapColorScheme,
+    heatmapLabels: typeof c.heatmapLabels === 'boolean' ? c.heatmapLabels : base.heatmapLabels,
+    bigOrderLabelMinNotional:
+      typeof c.bigOrderLabelMinNotional === 'number' && Number.isFinite(c.bigOrderLabelMinNotional) && c.bigOrderLabelMinNotional >= 0
+        ? c.bigOrderLabelMinNotional
+        : base.bigOrderLabelMinNotional,
     showDeltaPane: typeof c.showDeltaPane === 'boolean' ? c.showDeltaPane : base.showDeltaPane,
     showCvdPane: typeof c.showCvdPane === 'boolean' ? c.showCvdPane : base.showCvdPane,
     showVolumePane: typeof c.showVolumePane === 'boolean' ? c.showVolumePane : base.showVolumePane,
@@ -278,6 +339,16 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     default: 0,
   },
   { key: 'showHeatmap', label: 'Orderbook Heatmap（背景）', kind: 'boolean', default: true },
+  { key: 'heatmapVisibility', label: 'Heatmap 可见度 %（0 = 关；顶栏滑杆同值）', kind: 'number', default: HEATMAP_VISIBILITY_DEFAULT },
+  {
+    key: 'heatmapColorScheme',
+    label: 'Heatmap Color Scheme',
+    kind: 'select',
+    default: 'viridis',
+    options: HEAT_SCHEMES.map((s) => ({ value: s, label: HEAT_SCHEME_LABELS[s] })),
+  },
+  { key: 'heatmapLabels', label: 'Heatmap 格子标量（格宽 ≥ 28px 且行高 ≥ 12px）', kind: 'boolean', default: true },
+  { key: 'bigOrderLabelMinNotional', label: '大单标数阈值（名义价值，0 = 关；ATAS DOM Levels）', kind: 'number', default: 0 },
   { key: 'showDeltaPane', label: 'Delta strip（S3 接入前为旧版面板）', kind: 'boolean', default: false },
   { key: 'showCvdPane', label: 'CVD 子面板（S4 接入前为旧版面板）', kind: 'boolean', default: false },
   { key: 'showVolumePane', label: 'Volume 子面板', kind: 'boolean', default: false },
