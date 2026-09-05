@@ -7,52 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrderflowChartEngine } from './engine'
 import { FOOTPRINT_PALETTES } from './options'
+import { makeRecorder, type RecordedCall } from './testing/record-harness'
 import type { FootprintBar } from './types'
 
-type Call = {
-  fn: string
-  args: unknown[]
-  fillStyle?: string
-  strokeStyle?: string
-  textAlign?: string
-  font?: string
-  lineWidth?: number
-}
-
-function makeRecorder() {
-  const calls: Call[] = []
-  const rec =
-    (fn: string) =>
-    (...args: unknown[]) => {
-      calls.push({ fn, args })
-    }
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    lineWidth: 0,
-    globalAlpha: 1,
-    setTransform: rec('setTransform'),
-    clearRect: rec('clearRect'),
-    drawImage: rec('drawImage'),
-    fillRect: (...args: unknown[]) => calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle }),
-    strokeRect: (...args: unknown[]) =>
-      calls.push({ fn: 'strokeRect', args, strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth }),
-    fillText: (...args: unknown[]) =>
-      calls.push({ fn: 'fillText', args, fillStyle: ctx.fillStyle, textAlign: ctx.textAlign, font: ctx.font }),
-    beginPath: rec('beginPath'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    stroke: (...args: unknown[]) => calls.push({ fn: 'stroke', args, strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth }),
-    fill: rec('fill'),
-    arc: rec('arc'),
-    setLineDash: rec('setLineDash'),
-    measureText: (t: string) => ({ width: String(t).length * 6 }),
-  }
-  return { ctx, calls }
-}
+// 录制装置来自 testing/record-harness.ts（CERE-352 起全仓单一实现）：fillRect 带 fillStyle，
+// strokeRect / stroke 带 strokeStyle 与 lineWidth，fillText 带 fillStyle / textAlign / font。
+type Call = RecordedCall
 
 function makeCanvas(clientWidth = 900, clientHeight = 500) {
   const { ctx, calls } = makeRecorder()
@@ -148,7 +108,8 @@ function oneBar(time = T0): FootprintBar {
 const fills = (calls: Call[]) => calls.filter((c) => c.fn === 'fillRect')
 const strokes = (calls: Call[]) => calls.filter((c) => c.fn === 'strokeRect')
 const texts = (calls: Call[]) => calls.filter((c) => c.fn === 'fillText')
-const alphaOf = (style: string | undefined) => Number(/rgba\(\d+, \d+, \d+, ([\d.]+)\)/.exec(style ?? '')?.[1] ?? NaN)
+// 录制下来的样式字段是 unknown（一次 fillStyle 也可能是渐变对象），取 alpha 前先转字符串
+const alphaOf = (style: unknown) => Number(/rgba\(\d+, \d+, \d+, ([\d.]+)\)/.exec(String(style ?? ''))?.[1] ?? NaN)
 const rgbPrefix = (hex: string) => {
   const n = parseInt(hex.slice(1), 16)
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`

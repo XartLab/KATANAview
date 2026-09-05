@@ -10,55 +10,18 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrderflowChartEngine } from './engine'
+import { makeRecorder, type RecordedCall } from './testing/record-harness'
 import type { FootprintBar, OrderBook } from './types'
 
-/* ---------- Canvas2D 替身 ---------- */
+/* ---------- Canvas2D 替身 ----------
+ *
+ * 录制装置来自 testing/record-harness.ts（CERE-352 起全仓单一实现）。它按操作相关性带出样式状态：
+ * fillRect 带 fillStyle/globalAlpha——热力 2D 回退靠 globalAlpha≠1 与足迹/轴/背景（恒 1）区分，
+ * 色系断言靠 fillStyle；fillText 带 fillStyle/font；Large Trades 3D 风格（CERE-346）的
+ * createRadialGradient 也在录制范围内（Flat 风格绝不调用它）。
+ */
 
-type Call = { fn: string; args: unknown[]; fillStyle?: string; globalAlpha?: number; font?: string }
-
-function makeRecorder() {
-  const calls: Call[] = []
-  const rec =
-    (fn: string) =>
-    (...args: unknown[]) => {
-      calls.push({ fn, args })
-    }
-  const ctx = {
-    // 状态属性：引擎只写不读，记成普通字段即可
-    fillStyle: '',
-    strokeStyle: '',
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    lineWidth: 0,
-    globalAlpha: 1,
-    setTransform: rec('setTransform'),
-    clearRect: rec('clearRect'),
-    // 热力 2D 回退：光栅重建发生在离屏 ctx（offscreen recorder），主 ctx 只收到 drawImage 合成。
-    drawImage: rec('drawImage'),
-    // fillRect 额外带出调用时刻的 fillStyle/globalAlpha：热力 2D 回退靠 globalAlpha≠1 与
-    // 足迹/轴/背景（恒 1）区分，色系断言靠 fillStyle。
-    fillRect: (...args: unknown[]) =>
-      calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle, globalAlpha: ctx.globalAlpha }),
-    strokeRect: rec('strokeRect'),
-    fillText: (...args: unknown[]) => calls.push({ fn: 'fillText', args, fillStyle: ctx.fillStyle, font: ctx.font }),
-    beginPath: rec('beginPath'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    stroke: rec('stroke'),
-    fill: rec('fill'),
-    arc: rec('arc'),
-    closePath: rec('closePath'),
-    setLineDash: rec('setLineDash'),
-    measureText: (t: string) => ({ width: String(t).length * 6 }),
-    // Large Trades 3D 风格（CERE-346）：主体渐变 + 高光各一次；Flat 绝不调用
-    createRadialGradient: (...args: unknown[]) => {
-      calls.push({ fn: 'createRadialGradient', args })
-      return { addColorStop: () => {} }
-    },
-  }
-  return { ctx, calls }
-}
+type Call = RecordedCall
 
 function makeCanvas(clientWidth = 900, clientHeight = 500) {
   const { ctx, calls } = makeRecorder()

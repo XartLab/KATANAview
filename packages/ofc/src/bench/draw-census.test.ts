@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TICK, installDomStubs, makeCanvas, pumpFrame, type DomStubs, type RecordedCall } from '../testing/record-harness'
 import type { FootprintBar, OrderBook, PrintInput, Wall } from '../types'
 
 /* ---------- 打点（vi.hoisted：mock 工厂在模块顶提升，必须共享同一个 sink） ---------- */
@@ -91,7 +92,6 @@ const OP_BUCKET = {
 } as const
 
 type Bucket = (typeof OP_BUCKET)[keyof typeof OP_BUCKET]
-const BUCKETS: readonly Bucket[] = ['rect', 'stroke', 'path', 'text', 'blit', 'state']
 
 /** inline 区（engine 私有方法，无法用 mock 打点）按地标切分 */
 const INLINE_REGIONS = {
@@ -103,70 +103,17 @@ const INLINE_REGIONS = {
   postAxis: 'inline:drawings+crosshair',
 } as const
 
-/* ---------- 记录型 canvas ---------- */
-
-type Call = { fn: string; fillStyle: string; strokeStyle: string; font: string; lineWidth: number }
-
-function makeRecorder() {
-  const calls: Call[] = []
-  const state = { fillStyle: '', strokeStyle: '', font: '', textAlign: '', textBaseline: '', lineWidth: 0, globalAlpha: 1 }
-  const rec = (fn: string) => () => {
-    calls.push({ fn, fillStyle: state.fillStyle, strokeStyle: state.strokeStyle, font: state.font, lineWidth: state.lineWidth })
-    H.cursor.calls += 1
-  }
-  const ctx: Record<string, unknown> = {
-    ...state,
-    setTransform: rec('setTransform'),
-    clearRect: rec('clearRect'),
-    drawImage: rec('drawImage'),
-    fillRect: rec('fillRect'),
-    strokeRect: rec('strokeRect'),
-    fillText: rec('fillText'),
-    beginPath: rec('beginPath'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    stroke: rec('stroke'),
-    fill: rec('fill'),
-    arc: rec('arc'),
-    closePath: rec('closePath'),
-    setLineDash: rec('setLineDash'),
-    measureText: (t: string) => {
-      rec('measureText')()
-      return { width: String(t).length * 6 }
-    },
-  }
-  for (const k of Object.keys(state) as Array<keyof typeof state>) {
-    Object.defineProperty(ctx, k, {
-      get: () => state[k],
-      set: (v) => {
-        ;(state as Record<string, unknown>)[k] = v
-      },
-    })
-  }
-  return { ctx, calls }
-}
-
-function makeCanvas(clientWidth: number, clientHeight: number) {
-  const { ctx, calls } = makeRecorder()
-  const canvas = {
-    width: 300,
-    height: 150,
-    clientWidth,
-    clientHeight,
-    style: { touchAction: '', cursor: '' },
-    getContext: () => ctx,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: clientWidth, height: clientHeight }),
-    setPointerCapture: () => {},
-    setAttribute: () => {},
-  }
-  return { canvas, calls }
-}
+/* ---------- 录制口径 ----------
+ *
+ * 用 testing/record-harness.ts 的共享 recorder，模式取 `full`：本普查要统计 Canvas2D
+ * 状态机的切换开销，必须看到每次调用时刻的全部粘性状态，而不只是与该操作相关的那几个。
+ * 这与 golden 快照用 `relevant` 的理由不冲突——快照要的是视觉等价，普查要的是状态机成本。
+ * args 不参与统计，关掉可省内存。
+ */
+const RECORDER_OPTIONS = { mode: 'full', captureArgs: false, onCall: (n: number) => (H.cursor.calls = n) } as const
 
 /* ---------- fixture ---------- */
 
-const TICK = 0.01
 const T0 = 1_700_000_000
 
 /** 造 barCount 根、每根 levelsPerBar 档的连续 bar 序列；价格随机游走，delta 有正有负 */
@@ -381,55 +328,29 @@ function attribute(callCount: number, marks: typeof H.marks): string[] {
 }
 
 /** 相邻调用之间 fillStyle/strokeStyle/font/lineWidth 的变化次数——Canvas2D 状态机开销，GPU 实例化后归零 */
-function countStateSwitches(calls: Call[]): number {
+const SWITCH_FIELDS = ['fillStyle', 'strokeStyle', 'font', 'lineWidth'] as const
+
+function countStateSwitches(calls: RecordedCall[]): number {
   let n = 0
   for (let i = 1; i < calls.length; i++) {
-    const a = calls[i - 1]
-    const b = calls[i]
-    if (a.fillStyle !== b.fillStyle || a.strokeStyle !== b.strokeStyle || a.font !== b.font || a.lineWidth !== b.lineWidth) n += 1
+    if (SWITCH_FIELDS.some((f) => calls[i - 1][f] !== calls[i][f])) n += 1
   }
   return n
 }
 
 /* ---------- 执行 ---------- */
 
-let pending: FrameRequestCallback | null = null
-
-function pumpFrame() {
-  const cb = pending
-  pending = null
-  if (cb) cb(0)
-}
+let stubs: DomStubs
 
 beforeEach(() => {
-  pending = null
   H.marks.length = 0
   H.cursor.calls = 0
-  const g = globalThis as Record<string, unknown>
-  g.requestAnimationFrame = (cb: FrameRequestCallback) => {
-    pending = cb
-    return 1
-  }
-  g.cancelAnimationFrame = () => {
-    pending = null
-  }
-  g.window = { devicePixelRatio: 1, addEventListener: () => {}, removeEventListener: () => {} }
-  // 引擎在 GPU 不可用时走 2D 回退光栅；offscreen canvas 也用记录型 ctx，避免把回退绘制算进主流水
-  vi.stubGlobal('document', {
-    createElement: (tag: string) => {
-      if (tag !== 'canvas') return null
-      const { ctx } = makeRecorder()
-      return { width: 300, height: 150, getContext: () => ctx, setAttribute: () => {}, style: {} }
-    },
-  })
+  // 引擎在 GPU 不可用时走 2D 回退光栅；离屏 canvas 的流水由 harness 单独收集，不混进主画布
+  stubs = installDomStubs({ captureArgs: false })
 })
 
 afterEach(() => {
-  vi.unstubAllGlobals()
-  const g = globalThis as Record<string, unknown>
-  delete g.requestAnimationFrame
-  delete g.cancelAnimationFrame
-  delete g.window
+  stubs.restore()
 })
 
 type Result = {
@@ -466,7 +387,7 @@ describe('draw-call 普查（GPU 管线 baseline）', () => {
   for (const sc of SCENARIOS) {
     it(`${sc.id} — 录制一帧并分类`, () => {
       const bars = makeBars(sc.bars, sc.levels)
-      const { canvas, calls } = makeCanvas(sc.size[0], sc.size[1])
+      const { canvas, calls } = makeCanvas(sc.size[0], sc.size[1], RECORDER_OPTIONS)
       const engine = new OrderflowChartEngine(sc.opts)
       engine.attach(canvas as unknown as HTMLCanvasElement)
 

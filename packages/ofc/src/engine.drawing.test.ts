@@ -10,47 +10,11 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrderflowChartEngine } from './engine'
+import { makeRecorder, type RecordedCall } from './testing/record-harness'
 import type { FootprintBar } from './types'
 
-type Call = { fn: string; args: unknown[]; fillStyle?: string; globalAlpha?: number }
-
-function makeRecorder() {
-  const calls: Call[] = []
-  const rec =
-    (fn: string) =>
-    (...args: unknown[]) => {
-      calls.push({ fn, args })
-    }
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    lineWidth: 0,
-    globalAlpha: 1,
-    setTransform: rec('setTransform'),
-    clearRect: rec('clearRect'),
-    fillRect: (...args: unknown[]) =>
-      calls.push({ fn: 'fillRect', args, fillStyle: ctx.fillStyle, globalAlpha: ctx.globalAlpha }),
-    strokeRect: rec('strokeRect'),
-    fillText: rec('fillText'),
-    beginPath: rec('beginPath'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    stroke: rec('stroke'),
-    fill: rec('fill'),
-    arc: rec('arc'),
-    setLineDash: rec('setLineDash'),
-    rect: rec('rect'),
-    clip: rec('clip'),
-    save: rec('save'),
-    restore: rec('restore'),
-    closePath: rec('closePath'),
-    measureText: (t: string) => ({ width: String(t).length * 6 }),
-  }
-  return { ctx, calls }
-}
+// 录制装置来自 testing/record-harness.ts（CERE-352 起全仓单一实现）：fillRect 带 fillStyle 与
+// globalAlpha——绘图层的半透明填充靠 globalAlpha 与不透明图层区分。
 
 function makeCanvas(clientWidth = 900, clientHeight = 500) {
   const { ctx, calls } = makeRecorder()

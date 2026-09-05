@@ -1,190 +1,57 @@
-// engine.golden.test.ts —— 绘制调用流水的"黄金快照"回归（CERE-327 prefactor 的零视觉变化证据）。
+// engine.golden.test.ts —— 绘制调用流水的「黄金快照」回归（CERE-327 prefactor 的零视觉变化证据）。
 //
-// 用记录型 Canvas2D 替身把 draw() 的每一次 fillRect/strokeRect/fillText/stroke/... 连同调用时刻的
-// fillStyle/strokeStyle/lineWidth/font/textAlign/textBaseline/globalAlpha 全部录下来，按场景做 vitest 快照。
-// 重构（把足迹布局 / 子面板 / 各图层抽成模块）前生成快照，重构后必须逐条相等——这比像素 diff 更严格：
-// 任何顺序、坐标、颜色、字号的改动都会让快照失败。
+// 用记录型 Canvas2D 替身把 draw() 的每一次 fillRect/strokeRect/fillText/stroke/... 连同调用时刻
+// **与该操作相关的**样式状态全部录下来，按场景做 vitest 快照。重构前生成快照，重构后必须逐条相等——
+// 这比像素 diff 更严格：任何顺序、坐标、颜色、字号的改动都会让快照失败。
 //
-// 场景覆盖：advanced/basic × bidAsk/delta/volume、LOD 三档、Naked POC、子面板 + 面板悬停、
-// 热图 2D 回退 + 挂单墙 + 大单气泡 + VWAP/现价、主图悬停 tooltip。
+// 「相关的」是 CERE-352 收紧后的口径：fillRect 记 fillStyle/globalAlpha，fillText 记
+// fillStyle/font/textAlign/textBaseline/globalAlpha，依此类推；不再把与该操作无关的残留状态
+// （例如一次 fillRect 发生时 ctx 上还留着的上一段文字的 font）铺进条目。收紧的理由与等价性证据见
+// testing/record-harness.ts 的模块注释与 engine.recorder-oracle.test.ts。
+//
+// 录制装置与场景矩阵都在 testing/record-harness.ts，与 engine.recorder-oracle.test.ts 及
+// bench/draw-census.test.ts 共用同一份实现。
+//
 // 更新快照（只在有意改变视觉时）：`npx vitest run src/engine.golden.test.ts -u`
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrderflowChartEngine } from './engine'
-import type { FootprintBar, OrderBook } from './types'
+import {
+  GOLDEN_CASES,
+  TRADES_CASES,
+  TICK,
+  installDomStubs,
+  makeBook,
+  makeCanvas,
+  pumpFrame,
+  scenarioBars,
+  scenarioBarsWithTrades,
+  type DomStubs,
+  type EngineCtorOptions,
+} from './testing/record-harness'
 
-type Call = Record<string, unknown>
-
-function makeRecorder() {
-  const calls: Call[] = []
-  const state = { fillStyle: '', strokeStyle: '', font: '', textAlign: '', textBaseline: '', lineWidth: 0, globalAlpha: 1 }
-  const rec =
-    (fn: string) =>
-    (...args: unknown[]) => {
-      calls.push({ fn, args: args.map((a) => (typeof a === 'number' ? Math.round(a * 1000) / 1000 : a)), ...state })
-    }
-  const ctx = {
-    ...state,
-    setTransform: rec('setTransform'),
-    clearRect: rec('clearRect'),
-    drawImage: (...args: unknown[]) => calls.push({ fn: 'drawImage', args: args.slice(1), ...state }),
-    fillRect: rec('fillRect'),
-    strokeRect: rec('strokeRect'),
-    fillText: rec('fillText'),
-    beginPath: rec('beginPath'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    stroke: rec('stroke'),
-    fill: rec('fill'),
-    arc: rec('arc'),
-    closePath: rec('closePath'),
-    setLineDash: rec('setLineDash'),
-    measureText: (t: string) => ({ width: String(t).length * 6 }),
-  }
-  // 状态属性写入时同步到 state（rec 读的是 state）
-  for (const k of Object.keys(state) as Array<keyof typeof state>) {
-    Object.defineProperty(ctx, k, {
-      get: () => state[k],
-      set: (v) => {
-        ;(state as Record<string, unknown>)[k] = v
-      },
-    })
-  }
-  return { ctx, calls }
-}
-
-function makeCanvas(clientWidth = 900, clientHeight = 500) {
-  const { ctx, calls } = makeRecorder()
-  const listeners = new Map<string, EventListener>()
-  const canvas = {
-    width: 300,
-    height: 150,
-    clientWidth,
-    clientHeight,
-    style: { touchAction: '', cursor: '' },
-    getContext: () => ctx,
-    addEventListener: (type: string, fn: EventListener) => listeners.set(type, fn),
-    removeEventListener: (type: string) => listeners.delete(type),
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: clientWidth, height: clientHeight }),
-    setPointerCapture: () => {},
-    setAttribute: () => {},
-  }
-  return { canvas, calls, listeners }
-}
-
-let pending: FrameRequestCallback | null = null
-const offscreen: Call[][] = []
-
-function pumpFrame() {
-  const cb = pending
-  pending = null
-  if (cb) cb(0)
-}
+let stubs: DomStubs
 
 beforeEach(() => {
-  pending = null
-  offscreen.length = 0
-  const g = globalThis as Record<string, unknown>
-  g.requestAnimationFrame = (cb: FrameRequestCallback) => {
-    pending = cb
-    return 1
-  }
-  g.cancelAnimationFrame = () => {
-    pending = null
-  }
-  g.window = { devicePixelRatio: 1, addEventListener: () => {}, removeEventListener: () => {} }
-  vi.stubGlobal('document', {
-    createElement: (tag: string) => {
-      if (tag !== 'canvas') return null
-      const { ctx, calls } = makeRecorder()
-      offscreen.push(calls)
-      return { width: 300, height: 150, getContext: () => ctx, setAttribute: () => {}, style: {} }
-    },
-  })
+  stubs = installDomStubs()
 })
 
 afterEach(() => {
-  vi.unstubAllGlobals()
-  const g = globalThis as Record<string, unknown>
-  delete g.requestAnimationFrame
-  delete g.cancelAnimationFrame
-  delete g.window
+  stubs.restore()
 })
 
-const TICK = 0.01
-const T0 = 1_700_000_000
+// 快照把数值参数取到 3 位小数，吸收浮点尾数噪声——与 CERE-352 收敛前的口径一致
+const SNAPSHOT_RECORDER = { roundArgsTo: 3 } as const
 
-function bar(time: number, levels: Array<[number, number, number]>, oc?: [number, number]): FootprintBar {
-  const lv = levels.map(([price, bidVolume, askVolume]) => ({ price, bidVolume, askVolume }))
-  const prices = lv.map((l) => l.price)
-  let poc = lv[0]
-  for (const l of lv) if (l.bidVolume + l.askVolume > poc.bidVolume + poc.askVolume) poc = l
-  const bidVolume = lv.reduce((s, l) => s + l.bidVolume, 0)
-  const askVolume = lv.reduce((s, l) => s + l.askVolume, 0)
-  return {
-    time,
-    open: oc ? oc[0] : prices[0],
-    high: Math.max(...prices),
-    low: Math.min(...prices),
-    close: oc ? oc[1] : prices[prices.length - 1],
-    levels: lv,
-    totalVolume: bidVolume + askVolume,
-    delta: askVolume - bidVolume,
-    bidVolume,
-    askVolume,
-    pocPrice: poc.price,
-    pocVolume: poc.bidVolume + poc.askVolume,
-  }
-}
-
-/** 四根有起伏的 bar：POC 位置、涨跌、delta 符号各不相同 */
-function scenarioBars(): FootprintBar[] {
-  return [
-    bar(T0, [[100.02, 4, 6], [100.01, 12, 18], [100.0, 7, 3]], [100.02, 100.0]),
-    bar(T0 + 60, [[100.04, 2, 9], [100.03, 5, 5], [100.02, 20, 4], [100.01, 3, 3]], [100.01, 100.04]),
-    bar(T0 + 120, [[100.05, 8, 1], [100.04, 6, 6], [100.03, 2, 11]], [100.05, 100.03]),
-    bar(T0 + 180, [[100.03, 1, 1], [100.02, 15, 2], [100.01, 9, 9], [100.0, 0, 4]], [100.03, 100.0]),
-  ]
-}
-
-function makeBook(mid: number): OrderBook {
-  const bids: [number, number][] = []
-  const asks: [number, number][] = []
-  for (let k = 1; k <= 4; k++) {
-    bids.push([Number((mid - k * TICK).toFixed(4)), 100 * k])
-    asks.push([Number((mid + k * TICK).toFixed(4)), 90 * k])
-  }
-  return { bids, asks }
-}
-
-function mount(opts?: ConstructorParameters<typeof OrderflowChartEngine>[0], size: [number, number] = [900, 500]) {
-  const made = makeCanvas(size[0], size[1])
+function mount(opts?: EngineCtorOptions, size: [number, number] = [900, 500]) {
+  const made = makeCanvas(size[0], size[1], SNAPSHOT_RECORDER)
   const engine = new OrderflowChartEngine({ barWidthDefault: 80, ...opts })
   engine.attach(made.canvas as unknown as HTMLCanvasElement)
   return { engine, ...made }
 }
 
 describe('draw() 调用流水黄金快照', () => {
-  const cases: Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]> = [
-    ['advanced bidAsk（默认）', {}],
-    ['basic bidAsk', { cellShape: 'basic' }],
-    ['advanced delta', { clusterKind: 'delta' }],
-    ['basic delta classic 色板 intensity 125', { clusterKind: 'delta', cellShape: 'basic', footprintColors: 'classic', colorIntensity: 125 }],
-    ['volume mono coin', { clusterKind: 'volume', volumeUnit: 'coin' }],
-    ['volume delta-tinted sapphire', { clusterKind: 'volume', volumeColoring: 'deltaTinted', footprintColors: 'sapphire' }],
-    ['LOD blocks（barW 40）', { barWidthDefault: 40 }],
-    ['LOD candles（barW 20）', { barWidthDefault: 20 }],
-    ['naked POC on', { showNakedPoc: true }],
-    ['footer off, font xl', { showFooter: false, fontSizeKey: 'xl' }],
-    ['VRPOC 侧栏 on', { showVolumeProfile: true }],
-    ['子面板 delta+cvd+volume', { showDeltaPane: true, showCvdPane: true, showVolumePane: true }],
-    // CERE-329：ATAS 四种簇
-    ['deltaCentered advanced', { clusterKind: 'deltaCentered' }],
-    ['deltaCentered basic', { clusterKind: 'deltaCentered', cellShape: 'basic' }],
-    ['table（barW 160 才放得下四列）', { clusterKind: 'table', barWidthDefault: 160, chipMaxWidth: 150 }],
-    ['table 窄 bar 只留底色', { clusterKind: 'table' }],
-  ]
-  for (const [name, opts] of cases) {
+  for (const [name, opts] of GOLDEN_CASES) {
     it(name, () => {
       const { engine, calls } = mount(opts)
       engine.setBars(scenarioBars(), TICK)
@@ -196,16 +63,7 @@ describe('draw() 调用流水黄金快照', () => {
     })
   }
 
-  /** CERE-329：trades / time 需要档位带 trades / dwellMs；第 4 根 bar 故意不带（显示 —） */
-  function scenarioBarsWithTrades(): FootprintBar[] {
-    return scenarioBars().map((b, i) =>
-      i === 3 ? b : { ...b, levels: b.levels.map((l, j) => ({ ...l, trades: 1 + i + j * 3, dwellMs: 400 * (1 + j) + 250 * i })) },
-    )
-  }
-  for (const [name, opts] of [
-    ['trades（mono）', { clusterKind: 'trades' }],
-    ['time（delta-tinted）', { clusterKind: 'time', volumeColoring: 'deltaTinted' }],
-  ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
+  for (const [name, opts] of TRADES_CASES) {
     it(name, () => {
       const { engine, calls } = mount(opts)
       engine.setBars(scenarioBarsWithTrades(), TICK)
@@ -233,7 +91,7 @@ describe('draw() 调用流水黄金快照', () => {
     engine.setLast(100.025)
     pumpFrame()
     expect(calls).toMatchSnapshot()
-    expect(offscreen.map((c) => c.length)).toMatchSnapshot()
+    expect(stubs.offscreen.map((c) => c.length)).toMatchSnapshot()
     engine.detach()
   })
 

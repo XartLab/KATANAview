@@ -7,6 +7,7 @@
 // 坐标铁律：模型只存 time+price，这里的所有映射闭包都是显式构造的确定性映射。
 
 import { describe, expect, it } from 'vitest'
+import { makeRecorder, type RecordedCall } from './testing/record-harness'
 import {
   clipLineToRect,
   distanceToPoint,
@@ -84,42 +85,10 @@ const DRAWINGS: OfcDrawing[] = [
   },
 ]
 
-type Call = { fn: string; args: unknown[] }
-
-function makeRecorder() {
-  const calls: Call[] = []
-  const rec =
-    (fn: string) =>
-    (...args: unknown[]) => {
-      calls.push({ fn, args })
-    }
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 0,
-    lineJoin: '',
-    lineCap: '',
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    save: rec('save'),
-    restore: rec('restore'),
-    beginPath: rec('beginPath'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    stroke: rec('stroke'),
-    fill: rec('fill'),
-    arc: rec('arc'),
-    fillRect: rec('fillRect'),
-    strokeRect: rec('strokeRect'),
-    fillText: rec('fillText'),
-    clip: rec('clip'),
-    rect: rec('rect'),
-    closePath: rec('closePath'),
-    setLineDash: rec('setLineDash'),
-    measureText: (t: string) => ({ width: String(t).length * 6 }),
-  } as unknown as CanvasRenderingContext2D
-  return { ctx, calls }
+/** 记录型 Canvas2D 替身来自 testing/record-harness.ts（CERE-352 起全仓单一实现） */
+function makeFakeCtx() {
+  const { ctx, calls } = makeRecorder()
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls }
 }
 
 describe('纯几何', () => {
@@ -159,7 +128,7 @@ describe('纯几何', () => {
 
 describe('renderDrawingLayer 冒烟', () => {
   it('clip 到绘图区 + 三种图形各自落笔', () => {
-    const { ctx, calls } = makeRecorder()
+    const { ctx, calls } = makeFakeCtx()
     renderDrawingLayer(ctx, DRAWINGS, MAPPERS, THEME, {}, CLIP)
 
     const fns = calls.map((c) => c.fn)
@@ -181,7 +150,7 @@ describe('renderDrawingLayer 冒烟', () => {
   })
 
   it('style.color / lineDash 生效（draft 预览用虚线）', () => {
-    const { ctx, calls } = makeRecorder()
+    const { ctx, calls } = makeFakeCtx()
     renderDrawingLayer(
       ctx,
       [DRAWINGS[0]],
@@ -197,7 +166,7 @@ describe('renderDrawingLayer 冒烟', () => {
   })
 
   it('空列表直接返回（无 save/clip 副作用）', () => {
-    const { ctx, calls } = makeRecorder()
+    const { ctx, calls } = makeFakeCtx()
     renderDrawingLayer(ctx, [], MAPPERS, THEME, {}, CLIP)
     expect(calls).toEqual([])
   })
@@ -205,7 +174,7 @@ describe('renderDrawingLayer 冒烟', () => {
 
 describe('renderDrawingHandles', () => {
   it('每个锚点画一个小方块', () => {
-    const { ctx, calls } = makeRecorder()
+    const { ctx, calls } = makeFakeCtx()
     renderDrawingHandles(ctx, DRAWINGS, MAPPERS, THEME)
     const fills = calls.filter((c) => c.fn === 'fillRect')
     // trendline 2 + horizontal 1 + marker 1 = 4 个手柄

@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { fmtNotional, withAlpha } from '../paint'
+import { makeRecorder, type RecordedCall } from '../testing/record-harness'
 import type { BigPrint, FootprintBar } from '../types'
 import {
   AUTO_MIN_PERCENTILE,
@@ -68,36 +69,15 @@ function print(barIdx: number, size: number, side: 'buy' | 'sell' = 'buy', price
   return { barTime: T0 + barIdx * 60, price, size, side }
 }
 
-type Call = { fn: string; args: unknown[]; fillStyle?: unknown; strokeStyle?: unknown; lineWidth?: number; font?: string }
+type Call = RecordedCall
 
-/** 记录型 Canvas2D 替身：fill/stroke/fillText 额外带出调用时刻的样式，createRadialGradient 返回可 addColorStop 的哑对象 */
+/**
+ * 记录型 Canvas2D 替身来自 testing/record-harness.ts（CERE-352 起全仓单一实现）：
+ * fill 带 fillStyle，stroke 带 strokeStyle 与 lineWidth，fillText 带 fillStyle 与 font；
+ * createRadialGradient 返回的哑渐变把 addColorStop 也录进同一条流水。
+ */
 function recorder() {
-  const calls: Call[] = []
-  const rec =
-    (fn: string) =>
-    (...args: unknown[]) => {
-      calls.push({ fn, args })
-    }
-  const ctx = {
-    fillStyle: '' as unknown,
-    strokeStyle: '' as unknown,
-    lineWidth: 0,
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    beginPath: rec('beginPath'),
-    closePath: rec('closePath'),
-    arc: rec('arc'),
-    moveTo: rec('moveTo'),
-    lineTo: rec('lineTo'),
-    fill: (...args: unknown[]) => calls.push({ fn: 'fill', args, fillStyle: ctx.fillStyle }),
-    stroke: (...args: unknown[]) => calls.push({ fn: 'stroke', args, strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth }),
-    fillText: (...args: unknown[]) => calls.push({ fn: 'fillText', args, fillStyle: ctx.fillStyle, font: ctx.font }),
-    createRadialGradient: (...args: unknown[]) => {
-      calls.push({ fn: 'createRadialGradient', args })
-      return { addColorStop: rec('addColorStop') }
-    },
-  }
+  const { ctx, calls } = makeRecorder()
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls }
 }
 

@@ -24,8 +24,12 @@
 import type { OrderflowChartEngine } from '../engine'
 import type { FootprintBar, OrderBook } from '../types'
 
-/** 记录下来的一次绘制调用：函数名 + 参数 + 与该操作相关的状态字段 */
-export type RecordedCall = Record<string, unknown> & { fn: string; args?: unknown[] }
+/**
+ * 记录下来的一次绘制调用：函数名 + 参数 + 与该操作相关的状态字段。
+ * `captureArgs: false` 时 args 是空数组而非缺失——调用方（如 draw-census）本来就不读它，
+ * 保持字段必填可以让所有按下标取参数的断言（`c.args[0]`）不必到处判空。
+ */
+export type RecordedCall = Record<string, unknown> & { fn: string; args: unknown[] }
 
 /** ctx 上的全部可写状态字段 */
 const STATE_FIELDS = ['fillStyle', 'strokeStyle', 'font', 'textAlign', 'textBaseline', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'] as const
@@ -71,12 +75,21 @@ export type RecorderMode = 'relevant' | 'full'
 
 export type RecorderOptions = {
   mode?: RecorderMode
-  /** 数值参数保留的小数位；golden 快照用 3 位以吸收浮点尾数噪声。undefined = 不取整 */
+  /**
+   * 数值参数保留的小数位。默认不取整——几何断言（如 engine.footprint.test.ts 的
+   * `toBeCloseTo(44.666666666666664, 5)`）需要原始精度。
+   * 只有 golden 快照传 3，用来吸收浮点尾数噪声，与收敛前的口径一致。
+   */
   roundArgsTo?: number
   /** 是否把 args 记进调用里。draw-census 只统计不比对，关掉可省内存 */
   captureArgs?: boolean
   /** measureText 的宽度估算；默认按字符数 × 6，与既有各测试一致 */
   measureWidth?: (text: string) => number
+  /**
+   * 每记录一次调用后触发。draw-census 用它维护「此刻已发生多少次绘制调用」的游标，
+   * 好把图层打点对齐到调用下标上。
+   */
+  onCall?: (index: number) => void
 }
 
 /**
@@ -84,8 +97,13 @@ export type RecorderOptions = {
  * 状态字段是普通可写属性——引擎只写不读，无需 getter/setter 语义。
  */
 export function makeRecorder(options: RecorderOptions = {}) {
-  const { mode = 'relevant', roundArgsTo = 3, captureArgs = true, measureWidth = (t: string) => t.length * 6 } = options
+  const { mode = 'relevant', roundArgsTo, captureArgs = true, measureWidth = (t: string) => t.length * 6, onCall } = options
   const calls: RecordedCall[] = []
+
+  const push = (call: RecordedCall) => {
+    calls.push(call)
+    onCall?.(calls.length)
+  }
 
   const round = (a: unknown) => (typeof a === 'number' && roundArgsTo !== undefined ? Math.round(a * 10 ** roundArgsTo) / 10 ** roundArgsTo : a)
 
@@ -103,19 +121,24 @@ export function makeRecorder(options: RecorderOptions = {}) {
     ctx[fn] = (...args: unknown[]) => {
       // drawImage 的第一个参数是源 canvas 对象，序列化进快照没有意义也不稳定，丢弃
       const kept = fn === 'drawImage' ? args.slice(1) : args
-      calls.push({ fn, ...(captureArgs ? { args: kept.map(round) } : {}), ...snapshotState(fn) })
+      push({ fn, args: captureArgs ? kept.map(round) : [], ...snapshotState(fn) })
     }
   }
 
   ctx.measureText = (text: string) => {
-    calls.push({ fn: 'measureText', ...(captureArgs ? { args: [text] } : {}), ...snapshotState('measureText') })
+    push({ fn: 'measureText', args: captureArgs ? [text] : [], ...snapshotState('measureText') })
     return { width: measureWidth(String(text)) }
   }
 
-  // Large Trades 的 3D 风格（CERE-346）用径向渐变做主体与高光；Flat 风格绝不调用它
+  // Large Trades 的 3D 风格（CERE-346）用径向渐变做主体与高光；Flat 风格绝不调用它。
+  // 返回的哑渐变把 addColorStop 也录进同一条流水——色标数量是 3D 风格的验收点之一。
   ctx.createRadialGradient = (...args: unknown[]) => {
-    calls.push({ fn: 'createRadialGradient', ...(captureArgs ? { args: args.map(round) } : {}) })
-    return { addColorStop: () => {} }
+    push({ fn: 'createRadialGradient', args: captureArgs ? args.map(round) : [] })
+    return {
+      addColorStop: (...stop: unknown[]) => {
+        push({ fn: 'addColorStop', args: captureArgs ? stop.map(round) : [] })
+      },
+    }
   }
 
   return { ctx, calls }
