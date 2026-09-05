@@ -9,7 +9,7 @@ import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from '.
 import { buildVolumeProfile, type VolumeProfile } from './volume-profile'
 import { computeCvd, type CvdPoint } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
-import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type LargeTradeShape, type LargeTradeStyle, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
@@ -18,7 +18,8 @@ import { VgpuHeatmapRenderer, type VgpuHeatLevel, type VgpuHeatmapPalette } from
 import { fmt, fmtDelta, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
-import { drawBubbles, drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
+import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
+import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
   clampPan,
   pixelDeltaToBars,
@@ -69,6 +70,15 @@ export type EngineOptions = {
   bubbleMinSize: number
   /** 每根 bar 最多画的气泡数，默认 OFC_DEFAULT_OPTIONS.bubblesPerBar */
   bubblesPerBar: number
+  /** Large Trades（CERE-346，render/large-trades.ts）：风格 / 形状 / 半径倍率 / notional 窗口 / 标签 / whale，
+   *  默认均取 OFC_DEFAULT_OPTIONS.bubble*（0 = 自动分位数） */
+  bubbleStyle: LargeTradeStyle
+  bubbleShape: LargeTradeShape
+  bubbleScale: number
+  bubbleMinNotional: number
+  bubbleMaxNotional: number
+  bubbleShowLabels: boolean
+  bubbleWhaleThreshold: number
   /** 足迹格每格合并的 tick 数（Phase 1.1 tick 聚合），默认 OFC_DEFAULT_OPTIONS.footprintPriceGrouping */
   footprintPriceGrouping: number
   /** 是否绘制失衡圆点（Phase 1.2），默认 OFC_DEFAULT_OPTIONS.showImbalance */
@@ -191,6 +201,14 @@ export class OrderflowChartEngine {
   // issue #8：出厂默认取 OfcOptions（与迁移前模块常量同值），setOptions() 可实例覆盖
   private bubbleMinSize: number
   private bubblesPerBar: number
+  // CERE-346 Large Trades（同款实例可覆盖模式，出厂默认取 OfcOptions）
+  private bubbleStyle: LargeTradeStyle
+  private bubbleShape: LargeTradeShape
+  private bubbleScale: number
+  private bubbleMinNotional: number
+  private bubbleMaxNotional: number
+  private bubbleShowLabels: boolean
+  private bubbleWhaleThreshold: number
   private footprintPriceGrouping: number
   // Phase 1.1 聚合视图缓存：按 bar.time 键，键含 (grouping, tick)——二者任一变化即整体清空
   private groupingCache = new Map<number, FootprintView>()
@@ -323,6 +341,13 @@ export class OrderflowChartEngine {
     this.barW = this.opts.barWidthDefault
     this.bubbleMinSize = this.opts.bubbleMinSize
     this.bubblesPerBar = this.opts.bubblesPerBar
+    this.bubbleStyle = this.opts.bubbleStyle
+    this.bubbleShape = this.opts.bubbleShape
+    this.bubbleScale = this.opts.bubbleScale
+    this.bubbleMinNotional = this.opts.bubbleMinNotional
+    this.bubbleMaxNotional = this.opts.bubbleMaxNotional
+    this.bubbleShowLabels = this.opts.bubbleShowLabels
+    this.bubbleWhaleThreshold = this.opts.bubbleWhaleThreshold
     this.footprintPriceGrouping = this.opts.footprintPriceGrouping
     this.showImbalance = this.opts.showImbalance
     this.imbalanceMethod = this.opts.imbalanceMethod
@@ -687,6 +712,22 @@ export class OrderflowChartEngine {
   setOptions(opts: Partial<EngineOptions>) {
     if (typeof opts.bubbleMinSize === 'number') this.bubbleMinSize = opts.bubbleMinSize
     if (typeof opts.bubblesPerBar === 'number') this.bubblesPerBar = opts.bubblesPerBar
+    // CERE-346 Large Trades：非法枚举忽略；倍率钳到 [0.25, 4]；阈值 < 0 视为 0（自动）
+    if (opts.bubbleStyle !== undefined && LARGE_TRADE_STYLES.includes(opts.bubbleStyle)) this.bubbleStyle = opts.bubbleStyle
+    if (opts.bubbleShape !== undefined && LARGE_TRADE_SHAPES.includes(opts.bubbleShape)) this.bubbleShape = opts.bubbleShape
+    if (typeof opts.bubbleScale === 'number' && Number.isFinite(opts.bubbleScale)) {
+      this.bubbleScale = Math.min(4, Math.max(0.25, opts.bubbleScale))
+    }
+    if (typeof opts.bubbleMinNotional === 'number' && Number.isFinite(opts.bubbleMinNotional)) {
+      this.bubbleMinNotional = Math.max(0, opts.bubbleMinNotional)
+    }
+    if (typeof opts.bubbleMaxNotional === 'number' && Number.isFinite(opts.bubbleMaxNotional)) {
+      this.bubbleMaxNotional = Math.max(0, opts.bubbleMaxNotional)
+    }
+    if (typeof opts.bubbleShowLabels === 'boolean') this.bubbleShowLabels = opts.bubbleShowLabels
+    if (typeof opts.bubbleWhaleThreshold === 'number' && Number.isFinite(opts.bubbleWhaleThreshold)) {
+      this.bubbleWhaleThreshold = Math.max(0, opts.bubbleWhaleThreshold)
+    }
     if (typeof opts.footprintPriceGrouping === 'number') {
       // 0 = 自动（按格高推导，见 draw()）；≥1 手动倍数
       const next = Math.max(0, Math.round(opts.footprintPriceGrouping))
@@ -777,6 +818,21 @@ export class OrderflowChartEngine {
   setTheme(t: Partial<EngineTheme>) {
     this.theme = { ...this.theme, ...t }
     this.invalidate()
+  }
+
+  /** Large Trades 图层参数（CERE-346）：bubbleMinSize 同时充当渲染期手数阈值 minLots（ATAS 双阈值之"手数"） */
+  private largeTradeOpts(): LargeTradesOpts {
+    return {
+      style: this.bubbleStyle,
+      shape: this.bubbleShape,
+      bubbleScale: this.bubbleScale,
+      minNotional: this.bubbleMinNotional,
+      maxNotional: this.bubbleMaxNotional,
+      minLots: this.bubbleMinSize,
+      showLabels: this.bubbleShowLabels,
+      whaleThreshold: this.bubbleWhaleThreshold,
+      bubblesPerBar: this.bubblesPerBar,
+    }
   }
 
   /* ---------- Phase 4.1 绘图 API ---------- */
@@ -1318,8 +1374,8 @@ export class OrderflowChartEngine {
     if (this.showVolumeProfile && this.vp && this.vp.bins.length) drawVolumeProfileSidebar(ctx, v, this.vp, this.volumeProfileWidth)
     /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
     this.drawFootprint(ctx, v, w, h, dpr)
-    /* 4) 大单气泡 */
-    drawBubbles(ctx, v, this.prints, this.bubblesPerBar, this.bubbleMinSize)
+    /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
+    drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
     /* 5) VWAP / 现价线 */
     drawVwapAndLast(ctx, v, this.vwap, this.last)
     /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */

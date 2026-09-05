@@ -199,13 +199,31 @@ export function OrderflowChartPanel({
     }
   }, [])
 
-  // 设置变化 → 立即应用到引擎（issue #8：气泡阈值/每 bar 上限，纯 setOptions 调用，无额外节流）
+  // 设置变化 → 立即应用到引擎（issue #8：气泡阈值/每 bar 上限；CERE-346 Large Trades 风格/形状/倍率/窗口/标签/whale；
+  // 纯 setOptions 调用，无额外节流）
   useEffect(() => {
     engineRef.current?.setOptions({
       bubbleMinSize: settings.largeTradeMinNotional,
       bubblesPerBar: settings.maxBubblesPerBar,
+      bubbleStyle: settings.largeTradeStyle,
+      bubbleShape: settings.largeTradeShape,
+      bubbleScale: settings.largeTradeBubbleScale / 100,
+      bubbleMinNotional: settings.largeTradeNotionalMin,
+      bubbleMaxNotional: settings.largeTradeNotionalMax,
+      bubbleShowLabels: settings.largeTradeShowLabels,
+      bubbleWhaleThreshold: settings.largeTradeWhaleThreshold,
     })
-  }, [settings.largeTradeMinNotional, settings.maxBubblesPerBar])
+  }, [
+    settings.largeTradeMinNotional,
+    settings.maxBubblesPerBar,
+    settings.largeTradeStyle,
+    settings.largeTradeShape,
+    settings.largeTradeBubbleScale,
+    settings.largeTradeNotionalMin,
+    settings.largeTradeNotionalMax,
+    settings.largeTradeShowLabels,
+    settings.largeTradeWhaleThreshold,
+  ])
 
   // Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）→ 引擎：Cluster 模式 / 强度缩放 / Naked POC / tick 聚合
   useEffect(() => {

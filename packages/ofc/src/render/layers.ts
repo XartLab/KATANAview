@@ -1,9 +1,10 @@
 // render/layers.ts —— 主图上 footprint 之外的独立图层（CERE-327 从 engine.draw() 搬出）：
-// VRPOC 侧栏、影线/蜡烛、大单气泡、VWAP/现价线、价格轴、时间轴。每个函数只依赖传入的 view，不读引擎私有状态。
+// VRPOC 侧栏、影线/蜡烛、VWAP/现价线、价格轴、时间轴。每个函数只依赖传入的 view，不读引擎私有状态。
+// 大单气泡自 CERE-346 起在 render/large-trades.ts（Large Trades：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale）。
 
 import { fmt, label, line, line2, pricePill, withAlpha } from '../paint'
 import { niceSteps } from '../scale'
-import type { BigPrint, EngineTheme, FootprintBar } from '../types'
+import type { EngineTheme, FootprintBar } from '../types'
 import type { VolumeProfile } from '../volume-profile'
 
 /** 主图像素视图（draw() 每帧算一次，各图层共享） */
@@ -67,33 +68,6 @@ export function drawWicks(ctx: CanvasRenderingContext2D, v: MainView, candlesOnl
       const top = y(Math.max(b.open, b.close))
       const bot = y(Math.min(b.open, b.close))
       ctx.strokeRect(cx - bw / 2, Math.round(top) + 0.5, bw, Math.max(1, Math.round(bot - top)))
-    }
-  }
-}
-
-/** 大单气泡——每根 bar 只画最大的 bubblesPerBar 笔；淡填充 + 细描边 */
-export function drawBubbles(ctx: CanvasRenderingContext2D, v: MainView, prints: readonly BigPrint[], bubblesPerBar: number, bubbleMinSize: number) {
-  const { t, vis, y, xAt, barW } = v
-  const visTimes = new Map(vis.map((b, i) => [b.time, i]))
-  const printsByBar = new Map<number, BigPrint[]>()
-  for (const p of prints) {
-    if (!visTimes.has(p.barTime)) continue
-    const arr = printsByBar.get(p.barTime)
-    if (arr) arr.push(p)
-    else printsByBar.set(p.barTime, [p])
-  }
-  for (const [barTime, group] of printsByBar) {
-    const i = visTimes.get(barTime)!
-    const top = group.sort((a, b) => b.size - a.size).slice(0, bubblesPerBar)
-    for (const p of top) {
-      const r = Math.min(12, 3 + Math.sqrt(Math.max(0, p.size - bubbleMinSize)) * 0.4)
-      ctx.beginPath()
-      ctx.arc(xAt(i) + barW / 2, y(p.price), r, 0, Math.PI * 2)
-      ctx.fillStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.16)
-      ctx.fill()
-      ctx.strokeStyle = withAlpha(p.side === 'buy' ? t.up : t.down, 0.6)
-      ctx.lineWidth = 1
-      ctx.stroke()
     }
   }
 }

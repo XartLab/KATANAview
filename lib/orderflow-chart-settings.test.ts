@@ -6,10 +6,24 @@ import {
   clusterScalingOption,
   defaultOrderflowChartSettings,
   HYBRID_SCALING_WEIGHT,
+  LARGE_TRADE_SCALE_RANGE,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
   type OrderflowChartSettings,
 } from './orderflow-chart-settings'
+
+/** 设置抽屉 Large Trades 组（CERE-346）：两项历史气泡键 + 七项新键，连续排在 schema 最前 */
+const LARGE_TRADE_KEYS = [
+  'largeTradeMinNotional',
+  'maxBubblesPerBar',
+  'largeTradeStyle',
+  'largeTradeShape',
+  'largeTradeBubbleScale',
+  'largeTradeNotionalMin',
+  'largeTradeNotionalMax',
+  'largeTradeShowLabels',
+  'largeTradeWhaleThreshold',
+]
 import { INTERACTION_TOKENS } from './interactionTokens'
 import { CLUSTER_KIND_ORDER } from '@katana/ofc'
 
@@ -148,12 +162,70 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
   })
 })
 
+describe('Large Trades 设置（PRD large-trades.md / CERE-346）', () => {
+  it('defaults: flat / circle / 100% / 自动窗口（0）/ 标签开 / whale 自动（0）', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.largeTradeStyle).toBe('flat')
+    expect(s.largeTradeShape).toBe('circle')
+    expect(s.largeTradeBubbleScale).toBe(LARGE_TRADE_SCALE_RANGE.default)
+    expect(s.largeTradeNotionalMin).toBe(0)
+    expect(s.largeTradeNotionalMax).toBe(0)
+    expect(s.largeTradeShowLabels).toBe(true)
+    expect(s.largeTradeWhaleThreshold).toBe(0)
+  })
+
+  it('style / shape: only the enum values override; unknown strings fall back', () => {
+    expect(readOrderflowChartSettings({ largeTradeStyle: '3d' }).largeTradeStyle).toBe('3d')
+    expect(readOrderflowChartSettings({ largeTradeStyle: 'neon' }).largeTradeStyle).toBe('flat')
+    for (const shape of ['circle', 'square', 'triangle'] as const) {
+      expect(readOrderflowChartSettings({ largeTradeShape: shape }).largeTradeShape).toBe(shape)
+    }
+    expect(readOrderflowChartSettings({ largeTradeShape: 'star' }).largeTradeShape).toBe('circle')
+  })
+
+  it('bubbleScale: rounded within 50–200; out-of-range / non-numeric fall back to 100', () => {
+    expect(readOrderflowChartSettings({ largeTradeBubbleScale: 150 }).largeTradeBubbleScale).toBe(150)
+    expect(readOrderflowChartSettings({ largeTradeBubbleScale: 74.6 }).largeTradeBubbleScale).toBe(75)
+    expect(readOrderflowChartSettings({ largeTradeBubbleScale: 49 }).largeTradeBubbleScale).toBe(100)
+    expect(readOrderflowChartSettings({ largeTradeBubbleScale: 201 }).largeTradeBubbleScale).toBe(100)
+    expect(readOrderflowChartSettings({ largeTradeBubbleScale: NaN }).largeTradeBubbleScale).toBe(100)
+    expect(readOrderflowChartSettings({ largeTradeBubbleScale: '150' as unknown as number }).largeTradeBubbleScale).toBe(100)
+  })
+
+  it('notional window / whale threshold: finite ≥ 0 kept as-is (0 = auto); negative / non-finite fall back to 0', () => {
+    expect(readOrderflowChartSettings({ largeTradeNotionalMin: 25_000 }).largeTradeNotionalMin).toBe(25_000)
+    expect(readOrderflowChartSettings({ largeTradeNotionalMax: 1e6 }).largeTradeNotionalMax).toBe(1e6)
+    expect(readOrderflowChartSettings({ largeTradeWhaleThreshold: 5e5 }).largeTradeWhaleThreshold).toBe(5e5)
+    expect(readOrderflowChartSettings({ largeTradeNotionalMin: -1 }).largeTradeNotionalMin).toBe(0)
+    expect(readOrderflowChartSettings({ largeTradeNotionalMax: Infinity }).largeTradeNotionalMax).toBe(0)
+    expect(readOrderflowChartSettings({ largeTradeWhaleThreshold: 'big' as unknown as number }).largeTradeWhaleThreshold).toBe(0)
+  })
+
+  it('showLabels: only booleans override', () => {
+    expect(readOrderflowChartSettings({ largeTradeShowLabels: false }).largeTradeShowLabels).toBe(false)
+    expect(readOrderflowChartSettings({ largeTradeShowLabels: 'no' as unknown as boolean }).largeTradeShowLabels).toBe(true)
+  })
+
+  it('FieldSpecs: the nine Large Trades fields lead the schema as one labelled group; select options match the accepted value sets', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    expect(keys.slice(0, LARGE_TRADE_KEYS.length)).toEqual(LARGE_TRADE_KEYS)
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of LARGE_TRADE_KEYS) expect(byKey[k].label.startsWith('Large Trades · ')).toBe(true)
+    expect(byKey.largeTradeStyle.options!.map((o) => o.value)).toEqual(['flat', '3d'])
+    expect(byKey.largeTradeShape.options!.map((o) => o.value)).toEqual(['circle', 'square', 'triangle'])
+    expect(byKey.largeTradeBubbleScale).toMatchObject({ kind: 'number', default: LARGE_TRADE_SCALE_RANGE.default })
+    expect(byKey.largeTradeNotionalMin).toMatchObject({ kind: 'number', default: 0 })
+    expect(byKey.largeTradeNotionalMax).toMatchObject({ kind: 'number', default: 0 })
+    expect(byKey.largeTradeShowLabels).toMatchObject({ kind: 'boolean', default: true })
+    expect(byKey.largeTradeWhaleThreshold).toMatchObject({ kind: 'number', default: 0 })
+  })
+})
+
 describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract)', () => {
-  it('declares the two pilot bubble fields plus the four PRD footprint fields', () => {
+  it('declares the Large Trades group plus the PRD footprint / heatmap / pane / signal fields', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
     expect(keys).toEqual([
-      'largeTradeMinNotional',
-      'maxBubblesPerBar',
+      ...LARGE_TRADE_KEYS,
       'clusterKind',
       'cellShape',
       'footprintColors',

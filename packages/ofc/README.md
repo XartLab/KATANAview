@@ -57,8 +57,8 @@ engine.attach(canvas)
   ships a placeholder dark theme; hosts are expected to call this with their real theme
   (e.g. read from CSS variables) before the first meaningful paint.
 - `setOptions(opts: Partial<EngineOptions>)` — runtime-overridable subset (`bubbleMinSize`,
-  `bubblesPerBar`) for per-instance tuning (e.g. two panels with different large-trade
-  thresholds).
+  `bubblesPerBar`, the `bubble*` Large Trades options, footprint/heatmap/pane switches) for
+  per-instance tuning (e.g. two panels with different large-trade thresholds).
 
 ## Telemetry
 
@@ -80,8 +80,14 @@ All fields optional; unset fields fall back to `OFC_DEFAULT_OPTIONS`.
 | `axisHeight` | `20` | Time axis height (px) |
 | `footprintTextMinBarWidth` | `26` | Min bar width (px) to show bid\|ask numbers in footprint cells |
 | `maxTickBubbles` | `120` | Retained large-trade bubble count cap source; internal `printsCap = maxTickBubbles - 30` |
-| `bubbleMinSize` | `300` | Large-trade bubble trigger threshold (lots) |
-| `bubblesPerBar` | `3` | Max bubbles drawn per bar |
+| `bubbleMinSize` | `300` | Large-trade bubble trigger threshold (lots); also the render-time `minLots` |
+| `bubblesPerBar` | `3` | Max bubbles drawn per bar (largest notional first) |
+| `bubbleStyle` | `'flat'` | Large Trades style: `flat` (solid muted disc) / `3d` (radial gradient + glow + highlight) |
+| `bubbleShape` | `'circle'` | Marker shape: `circle` / `square` / `triangle` (buy points up, sell down) |
+| `bubbleScale` | `1` | Radius multiplier on the 6..22px log-scaled radius |
+| `bubbleMinNotional` / `bubbleMaxNotional` | `0` / `0` | Notional (size × price) filter window; `0` = auto (80th / 100th percentile of visible prints) |
+| `bubbleShowLabels` | `true` | Write `fmtNotional` inside bubbles with radius ≥ 12px |
+| `bubbleWhaleThreshold` | `0` | Whale variant (alpha 0.95) threshold; `0` = auto (top 5% of visible prints) |
 | `telemetryLabel` | `'orderflowchart'` | `panelType` label passed to the telemetry sink |
 | `emptyText` | `'等待数据…'` | Text shown when there are no bars yet |
 

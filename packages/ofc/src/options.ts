@@ -20,6 +20,12 @@ export type FootprintColors = 'default' | 'classic' | 'sapphire' | 'mono' | 'rev
 export type FootprintFontSize = 'xs' | 's' | 'default' | 'l' | 'xl'
 export type VolumeUnit = 'usd' | 'coin'
 export type VolumeColoring = 'mono' | 'deltaTinted'
+/** Large Trades 气泡风格（PRD large-trades.md §1）：flat = 实心哑光盘（默认）；3d = 径向渐变 + 柔光 + 高光 */
+export type LargeTradeStyle = 'flat' | '3d'
+/** Large Trades marker 形状（ATAS Big Trades）：circle / square / triangle（triangle 买朝上、卖朝下） */
+export type LargeTradeShape = 'circle' | 'square' | 'triangle'
+export const LARGE_TRADE_STYLES: readonly LargeTradeStyle[] = ['flat', '3d'] as const
+export const LARGE_TRADE_SHAPES: readonly LargeTradeShape[] = ['circle', 'square', 'triangle'] as const
 
 /** 色板字面值（PRD v2 §5）：sell = 主动卖（bid 列 / 负 delta），buy = 主动买（ask 列 / 正 delta） */
 export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { sell: string; buy: string; neutral: string }> = {
@@ -88,10 +94,23 @@ export type OfcOptions = {
   /** 全局保留的近期大单气泡数上限（滚动窗口）；printsCap 派生为 maxTickBubbles - 30
    *  （90 = 迁移前既有的更保守历史值，保持这个派生关系不变运行时行为） */
   maxTickBubbles: number
-  /** 大单气泡触发阈值（手数） */
+  /** 大单气泡触发阈值（手数）——既是 pushPrints 的入池门槛，也是渲染期的 minLots（ATAS 双阈值之"手数"） */
   bubbleMinSize: number
   /** 每根 bar 最多画的气泡数 */
   bubblesPerBar: number
+  /** Large Trades（PRD large-trades.md / CERE-346）：风格 flat（默认）/ 3d */
+  bubbleStyle: LargeTradeStyle
+  /** marker 形状（ATAS Big Trades）：circle（默认）/ square / triangle */
+  bubbleShape: LargeTradeShape
+  /** 半径倍率（TapeDelta Bubble scale 50–200% → 0.5–2），默认 1 */
+  bubbleScale: number
+  /** notional（size × price）过滤窗口下/上限；0 = 自动（可见成交 80 / 100 分位）。窗口外的成交不画 */
+  bubbleMinNotional: number
+  bubbleMaxNotional: number
+  /** 气泡内 USD 缩写标签（半径 ≥ 12px 时写 fmtNotional） */
+  bubbleShowLabels: boolean
+  /** Whale 变体阈值（notional）；0 = 自动（可见成交前 5%）。达标者 alpha 0.95，重叠时先看到大单 */
+  bubbleWhaleThreshold: number
   /** Footprint 显示模式（PRD v2 §2 + CERE-329）：bidAsk（默认）/ delta / deltaCentered / volume / table / trades / time */
   clusterKind: ClusterKind
   /** PRD v2 §3 Cell Shape：basic / advanced（默认 advanced，官方截图形态） */
@@ -182,6 +201,13 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   maxTickBubbles: 120,
   bubbleMinSize: 300,
   bubblesPerBar: 3,
+  bubbleStyle: 'flat',
+  bubbleShape: 'circle',
+  bubbleScale: 1,
+  bubbleMinNotional: 0,
+  bubbleMaxNotional: 0,
+  bubbleShowLabels: true,
+  bubbleWhaleThreshold: 0,
   clusterKind: 'bidAsk',
   cellShape: 'advanced',
   footprintColors: 'default',
