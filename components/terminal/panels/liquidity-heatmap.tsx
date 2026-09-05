@@ -36,7 +36,7 @@ import { BINANCE_DEPTH_REST_LIMIT } from '@/lib/binance-depth'
 import { seedOrderBook } from '@/lib/orderflow-data'
 import type { Quote } from '@/lib/market-data'
 import { fmtPrice } from '@/lib/market-data'
-import { subscribeLane, subscribeFeedStatus, type LiquidityFrame, type FeedStatus } from '@/lib/kd-feed'
+import { subscribeLane, subscribeFeedStatus, type LiquidityFrame } from '@/lib/kd-feed'
 import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
 import {
   HeatmapRingBuffer,
@@ -225,6 +225,13 @@ type HeatmapHover = {
 }
 
 
+/** 只订阅 kd-feed seq 的最小组件：把 2Hz 重渲染限制在这一个 <span> 内（视觉落地 HP2.b）。 */
+function FeedSeqBadge({ fallback }: { fallback: number }) {
+  const [seq, setSeq] = useState<number | null>(null)
+  useEffect(() => subscribeFeedStatus((s) => setSeq(s.seq)), [])
+  return <>{seq ?? fallback}</>
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }: Props) {
@@ -246,6 +253,13 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
   } | null>(null)
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef<number>(0)
+  // 排帧闸（视觉落地 HP4.a）：rAF 常驻，但只有「数据版本 / 尺寸 / 主题 / 配置」四者之一变了才真正重画。
+  // 数据侧 fixture 走 kd-feed 2Hz、实盘走 Binance L2，都远低于 60Hz——此前每 30 帧有 29 帧在重画相同像素。
+  const drawnKeyRef = useRef('')
+  const sizeVersionRef = useRef(0)
+  const themeVersionRef = useRef(0)
+  // readColors 每次调用是 getComputedStyle + 7 次 getPropertyValue（强制样式计算），按主题版本 + 色板缓存。
+  const colorsCacheRef = useRef<{ key: string; value: HeatmapColors } | null>(null)
   const liveL2 = useBinanceL2(quote.symbol, { levels: BINANCE_DEPTH_REST_LIMIT, fullDepth: true })
   const isBinance = liveL2.binanceSymbol !== null
   const isLive = liveL2.status === 'LIVE'
@@ -262,7 +276,6 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     cols: 0,
     cap: cfg.capacity,
   })
-  const [feedStatus, setFeedStatus] = useState<FeedStatus | null>(null)
   const [elapsedTicks, setElapsedTicks] = useState(0)
   const [overlaySize, setOverlaySize] = useState({ w: 0, h: 0 })
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -412,10 +425,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     return unsub
   }, [isBinance, quote.symbol])
 
-  // Header replay clock tag: feed seq / mode for the SIM · FIXTURE badge
-  useEffect(() => {
-    return subscribeFeedStatus(setFeedStatus)
-  }, [])
+  // Header replay clock tag：seq 只驱动一个 8 字符的徽章，交给 FeedSeqBadge 自己订阅，
+  // 不再把整个 FeedStatus 对象塞进本组件 state（否则 kd-feed 2Hz → 整块面板重渲染）。
 
   // Canvas render loop
   const renderRef = useRef<() => void>(() => undefined)
@@ -430,20 +441,41 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
+    const cfg = cfgRef.current
+    const t = INTERACTION_TOKENS
+    const buf = bufferRef.current
+    // 排帧闸：四个维度任一变化才重画。早退分支（尺寸为 0 / buffer 空）不写 drawnKey，
+    // 否则 buffer 由空变非空的那一帧会被吞掉。
+    const wantKey = [
+      gpuDataVersionRef.current,
+      sizeVersionRef.current,
+      themeVersionRef.current,
+      cfg.palette, cfg.intensity, cfg.intensityMode, cfg.colWidth, cfg.columnDecay, cfg.capacity,
+      buf ? buf.size : -1,
+    ].join('|')
+    if (drawnKeyRef.current === wantKey) {
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
+      return
+    }
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.globalAlpha = 1
 
-    const cfg = cfgRef.current
-    const t = INTERACTION_TOKENS
-    const colors = readColors(cfg.palette)
+    const colorKey = `${cfg.palette}|${themeVersionRef.current}`
+    if (!colorsCacheRef.current || colorsCacheRef.current.key !== colorKey) {
+      colorsCacheRef.current = { key: colorKey, value: readColors(cfg.palette) }
+    }
+    const colors = colorsCacheRef.current.value
     const chartW = Math.max(0, W - PRICE_AXIS_W)
     const chartH = H
     const rowH = chartH / TICK_COUNT
-    const buf = bufferRef.current
 
-    ctx.fillStyle = colors.bg
-    ctx.fillRect(0, 0, W, H)
+    drawnKeyRef.current = wantKey
     if (!buf || buf.size === 0 || chartW <= 0) {
+      // 空态仍要铺底色（否则初始瞬间是透明/黑块），铺完记 key——
+      // 空→非空时 buf.size 与数据版本都会变，key 必然失效，不会漏掉第一帧数据。
+      ctx.fillStyle = colors.bg
+      ctx.fillRect(0, 0, W, H)
       animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
@@ -459,6 +491,12 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const visibleCols = Math.min(buf.size, Math.min(256, Math.floor(chartW / colWidth)))
     const startIdx = buf.size - visibleCols
     const newest = buf.newest()
+    const gpuReady = gpuReadyRef.current
+    // GPU 就绪时：2D canvas 被 CSS opacity:0 盖住，但 JS 仍会光栅化——所以底色只在 2D 分支铺。
+    if (!gpuReady) {
+      ctx.fillStyle = colors.bg
+      ctx.fillRect(0, 0, W, H)
+    }
     const cells: VgpuHeatLevel[] = []
     const dirtySlots = new Set<number>()
     const usedSlots = new Set<number>()
@@ -487,14 +525,15 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
         if (p < priceLo || p > priceHi) return
         const row = Math.floor((priceHi - p) / tick)
         if (row < 0 || row >= TICK_COUNT) return
-        cells.push([slot, row, bid, ask])
+        // cells 只有 GPU 分支消费；2D 回退分支自己再遍历一次数据，这里不必攒。
+        if (gpuReady) cells.push([slot, row, bid, ask])
         maxBid = Math.max(maxBid, bid)
         maxAsk = Math.max(maxAsk, ask)
       })
     }
     gpuNewestRef.current = newest
 
-    if (gpuReadyRef.current) {
+    if (gpuReady) {
       gpuRendererRef.current?.render(cells, maxBid, maxAsk, {
         visibleColumns: visibleCols,
         newestColumn: newest ? gpuColumnSlotsRef.current.get(newest) ?? 0 : 0,
@@ -569,6 +608,8 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
       canvas.style.width = `${w}px`
       canvas.style.height = `${h}px`
       gpuRendererRef.current?.resize(w, h, dpr)
+      const prev = sizeRef.current
+      if (prev.w !== w || prev.h !== h || prev.dpr !== dpr) sizeVersionRef.current += 1
       sizeRef.current = { w, h, dpr }
       setOverlaySize((previous) => previous.w === w && previous.h === h ? previous : { w, h })
     }
@@ -577,6 +618,16 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     const ro = new ResizeObserver(sync)
     ro.observe(wrap)
     return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    // 主题切换：readColors 结果与已画像素同时作废（否则排帧闸会把换肤吞掉）
+    const onTheme = () => {
+      themeVersionRef.current += 1
+      colorsCacheRef.current = null
+    }
+    window.addEventListener('terminal-theme-change', onTheme)
+    return () => window.removeEventListener('terminal-theme-change', onTheme)
   }, [])
 
   useEffect(() => {
@@ -632,7 +683,13 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
     ? Math.min(overlayBuffer.size, Math.max(1, Math.floor(overlayChartW / cfg.colWidth)))
     : 0
   const overlayStartIdx = overlayBuffer ? overlayBuffer.size - overlayVisibleCols : 0
-  const axisLabelEvery = Math.max(1, Math.round(8 / Math.max(1, overlayRowH)))
+  // 价格轴抽稀（视觉落地 HP3）：旧式 round(8 / rowH) 在 rowH≈6.3px（60 档铺满 379px）时算出 1，
+  // 于是 61 个 13px 高的标签挤在 379px 里互相压字——实测该面板价格轴糊成一团。
+  // 改为「按标签实际占位向上取整」：间距 ≥ axisLabelMinSpacingPx，相邻标签不再重叠。
+  const axisLabelEvery = Math.max(
+    1,
+    Math.ceil(INTERACTION_TOKENS.density.axisLabelMinSpacingPx / Math.max(1, overlayRowH)),
+  )
   const priceLabels = Array.from({ length: Math.floor(TICK_COUNT / axisLabelEvery) + 1 }, (_, index) => {
     const row = index * axisLabelEvery
     return { row, price: overlayPriceHi - row * overlayTickSize }
@@ -700,7 +757,7 @@ export function LiquidityHeatmapPanel({ quote, onClose, config, onConfigChange }
                 <span className="sim-badge md-typescale-label-small">SIM · FIXTURE</span>
                 <span className="md-typescale-label-small">SYNTHETIC FIXTURE</span>
                 <span className="md-typescale-label-small" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-                  seq {feedStatus?.seq ?? elapsedTicks}
+                  seq <FeedSeqBadge fallback={elapsedTicks} />
                 </span>
               </>
             )}

@@ -96,6 +96,18 @@ const ofcTelemetry: TelemetrySink = {
   clear: clearRendererStats,
 }
 
+/**
+ * kd-feed seq 徽章（视觉落地 HP2.b）。
+ * seq 以 2Hz 跳动，以前它住在 OrderflowChartPanel 的 state 里，
+ * 于是整块订单流面板（含引擎 props 与设置抽屉）每秒重渲染 2 次。
+ * 现在订阅下沉到这个只输出一个数字的子组件。
+ */
+function FeedSeqValue() {
+  const [seq, setSeq] = useState(0)
+  useEffect(() => subscribeFeedStatus((s) => setSeq(s.seq)), [])
+  return <>{seq}</>
+}
+
 export function OrderflowChartPanel({
   quote,
   onClose,
@@ -120,7 +132,6 @@ export function OrderflowChartPanel({
   const barTimeRef = useRef(0)
   const realTradeIdsRef = useRef(new Set<number>())
   const realTradeSymbolRef = useRef('')
-  const [seq, setSeq] = useState(0)
   const [ready, setReady] = useState(false)
 
   // Phase 3.2 历史回放：全局会话与本面板 quote.symbol 匹配时，回放窗口数据覆盖实时/fixture 流
@@ -525,7 +536,7 @@ export function OrderflowChartPanel({
     const engine = engineRef.current
     if (!engine || !ready) return
     const tick = baseTick
-    const unsubs: Array<() => void> = [subscribeFeedStatus((s) => setSeq(s.seq))]
+    const unsubs: Array<() => void> = []
 
     if (!realOrderflow && !replayActive) {
       // CERE-342：Tick · Heatmap 的 snapshot 列不随 setBars 裁剪，品种 / tick 切换时手动清空（footprint 的按 bar 列仍由引擎按 alive 集裁）
@@ -702,8 +713,8 @@ export function OrderflowChartPanel({
             {replayActive
               ? `REPLAY · historical · ${replayState.interval} · ${replayState.cursor + 1}/${replayState.candles.length}`
               : realOrderflow
-                ? `${liveTrades.status} · REAL ${liveTrades.source} · SEQ ${seq}`
-                : `FIXTURE · kd-feed · SEQ ${seq}`}
+                ? <>{liveTrades.status} · REAL {liveTrades.source} · SEQ <FeedSeqValue /></>
+                : <>FIXTURE · kd-feed · SEQ <FeedSeqValue /></>}
           </span>
           <button
             type="button"

@@ -40,8 +40,12 @@
   flex-shrink: 0;
 }
 
-.clusterBtn {
+/* 选择器必须比全局 `.drawing-toolbar-btn`（同为 0,1,0，且在最终样式表里排在本模块之后）更具体，
+   否则 width:auto / padding 会整条失效：实测 Tick·Heat / Candle / Basic 三个文字按钮被钉死在 24px，
+   11px 等宽字的标签直接溢出按钮框、和相邻按钮压在一起。`.clusterBar .clusterBtn` = 0,2,0 稳赢。 */
+.clusterBar .clusterBtn {
   width: auto;
+  min-width: 24px;
   padding: 0 6px;
   font-size: 11px;
   line-height: 1;
