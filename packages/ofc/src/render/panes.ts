@@ -7,7 +7,6 @@
 import type { CvdCandle, CvdDivergence, CvdPoint, CvdSource, CvdStyle } from '../cvd'
 import { fmtDelta, fmtQty, line, withAlpha } from '../paint'
 import { drawDeltaStrip, layoutDeltaStrip, type DeltaCandle, type DeltaStripStyle } from './delta-strip'
-import type { Signal } from '../signals'
 import type { EngineTheme, FootprintBar } from '../types'
 
 export type PaneKind = 'stats' | 'delta' | 'cvd'
@@ -71,8 +70,6 @@ export type PaneParams = {
   xAt: (i: number) => number
   hoverIdx: number
   cvd: CvdPoint[]
-  signals: Array<{ s: Signal; i: number }>
-  yMain: (price: number) => number
   /** 正在拖动的手柄（高亮） */
   dragDivider: PaneKind | null
   /** Delta strip（delta-histogram.md §2 / CERE-333）：画法 bars（默认）/ candles；candles 需要 deltaCandles（缺省退回 bars）；
@@ -331,29 +328,8 @@ export function renderPane(ctx: CanvasRenderingContext2D, pane: OfcPane, P: Pane
     }
     ctx.setLineDash([])
   }
-  // DIV 标记：黄色三角在 CVD 点上 + 价格分叉处到 CVD 点的虚线连接（红=看跌 / 绿=看涨）
-  for (const { s, i } of P.signals) {
-    if (s.kind !== 'DIV' || i < 0 || i >= pts.length) continue
-    const p = pts[i]
-    const col = s.side === 'bear' ? t.sigDivBear : t.sigDivBull
-    ctx.strokeStyle = withAlpha(col, 0.7)
-    ctx.setLineDash([2, 2])
-    line(ctx, p.x + 0.5, P.yMain(s.price), p.x + 0.5, p.y)
-    ctx.setLineDash([])
-    ctx.fillStyle = t.sigUa
-    ctx.beginPath()
-    if (s.side === 'bear') {
-      ctx.moveTo(p.x, p.y - 2)
-      ctx.lineTo(p.x - 4, p.y - 9)
-      ctx.lineTo(p.x + 4, p.y - 9)
-    } else {
-      ctx.moveTo(p.x, p.y + 2)
-      ctx.lineTo(p.x - 4, p.y + 9)
-      ctx.lineTo(p.x + 4, p.y + 9)
-    }
-    ctx.closePath()
-    ctx.fill()
-  }
+  // v1 的 CVD 面板 DIV 三角 + 连线已删除（CERE-337）：TapeDelta 的 DIV 标签画在主图 bar 底（render/signal-labels.ts），
+  // CVD 自己的背离线是 CERE-339 的 cvdDivergences（上面）
   if (hoverIdx >= 0 && hoverIdx < pts.length) {
     const p = pts[hoverIdx]
     ctx.fillStyle = t.text

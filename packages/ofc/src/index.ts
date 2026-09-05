@@ -178,9 +178,9 @@ export {
   WHALE_ALPHA,
 } from './render/large-trades'
 export type { LargeTradeBubble, LargeTradesOpts, LargeTradesView, LargeTradesWindow } from './render/large-trades'
+// 六种信号检测（signal-markers.md v2 / CERE-337）
 export {
   computeSignals,
-  computeAtr,
   detectAbsorption,
   detectDivergence,
   detectExhaustion,
@@ -188,10 +188,45 @@ export {
   detectImbalanceStacks,
   detectUnfinishedAuction,
   DEFAULT_SIGNAL_OPTIONS,
+  SIGNAL_NAMES,
   type Signal,
   type SignalKind,
   type SignalOptions,
 } from './signals'
+// 信号标签画法（render/signal-labels.ts）：六种独立开关 + 纯布局 / 绘制
+export {
+  drawSignalMarks,
+  layoutSignalLabels,
+  mergeSignalMarkers,
+  signalLabelWidth,
+  signalMarkerKey,
+  DEFAULT_SIGNAL_MARKERS,
+  SIGNAL_DIV_GOLD,
+  SIGNAL_EXH_PURPLE,
+  SIGNAL_FOOTER_H,
+  SIGNAL_LABEL_FONT,
+  SIGNAL_MARKER_KEYS,
+  SIGNAL_SIDE_OFFSET,
+} from './render/signal-labels'
+export type { SignalLabelColors, SignalLabelGeom, SignalMark, SignalMarkerToggles } from './render/signal-labels'
+// ATAS Cluster Search（render/cluster-search.ts）：规则 / 逐档匹配 / 高亮布局 / 命中信号
+export {
+  clusterSearchHits,
+  clusterSearchLabel,
+  clusterSearchRuleActive,
+  clusterSearchSignals,
+  describeClusterSearchRule,
+  drawClusterSearchHighlights,
+  layoutClusterSearch,
+  matchClusterSearchLevel,
+  normalizeClusterSearchRules,
+  recolorClusterSearchTexts,
+  CLUSTER_SEARCH_BORDER_WIDTH,
+  CLUSTER_SEARCH_FILL_ALPHA,
+  CLUSTER_SEARCH_MAX_RULES,
+  CLUSTER_SEARCH_STYLES,
+} from './render/cluster-search'
+export type { ClusterSearchGeom, ClusterSearchLayout, ClusterSearchRule, ClusterSearchStyle } from './render/cluster-search'
 export {
   CLUSTER_KIND_ORDER,
   FOOTPRINT_COLOR_MODES,

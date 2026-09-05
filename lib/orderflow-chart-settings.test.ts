@@ -3,7 +3,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   CLUSTER_KINDS,
+  CLUSTER_SEARCH_NUMBER_FIELDS,
+  CLUSTER_SEARCH_SLOT_COLORS,
+  CLUSTER_SEARCH_SLOTS,
+  CLUSTER_SEARCH_STYLE_OPTIONS,
   clusterScalingOption,
+  clusterSearchRulesFromSettings,
+  csKey,
   CVD_RESETS,
   DELTA_STRIP_STYLES,
   CUSTOM_COLOR_PRESETS,
@@ -26,6 +32,8 @@ import {
   POC_MARKERS,
   readOrderflowChartSettings,
   SESSION_VA_RANGES,
+  SIGNAL_MARKER_SETTING_KEYS,
+  signalMarkersFromSettings,
   STATS_ROW_SETTING_KEYS,
   statsRowsFromSettings,
   VALUE_AREA_PCT_RANGE,
@@ -49,10 +57,15 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, CLUSTER_SEARCH_MAX_RULES, CLUSTER_SEARCH_STYLES, DEFAULT_SIGNAL_MARKERS, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
 
 /** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
 const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
+/** 设置抽屉 Signals 组（CERE-337）：六种标签开关 + 五槽 Cluster Search × 10 键 = 56 项，连续排在 schema 最后 */
+const SIGNALS_KEYS = [
+  ...SIGNAL_MARKER_SETTING_KEYS,
+  ...CLUSTER_SEARCH_SLOTS.flatMap((slot) => [csKey(slot, 'Enabled'), ...CLUSTER_SEARCH_NUMBER_FIELDS.map((f) => csKey(slot, f)), csKey(slot, 'Color'), csKey(slot, 'Style')]),
+]
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -476,7 +489,7 @@ describe('底部统计行设置（CERE-345 / ATAS Cluster Statistic）', () => {
   it('FieldSpecs：Statistic 组 13 个布尔项收尾 schema，标签带 "Statistic · " 前缀，默认与引擎默认行一致', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
     const si = keys.indexOf('showStatsPane')
-    expect(keys.slice(si, si + STATS_KEYS.length)).toEqual(STATS_KEYS) // Tooltip 组（CERE-336）排在其后
+    expect(keys.slice(si, si + STATS_KEYS.length)).toEqual(STATS_KEYS) // Tooltip 组（CERE-336）、Signals 组（CERE-337）排在其后
     const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
     for (const k of STATS_KEYS) {
       expect(byKey[k].kind).toBe('boolean')
@@ -568,6 +581,8 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       ...STATS_KEYS,
       // Tooltip 组（CERE-336）
       'tooltipMode',
+      // Signals 组（CERE-337）
+      ...SIGNALS_KEYS,
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
@@ -785,5 +800,107 @@ describe('Tooltip 设置（CERE-336 / PRD footprint-panel.md §10）', () => {
     expect(f.label.startsWith('Tooltip · ')).toBe(true)
     expect(f).toMatchObject({ kind: 'select', default: 'bar' })
     expect(f.options!.map((o) => o.value)).toEqual([...TOOLTIP_MODE_OPTIONS])
+  })
+})
+
+describe('Signals 组设置（CERE-337 / signal-markers.md v2 §2 + ATAS Cluster Search）', () => {
+  it('defaults：六种标签全开（= 引擎 DEFAULT_SIGNAL_MARKERS）、总开关 showSignals 仍关；五槽停用、条件 0、每槽默认色互不相同、样式 fill', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(signalMarkersFromSettings(s)).toEqual(DEFAULT_SIGNAL_MARKERS)
+    expect(s.showSignals).toBe(false)
+    expect(OFC_DEFAULT_OPTIONS.signalMarkers).toEqual(DEFAULT_SIGNAL_MARKERS)
+    for (const slot of CLUSTER_SEARCH_SLOTS) {
+      expect(s[csKey(slot, 'Enabled')]).toBe(false)
+      for (const f of CLUSTER_SEARCH_NUMBER_FIELDS) expect(s[csKey(slot, f)]).toBe(0)
+      expect(s[csKey(slot, 'Color')]).toBe(CLUSTER_SEARCH_SLOT_COLORS[slot])
+      expect(s[csKey(slot, 'Style')]).toBe('fill')
+    }
+    expect(new Set(Object.values(CLUSTER_SEARCH_SLOT_COLORS)).size).toBe(5)
+    expect(CLUSTER_SEARCH_SLOTS).toHaveLength(CLUSTER_SEARCH_MAX_RULES)
+    expect(clusterSearchRulesFromSettings(s)).toEqual([])
+  })
+
+  it('read：开关只收布尔；条件只收有限数字（负数原样存）；色只收 #rrggbb；样式只收枚举；未知键不影响其余', () => {
+    expect(readOrderflowChartSettings({ signalAbs: false, signalHvn: 'no' as unknown as boolean })).toMatchObject({ signalAbs: false, signalHvn: true })
+    const r = readOrderflowChartSettings({
+      clusterSearch2Enabled: true,
+      clusterSearch2VolumeGte: 250,
+      clusterSearch2DeltaLte: -40,
+      clusterSearch2TradesGte: NaN,
+      clusterSearch2TimeGte: '3' as unknown as number,
+      clusterSearch2Color: '#123456',
+      clusterSearch2Style: 'border',
+      clusterSearch3Enabled: 'yes' as unknown as boolean,
+      clusterSearch3Color: 'gold',
+      clusterSearch3Style: 'glow',
+    })
+    expect(r).toMatchObject({
+      clusterSearch2Enabled: true,
+      clusterSearch2VolumeGte: 250,
+      clusterSearch2DeltaLte: -40,
+      clusterSearch2TradesGte: 0,
+      clusterSearch2TimeGte: 0,
+      clusterSearch2Color: '#123456',
+      clusterSearch2Style: 'border',
+      clusterSearch3Enabled: false,
+      clusterSearch3Color: CLUSTER_SEARCH_SLOT_COLORS[3],
+      clusterSearch3Style: 'fill',
+    })
+    expect(r.clusterSearch1Enabled).toBe(false)
+  })
+
+  it('clusterSearchRulesFromSettings：只取启用且有条件的槽；> 0 / Delta ≤ < 0 才生效；label = #槽号（不随停用槽重排）；五槽全启用 = 5 条', () => {
+    const base = defaultOrderflowChartSettings()
+    const s = readOrderflowChartSettings({
+      clusterSearch1Enabled: true, // 无条件 → 不下发
+      clusterSearch2Enabled: true,
+      clusterSearch2VolumeGte: 100,
+      clusterSearch2AskBidRatioGte: 3,
+      clusterSearch2DeltaLte: 5, // Delta ≤ 只在 < 0 生效
+      clusterSearch3Enabled: false,
+      clusterSearch3VolumeGte: 50, // 停用 → 不下发
+      clusterSearch4Enabled: true,
+      clusterSearch4DeltaLte: -40,
+      clusterSearch4DeltaGte: -1, // ≤ 0 不生效
+      clusterSearch4TradesGte: 8,
+      clusterSearch4TimeGte: 2.5,
+      clusterSearch4BidAskRatioGte: 2,
+      clusterSearch4Color: '#3B7DD8',
+      clusterSearch4Style: 'text',
+    })
+    expect(clusterSearchRulesFromSettings(s)).toEqual([
+      { color: CLUSTER_SEARCH_SLOT_COLORS[2], style: 'fill', label: '#2', volumeGte: 100, askBidRatioGte: 3 },
+      { color: '#3B7DD8', style: 'text', label: '#4', deltaLte: -40, tradesGte: 8, timeGte: 2.5, bidAskRatioGte: 2 },
+    ])
+    const all = readOrderflowChartSettings(Object.fromEntries(CLUSTER_SEARCH_SLOTS.flatMap((slot) => [[csKey(slot, 'Enabled'), true], [csKey(slot, 'VolumeGte'), slot * 10]])))
+    expect(clusterSearchRulesFromSettings(all).map((r) => r.label)).toEqual(['#1', '#2', '#3', '#4', '#5'])
+    expect(clusterSearchRulesFromSettings(base)).toEqual([])
+    expect(signalMarkersFromSettings(readOrderflowChartSettings({ signalDiv: false, signalUa: false }))).toEqual({ ...DEFAULT_SIGNAL_MARKERS, div: false, ua: false })
+  })
+
+  it('FieldSpecs：56 项以 "Signals · " 前缀连成一组（按 indexOf 定位，不假设排在最末）；样式选项 = 引擎 CLUSTER_SEARCH_STYLES；色选项全为合法 hex 且含每槽默认色', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const gi = keys.indexOf('signalAbs')
+    expect(gi).toBeGreaterThan(keys.indexOf('tooltipMode'))
+    expect(keys.slice(gi, gi + SIGNALS_KEYS.length)).toEqual(SIGNALS_KEYS)
+    expect(SIGNALS_KEYS).toHaveLength(6 + 5 * 10)
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of SIGNALS_KEYS) expect(byKey[k].label.startsWith('Signals · ')).toBe(true)
+    for (const k of SIGNAL_MARKER_SETTING_KEYS) expect(byKey[k]).toMatchObject({ kind: 'boolean', default: true })
+    expect(CLUSTER_SEARCH_STYLE_OPTIONS.map((o) => o.value)).toEqual([...CLUSTER_SEARCH_STYLES])
+    const s = defaultOrderflowChartSettings()
+    for (const slot of CLUSTER_SEARCH_SLOTS) {
+      expect(byKey[csKey(slot, 'Enabled')]).toMatchObject({ kind: 'boolean', default: false })
+      for (const f of CLUSTER_SEARCH_NUMBER_FIELDS) expect(byKey[csKey(slot, f)]).toMatchObject({ kind: 'number', default: 0 })
+      expect(byKey[csKey(slot, 'Style')]).toMatchObject({ kind: 'select', default: 'fill' })
+      expect(byKey[csKey(slot, 'Style')].options!.map((o) => o.value)).toEqual([...CLUSTER_SEARCH_STYLES])
+      expect(byKey[csKey(slot, 'Color')]).toMatchObject({ kind: 'select', default: CLUSTER_SEARCH_SLOT_COLORS[slot] })
+      expect(byKey[csKey(slot, 'Color')].options).toEqual(CUSTOM_COLOR_PRESETS)
+      expect(CUSTOM_COLOR_PRESETS.map((p) => p.value)).toContain(CLUSTER_SEARCH_SLOT_COLORS[slot])
+      // 抽屉里选得到的都存得下
+      for (const o of byKey[csKey(slot, 'Color')].options!) expect(readOrderflowChartSettings({ [csKey(slot, 'Color')]: o.value })[csKey(slot, 'Color')]).toBe(o.value)
+      // 抽屉默认值 = readOrderflowChartSettings 默认值
+      expect(byKey[csKey(slot, 'Color')].default).toBe(s[csKey(slot, 'Color')])
+    }
   })
 })
