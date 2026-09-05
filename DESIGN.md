@@ -2,8 +2,9 @@
 name: KATANAview Dense Evidence Cockpit
 status: active
 visitorMode: Operate
-platform: Windows-first native Rust/GPUI
-runtimeTokenAuthority: crates/katana-theme/src/lib.rs
+platform: Web-first React/Next (native Rust/GPUI deferred)
+runtimeTokenAuthority: app/globals.css
+deferredNativeTokenAuthority: crates/katana-theme/src/lib.rs
 activeSynthesisChange: design/changes/openterminalui-product-migration/design-foundation
 prd: _bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/prd.md
 openSpec: openspec/changes/migrate-next-to-gpui-rust-kernel/design.md
@@ -24,8 +25,8 @@ The surface mode is **Operate**. Users scan dense changing information, compare 
 - `PanelSpec` describes a capability contract; `PanelInstance` is a separately persisted occurrence with stable id, container, link group, configuration, and state.
 - Workspace is the single composition model for panels, containers, tab stacks, layout, universe, filters, theme, Saved Views, and research context.
 - Quote-bound instances use A/B/C/D or Independent. Bare GO symbols and Watchlist selection update **A only**. B/C/D change only through panel-local context; Independent remains pinned.
-- Rust/GPUI is the only primary client. The [native migration OpenSpec change](openspec/changes/migrate-next-to-gpui-rust-kernel/design.md) fixes the host boundary. React/Next/FastAPI and WebView do not become a hidden second shell.
-- `crates/katana-theme/src/lib.rs` owns runtime/product tokens. GPUI Component supplies behavior and layout infrastructure only; its defaults never replace KATANAview values.
+- React/Next is the primary, long-lived client. Native Rust/GPUI is deferred indefinitely, not cancelled; the [native migration OpenSpec change](openspec/changes/migrate-next-to-gpui-rust-kernel/design.md) remains on file as that future direction but is not the current design authority. A future native host must not become a hidden second shell alongside React/Next/FastAPI.
+- `app/globals.css` owns runtime/product tokens for the React/Next web client today. `crates/katana-theme/src/lib.rs` records the equivalent contract for the deferred native GPUI host. Neither GPUI Component defaults nor any web UI library's defaults replace KATANAview values.
 - `PAPER · LOCKED` is reject-only. An intent may be built, previewed, checked, and reviewed, but no real or simulated order, fill, position, transport, or data-flow side effect occurs.
 - AI is read-only or explicitly bounded compute. It may inspect authorized context and propose research; saving a Research Artifact is a separate user action. Trade and governance mutation are unavailable.
 - No false LIVE. Result status inherits the weakest/oldest required input. Any fixture, replay, stale, partial, or unverified input prevents a LIVE/verified presentation.
@@ -70,7 +71,7 @@ There is no entrance ceremony. The Shell and last usable Workspace appear before
 
 ## Colors
 
-`crates/katana-theme/src/lib.rs` is the executable authority. Values below describe the current product contract for designers and agents; runtime code reads the active `ThemeTokens` rather than duplicating literals.
+`app/globals.css` is the executable authority for the React/Next web client that ships today. Values below describe the current product contract for designers and agents; runtime code reads the active `--md-sys-color-*`/`--term-*` custom properties rather than duplicating literals. `crates/katana-theme/src/lib.rs` records the equivalent contract for the deferred native Rust/GPUI host.
 
 ### Core theme roles
 
@@ -349,20 +350,20 @@ Accessibility is a release contract for the actual Windows native surface, not i
 
 - Do preserve complete product breadth while routing it through jobs, context, MKT/DESK/LAB, GO/Command, Workspace, and PanelSpec/PanelInstance.
 - Do keep `PAPER · LOCKED`, specific DataStatus, active instrument/group, and compact provenance adjacent to the task.
-- Do use `katana-theme` for every runtime token and theme direction role; verify assets before release.
+- Do use the `app/globals.css` token set for every runtime token and theme direction role in the React/Next web client; verify assets before release. (`katana-theme` records the equivalent contract for the deferred native host.)
 - Do keep last valid content during refresh/failure when safe, and distinguish Updating, Empty, Partial, Stale, Offline, Error, Denied, and Unavailable.
 - Do make GO/Watchlist update A only and keep B/C/D/Independent changes local and explicit.
 - Do make dense tables and native visualizations stable, virtualized/bounded, keyboard navigable, and provenance-bearing.
 - Do lead safety/error copy with the exact consequence or real action and state what did not change.
 - Do expose structured alternatives for visual data and test Windows UI Automation, focus, 200% text scaling, DPI movement, and reduced motion on the native surface.
 - Do bind release claims to the existing panel/behavior/visual authority and immutable evidence; keep pending work visibly pending.
-- Do treat OpenTerminalUI, Astryx/web catalogs, ATAS material, and legacy React as attributed evidence that must be translated through KATANA semantics.
+- Do treat OpenTerminalUI, Astryx/web catalogs, and ATAS material as attributed evidence that must be translated through KATANA semantics. The current React/Next implementation is not legacy evidence — it is the primary client this foundation ships against today.
 
 ### Don'ts
 
 - Don't reduce the confirmed full-breadth product target to the five mounted fixture views or one market lane.
 - Don't turn upstream routes/pages, the capability inventory, or a generic launch grid into product navigation.
-- Don't create a second React/Next/FastAPI/WebView primary shell, a second token system, a second state vocabulary, or a second evidence checklist.
+- Don't create a second primary shell alongside the React/Next/FastAPI web client (including an un-deferred native GPUI shell running in parallel rather than as its replacement), a second token system, a second state vocabulary, or a second evidence checklist.
 - Don't use GPUI Component, web library, or template defaults as the product skin.
 - Don't hide FIXTURE/REPLAY/STALE/PARTIAL/LOCKED provenance, auto-promote reconnect to LIVE, fill missing values with zero/defaults, or let a panel invent data.
 - Don't imply fills or execution with ARMED controls, celebratory motion, success color, or trading language. AI, plugins, scripts, Replay, and DOM controls never bypass RiskGate.
@@ -381,8 +382,8 @@ The active synthesis evidence is [`design/changes/openterminalui-product-migrati
 |---|---|---|
 | [Active PRD](_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/prd.md) | Full product breadth, Windows-first native host, one evidence authority, evidence-closed slices, state/provenance/PAPER/AI invariants | Human decision `D1=A` confirms all eight premises as written; scope is not reduced |
 | [`CONTEXT.md`](CONTEXT.md) | PanelSpec/PanelInstance, Workspace, A/B/C/D/Independent, GO→A, kd-feed, Evidence/PAPER vocabulary | These are stable product nouns and composition rules, not implementation accidents |
-| [`crates/katana-theme/src/lib.rs`](crates/katana-theme/src/lib.rs) | Exact current theme, type, spacing, density, state, chart/orderflow, interaction, safety, and resource metadata | Native Rust contract is the executable runtime/product token authority |
-| [Native migration OpenSpec](openspec/changes/migrate-next-to-gpui-rust-kernel/design.md) | Rust/GPUI primary, crate boundaries, GPUI-as-infrastructure, native chart/orderflow, versioned persistence, no dual master | Keeps reusable design aligned with the active architecture and migration source of truth |
+| [`crates/katana-theme/src/lib.rs`](crates/katana-theme/src/lib.rs) | Exact theme, type, spacing, density, state, chart/orderflow, interaction, safety, and resource metadata for the deferred native host | Native Rust contract records the future token authority for the deferred GPUI host; [`app/globals.css`](app/globals.css) is the executable runtime/product token authority for today's React/Next web client |
+| [Native migration OpenSpec](openspec/changes/migrate-next-to-gpui-rust-kernel/design.md) | Rust/GPUI as a deferred future primary, crate boundaries, GPUI-as-infrastructure, native chart/orderflow, versioned persistence, no dual master | Kept on file as the recorded future direction; deferred indefinitely and not the current design authority while React/Next is primary |
 | [Planning DESIGN candidate](_bmad-output/planning-artifacts/ux-designs/ux-KATANAview-2026-08-23/DESIGN.md) | Dense operator thesis and values corroborated by `katana-theme` | Useful prior synthesis evidence, repaired and broadened rather than copied as a template |
 | [UX/state evidence](design/changes/openterminalui-product-migration/ux-state-evidence/design-review-input.md) and [journey matrix](design/changes/openterminalui-product-migration/ux-state-evidence/journey-state-matrix.md) | Operate hierarchy, precise state/recovery language, keyboard/focus, provenance disclosure, Windows adaptation | Turns broad PRD obligations into reusable product behavior without claiming implementation |
 | [Component routing](design/changes/openterminalui-product-migration/component-routing/component-routing-report.md) | Project-owned GPUI component origin and behavior-first capability contracts | Prevents web provider selection from becoming the component model |
@@ -395,7 +396,7 @@ The active synthesis evidence is [`design/changes/openterminalui-product-migrati
 | Source | Rejected property | Reason |
 |---|---|---|
 | OpenTerminalUI React/pages/screenshots | Runtime, page routing, brand, tokens, exact screenshot geometry, seeded content as completion evidence | Upstream is attributed product/behavior evidence only; it cannot create a second shell or overwrite KATANA identity |
-| React/Next/FastAPI, Astryx, shadcn/Tailwind, generic `project-dom` route | Native implementation/provider authority | No admitted GPUI provider exists; web catalogs are inert reference knowledge |
+| Astryx, shadcn/Tailwind, generic `project-dom` route | Provider authority for a future native GPUI host | No admitted GPUI provider exists among these; they remain reference knowledge for the deferred native surface. React/Next/FastAPI itself is removed from this rejected list — it is the primary web client today, not inert evidence; see Authority boundary |
 | GPUI Component defaults | Product colors, typography, density, spacing, or state styling | GPUI supplies behavior/layout infrastructure; `katana-theme` owns product values |
 | ATAS docs and captures | Pixel/color authority, every feature, legacy unlocked/PAPER behavior, inferred parameters as current truth | ATAS informs operator intent and interaction priorities; missing samples and product conflicts remain explicit |
 | Existing planning DESIGN as-is | Use as the root foundation or unqualified token authority | It lacked required foundation metadata/sections, covered the prior narrower migration, and did not record adopted/rejected sources |
@@ -404,4 +405,4 @@ The active synthesis evidence is [`design/changes/openterminalui-product-migrati
 
 ### Authority boundary
 
-This document owns reusable product rationale and design contracts. `katana-theme` owns runtime/product tokens. The active OpenSpec change owns implementation architecture. Change-level lowercase `design.md` specializes a particular change. The existing panel/behavior/visual framework owns release verdicts. Upstream React/Astryx/web artifacts remain attributed evidence only.
+This document owns reusable product rationale and design contracts. `app/globals.css` owns runtime/product tokens for the React/Next web client that is primary today; `crates/katana-theme/src/lib.rs` owns the equivalent contract for the deferred native Rust/GPUI host. The native migration OpenSpec change records that deferred implementation architecture; it is not the active implementation authority while React/Next remains primary. Change-level lowercase `design.md` specializes a particular change. The existing panel/behavior/visual framework owns release verdicts. React/Next is the primary client and its web artifacts are load-bearing implementation, not attributed evidence only; upstream Astryx/OpenTerminalUI/ATAS web catalogs remain attributed evidence only.
