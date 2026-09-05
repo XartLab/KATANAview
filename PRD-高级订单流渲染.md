@@ -105,8 +105,14 @@ v2 逐项以 TapeDelta 文档为准；Flowsurface 只保留语义性附加功能
   - CERE-346 Large Trades：Flat / 3D 气泡、对数半径、USD 标签、Min·Max 窗口、Whale、marker 形状
   - CERE-347 Volume 叠加（底部 20%，Classic / Pressure / Delta，MA，CLX）+ VRVP 重写（4 类型、VA、POC 金带、HVN / LVN）；v1 Volume 子面板删除
   - CERE-343 DOM widget 拆解：`FEATURE-SPECS/dom-widget.md` + 6 张子票草案（待开票）
-- **第二波（worktree 并行，2026-09-05 派发）**：CERE-344 失衡之一 / CERE-331 POC marker / CERE-330 簇着色与文本 / CERE-345 底部统计行 / CERE-333 Delta strip。
-- 待派：CERE-332 Side profile、CERE-338 热图 Depth Profile；被阻塞：CERE-335（← 344）、336（← 331）、337（← 344, 336）、340（← 330/344/331/345/337/332/333）、341（← 340）、342（← 334）。
+- **第二波已合 main（2026-09-05，`12ad56b`）**：
+  - CERE-333 Delta strip 72px 薄面板（bars / ATAS delta candles、累计线 + 累计重置）
+  - CERE-330 General 组：ATAS Color mode ×5 / Custom 双色 / Max volume filter / 最小文本宽 / 数字格式 auto·raw·k；Cluster Scaling 进 alpha 分母
+  - CERE-331 POC Marker Off / Glow / Ticks / Both（默认 Both）+ bar 级 VAH/VAL + Session POC·VA 跨图线 + developing POC；Naked POC 归 POC 组
+  - CERE-344 堆叠失衡之一：检测参数（默认 250% / Max Age All）+ Cell Highlights tint（+0.15 / +0.35）+ Stack Bracket `]` `[`；Horizontal 检测买卖标签修正（待 principal 确认）
+  - CERE-345 底部统计行（ATAS Cluster Statistic）：12 行可勾选、渐变着色、点标题折叠、可拖高；宿主默认开
+- **第三波（worktree 并行，2026-09-05 派发）**：CERE-335 Retest Ray / Keep Filled / Origin Box · CERE-336 两级 tooltip · CERE-332 Side profile · CERE-338 热图 Depth Profile / Wall Signals / Magnifier。
+- 被阻塞：CERE-337（← 336）、340（← 337, 332）、341（← 340）、342（← 334，可派）。
 
 ### v1 → v2 删除/降级项
 
