@@ -7,6 +7,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+/* 必须压过 .panel-body { overflow: auto }（同特异性、后加载）。否则 11px 双滚动条与画布尺寸互喂，字母格空闲态 ~25Hz 抖。 */
+.panel-body.tpo-body {
   overflow: hidden;
 }
 
@@ -41,6 +45,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 .tpo-canvas {

@@ -224,8 +224,6 @@ export function TpoProfilePanel({
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
-      canvas.style.width = `${W}px`
-      canvas.style.height = `${H}px`
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.textBaseline = 'middle'
