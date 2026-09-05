@@ -10,10 +10,14 @@
 //   模式 bidAsk = 中轴 spine 卖左买右；delta = 单向条 + 带符号数；volume = Mono 中性色 / Delta-tinted
 //   ATAS 结合（CERE-329）：deltaCentered = 零线居中的双向条；table = bid | ask | vol | Δ 四列；trades = 每档笔数；time = 每档驻留秒
 //   LOD labels（数字 + footer）/ blocks（只 chip）/ candles（不画 chip，由调用方画蜡烛）
+//   General 组（CERE-330）：colorMode 强制 chip 底色强度按量 / |Δ| / trades / time 归一（delta 额外按符号取色，custom 只换双色）；
+//   clusterScaling 决定强度归一的分母（datapoint 本 bar / visibleRange 可见 bars / hybrid = visible×w + bar×(1−w)），
+//   只作用于 alpha，chip 宽仍按本 bar 归一（PRD §3）；maxVolumeFilter 档位总量 < N 整档不画；minTextWidth 可用宽 < N 不画数字；
+//   numberFormat 走 fmtNotional / fmtCoin 的 auto / raw / k。以上缺省值全部等价于旧行为（golden 快照逐字节不变）。
 
-import type { CellShape, FootprintFontSize, VolumeColoring, VolumeUnit } from '../options'
+import type { CellShape, CustomColors, FootprintColorMode, FootprintFontSize, NumberFormat, VolumeColoring, VolumeUnit } from '../options'
 import { fmtCoin, fmtNotional, fmtSigned } from '../paint'
-import type { ClusterKind, FootprintLevel, NPocStatus } from '../types'
+import type { ClusterKind, ClusterScaling, FootprintLevel, NPocStatus } from '../types'
 
 export type FootprintLod = 'labels' | 'blocks' | 'candles'
 
@@ -49,6 +53,16 @@ export type FootprintBarGeom = {
 
 export type FootprintPalette = { sell: string; buy: string; neutral: string }
 
+/** 可见范围各量的最大值（clusterScaling = visibleRange / hybrid 的分母；引擎在 drawFootprint 里对可见 bars 一次扫出） */
+export type FootprintVisibleMax = { side: number; total: number; absDelta: number; trades: number; dwell: number }
+
+/** Color mode = custom 时把买 / 卖色换成 customColors（up = 买 / 正 Δ，down = 卖 / 负 Δ），其余原样返回。
+ *  引擎给 fills 取色与本模块 footer `D:` 取色共用，保证两处一致。 */
+export function resolveFootprintPalette(base: FootprintPalette, colorMode: FootprintColorMode | undefined, custom: CustomColors | undefined): FootprintPalette {
+  if (colorMode === 'custom' && custom) return { sell: custom.down, buy: custom.up, neutral: base.neutral }
+  return base
+}
+
 export type FootprintLayoutOpts = {
   shape: CellShape
   mode: ClusterKind
@@ -67,6 +81,20 @@ export type FootprintLayoutOpts = {
   colors: { pocMarker: string; nakedPoc: string; fpText: string; labelText: string; up: string; down: string }
   /** withAlpha 实现（避免 render 模块反向依赖 paint 的具体实现签名） */
   withAlpha: (hex: string, a: number) => string
+  // ---- General 组（CERE-330）：以下全部可省略，缺省 = 旧行为 ----
+  /** ATAS Color mode：缺省 'default' = 各簇类型自己的规则 */
+  colorMode?: FootprintColorMode
+  /** colorMode = custom 的双色（经 resolveFootprintPalette 替换 palette 的 buy / sell） */
+  customColors?: CustomColors
+  /** 档位总量（原始量，与 volumeUnit 无关）< N 的档不画 chip 也不画数字；缺省 0 = 不过滤 */
+  maxVolumeFilter?: number
+  /** 文本可用宽（与 fits() 的 avail 同口径：bidAsk 为半格、table 为列宽）< N px 不画数字；缺省 0 = 只按"放得下才画" */
+  minTextWidth?: number
+  /** 数字格式，缺省 'auto' */
+  numberFormat?: NumberFormat
+  /** chip alpha 归一分母策略，缺省 'datapoint'（本 bar）；visibleRange / hybrid 需要 visibleMax，缺 visibleMax 时退回本 bar */
+  scaling?: ClusterScaling
+  visibleMax?: FootprintVisibleMax
 }
 
 export type FootprintBarInput = {
@@ -103,11 +131,14 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
   const cx = g.x + g.barW / 2
   const chipX = cx - g.chipW / 2
   const { chipW, chipMin, rowPx } = g
-  const pal = o.palette
+  const pal = resolveFootprintPalette(o.palette, o.colorMode, o.customColors)
+  const cm: FootprintColorMode = o.colorMode ?? 'default'
+  const volFilter = o.maxVolumeFilter ?? 0
+  const nf: NumberFormat = o.numberFormat ?? 'auto'
   const basicAlpha = (norm: number) => clampA((0.18 + 0.72 * clamp01(norm)) * o.intensity)
   const tierAlpha = (norm: number, isPoc: boolean) => clampA((isPoc ? 0.55 : norm >= 0.7 ? 0.8 : 0.55) * o.intensity)
   const unitOf = (qty: number, price: number) => (o.volumeUnit === 'usd' ? qty * price : qty)
-  const fmtUnit = (v: number) => (o.volumeUnit === 'usd' ? fmtNotional(v) : fmtCoin(v))
+  const fmtUnit = (v: number) => (o.volumeUnit === 'usd' ? fmtNotional(v, nf) : fmtCoin(v, nf))
 
   let barMaxTotal = 0
   let barMaxSide = 0
@@ -124,6 +155,21 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
     if ((lv.trades ?? 0) > barMaxTrades) barMaxTrades = lv.trades ?? 0
     if ((lv.dwellMs ?? 0) > barMaxDwell) barMaxDwell = lv.dwellMs ?? 0
   }
+  // alpha 归一分母（clusterScaling）：datapoint = 本 bar 最大；visibleRange = 可见 bars 最大；hybrid = visible×w + bar×(1−w)。
+  // 只用于底色强度——chip 宽（advanced）仍按本 bar 归一。
+  const effMax = (barMax: number, visMax: number | undefined): number => {
+    const s = o.scaling ?? 'datapoint'
+    if (s === 'datapoint' || visMax === undefined) return barMax
+    if (s === 'visibleRange') return visMax
+    const w = clamp01(s.hybrid)
+    return visMax * w + barMax * (1 - w)
+  }
+  const aMaxSide = effMax(barMaxSide, o.visibleMax?.side)
+  const aMaxTotal = effMax(barMaxTotal, o.visibleMax?.total)
+  const aMaxAbsDelta = effMax(barMaxAbsDelta, o.visibleMax?.absDelta)
+  const aMaxTrades = effMax(barMaxTrades, o.visibleMax?.trades)
+  const aMaxDwell = effMax(barMaxDwell, o.visibleMax?.dwell)
+  const normOf = (v: number, max: number) => (max > 0 ? v / max : 0)
   type Row = {
     price: number
     y: number
@@ -141,13 +187,25 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
     dwellMs?: number
     /** trades / time 模式的归一量（数据缺省时 0） */
     nx: number
+    /** alpha 用归一量（分母走 clusterScaling）：单边 / 总量 / |Δ| / 笔数 / 驻留 / 本模式量（trades→atr、time→adw、其余 0） */
+    ab: number
+    aa: number
+    at: number
+    ad: number
+    atr: number
+    adw: number
+    ax: number
   }
   const rows: Row[] = []
   let lowestBottom = -Infinity
   for (const lv of bar.levels) {
     const total = lv.bidVolume + lv.askVolume
     if (!total) continue
+    // ATAS Max volume filter：档位总量（原始量）< N → 整档不画（chip / 数字都不画；bar 归一分母与 footer 仍按全部档位）
+    if (volFilter > 0 && total < volFilter) continue
     const yy = g.cellTop(lv.price)
+    const atr = normOf(lv.trades ?? 0, aMaxTrades)
+    const adw = normOf(lv.dwellMs ?? 0, aMaxDwell)
     rows.push({
       price: lv.price,
       y: yy,
@@ -173,6 +231,13 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
               ? (lv.dwellMs ?? 0) / barMaxDwell
               : 0
             : 0,
+      ab: normOf(lv.bidVolume, aMaxSide),
+      aa: normOf(lv.askVolume, aMaxSide),
+      at: normOf(total, aMaxTotal),
+      ad: normOf(Math.abs(lv.askVolume - lv.bidVolume), aMaxAbsDelta),
+      atr,
+      adw,
+      ax: o.mode === 'trades' ? atr : o.mode === 'time' ? adw : 0,
     })
     if (yy + rowPx > lowestBottom) lowestBottom = yy + rowPx
   }
@@ -180,27 +245,33 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
 
   const activity = o.globalMaxTotal > 0 ? Math.min(1, barMaxTotal / o.globalMaxTotal) : 0
   const sideOf = (d: number): 0 | 1 | 2 => (d > 0 ? 1 : d < 0 ? 0 : 2)
+  // Color mode（非 default）：底色强度一律按该量归一；delta 额外按 Δ 符号取色；custom 只换色板（上面 pal 已替换）
+  const cmNorm = (r: Row): number | null => (cm === 'volume' ? r.at : cm === 'delta' ? r.ad : cm === 'trades' ? r.atr : cm === 'time' ? r.adw : null)
   for (const r of rows) {
     const phase = ((Math.abs(r.price / g.tick) % 1) + 1) % 1
     const base = { y: r.y, h: r.h, activity, phase }
+    const ov = cmNorm(r)
+    const A = (dflt: number) => ov ?? dflt
+    const S = (dflt: 0 | 1 | 2): 0 | 1 | 2 => (cm === 'delta' ? sideOf(r.delta) : dflt)
+    const tinted = (): 0 | 1 | 2 => (o.volumeColoring === 'mono' ? 2 : sideOf(r.delta))
     if (o.shape === 'basic') {
       if (o.mode === 'bidAsk') {
         const half = chipW / 2
-        fills.push({ ...base, x: chipX, w: half, side: 0, alpha: basicAlpha(r.nb) })
-        fills.push({ ...base, x: chipX + half, w: chipW - half, side: 1, alpha: basicAlpha(r.na) })
+        fills.push({ ...base, x: chipX, w: half, side: S(0), alpha: basicAlpha(A(r.ab)) })
+        fills.push({ ...base, x: chipX + half, w: chipW - half, side: S(1), alpha: basicAlpha(A(r.aa)) })
       } else if (o.mode === 'delta' || o.mode === 'table') {
         // table：整格底色按 Δ 符号 + 量归一（ATAS Bid×Ask+Volume+Delta 表格）
-        fills.push({ ...base, x: chipX, w: chipW, side: sideOf(r.delta), alpha: basicAlpha(r.nt) })
+        fills.push({ ...base, x: chipX, w: chipW, side: S(sideOf(r.delta)), alpha: basicAlpha(A(r.at)) })
       } else if (o.mode === 'deltaCentered') {
         // 零线在 chip 中心，正向右负向左；basic 下宽仍随 |Δ|（否则看不出方向）
         if (r.delta !== 0) {
           const w = Math.max(chipMin / 2, r.nd * (chipW / 2))
-          fills.push({ ...base, x: r.delta > 0 ? cx : cx - w, w, side: sideOf(r.delta), alpha: basicAlpha(r.nt) })
+          fills.push({ ...base, x: r.delta > 0 ? cx : cx - w, w, side: S(sideOf(r.delta)), alpha: basicAlpha(A(r.at)) })
         }
       } else if (o.mode === 'trades' || o.mode === 'time') {
-        fills.push({ ...base, x: chipX, w: chipW, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: basicAlpha(r.nx) })
+        fills.push({ ...base, x: chipX, w: chipW, side: S(tinted()), alpha: basicAlpha(A(r.ax)) })
       } else {
-        fills.push({ ...base, x: chipX, w: chipW, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: basicAlpha(r.nt) })
+        fills.push({ ...base, x: chipX, w: chipW, side: S(tinted()), alpha: basicAlpha(A(r.at)) })
       }
       if (r.isPoc) outlines.push({ x: chipX, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
     } else {
@@ -208,34 +279,34 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
         const half = chipW / 2
         if (r.bid > 0) {
           const bw = Math.max(chipMin / 2, r.nb * half)
-          fills.push({ ...base, x: cx - bw, w: bw, side: 0, alpha: tierAlpha(r.nb, r.isPoc) })
+          fills.push({ ...base, x: cx - bw, w: bw, side: S(0), alpha: tierAlpha(A(r.ab), r.isPoc) })
         }
         if (r.ask > 0) {
           const aw = Math.max(chipMin / 2, r.na * half)
-          fills.push({ ...base, x: cx, w: aw, side: 1, alpha: tierAlpha(r.na, r.isPoc) })
+          fills.push({ ...base, x: cx, w: aw, side: S(1), alpha: tierAlpha(A(r.aa), r.isPoc) })
         }
         if (r.isPoc) outlines.push({ x: cx - half, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
       } else if (o.mode === 'delta') {
         const w = chipMin + r.nd * (chipW - chipMin)
-        fills.push({ ...base, x: cx - w / 2, w, side: sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
+        fills.push({ ...base, x: cx - w / 2, w, side: S(sideOf(r.delta)), alpha: tierAlpha(A(r.at), r.isPoc) })
         if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
       } else if (o.mode === 'deltaCentered') {
         if (r.delta !== 0) {
           const w = Math.max(chipMin / 2, r.nd * (chipW / 2))
-          fills.push({ ...base, x: r.delta > 0 ? cx : cx - w, w, side: sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
+          fills.push({ ...base, x: r.delta > 0 ? cx : cx - w, w, side: S(sideOf(r.delta)), alpha: tierAlpha(A(r.at), r.isPoc) })
         }
         if (r.isPoc) outlines.push({ x: cx - chipW / 2, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
       } else if (o.mode === 'table') {
         // 表格：整格宽用满 chipW，底色按 Δ 符号 + 三档 alpha
-        fills.push({ ...base, x: chipX, w: chipW, side: sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
+        fills.push({ ...base, x: chipX, w: chipW, side: S(sideOf(r.delta)), alpha: tierAlpha(A(r.at), r.isPoc) })
         if (r.isPoc) outlines.push({ x: chipX, y: r.y, w: chipW, h: r.h, color: o.colors.pocMarker, width: 1 })
       } else if (o.mode === 'trades' || o.mode === 'time') {
         const w = chipMin + r.nx * (chipW - chipMin)
-        fills.push({ ...base, x: cx - w / 2, w, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: tierAlpha(r.nx, r.isPoc) })
+        fills.push({ ...base, x: cx - w / 2, w, side: S(tinted()), alpha: tierAlpha(A(r.ax), r.isPoc) })
         if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
       } else {
         const w = chipMin + r.nt * (chipW - chipMin)
-        fills.push({ ...base, x: cx - w / 2, w, side: o.volumeColoring === 'mono' ? 2 : sideOf(r.delta), alpha: tierAlpha(r.nt, r.isPoc) })
+        fills.push({ ...base, x: cx - w / 2, w, side: S(tinted()), alpha: tierAlpha(A(r.at), r.isPoc) })
         if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
       }
     }
@@ -261,7 +332,9 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
 
   if (o.lod === 'labels') {
     const font = `${o.fontPx}px ${o.fontFamily}`
-    const fits = (s: string, avail: number) => s.length * o.fontPx * 0.62 <= avail
+    // ATAS Min cluster width for text：可用宽 < minTextWidth 直接不画；否则仍按"放得下才画"（字宽 ≈ 0.62 × 字号）
+    const minTextW = o.minTextWidth ?? 0
+    const fits = (s: string, avail: number) => avail >= minTextW && s.length * o.fontPx * 0.62 <= avail
     for (const r of rows) {
       const cy = r.y + r.h / 2
       if (o.mode === 'bidAsk') {
@@ -282,7 +355,7 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
         const cols = [fmtUnit(unitOf(r.bid, r.price)), fmtUnit(unitOf(r.ask, r.price)), fmtUnit(unitOf(r.total, r.price)), fmtSigned(unitOf(r.delta, r.price), fmtUnit)]
         const colW = chipW / 4
         const maxLen = Math.max(...cols.map((c) => c.length))
-        let px = o.fontPx
+        let px = colW - 3 >= minTextW ? o.fontPx : 0
         while (px >= 7 && maxLen * px * 0.62 > colW - 3) px -= 1
         if (px >= 7) {
           const tfont = `${px}px ${o.fontFamily}`
@@ -299,13 +372,13 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
         if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: o.colors.fpText, font })
       }
     }
-    // footer：bar 最低 chip 下 6px，两行 `V:` / `D:`（PRD v2 §7）
+    // footer：bar 最低 chip 下 6px，两行 `V:` / `D:`（PRD v2 §7）——按全部档位求和（maxVolumeFilter 只隐藏 chip，不改 bar 总量）
     if (o.showFooter) {
       let vol = 0
       let del = 0
-      for (const r of rows) {
-        vol += unitOf(r.total, r.price)
-        del += unitOf(r.delta, r.price)
+      for (const lv of bar.levels) {
+        vol += unitOf(lv.bidVolume + lv.askVolume, lv.price)
+        del += unitOf(lv.askVolume - lv.bidVolume, lv.price)
       }
       const fy = lowestBottom + 6
       const ffont = `10px ${o.fontFamily}`
