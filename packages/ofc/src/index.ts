@@ -25,6 +25,21 @@ export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, Footprint
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
 export type { OfcLayout, OfcPane, PaneKind } from './render/panes'
 export {
+  bubbleRadius,
+  drawLargeTrades,
+  layoutLargeTrades,
+  percentile,
+  resolveWindow,
+  AUTO_MIN_PERCENTILE,
+  AUTO_WHALE_PERCENTILE,
+  BUBBLE_LABEL_MIN_RADIUS,
+  BUBBLE_RADIUS_MAX,
+  BUBBLE_RADIUS_MIN,
+  LARGE_TRADE_COLORS,
+  WHALE_ALPHA,
+} from './render/large-trades'
+export type { LargeTradeBubble, LargeTradesOpts, LargeTradesView, LargeTradesWindow } from './render/large-trades'
+export {
   computeSignals,
   computeAtr,
   detectAbsorption,
@@ -38,7 +53,21 @@ export {
   type SignalKind,
   type SignalOptions,
 } from './signals'
-export { FOOTPRINT_PALETTES, OFC_DEFAULT_OPTIONS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+export {
+  FOOTPRINT_PALETTES,
+  LARGE_TRADE_SHAPES,
+  LARGE_TRADE_STYLES,
+  OFC_DEFAULT_OPTIONS,
+  resolveOptions,
+  type CellShape,
+  type FootprintColors,
+  type FootprintFontSize,
+  type LargeTradeShape,
+  type LargeTradeStyle,
+  type OfcOptions,
+  type VolumeColoring,
+  type VolumeUnit,
+} from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

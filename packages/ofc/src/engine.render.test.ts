@@ -48,8 +48,14 @@ function makeRecorder() {
     stroke: rec('stroke'),
     fill: rec('fill'),
     arc: rec('arc'),
+    closePath: rec('closePath'),
     setLineDash: rec('setLineDash'),
     measureText: (t: string) => ({ width: String(t).length * 6 }),
+    // Large Trades 3D 风格（CERE-346）：主体渐变 + 高光各一次；Flat 绝不调用
+    createRadialGradient: (...args: unknown[]) => {
+      calls.push({ fn: 'createRadialGradient', args })
+      return { addColorStop: () => {} }
+    },
   }
   return { ctx, calls }
 }
@@ -302,6 +308,45 @@ describe('OrderflowChartEngine 渲染路径', () => {
     pumpFrame()
     expect(calls.filter((c) => c.fn === 'arc').length).toBe(1)
 
+    engine.detach()
+  })
+
+  it('Large Trades（CERE-346）：默认 flat 不建渐变且自动窗口只留前 20%；setOptions 切 3d 每颗两次 createRadialGradient；square 不画圆且写 USD 标签', () => {
+    const { canvas, calls } = makeCanvas()
+    const engine = new OrderflowChartEngine()
+    engine.attach(canvas as unknown as HTMLCanvasElement)
+    const bars = makeBars(6)
+    engine.setBars(bars, TICK)
+    const last = bars[bars.length - 1]
+    engine.pushPrints(
+      [
+        { price: last.close, size: 900, side: 'buy' },
+        { price: last.low, size: 700, side: 'sell' },
+      ],
+      last.time,
+    )
+    engine.setLast(last.close)
+    pumpFrame()
+    expect(names(calls)).not.toContain('createRadialGradient')
+    expect(calls.filter((c) => c.fn === 'arc').length).toBe(1) // 自动窗口 = 可见成交 80 分位以上 → 只剩 900 那笔
+
+    calls.length = 0
+    engine.setOptions({ bubbleStyle: '3d', bubbleMinNotional: 1 }) // 下限 1 USD → 两笔都进窗口
+    pumpFrame()
+    expect(calls.filter((c) => c.fn === 'createRadialGradient').length).toBe(4)
+
+    calls.length = 0
+    engine.setOptions({ bubbleStyle: 'flat', bubbleShape: 'square' })
+    pumpFrame()
+    expect(names(calls)).not.toContain('arc')
+    expect(names(calls)).toContain('closePath')
+    // 22px 的最大气泡写 fmtNotional（900 × ~100.1 → "90.1K"）
+    expect(texts(calls).some((t) => /^\d+\.\dK$/.test(t))).toBe(true)
+
+    calls.length = 0
+    engine.setOptions({ bubbleShowLabels: false })
+    pumpFrame()
+    expect(texts(calls).some((t) => /^\d+\.\dK$/.test(t))).toBe(false)
     engine.detach()
   })
 

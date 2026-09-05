@@ -11,8 +11,12 @@
 // PRD-高级订单流渲染 / footprint-panel.md 落地（2026-09-05）：新增 Footprint 面板四项设置——
 // clusterKind（4 种 Cluster 模式，§2.1）、clusterScaling（3 种强度缩放，§2.2）、
 // showNakedPoc（Naked POC 高亮，§2.3）、footprintPriceGrouping（tick 聚合倍数，§2.4 Tick Size 的宿主映射）。
+//
+// CERE-346 Large Trades（PRD large-trades.md）：设置抽屉 "Large Trades ·" 组——风格 flat/3d、marker 形状、
+// Bubble scale（%）、Min/Max notional 窗口（USD，0 = 自动分位）、气泡内标签、whale 阈值。历史键
+// largeTradeMinNotional 实为"手数"入池阈值（对应 engine bubbleMinSize，同时充当渲染期 minLots），名字沿用不改。
 
-import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, VolumeColoring, VolumeUnit } from '@katana/ofc'
+import type { CellShape, ClusterKind, FootprintColors, FootprintFontSize, LargeTradeShape, LargeTradeStyle, VolumeColoring, VolumeUnit } from '@katana/ofc'
 import { INTERACTION_TOKENS } from './interactionTokens'
 import type { FieldSpec } from './panel-spec'
 
@@ -28,6 +32,10 @@ const FOOTPRINT_COLORS: readonly FootprintColors[] = ['default', 'classic', 'sap
 const FONT_SIZES: readonly FootprintFontSize[] = ['xs', 's', 'default', 'l', 'xl'] as const
 const COLOR_INTENSITIES = [50, 75, 100, 125, 150] as const
 const CLUSTER_SCALINGS: readonly ClusterScalingSetting[] = ['visibleRange', 'datapoint', 'hybrid'] as const
+const LARGE_TRADE_STYLES: readonly LargeTradeStyle[] = ['flat', '3d'] as const
+const LARGE_TRADE_SHAPES: readonly LargeTradeShape[] = ['circle', 'square', 'triangle'] as const
+/** Bubble scale 百分比区间（TapeDelta 滑杆 50–200%，默认 100） */
+export const LARGE_TRADE_SCALE_RANGE = { min: 50, max: 200, default: 100 } as const
 
 /** OFC 引擎可由实例 config 覆盖的参数 */
 export type OrderflowChartSettings = {
@@ -35,6 +43,19 @@ export type OrderflowChartSettings = {
   largeTradeMinNotional: number
   /** 每根 bar 最多画的气泡数（取最大者）——对应 engine.ts BUBBLES_PER_BAR */
   maxBubblesPerBar: number
+  /** Large Trades（CERE-346）：风格 flat（默认）/ 3d */
+  largeTradeStyle: LargeTradeStyle
+  /** marker 形状（ATAS Big Trades）：circle / square / triangle */
+  largeTradeShape: LargeTradeShape
+  /** Bubble scale（%），50–200，默认 100 → 引擎 bubbleScale = /100 */
+  largeTradeBubbleScale: number
+  /** notional 过滤窗口（USD）；0 = 自动（可见成交 80 / 100 分位） */
+  largeTradeNotionalMin: number
+  largeTradeNotionalMax: number
+  /** 气泡内 USD 缩写标签（半径 ≥ 12px 时） */
+  largeTradeShowLabels: boolean
+  /** Whale 阈值（USD）；0 = 自动（可见成交前 5%） */
+  largeTradeWhaleThreshold: number
   /** Footprint 显示模式（PRD v2 §2）：bidAsk / delta / volume */
   clusterKind: ClusterKind
   /** PRD v2 §3 Cell Shape */
@@ -66,6 +87,14 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
   return {
     largeTradeMinNotional: INTERACTION_TOKENS.visibility.largeTradeMinNotional,
     maxBubblesPerBar: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
+    // Large Trades（PRD large-trades.md §2 默认：Flat / 100% / 自动窗口 / 标签开 / whale 自动）
+    largeTradeStyle: 'flat',
+    largeTradeShape: 'circle',
+    largeTradeBubbleScale: LARGE_TRADE_SCALE_RANGE.default,
+    largeTradeNotionalMin: 0,
+    largeTradeNotionalMax: 0,
+    largeTradeShowLabels: true,
+    largeTradeWhaleThreshold: 0,
     clusterKind: 'bidAsk',
     cellShape: 'advanced',
     footprintColors: 'default',
@@ -90,6 +119,11 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
  * config 落盘值 → OrderflowChartSettings，缺字段/非法类型落回默认值（纯函数，供设置抽屉与面板组件
  * 共用，亦供本文件单测独立验证——不依赖 React/canvas）。
  */
+/** 有限且 ≥ 0 的数字原样返回，否则落回 fallback（notional 窗口 / whale 阈值：0 = 自动） */
+function nonNegative(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback
+}
+
 export function readOrderflowChartSettings(
   config: Record<string, unknown> | undefined,
 ): OrderflowChartSettings {
@@ -105,6 +139,19 @@ export function readOrderflowChartSettings(
       typeof c.maxBubblesPerBar === 'number' && Number.isFinite(c.maxBubblesPerBar) && c.maxBubblesPerBar >= 1
         ? Math.floor(c.maxBubblesPerBar)
         : base.maxBubblesPerBar,
+    largeTradeStyle: LARGE_TRADE_STYLES.includes(c.largeTradeStyle as LargeTradeStyle) ? (c.largeTradeStyle as LargeTradeStyle) : base.largeTradeStyle,
+    largeTradeShape: LARGE_TRADE_SHAPES.includes(c.largeTradeShape as LargeTradeShape) ? (c.largeTradeShape as LargeTradeShape) : base.largeTradeShape,
+    largeTradeBubbleScale:
+      typeof c.largeTradeBubbleScale === 'number' &&
+      Number.isFinite(c.largeTradeBubbleScale) &&
+      c.largeTradeBubbleScale >= LARGE_TRADE_SCALE_RANGE.min &&
+      c.largeTradeBubbleScale <= LARGE_TRADE_SCALE_RANGE.max
+        ? Math.round(c.largeTradeBubbleScale)
+        : base.largeTradeBubbleScale,
+    largeTradeNotionalMin: nonNegative(c.largeTradeNotionalMin, base.largeTradeNotionalMin),
+    largeTradeNotionalMax: nonNegative(c.largeTradeNotionalMax, base.largeTradeNotionalMax),
+    largeTradeShowLabels: typeof c.largeTradeShowLabels === 'boolean' ? c.largeTradeShowLabels : base.largeTradeShowLabels,
+    largeTradeWhaleThreshold: nonNegative(c.largeTradeWhaleThreshold, base.largeTradeWhaleThreshold),
     clusterKind: CLUSTER_KINDS.includes(c.clusterKind as ClusterKind) ? (c.clusterKind as ClusterKind) : base.clusterKind,
     cellShape: CELL_SHAPES.includes(c.cellShape as CellShape) ? (c.cellShape as CellShape) : base.cellShape,
     footprintColors: FOOTPRINT_COLORS.includes(c.footprintColors as FootprintColors) ? (c.footprintColors as FootprintColors) : base.footprintColors,
@@ -144,18 +191,33 @@ export const CLUSTER_KIND_LABELS: Record<ClusterKind, { short: string; label: st
 // 非空 settings 数组是 panel-registry.tsx withSettingsProps() 判断"该面板需要 config/onConfigChange
 // prop"的唯一信号（见 footprint.tsx / order-book.tsx 同款用法）。
 export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
+  // ---- Large Trades 组（PRD large-trades.md §2 / CERE-346）：FieldSpec 无分组概念，用 "Large Trades ·" 前缀连成一组 ----
   {
     key: 'largeTradeMinNotional',
-    label: '大单气泡阈值（手数）',
+    label: 'Large Trades · 入池阈值（手数）',
     kind: 'number',
     default: INTERACTION_TOKENS.visibility.largeTradeMinNotional,
   },
   {
     key: 'maxBubblesPerBar',
-    label: '每根 bar 最多气泡数',
+    label: 'Large Trades · 每根 bar 最多气泡数',
     kind: 'number',
     default: INTERACTION_TOKENS.visibility.maxBubblesPerBar,
   },
+  { key: 'largeTradeStyle', label: 'Large Trades · 风格', kind: 'select', default: 'flat', options: [
+    { value: 'flat', label: 'Flat — 实心哑光盘（默认）' },
+    { value: '3d', label: '3D — 径向渐变 + 高光' },
+  ] },
+  { key: 'largeTradeShape', label: 'Large Trades · Marker 形状', kind: 'select', default: 'circle', options: [
+    { value: 'circle', label: 'Circle 圆' },
+    { value: 'square', label: 'Square 方' },
+    { value: 'triangle', label: 'Triangle 三角（买朝上 / 卖朝下）' },
+  ] },
+  { key: 'largeTradeBubbleScale', label: `Large Trades · Bubble scale（%，${LARGE_TRADE_SCALE_RANGE.min}–${LARGE_TRADE_SCALE_RANGE.max}）`, kind: 'number', default: LARGE_TRADE_SCALE_RANGE.default },
+  { key: 'largeTradeNotionalMin', label: 'Large Trades · Min notional（USD，0 = 自动 80 分位）', kind: 'number', default: 0 },
+  { key: 'largeTradeNotionalMax', label: 'Large Trades · Max notional（USD，0 = 自动最大值）', kind: 'number', default: 0 },
+  { key: 'largeTradeShowLabels', label: 'Large Trades · 气泡内 USD 标签', kind: 'boolean', default: true },
+  { key: 'largeTradeWhaleThreshold', label: 'Large Trades · Whale 阈值（USD，0 = 自动前 5%）', kind: 'number', default: 0 },
   {
     key: 'clusterKind',
     label: 'Cluster 模式',
