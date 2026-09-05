@@ -36,6 +36,14 @@ import {
   STAT_ROW_KEYS,
   STAT_ROW_LABELS,
   normalizeHeatScheme,
+  TICK_COLUMN_WIDTH_DEFAULT,
+  TICK_COLUMN_WIDTH_MAX,
+  TICK_COLUMN_WIDTH_MIN,
+  TICK_ROW_HEIGHT_AUTO,
+  TICK_ROW_HEIGHT_MAX,
+  TICK_ROW_HEIGHT_MIN,
+  TICK_GROUPING_AUTO,
+  TICK_GROUPING_MAX,
   CLUSTER_SEARCH_MAX_RULES,
   CLUSTER_SEARCH_STYLES,
   clusterSearchRuleActive,
@@ -44,6 +52,7 @@ import {
   type SignalMarkerToggles,
   type StatRowKey,
   type CellShape,
+  type ChartType,
   type ImbalanceMethod,
   type ClusterKind,
   type CvdDivergenceFilter,
@@ -274,6 +283,24 @@ export type SignalMarkerSettingKey = (typeof SIGNAL_MARKER_SETTING_KEYS)[number]
 export const csKey = <S extends 'Enabled' | ClusterSearchNumberField | 'Color' | 'Style'>(slot: ClusterSearchSlot, suffix: S) =>
   `clusterSearch${slot}${suffix}` as `clusterSearch${ClusterSearchSlot}${S}`
 
+// ---- Tick Heatmap 组（CERE-342 / PRD v2 复刻范围表 S5 最后一项）----
+// 顶栏 chart-type 菜单：Candle / Footprint（七种簇）/ 分隔线下的 Tick · Heatmap（逐 snapshot 深度热图替代蜡烛）。
+// 设置抽屉 "Tick Heatmap ·" 组排在 schema 最末（TICK_HEATMAP_GROUP_KEYS 连续）：主图类型、列宽 2–12px、
+// 行高 px（0 = 自动）、tick 聚合倍数（0 = 自动，Smart DOM 风格，独立于足迹的 footprintTickSize）。
+/** 抽屉 / 顶栏可选的主图类型（与 @katana/ofc CHART_TYPES 一致，由单测断言） */
+export const CHART_TYPE_OPTIONS: readonly ChartType[] = ['candle', 'footprint', 'tickHeatmap'] as const
+export const CHART_TYPE_LABELS: Record<ChartType, { short: string; label: string }> = {
+  candle: { short: 'Candle', label: 'Candles — 只画蜡烛（无足迹 chip）' },
+  footprint: { short: 'Footprint', label: 'Footprint — 足迹（Cluster 模式七选一）' },
+  tickHeatmap: { short: 'Tick·Heat', label: 'Tick · Heatmap — 逐 snapshot 订单簿深度热图替代蜡烛' },
+}
+export const TICK_HEATMAP_GROUP_KEYS = ['chartType', 'tickColumnWidth', 'tickRowHeight', 'tickPriceGrouping'] as const
+export const TICK_COLUMN_WIDTH_RANGE = { min: TICK_COLUMN_WIDTH_MIN, max: TICK_COLUMN_WIDTH_MAX, default: TICK_COLUMN_WIDTH_DEFAULT } as const
+/** 行高 px：0 = 自动，手动 2–40 */
+export const TICK_ROW_HEIGHT_RANGE = { min: TICK_ROW_HEIGHT_MIN, max: TICK_ROW_HEIGHT_MAX, auto: TICK_ROW_HEIGHT_AUTO } as const
+/** tick 聚合倍数：0 = 自动，手动 1–1000 */
+export const TICK_GROUPING_RANGE = { min: 1, max: TICK_GROUPING_MAX, auto: TICK_GROUPING_AUTO } as const
+
 function clusterSearchDefaults(): ClusterSearchSettings {
   const out: Record<string, boolean | number | string> = {}
   for (const slot of CLUSTER_SEARCH_SLOTS) {
@@ -472,6 +499,11 @@ export type OrderflowChartSettings = {
   signalExh: boolean
   signalUa: boolean
   signalHvn: boolean
+  /** Tick Heatmap 组（CERE-342）：主图类型 candle / footprint（默认）/ tickHeatmap；列宽 2–12px；行高 px（0 = 自动）；tick 聚合倍数（0 = 自动） */
+  chartType: ChartType
+  tickColumnWidth: number
+  tickRowHeight: number
+  tickPriceGrouping: number
 } & ClusterSearchSettings
 
 /** 统计行键 → 设置抽屉布尔键（FieldSpec 只有 boolean / select / number，十二行各一个开关） */
@@ -617,6 +649,11 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     signalExh: true,
     signalUa: true,
     signalHvn: true,
+    // Tick Heatmap（CERE-342）：出厂 footprint；列宽 / 行高 / 聚合镜像 @katana/ofc OFC_DEFAULT_OPTIONS（4 / 自动 / 自动）
+    chartType: 'footprint',
+    tickColumnWidth: TICK_COLUMN_WIDTH_RANGE.default,
+    tickRowHeight: TICK_ROW_HEIGHT_RANGE.auto,
+    tickPriceGrouping: TICK_GROUPING_RANGE.auto,
     ...statsRowDefaults(),
     ...clusterSearchDefaults(),
   }
@@ -631,6 +668,15 @@ function clampNumber(v: unknown, min: number, max: number, fallback: number, int
   if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
   const c = Math.min(max, Math.max(min, v))
   return integer ? Math.round(c) : c
+}
+
+/** "0 = 自动"的整数设置（Tick Heatmap 行高 / 聚合，与引擎 clampTickRowHeight / clampTickGrouping 同口径）：
+ *  v < autoBelow → 0（自动）；其余有限值钳到 [min, max] 取整；非法回 fallback。行高 autoBelow = 0 之上任意正数都算手动（1 → 2）；
+ *  聚合 autoBelow = 1（0.4 也是自动） */
+function autoOrClamped(v: unknown, min: number, max: number, fallback: number, autoBelow: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
+  if (v <= 0 || v < autoBelow) return 0
+  return Math.min(max, Math.max(min, Math.round(v)))
 }
 
 /**
@@ -785,6 +831,11 @@ export function readOrderflowChartSettings(
     signalExh: typeof c.signalExh === 'boolean' ? c.signalExh : base.signalExh,
     signalUa: typeof c.signalUa === 'boolean' ? c.signalUa : base.signalUa,
     signalHvn: typeof c.signalHvn === 'boolean' ? c.signalHvn : base.signalHvn,
+    // Tick Heatmap 组（CERE-342）：枚举只认枚举；列宽钳 2–12 取整；行高 0 = 自动、否则钳 2–40 取整；聚合 0 = 自动、否则钳 1–1000 取整
+    chartType: CHART_TYPE_OPTIONS.includes(c.chartType as ChartType) ? (c.chartType as ChartType) : base.chartType,
+    tickColumnWidth: clampNumber(c.tickColumnWidth, TICK_COLUMN_WIDTH_RANGE.min, TICK_COLUMN_WIDTH_RANGE.max, base.tickColumnWidth, true),
+    tickRowHeight: autoOrClamped(c.tickRowHeight, TICK_ROW_HEIGHT_RANGE.min, TICK_ROW_HEIGHT_RANGE.max, base.tickRowHeight, 0),
+    tickPriceGrouping: autoOrClamped(c.tickPriceGrouping, TICK_GROUPING_RANGE.min, TICK_GROUPING_RANGE.max, base.tickPriceGrouping, TICK_GROUPING_RANGE.min),
     ...readStatsRows(c, base),
     ...readClusterSearch(config, base),
   }
@@ -1133,4 +1184,9 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
     { key: csKey(slot, 'Color'), label: `Signals · Cluster Search #${slot} · 高亮色`, kind: 'select', default: CLUSTER_SEARCH_SLOT_COLORS[slot], options: [...CUSTOM_COLOR_PRESETS] },
     { key: csKey(slot, 'Style'), label: `Signals · Cluster Search #${slot} · 样式`, kind: 'select', default: 'fill', options: [...CLUSTER_SEARCH_STYLE_OPTIONS] },
   ]),
+  // Tick Heatmap 组（CERE-342）：主图类型（顶栏 chart-type 菜单同值）+ Smart DOM 风格列宽 / 行高 / tick 聚合；顺序 = TICK_HEATMAP_GROUP_KEYS，排在最末
+  { key: 'chartType', label: 'Tick Heatmap · 主图类型（顶栏 chart-type 菜单同值）', kind: 'select', default: 'footprint', options: CHART_TYPE_OPTIONS.map((c) => ({ value: c, label: CHART_TYPE_LABELS[c].label })) },
+  { key: 'tickColumnWidth', label: `Tick Heatmap · 列宽 px（每 snapshot 一列，${TICK_COLUMN_WIDTH_RANGE.min}–${TICK_COLUMN_WIDTH_RANGE.max}）`, kind: 'number', default: TICK_COLUMN_WIDTH_RANGE.default },
+  { key: 'tickRowHeight', label: `Tick Heatmap · 行高 px（0 = 自动铺满深度范围；${TICK_ROW_HEIGHT_RANGE.min}–${TICK_ROW_HEIGHT_RANGE.max}）`, kind: 'number', default: TICK_ROW_HEIGHT_RANGE.auto },
+  { key: 'tickPriceGrouping', label: 'Tick Heatmap · tick 聚合倍数（0 = 自动按行高推导；≥ 1 每行合并 N tick）', kind: 'number', default: TICK_GROUPING_RANGE.auto },
 ]

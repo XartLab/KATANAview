@@ -2,6 +2,8 @@
 // 出厂默认取 interactionTokens，config 缺字段/非法类型/越界值一律落回默认，实例互不影响。
 import { describe, expect, it } from 'vitest'
 import {
+  CHART_TYPE_LABELS,
+  CHART_TYPE_OPTIONS,
   CLUSTER_KINDS,
   CLUSTER_SEARCH_NUMBER_FIELDS,
   CLUSTER_SEARCH_SLOT_COLORS,
@@ -47,6 +49,10 @@ import {
   signalMarkersFromSettings,
   STATS_ROW_SETTING_KEYS,
   statsRowsFromSettings,
+  TICK_COLUMN_WIDTH_RANGE,
+  TICK_GROUPING_RANGE,
+  TICK_HEATMAP_GROUP_KEYS,
+  TICK_ROW_HEIGHT_RANGE,
   VALUE_AREA_PCT_RANGE,
   VOLUME_COLOR_MODES,
   VOLUME_MA_PERIOD_RANGE,
@@ -68,7 +74,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, CLUSTER_SEARCH_MAX_RULES, CLUSTER_SEARCH_STYLES, DEFAULT_SIGNAL_MARKERS, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, DEPTH_PROFILE_BRIGHTNESS, DEPTH_PROFILE_SOURCES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, PROFILE_BARS, PROFILE_TYPES, PROFILE_WIDTH_PCT_DEFAULT, PROFILE_WIDTH_PCT_MAX, PROFILE_WIDTH_PCT_MIN, RAY_LINE_STYLES, RAY_LINE_WIDTH_MAX, RAY_LINE_WIDTH_MIN, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
+import { CHART_TYPES, CLUSTER_KIND_ORDER, CLUSTER_SEARCH_MAX_RULES, CLUSTER_SEARCH_STYLES, DEFAULT_SIGNAL_MARKERS, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, DEPTH_PROFILE_BRIGHTNESS, DEPTH_PROFILE_SOURCES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, PROFILE_BARS, PROFILE_TYPES, PROFILE_WIDTH_PCT_DEFAULT, PROFILE_WIDTH_PCT_MAX, PROFILE_WIDTH_PCT_MIN, RAY_LINE_STYLES, RAY_LINE_WIDTH_MAX, RAY_LINE_WIDTH_MIN, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TICK_COLUMN_WIDTH_DEFAULT, TICK_COLUMN_WIDTH_MAX, TICK_COLUMN_WIDTH_MIN, TICK_GROUPING_MAX, TICK_ROW_HEIGHT_MAX, TICK_ROW_HEIGHT_MIN, TOOLTIP_MODES } from '@katana/ofc'
 
 /** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
 const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
@@ -686,6 +692,8 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'profileWidthPct',
       // Signals 组（CERE-337）
       ...SIGNALS_KEYS,
+      // Tick Heatmap 组（CERE-342）：排在最末
+      ...TICK_HEATMAP_GROUP_KEYS,
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
@@ -704,6 +712,67 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
     const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.default]))
     expect(byKey.largeTradeMinNotional).toBe(INTERACTION_TOKENS.visibility.largeTradeMinNotional)
     expect(byKey.maxBubblesPerBar).toBe(INTERACTION_TOKENS.visibility.maxBubblesPerBar)
+  })
+})
+
+describe('Tick Heatmap 组（CERE-342：chart-type 菜单 Tick · Heatmap + Smart DOM 风格列宽 / 行高 / tick 聚合）', () => {
+  it('默认 footprint、列宽 4、行高 / 聚合自动 —— 镜像 @katana/ofc OFC_DEFAULT_OPTIONS；枚举 / 区间与引擎常量一致', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.chartType).toBe('footprint')
+    expect(s.chartType).toBe(OFC_DEFAULT_OPTIONS.chartType)
+    expect(s.tickColumnWidth).toBe(OFC_DEFAULT_OPTIONS.tickColumnWidth)
+    expect(s.tickRowHeight).toBe(OFC_DEFAULT_OPTIONS.tickRowHeight)
+    expect(s.tickPriceGrouping).toBe(OFC_DEFAULT_OPTIONS.tickPriceGrouping)
+    expect([...CHART_TYPE_OPTIONS]).toEqual([...CHART_TYPES])
+    expect(TICK_COLUMN_WIDTH_RANGE).toEqual({ min: TICK_COLUMN_WIDTH_MIN, max: TICK_COLUMN_WIDTH_MAX, default: TICK_COLUMN_WIDTH_DEFAULT })
+    expect(TICK_ROW_HEIGHT_RANGE).toEqual({ min: TICK_ROW_HEIGHT_MIN, max: TICK_ROW_HEIGHT_MAX, auto: 0 })
+    expect(TICK_GROUPING_RANGE).toEqual({ min: 1, max: TICK_GROUPING_MAX, auto: 0 })
+    for (const c of CHART_TYPE_OPTIONS) expect(CHART_TYPE_LABELS[c].short).toBeTruthy()
+    expect(CHART_TYPE_LABELS.tickHeatmap.label).toContain('Tick · Heatmap')
+  })
+
+  it('readOrderflowChartSettings：主图类型只认枚举；列宽钳 2–12 取整；行高 / 聚合 0 = 自动、负数 = 自动、越界钳位、非法回默认', () => {
+    expect(readOrderflowChartSettings({ chartType: 'tickHeatmap' }).chartType).toBe('tickHeatmap')
+    expect(readOrderflowChartSettings({ chartType: 'candle' }).chartType).toBe('candle')
+    expect(readOrderflowChartSettings({ chartType: 'heatmap' }).chartType).toBe('footprint')
+    expect(readOrderflowChartSettings({ tickColumnWidth: 8 }).tickColumnWidth).toBe(8)
+    expect(readOrderflowChartSettings({ tickColumnWidth: 1 }).tickColumnWidth).toBe(2)
+    expect(readOrderflowChartSettings({ tickColumnWidth: 99 }).tickColumnWidth).toBe(12)
+    expect(readOrderflowChartSettings({ tickColumnWidth: 5.4 }).tickColumnWidth).toBe(5)
+    expect(readOrderflowChartSettings({ tickColumnWidth: 'wide' as unknown as number }).tickColumnWidth).toBe(4)
+    expect(readOrderflowChartSettings({ tickRowHeight: 0 }).tickRowHeight).toBe(0)
+    expect(readOrderflowChartSettings({ tickRowHeight: -5 }).tickRowHeight).toBe(0)
+    expect(readOrderflowChartSettings({ tickRowHeight: 6 }).tickRowHeight).toBe(6)
+    expect(readOrderflowChartSettings({ tickRowHeight: 1 }).tickRowHeight).toBe(2)
+    expect(readOrderflowChartSettings({ tickRowHeight: 100 }).tickRowHeight).toBe(40)
+    expect(readOrderflowChartSettings({ tickRowHeight: NaN }).tickRowHeight).toBe(0)
+    expect(readOrderflowChartSettings({ tickPriceGrouping: 5 }).tickPriceGrouping).toBe(5)
+    expect(readOrderflowChartSettings({ tickPriceGrouping: 0.4 }).tickPriceGrouping).toBe(0)
+    expect(readOrderflowChartSettings({ tickPriceGrouping: 2.6 }).tickPriceGrouping).toBe(3)
+    expect(readOrderflowChartSettings({ tickPriceGrouping: 1e9 }).tickPriceGrouping).toBe(TICK_GROUPING_MAX)
+    expect(readOrderflowChartSettings({ tickPriceGrouping: Infinity }).tickPriceGrouping).toBe(0)
+    // 两实例互不影响
+    const a = readOrderflowChartSettings({ chartType: 'tickHeatmap', tickColumnWidth: 2 })
+    const b = readOrderflowChartSettings({ chartType: 'footprint', tickColumnWidth: 12 })
+    expect(a.chartType).toBe('tickHeatmap')
+    expect(b.chartType).toBe('footprint')
+    expect(a.tickColumnWidth).toBe(2)
+    expect(b.tickColumnWidth).toBe(12)
+  })
+
+  it('FieldSpecs：四项以 "Tick Heatmap · " 前缀连成一组（按 indexOf 连续，排在 Signals 组之后）；主图类型选项 = 引擎 CHART_TYPES', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const ti = keys.indexOf('chartType')
+    expect(ti).toBeGreaterThan(keys.indexOf('signalHvn'))
+    expect(keys.slice(ti, ti + TICK_HEATMAP_GROUP_KEYS.length)).toEqual([...TICK_HEATMAP_GROUP_KEYS])
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of TICK_HEATMAP_GROUP_KEYS) expect(byKey[k].label.startsWith('Tick Heatmap · ')).toBe(true)
+    expect(byKey.chartType.kind).toBe('select')
+    expect(byKey.chartType.default).toBe('footprint')
+    expect(byKey.chartType.options!.map((o) => o.value)).toEqual([...CHART_TYPES])
+    expect(byKey.tickColumnWidth).toMatchObject({ kind: 'number', default: TICK_COLUMN_WIDTH_DEFAULT })
+    expect(byKey.tickRowHeight).toMatchObject({ kind: 'number', default: 0 })
+    expect(byKey.tickPriceGrouping).toMatchObject({ kind: 'number', default: 0 })
   })
 })
 

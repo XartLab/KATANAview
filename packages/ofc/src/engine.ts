@@ -24,7 +24,27 @@ import {
 import { computeSignals, type Signal, type SignalOptions } from './signals'
 import { clusterSearchHits, clusterSearchSignals, drawClusterSearchHighlights, layoutClusterSearch, normalizeClusterSearchRules, recolorClusterSearchTexts, type ClusterSearchRule } from './render/cluster-search'
 import { drawSignalMarks, layoutSignalLabels, mergeSignalMarkers, SIGNAL_FOOTER_H, type SignalLabelColors, type SignalMark, type SignalMarkerToggles } from './render/signal-labels'
-import { CLUSTER_KIND_ORDER, FOOTPRINT_COLOR_MODES, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, NUMBER_FORMATS, POC_MARKERS, isHexColor, resolveOptions, type CellShape, type CustomColors, type FootprintColorMode, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type NumberFormat, type OfcOptions, type PocMarker, type SessionVaRange, type VolumeColoring, type VolumeUnit } from './options'
+import { CLUSTER_KIND_ORDER, FOOTPRINT_COLOR_MODES, FOOTPRINT_PALETTES, LARGE_TRADE_SHAPES, LARGE_TRADE_STYLES, NUMBER_FORMATS, POC_MARKERS, isHexColor, resolveOptions, type CellShape, type ChartType, type CustomColors, type FootprintColorMode, type FootprintColors, type FootprintFontSize, type HeatmapRange, type LargeTradeShape, type LargeTradeStyle, type NumberFormat, type OfcOptions, type PocMarker, type SessionVaRange, type VolumeColoring, type VolumeUnit } from './options'
+// CERE-342：Tick · Heatmap chart type —— 列排布 / 现价居中行网格 / 时间轴 / 绘图映射（纯模块）；着色与光栅仍走 renderHeatLayer
+import {
+  clampTickColumnWidth,
+  clampTickGrouping,
+  clampTickRowHeight,
+  drawTickTimeAxis,
+  drawTickTimeTag,
+  isChartType,
+  layoutTickColumns,
+  layoutTickRows,
+  layoutTickTimeLabels,
+  tickDepthRange,
+  tickSlotAt,
+  tickTimeAtX,
+  tickTimeLabel,
+  tickXForTime,
+  type TickColumnLayout,
+  type TickDepthColumn,
+  type TickRowGrid,
+} from './render/tick-heatmap'
 import { developingPocSeries, drawDevelopingPoc, drawPocMarkElements, drawSessionValueArea, type DevelopingPocPoint } from './render/poc-markers'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick } from './scale'
@@ -129,16 +149,22 @@ type HeatLayerParams = {
   xAt: (i: number) => number
 }
 
-/** 热图 slot / 行几何（CERE-338：renderHeatLayer 与 Depth Profile / Wall Signals / Magnifier 共用同一套排布，GPU 与 2D 光栅亦由此组格） */
+/** 热图 slot / 行几何（CERE-338：renderHeatLayer 与 Depth Profile / Wall Signals / Magnifier 共用同一套排布，GPU 与 2D 光栅亦由此组格）。
+ *  mode：bar = 每 bar 模式（slot = 可见 bar 下标）；grid = 网格模式（右对齐横跨绘图区，HEATMAP_ROWS 行）；
+ *  tick = Tick · Heatmap（CERE-342：每 snapshot 一列、列宽 tickColumnWidth、行网格以现价为中心，行数由行高决定 → 恒走 2D 光栅） */
 type HeatGeom = {
-  gridMode: boolean
+  mode: 'bar' | 'grid' | 'tick'
   /** 可见列数（网格模式 ≤ HEATMAP_COLUMNS；每 bar 模式 = vis.length） */
   cols: number
-  /** 网格模式：ring 里第一可见列的逻辑下标；每 bar 模式恒 0 */
+  /** 网格 / tick 模式：ring 里第一可见列的逻辑下标；每 bar 模式恒 0 */
   startIdx: number
   slotW: number
   slotX: (slot: number) => number
+  /** 光栅左缘 x（= slotX(0)）：grid 0 / bar plotW − 可见 bar 总宽 / tick plotW − 可见列总宽 */
+  x0: number
   rowH: number
+  /** 行数：bar / grid 恒 HEATMAP_ROWS；tick 由行高决定 */
+  rows: number
   heatRow: (price: number) => number
 }
 
@@ -252,6 +278,12 @@ export type EngineOptions = {
   drawingMarkerSize: number
   /** 绘图工具默认颜色（Phase 4.1）；undefined = 主题 accent，不影响既有渲染 */
   drawingColor?: string
+  /** 主图类型（CERE-342）：candle / footprint（默认）/ tickHeatmap；默认 OFC_DEFAULT_OPTIONS.chartType。切换保留数据、指标子面板与绘图 */
+  chartType: ChartType
+  /** Tick · Heatmap：列宽 2–12px / 行高 px（0 = 自动）/ tick 聚合倍数（0 = 自动），默认见 OFC_DEFAULT_OPTIONS.tick* */
+  tickColumnWidth: number
+  tickRowHeight: number
+  tickPriceGrouping: number
   /** Footprint 聚类模式（T1），默认 OFC_DEFAULT_OPTIONS.clusterKind */
   clusterKind: ClusterKind
   /** Cluster 强度缩放策略（T1），默认 OFC_DEFAULT_OPTIONS.clusterScaling */
@@ -465,6 +497,12 @@ export class OrderflowChartEngine {
   private liveBookCache: { book: OrderBook; levels: DepthLevel[] } | null = null
   /** 墙检测结果按（数据版本 | 窗口 | 阈值）键缓存：帧循环（悬停重画）不重扫列 */
   private wallMarksCache: { key: string; marks: WallMark[] } | null = null
+  // CERE-342 主图类型 + Tick · Heatmap 参数；tickGrid = 本帧行网格（draw() 算一次，热图几何 / 十字光标 / 指针侧共用）
+  private chartType: ChartType
+  private tickColumnWidth: number
+  private tickRowHeight: number
+  private tickPriceGrouping: number
+  private tickGrid: TickRowGrid | null = null
   // T1 cluster 模式 / scaling / naked poc
   private clusterKind: ClusterKind
   // PRD v2 Footprint Settings → General
@@ -679,6 +717,10 @@ export class OrderflowChartEngine {
     this.wallMinNotional = Math.max(0, this.opts.wallMinNotional)
     this.showHeatmapMagnifier = this.opts.showHeatmapMagnifier
     this.heatmapDepthUnit = typeof this.opts.heatmapDepthUnit === 'string' ? this.opts.heatmapDepthUnit : ''
+    this.chartType = isChartType(this.opts.chartType) ? this.opts.chartType : 'footprint'
+    this.tickColumnWidth = clampTickColumnWidth(this.opts.tickColumnWidth)
+    this.tickRowHeight = clampTickRowHeight(this.opts.tickRowHeight)
+    this.tickPriceGrouping = clampTickGrouping(this.opts.tickPriceGrouping)
     this.clusterKind = this.opts.clusterKind
     this.clusterScaling = this.opts.clusterScaling
     this.showNakedPoc = this.opts.showNakedPoc
@@ -860,7 +902,9 @@ export class OrderflowChartEngine {
     this.tick = deriveTick(bars, tickHint, this.tick)
     // 丢弃已滚出窗口的热力列（ring 不支持任意删，做整体压缩：只保留 alive 时间戳的列）。
     // 符号切换时旧符号列若带重叠时间戳会污染新图，必须按 alive 集裁掉（行为对齐旧的 Map 删除）。
-    this.pruneHeatToAlive(bars)
+    // 只对每 bar 模式做：网格 / snapshot 列（setHeatmap / appendHeatmapColumn / pushDepth / pushBookSnapshot）的时间戳
+    // 不是 bar 时间，按 alive 集裁会把它们整段清空（CERE-342：Tick · Heatmap 的列在 setBars 之间必须留住；符号切换走 clearHeatmap）。
+    if (!this.heatFixedGrid) this.pruneHeatToAlive(bars)
     // bar 身份已变，聚合视图整体失效
     this.groupingCache.clear()
     this.npocCache = null
@@ -1017,6 +1061,40 @@ export class OrderflowChartEngine {
       if (m > peak) peak = m
     })
     col.colMax = peak
+    this.heatDataVersion += 1
+    this.invalidate()
+  }
+
+  /**
+   * 订单簿 snapshot 落一列（CERE-342 Tick · Heatmap 的数据入口）：与 pushBookSample 的"按 bar 累积均值"不同，
+   * 每次调用都新开一列（tick-by-tick，一 snapshot 一列），列时间 = time（秒，缺省当前时间）。进入网格 / snapshot 模式
+   * （heatFixedGrid）：footprint 模式下这些列按时间右对齐横跨绘图区；tickHeatmap 模式下每列 tickColumnWidth 宽。
+   * 之后再调 pushBookSample 会切回每 bar 模式（snapshot 列因时间戳不是 bar 时间而在下一次 setBars 被裁掉）。
+   */
+  pushBookSnapshot(book: OrderBook, time?: number) {
+    const ts = typeof time === 'number' && Number.isFinite(time) ? time : Date.now() / 1000
+    const col = this.heatBuffer.push(ts, this.last)
+    col.n = 1
+    const tick = this.tick
+    const key = (price: number) => Math.round(price / tick) * tick
+    for (const [price, qty] of book.bids) if (qty > 0) addLevel(col, key(price), qty, 0)
+    for (const [price, qty] of book.asks) if (qty > 0) addLevel(col, key(price), 0, qty)
+    this.heatCol = null
+    this.heatTs = -1
+    this.heatDepthMode = false
+    this.heatFixedGrid = true
+    this.liveBook = book
+    this.heatDataVersion += 1
+    this.invalidate()
+  }
+
+  /** 清空全部热图列（符号切换 / 数据源切换时由宿主调用；bar / 成交 / 墙不受影响） */
+  clearHeatmap() {
+    if (this.heatBuffer.size === 0 && !this.heatCol) return
+    this.heatBuffer.clear()
+    this.heatCol = null
+    this.heatTs = -1
+    this.heatDepthMode = false
     this.heatDataVersion += 1
     this.invalidate()
   }
@@ -1257,6 +1335,11 @@ export class OrderflowChartEngine {
     if (opts.drawingColor !== undefined) {
       this.drawingStyle = { ...this.drawingStyle, color: opts.drawingColor }
     }
+    // CERE-342 主图类型 / Tick · Heatmap 参数：非法枚举忽略；列宽钳 2–12；行高 ≤ 0 = 自动、否则 2–40；聚合 < 1 = 自动
+    if (opts.chartType !== undefined && isChartType(opts.chartType)) this.chartType = opts.chartType
+    if (typeof opts.tickColumnWidth === 'number') this.tickColumnWidth = clampTickColumnWidth(opts.tickColumnWidth)
+    if (typeof opts.tickRowHeight === 'number') this.tickRowHeight = clampTickRowHeight(opts.tickRowHeight)
+    if (typeof opts.tickPriceGrouping === 'number') this.tickPriceGrouping = clampTickGrouping(opts.tickPriceGrouping)
     if (opts.clusterKind && CLUSTER_KIND_ORDER.includes(opts.clusterKind)) this.clusterKind = opts.clusterKind
     if (opts.cellShape === 'basic' || opts.cellShape === 'advanced') this.cellShape = opts.cellShape
     if (opts.footprintColors && opts.footprintColors in FOOTPRINT_PALETTES) this.footprintColors = opts.footprintColors
@@ -1384,6 +1467,11 @@ export class OrderflowChartEngine {
   /** 当前 Footprint 聚类模式 */
   get clusterMode(): ClusterKind {
     return this.clusterKind
+  }
+
+  /** 当前主图类型（CERE-342）：candle / footprint / tickHeatmap */
+  get chartMode(): ChartType {
+    return this.chartType
   }
 
   /** Footprint 色板（PRD v2 §5）：inherit = 跟随主题蜡烛色；reversed = Default 买卖互换；
@@ -1742,9 +1830,10 @@ export class OrderflowChartEngine {
     return vp
   }
 
-  /** Side profile 占用的右缘像素宽（CERE-332）：关时 0；开时 round(绘图区宽 × profileWidthPct%) */
+  /** Side profile 占用的右缘像素宽（CERE-332）：关时 0；开时 round(绘图区宽 × profileWidthPct%)。
+   *  Tick · Heatmap 模式（CERE-342）不画 side profile（足迹派生件），绘图区不缩。 */
   private sideProfilePx(plotW: number): number {
-    return this.showProfile ? sideProfileWidth(plotW, this.profileWidthPct) : 0
+    return this.showProfile && this.chartType !== 'tickHeatmap' ? sideProfileWidth(plotW, this.profileWidthPct) : 0
   }
 
   /** 锚定 bar 的单 bar profile（CERE-332）：与 chip 同一聚合视图；按 bars 身份 + bar.time/type/VA%/tick/聚合 键缓存 */
@@ -1964,7 +2053,9 @@ export class OrderflowChartEngine {
 
     const L = this.layoutOf(w, h)
     this.lastLayout = L
-    if (!this.bars.length) {
+    // CERE-342：Tick · Heatmap 只要有 snapshot 列就能画（无 bar 的纯 tick 源也成图）
+    const tickMode = this.chartType === 'tickHeatmap'
+    if (!this.bars.length && !(tickMode && this.heatBuffer.size > 0)) {
       ctx.fillStyle = t.text
       ctx.font = '12px ui-monospace, monospace'
       ctx.fillText(this.opts.emptyText, 12, 24)
@@ -1973,9 +2064,15 @@ export class OrderflowChartEngine {
     if (L.plotW < 40 || L.mainH < 40) return
     const v = this.computeMainView(L)
     if (!v) return
-    const { vis, lo, hi, plotW, plotH, xAt, y, startIdx } = v
+    const { vis, lo, hi, plotW, plotH, xAt, startIdx } = v
+    /* CERE-342 Tick · Heatmap：本帧行网格（现价居中、可见列深度范围自适应）→ 主图视图换成 tick 视图，价格轴 / 现价线 /
+       绘图层 / 十字光标共用；bar 视图 v 只留给子面板（指标随 bar 走，切换保留）。无中心价 → 本帧只画轴与子面板 */
+    const tg = tickMode ? this.computeTickGrid(plotW, plotH) : null
+    this.tickGrid = tg
+    const tv: MainView | null = tg ? { t, vis, lo: tg.lo, hi: tg.hi, plotW, plotH, barW: this.barW, tick: this.tick, rawCellH: tg.rowH / tg.grouping, y: tg.y, xAt } : null
+    const mv: MainView = tv ?? v
     /** 轴锚定视图（CERE-332）：side profile 开时绘图区右缘 v.plotW ≠ 价格轴左缘 L.plotW；轴列 / 现价 pill / 子面板刻度用这一份（关时同一对象） */
-    const va: MainView = plotW === L.plotW ? v : { ...v, plotW: L.plotW }
+    const va: MainView = mv.plotW === L.plotW ? mv : { ...mv, plotW: L.plotW }
 
     const cvd = this.cvdSeries()
     const { dots, signals } = this.signalsOf(cvd)
@@ -1989,38 +2086,45 @@ export class OrderflowChartEngine {
       visSignals.push({ s, i })
     }
 
-    /* 1) 热力背景（Phase 1.4）——ring 列 → 固定 60 行网格，自适应强度归一化 + 色系 + 列衰减。
-          每 bar 模式的热力价格范围钳制到 [low, high]±1.5 tick：挂单簿本身覆盖 mid±30 档，
-          不钳制时进行中 bar 会画出满高热力柱（「实时 bar 不满高」不变式）。
-          GPU 优先（独立 surface，合成在 footprint 格之下）；失败/不可用回退 Canvas2D。
-          顶栏可见度滑杆 0%（heatmapAlphaMax=0）= 整层不进入渲染。 */
-    if (this.showHeatmap && this.heatmapAlphaMax > 0) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
-    if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    /* 1.2) Wall Signals（CERE-338，render/heat-walls.ts）：墙 `W 12.4M` + 竖线 / pulled × / iceberg ↻，热力之上、足迹之下 */
-    if (this.showWallSignals) this.drawWallSignals(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    /* 1.5) VRVP 量分布侧栏（CERE-347）——画在足迹格之下 */
-    if (this.showVolumeProfile) {
-      const vp = this.volumeProfileFor(startIdx, startIdx + vis.length)
-      if (vp.bins.length) drawVolumeProfileSidebar(ctx, v, vp, { width: this.volumeProfileWidth, showPocLine: this.showVrvpPocLine, showNodes: this.showVrvpNodes })
+    if (tickMode) {
+      /* CERE-342 Tick · Heatmap：热图列（每 snapshot 一列）→ 挂单墙 / Wall Signals / VRVP / Depth Profile（价格轴同源）；
+         不画影线 / chip / 气泡 / POC 叠加 / side profile / Volume 叠加（都是 bar 下标件） */
+      if (tv) this.drawTickLayers(ctx, { dpr, t, vis, lo: tv.lo, hi: tv.hi, plotW, plotH, xAt }, tv, startIdx)
+      this.sideProfileFrame = null
+    } else {
+      /* 1) 热力背景（Phase 1.4）——ring 列 → 固定 60 行网格，自适应强度归一化 + 色系 + 列衰减。
+            每 bar 模式的热力价格范围钳制到 [low, high]±1.5 tick：挂单簿本身覆盖 mid±30 档，
+            不钳制时进行中 bar 会画出满高热力柱（「实时 bar 不满高」不变式）。
+            GPU 优先（独立 surface，合成在 footprint 格之下）；失败/不可用回退 Canvas2D。
+            顶栏可见度滑杆 0%（heatmapAlphaMax=0）= 整层不进入渲染。 */
+      if (this.showHeatmap && this.heatmapAlphaMax > 0) this.renderHeatLayer(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+      // 挂单墙与热力层解耦：不依赖 heat ring 是否有数据（单独喂墙也要能画）
+      if (this.walls.length) this.drawWalls(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+      /* 1.2) Wall Signals（CERE-338，render/heat-walls.ts）：墙 `W 12.4M` + 竖线 / pulled × / iceberg ↻，热力之上、足迹之下 */
+      if (this.showWallSignals) this.drawWallSignals(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+      /* 1.5) VRVP 量分布侧栏（CERE-347）——画在足迹格之下 */
+      if (this.showVolumeProfile) {
+        const vp = this.volumeProfileFor(startIdx, startIdx + vis.length)
+        if (vp.bins.length) drawVolumeProfileSidebar(ctx, v, vp, { width: this.volumeProfileWidth, showPocLine: this.showVrvpPocLine, showNodes: this.showVrvpNodes })
+      }
+      /* 1.55) Depth Profile（CERE-338，render/heat-depth-profile.ts）：右缘累计 bid（现价下）/ ask（现价上），与 VRVP 同层（足迹之下） */
+      if (this.showDepthProfile) this.drawDepthProfile(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
+      /* 1.6) Volume 叠加（CERE-347）——主图底部 20%，画在足迹格之下 */
+      if (this.showVolumeOverlay) {
+        drawVolumeOverlay(ctx, v, { ma: this.volumeMaSeries(), startIdx, colorMode: this.volumeColorMode, showMa: this.showVolumeMa, showClimax: this.showClimax, minFilter: this.volumeMinFilter, hoverIdx })
+      }
+      /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → Cluster Search 高亮（render/cluster-search.ts）
+            → 数字 + footer（render/footprint-layout.ts）→ 堆叠失衡括号（render/imbalance-overlay.ts；tint 已并入 chip 底色）
+            → 六种信号标签（render/signal-labels.ts）。chartType = candle 时 LOD 强制 candles（只画蜡烛） */
+      this.drawFootprint(ctx, v, w, h, dpr, dots, visSignals)
+      /* 2.5) POC 叠加（CERE-331，render/poc-markers.ts）：Session POC / VAH / VAL 跨图虚线 + developing POC 折线，足迹之上、气泡之下 */
+      if (this.sessionValueArea || this.developingPoc) this.drawPocOverlays(ctx, v)
+      /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
+      drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
+      /* 4.5) Side profile（CERE-332，render/side-profile.ts）：右缘 [v.plotW, L.plotW) 区域，锚定最新 / 十字光标所在 bar，条长按该 bar 自身最大值归一，
+            POC 金框 + VA 淡底；本帧布局留给 drawCrosshair 做行命中 tooltip */
+      this.sideProfileFrame = this.showProfile ? this.drawSideProfileLayer(ctx, v, L.plotW, hoverIdx) : null
     }
-    /* 1.55) Depth Profile（CERE-338，render/heat-depth-profile.ts）：右缘累计 bid（现价下）/ ask（现价上），与 VRVP 同层（足迹之下） */
-    if (this.showDepthProfile) this.drawDepthProfile(ctx, { dpr, t, vis, lo, hi, plotW, plotH, xAt })
-    /* 1.6) Volume 叠加（CERE-347）——主图底部 20%，画在足迹格之下 */
-    if (this.showVolumeOverlay) {
-      drawVolumeOverlay(ctx, v, { ma: this.volumeMaSeries(), startIdx, colorMode: this.volumeColorMode, showMa: this.showVolumeMa, showClimax: this.showClimax, minFilter: this.volumeMinFilter, hoverIdx })
-    }
-    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → Cluster Search 高亮（render/cluster-search.ts）
-          → 数字 + footer（render/footprint-layout.ts）→ 堆叠失衡括号（render/imbalance-overlay.ts；tint 已并入 chip 底色）
-          → 六种信号标签（render/signal-labels.ts） */
-    this.drawFootprint(ctx, v, w, h, dpr, dots, visSignals)
-    /* 2.5) POC 叠加（CERE-331，render/poc-markers.ts）：Session POC / VAH / VAL 跨图虚线 + developing POC 折线，足迹之上、气泡之下 */
-    if (this.sessionValueArea || this.developingPoc) this.drawPocOverlays(ctx, v)
-    /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
-    drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
-    /* 4.5) Side profile（CERE-332，render/side-profile.ts）：右缘 [v.plotW, L.plotW) 区域，锚定最新 / 十字光标所在 bar，条长按该 bar 自身最大值归一，
-          POC 金框 + VA 淡底；本帧布局留给 drawCrosshair 做行命中 tooltip */
-    this.sideProfileFrame = this.showProfile ? this.drawSideProfileLayer(ctx, v, L.plotW, hoverIdx) : null
     /* 5) VWAP / 现价线 */
     drawVwapAndLast(ctx, va, this.vwap, this.last)
     /* 6) 轴：右侧价格轴列（贯穿主图 + 子面板）+ 主图价格刻度/网格 */
@@ -2073,12 +2177,69 @@ export class OrderflowChartEngine {
         })
       }
     }
-    /* 6.4) 底部时间轴 */
-    drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
-    /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
-    this.renderDrawingsLayer(ctx, { vis, lo, hi, plotW, plotH, xAt, y, barW: this.barW })
+    /* 6.4) 底部时间轴（tick 模式：列 snapshot 时间 HH:MM:SS，render/tick-heatmap.ts） */
+    if (tv) this.drawTickTimeAxisLayer(ctx, tv, w, L)
+    else drawTimeAxis(ctx, v, w, L.axisTop, L.axisH)
+    /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下；tick 模式 time→x 按列 snapshot 时间映射（绘图随切换保留） */
+    this.renderDrawingsLayer(ctx, { vis, lo: mv.lo, hi: mv.hi, plotW, plotH, xAt, y: mv.y, barW: this.barW }, tv ? this.tickXForTimeMapper(plotW) : undefined)
     /* 7) 十字光标 + tooltip */
-    this.drawCrosshair(ctx, L, v, cvd, visSignals, dots)
+    this.drawCrosshair(ctx, L, v, cvd, visSignals, dots, tv)
+  }
+
+  /* ---------- CERE-342：Tick · Heatmap ---------- */
+
+  /** 可见列排布：全部 ring 列按 tickColumnWidth 从右向左排（放不下的最旧列出屏） */
+  private tickColumnLayout(plotW: number): TickColumnLayout {
+    return layoutTickColumns(this.heatBuffer.size, plotW, this.tickColumnWidth)
+  }
+
+  /** 本帧行网格：中心价 = 现价（无现价取最新列 lastPrice，再无取深度范围中点）；深度范围 = 可见列有挂单的最低 / 最高价 */
+  private computeTickGrid(plotW: number, plotH: number): TickRowGrid | null {
+    const buf = this.heatBuffer
+    const cl = this.tickColumnLayout(plotW)
+    const cols: TickDepthColumn[] = []
+    for (let i = cl.startIdx; i < buf.size; i++) {
+      const c = buf.at(i)
+      if (c) cols.push(c)
+    }
+    const depth = tickDepthRange(cols)
+    let center = this.last > 0 ? this.last : NaN
+    if (!(center > 0)) {
+      const newest = buf.newest()
+      if (newest && newest.lastPrice > 0) center = newest.lastPrice
+      else if (depth) center = (depth.lo + depth.hi) / 2
+    }
+    if (!Number.isFinite(center) || !(center > 0)) return null
+    return layoutTickRows({ plotH, last: center, tick: this.tick, depth, rowHeight: this.tickRowHeight, grouping: this.tickPriceGrouping })
+  }
+
+  /** tick 模式主图图层：热图列 → 挂单墙 → Wall Signals → VRVP（价格轴同源）→ Depth Profile */
+  private drawTickLayers(ctx: CanvasRenderingContext2D, P: HeatLayerParams, tv: MainView, startIdx: number) {
+    if (this.showHeatmap && this.heatmapAlphaMax > 0) this.renderHeatLayer(ctx, P)
+    if (this.walls.length) this.drawWalls(ctx, P)
+    if (this.showWallSignals) this.drawWallSignals(ctx, P)
+    if (this.showVolumeProfile) {
+      const vp = this.volumeProfileFor(startIdx, startIdx + P.vis.length)
+      if (vp.bins.length) drawVolumeProfileSidebar(ctx, tv, vp, { width: this.volumeProfileWidth, showPocLine: this.showVrvpPocLine, showNodes: this.showVrvpNodes })
+    }
+    if (this.showDepthProfile) this.drawDepthProfile(ctx, P)
+  }
+
+  /** 可见列 slot → 列 snapshot 时间（秒） */
+  private tickTsAt(cl: TickColumnLayout): (slot: number) => number {
+    return (slot) => this.heatBuffer.at(cl.startIdx + slot)?.ts ?? NaN
+  }
+
+  private drawTickTimeAxisLayer(ctx: CanvasRenderingContext2D, tv: MainView, w: number, L: OfcLayout) {
+    const cl = this.tickColumnLayout(tv.plotW)
+    drawTickTimeAxis(ctx, tv.t, layoutTickTimeLabels(this.tickTsAt(cl), cl), w, L.axisTop, L.axisH)
+  }
+
+  /** 绘图层 time → x（tick 模式）：按可见列 snapshot 时间插值 */
+  private tickXForTimeMapper(plotW: number): (time: number) => number | null {
+    const cl = this.tickColumnLayout(plotW)
+    const tsAt = this.tickTsAt(cl)
+    return (time) => tickXForTime(time, tsAt, cl)
   }
 
   /** Footprint 图层：起源框 → 影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → Cluster Search 高亮 → 文本 → 堆叠括号 → Retest Ray → 信号标签 */
@@ -2096,7 +2257,8 @@ export class OrderflowChartEngine {
     const pal = this.footprintPalette()
     const fontPx = FOOTPRINT_FONT_PX[this.fontSizeKey]
     const rowPx = Math.max(1, cellH - 1) // 行高（chip 高），行间留 1px
-    const lod = lodOf(this.barW, rowPx, fontPx, this.opts.lodLabelsMinBarWidth, this.opts.lodBlocksMinBarWidth)
+    // CERE-342 chartType = candle：LOD 强制 candles（只画影线 + 细蜡烛，无 chip / 数字 / 括号 / 信号标签）
+    const lod = this.chartType === 'candle' ? 'candles' : lodOf(this.barW, rowPx, fontPx, this.opts.lodLabelsMinBarWidth, this.opts.lodBlocksMinBarWidth)
     const gap = Math.max(6, this.barW * 0.25)
     const chipW = Math.max(4, Math.min(this.barW - gap, this.opts.chipMaxWidth))
     const chipMin = Math.min(this.opts.chipMinWidth, chipW)
@@ -2320,12 +2482,14 @@ export class OrderflowChartEngine {
     cvd: CvdPoint[],
     visSignals: Array<{ s: Signal; i: number }>,
     dots: readonly ImbalanceDot[],
+    /** CERE-342：tick 模式的主图视图（价格轴 / 行网格）；null = footprint / candle */
+    tv: MainView | null = null,
   ) {
     const t = this.theme
     const { vis, lo, hi, plotW, plotH, xAt, y, startIdx, grouping } = v
     if (this.hoverLock) {
       const i = this.hoverLock.barIdx - startIdx
-      if (i >= 0 && i < vis.length) this.hover = { x: xAt(i) + this.barW / 2, y: Math.min(plotH - 1, Math.max(0, y(this.hoverLock.price))) }
+      if (i >= 0 && i < vis.length) this.hover = { x: xAt(i) + this.barW / 2, y: Math.min(plotH - 1, Math.max(0, (tv ? tv.y : y)(this.hoverLock.price))) }
     }
     // CERE-332：指针在 side profile 区 → 行高亮 + 横向光标线 + 该档 cell tooltip（render/side-profile.ts），不画竖线 / bar tooltip
     const sp = this.sideProfileFrame
@@ -2358,7 +2522,24 @@ export class OrderflowChartEngine {
     ctx.setLineDash([])
     const idx = Math.floor(vis.length - (plotW - x) / this.barW)
     const b = vis[idx]
-    if (b) drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
+    if (tv) {
+      // CERE-342 Tick · Heatmap：主图内 → 指针所在列的 snapshot 时间标签（HH:MM:SS）+ 行网格价格 pill + Magnifier（该格深度，复用 CERE-338）；
+      // 无 bar tooltip（列不是 bar）；子面板悬停仍按 bar 下标查 tooltip（指标随 bar 走）
+      const cl = this.tickColumnLayout(plotW)
+      const slot = inMain ? tickSlotAt(x, cl) : -1
+      const col = slot >= 0 ? this.heatBuffer.at(cl.startIdx + slot) : null
+      if (col) drawTickTimeTag(ctx, t, col.ts, x, plotW, L.axisTop, L.axisH)
+      else if (b) drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
+      if (inMain) {
+        const price = this.tickGrid ? this.tickGrid.priceAt(hy) : tv.lo + (1 - hy / plotH) * (tv.hi - tv.lo)
+        pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg)
+        const magnifier = this.showHeatmapMagnifier ? this.heatMagnifierModel(x, hy, tv) : null
+        if (magnifier) drawMagnifier(ctx, magnifier, { x, y: hy, plotW, plotH }, t, { buy: t.up, sell: t.down })
+        return
+      }
+    } else if (b) {
+      drawTimeTag(ctx, t, b, x, plotW, L.axisTop, L.axisH)
+    }
     if (inMain) {
       const price = lo + (1 - hy / plotH) * (hi - lo)
       pricePill(ctx, L.plotW, hy, fmt(price, this.tick), t.text, t.bg)
@@ -2490,19 +2671,24 @@ export class OrderflowChartEngine {
   private heatGeom(P: HeatLayerParams): HeatGeom {
     const buf = this.heatBuffer
     const { vis, lo, hi, plotW, plotH } = P
+    // CERE-342 Tick · Heatmap：列 = snapshot（tickColumnWidth 宽、右对齐）、行 = 本帧以现价为中心的行网格（行数由行高决定）
+    const tg = this.chartType === 'tickHeatmap' ? this.tickGrid : null
+    if (tg) {
+      const cl = this.tickColumnLayout(plotW)
+      return { mode: 'tick', cols: cl.cols, startIdx: cl.startIdx, slotW: cl.slotW, slotX: cl.slotX, x0: cl.x0, rowH: tg.rowH, rows: tg.rows, heatRow: tg.rowOf }
+    }
     const rowSpan = (hi - lo) / HEATMAP_ROWS
     const rowH = plotH / HEATMAP_ROWS
     const heatRow = (price: number) => {
       const r = Math.floor((hi - price) / rowSpan)
       return r >= 0 && r < HEATMAP_ROWS ? r : -1
     }
-    const gridMode = this.heatFixedGrid
-    if (gridMode) {
+    if (this.heatFixedGrid) {
       const cols = Math.min(buf.size, HEATMAP_COLUMNS, Math.max(1, Math.floor(plotW / this.barW)))
       const slotW = plotW / cols
-      return { gridMode, cols, startIdx: buf.size - cols, slotW, slotX: (s) => s * slotW, rowH, heatRow }
+      return { mode: 'grid', cols, startIdx: buf.size - cols, slotW, slotX: (s) => s * slotW, x0: 0, rowH, rows: HEATMAP_ROWS, heatRow }
     }
-    return { gridMode, cols: vis.length, startIdx: 0, slotW: this.barW, slotX: (s) => P.xAt(s), rowH, heatRow }
+    return { mode: 'bar', cols: vis.length, startIdx: 0, slotW: this.barW, slotX: (s) => P.xAt(s), x0: plotW - vis.length * this.barW, rowH, rows: HEATMAP_ROWS, heatRow }
   }
 
   /**
@@ -2514,7 +2700,9 @@ export class OrderflowChartEngine {
     const buf = this.heatBuffer
     if (buf.size === 0) return
     const { dpr, vis, plotW, plotH } = P
-    const { gridMode, cols: heatVisCols, slotW, slotX, rowH, heatRow } = this.heatGeom(P)
+    const g = this.heatGeom(P)
+    const { mode, cols: heatVisCols, slotW, slotX, rowH, rows, heatRow } = g
+    const gridMode = mode === 'grid'
     // 强度区间：'auto' = [0, 自适应分位/滚动最大值]；{min,max} = 手动。GPU 与 2D 都按 heatIntensity 同式取强度。
     const range = this.heatmapRange
     const scaleFloor = range === 'auto' ? 0 : range.min
@@ -2541,7 +2729,7 @@ export class OrderflowChartEngine {
       if (aa > maxAsk) maxAsk = aa
       const v = ab > aa ? ab : aa
       if (labelCells) {
-        const k = slot * HEATMAP_ROWS + row
+        const k = slot * rows + row
         const cur = labelCells.get(k)
         if (!cur || v > cur.value) labelCells.set(k, { value: v, price })
       }
@@ -2550,8 +2738,9 @@ export class OrderflowChartEngine {
         if (!cur || v > cur.value) columnPeaks.set(slot, { row, value: v, price })
       }
     }
-    if (gridMode) {
-      const startIdx = buf.size - heatVisCols
+    if (mode !== 'bar') {
+      // 网格 / tick 模式：ring 可见切片逐列（startIdx = 第一可见列）
+      const startIdx = g.startIdx
       for (let ci = startIdx; ci < buf.size; ci++) {
         const col = buf.at(ci)
         if (!col) continue
@@ -2586,10 +2775,11 @@ export class OrderflowChartEngine {
       }
     }
 
-    // ② GPU 渲染（独立 surface，合成在 footprint 之下）；空格也 render（清透明底，防旧帧残留）
+    // ② GPU 渲染（独立 surface，合成在 footprint 之下）；空格也 render（清透明底，防旧帧残留）。
+    //    VgpuHeatmapRenderer 的实例网格固定 256 × HEATMAP_ROWS：tick 模式行数由行高决定（rows ≠ 60）→ 恒走 2D 光栅
     const heatGpu = this.heatGpu
     let heatGpuDrawn = false
-    if (heatGpu && this.heatGpuCanvas && heatVisCols <= HEATMAP_COLUMNS) {
+    if (heatGpu && this.heatGpuCanvas && heatVisCols <= HEATMAP_COLUMNS && rows === HEATMAP_ROWS) {
       const gpuW = gridMode ? plotW : heatVisCols * this.barW
       const gpuX = gridMode ? 0 : plotW - gpuW
       const windowKey = `${gridMode}|${heatVisCols}|${this.barW}|${plotW}|${plotH}`
@@ -2636,7 +2826,7 @@ export class OrderflowChartEngine {
       // 不 bump），故并入复合键 —— 与 GPU 每帧按当前 options 渲染的语义一致。
       const rangeKey = range === 'auto' ? 'auto' : `${range.min}:${range.max}`
       const cacheKey =
-        `${this.heatDataVersion}|${gridMode}|${heatVisCols}|${slotW}|${rowH}|${plotW}|${plotH}|${dpr}|` +
+        `${this.heatDataVersion}|${mode}|${heatVisCols}|${slotW}|${rowH}|${rows}|${plotW}|${plotH}|${dpr}|` +
         `${lut.key}|${this.heatmapIntensityMode}|${this.heatmapIntensityPercentile}|${rangeKey}|` +
         `${alphaMin}|${alphaMax}|${decay}`
       if (this.heatRasterKey !== cacheKey) {
@@ -2665,13 +2855,13 @@ export class OrderflowChartEngine {
         }
       }
       if (this.heatRasterCanvas) {
-        const x0 = gridMode ? 0 : plotW - rasterW
-        ctx.drawImage(this.heatRasterCanvas, x0, 0, rasterW, plotH)
+        // 光栅贴到 slot 0 左缘：grid 0 / bar plotW − 可见 bar 总宽 / tick plotW − 可见列总宽
+        ctx.drawImage(this.heatRasterCanvas, g.x0, 0, rasterW, plotH)
       }
     }
 
     // ③ 格子标量（PRD §1）：格中心写量，墙格（≥ p90）白字；画在热力之上、足迹 chip 之下
-    if (labelCells && labelCells.size) this.drawHeatLabels(ctx, labelCells, slotX, slotW, rowH, plotW)
+    if (labelCells && labelCells.size) this.drawHeatLabels(ctx, labelCells, slotX, slotW, rowH, rows, plotW)
     // ④ ATAS DOM Levels：每列峰值挂单名义价值 ≥ 阈值 → 该价位右缘短横 + 数值
     if (columnPeaks && columnPeaks.size) this.drawBigOrderLabels(ctx, P, columnPeaks, slotX, slotW, rowH)
   }
@@ -2687,6 +2877,7 @@ export class OrderflowChartEngine {
     slotX: (slot: number) => number,
     slotW: number,
     rowH: number,
+    rows: number,
     plotW: number,
   ) {
     const values: number[] = []
@@ -2697,8 +2888,8 @@ export class OrderflowChartEngine {
     ctx.textBaseline = 'middle'
     const maxW = slotW - 2
     labelCells.forEach(({ value, price }, key) => {
-      const slot = Math.floor(key / HEATMAP_ROWS)
-      const row = key - slot * HEATMAP_ROWS
+      const slot = Math.floor(key / rows)
+      const row = key - slot * rows
       const cx = slotX(slot) + slotW / 2
       if (cx < 0 || cx > plotW) return
       const text = this.heatCellText(value, price)
@@ -2778,7 +2969,7 @@ export class OrderflowChartEngine {
    *  网格模式：列 = ring 可见切片，traded = 该列 lastPrice。 */
   private heatWallColumns(P: HeatLayerParams, g: HeatGeom): WallColumn[] {
     const out: WallColumn[] = []
-    if (g.gridMode) {
+    if (g.mode !== 'bar') {
       for (let ci = g.startIdx; ci < this.heatBuffer.size; ci++) {
         const col = this.heatBuffer.at(ci)
         const last = col?.lastPrice ?? NaN
@@ -2815,7 +3006,7 @@ export class OrderflowChartEngine {
     const first = P.vis.length ? P.vis[0].time : g.startIdx
     const lastBar = P.vis.length ? P.vis[P.vis.length - 1] : null
     const lastKey = lastBar ? `${lastBar.time}:${lastBar.low}:${lastBar.high}` : ''
-    const key = `${this.heatDataVersion}|${g.gridMode}|${g.cols}|${first}|${lastKey}|${this.tick}|${thr}`
+    const key = `${this.heatDataVersion}|${g.mode}|${g.cols}|${first}|${lastKey}|${this.tick}|${thr}`
     let marks: WallMark[]
     if (this.wallMarksCache && this.wallMarksCache.key === key) marks = this.wallMarksCache.marks
     else {
@@ -2850,10 +3041,10 @@ export class OrderflowChartEngine {
     const g = this.heatGeom(P)
     const last = this.last > 0 ? this.last : vis.length ? vis[vis.length - 1].close : NaN
     if (!Number.isFinite(last)) return
-    const lastRow = last >= hi ? -1 : last < lo ? HEATMAP_ROWS : g.heatRow(last)
+    const lastRow = last >= hi ? -1 : last < lo ? g.rows : g.heatRow(last)
     const src = this.depthProfileSource
-    const heatRows = src !== 'live' && this.heatBuffer.size > 0 && g.cols > 0 ? cumulativeDepthRows(aggregateHeatDepth(this.heatWallColumns(P, g)), lastRow, g.heatRow, HEATMAP_ROWS) : null
-    const liveRows = src !== 'heatmap' ? cumulativeDepthRows(this.liveDepthLevels(), lastRow, g.heatRow, HEATMAP_ROWS) : null
+    const heatRows = src !== 'live' && this.heatBuffer.size > 0 && g.cols > 0 ? cumulativeDepthRows(aggregateHeatDepth(this.heatWallColumns(P, g)), lastRow, g.heatRow, g.rows) : null
+    const liveRows = src !== 'heatmap' ? cumulativeDepthRows(this.liveDepthLevels(), lastRow, g.heatRow, g.rows) : null
     const maxCum = maxCumOf(heatRows, liveRows)
     if (!(maxCum > 0)) return
     const geom = { plotW, rowH: g.rowH, widthPx: profileWidthPx(plotW, this.depthProfileLength), maxCum }
@@ -2863,19 +3054,20 @@ export class OrderflowChartEngine {
     if (liveRows) drawDepthProfile(ctx, layoutDepthProfile(liveRows, geom).bars, colors, alpha)
   }
 
-  /** Magnifier 命中：指针 (x, hy) → slot / 行 → 该列该行主导档 → `Price | Time | Depth` 模型；无热图格 → null */
-  private heatMagnifierModel(x: number, hy: number, v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>): TooltipModel | null {
+  /** Magnifier 命中：指针 (x, hy) → slot / 行 → 该列该行主导档 → `Price | Time | Depth` 模型；无热图格 → null。
+   *  tick 模式（CERE-342）传 tick 视图（lo / hi = 行网格），Time 写 `HH:MM:SS` */
+  private heatMagnifierModel(x: number, hy: number, v: Pick<MainView, 'vis' | 'lo' | 'hi' | 'plotW' | 'plotH' | 'xAt'>): TooltipModel | null {
     if (this.heatBuffer.size === 0) return null
     const { vis, lo, hi, plotW, plotH, xAt } = v
     const g = this.heatGeom({ dpr: 1, t: this.theme, vis, lo, hi, plotW, plotH, xAt })
     if (g.cols <= 0) return null
     const row = Math.floor(hy / g.rowH)
-    if (row < 0 || row >= HEATMAP_ROWS) return null
+    if (row < 0 || row >= g.rows) return null
     let col: HeatColumn | null
     let time: number
     let range: { priceLo?: number; priceHi?: number } = {}
-    if (g.gridMode) {
-      const slot = Math.floor(x / g.slotW)
+    if (g.mode !== 'bar') {
+      const slot = Math.floor((x - g.x0) / g.slotW)
       if (slot < 0 || slot >= g.cols) return null
       col = this.heatBuffer.at(g.startIdx + slot)
       if (!col) return null
@@ -2891,7 +3083,9 @@ export class OrderflowChartEngine {
     }
     const hit = findHeatCell(col.levels, col.n || 1, row, g.heatRow, range)
     if (!hit) return null
-    return buildMagnifierModel(magnifierText({ price: hit.price, tick: this.tick, time, depth: hit.depth, unit: this.heatmapDepthUnit }))
+    return buildMagnifierModel(
+      magnifierText({ price: hit.price, tick: this.tick, time, depth: hit.depth, unit: this.heatmapDepthUnit, ...(g.mode === 'tick' ? { timeLabel: tickTimeLabel } : {}) }),
+    )
   }
 
   /* ---------- Phase 4.1 绘图 ---------- */
@@ -2914,6 +3108,8 @@ export class OrderflowChartEngine {
     y: (price: number) => number
     priceAtPx: (yPx: number) => number
     timeAtPx: (x: number) => number | null
+    /** CERE-342 tick 模式：time → x 按列 snapshot 时间（缺省 = 按 bar 槽位插值 xForTime） */
+    xForTime?: (time: number) => number | null
   } | null {
     const canvas = this.canvas
     if (!canvas) return null
@@ -2943,8 +3139,27 @@ export class OrderflowChartEngine {
     lo -= pad
     hi += pad
     const barW = this.barW
-    const y = (price: number) => plotH - ((price - lo) / (hi - lo)) * plotH
     const xAt = (i: number) => plotW - (vis.length - i) * barW
+    // CERE-342 Tick · Heatmap：price ↔ y 走上一帧的行网格，time ↔ x 走列 snapshot 时间（绘图锚点 / 手柄命中落在 tick 列上）
+    const tg = this.chartType === 'tickHeatmap' ? this.tickGrid : null
+    if (tg) {
+      const cl = this.tickColumnLayout(plotW)
+      const tsAt = this.tickTsAt(cl)
+      return {
+        vis,
+        lo: tg.lo,
+        hi: tg.hi,
+        plotW,
+        plotH,
+        barW,
+        xAt,
+        y: tg.y,
+        priceAtPx: tg.priceAt,
+        timeAtPx: (x) => tickTimeAtX(x, tsAt, cl),
+        xForTime: (time) => tickXForTime(time, tsAt, cl),
+      }
+    }
+    const y = (price: number) => plotH - ((price - lo) / (hi - lo)) * plotH
     const priceAtPx = (yPx: number) => hi - (yPx / plotH) * (hi - lo)
     const timeAtPx = (x: number): number | null => {
       if (x < 0 || x > plotW) return null
@@ -2997,7 +3212,7 @@ export class OrderflowChartEngine {
     if (!v) return
     if (p.x < 0 || p.x > v.plotW || p.y < 0 || p.y > v.plotH) return // 轴区不落锚点
     const mappers: DrawingMappers = {
-      xForTime: (t) => this.xForTime(t, v),
+      xForTime: v.xForTime ?? ((t) => this.xForTime(t, v)),
       yForPrice: (price) => v.y(price),
     }
     const time = v.timeAtPx(p.x)
@@ -3096,10 +3311,12 @@ export class OrderflowChartEngine {
   private renderDrawingsLayer(
     ctx: CanvasRenderingContext2D,
     v: { vis: FootprintBar[]; lo: number; hi: number; plotW: number; plotH: number; xAt: (i: number) => number; y: (price: number) => number; barW: number },
+    /** CERE-342 tick 模式：time → x 按列 snapshot 时间（缺省按 bar 槽位插值） */
+    xForTime?: (time: number) => number | null,
   ) {
     if (!this.drawings.length && !this.draft) return
     const mappers: DrawingMappers = {
-      xForTime: (t) => this.xForTime(t, v),
+      xForTime: xForTime ?? ((t) => this.xForTime(t, v)),
       yForPrice: (price) => v.y(price),
       priceFmt: (p) => fmt(p, this.tick),
     }
