@@ -90,6 +90,10 @@ function ofcOptionsFromTokens(): Partial<OfcOptions> {
   }
 }
 
+/** 面板底部快捷键提示。单行显示、溢出省略，全文走 title —— 见 .hint 的 nowrap/ellipsis。 */
+const HINT_TEXT =
+  '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time · Tick·Heat 逐 snapshot 深度列 · 点 STATISTIC 折叠统计行'
+
 /** 转发到宿主既有 lib/perfTelemetry.ts 的遥测适配器——OrderflowDebugPanel 继续展示真实数字 */
 const ofcTelemetry: TelemetrySink = {
   report: reportRendererStats,
@@ -757,8 +761,13 @@ export function OrderflowChartPanel({
           {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
         </div>
       )}
-      <div className={`${styles.hint} md-typescale-label-small`} aria-hidden="true">
-        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time · Tick·Heat 逐 snapshot 深度列 · 点 STATISTIC 折叠统计行
+      {/* 单行 + 省略号（见 .hint）：窄面板下截断而不是折行压住右下角的 lane 徽章；title 保留全文 */}
+      <div
+        className={`${styles.hint} md-typescale-label-small`}
+        aria-hidden="true"
+        title={HINT_TEXT}
+      >
+        {HINT_TEXT}
       </div>
     </PanelShell>
   )

@@ -29,9 +29,16 @@
    两者从此再也不会共享同一批像素，不需要 hover 才显示、也不需要猜测轴带的像素高度。 */
 .hint {
   flex: none;
-  padding: 2px 8px 0;
+  /* 右侧让位给面板右下角绝对定位的 lane 徽章 .terminal-status（实测
+     `SYNTHETIC FIXTURE LANE HOT · kd-feed` 整条宽 223px，右缘贴面板右缘）。
+     不留这段位置，快捷键提示会折成两行并被徽章压住；只留 116px 也不够，
+     那只是徽章末尾 `LANE HOT` 那个子 span 的宽度。240 = 223 + 一点余量。 */
+  padding: 2px 240px 0 8px;
   opacity: 0.45;
   pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* PRD footprint-panel.md §2.1：工具栏 Cluster Mode 切换（双边/总量/净差/表格），复用 drawing-toolbar 按钮皮肤，
