@@ -65,6 +65,21 @@ export {
   type CvdSource,
   type CvdStyle,
 } from './cvd'
+// 堆叠失衡渲染（CERE-344，render/imbalance-overlay.ts）：Cell Highlights tint + Stack Bracket 的纯布局函数
+export {
+  bracketSegments,
+  drawStackBrackets,
+  imbalanceMarksByBar,
+  imbalanceMinBarTime,
+  imbalanceSideColor,
+  imbalanceTintAlpha,
+  layoutStackBrackets,
+  BRACKET_ARM,
+  BRACKET_GAP,
+  IMBALANCE_TINT_SINGLE,
+  IMBALANCE_TINT_STACKED,
+} from './render/imbalance-overlay'
+export type { BracketGeom, ImbalanceMark, ImbalanceMarks, StackBracket } from './render/imbalance-overlay'
 export { layoutFootprintBar, lodOf, FOOTPRINT_FONT_PX, FOOTPRINT_FONT_FAMILY } from './render/footprint-layout'
 export type { FootprintBarGeom, FootprintBarInput, FootprintBarLayout, FootprintLayoutOpts, FootprintLod, FpFill, FpOutline, FpText } from './render/footprint-layout'
 export { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO } from './render/panes'
@@ -103,6 +118,7 @@ export {
   FOOTPRINT_PALETTES,
   LARGE_TRADE_SHAPES,
   LARGE_TRADE_STYLES,
+  IMBALANCE_MAX_AGE_ALL,
   OFC_DEFAULT_OPTIONS,
   resolveOptions,
   type CellShape,

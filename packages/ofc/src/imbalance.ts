@@ -8,7 +8,7 @@
 // 判定规则（对齐 footprint.md「E. Bid/Ask Imbalance」）：
 //   - diagonal（对角线，ATAS 经典）：本档 ask vs 更低价相邻档的 bid（buy）、本档 bid vs 更高价
 //     相邻档的 ask（sell）。相邻档 = 价格序列中紧邻的一档（±1 tick）。
-//   - horizontal（同档）：本档 bid vs 本档 ask（bid ≥ ask×ratio → buy，反之 sell）。
+//   - horizontal（同档）：本档 ask vs 本档 bid（ask ≥ bid×ratio → buy，bid ≥ ask×ratio → sell；buy = askVolume 主动买占优，与 diagonal 同向）。
 //   - 比值 ≥ ratio 即命中（≥，非 >）；分母为 0 时若 ignoreZeroValues=true 直接跳过（避免除零/无穷误判）。
 //   - volumeFilter：某档双边量之和低于该值不参与判定；minimumDifference：绝对差值（分子-分母）
 //     低于该值不触发（避免小额噪音）。
@@ -101,10 +101,12 @@ export function computeBarImbalances(levels: FootprintLevel[], opts?: Partial<Im
 
     let hit: { side: ImbalanceSide; ratio: number } | null = null
     if (o.method === 'horizontal') {
-      const rBuy = ratioOf(lv.bidVolume, lv.askVolume)
+      // 同档：askVolume（主动买）≥ bidVolume × ratio → buy；bidVolume（主动卖）≥ askVolume × ratio → sell。
+      // CERE-344 起与 diagonal 及 footprint 色板"buy = ask 列"的约定一致（此前 buy/sell 标反，tint 会落到对侧条上）。
+      const rBuy = ratioOf(lv.askVolume, lv.bidVolume)
       if (rBuy >= o.ratio) hit = { side: 'buy', ratio: rBuy }
       else {
-        const rSell = ratioOf(lv.askVolume, lv.bidVolume)
+        const rSell = ratioOf(lv.bidVolume, lv.askVolume)
         if (rSell >= o.ratio) hit = { side: 'sell', ratio: rSell }
       }
     } else {

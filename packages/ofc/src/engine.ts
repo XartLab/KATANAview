@@ -5,7 +5,7 @@
 
 import type { BigPrint, ClusterKind, ClusterScaling, DepthUpdate, EngineTheme, FootprintBar, NPocStatus, OrderBook, PrintInput, Wall } from './types'
 import { groupFootprintLevels, type FootprintView } from './aggregate'
-import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from './imbalance'
+import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod, type ImbalanceSide } from './imbalance'
 import { buildVolumeProfile, clampValueAreaPct, selectProfileBars, type VolumeProfile, type VrvpRange, type VrvpType } from './volume-profile'
 import { clampMaPeriod, drawVolumeOverlay, volumeMa, type VolumeColorMode } from './render/volume-overlay'
 import {
@@ -43,6 +43,7 @@ import {
 } from './render/heat-lut'
 import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, type FootprintLayoutOpts, type FpFill, type FpOutline, type FpText } from './render/footprint-layout'
+import { drawStackBrackets, imbalanceMarksByBar, imbalanceMinBarTime, imbalanceSideColor, layoutStackBrackets, type StackBracket } from './render/imbalance-overlay'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
@@ -115,8 +116,17 @@ export type EngineOptions = {
   imbalanceRatio: number
   /** 连续失衡叠加所需最小连续档数，默认 OFC_DEFAULT_OPTIONS.stackedImbalanceMinCount */
   stackedImbalanceMinCount: number
-  /** 失衡圆点距最新 bar 的最大 bar 数窗口，默认 OFC_DEFAULT_OPTIONS.imbalanceMaxAge */
+  /** 失衡渲染距最新 bar 的最大 bar 数窗口（Infinity = All），默认 OFC_DEFAULT_OPTIONS.imbalanceMaxAge */
   imbalanceMaxAge: number
+  /** 堆叠失衡（CERE-344，PRD v2 §6 + ATAS）：min volume / min difference 过滤、只看堆叠、Cell Highlights、Stack Bracket、
+   *  买/卖自定义色（'' = 跟随色板），默认见 OFC_DEFAULT_OPTIONS.imbalance* */
+  imbalanceMinVolume: number
+  imbalanceMinDifference: number
+  imbalanceOnlyStacked: boolean
+  imbalanceCellHighlights: boolean
+  imbalanceStackBracket: boolean
+  imbalanceBuyColor: string
+  imbalanceSellColor: string
   /** 是否显示右缘 VRVP 量分布侧栏，默认 OFC_DEFAULT_OPTIONS.showVolumeProfile */
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度，默认 OFC_DEFAULT_OPTIONS.volumeProfileWidth */
@@ -275,6 +285,14 @@ export class OrderflowChartEngine {
   private imbalanceRatio: number
   private stackedImbalanceMinCount: number
   private imbalanceMaxAge: number
+  // CERE-344 堆叠失衡：ATAS 过滤 / 只看堆叠 / TapeDelta Display 两层 / 自定义色
+  private imbalanceMinVolume: number
+  private imbalanceMinDifference: number
+  private imbalanceOnlyStacked: boolean
+  private imbalanceCellHighlights: boolean
+  private imbalanceStackBracket: boolean
+  private imbalanceBuyColor: string
+  private imbalanceSellColor: string
 
   // CERE-347 VRVP 量分布侧栏；profile 按 (range/type/VA%/窗口) 键缓存，setBars 整体失效；
   // visible 范围随窗口平移重建（bin 锚在绝对价格网格，同价同桶——见 volume-profile.ts 头部注释）
@@ -439,6 +457,13 @@ export class OrderflowChartEngine {
     this.imbalanceRatio = this.opts.imbalanceRatio
     this.stackedImbalanceMinCount = this.opts.stackedImbalanceMinCount
     this.imbalanceMaxAge = this.opts.imbalanceMaxAge
+    this.imbalanceMinVolume = Math.max(0, this.opts.imbalanceMinVolume)
+    this.imbalanceMinDifference = Math.max(0, this.opts.imbalanceMinDifference)
+    this.imbalanceOnlyStacked = this.opts.imbalanceOnlyStacked
+    this.imbalanceCellHighlights = this.opts.imbalanceCellHighlights
+    this.imbalanceStackBracket = this.opts.imbalanceStackBracket
+    this.imbalanceBuyColor = this.opts.imbalanceBuyColor
+    this.imbalanceSellColor = this.opts.imbalanceSellColor
     this.showVolumeProfile = this.opts.showVolumeProfile
     this.volumeProfileWidth = this.opts.volumeProfileWidth
     this.vrvpType = this.opts.vrvpType
@@ -873,9 +898,21 @@ export class OrderflowChartEngine {
     if (typeof opts.stackedImbalanceMinCount === 'number') {
       this.stackedImbalanceMinCount = Math.max(1, Math.round(opts.stackedImbalanceMinCount))
     }
-    if (typeof opts.imbalanceMaxAge === 'number') {
+    if (typeof opts.imbalanceMaxAge === 'number' && !Number.isNaN(opts.imbalanceMaxAge)) {
       this.imbalanceMaxAge = Math.max(0, Math.round(opts.imbalanceMaxAge))
     }
+    // CERE-344：过滤阈值 < 0 视为 0（关）；颜色只接受字符串（'' = 跟随色板）
+    if (typeof opts.imbalanceMinVolume === 'number' && Number.isFinite(opts.imbalanceMinVolume)) {
+      this.imbalanceMinVolume = Math.max(0, opts.imbalanceMinVolume)
+    }
+    if (typeof opts.imbalanceMinDifference === 'number' && Number.isFinite(opts.imbalanceMinDifference)) {
+      this.imbalanceMinDifference = Math.max(0, opts.imbalanceMinDifference)
+    }
+    if (typeof opts.imbalanceOnlyStacked === 'boolean') this.imbalanceOnlyStacked = opts.imbalanceOnlyStacked
+    if (typeof opts.imbalanceCellHighlights === 'boolean') this.imbalanceCellHighlights = opts.imbalanceCellHighlights
+    if (typeof opts.imbalanceStackBracket === 'boolean') this.imbalanceStackBracket = opts.imbalanceStackBracket
+    if (typeof opts.imbalanceBuyColor === 'string') this.imbalanceBuyColor = opts.imbalanceBuyColor
+    if (typeof opts.imbalanceSellColor === 'string') this.imbalanceSellColor = opts.imbalanceSellColor
     if (typeof opts.showVolumeProfile === 'boolean') this.showVolumeProfile = opts.showVolumeProfile
     if (typeof opts.volumeProfileWidth === 'number') {
       this.volumeProfileWidth = Math.max(20, Math.round(opts.volumeProfileWidth))
@@ -1415,6 +1452,8 @@ export class OrderflowChartEngine {
       this.imbalanceMethod,
       this.imbalanceRatio,
       this.stackedImbalanceMinCount,
+      this.imbalanceMinVolume,
+      this.imbalanceMinDifference,
       this.showSignals ? 1 : 0,
       JSON.stringify(this.signalOptions),
     ].join('|')
@@ -1432,6 +1471,8 @@ export class OrderflowChartEngine {
       ratio: this.imbalanceRatio,
       stackedMinCount: this.stackedImbalanceMinCount,
       maxAge: Math.max(this.imbalanceMaxAge, bars.length),
+      volumeFilter: this.imbalanceMinVolume,
+      minimumDifference: this.imbalanceMinDifference,
     })
     const signals = this.showSignals
       ? computeSignals(gbars, cvd, dots, this.tick * Math.max(1, this.effGrouping), {
@@ -1533,7 +1574,7 @@ export class OrderflowChartEngine {
     const { vis, lo, hi, plotW, plotH, xAt, y, startIdx } = v
 
     const cvd = this.cvdSeries()
-    const { signals } = this.signalsOf(cvd)
+    const { dots, signals } = this.signalsOf(cvd)
     const hoverIdx =
       this.hover && this.hover.x < plotW ? Math.floor(vis.length - (plotW - this.hover.x) / this.barW) : -1
     const visSignals: Array<{ s: Signal; i: number }> = []
@@ -1562,8 +1603,9 @@ export class OrderflowChartEngine {
     if (this.showVolumeOverlay) {
       drawVolumeOverlay(ctx, v, { ma: this.volumeMaSeries(), startIdx, colorMode: this.volumeColorMode, showMa: this.showVolumeMa, showClimax: this.showClimax, minFilter: this.volumeMinFilter, hoverIdx })
     }
-    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts） */
-    this.drawFootprint(ctx, v, w, h, dpr)
+    /* 2) Footprint（PRD v2 footprint-panel.md）：影线 → chip 列（GPU/2D）→ 描边 → 数字 + footer（render/footprint-layout.ts）
+          → 堆叠失衡括号（render/imbalance-overlay.ts；tint 已并入 chip 底色） */
+    this.drawFootprint(ctx, v, w, h, dpr, dots)
     /* 4) 大单气泡（Large Trades，render/large-trades.ts：Flat/3D · 对数半径 · 窗口过滤 · 标签 · whale） */
     drawLargeTrades(ctx, v, this.prints, this.largeTradeOpts())
     /* 5) VWAP / 现价线 */
@@ -1604,8 +1646,8 @@ export class OrderflowChartEngine {
     this.drawCrosshair(ctx, L, v, cvd, visSignals)
   }
 
-  /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 */
-  private drawFootprint(ctx: CanvasRenderingContext2D, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number) {
+  /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 → 堆叠括号 */
+  private drawFootprint(ctx: CanvasRenderingContext2D, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number, dots: readonly ImbalanceDot[]) {
     const { vis, xAt, cellH, cellTop, snap, tick } = v
     const t = this.theme
     const pal = this.footprintPalette()
@@ -1629,6 +1671,14 @@ export class OrderflowChartEngine {
     const fills: FpFill[] = []
     const outlines: FpOutline[] = []
     const texts: FpText[] = []
+    // CERE-344 堆叠失衡（PRD v2 §6）：dots → 按 bar 的 (price → mark) 索引；Max Age 以最新 bar 起算；Only stacked 丢单行
+    const imbColors = { buy: this.imbalanceBuyColor, sell: this.imbalanceSellColor }
+    const imb =
+      this.showImbalance && (this.imbalanceCellHighlights || this.imbalanceStackBracket)
+        ? imbalanceMarksByBar(dots, { onlyStacked: this.imbalanceOnlyStacked, minBarTime: imbalanceMinBarTime(this.bars, this.imbalanceMaxAge) })
+        : null
+    const imbColorOf = (side: ImbalanceSide) => imbalanceSideColor(side, pal, imbColors)
+    const brackets: StackBracket[] = []
 
     // ① 影线 + （candles LOD）细蜡烛：所有 bar 先画，压在 chip 之下
     drawWicks(ctx, v, lod === 'candles')
@@ -1648,18 +1698,25 @@ export class OrderflowChartEngine {
         globalMaxTotal,
         colors: { pocMarker: t.pocMarker, nakedPoc: t.nakedPoc, fpText: t.fpText, labelText: t.labelText, up: t.up, down: t.down },
         withAlpha,
+        cellHighlights: this.imbalanceCellHighlights,
+        imbalanceColors: imbColors,
       }
       for (let i = 0; i < vis.length; i++) {
         const b = vis[i]
         const view = this.footprintViewOf(b)
+        const marks = imb?.get(b.time)
         const out = layoutFootprintBar(
-          { levels: view.levels, pocPrice: view.pocPrice, open: b.open, close: b.close, npoc: npocMap?.get(b.time) },
+          { levels: view.levels, pocPrice: view.pocPrice, open: b.open, close: b.close, npoc: npocMap?.get(b.time), imbalances: marks },
           { x: xAt(i), barW: this.barW, chipW, chipMin, rowPx, cellH, tick, cellTop, snap },
           opts,
         )
         fills.push(...out.fills)
         outlines.push(...out.outlines)
         texts.push(...out.texts)
+        // Stack Bracket 只在 labels LOD（RENDERING-SPEC §4：≥ 64px 才画括号），锚定起源 bar 的 chip 列边缘
+        if (marks && this.imbalanceStackBracket && lod === 'labels') {
+          brackets.push(...layoutStackBrackets(marks, { chipX: xAt(i) + this.barW / 2 - chipW / 2, chipW, rowPx, cellH, cellTop }, imbColorOf))
+        }
       }
     }
 
@@ -1701,6 +1758,8 @@ export class OrderflowChartEngine {
       ctx.textAlign = tx.align
       ctx.fillText(tx.s, tx.x, tx.y)
     }
+    // ⑤ 堆叠括号（CERE-344）：买 `]` 右缘 / 卖 `[` 左缘，画在 chip 列外的留白里
+    drawStackBrackets(ctx, brackets)
   }
 
   /** 十字光标 + tooltip（sub-pane-sync.md：竖线贯穿主图与全部子面板；横线只在指针所在区域） */

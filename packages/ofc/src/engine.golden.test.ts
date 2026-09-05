@@ -217,6 +217,29 @@ describe('draw() 调用流水黄金快照', () => {
     })
   }
 
+  /** CERE-344 堆叠失衡：第 1 根卖堆叠（100.03..100.01，`[` 左缘）；第 2 根买堆叠（100.04..100.02，`]` 右缘）+ 单行卖失衡（100.00） */
+  function stackedScenarioBars(): FootprintBar[] {
+    return [
+      bar(T0, [[100.04, 2, 2], [100.03, 30, 2], [100.02, 30, 2], [100.01, 30, 2], [100.0, 2, 2]], [100.04, 100.0]),
+      bar(T0 + 60, [[100.04, 2, 30], [100.03, 2, 30], [100.02, 2, 30], [100.01, 2, 2], [100.0, 10, 2]], [100.0, 100.04]),
+    ]
+  }
+  for (const [name, opts] of [
+    ['imbalance 堆叠：tint + `]` / `[` 括号（默认开）', {}],
+    ['imbalance highlights off + bracket off', { imbalanceCellHighlights: false, imbalanceStackBracket: false }],
+    ['imbalance onlyStacked + 自定义色 + basic delta', { imbalanceOnlyStacked: true, imbalanceBuyColor: '#123456', imbalanceSellColor: '#abcdef', cellShape: 'basic', clusterKind: 'delta' }],
+    ['imbalance horizontal ratio 5 maxAge 0', { imbalanceMethod: 'horizontal', imbalanceRatio: 5, imbalanceMaxAge: 0 }],
+  ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
+    it(name, () => {
+      const { engine, calls } = mount(opts)
+      engine.setBars(stackedScenarioBars(), TICK)
+      engine.setLast(100.025)
+      pumpFrame()
+      expect(calls).toMatchSnapshot()
+      engine.detach()
+    })
+  }
+
   it('热图 2D 回退 + 挂单墙 + 大单气泡', () => {
     const { engine, calls } = mount()
     const bars = scenarioBars()

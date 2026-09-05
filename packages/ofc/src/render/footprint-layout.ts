@@ -11,9 +11,11 @@
 //   ATAS 结合（CERE-329）：deltaCentered = 零线居中的双向条；table = bid | ask | vol | Δ 四列；trades = 每档笔数；time = 每档驻留秒
 //   LOD labels（数字 + footer）/ blocks（只 chip）/ candles（不画 chip，由调用方画蜡烛）
 
+import type { ImbalanceSide } from '../imbalance'
 import type { CellShape, FootprintFontSize, VolumeColoring, VolumeUnit } from '../options'
 import { fmtCoin, fmtNotional, fmtSigned } from '../paint'
 import type { ClusterKind, FootprintLevel, NPocStatus } from '../types'
+import { imbalanceSideColor, imbalanceTintAlpha, type ImbalanceMarks } from './imbalance-overlay'
 
 export type FootprintLod = 'labels' | 'blocks' | 'candles'
 
@@ -67,6 +69,10 @@ export type FootprintLayoutOpts = {
   colors: { pocMarker: string; nakedPoc: string; fpText: string; labelText: string; up: string; down: string }
   /** withAlpha 实现（避免 render 模块反向依赖 paint 的具体实现签名） */
   withAlpha: (hex: string, a: number) => string
+  /** 堆叠失衡 Cell Highlights（CERE-344，PRD v2 §6）：开时 bar.imbalances 的档该侧 chip 加浓 + 数字取失衡色；缺省 = 关 */
+  cellHighlights?: boolean
+  /** 失衡买 / 卖色（'' 或缺省 = 跟随 palette 同侧色） */
+  imbalanceColors?: { buy: string; sell: string }
 }
 
 export type FootprintBarInput = {
@@ -75,6 +81,8 @@ export type FootprintBarInput = {
   open: number
   close: number
   npoc?: { status: NPocStatus; filledAt?: number }
+  /** 本 bar 的失衡档索引（render/imbalance-overlay.ts imbalanceMarksByBar 的一项；缺省 = 无失衡） */
+  imbalances?: ImbalanceMarks
 }
 
 export type FootprintBarLayout = {
@@ -183,6 +191,7 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
   for (const r of rows) {
     const phase = ((Math.abs(r.price / g.tick) % 1) + 1) % 1
     const base = { y: r.y, h: r.h, activity, phase }
+    const fillStart = fills.length
     if (o.shape === 'basic') {
       if (o.mode === 'bidAsk') {
         const half = chipW / 2
@@ -239,6 +248,19 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
         if (r.isPoc) outlines.push({ x: cx - w / 2, y: r.y, w, h: r.h, color: o.colors.pocMarker, width: 1 })
       }
     }
+    // CERE-344 Cell Highlights（PRD v2 §6）：失衡档该侧加浓——Bid×Ask 只作用在该侧条，其余模式作用在整格底色；
+    // 单行 +0.15，堆叠 +0.35 并描 1px 同侧色边（失衡色 = 自定义色或色板同侧色）
+    const mark = o.cellHighlights ? bar.imbalances?.get(r.price) : undefined
+    if (mark) {
+      const tintSide = mark.side === 'buy' ? 1 : 0
+      const color = imbalanceSideColor(mark.side, pal, o.imbalanceColors)
+      for (let k = fillStart; k < fills.length; k++) {
+        const f = fills[k]
+        if (o.mode === 'bidAsk' && f.side !== tintSide) continue
+        f.alpha = imbalanceTintAlpha(f.alpha, mark.isStacked)
+        if (mark.isStacked) outlines.push({ x: f.x, y: f.y, w: f.w, h: f.h, color, width: 1 })
+      }
+    }
     // 附加：Naked POC（Flowsurface 语义，默认关）——POC chip 橙色粗边；Filled 细边
     if (r.isPoc && o.showNakedPoc && bar.npoc) {
       outlines.push({ x: chipX - 1, y: r.y - 1, w: chipW + 2, h: r.h + 2, color: o.colors.nakedPoc, width: bar.npoc.status === 'naked' ? 2 : 1 })
@@ -264,19 +286,23 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
     const fits = (s: string, avail: number) => s.length * o.fontPx * 0.62 <= avail
     for (const r of rows) {
       const cy = r.y + r.h / 2
+      // CERE-344：失衡数字取失衡色（Bid×Ask / Table 只染该侧那一个数，其余模式染本档唯一的数）
+      const imb = o.cellHighlights ? bar.imbalances?.get(r.price) : undefined
+      const imbColor = imb ? imbalanceSideColor(imb.side, pal, o.imbalanceColors) : null
+      const colorFor = (side: ImbalanceSide | 'any') => (imbColor && (side === 'any' || imb!.side === side) ? imbColor : o.colors.fpText)
       if (o.mode === 'bidAsk') {
         const sb = fmtUnit(unitOf(r.bid, r.price))
         const sa = fmtUnit(unitOf(r.ask, r.price))
         if (o.shape === 'basic') {
-          if (fits(sb, chipW / 2 - 2)) texts.push({ x: chipX + chipW / 4, y: cy, s: sb, align: 'center', color: o.colors.fpText, font })
-          if (fits(sa, chipW / 2 - 2)) texts.push({ x: chipX + (3 * chipW) / 4, y: cy, s: sa, align: 'center', color: o.colors.fpText, font })
+          if (fits(sb, chipW / 2 - 2)) texts.push({ x: chipX + chipW / 4, y: cy, s: sb, align: 'center', color: colorFor('sell'), font })
+          if (fits(sa, chipW / 2 - 2)) texts.push({ x: chipX + (3 * chipW) / 4, y: cy, s: sa, align: 'center', color: colorFor('buy'), font })
         } else {
-          if (r.bid > 0 && fits(sb, chipW / 2)) texts.push({ x: cx - 3, y: cy, s: sb, align: 'right', color: o.colors.fpText, font })
-          if (r.ask > 0 && fits(sa, chipW / 2)) texts.push({ x: cx + 3, y: cy, s: sa, align: 'left', color: o.colors.fpText, font })
+          if (r.bid > 0 && fits(sb, chipW / 2)) texts.push({ x: cx - 3, y: cy, s: sb, align: 'right', color: colorFor('sell'), font })
+          if (r.ask > 0 && fits(sa, chipW / 2)) texts.push({ x: cx + 3, y: cy, s: sa, align: 'left', color: colorFor('buy'), font })
         }
       } else if (o.mode === 'delta' || o.mode === 'deltaCentered') {
         const s = fmtSigned(unitOf(r.delta, r.price), fmtUnit)
-        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: o.colors.fpText, font })
+        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: colorFor('any'), font })
       } else if (o.mode === 'table') {
         // bid | ask | vol | Δ 四列等宽右对齐；放不下逐级降字号到 7px，再放不下只留底色
         const cols = [fmtUnit(unitOf(r.bid, r.price)), fmtUnit(unitOf(r.ask, r.price)), fmtUnit(unitOf(r.total, r.price)), fmtSigned(unitOf(r.delta, r.price), fmtUnit)]
@@ -286,17 +312,20 @@ export function layoutFootprintBar(bar: FootprintBarInput, g: FootprintBarGeom, 
         while (px >= 7 && maxLen * px * 0.62 > colW - 3) px -= 1
         if (px >= 7) {
           const tfont = `${px}px ${o.fontFamily}`
-          for (let k = 0; k < 4; k++) texts.push({ x: chipX + colW * (k + 1) - 2, y: cy, s: cols[k], align: 'right', color: o.colors.fpText, font: tfont })
+          for (let k = 0; k < 4; k++) {
+            const color = k === 0 ? colorFor('sell') : k === 1 ? colorFor('buy') : o.colors.fpText
+            texts.push({ x: chipX + colW * (k + 1) - 2, y: cy, s: cols[k], align: 'right', color, font: tfont })
+          }
         }
       } else if (o.mode === 'trades') {
         const s = r.trades === undefined ? '—' : String(r.trades)
-        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: o.colors.fpText, font })
+        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: colorFor('any'), font })
       } else if (o.mode === 'time') {
         const s = r.dwellMs === undefined ? '—' : `${(r.dwellMs / 1000).toFixed(1)}s`
-        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: o.colors.fpText, font })
+        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: colorFor('any'), font })
       } else {
         const s = fmtUnit(unitOf(r.total, r.price))
-        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: o.colors.fpText, font })
+        if (fits(s, chipW - 4)) texts.push({ x: cx, y: cy, s, align: 'center', color: colorFor('any'), font })
       }
     }
     // footer：bar 最低 chip 下 6px，两行 `V:` / `D:`（PRD v2 §7）

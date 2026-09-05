@@ -9,6 +9,14 @@ import {
   HEATMAP_VISIBILITY_DEFAULT,
   heatmapVisibilityToAlphaMax,
   HYBRID_SCALING_WEIGHT,
+  IMBALANCE_COLOR_PRESETS,
+  IMBALANCE_MAX_AGES,
+  IMBALANCE_MIN_ROWS,
+  IMBALANCE_MODES,
+  IMBALANCE_RATIO_PRESETS,
+  IMBALANCE_RATIO_RANGE,
+  imbalanceMaxAgeOption,
+  imbalanceRatioOption,
   LARGE_TRADE_SCALE_RANGE,
   ORDERFLOW_CHART_FIELD_SPECS,
   readOrderflowChartSettings,
@@ -33,7 +41,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, OFC_DEFAULT_OPTIONS } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -384,6 +392,19 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'vrvpRange',
       'showVrvpPocLine',
       'volumeProfileWidth',
+      // Imbalance 组（CERE-344）
+      'showImbalance',
+      'imbalanceMode',
+      'imbalanceRatio',
+      'minRowsInStack',
+      'imbalanceMaxAge',
+      'imbalanceMinVolume',
+      'imbalanceMinDifference',
+      'imbalanceOnlyStacked',
+      'imbalanceCellHighlights',
+      'imbalanceStackBracket',
+      'imbalanceBuyColor',
+      'imbalanceSellColor',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
@@ -402,5 +423,118 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
     const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.default]))
     expect(byKey.largeTradeMinNotional).toBe(INTERACTION_TOKENS.visibility.largeTradeMinNotional)
     expect(byKey.maxBubblesPerBar).toBe(INTERACTION_TOKENS.visibility.maxBubblesPerBar)
+  })
+})
+
+describe('堆叠失衡设置（CERE-344 / PRD v2 footprint-panel.md §6 + ATAS）', () => {
+  const IMBALANCE_KEYS = [
+    'showImbalance',
+    'imbalanceMode',
+    'imbalanceRatio',
+    'minRowsInStack',
+    'imbalanceMaxAge',
+    'imbalanceMinVolume',
+    'imbalanceMinDifference',
+    'imbalanceOnlyStacked',
+    'imbalanceCellHighlights',
+    'imbalanceStackBracket',
+    'imbalanceBuyColor',
+    'imbalanceSellColor',
+  ]
+
+  it('defaults（PRD §6 / §11）：开 / diagonal / 250% / 3 行 / all；ATAS 过滤 0、只看堆叠关；Highlights + Bracket 开；色跟随色板', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.showImbalance).toBe(true)
+    expect(s.imbalanceMode).toBe('diagonal')
+    expect(s.imbalanceRatio).toBe(250)
+    expect(IMBALANCE_RATIO_RANGE).toEqual({ min: 250, max: 1000, default: 250 })
+    expect(IMBALANCE_RATIO_PRESETS).toEqual({ default: 250, standard: 300, strict: 500, extreme: 1000 })
+    expect(s.minRowsInStack).toBe(3)
+    expect(s.imbalanceMaxAge).toBe('all')
+    expect(s.imbalanceMinVolume).toBe(0)
+    expect(s.imbalanceMinDifference).toBe(0)
+    expect(s.imbalanceOnlyStacked).toBe(false)
+    expect(s.imbalanceCellHighlights).toBe(true)
+    expect(s.imbalanceStackBracket).toBe(true)
+    expect(s.imbalanceBuyColor).toBe('')
+    expect(s.imbalanceSellColor).toBe('')
+    // 引擎默认与宿主默认同源：250% ↔ 2.5，all ↔ IMBALANCE_MAX_AGE_ALL
+    expect(imbalanceRatioOption(s.imbalanceRatio)).toBe(OFC_DEFAULT_OPTIONS.imbalanceRatio)
+    expect(imbalanceMaxAgeOption(s.imbalanceMaxAge)).toBe(OFC_DEFAULT_OPTIONS.imbalanceMaxAge)
+    expect(s.minRowsInStack).toBe(OFC_DEFAULT_OPTIONS.stackedImbalanceMinCount)
+  })
+
+  it('mode / minRows / maxAge：只接受枚举值（select 落盘的字符串也接受），其余回默认', () => {
+    for (const m of IMBALANCE_MODES) expect(readOrderflowChartSettings({ imbalanceMode: m }).imbalanceMode).toBe(m)
+    expect(readOrderflowChartSettings({ imbalanceMode: 'vertical' }).imbalanceMode).toBe('diagonal')
+    for (const n of IMBALANCE_MIN_ROWS) {
+      expect(readOrderflowChartSettings({ minRowsInStack: n }).minRowsInStack).toBe(n)
+      expect(readOrderflowChartSettings({ minRowsInStack: String(n) as unknown as number }).minRowsInStack).toBe(n)
+    }
+    expect(readOrderflowChartSettings({ minRowsInStack: 1 }).minRowsInStack).toBe(3)
+    expect(readOrderflowChartSettings({ minRowsInStack: 7 }).minRowsInStack).toBe(3)
+    expect(readOrderflowChartSettings({ minRowsInStack: null as unknown as number }).minRowsInStack).toBe(3)
+    for (const a of IMBALANCE_MAX_AGES) expect(readOrderflowChartSettings({ imbalanceMaxAge: a }).imbalanceMaxAge).toBe(a)
+    expect(readOrderflowChartSettings({ imbalanceMaxAge: 100 as unknown as 'all' }).imbalanceMaxAge).toBe('100')
+    expect(readOrderflowChartSettings({ imbalanceMaxAge: '75' as unknown as 'all' }).imbalanceMaxAge).toBe('all')
+    expect(readOrderflowChartSettings({ imbalanceMaxAge: undefined }).imbalanceMaxAge).toBe('all')
+  })
+
+  it('ratio：钳到 250–1000 并取整；min volume / min difference：有限 ≥ 0 保留，否则 0', () => {
+    expect(readOrderflowChartSettings({ imbalanceRatio: 300 }).imbalanceRatio).toBe(300)
+    expect(readOrderflowChartSettings({ imbalanceRatio: 100 }).imbalanceRatio).toBe(250)
+    expect(readOrderflowChartSettings({ imbalanceRatio: 5000 }).imbalanceRatio).toBe(1000)
+    expect(readOrderflowChartSettings({ imbalanceRatio: 333.4 }).imbalanceRatio).toBe(333)
+    expect(readOrderflowChartSettings({ imbalanceRatio: NaN }).imbalanceRatio).toBe(250)
+    expect(readOrderflowChartSettings({ imbalanceRatio: '500' as unknown as number }).imbalanceRatio).toBe(250)
+    expect(readOrderflowChartSettings({ imbalanceMinVolume: 25 }).imbalanceMinVolume).toBe(25)
+    expect(readOrderflowChartSettings({ imbalanceMinVolume: -1 }).imbalanceMinVolume).toBe(0)
+    expect(readOrderflowChartSettings({ imbalanceMinDifference: 7.5 }).imbalanceMinDifference).toBe(7.5)
+    expect(readOrderflowChartSettings({ imbalanceMinDifference: Infinity }).imbalanceMinDifference).toBe(0)
+  })
+
+  it('booleans：只有布尔覆盖；colors：\'\' 或 #rrggbb 接受（大小写皆可），其余回 auto', () => {
+    expect(readOrderflowChartSettings({ showImbalance: false }).showImbalance).toBe(false)
+    expect(readOrderflowChartSettings({ imbalanceOnlyStacked: true }).imbalanceOnlyStacked).toBe(true)
+    expect(readOrderflowChartSettings({ imbalanceCellHighlights: false }).imbalanceCellHighlights).toBe(false)
+    expect(readOrderflowChartSettings({ imbalanceStackBracket: 'no' as unknown as boolean }).imbalanceStackBracket).toBe(true)
+    expect(readOrderflowChartSettings({ imbalanceBuyColor: '#123456' }).imbalanceBuyColor).toBe('#123456')
+    expect(readOrderflowChartSettings({ imbalanceSellColor: '#ABCDEF' }).imbalanceSellColor).toBe('#ABCDEF')
+    expect(readOrderflowChartSettings({ imbalanceBuyColor: '' }).imbalanceBuyColor).toBe('')
+    expect(readOrderflowChartSettings({ imbalanceBuyColor: 'red' }).imbalanceBuyColor).toBe('')
+    expect(readOrderflowChartSettings({ imbalanceSellColor: '#fff' }).imbalanceSellColor).toBe('')
+    expect(readOrderflowChartSettings({ imbalanceSellColor: 7 as unknown as string }).imbalanceSellColor).toBe('')
+  })
+
+  it('imbalanceRatioOption / imbalanceMaxAgeOption 映射到引擎值：% → 倍数；all → IMBALANCE_MAX_AGE_ALL，其余 bar 数', () => {
+    expect(imbalanceRatioOption(250)).toBe(2.5)
+    expect(imbalanceRatioOption(1000)).toBe(10)
+    expect(imbalanceMaxAgeOption('all')).toBe(IMBALANCE_MAX_AGE_ALL)
+    expect(imbalanceMaxAgeOption('50')).toBe(50)
+    expect(imbalanceMaxAgeOption('200')).toBe(200)
+  })
+
+  it('FieldSpecs：十二项 Imbalance · 前缀连成一组排在 schema 末尾；select 选项与接受值集一致', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    expect(keys.slice(-IMBALANCE_KEYS.length)).toEqual(IMBALANCE_KEYS)
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of IMBALANCE_KEYS) expect(byKey[k].label.startsWith('Imbalance · ')).toBe(true)
+    expect(byKey.imbalanceMode.options!.map((o) => o.value)).toEqual([...IMBALANCE_MODES])
+    expect(byKey.minRowsInStack.options!.map((o) => Number(o.value))).toEqual([...IMBALANCE_MIN_ROWS])
+    expect(byKey.minRowsInStack.default).toBe('3')
+    expect(byKey.imbalanceMaxAge.options!.map((o) => o.value)).toEqual([...IMBALANCE_MAX_AGES])
+    expect(byKey.imbalanceRatio).toMatchObject({ kind: 'number', default: 250 })
+    expect(byKey.imbalanceRatio.label).toContain('Standard 300')
+    expect(byKey.imbalanceMinVolume).toMatchObject({ kind: 'number', default: 0 })
+    expect(byKey.imbalanceMinDifference).toMatchObject({ kind: 'number', default: 0 })
+    expect(byKey.imbalanceOnlyStacked).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.imbalanceCellHighlights).toMatchObject({ kind: 'boolean', default: true })
+    expect(byKey.imbalanceStackBracket).toMatchObject({ kind: 'boolean', default: true })
+    for (const k of ['imbalanceBuyColor', 'imbalanceSellColor']) {
+      expect(byKey[k]).toMatchObject({ kind: 'select', default: '' })
+      expect(byKey[k].options).toEqual(IMBALANCE_COLOR_PRESETS)
+      // 抽屉里选得到的都存得下：每个预设经 read 后原样保留
+      for (const o of byKey[k].options!) expect((readOrderflowChartSettings({ [k]: o.value }) as unknown as Record<string, string>)[k]).toBe(o.value)
+    }
   })
 })

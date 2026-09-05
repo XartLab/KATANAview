@@ -274,7 +274,8 @@ describe('§1 一根 bar 的解剖（默认 advanced + bidAsk + Default 色板�
 
 describe('§3 Basic cell shape', () => {
   it('bidAsk：每行两个等宽半格（chipW/2），底色 alpha = 0.18 + 0.72 × 本 bar 单边归一', () => {
-    const { engine, calls } = mount({ cellShape: 'basic' })
+    // CERE-344 起失衡 Cell Highlights 默认开：POC 行 ask 18 vs 下档 bid 7 = 2.57× ≥ 250% 会再 +0.15；这里只验基线 alpha，关掉它（tint 见 engine.imbalance.test.ts）
+    const { engine, calls } = mount({ cellShape: 'basic', imbalanceCellHighlights: false })
     draw(engine)
     const sells = fills(calls).filter(isSell)
     const buys = fills(calls).filter(isBuy)

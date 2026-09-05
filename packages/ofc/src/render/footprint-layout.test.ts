@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { FOOTPRINT_PALETTES } from '../options'
 import { withAlpha } from '../paint'
 import { FOOTPRINT_FONT_FAMILY, layoutFootprintBar, lodOf, type FootprintBarGeom, type FootprintLayoutOpts } from './footprint-layout'
+import type { ImbalanceMark } from './imbalance-overlay'
 
 const TICK = 0.01
 /** 三档：POC 100.01（12|18），其余 4|6、7|3；open 100.02 → close 100.00 */
@@ -241,5 +242,102 @@ describe('layoutFootprintBar · ATAS 四种簇（CERE-329）', () => {
     const out = layoutFootprintBar(BAR, geom, opts({ mode: 'trades' }))
     expect(out.fills.every((f) => f.w === 14)).toBe(true)
     expect(out.texts.filter((t) => t.s === '—')).toHaveLength(3)
+  })
+})
+
+describe('layoutFootprintBar · 堆叠失衡 Cell Highlights（CERE-344，PRD v2 §6）', () => {
+  const mk = (side: 'buy' | 'sell', isStacked: boolean): ImbalanceMark => ({ side, ratio: 3, isStacked })
+  const BUY = FOOTPRINT_PALETTES.default.buy
+  const SELL = FOOTPRINT_PALETTES.default.sell
+  const WHITE = '#f2f2f2'
+  const withImb = (entries: Array<[number, ImbalanceMark]>, over: Partial<FootprintLayoutOpts> = {}) =>
+    layoutFootprintBar({ ...BAR, imbalances: new Map(entries) }, geom, opts({ cellHighlights: true, ...over }))
+  // advanced bidAsk 下三档两侧基线 alpha 全为 0.55（POC 0.55；其余归一 < 0.7 → 0.55）
+  const Y02 = geom.cellTop(100.02)
+
+  it('bidAsk advanced：单行买失衡只给该档 ask 条 +0.15；bid 条与其他档不变、无描边；该档 ask 数字取买色，bid 数字仍白', () => {
+    const out = withImb([[100.02, mk('buy', false)]])
+    const ask = out.fills.find((f) => f.side === 1 && f.y === Y02)!
+    const bid = out.fills.find((f) => f.side === 0 && f.y === Y02)!
+    expect(ask.alpha).toBeCloseTo(0.55 + 0.15)
+    expect(bid.alpha).toBeCloseTo(0.55)
+    for (const f of out.fills) if (f.y !== Y02) expect(f.alpha).toBeCloseTo(0.55)
+    expect(out.outlines.filter((o) => o.color === BUY || o.color === SELL)).toHaveLength(0)
+    expect(out.texts.find((t) => t.s === '600')).toMatchObject({ color: BUY }) // ask 6 × 100.02
+    expect(out.texts.find((t) => t.s === '400')).toMatchObject({ color: WHITE }) // bid 4 × 100.02
+    expect(out.texts.find((t) => t.s === '1.8K')).toMatchObject({ color: WHITE }) // 非失衡档
+  })
+  it('堆叠：三档 ask 条各 +0.35 并各描一圈 1px 买色边（矩形 = 该侧条）；三档 ask 数字取买色', () => {
+    const out = withImb([
+      [100.02, mk('buy', true)],
+      [100.01, mk('buy', true)],
+      [100.0, mk('buy', true)],
+    ])
+    const asks = out.fills.filter((f) => f.side === 1)
+    for (const a of asks) expect(a.alpha).toBeCloseTo(0.9)
+    for (const b of out.fills.filter((f) => f.side === 0)) expect(b.alpha).toBeCloseTo(0.55)
+    const edges = out.outlines.filter((o) => o.color === BUY)
+    expect(edges).toHaveLength(3)
+    for (const a of asks) expect(edges.some((e) => e.x === a.x && e.y === a.y && e.w === a.w && e.h === a.h && e.width === 1)).toBe(true)
+    // footer `D: +400` 本就按符号取买色（§7），不在 chip 数字之列
+    const cells = out.texts.filter((t) => !t.s.startsWith('V:') && !t.s.startsWith('D:'))
+    expect(cells.filter((t) => t.color === BUY).map((t) => t.s).sort()).toEqual(['1.8K', '300', '600'])
+    expect(cells.filter((t) => t.color === WHITE).map((t) => t.s).sort()).toEqual(['1.2K', '400', '700'])
+  })
+  it('单行卖失衡：alpha 钳到 1（basic 高量格 0.9 + 0.15）', () => {
+    const out = withImb([[100.01, mk('sell', false)]], { shape: 'basic' })
+    // basic：bid 12/18 → 0.18 + 0.72 × 0.667 = 0.66 → +0.15 = 0.81；再堆叠会 +0.35 → 1
+    expect(out.fills.find((f) => f.side === 0 && f.y === geom.cellTop(100.01))!.alpha).toBeCloseTo(0.66 + 0.15)
+    const stacked = withImb([[100.01, mk('sell', true)]], { shape: 'basic' })
+    expect(stacked.fills.find((f) => f.side === 0 && f.y === geom.cellTop(100.01))!.alpha).toBe(1)
+    expect(stacked.fills.find((f) => f.side === 1 && f.y === geom.cellTop(100.01))!.alpha).toBeCloseTo(0.9)
+  })
+  it('delta：作用在整格底色（不看条的方向色）；描边取失衡侧色；本档唯一的数取失衡色', () => {
+    const out = withImb(
+      [
+        [100.0, mk('sell', true)], // Δ −4 → 条本身是卖色
+        [100.02, mk('buy', false)], // Δ +2
+      ],
+      { mode: 'delta' },
+    )
+    const low = out.fills.find((f) => f.y === geom.cellTop(100.0))!
+    expect(low.side).toBe(0)
+    expect(low.alpha).toBeCloseTo(0.9)
+    expect(out.outlines.find((o) => o.color === SELL)).toMatchObject({ x: low.x, y: low.y, w: low.w, h: low.h, width: 1 })
+    expect(out.fills.find((f) => f.y === Y02)!.alpha).toBeCloseTo(0.7)
+    expect(out.texts.find((t) => t.s === '-400')).toMatchObject({ color: SELL })
+    expect(out.texts.find((t) => t.s === '+200')).toMatchObject({ color: BUY })
+    expect(out.texts.find((t) => t.s === '+600')).toMatchObject({ color: WHITE })
+  })
+  it('table：整格底色加浓；只染该侧那一列（卖 → bid 列）', () => {
+    const out = layoutFootprintBar({ ...BAR, imbalances: new Map([[100.01, mk('sell', false)]]) }, { ...geom, chipW: 160 }, opts({ mode: 'table', cellHighlights: true }))
+    expect(out.fills.find((f) => f.y === geom.cellTop(100.01))!.alpha).toBeCloseTo(0.7)
+    const row = out.texts.filter((t) => t.y === geom.cellTop(100.01) + 11.5)
+    expect(row.map((t) => [t.s, t.color])).toEqual([
+      ['1.2K', SELL],
+      ['1.8K', WHITE],
+      ['3.0K', WHITE],
+      ['+600', WHITE],
+    ])
+  })
+  it('cellHighlights 关（或缺省）：即使带 imbalances，fills / outlines / texts 与无失衡时逐项相等', () => {
+    const plain = layoutFootprintBar(BAR, geom, opts())
+    const off = layoutFootprintBar({ ...BAR, imbalances: new Map([[100.02, mk('buy', true)]]) }, geom, opts({ cellHighlights: false }))
+    const dflt = layoutFootprintBar({ ...BAR, imbalances: new Map([[100.02, mk('buy', true)]]) }, geom, opts())
+    expect(off).toEqual(plain)
+    expect(dflt).toEqual(plain)
+  })
+  it('自定义色：描边与数字用自定义买色；空串的卖色回落到色板；chip 底色只改 alpha 不改 side', () => {
+    const out = withImb(
+      [
+        [100.02, mk('buy', true)],
+        [100.0, mk('sell', false)],
+      ],
+      { imbalanceColors: { buy: '#123456', sell: '' } },
+    )
+    expect(out.outlines.filter((o) => o.color === '#123456')).toHaveLength(1)
+    expect(out.texts.find((t) => t.s === '600')).toMatchObject({ color: '#123456' })
+    expect(out.texts.find((t) => t.s === '700')).toMatchObject({ color: SELL })
+    expect(out.fills.find((f) => f.side === 1 && f.y === Y02)!.side).toBe(1)
   })
 })

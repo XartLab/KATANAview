@@ -37,6 +37,9 @@ export const FOOTPRINT_PALETTES: Record<Exclude<FootprintColors, 'inherit'>, { s
 } as const
 import type { ImbalanceMethod } from './imbalance'
 import type { CvdDivergenceFilter, CvdResetMode, CvdSource, CvdStyle } from './cvd'
+
+/** imbalanceMaxAge 的"All"取值（PRD v2 §6 Max Age：All / 50 / 100 / 200）：不限 bar 数 */
+export const IMBALANCE_MAX_AGE_ALL = Number.POSITIVE_INFINITY
 import type { HeatmapColorScheme } from './render/heat-lut'
 
 export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat-lut'
@@ -63,16 +66,29 @@ export type OfcOptions = {
   /** 足迹格每格合并的 tick 数（tick 聚合）。0 = 自动（按 footprintMinCellPx 推导，PRD §2.4 的"Tick Size"自动档）；
    *  1 = 原始档位；>1 按 span=tick*N 合并相邻档。只影响单元格内容，价格轴/十字光标仍按原始 tick 定标。 */
   footprintPriceGrouping: number
-  /** 是否绘制失衡圆点（Phase 1.2），默认开启以对齐参考行为 */
+  /** 堆叠失衡总开关（PRD v2 §6 Detection → Stacked Imbalances；CERE-344 起渲染为 Cell Highlights tint + Stack Bracket），默认开 */
   showImbalance: boolean
   /** 失衡判定方法：diagonal（对角线，ATAS 经典）| horizontal（同档 bid vs ask） */
   imbalanceMethod: ImbalanceMethod
-  /** 失衡阈值比例：某档量 ≥ 对侧量 × ratio 视为失衡 */
+  /** 失衡阈值比例：某档量 ≥ 对侧量 × ratio 视为失衡（PRD v2 §6 Default 250% → 2.5；Standard 3 / Strict 5 / Extreme 10） */
   imbalanceRatio: number
-  /** 连续失衡叠加所需的最小连续档数 */
+  /** 连续失衡叠加所需的最小连续档数（PRD v2 §6 Min Rows in Stack 2–6，默认 3） */
   stackedImbalanceMinCount: number
-  /** 失衡圆点距最新 bar 的最大 bar 数窗口（0 = 仅最新 bar） */
+  /** 失衡渲染距最新 bar 的最大 bar 数窗口（0 = 仅最新 bar；IMBALANCE_MAX_AGE_ALL = 全部，PRD v2 §11 默认 All） */
   imbalanceMaxAge: number
+  /** ATAS Volume filter：某档双边量之和 < N 不参与失衡判定（0 = 不过滤） */
+  imbalanceMinVolume: number
+  /** ATAS Minimum difference：分子 − 分母的绝对差 < N 不触发（0 = 不过滤） */
+  imbalanceMinDifference: number
+  /** ATAS Only stacked：隐藏单行失衡，只渲染堆叠 */
+  imbalanceOnlyStacked: boolean
+  /** TapeDelta Display → Cell Highlights：失衡档该侧 chip 加浓（单行 +0.15 / 堆叠 +0.35 + 1px 同侧色边）+ 失衡数字取失衡色，默认开 */
+  imbalanceCellHighlights: boolean
+  /** TapeDelta Display → Stack Bracket：起源 bar chip 列边缘三段短线括号（买 `]` 右缘 / 卖 `[` 左缘），默认开 */
+  imbalanceStackBracket: boolean
+  /** 失衡买 / 卖自定义色（ATAS bidColor/askColor）；'' = 跟随 footprint 色板同侧色 */
+  imbalanceBuyColor: string
+  imbalanceSellColor: string
   /** 是否显示右缘 VRVP 量分布侧栏（CERE-347；TapeDelta 默认关） */
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度（量柱横向延伸的最大长度，叠在绘图区右缘，不缩绘图区） */
@@ -237,9 +253,16 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   footprintPriceGrouping: 1,
   showImbalance: true,
   imbalanceMethod: 'diagonal',
-  imbalanceRatio: 3.0,
+  imbalanceRatio: 2.5,
   stackedImbalanceMinCount: 3,
-  imbalanceMaxAge: 100,
+  imbalanceMaxAge: IMBALANCE_MAX_AGE_ALL,
+  imbalanceMinVolume: 0,
+  imbalanceMinDifference: 0,
+  imbalanceOnlyStacked: false,
+  imbalanceCellHighlights: true,
+  imbalanceStackBracket: true,
+  imbalanceBuyColor: '',
+  imbalanceSellColor: '',
   showVolumeProfile: false,
   volumeProfileWidth: 80,
   vrvpType: 'volume',
