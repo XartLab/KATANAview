@@ -42,12 +42,13 @@ import {
   type HeatLutPair,
   type HeatmapColorScheme,
 } from './render/heat-lut'
-import { fmt, fmtCoin, fmtDelta, fmtNotional, fmtQty, line, pricePill, tooltip, withAlpha } from './paint'
+import { fmt, fmtCoin, fmtNotional, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, resolveFootprintPalette, type FootprintLayoutOpts, type FootprintVisibleMax, type FpFill, type FpLine, type FpOutline, type FpRect, type FpText } from './render/footprint-layout'
 import { drawStackBrackets, imbalanceMarksByBar, imbalanceMinBarTime, imbalanceSideColor, layoutStackBrackets, type StackBracket } from './render/imbalance-overlay'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { DELTA_STRIP_STYLES, deltaStripCandles, type DeltaCandle, type DeltaStripStyle } from './render/delta-strip'
 import { computeStatColumns, drawStatisticPane, normalizeStatRows, STAT_TITLE_H, statisticPaneHeight, statisticTooltipLines, type StatRowKey } from './render/statistic-row'
+import { buildBarTooltip, buildCellTooltip, drawTooltip, tooltipHeight, TOOLTIP_MODES, TOOLTIP_W, type TooltipMode } from './render/tooltip'
 import { drawPriceAxis, drawTimeAxis, drawTimeTag, drawVolumeProfileSidebar, drawVwapAndLast, drawWicks, type MainView } from './render/layers'
 import { drawLargeTrades, type LargeTradesOpts } from './render/large-trades'
 import {
@@ -216,6 +217,8 @@ export type EngineOptions = {
    *  默认 OFC_DEFAULT_OPTIONS.showStatsPane / statsRows；行数变化时面板回到自然高度（行数 × 18 + 20） */
   showStatsPane: boolean
   statsRows: readonly string[]
+  /** 两级 tooltip（CERE-336，render/tooltip.ts）：bar = TapeDelta 截图版式（默认）/ cell = 六行单元版；按住 Alt 临时切 cell */
+  tooltipMode: TooltipMode
   /** 6 种信号标记 + 信号面板（signal-markers.md），默认 OFC_DEFAULT_OPTIONS.showSignals */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 bar 数（cvd-indicator.md §2.3），默认 OFC_DEFAULT_OPTIONS.cvdReliableMin */
@@ -403,6 +406,9 @@ export class OrderflowChartEngine {
   private showStatsPane: boolean
   private statsRows: StatRowKey[]
   private statsCollapsed = false
+  // CERE-336 两级 tooltip：模式 + Alt 按住态（keydown/keyup 跟踪，松开即回 bar 版式）
+  private tooltipMode: TooltipMode
+  private altHeld = false
   private paneHeights: Record<PaneKind, number>
   private dragDivider: PaneKind | null = null
   private dividerStartY = 0
@@ -563,6 +569,7 @@ export class OrderflowChartEngine {
     this.showCvdPane = this.opts.showCvdPane
     this.showStatsPane = this.opts.showStatsPane
     this.statsRows = normalizeStatRows(this.opts.statsRows)
+    this.tooltipMode = this.opts.tooltipMode
     this.paneHeights = { delta: this.opts.deltaPaneHeight, cvd: this.opts.cvdPaneHeight, stats: statisticPaneHeight(this.statsRows.length, false) }
     this.deltaStripStyle = this.opts.deltaStripStyle
     this.showCumulativeLine = this.opts.showCumulativeLine
@@ -644,6 +651,7 @@ export class OrderflowChartEngine {
     if (canvas.style) canvas.style.touchAction = 'none'
     // Phase 4.1：draw-mode 下 Esc 取消 draft / 退出绘图
     window.addEventListener('keydown', this.onKeyDown)
+    window.addEventListener('keyup', this.onKeyUp)
     this.loop()
   }
 
@@ -662,6 +670,7 @@ export class OrderflowChartEngine {
     }
     window.removeEventListener('pointerup', this.onPointerUp)
     window.removeEventListener('keydown', this.onKeyDown)
+    window.removeEventListener('keyup', this.onKeyUp)
     cancelAnimationFrame(this.raf)
     this.raf = 0
     this.footprintGpu?.detach()
@@ -951,6 +960,8 @@ export class OrderflowChartEngine {
     }
     // CERE-345 底部统计行：未知键忽略；行集合变了才动（并把面板高度复位到新的自然高度）
     if (typeof opts.showStatsPane === 'boolean') this.showStatsPane = opts.showStatsPane
+    // CERE-336：非法枚举忽略
+    if (opts.tooltipMode !== undefined && TOOLTIP_MODES.includes(opts.tooltipMode)) this.tooltipMode = opts.tooltipMode
     if (Array.isArray(opts.statsRows)) {
       const rows = normalizeStatRows(opts.statsRows)
       if (rows.join('|') !== this.statsRows.join('|')) {
@@ -1819,7 +1830,7 @@ export class OrderflowChartEngine {
     /* 6.5) 绘图层（Phase 4.1）——footprint/K线/气泡/轴之上、十字光标之下 */
     this.renderDrawingsLayer(ctx, { vis, lo, hi, plotW, plotH, xAt, y, barW: this.barW })
     /* 7) 十字光标 + tooltip */
-    this.drawCrosshair(ctx, L, v, cvd, visSignals)
+    this.drawCrosshair(ctx, L, v, cvd, visSignals, dots)
   }
 
   /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 → 堆叠括号 */
@@ -1997,6 +2008,7 @@ export class OrderflowChartEngine {
     v: NonNullable<ReturnType<OrderflowChartEngine['computeMainView']>>,
     cvd: CvdPoint[],
     visSignals: Array<{ s: Signal; i: number }>,
+    dots: readonly ImbalanceDot[],
   ) {
     const t = this.theme
     const { vis, lo, hi, plotW, plotH, xAt, y, startIdx, grouping } = v
@@ -2026,33 +2038,34 @@ export class OrderflowChartEngine {
       // 聚合档容差随 grouping 加宽：grouping=1 时仍等于 tick/2（与现状一致）
       const halfSpan = (this.tick * grouping) / 2
       const lv = view.levels.find((l) => Math.abs(l.price + ((grouping - 1) * this.tick) / 2 - snapped) <= halfSpan + 1e-9)
-      const col = this.heatColumnOf(b.time)
-      const lvHeat = col?.levels.get(snapped)
-      const liq = lvHeat && col && col.n ? (lvHeat.bid > lvHeat.ask ? lvHeat.bid : lvHeat.ask) / col.n : 0
-      const lines = [
-        `O ${fmt(b.open, this.tick)}  H ${fmt(b.high, this.tick)}  L ${fmt(b.low, this.tick)}  C ${fmt(b.close, this.tick)}`,
-        `Δ ${fmtDelta(b.delta)}  量 ${fmtQty(b.totalVolume)}  POC ${fmt(view.pocPrice, this.tick)}`,
-        lv
-          ? `${fmt(snapped, this.tick)}  卖${fmtQty(lv.bidVolume)} | 买${fmtQty(lv.askVolume)}  Δ${fmtDelta(lv.askVolume - lv.bidVolume)}  量${fmtQty(lv.bidVolume + lv.askVolume)}  挂单≈${Math.round(liq)}`
-          : `${fmt(snapped, this.tick)}  挂单≈${Math.round(liq)}`,
-      ]
-      // PRD §2.3：悬停 POC 行显示 "POC: 价 | Naked/Filled | Total: 量"，Filled 追加 "Filled at: HH:MM"
-      if (lv && lv.price === view.pocPrice) {
-        const npoc = this.showNakedPoc ? this.npocStatusMap().get(b.time) : undefined
-        const status = npoc?.status === 'naked' ? 'Naked' : npoc?.status === 'filled' ? 'Filled' : '—'
-        lines.push(`POC: ${fmt(view.pocPrice, this.tick)} | ${status} | Total: ${fmtQty(view.pocVolume)}`)
-        if (npoc?.status === 'filled' && npoc.filledAt) {
-          const fd = new Date(npoc.filledAt * 1000)
-          lines.push(`Filled at: ${String(fd.getHours()).padStart(2, '0')}:${String(fd.getMinutes()).padStart(2, '0')}`)
-        }
-      }
-      // 本 bar 的信号（信号面板同款文案）
-      for (const { s } of visSignals) {
-        if (s.barIdx === startIdx + idx || (s.endBarIdx !== undefined && startIdx + idx >= s.barIdx && startIdx + idx <= s.endBarIdx)) {
-          lines.push(`${s.kind}${s.side ? ` ${s.side}` : ''} @${fmt(s.price, this.tick)} · ${s.detail}`)
-        }
-      }
-      tooltip(ctx, Math.min(x + 12, plotW - 232), Math.max(8, hy - 54), lines, t)
+      // CERE-336 两级 tooltip（render/tooltip.ts）：bar 版式（TapeDelta 截图）/ 按住 Alt 或 tooltipMode=cell 时六行单元版
+      const gi = startIdx + idx
+      const pal = this.footprintPalette()
+      const colors = { buy: pal.buy, sell: pal.sell }
+      const sigs = visSignals.filter(({ s }) => s.barIdx === gi || (s.endBarIdx !== undefined && gi >= s.barIdx && gi <= s.endBarIdx)).map(({ s }) => s)
+      const marks = this.showImbalance
+        ? imbalanceMarksByBar(dots, { onlyStacked: this.imbalanceOnlyStacked, minBarTime: imbalanceMinBarTime(this.bars, this.imbalanceMaxAge) }).get(b.time)
+        : undefined
+      const model =
+        lv && (this.tooltipMode === 'cell' || this.altHeld)
+          ? buildCellTooltip({ price: lv.price, level: lv, tick: this.tick, volumeUnit: this.volumeUnit, imbalance: marks?.get(lv.price), colors })
+          : buildBarTooltip({
+              barIdx: gi,
+              barTime: b.time,
+              levels: view.levels,
+              pocPrice: view.pocPrice,
+              pocVolume: view.pocVolume,
+              trades: b.trades,
+              level: lv,
+              tick: this.tick,
+              volumeUnit: this.volumeUnit,
+              valueAreaPct: this.valueAreaPct,
+              npoc: this.showNakedPoc ? this.npocStatusMap().get(b.time) : undefined,
+              signals: sigs,
+              colors,
+            })
+      const th = tooltipHeight(model)
+      drawTooltip(ctx, model, Math.min(x + 12, plotW - TOOLTIP_W - 4), Math.max(4, Math.min(hy - 54, plotH - th - 4)), t, colors)
     } else if (pane && b) {
       const lines =
         pane.kind === 'stats'
@@ -2570,7 +2583,22 @@ export class OrderflowChartEngine {
 
   /** Esc：先取消未完成 draft，再退出 draw-mode。
    *  1-7（指针悬停在本画布上、无修饰键、焦点不在输入框时）：切换 clusterKind，顺序 = CLUSTER_KIND_ORDER（CERE-329 菜单顺序）。 */
+  /** CERE-336：Alt 按住 → cell tooltip（松开回 bar）；只在指针悬停本画布时重画 */
+  private onKeyUp = (e: KeyboardEvent) => {
+    if (e.key === 'Alt' && this.altHeld) {
+      this.altHeld = false
+      if (this.hover) this.invalidate()
+    }
+  }
+
   private onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Alt') {
+      if (!this.altHeld) {
+        this.altHeld = true
+        if (this.hover) this.invalidate()
+      }
+      return
+    }
     if (e.key >= '1' && e.key <= '7' && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (!this.hover) return
       const target = e.target as { tagName?: string; isContentEditable?: boolean } | null

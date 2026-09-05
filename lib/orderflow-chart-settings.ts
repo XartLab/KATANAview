@@ -49,6 +49,7 @@ import {
   type NumberFormat,
   type PocMarker,
   type SessionVaRange,
+  type TooltipMode,
   type VolumeColorMode,
   type VolumeColoring,
   type VolumeUnit,
@@ -114,6 +115,8 @@ export const VRVP_TYPES: readonly VrvpType[] = ['volume', 'delta', 'bidAsk', 'tr
 export const VRVP_RANGES: readonly VrvpRange[] = ['visible', 'session', 'fixed'] as const
 /** MA 周期允许区间（镜像 @katana/ofc VOLUME_MA_PERIOD_MIN/MAX；这里不引运行时依赖，只存字面值） */
 export const VOLUME_MA_PERIOD_RANGE = { min: 2, max: 200, default: 20 } as const
+/** 两级 tooltip 模式（CERE-336；与 @katana/ofc TOOLTIP_MODES 一致，测试断言） */
+export const TOOLTIP_MODE_OPTIONS: readonly TooltipMode[] = ['bar', 'cell'] as const
 export const VALUE_AREA_PCT_RANGE = { min: 1, max: 100, default: 70 } as const
 /** Delta strip 画法（CERE-333；镜像 @katana/ofc DELTA_STRIP_STYLES，一致性由单测断言）；累计重置复用 CVD_RESETS */
 export const DELTA_STRIP_STYLES: readonly DeltaStripStyle[] = ['bars', 'candles'] as const
@@ -293,6 +296,8 @@ export type OrderflowChartSettings = {
   statsRowTime: boolean
   statsRowMaxVolumePrice: boolean
   statsRowVwap: boolean
+  /** 两级 tooltip（CERE-336）：bar = TapeDelta 截图版式 / cell = 六行单元版（按住 Alt 临时切 cell） */
+  tooltipMode: TooltipMode
 }
 
 /** 统计行键 → 设置抽屉布尔键（FieldSpec 只有 boolean / select / number，十二行各一个开关） */
@@ -410,6 +415,7 @@ export function defaultOrderflowChartSettings(): OrderflowChartSettings {
     imbalanceSellColor: '',
     // 底部统计行（CERE-345）：默认开（TapeDelta 首页图形态），默认行 = DEFAULT_STAT_ROWS
     showStatsPane: true,
+    tooltipMode: 'bar',
     ...statsRowDefaults(),
   }
 }
@@ -544,6 +550,7 @@ export function readOrderflowChartSettings(
     imbalanceBuyColor: hexOrAuto(c.imbalanceBuyColor, base.imbalanceBuyColor),
     imbalanceSellColor: hexOrAuto(c.imbalanceSellColor, base.imbalanceSellColor),
     showStatsPane: typeof c.showStatsPane === 'boolean' ? c.showStatsPane : base.showStatsPane,
+    tooltipMode: TOOLTIP_MODE_OPTIONS.includes(c.tooltipMode as TooltipMode) ? (c.tooltipMode as TooltipMode) : base.tooltipMode,
     ...readStatsRows(c, base),
   }
 }
@@ -799,4 +806,9 @@ export const ORDERFLOW_CHART_FIELD_SPECS: FieldSpec[] = [
       default: DEFAULT_STAT_ROWS.includes(k),
     }),
   ),
+  // Tooltip 组（CERE-336）：bar / cell 两级
+  { key: 'tooltipMode', label: 'Tooltip · 模式（bar = TapeDelta 截图版式；cell = 六行单元版；按住 Alt 临时切 cell）', kind: 'select', default: 'bar', options: [
+    { value: 'bar', label: 'Bar — Bar #n · 时间 / LEVEL / Bid Ask Δ / Volume / Delta + 比例条 / POC / Max Δ / Levels / Trades·Time / VAH·VAL / SIGNALS' },
+    { value: 'cell', label: 'Cell — Price level / Bid / Ask / Delta / Imbalance ratio / Aggressor side' },
+  ] },
 ]

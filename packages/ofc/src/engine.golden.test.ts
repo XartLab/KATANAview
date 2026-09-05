@@ -304,6 +304,19 @@ describe('draw() 调用流水黄金快照', () => {
     engine.detach()
   })
 
+  // CERE-336：tooltipMode = cell → 指针所在档的六行单元版（Alt 按住态走同一分支）
+  it('主图悬停 cell tooltip（tooltipMode cell）', () => {
+    const { engine, calls, listeners } = mount({ tooltipMode: 'cell' })
+    engine.setBars(scenarioBars(), TICK)
+    engine.setLast(100.025)
+    pumpFrame()
+    calls.length = 0
+    listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 796, clientY: 200 } as unknown as Event)
+    pumpFrame()
+    expect(calls).toMatchSnapshot()
+    engine.detach()
+  })
+
   it('子面板悬停（delta 面板）', () => {
     const { engine, calls, listeners } = mount({ showDeltaPane: true, showCvdPane: true })
     engine.setBars(scenarioBars(), TICK)

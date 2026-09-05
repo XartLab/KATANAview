@@ -148,6 +148,21 @@ export type {
   StatRowLayout,
   StatValueOpts,
 } from './render/statistic-row'
+// 两级 tooltip（CERE-336，render/tooltip.ts）：TapeDelta bar 版式 / cell 六行版
+export {
+  buildBarTooltip,
+  buildCellTooltip,
+  drawTooltip,
+  fmtPct,
+  tooltipHeight,
+  TOOLTIP_BG,
+  TOOLTIP_BORDER,
+  TOOLTIP_MODES,
+  TOOLTIP_RATIO_W,
+  TOOLTIP_ROW_H,
+  TOOLTIP_W,
+} from './render/tooltip'
+export type { BarTooltipInput, CellTooltipInput, TooltipColors, TooltipMode, TooltipModel, TooltipRow } from './render/tooltip'
 export {
   bubbleRadius,
   drawLargeTrades,

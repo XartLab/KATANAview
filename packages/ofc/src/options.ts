@@ -70,9 +70,11 @@ export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat
 export type HeatmapRange = 'auto' | { min: number; max: number }
 
 import type { VolumeColorMode } from './render/volume-overlay'
+import type { TooltipMode } from './render/tooltip'
 import type { VrvpRange, VrvpType } from './volume-profile'
 
 export type { VolumeColorMode, VrvpRange, VrvpType }
+export type { TooltipMode }
 
 export type OfcOptions = {
   /** 单根 bar 的最小/最大宽度（px） */
@@ -263,6 +265,8 @@ export type OfcOptions = {
    *  + 勾选行（顺序即显示顺序，未知键忽略；键集见 STAT_ROW_KEYS，默认 Volume / Delta / Delta% = DEFAULT_STAT_ROWS） */
   showStatsPane: boolean
   statsRows: readonly string[]
+  /** 两级 tooltip（CERE-336，render/tooltip.ts）：bar = TapeDelta 截图版式（默认）/ cell = 六行单元版；按住 Alt 临时切 cell */
+  tooltipMode: TooltipMode
   /** 6 种信号标记 + 信号面板（signal-markers.md） */
   showSignals: boolean
   /** CVD 可靠段所需连续非零 delta bar 数（cvd-indicator.md §2.3，默认 2） */
@@ -394,6 +398,7 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   cumulativeReset: 'never',
   showStatsPane: false,
   statsRows: ['volume', 'delta', 'deltaPct'], // = DEFAULT_STAT_ROWS（字面值：避免 options ↔ render 运行时环依赖；一致性由 statistic-row.test.ts 断言）
+  tooltipMode: 'bar',
   showSignals: false,
   cvdReliableMin: 2,
   cvdStyle: 'line',

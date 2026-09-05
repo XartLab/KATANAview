@@ -397,6 +397,11 @@ export function OrderflowChartPanel({
     engineRef.current?.setOptions({ showStatsPane: settings.showStatsPane, statsRows: statsRowsKey ? statsRowsKey.split(',') : [] })
   }, [settings.showStatsPane, statsRowsKey])
 
+  // 两级 tooltip（CERE-336）→ 引擎：bar / cell（Alt 按住态由引擎自己跟踪）
+  useEffect(() => {
+    engineRef.current?.setOptions({ tooltipMode: settings.tooltipMode })
+  }, [settings.tooltipMode])
+
   // Phase 4.1：工具切换 → 引擎 enter/exit draw-mode
   useEffect(() => {
     const engine = engineRef.current

@@ -22,6 +22,7 @@ import {
   imbalanceRatioOption,
   LARGE_TRADE_SCALE_RANGE,
   ORDERFLOW_CHART_FIELD_SPECS,
+  TOOLTIP_MODE_OPTIONS,
   POC_MARKERS,
   readOrderflowChartSettings,
   SESSION_VA_RANGES,
@@ -48,7 +49,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
 
 /** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
 const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
@@ -474,7 +475,8 @@ describe('底部统计行设置（CERE-345 / ATAS Cluster Statistic）', () => {
 
   it('FieldSpecs：Statistic 组 13 个布尔项收尾 schema，标签带 "Statistic · " 前缀，默认与引擎默认行一致', () => {
     const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
-    expect(keys.slice(-STATS_KEYS.length)).toEqual(STATS_KEYS)
+    const si = keys.indexOf('showStatsPane')
+    expect(keys.slice(si, si + STATS_KEYS.length)).toEqual(STATS_KEYS) // Tooltip 组（CERE-336）排在其后
     const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
     for (const k of STATS_KEYS) {
       expect(byKey[k].kind).toBe('boolean')
@@ -564,6 +566,8 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'imbalanceSellColor',
       // Statistic 组（CERE-345）
       ...STATS_KEYS,
+      // Tooltip 组（CERE-336）
+      'tooltipMode',
     ])
     const kinds = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f.kind]))
     expect(kinds.largeTradeMinNotional).toBe('number')
@@ -765,5 +769,21 @@ describe('堆叠失衡设置（CERE-344 / PRD v2 footprint-panel.md §6 + ATAS�
       // 抽屉里选得到的都存得下：每个预设经 read 后原样保留
       for (const o of byKey[k].options!) expect((readOrderflowChartSettings({ [k]: o.value }) as unknown as Record<string, string>)[k]).toBe(o.value)
     }
+  })
+})
+
+describe('Tooltip 设置（CERE-336 / PRD footprint-panel.md §10）', () => {
+  it('default bar；TOOLTIP_MODE_OPTIONS 与引擎 TOOLTIP_MODES 一致；只接受枚举值', () => {
+    expect(defaultOrderflowChartSettings().tooltipMode).toBe('bar')
+    expect([...TOOLTIP_MODE_OPTIONS]).toEqual([...TOOLTIP_MODES])
+    expect(readOrderflowChartSettings({ tooltipMode: 'cell' }).tooltipMode).toBe('cell')
+    expect(readOrderflowChartSettings({ tooltipMode: 'rich' }).tooltipMode).toBe('bar')
+    expect(readOrderflowChartSettings({ tooltipMode: 1 }).tooltipMode).toBe('bar')
+  })
+  it('FieldSpec：Tooltip · 前缀的 select，选项 = bar / cell', () => {
+    const f = ORDERFLOW_CHART_FIELD_SPECS.find((x) => x.key === 'tooltipMode')!
+    expect(f.label.startsWith('Tooltip · ')).toBe(true)
+    expect(f).toMatchObject({ kind: 'select', default: 'bar' })
+    expect(f.options!.map((o) => o.value)).toEqual([...TOOLTIP_MODE_OPTIONS])
   })
 })
