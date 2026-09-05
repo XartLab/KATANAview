@@ -45,6 +45,7 @@ import {
 import { fmt, fmtCoin, fmtNotional, line, pricePill, tooltip, withAlpha } from './paint'
 import { FOOTPRINT_FONT_FAMILY, FOOTPRINT_FONT_PX, layoutFootprintBar, lodOf, resolveFootprintPalette, type FootprintLayoutOpts, type FootprintVisibleMax, type FpFill, type FpLine, type FpOutline, type FpRect, type FpText } from './render/footprint-layout'
 import { drawStackBrackets, imbalanceMarksByBar, imbalanceMinBarTime, imbalanceSideColor, layoutStackBrackets, type StackBracket } from './render/imbalance-overlay'
+import { clampRayLineWidth, computeImbalanceZones, drawImbalanceRays, drawOriginBoxes, layoutImbalanceRays, RAY_LINE_STYLES, type ImbalanceZone, type RayLineStyle } from './render/imbalance-rays'
 import { layoutPanes, PANE_DIVIDER_H, PANE_MIN_H, PANE_MAX_RATIO, paneTooltipLines, renderPane, type OfcLayout, type OfcPane, type PaneKind, type PaneParams } from './render/panes'
 import { DELTA_STRIP_STYLES, deltaStripCandles, type DeltaCandle, type DeltaStripStyle } from './render/delta-strip'
 import { computeStatColumns, drawStatisticPane, normalizeStatRows, STAT_TITLE_H, statisticPaneHeight, statisticTooltipLines, type StatRowKey } from './render/statistic-row'
@@ -131,6 +132,14 @@ export type EngineOptions = {
   imbalanceStackBracket: boolean
   imbalanceBuyColor: string
   imbalanceSellColor: string
+  /** Retest Ray（CERE-335，render/imbalance-rays.ts）：射线开关 / Keep Filled Rays / Origin Box / 已触及线上限 / 线宽 1–3 / 线型，
+   *  默认见 OFC_DEFAULT_OPTIONS.imbalanceRetestRay 等（PRD v2 §11 三开关默认关） */
+  imbalanceRetestRay: boolean
+  imbalanceKeepFilledRays: boolean
+  imbalanceOriginBox: boolean
+  imbalanceMaxFilledRays: number
+  imbalanceRayLineWidth: number
+  imbalanceRayLineStyle: RayLineStyle
   /** 是否显示右缘 VRVP 量分布侧栏，默认 OFC_DEFAULT_OPTIONS.showVolumeProfile */
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度，默认 OFC_DEFAULT_OPTIONS.volumeProfileWidth */
@@ -321,6 +330,14 @@ export class OrderflowChartEngine {
   private imbalanceStackBracket: boolean
   private imbalanceBuyColor: string
   private imbalanceSellColor: string
+  // CERE-335 Retest Ray（TapeDelta Display 层 3 / ATAS Imbalance lines）：区间 + 回测状态按 bars / dots 身份缓存（同 npocCache 模式）
+  private imbalanceRetestRay: boolean
+  private imbalanceKeepFilledRays: boolean
+  private imbalanceOriginBox: boolean
+  private imbalanceMaxFilledRays: number
+  private imbalanceRayLineWidth: number
+  private imbalanceRayLineStyle: RayLineStyle
+  private imbZoneCache: { bars: FootprintBar[]; dots: readonly ImbalanceDot[]; zones: ImbalanceZone[] } | null = null
 
   // CERE-347 VRVP 量分布侧栏；profile 按 (range/type/VA%/窗口) 键缓存，setBars 整体失效；
   // visible 范围随窗口平移重建（bin 锚在绝对价格网格，同价同桶——见 volume-profile.ts 头部注释）
@@ -519,6 +536,12 @@ export class OrderflowChartEngine {
     this.imbalanceStackBracket = this.opts.imbalanceStackBracket
     this.imbalanceBuyColor = this.opts.imbalanceBuyColor
     this.imbalanceSellColor = this.opts.imbalanceSellColor
+    this.imbalanceRetestRay = this.opts.imbalanceRetestRay
+    this.imbalanceKeepFilledRays = this.opts.imbalanceKeepFilledRays
+    this.imbalanceOriginBox = this.opts.imbalanceOriginBox
+    this.imbalanceMaxFilledRays = Math.max(0, Math.round(this.opts.imbalanceMaxFilledRays))
+    this.imbalanceRayLineWidth = clampRayLineWidth(this.opts.imbalanceRayLineWidth)
+    this.imbalanceRayLineStyle = this.opts.imbalanceRayLineStyle
     this.showVolumeProfile = this.opts.showVolumeProfile
     this.volumeProfileWidth = this.opts.volumeProfileWidth
     this.vrvpType = this.opts.vrvpType
@@ -1007,6 +1030,19 @@ export class OrderflowChartEngine {
     if (typeof opts.imbalanceStackBracket === 'boolean') this.imbalanceStackBracket = opts.imbalanceStackBracket
     if (typeof opts.imbalanceBuyColor === 'string') this.imbalanceBuyColor = opts.imbalanceBuyColor
     if (typeof opts.imbalanceSellColor === 'string') this.imbalanceSellColor = opts.imbalanceSellColor
+    // CERE-335 Retest Ray：上限 < 0 视为 0；线宽钳到 1–3；非法线型忽略
+    if (typeof opts.imbalanceRetestRay === 'boolean') this.imbalanceRetestRay = opts.imbalanceRetestRay
+    if (typeof opts.imbalanceKeepFilledRays === 'boolean') this.imbalanceKeepFilledRays = opts.imbalanceKeepFilledRays
+    if (typeof opts.imbalanceOriginBox === 'boolean') this.imbalanceOriginBox = opts.imbalanceOriginBox
+    if (typeof opts.imbalanceMaxFilledRays === 'number' && Number.isFinite(opts.imbalanceMaxFilledRays)) {
+      this.imbalanceMaxFilledRays = Math.max(0, Math.round(opts.imbalanceMaxFilledRays))
+    }
+    if (typeof opts.imbalanceRayLineWidth === 'number' && Number.isFinite(opts.imbalanceRayLineWidth)) {
+      this.imbalanceRayLineWidth = clampRayLineWidth(opts.imbalanceRayLineWidth)
+    }
+    if (opts.imbalanceRayLineStyle !== undefined && RAY_LINE_STYLES.includes(opts.imbalanceRayLineStyle)) {
+      this.imbalanceRayLineStyle = opts.imbalanceRayLineStyle
+    }
     if (typeof opts.showVolumeProfile === 'boolean') this.showVolumeProfile = opts.showVolumeProfile
     if (typeof opts.volumeProfileWidth === 'number') {
       this.volumeProfileWidth = Math.max(20, Math.round(opts.volumeProfileWidth))
@@ -1232,6 +1268,16 @@ export class OrderflowChartEngine {
     }
     this.npocCache = { bars, key, map }
     return map
+  }
+
+  /** 堆叠失衡区间 + 回测状态（CERE-335 Retest Ray）：对全部已加载 bars 判定（同 npocStatusMap，不随窗口漂移）；
+   *  缓存按 bars 身份 + dots 身份失效（dots 本身已按 bars / tick / 聚合 / 检测参数键缓存，见 signalsOf） */
+  private imbalanceZonesOf(dots: readonly ImbalanceDot[]): ImbalanceZone[] {
+    const c = this.imbZoneCache
+    if (c && c.bars === this.bars && c.dots === dots) return c.zones
+    const zones = computeImbalanceZones(this.bars, dots, { tick: this.tick, step: this.tick * Math.max(1, this.effGrouping) })
+    this.imbZoneCache = { bars: this.bars, dots, zones }
+    return zones
   }
 
   /** 取某根 bar 的足迹视图：grouping=1 直接返回原始 levels（零拷贝），>1 走聚合缓存。 */
@@ -1833,7 +1879,7 @@ export class OrderflowChartEngine {
     this.drawCrosshair(ctx, L, v, cvd, visSignals, dots)
   }
 
-  /** Footprint 图层：影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 → 堆叠括号 */
+  /** Footprint 图层：起源框 → 影线 → 每根 bar 交给 layoutFootprintBar → 底色（GPU 实例 / 2D）→ 描边 → 文本 → 堆叠括号 → Retest Ray */
   private drawFootprint(ctx: CanvasRenderingContext2D, v: ReturnType<OrderflowChartEngine['computeMainView']> & object, w: number, h: number, dpr: number, dots: readonly ImbalanceDot[]) {
     const { vis, xAt, cellH, cellTop, snap, tick } = v
     const t = this.theme
@@ -1876,7 +1922,18 @@ export class OrderflowChartEngine {
         : null
     const imbColorOf = (side: ImbalanceSide) => imbalanceSideColor(side, pal, imbColors)
     const brackets: StackBracket[] = []
+    // CERE-335 Retest Ray（render/imbalance-rays.ts）：堆叠区间的回测射线 + 起源框；区间 / 回测状态按全部 bars 判定并缓存，与 LOD 无关
+    const rays =
+      this.showImbalance && this.imbalanceRetestRay
+        ? layoutImbalanceRays(
+            this.imbalanceZonesOf(dots),
+            { startIdx: v.startIdx, visCount: vis.length, barW: this.barW, plotW: v.plotW, plotH: v.plotH, rowPx, cellTop, xAt },
+            { keepFilledRays: this.imbalanceKeepFilledRays, maxFilledRays: this.imbalanceMaxFilledRays, originBox: this.imbalanceOriginBox, minBarTime: imbalanceMinBarTime(this.bars, this.imbalanceMaxAge), colorOf: imbColorOf },
+          )
+        : null
 
+    // ⓪ 起源框（Origin Box）：压在影线与 chip 之下（TapeDelta "shaded rectangle behind the source candle"）
+    if (rays) drawOriginBoxes(ctx, rays.boxes)
     // ① 影线 + （candles LOD）细蜡烛：所有 bar 先画，压在 chip 之下
     drawWicks(ctx, v, lod === 'candles')
     if (lod !== 'candles') {
@@ -1972,6 +2029,8 @@ export class OrderflowChartEngine {
     }
     // ⑤ 堆叠括号（CERE-344）：买 `]` 右缘 / 卖 `[` 左缘，画在 chip 列外的留白里
     drawStackBrackets(ctx, brackets)
+    // ⑥ Retest Ray（CERE-335）：区间上下沿水平线，压在括号之上
+    if (rays) drawImbalanceRays(ctx, rays.rays, { lineWidth: this.imbalanceRayLineWidth, lineStyle: this.imbalanceRayLineStyle })
   }
 
   /** Session POC / VA 的 profile（CERE-331）：visible 按可见窗口 / session 按最后一根 bar 所在 UTC 日；

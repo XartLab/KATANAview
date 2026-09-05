@@ -63,6 +63,7 @@ import type { CvdDivergenceFilter, CvdResetMode, CvdSource, CvdStyle } from './c
 export const IMBALANCE_MAX_AGE_ALL = Number.POSITIVE_INFINITY
 import type { HeatmapColorScheme } from './render/heat-lut'
 import type { DeltaStripStyle } from './render/delta-strip'
+import type { RayLineStyle } from './render/imbalance-rays'
 
 export type { HeatmapColorScheme, HeatRamp, HeatSideScheme } from './render/heat-lut'
 
@@ -113,6 +114,18 @@ export type OfcOptions = {
   /** 失衡买 / 卖自定义色（ATAS bidColor/askColor）；'' = 跟随 footprint 色板同侧色 */
   imbalanceBuyColor: string
   imbalanceSellColor: string
+  /** TapeDelta Display → Retest Ray（CERE-335，render/imbalance-rays.ts = ATAS Imbalance lines）：堆叠区间上下沿两条水平线从起源 bar
+   *  右缘向右延伸，价格回测即终止（未触及延到轴列前）；PRD v2 §6 / §11 默认关 */
+  imbalanceRetestRay: boolean
+  /** Keep Filled Rays：已触及线以 alpha 0.35 淡显保留（默认关） */
+  imbalanceKeepFilledRays: boolean
+  /** Origin Box：起源 bar 后画 alpha 0.12 同色矩形（默认关） */
+  imbalanceOriginBox: boolean
+  /** 已触及线保留数上限（ATAS；最近触及者优先，0 = 不保留），默认 20 */
+  imbalanceMaxFilledRays: number
+  /** 射线线宽 1–3 px（ATAS），默认 1；线型 solid / dashed，默认 solid */
+  imbalanceRayLineWidth: number
+  imbalanceRayLineStyle: RayLineStyle
   /** 是否显示右缘 VRVP 量分布侧栏（CERE-347；TapeDelta 默认关） */
   showVolumeProfile: boolean
   /** 量分布侧栏最大像素宽度（量柱横向延伸的最大长度，叠在绘图区右缘，不缩绘图区） */
@@ -318,6 +331,12 @@ export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   imbalanceStackBracket: true,
   imbalanceBuyColor: '',
   imbalanceSellColor: '',
+  imbalanceRetestRay: false,
+  imbalanceKeepFilledRays: false,
+  imbalanceOriginBox: false,
+  imbalanceMaxFilledRays: 20,
+  imbalanceRayLineWidth: 1,
+  imbalanceRayLineStyle: 'solid',
   showVolumeProfile: false,
   volumeProfileWidth: 80,
   vrvpType: 'volume',

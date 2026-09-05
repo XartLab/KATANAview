@@ -14,10 +14,13 @@ import {
   HYBRID_SCALING_WEIGHT,
   IMBALANCE_COLOR_PRESETS,
   IMBALANCE_MAX_AGES,
+  IMBALANCE_MAX_FILLED_RAYS_RANGE,
   IMBALANCE_MIN_ROWS,
   IMBALANCE_MODES,
   IMBALANCE_RATIO_PRESETS,
   IMBALANCE_RATIO_RANGE,
+  IMBALANCE_RAY_LINE_STYLES,
+  IMBALANCE_RAY_LINE_WIDTHS,
   imbalanceMaxAgeOption,
   imbalanceRatioOption,
   LARGE_TRADE_SCALE_RANGE,
@@ -49,7 +52,7 @@ const LARGE_TRADE_KEYS = [
   'largeTradeWhaleThreshold',
 ]
 import { INTERACTION_TOKENS } from './interactionTokens'
-import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
+import { CLUSTER_KIND_ORDER, DEFAULT_STAT_ROWS, DELTA_STRIP_STYLES as ENGINE_DELTA_STRIP_STYLES, FOOTPRINT_COLOR_MODES, HEAT_SCHEMES, IMBALANCE_MAX_AGE_ALL, NUMBER_FORMATS, OFC_DEFAULT_OPTIONS, POC_MARKERS as OFC_POC_MARKERS, RAY_LINE_STYLES, RAY_LINE_WIDTH_MAX, RAY_LINE_WIDTH_MIN, SESSION_VA_RANGES as OFC_SESSION_VA_RANGES, STAT_ROW_KEYS, STAT_ROW_LABELS, TOOLTIP_MODES } from '@katana/ofc'
 
 /** 设置抽屉 Statistic 组（CERE-345）：面板开关 + 十二行勾选，连续排在 schema 最后 */
 const STATS_KEYS = ['showStatsPane', ...STAT_ROW_KEYS.map((k) => STATS_ROW_SETTING_KEYS[k])]
@@ -564,6 +567,13 @@ describe('ORDERFLOW_CHART_FIELD_SPECS (settings drawer schema, issue #8 contract
       'imbalanceStackBracket',
       'imbalanceBuyColor',
       'imbalanceSellColor',
+      // Imbalance 组 Display 层 3 Retest Ray（CERE-335）：紧接 CERE-344 十二项之后
+      'imbalanceRetestRay',
+      'imbalanceKeepFilledRays',
+      'imbalanceOriginBox',
+      'imbalanceMaxFilledRays',
+      'imbalanceRayLineWidth',
+      'imbalanceRayLineStyle',
       // Statistic 组（CERE-345）
       ...STATS_KEYS,
       // Tooltip 组（CERE-336）
@@ -769,6 +779,77 @@ describe('堆叠失衡设置（CERE-344 / PRD v2 footprint-panel.md §6 + ATAS�
       // 抽屉里选得到的都存得下：每个预设经 read 后原样保留
       for (const o of byKey[k].options!) expect((readOrderflowChartSettings({ [k]: o.value }) as unknown as Record<string, string>)[k]).toBe(o.value)
     }
+  })
+})
+
+describe('Retest Ray 设置（CERE-335 / PRD v2 footprint-panel.md §6 Display 层 3 = ATAS Imbalance lines）', () => {
+  const RAY_KEYS = ['imbalanceRetestRay', 'imbalanceKeepFilledRays', 'imbalanceOriginBox', 'imbalanceMaxFilledRays', 'imbalanceRayLineWidth', 'imbalanceRayLineStyle']
+
+  it('defaults（PRD §11 三开关关）：off / off / off / 20 / 1 / solid，镜像 OFC_DEFAULT_OPTIONS', () => {
+    const s = defaultOrderflowChartSettings()
+    expect(s.imbalanceRetestRay).toBe(false)
+    expect(s.imbalanceKeepFilledRays).toBe(false)
+    expect(s.imbalanceOriginBox).toBe(false)
+    expect(s.imbalanceMaxFilledRays).toBe(20)
+    expect(s.imbalanceRayLineWidth).toBe(1)
+    expect(s.imbalanceRayLineStyle).toBe('solid')
+    expect(s.imbalanceRetestRay).toBe(OFC_DEFAULT_OPTIONS.imbalanceRetestRay)
+    expect(s.imbalanceKeepFilledRays).toBe(OFC_DEFAULT_OPTIONS.imbalanceKeepFilledRays)
+    expect(s.imbalanceOriginBox).toBe(OFC_DEFAULT_OPTIONS.imbalanceOriginBox)
+    expect(s.imbalanceMaxFilledRays).toBe(OFC_DEFAULT_OPTIONS.imbalanceMaxFilledRays)
+    expect(s.imbalanceRayLineWidth).toBe(OFC_DEFAULT_OPTIONS.imbalanceRayLineWidth)
+    expect(s.imbalanceRayLineStyle).toBe(OFC_DEFAULT_OPTIONS.imbalanceRayLineStyle)
+  })
+
+  it('枚举 / 区间与引擎一致：线型 = RAY_LINE_STYLES，线宽 = RAY_LINE_WIDTH_MIN..MAX 的整数', () => {
+    expect([...IMBALANCE_RAY_LINE_STYLES]).toEqual([...RAY_LINE_STYLES])
+    expect([...IMBALANCE_RAY_LINE_WIDTHS]).toEqual([RAY_LINE_WIDTH_MIN, 2, RAY_LINE_WIDTH_MAX])
+    expect(IMBALANCE_MAX_FILLED_RAYS_RANGE).toEqual({ min: 0, max: 500, default: 20 })
+  })
+
+  it('read：布尔只认布尔；上限钳到 0–500 取整；线宽只接受 1/2/3（select 字符串也接受）；线型只接受枚举', () => {
+    expect(readOrderflowChartSettings({ imbalanceRetestRay: true }).imbalanceRetestRay).toBe(true)
+    expect(readOrderflowChartSettings({ imbalanceRetestRay: 'yes' as unknown as boolean }).imbalanceRetestRay).toBe(false)
+    expect(readOrderflowChartSettings({ imbalanceKeepFilledRays: true }).imbalanceKeepFilledRays).toBe(true)
+    expect(readOrderflowChartSettings({ imbalanceOriginBox: true }).imbalanceOriginBox).toBe(true)
+    expect(readOrderflowChartSettings({ imbalanceOriginBox: 1 as unknown as boolean }).imbalanceOriginBox).toBe(false)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: 5 }).imbalanceMaxFilledRays).toBe(5)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: 0 }).imbalanceMaxFilledRays).toBe(0)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: -3 }).imbalanceMaxFilledRays).toBe(0)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: 9999 }).imbalanceMaxFilledRays).toBe(500)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: 2.6 }).imbalanceMaxFilledRays).toBe(3)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: NaN }).imbalanceMaxFilledRays).toBe(20)
+    expect(readOrderflowChartSettings({ imbalanceMaxFilledRays: '7' as unknown as number }).imbalanceMaxFilledRays).toBe(20)
+    for (const w of IMBALANCE_RAY_LINE_WIDTHS) {
+      expect(readOrderflowChartSettings({ imbalanceRayLineWidth: w }).imbalanceRayLineWidth).toBe(w)
+      expect(readOrderflowChartSettings({ imbalanceRayLineWidth: String(w) as unknown as number }).imbalanceRayLineWidth).toBe(w)
+    }
+    expect(readOrderflowChartSettings({ imbalanceRayLineWidth: 0 }).imbalanceRayLineWidth).toBe(1)
+    expect(readOrderflowChartSettings({ imbalanceRayLineWidth: 4 }).imbalanceRayLineWidth).toBe(1)
+    expect(readOrderflowChartSettings({ imbalanceRayLineWidth: 1.5 }).imbalanceRayLineWidth).toBe(1)
+    for (const st of IMBALANCE_RAY_LINE_STYLES) expect(readOrderflowChartSettings({ imbalanceRayLineStyle: st }).imbalanceRayLineStyle).toBe(st)
+    expect(readOrderflowChartSettings({ imbalanceRayLineStyle: 'dotted' }).imbalanceRayLineStyle).toBe('solid')
+    expect(readOrderflowChartSettings({ imbalanceRayLineStyle: 2 }).imbalanceRayLineStyle).toBe('solid')
+  })
+
+  it('FieldSpecs：六项 Imbalance · 前缀，紧接 imbalanceSellColor 之后连续；select 选项与接受值集一致；抽屉默认 = read 默认', () => {
+    const keys = ORDERFLOW_CHART_FIELD_SPECS.map((f) => f.key)
+    const si = keys.indexOf('imbalanceSellColor')
+    expect(si).toBeGreaterThan(0)
+    expect(keys.slice(si + 1, si + 1 + RAY_KEYS.length)).toEqual(RAY_KEYS)
+    const byKey = Object.fromEntries(ORDERFLOW_CHART_FIELD_SPECS.map((f) => [f.key, f]))
+    for (const k of RAY_KEYS) expect(byKey[k].label.startsWith('Imbalance · ')).toBe(true)
+    expect(byKey.imbalanceRetestRay).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.imbalanceKeepFilledRays).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.imbalanceOriginBox).toMatchObject({ kind: 'boolean', default: false })
+    expect(byKey.imbalanceMaxFilledRays).toMatchObject({ kind: 'number', default: 20 })
+    expect(byKey.imbalanceRayLineWidth).toMatchObject({ kind: 'select', default: '1' })
+    expect(byKey.imbalanceRayLineWidth.options!.map((o) => Number(o.value))).toEqual([...IMBALANCE_RAY_LINE_WIDTHS])
+    expect(byKey.imbalanceRayLineStyle).toMatchObject({ kind: 'select', default: 'solid' })
+    expect(byKey.imbalanceRayLineStyle.options!.map((o) => o.value)).toEqual([...IMBALANCE_RAY_LINE_STYLES])
+    // 抽屉里选得到的都存得下
+    for (const o of byKey.imbalanceRayLineWidth.options!) expect(readOrderflowChartSettings({ imbalanceRayLineWidth: o.value }).imbalanceRayLineWidth).toBe(Number(o.value))
+    for (const o of byKey.imbalanceRayLineStyle.options!) expect(readOrderflowChartSettings({ imbalanceRayLineStyle: o.value }).imbalanceRayLineStyle).toBe(o.value)
   })
 })
 
