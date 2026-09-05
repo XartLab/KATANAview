@@ -38,7 +38,7 @@ export {
   type SignalKind,
   type SignalOptions,
 } from './signals'
-export { FOOTPRINT_PALETTES, OFC_DEFAULT_OPTIONS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+export { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, OFC_DEFAULT_OPTIONS, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 export { NOOP_TELEMETRY, type RendererDebugStats, type TelemetrySink } from './telemetry'
 export { deriveTick, niceSteps } from './scale'
 

@@ -9,7 +9,7 @@ import { computeImbalanceDots, type ImbalanceDot, type ImbalanceMethod } from '.
 import { buildVolumeProfile, type VolumeProfile } from './volume-profile'
 import { computeCvd, type CvdPoint } from './cvd'
 import { computeSignals, type Signal, type SignalOptions } from './signals'
-import { FOOTPRINT_PALETTES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
+import { CLUSTER_KIND_ORDER, FOOTPRINT_PALETTES, resolveOptions, type CellShape, type FootprintColors, type FootprintFontSize, type OfcOptions, type VolumeColoring, type VolumeUnit } from './options'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type RendererDebugStats, type TelemetrySink } from './telemetry'
 import { deriveTick } from './scale'
 import { FootprintInstancedRenderer, type InstancedFootprintCell } from './footprint-instanced-renderer'
@@ -757,9 +757,7 @@ export class OrderflowChartEngine {
     if (opts.drawingColor !== undefined) {
       this.drawingStyle = { ...this.drawingStyle, color: opts.drawingColor }
     }
-    if (opts.clusterKind === 'bidAsk' || opts.clusterKind === 'volume' || opts.clusterKind === 'delta') {
-      this.clusterKind = opts.clusterKind
-    }
+    if (opts.clusterKind && CLUSTER_KIND_ORDER.includes(opts.clusterKind)) this.clusterKind = opts.clusterKind
     if (opts.cellShape === 'basic' || opts.cellShape === 'advanced') this.cellShape = opts.cellShape
     if (opts.footprintColors && opts.footprintColors in FOOTPRINT_PALETTES) this.footprintColors = opts.footprintColors
     if (typeof opts.colorIntensity === 'number') this.colorIntensity = Math.min(150, Math.max(50, opts.colorIntensity))
@@ -1917,15 +1915,14 @@ export class OrderflowChartEngine {
   }
 
   /** Esc：先取消未完成 draft，再退出 draw-mode。
-   *  1-4（指针悬停在本画布上、无修饰键、焦点不在输入框时）：切换 clusterKind（PRD footprint-panel.md §2.1 快捷键）。 */
+   *  1-7（指针悬停在本画布上、无修饰键、焦点不在输入框时）：切换 clusterKind，顺序 = CLUSTER_KIND_ORDER（CERE-329 菜单顺序）。 */
   private onKeyDown = (e: KeyboardEvent) => {
-    if (e.key >= '1' && e.key <= '3' && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key >= '1' && e.key <= '7' && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (!this.hover) return
       const target = e.target as { tagName?: string; isContentEditable?: boolean } | null
       const tag = target?.tagName ?? ''
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
-      const kinds: ClusterKind[] = ['bidAsk', 'delta', 'volume'] // TapeDelta 菜单顺序：Bid×Ask / Delta / Volume
-      const next = kinds[Number(e.key) - 1]
+      const next = CLUSTER_KIND_ORDER[Number(e.key) - 1]
       if (!next) return
       if (next !== this.clusterKind) {
         this.clusterKind = next

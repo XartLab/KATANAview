@@ -440,7 +440,7 @@ export function OrderflowChartPanel({
         </div>
       )}
       <div className={`${styles.hint} md-typescale-label-small`} aria-hidden="true">
-        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1/2/3 = Bid×Ask / Delta / Volume
+        滚轮缩放 · 拖拽平移 · 双击复位 · 悬停查看足迹/挂单 · 1–7 切换 Bid×Ask / Δ / Δc / Vol / Table / Trades / Time
       </div>
     </PanelShell>
   )

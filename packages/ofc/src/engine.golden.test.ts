@@ -178,11 +178,37 @@ describe('draw() 调用流水黄金快照', () => {
     ['footer off, font xl', { showFooter: false, fontSizeKey: 'xl' }],
     ['VRPOC 侧栏 on', { showVolumeProfile: true }],
     ['子面板 delta+cvd+volume', { showDeltaPane: true, showCvdPane: true, showVolumePane: true }],
+    // CERE-329：ATAS 四种簇
+    ['deltaCentered advanced', { clusterKind: 'deltaCentered' }],
+    ['deltaCentered basic', { clusterKind: 'deltaCentered', cellShape: 'basic' }],
+    ['table（barW 160 才放得下四列）', { clusterKind: 'table', barWidthDefault: 160, chipMaxWidth: 150 }],
+    ['table 窄 bar 只留底色', { clusterKind: 'table' }],
   ]
   for (const [name, opts] of cases) {
     it(name, () => {
       const { engine, calls } = mount(opts)
       engine.setBars(scenarioBars(), TICK)
+      engine.setLast(100.025)
+      engine.setVwap(100.02)
+      pumpFrame()
+      expect(calls).toMatchSnapshot()
+      engine.detach()
+    })
+  }
+
+  /** CERE-329：trades / time 需要档位带 trades / dwellMs；第 4 根 bar 故意不带（显示 —） */
+  function scenarioBarsWithTrades(): FootprintBar[] {
+    return scenarioBars().map((b, i) =>
+      i === 3 ? b : { ...b, levels: b.levels.map((l, j) => ({ ...l, trades: 1 + i + j * 3, dwellMs: 400 * (1 + j) + 250 * i })) },
+    )
+  }
+  for (const [name, opts] of [
+    ['trades（mono）', { clusterKind: 'trades' }],
+    ['time（delta-tinted）', { clusterKind: 'time', volumeColoring: 'deltaTinted' }],
+  ] as Array<[string, ConstructorParameters<typeof OrderflowChartEngine>[0]]>) {
+    it(name, () => {
+      const { engine, calls } = mount(opts)
+      engine.setBars(scenarioBarsWithTrades(), TICK)
       engine.setLast(100.025)
       engine.setVwap(100.02)
       pumpFrame()

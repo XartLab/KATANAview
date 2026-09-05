@@ -11,6 +11,7 @@ import {
   type OrderflowChartSettings,
 } from './orderflow-chart-settings'
 import { INTERACTION_TOKENS } from './interactionTokens'
+import { CLUSTER_KIND_ORDER } from '@katana/ofc'
 
 describe('defaultOrderflowChartSettings', () => {
   it('sources both defaults from interactionTokens.visibility, not independently hardcoded', () => {
@@ -106,9 +107,15 @@ describe('Footprint 面板设置（PRD footprint-panel.md §2.1–§2.4）', () 
     expect(s.showSignals).toBe(false)
   })
 
-  it('accepts each of the four cluster kinds and three scalings; rejects unknown strings', () => {
+  it('CLUSTER_KINDS 与引擎 CLUSTER_KIND_ORDER 完全一致（快捷键 1–7 顺序；CERE-329）', () => {
+    expect([...CLUSTER_KINDS]).toEqual([...CLUSTER_KIND_ORDER])
+    expect(CLUSTER_KINDS).toHaveLength(7)
+  })
+
+  it('accepts each of the seven cluster kinds and three scalings; rejects unknown strings', () => {
     for (const k of CLUSTER_KINDS) expect(readOrderflowChartSettings({ clusterKind: k }).clusterKind).toBe(k)
-    expect(readOrderflowChartSettings({ clusterKind: 'table' }).clusterKind).toBe('bidAsk') // v2 无 Table 模式
+    expect(readOrderflowChartSettings({ clusterKind: 'table' }).clusterKind).toBe('table') // CERE-329：ATAS Table 回来了
+    expect(readOrderflowChartSettings({ clusterKind: 'heatmap' }).clusterKind).toBe('bidAsk')
     expect(readOrderflowChartSettings({ cellShape: 'basic' }).cellShape).toBe('basic')
     expect(readOrderflowChartSettings({ footprintColors: 'sapphire' }).footprintColors).toBe('sapphire')
     expect(readOrderflowChartSettings({ colorIntensity: '125' as unknown as number }).colorIntensity).toBe(125)

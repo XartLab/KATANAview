@@ -22,7 +22,9 @@ export type ClusterScalingSetting = 'visibleRange' | 'datapoint' | 'hybrid'
 /** Hybrid 缩放的固定权重（PRD §2.2：visible × weight + datapoint × (1 − weight)） */
 export const HYBRID_SCALING_WEIGHT = 0.5
 
-export const CLUSTER_KINDS: readonly ClusterKind[] = ['bidAsk', 'delta', 'volume'] as const
+/** 与 `@katana/ofc` 的 `CLUSTER_KIND_ORDER` 保持一致（快捷键 1–7 顺序）；此处只用类型不做值导入，避免宿主测试 mock `@katana/ofc` 时炸掉。
+ *  一致性由 orderflow-chart-settings.test.ts 断言。 */
+export const CLUSTER_KINDS: readonly ClusterKind[] = ['bidAsk', 'delta', 'deltaCentered', 'volume', 'table', 'trades', 'time'] as const
 const CELL_SHAPES: readonly CellShape[] = ['basic', 'advanced'] as const
 const FOOTPRINT_COLORS: readonly FootprintColors[] = ['default', 'classic', 'sapphire', 'mono', 'reversed', 'inherit'] as const
 const FONT_SIZES: readonly FootprintFontSize[] = ['xs', 's', 'default', 'l', 'xl'] as const
@@ -35,7 +37,7 @@ export type OrderflowChartSettings = {
   largeTradeMinNotional: number
   /** 每根 bar 最多画的气泡数（取最大者）——对应 engine.ts BUBBLES_PER_BAR */
   maxBubblesPerBar: number
-  /** Footprint 显示模式（PRD v2 §2）：bidAsk / delta / volume */
+  /** Footprint 显示模式（PRD v2 §2 + CERE-329 七种） */
   clusterKind: ClusterKind
   /** PRD v2 §3 Cell Shape */
   cellShape: CellShape
@@ -136,9 +138,13 @@ export function clusterScalingOption(setting: ClusterScalingSetting): 'visibleRa
 
 /** Cluster 模式的工具栏文案（PRD §2.1 表格：模式名 + 快捷键 1-4） */
 export const CLUSTER_KIND_LABELS: Record<ClusterKind, { short: string; label: string; key: string }> = {
-  bidAsk: { short: 'Bid×Ask', label: 'Footprint — Bid×Ask', key: '1' },
-  delta: { short: 'Delta', label: 'Footprint — Delta', key: '2' },
-  volume: { short: 'Volume', label: 'Footprint — Volume', key: '3' },
+  bidAsk: { short: 'B×A', label: 'Footprint — Bid×Ask', key: '1' },
+  delta: { short: 'Δ', label: 'Footprint — Delta', key: '2' },
+  deltaCentered: { short: 'Δc', label: 'Footprint — Delta Centered（ATAS：零线居中双向条）', key: '3' },
+  volume: { short: 'Vol', label: 'Footprint — Volume', key: '4' },
+  table: { short: 'Tbl', label: 'Footprint — Table（ATAS：bid | ask | vol | Δ 四列）', key: '5' },
+  trades: { short: 'Trd', label: 'Footprint — Trades（ATAS：每档成交笔数，需数据源提供）', key: '6' },
+  time: { short: 'Time', label: 'Footprint — Time（ATAS：每档驻留秒，需数据源提供）', key: '7' },
 }
 
 // 设置抽屉 FieldSpec schema（issue #8 契约，FieldSpecForm 通用渲染器消费）——

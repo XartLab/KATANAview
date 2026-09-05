@@ -424,8 +424,8 @@ describe('§9 附加：Naked POC（默认关）', () => {
   })
 })
 
-describe('快捷键 1/2/3 = Bid×Ask / Delta / Volume（TapeDelta 菜单顺序）', () => {
-  it('悬停画布时按 2 → delta、3 → volume、1 → bidAsk；4 忽略；输入框内忽略', () => {
+describe('快捷键 1–7 = CLUSTER_KIND_ORDER（TapeDelta 三种在前，ATAS 四种在后；CERE-329）', () => {
+  it('悬停画布时 1..7 依次 bidAsk/delta/deltaCentered/volume/table/trades/time；8 忽略；输入框内忽略', () => {
     const { engine, listeners } = mount()
     draw(engine)
     const seen: string[] = []
@@ -438,14 +438,32 @@ describe('快捷键 1/2/3 = Bid×Ask / Delta / Volume（TapeDelta 菜单顺序�
     listeners.get('pointermove')!({ pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 } as unknown as Event)
     key('2')
     expect(engine.clusterMode).toBe('delta')
-    key('4')
+    key('8')
     expect(engine.clusterMode).toBe('delta')
     key('3', { target: { tagName: 'INPUT' } })
     expect(engine.clusterMode).toBe('delta')
     key('3')
+    expect(engine.clusterMode).toBe('deltaCentered')
+    key('4')
     expect(engine.clusterMode).toBe('volume')
+    key('5')
+    expect(engine.clusterMode).toBe('table')
+    key('6')
+    expect(engine.clusterMode).toBe('trades')
+    key('7')
+    expect(engine.clusterMode).toBe('time')
     key('1')
-    expect(seen).toEqual(['delta', 'volume', 'bidAsk'])
+    expect(seen).toEqual(['delta', 'deltaCentered', 'volume', 'table', 'trades', 'time', 'bidAsk'])
+    engine.detach()
+  })
+  it('setOptions 接受七种 clusterKind；未知值忽略', () => {
+    const { engine } = mount()
+    for (const k of ['deltaCentered', 'table', 'trades', 'time'] as const) {
+      engine.setOptions({ clusterKind: k })
+      expect(engine.clusterMode).toBe(k)
+    }
+    engine.setOptions({ clusterKind: 'heatmap' as unknown as 'table' })
+    expect(engine.clusterMode).toBe('time')
     engine.detach()
   })
 })

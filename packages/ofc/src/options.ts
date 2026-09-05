@@ -10,6 +10,9 @@
 
 import type { ClusterKind, ClusterScaling } from './types'
 
+/** chart-type 菜单顺序 = 快捷键 1–7（CERE-329）：TapeDelta 三种在前，ATAS 四种在后 */
+export const CLUSTER_KIND_ORDER: readonly ClusterKind[] = ['bidAsk', 'delta', 'deltaCentered', 'volume', 'table', 'trades', 'time'] as const
+
 /** PRD v2 footprint-panel.md §3：basic = 等宽 cluster cell、强度随量；advanced = 变宽 profile 条、三档色 */
 export type CellShape = 'basic' | 'advanced'
 /** PRD v2 §5 六套色板 */
@@ -89,7 +92,7 @@ export type OfcOptions = {
   bubbleMinSize: number
   /** 每根 bar 最多画的气泡数 */
   bubblesPerBar: number
-  /** Footprint 显示模式（PRD v2 §2）：bidAsk（默认）/ delta / volume */
+  /** Footprint 显示模式（PRD v2 §2 + CERE-329）：bidAsk（默认）/ delta / deltaCentered / volume / table / trades / time */
   clusterKind: ClusterKind
   /** PRD v2 §3 Cell Shape：basic / advanced（默认 advanced，官方截图形态） */
   cellShape: CellShape

@@ -94,8 +94,8 @@ export type DepthUpdate = readonly [price: number, size: number, isAsk: boolean]
 /** pushWalls() 挂单墙：[ts, price, size]。渲染时按 size 取前 wallsMax 个突出显示。 */
 export type Wall = readonly [ts: number, price: number, size: number]
 
-/** Footprint 显示模式（TapeDelta chart type：Bid×Ask / Delta / Volume） */
-export type ClusterKind = 'bidAsk' | 'delta' | 'volume'
+/** Footprint 显示模式（CERE-329）：TapeDelta 三种 bidAsk / delta / volume + ATAS 四种 deltaCentered / table / trades / time */
+export type ClusterKind = 'bidAsk' | 'delta' | 'deltaCentered' | 'volume' | 'table' | 'trades' | 'time'
 
 /** Cluster 强度缩放策略 */
 export type ClusterScaling = 'visibleRange' | 'datapoint' | { hybrid: number }

@@ -162,3 +162,84 @@ describe('layoutFootprintBar · delta / volume', () => {
     expect(out.lowestBottom).toBe(-Infinity)
   })
 })
+
+describe('layoutFootprintBar · ATAS 四种簇（CERE-329）', () => {
+  it('deltaCentered（advanced）：零线在 cx，正 Δ 向右 / 负 Δ 向左，宽 = max(chipMin/2, |Δ|/max|Δ| × chipW/2)；POC 金框包整 chip', () => {
+    const out = layoutFootprintBar(BAR, geom, opts({ mode: 'deltaCentered' }))
+    const pos = out.fills.filter((f) => f.side === 1)
+    const neg = out.fills.filter((f) => f.side === 0)
+    expect(pos).toHaveLength(2)
+    expect(neg).toHaveLength(1)
+    for (const f of pos) expect(f.x).toBeCloseTo(CX)
+    expect(Math.max(...pos.map((f) => f.w))).toBeCloseTo(30) // POC Δ +6 = max
+    expect(Math.min(...pos.map((f) => f.w))).toBeCloseTo(10) // Δ +2 → 1/3 × 30
+    expect(neg[0].x + neg[0].w).toBeCloseTo(CX)
+    expect(neg[0].w).toBeCloseTo(20) // Δ −4 → 2/3 × 30
+    expect(out.outlines.find((o) => o.color === '#E4B33D')).toMatchObject({ x: CX - 30, w: 60 })
+    expect(out.texts.some((t) => t.s === '+600' && t.align === 'center' && t.x === CX)).toBe(true)
+    expect(out.texts.some((t) => t.s === '-400')).toBe(true)
+  })
+  it('deltaCentered（basic）：同向同宽，alpha 走 basicAlpha(总量归一)；Δ = 0 的档不画条', () => {
+    const zero = { ...BAR, levels: [...LEVELS, { price: 99.99, bidVolume: 5, askVolume: 5 }] }
+    const out = layoutFootprintBar(zero, geom, opts({ mode: 'deltaCentered', shape: 'basic' }))
+    expect(out.fills).toHaveLength(3)
+    const poc = out.fills.find((f) => f.w === 30)!
+    expect(poc.x).toBeCloseTo(CX)
+    expect(poc.alpha).toBeCloseTo(0.9)
+  })
+  it('table：整格底色按 Δ 符号；chipW 160 → bid|ask|vol|Δ 四列右对齐 11px，x = chipX + colW·(k+1) − 2', () => {
+    const wide = { ...geom, chipW: 160 }
+    const out = layoutFootprintBar(BAR, wide, opts({ mode: 'table' }))
+    expect(out.fills.filter((f) => f.side === 1)).toHaveLength(2)
+    expect(out.fills.filter((f) => f.side === 0)).toHaveLength(1)
+    expect(out.fills.every((f) => f.x === CX - 80 && f.w === 160)).toBe(true)
+    const chipX = CX - 80
+    const poc = out.texts.filter((t) => t.y === 200 - 24 + 11.5 && t.align === 'right')
+    expect(poc.map((t) => t.s)).toEqual(['1.2K', '1.8K', '3.0K', '+600'])
+    expect(poc.map((t) => t.x)).toEqual([chipX + 38, chipX + 78, chipX + 118, chipX + 158])
+    expect(poc.every((t) => t.font === `11px ${FOOTPRINT_FONT_FAMILY}`)).toBe(true)
+    expect(out.outlines.find((o) => o.color === '#E4B33D')).toMatchObject({ x: chipX, w: 160 })
+  })
+  it('table：列宽不够先降字号到 7px（chipW 100 → 8px）；再不够（chipW 60）只留底色 + footer', () => {
+    const mid = layoutFootprintBar(BAR, { ...geom, chipW: 100 }, opts({ mode: 'table' }))
+    const cells = mid.texts.filter((t) => t.align === 'right')
+    expect(cells).toHaveLength(12)
+    expect(cells.every((t) => t.font === `8px ${FOOTPRINT_FONT_FAMILY}`)).toBe(true)
+    const narrow = layoutFootprintBar(BAR, geom, opts({ mode: 'table' }))
+    expect(narrow.fills).toHaveLength(3)
+    expect(narrow.texts.map((t) => t.s)).toEqual(['V: 5.0K', 'D: +400'])
+  })
+  it('trades：宽/alpha 随本 bar 最大笔数归一，文字 = 笔数，缺省档显示 —；Mono 中性色', () => {
+    const lv = [
+      { ...LEVELS[0], trades: 3 },
+      { ...LEVELS[1], trades: 9 },
+      { ...LEVELS[2] },
+    ]
+    const out = layoutFootprintBar({ ...BAR, levels: lv }, geom, opts({ mode: 'trades' }))
+    expect(out.fills.every((f) => f.side === 2)).toBe(true)
+    const widths = out.fills.map((f) => f.w).sort((a, b) => a - b)
+    expect(widths[0]).toBeCloseTo(14)
+    expect(widths[1]).toBeCloseTo(14 + (3 / 9) * 46)
+    expect(widths[2]).toBeCloseTo(60)
+    for (const f of out.fills) expect(f.x + f.w / 2).toBeCloseTo(CX)
+    expect(out.texts.filter((t) => t.align === 'center').map((t) => t.s)).toEqual(['3', '9', '—', 'V: 5.0K', 'D: +400'])
+  })
+  it('time：宽随驻留归一，文字 = 秒（1 位小数），缺省 —；Delta-tinted 时按符号取色', () => {
+    const lv = [
+      { ...LEVELS[0], dwellMs: 1500 },
+      { ...LEVELS[1], dwellMs: 3000 },
+      { ...LEVELS[2] },
+    ]
+    const out = layoutFootprintBar({ ...BAR, levels: lv }, geom, opts({ mode: 'time', volumeColoring: 'deltaTinted' }))
+    expect(out.fills.filter((f) => f.side === 1)).toHaveLength(2)
+    expect(out.fills.filter((f) => f.side === 0)).toHaveLength(1)
+    const widths = out.fills.map((f) => f.w).sort((a, b) => a - b)
+    expect(widths).toEqual([14, 37, 60])
+    expect(out.texts.filter((t) => t.align === 'center').map((t) => t.s)).toEqual(['1.5s', '3.0s', '—', 'V: 5.0K', 'D: +400'])
+  })
+  it('trades / time 全部缺省 → 条宽 chipMin、alpha 最低档，文字全为 —', () => {
+    const out = layoutFootprintBar(BAR, geom, opts({ mode: 'trades' }))
+    expect(out.fills.every((f) => f.w === 14)).toBe(true)
+    expect(out.texts.filter((t) => t.s === '—')).toHaveLength(3)
+  })
+})
