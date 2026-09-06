@@ -6,10 +6,42 @@
 // 避免 golden / 视觉被 no-op 成空白。Canvas2D 仍是呈现面：GPU 操作双写 2D，保证 clip 与
 // 交错文字的合成顺序与今天一致；GPU target 供本叶验收像素。
 
-import { draw, frame, geometry, target, type Draw, type Gpu, type Target } from 'vgpu'
+import { draw, frame, geometry, surface, target, type Draw, type Gpu, type Surface, type Target } from 'vgpu'
 import { Canvas2DBackend, type DrawBackend, type DrawGradient } from './draw-backend'
 
 type GpuTarget = Target & { destroy(): void }
+
+/**
+ * 呈现面：GPU 画进一块离屏 canvas，flushFrame 再把它整块贴到 2D 画布上。
+ * 这是 CERE-353 的中间形态——它消掉了被 GPU 吸收那些 op 的 Canvas2D 调用与状态切换，
+ * 但每次 flush 仍有一次 drawImage 往返。往返本身由 CERE-355（主画布直接改 WebGPU surface）消除。
+ */
+export type PresentSurface = {
+  canvas: HTMLCanvasElement
+  target: (Surface | Target) & { destroy?(): void; resize?(size: readonly [number, number]): void }
+}
+
+/**
+ * 建离屏呈现面。没有 document（node 单测、SSR）或 surface 创建失败时返回 null，
+ * 此时退回纹理模式：GPU 只画进离屏纹理供像素验收，Canvas2D 仍是唯一可见路径。
+ */
+function tryCreatePresentSurface(gpu: Gpu, size: readonly [number, number]): PresentSurface | null {
+  if (typeof document === 'undefined') return null
+  try {
+    const canvas = document.createElement('canvas')
+    if (!canvas || typeof canvas.getContext !== 'function') return null
+    canvas.width = Math.max(1, Math.round(size[0]))
+    canvas.height = Math.max(1, Math.round(size[1]))
+    const t = surface(gpu, canvas, {
+      autoResize: false,
+      clearColor: [0, 0, 0, 0],
+      label: 'KATANAview GpuBackend present',
+    }) as PresentSurface['target']
+    return { canvas, target: t }
+  } catch {
+    return null
+  }
+}
 type Rgba = readonly [number, number, number, number]
 type Affine = readonly [number, number, number, number, number, number]
 
@@ -155,14 +187,24 @@ function withAlpha(color: Rgba, alpha: number): Rgba {
   return [color[0], color[1], color[2], color[3] * alpha]
 }
 
+export type GpuBackendOptions = {
+  /**
+   * 呈现面工厂。省略时用 tryCreatePresentSurface（浏览器里建离屏 canvas，node 下返回 null）。
+   * 显式传入是为了在无 DOM 的环境里也能覆盖「能上屏」这条分支——它与「纹理模式」的行为差别
+   * （是否还双写 Canvas2D）正是 CERE-353 的核心，不能只靠浏览器测试覆盖。
+   */
+  createPresent?: (gpu: Gpu, size: readonly [number, number]) => PresentSurface | null
+}
+
 /** 尝试用已拿到的 vgpu 设备构造 GpuBackend；失败返回 null，调用方继续 Canvas2D。 */
 export function tryCreateGpuBackend(
   gpu: Gpu,
   fallback: Canvas2DBackend,
   size: readonly [number, number] = [1, 1],
+  options: GpuBackendOptions = {},
 ): GpuBackend | null {
   try {
-    return new GpuBackend(gpu, fallback, size)
+    return new GpuBackend(gpu, fallback, size, options)
   } catch {
     return null
   }
@@ -182,6 +224,11 @@ export class GpuBackend implements DrawBackend {
   private readonly gpu: Gpu
   private readonly fallback: Canvas2DBackend
   private readonly gpuTarget: GpuTarget
+  /**
+   * 离屏呈现面。非空 = GPU 输出能上屏，此时被 GPU 吸收的 op 不再双写 Canvas2D；
+   * 为空 = 纹理模式（node 单测、无 document），Canvas2D 仍是唯一可见路径，必须继续双写。
+   */
+  private readonly present: PresentSurface | null
   private readonly quadGeo
   private readonly lineGeo
   private readonly quadDraw: Draw
@@ -208,7 +255,7 @@ export class GpuBackend implements DrawBackend {
   private hasSub = false
   private disposed = false
 
-  constructor(gpu: Gpu, fallback: Canvas2DBackend, size: readonly [number, number]) {
+  constructor(gpu: Gpu, fallback: Canvas2DBackend, size: readonly [number, number], options: GpuBackendOptions = {}) {
     this.gpu = gpu
     this.fallback = fallback
     this.viewport = [Math.max(1, Math.round(size[0])), Math.max(1, Math.round(size[1]))]
@@ -218,6 +265,7 @@ export class GpuBackend implements DrawBackend {
       clearColor: [0, 0, 0, 0],
       label: 'KATANAview GpuBackend',
     }) as GpuTarget
+    this.present = (options.createPresent ?? tryCreatePresentSurface)(gpu, this.viewport)
     this.quadGeo = geometry(gpu, {
       topology: 'triangle-list',
       vertexCount: 6,
@@ -264,12 +312,22 @@ export class GpuBackend implements DrawBackend {
       set: { params: this.lineParams() },
       label: 'KATANAview GpuBackend stroke',
     })
-    this.quadDraw.compileSync(this.gpuTarget)
-    this.lineDraw.compileSync(this.gpuTarget)
+    this.quadDraw.compileSync(this.renderTarget)
+    this.lineDraw.compileSync(this.renderTarget)
+  }
+
+  /** 实际渲染目标：能上屏时是离屏 canvas 的 surface，否则是离屏纹理 */
+  private get renderTarget(): Target {
+    return (this.present?.target as Target | undefined) ?? this.gpuTarget
+  }
+
+  /** GPU 吸收的 op 是否可以不再双写 Canvas2D——只有输出真的上得了屏才成立 */
+  private get absorbs(): boolean {
+    return this.present !== null
   }
 
   get gpuPixels(): Target {
-    return this.gpuTarget
+    return this.renderTarget
   }
 
   get fillStyle() {
@@ -347,7 +405,13 @@ export class GpuBackend implements DrawBackend {
 
   fillRect(x: number, y: number, w: number, h: number) {
     const color = this.fillColor
-    if (color) this.pushQuad(x, y, w, h, withAlpha(color, this.alpha))
+    if (color) {
+      this.pushQuad(x, y, w, h, withAlpha(color, this.alpha))
+      // 上得了屏时 GPU 独占这次填充：这里省下的正是 draw-census 里占各姿态 70%~98% 的
+      // 几何类调用，以及与之同量级的 fillStyle 状态切换。
+      if (this.absorbs) return
+    }
+    // 颜色解析不出来（例如 fillStyle 是渐变对象）或纹理模式：Canvas2D 兜底，绝不丢像素。
     this.fallback.fillRect(x, y, w, h)
   }
 
@@ -361,6 +425,7 @@ export class GpuBackend implements DrawBackend {
       this.pushQuad(x - hw, y + h - hw, w + lw, lw, tint)
       this.pushQuad(x - hw, y + hw, lw, Math.max(0, h - lw), tint)
       this.pushQuad(x + w - hw, y + hw, lw, Math.max(0, h - lw), tint)
+      if (this.absorbs) return
     }
     this.fallback.strokeRect(x, y, w, h)
   }
@@ -433,6 +498,7 @@ export class GpuBackend implements DrawBackend {
 
   stroke() {
     const color = this.strokeColor
+    // 虚线（dash 非空）与非折线路径（rect/arc 参与过）仍走 Canvas2D——GPU 侧的虚线是 CERE-372 的范围
     if (this.pathGpuable && this.dash.length === 0 && color) {
       const tint = withAlpha(color, this.alpha)
       for (let i = 0; i + 1 < this.path.length; i += 2) {
@@ -441,6 +507,7 @@ export class GpuBackend implements DrawBackend {
         if (!a || !b) continue
         this.pushLine(a.x, a.y, b.x, b.y, tint)
       }
+      if (this.absorbs) return
     }
     this.fallback.stroke()
   }
@@ -492,27 +559,74 @@ export class GpuBackend implements DrawBackend {
     this.flushFrame()
     this.viewport = next
     this.gpuTarget.resize(next)
+    if (this.present) {
+      this.present.canvas.width = next[0]
+      this.present.canvas.height = next[1]
+      this.present.target.resize?.(next)
+    }
   }
 
+  /**
+   * 提交本段累积的实例并（能上屏时）把结果合成回 2D 画布。
+   *
+   * 一次 flush = 一段连续的 GPU 可吸收调用。文字、clip、渐变、blit 这些仍走 Canvas2D 的 op
+   * 会在自己执行前先触发 flush，从而保持与改造前一致的层序。所以每帧的 drawImage 次数等于
+   * 「GPU 段与非 GPU 段的交替次数」，不是调用次数：blocks 密集姿态下 footprint 绘制段是
+   * 三千多次连续 fillRect，只合成一次；labels 姿态下数字与格子交错，段数会显著变多——
+   * 这正是 CERE-354 把足迹数字搬上 glyph atlas 的理由。
+   *
+   * 呈现模式下每次 flush 都必须清屏：surface 的内容已经贴走了，不清的话下一段会把上一段
+   * 连同新内容再贴一遍。纹理模式保持原有的 needClear 语义，因为那里没有贴出动作。
+   */
   flushFrame() {
     if (this.disposed) return
     if (!this.needClear && this.quadCount === 0 && this.lineCount === 0) return
-    const clear = this.needClear
+    const presenting = this.present !== null
+    const clear = presenting ? true : this.needClear
+    const hadWork = this.quadCount > 0 || this.lineCount > 0
     if (this.quadCount) this.quadGeo.buffers[1]!.write(this.quads)
     if (this.lineCount) this.lineGeo.buffers[0]!.write(this.lines)
     this.quadDraw.set({ params: this.params() })
     this.lineDraw.set({ params: this.lineParams() })
     const quads = this.quadCount
     const lines = this.lineCount
+    const dest = this.renderTarget
     frame(this.gpu, (current) => {
-      current.pass({ target: this.gpuTarget, clear }, (pass) => {
+      current.pass({ target: dest, clear }, (pass) => {
         if (quads) pass.draw(this.quadDraw, { instances: quads })
         if (lines) pass.draw(this.lineDraw, { instances: lines })
       })
     })
+    if (this.present && hadWork) this.composite()
     this.quadCount = 0
     this.lineCount = 0
     this.needClear = false
+  }
+
+  /**
+   * 把离屏 surface 整块贴回 2D 画布。
+   * 贴图走 fallback 的 drawImage 而不是内层 ctx，是为了让 Canvas2D 当前的 clip 与
+   * globalAlpha 照常生效——GPU 段不感知 clip，合成这一步必须落在 2D 的状态之下。
+   * 贴之前把 globalAlpha 归 1：alpha 已经烘进每个实例的颜色里，再乘一次会双重变淡。
+   */
+  private composite() {
+    const present = this.present
+    if (!present) return
+    // viewport 是设备像素（engine 用 canvas.width/height 调 resize），而 2D 上下文此刻带着
+    // setTransform(dpr,0,0,dpr,0,0)。drawImage 的目标尺寸走的是变换后的坐标系，
+    // 所以要先按当前缩放折回 CSS 像素，否则整幅图会被放大 dpr 倍。
+    const [sx, , , sy] = this.transform
+    const w = this.viewport[0] / (Math.abs(sx) > 1e-6 ? Math.abs(sx) : 1)
+    const h = this.viewport[1] / (Math.abs(sy) > 1e-6 ? Math.abs(sy) : 1)
+    const prevAlpha = this.fallback.globalAlpha
+    try {
+      this.fallback.globalAlpha = 1
+      this.fallback.drawImage(present.canvas, 0, 0, w, h)
+    } catch {
+      // 合成失败（画布被回收、canvas 尺寸为 0）不应中断整帧：吞掉并让后续 op 继续走 Canvas2D
+    } finally {
+      this.fallback.globalAlpha = prevAlpha
+    }
   }
 
   dispose() {
@@ -523,6 +637,7 @@ export class GpuBackend implements DrawBackend {
     this.quadGeo.destroy()
     this.lineGeo.destroy()
     this.gpuTarget.destroy()
+    this.present?.target.destroy?.()
   }
 
   private params() {

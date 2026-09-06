@@ -42,10 +42,14 @@ type StateField = (typeof STATE_FIELDS)[number]
 const RELEVANT_FIELDS: Readonly<Record<string, readonly StateField[]>> = {
   fillRect: ['fillStyle', 'globalAlpha'],
   fill: ['fillStyle', 'globalAlpha'],
-  strokeRect: ['strokeStyle', 'lineWidth', 'globalAlpha'],
-  stroke: ['strokeStyle', 'lineWidth', 'globalAlpha'],
+  strokeRect: ['strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'],
+  stroke: ['strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'],
   fillText: ['fillStyle', 'font', 'textAlign', 'textBaseline', 'globalAlpha'],
   measureText: ['font'],
+  // drawImage 受 globalAlpha 影响：半透明贴图与不透明贴图是两个视觉结果。
+  // 「在现有 fixture 里恒定」不等于「与该操作无关」——GpuBackend 的段合成正是在
+  // 变化的 globalAlpha 之下贴图，漏记这个字段会让合成透明度的回归无人发现。
+  drawImage: ['globalAlpha'],
 }
 
 /** 录制的操作全集——即引擎与各图层实际用到的 Canvas2D 表面 */

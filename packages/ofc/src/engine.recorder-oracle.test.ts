@@ -75,10 +75,10 @@ function record(mode: RecorderMode, opts: EngineCtorOptions, bars = scenarioBars
  */
 const RELEVANT_KEYSET: Record<string, readonly string[]> = {
   fillRect: ['fn', 'args', 'fillStyle', 'globalAlpha'],
-  strokeRect: ['fn', 'args', 'strokeStyle', 'lineWidth', 'globalAlpha'],
-  stroke: ['fn', 'args', 'strokeStyle', 'lineWidth', 'globalAlpha'],
+  strokeRect: ['fn', 'args', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'],
+  stroke: ['fn', 'args', 'strokeStyle', 'lineWidth', 'lineJoin', 'lineCap', 'globalAlpha'],
   fillText: ['fn', 'args', 'fillStyle', 'font', 'textAlign', 'textBaseline', 'globalAlpha'],
-  drawImage: ['fn', 'args'],
+  drawImage: ['fn', 'args', 'globalAlpha'],
 }
 
 function expectRelevantKeyset(calls: RecordedCall[]) {
