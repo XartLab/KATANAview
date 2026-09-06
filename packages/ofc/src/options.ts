@@ -42,6 +42,17 @@ export type OfcOptions = {
   barWidthMin: number
   barWidthMax: number
   /** 默认 bar 宽度（px） */
+  /**
+   * 是否把整条 DrawBackend 换成 GpuBackend（CERE-353）。默认关闭。
+   *
+   * 实测（docs/rendering/panel-scaling.md、frame-timing.md）该路径在每个基准场景都比
+   * Canvas2D 慢，且成本随同屏面板数线性放大，4 个面板即超出 PRD §8 的 16.7ms 帧预算。
+   * 保留开关是为了让基准能同时采两条臂，不是为了在产品里打开它。
+   *
+   * 注意：这个开关只管 DrawBackend 这一层。足迹实例渲染器与热图 GPU 渲染器是独立的，
+   * 不受它影响。
+   */
+  gpuDrawBackend: boolean
   barWidthDefault: number
   /** 价格轴/时间轴的像素宽高 */
   axisWidth: number
@@ -176,6 +187,7 @@ export type OfcOptions = {
 export const OFC_DEFAULT_OPTIONS: OfcOptions = {
   barWidthMin: 6,
   barWidthMax: 48,
+  gpuDrawBackend: false,
   barWidthDefault: 22,
   axisWidth: 64,
   axisHeight: 20,

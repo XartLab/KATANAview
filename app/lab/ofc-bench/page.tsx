@@ -58,7 +58,7 @@ declare global {
   interface Window {
     __ofcBench?: {
       scenarios: readonly string[]
-      run(scenarioId: string, frames: number, warmup: number, panels?: number): Promise<BenchResult>
+      run(scenarioId: string, frames: number, warmup: number, panels?: number, gpuDrawBackend?: boolean): Promise<BenchResult>
     }
   }
 }
@@ -73,7 +73,7 @@ export default function OfcBenchPage() {
     const host = hostRef.current
     if (!host) return
 
-    async function run(scenarioId: string, frames: number, warmup: number, panels = 1): Promise<BenchResult> {
+    async function run(scenarioId: string, frames: number, warmup: number, panels = 1, gpuDrawBackend = false): Promise<BenchResult> {
       const scenario = SCENARIOS.find((s) => s.id === scenarioId)
       if (!scenario) throw new Error(`unknown scenario: ${scenarioId}`)
 
@@ -89,7 +89,7 @@ export default function OfcBenchPage() {
       host!.replaceChildren(...canvases)
 
       const engines = canvases.map((c) => {
-        const e = new OrderflowChartEngine(scenario.opts)
+        const e = new OrderflowChartEngine({ ...scenario.opts, gpuDrawBackend })
         e.attach(c)
         return e
       })

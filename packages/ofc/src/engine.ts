@@ -414,7 +414,7 @@ export class OrderflowChartEngine {
     this.backend = fallback
     this.attached = true
     this.gpuTimeMs = null
-    if (fallback && typeof navigator !== 'undefined' && 'gpu' in navigator) {
+    if (fallback && this.opts.gpuDrawBackend && typeof navigator !== 'undefined' && 'gpu' in navigator) {
       const gen = ++this.drawGpuGen
       void this.tryAttachDrawGpu(canvas, fallback, gen)
     }
