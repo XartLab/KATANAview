@@ -28,6 +28,8 @@ export type BenchResult = {
   flushesPerFrame: number | null
   /** 每帧平均整幅画布合成次数；Canvas2D 臂为 null。这是段粒度过细时的主要成本 */
   compositesPerFrame: number | null
+  /** 每帧平均的段终结原因分布：谁打断了 GPU 段。Canvas2D 臂为 null */
+  flushReasonsPerFrame: Record<string, number> | null
   viewport: string
   barWidth: number
   frames: number
@@ -130,6 +132,15 @@ export default function OfcBenchPage() {
           submitBefore && submitAfter && samples.length > 0 ? (submitAfter.flushes - submitBefore.flushes) / samples.length : null,
         compositesPerFrame:
           submitBefore && submitAfter && samples.length > 0 ? (submitAfter.composites - submitBefore.composites) / samples.length : null,
+        flushReasonsPerFrame:
+          submitBefore && submitAfter && samples.length > 0
+            ? Object.fromEntries(
+                Object.keys(submitAfter.reasons).map((k) => [
+                  k,
+                  ((submitAfter.reasons[k] ?? 0) - (submitBefore.reasons[k] ?? 0)) / samples.length,
+                ]),
+              )
+            : null,
         viewport: `${scenario.size[0]}x${scenario.size[1]}`,
         barWidth: (scenario.opts?.barWidthDefault as number) ?? 22,
         frames: kept.length,

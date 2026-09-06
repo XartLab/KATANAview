@@ -507,9 +507,9 @@ export class OrderflowChartEngine {
    * 合成是一整幅画布的 drawImage 往返，段粒度过细时它就是主要成本——
    * 帧时间基准靠这两个数把「更慢」定位到「每帧合成多少次」。
    */
-  get gpuSubmitCounters(): { flushes: number; composites: number } | null {
+  get gpuSubmitCounters(): { flushes: number; composites: number; reasons: Readonly<Record<string, number>> } | null {
     const b = this.backend
-    return isGpuBackend(b) ? { flushes: b.flushCount, composites: b.compositeCount } : null
+    return isGpuBackend(b) ? { flushes: b.flushCount, composites: b.compositeCount, reasons: b.flushReasonCounts } : null
   }
 
   /** WebGPU/vgpu 可用则把 DrawBackend 换成 GpuBackend；失败保持 Canvas2D。 */

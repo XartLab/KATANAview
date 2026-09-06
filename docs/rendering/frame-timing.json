@@ -4,20 +4,20 @@
   "warmup": 40,
   "noiseFloor": {
     "gpu": {
-      "max": 0.22222222176230985,
+      "max": 0.058823530185181376,
       "perScenario": {
-        "labels-lod": 0.22222222176230985,
-        "blocks-lod-dense": 0.027777776168084436,
+        "labels-lod": 0,
+        "blocks-lod-dense": 4.139211432455617e-9,
         "candles-lod": 0.03448275667166738,
-        "blocks-lod-dense-no-heat": 0,
-        "blocks-lod-dense-no-panes": 0,
-        "typical": 0
+        "blocks-lod-dense-no-heat": 0.014705879323725874,
+        "blocks-lod-dense-no-panes": 0.03999999761581421,
+        "typical": 0.058823530185181376
       }
     },
     "cpu": {
-      "max": 0.22222221118432492,
+      "max": 2.4835268286338425e-8,
       "perScenario": {
-        "labels-lod": 0.22222221118432492,
+        "labels-lod": 0,
         "blocks-lod-dense": 0,
         "candles-lod": 2.4835268286338425e-8,
         "blocks-lod-dense-no-heat": 1.1462431582465249e-8,
@@ -25,7 +25,7 @@
         "typical": 0
       }
     },
-    "used": 0.22222222176230985
+    "used": 0.058823530185181376
   },
   "runs": [
     {
@@ -39,14 +39,18 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 7,
           "compositesPerFrame": 6,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fillText": 4
+          },
           "viewport": "1600x900",
           "barWidth": 80,
           "frames": 150,
-          "cpuP50": 3.5999999940395355,
-          "cpuP95": 4.554999996721743,
-          "cpuP99": 4.951000002920627,
+          "cpuP50": 2.9000000059604645,
+          "cpuP95": 3.7000000029802322,
+          "cpuP99": 4.600000001639128,
           "gpuP50": null,
-          "fps": 144.16146083613648,
+          "fps": 142.13967592194032,
           "droppedFrames": 0
         },
         {
@@ -56,14 +60,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 12,
           "compositesPerFrame": 11,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fill": 1,
+            "fillText": 8
+          },
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 3.5999999940395355,
-          "cpuP95": 4.300000005215407,
-          "cpuP99": 5.403999998420473,
+          "cpuP50": 3.6000000089406967,
+          "cpuP95": 4.19999999627471,
+          "cpuP99": 4.951000002920627,
           "gpuP50": null,
-          "fps": 144.00921658862563,
+          "fps": 143.95393474088291,
           "droppedFrames": 0
         },
         {
@@ -73,14 +82,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 11,
           "compositesPerFrame": 10,
+          "flushReasonsPerFrame": {
+            "drawImage": 1,
+            "fill": 1,
+            "fillText": 8
+          },
           "viewport": "1600x900",
           "barWidth": 12,
           "frames": 150,
           "cpuP50": 2.8999999910593033,
-          "cpuP95": 3.4000000059604645,
-          "cpuP99": 4.108000001460306,
+          "cpuP95": 3.5,
+          "cpuP99": 5.363000001460302,
           "gpuP50": null,
-          "fps": 144.03687343877613,
+          "fps": 143.02059496608146,
           "droppedFrames": 0
         },
         {
@@ -90,14 +104,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 12,
           "compositesPerFrame": 11,
+          "flushReasonsPerFrame": {
+            "fillText": 9,
+            "drawImage": 1,
+            "fill": 1
+          },
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 3.3999999910593033,
-          "cpuP95": 4.600000008940697,
-          "cpuP99": 5.299999997019768,
+          "cpuP50": 3.350000001490116,
+          "cpuP95": 3.855000000447033,
+          "cpuP99": 4.150999990999698,
           "gpuP50": null,
-          "fps": 143.88489208633092,
+          "fps": 144.02304368698992,
           "droppedFrames": 0
         },
         {
@@ -107,14 +126,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 7,
           "compositesPerFrame": 6,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fill": 1,
+            "fillText": 3
+          },
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
           "cpuP50": 2.5,
-          "cpuP95": 3.2999999970197678,
-          "cpuP99": 4.154999998360868,
+          "cpuP95": 3,
+          "cpuP99": 3.654999998658891,
           "gpuP50": null,
-          "fps": 144.06454091391726,
+          "fps": 144.00921659068584,
           "droppedFrames": 0
         },
         {
@@ -124,14 +148,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 12,
           "compositesPerFrame": 11,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fill": 1,
+            "fillText": 8
+          },
           "viewport": "900x500",
           "barWidth": 48,
           "frames": 150,
           "cpuP50": 3.2000000029802322,
-          "cpuP95": 3.754999999701975,
-          "cpuP99": 4.703999995440241,
+          "cpuP95": 3.7999999970197678,
+          "cpuP99": 4.5999999940395355,
           "gpuP50": null,
-          "fps": 143.99539214703933,
+          "fps": 143.96775122496132,
           "droppedFrames": 0
         }
       ]
@@ -147,14 +176,18 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 7,
           "compositesPerFrame": 6,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fillText": 4
+          },
           "viewport": "1600x900",
           "barWidth": 80,
           "frames": 150,
-          "cpuP50": 2.7999999970197678,
-          "cpuP95": 3.2999999970197678,
-          "cpuP99": 3.9019999985396843,
+          "cpuP50": 2.9000000059604645,
+          "cpuP95": 3.554999996721743,
+          "cpuP99": 4.1529999984800785,
           "gpuP50": null,
-          "fps": 144.05070584887093,
+          "fps": 144.00921659068584,
           "droppedFrames": 0
         },
         {
@@ -164,14 +197,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 12,
           "compositesPerFrame": 11,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fill": 1,
+            "fillText": 8
+          },
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 3.5,
-          "cpuP95": 4.0999999940395355,
-          "cpuP99": 4.5,
+          "cpuP50": 3.5999999940395355,
+          "cpuP95": 4.100000002235174,
+          "cpuP99": 4.404000006020065,
           "gpuP50": null,
-          "fps": 143.95393474088291,
+          "fps": 144.3279130187916,
           "droppedFrames": 0
         },
         {
@@ -181,14 +219,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 11,
           "compositesPerFrame": 10,
+          "flushReasonsPerFrame": {
+            "drawImage": 1,
+            "fill": 1,
+            "fillText": 8
+          },
           "viewport": "1600x900",
           "barWidth": 12,
           "frames": 150,
           "cpuP50": 2.7999999970197678,
-          "cpuP95": 3.19999999627471,
-          "cpuP99": 3.351000008881091,
+          "cpuP95": 3.909999998658892,
+          "cpuP99": 5.351000001579522,
           "gpuP50": null,
-          "fps": 144.02304368698992,
+          "fps": 143.95393474088291,
           "droppedFrames": 0
         },
         {
@@ -198,14 +241,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 12,
           "compositesPerFrame": 11,
+          "flushReasonsPerFrame": {
+            "fillText": 9,
+            "drawImage": 1,
+            "fill": 1
+          },
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
           "cpuP50": 3.3999999910593033,
-          "cpuP95": 3.8549999937415107,
-          "cpuP99": 4.808000004440538,
+          "cpuP95": 3.7999999970197678,
+          "cpuP99": 3.9510000029206265,
           "gpuP50": null,
-          "fps": 143.98157035940594,
+          "fps": 142.11274277593557,
           "droppedFrames": 0
         },
         {
@@ -215,14 +263,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 7,
           "compositesPerFrame": 6,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fill": 1,
+            "fillText": 3
+          },
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 2.5,
-          "cpuP95": 2.899999999254942,
-          "cpuP99": 3.199999995678663,
+          "cpuP50": 2.4000000059604645,
+          "cpuP95": 2.7999999970197678,
+          "cpuP99": 2.9000000059604645,
           "gpuP50": null,
-          "fps": 143.96775122290228,
+          "fps": 144.00921659068584,
           "droppedFrames": 0
         },
         {
@@ -232,14 +285,19 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": 12,
           "compositesPerFrame": 11,
+          "flushReasonsPerFrame": {
+            "drawImage": 2,
+            "fill": 1,
+            "fillText": 8
+          },
           "viewport": "900x500",
           "barWidth": 48,
           "frames": 150,
-          "cpuP50": 3.2000000029802322,
-          "cpuP95": 3.754999999701975,
-          "cpuP99": 4.750999999940395,
+          "cpuP50": 3.4000000059604645,
+          "cpuP95": 6.855000008642672,
+          "cpuP99": 7.550999996960162,
           "gpuP50": null,
-          "fps": 143.9125011996823,
+          "fps": 143.18442153575168,
           "droppedFrames": 0
         }
       ]
@@ -255,14 +313,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 80,
           "frames": 150,
-          "cpuP50": 0.8999999910593033,
-          "cpuP95": 1.1549999974668008,
-          "cpuP99": 1.30000000461936,
+          "cpuP50": 0.7000000029802322,
+          "cpuP95": 1,
+          "cpuP99": 1.0510000045597545,
           "gpuP50": null,
-          "fps": 144.00921658862563,
+          "fps": 143.94012091052485,
           "droppedFrames": 0
         },
         {
@@ -272,14 +331,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
           "cpuP50": 1.4000000059604645,
-          "cpuP95": 1.7549999997019752,
-          "cpuP99": 2.1000000016391276,
+          "cpuP95": 1.8000000052154064,
+          "cpuP99": 2.2000000029802322,
           "gpuP50": null,
-          "fps": 143.98157035940594,
+          "fps": 143.9263097310648,
           "droppedFrames": 0
         },
         {
@@ -289,14 +349,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 12,
           "frames": 150,
-          "cpuP50": 0.6000000089406967,
-          "cpuP95": 1,
-          "cpuP99": 1.0510000045597545,
+          "cpuP50": 0.5999999940395355,
+          "cpuP95": 0.7999999970197678,
+          "cpuP99": 1.1000000016391278,
           "gpuP50": null,
-          "fps": 143.96775122496132,
+          "fps": 144.05070584887093,
           "droppedFrames": 0
         },
         {
@@ -306,14 +367,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 1.300000011920929,
+          "cpuP50": 1.2999999970197678,
           "cpuP95": 1.7000000029802322,
-          "cpuP99": 2.2509999999403942,
+          "cpuP99": 2.1509999909996975,
           "gpuP50": null,
-          "fps": 143.98157035734653,
+          "fps": 143.96775122496132,
           "droppedFrames": 0
         },
         {
@@ -323,14 +385,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 1.300000011920929,
-          "cpuP95": 1.6000000089406967,
-          "cpuP99": 1.9529999954998467,
+          "cpuP50": 1.3999999910593033,
+          "cpuP95": 1.7999999970197678,
+          "cpuP99": 2.1000000016391276,
           "gpuP50": null,
-          "fps": 144.03687343877613,
+          "fps": 144.02304368698992,
           "droppedFrames": 0
         },
         {
@@ -340,14 +403,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "900x500",
           "barWidth": 48,
           "frames": 150,
           "cpuP50": 0.5,
-          "cpuP95": 0.7000000029802322,
-          "cpuP99": 0.8510000015795222,
+          "cpuP95": 0.7549999997019751,
+          "cpuP99": 0.8999999986588955,
           "gpuP50": null,
-          "fps": 144.00921659068584,
+          "fps": 143.00695967325635,
           "droppedFrames": 0
         }
       ]
@@ -363,14 +427,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 80,
           "frames": 150,
           "cpuP50": 0.7000000029802322,
-          "cpuP95": 1,
-          "cpuP99": 1.1999999956786633,
+          "cpuP95": 1.0999999940395355,
+          "cpuP99": 1.30000000461936,
           "gpuP50": null,
-          "fps": 144.02304368698992,
+          "fps": 144.03687343877613,
           "droppedFrames": 0
         },
         {
@@ -380,14 +445,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
           "cpuP50": 1.4000000059604645,
-          "cpuP95": 1.6999999962747097,
-          "cpuP99": 2.0530000044405434,
+          "cpuP95": 1.7000000029802322,
+          "cpuP99": 1.9509999956190578,
           "gpuP50": null,
-          "fps": 143.95393474088291,
+          "fps": 143.96775122290228,
           "droppedFrames": 0
         },
         {
@@ -397,14 +463,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 12,
           "frames": 150,
-          "cpuP50": 0.5999999940395355,
-          "cpuP95": 0.7999999970197678,
-          "cpuP99": 0.9510000029206267,
+          "cpuP50": 0.6000000089406967,
+          "cpuP95": 0.800000011920929,
+          "cpuP99": 1.1020000015199165,
           "gpuP50": null,
-          "fps": 144.02304368698992,
+          "fps": 143.99539214703933,
           "droppedFrames": 0
         },
         {
@@ -414,14 +481,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 1.2999999970197678,
-          "cpuP95": 1.6000000022351741,
-          "cpuP99": 2.0039999924600087,
+          "cpuP50": 1.300000011920929,
+          "cpuP95": 1.7000000029802322,
+          "cpuP99": 2.2509999999403942,
           "gpuP50": null,
-          "fps": 144.00921658862563,
+          "fps": 144.00921659068584,
           "droppedFrames": 0
         },
         {
@@ -431,14 +499,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "1600x900",
           "barWidth": 40,
           "frames": 150,
-          "cpuP50": 1.300000011920929,
+          "cpuP50": 1.3999999910593033,
           "cpuP95": 1.6999999962747097,
-          "cpuP99": 2.001999999880789,
+          "cpuP99": 2.0529999971389743,
           "gpuP50": null,
-          "fps": 143.95393474088291,
+          "fps": 143.9125011996823,
           "droppedFrames": 0
         },
         {
@@ -448,14 +517,15 @@
           "gpuTimedFrames": 0,
           "flushesPerFrame": null,
           "compositesPerFrame": null,
+          "flushReasonsPerFrame": null,
           "viewport": "900x500",
           "barWidth": 48,
           "frames": 150,
           "cpuP50": 0.5,
-          "cpuP95": 0.6000000022351741,
-          "cpuP99": 0.6000000089406967,
+          "cpuP95": 0.7000000029802322,
+          "cpuP99": 0.7509999999403945,
           "gpuP50": null,
-          "fps": 143.96775122290228,
+          "fps": 142.97969688385496,
           "droppedFrames": 0
         }
       ]
@@ -471,14 +541,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": 7,
         "compositesPerFrame": 6,
+        "flushReasonsPerFrame": {
+          "drawImage": 2,
+          "fillText": 4
+        },
         "viewport": "1600x900",
         "barWidth": 80,
         "frames": 150,
-        "cpuP50": 2.7999999970197678,
-        "cpuP95": 3.2999999970197678,
-        "cpuP99": 3.9019999985396843,
+        "cpuP50": 2.9000000059604645,
+        "cpuP95": 3.7000000029802322,
+        "cpuP99": 4.600000001639128,
         "gpuP50": null,
-        "fps": 144.05070584887093,
+        "fps": 142.13967592194032,
         "droppedFrames": 0
       },
       "cpu": {
@@ -488,17 +562,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": null,
         "compositesPerFrame": null,
+        "flushReasonsPerFrame": null,
         "viewport": "1600x900",
         "barWidth": 80,
         "frames": 150,
         "cpuP50": 0.7000000029802322,
         "cpuP95": 1,
-        "cpuP99": 1.1999999956786633,
+        "cpuP99": 1.0510000045597545,
         "gpuP50": null,
-        "fps": 144.02304368698992,
+        "fps": 143.94012091052485,
         "droppedFrames": 0
       },
-      "deltaP95": -2.2999999970197678,
+      "deltaP95": -2.7000000029802322,
       "meaningful": true
     },
     {
@@ -510,14 +585,19 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": 12,
         "compositesPerFrame": 11,
+        "flushReasonsPerFrame": {
+          "drawImage": 2,
+          "fill": 1,
+          "fillText": 8
+        },
         "viewport": "1600x900",
         "barWidth": 40,
         "frames": 150,
-        "cpuP50": 3.5,
-        "cpuP95": 4.0999999940395355,
-        "cpuP99": 4.5,
+        "cpuP50": 3.5999999940395355,
+        "cpuP95": 4.100000002235174,
+        "cpuP99": 4.404000006020065,
         "gpuP50": null,
-        "fps": 143.95393474088291,
+        "fps": 144.3279130187916,
         "droppedFrames": 0
       },
       "cpu": {
@@ -527,17 +607,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": null,
         "compositesPerFrame": null,
+        "flushReasonsPerFrame": null,
         "viewport": "1600x900",
         "barWidth": 40,
         "frames": 150,
         "cpuP50": 1.4000000059604645,
-        "cpuP95": 1.7549999997019752,
-        "cpuP99": 2.1000000016391276,
+        "cpuP95": 1.8000000052154064,
+        "cpuP99": 2.2000000029802322,
         "gpuP50": null,
-        "fps": 143.98157035940594,
+        "fps": 143.9263097310648,
         "droppedFrames": 0
       },
-      "deltaP95": -1.3361823331827782,
+      "deltaP95": -1.2777777724197985,
       "meaningful": true
     },
     {
@@ -549,14 +630,19 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": 11,
         "compositesPerFrame": 10,
+        "flushReasonsPerFrame": {
+          "drawImage": 1,
+          "fill": 1,
+          "fillText": 8
+        },
         "viewport": "1600x900",
         "barWidth": 12,
         "frames": 150,
         "cpuP50": 2.7999999970197678,
-        "cpuP95": 3.19999999627471,
-        "cpuP99": 3.351000008881091,
+        "cpuP95": 3.909999998658892,
+        "cpuP99": 5.351000001579522,
         "gpuP50": null,
-        "fps": 144.02304368698992,
+        "fps": 143.95393474088291,
         "droppedFrames": 0
       },
       "cpu": {
@@ -566,17 +652,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": null,
         "compositesPerFrame": null,
+        "flushReasonsPerFrame": null,
         "viewport": "1600x900",
         "barWidth": 12,
         "frames": 150,
         "cpuP50": 0.5999999940395355,
         "cpuP95": 0.7999999970197678,
-        "cpuP99": 0.9510000029206267,
+        "cpuP99": 1.1000000016391278,
         "gpuP50": null,
-        "fps": 144.02304368698992,
+        "fps": 144.05070584887093,
         "droppedFrames": 0
       },
-      "deltaP95": -3.0000000102445488,
+      "deltaP95": -3.8875000165309714,
       "meaningful": true
     },
     {
@@ -588,14 +675,19 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": 12,
         "compositesPerFrame": 11,
+        "flushReasonsPerFrame": {
+          "fillText": 9,
+          "drawImage": 1,
+          "fill": 1
+        },
         "viewport": "1600x900",
         "barWidth": 40,
         "frames": 150,
-        "cpuP50": 3.3999999910593033,
-        "cpuP95": 4.600000008940697,
-        "cpuP99": 5.299999997019768,
+        "cpuP50": 3.350000001490116,
+        "cpuP95": 3.855000000447033,
+        "cpuP99": 4.150999990999698,
         "gpuP50": null,
-        "fps": 143.88489208633092,
+        "fps": 144.02304368698992,
         "droppedFrames": 0
       },
       "cpu": {
@@ -605,17 +697,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": null,
         "compositesPerFrame": null,
+        "flushReasonsPerFrame": null,
         "viewport": "1600x900",
         "barWidth": 40,
         "frames": 150,
         "cpuP50": 1.2999999970197678,
-        "cpuP95": 1.6000000022351741,
-        "cpuP99": 2.0039999924600087,
+        "cpuP95": 1.7000000029802322,
+        "cpuP99": 2.1509999909996975,
         "gpuP50": null,
-        "fps": 144.00921658862563,
+        "fps": 143.96775122496132,
         "droppedFrames": 0
       },
-      "deltaP95": -1.8750000015716068,
+      "deltaP95": -1.2676470551111283,
       "meaningful": true
     },
     {
@@ -627,14 +720,19 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": 7,
         "compositesPerFrame": 6,
+        "flushReasonsPerFrame": {
+          "drawImage": 2,
+          "fill": 1,
+          "fillText": 3
+        },
         "viewport": "1600x900",
         "barWidth": 40,
         "frames": 150,
-        "cpuP50": 2.5,
-        "cpuP95": 3.2999999970197678,
-        "cpuP99": 4.154999998360868,
+        "cpuP50": 2.4000000059604645,
+        "cpuP95": 2.7999999970197678,
+        "cpuP99": 2.9000000059604645,
         "gpuP50": null,
-        "fps": 144.06454091391726,
+        "fps": 144.00921659068584,
         "droppedFrames": 0
       },
       "cpu": {
@@ -644,17 +742,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": null,
         "compositesPerFrame": null,
+        "flushReasonsPerFrame": null,
         "viewport": "1600x900",
         "barWidth": 40,
         "frames": 150,
-        "cpuP50": 1.300000011920929,
-        "cpuP95": 1.6000000089406967,
-        "cpuP99": 1.9529999954998467,
+        "cpuP50": 1.3999999910593033,
+        "cpuP95": 1.7999999970197678,
+        "cpuP99": 2.1000000016391276,
         "gpuP50": null,
-        "fps": 144.03687343877613,
+        "fps": 144.02304368698992,
         "droppedFrames": 0
       },
-      "deltaP95": -1.062499986612238,
+      "deltaP95": -0.5555555564753804,
       "meaningful": true
     },
     {
@@ -666,14 +765,19 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": 12,
         "compositesPerFrame": 11,
+        "flushReasonsPerFrame": {
+          "drawImage": 2,
+          "fill": 1,
+          "fillText": 8
+        },
         "viewport": "900x500",
         "barWidth": 48,
         "frames": 150,
         "cpuP50": 3.2000000029802322,
-        "cpuP95": 3.754999999701975,
-        "cpuP99": 4.703999995440241,
+        "cpuP95": 3.7999999970197678,
+        "cpuP99": 4.5999999940395355,
         "gpuP50": null,
-        "fps": 143.99539214703933,
+        "fps": 143.96775122496132,
         "droppedFrames": 0
       },
       "cpu": {
@@ -683,17 +787,18 @@
         "gpuTimedFrames": 0,
         "flushesPerFrame": null,
         "compositesPerFrame": null,
+        "flushReasonsPerFrame": null,
         "viewport": "900x500",
         "barWidth": 48,
         "frames": 150,
         "cpuP50": 0.5,
-        "cpuP95": 0.7000000029802322,
-        "cpuP99": 0.8510000015795222,
+        "cpuP95": 0.7549999997019751,
+        "cpuP99": 0.8999999986588955,
         "gpuP50": null,
-        "fps": 144.00921659068584,
+        "fps": 143.00695967325635,
         "droppedFrames": 0
       },
-      "deltaP95": -4.364285691021655,
+      "deltaP95": -4.033112580820875,
       "meaningful": true
     }
   ]

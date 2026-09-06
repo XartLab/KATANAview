@@ -262,6 +262,13 @@ export class GpuBackend implements DrawBackend {
   /** 累计提交次数与合成次数。每次合成是一整幅画布的 drawImage，是段粒度过细时的主要成本 */
   private flushes = 0
   private composites = 0
+  /**
+   * 按「是谁终结了这一段 GPU 工作」分类的合成次数。
+   * 只有真正有累积实例被冲出去时才计数——连续的文字调用之间没有 GPU 工作，
+   * flushFrame 会提前返回，那些不构成新的段。
+   * 这张表决定下一步该优化什么：段数是被文字打断的，还是被 clip/blit/渐变打断的。
+   */
+  private readonly flushReasons: Record<string, number> = Object.create(null)
 
   constructor(gpu: Gpu, fallback: Canvas2DBackend, size: readonly [number, number], options: GpuBackendOptions = {}) {
     this.gpu = gpu
@@ -346,6 +353,11 @@ export class GpuBackend implements DrawBackend {
     return this.composites
   }
 
+  /** 按终结原因分类的段计数 */
+  get flushReasonCounts(): Readonly<Record<string, number>> {
+    return { ...this.flushReasons }
+  }
+
   get gpuPixels(): Target {
     return this.renderTarget
   }
@@ -410,7 +422,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number) {
-    this.flushFrame()
+    this.flushFrame('setTransform')
     this.transform = [a, b, c, d, e, f]
     this.fallback.setTransform(a, b, c, d, e, f)
   }
@@ -420,7 +432,7 @@ export class GpuBackend implements DrawBackend {
     this.lineCount = 0
     this.needClear = true
     this.fallback.clearRect(x, y, w, h)
-    this.flushFrame()
+    this.flushFrame('clearRect')
   }
 
   fillRect(x: number, y: number, w: number, h: number) {
@@ -451,7 +463,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   fillText(text: string, x: number, y: number) {
-    this.flushFrame()
+    this.flushFrame('fillText')
     this.fallback.fillText(text, x, y)
   }
 
@@ -460,7 +472,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   drawImage(image: CanvasImageSource, dx: number, dy: number, dw: number, dh: number) {
-    this.flushFrame()
+    this.flushFrame('drawImage')
     this.fallback.drawImage(image, dx, dy, dw, dh)
   }
 
@@ -511,7 +523,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   clip() {
-    this.flushFrame()
+    this.flushFrame('clip')
     this.pathGpuable = false
     this.fallback.clip()
   }
@@ -533,7 +545,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   fill() {
-    this.flushFrame()
+    this.flushFrame('fill')
     this.pathGpuable = false
     this.fallback.fill()
   }
@@ -569,14 +581,14 @@ export class GpuBackend implements DrawBackend {
   }
 
   createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): DrawGradient {
-    this.flushFrame()
+    this.flushFrame('createRadialGradient')
     return this.fallback.createRadialGradient(x0, y0, r0, x1, y1, r1)
   }
 
   resize(width: number, height: number) {
     const next: [number, number] = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))]
     if (this.viewport[0] === next[0] && this.viewport[1] === next[1]) return
-    this.flushFrame()
+    this.flushFrame('resize')
     this.viewport = next
     this.gpuTarget.resize(next)
     if (this.present) {
@@ -598,7 +610,7 @@ export class GpuBackend implements DrawBackend {
    * 呈现模式下每次 flush 都必须清屏：surface 的内容已经贴走了，不清的话下一段会把上一段
    * 连同新内容再贴一遍。纹理模式保持原有的 needClear 语义，因为那里没有贴出动作。
    */
-  flushFrame() {
+  flushFrame(reason = 'manual') {
     if (this.disposed) return
     if (!this.needClear && this.quadCount === 0 && this.lineCount === 0) return
     const presenting = this.present !== null
@@ -623,6 +635,7 @@ export class GpuBackend implements DrawBackend {
       })
     })
     this.flushes += 1
+    if (hadWork) this.flushReasons[reason] = (this.flushReasons[reason] ?? 0) + 1
     if (this.present && hadWork) this.composite()
     this.quadCount = 0
     this.lineCount = 0
@@ -683,7 +696,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   private pushQuad(x: number, y: number, w: number, h: number, color: Rgba) {
-    if (this.quadCount >= MAX_INSTANCES) this.flushFrame()
+    if (this.quadCount >= MAX_INSTANCES) this.flushFrame('quadOverflow')
     const offset = this.quadCount * FLOATS_PER_INSTANCE
     this.quads[offset] = x
     this.quads[offset + 1] = y
@@ -697,7 +710,7 @@ export class GpuBackend implements DrawBackend {
   }
 
   private pushLine(x0: number, y0: number, x1: number, y1: number, color: Rgba) {
-    if (this.lineCount >= MAX_INSTANCES) this.flushFrame()
+    if (this.lineCount >= MAX_INSTANCES) this.flushFrame('lineOverflow')
     const offset = this.lineCount * FLOATS_PER_INSTANCE
     this.lines[offset] = x0
     this.lines[offset + 1] = y0

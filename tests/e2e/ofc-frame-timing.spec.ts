@@ -24,6 +24,7 @@ type BenchResult = {
   gpuTimedFrames: number
   flushesPerFrame: number | null
   compositesPerFrame: number | null
+  flushReasonsPerFrame: Record<string, number> | null
   viewport: string
   barWidth: number
   frames: number
@@ -218,6 +219,20 @@ test.describe('OFC 帧时间：GPU vs Canvas2D', () => {
           '足迹数字仍走 Canvas2D 时，每次文字调用都会打断 GPU 段并触发一次整幅合成，' +
           '所以合成次数随文字数量增长——这是判断 CERE-354（glyph atlas）优先级的直接依据。',
       )
+    }
+    L.push('')
+    L.push('## 段是被谁打断的')
+    L.push('')
+    L.push('每帧的合成次数等于「GPU 工作段被终结的次数」。连续的文字调用之间没有累积的 GPU 实例，')
+    L.push('`flushFrame` 会提前返回，所以一整段文字只塌缩成一次终结——段数并不随文字条数增长。')
+    L.push('下表按终结原因拆开每帧平均段数，决定下一步该消除哪一类打断。')
+    L.push('')
+    const reasonKeys = [...new Set(rows.flatMap((r) => Object.keys(r.gpu.flushReasonsPerFrame ?? {})))].sort()
+    L.push(`| 场景 | ${reasonKeys.join(' | ')} |`)
+    L.push(`| --- | ${reasonKeys.map(() => '---:').join(' | ')} |`)
+    for (const r of rows) {
+      const m = r.gpu.flushReasonsPerFrame ?? {}
+      L.push(`| \`${r.id}\` | ${reasonKeys.map((k) => fmt(m[k] ?? 0, 1)).join(' | ')} |`)
     }
     L.push('')
     L.push('## 复现')
