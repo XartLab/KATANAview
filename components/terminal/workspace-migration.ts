@@ -133,6 +133,40 @@ const WORKSPACE_THEMES: Record<WorkspaceTemplateTheme, true> = {
 /**
  * 统一旧存档的联动组与模板元数据；保留所有未知筛选键，不从名称或面板组合推断模板身份。
  */
+/** 已退役的旧足迹图面板类型（lightweight-charts + lightweight-orderflow-charts 渲染器） */
+export const RETIRED_FOOTPRINT_PANEL_TYPE = 'footprint'
+/** 它的替代：packages/ofc 的订单流图引擎 */
+export const FOOTPRINT_REPLACEMENT_PANEL_TYPE = 'orderflowchart'
+
+/**
+ * 旧足迹图面板 → 订单流图。
+ *
+ * 背景：`d9580a8` 把默认工作区里的 footprint 换成了 orderflowchart，但 `DEFAULT_PANELS`
+ * 只在**没有存档**时生效（terminal.tsx 的水合 effect 优先读 `terminal-workspaces-v2`），
+ * 所以任何已经用过终端的浏览器都还留在旧渲染器上。真机实测那个面板：
+ * canvas 120 帧 / 6 秒 = 20Hz（kd-feed 只有 2Hz，10 倍冗余重绘）、
+ * 状态徽章与时间轴 bbox 相交、簇内数字互相压字（footprint.tsx 写死 fontSize 10，
+ * 无 LOD、无 measureText 宽度适配）、左缘数字被面板边切断。
+ *
+ * 迁移是**原地换类型**，不动 `id` / `containerId` / `group`，所以 layout 坐标与 tab 栈
+ * 逐字保留；只有 `config` 被清空 —— 两个面板的设置键空间不同（足迹图那套键在订单流图里
+ * 没有对应项），留着只会被下游 clamp 成默认值，不如显式清掉。
+ *
+ * 纯函数、幂等。调用方负责「只做一次」的标记（见 terminal.tsx 的 LS_FOOTPRINT_MIGRATED），
+ * 这样用户之后自己再手动加回足迹图面板时不会被反复改掉。
+ */
+export function migrateFootprintPanels<W extends { panels: PanelInstance[] }>(
+  workspace: W,
+): { workspace: W; converted: number } {
+  let converted = 0
+  const panels = workspace.panels.map((panel) => {
+    if (panel.type !== RETIRED_FOOTPRINT_PANEL_TYPE) return panel
+    converted += 1
+    return { ...panel, type: FOOTPRINT_REPLACEMENT_PANEL_TYPE as PanelType, config: {} }
+  })
+  return converted === 0 ? { workspace, converted } : { workspace: { ...workspace, panels }, converted }
+}
+
 export function normalizeStoredWorkspace<W extends StoredWorkspaceMetadata>(
   workspace: W,
   fallbackSymbol: string,

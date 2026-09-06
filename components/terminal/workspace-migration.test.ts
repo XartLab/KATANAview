@@ -3,8 +3,10 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Layout } from 'react-grid-layout/legacy'
+import type { PanelInstance } from './panel-registry'
 import {
   isLegacyV1Shape,
+  migrateFootprintPanels,
   migrateWorkspaceV1ToV2,
   migrateWorkspacesV1ToV2,
   normalizeStoredWorkspace,
@@ -246,5 +248,59 @@ describe('normalizeStoredWorkspace', () => {
 
     expect(normalized.theme).toBe('tv')
     expect(normalized.filters).toEqual(filters)
+  })
+})
+
+// 旧足迹图（lightweight-charts 渲染器）→ 订单流图（packages/ofc）。
+// 关键是「原地换类型」：id / containerId / group 必须逐字保留，否则 layout 的 `i` 键对不上，
+// 用户已保存的坐标与 tab 栈会全部错位。
+describe('migrateFootprintPanels', () => {
+  const panels: PanelInstance[] = [
+    { id: 'footprint-1', type: 'footprint', containerId: 'ct-footprint-1', group: 'B', config: { showPoc: false, barWidth: 22 } },
+    { id: 'orderbook-1', type: 'orderbook', containerId: 'ct-orderbook-1', group: 'A', config: {} },
+  ]
+
+  it('原地把 footprint 换成 orderflowchart，id / containerId / group 逐字不变', () => {
+    const { workspace, converted } = migrateFootprintPanels({ panels })
+
+    expect(converted).toBe(1)
+    expect(workspace.panels[0]).toEqual({
+      id: 'footprint-1',
+      type: 'orderflowchart',
+      containerId: 'ct-footprint-1',
+      group: 'B',
+      config: {},
+    })
+  })
+
+  it('不碰其它类型的面板，且原对象引用保持不变', () => {
+    const { workspace } = migrateFootprintPanels({ panels })
+
+    expect(workspace.panels[1]).toBe(panels[1])
+  })
+
+  it('没有 footprint 时原样返回同一个对象（converted = 0）', () => {
+    const input = { panels: [panels[1]] }
+    const { workspace, converted } = migrateFootprintPanels(input)
+
+    expect(converted).toBe(0)
+    expect(workspace).toBe(input)
+  })
+
+  it('幂等：对迁移结果再跑一次不会再改动任何东西', () => {
+    const once = migrateFootprintPanels({ panels })
+    const twice = migrateFootprintPanels(once.workspace)
+
+    expect(twice.converted).toBe(0)
+    expect(twice.workspace).toBe(once.workspace)
+  })
+
+  it('保留 workspace 上的其它字段（layout / name 等不受影响）', () => {
+    const layout: Layout = [{ i: 'ct-footprint-1', x: 3, y: 18, w: 6, h: 18 }]
+    const { workspace } = migrateFootprintPanels({ id: 'ws-1', name: '工作区 1', panels, layout })
+
+    expect(workspace.id).toBe('ws-1')
+    expect(workspace.name).toBe('工作区 1')
+    expect(workspace.layout).toBe(layout)
   })
 })
