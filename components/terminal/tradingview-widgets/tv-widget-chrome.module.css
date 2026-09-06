@@ -1,0 +1,57 @@
+.frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--md-sys-color-surface-container-low, transparent);
+}
+
+.widgetHost {
+  height: 100%;
+  width: 100%;
+}
+
+.copyright {
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 2px 4px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.copyright a {
+  color: var(--term-chart-text, inherit);
+  text-decoration: none;
+}
+
+.copyright a:hover {
+  text-decoration: underline;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--md-sys-color-surface, rgba(0, 0, 0, 0.4));
+  color: var(--term-chart-text, inherit);
+  text-align: center;
+  padding: 12px;
+}
+
+.retryBtn {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.retryBtn:hover {
+  background: var(--md-sys-color-surface-variant, rgba(255, 255, 255, 0.08));
+}

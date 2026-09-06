@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-09-06
+goal: Wire the already-declared TanStack Query and TanStack Form primitives into
+  the real factor/strategy registry management journey, fixing a silent
+  save-corruption defect, instead of leaving 14 of 15 declared @tanstack/*
+  packages as dead dependencies.

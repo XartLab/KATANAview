@@ -1,0 +1,37 @@
+﻿widget_name,category,formats_supported,doc_url,katanaview_panel_type,katanaview_panel_label,classification,rationale
+Advanced Chart,Charts,iframe,https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/,web,网页,already_integrated,web-embed.tsx 预设已含 s.tradingview.com/widgetembed 版 Advanced Chart iframe（硬编码 NASDAQ:AAPL，无符号联动）
+Advanced Chart,Charts,iframe,https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/,chart,K线图表,not_suitable,chart 面板已用 lightweight-charts 走 Rendering Doctrine Level 1 自建联动/主题体系，替换成受限 iframe 会倒退联动组能力，且拿不到自有 mock/回放数据源（widget 不接受自定义 feed）
+Advanced Chart,Charts,iframe,https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/,tvterminal,TV终端,not_suitable,该面板已用更强的付费 Trading Terminal（@katana/terminal），Advanced Chart 是同厂更弱的免费替代，无需降级
+Symbol Overview,Charts,iframe,https://www.tradingview.com/widget-docs/widgets/charts/symbol-overview/,fundmetrics,基本面,needs_adapter,作为品种概览补充卡片需要品种格式映射（AAPL→NASDAQ:AAPL 等）
+Mini Chart,Charts,web_component,https://www.tradingview.com/widget-docs/widgets/charts/mini-chart/,watchlist,自选股,needs_adapter,逐行内嵌 sparkline 需要品种格式映射 + 联动组回调（tv-link-open → onSelect）封装成 React 组件
+Mini Chart,Charts,web_component,https://www.tradingview.com/widget-docs/widgets/charts/mini-chart/,marketoverview,市场总览,needs_adapter,同上，作为总览卡片内的小图
+Seasonal Chart,Charts,web_component,https://www.tradingview.com/widget-docs/widgets/charts/seasonal-chart/,chart,K线图表,reference_only,季节性叠加图是新分析视角而非现有面板缺口，无强绑定诉求，先记录不落地
+Market Summary,Watchlists,web_component,https://www.tradingview.com/widget-docs/widgets/watchlists/market-summary/,marketoverview,市场总览,needs_adapter,与 marketoverview 概念高度重合（多资产类别 tab + 当日异动），需要品种映射与 tab 分组对齐
+Market Overview,Watchlists,web_component,https://www.tradingview.com/widget-docs/widgets/watchlists/market-overview/,marketoverview,市场总览,needs_adapter,与 Market Summary 功能高度重叠，二选一即可；命名与 marketoverview 面板一一对应
+Market Data,Watchlists,web_component,https://www.tradingview.com/widget-docs/widgets/watchlists/market-data/,watchlist,自选股,needs_adapter,作为自选股的备选展示层，需要符号映射；不能替代面板自身的联动组/下单入口
+Market Data,Watchlists,web_component,https://www.tradingview.com/widget-docs/widgets/watchlists/market-data/,marketscan,快涨快跌扫描,reference_only,TV 侧无法接入我们自己的扫描逻辑（无自定义 feed），只能展示 TV 自己的品种表，不能驱动我们的扫描规则
+World Market Summary,Watchlists,web_component,https://www.tradingview.com/widget-docs/widgets/watchlists/world-market-summary/,indexstrip,指数条带,needs_adapter,全球指数一览与 indexstrip 语义接近，需要品种映射
+Ticker Tape,Tickers,web_component,https://www.tradingview.com/widget-docs/widgets/tickers/ticker-tape/,indexstrip,指数条带,needs_adapter,概念与实现都最贴近——横向滚动多品种条带；仅需符号映射与容器高度处理即可挂上，是本目录里改造成本最低的强匹配之一
+Ticker Tag,Tickers,web_component,https://www.tradingview.com/widget-docs/widgets/tickers/ticker-tag/,watchlist,自选股,needs_adapter,逐行内联徽标是任务点名的首波候选之一；需要符号映射 + 逐行 React 封装，事件已确认可用（tv-link-open）
+Ticker Tag,Tickers,web_component,https://www.tradingview.com/widget-docs/widgets/tickers/ticker-tag/,pokieticker,事件驱动,needs_adapter,事件流里插入品种标签，悬浮看图，交互确认可行
+Ticker Tag,Tickers,web_component,https://www.tradingview.com/widget-docs/widgets/tickers/ticker-tag/,marketoverview,市场总览,needs_adapter,总览卡片行内标签，同上
+Single Ticker,Tickers,web_component,https://www.tradingview.com/widget-docs/widgets/tickers/single-ticker/,watchlist,自选股,reference_only,功能被 Ticker Tag 完全覆盖且信息更少，没有独立采用的理由
+Tickers,Tickers,web_component,https://www.tradingview.com/widget-docs/widgets/tickers/tickers/,watchlist,自选股,reference_only,与 Market Data / Ticker Tape 功能重叠，若已选 Ticker Tape 做 indexstrip，此项无追加价值
+Stock Heatmap,Heatmaps,iframe,https://www.tradingview.com/widget-docs/widgets/heatmaps/stock-heatmap/,heatmap,热力图,direct_embed,语义完全对应（市值/成交量/成交额市场热力图），不需要绑定我们自己的品种表，官方 embed 代码即可作为一个可选数据源直接放进面板或新增一个只读预设
+Stock Heatmap,Heatmaps,iframe,https://www.tradingview.com/widget-docs/widgets/heatmaps/stock-heatmap/,liquidity,流动性热力图,not_suitable,概念不同——liquidity 面板画的是订单簿深度，TradingView 官方目录没有这个品类，不可混淆
+Stock Heatmap,Heatmaps,iframe,https://www.tradingview.com/widget-docs/widgets/heatmaps/stock-heatmap/,liquidation,清算热力图,not_suitable,概念不同——清算热力图是衍生品强平数据，TradingView 官方目录没有对应品类
+Crypto Coins Heatmap,Heatmaps,iframe,https://www.tradingview.com/widget-docs/widgets/heatmaps/crypto-heatmap/,heatmap,热力图,direct_embed,加密品种视角的市场热力图，与 Stock Heatmap 同级并列
+Forex Table,Heatmaps,web_component,https://www.tradingview.com/widget-docs/widgets/heatmaps/forex-table/,fx,外汇监控,direct_embed,fx-monitor 面板本身就有「交叉汇率/央行」两个 tab，与该 widget 语义直接对应，不需要绑定我们自己的品种表即可展示
+ETF Heatmap,Heatmaps,iframe,https://www.tradingview.com/widget-docs/widgets/heatmaps/etf-heatmap/,heatmap,热力图,direct_embed,ETF 视角市场热力图，与 Stock/Crypto Heatmap 同级并列
+Screener,Screeners,iframe,https://www.tradingview.com/widget-docs/widgets/screeners/screener/,screener,筛选器,reference_only,现有 screener 面板走的是我们自己的涨跌/超买超卖标准和品种池；TV Screener 是 TV 自己的品种池和筛选条件，二者不能合并成一个面板，只能作为并列的独立只读参考（例如新增 web 面板预设），不建议替换现有 screener 逻辑
+Cryptocurrency Market,Screeners,iframe,https://www.tradingview.com/widget-docs/widgets/screeners/crypto-mkt-screener/,screener,筛选器,reference_only,与 Screener 同理，只能作为独立参考视图并列存在
+Symbol Info,Symbol Details,iframe,https://www.tradingview.com/widget-docs/widgets/symbol-details/symbol-info/,fundmetrics,基本面,needs_adapter,作为品种速览补充卡片，需要符号映射
+Technical Analysis,Symbol Details,web_component,https://www.tradingview.com/widget-docs/widgets/symbol-details/technical-analysis/,sentiment,市场情绪,needs_adapter,语义邻近但不等价——sentiment 面板做的是舆情/情绪指标，TA 仪表是技术指标共识评级；只能作为补充卡片，不建议替换
+Fundamental Data,Symbol Details,iframe,https://www.tradingview.com/widget-docs/widgets/symbol-details/fundamental-data/,financials,财务报表,needs_adapter,任务点名首波候选（公司/品种详情）；需要符号映射，且要确认 A 股覆盖率（未抓取 Available Markets 页面，见未知项）
+Fundamental Data,Symbol Details,iframe,https://www.tradingview.com/widget-docs/widgets/symbol-details/fundamental-data/,fundmetrics,基本面,needs_adapter,同上，作为基本面补充卡片
+Company Profile,Symbol Details,web_component,https://www.tradingview.com/widget-docs/widgets/symbol-details/company-profile/,shareholding,股东结构,not_suitable,语义不匹配——shareholding 面板做的是十大股东/机构/北向持股结构，Company Profile 是公司简介/行业分类，不应互相替代
+Company Profile,Symbol Details,web_component,https://www.tradingview.com/widget-docs/widgets/symbol-details/company-profile/,financials,财务报表,needs_adapter,作为公司背景介绍的补充卡片放进财务报表面板，任务点名首波候选之一
+Top Stories,News,iframe,https://www.tradingview.com/widget-docs/widgets/news/top-stories/,news,资讯,needs_adapter,任务点名首波候选；但现有 news 面板走的是独立新闻源（README 提及 alternative-data），TV Top Stories 是 TradingView 自己的新闻源，只能作为并列补充数据源而非替换
+Economic Calendar,Calendars,iframe,https://www.tradingview.com/widget-docs/widgets/calendars/economic-calendar/,events,财经日历,direct_embed,语义完全对应，且不需要绑定我们自己的品种（事件/国家/货币过滤即可），本目录里最干净的直接嵌入候选之一，任务点名首波
+Economic Map,Economics,web_component,https://www.tradingview.com/widget-docs/widgets/economics/economic-map/,events,财经日历,reference_only,无现成对应面板；作为宏观上下文可以和财经日历并列展示，但不建议塞进任何现有面板语义
+Economic Map,Economics,web_component,https://www.tradingview.com/widget-docs/widgets/economics/economic-map/,marketoverview,市场总览,reference_only,同上，作为总览页的宏观补充视图
