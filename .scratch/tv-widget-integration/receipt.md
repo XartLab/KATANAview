@@ -139,6 +139,24 @@ pnpm build
 7. `docs/research/tradingview-widgets/**` 完整目录评估由另一独立 Sonnet agent 负责——本片
    未等待其产出、也未改动该目录。
 
+## Multica 更新阻塞（记录事实，未编造）
+
+按任务要求应向 CERE-357（`01a06fea-b7d1-735c-902e-86ed50c7b9bc`）追加本回执评论并把状态设为
+`in_review`，但本次执行期间 Multica 自托管服务器（`http://100.80.110.105:3010`）不可达：
+
+```
+$ curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://100.80.110.105:3010
+000   # 连接超时，非鉴权/4xx/5xx
+$ ~/.multica/bin/multica issue get 01a06fea-b7d1-735c-902e-86ed50c7b9bc
+Could not reach the Multica server. Check your network connection.
+```
+
+`multica --version` 正常（0.4.39，二进制存在且可执行），说明是网络层不可达（本 worktree/会话
+未接入 NetBird mesh 或类似路由问题），不是凭据或 CLI 本身的问题——按 fleet-ops 边界，网络基建
+故障不在本片范围内自行修复。**本回执文件与 git 提交是本次交付的权威记录；一旦 Multica 网络恢复，
+需要把本文件内容追加为 CERE-357 的评论，并将状态设为 `in_review`（不得设为 `done`——那是负责人
+的判断）。**
+
 ## 命令记录
 
 ```
