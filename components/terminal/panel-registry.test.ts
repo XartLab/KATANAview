@@ -65,6 +65,11 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   SENT: 'sentiment',
   CAL: 'events',
   RRG: 'rotation',
+  // CERE-381：板块轮动改读 TSP RPS 轮动矩阵，补 RPS 别名（RRG 保留给肌肉记忆）；
+  // 新增涨停梯队面板（PanelType 'limitup'）带 LADDER/LIMITUP 两个别名。
+  RPS: 'rotation',
+  LADDER: 'limitup',
+  LIMITUP: 'limitup',
   OPTA: 'optanalytics',
   PORTA: 'portanalytics',
   CORR: 'correlation',
@@ -110,7 +115,7 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
   'correlation', 'stresstest', 'intel', 'fx', 'journal', 'web', 'vbtstats',
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
   'ticket', 'hotkeys', 'orderflowdebug', 'marketoverview', 'indexstrip', 'marketscan',
-  'tpo', 'liquidation',
+  'tpo', 'liquidation', 'limitup',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -120,12 +125,12 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'watchlist', 'news', 'journal', 'alerts', 'screener', 'heatmap', 'events',
   'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
-  'marketoverview', 'indexstrip', 'marketscan',
+  'marketoverview', 'indexstrip', 'marketscan', 'limitup',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 51 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(51)
+  it('has exactly 52 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(52)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
@@ -171,6 +176,8 @@ describe('panel-registry completeness', () => {
     'tpo',
     'depthprofile',
     'liquidation',
+    // CERE-381：涨停梯队的梯队方向与盘中刷新间隔是每实例可调项，走通用设置抽屉。
+    'limitup',
   ])
 
   it('every spec has a component, commands array, and empty settings except issue #19/#13/#14/#8 pilot panels', () => {
@@ -372,13 +379,36 @@ describe('panel-registry completeness', () => {
       executionGateway: createExecutionGateway(),
     } as unknown as PanelContext
 
-    for (const type of ['heatmap', 'rotation'] as const) {
+    // CERE-381：轮动矩阵改读 TSP RPS 轮动后，行列都是概念/行业名称而非交易品种，
+    // 不再消费 onSelect；涨停梯队的成员是真实交易品种，点击仍驱动主组切换。
+    for (const type of ['heatmap', 'limitup'] as const) {
       const element = renderPanel(
         { id: `${type}-selection`, type, containerId: 'container-1', group: null, config: {} },
         ctx,
         () => undefined,
       ) as ReactElement<{ onSelect?: (symbol: string) => void }>
       expect(element.props.onSelect, type).toBe(onSelect)
+    }
+  })
+
+  it('injects the main-group symbol into every A-share gated TSP panel', () => {
+    const ctx = {
+      quotes: [{ symbol: '000001.SZ' }],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: '600519.SS' },
+      onSelect: () => undefined,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    for (const type of ['concepts', 'rotation', 'limitup'] as const) {
+      const element = renderPanel(
+        { id: `${type}-gate`, type, containerId: 'container-1', group: null, config: {} },
+        ctx,
+        () => undefined,
+      ) as ReactElement<{ symbol?: string }>
+      expect(element.props.symbol, type).toBe('600519.SS')
     }
   })
 })

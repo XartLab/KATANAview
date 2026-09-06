@@ -689,3 +689,66 @@ export function isTspConceptResult(value: unknown): value is TspConceptResult {
     return { symbol, name, concepts: concepts as string[] }
   })
 }
+
+export type TspRotationResult = TspResult<TspRotationColumn>
+export type TspLimitUpResult = TspResult<TspLimitUpTier>
+
+/**
+ * 供板块轮动面板校验代理返回的 envelope：只接受已规范化的列（交易日 + 降序排名条目），
+ * 原始 `{dates, columns}` 矩阵不算合法信封记录。
+ */
+export function isTspRotationResult(value: unknown): value is TspRotationResult {
+  return isTspResult(value, (record) => {
+    if (!isRecord(record)) return null
+    const date = tradingDate(record.date)
+    if (date === null || !Array.isArray(record.ranking) || record.ranking.length > MAX_ROTATION_ENTRIES) return null
+    const ranking: Array<{ name: string; value: number }> = []
+    for (const candidate of record.ranking) {
+      if (!isRecord(candidate)) return null
+      const name = boundedString(candidate.name, 40)
+      const entry = finiteNumber(candidate.value)
+      if (name === null || entry === null) return null
+      ranking.push({ name, value: entry })
+    }
+    return { date, ranking }
+  })
+}
+
+/**
+ * 供涨停梯队面板校验代理返回的 envelope：成员代码必须是 A 股（沪、深、北）——服务端已按
+ * A 股映射，出现别的交易场所说明形状被破坏，按错误态处理而不是静默展示。
+ */
+export function isTspLimitUpResult(value: unknown): value is TspLimitUpResult {
+  return isTspResult(value, (record) => {
+    if (!isRecord(record)) return null
+    const boards = boundedInteger(record.boards, 1, 100)
+    const count = boundedInteger(record.count, 0, 100_000)
+    if (boards === null || count === null || !Array.isArray(record.stocks) || record.stocks.length > MAX_LADDER_MEMBERS) {
+      return null
+    }
+    const stocks: TspLimitUpStock[] = []
+    for (const candidate of record.stocks) {
+      if (!isRecord(candidate)) return null
+      const symbol = typeof candidate.symbol === 'string' ? candidate.symbol.trim().toUpperCase() : ''
+      const name = boundedString(candidate.name, 40)
+      const close = positiveNumber(candidate.close)
+      const changePct = finiteNumber(candidate.changePct)
+      const memberBoards = boundedInteger(candidate.boards, 1, 100)
+      if (!isAShareInstrumentCode(symbol) || name === null || close === null || changePct === null || memberBoards === null) {
+        return null
+      }
+      const status = boundedString(candidate.status, 40)
+      const consecutiveLimitUps = boundedInteger(candidate.consecutiveLimitUps, 0, 100)
+      stocks.push({
+        symbol,
+        name,
+        close,
+        changePct,
+        boards: memberBoards,
+        ...(status === null ? {} : { status }),
+        ...(consecutiveLimitUps === null ? {} : { consecutiveLimitUps }),
+      })
+    }
+    return { boards, count, stocks }
+  })
+}

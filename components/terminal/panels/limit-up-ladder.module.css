@@ -1,0 +1,278 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+  padding: 10px;
+}
+
+.statusBadge {
+  flex: 0 0 auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.status-ok {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
+.status-partial {
+  border-color: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-tertiary);
+}
+
+.status-error {
+  border-color: var(--md-sys-color-error);
+  color: var(--md-sys-color-error);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.field select {
+  max-width: 92px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 5px 3px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+}
+
+.refreshButton {
+  margin-left: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 5px 10px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.refreshButton:hover,
+.refreshButton:focus-visible {
+  background: var(--md-sys-color-secondary-container);
+  outline: 0;
+}
+
+.sourceLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.sourceLine span:last-child {
+  flex: 0 0 auto;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 5px;
+  padding: 6px 9px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 68%, transparent);
+}
+
+.summaryMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.summaryMetrics strong {
+  color: var(--md-sys-color-primary);
+  font-size: 13px;
+}
+
+.distribution {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.list {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tier {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 68%, transparent);
+}
+
+.tierHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.tierHeader h3 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.expandButton {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 3px 6px;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.expandButton:hover,
+.expandButton:focus-visible {
+  background: var(--md-sys-color-secondary-container);
+  outline: 0;
+}
+
+.members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+}
+
+.member {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  border: 0;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding: 7px 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.member:hover,
+.member:focus-visible {
+  background: var(--md-sys-color-secondary-container);
+  outline: 0;
+}
+
+.member .cell-symbol,
+.member .cell-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member .cell-symbol {
+  flex: 0 0 auto;
+  color: var(--md-sys-color-primary);
+  font-size: 11px;
+}
+
+.member .cell-name {
+  flex: 1 1 auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.member .value-up,
+.member .value-down {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.memberStatus {
+  flex: 0 0 auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 3px;
+  padding: 0 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 9px;
+}
+
+.memberOverflow {
+  flex: 1 0 100%;
+  padding: 4px 6px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}
+
+.state,
+.warning {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  text-align: center;
+}
+
+.state strong {
+  color: var(--md-sys-color-error);
+}
+
+.warning {
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 5px 8px;
+  border-left: 2px solid var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-tertiary);
+  text-align: left;
+  font-size: 11px;
+}
+
+.state button {
+  border: 1px solid var(--md-sys-color-primary);
+  border-radius: 4px;
+  padding: 5px 12px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font: inherit;
+  cursor: pointer;
+}

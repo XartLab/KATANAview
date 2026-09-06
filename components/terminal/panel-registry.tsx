@@ -38,6 +38,7 @@ import { SENTIMENT_SPEC } from './panels/sentiment'
 import { EVENT_CALENDAR_SPEC } from './panels/event-calendar'
 import { SECTOR_ROTATION_SPEC } from './panels/sector-rotation'
 import { CONCEPT_MEMBERSHIP_SPEC } from './panels/concept-membership'
+import { LIMIT_UP_LADDER_SPEC } from './panels/limit-up-ladder'
 import { POKIE_TICKER_SPEC } from './panels/pokie-ticker'
 import { OPTIONS_ANALYTICS_SPEC } from './panels/options-analytics'
 import { PORTFOLIO_ANALYTICS_SPEC } from './panels/portfolio-analytics'
@@ -95,6 +96,7 @@ export const PANEL_SPECS = [
   EVENT_CALENDAR_SPEC,
   SECTOR_ROTATION_SPEC,
   CONCEPT_MEMBERSHIP_SPEC,
+  LIMIT_UP_LADDER_SPEC,
   POKIE_TICKER_SPEC,
   OPTIONS_ANALYTICS_SPEC,
   PORTFOLIO_ANALYTICS_SPEC,
@@ -209,7 +211,13 @@ const CUSTOM_PROPS: Partial<
     onClose,
   }),
   heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
-  rotation: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  // 轮动矩阵与涨停梯队都按主组品种做 A 股门控：非 A 股交易品种显式「不适用」，不读 TSP。
+  rotation: (ctx, _panel, onClose) => ({ symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '', onClose }),
+  limitup: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
   marketoverview: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
   indexstrip: (ctx, _panel, onClose) => ({

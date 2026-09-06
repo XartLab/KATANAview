@@ -1,40 +1,169 @@
 .body {
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+  padding: 10px;
 }
 
-.legend {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px 10px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+.statusBadge {
+  flex: 0 0 auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  line-height: 1.2;
 }
 
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.status-ok {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
+.status-empty {
+  border-color: var(--md-sys-color-outline-variant);
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.legendItem i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.status-partial {
+  border-color: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-tertiary);
 }
 
-.chartArea {
-  flex: 0 0 55%;
-  min-height: 160px;
-  padding: 8px;
+.status-error {
+  border-color: var(--md-sys-color-error);
+  color: var(--md-sys-color-error);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+}
+
+.field select {
+  max-width: 92px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 5px 3px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+}
+
+.sourceLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.sourceLine span:last-child {
+  flex: 0 0 auto;
 }
 
 .scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+
+.scroll table {
+  font-size: 11px;
+}
+
+.scroll td,
+.scroll th {
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+
+.rankCell {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  text-align: right;
+}
+
+.emptyCell {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.6;
+}
+
+.cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.cellName {
+  color: var(--md-sys-color-on-surface);
+}
+
+.cellValue {
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+}
+
+.relay {
+  color: var(--term-up);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.overflow {
+  flex: 0 0 auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}
+
+.state,
+.warning {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  text-align: center;
+}
+
+.state strong {
+  color: var(--md-sys-color-error);
+}
+
+.warning {
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 5px 8px;
+  border-left: 2px solid var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-tertiary);
+  text-align: left;
+  font-size: 11px;
+}
+
+.state button {
+  border: 1px solid var(--md-sys-color-primary);
+  border-radius: 4px;
+  padding: 5px 12px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font: inherit;
+  cursor: pointer;
 }

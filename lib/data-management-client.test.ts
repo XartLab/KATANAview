@@ -136,4 +136,20 @@ describe('DataManagementHttpClient', () => {
     expect(result).toMatchObject({ status: 'error', records: [], fetchedAt: null, error: 'TSP 数据请求失败' })
     expect(JSON.stringify(result)).not.toContain('10.1.2.3')
   })
+
+  // 浏览器的 window.fetch 会检查接收者：客户端直接持有裸 `fetch` 并以 `this.fetcher(...)`
+  // 调用时会抛 "Illegal invocation"，面板据此错判成上游故障。这里用同样的接收者检查复现。
+  it('默认 fetcher 用全局接收者调用平台 fetch，且构造后替换全局 fetch 仍生效', async () => {
+    const client = new DataManagementHttpClient()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(function (this: unknown, _input: URL | RequestInfo, _init?: RequestInit) {
+        if (this instanceof DataManagementHttpClient) throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation")
+        return Promise.resolve(jsonResponse({ version: '0.2.1' }))
+      }),
+    )
+
+    await expect(client.getVersion()).resolves.toBe('0.2.1')
+    vi.unstubAllGlobals()
+  })
 })
