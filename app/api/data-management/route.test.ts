@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetTspReadCache } from '@/lib/data-management-service'
 import { GET, POST } from './route'
 
 const testEnv = (globalThis as typeof globalThis & {
@@ -22,6 +23,7 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   })
 }
+const conceptsUrl = 'http://localhost/api/data-management?view=tsp-concepts'
 type FetchMock = (input: URL | RequestInfo, init?: RequestInit) => Promise<Response>
 let fetchMock = vi.fn<FetchMock>()
 
@@ -31,6 +33,7 @@ describe('/api/data-management', () => {
     delete testEnv.KATANA_DATA_API_ALLOW_REMOTE
     fetchMock = vi.fn<FetchMock>()
     vi.stubGlobal('fetch', fetchMock)
+    resetTspReadCache()
   })
 
   afterEach(() => {
@@ -560,5 +563,252 @@ describe('/api/data-management', () => {
     expect(rejected.status).toBe(429)
     expect(rejected.headers.get('retry-after')).toBe('60')
     expect(fetchMock).toHaveBeenCalledTimes(30)
+  })
+
+  it('把概念读代理成成功信封并归一化沪市后缀', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ id: 'ext_gn_ths', rows: [{ symbol: '600519.SH', name: '贵州茅台', 所属概念: '白酒;白酒' }] }),
+    )
+
+    const response = await GET(new Request(conceptsUrl))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const requested = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(requested.origin).toBe('http://127.0.0.1:3018')
+    expect(requested.pathname).toBe('/api/ext-data/ext_gn_ths/rows')
+    expect(body).toMatchObject({
+      status: 'ok',
+      dropped: 0,
+      records: [{ symbol: '600519.SS', name: '贵州茅台', concepts: ['白酒'] }],
+    })
+    expect(typeof body.fetchedAt).toBe('number')
+    expect(body.error).toBeUndefined()
+    expect(body.warning).toBeUndefined()
+  })
+
+  it('把空上游响应当成 empty 而不是错误', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ rows: [] }))
+
+    const response = await GET(new Request(conceptsUrl))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body).toMatchObject({ status: 'empty', records: [], dropped: 0 })
+    expect(typeof body.fetchedAt).toBe('number')
+    expect(body.error).toBeUndefined()
+  })
+
+  it('丢弃非法记录后返回 partial 信封与丢弃计数', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse([
+        { symbol: '600519.SH', name: '贵州茅台', concepts: ['白酒'] },
+        { symbol: 'not-a-code', name: '异常标的', concepts: ['白酒'] },
+        { symbol: '000001.SZ', name: '', concepts: ['银行'] },
+        42,
+      ]),
+    )
+
+    const response = await GET(new Request(conceptsUrl))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body).toMatchObject({
+      status: 'partial',
+      dropped: 3,
+      warning: '已丢弃 3 条非法概念成分记录',
+      records: [{ symbol: '600519.SS', name: '贵州茅台', concepts: ['白酒'] }],
+    })
+  })
+
+  it('上游非 2xx 时返回 502 脱敏信封而不泄露上游响应体', async () => {
+    fetchMock.mockResolvedValue(new Response('database_password=upstream-secret', { status: 500 }))
+
+    const response = await GET(new Request(conceptsUrl))
+    const body = await response.json()
+
+    expect(response.status).toBe(502)
+    expect(body).toMatchObject({
+      status: 'error',
+      error: 'TSP 接口返回 HTTP 500',
+      records: [],
+      fetchedAt: null,
+      dropped: 0,
+    })
+    for (const secret of ['database_password', 'upstream-secret']) {
+      expect(JSON.stringify(body)).not.toContain(secret)
+    }
+  })
+
+  it('上游传输异常不泄露 socket 与内部地址细节', async () => {
+    fetchMock.mockRejectedValue(new Error('connect ECONNREFUSED 10.1.2.3:3018 /internal/path'))
+
+    const response = await GET(new Request(conceptsUrl))
+    const body = await response.json()
+
+    expect(response.status).toBe(502)
+    expect(body).toMatchObject({ status: 'error', error: 'TSP 接口请求失败', records: [], fetchedAt: null })
+    for (const detail of ['ECONNREFUSED', '10.1.2.3', '/internal/path']) {
+      expect(JSON.stringify(body)).not.toContain(detail)
+    }
+  })
+
+  it('上游超时映射成专属的超时文案', async () => {
+    fetchMock.mockRejectedValue(Object.assign(new Error('upstream 127.0.0.1:3018 aborted'), { name: 'TimeoutError' }))
+
+    const response = await GET(new Request(conceptsUrl))
+    const body = await response.json()
+
+    expect(response.status).toBe(502)
+    expect(body).toMatchObject({ status: 'error', error: 'TSP 接口请求超时', records: [], fetchedAt: null })
+  })
+
+  it('错误态不进入读缓存', async () => {
+    fetchMock.mockResolvedValue(new Response('boom', { status: 503 }))
+
+    const first = await GET(new Request(conceptsUrl))
+    const second = await GET(new Request(conceptsUrl))
+
+    expect(first.status).toBe(502)
+    expect(second.status).toBe(502)
+    expect(await second.json()).toMatchObject({ status: 'error', error: 'TSP 接口返回 HTTP 503' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('TTL 内复用成功的读结果', async () => {
+    fetchMock.mockResolvedValue(jsonResponse([{ symbol: '600519.SH', name: '贵州茅台', concepts: ['白酒'] }]))
+
+    const first = await (await GET(new Request(conceptsUrl))).json()
+    const second = await (await GET(new Request(conceptsUrl))).json()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(second.fetchedAt).toBe(first.fetchedAt)
+    expect(second).toEqual(first)
+  })
+
+  it('拒绝非 A 股交易品种并把沪市代码转成 TSP 后缀', async () => {
+    const rejected = await GET(new Request('http://localhost/api/data-management?view=tsp-daily&symbol=00700.HK'))
+
+    expect(rejected.status).toBe(400)
+    expect(await rejected.json()).toEqual({ error: 'A 股交易品种代码无效' })
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fetchMock.mockResolvedValue(
+      jsonResponse({ rows: [{ date: '2024-08-23', open: 1_700, high: 1_720, low: 1_690, close: 1_710, volume: 4_200 }] }),
+    )
+    const accepted = await GET(new Request('http://localhost/api/data-management?view=tsp-daily&symbol=600519.SS'))
+
+    expect(accepted.status).toBe(200)
+    expect(await accepted.json()).toMatchObject({ status: 'ok', records: [{ date: '2024-08-23', close: 1_710 }] })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const requested = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(requested.pathname).toBe('/api/kline/daily')
+    expect(requested.searchParams.get('symbol')).toBe('600519.SH')
+    expect(requested.searchParams.get('days')).toBe('120')
+  })
+
+  it('拒绝越界的只读参数且不访问上游', async () => {
+    const zeroDays = await GET(new Request('http://localhost/api/data-management?view=tsp-daily&symbol=600519.SS&days=0'))
+    expect(zeroDays.status).toBe(400)
+    expect(await zeroDays.json()).toEqual({ error: '日线天数范围无效' })
+
+    const badKind = await GET(new Request('http://localhost/api/data-management?view=tsp-rotation&kind=hk'))
+    expect(badKind.status).toBe(400)
+    expect(await badKind.json()).toEqual({ error: '轮动维度无效' })
+
+    const badDate = await GET(new Request('http://localhost/api/data-management?view=tsp-limit-up&asOf=2024-1-1'))
+    expect(badDate.status).toBe(400)
+    expect(await badDate.json()).toEqual({ error: '交易日期无效' })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('自定义选股条件走只读 POST，条件在请求体里转发给上游', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ rows: [] }))
+    const readRequest = (body: unknown) =>
+      new Request('http://localhost/api/data-management?view=tsp-screener-custom', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+    const response = await POST(readRequest({ conditions: ['close > ma20', 'vol_ratio_5d > 2'], limit: 50 }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ status: 'empty', records: [] })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [input, init] = fetchMock.mock.calls[0]!
+    expect(new URL(String(input)).pathname).toBe('/api/screener/run')
+    expect(init).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({
+      conditions: ['close > ma20', 'vol_ratio_5d > 2'],
+      limit: 50,
+    })
+
+    const missing = await POST(readRequest({ conditions: [] }))
+    expect(missing.status).toBe(400)
+    expect(await missing.json()).toEqual({ error: '自定义选股条件无效' })
+
+    const crossSite = await POST(
+      new Request('http://localhost/api/data-management?view=tsp-screener-custom', {
+        method: 'POST',
+        headers: { Origin: 'http://evil.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conditions: ['close > ma20'] }),
+      }),
+    )
+    expect(crossSite.status).toBe(403)
+
+    const unknownPostView = await POST(
+      new Request('http://localhost/api/data-management?view=tsp-unknown', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      }),
+    )
+    expect(unknownPostView.status).toBe(400)
+    expect(await unknownPostView.json()).toEqual({ error: '不支持的数据视图' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('未知视图仍然被拒绝', async () => {
+    const response = await GET(new Request('http://localhost/api/data-management?view=tsp-unknown'))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: '不支持的数据视图' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('只读视图不消耗变更限流预算', async () => {
+    vi.useFakeTimers({ now: Date.now() + 900_000 })
+    fetchMock.mockImplementation(async () => jsonResponse({ rows: [] }))
+
+    const reads: Response[] = []
+    for (let index = 0; index < 20; index += 1) {
+      reads.push(
+        await GET(new Request(`http://localhost/api/data-management?view=tsp-daily&symbol=600519.SS&days=${index + 10}`)),
+      )
+      reads.push(
+        await POST(
+          new Request('http://localhost/api/data-management?view=tsp-screener-custom', {
+            method: 'POST',
+            headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conditions: [`close > ma${index + 5}`] }),
+          }),
+        ),
+      )
+    }
+    const mutation = await POST(
+      new Request('http://localhost/api/data-management', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'sync' }),
+      }),
+    )
+
+    expect(reads).toHaveLength(40)
+    expect(reads.map((response) => response.status)).toEqual(Array.from({ length: 40 }, () => 200))
+    expect(mutation.status).toBe(200)
   })
 })

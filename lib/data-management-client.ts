@@ -16,7 +16,30 @@ import type {
   PipelineJob,
   PipelineJobs,
   QuoteInterval,
+  TspDailyQuery,
+  TspFinancialQuery,
+  TspLimitUpQuery,
+  TspMinuteQuery,
+  TspRotationQuery,
+  TspScreenerCustomQuery,
+  TspScreenerPresetQuery,
+  TspStrategyListQuery,
 } from './data-management'
+import { isTspEnvelope, makeTspErrorResult, type TspResult } from './tsp-envelope'
+import {
+  TSP_READS,
+  type TspConceptRecord,
+  type TspDailyBar,
+  type TspLimitUpTier,
+  type TspMarketSnapshotRow,
+  type TspMonitorOption,
+  type TspMonitorRule,
+  type TspRotationColumn,
+  type TspScalarRow,
+  type TspScreenerCacheEntry,
+  type TspScreenerHit,
+  type TspScreenerStrategy,
+} from './tsp-market-flow'
 
 export type {
   DataAction,
@@ -41,6 +64,14 @@ export type {
   PipelineJobs,
   QuoteInterval,
   RegisteredEndpoint,
+  TspDailyQuery,
+  TspFinancialQuery,
+  TspLimitUpQuery,
+  TspMinuteQuery,
+  TspRotationQuery,
+  TspScreenerCustomQuery,
+  TspScreenerPresetQuery,
+  TspStrategyListQuery,
 } from './data-management'
 
 export type DataManagementHttpClientOptions = {
@@ -55,6 +86,17 @@ export class DataManagementHttpError extends Error {
   ) {
     super(message)
   }
+}
+
+/** 只把给定的参数写进查询串；缺省参数整体缺席，交由服务端唯一边界应用默认值。 */
+function tspQuery(params: Record<string, string | number | string[] | undefined>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue
+    if (Array.isArray(value)) for (const item of value) search.append(key, item)
+    else search.set(key, String(value))
+  }
+  return `?${search.toString()}`
 }
 
 export class DataManagementHttpClient implements DataManagementClient {
@@ -145,6 +187,101 @@ export class DataManagementHttpClient implements DataManagementClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(action),
     })
+  }
+
+  /**
+   * TSP 读走同一个代理，但保持四态信封：代理的错误信封（HTTP 502）与参数/传输失败都
+   * 转成错误态返回，而不是抛出，面板据此渲染显式降级而非回落 fixture。
+   */
+  private async requestTsp<T>(query: string, source: string, body?: unknown): Promise<TspResult<T>> {
+    let payload: unknown
+    try {
+      const response = await this.fetcher(`${this.basePath}${query}`, {
+        cache: 'no-store',
+        ...(body === undefined
+          ? { headers: { Accept: 'application/json' } }
+          : {
+              method: 'POST',
+              headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }),
+      })
+      payload = await response.json().catch(() => null)
+    } catch {
+      return makeTspErrorResult<T>(source, 'TSP 数据请求失败')
+    }
+    if (isTspEnvelope(payload)) return payload as TspResult<T>
+    const message =
+      typeof payload === 'object' && payload !== null && 'error' in payload && typeof payload.error === 'string'
+        ? payload.error
+        : 'TSP 数据请求失败'
+    return makeTspErrorResult<T>(source, message)
+  }
+
+  getConcepts(): Promise<TspResult<TspConceptRecord>> {
+    return this.requestTsp('?view=tsp-concepts', TSP_READS.concepts.source)
+  }
+
+  getDailyBars({ symbol, days, startDate, endDate }: TspDailyQuery): Promise<TspResult<TspDailyBar>> {
+    const query = tspQuery({ view: 'tsp-daily', symbol, days, startDate, endDate })
+    return this.requestTsp(query, TSP_READS.daily.source)
+  }
+
+  getMinuteBars({ symbol, date }: TspMinuteQuery): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-minute', symbol, date }), TSP_READS.minute.source)
+  }
+
+  getFinancials({ symbol, table }: TspFinancialQuery): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-financials', symbol, table }), TSP_READS.financials.source)
+  }
+
+  listScreenerStrategies({ assetType, timeframe }: TspStrategyListQuery = {}): Promise<TspResult<TspScreenerStrategy>> {
+    const query = tspQuery({ view: 'tsp-screener-strategies', assetType, timeframe })
+    return this.requestTsp(query, TSP_READS.screenerStrategies.source)
+  }
+
+  runScreenerStrategy({ strategy, asOf, assetType }: TspScreenerPresetQuery): Promise<TspResult<TspScreenerHit>> {
+    const query = tspQuery({ view: 'tsp-screener-preset', strategy, asOf, assetType })
+    return this.requestTsp(query, TSP_READS.screenerPresetRun.source)
+  }
+
+  /** 自定义条件可能很长，走只读 POST，条件放请求体而不是 URL。 */
+  runScreenerConditions({ conditions, orderBy, limit, asOf }: TspScreenerCustomQuery): Promise<TspResult<TspScreenerHit>> {
+    return this.requestTsp('?view=tsp-screener-custom', TSP_READS.screenerCustomRun.source, {
+      conditions,
+      ...(orderBy === undefined ? {} : { orderBy }),
+      ...(limit === undefined ? {} : { limit }),
+      ...(asOf === undefined ? {} : { asOf }),
+    })
+  }
+
+  getScreenerCacheSummary(): Promise<TspResult<TspScreenerCacheEntry>> {
+    return this.requestTsp('?view=tsp-screener-cache', TSP_READS.screenerCacheSummary.source)
+  }
+
+  getCachedScreenerResult(strategy: string): Promise<TspResult<TspScreenerHit>> {
+    const query = tspQuery({ view: 'tsp-screener-cached-result', strategy })
+    return this.requestTsp(query, TSP_READS.screenerCachedResult.source)
+  }
+
+  getMarketSnapshot(): Promise<TspResult<TspMarketSnapshotRow>> {
+    return this.requestTsp('?view=tsp-market-snapshot', TSP_READS.marketSnapshot.source)
+  }
+
+  getRotationMatrix({ kind, days, level }: TspRotationQuery = {}): Promise<TspResult<TspRotationColumn>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-rotation', kind, days, level }), TSP_READS.rotationMatrix.source)
+  }
+
+  getLimitUpLadder({ asOf, direction }: TspLimitUpQuery = {}): Promise<TspResult<TspLimitUpTier>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-limit-up', asOf, direction }), TSP_READS.limitUpLadder.source)
+  }
+
+  getMonitorRules(): Promise<TspResult<TspMonitorRule>> {
+    return this.requestTsp('?view=tsp-monitor-rules', TSP_READS.monitorRules.source)
+  }
+
+  getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>> {
+    return this.requestTsp('?view=tsp-monitor-options', TSP_READS.monitorRuleOptions.source)
   }
 }
 

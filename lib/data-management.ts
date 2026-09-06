@@ -1,3 +1,21 @@
+import type { TspResult } from './tsp-envelope'
+import type {
+  TspConceptRecord,
+  TspDailyBar,
+  TspFinancialTable,
+  TspLadderDirection,
+  TspLimitUpTier,
+  TspMarketSnapshotRow,
+  TspMonitorOption,
+  TspMonitorRule,
+  TspRotationColumn,
+  TspScalarRow,
+  TspScreenerCacheEntry,
+  TspScreenerHit,
+  TspScreenerStrategy,
+  TspSectorKind,
+} from './tsp-market-flow'
+
 export type JsonRecord = Record<string, unknown>
 export type ExtensionMode = 'snapshot' | 'timeseries'
 export type ExtensionFieldType = 'string' | 'int' | 'float' | 'bool' | 'date'
@@ -237,6 +255,15 @@ export type EndpointRegistry = {
   endpoints: RegisteredEndpoint[]
 }
 
+export type TspDailyQuery = { symbol: string; days?: number; startDate?: string; endDate?: string }
+export type TspMinuteQuery = { symbol: string; date?: string }
+export type TspFinancialQuery = { symbol: string; table?: TspFinancialTable }
+export type TspStrategyListQuery = { assetType?: string; timeframe?: string }
+export type TspScreenerPresetQuery = { strategy: string; asOf?: string; assetType?: string }
+export type TspScreenerCustomQuery = { conditions: string[]; orderBy?: string; limit?: number; asOf?: string }
+export type TspRotationQuery = { kind?: TspSectorKind; days?: number; level?: number }
+export type TspLimitUpQuery = { asOf?: string; direction?: TspLadderDirection }
+
 export interface DataManagementClient {
   getOverview(): Promise<DataOverview>
   getDataStatus(): Promise<DataStatus>
@@ -253,6 +280,25 @@ export interface DataManagementClient {
   listExtensions(): Promise<DataExtensions>
   getVersion(): Promise<string>
   execute(action: DataAction): Promise<JsonRecord>
+
+  /**
+   * A 股研究读：统一四态信封，只在 A 股交易品种范围内生效，上游失败返回错误态而不是抛出，
+   * 面板据此进入显式降级分支，禁止回落 fixture。
+   */
+  getConcepts(): Promise<TspResult<TspConceptRecord>>
+  getDailyBars(query: TspDailyQuery): Promise<TspResult<TspDailyBar>>
+  getMinuteBars(query: TspMinuteQuery): Promise<TspResult<TspScalarRow>>
+  getFinancials(query: TspFinancialQuery): Promise<TspResult<TspScalarRow>>
+  listScreenerStrategies(query?: TspStrategyListQuery): Promise<TspResult<TspScreenerStrategy>>
+  runScreenerStrategy(query: TspScreenerPresetQuery): Promise<TspResult<TspScreenerHit>>
+  runScreenerConditions(query: TspScreenerCustomQuery): Promise<TspResult<TspScreenerHit>>
+  getScreenerCacheSummary(): Promise<TspResult<TspScreenerCacheEntry>>
+  getCachedScreenerResult(strategy: string): Promise<TspResult<TspScreenerHit>>
+  getMarketSnapshot(): Promise<TspResult<TspMarketSnapshotRow>>
+  getRotationMatrix(query?: TspRotationQuery): Promise<TspResult<TspRotationColumn>>
+  getLimitUpLadder(query?: TspLimitUpQuery): Promise<TspResult<TspLimitUpTier>>
+  getMonitorRules(): Promise<TspResult<TspMonitorRule>>
+  getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>>
 }
 export type DataOverview = {
   dataStatus: DataStatus | null

@@ -24,12 +24,48 @@ import {
   type QuoteInterval,
   type PipelineJobs,
   type RegisteredEndpoint,
+  type TspDailyQuery,
+  type TspFinancialQuery,
+  type TspLimitUpQuery,
+  type TspMinuteQuery,
+  type TspRotationQuery,
+  type TspScreenerCustomQuery,
+  type TspScreenerPresetQuery,
+  type TspStrategyListQuery,
 } from './data-management'
+import { makeTspErrorResult, makeTspResult, type TspResult } from './tsp-envelope'
+import {
+  parseTspConceptRecords,
+  pickTspCollection,
+  toTspSymbol,
+  TSP_CONCEPT_DATASET_ID,
+  TSP_CONCEPT_FIELD,
+  TSP_FINANCIAL_TABLES,
+  TSP_LADDER_DIRECTIONS,
+  TSP_READS,
+  TSP_SECTOR_KINDS,
+  type TspConceptRecord,
+  type TspDailyBar,
+  type TspLimitUpTier,
+  type TspMarketSnapshotRow,
+  type TspMonitorOption,
+  type TspMonitorRule,
+  type TspReadSpec,
+  type TspRotationColumn,
+  type TspScalarRow,
+  type TspScreenerCacheEntry,
+  type TspScreenerHit,
+  type TspScreenerStrategy,
+} from './tsp-market-flow'
 
 const DEFAULT_UPSTREAM_URL = 'http://127.0.0.1:3018'
 const UPSTREAM_TIMEOUT_MS = 8_000
 const MAX_RESPONSE_BYTES = 256 * 1024
 const MAX_COLLECTION_ITEMS = 100
+const MAX_TSP_CACHE_ENTRIES = 128
+const MAX_SCREENER_CONDITION_LENGTH = 512
+const SCREENER_CONDITION_RE = new RegExp(`^[^\\u0000-\\u001f]{1,${MAX_SCREENER_CONDITION_LENGTH}}$`)
+const TRADING_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function readRuntimeEnvironmentVariable(name: string): string | undefined {
   const processLike: unknown = Reflect.get(globalThis, 'process')
@@ -208,9 +244,13 @@ export type DataManagementServiceOptions = {
   fetcher?: typeof fetch
   timeoutMs?: number
   maxResponseBytes?: number
+  /** 注入时钟：TSP 读缓存的判定基准，契约测试据此摆脱挂钟。 */
+  now?: () => number
 }
 
 export type DataManagementErrorCode = 'configuration' | 'upstream' | 'unavailable' | 'action'
+/** 上游失败原因，仅用于把错误分类成脱敏的用户可见文案，不回传上游细节。 */
+export type DataManagementFailureReason = 'timeout' | 'transport' | 'protocol' | 'status'
 
 export class DataManagementServiceError extends Error {
   constructor(
@@ -219,9 +259,22 @@ export class DataManagementServiceError extends Error {
     message: string,
     readonly path?: string,
     readonly upstreamStatus?: number,
+    readonly reason?: DataManagementFailureReason,
   ) {
     super(message)
   }
+}
+
+type TspCacheEntry = { result: TspResult<never>; expiresAt: number }
+
+/**
+ * 只读缓存跨请求存活（Next 每个请求新建 service 实例），错误态永不入缓存，
+ * 条目数有上限，避免任意交易品种参数把内存撑爆。
+ */
+const tspReadCache = new Map<string, TspCacheEntry>()
+
+export function resetTspReadCache(): void {
+  tspReadCache.clear()
 }
 
 function isObject(value: unknown): value is JsonRecord {
@@ -477,6 +530,7 @@ export class DataManagementService implements DataManagementClient {
   private readonly fetcher: typeof fetch
   private readonly timeoutMs: number
   private readonly maxResponseBytes: number
+  private readonly now: () => number
 
   constructor(options: DataManagementServiceOptions = {}) {
     const configured = options.baseUrl?.trim() || readRuntimeEnvironmentVariable('KATANA_DATA_API_URL')?.trim() || DEFAULT_UPSTREAM_URL
@@ -518,8 +572,12 @@ export class DataManagementService implements DataManagementClient {
     this.fetcher = options.fetcher ?? fetch
     this.timeoutMs = options.timeoutMs ?? UPSTREAM_TIMEOUT_MS
     this.maxResponseBytes = options.maxResponseBytes ?? MAX_RESPONSE_BYTES
+    this.now = options.now ?? Date.now
   }
-  private async request(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: JsonRecord } = {}): Promise<unknown> {
+  private async request(
+    path: string,
+    init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: JsonRecord; maxResponseBytes?: number } = {},
+  ): Promise<unknown> {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (init.body !== undefined) headers['Content-Type'] = 'application/json'
     if (this.authorization !== undefined) headers.Authorization = this.authorization
@@ -534,20 +592,28 @@ export class DataManagementService implements DataManagementClient {
         redirect: 'manual',
         signal: AbortSignal.timeout(this.timeoutMs),
       })
-    } catch {
-      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path)
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      throw new DataManagementServiceError(
+        'upstream',
+        502,
+        '数据服务请求失败',
+        path,
+        undefined,
+        timedOut ? 'timeout' : 'transport',
+      )
     }
     if (!response.ok) {
-      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path, response.status)
+      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path, response.status, 'status')
     }
     if (response.status === 204) return null
 
-    const body = await readBoundedText(response, this.maxResponseBytes)
+    const body = await readBoundedText(response, init.maxResponseBytes ?? this.maxResponseBytes)
     if (!body) return null
     try {
       return JSON.parse(body) as unknown
     } catch {
-      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path)
+      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path, undefined, 'protocol')
     }
   }
 
@@ -744,6 +810,187 @@ export class DataManagementService implements DataManagementClient {
     const upstream = toUpstreamAction(restrictedAction)
     const result = await this.request(upstream.path, { method: upstream.method, body: upstream.body })
     return sanitizePublicObject(result) ?? { ok: true }
+  }
+
+  /**
+   * 所有 TSP 读的唯一通道：复用上游地址解析、远端 HTTPS + bearer 策略、超时、体积上限与
+   * 错误分类，附加每类读的有限缓存。上游异常返回错误信封而不抛出，四态由调用方渲染。
+   */
+  private async readTsp<T>(spec: TspReadSpec<T>, query = '', body?: JsonRecord): Promise<TspResult<T>> {
+    const path = `${spec.path}${query}`
+    const cacheKey = `${this.baseUrl.origin}${path}${body === undefined ? '' : ` ${JSON.stringify(body)}`}`
+    const now = this.now()
+    const cached = tspReadCache.get(cacheKey)
+    if (cached !== undefined && cached.expiresAt > now) return cached.result as TspResult<T>
+
+    let payload: unknown
+    try {
+      payload = await this.request(path, {
+        method: body === undefined ? 'GET' : 'POST',
+        body,
+        maxResponseBytes: spec.maxResponseBytes,
+      })
+    } catch (error) {
+      if (error instanceof DataManagementServiceError && error.reason === 'timeout') {
+        return makeTspErrorResult(spec.source, 'TSP 接口请求超时')
+      }
+      if (error instanceof DataManagementServiceError && error.upstreamStatus !== undefined) {
+        return makeTspErrorResult(spec.source, `TSP 接口返回 HTTP ${error.upstreamStatus}`)
+      }
+      return makeTspErrorResult(spec.source, 'TSP 接口请求失败')
+    }
+
+    const parsed = spec.parse(payload)
+    if (parsed === null) return makeTspErrorResult(spec.source, 'TSP 接口返回格式无效')
+
+    const result = makeTspResult(parsed, spec.source, spec.recordLabel, now)
+    if (tspReadCache.size >= MAX_TSP_CACHE_ENTRIES) {
+      const oldest = tspReadCache.keys().next()
+      if (!oldest.done) tspReadCache.delete(oldest.value)
+    }
+    tspReadCache.set(cacheKey, { result: result as TspResult<never>, expiresAt: now + spec.ttlMs })
+    return result
+  }
+
+  /** A 股门控在服务端同样生效：非沪深北交易品种连上游都不访问。 */
+  private tspSymbol(value: string): string {
+    const symbol = toTspSymbol(value)
+    if (symbol === null) throw new DataManagementServiceError('action', 400, 'A 股交易品种代码无效')
+    return symbol
+  }
+
+  private boundedRange(value: number | undefined, fallback: number, min: number, max: number, field: string): number {
+    if (value === undefined) return fallback
+    if (!Number.isInteger(value) || value < min || value > max) {
+      throw new DataManagementServiceError('action', 400, `${field}范围无效`)
+    }
+    return value
+  }
+
+  private tradingDate(value: string | undefined, field: string): string | undefined {
+    if (value === undefined) return undefined
+    if (!TRADING_DATE_RE.test(value)) throw new DataManagementServiceError('action', 400, `${field}无效`)
+    return value
+  }
+
+  private oneOf<T extends string>(value: T | undefined, allowed: readonly T[], fallback: T, field: string): T {
+    if (value === undefined) return fallback
+    if (!allowed.includes(value)) throw new DataManagementServiceError('action', 400, `${field}无效`)
+    return value
+  }
+
+  /**
+   * 概念成分数据集是 TSP 实例侧的固定配置（活跃实例上的 ext_gn_ths / 所属概念），
+   * 不接受浏览器参数：换实例时改 lib/tsp-market-flow.ts 的常量。
+   */
+  async getConcepts(): Promise<TspResult<TspConceptRecord>> {
+    return this.readTsp(
+      {
+        ...TSP_READS.concepts,
+        parse: (payload) => {
+          const items = pickTspCollection(payload, 'rows')
+          return items === null ? null : parseTspConceptRecords(items, TSP_CONCEPT_FIELD)
+        },
+      },
+      `/${TSP_CONCEPT_DATASET_ID}/rows?limit=${TSP_READS.concepts.maxRecords}`,
+    )
+  }
+
+  async getDailyBars({ symbol, days, startDate, endDate }: TspDailyQuery): Promise<TspResult<TspDailyBar>> {
+    const code = this.tspSymbol(symbol)
+    const span = this.boundedRange(days, 120, 10, 2_000, '日线天数')
+    const start = this.tradingDate(startDate, '起始日期')
+    const end = this.tradingDate(endDate, '截止日期')
+    const range = `${start === undefined ? '' : `&start_date=${start}`}${end === undefined ? '' : `&end_date=${end}`}`
+    return this.readTsp(TSP_READS.daily, `?symbol=${encodeURIComponent(code)}&days=${span}${range}`)
+  }
+
+  async getMinuteBars({ symbol, date }: TspMinuteQuery): Promise<TspResult<TspScalarRow>> {
+    const code = this.tspSymbol(symbol)
+    const day = this.tradingDate(date, '交易日期')
+    return this.readTsp(TSP_READS.minute, `?symbol=${encodeURIComponent(code)}${day === undefined ? '' : `&date=${day}`}`)
+  }
+
+  async getFinancials({ symbol, table }: TspFinancialQuery): Promise<TspResult<TspScalarRow>> {
+    const code = this.tspSymbol(symbol)
+    const dataset = this.oneOf(table, TSP_FINANCIAL_TABLES, 'metrics', '财务数据表')
+    return this.readTsp(TSP_READS.financials, `/${dataset}?symbol=${encodeURIComponent(code)}`)
+  }
+
+  async listScreenerStrategies({ assetType, timeframe }: TspStrategyListQuery = {}): Promise<TspResult<TspScreenerStrategy>> {
+    const asset = safeId(assetType ?? 'stock', '标的类型')
+    const frame = safeId(timeframe ?? '1d', '周期')
+    return this.readTsp(
+      TSP_READS.screenerStrategies,
+      `?asset_type=${encodeURIComponent(asset)}&timeframe=${encodeURIComponent(frame)}`,
+    )
+  }
+
+  async runScreenerStrategy({ strategy, asOf, assetType }: TspScreenerPresetQuery): Promise<TspResult<TspScreenerHit>> {
+    const id = safeId(strategy, '选股策略标识')
+    const asset = safeId(assetType ?? 'stock', '标的类型')
+    const date = this.tradingDate(asOf, '截止日期')
+    return this.readTsp(TSP_READS.screenerPresetRun, '', {
+      strategy_id: id,
+      asset_type: asset,
+      ...(date === undefined ? {} : { as_of: date }),
+    })
+  }
+
+  async runScreenerConditions({ conditions, orderBy, limit, asOf }: TspScreenerCustomQuery): Promise<TspResult<TspScreenerHit>> {
+    if (!Array.isArray(conditions) || conditions.length === 0 || conditions.length > 20) {
+      throw new DataManagementServiceError('action', 400, '自定义选股条件无效')
+    }
+    const expressions = conditions.map((condition) => {
+      if (typeof condition !== 'string' || !SCREENER_CONDITION_RE.test(condition.trim())) {
+        throw new DataManagementServiceError('action', 400, '自定义选股条件无效')
+      }
+      return condition.trim()
+    })
+    const size = this.boundedRange(limit, 30, 1, 2_000, '选股结果数量')
+    const order = orderBy === undefined ? undefined : safeId(orderBy, '排序字段')
+    const date = this.tradingDate(asOf, '截止日期')
+    return this.readTsp(TSP_READS.screenerCustomRun, '', {
+      conditions: expressions,
+      limit: size,
+      ...(order === undefined ? {} : { order_by: order }),
+      ...(date === undefined ? {} : { as_of: date }),
+    })
+  }
+
+  async getScreenerCacheSummary(): Promise<TspResult<TspScreenerCacheEntry>> {
+    return this.readTsp(TSP_READS.screenerCacheSummary)
+  }
+
+  async getCachedScreenerResult(strategy: string): Promise<TspResult<TspScreenerHit>> {
+    const id = safeId(strategy, '选股策略标识')
+    return this.readTsp(TSP_READS.screenerCachedResult, `/${encodeURIComponent(id)}`)
+  }
+
+  async getMarketSnapshot(): Promise<TspResult<TspMarketSnapshotRow>> {
+    return this.readTsp(TSP_READS.marketSnapshot)
+  }
+
+  async getRotationMatrix({ kind, days, level }: TspRotationQuery = {}): Promise<TspResult<TspRotationColumn>> {
+    const sector = this.oneOf(kind, TSP_SECTOR_KINDS, 'concept', '轮动维度')
+    const lookback = this.boundedRange(days, 12, 7, 30, '轮动回看天数')
+    const tier = level === undefined ? undefined : this.boundedRange(level, 1, 1, 3, '行业层级')
+    const industry = sector === 'industry' && tier !== undefined ? `&level=${tier}` : ''
+    return this.readTsp(TSP_READS.rotationMatrix, `?days=${lookback}&kind=${sector}${industry}`)
+  }
+
+  async getLimitUpLadder({ asOf, direction }: TspLimitUpQuery = {}): Promise<TspResult<TspLimitUpTier>> {
+    const date = this.tradingDate(asOf, '交易日期')
+    const side = this.oneOf(direction, TSP_LADDER_DIRECTIONS, 'up', '梯队方向')
+    return this.readTsp(TSP_READS.limitUpLadder, `?direction=${side}${date === undefined ? '' : `&as_of=${date}`}`)
+  }
+
+  async getMonitorRules(): Promise<TspResult<TspMonitorRule>> {
+    return this.readTsp(TSP_READS.monitorRules)
+  }
+
+  async getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>> {
+    return this.readTsp(TSP_READS.monitorRuleOptions)
   }
 }
 

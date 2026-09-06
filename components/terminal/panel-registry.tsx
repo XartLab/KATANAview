@@ -213,7 +213,12 @@ const CUSTOM_PROPS: Partial<
     onClose,
   }),
   marketscan: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
-  concepts: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  // A 股门控需要当前主组品种：非 A 股交易品种时面板显式「不适用」，不读 TSP、不回落 fixture。
+  concepts: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   pokieticker: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),
     news: ctx.news,

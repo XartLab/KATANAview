@@ -1,7 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { isTspConceptResult, TSP_CONCEPTS_SOURCE, type TspConceptRecord, type TspConceptResult } from '@/lib/tsp-market-flow'
+import {
+  isAShareInstrumentCode,
+  isTspConceptResult,
+  TSP_CONCEPTS_SOURCE,
+  type TspConceptRecord,
+  type TspConceptResult,
+} from '@/lib/tsp-market-flow'
 import { PanelShell } from '../panel-shell'
 import styles from './concept-membership.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -44,7 +50,16 @@ function formatFetchedAt(value: number | null): string {
   }).format(value)
 }
 
-export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbol: string) => void; onClose?: () => void }) {
+export function ConceptMembershipPanel({
+  symbol,
+  onSelect,
+  onClose,
+}: {
+  /** 当前主组交易品种；A 股门控的输入。 */
+  symbol: string
+  onSelect: (symbol: string) => void
+  onClose?: () => void
+}) {
   const [result, setResult] = useState<TspConceptResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
@@ -52,11 +67,13 @@ export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbo
   const [page, setPage] = useState(0)
   const [expandedConcepts, setExpandedConcepts] = useState<Set<string>>(() => new Set())
   const [retryKey, setRetryKey] = useState(0)
-
+  // A 股门控：只有沪、深、北交易品种适用本面板；其余显式「不适用」，不读 TSP、不回落 fixture。
+  const applicable = isAShareInstrumentCode(symbol)
 
   useEffect(() => {
+    if (!applicable) return
     const controller = new AbortController()
-    fetch('/api/tsp/concepts', { cache: 'no-store', signal: controller.signal })
+    fetch('/api/data-management?view=tsp-concepts', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         const body: unknown = await response.json()
         if (!isTspConceptResult(body)) throw new Error('代理返回格式无效')
@@ -70,18 +87,27 @@ export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbo
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [retryKey])
+  }, [applicable, retryKey])
 
-  const conceptEntries = useMemo<ConceptEntry[]>(() => {
+  const { conceptEntries, excludedInstruments } = useMemo<{ conceptEntries: ConceptEntry[]; excludedInstruments: number }>(() => {
     const byConcept = new Map<string, TspConceptRecord[]>()
+    let excluded = 0
     for (const record of result?.records ?? []) {
+      // A 股门控：非沪深北交易品种不当作本面板的研究数据渲染。
+      if (!isAShareInstrumentCode(record.symbol)) {
+        excluded += 1
+        continue
+      }
       for (const concept of record.concepts) {
         const members = byConcept.get(concept)
         if (members) members.push(record)
         else byConcept.set(concept, [record])
       }
     }
-    return [...byConcept.entries()].map(([concept, members]) => ({ concept, members }))
+    return {
+      conceptEntries: [...byConcept.entries()].map(([concept, members]) => ({ concept, members })),
+      excludedInstruments: excluded,
+    }
   }, [result])
 
   const visibleEntries = useMemo(() => {
@@ -105,7 +131,28 @@ export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbo
   const pageEntries = visibleEntries.slice(currentPage * CONCEPTS_PER_PAGE, (currentPage + 1) * CONCEPTS_PER_PAGE)
 
   const currentResult = result ?? ERROR_RESULT
-  const label = statusLabel(result, loading)
+  const label = applicable ? statusLabel(result, loading) : '不适用'
+
+  // 非 A 股交易品种：只渲染显式「不适用」，不展示工具栏、来源行或任何数据。
+  if (!applicable) {
+    return (
+      <PanelShell
+        icon="account_tree"
+        title="概念成分"
+        hint="TSP · 低频研究"
+        onClose={onClose}
+        bodyClassName={styles.body}
+        headerExtra={<span className={`${styles.statusBadge} ${styles['status-error']}`}>{label}</span>}
+      >
+        <div className={styles.state} role="status">
+          <strong>不适用于当前交易品种</strong>
+          <span>
+            {symbol.trim() || '—'} 不属于 A 股（沪、深、北）；本面板只读 TSP 的 A 股研究数据，未显示本地 fixture。
+          </span>
+        </div>
+      </PanelShell>
+    )
+  }
 
   return (
     <PanelShell
@@ -172,6 +219,11 @@ export function ConceptMembershipPanel({ onSelect, onClose }: { onSelect: (symbo
       {!loading && currentResult.status === 'partial' && (
         <div className={styles.warning} role="status">
           {currentResult.warning ?? '部分记录无效，已丢弃非法记录'}
+        </div>
+      )}
+      {!loading && excludedInstruments > 0 && (
+        <div className={styles.warning} role="status">
+          已排除 {excludedInstruments} 个非 A 股交易品种：本面板只适用于沪、深、北交易场所。
         </div>
       )}
       {!loading && currentResult.status !== 'error' && currentResult.status !== 'empty' && visibleEntries.length === 0 && (

@@ -2,7 +2,10 @@ import { mutationHasSameOrigin, parseDataAction, type DataAction, type DataSchem
 import {
   createDataManagementService,
   DataManagementServiceError,
+  type DataManagementService,
 } from '@/lib/data-management-service'
+import type { TspResult } from '@/lib/tsp-envelope'
+import type { TspFinancialTable, TspLadderDirection, TspSectorKind } from '@/lib/tsp-market-flow'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -101,7 +104,11 @@ async function readMutationBody(request: Request): Promise<unknown> {
     bytes.set(chunk, offset)
     offset += chunk.byteLength
   }
-  return JSON.parse(new TextDecoder().decode(bytes)) as unknown
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown
+  } catch {
+    throw new SyntaxError('请求体必须是有效 JSON')
+  }
 }
 
 function acquireMutation(action: DataAction): (() => void) | null {
@@ -140,10 +147,85 @@ function positiveInteger(value: string | null, fallback: number, max: number): n
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= max ? parsed : null
 }
 
+/**
+ * A 股研究读视图：只读，不进入变更限流/并发/冷却计数，仍受服务端超时与体积上限约束。
+ * 参数只做存在性提取，范围与门控校验由服务端唯一边界负责。
+ */
+const TSP_READ_VIEWS: Record<string, (service: DataManagementService, search: URLSearchParams) => Promise<TspResult<unknown>>> = {
+  'tsp-concepts': (service) => service.getConcepts(),
+  'tsp-daily': (service, search) =>
+    service.getDailyBars({
+      symbol: search.get('symbol') ?? '',
+      days: optionalCount(search.get('days')),
+      ...optionalText(search.get('startDate'), 'startDate'),
+      ...optionalText(search.get('endDate'), 'endDate'),
+    }),
+  'tsp-minute': (service, search) =>
+    service.getMinuteBars({ symbol: search.get('symbol') ?? '', ...optionalText(search.get('date'), 'date') }),
+  'tsp-financials': (service, search) =>
+    service.getFinancials({
+      symbol: search.get('symbol') ?? '',
+      ...optionalText(search.get('table') as TspFinancialTable | null, 'table'),
+    }),
+  'tsp-screener-strategies': (service, search) =>
+    service.listScreenerStrategies({
+      ...optionalText(search.get('assetType'), 'assetType'),
+      ...optionalText(search.get('timeframe'), 'timeframe'),
+    }),
+  'tsp-screener-preset': (service, search) =>
+    service.runScreenerStrategy({
+      strategy: search.get('strategy') ?? '',
+      ...optionalText(search.get('asOf'), 'asOf'),
+      ...optionalText(search.get('assetType'), 'assetType'),
+    }),
+  // 自定义选股条件走只读 POST（见 TSP_READ_POST_VIEWS）：条件表达式体积不适合塞进 URL。
+  'tsp-screener-cache': (service) => service.getScreenerCacheSummary(),
+  'tsp-screener-cached-result': (service, search) => service.getCachedScreenerResult(search.get('strategy') ?? ''),
+  'tsp-market-snapshot': (service) => service.getMarketSnapshot(),
+  'tsp-rotation': (service, search) =>
+    service.getRotationMatrix({
+      ...optionalText(search.get('kind') as TspSectorKind | null, 'kind'),
+      days: optionalCount(search.get('days')),
+      level: optionalCount(search.get('level')),
+    }),
+  'tsp-limit-up': (service, search) =>
+    service.getLimitUpLadder({
+      ...optionalText(search.get('asOf'), 'asOf'),
+      ...optionalText(search.get('direction') as TspLadderDirection | null, 'direction'),
+    }),
+  'tsp-monitor-rules': (service) => service.getMonitorRules(),
+  'tsp-monitor-options': (service) => service.getMonitorRuleOptions(),
+}
+
+/** 缺省参数必须整体缺席，而不是显式 undefined，否则会盖掉服务端的默认值语义。 */
+function optionalText<K extends string, V extends string>(value: V | null, key: K): Partial<Record<K, V>> {
+  return value === null ? {} : ({ [key]: value } as Record<K, V>)
+}
+
+function optionalCount(value: string | null): number | undefined {
+  return value === null ? undefined : Number(value)
+}
+
+/**
+ * 只读 POST 视图：请求体承载体积较大的读参数（自定义选股条件）。仍走同源校验、Content-Type
+ * 与 16 KiB 请求体上限，但不进入变更限流/并发/破坏性冷却计数。
+ */
+const TSP_READ_POST_VIEWS: Record<string, (service: DataManagementService, input: unknown) => Promise<TspResult<unknown>>> = {
+  'tsp-screener-custom': (service, input) => {
+    const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
+    return service.runScreenerConditions({
+      conditions: Array.isArray(body.conditions) ? (body.conditions as string[]) : [],
+      ...(typeof body.orderBy === 'string' ? { orderBy: body.orderBy } : {}),
+      ...(typeof body.limit === 'number' ? { limit: body.limit } : {}),
+      ...(typeof body.asOf === 'string' ? { asOf: body.asOf } : {}),
+    })
+  },
+}
+
 export async function GET(request: Request): Promise<Response> {
-  const search = new URL(request.url).searchParams
-  const view = search.get('view')
   try {
+    const search = new URL(request.url).searchParams
+    const view = search.get('view')
     const service = createDataManagementService()
     if (view === null || view === 'overview') return noStoreJson(await service.getOverview())
     if (view === 'status') return noStoreJson(await service.getDataStatus())
@@ -170,6 +252,11 @@ export async function GET(request: Request): Promise<Response> {
         ? noStoreJson({ error: '缺少数据表标识' }, 400)
         : noStoreJson(await service.getSchema(table as DataSchemaTable))
     }
+    const tspRead = view === null ? undefined : TSP_READ_VIEWS[view]
+    if (tspRead !== undefined) {
+      const result = await tspRead(service, search)
+      return noStoreJson(result, result.status === 'error' ? 502 : 200)
+    }
     return noStoreJson({ error: '不支持的数据视图' }, 400)
   } catch (error) {
     return serviceFailure(error)
@@ -188,6 +275,23 @@ export async function POST(request: Request): Promise<Response> {
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return noStoreJson({ error: '请求体过大' }, 413)
     return noStoreJson({ error: '请求体必须是有效 JSON' }, 400)
+  }
+
+  let readView: string | null = null
+  try {
+    readView = new URL(request.url).searchParams.get('view')
+  } catch {
+    return noStoreJson({ error: '请求地址无效' }, 400)
+  }
+  if (readView !== null) {
+    const tspRead = TSP_READ_POST_VIEWS[readView]
+    if (tspRead === undefined) return noStoreJson({ error: '不支持的数据视图' }, 400)
+    try {
+      const result = await tspRead(createDataManagementService(), input)
+      return noStoreJson(result, result.status === 'error' ? 502 : 200)
+    } catch (error) {
+      return serviceFailure(error)
+    }
   }
 
   let action: DataAction
