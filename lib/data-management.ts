@@ -1,4 +1,5 @@
 import type { TspResult } from './tsp-envelope'
+import type { TspAnalysisEvent } from './tsp-rotation-analysis'
 import type {
   TspConceptRecord,
   TspDailyBar,
@@ -263,6 +264,8 @@ export type TspScreenerPresetQuery = { strategy: string; asOf?: string; assetTyp
 export type TspScreenerCustomQuery = { conditions: string[]; orderBy?: string; limit?: number; asOf?: string }
 export type TspRotationQuery = { kind?: TspSectorKind; days?: number; level?: number }
 export type TspLimitUpQuery = { asOf?: string; direction?: TspLadderDirection }
+/** 轮动 AI 分析的请求参数；focus 是可选的关注点提示，与矩阵参数同源。 */
+export type TspRotationAnalysisQuery = { kind?: TspSectorKind; days?: number; level?: number; focus?: string }
 
 export interface DataManagementClient {
   getOverview(): Promise<DataOverview>
@@ -299,6 +302,15 @@ export interface DataManagementClient {
   getLimitUpLadder(query?: TspLimitUpQuery): Promise<TspResult<TspLimitUpTier>>
   getMonitorRules(): Promise<TspResult<TspMonitorRule>>
   getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>>
+
+  /**
+   * 轮动 AI 分析是唯一的流式读：上游是 NDJSON 流，返回事件流而不是四态信封——
+   * 四态由调用方按已接收内容、丢弃数与中断信号结算（见 lib/tsp-rotation-analysis.ts）。
+   */
+  streamRotationAnalysis(
+    query?: TspRotationAnalysisQuery,
+    options?: { signal?: AbortSignal },
+  ): Promise<AsyncIterable<TspAnalysisEvent>>
 }
 export type DataOverview = {
   dataStatus: DataStatus | null

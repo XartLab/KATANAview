@@ -32,6 +32,7 @@ import {
   type TspScreenerCustomQuery,
   type TspScreenerPresetQuery,
   type TspStrategyListQuery,
+  type TspRotationAnalysisQuery,
 } from './data-management'
 import { makeTspErrorResult, makeTspResult, type TspResult } from './tsp-envelope'
 import {
@@ -57,6 +58,12 @@ import {
   type TspScreenerHit,
   type TspScreenerStrategy,
 } from './tsp-market-flow'
+import {
+  decodeTspAnalysisStream,
+  TSP_ROTATION_ANALYSIS,
+  withTspAnalysisProvenance,
+  type TspAnalysisEvent,
+} from './tsp-rotation-analysis'
 
 const DEFAULT_UPSTREAM_URL = 'http://127.0.0.1:3018'
 const UPSTREAM_TIMEOUT_MS = 8_000
@@ -244,6 +251,8 @@ export type DataManagementServiceOptions = {
   fetcher?: typeof fetch
   timeoutMs?: number
   maxResponseBytes?: number
+  /** 流式读（轮动 AI 分析）的独立超时：LLM 流远长于普通读，不能套用缓冲读的 8 秒。 */
+  streamTimeoutMs?: number
   /** 注入时钟：TSP 读缓存的判定基准，契约测试据此摆脱挂钟。 */
   now?: () => number
 }
@@ -530,6 +539,7 @@ export class DataManagementService implements DataManagementClient {
   private readonly fetcher: typeof fetch
   private readonly timeoutMs: number
   private readonly maxResponseBytes: number
+  private readonly streamTimeoutMs: number
   private readonly now: () => number
 
   constructor(options: DataManagementServiceOptions = {}) {
@@ -572,6 +582,7 @@ export class DataManagementService implements DataManagementClient {
     this.fetcher = options.fetcher ?? fetch
     this.timeoutMs = options.timeoutMs ?? UPSTREAM_TIMEOUT_MS
     this.maxResponseBytes = options.maxResponseBytes ?? MAX_RESPONSE_BYTES
+    this.streamTimeoutMs = options.streamTimeoutMs ?? TSP_ROTATION_ANALYSIS.timeoutMs
     this.now = options.now ?? Date.now
   }
   private async request(
@@ -977,6 +988,88 @@ export class DataManagementService implements DataManagementClient {
     const tier = level === undefined ? undefined : this.boundedRange(level, 1, 1, 3, '行业层级')
     const industry = sector === 'industry' && tier !== undefined ? `&level=${tier}` : ''
     return this.readTsp(TSP_READS.rotationMatrix, `?days=${lookback}&kind=${sector}${industry}`)
+  }
+
+  /**
+   * 轮动 AI 分析：唯一的流式读。走同一套上游地址解析、远端 HTTPS + bearer 策略与错误分类，
+   * 但不缓冲、不进读缓存（每次分析都是新生成的结论），超时用放宽后的流式超时。
+   * 事件在服务端解码校验后再交给路由重新序列化，浏览器不接触未校验的上游字节；
+   * provenance 由这里断言——来源与获取时间只能由服务端给出。
+   */
+  async streamRotationAnalysis(
+    { kind, days, level, focus }: TspRotationAnalysisQuery = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent>> {
+    const dimension = this.oneOf(kind, TSP_SECTOR_KINDS, 'concept', '轮动维度')
+    const lookback = this.boundedRange(days, 12, 7, 30, '轮动回看天数')
+    const tier = level === undefined ? null : this.boundedRange(level, 1, 1, 3, '行业层级')
+    const topic = focus === undefined ? undefined : boundedText(focus, 200)
+    if (focus !== undefined && topic === undefined) throw new DataManagementServiceError('action', 400, '分析关注点无效')
+    const industry = dimension === 'industry' && tier !== null ? { level: tier } : {}
+    const body: JsonRecord = {
+      days: lookback,
+      kind: dimension,
+      ...industry,
+      ...(topic === undefined ? {} : { focus: topic }),
+    }
+
+    const headers: Record<string, string> = {
+      Accept: 'application/x-ndjson',
+      'Content-Type': 'application/json',
+    }
+    if (this.authorization !== undefined) headers.Authorization = this.authorization
+    let response: Response
+    try {
+      response = await this.fetcher(new URL(TSP_ROTATION_ANALYSIS.path, this.baseUrl), {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers,
+        cache: 'no-store',
+        redirect: 'manual',
+        signal: options.signal ?? AbortSignal.timeout(this.streamTimeoutMs),
+      })
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      throw new DataManagementServiceError(
+        'upstream',
+        502,
+        '数据服务请求失败',
+        TSP_ROTATION_ANALYSIS.path,
+        undefined,
+        timedOut ? 'timeout' : 'transport',
+      )
+    }
+    if (!response.ok) {
+      throw new DataManagementServiceError(
+        'upstream',
+        502,
+        '数据服务请求失败',
+        TSP_ROTATION_ANALYSIS.path,
+        response.status,
+        'status',
+      )
+    }
+    if (response.body === null) {
+      throw new DataManagementServiceError(
+        'upstream',
+        502,
+        '数据服务请求失败',
+        TSP_ROTATION_ANALYSIS.path,
+        undefined,
+        'protocol',
+      )
+    }
+    return withTspAnalysisProvenance(
+      {
+        type: 'provenance',
+        source: TSP_ROTATION_ANALYSIS.source,
+        fetchedAt: this.now(),
+        dimension,
+        days: lookback,
+        level: dimension === 'industry' ? tier : null,
+      },
+      decodeTspAnalysisStream(response.body),
+    )
   }
 
   async getLimitUpLadder({ asOf, direction }: TspLimitUpQuery = {}): Promise<TspResult<TspLimitUpTier>> {

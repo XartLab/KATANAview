@@ -24,6 +24,7 @@ import type {
   TspScreenerCustomQuery,
   TspScreenerPresetQuery,
   TspStrategyListQuery,
+  TspRotationAnalysisQuery,
 } from './data-management'
 import { isTspEnvelope, makeTspErrorResult, type TspResult } from './tsp-envelope'
 import {
@@ -40,6 +41,7 @@ import {
   type TspScreenerHit,
   type TspScreenerStrategy,
 } from './tsp-market-flow'
+import { decodeTspAnalysisStream, type TspAnalysisEvent } from './tsp-rotation-analysis'
 
 export type {
   DataAction,
@@ -72,6 +74,7 @@ export type {
   TspScreenerCustomQuery,
   TspScreenerPresetQuery,
   TspStrategyListQuery,
+  TspRotationAnalysisQuery,
 } from './data-management'
 
 export type DataManagementHttpClientOptions = {
@@ -105,7 +108,10 @@ export class DataManagementHttpClient implements DataManagementClient {
 
   constructor(options: DataManagementHttpClientOptions = {}) {
     this.basePath = options.basePath ?? '/api/data-management'
-    this.fetcher = options.fetcher ?? fetch
+    // 默认 fetcher 必须保持全局接收者：`this.fetcher(...)` 直接持有裸 `fetch` 时，
+    // 浏览器会以客户端实例为接收者调用 window.fetch 并抛 "Illegal invocation"。
+    // 包一层箭头函数同时做到晚绑定（构造之后再替换全局 fetch 也生效）。
+    this.fetcher = options.fetcher ?? ((input, init) => globalThis.fetch(input, init))
   }
 
   private async request<T>(query = '', init?: RequestInit): Promise<T> {
@@ -282,6 +288,33 @@ export class DataManagementHttpClient implements DataManagementClient {
 
   getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>> {
     return this.requestTsp('?view=tsp-monitor-options', TSP_READS.monitorRuleOptions.source)
+  }
+
+  /**
+   * 轮动 AI 分析：代理以 NDJSON 流式转发，这里只做行解码，不缓冲整段结论——
+   * 面板 `for await` 逐事件增量渲染。非法行由解码器降级成 invalid 事件继续读，
+   * 代理返回非 2xx 时抛出，面板据此进入显式错误态而不是回落 fixture。
+   */
+  async streamRotationAnalysis(
+    query: TspRotationAnalysisQuery = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent>> {
+    const response = await this.fetcher(`${this.basePath}?view=tsp-rotation-analysis`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { Accept: 'application/x-ndjson', 'Content-Type': 'application/json' },
+      body: JSON.stringify(query),
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    })
+    if (!response.ok || response.body === null) {
+      const payload: unknown = await response.json().catch(() => null)
+      const message =
+        typeof payload === 'object' && payload !== null && 'error' in payload && typeof payload.error === 'string'
+          ? payload.error
+          : 'TSP 轮动分析请求失败'
+      throw new DataManagementHttpError(response.status, message)
+    }
+    return decodeTspAnalysisStream(response.body)
   }
 }
 

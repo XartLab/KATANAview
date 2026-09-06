@@ -6,6 +6,7 @@ import {
 } from '@/lib/data-management-service'
 import type { TspResult } from '@/lib/tsp-envelope'
 import type { TspFinancialTable, TspLadderDirection, TspSectorKind } from '@/lib/tsp-market-flow'
+import { encodeTspAnalysisNdjson, type TspAnalysisEvent } from '@/lib/tsp-rotation-analysis'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -222,6 +223,25 @@ const TSP_READ_POST_VIEWS: Record<string, (service: DataManagementService, input
   },
 }
 
+/**
+ * 流式只读视图：轮动 AI 分析。与其余只读 POST 视图同样走同源校验、Content-Type 与 16 KiB
+ * 请求体上限，但响应是 NDJSON 流——逐行转发，绝不缓冲整段结论。
+ */
+const TSP_STREAM_POST_VIEWS: Record<
+  string,
+  (service: DataManagementService, input: unknown) => Promise<AsyncIterable<TspAnalysisEvent>>
+> = {
+  'tsp-rotation-analysis': (service, input) => {
+    const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
+    return service.streamRotationAnalysis({
+      ...(body.kind === 'concept' || body.kind === 'industry' ? { kind: body.kind } : {}),
+      ...(typeof body.days === 'number' ? { days: body.days } : {}),
+      ...(typeof body.level === 'number' ? { level: body.level } : {}),
+      ...(typeof body.focus === 'string' ? { focus: body.focus } : {}),
+    })
+  },
+}
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const search = new URL(request.url).searchParams
@@ -284,6 +304,23 @@ export async function POST(request: Request): Promise<Response> {
     return noStoreJson({ error: '请求地址无效' }, 400)
   }
   if (readView !== null) {
+    const tspStream = TSP_STREAM_POST_VIEWS[readView]
+    if (tspStream !== undefined) {
+      try {
+        const events = await tspStream(createDataManagementService(), input)
+        return new Response(encodeTspAnalysisNdjson(events), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-store',
+            // 反代/网关缓冲会把增量渲染变成一次性输出。
+            'X-Accel-Buffering': 'no',
+          },
+        })
+      } catch (error) {
+        return serviceFailure(error)
+      }
+    }
     const tspRead = TSP_READ_POST_VIEWS[readView]
     if (tspRead === undefined) return noStoreJson({ error: '不支持的数据视图' }, 400)
     try {

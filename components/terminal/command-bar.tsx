@@ -9,7 +9,7 @@ import { parseGoCommand, type CommandPlan } from './dashboard'
 import { COMMAND_PANELS, PANEL_META, type PanelType } from './panel-registry'
 
 export const LAUNCHPAD_GROUPS: readonly { label: string; icon: string; types: readonly PanelType[] }[] = [
-  { label: '市场', icon: 'candlestick_chart', types: ['marketoverview', 'indexstrip', 'watchlist', 'chart', 'heatmap', 'marketscan'] },
+  { label: '市场', icon: 'candlestick_chart', types: ['marketoverview', 'indexstrip', 'watchlist', 'chart', 'heatmap', 'marketscan', 'limitup'] },
   { label: '资产', icon: 'account_balance_wallet', types: ['portanalytics', 'financials', 'fundmetrics', 'shareholding', 'dividends', 'options', 'optanalytics', 'fx'] },
   { label: '研究', icon: 'science', types: ['screener', 'rotation', 'news', 'pokieticker', 'sentiment', 'events', 'intel', 'concepts', 'correlation', 'ai', 'prediction', 'web'] },
   { label: '交易', icon: 'show_chart', types: ['orderbook', 'tape', 'tickstream', 'depthprofile', 'footprint', 'tpo', 'liquidity', 'liquidation', 'orderflowchart', 'flowsummary', 'order', 'ticket', 'tvterminal', 'alerts', 'journal', 'hotkeys', 'orderflowdebug'] },

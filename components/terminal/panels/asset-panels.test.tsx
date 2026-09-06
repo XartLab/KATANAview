@@ -72,8 +72,8 @@ describe('asset and derivative panel surfaces', () => {
       expect(host.textContent).toContain('财务报表 · BTC-USDT')
       await act(async () => root.render(<HeatmapPanel onSelect={vi.fn()} />))
       expect(host.textContent).toContain('热力图')
-      await act(async () => root.render(<SectorRotationPanel onSelect={vi.fn()} />))
-      expect(host.textContent).toContain('板块轮动 RRG')
+      await act(async () => root.render(<SectorRotationPanel symbol="600519.SS" />))
+      expect(host.textContent).toContain('板块轮动')
     }
   })
 })

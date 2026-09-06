@@ -21,6 +21,7 @@ const CATEGORY_TYPES: Record<Exclude<PanelCategory, '全部'>, readonly PanelTyp
     'marketoverview',
     'indexstrip',
     'marketscan',
+    'limitup',
     'sentiment',
     'events',
   ],
