@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Framework-agnostic single-canvas orderflow chart engine (orderbook heatmap + footprint + candle outline + POC/VWAP + large-trade bubbles + crosshair). Internal use only.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./bench/scenarios": "./src/bench/scenarios.ts"
   },
   "files": [
     "src"

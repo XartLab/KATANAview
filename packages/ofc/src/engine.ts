@@ -492,10 +492,33 @@ export class OrderflowChartEngine {
     this.telemetry.clear(this.rendererId)
   }
 
+  /**
+   * 当前实际生效的绘制后端。
+   * GPU 后端是异步挂上去的，`navigator.gpu` 存在不代表它挂成功了——设备申请失败、
+   * 呈现面创建失败都会静默停在 Canvas2D。帧时间基准（CERE-375）必须据此判定某次采集
+   * 到底量的是哪条路径，否则两条臂可能量到同一个东西还浑然不觉。
+   */
+  get renderBackendKind(): 'gpu' | 'canvas2d' {
+    return isGpuBackend(this.backend) ? 'gpu' : 'canvas2d'
+  }
+
+  /**
+   * GPU 后端的累计提交与合成次数；Canvas2D 后端下为 null。
+   * 合成是一整幅画布的 drawImage 往返，段粒度过细时它就是主要成本——
+   * 帧时间基准靠这两个数把「更慢」定位到「每帧合成多少次」。
+   */
+  get gpuSubmitCounters(): { flushes: number; composites: number } | null {
+    const b = this.backend
+    return isGpuBackend(b) ? { flushes: b.flushCount, composites: b.compositeCount } : null
+  }
+
   /** WebGPU/vgpu 可用则把 DrawBackend 换成 GpuBackend；失败保持 Canvas2D。 */
   private async tryAttachDrawGpu(canvas: HTMLCanvasElement, fallback: Canvas2DBackend, gen: number) {
     const lease = await getSharedGpuDeviceManager().acquire()
-    if (!lease) return
+    if (!lease) {
+      if (process.env.NODE_ENV !== 'production') console.error('[OrderflowChartEngine] GPU device lease unavailable; staying on Canvas2D')
+      return
+    }
     if (this.drawGpuGen !== gen || !this.attached || this.canvas !== canvas || this.backend !== fallback) {
       lease.release()
       return

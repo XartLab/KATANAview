@@ -205,7 +205,10 @@ export function tryCreateGpuBackend(
 ): GpuBackend | null {
   try {
     return new GpuBackend(gpu, fallback, size, options)
-  } catch {
+  } catch (error) {
+    // 静默吞掉构造失败会让「GPU 明明可用却一直走 Canvas2D」变成看不见的故障——
+    // CERE-375 的第一次采集就栽在这里：两条臂量到同一条路径，数字却看不出异常。
+    if (process.env.NODE_ENV !== 'production') console.error('[GpuBackend] create failed', error)
     return null
   }
 }
@@ -254,6 +257,11 @@ export class GpuBackend implements DrawBackend {
   private subStartY = 0
   private hasSub = false
   private disposed = false
+  /** 管线是否已针对当前渲染目标编译过。surface 目标只能在 frame() 内编译，故惰性化 */
+  private compiled = false
+  /** 累计提交次数与合成次数。每次合成是一整幅画布的 drawImage，是段粒度过细时的主要成本 */
+  private flushes = 0
+  private composites = 0
 
   constructor(gpu: Gpu, fallback: Canvas2DBackend, size: readonly [number, number], options: GpuBackendOptions = {}) {
     this.gpu = gpu
@@ -312,8 +320,10 @@ export class GpuBackend implements DrawBackend {
       set: { params: this.lineParams() },
       label: 'KATANAview GpuBackend stroke',
     })
-    this.quadDraw.compileSync(this.renderTarget)
-    this.lineDraw.compileSync(this.renderTarget)
+    // 不在这里 compileSync：surface 目标只能在 frame(gpu) 回调内使用，
+    // 对它编译会抛 "Surface targets are only available inside frame(gpu)"，
+    // 而 tryCreateGpuBackend 的 catch 会把这个异常吞掉，表现为「GPU 可用却一直走 Canvas2D」。
+    // 管线改为首帧内惰性编译，见 flushFrame。
   }
 
   /** 实际渲染目标：能上屏时是离屏 canvas 的 surface，否则是离屏纹理 */
@@ -324,6 +334,16 @@ export class GpuBackend implements DrawBackend {
   /** GPU 吸收的 op 是否可以不再双写 Canvas2D——只有输出真的上得了屏才成立 */
   private get absorbs(): boolean {
     return this.present !== null
+  }
+
+  /** 累计 flush 次数（每次 = 一次 GPU 提交） */
+  get flushCount(): number {
+    return this.flushes
+  }
+
+  /** 累计合成次数（每次 = 一整幅画布的 drawImage 往返） */
+  get compositeCount(): number {
+    return this.composites
   }
 
   get gpuPixels(): Target {
@@ -592,11 +612,17 @@ export class GpuBackend implements DrawBackend {
     const lines = this.lineCount
     const dest = this.renderTarget
     frame(this.gpu, (current) => {
+      if (!this.compiled) {
+        this.quadDraw.compileSync(dest)
+        this.lineDraw.compileSync(dest)
+        this.compiled = true
+      }
       current.pass({ target: dest, clear }, (pass) => {
         if (quads) pass.draw(this.quadDraw, { instances: quads })
         if (lines) pass.draw(this.lineDraw, { instances: lines })
       })
     })
+    this.flushes += 1
     if (this.present && hadWork) this.composite()
     this.quadCount = 0
     this.lineCount = 0
@@ -622,6 +648,7 @@ export class GpuBackend implements DrawBackend {
     try {
       this.fallback.globalAlpha = 1
       this.fallback.drawImage(present.canvas, 0, 0, w, h)
+      this.composites += 1
     } catch {
       // 合成失败（画布被回收、canvas 尺寸为 0）不应中断整帧：吞掉并让后续 op 继续走 Canvas2D
     } finally {
