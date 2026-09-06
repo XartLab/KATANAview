@@ -58,6 +58,7 @@ import {
   type TspScreenerHit,
   type TspScreenerStrategy,
 } from './tsp-market-flow'
+import { TSP_ALERT_STREAM_PATH } from './tsp-monitor-alerts'
 import {
   decodeTspAnalysisStream,
   TSP_ROTATION_ANALYSIS,
@@ -861,6 +862,40 @@ export class DataManagementService implements DataManagementClient {
     }
     tspReadCache.set(cacheKey, { result: result as TspResult<never>, expiresAt: now + spec.ttlMs })
     return result
+  }
+
+  /**
+   * 监控告警推送的唯一上游通道：复用上游地址解析、远端 HTTPS + bearer 策略与脱敏错误分类，
+   * 但不套读路径的 8s 超时——SSE 是长连接，生命周期由调用方传入的 signal 控制。
+   * 只回原始字节流，帧解析与四态信封在代理路由完成；浏览器始终不直连上游。
+   */
+  async openAlertStream(signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+    const headers: Record<string, string> = { Accept: 'text/event-stream' }
+    if (this.authorization !== undefined) headers.Authorization = this.authorization
+
+    let response: Response
+    try {
+      response = await this.fetcher(new URL(TSP_ALERT_STREAM_PATH, this.baseUrl), {
+        headers,
+        cache: 'no-store',
+        redirect: 'manual',
+        signal,
+      })
+    } catch (error) {
+      const aborted = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      throw new DataManagementServiceError(
+        'upstream',
+        502,
+        '数据服务请求失败',
+        TSP_ALERT_STREAM_PATH,
+        undefined,
+        aborted ? 'timeout' : 'transport',
+      )
+    }
+    if (!response.ok || response.body === null) {
+      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', TSP_ALERT_STREAM_PATH, response.status, 'status')
+    }
+    return response.body
   }
 
   /** A 股门控在服务端同样生效：非沪深北交易品种连上游都不访问。 */

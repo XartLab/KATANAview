@@ -71,7 +71,8 @@ export function fromTspSymbol(value: unknown): string | null {
   return CN_SYMBOL_RE.test(symbol) ? symbol : null
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/** 本仓 TSP 契约模块共用的唯一对象守卫：只证明是对象，字段仍是 unknown，由各 parse 逐字段校验。 */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
