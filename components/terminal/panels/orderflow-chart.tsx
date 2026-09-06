@@ -24,6 +24,9 @@ import {
 } from '@/lib/kd-feed'
 import {
   aggregateTradesToFootprintBars,
+  getOrderflowTradeSnapshot,
+  hasOrderflowAdapter,
+  subscribeOrderflowTrades,
   summarizeRealTrades,
   useOrderflowTrades,
 } from '@/lib/orderflow-live'
@@ -101,6 +104,31 @@ const ofcTelemetry: TelemetrySink = {
 }
 
 /**
+ * 实时逐笔状态徽章。整块面板不再订阅逐笔流之后，status / source / error 这三个标量
+ * 由这个叶子自己订阅 —— 每条成交只重渲染这一个 <span>。
+ */
+function LiveTradeStatus({ symbol }: { symbol: string }) {
+  const live = useOrderflowTrades(symbol)
+  return (
+    <span title={live.error?.message}>
+      {live.status} · REAL {live.source} · SEQ <FeedSeqValue />
+    </span>
+  )
+}
+
+/** 「有适配器但一笔都没来」的提示，同样自订阅，不把逐笔数组带进父组件。 */
+function NoRealDataHint({ symbol, className }: { symbol: string; className: string }) {
+  const live = useOrderflowTrades(symbol)
+  if (live.trades.length > 0) return null
+  return (
+    <div className={className} role="status">
+      NO REAL DATA — {live.status}
+      {live.error ? ` · ${live.error.message}` : ''}
+    </div>
+  )
+}
+
+/**
  * kd-feed seq 徽章（视觉落地 HP2.b）。
  * seq 以 2Hz 跳动，以前它住在 OrderflowChartPanel 的 state 里，
  * 于是整块订单流面板（含引擎 props 与设置抽屉）每秒重渲染 2 次。
@@ -125,8 +153,10 @@ export function OrderflowChartPanel({
   config?: Record<string, unknown>
   onConfigChange?: (next: Record<string, unknown>) => void
 }) {
-  const liveTrades = useOrderflowTrades(quote.symbol)
-  const realOrderflow = liveTrades.source !== null
+  // 纯符号推导，不订阅数据流。以前这里是 useOrderflowTrades(quote.symbol)（useSyncExternalStore），
+  // Binance @trade 每一条逐笔成交都会换新 state 对象并 notify，于是整块面板每秒重渲染几十到上百次，
+  // 而 render 里真正用到的只有 status / source / error 三个低频标量。
+  const realOrderflow = hasOrderflowAdapter(quote.symbol)
   // CERE-328：交易所 tick（/api/exchange-info）优先，取不到回落 inferTick 启发式；
   // 设置里的 Tick（0 = 自动）折算成引擎的 (baseTick, grouping)
   const exchangeTick = useExchangeTick(quote.symbol)
@@ -576,6 +606,12 @@ export function OrderflowChartPanel({
     return () => unsubs.forEach((u) => u())
   }, [ready, realOrderflow, replayActive, quote.symbol, baseTick])
 
+  // 实时逐笔 → 引擎。这条路径以前挂在 render 上（依赖 liveTrades.trades），
+  // 于是每条成交都要：整块面板重渲染 + 重跑 240 笔的 aggregateTradesToFootprintBars
+  // + summarizeRealTrades + 两次 240 元素遍历 + engine.setBars（清 12 个缓存 + 整图重绘）。
+  // 现在与 fixture 那套对齐：命令式订阅直连引擎，逐笔数组不进组件树。
+  // 再叠一层 rAF 合帧 —— 引擎本来就按 rAF 出帧，一帧内重复聚合是纯浪费；
+  // BTCUSDT 活跃时段每秒上百条消息会被压到最多每帧一次。
   useEffect(() => {
     const engine = engineRef.current
     if (!engine || !ready || !realOrderflow || replayActive) return
@@ -585,19 +621,35 @@ export function OrderflowChartPanel({
     }
 
     const tick = baseTick
-    const bars = aggregateTradesToFootprintBars(liveTrades.trades, tick, Date.now(), 48)
-    const realSummary = summarizeRealTrades(liveTrades.trades)
-    barTimeRef.current = bars.length ? bars[bars.length - 1].time : 0
-    engine.setBars(bars, tick)
-    engine.setLast(liveTrades.trades.length ? liveTrades.trades[0].price : 0)
-    engine.setVwap(realSummary?.vwap ?? 0)
+    let frame = 0
+    const feed = () => {
+      frame = 0
+      const trades = getOrderflowTradeSnapshot(quote.symbol).trades
+      const bars = aggregateTradesToFootprintBars(trades, tick, Date.now(), 48)
+      const realSummary = summarizeRealTrades(trades)
+      barTimeRef.current = bars.length ? bars[bars.length - 1].time : 0
+      engine.setBars(bars, tick)
+      engine.setLast(trades.length ? trades[0].price : 0)
+      engine.setVwap(realSummary?.vwap ?? 0)
 
-    const freshPrints = liveTrades.trades.filter((trade) => !realTradeIdsRef.current.has(trade.id))
-    for (const trade of liveTrades.trades) realTradeIdsRef.current.add(trade.id)
-    if (freshPrints.length && barTimeRef.current) {
-      engine.pushPrints(freshPrints, barTimeRef.current)
+      const freshPrints = trades.filter((trade: TradePrint) => !realTradeIdsRef.current.has(trade.id))
+      for (const trade of trades) realTradeIdsRef.current.add(trade.id)
+      if (freshPrints.length && barTimeRef.current) {
+        engine.pushPrints(freshPrints, barTimeRef.current)
+      }
     }
-  }, [ready, realOrderflow, replayActive, quote.symbol, baseTick, liveTrades.trades])
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(feed)
+    }
+
+    feed()
+    const unsub = subscribeOrderflowTrades(quote.symbol, schedule)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      unsub()
+    }
+  }, [ready, realOrderflow, replayActive, quote.symbol, baseTick])
 
   // 历史回放：会话游标/窗口变化 → 整窗足迹重喂引擎（aggTrades 聚合，或空档位 klines 回退）。
   // setVwap(0) 清掉实时 VWAP 线——历史回放没有实时聚合，不留残留。
@@ -712,12 +764,11 @@ export function OrderflowChartPanel({
           <span
             className={`${styles.tag} md-typescale-label-small no-drag`}
             role={realOrderflow ? 'status' : undefined}
-            title={liveTrades.error?.message}
           >
             {replayActive
               ? `REPLAY · historical · ${replayState.interval} · ${replayState.cursor + 1}/${replayState.candles.length}`
               : realOrderflow
-                ? <>{liveTrades.status} · REAL {liveTrades.source} · SEQ <FeedSeqValue /></>
+                ? <LiveTradeStatus symbol={quote.symbol} />
                 : <>FIXTURE · kd-feed · SEQ <FeedSeqValue /></>}
           </span>
           <button
@@ -755,12 +806,7 @@ export function OrderflowChartPanel({
       }
     >
       <canvas ref={canvasRef} className={styles.canvas} aria-label={`${quote.symbol} 订单流图`} />
-      {realOrderflow && liveTrades.trades.length === 0 && (
-        <div className={styles.hint} role="status">
-          NO REAL DATA — {liveTrades.status}
-          {liveTrades.error ? ` · ${liveTrades.error.message}` : ''}
-        </div>
-      )}
+      {realOrderflow && !replayActive && <NoRealDataHint symbol={quote.symbol} className={styles.hint} />}
       {/* 单行 + 省略号（见 .hint）：窄面板下截断而不是折行压住右下角的 lane 徽章；title 保留全文 */}
       <div
         className={`${styles.hint} md-typescale-label-small`}
