@@ -60,6 +60,16 @@ import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
 import { MARKET_OVERVIEW_SPEC } from './panels/market-overview'
 import { INDEX_STRIP_SPEC } from './panels/index-strip'
 import { MARKET_SCAN_SPEC } from './panels/market-scan'
+import { TV_SYMBOL_INFO_SPEC } from './panels/tv-symbol-info'
+import { TV_COMPANY_PROFILE_SPEC } from './panels/tv-company-profile'
+import { TV_FUNDAMENTAL_DATA_SPEC } from './panels/tv-fundamental-data'
+import { TV_TOP_STORIES_SPEC } from './panels/tv-top-stories'
+import { TV_ECONOMIC_CALENDAR_SPEC } from './panels/tv-economic-calendar'
+import { TV_MARKET_OVERVIEW_SPEC } from './panels/tv-market-overview'
+import { TV_STOCK_HEATMAP_SPEC } from './panels/tv-stock-heatmap'
+import { TV_CRYPTO_HEATMAP_SPEC } from './panels/tv-crypto-heatmap'
+import { TV_TICKER_TAG_SPEC } from './panels/tv-ticker-tag'
+import { TV_MINI_CHART_SPEC } from './panels/tv-mini-chart'
 import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
 import type { AlternativeDataStore } from './alternative-data-context'
 
@@ -116,6 +126,17 @@ export const PANEL_SPECS = [
   MARKET_OVERVIEW_SPEC,
   INDEX_STRIP_SPEC,
   MARKET_SCAN_SPEC,
+  // CERE-357 补丁式追加：TradingView 官方 widget 首批复用面板（外部参考视图，不替代内部数据源）
+  TV_SYMBOL_INFO_SPEC,
+  TV_COMPANY_PROFILE_SPEC,
+  TV_FUNDAMENTAL_DATA_SPEC,
+  TV_TOP_STORIES_SPEC,
+  TV_ECONOMIC_CALENDAR_SPEC,
+  TV_MARKET_OVERVIEW_SPEC,
+  TV_STOCK_HEATMAP_SPEC,
+  TV_CRYPTO_HEATMAP_SPEC,
+  TV_TICKER_TAG_SPEC,
+  TV_MINI_CHART_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
