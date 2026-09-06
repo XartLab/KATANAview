@@ -150,6 +150,9 @@ export class OrderflowChartEngine {
   private canvas: HTMLCanvasElement | null = null
   private backend: DrawBackend | null = null
   private drawGpu: GpuBackend | null = null
+  private lastGeometryKey = ''
+  private geometryFrames = 0
+  private geometryChanges = 0
   private drawGpuLease: GpuLease | null = null
   private drawGpuGen = 0
   private footprintGpu: FootprintInstancedRenderer | null = null
@@ -507,6 +510,14 @@ export class OrderflowChartEngine {
    * 合成是一整幅画布的 drawImage 往返，段粒度过细时它就是主要成本——
    * 帧时间基准靠这两个数把「更慢」定位到「每帧合成多少次」。
    */
+  /**
+   * 几何键的稳定性统计：frames 是采样帧数，changes 是几何键变化的帧数。
+   * changes/frames 就是足迹光栅缓存的失效率——接近 1 说明缓存没有意义。
+   */
+  get geometryStability(): { frames: number; changes: number } {
+    return { frames: this.geometryFrames, changes: this.geometryChanges }
+  }
+
   get gpuSubmitCounters(): { flushes: number; composites: number; reasons: Readonly<Record<string, number>> } | null {
     const b = this.backend
     return isGpuBackend(b) ? { flushes: b.flushCount, composites: b.compositeCount, reasons: b.flushReasonCounts } : null
@@ -1371,6 +1382,15 @@ export class OrderflowChartEngine {
     const y = yOf(lo, hi)
     const rawCellH = Math.max(1, Math.abs(y(lo) - y(lo + this.tick)))
     const cellH = rawCellH * grouping
+    // 几何键：足迹光栅缓存能否复用上一帧的判据。
+    // 只要窗口、画幅、bar 宽、价格区间、聚合倍数都没变，已完成 bar 的 chip 几何就一模一样。
+    // 统计它每帧变不变，是决定「值不值得做增量重绘」的前置数据——键每帧都变的话缓存是负收益。
+    const geometryKey = `${startIdx}|${vis.length}|${plotW}|${plotH}|${this.barW}|${lo}|${hi}|${grouping}`
+    this.geometryFrames += 1
+    if (geometryKey !== this.lastGeometryKey) {
+      this.lastGeometryKey = geometryKey
+      this.geometryChanges += 1
+    }
     const xAt = (i: number) => plotW - (vis.length - i) * this.barW
     /** 档位价（聚合桶最低 tick 价）→ 单元格顶边 y；grouping=1 时即 y(p) − cellH/2 */
     const cellTop = (p: number) => y(p + (grouping - 0.5) * this.tick)

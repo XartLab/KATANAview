@@ -32,6 +32,8 @@ export type BenchResult = {
   compositesPerFrame: number | null
   /** 每帧平均的段终结原因分布：谁打断了 GPU 段。Canvas2D 臂为 null */
   flushReasonsPerFrame: Record<string, number> | null
+  /** 足迹光栅缓存的失效率：几何键变化的帧数 / 采样帧数 */
+  geometryChangeRate: number
   viewport: string
   barWidth: number
   frames: number
@@ -110,6 +112,7 @@ export default function OfcBenchPage() {
       const samples: FrameSample[] = []
       const before = engine.getDebugStats()
       const submitBefore = engine.gpuSubmitCounters
+      const geoBefore = engine.geometryStability
       let tick = 0
       let warmupEndedAt = 0
 
@@ -139,6 +142,7 @@ export default function OfcBenchPage() {
       const elapsedMs = performance.now() - warmupEndedAt
       const after = engine.getDebugStats()
       const submitAfter = engine.gpuSubmitCounters
+      const geoAfter = engine.geometryStability
       const kept = samples.slice(warmup)
       const cpu = kept.map((s) => s.cpuTimeMs).sort((a, b) => a - b)
       const gpuValues = kept.map((s) => s.gpuTimeMs).filter((v): v is number => typeof v === 'number')
@@ -154,6 +158,10 @@ export default function OfcBenchPage() {
           submitBefore && submitAfter && samples.length > 0 ? (submitAfter.flushes - submitBefore.flushes) / samples.length : null,
         compositesPerFrame:
           submitBefore && submitAfter && samples.length > 0 ? (submitAfter.composites - submitBefore.composites) / samples.length : null,
+        geometryChangeRate:
+          geoAfter.frames > geoBefore.frames
+            ? (geoAfter.changes - geoBefore.changes) / (geoAfter.frames - geoBefore.frames)
+            : 0,
         flushReasonsPerFrame:
           submitBefore && submitAfter && samples.length > 0
             ? Object.fromEntries(
