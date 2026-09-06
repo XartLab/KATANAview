@@ -37,8 +37,8 @@ export function line2(ctx: DrawBackend, x1: number, y1: number, x2: number, y2: 
   ctx.strokeStyle = prev
 }
 
-export function pricePill(ctx: DrawBackend, plotW: number, y: number, text: string, fg: string, bg: string) {
-  ctx.font = '10px ui-monospace, monospace'
+export function pricePill(ctx: DrawBackend, plotW: number, y: number, text: string, fg: string, bg: string, fontPx = 10) {
+  ctx.font = `${fontPx}px ui-monospace, monospace`
   const w = ctx.measureText(text).width + 10
   ctx.fillStyle = fg
   ctx.fillRect(plotW, y - 8, w, 16)
@@ -48,8 +48,8 @@ export function pricePill(ctx: DrawBackend, plotW: number, y: number, text: stri
   ctx.fillText(text, plotW + 5, y)
 }
 
-export function label(ctx: DrawBackend, text: string, x: number, y: number, color: string) {
-  ctx.font = '9px ui-monospace, monospace'
+export function label(ctx: DrawBackend, text: string, x: number, y: number, color: string, fontPx = 9) {
+  ctx.font = `${fontPx}px ui-monospace, monospace`
   ctx.fillStyle = color
   ctx.textAlign = 'left'
   ctx.textBaseline = 'bottom'
@@ -94,18 +94,33 @@ export function fmtDelta(d: number): string {
   return '0'
 }
 
-/** USD 名义价值缩写（PRD v2 §1）：≥1e6 → 1.2M，≥1e3 → 450K，其余整数 */
-export function fmtNotional(v: number): string {
+/** 数字格式（CERE-330）：auto = 各函数自己的 K/M 阈值；raw = 不缩写；k = 一律千位 K（≥1e6 仍 M，0 → "0"） */
+export type NumberFormat = 'auto' | 'raw' | 'k'
+
+/** k 格式：0 → "0"；≥1e6 → x.xM；其余 x.xK（含 <1e3，例如 450 → "0.5K"） */
+function fmtThousands(v: number): string {
+  const a = Math.abs(v)
+  if (a === 0) return '0'
+  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
+  return `${(v / 1e3).toFixed(1)}K`
+}
+
+/** USD 名义价值缩写（PRD v2 §1）：≥1e6 → 1.2M，≥1e3 → 450K，其余整数；format = raw 时一律整数，k 时一律千位 */
+export function fmtNotional(v: number, format: NumberFormat = 'auto'): string {
   if (!Number.isFinite(v)) return '0'
+  if (format === 'raw') return v.toFixed(0)
+  if (format === 'k') return fmtThousands(v)
   const a = Math.abs(v)
   if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
   if (a >= 1e3) return `${(v / 1e3).toFixed(1)}K`
   return v.toFixed(0)
 }
 
-/** Coin 单位：保留 2 位小数（PRD v2 §1）；≥1e4 用 K 缩写 */
-export function fmtCoin(v: number): string {
+/** Coin 单位：保留 2 位小数（PRD v2 §1）；≥1e4 用 K 缩写；format = raw 时一律 2 位小数，k 时一律千位 */
+export function fmtCoin(v: number, format: NumberFormat = 'auto'): string {
   if (!Number.isFinite(v)) return '0'
+  if (format === 'raw') return v.toFixed(2)
+  if (format === 'k') return fmtThousands(v)
   const a = Math.abs(v)
   if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
   if (a >= 1e4) return `${(v / 1e3).toFixed(1)}K`

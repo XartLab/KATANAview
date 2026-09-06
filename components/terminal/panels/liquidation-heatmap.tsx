@@ -152,6 +152,15 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
   const cursorRef = useRef(-1)
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const animFrameRef = useRef(0)
+  // 排帧闸（视觉落地 HP4.c）：rAF 常驻，但只有「数据 / 尺寸 / 主题 / 配置 / 价格窗口」变了才真正重画。
+  // 修前实测 1073 帧 / 6 秒（≈179Hz，多个 rAF arm 点互相续期叠加），而 liq.events 数据率远低于此。
+  const drawnKeyRef = useRef('')
+  const dataVersionRef = useRef(0)
+  const sizeVersionRef = useRef(0)
+  const themeVersionRef = useRef(0)
+  // readColors = cssVar×6（每次 getComputedStyle(documentElement)）+ 可能的 body 探针节点插删；
+  // 每帧调用等于每帧强制样式计算，按主题版本缓存。
+  const colorsCacheRef = useRef<{ key: string; value: LiqColors } | null>(null)
 
   // DOM overlay(价格轴/时间轴/现价线)读 state,而非 render 期读 ref——ref 只供 canvas
   // 渲染循环(rAF)与事件回调读取。canvas 每帧都读 ref 拿到最新数据,state 发布触发 DOM 重渲。
@@ -227,6 +236,7 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
     let buyTotal = 0
     let sellTotal = 0
     let newestBucket = -1
+    let ingested = 0
     // newest-first from the hook → iterate oldest-first
     for (let i = events.length - 1; i >= 0; i -= 1) {
       const ev = events[i]
@@ -238,10 +248,12 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
         col = buf.push(bucket, ev.price)
       }
       addLevel(col, ev.price, ev.side === 'buy' ? ev.notional : 0, ev.side === 'sell' ? ev.notional : 0)
+      ingested += 1
       if (ev.side === 'buy') buyTotal += ev.notional
       else sellTotal += ev.notional
       newestBucket = Math.max(newestBucket, bucket)
     }
+    if (ingested > 0) dataVersionRef.current += 1
     const stats = buf.stats()
     const next = { buy: Math.round(buyTotal), sell: Math.round(sellTotal), cols: stats.size, cap: stats.capacity }
     // 延迟发布,避免 effect 内同步 setState(cascading render);canvas 循环每帧读 ref 已拿到新数据
@@ -263,18 +275,40 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
       animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
+    const cfgNow = cfgRef.current
+    const buf = bufferRef.current
+    // 价格窗口（priceRef/tickRef）也进 key：报价变了价格轴与行映射就变，必须重画。
+    const wantKey = [
+      dataVersionRef.current,
+      sizeVersionRef.current,
+      themeVersionRef.current,
+      cfgNow.capacity, cfgNow.colWidth, cfgNow.intensity,
+      priceRef.current, tickRef.current,
+      buf ? buf.size : -1,
+    ].join('|')
+    if (drawnKeyRef.current === wantKey) {
+      animFrameRef.current = requestAnimationFrame(() => renderRef.current())
+      return
+    }
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.globalAlpha = 1
 
-    const colors = readColors()
+    const colorKey = String(themeVersionRef.current)
+    if (!colorsCacheRef.current || colorsCacheRef.current.key !== colorKey) {
+      colorsCacheRef.current = { key: colorKey, value: readColors() }
+    }
+    const colors = colorsCacheRef.current.value
     const chartW = Math.max(0, W - PRICE_AXIS_W)
     const chartH = H
     const rowH = chartH / TICK_COUNT
-    const buf = bufferRef.current
 
     ctx.fillStyle = colors.bg
     ctx.fillRect(0, 0, W, H)
+    drawnKeyRef.current = wantKey
     if (!buf || buf.size === 0 || chartW <= 0) {
+      // 空态（该标的当前无清算事件）：底色已铺，记下 key 就退出。
+      // 空→非空时 buf.size 与 dataVersion 都会变，key 必然失效，不会漏掉第一帧数据。
       animFrameRef.current = requestAnimationFrame(() => renderRef.current())
       return
     }
@@ -338,10 +372,14 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
       const w = wrap.clientWidth
       const h = wrap.clientHeight
       if (w === 0 || h === 0) return
+      const prevSize = sizeRef.current
+      if (prevSize.w === w && prevSize.h === h && prevSize.dpr === dpr) return
+      // 给 canvas.width/height 赋值即使同值也会清空 backing store，所以先比对再写
       canvas.width = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
       canvas.style.width = `${w}px`
       canvas.style.height = `${h}px`
+      sizeVersionRef.current += 1
       sizeRef.current = { w, h, dpr }
       // 尺寸进 state,DOM overlay 跟随重渲;canvas 路径仍走 sizeRef(rAF 内读 ref)
       setOverlaySize((previous) => previous.w === w && previous.h === h ? previous : { w, h })
@@ -350,6 +388,16 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
     const ro = new ResizeObserver(sync)
     ro.observe(wrap)
     return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    // 主题切换：缓存的颜色与已画像素同时作废，否则排帧闸会把换肤吞掉
+    const onTheme = () => {
+      themeVersionRef.current += 1
+      colorsCacheRef.current = null
+    }
+    window.addEventListener('terminal-theme-change', onTheme)
+    return () => window.removeEventListener('terminal-theme-change', onTheme)
   }, [])
 
   useEffect(() => {
@@ -401,7 +449,13 @@ export function LiquidationHeatmapPanel({ quote, onClose, config, onConfigChange
   const overlayPriceHi = Math.round((overlayPrice + (TICK_COUNT / 2) * overlayTick) / overlayTick) * overlayTick
   const overlayVisibleCols = buf ? Math.min(buf.size, Math.max(1, Math.floor(overlayChartW / cfg.colWidth))) : 0
   const overlayStartIdx = buf ? buf.size - overlayVisibleCols : 0
-  const axisLabelEvery = Math.max(1, Math.round(8 / Math.max(1, overlayRowH)))
+  // 价格轴抽稀（视觉落地 HP3）：旧式 round(8 / rowH) 在 rowH≈6.3px（60 档铺满 379px）时算出 1，
+  // 于是 61 个 13px 高的标签挤在 379px 里互相压字——实测该面板价格轴糊成一团。
+  // 改为「按标签实际占位向上取整」：间距 ≥ axisLabelMinSpacingPx，相邻标签不再重叠。
+  const axisLabelEvery = Math.max(
+    1,
+    Math.ceil(INTERACTION_TOKENS.density.axisLabelMinSpacingPx / Math.max(1, overlayRowH)),
+  )
   const priceLabels = Array.from({ length: Math.floor(TICK_COUNT / axisLabelEvery) + 1 }, (_, index) => {
     const row = index * axisLabelEvery
     return { row, price: overlayPriceHi - row * overlayTick }

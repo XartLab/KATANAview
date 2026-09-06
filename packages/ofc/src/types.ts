@@ -72,6 +72,13 @@ export type EngineTheme = {
   sigExh: string
   sigUa: string
   sigHvn: string
+  /** Chart Settings（CERE-341）：十字光标色（'' = 跟随 text 色 alpha 0.55，旧行为）；影线 / 实体外框分调色
+   *  （'' = 跟随 up / down，与 imbalanceBuyColor '' = 跟随色板同一约定） */
+  crosshair: string
+  wickUp: string
+  wickDown: string
+  borderUp: string
+  borderDown: string
 }
 
 export type BigPrint = {

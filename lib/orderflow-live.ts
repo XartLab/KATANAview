@@ -852,3 +852,22 @@ export function useOrderflowTrades(symbol: string): OrderflowTradeState {
 export function getOrderflowTradeSnapshot(symbol: string): OrderflowTradeState {
   return adapterFor(symbol)?.getSnapshot(symbol) ?? unsupportedState(symbol)
 }
+
+/**
+ * 纯符号推导：这个标的有没有实时逐笔适配器。
+ * 等价于旧的 `useOrderflowTrades(symbol).source !== null`，但不订阅数据流 ——
+ * 不支持的标的 source 恒为 null，Binance store 建仓时 source 就已经是 BINANCE_TRADE_SOURCE，
+ * 所以这个布尔从来不需要把逐笔数组拉进组件树。
+ */
+export function hasOrderflowAdapter(symbol: string): boolean {
+  return adapterFor(symbol) !== null
+}
+
+/**
+ * 命令式订阅（React 之外）。给「把增量直接喂给渲染引擎」的调用方用，
+ * 这样逐笔数组不会进入 render，也就不会每条成交重渲染整棵面板树。
+ * 返回值是退订函数；不支持的标的返回 no-op。
+ */
+export function subscribeOrderflowTrades(symbol: string, listener: OrderflowListener): () => void {
+  return adapterFor(symbol)?.subscribe(symbol, listener) ?? (() => {})
+}

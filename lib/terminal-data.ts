@@ -152,24 +152,6 @@ export const INITIAL_POSITIONS: Position[] = [
   { symbol: '0700.HK', name: '腾讯控股', asset: '股票', qty: 1000, avgCost: 360.0 },
 ]
 
-/* ---------- 告警 ---------- */
-
-export type Alert = {
-  id: string
-  symbol: string
-  condition: string
-  status: 'active' | 'triggered'
-  channel: string
-}
-
-export const INITIAL_ALERTS: Alert[] = [
-  { id: 'a1', symbol: 'NVDA', condition: '价格 ≥ 145.00', status: 'active', channel: '应用内 · 邮件' },
-  { id: 'a2', symbol: 'AAPL', condition: 'RSI(14) < 30', status: 'active', channel: '应用内' },
-  { id: 'a3', symbol: 'TSLA', condition: '成交量 > 1 亿', status: 'triggered', channel: 'Webhook' },
-  { id: 'a4', symbol: 'BTC', condition: '价格 ≤ 92,000', status: 'active', channel: '应用内 · Telegram' },
-  { id: 'a5', symbol: '600519.SS', condition: '突破 20 日均线', status: 'active', channel: '邮件' },
-]
-
 /* ---------- AI 分析 ---------- */
 
 export type AiAnalysis = {

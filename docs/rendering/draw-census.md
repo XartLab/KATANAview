@@ -23,12 +23,12 @@
 
 | 场景 | 视口 | barW | 实际 LOD | 出格 bar | 总调用 | rect | stroke | path | text | blit | state | 状态切换 |
 | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `labels-lod` | 1600x900 | 80 | labels | 20 | **1319** | 631 | 40 | 254 | 391 | 1 | 2 | 794 |
-| `blocks-lod-dense` | 1600x900 | 40 | blocks | 39 | **3877** | 3252 | 78 | 491 | 53 | 1 | 2 | 3337 |
-| `candles-lod` | 1600x900 | 12 | candles | 0 | **1785** | 307 | 128 | 1292 | 55 | 1 | 2 | 353 |
-| `blocks-lod-dense-no-heat` | 1600x900 | 40 | blocks | 39 | **3876** | 3252 | 78 | 491 | 53 | 0 | 2 | 3337 |
-| `blocks-lod-dense-no-panes` | 1600x900 | 40 | blocks | 39 | **3616** | 3162 | 78 | 322 | 51 | 1 | 2 | 3286 |
-| `typical` | 900x500 | 48 | blocks | 18 | **1148** | 819 | 36 | 254 | 36 | 1 | 2 | 840 |
+| `labels-lod` | 1600x900 | 80 | labels | 20 | **2202** | 636 | 69 | 495 | 999 | 1 | 2 | 897 |
+| `blocks-lod-dense` | 1600x900 | 40 | blocks | 39 | **4085** | 3264 | 164 | 596 | 58 | 1 | 2 | 3410 |
+| `candles-lod` | 1600x900 | 12 | candles | 0 | **1677** | 303 | 128 | 1190 | 53 | 1 | 2 | 351 |
+| `blocks-lod-dense-no-heat` | 1600x900 | 40 | blocks | 39 | **4084** | 3264 | 164 | 596 | 58 | 0 | 2 | 3410 |
+| `blocks-lod-dense-no-panes` | 1600x900 | 40 | blocks | 39 | **6397** | 3178 | 164 | 439 | 2613 | 1 | 2 | 3417 |
+| `typical` | 900x500 | 48 | blocks | 18 | **1211** | 796 | 68 | 310 | 34 | 1 | 2 | 869 |
 
 **实际 LOD 由绘制流水反推，不由场景名断言。** 关键反直觉点：子面板占掉主图高度后行高不足，
 `lodOf` 会把 barW 80 的场景从 `labels` 降级到 `blocks`——足迹数字整片不画。
@@ -40,17 +40,17 @@
 
 出数字的最坏情形：1600x900、barW 80、15 档、子面板关（主图高 → 行高够 → LOD labels）。footprint 每格出 1~2 个数字，是 glyph atlas 要吃下的那一块。
 
-200 根 bar × 15 档，实际 LOD `labels`，画出足迹格的可见 bar 20 根，一帧 **1319** 次绘制调用。
-其中几何类（rect+stroke+path）925 次（70.1%），文字类 391 次（29.6%）。
+200 根 bar × 15 档，实际 LOD `labels`，画出足迹格的可见 bar 20 根，一帧 **2202** 次绘制调用。
+其中几何类（rect+stroke+path）1200 次（54.5%），文字类 999 次（45.4%）。
 
 | 图层 | 调用 | rect | stroke | path | text | blit | state |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `inline:footprint-paint` | 977 | 599 | 40 | 0 | 338 | 0 | 0 |
+| `inline:footprint-paint` | 1190 | 599 | 69 | 184 | 338 | 0 | 0 |
+| `inline:heat+walls` | 643 | 2 | 0 | 24 | 614 | 1 | 2 |
+| `drawVolumeProfileSidebar` | 95 | 32 | 0 | 63 | 0 | 0 | 0 |
 | `drawPriceAxis` | 85 | 1 | 0 | 68 | 16 | 0 | 0 |
 | `drawWicks` | 80 | 0 | 0 | 80 | 0 | 0 | 0 |
 | `drawLargeTrades` | 68 | 0 | 0 | 60 | 8 | 0 | 0 |
-| `inline:heat+walls` | 35 | 2 | 0 | 24 | 6 | 1 | 2 |
-| `drawVolumeProfileSidebar` | 33 | 27 | 0 | 6 | 0 | 0 | 0 |
 | `drawTimeAxis` | 25 | 1 | 0 | 4 | 20 | 0 | 0 |
 | `drawVwapAndLast` | 16 | 1 | 0 | 12 | 3 | 0 | 0 |
 
@@ -58,17 +58,17 @@
 
 密集运营姿态：1600x900、barW 40、40 档、三子面板 + 热图 + 墙 + 大单 + VRPOC 全开。行高不足 → LOD blocks（只有底色与描边）。这是 rect 的最坏情形。
 
-200 根 bar × 40 档，实际 LOD `blocks`，画出足迹格的可见 bar 39 根，一帧 **3877** 次绘制调用。
-其中几何类（rect+stroke+path）3821 次（98.6%），文字类 53 次（1.4%）。
+200 根 bar × 40 档，实际 LOD `blocks`，画出足迹格的可见 bar 39 根，一帧 **4085** 次绘制调用。
+其中几何类（rect+stroke+path）4024 次（98.5%），文字类 58 次（1.4%）。
 
 | 图层 | 调用 | rect | stroke | path | text | blit | state |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `inline:footprint-paint` | 3187 | 3109 | 78 | 0 | 0 | 0 | 0 |
-| `renderPane` | 296 | 90 | 0 | 197 | 9 | 0 | 0 |
+| `inline:footprint-paint` | 3273 | 3109 | 164 | 0 | 0 | 0 | 0 |
+| `renderPane` | 250 | 86 | 0 | 157 | 7 | 0 | 0 |
+| `drawVolumeProfileSidebar` | 187 | 64 | 0 | 123 | 0 | 0 | 0 |
 | `drawWicks` | 156 | 0 | 0 | 156 | 0 | 0 | 0 |
+| `drawPriceAxis` | 75 | 1 | 0 | 60 | 14 | 0 | 0 |
 | `drawLargeTrades` | 68 | 0 | 0 | 60 | 8 | 0 | 0 |
-| `drawVolumeProfileSidebar` | 54 | 48 | 0 | 6 | 0 | 0 | 0 |
-| `drawPriceAxis` | 40 | 1 | 0 | 32 | 7 | 0 | 0 |
 | `inline:heat+walls` | 35 | 2 | 0 | 24 | 6 | 1 | 2 |
 | `drawTimeAxis` | 25 | 1 | 0 | 4 | 20 | 0 | 0 |
 | `drawVwapAndLast` | 16 | 1 | 0 | 12 | 3 | 0 | 0 |
@@ -77,15 +77,15 @@
 
 1600x900、barW 12 → LOD candles，足迹格整体不画，退化成 K 线 + 子面板。可见 bar 数最多，是 path 的最坏情形。
 
-400 根 bar × 40 档，实际 LOD `candles`，画出足迹格的可见 bar 0 根，一帧 **1785** 次绘制调用。
-其中几何类（rect+stroke+path）1727 次（96.8%），文字类 55 次（3.1%）。
+400 根 bar × 40 档，实际 LOD `candles`，画出足迹格的可见 bar 0 根，一帧 **1677** 次绘制调用。
+其中几何类（rect+stroke+path）1621 次（96.7%），文字类 53 次（3.2%）。
 
 | 图层 | 调用 | rect | stroke | path | text | blit | state |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `renderPane` | 918 | 267 | 0 | 642 | 9 | 0 | 0 |
+| `renderPane` | 782 | 262 | 0 | 513 | 7 | 0 | 0 |
 | `drawWicks` | 640 | 0 | 128 | 512 | 0 | 0 | 0 |
+| `drawVolumeProfileSidebar` | 70 | 37 | 0 | 33 | 0 | 0 | 0 |
 | `drawLargeTrades` | 68 | 0 | 0 | 60 | 8 | 0 | 0 |
-| `drawVolumeProfileSidebar` | 42 | 36 | 0 | 6 | 0 | 0 | 0 |
 | `drawPriceAxis` | 40 | 1 | 0 | 32 | 7 | 0 | 0 |
 | `inline:heat+walls` | 34 | 1 | 0 | 24 | 6 | 1 | 2 |
 | `drawTimeAxis` | 27 | 1 | 0 | 4 | 22 | 0 | 0 |
@@ -95,17 +95,17 @@
 
 blocks-lod-dense 关掉热图。与之的差额 = 热图在 2D 回退路径下的成本。
 
-200 根 bar × 40 档，实际 LOD `blocks`，画出足迹格的可见 bar 39 根，一帧 **3876** 次绘制调用。
-其中几何类（rect+stroke+path）3821 次（98.6%），文字类 53 次（1.4%）。
+200 根 bar × 40 档，实际 LOD `blocks`，画出足迹格的可见 bar 39 根，一帧 **4084** 次绘制调用。
+其中几何类（rect+stroke+path）4024 次（98.5%），文字类 58 次（1.4%）。
 
 | 图层 | 调用 | rect | stroke | path | text | blit | state |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `inline:footprint-paint` | 3187 | 3109 | 78 | 0 | 0 | 0 | 0 |
-| `renderPane` | 296 | 90 | 0 | 197 | 9 | 0 | 0 |
+| `inline:footprint-paint` | 3273 | 3109 | 164 | 0 | 0 | 0 | 0 |
+| `renderPane` | 250 | 86 | 0 | 157 | 7 | 0 | 0 |
+| `drawVolumeProfileSidebar` | 187 | 64 | 0 | 123 | 0 | 0 | 0 |
 | `drawWicks` | 156 | 0 | 0 | 156 | 0 | 0 | 0 |
+| `drawPriceAxis` | 75 | 1 | 0 | 60 | 14 | 0 | 0 |
 | `drawLargeTrades` | 68 | 0 | 0 | 60 | 8 | 0 | 0 |
-| `drawVolumeProfileSidebar` | 54 | 48 | 0 | 6 | 0 | 0 | 0 |
-| `drawPriceAxis` | 40 | 1 | 0 | 32 | 7 | 0 | 0 |
 | `inline:heat+walls` | 34 | 2 | 0 | 24 | 6 | 0 | 2 |
 | `drawTimeAxis` | 25 | 1 | 0 | 4 | 20 | 0 | 0 |
 | `drawVwapAndLast` | 16 | 1 | 0 | 12 | 3 | 0 | 0 |
@@ -114,17 +114,17 @@ blocks-lod-dense 关掉热图。与之的差额 = 热图在 2D 回退路径下�
 
 blocks-lod-dense 关掉三个子面板。差额 = Delta/CVD/Volume 子面板的成本；同时主图变高，LOD 可能因此升级（见实际 LOD 列）。
 
-200 根 bar × 40 档，实际 LOD `blocks`，画出足迹格的可见 bar 39 根，一帧 **3616** 次绘制调用。
-其中几何类（rect+stroke+path）3562 次（98.5%），文字类 51 次（1.4%）。
+200 根 bar × 40 档，实际 LOD `blocks`，画出足迹格的可见 bar 39 根，一帧 **6397** 次绘制调用。
+其中几何类（rect+stroke+path）3781 次（59.1%），文字类 2613 次（40.8%）。
 
 | 图层 | 调用 | rect | stroke | path | text | blit | state |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `inline:footprint-paint` | 3187 | 3109 | 78 | 0 | 0 | 0 | 0 |
+| `inline:footprint-paint` | 3273 | 3109 | 164 | 0 | 0 | 0 | 0 |
+| `inline:heat+walls` | 2597 | 2 | 0 | 24 | 2568 | 1 | 2 |
+| `drawVolumeProfileSidebar` | 187 | 64 | 0 | 123 | 0 | 0 | 0 |
 | `drawWicks` | 156 | 0 | 0 | 156 | 0 | 0 | 0 |
 | `drawPriceAxis` | 75 | 1 | 0 | 60 | 14 | 0 | 0 |
 | `drawLargeTrades` | 68 | 0 | 0 | 60 | 8 | 0 | 0 |
-| `drawVolumeProfileSidebar` | 54 | 48 | 0 | 6 | 0 | 0 | 0 |
-| `inline:heat+walls` | 35 | 2 | 0 | 24 | 6 | 1 | 2 |
 | `drawTimeAxis` | 25 | 1 | 0 | 4 | 20 | 0 | 0 |
 | `drawVwapAndLast` | 16 | 1 | 0 | 12 | 3 | 0 | 0 |
 
@@ -132,15 +132,15 @@ blocks-lod-dense 关掉三个子面板。差额 = Delta/CVD/Volume 子面板的�
 
 常规姿态：900x500、barW 48、20 档、子面板与热图开。
 
-120 根 bar × 20 档，实际 LOD `blocks`，画出足迹格的可见 bar 18 根，一帧 **1148** 次绘制调用。
-其中几何类（rect+stroke+path）1109 次（96.6%），文字类 36 次（3.1%）。
+120 根 bar × 20 档，实际 LOD `blocks`，画出足迹格的可见 bar 18 根，一帧 **1211** 次绘制调用。
+其中几何类（rect+stroke+path）1174 次（96.9%），文字类 34 次（2.8%）。
 
 | 图层 | 调用 | rect | stroke | path | text | blit | state |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `inline:footprint-paint` | 752 | 716 | 36 | 0 | 0 | 0 | 0 |
-| `renderPane` | 149 | 48 | 0 | 92 | 9 | 0 | 0 |
+| `inline:footprint-paint` | 784 | 716 | 68 | 0 | 0 | 0 | 0 |
+| `renderPane` | 124 | 44 | 0 | 73 | 7 | 0 | 0 |
+| `drawVolumeProfileSidebar` | 112 | 31 | 0 | 81 | 0 | 0 | 0 |
 | `drawWicks` | 72 | 0 | 0 | 72 | 0 | 0 | 0 |
-| `drawVolumeProfileSidebar` | 56 | 50 | 0 | 6 | 0 | 0 | 0 |
 | `inline:heat+walls` | 35 | 2 | 0 | 24 | 6 | 1 | 2 |
 | `drawLargeTrades` | 34 | 0 | 0 | 28 | 6 | 0 | 0 |
 | `drawPriceAxis` | 20 | 1 | 0 | 16 | 3 | 0 | 0 |

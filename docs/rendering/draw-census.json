@@ -10,25 +10,49 @@
       "levelsPerBar": 15,
       "lod": "labels",
       "visibleFootprintBars": 20,
-      "totalCalls": 1319,
-      "stateSwitches": 794,
+      "totalCalls": 2202,
+      "stateSwitches": 897,
       "byBucket": {
-        "rect": 631,
-        "stroke": 40,
-        "path": 254,
-        "text": 391,
+        "rect": 636,
+        "stroke": 69,
+        "path": 495,
+        "text": 999,
         "blit": 1,
         "state": 2
       },
       "byLayer": [
         {
           "layer": "inline:footprint-paint",
-          "total": 977,
+          "total": 1190,
           "byBucket": {
             "rect": 599,
-            "stroke": 40,
-            "path": 0,
+            "stroke": 69,
+            "path": 184,
             "text": 338,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
+          "layer": "inline:heat+walls",
+          "total": 643,
+          "byBucket": {
+            "rect": 2,
+            "stroke": 0,
+            "path": 24,
+            "text": 614,
+            "blit": 1,
+            "state": 2
+          }
+        },
+        {
+          "layer": "drawVolumeProfileSidebar",
+          "total": 95,
+          "byBucket": {
+            "rect": 32,
+            "stroke": 0,
+            "path": 63,
+            "text": 0,
             "blit": 0,
             "state": 0
           }
@@ -70,30 +94,6 @@
           }
         },
         {
-          "layer": "inline:heat+walls",
-          "total": 35,
-          "byBucket": {
-            "rect": 2,
-            "stroke": 0,
-            "path": 24,
-            "text": 6,
-            "blit": 1,
-            "state": 2
-          }
-        },
-        {
-          "layer": "drawVolumeProfileSidebar",
-          "total": 33,
-          "byBucket": {
-            "rect": 27,
-            "stroke": 0,
-            "path": 6,
-            "text": 0,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
           "layer": "drawTimeAxis",
           "total": 25,
           "byBucket": {
@@ -128,23 +128,23 @@
       "levelsPerBar": 40,
       "lod": "blocks",
       "visibleFootprintBars": 39,
-      "totalCalls": 3877,
-      "stateSwitches": 3337,
+      "totalCalls": 4085,
+      "stateSwitches": 3410,
       "byBucket": {
-        "rect": 3252,
-        "stroke": 78,
-        "path": 491,
-        "text": 53,
+        "rect": 3264,
+        "stroke": 164,
+        "path": 596,
+        "text": 58,
         "blit": 1,
         "state": 2
       },
       "byLayer": [
         {
           "layer": "inline:footprint-paint",
-          "total": 3187,
+          "total": 3273,
           "byBucket": {
             "rect": 3109,
-            "stroke": 78,
+            "stroke": 164,
             "path": 0,
             "text": 0,
             "blit": 0,
@@ -153,12 +153,24 @@
         },
         {
           "layer": "renderPane",
-          "total": 296,
+          "total": 250,
           "byBucket": {
-            "rect": 90,
+            "rect": 86,
             "stroke": 0,
-            "path": 197,
-            "text": 9,
+            "path": 157,
+            "text": 7,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
+          "layer": "drawVolumeProfileSidebar",
+          "total": 187,
+          "byBucket": {
+            "rect": 64,
+            "stroke": 0,
+            "path": 123,
+            "text": 0,
             "blit": 0,
             "state": 0
           }
@@ -176,6 +188,18 @@
           }
         },
         {
+          "layer": "drawPriceAxis",
+          "total": 75,
+          "byBucket": {
+            "rect": 1,
+            "stroke": 0,
+            "path": 60,
+            "text": 14,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
           "layer": "drawLargeTrades",
           "total": 68,
           "byBucket": {
@@ -183,30 +207,6 @@
             "stroke": 0,
             "path": 60,
             "text": 8,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "drawVolumeProfileSidebar",
-          "total": 54,
-          "byBucket": {
-            "rect": 48,
-            "stroke": 0,
-            "path": 6,
-            "text": 0,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "drawPriceAxis",
-          "total": 40,
-          "byBucket": {
-            "rect": 1,
-            "stroke": 0,
-            "path": 32,
-            "text": 7,
             "blit": 0,
             "state": 0
           }
@@ -258,25 +258,25 @@
       "levelsPerBar": 40,
       "lod": "candles",
       "visibleFootprintBars": 0,
-      "totalCalls": 1785,
-      "stateSwitches": 353,
+      "totalCalls": 1677,
+      "stateSwitches": 351,
       "byBucket": {
-        "rect": 307,
+        "rect": 303,
         "stroke": 128,
-        "path": 1292,
-        "text": 55,
+        "path": 1190,
+        "text": 53,
         "blit": 1,
         "state": 2
       },
       "byLayer": [
         {
           "layer": "renderPane",
-          "total": 918,
+          "total": 782,
           "byBucket": {
-            "rect": 267,
+            "rect": 262,
             "stroke": 0,
-            "path": 642,
-            "text": 9,
+            "path": 513,
+            "text": 7,
             "blit": 0,
             "state": 0
           }
@@ -294,6 +294,18 @@
           }
         },
         {
+          "layer": "drawVolumeProfileSidebar",
+          "total": 70,
+          "byBucket": {
+            "rect": 37,
+            "stroke": 0,
+            "path": 33,
+            "text": 0,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
           "layer": "drawLargeTrades",
           "total": 68,
           "byBucket": {
@@ -301,18 +313,6 @@
             "stroke": 0,
             "path": 60,
             "text": 8,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "drawVolumeProfileSidebar",
-          "total": 42,
-          "byBucket": {
-            "rect": 36,
-            "stroke": 0,
-            "path": 6,
-            "text": 0,
             "blit": 0,
             "state": 0
           }
@@ -376,23 +376,23 @@
       "levelsPerBar": 40,
       "lod": "blocks",
       "visibleFootprintBars": 39,
-      "totalCalls": 3876,
-      "stateSwitches": 3337,
+      "totalCalls": 4084,
+      "stateSwitches": 3410,
       "byBucket": {
-        "rect": 3252,
-        "stroke": 78,
-        "path": 491,
-        "text": 53,
+        "rect": 3264,
+        "stroke": 164,
+        "path": 596,
+        "text": 58,
         "blit": 0,
         "state": 2
       },
       "byLayer": [
         {
           "layer": "inline:footprint-paint",
-          "total": 3187,
+          "total": 3273,
           "byBucket": {
             "rect": 3109,
-            "stroke": 78,
+            "stroke": 164,
             "path": 0,
             "text": 0,
             "blit": 0,
@@ -401,12 +401,24 @@
         },
         {
           "layer": "renderPane",
-          "total": 296,
+          "total": 250,
           "byBucket": {
-            "rect": 90,
+            "rect": 86,
             "stroke": 0,
-            "path": 197,
-            "text": 9,
+            "path": 157,
+            "text": 7,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
+          "layer": "drawVolumeProfileSidebar",
+          "total": 187,
+          "byBucket": {
+            "rect": 64,
+            "stroke": 0,
+            "path": 123,
+            "text": 0,
             "blit": 0,
             "state": 0
           }
@@ -424,6 +436,18 @@
           }
         },
         {
+          "layer": "drawPriceAxis",
+          "total": 75,
+          "byBucket": {
+            "rect": 1,
+            "stroke": 0,
+            "path": 60,
+            "text": 14,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
           "layer": "drawLargeTrades",
           "total": 68,
           "byBucket": {
@@ -431,30 +455,6 @@
             "stroke": 0,
             "path": 60,
             "text": 8,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "drawVolumeProfileSidebar",
-          "total": 54,
-          "byBucket": {
-            "rect": 48,
-            "stroke": 0,
-            "path": 6,
-            "text": 0,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "drawPriceAxis",
-          "total": 40,
-          "byBucket": {
-            "rect": 1,
-            "stroke": 0,
-            "path": 32,
-            "text": 7,
             "blit": 0,
             "state": 0
           }
@@ -506,24 +506,48 @@
       "levelsPerBar": 40,
       "lod": "blocks",
       "visibleFootprintBars": 39,
-      "totalCalls": 3616,
-      "stateSwitches": 3286,
+      "totalCalls": 6397,
+      "stateSwitches": 3417,
       "byBucket": {
-        "rect": 3162,
-        "stroke": 78,
-        "path": 322,
-        "text": 51,
+        "rect": 3178,
+        "stroke": 164,
+        "path": 439,
+        "text": 2613,
         "blit": 1,
         "state": 2
       },
       "byLayer": [
         {
           "layer": "inline:footprint-paint",
-          "total": 3187,
+          "total": 3273,
           "byBucket": {
             "rect": 3109,
-            "stroke": 78,
+            "stroke": 164,
             "path": 0,
+            "text": 0,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
+          "layer": "inline:heat+walls",
+          "total": 2597,
+          "byBucket": {
+            "rect": 2,
+            "stroke": 0,
+            "path": 24,
+            "text": 2568,
+            "blit": 1,
+            "state": 2
+          }
+        },
+        {
+          "layer": "drawVolumeProfileSidebar",
+          "total": 187,
+          "byBucket": {
+            "rect": 64,
+            "stroke": 0,
+            "path": 123,
             "text": 0,
             "blit": 0,
             "state": 0
@@ -566,30 +590,6 @@
           }
         },
         {
-          "layer": "drawVolumeProfileSidebar",
-          "total": 54,
-          "byBucket": {
-            "rect": 48,
-            "stroke": 0,
-            "path": 6,
-            "text": 0,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "inline:heat+walls",
-          "total": 35,
-          "byBucket": {
-            "rect": 2,
-            "stroke": 0,
-            "path": 24,
-            "text": 6,
-            "blit": 1,
-            "state": 2
-          }
-        },
-        {
           "layer": "drawTimeAxis",
           "total": 25,
           "byBucket": {
@@ -624,23 +624,23 @@
       "levelsPerBar": 20,
       "lod": "blocks",
       "visibleFootprintBars": 18,
-      "totalCalls": 1148,
-      "stateSwitches": 840,
+      "totalCalls": 1211,
+      "stateSwitches": 869,
       "byBucket": {
-        "rect": 819,
-        "stroke": 36,
-        "path": 254,
-        "text": 36,
+        "rect": 796,
+        "stroke": 68,
+        "path": 310,
+        "text": 34,
         "blit": 1,
         "state": 2
       },
       "byLayer": [
         {
           "layer": "inline:footprint-paint",
-          "total": 752,
+          "total": 784,
           "byBucket": {
             "rect": 716,
-            "stroke": 36,
+            "stroke": 68,
             "path": 0,
             "text": 0,
             "blit": 0,
@@ -649,12 +649,24 @@
         },
         {
           "layer": "renderPane",
-          "total": 149,
+          "total": 124,
           "byBucket": {
-            "rect": 48,
+            "rect": 44,
             "stroke": 0,
-            "path": 92,
-            "text": 9,
+            "path": 73,
+            "text": 7,
+            "blit": 0,
+            "state": 0
+          }
+        },
+        {
+          "layer": "drawVolumeProfileSidebar",
+          "total": 112,
+          "byBucket": {
+            "rect": 31,
+            "stroke": 0,
+            "path": 81,
+            "text": 0,
             "blit": 0,
             "state": 0
           }
@@ -666,18 +678,6 @@
             "rect": 0,
             "stroke": 0,
             "path": 72,
-            "text": 0,
-            "blit": 0,
-            "state": 0
-          }
-        },
-        {
-          "layer": "drawVolumeProfileSidebar",
-          "total": 56,
-          "byBucket": {
-            "rect": 50,
-            "stroke": 0,
-            "path": 6,
             "text": 0,
             "blit": 0,
             "state": 0

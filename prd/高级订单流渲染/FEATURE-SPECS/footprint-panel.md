@@ -126,31 +126,141 @@ Volume — Mono 的意义：一眼分辨当前模式（双侧条 = Bid×Ask，�
 | 双击 | 复位 |
 | Hover chip | 单元 tooltip：`Price level · Bid volume / Ask volume · Delta · Imbalance ratio · Aggressor side` |
 | Hover bar（截图版式） | `Bar #n · HH:MM` / `LEVEL @ 价  x% of bar` / `Bid  Ask  Δ (+%)` / `Volume` / `Delta (+%)` + Buy/Sell 比例条 / `POC 价 量` / `Max Δ 值 @ 价` / `Levels n` / `SIGNALS` 列表 |
-| 设置对话框 | General（Colors / Intensity / Cell Shape / Font Size / Volume Unit / Volume Coloring）· Detection · Display · Signals；改动即时生效，Save 只是关窗 |
+| 设置对话框（面板齿轮，CERE-340） | 四 tab：General（Cluster 模式 / Cell Shape / 色板 / 强度 / 字号 / 量单位 / 数字格式 / Tick）· Detection（堆叠失衡检测）· Display（失衡视觉层 / POC / Side profile / Delta strip / 统计行 / 信号总开关 / CVD / Volume / VRVP / 热图 / 大单）· Signals（六种标签开关 + Cluster Search 规则增删行）；改动即时生效，Save 只是关窗，Reset = 全部回出厂默认，Esc / 背景点击 / × 也关窗 |
 
-## 11. 设置项一览（宿主设置抽屉必须一一对应）
+## 11. 设置项一览（宿主设置对话框必须一一对应）
 
-| 分组 | 键 | 取值 | 默认 |
-|------|----|------|------|
-| General | footprintColors | default / classic / sapphire / mono / reversed / inherit | default |
-| General | colorIntensity | 50 / 75 / 100 / 125 / 150 | 100 |
-| General | cellShape | basic / advanced | advanced |
-| General | fontSize | xs / s / default / l / xl | default |
-| General | volumeUnit | usd / coin | usd |
-| General | volumeColoring | mono / deltaTinted | mono |
-| Detection | stackedImbalances | bool | on |
-| Detection | imbalanceMode | diagonal / horizontal | diagonal |
-| Detection | imbalanceRatio | 250–1000 (%) | 250 |
-| Detection | minRowsInStack | 2–6 | 3 |
-| Detection | maxAge | all / 50 / 100 / 200 | all |
-| Display | cellHighlights | bool | on |
-| Display | stackBracket | bool | on |
-| Display | retestRay / keepFilledRays / originBox | bool | off / off / off |
-| Display | showProfile | bool | off |
-| Display | showDeltaStrip | bool | off |
-| Display | signals.{abs,imb,div,exh,ua,hvn} | bool | 全 on |
-| Display | pocMarker | off / glow / ticks / both | both |
-| 附加 | nakedPoc / clusterScaling / tickAuto | — | off / datapoint / off |
+宿主 schema = `lib/orderflow-chart-settings.ts` 的 `ORDERFLOW_CHART_FIELD_SPECS`（单一真源，键序 = 单测断言的扁平列表）；tab / 组 / 文案由同文件的 `settingsTabOf` / `settingsGroupOf` / `settingsFieldLabel` 纯函数推导，对话框 = `components/terminal/panels/orderflow-settings-dialog.tsx`（CERE-340）。下表按对话框顺序（tab → 组 → 字段）列出**今天存在的每一个键**，由 `lib/orderflow-chart-settings.test.ts` 逐行核对——改 schema 必须同步改表（测试失败时把期望表从 `os.tmpdir()/ofc-footprint-panel-settings-table.md` 粘回两个 HTML 注释标记之间）。
+
+v1 表里的短名 → 宿主键：stackedImbalances → `showImbalance`、maxAge → `imbalanceMaxAge`、cellHighlights → `imbalanceCellHighlights`、stackBracket → `imbalanceStackBracket`、retestRay / keepFilledRays / originBox → `imbalanceRetestRay` / `imbalanceKeepFilledRays` / `imbalanceOriginBox`、showDeltaStrip → `showDeltaPane`、signals.{abs,imb,div,exh,ua,hvn} → `signalAbs` … `signalHvn`（总开关 `showSignals` 留在 Display = TapeDelta "Display → Signal markers"，六个细项与 Cluster Search 在 Signals tab）、nakedPoc → `showNakedPoc`、tickAuto → `footprintTickSize = 0`。tab 归属规则：§11 v1 点名的键按 v1；其余按标签前缀——General → General，Signals → Signals，Imbalance 检测项 → Detection、视觉项 → Display，其它前缀（Large Trades / Heatmap / Delta / CVD / Volume / VRVP / POC / Statistic / Side profile）→ Display。取值列：select 列全部选项值；`''` = 跟随色板同侧色；bool 默认写 on / off；Cluster Search 五槽 × 10 键压成 10 行（`{n}` = 1–5）。
+
+<!-- settings-table:begin -->
+| Tab | 组 | 键 | 取值 | 默认 | 说明（对话框文案） |
+|-----|----|----|------|------|--------------------|
+| General | Footprint | `clusterKind` | bidAsk / delta / deltaCentered / volume / table / trades / time | bidAsk | Cluster 模式 |
+| General | Footprint | `cellShape` | basic / advanced | advanced | Cell Shape |
+| General | Footprint | `clusterScaling` | visibleRange / datapoint / hybrid | datapoint | Cluster Scaling（ATAS：chip 底色强度的归一分母） |
+| General | Footprint | `maxVolumeFilter` | number | 0 | Max volume filter（档位原始量 < N 不画；0 = 关） |
+| General | Footprint | `footprintTickSize` | number | 0 | Tick（价格步长；0 = 自动 = 交易所 tick × 行高合并；BTC 建议 5–25） |
+| General | Colors | `footprintColors` | default / classic / sapphire / mono / reversed / inherit | default | Footprint Colors |
+| General | Colors | `colorIntensity` | 50 / 75 / 100 / 125 / 150 | 100 | Color Intensity |
+| General | Colors | `colorMode` | default / volume / delta / trades / time / custom | default | Color mode（ATAS） |
+| General | Colors | `customColorUp` | #0FBF9F / #26A69A / #089981 / #3B7DD8 / #F23645 / #EF5350 / #E23A78 / #FF9800 / #E4B33D / #C9CED6 / #8A8F98 | #0FBF9F | Custom 买色（Color mode = Custom） |
+| General | Colors | `customColorDown` | #0FBF9F / #26A69A / #089981 / #3B7DD8 / #F23645 / #EF5350 / #E23A78 / #FF9800 / #E4B33D / #C9CED6 / #8A8F98 | #F23645 | Custom 卖色（Color mode = Custom） |
+| General | Text | `fontSize` | xs / s / default / l / xl | default | Font Size |
+| General | Text | `minTextWidth` | number | 0 | 最小文本宽（px；chip 可用宽 < N 不画数字；0 = 放得下才画） |
+| General | Text | `numberFormat` | auto / raw / k | auto | 数字格式 |
+| General | Volume Unit | `volumeUnit` | usd / coin | usd | Volume Unit |
+| General | Volume Unit | `volumeColoring` | mono / deltaTinted | mono | Volume Coloring（Volume / Trades / Time 模式） |
+| General | Tooltip | `tooltipMode` | bar / cell | bar | 模式（bar = TapeDelta 截图版式；cell = 六行单元版；按住 Alt 临时切 cell） |
+| Detection | Imbalance | `showImbalance` | bool | on | Stacked Imbalances（总开关） |
+| Detection | Imbalance | `imbalanceMode` | diagonal / horizontal | diagonal | Mode |
+| Detection | Imbalance | `imbalanceRatio` | number | 250 | Ratio %（250–1000；Default 250 / Standard 300 / Strict 500 / Extreme 1000） |
+| Detection | Imbalance | `minRowsInStack` | 2 / 3 / 4 / 5 / 6 | 3 | Min Rows in Stack |
+| Detection | Imbalance | `imbalanceMaxAge` | all / 50 / 100 / 200 | all | Max Age（bars） |
+| Detection | Imbalance | `imbalanceMinVolume` | number | 0 | 最小量（ATAS Volume filter；双边之和 < N 不判，0 = 关） |
+| Detection | Imbalance | `imbalanceMinDifference` | number | 0 | 最小差（ATAS Minimum difference；绝对差 < N 不判，0 = 关） |
+| Detection | Imbalance | `imbalanceOnlyStacked` | bool | off | 只看堆叠（ATAS；隐藏单行失衡） |
+| Display | Imbalance | `imbalanceCellHighlights` | bool | on | Cell Highlights（失衡格加浓 + 数字变色） |
+| Display | Imbalance | `imbalanceStackBracket` | bool | on | Stack Bracket（起源 bar 边缘 ] / [ 括号） |
+| Display | Imbalance | `imbalanceBuyColor` | '' / #0FBF9F / #26A69A / #3B7DD8 / #E4B33D / #FF9800 / #F23645 / #E23A78 / #C9CED6 / #FFFFFF | '' | 买失衡色 |
+| Display | Imbalance | `imbalanceSellColor` | '' / #0FBF9F / #26A69A / #3B7DD8 / #E4B33D / #FF9800 / #F23645 / #E23A78 / #C9CED6 / #FFFFFF | '' | 卖失衡色 |
+| Display | Imbalance | `imbalanceRetestRay` | bool | off | Retest Ray（区间上下沿向右延伸，价格回测即终止；ATAS Imbalance lines） |
+| Display | Imbalance | `imbalanceKeepFilledRays` | bool | off | Keep Filled Rays（已触及线淡显保留） |
+| Display | Imbalance | `imbalanceOriginBox` | bool | off | Origin Box（起源 bar 后加阴影框） |
+| Display | Imbalance | `imbalanceMaxFilledRays` | number | 20 | 已触及线保留上限（0–500，最近触及者优先） |
+| Display | Imbalance | `imbalanceRayLineWidth` | 1 / 2 / 3 | 1 | 射线线宽（px） |
+| Display | Imbalance | `imbalanceRayLineStyle` | solid / dashed | solid | 射线线型 |
+| Display | POC | `pocMarker` | off / glow / ticks / both | both | Marker |
+| Display | POC | `showValueArea` | bool | off | Value Area（bar 级 VAH/VAL 左缘标记；百分比共用 VRVP · 价值区 %） |
+| Display | POC | `sessionValueArea` | bool | off | Session VA（POC / VAH / VAL 跨图虚线） |
+| Display | POC | `sessionValueAreaRange` | session / visible | session | Session VA 范围 |
+| Display | POC | `developingPoc` | bool | off | Developing POC（session 内逐 bar 累计 POC 折线） |
+| Display | POC | `showNakedPoc` | bool | off | Naked POC 高亮（未被后续 bar 覆盖 = Naked 橙 2px 边 / Filled 1px） |
+| Display | Side profile | `showProfile` | bool | off | Show profile（右缘独立缩放 profile，锚定当前 bar；绘图区按宽度 % 缩窄，不叠在 chip 上） |
+| Display | Side profile | `profileBar` | latest / active | latest | 锚定 bar |
+| Display | Side profile | `profileType` | volume / delta / bidAsk / trades / time | volume | Profile type（ATAS） |
+| Display | Side profile | `profileWidthPct` | number | 12 | 宽度 %（6–20，占绘图区宽） |
+| Display | Delta | `showDeltaPane` | bool | off | Show delta strip（主图下方 72px 薄面板，可拖；画法 / 累计线见 Delta · 组） |
+| Display | Delta | `deltaStripStyle` | bars / candles | bars | Style |
+| Display | Delta | `showCumulativeLine` | bool | off | 累计线（运行累计 delta，1.5px） |
+| Display | Delta | `cumulativeReset` | never / session / daily | never | 累计重置（ATAS） |
+| Display | Statistic | `showStatsPane` | bool | on | 底部统计行（ATAS Cluster Statistic；点标题折叠、拖手柄调高） |
+| Display | Statistic | `statsRowVolume` | bool | on | 行 · Volume |
+| Display | Statistic | `statsRowDelta` | bool | on | 行 · Delta |
+| Display | Statistic | `statsRowDeltaPct` | bool | on | 行 · Delta % |
+| Display | Statistic | `statsRowSessionDelta` | bool | off | 行 · Session Δ |
+| Display | Statistic | `statsRowMaxDelta` | bool | off | 行 · Max Δ |
+| Display | Statistic | `statsRowMinDelta` | bool | off | 行 · Min Δ |
+| Display | Statistic | `statsRowBid` | bool | off | 行 · Bid |
+| Display | Statistic | `statsRowAsk` | bool | off | 行 · Ask |
+| Display | Statistic | `statsRowTrades` | bool | off | 行 · Trades（需数据源提供，历史为 —） |
+| Display | Statistic | `statsRowTime` | bool | off | 行 · Time（需数据源提供，历史为 —） |
+| Display | Statistic | `statsRowMaxVolumePrice` | bool | off | 行 · Max Vol @ |
+| Display | Statistic | `statsRowVwap` | bool | off | 行 · VWAP |
+| Display | Signals | `showSignals` | bool | off | 信号标记总开关（TapeDelta 六种标签 ABS / IMB / DIV / EXH / UA / HVN；细项见 Signals · 组） |
+| Display | CVD | `showCvdPane` | bool | off | CVD 子面板（S4 接入前为旧版面板） |
+| Display | CVD | `cvdStyle` | line / candles / bars | line | Style |
+| Display | CVD | `cvdSource` | futures / spot / both | futures | Source（宿主暂无 spot 流：spot / both 降级为 futures） |
+| Display | CVD | `cvdReset` | never / session / daily | never | 累计重置（ATAS） |
+| Display | CVD | `cvdShowDeltaHistogram` | bool | on | 底部 delta 直方图 |
+| Display | CVD | `cvdShowDivergence` | bool | off | 背离线 |
+| Display | CVD | `cvdDivergenceKinds` | regular / hidden / both | regular | 背离类型 |
+| Display | CVD | `cvdReliableSegments` | bool | off | reliable 段虚线（Flowsurface 附加） |
+| Display | Volume | `showVolumeOverlay` | bool | off | 叠加（主图底部 20%） |
+| Display | Volume | `volumeColorMode` | classic / pressure / delta | classic | 着色 |
+| Display | Volume | `volumeMaPeriod` | number | 20 | MA 周期（2–200） |
+| Display | Volume | `showVolumeMa` | bool | on | MA 线 |
+| Display | Volume | `showClimax` | bool | on | CLX 高潮标记（量 > MA×2.5 且影线 ≥ 40%） |
+| Display | Volume | `volumeMinFilter` | number | 0 | 最小量过滤（0 = 不过滤） |
+| Display | VRVP | `showVolumeProfile` | bool | off | 量分布侧栏 |
+| Display | VRVP | `vrvpType` | volume / delta / bidAsk / trades | volume | Profile type |
+| Display | VRVP | `valueAreaPct` | number | 70 | 价值区 %（1–100） |
+| Display | VRVP | `vrvpRange` | visible / session / fixed | visible | 范围 |
+| Display | VRVP | `showVrvpPocLine` | bool | on | POC 跨图虚线 |
+| Display | VRVP | `volumeProfileWidth` | number | 80 | 最大宽度（px） |
+| Display | Heatmap | `showHeatmap` | bool | on | Orderbook Heatmap（背景） |
+| Display | Heatmap | `heatmapVisibility` | number | 78 | Heatmap 可见度 %（0 = 关；顶栏滑杆同值） |
+| Display | Heatmap | `heatmapColorScheme` | viridis / thermal / ocean / plasma / inferno / cyanFire / greenGlow / magma / rg / by / br / mono | viridis | Heatmap Color Scheme |
+| Display | Heatmap | `heatmapLabels` | bool | on | Heatmap 格子标量（格宽 ≥ 28px 且行高 ≥ 12px） |
+| Display | Heatmap | `bigOrderLabelMinNotional` | number | 0 | 大单标数阈值（名义价值，0 = 关；ATAS DOM Levels） |
+| Display | Heatmap | `showDepthProfile` | bool | off | Depth Profile（右缘累计 bid 现价下 / ask 现价上） |
+| Display | Heatmap | `depthProfileSource` | heatmap / live / both | heatmap | Profile Source |
+| Display | Heatmap | `depthProfileBrightness` | dim / soft / normal / bright / vivid | normal | Profile Brightness |
+| Display | Heatmap | `depthProfileLength` | number | 100 | Profile Length %（30–200；100 = 绘图区宽 9%） |
+| Display | Heatmap | `showWallSignals` | bool | off | Wall Signals（连续 ≥ 3 列 = 墙 `W 12.4M`；消失未触及 = pulled ×；吃掉后 ≤ 2 列回填 = iceberg ↻） |
+| Display | Heatmap | `wallMinNotional` | number | 0 | 墙阈值（名义价值，0 = 自动 p90） |
+| Display | Heatmap | `showHeatmapMagnifier` | bool | on | Magnifier（悬停热图格 Price \| Time \| Depth） |
+| Display | Large Trades | `largeTradeMinNotional` | number | 300 | 入池阈值（手数） |
+| Display | Large Trades | `maxBubblesPerBar` | number | 3 | 每根 bar 最多气泡数 |
+| Display | Large Trades | `largeTradeStyle` | flat / 3d | flat | 风格 |
+| Display | Large Trades | `largeTradeShape` | circle / square / triangle | circle | Marker 形状 |
+| Display | Large Trades | `largeTradeBubbleScale` | number | 100 | Bubble scale（%，50–200） |
+| Display | Large Trades | `largeTradeNotionalMin` | number | 0 | Min notional（USD，0 = 自动 80 分位） |
+| Display | Large Trades | `largeTradeNotionalMax` | number | 0 | Max notional（USD，0 = 自动最大值） |
+| Display | Large Trades | `largeTradeShowLabels` | bool | on | 气泡内 USD 标签 |
+| Display | Large Trades | `largeTradeWhaleThreshold` | number | 0 | Whale 阈值（USD，0 = 自动前 5%） |
+| Display | Tick Heatmap | `chartType` | candle / footprint / tickHeatmap | footprint | 主图类型（顶栏 chart-type 菜单同值） |
+| Display | Tick Heatmap | `tickColumnWidth` | number | 4 | 列宽 px（每 snapshot 一列，2–12） |
+| Display | Tick Heatmap | `tickRowHeight` | number | 0 | 行高 px（0 = 自动铺满深度范围；2–40） |
+| Display | Tick Heatmap | `tickPriceGrouping` | number | 0 | tick 聚合倍数（0 = 自动按行高推导；≥ 1 每行合并 N tick） |
+| Signals | Signals | `signalAbs` | bool | on | ABS 吸收（极值端 chip 描边 + 标签） |
+| Signals | Signals | `signalImb` | bool | on | IMB 失衡堆叠（圆点 + 标签，买右卖左） |
+| Signals | Signals | `signalDiv` | bool | on | DIV 背离（bar 底金色 ▲ / ▼ + 标签） |
+| Signals | Signals | `signalExh` | bool | on | EXH 衰竭（bar 顶 / 底紫色圆环 + 标签） |
+| Signals | Signals | `signalUa` | bool | on | UA 未完成拍卖（极值档右侧短横 + 标签） |
+| Signals | Signals | `signalHvn` | bool | on | HVN 高量节点（POC 行右侧标签） |
+| Signals | Cluster Search | `clusterSearch{n}Enabled` | bool | off | 启用（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}VolumeGte` | number | 0 | Volume ≥（档位原始量；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}DeltaGte` | number | 0 | Delta ≥（> 0 生效；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}DeltaLte` | number | 0 | Delta ≤（< 0 生效；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}TradesGte` | number | 0 | Trades ≥（需数据源提供；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}TimeGte` | number | 0 | Time ≥（秒，需数据源提供；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}BidAskRatioGte` | number | 0 | Bid:Ask ≥（主动卖占优；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}AskBidRatioGte` | number | 0 | Ask:Bid ≥（主动买占优；0 = 不限）（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}Color` | #0FBF9F / #26A69A / #089981 / #3B7DD8 / #F23645 / #EF5350 / #E23A78 / #FF9800 / #E4B33D / #C9CED6 / #8A8F98 | #E4B33D / #3B7DD8 / #FF9800 / #E23A78 / #C9CED6（槽 1–5） | 高亮色（n = 1–5） |
+| Signals | Cluster Search | `clusterSearch{n}Style` | fill / border / text | fill | 样式（n = 1–5） |
+<!-- settings-table:end -->
 
 ## 12. 数据要求
 

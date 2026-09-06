@@ -1,0 +1,101 @@
+/* CERE-341 Chart Settings 七 tab 对话框：壳与分组样式来自 settings-tab-dialog.module.css，
+   这里只有本对话框特有的件——颜色字段（色块 + hex 文本 + 清除）、Candles / Background 预览。 */
+
+.colorField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.colorField input[type='color'] {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.colorField input[type='text'] {
+  width: 96px;
+  padding: 3px 6px;
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  color: var(--md-sys-color-on-surface);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.colorField input[type='text']:invalid {
+  border-color: var(--md-sys-color-error);
+}
+
+.colorClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.colorClear:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.colorFollow {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+/* 预览：Candles 三根蜡烛 / Background 一块背景 + 网格 + 水印 */
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+.previewSvg {
+  width: 100%;
+  height: 100%;
+}
+
+.previewText {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+}
+
+.previewWatermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 22px;
+  pointer-events: none;
+}
+
+.hint {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.75;
+}

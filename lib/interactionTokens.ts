@@ -31,6 +31,9 @@ export type DensityTokens = {
   axisHeight: number
   /** 热力图单列宽度（px）——列密度，对应 liquidity-heatmap.tsx 设置项 colWidth（issue #14） */
   heatmapColumnWidth: number
+  /** 价格轴标签最小垂直间距（px）。label-small 为 10px 字号、实测行盒高 13px，
+   *  留 3px 呼吸位 = 16px；标签抽稀按「间距 / 行高」向上取整，低于此值就压字。 */
+  axisLabelMinSpacingPx: number
 }
 
 /** 动效类：时长/缓动曲线——承接 #9 全部交付物（主时钟插值原语 + 轮子选型 + reduced-motion） */
@@ -195,6 +198,7 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     axisWidth: 64,
     axisHeight: 20,
     heatmapColumnWidth: 3,
+    axisLabelMinSpacingPx: 16,
   },
   motion: {
     tradeFlashDecayMs: 400,

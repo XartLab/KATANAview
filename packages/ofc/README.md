@@ -50,15 +50,28 @@ engine.attach(canvas)
   (re-)derives the price tick from the data itself (see `deriveTick` below).
 - `pushBookSample(book: OrderBook, barTime: number)` — accumulate one orderbook snapshot into
   the heatmap column for `barTime`.
+- `pushBookSnapshot(book: OrderBook, time?: number)` — one heatmap column per call (tick-by-tick,
+  CERE-342): the data entry for the `chartType: 'tickHeatmap'` chart type, where every snapshot is
+  drawn as a `tickColumnWidth`-px column and the price axis is centred on the last price
+  (`tickRowHeight` / `tickPriceGrouping` = Smart-DOM style row height / tick aggregation, 0 = auto).
+  Snapshot columns are not pruned by `setBars`; call `clearHeatmap()` on symbol / tick switches.
 - `pushPrints(prints: PrintInput[], barTime: number)` — feed trade prints; only prints at or
   above `bubbleMinSize` are retained and rendered as bubbles.
 - `setLast(price: number)` / `setVwap(v: number)` — update the current-price / VWAP lines.
-- `setTheme(theme: Partial<EngineTheme>)` — up/down/text/grid/bg/accent colors. The engine
-  ships a placeholder dark theme; hosts are expected to call this with their real theme
-  (e.g. read from CSS variables) before the first meaningful paint.
+- `setTheme(theme: Partial<EngineTheme>)` — up/down/text/grid/bg/accent colors, plus the
+  Chart Settings colors `crosshair` / `wickUp` / `wickDown` / `borderUp` / `borderDown`
+  (`''` = follow text-at-0.55 / up / down). The engine ships a placeholder dark theme; hosts
+  are expected to call this with their real theme (e.g. read from CSS variables) before the
+  first meaningful paint.
 - `setOptions(opts: Partial<EngineOptions>)` — runtime-overridable subset (`bubbleMinSize`,
   `bubblesPerBar`, the `bubble*` Large Trades options, footprint/heatmap/pane switches) for
-  per-instance tuning (e.g. two panels with different large-trade thresholds).
+  per-instance tuning (e.g. two panels with different large-trade thresholds). Chart Settings
+  appearance options (`render/chart-appearance.ts`): `gridHVisible` / `gridVVisible`,
+  `crosshairStyle` / `crosshairWidth` / `crosshairMagnet`, `lastPriceLine {enabled, width,
+  dashLen, gapLen, color}`, `fontSizes {general, legend, axis}`, `watermark {enabled, text,
+  opacity, size}`, `sessionLevels {high, low, prevClose}`, `candleColorMode: 'direction' |
+  'delta'`, `bgGradient {from, to} | null`, `timeZone: 'local' | 'utc' | IANA`. Their factory
+  defaults reproduce the pre-CERE-341 output byte-for-byte (see `engine.golden.test.ts`).
 
 ## Telemetry
 

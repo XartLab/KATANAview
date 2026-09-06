@@ -63,7 +63,7 @@ describe('workspace template catalog', () => {
   it('keeps every preset id unique and does not introduce a panel type', () => {
     const ids = WORKSPACE_TEMPLATES.map((template) => template.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(PANEL_SPECS).toHaveLength(51)
+    expect(PANEL_SPECS).toHaveLength(52)
     const knownTypes = new Set(PANEL_SPECS.map((spec) => spec.type))
     for (const template of WORKSPACE_TEMPLATES) {
       for (const panel of template.panels) expect(knownTypes.has(panel.type)).toBe(true)

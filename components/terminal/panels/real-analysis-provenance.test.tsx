@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
+// 筛选面板已改为 TSP 真实数据（无 fixture 路径），其 provenance 与四态覆盖在 screener.test.tsx；
+// 本文件只留仍有 fixture/实盘双路径的热力图。
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ALL_QUOTES } from '@/lib/market-data'
 import { isLivePolling } from '@/lib/live-source'
 import { HeatmapPanel } from './heatmap'
-import { ScreenerPanel } from './screener'
 
 vi.mock('@/lib/live-source', () => ({ isLivePolling: vi.fn() }))
 
@@ -30,12 +30,7 @@ afterEach(async () => {
 })
 
 describe('real analysis panel provenance', () => {
-  it('labels non-live screener and heatmap data as synthetic fixture', async () => {
-    await act(async () => {
-      root.render(<ScreenerPanel quotes={ALL_QUOTES.slice(0, 1)} onSelect={() => {}} />)
-    })
-    expect(container.textContent).toContain('SYNTHETIC FIXTURE')
-
+  it('labels non-live heatmap data as synthetic fixture', async () => {
     await act(async () => root.render(<HeatmapPanel onSelect={() => {}} />))
     expect(container.textContent).toContain('SYNTHETIC FIXTURE')
   })
@@ -44,16 +39,9 @@ describe('real analysis panel provenance', () => {
     vi.mocked(isLivePolling).mockReturnValue(true)
     vi.mocked(fetch).mockRejectedValue(new Error('tdx serve unavailable'))
 
-    await act(async () => {
-      root.render(<ScreenerPanel quotes={ALL_QUOTES.slice(0, 1)} onSelect={() => {}} />)
-      await Promise.resolve()
-    })
-    expect(container.textContent).toContain('TDX · UNAVAILABLE')
-    expect(container.textContent).toContain('ERROR tdx serve unavailable')
-    expect(container.textContent).not.toContain('市盈率')
-
     await act(async () => root.render(<HeatmapPanel onSelect={() => {}} />))
     await act(async () => Promise.resolve())
+
     expect(container.textContent).toContain('TDX · UNAVAILABLE')
     expect(container.textContent).toContain('ERROR tdx serve unavailable')
   })

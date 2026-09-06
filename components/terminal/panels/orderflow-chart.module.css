@@ -29,9 +29,16 @@
    两者从此再也不会共享同一批像素，不需要 hover 才显示、也不需要猜测轴带的像素高度。 */
 .hint {
   flex: none;
-  padding: 2px 8px 0;
+  /* 右侧让位给面板右下角绝对定位的 lane 徽章 .terminal-status（实测
+     `SYNTHETIC FIXTURE LANE HOT · kd-feed` 整条宽 223px，右缘贴面板右缘）。
+     不留这段位置，快捷键提示会折成两行并被徽章压住；只留 116px 也不够，
+     那只是徽章末尾 `LANE HOT` 那个子 span 的宽度。240 = 223 + 一点余量。 */
+  padding: 2px 240px 0 8px;
   opacity: 0.45;
   pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* PRD footprint-panel.md §2.1：工具栏 Cluster Mode 切换（双边/总量/净差/表格），复用 drawing-toolbar 按钮皮肤，
@@ -40,11 +47,47 @@
   flex-shrink: 0;
 }
 
-.clusterBtn {
+/* 选择器必须比全局 `.drawing-toolbar-btn`（同为 0,1,0，且在最终样式表里排在本模块之后）更具体，
+   否则 width:auto / padding 会整条失效：实测 Tick·Heat / Candle / Basic 三个文字按钮被钉死在 24px，
+   11px 等宽字的标签直接溢出按钮框、和相邻按钮压在一起。`.clusterBar .clusterBtn` = 0,2,0 稳赢。 */
+.clusterBar .clusterBtn {
   width: auto;
+  min-width: 24px;
   padding: 0 6px;
   font-size: 11px;
   line-height: 1;
   white-space: nowrap;
   font-family: ui-monospace, monospace;
+}
+
+/* PRD orderbook-heatmap.md §1：顶栏 Heatmap 可见度滑杆（0–100% → 引擎 heatmapAlphaMax，0 = 关）。
+   与 clusterBtn 同字号同等宽字体；滑杆本身收窄到 72px，免得挤掉绘图工具栏 */
+.heatSlider {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+  font-family: ui-monospace, monospace;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.heatSlider input[type='range'] {
+  width: 72px;
+  height: 12px;
+  margin: 0;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+}
+
+.heatSliderLabel {
+  white-space: nowrap;
+}
+
+.heatSliderValue {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
