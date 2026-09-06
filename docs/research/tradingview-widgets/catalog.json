@@ -1,0 +1,430 @@
+{
+  "_meta": {
+    "purpose": "TradingView 官方公开 widget 目录（widget-docs）× KATANAview 51 个已注册面板对照表",
+    "scope_excluded": "TradingView Trading Terminal / Advanced Charts（Charting Library）——受许可付费产品，已作为 vendor bundle 集成于 packages/tv-chart（@katana/terminal），不属于本目录（widget-docs 公开免费 widget）范围",
+    "primary_sources": [
+      "https://www.tradingview.com/widget-docs/widgets/",
+      "https://www.tradingview.com/widget-docs/widget-formats/",
+      "https://www.tradingview.com/widget-docs/tutorials/web-components/custom-links/",
+      "https://www.tradingview.com/widget-docs/tutorials/web-components/styling-and-themes/",
+      "https://www.tradingview.com/widget-docs/faq/data/",
+      "https://www.tradingview.com/widget-docs/faq/general/"
+    ],
+    "accessed": "2026-09-06",
+    "widget_count": 25,
+    "classification_legend": {
+      "already_integrated": "已集成——仓库里已存在等价接入（可能是临时/ad hoc）",
+      "direct_embed": "直接可嵌入——不需要符号映射或联动改造，按官方 embed 代码即可放进某个面板/预设",
+      "needs_adapter": "需要适配器——widget 本身可用，但要接入 KATANAview 的品种格式、联动组或数据模型需要一层封装",
+      "reference_only": "仅供参考——语义相近但不建议直接替换/嵌入现有面板，可作为设计参考或独立展示",
+      "not_suitable": "不适用——官方目录中没有对应能力，或与面板语义冲突（如内部执行/自研订单流类）"
+    },
+    "format_facts": {
+      "iframe": "经典格式：<script> 注入隔离 iframe；JSON 配置；无 JS 事件式符号点击回调，改用 largeChartUrl + 宿主页 tvwidgetsymbol 查询参数的整页跳转机制；官方定位为“需要最大隔离或兼容旧站点”。",
+      "web_component": "推荐格式：ES module 引入 <tv-*> 自定义元素；HTML attribute 配置；closed shadow root，主题走 --tv-widget-* CSS 变量 + 有限 ::part()；支持 tv-link-open CustomEvent 拦截符号点击导航（仅在 tv-mini-chart / tv-ticker-tag 有官方示例直接证实，其余 Web Component widget 视为“架构上可用但未逐个验证”）；同页多实例共享一次脚本加载。官方新特性优先上 Web Component。",
+      "no_custom_feed": "官方原文确认：widget 只能显示 TradingView 自己的数据，没有接入自定义数据源或对外暴露行情 API 的能力（faq/data verbatim）。需要自定义数据源的场景官方引导去用 Advanced Charts / Lightweight Charts，这两个都不是 widget。",
+      "data_freshness": "股票类数据按交易所授权延迟播出；外汇与加密货币为实时；付费 TradingView 账号不影响 widget 数据新鲜度。",
+      "attribution_removal": "官方文档未给出可自助关闭的开关；faq/general 把「去掉/更换 TradingView 归属文字」与「去掉/更换 TradingView 品牌 logo」都导向联系表单个案处理，不能假设免费或必须付费。",
+      "no_broker_widget": "本次抓取到的 25 个官方 widget 中不存在任何 broker/经纪商执行类 widget——TradingView 的经纪商对接能力属于另一条受许可的 Trading Platform / Charting Library 产品线（与仓库里已集成的 @katana/terminal 同宗），不在这份公开免费 widget 目录内。"
+    }
+  },
+  "widgets": [
+    {
+      "name": "Advanced Chart",
+      "category": "Charts",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "single（可选 allow_symbol_change 允许终端用户在 widget 内切换品种）",
+      "interactive_linking": "largeChartUrl + 宿主页 tvwidgetsymbol 查询参数（整页跳转），无 tv-link-open",
+      "theme_size_behavior": "theme(light/dark) JSON 选项；autosize:true 填满容器",
+      "data_limitations": "股票延迟、外汇/加密实时；widget 内不支持 Pine Script / 策略",
+      "attribution_requirement": "页面未单独声明；参见通用联系表单说明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "web", "panel_label": "网页", "classification": "already_integrated", "rationale": "web-embed.tsx 预设已含 s.tradingview.com/widgetembed 版 Advanced Chart iframe（硬编码 NASDAQ:AAPL，无符号联动）" },
+        { "panel_type": "chart", "panel_label": "K线图表", "classification": "not_suitable", "rationale": "chart 面板已用 lightweight-charts 走 Rendering Doctrine Level 1 自建联动/主题体系，替换成受限 iframe 会倒退联动组能力，且拿不到自有 mock/回放数据源（widget 不接受自定义 feed）" },
+        { "panel_type": "tvterminal", "panel_label": "TV终端", "classification": "not_suitable", "rationale": "该面板已用更强的付费 Trading Terminal（@katana/terminal），Advanced Chart 是同厂更弱的免费替代，无需降级" }
+      ]
+    },
+    {
+      "name": "Symbol Overview",
+      "category": "Charts",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/charts/symbol-overview/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "single",
+      "interactive_linking": "支持 tvwidgetsymbol 查询参数同步；无 tv-link-open",
+      "theme_size_behavior": "构造器页面有 Dark/Light/Auto 切换，具体 attribute 因页面为客户端渲染未能读到",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "fundmetrics", "panel_label": "基本面", "classification": "needs_adapter", "rationale": "作为品种概览补充卡片需要品种格式映射（AAPL→NASDAQ:AAPL 等）" }
+      ]
+    },
+    {
+      "name": "Mini Chart",
+      "category": "Charts",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/charts/mini-chart/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "single",
+      "interactive_linking": "tv-link-open 官方示例直接验证过（event.detail.context.widget === 'tv-mini-chart'）",
+      "theme_size_behavior": "theme 属性 + --tv-widget-* CSS token；默认按容器 CSS 自适应尺寸",
+      "data_limitations": "遗留版本存在按宽度显示/隐藏涨跌幅的行为，当前 Web Component 版本是否保留未确认",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "watchlist", "panel_label": "自选股", "classification": "needs_adapter", "rationale": "逐行内嵌 sparkline 需要品种格式映射 + 联动组回调（tv-link-open → onSelect）封装成 React 组件" },
+        { "panel_type": "marketoverview", "panel_label": "市场总览", "classification": "needs_adapter", "rationale": "同上，作为总览卡片内的小图" }
+      ]
+    },
+    {
+      "name": "Seasonal Chart",
+      "category": "Charts",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/charts/seasonal-chart/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "single",
+      "interactive_linking": "未在官方示例中直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "chart", "panel_label": "K线图表", "classification": "reference_only", "rationale": "季节性叠加图是新分析视角而非现有面板缺口，无强绑定诉求，先记录不落地" }
+      ]
+    },
+    {
+      "name": "Market Summary",
+      "category": "Watchlists",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/watchlists/market-summary/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi/watchlist（自定义 tab + 当日涨跌幅前列自动展示）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "构造器有 Dark/Light/Auto，具体属性未读到",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "marketoverview", "panel_label": "市场总览", "classification": "needs_adapter", "rationale": "与 marketoverview 概念高度重合（多资产类别 tab + 当日异动），需要品种映射与 tab 分组对齐" }
+      ]
+    },
+    {
+      "name": "Market Overview",
+      "category": "Watchlists",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/watchlists/market-overview/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi/watchlist（宏观多资产类别视角）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "构造器有 Dark/Light/Auto，具体属性未读到",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "marketoverview", "panel_label": "市场总览", "classification": "needs_adapter", "rationale": "与 Market Summary 功能高度重叠，二选一即可；命名与 marketoverview 面板一一对应" }
+      ]
+    },
+    {
+      "name": "Market Data",
+      "category": "Watchlists",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/watchlists/market-data/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi（自定义品种表格，含 O/H/L/C）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "watchlist", "panel_label": "自选股", "classification": "needs_adapter", "rationale": "作为自选股的备选展示层，需要符号映射；不能替代面板自身的联动组/下单入口" },
+        { "panel_type": "marketscan", "panel_label": "快涨快跌扫描", "classification": "reference_only", "rationale": "TV 侧无法接入我们自己的扫描逻辑（无自定义 feed），只能展示 TV 自己的品种表，不能驱动我们的扫描规则" }
+      ]
+    },
+    {
+      "name": "World Market Summary",
+      "category": "Watchlists",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/watchlists/world-market-summary/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi（每国一个代表指数，地图或排行视图）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "indexstrip", "panel_label": "指数条带", "classification": "needs_adapter", "rationale": "全球指数一览与 indexstrip 语义接近，需要品种映射" }
+      ]
+    },
+    {
+      "name": "Ticker Tape",
+      "category": "Tickers",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/tickers/ticker-tape/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi（symbols 属性，逗号分隔 EXCHANGE:TICKER 列表；direction / item-size 属性）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持；另有不同代码路径的 Legacy Ticker Tape（iframe，走 largeChartUrl/tvwidgetsymbol）",
+      "theme_size_behavior": "部分 widget（含 Horizontal Ticker Tape）按内容自带高度，不能强制纵向拉伸",
+      "data_limitations": "Legacy 版本才有 Adaptive/Regular 显示切换",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "indexstrip", "panel_label": "指数条带", "classification": "needs_adapter", "rationale": "概念与实现都最贴近——横向滚动多品种条带；仅需符号映射与容器高度处理即可挂上，是本目录里改造成本最低的强匹配之一" }
+      ]
+    },
+    {
+      "name": "Ticker Tag",
+      "category": "Tickers",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/tickers/ticker-tag/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "single（内联小标签）",
+      "interactive_linking": "tv-link-open 官方示例直接验证过",
+      "theme_size_behavior": "内联 pill，hover 展开迷你图弹层；祖先容器 overflow:hidden 会裁掉悬浮图，需注意",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "verification_note": "已核实用户先验知识：logo + 当日涨跌内联展示，hover 展开迷你图，仅 Web Component 格式",
+      "katanaview_mapping": [
+        { "panel_type": "watchlist", "panel_label": "自选股", "classification": "needs_adapter", "rationale": "逐行内联徽标是任务点名的首波候选之一；需要符号映射 + 逐行 React 封装，事件已确认可用（tv-link-open）" },
+        { "panel_type": "pokieticker", "panel_label": "事件驱动", "classification": "needs_adapter", "rationale": "事件流里插入品种标签，悬浮看图，交互确认可行" },
+        { "panel_type": "marketoverview", "panel_label": "市场总览", "classification": "needs_adapter", "rationale": "总览卡片行内标签，同上" }
+      ]
+    },
+    {
+      "name": "Single Ticker",
+      "category": "Tickers",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/tickers/single-ticker/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "single（只显示价格与涨跌幅，无 logo/无悬浮图）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "watchlist", "panel_label": "自选股", "classification": "reference_only", "rationale": "功能被 Ticker Tag 完全覆盖且信息更少，没有独立采用的理由" }
+      ]
+    },
+    {
+      "name": "Tickers",
+      "category": "Tickers",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/tickers/tickers/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi（多品种价格+涨跌幅列表，横/纵向）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "watchlist", "panel_label": "自选股", "classification": "reference_only", "rationale": "与 Market Data / Ticker Tape 功能重叠，若已选 Ticker Tape 做 indexstrip，此项无追加价值" }
+      ]
+    },
+    {
+      "name": "Stock Heatmap",
+      "category": "Heatmaps",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/heatmaps/stock-heatmap/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "multi/market-wide（按板块/国家/市值分组的网格）",
+      "interactive_linking": "未直接验证；iframe 格式无 tv-link-open",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "这是市值/涨跌幅市场热力图，不是订单簿流动性热力图——官方 widget 目录里不存在订单簿深度热力图这个品类",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "heatmap", "panel_label": "热力图", "classification": "direct_embed", "rationale": "语义完全对应（市值/成交量/成交额市场热力图），不需要绑定我们自己的品种表，官方 embed 代码即可作为一个可选数据源直接放进面板或新增一个只读预设" },
+        { "panel_type": "liquidity", "panel_label": "流动性热力图", "classification": "not_suitable", "rationale": "概念不同——liquidity 面板画的是订单簿深度，TradingView 官方目录没有这个品类，不可混淆" },
+        { "panel_type": "liquidation", "panel_label": "清算热力图", "classification": "not_suitable", "rationale": "概念不同——清算热力图是衍生品强平数据，TradingView 官方目录没有对应品类" }
+      ]
+    },
+    {
+      "name": "Crypto Coins Heatmap",
+      "category": "Heatmaps",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/heatmaps/crypto-heatmap/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "multi/market-wide",
+      "interactive_linking": "未直接验证；iframe 格式无 tv-link-open",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "市场热力图，非订单簿深度；加密数据为实时",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "heatmap", "panel_label": "热力图", "classification": "direct_embed", "rationale": "加密品种视角的市场热力图，与 Stock Heatmap 同级并列" }
+      ]
+    },
+    {
+      "name": "Forex Table",
+      "category": "Heatmaps",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/heatmaps/forex-table/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "multi（多货币对交叉汇率表/热力图切换）",
+      "interactive_linking": "未直接验证，Web Component 架构上应支持",
+      "theme_size_behavior": "cross-rates 与 heatmap 两种预设视图可切换",
+      "data_limitations": "外汇数据实时；是货币强弱/交叉汇率表，不是订单簿深度",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "fx", "panel_label": "外汇监控", "classification": "direct_embed", "rationale": "fx-monitor 面板本身就有「交叉汇率/央行」两个 tab，与该 widget 语义直接对应，不需要绑定我们自己的品种表即可展示" }
+      ]
+    },
+    {
+      "name": "ETF Heatmap",
+      "category": "Heatmaps",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/heatmaps/etf-heatmap/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "multi/market-wide（可按表现/股息率/成交量/国家筛选）",
+      "interactive_linking": "未直接验证；iframe 格式无 tv-link-open",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "市场热力图，非订单簿深度",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "heatmap", "panel_label": "热力图", "classification": "direct_embed", "rationale": "ETF 视角市场热力图，与 Stock/Crypto Heatmap 同级并列" }
+      ]
+    },
+    {
+      "name": "Screener",
+      "category": "Screeners",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/screeners/screener/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "multi（按基本面/技术指标筛选排序的品种列表）",
+      "interactive_linking": "未直接验证；iframe 格式无 tv-link-open",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "股票延迟数据、按交易所授权覆盖",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "screener", "panel_label": "筛选器", "classification": "reference_only", "rationale": "现有 screener 面板走的是我们自己的涨跌/超买超卖标准和品种池；TV Screener 是 TV 自己的品种池和筛选条件，二者不能合并成一个面板，只能作为并列的独立只读参考（例如新增 web 面板预设），不建议替换现有 screener 逻辑" }
+      ]
+    },
+    {
+      "name": "Cryptocurrency Market",
+      "category": "Screeners",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/screeners/crypto-mkt-screener/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "multi（按市值排序的加密资产）",
+      "interactive_linking": "未直接验证；iframe 格式无 tv-link-open",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "加密数据实时",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "screener", "panel_label": "筛选器", "classification": "reference_only", "rationale": "与 Screener 同理，只能作为独立参考视图并列存在" }
+      ]
+    },
+    {
+      "name": "Symbol Info",
+      "category": "Symbol Details",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/symbol-details/symbol-info/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "single（单品种关键信息速览）",
+      "interactive_linking": "支持 tvwidgetsymbol 查询参数同步；无 tv-link-open",
+      "theme_size_behavior": "colorTheme/isTransparent/width 等 JSON 选项（来自教程示例）",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "fundmetrics", "panel_label": "基本面", "classification": "needs_adapter", "rationale": "作为品种速览补充卡片，需要符号映射" }
+      ]
+    },
+    {
+      "name": "Technical Analysis",
+      "category": "Symbol Details",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/symbol-details/technical-analysis/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "single（买/卖/中性评级仪表）",
+      "interactive_linking": "支持 tvwidgetsymbol；官方教程示例本身却是用旧 iframe 脚本嵌入的，与页面标注的 Web Component 格式不一致——本报告未替用户下结论，原样标记为未解决的口径矛盾",
+      "theme_size_behavior": "旧 iframe 示例含 interval/showIntervalTabs/displayMode/colorTheme；当前 Web Component 版本具体属性未读到",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "sentiment", "panel_label": "市场情绪", "classification": "needs_adapter", "rationale": "语义邻近但不等价——sentiment 面板做的是舆情/情绪指标，TA 仪表是技术指标共识评级；只能作为补充卡片，不建议替换" }
+      ]
+    },
+    {
+      "name": "Fundamental Data",
+      "category": "Symbol Details",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/symbol-details/fundamental-data/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "single（单公司基本面深度数据）",
+      "interactive_linking": "支持 tvwidgetsymbol；无 tv-link-open；有自己的 largeChartUrl 选项",
+      "theme_size_behavior": "colorTheme/isTransparent/displayMode(adaptive)/width/height",
+      "data_limitations": "通用 FAQ 限制（基本面数据同样按延迟播出）",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "financials", "panel_label": "财务报表", "classification": "needs_adapter", "rationale": "任务点名首波候选（公司/品种详情）；需要符号映射，且要确认 A 股覆盖率（未抓取 Available Markets 页面，见未知项）" },
+        { "panel_type": "fundmetrics", "panel_label": "基本面", "classification": "needs_adapter", "rationale": "同上，作为基本面补充卡片" }
+      ]
+    },
+    {
+      "name": "Company Profile",
+      "category": "Symbol Details",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/symbol-details/company-profile/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "single（公司简介、所属行业）",
+      "interactive_linking": "支持 tvwidgetsymbol；同 Technical Analysis 存在同样的教程口径矛盾（示例用旧 iframe 脚本）",
+      "theme_size_behavior": "旧 iframe 示例含 width/height/colorTheme/isTransparent；当前 Web Component 属性未读到",
+      "data_limitations": "通用 FAQ 限制",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "shareholding", "panel_label": "股东结构", "classification": "not_suitable", "rationale": "语义不匹配——shareholding 面板做的是十大股东/机构/北向持股结构，Company Profile 是公司简介/行业分类，不应互相替代" },
+        { "panel_type": "financials", "panel_label": "财务报表", "classification": "needs_adapter", "rationale": "作为公司背景介绍的补充卡片放进财务报表面板，任务点名首波候选之一" }
+      ]
+    },
+    {
+      "name": "Top Stories",
+      "category": "News",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/news/top-stories/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "single（feedMode=symbol 时）或 none/市场全局",
+      "interactive_linking": "仅当 feedMode=symbol 时支持 tvwidgetsymbol；无 tv-link-open",
+      "theme_size_behavior": "colorTheme/isTransparent/displayMode(regular)/width/height",
+      "data_limitations": "新闻标题/时间线数据，非行情数据",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "news", "panel_label": "资讯", "classification": "needs_adapter", "rationale": "任务点名首波候选；但现有 news 面板走的是独立新闻源（README 提及 alternative-data），TV Top Stories 是 TradingView 自己的新闻源，只能作为并列补充数据源而非替换" }
+      ]
+    },
+    {
+      "name": "Economic Calendar",
+      "category": "Calendars",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/calendars/economic-calendar/",
+      "formats_supported": ["iframe"],
+      "symbol_support": "none（按事件重要性/国家/货币筛选，非品种维度）",
+      "interactive_linking": "未直接验证；iframe 格式无 tv-link-open",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "宏观事件数据，延迟/实时区分不适用",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "events", "panel_label": "财经日历", "classification": "direct_embed", "rationale": "语义完全对应，且不需要绑定我们自己的品种（事件/国家/货币过滤即可），本目录里最干净的直接嵌入候选之一，任务点名首波" }
+      ]
+    },
+    {
+      "name": "Economic Map",
+      "category": "Economics",
+      "doc_url": "https://www.tradingview.com/widget-docs/widgets/economics/economic-map/",
+      "formats_supported": ["web_component"],
+      "symbol_support": "none（国家/地区级宏观经济指标色块地图，非可交易品种）",
+      "interactive_linking": "未直接验证；该 widget 本身以国家/指标为主体，非品种维度",
+      "theme_size_behavior": "未能从静态页面读到具体细节",
+      "data_limitations": "宏观国家级数据，与上方按品种的市场热力图（Stock/Crypto/ETF Heatmap、Forex Table）是完全不同的品类，也与订单簿深度无关",
+      "attribution_requirement": "未单独声明",
+      "accessed": "2026-09-06",
+      "katanaview_mapping": [
+        { "panel_type": "events", "panel_label": "财经日历", "classification": "reference_only", "rationale": "无现成对应面板；作为宏观上下文可以和财经日历并列展示，但不建议塞进任何现有面板语义" },
+        { "panel_type": "marketoverview", "panel_label": "市场总览", "classification": "reference_only", "rationale": "同上，作为总览页的宏观补充视图" }
+      ]
+    }
+  ],
+  "not_covered_by_official_widgets": {
+    "note": "以下 KATANAview 面板域在本次核实的 25 个官方 widget 里没有对应能力，分类为不适用（not_suitable）——不是遗漏，是官方目录本身不提供",
+    "domains": [
+      { "group": "订单流与市场微观结构（T03）", "panels": ["orderbook", "tape", "tickstream", "depthprofile", "footprint", "tpo", "liquidity", "liquidation", "orderflowchart", "flowsummary", "orderflowdebug"], "reason": "官方 widget 目录没有 DOM/Footprint/订单簿深度热力图/逐笔成交类产品；这类能力只存在于 TradingView 自己的 Charting Library/Trading Terminal（受许可付费产品）里，且即便如此也不对外暴露完整 DOM" },
+      { "group": "账户、执行与风险（T07）", "panels": ["order", "ticket", "alerts", "journal", "hotkeys"], "reason": "官方 widget 目录不存在 broker/经纪商执行 widget；下单、持仓、告警、日志、热键都是 KATANAview 自己的 Execution Gateway 语义，TradingView 侧对应能力（若有）也在受许可的 Trading Platform 产品线，不在免费 widget 范围" },
+      { "group": "回测与结果分析（T08）+ 部分工具（T09）", "panels": ["backtest", "vbtstats", "vbtsweep", "vbtmonthly", "vbtmaemfe", "stresstest", "evidence", "viz"], "reason": "量化回测/统计类分析不属于 TradingView 公开 widget 覆盖范围" },
+      { "group": "期权", "panels": ["options", "optanalytics"], "reason": "本次核实的 25 个 widget 中没有期权链/期权分析类产品" },
+      { "group": "研究类语义不重合项", "panels": ["ai", "prediction", "correlation", "rotation", "concepts", "intel", "portanalytics"], "reason": "AI 分析、预测市场、相关性矩阵、板块轮动象限、概念成分、情报时间线、组合分析在官方 widget 目录里没有语义对应品类" }
+    ]
+  }
+}
