@@ -8,13 +8,9 @@
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.unitNote {
-  margin-left: auto;
+.note {
+  margin: 0;
+  padding: 6px 8px;
   color: var(--md-sys-color-on-surface-variant);
-}
-
-.chartBox {
-  height: 160px;
-  flex-shrink: 0;
-  padding: 8px 8px 0;
+  font-size: 10px;
 }

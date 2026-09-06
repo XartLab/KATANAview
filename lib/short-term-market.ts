@@ -14,13 +14,6 @@ export type BreadthBucket = {
   ratio: number
 }
 
-export type MarketScanRow = {
-  symbol: string
-  name: string
-  changePct: number
-  volume: number
-}
-
 export type IndexStripItem = IndexQuote & {
   series: readonly number[]
 }
@@ -58,13 +51,6 @@ export function buildBreadthBuckets(quotes: readonly Quote[]): BreadthBucket[] {
     ...bucket,
     ratio: quotes.length ? +(bucket.count / quotes.length * 100).toFixed(1) : 0,
   }))
-}
-
-export function buildMarketScan(quotes: readonly Quote[], direction: 'up' | 'down'): MarketScanRow[] {
-  return quotes
-    .map((quote) => ({ symbol: quote.symbol, name: quote.name, changePct: pctChange(quote), volume: quote.volume }))
-    .filter((row) => direction === 'up' ? row.changePct > 0 : row.changePct < 0)
-    .sort((a, b) => direction === 'up' ? b.changePct - a.changePct : a.changePct - b.changePct)
 }
 
 export function buildIndexStrip(indices: readonly IndexQuote[], seriesBySymbol: ReadonlyMap<string, readonly number[]>): IndexStripItem[] {

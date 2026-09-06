@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// 筛选面板已改为 TSP 真实数据，其渲染与四态覆盖在 screener.test.tsx；本文件只留资讯面板。
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,6 @@ import { INITIAL_NEWS, INITIAL_QUOTES } from '@/lib/market-data'
 import { buildAlternativeDataSlice } from '@/lib/alternative-data-slice'
 import { createAlternativeDataPlan, type AlternativeDataStore } from '../alternative-data-context'
 import { NewsFeed } from '../news-feed'
-import { ScreenerPanel } from './screener'
 
 const reactGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
 reactGlobal.IS_REACT_ACT_ENVIRONMENT = true
@@ -26,28 +26,9 @@ afterEach(async () => {
 })
 
 describe('research panel surfaces', () => {
-  it('filters the screener and routes a selected symbol', async () => {
-    const onSelect = vi.fn()
-    await act(async () => root.render(<ScreenerPanel quotes={INITIAL_QUOTES.slice(0, 8)} onSelect={onSelect} />))
-
-    expect(host.textContent).toContain('筛选器 SCR')
-    expect(host.textContent).toContain('SYNTHETIC FIXTURE')
-    const gainers = Array.from(host.querySelectorAll<HTMLButtonElement>('.chip-btn'))
-      .find((button) => button.textContent?.includes('上涨'))
-    expect(gainers).toBeTruthy()
-    await act(async () => gainers!.click())
-    expect(host.querySelectorAll('tbody tr').length).toBeGreaterThan(0)
-    await act(async () => (host.querySelector('tbody tr') as HTMLElement).click())
-    expect(onSelect).toHaveBeenCalled()
-  })
   it('keeps research controls reachable at desktop and narrow widths', async () => {
     for (const width of [1440, 390]) {
       window.innerWidth = width
-      await act(async () => root.render(
-        <ScreenerPanel quotes={INITIAL_QUOTES.slice(0, 4)} onSelect={vi.fn()} />,
-      ))
-      expect(host.textContent).toContain('筛选器 SCR')
-      expect(host.querySelector('.screener-filters')).toBeTruthy()
       await act(async () => root.render(
         <NewsFeed news={INITIAL_NEWS} symbol={INITIAL_QUOTES[0]!.symbol} />,
       ))

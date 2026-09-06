@@ -202,7 +202,12 @@ const CUSTOM_PROPS: Partial<
   }),
   news: (ctx, _panel, onClose) => ({ news: ctx.news, symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '', alternativeData: ctx.alternativeData, onClose }),
   chart: (ctx, panel, onClose) => ({ quote: resolvePanelQuote(panel, ctx), alternativeData: ctx.alternativeData, onClose }),
-  screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
+  // 筛选面板的 A 股门控同 concepts：取主组品种，非 A 股时面板显式「不适用」。
+  screener: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   rotation: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
@@ -212,7 +217,10 @@ const CUSTOM_PROPS: Partial<
     seriesBySymbol: new Map(ctx.indices.map((index) => [index.symbol, generateSeries(index.symbol, '1D', index.price)])),
     onClose,
   }),
-  marketscan: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
+  marketscan: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onClose,
+  }),
   // A 股门控需要当前主组品种：非 A 股交易品种时面板显式「不适用」，不读 TSP、不回落 fixture。
   concepts: (ctx, _panel, onClose) => ({
     symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
