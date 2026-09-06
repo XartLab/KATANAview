@@ -102,6 +102,17 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   DP: 'depthprofile',
   LIQHEAT: 'liquidation',
   LHEAT: 'liquidation',
+  // CERE-357 补丁式追加：TradingView 官方 widget 首批复用面板命令别名
+  TVSYM: 'tvsymbolinfo',
+  TVCO: 'tvcompany',
+  TVFUND: 'tvfundamental',
+  TVNEWS: 'tvnews',
+  TVCAL: 'tvcalendar',
+  TVMKT: 'tvmarketoverview',
+  TVHEAT: 'tvstockheatmap',
+  TVCRYPTO: 'tvcryptoheatmap',
+  TVTAG: 'tvtickertag',
+  TVMINI: 'tvminichart',
 }
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
@@ -116,6 +127,9 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
   'vbtsweep', 'vbtmonthly', 'vbtmaemfe', 'evidence', 'flowsummary', 'orderflowchart',
   'ticket', 'hotkeys', 'orderflowdebug', 'marketoverview', 'indexstrip', 'marketscan',
   'tpo', 'liquidation', 'limitup',
+  // CERE-357 补丁式追加
+  'tvsymbolinfo', 'tvcompany', 'tvfundamental', 'tvnews', 'tvcalendar',
+  'tvmarketoverview', 'tvstockheatmap', 'tvcryptoheatmap', 'tvtickertag', 'tvminichart',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -126,11 +140,13 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
   'marketoverview', 'indexstrip', 'marketscan', 'limitup',
+  // CERE-357：症状面板型（无品种联动）的 4 个 TV widget 也是单例语义
+  'tvcalendar', 'tvmarketoverview', 'tvstockheatmap', 'tvcryptoheatmap',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 52 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(52)
+  it('has exactly 62 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(62)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
