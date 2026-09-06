@@ -44,7 +44,9 @@ let container: HTMLDivElement
 let root: Root
 
 function stubEnvelope(body: unknown, status = 200) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }))
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    new Response(JSON.stringify(body), { status }),
+  )
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }

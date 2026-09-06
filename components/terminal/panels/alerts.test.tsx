@@ -11,7 +11,7 @@ import { parseTspAlertBatch, TSP_ALERT_SOURCE } from '@/lib/tsp-monitor-alerts'
 let container: HTMLDivElement
 let root: Root
 let clock = 1_757_000_100_000
-let fetchMock = vi.fn(async () => new Response('{}', { status: 200 }))
+let fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('{}', { status: 200 }))
 
 /** 假推送流：测试自己决定何时 open、何时来帧、何时断开。 */
 class FakeStream implements AlertEventSource {
@@ -112,7 +112,9 @@ beforeEach(() => {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  fetchMock = vi.fn(async () => new Response(JSON.stringify(optionsResult), { status: 200 }))
+  fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    new Response(JSON.stringify(optionsResult), { status: 200 }),
+  )
   vi.stubGlobal('fetch', fetchMock)
 })
 
