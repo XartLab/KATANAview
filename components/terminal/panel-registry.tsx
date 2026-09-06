@@ -219,6 +219,12 @@ const CUSTOM_PROPS: Partial<
     onSelect: ctx.onSelect,
     onClose,
   }),
+  // 告警面板是 TSP 监控推送的订阅端：symbol 供 A 股门控判定，onSelect 让点击告警驱动主组。
+  alerts: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   pokieticker: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),
     news: ctx.news,
