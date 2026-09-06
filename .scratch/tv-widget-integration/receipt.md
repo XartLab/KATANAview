@@ -2,6 +2,7 @@
 
 - Multica: CERE-357 / `01a06fea-b7d1-735c-902e-86ed50c7b9bc`（父票，本片不标记其为 done，只追加本回执）
 - Base: `d9580a8cb2a569ec6198ba461e726ad2996808a3`（origin/main，已核对，无漂移）
+- Head: `1753e657271ac4e872c3ac4f2a7e0a09ec2b484f`
 - 分支/worktree: `cere-357-tv-widget-integration`
 - OpenSpec: `openspec/changes/reuse-tradingview-widgets/`
 
