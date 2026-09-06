@@ -18,6 +18,8 @@ type FrameSample = { cpuTimeMs: number; gpuTimeMs: number | null }
 
 export type BenchResult = {
   scenarioId: string
+  /** 同屏渲染的面板数。工作区容器上限 42，单面板的成本要乘以这个数才是真实帧预算 */
+  panels: number
   /** 本次采集时 navigator.gpu 是否存在——GPU 臂与 Canvas2D 臂靠这个区分 */
   gpuAvailable: boolean
   /** 引擎实际生效的后端。navigator.gpu 存在不代表 GpuBackend 挂成功了 */
@@ -54,7 +56,7 @@ declare global {
   interface Window {
     __ofcBench?: {
       scenarios: readonly string[]
-      run(scenarioId: string, frames: number, warmup: number): Promise<BenchResult>
+      run(scenarioId: string, frames: number, warmup: number, panels?: number): Promise<BenchResult>
     }
   }
 }
@@ -69,25 +71,37 @@ export default function OfcBenchPage() {
     const host = hostRef.current
     if (!host) return
 
-    async function run(scenarioId: string, frames: number, warmup: number): Promise<BenchResult> {
+    async function run(scenarioId: string, frames: number, warmup: number, panels = 1): Promise<BenchResult> {
       const scenario = SCENARIOS.find((s) => s.id === scenarioId)
       if (!scenario) throw new Error(`unknown scenario: ${scenarioId}`)
 
-      const canvas = document.createElement('canvas')
-      canvas.style.width = `${scenario.size[0]}px`
-      canvas.style.height = `${scenario.size[1]}px`
-      host!.replaceChildren(canvas)
+      // 多面板：同屏挂 N 个引擎，共享同一份 bar 数据。
+      // 每个引擎各自持有画布与 GPU 租约，帧预算是所有面板 draw() 之和。
+      const canvases: HTMLCanvasElement[] = []
+      for (let i = 0; i < panels; i += 1) {
+        const c = document.createElement('canvas')
+        c.style.width = `${scenario.size[0]}px`
+        c.style.height = `${scenario.size[1]}px`
+        canvases.push(c)
+      }
+      host!.replaceChildren(...canvases)
 
-      const engine = new OrderflowChartEngine(scenario.opts)
-      engine.attach(canvas)
+      const engines = canvases.map((c) => {
+        const e = new OrderflowChartEngine(scenario.opts)
+        e.attach(c)
+        return e
+      })
+      const engine = engines[0]!
 
       const bars = makeBars(scenario.bars, scenario.levels)
-      engine.setBars(bars, TICK)
       const last = bars[bars.length - 1]!
-      if (scenario.feed?.heat) for (const b of bars) engine.pushBookSample(makeBook(b.close, 30), b.time)
-      if (scenario.feed?.walls) engine.pushWalls(makeWalls(last, scenario.feed.walls))
-      if (scenario.feed?.prints) for (const b of bars.slice(-8)) engine.pushPrints(makePrints(b, scenario.feed.prints), b.time)
-      engine.setVwap(last.pocPrice)
+      for (const e of engines) {
+        e.setBars(bars, TICK)
+        if (scenario.feed?.heat) for (const b of bars) e.pushBookSample(makeBook(b.close, 30), b.time)
+        if (scenario.feed?.walls) e.pushWalls(makeWalls(last, scenario.feed.walls))
+        if (scenario.feed?.prints) for (const b of bars.slice(-8)) e.pushPrints(makePrints(b, scenario.feed.prints), b.time)
+        e.setVwap(last.pocPrice)
+      }
 
       // GPU 后端是异步挂上去的（tryAttachDrawGpu）。给它一段时间落地，
       // 否则前若干帧会被计进 Canvas2D 路径，污染 GPU 臂的分位数。
@@ -102,11 +116,18 @@ export default function OfcBenchPage() {
       await new Promise<void>((resolve) => {
         const step = () => {
           // 交替价格保证每帧都变脏——引擎只在 dirty 时重绘
-          engine.setLast(last.close + (tick % 2 === 0 ? TICK : 0))
+          const price = last.close + (tick % 2 === 0 ? TICK : 0)
+          for (const e of engines) e.setLast(price)
           tick += 1
           requestAnimationFrame(() => {
+            // 多面板时帧预算是所有面板 draw() 之和，不是某一个的值
+            let cpu = 0
+            for (const e of engines) {
+              const st = e.getDebugStats()
+              cpu += st.cpuTimeMs ?? st.lastDrawMs
+            }
             const s = engine.getDebugStats()
-            samples.push({ cpuTimeMs: s.cpuTimeMs ?? s.lastDrawMs, gpuTimeMs: s.gpuTimeMs ?? null })
+            samples.push({ cpuTimeMs: cpu, gpuTimeMs: s.gpuTimeMs ?? null })
             if (samples.length === warmup) warmupEndedAt = performance.now()
             if (samples.length >= frames + warmup) resolve()
             else step()
@@ -125,6 +146,7 @@ export default function OfcBenchPage() {
 
       const result: BenchResult = {
         scenarioId,
+        panels,
         gpuAvailable: typeof navigator !== 'undefined' && 'gpu' in navigator,
         backendKind: engine.renderBackendKind,
         gpuTimedFrames: gpuValues.length,
@@ -154,7 +176,7 @@ export default function OfcBenchPage() {
         droppedFrames: after.droppedFrames - before.droppedFrames,
       }
 
-      engine.detach()
+      for (const e of engines) e.detach()
       host!.replaceChildren()
       return result
     }

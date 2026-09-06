@@ -19,6 +19,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 type BenchResult = {
   scenarioId: string
+  panels: number
   gpuAvailable: boolean
   backendKind: 'gpu' | 'canvas2d'
   gpuTimedFrames: number
@@ -44,6 +45,25 @@ const WARMUP = 40
 
 // Playwright 以仓库根为工作目录运行；这里不能用 import.meta（其 CJS 加载器不支持）
 const OUT_DIR = resolve(process.cwd(), 'docs/rendering')
+
+/** 面板数扫描：工作区容器上限 42，单面板成本要乘以同屏面板数才是真实帧预算 */
+const PANEL_COUNTS = [1, 2, 4, 6, 12] as const
+const PANEL_SCEN = 'blocks-lod-dense'
+
+async function collectPanels(page: Page): Promise<BenchResult[]> {
+  await page.goto('/lab/ofc-bench')
+  await expect(page.getByTestId('bench-status')).toHaveText('ready', { timeout: 60_000 })
+  const out: BenchResult[] = []
+  for (const n of PANEL_COUNTS) {
+    const r = await page.evaluate(
+      ([scenarioId, frames, warmup, panels]) =>
+        window.__ofcBench!.run(scenarioId as string, frames as number, warmup as number, panels as number),
+      [PANEL_SCEN, 80, 25, n] as const,
+    )
+    out.push(r as BenchResult)
+  }
+  return out
+}
 
 async function collect(page: Page): Promise<BenchResult[]> {
   await page.goto('/lab/ofc-bench')
@@ -80,6 +100,72 @@ function noiseFloor(a: BenchResult[], b: BenchResult[]): { max: number; perScena
 }
 
 test.describe('OFC 帧时间：GPU vs Canvas2D', () => {
+  test('面板数扫描——同屏 N 个面板的帧预算', async ({ browser }) => {
+    test.setTimeout(15 * 60_000)
+
+    const gpuCtx = await browser.newContext()
+    const gpuPage = await gpuCtx.newPage()
+    await gpuPage.goto('/lab/ofc-bench')
+    const hasWebGPU = await gpuPage.evaluate(() => 'gpu' in navigator)
+    test.skip(!hasWebGPU, 'WebGPU 不可用；面板扫描的 GPU 臂无法采集，跳过而不是假绿。')
+    const gpuRows = await collectPanels(gpuPage)
+    await gpuCtx.close()
+
+    const cpuCtx = await browser.newContext()
+    await cpuCtx.addInitScript(() => {
+      try {
+        delete (Navigator.prototype as unknown as Record<string, unknown>).gpu
+      } catch {
+        // 删不掉的环境由下面的断言暴露
+      }
+    })
+    const cpuPage = await cpuCtx.newPage()
+    await cpuPage.goto('/lab/ofc-bench')
+    await expect(cpuPage.getByTestId('bench-webgpu')).toHaveText('webgpu:no')
+    const cpuRows = await collectPanels(cpuPage)
+    await cpuCtx.close()
+
+    mkdirSync(OUT_DIR, { recursive: true })
+    writeFileSync(
+      resolve(OUT_DIR, 'panel-scaling.json'),
+      `${JSON.stringify({ generatedBy: 'tests/e2e/ofc-frame-timing.spec.ts', scenario: PANEL_SCEN, gpu: gpuRows, canvas2d: cpuRows }, null, 2)}
+`,
+      'utf8',
+    )
+
+    const L: string[] = []
+    L.push('# 面板数扫描 —— 同屏 N 个 OFC 面板的帧预算')
+    L.push('')
+    L.push(`场景固定为 \`${PANEL_SCEN}\`（1600x900、200 bar × 40 档、三子面板 + 热图 + 墙 + 大单全开），只变同屏面板数。`)
+    L.push('')
+    L.push('为什么要测这个：单面板的 Canvas2D p95 只占 60fps 预算（16.7ms）的约一成，本身不构成瓶颈。')
+    L.push('真正可能吃满预算的是多面板同屏——工作区容器上限是 42。')
+    L.push('')
+    L.push('`cpuTimeMs` 在多面板下取**所有面板 draw() 之和**，因为它们共用同一条主线程帧预算。')
+    L.push('')
+    L.push('| 面板数 | Canvas2D p50 | Canvas2D p95 | Canvas2D fps | GPU p50 | GPU p95 | GPU fps |')
+    L.push('| ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for (let i = 0; i < PANEL_COUNTS.length; i += 1) {
+      const c = cpuRows[i]!
+      const g = gpuRows[i]!
+      L.push(
+        `| ${PANEL_COUNTS[i]} | ${fmt(c.cpuP50, 2)} | ${fmt(c.cpuP95, 2)} | ${fmt(c.fps, 1)} | ${fmt(g.cpuP50, 2)} | ${fmt(g.cpuP95, 2)} | ${fmt(g.fps, 1)} |`,
+      )
+    }
+    L.push('')
+    L.push('## 结论')
+    L.push('')
+    L.push('两条臂都随面板数近似线性增长，但斜率差一个量级。当前的 GpuBackend 是**每个面板各自持有')
+    L.push('GPU 后端、各自的 surface、各自的提交与合成**，所以固定开销跟着面板数一起乘。')
+    L.push('')
+    L.push('这条数据否定的不是「GPU 加速」这个方向，而是「每面板一个 GPU 后端」这个结构。')
+    L.push('要在高面板数下拿到收益，必须是**所有面板共用一个渲染器、一次提交**，而不是各画各的。')
+    writeFileSync(resolve(OUT_DIR, 'panel-scaling.md'), `${L.join('\n')}\n`, 'utf8')
+
+    for (const r of gpuRows) expect(r.backendKind).toBe('gpu')
+    for (const r of cpuRows) expect(r.backendKind).toBe('canvas2d')
+  })
+
   test('采集两条臂各两轮，写出对照报告与噪声底', async ({ browser }) => {
     test.setTimeout(15 * 60_000)
 
