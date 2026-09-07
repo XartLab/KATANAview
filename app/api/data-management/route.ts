@@ -196,6 +196,49 @@ const TSP_READ_VIEWS: Record<string, (service: DataManagementService, search: UR
     }),
   'tsp-monitor-rules': (service) => service.getMonitorRules(),
   'tsp-monitor-options': (service) => service.getMonitorRuleOptions(),
+  // 市场级只读：与个股读走同一条只读通道，同样不进入变更限流/并发/冷却计数。
+  'tsp-abnormal-intraday': (service, search) => service.getAbnormalIntraday({ limit: optionalCount(search.get('limit')) }),
+  'tsp-abnormal-overview': (service, search) =>
+    service.getAbnormalOverview({
+      minCloseness: optionalCount(search.get('minCloseness')),
+      limit: optionalCount(search.get('limit')),
+    }),
+  'tsp-regime-latest': (service) => service.getRegimeLatest(),
+  'tsp-regime-history': (service, search) =>
+    service.getRegimeHistory({
+      ...optionalText(search.get('start'), 'start'),
+      ...optionalText(search.get('end'), 'end'),
+      limit: optionalCount(search.get('limit')),
+    }),
+  'tsp-regime-states': (service, search) => service.getRegimeStates({ days: optionalCount(search.get('days')) }),
+  'tsp-regime-phases': (service, search) =>
+    service.getRegimePhases({
+      ...optionalText(search.get('start'), 'start'),
+      ...optionalText(search.get('end'), 'end'),
+    }),
+  'tsp-regime-mainline': (service, search) =>
+    service.getRegimeMainline({
+      ...optionalText(search.get('kind') as TspSectorKind | null, 'kind'),
+      ...optionalText(search.get('start'), 'start'),
+      ...optionalText(search.get('end'), 'end'),
+      top: optionalCount(search.get('top')),
+    }),
+  'tsp-dragon-tiger': (service, search) => service.getDragonTiger({ ...optionalText(search.get('date'), 'date') }),
+  'tsp-auction-benchmark': (service, search) => service.getAuctionBenchmark({ ...optionalText(search.get('date'), 'date') }),
+  'tsp-market-overview': (service, search) => service.getMarketOverview({ ...optionalText(search.get('asOf'), 'asOf') }),
+  'tsp-intraday-indices': (service, search) => {
+    const symbols = search.getAll('symbols')
+    return service.getIntradayIndices(symbols.length === 0 ? {} : { symbols })
+  },
+  'tsp-index-daily': (service, search) =>
+    service.getIndexDailyBars({
+      symbol: search.get('symbol') ?? '',
+      limit: optionalCount(search.get('limit')),
+      ...optionalText(search.get('startDate'), 'startDate'),
+      ...optionalText(search.get('endDate'), 'endDate'),
+    }),
+  'tsp-index-minute': (service, search) =>
+    service.getIndexMinuteBars({ symbol: search.get('symbol') ?? '', ...optionalText(search.get('date'), 'date') }),
 }
 
 /** 缺省参数必须整体缺席，而不是显式 undefined，否则会盖掉服务端的默认值语义。 */

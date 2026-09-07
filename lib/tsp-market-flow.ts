@@ -6,8 +6,15 @@
 // 两类读的行内字段在本机无法核实，按标量行透传并计丢弃数：分钟（本机无分钟数据权限）、
 // 财务（本机财务表为空）。复权因子没有独立上游端点，日线同时给出复权价与原始价。
 // 需要修正时只改本文件的 TSP_READS 与对应 parse 函数，客户端边界与代理路由不变。
+//
+// 市场级读（异动、市场环境、主线、复盘、看板、指数）中有三条在本机 0.2.1 实例上未挂路由
+// （abnormal/intraday、market-recap/dragon-tiger、market-recap/auction-benchmark），字段按
+// 上游源码的返回构造写，容器升级后需真机复验。两处源码与实例不一致的地方两种形状都接受：
+// 龙虎榜机构榜键（源码 org / 实例侧曾见 institution）、盘前风向标名单键（items / raw_items）。
+// /api/index/daily 在本机实例上只认 limit（传 days 报 422），与源码新版的 days 参数不同。
 
 import { isTspResult, type TspParseResult, type TspResult } from './tsp-envelope'
+import type { MarketUniverse } from './market-data'
 
 export const TSP_CONCEPTS_SOURCE = 'TSP ths-concepts · 低频研究数据'
 export const TSP_DAILY_SOURCE = 'TSP 日线 · A 股研究数据'
@@ -18,6 +25,12 @@ export const TSP_MARKET_SNAPSHOT_SOURCE = 'TSP 市场快照 · A 股研究数据
 export const TSP_ROTATION_SOURCE = 'TSP RPS 轮动 · A 股研究数据'
 export const TSP_LIMIT_UP_SOURCE = 'TSP 涨停梯队 · A 股研究数据'
 export const TSP_MONITOR_SOURCE = 'TSP 监控规则 · A 股研究数据'
+export const TSP_ABNORMAL_SOURCE = 'TSP 异动 · A 股研究数据'
+export const TSP_REGIME_SOURCE = 'TSP 市场环境 · A 股研究数据'
+export const TSP_MAINLINE_SOURCE = 'TSP 概念行业主线 · A 股研究数据'
+export const TSP_MARKET_RECAP_SOURCE = 'TSP 复盘 · A 股研究数据'
+export const TSP_MARKET_OVERVIEW_SOURCE = 'TSP 看板聚合 · A 股研究数据'
+export const TSP_INDEX_SOURCE = 'TSP 指数 · A 股研究数据'
 
 /** 概念成分在 TSP 侧是 ext-data 快照数据集；两个默认值取自活跃实例，可按实例覆盖。 */
 export const TSP_CONCEPT_DATASET_ID = 'ext_gn_ths'
@@ -41,6 +54,15 @@ const MAX_SCALAR_FIELDS = 120
 const MAX_ROTATION_ENTRIES = 1_000
 const MAX_LADDER_MEMBERS = 500
 const MAX_RULE_SYMBOLS = 200
+const MAX_NESTED_KEYS = 40
+const MAX_ABNORMAL_RULES = 100
+const MAX_ABNORMAL_ROWS = 2_000
+const MAX_MAINLINE_HIGHLIGHTS = 10
+const MAX_MAINLINE_ROWS = 3_000
+const MAX_MAINLINE_LEADERS = 50
+const MAX_BOARD_ITEMS = 1_000
+const MAX_AUCTION_ITEMS = 500
+const MAX_OVERVIEW_INDICES = 200
 
 /** 交易品种代码必须含交易场所后缀；美股代码是唯一不要求后缀的标准格式。 */
 export function isStandardInstrumentCode(value: unknown): value is string {
@@ -56,6 +78,16 @@ export function isStandardInstrumentCode(value: unknown): value is string {
  */
 export function isAShareInstrumentCode(value: unknown): boolean {
   return typeof value === 'string' && CN_SYMBOL_RE.test(value.trim().toUpperCase())
+}
+
+/**
+ * 市场级门控：市场级 TSP 视图（异动、市场环境、主线、龙虎榜、看板、指数）覆盖的是整个 A 股市场，
+ * 没有单一交易品种可判，改判工作区的市场范围——`all`（含 A 股）与 `cn` 命中，其余范围一律不命中，
+ * 面板据此进入显式「不适用」分支而不是回落 fixture。旧存档无 universe 字段时按 `all` 处理。
+ * 与 isAShareInstrumentCode 并列：后者判单个交易品种，本函数判工作区范围，互不影响。
+ */
+export function marketUniverseIncludesAShares(universe: MarketUniverse | undefined): boolean {
+  return universe === undefined || universe === 'all' || universe === 'cn'
 }
 
 /** 项目内代码（沪市 .SS）→ TSP 侧代码（沪市 .SH）。非 A 股交易品种返回 null。 */
@@ -198,6 +230,75 @@ export type TspMonitorOption = {
   key: string
   label: string
 }
+
+/**
+ * `/api/abnormal/overview` 的三块形状不同：规则（带嵌套 thresholds）、计数与边缘行。
+ * 压成一个标量行集合会把 thresholds 与 counts 静默丢掉，因此按子块建判别记录。
+ */
+export type TspAbnormalOverviewRecord =
+  | { section: 'counts'; counts: Record<string, number> }
+  | { section: 'rule'; board: string; st: boolean; thresholds: Record<string, Record<string, number>>; note?: string }
+  | { section: 'edge'; row: TspScalarRow }
+
+/** 情绪周期段内的主导主线：`/api/regime/phases` 的 top_mainlines 条目。 */
+export type TspRegimeMainlineHighlight = {
+  member: string
+  top5Days?: number
+  scoreSum?: number
+  maxBoards?: number
+  leaderSymbol?: string
+}
+
+export type TspRegimePhaseSegment = {
+  phase: string
+  label?: string
+  start: string
+  end: string
+  days: number
+  avgHeight?: number
+  avgFirstBoard?: number
+  avgGe2?: number
+  /** 段内无晋级率样本时上游给 null，此处整体缺席。 */
+  avgPromo?: number
+  avgSealRate?: number
+  topMainlines: TspRegimeMainlineHighlight[]
+}
+
+/** `/api/regime/mainline` 的两个集合：每日排行（rows）与窗口内领跑者（leaders）。 */
+export type TspMainlineRecord =
+  | { section: 'daily'; row: TspScalarRow }
+  | { section: 'leader'; leader: TspScalarRow }
+
+/** 龙虎榜三榜：键名取自上游 `_BOARDS`。 */
+export const TSP_DRAGON_TIGER_BOARDS = ['all', 'org', 'hot_money'] as const
+export type TspDragonTigerBoard = (typeof TSP_DRAGON_TIGER_BOARDS)[number]
+
+export type TspDragonTigerBoardRecord = {
+  board: TspDragonTigerBoard
+  tradeDate?: string
+  stockCount?: number
+  count?: number
+  stockItems: TspScalarRow[]
+  hotMoneyItems: TspScalarRow[]
+}
+
+/** 盘前风向标名单：三个收益字段在次日分区未到时为 null，必须与「字段缺席」区分，因此不做可选。 */
+export type TspAuctionBenchmarkItem = {
+  symbol: string
+  name?: string
+  ticker?: string
+  auctionPct?: number
+  tags: string[]
+  day0Oc: number | null
+  day0Pct: number | null
+  d1Pct: number | null
+}
+
+/** `/api/overview/market` 是聚合对象：行情采集状态、指数行情、涨跌宽度三个子块形状各异。 */
+export type TspMarketOverviewRecord =
+  | { block: 'quoteStatus'; quoteStatus: TspScalarRow }
+  | { block: 'index'; index: TspScalarRow }
+  | { block: 'breadth'; breadth: TspScalarRow }
 
 /**
  * 概念成分记录的解析与规范化，两种上游行形状共用同一套语义：
@@ -510,6 +611,304 @@ function parseMonitorOptions(payload: unknown): TspParseResult<TspMonitorOption>
   return groups === 0 ? null : { records, dropped }
 }
 
+/**
+ * 上游把唯一一条记录放在一个对象键下（`/api/regime/latest` 的 row）：包成一条记录。
+ * 键存在但为 null 是有效的空结果（尚无环境数据）；键整体缺席说明响应形状不对。
+ */
+function singleRecordParser<T>(
+  parseRecord: (value: unknown) => T | null,
+  key: string,
+): (payload: unknown) => TspParseResult<T> | null {
+  return (payload) => {
+    if (!isRecord(payload) || !(key in payload)) return null
+    const candidate = payload[key]
+    if (candidate === null) return { records: [], dropped: 0 }
+    const record = parseRecord(candidate)
+    return record === null ? { records: [], dropped: 1 } : { records: [record], dropped: 0 }
+  }
+}
+
+/** 复盘类读（龙虎榜、盘前风向标）的上游自述状态。 */
+const TSP_UPSTREAM_STATES = ['ok', 'fallback_prev', 'source_unavailable', 'no_data'] as const
+type TspUpstreamState = (typeof TSP_UPSTREAM_STATES)[number]
+
+function upstreamState(payload: unknown): TspUpstreamState | null {
+  if (!isRecord(payload)) return null
+  const state = payload.state
+  return typeof state === 'string' && (TSP_UPSTREAM_STATES as readonly string[]).includes(state)
+    ? (state as TspUpstreamState)
+    : null
+}
+
+/**
+ * state → 信封注记。`source_unavailable`（未配数据源）与 `no_data`（当日无榜单）都是上游的正常
+ * 应答，映射成空结果 + 注记而不是错误；`fallback_prev` 是有效数据但换了日期，必须说清实际日期。
+ */
+function upstreamStateWarning(payload: unknown): string | null {
+  const state = upstreamState(payload)
+  if (state === null || state === 'ok') return null
+  if (state === 'source_unavailable') return '上游未配置该数据源，本读无数据可给'
+  if (state === 'no_data') return '上游当日没有可用数据'
+  const record = isRecord(payload) ? payload : {}
+  const actual = tradingDate(record.trade_date)
+  const requested = tradingDate(record.requested_date)
+  const target = requested === null ? '' : `（请求日 ${requested}）`
+  return `上游已回退到 ${actual ?? '上一交易日'} 的数据${target}`
+}
+
+function numberMap(value: unknown): Record<string, number> | null {
+  if (!isRecord(value)) return null
+  const map: Record<string, number> = {}
+  let keys = 0
+  for (const [key, entry] of Object.entries(value)) {
+    if (keys >= MAX_NESTED_KEYS || key.length > 64) continue
+    const number = finiteNumber(entry)
+    if (number === null) continue
+    map[key] = number
+    keys += 1
+  }
+  return map
+}
+
+/** 异动规则的 `thresholds` 是 {窗口: {up, down}} 两层嵌套，逐层校验后原样保留。 */
+function thresholdMap(value: unknown): Record<string, Record<string, number>> {
+  if (!isRecord(value)) return {}
+  const map: Record<string, Record<string, number>> = {}
+  let windows = 0
+  for (const [window, thresholds] of Object.entries(value)) {
+    if (windows >= MAX_NESTED_KEYS || window.length > 64) continue
+    const bounds = numberMap(thresholds)
+    if (bounds === null || Object.keys(bounds).length === 0) continue
+    map[window] = bounds
+    windows += 1
+  }
+  return map
+}
+
+function parseAbnormalOverview(payload: unknown): TspParseResult<TspAbnormalOverviewRecord> | null {
+  const rows = pickTspCollection(payload, 'rows')
+  if (rows === null || !isRecord(payload)) return null
+  const records: TspAbnormalOverviewRecord[] = []
+  let dropped = 0
+
+  const counts = numberMap(payload.counts)
+  if (counts !== null && Object.keys(counts).length > 0) records.push({ section: 'counts', counts })
+
+  const rules = Array.isArray(payload.rules) ? payload.rules.slice(0, MAX_ABNORMAL_RULES) : []
+  for (const candidate of rules) {
+    const rule = isRecord(candidate) ? candidate : null
+    const board = rule === null ? null : boundedString(rule.board, 40)
+    if (rule === null || board === null) {
+      dropped += 1
+      continue
+    }
+    const note = boundedString(rule.note, 500)
+    records.push({
+      section: 'rule',
+      board,
+      st: rule.st === true,
+      thresholds: thresholdMap(rule.thresholds),
+      ...(note === null ? {} : { note }),
+    })
+  }
+
+  // 边缘行的行序是上游按接近度排的，逐行透传不重排。
+  const edges = collectRecords(rows, parseScalarRow, MAX_ABNORMAL_ROWS)
+  for (const row of edges.records) records.push({ section: 'edge', row })
+  return { records, dropped: dropped + edges.dropped }
+}
+
+function parseMainlineHighlight(value: unknown): TspRegimeMainlineHighlight | null {
+  if (!isRecord(value)) return null
+  const member = boundedString(value.member, 60)
+  if (member === null) return null
+  const top5Days = boundedInteger(value.top5_days, 0, 100_000)
+  const scoreSum = finiteNumber(value.score_sum)
+  const maxBoards = boundedInteger(value.max_boards, 0, 100)
+  const leaderSymbol = fromTspSymbol(value.leader_symbol)
+  return {
+    member,
+    ...(top5Days === null ? {} : { top5Days }),
+    ...(scoreSum === null ? {} : { scoreSum }),
+    ...(maxBoards === null ? {} : { maxBoards }),
+    ...(leaderSymbol === null ? {} : { leaderSymbol }),
+  }
+}
+
+/**
+ * `/api/regime/phases` 的段内 `top_mainlines` 是对象数组，标量行透传会整块丢掉主导主线——
+ * 情绪周期视图正是靠它回答「什么阶段走什么主升」，因此按段解析并保留主线列表。
+ * 丢弃计数按记录与嵌套条目分别累加（与轮动矩阵一致）。
+ */
+function parseRegimePhaseSegments(payload: unknown): TspParseResult<TspRegimePhaseSegment> | null {
+  const segments = pickTspCollection(payload, 'segments')
+  if (segments === null) return null
+  const records: TspRegimePhaseSegment[] = []
+  let dropped = 0
+  for (const candidate of segments) {
+    const segment = isRecord(candidate) ? candidate : null
+    const phase = segment === null ? null : boundedString(segment.phase, 40)
+    const start = segment === null ? null : tradingDate(segment.start)
+    const end = segment === null ? null : tradingDate(segment.end)
+    const days = segment === null ? null : boundedInteger(segment.days, 1, 100_000)
+    if (segment === null || phase === null || start === null || end === null || days === null) {
+      dropped += 1
+      continue
+    }
+    const topMainlines: TspRegimeMainlineHighlight[] = []
+    const mainlines = Array.isArray(segment.top_mainlines) ? segment.top_mainlines.slice(0, MAX_MAINLINE_HIGHLIGHTS) : []
+    for (const entry of mainlines) {
+      const highlight = parseMainlineHighlight(entry)
+      if (highlight === null) dropped += 1
+      else topMainlines.push(highlight)
+    }
+    const label = boundedString(segment.label, 40)
+    const avgHeight = finiteNumber(segment.avg_height)
+    const avgFirstBoard = finiteNumber(segment.avg_first_board)
+    const avgGe2 = finiteNumber(segment.avg_ge2)
+    const avgPromo = finiteNumber(segment.avg_promo)
+    const avgSealRate = finiteNumber(segment.avg_seal_rate)
+    records.push({
+      phase,
+      ...(label === null ? {} : { label }),
+      start,
+      end,
+      days,
+      ...(avgHeight === null ? {} : { avgHeight }),
+      ...(avgFirstBoard === null ? {} : { avgFirstBoard }),
+      ...(avgGe2 === null ? {} : { avgGe2 }),
+      ...(avgPromo === null ? {} : { avgPromo }),
+      ...(avgSealRate === null ? {} : { avgSealRate }),
+      topMainlines,
+    })
+  }
+  return { records, dropped }
+}
+
+/**
+ * `/api/regime/mainline` 同时给出每日排行与窗口内领跑者两个集合，两块都要留下，
+ * 因此展平成判别记录。`membership_note` 由读声明的 warn 透传到信封，不在这里丢掉。
+ */
+function parseMainlineRecords(payload: unknown): TspParseResult<TspMainlineRecord> | null {
+  const rows = pickTspCollection(payload, 'rows')
+  if (rows === null || !isRecord(payload)) return null
+  const daily = collectRecords(rows, parseScalarRow, MAX_MAINLINE_ROWS)
+  const records: TspMainlineRecord[] = daily.records.map((row): TspMainlineRecord => ({ section: 'daily', row }))
+  let dropped = daily.dropped
+  if (Array.isArray(payload.leaders)) {
+    const leaders = collectRecords(payload.leaders, parseScalarRow, MAX_MAINLINE_LEADERS)
+    for (const leader of leaders.records) records.push({ section: 'leader', leader })
+    dropped += leaders.dropped
+  }
+  return { records, dropped }
+}
+
+function mainlineMembershipNote(payload: unknown): string | null {
+  return isRecord(payload) ? boundedString(payload.membership_note, 500) : null
+}
+
+/** 三榜的键：源码 `_BOARDS` 是 all/org/hot_money；机构榜的 institution 拼写也接受，见文件头注释。 */
+const DRAGON_TIGER_BOARD_KEYS: ReadonlyArray<{ board: TspDragonTigerBoard; keys: readonly string[] }> = [
+  { board: 'all', keys: ['all'] },
+  { board: 'org', keys: ['org', 'institution'] },
+  { board: 'hot_money', keys: ['hot_money'] },
+]
+
+function parseDragonTigerBoards(payload: unknown): TspParseResult<TspDragonTigerBoardRecord> | null {
+  const state = upstreamState(payload)
+  if (state === null || !isRecord(payload)) return null
+  // source_unavailable / no_data 时上游只回 state，没有数据块：空结果由注记解释原因。
+  if (state === 'source_unavailable' || state === 'no_data') return { records: [], dropped: 0 }
+  const records: TspDragonTigerBoardRecord[] = []
+  let dropped = 0
+  for (const { board, keys } of DRAGON_TIGER_BOARD_KEYS) {
+    const key = keys.find((candidate) => payload[candidate] !== undefined)
+    if (key === undefined) continue
+    const value = payload[key]
+    if (!isRecord(value)) {
+      dropped += 1
+      continue
+    }
+    const stock = collectRecords(Array.isArray(value.stock_items) ? value.stock_items : [], parseScalarRow, MAX_BOARD_ITEMS)
+    const hotMoney = collectRecords(
+      Array.isArray(value.hot_money_items) ? value.hot_money_items : [],
+      parseScalarRow,
+      MAX_BOARD_ITEMS,
+    )
+    const tradeDate = tradingDate(value.trade_date)
+    const stockCount = boundedInteger(value.stock_count, 0, 1_000_000)
+    const count = boundedInteger(value.count, 0, 1_000_000)
+    dropped += stock.dropped + hotMoney.dropped
+    records.push({
+      board,
+      ...(tradeDate === null ? {} : { tradeDate }),
+      ...(stockCount === null ? {} : { stockCount }),
+      ...(count === null ? {} : { count }),
+      stockItems: stock.records,
+      hotMoneyItems: hotMoney.records,
+    })
+  }
+  return { records, dropped }
+}
+
+function parseAuctionBenchmarkItem(value: unknown): TspAuctionBenchmarkItem | null {
+  if (!isRecord(value)) return null
+  const symbol = fromTspSymbol(value.thscode) ?? boundedString(value.thscode, 20)
+  if (symbol === null) return null
+  const name = boundedString(value.name, 40)
+  const ticker = boundedString(value.ticker, 40)
+  const auctionPct = finiteNumber(value.auction_pct)
+  const tags = Array.isArray(value.tags)
+    ? value.tags.slice(0, MAX_NESTED_KEYS).flatMap((tag) => {
+        const label = boundedString(tag, 40)
+        return label === null ? [] : [label]
+      })
+    : []
+  return {
+    symbol,
+    ...(name === null ? {} : { name }),
+    ...(ticker === null ? {} : { ticker }),
+    ...(auctionPct === null ? {} : { auctionPct }),
+    tags,
+    day0Oc: finiteNumber(value.day0_oc),
+    day0Pct: finiteNumber(value.day0_pct),
+    d1Pct: finiteNumber(value.d1_pct),
+  }
+}
+
+/** 叠加真实收益后的名单在 items 下，未叠加的原始容器在 raw_items 下；上游按分支给其中一个。 */
+function parseAuctionBenchmark(payload: unknown): TspParseResult<TspAuctionBenchmarkItem> | null {
+  const state = upstreamState(payload)
+  if (state === null || !isRecord(payload)) return null
+  if (state === 'source_unavailable' || state === 'no_data') return { records: [], dropped: 0 }
+  const items = Array.isArray(payload.items)
+    ? payload.items
+    : Array.isArray(payload.raw_items)
+      ? payload.raw_items
+      : null
+  return items === null ? null : collectRecords(items, parseAuctionBenchmarkItem, MAX_AUCTION_ITEMS)
+}
+
+function parseMarketOverview(payload: unknown): TspParseResult<TspMarketOverviewRecord> | null {
+  if (!isRecord(payload) || !Array.isArray(payload.indices)) return null
+  const records: TspMarketOverviewRecord[] = []
+  let dropped = 0
+  if (payload.quote_status !== undefined) {
+    const quoteStatus = parseScalarRow(payload.quote_status)
+    if (quoteStatus === null) dropped += 1
+    else records.push({ block: 'quoteStatus', quoteStatus })
+  }
+  const indices = collectRecords(payload.indices, parseScalarRow, MAX_OVERVIEW_INDICES)
+  for (const index of indices.records) records.push({ block: 'index', index })
+  dropped += indices.dropped
+  if (payload.breadth !== undefined) {
+    const breadth = parseScalarRow(payload.breadth)
+    if (breadth === null) dropped += 1
+    else records.push({ block: 'breadth', breadth })
+  }
+  return { records, dropped }
+}
+
 export type TspReadSpec<T> = {
   /** 上游路径的固定部分；带路径参数的读由服务端在其后追加。 */
   path: string
@@ -520,6 +919,11 @@ export type TspReadSpec<T> = {
   maxResponseBytes: number
   /** null 表示上游返回形状无效（→ 错误态），空集合是有效的空结果（→ empty）。 */
   parse: (payload: unknown) => TspParseResult<T> | null
+  /**
+   * 可选的信封注记：上游对本次数据的自述（复盘类读的 state、主线的成分口径），
+   * 与丢弃计数无关，由服务端并入信封的 warning，绝不丢弃。
+   */
+  warn?: (payload: unknown) => string | null
 }
 
 const KIB = 1024
@@ -658,6 +1062,130 @@ export const TSP_READS = {
     maxRecords: 1_000,
     maxResponseBytes: 2_048 * KIB,
     parse: parseMonitorOptions,
+  },
+  abnormalIntraday: {
+    path: '/api/abnormal/intraday',
+    source: TSP_ABNORMAL_SOURCE,
+    recordLabel: '盘中异动',
+    ttlMs: 30_000,
+    maxRecords: 2_000,
+    maxResponseBytes: 4_096 * KIB,
+    // 行序 = 信号优先级（涨停 > 炸板 > 翘板 > 跌停 > 新高 > 新低 > 放量），透传不重排。
+    parse: collectionParser(parseScalarRow, 2_000, 'rows'),
+  },
+  abnormalOverview: {
+    path: '/api/abnormal/overview',
+    source: TSP_ABNORMAL_SOURCE,
+    recordLabel: '异动总览',
+    ttlMs: 60_000,
+    maxRecords: 2_000,
+    maxResponseBytes: 4_096 * KIB,
+    parse: parseAbnormalOverview,
+  },
+  regimeLatest: {
+    path: '/api/regime/latest',
+    source: TSP_REGIME_SOURCE,
+    recordLabel: '市场环境',
+    ttlMs: 60_000,
+    maxRecords: 1,
+    maxResponseBytes: 256 * KIB,
+    parse: singleRecordParser(parseScalarRow, 'row'),
+  },
+  regimeHistory: {
+    path: '/api/regime/history',
+    source: TSP_REGIME_SOURCE,
+    recordLabel: '市场环境历史',
+    ttlMs: 5 * 60_000,
+    maxRecords: 1_000,
+    maxResponseBytes: 4_096 * KIB,
+    parse: collectionParser(parseScalarRow, 1_000, 'rows'),
+  },
+  regimeStates: {
+    path: '/api/regime/states',
+    source: TSP_REGIME_SOURCE,
+    recordLabel: '环境状态分布',
+    ttlMs: 5 * 60_000,
+    maxRecords: 50,
+    maxResponseBytes: 256 * KIB,
+    // 集合键是 distribution，不是 rows。
+    parse: collectionParser(parseScalarRow, 50, 'distribution'),
+  },
+  regimePhases: {
+    path: '/api/regime/phases',
+    source: TSP_REGIME_SOURCE,
+    recordLabel: '情绪周期阶段',
+    ttlMs: 10 * 60_000,
+    maxRecords: 500,
+    maxResponseBytes: 2_048 * KIB,
+    parse: parseRegimePhaseSegments,
+  },
+  regimeMainline: {
+    path: '/api/regime/mainline',
+    source: TSP_MAINLINE_SOURCE,
+    recordLabel: '主线',
+    ttlMs: 5 * 60_000,
+    maxRecords: 3_000,
+    maxResponseBytes: 4_096 * KIB,
+    parse: parseMainlineRecords,
+    warn: mainlineMembershipNote,
+  },
+  dragonTiger: {
+    path: '/api/market-recap/dragon-tiger',
+    source: TSP_MARKET_RECAP_SOURCE,
+    recordLabel: '龙虎榜',
+    ttlMs: 10 * 60_000,
+    maxRecords: 3,
+    maxResponseBytes: 4_096 * KIB,
+    parse: parseDragonTigerBoards,
+    warn: upstreamStateWarning,
+  },
+  auctionBenchmark: {
+    path: '/api/market-recap/auction-benchmark',
+    source: TSP_MARKET_RECAP_SOURCE,
+    recordLabel: '盘前风向标',
+    ttlMs: 5 * 60_000,
+    maxRecords: 500,
+    maxResponseBytes: 2_048 * KIB,
+    parse: parseAuctionBenchmark,
+    warn: upstreamStateWarning,
+  },
+  marketOverview: {
+    path: '/api/overview/market',
+    source: TSP_MARKET_OVERVIEW_SOURCE,
+    recordLabel: '看板聚合',
+    ttlMs: 30_000,
+    maxRecords: 300,
+    maxResponseBytes: 2_048 * KIB,
+    parse: parseMarketOverview,
+  },
+  intradayIndices: {
+    path: '/api/intraday/indices',
+    source: TSP_INDEX_SOURCE,
+    recordLabel: '指数行情',
+    ttlMs: 15_000,
+    maxRecords: 1_000,
+    maxResponseBytes: 2_048 * KIB,
+    // 行内 name 可能为 null：标量透传只丢该字段，绝不丢整行。
+    parse: collectionParser(parseScalarRow, 1_000, 'rows'),
+  },
+  indexDaily: {
+    path: '/api/index/daily',
+    source: TSP_INDEX_SOURCE,
+    recordLabel: '指数日线',
+    ttlMs: 5 * 60_000,
+    maxRecords: 2_000,
+    maxResponseBytes: 8_192 * KIB,
+    parse: collectionParser(parseDailyBar, 2_000, 'rows'),
+  },
+  indexMinute: {
+    path: '/api/index/minute',
+    source: TSP_INDEX_SOURCE,
+    recordLabel: '指数分钟',
+    ttlMs: 60_000,
+    maxRecords: 5_000,
+    maxResponseBytes: 4_096 * KIB,
+    // 非交易日上游回 rows: [] + source: "none"，那是有效的空结果，不是错误。
+    parse: collectionParser(parseScalarRow, 5_000, 'rows'),
   },
 }
 

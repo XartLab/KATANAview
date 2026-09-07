@@ -45,6 +45,132 @@ const parsedScreenerHits = [
 ]
 const malformedScreenerRows = [screenerRows[0], { symbol: '00700.HK', close: 500 }, { close: 10 }]
 
+// 市场级读的上游 payload：能实测的取自活跃实例，实例未挂路由的三条按上游源码的返回构造。
+const regimeRow = {
+  date: '2026-09-07',
+  state: 'weak',
+  score: 16,
+  limit_up: 0,
+  seal_rate: 0.5,
+  up_ratio: 0.3333,
+  total_amount: 1_342_823_400,
+  trend_score: 51,
+}
+const phaseSegment = {
+  phase: 'ice',
+  label: '冰点',
+  start: '2025-08-11',
+  end: '2025-08-13',
+  days: 3,
+  avg_height: 1,
+  avg_first_board: 38.3,
+  avg_ge2: 7.3,
+  avg_promo: 0.449,
+  avg_seal_rate: 0.639,
+  top_mainlines: [{ member: '车联网(车路协同)', top5_days: 2, score_sum: 139.5, max_boards: 2, leader_symbol: '002104.SZ' }],
+}
+const parsedPhaseSegment = {
+  phase: 'ice',
+  label: '冰点',
+  start: '2025-08-11',
+  end: '2025-08-13',
+  days: 3,
+  avgHeight: 1,
+  avgFirstBoard: 38.3,
+  avgGe2: 7.3,
+  avgPromo: 0.449,
+  avgSealRate: 0.639,
+  topMainlines: [{ member: '车联网(车路协同)', top5Days: 2, scoreSum: 139.5, maxBoards: 2, leaderSymbol: '002104.SZ' }],
+}
+const mainlineRow = {
+  date: '2025-08-12',
+  kind: 'concept',
+  member: '新型城镇化',
+  limit_up_count: 6,
+  max_boards: 1,
+  leader_symbol: '300815.SZ',
+  score: 67.5,
+  rank: 1,
+}
+const mainlineLeader = { member: '海工装备', top1_days: 18, avg_score: 91.8, max_boards: 8 }
+const MEMBERSHIP_NOTE = '概念成分为当前快照回看历史，早年有归属漂移'
+const dragonTigerBoards = {
+  all: {
+    trade_date: '2026-09-05',
+    stock_count: 2,
+    count: 2,
+    stock_items: [{ symbol: '600519.SH', net_buy: 120_000_000 }],
+    hot_money_items: [],
+  },
+  org: {
+    trade_date: '2026-09-05',
+    stock_count: 1,
+    count: 1,
+    stock_items: [{ symbol: '000001.SZ', net_buy: 30_000_000 }],
+    hot_money_items: [],
+  },
+  hot_money: {
+    trade_date: '2026-09-05',
+    stock_count: 1,
+    count: 1,
+    stock_items: [],
+    hot_money_items: [{ name: '章盟主', net_buy: 50_000_000 }],
+  },
+}
+const parsedDragonTiger = [
+  {
+    board: 'all',
+    tradeDate: '2026-09-05',
+    stockCount: 2,
+    count: 2,
+    stockItems: [{ symbol: '600519.SH', net_buy: 120_000_000 }],
+    hotMoneyItems: [],
+  },
+  {
+    board: 'org',
+    tradeDate: '2026-09-05',
+    stockCount: 1,
+    count: 1,
+    stockItems: [{ symbol: '000001.SZ', net_buy: 30_000_000 }],
+    hotMoneyItems: [],
+  },
+  {
+    board: 'hot_money',
+    tradeDate: '2026-09-05',
+    stockCount: 1,
+    count: 1,
+    stockItems: [],
+    hotMoneyItems: [{ name: '章盟主', net_buy: 50_000_000 }],
+  },
+]
+const auctionItem = {
+  thscode: '600519.SH',
+  ticker: '600519',
+  name: '贵州茅台',
+  auction_pct: 0.031,
+  tags: ['白酒'],
+  day0_oc: 0.012,
+  day0_pct: 0.02,
+  d1_pct: null,
+}
+const indexBar = {
+  symbol: '000001.SH',
+  date: '2026-09-04',
+  open: 3_942,
+  high: 3_950.2,
+  low: 3_920.4,
+  close: 3_930.116,
+  volume: 412_000_000,
+  amount: 501_200_000_000,
+  prev_close: 3_942.088,
+}
+const overviewPayload = {
+  as_of: '2026-09-07',
+  quote_status: { enabled: true, running: true, mode: 'watchlist', market_phase: 'closed', quote_age_ms: 33_557_348 },
+  indices: [{ symbol: '000001.SH', name: '上证指数', last_price: 3_930.116, change_pct: -0.3036, change_amount: -11.97 }],
+  breadth: { total: 5, up: 1, down: 3, flat: 1, up_pct: 20, down_pct: 60, avg_pct: -0.0065 },
+}
+
 type ReadCase = {
   id: TspReadId
   label: string
@@ -56,6 +182,12 @@ type ReadCase = {
   empty: unknown
   malformed: unknown
   malformedDropped: number
+  /** 部分非法响应里预期留下的记录数；单对象读可能一条都留不下（仍是 partial）。 */
+  malformedKept?: number
+  /** 上游自述注记（复盘 state、主线成分口径）并入信封 warning 后的预期文案。 */
+  validWarning?: string
+  emptyWarning?: string
+  malformedNote?: string
 }
 
 const readCases: ReadCase[] = [
@@ -411,6 +543,249 @@ const readCases: ReadCase[] = [
     malformed: { types: [{ key: 'signal', label: '信号' }, { label: '缺少键' }, {}] },
     malformedDropped: 2,
   },
+  {
+    id: 'abnormalIntraday',
+    label: '盘中异动聚合',
+    search: '?limit=500',
+    call: (service) => service.getAbnormalIntraday(),
+    valid: {
+      cache_date: '2026-09-07',
+      counts: { limit_up: 1, broken: 1 },
+      rows: [
+        { symbol: '600519.SH', signal: 'limit_up', change_pct: 0.1 },
+        { symbol: '000001.SZ', signal: 'broken_limit', change_pct: 0.043 },
+      ],
+    },
+    expected: [
+      { symbol: '600519.SH', signal: 'limit_up', change_pct: 0.1 },
+      { symbol: '000001.SZ', signal: 'broken_limit', change_pct: 0.043 },
+    ],
+    empty: { cache_date: null, counts: {}, rows: [] },
+    malformed: { rows: [{ symbol: '600519.SH', signal: 'limit_up' }, null, 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'abnormalOverview',
+    label: '异动边缘总览',
+    search: '?min_closeness=0.5&limit=200',
+    call: (service) => service.getAbnormalOverview(),
+    valid: {
+      asof: 1_788_797_959.55,
+      cache_date: '2026-09-07',
+      bench_rt_pct: 0,
+      includes_today: false,
+      rules: [
+        {
+          board: '主板',
+          st: false,
+          thresholds: { '3d': { up: 0.2, down: 0.2 }, '10d': { up: 1, down: 0.5 } },
+          note: '3日±20% 异常波动',
+        },
+      ],
+      counts: { triggered: 0, edge: 1, watch: 3 },
+      rows: [{ symbol: '600519.SH', closeness: 0.72, window: '3d' }],
+    },
+    expected: [
+      { section: 'counts', counts: { triggered: 0, edge: 1, watch: 3 } },
+      {
+        section: 'rule',
+        board: '主板',
+        st: false,
+        thresholds: { '3d': { up: 0.2, down: 0.2 }, '10d': { up: 1, down: 0.5 } },
+        note: '3日±20% 异常波动',
+      },
+      { section: 'edge', row: { symbol: '600519.SH', closeness: 0.72, window: '3d' } },
+    ],
+    empty: { asof: 1_788_797_959.55, cache_date: '2026-09-07', rows: [] },
+    malformed: { rules: [{ board: '主板', thresholds: {} }, 42], rows: [null] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'regimeLatest',
+    label: '市场环境最新',
+    search: '',
+    call: (service) => service.getRegimeLatest(),
+    valid: { row: regimeRow },
+    expected: [regimeRow],
+    empty: { row: null },
+    malformed: { row: {} },
+    malformedDropped: 1,
+    malformedKept: 0,
+  },
+  {
+    id: 'regimeHistory',
+    label: '市场环境历史',
+    search: '?limit=120',
+    call: (service) => service.getRegimeHistory(),
+    valid: { rows: [regimeRow], total: 1 },
+    expected: [regimeRow],
+    empty: { rows: [], total: 0 },
+    malformed: { rows: [regimeRow, {}, '不是记录'] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'regimeStates',
+    label: '环境状态分布',
+    search: '?days=60',
+    call: (service) => service.getRegimeStates(),
+    valid: { distribution: [{ state: 'weak', label: '弱势', count: 20, pct: 33.3 }], days: 60 },
+    expected: [{ state: 'weak', label: '弱势', count: 20, pct: 33.3 }],
+    empty: { distribution: [], days: 0 },
+    malformed: { distribution: [{ state: 'weak', count: 20 }, {}, null] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'regimePhases',
+    label: '情绪周期阶段',
+    search: '',
+    call: (service) => service.getRegimePhases(),
+    valid: { segments: [phaseSegment], total: 1 },
+    expected: [parsedPhaseSegment],
+    empty: { segments: [], total: 0 },
+    malformed: { segments: [phaseSegment, { phase: 'ice' }, 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'regimeMainline',
+    label: '概念行业主线',
+    search: '?kind=concept&top=10',
+    call: (service) => service.getRegimeMainline(),
+    valid: {
+      rows: [mainlineRow],
+      leaders: [mainlineLeader],
+      membership_note: MEMBERSHIP_NOTE,
+      filter: { min_members: 4, max_members: 600, blacklist: [], exclude_st: true },
+    },
+    expected: [
+      { section: 'daily', row: mainlineRow },
+      { section: 'leader', leader: mainlineLeader },
+    ],
+    validWarning: MEMBERSHIP_NOTE,
+    empty: { rows: [], leaders: [], membership_note: MEMBERSHIP_NOTE, filter: {} },
+    emptyWarning: MEMBERSHIP_NOTE,
+    malformed: { rows: [mainlineRow, {}], leaders: [42], membership_note: MEMBERSHIP_NOTE },
+    malformedDropped: 2,
+    malformedNote: MEMBERSHIP_NOTE,
+  },
+  {
+    id: 'dragonTiger',
+    label: '龙虎榜三榜',
+    search: '',
+    call: (service) => service.getDragonTiger(),
+    valid: { state: 'ok', requested_date: null, trade_date: '2026-09-05', ...dragonTigerBoards },
+    expected: parsedDragonTiger,
+    empty: { state: 'no_data', message: 'fuyao 拉取失败' },
+    emptyWarning: '上游当日没有可用数据',
+    malformed: {
+      state: 'ok',
+      trade_date: '2026-09-05',
+      all: { trade_date: '2026-09-05', stock_items: [{ symbol: '600519.SH', net_buy: 1 }, null], hot_money_items: [] },
+      org: 42,
+    },
+    malformedDropped: 2,
+  },
+  {
+    id: 'auctionBenchmark',
+    label: '盘前风向标',
+    search: '',
+    call: (service) => service.getAuctionBenchmark(),
+    valid: { state: 'ok', requested_date: '2026-09-05', trade_date: '2026-09-05', count: 1, items: [auctionItem] },
+    expected: [
+      {
+        symbol: '600519.SS',
+        ticker: '600519',
+        name: '贵州茅台',
+        auctionPct: 0.031,
+        tags: ['白酒'],
+        day0Oc: 0.012,
+        day0Pct: 0.02,
+        d1Pct: null,
+      },
+    ],
+    empty: { state: 'source_unavailable' },
+    emptyWarning: '上游未配置该数据源，本读无数据可给',
+    malformed: { state: 'ok', items: [{ thscode: '600519.SH', tags: [] }, { name: '缺少代码' }, 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'marketOverview',
+    label: '看板聚合',
+    search: '',
+    call: (service) => service.getMarketOverview(),
+    valid: overviewPayload,
+    expected: [
+      { block: 'quoteStatus', quoteStatus: overviewPayload.quote_status },
+      { block: 'index', index: overviewPayload.indices[0] },
+      { block: 'breadth', breadth: overviewPayload.breadth },
+    ],
+    empty: { as_of: '2026-09-07', indices: [] },
+    malformed: { indices: [{ symbol: '000001.SH', last_price: 3_930.116 }, null, 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'intradayIndices',
+    label: '指数实时行情',
+    search: '',
+    call: (service) => service.getIntradayIndices(),
+    valid: {
+      rows: [
+        {
+          symbol: '000001.SH',
+          name: null,
+          date: '2026-09-04',
+          last_price: 3_930.116,
+          prev_close: 3_942.088,
+          change_pct: -0.3036,
+        },
+      ],
+      count: 596,
+      source: 'index_daily',
+    },
+    expected: [
+      { symbol: '000001.SH', date: '2026-09-04', last_price: 3_930.116, prev_close: 3_942.088, change_pct: -0.3036 },
+    ],
+    empty: { rows: [], count: 0, source: 'index_daily' },
+    malformed: { rows: [{ symbol: '000001.SH', last_price: 3_930.116 }, {}, null] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'indexDaily',
+    label: '指数日 K',
+    search: '?symbol=000001.SH&limit=120',
+    call: (service) => service.getIndexDailyBars({ symbol: '000001.SS' }),
+    valid: { symbol: '000001.SH', name: '上证指数', index_info: { symbol: '000001.SH' }, rows: [indexBar] },
+    expected: [
+      {
+        date: '2026-09-04',
+        open: 3_942,
+        high: 3_950.2,
+        low: 3_920.4,
+        close: 3_930.116,
+        volume: 412_000_000,
+        amount: 501_200_000_000,
+        prevClose: 3_942.088,
+      },
+    ],
+    empty: { symbol: '000001.SH', rows: [], source: 'none' },
+    malformed: { rows: [indexBar, { ...indexBar, date: '2026-9-4' }, 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'indexMinute',
+    label: '指数分时',
+    search: '?symbol=000001.SH',
+    call: (service) => service.getIndexMinuteBars({ symbol: '000001.SS' }),
+    valid: {
+      symbol: '000001.SH',
+      name: '上证指数',
+      date: '2026-09-08',
+      rows: [{ time: '09:31', close: 3_930.1, volume: 1_200 }],
+    },
+    expected: [{ time: '09:31', close: 3_930.1, volume: 1_200 }],
+    empty: { symbol: '000001.SH', name: '上证指数', date: '2026-09-08', rows: [], source: 'none' },
+    malformed: { rows: [{ time: '09:31', close: 3_930.1 }, null, 42] },
+    malformedDropped: 2,
+  },
 ]
 
 beforeEach(() => resetTspReadCache())
@@ -428,6 +803,7 @@ describe.each(readCases)('TSP 读契约 · $label', (readCase) => {
       source: spec.source,
       status: 'ok',
       dropped: 0,
+      ...(readCase.validWarning === undefined ? {} : { warning: readCase.validWarning }),
     })
     const url = new URL(String(fetcher.mock.calls[0]?.[0]))
     expect(url.origin).toBe('http://127.0.0.1:3018')
@@ -443,6 +819,7 @@ describe.each(readCases)('TSP 读契约 · $label', (readCase) => {
       source: spec.source,
       status: 'empty',
       dropped: 0,
+      ...(readCase.emptyWarning === undefined ? {} : { warning: readCase.emptyWarning }),
     })
   })
 
@@ -452,8 +829,11 @@ describe.each(readCases)('TSP 读契约 · $label', (readCase) => {
 
     expect(result.status).toBe('partial')
     expect(result.dropped).toBe(readCase.malformedDropped)
-    expect(result.records).toHaveLength(1)
-    expect(result.warning).toBe(`已丢弃 ${readCase.malformedDropped} 条非法${spec.recordLabel}记录`)
+    expect(result.records).toHaveLength(readCase.malformedKept ?? 1)
+    const droppedWarning = `已丢弃 ${readCase.malformedDropped} 条非法${spec.recordLabel}记录`
+    expect(result.warning).toBe(
+      readCase.malformedNote === undefined ? droppedWarning : `${droppedWarning}；${readCase.malformedNote}`,
+    )
     expect(result.fetchedAt).toBe(1_000)
   })
 
@@ -606,5 +986,226 @@ describe('TSP 读的 A 股门控与参数校验', () => {
     await service.getLimitUpLadder({ asOf: '2026-08-24', direction: 'down' })
 
     expect(new URL(String(fetcher.mock.calls[0]?.[0])).search).toBe('?direction=down&as_of=2026-08-24')
+  })
+})
+
+describe('复盘类读的 state → 四态映射', () => {
+  const recapReads: Array<{ label: string; call: (service: DataManagementService) => Promise<TspResult<unknown>> }> = [
+    { label: '龙虎榜', call: (service) => service.getDragonTiger() },
+    { label: '盘前风向标', call: (service) => service.getAuctionBenchmark() },
+  ]
+
+  for (const { label, call } of recapReads) {
+    it(`${label}：未配数据源是空结果而不是故障`, async () => {
+      const { service } = serviceWith(async () => jsonResponse({ state: 'source_unavailable' }))
+      const result = await call(service)
+
+      expect(result.status).toBe('empty')
+      expect(result.error).toBeUndefined()
+      expect(result.warning).toBe('上游未配置该数据源，本读无数据可给')
+    })
+
+    it(`${label}：当日无数据是空结果而不是故障`, async () => {
+      const { service } = serviceWith(async () => jsonResponse({ state: 'no_data', message: 'FuyaoError: 1002' }))
+      const result = await call(service)
+
+      expect(result.status).toBe('empty')
+      expect(result.error).toBeUndefined()
+      expect(result.warning).toBe('上游当日没有可用数据')
+      // 上游异常文本不外泄。
+      expect(JSON.stringify(result)).not.toContain('FuyaoError')
+    })
+  }
+
+  it('龙虎榜回退上一交易日仍是 ok，注记给出实际日期与请求日', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({
+        state: 'fallback_prev',
+        requested_date: '2026-09-07',
+        trade_date: '2026-09-05',
+        ...dragonTigerBoards,
+      }),
+    )
+    const result = await service.getDragonTiger()
+
+    expect(result.status).toBe('ok')
+    expect(result.records).toEqual(parsedDragonTiger)
+    expect(result.warning).toBe('上游已回退到 2026-09-05 的数据（请求日 2026-09-07）')
+  })
+
+  it('盘前风向标回退上一交易日仍是 ok 且注记非空', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({
+        state: 'fallback_prev',
+        requested_date: '2026-09-07',
+        trade_date: '2026-09-05',
+        count: 1,
+        items: [auctionItem],
+      }),
+    )
+    const result = await service.getAuctionBenchmark()
+
+    expect(result.status).toBe('ok')
+    expect(result.records).toHaveLength(1)
+    expect(result.warning).toBe('上游已回退到 2026-09-05 的数据（请求日 2026-09-07）')
+  })
+
+  it('未知 state 说明响应形状不对，产出错误态', async () => {
+    const { service } = serviceWith(async () => jsonResponse({ state: 'partially_ok', all: dragonTigerBoards.all }))
+
+    expect(await service.getDragonTiger()).toMatchObject({ status: 'error', error: 'TSP 接口返回格式无效' })
+  })
+})
+
+describe('市场级读的嵌套数据保留', () => {
+  it('情绪周期段保留段内主导主线列表', async () => {
+    const { service } = serviceWith(async () => jsonResponse({ segments: [phaseSegment], total: 1 }))
+    const [segment] = (await service.getRegimePhases()).records
+
+    expect(segment?.topMainlines).toEqual([
+      { member: '车联网(车路协同)', top5Days: 2, scoreSum: 139.5, maxBoards: 2, leaderSymbol: '002104.SZ' },
+    ])
+  })
+
+  it('主线读同时保留每日排行、领跑者与成分口径自述', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({ rows: [mainlineRow], leaders: [mainlineLeader], membership_note: MEMBERSHIP_NOTE, filter: {} }),
+    )
+    const result = await service.getRegimeMainline()
+
+    expect(result.records.filter((record) => record.section === 'daily')).toEqual([{ section: 'daily', row: mainlineRow }])
+    expect(result.records.filter((record) => record.section === 'leader')).toEqual([
+      { section: 'leader', leader: mainlineLeader },
+    ])
+    expect(result.warning).toBe(MEMBERSHIP_NOTE)
+  })
+
+  it('龙虎榜三榜各自的名单都在，不互相覆盖', async () => {
+    const { service } = serviceWith(async () => jsonResponse({ state: 'ok', trade_date: '2026-09-05', ...dragonTigerBoards }))
+    const result = await service.getDragonTiger()
+
+    expect(result.records.map(({ board }) => board)).toEqual(['all', 'org', 'hot_money'])
+    expect(result.records.map(({ stockItems }) => stockItems.length)).toEqual([1, 1, 0])
+    expect(result.records.map(({ hotMoneyItems }) => hotMoneyItems.length)).toEqual([0, 0, 1])
+  })
+
+  it('机构榜的 institution 拼写与源码的 org 键等价', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({ state: 'ok', trade_date: '2026-09-05', institution: dragonTigerBoards.org }),
+    )
+    const result = await service.getDragonTiger()
+
+    expect(result.records).toEqual([parsedDragonTiger[1]])
+  })
+
+  it('盘前风向标未叠加收益的 raw_items 容器同样接受', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({ state: 'ok', trade_date: '2026-09-05', count: 1, raw_items: [auctionItem] }),
+    )
+    const [item] = (await service.getAuctionBenchmark()).records
+
+    expect(item).toMatchObject({ symbol: '600519.SS', day0Oc: 0.012, day0Pct: 0.02, d1Pct: null })
+  })
+
+  it('看板聚合按子块建记录，三块都在且形状各自保留', async () => {
+    const { service } = serviceWith(async () => jsonResponse(overviewPayload))
+    const result = await service.getMarketOverview()
+
+    expect(result.records.map((record) => record.block)).toEqual(['quoteStatus', 'index', 'breadth'])
+    expect(result.records).toEqual([
+      { block: 'quoteStatus', quoteStatus: overviewPayload.quote_status },
+      { block: 'index', index: overviewPayload.indices[0] },
+      { block: 'breadth', breadth: overviewPayload.breadth },
+    ])
+  })
+
+  it('异动总览保留规则的嵌套阈值与计数块', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({
+        counts: { triggered: 2, edge: 3, watch: 9 },
+        rules: [{ board: '创业板', st: true, thresholds: { '3d': { up: 0.3, down: 0.3 } }, note: '3日±30%' }],
+        rows: [],
+      }),
+    )
+    const result = await service.getAbnormalOverview()
+
+    expect(result.records).toEqual([
+      { section: 'counts', counts: { triggered: 2, edge: 3, watch: 9 } },
+      { section: 'rule', board: '创业板', st: true, thresholds: { '3d': { up: 0.3, down: 0.3 } }, note: '3日±30%' },
+    ])
+  })
+
+  it('盘中异动按上游的信号优先级行序透传，不重排', async () => {
+    const rows = [
+      { symbol: '000002.SZ', signal: 'limit_up', priority: 1 },
+      { symbol: '600000.SH', signal: 'broken_limit', priority: 2 },
+      { symbol: '000001.SZ', signal: 'volume_spike', priority: 7 },
+    ]
+    const { service } = serviceWith(async () => jsonResponse({ cache_date: '2026-09-07', counts: {}, rows }))
+
+    expect((await service.getAbnormalIntraday()).records).toEqual(rows)
+  })
+
+  it('指数实时行情的 name 为 null 只丢该字段，不丢整行', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({ rows: [{ symbol: '000001.SH', name: null, last_price: 3_930.116 }], count: 1 }),
+    )
+    const result = await service.getIntradayIndices()
+
+    expect(result.status).toBe('ok')
+    expect(result.dropped).toBe(0)
+    expect(result.records).toEqual([{ symbol: '000001.SH', last_price: 3_930.116 }])
+  })
+})
+
+describe('市场级读的参数校验与门控', () => {
+  it('拒绝越界或非法参数且不访问上游', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ rows: [] }))
+
+    await expect(service.getAbnormalIntraday({ limit: 0 })).rejects.toThrow('异动数量范围无效')
+    await expect(service.getAbnormalIntraday({ limit: 2_001 })).rejects.toThrow('异动数量范围无效')
+    await expect(service.getAbnormalOverview({ minCloseness: 1.5 })).rejects.toThrow('异动接近度范围无效')
+    await expect(service.getAbnormalOverview({ minCloseness: Number.NaN })).rejects.toThrow('异动接近度范围无效')
+    await expect(service.getRegimeHistory({ start: '2026-9-1' })).rejects.toThrow('起始日期无效')
+    await expect(service.getRegimeHistory({ limit: 1_001 })).rejects.toThrow('环境历史天数范围无效')
+    await expect(service.getRegimeStates({ days: 0 })).rejects.toThrow('状态分布天数范围无效')
+    await expect(service.getRegimePhases({ end: '20260907' })).rejects.toThrow('截止日期无效')
+    await expect(service.getRegimeMainline({ kind: 'sector' as 'concept' })).rejects.toThrow('主线维度无效')
+    await expect(service.getRegimeMainline({ top: 31 })).rejects.toThrow('主线名次范围无效')
+    await expect(service.getDragonTiger({ date: '20260905' })).rejects.toThrow('交易日期无效')
+    await expect(service.getAuctionBenchmark({ date: '2026/09/05' })).rejects.toThrow('交易日期无效')
+    await expect(service.getMarketOverview({ asOf: '2026-9-5' })).rejects.toThrow('截止日期无效')
+    await expect(service.getIntradayIndices({ symbols: [] })).rejects.toThrow('指数代码列表无效')
+    await expect(service.getIndexDailyBars({ symbol: '000001.SS', limit: 9 })).rejects.toThrow('指数日线天数范围无效')
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('指数读同样走 A 股门控，非 A 股代码不访问上游', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ rows: [] }))
+
+    for (const symbol of ['00700.HK', 'AAPL', '000001', '']) {
+      await expect(service.getIndexDailyBars({ symbol })).rejects.toThrow('A 股交易品种代码无效')
+      await expect(service.getIndexMinuteBars({ symbol })).rejects.toThrow('A 股交易品种代码无效')
+      await expect(service.getIntradayIndices({ symbols: [symbol] })).rejects.toThrow('A 股交易品种代码无效')
+    }
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('指数行情按代码列表读，沪市代码转成 TSP 后缀', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ rows: [] }))
+    await service.getIntradayIndices({ symbols: ['000001.SS', '399001.SZ'] })
+
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]))
+    expect(url.pathname).toBe('/api/intraday/indices')
+    expect(url.searchParams.get('symbols')).toBe('000001.SH,399001.SZ')
+  })
+
+  it('指数日线用 limit 而不是 days，日期区间照常追加', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ rows: [] }))
+    await service.getIndexDailyBars({ symbol: '000001.SS', limit: 200, startDate: '2026-01-05', endDate: '2026-09-04' })
+
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]))
+    expect(url.search).toBe('?symbol=000001.SH&limit=200&start_date=2026-01-05&end_date=2026-09-04')
+    expect(url.searchParams.has('days')).toBe(false)
   })
 })

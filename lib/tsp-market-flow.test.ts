@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import type { MarketUniverse } from './market-data'
 import {
   fromTspSymbol,
   isAShareInstrumentCode,
   isStandardInstrumentCode,
   isTspConceptResult,
+  marketUniverseIncludesAShares,
   parseTspConceptRecords,
   pickTspCollection,
   toTspSymbol,
@@ -147,5 +149,34 @@ describe('A-share market gate', () => {
     expect(fromTspSymbol('000001.SZ')).toBe('000001.SZ')
     expect(fromTspSymbol('00700.HK')).toBeNull()
     expect(fromTspSymbol(42)).toBeNull()
+  })
+})
+
+describe('市场级门控：工作区市场范围是否含 A 股', () => {
+  const cases: Array<{ universe: MarketUniverse | undefined; includes: boolean; note: string }> = [
+    { universe: 'all', includes: true, note: '全市场' },
+    { universe: 'cn', includes: true, note: 'A 股' },
+    { universe: undefined, includes: true, note: '旧存档无 universe 字段，按全市场处理' },
+    { universe: 'crypto', includes: false, note: '加密' },
+    { universe: 'us_futures', includes: false, note: '美股期货' },
+    { universe: 'global', includes: false, note: '全球指数' },
+    { universe: 'etf', includes: false, note: 'ETF' },
+    { universe: 'forex', includes: false, note: '外汇' },
+    { universe: 'commodity', includes: false, note: '商品' },
+    { universe: 'hk' as MarketUniverse, includes: false, note: '未知范围一律不命中' },
+  ]
+
+  for (const { universe, includes, note } of cases) {
+    it(`${note}：市场级读适用 ${String(includes)}`, () => {
+      expect(marketUniverseIncludesAShares(universe)).toBe(includes)
+    })
+  }
+
+  it('与单个交易品种的 A 股门控互不影响', () => {
+    // 工作区范围是全球，但个股代码仍可能是 A 股：两个门控管的是不同的问题。
+    expect(marketUniverseIncludesAShares('global')).toBe(false)
+    expect(isAShareInstrumentCode('600519.SS')).toBe(true)
+    expect(marketUniverseIncludesAShares('cn')).toBe(true)
+    expect(isAShareInstrumentCode('00700.HK')).toBe(false)
   })
 })

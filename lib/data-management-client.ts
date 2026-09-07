@@ -25,10 +25,27 @@ import type {
   TspScreenerPresetQuery,
   TspStrategyListQuery,
   TspRotationAnalysisQuery,
+  TspAbnormalIntradayQuery,
+  TspAbnormalOverviewQuery,
+  TspRegimeHistoryQuery,
+  TspRegimeStatesQuery,
+  TspRegimePhaseQuery,
+  TspMainlineQuery,
+  TspRecapQuery,
+  TspMarketOverviewQuery,
+  TspIndexQuotesQuery,
+  TspIndexDailyQuery,
+  TspIndexMinuteQuery,
 } from './data-management'
 import { isTspEnvelope, makeTspErrorResult, type TspResult } from './tsp-envelope'
 import {
   TSP_READS,
+  type TspAbnormalOverviewRecord,
+  type TspAuctionBenchmarkItem,
+  type TspDragonTigerBoardRecord,
+  type TspMainlineRecord,
+  type TspMarketOverviewRecord,
+  type TspRegimePhaseSegment,
   type TspConceptRecord,
   type TspDailyBar,
   type TspLimitUpTier,
@@ -75,6 +92,17 @@ export type {
   TspScreenerPresetQuery,
   TspStrategyListQuery,
   TspRotationAnalysisQuery,
+  TspAbnormalIntradayQuery,
+  TspAbnormalOverviewQuery,
+  TspRegimeHistoryQuery,
+  TspRegimeStatesQuery,
+  TspRegimePhaseQuery,
+  TspMainlineQuery,
+  TspRecapQuery,
+  TspMarketOverviewQuery,
+  TspIndexQuotesQuery,
+  TspIndexDailyQuery,
+  TspIndexMinuteQuery,
 } from './data-management'
 
 export type DataManagementHttpClientOptions = {
@@ -288,6 +316,66 @@ export class DataManagementHttpClient implements DataManagementClient {
 
   getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>> {
     return this.requestTsp('?view=tsp-monitor-options', TSP_READS.monitorRuleOptions.source)
+  }
+
+  /**
+   * 市场级只读：与个股读同一个代理入口与四态信封。适用性门控在面板侧按工作区市场范围判
+   * （lib/tsp-market-flow.ts 的 marketUniverseIncludesAShares），这里不做隐式过滤。
+   */
+  getAbnormalIntraday({ limit }: TspAbnormalIntradayQuery = {}): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-abnormal-intraday', limit }), TSP_READS.abnormalIntraday.source)
+  }
+
+  getAbnormalOverview({ minCloseness, limit }: TspAbnormalOverviewQuery = {}): Promise<TspResult<TspAbnormalOverviewRecord>> {
+    const query = tspQuery({ view: 'tsp-abnormal-overview', minCloseness, limit })
+    return this.requestTsp(query, TSP_READS.abnormalOverview.source)
+  }
+
+  getRegimeLatest(): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp('?view=tsp-regime-latest', TSP_READS.regimeLatest.source)
+  }
+
+  getRegimeHistory({ start, end, limit }: TspRegimeHistoryQuery = {}): Promise<TspResult<TspScalarRow>> {
+    const query = tspQuery({ view: 'tsp-regime-history', start, end, limit })
+    return this.requestTsp(query, TSP_READS.regimeHistory.source)
+  }
+
+  getRegimeStates({ days }: TspRegimeStatesQuery = {}): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-regime-states', days }), TSP_READS.regimeStates.source)
+  }
+
+  getRegimePhases({ start, end }: TspRegimePhaseQuery = {}): Promise<TspResult<TspRegimePhaseSegment>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-regime-phases', start, end }), TSP_READS.regimePhases.source)
+  }
+
+  getRegimeMainline({ kind, start, end, top }: TspMainlineQuery = {}): Promise<TspResult<TspMainlineRecord>> {
+    const query = tspQuery({ view: 'tsp-regime-mainline', kind, start, end, top })
+    return this.requestTsp(query, TSP_READS.regimeMainline.source)
+  }
+
+  getDragonTiger({ date }: TspRecapQuery = {}): Promise<TspResult<TspDragonTigerBoardRecord>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-dragon-tiger', date }), TSP_READS.dragonTiger.source)
+  }
+
+  getAuctionBenchmark({ date }: TspRecapQuery = {}): Promise<TspResult<TspAuctionBenchmarkItem>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-auction-benchmark', date }), TSP_READS.auctionBenchmark.source)
+  }
+
+  getMarketOverview({ asOf }: TspMarketOverviewQuery = {}): Promise<TspResult<TspMarketOverviewRecord>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-market-overview', asOf }), TSP_READS.marketOverview.source)
+  }
+
+  getIntradayIndices({ symbols }: TspIndexQuotesQuery = {}): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-intraday-indices', symbols }), TSP_READS.intradayIndices.source)
+  }
+
+  getIndexDailyBars({ symbol, limit, startDate, endDate }: TspIndexDailyQuery): Promise<TspResult<TspDailyBar>> {
+    const query = tspQuery({ view: 'tsp-index-daily', symbol, limit, startDate, endDate })
+    return this.requestTsp(query, TSP_READS.indexDaily.source)
+  }
+
+  getIndexMinuteBars({ symbol, date }: TspIndexMinuteQuery): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-index-minute', symbol, date }), TSP_READS.indexMinute.source)
   }
 
   /**

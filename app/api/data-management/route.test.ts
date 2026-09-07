@@ -811,4 +811,115 @@ describe('/api/data-management', () => {
     expect(reads.map((response) => response.status)).toEqual(Array.from({ length: 40 }, () => 200))
     expect(mutation.status).toBe(200)
   })
+
+  describe('市场级只读视图', () => {
+    const marketReadViews: Array<{ view: string; path: string; empty: unknown; extra?: string }> = [
+      { view: 'tsp-abnormal-intraday', path: '/api/abnormal/intraday', empty: { cache_date: null, counts: {}, rows: [] } },
+      { view: 'tsp-abnormal-overview', path: '/api/abnormal/overview', empty: { cache_date: '2026-09-07', rows: [] } },
+      { view: 'tsp-regime-latest', path: '/api/regime/latest', empty: { row: null } },
+      { view: 'tsp-regime-history', path: '/api/regime/history', empty: { rows: [], total: 0 } },
+      { view: 'tsp-regime-states', path: '/api/regime/states', empty: { distribution: [], days: 0 } },
+      { view: 'tsp-regime-phases', path: '/api/regime/phases', empty: { segments: [], total: 0 } },
+      { view: 'tsp-regime-mainline', path: '/api/regime/mainline', empty: { rows: [], leaders: [] } },
+      { view: 'tsp-dragon-tiger', path: '/api/market-recap/dragon-tiger', empty: { state: 'no_data' } },
+      {
+        view: 'tsp-auction-benchmark',
+        path: '/api/market-recap/auction-benchmark',
+        empty: { state: 'source_unavailable' },
+      },
+      { view: 'tsp-market-overview', path: '/api/overview/market', empty: { as_of: '2026-09-07', indices: [] } },
+      { view: 'tsp-intraday-indices', path: '/api/intraday/indices', empty: { rows: [], count: 0 } },
+      {
+        view: 'tsp-index-daily',
+        path: '/api/index/daily',
+        empty: { rows: [], source: 'none' },
+        extra: '&symbol=000001.SS',
+      },
+      {
+        view: 'tsp-index-minute',
+        path: '/api/index/minute',
+        empty: { rows: [], source: 'none' },
+        extra: '&symbol=000001.SS',
+      },
+    ]
+
+    for (const { view, path, empty, extra } of marketReadViews) {
+      it(`${view} 视图落到 ${path} 并返回四态信封`, async () => {
+        fetchMock.mockResolvedValue(jsonResponse(empty))
+
+        const response = await GET(new Request(`http://localhost/api/data-management?view=${view}${extra ?? ''}`))
+        const body = await response.json()
+
+        expect(response.status).toBe(200)
+        expect(body).toMatchObject({ status: 'empty', records: [], dropped: 0 })
+        expect(body.error).toBeUndefined()
+        expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe(path)
+      })
+    }
+
+    it('市场级读的错误态脱敏，不外泄上游响应体与地址', async () => {
+      fetchMock.mockResolvedValue(new Response('upstream 10.1.2.3:3018 database_password=leak', { status: 500 }))
+
+      const response = await GET(new Request('http://localhost/api/data-management?view=tsp-dragon-tiger'))
+      const body = await response.json()
+
+      expect(response.status).toBe(502)
+      expect(body).toMatchObject({ status: 'error', error: 'TSP 接口返回 HTTP 500', records: [], fetchedAt: null })
+      for (const secret of ['database_password', 'leak', '10.1.2.3', 'market-recap']) {
+        expect(JSON.stringify(body)).not.toContain(secret)
+      }
+    })
+
+    it('市场级读的错误态不进入缓存', async () => {
+      fetchMock.mockResolvedValue(new Response('boom', { status: 503 }))
+
+      const first = await GET(new Request('http://localhost/api/data-management?view=tsp-regime-latest'))
+      const second = await GET(new Request('http://localhost/api/data-management?view=tsp-regime-latest'))
+
+      expect([first.status, second.status]).toEqual([502, 502])
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('越界的市场级读参数在服务端边界被拒且不访问上游', async () => {
+      const badCloseness = await GET(
+        new Request('http://localhost/api/data-management?view=tsp-abnormal-overview&minCloseness=2'),
+      )
+      expect(badCloseness.status).toBe(400)
+      expect(await badCloseness.json()).toEqual({ error: '异动接近度范围无效' })
+
+      const badKind = await GET(new Request('http://localhost/api/data-management?view=tsp-regime-mainline&kind=hk'))
+      expect(badKind.status).toBe(400)
+      expect(await badKind.json()).toEqual({ error: '主线维度无效' })
+
+      const badSymbol = await GET(
+        new Request('http://localhost/api/data-management?view=tsp-index-daily&symbol=00700.HK'),
+      )
+      expect(badSymbol.status).toBe(400)
+      expect(await badSymbol.json()).toEqual({ error: 'A 股交易品种代码无效' })
+
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('市场级只读视图不消耗变更限流预算', async () => {
+      vi.useFakeTimers({ now: Date.now() + 1_800_000 })
+      fetchMock.mockImplementation(async () => jsonResponse({ rows: [], total: 0 }))
+
+      const reads: Response[] = []
+      for (let index = 0; index < 40; index += 1) {
+        reads.push(
+          await GET(new Request(`http://localhost/api/data-management?view=tsp-regime-history&limit=${index + 1}`)),
+        )
+      }
+      const mutation = await POST(
+        new Request('http://localhost/api/data-management', {
+          method: 'POST',
+          headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'sync' }),
+        }),
+      )
+
+      expect(reads.map((response) => response.status)).toEqual(Array.from({ length: 40 }, () => 200))
+      expect(mutation.status).toBe(200)
+    })
+  })
 })

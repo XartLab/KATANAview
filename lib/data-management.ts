@@ -1,14 +1,20 @@
 import type { TspResult } from './tsp-envelope'
 import type { TspAnalysisEvent } from './tsp-rotation-analysis'
 import type {
+  TspAbnormalOverviewRecord,
+  TspAuctionBenchmarkItem,
   TspConceptRecord,
   TspDailyBar,
+  TspDragonTigerBoardRecord,
   TspFinancialTable,
   TspLadderDirection,
   TspLimitUpTier,
+  TspMainlineRecord,
+  TspMarketOverviewRecord,
   TspMarketSnapshotRow,
   TspMonitorOption,
   TspMonitorRule,
+  TspRegimePhaseSegment,
   TspRotationColumn,
   TspScalarRow,
   TspScreenerCacheEntry,
@@ -267,6 +273,20 @@ export type TspLimitUpQuery = { asOf?: string; direction?: TspLadderDirection }
 /** 轮动 AI 分析的请求参数；focus 是可选的关注点提示，与矩阵参数同源。 */
 export type TspRotationAnalysisQuery = { kind?: TspSectorKind; days?: number; level?: number; focus?: string }
 
+export type TspAbnormalIntradayQuery = { limit?: number }
+export type TspAbnormalOverviewQuery = { minCloseness?: number; limit?: number }
+export type TspRegimeHistoryQuery = { start?: string; end?: string; limit?: number }
+export type TspRegimeStatesQuery = { days?: number }
+export type TspRegimePhaseQuery = { start?: string; end?: string }
+export type TspMainlineQuery = { kind?: TspSectorKind; start?: string; end?: string; top?: number }
+/** 龙虎榜与盘前风向标共用：缺省交易日由上游取最近已发布的一日。 */
+export type TspRecapQuery = { date?: string }
+export type TspMarketOverviewQuery = { asOf?: string }
+export type TspIndexQuotesQuery = { symbols?: string[] }
+/** 指数日线走 limit（上游实例不接受 days），日期区间与个股日线同名。 */
+export type TspIndexDailyQuery = { symbol: string; limit?: number; startDate?: string; endDate?: string }
+export type TspIndexMinuteQuery = { symbol: string; date?: string }
+
 export interface DataManagementClient {
   getOverview(): Promise<DataOverview>
   getDataStatus(): Promise<DataStatus>
@@ -302,6 +322,24 @@ export interface DataManagementClient {
   getLimitUpLadder(query?: TspLimitUpQuery): Promise<TspResult<TspLimitUpTier>>
   getMonitorRules(): Promise<TspResult<TspMonitorRule>>
   getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>>
+
+  /**
+   * 市场级只读：覆盖整个 A 股市场，没有单一交易品种可判，适用性由工作区市场范围门控
+   * （见 lib/tsp-market-flow.ts 的 marketUniverseIncludesAShares）。同样是四态信封。
+   */
+  getAbnormalIntraday(query?: TspAbnormalIntradayQuery): Promise<TspResult<TspScalarRow>>
+  getAbnormalOverview(query?: TspAbnormalOverviewQuery): Promise<TspResult<TspAbnormalOverviewRecord>>
+  getRegimeLatest(): Promise<TspResult<TspScalarRow>>
+  getRegimeHistory(query?: TspRegimeHistoryQuery): Promise<TspResult<TspScalarRow>>
+  getRegimeStates(query?: TspRegimeStatesQuery): Promise<TspResult<TspScalarRow>>
+  getRegimePhases(query?: TspRegimePhaseQuery): Promise<TspResult<TspRegimePhaseSegment>>
+  getRegimeMainline(query?: TspMainlineQuery): Promise<TspResult<TspMainlineRecord>>
+  getDragonTiger(query?: TspRecapQuery): Promise<TspResult<TspDragonTigerBoardRecord>>
+  getAuctionBenchmark(query?: TspRecapQuery): Promise<TspResult<TspAuctionBenchmarkItem>>
+  getMarketOverview(query?: TspMarketOverviewQuery): Promise<TspResult<TspMarketOverviewRecord>>
+  getIntradayIndices(query?: TspIndexQuotesQuery): Promise<TspResult<TspScalarRow>>
+  getIndexDailyBars(query: TspIndexDailyQuery): Promise<TspResult<TspDailyBar>>
+  getIndexMinuteBars(query: TspIndexMinuteQuery): Promise<TspResult<TspScalarRow>>
 
   /**
    * 轮动 AI 分析是唯一的流式读：上游是 NDJSON 流，返回事件流而不是四态信封——

@@ -32,6 +32,17 @@ import {
   type TspScreenerCustomQuery,
   type TspScreenerPresetQuery,
   type TspStrategyListQuery,
+  type TspAbnormalIntradayQuery,
+  type TspAbnormalOverviewQuery,
+  type TspRegimeHistoryQuery,
+  type TspRegimeStatesQuery,
+  type TspRegimePhaseQuery,
+  type TspMainlineQuery,
+  type TspRecapQuery,
+  type TspMarketOverviewQuery,
+  type TspIndexQuotesQuery,
+  type TspIndexDailyQuery,
+  type TspIndexMinuteQuery,
   type TspRotationAnalysisQuery,
 } from './data-management'
 import { makeTspErrorResult, makeTspResult, type TspResult } from './tsp-envelope'
@@ -45,6 +56,12 @@ import {
   TSP_LADDER_DIRECTIONS,
   TSP_READS,
   TSP_SECTOR_KINDS,
+  type TspAbnormalOverviewRecord,
+  type TspAuctionBenchmarkItem,
+  type TspDragonTigerBoardRecord,
+  type TspMainlineRecord,
+  type TspMarketOverviewRecord,
+  type TspRegimePhaseSegment,
   type TspConceptRecord,
   type TspDailyBar,
   type TspLimitUpTier,
@@ -70,6 +87,7 @@ const DEFAULT_UPSTREAM_URL = 'http://127.0.0.1:3018'
 const UPSTREAM_TIMEOUT_MS = 8_000
 const MAX_RESPONSE_BYTES = 256 * 1024
 const MAX_COLLECTION_ITEMS = 100
+const MAX_INDEX_QUOTE_SYMBOLS = 50
 const MAX_TSP_CACHE_ENTRIES = 128
 const MAX_SCREENER_CONDITION_LENGTH = 512
 const SCREENER_CONDITION_RE = new RegExp(`^[^\\u0000-\\u001f]{1,${MAX_SCREENER_CONDITION_LENGTH}}$`)
@@ -855,7 +873,13 @@ export class DataManagementService implements DataManagementClient {
     const parsed = spec.parse(payload)
     if (parsed === null) return makeTspErrorResult(spec.source, 'TSP 接口返回格式无效')
 
-    const result = makeTspResult(parsed, spec.source, spec.recordLabel, now)
+    // 上游对本次数据的自述（复盘类读的 state、主线的成分口径）并入信封注记，与丢弃说明共存。
+    const note = spec.warn?.(payload) ?? null
+    const envelope = makeTspResult(parsed, spec.source, spec.recordLabel, now)
+    const result =
+      note === null
+        ? envelope
+        : { ...envelope, warning: envelope.warning === undefined ? note : `${envelope.warning}；${note}` }
     if (tspReadCache.size >= MAX_TSP_CACHE_ENTRIES) {
       const oldest = tspReadCache.keys().next()
       if (!oldest.done) tspReadCache.delete(oldest.value)
@@ -908,6 +932,15 @@ export class DataManagementService implements DataManagementClient {
   private boundedRange(value: number | undefined, fallback: number, min: number, max: number, field: string): number {
     if (value === undefined) return fallback
     if (!Number.isInteger(value) || value < min || value > max) {
+      throw new DataManagementServiceError('action', 400, `${field}范围无效`)
+    }
+    return value
+  }
+
+  /** 接近度这类 0~1 小数参数：整数校验不适用，越界与非有限值一律拒绝。 */
+  private boundedFraction(value: number | undefined, fallback: number, field: string): number {
+    if (value === undefined) return fallback
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
       throw new DataManagementServiceError('action', 400, `${field}范围无效`)
     }
     return value
@@ -1119,6 +1152,100 @@ export class DataManagementService implements DataManagementClient {
 
   async getMonitorRuleOptions(): Promise<TspResult<TspMonitorOption>> {
     return this.readTsp(TSP_READS.monitorRuleOptions)
+  }
+
+  /**
+   * 市场级只读：没有交易品种参数（指数两条除外），A 股适用性由调用方按工作区市场范围门控，
+   * 服务端只校验参数范围。复盘两条的 state 语义在 lib/tsp-market-flow.ts 映射进四态。
+   */
+  async getAbnormalIntraday({ limit }: TspAbnormalIntradayQuery = {}): Promise<TspResult<TspScalarRow>> {
+    const size = this.boundedRange(limit, 500, 1, 2_000, '异动数量')
+    return this.readTsp(TSP_READS.abnormalIntraday, `?limit=${size}`)
+  }
+
+  async getAbnormalOverview({ minCloseness, limit }: TspAbnormalOverviewQuery = {}): Promise<
+    TspResult<TspAbnormalOverviewRecord>
+  > {
+    const closeness = this.boundedFraction(minCloseness, 0.5, '异动接近度')
+    const size = this.boundedRange(limit, 200, 1, 1_000, '异动数量')
+    return this.readTsp(TSP_READS.abnormalOverview, `?min_closeness=${closeness}&limit=${size}`)
+  }
+
+  async getRegimeLatest(): Promise<TspResult<TspScalarRow>> {
+    return this.readTsp(TSP_READS.regimeLatest)
+  }
+
+  async getRegimeHistory({ start, end, limit }: TspRegimeHistoryQuery = {}): Promise<TspResult<TspScalarRow>> {
+    const from = this.tradingDate(start, '起始日期')
+    const to = this.tradingDate(end, '截止日期')
+    const size = this.boundedRange(limit, 120, 1, 1_000, '环境历史天数')
+    const range = `${from === undefined ? '' : `&start=${from}`}${to === undefined ? '' : `&end=${to}`}`
+    return this.readTsp(TSP_READS.regimeHistory, `?limit=${size}${range}`)
+  }
+
+  async getRegimeStates({ days }: TspRegimeStatesQuery = {}): Promise<TspResult<TspScalarRow>> {
+    const lookback = this.boundedRange(days, 60, 1, 1_000, '状态分布天数')
+    return this.readTsp(TSP_READS.regimeStates, `?days=${lookback}`)
+  }
+
+  async getRegimePhases({ start, end }: TspRegimePhaseQuery = {}): Promise<TspResult<TspRegimePhaseSegment>> {
+    const from = this.tradingDate(start, '起始日期')
+    const to = this.tradingDate(end, '截止日期')
+    const range = [from === undefined ? '' : `start=${from}`, to === undefined ? '' : `end=${to}`].filter(
+      (part) => part !== '',
+    )
+    return this.readTsp(TSP_READS.regimePhases, range.length === 0 ? '' : `?${range.join('&')}`)
+  }
+
+  async getRegimeMainline({ kind, start, end, top }: TspMainlineQuery = {}): Promise<TspResult<TspMainlineRecord>> {
+    const sector = this.oneOf(kind, TSP_SECTOR_KINDS, 'concept', '主线维度')
+    const from = this.tradingDate(start, '起始日期')
+    const to = this.tradingDate(end, '截止日期')
+    const depth = this.boundedRange(top, 10, 1, 30, '主线名次')
+    const range = `${from === undefined ? '' : `&start=${from}`}${to === undefined ? '' : `&end=${to}`}`
+    return this.readTsp(TSP_READS.regimeMainline, `?kind=${sector}&top=${depth}${range}`)
+  }
+
+  async getDragonTiger({ date }: TspRecapQuery = {}): Promise<TspResult<TspDragonTigerBoardRecord>> {
+    const day = this.tradingDate(date, '交易日期')
+    return this.readTsp(TSP_READS.dragonTiger, day === undefined ? '' : `?date=${day}`)
+  }
+
+  async getAuctionBenchmark({ date }: TspRecapQuery = {}): Promise<TspResult<TspAuctionBenchmarkItem>> {
+    const day = this.tradingDate(date, '交易日期')
+    return this.readTsp(TSP_READS.auctionBenchmark, day === undefined ? '' : `?date=${day}`)
+  }
+
+  async getMarketOverview({ asOf }: TspMarketOverviewQuery = {}): Promise<TspResult<TspMarketOverviewRecord>> {
+    const day = this.tradingDate(asOf, '截止日期')
+    return this.readTsp(TSP_READS.marketOverview, day === undefined ? '' : `?as_of=${day}`)
+  }
+
+  /** 指数代码同样走 A 股门控：非沪深北代码连上游都不访问。 */
+  async getIntradayIndices({ symbols }: TspIndexQuotesQuery = {}): Promise<TspResult<TspScalarRow>> {
+    if (symbols !== undefined && (!Array.isArray(symbols) || symbols.length === 0 || symbols.length > MAX_INDEX_QUOTE_SYMBOLS)) {
+      throw new DataManagementServiceError('action', 400, '指数代码列表无效')
+    }
+    const codes = symbols === undefined ? undefined : symbols.map((symbol) => this.tspSymbol(symbol))
+    return this.readTsp(
+      TSP_READS.intradayIndices,
+      codes === undefined ? '' : `?symbols=${encodeURIComponent(codes.join(','))}`,
+    )
+  }
+
+  async getIndexDailyBars({ symbol, limit, startDate, endDate }: TspIndexDailyQuery): Promise<TspResult<TspDailyBar>> {
+    const code = this.tspSymbol(symbol)
+    const size = this.boundedRange(limit, 120, 10, 2_000, '指数日线天数')
+    const start = this.tradingDate(startDate, '起始日期')
+    const end = this.tradingDate(endDate, '截止日期')
+    const range = `${start === undefined ? '' : `&start_date=${start}`}${end === undefined ? '' : `&end_date=${end}`}`
+    return this.readTsp(TSP_READS.indexDaily, `?symbol=${encodeURIComponent(code)}&limit=${size}${range}`)
+  }
+
+  async getIndexMinuteBars({ symbol, date }: TspIndexMinuteQuery): Promise<TspResult<TspScalarRow>> {
+    const code = this.tspSymbol(symbol)
+    const day = this.tradingDate(date, '交易日期')
+    return this.readTsp(TSP_READS.indexMinute, `?symbol=${encodeURIComponent(code)}${day === undefined ? '' : `&date=${day}`}`)
   }
 }
 

@@ -152,4 +152,58 @@ describe('DataManagementHttpClient', () => {
     await expect(client.getVersion()).resolves.toBe('0.2.1')
     vi.unstubAllGlobals()
   })
+
+  it('市场级读各有浏览器入口，落到对应的代理视图并原样交付四态信封', async () => {
+    const envelope = {
+      records: [],
+      fetchedAt: 1_000,
+      source: 'TSP 市场环境 · A 股研究数据',
+      status: 'empty' as const,
+      dropped: 0,
+      warning: '上游当日没有可用数据',
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const reads: Array<[Promise<unknown>, string]> = [
+      [client.getAbnormalIntraday({ limit: 300 }), '/api/data-management?view=tsp-abnormal-intraday&limit=300'],
+      [
+        client.getAbnormalOverview({ minCloseness: 0.7, limit: 50 }),
+        '/api/data-management?view=tsp-abnormal-overview&minCloseness=0.7&limit=50',
+      ],
+      [client.getRegimeLatest(), '/api/data-management?view=tsp-regime-latest'],
+      [client.getRegimeHistory({ limit: 30 }), '/api/data-management?view=tsp-regime-history&limit=30'],
+      [client.getRegimeStates({ days: 90 }), '/api/data-management?view=tsp-regime-states&days=90'],
+      [client.getRegimePhases({ start: '2025-08-01' }), '/api/data-management?view=tsp-regime-phases&start=2025-08-01'],
+      [
+        client.getRegimeMainline({ kind: 'industry', top: 5 }),
+        '/api/data-management?view=tsp-regime-mainline&kind=industry&top=5',
+      ],
+      [client.getDragonTiger({ date: '2026-09-05' }), '/api/data-management?view=tsp-dragon-tiger&date=2026-09-05'],
+      [client.getAuctionBenchmark(), '/api/data-management?view=tsp-auction-benchmark'],
+      [client.getMarketOverview({ asOf: '2026-09-07' }), '/api/data-management?view=tsp-market-overview&asOf=2026-09-07'],
+      [
+        client.getIntradayIndices({ symbols: ['000001.SS', '399001.SZ'] }),
+        '/api/data-management?view=tsp-intraday-indices&symbols=000001.SS&symbols=399001.SZ',
+      ],
+      [
+        client.getIndexDailyBars({ symbol: '000001.SS', limit: 60 }),
+        '/api/data-management?view=tsp-index-daily&symbol=000001.SS&limit=60',
+      ],
+      [
+        client.getIndexMinuteBars({ symbol: '000001.SS', date: '2026-09-04' }),
+        '/api/data-management?view=tsp-index-minute&symbol=000001.SS&date=2026-09-04',
+      ],
+    ]
+
+    for (const [read] of reads) {
+      // 上游注记必须穿过代理原样到达面板，不能在客户端边界被吃掉。
+      await expect(read).resolves.toEqual(envelope)
+    }
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual(
+      reads.map(([, query]) => query),
+    )
+  })
 })
