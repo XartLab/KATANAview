@@ -44,6 +44,11 @@ import type {
   TspRecapAnalysisQuery,
   TspStockAnalysisQuery,
   TspFinancialAnalysisQuery,
+  TspAlertQuery,
+  TspStrategyQuery,
+  TspStrategyDetailQuery,
+  TspStrategyBuildQuery,
+  TspWatchlistImage,
 } from './data-management'
 import { isTspEnvelope, makeTspErrorResult, type TspResult } from './tsp-envelope'
 import {
@@ -70,6 +75,18 @@ import {
   type TspScreenerCacheEntry,
   type TspScreenerHit,
   type TspScreenerStrategy,
+  type TspAlertEvent,
+  type TspCustomSignal,
+  type TspFinancialReport,
+  type TspOcrImport,
+  type TspOcrStatus,
+  type TspRecapReport,
+  type TspSignalFieldOption,
+  type TspStockReport,
+  type TspStrategyDefinition,
+  type TspStrategySource,
+  type TspWatchlistEntry,
+  type TspWatchlistGroup,
 } from './tsp-market-flow'
 import {
   decodeTspAnalysisStream,
@@ -77,12 +94,14 @@ import {
   TSP_RECAP_ANALYSIS,
   TSP_ROTATION_ANALYSIS,
   TSP_STOCK_ANALYSIS,
+  TSP_STRATEGY_BUILD,
   type TspAnalysisEvent,
   type TspAnalysisStream,
   type TspFinancialAnalysisFields,
   type TspRecapAnalysisFields,
   type TspRotationAnalysisFields,
   type TspStockAnalysisFields,
+  type TspStrategyBuildFields,
 } from './tsp-rotation-analysis'
 
 export type {
@@ -134,6 +153,11 @@ export type {
   TspStockAnalysisQuery,
   TspFinancialAnalysisQuery,
   TspIndexQuotesQuery,
+  TspAlertQuery,
+  TspStrategyQuery,
+  TspStrategyDetailQuery,
+  TspStrategyBuildQuery,
+  TspWatchlistImage,
   TspIndexDailyQuery,
   TspIndexMinuteQuery,
 } from './data-management'
@@ -454,6 +478,74 @@ export class DataManagementHttpClient implements DataManagementClient {
   }
 
   /**
+   * 写侧配套只读：与其余读同一个代理入口与四态信封。策略详情/源码带路径参数，
+   * 但在代理边界一律走查询串，路径拼装留在服务端唯一边界。
+   */
+  getAlerts({ days, limit, origin, type }: TspAlertQuery = {}): Promise<TspResult<TspAlertEvent>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-alerts', days, limit, origin, type }), TSP_READS.alerts.source)
+  }
+
+  listCustomSignals(): Promise<TspResult<TspCustomSignal>> {
+    return this.requestTsp('?view=tsp-custom-signals', TSP_READS.customSignals.source)
+  }
+
+  getCustomSignalOptions(): Promise<TspResult<TspSignalFieldOption>> {
+    return this.requestTsp('?view=tsp-signal-options', TSP_READS.customSignalOptions.source)
+  }
+
+  listStrategies({ assetType, timeframe }: TspStrategyQuery = {}): Promise<TspResult<TspStrategyDefinition>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-strategies', assetType, timeframe }), TSP_READS.strategies.source)
+  }
+
+  getStrategyDetail({ strategyId }: TspStrategyDetailQuery): Promise<TspResult<TspStrategyDefinition>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-strategy', strategyId }), TSP_READS.strategyDetail.source)
+  }
+
+  getStrategySource({ strategyId }: TspStrategyDetailQuery): Promise<TspResult<TspStrategySource>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-strategy-source', strategyId }), TSP_READS.strategySource.source)
+  }
+
+  getWatchlist(): Promise<TspResult<TspWatchlistEntry>> {
+    return this.requestTsp('?view=tsp-watchlist', TSP_READS.watchlist.source)
+  }
+
+  getWatchlistEnriched(): Promise<TspResult<TspScalarRow>> {
+    return this.requestTsp('?view=tsp-watchlist-enriched', TSP_READS.watchlistEnriched.source)
+  }
+
+  getWatchlistGroups(): Promise<TspResult<TspWatchlistGroup>> {
+    return this.requestTsp('?view=tsp-watchlist-groups', TSP_READS.watchlistGroups.source)
+  }
+
+  getOcrStatus(): Promise<TspResult<TspOcrStatus>> {
+    return this.requestTsp('?view=tsp-ocr-status', TSP_READS.watchlistOcrStatus.source)
+  }
+
+  listRecapReports(): Promise<TspResult<TspRecapReport>> {
+    return this.requestTsp('?view=tsp-recap-reports', TSP_READS.recapReports.source)
+  }
+
+  listStockReports(): Promise<TspResult<TspStockReport>> {
+    return this.requestTsp('?view=tsp-stock-reports', TSP_READS.stockReports.source)
+  }
+
+  listFinancialReports(): Promise<TspResult<TspFinancialReport>> {
+    return this.requestTsp('?view=tsp-financial-reports', TSP_READS.financialReports.source)
+  }
+
+  /**
+   * 自选截图导入：唯一的二进制请求体，Content-Type 就是图片类型（不是 JSON，也不是
+   * multipart——multipart 由代理组装）。失败按 HTTP 错误抛出，面板据此显式提示，不静默。
+   */
+  async importWatchlistImage({ data, contentType }: TspWatchlistImage): Promise<TspOcrImport> {
+    return this.request<TspOcrImport>('?view=tsp-watchlist-ocr', {
+      method: 'POST',
+      headers: { 'Content-Type': contentType },
+      body: data,
+    })
+  }
+
+  /**
    * 四条分析流：代理以 NDJSON 流式转发，这里只做行解码，不缓冲整段结论——面板 `for await`
    * 逐事件增量渲染。非法行由解码器降级成 invalid 事件继续读，代理返回非 2xx 时抛出，
    * 面板据此进入显式错误态而不是回落 fixture。解码按流声明走，各流只有 meta 字段不同。
@@ -508,6 +600,14 @@ export class DataManagementHttpClient implements DataManagementClient {
     options: { signal?: AbortSignal } = {},
   ): Promise<AsyncIterable<TspAnalysisEvent<TspFinancialAnalysisFields>>> {
     return this.openAnalysisStream('tsp-financial-analysis', TSP_FINANCIAL_ANALYSIS, query, options)
+  }
+
+  /** 策略 AI 构建流：同一条 NDJSON 通道，终止事件带上游对生成代码的判定。 */
+  streamStrategyBuild(
+    query: TspStrategyBuildQuery,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspStrategyBuildFields>>> {
+    return this.openAnalysisStream('tsp-strategy-build', TSP_STRATEGY_BUILD, query, options)
   }
 }
 

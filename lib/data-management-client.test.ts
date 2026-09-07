@@ -269,4 +269,74 @@ describe('DataManagementHttpClient', () => {
     expect(init?.method).toBe('POST')
     expect(JSON.parse(String(init?.body))).toEqual({ symbols: ['600519.SS'] })
   })
+
+  it('写侧配套只读各有浏览器入口，落到对应的代理视图并原样交付四态信封', async () => {
+    const envelope = {
+      records: [],
+      fetchedAt: 1_000,
+      source: 'TSP 告警历史 · A 股研究数据',
+      status: 'empty' as const,
+      dropped: 0,
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const reads: Array<[Promise<unknown>, string]> = [
+      [client.getAlerts({ days: 3, limit: 50 }), '/api/data-management?view=tsp-alerts&days=3&limit=50'],
+      [client.listCustomSignals(), '/api/data-management?view=tsp-custom-signals'],
+      [client.getCustomSignalOptions(), '/api/data-management?view=tsp-signal-options'],
+      [client.listStrategies({ assetType: 'etf' }), '/api/data-management?view=tsp-strategies&assetType=etf'],
+      [client.getStrategyDetail({ strategyId: 'boll_breakout' }), '/api/data-management?view=tsp-strategy&strategyId=boll_breakout'],
+      [
+        client.getStrategySource({ strategyId: 'boll_breakout' }),
+        '/api/data-management?view=tsp-strategy-source&strategyId=boll_breakout',
+      ],
+      [client.getWatchlist(), '/api/data-management?view=tsp-watchlist'],
+      [client.getWatchlistEnriched(), '/api/data-management?view=tsp-watchlist-enriched'],
+      [client.getWatchlistGroups(), '/api/data-management?view=tsp-watchlist-groups'],
+      [client.getOcrStatus(), '/api/data-management?view=tsp-ocr-status'],
+      [client.listRecapReports(), '/api/data-management?view=tsp-recap-reports'],
+      [client.listStockReports(), '/api/data-management?view=tsp-stock-reports'],
+      [client.listFinancialReports(), '/api/data-management?view=tsp-financial-reports'],
+    ]
+
+    for (const [read] of reads) {
+      await expect(read).resolves.toEqual(envelope)
+    }
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual(
+      reads.map(([, query]) => query),
+    )
+  })
+
+  it('截图导入以图片自身的内容类型直传字节，multipart 由代理组装', async () => {
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse({ provider: 'tesseract', codes: [], candidates: [], matchedCount: 0, unmatchedCount: 0 }),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+    const data = new Uint8Array([137, 80, 78, 71])
+
+    await expect(client.importWatchlistImage({ data, contentType: 'image/png' })).resolves.toEqual({
+      provider: 'tesseract',
+      codes: [],
+      candidates: [],
+      matchedCount: 0,
+      unmatchedCount: 0,
+    })
+
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(String(input)).toBe('/api/data-management?view=tsp-watchlist-ocr')
+    expect(init?.method).toBe('POST')
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('image/png')
+    expect(init?.body).toBe(data)
+  })
+
+  it('写操作失败时抛出带上游诊断的错误，不静默成功', async () => {
+    const client = new DataManagementHttpClient({
+      fetcher: vi.fn().mockResolvedValue(jsonResponse({ error: '数据服务请求失败：规则 id 非法' }, 502)),
+    })
+
+    await expect(client.execute({ type: 'deleteMonitorRule', id: 'bad' })).rejects.toThrow('数据服务请求失败：规则 id 非法')
+  })
 })

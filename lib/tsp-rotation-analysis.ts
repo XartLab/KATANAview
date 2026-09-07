@@ -1,9 +1,10 @@
-// 通用 TSP 分析流的契约：NDJSON 行解析、增量累积与四态结算。四条上游分析流（板块轮动、
-// 大盘复盘、个股四维、财务解读）的 delta / error / done 完全一致，只有 meta 的字段各不相同，
+// 通用 TSP 分析流的契约：NDJSON 行解析、增量累积与四态结算。五条上游流（板块轮动、大盘复盘、
+// 个股四维、财务解读、策略 AI 构建）的 delta / error 完全一致，只有 meta 的字段各不相同，
 // 因此解码器、累积器、结算器与体积/超时上限都只有一份，每条流只声明自己的字段（meta 与
-// provenance 各自能给出其中一部分）。本模块是纯的：没有网络层、没有上游地址。上游访问归
-// lib/data-management-service.ts，浏览器只访问 app/api/data-management 代理，代理按本模块的
-// 事件形状重新序列化后再流式转发。
+// provenance 各自能给出其中一部分）。策略构建流多一条**携带载荷的终止事件 result**，
+// 由流自己声明 parseResult 才生效，其余四条不受影响。本模块是纯的：没有网络层、没有上游地址。
+// 上游访问归 lib/data-management-service.ts，浏览器只访问 app/api/data-management 代理，
+// 代理按本模块的事件形状重新序列化后再流式转发。
 //
 // 事件形状（每行一个 JSON）：
 //   provenance 由代理插入：来源、获取时间、请求参数——让面板能显示结论建立在哪些数据、
@@ -46,6 +47,9 @@ const MAX_FINANCIAL_PERIODS = 1_000_000
 const MIN_LOOKBACK_DAYS = 7
 const MAX_LOOKBACK_DAYS = 30
 const MAX_INDUSTRY_LEVEL = 3
+const MAX_STRATEGY_ID_LENGTH = 80
+const MAX_STRATEGY_CODE_LENGTH = 200_000
+const MAX_BUILD_STEP = 2
 const TRADING_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function boundedText(value: unknown, maxLength: number): string | null {
@@ -76,6 +80,11 @@ export type TspAnalysisStream<F extends object> = {
   parseMeta: (fields: Record<string, unknown>) => Partial<F>
   /** provenance 的流特定字段：来源断言必须完整，任一必填字段非法即整行非法。 */
   parseRequest: (fields: Record<string, unknown>) => Partial<F> | null
+  /**
+   * 可选：上游以一条携带载荷的终止事件收尾（策略构建流的 `result`，带 valid / code / error），
+   * 而不是空的 `done`。不声明的流沿用原行为——`result` 行仍算非法，计一次丢弃。
+   */
+  parseResult?: (fields: Record<string, unknown>) => Partial<F>
 }
 
 /** 轮动：provenance 给维度/回看天数/行业层级，meta 给矩阵摘要与天数。 */
@@ -198,6 +207,46 @@ export const TSP_FINANCIAL_ANALYSIS: TspAnalysisStream<TspFinancialAnalysisField
   },
 }
 
+/**
+ * 策略 AI 构建：与四条分析流同一套 NDJSON 协议，但**终止事件是 `result` 而不是 `done`**，
+ * 且 result 携带上游对生成代码的判定（valid / code / error）。代码只透传给面板与
+ * `/api/strategies/code/{validate,save}`，seam 一行都不解析、不执行。
+ */
+export type TspStrategyBuildFields = {
+  strategyId: string | null
+  step: number | null
+  valid: boolean | null
+  code: string | null
+  error: string | null
+}
+
+export const TSP_STRATEGY_BUILD: TspAnalysisStream<TspStrategyBuildFields> = {
+  path: '/api/strategies/build/stream',
+  source: 'TSP 策略 AI 构建 · A 股研究数据',
+  recordLabel: '策略构建',
+  ...TSP_ANALYSIS_LIMITS,
+  // 生成的策略代码比分析正文长：正文上限沿用共用值，代码走 result 的独立上限。
+  emptyFields: { strategyId: null, step: null, valid: null, code: null, error: null },
+  parseMeta: (fields) => ({
+    strategyId: boundedText(metaField(fields, 'strategy_id', 'strategyId'), MAX_STRATEGY_ID_LENGTH),
+    step: boundedInteger(fields.step, 1, MAX_BUILD_STEP),
+  }),
+  parseRequest: (fields) => {
+    const step = boundedInteger(fields.step, 1, MAX_BUILD_STEP)
+    return step === null ? null : { step, strategyId: boundedText(fields.strategyId, MAX_STRATEGY_ID_LENGTH) }
+  },
+  parseResult: (fields) => ({
+    valid: typeof fields.valid === 'boolean' ? fields.valid : null,
+    // 代码原样保留：boundedText 会 trim，把末尾换行吃掉就与上游落盘的文件不一致了。
+    code:
+      typeof fields.code === 'string' && fields.code.length > 0 && fields.code.length <= MAX_STRATEGY_CODE_LENGTH
+        ? fields.code
+        : null,
+    // 上游校验不过时 error 是唯一的诊断依据，必须原样带到面板。
+    error: boundedText(fields.error, MAX_SUMMARY_LENGTH),
+  }),
+}
+
 export const TSP_ROTATION_ANALYSIS_SOURCE = TSP_ROTATION_ANALYSIS.source
 
 export type TspAnalysisProvenance<F extends object = TspRotationAnalysisFields> = {
@@ -212,6 +261,8 @@ export type TspAnalysisEvent<F extends object = TspRotationAnalysisFields> =
   | { type: 'delta'; content: string }
   | { type: 'error'; message: string }
   | { type: 'done' }
+  /** 携带载荷的终止事件：字段进状态，并等价于收到 done。只有声明了 parseResult 的流会产生。 */
+  | ({ type: 'result' } & Partial<F>)
   /** 非法或超长行：计入丢弃数，被跳过。 */
   | { type: 'invalid' }
   /** 超过体积上限：停止读取，已接收部分保留。 */
@@ -270,6 +321,9 @@ export function parseTspAnalysisLine<F extends object>(
       return { type: 'error', message: boundedText(fields.message, MAX_MESSAGE_LENGTH) ?? `TSP ${stream.recordLabel}失败` }
     case 'done':
       return { type: 'done' }
+    case 'result':
+      // 只有声明了 parseResult 的流认这条；其余流照旧当非法行。
+      return stream.parseResult === undefined ? null : { type: 'result', ...stream.parseResult(fields) }
     case 'truncated':
       return { type: 'truncated' }
     default:
@@ -325,6 +379,9 @@ export function reduceTspAnalysisEvent<F extends object>(
       const text = `${state.text}${event.content}`.slice(0, TSP_ANALYSIS_LIMITS.maxTextLength)
       return { ...state, text, truncated: state.truncated || text.length >= TSP_ANALYSIS_LIMITS.maxTextLength }
     }
+    case 'result':
+      // 载荷进状态，同时收尾：上游发完 result 就结束，不会再补一条 done。
+      return { ...state, ...streamFields(event, false), completed: true }
     case 'error':
       return { ...state, failure: event.message }
     case 'done':

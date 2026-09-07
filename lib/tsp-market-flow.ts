@@ -18,6 +18,11 @@
 // （backend/app/api/ext_data.py 的 _dimension_intraday_compute）的返回构造写，容器升级后需
 // 真机复验；其余五条的形状取自活跃实例的真实响应。关键价位的 levels 是按类别分组的对象，
 // 批量名称的请求体是裸数组、响应是 {symbol: name} 映射——两处都与其余读的集合形状不同。
+//
+// 写侧配套的只读（告警历史、自定义信号与字段选项、策略列表/详情/源码、自选与分组、OCR 引擎
+// 状态、三个报告库）全部取自活跃实例的真实响应，只有告警记录与自定义信号记录在本机为空，
+// 字段按上游写侧的构造写（详见 .scratch/tsp-parity-r2/A3-upstream-shapes.md）。策略列表与
+// 策略详情回的是同一个对象，共用一个解析；报告正文是整段 markdown，只挡异常长度不做截断。
 
 import { isTspResult, type TspParseResult, type TspResult } from './tsp-envelope'
 import type { MarketUniverse } from './market-data'
@@ -41,6 +46,13 @@ export const TSP_STOCK_LEVELS_SOURCE = 'TSP 关键价位 · A 股研究数据'
 export const TSP_FINANCIAL_STATUS_SOURCE = 'TSP 财务同步状态 · A 股研究数据'
 export const TSP_DIMENSION_SOURCE = 'TSP 维度成分 · A 股研究数据'
 export const TSP_INSTRUMENT_SOURCE = 'TSP 标的检索 · A 股研究数据'
+export const TSP_ALERT_SOURCE = 'TSP 告警历史 · A 股研究数据'
+export const TSP_SIGNAL_SOURCE = 'TSP 自定义信号 · A 股研究数据'
+export const TSP_STRATEGY_SOURCE = 'TSP 策略库 · A 股研究数据'
+export const TSP_WATCHLIST_SOURCE = 'TSP 自选 · A 股研究数据'
+export const TSP_RECAP_REPORT_SOURCE = 'TSP 复盘报告库 · A 股研究数据'
+export const TSP_STOCK_REPORT_SOURCE = 'TSP 个股报告库 · A 股研究数据'
+export const TSP_FINANCIAL_REPORT_SOURCE = 'TSP 财务报告库 · A 股研究数据'
 
 /** 概念成分在 TSP 侧是 ext-data 快照数据集；两个默认值取自活跃实例，可按实例覆盖。 */
 export const TSP_CONCEPT_DATASET_ID = 'ext_gn_ths'
@@ -81,6 +93,25 @@ const MAX_DIMENSION_MEMBERS = 10_000
 const MAX_INTRADAY_POINTS = 500
 const MAX_INSTRUMENT_MATCHES = 50
 const MAX_INSTRUMENT_NAMES = 200
+const MAX_ALERT_EVENTS = 5_000
+/** 毫秒时间戳的合理上界（公元 33658 年）：挡住把秒当毫秒、把纳秒当毫秒的坏记录。 */
+const MAX_EPOCH_MS = 1e15
+const MAX_CUSTOM_SIGNALS = 500
+const MAX_SIGNAL_CONDITIONS = 20
+const MAX_SIGNAL_LOOKBACK_DAYS = 1_000
+const MAX_SIGNAL_OPTIONS = 500
+const MAX_SIGNAL_OPTION_GROUPS = 60
+const MAX_STRATEGIES = 300
+const MAX_STRATEGY_PARAMS = 60
+const MAX_STRATEGY_SIGNALS = 60
+const MAX_OCR_CANDIDATES = 500
+const MAX_STRATEGY_CHILDREN = 20
+const MAX_STRATEGY_CODE_LENGTH = 200_000
+const MAX_WATCHLIST_ENTRIES = 2_000
+const MAX_WATCHLIST_GROUPS = 100
+const MAX_REPORTS = 100
+/** 报告正文是整段 markdown：上限只挡异常长度，正常报告（数千至数万字）必须完整留下。 */
+const MAX_REPORT_CONTENT = 200_000
 
 /** 交易品种代码必须含交易场所后缀；美股代码是唯一不要求后缀的标准格式。 */
 export function isStandardInstrumentCode(value: unknown): value is string {
@@ -1146,6 +1177,519 @@ function parseInstrumentNames(payload: unknown): TspParseResult<TspInstrumentNam
   return { records, dropped }
 }
 
+/**
+ * 写侧与报告库读（告警历史、自定义信号、策略、自选、三个报告库）。形状取自活跃实例的真实
+ * 响应，见 .scratch/tsp-parity-r2/A3-upstream-shapes.md；只有告警记录与自定义信号记录本机
+ * 为空，字段按上游写侧的构造（monitor_rules.py 的 rule_events、signals.py 的 SignalModel）写。
+ */
+
+/** `/api/alerts` 的触发记录。ts 是毫秒时间戳，同时是删除单条的路径参数，缺了这条无法操作。 */
+export type TspAlertEvent = {
+  ts: number
+  ruleId: string
+  ruleName?: string
+  origin?: string
+  type?: string
+  symbol?: string
+  name?: string
+  message?: string
+  price?: number
+  changePct?: number
+  severity?: string
+}
+
+/** 自定义信号的一个条件；left/right 是字段名或数字字符串，days 是取几日前。 */
+export type TspCustomSignalCondition = { left: string; op: string; right: string; leftDays: number; rightDays: number }
+
+export type TspCustomSignal = {
+  id: string
+  name: string
+  kind: string
+  enabled: boolean
+  conditions: TspCustomSignalCondition[]
+}
+
+/** `/api/custom-signals/options` 的字段选项：分组来自 groups[].key，运算符与信号种类各自成组。 */
+export type TspSignalFieldOption = { group: string; key: string; label: string }
+
+export type TspStrategyParam = { id: string; label: string; type: string; default?: string | number | boolean }
+
+/** 叠加策略的子策略：id/名称/来源/权重，非叠加策略上游给 null。 */
+export type TspStrategyChild = { id: string; name: string; source: string; weight: number }
+
+/**
+ * `/api/strategies` 与 `/api/strategies/{id}` 回的是同一个详情对象（上游两处都调
+ * `_strategy_detail`），因此列表与详情共用一个解析：身份字段强类型，可编辑的配置块
+ * （基础过滤、参数默认值、打分权重）按标量/数值映射透传——它们的键随策略而变。
+ */
+export type TspStrategyDefinition = {
+  id: string
+  name: string
+  source: string
+  executionBackend: string
+  description?: string
+  version?: string
+  tags?: string[]
+  assetTypes?: string[]
+  timeframes?: string[]
+  entrySignals?: string[]
+  exitSignals?: string[]
+  params?: TspStrategyParam[]
+  paramsDefaults?: TspScalarRow
+  basicFilter?: TspScalarRow
+  scoring?: Record<string, number>
+  orderBy?: string
+  descending?: boolean
+  limit?: number
+  maxHoldDays?: number
+  stopLoss?: number
+  takeProfit?: number
+  compositeChildren?: TspStrategyChild[]
+}
+
+/** `/api/strategies/{id}/source` 的源码：只展示，不解析、不执行——校验一律交给上游。 */
+export type TspStrategySource = { code: string; source: string }
+
+export type TspWatchlistEntry = { symbol: string; name?: string; note?: string; addedAt?: string; groupIds: string[] }
+export type TspWatchlistGroup = { id: string; name: string; color?: string }
+
+/** `/api/watchlist/ocr-status`：引擎不可用是正常应答（未装 Tesseract），落空结果 + 注记。 */
+export type TspOcrStatus = { provider: string; available: boolean }
+
+export type TspRecapReport = {
+  id: string
+  asOf: string
+  content: string
+  focus?: string
+  summary?: string
+  emotionScore?: number
+  emotionLabel?: string
+  createdAt?: string
+}
+
+export type TspStockReport = {
+  id: string
+  symbol: string
+  content: string
+  name?: string
+  focus?: string
+  summary?: string
+  close?: number
+  levels?: TspStockLevel[]
+  createdAt?: string
+}
+
+export type TspFinancialReport = {
+  id: string
+  symbol: string
+  content: string
+  name?: string
+  focus?: string
+  summary?: string
+  periods?: number
+  createdAt?: string
+}
+
+function boundedStringList(value: unknown, maxItems: number, maxLength = 80): string[] {
+  return Array.isArray(value)
+    ? value.slice(0, maxItems).flatMap((item) => {
+        const text = boundedString(item, maxLength)
+        return text === null ? [] : [text]
+      })
+    : []
+}
+
+/** 报告正文是整段 markdown（可达数万字）：只挡异常长度，绝不截断——截断会让归档失真。 */
+function reportContent(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_REPORT_CONTENT ? value : null
+}
+
+/**
+ * 告警记录。板块类规则没有 symbol、指数规则的代码同样是六位带后缀，两者都不该丢整条，
+ * 因此 symbol 是可选字段：能转成项目内代码就带上，转不了就不带。
+ */
+function parseAlertEvent(value: unknown): TspAlertEvent | null {
+  if (!isRecord(value)) return null
+  const ts = boundedInteger(value.ts, 0, MAX_EPOCH_MS)
+  const ruleId = boundedString(value.rule_id, 80)
+  if (ts === null || ruleId === null) return null
+  const ruleName = boundedString(value.rule_name, 120)
+  const origin = boundedString(value.source, 40)
+  const type = boundedString(value.type, 40)
+  const symbol = fromTspSymbol(value.symbol)
+  const name = boundedString(value.name, 40)
+  const message = boundedString(value.message, 500)
+  const price = finiteNumber(value.price)
+  const changePct = finiteNumber(value.change_pct)
+  const severity = boundedString(value.severity, 20)
+  return {
+    ts,
+    ruleId,
+    ...(ruleName === null ? {} : { ruleName }),
+    ...(origin === null ? {} : { origin }),
+    ...(type === null ? {} : { type }),
+    ...(symbol === null ? {} : { symbol }),
+    ...(name === null ? {} : { name }),
+    ...(message === null ? {} : { message }),
+    ...(price === null ? {} : { price }),
+    ...(changePct === null ? {} : { changePct }),
+    ...(severity === null ? {} : { severity }),
+  }
+}
+
+function parseCustomSignalCondition(value: unknown): TspCustomSignalCondition | null {
+  if (!isRecord(value)) return null
+  const left = boundedString(value.left, 80)
+  const op = boundedString(value.op, 4)
+  const right = boundedString(value.right, 120)
+  if (left === null || op === null || right === null) return null
+  return {
+    left,
+    op,
+    right,
+    leftDays: boundedInteger(value.leftDays, 0, MAX_SIGNAL_LOOKBACK_DAYS) ?? 0,
+    rightDays: boundedInteger(value.rightDays, 0, MAX_SIGNAL_LOOKBACK_DAYS) ?? 0,
+  }
+}
+
+/** 条件为空的信号永远不会命中：上游允许存，但对面板没有意义，按非法记录丢弃并计数。 */
+function parseCustomSignal(value: unknown): TspCustomSignal | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  const name = boundedString(value.name, 80)
+  const kind = boundedString(value.kind, 20)
+  if (id === null || name === null || kind === null || !Array.isArray(value.conditions)) return null
+  const conditions = value.conditions
+    .slice(0, MAX_SIGNAL_CONDITIONS)
+    .flatMap((condition) => {
+      const parsed = parseCustomSignalCondition(condition)
+      return parsed === null ? [] : [parsed]
+    })
+  if (conditions.length === 0) return null
+  return { id, name, kind, enabled: value.enabled !== false, conditions }
+}
+
+/**
+ * 字段选项：groups 是「组 → 字段清单」的二层结构，展平后组名留在记录里，否则下拉框无法分组。
+ * 只在 fields 里出现、不属于任何组的字段归入 ungrouped——上游的白名单大于分组之和时不丢字段。
+ */
+function parseSignalFieldOptions(payload: unknown): TspParseResult<TspSignalFieldOption> | null {
+  if (!isRecord(payload) || !Array.isArray(payload.groups) || !Array.isArray(payload.fields)) return null
+  const records: TspSignalFieldOption[] = []
+  const seen = new Set<string>()
+  let dropped = 0
+  for (const candidate of payload.groups.slice(0, MAX_SIGNAL_OPTION_GROUPS)) {
+    const group = isRecord(candidate) ? boundedString(candidate.key, 40) : null
+    if (group === null || !Array.isArray(candidate.fields)) {
+      dropped += 1
+      continue
+    }
+    for (const field of candidate.fields) {
+      const key = isRecord(field) ? boundedString(field.key, 80) : null
+      if (key === null) {
+        dropped += 1
+        continue
+      }
+      seen.add(key)
+      records.push({ group, key, label: boundedString(field.label, 80) ?? key })
+    }
+  }
+  for (const field of payload.fields.slice(0, MAX_SIGNAL_OPTIONS)) {
+    const key = isRecord(field) ? boundedString(field.key, 80) : null
+    if (key === null) dropped += 1
+    else if (!seen.has(key)) records.push({ group: 'ungrouped', key, label: boundedString(field.label, 80) ?? key })
+  }
+  for (const [group, values] of [
+    ['operators', payload.operators],
+    ['kinds', payload.kinds],
+  ] as const) {
+    if (!Array.isArray(values)) continue
+    for (const option of values.slice(0, MAX_SIGNAL_OPTIONS)) {
+      const key = isRecord(option) ? boundedString(option.key, 40) : boundedString(option, 40)
+      if (key === null) dropped += 1
+      else records.push({ group, key, label: (isRecord(option) ? boundedString(option.label, 80) : key) ?? key })
+    }
+  }
+  return { records, dropped }
+}
+
+/** 信号回看上限是整体元信息（表单据此限制 days 输入），不拆成记录。 */
+function signalOptionsNote(payload: unknown): string | null {
+  if (!isRecord(payload)) return null
+  const maxDays = boundedInteger(payload.maxDays, 1, 1_000)
+  return maxDays === null ? null : `信号条件最多回看 ${maxDays} 日`
+}
+
+function parseStrategyParam(value: unknown): TspStrategyParam | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  if (id === null) return null
+  const preset = value.default
+  const scalar =
+    typeof preset === 'boolean' || (typeof preset === 'number' && Number.isFinite(preset))
+      ? preset
+      : boundedString(preset, 200)
+  return {
+    id,
+    label: boundedString(value.label, 80) ?? id,
+    type: boundedString(value.type, 40) ?? 'string',
+    ...(scalar === null ? {} : { default: scalar }),
+  }
+}
+
+function parseStrategyChild(value: unknown): TspStrategyChild | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  if (id === null) return null
+  return {
+    id,
+    name: boundedString(value.name, 80) ?? id,
+    source: boundedString(value.source, 40) ?? 'unknown',
+    weight: finiteNumber(value.weight) ?? 1,
+  }
+}
+
+function parseStrategyDefinition(value: unknown): TspStrategyDefinition | null {
+  if (!isRecord(value)) return null
+  const id = typeof value.id === 'string' && SAFE_ID_RE.test(value.id) ? value.id : null
+  const name = boundedString(value.name, 80)
+  const source = boundedString(value.source, 40)
+  const executionBackend = boundedString(value.execution_backend, 40)
+  if (id === null || name === null || source === null || executionBackend === null) return null
+  const description = boundedString(value.description, 500)
+  const version = boundedString(value.version, 40)
+  const tags = boundedStringList(value.tags, 20, 40)
+  const assetTypes = boundedStringList(value.asset_types, 10, 40)
+  const timeframes = boundedStringList(value.timeframes, 10, 40)
+  const entrySignals = boundedStringList(value.entry_signals, MAX_STRATEGY_SIGNALS)
+  const exitSignals = boundedStringList(value.exit_signals, MAX_STRATEGY_SIGNALS)
+  const params = Array.isArray(value.params)
+    ? value.params.slice(0, MAX_STRATEGY_PARAMS).flatMap((param) => {
+        const parsed = parseStrategyParam(param)
+        return parsed === null ? [] : [parsed]
+      })
+    : []
+  const paramsDefaults = parseScalarRow(value.params_defaults)
+  const basicFilter = parseScalarRow(value.basic_filter)
+  const scoring = numberMap(value.scoring)
+  const orderBy = boundedString(value.order_by, 80)
+  const limit = boundedInteger(value.limit, 1, 10_000)
+  const maxHoldDays = boundedInteger(value.max_hold_days, 0, 10_000)
+  const stopLoss = finiteNumber(value.stop_loss)
+  const takeProfit = finiteNumber(value.take_profit)
+  const children = Array.isArray(value.composite_children)
+    ? value.composite_children.slice(0, MAX_STRATEGY_CHILDREN).flatMap((child) => {
+        const parsed = parseStrategyChild(child)
+        return parsed === null ? [] : [parsed]
+      })
+    : []
+  return {
+    id,
+    name,
+    source,
+    executionBackend,
+    ...(description === null ? {} : { description }),
+    ...(version === null ? {} : { version }),
+    ...(tags.length === 0 ? {} : { tags }),
+    ...(assetTypes.length === 0 ? {} : { assetTypes }),
+    ...(timeframes.length === 0 ? {} : { timeframes }),
+    ...(entrySignals.length === 0 ? {} : { entrySignals }),
+    ...(exitSignals.length === 0 ? {} : { exitSignals }),
+    ...(params.length === 0 ? {} : { params }),
+    ...(paramsDefaults === null ? {} : { paramsDefaults }),
+    ...(basicFilter === null ? {} : { basicFilter }),
+    ...(scoring === null ? {} : { scoring }),
+    ...(orderBy === null ? {} : { orderBy }),
+    ...(typeof value.descending === 'boolean' ? { descending: value.descending } : {}),
+    ...(limit === null ? {} : { limit }),
+    ...(maxHoldDays === null ? {} : { maxHoldDays }),
+    ...(stopLoss === null ? {} : { stopLoss }),
+    ...(takeProfit === null ? {} : { takeProfit }),
+    ...(children.length === 0 ? {} : { compositeChildren: children }),
+  }
+}
+
+/**
+ * `/api/strategies` 的 load_errors 是「有几个策略文件加载失败」——策略列表本身是好的，
+ * 但少了东西。它不是记录也不是丢弃计数，只有注记这一个承载位，绝不静默丢掉。
+ */
+function strategyLoadErrorsNote(payload: unknown): string | null {
+  if (!isRecord(payload) || !Array.isArray(payload.load_errors) || payload.load_errors.length === 0) return null
+  return `上游有 ${payload.load_errors.length} 个策略文件加载失败`
+}
+
+/** 空源码（上游文件为空）是有效的空结果，不是错误：面板显示「无源码」而不是故障。 */
+function parseStrategySource(payload: unknown): TspParseResult<TspStrategySource> | null {
+  if (!isRecord(payload) || typeof payload.code !== 'string') return null
+  const source = boundedString(payload.source, 40) ?? 'unknown'
+  if (payload.code.length === 0) return { records: [], dropped: 0 }
+  if (payload.code.length > MAX_STRATEGY_CODE_LENGTH) return { records: [], dropped: 1 }
+  return { records: [{ code: payload.code, source }], dropped: 0 }
+}
+
+function parseWatchlistEntry(value: unknown): TspWatchlistEntry | null {
+  if (!isRecord(value)) return null
+  const symbol = fromTspSymbol(value.symbol)
+  if (symbol === null) return null
+  const name = boundedString(value.name, 40)
+  const note = boundedString(value.note, 500)
+  const addedAt = boundedString(value.added_at, 40)
+  return {
+    symbol,
+    ...(name === null ? {} : { name }),
+    ...(note === null ? {} : { note }),
+    ...(addedAt === null ? {} : { addedAt }),
+    groupIds: boundedStringList(value.group_ids, MAX_WATCHLIST_GROUPS, 80),
+  }
+}
+
+/** `/api/watchlist/import-image` 的识别候选：匹配不上的代码同样保留，用户要看到漏了什么。 */
+export type TspOcrCandidate = {
+  code: string
+  symbol: string | null
+  name: string | null
+  matched: boolean
+  alreadyInWatchlist: boolean
+}
+
+export type TspOcrImport = {
+  provider: string
+  codes: string[]
+  candidates: TspOcrCandidate[]
+  matchedCount: number
+  unmatchedCount: number
+}
+
+function parseOcrCandidate(value: unknown): TspOcrCandidate | null {
+  if (!isRecord(value)) return null
+  const code = boundedString(value.code, 20)
+  if (code === null || typeof value.matched !== 'boolean') return null
+  return {
+    code,
+    symbol: fromTspSymbol(value.symbol),
+    name: boundedString(value.name, 40),
+    matched: value.matched,
+    alreadyInWatchlist: value.already_in_watchlist === true,
+  }
+}
+
+/**
+ * 识别结果的校验：上游已剔除 raw_text（可能很长），这里只留候选与计数。形状不对返回 null，
+ * 由调用方转成脱敏错误——上游的内部异常文案绝不回传浏览器。
+ */
+export function parseTspOcrImport(payload: unknown): TspOcrImport | null {
+  if (!isRecord(payload) || !Array.isArray(payload.candidates) || !Array.isArray(payload.codes)) return null
+  const provider = boundedString(payload.provider, 40)
+  if (provider === null) return null
+  const candidates = payload.candidates.slice(0, MAX_OCR_CANDIDATES).flatMap((candidate) => {
+    const parsed = parseOcrCandidate(candidate)
+    return parsed === null ? [] : [parsed]
+  })
+  return {
+    provider,
+    codes: boundedStringList(payload.codes, MAX_OCR_CANDIDATES, 20),
+    candidates,
+    matchedCount: boundedInteger(payload.matched_count, 0, MAX_OCR_CANDIDATES) ?? candidates.filter((c) => c.matched).length,
+    unmatchedCount:
+      boundedInteger(payload.unmatched_count, 0, MAX_OCR_CANDIDATES) ?? candidates.filter((c) => !c.matched).length,
+  }
+}
+
+function parseWatchlistGroup(value: unknown): TspWatchlistGroup | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  const name = boundedString(value.name, 80)
+  if (id === null || name === null) return null
+  const color = boundedString(value.color, 40)
+  return { id, name, ...(color === null ? {} : { color }) }
+}
+
+/** OCR 引擎未安装时 available:false —— 上游可用但能力缺席，落空结果 + 注记，不是错误。 */
+function parseOcrStatus(payload: unknown): TspParseResult<TspOcrStatus> | null {
+  if (!isRecord(payload) || typeof payload.available !== 'boolean') return null
+  const provider = boundedString(payload.provider, 40)
+  if (provider === null) return null
+  return payload.available ? { records: [{ provider, available: true }], dropped: 0 } : { records: [], dropped: 0 }
+}
+
+function ocrStatusNote(payload: unknown): string | null {
+  if (!isRecord(payload) || payload.available !== false) return null
+  const provider = boundedString(payload.provider, 40) ?? '未知'
+  return `OCR 引擎「${provider}」不可用，自选截图导入暂不可用`
+}
+
+function parseRecapReport(value: unknown): TspRecapReport | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  const asOf = tradingDate(value.as_of)
+  const content = reportContent(value.content)
+  if (id === null || asOf === null || content === null) return null
+  const focus = boundedString(value.focus, 500)
+  const summary = boundedString(value.summary, 1_000)
+  const emotionScore = boundedInteger(value.emotion_score, 0, 100)
+  const emotionLabel = boundedString(value.emotion_label, 20)
+  const createdAt = boundedString(value.created_at, 40)
+  return {
+    id,
+    asOf,
+    content,
+    ...(focus === null ? {} : { focus }),
+    ...(summary === null ? {} : { summary }),
+    ...(emotionScore === null ? {} : { emotionScore }),
+    ...(emotionLabel === null ? {} : { emotionLabel }),
+    ...(createdAt === null ? {} : { createdAt }),
+  }
+}
+
+function parseStockReport(value: unknown): TspStockReport | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  const symbol = fromTspSymbol(value.symbol)
+  const content = reportContent(value.content)
+  if (id === null || symbol === null || content === null) return null
+  const name = boundedString(value.name, 40)
+  const focus = boundedString(value.focus, 500)
+  const summary = boundedString(value.summary, 1_000)
+  const close = positiveNumber(value.close)
+  // 报告里的关键价位与 /api/stock-analysis/levels 同形：解析失败只丢这一块，不丢整条报告。
+  const levels = value.levels === undefined || value.levels === null ? null : parseTspStockLevels(value.levels)
+  const createdAt = boundedString(value.created_at, 40)
+  return {
+    id,
+    symbol,
+    content,
+    ...(name === null ? {} : { name }),
+    ...(focus === null ? {} : { focus }),
+    ...(summary === null ? {} : { summary }),
+    ...(close === null ? {} : { close }),
+    ...(levels === null || levels.records.length === 0 ? {} : { levels: levels.records }),
+    ...(createdAt === null ? {} : { createdAt }),
+  }
+}
+
+function parseFinancialReport(value: unknown): TspFinancialReport | null {
+  if (!isRecord(value)) return null
+  const id = boundedString(value.id, 80)
+  const symbol = fromTspSymbol(value.symbol)
+  const content = reportContent(value.content)
+  if (id === null || symbol === null || content === null) return null
+  const name = boundedString(value.name, 40)
+  const focus = boundedString(value.focus, 500)
+  const summary = boundedString(value.summary, 1_000)
+  const periods = boundedInteger(value.periods, 0, 1_000_000)
+  const createdAt = boundedString(value.created_at, 40)
+  return {
+    id,
+    symbol,
+    content,
+    ...(name === null ? {} : { name }),
+    ...(focus === null ? {} : { focus }),
+    ...(summary === null ? {} : { summary }),
+    ...(periods === null ? {} : { periods }),
+    ...(createdAt === null ? {} : { createdAt }),
+  }
+}
+
 export type TspReadSpec<T> = {
   /** 上游路径的固定部分；带路径参数的读由服务端在其后追加。 */
   path: string
@@ -1483,6 +2027,134 @@ export const TSP_READS = {
     maxRecords: MAX_INSTRUMENT_NAMES,
     maxResponseBytes: 256 * KIB,
     parse: parseInstrumentNames,
+  },
+  // 写侧配套的只读：告警历史、自定义信号、策略库、自选与三个报告库。
+  alerts: {
+    path: '/api/alerts',
+    source: TSP_ALERT_SOURCE,
+    recordLabel: '告警',
+    // 告警是「刚刚发生了什么」，缓存久了就成了假的静默期。
+    ttlMs: 15_000,
+    maxRecords: MAX_ALERT_EVENTS,
+    maxResponseBytes: 4_096 * KIB,
+    parse: collectionParser(parseAlertEvent, MAX_ALERT_EVENTS, 'alerts'),
+  },
+  customSignals: {
+    path: '/api/custom-signals',
+    source: TSP_SIGNAL_SOURCE,
+    recordLabel: '自定义信号',
+    ttlMs: 60_000,
+    maxRecords: MAX_CUSTOM_SIGNALS,
+    maxResponseBytes: 2_048 * KIB,
+    parse: collectionParser(parseCustomSignal, MAX_CUSTOM_SIGNALS, 'signals'),
+  },
+  customSignalOptions: {
+    path: '/api/custom-signals/options',
+    source: TSP_SIGNAL_SOURCE,
+    recordLabel: '信号字段选项',
+    ttlMs: 10 * 60_000,
+    maxRecords: MAX_SIGNAL_OPTIONS,
+    maxResponseBytes: 1_024 * KIB,
+    parse: parseSignalFieldOptions,
+    warn: signalOptionsNote,
+  },
+  strategies: {
+    path: '/api/strategies',
+    source: TSP_STRATEGY_SOURCE,
+    recordLabel: '策略',
+    ttlMs: 5 * 60_000,
+    maxRecords: MAX_STRATEGIES,
+    maxResponseBytes: 4_096 * KIB,
+    parse: collectionParser(parseStrategyDefinition, MAX_STRATEGIES, 'strategies'),
+    warn: strategyLoadErrorsNote,
+  },
+  strategyDetail: {
+    path: '/api/strategies',
+    source: TSP_STRATEGY_SOURCE,
+    recordLabel: '策略详情',
+    ttlMs: 60_000,
+    maxRecords: 1,
+    maxResponseBytes: 1_024 * KIB,
+    // 详情端点回的就是列表里的那个对象（上游两处同一个构造），因此共用解析。
+    parse: (payload: unknown) => {
+      const strategy = parseStrategyDefinition(payload)
+      return strategy === null ? null : { records: [strategy], dropped: 0 }
+    },
+  },
+  strategySource: {
+    path: '/api/strategies',
+    source: TSP_STRATEGY_SOURCE,
+    recordLabel: '策略源码',
+    ttlMs: 60_000,
+    maxRecords: 1,
+    maxResponseBytes: 1_024 * KIB,
+    parse: parseStrategySource,
+  },
+  watchlist: {
+    path: '/api/watchlist',
+    source: TSP_WATCHLIST_SOURCE,
+    recordLabel: '自选',
+    ttlMs: 30_000,
+    maxRecords: MAX_WATCHLIST_ENTRIES,
+    maxResponseBytes: 2_048 * KIB,
+    parse: collectionParser(parseWatchlistEntry, MAX_WATCHLIST_ENTRIES, 'symbols'),
+  },
+  watchlistEnriched: {
+    path: '/api/watchlist/enriched',
+    source: TSP_WATCHLIST_SOURCE,
+    recordLabel: '自选行情',
+    ttlMs: 15_000,
+    maxRecords: MAX_WATCHLIST_ENTRIES,
+    maxResponseBytes: 8_192 * KIB,
+    // 列集合随指标流水线而变（本机 58 列），标量透传不锁死列名。
+    parse: collectionParser(parseScalarRow, MAX_WATCHLIST_ENTRIES, 'rows'),
+  },
+  watchlistGroups: {
+    path: '/api/watchlist/groups',
+    source: TSP_WATCHLIST_SOURCE,
+    recordLabel: '自选分组',
+    ttlMs: 60_000,
+    maxRecords: MAX_WATCHLIST_GROUPS,
+    maxResponseBytes: 256 * KIB,
+    parse: collectionParser(parseWatchlistGroup, MAX_WATCHLIST_GROUPS, 'groups'),
+  },
+  watchlistOcrStatus: {
+    path: '/api/watchlist/ocr-status',
+    source: TSP_WATCHLIST_SOURCE,
+    recordLabel: 'OCR 引擎状态',
+    ttlMs: 5 * 60_000,
+    maxRecords: 1,
+    maxResponseBytes: 64 * KIB,
+    parse: parseOcrStatus,
+    warn: ocrStatusNote,
+  },
+  recapReports: {
+    path: '/api/market-recap/reports',
+    source: TSP_RECAP_REPORT_SOURCE,
+    recordLabel: '复盘报告',
+    ttlMs: 60_000,
+    maxRecords: MAX_REPORTS,
+    maxResponseBytes: 8_192 * KIB,
+    parse: collectionParser(parseRecapReport, MAX_REPORTS, 'reports'),
+  },
+  stockReports: {
+    path: '/api/stock-analysis/reports',
+    source: TSP_STOCK_REPORT_SOURCE,
+    recordLabel: '个股报告',
+    ttlMs: 60_000,
+    maxRecords: MAX_REPORTS,
+    maxResponseBytes: 8_192 * KIB,
+    parse: collectionParser(parseStockReport, MAX_REPORTS, 'reports'),
+  },
+  financialReports: {
+    path: '/api/financials/reports',
+    source: TSP_FINANCIAL_REPORT_SOURCE,
+    recordLabel: '财务报告',
+    ttlMs: 60_000,
+    maxRecords: MAX_REPORTS,
+    maxResponseBytes: 8_192 * KIB,
+    // 无财务能力时上游回 {"reports": []}，那是「没权限」的空结果，不是错误。
+    parse: collectionParser(parseFinancialReport, MAX_REPORTS, 'reports'),
   },
 }
 

@@ -215,6 +215,126 @@ const CONCEPT_FIELD = '所属概念'
 const CONCEPT_VALUE = '白酒'
 const dimensionSearch = `?field=${encodeURIComponent(CONCEPT_FIELD)}&value=${encodeURIComponent(CONCEPT_VALUE)}`
 
+// ── R2-A3 的上游 payload：形状取自活跃实例（见 .scratch/tsp-parity-r2/A3-upstream-shapes.md）；
+// 告警与自定义信号在本机为空，按上游写侧的构造（monitor_rules.py 的 rule_events / SignalModel）写。
+const alertEvent = {
+  ts: 1_787_598_585_775,
+  rule_id: 'ladder_600000',
+  rule_name: '封单监控',
+  source: 'ladder',
+  type: '炸板预警',
+  symbol: '600000.SH',
+  name: '浦发银行',
+  message: '炸板预警 · 封单 1,200 手 ≤ 5,000 手',
+  price: 10.2,
+  change_pct: 0.0998,
+  signals: [],
+  severity: 'warn',
+  conditions: [],
+  logic: 'and',
+}
+const customSignal = {
+  id: 'csg_ma_cross',
+  name: '均线金叉',
+  kind: 'entry',
+  enabled: true,
+  conditions: [{ left: 'ma5', op: '>', right: 'field:ma20', leftDays: 0, rightDays: 0 }],
+}
+const signalOptionsPayload = {
+  fields: [
+    { key: 'amount', label: '成交额' },
+    { key: 'rsi_14', label: '14 日 RSI' },
+  ],
+  groups: [{ key: 'quote', label: '行情', fields: [{ key: 'amount', label: '成交额' }] }],
+  maxDays: 60,
+  operators: ['>'],
+  kinds: [{ key: 'entry', label: '入场' }],
+}
+const strategyPayload = {
+  id: 'boll_breakout',
+  name: '布林突破',
+  description: '突破布林上轨 + 放量, 强势加速信号',
+  tags: ['布林', '突破'],
+  source: 'builtin',
+  execution_backend: 'matrix_native',
+  asset_types: ['stock', 'etf'],
+  timeframes: ['1d'],
+  version: '1.0.0',
+  basic_filter: { price_min: 3, price_max: 300, exclude_st: true, float_cap_min: null },
+  params: [{ id: 'require_boll_breakout', label: '要求突破布林上轨', type: 'bool', default: true }],
+  params_defaults: { require_boll_breakout: true },
+  scoring: { vol_ratio_5d: 1 },
+  entry_signals: ['signal_boll_break_up'],
+  exit_signals: [],
+  stop_loss: 0.08,
+  take_profit: null,
+  max_hold_days: 10,
+  order_by: 'score',
+  descending: true,
+  limit: 30,
+  composite_children: null,
+}
+const parsedStrategy = {
+  id: 'boll_breakout',
+  name: '布林突破',
+  description: '突破布林上轨 + 放量, 强势加速信号',
+  source: 'builtin',
+  executionBackend: 'matrix_native',
+  version: '1.0.0',
+  tags: ['布林', '突破'],
+  assetTypes: ['stock', 'etf'],
+  timeframes: ['1d'],
+  entrySignals: ['signal_boll_break_up'],
+  params: [{ id: 'require_boll_breakout', label: '要求突破布林上轨', type: 'bool', default: true }],
+  paramsDefaults: { require_boll_breakout: true },
+  // 上游的 null 表示「不过滤」，与字段缺席同义，标量透传只留有值的键。
+  basicFilter: { price_min: 3, price_max: 300, exclude_st: true },
+  scoring: { vol_ratio_5d: 1 },
+  orderBy: 'score',
+  descending: true,
+  limit: 30,
+  maxHoldDays: 10,
+  stopLoss: 0.08,
+}
+const watchlistEntry = {
+  symbol: '300405.SZ',
+  added_at: '2026-08-24T03:53:45',
+  note: '招商证券只读快照同步；不含数量/成本/盈亏',
+  group_ids: ['41cf78cccae747f9aeaaf2a9df7fb0c3'],
+  name: '科隆股份',
+}
+const recapReport = {
+  id: 'mkr_1787598585775',
+  as_of: '2026-08-24',
+  focus: '',
+  content: '# 大盘复盘\n三大指数齐跌。',
+  summary: '上-0.59%、深-2.13% | 情绪17(冰点)',
+  emotion_score: 17,
+  emotion_label: '冰点',
+  created_at: '2026-08-25T03:09:45',
+}
+const stockReport = {
+  id: 'sar_1787598585775',
+  symbol: '600519.SH',
+  name: '贵州茅台',
+  focus: '',
+  content: '# 个股四维\n量价健康。',
+  summary: '当前价 1309.79',
+  close: 1_309.79,
+  levels: { sr: [{ value: 1_302.17, label: '成交密集区(POC)', type: 'sr', side: 'support', strength: 'strong' }] },
+  created_at: '2026-08-25T03:09:45',
+}
+const financialReport = {
+  id: 'afr_1787598585775',
+  symbol: '600519.SH',
+  name: '贵州茅台',
+  focus: '',
+  content: '# 财务解读\n现金流稳健。',
+  summary: '近 8 期',
+  periods: 8,
+  created_at: '2026-08-25T03:09:45',
+}
+
 type ReadCase = {
   id: TspReadId
   label: string
@@ -223,9 +343,11 @@ type ReadCase = {
   call: (service: DataManagementService) => Promise<TspResult<unknown>>
   valid: unknown
   expected: unknown[]
-  empty: unknown
-  malformed: unknown
-  malformedDropped: number
+  /** 上游有「有效空结果」这一形状时才有；单对象读（策略详情）没有空态，缺席即跳过该形状。 */
+  empty?: unknown
+  /** 能产生部分非法记录时才有；单对象读要么整体解析要么整体作废，没有 partial。 */
+  malformed?: unknown
+  malformedDropped?: number
   /** 部分非法响应里预期留下的记录数；单对象读可能一条都留不下（仍是 partial）。 */
   malformedKept?: number
   /** 上游自述注记（复盘 state、主线成分口径）并入信封 warning 后的预期文案。 */
@@ -972,6 +1094,246 @@ const readCases: ReadCase[] = [
     malformed: { names: { '600519.SH': '贵州茅台', '000001.SZ': null, '00700.HK': '腾讯控股' } },
     malformedDropped: 2,
   },
+  // ── R2-A3：写侧配套只读 ──
+  {
+    id: 'alerts',
+    label: '告警历史',
+    search: '?days=7&limit=500',
+    call: (service) => service.getAlerts(),
+    valid: { alerts: [alertEvent], total: 1 },
+    expected: [
+      {
+        ts: 1_787_598_585_775,
+        ruleId: 'ladder_600000',
+        ruleName: '封单监控',
+        origin: 'ladder',
+        type: '炸板预警',
+        symbol: '600000.SS',
+        name: '浦发银行',
+        message: '炸板预警 · 封单 1,200 手 ≤ 5,000 手',
+        price: 10.2,
+        changePct: 0.0998,
+        severity: 'warn',
+      },
+    ],
+    empty: { alerts: [], total: 0 },
+    // ts 缺席就无法删除这条记录，rule_id 缺席就不知道是谁触发的：两者都是必需字段。
+    malformed: { alerts: [alertEvent, { rule_id: 'ladder_600000' }, { ts: 1_787_598_585_775 }] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'customSignals',
+    label: '自定义信号',
+    search: '',
+    call: (service) => service.listCustomSignals(),
+    valid: { signals: [customSignal] },
+    expected: [
+      {
+        id: 'csg_ma_cross',
+        name: '均线金叉',
+        kind: 'entry',
+        enabled: true,
+        conditions: [{ left: 'ma5', op: '>', right: 'field:ma20', leftDays: 0, rightDays: 0 }],
+      },
+    ],
+    empty: { signals: [] },
+    // 条件为空的信号永远不会命中，与缺 kind 的信号一样按非法记录丢弃。
+    malformed: { signals: [customSignal, { ...customSignal, id: 'csg_empty', conditions: [] }, { id: 'csg_bad' }] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'customSignalOptions',
+    label: '信号字段选项',
+    search: '',
+    call: (service) => service.getCustomSignalOptions(),
+    valid: signalOptionsPayload,
+    expected: [
+      { group: 'quote', key: 'amount', label: '成交额' },
+      { group: 'ungrouped', key: 'rsi_14', label: '14 日 RSI' },
+      { group: 'operators', key: '>', label: '>' },
+      { group: 'kinds', key: 'entry', label: '入场' },
+    ],
+    validWarning: '信号条件最多回看 60 日',
+    empty: { fields: [], groups: [], maxDays: 60, operators: [], kinds: [] },
+    emptyWarning: '信号条件最多回看 60 日',
+    malformed: {
+      ...signalOptionsPayload,
+      groups: [{ key: 'quote', label: '行情' }, signalOptionsPayload.groups[0]],
+      fields: [{ label: '缺 key' }],
+    },
+    malformedDropped: 2,
+    // 组缺 fields、字段缺 key 各丢一条；剩下的 quote 组字段、运算符与信号种类照常成记录。
+    malformedKept: 3,
+    malformedNote: '信号条件最多回看 60 日',
+  },
+  {
+    id: 'strategies',
+    label: '策略库',
+    search: '?asset_type=stock&timeframe=1d',
+    call: (service) => service.listStrategies(),
+    valid: { strategies: [strategyPayload], load_errors: [] },
+    expected: [parsedStrategy],
+    empty: { strategies: [], load_errors: [] },
+    malformed: { strategies: [strategyPayload, { id: 'no_name' }, 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'strategyDetail',
+    label: '策略详情',
+    path: '/api/strategies/boll_breakout',
+    search: '',
+    call: (service) => service.getStrategyDetail({ strategyId: 'boll_breakout' }),
+    valid: strategyPayload,
+    expected: [parsedStrategy],
+    // 详情没有「空」这一形状：策略不存在时上游回 404（走非 2xx 用例）；
+    // 也没有 partial——单个对象要么解析成一条记录，要么整体作废成错误态。
+  },
+  {
+    id: 'strategySource',
+    label: '策略源码',
+    path: '/api/strategies/boll_breakout/source',
+    search: '',
+    call: (service) => service.getStrategySource({ strategyId: 'boll_breakout' }),
+    valid: { code: 'META = {"id": "boll_breakout"}\n', source: 'builtin' },
+    expected: [{ code: 'META = {"id": "boll_breakout"}\n', source: 'builtin' }],
+    // 源文件为空是有效的空结果（面板显示「无源码」），不是故障。
+    empty: { code: '', source: 'custom' },
+    // 超长源码整条作废但仍要说清丢了东西：0 条记录 + 1 条丢弃 = partial。
+    malformed: { code: 'x'.repeat(200_001), source: 'custom' },
+    malformedDropped: 1,
+    malformedKept: 0,
+  },
+  {
+    id: 'watchlist',
+    label: '自选',
+    search: '',
+    call: (service) => service.getWatchlist(),
+    valid: { symbols: [watchlistEntry] },
+    expected: [
+      {
+        symbol: '300405.SZ',
+        name: '科隆股份',
+        note: '招商证券只读快照同步；不含数量/成本/盈亏',
+        addedAt: '2026-08-24T03:53:45',
+        groupIds: ['41cf78cccae747f9aeaaf2a9df7fb0c3'],
+      },
+    ],
+    empty: { symbols: [] },
+    malformed: { symbols: [watchlistEntry, { symbol: '00700.HK', name: '腾讯控股' }, { name: '缺代码' }] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'watchlistEnriched',
+    label: '自选行情',
+    search: '',
+    call: (service) => service.getWatchlistEnriched(),
+    valid: { rows: [{ symbol: '300405.SZ', close: 5.85, change_pct: -0.0017, rsi_14: 57.78 }], as_of: '2026-09-05', elapsed_ms: 12 },
+    expected: [{ symbol: '300405.SZ', close: 5.85, change_pct: -0.0017, rsi_14: 57.78 }],
+    empty: { rows: [], as_of: '2026-09-05', elapsed_ms: 3 },
+    malformed: { rows: [{ symbol: '300405.SZ', close: 5.85 }, '不是记录', 42] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'watchlistGroups',
+    label: '自选分组',
+    search: '',
+    call: (service) => service.getWatchlistGroups(),
+    valid: { groups: [{ id: '41cf78cccae747f9aeaaf2a9df7fb0c3', name: '招商证券持仓（只读同步）', color: 'blue' }] },
+    expected: [{ id: '41cf78cccae747f9aeaaf2a9df7fb0c3', name: '招商证券持仓（只读同步）', color: 'blue' }],
+    empty: { groups: [] },
+    malformed: { groups: [{ id: 'g1', name: '自选一组' }, { id: 'g2' }, { name: '缺 id' }] },
+    malformedDropped: 2,
+  },
+  {
+    id: 'watchlistOcrStatus',
+    label: 'OCR 引擎状态',
+    search: '',
+    call: (service) => service.getOcrStatus(),
+    valid: { provider: 'tesseract', available: true },
+    expected: [{ provider: 'tesseract', available: true }],
+    // 引擎没装是「上游可用但能力缺席」：空结果 + 注记，不是错误。
+    empty: { provider: 'tesseract', available: false },
+    emptyWarning: 'OCR 引擎「tesseract」不可用，自选截图导入暂不可用',
+  },
+  {
+    id: 'recapReports',
+    label: '复盘报告库',
+    search: '',
+    call: (service) => service.listRecapReports(),
+    valid: { reports: [recapReport] },
+    expected: [
+      {
+        id: 'mkr_1787598585775',
+        asOf: '2026-08-24',
+        content: '# 大盘复盘\n三大指数齐跌。',
+        summary: '上-0.59%、深-2.13% | 情绪17(冰点)',
+        emotionScore: 17,
+        emotionLabel: '冰点',
+        createdAt: '2026-08-25T03:09:45',
+      },
+    ],
+    empty: { reports: [] },
+    malformed: {
+      reports: [recapReport, { ...recapReport, id: 'mkr_2', as_of: '2026-8-24' }, { ...recapReport, id: 'mkr_3', content: '' }],
+    },
+    malformedDropped: 2,
+  },
+  {
+    id: 'stockReports',
+    label: '个股报告库',
+    search: '',
+    call: (service) => service.listStockReports(),
+    valid: { reports: [stockReport] },
+    expected: [
+      {
+        id: 'sar_1787598585775',
+        symbol: '600519.SS',
+        name: '贵州茅台',
+        content: '# 个股四维\n量价健康。',
+        summary: '当前价 1309.79',
+        close: 1_309.79,
+        levels: [
+          {
+            category: 'sr',
+            value: 1_302.17,
+            label: '成交密集区(POC)',
+            type: 'sr',
+            side: 'support',
+            strength: 'strong',
+            rank: null,
+          },
+        ],
+        createdAt: '2026-08-25T03:09:45',
+      },
+    ],
+    empty: { reports: [] },
+    malformed: {
+      reports: [stockReport, { ...stockReport, id: 'sar_2', symbol: '00700.HK' }, { ...stockReport, id: 'sar_3', content: '' }],
+    },
+    malformedDropped: 2,
+  },
+  {
+    id: 'financialReports',
+    label: '财务报告库',
+    search: '',
+    call: (service) => service.listFinancialReports(),
+    valid: { reports: [financialReport] },
+    expected: [
+      {
+        id: 'afr_1787598585775',
+        symbol: '600519.SS',
+        name: '贵州茅台',
+        content: '# 财务解读\n现金流稳健。',
+        summary: '近 8 期',
+        periods: 8,
+        createdAt: '2026-08-25T03:09:45',
+      },
+    ],
+    // 无财务权限时上游回 {"reports": []}：那是「没权限」的空结果，不是错误。
+    empty: { reports: [] },
+    malformed: { reports: [financialReport, { ...financialReport, id: 'afr_2', symbol: '600519' }, 42] },
+    malformedDropped: 2,
+  },
 ]
 
 beforeEach(() => resetTspReadCache())
@@ -997,7 +1359,8 @@ describe.each(readCases)('TSP 读契约 · $label', (readCase) => {
     expect(url.search).toBe(readCase.search)
   })
 
-  it('空上游响应产出 empty 而不是 error', async () => {
+  // 上游没有「空」这一形状的读（策略详情只会 404）跳过本形状，不造假 payload 凑数。
+  it.runIf(readCase.empty !== undefined)('空上游响应产出 empty 而不是 error', async () => {
     const { service } = serviceWith(async () => jsonResponse(readCase.empty))
     expect(await readCase.call(service)).toEqual({
       records: [],
@@ -1008,8 +1371,8 @@ describe.each(readCases)('TSP 读契约 · $label', (readCase) => {
       ...(readCase.emptyWarning === undefined ? {} : { warning: readCase.emptyWarning }),
     })
   })
-
-  it('部分非法记录产出 partial 且丢弃计数正确', async () => {
+  // 单对象读没有 partial：要么解析成一条记录，要么整体作废成错误态。
+  it.runIf(readCase.malformed !== undefined)('部分非法记录产出 partial 且丢弃计数正确', async () => {
     const { service } = serviceWith(async () => jsonResponse(readCase.malformed))
     const result = await readCase.call(service)
 
@@ -1527,5 +1890,58 @@ describe('个股维度读的形状、门控与参数校验', () => {
       await expect(service.getInstrumentNames({ symbols: [symbol] })).rejects.toThrow('A 股交易品种代码无效')
     }
     expect(fetcher).not.toHaveBeenCalled()
+  })
+})
+
+describe('写侧配套只读的专项行为', () => {
+  it('策略库的加载失败数进注记，策略列表本身照常返回', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({ strategies: [strategyPayload], load_errors: ['custom_a.py: SyntaxError', 'ai_b.py: 重复 id'] }),
+    )
+    const result = await service.listStrategies()
+
+    expect(result.status).toBe('ok')
+    expect(result.records).toHaveLength(1)
+    expect(result.warning).toBe('上游有 2 个策略文件加载失败')
+  })
+
+  it('告警按回看天数、数量、来源与类型拼参数', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ alerts: [], total: 0 }))
+    await service.getAlerts({ days: 3, limit: 50, origin: 'ladder', type: '炸板预警' })
+
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]))
+    expect(url.pathname).toBe('/api/alerts')
+    expect(url.searchParams.get('days')).toBe('3')
+    expect(url.searchParams.get('limit')).toBe('50')
+    expect(url.searchParams.get('source')).toBe('ladder')
+    expect(url.searchParams.get('type')).toBe('炸板预警')
+  })
+
+  it('拒绝越界的告警与策略参数且不访问上游', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ alerts: [] }))
+
+    await expect(service.getAlerts({ days: 91 })).rejects.toThrow('告警回看天数范围无效')
+    await expect(service.getAlerts({ limit: 5_001 })).rejects.toThrow('告警数量范围无效')
+    await expect(service.getStrategyDetail({ strategyId: '../etc/passwd' })).rejects.toThrow('策略标识无效')
+    await expect(service.getStrategySource({ strategyId: '' })).rejects.toThrow('策略标识无效')
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('报告正文整段保留，不做截断', async () => {
+    const content = `# 复盘\n${'长正文'.repeat(5_000)}`
+    const { service } = serviceWith(async () => jsonResponse({ reports: [{ ...recapReport, content }] }))
+    const [report] = (await service.listRecapReports()).records
+
+    expect(report?.content).toBe(content)
+  })
+
+  it('告警的板块类记录没有交易品种也照常保留', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({ alerts: [{ ts: 1_787_598_585_775, rule_id: 'sector_1', message: '板块异动', symbol: null }] }),
+    )
+    const result = await service.getAlerts()
+
+    expect(result.status).toBe('ok')
+    expect(result.records[0]).toEqual({ ts: 1_787_598_585_775, ruleId: 'sector_1', message: '板块异动' })
   })
 })

@@ -15,6 +15,7 @@ import {
   TSP_RECAP_ANALYSIS,
   TSP_ROTATION_ANALYSIS,
   TSP_STOCK_ANALYSIS,
+  TSP_STRATEGY_BUILD,
   type TspAnalysisEvent,
   type TspAnalysisResult,
   type TspAnalysisStream,
@@ -523,5 +524,102 @@ describe('TSP 分析流 · 各流的专属分支', () => {
     expect(result.status).toBe('ok')
     expect(result.levels).toEqual(PARSED_STOCK_LEVELS)
     expect(result.close).toBe(1_309.79)
+  })
+})
+
+// 策略构建流是唯一以「携带载荷的 result」收尾的流：其余四条流不声明 parseResult，
+// 同样的 result 行对它们仍是非法行——这组断言就是这条约定的证据。
+describe('策略 AI 构建流', () => {
+  const resultLine = '{"type":"result","valid":true,"code":"META = {}\\n","error":null,"meta":{"id":"custom_x"}}'
+
+  it('按核实过的上游路径与两步请求体发起，meta 给出策略标识与步骤', async () => {
+    const { fetcher, service } = serviceWith(async () =>
+      ndjsonResponse(['{"type":"meta","strategy_id":"custom_x","step":1}', '{"type":"delta","content":"import"}', resultLine]),
+    )
+
+    const events = await collect(
+      await service.streamStrategyBuild({ step: 1, strategyId: 'custom_x', name: '自定义', rules: '放量突破' }),
+    )
+
+    expect(new URL(String(fetcher.mock.calls[0]?.[0])).pathname).toBe('/api/strategies/build/stream')
+    expect(JSON.parse(String((fetcher.mock.calls[0]?.[1] as RequestInit).body))).toEqual({
+      step: 1,
+      strategy_id: 'custom_x',
+      name: '自定义',
+      description: '',
+      direction: 'long',
+      rules: '放量突破',
+      execution_backend: 'polars_expr',
+      current_code: '',
+      instruction: '',
+    })
+    expect(events[0]).toEqual({ type: 'provenance', source: TSP_STRATEGY_BUILD.source, fetchedAt: 1_000, step: 1, strategyId: 'custom_x' })
+    expect(events[1]).toEqual({ type: 'meta', strategyId: 'custom_x', step: 1 })
+  })
+
+  it('result 收尾算完成，判定与生成的代码都留在结果里', async () => {
+    const { service } = serviceWith(async () =>
+      ndjsonResponse(['{"type":"meta","strategy_id":"custom_x","step":1}', '{"type":"delta","content":"META = {}"}', resultLine]),
+    )
+
+    const result = await settleStream(TSP_STRATEGY_BUILD, await service.streamStrategyBuild({ step: 1, strategyId: 'custom_x' }))
+
+    // 上游发完 result 就结束，不会再补 done：不认这条事件就会被误判成「流中断」。
+    expect(result.status).toBe('ok')
+    expect(result.valid).toBe(true)
+    expect(result.code).toBe('META = {}\n')
+    expect(result.error).toBeNull()
+  })
+
+  it('上游判定代码不合格时 error 原样保留，状态仍是完成而不是失败', async () => {
+    const { service } = serviceWith(async () =>
+      ndjsonResponse([
+        '{"type":"delta","content":"import subprocess"}',
+        '{"type":"result","valid":false,"code":"import subprocess","error":"禁止导入模块 subprocess"}',
+      ]),
+    )
+
+    const result = await settleStream(TSP_STRATEGY_BUILD, await service.streamStrategyBuild({ step: 2, currentCode: 'x' }))
+
+    expect(result.status).toBe('ok')
+    expect(result.valid).toBe(false)
+    expect(result.error).toBe('禁止导入模块 subprocess')
+  })
+
+  it('没声明 parseResult 的流照旧把 result 行当非法行，只计丢弃不收尾', async () => {
+    const { service } = serviceWith(async () =>
+      ndjsonResponse(['{"type":"delta","content":"结论"}', '{"type":"result","valid":true}']),
+    )
+
+    const result = await settleAll(await service.streamRotationAnalysis())
+
+    expect(result.status).toBe('partial')
+    expect(result.dropped).toBe(1)
+    expect(result.completed).toBe(false)
+  })
+
+  it('浏览器客户端从代理的 NDJSON 还原出同一串事件，result 的载荷不丢', async () => {
+    const { service } = serviceWith(async () =>
+      ndjsonResponse(['{"type":"meta","strategy_id":"custom_x","step":2}', '{"type":"delta","content":"改好了"}', resultLine]),
+    )
+    const proxied = encodeTspAnalysisNdjson(await service.streamStrategyBuild({ step: 2, strategyId: 'custom_x' }))
+    const fetcher = vi.fn<FetchMock>(async () => new Response(proxied, { status: 200, headers: NDJSON_HEADERS }))
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const result = await settleStream(TSP_STRATEGY_BUILD, await client.streamStrategyBuild({ step: 2, strategyId: 'custom_x' }))
+
+    expect(String(fetcher.mock.calls[0]?.[0])).toBe('/api/data-management?view=tsp-strategy-build')
+    expect(result.status).toBe('ok')
+    expect(result.strategyId).toBe('custom_x')
+    expect(result.code).toBe('META = {}\n')
+    expect(result.text).toBe('改好了')
+  })
+
+  it('步骤非法直接拒绝且不访问上游', async () => {
+    const { fetcher, service } = serviceWith(async () => ndjsonResponse([resultLine]))
+
+    await expect(service.streamStrategyBuild({ step: 3 as 1 })).rejects.toThrow('策略构建步骤无效')
+    await expect(service.streamStrategyBuild({ step: 1, strategyId: '../etc' })).rejects.toThrow('策略标识无效')
+    expect(fetcher).not.toHaveBeenCalled()
   })
 })
