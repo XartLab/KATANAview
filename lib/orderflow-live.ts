@@ -54,6 +54,9 @@ export type OrderflowTradeAdapter = {
 
 const MAX_TRADES = 240
 const A_SHARE_POLL_MS = 3_000
+// 上游持续失败时的轮询间隔上限（CERE-383）。60s 下每个品种每分钟最多一次请求，
+// 既保住"面板持续尝试恢复"，又不会把本地 dev server 打满。
+const A_SHARE_BACKOFF_MAX_MS = 60_000
 const BINANCE_RETRY_MS = 3_000
 const STALE_AFTER_MS = 5_000
 const ASHARE_RE = /^\d{6}\.(SS|SZ|BJ)$/i
@@ -388,6 +391,10 @@ export type AShareTradeAdapterOptions = {
   timeoutMs?: number
   maxTrades?: number
   now?: () => number
+  /** 连续失败后的退避上限。上游持续 502 时轮询降到这个间隔，不再以 pollMs 打上游。 */
+  backoffMaxMs?: number
+  /** 抖动源，注入用；返回 [0,1)。 */
+  random?: () => number
 }
 
 type AShareStore = {
@@ -404,6 +411,25 @@ type AShareStore = {
 
 function tdxKey(tick: TdxTick): string {
   return `${tick.time}|${tick.price}|${tick.volume}|${tick.direction}`
+}
+
+/**
+ * 连续失败后的重试间隔：指数退避 + 抖动，封顶 backoffMaxMs。
+ *
+ * failures=0 表示上一轮成功，用正常轮询间隔。上游持续 502 时，退避把请求速率从
+ * 每 pollMs 一次压到每 backoffMaxMs 一次——一个后端不可用的面板不应该有能力
+ * 拖垮本地服务。抖动避免多个品种的退避时钟对齐后同时打上游。
+ */
+export function ashareRetryDelayMs(
+  failures: number,
+  pollMs: number,
+  backoffMaxMs: number,
+  random: () => number,
+): number {
+  if (failures <= 0) return pollMs
+  const exponential = Math.min(pollMs * 2 ** (failures - 1), backoffMaxMs)
+  const jitter = 1 + random() * 0.25
+  return Math.min(Math.round(exponential * jitter), backoffMaxMs)
 }
 
 function createAshareStore(symbol: string): AShareStore {
@@ -448,8 +474,14 @@ export function createAshareTradeAdapter(options: AShareTradeAdapterOptions = {}
   const pollMs = Math.max(250, Math.floor(options.pollMs ?? A_SHARE_POLL_MS))
   const timeoutMs = Math.max(250, Math.floor(options.timeoutMs ?? 6_000))
   const maxTrades = Math.max(1, Math.floor(options.maxTrades ?? MAX_TRADES))
+  const backoffMaxMs = Math.max(pollMs, Math.floor(options.backoffMaxMs ?? A_SHARE_BACKOFF_MAX_MS))
+  const random = options.random ?? Math.random
   const now = options.now ?? Date.now
   const stores = new Map<string, AShareStore>()
+  // 连续失败计数按品种保存，且**不随 store 生命周期销毁**。面板重挂载会走
+  // subscribe → 立即 poll 这条路；若失败计数跟着 store 一起没了，重挂载抖动就能
+  // 绕过退避，退化回请求风暴（CERE-383 的实际形态）。
+  const failureLedger = new Map<string, number>()
 
   function getStore(symbol: string): AShareStore {
     const key = normalizedSymbol(symbol)
@@ -496,6 +528,7 @@ export function createAshareTradeAdapter(options: AShareTradeAdapterOptions = {}
       const ticks = parseAshareTradePayload(payload)
       if (!store.active || store.generation !== generation) return
       if (ticks.length === 0) {
+        failureLedger.delete(store.symbol)
         updateStore(store, { status: 'STALE', error: undefined })
       } else {
         const freshTicks: TdxTick[] = []
@@ -518,6 +551,7 @@ export function createAshareTradeAdapter(options: AShareTradeAdapterOptions = {}
         const latestEventTime = epochTimes.length > 0
           ? Math.max(...epochTimes)
           : store.state.lastEventTime
+        failureLedger.delete(store.symbol)
         updateStore(store, {
           status: 'LIVE',
           trades: nextTrades,
@@ -529,18 +563,23 @@ export function createAshareTradeAdapter(options: AShareTradeAdapterOptions = {}
     } catch (error) {
       if (!store.active || store.generation !== generation) return
       const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined
+      const failures = (failureLedger.get(store.symbol) ?? 0) + 1
+      failureLedger.set(store.symbol, failures)
+      const message = error instanceof Error ? error.message : 'A-share trade request failed'
+      const retryMs = ashareRetryDelayMs(failures, pollMs, backoffMaxMs, random)
       updateStore(store, {
         status: 'ERROR',
         error: {
           code: asShareErrorCode(code, timedOut),
-          message: error instanceof Error ? error.message : 'A-share trade request failed',
+          message: `${message}（连续失败 ${failures} 次，${Math.round(retryMs / 1000)}s 后重试）`,
         },
       })
     } finally {
       clearTimeout(timeout)
       store.pollInFlight = false
       if (store.active && store.generation === generation) {
-        store.timer = setTimeout(() => void poll(store, generation), pollMs)
+        const delay = ashareRetryDelayMs(failureLedger.get(store.symbol) ?? 0, pollMs, backoffMaxMs, random)
+        store.timer = setTimeout(() => void poll(store, generation), delay)
       }
     }
   }
@@ -553,7 +592,14 @@ export function createAshareTradeAdapter(options: AShareTradeAdapterOptions = {}
       if (!store.active) {
         store.active = true
         const generation = store.generation
-        void poll(store, generation)
+        // 重挂载不得绕过退避：上游还在失败时按退避排期，而不是立刻再打一次。
+        const failures = failureLedger.get(store.symbol) ?? 0
+        if (failures > 0) {
+          const delay = ashareRetryDelayMs(failures, pollMs, backoffMaxMs, random)
+          store.timer = setTimeout(() => void poll(store, generation), delay)
+        } else {
+          void poll(store, generation)
+        }
       }
       listener()
       return () => {

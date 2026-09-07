@@ -183,6 +183,80 @@ describe('A-share adapter status and no-fixture fallback', () => {
     expect(fetcher).not.toHaveBeenCalled()
     unsubscribe()
   })
+
+  // CERE-383 回归：上游持续 502 时，旧实现按固定 pollMs 重试，把 dev server 打满。
+  it('backs off exponentially while the upstream keeps failing and recovers the normal cadence after a success', async () => {
+    vi.useFakeTimers()
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ error: 'tdx unavailable' }, 502))
+    const adapter = createAshareTradeAdapter({
+      fetchImpl: fetcher,
+      pollMs: 1000,
+      backoffMaxMs: 8000,
+      random: () => 0,
+      now: () => 123,
+    })
+    const unsubscribe = adapter.subscribe('600519.SS', () => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+
+    // 第 1 次失败后等 1000ms，第 2 次后 2000ms，第 3 次后 4000ms —— 固定间隔实现会在这里多打好几次。
+    await vi.advanceTimersByTimeAsync(999)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetcher).toHaveBeenCalledTimes(3)
+
+    // 退避封顶：第 4 次失败后不会超过 backoffMaxMs。
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(fetcher).toHaveBeenCalledTimes(4)
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(fetcher).toHaveBeenCalledTimes(5)
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(fetcher).toHaveBeenCalledTimes(6)
+
+    expect(adapter.getSnapshot('600519.SS').status).toBe('ERROR')
+
+    fetcher.mockResolvedValue(jsonResponse({ items: [tdxTick()] }))
+    await vi.advanceTimersByTimeAsync(8000)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(adapter.getSnapshot('600519.SS').status).toBe('LIVE')
+    const afterRecovery = fetcher.mock.calls.length
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetcher).toHaveBeenCalledTimes(afterRecovery + 1)
+    unsubscribe()
+  })
+
+  it('keeps the backoff across remounts so panel churn cannot restart the request storm', async () => {
+    vi.useFakeTimers()
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ error: 'tdx unavailable' }, 502))
+    const adapter = createAshareTradeAdapter({
+      fetchImpl: fetcher,
+      pollMs: 1000,
+      backoffMaxMs: 8000,
+      random: () => 0,
+      now: () => 123,
+    })
+    const first = adapter.subscribe('600519.SS', () => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    first()
+
+    // 卸载再挂载十次：旧实现每次 subscribe 都立刻打一发，这里必须一发都不多。
+    for (let i = 0; i < 10; i++) {
+      const unsub = adapter.subscribe('600519.SS', () => {})
+      unsub()
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1)
+
+    const last = adapter.subscribe('600519.SS', () => {})
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    last()
+  })
 })
 
 describe('Binance public trade adapter lifecycle', () => {
