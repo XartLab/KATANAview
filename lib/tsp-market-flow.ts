@@ -12,6 +12,12 @@
 // 上游源码的返回构造写，容器升级后需真机复验。两处源码与实例不一致的地方两种形状都接受：
 // 龙虎榜机构榜键（源码 org / 实例侧曾见 institution）、盘前风向标名单键（items / raw_items）。
 // /api/index/daily 在本机实例上只认 limit（传 days 报 422），与源码新版的 days 参数不同。
+//
+// 个股维度读（关键价位、财务同步状态、维度成分、维度分时、标的检索、批量名称）里只有
+// ext-data/{id}/dimension-intraday 在本机 0.2.1 实例上未挂路由，字段按上游源码
+// （backend/app/api/ext_data.py 的 _dimension_intraday_compute）的返回构造写，容器升级后需
+// 真机复验；其余五条的形状取自活跃实例的真实响应。关键价位的 levels 是按类别分组的对象，
+// 批量名称的请求体是裸数组、响应是 {symbol: name} 映射——两处都与其余读的集合形状不同。
 
 import { isTspResult, type TspParseResult, type TspResult } from './tsp-envelope'
 import type { MarketUniverse } from './market-data'
@@ -31,6 +37,10 @@ export const TSP_MAINLINE_SOURCE = 'TSP 概念行业主线 · A 股研究数据'
 export const TSP_MARKET_RECAP_SOURCE = 'TSP 复盘 · A 股研究数据'
 export const TSP_MARKET_OVERVIEW_SOURCE = 'TSP 看板聚合 · A 股研究数据'
 export const TSP_INDEX_SOURCE = 'TSP 指数 · A 股研究数据'
+export const TSP_STOCK_LEVELS_SOURCE = 'TSP 关键价位 · A 股研究数据'
+export const TSP_FINANCIAL_STATUS_SOURCE = 'TSP 财务同步状态 · A 股研究数据'
+export const TSP_DIMENSION_SOURCE = 'TSP 维度成分 · A 股研究数据'
+export const TSP_INSTRUMENT_SOURCE = 'TSP 标的检索 · A 股研究数据'
 
 /** 概念成分在 TSP 侧是 ext-data 快照数据集；两个默认值取自活跃实例，可按实例覆盖。 */
 export const TSP_CONCEPT_DATASET_ID = 'ext_gn_ths'
@@ -49,6 +59,7 @@ const CN_SYMBOL_RE = /^\d{6}\.(?:SS|SH|SZ|BJ)$/
 const HK_SYMBOL_RE = /^\d{4,5}\.HK$/
 const US_SYMBOL_RE = /^[A-Z]{1,5}(?:\.[A-Z])?$/
 const TRADING_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const INTRADAY_TIME_RE = /^\d{2}:\d{2}$/
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/
 const MAX_SCALAR_FIELDS = 120
 const MAX_ROTATION_ENTRIES = 1_000
@@ -63,6 +74,13 @@ const MAX_MAINLINE_LEADERS = 50
 const MAX_BOARD_ITEMS = 1_000
 const MAX_AUCTION_ITEMS = 500
 const MAX_OVERVIEW_INDICES = 200
+const MAX_LEVEL_GROUPS = 40
+const MAX_STOCK_LEVELS = 400
+const MAX_FINANCIAL_TABLES = 20
+const MAX_DIMENSION_MEMBERS = 10_000
+const MAX_INTRADAY_POINTS = 500
+const MAX_INSTRUMENT_MATCHES = 50
+const MAX_INSTRUMENT_NAMES = 200
 
 /** 交易品种代码必须含交易场所后缀；美股代码是唯一不要求后缀的标准格式。 */
 export function isStandardInstrumentCode(value: unknown): value is string {
@@ -299,6 +317,43 @@ export type TspMarketOverviewRecord =
   | { block: 'quoteStatus'; quoteStatus: TspScalarRow }
   | { block: 'index'; index: TspScalarRow }
   | { block: 'breadth'; breadth: TspScalarRow }
+
+/** 个股关键价位的方位与强度：11 个类别分组共用同一套取值（实测形状统一）。 */
+export const TSP_LEVEL_SIDES = ['support', 'resistance', 'neutral'] as const
+export type TspLevelSide = (typeof TSP_LEVEL_SIDES)[number]
+export const TSP_LEVEL_STRENGTHS = ['strong', 'medium', 'weak'] as const
+export type TspLevelStrength = (typeof TSP_LEVEL_STRENGTHS)[number]
+
+/**
+ * `/api/stock-analysis/levels` 的 `levels` 是按类别分组的对象（成交密集区、枢轴、前高前低、
+ * 布林、Keltner 短/中/长、ATR 止损、缺口、斐波那契、整数关口共 11 组），不是扁平数组：
+ * 每个价位项一条记录，分组键作为 category 留在记录里，否则面板无法按类别显隐价位线。
+ */
+export type TspStockLevel = {
+  category: string
+  value: number
+  label: string
+  type: string
+  side: TspLevelSide
+  strength: TspLevelStrength
+  /** 只有枢轴位带名次；缺席与非法都是 null。 */
+  rank: number | null
+}
+
+/**
+ * `/api/financials/status` 的每表同步状态。记录只收有数据的表——「五表全 0 行」正是
+ * 「上游可用但一条都没同步」的空结果语义，未同步的表名由读声明的 warn 透传，不静默丢。
+ */
+export type TspFinancialTableStatus = { table: string; rows: number; symbols: number; lastSync: string | null }
+
+/** `/api/ext-data/{id}/dimension-intraday` 的等权分时点；停牌分钟的 null 是有效值，不丢点。 */
+export type TspDimensionIntradayPoint = { time: string; sector: number | null; market: number | null }
+
+/** `/api/kline/instruments/search` 的命中项（代码 / 名称 / 拼音首字母都能命中）。 */
+export type TspInstrumentMatch = { symbol: string; name: string; code: string; assetType: string }
+
+/** `/api/kline/instruments/names` 的响应是 {symbol: name} 映射对象，展平成记录列表。 */
+export type TspInstrumentName = { symbol: string; name: string }
 
 /**
  * 概念成分记录的解析与规范化，两种上游行形状共用同一套语义：
@@ -909,6 +964,188 @@ function parseMarketOverview(payload: unknown): TspParseResult<TspMarketOverview
   return { records, dropped }
 }
 
+function parseStockLevel(category: string, value: unknown): TspStockLevel | null {
+  if (!isRecord(value)) return null
+  const price = finiteNumber(value.value)
+  const label = boundedString(value.label, 80)
+  const type = boundedString(value.type, 40)
+  const side = TSP_LEVEL_SIDES.find((candidate) => candidate === value.side)
+  const strength = TSP_LEVEL_STRENGTHS.find((candidate) => candidate === value.strength)
+  if (price === null || label === null || type === null || side === undefined || strength === undefined) return null
+  return { category, value: price, label, type, side, strength, rank: boundedInteger(value.rank, 0, 99) }
+}
+
+/**
+ * 分组对象 → 扁平记录：组序与组内序都保留（面板按类别渲染显隐开关）。
+ * `dates` / `series` 是与价位并列的整体元信息，不拆成记录——`series` 里的 null 是指标预热期
+ * 的有效值，本 parse 完全不碰它，也就绝不会把预热期当成非法记录计入丢弃数。
+ */
+export function parseTspStockLevels(
+  value: unknown,
+  maxRecords = MAX_STOCK_LEVELS,
+): TspParseResult<TspStockLevel> | null {
+  if (!isRecord(value)) return null
+  const records: TspStockLevel[] = []
+  let dropped = 0
+  let groups = 0
+  for (const [key, group] of Object.entries(value)) {
+    const category = groups >= MAX_LEVEL_GROUPS ? null : boundedString(key, 40)
+    groups += 1
+    if (category === null || !Array.isArray(group)) {
+      dropped += 1
+      continue
+    }
+    for (const item of group) {
+      const level = records.length >= maxRecords ? null : parseStockLevel(category, item)
+      if (level === null) dropped += 1
+      else records.push(level)
+    }
+  }
+  return { records, dropped }
+}
+
+/**
+ * 已展平的价位记录（category 自带）：代理把个股分析流的 meta 重新序列化后就是这个形状，
+ * 浏览器侧再解码一次时要能原样还原。任一条非法即整段作废——meta 字段的约定是「非法即缺省」。
+ */
+export function parseTspStockLevelRecords(value: unknown, maxRecords = MAX_STOCK_LEVELS): TspStockLevel[] | null {
+  if (!Array.isArray(value) || value.length > maxRecords) return null
+  const records: TspStockLevel[] = []
+  for (const item of value) {
+    const category = isRecord(item) ? boundedString(item.category, 40) : null
+    const level = category === null ? null : parseStockLevel(category, item)
+    if (level === null) return null
+    records.push(level)
+  }
+  return records
+}
+
+/** close / summary / 曲线覆盖天数是整体元信息，信封里只有注记这一个承载位，绝不丢弃。 */
+function stockLevelsNote(payload: unknown): string | null {
+  if (!isRecord(payload)) return null
+  const close = finiteNumber(payload.close)
+  const days = Array.isArray(payload.dates) ? payload.dates.length : 0
+  const notes = [
+    close === null ? null : `收盘 ${close}`,
+    days === 0 ? null : `指标曲线 ${days} 日`,
+    // 摘要列 11 个类别各 2 个价位，比其余读的自述长得多，卡太紧就整段丢了。
+    boundedString(payload.summary, 1_000),
+  ].filter((note): note is string => note !== null)
+  return notes.length === 0 ? null : notes.join(' · ')
+}
+
+/**
+ * `/api/financials/status`：`available:false` 是「没权限」，`available:true` + 五表 0 行是
+ * 「有权限但没同步」——两者都是正常应答，都落空结果，靠注记区分，绝不当错误。
+ */
+function parseFinancialStatus(payload: unknown): TspParseResult<TspFinancialTableStatus> | null {
+  if (!isRecord(payload) || typeof payload.available !== 'boolean') return null
+  if (!payload.available) return { records: [], dropped: 0 }
+  if (!isRecord(payload.tables)) return null
+  const lastSync = isRecord(payload.last_sync) ? payload.last_sync : {}
+  const records: TspFinancialTableStatus[] = []
+  let dropped = 0
+  let tables = 0
+  for (const [key, status] of Object.entries(payload.tables)) {
+    const table = tables >= MAX_FINANCIAL_TABLES ? null : boundedString(key, 40)
+    tables += 1
+    const rows = isRecord(status) ? boundedInteger(status.rows, 0, Number.MAX_SAFE_INTEGER) : null
+    const symbols = isRecord(status) ? boundedInteger(status.symbols, 0, Number.MAX_SAFE_INTEGER) : null
+    if (table === null || rows === null || symbols === null) {
+      dropped += 1
+      continue
+    }
+    if (rows === 0) continue
+    records.push({ table, rows, symbols, lastSync: boundedString(lastSync[key], 40) })
+  }
+  return { records, dropped }
+}
+
+function financialStatusNote(payload: unknown): string | null {
+  if (!isRecord(payload)) return null
+  if (payload.available !== true) return '上游未开通财务数据权限'
+  const tables = isRecord(payload.tables) ? Object.entries(payload.tables) : []
+  const pending = tables
+    .filter(([, status]) => !isRecord(status) || boundedInteger(status.rows, 1, Number.MAX_SAFE_INTEGER) === null)
+    .map(([table]) => table)
+  const notes = [
+    pending.length === 0 ? null : `上游尚未同步：${pending.join('、')}`,
+    payload.syncing === true ? '上游正在同步' : null,
+  ].filter((note): note is string => note !== null)
+  return notes.length === 0 ? null : notes.join(' · ')
+}
+
+/** 成分行的字段随扩展配置而变，标量透传；symbol 是穿透的锚点，缺了这行没有用。 */
+function parseDimensionMember(value: unknown): TspScalarRow | null {
+  const row = parseScalarRow(value)
+  return row === null || boundedString(row.symbol, 40) === null ? null : row
+}
+
+function dimensionMembersNote(payload: unknown): string | null {
+  if (!isRecord(payload)) return null
+  const total = boundedInteger(payload.total, 0, Number.MAX_SAFE_INTEGER)
+  const limit = boundedInteger(payload.limit, 1, Number.MAX_SAFE_INTEGER)
+  const notes = [
+    boundedString(payload.date, 40) === null ? null : `快照日期 ${boundedString(payload.date, 40)}`,
+    total === null ? null : `共 ${total} 只`,
+    total !== null && limit !== null && total > limit ? `已按上限 ${limit} 截断` : null,
+  ].filter((note): note is string => note !== null)
+  return notes.length === 0 ? null : notes.join(' · ')
+}
+
+function parseDimensionIntradayPoint(value: unknown): TspDimensionIntradayPoint | null {
+  if (!isRecord(value)) return null
+  if (typeof value.time !== 'string' || !INTRADAY_TIME_RE.test(value.time)) return null
+  // 停牌 / 无成交分钟的 null 是有效值：点位保留，只有非数值才当缺失。
+  return { time: value.time, sector: finiteNumber(value.sector), market: finiteNumber(value.market) }
+}
+
+function parseDimensionIntraday(payload: unknown): TspParseResult<TspDimensionIntradayPoint> | null {
+  if (!isRecord(payload) || !Array.isArray(payload.points)) return null
+  return collectRecords(payload.points, parseDimensionIntradayPoint, MAX_INTRADAY_POINTS)
+}
+
+/**
+ * 上游自述状态：`ok` 给出基准口径与成分覆盖，`empty` / `no_data` 说明为什么没有点位
+ * （无成分、成分当日无分钟、分钟分区缺失）——都是正常应答，落空结果 + 注记。
+ */
+function dimensionIntradayNote(payload: unknown): string | null {
+  if (!isRecord(payload)) return null
+  const status = boundedString(payload.status, 40)
+  const reason = boundedString(payload.reason, 40)
+  const members = boundedInteger(payload.member_count, 0, Number.MAX_SAFE_INTEGER)
+  const withMinute = boundedInteger(payload.members_with_minute, 0, Number.MAX_SAFE_INTEGER)
+  const notes = [
+    status === null || status === 'ok' ? null : `上游未给出分时数据（${[status, reason].filter((part) => part !== null).join(' · ')}）`,
+    boundedString(payload.date, 40) === null ? null : `交易日 ${boundedString(payload.date, 40)}`,
+    boundedString(payload.basis, 40) === null ? null : `基准 ${boundedString(payload.basis, 40)}`,
+    members === null ? null : `成分 ${members} 只${withMinute === null ? '' : `（有分钟数据 ${withMinute} 只）`}`,
+  ].filter((note): note is string => note !== null)
+  return notes.length === 0 ? null : notes.join(' · ')
+}
+
+function parseInstrumentMatch(value: unknown): TspInstrumentMatch | null {
+  if (!isRecord(value)) return null
+  const symbol = fromTspSymbol(value.symbol)
+  const name = boundedString(value.name, 80)
+  if (symbol === null || name === null) return null
+  return { symbol, name, code: boundedString(value.code, 40) ?? '', assetType: boundedString(value.asset_type, 40) ?? '' }
+}
+
+/** 响应是 {symbol: name} 映射：键是代码、值是名称，缺名或非 A 股代码的条目丢弃。 */
+function parseInstrumentNames(payload: unknown): TspParseResult<TspInstrumentName> | null {
+  if (!isRecord(payload) || !isRecord(payload.names)) return null
+  const records: TspInstrumentName[] = []
+  let dropped = 0
+  for (const [key, value] of Object.entries(payload.names)) {
+    const symbol = records.length >= MAX_INSTRUMENT_NAMES ? null : fromTspSymbol(key)
+    const name = boundedString(value, 80)
+    if (symbol === null || name === null) dropped += 1
+    else records.push({ symbol, name })
+  }
+  return { records, dropped }
+}
+
 export type TspReadSpec<T> = {
   /** 上游路径的固定部分；带路径参数的读由服务端在其后追加。 */
   path: string
@@ -1186,6 +1423,66 @@ export const TSP_READS = {
     maxResponseBytes: 4_096 * KIB,
     // 非交易日上游回 rows: [] + source: "none"，那是有效的空结果，不是错误。
     parse: collectionParser(parseScalarRow, 5_000, 'rows'),
+  },
+  // 个股维度只读：关键价位、财务同步状态、维度成分穿透与分时、标的检索与批量名称。
+  stockLevels: {
+    path: '/api/stock-analysis/levels',
+    source: TSP_STOCK_LEVELS_SOURCE,
+    recordLabel: '关键价位',
+    ttlMs: 5 * 60_000,
+    maxRecords: MAX_STOCK_LEVELS,
+    maxResponseBytes: 2_048 * KIB,
+    parse: (payload: unknown) => (isRecord(payload) ? parseTspStockLevels(payload.levels) : null),
+    warn: stockLevelsNote,
+  },
+  financialStatus: {
+    path: '/api/financials/status',
+    source: TSP_FINANCIAL_STATUS_SOURCE,
+    recordLabel: '财务同步状态',
+    ttlMs: 60_000,
+    maxRecords: MAX_FINANCIAL_TABLES,
+    maxResponseBytes: 256 * KIB,
+    parse: parseFinancialStatus,
+    warn: financialStatusNote,
+  },
+  dimensionMembers: {
+    path: '/api/ext-data',
+    source: TSP_DIMENSION_SOURCE,
+    recordLabel: '维度成分',
+    ttlMs: 5 * 60_000,
+    maxRecords: MAX_DIMENSION_MEMBERS,
+    maxResponseBytes: 8_192 * KIB,
+    parse: collectionParser(parseDimensionMember, MAX_DIMENSION_MEMBERS, 'rows'),
+    warn: dimensionMembersNote,
+  },
+  dimensionIntraday: {
+    path: '/api/ext-data',
+    source: TSP_DIMENSION_SOURCE,
+    recordLabel: '维度分时',
+    ttlMs: 60_000,
+    maxRecords: MAX_INTRADAY_POINTS,
+    maxResponseBytes: 2_048 * KIB,
+    parse: parseDimensionIntraday,
+    warn: dimensionIntradayNote,
+  },
+  instrumentSearch: {
+    path: '/api/kline/instruments/search',
+    source: TSP_INSTRUMENT_SOURCE,
+    recordLabel: '标的检索',
+    ttlMs: 5 * 60_000,
+    maxRecords: MAX_INSTRUMENT_MATCHES,
+    maxResponseBytes: 256 * KIB,
+    // 集合键是 results；无匹配上游回 results: []，那是有效的空结果。
+    parse: collectionParser(parseInstrumentMatch, MAX_INSTRUMENT_MATCHES, 'results'),
+  },
+  instrumentNames: {
+    path: '/api/kline/instruments/names',
+    source: TSP_INSTRUMENT_SOURCE,
+    recordLabel: '标的名称',
+    ttlMs: 30 * 60_000,
+    maxRecords: MAX_INSTRUMENT_NAMES,
+    maxResponseBytes: 256 * KIB,
+    parse: parseInstrumentNames,
   },
 }
 

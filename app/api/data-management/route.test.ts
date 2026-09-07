@@ -922,4 +922,134 @@ describe('/api/data-management', () => {
       expect(mutation.status).toBe(200)
     })
   })
+
+  describe('个股维度只读与分析流视图', () => {
+    const stockReadViews: Array<{ view: string; path: string; empty: unknown; extra?: string }> = [
+      {
+        view: 'tsp-stock-levels',
+        path: '/api/stock-analysis/levels',
+        empty: { levels: {}, close: null, summary: '无数据', dates: [], series: {} },
+        extra: '&symbol=600519.SS',
+      },
+      {
+        view: 'tsp-financial-status',
+        path: '/api/financials/status',
+        empty: { available: true, tables: {}, last_sync: {}, syncing: false },
+      },
+      {
+        view: 'tsp-dimension-members',
+        path: '/api/ext-data/ext_gn_ths/dimension-members',
+        empty: { id: 'ext_gn_ths', date: '2026-09-05', total: 0, limit: 1_000, rows: [] },
+        extra: '&field=concept&value=liquor',
+      },
+      {
+        view: 'tsp-dimension-intraday',
+        path: '/api/ext-data/ext_gn_ths/dimension-intraday',
+        empty: { status: 'no_data', reason: 'minute_missing', date: null, points: [] },
+        extra: '&field=concept&value=liquor',
+      },
+      {
+        view: 'tsp-instrument-search',
+        path: '/api/kline/instruments/search',
+        empty: { results: [] },
+        extra: '&keyword=payh',
+      },
+    ]
+
+    for (const { view, path, empty, extra } of stockReadViews) {
+      it(`${view} 视图落到 ${path} 并返回四态信封`, async () => {
+        fetchMock.mockResolvedValue(jsonResponse(empty))
+
+        const response = await GET(new Request(`http://localhost/api/data-management?view=${view}${extra ?? ''}`))
+        const body = await response.json()
+
+        expect(response.status).toBe(200)
+        expect(body).toMatchObject({ status: 'empty', records: [], dropped: 0 })
+        expect(body.error).toBeUndefined()
+        expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe(path)
+      })
+    }
+
+    it('批量查名称走只读 POST，代理收 {symbols} 而上游收裸数组', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ names: { '600519.SH': '贵州茅台' } }))
+
+      const response = await POST(
+        new Request('http://localhost/api/data-management?view=tsp-instrument-names', {
+          method: 'POST',
+          headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbols: ['600519.SS'] }),
+        }),
+      )
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ status: 'ok', records: [{ symbol: '600519.SS', name: '贵州茅台' }] })
+      expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe('/api/kline/instruments/names')
+      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual(['600519.SH'])
+    })
+
+    it('三条分析流视图各自以 NDJSON 逐行转发，并禁用反代缓冲', async () => {
+      const streamViews: Array<{ view: string; path: string; body: unknown }> = [
+        { view: 'tsp-recap-analysis', path: '/api/market-recap/analyze', body: { asOf: '2026-09-07' } },
+        { view: 'tsp-stock-analysis', path: '/api/stock-analysis/analyze', body: { symbol: '600519.SS' } },
+        { view: 'tsp-financial-analysis', path: '/api/financials/analyze', body: { symbol: '600519.SS' } },
+      ]
+
+      for (const { view, path, body } of streamViews) {
+        fetchMock.mockReset()
+        fetchMock.mockResolvedValue(
+          new Response('{"type":"delta","content":"结论"}\n{"type":"done"}\n', {
+            status: 200,
+            headers: { 'Content-Type': 'application/x-ndjson' },
+          }),
+        )
+
+        const response = await POST(
+          new Request(`http://localhost/api/data-management?view=${view}`, {
+            method: 'POST',
+            headers: { Origin: 'http://localhost', 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+        )
+        const text = await response.text()
+
+        expect(response.status).toBe(200)
+        expect(response.headers.get('content-type')).toBe('application/x-ndjson; charset=utf-8')
+        expect(response.headers.get('x-accel-buffering')).toBe('no')
+        expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe(path)
+        expect(text).toContain('"type":"provenance"')
+        expect(text.trimEnd().split('\n')).toHaveLength(3)
+      }
+    })
+
+    it('分析流视图同样挡跨站请求', async () => {
+      const response = await POST(
+        new Request('http://localhost/api/data-management?view=tsp-stock-analysis', {
+          method: 'POST',
+          headers: { Origin: 'http://evil.example', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol: '600519.SS' }),
+        }),
+      )
+
+      expect(response.status).toBe(403)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('越界的个股维度参数在服务端边界被拒且不访问上游', async () => {
+      const badSymbol = await GET(new Request('http://localhost/api/data-management?view=tsp-stock-levels&symbol=00700.HK'))
+      expect(badSymbol.status).toBe(400)
+      expect(await badSymbol.json()).toEqual({ error: 'A 股交易品种代码无效' })
+
+      const missingField = await GET(
+        new Request('http://localhost/api/data-management?view=tsp-dimension-members&value=liquor'),
+      )
+      expect(missingField.status).toBe(400)
+      expect(await missingField.json()).toEqual({ error: '扩展字段名无效' })
+
+      const emptyKeyword = await GET(new Request('http://localhost/api/data-management?view=tsp-instrument-search'))
+      expect(emptyKeyword.status).toBe(400)
+      expect(await emptyKeyword.json()).toEqual({ error: '检索关键词无效' })
+
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+  })
 })

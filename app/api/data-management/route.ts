@@ -239,6 +239,33 @@ const TSP_READ_VIEWS: Record<string, (service: DataManagementService, search: UR
     }),
   'tsp-index-minute': (service, search) =>
     service.getIndexMinuteBars({ symbol: search.get('symbol') ?? '', ...optionalText(search.get('date'), 'date') }),
+  // 个股维度只读：关键价位、财务同步状态、维度成分穿透与分时、标的检索。
+  'tsp-stock-levels': (service, search) =>
+    service.getStockLevels({ symbol: search.get('symbol') ?? '', days: optionalCount(search.get('days')) }),
+  'tsp-financial-status': (service) => service.getFinancialStatus(),
+  'tsp-dimension-members': (service, search) =>
+    service.getDimensionMembers({
+      ...optionalText(search.get('configId'), 'configId'),
+      field: search.get('field') ?? '',
+      value: search.get('value') ?? '',
+      ...optionalText(search.get('date'), 'date'),
+      limit: optionalCount(search.get('limit')),
+    }),
+  'tsp-dimension-intraday': (service, search) =>
+    service.getDimensionIntraday({
+      ...optionalText(search.get('configId'), 'configId'),
+      field: search.get('field') ?? '',
+      value: search.get('value') ?? '',
+      ...optionalText(search.get('date'), 'date'),
+    }),
+  'tsp-instrument-search': (service, search) => {
+    const assetTypes = search.getAll('assetTypes')
+    return service.searchInstruments({
+      keyword: search.get('keyword') ?? '',
+      limit: optionalCount(search.get('limit')),
+      ...(assetTypes.length === 0 ? {} : { assetTypes }),
+    })
+  },
 }
 
 /** 缺省参数必须整体缺席，而不是显式 undefined，否则会盖掉服务端的默认值语义。 */
@@ -264,15 +291,20 @@ const TSP_READ_POST_VIEWS: Record<string, (service: DataManagementService, input
       ...(typeof body.asOf === 'string' ? { asOf: body.asOf } : {}),
     })
   },
+  // 批量查名称：代码列表体积可观且是集合参数，走只读 POST；裸数组的上游形状在服务端组装。
+  'tsp-instrument-names': (service, input) => {
+    const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
+    return service.getInstrumentNames({ symbols: Array.isArray(body.symbols) ? (body.symbols as string[]) : [] })
+  },
 }
 
 /**
- * 流式只读视图：轮动 AI 分析。与其余只读 POST 视图同样走同源校验、Content-Type 与 16 KiB
+ * 流式只读视图：四条 AI 分析流。与其余只读 POST 视图同样走同源校验、Content-Type 与 16 KiB
  * 请求体上限，但响应是 NDJSON 流——逐行转发，绝不缓冲整段结论。
  */
 const TSP_STREAM_POST_VIEWS: Record<
   string,
-  (service: DataManagementService, input: unknown) => Promise<AsyncIterable<TspAnalysisEvent>>
+  (service: DataManagementService, input: unknown) => Promise<AsyncIterable<TspAnalysisEvent<object>>>
 > = {
   'tsp-rotation-analysis': (service, input) => {
     const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
@@ -280,6 +312,27 @@ const TSP_STREAM_POST_VIEWS: Record<
       ...(body.kind === 'concept' || body.kind === 'industry' ? { kind: body.kind } : {}),
       ...(typeof body.days === 'number' ? { days: body.days } : {}),
       ...(typeof body.level === 'number' ? { level: body.level } : {}),
+      ...(typeof body.focus === 'string' ? { focus: body.focus } : {}),
+    })
+  },
+  'tsp-recap-analysis': (service, input) => {
+    const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
+    return service.streamRecapAnalysis({
+      ...(typeof body.asOf === 'string' ? { asOf: body.asOf } : {}),
+      ...(typeof body.focus === 'string' ? { focus: body.focus } : {}),
+    })
+  },
+  'tsp-stock-analysis': (service, input) => {
+    const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
+    return service.streamStockAnalysis({
+      symbol: typeof body.symbol === 'string' ? body.symbol : '',
+      ...(typeof body.focus === 'string' ? { focus: body.focus } : {}),
+    })
+  },
+  'tsp-financial-analysis': (service, input) => {
+    const body = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {}
+    return service.streamFinancialAnalysis({
+      symbol: typeof body.symbol === 'string' ? body.symbol : '',
       ...(typeof body.focus === 'string' ? { focus: body.focus } : {}),
     })
   },

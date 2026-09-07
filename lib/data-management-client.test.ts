@@ -206,4 +206,67 @@ describe('DataManagementHttpClient', () => {
       reads.map(([, query]) => query),
     )
   })
+
+  it('个股维度读各有浏览器入口，落到对应的代理视图并原样交付四态信封', async () => {
+    const envelope = {
+      records: [],
+      fetchedAt: 1_000,
+      source: 'TSP 关键价位 · A 股研究数据',
+      status: 'empty' as const,
+      dropped: 0,
+      warning: '上游尚未同步：metrics',
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const reads: Array<[Promise<unknown>, string]> = [
+      [
+        client.getStockLevels({ symbol: '600519.SS', days: 250 }),
+        '/api/data-management?view=tsp-stock-levels&symbol=600519.SS&days=250',
+      ],
+      [client.getFinancialStatus(), '/api/data-management?view=tsp-financial-status'],
+      [
+        client.getDimensionMembers({ field: '所属概念', value: '白酒', limit: 100 }),
+        `/api/data-management?view=tsp-dimension-members&field=${encodeURIComponent('所属概念')}&value=${encodeURIComponent('白酒')}&limit=100`,
+      ],
+      [
+        client.getDimensionIntraday({ configId: 'ext_gn_ths', field: 'concept', value: 'liquor', date: '2026-09-04' }),
+        '/api/data-management?view=tsp-dimension-intraday&configId=ext_gn_ths&field=concept&value=liquor&date=2026-09-04',
+      ],
+      [
+        client.searchInstruments({ keyword: 'payh', assetTypes: ['stock', 'etf'] }),
+        '/api/data-management?view=tsp-instrument-search&keyword=payh&assetTypes=stock&assetTypes=etf',
+      ],
+    ]
+
+    for (const [read] of reads) {
+      await expect(read).resolves.toEqual(envelope)
+    }
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual(
+      reads.map(([, query]) => query),
+    )
+  })
+
+  it('批量查名称在浏览器边界走只读 POST，代理收 {symbols}', async () => {
+    const envelope = {
+      records: [{ symbol: '600519.SS', name: '贵州茅台' }],
+      fetchedAt: 1_000,
+      source: 'TSP 标的检索 · A 股研究数据',
+      status: 'ok' as const,
+      dropped: 0,
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    await expect(client.getInstrumentNames({ symbols: ['600519.SS'] })).resolves.toEqual(envelope)
+
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(String(input)).toBe('/api/data-management?view=tsp-instrument-names')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ symbols: ['600519.SS'] })
+  })
 })

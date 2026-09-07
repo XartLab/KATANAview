@@ -36,6 +36,14 @@ import type {
   TspIndexQuotesQuery,
   TspIndexDailyQuery,
   TspIndexMinuteQuery,
+  TspStockLevelsQuery,
+  TspDimensionMembersQuery,
+  TspDimensionIntradayQuery,
+  TspInstrumentSearchQuery,
+  TspInstrumentNamesQuery,
+  TspRecapAnalysisQuery,
+  TspStockAnalysisQuery,
+  TspFinancialAnalysisQuery,
 } from './data-management'
 import { isTspEnvelope, makeTspErrorResult, type TspResult } from './tsp-envelope'
 import {
@@ -43,6 +51,11 @@ import {
   type TspAbnormalOverviewRecord,
   type TspAuctionBenchmarkItem,
   type TspDragonTigerBoardRecord,
+  type TspDimensionIntradayPoint,
+  type TspFinancialTableStatus,
+  type TspInstrumentMatch,
+  type TspInstrumentName,
+  type TspStockLevel,
   type TspMainlineRecord,
   type TspMarketOverviewRecord,
   type TspRegimePhaseSegment,
@@ -58,7 +71,19 @@ import {
   type TspScreenerHit,
   type TspScreenerStrategy,
 } from './tsp-market-flow'
-import { decodeTspAnalysisStream, type TspAnalysisEvent } from './tsp-rotation-analysis'
+import {
+  decodeTspAnalysisStream,
+  TSP_FINANCIAL_ANALYSIS,
+  TSP_RECAP_ANALYSIS,
+  TSP_ROTATION_ANALYSIS,
+  TSP_STOCK_ANALYSIS,
+  type TspAnalysisEvent,
+  type TspAnalysisStream,
+  type TspFinancialAnalysisFields,
+  type TspRecapAnalysisFields,
+  type TspRotationAnalysisFields,
+  type TspStockAnalysisFields,
+} from './tsp-rotation-analysis'
 
 export type {
   DataAction,
@@ -100,6 +125,14 @@ export type {
   TspMainlineQuery,
   TspRecapQuery,
   TspMarketOverviewQuery,
+  TspStockLevelsQuery,
+  TspDimensionMembersQuery,
+  TspDimensionIntradayQuery,
+  TspInstrumentSearchQuery,
+  TspInstrumentNamesQuery,
+  TspRecapAnalysisQuery,
+  TspStockAnalysisQuery,
+  TspFinancialAnalysisQuery,
   TspIndexQuotesQuery,
   TspIndexDailyQuery,
   TspIndexMinuteQuery,
@@ -379,15 +412,59 @@ export class DataManagementHttpClient implements DataManagementClient {
   }
 
   /**
-   * 轮动 AI 分析：代理以 NDJSON 流式转发，这里只做行解码，不缓冲整段结论——
-   * 面板 `for await` 逐事件增量渲染。非法行由解码器降级成 invalid 事件继续读，
-   * 代理返回非 2xx 时抛出，面板据此进入显式错误态而不是回落 fixture。
+   * 个股维度只读：与其余读同一个代理入口与四态信封。批量名称的裸数组请求体是上游侧的
+   * 形状，代理边界这里仍走常规的 {symbols} JSON，转换在服务端唯一边界完成。
    */
-  async streamRotationAnalysis(
-    query: TspRotationAnalysisQuery = {},
-    options: { signal?: AbortSignal } = {},
-  ): Promise<AsyncIterable<TspAnalysisEvent>> {
-    const response = await this.fetcher(`${this.basePath}?view=tsp-rotation-analysis`, {
+  getStockLevels({ symbol, days }: TspStockLevelsQuery): Promise<TspResult<TspStockLevel>> {
+    return this.requestTsp(tspQuery({ view: 'tsp-stock-levels', symbol, days }), TSP_READS.stockLevels.source)
+  }
+
+  getFinancialStatus(): Promise<TspResult<TspFinancialTableStatus>> {
+    return this.requestTsp('?view=tsp-financial-status', TSP_READS.financialStatus.source)
+  }
+
+  getDimensionMembers({
+    configId,
+    field,
+    value,
+    date,
+    limit,
+  }: TspDimensionMembersQuery): Promise<TspResult<TspScalarRow>> {
+    const query = tspQuery({ view: 'tsp-dimension-members', configId, field, value, date, limit })
+    return this.requestTsp(query, TSP_READS.dimensionMembers.source)
+  }
+
+  getDimensionIntraday({
+    configId,
+    field,
+    value,
+    date,
+  }: TspDimensionIntradayQuery): Promise<TspResult<TspDimensionIntradayPoint>> {
+    const query = tspQuery({ view: 'tsp-dimension-intraday', configId, field, value, date })
+    return this.requestTsp(query, TSP_READS.dimensionIntraday.source)
+  }
+
+  searchInstruments({ keyword, limit, assetTypes }: TspInstrumentSearchQuery): Promise<TspResult<TspInstrumentMatch>> {
+    const query = tspQuery({ view: 'tsp-instrument-search', keyword, limit, assetTypes })
+    return this.requestTsp(query, TSP_READS.instrumentSearch.source)
+  }
+
+  getInstrumentNames({ symbols }: TspInstrumentNamesQuery): Promise<TspResult<TspInstrumentName>> {
+    return this.requestTsp('?view=tsp-instrument-names', TSP_READS.instrumentNames.source, { symbols })
+  }
+
+  /**
+   * 四条分析流：代理以 NDJSON 流式转发，这里只做行解码，不缓冲整段结论——面板 `for await`
+   * 逐事件增量渲染。非法行由解码器降级成 invalid 事件继续读，代理返回非 2xx 时抛出，
+   * 面板据此进入显式错误态而不是回落 fixture。解码按流声明走，各流只有 meta 字段不同。
+   */
+  private async openAnalysisStream<F extends object>(
+    view: string,
+    stream: TspAnalysisStream<F>,
+    query: unknown,
+    options: { signal?: AbortSignal },
+  ): Promise<AsyncIterable<TspAnalysisEvent<F>>> {
+    const response = await this.fetcher(`${this.basePath}?view=${view}`, {
       method: 'POST',
       cache: 'no-store',
       headers: { Accept: 'application/x-ndjson', 'Content-Type': 'application/json' },
@@ -399,10 +476,38 @@ export class DataManagementHttpClient implements DataManagementClient {
       const message =
         typeof payload === 'object' && payload !== null && 'error' in payload && typeof payload.error === 'string'
           ? payload.error
-          : 'TSP 轮动分析请求失败'
+          : `TSP ${stream.recordLabel}请求失败`
       throw new DataManagementHttpError(response.status, message)
     }
-    return decodeTspAnalysisStream(response.body)
+    return decodeTspAnalysisStream(response.body, stream)
+  }
+
+  streamRotationAnalysis(
+    query: TspRotationAnalysisQuery = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspRotationAnalysisFields>>> {
+    return this.openAnalysisStream('tsp-rotation-analysis', TSP_ROTATION_ANALYSIS, query, options)
+  }
+
+  streamRecapAnalysis(
+    query: TspRecapAnalysisQuery = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspRecapAnalysisFields>>> {
+    return this.openAnalysisStream('tsp-recap-analysis', TSP_RECAP_ANALYSIS, query, options)
+  }
+
+  streamStockAnalysis(
+    query: TspStockAnalysisQuery,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspStockAnalysisFields>>> {
+    return this.openAnalysisStream('tsp-stock-analysis', TSP_STOCK_ANALYSIS, query, options)
+  }
+
+  streamFinancialAnalysis(
+    query: TspFinancialAnalysisQuery,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspFinancialAnalysisFields>>> {
+    return this.openAnalysisStream('tsp-financial-analysis', TSP_FINANCIAL_ANALYSIS, query, options)
   }
 }
 

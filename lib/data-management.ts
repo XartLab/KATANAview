@@ -1,12 +1,22 @@
 import type { TspResult } from './tsp-envelope'
-import type { TspAnalysisEvent } from './tsp-rotation-analysis'
+import type {
+  TspAnalysisEvent,
+  TspFinancialAnalysisFields,
+  TspRecapAnalysisFields,
+  TspRotationAnalysisFields,
+  TspStockAnalysisFields,
+} from './tsp-rotation-analysis'
 import type {
   TspAbnormalOverviewRecord,
   TspAuctionBenchmarkItem,
   TspConceptRecord,
   TspDailyBar,
+  TspDimensionIntradayPoint,
   TspDragonTigerBoardRecord,
   TspFinancialTable,
+  TspFinancialTableStatus,
+  TspInstrumentMatch,
+  TspInstrumentName,
   TspLadderDirection,
   TspLimitUpTier,
   TspMainlineRecord,
@@ -21,6 +31,7 @@ import type {
   TspScreenerHit,
   TspScreenerStrategy,
   TspSectorKind,
+  TspStockLevel,
 } from './tsp-market-flow'
 
 export type JsonRecord = Record<string, unknown>
@@ -287,6 +298,18 @@ export type TspIndexQuotesQuery = { symbols?: string[] }
 export type TspIndexDailyQuery = { symbol: string; limit?: number; startDate?: string; endDate?: string }
 export type TspIndexMinuteQuery = { symbol: string; date?: string }
 
+/** 个股维度只读的请求参数。维度成分与维度分时的扩展数据集缺省是实例侧的概念快照。 */
+export type TspStockLevelsQuery = { symbol: string; days?: number }
+export type TspDimensionMembersQuery = { configId?: string; field: string; value: string; date?: string; limit?: number }
+export type TspDimensionIntradayQuery = { configId?: string; field: string; value: string; date?: string }
+export type TspInstrumentSearchQuery = { keyword: string; limit?: number; assetTypes?: string[] }
+export type TspInstrumentNamesQuery = { symbols: string[] }
+
+/** 三条个股/大盘分析流的请求参数；focus 都是可选的关注点提示。 */
+export type TspRecapAnalysisQuery = { asOf?: string; focus?: string }
+export type TspStockAnalysisQuery = { symbol: string; focus?: string }
+export type TspFinancialAnalysisQuery = { symbol: string; focus?: string }
+
 export interface DataManagementClient {
   getOverview(): Promise<DataOverview>
   getDataStatus(): Promise<DataStatus>
@@ -342,14 +365,39 @@ export interface DataManagementClient {
   getIndexMinuteBars(query: TspIndexMinuteQuery): Promise<TspResult<TspScalarRow>>
 
   /**
-   * 轮动 AI 分析是唯一的流式读：上游是 NDJSON 流，返回事件流而不是四态信封——
-   * 四态由调用方按已接收内容、丢弃数与中断信号结算（见 lib/tsp-rotation-analysis.ts）。
+   * 个股维度只读：关键价位按类别分组展平，财务同步状态的空结果就是「上游没同步」，
+   * 维度成分与分时按扩展数据集穿透，标的检索与批量名称服务于代码/名称互查。
+   */
+  getStockLevels(query: TspStockLevelsQuery): Promise<TspResult<TspStockLevel>>
+  getFinancialStatus(): Promise<TspResult<TspFinancialTableStatus>>
+  getDimensionMembers(query: TspDimensionMembersQuery): Promise<TspResult<TspScalarRow>>
+  getDimensionIntraday(query: TspDimensionIntradayQuery): Promise<TspResult<TspDimensionIntradayPoint>>
+  searchInstruments(query: TspInstrumentSearchQuery): Promise<TspResult<TspInstrumentMatch>>
+  getInstrumentNames(query: TspInstrumentNamesQuery): Promise<TspResult<TspInstrumentName>>
+
+  /**
+   * 四条分析流：上游是 NDJSON 流，返回事件流而不是四态信封——四态由调用方按已接收内容、
+   * 丢弃数与中断信号结算（见 lib/tsp-rotation-analysis.ts）。各流的 meta 字段不同，
+   * 事件类型按流声明的字段参数化，解码、结算与上限共用一份。
    */
   streamRotationAnalysis(
     query?: TspRotationAnalysisQuery,
     options?: { signal?: AbortSignal },
-  ): Promise<AsyncIterable<TspAnalysisEvent>>
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspRotationAnalysisFields>>>
+  streamRecapAnalysis(
+    query?: TspRecapAnalysisQuery,
+    options?: { signal?: AbortSignal },
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspRecapAnalysisFields>>>
+  streamStockAnalysis(
+    query: TspStockAnalysisQuery,
+    options?: { signal?: AbortSignal },
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspStockAnalysisFields>>>
+  streamFinancialAnalysis(
+    query: TspFinancialAnalysisQuery,
+    options?: { signal?: AbortSignal },
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspFinancialAnalysisFields>>>
 }
+
 export type DataOverview = {
   dataStatus: DataStatus | null
   intradayStatus: IntradayStatus | null

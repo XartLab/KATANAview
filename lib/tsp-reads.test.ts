@@ -171,6 +171,50 @@ const overviewPayload = {
   breadth: { total: 5, up: 1, down: 3, flat: 1, up_pct: 20, down_pct: 60, avg_pct: -0.0065 },
 }
 
+// 个股维度读的上游 payload：五条取自活跃实例的真实响应，维度分时按上游源码的返回构造。
+const LEVEL_CATEGORIES = [
+  'sr',
+  'pivot',
+  'extreme',
+  'boll',
+  'keltner_s',
+  'keltner_m',
+  'keltner_l',
+  'atr_stop',
+  'gap',
+  'fib',
+  'round',
+] as const
+const levelGroups = Object.fromEntries(
+  LEVEL_CATEGORIES.map((category, index) => [
+    category,
+    [{ value: 1_300 + index, label: `${category} 位`, type: category, side: 'support', strength: 'strong' }],
+  ]),
+)
+const parsedLevels = LEVEL_CATEGORIES.map((category, index) => ({
+  category,
+  value: 1_300 + index,
+  label: `${category} 位`,
+  type: category,
+  side: 'support',
+  strength: 'strong',
+  rank: null,
+}))
+const levelsPayload = {
+  levels: levelGroups,
+  close: 1_309.79,
+  summary: '当前价 1309.79 · 压力支撑: 上方 1400',
+  symbol: '600519.SH',
+  dates: ['2026-01-12', '2026-01-13'],
+  // 指标预热期在并列序列里是 null——有效值，不是非法记录。
+  series: { boll: { upper: [null, 1_310.2], lower: [null, 1_290.1], mid: [null, 1_300] } },
+}
+const emptyLevels = Object.fromEntries(LEVEL_CATEGORIES.map((category) => [category, []]))
+const memberRow = { symbol: '600519.SH', name: '贵州茅台', 所属概念: '白酒;消费' }
+const CONCEPT_FIELD = '所属概念'
+const CONCEPT_VALUE = '白酒'
+const dimensionSearch = `?field=${encodeURIComponent(CONCEPT_FIELD)}&value=${encodeURIComponent(CONCEPT_VALUE)}`
+
 type ReadCase = {
   id: TspReadId
   label: string
@@ -786,6 +830,148 @@ const readCases: ReadCase[] = [
     malformed: { rows: [{ time: '09:31', close: 3_930.1 }, null, 42] },
     malformedDropped: 2,
   },
+  {
+    id: 'stockLevels',
+    label: '个股关键价位',
+    search: '?symbol=600519.SH&days=120',
+    call: (service) => service.getStockLevels({ symbol: A_SHARE_SYMBOL }),
+    valid: levelsPayload,
+    expected: parsedLevels,
+    validWarning: '收盘 1309.79 · 指标曲线 2 日 · 当前价 1309.79 · 压力支撑: 上方 1400',
+    empty: { levels: emptyLevels, close: null, summary: '无数据', symbol: '600519.SH', dates: [], series: {} },
+    emptyWarning: '无数据',
+    malformed: {
+      levels: { sr: [levelGroups.sr[0], { value: '一千三', label: '坏点', type: 'sr', side: 'support', strength: 'strong' }], pivot: 42 },
+      close: 1_300,
+      summary: '摘要',
+      dates: [],
+    },
+    malformedDropped: 2,
+    malformedNote: '收盘 1300 · 摘要',
+  },
+  {
+    id: 'financialStatus',
+    label: '财务同步状态',
+    search: '',
+    call: (service) => service.getFinancialStatus(),
+    valid: {
+      available: true,
+      tables: { metrics: { rows: 12, symbols: 3 }, income: { rows: 0, symbols: 0 } },
+      last_sync: { metrics: '2026-08-24T19:03:38.293043+00:00' },
+      syncing: false,
+    },
+    expected: [{ table: 'metrics', rows: 12, symbols: 3, lastSync: '2026-08-24T19:03:38.293043+00:00' }],
+    validWarning: '上游尚未同步：income',
+    // 本机实况：available 为真但五表都是 0 行——空结果，不是错误。
+    empty: {
+      available: true,
+      tables: {
+        metrics: { rows: 0, symbols: 0 },
+        income: { rows: 0, symbols: 0 },
+        balance_sheet: { rows: 0, symbols: 0 },
+        cash_flow: { rows: 0, symbols: 0 },
+        shares: { rows: 0, symbols: 0 },
+      },
+      last_sync: {},
+      syncing: false,
+    },
+    emptyWarning: '上游尚未同步：metrics、income、balance_sheet、cash_flow、shares',
+    malformed: {
+      available: true,
+      tables: { metrics: { rows: 12, symbols: 3 }, income: { rows: 'many' }, shares: 42 },
+      syncing: true,
+    },
+    malformedDropped: 2,
+    malformedNote: '上游尚未同步：income、shares · 上游正在同步',
+  },
+  {
+    id: 'dimensionMembers',
+    label: '维度成分穿透',
+    path: '/api/ext-data/ext_gn_ths/dimension-members',
+    search: `${dimensionSearch}&limit=1000`,
+    call: (service) => service.getDimensionMembers({ field: CONCEPT_FIELD, value: CONCEPT_VALUE }),
+    valid: {
+      id: 'ext_gn_ths',
+      label: '同花顺概念',
+      date: '2026-09-05',
+      field: CONCEPT_FIELD,
+      value: CONCEPT_VALUE,
+      total: 2,
+      limit: 1_000,
+      rows: [memberRow],
+    },
+    expected: [memberRow],
+    validWarning: '快照日期 2026-09-05 · 共 2 只',
+    empty: { id: 'ext_gn_ths', date: '2026-09-05', total: 0, limit: 1_000, rows: [] },
+    emptyWarning: '快照日期 2026-09-05 · 共 0 只',
+    malformed: { date: '2026-09-05', total: 3, limit: 1_000, rows: [memberRow, { name: '无代码' }, 42] },
+    malformedDropped: 2,
+    malformedNote: '快照日期 2026-09-05 · 共 3 只',
+  },
+  {
+    id: 'dimensionIntraday',
+    label: '维度成分分时',
+    path: '/api/ext-data/ext_gn_ths/dimension-intraday',
+    search: dimensionSearch,
+    call: (service) => service.getDimensionIntraday({ field: CONCEPT_FIELD, value: CONCEPT_VALUE }),
+    valid: {
+      status: 'ok',
+      date: '2026-09-04',
+      basis: 'prev_close',
+      member_count: 42,
+      members_with_minute: 40,
+      points: [
+        { time: '09:31', sector: 0.0123, market: 0.004 },
+        { time: '09:32', sector: null, market: 0.005 },
+      ],
+    },
+    expected: [
+      { time: '09:31', sector: 0.0123, market: 0.004 },
+      { time: '09:32', sector: null, market: 0.005 },
+    ],
+    validWarning: '交易日 2026-09-04 · 基准 prev_close · 成分 42 只（有分钟数据 40 只）',
+    empty: { status: 'no_data', reason: 'minute_missing', date: null, points: [] },
+    emptyWarning: '上游未给出分时数据（no_data · minute_missing）',
+    malformed: {
+      status: 'ok',
+      date: '2026-09-04',
+      member_count: 2,
+      points: [{ time: '09:31', sector: 0.01, market: 0.004 }, { time: '9:31' }, 42],
+    },
+    malformedDropped: 2,
+    malformedNote: '交易日 2026-09-04 · 成分 2 只',
+  },
+  {
+    id: 'instrumentSearch',
+    label: '标的检索',
+    search: '?q=payh&limit=20&asset_types=stock',
+    call: (service) => service.searchInstruments({ keyword: 'payh' }),
+    valid: { results: [{ symbol: '000001.SZ', name: '平安银行', code: '000001', asset_type: 'stock' }] },
+    expected: [{ symbol: '000001.SZ', name: '平安银行', code: '000001', assetType: 'stock' }],
+    empty: { results: [] },
+    malformed: {
+      results: [
+        { symbol: '000001.SZ', name: '平安银行', code: '000001', asset_type: 'stock' },
+        { symbol: '00700.HK', name: '腾讯控股' },
+        { name: '缺代码' },
+      ],
+    },
+    malformedDropped: 2,
+  },
+  {
+    id: 'instrumentNames',
+    label: '批量查名称',
+    search: '',
+    call: (service) => service.getInstrumentNames({ symbols: [A_SHARE_SYMBOL, '000001.SZ'] }),
+    valid: { names: { '600519.SH': '贵州茅台', '000001.SZ': '平安银行' } },
+    expected: [
+      { symbol: '600519.SS', name: '贵州茅台' },
+      { symbol: '000001.SZ', name: '平安银行' },
+    ],
+    empty: { names: {} },
+    malformed: { names: { '600519.SH': '贵州茅台', '000001.SZ': null, '00700.HK': '腾讯控股' } },
+    malformedDropped: 2,
+  },
 ]
 
 beforeEach(() => resetTspReadCache())
@@ -1207,5 +1393,139 @@ describe('市场级读的参数校验与门控', () => {
     const url = new URL(String(fetcher.mock.calls[0]?.[0]))
     expect(url.search).toBe('?symbol=000001.SH&limit=200&start_date=2026-01-05&end_date=2026-09-04')
     expect(url.searchParams.has('days')).toBe(false)
+  })
+})
+
+describe('个股维度读的形状、门控与参数校验', () => {
+  it('关键价位保留 11 个类别分组，category 取自分组键，枢轴位的名次不丢', async () => {
+    const { service } = serviceWith(async () =>
+      jsonResponse({
+        levels: {
+          sr: [{ value: 1_302.17, label: '成交密集区(POC)', type: 'sr', side: 'support', strength: 'strong' }],
+          pivot: [{ value: 1_297.97, label: '枢轴位 P', type: 'pivot', side: 'neutral', strength: 'strong', rank: 0 }],
+          ...Object.fromEntries(
+            LEVEL_CATEGORIES.slice(2).map((category) => [
+              category,
+              [{ value: 1_400, label: `${category} 位`, type: category, side: 'resistance', strength: 'weak' }],
+            ]),
+          ),
+        },
+        close: 1_309.79,
+        summary: '当前价 1309.79',
+        dates: [],
+        series: {},
+      }),
+    )
+    const result = await service.getStockLevels({ symbol: A_SHARE_SYMBOL })
+
+    expect(result.status).toBe('ok')
+    expect(result.records.map(({ category }) => category)).toEqual([...LEVEL_CATEGORIES])
+    expect(result.records[0]).toEqual({
+      category: 'sr',
+      value: 1_302.17,
+      label: '成交密集区(POC)',
+      type: 'sr',
+      side: 'support',
+      strength: 'strong',
+      rank: null,
+    })
+    expect(result.records[1]).toMatchObject({ category: 'pivot', side: 'neutral', rank: 0 })
+  })
+
+  it('指标曲线里的 null 是预热期，不丢行也不计丢弃数', async () => {
+    const { service } = serviceWith(async () => jsonResponse(levelsPayload))
+    const result = await service.getStockLevels({ symbol: A_SHARE_SYMBOL })
+
+    expect(result.dropped).toBe(0)
+    expect(result.status).toBe('ok')
+    expect(result.records).toHaveLength(LEVEL_CATEGORIES.length)
+  })
+
+  it('财务同步状态：没有财务权限同样是空结果，注记说清原因', async () => {
+    const { service } = serviceWith(async () => jsonResponse({ available: false, tables: {} }))
+    const result = await service.getFinancialStatus()
+
+    expect(result.status).toBe('empty')
+    expect(result.error).toBeUndefined()
+    expect(result.warning).toBe('上游未开通财务数据权限')
+  })
+
+  it('维度成分：字段名不合法时透出上游说明，且错误态不进缓存', async () => {
+    const { fetcher, service } = serviceWith(
+      async () => new Response(JSON.stringify({ detail: "字段 '不存在的列' 不存在" }), { status: 400 }),
+    )
+    const first = await service.getDimensionMembers({ field: '不存在的列', value: CONCEPT_VALUE })
+    const second = await service.getDimensionMembers({ field: '不存在的列', value: CONCEPT_VALUE })
+
+    expect(first).toMatchObject({
+      status: 'error',
+      fetchedAt: null,
+      error: "TSP 接口返回 HTTP 400：字段 '不存在的列' 不存在",
+    })
+    expect(second.status).toBe('error')
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+
+  it('上游说明里带内部路径时不透出，只回状态码', async () => {
+    const { service } = serviceWith(
+      async () => new Response(JSON.stringify({ detail: '/srv/tickflow/data/ext/ext_gn_ths.parquet 打不开' }), { status: 400 }),
+    )
+    const result = await service.getDimensionMembers({ field: CONCEPT_FIELD, value: CONCEPT_VALUE })
+
+    expect(result.error).toBe('TSP 接口返回 HTTP 400')
+    expect(JSON.stringify(result)).not.toContain('/srv/tickflow')
+  })
+
+  it('批量查名称给上游发的是裸数组请求体，不是对象', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ names: {} }))
+    await service.getInstrumentNames({ symbols: [A_SHARE_SYMBOL, '000001.SZ'] })
+
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(new URL(String(input)).pathname).toBe('/api/kline/instruments/names')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual(['600519.SH', '000001.SZ'])
+  })
+
+  it('检索按关键词、数量与资产类型拼参数', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ results: [] }))
+    await service.searchInstruments({ keyword: ' 平安 ', limit: 5, assetTypes: ['stock', 'etf'] })
+
+    expect(new URL(String(fetcher.mock.calls[0]?.[0])).search).toBe(
+      `?q=${encodeURIComponent('平安')}&limit=5&asset_types=stock%2Cetf`,
+    )
+  })
+
+  it('拒绝越界或非法参数且不访问上游', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ rows: [] }))
+
+    await expect(service.getStockLevels({ symbol: A_SHARE_SYMBOL, days: 29 })).rejects.toThrow('价位样本天数范围无效')
+    await expect(service.getStockLevels({ symbol: A_SHARE_SYMBOL, days: 501 })).rejects.toThrow('价位样本天数范围无效')
+    await expect(service.getDimensionMembers({ field: '', value: CONCEPT_VALUE })).rejects.toThrow('扩展字段名无效')
+    await expect(service.getDimensionMembers({ field: CONCEPT_FIELD, value: '白酒\n注入' })).rejects.toThrow('扩展字段值无效')
+    await expect(
+      service.getDimensionMembers({ configId: '../etc', field: CONCEPT_FIELD, value: CONCEPT_VALUE }),
+    ).rejects.toThrow('扩展数据集标识无效')
+    await expect(service.getDimensionMembers({ field: CONCEPT_FIELD, value: CONCEPT_VALUE, limit: 10_001 })).rejects.toThrow(
+      '成分数量范围无效',
+    )
+    await expect(service.getDimensionIntraday({ field: CONCEPT_FIELD, value: CONCEPT_VALUE, date: '2026-9-4' })).rejects.toThrow(
+      '快照日期无效',
+    )
+    await expect(service.searchInstruments({ keyword: '   ' })).rejects.toThrow('检索关键词无效')
+    await expect(service.searchInstruments({ keyword: 'x'.repeat(51) })).rejects.toThrow('检索关键词无效')
+    await expect(service.searchInstruments({ keyword: 'payh', limit: 51 })).rejects.toThrow('检索结果数量范围无效')
+    await expect(service.searchInstruments({ keyword: 'payh', assetTypes: [] })).rejects.toThrow('标的类型列表无效')
+    await expect(service.getInstrumentNames({ symbols: [] })).rejects.toThrow('标的代码列表无效')
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('个股维度读同样走 A 股门控，非 A 股代码不访问上游', async () => {
+    const { fetcher, service } = serviceWith(async () => jsonResponse({ levels: {} }))
+
+    for (const symbol of ['00700.HK', 'AAPL', '600519', '']) {
+      await expect(service.getStockLevels({ symbol })).rejects.toThrow('A 股交易品种代码无效')
+      await expect(service.getInstrumentNames({ symbols: [symbol] })).rejects.toThrow('A 股交易品种代码无效')
+    }
+    expect(fetcher).not.toHaveBeenCalled()
   })
 })

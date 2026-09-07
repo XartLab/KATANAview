@@ -44,6 +44,14 @@ import {
   type TspIndexDailyQuery,
   type TspIndexMinuteQuery,
   type TspRotationAnalysisQuery,
+  type TspStockLevelsQuery,
+  type TspDimensionMembersQuery,
+  type TspDimensionIntradayQuery,
+  type TspInstrumentSearchQuery,
+  type TspInstrumentNamesQuery,
+  type TspRecapAnalysisQuery,
+  type TspStockAnalysisQuery,
+  type TspFinancialAnalysisQuery,
 } from './data-management'
 import { makeTspErrorResult, makeTspResult, type TspResult } from './tsp-envelope'
 import {
@@ -58,31 +66,49 @@ import {
   TSP_SECTOR_KINDS,
   type TspAbnormalOverviewRecord,
   type TspAuctionBenchmarkItem,
-  type TspDragonTigerBoardRecord,
-  type TspMainlineRecord,
-  type TspMarketOverviewRecord,
-  type TspRegimePhaseSegment,
   type TspConceptRecord,
   type TspDailyBar,
+  type TspDimensionIntradayPoint,
+  type TspDragonTigerBoardRecord,
+  type TspFinancialTableStatus,
+  type TspInstrumentMatch,
+  type TspInstrumentName,
   type TspLimitUpTier,
+  type TspMainlineRecord,
+  type TspMarketOverviewRecord,
   type TspMarketSnapshotRow,
   type TspMonitorOption,
   type TspMonitorRule,
   type TspReadSpec,
+  type TspRegimePhaseSegment,
   type TspRotationColumn,
   type TspScalarRow,
   type TspScreenerCacheEntry,
   type TspScreenerHit,
   type TspScreenerStrategy,
+  type TspStockLevel,
 } from './tsp-market-flow'
 import { TSP_ALERT_STREAM_PATH } from './tsp-monitor-alerts'
 import {
   decodeTspAnalysisStream,
+  TSP_FINANCIAL_ANALYSIS,
+  TSP_RECAP_ANALYSIS,
   TSP_ROTATION_ANALYSIS,
+  TSP_STOCK_ANALYSIS,
   withTspAnalysisProvenance,
   type TspAnalysisEvent,
+  type TspAnalysisProvenance,
+  type TspAnalysisStream,
+  type TspFinancialAnalysisFields,
+  type TspRecapAnalysisFields,
+  type TspRotationAnalysisFields,
+  type TspStockAnalysisFields,
 } from './tsp-rotation-analysis'
 
+const MAX_DIMENSION_PARAM_LENGTH = 100
+const MAX_SEARCH_KEYWORD_LENGTH = 50
+const MAX_NAME_LOOKUP_SYMBOLS = 200
+const CONTROL_CHAR_RE = /[\u0000-\u001f]/
 const DEFAULT_UPSTREAM_URL = 'http://127.0.0.1:3018'
 const UPSTREAM_TIMEOUT_MS = 8_000
 const MAX_RESPONSE_BYTES = 256 * 1024
@@ -288,10 +314,43 @@ export class DataManagementServiceError extends Error {
     readonly path?: string,
     readonly upstreamStatus?: number,
     readonly reason?: DataManagementFailureReason,
+    /**
+     * 上游对参数错误的说明（仅 400 / 422，且已过脱敏白名单）。上游其余状态一律不带正文，
+     * 避免把内部细节回传给浏览器；参数错误必须能说清是哪个参数不对，否则调用方只能瞎猜。
+     */
+    readonly upstreamDetail?: string,
   ) {
     super(message)
   }
 }
+
+const PARAMETER_ERROR_STATUSES: Record<number, true> = { 400: true, 422: true }
+const MAX_UPSTREAM_DETAIL_LENGTH = 200
+const UNSAFE_DETAIL_RE = /[\u0000-\u001f\\/]|https?:/i
+
+/**
+ * 上游 400 / 422 的 `detail`：只接受一行短文本，且不含路径分隔符与 URL——上游的参数说明
+ * （如「字段 'X' 不存在」）对调用方有用，内部路径与地址一律不透出。
+ */
+function upstreamParameterDetail(body: string): string | undefined {
+  let payload: unknown
+  try {
+    payload = JSON.parse(body)
+  } catch {
+    return undefined
+  }
+  if (!isObject(payload) || typeof payload.detail !== 'string') return undefined
+  const detail = payload.detail.trim()
+  return detail.length > 0 && detail.length <= MAX_UPSTREAM_DETAIL_LENGTH && !UNSAFE_DETAIL_RE.test(detail)
+    ? detail
+    : undefined
+}
+
+/**
+ * 上游请求体：多数端点收 JSON 对象，`/api/kline/instruments/names` 收裸数组
+ * （传对象上游报 422），因此请求通道两种形状都要能发。
+ */
+type TspUpstreamBody = JsonRecord | string[]
 
 type TspCacheEntry = { result: TspResult<never>; expiresAt: number }
 
@@ -606,7 +665,7 @@ export class DataManagementService implements DataManagementClient {
   }
   private async request(
     path: string,
-    init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: JsonRecord; maxResponseBytes?: number } = {},
+    init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: TspUpstreamBody; maxResponseBytes?: number } = {},
   ): Promise<unknown> {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (init.body !== undefined) headers['Content-Type'] = 'application/json'
@@ -634,7 +693,13 @@ export class DataManagementService implements DataManagementClient {
       )
     }
     if (!response.ok) {
-      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path, response.status, 'status')
+      // 参数错误（400 / 422）带上游说明；其余状态只回状态码，正文一概不读、不透出。
+      // 说明读不动（超限、连接断）也不改错误分类：状态码本身已经足够说明问题。
+      const detail =
+        PARAMETER_ERROR_STATUSES[response.status] === true
+          ? await readBoundedText(response, MAX_UPSTREAM_DETAIL_LENGTH * 4).then(upstreamParameterDetail, () => undefined)
+          : undefined
+      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', path, response.status, 'status', detail)
     }
     if (response.status === 204) return null
 
@@ -846,7 +911,7 @@ export class DataManagementService implements DataManagementClient {
    * 所有 TSP 读的唯一通道：复用上游地址解析、远端 HTTPS + bearer 策略、超时、体积上限与
    * 错误分类，附加每类读的有限缓存。上游异常返回错误信封而不抛出，四态由调用方渲染。
    */
-  private async readTsp<T>(spec: TspReadSpec<T>, query = '', body?: JsonRecord): Promise<TspResult<T>> {
+  private async readTsp<T>(spec: TspReadSpec<T>, query = '', body?: TspUpstreamBody): Promise<TspResult<T>> {
     const path = `${spec.path}${query}`
     const cacheKey = `${this.baseUrl.origin}${path}${body === undefined ? '' : ` ${JSON.stringify(body)}`}`
     const now = this.now()
@@ -865,7 +930,9 @@ export class DataManagementService implements DataManagementClient {
         return makeTspErrorResult(spec.source, 'TSP 接口请求超时')
       }
       if (error instanceof DataManagementServiceError && error.upstreamStatus !== undefined) {
-        return makeTspErrorResult(spec.source, `TSP 接口返回 HTTP ${error.upstreamStatus}`)
+        // 参数错误的上游说明（如「字段 'X' 不存在」）透出，调用方才知道该改哪个参数。
+        const detail = error.upstreamDetail === undefined ? '' : `：${error.upstreamDetail}`
+        return makeTspErrorResult(spec.source, `TSP 接口返回 HTTP ${error.upstreamStatus}${detail}`)
       }
       return makeTspErrorResult(spec.source, 'TSP 接口请求失败')
     }
@@ -1059,28 +1126,17 @@ export class DataManagementService implements DataManagementClient {
   }
 
   /**
-   * 轮动 AI 分析：唯一的流式读。走同一套上游地址解析、远端 HTTPS + bearer 策略与错误分类，
+   * 四条分析流的唯一上游通道：走同一套上游地址解析、远端 HTTPS + bearer 策略与错误分类，
    * 但不缓冲、不进读缓存（每次分析都是新生成的结论），超时用放宽后的流式超时。
-   * 事件在服务端解码校验后再交给路由重新序列化，浏览器不接触未校验的上游字节；
+   * 事件在服务端按该流的声明解码校验后再交给路由重新序列化，浏览器不接触未校验的上游字节；
    * provenance 由这里断言——来源与获取时间只能由服务端给出。
    */
-  async streamRotationAnalysis(
-    { kind, days, level, focus }: TspRotationAnalysisQuery = {},
-    options: { signal?: AbortSignal } = {},
-  ): Promise<AsyncIterable<TspAnalysisEvent>> {
-    const dimension = this.oneOf(kind, TSP_SECTOR_KINDS, 'concept', '轮动维度')
-    const lookback = this.boundedRange(days, 12, 7, 30, '轮动回看天数')
-    const tier = level === undefined ? null : this.boundedRange(level, 1, 1, 3, '行业层级')
-    const topic = focus === undefined ? undefined : boundedText(focus, 200)
-    if (focus !== undefined && topic === undefined) throw new DataManagementServiceError('action', 400, '分析关注点无效')
-    const industry = dimension === 'industry' && tier !== null ? { level: tier } : {}
-    const body: JsonRecord = {
-      days: lookback,
-      kind: dimension,
-      ...industry,
-      ...(topic === undefined ? {} : { focus: topic }),
-    }
-
+  private async openAnalysisStream<F extends object>(
+    stream: TspAnalysisStream<F>,
+    body: JsonRecord,
+    request: Partial<F>,
+    options: { signal?: AbortSignal },
+  ): Promise<AsyncIterable<TspAnalysisEvent<F>>> {
     const headers: Record<string, string> = {
       Accept: 'application/x-ndjson',
       'Content-Type': 'application/json',
@@ -1088,7 +1144,7 @@ export class DataManagementService implements DataManagementClient {
     if (this.authorization !== undefined) headers.Authorization = this.authorization
     let response: Response
     try {
-      response = await this.fetcher(new URL(TSP_ROTATION_ANALYSIS.path, this.baseUrl), {
+      response = await this.fetcher(new URL(stream.path, this.baseUrl), {
         method: 'POST',
         body: JSON.stringify(body),
         headers,
@@ -1102,41 +1158,91 @@ export class DataManagementService implements DataManagementClient {
         'upstream',
         502,
         '数据服务请求失败',
-        TSP_ROTATION_ANALYSIS.path,
+        stream.path,
         undefined,
         timedOut ? 'timeout' : 'transport',
       )
     }
     if (!response.ok) {
-      throw new DataManagementServiceError(
-        'upstream',
-        502,
-        '数据服务请求失败',
-        TSP_ROTATION_ANALYSIS.path,
-        response.status,
-        'status',
-      )
+      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', stream.path, response.status, 'status')
     }
     if (response.body === null) {
-      throw new DataManagementServiceError(
-        'upstream',
-        502,
-        '数据服务请求失败',
-        TSP_ROTATION_ANALYSIS.path,
-        undefined,
-        'protocol',
-      )
+      throw new DataManagementServiceError('upstream', 502, '数据服务请求失败', stream.path, undefined, 'protocol')
     }
-    return withTspAnalysisProvenance(
-      {
-        type: 'provenance',
-        source: TSP_ROTATION_ANALYSIS.source,
-        fetchedAt: this.now(),
-        dimension,
-        days: lookback,
-        level: dimension === 'industry' ? tier : null,
-      },
-      decodeTspAnalysisStream(response.body),
+    const provenance = {
+      type: 'provenance',
+      source: stream.source,
+      fetchedAt: this.now(),
+      ...request,
+    } as TspAnalysisProvenance<F>
+    return withTspAnalysisProvenance(provenance, decodeTspAnalysisStream(response.body, stream))
+  }
+
+  /** 分析关注点：可选的自由文本提示，越界即拒绝，不静默截断。 */
+  private analysisFocus(focus: string | undefined): JsonRecord {
+    if (focus === undefined) return {}
+    const topic = boundedText(focus, 200)
+    if (topic === undefined) throw new DataManagementServiceError('action', 400, '分析关注点无效')
+    return { focus: topic }
+  }
+
+  async streamRotationAnalysis(
+    { kind, days, level, focus }: TspRotationAnalysisQuery = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspRotationAnalysisFields>>> {
+    const dimension = this.oneOf(kind, TSP_SECTOR_KINDS, 'concept', '轮动维度')
+    const lookback = this.boundedRange(days, 12, 7, 30, '轮动回看天数')
+    const tier = level === undefined ? null : this.boundedRange(level, 1, 1, 3, '行业层级')
+    const industry = dimension === 'industry' && tier !== null ? { level: tier } : {}
+    return this.openAnalysisStream(
+      TSP_ROTATION_ANALYSIS,
+      { days: lookback, kind: dimension, ...industry, ...this.analysisFocus(focus) },
+      { dimension, days: lookback, level: dimension === 'industry' ? tier : null },
+      options,
+    )
+  }
+
+  /** 大盘复盘：缺省截止日期由上游取最近一个交易日，参数整体缺席而不是传 null。 */
+  async streamRecapAnalysis(
+    { asOf, focus }: TspRecapAnalysisQuery = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspRecapAnalysisFields>>> {
+    const date = this.tradingDate(asOf, '截止日期')
+    return this.openAnalysisStream(
+      TSP_RECAP_ANALYSIS,
+      { ...(date === undefined ? {} : { as_of: date }), ...this.analysisFocus(focus) },
+      { asOf: date ?? null },
+      options,
+    )
+  }
+
+  async streamStockAnalysis(
+    { symbol, focus }: TspStockAnalysisQuery,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspStockAnalysisFields>>> {
+    const code = this.tspSymbol(symbol)
+    return this.openAnalysisStream(
+      TSP_STOCK_ANALYSIS,
+      { symbol: code, ...this.analysisFocus(focus) },
+      { symbol: code },
+      options,
+    )
+  }
+
+  /**
+   * 财务解读：标的没有任何财务数据时上游直接 yield 一条 error 事件（没有 meta）后收尾，
+   * 结算据此落错误态并带上游原文——本机五表 0 行，这正是当前的默认路径。
+   */
+  async streamFinancialAnalysis(
+    { symbol, focus }: TspFinancialAnalysisQuery,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<AsyncIterable<TspAnalysisEvent<TspFinancialAnalysisFields>>> {
+    const code = this.tspSymbol(symbol)
+    return this.openAnalysisStream(
+      TSP_FINANCIAL_ANALYSIS,
+      { symbol: code, ...this.analysisFocus(focus) },
+      { symbol: code },
+      options,
     )
   }
 
@@ -1246,6 +1352,89 @@ export class DataManagementService implements DataManagementClient {
     const code = this.tspSymbol(symbol)
     const day = this.tradingDate(date, '交易日期')
     return this.readTsp(TSP_READS.indexMinute, `?symbol=${encodeURIComponent(code)}${day === undefined ? '' : `&date=${day}`}`)
+  }
+
+  /** 扩展字段名、标签值与检索关键词是上游侧的自由文本（含中文）：只挡控制字符与超长。 */
+  private freeText(value: string, maxLength: number, field: string): string {
+    const text = typeof value === 'string' ? value.trim() : ''
+    if (text.length === 0 || text.length > maxLength || CONTROL_CHAR_RE.test(text)) {
+      throw new DataManagementServiceError('action', 400, `${field}无效`)
+    }
+    return text
+  }
+
+  /**
+   * 个股维度只读。关键价位按类别分组展平；财务同步状态没有交易品种参数，
+   * 五表全 0 行是「上游可用但没同步」的空结果，由注记说清，绝不当故障。
+   */
+  async getStockLevels({ symbol, days }: TspStockLevelsQuery): Promise<TspResult<TspStockLevel>> {
+    const code = this.tspSymbol(symbol)
+    const span = this.boundedRange(days, 120, 30, 500, '价位样本天数')
+    return this.readTsp(TSP_READS.stockLevels, `?symbol=${encodeURIComponent(code)}&days=${span}`)
+  }
+
+  async getFinancialStatus(): Promise<TspResult<TspFinancialTableStatus>> {
+    return this.readTsp(TSP_READS.financialStatus)
+  }
+
+  /**
+   * 概念/行业成分穿透：field 是扩展配置里声明的字段名、value 是完整标签值，两者都必填。
+   * 字段名不在配置里时上游回 400，错误信封会带上上游的说明（如「字段 'X' 不存在」）。
+   */
+  async getDimensionMembers({
+    configId,
+    field,
+    value,
+    date,
+    limit,
+  }: TspDimensionMembersQuery): Promise<TspResult<TspScalarRow>> {
+    const dataset = safeId(configId ?? TSP_CONCEPT_DATASET_ID, '扩展数据集标识')
+    const column = this.freeText(field, MAX_DIMENSION_PARAM_LENGTH, '扩展字段名')
+    const label = this.freeText(value, MAX_DIMENSION_PARAM_LENGTH, '扩展字段值')
+    const day = this.tradingDate(date, '快照日期')
+    const size = this.boundedRange(limit, 1_000, 1, 10_000, '成分数量')
+    return this.readTsp(
+      TSP_READS.dimensionMembers,
+      `/${encodeURIComponent(dataset)}/dimension-members?field=${encodeURIComponent(column)}&value=${encodeURIComponent(label)}&limit=${size}${day === undefined ? '' : `&date=${day}`}`,
+    )
+  }
+
+  async getDimensionIntraday({
+    configId,
+    field,
+    value,
+    date,
+  }: TspDimensionIntradayQuery): Promise<TspResult<TspDimensionIntradayPoint>> {
+    const dataset = safeId(configId ?? TSP_CONCEPT_DATASET_ID, '扩展数据集标识')
+    const column = this.freeText(field, MAX_DIMENSION_PARAM_LENGTH, '扩展字段名')
+    const label = this.freeText(value, MAX_DIMENSION_PARAM_LENGTH, '扩展字段值')
+    const day = this.tradingDate(date, '快照日期')
+    return this.readTsp(
+      TSP_READS.dimensionIntraday,
+      `/${encodeURIComponent(dataset)}/dimension-intraday?field=${encodeURIComponent(column)}&value=${encodeURIComponent(label)}${day === undefined ? '' : `&date=${day}`}`,
+    )
+  }
+
+  /** 拼音首字母、代码、名称都能命中；空关键词在上游只会换来空集合，这里直接判参数无效。 */
+  async searchInstruments({ keyword, limit, assetTypes }: TspInstrumentSearchQuery): Promise<TspResult<TspInstrumentMatch>> {
+    const text = this.freeText(keyword, MAX_SEARCH_KEYWORD_LENGTH, '检索关键词')
+    const size = this.boundedRange(limit, 20, 1, 50, '检索结果数量')
+    if (assetTypes !== undefined && (!Array.isArray(assetTypes) || assetTypes.length === 0 || assetTypes.length > 5)) {
+      throw new DataManagementServiceError('action', 400, '标的类型列表无效')
+    }
+    const types = (assetTypes ?? ['stock']).map((assetType) => safeId(assetType, '标的类型')).join(',')
+    return this.readTsp(
+      TSP_READS.instrumentSearch,
+      `?q=${encodeURIComponent(text)}&limit=${size}&asset_types=${encodeURIComponent(types)}`,
+    )
+  }
+
+  /** 批量查名称：上游收的是裸数组，传 {symbols: [...]} 会被 422 拒绝。 */
+  async getInstrumentNames({ symbols }: TspInstrumentNamesQuery): Promise<TspResult<TspInstrumentName>> {
+    if (!Array.isArray(symbols) || symbols.length === 0 || symbols.length > MAX_NAME_LOOKUP_SYMBOLS) {
+      throw new DataManagementServiceError('action', 400, '标的代码列表无效')
+    }
+    return this.readTsp(TSP_READS.instrumentNames, '', symbols.map((symbol) => this.tspSymbol(symbol)))
   }
 }
 
