@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DataManagementHttpClient, DataManagementHttpError } from './data-management-client'
+import type { DataAction } from './data-management'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -338,5 +339,79 @@ describe('DataManagementHttpClient', () => {
     })
 
     await expect(client.execute({ type: 'deleteMonitorRule', id: 'bad' })).rejects.toThrow('数据服务请求失败：规则 id 非法')
+  })
+
+  // P1：写侧 13 类方法都走 client.execute(DataAction) → POST /api/data-management 的统一入口。
+  // 表驱动覆盖 R2-E / R2-F：监控规则 CRUD、封单模拟/触发、自选分组 CRUD、报告库 CRUD、OCR 导入。
+  // 每一类断言：路径唯一、Content-Type 是 JSON、方法 POST、请求体就是 action 原样。
+  it.each<[string, DataAction]>([
+    ['告警历史清空', { type: 'clearAlerts', confirmation: 'CLEAR LOCAL MARKET DATA' }],
+    ['删除单条告警', { type: 'deleteAlert', ts: 1_757_598_585_775 }],
+    [
+      '保存监控规则',
+      {
+        type: 'saveMonitorRule',
+        rule: {
+          id: 'ladder_600000',
+          name: '封单监控',
+          type: 'ladder',
+          symbols: ['600000.SS'],
+          metric: 'sealed_vol',
+          threshold: 5_000,
+          direction: 'up',
+          cooldown_seconds: 600,
+          enabled: true,
+        },
+      },
+    ],
+    ['删除监控规则', { type: 'deleteMonitorRule', id: 'ladder_600000' }],
+    ['封单规则模拟', { type: 'testLadderRules' }],
+    ['封单真实触发', { type: 'triggerLadderAlerts', confirmation: 'TRIGGER LADDER ALERTS' }],
+    [
+      '保存复盘报告',
+      {
+        type: 'saveRecapReport',
+        report: { as_of: '2026-09-05', content: '# 复盘', summary: '情绪冰点', emotion_score: 17, emotion_label: '冰点' },
+      },
+    ],
+    ['删除复盘报告', { type: 'deleteRecapReport', id: 'mkr_1787598585775' }],
+    [
+      '保存个股报告',
+      {
+        type: 'saveStockReport',
+        report: { symbol: '600519.SS', name: '贵州茅台', content: '# 个股', close: 1_309.79 },
+      },
+    ],
+    ['删除个股报告', { type: 'deleteStockReport', id: 'sar_1' }],
+    [
+      '保存财务报告',
+      {
+        type: 'saveFinancialReport',
+        report: { symbol: '600519.SS', content: '# 财务', periods: 8 },
+      },
+    ],
+    ['删除财务报告', { type: 'deleteFinancialReport', id: 'afr_1' }],
+    ['新建自选分组', { type: 'createWatchlistGroup', name: '打板池', color: 'blue' }],
+    ['重命名自选分组', { type: 'renameWatchlistGroup', id: 'g1', name: '新名字', color: null }],
+    ['重排自选分组', { type: 'reorderWatchlistGroups', orderedIds: ['g2', 'g1'] }],
+    ['删除自选分组', { type: 'deleteWatchlistGroup', id: 'g1' }],
+    ['清空自选分组', { type: 'clearWatchlistGroup', id: 'g1' }],
+    ['加入分组成员', { type: 'addWatchlistGroupMember', id: 'g1', symbol: '300405.SZ' }],
+    ['移出分组成员', { type: 'removeWatchlistGroupMember', id: 'g1', symbol: '300405.SZ' }],
+  ])('execute(%s) 落到 POST /api/data-management 并原样转发 action', async (_label, action) => {
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>().mockResolvedValue(
+      jsonResponse({ ok: true, job_id: 'job_1' }),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    await expect(client.execute(action)).resolves.toEqual({ ok: true, job_id: 'job_1' })
+
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    const [input, init] = fetcher.mock.calls[0]!
+    // 唯一入口：所有写都打到这一个路径，不直连上游。
+    expect(String(input)).toBe('/api/data-management')
+    expect(init?.method).toBe('POST')
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+    expect(JSON.parse(String(init?.body))).toEqual(action)
   })
 })

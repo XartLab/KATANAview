@@ -287,4 +287,108 @@ describe('DataManagementService', () => {
     expect(`${new URL(String(input)).pathname}${new URL(String(input)).search}`).toBe(expectedPath)
     expect(init?.method).toBe(expectedMethod)
   })
+
+  // P2：R2-E / R2-F 的 22 个新写路径在服务端层的路由固定性。沿用既有 it.each 表驱动，
+  // 不逐方法写 it。TRIGGER_LADDER_CONFIRMATION / CLEAR_CONFIRMATION 用上游契约常量。
+  it.each<[DataAction, string, string]>([
+    [
+      { type: 'clearAlerts', confirmation: 'CLEAR LOCAL MARKET DATA' },
+      '/api/alerts',
+      'DELETE',
+    ],
+    [{ type: "deleteAlert", ts: 1_787_598_585_775 }, '/api/alerts/1787598585775', 'DELETE'],
+    [
+      {
+        type: 'saveMonitorRule',
+        rule: {
+          id: 'ladder_600000',
+          name: '封单监控',
+          type: 'ladder',
+          symbols: ['600000.SS'],
+          metric: 'sealed_vol',
+          threshold: 5_000,
+          direction: 'up',
+          cooldown_seconds: 600,
+          enabled: true,
+        },
+      },
+      '/api/monitor-rules',
+      'POST',
+    ],
+    [{ type: 'deleteMonitorRule', id: 'ladder_600000' }, '/api/monitor-rules/ladder_600000', 'DELETE'],
+    [{ type: 'testLadderRules' }, '/api/monitor-rules/test-ladder', 'POST'],
+    [
+      { type: 'triggerLadderAlerts', confirmation: 'TRIGGER LADDER ALERTS' },
+      '/api/monitor-rules/trigger-ladder',
+      'POST',
+    ],
+    [
+      {
+        type: 'saveRecapReport',
+        report: { as_of: '2026-09-05', content: '# 复盘', summary: '情绪冰点', emotion_score: 17, emotion_label: '冰点' },
+      },
+      '/api/market-recap/reports',
+      'POST',
+    ],
+    [{ type: 'deleteRecapReport', id: 'mkr_1787598585775' }, '/api/market-recap/reports/mkr_1787598585775', 'DELETE'],
+    [
+      {
+        type: 'saveStockReport',
+        report: { symbol: '600519.SS', name: '贵州茅台', content: '# 个股', close: 1_309.79 },
+      },
+      '/api/stock-analysis/reports',
+      'POST',
+    ],
+    [{ type: 'deleteStockReport', id: 'sar_1' }, '/api/stock-analysis/reports/sar_1', 'DELETE'],
+    [
+      {
+        type: 'saveFinancialReport',
+        report: { symbol: '600519.SS', content: '# 财务', periods: 8 },
+      },
+      '/api/financials/reports',
+      'POST',
+    ],
+    [{ type: 'deleteFinancialReport', id: 'afr_1' }, '/api/financials/reports/afr_1', 'DELETE'],
+    [{ type: 'addWatchlistSymbol', symbol: '300405.SZ', note: '打板池', groupId: null }, '/api/watchlist', 'POST'],
+    [
+      { type: 'addWatchlistSymbols', symbols: ['300405.SZ', '600519.SS'], note: '', groupId: 'g1' },
+      '/api/watchlist/batch',
+      'POST',
+    ],
+    [{ type: 'removeWatchlistSymbol', symbol: '300405.SZ' }, '/api/watchlist/300405.SZ', 'DELETE'],
+    [
+      { type: 'moveWatchlistSymbolToTop', symbol: '300405.SZ' },
+      '/api/watchlist/300405.SZ/top',
+      'POST',
+    ],
+    [
+      { type: 'setWatchlistSymbolGroup', symbol: '300405.SZ', groupId: null },
+      '/api/watchlist/300405.SZ/group',
+      'PUT',
+    ],
+    [{ type: 'createWatchlistGroup', name: '打板池', color: 'blue' }, '/api/watchlist/groups', 'POST'],
+    [
+      { type: 'renameWatchlistGroup', id: 'g1', name: '新名字', color: null },
+      '/api/watchlist/groups/g1',
+      'PUT',
+    ],
+    [
+      { type: 'reorderWatchlistGroups', orderedIds: ['g2', 'g1'] },
+      '/api/watchlist/groups/reorder',
+      'PUT',
+    ],
+    [{ type: 'deleteWatchlistGroup', id: 'g1' }, '/api/watchlist/groups/g1', 'DELETE'],
+    [
+      { type: 'clearWatchlistGroup', id: 'g1' },
+      '/api/watchlist/groups/g1/clear',
+      'POST',
+    ],
+  ])('executes the R2-E/F write route for $type', async (action: DataAction, expectedPath: string, expectedMethod: string) => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ ok: true }))
+    const service = new DataManagementService({ fetcher })
+    await expect(service.execute(action)).resolves.toEqual({ ok: true })
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(`${new URL(String(input)).pathname}${new URL(String(input)).search}`).toBe(expectedPath)
+    expect(init?.method).toBe(expectedMethod)
+  })
 })
