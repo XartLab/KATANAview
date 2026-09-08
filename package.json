@@ -20,8 +20,8 @@
     "format:check": "vp fmt . --check"
   },
   "dependencies": {
-    "@base-ui/react": "^1.7.0",
-    "@better-auth/drizzle-adapter": "^1.7.2",
+    "@base-ui/react": "^1.8.0",
+    "@better-auth/drizzle-adapter": "^1.7.3",
     "@ixjb94/indicators": "1.2.6",
     "@katana/ofc": "workspace:*",
     "@katana/terminal": "workspace:*",
@@ -41,8 +41,8 @@
     "@tanstack/react-virtual": "3.14.10",
     "@vgpu/core": "0.3.1",
     "@vgpu/wgsl": "0.3.1",
-    "ai": "^7.0.87",
-    "better-auth": "^1.7.2",
+    "ai": "^7.0.93",
+    "better-auth": "^1.7.3",
     "better-sqlite3": "^13.0.3",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.2",
@@ -59,13 +59,13 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
+    "@playwright/test": "^1.63.0",
     "@tanstack/react-devtools": "0.10.12",
     "@tanstack/react-query-devtools": "5.102.8",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.4.0",
     "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.5",
+    "@types/react-dom": "^19.2.7",
     "drizzle-kit": "^0.31.10",
     "eslint": "10.9.1",
     "eslint-config-next": "16.3.4",
