@@ -61,6 +61,7 @@ Licence column is load-bearing — read it first.
 ## 3. Serious candidates, in detail
 
 ### kline-orderbook-chart / MRD Chart Engine (Commercial — look only unless you pay)
+
 - Repo: `github.com/tapedelta/kline-orderbook-chart` (moved from the `PhamNhinh` org the memory
   note recorded it under — same project, transferred). npm: `kline-orderbook-chart@1.5.4`
   (2.6&nbsp;MB unpacked, 42 published versions, last published ~2 weeks ago — actively shipped).
@@ -85,6 +86,7 @@ Licence column is load-bearing — read it first.
   implementation ideas beyond what the public demo/type definitions expose.
 
 ### flowsurface (GPL-3.0 — look only, architecture reference)
+
 - `github.com/flowsurface-rs/flowsurface`. GPL-3.0, confirmed via GitHub API license field.
   1,642★, pushed yesterday (2026-07-30) — the most actively maintained project in this whole
   survey.
@@ -94,6 +96,7 @@ Licence column is load-bearing — read it first.
   code into a closed product. Already flagged this way in the prior memory note — still correct.
 
 ### lightweight-orderflow-charts (MIT — Usable, already a dependency, scope confirmed narrower than assumed)
+
 - `github.com/awahab07/lightweight-orderflow-charts`, MIT (verbatim LICENSE confirmed: standard
   MIT text, "Lightweight Order Flow Charts contributors"). npm `lightweight-orderflow-charts@0.2.0`,
   4.6&nbsp;MB unpacked, one dependency (`marked`). 8★, single maintainer (`awahab07`), last GitHub
@@ -120,6 +123,7 @@ Licence column is load-bearing — read it first.
   replaceable), but worth knowing it's a soft dependency, not infrastructure to build more on.
 
 ### openalgo-charts (Apache-2.0 — Usable, best-engineered permissive candidate, no heatmap)
+
 - `github.com/marketcalls/openalgo-charts`, Apache-2.0 confirmed via GitHub API and npm. TypeScript,
   dependency-free (`deps: none`), tiered bundles: base engine 34.6&nbsp;KB Brotli, everything
   (13 chart types + indicators + drawing tools + profile tier + trading overlay) 69.8&nbsp;KB
@@ -143,6 +147,7 @@ Licence column is load-bearing — read it first.
   reference in this survey, not a drop-in.
 
 ### OrderFlowMap (MIT — the one genuine "heatmap behind candles" proof, but it's a demo not a library)
+
 - `github.com/Azhagesan-dev/OrderFlowMap`, MIT confirmed via GitHub API. Single `index.html`
   (~73&nbsp;KB), no npm package, no build step, no React wrapper. 41★, pushed 2026-04-17.
 - **This is the one candidate where the key discriminator is independently verified in the actual
