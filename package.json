@@ -2,7 +2,6 @@
   "name": "material-web-starter",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.20.0",
   "scripts": {
     "predev": "node scripts/sync-tv-vendor.mjs",
     "dev": "turbo run dev && next dev",
@@ -77,5 +76,6 @@
     "typescript": "^7.0.2",
     "vite-plus": "^0.3.0",
     "vitest": "^5.0.0"
-  }
+  },
+  "packageManager": "pnpm@11.20.0"
 }

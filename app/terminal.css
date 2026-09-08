@@ -6355,3 +6355,170 @@
   color: var(--md-sys-color-on-surface-variant);
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
+
+/* ===== Shell 协调带几何（design.md:23-36 / tasks.md:26） =====
+   1440x1000: 40 命令 + 24 行情 + 24 truth ribbon + 28 工作区页签
+   = 116px 顶部 chrome，footer 22px，工作区 862px = 86.2% >= 86% 门槛。 */
+
+.command-bar {
+  height: 40px;
+  min-height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.ticker-tape {
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+/* 三个行为归属渲染为同一条 ribbon；内部子条不再各自吃 padding/边框 */
+.truth-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+}
+
+.truth-ribbon > * {
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex-shrink: 1;
+}
+
+.workspace-tabs {
+  height: 28px;
+  min-height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.status-bar {
+  height: 22px;
+  min-height: 22px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* 带内控件必须落进带高，禁止静默裁切（design.md:157）；
+   横向溢出走显式滚动，图标 16/20px 置于 >=24px 目标内（design.md:19 / tasks.md:65）。 */
+
+.command-bar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 10px;
+}
+
+.command-bar::-webkit-scrollbar,
+.truth-ribbon::-webkit-scrollbar {
+  height: 0;
+}
+
+.command-bar .command-field-wrap,
+.command-bar .command-field {
+  height: 28px;
+  min-height: 28px;
+}
+
+.command-bar md-icon-button {
+  --md-icon-button-state-layer-width: 28px;
+  --md-icon-button-state-layer-height: 28px;
+  --md-icon-button-icon-size: 18px;
+  height: 28px;
+  width: 28px;
+}
+
+.command-bar .command-bar-right,
+.command-bar .panel-toggle-wrap,
+.command-bar .theme-selector {
+  height: 28px;
+  min-height: 28px;
+}
+
+.command-bar .add-panel-btn,
+.command-bar .lab-link,
+.command-bar .settings-link {
+  height: 28px;
+  min-height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.command-bar md-icon {
+  --md-icon-size: 18px;
+  font-size: 18px;
+  line-height: 18px;
+}
+
+.truth-ribbon {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.truth-ribbon md-icon {
+  --md-icon-size: 16px;
+  font-size: 16px;
+  line-height: 16px;
+}
+
+.truth-ribbon .hr-enter,
+.truth-ribbon .kd-replay-enter button {
+  height: 22px;
+  min-height: 22px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 22px;
+}
+
+.truth-ribbon .kd-case-seg {
+  height: 22px;
+  line-height: 22px;
+}
+
+.command-bar .kd-surface-switch {
+  height: 28px;
+  min-height: 28px;
+  font-size: 12px;
+  line-height: 28px;
+}
+
+.command-bar .kd-surface-switch > * {
+  height: 28px;
+  min-height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 28px;
+}
+
+.workspace-tabs {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.workspace-tabs::-webkit-scrollbar {
+  height: 0;
+}
+
+.workspace-tabs .ws-template-wrap,
+.workspace-tabs .saved-views-wrap,
+.workspace-tabs .workspace-view-button,
+.workspace-tabs .workspace-tab {
+  height: 28px;
+  min-height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 28px;
+}

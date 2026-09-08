@@ -1,69 +1,59 @@
-'use client'
+"use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { BaselineData, IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
-import { fmtChange, fmtPct, fmtPrice, type Quote } from '@/lib/market-data'
-import {
-  generateBacktestResult,
-  type BacktestTrade,
-  type EquityPoint,
-} from '@/lib/backtest-data'
-import { PanelShell } from '../panel-shell'
-import { PlotFrame } from '../plot-frame'
-import type { PanelSpec } from '@/lib/panel-spec'
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BaselineData, IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
+import { fmtChange, fmtPct, fmtPrice, type Quote } from "@/lib/market-data";
+import { generateBacktestResult, type BacktestTrade, type EquityPoint } from "@/lib/backtest-data";
+import { PanelShell } from "../panel-shell";
+import { PlotFrame } from "../plot-frame";
+import type { PanelSpec } from "@/lib/panel-spec";
 
 function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 function readTheme() {
   return {
-    up: cssVar('--term-up') || '#26a69a',
-    down: cssVar('--term-down') || '#ef5350',
-    text: cssVar('--term-chart-text') || '#9598a1',
-    grid: cssVar('--term-chart-grid') || '#2a2e39',
-  }
+    up: cssVar("--term-up") || "#26a69a",
+    down: cssVar("--term-down") || "#ef5350",
+    text: cssVar("--term-chart-text") || "#9598a1",
+    grid: cssVar("--term-chart-grid") || "#2a2e39",
+  };
 }
 
 function fmtDate(ms: number): string {
-  const d = new Date(ms)
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${mm}-${dd}`
+  const d = new Date(ms);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${mm}-${dd}`;
 }
 
-const sideLabel = (side: BacktestTrade['side']) => (side === 'long' ? '多' : '空')
+const sideLabel = (side: BacktestTrade["side"]) => (side === "long" ? "多" : "空");
 
-export function BacktestPanel({
-  quote,
-  onClose,
-}: {
-  quote: Quote
-  onClose?: () => void
-}) {
-  const result = useMemo(() => generateBacktestResult(quote.symbol), [quote.symbol])
-  const { metrics, meta } = result
+export function BacktestPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
+  const result = useMemo(() => generateBacktestResult(quote.symbol), [quote.symbol]);
+  const { metrics, meta } = result;
 
-  const containerRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<IChartApi | null>(null)
-  const seriesRef = useRef<ISeriesApi<'Baseline'> | null>(null)
-  const [ready, setReady] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<ISeriesApi<"Baseline"> | null>(null);
+  const [ready, setReady] = useState(false);
 
   // 1) 创建资金曲线图（仅挂载一次，客户端动态加载 —— 同 price-chart 模式）
   useEffect(() => {
-    let disposed = false
-    let chart: IChartApi | null = null
+    let disposed = false;
+    let chart: IChartApi | null = null;
 
     async function init() {
-      const LWC = await import('lightweight-charts')
-      if (disposed || !containerRef.current) return
-      const theme = readTheme()
+      const LWC = await import("lightweight-charts");
+      if (disposed || !containerRef.current) return;
+      const theme = readTheme();
 
       chart = LWC.createChart(containerRef.current, {
         layout: {
-          background: { type: LWC.ColorType.Solid, color: 'transparent' },
+          background: { type: LWC.ColorType.Solid, color: "transparent" },
           textColor: theme.text,
-          fontFamily: 'var(--font-roboto-mono), monospace',
+          fontFamily: "var(--font-roboto-mono), monospace",
           attributionLogo: false,
         },
         grid: {
@@ -78,11 +68,11 @@ export function BacktestPanel({
         },
         crosshair: { mode: LWC.CrosshairMode.Normal },
         autoSize: true,
-      })
+      });
 
       // Baseline：以初始资金为基线，之上盈利（CN 红涨）、之下亏损（绿跌）
       const series = chart.addSeries(LWC.BaselineSeries, {
-        baseValue: { type: 'price', price: meta.initialCapital },
+        baseValue: { type: "price", price: meta.initialCapital },
         topLineColor: theme.up,
         topFillColor1: `${theme.up}44`,
         topFillColor2: `${theme.up}11`,
@@ -91,19 +81,19 @@ export function BacktestPanel({
         bottomFillColor2: `${theme.down}44`,
         lineWidth: 2,
         priceLineVisible: false,
-      })
+      });
 
-      chartRef.current = chart
-      seriesRef.current = series
-      setReady(true)
+      chartRef.current = chart;
+      seriesRef.current = series;
+      setReady(true);
     }
 
-    init()
+    init();
 
     // 主题切换 → 重新取色
     const onThemeChange = () => {
-      if (!chartRef.current || !seriesRef.current) return
-      const theme = readTheme()
+      if (!chartRef.current || !seriesRef.current) return;
+      const theme = readTheme();
       chartRef.current.applyOptions({
         layout: { textColor: theme.text },
         grid: {
@@ -112,7 +102,7 @@ export function BacktestPanel({
         },
         rightPriceScale: { borderColor: theme.grid },
         timeScale: { borderColor: theme.grid },
-      })
+      });
       seriesRef.current.applyOptions({
         topLineColor: theme.up,
         topFillColor1: `${theme.up}44`,
@@ -120,35 +110,35 @@ export function BacktestPanel({
         bottomLineColor: theme.down,
         bottomFillColor1: `${theme.down}11`,
         bottomFillColor2: `${theme.down}44`,
-      })
-    }
-    window.addEventListener('terminal-theme-change', onThemeChange)
+      });
+    };
+    window.addEventListener("terminal-theme-change", onThemeChange);
 
     return () => {
-      disposed = true
-      window.removeEventListener('terminal-theme-change', onThemeChange)
-      chart?.remove()
-      chartRef.current = null
-      seriesRef.current = null
-    }
+      disposed = true;
+      window.removeEventListener("terminal-theme-change", onThemeChange);
+      chart?.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, []);
 
   // 2) 标的变化 → 重灌资金曲线
   useEffect(() => {
-    if (!ready || !seriesRef.current) return
+    if (!ready || !seriesRef.current) return;
     const data: BaselineData[] = result.equityCurve.map((p: EquityPoint) => ({
       time: Math.floor(p.time / 1000) as UTCTimestamp,
       value: p.equity,
-    }))
-    seriesRef.current.setData(data)
+    }));
+    seriesRef.current.setData(data);
     seriesRef.current.applyOptions({
-      baseValue: { type: 'price', price: meta.initialCapital },
-    })
-    chartRef.current?.timeScale().fitContent()
-  }, [ready, result, meta.initialCapital])
+      baseValue: { type: "price", price: meta.initialCapital },
+    });
+    chartRef.current?.timeScale().fitContent();
+  }, [ready, result, meta.initialCapital]);
 
-  const netUp = metrics.netProfit >= 0
+  const netUp = metrics.netProfit >= 0;
 
   return (
     <PanelShell
@@ -164,17 +154,17 @@ export function BacktestPanel({
         <dl className="quote-stats md-typescale-body-small">
           <div>
             <dt>总收益</dt>
-            <dd className={netUp ? 'value-up' : 'value-down'}>
+            <dd className={netUp ? "value-up" : "value-down"}>
               {fmtChange(metrics.netProfit)} ({fmtPct(metrics.netProfitPct)})
             </dd>
           </div>
           <div>
             <dt>最大回撤</dt>
-            <dd className="value-down">-{fmtPct(metrics.maxDrawdownPct).replace('+', '')}</dd>
+            <dd className="value-down">-{fmtPct(metrics.maxDrawdownPct).replace("+", "")}</dd>
           </div>
           <div>
             <dt>夏普</dt>
-            <dd>{metrics.sharpe?.toFixed(2) ?? '—'}</dd>
+            <dd>{metrics.sharpe?.toFixed(2) ?? "—"}</dd>
           </div>
           <div>
             <dt>胜率</dt>
@@ -193,19 +183,24 @@ export function BacktestPanel({
 
       {/* (b) 资金曲线 */}
       <PlotFrame
-        title={<><b>{quote.symbol}</b> · 资金曲线 · 1Y</>}
+        title={
+          <>
+            <b>{quote.symbol}</b> · 资金曲线 · 1Y
+          </>
+        }
         className="chart-area"
         status="SYNTHETIC FIXTURE"
-        legend={[{ label: '资金曲线', color: 'var(--term-up)', marker: 'area' }]}
+        legend={[{ label: "资金曲线", color: "var(--term-up)", marker: "area" }]}
         currentValue={{
-          label: '最新资金',
-          value: result.equityCurve.length > 0 ? fmtPrice(result.equityCurve[result.equityCurve.length - 1].equity) : '—',
-          tone: netUp ? 'up' : 'down',
+          label: "最新资金",
+          value:
+            result.equityCurve.length > 0
+              ? fmtPrice(result.equityCurve[result.equityCurve.length - 1].equity)
+              : "—",
+          tone: netUp ? "up" : "down",
         }}
-        state={result.equityCurve.length === 0 ? 'empty' : 'partial'}
-        stateDetail={
-          result.equityCurve.length === 0 ? '尚未运行回测' : '当前为合成回测样本'
-        }
+        state={result.equityCurve.length === 0 ? "empty" : "partial"}
+        stateDetail={result.equityCurve.length === 0 ? "尚未运行回测" : "当前为合成回测样本"}
       >
         <div
           ref={containerRef}
@@ -216,20 +211,26 @@ export function BacktestPanel({
       </PlotFrame>
 
       {/* (c) 成交列表 */}
-      <div className="positions-scroll" style={{ maxHeight: '40%', flexShrink: 0 }}>
+      <div className="positions-scroll" style={{ maxHeight: "40%", flexShrink: 0 }}>
         <table className="data-table">
           <thead>
             <tr className="md-typescale-label-small">
               <th scope="col">时间</th>
               <th scope="col">方向</th>
-              <th scope="col" className="num">价格</th>
-              <th scope="col" className="num">数量</th>
-              <th scope="col" className="num">盈亏</th>
+              <th scope="col" className="num">
+                价格
+              </th>
+              <th scope="col" className="num">
+                数量
+              </th>
+              <th scope="col" className="num">
+                盈亏
+              </th>
             </tr>
           </thead>
           <tbody>
             {result.trades.map((t: BacktestTrade) => {
-              const win = (t.pnl ?? 0) >= 0
+              const win = (t.pnl ?? 0) >= 0;
               return (
                 <tr key={t.id}>
                   <td className="md-typescale-body-small">
@@ -237,48 +238,50 @@ export function BacktestPanel({
                       {fmtDate(t.entryTime)}
                     </span>
                     <span className="cell-name md-typescale-body-small">
-                      至 {t.exitTime ? fmtDate(t.exitTime) : '持仓中'}
+                      至 {t.exitTime ? fmtDate(t.exitTime) : "持仓中"}
                     </span>
                   </td>
                   <td
-                    className={`md-typescale-label-medium ${t.side === 'long' ? 'value-up' : 'value-down'}`}
+                    className={`md-typescale-label-medium ${t.side === "long" ? "value-up" : "value-down"}`}
                   >
                     {sideLabel(t.side)}
                   </td>
                   <td className="num md-typescale-body-small">
                     <span>{fmtPrice(t.entryPrice)}</span>
-                    <span className="cell-name">→ {t.exitPrice != null ? fmtPrice(t.exitPrice) : '—'}</span>
+                    <span className="cell-name">
+                      → {t.exitPrice != null ? fmtPrice(t.exitPrice) : "—"}
+                    </span>
                   </td>
                   <td className="num md-typescale-body-small">{t.qty}</td>
-                  <td className={`num md-typescale-body-small ${win ? 'value-up' : 'value-down'}`}>
+                  <td className={`num md-typescale-body-small ${win ? "value-up" : "value-down"}`}>
                     <span>{fmtChange(t.pnl ?? 0)}</span>
                     <span className="cell-pct">{fmtPct(t.pnlPct ?? 0)}</span>
                   </td>
                 </tr>
-              )
+              );
             })}
           </tbody>
         </table>
       </div>
     </PanelShell>
-  )
+  );
 }
 
 // 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
-export const BACKTEST_SPEC: PanelSpec<'backtest'> = {
-  type: 'backtest',
+export const BACKTEST_SPEC: PanelSpec<"backtest"> = {
+  type: "backtest",
   component: BacktestPanel,
   meta: {
-    label: '策略回测',
-    icon: 'query_stats',
+    label: "策略回测",
+    icon: "query_stats",
     w: 6,
     h: 12,
     minW: 4,
     minH: 8,
-    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+    lane: { tier: "SLOW", transport: "query", mode: "FIXTURE" },
   },
-  commands: ['BT'],
+  commands: ["BT"],
   quoteBound: true,
   multiInstance: true,
   settings: [],
-}
+};

@@ -1,6 +1,6 @@
-'use client'
+"use client";
 
-import type { ReactNode } from 'react'
+import type { ReactNode } from "react";
 
 /**
  * Shared plot-frame contract (design.md:147, tasks.md:49).
@@ -15,32 +15,32 @@ import type { ReactNode } from 'react'
  */
 
 /** Explicit surface state. `partial` means rendered but knowingly incomplete. */
-export type PlotFrameState = 'ready' | 'empty' | 'partial'
+export type PlotFrameState = "ready" | "empty" | "partial";
 
 /** Direction tone. Teal/red stay direction-only (design.md:152). */
-export type PlotValueTone = 'up' | 'down' | 'flat'
+export type PlotValueTone = "up" | "down" | "flat";
 
 export type PlotFrameLegendItem = {
-  label: string
+  label: string;
   /** CSS color for the series swatch. */
-  color: string
+  color: string;
   /**
    * Non-color differentiation, required by design.md:152 — legend plus
    * marker/line-style differentiation.
    */
-  marker: 'line' | 'dashed' | 'dotted' | 'area' | 'bar' | 'point'
-}
+  marker: "line" | "dashed" | "dotted" | "area" | "bar" | "point";
+};
 
 export type PlotFrameCurrentValue = {
-  label: string
-  value: string
-  tone?: PlotValueTone
-}
+  label: string;
+  value: string;
+  tone?: PlotValueTone;
+};
 
-const STATE_COPY: Record<Exclude<PlotFrameState, 'ready'>, string> = {
-  empty: '无数据',
-  partial: '数据不完整',
-}
+const STATE_COPY: Record<Exclude<PlotFrameState, "ready">, string> = {
+  empty: "无数据",
+  partial: "数据不完整",
+};
 
 function LegendMarker({ item }: { item: PlotFrameLegendItem }) {
   return (
@@ -49,7 +49,7 @@ function LegendMarker({ item }: { item: PlotFrameLegendItem }) {
       style={{ color: item.color }}
       aria-hidden="true"
     />
-  )
+  );
 }
 
 export function PlotFrame({
@@ -59,29 +59,29 @@ export function PlotFrame({
   legend,
   currentValue,
   rangeRail,
-  state = 'ready',
+  state = "ready",
   stateDetail,
   children,
   className,
 }: {
   /** Compact rail title. Chinese-primary per design.md:137. */
-  title: ReactNode
+  title: ReactNode;
   /** OHLC or equivalent scalar readout for the hovered/latest bar. */
-  ohlc?: ReactNode
+  ohlc?: ReactNode;
   /** Source / as-of / quality readout. Never an unscoped `VERIFIED` (design.md:141). */
-  status?: ReactNode
-  legend?: readonly PlotFrameLegendItem[]
+  status?: ReactNode;
+  legend?: readonly PlotFrameLegendItem[];
   /** Right-edge current-value badge. */
-  currentValue?: PlotFrameCurrentValue
+  currentValue?: PlotFrameCurrentValue;
   /** Quiet bottom range / viewport controls. */
-  rangeRail?: ReactNode
-  state?: PlotFrameState
+  rangeRail?: ReactNode;
+  state?: PlotFrameState;
   /** Names what is missing; required reading for `empty` / `partial`. */
-  stateDetail?: ReactNode
-  children: ReactNode
-  className?: string
+  stateDetail?: ReactNode;
+  children: ReactNode;
+  className?: string;
 }) {
-  const frameClass = ['plot-frame', `plot-frame-${state}`, className].filter(Boolean).join(' ')
+  const frameClass = ["plot-frame", `plot-frame-${state}`, className].filter(Boolean).join(" ");
 
   return (
     <figure className={frameClass}>
@@ -104,12 +104,12 @@ export function PlotFrame({
       <div className="plot-surface">
         {children}
         {currentValue != null && (
-          <span className={`plot-current-value plot-current-value-${currentValue.tone ?? 'flat'}`}>
+          <span className={`plot-current-value plot-current-value-${currentValue.tone ?? "flat"}`}>
             <span className="plot-current-value-label">{currentValue.label}</span>
             <span className="plot-current-value-number">{currentValue.value}</span>
           </span>
         )}
-        {state !== 'ready' && (
+        {state !== "ready" && (
           <p className="plot-state" role="status">
             <span className="plot-state-headline">{STATE_COPY[state]}</span>
             {stateDetail != null && <span className="plot-state-detail">{stateDetail}</span>}
@@ -123,5 +123,5 @@ export function PlotFrame({
         </div>
       )}
     </figure>
-  )
+  );
 }

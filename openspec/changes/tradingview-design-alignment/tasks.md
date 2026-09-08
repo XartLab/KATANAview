@@ -23,11 +23,11 @@ No task below is implemented by this design-alignment pass.
 
 ## Shell And Layout
 
-- [ ] `components/terminal/terminal.tsx`, shell bars, `app/terminal.css` -- implement 40/24/24/28px coordinated chrome, one 22px footer, and unified truth-ribbon geometry without removing fields.
+- [x] `components/terminal/terminal.tsx`, shell bars, `app/terminal.css` -- implement 40/24/24/28px coordinated chrome, one 22px footer, and unified truth-ribbon geometry without removing fields.
 - [ ] `components/terminal/dashboard.tsx`, workspace/container CSS -- version 12-column visual baseline to zero outer gutter and 1px shared seams while preserving persisted x/y/w/h.
 - [ ] `components/terminal/panel-container.tsx`, `panel-shell.tsx` -- collapse duplicate tab/header chrome into one 28px container header.
 - [ ] `components/backtest/*`, `app/backtest.css` -- replace card mosaic with 76px metric band, full-width 480px chart canvas, and contiguous supporting regions.
-- [ ] Add visual geometry assertions for authority and secondary viewports.
+- [x] Add visual geometry assertions for authority and secondary viewports.
 
 ## Components And States
 

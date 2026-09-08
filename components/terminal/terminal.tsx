@@ -876,9 +876,13 @@ export function Terminal() {
         onThemeChange={changeWorkspaceTheme}
       />
       <TickerTape indices={indices} />
-      <ReplayControlBar />
-      <HistoricalReplayBar defaultSymbol={selectedQuote.symbol} />
-      <MarketCaseRibbon marketCase={activeMarketCase} />
+      {/* design.md:37 — ReplayControlBar / HistoricalReplayBar / MarketCaseRibbon
+          仍是各自的行为归属，但渲染为一条 24px truth ribbon，不删任何安全/溯源字段。 */}
+      <div className="truth-ribbon" role="group" aria-label="运行态与溯源">
+        <ReplayControlBar />
+        <HistoricalReplayBar defaultSymbol={selectedQuote.symbol} />
+        <MarketCaseRibbon marketCase={activeMarketCase} />
+      </div>
       <WorkspaceTabs
         workspaces={workspaces}
         activeId={activeWorkspace.id}

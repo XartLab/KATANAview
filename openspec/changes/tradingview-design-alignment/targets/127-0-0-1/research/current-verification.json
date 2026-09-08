@@ -3,19 +3,47 @@
   "verifiedAt": "2026-08-24",
   "viewport": { "width": 1440, "height": 1000, "capturedRaster": [1024, 711] },
   "themeRoundTrip": {
-    "dark": { "background": "#0a0804", "primary": "#ffb443", "up": "#4ee38a", "down": "#ff5449", "selectedMenu": "彭博 · 深色" },
-    "light": { "background": "#fff8f2", "primary": "#8a5100", "up": "#006d3d", "down": "#ba1a1a", "selectedMenu": "彭博 · 浅色" },
-    "tv": { "background": "#0f0f0f", "primary": "#dbdbdb", "raisedOrHover": "#2e2e2e", "themeMenuSelected": "transparent", "up": "#22ab94", "down": "#f23645", "seriesAccent": "#b388ff", "selectedMenu": "TradingView" }
+    "dark": {
+      "background": "#0a0804",
+      "primary": "#ffb443",
+      "up": "#4ee38a",
+      "down": "#ff5449",
+      "selectedMenu": "彭博 · 深色"
+    },
+    "light": {
+      "background": "#fff8f2",
+      "primary": "#8a5100",
+      "up": "#006d3d",
+      "down": "#ba1a1a",
+      "selectedMenu": "彭博 · 浅色"
+    },
+    "tv": {
+      "background": "#0f0f0f",
+      "primary": "#dbdbdb",
+      "raisedOrHover": "#2e2e2e",
+      "themeMenuSelected": "transparent",
+      "up": "#22ab94",
+      "down": "#f23645",
+      "seriesAccent": "#b388ff",
+      "selectedMenu": "TradingView"
+    }
   },
   "tvSurfaces": {
     "activeDesk": { "background": "rgb(46, 46, 46)", "color": "rgb(219, 219, 219)" },
-    "themeMenuSelected": { "background": "transparent", "color": "rgb(219, 219, 219)", "menuBackground": "#1f1f1f" },
+    "themeMenuSelected": {
+      "background": "transparent",
+      "color": "rgb(219, 219, 219)",
+      "menuBackground": "#1f1f1f"
+    },
     "brand": { "background": "rgb(46, 46, 46)", "color": "rgb(219, 219, 219)" },
     "commandBarDivider": "rgb(74, 74, 74)",
     "panel": { "background": "rgb(23, 23, 23)", "color": "rgb(219, 219, 219)" },
     "panelHeader": { "background": "rgb(29, 29, 29)", "color": "rgb(219, 219, 219)" },
     "chartCanvas": "rgb(15, 15, 15)",
-    "backtestBrandAndActiveChip": { "background": "rgb(46, 46, 46)", "color": "rgb(219, 219, 219)" },
+    "backtestBrandAndActiveChip": {
+      "background": "rgb(46, 46, 46)",
+      "color": "rgb(219, 219, 219)"
+    },
     "backtestTopbarDivider": "rgb(74, 74, 74)"
   },
   "contrast": { "activeContainer": 9.81, "upContainer": 8.74, "downContainer": 8.4 },
