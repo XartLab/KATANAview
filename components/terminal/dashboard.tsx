@@ -324,9 +324,12 @@ export function Dashboard({
       className={`dashboard-grid${isMobile ? ' is-mobile' : ''}`}
       layout={renderedLayout}
       cols={isMobile ? 1 : 12}
-      rowHeight={isMobile ? 24 : 26}
-      margin={isMobile ? [0, 12] : [8, 8]}
-      containerPadding={isMobile ? [12, 12] : [8, 8]}
+      // workspace-baseline/v2 seam grid（DESIGN.md「Workspace visual baseline is versioned」）：
+      // 无外缘 gutter，格间共用 1px 缝；纵向节距仍是 34px（33px 行体 + 1px 缝），
+      // 与 v1 的 26+8 等价，因此持久化的 x/y/w/h 不发生语义漂移。
+      rowHeight={isMobile ? 24 : 33}
+      margin={isMobile ? [0, 12] : [1, 1]}
+      containerPadding={isMobile ? [12, 12] : [0, 0]}
       draggableHandle=".panel-drag-handle"
       draggableCancel=".no-drag"
       isDraggable={!isMobile}

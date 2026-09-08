@@ -73,35 +73,38 @@ There is no entrance ceremony. The Shell and last usable Workspace appear before
 
 `app/globals.css` is the executable authority for the React/Next web client that ships today. Values below describe the current product contract for designers and agents; runtime code reads the active `--md-sys-color-*`/`--term-*` custom properties rather than duplicating literals. `crates/katana-theme/src/lib.rs` records the equivalent contract for the deferred native Rust/GPUI host.
 
+**Two separate appearance profiles, never one column.** The TradingView-aligned web appearance is theme id `tv` (`html.tv`, `components/theme-selector.tsx:5,17`, `app/globals.css:145`). The native host's `ThemeKind::Terminal` (`crates/katana-theme/src/lib.rs:26,95`) is a different contract with different values and the opposite direction mapping. Neither is derived from the other; a change to one is not evidence for the other, and no surface may treat "Terminal" and "TV" as one theme.
+
 ### Core theme roles
 
-| Role | Dark / default | Light | Terminal / TV | Use |
-|---|---|---|---|---|
-| Background | `#0a0804` | `#fff8f2` | `#131722` | Window and deepest shell plane |
-| Surface low | `#12100a` | `#fdf2e5` | `#181c27` | Panel content and dense tables |
-| Surface | `#171410` | `#f7ecdf` | `#1e222d` | Shell bars and panel headers |
-| Surface high | `#211d16` | `#f2e6da` | `#252935` | Menus, selected layers, dialogs |
-| Surface highest | `#2c2820` | `#ece1d4` | `#2a2e39` | Hover and strongest non-accent separation |
-| Primary text | `#efe5d8` | `#201b13` | `#d1d4dc` | Essential labels and values |
-| Muted text | `#cbbfae` | `#4f4539` | `#9598a1` | Secondary metadata; still readable |
-| Primary accent | `#ffb443` | `#8a5100` | `#2962ff` | Focus, active control, current-price emphasis |
-| Secondary accent | `#4fd8eb` | `#006874` | `#5b9cff` | Replay/status differentiation and secondary emphasis |
-| Outline | `#94886f` | `#817567` | `#4f5866` | Strong boundaries |
-| Outline variant | `#3a342a` | `#d3c4b4` | `#2a2e39` | One-pixel panel/table dividers |
-| Error/down | `#ff5449` | `#ba1a1a` | theme-mapped `#26a69a` for down | Error and market-down semantics remain separate by label/context |
-| Up | `#4ee38a` | `#006d3d` | `#ef5350` | Theme/market-defined direction |
+| Role | Dark / default | Light | TV web (`html.tv`) | Native `ThemeKind::Terminal` | Use |
+|---|---|---|---|---|---|
+| Background | `#0a0804` | `#fff8f2` | `#0f0f0f` | `#131722` | Window and deepest shell plane |
+| Surface low | `#12100a` | `#fdf2e5` | `#171717` | `#181c27` | Panel content and dense tables |
+| Surface | `#171410` | `#f7ecdf` | `#1d1d1d` | `#1e222d` | Shell bars and panel headers |
+| Surface high | `#211d16` | `#f2e6da` | `#242424` | `#252935` | Menus, selected layers, dialogs |
+| Surface highest | `#2c2820` | `#ece1d4` | `#2e2e2e` | `#2a2e39` | Hover and strongest non-accent separation |
+| Primary text | `#efe5d8` | `#201b13` | `#dbdbdb` | `#d1d4dc` | Essential labels and values |
+| Muted text | `#cbbfae` | `#4f4539` | `#8c8c8c` | `#9598a1` | Secondary metadata; still readable |
+| Primary accent | `#ffb443` | `#8a5100` | `#dbdbdb` (neutral) | `#2962ff` | Focus, active control, current-price emphasis |
+| Secondary accent | `#4fd8eb` | `#006874` | `#8c8c8c` (neutral) | `#5b9cff` | Replay/status differentiation and secondary emphasis |
+| Outline | `#94886f` | `#817567` | `#4a4a4a` | `#4f5866` | Strong boundaries |
+| Outline variant | `#3a342a` | `#d3c4b4` | `#2e2e2e` | `#2a2e39` | One-pixel panel/table dividers |
+| Error | `#ff5449` | `#ba1a1a` | `#f23645` | `#ffb4ab` on `#3a1f22` | Error semantics stay separate from market-down by label/context |
+| Down | `#ff5449` | `#ba1a1a` | `#f23645` | `#26a69a` | Theme/market-defined direction |
+| Up | `#4ee38a` | `#006d3d` | `#22ab94` | `#ef5350` | Theme/market-defined direction |
 
-Direction color is always read from the active theme's `up`/`down` roles. Terminal/TV intentionally uses the existing opposite direction mapping. No panel hard-codes a competing red/green pair.
+Direction color is always read from the active theme's `up`/`down` roles; no panel hard-codes a competing red/green pair. The two profiles differ deliberately: TV web keeps the standard rising-teal/falling-red mapping (`app/globals.css:189-191`), while native `ThemeKind::Terminal` keeps the inverted CJK mapping (up `#ef5350`, down `#26a69a`). Direction assertions must name which profile they measured.
 
 ### Link groups
 
-| Group | Dark | Light | Terminal / TV | Required secondary signal |
-|---|---|---|---|---|
-| A | `#ff5449` | `#c62828` | `#ff6e6e` | Text `A` and group name |
-| B | `#5b9cff` | `#1565c0` | `#5b9cff` | Text `B` and group name |
-| C | `#4ee38a` | `#2e7d32` | `#4ee38a` | Text `C` and group name |
-| D | `#ffd54f` | `#f9a825` | `#ffd54f` | Text `D` and group name |
-| Independent | neutral outline | neutral outline | neutral outline | Full word `Independent` when space allows |
+| Group | Dark | Light | TV web (`html.tv`) | Native `ThemeKind::Terminal` | Required secondary signal |
+|---|---|---|---|---|---|
+| A | `#ff5449` | `#c62828` | `#ff6e6e` | `#ff6e6e` | Text `A` and group name |
+| B | `#5b9cff` | `#1565c0` | `#b388ff` | `#5b9cff` | Text `B` and group name |
+| C | `#4ee38a` | `#2e7d32` | `#4ee38a` | `#4ee38a` | Text `C` and group name |
+| D | `#ffd54f` | `#f9a825` | `#ffd54f` | `#ffd54f` | Text `D` and group name |
+| Independent | neutral outline | neutral outline | neutral outline | `#4f5866` | Full word `Independent` when space allows |
 
 Group color is reinforcement only. Every quote-bound panel exposes its group in text and the accessible name.
 
@@ -178,13 +181,22 @@ The window is one full-height vertical operating surface:
 5. 12-column Workspace of persisted containers and tab stacks;
 6. status footer.
 
-The canonical evidence frame is a `1280×900` raw window with a `1232×742` product crop at `x=48, y=96`. The default Workspace contract uses 12 columns, `rowHeight=26`, `8px` grid margin, `8px` container padding, and 14 persisted containers across five rows. These measurements belong to the existing baseline authority; a change may adapt them only through an approved, versioned authority update.
+The canonical evidence frame is a `1280×900` raw window with a `1232×742` product crop at `x=48, y=96`.
+
+**Workspace visual baseline is versioned.** Persisted `PanelInstance` geometry (12-column `x`/`y`/`w`/`h`, container membership, active tab) is invariant across versions; only the visual mapping of a grid cell changes.
+
+| Baseline | Visual contract | Status |
+|---|---|---|
+| `workspace-baseline/v1` | 12 columns, `rowHeight=26`, `8px` grid margin, `8px` container padding, 14 persisted containers across five rows | shipping today (`components/terminal/dashboard.tsx:326-329`) |
+| `workspace-baseline/v2` (seam grid) | 12 columns, no outer gutter, eleven shared `1px` vertical seams, vertical pitch `34px` as `33px` row body + `1px` seam, one `28px` container header | approved by `openspec/changes/tradingview-design-alignment/design.md:40-43`; unimplemented until tasks 27-28 land |
+
+A further change to either row may adapt these measurements only through an approved, versioned authority update; a partial implementation must not be described as the active baseline.
 
 ### Spacing and geometry
 
 - Base unit: `4px`.
 - Shell padding: `8px` vertical / `16px` horizontal.
-- Panel padding: `8px`; panel gap: `4px` inside the native token contract; Workspace grid margin/container padding remain `8px` where the baseline manifest requires them.
+- Panel padding: `8px`; panel gap: `4px` inside the native token contract; Workspace grid margin/container padding follow the active `workspace-baseline` version above (`8px` under v1, `0` outer gutter with shared `1px` seams under v2).
 - Panel header padding: `6px 8px 6px 12px`; one line, `28px` high.
 - Control gap: `6px`; table cell padding: `6px 12px` in regular treatment, reduced only by a component-specific dense contract.
 - Panel boundary: `1px`; panel radius `4px`; compact control radius `3px`; menu/dialog radius `8px`; pill radius only for short status/provenance badges.

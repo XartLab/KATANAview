@@ -568,6 +568,17 @@
   min-width: 0;
 }
 
+/* v2 seam grid：唯一 1px 结构缝由工作区底色透出，避免相邻面板各画一条边形成 2px 双线 */
+.dashboard-grid:not(.is-mobile) {
+  background: var(--md-sys-color-outline-variant);
+}
+
+/* 停靠态：半径 0、不自带边框（缝归工作区底色）。移动单列与自由浮动面板保留原有边框/半径 */
+.dashboard-grid:not(.is-mobile) .grid-panel .panel {
+  border: none;
+  border-radius: 0;
+}
+
 .dashboard-grid.is-mobile {
   width: 100%;
 }
@@ -585,7 +596,7 @@
 .react-grid-item.react-grid-placeholder {
   background: var(--md-sys-color-primary);
   opacity: 0.18;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .react-grid-item > .react-resizable-handle {

@@ -4,9 +4,9 @@ No task below is implemented by this design-alignment pass.
 
 ## Preconditions
 
-- [ ] Owner resolves the unrelated syntax error in `app/api/data-management/route.ts`; recapture current 1440×1000 and 1280×900 runtime before Builder work.
-- [ ] Re-run `check-design-foundation`, `check-motion-foundation`, website-clone foundations, reference, and Playground integration gates.
-- [ ] Amend `DESIGN.md` to separate the TradingView-aligned web appearance from native `ThemeKind::Terminal` and version the seam-grid baseline.
+- [x] Owner resolves the unrelated syntax error in `app/api/data-management/route.ts`; recapture current 1440×1000 and 1280×900 runtime before Builder work. — `pnpm exec tsc --noEmit` 干净（该文件已无语法错误）；`tests/e2e/shell-geometry.spec.ts` 5/5 通过，两个视口 runtime 实测已入 `targets/127-0-0-1/research/recapture-verification.json`。
+- [ ] Re-run `check-design-foundation`, `check-motion-foundation`, website-clone foundations, reference, and Playground integration gates. — **本机不可运行**：`C:/Users/Administrator/.agents/skills/design-pipeline/` 已不存在（`design/changes/openterminalui-product-migration/foundation-audit.md:17-19` 记录的三条命令全部 MODULE_NOT_FOUND），此门需恢复该 skill 后再跑。
+- [x] Amend `DESIGN.md` to separate the TradingView-aligned web appearance from native `ThemeKind::Terminal` and version the seam-grid baseline. — `DESIGN.md:76`（两套 profile 声明）、`:80-97`（TV web / native 双列 + 方向映射相反）、`:101-107`（联动组双列）、`:186-193`（`workspace-baseline/v1` 与 `v2` 版本表）。
 
 ## Foundation Tokens
 
@@ -24,7 +24,7 @@ No task below is implemented by this design-alignment pass.
 ## Shell And Layout
 
 - [x] `components/terminal/terminal.tsx`, shell bars, `app/terminal.css` -- implement 40/24/24/28px coordinated chrome, one 22px footer, and unified truth-ribbon geometry without removing fields.
-- [ ] `components/terminal/dashboard.tsx`, workspace/container CSS -- version 12-column visual baseline to zero outer gutter and 1px shared seams while preserving persisted x/y/w/h.
+- [x] `components/terminal/dashboard.tsx`, workspace/container CSS -- version 12-column visual baseline to zero outer gutter and 1px shared seams while preserving persisted x/y/w/h. — `dashboard.tsx:327-332` 桌面态 `rowHeight=33`/`margin=[1,1]`/`containerPadding=[0,0]`（节距仍 34px，持久化 x/y/w/h 语义不变）；`app/terminal.css:566-580` 缝由工作区底色透出、停靠面板半径 0 且不自带边框；`tests/e2e/workspace-seam-grid.spec.ts` 2/2 通过。
 - [ ] `components/terminal/panel-container.tsx`, `panel-shell.tsx` -- collapse duplicate tab/header chrome into one 28px container header.
 - [ ] `components/backtest/*`, `app/backtest.css` -- replace card mosaic with 76px metric band, full-width 480px chart canvas, and contiguous supporting regions.
 - [x] Add visual geometry assertions for authority and secondary viewports.
