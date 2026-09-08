@@ -205,15 +205,74 @@ export function WorkspaceTabs({
     setEditingId(null)
   }
 
+  // roving tabindex（tasks.md:35）：同时只有 active tab `tabIndex=0`，其余 `-1`。
+  // ← → Home/End 切换，关闭/移动后焦点稳定（不弹回 body）由 useEffect 监听实例变化接管。
+  const tabRefs = useRef<Array<HTMLDivElement | null>>([])
+  const focusStabilityKey = useRef<string | null>(null)
+  // 关闭 active tab 时，被卸载的那个节点带着焦点一起消失，document.activeElement
+  // 会退回 body——此时拿 activeElement 与现存 tab 比对永远匹配不上。所以焦点是否
+  // 「本来在本 tablist 内」必须自己记，不能事后推断。
+  const focusWasInsideRef = useRef(false)
+  const focusTab = useCallback((targetIndex: number) => {
+    const node = tabRefs.current[targetIndex]
+    if (node) node.focus()
+  }, [])
+  const activeIndex = workspaces.findIndex((ws) => ws.id === activeId)
+  const instanceIds = workspaces.map((ws) => ws.id).join('|')
+  useEffect(() => {
+    if (focusStabilityKey.current === instanceIds) return
+    focusStabilityKey.current = instanceIds
+    if (activeIndex < 0) return
+    const node = tabRefs.current[activeIndex]
+    if (!node) return
+    if (!focusWasInsideRef.current) return
+    const active = document.activeElement
+    // 焦点已被卸载带走（落回 body 或指向脱离文档的节点）时才接管；
+    // 用户主动把焦点移到 tablist 之外，不强行拉回。
+    const lostFocus = active === null || active === document.body || !document.contains(active)
+    const stillOnATab = tabRefs.current.some((entry) => entry !== null && active === entry)
+    if (lostFocus || stillOnATab) node.focus()
+  }, [instanceIds, activeIndex])
+
+  function workspaceTabKeyDown(e: ReactKeyboardEvent<HTMLDivElement>, index: number) {
+    if (e.currentTarget !== e.target) return
+    let target = index
+    if (e.key === 'ArrowRight') target = (index + 1) % workspaces.length
+    else if (e.key === 'ArrowLeft') target = (index - 1 + workspaces.length) % workspaces.length
+    else if (e.key === 'Home') target = 0
+    else if (e.key === 'End') target = workspaces.length - 1
+    else return
+    e.preventDefault()
+    focusTab(target)
+  }
+
   return (
     <div className="workspace-tabs" role="tablist" aria-label="工作区">
-      {workspaces.map((ws) => (
+      {workspaces.map((ws, idx) => (
         <div
           key={ws.id}
+          ref={(node) => {
+            tabRefs.current[idx] = node
+          }}
           role="tab"
           aria-selected={ws.id === activeId}
+          aria-controls={`workspace-panel-${ws.id}`}
+          tabIndex={ws.id === activeId ? 0 : -1}
           className={`workspace-tab${ws.id === activeId ? ' is-active' : ''}`}
           onClick={() => ws.id !== activeId && onSwitch(ws.id)}
+          onKeyDown={(e) => workspaceTabKeyDown(e, idx)}
+          onFocus={() => {
+            focusWasInsideRef.current = true
+          }}
+          onBlur={(e) => {
+            // relatedTarget 为 null 通常是节点被卸载带走的焦点，此时不能判定为"用户离开"
+            const next = e.relatedTarget
+            if (next === null) return
+            const movedToAnotherTab = tabRefs.current.some(
+              (entry) => entry !== null && entry === next,
+            )
+            if (!movedToAnotherTab) focusWasInsideRef.current = false
+          }}
           onDoubleClick={() => startRename(ws)}
         >
           {editingId === ws.id ? (

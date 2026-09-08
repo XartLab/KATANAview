@@ -5,7 +5,18 @@
 // v1 tab 操作走菜单（面板菜单/tab context）：本格新增 tab / 移到其他容器 / 拆出新容器。
 // 自由拖拽停靠手感后置（deferred，见 docs/ux/atas-capture/workspace-layout.md 第 7 节）。
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { createPortal } from 'react-dom'
 import { ErrorBoundary } from '@/components/error-boundary'
@@ -29,7 +40,9 @@ import { DockedPanelChromeProvider } from './panel-chrome'
 // 与 --term-up/--term-down 的既有做法一致——本文件只负责挂 class，不硬编颜色值。
 const GROUP_LABEL: Record<'A' | 'B' | 'C' | 'D', string> = { A: 'A', B: 'B', C: 'C', D: 'D' }
 function groupDotClassName(group: PanelInstance['group']): string {
-  return group === null ? 'pc-group-dot pc-group-dot-independent' : `pc-group-dot pc-group-dot-${group.toLowerCase()}`
+  return group === null
+    ? 'pc-group-dot pc-group-dot-independent'
+    : `pc-group-dot pc-group-dot-${group.toLowerCase()}`
 }
 
 // 弹出菜单用 portal 挂到 document.body，锚点位置按触发按钮的 getBoundingClientRect 计算。
@@ -130,12 +143,61 @@ export function PanelContainer({
   // 用 state 而非 ref，才能在节点挂载后触发一次重渲染让 portal 生效。
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const dockedChrome = useMemo(() => ({ slot: headerSlot }), [headerSlot])
+  // roving tabindex：tablist/panel 双向关联 + 用 ref Map 把焦点交给指定 tab。
+  // tablistId / panelId 由 useId 生成，跨容器唯一（同一页里多个 PanelContainer 各拿一份）。
+  // ref 用 instance.id 作 key（不是数组 index），原因是关闭/移动后 index 会重排，
+  // 但 DOM 节点和 instance 的对应关系由 instance.id 决定 —— 这样关闭后能可靠判断
+  // "上次聚焦的那个 tab 还在不在"。
+  const tablistId = useId()
+  const panelId = `${tablistId}-panel`
+  const tabRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  // focusStabilityKey：在受控实例变化（关闭/移动/split 后父容器重派发）时
+  // 把焦点重新路由到当前 active tab 上，避免焦点被弹回 <body>。
+  const focusStabilityKey = useRef<string | null>(null)
+  const lastFocusedIdRef = useRef<string | null>(null)
 
+  const focusTab = useCallback((instanceId: string) => {
+    const node = tabRefs.current.get(instanceId)
+    if (node) node.focus()
+  }, [])
+
+  // 当实例列表发生变化（关闭 / 移动 / 拆出新容器），把焦点交给当前 active tab。
+  // 仅在 instances 数组引用发生变化时触发，避免聚焦干扰用户的正常键盘巡航。
+  const instanceIds = instances.map((i) => i.id).join('|')
   const activeInstance = instances.find((i) => i.id === container.activeId) ?? instances[0]
   const otherContainers = useMemo(
     () => allContainers.filter((c) => c.id !== container.id),
     [allContainers, container.id],
   )
+  useEffect(() => {
+    // 1. 先记录"现在焦点在哪一个 tab 上"，以备后续判定
+    let focusedId: string | null = null
+    tabRefs.current.forEach((node, id) => {
+      if (node === document.activeElement) focusedId = id
+    })
+    if (focusedId !== null) lastFocusedIdRef.current = focusedId
+
+    // 2. 第一次 commit：记下 key，之后 instanceIds 不变就不重复触发
+    if (focusStabilityKey.current === instanceIds) return
+    focusStabilityKey.current = instanceIds
+    if (!activeInstance) return
+
+    const activeNode = tabRefs.current.get(activeInstance.id)
+    if (!activeNode) return
+
+    // 3. 决策：什么时候该接管焦点？
+    //    (a) 上次聚焦的 tab 已不在当前 instances 里（被关闭/移走）
+    //    (b) 上次聚焦的 tab 还在但 ref 是 null（DOM 被卸载了）
+    //    (c) 焦点当前在 tablist 内的某个 tab 上（保持稳定，不弹 body）
+    const lastFocusedId = lastFocusedIdRef.current
+    const lastFocusedStillExists = lastFocusedId !== null && tabRefs.current.has(lastFocusedId)
+    const lastFocusedNode = lastFocusedId !== null ? tabRefs.current.get(lastFocusedId) : null
+    const lostPrevious = !lastFocusedStillExists || lastFocusedNode === null
+    const focusedStillInTablist = focusedId !== null && tabRefs.current.has(focusedId)
+    if (lostPrevious || focusedStillInTablist) {
+      activeNode.focus()
+    }
+  }, [instanceIds, activeInstance])
 
   if (!activeInstance) {
     // 容器空态：正常情况下容器为空会被上层收编逻辑立即移除，此处仅作防御性兜底
@@ -157,35 +219,49 @@ export function PanelContainer({
       {/* tasks.md:28 / design.md:43 — 唯一一行 28px 容器头。tablist 只拥有 tab 本身；
           新增、联动组/品种、以及面板投递进来的状态/溯源/设置都是 header 的兄弟节点。 */}
       <header className="pc-header panel-drag-handle">
-      <TerminalPanelTabs>
-        {instances.map((inst) => (
-          <PanelTab
-            key={inst.id}
-            inst={inst}
-            active={inst.id === container.activeId}
-            canSplit={instances.length > 1}
-            otherContainers={otherContainers}
-            allPanels={allPanels}
-            menuOpen={menuOpenFor === inst.id}
-            onOpenMenu={() => {
-              setMenuOpenFor((current) => (current === inst.id ? null : inst.id))
-              setAddMenuOpen(false)
-              setSymbolPickerOpen(false)
-            }}
-            onCloseMenu={() => setMenuOpenFor((current) => (current === inst.id ? null : current))}
-            onActivate={() => onSetActiveTab(container.id, inst.id)}
-            onClose={() => onCloseTab(inst.id)}
-            onMoveTo={(targetId) => {
-              onMoveTab(inst.id, targetId)
-              setMenuOpenFor(null)
-            }}
-            onSplit={() => {
-              onSplitTab(inst.id)
-              setMenuOpenFor(null)
-            }}
-          />
-        ))}
-      </TerminalPanelTabs>
+        <TerminalPanelTabs>
+          {instances.map((inst, idx) => (
+            <PanelTab
+              key={inst.id}
+              inst={inst}
+              active={inst.id === container.activeId}
+              index={idx}
+              total={instances.length}
+              tabId={`${tablistId}-tab-${inst.id}`}
+              panelId={panelId}
+              tabRef={(node) => {
+                if (node) tabRefs.current.set(inst.id, node)
+                else tabRefs.current.delete(inst.id)
+              }}
+              canSplit={instances.length > 1}
+              otherContainers={otherContainers}
+              allPanels={allPanels}
+              menuOpen={menuOpenFor === inst.id}
+              onOpenMenu={() => {
+                setMenuOpenFor((current) => (current === inst.id ? null : inst.id))
+                setAddMenuOpen(false)
+                setSymbolPickerOpen(false)
+              }}
+              onCloseMenu={() =>
+                setMenuOpenFor((current) => (current === inst.id ? null : current))
+              }
+              onActivate={() => onSetActiveTab(container.id, inst.id)}
+              onClose={() => onCloseTab(inst.id)}
+              onMoveTo={(targetId) => {
+                onMoveTab(inst.id, targetId)
+                setMenuOpenFor(null)
+              }}
+              onSplit={() => {
+                onSplitTab(inst.id)
+                setMenuOpenFor(null)
+              }}
+              onFocusTab={(targetIndex) => {
+                const targetInst = instances[targetIndex]
+                if (targetInst) focusTab(targetInst.id)
+              }}
+            />
+          ))}
+        </TerminalPanelTabs>
         <div className="pc-tab-add">
           <Menu.Root
             open={addMenuOpen}
@@ -228,7 +304,11 @@ export function PanelContainer({
                   ? '独立面板：点击加入联动组 A'
                   : `联动组 ${GROUP_LABEL[activeInstance.group]}：点击切换`
               }
-              title={activeInstance.group === null ? '独立' : `联动组 ${GROUP_LABEL[activeInstance.group]}`}
+              title={
+                activeInstance.group === null
+                  ? '独立'
+                  : `联动组 ${GROUP_LABEL[activeInstance.group]}`
+              }
               onClick={(e) => {
                 e.stopPropagation()
                 onChangeGroup?.(activeInstance.id, cycleGroup(activeInstance.group))
@@ -249,7 +329,10 @@ export function PanelContainer({
               {activeSymbol}
             </button>
             {symbolPickerOpen && (
-              <AnchoredPopover anchorRef={symbolBtnRef} onRequestClose={() => setSymbolPickerOpen(false)}>
+              <AnchoredPopover
+                anchorRef={symbolBtnRef}
+                onRequestClose={() => setSymbolPickerOpen(false)}
+              >
                 <SymbolPickerMenu
                   quotes={ctx.quotes}
                   activeSymbol={activeSymbol}
@@ -277,22 +360,36 @@ export function PanelContainer({
         {/* 面板实例独有的 header 内容（含 D-001 恒可见的 fixture/数据源徽章）投递到此 */}
         <div className="pc-header-slot" ref={setHeaderSlot} />
       </header>
-      <div className="pc-body">
+      <div
+        id={panelId}
+        className="pc-body"
+        role="tabpanel"
+        aria-labelledby={`${tablistId}-tab-${container.activeId}`}
+        tabIndex={0}
+      >
         <DockedPanelChromeProvider value={dockedChrome}>
-        <ErrorBoundary label={activeMeta.label}>
-          {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
-        </ErrorBoundary>
+          <ErrorBoundary label={activeMeta.label}>
+            {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
+          </ErrorBoundary>
         </DockedPanelChromeProvider>
       </div>
     </div>
   )
 }
-
 // 单个 tab：标签 + 关闭 + Base UI 菜单（移到其他容器子菜单 / 拆出新容器）。
 // 拆成独立组件是为了让每个 tab 维持自己的菜单开关状态，并让父容器按实例隔离关闭回调。
+//
+// roving tabindex（tasks.md:35）：同时只有 active tab `tabIndex=0`，其余 `-1`。
+// ← → 切换、Home/End 跳首尾、关闭/移动后焦点稳定（不弹回 body）由父容器暴露的
+// onFocusTab(index) 回调统一处理（焦点仍交给浏览器默认 tab 序列外的方式）。
 function PanelTab({
   inst,
   active,
+  index,
+  total,
+  tabId,
+  panelId,
+  tabRef,
   canSplit,
   otherContainers,
   allPanels,
@@ -303,9 +400,20 @@ function PanelTab({
   onClose,
   onMoveTo,
   onSplit,
+  onFocusTab,
 }: {
   inst: PanelInstance
   active: boolean
+  /** 当前 tab 在 tablist 中的位置，从 0 开始。用于 ←/→/Home/End 计算下一目标。 */
+  index: number
+  /** tablist 总长度。Home/End 边界保护。 */
+  total: number
+  /** 自身 DOM id，tabpanel 用 aria-labelledby 反向引用。 */
+  tabId: string
+  /** 关联的 tabpanel（容器体）DOM id，tab 通过 aria-controls 关联。 */
+  panelId: string
+  /** 由父容器传入的 ref setter，把本 tab 的 DOM 节点收集进 ref 数组供 roving 使用。 */
+  tabRef: (node: HTMLDivElement | null) => void
   canSplit: boolean
   otherContainers: ContainerState[]
   allPanels: PanelInstance[]
@@ -316,25 +424,41 @@ function PanelTab({
   onClose: () => void
   onMoveTo: (targetContainerId: string) => void
   onSplit: () => void
+  /** 由父容器提供：把焦点交给指定位置的 tab（roving 行为）。 */
+  onFocusTab: (index: number) => void
 }) {
   const [moveSubmenuOpen, setMoveSubmenuOpen] = useState(false)
   const meta = PANEL_META[inst.type]
 
+  function handleKey(e: ReactKeyboardEvent<HTMLDivElement>) {
+    // 焦点在内部子元素（关闭按钮、菜单按钮等）时，键盘事件交给它们处理
+    if (e.currentTarget !== e.target) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onActivate()
+      return
+    }
+    let target = index
+    if (e.key === 'ArrowRight') target = (index + 1) % total
+    else if (e.key === 'ArrowLeft') target = (index - 1 + total) % total
+    else if (e.key === 'Home') target = 0
+    else if (e.key === 'End') target = total - 1
+    else return
+    e.preventDefault()
+    onFocusTab(target)
+  }
 
   return (
     <div
+      id={tabId}
+      ref={tabRef}
       className={`pc-tab no-drag${active ? ' pc-tab-active' : ''}`}
       role="tab"
       aria-selected={active}
-      tabIndex={0}
+      aria-controls={panelId}
+      tabIndex={active ? 0 : -1}
       onClick={onActivate}
-      onKeyDown={(e) => {
-        if (e.currentTarget !== e.target) return
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onActivate()
-        }
-      }}
+      onKeyDown={handleKey}
     >
       <md-icon aria-hidden="true">{meta.icon}</md-icon>
       <span className="pc-tab-label">{meta.label}</span>
@@ -376,6 +500,16 @@ function PanelTab({
                   <Menu.SubmenuTrigger
                     className="pc-tab-menu-item"
                     disabled={otherContainers.length === 0}
+                    aria-label={
+                      otherContainers.length === 0
+                        ? '移到其他容器（不可用：没有其他容器）'
+                        : '移到其他容器'
+                    }
+                    title={
+                      otherContainers.length === 0
+                        ? '当前只有这一个容器，无法移到其他容器'
+                        : undefined
+                    }
                   >
                     <md-icon aria-hidden="true">drive_file_move</md-icon>
                     <span>移到其他容器</span>
@@ -387,7 +521,9 @@ function PanelTab({
                     <Menu.Positioner side="right" align="start" sideOffset={4}>
                       <Menu.Popup className="pc-tab-menu-inner">
                         {otherContainers.length === 0 ? (
-                          <div className="pc-tab-menu-empty md-typescale-body-small">无其他容器</div>
+                          <div className="pc-tab-menu-empty md-typescale-body-small">
+                            无其他容器
+                          </div>
                         ) : (
                           otherContainers.map((target) => (
                             <Menu.Item
@@ -400,8 +536,9 @@ function PanelTab({
                             >
                               <md-icon aria-hidden="true">tab</md-icon>
                               <span>
-                                {PANEL_META[allPanels.find((i) => i.id === target.activeId)?.type as PanelType]?.label ??
-                                  target.id}
+                                {PANEL_META[
+                                  allPanels.find((i) => i.id === target.activeId)?.type as PanelType
+                                ]?.label ?? target.id}
                               </span>
                             </Menu.Item>
                           ))
@@ -413,6 +550,8 @@ function PanelTab({
                 <Menu.Item
                   className="pc-tab-menu-item"
                   disabled={!canSplit}
+                  aria-label={canSplit ? '拆出新容器' : '拆出新容器（不可用：只有一个标签页）'}
+                  title={canSplit ? undefined : '只有一个标签页，无法拆分'}
                   onClick={(e) => {
                     e.stopPropagation()
                     onSplit()
@@ -453,7 +592,15 @@ function AddTabMenu({ onPick }: { onPick: (type: PanelType) => void }) {
 
 // 面板头部品种切换子菜单（issue #7）：v1 不做搜索框，直接列出当前工作区宇宙内全部标的
 // （沿用 AddTabMenu 的"小而直"套路）；列表较长时靠 .pc-tab-submenu 已有的 overflow 滚动兜底。
-function SymbolPickerMenu({ quotes, activeSymbol, onPick }: { quotes: PanelContext['quotes']; activeSymbol: string; onPick: (symbol: string) => void }) {
+function SymbolPickerMenu({
+  quotes,
+  activeSymbol,
+  onPick,
+}: {
+  quotes: PanelContext['quotes']
+  activeSymbol: string
+  onPick: (symbol: string) => void
+}) {
   return (
     <div className="pc-add-menu-inner" role="listbox" aria-label="切换品种">
       {quotes.map((q) => (

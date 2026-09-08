@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DataTable, type ColumnDef } from '../primitives'
 import { fmtPct, fmtPrice, fmtVolume, mulberry32, type Quote } from '@/lib/market-data'
 import { isLivePolling } from '@/lib/live-source'
 import {
@@ -15,6 +16,7 @@ import {
   type ScreenerStrategyKey,
   type ScreenerStrategyMode,
 } from '@/lib/market-breadth'
+
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -27,9 +29,9 @@ const FILTERS: { key: ScreenerFilterKey; label: string }[] = [
 ]
 
 const SORTS: { key: ScreenerSortKey; label: string }[] = [
-  { key: 'pct', label: '涨跌%' },
-  { key: 'price', label: '现价' },
+  { key: 'pct', label: '涨跌幅' },
   { key: 'volume', label: '成交量' },
+  { key: 'price', label: '现价' },
   { key: 'symbol', label: '代码' },
 ]
 
@@ -37,28 +39,30 @@ const SORTS: { key: ScreenerSortKey; label: string }[] = [
 const ALL_MARKET_POLL_MS = 5000
 
 type AMarketStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE'
+
 type AmarketResponse = {
   quotes: Quote[]
-  count: number
-  fetchedAt: number
   source: string
   status: AMarketStatus
-  error: string | null
+  fetchedAt: number | null
+  error?: string | null
 }
 
 /** fixture 兜底路径（非实盘态）沿用原先的确定性伪随机指标，仅供演示，不冒充真数据。 */
-function fixtureMetricsFor(q: Quote) {
-  const r = mulberry32(
-    q.symbol.split('').reduce((a, c) => a + c.charCodeAt(0), 7),
-  )
-  const pe = +(12 + r() * 40).toFixed(1)
-  const pct = ((q.price - q.prevClose) / q.prevClose) * 100
-  const rsi = Math.min(92, Math.max(8, Math.round(50 + pct * 6 + (r() - 0.5) * 18)))
-  let signal: '买入' | '卖出' | '持有'
-  if (rsi < 32 && pct > -3) signal = '买入'
-  else if (rsi > 70) signal = '卖出'
-  else signal = '持有'
-  return { pe, rsi, pct, signal }
+export type ScreenerFixtureMetrics = {
+  pct: number
+  pe: number
+  rsi: number
+  signal: '买入' | '卖出' | '持有'
+}
+
+function fixtureMetricsFor(q: Quote): ScreenerFixtureMetrics {
+  const rand = mulberry32(q.symbol.length * 31 + q.price * 7)
+  const pct = (rand() - 0.5) * 6
+  const pe = +(10 + rand() * 30).toFixed(1)
+  const rsi = Math.round(20 + rand() * 60)
+  const signal: ScreenerFixtureMetrics['signal'] = rsi < 35 ? '买入' : rsi > 68 ? '卖出' : '持有'
+  return { pct, pe, rsi, signal }
 }
 
 export function ScreenerPanel({
@@ -104,10 +108,10 @@ export function ScreenerPanel({
         if (!res.ok) throw new Error(data.error ?? `amarket ${res.status}`)
         if (cancelled) return
         setAllQuotes(data.quotes)
-        setFetchedAt(data.fetchedAt)
+        setFetchedAt(data.fetchedAt ?? null)
         setSource(data.source)
         setStatus(data.status)
-        setError(data.error)
+        setError(data.error ?? null)
         setLive(true)
       } catch (e) {
         if (cancelled) return
@@ -192,6 +196,107 @@ export function ScreenerPanel({
     : polling
       ? '全市场数据不可用'
       : `${rows.length} / ${sourceQuotes.length}`
+
+  // live 模式列：代码 + 现价 + 涨跌% + 成交量 + 换手率 + RSI
+  // fixture 模式列：代码 + 现价 + 涨跌% + 市盈率 + RSI + 信号
+  // 列定义随 isLiveMode 切换；保留迁移前 `value-up`/`value-down` 着色（D-004 转发主题变量），
+  // 不动 cell 内的 className 体系。DataTable 数值列由 `meta.numeric: true` 标记，
+  // 触发右对齐 + tabular-nums。
+  const liveColumns = useMemo<ColumnDef<ScreenerRow>[]>(
+    () => [
+      {
+        id: 'symbol',
+        header: '代码',
+        cell: (info) => {
+          const row = info.row.original
+          return (
+            <>
+              <span className="cell-symbol md-typescale-label-large">{row.q.symbol}</span>
+              <span className="cell-name md-typescale-body-small">{row.q.name}</span>
+            </>
+          )
+        },
+      },
+      { id: 'price', header: '现价', meta: { numeric: true },
+        cell: (info) => <span className="md-typescale-body-medium">{fmtPrice(info.row.original.q.price)}</span> },
+      { id: 'pct', header: '涨跌%', meta: { numeric: true },
+        cell: (info) => {
+          const pct = info.row.original.pct
+          return (
+            <span className={`md-typescale-body-medium ${pct >= 0 ? 'value-up' : 'value-down'}`}>
+              {fmtPct(pct)}
+            </span>
+          )
+        },
+      },
+      { id: 'volume', header: '成交量', meta: { numeric: true },
+        cell: (info) => <span className="md-typescale-body-small">{fmtVolume(info.row.original.q.volume)}</span> },
+      { id: 'turnover', header: '换手率', meta: { numeric: true },
+        cell: (info) => {
+          const t = info.row.original.turnover
+          return <span className="md-typescale-body-small">{t === null ? '—' : `${t}%`}</span>
+        },
+      },
+      { id: 'rsi', header: 'RSI', meta: { numeric: true },
+        cell: (info) => {
+          const r = info.row.original.rsi
+          return <span className="md-typescale-body-small">{r === null ? '—' : r}</span>
+        },
+      },
+    ],
+    [],
+  )
+
+  const fixtureColumns = useMemo<ColumnDef<{ q: Quote; m: ScreenerFixtureMetrics }>[]>(
+    () => [
+      {
+        id: 'symbol',
+        header: '代码',
+        cell: (info) => (
+          <span className="cell-symbol md-typescale-label-large">{info.row.original.q.symbol}</span>
+        ),
+      },
+      { id: 'price', header: '现价', meta: { numeric: true },
+        cell: (info) => <span className="md-typescale-body-medium">{fmtPrice(info.row.original.q.price)}</span> },
+      { id: 'pct', header: '涨跌%', meta: { numeric: true },
+        cell: (info) => {
+          const m = info.row.original.m
+          return (
+            <span className={`md-typescale-body-medium ${m.pct >= 0 ? 'value-up' : 'value-down'}`}>
+              {fmtPct(m.pct)}
+            </span>
+          )
+        },
+      },
+      { id: 'pe', header: '市盈率', meta: { numeric: true },
+        cell: (info) => <span className="md-typescale-body-small">{info.row.original.m.pe}</span> },
+      { id: 'rsi', header: 'RSI', meta: { numeric: true },
+        cell: (info) => {
+          const r = info.row.original.m.rsi
+          return (
+            <span className={`md-typescale-body-small ${r < 35 ? 'value-up' : r > 68 ? 'value-down' : ''}`}>
+              {r}
+            </span>
+          )
+        },
+      },
+      { id: 'signal', header: '信号', meta: { numeric: true },
+        cell: (info) => {
+          const s = info.row.original.m.signal
+          return (
+            <span
+              className={`signal-badge signal-${
+                s === '买入' ? 'buy' : s === '卖出' ? 'sell' : 'hold'
+              }`}
+            >
+              {s}
+            </span>
+          )
+        },
+      },
+    ],
+    [],
+  )
 
   return (
     <PanelShell
@@ -290,73 +395,24 @@ export function ScreenerPanel({
             SOURCE {sourceLabel} · STATUS UNAVAILABLE
             {error ? ` · ERROR ${error}` : ' · ERROR 未收到全市场快照'}
           </div>
+        ) : isLiveMode ? (
+          <DataTable<ScreenerRow>
+            columns={liveColumns}
+            rows={rows as ScreenerRow[]}
+            dense
+            caption="全市场扫描结果（实盘）"
+            emptyLabel="该筛选条件下暂无命中"
+            onRowActivate={(row) => onSelect(row.q.symbol)}
+          />
         ) : (
-          <table className="data-table">
-            <thead>
-              <tr className="md-typescale-label-medium">
-                <th scope="col">代码</th>
-                <th scope="col" className="num">现价</th>
-                <th scope="col" className="num">涨跌%</th>
-                {isLiveMode ? (
-                  <>
-                    <th scope="col" className="num">成交量</th>
-                    <th scope="col" className="num">换手率</th>
-                    <th scope="col" className="num">RSI</th>
-                  </>
-                ) : (
-                  <>
-                    <th scope="col" className="num">市盈率</th>
-                    <th scope="col" className="num">RSI</th>
-                    <th scope="col" className="num">信号</th>
-                  </>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {isLiveMode
-                ? (rows as ScreenerRow[]).map(({ q, pct, turnover, rsi }) => (
-                    <tr key={q.symbol} onClick={() => onSelect(q.symbol)} tabIndex={0}>
-                      <td>
-                        <span className="cell-symbol md-typescale-label-large">{q.symbol}</span>
-                        <span className="cell-name md-typescale-body-small">{q.name}</span>
-                      </td>
-                      <td className="num md-typescale-body-medium">{fmtPrice(q.price)}</td>
-                      <td className={`num md-typescale-body-medium ${pct >= 0 ? 'value-up' : 'value-down'}`}>
-                        {fmtPct(pct)}
-                      </td>
-                      <td className="num md-typescale-body-small">{fmtVolume(q.volume)}</td>
-                      <td className="num md-typescale-body-small">{turnover === null ? '—' : `${turnover}%`}</td>
-                      <td className="num md-typescale-body-small">{rsi === null ? '—' : rsi}</td>
-                    </tr>
-                  ))
-                : (rows as { q: Quote; m: ReturnType<typeof fixtureMetricsFor> }[]).map(({ q, m }) => (
-                    <tr key={q.symbol} onClick={() => onSelect(q.symbol)} tabIndex={0}>
-                      <td>
-                        <span className="cell-symbol md-typescale-label-large">{q.symbol}</span>
-                      </td>
-                      <td className="num md-typescale-body-medium">{fmtPrice(q.price)}</td>
-                      <td className={`num md-typescale-body-medium ${m.pct >= 0 ? 'value-up' : 'value-down'}`}>
-                        {fmtPct(m.pct)}
-                      </td>
-                      <td className="num md-typescale-body-small">{m.pe}</td>
-                      <td className="num md-typescale-body-small">
-                        <span className={m.rsi < 35 ? 'value-up' : m.rsi > 68 ? 'value-down' : ''}>
-                          {m.rsi}
-                        </span>
-                      </td>
-                      <td className="num">
-                        <span
-                          className={`signal-badge signal-${
-                            m.signal === '买入' ? 'buy' : m.signal === '卖出' ? 'sell' : 'hold'
-                          }`}
-                        >
-                          {m.signal}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
+          <DataTable<{ q: Quote; m: ScreenerFixtureMetrics }>
+            columns={fixtureColumns}
+            rows={rows as { q: Quote; m: ScreenerFixtureMetrics }[]}
+            dense
+            caption="扫描结果（演示数据）"
+            emptyLabel="该筛选条件下暂无命中"
+            onRowActivate={(row) => onSelect(row.q.symbol)}
+          />
         )}
       </div>
     </PanelShell>
@@ -370,9 +426,9 @@ export const SCREENER_SPEC: PanelSpec<'screener'> = {
   meta: {
     label: '筛选器',
     icon: 'filter_alt',
-    w: 4,
-    h: 9,
-    minW: 3,
+    w: 6,
+    h: 10,
+    minW: 4,
     minH: 6,
     lane: { tier: 'SLOW', transport: 'query', mode: 'PARTIAL' },
   },

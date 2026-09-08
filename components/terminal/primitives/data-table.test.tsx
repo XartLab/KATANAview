@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DataTable } from './data-table'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './data-table'
 
 const reactGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
 reactGlobal.IS_REACT_ACT_ENVIRONMENT = true
@@ -24,7 +24,7 @@ afterEach(() => {
 
 type Row = { id: string; symbol: string; price: number; pct: number }
 
-function makeColumns(): ColumnDef<Row, unknown>[] {
+function makeColumns(): ColumnDef<Row>[] {
   return [
     {
       id: 'symbol',
@@ -280,9 +280,9 @@ describe('DataTable — focus stability across streaming updates', () => {
 
 describe('DataTable — row activation', () => {
   it('Enter on a focused row fires onRowActivate', () => {
-    let activated: Row | null = null
+    const activatedRows: Row[] = []
     const onActivate = (row: Row) => {
-      activated = row
+      activatedRows.push(row)
     }
     const rows = makeRows(0, 3)
     act(() =>
@@ -302,13 +302,13 @@ describe('DataTable — row activation', () => {
           new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
         )
     })
-    expect(activated?.id).toBe('r0')
+    expect(activatedRows.at(-1)?.id).toBe('r0')
   })
 
   it('Space on a focused row fires onRowActivate', () => {
-    let activated: Row | null = null
+    const activatedRows: Row[] = []
     const onActivate = (row: Row) => {
-      activated = row
+      activatedRows.push(row)
     }
     const rows = makeRows(0, 3)
     act(() =>
@@ -336,13 +336,13 @@ describe('DataTable — row activation', () => {
           new KeyboardEvent('keydown', { key: ' ', bubbles: true }),
         )
     })
-    expect(activated?.id).toBe('r1')
+    expect(activatedRows.at(-1)?.id).toBe('r1')
   })
 
   it('click on a row fires onRowActivate', () => {
-    let activated: Row | null = null
+    const activatedRows: Row[] = []
     const onActivate = (row: Row) => {
-      activated = row
+      activatedRows.push(row)
     }
     const rows = makeRows(0, 3)
     act(() =>
@@ -359,7 +359,7 @@ describe('DataTable — row activation', () => {
       const trs = Array.from(container.querySelectorAll('tbody tr'))
       trs[2].dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(activated?.id).toBe('r2')
+    expect(activatedRows.at(-1)?.id).toBe('r2')
   })
 
   it('without onRowActivate, keyboard events do NOT trigger any side effect', () => {

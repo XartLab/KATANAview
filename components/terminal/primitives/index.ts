@@ -19,8 +19,8 @@
  * `--role-divider`, `--role-direction-*`) — never raw `--md-sys-color-*`.
  */
 
-export { StatusBadge } from './status-badge'
-export type { StatusTone, StatusBadgeProps } from './status-badge'
+export { StatusBadge } from "./status-badge";
+export type { StatusTone, StatusBadgeProps } from "./status-badge";
 
-export { DataTable } from './data-table'
-export type { DataTableProps, ColumnDef } from './data-table'
+export { DataTable } from "./data-table";
+export type { DataTableProps, ColumnDef } from "./data-table";

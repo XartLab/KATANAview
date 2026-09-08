@@ -206,7 +206,6 @@
   font-size: 18px;
 }
 
-
 @media (max-width: 720px) {
   .lab-link-text,
   .settings-link-text {
@@ -302,7 +301,7 @@
 }
 
 .panel-toggle-categories button:hover,
-.panel-toggle-categories button[aria-selected='true'] {
+.panel-toggle-categories button[aria-selected="true"] {
   border-color: var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface);
@@ -384,11 +383,11 @@
   color: var(--md-sys-color-on-surface-variant) !important;
 }
 
-.panel-toggle-row[aria-pressed='true'] .panel-toggle-eye {
+.panel-toggle-row[aria-pressed="true"] .panel-toggle-eye {
   color: var(--md-sys-color-primary) !important;
 }
 
-.panel-toggle-row[aria-pressed='true'] {
+.panel-toggle-row[aria-pressed="true"] {
   background: var(--md-sys-color-surface-container-highest);
 }
 
@@ -401,14 +400,54 @@
   position: relative;
   display: inline-flex;
 }
-/* TradingView theme menu keeps selected rows neutral and transparent. */
+/*
+ * Theme selector menu — selected row 透明（不靠背景色块表达选中，靠 indicator + 前景），
+ * hover 仅是临时 state layer，焦点独立 2px，三者正交。覆盖所有主题（不仅 .tv），
+ * 角色 token 优先于 --md-sys-color-* 原始值。
+ */
+.theme-selector-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 6px;
+}
+.theme-selector-trigger-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--role-text-primary);
+  white-space: nowrap;
+}
+.theme-selector-check {
+  color: var(--role-selected-indicator);
+  --md-icon-size: 16px;
+}
+.theme-selector md-menu-item {
+  --md-menu-item-selected-container-color: transparent;
+  --md-menu-item-selected-label-text-color: var(--role-text-primary);
+  --md-menu-item-selected-trailing-icon-color: var(--role-selected-indicator);
+  --md-menu-item-hover-state-layer-color: var(--role-state-hover);
+  --md-menu-item-hover-state-layer-opacity: 0.08;
+  --md-menu-item-pressed-state-layer-opacity: 0.12;
+}
+.theme-selector md-menu-item:focus-visible {
+  outline: 2px solid var(--role-focus-ring);
+  outline-offset: -2px;
+  border-radius: 2px;
+}
+
+/*
+ * TradingView 主题专属覆盖：保留 .tv .theme-selector md-menu-item 的 raw 声明，
+ * 让 `app/globals-theme.test.ts` 的 TradingView WEB frame 契约（透明选中、
+ * --md-sys-color-on-surface 前景）继续可直接 grep 到字面量，
+ * 不需要再分裂两个等价 CSS 块。语义与上面的通用规则完全一致。
+ */
 .tv .theme-selector md-menu-item {
   --md-menu-item-selected-container-color: transparent;
   --md-menu-item-selected-label-text-color: var(--md-sys-color-on-surface);
   --md-menu-item-hover-state-layer-color: var(--md-sys-color-on-surface);
   --md-menu-item-hover-state-layer-opacity: 0.08;
 }
-
 
 /* ===== 指数行情条（静态，无自动位移；tasks.md:57） ===== */
 
@@ -607,7 +646,7 @@
 }
 
 .react-grid-item > .react-resizable-handle::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 3px;
   bottom: 3px;
@@ -1211,7 +1250,6 @@
   color: var(--md-sys-color-outline);
 }
 
-
 .pc-body {
   position: relative;
   flex: 1;
@@ -1256,7 +1294,7 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.settings-field input[type='number'],
+.settings-field input[type="number"],
 .settings-field select {
   width: 96px;
   padding: 3px 6px;
@@ -1640,8 +1678,12 @@
   outline-offset: 2px;
 }
 
-.news-chart-marker.bullish { color: var(--term-up); }
-.news-chart-marker.bearish { color: var(--term-down); }
+.news-chart-marker.bullish {
+  color: var(--term-up);
+}
+.news-chart-marker.bearish {
+  color: var(--term-down);
+}
 
 .news-intelligence-toolbar {
   display: flex;
@@ -1694,7 +1736,7 @@
 }
 
 .news-snapshot-tools button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -1717,7 +1759,7 @@
   border-radius: 3px;
   padding: 2px 5px;
   font-size: 10px;
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
 }
 
 .quality-complete {
@@ -1763,7 +1805,7 @@
   margin-left: auto;
   color: var(--md-sys-color-on-surface-variant);
   font-size: 10px;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
 }
 
 .news-state,
@@ -1777,15 +1819,44 @@
   color: var(--md-sys-color-on-surface);
 }
 
-.news-state { color: var(--md-sys-color-on-surface-variant); }
-.news-event-markers { display: flex; gap: 4px; padding: 8px 10px 2px; flex-wrap: wrap; }
-.news-event-marker { border: 0; background: transparent; color: var(--md-sys-color-on-surface-variant); cursor: pointer; padding: 3px 5px; }
-.news-event-marker:hover, .news-event-marker:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; }
-.news-event-marker.bullish { color: var(--term-up); }
-.news-event-marker.bearish { color: var(--term-down); }
-.news-similar { border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 8px; }
-.news-similar button { text-align: left; }
-.news-prediction { border-left: 3px solid var(--md-sys-color-primary); padding-left: 8px; }
+.news-state {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.news-event-markers {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px 2px;
+  flex-wrap: wrap;
+}
+.news-event-marker {
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  padding: 3px 5px;
+}
+.news-event-marker:hover,
+.news-event-marker:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+}
+.news-event-marker.bullish {
+  color: var(--term-up);
+}
+.news-event-marker.bearish {
+  color: var(--term-down);
+}
+.news-similar {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding-top: 8px;
+}
+.news-similar button {
+  text-align: left;
+}
+.news-prediction {
+  border-left: 3px solid var(--md-sys-color-primary);
+  padding-left: 8px;
+}
 
 /* ===== 新闻面板 ===== */
 
@@ -2348,7 +2419,9 @@
   z-index: 2;
   pointer-events: auto;
   color: var(--md-sys-color-on-surface-variant);
-  font: 10px "Roboto Mono", monospace;
+  font:
+    10px "Roboto Mono",
+    monospace;
   user-select: none;
 }
 .lhm-gpu-canvas.is-ready ~ .lhm-canvas {
@@ -2418,8 +2491,12 @@
   text-align: right;
   pointer-events: none;
 }
-.lhm-wall-bid { color: var(--term-hm-bid); }
-.lhm-wall-ask { color: var(--term-hm-ask); }
+.lhm-wall-bid {
+  color: var(--term-hm-bid);
+}
+.lhm-wall-ask {
+  color: var(--term-hm-ask);
+}
 .lhm-legend {
   position: absolute;
   left: 6px;
@@ -2432,7 +2509,11 @@
   width: 90px;
   height: 8px;
   border: 1px solid var(--md-sys-color-outline-variant);
-  background: linear-gradient(to right, color-mix(in srgb, var(--term-hm-bid) 10%, transparent), var(--term-hm-bid));
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--term-hm-bid) 10%, transparent),
+    var(--term-hm-bid)
+  );
 }
 .lhm-tooltip {
   position: absolute;
@@ -2447,8 +2528,12 @@
   box-shadow: 0 3px 10px rgb(0 0 0 / 30%);
   pointer-events: none;
 }
-.lhm-tooltip b { color: var(--md-sys-color-on-surface); }
-.lhm-tooltip time { color: var(--md-sys-color-on-surface-variant); }
+.lhm-tooltip b {
+  color: var(--md-sys-color-on-surface);
+}
+.lhm-tooltip time {
+  color: var(--md-sys-color-on-surface-variant);
+}
 .sim-badge {
   padding: 1px 6px;
   border-radius: 3px;
@@ -2524,12 +2609,20 @@
 .terminal-status--locked,
 .terminal-status--unavailable,
 .terminal-status--unsupported {
-  border-color: color-mix(in srgb, var(--md-sys-color-error) 55%, var(--md-sys-color-outline-variant));
+  border-color: color-mix(
+    in srgb,
+    var(--md-sys-color-error) 55%,
+    var(--md-sys-color-outline-variant)
+  );
   color: var(--md-sys-color-error);
 }
 
 .terminal-status--partial {
-  border-color: color-mix(in srgb, var(--md-sys-color-primary) 55%, var(--md-sys-color-outline-variant));
+  border-color: color-mix(
+    in srgb,
+    var(--md-sys-color-primary) 55%,
+    var(--md-sys-color-outline-variant)
+  );
   color: var(--md-sys-color-primary);
 }
 
@@ -2552,7 +2645,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  }
+}
 
 .heatmap-scroll {
   flex: 1;
@@ -2880,7 +2973,6 @@
   }
 }
 
-
 .market-overview-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3050,7 +3142,6 @@
   flex-shrink: 0;
 }
 
-
 .status-message {
   color: var(--md-sys-color-primary);
   overflow: hidden;
@@ -3171,11 +3262,19 @@
   padding: 0 3px;
 }
 
-.dom-col-price { text-align: center !important; }
-.dom-col-dist  { text-align: center !important; }
+.dom-col-price {
+  text-align: center !important;
+}
+.dom-col-dist {
+  text-align: center !important;
+}
 
-.dom-col-chg-ask { color: var(--term-down); }
-.dom-col-chg-bid { color: var(--term-up); }
+.dom-col-chg-ask {
+  color: var(--term-down);
+}
+.dom-col-chg-bid {
+  color: var(--term-up);
+}
 
 .dom-ladder {
   flex: 1;
@@ -3231,7 +3330,9 @@
 }
 
 /* Ask 侧单元格：右对齐（挂单/今日量），红色系 */
-.dom-cell-ask { color: var(--term-down); }
+.dom-cell-ask {
+  color: var(--term-down);
+}
 
 /* Bid 侧单元格：左对齐（挂单/今日量），绿色系 */
 .dom-cell-bid {
@@ -3240,11 +3341,17 @@
 }
 
 /* 今日量偏暗 */
-.dim { opacity: 0.6; }
+.dim {
+  opacity: 0.6;
+}
 
 /* 挂单变化列 */
-.chg-pos { color: var(--term-up) !important; }
-.chg-neg { color: var(--term-down) !important; }
+.chg-pos {
+  color: var(--term-up) !important;
+}
+.chg-neg {
+  color: var(--term-down) !important;
+}
 
 /* 价格中间列 */
 .dom-col-price {
@@ -3267,8 +3374,12 @@
   z-index: 2;
 }
 
-.dom-last-dot.is-buy  { background: var(--term-up); }
-.dom-last-dot.is-sell { background: var(--term-down); }
+.dom-last-dot.is-buy {
+  background: var(--term-up);
+}
+.dom-last-dot.is-sell {
+  background: var(--term-down);
+}
 
 /* 盘口第一档高亮行 */
 .dom-row.is-best.is-bid {
@@ -3295,8 +3406,13 @@
 }
 
 @keyframes dom-last-flash {
-  0%   { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-  100% { background: transparent; }
+  0% {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 /* 成交量分布直方图 */
@@ -3354,10 +3470,16 @@
 
 .dom-sig-chip.is-active {
   border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-lowest));
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-primary) 8%,
+    var(--md-sys-color-surface-container-lowest)
+  );
 }
 
-.dom-sig-chip.dim { opacity: 0.55; }
+.dom-sig-chip.dim {
+  opacity: 0.55;
+}
 
 .dom-sig-label {
   color: var(--md-sys-color-on-surface-variant);
@@ -3383,8 +3505,12 @@
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.dom-imb-bid { background: color-mix(in srgb, var(--term-up) 55%, transparent); }
-.dom-imb-ask { background: color-mix(in srgb, var(--term-down) 55%, transparent); }
+.dom-imb-bid {
+  background: color-mix(in srgb, var(--term-up) 55%, transparent);
+}
+.dom-imb-ask {
+  background: color-mix(in srgb, var(--term-down) 55%, transparent);
+}
 
 .dom-imb-label {
   position: absolute;
@@ -3843,7 +3969,7 @@
   color: inherit;
 }
 
-.fp-toggle[aria-pressed='false'] {
+.fp-toggle[aria-pressed="false"] {
   opacity: 0.35;
 }
 
@@ -4402,7 +4528,11 @@
   align-items: center;
   gap: 8px;
   padding: 4px 16px;
-  background: color-mix(in srgb, var(--md-sys-color-error) 10%, var(--md-sys-color-surface-container-low));
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-error) 10%,
+    var(--md-sys-color-surface-container-low)
+  );
   border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-error) 40%, transparent);
   color: var(--md-sys-color-on-surface);
   font-size: 11px;
@@ -4419,7 +4549,6 @@
   letter-spacing: 0.08em;
   flex-shrink: 0;
 }
-
 
 .kd-replay-speeds {
   display: flex;
@@ -4708,7 +4837,7 @@
 }
 
 .kd-plan-step::before {
-  content: '→ ';
+  content: "→ ";
   color: var(--kd-status);
 }
 
@@ -4888,7 +5017,7 @@
 }
 
 .dom-ticker-menu button:hover,
-.dom-ticker-menu button[aria-selected='true'] {
+.dom-ticker-menu button[aria-selected="true"] {
   background: var(--md-sys-color-surface-container-highest);
 }
 
@@ -4939,7 +5068,7 @@
 
 .tv button:disabled,
 .tv input:disabled,
-.tv [aria-disabled='true'] {
+.tv [aria-disabled="true"] {
   color: var(--tv-color-disabled);
 }
 
@@ -5142,7 +5271,11 @@
   gap: 6px;
   padding: 4px 8px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--md-sys-color-error) 16%, var(--md-sys-color-surface-container-high));
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-error) 16%,
+    var(--md-sys-color-surface-container-high)
+  );
   color: var(--md-sys-color-on-surface);
   font-size: 10px;
 }
@@ -5545,7 +5678,7 @@
   flex: 1;
 }
 
-.ticket-field input[type='number'] {
+.ticket-field input[type="number"] {
   padding: 5px 6px;
   border-radius: 4px;
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -5858,7 +5991,6 @@
   overflow: auto;
 }
 
-
 .market-overview-buckets {
   display: grid;
   gap: 3px;
@@ -5936,7 +6068,7 @@
   left: 6px;
   width: calc(100% - 12px);
   height: 30px;
-  opacity: .45;
+  opacity: 0.45;
 }
 
 .index-strip-sparkline polyline {
@@ -5945,12 +6077,21 @@
   vector-effect: non-scaling-stroke;
 }
 
-.index-strip-sparkline .is-up { stroke: var(--term-up); }
-.index-strip-sparkline .is-down { stroke: var(--term-down); }
-.index-strip-unavailable { color: var(--md-sys-color-on-surface-variant); font-size: 9px; }
+.index-strip-sparkline .is-up {
+  stroke: var(--term-up);
+}
+.index-strip-sparkline .is-down {
+  stroke: var(--term-down);
+}
+.index-strip-unavailable {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 9px;
+}
 
 @media (max-width: 900px) {
-  .index-strip-grid { grid-template-columns: repeat(3, minmax(110px, 1fr)); }
+  .index-strip-grid {
+    grid-template-columns: repeat(3, minmax(110px, 1fr));
+  }
 }
 
 .market-scan-body {

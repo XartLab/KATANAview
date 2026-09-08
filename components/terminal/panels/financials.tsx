@@ -11,6 +11,8 @@
  */
 
 import { useMemo, useState } from 'react'
+import { DataTable, type ColumnDef } from '../primitives'
+
 import {
   Bar,
   BarChart,
@@ -31,6 +33,7 @@ import {
   type QuarterlyFinancial,
 } from '@/lib/fundamentals-data'
 import { useTermTheme } from '@/lib/terminal-theme'
+
 import { PanelShell } from '../panel-shell'
 import styles from './financials.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
@@ -62,7 +65,6 @@ function rowByMetric(data: FinancialsData, tab: Exclude<TabKey, 'quarterly'>, me
   const section = tab === 'income' ? data.income : tab === 'balance' ? data.balance : data.cashflow
   return section.find((r: StatementRow) => r.metric === metric)?.values ?? []
 }
-
 
 /* ---------- 面板 ---------- */
 
@@ -106,6 +108,58 @@ export function FinancialsPanel({
 
   const statementRows =
     tab === 'income' ? data.income : tab === 'balance' ? data.balance : tab === 'cashflow' ? data.cashflow : null
+
+  // 报表明细列：科目 + N 年份（动态列数）。cell 内的 value-up/value-down class
+  // 仅在现金流 tab 出现（D-004：涨跌色由主题变量决定，class 转发到 --term-up/--term-down）。
+  // 年报表 / 资产负债 / 利润表不染色——它们本身就没有"涨跌"语义。
+  const statementColumns = useMemo<ColumnDef<StatementRow>[]>(() => {
+    const metricCol: ColumnDef<StatementRow> = {
+      id: 'metric',
+      header: '科目',
+      cell: (info) => <span className="md-typescale-body-small">{info.row.original.metric}</span>,
+    }
+    const yearCols: ColumnDef<StatementRow>[] = data.years.map((y: number, idx: number) => ({
+      id: `y${idx}`,
+      header: `FY${String(y).slice(-2)}`,
+      meta: { numeric: true },
+      cell: (info) => {
+        const v = info.row.original.values[idx] ?? 0
+        // 只有现金流 tab 的"经营活动现金流/自由现金流"等指标有正负语义，其他报表不染色。
+        const tone = tab === 'cashflow' && v >= 0 ? 'value-up' : tab === 'cashflow' && v < 0 ? 'value-down' : ''
+        return <span className={`num md-typescale-body-small ${tone}`}>{fmtYi(v)}</span>
+      },
+    }))
+    return [metricCol, ...yearCols]
+  }, [data.years, tab])
+
+  // 季度报列：固定 5 列。所有数值为右对齐；yoy 同比有涨跌语义，染色。
+  const quarterlyColumns = useMemo<ColumnDef<QuarterlyFinancial>[]>(
+    () => [
+      {
+        id: 'quarter',
+        header: '季度',
+        cell: (info) => <span className="cell-symbol md-typescale-label-medium">{info.row.original.quarter}</span>,
+      },
+      { id: 'revenue', header: '营收(亿)', meta: { numeric: true },
+        cell: (info) => <span className="num md-typescale-body-small">{fmtYi(info.row.original.revenue)}</span> },
+      { id: 'netIncome', header: '净利润(亿)', meta: { numeric: true },
+        cell: (info) => <span className="num md-typescale-body-small">{fmtYi(info.row.original.netIncome)}</span> },
+      { id: 'eps', header: 'EPS(元)', meta: { numeric: true },
+        cell: (info) => <span className="num md-typescale-body-small">{info.row.original.eps.toFixed(3)}</span> },
+      { id: 'yoy', header: '营收同比', meta: { numeric: true },
+        cell: (info) => {
+          const yoy = info.row.original.yoy
+          return (
+            <span className={`num md-typescale-body-small ${yoy >= 0 ? 'value-up' : 'value-down'}`}>
+              {yoy >= 0 ? '+' : ''}
+              {yoy.toFixed(1)}%
+            </span>
+          )
+        },
+      },
+    ],
+    [],
+  )
 
   return (
     <PanelShell
@@ -154,63 +208,21 @@ export function FinancialsPanel({
       {/* 报表明细 */}
       <div className="positions-scroll">
         {statementRows ? (
-          <table className="data-table">
-            <thead>
-              <tr className="md-typescale-label-small">
-                <th scope="col">科目</th>
-                {data.years.map((y: number) => (
-                  <th key={y} scope="col" className="num">
-                    FY{String(y).slice(-2)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {statementRows.map((row: StatementRow) => (
-                <tr key={row.metric}>
-                  <td className="md-typescale-body-small">{row.metric}</td>
-                  {row.values.map((v: number, i: number) => (
-                    <td
-                      key={i}
-                      className={`num md-typescale-body-small ${
-                        tab === 'cashflow' ? (v >= 0 ? 'value-up' : 'value-down') : ''
-                      }`}
-                    >
-                      {fmtYi(v)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable<StatementRow>
+            columns={statementColumns}
+            rows={statementRows}
+            dense
+            caption={`${quote.symbol} 财务年度数据`}
+            emptyLabel="暂无报表数据"
+          />
         ) : (
-          <table className="data-table">
-            <thead>
-              <tr className="md-typescale-label-small">
-                <th scope="col">季度</th>
-                <th scope="col" className="num">营收(亿)</th>
-                <th scope="col" className="num">净利润(亿)</th>
-                <th scope="col" className="num">EPS(元)</th>
-                <th scope="col" className="num">营收同比</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.quarterly.map((q: QuarterlyFinancial) => (
-                <tr key={q.quarter}>
-                  <td>
-                    <span className="cell-symbol md-typescale-label-medium">{q.quarter}</span>
-                  </td>
-                  <td className="num md-typescale-body-small">{fmtYi(q.revenue)}</td>
-                  <td className="num md-typescale-body-small">{fmtYi(q.netIncome)}</td>
-                  <td className="num md-typescale-body-small">{q.eps.toFixed(3)}</td>
-                  <td className={`num md-typescale-body-small ${q.yoy >= 0 ? 'value-up' : 'value-down'}`}>
-                    {q.yoy >= 0 ? '+' : ''}
-                    {q.yoy.toFixed(1)}%
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable<QuarterlyFinancial>
+            columns={quarterlyColumns}
+            rows={data.quarterly}
+            dense
+            caption={`${quote.symbol} 季度财务数据`}
+            emptyLabel="暂无季度数据"
+          />
         )}
       </div>
     </PanelShell>

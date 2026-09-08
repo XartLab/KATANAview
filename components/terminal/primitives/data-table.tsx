@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 /**
  * DataTable — typed table primitive for high-density terminal panels.
@@ -53,58 +53,52 @@
  * background is always transparent (D-001 / D-002 invariants).
  */
 
-import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react'
-import { getCoreRowModel, useLegacyTable } from '@tanstack/react-table/legacy'
-import type { LegacyColumnDef, LegacyRow } from '@tanstack/react-table/legacy'
-import { useCallback, useRef, useState } from 'react'
-import type {
-  Dispatch,
-  MutableRefObject,
-  SetStateAction,
-} from 'react'
-import styles from './data-table.module.css'
+import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
+import { getCoreRowModel, useLegacyTable } from "@tanstack/react-table/legacy";
+import type { LegacyColumnDef, LegacyRow } from "@tanstack/react-table/legacy";
+import { useCallback, useRef, useState } from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import styles from "./data-table.module.css";
 
 /**
  * 对外的列定义类型。v9 的 `ColumnDef` 需要 2-3 个类型参数，直接重导出会让 13 个
  * 面板全部要写 `ColumnDef<TData, TValue, TFeatures>`；这里固定成单参数形态，
  * 面板只写 `ColumnDef<Row>`，legacy 形状的差异由本文件内部吸收。
  */
-export type ColumnDef<RowData extends Record<string, unknown>> = LegacyColumnDef<RowData>
+export type ColumnDef<RowData extends Record<string, unknown>> = LegacyColumnDef<RowData>;
 
-type ObjectRow = Record<string, unknown>
+type ObjectRow = Record<string, unknown>;
 
 export type DataTableProps<RowData extends ObjectRow> = {
-  columns: ColumnDef<RowData>[]
-  rows: RowData[]
-  dense?: boolean
+  columns: ColumnDef<RowData>[];
+  rows: RowData[];
+  dense?: boolean;
   /** Enable virtual scrolling when row count justifies it. */
-  virtual?: boolean
+  virtual?: boolean;
   /** Fires on Enter / Space (and mouse click) for the focused row. */
-  onRowActivate?: (row: RowData) => void
+  onRowActivate?: (row: RowData) => void;
   /** Accessible name for the table. Required. */
-  caption: string
+  caption: string;
   /** Text rendered when `rows` is empty. Defaults to Chinese copy. */
-  emptyLabel?: string
+  emptyLabel?: string;
   /** Stable row identifier. Defaults to `id` on the row object. */
-  getRowKey?: (row: RowData, index: number) => string
+  getRowKey?: (row: RowData, index: number) => string;
   /** Currently-selected row key (external selection state). */
-  selectedKey?: string
+  selectedKey?: string;
   /** Extra per-row class names. Composes with internal state classes. */
-  getRowClassName?: (row: RowData) => string | undefined
-  className?: string
-}
+  getRowClassName?: (row: RowData) => string | undefined;
+  className?: string;
+};
 
-const DEFAULT_EMPTY_LABEL = '无数据'
+const DEFAULT_EMPTY_LABEL = "无数据";
 
 function defaultGetKey<RowData extends ObjectRow>(row: RowData, index: number): string {
-  const id = row.id
-  if (typeof id === 'string' || typeof id === 'number') return String(id)
-  return `__idx:${index}`
+  const id = row.id;
+  if (typeof id === "string" || typeof id === "number") return String(id);
+  return `__idx:${index}`;
 }
 
-export function DataTable<RowData extends ObjectRow>(
-  props: DataTableProps<RowData>,
-): ReactElement {
+export function DataTable<RowData extends ObjectRow>(props: DataTableProps<RowData>): ReactElement {
   const {
     columns,
     rows,
@@ -117,105 +111,105 @@ export function DataTable<RowData extends ObjectRow>(
     selectedKey,
     getRowClassName,
     className,
-  } = props
+  } = props;
 
   // Cast public ColumnDef<RowData> into the legacy shape — both shapes
   // are structurally identical at runtime; this is the v9
   // generic-features migration seam.
-  const legacyColumns = columns as unknown as Array<LegacyColumnDef<RowData>>
+  const legacyColumns = columns as unknown as Array<LegacyColumnDef<RowData>>;
   const table = useLegacyTable<RowData>({
     data: rows,
     columns: legacyColumns,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row: RowData, index: number) => getRowKey(row, index),
-  })
+  });
 
-  const renderedRows = table.getRowModel().rows
-  const initialFocusedId = renderedRows[0]?.id ?? null
+  const renderedRows = table.getRowModel().rows;
+  const initialFocusedId = renderedRows[0]?.id ?? null;
   // Track the user's navigation intent by key. The actual focused key
   // is derived on every render so streaming `rows` updates don't lose
   // focus state — no effect needed.
-  const [intentKey, setIntentKey] = useState<string | null>(initialFocusedId)
-  const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map())
+  const [intentKey, setIntentKey] = useState<string | null>(initialFocusedId);
+  const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
 
-  const focusedKey = deriveFocusedKey(intentKey, renderedRows)
+  const focusedKey = deriveFocusedKey(intentKey, renderedRows);
 
   const handleRowKey = useCallback(
     (event: ReactKeyboardEvent<HTMLTableRowElement>, row: LegacyRow<RowData>) => {
-      const idx = renderedRows.findIndex(r => r.id === row.id)
-      if (idx < 0) return
+      const idx = renderedRows.findIndex((r) => r.id === row.id);
+      if (idx < 0) return;
 
       switch (event.key) {
-        case 'ArrowDown': {
-          event.preventDefault()
-          const next = renderedRows[Math.min(idx + 1, renderedRows.length - 1)]
-          if (next) moveFocusTo(next.id, setIntentKey, rowRefs)
-          break
+        case "ArrowDown": {
+          event.preventDefault();
+          const next = renderedRows[Math.min(idx + 1, renderedRows.length - 1)];
+          if (next) moveFocusTo(next.id, setIntentKey, rowRefs);
+          break;
         }
-        case 'ArrowUp': {
-          event.preventDefault()
-          const prev = renderedRows[Math.max(idx - 1, 0)]
-          if (prev) moveFocusTo(prev.id, setIntentKey, rowRefs)
-          break
+        case "ArrowUp": {
+          event.preventDefault();
+          const prev = renderedRows[Math.max(idx - 1, 0)];
+          if (prev) moveFocusTo(prev.id, setIntentKey, rowRefs);
+          break;
         }
-        case 'Home': {
-          event.preventDefault()
-          const first = renderedRows[0]
-          if (first) moveFocusTo(first.id, setIntentKey, rowRefs)
-          break
+        case "Home": {
+          event.preventDefault();
+          const first = renderedRows[0];
+          if (first) moveFocusTo(first.id, setIntentKey, rowRefs);
+          break;
         }
-        case 'End': {
-          event.preventDefault()
-          const last = renderedRows[renderedRows.length - 1]
-          if (last) moveFocusTo(last.id, setIntentKey, rowRefs)
-          break
+        case "End": {
+          event.preventDefault();
+          const last = renderedRows[renderedRows.length - 1];
+          if (last) moveFocusTo(last.id, setIntentKey, rowRefs);
+          break;
         }
-        case 'Enter':
-        case ' ': {
+        case "Enter":
+        case " ": {
           if (onRowActivate) {
-            event.preventDefault()
-            onRowActivate(row.original)
+            event.preventDefault();
+            onRowActivate(row.original);
           }
-          break
+          break;
         }
         default:
-          break
+          break;
       }
     },
     [onRowActivate, renderedRows, setIntentKey],
-  )
+  );
 
   const handleRowClick = useCallback(
     (row: LegacyRow<RowData>) => {
-      setIntentKey(row.id)
-      if (onRowActivate) onRowActivate(row.original)
+      setIntentKey(row.id);
+      if (onRowActivate) onRowActivate(row.original);
     },
     [onRowActivate, setIntentKey],
-  )
+  );
 
   const tableClassName = [
     styles.table,
-    'data-table',
+    "data-table",
     dense ? styles.dense : null,
     virtual ? styles.virtual : null,
     className,
   ]
     .filter(Boolean)
-    .join(' ')
+    .join(" ");
 
   return (
     <div
       className={[styles.scrollWrap, virtual ? styles.scrollWrapVirtual : null]
         .filter(Boolean)
-        .join(' ')}
+        .join(" ")}
     >
       <table className={tableClassName} role="table" aria-rowcount={rows.length + 1}>
         <caption className={styles.caption}>{caption}</caption>
         <thead>
-          {table.getHeaderGroups().map(headerGroup => (
+          {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id} className={styles.headerRow}>
-              {headerGroup.headers.map(header => {
-                const numeric = isNumericColumn(header.column.columnDef)
+              {headerGroup.headers.map((header) => {
+                const numeric = isNumericColumn(header.column.columnDef);
                 return (
                   <th
                     key={header.id}
@@ -226,13 +220,13 @@ export function DataTable<RowData extends ObjectRow>(
                       dense ? styles.thDense : null,
                     ]
                       .filter(Boolean)
-                      .join(' ')}
+                      .join(" ")}
                   >
                     {header.isPlaceholder
                       ? null
                       : renderLegacyTemplate(header.column.columnDef.header, header.getContext())}
                   </th>
-                )
+                );
               })}
             </tr>
           ))}
@@ -245,10 +239,10 @@ export function DataTable<RowData extends ObjectRow>(
               </td>
             </tr>
           ) : (
-            renderedRows.map(row => {
-              const isFocused = focusedKey === row.id
-              const isSelected = selectedKey !== undefined && selectedKey === row.id
-              const userClass = getRowClassName?.(row.original)
+            renderedRows.map((row) => {
+              const isFocused = focusedKey === row.id;
+              const isSelected = selectedKey !== undefined && selectedKey === row.id;
+              const userClass = getRowClassName?.(row.original);
               const rowClasses = [
                 styles.row,
                 isFocused ? styles.rowFocused : null,
@@ -257,24 +251,24 @@ export function DataTable<RowData extends ObjectRow>(
                 userClass ?? null,
               ]
                 .filter(Boolean)
-                .join(' ')
+                .join(" ");
 
               return (
                 <tr
                   key={row.id}
-                  ref={el => {
-                    if (el) rowRefs.current.set(row.id, el)
-                    else rowRefs.current.delete(row.id)
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(row.id, el);
+                    else rowRefs.current.delete(row.id);
                   }}
                   className={rowClasses}
                   tabIndex={isFocused ? 0 : -1}
                   aria-selected={isSelected ? true : undefined}
-                  onKeyDown={event => handleRowKey(event, row)}
+                  onKeyDown={(event) => handleRowKey(event, row)}
                   onClick={() => handleRowClick(row)}
                   data-row-key={row.id}
                 >
-                  {row.getVisibleCells().map(cell => {
-                    const numeric = isNumericColumn(cell.column.columnDef)
+                  {row.getVisibleCells().map((cell) => {
+                    const numeric = isNumericColumn(cell.column.columnDef);
                     return (
                       <td
                         key={cell.id}
@@ -284,38 +278,36 @@ export function DataTable<RowData extends ObjectRow>(
                           dense ? styles.tdDense : null,
                         ]
                           .filter(Boolean)
-                          .join(' ')}
+                          .join(" ")}
                       >
                         {renderLegacyTemplate(cell.column.columnDef.cell, cell.getContext())}
                       </td>
-                    )
+                    );
                   })}
                 </tr>
-              )
+              );
             })
           )}
         </tbody>
       </table>
     </div>
-  )
+  );
 }
 
-function isNumericColumn<RowData extends ObjectRow>(
-  col: ColumnDef<RowData>,
-): boolean {
-  const meta = col.meta
-  if (!meta || typeof meta !== 'object') return false
-  return (meta as Record<string, unknown>).numeric === true
+function isNumericColumn<RowData extends ObjectRow>(col: ColumnDef<RowData>): boolean {
+  const meta = col.meta;
+  if (!meta || typeof meta !== "object") return false;
+  return (meta as Record<string, unknown>).numeric === true;
 }
 
 function deriveFocusedKey<RowData extends ObjectRow>(
   intentKey: string | null,
   renderedRows: Array<LegacyRow<RowData>>,
 ): string | null {
-  if (intentKey && renderedRows.some(row => row.id === intentKey)) {
-    return intentKey
+  if (intentKey && renderedRows.some((row) => row.id === intentKey)) {
+    return intentKey;
   }
-  return renderedRows[0]?.id ?? null
+  return renderedRows[0]?.id ?? null;
 }
 
 function moveFocusTo(
@@ -323,8 +315,8 @@ function moveFocusTo(
   setIntentKey: Dispatch<SetStateAction<string | null>>,
   rowRefs: MutableRefObject<Map<string, HTMLTableRowElement>>,
 ): void {
-  setIntentKey(key)
-  rowRefs.current.get(key)?.focus()
+  setIntentKey(key);
+  rowRefs.current.get(key)?.focus();
 }
 
 // The legacy table's header/cell contexts carry the LegacyFeatures
@@ -336,14 +328,11 @@ function moveFocusTo(
 // legacy variant). Instead we pass the legacy context object directly
 // to the template — the template's own typing (e.g.
 // ColumnDef<RowData>.cell / .header) keeps its callers' types clean.
-function renderLegacyTemplate(
-  template: unknown,
-  legacyCtx: unknown,
-): ReactElement | null {
-  if (template === undefined || template === null) return null
-  if (typeof template === 'function') {
-    const result = (template as (ctx: object) => ReactElement | null)(legacyCtx as object)
-    return result ?? null
+function renderLegacyTemplate(template: unknown, legacyCtx: unknown): ReactElement | null {
+  if (template === undefined || template === null) return null;
+  if (typeof template === "function") {
+    const result = (template as (ctx: object) => ReactElement | null)(legacyCtx as object);
+    return result ?? null;
   }
-  return template as ReactElement
+  return template as ReactElement;
 }

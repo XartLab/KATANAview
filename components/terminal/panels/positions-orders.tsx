@@ -6,11 +6,13 @@
 //   - 持仓/挂单/成交/账户结构：subscribePaperBroker(seed, cb) 拿一次性确定性快照
 //   - 持仓浮盈亏：订阅 kd-feed 的 quote lane（每个持仓 symbol 各订阅一路），
 //     每次 tick 用 computePositionPnl 纯函数重算，不自建 setInterval（铁律）
-// 表格：语义化 <table> + 仓内 data-table 样式惯例，虚拟化不需要（fixture 行数 < 100）。
-// Glide Data Grid：仅在此注释里标注 adapter 槽位——若后续接入真实经纪商推送且行数上千，
-// 表格渲染层可换成 Glide Data Grid（列虚拟化），subscribePaperBroker 的订阅面 API 不必变。
+// 表格：DataTable 契约（components/terminal/primitives），D-002 交易类控件默认锁定：
+//   所有 onRowActivate 都不传，行不可激活、不触发任何交易副作用。
+// 涨跌色一律走 value-up/value-down class（D-004：转发 --term-up/--term-down）。
+// 虚拟化不需要（fixture 行数 < 100）。
 
 import { useEffect, useMemo, useState } from 'react'
+import { DataTable, type ColumnDef } from '../primitives'
 import { subscribeLane } from '@/lib/kd-feed'
 import {
   computePositionPnl,
@@ -23,6 +25,7 @@ import {
   type PositionWithPnl,
 } from '@/lib/paper-broker'
 import { fmtChange, fmtPct, fmtPrice } from '@/lib/market-data'
+
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -135,10 +138,60 @@ function PoEmpty({ icon, text }: { icon: string; text: string }) {
       </md-icon>
       <span className="md-typescale-body-small">{text}</span>
     </div>
-  )
+  );
 }
 
+/* ---------- 持仓 tab ----------
+ * D-002：本表不传 onRowActivate。点击行/按 Enter 都不会触发任何交易副作用；
+ * DataTable 在 onRowActivate 缺省时直接禁用行激活路径（无 cursor:pointer、无
+ * roving tabindex、无 Enter/Space 绑定），与基线行为一致（基线里 <tr> 也没有
+ * onClick，本来就不可点）。
+ */
 function PositionsTab({ positions, totalPnl }: { positions: PositionWithPnl[]; totalPnl: number }) {
+  const columns = useMemo<ColumnDef<PositionWithPnl>[]>(
+    () => [
+      {
+        id: 'symbol',
+        header: '代码',
+        cell: (info) => {
+          const p = info.row.original
+          return (
+            <>
+              <span className="cell-symbol md-typescale-label-medium">{p.symbol}</span>
+              <span className="cell-name md-typescale-body-small">{p.name}</span>
+            </>
+          )
+        },
+      },
+      { id: 'side', header: '方向',
+        cell: (info) => {
+          const s = info.row.original.side
+          return <span className={s === 'long' ? 'value-up' : 'value-down'}>{s === 'long' ? '多' : '空'}</span>
+        },
+      },
+      { id: 'qty', header: '数量', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{info.row.original.qty}</span> },
+      { id: 'avgCost', header: '成本', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{fmtPrice(info.row.original.avgCost)}</span> },
+      { id: 'last', header: '现价', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{fmtPrice(info.row.original.last)}</span> },
+      { id: 'pnl', header: '浮动盈亏', align: 'right',
+        cell: (info) => {
+          const p = info.row.original
+          return (
+            <span className={`num md-typescale-body-small ${p.pnl >= 0 ? 'value-up' : 'value-down'}`}>
+              <span>{fmtChange(p.pnl)}</span>
+              <span className="cell-pct">{fmtPct(p.pnlPct)}</span>
+            </span>
+          )
+        },
+      },
+      { id: 'marketValue', header: '市值', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{fmtPrice(info.row.original.marketValue)}</span> },
+    ],
+    [],
+  )
+
   if (positions.length === 0) return <PoEmpty icon="account_balance_wallet" text="暂无持仓" />
   return (
     <div className="po-tab-scroll">
@@ -146,38 +199,13 @@ function PositionsTab({ positions, totalPnl }: { positions: PositionWithPnl[]; t
         <span>持仓（{positions.length}）</span>
         <span className={totalPnl >= 0 ? 'value-up' : 'value-down'}>总浮动盈亏 {fmtChange(totalPnl)}</span>
       </div>
-      <table className="data-table">
-        <thead>
-          <tr className="md-typescale-label-small">
-            <th scope="col">代码</th>
-            <th scope="col">方向</th>
-            <th scope="col" className="num">数量</th>
-            <th scope="col" className="num">成本</th>
-            <th scope="col" className="num">现价</th>
-            <th scope="col" className="num">浮动盈亏</th>
-            <th scope="col" className="num">市值</th>
-          </tr>
-        </thead>
-        <tbody>
-          {positions.map((p) => (
-            <tr key={p.symbol}>
-              <td>
-                <span className="cell-symbol md-typescale-label-medium">{p.symbol}</span>
-                <span className="cell-name md-typescale-body-small">{p.name}</span>
-              </td>
-              <td className={p.side === 'long' ? 'value-up' : 'value-down'}>{p.side === 'long' ? '多' : '空'}</td>
-              <td className="num md-typescale-body-small">{p.qty}</td>
-              <td className="num md-typescale-body-small">{fmtPrice(p.avgCost)}</td>
-              <td className="num md-typescale-body-small">{fmtPrice(p.last)}</td>
-              <td className={`num md-typescale-body-small ${p.pnl >= 0 ? 'value-up' : 'value-down'}`}>
-                <span>{fmtChange(p.pnl)}</span>
-                <span className="cell-pct">{fmtPct(p.pnlPct)}</span>
-              </td>
-              <td className="num md-typescale-body-small">{fmtPrice(p.marketValue)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable<PositionWithPnl>
+        columns={columns}
+        rows={positions}
+        dense
+        caption="当前持仓列表（PAPER 模拟盘，只读）"
+        emptyLabel="暂无持仓"
+      />
     </div>
   )
 }
@@ -190,65 +218,79 @@ const ORDER_STATUS_LABEL: Record<Order['status'], string> = {
 }
 
 function OrdersTab({ orders }: { orders: Order[] }) {
+  const columns = useMemo<ColumnDef<Order>[]>(
+    () => [
+      { id: 'symbol', header: '代码',
+        cell: (info) => <span className="cell-symbol md-typescale-label-medium">{info.row.original.symbol}</span> },
+      { id: 'side', header: '方向',
+        cell: (info) => {
+          const s = info.row.original.side
+          return <span className={s === 'buy' ? 'value-up' : 'value-down'}>{s === 'buy' ? '买' : '卖'}</span>
+        },
+      },
+      { id: 'type', header: '类型',
+        cell: (info) => <span className="md-typescale-body-small">{info.row.original.type.toUpperCase()}</span> },
+      { id: 'qty', header: '数量', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{info.row.original.qty}</span> },
+      { id: 'price', header: '价格', align: 'right',
+        cell: (info) => {
+          const p = info.row.original.price
+          return <span className="num md-typescale-body-small">{p != null ? fmtPrice(p) : '市价'}</span>
+        },
+      },
+      { id: 'status', header: '状态',
+        cell: (info) => <span className="md-typescale-body-small">{ORDER_STATUS_LABEL[info.row.original.status]}</span> },
+    ],
+    [],
+  )
+
   if (orders.length === 0) return <PoEmpty icon="pending_actions" text="暂无挂单" />
   return (
     <div className="po-tab-scroll">
-      <table className="data-table">
-        <thead>
-          <tr className="md-typescale-label-small">
-            <th scope="col">代码</th>
-            <th scope="col">方向</th>
-            <th scope="col">类型</th>
-            <th scope="col" className="num">数量</th>
-            <th scope="col" className="num">价格</th>
-            <th scope="col">状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          {orders.map((o) => (
-            <tr key={o.id}>
-              <td className="cell-symbol md-typescale-label-medium">{o.symbol}</td>
-              <td className={o.side === 'buy' ? 'value-up' : 'value-down'}>{o.side === 'buy' ? '买' : '卖'}</td>
-              <td className="md-typescale-body-small">{o.type.toUpperCase()}</td>
-              <td className="num md-typescale-body-small">{o.qty}</td>
-              <td className="num md-typescale-body-small">{o.price != null ? fmtPrice(o.price) : '市价'}</td>
-              <td className="md-typescale-body-small">{ORDER_STATUS_LABEL[o.status]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable<Order>
+        columns={columns}
+        rows={orders}
+        dense
+        caption="挂单列表（PAPER 模拟盘，只读）"
+        emptyLabel="暂无挂单"
+      />
     </div>
   )
 }
 
 function FillsTab({ fills }: { fills: Fill[] }) {
+  const columns = useMemo<ColumnDef<Fill>[]>(
+    () => [
+      { id: 'symbol', header: '代码',
+        cell: (info) => <span className="cell-symbol md-typescale-label-medium">{info.row.original.symbol}</span> },
+      { id: 'side', header: '方向',
+        cell: (info) => {
+          const s = info.row.original.side
+          return <span className={s === 'buy' ? 'value-up' : 'value-down'}>{s === 'buy' ? '买' : '卖'}</span>
+        },
+      },
+      { id: 'qty', header: '数量', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{info.row.original.qty}</span> },
+      { id: 'price', header: '成交价', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{fmtPrice(info.row.original.price)}</span> },
+      { id: 'commission', header: '手续费', align: 'right',
+        cell: (info) => <span className="num md-typescale-body-small">{fmtPrice(info.row.original.commission)}</span> },
+      { id: 'filledAt', header: '成交时间',
+        cell: (info) => <span className="md-typescale-body-small num">{info.row.original.filledAt.slice(11, 19)}</span> },
+    ],
+    [],
+  )
+
   if (fills.length === 0) return <PoEmpty icon="receipt_long" text="暂无成交记录" />
   return (
     <div className="po-tab-scroll">
-      <table className="data-table">
-        <thead>
-          <tr className="md-typescale-label-small">
-            <th scope="col">代码</th>
-            <th scope="col">方向</th>
-            <th scope="col" className="num">数量</th>
-            <th scope="col" className="num">成交价</th>
-            <th scope="col" className="num">手续费</th>
-            <th scope="col">成交时间</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fills.map((f) => (
-            <tr key={f.id}>
-              <td className="cell-symbol md-typescale-label-medium">{f.symbol}</td>
-              <td className={f.side === 'buy' ? 'value-up' : 'value-down'}>{f.side === 'buy' ? '买' : '卖'}</td>
-              <td className="num md-typescale-body-small">{f.qty}</td>
-              <td className="num md-typescale-body-small">{fmtPrice(f.price)}</td>
-              <td className="num md-typescale-body-small">{fmtPrice(f.commission)}</td>
-              <td className="md-typescale-body-small num">{f.filledAt.slice(11, 19)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable<Fill>
+        columns={columns}
+        rows={fills}
+        dense
+        caption="成交记录（PAPER 模拟盘）"
+        emptyLabel="暂无成交记录"
+      />
     </div>
   )
 }

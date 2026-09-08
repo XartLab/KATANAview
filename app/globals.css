@@ -1,7 +1,7 @@
 /* Material Web typescale utility classes (.md-typescale-*) */
-@import '@material/web/typography/md-typescale-styles.css';
+@import "@material/web/typography/md-typescale-styles.css";
 /* react-grid-layout 拖拽/缩放样式 */
-@import 'react-grid-layout/css/styles.css';
+@import "react-grid-layout/css/styles.css";
 
 /*
  * Terminal theme — Material 3 token schemes tuned to a classic
@@ -72,10 +72,10 @@
   /* Typefaces（tasks.md:19）：chrome/CJK 默认走显式 system-sans，
      Roboto Mono 只保留给数据/代码区（.panel-body 与显式 data 消费点）。 */
   --md-ref-typeface-ui:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei UI',
-    'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC',
-    'Source Han Sans SC', Roboto, Helvetica, Arial, sans-serif;
-  --md-ref-typeface-data: var(--font-roboto-mono), 'Roboto Mono', ui-monospace, monospace;
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", Roboto, Helvetica,
+    Arial, sans-serif;
+  --md-ref-typeface-data: var(--font-roboto-mono), "Roboto Mono", ui-monospace, monospace;
   --md-ref-typeface-brand: var(--md-ref-typeface-ui);
   --md-ref-typeface-plain: var(--md-ref-typeface-ui);
 }
@@ -239,8 +239,8 @@
   --md-sys-color-surface-container-high: #242424;
   --md-sys-color-surface-container-highest: #2e2e2e;
 
-  --md-ref-typeface-brand: var(--font-roboto-mono), 'Roboto Mono', monospace;
-  --md-ref-typeface-plain: var(--font-roboto-mono), 'Roboto Mono', monospace;
+  --md-ref-typeface-brand: var(--font-roboto-mono), "Roboto Mono", monospace;
+  --md-ref-typeface-plain: var(--font-roboto-mono), "Roboto Mono", monospace;
 
   /* 行情语义固定为标准 rising/falling，不随 locale 反转 */
   --term-up: #22ab94;
@@ -282,7 +282,7 @@ body {
 
 /* Material Symbols icon font for <md-icon> */
 md-icon {
-  font-family: 'Material Symbols Outlined';
+  font-family: "Material Symbols Outlined";
 }
 
 /* ===== 细滚动条（终端内所有可滚动区域） ===== */

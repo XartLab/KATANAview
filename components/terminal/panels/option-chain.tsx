@@ -1,8 +1,10 @@
 'use client'
 
 import { useMemo } from 'react'
+import { DataTable, type ColumnDef } from '../primitives'
 import { fmtPrice, type Quote } from '@/lib/market-data'
 import { generateOptionChain, type OptionRow } from '@/lib/terminal-data'
+
 import { PanelShell } from '../panel-shell'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -18,6 +20,40 @@ export function OptionChainPanel({
     [quote.symbol, quote.price],
   )
 
+  // 期权链列定义：固定 8 列（call 4 + strike + put 3）。所有列为数值列右对齐。
+  // 期权语义里 Δ 的颜色编码：callDelta 走 value-up（多头方向），putDelta 走 value-down
+  // （空头方向），与迁移前的 `value-up` / `value-down` class 着色完全一致（D-004：涨跌色恒
+  // 由主题变量决定，此处 `value-up`/`value-down` class 已转发到 --term-up/--term-down）。
+  const columns = useMemo<ColumnDef<OptionRow>[]>(
+    () => [
+      { id: 'call-iv', accessorKey: 'callIv', header: 'IV',
+        meta: { numeric: true },
+        cell: (info) => `${(info.getValue<number>() * 100).toFixed(1)}%` },
+      { id: 'call-delta', accessorKey: 'callDelta', header: 'Δ',
+        meta: { numeric: true },
+        cell: (info) => <span className="value-up">{info.getValue<number>().toFixed(2)}</span> },
+      { id: 'call-gamma', accessorKey: 'callGamma', header: 'Γ',
+        meta: { numeric: true },
+        cell: (info) => info.getValue<number>().toFixed(3) },
+      { id: 'call-oi', accessorKey: 'callOi', header: '持仓量',
+        meta: { numeric: true },
+        cell: (info) => info.getValue<number>().toLocaleString('en-US') },
+      { id: 'strike', accessorKey: 'strike', header: '行权价',
+        meta: { numeric: true },
+        cell: (info) => <span className="strike-col md-typescale-label-medium">{fmtPrice(info.getValue<number>())}</span> },
+      { id: 'put-delta', accessorKey: 'putDelta', header: 'P.Δ',
+        meta: { numeric: true },
+        cell: (info) => <span className="value-down">{info.getValue<number>().toFixed(2)}</span> },
+      { id: 'put-iv', accessorKey: 'putIv', header: 'P.IV',
+        meta: { numeric: true },
+        cell: (info) => `${(info.getValue<number>() * 100).toFixed(1)}%` },
+      { id: 'put-oi', accessorKey: 'putOi', header: 'P.持仓',
+        meta: { numeric: true },
+        cell: (info) => info.getValue<number>().toLocaleString('en-US') },
+    ],
+    [],
+  )
+
   return (
     <PanelShell
       icon="account_tree"
@@ -28,50 +64,14 @@ export function OptionChainPanel({
       bodyClassName="options-body"
     >
       <div className="options-scroll">
-        <table className="data-table options-table">
-          <thead>
-            <tr className="md-typescale-label-small">
-              <th scope="col" className="num">IV</th>
-              <th scope="col" className="num">Δ</th>
-              <th scope="col" className="num">Γ</th>
-              <th scope="col" className="num">持仓量</th>
-              <th scope="col" className="num strike-col">行权价</th>
-              <th scope="col" className="num">P.Δ</th>
-              <th scope="col" className="num">P.IV</th>
-              <th scope="col" className="num">P.持仓</th>
-            </tr>
-          </thead>
-          <tbody>
-            {chain.map((row: OptionRow) => (
-              <tr key={row.strike} className={row.itmCall ? 'opt-itm' : undefined}>
-                <td className="num md-typescale-body-small">
-                  {(row.callIv * 100).toFixed(1)}%
-                </td>
-                <td className="num md-typescale-body-small value-up">
-                  {row.callDelta.toFixed(2)}
-                </td>
-                <td className="num md-typescale-body-small">
-                  {row.callGamma.toFixed(3)}
-                </td>
-                <td className="num md-typescale-body-small">
-                  {row.callOi.toLocaleString('en-US')}
-                </td>
-                <td className="num strike-col md-typescale-label-medium">
-                  {fmtPrice(row.strike)}
-                </td>
-                <td className="num md-typescale-body-small value-down">
-                  {row.putDelta.toFixed(2)}
-                </td>
-                <td className="num md-typescale-body-small">
-                  {(row.putIv * 100).toFixed(1)}%
-                </td>
-                <td className="num md-typescale-body-small">
-                  {row.putOi.toLocaleString('en-US')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable<OptionRow>
+          columns={columns}
+          rows={chain}
+          dense
+          caption={`期权链行权价档位（${quote.symbol}）`}
+          emptyLabel="暂无期权链数据"
+          getRowClassName={(row) => (row.itmCall ? 'opt-itm' : undefined)}
+        />
       </div>
     </PanelShell>
   )
