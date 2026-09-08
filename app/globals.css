@@ -80,6 +80,62 @@
   --md-ref-typeface-plain: var(--md-ref-typeface-ui);
 }
 
+/*
+ * 角色 token 层（tasks.md:13-15）。
+ *
+ * 判据来自 TradingView 深色实测采集：
+ * openspec/changes/tradingview-design-alignment/targets/cn-tradingview-com-chart-3me7ug2a/research/design-tokens.md
+ *   - base 占 70-90% 视口；popup / hover 是有界且临时的
+ *   - hover 只能是 state layer，绝不是结构填充
+ *   - selected 背景必须透明，靠前景与指示器表达
+ *   - 任何 chrome accent 都不得变成大面积填充
+ *
+ * 这一层只做**角色命名**，不引入新色值：全部转发到各主题已定义的
+ * --md-sys-color-* / --term-*。因为 .dark / .tv 与 :root 落在同一个元素
+ * （applyTheme 给 document.documentElement 加 class），var() 在该元素上
+ * 解析，所以切主题这些角色自动跟随，无需按主题重复声明。
+ *
+ * 消费规则（由 app/globals-role-tokens.test.ts 守住）：
+ * 组件只读 --role-*，不读 --md-sys-color-* 原始值；hover/pressed 只能作用于
+ * 状态层，不能成为面板/行/区块的常驻背景。
+ */
+:root {
+  /* 表面：base 是连续操作场，pane 承载面板内容，popup 只给临时浮层 */
+  --role-surface-base: var(--md-sys-color-background);
+  --role-surface-pane: var(--md-sys-color-surface-container-low);
+  --role-surface-popup: var(--md-sys-color-surface-container-high);
+
+  /* 状态层：只叠加，不承担结构。绝不可作为选中态的常驻填充 */
+  --role-state-hover: var(--md-sys-color-surface-container-highest);
+  --role-state-hover-strong: var(--md-sys-color-surface-bright);
+  --role-state-pressed: var(--md-sys-color-surface-container-high);
+
+  /* 选中：背景保持透明，选中语义由这条指示器 + 前景色承担 */
+  --role-selected-indicator: var(--md-sys-color-primary);
+
+  /* 焦点：独立 2px，与 selected / hover 三者正交 */
+  --role-focus-ring: var(--md-sys-color-primary);
+
+  --role-text-primary: var(--md-sys-color-on-surface);
+  --role-text-secondary: var(--md-sys-color-on-surface-variant);
+  --role-text-disabled: var(--md-sys-color-outline);
+
+  /* 分隔：唯一共用 1px 缝用 --role-divider；divider-strong 只做分隔，不表达状态 */
+  --role-divider: var(--md-sys-color-outline-variant);
+  --role-divider-strong: var(--md-sys-color-outline);
+
+  /* 方向：转发主题的涨跌角色（D-004）。任何组件都不得写死红绿字面量 */
+  --role-direction-up: var(--term-up);
+  --role-direction-down: var(--term-down);
+
+  /* 状态语义：fixture 身份恒可见（D-001），与 error 保持可分辨 */
+  --role-status-fixture: var(--md-sys-color-tertiary);
+  --role-status-live: var(--term-live);
+  --role-status-degraded: var(--md-sys-color-secondary);
+  --role-status-error: var(--md-sys-color-error);
+  --role-status-replay: var(--md-sys-color-secondary);
+}
+
 .dark {
   color-scheme: dark;
 
