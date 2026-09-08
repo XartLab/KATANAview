@@ -5,7 +5,7 @@ import { Providers } from './providers'
 import './globals.css'
 
 const robotoMono = Roboto_Mono({
-  weight: ['400', '500', '700'],
+  weight: ['400', '500', '600', '700'],
   subsets: ['latin'],
   variable: '--font-roboto-mono',
   display: 'swap',

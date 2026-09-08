@@ -69,9 +69,15 @@
   --link-group-c: #2e7d32;
   --link-group-d: #f9a825;
 
-  /* Typefaces: monospace terminal typeface for every component token */
-  --md-ref-typeface-brand: var(--font-roboto-mono), 'Roboto Mono', monospace;
-  --md-ref-typeface-plain: var(--font-roboto-mono), 'Roboto Mono', monospace;
+  /* Typefaces（tasks.md:19）：chrome/CJK 默认走显式 system-sans，
+     Roboto Mono 只保留给数据/代码区（.panel-body 与显式 data 消费点）。 */
+  --md-ref-typeface-ui:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei UI',
+    'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC',
+    'Source Han Sans SC', Roboto, Helvetica, Arial, sans-serif;
+  --md-ref-typeface-data: var(--font-roboto-mono), 'Roboto Mono', ui-monospace, monospace;
+  --md-ref-typeface-brand: var(--md-ref-typeface-ui);
+  --md-ref-typeface-plain: var(--md-ref-typeface-ui);
 }
 
 .dark {

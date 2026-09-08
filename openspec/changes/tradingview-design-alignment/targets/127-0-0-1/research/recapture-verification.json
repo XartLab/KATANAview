@@ -16,10 +16,22 @@
       "deviceScaleFactor": 1,
       "screenshot": "recapture-1440x1000.png",
       "bands": {
-        "commandBar": { "y": 0, "h": 74 },
-        "tickerTape": { "y": 74, "h": 33 },
-        "workspaceTabs": { "y": 208, "h": 37 },
-        "statusBar": { "y": 971, "h": 29 }
+        "commandBar": {
+          "y": 0,
+          "h": 74
+        },
+        "tickerTape": {
+          "y": 74,
+          "h": 33
+        },
+        "workspaceTabs": {
+          "y": 208,
+          "h": 37
+        },
+        "statusBar": {
+          "y": 971,
+          "h": 29
+        }
       },
       "workspaceTop": 245,
       "workspaceCoveragePct": 72.6,
@@ -31,36 +43,56 @@
       "deviceScaleFactor": 1,
       "screenshot": "recapture-1280x900.png",
       "bands": {
-        "commandBar": { "y": 0, "h": 74 },
-        "tickerTape": { "y": 74, "h": 33 },
-        "statusBar": { "y": 871, "h": 29 }
+        "commandBar": {
+          "y": 0,
+          "h": 74
+        },
+        "tickerTape": {
+          "y": 74,
+          "h": 33
+        },
+        "statusBar": {
+          "y": 871,
+          "h": 29
+        },
+        "workspaceTabs": {
+          "y": 208,
+          "h": 37
+        }
       },
-      "workspaceTop": 245
+      "workspaceTop": 245,
+      "workspaceCoveragePct": 69.6
     }
   ],
   "granularityFindings": [
     {
       "granularity": "Macro",
       "requirement": "design.md:17 — workspace owns at least 86% of 1440x1000 frame",
-      "measured": "72.6%",
+      "measured": "1440x1000 = 72.6%；1280x900 = 69.6%",
       "verdict": "FAIL",
-      "cause": "chrome 在工作区之前消耗 245px：command-bar 74 + ticker 33 + 回放控件 + case ribbon + workspace tabs 37"
+      "cause": "chrome 在工作区之前消耗 245px：command-bar 74 + ticker 33 + 回放控件 + case ribbon + workspace-tabs 37。未在本轮修复——属 tasks.md:26 的 shell 几何任务。"
     },
     {
       "granularity": "Foundation/Typography",
-      "requirement": "design.md 与 tasks.md:19 — system-sans chrome，mono 仅限数据/code",
-      "measured": "body font-family = \"Roboto Mono\", \"Roboto Mono Fallback\", monospace（全局等宽）",
-      "verdict": "FAIL",
-      "cause": "app/globals.css:72-74 与 app/globals.css:214-218 把 Roboto Mono 设为全局 plain typeface"
+      "requirement": "tasks.md:19 — chrome/CJK 走 system-sans，Roboto Mono 限数据/代码，移除未加载的 650 字重",
+      "measured": "body/command-bar/workspace-tabs/status-bar/panel-header = system-sans；14/14 .panel-body 与 .tape-price = Roboto Mono；font-weight: 650 全仓 0 处（原 5 处）",
+      "verdict": "PASS",
+      "evidence": "app/globals.css 拆出 --md-ref-typeface-ui / --md-ref-typeface-data；app/terminal.css .panel-body 与 .tape-price 显式取 data；app/layout.tsx 加载 400/500/600/700"
     },
     {
       "granularity": "Motion",
-      "requirement": "tasks.md:57 — static ticker, no LIVE pulse, bounded one-shot updates",
-      "measured": "2 个 animation-iteration-count: infinite 元素：.tape-track/tape-scroll 45s、.status-dot/pulse 2s",
-      "verdict": "FAIL",
-      "cause": "app/terminal.css 的 tape-scroll 与 pulse 关键帧仍是无限循环"
+      "requirement": "tasks.md:57 — static ticker, no LIVE pulse, bounded one-shot updates；motion.md:23 强调 300–450ms；motion.md:15 hover 80–100ms",
+      "measured": "animation-iteration-count: infinite 元素 = 0（原 2）；.tape-track animation-name = none；.status-dot animation-name = none；flash 0.4s；.bt-chip transition 展开为显式属性 90ms",
+      "verdict": "PASS",
+      "evidence": "Chromium getComputedStyle 全量扫描，见本文件 measurementMethod"
     }
   ],
   "measurementMethod": "Chromium via puppeteer page.setViewport + getBoundingClientRect + getComputedStyle 全量扫描 animation-iteration-count；截图为 page.screenshot 全视口 PNG。",
-  "gap": "TradingView 专有 vendor bundle 仍缺席，TV 终端面板显示 Execution Gateway 已锁定 / Broker 未连接的只读态；vendor live render 未覆盖，与 current-verification.json 的同名 gap 一致。"
+  "gap": "TradingView 专有 vendor bundle 仍缺席，TV 终端面板显示 Execution Gateway 已锁定 / Broker 未连接的只读态；vendor live render 未覆盖，与 current-verification.json 的同名 gap 一致。",
+  "remainingBlockers": [
+    "tasks.md:26/28 — shell 40/24/24/28px 协调带与单一 28px container header 未做，是 Macro 覆盖率 FAIL 的直接原因",
+    "tasks.md:49 — 共享 plot-frame contract 未建（全仓无 PlotFrame 符号）",
+    "tasks.md:63-66 — 320px 等效、200% 文本重排、全键盘走查、浏览器对照未做",
+    "vendor live render 仍缺席（TV 终端面板为 Execution Gateway 已锁定的只读态）"
+  ]
 }

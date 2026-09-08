@@ -91,7 +91,7 @@
 .dm-dialog h2 {
   margin: 0;
   color: var(--md-sys-color-on-surface);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .dm-title-row h1 {
@@ -516,7 +516,7 @@
 .dm-metric-value--strong {
   color: var(--md-sys-color-primary) !important;
   font-size: 14px !important;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .dm-warning-list {
@@ -586,7 +586,7 @@
 .dm-table strong {
   color: var(--md-sys-color-on-surface);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .dm-field-copy span,
@@ -780,7 +780,7 @@
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface-variant);
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 

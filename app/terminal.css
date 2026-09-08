@@ -441,6 +441,8 @@
 }
 
 .tape-price {
+  /* tasks.md:19 — 行情条内的数值属数据，保留 mono */
+  font-family: var(--md-ref-typeface-data);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -852,6 +854,8 @@
 }
 
 .panel-body {
+  /* tasks.md:19 — 数据区保留 Roboto Mono；chrome 由 body 的 system-sans 承担 */
+  font-family: var(--md-ref-typeface-data);
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -5866,7 +5870,7 @@
   margin-top: 7px;
   color: var(--md-sys-color-on-surface);
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .index-strip-sparkline {
