@@ -221,3 +221,72 @@ test('workspace seam grid — 无外缘 gutter、1px 共用缝、停靠面板无
   expect.soft(dockedRadius, '停靠半径必须为 0px').toBe('0px')
   expect.soft(dockedBorderWidth, '停靠面板不得自带边框，否则相邻处变 2px 双线').toBe('0px')
 })
+
+/**
+ * 单一 28px 容器头契约（tasks.md:28 / design.md:43,212）。
+ *
+ * 判据：每个停靠容器只有一行 header、锁定 28px、tablist 只拥有 tab 本身、
+ * region 的 aria-labelledby 指向真实存在的标题节点、且面板独有的状态/溯源/设置
+ * （D-001 要求恒可见的 fixture 徽章在内）确实落在这一行里且没被静默裁切。
+ */
+test('容器头 — 单一 28px 行、tablist 纯净、面板状态/溯源不丢不裁', async ({ page }) => {
+  await openTerminal(page, 1440, 1000)
+  await expect(page.locator('.grid-panel').first()).toBeVisible()
+
+  const audit = await page.evaluate(() => {
+    const containers = [...document.querySelectorAll<HTMLElement>('.grid-panel .panel-container')]
+    return containers.map((container) => {
+      const headers = container.querySelectorAll(':scope > .pc-header')
+      const header = headers[0] as HTMLElement | undefined
+      const headerRect = header?.getBoundingClientRect()
+      const tablist = container.querySelector('[role="tablist"]')
+      const region = container.querySelector('[role="region"][aria-labelledby]')
+      const labelledBy = region?.getAttribute('aria-labelledby') ?? null
+      const slot = container.querySelector<HTMLElement>('.pc-header-slot')
+      const slotChildBottoms = slot
+        ? [...slot.querySelectorAll('*')].map((el) => {
+            const r = el.getBoundingClientRect()
+            return Math.round(r.y + r.height)
+          })
+        : []
+      return {
+        headerCount: headers.length,
+        // 旧的第二行身份/动作 chrome：停靠态必须为 0（design.md:212 rejected）
+        legacyHeaderCount: container.querySelectorAll('.panel-header').length,
+        headerHeight: headerRect ? Math.round(headerRect.height) : null,
+        headerBottom: headerRect ? Math.round(headerRect.y + headerRect.height) : null,
+        nonTabTablistChildren: tablist
+          ? [...tablist.children].filter((el) => el.getAttribute('role') !== 'tab').length
+          : null,
+        labelResolves: labelledBy != null && document.getElementById(labelledBy) != null,
+        slotText: slot ? slot.innerText.replace(/\s+/g, ' ').trim() : null,
+        slotDeepestBottom: slotChildBottoms.length > 0 ? Math.max(...slotChildBottoms) : null,
+        slotOverflowX: slot ? getComputedStyle(slot).overflowX : null,
+      }
+    })
+  })
+
+  expect(audit.length, '需要至少一个停靠容器').toBeGreaterThan(0)
+
+  for (const [index, c] of audit.entries()) {
+    expect.soft(c.headerCount, `容器 ${index} 必须恰好一行 pc-header`).toBe(1)
+    expect.soft(c.legacyHeaderCount, `容器 ${index} 不得再有第二行 panel-header`).toBe(0)
+    expect.soft(c.headerHeight, `容器 ${index} 容器头必须是 28px`).toBe(28)
+    expect.soft(c.nonTabTablistChildren, `容器 ${index} 的 tablist 只能直接拥有 tab`).toBe(0)
+    expect.soft(c.labelResolves, `容器 ${index} 的 region aria-labelledby 必须指向真实节点`).toBe(
+      true,
+    )
+    expect
+      .soft(c.slotOverflowX, `容器 ${index} 的溯源区溢出必须显式滚动，不能 hidden`)
+      .not.toBe('hidden')
+    if (c.slotDeepestBottom != null && c.headerBottom != null) {
+      expect
+        .soft(c.slotDeepestBottom, `容器 ${index} 的状态/溯源内容被容器头竖向裁切`)
+        .toBeLessThanOrEqual(c.headerBottom)
+    }
+  }
+
+  // D-001：fixture / 数据源身份不得因为合并 header 而消失
+  const slotTexts = audit.map((c) => c.slotText ?? '').join(' | ')
+  expect(slotTexts, `容器头里读不到任何数据源身份：${slotTexts}`).toMatch(/FIXTURE|SYNTHETIC|LANE/)
+})

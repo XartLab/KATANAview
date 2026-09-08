@@ -887,21 +887,83 @@
   overflow: hidden;
 }
 
-.pc-tabbar {
+/* v2 seam grid：停靠容器也不得自带边框/半径，否则相邻处仍是 2px 双线（tasks.md:27） */
+.dashboard-grid:not(.is-mobile) .grid-panel > .panel-container {
+  border: none;
+  border-radius: 0;
+}
+
+/* tasks.md:28 / design.md:43 — 唯一一行 28px 容器头。tablist 只装 tab，其余控件与
+   面板投递内容都是它的兄弟节点；整行高度锁定 28px，带内控件不得把它撑高。 */
+.pc-header {
   display: flex;
-  align-items: stretch;
-  gap: 3px;
-  padding: 4px 6px 3px;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  padding: 0 8px;
   background: var(--md-sys-color-surface-container);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   flex-shrink: 0;
+  /* 竖向锁死 28px，横向不许 hidden——溢出必须走显式滚动（design.md:157 禁止静默裁切） */
   overflow-x: auto;
   overflow-y: hidden;
   cursor: grab;
 }
 
-.pc-tabbar:active {
+.pc-header:active {
   cursor: grabbing;
+}
+
+/* tab 区是可让位的：先压缩并显式横滚，绝不去挤压安全/溯源区 */
+.pc-tabbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 面板实例投递进来的状态/溯源/设置：不参与收缩，窄容器下也完整可见可点 */
+.pc-header-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 这些徽章/控件原本按更高的面板头设计（自带 4px 上下内距，盒高 32-34px），
+   进 28px 容器头必须回到 compact 轨：去掉纵向内距、行高压到 14px。
+   这不是裁切——盒高降到 ~16px 后完整可见，字号未动。 */
+.pc-header-slot :is(span, div, button, a) {
+  padding-block: 0;
+  line-height: 14px;
+}
+
+/* 可点控件仍须满足 24px 最小命中区（DESIGN.md:338），24 <= 28 不会撑高容器头 */
+.pc-header-slot :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* 停靠态面板不再画自己的 header，标题只作无障碍名保留 */
+.panel-title-a11y {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .pc-tab {
@@ -4693,21 +4755,18 @@
   position: relative;
 }
 
+/* 数据通路徽章：已移入 28px 容器头（tasks.md:28），不再是压在正文上的绝对定位浮层 */
 .kd-lane-badge {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  z-index: 5;
-  pointer-events: none;
-  padding: 1px 5px;
+  flex: 0 0 auto;
+  padding: 0 4px;
   font-size: 9px;
-  line-height: 1.4;
+  line-height: 14px;
   letter-spacing: 0.02em;
+  white-space: nowrap;
   color: var(--md-sys-color-on-surface-variant);
   background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 70%, transparent);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 3px;
-  opacity: 0.55;
 }
 
 /* ---------- 交易安全（Task 7） ---------- */

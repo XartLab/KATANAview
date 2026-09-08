@@ -22,6 +22,7 @@ import { cycleGroup, resolveInstanceSymbol } from './link-groups'
 import { panelSourceLabel } from '@/lib/panel-spec'
 import { TerminalStatus } from './terminal-status'
 import { TerminalPanelTabs } from './terminal-panel-header'
+import { DockedPanelChromeProvider } from './panel-chrome'
 
 // 联动组色点标签（issue #7 面板头部 UI）：ATAS 式 🔴A 🔵B 🟢C 🟡D，独立面板灰点。
 // 颜色走 CSS 变量（app/globals.css --link-group-a/b/c/d/independent），不同主题各自取色，
@@ -125,6 +126,10 @@ export function PanelContainer({
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [symbolPickerOpen, setSymbolPickerOpen] = useState(false)
   const symbolBtnRef = useRef<HTMLButtonElement>(null)
+  // 容器头 slot 节点：面板实例把自己独有的 header 内容 portal 进来（tasks.md:28）。
+  // 用 state 而非 ref，才能在节点挂载后触发一次重渲染让 portal 生效。
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  const dockedChrome = useMemo(() => ({ slot: headerSlot }), [headerSlot])
 
   const activeInstance = instances.find((i) => i.id === container.activeId) ?? instances[0]
   const otherContainers = useMemo(
@@ -149,6 +154,9 @@ export function PanelContainer({
 
   return (
     <div className="panel-container">
+      {/* tasks.md:28 / design.md:43 — 唯一一行 28px 容器头。tablist 只拥有 tab 本身；
+          新增、联动组/品种、以及面板投递进来的状态/溯源/设置都是 header 的兄弟节点。 */}
+      <header className="pc-header panel-drag-handle">
       <TerminalPanelTabs>
         {instances.map((inst) => (
           <PanelTab
@@ -177,6 +185,7 @@ export function PanelContainer({
             }}
           />
         ))}
+      </TerminalPanelTabs>
         <div className="pc-tab-add">
           <Menu.Root
             open={addMenuOpen}
@@ -257,11 +266,7 @@ export function PanelContainer({
             )}
           </div>
         )}
-      </TerminalPanelTabs>
-      <div className="pc-body">
-        <ErrorBoundary label={activeMeta.label}>
-          {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
-        </ErrorBoundary>
+        {/* 面板数据通路（溯源入口）归容器头，不再以浮层压在面板正文上（tasks.md:28） */}
         <TerminalStatus
           status={activeMeta.lane.mode}
           label={panelSourceLabel(activeMeta.lane.mode)}
@@ -269,6 +274,15 @@ export function PanelContainer({
           className="kd-lane-badge num"
           ariaLabel={`面板数据通路：${activeMeta.lane.tier} · ${activeMeta.lane.transport} · ${panelSourceLabel(activeMeta.lane.mode)}`}
         />
+        {/* 面板实例独有的 header 内容（含 D-001 恒可见的 fixture/数据源徽章）投递到此 */}
+        <div className="pc-header-slot" ref={setHeaderSlot} />
+      </header>
+      <div className="pc-body">
+        <DockedPanelChromeProvider value={dockedChrome}>
+        <ErrorBoundary label={activeMeta.label}>
+          {renderPanel(activeInstance, ctx, () => onCloseTab(activeInstance.id), onConfigChange)}
+        </ErrorBoundary>
+        </DockedPanelChromeProvider>
       </div>
     </div>
   )

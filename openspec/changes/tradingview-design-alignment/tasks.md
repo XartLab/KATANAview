@@ -25,7 +25,7 @@ No task below is implemented by this design-alignment pass.
 
 - [x] `components/terminal/terminal.tsx`, shell bars, `app/terminal.css` -- implement 40/24/24/28px coordinated chrome, one 22px footer, and unified truth-ribbon geometry without removing fields.
 - [x] `components/terminal/dashboard.tsx`, workspace/container CSS -- version 12-column visual baseline to zero outer gutter and 1px shared seams while preserving persisted x/y/w/h. — `dashboard.tsx:327-332` 桌面态 `rowHeight=33`/`margin=[1,1]`/`containerPadding=[0,0]`（节距仍 34px，持久化 x/y/w/h 语义不变）；`app/terminal.css:566-580` 缝由工作区底色透出、停靠面板半径 0 且不自带边框；断言并入 `tests/e2e/shell-geometry.spec.ts`（同属桌面几何、共享 openTerminal），6/6 通过。
-- [ ] `components/terminal/panel-container.tsx`, `panel-shell.tsx` -- collapse duplicate tab/header chrome into one 28px container header.
+- [x] `components/terminal/panel-container.tsx`, `panel-shell.tsx` -- collapse duplicate tab/header chrome into one 28px container header. — 新增 `components/terminal/panel-chrome.tsx` 停靠 chrome context：容器渲染唯一一行 `.pc-header`（28px，`app/terminal.css:896-954`），`role="tablist"` 只直接拥有 tab，新增/联动组/品种/数据通路徽章与面板投递区都是它的兄弟节点；`panel-shell.tsx` 停靠态不再画第二行 header，而把 metadata/status/hint/headerSlot/headerExtra portal 进该行（53 个 PanelShell 调用方零改动），标题保留为 `.panel-title-a11y` 无障碍名供 `aria-labelledby` 解析。`kd-lane-badge` 由压在正文上的绝对定位浮层改为容器头内联。溢出走显式滚动而非 hidden，徽章回 compact 轨（盒高 34px -> ~16px，字号未动），可点控件保 24px 命中区。`tests/e2e/shell-geometry.spec.ts` 7/7、`vitest components/terminal` 164/164、`tsc --noEmit` 干净。
 - [ ] `components/backtest/*`, `app/backtest.css` -- replace card mosaic with 76px metric band, full-width 480px chart canvas, and contiguous supporting regions.
 - [x] Add visual geometry assertions for authority and secondary viewports.
 
