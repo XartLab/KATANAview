@@ -943,6 +943,9 @@ export function Terminal() {
               hotkeyRegistry,
               onRebindHotkey: rebindHotkey,
               executionGateway,
+              // CERE-399 R2-B：市场级 TSP 面板的门控唯一依据。缺省会被 
+              // marketUniverseIncludesAShares 当作「含 A 股」，那样加密/美股工作区会误调 TSP。
+              universe: activeWorkspace.universe ?? 'all',
             }}
             panels={panels}
             containers={containers}

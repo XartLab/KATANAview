@@ -3,7 +3,7 @@
 // 词汇见仓根 CONTEXT.md「面板清单 / 面板实例」。
 
 import type { ComponentType } from 'react'
-import { generateSeries, type IndexQuote, type NewsItem, type Quote } from '@/lib/market-data'
+import { generateSeries, type IndexQuote, type MarketUniverse, type NewsItem, type Quote } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
 import type { PanelMeta, PanelSpec } from '@/lib/panel-spec'
 import type { ExecutionGateway } from '@/lib/execution-gateway'
@@ -71,6 +71,8 @@ import { TV_STOCK_HEATMAP_SPEC } from './panels/tv-stock-heatmap'
 import { TV_CRYPTO_HEATMAP_SPEC } from './panels/tv-crypto-heatmap'
 import { TV_TICKER_TAG_SPEC } from './panels/tv-ticker-tag'
 import { TV_MINI_CHART_SPEC } from './panels/tv-mini-chart'
+import { ABNORMAL_MOVES_SPEC } from './panels/abnormal-moves'
+import { MARKET_REGIME_SPEC } from './panels/market-regime'
 import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
 import type { AlternativeDataStore } from './alternative-data-context'
 
@@ -139,6 +141,10 @@ export const PANEL_SPECS = [
   TV_CRYPTO_HEATMAP_SPEC,
   TV_TICKER_TAG_SPEC,
   TV_MINI_CHART_SPEC,
+  // CERE-399 R2-B：市场级 TSP 面板。这两个面板不绑单一交易品种，走 universe 级 A 股门控
+  // （marketUniverseIncludesAShares），因此必须由 ctx.universe 显式喂当前工作区市场范围。
+  ABNORMAL_MOVES_SPEC,
+  MARKET_REGIME_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
@@ -198,6 +204,10 @@ export type PanelContext = {
   onRebindHotkey?: (id: string, newKey: string | null) => void
   /** 每个 Terminal 唯一的执行权威；所有交易表面必须消费同一个实例。 */
   executionGateway: ExecutionGateway
+  /** 当前工作区的市场范围（CERE-399 R2-B）。市场级 TSP 面板不绑单一交易品种，
+   *  门控只能按 universe 判定；缺省时 marketUniverseIncludesAShares 会按「含 A 股」
+   *  兼容旧存档，因此调用方必须显式传入，否则加密/美股工作区会误调 TSP。 */
+  universe?: MarketUniverse
 }
 
 // 面板自身当前应显示的品种：quoteBound 面板按 panel.group 解析（组内广播/独立隔离，issue #7）；
@@ -253,6 +263,18 @@ const CUSTOM_PROPS: Partial<
   // A 股门控需要当前主组品种：非 A 股交易品种时面板显式「不适用」，不读 TSP、不回落 fixture。
   concepts: (ctx, _panel, onClose) => ({
     symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
+  // CERE-399 R2-B 市场级面板：门控走 universe 而非单一品种（marketUniverseIncludesAShares）。
+  // 必须显式透传 ctx.universe —— 缺省会被当作「含 A 股」，加密/美股工作区就会误调 TSP。
+  abnormal: (ctx, _panel, onClose) => ({
+    universe: ctx.universe,
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
+  regime: (ctx, _panel, onClose) => ({
+    universe: ctx.universe,
     onSelect: ctx.onSelect,
     onClose,
   }),
