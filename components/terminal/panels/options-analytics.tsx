@@ -11,7 +11,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -30,6 +29,7 @@ import {
 } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
+import { PlotFrame } from '../plot-frame'
 import styles from './options-analytics.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -63,6 +63,28 @@ export function OptionsAnalyticsPanel({
   const ivSmile = useMemo(() => generateIvSmile(quote.symbol, quote.price), [quote.symbol, quote.price])
   const oiProfile = useMemo(() => generateOiProfile(quote.symbol, quote.price), [quote.symbol, quote.price])
   const termStructure = useMemo(() => generateTermStructure(quote.symbol, quote.price), [quote.symbol, quote.price])
+
+  // 三个面板各自的“关键标量”，用于 PlotFrame 右缘 currentValue。
+  // atmIv：取 IV 微笑中点（ATM）处的看涨/看跌 IV 平均，作为现 IV；非方向量，tone=flat。
+  const atmIv = useMemo(() => {
+    if (ivSmile.length === 0) return null
+    const mid = ivSmile[Math.floor(ivSmile.length / 2)]
+    return +(((mid.callIv + mid.putIv) / 2)).toFixed(2)
+  }, [ivSmile])
+  // 最大痛点：取 callOi+putOi 之和最大的行权价；非方向量，tone=flat。
+  const maxPainStrike = useMemo(() => {
+    if (oiProfile.length === 0) return null
+    let best = oiProfile[0]
+    for (const row of oiProfile) {
+      if (row.callOi + row.putOi > best.callOi + best.putOi) best = row
+    }
+    return best.strike
+  }, [oiProfile])
+  // 近月基差：期限结构第一档 basisPct，正负即方向，tone=up/down/flat。
+  const frontBasisPct = useMemo(() => {
+    if (termStructure.length === 0) return null
+    return termStructure[0].basisPct
+  }, [termStructure])
 
   // 涨跌语义恒定：up=--term-up / down=--term-down，红绿由主题决定；
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（修复此前
@@ -136,10 +158,25 @@ export function OptionsAnalyticsPanel({
       )}
 
       {tab === 'iv' && (
-        <div className="chart-area">
-          <span className="tv-chart-badge md-typescale-label-small">
-            <b>{quote.symbol}</b> · 隐含波动率微笑
-          </span>
+        <PlotFrame
+          className="chart-area"
+          title={
+            <>
+              <b>{quote.symbol}</b> · 隐含波动率微笑
+            </>
+          }
+          legend={[
+            { label: '看涨 IV', color: up, marker: 'line' },
+            { label: '看跌 IV', color: down, marker: 'line' },
+          ]}
+          currentValue={
+            atmIv !== null
+              ? { label: 'ATM IV', value: `${atmIv.toFixed(2)}%`, tone: 'flat' }
+              : undefined
+          }
+          state={ivSmile.length === 0 ? 'empty' : 'ready'}
+          stateDetail={ivSmile.length === 0 ? '隐含波动率样本为空' : undefined}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={ivSmile} margin={{ top: 24, right: 20, left: 0, bottom: 4 }}>
               <CartesianGrid stroke={grid} strokeDasharray="3 3" />
@@ -150,40 +187,70 @@ export function OptionsAnalyticsPanel({
                 formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`}
                 labelFormatter={(v: unknown) => `行权价 ${fmtPrice(Number(v ?? 0))}`}
               />
-              <Legend wrapperStyle={{ fontSize: 11, color: text }} />
               <ReferenceLine x={quote.price} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: '现价', fill: '#f59e0b', fontSize: 10 }} />
               <Line type="monotone" dataKey="callIv" name="看涨 IV" stroke={up} dot={false} strokeWidth={2} />
               <Line type="monotone" dataKey="putIv" name="看跌 IV" stroke={down} dot={false} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </PlotFrame>
       )}
-
       {tab === 'oi' && (
-        <div className="chart-area">
-          <span className="tv-chart-badge md-typescale-label-small">
-            <b>{quote.symbol}</b> · 持仓量分布
-          </span>
+        <PlotFrame
+          className="chart-area"
+          title={
+            <>
+              <b>{quote.symbol}</b> · 持仓量分布
+            </>
+          }
+          legend={[
+            { label: '看涨持仓', color: up, marker: 'bar' },
+            { label: '看跌持仓', color: down, marker: 'bar' },
+          ]}
+          currentValue={
+            maxPainStrike !== null
+              ? { label: '最大痛点', value: fmtPrice(maxPainStrike), tone: 'flat' }
+              : undefined
+          }
+          state={oiProfile.length === 0 ? 'empty' : 'ready'}
+          stateDetail={oiProfile.length === 0 ? '持仓量样本为空' : undefined}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={oiProfile} margin={{ top: 24, right: 20, left: 0, bottom: 4 }}>
               <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="strike" tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => fmtPrice(v)} />
               <YAxis tick={{ fill: text, fontSize: 10 }} />
               <Tooltip contentStyle={tooltipStyle} labelFormatter={(v: unknown) => `行权价 ${fmtPrice(Number(v ?? 0))}`} />
-              <Legend wrapperStyle={{ fontSize: 11, color: text }} />
               <ReferenceLine x={quote.price} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: '现价', fill: '#f59e0b', fontSize: 10 }} />
               <Bar dataKey="callOi" name="看涨持仓" fill={up} radius={[2, 2, 0, 0]} />
               <Bar dataKey="putOi" name="看跌持仓" fill={down} radius={[2, 2, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </PlotFrame>
       )}
 
       {tab === 'term' && (
-        <div className="chart-area">
-          <span className="tv-chart-badge md-typescale-label-small">
-            <b>{quote.symbol}</b> · 期货期限结构
-          </span>
+        <PlotFrame
+          className="chart-area"
+          title={
+            <>
+              <b>{quote.symbol}</b> · 期货期限结构
+            </>
+          }
+          legend={[
+            { label: '期货价', color: '#60a5fa', marker: 'line' },
+          ]}
+          currentValue={
+            frontBasisPct !== null
+              ? {
+                  label: '近月基差',
+                  value: `${frontBasisPct > 0 ? '+' : ''}${frontBasisPct.toFixed(2)}%`,
+                  tone: frontBasisPct > 0 ? 'up' : frontBasisPct < 0 ? 'down' : 'flat',
+                }
+              : undefined
+          }
+          state={termStructure.length === 0 ? 'empty' : 'ready'}
+          stateDetail={termStructure.length === 0 ? '期限结构样本为空' : undefined}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={termStructure} margin={{ top: 24, right: 30, left: 0, bottom: 4 }}>
               <CartesianGrid stroke={grid} strokeDasharray="3 3" />
@@ -205,7 +272,7 @@ export function OptionsAnalyticsPanel({
               <Line type="monotone" dataKey="price" name="期货价" stroke="#60a5fa" strokeWidth={2} dot={{ fill: '#60a5fa', r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </PlotFrame>
       )}
     </PanelShell>
   )

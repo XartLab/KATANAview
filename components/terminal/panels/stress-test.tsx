@@ -12,6 +12,7 @@ import { generateStressImpact, STRESS_SCENARIOS } from '@/lib/quant-data'
 import type { StressHoldingImpact, StressResult } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
+import { PlotFrame } from '../plot-frame'
 import styles from './stress-test.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -76,27 +77,42 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
       </div>
 
       <div className="chart-area" style={{ flex: '0 0 42%' }}>
-        <span className="tv-chart-badge md-typescale-label-small">持仓冲击 %</span>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={result.holdings} layout="vertical" margin={{ top: 20, right: 20, left: 8, bottom: 4 }}>
-            <CartesianGrid stroke={grid} strokeDasharray="3 3" horizontal={false} />
-            <XAxis type="number" tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v}%`} />
-            <YAxis type="category" dataKey="symbol" tick={{ fill: text, fontSize: 10 }} width={64} />
-            <Tooltip
-              contentStyle={{
-                background: 'var(--md-sys-color-surface-container-high)',
-                border: `1px solid ${grid}`,
-                fontSize: 12,
-              }}
-              formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`}
-            />
-            <Bar dataKey="impactPct" radius={[0, 3, 3, 0]}>
-              {result.holdings.map((h: StressHoldingImpact) => (
-                <Cell key={h.symbol} fill={h.impactPct >= 0 ? up : down} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <PlotFrame
+          title="持仓冲击 %"
+          status={`情景${SEVERITY_LABEL[result.scenario.severity] ?? result.scenario.severity}`}
+          legend={[
+            { label: '正向冲击', color: up, marker: 'bar' },
+            { label: '负向冲击', color: down, marker: 'bar' },
+          ]}
+          currentValue={{
+            label: '合计冲击',
+            value: `${result.totalImpactValue >= 0 ? '+' : ''}${result.totalImpactValue.toLocaleString('en-US')}`,
+            tone: result.totalImpactValue >= 0 ? 'up' : 'down',
+          }}
+          state={result.holdings.length === 0 ? 'empty' : 'ready'}
+          stateDetail={result.holdings.length === 0 ? '当前情景无持仓冲击数据' : undefined}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={result.holdings} layout="vertical" margin={{ top: 20, right: 20, left: 8, bottom: 4 }}>
+              <CartesianGrid stroke={grid} strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v}%`} />
+              <YAxis type="category" dataKey="symbol" tick={{ fill: text, fontSize: 10 }} width={64} />
+              <Tooltip
+                contentStyle={{
+                  background: 'var(--md-sys-color-surface-container-high)',
+                  border: `1px solid ${grid}`,
+                  fontSize: 12,
+                }}
+                formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`}
+              />
+              <Bar dataKey="impactPct" radius={[0, 3, 3, 0]}>
+                {result.holdings.map((h: StressHoldingImpact) => (
+                  <Cell key={h.symbol} fill={h.impactPct >= 0 ? up : down} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </PlotFrame>
       </div>
 
       <div className="positions-scroll" style={{ flex: 1 }}>

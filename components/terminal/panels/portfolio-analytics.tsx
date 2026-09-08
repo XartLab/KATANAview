@@ -36,6 +36,7 @@ import {
 } from '@/lib/quant-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
+import { PlotFrame } from '../plot-frame'
 import styles from './portfolio-analytics.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -67,6 +68,9 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
   }
 
   const totalValue = INITIAL_POSITIONS.reduce((a, p) => a + p.qty * p.avgCost, 0)
+  const latestBenchmark = benchmark.length > 0 ? benchmark[benchmark.length - 1] : null
+  const totalAttribution = attribution.reduce((acc, row) => acc + row.total, 0)
+
 
   return (
     <PanelShell
@@ -184,36 +188,73 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
 
       {tab === 'benchmark' && (
         <div className="chart-area">
-          <span className="tv-chart-badge md-typescale-label-small">组合 vs 基准 · 累计收益</span>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={benchmark} margin={{ top: 24, right: 20, left: 0, bottom: 4 }}>
-              <CartesianGrid stroke={grid} strokeDasharray="3 3" />
-              <XAxis dataKey="t" hide />
-              <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(0)}%`} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`} />
-              <Legend wrapperStyle={{ fontSize: 11, color: text }} />
-              <Line type="monotone" dataKey="portfolio" name="组合" stroke={up} dot={false} strokeWidth={2} />
-              <Line type="monotone" dataKey="benchmark" name="基准 (SPX)" stroke={text} dot={false} strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
+          <PlotFrame
+            title="组合 vs 基准 · 累计收益"
+            legend={[
+              { label: '组合', color: up, marker: 'line' },
+              { label: '基准 (SPX)', color: text, marker: 'line' },
+            ]}
+            currentValue={
+              latestBenchmark
+                ? {
+                    label: '组合累计',
+                    value: `${latestBenchmark.portfolio >= 0 ? '+' : ''}${latestBenchmark.portfolio.toFixed(2)}%`,
+                    tone: latestBenchmark.portfolio > 0 ? 'up' : latestBenchmark.portfolio < 0 ? 'down' : 'flat',
+                  }
+                : undefined
+            }
+            state={benchmark.length === 0 ? 'empty' : 'ready'}
+            stateDetail={benchmark.length === 0 ? '尚未生成基准叠加序列（generateBenchmarkOverlay 返回空数组）' : undefined}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={benchmark} margin={{ top: 24, right: 20, left: 0, bottom: 4 }}>
+                <CartesianGrid stroke={grid} strokeDasharray="3 3" />
+                <XAxis dataKey="t" hide />
+                <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(0)}%`} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`} />
+                <Legend wrapperStyle={{ fontSize: 11, color: text }} />
+                <Line type="monotone" dataKey="portfolio" name="组合" stroke={up} dot={false} strokeWidth={2} />
+                <Line type="monotone" dataKey="benchmark" name="基准 (SPX)" stroke={text} dot={false} strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </PlotFrame>
         </div>
       )}
 
       {tab === 'attribution' && (
         <div className="chart-area">
-          <span className="tv-chart-badge md-typescale-label-small">Brinson 归因 · 配置/选股/交互</span>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={attribution} margin={{ top: 24, right: 20, left: 0, bottom: 4 }}>
-              <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="sector" tick={{ fill: text, fontSize: 10 }} />
-              <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(1)}%`} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`} />
-              <Legend wrapperStyle={{ fontSize: 11, color: text }} />
-              <Bar dataKey="allocation" name="配置贡献" stackId="attr" fill="#5aa9ff" />
-              <Bar dataKey="selection" name="选股贡献" stackId="attr" fill={up} />
-              <Bar dataKey="interaction" name="交互贡献" stackId="attr" fill="#fbbf24" />
-            </BarChart>
-          </ResponsiveContainer>
+          <PlotFrame
+            title="Brinson 归因 · 配置/选股/交互"
+            legend={[
+              { label: '配置贡献', color: '#5aa9ff', marker: 'bar' },
+              { label: '选股贡献', color: up, marker: 'bar' },
+              { label: '交互贡献', color: '#fbbf24', marker: 'bar' },
+            ]}
+            currentValue={
+              attribution.length > 0
+                ? {
+                    label: '总归因',
+                    value: `${totalAttribution >= 0 ? '+' : ''}${totalAttribution.toFixed(2)}%`,
+                    tone: totalAttribution > 0 ? 'up' : totalAttribution < 0 ? 'down' : 'flat',
+                  }
+                : undefined
+            }
+            state={attribution.length === 0 ? 'empty' : 'ready'}
+            stateDetail={attribution.length === 0 ? '尚未生成 Brinson 归因序列（generateAttribution 返回空数组）' : undefined}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={attribution} margin={{ top: 24, right: 20, left: 0, bottom: 4 }}>
+                <CartesianGrid stroke={grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="sector" tick={{ fill: text, fontSize: 10 }} />
+                <YAxis tick={{ fill: text, fontSize: 10 }} tickFormatter={(v: number) => `${v.toFixed(1)}%`} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => `${Number(v ?? 0).toFixed(2)}%`} />
+                <Legend wrapperStyle={{ fontSize: 11, color: text }} />
+                <Bar dataKey="allocation" name="配置贡献" stackId="attr" fill="#5aa9ff" />
+                <Bar dataKey="selection" name="选股贡献" stackId="attr" fill={up} />
+                <Bar dataKey="interaction" name="交互贡献" stackId="attr" fill="#fbbf24" />
+              </BarChart>
+            </ResponsiveContainer>
+          </PlotFrame>
         </div>
       )}
     </PanelShell>

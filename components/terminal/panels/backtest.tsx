@@ -9,6 +9,7 @@ import {
   type EquityPoint,
 } from '@/lib/backtest-data'
 import { PanelShell } from '../panel-shell'
+import { PlotFrame } from '../plot-frame'
 import type { PanelSpec } from '@/lib/panel-spec'
 
 function cssVar(name: string): string {
@@ -191,17 +192,28 @@ export function BacktestPanel({
       </div>
 
       {/* (b) 资金曲线 */}
-      <div className="chart-area">
-        <span className="tv-chart-badge md-typescale-label-small">
-          <b>{quote.symbol}</b> · 资金曲线 · 1Y
-        </span>
+      <PlotFrame
+        title={<><b>{quote.symbol}</b> · 资金曲线 · 1Y</>}
+        className="chart-area"
+        status="SYNTHETIC FIXTURE"
+        legend={[{ label: '资金曲线', color: 'var(--term-up)', marker: 'area' }]}
+        currentValue={{
+          label: '最新资金',
+          value: result.equityCurve.length > 0 ? fmtPrice(result.equityCurve[result.equityCurve.length - 1].equity) : '—',
+          tone: netUp ? 'up' : 'down',
+        }}
+        state={result.equityCurve.length === 0 ? 'empty' : 'partial'}
+        stateDetail={
+          result.equityCurve.length === 0 ? '尚未运行回测' : '当前为合成回测样本'
+        }
+      >
         <div
           ref={containerRef}
           className="tv-chart"
           role="img"
           aria-label={`${quote.name} 回测资金曲线`}
         />
-      </div>
+      </PlotFrame>
 
       {/* (c) 成交列表 */}
       <div className="positions-scroll" style={{ maxHeight: '40%', flexShrink: 0 }}>
