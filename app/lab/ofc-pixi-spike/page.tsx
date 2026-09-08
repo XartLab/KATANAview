@@ -59,7 +59,7 @@ function quantile(sorted: number[], q: number): number {
 export default function OfcPixiSpikePage() {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [ready, setReady] = useState(false)
-  const [error, setError] = useState<string>('')
+
 
   useEffect(() => {
     const host = hostRef.current
@@ -198,7 +198,10 @@ export default function OfcPixiSpikePage() {
     }
 
     window.__ofcPixiSpike = { run }
-    if (!disposed) setReady(true)
+    // effect 内同步 setState 会触发级联渲染；hook 已装好，状态推到微任务里翻转。
+    queueMicrotask(() => {
+      if (!disposed) setReady(true)
+    })
     return () => {
       disposed = true
       delete window.__ofcPixiSpike
@@ -209,7 +212,7 @@ export default function OfcPixiSpikePage() {
     <main style={{ padding: 16, fontFamily: 'ui-monospace, monospace' }}>
       <h1 style={{ fontSize: 14 }}>OFC PixiJS spike</h1>
       <p data-testid="spike-status">{ready ? 'ready' : 'booting'}</p>
-      {error ? <pre data-testid="spike-error">{error}</pre> : null}
+
       <div ref={hostRef} />
     </main>
   )
