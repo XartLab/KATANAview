@@ -291,9 +291,9 @@ test('容器头 — 单一 28px 行、tablist 纯净、面板状态/溯源不丢
     expect
       .soft(
         c.slotOverflowers,
-        `容器 ${index} 的状态/溯源内容被容器头（底边 ${c.headerBottom}）竖向裁切`,
+        `容器 ${index} 头底 ${c.headerBottom}，仍有 ${c.slotOverflowers.length} 个元素超出（竖向裁切）`,
       )
-      .toEqual([])
+      .toHaveLength(0)
   }
 
   // D-001：fixture / 数据源身份不得因为合并 header 而消失
