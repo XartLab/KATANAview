@@ -243,24 +243,33 @@ test('容器头 — 单一 28px 行、tablist 纯净、面板状态/溯源不丢
       const region = container.querySelector('[role="region"][aria-labelledby]')
       const labelledBy = region?.getAttribute('aria-labelledby') ?? null
       const slot = container.querySelector<HTMLElement>('.pc-header-slot')
-      const slotChildBottoms = slot
-        ? [...slot.querySelectorAll('*')].map((el) => {
-            const r = el.getBoundingClientRect()
-            return Math.round(r.y + r.height)
-          })
+      // 失败时要能直接读出是哪个元素撑高的，不能只给一个数字——上次定位这 3px
+      // 溢出多花了一轮 dev server。
+      const headerBottom = headerRect ? Math.round(headerRect.y + headerRect.height) : null
+      const slotOverflowers = slot
+        ? [...slot.querySelectorAll<HTMLElement>('*')]
+            .map((el) => {
+              const r = el.getBoundingClientRect()
+              return {
+                el: `${el.tagName}.${el.className}`,
+                height: Math.round(r.height),
+                bottom: Math.round(r.y + r.height),
+              }
+            })
+            .filter((m) => headerBottom != null && m.bottom > headerBottom)
         : []
       return {
         headerCount: headers.length,
         // 旧的第二行身份/动作 chrome：停靠态必须为 0（design.md:212 rejected）
         legacyHeaderCount: container.querySelectorAll('.panel-header').length,
         headerHeight: headerRect ? Math.round(headerRect.height) : null,
-        headerBottom: headerRect ? Math.round(headerRect.y + headerRect.height) : null,
+        headerBottom,
         nonTabTablistChildren: tablist
           ? [...tablist.children].filter((el) => el.getAttribute('role') !== 'tab').length
           : null,
         labelResolves: labelledBy != null && document.getElementById(labelledBy) != null,
         slotText: slot ? slot.innerText.replace(/\s+/g, ' ').trim() : null,
-        slotDeepestBottom: slotChildBottoms.length > 0 ? Math.max(...slotChildBottoms) : null,
+        slotOverflowers,
         slotOverflowX: slot ? getComputedStyle(slot).overflowX : null,
       }
     })
@@ -279,11 +288,12 @@ test('容器头 — 单一 28px 行、tablist 纯净、面板状态/溯源不丢
     expect
       .soft(c.slotOverflowX, `容器 ${index} 的溯源区溢出必须显式滚动，不能 hidden`)
       .not.toBe('hidden')
-    if (c.slotDeepestBottom != null && c.headerBottom != null) {
-      expect
-        .soft(c.slotDeepestBottom, `容器 ${index} 的状态/溯源内容被容器头竖向裁切`)
-        .toBeLessThanOrEqual(c.headerBottom)
-    }
+    expect
+      .soft(
+        c.slotOverflowers,
+        `容器 ${index} 的状态/溯源内容被容器头（底边 ${c.headerBottom}）竖向裁切`,
+      )
+      .toEqual([])
   }
 
   // D-001：fixture / 数据源身份不得因为合并 header 而消失
