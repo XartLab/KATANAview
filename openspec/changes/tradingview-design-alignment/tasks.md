@@ -24,7 +24,7 @@ No task below is implemented by this design-alignment pass.
 ## Shell And Layout
 
 - [x] `components/terminal/terminal.tsx`, shell bars, `app/terminal.css` -- implement 40/24/24/28px coordinated chrome, one 22px footer, and unified truth-ribbon geometry without removing fields.
-- [x] `components/terminal/dashboard.tsx`, workspace/container CSS -- version 12-column visual baseline to zero outer gutter and 1px shared seams while preserving persisted x/y/w/h. — `dashboard.tsx:327-332` 桌面态 `rowHeight=33`/`margin=[1,1]`/`containerPadding=[0,0]`（节距仍 34px，持久化 x/y/w/h 语义不变）；`app/terminal.css:566-580` 缝由工作区底色透出、停靠面板半径 0 且不自带边框；`tests/e2e/workspace-seam-grid.spec.ts` 2/2 通过。
+- [x] `components/terminal/dashboard.tsx`, workspace/container CSS -- version 12-column visual baseline to zero outer gutter and 1px shared seams while preserving persisted x/y/w/h. — `dashboard.tsx:327-332` 桌面态 `rowHeight=33`/`margin=[1,1]`/`containerPadding=[0,0]`（节距仍 34px，持久化 x/y/w/h 语义不变）；`app/terminal.css:566-580` 缝由工作区底色透出、停靠面板半径 0 且不自带边框；断言并入 `tests/e2e/shell-geometry.spec.ts`（同属桌面几何、共享 openTerminal），6/6 通过。
 - [ ] `components/terminal/panel-container.tsx`, `panel-shell.tsx` -- collapse duplicate tab/header chrome into one 28px container header.
 - [ ] `components/backtest/*`, `app/backtest.css` -- replace card mosaic with 76px metric band, full-width 480px chart canvas, and contiguous supporting regions.
 - [x] Add visual geometry assertions for authority and secondary viewports.
