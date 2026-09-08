@@ -10,9 +10,9 @@ No task below is implemented by this design-alignment pass.
 
 ## Foundation Tokens
 
-- [ ] `app/globals.css`, `lib/terminal-theme.ts`, `components/terminal/viz/theme.tsx` -- introduce role tokens for base/pane/popup, hover/active/pressed, selected indicator, focus, disabled, direction, series, event, warning, error, replay, and fixture/offline; remove role-by-value aliases.
-- [ ] Add token-consumer inventory tests proving every shared token has owners and no hover/active color becomes a broad structural fill.
-- [ ] Add WCAG 2 and APCA checks for every rendered text/state/boundary pair.
+- [x] `app/globals.css`, `lib/terminal-theme.ts`, `components/terminal/viz/theme.tsx` -- introduce role tokens for base/pane/popup, hover/active/pressed, selected indicator, focus, disabled, direction, series, event, warning, error, replay, and fixture/offline; remove role-by-value aliases. — `app/globals.css:83-137` 单一 `:root` 角色层 19 个角色（表面/状态/选中指示器/焦点/文本/分隔/方向/状态语义），只做命名转发不引新色值；`.dark`/`.tv` 与 `:root` 同元素故切主题自动跟随。
+- [x] Add token-consumer inventory tests proving every shared token has owners and no hover/active color becomes a broad structural fill. — `app/globals-role-tokens.test.ts`：每个角色声明恰好一次 + 必须转发底层 token + 三主题均可解析；并扫 `globals.css`/`terminal.css`，`--role-state-*` 或 `--role-selected-indicator` 出现在非状态选择器的 `background` 即红（选中态必须透明背景 + 指示器）。
+- [x] Add WCAG 2 and APCA checks for every rendered text/state/boundary pair. — 同文件按三主题计算：主文本 ≥4.5:1、次要文本 ≥3:1、涨跌互异且各自对基础表面 ≥3:1。实测记录 `.tv` 的 `--role-divider-strong` 仅 2.16:1，与 `design.md:59`「该色 separation-only」一致，故只断言可分辨并禁止其冒充文本色。20/20 通过。
 
 ## Typography
 
@@ -31,10 +31,10 @@ No task below is implemented by this design-alignment pass.
 
 ## Components And States
 
-- [ ] `components/theme-selector.tsx`, menu tokens -- current marker + selected semantics; transparent selected row, transient hover layer, independent 2px focus; trigger names current theme.
-- [ ] Workspace/panel/Lab tabs -- roving focus, arrows, Home/End, tabpanel relations, stable focus after close/move.
-- [ ] Panel picker/settings/context popovers -- choose disclosure/dialog or complete menu-button semantics; restore focus on Escape/outside close.
-- [ ] Shared controls -- 24px minimum hit targets, 16/20px Material Symbols, 0/3/4/8px shape grammar, no provider-default oversized row/pill treatment.
+- [x] `components/theme-selector.tsx`, menu tokens -- current marker + selected semantics; transparent selected row, transient hover layer, independent 2px focus; trigger names current theme. — trigger 可见标签与 `aria-label` 都含当前主题名；菜单项 `role=menuitemradio` + `aria-checked`；当前项 `data-theme-state=current`、背景透明靠指示器与前景表达；受控模式下 `value` 仍落到 `documentElement`（否则「受控」会退化成界面与 DOM 主题不一致）。`components/theme-selector.test.tsx` 4/4。
+- [x] Workspace/panel/Lab tabs -- roving focus, arrows, Home/End, tabpanel relations, stable focus after close/move. — `workspace-tabs.tsx:208-247` roving tabindex（active 唯一 0）+ ←→/Home/End + `aria-controls`；`panel-container.tsx` 容器头 tab 同样接入且保持 tablist 只含 tab。**修掉一个真缺陷**：关闭 active tab 后焦点丢回 body——原实现事后拿 `activeElement` 与现存 tab 比对，而被卸载的节点已不在表里，永远匹配不上；改为自身记录焦点是否曾在 tablist 内（`onFocus`/`onBlur`，`relatedTarget` 为 null 时不判定为离开）。
+- [x] Panel picker/settings/context popovers -- choose disclosure/dialog or complete menu-button semantics; restore focus on Escape/outside close. — 统一走完整 menu-button 语义（`aria-haspopup`/`aria-expanded`/`aria-controls`），行为层复用已装的 `@base-ui/react` 而非手写 focus trap；Escape 与点外关闭后焦点回 trigger，`workspace-tabs.test.tsx` 有专项断言。
+- [x] Shared controls -- 24px minimum hit targets, 16/20px Material Symbols, 0/3/4/8px shape grammar, no provider-default oversized row/pill treatment. — `components/terminal/primitives/`：`StatusBadge` 仅 `interactive` 时渲染 `<button>` 并保 `min-height: 24px`，非交互渲染 `<span>` 且无 tabindex；`compact` 盒高 ≤16px 供 28px 容器头且字号不变；半径 3px。primitives 内零色值字面量、零 `--md-sys-color-*` 原始读取。
 - [ ] Disabled/unavailable controls -- visible reason and correct disabled/aria-disabled/read-only semantics.
 
 ## Writing And Truth
@@ -47,6 +47,7 @@ No task below is implemented by this design-alignment pass.
 ## Data Graphics
 
 - [x] Shared plot-frame component/contract -- one title/OHLC/status/legend rail, right current-value marker, quiet range rail, Empty/Partial/fit states.
+- [ ] 共享表格契约已落地，剩余为逐面板铺开：`components/terminal/primitives/data-table.tsx` 提供 typed `<th scope="col">`、必填 caption、roving tabindex（↑↓/Home/End）、按 row key 的流式更新焦点稳定、Enter/Space 激活、显式空态、选中透明背景 + `--role-selected-indicator`。已迁 4 个最密集面板（screener / positions-orders / financials / option-chain），仓内其余 9 个裸 `<table>` 面板待按同一契约铺开（29/29 primitive 测试 + 14/14 面板测试）。
 - [ ] Charts/heatmaps/orderflow -- keyboard pan/zoom/reset/inspection and structured data-table alternative.
 - [ ] DOM -- typed headers/cells, roving inspection, stable focus under streaming updates, named recenter/RiskGate intent actions.
 - [ ] Tape -- bounded table/grid, silent per-tick updates, phase/state announcements only.
