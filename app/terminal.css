@@ -410,10 +410,11 @@
 }
 
 
-/* ===== 指数跑马灯 ===== */
+/* ===== 指数行情条（静态，无自动位移；tasks.md:57） ===== */
 
 .ticker-tape {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   background: var(--md-sys-color-surface-container);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   padding: 6px 0;
@@ -423,20 +424,6 @@
 .tape-track {
   display: flex;
   width: max-content;
-  animation: tape-scroll 45s linear infinite;
-}
-
-.ticker-tape:hover .tape-track {
-  animation-play-state: paused;
-}
-
-@keyframes tape-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
 }
 
 .tape-item {
@@ -1424,11 +1411,12 @@
 }
 
 .flash-up {
-  animation: flash-up-anim 0.9s ease-out;
+  /* motion.md:23 — verified data change 强调 300–450ms，原 0.9s 属被禁的 long tick flash */
+  animation: flash-up-anim 0.4s ease-out;
 }
 
 .flash-down {
-  animation: flash-down-anim 0.9s ease-out;
+  animation: flash-down-anim 0.4s ease-out;
 }
 
 /* ===== 图表面板 ===== */
@@ -2996,19 +2984,9 @@
   height: 8px;
   border-radius: 50%;
   background: var(--term-live);
-  animation: pulse 2s ease-in-out infinite;
   flex-shrink: 0;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
 
 .status-message {
   color: var(--md-sys-color-primary);

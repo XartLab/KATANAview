@@ -1,0 +1,66 @@
+{
+  "schema": "katanaview.theme-verification.v1",
+  "verifiedAt": "2026-09-08",
+  "supersedes": "current-verification.json",
+  "purpose": "design.md:218 要求的 runtime recapture。1440x1000 与 1280x900 双视口，实浏览器渲染，非 vendor live render。",
+  "runtime": {
+    "url": "http://localhost:3103/",
+    "server": "next dev",
+    "title": "MKT 终端 — 金融市场工作站",
+    "dataProvenance": "SYNTHETIC FIXTURE (CASE fallback-AAPL / EVIDENCE demo-run-001)"
+  },
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "deviceScaleFactor": 1,
+      "screenshot": "recapture-1440x1000.png",
+      "bands": {
+        "commandBar": { "y": 0, "h": 74 },
+        "tickerTape": { "y": 74, "h": 33 },
+        "workspaceTabs": { "y": 208, "h": 37 },
+        "statusBar": { "y": 971, "h": 29 }
+      },
+      "workspaceTop": 245,
+      "workspaceCoveragePct": 72.6,
+      "panelCount": 14
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "screenshot": "recapture-1280x900.png",
+      "bands": {
+        "commandBar": { "y": 0, "h": 74 },
+        "tickerTape": { "y": 74, "h": 33 },
+        "statusBar": { "y": 871, "h": 29 }
+      },
+      "workspaceTop": 245
+    }
+  ],
+  "granularityFindings": [
+    {
+      "granularity": "Macro",
+      "requirement": "design.md:17 — workspace owns at least 86% of 1440x1000 frame",
+      "measured": "72.6%",
+      "verdict": "FAIL",
+      "cause": "chrome 在工作区之前消耗 245px：command-bar 74 + ticker 33 + 回放控件 + case ribbon + workspace tabs 37"
+    },
+    {
+      "granularity": "Foundation/Typography",
+      "requirement": "design.md 与 tasks.md:19 — system-sans chrome，mono 仅限数据/code",
+      "measured": "body font-family = \"Roboto Mono\", \"Roboto Mono Fallback\", monospace（全局等宽）",
+      "verdict": "FAIL",
+      "cause": "app/globals.css:72-74 与 app/globals.css:214-218 把 Roboto Mono 设为全局 plain typeface"
+    },
+    {
+      "granularity": "Motion",
+      "requirement": "tasks.md:57 — static ticker, no LIVE pulse, bounded one-shot updates",
+      "measured": "2 个 animation-iteration-count: infinite 元素：.tape-track/tape-scroll 45s、.status-dot/pulse 2s",
+      "verdict": "FAIL",
+      "cause": "app/terminal.css 的 tape-scroll 与 pulse 关键帧仍是无限循环"
+    }
+  ],
+  "measurementMethod": "Chromium via puppeteer page.setViewport + getBoundingClientRect + getComputedStyle 全量扫描 animation-iteration-count；截图为 page.screenshot 全视口 PNG。",
+  "gap": "TradingView 专有 vendor bundle 仍缺席，TV 终端面板显示 Execution Gateway 已锁定 / Broker 未连接的只读态；vendor live render 未覆盖，与 current-verification.json 的同名 gap 一致。"
+}

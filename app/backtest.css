@@ -422,7 +422,11 @@
   border-radius: 999px;
   padding: 3px 12px;
   cursor: pointer;
-  transition: all 0.12s ease;
+  /* motion.md:15 — hover 80–100ms，仅 background/color；transition: all 被 tasks.md:57 禁止 */
+  transition:
+    border-color 0.09s ease-out,
+    color 0.09s ease-out,
+    background-color 0.09s ease-out;
   font-family: inherit;
 }
 .bt-chip:hover {

@@ -21,6 +21,6 @@
   "contrast": { "activeContainer": 9.81, "upContainer": 8.74, "downContainer": 8.4 },
   "residualBlue": { "heuristicPercent": 0.0038, "exact2962ffPixels": 0, "exact5b9cffPixels": 0 },
   "tests": { "targeted": "23 passed", "full": "554 passed", "build": "passed" },
-  "screenshots": ["tradingview-dashboard.webp", "tradingview-menu.webp", "tradingview-lab.webp"],
+  "screenshots": ["current-dashboard.webp", "current-theme-menu.webp", "current-lab.webp"],
   "gap": "The proprietary TV terminal vendor bundle is absent. Widget pane and chrome behavior is covered by preset, custom-CSS, and rendered prop-boundary contracts plus production compilation, but not by a live vendor render."
 }
