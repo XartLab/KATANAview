@@ -1535,20 +1535,6 @@
 .tv-chart-badge b {
   color: var(--md-sys-color-primary);
 }
-.alternative-chart-status {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  z-index: 4;
-  padding: 2px 5px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 3px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 10px;
-  letter-spacing: .03em;
-  pointer-events: none;
-}
 
 .news-chart-markers {
   position: absolute;
@@ -6192,4 +6178,180 @@
 .saved-view-form button:hover {
   color: var(--md-sys-color-primary);
   background: var(--md-sys-color-surface-container-highest);
+}
+
+/* ===== 共享 plot-frame 契约（design.md:147 / tasks.md:49） ===== */
+
+.plot-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+
+.plot-rail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 0 4px 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.plot-rail-title {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.plot-rail-ohlc {
+  font-family: var(--md-ref-typeface-data);
+  letter-spacing: 0.02em;
+}
+
+.plot-rail-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 非颜色区分：每种 marker 有独立形状（design.md:152） */
+.plot-legend-marker {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+.plot-legend-marker-line {
+  height: 0;
+  border-top: 2px solid currentColor;
+}
+
+.plot-legend-marker-dashed {
+  height: 0;
+  border-top: 2px dashed currentColor;
+}
+
+.plot-legend-marker-dotted {
+  height: 0;
+  border-top: 2px dotted currentColor;
+}
+
+.plot-legend-marker-area {
+  height: 8px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.plot-legend-marker-bar {
+  width: 4px;
+  height: 10px;
+  background: currentColor;
+}
+
+.plot-legend-marker-point {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.plot-rail-status {
+  margin-left: auto;
+  font-family: var(--md-ref-typeface-data);
+}
+
+.plot-surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
+
+.plot-current-value {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  font-family: var(--md-ref-typeface-data);
+  font-size: 11px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.plot-current-value-label {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.plot-current-value-up .plot-current-value-number {
+  color: var(--term-up);
+}
+
+.plot-current-value-down .plot-current-value-number {
+  color: var(--term-down);
+}
+
+.plot-current-value-flat .plot-current-value-number {
+  color: var(--md-sys-color-on-surface);
+}
+
+/* Empty / Partial 是显式状态，不是空白（design.md:147） */
+.plot-state {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 82%, transparent);
+}
+
+.plot-frame-partial .plot-state {
+  inset: auto 0 0 0;
+  background: var(--md-sys-color-surface-container);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding: 2px 6px;
+}
+
+.plot-state-headline {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.plot-range-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--md-sys-color-on-surface-variant);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }

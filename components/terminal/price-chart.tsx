@@ -22,6 +22,7 @@ import {
   type DrawingType,
 } from '@/lib/drawing-model'
 import { downloadDrawingsJson, DrawingsToolbar } from './drawing-toolbar'
+import { PlotFrame } from './plot-frame'
 import type { ChartEngineAdapter } from '@/lib/chart-engine'
 import { chartAdapters, createFallbackAdapter } from '@/lib/chart-adapters'
 import { LightweightChartsAdapter } from '@/lib/lightweight-charts-adapter'
@@ -589,30 +590,34 @@ export function PriceChart({
         ))}
       </md-tabs>
 
-      <div className="chart-area">
-        <span className="tv-chart-badge md-typescale-label-small">
-          <b>{quote.symbol}</b> · {timeframe} · K线
-        </span>
-        {usingFallback && (
-          <span
-            className="tv-chart-badge md-typescale-label-small"
-            style={{ right: 8, left: 'auto' }}
-            title="图表引擎初始化失败，已切换到兜底渲染器"
-          >
-            FALLBACK RENDERER
-          </span>
-        )}
-        <span className="alternative-chart-status" title={alternativeSlice ? `provenance ${alternativeSlice.provenance.provider} · ${alternativeSlice.provenance.dataVersion}` : 'alternative data'}>
-          ALT {alternativeSlice?.provenance.sourceMode ?? 'FIXTURE PLAYBACK'} · {alternativeSlice?.quality.status ?? alternativeResource.status}
-        </span>
-        {replayActive && (
-          <span
-            className="alternative-chart-status"
-            title="历史回放：真实历史 K 线（经我们自己的 API 代理），随回放游标推进"
-          >
-            REPLAY · historical · {replayState.interval} · {replayState.cursor + 1}/{replayState.candles.length}
-          </span>
-        )}
+      <PlotFrame
+        className="chart-area"
+        title={
+          <>
+            <b>{quote.symbol}</b> · {timeframe} · K线
+          </>
+        }
+        ohlc={`开 ${fmtPrice(quote.open)} 高 ${fmtPrice(quote.high)} 低 ${fmtPrice(quote.low)} 昨收 ${fmtPrice(quote.prevClose)}`}
+        status={
+          <>
+            ALT {alternativeSlice?.provenance.sourceMode ?? 'FIXTURE PLAYBACK'} ·{' '}
+            {alternativeSlice?.quality.status ?? alternativeResource.status}
+            {replayActive && (
+              <>
+                {' · '}REPLAY {replayState.interval} {replayState.cursor + 1}/
+                {replayState.candles.length}
+              </>
+            )}
+          </>
+        }
+        currentValue={{
+          label: '最新',
+          value: fmtPrice(quote.price),
+          tone: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat',
+        }}
+        state={usingFallback ? 'partial' : 'ready'}
+        stateDetail={usingFallback ? '图表引擎初始化失败，已切换到兜底渲染器' : undefined}
+      >
         {!usingFallback && (
           <button
             className={`vp-toggle md-typescale-label-small${showVP ? ' active' : ''}`}
@@ -660,7 +665,7 @@ export function PriceChart({
           role="img"
           aria-label={`${quote.name} ${timeframe} K线走势图`}
         />
-      </div>
+      </PlotFrame>
     </PanelShell>
   )
 }
