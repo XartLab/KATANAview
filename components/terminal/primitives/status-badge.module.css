@@ -1,0 +1,125 @@
+/*
+ * StatusBadge — terminal pill for source / data / replay state.
+ *
+ * Visual contract:
+ *   - default:  10/11px label, 4px vertical padding → ~20-22px box height.
+ *   - compact:  zero vertical padding, 14px line-height, 0/3/4 radius
+ *               for the 28px container header (box height ≤ 16px).
+ *
+ * Colour contract:
+ *   - Foreground / background are derived from the role tokens. No raw
+ *     `--md-sys-color-*` (consumers are expected to consume role tokens;
+ *     the test guard in app/globals-role-tokens.test.ts makes any
+ *     misuse of state-layer tokens as structural backgrounds red).
+ *   - Direction colours come from `--role-direction-up | -down` so
+ *     swapping themes cannot expose red/green hex literals (D-004).
+ */
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--role-text-secondary);
+  background: var(--role-surface-pane);
+  border: 1px solid var(--role-divider);
+  /* Reset any user-agent button defaults so the non-interactive span
+     and the interactive button look identical. */
+  font-family: inherit;
+  text-align: left;
+}
+
+.defaultSize {
+  padding: 2px 8px;
+  min-height: 20px;
+}
+
+.compact {
+  padding-block: 0;
+  padding-inline: 4px;
+  line-height: 14px;
+  min-height: 0;
+  /* Hard cap: compact must not exceed 16px so it sits cleanly inside
+     a 28px container header without inflating it. */
+  max-height: 16px;
+  font-size: 9px;
+}
+
+/* Reset the button-specific user-agent chrome. */
+.interactive {
+  cursor: pointer;
+  /* DESIGN.md: minimum 24px hit target. Padding provides the box even
+     when the visible text fits a smaller height. */
+  min-height: 24px;
+}
+
+.interactive:focus-visible {
+  outline: 2px solid var(--role-focus-ring);
+  outline-offset: 2px;
+}
+
+.interactive:active {
+  background: var(--role-state-pressed);
+}
+
+.marker {
+  /* The dot is part of the visual language but never the only signal —
+     colour-blind users and 200% zoom still get `label` text. */
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.label {
+  /* Label is always rendered (no display:none escape hatch exists). */
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+.detail {
+  color: var(--role-text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+}
+
+/* ---- tone tokens ----
+ * Foreground + background colours derive exclusively from --role-status-*
+ * (and one --role-surface-pane fallback). All theme-aware values; no hex
+ * literals anywhere. */
+
+.toneFixture {
+  color: var(--role-status-fixture);
+  background: color-mix(in srgb, var(--role-status-fixture) 14%, transparent);
+}
+
+.toneLive {
+  color: var(--role-status-live);
+  background: color-mix(in srgb, var(--role-status-live) 18%, transparent);
+}
+
+.toneDegraded {
+  color: var(--role-status-degraded);
+  background: color-mix(in srgb, var(--role-status-degraded) 18%, transparent);
+}
+
+.toneError {
+  color: var(--role-status-error);
+  background: color-mix(in srgb, var(--role-status-error) 14%, transparent);
+}
+
+.toneReplay {
+  color: var(--role-status-replay);
+  background: color-mix(in srgb, var(--role-status-replay) 18%, transparent);
+}
+
+.toneNeutral {
+  color: var(--role-text-secondary);
+  background: var(--role-surface-pane);
+}

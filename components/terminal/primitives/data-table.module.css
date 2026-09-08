@@ -1,0 +1,157 @@
+/*
+ * DataTable — terminal data table primitive.
+ *
+ * Visual contract (parity with the existing .data-table rules in
+ * app/terminal.css:1396-1430 so migrations don't visually regress):
+ *   - Sticky header on top of the scroll container.
+ *   - 6px / 12px cell padding (4px / 8px in dense mode for tighter grids).
+ *   - Numeric columns right-aligned with tabular-nums.
+ *   - Hover = subtle --role-state-hover state layer.
+ *   - Selected row = TRANSPARENT background + 2px left indicator
+ *     via --role-selected-indicator (D-001 / D-002 invariant — selection
+ *     is never a structural surface).
+ *   - Focus = 2px outline via --role-focus-ring, independent of hover
+ *     and selected. Never combined with the selected indicator.
+ *
+ * All colours come from the role tokens (--role-*). No raw --md-sys-*
+ * literals; no red/green hex (D-004).
+ */
+
+.scrollWrap {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+.scrollWrapVirtual {
+  /* Virtual variant lets the table body grow to the row count and the
+     scrollWrap handles the window. Caller is expected to pair virtual
+     with a fixed-height container. */
+  contain: strict;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  color: var(--role-text-primary);
+}
+
+.caption {
+  /* Visually hidden but available to assistive tech — every table has
+     an accessible name via the required `caption` prop. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.headerRow {
+  /* sticky header sits on top of the body. */
+}
+
+.th {
+  text-align: left;
+  color: var(--role-text-secondary);
+  position: sticky;
+  top: 0;
+  background: var(--role-surface-pane);
+  z-index: 1;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--role-divider);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.thNumeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.thDense {
+  padding: 4px 8px;
+}
+
+.td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--role-divider);
+  color: var(--role-text-primary);
+}
+
+.tdNumeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tdDense {
+  padding: 4px 8px;
+}
+
+.row {
+  /* Selected background MUST stay transparent — see D-001 / D-002 and
+     the app/globals-role-tokens.test.ts guard which fires red if any
+     selected-state selector uses a non-state-layer background. The
+     selected row gains a 2px left indicator + aria-selected instead. */
+  background: transparent;
+}
+
+.rowActivatable {
+  cursor: pointer;
+}
+
+.row:hover .td {
+  /* Hover is the only state allowed to tint the cell background, and it
+     must use a state-layer token (--role-state-hover). */
+  background: var(--role-state-hover);
+}
+
+.rowFocused {
+  outline: 2px solid var(--role-focus-ring);
+  outline-offset: -2px;
+}
+
+.rowSelected .td {
+  /* Selection background stays transparent; the visible signal is the
+     left indicator below plus aria-selected on the row. */
+  box-shadow: inset 2px 0 0 0 var(--role-selected-indicator);
+  color: var(--role-text-primary);
+}
+
+.rowFocused.rowSelected {
+  /* When a selected row also has focus, the focus ring is the primary
+     indicator — drop the inset indicator to avoid double-borders. The
+     selected indicator stays semantically via aria-selected. */
+  box-shadow: none;
+  outline: 2px solid var(--role-focus-ring);
+  outline-offset: -2px;
+}
+
+.emptyRow {
+  /* Empty row inherits .row's transparent background. */
+}
+
+.emptyCell {
+  padding: 16px;
+  text-align: center;
+  color: var(--role-text-secondary);
+  font-style: italic;
+  border-bottom: 1px solid var(--role-divider);
+}
+
+.virtual {
+  /* Caller provides an outer container with fixed height; the virtual
+     mode relies on the scroll wrap to clip. */
+  table-layout: fixed;
+}
+
+.dense {
+  /* Dense mode is signalled by the parent; thDense / tdDense apply the
+     tighter padding per cell. */
+}
