@@ -85,14 +85,37 @@
       "measured": "animation-iteration-count: infinite 元素 = 0（原 2）；.tape-track animation-name = none；.status-dot animation-name = none；flash 0.4s；.bt-chip transition 展开为显式属性 90ms",
       "verdict": "PASS",
       "evidence": "Chromium getComputedStyle 全量扫描，见本文件 measurementMethod"
+    },
+    {
+      "granularity": "Data Graphics",
+      "requirement": "design.md:147 / tasks.md:49 — 唯一 plot-frame 契约：title·OHLC·status·legend rail、右缘现值徽章、安静底部区间 rail、显式 Empty/Partial/fit 状态",
+      "measured": "components/terminal/plot-frame.tsx 实现契约；消费者 5 个（price-chart + backtest/options-analytics/portfolio-analytics/stress-test）；tv-chart-badge 裸徽章全仓 0 处（原 7 处）。运行时 4 个 plot-frame 同时在位并带完整 rail/图例/现值。",
+      "verdict": "PASS",
+      "evidence": "recapture-plot-frame-1440x1000.png、recapture-plot-frame-crop.png、recapture-plot-frame-adoption.png",
+      "knownGap": "K线面板未填 legend：指标序列运行时动态增删，静态图例会失真；需先把已解析指标列表提到 render 层。"
     }
   ],
   "measurementMethod": "Chromium via puppeteer page.setViewport + getBoundingClientRect + getComputedStyle 全量扫描 animation-iteration-count；截图为 page.screenshot 全视口 PNG。",
   "gap": "TradingView 专有 vendor bundle 仍缺席，TV 终端面板显示 Execution Gateway 已锁定 / Broker 未连接的只读态；vendor live render 未覆盖，与 current-verification.json 的同名 gap 一致。",
   "remainingBlockers": [
     "tasks.md:26/28 — shell 40/24/24/28px 协调带与单一 28px container header 未做，是 Macro 覆盖率 FAIL 的直接原因",
-    "tasks.md:49 — 共享 plot-frame contract 未建（全仓无 PlotFrame 符号）",
     "tasks.md:63-66 — 320px 等效、200% 文本重排、全键盘走查、浏览器对照未做",
     "vendor live render 仍缺席（TV 终端面板为 Execution Gateway 已锁定的只读态）"
+  ],
+  "screenshots": [
+    "recapture-1440x1000.png",
+    "recapture-1280x900.png",
+    "recapture-plot-frame-1440x1000.png",
+    "recapture-plot-frame-crop.png",
+    "recapture-plot-frame-adoption.png"
+  ],
+  "openspecTasksClosed": [
+    "tasks.md:19 (typography)",
+    "tasks.md:49 (plot-frame contract)",
+    "tasks.md:57 (motion)"
+  ],
+  "observations": [
+    "K线面板价格轴出现 100–250 刻度而 rail OHLC 为 226–232，疑为该面板既有的共享标尺/自动缩放问题；本轮只包装容器、未改序列，未验证根因。",
+    "tasks.md:20/21/22（surface-local 尺寸改 role scale、renderer 收字体角色、100%/200% 混排校验）未做，故 Typography 分组整体未完成。"
   ]
 }

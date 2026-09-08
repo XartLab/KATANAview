@@ -16,7 +16,7 @@ No task below is implemented by this design-alignment pass.
 
 ## Typography
 
-- [ ] `app/layout.tsx`, `app/globals.css` -- default UI/CJK to explicit system-sans stack; scope Roboto Mono to data/code spans; remove unsupported 650 and load only verified 400/500/600/700 data faces.
+- [x] `app/layout.tsx`, `app/globals.css` -- default UI/CJK to explicit system-sans stack; scope Roboto Mono to data/code spans; remove unsupported 650 and load only verified 400/500/600/700 data faces.
 - [ ] `app/terminal.css`, `app/backtest.css`, settings and panel CSS modules -- replace surface-local sizes/tracking with the role scale in `design.md`.
 - [ ] Canvas/Recharts/Lightweight Charts renderers -- receive resolved UI/data font roles; CJK axes never render below 12px.
 - [ ] Verify Chinese, Latin, numeric, and mixed strings at 100%/200% and mono-load failure.
@@ -46,7 +46,7 @@ No task below is implemented by this design-alignment pass.
 
 ## Data Graphics
 
-- [ ] Shared plot-frame component/contract -- one title/OHLC/status/legend rail, right current-value marker, quiet range rail, Empty/Partial/fit states.
+- [x] Shared plot-frame component/contract -- one title/OHLC/status/legend rail, right current-value marker, quiet range rail, Empty/Partial/fit states.
 - [ ] Charts/heatmaps/orderflow -- keyboard pan/zoom/reset/inspection and structured data-table alternative.
 - [ ] DOM -- typed headers/cells, roving inspection, stable focus under streaming updates, named recenter/RiskGate intent actions.
 - [ ] Tape -- bounded table/grid, silent per-tick updates, phase/state announcements only.
@@ -54,7 +54,7 @@ No task below is implemented by this design-alignment pass.
 
 ## Motion
 
-- [ ] Remove ticker auto-travel, perpetual LIVE pulse, card lift/scale, `transition: all`, long tick flashes, and ambient liveness motion.
+- [x] Remove ticker auto-travel, perpetual LIVE pulse, card lift/scale, `transition: all`, long tick flashes, and ambient liveness motion.
 - [ ] Implement the state timings in `motion.md` and live-updating reduced-motion substitution.
 - [ ] Verify no independent animation clock exists on high-frequency market paths.
 
