@@ -68,6 +68,7 @@ import {
 import type { ExecutionGateway } from '@/lib/execution-gateway'
 import { INTERACTION_TOKENS } from '@/lib/interactionTokens'
 import { PanelShell } from '../panel-shell'
+import { UnavailableControl } from '../primitives'
 import { SettingsPopover, FieldSpecForm } from '../settings-drawer'
 import type { PanelSpec, FieldSpec } from '@/lib/panel-spec'
 import { VgpuDomBackgroundRenderer, type VgpuDomBackgroundRow } from '@/lib/vgpu-dom-background-renderer'
@@ -1418,18 +1419,18 @@ function DomContextMenu({
       <button type="button" role="menuitem" onClick={onToggleLock}>
         {locked ? 'Unlock trading' : 'Lock trading'}
       </button>
-      <button type="button" role="menuitem" disabled title="P1 阶段预留，本期不实现编辑器本体">
+      <UnavailableControl role="menuitem" label="Design mode" reason="P1 阶段预留">
         Design mode
-      </button>
+      </UnavailableControl>
       <button type="button" role="menuitem" onClick={onShowAllElements}>
         Show all elements
       </button>
       <button type="button" role="menuitem" onClick={onOpenSettings}>
         Settings
       </button>
-      <button type="button" role="menuitem" disabled title="P0/P1 单实例面板，无多窗口克隆需求">
+      <UnavailableControl role="menuitem" label="Clone window" reason="单实例面板，无多窗口克隆">
         Clone window
-      </button>
+      </UnavailableControl>
     </div>
   )
 }
@@ -1477,9 +1478,14 @@ function DomSettingsPanel({
       {tab === 'templates' && (
         <div className="dom-templates-tab">
           {['Load', 'Save', 'Add', 'Delete', 'Rename', 'Reset', 'Defaults', 'Export', 'Import'].map((label) => (
-            <button key={label} type="button" className="dom-template-btn" disabled title="敬请期待：统一在 templates-presets 模块实现">
+            <UnavailableControl
+              key={label}
+              className="dom-template-btn"
+              label={label}
+              reason="统一在 templates-presets 模块实现"
+            >
               {label}
-            </button>
+            </UnavailableControl>
           ))}
         </div>
       )}

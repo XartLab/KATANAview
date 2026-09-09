@@ -24,3 +24,6 @@ export type { StatusTone, StatusBadgeProps } from "./status-badge";
 
 export { DataTable } from "./data-table";
 export type { DataTableProps, ColumnDef } from "./data-table";
+
+export { UnavailableControl } from './unavailable-control'
+export type { UnavailableControlProps } from './unavailable-control'
