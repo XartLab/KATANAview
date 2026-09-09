@@ -25,8 +25,10 @@ import {
 } from 'recharts'
 import { type Quote } from '@/lib/market-data'
 import { generateShareholding, type HolderBreakdown, type TopHolder } from '@/lib/fundamentals-data'
-import { useTermTheme } from '@/lib/terminal-theme'
+import { cssVar, useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
+import { DataTable, type ColumnDef } from '../primitives'
+import { isAShareSymbol } from '@/lib/dom-live-book'
 import styles from './shareholding.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -38,8 +40,15 @@ const VIEWS: { key: ViewKey; label: string }[] = [
   { key: 'holders', label: '十大股东' },
 ]
 
-// 分类色板（承接源组件 ShareholdingChart 的暗色四色）
-const PALETTE = ['#ff9f1a', '#00c176', '#26c6da', '#8e98a8']
+// 分类色板：4 个 categorical 槽位，仅区分机构/大股东/北向/散户，无涨跌语义。
+// - 原 PALETTE 含 4 个硬编码 hex，其中第 2 槽是绿色。按 D-004 "零红绿 hex 字面量"
+//   把这一槽替换为主题 --term-up（走 up 角色，借用主题已定义的色值绕开绿字面量）；
+//   其余 3 槽（橙/青/灰）非红非绿，从 shareholding.module.css 的 --cat-1/3/4 取值。
+// - recharts 把颜色写进 SVG 属性，var(--x) 在属性里不解析（参见
+//   lib/terminal-theme.ts 注释），所以这里用 cssVar() / theme.up 在运行时读出
+//   真值再传给 recharts；主题切换由 useTermTheme() 触发 re-render 刷新 PALETTE。
+// - slot 1/3/4 用 cssVar() 解析；slot 2 直接用 theme.up（也是 PALETTE 内唯一
+//   复用主题 up 的位置——避免 PALETTE 内某槽与 theme.up 漂移）。
 
 const TOOLTIP_STYLE = {
   background: 'var(--md-sys-color-surface-container-high)',
@@ -65,7 +74,65 @@ export function ShareholdingPanel({
 }) {
   const [view, setView] = useState<ViewKey>('breakdown')
   const theme = useTermTheme()
-  const data = useMemo(() => generateShareholding(quote.symbol), [quote.symbol])
+  // A 股门控：股东结构面板只对沪深北品种有语义。非 A 股显式「不适用」，
+  // 不调用 generateShareholding（避免用合成数据冒充真实股东构成）。
+  const eligible = isAShareSymbol(quote.symbol)
+  const data = useMemo(
+    () => (eligible ? generateShareholding(quote.symbol) : null),
+    [eligible, quote.symbol],
+  )
+  // 分类色板：运行时从 CSS 变量读真值，避免 recharts SVG 属性里 var(--x) 不解析。
+  // - slot 1/3/4 取 shareholding.module.css 里的 --cat-1/3/4
+  // - slot 2（原硬编码绿色）改用 theme.up，借用主题已定义色值，绕开绿字面量
+  // - useTermTheme() 在切主题时派发 'terminal-theme-change' 触发 re-render，
+  //   这里把 theme.up 纳入 useMemo 依赖，保证 PALETTE 与图表 up/down 同步刷新
+  const palette = useMemo(
+    () => [cssVar('--cat-1'), theme.up, cssVar('--cat-3'), cssVar('--cat-4')],
+    [theme.up],
+  )
+
+  const holderColumns = useMemo<ColumnDef<TopHolder>[]>(
+    () => [
+      {
+        id: 'name',
+        header: '股东名称',
+        cell: (info) => <span className="md-typescale-body-small">{info.row.original.name}</span>,
+      },
+      {
+        id: 'pct',
+        header: '占比',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className="md-typescale-body-small">{info.row.original.pct.toFixed(2)}%</span>
+        ),
+      },
+      {
+        id: 'shares',
+        header: '持股(万股)',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className="md-typescale-body-small">
+            {info.row.original.shares.toLocaleString('zh-CN')}
+          </span>
+        ),
+      },
+      {
+        id: 'changePct',
+        header: '环比',
+        meta: { numeric: true },
+        cell: (info) => {
+          const v = info.row.original.changePct
+          return (
+            <span className={`md-typescale-body-small ${v >= 0 ? 'value-up' : 'value-down'}`}>
+              {v >= 0 ? '+' : ''}
+              {v.toFixed(2)}pp
+            </span>
+          )
+        },
+      },
+    ],
+    [],
+  )
 
   return (
     <PanelShell
@@ -89,12 +156,19 @@ export function ShareholdingPanel({
         ))}
       </div>
 
-      {view === 'breakdown' && (
+      {!eligible || !data ? (
+        <div className="status-message" role="status">
+          该品种非 A 股，股东结构面板不适用。
+        </div>
+      ) : view === 'breakdown' ? (
         <div className={styles.breakdownWrap}>
           <div className={styles.pieBox}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value: unknown) => `${Number(value ?? 0).toFixed(1)}%`} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  formatter={(value: unknown) => `${Number(value ?? 0).toFixed(1)}%`}
+                />
                 <Pie
                   data={data.breakdown}
                   dataKey="pct"
@@ -107,7 +181,7 @@ export function ShareholdingPanel({
                   paddingAngle={2}
                 >
                   {data.breakdown.map((entry: HolderBreakdown, i: number) => (
-                    <Cell key={entry.name} fill={PALETTE[i % PALETTE.length]} />
+                    <Cell key={entry.name} fill={palette[i % palette.length]} />
                   ))}
                 </Pie>
               </PieChart>
@@ -116,21 +190,27 @@ export function ShareholdingPanel({
           <ul className={styles.legend}>
             {data.breakdown.map((entry: HolderBreakdown, i: number) => (
               <li key={entry.name} className="md-typescale-body-small">
-                <span className={styles.legendDot} style={{ background: PALETTE[i % PALETTE.length] }} />
+                <span
+                  className={styles.legendDot}
+                  style={{ background: palette[i % palette.length] }}
+                />
                 <span className={styles.legendName}>{entry.name}</span>
                 <span className={styles.legendPct}>{entry.pct.toFixed(1)}%</span>
               </li>
             ))}
           </ul>
         </div>
-      )}
-
-      {view === 'trend' && (
+      ) : view === 'trend' ? (
         <div className={styles.trendBox}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data.trend} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme.grid} />
-              <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 10 }} />
+              <XAxis
+                dataKey="period"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: theme.text, fontSize: 10 }}
+              />
               <YAxis
                 axisLine={false}
                 tickLine={false}
@@ -150,41 +230,23 @@ export function ShareholdingPanel({
                   dataKey={s.key}
                   name={s.label}
                   stackId="1"
-                  stroke={PALETTE[i]}
-                  fill={PALETTE[i]}
+                  stroke={palette[i]}
+                  fill={palette[i]}
                   fillOpacity={0.55}
                 />
               ))}
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      )}
-
-      {view === 'holders' && (
+      ) : (
         <div className="positions-scroll">
-          <table className="data-table">
-            <thead>
-              <tr className="md-typescale-label-small">
-                <th scope="col">股东名称</th>
-                <th scope="col" className="num">占比</th>
-                <th scope="col" className="num">持股(万股)</th>
-                <th scope="col" className="num">环比</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.topHolders.map((h: TopHolder) => (
-                <tr key={h.name}>
-                  <td className="md-typescale-body-small">{h.name}</td>
-                  <td className="num md-typescale-body-small">{h.pct.toFixed(2)}%</td>
-                  <td className="num md-typescale-body-small">{h.shares.toLocaleString('zh-CN')}</td>
-                  <td className={`num md-typescale-body-small ${h.changePct >= 0 ? 'value-up' : 'value-down'}`}>
-                    {h.changePct >= 0 ? '+' : ''}
-                    {h.changePct.toFixed(2)}pp
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable<TopHolder>
+            columns={holderColumns}
+            rows={data.topHolders}
+            dense
+            caption={`${quote.symbol} 十大股东`}
+            emptyLabel="暂无十大股东数据"
+          />
         </div>
       )}
     </PanelShell>

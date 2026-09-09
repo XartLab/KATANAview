@@ -12,7 +12,7 @@
 // 涨跌色铁律：全文件只用 --term-up/--term-down（含 value-up/value-down 既有 class 与
 // dom-cell-ask/dom-cell-bid 既有 class），不硬编码任何十六进制/rgb 色值。
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { fmtPrice, ALL_QUOTES, type Quote } from '@/lib/market-data'
 import {
   alignToTick,
@@ -1452,6 +1452,9 @@ function DomSettingsPanel({
   generalValues: Record<string, boolean | string | number>
   onGeneralChange: (next: Record<string, boolean | string | number>) => void
 }) {
+  // DOM 面板是 multiInstance:true，同一工作区可开多个。写死 id 会让多实例下的
+  // aria-describedby 指向歧义，必须按实例生成。
+  const templatesNoteId = useId()
   return (
     <div className="dom-settings-panel">
       <div className="dom-settings-tabs" role="tablist">
@@ -1477,15 +1480,22 @@ function DomSettingsPanel({
       )}
       {tab === 'templates' && (
         <div className="dom-templates-tab">
+          {/* 九个按钮共用同一条不可用原因：逐个重复会把密集设置区撑爆，
+              所以只渲染一条组级可见说明，各按钮用 aria-describedby 指向它。 */}
+          <p id={templatesNoteId} className="dom-templates-note">
+            统一在 templates-presets 模块实现，本期不可用
+          </p>
           {['Load', 'Save', 'Add', 'Delete', 'Rename', 'Reset', 'Defaults', 'Export', 'Import'].map((label) => (
-            <UnavailableControl
+            <button
               key={label}
+              type="button"
               className="dom-template-btn"
-              label={label}
-              reason="统一在 templates-presets 模块实现"
+              aria-disabled="true"
+              aria-describedby={templatesNoteId}
+              onClick={(event) => event.preventDefault()}
             >
               {label}
-            </UnavailableControl>
+            </button>
           ))}
         </div>
       )}

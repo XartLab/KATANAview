@@ -77,6 +77,12 @@ export type DataTableProps<RowData extends ObjectRow> = {
   virtual?: boolean;
   /** Fires on Enter / Space (and mouse click) for the focused row. */
   onRowActivate?: (row: RowData) => void;
+  /**
+   * 指向某一行时触发（鼠标进入 / 行获得焦点），离开时传 null。
+   * 用于跨区联动（如板块轮动表 ↔ 散点图淡化）。键盘用户经 onFocus 走同一通道，
+   * 不会只有鼠标用户拿得到联动。
+   */
+  onRowHover?: (row: RowData | null) => void;
   /** Accessible name for the table. Required. */
   caption: string;
   /** Text rendered when `rows` is empty. Defaults to Chinese copy. */
@@ -105,6 +111,7 @@ export function DataTable<RowData extends ObjectRow>(props: DataTableProps<RowDa
     dense = false,
     virtual = false,
     onRowActivate,
+    onRowHover,
     caption,
     emptyLabel = DEFAULT_EMPTY_LABEL,
     getRowKey = defaultGetKey,
@@ -265,6 +272,10 @@ export function DataTable<RowData extends ObjectRow>(props: DataTableProps<RowDa
                   aria-selected={isSelected ? true : undefined}
                   onKeyDown={(event) => handleRowKey(event, row)}
                   onClick={() => handleRowClick(row)}
+                  onMouseEnter={() => onRowHover?.(row.original)}
+                  onMouseLeave={() => onRowHover?.(null)}
+                  // 焦点也视作「指向该行」：键盘用户与鼠标用户拿到同一份跨区联动
+                  onFocus={() => onRowHover?.(row.original)}
                   data-row-key={row.id}
                 >
                   {row.getVisibleCells().map((cell) => {

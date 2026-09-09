@@ -31,6 +31,7 @@ import {
 } from '@/lib/vbt-data'
 import { useTermTheme } from '@/lib/terminal-theme'
 import { PanelShell } from '../panel-shell'
+import { DataTable, type ColumnDef } from '../primitives'
 import styles from './vbt-tearsheet.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
@@ -158,6 +159,92 @@ export function VbtTearsheetPanel({
   const combined = useMemo(
     () => equity.map((p: VbtSeriesPoint, i: number) => ({ time: p.time, equity: p.value, dd: underwater[i]?.value ?? 0 })),
     [equity, underwater],
+  )
+
+  // 成交记录表列：方向(Long/Short)、入场(价格+时间)、出场、盈亏、收益率、状态(StatusBadge)
+  // 入场/出场/盈亏/收益率均为数值列右对齐；盈亏与收益率按 win 染色
+  // (D-004：--term-up/--term-down 转发)。状态字段统一走 StatusBadge：
+  // Open -> HOLD / Win -> BUY / Loss -> SELL（D-001：数据源/FIXTURE 身份保持可见）。
+  // 不传 onRowActivate：表格只读，不允许点击成交做交易侧操作（D-002 风格）。
+  const tradeColumns = useMemo<ColumnDef<VbtTradeRecord>[]>(
+    () => [
+      {
+        id: 'direction',
+        header: '方向',
+        cell: (info) => (
+          <span
+            className={`md-typescale-label-medium ${info.row.original.direction === 'Long' ? 'value-up' : 'value-down'}`}
+          >
+            {directionLabel(info.row.original.direction)}
+          </span>
+        ),
+      },
+      {
+        id: 'entry',
+        header: '入场',
+        meta: { numeric: true },
+        cell: (info) => (
+          <>
+            <span>{fmtPrice(info.row.original.entry_price)}</span>
+            <span className="cell-name">{info.row.original.entry_time}</span>
+          </>
+        ),
+      },
+      {
+        id: 'exit',
+        header: '出场',
+        meta: { numeric: true },
+        cell: (info) => (
+          <>
+            <span>
+              {info.row.original.status === 'Open' ? '—' : fmtPrice(info.row.original.exit_price)}
+            </span>
+            <span className="cell-name">{info.row.original.exit_time}</span>
+          </>
+        ),
+      },
+      {
+        id: 'pnl',
+        header: '盈亏',
+        meta: { numeric: true },
+        cell: (info) => {
+          const win = info.row.original.pnl >= 0
+          const tone = win ? 'value-up' : 'value-down'
+          return (
+            <span className={`num md-typescale-body-small ${tone}`}>
+              {fmtNum(info.row.original.pnl, 2)}
+            </span>
+          )
+        },
+      },
+      {
+        id: 'return',
+        header: '收益率',
+        meta: { numeric: true },
+        cell: (info) => {
+          const win = info.row.original.pnl >= 0
+          const tone = win ? 'value-up' : 'value-down'
+          return (
+            <span className={`num md-typescale-body-small ${tone}`}>
+              {fmtSignedPct(info.row.original.return)}
+            </span>
+          )
+        },
+      },
+      {
+        id: 'status',
+        header: '状态',
+        cell: (info) => {
+          const t = info.row.original
+          const toneClass =
+            t.status === 'Open' ? 'signal-hold' : t.pnl >= 0 ? 'signal-buy' : 'signal-sell'
+          return (
+            <span className={`signal-badge ${toneClass}`}>{statusLabel(t.status)}</span>
+          )
+        },
+      },
+    ],
+    [],
   )
 
   return (
@@ -364,45 +451,13 @@ export function VbtTearsheetPanel({
       <div className={styles.tableSection}>
         <span className={`${styles.groupLabel} md-typescale-label-small`}>成交记录</span>
         <div className={styles.tableScroll}>
-          <table className="data-table">
-            <thead>
-              <tr className="md-typescale-label-small">
-                <th scope="col">方向</th>
-                <th scope="col" className="num">入场</th>
-                <th scope="col" className="num">出场</th>
-                <th scope="col" className="num">盈亏</th>
-                <th scope="col" className="num">收益率</th>
-                <th scope="col">状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trades.map((t: VbtTradeRecord) => {
-                const win = t.pnl >= 0
-                return (
-                  <tr key={t.id}>
-                    <td className={`md-typescale-label-medium ${t.direction === 'Long' ? 'value-up' : 'value-down'}`}>
-                      {directionLabel(t.direction)}
-                    </td>
-                    <td className="num md-typescale-body-small">
-                      <span>{fmtPrice(t.entry_price)}</span>
-                      <span className="cell-name">{t.entry_time}</span>
-                    </td>
-                    <td className="num md-typescale-body-small">
-                      <span>{t.status === 'Open' ? '—' : fmtPrice(t.exit_price)}</span>
-                      <span className="cell-name">{t.exit_time}</span>
-                    </td>
-                    <td className={`num md-typescale-body-small ${win ? 'value-up' : 'value-down'}`}>{fmtNum(t.pnl, 2)}</td>
-                    <td className={`num md-typescale-body-small ${win ? 'value-up' : 'value-down'}`}>{fmtSignedPct(t.return)}</td>
-                    <td>
-                      <span className={`signal-badge ${t.status === 'Open' ? 'signal-hold' : win ? 'signal-buy' : 'signal-sell'}`}>
-                        {statusLabel(t.status)}
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <DataTable<VbtTradeRecord>
+            columns={tradeColumns}
+            rows={trades}
+            dense
+            caption={`${quote.symbol} ${strategy} 成交记录`}
+            emptyLabel="该策略无成交记录"
+          />
         </div>
       </div>
     </PanelShell>

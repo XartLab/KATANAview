@@ -36,6 +36,7 @@ import {
 } from "@/lib/quant-data";
 import { useTermTheme } from "@/lib/terminal-theme";
 import { PanelShell } from "../panel-shell";
+import { DataTable, type ColumnDef } from "../primitives";
 import { PlotFrame } from "../plot-frame";
 import styles from "./portfolio-analytics.module.css";
 import type { PanelSpec } from "@/lib/panel-spec";
@@ -53,11 +54,62 @@ const SLICE_COLORS = ["#5aa9ff", "#00c176", "#fbbf24", "#ef4444", "#9b59b6", "#1
 
 export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
   const [tab, setTab] = useState<TabKey>("allocation");
-
   const allocation = useMemo<AllocationSlice[]>(() => generatePortfolioAllocation(), []);
   const risk = useMemo<RiskMetrics>(() => generateRiskMetrics(), []);
   const benchmark = useMemo<BenchmarkPoint[]>(() => generateBenchmarkOverlay(), []);
   const attribution = useMemo<AttributionRow[]>(() => generateAttribution(), []);
+
+  // 板块配置表列定义：sector 用 chip + 板块色，pct/value/pnlPct 均为数值列右对齐
+  // pnlPct 维持迁移前的 value-up/value-down 涨跌染色（D-004：--term-up/--term-down 转发）
+  const allocationColumns = useMemo<ColumnDef<AllocationSlice>[]>(() => [
+    {
+      id: "sector",
+      header: "板块",
+      cell: (info) => {
+        const idx = allocation.findIndex((r) => r.sector === info.row.original.sector);
+        const color = SLICE_COLORS[(idx >= 0 ? idx : 0) % SLICE_COLORS.length];
+        return (
+          <span className="signal-badge" style={{ background: `${color}33`, color }}>
+            {info.row.original.sector}
+          </span>
+        );
+      },
+    },
+    {
+      id: "pct",
+      header: "占比",
+      meta: { numeric: true },
+      cell: (info) => (
+        <span className="num md-typescale-body-small">{info.row.original.pct.toFixed(1)}%</span>
+      ),
+    },
+    {
+      id: "value",
+      header: "市值",
+      meta: { numeric: true },
+      cell: (info) => (
+        <span className="num md-typescale-body-small">
+          {info.row.original.value.toLocaleString("en-US")}
+        </span>
+      ),
+    },
+    {
+      id: "pnlPct",
+      header: "盈亏%",
+      meta: { numeric: true },
+      cell: (info) => {
+        const pnl = info.row.original.pnlPct;
+        const tone = pnl >= 0 ? "value-up" : "value-down";
+        return (
+          <span className={`num md-typescale-body-small ${tone}`}>
+            {pnl >= 0 ? "+" : ""}
+            {pnl.toFixed(2)}%
+          </span>
+        );
+      },
+    },
+  ], [allocation]);
+
 
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
   const { grid, text, up } = useTermTheme();
@@ -130,49 +182,13 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
             </ResponsiveContainer>
           </div>
           <div className="positions-scroll">
-            <table className="data-table">
-              <thead>
-                <tr className="md-typescale-label-small">
-                  <th scope="col">板块</th>
-                  <th scope="col" className="num">
-                    占比
-                  </th>
-                  <th scope="col" className="num">
-                    市值
-                  </th>
-                  <th scope="col" className="num">
-                    盈亏%
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {allocation.map((row, idx) => (
-                  <tr key={row.sector}>
-                    <td>
-                      <span
-                        className="signal-badge"
-                        style={{
-                          background: `${SLICE_COLORS[idx % SLICE_COLORS.length]}33`,
-                          color: SLICE_COLORS[idx % SLICE_COLORS.length],
-                        }}
-                      >
-                        {row.sector}
-                      </span>
-                    </td>
-                    <td className="num md-typescale-body-small">{row.pct.toFixed(1)}%</td>
-                    <td className="num md-typescale-body-small">
-                      {row.value.toLocaleString("en-US")}
-                    </td>
-                    <td
-                      className={`num md-typescale-body-small ${row.pnlPct >= 0 ? "value-up" : "value-down"}`}
-                    >
-                      {row.pnlPct >= 0 ? "+" : ""}
-                      {row.pnlPct.toFixed(2)}%
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable<AllocationSlice>
+              columns={allocationColumns}
+              rows={allocation}
+              dense
+              caption="组合板块配置"
+              emptyLabel="尚无板块配置数据"
+            />
           </div>
         </>
       )}

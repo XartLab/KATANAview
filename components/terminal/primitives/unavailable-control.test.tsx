@@ -100,6 +100,48 @@ describe('UnavailableControl', () => {
     expect(onUnavailableActivate).toHaveBeenCalledWith('演示模式：交易已锁定')
   })
 
+  // 键盘路径必须与鼠标一致：原生 button 的 Enter/Space 走同一 click 通道，
+  // 这里显式钉住它，防止将来有人把 onClick 换成 onMouseDown 之类只认鼠标的处理。
+  it("合成 click（键盘激活走同一通道）：可用时触发、锁定时只告知", () => {
+    const onActivate = vi.fn()
+    const onUnavailableActivate = vi.fn()
+
+    act(() =>
+      root.render(
+        <UnavailableControl label="设置" onActivate={onActivate}>
+          设置
+        </UnavailableControl>,
+      ),
+    )
+    const enabled = button()
+    enabled.focus()
+    act(() => {
+      enabled.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+    })
+    expect(onActivate).toHaveBeenCalledTimes(1)
+
+    act(() =>
+      root.render(
+        <UnavailableControl
+          label="Flatten"
+          reason="演示模式：交易已锁定"
+          onActivate={onActivate}
+          onUnavailableActivate={onUnavailableActivate}
+        >
+          Flatten
+        </UnavailableControl>,
+      ),
+    )
+    const locked = button()
+    locked.focus()
+    expect(document.activeElement).toBe(locked)
+    act(() => {
+      locked.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+    })
+    expect(onActivate).toHaveBeenCalledTimes(1)
+    expect(onUnavailableActivate).toHaveBeenCalledTimes(1)
+  })
+
   it('hardDisabled 才真正移出 tab 序列', () => {
     act(() =>
       root.render(

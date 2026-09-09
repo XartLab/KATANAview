@@ -10,11 +10,6 @@
   overflow: auto;
 }
 
-.matrixTable th,
-.matrixTable td {
-  text-align: center;
-}
-
 .rateCell {
   display: inline-block;
   min-width: 56px;

@@ -66,3 +66,17 @@
   min-height: 0;
   padding: 4px 8px 8px;
 }
+
+/* ===== 分类色板（结构 + 趋势共用，无涨跌语义；按"无红绿"约束放在 module 局部） =====
+ *
+ * 系列色只是图表的 categorical 区分（机构/大股东/北向/散户），不是 up/down 语义。
+ * 原 shareholding.tsx 顶层 PALETTE 写了 4 个 hex（其中一个是绿色），按 D-004
+ * "零红绿 hex 字面量" 全部迁到这里走 module-local token，TSX 端只消费 var(--…)，
+ * 切主题自动跟随。
+ */
+:root {
+  --cat-1: #ff9f1a; /* orange */
+  --cat-2: var(--role-direction-up); /* 替代原硬编码绿色：按 D-004 不再写死 */
+  --cat-3: #26c6da; /* cyan */
+  --cat-4: #8e98a8; /* gray */
+}

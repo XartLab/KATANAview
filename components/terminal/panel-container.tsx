@@ -499,23 +499,27 @@ function PanelTab({
                 <Menu.SubmenuRoot open={moveSubmenuOpen} onOpenChange={setMoveSubmenuOpen}>
                   <Menu.SubmenuTrigger
                     className="pc-tab-menu-item"
+                    // tasks.md:38：不可用原因必须可见（此前只在 aria-label/title 里）。
+                    // 但交互禁用仍交给 Base UI 的 disabled —— aria-disabled 拦不住
+                    // SubmenuTrigger 的 click / hover / ArrowRight 三条打开路径。
                     disabled={otherContainers.length === 0}
                     aria-label={
                       otherContainers.length === 0
-                        ? '移到其他容器（不可用：没有其他容器）'
+                        ? '移到其他容器（不可用：当前只有这一个容器）'
                         : '移到其他容器'
-                    }
-                    title={
-                      otherContainers.length === 0
-                        ? '当前只有这一个容器，无法移到其他容器'
-                        : undefined
                     }
                   >
                     <md-icon aria-hidden="true">drive_file_move</md-icon>
                     <span>移到其他容器</span>
-                    <md-icon aria-hidden="true" className="pc-menu-caret">
-                      chevron_right
-                    </md-icon>
+                    {otherContainers.length === 0 ? (
+                      <span className="pc-menu-reason md-typescale-label-small" aria-hidden="true">
+                        仅此一个容器
+                      </span>
+                    ) : (
+                      <md-icon aria-hidden="true" className="pc-menu-caret">
+                        chevron_right
+                      </md-icon>
+                    )}
                   </Menu.SubmenuTrigger>
                   <Menu.Portal>
                     <Menu.Positioner side="right" align="start" sideOffset={4}>

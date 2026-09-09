@@ -38,3 +38,32 @@
   min-height: 0;
   overflow: auto;
 }
+
+/* ===== RRG 象限语义色（数据语义，非状态层） =====
+ *
+ * 4 个象限是数据语义（leading=领涨/weakening=走弱/lagging=落后/improving=改善），
+ * 不是 hover/pressed/selected 状态层。原 tsx 顶层 QUADRANT_COLOR 写死 4 个 hex
+ * （含硬编码红绿色），按 D-004 "零红绿 hex 字面量" 全部迁到 module-local
+ * token：
+ *   - quadrant-leading → --role-direction-up（领涨）
+ *   - quadrant-lagging → --role-direction-down（落后）
+ *   - quadrant-weakening → 主题 seriesAccent（动量衰减但 RS 仍正）
+ *   - quadrant-improving → 主题 seriesAccent（动量回升但 RS 仍负）
+ *
+ * 不与 --role-state-hover / --role-selected-indicator 混用（这两条是状态层，不带方向）。
+ * 切主题自动跟随。
+ */
+:root {
+  --quadrant-leading: var(--role-direction-up);
+  --quadrant-weakening: var(--term-series-accent);
+  --quadrant-lagging: var(--role-direction-down);
+  --quadrant-improving: var(--term-series-accent);
+}
+
+/* 表格里单元格级的象限徽章：底色 = 象限 token 的 20% 透明度（D-004 兼容性变体） */
+.quadrantBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}

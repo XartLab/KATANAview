@@ -32,6 +32,7 @@ import { PanelShell } from '../panel-shell'
 import { PlotFrame } from '../plot-frame'
 import styles from './options-analytics.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
+import { DataTable, type ColumnDef } from '../primitives'
 
 type TabKey = 'greeks' | 'iv' | 'oi' | 'term'
 
@@ -45,9 +46,12 @@ const TABS: { key: TabKey; label: string }[] = [
 function greekTone(v: number, scale: number): string {
   const abs = Math.min(Math.abs(v) / scale, 1)
   const alpha = (0.1 + abs * 0.35).toFixed(2)
+  // D-004：方向色恒由 --role-direction-up/-down 转发主题变量；与 DataTable 的
+  // hover/selected 状态层叠时，状态层在上（本表格 td 上盖 --role-state-hover /
+  // --role-selected-indicator 边线），底色仍在下层不会互相掩盖到不可辨认。
   return v >= 0
-    ? `color-mix(in srgb, var(--term-up) ${Math.round(Number(alpha) * 100)}%, transparent)`
-    : `color-mix(in srgb, var(--term-down) ${Math.round(Number(alpha) * 100)}%, transparent)`
+    ? `color-mix(in srgb, var(--role-direction-up) ${Math.round(Number(alpha) * 100)}%, transparent)`
+    : `color-mix(in srgb, var(--role-direction-down) ${Math.round(Number(alpha) * 100)}%, transparent)`
 }
 
 export function OptionsAnalyticsPanel({
@@ -96,6 +100,89 @@ export function OptionsAnalyticsPanel({
     fontSize: 12,
   }
 
+  // 希腊值表列：6 列（行权价 + 5 个希腊字母）。每列的 cell 单独叠一层 color-mix
+  // 底色（greekTone）；DataTable 的 hover/selected 状态层只覆盖 <td> 而不进入 cell
+  // 内部的内容层，因此两者层叠时：数据底色 → 内容文字 → 状态层，互不掩盖。
+  const greekColumns = useMemo<ColumnDef<GreekRow>[]>(
+    () => [
+      {
+        id: 'strike',
+        header: '行权价',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className={`${styles.strikeCol} md-typescale-label-medium`}>
+            {fmtPrice(info.row.original.strike)}
+          </span>
+        ),
+      },
+      {
+        id: 'delta',
+        header: 'Delta',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span
+            className="md-typescale-body-small"
+            style={{ background: greekTone(info.row.original.delta, 1) }}
+          >
+            {info.row.original.delta.toFixed(4)}
+          </span>
+        ),
+      },
+      {
+        id: 'gamma',
+        header: 'Gamma',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span
+            className="md-typescale-body-small"
+            style={{ background: greekTone(info.row.original.gamma, 0.05) }}
+          >
+            {info.row.original.gamma.toFixed(4)}
+          </span>
+        ),
+      },
+      {
+        id: 'theta',
+        header: 'Theta',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span
+            className="md-typescale-body-small"
+            style={{ background: greekTone(info.row.original.theta, 0.5) }}
+          >
+            {info.row.original.theta.toFixed(4)}
+          </span>
+        ),
+      },
+      {
+        id: 'vega',
+        header: 'Vega',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span
+            className="md-typescale-body-small"
+            style={{ background: greekTone(info.row.original.vega, 1) }}
+          >
+            {info.row.original.vega.toFixed(4)}
+          </span>
+        ),
+      },
+      {
+        id: 'rho',
+        header: 'Rho',
+        meta: { numeric: true },
+        cell: (info) => (
+          <span
+            className="md-typescale-body-small"
+            style={{ background: greekTone(info.row.original.rho, 0.5) }}
+          >
+            {info.row.original.rho.toFixed(4)}
+          </span>
+        ),
+      },
+    ],
+    [],
+  )
   return (
     <PanelShell
       icon="finance"
@@ -117,43 +204,19 @@ export function OptionsAnalyticsPanel({
           </button>
         ))}
       </div>
-
       {tab === 'greeks' && (
         <div className="options-scroll">
-          <table className="data-table options-table">
-            <thead>
-              <tr className="md-typescale-label-small">
-                <th scope="col" className="num strike-col">行权价</th>
-                <th scope="col" className="num">Delta</th>
-                <th scope="col" className="num">Gamma</th>
-                <th scope="col" className="num">Theta</th>
-                <th scope="col" className="num">Vega</th>
-                <th scope="col" className="num">Rho</th>
-              </tr>
-            </thead>
-            <tbody>
-              {greeks.map((row: GreekRow) => (
-                <tr key={row.strike} className={row.strike < quote.price ? 'opt-itm' : undefined}>
-                  <td className="num strike-col md-typescale-label-medium">{fmtPrice(row.strike)}</td>
-                  <td className="num md-typescale-body-small" style={{ background: greekTone(row.delta, 1) }}>
-                    {row.delta.toFixed(4)}
-                  </td>
-                  <td className="num md-typescale-body-small" style={{ background: greekTone(row.gamma, 0.05) }}>
-                    {row.gamma.toFixed(4)}
-                  </td>
-                  <td className="num md-typescale-body-small" style={{ background: greekTone(row.theta, 0.5) }}>
-                    {row.theta.toFixed(4)}
-                  </td>
-                  <td className="num md-typescale-body-small" style={{ background: greekTone(row.vega, 1) }}>
-                    {row.vega.toFixed(4)}
-                  </td>
-                  <td className="num md-typescale-body-small" style={{ background: greekTone(row.rho, 0.5) }}>
-                    {row.rho.toFixed(4)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable<GreekRow>
+            columns={greekColumns}
+            rows={greeks}
+            dense
+            caption={`${quote.symbol} 21DTE 希腊值（合成数据）`}
+            emptyLabel="暂无希腊值"
+            getRowKey={(row) => String(row.strike)}
+            getRowClassName={(row) =>
+              row.strike < quote.price ? styles.optItm : undefined
+            }
+          />
         </div>
       )}
 

@@ -1245,6 +1245,13 @@
   color: var(--md-sys-color-outline) !important;
 }
 
+/* 菜单项的不可用原因：可见文字而非 tooltip（tasks.md:38），靠次要色降权 */
+.pc-menu-reason {
+  margin-left: auto;
+  color: var(--role-text-disabled);
+  white-space: nowrap;
+}
+
 .pc-tab-menu-empty {
   padding: 8px;
   color: var(--md-sys-color-outline);
@@ -5459,15 +5466,26 @@
   gap: 4px;
 }
 
+/* 组级不可用说明（tasks.md:38）：原因是可见文字而不是 tooltip；
+   九个按钮共用一条，靠 aria-describedby 关联，不逐个重复撑爆密集区。 */
+.dom-templates-note {
+  flex-basis: 100%;
+  margin: 0 0 2px;
+  color: var(--role-text-secondary);
+  font-size: 10px;
+  line-height: 14px;
+}
+
 .dom-template-btn {
   padding: 3px 8px;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 3px;
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--role-text-disabled);
   font-size: 10px;
+  /* 保 24px 命中区：aria-disabled 的控件仍在 tab 序列里，必须够得着 */
+  min-height: 24px;
   cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .kd-order-safety-block .MuiIcon-root {

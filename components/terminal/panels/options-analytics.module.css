@@ -3,3 +3,21 @@
   display: flex;
   flex-direction: column;
 }
+
+/*
+ * Greeks table ITM 高亮 + 行权价列着色：迁移前由 `.options-table .opt-itm` /
+ * `.options-table .strike-col` 在 app/terminal.css 提供；迁移后 DataTable 的
+ * `<table>` 不再带 `.options-table` class，所以把这两条 panel 私有规则搬到
+ * 本模块 CSS，通过 `getRowClassName` 给 ITM 行挂 .optItm，行权价列 cell 内部
+ * span 挂 .strikeCol。DataTable 状态层（hover / selected / focus）在 .td 上，
+ * .optItm 通过 row class 也只在非状态选择器下生效，不冲突。
+ */
+.optItm td {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+.strikeCol {
+  color: var(--md-sys-color-primary);
+  font-weight: 700;
+  display: block;
+}

@@ -21,6 +21,7 @@ import { generateStressImpact, STRESS_SCENARIOS } from "@/lib/quant-data";
 import type { StressHoldingImpact, StressResult } from "@/lib/quant-data";
 import { useTermTheme } from "@/lib/terminal-theme";
 import { PanelShell } from "../panel-shell";
+import { DataTable, type ColumnDef } from "../primitives";
 import { PlotFrame } from "../plot-frame";
 import styles from "./stress-test.module.css";
 import type { PanelSpec } from "@/lib/panel-spec";
@@ -33,6 +34,67 @@ const SEVERITY_LABEL: Record<string, string> = {
 
 export function StressTestPanel({ onClose }: { onClose?: () => void }) {
   const [scenarioId, setScenarioId] = useState(STRESS_SCENARIOS[0].id);
+
+  // 持仓冲击表列：标的(symbol+name)、当前市值、冲击%、冲击金额 —— 后三列均为数值列
+  // 冲击%/金额按正负染色 value-up/value-down（D-004：--term-up/--term-down 转发）
+  // 不传 onRowActivate：表格只读、行不可激活（D-002 风格）
+  const holdingColumns = useMemo<ColumnDef<StressHoldingImpact>[]>(
+    () => [
+      {
+        id: "symbol",
+        header: "标的",
+        cell: (info) => (
+          <>
+            <span className="cell-symbol md-typescale-label-medium">
+              {info.row.original.symbol}
+            </span>
+            <span className="cell-name md-typescale-body-small">{info.row.original.name}</span>
+          </>
+        ),
+      },
+      {
+        id: "currentValue",
+        header: "当前市值",
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className="num md-typescale-body-small">
+            {info.row.original.currentValue.toLocaleString("en-US")}
+          </span>
+        ),
+      },
+      {
+        id: "impactPct",
+        header: "冲击%",
+        meta: { numeric: true },
+        cell: (info) => {
+          const v = info.row.original.impactPct;
+          const tone = v >= 0 ? "value-up" : "value-down";
+          return (
+            <span className={`num md-typescale-body-small ${tone}`}>
+              {v >= 0 ? "+" : ""}
+              {v.toFixed(2)}%
+            </span>
+          );
+        },
+      },
+      {
+        id: "impactValue",
+        header: "冲击金额",
+        meta: { numeric: true },
+        cell: (info) => {
+          const v = info.row.original.impactValue;
+          const tone = v >= 0 ? "value-up" : "value-down";
+          return (
+            <span className={`num md-typescale-body-small ${tone}`}>
+              {v >= 0 ? "+" : ""}
+              {v.toLocaleString("en-US")}
+            </span>
+          );
+        },
+      },
+    ],
+    [],
+  );
   const result = useMemo<StressResult>(() => generateStressImpact(scenarioId), [scenarioId]);
 
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
@@ -138,47 +200,13 @@ export function StressTestPanel({ onClose }: { onClose?: () => void }) {
       </div>
 
       <div className="positions-scroll" style={{ flex: 1 }}>
-        <table className="data-table">
-          <thead>
-            <tr className="md-typescale-label-small">
-              <th scope="col">标的</th>
-              <th scope="col" className="num">
-                当前市值
-              </th>
-              <th scope="col" className="num">
-                冲击%
-              </th>
-              <th scope="col" className="num">
-                冲击金额
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.holdings.map((h: StressHoldingImpact) => (
-              <tr key={h.symbol}>
-                <td>
-                  <span className="cell-symbol md-typescale-label-medium">{h.symbol}</span>
-                  <span className="cell-name md-typescale-body-small">{h.name}</span>
-                </td>
-                <td className="num md-typescale-body-small">
-                  {h.currentValue.toLocaleString("en-US")}
-                </td>
-                <td
-                  className={`num md-typescale-body-small ${h.impactPct >= 0 ? "value-up" : "value-down"}`}
-                >
-                  {h.impactPct >= 0 ? "+" : ""}
-                  {h.impactPct.toFixed(2)}%
-                </td>
-                <td
-                  className={`num md-typescale-body-small ${h.impactValue >= 0 ? "value-up" : "value-down"}`}
-                >
-                  {h.impactValue >= 0 ? "+" : ""}
-                  {h.impactValue.toLocaleString("en-US")}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable<StressHoldingImpact>
+          columns={holdingColumns}
+          rows={result.holdings}
+          dense
+          caption={`压力测试 · ${result.scenario.name} · 持仓冲击明细`}
+          emptyLabel="当前情景无持仓冲击数据"
+        />
       </div>
     </PanelShell>
   );

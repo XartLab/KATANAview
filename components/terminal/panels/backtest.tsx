@@ -7,6 +7,7 @@ import { generateBacktestResult, type BacktestTrade, type EquityPoint } from "@/
 import { PanelShell } from "../panel-shell";
 import { PlotFrame } from "../plot-frame";
 import type { PanelSpec } from "@/lib/panel-spec";
+import { DataTable, type ColumnDef } from "../primitives";
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -137,8 +138,86 @@ export function BacktestPanel({ quote, onClose }: { quote: Quote; onClose?: () =
     });
     chartRef.current?.timeScale().fitContent();
   }, [ready, result, meta.initialCapital]);
-
   const netUp = metrics.netProfit >= 0;
+
+  // 成交列表列：5 列。前 3 列文本/方向，后 3 列数值（标的右对齐 + tabular-nums）。
+  // 方向 + 盈亏保留迁移前的 `value-up`/`value-down` 染色（D-004 转发主题变量），
+  // 不引入任何红绿 hex 字面量。
+  const tradeColumns = useMemo<ColumnDef<BacktestTrade>[]>(
+    () => [
+      {
+        id: "time",
+        header: "时间",
+        cell: (info) => {
+          const t = info.row.original;
+          return (
+            <>
+              <span className="cell-symbol md-typescale-label-medium">{fmtDate(t.entryTime)}</span>
+              <span className="cell-name md-typescale-body-small">
+                至 {t.exitTime ? fmtDate(t.exitTime) : "持仓中"}
+              </span>
+            </>
+          );
+        },
+      },
+      {
+        id: "side",
+        header: "方向",
+        cell: (info) => {
+          const t = info.row.original;
+          return (
+            <span
+              className={`md-typescale-label-medium ${t.side === "long" ? "value-up" : "value-down"}`}
+            >
+              {sideLabel(t.side)}
+            </span>
+          );
+        },
+      },
+      {
+        id: "price",
+        header: "价格",
+        meta: { numeric: true },
+        cell: (info) => {
+          const t = info.row.original;
+          return (
+            <>
+              <span className="md-typescale-body-small">{fmtPrice(t.entryPrice)}</span>
+              <span className="cell-name md-typescale-body-small">
+                → {t.exitPrice != null ? fmtPrice(t.exitPrice) : "—"}
+              </span>
+            </>
+          );
+        },
+      },
+      {
+        id: "qty",
+        header: "数量",
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className="md-typescale-body-small">{info.row.original.qty}</span>
+        ),
+      },
+      {
+        id: "pnl",
+        header: "盈亏",
+        meta: { numeric: true },
+        cell: (info) => {
+          const t = info.row.original;
+          const win = (t.pnl ?? 0) >= 0;
+          return (
+            <span
+              className={`num md-typescale-body-small ${win ? "value-up" : "value-down"}`}
+            >
+              <span>{fmtChange(t.pnl ?? 0)}</span>
+              <span className="cell-pct">{fmtPct(t.pnlPct ?? 0)}</span>
+            </span>
+          );
+        },
+      },
+    ],
+    [],
+  );
 
   return (
     <PanelShell
@@ -209,59 +288,15 @@ export function BacktestPanel({ quote, onClose }: { quote: Quote; onClose?: () =
           aria-label={`${quote.name} 回测资金曲线`}
         />
       </PlotFrame>
-
       {/* (c) 成交列表 */}
       <div className="positions-scroll" style={{ maxHeight: "40%", flexShrink: 0 }}>
-        <table className="data-table">
-          <thead>
-            <tr className="md-typescale-label-small">
-              <th scope="col">时间</th>
-              <th scope="col">方向</th>
-              <th scope="col" className="num">
-                价格
-              </th>
-              <th scope="col" className="num">
-                数量
-              </th>
-              <th scope="col" className="num">
-                盈亏
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.trades.map((t: BacktestTrade) => {
-              const win = (t.pnl ?? 0) >= 0;
-              return (
-                <tr key={t.id}>
-                  <td className="md-typescale-body-small">
-                    <span className="cell-symbol md-typescale-label-medium">
-                      {fmtDate(t.entryTime)}
-                    </span>
-                    <span className="cell-name md-typescale-body-small">
-                      至 {t.exitTime ? fmtDate(t.exitTime) : "持仓中"}
-                    </span>
-                  </td>
-                  <td
-                    className={`md-typescale-label-medium ${t.side === "long" ? "value-up" : "value-down"}`}
-                  >
-                    {sideLabel(t.side)}
-                  </td>
-                  <td className="num md-typescale-body-small">
-                    <span>{fmtPrice(t.entryPrice)}</span>
-                    <span className="cell-name">
-                      → {t.exitPrice != null ? fmtPrice(t.exitPrice) : "—"}
-                    </span>
-                  </td>
-                  <td className="num md-typescale-body-small">{t.qty}</td>
-                  <td className={`num md-typescale-body-small ${win ? "value-up" : "value-down"}`}>
-                    <span>{fmtChange(t.pnl ?? 0)}</span>
-                    <span className="cell-pct">{fmtPct(t.pnlPct ?? 0)}</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <DataTable<BacktestTrade>
+          columns={tradeColumns}
+          rows={result.trades}
+          dense
+          caption={`${quote.symbol} 策略回测成交列表（合成数据）`}
+          emptyLabel="暂无成交"
+        />
       </div>
     </PanelShell>
   );
