@@ -145,6 +145,22 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
 - **Do not change unless**：用户重新裁定 Footprint 的 Web 实现路线，或真实浏览器验收证明该路线
   无法满足可读性、交互或性能要求
 
+### D-009：内部开发的 TV 终端继续走 TV Pro
+
+- **Decision**：当前内部开发继续采用现有 TradingView Charting Library / Trading Terminal
+  集成（本项目称 TV Pro），不因其非开源或本地 vendor 缺失改走 TV Lite
+  （Lightweight Charts）。此裁定取代本次会话此前的 TV Lite 方向；
+  D-008 的 Footprint 渲染路线不变。
+- **Reason**：用户确认当前是内部开发，要求将 TV Pro 开发路线写入 PRD。
+- **Locked by**：2026-09-10（用户确认）
+- **Impacted files**：
+  `_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/prd.md` §0.3、
+  `components/terminal/panels/tv-terminal.tsx`、`scripts/sync-tv-vendor.mjs`。
+- **Boundaries**：内部开发不证明已获授权，不提交受许可限制的 vendor bundle；
+  对外发布仍需权限核实。默认交易锁、唯一 Execution Gateway 和 AI 只读边界不变。
+- **Do not change unless**：用户重新裁定 TV 终端路线；依赖缺失应明确报告，
+  不得静默降级或当作图表验收通过。
+
 ---
 
 ## 决策快查表（token 层面速查）

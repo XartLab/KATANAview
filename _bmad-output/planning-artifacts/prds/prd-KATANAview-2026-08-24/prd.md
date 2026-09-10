@@ -2,7 +2,7 @@
 title: KATANAview 完整吸收 OpenTerminalUI 产品能力
 status: final
 created: 2026-08-24
-updated: 2026-08-24
+updated: 2026-09-10
 implementation_gate: pending
 id_namespace: katana-otui-absorption
 ---
@@ -29,6 +29,26 @@ id_namespace: katana-otui-absorption
 ### 0.2 Identifier namespace
 
 本 PRD 的 `FR-*`、`UJ-*`、`NFR-*`、`SM-*` 和 `A-*` 编号在本 workspace 内稳定且属于 `katana-otui-absorption` 命名空间。跨文档引用必须写成 `katana-otui-absorption:FR-1`（简写 `FR-1` 仅在本文内部有效）；已有 2026-08-23 kernel replacement PRD 与 `behavior-parity-matrix.json` 中的 `FR-1..FR-18` 属于 `katana-kernel-replacement` 命名空间，不得重映射。Capability Inventory/crosswalk 必须保存 `prd_namespace` 与 `fr_refs`，并把每项 release evidence 映射回既有 panel/behavior/visual authority。
+
+### 0.3 当前内部开发图表路线（2026-09-10 用户确认）
+
+**当前 KATANAview 为内部开发，TV 终端继续采用 TV Pro 路线，不切换为 TV Lite。**
+这里的 TV Pro 指现有 TradingView Charting Library / Trading Terminal 集成，
+不是对 TradingView 网站订阅档位或授权状态的声明；TV Lite 指 Lightweight Charts 路线。
+本条取代本次会话中此前“改走 TV Lite”的方向，不改变其他已批准的产品范围与发布门禁。
+
+- **开发要求**：继续修复和验收现有 TV Pro 图表加载、交互及工作区集成。
+  本地缺少 vendor 时应报告依赖未就绪并恢复合法来源，不得据此擅自替换为 TV Lite，
+  也不得将空白图表或降级占位判为验收通过。
+- **适用范围**：本条针对 TV 终端，不要求替换其他已采用 Lightweight Charts 的面板；
+  Footprint 的既有渲染决策保持不变。内部开发不等于对外发布或商业分发批准。
+- **许可边界**：使用适用授权范围内的资源；内部开发意图本身不证明已获授权。
+  不提交受许可限制的 TradingView vendor bundle；对外发布前仍须核实使用与分发权限。
+- **安全边界**：不因 TV Pro 集成开启 broker、模拟成交或实盘下单；
+  唯一 Execution Gateway、默认交易锁及 AI 只读边界保持不变。
+- **验收口径**：在依赖齐备的内部环境中验证 TV 图表可加载、可交互，
+  主题、品种联动和数据来源标识正确，交易锁不被绕过。
+  本次只记录路线决策，不宣称上述运行验收已完成。
 
 ## 1. 产品愿景与决策摘要
 
