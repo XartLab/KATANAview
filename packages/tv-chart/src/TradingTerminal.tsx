@@ -3,6 +3,7 @@ import type { TvOverrides, TvWidget, TvWidgetOptions } from './types';
 import { loadTradingView } from './TvChart';
 import { TvGpuOverlayRenderer } from './gpu-overlay';
 import { createMockDatafeed, type TvTradingDatafeed } from './datafeed/mock';
+import type { SaveLoadAdapter } from './adapters/localStorageSaveLoad';
 import type { MockBrokerConfig } from './broker/mock';
 import type { BrokerConfigFlags } from './broker/types';
 import {
@@ -49,6 +50,10 @@ export interface TradingTerminalProps {
   gpuOverlay?: TvGpuOverlayRenderer;
   /** Fires once the chart is interactive, with the live widget handle. */
   onReady?: (widget: TvWidget) => void;
+  /** Reports vendor loading failures to the embedding panel. */
+  onError?: (error: Error) => void;
+  /** Optional local or remote layout persistence adapter. */
+  saveLoadAdapter?: SaveLoadAdapter;
   className?: string;
   style?: CSSProperties;
 }
@@ -84,21 +89,30 @@ export function TradingTerminal({
   options,
   gpuOverlay,
   onReady,
+  onError,
+  saveLoadAdapter,
   className,
   style,
 }: TradingTerminalProps) {
   const ref = useRef<HTMLDivElement>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const onReadyRef = useRef(onReady);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
     onReadyRef.current = onReady;
-  }, [onReady]);
+    onErrorRef.current = onError;
+  }, [onReady, onError]);
 
   useEffect(() => {
     let widget: TvWidget | undefined;
     let disposed = false;
     const feed = datafeed ?? createMockDatafeed();
+    const notifyError = (error: unknown) => {
+      const normalized = error instanceof Error ? error : new Error(String(error));
+      onErrorRef.current?.(normalized);
+      window.dispatchEvent(new ErrorEvent('error', { message: `TV load: ${normalized.message}` }));
+    };
     const policy = resolveTradingTerminalPolicy({
       brokerFactory,
       brokerMode,
@@ -116,7 +130,11 @@ export function TradingTerminal({
         // A detached container yields a null iframe.contentWindow -> that throws.
         // `isConnected` skips construction on a container that's left the DOM
         // (StrictMode double-invoke / hidden-panel race); real mounts are connected.
-        if (disposed || !ref.current || !ref.current.isConnected || !window.TradingView) return;
+        if (disposed || !ref.current || !ref.current.isConnected) return;
+        if (!window.TradingView) {
+          notifyError(new Error('TradingView vendor missing; run sync-tv-vendor'));
+          return;
+        }
         const opts: TvWidgetOptions = {
           container: ref.current,
           library_path: libraryPath,
@@ -132,6 +150,7 @@ export function TradingTerminal({
           ...(overrides ? { overrides } : {}),
           ...(studiesOverrides ? { studies_overrides: studiesOverrides } : {}),
           ...(customCssUrl ? { custom_css_url: customCssUrl } : {}),
+          ...(saveLoadAdapter ? { save_load_adapter: saveLoadAdapter } : {}),
           ...policy.sanitizedOptions,
           enabled_features: policy.enabledFeatures,
           disabled_features: policy.disabledFeatures,
@@ -144,7 +163,7 @@ export function TradingTerminal({
         if (cb) widget.onChartReady(() => { if (!disposed && widget) cb(widget); });
       })
       .catch((err) => {
-        window.dispatchEvent(new ErrorEvent('error', { message: `TV load: ${err?.message ?? err}` }));
+        notifyError(err);
       });
 
     return () => {

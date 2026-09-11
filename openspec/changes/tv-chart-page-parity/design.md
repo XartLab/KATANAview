@@ -102,3 +102,21 @@ interface MarketDataReadPort {
 
 - 当前 vendor 版本是否含 Trading Terminal 全部 widget 与多图 API：目录含 `mock_broker.js` / `broker-sample`，倾向是；需实测。
 - 用户布局若依赖 C 类能力，只能标 ⬜ 并明示。
+
+
+## 附录：直连行情面板盘点
+
+以下面板仍直接导入 live-source 或 use-binance-*；本期仅盘点，不迁移，后续另立迁移任务：
+
+- `components/terminal/panels/depth-profile.test.tsx` — use-binance-l2
+- `components/terminal/panels/depth-profile.tsx` — use-binance-l2
+- `components/terminal/panels/flow-summary.tsx` — use-binance-l2
+- `components/terminal/panels/heatmap.tsx` — live-source
+- `components/terminal/panels/liquidity-heatmap.test.tsx` — use-binance-l2
+- `components/terminal/panels/liquidity-heatmap.tsx` — use-binance-l2
+- `components/terminal/panels/order-book.test.tsx` — live-source, use-binance-l2
+- `components/terminal/panels/order-book.tsx` — live-source, use-binance-l2
+- `components/terminal/panels/real-analysis-provenance.test.tsx` — live-source
+- `components/terminal/panels/screener.tsx` — live-source
+- `components/terminal/panels/tick-stream.test.tsx` — use-binance-l2
+- `components/terminal/panels/tick-stream.tsx` — use-binance-l2

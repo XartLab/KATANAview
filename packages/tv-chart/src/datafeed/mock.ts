@@ -1,5 +1,6 @@
-import type { TvBar, TvDatafeed, TvQuoteData, TvSymbolInfo } from '../types';
+import type { TvBar, TvQuoteData, TvSymbolInfo } from '../types';
 import type { DOMData, DOMLevel } from '../broker/types';
+import type { TvTradingDatafeed } from './port';
 
 export interface MockDatafeedConfig {
   /** Symbol id -> base price. Keys become the searchable symbol universe. */
@@ -14,11 +15,6 @@ export interface MockDatafeedConfig {
   depthLevels?: number;
 }
 
-/** Datafeed extended with the Depth-of-Market (Level 2) seam used by `dom_widget`. */
-export interface TvTradingDatafeed extends TvDatafeed {
-  subscribeDepth(symbol: string, callback: (data: DOMData) => void): string;
-  unsubscribeDepth(uid: string): void;
-}
 
 const DEFAULT_PRICES: Record<string, number> = {
   'BTC-USDT-SWAP.OKX': 65000,
@@ -180,3 +176,5 @@ export function createMockDatafeed(config: MockDatafeedConfig = {}): TvTradingDa
 
 /** Default demo symbol universe (keys of the built-in mock price table). */
 export const DEMO_SYMBOLS = Object.keys(DEFAULT_PRICES);
+
+export type { TvTradingDatafeed } from './port'

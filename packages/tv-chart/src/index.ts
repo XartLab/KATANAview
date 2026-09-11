@@ -40,7 +40,8 @@ export type {
 } from './broker/types';
 
 export { createMockDatafeed, DEMO_SYMBOLS } from './datafeed/mock';
-export type { MockDatafeedConfig, TvTradingDatafeed } from './datafeed/mock';
+export type { MockDatafeedConfig } from './datafeed/mock';
+export type { TvTradingDatafeed } from './datafeed/port';
 
 // --- Footprint / orderflow (self-made, route 3) ---
 export { FootprintChart } from './footprint/FootprintChart';
@@ -68,8 +69,8 @@ export { injectReplayButton, getInternalChart, SELECT_POINT_MODE_REPLAY } from '
 export type { TtChartWidget, TtModel } from './inject/tt-internals';
 
 // --- SaveLoad adapter (localStorage IExternalSaveLoadAdapter → Save/Manage layouts) ---
-export { createLocalStorageSaveLoadAdapter } from './adapters/localStorageSaveLoad';
-export type { SaveLoadAdapter } from './adapters/localStorageSaveLoad';
+export { createLocalStorageSaveLoadAdapter, removeWorkspaceLayouts } from './adapters/localStorageSaveLoad';
+export type { SaveLoadAdapter, SaveLoadAdapterOptions } from './adapters/localStorageSaveLoad';
 
 export type {
   TvBar,

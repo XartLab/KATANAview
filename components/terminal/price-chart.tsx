@@ -6,7 +6,6 @@ import {
   fmtPct,
   fmtPrice,
   fmtVolume,
-  generateCandles,
   type Candle,
   type Quote,
   type Timeframe,
@@ -26,12 +25,8 @@ import { PlotFrame } from "./plot-frame";
 import type { ChartEngineAdapter } from "@/lib/chart-engine";
 import { chartAdapters, createFallbackAdapter } from "@/lib/chart-adapters";
 import { LightweightChartsAdapter } from "@/lib/lightweight-charts-adapter";
-import {
-  getHistoricalReplayState,
-  replayWindowCandles,
-  subscribeHistoricalReplay,
-} from "@/lib/historical-replay";
-import { getFeedStatus, subscribeOrderflowSummary, type OrderflowSummary } from "@/lib/kd-feed";
+import { subscribeOrderflowSummary, type OrderflowSummary } from "@/lib/kd-feed";
+import { getHistoricalReplayState, subscribeHistoricalReplay } from "@/lib/historical-replay";
 import {
   aggregateRealtimeQuote,
   createRealtimeCandleState,
@@ -41,6 +36,7 @@ import { getIndicatorDefinition } from "@/lib/indicators/catalog";
 import { PanelShell } from "./panel-shell";
 import { eventDirectionLabel, newsMarkerStyle } from "./news-feed";
 import type { AlternativeDataStore } from "./alternative-data-context";
+import { createMarketDataReadPort } from "@/lib/market-data-read-port";
 import { SettingsPopover, FieldSpecForm } from "./settings-drawer";
 import { IndicatorSettingsPanel, type IndicatorInstanceConfig } from "./indicator-settings-panel";
 import type { PanelSpec, FieldSpec } from "@/lib/panel-spec";
@@ -209,7 +205,6 @@ export function PriceChart({
     status: "idle" as const,
   };
   const alternativeSlice = alternativeResource.slice;
-
   const [selectedAlternativeEventId, setSelectedAlternativeEventId] = useState<string | null>(null);
   useEffect(() => {
     const onSelected = (event: Event) => {
@@ -385,110 +380,108 @@ export function PriceChart({
     adapterRef.current?.applyCandleStyle(display.candleStyle);
   }, [ready, display.candleStyle]);
 
-  // 2) 标的 / 时间范围变化 → 重新载入数据 + 更新 VRVP（VRVP 是 lightweight-charts 专属 primitive，
-  //    经逃生舱挂载，fallback 引擎下跳过——不是通用图表能力，不进 adapter 接口）
+  // 2) 标的 / 时间范围变化 → 由行情读 port 重新载入权威 K 线并更新 VRVP。
   useEffect(() => {
     const adapter = adapterRef.current;
-    if (!ready || !adapter || replayActive) return;
-    const fallbackCandles = generateCandles(quote.symbol, timeframe, quote.prevClose);
-    // Slice candles carry the authoritative clock; fallback is used only while loading.
-    const candles = selectChartCandles(alternativeSlice?.candles, fallbackCandles);
-    adapter.setCandles(candles);
-    lastCandleRef.current = candles[candles.length - 1] ?? null;
-    candlesRef.current = candles;
-    realtimeCandleStateRef.current = createRealtimeCandleState();
-    cvdSeriesRef.current = []; // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
+    if (!ready || !adapter) return;
+    let disposed = false;
+    // port 只做读端聚合、不持订阅状态：在 effect 内按本次渲染的 slice 创建，闭包不读 ref
+    const sliceCandles = alternativeSlice?.candles;
+    const marketDataPort = createMarketDataReadPort({
+      candleSource: () => (sliceCandles?.length ? sliceCandles.map((candle) => ({ ...candle })) : undefined),
+    });
+    const ref = { venue: quote.market, symbolCode: quote.symbol };
+    void marketDataPort.resolve(ref).then((inst) => {
+      if (!inst || disposed) return null;
+      return marketDataPort.bars(inst, { from: 0, to: Math.floor(Date.now() / 1000) }, timeframe);
+    }).then((loaded) => {
+      if (!loaded || disposed) return;
+      const candles = loaded.map((candle) => ({ ...candle, volume: candle.volume ?? 0 }));
+      adapter.setCandles(candles);
+      lastCandleRef.current = candles[candles.length - 1] ?? null;
+      candlesRef.current = candles;
+      realtimeCandleStateRef.current = createRealtimeCandleState();
+      cvdSeriesRef.current = []; // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
 
-    if (adapter instanceof LightweightChartsAdapter) {
-      const series = adapter.getSeriesForVendorExtensions();
-      if (series) {
-        if (!vrvpRef.current) {
-          const prim = new VrvpPrimitive(candles, readVrvpTheme());
-          if (showVP) series.attachPrimitive(prim);
-          vrvpRef.current = prim;
-        } else {
-          vrvpRef.current.updateData(candles);
-        }
-        // Phase 4.1：DrawingsPrimitive 挂同一逃生舱（渲染层，数据由 [drawings] effect 更新）
-        if (!drawingsPrimitiveRef.current) {
-          const drawingsPrim = new DrawingsPrimitive(drawingsRef.current, readDrawingsTheme());
-          series.attachPrimitive(drawingsPrim);
-          drawingsPrimitiveRef.current = drawingsPrim;
-        } else {
-          drawingsPrimitiveRef.current.updateDrawings(drawingsRef.current);
+      if (adapter instanceof LightweightChartsAdapter) {
+        const series = adapter.getSeriesForVendorExtensions();
+        if (series) {
+          if (!vrvpRef.current) {
+            const prim = new VrvpPrimitive(candles, readVrvpTheme());
+            if (showVP) series.attachPrimitive(prim);
+            vrvpRef.current = prim;
+          } else {
+            vrvpRef.current.updateData(candles);
+          }
+          // Phase 4.1：DrawingsPrimitive 挂同一逃生舱（渲染层，数据由 [drawings] effect 更新）
+          if (!drawingsPrimitiveRef.current) {
+            const drawingsPrim = new DrawingsPrimitive(drawingsRef.current, readDrawingsTheme());
+            series.attachPrimitive(drawingsPrim);
+            drawingsPrimitiveRef.current = drawingsPrim;
+          } else {
+            drawingsPrimitiveRef.current.updateDrawings(drawingsRef.current);
+          }
         }
       }
-    }
 
-    // 新 K 线数组等同"全部 bar 收盘重算一次"（issue #19 验收标准：非 realtime-safe 指标只在 bar
-    // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
-    recomputeIndicators(candles, true);
+      // 新 K 线数组等同"全部 bar 收盘重算一次"（issue #19 验收标准：非 realtime-safe 指标只在 bar
+      // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
+      recomputeIndicators(candles, true);
+    }).catch((error: unknown) => {
+      if (!disposed) console.error('[price-chart] market data load failed', error);
+    });
+    return () => { disposed = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     ready,
     replayActive,
+    replayState.sequence,
+    quote.market,
     quote.symbol,
-    quote.prevClose,
     timeframe,
     alternativeSlice?.provenance.resultHash,
   ]);
 
-  // 3) 实时价格 → 更新最后一根 K 线 + realtime-safe 指标增量重算（非 realtime-safe 指标跳过，
-  //    等下一次 bar 收盘——即效果 2 的 candles 数组变化——才重算，不逐 tick 全量重算）
+  // 3) 读 port 的报价 → 更新最后一根 K 线 + realtime-safe 指标增量重算。
+  //    replayActive 时不建立报价订阅；回放游标由 bars() 的同一权威路径重喂整窗 K 线。
   useEffect(() => {
     const adapter = adapterRef.current;
-    if (
-      !ready ||
-      !adapter ||
-      !lastCandleRef.current ||
-      candlesRef.current.length === 0 ||
-      replayActive
-    )
-      return;
-    const previousCandles = candlesRef.current;
-    const liveAshare = getFeedStatus().mode === "LIVE" && /^\d{6}\.(SS|SZ|BJ)$/i.test(quote.symbol);
-    const volume =
-      liveAshare && typeof quote.volume === "number" && Number.isFinite(quote.volume)
-        ? quote.volume
-        : undefined;
-    const result = aggregateRealtimeQuote(
-      previousCandles,
-      timeframe,
-      { price: quote.price, volume, time: Math.floor(Date.now() / 1000) },
-      realtimeCandleStateRef.current,
-    );
-    realtimeCandleStateRef.current = result.state;
-    candlesRef.current = result.candles;
-    const updated = result.candles[result.candles.length - 1];
-    lastCandleRef.current = updated;
-    if (result.candles.length !== previousCandles.length) {
-      adapter.setCandles(result.candles);
-    } else {
-      adapter.updateLastCandle(updated);
-    }
-    recomputeIndicators(result.candles, result.candles.length !== previousCandles.length);
-  }, [quote.price, quote.volume, quote.symbol, ready, replayActive, timeframe]);
-
-  // 历史回放：会话游标/窗口变化 → 整窗 K 线重喂 adapter（不走 realtime 增量）。
-  // 退出回放时 effect 2 因 replayActive 翻转重跑，恢复 alternative/fallback 数据。
-  useEffect(() => {
-    const adapter = adapterRef.current;
-    if (!ready || !adapter || !replayActive) return;
-    const candles = replayWindowCandles(replayState);
-    if (candles.length === 0) return;
-    adapter.setCandles(candles);
-    lastCandleRef.current = candles[candles.length - 1] ?? null;
-    candlesRef.current = candles;
-    realtimeCandleStateRef.current = createRealtimeCandleState();
-    if (adapter instanceof LightweightChartsAdapter) {
-      const series = adapter.getSeriesForVendorExtensions();
-      if (series) {
-        if (vrvpRef.current) vrvpRef.current.updateData(candles);
-      }
-    }
-    recomputeIndicators(candles, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, replayActive, replayState.sequence]);
+    if (!ready || !adapter || replayActive) return;
+    let disposed = false;
+    let unsubscribe: (() => void) | null = null;
+    const marketDataPort = createMarketDataReadPort();
+    const ref = { venue: quote.market, symbolCode: quote.symbol };
+    void marketDataPort.resolve(ref).then((inst) => {
+      if (!inst || disposed) return;
+      unsubscribe = marketDataPort.subscribeQuote(inst, (portQuote) => {
+        if (disposed || candlesRef.current.length === 0) return;
+        const previousCandles = candlesRef.current;
+        const result = aggregateRealtimeQuote(
+          previousCandles,
+          timeframe,
+          portQuote,
+          realtimeCandleStateRef.current,
+        );
+        realtimeCandleStateRef.current = result.state;
+        candlesRef.current = result.candles;
+        const updated = result.candles[result.candles.length - 1];
+        lastCandleRef.current = updated;
+        if (!updated) return;
+        if (result.candles.length !== previousCandles.length) {
+          adapter.setCandles(result.candles);
+        } else {
+          adapter.updateLastCandle(updated);
+        }
+        recomputeIndicators(result.candles, result.candles.length !== previousCandles.length);
+      });
+    }).catch((error: unknown) => {
+      if (!disposed) console.error('[price-chart] market quote subscription failed', error);
+    });
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+    };
+  }, [ready, replayActive, quote.market, quote.symbol, timeframe]);
 
   // Phase 4.1：drawings / draftAnchor 变化 → 更新 primitive（渲染层数据源是宿主状态，非 primitive 内部持有）。
   // draftAnchor 以 1 锚点 trendline 形式只做渲染（起点圆点），绝不进入 commitDrawings/持久化。

@@ -70,6 +70,7 @@ import { DEFAULT_HOTKEY_BINDINGS } from '@/lib/hotkey-defaults'
 import { useHotkeys } from './use-hotkeys'
 import { type OrderIntentKind, type OrderSide } from '@/lib/risk-gate'
 import { createExecutionGateway } from '@/lib/execution-gateway'
+import { removeWorkspaceLayouts } from '@katana/terminal'
 import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/kd-feed'
 import { ReplayControlBar } from './replay-control-bar'
 import { HistoricalReplayBar } from './historical-replay-bar'
@@ -564,6 +565,7 @@ export function Terminal() {
       if (idx === -1) return
       const next = workspaces.filter((w) => w.id !== id)
       setWorkspaces(next)
+      removeWorkspaceLayouts('katana', id) // TV 图表布局随工作区删除清理，不留孤儿键
       if (activeId === id) {
         const neighbor = next[Math.max(0, idx - 1)] ?? next[0]
         setActiveId(neighbor.id)
@@ -916,6 +918,7 @@ export function Terminal() {
               hotkeyRegistry,
               onRebindHotkey: rebindHotkey,
               executionGateway,
+              workspaceId: activeWorkspace.id,
             }}
             panels={panels}
             containers={containers}

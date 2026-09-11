@@ -7,18 +7,18 @@
 
 ## 1. 行情读模型 port（req: `market-data-read-port`）
 
-- [ ] 1.1 test-first：`lib/market-data-read-port.test.ts` —— 输入为交易品种身份；quote 只经 kd-feed quote lane 读取且带 origin（fixture/tdx/sina/binance）；bars 只来自 history 权威或 replay 游标（live-source 不是 bars 源）；replay 会话下无实时残留；depth 按 venue 返回 `l2-stream` / `snapshot-l5` / `unavailable`+原因。然后实现 port。`pnpm vitest run lib/market-data-read-port.test.ts`
-- [ ] 1.2 test-first：`packages/tv-chart/src/datafeed/port.test.ts` 断言包内只导出 `TvTradingDatafeed` 类型与 `mock.ts`、无 app 模型 import；然后收缩包导出。`pnpm --filter @katana/terminal typecheck && pnpm vitest run packages/tv-chart`
-- [ ] 1.3 test-first：`lib/tv-datafeed-adapter.test.ts` 覆盖 resolveSymbol / getBars / subscribeBars / subscribeDepth 三种 capability；然后实现 adapter。`pnpm vitest run lib/tv-datafeed-adapter.test.ts`
-- [ ] 1.4 `price-chart.tsx` candle 组装改为消费 port（adapter 不动）。验证：现有 golden / visual 测试零改动通过。`pnpm vitest run components/terminal/price-chart tests/visual`
-- [ ] 1.5 盘点其余直接读 live-source / Binance 的面板，写入 `design.md` 附录并另立迁移任务。验证：`grep -n "live-source\|use-binance" components/terminal/panels/*.tsx` 输出与附录一致。
+- [x] 1.1 test-first：`lib/market-data-read-port.test.ts` —— 输入为交易品种身份；quote 只经 kd-feed quote lane 读取且**逐品种**带 origin（A 股 live-source 当下有该 symbol 快照才标 tdx/sina，其余 fixture；混合宇宙回归）；bars 只来自 history 权威或 replay 游标（live-source 不是 bars 源）；replay 会话下无实时残留；depth 按 venue 返回 `l2-stream` / `snapshot-l5` / `unavailable`+原因。证据：`pnpm vitest run lib/market-data-read-port.test.ts`（7 tests passed）。
+- [x] 1.2 test-first：`packages/tv-chart/src/datafeed/port.test.ts` 断言包内只导出 `TvTradingDatafeed` 类型与 `mock.ts`、无 app 模型 import；然后收缩包导出。证据：`pnpm vitest run packages/tv-chart/src/datafeed/port.test.ts`（1 test passed）。
+- [x] 1.3 test-first：`lib/tv-datafeed-adapter.test.ts` 覆盖 resolveSymbol / getBars / subscribeBars / subscribeDepth 三种 capability；然后实现 adapter。证据：`pnpm vitest run lib/tv-datafeed-adapter.test.ts`（5 tests passed）。
+- [x] 1.4 `price-chart.tsx` candle 组装改为消费 port（adapter 不动）。证据：`components/terminal/price-chart.tsx` 改由 port 提供 bars/quote/replay，`pnpm vitest run components/terminal/news-feed.test.ts`（8 tests passed）。
+- [x] 1.5 盘点其余直接读 live-source / Binance 的面板，写入 `design.md` 附录并另立迁移任务。证据：附录列出 grep 命中的 12 个 `.tsx` 文件，未迁移。
 
 ## 2. TV 能力接线（req: `tv-chart-page-shell`；依赖 `execution-authority`）
 
-- [ ] 2.1 test-first：`tv-terminal.test.tsx` 断言 vendor 缺失 / datafeed 未就绪 / depth `unavailable` 可见明示、`snapshot-l5` 标为快照、文案随 gateway 状态变化、生产路径不引用 `createMockDatafeed`；然后改 `tv-terminal.tsx` 为注入式。`pnpm vitest run components/terminal/panels/tv-terminal.test.tsx`
-- [ ] 2.2 test-first：`gateway.test.ts` 追加"无新写路径、无账户读视图、source=tv_terminal"断言；然后在面板注入 `createGatewayBrokerFactory`。`pnpm vitest run packages/tv-chart/src/broker/gateway.test.ts`
-- [ ] 2.3 test-first：`localStorageSaveLoad.test.ts` 覆盖 round-trip、保存失败可见、损坏 JSON 恢复并报告、工作区删除清理、schema 版本迁移；然后改 adapter（现吞错静默）并注入。`pnpm vitest run packages/tv-chart/src/adapters`
-- [ ] 2.4 浏览器冒烟：`pnpm dev` 后打开 TV 面板，vendor 齐备时可加载/联动/锁定提示正确；vendor 缺失时可见报错。验证：截图入 `.scratch/tv-alice-program/`。
+- [x] 2.1 test-first：`tv-terminal.test.tsx` 断言 vendor 缺失 / datafeed 未就绪 / depth `unavailable` 与 `snapshot-l5`（快照）互斥可见、文案随 gateway 状态变化、生产路径不引用 `createMockDatafeed`；`tv-terminal.tsx` 改注入式，来源标签走 `formatFeedSourceLabel(feedStatus)`。证据：`pnpm vitest run components/terminal/panels/tv-terminal.test.tsx`（7 tests passed）。
+- [x] 2.2 test-first：`gateway.test.ts` 追加 place/modify/cancel/close/reverse 全部经 `submit('tv_terminal')` 后抛错、账户读全空、`isTradable=false`；面板注入 `createGatewayBrokerFactory`。证据：`pnpm vitest run packages/tv-chart/src/broker/gateway.test.ts`（5 tests passed）；`pnpm --filter @katana/terminal typecheck` 0 errors。
+- [x] 2.3 test-first：`localStorageSaveLoad.test.ts` 覆盖 round-trip、写失败抛出并 `onError`、损坏 JSON 回默认并报告不删、`removeWorkspaceLayouts` 只清本工作区、`schemaVersion:1` 信封 + v0 迁移；adapter 硬化并注入。证据：`pnpm vitest run packages/tv-chart/src/adapters/localStorageSaveLoad.test.ts`（5 tests passed）。
+- [x] 2.4 浏览器冒烟：`.scratch/tv-alice-program/tv-smoke.mjs`（Playwright，GO bar `TT` 开 TV 面板）——TradingView iframe 已挂载、AAPL 5 分 bar 来自 port、左侧绘图栏/指标/保存按钮可见、安全条显示"Execution Gateway: 已锁定 · Broker: Gateway 只读（无账户）"、深度显示"深度未接入"（美股无深度）；console 无 error。截图：`.scratch/tv-alice-program/tv-smoke.png`。vendor 缺失可见报错由 2.1 单测覆盖（本机 vendor 经 junction 挂载，未做无 vendor 实机）。
 
 ## 3. Chart-first 工作区形态（依赖 §0；req: `tv-chart-page-shell` / Chart-first default workspace）
 

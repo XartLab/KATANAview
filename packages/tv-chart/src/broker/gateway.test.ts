@@ -114,4 +114,26 @@ describe('TV321 gateway broker seam', () => {
       qty: 3,
     });
   });
+  it('routes every TV mutation through the gateway and never fabricates account data', async () => {
+    const gateway = createExecutionGateway();
+    const submit = vi.spyOn(gateway, 'submit');
+    const broker = createGatewayBrokerFactory(gateway, { defaultSymbol: 'AAPL' })(hostStub());
+    const order = { id: 'order-1', symbol: 'AAPL', type: OrderType.Limit, side: Side.Buy, qty: 1, status: 6 as const, limitPrice: 100 };
+    const reversePosition = (broker as typeof broker & { reversePosition: (id: string) => Promise<void> }).reversePosition;
+
+    await expect(broker.placeOrder(order)).rejects.toBeInstanceOf(GatewayBrokerRejectedError);
+    await expect(broker.modifyOrder(order)).rejects.toBeInstanceOf(GatewayBrokerRejectedError);
+    await expect(broker.cancelOrder('order-1')).rejects.toBeInstanceOf(GatewayBrokerRejectedError);
+    await expect(broker.closePosition?.('position-1')).rejects.toBeInstanceOf(GatewayBrokerRejectedError);
+    await expect(reversePosition('position-1')).rejects.toBeInstanceOf(GatewayBrokerRejectedError);
+
+    const calls = submit.mock.calls as unknown as Array<[string, { kind: string }]>;
+    expect(calls.map(([, intent]) => intent.kind)).toEqual(['limit', 'limit', 'cancelAll', 'flatten', 'reverse']);
+    expect(calls.every(([source]) => source === 'tv_terminal')).toBe(true);
+    await expect(broker.executions('AAPL')).resolves.toEqual([])
+    await expect(broker.accountsMetainfo()).resolves.toEqual([])
+    await expect(broker.orders()).resolves.toEqual([])
+    await expect(broker.positions()).resolves.toEqual([])
+    await expect(broker.isTradable('AAPL')).resolves.toMatchObject({ tradable: false })
+  })
 });

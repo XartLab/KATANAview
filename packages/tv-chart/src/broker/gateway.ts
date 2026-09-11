@@ -106,7 +106,7 @@ export function createGatewayBrokerFactory(
       throw new GatewayBrokerRejectedError(verdict, intent);
     };
 
-    const broker: IBrokerTerminal = {
+    const broker = {
       connectionStatus: () => ConnectionStatus.Disconnected,
       chartContextMenuActions: async () => [],
       isTradable: async () => ({ tradable: false, reason: READ_ONLY_REASON }),
@@ -132,9 +132,10 @@ export function createGatewayBrokerFactory(
         rejectMutation({ kind: 'cancelAll', symbol: fallbackSymbol }),
       closePosition: async (): Promise<void> =>
         rejectMutation({ kind: 'flatten', symbol: fallbackSymbol }),
+      reversePosition: async (): Promise<void> =>
+        rejectMutation({ kind: 'reverse', symbol: fallbackSymbol }),
       getOrderDialogOptions: async () => ({ customFields: [] }),
     };
-
     return broker;
   };
 }

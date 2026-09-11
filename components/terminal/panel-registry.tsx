@@ -175,6 +175,8 @@ export type PanelContext = {
   onRebindHotkey?: (id: string, newKey: string | null) => void
   /** 每个 Terminal 唯一的执行权威；所有交易表面必须消费同一个实例。 */
   executionGateway: ExecutionGateway
+  /** 当前工作区 id：TV 布局持久化按工作区分命名空间，工作区删除时随之清理 */
+  workspaceId?: string
 }
 
 // 面板自身当前应显示的品种：quoteBound 面板按 panel.group 解析（组内广播/独立隔离，issue #7）；
@@ -232,6 +234,7 @@ const CUSTOM_PROPS: Partial<
   tvterminal: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),
     executionGateway: ctx.executionGateway,
+    workspaceId: ctx.workspaceId,
     onClose,
   }),
   // hotkeys 面板理论上总有 ctx.hotkeyRegistry（terminal.tsx 持有并传入）；字段设为 optional

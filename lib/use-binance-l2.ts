@@ -665,7 +665,7 @@ function getStore(symbol: string, levels: number, fullDepth: boolean): L2Store {
   return store
 }
 
-function subscribeBinanceL2(symbol: string, levels: number, listener: () => void, fullDepth: boolean): () => void {
+function subscribeBinanceL2Store(symbol: string, levels: number, listener: () => void, fullDepth: boolean): () => void {
   const store = getStore(symbol, levels, fullDepth)
   store.listeners.add(listener)
   if (!store.started) {
@@ -718,7 +718,29 @@ export function subscribeBinanceL2State(
 ): () => void {
   const normalized = normalizeBinanceSymbol(symbol)
   const { levels, fullDepth } = normalizeL2Arguments(levelsOrOptions)
-  return normalized ? subscribeBinanceL2(normalized, levels, listener, fullDepth) : () => {}
+  return normalized ? subscribeBinanceL2Store(normalized, levels, listener, fullDepth) : () => {}
+}
+
+export type BinanceL2Data = { bids: [number, number][]; asks: [number, number][] }
+
+/** Read the current shared Binance L2 snapshot without using React. */
+export function getBinanceL2Snapshot(symbol: string, levelsOrOptions: number | BinanceL2Options = 20): BinanceL2Data {
+  const normalized = normalizeBinanceSymbol(symbol)
+  if (!normalized) return { bids: [], asks: [] }
+  const { levels, fullDepth } = normalizeL2Arguments(levelsOrOptions)
+  const state = getBinanceL2State(normalized, levels, fullDepth)
+  return { bids: state.bids.map(([price, qty]) => [price, qty]), asks: state.asks.map(([price, qty]) => [price, qty]) }
+}
+
+/** Subscribe to snapshots from the shared Binance L2 store without using React. */
+export function subscribeBinanceL2(
+  symbol: string,
+  listener: (data: BinanceL2Data) => void,
+  levelsOrOptions: number | BinanceL2Options = 20,
+): () => void {
+  const normalized = normalizeBinanceSymbol(symbol)
+  if (!normalized) return () => {}
+  return subscribeBinanceL2State(normalized, levelsOrOptions, () => listener(getBinanceL2Snapshot(normalized, levelsOrOptions)))
 }
 
 /**
@@ -730,7 +752,7 @@ export function useBinanceL2(symbol: string, levelsOrOptions: number | BinanceL2
   const normalized = normalizeBinanceSymbol(symbol)
   const { levels, fullDepth } = normalizeL2Arguments(levelsOrOptions)
   const subscribe = useCallback(
-    (listener: () => void) => normalized ? subscribeBinanceL2(normalized, levels, listener, fullDepth) : () => {},
+    (listener: () => void) => normalized ? subscribeBinanceL2Store(normalized, levels, listener, fullDepth) : () => {},
     [normalized, levels, fullDepth],
   )
   const getSnapshot = useCallback(
