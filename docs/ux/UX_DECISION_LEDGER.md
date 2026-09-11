@@ -161,6 +161,25 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
 - **Do not change unless**：用户重新裁定 TV 终端路线；依赖缺失应明确报告，
   不得静默降级或当作图表验收通过。
 
+### D-010：前端以 TradingView 图表页为功能与手感对齐目标；OpenAlice 按同一 Alice 架构内置
+
+- **Decision**（用户原话裁定，三条，不多不少）：
+  1. KATANAview 前端的**功能与手感**对齐用户自己的 TradingView 图表页
+     （`https://cn.tradingview.com/chart/UkpUJ5dZ/`）。
+  2. OpenAlice **内置**进 KATANAview，采用**同样的 Alice 架构**，并且 KATANAview 里做出来
+     觉得不错的东西要能**回流复用到 OpenAlice**。
+  3. lightweight-charts `chart` 面板与 TV Pro **两套并存**，本轮不退役任一图表引擎。
+- **Reason**：用户裁定当前前端 UX 不像成熟量化/交易工作台，OpenAlice 与 TV 集成都只做了一半
+  （证据见 Multica CERE-454 审计）。
+- **Locked by**：2026-09-11（用户确认）
+- **Impacted files**：`openspec/changes/tv-chart-page-parity/`、`openspec/changes/openalice-embedded/`、
+  `components/terminal/panels/tv-terminal.tsx`、`packages/tv-chart/`、`lib/alice-uta-client.ts`、
+  `docs/architecture/TRADING_PLATFORM_WHEELS.md`（§1 / §10 关于 OpenAlice "无依赖" 的行由本条取代）。
+- **Boundaries**：本条**不裁定**接入方式（HTTP seam / 包引入 / iframe）、Alice 只读或可写、
+  UTA 与 Execution Gateway 的归属、以及 TV 目标页的具体控件清单——这些是 OPSX change 里的
+  设计提案，须另行确认。D-001 / D-002 / D-007 / D-009 的红线不变。
+- **Do not change unless**：用户重新裁定对齐目标或 OpenAlice 内置方式。
+
 ---
 
 ## 决策快查表（token 层面速查）

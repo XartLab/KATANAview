@@ -30,6 +30,7 @@
 - 不把 `@tanstack/db` 当作持久化层：它虽在根依赖中，但仓库没有使用配置；也没有 server DB、driver 或 migration。
 - 不把 fixture、Replay Account、模拟交易账户和实盘交易账户合并成一个模式。
 - 不把 OpenAlice 当作交易执行组件。仓库没有 OpenAlice 文档、依赖或引用；当前只有 `scripts/opencli-alternative-data.mjs` 的 OpenCLI 只读/离线数据桥。OpenAlice 只能借鉴只读数据 contract（schema、provenance、sequence、freshness、ToS metadata），不得借鉴其命令执行、凭据或交易能力。
+  **[2026-09-11 部分取代，见 `docs/ux/UX_DECISION_LEDGER.md` D-010]**：用户裁定 OpenAlice 内置进 KATANAview、采用同一 Alice 架构、可回流（`openspec/changes/openalice-embedded/`）。"无依赖/无引用"不再成立；具体依赖形式（HTTP / 包 / iframe）、只读与否、执行边界由该提案待裁，本行"不作交易执行组件"在裁定前仍成立。
 
 ## 2. 当前仓库事实与硬边界
 
@@ -367,7 +368,7 @@ XState 可表达上述状态图并帮助测试非法 transition，但它不能�
 | TigerBeetle/KurrentDB/EventStore 作为第一版 ledger | 拒绝当前阶段；它们是外部服务/专用 event or financial DB，Windows 单用户会增加部署、备份和领域映射负担。仅在规模和合规要求证明必要时重新评估。 |
 | Temporal 作为本地第一版审批 | 拒绝当前阶段；官方 TypeScript guide 要求 Temporal Service 和 Worker。先用 DB-backed approval + XState/短事务；长运行可靠流程再引入。 |
 | CCXT 直接作为账户/持仓账本 | 拒绝；它只统一 broker API，交易所 history/status 能力不一致，官方文档也要求用户自行保存缺失的 order history。 |
-| OpenAlice 作为交易或写入依赖 | 拒绝；仓库无该依赖/文档/引用，需求证据不足。只允许借鉴其（若未来获得官方资料）只读数据 contracts，并经过 license/ToS/来源审查。 |
+| OpenAlice 作为交易或写入依赖                           | 拒绝；仓库无该依赖/文档/引用，需求证据不足。只允许借鉴其（若未来获得官方资料）只读数据 contracts，并经过 license/ToS/来源审查。**[2026-09-11 D-010 部分取代]**：OpenAlice 内置 / 同架构 / 可回流已获用户裁定；依赖形式与是否作为交易写入依赖由 `openalice-embedded` 提案待裁，裁定前本行拒绝仍成立。 |
 
 ## 11. 官方资料
 

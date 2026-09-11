@@ -1,12 +1,140 @@
 {
-  "timestamp": 1783935075.0719337,
-  "quality_signal": 0.44858822376638446,
-  "coupling_score": 0.26344086021505375,
-  "cycle_count": 3,
-  "god_file_count": 3,
-  "hotspot_count": 0,
-  "complex_fn_count": 6,
-  "max_depth": 11,
-  "total_import_edges": 558,
-  "cross_module_edges": 430
+  "engine": {
+    "id": "sentrux-native",
+    "version": "2.2.0"
+  },
+  "godFiles": [
+    {
+      "functions": 13,
+      "loc": 920,
+      "path": "components/settings/data-management-page.tsx",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 13,
+      "loc": 806,
+      "path": "components/terminal/panels/liquidity-heatmap.tsx",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 28,
+      "loc": 1489,
+      "path": "components/terminal/panels/order-book.tsx",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 2,
+      "loc": 886,
+      "path": "components/terminal/terminal.tsx",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 81,
+      "loc": 1366,
+      "path": "crates/katana-app/src/lib.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 142,
+      "loc": 3453,
+      "path": "crates/katana-domain/src/lib.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 19,
+      "loc": 1385,
+      "path": "crates/katana-domain/src/workspace_templates.rs",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 94,
+      "loc": 1484,
+      "path": "crates/katana-panels/src/market_panels.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 120,
+      "loc": 1667,
+      "path": "crates/katana-panels/src/orderflow_panels.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 88,
+      "loc": 2202,
+      "path": "crates/katana-panels/src/quant_panels.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 67,
+      "loc": 1087,
+      "path": "crates/katana-panels/src/table_panels.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 103,
+      "loc": 2150,
+      "path": "crates/katana-render/src/lib.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 38,
+      "loc": 1170,
+      "path": "crates/katana-theme/src/lib.rs",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 36,
+      "loc": 596,
+      "path": "lib/kd-feed.ts",
+      "rule": "functions>25&&loc>400"
+    },
+    {
+      "functions": 29,
+      "loc": 486,
+      "path": "lib/orderflow-data.ts",
+      "rule": "functions>25&&loc>400"
+    },
+    {
+      "functions": 36,
+      "loc": 796,
+      "path": "lib/orderflow-live.ts",
+      "rule": "functions>25&&loc>400"
+    },
+    {
+      "functions": 27,
+      "loc": 685,
+      "path": "lib/use-binance-l2.ts",
+      "rule": "functions>25&&loc>400"
+    },
+    {
+      "functions": 20,
+      "loc": 2003,
+      "path": "packages/ofc/src/engine.ts",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 42,
+      "loc": 609,
+      "path": "services/vbt-service/main.py",
+      "rule": "functions>25&&loc>400"
+    }
+  ],
+  "metrics": {
+    "branch_density_per_fn": 4005,
+    "complex_fn_count": 4,
+    "coupling_score": 36.91,
+    "cross_module_edges": 1838,
+    "cycle_count": 0,
+    "files": 498,
+    "functions": 2735,
+    "god_file_count": 19,
+    "import_modeled_files": 498,
+    "max_complexity": 4005,
+    "quality_signal": 0,
+    "total_import_edges": 1838
+  },
+  "savedAt": 1789149631,
+  "schema": "code-intel-sentrux-baseline.v5",
+  "scope": ".",
+  "sourceCommit": "d46d7202acac020e4e168c6b8399e3371d45e5fc"
 }

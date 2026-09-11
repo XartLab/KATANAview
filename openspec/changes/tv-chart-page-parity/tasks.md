@@ -1,0 +1,36 @@
+## 0. 目标页采集（门：未完成前 §3 不得开工；req: `tv-chart-page-shell` / Target layout evidence）
+
+- [ ] 0.1 静态证据：采集 `UkpUJ5dZ` 拓扑 / 控件 / 指标集 / 配色，写入 `targets/cn-tradingview-com-chart-ukpuj5dz/research/{page-topology,component-inventory,design-tokens}.md`。验证：文件存在且每节非模板；`openspec validate tv-chart-page-parity --strict`。
+- [ ] 0.2 动态证据：真实 tab 交互测量或短录屏，写入 `behaviors.md`；缺则逐项 `unknown`。验证：`behaviors.md` 每项有来源或 `unknown`。
+- [ ] 0.3 三分矩阵（design §1）：A 原生可配置 / B 需桥接 / C 云端专属。A 类静态存在性按当前 vendor 的 `charting_library.d.ts` / `broker-api.d.ts` 检查（`grep -n "<featureset|option>" D:/projects/workbench-kernel/packages/tv-chart/vendor/charting_library/*.d.ts` 记入 research）；实际能否启用在浏览器 smoke 中验证，留截图 + 控制台证据。
+- [ ] 0.4 用户四选一确认采集结果（能用 / 太吵 / 不像 / 密度不够）+ "最烦的是__"。验证：`docs/ux/UX_DECISION_LEDGER.md` 追加记录。
+
+## 1. 行情读模型 port（req: `market-data-read-port`）
+
+- [ ] 1.1 test-first：`lib/market-data-read-port.test.ts` —— 输入为交易品种身份；quote 只经 kd-feed quote lane 读取且带 origin（fixture/tdx/sina/binance）；bars 只来自 history 权威或 replay 游标（live-source 不是 bars 源）；replay 会话下无实时残留；depth 按 venue 返回 `l2-stream` / `snapshot-l5` / `unavailable`+原因。然后实现 port。`pnpm vitest run lib/market-data-read-port.test.ts`
+- [ ] 1.2 test-first：`packages/tv-chart/src/datafeed/port.test.ts` 断言包内只导出 `TvTradingDatafeed` 类型与 `mock.ts`、无 app 模型 import；然后收缩包导出。`pnpm --filter @katana/terminal typecheck && pnpm vitest run packages/tv-chart`
+- [ ] 1.3 test-first：`lib/tv-datafeed-adapter.test.ts` 覆盖 resolveSymbol / getBars / subscribeBars / subscribeDepth 三种 capability；然后实现 adapter。`pnpm vitest run lib/tv-datafeed-adapter.test.ts`
+- [ ] 1.4 `price-chart.tsx` candle 组装改为消费 port（adapter 不动）。验证：现有 golden / visual 测试零改动通过。`pnpm vitest run components/terminal/price-chart tests/visual`
+- [ ] 1.5 盘点其余直接读 live-source / Binance 的面板，写入 `design.md` 附录并另立迁移任务。验证：`grep -n "live-source\|use-binance" components/terminal/panels/*.tsx` 输出与附录一致。
+
+## 2. TV 能力接线（req: `tv-chart-page-shell`；依赖 `execution-authority`）
+
+- [ ] 2.1 test-first：`tv-terminal.test.tsx` 断言 vendor 缺失 / datafeed 未就绪 / depth `unavailable` 可见明示、`snapshot-l5` 标为快照、文案随 gateway 状态变化、生产路径不引用 `createMockDatafeed`；然后改 `tv-terminal.tsx` 为注入式。`pnpm vitest run components/terminal/panels/tv-terminal.test.tsx`
+- [ ] 2.2 test-first：`gateway.test.ts` 追加"无新写路径、无账户读视图、source=tv_terminal"断言；然后在面板注入 `createGatewayBrokerFactory`。`pnpm vitest run packages/tv-chart/src/broker/gateway.test.ts`
+- [ ] 2.3 test-first：`localStorageSaveLoad.test.ts` 覆盖 round-trip、保存失败可见、损坏 JSON 恢复并报告、工作区删除清理、schema 版本迁移；然后改 adapter（现吞错静默）并注入。`pnpm vitest run packages/tv-chart/src/adapters`
+- [ ] 2.4 浏览器冒烟：`pnpm dev` 后打开 TV 面板，vendor 齐备时可加载/联动/锁定提示正确；vendor 缺失时可见报错。验证：截图入 `.scratch/tv-alice-program/`。
+
+## 3. Chart-first 工作区形态（依赖 §0；req: `tv-chart-page-shell` / Chart-first default workspace）
+
+- [ ] 3.1 test-first：`lib/workspace-template-catalog.test.ts` 断言 `chart-first` 默认模板首屏含主图 + 一个工作区级来源徽章；然后落模板。`pnpm vitest run lib/workspace-template-catalog.test.ts`
+- [ ] 3.2 test-first：来源徽章可见性——工作区级常驻，面板级仅在 lane 不同或降级时显示（D-001）；然后改 `panel-chrome.tsx` / `source-status-bar.tsx`。`pnpm vitest run components/terminal/panel-container.test.tsx components/terminal/terminal-status.test.tsx`
+- [ ] 3.3 若采集要求改 chrome 几何：在 `tradingview-design-alignment/tasks.md` 追加任务，本 change 只记录依赖。验证：该文件 diff。
+- [ ] 3.4 test-first：`command-bar.test.tsx` 断言分组按钮打开该组全部面板的 menu-button；然后实现。`pnpm vitest run components/terminal/command-bar.test.tsx`
+- [ ] 3.5 test-first：`tests/e2e/shell-geometry.spec.ts` 追加容器 maximize 断言；然后实现。`pnpm exec playwright test tests/e2e/shell-geometry.spec.ts`
+- [ ] 3.6 手感：按 `behaviors.md` 落 `lib/interactionTokens.ts`；`unknown` 项不落。验证：`pnpm vitest run lib/interactionTokens` + 对比 `behaviors.md`。
+
+## 4. 验收
+
+- [ ] 4.1 1920×1080 / 1440×900 浏览器截图与用户 TV 页并排对比，用户四选一。验证：截图 + ledger 记录。
+- [ ] 4.2 `ORDERFLOW_ACCEPTANCE_GATES.md` 五门；`pnpm test`、`pnpm build`、`code-intel sentrux check .`、`code-intel . --mode normal`（CERE-455 转绿后）。
+- [ ] 4.3 更新 `ATAS_COMPATIBILITY_MATRIX.md` TV 行；`.scratch/tv-alice-program/map.md` Decisions 追加；Multica 投影回执。
