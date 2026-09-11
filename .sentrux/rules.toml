@@ -13,6 +13,7 @@ pollution_exclusions = [
   ".next",
   "node_modules",
   "public/charting_library",
+  "public/datafeeds",
 ]
 
 [[boundaries]]

@@ -28,9 +28,6 @@ type Adapter = TvTradingDatafeed & {
   depthUnavailableReason(symbol: string): string | null
 }
 
-const subscriptions = new Map<string, () => void>()
-let nextDepthId = 0
-
 function normalizeSymbol(symbol: string): string {
   return symbol.trim().toUpperCase()
 }
@@ -107,7 +104,7 @@ function syntheticInstrument(symbol: string): Instrument {
     katanaSymbol: normalized,
     name: normalized,
     pricescale: 100,
-    supportedResolutions: ['1', '1D'],
+    supportedResolutions: ['5', '1D'],
     session: '24x7',
     timezone: 'Etc/UTC',
   }
@@ -129,15 +126,20 @@ export function depthUnavailableReason(symbol: string, port: MarketDataReadPort 
 }
 
 export function createTvDatafeedAdapter(port: MarketDataReadPort): Adapter {
+  // 全部订阅状态按 adapter 实例持有：多个 TV 面板互不串扰，相同 listenerGuid 不会互相注销
   const barsSubscriptions = new Map<string, () => void>()
+  const quoteSubscriptions = new Map<string, () => void>()
+  const depthSubscriptions = new Map<string, () => void>()
   const cancelledBars = new Set<string>()
+  const cancelledQuotes = new Set<string>()
   const cancelledDepth = new Set<string>()
   const unavailableReasons = new Map<string, string>()
+  let nextDepthId = 0
 
   const adapter: Adapter = {
     onReady(cb) {
       queueMicrotask(() => cb({
-        supported_resolutions: ['1', '5', '15', '30', '60', '240', '1D', '1W', '1M'],
+        supported_resolutions: ['5', '30', '1D'], // 与 port DEFAULT_RESOLUTIONS 一致：只广告能真实兑现的步长
         supports_search: true,
         supports_group_request: false,
         supports_marks: false,
@@ -221,20 +223,25 @@ export function createTvDatafeedAdapter(port: MarketDataReadPort): Adapter {
     },
 
     subscribeQuotes(symbols, fastSymbols, onRealtime, listenerGuid) {
+      quoteSubscriptions.get(listenerGuid)?.()
+      quoteSubscriptions.delete(listenerGuid)
+      cancelledQuotes.delete(listenerGuid)
       const selected = [...new Set(fastSymbols.length ? fastSymbols : symbols)]
       void Promise.all(selected.map((symbol) => resolveInstrument(port, symbol))).then((instruments) => {
+        if (cancelledQuotes.has(listenerGuid)) return // 解析期间已被注销：不再安装实时订阅
         const unsubs: (() => void)[] = []
         instruments.forEach((inst) => {
           if (!inst) return
           unsubs.push(port.subscribeQuote(inst, (quote) => onRealtime([toTvQuote(inst.katanaSymbol, quote)])))
         })
-        subscriptions.set(listenerGuid, () => unsubs.forEach((unsub) => unsub()))
+        quoteSubscriptions.set(listenerGuid, () => unsubs.forEach((unsub) => unsub()))
       })
     },
 
     unsubscribeQuotes(listenerGuid) {
-      subscriptions.get(listenerGuid)?.()
-      subscriptions.delete(listenerGuid)
+      cancelledQuotes.add(listenerGuid)
+      quoteSubscriptions.get(listenerGuid)?.()
+      quoteSubscriptions.delete(listenerGuid)
     },
 
     getServerTime(cb) {
@@ -253,15 +260,15 @@ export function createTvDatafeedAdapter(port: MarketDataReadPort): Adapter {
           return
         }
         const unsub = capability.subscribe((data) => callback(toDomData(data)))
-        subscriptions.set(uid, unsub)
+        depthSubscriptions.set(uid, unsub)
       })
       return uid
     },
 
     unsubscribeDepth(uid) {
       cancelledDepth.add(uid)
-      subscriptions.get(uid)?.()
-      subscriptions.delete(uid)
+      depthSubscriptions.get(uid)?.()
+      depthSubscriptions.delete(uid)
     },
 
     depthUnavailableReason(symbol) {

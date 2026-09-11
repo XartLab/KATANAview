@@ -78,4 +78,25 @@ describe('TV datafeed adapter', () => {
     expect(adapter.depthUnavailableReason('BTC-USDT')).toBe('A股实盘深度未接入（仅五档快照）')
     expect(depthUnavailableReason('BTC-USDT', port)).toBe('A股实盘深度未接入（仅五档快照）')
   })
+
+  it('keeps subscription state per adapter instance and drops quote subscriptions cancelled during resolve', async () => {
+    const unsubA = vi.fn(); const unsubB = vi.fn()
+    const portA = { ...fakePort(), subscribeQuote: vi.fn(() => unsubA) } as unknown as MarketDataReadPort
+    const portB = { ...fakePort(), subscribeQuote: vi.fn(() => unsubB) } as unknown as MarketDataReadPort
+    const a = createTvDatafeedAdapter(portA)
+    const b = createTvDatafeedAdapter(portB)
+    a.subscribeQuotes?.(['BTC-USDT'], [], vi.fn(), 'shared-guid')
+    b.subscribeQuotes?.(['BTC-USDT'], [], vi.fn(), 'shared-guid')
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    a.unsubscribeQuotes?.('shared-guid')
+    expect(unsubA).toHaveBeenCalledTimes(1)
+    expect(unsubB).not.toHaveBeenCalled() // 同名 GUID 不串扰另一实例
+
+    const portC = { ...fakePort(), subscribeQuote: vi.fn(() => vi.fn()) } as unknown as MarketDataReadPort
+    const c = createTvDatafeedAdapter(portC)
+    c.subscribeQuotes?.(['BTC-USDT'], [], vi.fn(), 'race')
+    c.unsubscribeQuotes?.('race') // 解析尚未完成即注销
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(portC.subscribeQuote).not.toHaveBeenCalled()
+  })
 })

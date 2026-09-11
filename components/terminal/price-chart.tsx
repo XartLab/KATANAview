@@ -78,6 +78,14 @@ function readTheme() {
     grid: cssVar("--term-chart-grid") || "#2a2e39",
   };
 }
+// Timeframe（时间范围/horizon）→ TV Resolution（bar 步长）与跨度；与 lib/market-data TIMEFRAME_STEP_SEC 一一对应。
+// 两套图表引擎共用同一 port：lightweight-charts 说的是 horizon，TV 说的是 resolution，翻译只在这里发生一次。
+const RESOLUTION_FOR_TIMEFRAME: Record<Timeframe, string> = { "1D": "5", "5D": "30", "1M": "1D", "1Y": "1D" };
+const RANGE_SPAN_SEC: Record<Timeframe, number> = { "1D": 86_400, "5D": 5 * 86_400, "1M": 31 * 86_400, "1Y": 366 * 86_400 };
+export function portBarsRequestFor(timeframe: Timeframe, nowSec: number): { range: { from: number; to: number }; resolution: string } {
+  return { range: { from: nowSec - RANGE_SPAN_SEC[timeframe], to: nowSec }, resolution: RESOLUTION_FOR_TIMEFRAME[timeframe] };
+}
+
 const TIMEFRAMES: Timeframe[] = ["1D", "5D", "1M", "1Y"];
 
 // K线面板设置 schema：非空 settings 数组是 panel-registry.tsx 判断"该面板需要 config/onConfigChange
@@ -393,7 +401,9 @@ export function PriceChart({
     const ref = { venue: quote.market, symbolCode: quote.symbol };
     void marketDataPort.resolve(ref).then((inst) => {
       if (!inst || disposed) return null;
-      return marketDataPort.bars(inst, { from: 0, to: Math.floor(Date.now() / 1000) }, timeframe);
+      // 面板的 Timeframe 是「时间范围」，port 的 Resolution 是 TV 的 bar 步长：这里做翻译，range 决定日 K 跨度
+      const request = portBarsRequestFor(timeframe, Math.floor(Date.now() / 1000));
+      return marketDataPort.bars(inst, request.range, request.resolution);
     }).then((loaded) => {
       if (!loaded || disposed) return;
       const candles = loaded.map((candle) => ({ ...candle, volume: candle.volume ?? 0 }));

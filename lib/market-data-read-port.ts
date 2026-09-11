@@ -74,7 +74,9 @@ export type PortDeps = {
   now?: () => number
 }
 
-const DEFAULT_RESOLUTIONS = ['1', '5', '15', '30', '60', '240', '1D', '1W', '1M']
+// 只承诺 fallback / history 权威真能给出的 bar 步长：generateCandles 的 Timeframe 表是 5 分（'1D'）、
+// 30 分（'5D'）、日 K（'1M' / '1Y'）。未接真源前不广告 1/15/60/240/1W/1M，以免 TV 请求后被塞成 5 分 bar。
+const DEFAULT_RESOLUTIONS = ['5', '30', '1D']
 const DEFAULT_DEPS: PortDeps = {
   subscribeLane,
   getFeedStatus: () => getFeedStatus(),
@@ -136,12 +138,13 @@ function toInstrument(quote: (typeof ALL_QUOTES)[number]): Instrument {
   }
 }
 
-function timeframeFor(resolution: Resolution): Timeframe {
+/** TV resolution → generateCandles Timeframe（步长语义见 lib/market-data TIMEFRAME_STEP_SEC）；未支持的分辨率返回 null */
+function timeframeFor(resolution: Resolution): Timeframe | null {
   const value = resolution.trim().toUpperCase()
-  if (value === '5D') return '5D'
-  if (value === '1M') return '1M'
-  if (value === '1Y') return '1Y'
-  return '1D'
+  if (value === '5') return '1D'
+  if (value === '30') return '5D'
+  if (value === '1D' || value === 'D') return '1M'
+  return null
 }
 
 function isReplayActive(state: ReplaySnapshot, symbol: string): boolean {
@@ -153,10 +156,10 @@ function isReplayActive(state: ReplaySnapshot, symbol: string): boolean {
  * 会回退 fixture 演化（A 股 LIVE 时 AAPL 仍是 fixture），D-001 要求逐品种诚实标注。
  * A 股：live-source 当下真的有该 symbol 的快照才算 tdx/sina；其余品种本期没有 live quote 入口，一律 fixture。
  */
-function quoteOrigin(deps: PortDeps, inst: Instrument): QuoteOrigin {
+function quoteOrigin(deps: PortDeps, inst: Instrument, live: LiveQuote | null): QuoteOrigin {
   if (!isAShare(inst)) return 'fixture'
   if (deps.getFeedStatus().mode !== 'LIVE' || !deps.isLivePolling()) return 'fixture'
-  if (!deps.getLiveQuote(inst.katanaSymbol)) return 'fixture'
+  if (!live) return 'fixture'
   const source = deps.getLiveQuoteSource()
   return source === 'tdx' || source === 'sina' ? source : 'fixture'
 }
@@ -191,8 +194,12 @@ export function createMarketDataReadPort(overrides: Partial<PortDeps> = {}): Mar
   const fallbackBars = (inst: Instrument, range: TimeRange, res: Resolution): Bar[] => {
     const quote = resolveQuote(inst)
     const end = Number.isFinite(range.to) ? range.to : Math.floor((deps.now?.() ?? Date.now()) / 1000)
+    let timeframe = timeframeFor(res)
+    if (!timeframe) return [] // 未承诺的分辨率：诚实返回空（TV 显示 noData），不塞 5 分 bar 冒充
+    // 日 K 生成器按跨度分 '1M' / '1Y' 两档：range 超过 45 天用长跨度
+    if (timeframe === '1M' && Number.isFinite(range.from) && end - range.from > 45 * 86400) timeframe = '1Y'
     const generator = deps.generateCandles ?? generateCandles
-    return asBars(generator(inst.katanaSymbol, timeframeFor(res), quote?.price ?? 100, { endTimeSec: end }))
+    return asBars(generator(inst.katanaSymbol, timeframe, quote?.price ?? 100, { endTimeSec: end }))
   }
 
   const port: MarketDataReadPort = {
@@ -232,11 +239,18 @@ export function createMarketDataReadPort(overrides: Partial<PortDeps> = {}): Mar
         const quote = resolveQuote(inst)
         const now = deps.now?.() ?? Date.now()
         const time = typeof value.time === 'number' && Number.isFinite(value.time) ? Math.floor(value.time) : Math.floor(now / 1000)
+        // origin 与 live 快照在同一回调内一次读取，值与 provenance 同一快照（A 股 live 累计成交量随之带出）
+        const live = isAShare(inst) ? deps.getLiveQuote(inst.katanaSymbol) : null
+        const origin = quoteOrigin(deps, inst, live)
         cb({
           price: value.price,
           prevClose: typeof value.prevClose === 'number' && Number.isFinite(value.prevClose) ? value.prevClose : quote?.prevClose ?? value.price,
-          ...(typeof value.volume === 'number' && Number.isFinite(value.volume) ? { volume: value.volume } : {}),
-          origin: quoteOrigin(deps, inst),
+          ...(typeof value.volume === 'number' && Number.isFinite(value.volume)
+            ? { volume: value.volume }
+            : origin !== 'fixture' && typeof live?.volume === 'number' && Number.isFinite(live.volume)
+              ? { volume: live.volume }
+              : {}),
+          origin,
           time,
         })
       }
@@ -268,12 +282,38 @@ export function createMarketDataReadPort(overrides: Partial<PortDeps> = {}): Mar
     },
 
     subscribeBars(inst, res, cb) {
-      let candles = fallbackBars(inst, { from: 0, to: (deps.now?.() ?? Date.now()) / 1000 }, res)
+      // 种子来自权威 bars()（history / alternative / replay），不是 fallback 生成序列——否则首个实时 tick 会
+      // 聚合到与 getBars 无关的序列上让图表跳变；异步种子未到前收到的 quote 先缓存，种子到后再回放
+      let candles: Bar[] = []
+      let seeded = false
+      const pendingQuotes: PortQuote[] = []
       let candleState: RealtimeCandleState = createRealtimeCandleState()
       let quoteUnsub: Unsubscribe | null = null
       let replayUnsub: Unsubscribe | null = null
       let replayActive = false
       let stopped = false
+      const timeframe = timeframeFor(res)
+      const applyQuote = (quote: PortQuote) => {
+        if (!timeframe || candles.length === 0) return
+        const result = aggregateRealtimeQuote(candles.map((candle) => ({ ...candle, volume: candle.volume ?? 0 })), timeframe, quote, candleState)
+        candleState = result.state
+        candles = result.candles
+        const last = candles[candles.length - 1]
+        if (last) cb(last)
+      }
+      let seedToken = 0
+      const seedFromAuthority = () => {
+        seeded = false
+        const token = ++seedToken
+        void port.bars(inst, { from: 0, to: (deps.now?.() ?? Date.now()) / 1000 }, res).then((loaded) => {
+          if (stopped || replayActive || token !== seedToken) return // 过期种子（期间进出过回放）直接丢弃
+          candles = loaded.map((bar) => ({ ...bar }))
+          candleState = createRealtimeCandleState()
+          seeded = true
+          const queued = pendingQuotes.splice(0)
+          for (const quote of queued) applyQuote(quote)
+        })
+      }
       const emitReplay = (state: ReplaySnapshot) => {
         if (!isReplayActive(state, inst.katanaSymbol)) return
         const next = asBars(deps.replayWindowCandles(state as HistoricalReplayState))
@@ -289,11 +329,8 @@ export function createMarketDataReadPort(overrides: Partial<PortDeps> = {}): Mar
       const startQuote = () => {
         if (stopped || quoteUnsub || replayActive) return
         quoteUnsub = port.subscribeQuote(inst, (quote) => {
-          const result = aggregateRealtimeQuote(candles.map((candle) => ({ ...candle, volume: candle.volume ?? 0 })), timeframeFor(res), quote, candleState)
-          candleState = result.state
-          candles = result.candles
-          const last = candles[candles.length - 1]
-          if (last) cb(last)
+          if (!seeded) { pendingQuotes.push(quote); return }
+          applyQuote(quote)
         })
       }
       const syncReplay = (state: ReplaySnapshot) => {
@@ -301,13 +338,14 @@ export function createMarketDataReadPort(overrides: Partial<PortDeps> = {}): Mar
         if (nextActive) {
           replayActive = true
           stopQuote()
+          pendingQuotes.length = 0 // 进入回放：丢弃种子未到前缓存的实时 quote，退出后不得回放到新序列上
           emitReplay(state)
         } else {
           if (replayActive) {
             replayActive = false
-            candles = fallbackBars(inst, { from: 0, to: (deps.now?.() ?? Date.now()) / 1000 }, res)
-            candleState = { lastEventTime: null, barTime: null, cumulativeVolumeBaseline: null }
-            cb(candles[candles.length - 1])
+            seedFromAuthority()
+          } else if (!seeded && pendingQuotes.length === 0 && candles.length === 0) {
+            seedFromAuthority()
           }
           startQuote()
         }

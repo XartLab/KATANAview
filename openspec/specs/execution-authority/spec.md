@@ -1,7 +1,7 @@
 # execution-authority Specification
 
 ## Purpose
-TBD - created by archiving change unify-execution-gateway. Update Purpose after archive.
+Every order intent in KATANAview — from DOM, Trade Ticket, global trading hotkeys, or the TradingView Trading Terminal — passes through exactly one application-owned Execution Gateway per terminal instance. That gateway holds the single trading-lock snapshot, evaluates every intent with the P0 fail-closed RiskGate policy (no order, fill, position, equity, network or broker side effect), and records a bounded, source-tagged, monotonically sequenced audit trail. TradingView remains read-only unless a broker authority is injected explicitly; the built-in mock broker is opt-in only.
 
 ## Requirements
 
