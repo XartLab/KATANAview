@@ -51,7 +51,8 @@ describe('asset and derivative panel surfaces', () => {
       expect(host.textContent).toContain('PAPER · SYNTHETIC FIXTURE')
       await act(async () => root.render(<FinancialsPanel quote={etf} />))
       expect(host.textContent).toContain('财务报表 · SPY')
-      expect(host.textContent).toContain('SYNTHETIC FIXTURE')
+      // 非 A 股交易品种：财务面板显式「不适用」，不再有 fixture 报表
+      expect(host.textContent).toContain('不适用于当前交易品种')
       await act(async () => root.render(<FundamentalMetricsPanel quote={etf} />))
       expect(host.textContent).toContain('基本面 · SPY')
     }
@@ -72,8 +73,8 @@ describe('asset and derivative panel surfaces', () => {
       expect(host.textContent).toContain('财务报表 · BTC-USDT')
       await act(async () => root.render(<HeatmapPanel onSelect={vi.fn()} />))
       expect(host.textContent).toContain('热力图')
-      await act(async () => root.render(<SectorRotationPanel onSelect={vi.fn()} />))
-      expect(host.textContent).toContain('板块轮动 RRG')
+      await act(async () => root.render(<SectorRotationPanel symbol="600519.SS" />))
+      expect(host.textContent).toContain('板块轮动')
     }
   })
 })

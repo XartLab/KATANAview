@@ -1,302 +1,146 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { DataTable, type ColumnDef } from '../primitives'
-import { fmtPct, fmtPrice, fmtVolume, mulberry32, type Quote } from '@/lib/market-data'
-import { isLivePolling } from '@/lib/live-source'
-import {
-  applyScreenerStrategies,
-  buildScreenerRows,
-  filterScreenerRows,
-  SCREENER_STRATEGIES,
-  sortScreenerRows,
-  type ScreenerFilterKey,
-  type ScreenerRow,
-  type ScreenerSortKey,
-  type ScreenerStrategyKey,
-  type ScreenerStrategyMode,
-} from '@/lib/market-breadth'
+// 筛选面板：TSP 选股能力的消费端——内置策略清单、内置策略运行、自定义条件运行、缓存结果。
+// 数据一律经 lib/data-management-client.ts 的唯一客户端边界 + /api/data-management 代理，
+// 面板层不自己 fetch 上游、不新增数据获取抽象、不回落 fixture。
+// 非 A 股交易品种显式「不适用」；上游失败显式错误态。
 
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createDataManagementHttpClient } from '@/lib/data-management-client'
+import { fmtPct, fmtPrice } from '@/lib/market-data'
+import {
+  isAShareInstrumentCode,
+  type TspScreenerCacheEntry,
+  type TspScreenerHit,
+  type TspScreenerStrategy,
+} from '@/lib/tsp-market-flow'
+import type { TspResult } from '@/lib/tsp-envelope'
 import { PanelShell } from '../panel-shell'
+import {
+  TspNotApplicableState,
+  TspSourceLine,
+  TspStateNotice,
+  TspStatusBadge,
+  tspStatusLabel,
+  type TspView,
+} from './tsp-panel-state'
+import styles from './screener.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
-const FILTERS: { key: ScreenerFilterKey; label: string }[] = [
-  { key: 'all', label: '全部' },
-  { key: 'gainers', label: '上涨' },
-  { key: 'losers', label: '下跌' },
-  { key: 'oversold', label: '超卖' },
-  { key: 'overbought', label: '超买' },
+type RunMode = 'preset' | 'custom' | 'cache'
+
+const MODES: { key: RunMode; label: string }[] = [
+  { key: 'preset', label: '内置策略' },
+  { key: 'custom', label: '自定义条件' },
+  { key: 'cache', label: '缓存结果' },
 ]
 
-const SORTS: { key: ScreenerSortKey; label: string }[] = [
-  { key: 'pct', label: '涨跌幅' },
-  { key: 'volume', label: '成交量' },
-  { key: 'price', label: '现价' },
-  { key: 'symbol', label: '代码' },
-]
+/** 上游单次最多回 2000 条命中；渲染有界，剩余条数显式告知而不是静默截断。 */
+const MAX_VISIBLE_HITS = 200
 
-// 全市场轮询节奏：≥5s 一次，配合 /api/amarket 自身 2s 缓存，避免 ~3MB 响应被面板高频重复拉取。
-const ALL_MARKET_POLL_MS = 5000
-
-type AMarketStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE'
-
-type AmarketResponse = {
-  quotes: Quote[]
-  source: string
-  status: AMarketStatus
-  fetchedAt: number | null
-  error?: string | null
-}
-
-/** fixture 兜底路径（非实盘态）沿用原先的确定性伪随机指标，仅供演示，不冒充真数据。 */
-export type ScreenerFixtureMetrics = {
-  pct: number
-  pe: number
-  rsi: number
-  signal: '买入' | '卖出' | '持有'
-}
-
-function fixtureMetricsFor(q: Quote): ScreenerFixtureMetrics {
-  const rand = mulberry32(q.symbol.length * 31 + q.price * 7)
-  const pct = (rand() - 0.5) * 6
-  const pe = +(10 + rand() * 30).toFixed(1)
-  const rsi = Math.round(20 + rand() * 60)
-  const signal: ScreenerFixtureMetrics['signal'] = rsi < 35 ? '买入' : rsi > 68 ? '卖出' : '持有'
-  return { pct, pe, rsi, signal }
+function parseConditions(input: string): string[] {
+  return input
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
 }
 
 export function ScreenerPanel({
-  quotes,
+  symbol,
   onSelect,
   onClose,
 }: {
-  quotes: Quote[]
-  onSelect: (s: string) => void
+  /** 当前主组交易品种；A 股门控的输入。 */
+  symbol: string
+  onSelect: (symbol: string) => void
   onClose?: () => void
 }) {
-  const [filter, setFilter] = useState<ScreenerFilterKey>('all')
-  const [sortKey, setSortKey] = useState<ScreenerSortKey>('pct')
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
-  const [strategies, setStrategies] = useState<ScreenerStrategyKey[]>([])
-  const [strategyMode, setStrategyMode] = useState<ScreenerStrategyMode>('and')
+  const [mode, setMode] = useState<RunMode>('preset')
+  const [strategies, setStrategies] = useState<TspResult<TspScreenerStrategy> | null>(null)
+  const [cacheSummary, setCacheSummary] = useState<TspResult<TspScreenerCacheEntry> | null>(null)
+  const [strategy, setStrategy] = useState('')
+  const [cacheStrategy, setCacheStrategy] = useState('')
+  const [conditions, setConditions] = useState('')
+  const [hits, setHits] = useState<TspResult<TspScreenerHit> | null>(null)
+  /** 与已展示的这批结果绑定的截止时间（读缓存结果时来自缓存概览），不随下拉框改动。 */
+  const [resultAsOf, setResultAsOf] = useState<string | undefined>(undefined)
+  const [lastRun, setLastRun] = useState<RunMode | null>(null)
+  const [running, setRunning] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
+  // A 股门控：只有沪、深、北交易品种适用本面板；其余显式「不适用」，不读 TSP、不回落 fixture。
+  const applicable = isAShareInstrumentCode(symbol)
+  const client = useMemo(() => createDataManagementHttpClient({ fetcher: globalThis.fetch.bind(globalThis) }), [])
 
-  // 实盘态：全市场快照（~5200 只），非实盘：null → 渲染路径明确标注 SYNTHETIC FIXTURE
-  const [allQuotes, setAllQuotes] = useState<Quote[] | null>(null)
-  const [live, setLive] = useState(false)
-  const [polling, setPolling] = useState(false)
-  const [status, setStatus] = useState<AMarketStatus>('UNAVAILABLE')
-  const [source, setSource] = useState('tdx')
-  const [error, setError] = useState<string | null>(null)
-  const [fetchedAt, setFetchedAt] = useState<number | null>(null)
-  // wasLiveRef 只给"开关检测"用（判断要不要清空/要不要立即触发首拉），不参与拉取节奏本身——
-  // 拉取节奏完全由下面的自驱动 setTimeout 链条决定，避免依赖某个 state 闭包（此前的 bug 根因：
-  // gate setInterval 里读到的 allQuotes 永远是挂载时刻的快照，导致 1s 门禁形同虚设，
-  // 和 5s 回退定时器并发导致对 /api/amarket 的请求风暴）。
-  const wasLiveRef = useRef(false)
-  const inFlightRef = useRef(false)
+  // 清单读只在门控通过后发起；「读取中」由清单信封是否已到达派生，避免在 effect 里同步 setState。
+  const catalogLoading = applicable && strategies === null
 
   useEffect(() => {
+    if (!applicable) return
     let cancelled = false
-    let fetchTimer: NodeJS.Timeout | undefined
-
-    async function pollOnce() {
-      if (inFlightRef.current) return
-      inFlightRef.current = true
-      try {
-        const res = await fetch('/api/amarket', { cache: 'no-store' })
-        const data = (await res.json()) as AmarketResponse
-        if (!res.ok) throw new Error(data.error ?? `amarket ${res.status}`)
-        if (cancelled) return
-        setAllQuotes(data.quotes)
-        setFetchedAt(data.fetchedAt ?? null)
-        setSource(data.source)
-        setStatus(data.status)
-        setError(data.error ?? null)
-        setLive(true)
-      } catch (e) {
-        if (cancelled) return
-        setStatus('UNAVAILABLE')
-        setError(e instanceof Error ? e.message : String(e))
-      } finally {
-        inFlightRef.current = false
-        if (!cancelled) fetchTimer = setTimeout(pollOnce, ALL_MARKET_POLL_MS)
-      }
-    }
-
-    const gate = setInterval(() => {
-      const nowLive = isLivePolling()
-      if (nowLive && !wasLiveRef.current) {
-        wasLiveRef.current = true
-        setPolling(true)
-        setStatus('UNAVAILABLE')
-        setError(null)
-        clearTimeout(fetchTimer)
-        void pollOnce()
-      } else if (!nowLive && wasLiveRef.current) {
-        wasLiveRef.current = false
-        setPolling(false)
-        setLive(false)
-        setAllQuotes(null)
-        setStatus('UNAVAILABLE')
-        setError(null)
-        clearTimeout(fetchTimer)
-        fetchTimer = undefined
-      }
-    }, 1000)
-
-    if (isLivePolling()) {
-      wasLiveRef.current = true
-      queueMicrotask(() => setPolling(true))
-      void pollOnce()
-    }
-
+    void (async () => {
+      const [strategyResult, cacheResult] = await Promise.all([
+        client.listScreenerStrategies(),
+        client.getScreenerCacheSummary(),
+      ])
+      if (cancelled) return
+      setStrategies(strategyResult)
+      setCacheSummary(cacheResult)
+      setStrategy((current) => (current === '' ? strategyResult.records[0]?.id ?? '' : current))
+      setCacheStrategy((current) => (current === '' ? cacheResult.records[0]?.strategy ?? '' : current))
+    })()
     return () => {
       cancelled = true
-      clearInterval(gate)
-      clearTimeout(fetchTimer)
     }
-  }, [])
+  }, [applicable, client, retryKey])
 
-  const isLiveMode = polling && live && allQuotes !== null
-  const showingLiveUnavailable = polling && !isLiveMode
-  const sourceLabel = source.toUpperCase()
-  const sourceStatusLabel = polling ? `${sourceLabel} · ${status}` : 'SYNTHETIC FIXTURE'
-  const sourceStatusTitle = error
-    ? `${sourceLabel} · ${status} · ${error}`
-    : fetchedAt
-      ? `${sourceLabel} · 数据时间 ${new Date(fetchedAt).toLocaleTimeString('zh-CN')}`
-      : '非实盘态仅展示确定性演示数据'
-  const sourceQuotes = useMemo(
-    () => isLiveMode ? allQuotes ?? [] : polling ? [] : quotes,
-    [allQuotes, isLiveMode, polling, quotes],
+  const parsedConditions = useMemo(() => parseConditions(conditions), [conditions])
+
+  const run = useCallback(
+    async (nextRun: RunMode) => {
+      setRunning(true)
+      setLastRun(nextRun)
+      const result =
+        nextRun === 'preset'
+          ? await client.runScreenerStrategy({ strategy })
+          : nextRun === 'custom'
+            ? await client.runScreenerConditions({ conditions: parsedConditions })
+            : await client.getCachedScreenerResult(cacheStrategy)
+      setHits(result)
+      setResultAsOf(
+        nextRun === 'cache'
+          ? cacheSummary?.records.find((entry) => entry.strategy === cacheStrategy)?.asOf ?? '未知'
+          : undefined,
+      )
+      setRunning(false)
+    },
+    [cacheStrategy, cacheSummary, client, parsedConditions, strategy],
   )
 
-  const rows = useMemo(() => {
-    if (isLiveMode) {
-      const built = buildScreenerRows(sourceQuotes)
-      const strategyFiltered = applyScreenerStrategies(built, strategies, strategyMode)
-      const filtered = filterScreenerRows(strategyFiltered, filter)
-      return sortScreenerRows(filtered, sortKey, sortDir)
-    }
-    // fixture 路径：保留原确定性伪随机指标展示（RSI/市盈率/信号），非实盘不冒充真数据
-    return sourceQuotes
-      .map((q) => ({ q, m: fixtureMetricsFor(q) }))
-      .filter(({ m }) => {
-        if (filter === 'gainers') return m.pct > 0
-        if (filter === 'losers') return m.pct < 0
-        if (filter === 'oversold') return m.rsi < 35
-        if (filter === 'overbought') return m.rsi > 68
-        return true
-      })
-      .sort((a, b) => b.m.pct - a.m.pct)
-  }, [sourceQuotes, filter, sortKey, sortDir, isLiveMode, strategies, strategyMode])
+  const loading = catalogLoading || running
+  // 运行前面板的数据状态就是策略清单本身：清单坏了同样是显式错误态，不是空结果。
+  const view: TspView | null = hits ?? strategies
+  const noticeLabel = hits === null ? '选股策略清单' : '选股结果'
+  const visibleHits = hits === null ? [] : hits.records.slice(0, MAX_VISIBLE_HITS)
+  const hiddenHits = hits === null ? 0 : hits.records.length - visibleHits.length
+  const showTable = hits !== null && (hits.status === 'ok' || hits.status === 'partial')
+  const label = applicable ? tspStatusLabel(view, loading) : '不适用'
+  const badge = <TspStatusBadge status={applicable ? view?.status ?? 'error' : 'error'} label={label} />
+  const countHint = hits === null ? 'TSP · A 股选股' : `${hits.records.length} 命中`
 
-  const countHint = isLiveMode
-    ? `全市场 ${sourceQuotes.length} 只 · ${rows.length} 命中`
-    : polling
-      ? '全市场数据不可用'
-      : `${rows.length} / ${sourceQuotes.length}`
-
-  // live 模式列：代码 + 现价 + 涨跌% + 成交量 + 换手率 + RSI
-  // fixture 模式列：代码 + 现价 + 涨跌% + 市盈率 + RSI + 信号
-  // 列定义随 isLiveMode 切换；保留迁移前 `value-up`/`value-down` 着色（D-004 转发主题变量），
-  // 不动 cell 内的 className 体系。DataTable 数值列由 `meta.numeric: true` 标记，
-  // 触发右对齐 + tabular-nums。
-  const liveColumns = useMemo<ColumnDef<ScreenerRow>[]>(
-    () => [
-      {
-        id: 'symbol',
-        header: '代码',
-        cell: (info) => {
-          const row = info.row.original
-          return (
-            <>
-              <span className="cell-symbol md-typescale-label-large">{row.q.symbol}</span>
-              <span className="cell-name md-typescale-body-small">{row.q.name}</span>
-            </>
-          )
-        },
-      },
-      { id: 'price', header: '现价', meta: { numeric: true },
-        cell: (info) => <span className="md-typescale-body-medium">{fmtPrice(info.row.original.q.price)}</span> },
-      { id: 'pct', header: '涨跌%', meta: { numeric: true },
-        cell: (info) => {
-          const pct = info.row.original.pct
-          return (
-            <span className={`md-typescale-body-medium ${pct >= 0 ? 'value-up' : 'value-down'}`}>
-              {fmtPct(pct)}
-            </span>
-          )
-        },
-      },
-      { id: 'volume', header: '成交量', meta: { numeric: true },
-        cell: (info) => <span className="md-typescale-body-small">{fmtVolume(info.row.original.q.volume)}</span> },
-      { id: 'turnover', header: '换手率', meta: { numeric: true },
-        cell: (info) => {
-          const t = info.row.original.turnover
-          return <span className="md-typescale-body-small">{t === null ? '—' : `${t}%`}</span>
-        },
-      },
-      { id: 'rsi', header: 'RSI', meta: { numeric: true },
-        cell: (info) => {
-          const r = info.row.original.rsi
-          return <span className="md-typescale-body-small">{r === null ? '—' : r}</span>
-        },
-      },
-    ],
-    [],
-  )
-
-  const fixtureColumns = useMemo<ColumnDef<{ q: Quote; m: ScreenerFixtureMetrics }>[]>(
-    () => [
-      {
-        id: 'symbol',
-        header: '代码',
-        cell: (info) => (
-          <span className="cell-symbol md-typescale-label-large">{info.row.original.q.symbol}</span>
-        ),
-      },
-      { id: 'price', header: '现价', meta: { numeric: true },
-        cell: (info) => <span className="md-typescale-body-medium">{fmtPrice(info.row.original.q.price)}</span> },
-      { id: 'pct', header: '涨跌%', meta: { numeric: true },
-        cell: (info) => {
-          const m = info.row.original.m
-          return (
-            <span className={`md-typescale-body-medium ${m.pct >= 0 ? 'value-up' : 'value-down'}`}>
-              {fmtPct(m.pct)}
-            </span>
-          )
-        },
-      },
-      { id: 'pe', header: '市盈率', meta: { numeric: true },
-        cell: (info) => <span className="md-typescale-body-small">{info.row.original.m.pe}</span> },
-      { id: 'rsi', header: 'RSI', meta: { numeric: true },
-        cell: (info) => {
-          const r = info.row.original.m.rsi
-          return (
-            <span className={`md-typescale-body-small ${r < 35 ? 'value-up' : r > 68 ? 'value-down' : ''}`}>
-              {r}
-            </span>
-          )
-        },
-      },
-      { id: 'signal', header: '信号', meta: { numeric: true },
-        cell: (info) => {
-          const s = info.row.original.m.signal
-          return (
-            <span
-              className={`signal-badge signal-${
-                s === '买入' ? 'buy' : s === '卖出' ? 'sell' : 'hold'
-              }`}
-            >
-              {s}
-            </span>
-          )
-        },
-      },
-    ],
-    [],
-  )
+  if (!applicable) {
+    return (
+      <PanelShell
+        icon="filter_alt"
+        title="筛选器 SCR"
+        hint="TSP · A 股选股"
+        onClose={onClose}
+        bodyClassName="screener-body"
+        headerExtra={badge}
+      >
+        <TspNotApplicableState symbol={symbol} scope="A 股选股数据" />
+      </PanelShell>
+    )
+  }
 
   return (
     <PanelShell
@@ -305,116 +149,164 @@ export function ScreenerPanel({
       hint={countHint}
       onClose={onClose}
       bodyClassName="screener-body"
-      headerExtra={
-        <span
-          className={`live-badge md-typescale-label-small${status !== 'LIVE' || !polling ? ' is-stale' : ''}`}
-          title={sourceStatusTitle}
-          role="status"
-          aria-label={`数据源 ${sourceStatusLabel}`}
-        >
-          {sourceStatusLabel}
-        </span>
-      }
+      headerExtra={badge}
     >
-      <div className="screener-filters no-drag">
-        {FILTERS.map((f) => (
+      <div className="screener-filters no-drag" role="group" aria-label="选股方式">
+        {MODES.map((item) => (
           <button
-            key={f.key}
+            key={item.key}
             type="button"
-            className={`chip-btn md-typescale-label-medium ${filter === f.key ? 'chip-active' : ''}`}
-            onClick={() => setFilter(f.key)}
+            aria-pressed={mode === item.key}
+            className={`chip-btn md-typescale-label-medium ${mode === item.key ? 'chip-active' : ''}`}
+            onClick={() => setMode(item.key)}
           >
-            {f.label}
+            {item.label}
           </button>
         ))}
-        {isLiveMode && (
-          <span className="screener-sort-group" aria-label="策略组合">
-            <span className="md-typescale-label-medium">策略</span>
-            {SCREENER_STRATEGIES.map((strategy) => {
-              const selected = strategies.includes(strategy.key)
-              return (
-                <button
-                  key={strategy.key}
-                  type="button"
-                  title={strategy.description}
-                  aria-pressed={selected}
-                  className={`chip-btn md-typescale-label-medium ${selected ? 'chip-active' : ''}`}
-                  onClick={() =>
-                    setStrategies((current) =>
-                      selected ? current.filter((key) => key !== strategy.key) : [...current, strategy.key],
-                    )
-                  }
+      </div>
+
+      <div className={`${styles.controls} no-drag`}>
+        {mode === 'preset' && (
+          <>
+            <select
+              aria-label="内置选股策略"
+              value={strategy}
+              onChange={(event) => setStrategy(event.target.value)}
+              disabled={strategies === null || strategies.records.length === 0}
+            >
+              {strategies?.records.map((item) => (
+                <option key={item.id} value={item.id} title={item.description}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="md-button md-button-tonal"
+              disabled={strategy === '' || running}
+              onClick={() => void run('preset')}
+            >
+              运行策略
+            </button>
+          </>
+        )}
+        {mode === 'custom' && (
+          <>
+            <textarea
+              aria-label="自定义筛选条件"
+              rows={2}
+              value={conditions}
+              placeholder="每行一个条件，例如 close > ma20"
+              onChange={(event) => setConditions(event.target.value)}
+            />
+            <button
+              type="button"
+              className="md-button md-button-tonal"
+              disabled={parsedConditions.length === 0 || running}
+              onClick={() => void run('custom')}
+            >
+              运行条件
+            </button>
+          </>
+        )}
+        {mode === 'cache' && (
+          <>
+            <select
+              aria-label="缓存选股策略"
+              value={cacheStrategy}
+              onChange={(event) => setCacheStrategy(event.target.value)}
+              disabled={cacheSummary === null || cacheSummary.records.length === 0}
+            >
+              {cacheSummary?.records.map((entry) => (
+                <option key={entry.strategy} value={entry.strategy}>
+                  {entry.strategy} · {entry.total} 只
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="md-button md-button-tonal"
+              disabled={cacheStrategy === '' || running}
+              onClick={() => void run('cache')}
+            >
+              读取缓存结果
+            </button>
+          </>
+        )}
+      </div>
+
+      {view !== null && <TspSourceLine view={view} asOf={resultAsOf} />}
+
+      <TspStateNotice
+        view={view}
+        loading={loading}
+        label={noticeLabel}
+        emptyHint={hits === null ? 'TSP 未提供内置选股策略' : '没有符合条件的标的'}
+        onRetry={() => {
+          if (lastRun === null) {
+            setStrategies(null)
+            setCacheSummary(null)
+            setRetryKey((key) => key + 1)
+            return
+          }
+          void run(lastRun)
+        }}
+      />
+
+      {!loading && hits === null && view?.status !== 'error' && view?.status !== 'empty' && (
+        <div className={styles.idle} role="status">
+          选择内置策略或输入自定义条件后运行；也可读取 TSP 已缓存的结果。
+        </div>
+      )}
+
+      {showTable && (
+        <div className="screener-scroll">
+          <table className="data-table">
+            <thead>
+              <tr className="md-typescale-label-medium">
+                <th scope="col">代码</th>
+                <th scope="col" className="num">现价</th>
+                <th scope="col" className="num">涨跌%</th>
+                <th scope="col" className="num">评分</th>
+                <th scope="col" className="num">交易日</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleHits.map((hit) => (
+                <tr
+                  key={hit.symbol}
+                  tabIndex={0}
+                  title={`切换主组至 ${hit.symbol}`}
+                  onClick={() => onSelect(hit.symbol)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') onSelect(hit.symbol)
+                  }}
                 >
-                  {strategy.label}
-                </button>
-              )
-            })}
-            {strategies.length > 1 ? (
-              <button
-                type="button"
-                className="chip-btn md-typescale-label-medium"
-                aria-label="切换策略组合关系"
-                onClick={() => setStrategyMode((mode) => (mode === 'and' ? 'or' : 'and'))}
-              >
-                {strategyMode.toUpperCase()}
-              </button>
-            ) : null}
-          </span>
-        )}
-        {isLiveMode && (
-          <span className="screener-sort-group">
-            {SORTS.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                className={`chip-btn md-typescale-label-medium ${sortKey === s.key ? 'chip-active' : ''}`}
-                onClick={() => {
-                  if (sortKey === s.key) {
-                    setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))
-                  } else {
-                    setSortKey(s.key)
-                    setSortDir('desc')
-                  }
-                }}
-              >
-                {s.label}
-                {sortKey === s.key ? (sortDir === 'desc' ? ' ↓' : ' ↑') : ''}
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
-      <div className="screener-scroll">
-        {error && !showingLiveUnavailable && (
-          <div className="status-message" role="status">
-            SOURCE {sourceLabel} · STATUS {status} · ERROR {error}
-          </div>
-        )}
-        {showingLiveUnavailable ? (
-          <div className="status-message" role="status">
-            SOURCE {sourceLabel} · STATUS UNAVAILABLE
-            {error ? ` · ERROR ${error}` : ' · ERROR 未收到全市场快照'}
-          </div>
-        ) : isLiveMode ? (
-          <DataTable<ScreenerRow>
-            columns={liveColumns}
-            rows={rows as ScreenerRow[]}
-            dense
-            caption="全市场扫描结果（实盘）"
-            emptyLabel="该筛选条件下暂无命中"
-            onRowActivate={(row) => onSelect(row.q.symbol)}
-          />
-        ) : (
-          <DataTable<{ q: Quote; m: ScreenerFixtureMetrics }>
-            columns={fixtureColumns}
-            rows={rows as { q: Quote; m: ScreenerFixtureMetrics }[]}
-            dense
-            caption="扫描结果（演示数据）"
-            emptyLabel="该筛选条件下暂无命中"
-            onRowActivate={(row) => onSelect(row.q.symbol)}
-          />
-        )}
-      </div>
+                  <td>
+                    <span className="cell-symbol md-typescale-label-large">{hit.symbol}</span>
+                    {hit.name !== undefined && <span className="cell-name md-typescale-body-small">{hit.name}</span>}
+                  </td>
+                  <td className="num md-typescale-body-medium">{hit.close === undefined ? '—' : fmtPrice(hit.close)}</td>
+                  <td
+                    className={`num md-typescale-body-medium ${
+                      hit.changePct === undefined ? '' : hit.changePct >= 0 ? 'value-up' : 'value-down'
+                    }`}
+                  >
+                    {hit.changePct === undefined ? '—' : fmtPct(hit.changePct * 100)}
+                  </td>
+                  <td className="num md-typescale-body-small">{hit.score === undefined ? '—' : hit.score}</td>
+                  <td className="num md-typescale-body-small">{hit.date ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {hiddenHits > 0 && (
+            <p className={styles.overflow} role="status">
+              还有 {hiddenHits} 只未显示，请收紧筛选条件。
+            </p>
+          )}
+        </div>
+      )}
     </PanelShell>
   )
 }
@@ -426,9 +318,9 @@ export const SCREENER_SPEC: PanelSpec<'screener'> = {
   meta: {
     label: '筛选器',
     icon: 'filter_alt',
-    w: 6,
-    h: 10,
-    minW: 4,
+    w: 4,
+    h: 9,
+    minW: 3,
     minH: 6,
     lane: { tier: 'SLOW', transport: 'query', mode: 'PARTIAL' },
   },

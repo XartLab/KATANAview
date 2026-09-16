@@ -1,72 +1,54 @@
 'use client'
 
 /**
- * 财务报表面板（移植自 OpenTerminalUI: FinancialsTable + FinancialTrend + QuarterlyFinancialsChart）
+ * 财务面板：TSP 财务数据的消费端（核心指标 / 利润表 / 资产负债 / 现金流 / 股本）。
+ * 数据经 lib/data-management-client.ts 的唯一客户端边界 + /api/data-management 代理，
+ * 面板层不自己 fetch 上游、不回落 fixture。
  *
- * PanelType: 'financials'
- * PANEL_META 建议: financials: { label: '财务报表', icon: 'account_balance', w: 6, h: 12, minW: 4, minH: 8 }
- * COMMAND_PANELS 建议: FIN: 'financials'
- * 分类: 分析
- * （集成者据此在 dashboard.tsx 注册表接线）
+ * 行内字段 schema 在 TSP 侧未核实（见 lib/tsp-market-flow.ts 顶部说明），上游按标量行透传，
+ * 因此本面板按「上游给什么列就渲染什么列」的方式展示，不假设科目名、不假设单位、不推导趋势图——
+ * 一个凭猜测标注单位的报表比一张诚实的原样表危害大。
  */
 
-import { useMemo, useState } from 'react'
-import { DataTable, type ColumnDef } from '../primitives'
-
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { useEffect, useMemo, useState } from 'react'
+import { createDataManagementHttpClient } from '@/lib/data-management-client'
 import { type Quote } from '@/lib/market-data'
 import {
-  generateFinancials,
-  type BalanceSheetRow,
-  type CashFlowRow,
-  type FinancialsData,
-  type IncomeStatementRow,
-  type QuarterlyFinancial,
-} from '@/lib/fundamentals-data'
-import { useTermTheme } from '@/lib/terminal-theme'
-
+  isAShareInstrumentCode,
+  TSP_FINANCIAL_TABLES,
+  type TspFinancialTable,
+  type TspScalarRow,
+} from '@/lib/tsp-market-flow'
+import type { TspResult } from '@/lib/tsp-envelope'
 import { PanelShell } from '../panel-shell'
+import {
+  TspNotApplicableState,
+  TspSourceLine,
+  TspStateNotice,
+  TspStatusBadge,
+  tspStatusLabel,
+} from './tsp-panel-state'
 import styles from './financials.module.css'
 import type { PanelSpec } from '@/lib/panel-spec'
 
-type TabKey = 'income' | 'balance' | 'cashflow' | 'quarterly'
-type StatementRow = IncomeStatementRow | BalanceSheetRow | CashFlowRow
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'income', label: '利润表' },
-  { key: 'balance', label: '资产负债' },
-  { key: 'cashflow', label: '现金流' },
-  { key: 'quarterly', label: '季度' },
-]
-
-const TOOLTIP_STYLE = {
-  background: 'var(--md-sys-color-surface-container-high)',
-  border: '1px solid var(--md-sys-color-outline-variant)',
-  color: 'var(--md-sys-color-on-surface)',
-  borderRadius: 4,
-  fontSize: 12,
-} as const
-
-/* ---------- 工具 ---------- */
-
-function fmtYi(v: number): string {
-  return v.toLocaleString('zh-CN', { maximumFractionDigits: 1 })
-}
-function rowByMetric(data: FinancialsData, tab: Exclude<TabKey, 'quarterly'>, metric: string): number[] {
-  const section = tab === 'income' ? data.income : tab === 'balance' ? data.balance : data.cashflow
-  return section.find((r: StatementRow) => r.metric === metric)?.values ?? []
+const TABLE_LABELS: Record<TspFinancialTable, string> = {
+  metrics: '核心指标',
+  income: '利润表',
+  'balance-sheet': '资产负债',
+  'cash-flow': '现金流',
+  shares: '股本',
 }
 
-/* ---------- 面板 ---------- */
+/** 渲染有界：列取各行字段的并集，超出部分显式告知而不是静默丢列。 */
+const MAX_COLUMNS = 16
+const MAX_ROWS = 60
+
+function formatCell(value: string | number | boolean | undefined): string {
+  if (value === undefined) return '—'
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  if (typeof value === 'number') return value.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
+  return value
+}
 
 export function FinancialsPanel({
   quote,
@@ -75,156 +57,130 @@ export function FinancialsPanel({
   quote: Quote
   onClose?: () => void
 }) {
-  const [tab, setTab] = useState<TabKey>('income')
-  const theme = useTermTheme()
-  const data = useMemo(() => generateFinancials(quote.symbol), [quote.symbol])
-  // 趋势柱状图数据：随选中报表切换（FinancialTrend / QuarterlyFinancialsChart 移植）
-  const chart = useMemo(() => {
-    if (tab === 'quarterly') {
-      return {
-        rows: data.quarterly.map((q: QuarterlyFinancial) => ({
-          name: q.quarter,
-          a: q.revenue,
-          b: q.netIncome,
-        })),
-        aLabel: '营收',
-        bLabel: '净利润',
+  const [table, setTable] = useState<TspFinancialTable>('metrics')
+  const [result, setResult] = useState<TspResult<TspScalarRow> | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
+  // A 股门控：只有沪、深、北交易品种适用本面板；其余显式「不适用」，不读 TSP、不回落 fixture。
+  const applicable = isAShareInstrumentCode(quote.symbol)
+  const client = useMemo(() => createDataManagementHttpClient({ fetcher: globalThis.fetch.bind(globalThis) }), [])
+  const loading = applicable && result === null
+
+  useEffect(() => {
+    if (!applicable) return
+    let cancelled = false
+    void (async () => {
+      const financials = await client.getFinancials({ symbol: quote.symbol, table })
+      if (!cancelled) setResult(financials)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [applicable, client, quote.symbol, retryKey, table])
+
+  const rows = useMemo(() => (result === null ? [] : result.records.slice(0, MAX_ROWS)), [result])
+  const { columns, hiddenColumns } = useMemo(() => {
+    const names: string[] = []
+    let hidden = 0
+    for (const row of rows) {
+      for (const key of Object.keys(row)) {
+        if (names.includes(key)) continue
+        if (names.length >= MAX_COLUMNS) hidden += 1
+        else names.push(key)
       }
     }
-    const pick: Record<Exclude<TabKey, 'quarterly'>, [string, string]> = {
-      income: ['营业收入', '净利润'],
-      balance: ['总资产', '总负债'],
-      cashflow: ['经营活动现金流', '自由现金流'],
-    }
-    const [aMetric, bMetric] = pick[tab as Exclude<TabKey, 'quarterly'>]
-    const a = rowByMetric(data, tab as Exclude<TabKey, 'quarterly'>, aMetric)
-    const b = rowByMetric(data, tab as Exclude<TabKey, 'quarterly'>, bMetric)
-    return {
-      rows: data.years.map((y: number, i: number) => ({ name: String(y), a: a[i] ?? 0, b: b[i] ?? 0 })),
-      aLabel: aMetric,
-      bLabel: bMetric,
-    }
-  }, [data, tab])
+    return { columns: names, hiddenColumns: hidden }
+  }, [rows])
 
-  const statementRows =
-    tab === 'income' ? data.income : tab === 'balance' ? data.balance : tab === 'cashflow' ? data.cashflow : null
+  const label = applicable ? tspStatusLabel(result, loading) : '不适用'
+  const badge = <TspStatusBadge status={applicable ? result?.status ?? 'error' : 'error'} label={label} />
+  const showTable = result !== null && (result.status === 'ok' || result.status === 'partial') && columns.length > 0
 
-  // 报表明细列：科目 + N 年份（动态列数）。cell 内的 value-up/value-down class
-  // 仅在现金流 tab 出现（D-004：涨跌色由主题变量决定，class 转发到 --term-up/--term-down）。
-  // 年报表 / 资产负债 / 利润表不染色——它们本身就没有"涨跌"语义。
-  const statementColumns = useMemo<ColumnDef<StatementRow>[]>(() => {
-    const metricCol: ColumnDef<StatementRow> = {
-      id: 'metric',
-      header: '科目',
-      cell: (info) => <span className="md-typescale-body-small">{info.row.original.metric}</span>,
-    }
-    const yearCols: ColumnDef<StatementRow>[] = data.years.map((y: number, idx: number) => ({
-      id: `y${idx}`,
-      header: `FY${String(y).slice(-2)}`,
-      meta: { numeric: true },
-      cell: (info) => {
-        const v = info.row.original.values[idx] ?? 0
-        // 只有现金流 tab 的"经营活动现金流/自由现金流"等指标有正负语义，其他报表不染色。
-        const tone = tab === 'cashflow' && v >= 0 ? 'value-up' : tab === 'cashflow' && v < 0 ? 'value-down' : ''
-        return <span className={`num md-typescale-body-small ${tone}`}>{fmtYi(v)}</span>
-      },
-    }))
-    return [metricCol, ...yearCols]
-  }, [data.years, tab])
-
-  // 季度报列：固定 5 列。所有数值为右对齐；yoy 同比有涨跌语义，染色。
-  const quarterlyColumns = useMemo<ColumnDef<QuarterlyFinancial>[]>(
-    () => [
-      {
-        id: 'quarter',
-        header: '季度',
-        cell: (info) => <span className="cell-symbol md-typescale-label-medium">{info.row.original.quarter}</span>,
-      },
-      { id: 'revenue', header: '营收(亿)', meta: { numeric: true },
-        cell: (info) => <span className="num md-typescale-body-small">{fmtYi(info.row.original.revenue)}</span> },
-      { id: 'netIncome', header: '净利润(亿)', meta: { numeric: true },
-        cell: (info) => <span className="num md-typescale-body-small">{fmtYi(info.row.original.netIncome)}</span> },
-      { id: 'eps', header: 'EPS(元)', meta: { numeric: true },
-        cell: (info) => <span className="num md-typescale-body-small">{info.row.original.eps.toFixed(3)}</span> },
-      { id: 'yoy', header: '营收同比', meta: { numeric: true },
-        cell: (info) => {
-          const yoy = info.row.original.yoy
-          return (
-            <span className={`num md-typescale-body-small ${yoy >= 0 ? 'value-up' : 'value-down'}`}>
-              {yoy >= 0 ? '+' : ''}
-              {yoy.toFixed(1)}%
-            </span>
-          )
-        },
-      },
-    ],
-    [],
-  )
+  if (!applicable) {
+    return (
+      <PanelShell
+        icon="account_balance"
+        title={`财务报表 · ${quote.symbol}`}
+        hint={quote.name}
+        onClose={onClose}
+        bodyClassName="chart-body"
+        headerExtra={badge}
+      >
+        <TspNotApplicableState symbol={quote.symbol} scope="A 股财务数据" />
+      </PanelShell>
+    )
+  }
 
   return (
     <PanelShell
       icon="account_balance"
       title={`财务报表 · ${quote.symbol}`}
       hint={quote.name}
-      status="SYNTHETIC FIXTURE"
       onClose={onClose}
       bodyClassName="chart-body"
+      headerExtra={badge}
     >
-      {/* 报表切换 */}
-      <div className={`${styles.tabRow} no-drag`}>
-        {TABS.map((t) => (
+      <div className={`${styles.tabRow} no-drag`} role="group" aria-label="财务数据表">
+        {TSP_FINANCIAL_TABLES.map((key) => (
           <button
-            key={t.key}
+            key={key}
             type="button"
-            className={`chip-btn md-typescale-label-medium ${tab === t.key ? 'chip-active' : ''}`}
-            onClick={() => setTab(t.key)}
+            aria-pressed={table === key}
+            className={`chip-btn md-typescale-label-medium ${table === key ? 'chip-active' : ''}`}
+            onClick={() => {
+              if (key === table) return
+              setTable(key)
+              setResult(null)
+            }}
           >
-            {t.label}
+            {TABLE_LABELS[key]}
           </button>
         ))}
-        <span className={`${styles.unitNote} md-typescale-label-small`}>单位：亿元</span>
       </div>
 
-      {/* 趋势柱状图 */}
-      <div className={styles.chartBox}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chart.rows} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme.grid} />
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 10 }} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: theme.text, fontSize: 10 }} />
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelStyle={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-              cursor={{ fill: 'transparent' }}
-              formatter={(value: unknown) => `${fmtYi(Number(value ?? 0))} 亿`}
-            />
-            <Legend wrapperStyle={{ fontSize: 11, color: theme.text }} />
-            <Bar dataKey="a" name={chart.aLabel} fill={theme.seriesAccent} radius={[2, 2, 0, 0]} maxBarSize={28} />
-            <Bar dataKey="b" name={chart.bLabel} fill={theme.up} radius={[2, 2, 0, 0]} maxBarSize={28} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      {result !== null && <TspSourceLine view={result} />}
 
-      {/* 报表明细 */}
-      <div className="positions-scroll">
-        {statementRows ? (
-          <DataTable<StatementRow>
-            columns={statementColumns}
-            rows={statementRows}
-            dense
-            caption={`${quote.symbol} 财务年度数据`}
-            emptyLabel="暂无报表数据"
-          />
-        ) : (
-          <DataTable<QuarterlyFinancial>
-            columns={quarterlyColumns}
-            rows={data.quarterly}
-            dense
-            caption={`${quote.symbol} 季度财务数据`}
-            emptyLabel="暂无季度数据"
-          />
-        )}
-      </div>
+      <TspStateNotice
+        view={result}
+        loading={loading}
+        label={`${TABLE_LABELS[table]}数据`}
+        emptyHint={`TSP 未提供 ${quote.symbol} 的${TABLE_LABELS[table]}数据`}
+        onRetry={() => {
+          setResult(null)
+          setRetryKey((key) => key + 1)
+        }}
+      />
+
+      {showTable && (
+        <div className="positions-scroll">
+          <table className="data-table">
+            <thead>
+              <tr className="md-typescale-label-small">
+                {columns.map((column) => (
+                  <th key={column} scope="col" className="num">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={index}>
+                  {columns.map((column) => (
+                    <td key={column} className="num md-typescale-body-small">
+                      {formatCell(row[column])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {hiddenColumns > 0 && (
+            <p className={styles.note} role="status">
+              上游还返回了 {hiddenColumns} 个字段未显示。
+            </p>
+          )}
+        </div>
+      )}
     </PanelShell>
   )
 }
@@ -240,7 +196,7 @@ export const FINANCIALS_SPEC: PanelSpec<'financials'> = {
     h: 12,
     minW: 4,
     minH: 8,
-    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+    lane: { tier: 'SLOW', transport: 'query', mode: 'PARTIAL' },
   },
   commands: ['FIN'],
   quoteBound: true,

@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 // Registry imports the orderflow panel, whose optional renderer package is unrelated
 // to these pure discovery tests. Keep the test deterministic when that package is
 // being edited by another workstream.
-vi.mock('@katana/ofc', () => ({ OrderflowChartEngine: class {} }))
+// 只替身引擎类（避免 canvas/WebGPU 初始化），其余导出（CLUSTER_KIND_ORDER / HEAT_SCHEMES / OFC_DEFAULT_OPTIONS …）
+// 保留真实值——lib/orderflow-chart-settings.ts 在模块加载期就读它们。
+vi.mock('@katana/ofc', async (importOriginal) => ({ ...(await importOriginal<typeof import('@katana/ofc')>()), OrderflowChartEngine: class {} }))
 import { PANEL_SPECS } from './panel-registry'
 import {
   PANEL_CATEGORIES,

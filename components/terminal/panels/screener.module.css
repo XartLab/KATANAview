@@ -1,0 +1,55 @@
+.controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+
+.controls select {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 5px 4px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 11px;
+}
+
+.controls textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+  padding: 5px 6px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.controls button {
+  flex: 0 0 auto;
+}
+
+.controls button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.idle {
+  padding: 12px 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  text-align: center;
+}
+
+.overflow {
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}

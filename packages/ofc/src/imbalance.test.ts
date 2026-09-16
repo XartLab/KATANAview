@@ -86,17 +86,18 @@ describe('computeBarImbalances（diagonal，宿主 orderflow-data 降序约定�
 })
 
 describe('computeBarImbalances（horizontal + 过滤）', () => {
-  it('horizontal：同档 bid ≥ ask × ratio → buy', () => {
+  // CERE-344：horizontal 的 buy/sell 与 diagonal 同向——buy = askVolume（主动买）占优，sell = bidVolume（主动卖）占优
+  it('horizontal：同档 bid ≥ ask × ratio → sell（主动卖占优）', () => {
     const ls = levels([[100, 100, 1]])
     expect(computeBarImbalances(ls, { method: 'horizontal', ratio: 3 })).toEqual([
-      { price: 100, side: 'buy', ratio: 100, isStacked: false },
+      { price: 100, side: 'sell', ratio: 100, isStacked: false },
     ])
   })
 
-  it('horizontal：同档 ask ≥ bid × ratio → sell', () => {
+  it('horizontal：同档 ask ≥ bid × ratio → buy（主动买占优）', () => {
     const ls = levels([[100, 1, 100]])
     expect(computeBarImbalances(ls, { method: 'horizontal', ratio: 3 })).toEqual([
-      { price: 100, side: 'sell', ratio: 100, isStacked: false },
+      { price: 100, side: 'buy', ratio: 100, isStacked: false },
     ])
   })
 

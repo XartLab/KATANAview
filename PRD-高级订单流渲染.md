@@ -95,7 +95,34 @@ v2 逐项以 TapeDelta 文档为准；Flowsurface 只保留语义性附加功能
   Basic / Advanced 两种 Cell Shape；LOD 三档（64 / 24px，行高 < 字高 + 2 降级）；六色板 + Intensity + Font Size + Volume Unit（USD 名义 / Coin）+ Volume Mono / Delta-tinted；
   bar 底 `V:` / `D:`；快捷键 1/2/3；宿主设置抽屉新增 7 项 + 工具栏 Basic/Adv 切换；默认 bar 宽 84px；旧的整格底色 / 格线 / 失衡箭头 / HVN、UA 区域 / 信号浮层全部删除；
   子面板、信号、Naked POC、VRPOC 默认关。验收：`engine.footprint.test.ts` 17 条（几何 / alpha / LOD / 色板 / footer / 单位）；gstack browse 截图与 `advanced-01.png` 并排。
-- S2 失衡三层 + POC marker + tooltip：待开始。
+- **拆票（2026-09-05）**：范围表按"TapeDelta 功能 + ATAS 对应功能"拆成 CERE-327…347 共 21 张 Multica 票（k-atana 项目），依赖分 5 个 stage；每张票 = 引擎 + 宿主设置 + 单测 + golden 快照 + 真机截图的垂直切片。
+- **已合 main（2026-09-05，commit `aa7a89e`）**：
+  - CERE-327 预重构：`render/footprint-layout.ts` / `panes.ts` / `layers.ts`，`draw()` 只编排；golden 调用流水快照 = 零视觉变化证据
+  - CERE-328 数据面：每档 `trades` / `dwellMs`，Binance `exchangeInfo` tickSize 经 `/api/exchange-info`，设置项 Tick（0 = 自动）
+  - CERE-329 七种簇：Bid×Ask / Delta / Delta Centered / Volume / Table / Trades / Time，快捷键 1–7
+  - CERE-334 热图：8 套调色板 LUT（GPU / 2D 同表）+ 自适应 95 分位 + 格子标量 + 顶栏 Heat 滑杆 + DOM Levels 大单标数
+  - CERE-339 CVD：Line / Candles / Bars + delta 直方图 + 4 种背离 + 累计重置 / Delta%
+  - CERE-346 Large Trades：Flat / 3D 气泡、对数半径、USD 标签、Min·Max 窗口、Whale、marker 形状
+  - CERE-347 Volume 叠加（底部 20%，Classic / Pressure / Delta，MA，CLX）+ VRVP 重写（4 类型、VA、POC 金带、HVN / LVN）；v1 Volume 子面板删除
+  - CERE-343 DOM widget 拆解：`FEATURE-SPECS/dom-widget.md` + 6 张子票草案（待开票）
+- **第二波已合 main（2026-09-05，`12ad56b`）**：
+  - CERE-333 Delta strip 72px 薄面板（bars / ATAS delta candles、累计线 + 累计重置）
+  - CERE-330 General 组：ATAS Color mode ×5 / Custom 双色 / Max volume filter / 最小文本宽 / 数字格式 auto·raw·k；Cluster Scaling 进 alpha 分母
+  - CERE-331 POC Marker Off / Glow / Ticks / Both（默认 Both）+ bar 级 VAH/VAL + Session POC·VA 跨图线 + developing POC；Naked POC 归 POC 组
+  - CERE-344 堆叠失衡之一：检测参数（默认 250% / Max Age All）+ Cell Highlights tint（+0.15 / +0.35）+ Stack Bracket `]` `[`；Horizontal 检测买卖标签修正（待 principal 确认）
+  - CERE-345 底部统计行（ATAS Cluster Statistic）：12 行可勾选、渐变着色、点标题折叠、可拖高；宿主默认开
+- **第三波已合 main（2026-09-05 晚，`1177c49`）**：
+  - CERE-336 两级 tooltip（协调者直接做，`a04dced`）：TapeDelta bar 版式 + ATAS Trades / Time / VAH·VAL / Naked + Alt 切 cell 六行版
+  - CERE-335 Retest Ray / Keep Filled Rays / Origin Box / Max Filled Rays（默认关，按 PRD §6 / §11）
+  - CERE-332 Side profile：右缘独立缩放 profile 锚定 latest / active bar，五种 type，绘图区缩 6–20%
+  - CERE-338 热图 Depth Profile / Wall Signals（wall / pulled / iceberg）/ Magnifier
+  - 第一次派发 12:4x 被 API 限额打断，20:25 重派后全部完成
+  - CERE-337 六信号按 TapeDelta v2 定义重写 + 标签画法 + ATAS Cluster Search 五槽规则
+- **第四波已合 main（2026-09-05 深夜）**：
+  - CERE-340 Footprint Settings 四 tab 对话框（General / Detection / Display / Signals；Reset / Save；§11 设置表由测试与 schema 同步，123 键）
+  - CERE-342 Tick · Heatmap chart type（`chartType` candle / footprint / tickHeatmap；逐 snapshot 深度列、Smart DOM 行高 / tick 聚合；只走 2D 光栅）
+  - CERE-341 Chart Settings 七 tab（Candles 16 预设 / Background 14 预设 / Text / Crosshair / Time Axis / Price Axis / Positions；localStorage `chart_appearance_settings`；ATAS 蜡烛按 delta 着色；引擎补网格 / 十字光标 / 现价线 / 字号 / 水印 / Session levels / 渐变背景 / 时区）
+- **状态：PRD v2 复刻范围表 21 张票全部合 main（2026-09-05）**；剩 DOM widget 6 张子票草案待开票、CERE-344 Horizontal 语义 / CERE-337 六信号 v2 语义待 principal 确认、各票真机截图对照 TapeDelta 官方截图的验收由 principal 在测试前端完成。
 
 ### v1 → v2 删除/降级项
 

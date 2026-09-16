@@ -62,6 +62,7 @@ import { defaultGroupQuotes, type GroupQuoteMap, type NonNullLinkGroup } from '.
 import {
   isLegacyV1Shape,
   migrateWorkspacesV1ToV2,
+  migrateFootprintPanels,
   normalizeStoredWorkspace,
   type LegacyWorkspaceV1,
 } from './workspace-migration'
@@ -88,6 +89,8 @@ const LEGACY_LS_LAYOUT = 'terminal-layout-v2'
 // 热键键位配置持久化（issue #20 验收标准"键位配置持久化"）：只存 { id: key } 的差异表，
 // 不落盘整份 HotkeyRegistry（label/category/scope 等结构性字段随代码升级演进，不应该被旧存档锁死）。
 const LS_HOTKEY_OVERRIDES = 'terminal-hotkey-overrides-v1'
+// 旧足迹图面板 → 订单流图的一次性迁移标记。只跑一次：跑过之后用户自己再加回足迹图面板不会被改掉。
+const LS_FOOTPRINT_MIGRATED = 'terminal-footprint-to-orderflowchart-migrated-v1'
 
 type StoredWorkspace = Omit<Workspace, 'theme' | 'filters'> & {
   theme?: unknown
@@ -220,6 +223,18 @@ export function Terminal() {
     let active = true
     queueMicrotask(() => {
       if (!active) return
+      // 一次性：把存档里的旧足迹图面板换成订单流图。DEFAULT_PANELS 只在无存档时生效，
+      // 所以不在这里做，已经用过终端的浏览器永远留在旧渲染器上。
+      const needFootprintMigration = localStorage.getItem(LS_FOOTPRINT_MIGRATED) === null
+      let footprintConverted = 0
+      const withFootprintMigration = <W extends { panels: PanelInstance[] }>(list: W[]): W[] => {
+        if (!needFootprintMigration) return list
+        return list.map((workspace) => {
+          const result = migrateFootprintPanels(workspace)
+          footprintConverted += result.converted
+          return result.workspace
+        })
+      }
       try {
         const savedV2 = localStorage.getItem(LS_WORKSPACES)
         if (savedV2) {
@@ -228,8 +243,10 @@ export function Terminal() {
             activeId: string
           }
           if (Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
-            const normalized = parsed.workspaces.map((workspace) =>
-              normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+            const normalized = withFootprintMigration(
+              parsed.workspaces.map((workspace) =>
+                normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+              ),
             )
             setWorkspaces(normalized)
             setActiveId(
@@ -247,8 +264,10 @@ export function Terminal() {
             parsed.workspaces.length &&
             isLegacyV1Shape(parsed.workspaces)
           ) {
-            const migrated = migrateWorkspacesV1ToV2(parsed.workspaces).map((workspace) =>
-              normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+            const migrated = withFootprintMigration(
+              migrateWorkspacesV1ToV2(parsed.workspaces).map((workspace) =>
+                normalizeStoredWorkspace(workspace, INITIAL_QUOTES[0].symbol),
+              ),
             )
             setWorkspaces(migrated)
             setActiveId(
@@ -270,7 +289,9 @@ export function Terminal() {
             const [migratedV2] = migrateWorkspacesV1ToV2([
               { id: 'ws-1', name: '工作区 1', panels: legacyPanels, layout: legacyLayout },
             ])
-            const migrated = normalizeStoredWorkspace(migratedV2, INITIAL_QUOTES[0].symbol)
+            const [migrated] = withFootprintMigration([
+              normalizeStoredWorkspace(migratedV2, INITIAL_QUOTES[0].symbol),
+            ])
             setWorkspaces([migrated])
             setActiveId(migrated.id)
             localStorage.removeItem(LEGACY_LS_PANELS)
@@ -281,6 +302,16 @@ export function Terminal() {
         /* ignore */
 
       } finally {
+        // 标记无条件落盘：即使这次没有存档、或存档里本来就没有足迹图，也算迁移已完成，
+        // 否则用户之后手动加的足迹图面板会在下次启动被换掉。
+        try {
+          localStorage.setItem(LS_FOOTPRINT_MIGRATED, '1')
+        } catch {
+          /* ignore storage quota/private-mode errors */
+        }
+        if (footprintConverted > 0) {
+          setStatus(`已把 ${footprintConverted} 个旧足迹图面板迁移为订单流图（布局与标签页位置保持不变）`)
+        }
         setHydrated(true)
       }
     })

@@ -9,13 +9,17 @@ import { draw, effect, sampler, storage, target, timer, type Draw, type Effect, 
 import { GpuRasterCompositor } from './gpu-raster-compositor'
 import { GPU_COMPOSITE_SHADER, GPU_GLOW_SHADER } from './gpu-vfx'
 import { FpsEstimator, NOOP_TELEMETRY, readMemoryHint, type TelemetrySink } from './telemetry'
+import { HEAT_LUT_SIZE, HEAT_LUT_STRIDE, HEAT_LUT_WGSL, flatHeatLutRgb, type HeatLutPair } from './render/heat-lut'
 
 const HEATMAP_COLUMNS = 256
 const HEATMAP_ROWS = 60
 const CELLS_PER_COLUMN = HEATMAP_ROWS
 const MAX_CELLS = HEATMAP_COLUMNS * HEATMAP_ROWS
+/** GPU 端 LUT 存储：[0, 256) bid 表、[256, 512) ask 表，每档 vec4f（与 render/heat-lut.ts 的 Float32Array 同布局） */
+const LUT_ENTRIES = HEAT_LUT_SIZE * 2
 
-const HEATMAP_SHADER = /* wgsl */ `
+/** 导出供单测核对：着色器原样嵌入 HEAT_LUT_WGSL，取色 = lut[heat_lut_index(intensity) (+256 for ask)] */
+export const HEATMAP_SHADER = /* wgsl */ `
 struct Params {
   maxBid: f32,
   maxAsk: f32,
@@ -29,14 +33,9 @@ struct Params {
   alphaMax: f32,
   intensityMode: f32,
   intensityBase: f32,
+  intensityFloor: f32,
   time: f32,
   vfxIntensity: f32,
-  bidR: f32,
-  bidG: f32,
-  bidB: f32,
-  askR: f32,
-  askG: f32,
-  askB: f32,
 }
 
 struct VertexOut {
@@ -47,7 +46,8 @@ struct VertexOut {
 }
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> levels: array<vec4f>;
-
+@group(0) @binding(2) var<storage, read> lut: array<vec4f>;
+${HEAT_LUT_WGSL}
 @vertex fn vs_main(
   @builtin(vertex_index) vertexIndex: u32,
   @builtin(instance_index) instanceIndex: u32,
@@ -81,18 +81,19 @@ struct VertexOut {
 @fragment fn fs_main(input: VertexOut) -> @location(0) vec4f {
   let bidScale = select(params.intensityBase, params.maxBid, params.intensityMode > 0.5);
   let askScale = select(params.intensityBase, params.maxAsk, params.intensityMode > 0.5);
-  let bid = clamp(input.bid / max(bidScale, 0.0001), 0.0, 1.0);
-  let ask = clamp(input.ask / max(askScale, 0.0001), 0.0, 1.0);
+  let lo = params.intensityFloor;
+  // 与 render/heat-lut.ts heatIntensity 同式：(v − floor) / (scale − floor) 钳位后开方（gamma 0.5）
+  let bid = clamp((input.bid - lo) / max(bidScale - lo, 0.0001), 0.0, 1.0);
+  let ask = clamp((input.ask - lo) / max(askScale - lo, 0.0001), 0.0, 1.0);
   let bidIntensity = sqrt(bid);
   let askIntensity = sqrt(ask);
   let intensity = max(bidIntensity, askIntensity);
   let alpha = select(0.0, params.alphaMin + intensity * (params.alphaMax - params.alphaMin), intensity > 0.0);
   let fade = pow(clamp(params.columnDecay, 0.0, 1.0), input.columnDistance);
-  let side = select(
-    vec3f(params.bidR, params.bidG, params.bidB),
-    vec3f(params.askR, params.askG, params.askB),
-    askIntensity > bidIntensity,
-  );
+  // 取色：主导侧（ask 严格大于 bid 才算 ask，平局归 bid，与 2D 光栅一致）的 LUT 表按强度取档
+  let isAsk = askIntensity > bidIntensity;
+  let entry = heat_lut_index(intensity) + select(0u, ${HEAT_LUT_SIZE}u, isAsk);
+  let side = lut[entry].rgb;
   let pulse = 1.0 + sin(params.time * 2.4 - input.columnDistance * 0.14) * intensity * params.vfxIntensity * 0.08;
   return vec4f(side * pulse, clamp(alpha * fade, 0.0, 1.0));
 }
@@ -115,12 +116,25 @@ export type VgpuHeatmapRenderOptions = {
   alphaMax: number
   intensityMode: 'adaptive' | 'max'
   intensityBase: number
-  palette: VgpuHeatmapPalette
+  /** 强度区间下限（heatmapRange.min）；缺省 0。value ≤ floor 不画。 */
+  intensityFloor?: number
+  /** 双色调色板（bid/ask 各一色）——未传 lut 时由此铺成两张常量 LUT；宿主 LHM 面板沿用此接口 */
+  palette?: VgpuHeatmapPalette
+  /** 与 Canvas2D 光栅共用的 LUT 对（render/heat-lut.ts heatLutPairFor）；传入时优先于 palette。按对象身份判断是否重传。 */
+  lut?: HeatLutPair
+  /** 时间脉冲 VFX 强度（0 = 关；引擎热力层为与 2D 回退取色一致传 0），缺省 1 */
+  vfxIntensity?: number
   /** Incremented only when cell data changes; avoids re-uploading on animation frames. */
   dataVersion: number
   /** Physical storage columns whose rows changed since the previous version. */
   dirtyColumns?: readonly number[]
   fullUpload?: boolean
+}
+
+const DEFAULT_PALETTE: VgpuHeatmapPalette = {
+  bid: [0.3, 0.8, 0.5],
+  ask: [0.9, 0.2, 0.3],
+  bg: [0.025, 0.03, 0.04],
 }
 
 const DEFAULT_RENDER_OPTIONS: VgpuHeatmapRenderOptions = {
@@ -132,12 +146,17 @@ const DEFAULT_RENDER_OPTIONS: VgpuHeatmapRenderOptions = {
   alphaMax: 1,
   intensityMode: 'adaptive',
   intensityBase: 1,
-  palette: {
-    bid: [0.3, 0.8, 0.5],
-    ask: [0.9, 0.2, 0.3],
-    bg: [0.025, 0.03, 0.04],
-  },
+  palette: DEFAULT_PALETTE,
   dataVersion: 0,
+}
+
+/** 双色调色板 → 两张常量 LUT（palette 路径的兼容垫片；key 用于跨帧复用） */
+function paletteLutPair(palette: VgpuHeatmapPalette): HeatLutPair {
+  return {
+    bid: flatHeatLutRgb(palette.bid),
+    ask: flatHeatLutRgb(palette.ask),
+    key: `palette|${palette.bid.join(',')}|${palette.ask.join(',')}`,
+  }
 }
 
 /** GPU-backed Level 3 renderer with a shared compositor and transparent VFX passes. */
@@ -151,6 +170,11 @@ export class VgpuHeatmapRenderer {
   private glowEffect: Effect | null = null
   private compositeEffect: Effect | null = null
   private levels: StorageBuffer | null = null
+  private lut: StorageBuffer | null = null
+  private lutPacked = new Float32Array(LUT_ENTRIES * HEAT_LUT_STRIDE)
+  /** 上次上传的 LUT 对（按身份比较；palette 路径按 key 复用同一对象） */
+  private uploadedLut: HeatLutPair | null = null
+  private paletteLut: HeatLutPair | null = null
   private gpuTimer: Timer | null = null
   private gpuTimerSpan: TimerSpan | null = null
   private unsubscribeGpuTimer: (() => void) | null = null
@@ -184,11 +208,13 @@ export class VgpuHeatmapRenderer {
       this.baseTarget = target(this.gpu, { size: [1, 1], format: 'rgba8unorm', clearColor: [0, 0, 0, 0], label: 'KATANAview heatmap base' })
       this.glowTarget = target(this.gpu, { size: [1, 1], format: 'rgba8unorm', clearColor: [0, 0, 0, 0], label: 'KATANAview heatmap glow' })
       this.levels = storage(this.gpu, this.packed.byteLength, 'read')
+      this.lut = storage(this.gpu, this.lutPacked.byteLength, 'read')
       this.initializePackedSlots()
+      this.uploadLut(this.resolveLut(DEFAULT_RENDER_OPTIONS))
       this.pipeline = draw(this.gpu, {
         shader: HEATMAP_SHADER,
         vertices: 6,
-        set: { params: this.defaultParams(), levels: this.levels },
+        set: { params: this.defaultParams(), levels: this.levels, lut: this.lut },
         label: 'KATANAview liquidity heatmap',
       })
       const linearSampler = sampler(this.gpu, { minFilter: 'linear', magFilter: 'linear' })
@@ -242,9 +268,11 @@ export class VgpuHeatmapRenderer {
     maxAsk: number,
     options: VgpuHeatmapRenderOptions = DEFAULT_RENDER_OPTIONS,
   ): void {
-    if (!this.target || !this.pipeline || !this.levels || !this.baseTarget || !this.glowTarget || !this.glowEffect || !this.compositeEffect) return
+    if (!this.target || !this.pipeline || !this.levels || !this.lut || !this.baseTarget || !this.glowTarget || !this.glowEffect || !this.compositeEffect) return
     const start = performance.now()
     this.fpsEstimator.sample()
+    const lutPair = this.resolveLut(options)
+    if (lutPair !== this.uploadedLut) this.uploadLut(lutPair)
     if (options.dataVersion !== this.uploadedVersion) {
       if (options.fullUpload || !options.dirtyColumns) {
         this.initializePackedSlots()
@@ -299,14 +327,9 @@ export class VgpuHeatmapRenderer {
       alphaMax: options.alphaMax,
       intensityMode: options.intensityMode === 'max' ? 1 : 0,
       intensityBase: options.intensityBase,
+      intensityFloor: Math.max(0, options.intensityFloor ?? 0),
       time: performance.now() / 1000,
-      vfxIntensity: 1,
-      bidR: options.palette.bid[0],
-      bidG: options.palette.bid[1],
-      bidB: options.palette.bid[2],
-      askR: options.palette.ask[0],
-      askG: options.palette.ask[1],
-      askB: options.palette.ask[2],
+      vfxIntensity: Math.max(0, options.vfxIntensity ?? 1),
     } })
     this.compositor.submitFrame((currentFrame) => {
       currentFrame.pass({ target: this.baseTarget!, clear: [0, 0, 0, 0], timer: this.gpuTimerSpan ?? undefined }, (pass) => {
@@ -328,6 +351,8 @@ export class VgpuHeatmapRenderer {
     this.gpuTimerSpan = null
     this.pipeline = null
     this.levels = null
+    this.lut = null
+    this.uploadedLut = null
     this.baseTarget = null
     this.glowTarget = null
     this.glowEffect = null
@@ -343,6 +368,24 @@ export class VgpuHeatmapRenderer {
 
   get canvas(): HTMLCanvasElement | null {
     return this.attachedCanvas
+  }
+
+  /** options.lut 优先；否则由 palette 铺常量 LUT（按 key 复用，避免每帧重建/重传） */
+  private resolveLut(options: VgpuHeatmapRenderOptions): HeatLutPair {
+    if (options.lut) return options.lut
+    const palette = options.palette ?? DEFAULT_PALETTE
+    const key = `palette|${palette.bid.join(',')}|${palette.ask.join(',')}`
+    if (!this.paletteLut || this.paletteLut.key !== key) this.paletteLut = paletteLutPair(palette)
+    return this.paletteLut
+  }
+
+  private uploadLut(pair: HeatLutPair): void {
+    if (!this.lut) return
+    const half = HEAT_LUT_SIZE * HEAT_LUT_STRIDE
+    this.lutPacked.set(pair.bid.subarray(0, half), 0)
+    this.lutPacked.set(pair.ask.subarray(0, half), half)
+    this.lut.write(this.lutPacked)
+    this.uploadedLut = pair
   }
 
   private initializePackedSlots(): void {
@@ -381,14 +424,9 @@ export class VgpuHeatmapRenderer {
       alphaMax: 1,
       intensityMode: 0,
       intensityBase: 1,
+      intensityFloor: 0,
       time: 0,
       vfxIntensity: 1,
-      bidR: 0.3,
-      bidG: 0.8,
-      bidB: 0.5,
-      askR: 0.9,
-      askG: 0.2,
-      askB: 0.3,
     }
   }
 }

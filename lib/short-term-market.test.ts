@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from './market-data'
-import { buildBreadthBuckets, buildIndexStrip, buildMarketOverview, buildMarketScan } from './short-term-market'
+import { buildBreadthBuckets, buildIndexStrip, buildMarketOverview } from './short-term-market'
 
 const quotes: Quote[] = [
   { symbol: '600000.SS', name: '涨停', market: 'SSE', price: 110, prevClose: 100, open: 100, high: 110, low: 100, volume: 10, universe: 'cn' },
@@ -19,11 +19,6 @@ describe('short-term market contracts', () => {
     expect(buckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(quotes.length)
     expect(buckets.find((bucket) => bucket.label === '涨停')?.count).toBe(1)
     expect(buckets.find((bucket) => bucket.label === '平盘')?.count).toBe(1)
-  })
-
-  it('sorts scan rows by direction without fabricating rows', () => {
-    expect(buildMarketScan(quotes, 'up').map((row) => row.name)).toEqual(['涨停', '上涨'])
-    expect(buildMarketScan(quotes, 'down').map((row) => row.name)).toEqual(['下跌'])
   })
 
   it('keeps index order and preserves unavailable series as empty', () => {

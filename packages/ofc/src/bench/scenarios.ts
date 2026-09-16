@@ -113,7 +113,7 @@ export const SCENARIOS: readonly Scenario[] = [
     size: DENSE_SIZE,
     bars: 200,
     levels: 15,
-    opts: { barWidthDefault: 80, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: false, showCvdPane: false, showVolumePane: false },
+    opts: { barWidthDefault: 80, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: false, showCvdPane: false },
     feed: FULL_FEED,
   },
   {
@@ -122,7 +122,7 @@ export const SCENARIOS: readonly Scenario[] = [
     size: DENSE_SIZE,
     bars: 200,
     levels: 40,
-    opts: { barWidthDefault: 40, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true, showVolumePane: true },
+    opts: { barWidthDefault: 40, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true },
     feed: FULL_FEED,
   },
   {
@@ -131,7 +131,7 @@ export const SCENARIOS: readonly Scenario[] = [
     size: DENSE_SIZE,
     bars: 400,
     levels: 40,
-    opts: { barWidthDefault: 12, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true, showVolumePane: true },
+    opts: { barWidthDefault: 12, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true },
     feed: FULL_FEED,
   },
   {
@@ -140,7 +140,7 @@ export const SCENARIOS: readonly Scenario[] = [
     size: DENSE_SIZE,
     bars: 200,
     levels: 40,
-    opts: { barWidthDefault: 40, showHeatmap: false, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true, showVolumePane: true },
+    opts: { barWidthDefault: 40, showHeatmap: false, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true },
     feed: { walls: 12, prints: 40 },
   },
   {
@@ -149,7 +149,7 @@ export const SCENARIOS: readonly Scenario[] = [
     size: DENSE_SIZE,
     bars: 200,
     levels: 40,
-    opts: { barWidthDefault: 40, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: false, showCvdPane: false, showVolumePane: false },
+    opts: { barWidthDefault: 40, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: false, showCvdPane: false },
     feed: FULL_FEED,
   },
   {
@@ -158,7 +158,7 @@ export const SCENARIOS: readonly Scenario[] = [
     size: [900, 500],
     bars: 120,
     levels: 20,
-    opts: { barWidthDefault: 48, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true, showVolumePane: true },
+    opts: { barWidthDefault: 48, showHeatmap: true, showVolumeProfile: true, showImbalance: true, showDeltaPane: true, showCvdPane: true },
     feed: { heat: true, walls: 6, prints: 20 },
   },
 ]

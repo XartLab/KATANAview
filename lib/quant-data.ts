@@ -1,74 +1,10 @@
-// 量化/衍生品/宏观扩展面板的模拟数据（板块轮动、期权分析、组合分析、相关性、压力测试、情报时间线、外汇监控）
+// 量化/衍生品/宏观扩展面板的模拟数据（期权分析、组合分析、相关性、压力测试、情报时间线、外汇监控）
 // 全部确定性生成：mulberry32(hashSeed(...))，禁止 Math.random / Date.now 参与渲染值
 import { hashSeed, mulberry32 } from './market-data'
 import { INITIAL_POSITIONS } from './terminal-data'
 
 /* =========================================================================
- * 1) 板块轮动 RRG (Relative Rotation Graph)
- * ========================================================================= */
-
-export type RrgQuadrant = 'leading' | 'weakening' | 'lagging' | 'improving'
-
-export type RrgPoint = { x: number; y: number }
-
-export type RrgSector = {
-  symbol: string
-  name: string
-  trail: RrgPoint[] // 5 个历史点，最后一个为当前
-  quadrant: RrgQuadrant
-}
-
-const SECTOR_DEFS: [string, string][] = [
-  ['XLK', '科技'],
-  ['XLF', '金融'],
-  ['XLE', '能源'],
-  ['XLV', '医疗'],
-  ['XLY', '可选消费'],
-  ['XLP', '必需消费'],
-  ['XLI', '工业'],
-  ['XLU', '公用事业'],
-  ['XLB', '原材料'],
-  ['XLRE', '房地产'],
-]
-
-function classifyQuadrant(x: number, y: number): RrgQuadrant {
-  if (x >= 100 && y >= 100) return 'leading'
-  if (x >= 100 && y < 100) return 'weakening'
-  if (x < 100 && y < 100) return 'lagging'
-  return 'improving'
-}
-
-export const RRG_QUADRANT_LABEL: Record<RrgQuadrant, string> = {
-  leading: '领涨',
-  weakening: '走弱',
-  lagging: '落后',
-  improving: '改善',
-}
-
-export function generateSectorRotation(): RrgSector[] {
-  return SECTOR_DEFS.map(([symbol, name]) => {
-    const rand = mulberry32(hashSeed(symbol + 'rrg'))
-    // 随机游走生成 5 点轨迹，中心 100/100，半径 ~2-12
-    const points: RrgPoint[] = []
-    let x = 100 + (rand() - 0.5) * 16
-    let y = 100 + (rand() - 0.5) * 16
-    for (let i = 0; i < 5; i++) {
-      x += (rand() - 0.5) * 6
-      y += (rand() - 0.5) * 6
-      points.push({ x: +x.toFixed(2), y: +y.toFixed(2) })
-    }
-    const last = points[points.length - 1]
-    return {
-      symbol,
-      name,
-      trail: points,
-      quadrant: classifyQuadrant(last.x, last.y),
-    }
-  })
-}
-
-/* =========================================================================
- * 2) 期权分析：希腊值 / IV 微笑 / 持仓量 / 期限结构
+ * 1) 期权分析：希腊值 / IV 微笑 / 持仓量 / 期限结构
  * ========================================================================= */
 
 export type GreekRow = {

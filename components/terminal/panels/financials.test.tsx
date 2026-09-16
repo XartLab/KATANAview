@@ -1,111 +1,156 @@
 // @vitest-environment jsdom
+// 只测外部可观察行为：给定代理返回的信封，面板渲染什么状态。网络通过 stub 的 fetch 注入。
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ALL_QUOTES } from '@/lib/market-data'
+import type { Quote } from '@/lib/market-data'
 import { FinancialsPanel } from './financials'
 
 const reactGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
 reactGlobal.IS_REACT_ACT_ENVIRONMENT = true
 
-const fixtureQuote = ALL_QUOTES.find((quote) => quote.symbol === 'AAPL')!
+const SOURCE = 'TSP 财务 · A 股研究数据'
 
-let host: HTMLDivElement
+function quote(symbol: string, name: string): Quote {
+  return {
+    symbol,
+    name,
+    market: 'SSE',
+    price: 1300,
+    prevClose: 1290,
+    open: 1290,
+    high: 1310,
+    low: 1280,
+    volume: 1000,
+    universe: 'cn',
+  }
+}
+
+const A_SHARE = quote('600519.SS', '贵州茅台')
+const US_STOCK = quote('AAPL', 'Apple')
+
+const financials = {
+  records: [
+    { symbol: '600519.SH', report_date: '2026-06-30', revenue: 81.9, net_profit: 41.7 },
+    { symbol: '600519.SH', report_date: '2025-12-31', revenue: 160.4, net_profit: 78.2 },
+  ],
+  fetchedAt: 1_700_000_000_000,
+  source: SOURCE,
+  status: 'ok',
+  dropped: 0,
+}
+
+let container: HTMLDivElement
 let root: Root
 
+function stubEnvelope(body: unknown, status = 200) {
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    new Response(JSON.stringify(body), { status }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+async function render(target: Quote) {
+  await act(async () => root.render(<FinancialsPanel quote={target} />))
+  await act(async () => {})
+}
+
 beforeEach(() => {
-  host = document.createElement('div')
-  document.body.append(host)
-  root = createRoot(host)
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
 })
 
 afterEach(async () => {
   await act(async () => root.unmount())
-  host.remove()
+  container.remove()
+  vi.unstubAllGlobals()
 })
 
-describe('FinancialsPanel (DataTable migration)', () => {
-  it('renders the four statement tabs and the unit note', async () => {
-    await act(async () => root.render(<FinancialsPanel quote={fixtureQuote} />))
+describe('FinancialsPanel', () => {
+  it('按上游返回的字段渲染财务行，并显示来源与获取时间', async () => {
+    stubEnvelope(financials)
+    await render(A_SHARE)
 
-    expect(host.textContent).toContain('财务报表')
-    expect(host.textContent).toContain('SYNTHETIC FIXTURE')
-    expect(host.textContent).toContain('利润表')
-    expect(host.textContent).toContain('资产负债')
-    expect(host.textContent).toContain('现金流')
-    expect(host.textContent).toContain('季度')
-    expect(host.textContent).toContain('单位：亿元')
+    expect(container.textContent).toContain('财务报表 · 600519.SS')
+    expect(container.textContent).toContain(SOURCE)
+    expect(container.textContent).toContain('已更新')
+    expect([...container.querySelectorAll('th')].map((cell) => cell.textContent)).toEqual([
+      'symbol',
+      'report_date',
+      'revenue',
+      'net_profit',
+    ])
+    expect(container.textContent).toContain('2026-06-30')
+    expect(container.textContent).toContain('81.9')
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
   })
 
-  it('income tab shows deterministic annual rows; cashflow tab applies value-up/down coloring', async () => {
-    await act(async () => root.render(<FinancialsPanel quote={fixtureQuote} />))
+  it('切换财务表读取对应上游表', async () => {
+    const fetchMock = stubEnvelope(financials)
+    await render(A_SHARE)
 
-    // 默认是 income tab，至少若干行
-    const initialRows = host.querySelectorAll('tbody tr')
-    expect(initialRows.length).toBeGreaterThan(0)
-    // 利润表全部行不应有 value-up/value-down（该 tab 没有涨跌语义）
-    initialRows.forEach((row) => {
-      expect(row.querySelector('.value-up, .value-down')).toBeNull()
-    })
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('view=tsp-financials&symbol=600519.SS')
+    const incomeTab = [...container.querySelectorAll('button')].find((item) => item.textContent === '利润表')
+    await act(async () => incomeTab!.click())
+    await act(async () => {})
 
-    // 切到 cashflow tab
-    const cashflowBtn = Array.from(host.querySelectorAll<HTMLButtonElement>('.chip-btn'))
-      .find((b) => b.textContent === '现金流')
-    expect(cashflowBtn).toBeTruthy()
-    await act(async () => cashflowBtn!.click())
-    const cashRows = host.querySelectorAll('tbody tr')
-    expect(cashRows.length).toBeGreaterThan(0)
-    // 现金流：每个 metric 一行，values 列表里至少一个数 → 染色可能为 0、1、N
-    // 只断言染色按 value-up/value-down class 出现，且不混用同一格
-    cashRows.forEach((row) => {
-      const up = row.querySelectorAll('.value-up').length
-      const down = row.querySelectorAll('.value-down').length
-      // 每行 5 个年份 cell，每个 cell 至少被 value-up 或 value-down 中一个染色（与迁移前一致）
-      expect(up + down).toBeGreaterThan(0)
-    })
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('table=income')
   })
 
-  it('quarterly tab swaps to the 5-column shape with EPS + YoY', async () => {
-    await act(async () => root.render(<FinancialsPanel quote={fixtureQuote} />))
+  it('空结果显式为空而不是错误态', async () => {
+    stubEnvelope({ ...financials, records: [], status: 'empty' })
+    await render(A_SHARE)
 
-    const quarterlyBtn = Array.from(host.querySelectorAll<HTMLButtonElement>('.chip-btn'))
-      .find((b) => b.textContent === '季度')
-    expect(quarterlyBtn).toBeTruthy()
-    await act(async () => quarterlyBtn!.click())
-
-    const headers = Array.from(host.querySelectorAll('thead th')).map((th) => th.textContent?.trim())
-    expect(headers).toContain('季度')
-    expect(headers).toContain('营收(亿)')
-    expect(headers).toContain('净利润(亿)')
-    expect(headers).toContain('EPS(元)')
-    expect(headers).toContain('营收同比')
-    const rows = host.querySelectorAll('tbody tr')
-    expect(rows.length).toBeGreaterThan(0)
+    expect(container.textContent).toContain('暂无数据')
+    expect(container.textContent).toContain('TSP 未提供 600519.SS 的核心指标数据')
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    expect(container.querySelector('table')).toBeNull()
   })
 
-  it('does not trigger any trade side effect on row click / Enter (read-only panel, D-002 analogue)', async () => {
-    // D-002 等价守护：DataTable 在 onRowActivate 缺省时，click/Enter/Space 不触发任何业务
-    // 回调；行数稳定 + 无 React act warning = 没有任何副作用被触发。
-    await act(async () => root.render(<FinancialsPanel quote={fixtureQuote} />))
-    const rowsBefore = host.querySelectorAll('tbody tr').length
-    expect(rowsBefore).toBeGreaterThan(0)
-    await act(async () => (host.querySelector('tbody tr') as HTMLElement).click())
-    await act(async () => {
-      ;(host.querySelector('tbody tr') as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-      )
-    })
-    expect(host.querySelectorAll('tbody tr').length).toBe(rowsBefore)
+  it('部分数据显示被丢弃的记录数', async () => {
+    stubEnvelope({ ...financials, status: 'partial', dropped: 2, warning: '已丢弃 2 条非法财务记录' })
+    await render(A_SHARE)
+
+    expect(container.textContent).toContain('部分数据')
+    expect(container.textContent).toContain('已丢弃 2 条非法财务记录')
+    expect(container.textContent).toContain('2026-06-30')
   })
 
-  it('forwards onClose to PanelShell close button when present', async () => {
-    const onClose = vi.fn()
-    await act(async () => root.render(<FinancialsPanel quote={fixtureQuote} onClose={onClose} />))
-    const closeBtn = host.querySelector<HTMLButtonElement>('.panel-close, [aria-label*="关闭"], [aria-label*="close"]')
-    // 关闭按钮存在与否取决于 PanelShell；这里只断言不抛错
-    if (closeBtn) {
-      await act(async () => closeBtn.click())
-      expect(onClose).toHaveBeenCalled()
-    }
+  it('上游失败显式降级，fixture 数据不出现在渲染结果里', async () => {
+    stubEnvelope(
+      {
+        records: [],
+        fetchedAt: null,
+        source: SOURCE,
+        status: 'error',
+        dropped: 0,
+        error: 'TSP 接口请求超时',
+      },
+      502,
+    )
+    await render(A_SHARE)
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('核心指标数据暂不可用')
+    expect(container.textContent).toContain('TSP 接口请求超时')
+    expect(container.textContent).toContain('未显示本地 fixture')
+    // 旧 fixture 报表的痕迹：确定性伪随机科目、FY 年列与单位标注，一个都不许出现。
+    expect(container.textContent).not.toContain('SYNTHETIC FIXTURE')
+    expect(container.textContent).not.toContain('营业收入')
+    expect(container.textContent).not.toContain('单位：亿元')
+    expect(container.querySelector('table')).toBeNull()
+  })
+
+  it('非 A 股交易品种显式不适用：不读 TSP、不显示任何数据', async () => {
+    const fetchMock = stubEnvelope(financials)
+    await render(US_STOCK)
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('不适用于当前交易品种')
+    expect(container.textContent).toContain('AAPL')
+    expect(container.textContent).toContain('未显示本地 fixture')
+    expect(container.textContent).not.toContain('SYNTHETIC FIXTURE')
+    expect(container.querySelector('table')).toBeNull()
   })
 })

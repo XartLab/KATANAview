@@ -3,6 +3,106 @@
    复用终端设计令牌：--md-sys-color-* / --term-* / .md-typescale-*
    =================================================================== */
 
+/* The Lab host owns this presentation layer. Shared chart styles below
+   retain their existing behavior in the terminal and other consumers. */
+.bt-lab {
+  --lab-ui-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--lab-ui-font);
+}
+.bt-lab :is(h1, h2, h3, p, label, button, select, dt, .bt-brand-text, .bt-view-btn) {
+  font-family: var(--lab-ui-font);
+}
+.bt-lab .bt-topbar {
+  padding: 12px 28px;
+  gap: 24px;
+  background: var(--md-sys-color-surface);
+}
+.bt-lab .bt-brand-block { border-radius: 6px; padding: 5px 9px; font-size: 13px; }
+.bt-lab .bt-brand-text { font-size: 12px; letter-spacing: 0; }
+.bt-lab .bt-view-toggle { border: 0; background: var(--md-sys-color-surface-container); padding: 4px; }
+.bt-lab .bt-view-btn { min-height: 34px; padding: 6px 16px; font-size: 13px; }
+.bt-lab .bt-main { max-width: 1520px; padding: 32px 36px 64px; }
+.bt-lab .bt-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.bt-lab .bt-page-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--md-sys-color-primary); }
+.bt-lab .bt-page-heading h1 { margin: 8px 0; font-size: clamp(24px, 2.4vw, 32px); font-weight: 650; line-height: 1.25; letter-spacing: -.025em; }
+.bt-lab .bt-page-heading p { margin: 0; color: var(--md-sys-color-on-surface-variant); font-size: 13px; line-height: 1.7; }
+.bt-lab .bt-sample-badge { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 6px; padding: 7px 10px; font-size: 11px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container-low); }
+.bt-lab .bt-sample-badge md-icon { width: 16px; height: 16px; font-size: 16px; }
+.bt-lab .bt-context { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; padding: 18px 20px; margin-bottom: 28px; background: var(--md-sys-color-surface-container-low); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 10px; border-left: 3px solid var(--md-sys-color-primary); }
+.bt-lab .bt-context-strategy { display: grid; gap: 6px; flex: 1 1 260px; min-width: 0; max-width: 400px; }
+.bt-lab .bt-context-strategy > span, .bt-lab .bt-context dt { color: var(--md-sys-color-on-surface-variant); font-size: 11px; }
+.bt-lab .bt-context select { width: 100%; min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 5px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); font-size: 14px; font-weight: 600; }
+.bt-lab .bt-context dl { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 0; }
+.bt-lab .bt-context dl > div { display: grid; gap: 8px; }
+.bt-lab .bt-context dd { margin: 0; color: var(--md-sys-color-on-surface); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bt-lab .bt-context dd span { color: var(--md-sys-color-on-surface-variant); }
+.bt-lab .bt-context > p { flex: 1 1 220px; margin: 0; color: var(--md-sys-color-on-surface-variant); font-size: 12px; line-height: 1.65; }
+.bt-lab .bt-gallery-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.bt-lab .bt-directory { position: sticky; top: 94px; min-width: 0; }
+.bt-lab .bt-directory-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 14px; font-size: 12px; font-weight: 600; color: var(--md-sys-color-on-surface); }
+.bt-lab .bt-directory-heading b { font-variant-numeric: tabular-nums; color: var(--md-sys-color-on-surface-variant); font-size: 11px; }
+.bt-lab .bt-directory nav { display: grid; gap: 4px; }
+.bt-lab .bt-directory a { display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 7px; text-decoration: none; color: var(--md-sys-color-on-surface); border: 1px solid transparent; }
+.bt-lab .bt-directory a:hover { background: var(--md-sys-color-surface-container); border-color: var(--md-sys-color-outline-variant); }
+.bt-lab .bt-directory a strong { display: block; font-size: 12px; font-weight: 600; }
+.bt-lab .bt-directory a small { display: block; margin-top: 4px; font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.bt-lab .bt-directory-number { color: var(--md-sys-color-primary); font-size: 10px; font-variant-numeric: tabular-nums; }
+.bt-lab .bt-directory a md-icon { margin-left: auto; width: 15px; height: 15px; font-size: 15px; color: var(--md-sys-color-on-surface-variant); }
+.bt-lab .bt-directory > p { margin: 20px 10px 0; border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 16px; font-size: 11px; line-height: 1.8; color: var(--md-sys-color-on-surface-variant); }
+.bt-lab .bt-gallery { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.bt-lab .bt-gallery-item { scroll-margin-top: 100px; border-radius: 10px; background: var(--md-sys-color-surface-container-low); }
+.bt-lab .bt-gallery-item:hover { background: var(--md-sys-color-surface-container-low); }
+.bt-lab .bt-gallery-item:target { border-color: var(--md-sys-color-primary); }
+.bt-lab .bt-gallery-meta { min-height: 0; padding: 18px 22px 14px; background: transparent; }
+.bt-lab .bt-gallery-titlerow { justify-content: space-between; gap: 10px; }
+.bt-lab .bt-gallery-name { font-size: 17px; font-weight: 650; }
+.bt-lab .bt-gallery-tag { padding: 2px 0; border: 0; background: transparent; font-family: ui-monospace, monospace; font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.bt-lab .bt-gallery-desc { max-width: 90ch; margin-top: 8px; font-size: 12px; line-height: 1.65; }
+.bt-lab .bt-gallery-canvas { padding: 20px 22px; }
+.bt-lab .bt-card { border-radius: 10px; }
+.bt-lab .bt-card-head { padding: 14px 18px; }
+.bt-lab .bt-card-title { margin: 0; font-size: 14px; font-weight: 650; }
+.bt-lab .bt-card-body { padding: 18px; }
+.bt-lab .bt-dashboard { gap: 22px; }
+.bt-lab .bt-dash-row { gap: 22px; min-width: 0; max-width: 100%; }
+.bt-lab .bt-card { min-width: 0; max-width: 100%; }
+.bt-lab :is(.bt-flex-3, .bt-flex-2) { min-width: 0; }
+.bt-lab :is(.bt-directory a, .bt-context select, [role='tabpanel']):focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 3px; }
+
+@media (max-width: 1000px) {
+  .bt-lab .bt-main { padding: 24px 22px 48px; }
+  .bt-lab .bt-gallery-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 18px; }
+  .bt-lab .bt-context > p { flex-basis: 100%; }
+  .bt-lab .bt-dash-row { flex-direction: column; flex-wrap: nowrap; }
+}
+@media (max-width: 640px) {
+  .bt-lab .bt-topbar { padding: 10px 14px; gap: 10px; position: relative; }
+  .bt-lab .bt-brand { order: 0; }
+  .bt-lab .bt-topbar-right { order: 1; flex: 1 1 auto; }
+  .bt-lab .bt-view-toggle { order: 2; width: 100%; }
+  .bt-lab .bt-view-btn { flex: 1; justify-content: center; min-height: 38px; }
+  .bt-lab .bt-main { padding: 24px 14px 40px; }
+  .bt-lab .bt-page-heading { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+  .bt-lab .bt-context { padding: 14px; gap: 14px; margin-bottom: 22px; }
+  .bt-lab .bt-context-strategy { flex-basis: 100%; max-width: none; }
+  .bt-lab .bt-context dl { gap: 16px; }
+  .bt-lab .bt-context dd { font-size: 11px; }
+  .bt-lab .bt-gallery-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .bt-lab .bt-directory { position: static; }
+  .bt-lab .bt-directory nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .bt-lab .bt-directory a { border-color: var(--md-sys-color-outline-variant); padding: 10px 8px; min-height: 56px; }
+  .bt-lab .bt-directory a strong { font-size: 11px; }
+  .bt-lab .bt-directory a md-icon, .bt-lab .bt-directory > p { display: none; }
+  .bt-lab .bt-gallery-item { scroll-margin-top: 16px; }
+  .bt-lab .bt-gallery-meta { padding: 16px 14px 12px; }
+  .bt-lab .bt-gallery-name { font-size: 15px; }
+  .bt-lab .bt-gallery-canvas, .bt-lab .bt-card-body { padding: 14px; }
+  .bt-lab .bt-card-head { padding: 12px 14px; flex-wrap: wrap; }
+  .bt-lab .bt-card-sub { margin-left: 0; }
+  .bt-lab .bt-heatmap { overflow-x: auto; }
+  .bt-lab .bt-heatmap-table { min-width: 520px; }
+}
+
 /* ---------- 通用卡片外壳 ---------- */
 
 .bt-card {

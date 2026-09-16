@@ -2326,69 +2326,6 @@
   flex-shrink: 0;
 }
 
-/* ===== 告警面板 ===== */
-
-.alerts-body {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.alerts-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.alert-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-}
-
-.alert-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.alert-symbol {
-  color: var(--md-sys-color-primary);
-}
-
-.alert-cond {
-  color: var(--md-sys-color-on-surface);
-}
-
-.alert-channel {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.alert-status {
-  padding: 3px 10px;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  flex-shrink: 0;
-  font-size: 11px;
-}
-
-.alert-status.status-active {
-  background: var(--term-up-container);
-  color: var(--term-on-up-container);
-}
-
-.alert-status.status-triggered {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-}
-
 /* ===== 热力图面板 ===== */
 
 /* ===== 流动性热力图 (Bookmap) ===== */

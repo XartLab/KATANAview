@@ -38,6 +38,7 @@ import { SENTIMENT_SPEC } from './panels/sentiment'
 import { EVENT_CALENDAR_SPEC } from './panels/event-calendar'
 import { SECTOR_ROTATION_SPEC } from './panels/sector-rotation'
 import { CONCEPT_MEMBERSHIP_SPEC } from './panels/concept-membership'
+import { LIMIT_UP_LADDER_SPEC } from './panels/limit-up-ladder'
 import { POKIE_TICKER_SPEC } from './panels/pokie-ticker'
 import { OPTIONS_ANALYTICS_SPEC } from './panels/options-analytics'
 import { PORTFOLIO_ANALYTICS_SPEC } from './panels/portfolio-analytics'
@@ -60,6 +61,16 @@ import { ORDERFLOW_DEBUG_SPEC } from './panels/orderflow-debug'
 import { MARKET_OVERVIEW_SPEC } from './panels/market-overview'
 import { INDEX_STRIP_SPEC } from './panels/index-strip'
 import { MARKET_SCAN_SPEC } from './panels/market-scan'
+import { TV_SYMBOL_INFO_SPEC } from './panels/tv-symbol-info'
+import { TV_COMPANY_PROFILE_SPEC } from './panels/tv-company-profile'
+import { TV_FUNDAMENTAL_DATA_SPEC } from './panels/tv-fundamental-data'
+import { TV_TOP_STORIES_SPEC } from './panels/tv-top-stories'
+import { TV_ECONOMIC_CALENDAR_SPEC } from './panels/tv-economic-calendar'
+import { TV_MARKET_OVERVIEW_SPEC } from './panels/tv-market-overview'
+import { TV_STOCK_HEATMAP_SPEC } from './panels/tv-stock-heatmap'
+import { TV_CRYPTO_HEATMAP_SPEC } from './panels/tv-crypto-heatmap'
+import { TV_TICKER_TAG_SPEC } from './panels/tv-ticker-tag'
+import { TV_MINI_CHART_SPEC } from './panels/tv-mini-chart'
 import { resolveInstanceSymbol, type GroupQuoteMap } from './link-groups'
 import type { AlternativeDataStore } from './alternative-data-context'
 
@@ -95,6 +106,7 @@ export const PANEL_SPECS = [
   EVENT_CALENDAR_SPEC,
   SECTOR_ROTATION_SPEC,
   CONCEPT_MEMBERSHIP_SPEC,
+  LIMIT_UP_LADDER_SPEC,
   POKIE_TICKER_SPEC,
   OPTIONS_ANALYTICS_SPEC,
   PORTFOLIO_ANALYTICS_SPEC,
@@ -116,6 +128,17 @@ export const PANEL_SPECS = [
   MARKET_OVERVIEW_SPEC,
   INDEX_STRIP_SPEC,
   MARKET_SCAN_SPEC,
+  // CERE-357 补丁式追加：TradingView 官方 widget 首批复用面板（外部参考视图，不替代内部数据源）
+  TV_SYMBOL_INFO_SPEC,
+  TV_COMPANY_PROFILE_SPEC,
+  TV_FUNDAMENTAL_DATA_SPEC,
+  TV_TOP_STORIES_SPEC,
+  TV_ECONOMIC_CALENDAR_SPEC,
+  TV_MARKET_OVERVIEW_SPEC,
+  TV_STOCK_HEATMAP_SPEC,
+  TV_CRYPTO_HEATMAP_SPEC,
+  TV_TICKER_TAG_SPEC,
+  TV_MINI_CHART_SPEC,
 ] as const satisfies readonly PanelSpec[]
 
 // ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
@@ -204,9 +227,20 @@ const CUSTOM_PROPS: Partial<
   }),
   news: (ctx, _panel, onClose) => ({ news: ctx.news, symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '', alternativeData: ctx.alternativeData, onClose }),
   chart: (ctx, panel, onClose) => ({ quote: resolvePanelQuote(panel, ctx), alternativeData: ctx.alternativeData, onClose }),
-  screener: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onSelect: ctx.onSelect, onClose }),
+  // 筛选面板的 A 股门控同 concepts：取主组品种，非 A 股时面板显式「不适用」。
+  screener: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   heatmap: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
-  rotation: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  // 轮动矩阵与涨停梯队都按主组品种做 A 股门控：非 A 股交易品种显式「不适用」，不读 TSP。
+  rotation: (ctx, _panel, onClose) => ({ symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '', onClose }),
+  limitup: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   prediction: (ctx, _panel, onClose) => ({ markets: ctx.predictions, onClose }),
   marketoverview: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
   indexstrip: (ctx, _panel, onClose) => ({
@@ -214,8 +248,22 @@ const CUSTOM_PROPS: Partial<
     seriesBySymbol: new Map(ctx.indices.map((index) => [index.symbol, generateSeries(index.symbol, '1D', index.price)])),
     onClose,
   }),
-  marketscan: (ctx, _panel, onClose) => ({ quotes: ctx.quotes, onClose }),
-  concepts: (ctx, _panel, onClose) => ({ onSelect: ctx.onSelect, onClose }),
+  marketscan: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onClose,
+  }),
+  // A 股门控需要当前主组品种：非 A 股交易品种时面板显式「不适用」，不读 TSP、不回落 fixture。
+  concepts: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
+  // 告警面板是 TSP 监控推送的订阅端：symbol 供 A 股门控判定，onSelect 让点击告警驱动主组。
+  alerts: (ctx, _panel, onClose) => ({
+    symbol: ctx.groupQuotes.A ?? ctx.quotes[0]?.symbol ?? '',
+    onSelect: ctx.onSelect,
+    onClose,
+  }),
   pokieticker: (ctx, panel, onClose) => ({
     quote: resolvePanelQuote(panel, ctx),
     news: ctx.news,

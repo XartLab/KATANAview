@@ -1,0 +1,126 @@
+{
+  "_meta": {
+    "purpose": "KATANAview 可达面板/路由清单（TradingView widget 目录映射的对照基准）——来自代码验证，非推测",
+    "verified_from": [
+      "components/terminal/panel-registry.tsx (PANEL_SPECS，51 项，唯一)",
+      "components/terminal/command-bar.tsx (LAUNCHPAD_GROUPS，5 类分组)",
+      "各 components/terminal/panels/*.tsx 的 PanelSpec.meta.label",
+      "app/**/page.tsx (路由枚举)"
+    ],
+    "base_sha": "d9580a8cb2a569ec6198ba461e726ad2996808a3",
+    "accessed": "2026-09-06"
+  },
+  "routes": [
+    { "path": "/", "desc": "主终端工作区——51 个注册面板全部在此以浮动/网格 PanelInstance 形式挂载，不是独立路由", "file": "app/page.tsx" },
+    { "path": "/lab", "desc": "量化回测组件实验室", "file": "app/lab/page.tsx" },
+    { "path": "/lab/manage", "desc": "策略/因子管理", "file": "app/lab/manage/page.tsx" },
+    { "path": "/settings", "desc": "数据与配置管理（13 类卡片）", "file": "app/settings/page.tsx" }
+  ],
+  "panel_categories": [
+    {
+      "label": "市场",
+      "icon": "candlestick_chart",
+      "types": ["marketoverview", "indexstrip", "watchlist", "chart", "heatmap", "marketscan"]
+    },
+    {
+      "label": "资产",
+      "icon": "account_balance_wallet",
+      "types": ["portanalytics", "financials", "fundmetrics", "shareholding", "dividends", "options", "optanalytics", "fx"]
+    },
+    {
+      "label": "研究",
+      "icon": "science",
+      "types": ["screener", "rotation", "news", "pokieticker", "sentiment", "events", "intel", "concepts", "correlation", "ai", "prediction", "web"]
+    },
+    {
+      "label": "交易",
+      "icon": "show_chart",
+      "types": ["orderbook", "tape", "tickstream", "depthprofile", "footprint", "tpo", "liquidity", "liquidation", "orderflowchart", "flowsummary", "order", "ticket", "tvterminal", "alerts", "journal", "hotkeys", "orderflowdebug"]
+    },
+    {
+      "label": "量化",
+      "icon": "query_stats",
+      "types": ["backtest", "viz", "vbtstats", "vbtsweep", "vbtmonthly", "vbtmaemfe", "stresstest", "evidence"]
+    }
+  ],
+  "panels": [
+    { "type": "watchlist", "label": "自选股", "quoteBound": false, "file": "components/terminal/watchlist.tsx" },
+    { "type": "chart", "label": "K线图表", "quoteBound": true, "file": "components/terminal/price-chart.tsx", "note": "已用 lightweight-charts（Level 1 渲染守则），非 TradingView widget" },
+    { "type": "orderbook", "label": "盘口深度 DOM", "quoteBound": true, "file": "components/terminal/panels/order-book.tsx" },
+    { "type": "tape", "label": "逐笔成交 TAPE", "quoteBound": true, "file": "components/terminal/panels/tape.tsx" },
+    { "type": "tickstream", "label": "Tick Stream", "quoteBound": true, "file": "components/terminal/panels/tick-stream.tsx" },
+    { "type": "depthprofile", "label": "深度分布", "quoteBound": true, "file": "components/terminal/panels/depth-profile.tsx" },
+    { "type": "footprint", "label": "足迹图 FOOTPRINT", "quoteBound": true, "file": "components/terminal/panels/footprint.tsx" },
+    { "type": "tpo", "label": "TPO Profile", "quoteBound": true, "file": "components/terminal/panels/tpo-profile.tsx" },
+    { "type": "liquidity", "label": "流动性热力图", "quoteBound": true, "file": "components/terminal/panels/liquidity-heatmap.tsx", "note": "订单簿流动性热力图——非市场涨跌幅热力图，见 Market Heatmap 区分说明" },
+    { "type": "liquidation", "label": "清算热力图", "quoteBound": true, "file": "components/terminal/panels/liquidation-heatmap.tsx", "note": "衍生品强平热力图——非市场涨跌幅热力图" },
+    { "type": "news", "label": "资讯", "quoteBound": false, "file": "components/terminal/news-feed.tsx" },
+    { "type": "screener", "label": "筛选器", "quoteBound": false, "file": "components/terminal/panels/screener.tsx" },
+    { "type": "options", "label": "期权链", "quoteBound": true, "file": "components/terminal/panels/option-chain.tsx" },
+    { "type": "ai", "label": "AI 分析", "quoteBound": true, "file": "components/terminal/panels/ai-analysis.tsx" },
+    { "type": "prediction", "label": "预测市场", "quoteBound": false, "file": "components/terminal/panels/prediction-markets.tsx" },
+    { "type": "order", "label": "持仓 & 订单", "quoteBound": false, "file": "components/terminal/panels/positions-orders.tsx" },
+    { "type": "ticket", "label": "下单票 Trade Ticket", "quoteBound": true, "file": "components/terminal/panels/trade-ticket.tsx" },
+    { "type": "alerts", "label": "告警", "quoteBound": false, "file": "components/terminal/panels/alerts.tsx" },
+    { "type": "heatmap", "label": "热力图", "quoteBound": false, "file": "components/terminal/panels/heatmap.tsx", "note": "市值/成交量/成交额市场热力图——与 liquidity/liquidation 是完全不同概念" },
+    { "type": "tvterminal", "label": "TV终端", "quoteBound": true, "file": "components/terminal/panels/tv-terminal.tsx", "note": "已集成 @katana/terminal，封装 TradingView Trading Terminal (TT) v31.2.0——付费/受许可 Charting Library 产品，不属于本次调研的公开免费 widget 目录" },
+    { "type": "backtest", "label": "策略回测", "quoteBound": false, "file": "components/terminal/panels/backtest.tsx" },
+    { "type": "viz", "label": "图表库", "quoteBound": false, "file": "components/terminal/panels/viz-gallery.tsx" },
+    { "type": "financials", "label": "财务报表", "quoteBound": true, "file": "components/terminal/panels/financials.tsx" },
+    { "type": "fundmetrics", "label": "基本面", "quoteBound": true, "file": "components/terminal/panels/fundamental-metrics.tsx" },
+    { "type": "shareholding", "label": "股东结构", "quoteBound": true, "file": "components/terminal/panels/shareholding.tsx" },
+    { "type": "dividends", "label": "股息", "quoteBound": true, "file": "components/terminal/panels/dividends.tsx" },
+    { "type": "sentiment", "label": "市场情绪", "quoteBound": true, "file": "components/terminal/panels/sentiment.tsx" },
+    { "type": "events", "label": "财经日历", "quoteBound": false, "file": "components/terminal/panels/event-calendar.tsx" },
+    { "type": "rotation", "label": "板块轮动", "quoteBound": false, "file": "components/terminal/panels/sector-rotation.tsx" },
+    { "type": "concepts", "label": "概念成分", "quoteBound": false, "file": "components/terminal/panels/concept-membership.tsx", "note": "数据来自个人维护 TSP ths-concepts 接口，非官方行情源" },
+    { "type": "pokieticker", "label": "事件驱动", "quoteBound": true, "file": "components/terminal/panels/pokie-ticker.tsx" },
+    { "type": "optanalytics", "label": "期权分析", "quoteBound": true, "file": "components/terminal/panels/options-analytics.tsx" },
+    { "type": "portanalytics", "label": "组合分析", "quoteBound": false, "file": "components/terminal/panels/portfolio-analytics.tsx" },
+    { "type": "correlation", "label": "相关性", "quoteBound": false, "file": "components/terminal/panels/correlation.tsx" },
+    { "type": "stresstest", "label": "压力测试", "quoteBound": false, "file": "components/terminal/panels/stress-test.tsx" },
+    { "type": "intel", "label": "情报时间线", "quoteBound": false, "file": "components/terminal/panels/intel-timeline.tsx" },
+    { "type": "fx", "label": "外汇监控", "quoteBound": false, "file": "components/terminal/panels/fx-monitor.tsx" },
+    { "type": "journal", "label": "交易日志", "quoteBound": false, "file": "components/terminal/panels/journal.tsx" },
+    { "type": "web", "label": "网页", "quoteBound": false, "file": "components/terminal/panels/web-embed.tsx", "note": "通用 iframe 逃生舱面板，预设已包含一条 TradingView Advanced Chart widget iframe（s.tradingview.com/widgetembed）——是当前仓库里唯一已存在的公开 TradingView widget 接入点，属临时预设，非正式适配" },
+    { "type": "vbtstats", "label": "回测统计", "quoteBound": false, "file": "components/terminal/panels/vbt-tearsheet.tsx" },
+    { "type": "vbtsweep", "label": "参数扫描", "quoteBound": false, "file": "components/terminal/panels/vbt-sweep.tsx" },
+    { "type": "vbtmonthly", "label": "月度收益", "quoteBound": false, "file": "components/terminal/panels/vbt-monthly.tsx" },
+    { "type": "vbtmaemfe", "label": "MAE/MFE", "quoteBound": false, "file": "components/terminal/panels/vbt-maemfe.tsx" },
+    { "type": "evidence", "label": "Run Evidence", "quoteBound": false, "file": "components/terminal/panels/evidence-compact.tsx" },
+    { "type": "flowsummary", "label": "订单流摘要", "quoteBound": true, "file": "components/terminal/panels/flow-summary.tsx" },
+    { "type": "orderflowchart", "label": "订单流图", "quoteBound": true, "file": "components/terminal/panels/orderflow-chart.tsx" },
+    { "type": "hotkeys", "label": "热键中心 Hotkey Center", "quoteBound": false, "file": "components/terminal/panels/hotkey-center.tsx" },
+    { "type": "orderflowdebug", "label": "订单流调试", "quoteBound": false, "file": "components/terminal/panels/orderflow-debug.tsx" },
+    { "type": "marketoverview", "label": "市场总览", "quoteBound": false, "file": "components/terminal/panels/market-overview.tsx" },
+    { "type": "indexstrip", "label": "指数条带", "quoteBound": false, "file": "components/terminal/panels/index-strip.tsx" },
+    { "type": "marketscan", "label": "快涨快跌扫描", "quoteBound": false, "file": "components/terminal/panels/market-scan.tsx" }
+  ],
+  "symbol_universe_sample": {
+    "source": "lib/market-data.ts",
+    "note": "内部品种代码格式与 TradingView 的 EXCHANGE:TICKER 格式不一致，跨市场都有覆盖——任何 quoteBound 面板要接 TradingView widget 都需要一层符号映射适配器",
+    "examples": [
+      { "symbol": "AAPL", "market": "NASDAQ", "universe": "us", "tv_guess": "NASDAQ:AAPL" },
+      { "symbol": "0700.HK", "market": "HKEX", "universe": "hk", "tv_guess": "HKEX:0700" },
+      { "symbol": "600519.SS", "market": "SSE", "universe": "cn", "tv_guess": "SSE:600519" },
+      { "symbol": "300750.SZ", "market": "SZSE", "universe": "cn", "tv_guess": "SZSE:300750" },
+      { "symbol": "830799.BJ", "market": "BSE", "universe": "cn", "tv_guess": "unverified — 北交所在 TradingView 覆盖范围需单独确认" },
+      { "symbol": "EURUSD", "market": "FX", "universe": "forex", "tv_guess": "FX:EURUSD" },
+      { "symbol": "XAUUSD", "market": "FX", "universe": "commodity", "tv_guess": "TVC:GOLD 或 OANDA:XAUUSD（需确认）" },
+      { "symbol": "WTI", "market": "NYMEX", "universe": "commodity", "tv_guess": "unverified" }
+    ]
+  },
+  "already_integrated_tv_products": [
+    {
+      "product": "TradingView Trading Terminal (TT) v31.2.0",
+      "where": "packages/tv-chart (@katana/terminal)，被 tvterminal 面板消费",
+      "license_class": "受许可闭源 vendor bundle（非本次调研范围的免费公开 widget）",
+      "note": "AGENTS.md 明确禁止提交 TradingView 受许可限制的 vendor bundle；本次调研只读，不下载/不修改此包"
+    },
+    {
+      "product": "TradingView Advanced Chart（经典 widgetembed iframe）",
+      "where": "components/terminal/panels/web-embed.tsx 的预设 URL",
+      "license_class": "公开免费 widget（widget-docs 目录内），当前只是网页面板里的一条硬编码预设，未做符号联动/事件适配"
+    }
+  ]
+}
