@@ -113,6 +113,11 @@ const GOLDEN_COMMAND_PANELS: Record<string, PanelType> = {
   TVCRYPTO: 'tvcryptoheatmap',
   TVTAG: 'tvtickertag',
   TVMINI: 'tvminichart',
+  // CERE-399 R2-B 补丁式追加：盘中异动与情绪周期的 GO bar 别名
+  ABN: 'abnormal',
+  ABNORMAL: 'abnormal',
+  REGIME: 'regime',
+  CYCLE: 'regime',
 }
 // 迁移前 39 个 PanelType（PANEL_META 的 key 集合）+ issue #17 追加 'ticket'
 // + issue #20 追加 'hotkeys' + issue #10 追加 'orderflowdebug'，逐条硬编码
@@ -130,6 +135,8 @@ const GOLDEN_PANEL_TYPES: PanelType[] = [
   // CERE-357 补丁式追加
   'tvsymbolinfo', 'tvcompany', 'tvfundamental', 'tvnews', 'tvcalendar',
   'tvmarketoverview', 'tvstockheatmap', 'tvcryptoheatmap', 'tvtickertag', 'tvminichart',
+  // CERE-399 R2-B 补丁式追加：市场级 TSP 面板（门控走 universe，不绑单一交易品种）
+  'abnormal', 'regime',
 ]
 
 // 单例语义面板（自选股/新闻/日志/告警/筛选器/热力图等状态类）——按 issue #5 判断标准应为 multiInstance:false
@@ -140,13 +147,15 @@ const EXPECTED_SINGLETON_TYPES = new Set<PanelType>([
   'intel', 'evidence', 'web', 'order', 'prediction', 'rotation', 'concepts', 'portanalytics',
   'stresstest', 'correlation', 'fx', 'flowsummary', 'viz', 'hotkeys', 'orderflowdebug',
   'marketoverview', 'indexstrip', 'marketscan', 'limitup',
+  // CERE-399 R2-B：市场级面板同类语义只需一个实例
+  'abnormal', 'regime',
   // CERE-357：症状面板型（无品种联动）的 4 个 TV widget 也是单例语义
   'tvcalendar', 'tvmarketoverview', 'tvstockheatmap', 'tvcryptoheatmap',
 ])
 
 describe('panel-registry completeness', () => {
-  it('has exactly 62 panel specs', () => {
-    expect(PANEL_SPECS.length).toBe(62)
+  it('has exactly 64 panel specs', () => {
+    expect(PANEL_SPECS.length).toBe(64)
   })
 
   it('every spec has complete meta (label/icon/dims/lane, no empty strings, positive dims)', () => {
@@ -194,6 +203,9 @@ describe('panel-registry completeness', () => {
     'liquidation',
     // CERE-381：涨停梯队的梯队方向与盘中刷新间隔是每实例可调项，走通用设置抽屉。
     'limitup',
+    // CERE-399 R2-B：异动的视图/阈值与情绪周期的口径都是每实例可调项。
+    'abnormal',
+    'regime',
   ])
 
   it('every spec has a component, commands array, and empty settings except issue #19/#13/#14/#8 pilot panels', () => {
@@ -425,6 +437,78 @@ describe('panel-registry completeness', () => {
         () => undefined,
       ) as ReactElement<{ symbol?: string }>
       expect(element.props.symbol, type).toBe('600519.SS')
+    }
+  })
+})
+
+// R2 面板注册闭环（CERE-399 差集台账 = 权威清单）。
+//
+// 这里刻意用**显式清单**而不是文件系统扫描：实验性或辅助 spec 可以合法地不注册，
+// 用 glob 把「导出了 *_SPEC」当成「应当发布」会误伤它们。只有本表列出的面板才是
+// 产品承诺过、必须让用户可达的面板。
+//
+// 缺陷背景：这些面板的实现与单测在 base SHA 4f15df4 上早已存在且全绿，但从未出现在
+// PANEL_SPECS 里 —— 面板选择器加不出来、GO bar 呼不到。文件存在 + 单测绿不等于已交付。
+// 此前的注册表测试只对照「迁移前 vs 迁移后」，没有任何断言要求「产品承诺过的面板
+// 必须在注册表里」，于是它们静默滞留。
+//
+// 本表只列 base SHA 4f15df4 上**已提交**的面板。CERE-399 还承诺了龙虎榜(dragontiger)、
+// 盘前风向标(auction)、盘后复盘(recap)、监控规则(monitorrules)，但这四个在 base 上是
+// 别的 worktree 里的未跟踪在途文件，不在本 change 范围内 —— 等其 owner 提交并给出
+// receipt 后单独整合，届时把它们追加到本表。
+const REQUIRED_R2_PANEL_TYPES: readonly PanelType[] = [
+  'abnormal', // R2-B 盘中异动
+  'regime', // R2-B 情绪周期（regime 5 档 / 6 阶段 / 主线）
+]
+
+describe('R2 承诺面板必须用户可达', () => {
+  it('每个承诺面板都在 PANEL_SPECS 里注册', () => {
+    const registered = new Set(PANEL_SPECS.map((spec) => spec.type))
+    const missing = REQUIRED_R2_PANEL_TYPES.filter((type) => !registered.has(type))
+    expect(missing, `CERE-399 承诺的面板未注册，用户无法从面板选择器加出：${missing.join(', ')}`).toEqual([])
+  })
+
+  it('每个承诺面板在 PANEL_META 里有可供面板选择器渲染的完整条目', () => {
+    for (const type of REQUIRED_R2_PANEL_TYPES) {
+      const meta = PANEL_META[type]
+      expect(meta, `${type} 不在 PANEL_META 中`).toBeDefined()
+      expect(meta.label, `${type}.label —— 面板选择器要显示名字`).toBeTruthy()
+      expect(meta.icon, `${type}.icon`).toBeTruthy()
+      expect(meta.w, `${type}.w`).toBeGreaterThan(0)
+      expect(meta.h, `${type}.h`).toBeGreaterThan(0)
+    }
+  })
+
+  it('每个承诺面板至少有一个 GO bar 命令别名', () => {
+    const aliasesByType = new Map<PanelType, string[]>()
+    for (const [alias, type] of Object.entries(COMMAND_PANELS)) {
+      const list = aliasesByType.get(type) ?? []
+      list.push(alias)
+      aliasesByType.set(type, list)
+    }
+    for (const type of REQUIRED_R2_PANEL_TYPES) {
+      expect(aliasesByType.get(type) ?? [], `${type} 没有命令别名，GO bar 呼不到`).not.toEqual([])
+    }
+  })
+
+  it('每个承诺面板能被 renderPanel 渲染出组件', () => {
+    const ctx = {
+      quotes: [{ symbol: '600519.SS' }],
+      indices: [],
+      news: [],
+      predictions: [],
+      groupQuotes: { A: '600519.SS' },
+      onSelect: () => undefined,
+      executionGateway: createExecutionGateway(),
+    } as unknown as PanelContext
+
+    for (const type of REQUIRED_R2_PANEL_TYPES) {
+      const element = renderPanel(
+        { id: `${type}-reach`, type, containerId: 'container-1', group: null, config: {} },
+        ctx,
+        () => undefined,
+      )
+      expect(element, `${type} renderPanel 返回空`).not.toBeNull()
     }
   })
 })

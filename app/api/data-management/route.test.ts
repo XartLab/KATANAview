@@ -1488,6 +1488,96 @@ describe('写侧的专项闸门', () => {
     expect(await badConfirmation.json()).toEqual({ error: '触发确认短语不匹配' })
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  // P0：写侧同样遵守敏感信息不外泄。上游回执里出现的 database_password / 内网 IP / 上游文件路径
+  // 不得出现在 agent 响应里。这条与 GET 的「上游非 2xx 不泄露响应体」同级 —— 是安全边界。
+  // 表驱动覆盖 R2-E / R2-F 的关键写：封单真实触发、监控规则 CRUD、自选分组、三个报告库。
+  it.each<[string, Record<string, unknown>]>([
+    [
+      '封单真实触发回执不外泄上游细节',
+      { type: 'triggerLadderAlerts', confirmation: 'TRIGGER LADDER ALERTS' },
+    ],
+    [
+      '监控规则保存回执不外泄上游路径与内网',
+      {
+        type: 'saveMonitorRule',
+        rule: {
+          id: 'r_ladder_600000',
+          name: '封单监控',
+          type: 'ladder',
+          symbols: ['600000.SS'],
+          metric: 'sealed_vol',
+          threshold: 5_000,
+          direction: 'up',
+          cooldown_seconds: 600,
+          enabled: true,
+        },
+      },
+    ],
+    [
+      '监控规则删除回执不外泄上游路径',
+      { type: 'deleteMonitorRule', id: 'r_ladder_600000' },
+    ],
+    [
+      '新建自选分组回执不外泄上游细节',
+      { type: 'createWatchlistGroup', name: '打板池', color: 'blue' },
+    ],
+    [
+      '重命名自选分组回执不外泄上游细节',
+      { type: 'renameWatchlistGroup', id: 'g_p1', name: '新名字' },
+    ],
+    [
+      '复盘报告保存回执不外泄上游路径',
+      {
+        type: 'saveRecapReport',
+        report: { as_of: '2026-09-05', content: '# 复盘', summary: '情绪冰点' },
+      },
+    ],
+    [
+      '个股报告保存回执不外泄上游路径',
+      {
+        type: 'saveStockReport',
+        report: { symbol: '600519.SS', name: '贵州茅台', content: '# 个股', close: 1_309.79 },
+      },
+    ],
+    [
+      '财务报告保存回执不外泄上游路径',
+      {
+        type: 'saveFinancialReport',
+        report: { symbol: '600519.SS', content: '# 财务', periods: 8 },
+      },
+    ],
+  ])('%s', async (_label, action) => {
+    advanceClock()
+    // 上游回执里掺最常见的几类泄漏物：数据库口令、内网 IP、上游文件绝对路径、上游 token。
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        ok: true,
+        id: 'leak-check',
+        path: 'D:/tickflow/data/monitor/leak.json',
+        database_password: 'database_password=upstream-secret',
+        upstream_url: 'http://10.1.2.3:3018/internal/path',
+        apiKey: 'apiKey=endpoint-secret',
+      }),
+    )
+
+    const response = await POST(writeRequest(action))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    const serialized = JSON.stringify(body)
+    for (const detail of [
+      'tickflow',
+      'database_password',
+      'upstream-secret',
+      '10.1.2.3',
+      '/internal/path',
+      'apiKey',
+      'endpoint-secret',
+    ]) {
+      expect(serialized, `${_label} 漏出了 ${detail}`).not.toContain(detail)
+    }
+  })
 })
 
 describe('自选截图导入', () => {
