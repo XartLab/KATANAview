@@ -6,35 +6,35 @@
 // ⚠️ 已知：tdx-net 的五档盘口解析存在乱序 bug（bids/asks 价位打乱，SH/SZ 均中招），
 // 故本层映射深度但报价路径（P2）不消费深度；真 DOM 五档（P4）须先修 tdx-net wire 解析。
 
-import type { DepthLevel, LiveQuote } from "./sina-quote";
-import { parseTradeEventTime } from "./orderflow-data";
-import type { Quote } from "./market-data";
+import type { DepthLevel, LiveQuote } from './sina-quote'
+import { parseTradeEventTime } from './orderflow-data'
+import type { Quote } from './market-data'
 
 const TDX_SERVE_URL =
-  (globalThis as typeof globalThis & { process?: { env?: { TDX_SERVE_URL?: string } } }).process
-    ?.env?.TDX_SERVE_URL ?? "http://127.0.0.1:7788";
+  (globalThis as typeof globalThis & { process?: { env?: { TDX_SERVE_URL?: string } } }).process?.env?.TDX_SERVE_URL ??
+  'http://127.0.0.1:7788'
 
-type TdxLevel = { price: string | number; volume: number };
+type TdxLevel = { price: string | number; volume: number }
 type TdxQuote = {
-  code: string;
-  name: string;
-  market: "sh" | "sz" | "bj" | string;
-  price: string | number;
-  prevClose: string | number;
-  open: string | number;
-  high: string | number;
-  low: string | number;
-  volume: number;
-  amount?: string | number;
-  bids?: TdxLevel[];
-  asks?: TdxLevel[];
-  ts?: number;
-};
+  code: string
+  name: string
+  market: 'sh' | 'sz' | 'bj' | string
+  price: string | number
+  prevClose: string | number
+  open: string | number
+  high: string | number
+  low: string | number
+  volume: number
+  amount?: string | number
+  bids?: TdxLevel[]
+  asks?: TdxLevel[]
+  ts?: number
+}
 
 function n(x: string | number | undefined): number {
-  if (x === undefined) return 0;
-  const v = typeof x === "number" ? x : Number(x);
-  return Number.isFinite(v) ? v : 0;
+  if (x === undefined) return 0
+  const v = typeof x === 'number' ? x : Number(x)
+  return Number.isFinite(v) ? v : 0
 }
 
 // 单位换算：KATANAview 的 `LiveQuote.volume` / `Quote.volume` 是**股**（`lib/sina-quote.ts:22-23`
@@ -50,18 +50,18 @@ function n(x: string | number | undefined): number {
 //
 // 不统一的后果：涨跌宽度/热力图/筛选器对 volume 的比较与聚合会差 100 倍。
 // 未实测声明：BJ 两条口径依据上游源码与字段注释，本机 allquotes 里 BJ 仅 2 只，未用真实 BJ 五档核对。
-const TDX_LOTS_TO_SHARES = 100;
+const TDX_LOTS_TO_SHARES = 100
 
 /** 标量 volume 到「股」的乘数：BJ 上游已是股 → 1；SH/SZ 是手 → 100。 */
 function scalarVolumeToShares(market: string): number {
-  return market.toLowerCase() === "bj" ? 1 : TDX_LOTS_TO_SHARES;
+  return market.toLowerCase() === 'bj' ? 1 : TDX_LOTS_TO_SHARES
 }
 
 // tdx-serve v2 的 market 字段是大写（'SH'/'SZ'/'BJ'），旧版是小写；两者都要认，
 // 否则后缀映射落空、symbol 退化成裸 6 位代码（如 '244668' 而非 '244668.SS'）。
 function marketSuffix(market: string): string {
-  const m = market.toLowerCase();
-  return m === "sh" ? ".SS" : m === "sz" ? ".SZ" : m === "bj" ? ".BJ" : "";
+  const m = market.toLowerCase()
+  return m === 'sh' ? '.SS' : m === 'sz' ? '.SZ' : m === 'bj' ? '.BJ' : ''
 }
 
 // 深度单位有市场级例外：SH/SZ 的五档 volume 是**手**（与 `DepthLevel` 的 [价, 手] 一致，
@@ -72,18 +72,16 @@ function marketSuffix(market: string): string {
 // 注意：本例外只覆盖深度；标量 volume 仍按 data-contract 的默认「手」处理。
 // 尚未用真实 BJ 标的实测（本机 allquotes 里 BJ 仅 2 只），依据是上游源码与注释。
 function mapLevels(levels: TdxLevel[] | undefined, market: string): DepthLevel[] {
-  if (!levels) return [];
-  const perLot = market.toLowerCase() === "bj" ? TDX_LOTS_TO_SHARES : 1;
-  return levels
-    .map((l): DepthLevel => [n(l.price), Math.round(n(l.volume) / perLot)])
-    .filter((l) => l[0] > 0);
+  if (!levels) return []
+  const perLot = market.toLowerCase() === 'bj' ? TDX_LOTS_TO_SHARES : 1
+  return levels.map((l): DepthLevel => [n(l.price), Math.round(n(l.volume) / perLot)]).filter((l) => l[0] > 0)
 }
 
 /** TDX serve 单条 → LiveQuote（symbol 用 KATANAview 格式 600519.SS）。 */
 export function mapTdxQuote(q: TdxQuote): LiveQuote {
   return {
     symbol: q.code + marketSuffix(q.market),
-    name: q.name ?? "",
+    name: q.name ?? '',
     price: n(q.price),
     prevClose: n(q.prevClose),
     open: n(q.open),
@@ -93,20 +91,20 @@ export function mapTdxQuote(q: TdxQuote): LiveQuote {
     amount: n(q.amount),
     bids: mapLevels(q.bids, q.market),
     asks: mapLevels(q.asks, q.market),
-    ts: q.ts ? new Date(q.ts).toISOString() : "",
-  };
+    ts: q.ts ? new Date(q.ts).toISOString() : '',
+  }
 }
 
 /** 本适配层支持的 tdx-serve 信封大版本。上游 bump 到 v3 时必须显式适配，不得当 v2 静默消费。 */
-const SUPPORTED_ENVELOPE_VERSION = 2;
+const SUPPORTED_ENVELOPE_VERSION = 2
 
 /** 各端点期望的行 schema；上游改 schema 名（哪怕 version 未变）也要显式适配。 */
 const EXPECTED_SCHEMA: Record<string, string> = {
-  "/quote": "tdx-serve.quote.v1",
-  "/allquotes": "tdx-serve.allquotes.v1",
-  "/trade": "tdx-serve.trade.v1",
-  "/universes/CN_Equity_A": "tdx-serve.universe-detail.v1",
-};
+  '/quote': 'tdx-serve.quote.v1',
+  '/allquotes': 'tdx-serve.allquotes.v1',
+  '/trade': 'tdx-serve.trade.v1',
+  '/universes/CN_Equity_A': 'tdx-serve.universe-detail.v1',
+}
 
 /**
  * tdx-serve v2 的扁平信封：
@@ -121,35 +119,33 @@ const EXPECTED_SCHEMA: Record<string, string> = {
  * 据此回落新浪，`/api/amarket` 据此报 UNAVAILABLE），不能静默当成空市场。
  */
 function assertEnvelope(payload: unknown, endpoint: string): Record<string, unknown> {
-  if (payload === null || typeof payload !== "object") {
-    throw new Error(`tdx serve ${endpoint} 响应不是对象`);
+  if (payload === null || typeof payload !== 'object') {
+    throw new Error(`tdx serve ${endpoint} 响应不是对象`)
   }
-  if (!("ok" in payload) || payload.ok !== true) {
-    throw new Error(`tdx serve ${endpoint} 信封 ok 不为 true`);
+  if (!('ok' in payload) || payload.ok !== true) {
+    throw new Error(`tdx serve ${endpoint} 信封 ok 不为 true`)
   }
-  if (!("version" in payload) || payload.version !== SUPPORTED_ENVELOPE_VERSION) {
-    const got = "version" in payload ? String(payload.version) : "缺失";
-    throw new Error(
-      `tdx serve ${endpoint} 信封版本不支持：期望 ${SUPPORTED_ENVELOPE_VERSION}，实际 ${got}`,
-    );
+  if (!('version' in payload) || payload.version !== SUPPORTED_ENVELOPE_VERSION) {
+    const got = 'version' in payload ? String(payload.version) : '缺失'
+    throw new Error(`tdx serve ${endpoint} 信封版本不支持：期望 ${SUPPORTED_ENVELOPE_VERSION}，实际 ${got}`)
   }
-  const expected = EXPECTED_SCHEMA[endpoint];
+  const expected = EXPECTED_SCHEMA[endpoint]
   if (expected !== undefined) {
     // 缺 schema 也算违约：fail closed，不允许「没声明就放行」。
-    const got = "schema" in payload ? String(payload.schema) : "缺失";
+    const got = 'schema' in payload ? String(payload.schema) : '缺失'
     if (got !== expected) {
-      throw new Error(`tdx serve ${endpoint} 行 schema 不符：期望 ${expected}，实际 ${got}`);
+      throw new Error(`tdx serve ${endpoint} 行 schema 不符：期望 ${expected}，实际 ${got}`)
     }
   }
-  return payload as Record<string, unknown>;
+  return payload as Record<string, unknown>
 }
 
 function envelopeItems(payload: unknown, endpoint: string): unknown[] {
-  const envelope = assertEnvelope(payload, endpoint);
+  const envelope = assertEnvelope(payload, endpoint)
   if (!Array.isArray(envelope.items)) {
-    throw new Error(`tdx serve ${endpoint} 信封缺少 items 数组`);
+    throw new Error(`tdx serve ${endpoint} 信封缺少 items 数组`)
   }
-  return envelope.items;
+  return envelope.items
 }
 
 /**
@@ -158,29 +154,27 @@ function envelopeItems(payload: unknown, endpoint: string): unknown[] {
  * 由调用方（/api/aquote）回落新浪。
  */
 export async function fetchTdxQuotes(symbols: string[]): Promise<LiveQuote[]> {
-  const codes = symbols
-    .map((s) => s.replace(/\.(SS|SZ|BJ)$/i, ""))
-    .filter((c) => /^\d{6}$/.test(c));
-  if (codes.length === 0) return [];
-  const res = await fetch(`${TDX_SERVE_URL}/quote?codes=${codes.join(",")}`, {
-    cache: "no-store",
+  const codes = symbols.map((s) => s.replace(/\.(SS|SZ|BJ)$/i, '')).filter((c) => /^\d{6}$/.test(c))
+  if (codes.length === 0) return []
+  const res = await fetch(`${TDX_SERVE_URL}/quote?codes=${codes.join(',')}`, {
+    cache: 'no-store',
     signal: AbortSignal.timeout(6000),
-  });
-  if (!res.ok) throw new Error(`tdx serve ${res.status}`);
-  const items = envelopeItems(await res.json(), "/quote") as TdxQuote[];
-  return items.map(mapTdxQuote);
+  })
+  if (!res.ok) throw new Error(`tdx serve ${res.status}`)
+  const items = envelopeItems(await res.json(), '/quote') as TdxQuote[]
+  return items.map(mapTdxQuote)
 }
 
 function marketName(market: string): string {
-  const m = market.toLowerCase();
-  return m === "sh" ? "SSE" : m === "sz" ? "SZSE" : m === "bj" ? "BSE" : market;
+  const m = market.toLowerCase()
+  return m === 'sh' ? 'SSE' : m === 'sz' ? 'SZSE' : m === 'bj' ? 'BSE' : market
 }
 
 /** 全市场/报价板用 Quote：保留真实成交额，供 A 股行情摘要展示。 */
 export function mapTdxToQuote(q: TdxQuote): Quote {
   return {
     symbol: q.code + marketSuffix(q.market),
-    name: q.name ?? "",
+    name: q.name ?? '',
     market: marketName(q.market),
     price: n(q.price),
     prevClose: n(q.prevClose),
@@ -189,18 +183,18 @@ export function mapTdxToQuote(q: TdxQuote): Quote {
     low: n(q.low),
     volume: n(q.volume) * scalarVolumeToShares(q.market),
     amount: n(q.amount),
-    universe: "cn",
-  };
+    universe: 'cn',
+  }
 }
 
 /** allquotes 行与 universe symbol 的统一比对键：`600000.SH`。
  *  裸 6 位代码会跨市场撞号——实测 `000001` 在 SZ（平安银行）与 SH 同时存在，而只有 `000001.SZ`
  *  在 `CN_Equity_A` 池内（SH 那条的品种类型未核实，只知非股票池成员），故必须带市场后缀比对。 */
 function equityKey(code: string, market: string): string {
-  return `${code}.${market.toUpperCase()}`;
+  return `${code}.${market.toUpperCase()}`
 }
 
-const EQUITY_SYMBOL_RE = /^\d{6}\.(SH|SZ|BJ)$/;
+const EQUITY_SYMBOL_RE = /^\d{6}\.(SH|SZ|BJ)$/
 
 /**
  * A 股股票池：serve `/universes/CN_Equity_A`。股票口径的权威分类器在上游
@@ -212,25 +206,24 @@ const EQUITY_SYMBOL_RE = /^\d{6}\.(SH|SZ|BJ)$/;
  */
 async function fetchTdxEquityUniverse(): Promise<Set<string>> {
   const res = await fetch(`${TDX_SERVE_URL}/universes/CN_Equity_A`, {
-    cache: "no-store",
+    cache: 'no-store',
     signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`tdx universe ${res.status}`);
-  const envelope = assertEnvelope(await res.json(), "/universes/CN_Equity_A");
+  })
+  if (!res.ok) throw new Error(`tdx universe ${res.status}`)
+  const envelope = assertEnvelope(await res.json(), '/universes/CN_Equity_A')
   if (!Array.isArray(envelope.symbols)) {
-    throw new Error("tdx serve /universes/CN_Equity_A 信封缺少 symbols 数组");
+    throw new Error('tdx serve /universes/CN_Equity_A 信封缺少 symbols 数组')
   }
   // 上游给 `600000.SH`；逐条校验形状，避免非法成员被 String() 吞成空池 → 假「空市场」。
   const symbols = envelope.symbols.map((s) => {
-    if (typeof s !== "string")
-      throw new Error("tdx serve /universes/CN_Equity_A symbols 含非字符串成员");
-    const upper = s.toUpperCase();
+    if (typeof s !== 'string') throw new Error('tdx serve /universes/CN_Equity_A symbols 含非字符串成员')
+    const upper = s.toUpperCase()
     if (!EQUITY_SYMBOL_RE.test(upper)) {
-      throw new Error(`tdx serve /universes/CN_Equity_A symbols 成员形状非法：${s}`);
+      throw new Error(`tdx serve /universes/CN_Equity_A symbols 成员形状非法：${s}`)
     }
-    return upper;
-  });
-  return new Set(symbols);
+    return upper
+  })
+  return new Set(symbols)
 }
 
 /**
@@ -239,60 +232,60 @@ async function fetchTdxEquityUniverse(): Promise<Set<string>> {
  */
 export async function fetchTdxAllQuotes(): Promise<Quote[]> {
   const [res, equity] = await Promise.all([
-    fetch(`${TDX_SERVE_URL}/allquotes`, { cache: "no-store", signal: AbortSignal.timeout(12000) }),
+    fetch(`${TDX_SERVE_URL}/allquotes`, { cache: 'no-store', signal: AbortSignal.timeout(12000) }),
     fetchTdxEquityUniverse(),
-  ]);
-  if (!res.ok) throw new Error(`tdx allquotes ${res.status}`);
-  const items = envelopeItems(await res.json(), "/allquotes") as TdxQuote[];
+  ])
+  if (!res.ok) throw new Error(`tdx allquotes ${res.status}`)
+  const items = envelopeItems(await res.json(), '/allquotes') as TdxQuote[]
   return items
     .filter((q) => equity.has(equityKey(q.code, q.market)))
     .map(mapTdxToQuote)
-    .filter((q) => q.price > 0);
+    .filter((q) => q.price > 0)
 }
 export type TdxTick = {
-  time: string;
-  eventTime?: number;
-  price: number;
-  volume: number;
-  direction: number;
-};
+  time: string
+  eventTime?: number
+  price: number
+  volume: number
+  direction: number
+}
 
 /** 逐笔成交：serve /trade?code= → tick[]（最近~300 笔，direction 1买/-1卖/0中性）。 */
 export async function fetchTdxTrades(symbol: string): Promise<TdxTick[]> {
-  const code = symbol.replace(/\.(SS|SZ|BJ)$/i, "");
-  if (!/^\d{6}$/.test(code)) return [];
+  const code = symbol.replace(/\.(SS|SZ|BJ)$/i, '')
+  if (!/^\d{6}$/.test(code)) return []
   const res = await fetch(`${TDX_SERVE_URL}/trade?code=${code}`, {
-    cache: "no-store",
+    cache: 'no-store',
     signal: AbortSignal.timeout(6000),
-  });
-  if (!res.ok) throw new Error(`tdx trade ${res.status}`);
-  const items = envelopeItems(await res.json(), "/trade") as Array<Record<string, unknown>>;
+  })
+  if (!res.ok) throw new Error(`tdx trade ${res.status}`)
+  const items = envelopeItems(await res.json(), '/trade') as Array<Record<string, unknown>>
   return items.map((t) => {
-    const eventTime = parseTradeEventTime(t.eventTime ?? t.timestamp ?? t.ts ?? t.time);
+    const eventTime = parseTradeEventTime(t.eventTime ?? t.timestamp ?? t.ts ?? t.time)
     return {
-      time: String(t.time ?? ""),
+      time: String(t.time ?? ''),
       ...(eventTime === undefined ? {} : { eventTime }),
       price: n(t.price as string | number),
       volume: Math.round(n(t.volume as string | number)),
       direction: Math.trunc(n(t.direction as string | number)),
-    };
-  });
+    }
+  })
 }
 
 /** serve 健康探测（/health）；不可达返回 null，供 /api/aquote 决定是否回落新浪。 */
 export async function tdxServeHealth(): Promise<{
-  ok: boolean;
-  universe_size: number;
-  market_open: boolean;
+  ok: boolean
+  universe_size: number
+  market_open: boolean
 } | null> {
   try {
     const res = await fetch(`${TDX_SERVE_URL}/health`, {
-      cache: "no-store",
+      cache: 'no-store',
       signal: AbortSignal.timeout(2000),
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as { ok: boolean; universe_size: number; market_open: boolean };
+    })
+    if (!res.ok) return null
+    return (await res.json()) as { ok: boolean; universe_size: number; market_open: boolean }
   } catch {
-    return null;
+    return null
   }
 }
