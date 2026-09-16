@@ -36,6 +36,7 @@
 - 模型输出只能作为带 provenance 的 hypothesis 或 review；未经人类接受，不得写成产品承诺或已确认决策。
 - 跨机器派发固定 base SHA、owned paths、权限和验收；每个 worker 使用独立 worktree/branch 并返回验证回执。
 - 不提交 TradingView 受许可限制的 vendor bundle。
+- 代码风格是无分号 + 单引号。**不要跑 `pnpm format` 或 `vp fmt --write`**：本仓从未做过全量格式化，即使有 `vite.config.ts` 里的 `fmt` 契约兜住引号、分号与行宽，仍有约 300 个文件与 oxfmt 其余默认值不一致，跑一次就是数百文件的纯风格 diff。交付前用 `git diff` 确认没有单引号改双引号、补分号这类风格回退，有就 `git checkout -- <file>` 丢弃。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

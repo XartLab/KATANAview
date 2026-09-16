@@ -152,4 +152,191 @@ describe('DataManagementHttpClient', () => {
     await expect(client.getVersion()).resolves.toBe('0.2.1')
     vi.unstubAllGlobals()
   })
+
+  it('市场级读各有浏览器入口，落到对应的代理视图并原样交付四态信封', async () => {
+    const envelope = {
+      records: [],
+      fetchedAt: 1_000,
+      source: 'TSP 市场环境 · A 股研究数据',
+      status: 'empty' as const,
+      dropped: 0,
+      warning: '上游当日没有可用数据',
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const reads: Array<[Promise<unknown>, string]> = [
+      [client.getAbnormalIntraday({ limit: 300 }), '/api/data-management?view=tsp-abnormal-intraday&limit=300'],
+      [
+        client.getAbnormalOverview({ minCloseness: 0.7, limit: 50 }),
+        '/api/data-management?view=tsp-abnormal-overview&minCloseness=0.7&limit=50',
+      ],
+      [client.getRegimeLatest(), '/api/data-management?view=tsp-regime-latest'],
+      [client.getRegimeHistory({ limit: 30 }), '/api/data-management?view=tsp-regime-history&limit=30'],
+      [client.getRegimeStates({ days: 90 }), '/api/data-management?view=tsp-regime-states&days=90'],
+      [client.getRegimePhases({ start: '2025-08-01' }), '/api/data-management?view=tsp-regime-phases&start=2025-08-01'],
+      [
+        client.getRegimeMainline({ kind: 'industry', top: 5 }),
+        '/api/data-management?view=tsp-regime-mainline&kind=industry&top=5',
+      ],
+      [client.getDragonTiger({ date: '2026-09-05' }), '/api/data-management?view=tsp-dragon-tiger&date=2026-09-05'],
+      [client.getAuctionBenchmark(), '/api/data-management?view=tsp-auction-benchmark'],
+      [client.getMarketOverview({ asOf: '2026-09-07' }), '/api/data-management?view=tsp-market-overview&asOf=2026-09-07'],
+      [
+        client.getIntradayIndices({ symbols: ['000001.SS', '399001.SZ'] }),
+        '/api/data-management?view=tsp-intraday-indices&symbols=000001.SS&symbols=399001.SZ',
+      ],
+      [
+        client.getIndexDailyBars({ symbol: '000001.SS', limit: 60 }),
+        '/api/data-management?view=tsp-index-daily&symbol=000001.SS&limit=60',
+      ],
+      [
+        client.getIndexMinuteBars({ symbol: '000001.SS', date: '2026-09-04' }),
+        '/api/data-management?view=tsp-index-minute&symbol=000001.SS&date=2026-09-04',
+      ],
+    ]
+
+    for (const [read] of reads) {
+      // 上游注记必须穿过代理原样到达面板，不能在客户端边界被吃掉。
+      await expect(read).resolves.toEqual(envelope)
+    }
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual(
+      reads.map(([, query]) => query),
+    )
+  })
+
+  it('个股维度读各有浏览器入口，落到对应的代理视图并原样交付四态信封', async () => {
+    const envelope = {
+      records: [],
+      fetchedAt: 1_000,
+      source: 'TSP 关键价位 · A 股研究数据',
+      status: 'empty' as const,
+      dropped: 0,
+      warning: '上游尚未同步：metrics',
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const reads: Array<[Promise<unknown>, string]> = [
+      [
+        client.getStockLevels({ symbol: '600519.SS', days: 250 }),
+        '/api/data-management?view=tsp-stock-levels&symbol=600519.SS&days=250',
+      ],
+      [client.getFinancialStatus(), '/api/data-management?view=tsp-financial-status'],
+      [
+        client.getDimensionMembers({ field: '所属概念', value: '白酒', limit: 100 }),
+        `/api/data-management?view=tsp-dimension-members&field=${encodeURIComponent('所属概念')}&value=${encodeURIComponent('白酒')}&limit=100`,
+      ],
+      [
+        client.getDimensionIntraday({ configId: 'ext_gn_ths', field: 'concept', value: 'liquor', date: '2026-09-04' }),
+        '/api/data-management?view=tsp-dimension-intraday&configId=ext_gn_ths&field=concept&value=liquor&date=2026-09-04',
+      ],
+      [
+        client.searchInstruments({ keyword: 'payh', assetTypes: ['stock', 'etf'] }),
+        '/api/data-management?view=tsp-instrument-search&keyword=payh&assetTypes=stock&assetTypes=etf',
+      ],
+    ]
+
+    for (const [read] of reads) {
+      await expect(read).resolves.toEqual(envelope)
+    }
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual(
+      reads.map(([, query]) => query),
+    )
+  })
+
+  it('批量查名称在浏览器边界走只读 POST，代理收 {symbols}', async () => {
+    const envelope = {
+      records: [{ symbol: '600519.SS', name: '贵州茅台' }],
+      fetchedAt: 1_000,
+      source: 'TSP 标的检索 · A 股研究数据',
+      status: 'ok' as const,
+      dropped: 0,
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    await expect(client.getInstrumentNames({ symbols: ['600519.SS'] })).resolves.toEqual(envelope)
+
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(String(input)).toBe('/api/data-management?view=tsp-instrument-names')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ symbols: ['600519.SS'] })
+  })
+
+  it('写侧配套只读各有浏览器入口，落到对应的代理视图并原样交付四态信封', async () => {
+    const envelope = {
+      records: [],
+      fetchedAt: 1_000,
+      source: 'TSP 告警历史 · A 股研究数据',
+      status: 'empty' as const,
+      dropped: 0,
+    }
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse(envelope),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+
+    const reads: Array<[Promise<unknown>, string]> = [
+      [client.getAlerts({ days: 3, limit: 50 }), '/api/data-management?view=tsp-alerts&days=3&limit=50'],
+      [client.listCustomSignals(), '/api/data-management?view=tsp-custom-signals'],
+      [client.getCustomSignalOptions(), '/api/data-management?view=tsp-signal-options'],
+      [client.listStrategies({ assetType: 'etf' }), '/api/data-management?view=tsp-strategies&assetType=etf'],
+      [client.getStrategyDetail({ strategyId: 'boll_breakout' }), '/api/data-management?view=tsp-strategy&strategyId=boll_breakout'],
+      [
+        client.getStrategySource({ strategyId: 'boll_breakout' }),
+        '/api/data-management?view=tsp-strategy-source&strategyId=boll_breakout',
+      ],
+      [client.getWatchlist(), '/api/data-management?view=tsp-watchlist'],
+      [client.getWatchlistEnriched(), '/api/data-management?view=tsp-watchlist-enriched'],
+      [client.getWatchlistGroups(), '/api/data-management?view=tsp-watchlist-groups'],
+      [client.getOcrStatus(), '/api/data-management?view=tsp-ocr-status'],
+      [client.listRecapReports(), '/api/data-management?view=tsp-recap-reports'],
+      [client.listStockReports(), '/api/data-management?view=tsp-stock-reports'],
+      [client.listFinancialReports(), '/api/data-management?view=tsp-financial-reports'],
+    ]
+
+    for (const [read] of reads) {
+      await expect(read).resolves.toEqual(envelope)
+    }
+    expect(fetcher.mock.calls.map(([input]: [URL | RequestInfo, RequestInit?]) => String(input))).toEqual(
+      reads.map(([, query]) => query),
+    )
+  })
+
+  it('截图导入以图片自身的内容类型直传字节，multipart 由代理组装', async () => {
+    const fetcher = vi.fn<(input: URL | RequestInfo, init?: RequestInit) => Promise<Response>>(async () =>
+      jsonResponse({ provider: 'tesseract', codes: [], candidates: [], matchedCount: 0, unmatchedCount: 0 }),
+    )
+    const client = new DataManagementHttpClient({ fetcher })
+    const data = new Uint8Array([137, 80, 78, 71])
+
+    await expect(client.importWatchlistImage({ data, contentType: 'image/png' })).resolves.toEqual({
+      provider: 'tesseract',
+      codes: [],
+      candidates: [],
+      matchedCount: 0,
+      unmatchedCount: 0,
+    })
+
+    const [input, init] = fetcher.mock.calls[0]!
+    expect(String(input)).toBe('/api/data-management?view=tsp-watchlist-ocr')
+    expect(init?.method).toBe('POST')
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('image/png')
+    expect(init?.body).toBe(data)
+  })
+
+  it('写操作失败时抛出带上游诊断的错误，不静默成功', async () => {
+    const client = new DataManagementHttpClient({
+      fetcher: vi.fn().mockResolvedValue(jsonResponse({ error: '数据服务请求失败：规则 id 非法' }, 502)),
+    })
+
+    await expect(client.execute({ type: 'deleteMonitorRule', id: 'bad' })).rejects.toThrow('数据服务请求失败：规则 id 非法')
+  })
 })
