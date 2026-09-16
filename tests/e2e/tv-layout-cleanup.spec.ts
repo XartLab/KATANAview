@@ -13,7 +13,9 @@ async function workspaceIds(page: Page): Promise<string[]> {
   return page.evaluate((key) => {
     const raw = localStorage.getItem(key);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as { workspaces?: Array<{ id: string }> } | Array<{ id: string }>;
+    const parsed = JSON.parse(raw) as
+      | { workspaces?: Array<{ id: string }> }
+      | Array<{ id: string }>;
     const list = Array.isArray(parsed) ? parsed : (parsed.workspaces ?? []);
     return list.map((w) => w.id);
   }, WS_KEY);
@@ -29,15 +31,27 @@ test("closing a workspace removes only that workspace's TV layout keys", async (
   expect(ids.length).toBeGreaterThanOrEqual(2);
   const [keep, doomed] = [ids[0], ids[1]];
 
-  await page.evaluate(([a, b]) => {
-    localStorage.setItem(`katana.tv.${a}.charts`, JSON.stringify({ schemaVersion: 1, data: [] }));
-    localStorage.setItem(`katana.tv.${b}.charts`, JSON.stringify({ schemaVersion: 1, data: [] }));
-    localStorage.setItem(`katana.tv.${b}.studyTemplates`, JSON.stringify({ schemaVersion: 1, data: [] }));
-  }, [keep, doomed]);
+  await page.evaluate(
+    ([a, b]) => {
+      localStorage.setItem(`katana.tv.${a}.charts`, JSON.stringify({ schemaVersion: 1, data: [] }));
+      localStorage.setItem(`katana.tv.${b}.charts`, JSON.stringify({ schemaVersion: 1, data: [] }));
+      localStorage.setItem(
+        `katana.tv.${b}.studyTemplates`,
+        JSON.stringify({ schemaVersion: 1, data: [] }),
+      );
+    },
+    [keep, doomed],
+  );
 
-  const doomedName = await page.locator(".workspace-tab").nth(1).locator(".workspace-tab-label").innerText();
+  const doomedName = await page
+    .locator(".workspace-tab")
+    .nth(1)
+    .locator(".workspace-tab-label")
+    .innerText();
   await page.getByRole("button", { name: `关闭 ${doomedName}` }).click();
 
-  const remaining = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("katana.tv.")));
+  const remaining = await page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k.startsWith("katana.tv.")),
+  );
   expect(remaining).toEqual([`katana.tv.${keep}.charts`]);
 });

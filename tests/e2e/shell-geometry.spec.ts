@@ -127,6 +127,37 @@ for (const [label, width, height, minCoverage] of [
   });
 }
 
+for (const [label, width, height] of [
+  ["authority 1440x1000", 1440, 1000],
+  ["secondary 1280x900", 1280, 900],
+] as const) {
+  test(`clean-default 首屏落在主图行 — ${label}`, async ({ page }) => {
+    // design-pipeline evidence-2026-09-12：每个 PanelContainer 首次 mount 就 focus()
+    // 自己的 tab，14 个容器依次抢焦点把 .terminal-main 滚到最底行，首屏看不到 K 线。
+    // 显式清 localStorage：契约是"默认工作区"，不依赖 Playwright context 隔离策略。
+    await page.addInitScript(() => localStorage.clear());
+    await openTerminal(page, width, height);
+    // 让所有容器的 mount effect 与 TV iframe 初始化都跑完再读
+    await page.waitForTimeout(1500);
+    const { scrollTop, chartTop, workspaceTop, focusedIsTab } = await page.evaluate(() => {
+      const main = document.querySelector(".terminal-main")!;
+      const chart = [...document.querySelectorAll(".grid-panel")].find((el) =>
+        el.querySelector('[role="tab"]')?.textContent?.includes("TV终端"),
+      );
+      if (!chart) throw new Error("默认工作区缺少 TV 终端容器");
+      return {
+        scrollTop: main.scrollTop,
+        chartTop: Math.round(chart.getBoundingClientRect().top),
+        workspaceTop: Math.round(main.getBoundingClientRect().top),
+        focusedIsTab: document.activeElement?.getAttribute("role") === "tab",
+      };
+    });
+    expect(scrollTop).toBe(0);
+    expect(chartTop).toBe(workspaceTop);
+    expect(focusedIsTab).toBe(false);
+  });
+}
+
 test("truth ribbon 合并三个行为归属且不丢安全/溯源字段", async ({ page }) => {
   await openTerminal(page, 1440, 1000);
 
