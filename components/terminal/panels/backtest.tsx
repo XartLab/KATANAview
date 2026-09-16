@@ -194,7 +194,9 @@ export function BacktestPanel({ quote, onClose }: { quote: Quote; onClose?: () =
         id: "qty",
         header: "数量",
         meta: { numeric: true },
-        cell: (info) => <span className="md-typescale-body-small">{info.row.original.qty}</span>,
+        cell: (info) => (
+          <span className="md-typescale-body-small">{info.row.original.qty}</span>
+        ),
       },
       {
         id: "pnl",
@@ -204,7 +206,9 @@ export function BacktestPanel({ quote, onClose }: { quote: Quote; onClose?: () =
           const t = info.row.original;
           const win = (t.pnl ?? 0) >= 0;
           return (
-            <span className={`num md-typescale-body-small ${win ? "value-up" : "value-down"}`}>
+            <span
+              className={`num md-typescale-body-small ${win ? "value-up" : "value-down"}`}
+            >
               <span>{fmtChange(t.pnl ?? 0)}</span>
               <span className="cell-pct">{fmtPct(t.pnlPct ?? 0)}</span>
             </span>

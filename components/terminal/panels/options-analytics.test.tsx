@@ -57,10 +57,10 @@ describe("OptionsAnalyticsPanel (DataTable migration, D-001 + greek tone)", () =
 
     // 数据底色通过 color-mix(in srgb, var(--role-direction-up|down) X%, transparent)
     const bgAttrs = Array.from(cellsWithBg).map(
-      (el) => (el as HTMLElement).getAttribute("style") ?? "",
+      (el) => (el as HTMLElement).getAttribute("style") ?? ""
     );
     const usesRoleDir = bgAttrs.some(
-      (style) => style.includes("--role-direction-up") || style.includes("--role-direction-down"),
+      (style) => style.includes("--role-direction-up") || style.includes("--role-direction-down")
     );
     expect(usesRoleDir).toBe(true);
 

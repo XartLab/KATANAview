@@ -1,4 +1,4 @@
-"use client";
+'use client'
 
 /**
  * 股息面板（移植自 OpenTerminalUI: portfolio/DividendTracker）
@@ -10,7 +10,7 @@
  * （集成者据此在 dashboard.tsx 注册表接线）
  */
 
-import { useMemo } from "react";
+import { useMemo } from 'react'
 import {
   Bar,
   CartesianGrid,
@@ -20,41 +20,47 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from "recharts";
-import { type Quote } from "@/lib/market-data";
-import { generateDividends, type DividendRecord } from "@/lib/fundamentals-data";
-import { useTermTheme } from "@/lib/terminal-theme";
-import { PanelShell } from "../panel-shell";
-import { DataTable, type ColumnDef } from "../primitives";
-import { isAShareSymbol } from "@/lib/dom-live-book";
-import styles from "./dividends.module.css";
-import type { PanelSpec } from "@/lib/panel-spec";
+} from 'recharts'
+import { type Quote } from '@/lib/market-data'
+import { generateDividends, type DividendRecord } from '@/lib/fundamentals-data'
+import { useTermTheme } from '@/lib/terminal-theme'
+import { PanelShell } from '../panel-shell'
+import { DataTable, type ColumnDef } from '../primitives'
+import { isAShareSymbol } from '@/lib/dom-live-book'
+import styles from './dividends.module.css'
+import type { PanelSpec } from '@/lib/panel-spec'
 
 const TOOLTIP_STYLE = {
-  background: "var(--md-sys-color-surface-container-high)",
-  border: "1px solid var(--md-sys-color-outline-variant)",
-  color: "var(--md-sys-color-on-surface)",
+  background: 'var(--md-sys-color-surface-container-high)',
+  border: '1px solid var(--md-sys-color-outline-variant)',
+  color: 'var(--md-sys-color-on-surface)',
   borderRadius: 4,
   fontSize: 12,
-} as const;
+} as const
 
-export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
-  const theme = useTermTheme();
+export function DividendsPanel({
+  quote,
+  onClose,
+}: {
+  quote: Quote
+  onClose?: () => void
+}) {
+  const theme = useTermTheme()
   // A 股门控：股息面板只对沪深北品种有语义。非 A 股品种显式「不适用」，
   // 不调用 generateDividends（避免用合成数据冒充真实派息历史）。
-  const eligible = isAShareSymbol(quote.symbol);
+  const eligible = isAShareSymbol(quote.symbol)
   const data = useMemo(
     () => (eligible ? generateDividends(quote.symbol) : null),
     [eligible, quote.symbol],
-  );
-  const historyDesc = useMemo(() => (data ? [...data.history].reverse() : []), [data]);
-  const latest = data ? data.history[data.history.length - 1] : null;
+  )
+  const historyDesc = useMemo(() => (data ? [...data.history].reverse() : []), [data])
+  const latest = data ? data.history[data.history.length - 1] : null
 
   const columns = useMemo<ColumnDef<DividendRecord>[]>(
     () => [
       {
-        id: "year",
-        header: "年度",
+        id: 'year',
+        header: '年度',
         cell: (info) => (
           <span className="cell-symbol md-typescale-label-medium">
             FY{String(info.row.original.year).slice(-2)}
@@ -62,16 +68,16 @@ export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () 
         ),
       },
       {
-        id: "perShare",
-        header: "每股派息(元)",
+        id: 'perShare',
+        header: '每股派息(元)',
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small">{info.row.original.perShare.toFixed(3)}</span>
         ),
       },
       {
-        id: "yieldPct",
-        header: "股息率",
+        id: 'yieldPct',
+        header: '股息率',
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small value-up">
@@ -80,8 +86,8 @@ export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () 
         ),
       },
       {
-        id: "payoutRatio",
-        header: "派息率",
+        id: 'payoutRatio',
+        header: '派息率',
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small">
@@ -91,7 +97,7 @@ export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () 
       },
     ],
     [],
-  );
+  )
 
   return (
     <PanelShell
@@ -107,15 +113,15 @@ export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () 
         <dl className="quote-stats md-typescale-body-small">
           <div>
             <dt>5年累计派息</dt>
-            <dd>{data ? `${data.totalPaidPerShare5y.toFixed(2)} 元/股` : "—"}</dd>
+            <dd>{data ? `${data.totalPaidPerShare5y.toFixed(2)} 元/股` : '—'}</dd>
           </div>
           <div>
             <dt>5年平均股息率</dt>
-            <dd className="value-up">{data ? `${data.avgYield5y.toFixed(2)}%` : "—"}</dd>
+            <dd className="value-up">{data ? `${data.avgYield5y.toFixed(2)}%` : '—'}</dd>
           </div>
           <div>
             <dt>最新派息率</dt>
-            <dd>{latest ? `${latest.payoutRatio.toFixed(1)}%` : "—"}</dd>
+            <dd>{latest ? `${latest.payoutRatio.toFixed(1)}%` : '—'}</dd>
           </div>
         </dl>
       </div>
@@ -157,8 +163,8 @@ export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () 
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelStyle={{ color: "var(--md-sys-color-on-surface-variant)" }}
-                  cursor={{ fill: "transparent" }}
+                  labelStyle={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                  cursor={{ fill: 'transparent' }}
                 />
                 <Bar
                   yAxisId="amount"
@@ -194,24 +200,24 @@ export function DividendsPanel({ quote, onClose }: { quote: Quote; onClose?: () 
         </>
       )}
     </PanelShell>
-  );
+  )
 }
 
 // 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
-export const DIVIDENDS_SPEC: PanelSpec<"dividends"> = {
-  type: "dividends",
+export const DIVIDENDS_SPEC: PanelSpec<'dividends'> = {
+  type: 'dividends',
   component: DividendsPanel,
   meta: {
-    label: "股息",
-    icon: "payments",
+    label: '股息',
+    icon: 'payments',
     w: 4,
     h: 10,
     minW: 3,
     minH: 7,
-    lane: { tier: "SLOW", transport: "query", mode: "FIXTURE" },
+    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
   },
-  commands: ["DIV"],
+  commands: ['DIV'],
   quoteBound: true,
   multiInstance: true,
   settings: [],
-};
+}

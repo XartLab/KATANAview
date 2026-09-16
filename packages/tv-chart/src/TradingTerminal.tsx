@@ -1,16 +1,16 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import type { TvOverrides, TvWidget, TvWidgetOptions } from "./types";
-import { loadTradingView } from "./TvChart";
-import { TvGpuOverlayRenderer } from "./gpu-overlay";
-import { createMockDatafeed, type TvTradingDatafeed } from "./datafeed/mock";
-import type { SaveLoadAdapter } from "./adapters/localStorageSaveLoad";
-import type { MockBrokerConfig } from "./broker/mock";
-import type { BrokerConfigFlags } from "./broker/types";
+import { useEffect, useRef, type CSSProperties } from 'react';
+import type { TvOverrides, TvWidget, TvWidgetOptions } from './types';
+import { loadTradingView } from './TvChart';
+import { TvGpuOverlayRenderer } from './gpu-overlay';
+import { createMockDatafeed, type TvTradingDatafeed } from './datafeed/mock';
+import type { SaveLoadAdapter } from './adapters/localStorageSaveLoad';
+import type { MockBrokerConfig } from './broker/mock';
+import type { BrokerConfigFlags } from './broker/types';
 import {
   resolveTradingTerminalPolicy,
   type BrokerFactory,
   type BrokerMode,
-} from "./trading-terminal-policy";
+} from './trading-terminal-policy';
 
 export interface TradingTerminalProps {
   symbol?: string;
@@ -32,7 +32,7 @@ export interface TradingTerminalProps {
   brokerConfigFlags?: BrokerConfigFlags;
   /** Where the vendored bundle is served. Run `copy-assets` to stage it. */
   libraryPath?: string;
-  theme?: "Dark" | "Light";
+  theme?: 'Dark' | 'Light';
   locale?: string;
   timezone?: string;
   autosize?: boolean;
@@ -58,8 +58,8 @@ export interface TradingTerminalProps {
   style?: CSSProperties;
 }
 
-const DEFAULT_LIB_PATH = "/charting_library/";
-const fill: CSSProperties = { width: "100%", height: "100%" };
+const DEFAULT_LIB_PATH = '/charting_library/';
+const fill: CSSProperties = { width: '100%', height: '100%' };
 
 /**
  * Hosts the vendored TradingView **Trading Terminal**. It is read-only unless a
@@ -67,17 +67,17 @@ const fill: CSSProperties = { width: "100%", height: "100%" };
  * implement `subscribeDepth` when broker-backed DOM is enabled.
  */
 export function TradingTerminal({
-  symbol = "BTC-USDT-SWAP.OKX",
-  interval = "1",
+  symbol = 'BTC-USDT-SWAP.OKX',
+  interval = '1',
   datafeed,
   brokerFactory,
-  brokerMode = "disabled",
+  brokerMode = 'disabled',
   mockBroker,
   brokerConfigFlags,
   libraryPath = DEFAULT_LIB_PATH,
-  theme = "Dark",
-  locale = "zh",
-  timezone = "Asia/Shanghai",
+  theme = 'Dark',
+  locale = 'zh',
+  timezone = 'Asia/Shanghai',
   autosize = true,
   debug = false,
   overrides,
@@ -111,7 +111,7 @@ export function TradingTerminal({
     const notifyError = (error: unknown) => {
       const normalized = error instanceof Error ? error : new Error(String(error));
       onErrorRef.current?.(normalized);
-      window.dispatchEvent(new ErrorEvent("error", { message: `TV load: ${normalized.message}` }));
+      window.dispatchEvent(new ErrorEvent('error', { message: `TV load: ${normalized.message}` }));
     };
     const policy = resolveTradingTerminalPolicy({
       brokerFactory,
@@ -132,7 +132,7 @@ export function TradingTerminal({
         // (StrictMode double-invoke / hidden-panel race); real mounts are connected.
         if (disposed || !ref.current || !ref.current.isConnected) return;
         if (!window.TradingView) {
-          notifyError(new Error("TradingView vendor missing; run sync-tv-vendor"));
+          notifyError(new Error('TradingView vendor missing; run sync-tv-vendor'));
           return;
         }
         const opts: TvWidgetOptions = {
@@ -160,10 +160,7 @@ export function TradingTerminal({
         };
         widget = new window.TradingView.widget(opts);
         const cb = onReadyRef.current;
-        if (cb)
-          widget.onChartReady(() => {
-            if (!disposed && widget) cb(widget);
-          });
+        if (cb) widget.onChartReady(() => { if (!disposed && widget) cb(widget); });
       })
       .catch((err) => {
         notifyError(err);
@@ -171,11 +168,7 @@ export function TradingTerminal({
 
     return () => {
       disposed = true;
-      try {
-        widget?.remove();
-      } catch {
-        /* not fully initialised */
-      }
+      try { widget?.remove(); } catch { /* not fully initialised */ }
     };
     // Identity-bearing deps only; cosmetic props applied at construction time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,7 +194,7 @@ export function TradingTerminal({
           gpuOverlay.detach();
           return;
         }
-        canvas.classList.toggle("is-ready", ready);
+        canvas.classList.toggle('is-ready', ready);
         if (ready) render();
       });
     });
@@ -213,7 +206,7 @@ export function TradingTerminal({
   }, [gpuOverlay]);
 
   return (
-    <div className={`tv-terminal-host${className ? ` ${className}` : ""}`} style={style ?? fill}>
+    <div className={`tv-terminal-host${className ? ` ${className}` : ''}`} style={style ?? fill}>
       <div ref={ref} style={fill} />
       {gpuOverlay && (
         <canvas
@@ -224,4 +217,5 @@ export function TradingTerminal({
       )}
     </div>
   );
+
 }

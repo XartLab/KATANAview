@@ -44,11 +44,15 @@ describe("FxMonitorPanel (DataTable migration, D-001 fixture identity)", () => {
     expect(headers.length).toBe(8);
 
     // 对角线 7 个按钮 disabled (rateCellDiag)
-    const disabledButtons = host.querySelectorAll("tbody button[disabled]");
+    const disabledButtons = host.querySelectorAll(
+      "tbody button[disabled]"
+    );
     expect(disabledButtons.length).toBe(7);
 
     // 非对角线 7*6 = 42 个可点击 rate 按钮
-    const enabledButtons = host.querySelectorAll("tbody button:not([disabled])");
+    const enabledButtons = host.querySelectorAll(
+      "tbody button:not([disabled])"
+    );
     expect(enabledButtons.length).toBe(42);
 
     // caption 含「交叉汇率」「合成数据」
@@ -60,8 +64,8 @@ describe("FxMonitorPanel (DataTable migration, D-001 fixture identity)", () => {
     await act(async () => root.render(<FxMonitorPanel />));
 
     // 切到央行 tab
-    const bankTab = Array.from(host.querySelectorAll<HTMLButtonElement>(".chip-btn")).find((b) =>
-      b.textContent?.includes("央行"),
+    const bankTab = Array.from(host.querySelectorAll<HTMLButtonElement>(".chip-btn")).find(
+      (b) => b.textContent?.includes("央行")
     );
     expect(bankTab).toBeTruthy();
     await act(async () => bankTab!.click());
