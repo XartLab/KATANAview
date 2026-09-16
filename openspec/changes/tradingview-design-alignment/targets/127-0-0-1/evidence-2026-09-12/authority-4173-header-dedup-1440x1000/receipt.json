@@ -1,0 +1,44 @@
+{
+  "schema": "design-pipeline.evidence-receipt.v1",
+  "id": "web-1789192705143",
+  "status": "partial",
+  "adapter": {
+    "id": "playwright",
+    "version": "unknown",
+    "availability": "available",
+    "probe": {
+      "ok": true,
+      "message": "browser capture completed"
+    }
+  },
+  "target": {
+    "url": "http://127.0.0.1:4173/",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    }
+  },
+  "capturedAt": "2026-09-12T05:58:25.143Z",
+  "artifacts": {
+    "screenshot": "page.png",
+    "trace": "trace.zip",
+    "dom": "page.html",
+    "console": "console.json",
+    "network": "network.json",
+    "accessibility": "accessibility.json",
+    "performance": "performance.json"
+  },
+  "hashes": {
+    "screenshot": "61dbb29ede04ac68ce95071f55bd03833ba1ebd672969bd0266e516e1c508f49",
+    "trace": "fa239817a5da6d3d3014efa487317f4e60645f8dc2d3a9cc1b0b61943b0883a5",
+    "dom": "7d2fdf4f8efb092ee6b3a9e1eb4d68862956dda846069de86bfd19c45962a041",
+    "console": "642d5f58d0713a6fb182650f091cb499ddc6d142f4d5fccfe5915c6a0700d7d5",
+    "network": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "accessibility": "45e8ae8323554365780512e0e40f504e1530bff6eb394ab9754c17813653cf50",
+    "performance": "f4e464619efb360ab16463d1deecb8e8bf47dc91d4a642a4796b4d635654f8d6"
+  },
+  "redaction": {
+    "status": "not-required",
+    "notes": []
+  }
+}

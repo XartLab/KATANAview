@@ -1,7 +1,15 @@
 {
   "blockers": [],
   "changeId": "tradingview-design-alignment",
-  "evidence": [],
+  "evidence": [
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/1440x1000/page.png",
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/post-fix4-1440x1000/page.png",
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/post-fix4-1280x900/page.png",
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/authority-4173-1440x1000/receipt.json",
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/authority-4173-1280x900/receipt.json",
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/authority-4173-nobanner-1440x1000/receipt.json",
+    "openspec/changes/tradingview-design-alignment/targets/127-0-0-1/evidence-2026-09-12/authority-4173-header-dedup-1440x1000/receipt.json"
+  ],
   "extensions": {
     "legacy": {
       "artifactRoot": "openspec/changes/tradingview-design-alignment",
@@ -41,14 +49,28 @@
         "cn-tradingview-com-chart-3me7ug2a"
       ]
     },
+    "legacyEvents": {
+      "count": 1,
+      "sha256": "6fd59c07939818b7ec99f164935b74874a83bd1b5b63c01b4a1d286fcf8f2e4c"
+    },
     "legacyStatus": "planned",
     "unknown": {}
   },
   "foundations": {
-    "design": null,
-    "motion": null
+    "design": {
+      "path": "DESIGN.md",
+      "sha256": "88551206394f05261949cade752e2049b3ce046192167790a8bd4d4977de3bb4",
+      "status": "ready",
+      "validator": "designer-pipeline foundation check --kind design"
+    },
+    "motion": {
+      "path": "MOTION.md",
+      "sha256": "453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31",
+      "status": "ready",
+      "validator": "designer-pipeline foundation check --kind motion"
+    }
   },
-  "lastEventSeq": 0,
+  "lastEventSeq": 17,
   "migration": {
     "sourceNextField": "nextActions",
     "sourcePhaseField": "phase",
@@ -56,15 +78,12 @@
     "sourceSha256": "70ad0cdfa2795579f88326ed651a7337763e21e4ff8b3dd5fa7c44f4b53a1cc1",
     "sourceStatus": "planned"
   },
-  "nextActions": [
-    "Verify authorization and browser capabilities for every target",
-    "Capture reconnaissance evidence for 127-0-0-1"
-  ],
-  "phase": "repo-read",
+  "nextActions": [],
+  "phase": "implementation",
   "registryVersion": "design-pipeline.phases.v2",
-  "revision": 0,
+  "revision": 17,
   "sceneRuntime": null,
   "schema": "design-pipeline.state.v2",
-  "status": "planning",
-  "updatedAt": "2026-08-24T02:00:25.248Z"
+  "status": "implementing",
+  "updatedAt": "2026-09-12T06:18:37.268Z"
 }
