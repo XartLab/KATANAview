@@ -1,9 +1,23 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL_QUOTES } from "@/lib/market-data";
 import { BacktestPanel } from "./backtest";
+
+// jsdom 没有 2D canvas / matchMedia：真实 lightweight-charts 在这里只会在测试结束后冒出
+// uncaught "Value is null"。本文件断言的是表头 / DataTable / 涨跌染色，不需要画布。
+vi.mock("lightweight-charts", () => ({
+  ColorType: { Solid: "solid" },
+  CrosshairMode: { Normal: 1 },
+  BaselineSeries: "Baseline",
+  createChart: vi.fn(() => ({
+    addSeries: vi.fn(() => ({ setData: vi.fn(), applyOptions: vi.fn() })),
+    applyOptions: vi.fn(),
+    timeScale: vi.fn(() => ({ fitContent: vi.fn() })),
+    remove: vi.fn(),
+  })),
+}));
 
 const reactGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
 reactGlobal.IS_REACT_ACT_ENVIRONMENT = true;
