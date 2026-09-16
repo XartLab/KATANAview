@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 /**
  * 股东结构面板（移植自 OpenTerminalUI: ShareholdingChart + ShareholdingPanel + PromoterHoldingsCard）
@@ -10,7 +10,7 @@
  * （集成者据此在 dashboard.tsx 注册表接线）
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -22,23 +22,27 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts'
-import { type Quote } from '@/lib/market-data'
-import { generateShareholding, type HolderBreakdown, type TopHolder } from '@/lib/fundamentals-data'
-import { cssVar, useTermTheme } from '@/lib/terminal-theme'
-import { PanelShell } from '../panel-shell'
-import { DataTable, type ColumnDef } from '../primitives'
-import { isAShareSymbol } from '@/lib/dom-live-book'
-import styles from './shareholding.module.css'
-import type { PanelSpec } from '@/lib/panel-spec'
+} from "recharts";
+import { type Quote } from "@/lib/market-data";
+import {
+  generateShareholding,
+  type HolderBreakdown,
+  type TopHolder,
+} from "@/lib/fundamentals-data";
+import { cssVar, useTermTheme } from "@/lib/terminal-theme";
+import { PanelShell } from "../panel-shell";
+import { DataTable, type ColumnDef } from "../primitives";
+import { isAShareSymbol } from "@/lib/dom-live-book";
+import styles from "./shareholding.module.css";
+import type { PanelSpec } from "@/lib/panel-spec";
 
-type ViewKey = 'breakdown' | 'trend' | 'holders'
+type ViewKey = "breakdown" | "trend" | "holders";
 
 const VIEWS: { key: ViewKey; label: string }[] = [
-  { key: 'breakdown', label: '结构' },
-  { key: 'trend', label: '趋势' },
-  { key: 'holders', label: '十大股东' },
-]
+  { key: "breakdown", label: "结构" },
+  { key: "trend", label: "趋势" },
+  { key: "holders", label: "十大股东" },
+];
 
 // 分类色板：4 个 categorical 槽位，仅区分机构/大股东/北向/散户，无涨跌语义。
 // - 原 PALETTE 含 4 个硬编码 hex，其中第 2 槽是绿色。按 D-004 "零红绿 hex 字面量"
@@ -51,88 +55,85 @@ const VIEWS: { key: ViewKey; label: string }[] = [
 //   复用主题 up 的位置——避免 PALETTE 内某槽与 theme.up 漂移）。
 
 const TOOLTIP_STYLE = {
-  background: 'var(--md-sys-color-surface-container-high)',
-  border: '1px solid var(--md-sys-color-outline-variant)',
-  color: 'var(--md-sys-color-on-surface)',
+  background: "var(--md-sys-color-surface-container-high)",
+  border: "1px solid var(--md-sys-color-outline-variant)",
+  color: "var(--md-sys-color-on-surface)",
   borderRadius: 4,
   fontSize: 12,
-} as const
+} as const;
 
-const TREND_SERIES: { key: 'institution' | 'majorHolder' | 'northbound' | 'retail'; label: string }[] = [
-  { key: 'institution', label: '机构' },
-  { key: 'majorHolder', label: '大股东' },
-  { key: 'northbound', label: '北向' },
-  { key: 'retail', label: '散户' },
-]
+const TREND_SERIES: {
+  key: "institution" | "majorHolder" | "northbound" | "retail";
+  label: string;
+}[] = [
+  { key: "institution", label: "机构" },
+  { key: "majorHolder", label: "大股东" },
+  { key: "northbound", label: "北向" },
+  { key: "retail", label: "散户" },
+];
 
-export function ShareholdingPanel({
-  quote,
-  onClose,
-}: {
-  quote: Quote
-  onClose?: () => void
-}) {
-  const [view, setView] = useState<ViewKey>('breakdown')
-  const theme = useTermTheme()
+export function ShareholdingPanel({ quote, onClose }: { quote: Quote; onClose?: () => void }) {
+  const [view, setView] = useState<ViewKey>("breakdown");
+  const theme = useTermTheme();
   // A 股门控：股东结构面板只对沪深北品种有语义。非 A 股显式「不适用」，
   // 不调用 generateShareholding（避免用合成数据冒充真实股东构成）。
-  const eligible = isAShareSymbol(quote.symbol)
+  const eligible = isAShareSymbol(quote.symbol);
   const data = useMemo(
     () => (eligible ? generateShareholding(quote.symbol) : null),
     [eligible, quote.symbol],
-  )
+  );
   // 分类色板：运行时从 CSS 变量读真值，避免 recharts SVG 属性里 var(--x) 不解析。
   // - slot 1/3/4 取 shareholding.module.css 里的 --cat-1/3/4
   // - slot 2（原硬编码绿色）改用 theme.up，借用主题已定义色值，绕开绿字面量
   // - useTermTheme() 在切主题时派发 'terminal-theme-change' 触发 re-render，
   //   这里把 theme.up 纳入 useMemo 依赖，保证 PALETTE 与图表 up/down 同步刷新
   const palette = useMemo(
-    () => [cssVar('--cat-1'), theme.up, cssVar('--cat-3'), cssVar('--cat-4')],
+    () => [cssVar("--cat-1"), theme.up, cssVar("--cat-3"), cssVar("--cat-4")],
     [theme.up],
-  )
+  );
 
   const holderColumns = useMemo<ColumnDef<TopHolder>[]>(
     () => [
       {
-        id: 'name',
-        header: '股东名称',
+        id: "name",
+        header: "股东名称",
         cell: (info) => <span className="md-typescale-body-small">{info.row.original.name}</span>,
       },
       {
-        id: 'pct',
-        header: '占比',
+        id: "pct",
+        header: "占比",
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small">{info.row.original.pct.toFixed(2)}%</span>
         ),
       },
       {
-        id: 'shares',
-        header: '持股(万股)',
+        id: "shares",
+        header: "持股(万股)",
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small">
-            {info.row.original.shares.toLocaleString('zh-CN')}
+            {info.row.original.shares.toLocaleString("zh-CN")}
           </span>
         ),
       },
       {
-        id: 'changePct',
-        header: '环比',
+        id: "changePct",
+        header: "环比",
         meta: { numeric: true },
         cell: (info) => {
-          const v = info.row.original.changePct
+          const v = info.row.original.changePct;
           return (
-            <span className={`md-typescale-body-small ${v >= 0 ? 'value-up' : 'value-down'}`}>
-              {v >= 0 ? '+' : ''}
+            <span className={`md-typescale-body-small ${v >= 0 ? "value-up" : "value-down"}`}>
+              {v >= 0 ? "+" : ""}
               {v.toFixed(2)}pp
             </span>
-          )
+          );
         },
       },
     ],
     [],
-  )
+  );
 
   return (
     <PanelShell
@@ -148,7 +149,7 @@ export function ShareholdingPanel({
           <button
             key={v.key}
             type="button"
-            className={`chip-btn md-typescale-label-medium ${view === v.key ? 'chip-active' : ''}`}
+            className={`chip-btn md-typescale-label-medium ${view === v.key ? "chip-active" : ""}`}
             onClick={() => setView(v.key)}
           >
             {v.label}
@@ -160,7 +161,7 @@ export function ShareholdingPanel({
         <div className="status-message" role="status">
           该品种非 A 股，股东结构面板不适用。
         </div>
-      ) : view === 'breakdown' ? (
+      ) : view === "breakdown" ? (
         <div className={styles.breakdownWrap}>
           <div className={styles.pieBox}>
             <ResponsiveContainer width="100%" height="100%">
@@ -200,7 +201,7 @@ export function ShareholdingPanel({
             ))}
           </ul>
         </div>
-      ) : view === 'trend' ? (
+      ) : view === "trend" ? (
         <div className={styles.trendBox}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data.trend} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
@@ -220,7 +221,7 @@ export function ShareholdingPanel({
               />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
-                labelStyle={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                labelStyle={{ color: "var(--md-sys-color-on-surface-variant)" }}
                 formatter={(value: unknown) => `${Number(value ?? 0).toFixed(1)}%`}
               />
               {TREND_SERIES.map((s, i) => (
@@ -250,24 +251,24 @@ export function ShareholdingPanel({
         </div>
       )}
     </PanelShell>
-  )
+  );
 }
 
 // 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
-export const SHAREHOLDING_SPEC: PanelSpec<'shareholding'> = {
-  type: 'shareholding',
+export const SHAREHOLDING_SPEC: PanelSpec<"shareholding"> = {
+  type: "shareholding",
   component: ShareholdingPanel,
   meta: {
-    label: '股东结构',
-    icon: 'pie_chart',
+    label: "股东结构",
+    icon: "pie_chart",
     w: 4,
     h: 10,
     minW: 3,
     minH: 7,
-    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+    lane: { tier: "SLOW", transport: "query", mode: "FIXTURE" },
   },
-  commands: ['HOLD'],
+  commands: ["HOLD"],
   quoteBound: true,
   multiInstance: true,
   settings: [],
-}
+};

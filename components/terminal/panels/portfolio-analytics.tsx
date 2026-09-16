@@ -61,55 +61,57 @@ export function PortfolioAnalyticsPanel({ onClose }: { onClose?: () => void }) {
 
   // 板块配置表列定义：sector 用 chip + 板块色，pct/value/pnlPct 均为数值列右对齐
   // pnlPct 维持迁移前的 value-up/value-down 涨跌染色（D-004：--term-up/--term-down 转发）
-  const allocationColumns = useMemo<ColumnDef<AllocationSlice>[]>(() => [
-    {
-      id: "sector",
-      header: "板块",
-      cell: (info) => {
-        const idx = allocation.findIndex((r) => r.sector === info.row.original.sector);
-        const color = SLICE_COLORS[(idx >= 0 ? idx : 0) % SLICE_COLORS.length];
-        return (
-          <span className="signal-badge" style={{ background: `${color}33`, color }}>
-            {info.row.original.sector}
-          </span>
-        );
+  const allocationColumns = useMemo<ColumnDef<AllocationSlice>[]>(
+    () => [
+      {
+        id: "sector",
+        header: "板块",
+        cell: (info) => {
+          const idx = allocation.findIndex((r) => r.sector === info.row.original.sector);
+          const color = SLICE_COLORS[(idx >= 0 ? idx : 0) % SLICE_COLORS.length];
+          return (
+            <span className="signal-badge" style={{ background: `${color}33`, color }}>
+              {info.row.original.sector}
+            </span>
+          );
+        },
       },
-    },
-    {
-      id: "pct",
-      header: "占比",
-      meta: { numeric: true },
-      cell: (info) => (
-        <span className="num md-typescale-body-small">{info.row.original.pct.toFixed(1)}%</span>
-      ),
-    },
-    {
-      id: "value",
-      header: "市值",
-      meta: { numeric: true },
-      cell: (info) => (
-        <span className="num md-typescale-body-small">
-          {info.row.original.value.toLocaleString("en-US")}
-        </span>
-      ),
-    },
-    {
-      id: "pnlPct",
-      header: "盈亏%",
-      meta: { numeric: true },
-      cell: (info) => {
-        const pnl = info.row.original.pnlPct;
-        const tone = pnl >= 0 ? "value-up" : "value-down";
-        return (
-          <span className={`num md-typescale-body-small ${tone}`}>
-            {pnl >= 0 ? "+" : ""}
-            {pnl.toFixed(2)}%
-          </span>
-        );
+      {
+        id: "pct",
+        header: "占比",
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className="num md-typescale-body-small">{info.row.original.pct.toFixed(1)}%</span>
+        ),
       },
-    },
-  ], [allocation]);
-
+      {
+        id: "value",
+        header: "市值",
+        meta: { numeric: true },
+        cell: (info) => (
+          <span className="num md-typescale-body-small">
+            {info.row.original.value.toLocaleString("en-US")}
+          </span>
+        ),
+      },
+      {
+        id: "pnlPct",
+        header: "盈亏%",
+        meta: { numeric: true },
+        cell: (info) => {
+          const pnl = info.row.original.pnlPct;
+          const tone = pnl >= 0 ? "value-up" : "value-down";
+          return (
+            <span className={`num md-typescale-body-small ${tone}`}>
+              {pnl >= 0 ? "+" : ""}
+              {pnl.toFixed(2)}%
+            </span>
+          );
+        },
+      },
+    ],
+    [allocation],
+  );
 
   // useTermTheme 监听 terminal-theme-change，切主题即时重取（原渲染期快照不会刷新）
   const { grid, text, up } = useTermTheme();

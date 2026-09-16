@@ -103,7 +103,6 @@ interface MarketDataReadPort {
 - 当前 vendor 版本是否含 Trading Terminal 全部 widget 与多图 API：目录含 `mock_broker.js` / `broker-sample`，倾向是；需实测。
 - 用户布局若依赖 C 类能力，只能标 ⬜ 并明示。
 
-
 ## 附录：直连行情面板盘点
 
 以下面板仍直接导入 live-source 或 use-binance-*；本期仅盘点，不迁移，后续另立迁移任务：

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 // PanelType: 'rotation'
 // PANEL_META: { label: '板块轮动', icon: 'scatter_plot', w: 5, h: 11, minW: 4, minH: 7 }
@@ -6,7 +6,7 @@
 // category: 分析
 // Symbol-free — no quote prop required.
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState } from "react";
 import {
   CartesianGrid,
   ReferenceLine,
@@ -17,19 +17,19 @@ import {
   XAxis,
   YAxis,
   ZAxis,
-} from 'recharts'
+} from "recharts";
 import {
   generateSectorRotation,
   RRG_QUADRANT_LABEL,
   type RrgQuadrant,
   type RrgPoint,
   type RrgSector,
-} from '@/lib/quant-data'
-import { useTermTheme } from '@/lib/terminal-theme'
-import { PanelShell } from '../panel-shell'
-import { DataTable, type ColumnDef } from '../primitives'
-import styles from './sector-rotation.module.css'
-import type { PanelSpec } from '@/lib/panel-spec'
+} from "@/lib/quant-data";
+import { useTermTheme } from "@/lib/terminal-theme";
+import { PanelShell } from "../panel-shell";
+import { DataTable, type ColumnDef } from "../primitives";
+import styles from "./sector-rotation.module.css";
+import type { PanelSpec } from "@/lib/panel-spec";
 
 // RRG 象限语义色（数据语义层：领涨/走弱/落后/改善）。原 tsx 顶层象限表写死 4 个 hex
 // （含红/绿），按 D-004 "零红绿 hex 字面量" 全部迁到
@@ -37,32 +37,32 @@ import type { PanelSpec } from '@/lib/panel-spec'
 // 运行时通过 useTermTheme() 读真值给 recharts（var(--x) 在 SVG 属性里不解析）。
 // 切主题由 useTermTheme 触发 re-render，quadrantPalette useMemo 依赖 theme.up/down
 // 与 seriesAccent，保证 legend/scatter/table 三处色源同步。
-type QuadrantRow = RrgSector & { lastX: number; lastY: number }
+type QuadrantRow = RrgSector & { lastX: number; lastY: number };
 
 const QUADRANT_VAR: Record<RrgQuadrant, string> = {
-  leading: 'var(--quadrant-leading)',
-  weakening: 'var(--quadrant-weakening)',
-  lagging: 'var(--quadrant-lagging)',
-  improving: 'var(--quadrant-improving)',
-}
+  leading: "var(--quadrant-leading)",
+  weakening: "var(--quadrant-weakening)",
+  lagging: "var(--quadrant-lagging)",
+  improving: "var(--quadrant-improving)",
+};
 
-type TrailPoint = { x: number; y: number; symbol: string; step: number }
-type CurrentPoint = RrgPoint & Pick<RrgSector, 'symbol' | 'name' | 'quadrant'>
+type TrailPoint = { x: number; y: number; symbol: string; step: number };
+type CurrentPoint = RrgPoint & Pick<RrgSector, "symbol" | "name" | "quadrant">;
 
 export function SectorRotationPanel({
   onSelect,
   onClose,
 }: {
-  onSelect?: (symbol: string) => void
-  onClose?: () => void
+  onSelect?: (symbol: string) => void;
+  onClose?: () => void;
 }) {
-  const sectors = useMemo(() => generateSectorRotation(), [])
-  const [hovered, setHovered] = useState<string | null>(null)
+  const sectors = useMemo(() => generateSectorRotation(), []);
+  const [hovered, setHovered] = useState<string | null>(null);
 
   // 象限 token 真值表（recharts SVG 属性不解析 var()，由 useTermTheme 读真值）。
   // useTermTheme 在切主题时触发 re-render；把 theme.up/down/seriesAccent 纳入
   // useMemo 依赖，保证 4 个象限色源与 legend/scatter/table 三处一致。
-  const theme = useTermTheme()
+  const theme = useTermTheme();
   const quadrantPalette = useMemo<Record<RrgQuadrant, string>>(
     () => ({
       leading: theme.up,
@@ -71,73 +71,80 @@ export function SectorRotationPanel({
       improving: theme.seriesAccent,
     }),
     [theme.up, theme.down, theme.seriesAccent],
-  )
+  );
 
   const currentPoints: CurrentPoint[] = sectors.map((s: RrgSector) => {
-    const last = s.trail[s.trail.length - 1]
-    return { ...last, symbol: s.symbol, name: s.name, quadrant: s.quadrant }
-  })
+    const last = s.trail[s.trail.length - 1];
+    return { ...last, symbol: s.symbol, name: s.name, quadrant: s.quadrant };
+  });
 
   const trailBySector = useMemo(() => {
-    const map = new Map<string, TrailPoint[]>()
+    const map = new Map<string, TrailPoint[]>();
     for (const s of sectors) {
       map.set(
         s.symbol,
         s.trail.map((p: RrgPoint, i: number) => ({ ...p, symbol: s.symbol, step: i })),
-      )
+      );
     }
-    return map
-  }, [sectors])
+    return map;
+  }, [sectors]);
 
-  const xs = currentPoints.map((p: CurrentPoint) => p.x)
-  const ys = currentPoints.map((p: CurrentPoint) => p.y)
+  const xs = currentPoints.map((p: CurrentPoint) => p.x);
+  const ys = currentPoints.map((p: CurrentPoint) => p.y);
 
-  const domainPad = 6
-  const xDomain: [number, number] = [Math.min(...xs) - domainPad, Math.max(...xs) + domainPad]
-  const yDomain: [number, number] = [Math.min(...ys) - domainPad, Math.max(...ys) + domainPad]
+  const domainPad = 6;
+  const xDomain: [number, number] = [Math.min(...xs) - domainPad, Math.max(...xs) + domainPad];
+  const yDomain: [number, number] = [Math.min(...ys) - domainPad, Math.max(...ys) + domainPad];
 
   // DataTable 表格行：4 列（板块/相对强度/相对动量/象限），数值列右对齐。
   // 象限徽章底色用 color-mix(in srgb, ${token} 20%, transparent) 渲染 20% 透明
   // 版本，绕开原 tsx 里的 `${hex}33` 字面量拼接；前景色直接用 token 真值。
   // 行级点击用 onRowActivate → onSelect(symbol)。
   const sectorRows: QuadrantRow[] = useMemo(
-    () => sectors.map((s) => ({ ...s, lastX: s.trail[s.trail.length - 1].x, lastY: s.trail[s.trail.length - 1].y })),
+    () =>
+      sectors.map((s) => ({
+        ...s,
+        lastX: s.trail[s.trail.length - 1].x,
+        lastY: s.trail[s.trail.length - 1].y,
+      })),
     [sectors],
-  )
+  );
 
   const columns = useMemo<ColumnDef<QuadrantRow>[]>(
     () => [
       {
-        id: 'symbol',
-        header: '板块',
+        id: "symbol",
+        header: "板块",
         cell: (info) => (
           <>
-            <span className="cell-symbol md-typescale-label-medium">{info.row.original.symbol}</span>
+            <span className="cell-symbol md-typescale-label-medium">
+              {info.row.original.symbol}
+            </span>
             <span className="cell-name md-typescale-body-small">{info.row.original.name}</span>
           </>
         ),
       },
       {
-        id: 'rs',
-        header: '相对强度',
+        id: "rs",
+        header: "相对强度",
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small">{info.row.original.lastX.toFixed(2)}</span>
         ),
       },
       {
-        id: 'rm',
-        header: '相对动量',
+        id: "rm",
+        header: "相对动量",
         meta: { numeric: true },
         cell: (info) => (
           <span className="md-typescale-body-small">{info.row.original.lastY.toFixed(2)}</span>
         ),
       },
       {
-        id: 'quadrant',
-        header: '象限',
+        id: "quadrant",
+        header: "象限",
         cell: (info) => {
-          const q = info.row.original.quadrant
+          const q = info.row.original.quadrant;
           return (
             <span
               className={styles.quadrantBadge}
@@ -149,12 +156,12 @@ export function SectorRotationPanel({
             >
               {RRG_QUADRANT_LABEL[q]}
             </span>
-          )
+          );
         },
       },
     ],
     [],
-  )
+  );
 
   return (
     <PanelShell
@@ -183,8 +190,8 @@ export function SectorRotationPanel({
               domain={xDomain}
               tick={{ fill: theme.text, fontSize: 10 }}
               label={{
-                value: '相对强度 RS-Ratio',
-                position: 'insideBottom',
+                value: "相对强度 RS-Ratio",
+                position: "insideBottom",
                 offset: -4,
                 fill: theme.text,
                 fontSize: 10,
@@ -196,9 +203,9 @@ export function SectorRotationPanel({
               domain={yDomain}
               tick={{ fill: theme.text, fontSize: 10 }}
               label={{
-                value: '相对动量 RS-Momentum',
+                value: "相对动量 RS-Momentum",
                 angle: -90,
-                position: 'insideLeft',
+                position: "insideLeft",
                 fill: theme.text,
                 fontSize: 10,
               }}
@@ -207,17 +214,17 @@ export function SectorRotationPanel({
             <ReferenceLine x={100} stroke={theme.grid} />
             <ReferenceLine y={100} stroke={theme.grid} />
             <Tooltip
-              cursor={{ strokeDasharray: '3 3' }}
+              cursor={{ strokeDasharray: "3 3" }}
               contentStyle={{
-                background: 'var(--md-sys-color-surface-container-high)',
+                background: "var(--md-sys-color-surface-container-high)",
                 border: `1px solid ${theme.grid}`,
                 fontSize: 12,
               }}
               formatter={(value: unknown, name: unknown) => [
-                typeof value === 'number' ? value.toFixed(2) : String(value ?? ''),
-                name === 'x' ? '相对强度' : '相对动量',
+                typeof value === "number" ? value.toFixed(2) : String(value ?? ""),
+                name === "x" ? "相对强度" : "相对动量",
               ]}
-              labelFormatter={() => ''}
+              labelFormatter={() => ""}
             />
             {sectors.map((s: RrgSector) => (
               <Scatter
@@ -237,22 +244,22 @@ export function SectorRotationPanel({
               data={currentPoints}
               shape={(props: unknown) => {
                 const p = props as {
-                  cx?: number
-                  cy?: number
-                  payload?: RrgSector & { symbol: string; name: string }
-                }
-                const cx = p.cx ?? 0
-                const cy = p.cy ?? 0
-                const payload = p.payload
-                if (!payload) return <g />
-                const isHovered = hovered === payload.symbol
-                const isFaded = hovered !== null && !isHovered
+                  cx?: number;
+                  cy?: number;
+                  payload?: RrgSector & { symbol: string; name: string };
+                };
+                const cx = p.cx ?? 0;
+                const cy = p.cy ?? 0;
+                const payload = p.payload;
+                if (!payload) return <g />;
+                const isHovered = hovered === payload.symbol;
+                const isFaded = hovered !== null && !isHovered;
                 return (
                   <g
                     opacity={isFaded ? 0.25 : 1}
                     onMouseEnter={() => setHovered(payload.symbol)}
                     onMouseLeave={() => setHovered(null)}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: "pointer" }}
                   >
                     <circle
                       cx={cx}
@@ -272,7 +279,7 @@ export function SectorRotationPanel({
                       {payload.symbol}
                     </text>
                   </g>
-                )
+                );
               }}
               isAnimationActive={false}
             />
@@ -291,28 +298,28 @@ export function SectorRotationPanel({
           // 不能因为换了表格实现就断掉；DataTable 的 onRowHover 同时接鼠标与焦点，
           // 键盘用户现在也能拿到同一份联动。
           onRowHover={(row) => setHovered(row?.symbol ?? null)}
-          getRowClassName={(row) => (hovered === row.symbol ? 'is-hovered' : undefined)}
+          getRowClassName={(row) => (hovered === row.symbol ? "is-hovered" : undefined)}
         />
       </div>
     </PanelShell>
-  )
+  );
 }
 
 // 面板清单（PanelSpec）：注册表从这里读取 type / meta / commands / quoteBound / multiInstance
-export const SECTOR_ROTATION_SPEC: PanelSpec<'rotation'> = {
-  type: 'rotation',
+export const SECTOR_ROTATION_SPEC: PanelSpec<"rotation"> = {
+  type: "rotation",
   component: SectorRotationPanel,
   meta: {
-    label: '板块轮动',
-    icon: 'scatter_plot',
+    label: "板块轮动",
+    icon: "scatter_plot",
     w: 5,
     h: 11,
     minW: 4,
     minH: 8,
-    lane: { tier: 'SLOW', transport: 'query', mode: 'FIXTURE' },
+    lane: { tier: "SLOW", transport: "query", mode: "FIXTURE" },
   },
-  commands: ['RRG'],
+  commands: ["RRG"],
   quoteBound: false,
   multiInstance: false,
   settings: [],
-}
+};
