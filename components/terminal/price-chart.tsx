@@ -80,10 +80,26 @@ function readTheme() {
 }
 // Timeframe（时间范围/horizon）→ TV Resolution（bar 步长）与跨度；与 lib/market-data TIMEFRAME_STEP_SEC 一一对应。
 // 两套图表引擎共用同一 port：lightweight-charts 说的是 horizon，TV 说的是 resolution，翻译只在这里发生一次。
-const RESOLUTION_FOR_TIMEFRAME: Record<Timeframe, string> = { "1D": "5", "5D": "30", "1M": "1D", "1Y": "1D" };
-const RANGE_SPAN_SEC: Record<Timeframe, number> = { "1D": 86_400, "5D": 5 * 86_400, "1M": 31 * 86_400, "1Y": 366 * 86_400 };
-export function portBarsRequestFor(timeframe: Timeframe, nowSec: number): { range: { from: number; to: number }; resolution: string } {
-  return { range: { from: nowSec - RANGE_SPAN_SEC[timeframe], to: nowSec }, resolution: RESOLUTION_FOR_TIMEFRAME[timeframe] };
+const RESOLUTION_FOR_TIMEFRAME: Record<Timeframe, string> = {
+  "1D": "5",
+  "5D": "30",
+  "1M": "1D",
+  "1Y": "1D",
+};
+const RANGE_SPAN_SEC: Record<Timeframe, number> = {
+  "1D": 86_400,
+  "5D": 5 * 86_400,
+  "1M": 31 * 86_400,
+  "1Y": 366 * 86_400,
+};
+export function portBarsRequestFor(
+  timeframe: Timeframe,
+  nowSec: number,
+): { range: { from: number; to: number }; resolution: string } {
+  return {
+    range: { from: nowSec - RANGE_SPAN_SEC[timeframe], to: nowSec },
+    resolution: RESOLUTION_FOR_TIMEFRAME[timeframe],
+  };
 }
 
 const TIMEFRAMES: Timeframe[] = ["1D", "5D", "1M", "1Y"];
@@ -396,51 +412,58 @@ export function PriceChart({
     // port 只做读端聚合、不持订阅状态：在 effect 内按本次渲染的 slice 创建，闭包不读 ref
     const sliceCandles = alternativeSlice?.candles;
     const marketDataPort = createMarketDataReadPort({
-      candleSource: () => (sliceCandles?.length ? sliceCandles.map((candle) => ({ ...candle })) : undefined),
+      candleSource: () =>
+        sliceCandles?.length ? sliceCandles.map((candle) => ({ ...candle })) : undefined,
     });
     const ref = { venue: quote.market, symbolCode: quote.symbol };
-    void marketDataPort.resolve(ref).then((inst) => {
-      if (!inst || disposed) return null;
-      // 面板的 Timeframe 是「时间范围」，port 的 Resolution 是 TV 的 bar 步长：这里做翻译，range 决定日 K 跨度
-      const request = portBarsRequestFor(timeframe, Math.floor(Date.now() / 1000));
-      return marketDataPort.bars(inst, request.range, request.resolution);
-    }).then((loaded) => {
-      if (!loaded || disposed) return;
-      const candles = loaded.map((candle) => ({ ...candle, volume: candle.volume ?? 0 }));
-      adapter.setCandles(candles);
-      lastCandleRef.current = candles[candles.length - 1] ?? null;
-      candlesRef.current = candles;
-      realtimeCandleStateRef.current = createRealtimeCandleState();
-      cvdSeriesRef.current = []; // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
+    void marketDataPort
+      .resolve(ref)
+      .then((inst) => {
+        if (!inst || disposed) return null;
+        // 面板的 Timeframe 是「时间范围」，port 的 Resolution 是 TV 的 bar 步长：这里做翻译，range 决定日 K 跨度
+        const request = portBarsRequestFor(timeframe, Math.floor(Date.now() / 1000));
+        return marketDataPort.bars(inst, request.range, request.resolution);
+      })
+      .then((loaded) => {
+        if (!loaded || disposed) return;
+        const candles = loaded.map((candle) => ({ ...candle, volume: candle.volume ?? 0 }));
+        adapter.setCandles(candles);
+        lastCandleRef.current = candles[candles.length - 1] ?? null;
+        candlesRef.current = candles;
+        realtimeCandleStateRef.current = createRealtimeCandleState();
+        cvdSeriesRef.current = []; // 切标的/周期后 bar 时间戳全变，CVD 对齐缓冲需要重来
 
-      if (adapter instanceof LightweightChartsAdapter) {
-        const series = adapter.getSeriesForVendorExtensions();
-        if (series) {
-          if (!vrvpRef.current) {
-            const prim = new VrvpPrimitive(candles, readVrvpTheme());
-            if (showVP) series.attachPrimitive(prim);
-            vrvpRef.current = prim;
-          } else {
-            vrvpRef.current.updateData(candles);
-          }
-          // Phase 4.1：DrawingsPrimitive 挂同一逃生舱（渲染层，数据由 [drawings] effect 更新）
-          if (!drawingsPrimitiveRef.current) {
-            const drawingsPrim = new DrawingsPrimitive(drawingsRef.current, readDrawingsTheme());
-            series.attachPrimitive(drawingsPrim);
-            drawingsPrimitiveRef.current = drawingsPrim;
-          } else {
-            drawingsPrimitiveRef.current.updateDrawings(drawingsRef.current);
+        if (adapter instanceof LightweightChartsAdapter) {
+          const series = adapter.getSeriesForVendorExtensions();
+          if (series) {
+            if (!vrvpRef.current) {
+              const prim = new VrvpPrimitive(candles, readVrvpTheme());
+              if (showVP) series.attachPrimitive(prim);
+              vrvpRef.current = prim;
+            } else {
+              vrvpRef.current.updateData(candles);
+            }
+            // Phase 4.1：DrawingsPrimitive 挂同一逃生舱（渲染层，数据由 [drawings] effect 更新）
+            if (!drawingsPrimitiveRef.current) {
+              const drawingsPrim = new DrawingsPrimitive(drawingsRef.current, readDrawingsTheme());
+              series.attachPrimitive(drawingsPrim);
+              drawingsPrimitiveRef.current = drawingsPrim;
+            } else {
+              drawingsPrimitiveRef.current.updateDrawings(drawingsRef.current);
+            }
           }
         }
-      }
 
-      // 新 K 线数组等同"全部 bar 收盘重算一次"（issue #19 验收标准：非 realtime-safe 指标只在 bar
-      // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
-      recomputeIndicators(candles, true);
-    }).catch((error: unknown) => {
-      if (!disposed) console.error('[price-chart] market data load failed', error);
-    });
-    return () => { disposed = true; };
+        // 新 K 线数组等同"全部 bar 收盘重算一次"（issue #19 验收标准：非 realtime-safe 指标只在 bar
+        // 收盘时重算，切标的/周期本身就是最彻底的一次收盘边界）
+        recomputeIndicators(candles, true);
+      })
+      .catch((error: unknown) => {
+        if (!disposed) console.error("[price-chart] market data load failed", error);
+      });
+    return () => {
+      disposed = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     ready,
@@ -461,32 +484,35 @@ export function PriceChart({
     let unsubscribe: (() => void) | null = null;
     const marketDataPort = createMarketDataReadPort();
     const ref = { venue: quote.market, symbolCode: quote.symbol };
-    void marketDataPort.resolve(ref).then((inst) => {
-      if (!inst || disposed) return;
-      unsubscribe = marketDataPort.subscribeQuote(inst, (portQuote) => {
-        if (disposed || candlesRef.current.length === 0) return;
-        const previousCandles = candlesRef.current;
-        const result = aggregateRealtimeQuote(
-          previousCandles,
-          timeframe,
-          portQuote,
-          realtimeCandleStateRef.current,
-        );
-        realtimeCandleStateRef.current = result.state;
-        candlesRef.current = result.candles;
-        const updated = result.candles[result.candles.length - 1];
-        lastCandleRef.current = updated;
-        if (!updated) return;
-        if (result.candles.length !== previousCandles.length) {
-          adapter.setCandles(result.candles);
-        } else {
-          adapter.updateLastCandle(updated);
-        }
-        recomputeIndicators(result.candles, result.candles.length !== previousCandles.length);
+    void marketDataPort
+      .resolve(ref)
+      .then((inst) => {
+        if (!inst || disposed) return;
+        unsubscribe = marketDataPort.subscribeQuote(inst, (portQuote) => {
+          if (disposed || candlesRef.current.length === 0) return;
+          const previousCandles = candlesRef.current;
+          const result = aggregateRealtimeQuote(
+            previousCandles,
+            timeframe,
+            portQuote,
+            realtimeCandleStateRef.current,
+          );
+          realtimeCandleStateRef.current = result.state;
+          candlesRef.current = result.candles;
+          const updated = result.candles[result.candles.length - 1];
+          lastCandleRef.current = updated;
+          if (!updated) return;
+          if (result.candles.length !== previousCandles.length) {
+            adapter.setCandles(result.candles);
+          } else {
+            adapter.updateLastCandle(updated);
+          }
+          recomputeIndicators(result.candles, result.candles.length !== previousCandles.length);
+        });
+      })
+      .catch((error: unknown) => {
+        if (!disposed) console.error("[price-chart] market quote subscription failed", error);
       });
-    }).catch((error: unknown) => {
-      if (!disposed) console.error('[price-chart] market quote subscription failed', error);
-    });
     return () => {
       disposed = true;
       unsubscribe?.();
