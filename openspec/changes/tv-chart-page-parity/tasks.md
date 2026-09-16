@@ -20,6 +20,8 @@
 - [x] 2.3 test-first：`localStorageSaveLoad.test.ts` 覆盖 round-trip、写失败抛出并 `onError`、损坏 JSON 回默认并报告不删、`removeWorkspaceLayouts` 只清本工作区、`schemaVersion:1` 信封 + v0 迁移；adapter 硬化并注入（面板传 workspaceId + onError；`terminal.tsx` closeWorkspace 调 `removeWorkspaceLayouts`）。证据：`pnpm vitest run packages/tv-chart/src/adapters/localStorageSaveLoad.test.ts`（5 passed）+ `pnpm exec playwright test tests/e2e/tv-layout-cleanup.spec.ts`（1 passed：关闭工作区只清该工作区键）。
 - [x] 2.4 浏览器冒烟：`.scratch/tv-alice-program/tv-smoke.mjs`（Playwright，GO bar `TT` 开 TV 面板）——TradingView iframe 已挂载、AAPL 5 分 bar 来自 port、左侧绘图栏/指标/保存按钮可见、安全条显示"Execution Gateway: 已锁定 · Broker: Gateway 只读（无账户）"、深度显示"深度未接入"（美股无深度）；console 无 error。截图：`.scratch/tv-alice-program/tv-smoke.png`。vendor 缺失可见报错由 2.1 单测覆盖（本机 vendor 经 junction 挂载，未做无 vendor 实机）。
 
+- [x] 2.5 关闭 TV 侧交易控件与右栏：`TRADING_TERMINAL_FEATURES` + `right_toolbar` + `show_object_tree` 进 `disabled_features`；account-less gateway 对每个 mutation 必拒，改为不呈现控件而非「呈现后拒绝 + 常驻横幅解释」。证据：`pnpm vitest run components/terminal/panels/tv-terminal.test.tsx`；右栏占宽 ~42% 的量化截图在 `targets/127-0-0-1/evidence-2026-09-12/`（1440x1000 / 1280x900）。
+
 ## 3. Chart-first 工作区形态（依赖 §0；req: `tv-chart-page-shell` / Chart-first default workspace）
 
 - [ ] 3.1 test-first：`lib/workspace-template-catalog.test.ts` 断言 `chart-first` 默认模板首屏含主图 + 一个工作区级来源徽章；然后落模板。`pnpm vitest run lib/workspace-template-catalog.test.ts`
@@ -27,6 +29,7 @@
 - [ ] 3.3 若采集要求改 chrome 几何：在 `tradingview-design-alignment/tasks.md` 追加任务，本 change 只记录依赖。验证：该文件 diff。
 - [ ] 3.4 test-first：`command-bar.test.tsx` 断言分组按钮打开该组全部面板的 menu-button；然后实现。`pnpm vitest run components/terminal/command-bar.test.tsx`
 - [ ] 3.5 test-first：`tests/e2e/shell-geometry.spec.ts` 追加容器 maximize 断言；然后实现。`pnpm exec playwright test tests/e2e/shell-geometry.spec.ts`
+      —— 部分先行：该文件已加「默认工作区首屏停在主图」断言（`scrollTop === 0`、图表顶边 === 工作区顶边、无 tab 持焦点），配套修复见 `panel-container.tsx` 焦点归属；maximize 断言仍未写。
 - [ ] 3.6 手感：按 `behaviors.md` 落 `lib/interactionTokens.ts`；`unknown` 项不落。验证：`pnpm vitest run lib/interactionTokens` + 对比 `behaviors.md`。
 
 ## 4. 验收
