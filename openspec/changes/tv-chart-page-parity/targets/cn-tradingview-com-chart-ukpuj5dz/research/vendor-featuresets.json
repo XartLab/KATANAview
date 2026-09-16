@@ -1,0 +1,941 @@
+{
+  "cl": [
+    {
+      "name": "use_localstorage_for_settings",
+      "default": "true",
+      "doc": "Allows storing all properties (including favorites) to the localstorage"
+    },
+    {
+      "name": "items_favoriting",
+      "default": "true",
+      "doc": "Disabling this feature hides \"Favorite this item\" icon for Drawings and Intervals"
+    },
+    {
+      "name": "save_chart_properties_to_local_storage",
+      "default": "true",
+      "doc": "Can be disabled to forbid storing chart properties to the localstorage while allowing to save other properties. The other properties are favorites in the Advanced Charts and Watchlist symbols and some panels states in the Trading Platform"
+    },
+    {
+      "name": "create_volume_indicator_by_default",
+      "default": "true",
+      "doc": "Add the volume indicator upon initialisation of the chart"
+    },
+    {
+      "name": "create_volume_indicator_by_default_once",
+      "default": "true",
+      "doc": "Prevent the volume indicator from being recreated when an instrument or a resolution is switched"
+    },
+    {
+      "name": "volume_force_overlay",
+      "default": "true",
+      "doc": "Places Volume indicator on the same pane with the main series"
+    },
+    {
+      "name": "right_bar_stays_on_scroll",
+      "default": "true",
+      "doc": "Determines the behavior of Zoom feature: bar under the mouse cursor stays in the same place if this feature is disabled"
+    },
+    {
+      "name": "constraint_dialogs_movement",
+      "default": "true",
+      "doc": "Keeps the dialogs within the chart"
+    },
+    {
+      "name": "charting_library_debug_mode",
+      "default": "false",
+      "doc": "Enables logs"
+    },
+    {
+      "name": "side_toolbar_in_fullscreen_mode",
+      "default": "false",
+      "doc": "This enables Drawings Toolbar in the fullscreen mode"
+    },
+    {
+      "name": "header_in_fullscreen_mode",
+      "default": "false",
+      "doc": "Enables header widget DOM element in the fullscreen mode"
+    },
+    {
+      "name": "disable_resolution_rebuild",
+      "default": "false",
+      "doc": "Shows bar time exactly as provided by the data feed with no adjustments"
+    },
+    {
+      "name": "chart_scroll",
+      "default": "true",
+      "doc": "Allows chart scrolling"
+    },
+    {
+      "name": "chart_zoom",
+      "default": "true",
+      "doc": "Allows chart zooming"
+    },
+    {
+      "name": "horz_touch_drag_scroll",
+      "default": "true",
+      "doc": "If enabled, the chart handles horizontal pointer movements on touch screens. In this case the webpage is not scrolled. If disabled, the webpage is scrolled instead. Keep in mind that if the user starts scrolling the chart vertically or horizontally, scrolling is continued in any direction until the user releases the finger"
+    },
+    {
+      "name": "vert_touch_drag_scroll",
+      "default": "true",
+      "doc": "If enabled, the chart handles vertical pointer movements on touch screens. In this case the webpage is not scrolled. If disabled, the webpage is scrolled instead. Keep in mind that if the user starts scrolling the chart vertically or horizontally, scrolling is continued in any direction until the user releases the finger"
+    },
+    {
+      "name": "mouse_wheel_scroll",
+      "default": "true",
+      "doc": "If enabled, chart scrolling with horizontal mouse wheel is enabled"
+    },
+    {
+      "name": "pressed_mouse_move_scroll",
+      "default": "true",
+      "doc": "If enabled, chart scrolling with left mouse button pressed is allowed"
+    },
+    {
+      "name": "mouse_wheel_scale",
+      "default": "true",
+      "doc": "If enabled, series scaling with a mouse wheel is enabled"
+    },
+    {
+      "name": "pinch_scale",
+      "default": "true",
+      "doc": "If enabled, series scaling with pinch/zoom gestures (this option is supported on touch devices) is enabled"
+    },
+    {
+      "name": "axis_pressed_mouse_move_scale",
+      "default": "true",
+      "doc": "If enabled, axis scaling with left mouse button pressed is allowed"
+    },
+    {
+      "name": "low_density_bars",
+      "default": "false",
+      "doc": "Allows zooming in to show up to one bar in the viewport"
+    },
+    {
+      "name": "uppercase_instrument_names",
+      "default": "true",
+      "doc": "Disabling this feature allows a user to enter case-sensitive symbols"
+    },
+    {
+      "name": "no_min_chart_width",
+      "default": "false",
+      "doc": "Disables minimum chart width limitation"
+    },
+    {
+      "name": "fix_left_edge",
+      "default": "false",
+      "doc": "Prevents scrolling to the left of the first historical bar"
+    },
+    {
+      "name": "lock_visible_time_range_on_resize",
+      "default": "false",
+      "doc": "Prevents changing visible time area on chart resizing"
+    },
+    {
+      "name": "shift_visible_range_on_new_bar",
+      "default": "true",
+      "doc": "If disabled, adding a new bar zooms out the chart preserving the first visible point. Otherwise the chart is scrolled one point to the left when a new bar comes"
+    },
+    {
+      "name": "custom_resolutions",
+      "default": "false",
+      "doc": "If enabled, there is a possibility to add custom resolutions"
+    },
+    {
+      "name": "end_of_period_timescale_marks",
+      "default": "false",
+      "doc": "Toggles the timeline marks to display the bar's end time"
+    },
+    {
+      "name": "cropped_tick_marks",
+      "default": "true",
+      "doc": "If disabled, partially visible price labels on price axis will be hidden"
+    },
+    {
+      "name": "study_overlay_compare_legend_option",
+      "default": "false",
+      "doc": "Applies symbol display mode (ticker/description) to overlay/compare studies in the status line"
+    },
+    {
+      "name": "study_symbol_ticker_description",
+      "default": "false",
+      "doc": "Applies symbol display mode (ticker/description) to indicator inputs in the status line"
+    },
+    {
+      "name": "auto_enable_symbol_labels",
+      "default": "true",
+      "doc": "Displays Symbol Name Label when comparing Symbols"
+    },
+    {
+      "name": "insert_indicator_dialog_shortcut",
+      "default": "true",
+      "doc": "Enables insert indicator dialog shortcut (/)"
+    },
+    {
+      "name": "two_character_bar_marks_labels",
+      "default": "false",
+      "doc": "Display at most two characters in bar marks. The default behavior is to only display one character"
+    },
+    {
+      "name": "confirm_overwrite_if_chart_layout_with_name_exists",
+      "default": "false",
+      "doc": "By default many chart layouts can be saved with the same name. If this feature is enabled then the library will prompt to confirm overwriting chart layouts with the same name when saving, renaming, or cloning (\"Save as\")"
+    },
+    {
+      "name": "determine_first_data_request_size_using_visible_range",
+      "default": "false",
+      "doc": "By default the chart will request a small (fixed) number of bars for the initial data request when the chart is first created. If this feature is enabled then the library will rather calculate the request size based on the amount of bars which will be visible on the chart"
+    },
+    {
+      "name": "move_logo_to_main_pane",
+      "default": "false",
+      "doc": "Places the logo on the main series pane instead of the bottom pane"
+    },
+    {
+      "name": "study_templates",
+      "default": "false",
+      "doc": "Enables a button in the header to load/save `Indicator template`"
+    },
+    {
+      "name": "datasource_copypaste",
+      "default": "true",
+      "doc": "Enables copying of drawings and studies"
+    },
+    {
+      "name": "seconds_resolution",
+      "default": "false",
+      "doc": "Enables the support of resolutions that start from 1 second"
+    },
+    {
+      "name": "tick_resolution",
+      "default": "false",
+      "doc": "Enables the support of tick resolution"
+    },
+    {
+      "name": "secondary_series_extend_time_scale",
+      "default": "false",
+      "doc": "Enables a feature to allow an additional series to extend the time scale"
+    },
+    {
+      "name": "header_widget",
+      "default": "true",
+      "doc": "Removes the header from the chart"
+    },
+    {
+      "name": "header_symbol_search",
+      "default": "true",
+      "doc": "Hides the symbol search button from the header"
+    },
+    {
+      "name": "symbol_search_hot_key",
+      "default": "true",
+      "doc": "Symbol search by pressing any key"
+    },
+    {
+      "name": "allow_arbitrary_symbol_search_input",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "header_resolutions",
+      "default": "true",
+      "doc": "Hides the resolution button from the header"
+    },
+    {
+      "name": "show_interval_dialog_on_key_press",
+      "default": "true",
+      "doc": "Displays a `Change interval` dialog to specify another resolution"
+    },
+    {
+      "name": "header_chart_type",
+      "default": "true",
+      "doc": "Hides the chart type button from the header"
+    },
+    {
+      "name": "header_settings",
+      "default": "true",
+      "doc": "Relates to Chart Properties button"
+    },
+    {
+      "name": "header_indicators",
+      "default": "true",
+      "doc": "Hides the indicators button from the header"
+    },
+    {
+      "name": "header_compare",
+      "default": "true",
+      "doc": "Hides the compare button from the header"
+    },
+    {
+      "name": "header_undo_redo",
+      "default": "true",
+      "doc": "Hides the undo/redo button from the header"
+    },
+    {
+      "name": "header_quick_search",
+      "default": "true",
+      "doc": "Hides the quick search button from the header"
+    },
+    {
+      "name": "header_screenshot",
+      "default": "true",
+      "doc": "Hides the screenshot button from the header"
+    },
+    {
+      "name": "header_fullscreen_button",
+      "default": "true",
+      "doc": "Hides the fullscreen button from the header"
+    },
+    {
+      "name": "border_around_the_chart",
+      "default": "true",
+      "doc": "Adds a 2px padding to the chart"
+    },
+    {
+      "name": "header_saveload",
+      "default": "true",
+      "doc": "Hides save/load buttons (the feature is not part of `header_widget` featureset)"
+    },
+    {
+      "name": "left_toolbar",
+      "default": "true",
+      "doc": "Hides the left toolbar aka drawings toolbar"
+    },
+    {
+      "name": "control_bar",
+      "default": "true",
+      "doc": "Relates to the navigation buttons at the bottom of the chart"
+    },
+    {
+      "name": "timeframes_toolbar",
+      "default": "true",
+      "doc": "Hide the timeframe toolbar at the bottom of the chart"
+    },
+    {
+      "name": "legend_widget",
+      "default": "true",
+      "doc": "Disabling this feature hides the legend widget"
+    },
+    {
+      "name": "display_legend_on_all_charts",
+      "default": "false",
+      "doc": "Display legend on all diagrams regardless of crosshair synchronization"
+    },
+    {
+      "name": "object_tree_legend_mode",
+      "default": "true",
+      "doc": "Display object tree button in the legend at a small width"
+    },
+    {
+      "name": "edit_buttons_in_legend",
+      "default": "true",
+      "doc": "Removes all buttons from the legend except the ellipsis menu"
+    },
+    {
+      "name": "show_hide_button_in_legend",
+      "default": "true",
+      "doc": "Removes the eye button that hides/shows a chart"
+    },
+    {
+      "name": "format_button_in_legend",
+      "default": "true",
+      "doc": "Removes the cog icon for accessing chart/indicator's settings"
+    },
+    {
+      "name": "delete_button_in_legend",
+      "default": "true",
+      "doc": "Removes the delete button"
+    },
+    {
+      "name": "context_menus",
+      "default": "true",
+      "doc": "Doesn't display any context menu when right clicking anywhere in the UI"
+    },
+    {
+      "name": "pane_context_menu",
+      "default": "true",
+      "doc": "Doesn't display the context menu when right clicking on the chart"
+    },
+    {
+      "name": "scales_context_menu",
+      "default": "true",
+      "doc": "Doesn't display the context menu when right clicking on either price scale or timescale"
+    },
+    {
+      "name": "legend_context_menu",
+      "default": "true",
+      "doc": "Doesn't display the context menu when right clicking on the legend"
+    },
+    {
+      "name": "main_series_scale_menu",
+      "default": "true",
+      "doc": "Displays the settings button in the bottom right corner of the chart"
+    },
+    {
+      "name": "display_market_status",
+      "default": "true",
+      "doc": "Hides the market status from the legend"
+    },
+    {
+      "name": "remove_library_container_border",
+      "default": "true",
+      "doc": "Sets the border style to 0px & padding to 1px"
+    },
+    {
+      "name": "property_pages",
+      "default": "true",
+      "doc": "Disables all property pages"
+    },
+    {
+      "name": "show_chart_property_page",
+      "default": "true",
+      "doc": "Turning this feature off disables Properties"
+    },
+    {
+      "name": "chart_property_page_scales",
+      "default": "true",
+      "doc": "Allows overrides for the price scale"
+    },
+    {
+      "name": "chart_property_page_trading",
+      "default": "true",
+      "doc": "This feature is for the Trading Platform only"
+    },
+    {
+      "name": "chart_property_page_right_margin_editor",
+      "default": "true",
+      "doc": "Shows the right margin editor in the setting dialog"
+    },
+    {
+      "name": "countdown",
+      "default": "true",
+      "doc": "Displays a countdown label on a price scale"
+    },
+    {
+      "name": "dont_show_boolean_study_arguments",
+      "default": "false",
+      "doc": "Hides true/false study arguments"
+    },
+    {
+      "name": "hide_last_na_study_output",
+      "default": "false",
+      "doc": "Hides last n/a study output data"
+    },
+    {
+      "name": "symbol_info",
+      "default": "true",
+      "doc": "Enables the symbol info dialog"
+    },
+    {
+      "name": "timezone_menu",
+      "default": "true",
+      "doc": "Disables timezone context menu"
+    },
+    {
+      "name": "snapshot_trading_drawings",
+      "default": "false",
+      "doc": "Includes orders/positions/executions in the screenshot"
+    },
+    {
+      "name": "source_selection_markers",
+      "default": "true",
+      "doc": "Disables selection markers for series and indicators"
+    },
+    {
+      "name": "go_to_date",
+      "default": "true",
+      "doc": "Allows you to jump to a particular bar using 'Go to' dialog"
+    },
+    {
+      "name": "adaptive_logo",
+      "default": "true",
+      "doc": "Allows you to hide 'charts by TradingView' text on small-screen devices"
+    },
+    {
+      "name": "show_dom_first_time",
+      "default": "false",
+      "doc": "Shows DOM panel when a user opens the Chart for the first time"
+    },
+    {
+      "name": "hide_left_toolbar_by_default",
+      "default": "false",
+      "doc": "Hides left toolbar when a user opens the Chart for the first time"
+    },
+    {
+      "name": "chart_style_hilo",
+      "default": "true",
+      "doc": "Adds High-low option to chart style controls"
+    },
+    {
+      "name": "chart_style_hilo_last_price",
+      "default": "false",
+      "doc": "Enables last price line and price axis label on High-low chart style"
+    },
+    {
+      "name": "pricescale_currency",
+      "default": "false",
+      "doc": "Displays the currency in which the instrument is traded on the price axes"
+    },
+    {
+      "name": "pricescale_unit",
+      "default": "false",
+      "doc": "Displays the unit in which the instrument is traded on the price axes"
+    },
+    {
+      "name": "scales_date_format",
+      "default": "true",
+      "doc": "Displays Date Format selector in Chart Settings"
+    },
+    {
+      "name": "popup_hints",
+      "default": "true",
+      "doc": "Displays popup hints about possible mouse/shortcuts/UI actions"
+    },
+    {
+      "name": "save_shortcut",
+      "default": "true",
+      "doc": "Enables the save shortcut"
+    },
+    {
+      "name": "show_right_widgets_panel_by_default",
+      "default": "true",
+      "doc": "Opens right widget toolbar on first launch"
+    },
+    {
+      "name": "show_object_tree",
+      "default": "true",
+      "doc": "Shows the object tree button in the left or right panel depending on the product and configuration"
+    },
+    {
+      "name": "show_spread_operators",
+      "default": "false",
+      "doc": "Shows the spread operators in the Symbol Search dialog"
+    },
+    {
+      "name": "hide_exponentiation_spread_operator",
+      "default": "false",
+      "doc": "Hide exponentiation spread operator (^) in the Symbol Search dialog"
+    },
+    {
+      "name": "hide_reciprocal_spread_operator",
+      "default": "false",
+      "doc": "Hide reciprocal spread operator (1/x) in the Symbol Search dialog"
+    },
+    {
+      "name": "compare_symbol_search_spread_operators",
+      "default": "false",
+      "doc": "Shows the spread operators in the Compare Search dialog - needs to be used in conjunction to show_spread_operators"
+    },
+    {
+      "name": "studies_symbol_search_spread_operators",
+      "default": "false",
+      "doc": "Shows the spread operators for Studies - needs to be used in conjunction to show_spread_operators"
+    },
+    {
+      "name": "hide_resolution_in_legend",
+      "default": "false",
+      "doc": "Hide the interval (D, 2D, W, M, etc.) in the chart legend and the data window"
+    },
+    {
+      "name": "hide_unresolved_symbols_in_legend",
+      "default": "false",
+      "doc": "Hide unresolved symbols in the chart legend and the data window"
+    },
+    {
+      "name": "show_zoom_and_move_buttons_on_touch",
+      "default": "false",
+      "doc": "On touch device show the zoom and move buttons at the bottom of the chart"
+    },
+    {
+      "name": "hide_main_series_symbol_from_indicator_legend",
+      "default": "true",
+      "doc": "Hide the optional symbol input value from the indicator's legend if 'Main chart symbol' option is selected"
+    },
+    {
+      "name": "hide_price_scale_global_last_bar_value",
+      "default": "false",
+      "doc": "Hide the global last price label on price scale if last bar is outside of visible range"
+    },
+    {
+      "name": "show_average_close_price_line_and_label",
+      "default": "false",
+      "doc": "Hide the visibility settings of the label and the average close price line"
+    },
+    {
+      "name": "hide_image_invalid_symbol",
+      "default": "false",
+      "doc": "Hide image shown to illustrate symbol is invalid"
+    },
+    {
+      "name": "hide_object_tree_and_price_scale_exchange_label",
+      "default": "false",
+      "doc": "Show/Hide the exchange label from the displayed label"
+    },
+    {
+      "name": "scales_time_hours_format",
+      "default": "true",
+      "doc": "Displays Time Format selector in Chart Settings"
+    },
+    {
+      "name": "use_na_string_for_not_available_values",
+      "default": "false",
+      "doc": "Show a literal \"n/a\" for not available values instead of \"∅\""
+    },
+    {
+      "name": "pre_post_market_sessions",
+      "default": "false",
+      "doc": "Enable pre and post market session support"
+    },
+    {
+      "name": "show_percent_option_for_right_margin",
+      "default": "false",
+      "doc": "Show the option to specify the default right margin in percentage within chart settings dialog"
+    },
+    {
+      "name": "lock_visible_time_range_when_adjusting_percentage_right_margin",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "iframe_loading_compatibility_mode",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "use_last_visible_bar_value_in_legend",
+      "default": "false",
+      "doc": "Use the last (rightmost) visible bar value in the legend"
+    },
+    {
+      "name": "symbol_info_long_description",
+      "default": "",
+      "doc": "Enable long symbol descriptions to be shown in the main series and compare studies legends, if provided in the symbol info data."
+    },
+    {
+      "name": "symbol_info_price_source",
+      "default": "",
+      "doc": "Enable symbol price source to be shown in the main series and compare studies legends, if provided in the symbol info data."
+    },
+    {
+      "name": "chart_template_storage",
+      "default": "",
+      "doc": "Enable saving/loading of chart templates."
+    },
+    {
+      "name": "request_only_visible_range_on_reset",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "clear_price_scale_on_error_or_empty_bars",
+      "default": "true",
+      "doc": "Clear pane price scales when the main series has an error or has no bars."
+    },
+    {
+      "name": "legend_inplace_edit",
+      "default": "true",
+      "doc": "Enables the ability to in-place edit of studies or series in legend."
+    },
+    {
+      "name": "disable_legend_inplace_resolution_change",
+      "default": "false",
+      "doc": "Disables the ability to in-place change the resolution of a series in the legend."
+    },
+    {
+      "name": "disable_legend_inplace_symbol_change",
+      "default": "false",
+      "doc": "Disables the ability to in-place change the symbol of a series or study in the legend."
+    },
+    {
+      "name": "show_symbol_logos",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "show_exchange_logos",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "show_symbol_logo_in_legend",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "show_symbol_logo_for_compare_studies",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "always_show_legend_values_on_mobile",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "studies_extend_time_scale",
+      "default": "",
+      "doc": "Enable studies to extend the time scale, if enabled in the study metainfo"
+    },
+    {
+      "name": "accessible_keyboard_shortcuts",
+      "default": "false",
+      "doc": "Replace Alt + Z with Tab, Tab with Shift + Arrow right, Shift + Tab with Shift + Arrow left"
+    },
+    {
+      "name": "aria_detailed_chart_descriptions",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "aria_crosshair_price_description",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "saveload_separate_drawings_storage",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "disable_pulse_animation",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "iframe_loading_same_origin",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "library_custom_color_themes",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "use_symbol_name_for_header_toolbar",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "inactivity_gaps",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "long_press_floating_tooltip",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "legend_bar_change_colors_based_on_value",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "chart_drag_export",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "always_show_study_symbol_input_values_in_legend",
+      "default": "",
+      "doc": ""
+    }
+  ],
+  "tt": [
+    {
+      "name": "chart_crosshair_menu",
+      "default": "true",
+      "doc": "Enables the \"plus\" button on the price scale for quick trading"
+    },
+    {
+      "name": "support_multicharts",
+      "default": "true",
+      "doc": "Enables context menu actions (Clone, Sync) related to Multiple Chart Layout"
+    },
+    {
+      "name": "header_layouttoggle",
+      "default": "true",
+      "doc": "Shows the Select Layout button in the header"
+    },
+    {
+      "name": "add_to_watchlist",
+      "default": "true",
+      "doc": "Enables \"Add symbol to Watchlist\" item in the menu"
+    },
+    {
+      "name": "open_account_manager",
+      "default": "true",
+      "doc": "Keeps the Account Manager opened by default"
+    },
+    {
+      "name": "trading_notifications",
+      "default": "true",
+      "doc": "Shows trading notifications on the chart"
+    },
+    {
+      "name": "multiple_watchlists",
+      "default": "true",
+      "doc": "Enables creating of multiple watchlists"
+    },
+    {
+      "name": "show_trading_notifications_history",
+      "default": "true",
+      "doc": "Enables the Notifications Log tab in the bottom panel"
+    },
+    {
+      "name": "always_pass_called_order_to_modify",
+      "default": "false",
+      "doc": "If a bracket order is modified, the terminal passes its parent order to `modifyOrder`. The featureset disables this behavior"
+    },
+    {
+      "name": "drawing_templates",
+      "default": "true",
+      "doc": "Enables Drawing Templates on Drawing toolbar. If disabled users will still be able to apply the default settings for their selection."
+    },
+    {
+      "name": "trading_account_manager",
+      "default": "true",
+      "doc": "Shows the Account Manager Widget"
+    },
+    {
+      "name": "right_toolbar",
+      "default": "true",
+      "doc": "Shows the right buttons toolbar"
+    },
+    {
+      "name": "order_panel",
+      "default": "true",
+      "doc": "Shows the Order Panel"
+    },
+    {
+      "name": "order_info",
+      "default": "true",
+      "doc": "Shows the Order info section in the Order Ticket"
+    },
+    {
+      "name": "buy_sell_buttons",
+      "default": "true",
+      "doc": "Shows the Buy/Sell Buttons in Legend"
+    },
+    {
+      "name": "broker_button",
+      "default": "true",
+      "doc": "Shows the Broker Button in Legend"
+    },
+    {
+      "name": "show_order_panel_on_start",
+      "default": "false",
+      "doc": "Order Panel is visible when the chart opens"
+    },
+    {
+      "name": "order_panel_close_button",
+      "default": "true",
+      "doc": "Shows close Order Panel button"
+    },
+    {
+      "name": "order_panel_undock",
+      "default": "true",
+      "doc": "Shows the Undock button in the Order Panel Settings"
+    },
+    {
+      "name": "chart_hide_close_position_button",
+      "default": "false",
+      "doc": "Hide the close button for position"
+    },
+    {
+      "name": "chart_hide_close_order_button",
+      "default": "false",
+      "doc": "Hide the close button for order"
+    },
+    {
+      "name": "watchlist_import_export",
+      "default": "true",
+      "doc": "Enables watchlist export and import"
+    },
+    {
+      "name": "dom_widget",
+      "default": "false",
+      "doc": "Enables DOM widget visibility"
+    },
+    {
+      "name": "keep_object_tree_widget_in_right_toolbar",
+      "default": "false",
+      "doc": "Keeps Object Tree widget in the right toolbar. If the right toolbar is not enabled this feature will have no effect."
+    },
+    {
+      "name": "show_last_price_and_change_only_in_series_legend",
+      "default": "false",
+      "doc": "Show only the last price and change values in the main series legend"
+    },
+    {
+      "name": "legend_last_day_change",
+      "default": "false",
+      "doc": "Adds the _Last day change values_ option to the _Chart Settings_ dialog in the UI. This option allows users to show/hide the last day change values in the main series legend."
+    },
+    {
+      "name": "hide_right_toolbar",
+      "default": "false",
+      "doc": "Hide the right_toolbar when initialising the chart. Can be expanded using the widgetBar API {@link IWidgetbarApi}"
+    },
+    {
+      "name": "hide_right_toolbar_tabs",
+      "default": "false",
+      "doc": "Hide the tabs within the right toolbar"
+    },
+    {
+      "name": "hide_price_scale_if_all_sources_hidden",
+      "default": "",
+      "doc": "Hide price scales when all sources attached to the price scale are hidden."
+    },
+    {
+      "name": "show_symbol_logo_in_account_manager",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "show_symbol_logo_in_close_position_dialog",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "show_symbol_logo_in_cancel_order_dialog",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "watchlist_sections",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "prefer_symbol_name_over_fullname",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "prefer_quote_short_name",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "image_drawingtool",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "pre_post_market_price_line",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "watchlist_cross_tab_sync",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "static_dom",
+      "default": "",
+      "doc": ""
+    }
+  ]
+}

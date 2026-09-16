@@ -1,0 +1,408 @@
+{
+  "cl": [
+    {
+      "name": "container",
+      "type": "HTMLElement | string",
+      "default": "",
+      "doc": "The `container` can either be a reference to an attribute of a DOM element inside which the iframe with the chart will be placed or the `HTMLElement` itself. or"
+    },
+    {
+      "name": "datafeed",
+      "type": "IBasicDataFeed | (IBasicDataFeed & IDatafeedQuotesApi)",
+      "default": "",
+      "doc": "JavaScript object that implements the datafeed interface ({@link IBasicDataFeed}) to supply the chart with data. See [Connecting Data](https://www.tradingview.com/charting-library-docs/latest/connecting_data/) for more information on the JS"
+    },
+    {
+      "name": "interval",
+      "type": "ResolutionString",
+      "default": "",
+      "doc": "The default interval for the chart. Example:"
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "default": "",
+      "doc": "The default symbol for the chart. Example:"
+    },
+    {
+      "name": "auto_save_delay",
+      "type": "number",
+      "default": "",
+      "doc": "A threshold delay in seconds that is used to reduce the number of `onAutoSaveNeeded` calls."
+    },
+    {
+      "name": "autosize",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Boolean value showing whether the chart should use all the available space in the container and resize when the container itself is resized."
+    },
+    {
+      "name": "debug",
+      "type": "boolean",
+      "default": "",
+      "doc": "Setting this property to `true` makes the library write detailed [Datafeed API](https://www.tradingview.com/charting-library-docs/latest/connecting_data/datafeed-api/) logs into the browser console. Alternatively, you can use the [`charting"
+    },
+    {
+      "name": "disabled_features",
+      "type": "ChartingLibraryFeatureset[]",
+      "default": "",
+      "doc": "The array containing names of features that should be disabled by default. `Feature` means part of the functionality of the chart (part of the UI/UX). Supported features are listed in [Featuresets](https://www.tradingview.com/charting-libra"
+    },
+    {
+      "name": "drawings_access",
+      "type": "AccessList",
+      "default": "",
+      "doc": "You can hide some drawings from the toolbar or add custom restrictions for applying them to the chart. This property has the same structure as the `studies_access` argument. Use the same names as you see in the UI. **Remark**: There is a sp"
+    },
+    {
+      "name": "enabled_features",
+      "type": "ChartingLibraryFeatureset[]",
+      "default": "",
+      "doc": "The array containing names of features that should be enabled by default. `Feature` means part of the functionality of the chart (part of the UI/UX). Supported features are listed in [Featuresets](https://www.tradingview.com/charting-librar"
+    },
+    {
+      "name": "fullscreen",
+      "type": "boolean",
+      "default": "false",
+      "doc": "Boolean value showing whether the chart should use all the available space in the window."
+    },
+    {
+      "name": "library_path",
+      "type": "string",
+      "default": "",
+      "doc": "A path to a `static` folder. * If you would like to host the library on a separate origin to the page containing the chart then please view the following guide: [Hosting the library on a separate origin](https://www.tradingview.com/charting"
+    },
+    {
+      "name": "nonce",
+      "type": "string",
+      "default": "",
+      "doc": "A cryptographic nonce (number used once) for Content Security Policy (CSP) compliance. When provided, the library applies this nonce to all `<script>` and `<style>` elements it creates inside its iframe, enabling the library to work on page"
+    },
+    {
+      "name": "locale",
+      "type": "LanguageCode",
+      "default": "",
+      "doc": "Locale to be used by the library. See [Localization](https://www.tradingview.com/charting-library-docs/latest/configuration/Localization) section for details."
+    },
+    {
+      "name": "numeric_formatting",
+      "type": "NumericFormattingParams",
+      "default": "",
+      "doc": "The object containing formatting options for numbers. The only possible option is `decimal_sign` currently."
+    },
+    {
+      "name": "saved_data",
+      "type": "object",
+      "default": "",
+      "doc": "An object containing a saved [chart layout](https://www.tradingview.com/charting-library-docs/latest/saving_loading/#chart-layouts). Use this property to initialize the chart with a specific layout saved using the [low-level save/load API]("
+    },
+    {
+      "name": "saved_data_meta_info",
+      "type": "SavedStateMetaInfo",
+      "default": "",
+      "doc": "JS object containing saved chart content meta info."
+    },
+    {
+      "name": "studies_access",
+      "type": "AccessList",
+      "default": "",
+      "doc": "You can hide some studies from the toolbar or add custom restrictions for applying them to the chart. @example"
+    },
+    {
+      "name": "study_count_limit",
+      "type": "number",
+      "default": "",
+      "doc": "Maximum amount of studies allowed at one time within the layout. Minimum value is 2."
+    },
+    {
+      "name": "symbol_search_request_delay",
+      "type": "number",
+      "default": "",
+      "doc": "A threshold delay in milliseconds that is used to reduce the number of search requests when the user enters the symbol name in the [Symbol Search](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Symbol-Search)."
+    },
+    {
+      "name": "timeframe",
+      "type": "TimeframeOption",
+      "default": "",
+      "doc": "Sets the default time frame of the chart. The time frame can be relative to the current date, or a range. A relative time frame is a number with a letter D for days and M for months: A range is an object with to and from properties. The to "
+    },
+    {
+      "name": "timezone",
+      "type": "\"exchange\" | Timezone",
+      "default": "",
+      "doc": "Default time zone of the chart. The time on the timescale is displayed according to this time zone. See the [list of supported time zones](https://www.tradingview.com/charting-library-docs/latest/ui_elements/timezones#supported-time-zones) "
+    },
+    {
+      "name": "toolbar_bg",
+      "type": "string",
+      "default": "",
+      "doc": "Background color of the toolbars."
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "default": "",
+      "doc": "The desired width of a widget. Please make sure that there is enough space for the widget to be displayed correctly. **Remark**: If you want the chart to use all the available space use the `fullscreen` parameter instead of setting it to '1"
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "default": "",
+      "doc": "The desired height of a widget. Please make sure that there is enough space for the widget to be displayed correctly. **Remark**: If you want the chart to use all the available space use the `fullscreen` parameter instead of setting it to '"
+    },
+    {
+      "name": "charts_storage_url",
+      "type": "string",
+      "default": "",
+      "doc": "Set the storage URL endpoint for use with the high-level saving/loading chart API. Refer to [Save and load REST API](https://www.tradingview.com/charting-library-docs/latest/saving_loading/save-load-rest-api/) for more information."
+    },
+    {
+      "name": "charts_storage_api_version",
+      "type": "AvailableSaveloadVersions",
+      "default": "",
+      "doc": "A version of your backend. Supported values are: `\"1.0\"` | `\"1.1\"`. Study Templates are supported starting from version `\"1.1\"`."
+    },
+    {
+      "name": "client_id",
+      "type": "string",
+      "default": "",
+      "doc": "Set the client ID for the high-level saving / loading charts API. Refer to [Saving and Loading Charts](https://www.tradingview.com/charting-library-docs/latest/saving_loading/) for more information."
+    },
+    {
+      "name": "user_id",
+      "type": "string",
+      "default": "",
+      "doc": "Set the user ID for the high-level saving / loading charts API. Refer to [Saving and Loading Charts](https://www.tradingview.com/charting-library-docs/latest/saving_loading/) for more information."
+    },
+    {
+      "name": "load_last_chart",
+      "type": "boolean",
+      "default": "",
+      "doc": "Set to `true` to automatically load the user's most recently saved [chart layout](https://www.tradingview.com/charting-library-docs/latest/saving_loading/#chart-layouts) on startup. This feature requires a server-side implementation of the "
+    },
+    {
+      "name": "studies_overrides",
+      "type": "Partial<StudyOverrides>",
+      "default": "",
+      "doc": "Use this option to customize the style or inputs of the indicators. You can also customize the styles and inputs of the `Compare` series using this argument. Refer to [Indicator Overrides](https://www.tradingview.com/charting-library-docs/l"
+    },
+    {
+      "name": "custom_formatters",
+      "type": "CustomFormatters",
+      "default": "",
+      "doc": "Custom formatters for adjusting the display format of price, date, and time values. Example: **Remark**: `tickMarkFormatter` must display the UTC date, and not the date corresponding to your local timezone."
+    },
+    {
+      "name": "overrides",
+      "type": "Partial<WidgetOverrides>",
+      "default": "",
+      "doc": "Override values for the default widget properties You can override most of the properties (which also may be edited by user through UI) using `overrides` parameter of Widget Constructor. `overrides` is supposed to be an object. The keys of "
+    },
+    {
+      "name": "snapshot_url",
+      "type": "string",
+      "default": "",
+      "doc": "This URL is used to send a POST request with binary chart snapshots when a user clicks the [snapshot](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Snapshots) button. This POST request contains `multipart/form-data` w"
+    },
+    {
+      "name": "time_frames",
+      "type": "TimeFrameItem[]",
+      "default": "",
+      "doc": "List of visible time frames that can be selected at the bottom of the chart. See [Time frame toolbar](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Time-Scale#time-frame-toolbar) for more information. Time frame is an"
+    },
+    {
+      "name": "custom_css_url",
+      "type": "string",
+      "default": "",
+      "doc": "Adds your custom CSS to the chart. `url` should be an absolute or relative path to the `static` folder."
+    },
+    {
+      "name": "custom_font_family",
+      "type": "string",
+      "default": "",
+      "doc": "Changes the font family used on the chart including the [time scale](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Time-Scale), [price scale](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-"
+    },
+    {
+      "name": "favorites",
+      "type": "Favorites<ChartTypeFavorites>",
+      "default": "",
+      "doc": "Elements that should be marked as favorites for a new browser or user. You can use this property to specify default favorite chart types, drawings, indicators, and resolutions. To do this, assign a {@link Favorites} object to `favorites`. T"
+    },
+    {
+      "name": "save_load_adapter",
+      "type": "IExternalSaveLoadAdapter",
+      "default": "",
+      "doc": "An object containing the save/load functions. It is used to implement a custom save/load algorithm. Refer to [API handlers](https://www.tradingview.com/charting-library-docs/latest/saving_loading/save-load-adapter) for more information."
+    },
+    {
+      "name": "loading_screen",
+      "type": "LoadingScreenOptions",
+      "default": "",
+      "doc": "Customization of the loading spinner. Value is an object with the following possible keys: * `backgroundColor` * `foregroundColor` Example:"
+    },
+    {
+      "name": "settings_adapter",
+      "type": "ISettingsAdapter",
+      "default": "",
+      "doc": "An object that contains set/remove functions. Use it to save [user settings](https://www.tradingview.com/charting-library-docs/latest/saving_loading/user-settings) to your preferred storage, including the server-side one. Example:"
+    },
+    {
+      "name": "theme",
+      "type": "ThemeName",
+      "default": "",
+      "doc": "Set predefined custom theme color for the chart. Supported values are: `\"light\"` | `\"dark\"`."
+    },
+    {
+      "name": "compare_symbols",
+      "type": "CompareSymbol[]",
+      "default": "",
+      "doc": "an array of custom compare symbols for the Compare window. Example:"
+    },
+    {
+      "name": "custom_indicators_getter",
+      "type": "(PineJS: PineJS) => Promise<readonly (CustomIndicator | StudyScript)[]>",
+      "default": "",
+      "doc": "Function that returns a Promise object with an array of your custom indicators. `PineJS` variable will be passed as the first argument of this function and can be used inside your indicators to access internal helper functions. Refer to [Cu"
+    },
+    {
+      "name": "additional_symbol_info_fields",
+      "type": "AdditionalSymbolInfoField[]",
+      "default": "",
+      "doc": "An optional field containing an array of custom symbol info fields to be shown in the Security Info dialog. Refer to [Symbology](https://www.tradingview.com/charting-library-docs/latest/connecting_data/Symbology) for more information about "
+    },
+    {
+      "name": "header_widget_buttons_mode",
+      "type": "HeaderWidgetButtonsMode",
+      "default": "",
+      "doc": "An additional optional field to change the look and feel of buttons on the top toolbar. By default (if option is omitted) header will be in adaptive mode (fullsize if the window width allows and icons on smaller windows). Example:"
+    },
+    {
+      "name": "context_menu",
+      "type": "ContextMenuOptions",
+      "default": "",
+      "doc": "Use this property to override the [context menu](https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu). You can also change the menu on the fly using the {@link IChartingLibraryWidget.onContextMenu} method."
+    },
+    {
+      "name": "time_scale",
+      "type": "TimeScaleOptions",
+      "default": "",
+      "doc": "An additional optional field to add more bars on screen. Example:"
+    },
+    {
+      "name": "custom_translate_function",
+      "type": "CustomTranslateFunction",
+      "default": "",
+      "doc": "Use this property to set a custom translation function for UI strings. It accepts the original text, the singular form of the text, and the translated text as arguments. The function should return a string with the new translation or `null`"
+    },
+    {
+      "name": "symbol_search_complete",
+      "type": "SymbolSearchCompleteOverrideFunction",
+      "default": "",
+      "doc": "Use this property to set a function to override the symbol input from the [Symbol Search](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Symbol-Search). For example, you may want to get additional input from the user b"
+    },
+    {
+      "name": "settings_overrides",
+      "type": "Overrides",
+      "default": "",
+      "doc": "The object that contains new values for values saved to the settings. These overrides will replace any matching values from the settings, regardless of where the settings are loaded from (i.e. local storage or a custom settings adapter). Th"
+    },
+    {
+      "name": "custom_timezones",
+      "type": "CustomAliasedTimezone[]",
+      "default": "",
+      "doc": "List of custom time zones. Refer to [Timezones](https://www.tradingview.com/charting-library-docs/latest/ui_elements/timezones) for more information."
+    },
+    {
+      "name": "custom_chart_description_function",
+      "type": "ChartDescriptorFunction",
+      "default": "",
+      "doc": "Use this property to set your own chart description function. `context` will be passed to the function. This description is read aloud by screen readers when a chart within the layout is selected via the `Tab` key. The function should retur"
+    },
+    {
+      "name": "custom_themes",
+      "type": "CustomThemes",
+      "default": "",
+      "doc": "Custom theme colors to override the default light and dark themes. For more information on custom themes, refer to the [Custom themes API](https://www.tradingview.com/charting-library-docs/latest/customization/styles/custom-themes) article."
+    },
+    {
+      "name": "image_storage_adapter",
+      "type": "IImageStorageAdapter",
+      "default": "",
+      "doc": "EXPERIMENTAL. Customise the storage of image data for the image drawing tool. By default images have no size limit and are saved in the chart layout which may not be suitable, depending on your chart storage implementation."
+    }
+  ],
+  "tt": [
+    {
+      "name": "disabled_features",
+      "type": "TradingTerminalFeatureset[]",
+      "default": "",
+      "doc": "The array containing names of features that should be disabled by default. `Feature` means part of the functionality of the chart (part of the UI/UX). Supported features are listed in [Featuresets](https://www.tradingview.com/charting-libra"
+    },
+    {
+      "name": "enabled_features",
+      "type": "TradingTerminalFeatureset[]",
+      "default": "",
+      "doc": "The array containing names of features that should be enabled by default. `Feature` means part of the functionality of the chart (part of the UI/UX). Supported features are listed in [Featuresets](https://www.tradingview.com/charting-librar"
+    },
+    {
+      "name": "favorites",
+      "type": "Favorites<TradingTerminalChartTypeFavorites>",
+      "default": "",
+      "doc": "See {@link ChartingLibraryWidgetOptions.favorites}"
+    },
+    {
+      "name": "brokerConfig",
+      "type": "SingleBrokerMetaInfo",
+      "default": "",
+      "doc": "@deprecated Defines the [configuration flags](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/trading-concepts/trading-features-configuration) for the Trading Platform."
+    },
+    {
+      "name": "broker_config",
+      "type": "SingleBrokerMetaInfo",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "restConfig",
+      "type": "RestBrokerConnectionInfo",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "widgetbar",
+      "type": "WidgetBarParams",
+      "default": "",
+      "doc": "Settings for the widget panel on the right side of the chart. Watchlist, news, details and data window widgets on the right side of the chart can be enabled using the `widgetbar` field in Widget Constructor"
+    },
+    {
+      "name": "rss_news_feed",
+      "type": "RssNewsFeedParams",
+      "default": "",
+      "doc": "Use this property to connect a RSS feed to the _News_ widget. To do this, specify a {@link RssNewsFeedParams} object that should contain at least the default RSS configuration. You can specify a different RSS for each symbol type or use onl"
+    },
+    {
+      "name": "rss_news_title",
+      "type": "string",
+      "default": "",
+      "doc": "Title for the News Widget"
+    },
+    {
+      "name": "news_provider",
+      "type": "GetNewsFunction",
+      "default": "",
+      "doc": "Use this property to connect any custom news source to the _News_ widget. To do this, you should specify {@link GetNewsFunction} that the library calls to request data for the widget. In response, you should pass a {@link GetNewsResponse} o"
+    },
+    {
+      "name": "trading_customization",
+      "type": "TradingCustomization",
+      "default": "",
+      "doc": ""
+    },
+    {
+      "name": "debug_broker",
+      "type": "BrokerDebugMode",
+      "default": "",
+      "doc": "Setting this property makes the library write detailed [Broker API](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/trading-concepts/#broker-api) and [Trading Host](https://www.tradingview.com/charting-library-docs"
+    }
+  ]
+}
