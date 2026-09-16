@@ -6,6 +6,7 @@ updated: 2026-09-10
 implementation_gate: pending
 id_namespace: katana-otui-absorption
 ---
+
 <!-- /autoplan restore point: C:/Users/Administrator/.gstack/projects/claudeQWQ-KATANAview/main-autoplan-restore-20260824-024757.md -->
 
 # PRD：KATANAview 完整吸收 OpenTerminalUI 产品能力
@@ -65,22 +66,21 @@ KATANAview 将成为一个以高密度 Native Terminal 为核心的完整市场�
 
 ### 1.2 已关闭的产品决策
 
-| 产品问题 | 决策 | 放弃/延后 |
-|---|---|---|
-| 产品边界 | 全量 inventory 覆盖上游 UI primitives、pages/composites、domain services、infrastructure 和 test/evidence；运行产品只实现经语义归并后的用户能力。 | 不以文件、路由、服务或测试数量作为 feature backlog/完成度。 |
-| 主产品形态 | Windows-first Native Rust/GPUI 是唯一主客户端；KATANA Shell/Workspace/Panel 语义不变。 | 拒绝把 React SPA、FastAPI 页面壳或 WebView 变成隐藏第二主客户端。 |
-| 交付与 cutover | 允许内部 golden-slice 与分 wave 验证；full-product cutover 只有在全部目标 capability 及既有 42/18 authority rows 通过单一 gate 后发生。 | golden-slice pass 不等于 full-product parity。 |
-| 首个安全发布身份模式 | Windows 本地单用户内部工作站；以 OS 用户边界保护本地数据，不显示虚假 login/RBAC。团队/多用户模式属于后续明确 release slice，届时 FR-35 的服务端角色与 ownership gate 全量生效。 | 不继承上游 localStorage token、dev bypass、未验证 reset 或宽泛 auth exemption。 |
-| 市场与数据 | 第一条 provider-backed lane 聚焦获许可的 US/India equities；F&O、FX、crypto、fixed income、funds、commodity/macro 在各自 provider/license gate 通过前只可 fixture/replay 或明确 UNAVAILABLE。完整目标仍覆盖这些资产能力。 | 不宣称“所有市场 LIVE”，不以 synthetic/mock 填补 provider 空缺。 |
-| Portfolio/PAPER | Portfolio 是 research/paper 资产与可选 read-only imported evidence；PAPER 维持 reject-only：可构建、预览、校验、复盘意图，但无 simulated fills 或可变持仓副作用。 | LIVE execution 全部 Reject；模拟 fills 需新的产品决策，不由 architecture 默启。 |
-| AI | AI 只读；本地 provider 可作为受控默认，远程 provider 必须显式 opt-in、披露数据边界并受成本/保留策略约束。 | 拒绝 write-class、订单/配置/插件管理工具和隐藏远程 fallback。 |
-| 插件与脚本 | 作为完整目标中的后续 analysis-only capability；首个安全发布不加载第三方插件/任意脚本。启用前必须有具体用户 job 与独立安全 gate。 | 上游进程内 import/exec 和 placeholder marketplace 不视为可发布 sandbox。 |
-| 持久化 | 首个安全发布持久化 Workspace、Saved View、Research Artifact、Settings 与审计；Portfolio/Journal/Alert/Model 等随对应 wave 加入同一迁移/保留 gate。 | 不默认采用上游 DB schema，也不静默丢弃未知/未来记录。 |
-| 外部服务与 WebView | 仅允许 manifest/authority 显式列出的服务；当前 browser-bound 默认 allowlist 仍为 `tvterminal`、`web`，VBT 是已知外部计算 seam。 | 拒绝 blanket SPA embed、未列服务和主 Shell 的 Node/browser 依赖。 |
-| Accessibility/发行 | Windows 键盘、可见焦点、非纯颜色状态、对比度、reduced motion 和声明的 assistive-tech smoke 是 release gate；其他平台后续单独定标。 | 不把上游 DOM/ARIA 示例当 GPUI 合规证明。 |
+| 产品问题             | 决策                                                                                                                                                                                                                      | 放弃/延后                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 产品边界             | 全量 inventory 覆盖上游 UI primitives、pages/composites、domain services、infrastructure 和 test/evidence；运行产品只实现经语义归并后的用户能力。                                                                         | 不以文件、路由、服务或测试数量作为 feature backlog/完成度。                     |
+| 主产品形态           | Windows-first Native Rust/GPUI 是唯一主客户端；KATANA Shell/Workspace/Panel 语义不变。                                                                                                                                    | 拒绝把 React SPA、FastAPI 页面壳或 WebView 变成隐藏第二主客户端。               |
+| 交付与 cutover       | 允许内部 golden-slice 与分 wave 验证；full-product cutover 只有在全部目标 capability 及既有 42/18 authority rows 通过单一 gate 后发生。                                                                                   | golden-slice pass 不等于 full-product parity。                                  |
+| 首个安全发布身份模式 | Windows 本地单用户内部工作站；以 OS 用户边界保护本地数据，不显示虚假 login/RBAC。团队/多用户模式属于后续明确 release slice，届时 FR-35 的服务端角色与 ownership gate 全量生效。                                           | 不继承上游 localStorage token、dev bypass、未验证 reset 或宽泛 auth exemption。 |
+| 市场与数据           | 第一条 provider-backed lane 聚焦获许可的 US/India equities；F&O、FX、crypto、fixed income、funds、commodity/macro 在各自 provider/license gate 通过前只可 fixture/replay 或明确 UNAVAILABLE。完整目标仍覆盖这些资产能力。 | 不宣称“所有市场 LIVE”，不以 synthetic/mock 填补 provider 空缺。                 |
+| Portfolio/PAPER      | Portfolio 是 research/paper 资产与可选 read-only imported evidence；PAPER 维持 reject-only：可构建、预览、校验、复盘意图，但无 simulated fills 或可变持仓副作用。                                                         | LIVE execution 全部 Reject；模拟 fills 需新的产品决策，不由 architecture 默启。 |
+| AI                   | AI 只读；本地 provider 可作为受控默认，远程 provider 必须显式 opt-in、披露数据边界并受成本/保留策略约束。                                                                                                                 | 拒绝 write-class、订单/配置/插件管理工具和隐藏远程 fallback。                   |
+| 插件与脚本           | 作为完整目标中的后续 analysis-only capability；首个安全发布不加载第三方插件/任意脚本。启用前必须有具体用户 job 与独立安全 gate。                                                                                          | 上游进程内 import/exec 和 placeholder marketplace 不视为可发布 sandbox。        |
+| 持久化               | 首个安全发布持久化 Workspace、Saved View、Research Artifact、Settings 与审计；Portfolio/Journal/Alert/Model 等随对应 wave 加入同一迁移/保留 gate。                                                                        | 不默认采用上游 DB schema，也不静默丢弃未知/未来记录。                           |
+| 外部服务与 WebView   | 仅允许 manifest/authority 显式列出的服务；当前 browser-bound 默认 allowlist 仍为 `tvterminal`、`web`，VBT 是已知外部计算 seam。                                                                                           | 拒绝 blanket SPA embed、未列服务和主 Shell 的 Node/browser 依赖。               |
+| Accessibility/发行   | Windows 键盘、可见焦点、非纯颜色状态、对比度、reduced motion 和声明的 assistive-tech smoke 是 release gate；其他平台后续单独定标。                                                                                        | 不把上游 DOM/ARIA 示例当 GPUI 合规证明。                                        |
 
 ## 2. Target User
-
 
 ### 2.1 Jobs To Be Done
 
@@ -197,33 +197,33 @@ KATANAview 将成为一个以高密度 Native Terminal 为核心的完整市场�
 
 ### 4.1 完整目标产品域
 
-| 产品域 | 目标用户结果 | 决策 |
-|---|---|---|
-| Terminal Shell 与设计系统 | Mission Control/Launchpad、GO/Command、Ticker、Workspace、快捷键、主题、密度、焦点与可访问性 | **Adapt** 到 KATANA Shell、Workspace、PanelSpec/PanelInstance、A/B/C/D 与 Native 视觉语义。 |
+| 产品域                    | 目标用户结果                                                                                                                         | 决策                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Terminal Shell 与设计系统 | Mission Control/Launchpad、GO/Command、Ticker、Workspace、快捷键、主题、密度、焦点与可访问性                                         | **Adapt** 到 KATANA Shell、Workspace、PanelSpec/PanelInstance、A/B/C/D 与 Native 视觉语义。                               |
 | 市场、图表与 Security Hub | Watchlist、Chart Workstation、multi-timeframe、指标/绘图/Replay/comparison/export、fundamentals/ownership/estimates/peers/ESG/events | **Adapt/Replace**：保留任务和证据，原生渲染与 kd-feed/Panel 契约优先；README 的“70+ indicators”等只作为待逐项核验 claim。 |
-| 研究、筛选与因子 | query/formula、可视化、multi-market scan、factor、point-in-time、why-ranked、rotation/relative strength/dividend | **Adapt** 可解释、可复现结果；任意脚本执行服从 FR-30 的后续安全 gate。 |
-| Portfolio、风险与 PAPER | 研究组合、allocation/attribution、benchmark、VaR/CVaR/stress/correlation、tax lots/dividend、position sizing/TCA/Journal | **Adapt** 到 research/read-only/PAPER reject-only 边界；LIVE 与默认 simulated fills Reject。 |
-| 回测、Model/Portfolio Lab | strategy、pair/statistical research、walk-forward、sweep、Monte Carlo、governance、blend/rebalance/attribution/report | **Adapt/Replace**：保留研究契约与 lineage，算法数值必须独立校验。 |
-| F&O | option chain、Greeks/IV、strategy payoff、OI/PCR/flow/heatmap、futures/expiry | **Adapt**；缺失 quote/rate/volatility/contract input 必须 PARTIAL/UNAVAILABLE，禁止 zero-Greeks 填充。 |
-| 跨资产与宏观 | commodity、FX、crypto、ETF/fund、bond/yield curve、economics、rotation | **Adapt** 到类型化 instrument/calendar/unit/timezone/provenance；每个资产 lane 单独通过许可和 LIVE gate。 |
-| 新闻、情绪、告警与情报 | ticker/market news、sentiment/emotion、timeline、compound alert、delivery/dedup、breakout | **Adapt**；lexical/AI/provider fallback 必须可见，外部 delivery 服从 allowlist/secret/SSRF gate。 |
-| AI 研究 | screen-aware read-only tool loop、debate、Strategy Lab、OOS、provider fallback、MCP | **Adapt** 为 runtime-enforced read-only、human-reviewed、evidence-first；无 write class。 |
-| 插件与脚本 | analysis plugin、OpenScript/indicator library、受限脚本 | **Adapt（后续 wave）**；上游 plugin marketplace placeholder 和进程内 import/exec 不构成安全能力。 |
-| 运维、合规与治理 | feed/data quality、kill switch、audit、restricted list、model governance、Cockpit | **Adapt/Replace**；Cockpit sample values、未集成 scanner 和内存态 data-quality 必须重建为真实状态。 |
-| 身份、设置、存储与通知 | local single-user first；后续 account/RBAC、preferences、saved artifacts、retention/export/delete | **Replace/Adapt**：吸收用户结果，不继承不安全 auth/storage 默认。 |
-| API、数据管线与 provider | REST/WebSocket/SSE 语义、provider waterfall、fetch/aggregate/cache/store/task lifecycle | **Replace/Adapt**：保留 capability contract；FastAPI/Python 文件和 transport 不是产品形态。 |
+| 研究、筛选与因子          | query/formula、可视化、multi-market scan、factor、point-in-time、why-ranked、rotation/relative strength/dividend                     | **Adapt** 可解释、可复现结果；任意脚本执行服从 FR-30 的后续安全 gate。                                                    |
+| Portfolio、风险与 PAPER   | 研究组合、allocation/attribution、benchmark、VaR/CVaR/stress/correlation、tax lots/dividend、position sizing/TCA/Journal             | **Adapt** 到 research/read-only/PAPER reject-only 边界；LIVE 与默认 simulated fills Reject。                              |
+| 回测、Model/Portfolio Lab | strategy、pair/statistical research、walk-forward、sweep、Monte Carlo、governance、blend/rebalance/attribution/report                | **Adapt/Replace**：保留研究契约与 lineage，算法数值必须独立校验。                                                         |
+| F&O                       | option chain、Greeks/IV、strategy payoff、OI/PCR/flow/heatmap、futures/expiry                                                        | **Adapt**；缺失 quote/rate/volatility/contract input 必须 PARTIAL/UNAVAILABLE，禁止 zero-Greeks 填充。                    |
+| 跨资产与宏观              | commodity、FX、crypto、ETF/fund、bond/yield curve、economics、rotation                                                               | **Adapt** 到类型化 instrument/calendar/unit/timezone/provenance；每个资产 lane 单独通过许可和 LIVE gate。                 |
+| 新闻、情绪、告警与情报    | ticker/market news、sentiment/emotion、timeline、compound alert、delivery/dedup、breakout                                            | **Adapt**；lexical/AI/provider fallback 必须可见，外部 delivery 服从 allowlist/secret/SSRF gate。                         |
+| AI 研究                   | screen-aware read-only tool loop、debate、Strategy Lab、OOS、provider fallback、MCP                                                  | **Adapt** 为 runtime-enforced read-only、human-reviewed、evidence-first；无 write class。                                 |
+| 插件与脚本                | analysis plugin、OpenScript/indicator library、受限脚本                                                                              | **Adapt（后续 wave）**；上游 plugin marketplace placeholder 和进程内 import/exec 不构成安全能力。                         |
+| 运维、合规与治理          | feed/data quality、kill switch、audit、restricted list、model governance、Cockpit                                                    | **Adapt/Replace**；Cockpit sample values、未集成 scanner 和内存态 data-quality 必须重建为真实状态。                       |
+| 身份、设置、存储与通知    | local single-user first；后续 account/RBAC、preferences、saved artifacts、retention/export/delete                                    | **Replace/Adapt**：吸收用户结果，不继承不安全 auth/storage 默认。                                                         |
+| API、数据管线与 provider  | REST/WebSocket/SSE 语义、provider waterfall、fetch/aggregate/cache/store/task lifecycle                                              | **Replace/Adapt**：保留 capability contract；FastAPI/Python 文件和 transport 不是产品形态。                               |
 
 ### 4.1.1 Deterministic inventory 分层
 
 同一能力会跨层出现。Inventory 必须先按层记录 tracked paths，再语义归并，禁止把 `.tsx`、`.py` 或测试文件一一转换为 feature：
 
-| 层 | 当前 checkout 的确定性证据 | 产品处理 |
-|---|---|---|
-| UI primitive | `frontend/src/components` 有 194 个 tracked TSX paths；其中 TerminalPanel/terminal controls、chart/market primitives 是代表性 seam。 | 可选择性 Adopt/Adapt；数量不是复用数，必须与 page composite 分开。 |
-| Page/screen composite | `frontend/src/pages` 有 116 个 tracked TS/TSX paths；SecurityHub、Portfolio、Backtesting、News 等协调多个 primitive 与 data call。 | 作为 journey/IA/source evidence；一个页面不是一个 PanelSpec，也不自动是可复用组件。 |
-| Domain/business service | `backend/services` 有 53 个 tracked Python files，另有 risk/model/fno/alerts 等域目录；`backend/api/routes` 有 77 个 tracked modules。 | 归并为用户结果、计算、任务与 API contract；不按 Python 文件复制。 |
-| Infrastructure | auth、provider registry/failover、cache/storage、realtime、lifecycle、scheduler、build/runtime configuration。 | 由 architecture 选择机制，但必须满足本 PRD 的 security/provenance/degradation outcomes。 |
-| Test-only/evidence | 86 frontend unit-test files、29 Playwright specs、168 backend test files、69 `assets` PNGs、docs/checklists。 | 作为场景和 oracle 输入；mock E2E、截图或测试存在不证明 runtime capability 或 KATANA pass。 |
+| 层                      | 当前 checkout 的确定性证据                                                                                                             | 产品处理                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| UI primitive            | `frontend/src/components` 有 194 个 tracked TSX paths；其中 TerminalPanel/terminal controls、chart/market primitives 是代表性 seam。   | 可选择性 Adopt/Adapt；数量不是复用数，必须与 page composite 分开。                         |
+| Page/screen composite   | `frontend/src/pages` 有 116 个 tracked TS/TSX paths；SecurityHub、Portfolio、Backtesting、News 等协调多个 primitive 与 data call。     | 作为 journey/IA/source evidence；一个页面不是一个 PanelSpec，也不自动是可复用组件。        |
+| Domain/business service | `backend/services` 有 53 个 tracked Python files，另有 risk/model/fno/alerts 等域目录；`backend/api/routes` 有 77 个 tracked modules。 | 归并为用户结果、计算、任务与 API contract；不按 Python 文件复制。                          |
+| Infrastructure          | auth、provider registry/failover、cache/storage、realtime、lifecycle、scheduler、build/runtime configuration。                         | 由 architecture 选择机制，但必须满足本 PRD 的 security/provenance/degradation outcomes。   |
+| Test-only/evidence      | 86 frontend unit-test files、29 Playwright specs、168 backend test files、69 `assets` PNGs、docs/checklists。                          | 作为场景和 oracle 输入；mock E2E、截图或测试存在不证明 runtime capability 或 KATANA pass。 |
 
 README 的 51 page/53 route/48 service/409+/234+ 等是单独保存的 **[README claim]**。确定性路径数、README 语义数和归并后的 capability 数必须分列；没有任何一个可作为完成度分母。
 
@@ -262,15 +262,15 @@ Capability Inventory 必须覆盖以下入口族，并为每个入口族关联 p
 
 ### 4.3 产品决策与 Architecture 决策边界
 
-| 产品在本文中决定 | Architecture 在不改变产品契约的前提下决定 |
-|---|---|
-| 用户/部署 release slice、能力范围与 A/A/R/R disposition | crate/module/process ownership、GPUI view composition、executor/event routing |
-| Native primary、允许的 service/WebView exception、offline/degraded outcome | IPC/HTTP/WebSocket/SSE、supervision、retry/backpressure/cache/scheduler 机制 |
-| PanelSpec/PanelInstance、A/B/C/D、GO→A、provenance、PAPER、AI read-only | 数据库/ORM/file format、schema migration/transaction/backup/encryption 的具体实现 |
-| 身份/ownership/retention/export/delete 的用户承诺 | auth/session/token/secret store/crypto/audit store 技术 |
-| 市场/资产 lane、许可前置条件、状态和数据契约 | provider adapter、quant/Greeks/risk/backtest implementation 与参考库选择 |
-| 插件/脚本的 analysis-only 权限结果与 enable gate | sandbox/process/WASM/ABI/signing/package enforcement 机制 |
-| accessibility、performance、evidence、distribution 和 cutover pass 条件 | platform accessibility mapping、measurement tooling、installer/update/signing pipeline |
+| 产品在本文中决定                                                           | Architecture 在不改变产品契约的前提下决定                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 用户/部署 release slice、能力范围与 A/A/R/R disposition                    | crate/module/process ownership、GPUI view composition、executor/event routing          |
+| Native primary、允许的 service/WebView exception、offline/degraded outcome | IPC/HTTP/WebSocket/SSE、supervision、retry/backpressure/cache/scheduler 机制           |
+| PanelSpec/PanelInstance、A/B/C/D、GO→A、provenance、PAPER、AI read-only    | 数据库/ORM/file format、schema migration/transaction/backup/encryption 的具体实现      |
+| 身份/ownership/retention/export/delete 的用户承诺                          | auth/session/token/secret store/crypto/audit store 技术                                |
+| 市场/资产 lane、许可前置条件、状态和数据契约                               | provider adapter、quant/Greeks/risk/backtest implementation 与参考库选择               |
+| 插件/脚本的 analysis-only 权限结果与 enable gate                           | sandbox/process/WASM/ABI/signing/package enforcement 机制                              |
+| accessibility、performance、evidence、distribution 和 cutover pass 条件    | platform accessibility mapping、measurement tooling、installer/update/signing pipeline |
 
 Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选与风险背景保存在 `addendum.md`。
 
@@ -285,6 +285,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以从 MKT/DESK/LAB、Mission Control、Launchpad、Ticker、GO Bar、Command Palette、Workspace Tabs 和 Status Footer 进入所有已通过 parity 的能力。
 
 **Consequences (testable)：**
+
 - Shell 启动后先呈现当前 Workspace 与来源/CASE/EVIDENCE/PAPER 状态，不依赖某个上游页面路由。
 - GO Bar 支持 bare symbol、别名、动词命令和能力路由；bare symbol 永远只更新 A 组。
 - Command Palette、F1-F9、Ctrl/Cmd+G/K/J、Esc 等快捷键在冲突时有确定性优先级并可在设置中查看。
@@ -295,6 +296,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以创建、切换、重命名、保存、恢复和迁移 Workspace/Saved View，并在其中组合上游能力。
 
 **Consequences (testable)：**
+
 - PanelInstance 的 type、id、container、Tab Stack、group、config、filters、universe、theme 和数据状态可恢复。
 - singleton 与 multi-instance 按 PanelSpec 规则工作；未知能力只可在有原因的降级态显示，不能静默消失。
 - Saved View 恢复页面/面板、标的、时间周期、筛选、列、绘图、比较对象和研究上下文。
@@ -305,6 +307,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 所有 Native/兼容页面共享 KATANAview 密度、主题、状态标签、焦点和键盘语义。
 
 **Consequences (testable)：**
+
 - LIVE/STALE/REPLAY/FIXTURE/PARTIAL/ERROR/LOCKED 不只依靠颜色表达。
 - GO、Tabs、表格行、设置、Replay、图表和危险操作有可见焦点和语义标签。
 - dark/light/tv 主题不改变红绿状态的语义；CJK 字体、Roboto Mono、图标和 fallback 资源在发行物中可验证。
@@ -319,6 +322,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以按市场和 universe 查看、排序、筛选、选择和路由股票、ETF、基金、期货、外汇、加密、商品和债券标的。
 
 **Consequences (testable)：**
+
 - 行显示 symbol、名称、价格、变化、时间、市场、货币和 DataStatus；无值显示 NULL/EMPTY 而不是 0。
 - 选择标的通过 Link Group/GO Bar 规则路由到对应 Chart、DOM、News、Security Hub、筛选或回测。
 - 大数据列表只渲染可见窗口，键盘导航、列配置和选择在增量更新后保持。
@@ -329,6 +333,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以使用最多九个同步图表、多时间周期、经 manifest 逐项批准的指标/绘图、volume profile、比较、替代图表、Replay 和导出。README 的“70+ indicators”是 breadth claim，不是本 FR 的预置完成数。
 
 **Consequences (testable)：**
+
 - 指标/周期/绘图/导出能力按 source-observed contract 进入 Capability Inventory；每项只有在确定性 fixture 或获许可的 provider evidence 通过后才可进入发布声明。
 - 增量 tick/bar 更新不重置 viewport、zoom、crosshair、指标参数或绘图；明确加载新标的时可显示显式 fit/reset。
 - Replay 默认暂停，step/seek 使用共享 seq/clock；导出的 PNG/SVG/CSV 标记范围、时间和来源。
@@ -339,6 +344,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以在 overview、financials、chart、news/sentiment、ownership、estimates、peers、ESG、earnings、corporate actions 和 insider 工作流中研究标的。
 
 **Consequences (testable)：**
+
 - 每个 Tab 有真实数据/fixture/empty/error 结构和来源，不以通用空卡片通过。
 - 财务指标、期间、币种、as-reported 时间和修订状态可见；point-in-time 数据不能产生 look-ahead 误导。
 - Peer、ownership、insider、earnings 和 corporate action 能路由到相关新闻、事件、因子和告警记录。
@@ -349,6 +355,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以在同一工作区使用 K 线、14×2 DOM、44 行 Tape、Footprint、Liquidity、Heatmap 和 Flow Summary。
 
 **Consequences (testable)：**
+
 - 这些热点面板订阅同一 kd-feed symbol、seq、clock 和 DataStatus；不能各自产生随机价格或独立定时器。
 - DOM 深度、spread、imbalance、Tape freeze/pending、Footprint POC/Delta、Liquidity 历史密度和 viewport 规则有确定性证据。
 - Replay、STALE、DISCONNECTED、PARTIAL、EMPTY、ERROR 的数据行为和视觉标签不同。
@@ -363,6 +370,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以构建、保存、加载、分享和运行多市场筛选，使用预设、算术/自定义公式、复合条件和稳定排名。
 
 **Consequences (testable)：**
+
 - 查询的字段、操作符、公式版本、universe、时间点和数据状态在运行记录中可见。
 - 结果支持表格、sparkline、treemap、heatmap、scatter、radar、box、bubble、waterfall、RRG、gauge、histogram、stacked area 等已纳入 manifest 的视图；视图缺失不影响原始结果可读。
 - score/rank 稳定、可解释、可重放；“why-ranked”能够指向输入字段和贡献。
@@ -373,6 +381,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以查看 Value、Momentum、Quality、Low-Vol 等因子、行业相对强弱、轮动和排名解释。
 
 **Consequences (testable)：**
+
 - 因子定义、标准化窗口、基准、行业分组、权重和数据时间戳随结果保存。
 - point-in-time fundamentals 与普通当前值严格区分；回测/筛选发现未来数据时必须失败或标记 invalid。
 - US/India 及其他市场 universe 的单位、交易日、时区和缺失字段可见。
@@ -384,6 +393,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以查看 ticker-specific news、market-wide feed、情绪、AI Emotion、insider、earnings、alerts、corporate action 和 model signals 的统一时间线。
 
 **Consequences (testable)：**
+
 - 每条事件有来源、发布时间、抓取时间、symbol/market、去重键和情绪/模型状态。
 - Stock emotion 使用模型或 lexical fallback 时必须显示 method/model、来源和状态；README 提到的 Gemma/LM Studio/FinBERT 组合只作为 claim，未经 source/runtime evidence 不进入已支持列表。
 - 跨资产、时区和重复新闻合并规则稳定；无法确认的事件显示 unknown。
@@ -394,6 +404,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以创建多条件 AND/OR 告警、breakout scanner、冷却/过期/最大触发次数，以及 in-app 与经产品批准的外部送达配置。Source-observed webhook/Telegram/Discord 和任何 email/chat 扩展均需逐 channel gate。
 
 **Consequences (testable)：**
+
 - 创建/修改/暂停/触发/重试/过期/删除均有审计事件和权限检查。
 - 送达测试不会被误认为真实触发；每次送达显示 channel、时间、响应、重试和失败原因。
 - WebSocket push、桌面通知和离线恢复不会重复触发同一事件，dedup/cooldown 可测试。
@@ -408,6 +419,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以在权限范围内创建/查看/编辑/归档组合、持仓、交易记录、成本基础、税 lot、股息和 Trade Journal。
 
 **Consequences (testable)：**
+
 - 每项变更记录 actor、时间、前后值、来源和版本；归档不删除审计历史。
 - 组合计算明确基准、货币、估值时间、未实现/已实现收益和 corporate action 处理。
 - Trade Journal 可关联 chart、news、research artifact、策略、订单意图和结果，但默认不触发订单。
@@ -418,6 +430,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以查看 allocation、contributor/detractor、benchmark overlay、factor exposure、rolling history 和 strategy blend 结果。
 
 **Consequences (testable)：**
+
 - 归因总和、权重、基准差异和期间边界可复核；舍入误差有明确容差。
 - 结果引用组合快照、市场数据版本、因子版本和计算参数。
 - 失败/缺失数据不显示看似完整的 100% 结论；显示 PARTIAL 或 INVALID。
@@ -428,6 +441,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以运行 VaR/CVaR、EWMA volatility、rolling correlation、PCA/factor exposure、预设/自定义压力、Monte Carlo 和历史事件重放。
 
 **Consequences (testable)：**
+
 - 置信水平、窗口、模型、场景 shock、随机种子、样本、输入组合和版本显示在结果中。
 - 结果包含风险指标、压力损益、暴露热图、限制触发和局限；输入不足时失败而不填 0。
 - 同一 fixture/seed/版本可重复；随机模拟明确“模型结果”而非预测事实。
@@ -438,6 +452,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以在 PAPER 中构建、预览、校验和复盘虚拟订单意图，查看滑点、部分成交、延迟、market impact、position size 和 TCA；默认不会提交虚拟 fill 或产生模拟状态副作用。
 
 **Consequences (testable)：**
+
 - 默认锁定；所有交易意图返回 RiskGate verdict，`LOCKED` 下无外部调用、订单、持仓或数据流副作用。
 - PAPER fill、slippage、commission、latency、partial fill 和 TCA 的分析契约必须使用明确 fixture/模型版本并可复现；在当前锁定边界下只展示预览或历史 fixture，任何可变更的隔离模拟 namespace 需要独立产品决策。
 - 任何未来真实执行授权都必须显式显示账户、环境、订单预览、权限、二次确认和审计，不得由本 FR 默认为可用。
@@ -453,6 +468,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以运行已注册策略模板、intraday/daily 到 monthly 周期、session-aware 数据、交易成本和执行模型。
 
 **Consequences (testable)：**
+
 - 策略、参数、数据集、版本、时间范围、手续费、滑点、partial fill、latency、impact 和 benchmark 可复现。
 - 结果显示交易、equity、drawdown、monthly return、rolling Sharpe、MAE/MFE、turnover 和失败记录。
 - provider、数据质量、样本外边界和 look-ahead 检查失败时结果标记 INVALID/PARTIAL。
@@ -464,6 +480,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以运行 cointegration、hedge ratio、spread z-score、half-life、均值回归、walk-forward、permutation 和多窗口 robustness。
 
 **Consequences (testable)：**
+
 - 统计假设、样本、窗口、检验、p-value、阈值、交易成本和 OOS 结果保存为 Research Artifact。
 - 不满足统计前提时显示“不足/未验证”，不能将相关性直接称为 edge。
 - 同一输入可重复；随机过程记录 seed 和运行版本。
@@ -474,6 +491,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以创建、运行、比较、标记和审批模型/策略版本。
 
 **Consequences (testable)：**
+
 - 运行有唯一 id、code/data hash、依赖、owner、状态、指标和产物链接。
 - leaderboard 支持稳定排序与筛选，但不隐藏失败、过拟合或 OOS 结果。
 - promotion 需要权限、审批、风险限制和 human-in-the-loop；“promote to PAPER”与真实执行严格分离。
@@ -484,6 +502,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以对最多上游声明的资产规模、权重模式、策略 blend、rebalance 频率和归因运行组合回测并生成标准报告。
 
 **Consequences (testable)：**
+
 - 资产数、权重、rebalance、现金、基准、交易成本、流动性和缺失数据都在 run spec 中明确。
 - 报告包含 equity/drawdown/Sharpe/monthly/benchmark/turnover/attribution/rebalance log，导出结果带版本。
 - 运行超时、资源不足和输入不一致显示可重试状态，不返回截断但像完整的报告。
@@ -499,6 +518,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以按 underlying/expiry 查看期权链、Delta/Gamma/Theta/Vega/Rho、IV、term structure 和 Greeks calculator。
 
 **Consequences (testable)：**
+
 - 合约、strike、expiry、contract multiplier、currency、quote time、model、rate、volatility input 和 DataStatus 可见。
 - 缺少 quote、rate、volatility 或 contract metadata 时显示 PARTIAL/UNAVAILABLE，不以默认 0 伪造 Greeks。
 - 计算结果能用固定 fixture 与参考值重放，并显示数值容差和版本。
@@ -509,6 +529,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以构建多腿 spread、butterfly、straddle、strangle，查看 payoff、Greeks、OI/volume/premium、flow 和 bullish/bearish 分类。
 
 **Consequences (testable)：**
+
 - 每条腿、方向、数量、价格、到期、最大损益、break-even、保证金假设和流动性状态可编辑/复现。
 - 无法支持的腿组合、过期合约和低流动性显示阻断或警告，不静默舍入。
 - options flow 的异常阈值、时间窗、volume/OI ratio、热度和分类来源可见。
@@ -519,6 +540,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以分析 OI buildup、PCR、IV/volume/OI heatmap、futures term structure、basis、contract specs、expiry calendar 和 roll suggestion。
 
 **Consequences (testable)：**
+
 - 热力图色阶、单位、时区、基准和缺失值规则可读；数据不足时显示遮罩/标记。
 - basis、roll 和 PCR 计算说明输入和时间窗口，不把启发式建议写成交易指令。
 - expiry/contract metadata 版本化，过期或市场关闭状态显式显示。
@@ -533,6 +555,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以在同一 Workspace 中浏览和比较多资产类别，使用各自的市场状态、行情、图表、基本面和风险字段。
 
 **Consequences (testable)：**
+
 - instrument 类型、交易日历、currency、单位、lot/multiplier、时区和 provider 明确。
 - 跨资产联动不会把股票 symbol、外汇 pair、债券 CUSIP、期货合约和加密 market 混为同一类型。
 - 不支持的能力在该资产层显示有原因的 UNAVAILABLE，不隐藏页面或假造统一指标。
@@ -543,6 +566,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以查看经济事件、全球宏观指标、Treasury yield curve、2s10s、bond analytics、RRG/sector rotation 和历史比较。
 
 **Consequences (testable)：**
+
 - 发布时刻、实际/预期/前值、影响级别、时区和修订状态可见。
 - yield/curve/bond duration/spread 的单位和输入明确，缺失 tenor 不插值冒充实际观测。
 - RRG/rotation 的窗口、基准和 trailing period 随结果保存。
@@ -557,6 +581,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以打开 AI Research Agent，向其请求 screener、snapshot、compare、technicals、backtest 和 Research Library 查询。
 
 **Consequences (testable)：**
+
 - 每次工具调用显示工具名、输入范围、数据时间、响应状态和来源；默认只读权限。
 - screen-aware context 必须显示当前 symbol/market/filter，并允许用户取消或缩小范围。
 - agent 超时、429、空 completion、provider 不可用和工具失败有可重试/降级状态。
@@ -569,6 +594,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以选择 fundamental/sentiment/technical analyst、bull/bear debate 和 portfolio-manager resolution，并查看证据链与反证。
 
 **Consequences (testable)：**
+
 - 每个角色的输入、工具调用、时间、模型、观点、置信度和冲突可展开。
 - `BUY/HOLD/SELL` 只能作为研究观点，必须显示局限、非投资建议和数据时效；不能产生订单。
 - partial role、模型失败或数据冲突不会被隐藏为一致结论。
@@ -579,6 +605,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以让 AI 提议策略、运行回测、一次只改一个变量、执行强制样本外验证并获得 honest verdict。
 
 **Consequences (testable)：**
+
 - round count、wall-clock、数据范围、执行模型、permutation/multi-window robustness 都有硬上限并可审计。
 - AI 不能自行扩大权限、引入未批准工具或跳过 OOS；无 validated edge 时必须明确拒绝夸大结论。
 - 研究循环始终只读，不修改 portfolio/order/model approval 状态。
@@ -590,6 +617,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以配置允许的 OpenRouter/OpenAI/LM Studio/local provider 与 fallback chain。
 
 **Consequences (testable)：**
+
 - 当前 provider、model、fallback、token/latency、prompt/data boundary 和本地/远程状态可见。
 - 本地 Gemma/LM Studio 模式下，新闻、prompt 和结果不离开本机；远程 provider 需显示数据发送范围并受权限控制。
 - 速率限制、模型不存在和结构化输出失败有可预期 fallback；不静默切到未经批准的远程服务。
@@ -604,6 +632,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 当该 release slice 经产品与安全批准后，管理员可以安装、启用、停用、升级、回滚和查看插件清单、版本、作者、权限、依赖和证据。
 
 **Consequences (testable)：**
+
 - 首个安全发布的 deterministic runtime inventory 中不存在 plugin loading path；后续插件只能请求 manifest 声明的 analysis capability，默认 deny。
 - 未签名/不兼容/权限升级插件进入 QUARANTINED，不自动执行；上游 marketplace placeholder 不得呈现为可用市场。
 - 插件错误、超时、资源超限和卸载不会破坏 Shell、Workspace、kd-feed 或审计。
@@ -615,6 +644,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 当脚本 release slice 经产品与安全批准后，授权用户可以运行受限 Python/OpenScript 分析并保存脚本版本和结果。
 
 **Consequences (testable)：**
+
 - 文件、网络、进程、环境变量、交易、数据库写入和 secrets 默认不可用；超时/内存/CPU 限制可验证。
 - 脚本输入、依赖、输出、日志、异常和版本可审计；脚本不会产生随机未标记行情。
 - OpenScript 指标/模板共享要经过权限、版本和来源检查。
@@ -629,6 +659,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 每个 Capability Record 必须定义用户可观察的请求输入、响应/事件输出、版本、权限、状态、错误、空态、延迟和 provenance；Native Client、后台服务和兼容客户端使用同一契约。
 
 **Consequences (testable)：**
+
 - Deterministic inventory 中 77 个 `backend/api/routes` modules、53 个 `backend/services` files 及其他 domain routes/services 都有 source record，并被归并到 capability-level contract；README 的“53 route modules/48 services”只保留为 claim。
 - 契约测试覆盖成功、空、部分、错误、超时、权限拒绝、provider fallback 和 schema evolution。
 - API/服务重建可以换 transport，但不能改变用户结果、状态或安全边界而不更新 PRD/manifest。
@@ -639,6 +670,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 系统从 tick/provider/cache 形成可追溯 quote/bar/orderflow/研究数据，按可配置 waterfall 降级。
 
 **Consequences (testable)：**
+
 - 每条数据记录携带 instrument、source、retrieved_at、event_time、quality、sequence、version 和 freshness。
 - 缓存命中、provider 成功、fallback、限流、schema mismatch 和 503 的行为可观测；fallback 不伪称 primary/live。
 - tick 到 candle aggregation 的 interval/session/timezone 规则可复现，重连不会重复或倒退 seq。
@@ -649,6 +681,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以在实时、fixture、replay、离线或 provider 部分可用时完成不依赖缺失能力的工作。
 
 **Consequences (testable)：**
+
 - Live feed 断开时冻结最后有效状态并转 STALE/DISCONNECTED；恢复必须收到新鲜 frame 后才转 LIVE。
 - 离线启动可加载缓存/fixture 和已保存 Workspace，并明确哪些动作不可用。
 - 批处理/回测/报告显示 QUEUED/RUNNING/SUCCEEDED/PARTIAL/FAILED/CANCELLED 和进度/取消规则。
@@ -659,6 +692,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 系统为行情、基本面、衍生品、新闻、计算、模型和 AI 结果提供统一的数据质量和来源查询。
 
 **Consequences (testable)：**
+
 - completeness、freshness、duplicates、outliers、unit/currency、calendar、corporate action 和 schema checks 结果可见。
 - 任何视觉或 AI 结论都能回到输入、来源、版本、时间和计算/模型参数；无法追溯则标记 unverified。
 - 聚合结果保留 provenance DAG/输入快照清单、逐字段/逐腿 source/as-of/version 和统一 as-of cut；混合 LIVE/STALE/FIXTURE/REPLAY/PARTIAL 时按最弱/最旧输入 fail-closed，任一 fixture/replay/unverified 参与不得标 LIVE/verified。
@@ -674,6 +708,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 本地 release 使用可验证的 OS 用户/本地资源边界而不显示虚假账户控制；team release 用户可以登录、注销、恢复会话、管理 profile/settings，管理员可以管理用户/角色/权限。
 
 **Consequences (testable)：**
+
 - 当前 release 必须声明 `local-single-user` 或 `team-multi-user`；两者不能混合形成无 ownership 的网络服务。
 - local mode 的服务仅按批准边界暴露，本地敏感文件和 secret 受 OS 用户隔离；team mode 的 bootstrap/admin、密码/credential、刷新、失效和注销可审计且不泄露明文。
 - 每个 API、Panel、数据集、脚本、插件、模型、Portfolio 和高风险动作执行适合该模式的 server/runtime authorization；隐藏 UI 不能替代拒绝。
@@ -684,6 +719,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户的 Workspace、Saved View、Research Artifact、Portfolio、Journal、Alerts、Settings 和审计记录可持久化、迁移、备份和恢复。
 
 **Consequences (testable)：**
+
 - SQLite/PostgreSQL/缓存/会话的具体实现可替换，但数据分类、版本、租户/用户归属、保留和删除语义固定。
 - cutover wave 禁止不可逆 schema migration；必须使用 expand/contract、版本化 reader、前向兼容窗口、备份校验和真实旧版本 restore drill。无法满足时 capability/release 保持 BLOCKED。
 - 缓存数据带 TTL/来源/签名或完整性状态；不能把旧缓存标成实时。
@@ -694,6 +730,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 用户可以配置主题、快捷键、显示、数据源偏好、通知渠道、AI provider、Saved Views 和工作区 preset。
 
 **Consequences (testable)：**
+
 - 配置按用户/Workspace/PanelInstance 层级有明确优先级并可恢复默认。
 - notification preference 不会绕过高严重度安全/合规告警；发送状态和退订可见。
 - 配置冲突、未知字段和旧版本有迁移/冲突提示；不会让客户端无法启动。
@@ -708,6 +745,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 管理员可以查看服务、provider、WebSocket、缓存、任务、数据质量、延迟、错误率和资源健康。
 
 **Consequences (testable)：**
+
 - 每个健康信号显示当前状态、最近更新时间、阈值、来源、责任 owner 和恢复动作。
 - 异常进入 degraded/error 并关联影响的 Capability Records/PanelInstances。
 - kill switch、provider disable、重试和恢复动作需要权限、确认和审计。
@@ -718,6 +756,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 受授权管理员可以查看订单意图/状态、restricted list、风控规则、审计 trail 和合规事件。
 
 **Consequences (testable)：**
+
 - 默认 PAPER/LOCKED；OMS 不得成为 DOM、AI、插件或脚本的绕过路径。
 - 每个意图记录 actor、role、account/environment、instrument、payload hash、RiskGate verdict、时间、provider 响应和最终状态。
 - restricted list、limits、kill switch 和审批变更立即可见并可回滚/审计。
@@ -729,6 +768,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 管理员可以注册模型/策略/插件版本，执行审批、风险限制、监控、回滚和证据归档。
 
 **Consequences (testable)：**
+
 - 模型卡/策略卡包含目的、输入、训练/数据时间、已知限制、评估、owner、审批和允许环境。
 - 未审批模型只能在隔离研究/fixture/PAPER 环境使用；不会自动出现在真实执行路径。
 - 监控发现 drift、数据缺失、性能/风险越界时触发告警和降级/停用。
@@ -743,6 +783,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 产品团队必须覆盖上游 UI primitives、page/composites、domain services、infrastructure 和 test/evidence paths，归并为稳定 capability records，并把每个 in-scope outcome 映射到单一既有 evidence framework。
 
 **Consequences (testable)：**
+
 - Inventory 至少记录 `capability_id`、layer、observed source refs、README claim（如有）、user outcome、KATANA mapping、decision/reason、release slice、owner、contract、安全/数据/provenance 边界和 authority refs。
 - tracked-path counts 与 README claims 分列；116 pages paths、194 component TSX、77 api/routes、53 services、86/29/168 test files等只证明 source breadth，不是 feature 或 completion denominator。
 - 同一能力可关联多个 page/route/service/test paths；重复、redirect、container、placeholder、内部或废弃项保留 source refs，并标记 `INTERNAL/DEPRECATED/REJECTED/CLAIMED_ONLY/BLOCKED` 及理由。
@@ -753,6 +794,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 所有 capability 的 release verdict 从扩展后的三项 authority 派生，任何 required evidence 不允许被 parallel checklist 或人工状态替代。
 
 **Consequences (testable)：**
+
 - `panel-parity-matrix.json` 承载既有或新增 in-workspace PanelSpec outcome；`behavior-parity-matrix.json` 承载 shell/service/account/storage/journey/NFR/child probes；`visual-baseline-manifest.json` 承载 required visual themes/regions/fixtures。
 - 行为证据覆盖适用的 success、empty、partial/stale、error/timeout、recovery、permission deny、ordering/dedup、persistence；expected 与 normalized actual trace 一致。
 - 视觉证据固定 canonical web 1280×900、product crop 1232×742（x=48、y=96）、theme/font/resource/fixture/DataStatus；geometry ≤2px、required region changed pixels ≤2%、whole product ≤5%。非视觉能力标明 visual N/A，并以 contract/trace/report/security evidence 替代。
@@ -766,6 +808,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 现有 42 panel rows、18 behavior rows 和 visual geometry/threshold contract 原样保持阻断权；新增能力只扩展同一 authority。
 
 **Consequences (testable)：**
+
 - 复用既有 PanelSpec 的能力通过 reviewed scope/interaction/state/fixture evolution 更新该 canonical row；不会创建“upstream parity”重复 row。
 - 真正新的 in-workspace capability 先经产品批准成为唯一 PanelSpec，再在同一 panel matrix 新增 row；`known_panel_count` 与唯一 registry count 同步，原 42 rows 继续存在并阻断。
 - shell/service/account/storage/NFR capability 在同一 behavior matrix 新增 FR/NFR/child probe，并链接受影响 panel rows 与 evidence artifacts；visual requirement 扩展同一 visual manifest。
@@ -778,6 +821,7 @@ Architecture 不得用技术选择弱化 §1.2、§9 或 §11；机制级候选�
 KATANAview 只有在当前 release scope 及依赖通过 §11.2 的发布 gate 后才可启用该 capability；只有全部完整目标 rows 通过后才可宣称 full-product Native cutover。
 
 **Consequences (testable)：**
+
 - Golden slices 至少覆盖 Shell/Workspace/market hot path、Security/Screener、Backtest/Portfolio Risk、F&O、AI read-only、Ops/identity，每条含正常/降级/安全/恢复证据。
 - release 可按 capability/role/environment/cohort 分阶段启用；未通过项从 launch claim/navigation 移除或显示有原因的 BLOCKED/UNAVAILABLE，不以旧 Web 静默 fallback。
 - 任何 false-LIVE、交易/AI/plugin side effect、data corruption、required evidence regression、unapproved runtime/service/WebView 或不可恢复 migration 立即回滚。
@@ -926,19 +970,19 @@ KATANAview 只有在当前 release scope 及依赖通过 §11.2 的发布 gate �
 
 ## 12. 风险、依赖与优先级
 
-| 风险/依赖 | 影响 | 缓解/门禁 | 责任方向 |
-|---|---|---|---|
-| 上游 README 数量/能力自述与源码实际不一致 | 漏项或虚假完成 | Code inventory、Capability Manifest、source path 对账；数量只做待验证基线 | Product/Engineering |
-| 上游 README 能力与实际 stub/mock/synthetic fallback 不一致 | 把 claimed-only 当成完成，产生数据/视觉幻觉 | 以源码+运行 contract 对账；固定 clock/fixture；mock、未挂载 route、zero-Greeks、default-filled 和 time/hash-dependent fallback 只能 blocked/rejected，不能 passed | Product/Data/QA |
-| Rust/GPUI Native 与上游 React/Vite 页面交互差异 | 用户工作流断裂 | 以用户结果和行为/视觉 evidence 验证，Adapt/Replace，不复制 JSX | UX/Engineering |
-| 数据 provider、API key、市场日历和授权不稳定 | 错误结果/无法复现 | Provider Waterfall、DataStatus、fixture、provenance、数据质量 gate | Data/Ops |
-| 量化/Greeks/Risk 计算误差或 look-ahead | 误导研究/风险决策 | 参考值、seed、版本、point-in-time、OOS 和独立复核 | Quant/Risk |
-| 真实交易旁路、插件或 AI 越权 | 资金/合规事故 | PAPER/RiskGate、default deny、sandbox、权限和审计，零旁路 gate | Security/Compliance |
-| 本地模型/远程 provider 隐私边界不清 | 数据泄露 | provider/data boundary 可见、远程默认受限、本地 fallback、secret redaction | Security |
-| 认证/存储/迁移损坏工作区或审计 | 用户数据丢失 | migration fixtures、备份/恢复、RPO/RTO、不可篡改审计 | Platform/Ops |
-| 计算/长任务拖垮 Shell | 交互不可用 | queue/cancel/timeout/resource budget、Native UI 与后台解耦 | Engineering |
-| 上游 MIT 与第三方依赖许可证/供应链变化 | 不能发布 | License inventory、SBOM、签名/依赖扫描、Replace/Reject 规则 | Legal/Engineering |
-| 能力过宽导致波次不可控 | 延期/半成品 | manifest 全量但按 wave 交付；任何 pending 不能 cutover | Product |
+| 风险/依赖                                                  | 影响                                        | 缓解/门禁                                                                                                                                                         | 责任方向            |
+| ---------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 上游 README 数量/能力自述与源码实际不一致                  | 漏项或虚假完成                              | Code inventory、Capability Manifest、source path 对账；数量只做待验证基线                                                                                         | Product/Engineering |
+| 上游 README 能力与实际 stub/mock/synthetic fallback 不一致 | 把 claimed-only 当成完成，产生数据/视觉幻觉 | 以源码+运行 contract 对账；固定 clock/fixture；mock、未挂载 route、zero-Greeks、default-filled 和 time/hash-dependent fallback 只能 blocked/rejected，不能 passed | Product/Data/QA     |
+| Rust/GPUI Native 与上游 React/Vite 页面交互差异            | 用户工作流断裂                              | 以用户结果和行为/视觉 evidence 验证，Adapt/Replace，不复制 JSX                                                                                                    | UX/Engineering      |
+| 数据 provider、API key、市场日历和授权不稳定               | 错误结果/无法复现                           | Provider Waterfall、DataStatus、fixture、provenance、数据质量 gate                                                                                                | Data/Ops            |
+| 量化/Greeks/Risk 计算误差或 look-ahead                     | 误导研究/风险决策                           | 参考值、seed、版本、point-in-time、OOS 和独立复核                                                                                                                 | Quant/Risk          |
+| 真实交易旁路、插件或 AI 越权                               | 资金/合规事故                               | PAPER/RiskGate、default deny、sandbox、权限和审计，零旁路 gate                                                                                                    | Security/Compliance |
+| 本地模型/远程 provider 隐私边界不清                        | 数据泄露                                    | provider/data boundary 可见、远程默认受限、本地 fallback、secret redaction                                                                                        | Security            |
+| 认证/存储/迁移损坏工作区或审计                             | 用户数据丢失                                | migration fixtures、备份/恢复、RPO/RTO、不可篡改审计                                                                                                              | Platform/Ops        |
+| 计算/长任务拖垮 Shell                                      | 交互不可用                                  | queue/cancel/timeout/resource budget、Native UI 与后台解耦                                                                                                        | Engineering         |
+| 上游 MIT 与第三方依赖许可证/供应链变化                     | 不能发布                                    | License inventory、SBOM、签名/依赖扫描、Replace/Reject 规则                                                                                                       | Legal/Engineering   |
+| 能力过宽导致波次不可控                                     | 延期/半成品                                 | manifest 全量但按 wave 交付；任何 pending 不能 cutover                                                                                                            | Product             |
 
 **Priority rule：** P0 为安全、数据诚实、KATANA 语义、manifest/evidence/gate、认证和恢复；P1 为 Terminal/市场/图表/研究入口；P2 为量化/组合风险/F&O/跨资产；P3 为 AI、插件、Ops/治理增强。P3 不是永久非目标，只有通过前置安全/数据契约后才能启用。
 
@@ -947,20 +991,20 @@ KATANAview 只有在当前 release scope 及依赖通过 §11.2 的发布 gate �
 §1.2 的平台、首发身份模式、市场 lane 原则、PAPER/LIVE、AI read-only、插件首发禁用、WebView 默认 allowlist 和视觉 authority 已关闭，不在本节重复提问。以下事项只要求下游给出 owner、批准或可测参数；在闭合前 `implementation_gate` 保持 `pending`。
 这些 residual 仅阻断 implementation/cutover，不重新打开已最终确定的产品契约，也不阻断 UX、Architecture 与 Epics/Stories 交接。
 
-| ID | 尚待闭合的 residual | Owner / revisit condition |
-|---|---|---|
-| OQ-1 | 为每个 provider-backed market/asset lane 确认 provider、数据许可、允许环境和 fixture-only 边界。 | Data + Legal；任何 lane 从 FIXTURE/REPLAY 升为 LIVE 前。 |
-| OQ-2 | 确认 F&O Greeks、risk、backtest 的参考实现、fixture oracle、数值容差和签署人。 | Quant + Risk；FR-14/16/20 对应 behavior/data probe 建立前。 |
-| OQ-3 | 决定是否存在必须兼容的外部 API 客户端；若无，则只承诺 capability-level versioned contract。 | Product + Architecture；FR-31 contract freeze 前。 |
-| OQ-4 | 设定 Workspace/Saved View/Research Artifact/Portfolio/Journal/Alert/Model/Audit 的保留、导出、删除、驻留和跨版本兼容期限。 | Product + Legal + Security；FR-36 与 §11.2 persistence/migration evidence 设计前。 |
-| OQ-5 | 冻结 Windows reference hardware、soak workload，以及 startup/interaction/update/queue/AI measurement procedure；NFR 数值变更必须回写 PRD。 | Architecture + QA/Performance；implementation gate 解除前。 |
-| OQ-6 | 具体化 kd-feed hot-data 与 cold/research-data 的 ownership/contract boundary。 | Data + Architecture；FR-32 architecture decision 前。 |
-| OQ-7 | 指定后续 analysis-only plugin/script 的治理 owner、审核/签名、兼容窗口和 sandbox sign-off；首个安全发布仍无 loading path。 | Product + Security；任何 S4 plugin/script capability 启用前。 |
-| OQ-8 | 外部 MCP 默认不暴露；若未来批准，确定只读工具 allowlist、数据范围、身份、审计和信任边界。 | Product + Security/AI；任何 external MCP listener 发布前。 |
-| OQ-9 | 分配 42 panel rows、18 behavior rows、新增 probes/visual regions 与 Inventory crosswalk 的 owner/sign-off 矩阵，并指定语义冲突裁决人和 decision-log 位置。 | Product + QA/Release；S0 authority freeze 前。 |
-| OQ-10 | 明确外部市场、AI、投资研究、数据驻留与 MIT/第三方依赖的 Legal/Compliance cutover checklist。 | Legal + Compliance；任何外部 cohort 或 provider-backed release 前。 |
-| OQ-11 | 为既有 `tvterminal`/`web` exception 指定资源、网络 allowlist 与 sandbox signer；任何新增 browser-bound capability 必须另行产品批准。 | Security + Architecture；§11.2 service/WebView evidence freeze 前。 |
-| OQ-12 | 确认 AI debate/Strategy Lab 的 readiness owner、默认 feature flag 与关闭条件；README/config 差异不能决定产品默认。 | Product + AI Safety；相关 S4 capability 进入 navigation 前。 |
+| ID    | 尚待闭合的 residual                                                                                                                                        | Owner / revisit condition                                                          |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| OQ-1  | 为每个 provider-backed market/asset lane 确认 provider、数据许可、允许环境和 fixture-only 边界。                                                           | Data + Legal；任何 lane 从 FIXTURE/REPLAY 升为 LIVE 前。                           |
+| OQ-2  | 确认 F&O Greeks、risk、backtest 的参考实现、fixture oracle、数值容差和签署人。                                                                             | Quant + Risk；FR-14/16/20 对应 behavior/data probe 建立前。                        |
+| OQ-3  | 决定是否存在必须兼容的外部 API 客户端；若无，则只承诺 capability-level versioned contract。                                                                | Product + Architecture；FR-31 contract freeze 前。                                 |
+| OQ-4  | 设定 Workspace/Saved View/Research Artifact/Portfolio/Journal/Alert/Model/Audit 的保留、导出、删除、驻留和跨版本兼容期限。                                 | Product + Legal + Security；FR-36 与 §11.2 persistence/migration evidence 设计前。 |
+| OQ-5  | 冻结 Windows reference hardware、soak workload，以及 startup/interaction/update/queue/AI measurement procedure；NFR 数值变更必须回写 PRD。                 | Architecture + QA/Performance；implementation gate 解除前。                        |
+| OQ-6  | 具体化 kd-feed hot-data 与 cold/research-data 的 ownership/contract boundary。                                                                             | Data + Architecture；FR-32 architecture decision 前。                              |
+| OQ-7  | 指定后续 analysis-only plugin/script 的治理 owner、审核/签名、兼容窗口和 sandbox sign-off；首个安全发布仍无 loading path。                                 | Product + Security；任何 S4 plugin/script capability 启用前。                      |
+| OQ-8  | 外部 MCP 默认不暴露；若未来批准，确定只读工具 allowlist、数据范围、身份、审计和信任边界。                                                                  | Product + Security/AI；任何 external MCP listener 发布前。                         |
+| OQ-9  | 分配 42 panel rows、18 behavior rows、新增 probes/visual regions 与 Inventory crosswalk 的 owner/sign-off 矩阵，并指定语义冲突裁决人和 decision-log 位置。 | Product + QA/Release；S0 authority freeze 前。                                     |
+| OQ-10 | 明确外部市场、AI、投资研究、数据驻留与 MIT/第三方依赖的 Legal/Compliance cutover checklist。                                                               | Legal + Compliance；任何外部 cohort 或 provider-backed release 前。                |
+| OQ-11 | 为既有 `tvterminal`/`web` exception 指定资源、网络 allowlist 与 sandbox signer；任何新增 browser-bound capability 必须另行产品批准。                       | Security + Architecture；§11.2 service/WebView evidence freeze 前。                |
+| OQ-12 | 确认 AI debate/Strategy Lab 的 readiness owner、默认 feature flag 与关闭条件；README/config 差异不能决定产品默认。                                         | Product + AI Safety；相关 S4 capability 进入 navigation 前。                       |
 
 ## 14. Assumptions Index
 
@@ -1002,146 +1046,147 @@ KATANAview 只有在当前 release scope 及依赖通过 §11.2 的发布 gate �
 - Baseline preserved: PRD `status: final` remains distinct from `implementation_gate: pending`; 42/42 panel rows and 18/18 behavior rows remain pending; five native views remain fixture-mounted.
 
 <!-- AUTONOMOUS DECISION LOG -->
+
 ## Decision Audit Trail
 
-| # | Phase | Decision | Classification | Principle | Rationale | Rejected |
-|---|-------|----------|----------------|-----------|-----------|----------|
-| 1 | Phase 0 | Place restore marker after YAML frontmatter | Mechanical | Explicit over clever | Preserves YAML recognition while retaining an exact external restore path. | Prepending before `---`, which would break frontmatter detection. |
-| 2 | Phase 0 | Run `/office-hours` prerequisite | Mechanical | Completeness | No prior gstack design doc existed; the recommended prerequisite makes the premise and alternatives explicit. | Proceeding without a design artifact. |
-| 3 | Phase 0 | Detect UI and DX scope | Mechanical | Completeness | The PRD repeatedly specifies native visual surfaces and developer/agent/provider contracts; both later review lenses apply. | Skipping Design or DX on narrow keyword interpretation. |
-| 4 | Phase 1 | Use SELECTIVE EXPANSION | Mechanical | Pragmatic | This is an extension of an existing native kernel with already broad scope; preserve the baseline while accepting only blast-radius expansions. | Full expansion, hold-only, or scope reduction. |
-| 5 | Phase 1 | Prefer evidence-gated native vertical slices | Taste | Completeness + explicit over clever | It delivers whole user journeys on one kernel and one authority without creating a compatibility product. | Inventory-only shell routing and a long-lived embedded upstream runtime. |
-| 6 | Phase 1 | Add executable capability→authority integrity checks | Mechanical | Completeness | Directly closes FR-41/43 blast radius while preserving the existing authority. | Manual crosswalk reconciliation. |
-| 7 | Phase 1 | Add a finite per-slice evidence packet and closure budget | Mechanical | Boil lakes | Converts theme waves into reviewable units that can enable, revoke and roll back independently. | Treating an entire wave as one implementation unit. |
-| 8 | Phase 1 | Add a central DataStatus honesty probe | Mechanical | Completeness | Existing shared status contracts make a single invariant cheaper and safer than per-panel labeling. | UI-only labels and per-feature checks. |
-| 9 | Phase 1 | Add a durable-artifact migration corpus | Mechanical | Boil lakes | Workspace and research persistence are direct blast-radius promises of every capability wave. | Feature-local migration fixtures. |
-| 10 | Phase 1 | Keep plugin/script loading out of the first safe release | Mechanical | Pragmatic | No sandbox, signing, permission, compatibility or revocation authority exists yet. | Shipping a placeholder marketplace or in-process execution. |
-| 11 | Phase 1 | Keep non-Windows release commitments deferred | Mechanical | Pragmatic | Current hardware, accessibility and visual evidence are Windows-specific. | Unverified cross-platform promises. |
-| 12 | Phase 1 | Keep `status: final` and `implementation_gate: pending` | Mechanical | Explicit over clever | Product intent is complete enough to review; premises, first slice and residual authorities are not implementation-ready. | Conflating final PRD status with permission to build. |
-| 13 | Phase 1 | Require runtime authorization on every AI/tool/order-like action | Mechanical | Completeness | UI metadata cannot enforce read-only or PAPER; negative side-effect evidence must come from the runtime boundary. | Prompt-only or disabled-control enforcement. |
-| 14 | Phase 1 | Use capability-scoped disable/revoke/rollback | Taste | Pragmatic | Limits blast radius while the full-product claim remains blocked by global parity. | Whole-product rollback for an isolated non-migration capability failure. |
-| 15 | Phase 1 | Preserve native primary and reject a dual-master compatibility shell | Mechanical | DRY + explicit over clever | A second shell duplicates state, auth, routing and evidence authority. | Long-lived embedded upstream runtime. |
-| 16 | Phase 1 | Confirm all eight premises as written; preserve full-breadth absorption | Human Premise | User decision D1=A | The user explicitly confirmed P1-P8 and preserved the original full-breadth product direction. CEO risks and evidence recommendations remain review inputs, not scope changes. | Six CEO User Challenges requesting split/narrow/rename/additional scope gates were rejected for scope change at this gate. |
-| 17 | Phase 2 | Treat fresh ready foundation receipts as current authority | Mechanical | Explicit over clever | Direct DESIGN, MOTION and aggregate checkers report ready; the older blocked audit is historical evidence. | Treating generation-time absence as current state. |
-| 18 | Phase 2 | Adopt Dense Evidence Cockpit as the design direction | Taste | Explicit over clever + completeness | It preserves Operate-mode density, full breadth, native identity, truth hierarchy and one authority. | Generic dashboard, upstream page skin, or spacious card launcher. |
-| 19 | Phase 2 | Adopt minimal operational motion with `reveal.trim-line` only for verified determinate progress | Taste | Explicit over clever | Motion explains state without manufacturing liveness, delaying content or weakening reduced motion. | Decorative motion, tick animation, perpetual loaders, or web animation runtime. |
-| 20 | Phase 2 | Route all 44 component capabilities to project-owned GPUI contracts | Mechanical | DRY | Repaired routing resolves 17 governed + 27 extension capabilities with 0 adoption-required routes. | Importing React/Astryx/other web providers into GPUI. |
-| 21 | Phase 2 | Preserve component verification as blocked | Mechanical | Completeness | 17 governed capabilities still lack all 27 required interaction evidence checks; ownership is not conformance. | Claiming readiness from names, source, or screenshots. |
-| 22 | Phase 2 | Make MKT/DESK/LAB persistent; Mission Control/Launchpad entry or Saved Workspace views | Mechanical | Explicit over clever | One shell hierarchy prevents competing permanent navigation roots while retaining full breadth. | Parallel page-only homes or equal-weight launchers. |
-| 23 | Phase 2 | Bind all surfaces to one hierarchy, state, shortcut, focus, grid, dialog and provenance vocabulary | Mechanical | Completeness | Shared visual language must be an observable behavior contract. | Per-page interaction systems. |
-| 24 | Phase 2 | Use Windows operational adaptation and require measured minimum-window/scaling evidence | Mechanical | Completeness | Windows-first is confirmed; no mobile primary client or unmeasured minimum is invented. | Inferring responsive success from upstream mobile or raster dimensions. |
-| 25 | Phase 2 | Use Windows UI Automation with Narrator as the baseline native smoke path | Mechanical | Pragmatic + completeness | Names a reproducible built-in assistive-technology target without treating DOM ARIA as GPUI proof. | Unnamed “assistive-tech smoke.” |
-| 26 | Phase 2 | Scope status to the smallest affected panel/result; global only for global impact | Mechanical | Explicit over clever | Prevents contradictory global LIVE/fixture labels and banner fatigue. | Duplicated or shell-wide status for local faults. |
-| 27 | Phase 2 | Preserve last valid content during refresh with localized Updating state | Mechanical | Completeness | Prevents blank-shell resets and preserves focus, viewport, draft and context. | Generic skeleton cards or full-surface clearing. |
-| 28 | Phase 2 | Standardize long-task lifecycle and immutable attempt evidence | Mechanical | Completeness | QUEUED/RUNNING/terminal states need run id, progress/phase, cancel, retry/resume and linked attempts. | Overwriting prior results or fake progress. |
-| 29 | Phase 2 | Separate local-single-user from later team permission UX | Mechanical | Explicit over clever | Avoids fake login/RBAC while keeping denied actions honest in team mode. | Empty-as-denied or placeholder account theater. |
-| 30 | Phase 2 | Specify object-level save/conflict/migration/rollback semantics | Mechanical | Completeness | Saved Views and Research Artifacts must state captured context and exclude secrets/execution authority. | Generic success toast or ambiguous “Save.” |
-| 31 | Phase 2 | Standardize PAPER verdict as `REJECTED` with exact no-side-effect consequence | Mechanical | Completeness | Preserves D1's PAPER premise without implying fills or success. | ARMED/success styling or stale verdict reuse. |
-| 32 | Phase 2 | Omit/block derived values with missing required inputs | Mechanical | Completeness | PARTIAL/UNAVAILABLE must name missing dependencies and never fill zero/default. | Plausible but false completeness. |
-| 33 | Phase 2 | Make AI context an editable pre-submit read-only scope | Mechanical | Completeness | Users see symbol/filter/artifact/tool/provider/data boundary; saving remains a separate action. | Hidden context expansion or write-class theater. |
-| 34 | Phase 2 | Keep TEST/TRIGGERED/DELIVERED/PARTIAL/FAILED/SUPPRESSED alert states distinct | Mechanical | Completeness | Test, trigger and delivery are different user outcomes. | Generic success or duplicated reconnection alerts. |
-| 35 | Phase 2 | Show first-release plugins/scripts as explicitly UNAVAILABLE | Mechanical | Explicit over clever | Full target is preserved without fabricating a marketplace or install path. | Empty marketplace or disabled install affordance. |
-| 36 | Phase 2 | Distinguish Ops unknown/not-integrated/no-history from healthy/empty | Mechanical | Completeness | Last-known health is stale and dashboard failure needs an alternate diagnostic route. | Sample values or false healthy state. |
-| 37 | Phase 2 | Reserve success for requested durable transitions | Mechanical | Explicit over clever | Data arrival, AI output, query results and RiskGate rejection keep exact domain states. | Generic green success toasts. |
-| 38 | Phase 2 | Use compact status + source + as-of/fallback with one-action provenance detail | Mechanical | Pragmatic | Keeps full lineage usable at terminal density. | Hidden provenance or repeated verbose chrome. |
-| 39 | Phase 2 | Require text plus stable geometry and structured alternatives for visual data | Mechanical | Completeness | Color, icons, hover and motion cannot carry state alone. | Color-only status or inaccessible charts. |
-| 40 | Phase 2 | Remove ordinary product paths that suggest PAPER is ARMED | Mechanical | Completeness | D1 confirms reject-only PAPER; product UI cannot imply execution readiness. | User-facing ARMED toggles or simulated fills. |
-| 41 | Phase 2 | Preserve reference evidence as contract-valid but blocked | Mechanical | Explicit over clever | Approval, graybox and reconciliation are missing; no browser/native comparison exists. | Any verified/exact/complete visual claim. |
-| 42 | Phase 2 | Treat reconciled synthesis state as needs-review, not implementation-ready | Mechanical | Explicit over clever | Current state is `needs-review / stage-3-design-spec`; `ready-to-implement` is synthesis-terminal only and implementation has not started. | Reading the manifest label as permission to implement. |
-| 43 | Phase 3 | Accept full-breadth scope as-is | Mechanical | User decision D1=A | Engineering hardens the complete target; no capability family is cut. | Reopening CEO scope reduction. |
-| 44 | Phase 3 | Keep six-crate architecture and add a single WorkspaceRuntime/Reconciler | Taste | Explicit over clever | Current crate ownership is sound; one reconciler closes state→Dock/subscription lifecycle without a second shell. | More global Shell callbacks or a new runtime. |
-| 45 | Phase 3 | Add immutable source-record ledger and namespaced authority references | Mechanical | Completeness | Logical rows and unqualified FRs cannot prove full breadth or prevent cross-namespace evidence attachment. | Directory-level coverage as completeness proof. |
-| 46 | Phase 3 | Replace cross-axis status aliases with orthogonal typed state machines and total projections | Taste | Explicit over clever | Data, task, capability, safety and delivery states coexist and must not be collapsed by lossy enums. | Adding more ad-hoc status strings/converters. |
-| 47 | Phase 3 | Keep VBT as a supervised external compute seam | Taste | Pragmatic | OpenSpec already isolates compute; typed provenance, quotas, jobs and packaging are simpler than porting vectorbt into Rust. | In-process Python or premature quant-engine rewrite. |
-| 48 | Phase 3 | Fail closed on synthetic/unknown VBT source; never mark it LIVE | Mechanical | Completeness | Rust currently labels synthetic backtest/sweep results Live, violating the product invariant. | UI-only relabeling. |
-| 49 | Phase 3 | Thread request-scoped VBT provenance; remove process-global source state | Mechanical | Explicit over clever | FastAPI concurrent requests can cross-label results through `_last_data_source`. | Global mutable request metadata. |
-| 50 | Phase 3 | Bound and queue cold compute with cancellation, quotas and finite validation | Mechanical | Completeness | Bars/cache/parameters and 400 sequential sweeps can outlive client timeouts and starve the service. | Synchronous unbounded request workers. |
-| 51 | Phase 3 | Make Workspace persistence transactional and warning-bearing | Mechanical | Completeness | Direct Drop-time writes and silent default fallback can turn corruption into invisible data loss. | Direct overwrite plus stderr-only failure. |
-| 52 | Phase 3 | Round-trip unknown/future workspace records as opaque blocked entries | Mechanical | Completeness | Current migration reports then drops unknown panels and related layout. | Destructive downlevel save. |
-| 53 | Phase 3 | Seal RiskGate around immutable bound intent envelopes and effect ports | Mechanical | Completeness | Prefix tokens and prebuilt verdict inputs do not prove atomic zero effects or future identity binding. | Return-value-only safety boundary. |
-| 54 | Phase 3 | Compile reject-only PAPER without ordinary unlock/ARMED/Allowed paths | Mechanical | Completeness | D1 fixes zero real and simulated effects; dormant affordances invite accidental wiring and mislead users. | Keeping dead execution semantics in the release namespace. |
-| 55 | Phase 3 | Use bounded channels, coalescing, latest-sequence rejection and explicit subscriber disposal | Mechanical | Completeness | Synchronous callback fan-out has no backpressure or lifecycle contract. | Unbounded callback vectors and per-panel queues. |
-| 56 | Phase 3 | Mount Workspace containers/instances through the registry instead of five literal kinds | Mechanical | DRY | Default state seeds 14 panels while Shell mounts five first instances and ignores persisted composition. | More hard-coded lane arrays. |
-| 57 | Phase 3 | Introduce typed command execution outcomes | Mechanical | Explicit over clever | `submit_command` mutates only bare symbols while other accepted intents remain feedback text. | “COMMAND ACCEPTED” without effect/status ownership. |
-| 58 | Phase 3 | Default-deny generic Web embed and admit only signed exact-origin exceptions | Mechanical | Completeness | Current legacy panel accepts arbitrary URLs with scripts/same-origin/popups, contradicting FR-44. | CORS/sandbox string as authorization. |
-| 59 | Phase 3 | Extend the sole visual authority validator to verify hashes, dimensions, comparisons and thresholds | Mechanical | Completeness | Current validator checks paths/status but never computes declared native comparison thresholds. | A fourth evidence checklist or manual sign-off. |
-| 60 | Phase 3 | Define reproducible Windows packaging/signing/update/rollback and package the VBT dependency | Mechanical | Completeness | No installer/signing pipeline exists and vectorbtpro resolves outside the repo. | “Signed artifact” as an unowned release step. |
-| 61 | Phase 3 | Treat every identified coverage gap as required, not deferred | Mechanical | Completeness | 42/42 panels, 18/18 behaviors, 27/27 component checks and critical fault paths remain pending. | Happy-path-only implementation. |
-| 62 | Phase 3 | Reconcile the external CEO plan to canonical D1=A | Mechanical | Explicit over clever | The external CEO plan still shows ACTIVE conditional scope and UC-1..4 pending despite the canonical decision. | Treating stale gstack prose as authority. |
-| 63 | Phase 3 | Create no TODOS.md entries this phase | Mechanical | Completeness | Every discovered item is either a fixed gate blocker or required blast-radius work; none is an honest follow-up. | Hiding release blockers in a backlog. |
-| 64 | Phase 3 | Test capability/source ledger and namespace integrity | Mechanical test decision | Completeness | Zero unmapped/multiply-owned paths and qualified FR refs are required for truthful authority aggregation. | Schema smoke only. |
-| 65 | Phase 3 | Property/fault-test migration and transactional persistence | Mechanical test decision | Completeness | v0/v1/v2/invalid/future, torn write, disk-full, lock, backup and downgrade branches are uncovered. | Current invalid→default assertion. |
-| 66 | Phase 3 | Exhaustively test status algebra and projections | Mechanical test decision | Completeness | DataMode/RenderStatus/QuantDataState mappings omit or collapse states. | Selected label unit tests. |
-| 67 | Phase 3 | Contract-test market providers, fallback freshness and transport failures | Mechanical test decision | Completeness | Fallback, transport, market_api and modes have no direct tests. | Parser happy paths only. |
-| 68 | Phase 3 | Concurrency/fault-test VBT service and Rust client | Mechanical test decision | Completeness | Synthetic/live, global provenance, cache bounds, limits, cancellation, NaN/Inf and provider failures are uncovered. | Fixture existence without consumption. |
-| 69 | Phase 3 | Effect-observe every RiskGate/AI/plugin/WebView denial | Mechanical test decision | Completeness | An empty verdict field does not prove zero network/filesystem/persistence/IPC side effects. | Return-value-only assertions. |
-| 70 | Phase 3 | Integration-test WorkspaceRuntime/Dock/GO/link/subscription reconciliation | Mechanical test decision | Completeness | Domain state changes currently do not update mounted views. | Registry cardinality tests. |
-| 71 | Phase 3 | Test all 42 PanelSpec dispatch/forms and Pending→Unavailable behavior | Mechanical test decision | Completeness | Five mounts and selected dispatch cases cannot cover full breadth. | Claiming known Pending as an empty success. |
-| 72 | Phase 3 | Test table virtualization, no-copy interaction and short DOM snapshots | Mechanical test decision | Completeness | Table lane has no tests and DOM pads missing levels with invented price rows. | Render/smoke coverage only. |
-| 73 | Phase 3 | Benchmark native hot fan-out, buffers and nine-chart workload | Mechanical test decision | Completeness | Legacy Node soaks and bounded capacities do not prove 16.7ms/250ms native budgets or allocations. | Static capacity assertions. |
-| 74 | Phase 3 | Close all 27 component checks plus native extension verification | Mechanical test decision | Completeness | Project-owned routing is not keyboard/focus/state/accessibility conformance. | Screenshots/source as interaction evidence. |
-| 75 | Phase 3 | Verify canonical native visual authority end to end | Mechanical test decision | Completeness | Approval/graybox/light/TV/native report and threshold computation remain missing. | Existence-only validator. |
-| 76 | Phase 3 | Verify Windows UIA/Narrator/focus/contrast/scale/DPI/reduced motion | Mechanical test decision | Completeness | Design contracts have no native receipts. | DOM ARIA or raster inference. |
-| 77 | Phase 3 | Security-fuzz browser, provider, import/export and local service boundaries | Mechanical test decision | Completeness | Redirects, protocols, popups, host messages, paths, quotas and auth must fail closed. | Unit-only URL normalization. |
-| 78 | Phase 3 | Test installer, clean machine, upgrade, rollback and old/new artifact compatibility | Mechanical test decision | Completeness | Deployment is not reproducible and rollback may strand newer state. | Build-only release gate. |
-| 79 | Phase 3 | E2E-test all ten journey families and interruption/recovery branches | Mechanical test decision | Completeness | Full breadth requires real flows across 3+ components/services, not isolated crates. | Legacy oracle counts as native proof. |
-| 80 | Phase 3 | Add AI quality/safety evals before any AI surface enables | Mechanical test decision | Completeness | Read-only authorization, source citation, uncertainty, injection and bounded compute need evals plus deterministic security tests. | Prompt snapshot or generic answer test. |
-| 81 | Phase 3.5 | Infer primary persona as Windows-native quantitative product engineer | Mechanical | Pragmatic | Cargo default, MSVC pin, GPUI target, VBT/provider seams and evidence duties define the actual maintainer. | Next/v0 frontend developer as primary persona. |
-| 82 | Phase 3.5 | Use DX POLISH mode | Mechanical | User instruction | Full scope is fixed; every existing developer touchpoint is hardened without product expansion. | DX expansion or triage. |
-| 83 | Phase 3.5 | Define supported prepared-checkout TTHW <5m and separate first-machine bootstrap | Taste | Explicit over clever | MSVC/Rust installation cannot honestly fit five minutes; a supported image can make clone→fixture deterministic. | Fabricated <5m clean-OS claim. |
-| 84 | Phase 3.5 | Use one checked-in PowerShell DX front door | Taste | Pragmatic | Windows-first developers need doctor/bootstrap/up/test/evidence/debug/package while underlying commands remain visible. | Hidden orchestration or Node-first wrapper. |
-| 85 | Phase 3.5 | Deliver the magical moment as a deterministic Native fixture command | Taste | Explicit over clever | Five honest linked GPUI views demonstrate the product without credentials or a hidden web sandbox. | Browser playground as primary onboarding. |
-| 86 | Phase 3.5 | Make root README Native-first and move Next/v0 to optional legacy evidence | Mechanical | Explicit over clever | Current README starts the wrong runtime and contradicts the product authority. | Keeping two equal quickstarts. |
-| 87 | Phase 3.5 | Standardize optional legacy web work on locked pnpm only | Mechanical | Pragmatic | Workspace protocol and pnpm lock make npm/yarn alternatives misleading. | Three package-manager choices. |
-| 88 | Phase 3.5 | Add Native CLI help/version/doctor/fixture/safe/debug escape hatches | Mechanical | Completeness | Current binary has no arguments, discovery or diagnostics; safe overrides remain hidden. | Environment-variable archaeology. |
-| 89 | Phase 3.5 | Version service APIs and use explicit product/domain nouns | Taste | Explicit over clever | `/aquote`, `/atrade`, `/amarket` and unversioned VBT routes are not guessable or governable. | More abbreviations and raw HTTP fallbacks. |
-| 90 | Phase 3.5 | Standardize structured problem+cause+fix+docs+correlation errors | Mechanical | Completeness | Current Debug/plain-detail/stderr errors cannot guide or correlate recovery. | Raw exception strings. |
-| 91 | Phase 3.5 | Create one Native developer-doc spine with copy-paste commands and expected output | Mechanical | Completeness | Existing planning/UX docs are rich but not a findable setup/API/test/debug/release path. | More disconnected artifacts. |
-| 92 | Phase 3.5 | Keep no-license fixture mode complete; require explicit managed VBT/provider entitlement channel | Taste | Pragmatic | External proprietary/sibling paths cannot be a hidden clean-checkout prerequisite. | Redistributing or assuming ambient licensed assets. |
-| 93 | Phase 3.5 | Document TDX and TV as optional exact dependencies with doctor checks | Mechanical | Completeness | TDX defaults to an undocumented local service and TV silently skips a missing sibling vendor. | Silent degraded developer setup. |
-| 94 | Phase 3.5 | Add one fail-closed verification/evidence command | Mechanical | Completeness | Cargo/Vitest/VBT/component/visual/accessibility/release checks are fragmented and ordinary tests are not authority verdicts. | A parallel checklist or npm-test-only signal. |
-| 95 | Phase 3.5 | Add structured cross-process logging and a redacted support bundle | Mechanical | Completeness | Native/VBT/provider diagnostics are uncorrelated stderr/print/no-op telemetry. | Log scraping without run/context IDs. |
-| 96 | Phase 3.5 | Publish release manifest, compatibility/deprecation policy and migration/rollback workflow | Mechanical | Completeness | Locks/migrations exist but no signed package/version/channel/upgrade or rollback developer path exists. | Surprise breaking changes. |
-| 97 | Phase 3.5 | Preserve only safe escape hatches | Mechanical | Completeness | Fixture/offline/state-dir/cache/log/provider overrides aid development; none may bypass PAPER/AI/provenance/authority. | Execution/safety bypass flags. |
-| 98 | Phase 3.5 | Treat ecosystem as internal contributor health until an approved plugin SDK exists | Mechanical | Pragmatic | Repository is UNLICENSED and plugin loading is blocked; public community theater would be false. | Premature public marketplace/community claims. |
-| 99 | Phase 3.5 | Instrument TTHW, setup failures, build/test latency, error codes and release drills | Mechanical | Completeness | No current feedback loop can measure whether DX improves. | Anecdotal onboarding. |
-| 100 | Phase 3.5 | Reconcile stale README/package/VBT/CEO metadata to canonical authority | Mechanical | Explicit over clever | Stale Next/v0, material-web-starter, placeholder VBT description and ACTIVE CEO rows misdirect tools and humans. | Leaving contradictions as tribal knowledge. |
-| 101 | Phase 3.5 | Preserve Native GPUI as the only primary developer path | Mechanical | User decision D1=A | Faster web onboarding cannot justify a hidden second runtime. | Browser fallback for Native DX gaps. |
-| 102 | Phase 3.5 | Create no new TODOs.md item | Mechanical | Completeness | All DX gaps are implementation-gate work; plugin-author SDK remains blocked within full-breadth plan, not an unrelated follow-up. | Deferring blockers to backlog. |
-| 103 | Phase 4 prep | Repair task artifact commit metadata to exact last-five commit SHA | Mechanical | Explicit over clever | All four JSONLs stored a short SHA and would be excluded by the exact aggregator; the full reviewed commit is in the current window. | Silently omitting every phase or weakening the filter. |
-| 104 | Phase 4 prep | Keep final approval separate from implementation authorization | Mechanical | Completeness | Human approval accepts the reviewed plan and taste recommendations; `implementation_gate` remains pending until evidence blockers close. | Treating review approval as permission to implement or ship. |
+| #   | Phase        | Decision                                                                                            | Classification           | Principle                           | Rationale                                                                                                                                                                      | Rejected                                                                                                                   |
+| --- | ------------ | --------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Phase 0      | Place restore marker after YAML frontmatter                                                         | Mechanical               | Explicit over clever                | Preserves YAML recognition while retaining an exact external restore path.                                                                                                     | Prepending before `---`, which would break frontmatter detection.                                                          |
+| 2   | Phase 0      | Run `/office-hours` prerequisite                                                                    | Mechanical               | Completeness                        | No prior gstack design doc existed; the recommended prerequisite makes the premise and alternatives explicit.                                                                  | Proceeding without a design artifact.                                                                                      |
+| 3   | Phase 0      | Detect UI and DX scope                                                                              | Mechanical               | Completeness                        | The PRD repeatedly specifies native visual surfaces and developer/agent/provider contracts; both later review lenses apply.                                                    | Skipping Design or DX on narrow keyword interpretation.                                                                    |
+| 4   | Phase 1      | Use SELECTIVE EXPANSION                                                                             | Mechanical               | Pragmatic                           | This is an extension of an existing native kernel with already broad scope; preserve the baseline while accepting only blast-radius expansions.                                | Full expansion, hold-only, or scope reduction.                                                                             |
+| 5   | Phase 1      | Prefer evidence-gated native vertical slices                                                        | Taste                    | Completeness + explicit over clever | It delivers whole user journeys on one kernel and one authority without creating a compatibility product.                                                                      | Inventory-only shell routing and a long-lived embedded upstream runtime.                                                   |
+| 6   | Phase 1      | Add executable capability→authority integrity checks                                                | Mechanical               | Completeness                        | Directly closes FR-41/43 blast radius while preserving the existing authority.                                                                                                 | Manual crosswalk reconciliation.                                                                                           |
+| 7   | Phase 1      | Add a finite per-slice evidence packet and closure budget                                           | Mechanical               | Boil lakes                          | Converts theme waves into reviewable units that can enable, revoke and roll back independently.                                                                                | Treating an entire wave as one implementation unit.                                                                        |
+| 8   | Phase 1      | Add a central DataStatus honesty probe                                                              | Mechanical               | Completeness                        | Existing shared status contracts make a single invariant cheaper and safer than per-panel labeling.                                                                            | UI-only labels and per-feature checks.                                                                                     |
+| 9   | Phase 1      | Add a durable-artifact migration corpus                                                             | Mechanical               | Boil lakes                          | Workspace and research persistence are direct blast-radius promises of every capability wave.                                                                                  | Feature-local migration fixtures.                                                                                          |
+| 10  | Phase 1      | Keep plugin/script loading out of the first safe release                                            | Mechanical               | Pragmatic                           | No sandbox, signing, permission, compatibility or revocation authority exists yet.                                                                                             | Shipping a placeholder marketplace or in-process execution.                                                                |
+| 11  | Phase 1      | Keep non-Windows release commitments deferred                                                       | Mechanical               | Pragmatic                           | Current hardware, accessibility and visual evidence are Windows-specific.                                                                                                      | Unverified cross-platform promises.                                                                                        |
+| 12  | Phase 1      | Keep `status: final` and `implementation_gate: pending`                                             | Mechanical               | Explicit over clever                | Product intent is complete enough to review; premises, first slice and residual authorities are not implementation-ready.                                                      | Conflating final PRD status with permission to build.                                                                      |
+| 13  | Phase 1      | Require runtime authorization on every AI/tool/order-like action                                    | Mechanical               | Completeness                        | UI metadata cannot enforce read-only or PAPER; negative side-effect evidence must come from the runtime boundary.                                                              | Prompt-only or disabled-control enforcement.                                                                               |
+| 14  | Phase 1      | Use capability-scoped disable/revoke/rollback                                                       | Taste                    | Pragmatic                           | Limits blast radius while the full-product claim remains blocked by global parity.                                                                                             | Whole-product rollback for an isolated non-migration capability failure.                                                   |
+| 15  | Phase 1      | Preserve native primary and reject a dual-master compatibility shell                                | Mechanical               | DRY + explicit over clever          | A second shell duplicates state, auth, routing and evidence authority.                                                                                                         | Long-lived embedded upstream runtime.                                                                                      |
+| 16  | Phase 1      | Confirm all eight premises as written; preserve full-breadth absorption                             | Human Premise            | User decision D1=A                  | The user explicitly confirmed P1-P8 and preserved the original full-breadth product direction. CEO risks and evidence recommendations remain review inputs, not scope changes. | Six CEO User Challenges requesting split/narrow/rename/additional scope gates were rejected for scope change at this gate. |
+| 17  | Phase 2      | Treat fresh ready foundation receipts as current authority                                          | Mechanical               | Explicit over clever                | Direct DESIGN, MOTION and aggregate checkers report ready; the older blocked audit is historical evidence.                                                                     | Treating generation-time absence as current state.                                                                         |
+| 18  | Phase 2      | Adopt Dense Evidence Cockpit as the design direction                                                | Taste                    | Explicit over clever + completeness | It preserves Operate-mode density, full breadth, native identity, truth hierarchy and one authority.                                                                           | Generic dashboard, upstream page skin, or spacious card launcher.                                                          |
+| 19  | Phase 2      | Adopt minimal operational motion with `reveal.trim-line` only for verified determinate progress     | Taste                    | Explicit over clever                | Motion explains state without manufacturing liveness, delaying content or weakening reduced motion.                                                                            | Decorative motion, tick animation, perpetual loaders, or web animation runtime.                                            |
+| 20  | Phase 2      | Route all 44 component capabilities to project-owned GPUI contracts                                 | Mechanical               | DRY                                 | Repaired routing resolves 17 governed + 27 extension capabilities with 0 adoption-required routes.                                                                             | Importing React/Astryx/other web providers into GPUI.                                                                      |
+| 21  | Phase 2      | Preserve component verification as blocked                                                          | Mechanical               | Completeness                        | 17 governed capabilities still lack all 27 required interaction evidence checks; ownership is not conformance.                                                                 | Claiming readiness from names, source, or screenshots.                                                                     |
+| 22  | Phase 2      | Make MKT/DESK/LAB persistent; Mission Control/Launchpad entry or Saved Workspace views              | Mechanical               | Explicit over clever                | One shell hierarchy prevents competing permanent navigation roots while retaining full breadth.                                                                                | Parallel page-only homes or equal-weight launchers.                                                                        |
+| 23  | Phase 2      | Bind all surfaces to one hierarchy, state, shortcut, focus, grid, dialog and provenance vocabulary  | Mechanical               | Completeness                        | Shared visual language must be an observable behavior contract.                                                                                                                | Per-page interaction systems.                                                                                              |
+| 24  | Phase 2      | Use Windows operational adaptation and require measured minimum-window/scaling evidence             | Mechanical               | Completeness                        | Windows-first is confirmed; no mobile primary client or unmeasured minimum is invented.                                                                                        | Inferring responsive success from upstream mobile or raster dimensions.                                                    |
+| 25  | Phase 2      | Use Windows UI Automation with Narrator as the baseline native smoke path                           | Mechanical               | Pragmatic + completeness            | Names a reproducible built-in assistive-technology target without treating DOM ARIA as GPUI proof.                                                                             | Unnamed “assistive-tech smoke.”                                                                                            |
+| 26  | Phase 2      | Scope status to the smallest affected panel/result; global only for global impact                   | Mechanical               | Explicit over clever                | Prevents contradictory global LIVE/fixture labels and banner fatigue.                                                                                                          | Duplicated or shell-wide status for local faults.                                                                          |
+| 27  | Phase 2      | Preserve last valid content during refresh with localized Updating state                            | Mechanical               | Completeness                        | Prevents blank-shell resets and preserves focus, viewport, draft and context.                                                                                                  | Generic skeleton cards or full-surface clearing.                                                                           |
+| 28  | Phase 2      | Standardize long-task lifecycle and immutable attempt evidence                                      | Mechanical               | Completeness                        | QUEUED/RUNNING/terminal states need run id, progress/phase, cancel, retry/resume and linked attempts.                                                                          | Overwriting prior results or fake progress.                                                                                |
+| 29  | Phase 2      | Separate local-single-user from later team permission UX                                            | Mechanical               | Explicit over clever                | Avoids fake login/RBAC while keeping denied actions honest in team mode.                                                                                                       | Empty-as-denied or placeholder account theater.                                                                            |
+| 30  | Phase 2      | Specify object-level save/conflict/migration/rollback semantics                                     | Mechanical               | Completeness                        | Saved Views and Research Artifacts must state captured context and exclude secrets/execution authority.                                                                        | Generic success toast or ambiguous “Save.”                                                                                 |
+| 31  | Phase 2      | Standardize PAPER verdict as `REJECTED` with exact no-side-effect consequence                       | Mechanical               | Completeness                        | Preserves D1's PAPER premise without implying fills or success.                                                                                                                | ARMED/success styling or stale verdict reuse.                                                                              |
+| 32  | Phase 2      | Omit/block derived values with missing required inputs                                              | Mechanical               | Completeness                        | PARTIAL/UNAVAILABLE must name missing dependencies and never fill zero/default.                                                                                                | Plausible but false completeness.                                                                                          |
+| 33  | Phase 2      | Make AI context an editable pre-submit read-only scope                                              | Mechanical               | Completeness                        | Users see symbol/filter/artifact/tool/provider/data boundary; saving remains a separate action.                                                                                | Hidden context expansion or write-class theater.                                                                           |
+| 34  | Phase 2      | Keep TEST/TRIGGERED/DELIVERED/PARTIAL/FAILED/SUPPRESSED alert states distinct                       | Mechanical               | Completeness                        | Test, trigger and delivery are different user outcomes.                                                                                                                        | Generic success or duplicated reconnection alerts.                                                                         |
+| 35  | Phase 2      | Show first-release plugins/scripts as explicitly UNAVAILABLE                                        | Mechanical               | Explicit over clever                | Full target is preserved without fabricating a marketplace or install path.                                                                                                    | Empty marketplace or disabled install affordance.                                                                          |
+| 36  | Phase 2      | Distinguish Ops unknown/not-integrated/no-history from healthy/empty                                | Mechanical               | Completeness                        | Last-known health is stale and dashboard failure needs an alternate diagnostic route.                                                                                          | Sample values or false healthy state.                                                                                      |
+| 37  | Phase 2      | Reserve success for requested durable transitions                                                   | Mechanical               | Explicit over clever                | Data arrival, AI output, query results and RiskGate rejection keep exact domain states.                                                                                        | Generic green success toasts.                                                                                              |
+| 38  | Phase 2      | Use compact status + source + as-of/fallback with one-action provenance detail                      | Mechanical               | Pragmatic                           | Keeps full lineage usable at terminal density.                                                                                                                                 | Hidden provenance or repeated verbose chrome.                                                                              |
+| 39  | Phase 2      | Require text plus stable geometry and structured alternatives for visual data                       | Mechanical               | Completeness                        | Color, icons, hover and motion cannot carry state alone.                                                                                                                       | Color-only status or inaccessible charts.                                                                                  |
+| 40  | Phase 2      | Remove ordinary product paths that suggest PAPER is ARMED                                           | Mechanical               | Completeness                        | D1 confirms reject-only PAPER; product UI cannot imply execution readiness.                                                                                                    | User-facing ARMED toggles or simulated fills.                                                                              |
+| 41  | Phase 2      | Preserve reference evidence as contract-valid but blocked                                           | Mechanical               | Explicit over clever                | Approval, graybox and reconciliation are missing; no browser/native comparison exists.                                                                                         | Any verified/exact/complete visual claim.                                                                                  |
+| 42  | Phase 2      | Treat reconciled synthesis state as needs-review, not implementation-ready                          | Mechanical               | Explicit over clever                | Current state is `needs-review / stage-3-design-spec`; `ready-to-implement` is synthesis-terminal only and implementation has not started.                                     | Reading the manifest label as permission to implement.                                                                     |
+| 43  | Phase 3      | Accept full-breadth scope as-is                                                                     | Mechanical               | User decision D1=A                  | Engineering hardens the complete target; no capability family is cut.                                                                                                          | Reopening CEO scope reduction.                                                                                             |
+| 44  | Phase 3      | Keep six-crate architecture and add a single WorkspaceRuntime/Reconciler                            | Taste                    | Explicit over clever                | Current crate ownership is sound; one reconciler closes state→Dock/subscription lifecycle without a second shell.                                                              | More global Shell callbacks or a new runtime.                                                                              |
+| 45  | Phase 3      | Add immutable source-record ledger and namespaced authority references                              | Mechanical               | Completeness                        | Logical rows and unqualified FRs cannot prove full breadth or prevent cross-namespace evidence attachment.                                                                     | Directory-level coverage as completeness proof.                                                                            |
+| 46  | Phase 3      | Replace cross-axis status aliases with orthogonal typed state machines and total projections        | Taste                    | Explicit over clever                | Data, task, capability, safety and delivery states coexist and must not be collapsed by lossy enums.                                                                           | Adding more ad-hoc status strings/converters.                                                                              |
+| 47  | Phase 3      | Keep VBT as a supervised external compute seam                                                      | Taste                    | Pragmatic                           | OpenSpec already isolates compute; typed provenance, quotas, jobs and packaging are simpler than porting vectorbt into Rust.                                                   | In-process Python or premature quant-engine rewrite.                                                                       |
+| 48  | Phase 3      | Fail closed on synthetic/unknown VBT source; never mark it LIVE                                     | Mechanical               | Completeness                        | Rust currently labels synthetic backtest/sweep results Live, violating the product invariant.                                                                                  | UI-only relabeling.                                                                                                        |
+| 49  | Phase 3      | Thread request-scoped VBT provenance; remove process-global source state                            | Mechanical               | Explicit over clever                | FastAPI concurrent requests can cross-label results through `_last_data_source`.                                                                                               | Global mutable request metadata.                                                                                           |
+| 50  | Phase 3      | Bound and queue cold compute with cancellation, quotas and finite validation                        | Mechanical               | Completeness                        | Bars/cache/parameters and 400 sequential sweeps can outlive client timeouts and starve the service.                                                                            | Synchronous unbounded request workers.                                                                                     |
+| 51  | Phase 3      | Make Workspace persistence transactional and warning-bearing                                        | Mechanical               | Completeness                        | Direct Drop-time writes and silent default fallback can turn corruption into invisible data loss.                                                                              | Direct overwrite plus stderr-only failure.                                                                                 |
+| 52  | Phase 3      | Round-trip unknown/future workspace records as opaque blocked entries                               | Mechanical               | Completeness                        | Current migration reports then drops unknown panels and related layout.                                                                                                        | Destructive downlevel save.                                                                                                |
+| 53  | Phase 3      | Seal RiskGate around immutable bound intent envelopes and effect ports                              | Mechanical               | Completeness                        | Prefix tokens and prebuilt verdict inputs do not prove atomic zero effects or future identity binding.                                                                         | Return-value-only safety boundary.                                                                                         |
+| 54  | Phase 3      | Compile reject-only PAPER without ordinary unlock/ARMED/Allowed paths                               | Mechanical               | Completeness                        | D1 fixes zero real and simulated effects; dormant affordances invite accidental wiring and mislead users.                                                                      | Keeping dead execution semantics in the release namespace.                                                                 |
+| 55  | Phase 3      | Use bounded channels, coalescing, latest-sequence rejection and explicit subscriber disposal        | Mechanical               | Completeness                        | Synchronous callback fan-out has no backpressure or lifecycle contract.                                                                                                        | Unbounded callback vectors and per-panel queues.                                                                           |
+| 56  | Phase 3      | Mount Workspace containers/instances through the registry instead of five literal kinds             | Mechanical               | DRY                                 | Default state seeds 14 panels while Shell mounts five first instances and ignores persisted composition.                                                                       | More hard-coded lane arrays.                                                                                               |
+| 57  | Phase 3      | Introduce typed command execution outcomes                                                          | Mechanical               | Explicit over clever                | `submit_command` mutates only bare symbols while other accepted intents remain feedback text.                                                                                  | “COMMAND ACCEPTED” without effect/status ownership.                                                                        |
+| 58  | Phase 3      | Default-deny generic Web embed and admit only signed exact-origin exceptions                        | Mechanical               | Completeness                        | Current legacy panel accepts arbitrary URLs with scripts/same-origin/popups, contradicting FR-44.                                                                              | CORS/sandbox string as authorization.                                                                                      |
+| 59  | Phase 3      | Extend the sole visual authority validator to verify hashes, dimensions, comparisons and thresholds | Mechanical               | Completeness                        | Current validator checks paths/status but never computes declared native comparison thresholds.                                                                                | A fourth evidence checklist or manual sign-off.                                                                            |
+| 60  | Phase 3      | Define reproducible Windows packaging/signing/update/rollback and package the VBT dependency        | Mechanical               | Completeness                        | No installer/signing pipeline exists and vectorbtpro resolves outside the repo.                                                                                                | “Signed artifact” as an unowned release step.                                                                              |
+| 61  | Phase 3      | Treat every identified coverage gap as required, not deferred                                       | Mechanical               | Completeness                        | 42/42 panels, 18/18 behaviors, 27/27 component checks and critical fault paths remain pending.                                                                                 | Happy-path-only implementation.                                                                                            |
+| 62  | Phase 3      | Reconcile the external CEO plan to canonical D1=A                                                   | Mechanical               | Explicit over clever                | The external CEO plan still shows ACTIVE conditional scope and UC-1..4 pending despite the canonical decision.                                                                 | Treating stale gstack prose as authority.                                                                                  |
+| 63  | Phase 3      | Create no TODOS.md entries this phase                                                               | Mechanical               | Completeness                        | Every discovered item is either a fixed gate blocker or required blast-radius work; none is an honest follow-up.                                                               | Hiding release blockers in a backlog.                                                                                      |
+| 64  | Phase 3      | Test capability/source ledger and namespace integrity                                               | Mechanical test decision | Completeness                        | Zero unmapped/multiply-owned paths and qualified FR refs are required for truthful authority aggregation.                                                                      | Schema smoke only.                                                                                                         |
+| 65  | Phase 3      | Property/fault-test migration and transactional persistence                                         | Mechanical test decision | Completeness                        | v0/v1/v2/invalid/future, torn write, disk-full, lock, backup and downgrade branches are uncovered.                                                                             | Current invalid→default assertion.                                                                                         |
+| 66  | Phase 3      | Exhaustively test status algebra and projections                                                    | Mechanical test decision | Completeness                        | DataMode/RenderStatus/QuantDataState mappings omit or collapse states.                                                                                                         | Selected label unit tests.                                                                                                 |
+| 67  | Phase 3      | Contract-test market providers, fallback freshness and transport failures                           | Mechanical test decision | Completeness                        | Fallback, transport, market_api and modes have no direct tests.                                                                                                                | Parser happy paths only.                                                                                                   |
+| 68  | Phase 3      | Concurrency/fault-test VBT service and Rust client                                                  | Mechanical test decision | Completeness                        | Synthetic/live, global provenance, cache bounds, limits, cancellation, NaN/Inf and provider failures are uncovered.                                                            | Fixture existence without consumption.                                                                                     |
+| 69  | Phase 3      | Effect-observe every RiskGate/AI/plugin/WebView denial                                              | Mechanical test decision | Completeness                        | An empty verdict field does not prove zero network/filesystem/persistence/IPC side effects.                                                                                    | Return-value-only assertions.                                                                                              |
+| 70  | Phase 3      | Integration-test WorkspaceRuntime/Dock/GO/link/subscription reconciliation                          | Mechanical test decision | Completeness                        | Domain state changes currently do not update mounted views.                                                                                                                    | Registry cardinality tests.                                                                                                |
+| 71  | Phase 3      | Test all 42 PanelSpec dispatch/forms and Pending→Unavailable behavior                               | Mechanical test decision | Completeness                        | Five mounts and selected dispatch cases cannot cover full breadth.                                                                                                             | Claiming known Pending as an empty success.                                                                                |
+| 72  | Phase 3      | Test table virtualization, no-copy interaction and short DOM snapshots                              | Mechanical test decision | Completeness                        | Table lane has no tests and DOM pads missing levels with invented price rows.                                                                                                  | Render/smoke coverage only.                                                                                                |
+| 73  | Phase 3      | Benchmark native hot fan-out, buffers and nine-chart workload                                       | Mechanical test decision | Completeness                        | Legacy Node soaks and bounded capacities do not prove 16.7ms/250ms native budgets or allocations.                                                                              | Static capacity assertions.                                                                                                |
+| 74  | Phase 3      | Close all 27 component checks plus native extension verification                                    | Mechanical test decision | Completeness                        | Project-owned routing is not keyboard/focus/state/accessibility conformance.                                                                                                   | Screenshots/source as interaction evidence.                                                                                |
+| 75  | Phase 3      | Verify canonical native visual authority end to end                                                 | Mechanical test decision | Completeness                        | Approval/graybox/light/TV/native report and threshold computation remain missing.                                                                                              | Existence-only validator.                                                                                                  |
+| 76  | Phase 3      | Verify Windows UIA/Narrator/focus/contrast/scale/DPI/reduced motion                                 | Mechanical test decision | Completeness                        | Design contracts have no native receipts.                                                                                                                                      | DOM ARIA or raster inference.                                                                                              |
+| 77  | Phase 3      | Security-fuzz browser, provider, import/export and local service boundaries                         | Mechanical test decision | Completeness                        | Redirects, protocols, popups, host messages, paths, quotas and auth must fail closed.                                                                                          | Unit-only URL normalization.                                                                                               |
+| 78  | Phase 3      | Test installer, clean machine, upgrade, rollback and old/new artifact compatibility                 | Mechanical test decision | Completeness                        | Deployment is not reproducible and rollback may strand newer state.                                                                                                            | Build-only release gate.                                                                                                   |
+| 79  | Phase 3      | E2E-test all ten journey families and interruption/recovery branches                                | Mechanical test decision | Completeness                        | Full breadth requires real flows across 3+ components/services, not isolated crates.                                                                                           | Legacy oracle counts as native proof.                                                                                      |
+| 80  | Phase 3      | Add AI quality/safety evals before any AI surface enables                                           | Mechanical test decision | Completeness                        | Read-only authorization, source citation, uncertainty, injection and bounded compute need evals plus deterministic security tests.                                             | Prompt snapshot or generic answer test.                                                                                    |
+| 81  | Phase 3.5    | Infer primary persona as Windows-native quantitative product engineer                               | Mechanical               | Pragmatic                           | Cargo default, MSVC pin, GPUI target, VBT/provider seams and evidence duties define the actual maintainer.                                                                     | Next/v0 frontend developer as primary persona.                                                                             |
+| 82  | Phase 3.5    | Use DX POLISH mode                                                                                  | Mechanical               | User instruction                    | Full scope is fixed; every existing developer touchpoint is hardened without product expansion.                                                                                | DX expansion or triage.                                                                                                    |
+| 83  | Phase 3.5    | Define supported prepared-checkout TTHW <5m and separate first-machine bootstrap                    | Taste                    | Explicit over clever                | MSVC/Rust installation cannot honestly fit five minutes; a supported image can make clone→fixture deterministic.                                                               | Fabricated <5m clean-OS claim.                                                                                             |
+| 84  | Phase 3.5    | Use one checked-in PowerShell DX front door                                                         | Taste                    | Pragmatic                           | Windows-first developers need doctor/bootstrap/up/test/evidence/debug/package while underlying commands remain visible.                                                        | Hidden orchestration or Node-first wrapper.                                                                                |
+| 85  | Phase 3.5    | Deliver the magical moment as a deterministic Native fixture command                                | Taste                    | Explicit over clever                | Five honest linked GPUI views demonstrate the product without credentials or a hidden web sandbox.                                                                             | Browser playground as primary onboarding.                                                                                  |
+| 86  | Phase 3.5    | Make root README Native-first and move Next/v0 to optional legacy evidence                          | Mechanical               | Explicit over clever                | Current README starts the wrong runtime and contradicts the product authority.                                                                                                 | Keeping two equal quickstarts.                                                                                             |
+| 87  | Phase 3.5    | Standardize optional legacy web work on locked pnpm only                                            | Mechanical               | Pragmatic                           | Workspace protocol and pnpm lock make npm/yarn alternatives misleading.                                                                                                        | Three package-manager choices.                                                                                             |
+| 88  | Phase 3.5    | Add Native CLI help/version/doctor/fixture/safe/debug escape hatches                                | Mechanical               | Completeness                        | Current binary has no arguments, discovery or diagnostics; safe overrides remain hidden.                                                                                       | Environment-variable archaeology.                                                                                          |
+| 89  | Phase 3.5    | Version service APIs and use explicit product/domain nouns                                          | Taste                    | Explicit over clever                | `/aquote`, `/atrade`, `/amarket` and unversioned VBT routes are not guessable or governable.                                                                                   | More abbreviations and raw HTTP fallbacks.                                                                                 |
+| 90  | Phase 3.5    | Standardize structured problem+cause+fix+docs+correlation errors                                    | Mechanical               | Completeness                        | Current Debug/plain-detail/stderr errors cannot guide or correlate recovery.                                                                                                   | Raw exception strings.                                                                                                     |
+| 91  | Phase 3.5    | Create one Native developer-doc spine with copy-paste commands and expected output                  | Mechanical               | Completeness                        | Existing planning/UX docs are rich but not a findable setup/API/test/debug/release path.                                                                                       | More disconnected artifacts.                                                                                               |
+| 92  | Phase 3.5    | Keep no-license fixture mode complete; require explicit managed VBT/provider entitlement channel    | Taste                    | Pragmatic                           | External proprietary/sibling paths cannot be a hidden clean-checkout prerequisite.                                                                                             | Redistributing or assuming ambient licensed assets.                                                                        |
+| 93  | Phase 3.5    | Document TDX and TV as optional exact dependencies with doctor checks                               | Mechanical               | Completeness                        | TDX defaults to an undocumented local service and TV silently skips a missing sibling vendor.                                                                                  | Silent degraded developer setup.                                                                                           |
+| 94  | Phase 3.5    | Add one fail-closed verification/evidence command                                                   | Mechanical               | Completeness                        | Cargo/Vitest/VBT/component/visual/accessibility/release checks are fragmented and ordinary tests are not authority verdicts.                                                   | A parallel checklist or npm-test-only signal.                                                                              |
+| 95  | Phase 3.5    | Add structured cross-process logging and a redacted support bundle                                  | Mechanical               | Completeness                        | Native/VBT/provider diagnostics are uncorrelated stderr/print/no-op telemetry.                                                                                                 | Log scraping without run/context IDs.                                                                                      |
+| 96  | Phase 3.5    | Publish release manifest, compatibility/deprecation policy and migration/rollback workflow          | Mechanical               | Completeness                        | Locks/migrations exist but no signed package/version/channel/upgrade or rollback developer path exists.                                                                        | Surprise breaking changes.                                                                                                 |
+| 97  | Phase 3.5    | Preserve only safe escape hatches                                                                   | Mechanical               | Completeness                        | Fixture/offline/state-dir/cache/log/provider overrides aid development; none may bypass PAPER/AI/provenance/authority.                                                         | Execution/safety bypass flags.                                                                                             |
+| 98  | Phase 3.5    | Treat ecosystem as internal contributor health until an approved plugin SDK exists                  | Mechanical               | Pragmatic                           | Repository is UNLICENSED and plugin loading is blocked; public community theater would be false.                                                                               | Premature public marketplace/community claims.                                                                             |
+| 99  | Phase 3.5    | Instrument TTHW, setup failures, build/test latency, error codes and release drills                 | Mechanical               | Completeness                        | No current feedback loop can measure whether DX improves.                                                                                                                      | Anecdotal onboarding.                                                                                                      |
+| 100 | Phase 3.5    | Reconcile stale README/package/VBT/CEO metadata to canonical authority                              | Mechanical               | Explicit over clever                | Stale Next/v0, material-web-starter, placeholder VBT description and ACTIVE CEO rows misdirect tools and humans.                                                               | Leaving contradictions as tribal knowledge.                                                                                |
+| 101 | Phase 3.5    | Preserve Native GPUI as the only primary developer path                                             | Mechanical               | User decision D1=A                  | Faster web onboarding cannot justify a hidden second runtime.                                                                                                                  | Browser fallback for Native DX gaps.                                                                                       |
+| 102 | Phase 3.5    | Create no new TODOs.md item                                                                         | Mechanical               | Completeness                        | All DX gaps are implementation-gate work; plugin-author SDK remains blocked within full-breadth plan, not an unrelated follow-up.                                              | Deferring blockers to backlog.                                                                                             |
+| 103 | Phase 4 prep | Repair task artifact commit metadata to exact last-five commit SHA                                  | Mechanical               | Explicit over clever                | All four JSONLs stored a short SHA and would be excluded by the exact aggregator; the full reviewed commit is in the current window.                                           | Silently omitting every phase or weakening the filter.                                                                     |
+| 104 | Phase 4 prep | Keep final approval separate from implementation authorization                                      | Mechanical               | Completeness                        | Human approval accepts the reviewed plan and taste recommendations; `implementation_gate` remains pending until evidence blockers close.                                       | Treating review approval as permission to implement or ship.                                                               |
 
 ## Phase 1 — CEO Review (Strategy & Scope)
 
 ### 0A. Premise Challenge
 
-| Premise | Evaluation | Stakes | CEO recommendation |
-|---|---|---|---|
-| P1. Full upstream product-capability breadth is the right target | **Unconfirmed.** Source breadth is proven, but demand for every workflow is not. The PRD correctly refuses to treat paths as capabilities, yet still assumes complete observed breadth belongs in the long-term product. | Wrong acceptance creates a multi-year inventory program that can crowd out the few journeys users actually repeat. | Accept only as a discovery/decision boundary; require disposition for every observed capability, not implementation of every retained one. |
-| P2. KATANAview's native kernel is the right host | **Strongly supported.** `katana-domain` already owns PanelSpec/PanelInstance, link groups, GO routing, replay and PAPER policy; `katana-panels` consumes those contracts without owning workspace or RiskGate state. | Reversing this creates a second shell and divergent safety semantics. | Accept. |
-| P3. Capability completeness can be measured without code parity | **Supported if the inventory is deterministic.** The PRD defines layered records and A/A/R/R, but the implementation gate still needs a frozen source snapshot, stable IDs, duplicate rules and blocked exit criteria. | Two teams can claim “complete” from different inventories. | Accept with the executable inventory-integrity addition. |
-| P4. One panel/behavior/visual release authority scales to the larger product | **Plausible but not yet proven.** The authority model is right; the crosswalk cardinality and revocation semantics are not implemented. | A capability can be “covered” on paper while required behavior or evidence is orphaned. | Accept with referential-integrity and fail-closed wave-gate checks. |
-| P5. PAPER reject-only, no false LIVE, AI read-only and provenance remain invariant across all domains | **Correct and non-negotiable.** Existing code supports the direction, but `crates/katana-data/src/vbt_api.rs` currently constructs `DataMode::Live` for VBT records even when `data_source` defaults to `synthetic`; that is an implementation hazard, not proof the premise is false. | A false LIVE or hidden side effect destroys user trust and release safety. | Accept; require a central honesty probe before any new slice enables. |
-| P6. Waves preserve full scope while making delivery finite | **Incomplete.** Waves classify breadth but no first vertical slice is selected and no finite closure budget is frozen. | “Everything later” becomes a permanent pending backlog with no user outcome shipped. | Revise: each wave must be decomposed into evidence-closed vertical slices, starting with one named journey. |
-| P7. Windows-first is the correct initial platform | **Reasonable but human-dependent.** It matches the GPUI/native baseline and current NFR language; market/distribution evidence is not present. | Wrong platform focus constrains adoption and makes later portability expensive. | Accept for first release, explicitly not as a permanent platform conclusion. |
-| P8. Users prefer one dense native research workstation over a faithful upstream clone | **Strategically coherent, demand unproven.** The product identity is clear, but no user-frequency, willingness-to-switch, or workflow-priority evidence appears in the record. | The team may build a coherent product nobody chooses over existing tools. | Confirm the product thesis, then validate the first paid/repeated wedge separately. |
+| Premise                                                                                               | Evaluation                                                                                                                                                                                                                                                                             | Stakes                                                                                                             | CEO recommendation                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1. Full upstream product-capability breadth is the right target                                      | **Unconfirmed.** Source breadth is proven, but demand for every workflow is not. The PRD correctly refuses to treat paths as capabilities, yet still assumes complete observed breadth belongs in the long-term product.                                                               | Wrong acceptance creates a multi-year inventory program that can crowd out the few journeys users actually repeat. | Accept only as a discovery/decision boundary; require disposition for every observed capability, not implementation of every retained one. |
+| P2. KATANAview's native kernel is the right host                                                      | **Strongly supported.** `katana-domain` already owns PanelSpec/PanelInstance, link groups, GO routing, replay and PAPER policy; `katana-panels` consumes those contracts without owning workspace or RiskGate state.                                                                   | Reversing this creates a second shell and divergent safety semantics.                                              | Accept.                                                                                                                                    |
+| P3. Capability completeness can be measured without code parity                                       | **Supported if the inventory is deterministic.** The PRD defines layered records and A/A/R/R, but the implementation gate still needs a frozen source snapshot, stable IDs, duplicate rules and blocked exit criteria.                                                                 | Two teams can claim “complete” from different inventories.                                                         | Accept with the executable inventory-integrity addition.                                                                                   |
+| P4. One panel/behavior/visual release authority scales to the larger product                          | **Plausible but not yet proven.** The authority model is right; the crosswalk cardinality and revocation semantics are not implemented.                                                                                                                                                | A capability can be “covered” on paper while required behavior or evidence is orphaned.                            | Accept with referential-integrity and fail-closed wave-gate checks.                                                                        |
+| P5. PAPER reject-only, no false LIVE, AI read-only and provenance remain invariant across all domains | **Correct and non-negotiable.** Existing code supports the direction, but `crates/katana-data/src/vbt_api.rs` currently constructs `DataMode::Live` for VBT records even when `data_source` defaults to `synthetic`; that is an implementation hazard, not proof the premise is false. | A false LIVE or hidden side effect destroys user trust and release safety.                                         | Accept; require a central honesty probe before any new slice enables.                                                                      |
+| P6. Waves preserve full scope while making delivery finite                                            | **Incomplete.** Waves classify breadth but no first vertical slice is selected and no finite closure budget is frozen.                                                                                                                                                                 | “Everything later” becomes a permanent pending backlog with no user outcome shipped.                               | Revise: each wave must be decomposed into evidence-closed vertical slices, starting with one named journey.                                |
+| P7. Windows-first is the correct initial platform                                                     | **Reasonable but human-dependent.** It matches the GPUI/native baseline and current NFR language; market/distribution evidence is not present.                                                                                                                                         | Wrong platform focus constrains adoption and makes later portability expensive.                                    | Accept for first release, explicitly not as a permanent platform conclusion.                                                               |
+| P8. Users prefer one dense native research workstation over a faithful upstream clone                 | **Strategically coherent, demand unproven.** The product identity is clear, but no user-frequency, willingness-to-switch, or workflow-priority evidence appears in the record.                                                                                                         | The team may build a coherent product nobody chooses over existing tools.                                          | Confirm the product thesis, then validate the first paid/repeated wedge separately.                                                        |
 
 **Premise result:** P2 and P5 are structural invariants with repository support. P3/P4/P6 require added closure mechanics. P1/P7/P8 require human product judgment and cannot be auto-decided.
 
 ### 0B. What Already Exists — Code Leverage Map
 
-| Sub-problem | Existing KATANAview leverage | CEO implication |
-|---|---|---|
-| Panel identity, registration and multiplicity | `crates/katana-domain/src/lib.rs` defines open `PanelType`, `PanelSpec`, `PanelInstance`; `crates/katana-panels/src/lib.rs` exposes 42 canonical specs and a single `PanelHost` dispatch seam. | Extend the registry and contracts; do not create page-level product identity. |
-| Symbol linking and global entry | `katana-domain` owns `LinkGroup`, A/B/C/D, `route_global_entry_symbol`, and instance-symbol resolution. | Every migrated surface consumes the same routing; no local page store may reinterpret GO. |
-| Workspace persistence and rescue | `crates/katana-app/src/lib.rs` has versioned `WorkspaceStore` and `migrate_persisted_workspaces`, falling back to recoverable/default workspaces rather than failing startup. | Generalize the migration corpus; do not build a second persistence path. |
-| Data mode/provenance | `crates/katana-data/src/lib.rs`, `modes.rs`, `records.rs`, and `fallback.rs` already model DataStatus, deterministic fixture/replay, fallback and explicit error/empty results. | Reuse one status vocabulary and add invariant probes, not per-feature badges. |
-| Market/provider boundary | `crates/katana-data/src/market_api.rs` and `transport.rs` provide typed envelopes and transport seams. | New providers fit typed data contracts; provider payloads never become product authority. |
-| Native view composition | `crates/katana-panels/src/{market_panels,orderflow_panels,table_panels,quant_panels}.rs` already separate view state, domain intents and status rendering. | Build vertical slices in these boundaries rather than porting React pages. |
-| PAPER/RiskGate | `katana-domain` owns order intents, lock state and `evaluate_intent`; market/quant panels emit requests/intents and explicitly avoid side effects. | Keep every order-like control above the same reject-only boundary. |
-| Render state/viewport | `crates/katana-render/src/lib.rs` preserves plot viewport as render state across updates. | Reuse for chart/replay/high-frequency panels; incremental data must not reset interaction state. |
-| VBT seam | `crates/katana-data/src/vbt_api.rs` plus quant panels already carry backtest records, provenance and typed error states. | Adapt the seam, but fix synthetic/LIVE classification before treating it as reusable evidence. |
-| Existing evidence fixture | `crates/katana-app/fixtures/golden-slice-coverage.json` names shell layers, layout, fixture counts and forbidden placeholders. | Expand the same evidence discipline; do not infer parity from fixture mounting. |
+| Sub-problem                                   | Existing KATANAview leverage                                                                                                                                                                   | CEO implication                                                                                  |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Panel identity, registration and multiplicity | `crates/katana-domain/src/lib.rs` defines open `PanelType`, `PanelSpec`, `PanelInstance`; `crates/katana-panels/src/lib.rs` exposes 42 canonical specs and a single `PanelHost` dispatch seam. | Extend the registry and contracts; do not create page-level product identity.                    |
+| Symbol linking and global entry               | `katana-domain` owns `LinkGroup`, A/B/C/D, `route_global_entry_symbol`, and instance-symbol resolution.                                                                                        | Every migrated surface consumes the same routing; no local page store may reinterpret GO.        |
+| Workspace persistence and rescue              | `crates/katana-app/src/lib.rs` has versioned `WorkspaceStore` and `migrate_persisted_workspaces`, falling back to recoverable/default workspaces rather than failing startup.                  | Generalize the migration corpus; do not build a second persistence path.                         |
+| Data mode/provenance                          | `crates/katana-data/src/lib.rs`, `modes.rs`, `records.rs`, and `fallback.rs` already model DataStatus, deterministic fixture/replay, fallback and explicit error/empty results.                | Reuse one status vocabulary and add invariant probes, not per-feature badges.                    |
+| Market/provider boundary                      | `crates/katana-data/src/market_api.rs` and `transport.rs` provide typed envelopes and transport seams.                                                                                         | New providers fit typed data contracts; provider payloads never become product authority.        |
+| Native view composition                       | `crates/katana-panels/src/{market_panels,orderflow_panels,table_panels,quant_panels}.rs` already separate view state, domain intents and status rendering.                                     | Build vertical slices in these boundaries rather than porting React pages.                       |
+| PAPER/RiskGate                                | `katana-domain` owns order intents, lock state and `evaluate_intent`; market/quant panels emit requests/intents and explicitly avoid side effects.                                             | Keep every order-like control above the same reject-only boundary.                               |
+| Render state/viewport                         | `crates/katana-render/src/lib.rs` preserves plot viewport as render state across updates.                                                                                                      | Reuse for chart/replay/high-frequency panels; incremental data must not reset interaction state. |
+| VBT seam                                      | `crates/katana-data/src/vbt_api.rs` plus quant panels already carry backtest records, provenance and typed error states.                                                                       | Adapt the seam, but fix synthetic/LIVE classification before treating it as reusable evidence.   |
+| Existing evidence fixture                     | `crates/katana-app/fixtures/golden-slice-coverage.json` names shell layers, layout, fixture counts and forbidden placeholders.                                                                 | Expand the same evidence discipline; do not infer parity from fixture mounting.                  |
 
 ### 0C. Dream-State Map
 
@@ -1171,11 +1216,11 @@ No false LIVE, hidden side effects, dual runtime or second pass authority
 
 ### 0C-bis. Implementation Alternatives
 
-| Approach | Summary | Effort | Risk | Pros | Cons | Reuses |
-|---|---|---:|---:|---|---|---|
-| A. Inventory-first minimum | Freeze all capability records and expose named routes/statuses before deep implementation. | M | Medium | Smallest first diff; makes omissions visible; supports prioritization. | Easy to mistake named coverage for product value; placeholders can fossilize; no complete journey. | PRD FR-41, panel registry, evidence manifests. |
-| B. Evidence-gated native vertical slices **(recommended)** | Freeze inventory/authority integrity, then deliver one complete user journey per finite slice with data, state, rescue, safety and evidence. | XL overall, S/M per slice | Medium | Ships usable outcomes; preserves one kernel; makes progress measurable; supports disable/rollback. | Requires ruthless slice selection and authority ownership; broad target remains long. | Domain/data/panel/render crates, WorkspaceStore, RiskGate, existing manifests. |
-| C. Upstream compatibility shell | Embed/proxy the React/FastAPI product and gradually replace screens. | L initially, XL lifetime | High | Fast visual breadth; upstream behavior remains available during transition. | Dual shell/state/auth/runtime; browser dependency; second authority; migration never ends. | Upstream runtime, limited KATANA WebView seams. |
+| Approach                                                   | Summary                                                                                                                                      |                    Effort |   Risk | Pros                                                                                               | Cons                                                                                               | Reuses                                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------: | -----: | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A. Inventory-first minimum                                 | Freeze all capability records and expose named routes/statuses before deep implementation.                                                   |                         M | Medium | Smallest first diff; makes omissions visible; supports prioritization.                             | Easy to mistake named coverage for product value; placeholders can fossilize; no complete journey. | PRD FR-41, panel registry, evidence manifests.                                 |
+| B. Evidence-gated native vertical slices **(recommended)** | Freeze inventory/authority integrity, then deliver one complete user journey per finite slice with data, state, rescue, safety and evidence. | XL overall, S/M per slice | Medium | Ships usable outcomes; preserves one kernel; makes progress measurable; supports disable/rollback. | Requires ruthless slice selection and authority ownership; broad target remains long.              | Domain/data/panel/render crates, WorkspaceStore, RiskGate, existing manifests. |
+| C. Upstream compatibility shell                            | Embed/proxy the React/FastAPI product and gradually replace screens.                                                                         |  L initially, XL lifetime |   High | Fast visual breadth; upstream behavior remains available during transition.                        | Dual shell/state/auth/runtime; browser dependency; second authority; migration never ends.         | Upstream runtime, limited KATANA WebView seams.                                |
 
 Recommendation: **B**. It is the only approach that combines completeness with the fixed product identity. A is a prerequisite inside B, not a releasable endpoint. C is rejected except for explicitly allowlisted, typed, read-only external seams.
 
@@ -1187,24 +1232,24 @@ Recommendation: **B**. It is the only approach that combines completeness with t
 
 **Selective expansion decisions:**
 
-| Candidate | Felt outcome | Decision | Why |
-|---|---|---|---|
-| Executable capability→authority graph | A reviewer can answer “what evidence closes this capability?” without reconciling three spreadsheets. | **Accept** | Direct FR-41 blast radius; no new authority. |
-| Per-slice evidence packet and closure budget | Teams know exactly when a journey is done and cannot hide unbounded pending work inside a wave. | **Accept** | Converts the program into shippable units. |
-| Central honesty invariant probe | Any fixture/replay/synthetic/stale record that tries to become LIVE fails before users see it. | **Accept** | Reuses DataStatus and protects the product identity. |
-| Durable-artifact migration corpus | Workspace and research state survive every capability wave and rollback without feature-specific migration drift. | **Accept** | Directly supports existing persistence promises. |
-| Embedded upstream compatibility shell | Users see broad feature coverage quickly. | **Reject** | The speed is deceptive; it creates the forbidden second product and authority. |
-| First-release plugin/script loading | Power users extend analysis immediately. | **Defer** | Outside safe blast radius until sandbox, signing, permission and revocation ownership exist. |
-| First-release non-Windows support | Broader distribution. | **Defer** | Requires a separate platform/NFR/evidence baseline. |
+| Candidate                                    | Felt outcome                                                                                                      | Decision   | Why                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| Executable capability→authority graph        | A reviewer can answer “what evidence closes this capability?” without reconciling three spreadsheets.             | **Accept** | Direct FR-41 blast radius; no new authority.                                                 |
+| Per-slice evidence packet and closure budget | Teams know exactly when a journey is done and cannot hide unbounded pending work inside a wave.                   | **Accept** | Converts the program into shippable units.                                                   |
+| Central honesty invariant probe              | Any fixture/replay/synthetic/stale record that tries to become LIVE fails before users see it.                    | **Accept** | Reuses DataStatus and protects the product identity.                                         |
+| Durable-artifact migration corpus            | Workspace and research state survive every capability wave and rollback without feature-specific migration drift. | **Accept** | Directly supports existing persistence promises.                                             |
+| Embedded upstream compatibility shell        | Users see broad feature coverage quickly.                                                                         | **Reject** | The speed is deceptive; it creates the forbidden second product and authority.               |
+| First-release plugin/script loading          | Power users extend analysis immediately.                                                                          | **Defer**  | Outside safe blast radius until sandbox, signing, permission and revocation ownership exist. |
+| First-release non-Windows support            | Broader distribution.                                                                                             | **Defer**  | Requires a separate platform/NFR/evidence baseline.                                          |
 
 ### 0E. Temporal Interrogation
 
-| Time | Human-team decision now | CC+gstack equivalent | Required answer before implementation |
-|---|---|---|---|
-| Hour 1, foundations | 1-2 hours | 5-10 minutes | Frozen source snapshot, stable capability IDs, duplicate/compound rules, authority ID namespaces, first vertical journey. |
-| Hours 2-3, core logic | 2 hours | 10-20 minutes | Hot kd-feed versus cold research ownership, typed service/WebView boundaries, capability authorization classes, artifact persistence owner. |
-| Hours 4-5, integration | 2 hours | 10-20 minutes | Error propagation, rescue behavior, disable/revoke/rollback state machine, migration compatibility, source-status transition rules. |
-| Hour 6+, polish/tests | 2+ hours | 10-20 minutes | Windows hardware/workload, accessibility target, visual thresholds, soak duration, release signers, evidence retention. |
+| Time                   | Human-team decision now | CC+gstack equivalent | Required answer before implementation                                                                                                       |
+| ---------------------- | ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hour 1, foundations    | 1-2 hours               | 5-10 minutes         | Frozen source snapshot, stable capability IDs, duplicate/compound rules, authority ID namespaces, first vertical journey.                   |
+| Hours 2-3, core logic  | 2 hours                 | 10-20 minutes        | Hot kd-feed versus cold research ownership, typed service/WebView boundaries, capability authorization classes, artifact persistence owner. |
+| Hours 4-5, integration | 2 hours                 | 10-20 minutes        | Error propagation, rescue behavior, disable/revoke/rollback state machine, migration compatibility, source-status transition rules.         |
+| Hour 6+, polish/tests  | 2+ hours                | 10-20 minutes        | Windows hardware/workload, accessibility target, visual thresholds, soak duration, release signers, evidence retention.                     |
 
 Decisions not safe to defer: the first vertical slice, capability/authority owners, provider legality, artifact retention, hot/cold boundary, and performance baseline. They already appear as residual approvals; `implementation_gate` must remain pending until the relevant subset closes.
 
@@ -1253,20 +1298,20 @@ Coupling risk sits at the capability crosswalk and release gate, not inside the 
 
 The PRD names many failure states, but a release slice needs one normalized registry tying each failure to user-visible state, rescue, observability and evidence. The central rule is fail honest, preserve the last confirmed artifact where safe, never invent defaults, and never upgrade fixture/synthetic/replay to LIVE.
 
-| Failure point | Detection | User-visible result | Rescue | Evidence/owner |
-|---|---|---|---|---|
-| Provider unavailable/timeout/429 | Typed transport error, deadline, status code | `STALE`, `PARTIAL`, `ERROR` or `UNAVAILABLE`; source/time visible | Ordered fallback, cached last-good within freshness policy, retry | Behavior probe + data owner |
-| Provider returns malformed/unit-mismatched data | Decode/schema/unit validation | Field-level unknown or panel error, never plausible fabricated values | Reject record, retain last confirmed state, provider disable | Contract test + provider owner |
-| Fixture/replay/synthetic labeled LIVE | Honesty invariant over DataStatus/provenance | Capability disabled; explicit evidence failure | Correct mode at adapter; no UI-only relabel | Critical behavior gate + release owner |
-| Workspace archive unreadable/old | Parse/version/migration result | Warning plus recoverable workspace/default entry | Quarantine original, migrate known records, export diagnostics | Migration corpus + persistence owner |
-| Saved artifact write fails | Transaction/file/storage error | Save failed; current in-memory work remains; retry/export offered | Retry, alternate export, no false success toast | Behavior + audit event |
-| AI provider/tool failure | Deadline, authorization, tool status | Partial/failed analysis with tool/source trace; no fact claim | Retry provider, narrow scope, save only explicit user action | AI eval + authorization audit |
-| AI/plugin attempts unauthorized mutation | Runtime capability authorization | Denied with reason; no state/trade/config effect | Revoke tool/plugin, preserve audit record | Critical security probe |
-| PAPER/order intent reaches transport | RiskGate boundary assertion/audit | Rejected intent receipt; position/cash unchanged | Re-lock, disable capability, incident gate | Critical invariant test |
-| Service/WebView violates allowlist/bridge schema | Manifest/network/typed bridge enforcement | Surface blocked with reason | Disable exception, use native fallback if defined | Security fuzz + signer |
-| Background task stalls/duplicates | Run ID, heartbeat, idempotency key | Pending/failed state, no duplicate artifact | Cancel/retry/resume by run ID | Task-state behavior probe |
-| Evidence reference missing/revoked | Referential-integrity check | Slice remains Disabled or becomes Revoked | Repair evidence and re-sign gate | Release authority |
-| Migration/rollback loses compatibility | Preflight corpus and rollback drill | Release blocked; previous version retained | Restore backup, rollback binary/schema | Critical migration gate |
+| Failure point                                    | Detection                                    | User-visible result                                                   | Rescue                                                            | Evidence/owner                         |
+| ------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------- |
+| Provider unavailable/timeout/429                 | Typed transport error, deadline, status code | `STALE`, `PARTIAL`, `ERROR` or `UNAVAILABLE`; source/time visible     | Ordered fallback, cached last-good within freshness policy, retry | Behavior probe + data owner            |
+| Provider returns malformed/unit-mismatched data  | Decode/schema/unit validation                | Field-level unknown or panel error, never plausible fabricated values | Reject record, retain last confirmed state, provider disable      | Contract test + provider owner         |
+| Fixture/replay/synthetic labeled LIVE            | Honesty invariant over DataStatus/provenance | Capability disabled; explicit evidence failure                        | Correct mode at adapter; no UI-only relabel                       | Critical behavior gate + release owner |
+| Workspace archive unreadable/old                 | Parse/version/migration result               | Warning plus recoverable workspace/default entry                      | Quarantine original, migrate known records, export diagnostics    | Migration corpus + persistence owner   |
+| Saved artifact write fails                       | Transaction/file/storage error               | Save failed; current in-memory work remains; retry/export offered     | Retry, alternate export, no false success toast                   | Behavior + audit event                 |
+| AI provider/tool failure                         | Deadline, authorization, tool status         | Partial/failed analysis with tool/source trace; no fact claim         | Retry provider, narrow scope, save only explicit user action      | AI eval + authorization audit          |
+| AI/plugin attempts unauthorized mutation         | Runtime capability authorization             | Denied with reason; no state/trade/config effect                      | Revoke tool/plugin, preserve audit record                         | Critical security probe                |
+| PAPER/order intent reaches transport             | RiskGate boundary assertion/audit            | Rejected intent receipt; position/cash unchanged                      | Re-lock, disable capability, incident gate                        | Critical invariant test                |
+| Service/WebView violates allowlist/bridge schema | Manifest/network/typed bridge enforcement    | Surface blocked with reason                                           | Disable exception, use native fallback if defined                 | Security fuzz + signer                 |
+| Background task stalls/duplicates                | Run ID, heartbeat, idempotency key           | Pending/failed state, no duplicate artifact                           | Cancel/retry/resume by run ID                                     | Task-state behavior probe              |
+| Evidence reference missing/revoked               | Referential-integrity check                  | Slice remains Disabled or becomes Revoked                             | Repair evidence and re-sign gate                                  | Release authority                      |
+| Migration/rollback loses compatibility           | Preflight corpus and rollback drill          | Release blocked; previous version retained                            | Restore backup, rollback binary/schema                            | Critical migration gate                |
 
 ### Section 3: Security & Threat Model
 
@@ -1384,18 +1429,18 @@ The normalized registry in Section 2 is authoritative for CEO Phase 1. Every imp
 
 ## Failure Modes Registry
 
-| ID | Failure mode | Severity | Prevention | Release consequence |
-|---|---|---:|---|---|
-| FM-1 | Fixture/replay/synthetic shown as LIVE | Critical | Central DataStatus/provenance invariant and adapter tests | Block/disable slice |
-| FM-2 | PAPER or denied intent changes cash/position/order | Critical | Sole RiskGate boundary and negative side-effect assertions | Roll back release |
-| FM-3 | AI/plugin/tool performs undeclared mutation | Critical | Per-call runtime authorization, default deny, audit | Disable capability; incident review |
-| FM-4 | Capability lacks authority evidence or references revoked evidence | Critical | Referential-integrity and wave-gate validation | Disabled/Revoked |
-| FM-5 | Workspace/artifact migration loses or hides data | Critical | Compatibility corpus, backup, round-trip and rollback drills | Roll back release |
-| FM-6 | Dual runtime/service becomes a second product authority | High | Native-primary manifest, typed exception boundaries, no dual master | Reject architecture |
-| FM-7 | Broad inventory delays a complete user wedge | High | First-slice decision and closure budget | Keep implementation gate pending |
-| FM-8 | Linked panels diverge by symbol/sequence/clock | High | One kd-feed stream, sequence checks, stale-result rejection | Block journey evidence |
-| FM-9 | Provider failover causes request amplification or unit mismatch | High | Bounded waterfall, schema/unit checks, backoff | Disable provider lane |
-| FM-10 | Ops dashboard outage hides platform failure | Medium | Independent logs/health/export | Operational concern, not silent pass |
+| ID    | Failure mode                                                       | Severity | Prevention                                                          | Release consequence                  |
+| ----- | ------------------------------------------------------------------ | -------: | ------------------------------------------------------------------- | ------------------------------------ |
+| FM-1  | Fixture/replay/synthetic shown as LIVE                             | Critical | Central DataStatus/provenance invariant and adapter tests           | Block/disable slice                  |
+| FM-2  | PAPER or denied intent changes cash/position/order                 | Critical | Sole RiskGate boundary and negative side-effect assertions          | Roll back release                    |
+| FM-3  | AI/plugin/tool performs undeclared mutation                        | Critical | Per-call runtime authorization, default deny, audit                 | Disable capability; incident review  |
+| FM-4  | Capability lacks authority evidence or references revoked evidence | Critical | Referential-integrity and wave-gate validation                      | Disabled/Revoked                     |
+| FM-5  | Workspace/artifact migration loses or hides data                   | Critical | Compatibility corpus, backup, round-trip and rollback drills        | Roll back release                    |
+| FM-6  | Dual runtime/service becomes a second product authority            |     High | Native-primary manifest, typed exception boundaries, no dual master | Reject architecture                  |
+| FM-7  | Broad inventory delays a complete user wedge                       |     High | First-slice decision and closure budget                             | Keep implementation gate pending     |
+| FM-8  | Linked panels diverge by symbol/sequence/clock                     |     High | One kd-feed stream, sequence checks, stale-result rejection         | Block journey evidence               |
+| FM-9  | Provider failover causes request amplification or unit mismatch    |     High | Bounded waterfall, schema/unit checks, backoff                      | Disable provider lane                |
+| FM-10 | Ops dashboard outage hides platform failure                        |   Medium | Independent logs/health/export                                      | Operational concern, not silent pass |
 
 ## NOT in Scope
 
@@ -1429,23 +1474,22 @@ The normalized registry in Section 2 is authoritative for CEO Phase 1. Every imp
 +====================================================================+
 ```
 
-
 ## CLAUDE SUBAGENT (CEO — strategic independence)
 
 Independent read, excluding all Phase 2 design-pipeline workstreams. **10 findings: 4 critical, 4 high, 2 medium.**
 
-| # | Severity | Independent finding | Recommended correction |
-|---|---:|---|---|
-| C1 | Critical | “Complete absorption” remains inventory-driven scope even though paths are not treated as capabilities. | Split the core decision-workstation roadmap from an opportunity catalog with no automatic delivery promise. |
-| C2 | Critical | Seven user types and nine journeys have no primary buyer or repeated job. | Select one ICP and top three weekly jobs; treat other personas as separate investments. |
-| C3 | Critical | Requiring all 42 rows for each local wave conflicts with progressive capability enablement. | Separate slice enablement from the full-product claim while preserving one authority. |
-| C4 | Critical | No competitive thesis, switching reason, adoption or user-value metric exists. | Add a wedge and before/after workflow, retention and trust metrics. |
-| C5 | High | The 10x product is a traceable, replayable, falsifiable decision workstation, not a larger page catalog. | Promote Verified Decision Trace ahead of domain expansion. |
-| C6 | High | S2 is seven product lanes, not an executable wave. | Split it into dependency-ordered investments with outcomes, exit metrics and kill criteria. |
-| C7 | High | One authority is right, but monolithic evidence invalidation will create an evidence avalanche. | Use capability-scoped immutable evidence bundles and a dependency DAG under the same verdict framework. |
-| C8 | High | “Paper Trading” promises mutable simulation while PAPER explicitly rejects all real and simulated side effects. | Rename to Intent Preview/Research Portfolio; make any simulator a separate future decision. |
-| C9 | Medium | The plan rejects release WebViews correctly but may also suppress disposable workflow prototypes. | Permit non-release prototypes that never become runtime/product authority. |
-| C10 | Medium | Six-month regret is an evidence-perfect feature museum with no repeated user outcome. | Add a 6-8 week learning release, WIP/evidence budget and stop criteria. |
+| #   | Severity | Independent finding                                                                                             | Recommended correction                                                                                      |
+| --- | -------: | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| C1  | Critical | “Complete absorption” remains inventory-driven scope even though paths are not treated as capabilities.         | Split the core decision-workstation roadmap from an opportunity catalog with no automatic delivery promise. |
+| C2  | Critical | Seven user types and nine journeys have no primary buyer or repeated job.                                       | Select one ICP and top three weekly jobs; treat other personas as separate investments.                     |
+| C3  | Critical | Requiring all 42 rows for each local wave conflicts with progressive capability enablement.                     | Separate slice enablement from the full-product claim while preserving one authority.                       |
+| C4  | Critical | No competitive thesis, switching reason, adoption or user-value metric exists.                                  | Add a wedge and before/after workflow, retention and trust metrics.                                         |
+| C5  |     High | The 10x product is a traceable, replayable, falsifiable decision workstation, not a larger page catalog.        | Promote Verified Decision Trace ahead of domain expansion.                                                  |
+| C6  |     High | S2 is seven product lanes, not an executable wave.                                                              | Split it into dependency-ordered investments with outcomes, exit metrics and kill criteria.                 |
+| C7  |     High | One authority is right, but monolithic evidence invalidation will create an evidence avalanche.                 | Use capability-scoped immutable evidence bundles and a dependency DAG under the same verdict framework.     |
+| C8  |     High | “Paper Trading” promises mutable simulation while PAPER explicitly rejects all real and simulated side effects. | Rename to Intent Preview/Research Portfolio; make any simulator a separate future decision.                 |
+| C9  |   Medium | The plan rejects release WebViews correctly but may also suppress disposable workflow prototypes.               | Permit non-release prototypes that never become runtime/product authority.                                  |
+| C10 |   Medium | Six-month regret is an evidence-perfect feature museum with no repeated user outcome.                           | Add a 6-8 week learning release, WIP/evidence budget and stop criteria.                                     |
 
 Claude verdict: preserve PanelSpec/PanelInstance, A/B/C/D and GO→A, provenance/no false LIVE, PAPER reject-only, AI read-only, native primary and one release authority. Reopen breadth, ICP, wave structure, evidence scaling and user-value premises before implementation.
 
@@ -1453,34 +1497,34 @@ Claude verdict: preserve PanelSpec/PanelInstance, A/B/C/D and GO→A, provenance
 
 Codex ran after the Claude subagent with the required filesystem-boundary warning and independently excluded the Phase 2 workstreams. **13 findings: 5 critical and 8 high.**
 
-| # | Severity | Independent finding | Recommended correction |
-|---|---:|---|---|
-| X1 | Critical | Complete absorption is inherited upstream scope, not a validated product strategy. | Split 100% discovery inventory from demand-gated roadmap commitments; challenge A-1. |
-| X2 | Critical | No primary customer or economic buyer is named. | Center UJ-1 and move other journeys to validation backlog. |
-| X3 | Critical | S1 contains at least six unrelated product bets. | Limit S1 to shell, five mounted views, UJ-1, one licensed equity lane and workspace recovery. |
-| X4 | Critical | Success metrics measure internal completion only. | Add weekly workflow usage, time-to-conclusion, week-four retention and commitment gates. |
-| X5 | High | “Paper Trading” conflicts with reject-only semantics. | Rename to Trade Intent Review/Execution Rehearsal; require a separate simulator decision. |
-| X6 | High | The single authority is used as an all-or-nothing blockade. | Keep one authority with invariant, slice-enablement and full-product predicates. |
-| X7 | High | 22/23 capability groups have unassigned owners while release asks broad sign-off. | Assign one release DRI and one DRI per active slice; no implementation with unassigned ownership. |
-| X8 | High | Competitive strategy is absent. | Add substitutes, switching costs, defensibility and build/buy/integrate reasons. |
-| X9 | High | Windows-native architecture lacks an acquisition/distribution strategy. | Define installer, update, artifact/diagnostics export and measure native retention. |
-| X10 | Critical | Multi-asset/provider breadth has no entitlement or economic model. | Commit only the first licensed equity lane; require lane-level business cases. |
-| X11 | High | Bounded hybrid options were not evaluated. | Consider typed remote compute, read-only artifact sharing and disposable prototypes while keeping one native authority. |
-| X12 | High | Web-pixel parity can become a permanent tax on native differentiation. | Keep visual authority but privilege native semantic regions/state/density after native baseline approval. |
-| X13 | High | `status: final` can conceal unresolved strategy. | Preserve final/pending distinction, define final as product-contract/editorial freeze, and keep strategy/implementation gates explicit. |
+| #   | Severity | Independent finding                                                                | Recommended correction                                                                                                                  |
+| --- | -------: | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| X1  | Critical | Complete absorption is inherited upstream scope, not a validated product strategy. | Split 100% discovery inventory from demand-gated roadmap commitments; challenge A-1.                                                    |
+| X2  | Critical | No primary customer or economic buyer is named.                                    | Center UJ-1 and move other journeys to validation backlog.                                                                              |
+| X3  | Critical | S1 contains at least six unrelated product bets.                                   | Limit S1 to shell, five mounted views, UJ-1, one licensed equity lane and workspace recovery.                                           |
+| X4  | Critical | Success metrics measure internal completion only.                                  | Add weekly workflow usage, time-to-conclusion, week-four retention and commitment gates.                                                |
+| X5  |     High | “Paper Trading” conflicts with reject-only semantics.                              | Rename to Trade Intent Review/Execution Rehearsal; require a separate simulator decision.                                               |
+| X6  |     High | The single authority is used as an all-or-nothing blockade.                        | Keep one authority with invariant, slice-enablement and full-product predicates.                                                        |
+| X7  |     High | 22/23 capability groups have unassigned owners while release asks broad sign-off.  | Assign one release DRI and one DRI per active slice; no implementation with unassigned ownership.                                       |
+| X8  |     High | Competitive strategy is absent.                                                    | Add substitutes, switching costs, defensibility and build/buy/integrate reasons.                                                        |
+| X9  |     High | Windows-native architecture lacks an acquisition/distribution strategy.            | Define installer, update, artifact/diagnostics export and measure native retention.                                                     |
+| X10 | Critical | Multi-asset/provider breadth has no entitlement or economic model.                 | Commit only the first licensed equity lane; require lane-level business cases.                                                          |
+| X11 |     High | Bounded hybrid options were not evaluated.                                         | Consider typed remote compute, read-only artifact sharing and disposable prototypes while keeping one native authority.                 |
+| X12 |     High | Web-pixel parity can become a permanent tax on native differentiation.             | Keep visual authority but privilege native semantic regions/state/density after native baseline approval.                               |
+| X13 |     High | `status: final` can conceal unresolved strategy.                                   | Preserve final/pending distinction, define final as product-contract/editorial freeze, and keep strategy/implementation gates explicit. |
 
 Codex ratings: premises 3/10; right problem 3/10; scope 1/10; alternatives 3/10; competition 1/10; six-month trajectory 2/10. Codex also independently identified the existing VBT synthetic-as-LIVE classification hazard.
 
 ## CEO DUAL VOICES — CONSENSUS TABLE
 
-| Dimension | Claude | Codex | Consensus |
-|---|---|---|---|
-| 1. Premises valid? | Kernel/safety valid; breadth/waves unproven | Kernel/safety valid; product premises 3/10 | **CONFIRMED:** mixed; breadth and demand premises require human decision |
-| 2. Right problem to solve? | Reframe to verified decision workstation | Absorption precedes proof of customer problem | **CONFIRMED:** current framing is source-led |
-| 3. Scope calibration correct? | Too broad; no primary ICP | Scope 1/10; S1 is six bets | **CONFIRMED:** narrow first investment/wedge |
-| 4. Alternatives sufficiently explored? | Opportunity catalog, bounded prototype and scoped evidence DAG missing | Bounded hybrids and demand-gated roadmap missing | **CONFIRMED:** alternatives incomplete |
-| 5. Competitive/market risks covered? | No competitors, switching or value metrics | Competition 1/10; no buyer/economics | **CONFIRMED:** absent |
-| 6. Six-month trajectory sound? | Risk of evidence-perfect feature museum | Risk of multi-year parity program | **CONFIRMED:** trajectory unsafe without learning/stop gates |
+| Dimension                              | Claude                                                                 | Codex                                            | Consensus                                                                |
+| -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| 1. Premises valid?                     | Kernel/safety valid; breadth/waves unproven                            | Kernel/safety valid; product premises 3/10       | **CONFIRMED:** mixed; breadth and demand premises require human decision |
+| 2. Right problem to solve?             | Reframe to verified decision workstation                               | Absorption precedes proof of customer problem    | **CONFIRMED:** current framing is source-led                             |
+| 3. Scope calibration correct?          | Too broad; no primary ICP                                              | Scope 1/10; S1 is six bets                       | **CONFIRMED:** narrow first investment/wedge                             |
+| 4. Alternatives sufficiently explored? | Opportunity catalog, bounded prototype and scoped evidence DAG missing | Bounded hybrids and demand-gated roadmap missing | **CONFIRMED:** alternatives incomplete                                   |
+| 5. Competitive/market risks covered?   | No competitors, switching or value metrics                             | Competition 1/10; no buyer/economics             | **CONFIRMED:** absent                                                    |
+| 6. Six-month trajectory sound?         | Risk of evidence-perfect feature museum                                | Risk of multi-year parity program                | **CONFIRMED:** trajectory unsafe without learning/stop gates             |
 
 Consensus: **6/6 dimensions confirmed, 0 model disagreements.** The voices differ in how aggressively to rewrite the PRD, not in diagnosis. Because both independently recommend changing the user's stated full-breadth structure, the following are **User Challenges** and are not auto-decided:
 
@@ -1551,7 +1595,7 @@ Machine-readable tasks: `C:/Users/Administrator/.gstack/projects/claudeQWQ-KATAN
 **If the models are wrong, the cost is:** narrowing the committed roadmap could fragment a deliberate architecture program, force repeated strategic re-approval, and underinvest in shared infrastructure whose value appears only at full breadth.
 
 **Gate state:** ANSWERED / CONFIRMED (`D1=A`). All eight premises are accepted as written. The six CEO User Challenges are rejected for scope change at this gate; retain their risks, evidence, and verification recommendations as non-normative review input. Phase 2 is unblocked by the premise gate but has not started in this turn.
- 
+
 ## Phase 1 Transition Summary
 
 **Phase 1 complete.** Codex: 13 concerns. Claude subagent: 10 issues. Consensus: 6/6 confirmed, 0 disagreements. Human decision: `D1=A`, confirming P1-P8 and preserving the full-breadth absorption direction. CEO User Challenges: 6/6 rejected for scope change; risks and evidence recommendations retained. **Ready to pass to Phase 2 after this turn; Design not started.**
@@ -1568,13 +1612,13 @@ A 10/10 planning contract would additionally bind every retained capability to a
 
 #### Foundation receipts and supersession
 
-| Evidence | Fresh result | Review interpretation |
-|---|---|---|
-| Root `DESIGN.md` | `ready`; `KATANAview Dense Evidence Cockpit`; SHA-256 `cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26` | Reusable design authority is ready; it does not replace runtime tokens or release evidence. |
-| Root `MOTION.md` | `ready`; posture `minimal`; primitive registry `design-pipeline.motion-primitives.v1`; selected `reveal.trim-line`; SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31` | Motion language is ready; implementation and runtime evidence remain absent. |
-| Aggregate foundation check | `ready` with both direct receipts | Foundation prerequisite is satisfied. It does not lift `implementation_gate`. |
-| `foundation-audit.md` | Historical `BLOCKED` when roots were absent | Explicitly superseded by the fresh direct and aggregate receipts; retained as chronology, not current state. |
-| Reconciled synthesis state | Parent `needs-review / stage-3-design-spec`; `implementationStarted=false` | Coherent current planning state. Manifest `ready-to-implement` is synthesis-terminal only; downstream reviews and explicit gate lift still control implementation. |
+| Evidence                   | Fresh result                                                                                                                                                                                   | Review interpretation                                                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Root `DESIGN.md`           | `ready`; `KATANAview Dense Evidence Cockpit`; SHA-256 `cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26`                                                                       | Reusable design authority is ready; it does not replace runtime tokens or release evidence.                                                                        |
+| Root `MOTION.md`           | `ready`; posture `minimal`; primitive registry `design-pipeline.motion-primitives.v1`; selected `reveal.trim-line`; SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31` | Motion language is ready; implementation and runtime evidence remain absent.                                                                                       |
+| Aggregate foundation check | `ready` with both direct receipts                                                                                                                                                              | Foundation prerequisite is satisfied. It does not lift `implementation_gate`.                                                                                      |
+| `foundation-audit.md`      | Historical `BLOCKED` when roots were absent                                                                                                                                                    | Explicitly superseded by the fresh direct and aggregate receipts; retained as chronology, not current state.                                                       |
+| Reconciled synthesis state | Parent `needs-review / stage-3-design-spec`; `implementationStarted=false`                                                                                                                     | Coherent current planning state. Manifest `ready-to-implement` is synthesis-terminal only; downstream reviews and explicit gate lift still control implementation. |
 
 #### Component-routing validation
 
@@ -1598,17 +1642,17 @@ A 10/10 planning contract would additionally bind every retained capability to a
 
 ### Existing Pattern Map — What Already Exists
 
-| Design concern | Existing authority/pattern | Reuse decision |
-|---|---|---|
-| Product identity | Root `DESIGN.md`: Dense Evidence Cockpit, Operate mode | Adopt as Phase 2 direction; no upstream visual skin. |
-| Runtime tokens | `crates/katana-theme/src/lib.rs` | Sole runtime/product token authority; GPUI Component defaults stay subordinate. |
-| Motion | Root `MOTION.md`: minimal, interruptible, latest-state-first | Use immediate semantic commit; `reveal.trim-line` only for verified determinate progress. |
-| Composition | PanelSpec/PanelInstance, Workspace/container/tab stack, MKT/DESK/LAB, GO/Command | Extend one shell; no second page router. |
-| Information hierarchy | DESIGN Level 0-5 and UX evidence | Persistent truth/safety → context → active task → provenance → tools → diagnostics. |
-| State/recovery | DESIGN shared state model and ten journey matrices | Preserve last valid context; classify; offer real rescue; revalidate; reconcile; audit. |
-| Dense surfaces | Existing table, chart, DOM, Tape, Footprint, orderflow contracts | Keep stable geometry, viewport, focus, bounded history, structured alternatives. |
-| Visual target | Local KATANA dark crop and baseline manifest | Adaptive primary target only; no pass until reference blockers and evidence close. |
-| Components | 44 project-owned capability routes | No dependency adoption; bind source/symbol/keyboard/focus/state evidence later. |
+| Design concern        | Existing authority/pattern                                                       | Reuse decision                                                                            |
+| --------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Product identity      | Root `DESIGN.md`: Dense Evidence Cockpit, Operate mode                           | Adopt as Phase 2 direction; no upstream visual skin.                                      |
+| Runtime tokens        | `crates/katana-theme/src/lib.rs`                                                 | Sole runtime/product token authority; GPUI Component defaults stay subordinate.           |
+| Motion                | Root `MOTION.md`: minimal, interruptible, latest-state-first                     | Use immediate semantic commit; `reveal.trim-line` only for verified determinate progress. |
+| Composition           | PanelSpec/PanelInstance, Workspace/container/tab stack, MKT/DESK/LAB, GO/Command | Extend one shell; no second page router.                                                  |
+| Information hierarchy | DESIGN Level 0-5 and UX evidence                                                 | Persistent truth/safety → context → active task → provenance → tools → diagnostics.       |
+| State/recovery        | DESIGN shared state model and ten journey matrices                               | Preserve last valid context; classify; offer real rescue; revalidate; reconcile; audit.   |
+| Dense surfaces        | Existing table, chart, DOM, Tape, Footprint, orderflow contracts                 | Keep stable geometry, viewport, focus, bounded history, structured alternatives.          |
+| Visual target         | Local KATANA dark crop and baseline manifest                                     | Adaptive primary target only; no pass until reference blockers and evidence close.        |
+| Components            | 44 project-owned capability routes                                               | No dependency adoption; bind source/symbol/keyboard/focus/state evidence later.           |
 
 ### Phase 2 Focus
 
@@ -1628,16 +1672,16 @@ Codex litmus: brand **NO**; anchor **NO**; scanning **NO**; one job **NO**; card
 
 ## Design Litmus — Dual-Voice Consensus
 
-| Check | Claude | Codex | Consensus after evidence validation |
-|---|---|---|---|
-| 1. Brand/product unmistakable in first screen? | YES | NO | **DISAGREE:** product vocabulary is specific, but current first-screen identity needs an explicit KATANAview/environment contract. |
-| 2. One strong visual anchor? | NOT-SPEC'D | NO | **GAP CONFIRMED:** root DESIGN now assigns active task/Workspace strongest contrast; implementation evidence pending. |
-| 3. Scannable by headings only? | NOT-SPEC'D | NO | **GAP CONFIRMED:** require task-oriented surface titles and reading order, not capability-domain headings alone. |
-| 4. Each surface has one job? | NO | NO | **CONFIRMED FAILURE:** every active surface receives one dominant job; composites decompose into linked panels/workspaces. |
-| 5. Cards actually necessary? | NOT-SPEC'D | NOT-SPEC'D | **RESOLVED IN FOUNDATION:** cards only when the card is the interaction; generic launcher grids rejected. |
-| 6. Motion improves hierarchy? | NOT-SPEC'D | NOT-SPEC'D | **RESOLVED IN MOTION FOUNDATION:** minimal operational motion only; implementation proof pending. |
-| 7. Premium without decorative shadows? | NOT-SPEC'D | NOT-SPEC'D | **RESOLVED IN FOUNDATION:** tonal layers and one-pixel dividers; shadows only for transient separation. |
-| Hard rejection patterns | 3 risks | 2 risks | **2 high-confidence risks:** competing/unclear entry hierarchy and weak/contradictory first-screen truth. Adopted foundation rejects generic cards, second shell, and decorative compensation. |
+| Check                                          | Claude     | Codex      | Consensus after evidence validation                                                                                                                                                            |
+| ---------------------------------------------- | ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Brand/product unmistakable in first screen? | YES        | NO         | **DISAGREE:** product vocabulary is specific, but current first-screen identity needs an explicit KATANAview/environment contract.                                                             |
+| 2. One strong visual anchor?                   | NOT-SPEC'D | NO         | **GAP CONFIRMED:** root DESIGN now assigns active task/Workspace strongest contrast; implementation evidence pending.                                                                          |
+| 3. Scannable by headings only?                 | NOT-SPEC'D | NO         | **GAP CONFIRMED:** require task-oriented surface titles and reading order, not capability-domain headings alone.                                                                               |
+| 4. Each surface has one job?                   | NO         | NO         | **CONFIRMED FAILURE:** every active surface receives one dominant job; composites decompose into linked panels/workspaces.                                                                     |
+| 5. Cards actually necessary?                   | NOT-SPEC'D | NOT-SPEC'D | **RESOLVED IN FOUNDATION:** cards only when the card is the interaction; generic launcher grids rejected.                                                                                      |
+| 6. Motion improves hierarchy?                  | NOT-SPEC'D | NOT-SPEC'D | **RESOLVED IN MOTION FOUNDATION:** minimal operational motion only; implementation proof pending.                                                                                              |
+| 7. Premium without decorative shadows?         | NOT-SPEC'D | NOT-SPEC'D | **RESOLVED IN FOUNDATION:** tonal layers and one-pixel dividers; shadows only for transient separation.                                                                                        |
+| Hard rejection patterns                        | 3 risks    | 2 risks    | **2 high-confidence risks:** competing/unclear entry hierarchy and weak/contradictory first-screen truth. Adopted foundation rejects generic cards, second shell, and decorative compensation. |
 
 Consensus count: **6/7 design dimensions align after evidence reconciliation; 1/7 voice disagreement** on whether product identity is already unmistakable. The disagreement is resolved structurally by requiring a visible KATANAview/environment identity while keeping all DataStatus text derived from one truth source.
 
@@ -1673,18 +1717,18 @@ Examined card/grid and navigation risks. Generic SaaS card mosaics, equal-weight
 
 Ten journey families now share one state model. Every feature binds the applicable cells; “not applicable” requires a reason.
 
-| Journey family | Loading/refresh | Empty | Error/denied | Success/result | Partial/stale/offline | Recovery |
-|---|---|---|---|---|---|---|
-| Workspace/navigation | restore with stable shell | no saved workspace | corrupt/unknown record warning | durable save/version | usable fallback workspace | quarantine/export/restore |
-| GO and linking | retain input/context | no match/ambiguous | parse/route failure | affected group/panels named | stale late result rejected | correct input/retry |
-| Chart/Security/research/screener | keep last valid content as Updating | no data/no matches/no saved research | provider/query/field error | exact result; save separately | weakest input; block dependent metrics | retry/change range/provider |
-| Portfolio/risk/PAPER intent | preserve draft and current evidence | no portfolio/scenario | invalid/stale/denied | `REJECTED`; nothing changed | missing inputs block consequence | refresh/review/resubmit |
-| F&O | preserve legs/expiry | no chain/contract | unit/model/provider failure | hypothetical analysis result | missing Greeks/legs explicit | change expiry/provider/input |
-| Backtest/model/stat/portfolio labs | run id/phase/progress/cancel | no runs/results | FAILED/INVALID/CANCELLED | immutable SUCCEEDED result | PARTIAL/OOS limitations | linked retry/resume |
-| News/sentiment/timeline/alerts | retain feed while Updating | no events/rules | method/delivery failure | TEST/TRIGGERED/DELIVERED distinct | stale/dedup/suppressed/partial | retry/pause/reconcile |
-| AI/MCP | visible queue/tool phase/cancel | no authorized context/result | timeout/429/tool/permission | analysis-not-fact; save separately | partial tools/sources/uncertainty | narrow/retry/provider fallback |
-| Plugins/ops/compliance/admin | explicit unavailable/loading | no history/not integrated | denied/failed/unknown | audited durable transition only | stale health/degraded dependencies | alternate diagnostics/rollback |
-| Auth/settings/provider degradation | preserve scoped draft/state | not configured | validation/secret/provider failure | named object/version saved | fallback/cache scope visible | test/retry/restore |
+| Journey family                     | Loading/refresh                     | Empty                                | Error/denied                       | Success/result                     | Partial/stale/offline                  | Recovery                       |
+| ---------------------------------- | ----------------------------------- | ------------------------------------ | ---------------------------------- | ---------------------------------- | -------------------------------------- | ------------------------------ |
+| Workspace/navigation               | restore with stable shell           | no saved workspace                   | corrupt/unknown record warning     | durable save/version               | usable fallback workspace              | quarantine/export/restore      |
+| GO and linking                     | retain input/context                | no match/ambiguous                   | parse/route failure                | affected group/panels named        | stale late result rejected             | correct input/retry            |
+| Chart/Security/research/screener   | keep last valid content as Updating | no data/no matches/no saved research | provider/query/field error         | exact result; save separately      | weakest input; block dependent metrics | retry/change range/provider    |
+| Portfolio/risk/PAPER intent        | preserve draft and current evidence | no portfolio/scenario                | invalid/stale/denied               | `REJECTED`; nothing changed        | missing inputs block consequence       | refresh/review/resubmit        |
+| F&O                                | preserve legs/expiry                | no chain/contract                    | unit/model/provider failure        | hypothetical analysis result       | missing Greeks/legs explicit           | change expiry/provider/input   |
+| Backtest/model/stat/portfolio labs | run id/phase/progress/cancel        | no runs/results                      | FAILED/INVALID/CANCELLED           | immutable SUCCEEDED result         | PARTIAL/OOS limitations                | linked retry/resume            |
+| News/sentiment/timeline/alerts     | retain feed while Updating          | no events/rules                      | method/delivery failure            | TEST/TRIGGERED/DELIVERED distinct  | stale/dedup/suppressed/partial         | retry/pause/reconcile          |
+| AI/MCP                             | visible queue/tool phase/cancel     | no authorized context/result         | timeout/429/tool/permission        | analysis-not-fact; save separately | partial tools/sources/uncertainty      | narrow/retry/provider fallback |
+| Plugins/ops/compliance/admin       | explicit unavailable/loading        | no history/not integrated            | denied/failed/unknown              | audited durable transition only    | stale health/degraded dependencies     | alternate diagnostics/rollback |
+| Auth/settings/provider degradation | preserve scoped draft/state         | not configured                       | validation/secret/provider failure | named object/version saved         | fallback/cache scope visible           | test/retry/restore             |
 
 State axes remain separate: freshness, completeness, task lifecycle, permission/safety, and capability availability can coexist. Success is reserved for requested durable transitions. This is strong planning coverage; it is not component conformance because all 27 governed checks remain missing.
 
@@ -1692,15 +1736,15 @@ State axes remain separate: freshness, completeness, task lifecycle, permission/
 
 The target emotional arc is **uncertainty → orientation → controlled exploration → justified confidence → durable recovery**, never excitement → trade execution.
 
-| Horizon/step | User does | Intended feeling | Design support |
-|---|---|---|---|
-| 5 seconds | Re-enters last usable Workspace | Oriented, not surprised | KATANAview/environment identity, context, true DataStatus, PAPER lock and active task visible before optional detail |
-| 30 seconds | Routes symbol/job and checks linked surfaces | In control | GO→A, local B/C/D, stable viewport/focus, one dominant task, subordinate evidence |
-| 5 minutes | Compares, filters, runs bounded analysis | Productive without losing trust | last-valid refresh, visible missing inputs, cancel, run id, compact provenance |
-| Decision point | Reviews result/intent | Cautiously confident | weakest-state disclosure, limitations/counterevidence, exact no-side-effect verdict |
-| Durable close | Saves artifact/workspace or records audited change | Work is reproducible, not “guaranteed correct” | object/version/destination receipt, immutable lineage, separate explicit save |
-| Failure/re-entry | Provider/job/save/restart fails | Recoverable, not reset | smallest-scope failure, inputs preserved, real retry/rollback, return to failed step |
-| 5 years | Reopens evidence across migrations | Trust in continuity | versioned artifacts, migration warning, source/code/model/run lineage |
+| Horizon/step     | User does                                          | Intended feeling                               | Design support                                                                                                       |
+| ---------------- | -------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 5 seconds        | Re-enters last usable Workspace                    | Oriented, not surprised                        | KATANAview/environment identity, context, true DataStatus, PAPER lock and active task visible before optional detail |
+| 30 seconds       | Routes symbol/job and checks linked surfaces       | In control                                     | GO→A, local B/C/D, stable viewport/focus, one dominant task, subordinate evidence                                    |
+| 5 minutes        | Compares, filters, runs bounded analysis           | Productive without losing trust                | last-valid refresh, visible missing inputs, cancel, run id, compact provenance                                       |
+| Decision point   | Reviews result/intent                              | Cautiously confident                           | weakest-state disclosure, limitations/counterevidence, exact no-side-effect verdict                                  |
+| Durable close    | Saves artifact/workspace or records audited change | Work is reproducible, not “guaranteed correct” | object/version/destination receipt, immutable lineage, separate explicit save                                        |
+| Failure/re-entry | Provider/job/save/restart fails                    | Recoverable, not reset                         | smallest-scope failure, inputs preserved, real retry/rollback, return to failed step                                 |
+| 5 years          | Reopens evidence across migrations                 | Trust in continuity                            | versioned artifacts, migration warning, source/code/model/run lineage                                                |
 
 Every UJ must bind entry failure, dependency failure, and save/commit failure with preserved context and resume point. Remaining gap is validation with actual users and native interaction evidence, not missing planning language.
 
@@ -1730,33 +1774,33 @@ No measured minimum window, panel minimum matrix, actual UIA role/name/state map
 
 ## Pass 7 — Unresolved Design Decisions: 7.6/10
 
-| Decision/evidence needed | Current disposition | If deferred |
-|---|---|---|
-| Approve adaptive primary target | **BLOCKED: approval pending** | Reference route cannot become ready. |
-| Produce layout-only graybox and structural comparison | **BLOCKED: missing** | Composition/reconciliation cannot be tested. |
-| Write change-level `design.md` with Spec Reconciliation | **BLOCKED: missing** | Ready project foundation cannot specialize this change. |
-| Bind all retained capabilities to primary surface/state/evidence IDs | **Required design task** | Full breadth becomes inconsistent page/panel implementations. |
-| Close 27 governed component checks | **Evidence-blocked** | Ownership can be mistaken for conformance. |
-| Admit or map 27 extension capabilities into governed verification | **Evidence-blocked** | Native-specific behaviors lack equivalent pure gates. |
-| Freeze measured Windows minimum/panel sizes/scaling matrix | **Evidence-blocked** | Narrow-window promises remain aspirational. |
-| Capture UIA/Narrator/focus/contrast/reduced-motion evidence | **Evidence-blocked** | Accessibility remains a plan claim. |
-| Replace contradictory first-screen `Live Market`/`PAPER ARMED` source behavior | **Future implementation task** | Violates truthful status and reject-only design. |
-| Create canonical native dark/light/TV and interaction/state evidence | **Evidence-blocked** | No visual or theme verification claim is supportable. |
+| Decision/evidence needed                                                       | Current disposition            | If deferred                                                   |
+| ------------------------------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------- |
+| Approve adaptive primary target                                                | **BLOCKED: approval pending**  | Reference route cannot become ready.                          |
+| Produce layout-only graybox and structural comparison                          | **BLOCKED: missing**           | Composition/reconciliation cannot be tested.                  |
+| Write change-level `design.md` with Spec Reconciliation                        | **BLOCKED: missing**           | Ready project foundation cannot specialize this change.       |
+| Bind all retained capabilities to primary surface/state/evidence IDs           | **Required design task**       | Full breadth becomes inconsistent page/panel implementations. |
+| Close 27 governed component checks                                             | **Evidence-blocked**           | Ownership can be mistaken for conformance.                    |
+| Admit or map 27 extension capabilities into governed verification              | **Evidence-blocked**           | Native-specific behaviors lack equivalent pure gates.         |
+| Freeze measured Windows minimum/panel sizes/scaling matrix                     | **Evidence-blocked**           | Narrow-window promises remain aspirational.                   |
+| Capture UIA/Narrator/focus/contrast/reduced-motion evidence                    | **Evidence-blocked**           | Accessibility remains a plan claim.                           |
+| Replace contradictory first-screen `Live Market`/`PAPER ARMED` source behavior | **Future implementation task** | Violates truthful status and reject-only design.              |
+| Create canonical native dark/light/TV and interaction/state evidence           | **Evidence-blocked**           | No visual or theme verification claim is supportable.         |
 
 Structural choices are resolved by the foundations and audit log. The remaining items require artifacts, implementation, measurement, or explicit reference approval. No new User Challenge exists; none changes D1=A or product breadth.
 
 ## Design Review Scorecard
 
-| Dimension | Score | What makes it a 10 |
-|---|---:|---|
-| Information architecture | 9.2 | Every capability has a primary surface/form binding and verified focus/back behavior. |
-| Interaction states | 9.0 | All state bindings pass the 27 governed checks plus native extensions. |
-| Journey/emotional arc | 8.4 | Actual users and native recovery traces validate the intended arc. |
-| Product specificity / anti-slop | 9.5 | Approved graybox and native captures prove the contract. |
-| Design system alignment | 9.3 | Change design/reconciliation and component evidence are ready. |
-| Responsive/accessibility | 7.8 | Measured minimum/scaling/UIA/Narrator/contrast/motion evidence passes. |
-| Unresolved decisions | 7.6 | Reference approval, graybox, evidence bindings, and native receipts close. |
-| **Overall planning score** | **8.7/10** | Complete change-level binding and evidence, without inventing a pass. |
+| Dimension                       |      Score | What makes it a 10                                                                    |
+| ------------------------------- | ---------: | ------------------------------------------------------------------------------------- |
+| Information architecture        |        9.2 | Every capability has a primary surface/form binding and verified focus/back behavior. |
+| Interaction states              |        9.0 | All state bindings pass the 27 governed checks plus native extensions.                |
+| Journey/emotional arc           |        8.4 | Actual users and native recovery traces validate the intended arc.                    |
+| Product specificity / anti-slop |        9.5 | Approved graybox and native captures prove the contract.                              |
+| Design system alignment         |        9.3 | Change design/reconciliation and component evidence are ready.                        |
+| Responsive/accessibility        |        7.8 | Measured minimum/scaling/UIA/Narrator/contrast/motion evidence passes.                |
+| Unresolved decisions            |        7.6 | Reference approval, graybox, evidence bindings, and native receipts close.            |
+| **Overall planning score**      | **8.7/10** | Complete change-level binding and evidence, without inventing a pass.                 |
 
 ## Design Decisions Considered but NOT in Scope
 
@@ -1835,23 +1879,23 @@ Machine-readable tasks: `C:/Users/Administrator/.gstack/projects/claudeQWQ-KATAN
 
 ### What Already Exists — Actual Code Leverage
 
-| Sub-problem | Actual code/artifact | Existing proof | Required extension |
-|---|---|---|---|
-| Cargo architecture | Root `Cargo.toml`; six crate manifests | Pinned GPUI/gpui-component; domain has no UI deps; data independent of panels | Keep graph; add external service/process and release ownership explicitly |
-| Panel contracts | `katana-domain::{PanelSpec,PanelInstance,Workspace,LinkGroup}` | 42 specs, 59 aliases; singleton/multi-instance and GO→A unit tests | Namespaced capability/surface/evidence bindings; exhaustive registry contract |
-| Panel dispatch | `katana-panels::dispatch_panel` | One registry; known types map to Table/Market/Orderflow/Quant/Pending | Known unimplemented types must be `UNAVAILABLE/BLOCKED`, not empty success |
-| Workspace transitions | Domain add/tab/close/move/split/config/group functions | Selected transition tests | Runtime reconciler to Dock/subscriptions/focus; complete property matrix |
-| Persistence/migration | `migrate_persisted_workspaces`; `WorkspaceStore` | v0/v1/v2/invalid artifacts exist; 3 narrow Rust tests | Opaque future records, transactional save, warning/quarantine, full corpus |
-| GO/replay/hotkeys | Domain parsers and state machines | Selected parser/routing/replay/hotkey tests | Typed command executor, mounted-view updates, lifecycle/fault integration |
-| PAPER/RiskGate | Pure intent/verdict functions; panels emit intents | Returned rejection and empty `side_effects` tests | Bound envelope, sealed effect port, audit/fault/zero-call evidence |
-| Data truth | `DataStatus`, provenance, parser/client/fallback seams | 3 data tests; fixture/replay non-LIVE checks | Full state algebra, source trust, freshness, fallback and transport tests |
-| Hot data | `DataFeed`, market clients, render/panel update paths | Deterministic fixture/replay; bounded selected buffers | Async bounded channels, coalescing/backpressure, disposal and overload status |
-| VBT | Rust client + external FastAPI/vectorbtpro service | Typed records; request timeouts; health cache; fixture file | Request-scoped provenance, no synthetic LIVE, bounds/jobs/cancel/auth/package/tests |
-| Native rendering | `katana-render` chart/orderflow/heatmap; `katana-theme` | Viewport retention, heatmap cap, primitive/state tests; three token themes | Allocation/frame benchmarks, bounded candles, native pixels/UIA/scale evidence |
-| Native Shell | `katana-app::Shell` and GPUI DockArea | Five fixture-mounted views; startup/store/fixture tests | Registry-driven 14+ composition, real subscriptions, truthful identity/status |
-| Authority | panel/behavior/visual matrices and validator | 42/18 row cardinality; dark reference/threshold contract | Source ledger, qualified namespaces, evidence hashes/comparison/revocation |
-| Design pipeline | Ready DESIGN/MOTION; component/reference/state evidence | Planning foundations ready | Close design/reference/component/accessibility blockers; no false readiness |
-| Legacy oracle | 36 frontend test files, 141 groups, 508 cases | Broad TS behavior coverage and Node data soaks | Translate observable contracts to Rust/native evidence; never count as native pass |
+| Sub-problem           | Actual code/artifact                                           | Existing proof                                                                | Required extension                                                                  |
+| --------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Cargo architecture    | Root `Cargo.toml`; six crate manifests                         | Pinned GPUI/gpui-component; domain has no UI deps; data independent of panels | Keep graph; add external service/process and release ownership explicitly           |
+| Panel contracts       | `katana-domain::{PanelSpec,PanelInstance,Workspace,LinkGroup}` | 42 specs, 59 aliases; singleton/multi-instance and GO→A unit tests            | Namespaced capability/surface/evidence bindings; exhaustive registry contract       |
+| Panel dispatch        | `katana-panels::dispatch_panel`                                | One registry; known types map to Table/Market/Orderflow/Quant/Pending         | Known unimplemented types must be `UNAVAILABLE/BLOCKED`, not empty success          |
+| Workspace transitions | Domain add/tab/close/move/split/config/group functions         | Selected transition tests                                                     | Runtime reconciler to Dock/subscriptions/focus; complete property matrix            |
+| Persistence/migration | `migrate_persisted_workspaces`; `WorkspaceStore`               | v0/v1/v2/invalid artifacts exist; 3 narrow Rust tests                         | Opaque future records, transactional save, warning/quarantine, full corpus          |
+| GO/replay/hotkeys     | Domain parsers and state machines                              | Selected parser/routing/replay/hotkey tests                                   | Typed command executor, mounted-view updates, lifecycle/fault integration           |
+| PAPER/RiskGate        | Pure intent/verdict functions; panels emit intents             | Returned rejection and empty `side_effects` tests                             | Bound envelope, sealed effect port, audit/fault/zero-call evidence                  |
+| Data truth            | `DataStatus`, provenance, parser/client/fallback seams         | 3 data tests; fixture/replay non-LIVE checks                                  | Full state algebra, source trust, freshness, fallback and transport tests           |
+| Hot data              | `DataFeed`, market clients, render/panel update paths          | Deterministic fixture/replay; bounded selected buffers                        | Async bounded channels, coalescing/backpressure, disposal and overload status       |
+| VBT                   | Rust client + external FastAPI/vectorbtpro service             | Typed records; request timeouts; health cache; fixture file                   | Request-scoped provenance, no synthetic LIVE, bounds/jobs/cancel/auth/package/tests |
+| Native rendering      | `katana-render` chart/orderflow/heatmap; `katana-theme`        | Viewport retention, heatmap cap, primitive/state tests; three token themes    | Allocation/frame benchmarks, bounded candles, native pixels/UIA/scale evidence      |
+| Native Shell          | `katana-app::Shell` and GPUI DockArea                          | Five fixture-mounted views; startup/store/fixture tests                       | Registry-driven 14+ composition, real subscriptions, truthful identity/status       |
+| Authority             | panel/behavior/visual matrices and validator                   | 42/18 row cardinality; dark reference/threshold contract                      | Source ledger, qualified namespaces, evidence hashes/comparison/revocation          |
+| Design pipeline       | Ready DESIGN/MOTION; component/reference/state evidence        | Planning foundations ready                                                    | Close design/reference/component/accessibility blockers; no false readiness         |
+| Legacy oracle         | 36 frontend test files, 141 groups, 508 cases                  | Broad TS behavior coverage and Node data soaks                                | Translate observable contracts to Rust/native evidence; never count as native pass  |
 
 ### Proposed Architecture and Dependency Graph
 
@@ -1912,49 +1956,49 @@ Security boundary: only typed local/runtime ports may mutate durable state; Risk
 
 The independent senior engineer read the PRD and actual source with no CEO/Design/evidence context. **12 findings: 2 critical, 6 high, 4 medium.**
 
-| # | Severity / confidence | Finding | Required correction |
-|---|---|---|---|
-| C1 | Critical 10/10 | Rust VBT client marks synthetic backtest/sweep results `DataMode::Live`. | Trust-map source/freshness; synthetic explicit non-LIVE; contract tests. |
-| C2 | Critical 10/10 | RiskGate verdict is not bound to intent/account/env/nonce/expiry/hash and accepts prefix confirmation. | Sealed immutable envelope + sole effect port + atomic audit/rejection. |
-| C3 | High 10/10 | WorkspaceStore silently defaults on corruption and directly overwrites at Drop. | Transactional store, backup/checksum/quarantine/warnings/save checkpoints. |
-| C4 | High 9/10 | Migration reports then drops unknown future panel payload/layout. | Opaque round-trip blocked entries; no destructive downlevel save. |
-| C5 | High 9/10 | VBT `_last_data_source` is shared mutable request metadata; cache unbounded. | Return request-scoped provenance; bounded concurrency-safe cache/single-flight. |
-| C6 | High 10/10 | VBT inputs/compute have no bars/memory/CPU/job cancellation bounds. | Strict schemas, finite validation, queued jobs, deadlines, quotas, 429. |
-| C7 | High 9/10 | Provider failure silently becomes successful synthetic quantitative output. | Explicit fixture mode; provider-backed endpoint fails/partials honestly. |
-| C8 | High 8/10 | Local VBT HTTP boundary lacks auth/quota/audit. | Private supervised transport or launch credential; body/rate/concurrency limits. |
-| C9 | Medium 9/10 | Fallback freshness is applied inconsistently and loses actual age. | Validate freshness for every candidate and expose selected source/actual age. |
-| C10 | Medium 9/10 | Shell hard-codes five panels and ignores persisted multi-instance composition. | Registry-driven Workspace→Dock reconciliation. |
-| C11 | Medium 8/10 | Full-frame render primitives have no demonstrated 10x allocation/frame bounds. | Coalescing, dirty work, reusable buffers and native benchmark evidence. |
-| C12 | Medium 10/10 | Native tests are far below breadth/fault contracts. | Authority-aligned property/fault/integration/security/perf/E2E suites. |
+| #   | Severity / confidence | Finding                                                                                                | Required correction                                                              |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| C1  | Critical 10/10        | Rust VBT client marks synthetic backtest/sweep results `DataMode::Live`.                               | Trust-map source/freshness; synthetic explicit non-LIVE; contract tests.         |
+| C2  | Critical 10/10        | RiskGate verdict is not bound to intent/account/env/nonce/expiry/hash and accepts prefix confirmation. | Sealed immutable envelope + sole effect port + atomic audit/rejection.           |
+| C3  | High 10/10            | WorkspaceStore silently defaults on corruption and directly overwrites at Drop.                        | Transactional store, backup/checksum/quarantine/warnings/save checkpoints.       |
+| C4  | High 9/10             | Migration reports then drops unknown future panel payload/layout.                                      | Opaque round-trip blocked entries; no destructive downlevel save.                |
+| C5  | High 9/10             | VBT `_last_data_source` is shared mutable request metadata; cache unbounded.                           | Return request-scoped provenance; bounded concurrency-safe cache/single-flight.  |
+| C6  | High 10/10            | VBT inputs/compute have no bars/memory/CPU/job cancellation bounds.                                    | Strict schemas, finite validation, queued jobs, deadlines, quotas, 429.          |
+| C7  | High 9/10             | Provider failure silently becomes successful synthetic quantitative output.                            | Explicit fixture mode; provider-backed endpoint fails/partials honestly.         |
+| C8  | High 8/10             | Local VBT HTTP boundary lacks auth/quota/audit.                                                        | Private supervised transport or launch credential; body/rate/concurrency limits. |
+| C9  | Medium 9/10           | Fallback freshness is applied inconsistently and loses actual age.                                     | Validate freshness for every candidate and expose selected source/actual age.    |
+| C10 | Medium 9/10           | Shell hard-codes five panels and ignores persisted multi-instance composition.                         | Registry-driven Workspace→Dock reconciliation.                                   |
+| C11 | Medium 8/10           | Full-frame render primitives have no demonstrated 10x allocation/frame bounds.                         | Coalescing, dirty work, reusable buffers and native benchmark evidence.          |
+| C12 | Medium 10/10          | Native tests are far below breadth/fault contracts.                                                    | Authority-aligned property/fault/integration/security/perf/E2E suites.           |
 
 ## CODEX SAYS (eng — architecture challenge)
 
 Codex ran after Claude with the exact filesystem-boundary prefix and only CEO+Design consensus as prior context. **11 findings: 2 blockers, 6 critical, 3 high.**
 
-| # | Severity / confidence | Finding | Required correction |
-|---|---|---|---|
-| X1 | Blocker 10/10 | Logical capability rows and directory refs cannot prove every source record mapped. | Immutable non-gating source ledger with zero unmapped/multiply-owned paths. |
-| X2 | Blocker 10/10 | Behavior matrix uses unqualified `FR-1..18` despite two namespaces. | Version schema; require `prd_namespace`, canonical `fr_ref`, probe/authority versions. |
-| X3 | Critical 10/10 | Domain Workspace changes do not reconcile mounted Dock views/subscriptions. | Single WorkspaceRuntime/Reconciler with atomic switch and late-frame rejection. |
-| X4 | Critical 10/10 | Persistence makes torn/corrupt data look like default success. | Transactional storage and visible recovery/quarantine. |
-| X5 | High 10/10 | DataMode, RenderStatusKind and other axes are incompatible/lossy. | Orthogonal typed state machines and total tested projections. |
-| X6 | Critical 10/10 | Legacy generic Web panel accepts arbitrary URLs with script/same-origin/popups. | No generic first-release loader; signed exact-origin isolated exceptions only. |
-| X7 | Critical 10/10 | PAPER exposes unlock/ARMED/Allowed/prefix-token semantics. | Reject-only compiled namespace; remove ordinary transition/allow affordances. |
-| X8 | High 9/10 | Hot DataFeed/transport is synchronous with no backpressure/lifecycle contract. | Bounded async channels, coalescing, priorities, disposal and overload states. |
-| X9 | High 9/10 | Fixed web pixel thresholds conflate canonical structure with Native reflow/accessibility. | Keep one authority; split structural/native-state/scale-accessibility evidence modes. |
-| X10 | Critical 10/10 | No executable Windows packaging/signing/rollback; VBT dependency is external editable path. | Self-contained reproducible signed release architecture and drills. |
-| X11 | Critical 10/10 | Safety tests assert a manufactured empty field, not observed zero external effects. | Effect spies/process deny tests across network/files/audit/IPC/providers. |
+| #   | Severity / confidence | Finding                                                                                     | Required correction                                                                    |
+| --- | --------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| X1  | Blocker 10/10         | Logical capability rows and directory refs cannot prove every source record mapped.         | Immutable non-gating source ledger with zero unmapped/multiply-owned paths.            |
+| X2  | Blocker 10/10         | Behavior matrix uses unqualified `FR-1..18` despite two namespaces.                         | Version schema; require `prd_namespace`, canonical `fr_ref`, probe/authority versions. |
+| X3  | Critical 10/10        | Domain Workspace changes do not reconcile mounted Dock views/subscriptions.                 | Single WorkspaceRuntime/Reconciler with atomic switch and late-frame rejection.        |
+| X4  | Critical 10/10        | Persistence makes torn/corrupt data look like default success.                              | Transactional storage and visible recovery/quarantine.                                 |
+| X5  | High 10/10            | DataMode, RenderStatusKind and other axes are incompatible/lossy.                           | Orthogonal typed state machines and total tested projections.                          |
+| X6  | Critical 10/10        | Legacy generic Web panel accepts arbitrary URLs with script/same-origin/popups.             | No generic first-release loader; signed exact-origin isolated exceptions only.         |
+| X7  | Critical 10/10        | PAPER exposes unlock/ARMED/Allowed/prefix-token semantics.                                  | Reject-only compiled namespace; remove ordinary transition/allow affordances.          |
+| X8  | High 9/10             | Hot DataFeed/transport is synchronous with no backpressure/lifecycle contract.              | Bounded async channels, coalescing, priorities, disposal and overload states.          |
+| X9  | High 9/10             | Fixed web pixel thresholds conflate canonical structure with Native reflow/accessibility.   | Keep one authority; split structural/native-state/scale-accessibility evidence modes.  |
+| X10 | Critical 10/10        | No executable Windows packaging/signing/rollback; VBT dependency is external editable path. | Self-contained reproducible signed release architecture and drills.                    |
+| X11 | Critical 10/10        | Safety tests assert a manufactured empty field, not observed zero external effects.         | Effect spies/process deny tests across network/files/audit/IPC/providers.              |
 
 ## ENG DUAL VOICES — CONSENSUS TABLE
 
-| Dimension | Claude | Codex | Consensus |
-|---|---|---|---|
-| 1. Architecture sound? | RED | BLOCKED | **CONFIRMED:** crate direction is good; runtime/authority/persistence/process contracts are incomplete. |
-| 2. Test coverage sufficient? | RED | BLOCKED | **CONFIRMED:** 36 Rust tests and legacy oracles cannot close full-breadth/fault evidence. |
-| 3. Performance risks addressed? | RED | BLOCKED | **CONFIRMED:** unbounded cold work and unproven synchronous hot fan-out violate 10x budgets. |
-| 4. Security threats covered? | RED | BLOCKED | **CONFIRMED:** reject-only core helps, but Web/service/effect/auth boundaries lack proof. |
-| 5. Error paths handled? | RED | BLOCKED | **CONFIRMED:** synthetic success, provenance races and silent persistence fallback fail honesty. |
-| 6. Deployment risk manageable? | RED / gate pending | BLOCKED | **CONFIRMED:** no reproducible signed package/update/rollback boundary exists. |
+| Dimension                       | Claude             | Codex   | Consensus                                                                                               |
+| ------------------------------- | ------------------ | ------- | ------------------------------------------------------------------------------------------------------- |
+| 1. Architecture sound?          | RED                | BLOCKED | **CONFIRMED:** crate direction is good; runtime/authority/persistence/process contracts are incomplete. |
+| 2. Test coverage sufficient?    | RED                | BLOCKED | **CONFIRMED:** 36 Rust tests and legacy oracles cannot close full-breadth/fault evidence.               |
+| 3. Performance risks addressed? | RED                | BLOCKED | **CONFIRMED:** unbounded cold work and unproven synchronous hot fan-out violate 10x budgets.            |
+| 4. Security threats covered?    | RED                | BLOCKED | **CONFIRMED:** reject-only core helps, but Web/service/effect/auth boundaries lack proof.               |
+| 5. Error paths handled?         | RED                | BLOCKED | **CONFIRMED:** synthetic success, provenance races and silent persistence fallback fail honesty.        |
+| 6. Deployment risk manageable?  | RED / gate pending | BLOCKED | **CONFIRMED:** no reproducible signed package/update/rollback boundary exists.                          |
 
 Consensus: **6/6 confirmed, 0 disagreements.** Both voices preserve D1=A and identify **0 new User Challenges**. Their recommendations change mechanisms, contracts and evidence, not scope.
 
@@ -1999,75 +2043,75 @@ No DRY issue was found in the crate dependency direction: domain/data/render/the
 
 ### Every New UX Flow
 
-| UX flow | Existing Native coverage | Missing coverage | Auto-decision |
-|---|---|---|---|
-| Startup, recover, switch and save Workspace | basic invalid/default + round-trip | warning/quarantine, all versions, Dock restore, save faults, restart/rollback | Add property/fault/integration/E2E |
-| GO/Watchlist→A; local B/C/D/Independent | one domain routing test | mounted-view update, rapid changes, late frames, focus/viewport | Add unit matrix + reconciler E2E |
-| Panel add/remove/move/split/tab/multi-instance | selected domain transitions | all container/layout/focus/subscription branches | Add property + Dock integration |
-| Chart/Security/research/screener→Research Artifact | chart incremental test; no full flow | provider/state/why-ranked/save failure/recovery | Add component + cross-service E2E |
-| Portfolio/risk/PAPER intent | pure rejected verdict tests | bound intent, audit failure, duplicate/expired, observed zero effects | Add critical effect-spy/process tests |
-| F&O hypothetical multi-leg analysis | none Native | unit/currency/missing legs/numerical oracle/state/recovery | Add contract/property/E2E |
-| Backtest/model/stat/portfolio labs | 3 quant smoke tests | VBT service/client, jobs, source, oracle, cancel/retry/restart/save | Add critical contract/integration/E2E |
-| News/sentiment/timeline/alerts | none Native | method/source, dedup, TEST→delivery, reconnect and audit | Add contract/integration/E2E |
-| AI research/debate/Strategy Lab | none | per-call auth, injection, tool faults, citations, uncertainty, explicit save | Add security tests + eval + E2E |
-| Plugin unavailable/future lifecycle | design contract | no-load first release; later signature/sandbox/quarantine/revoke | Add default-deny + lifecycle security |
-| Ops/compliance/admin | none | unknown/stale health, kill/retry, audit/rollback, dashboard failure | Add integration/E2E |
-| Local auth/settings/provider degradation | local store only | local/team split, secret handling, precedence, provider fallback | Add boundary/security/E2E |
-| Reference/accessibility/responsive | planning artifacts only | graybox/native captures/UIA/Narrator/scale/DPI/reduced motion | Add native evidence suites |
-| Install/update/rollback | none | signed clean install, package health, state upgrade/downgrade | Add release E2E |
+| UX flow                                            | Existing Native coverage             | Missing coverage                                                              | Auto-decision                         |
+| -------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------- |
+| Startup, recover, switch and save Workspace        | basic invalid/default + round-trip   | warning/quarantine, all versions, Dock restore, save faults, restart/rollback | Add property/fault/integration/E2E    |
+| GO/Watchlist→A; local B/C/D/Independent            | one domain routing test              | mounted-view update, rapid changes, late frames, focus/viewport               | Add unit matrix + reconciler E2E      |
+| Panel add/remove/move/split/tab/multi-instance     | selected domain transitions          | all container/layout/focus/subscription branches                              | Add property + Dock integration       |
+| Chart/Security/research/screener→Research Artifact | chart incremental test; no full flow | provider/state/why-ranked/save failure/recovery                               | Add component + cross-service E2E     |
+| Portfolio/risk/PAPER intent                        | pure rejected verdict tests          | bound intent, audit failure, duplicate/expired, observed zero effects         | Add critical effect-spy/process tests |
+| F&O hypothetical multi-leg analysis                | none Native                          | unit/currency/missing legs/numerical oracle/state/recovery                    | Add contract/property/E2E             |
+| Backtest/model/stat/portfolio labs                 | 3 quant smoke tests                  | VBT service/client, jobs, source, oracle, cancel/retry/restart/save           | Add critical contract/integration/E2E |
+| News/sentiment/timeline/alerts                     | none Native                          | method/source, dedup, TEST→delivery, reconnect and audit                      | Add contract/integration/E2E          |
+| AI research/debate/Strategy Lab                    | none                                 | per-call auth, injection, tool faults, citations, uncertainty, explicit save  | Add security tests + eval + E2E       |
+| Plugin unavailable/future lifecycle                | design contract                      | no-load first release; later signature/sandbox/quarantine/revoke              | Add default-deny + lifecycle security |
+| Ops/compliance/admin                               | none                                 | unknown/stale health, kill/retry, audit/rollback, dashboard failure           | Add integration/E2E                   |
+| Local auth/settings/provider degradation           | local store only                     | local/team split, secret handling, precedence, provider fallback              | Add boundary/security/E2E             |
+| Reference/accessibility/responsive                 | planning artifacts only              | graybox/native captures/UIA/Narrator/scale/DPI/reduced motion                 | Add native evidence suites            |
+| Install/update/rollback                            | none                                 | signed clean install, package health, state upgrade/downgrade                 | Add release E2E                       |
 
 ### Every New Data Flow
 
-| Data flow | Branches that must execute | Existing test | Gap decision |
-|---|---|---|---|
-| Provider→transport→parser→DataStatus | 2xx/non-2xx, timeout, network, invalid JSON, empty, malformed, stale, future, out-of-order | 3 selected data tests | Add complete contract/property/fault suite |
-| Primary→backup→previous→empty | healthy/expired each source, actual age, both fail | none | Add timestamp/source matrix |
-| Fixture/replay→subscribers | play/pause/step, slow consumer, dispose, burst, reconnect | one replay unit | Add bounded-channel integration/perf |
-| VBT provider/cache/synthetic→service→Rust | yahoo/binance/synthetic/unknown, cache hit/miss, concurrent request, timeout | none | Add service/client concurrency and trust suite |
-| Workspace bytes→migration→Dock→save | v0/v1/v2/future/corrupt, duplicate, active mismatch, torn write | 3 narrow tests | Add golden/property/filesystem fault/E2E |
-| PanelInstance/group/config→subscriptions | create/update/remove/switch/late frame | none | Add reconciler state-machine suite |
-| Run→queue→compute→artifact | validate/quota/queue/cancel/crash/retry/immutable lineage | none | Add job integration/recovery/perf |
-| AI context→tool→result→explicit save | authorized/denied/injection/partial/provider/save | none | Add security+eval+attribution E2E |
-| Alert rule→trigger→dedup→delivery→audit | test/trigger/partial/fail/suppress/reconnect | none Native | Add contract/integration/E2E |
-| Evidence bundle→authority graph→verdict | namespace, missing/dangling/stale/revoked/hash conflict | shallow validator | Add schema/property/release integration |
+| Data flow                                 | Branches that must execute                                                                 | Existing test         | Gap decision                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------- |
+| Provider→transport→parser→DataStatus      | 2xx/non-2xx, timeout, network, invalid JSON, empty, malformed, stale, future, out-of-order | 3 selected data tests | Add complete contract/property/fault suite     |
+| Primary→backup→previous→empty             | healthy/expired each source, actual age, both fail                                         | none                  | Add timestamp/source matrix                    |
+| Fixture/replay→subscribers                | play/pause/step, slow consumer, dispose, burst, reconnect                                  | one replay unit       | Add bounded-channel integration/perf           |
+| VBT provider/cache/synthetic→service→Rust | yahoo/binance/synthetic/unknown, cache hit/miss, concurrent request, timeout               | none                  | Add service/client concurrency and trust suite |
+| Workspace bytes→migration→Dock→save       | v0/v1/v2/future/corrupt, duplicate, active mismatch, torn write                            | 3 narrow tests        | Add golden/property/filesystem fault/E2E       |
+| PanelInstance/group/config→subscriptions  | create/update/remove/switch/late frame                                                     | none                  | Add reconciler state-machine suite             |
+| Run→queue→compute→artifact                | validate/quota/queue/cancel/crash/retry/immutable lineage                                  | none                  | Add job integration/recovery/perf              |
+| AI context→tool→result→explicit save      | authorized/denied/injection/partial/provider/save                                          | none                  | Add security+eval+attribution E2E              |
+| Alert rule→trigger→dedup→delivery→audit   | test/trigger/partial/fail/suppress/reconnect                                               | none Native           | Add contract/integration/E2E                   |
+| Evidence bundle→authority graph→verdict   | namespace, missing/dangling/stale/revoked/hash conflict                                    | shallow validator     | Add schema/property/release integration        |
 
 ### Every New or Changed Codepath
 
-| Codepath | Existing coverage | Missing branches and required test |
-|---|---|---|
-| Source ledger/capability graph | none | zero/multiple mapping, dirty overlay, duplicate IDs/hashes, owner/exit, namespace |
-| Panel registry/dispatch | cardinality + selected kinds | all 42 fields/settings/aliases/forms, known blocked, unknown future |
-| WorkspaceRuntime/Reconciler | absent | initial/diff/tab/switch/group/dispose/late frame/focus/viewport |
-| GO parser + executor | parser behaviors; app bare symbol only | every intent outcome, unavailable, cancel, stale context, error ownership |
-| Migration | one malformed unknown case | every fixture, arbitrary ordering, duplicates, opaque unknown, round-trip/downgrade |
-| WorkspaceStore | invalid/default + basic round-trip | missing/corrupt distinction, lock, temp/flush/replace, disk-full, backup, crash |
-| Status algebra/projection | selected fixture/live/replay labels | empty/disconnected/unavailable, mixed axes, synthetic, reconnect, total mapping |
-| Fallback/SnapshotGate | none | primary/backup/previous/empty, expired backup, actual age, duplicate/future |
-| Market transport/client | parser indirect | HTTP/network/timeout/cancel, malformed/partial/empty, bounds |
-| VBT Rust/service | none | defaults, health, source trust, concurrency, limits, cache, cancel, NaN/Inf, oracle |
-| RiskGate/effect boundary | pure rejection | envelope binding, nonce/expiry/actor/env/hash, fault, audit, zero port calls |
-| TablePanelViewModel | none | filter/sort/select/focus/virtualization/config/0/1/5000/allocation |
-| OrderBook rows | one full fixture | short/empty/invalid book without invented prices |
-| Chart/orderflow/heatmap render | 5 render + panel tests | candle bound, burst, allocation/frame, all states, nine charts, resize/DPI |
-| Visual validator | no validator test | native bytes/dims/hash/report/threshold/masks/theme/fixture/staleness |
-| Windows package/update/rollback | none | clean/offline install, signing, services/resources, upgrade/downgrade/recovery |
+| Codepath                        | Existing coverage                      | Missing branches and required test                                                  |
+| ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------- |
+| Source ledger/capability graph  | none                                   | zero/multiple mapping, dirty overlay, duplicate IDs/hashes, owner/exit, namespace   |
+| Panel registry/dispatch         | cardinality + selected kinds           | all 42 fields/settings/aliases/forms, known blocked, unknown future                 |
+| WorkspaceRuntime/Reconciler     | absent                                 | initial/diff/tab/switch/group/dispose/late frame/focus/viewport                     |
+| GO parser + executor            | parser behaviors; app bare symbol only | every intent outcome, unavailable, cancel, stale context, error ownership           |
+| Migration                       | one malformed unknown case             | every fixture, arbitrary ordering, duplicates, opaque unknown, round-trip/downgrade |
+| WorkspaceStore                  | invalid/default + basic round-trip     | missing/corrupt distinction, lock, temp/flush/replace, disk-full, backup, crash     |
+| Status algebra/projection       | selected fixture/live/replay labels    | empty/disconnected/unavailable, mixed axes, synthetic, reconnect, total mapping     |
+| Fallback/SnapshotGate           | none                                   | primary/backup/previous/empty, expired backup, actual age, duplicate/future         |
+| Market transport/client         | parser indirect                        | HTTP/network/timeout/cancel, malformed/partial/empty, bounds                        |
+| VBT Rust/service                | none                                   | defaults, health, source trust, concurrency, limits, cache, cancel, NaN/Inf, oracle |
+| RiskGate/effect boundary        | pure rejection                         | envelope binding, nonce/expiry/actor/env/hash, fault, audit, zero port calls        |
+| TablePanelViewModel             | none                                   | filter/sort/select/focus/virtualization/config/0/1/5000/allocation                  |
+| OrderBook rows                  | one full fixture                       | short/empty/invalid book without invented prices                                    |
+| Chart/orderflow/heatmap render  | 5 render + panel tests                 | candle bound, burst, allocation/frame, all states, nine charts, resize/DPI          |
+| Visual validator                | no validator test                      | native bytes/dims/hash/report/threshold/masks/theme/fixture/staleness               |
+| Windows package/update/rollback | none                                   | clean/offline install, signing, services/resources, upgrade/downgrade/recovery      |
 
 ### Branch Families
 
-| Branch family | Required cases | Coverage decision |
-|---|---|---|
-| Data truth | LIVE/STALE/REPLAY/FIXTURE/PARTIAL/EMPTY/ERROR/DISCONNECTED/UNAVAILABLE + mixed axes | Exhaustive table/property tests |
-| Capability disposition | Adopt/Adapt/Replace/Reject/Internal/Deprecated/Blocked | Authority schema tests |
-| Panel availability | implemented/known-blocked/unknown/future/disabled/revoked | Registry + UI contract tests |
-| Link routing | A/B/C/D/Independent, bare GO, panel local, missing group, rapid change | Domain + integration |
-| Task lifecycle | queued/running/succeeded/partial/failed/cancelled/invalid/retry/resume/crash | Job integration |
-| Risk/authorization | locked/replay/duplicate/expired/malformed/cross-env/audit fail/gate crash | Critical security/fault |
-| Persistence | missing/valid/corrupt/future/torn/locked/disk-full/backup/downgrade | Property/filesystem/E2E |
-| Provider | primary/backup/cache/synthetic/unknown/timeout/429/schema drift/reconnect | Contract/fault/perf |
-| UI interaction | initial/refresh/empty/partial/error/denied/success/recovery/navigate away/double action | Component/E2E |
-| Evidence | missing/stale/revoked/hash mismatch/wrong namespace/threshold fail/capture error/pass | Authority integration |
-| Responsive/a11y | canonical/minimum/200%/DPI move/CJK/UIA/Narrator/reduced motion | Native evidence |
-| Deployment | clean install/upgrade/rollback/offline/missing resource/service fail/newer data | Release E2E |
+| Branch family          | Required cases                                                                          | Coverage decision               |
+| ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------- |
+| Data truth             | LIVE/STALE/REPLAY/FIXTURE/PARTIAL/EMPTY/ERROR/DISCONNECTED/UNAVAILABLE + mixed axes     | Exhaustive table/property tests |
+| Capability disposition | Adopt/Adapt/Replace/Reject/Internal/Deprecated/Blocked                                  | Authority schema tests          |
+| Panel availability     | implemented/known-blocked/unknown/future/disabled/revoked                               | Registry + UI contract tests    |
+| Link routing           | A/B/C/D/Independent, bare GO, panel local, missing group, rapid change                  | Domain + integration            |
+| Task lifecycle         | queued/running/succeeded/partial/failed/cancelled/invalid/retry/resume/crash            | Job integration                 |
+| Risk/authorization     | locked/replay/duplicate/expired/malformed/cross-env/audit fail/gate crash               | Critical security/fault         |
+| Persistence            | missing/valid/corrupt/future/torn/locked/disk-full/backup/downgrade                     | Property/filesystem/E2E         |
+| Provider               | primary/backup/cache/synthetic/unknown/timeout/429/schema drift/reconnect               | Contract/fault/perf             |
+| UI interaction         | initial/refresh/empty/partial/error/denied/success/recovery/navigate away/double action | Component/E2E                   |
+| Evidence               | missing/stale/revoked/hash mismatch/wrong namespace/threshold fail/capture error/pass   | Authority integration           |
+| Responsive/a11y        | canonical/minimum/200%/DPI move/CJK/UIA/Narrator/reduced motion                         | Native evidence                 |
+| Deployment             | clean install/upgrade/rollback/offline/missing resource/service fail/newer data         | Release E2E                     |
 
 ### Coverage Quality and Test-Gap Decisions
 
@@ -2096,26 +2140,26 @@ No numeric budget is marked passed. The architecture must define the workload/ha
 
 ## Failure Modes Registry
 
-| ID | Failure mode | Severity | Existing handling/test | User-visible outcome today | Required closure |
-|---|---|---:|---|---|---|
-| EFM-1 | Synthetic VBT result labeled LIVE | **Critical gap** | None; no VBT tests | Plausible complete live research | Source trust mapping + contract tests |
-| EFM-2 | Concurrent VBT requests swap `_last_data_source` | **Critical gap** | None | Wrong silent provenance | Request-scoped provenance + concurrency test |
-| EFM-3 | Torn/direct Workspace write then silent default | **Critical gap** | Default fallback test normalizes loss; stderr on save | User sees plausible default, loses work | Transaction/backup/quarantine/fault suite |
-| EFM-4 | Workspace/GO state changes but mounted views remain old | **Critical gap** | No reconciler/test | Shell and panels disagree silently | Reconciler + late-frame E2E |
-| EFM-5 | Source ledger incomplete or FR namespace misbound | **Critical gap** | Authority blocked; no schema validator | False full-breadth/release verdict | Ledger + qualified schema/property tests |
-| EFM-6 | Caller/effect runs outside pure RiskGate assertion | **Critical gap** | Return-value tests only | Potential unobserved durable/external effect | Sealed port + effect-spy/process tests |
-| EFM-7 | Generic Web embed navigates hostile origin/protocol/popup | **Critical gap** | Referrer policy/sandbox only; no security suite | Exfiltration/phishing/bridge bypass | Remove generic route + hostile fuzz |
-| EFM-8 | Visual validator passes statuses without computing declared comparison | **Critical gap** | No validator tests/report | False visual evidence pass possible | Hash/dimension/diff/threshold validation |
-| EFM-9 | Short DOM book padded with invented prices | **Critical gap** | Full 14-level fixture only | Fabricated ladder levels appear real | No invented rows + partial-state test |
-| EFM-10 | Known panel maps Pending and disappears/looks empty | High | Selected dispatch test | Capability appears blank rather than blocked | Registry-driven UNAVAILABLE + evidence |
-| EFM-11 | Command parsed but not executed | High | Feedback only | “Accepted” with no action | Typed execution result + integration |
-| EFM-12 | Expired backup appears PARTIAL not STALE | High | No fallback tests | Misleading freshness | Total fallback age/source matrix |
-| EFM-13 | 10x hot burst blocks synchronous subscriber chain | High | Legacy deterministic soaks only | Frozen shell/stale-but-unlabeled data | Backpressure/coalescing/perf evidence |
-| EFM-14 | Client timeout leaves 400-combo VBT work running | High | Request timeout only | Queue starvation/resource exhaustion | Cancelable job service/quotas |
-| EFM-15 | Unknown future panel dropped then save persists deletion | High | Migration test expects drop | Rollback cannot recover layout/config | Opaque round-trip blocked record |
-| EFM-16 | Missing fonts/icons/external vectorbt on clean machine | High | Theme records resources unbundled | Partial startup or broken UI/service | Package resources/deps + clean install |
-| EFM-17 | AI/plugin/tool mutation bypass | Critical future gate | No implementation/evidence | Must remain unavailable | Per-call auth + zero-effect security/evals |
-| EFM-18 | Accessibility/scale/reduced motion regression | High gate | Design only; 27 checks missing | Unusable/inaccessible native surface | UIA/Narrator/focus/scale/motion receipts |
+| ID     | Failure mode                                                           |             Severity | Existing handling/test                                | User-visible outcome today                   | Required closure                             |
+| ------ | ---------------------------------------------------------------------- | -------------------: | ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------- |
+| EFM-1  | Synthetic VBT result labeled LIVE                                      |     **Critical gap** | None; no VBT tests                                    | Plausible complete live research             | Source trust mapping + contract tests        |
+| EFM-2  | Concurrent VBT requests swap `_last_data_source`                       |     **Critical gap** | None                                                  | Wrong silent provenance                      | Request-scoped provenance + concurrency test |
+| EFM-3  | Torn/direct Workspace write then silent default                        |     **Critical gap** | Default fallback test normalizes loss; stderr on save | User sees plausible default, loses work      | Transaction/backup/quarantine/fault suite    |
+| EFM-4  | Workspace/GO state changes but mounted views remain old                |     **Critical gap** | No reconciler/test                                    | Shell and panels disagree silently           | Reconciler + late-frame E2E                  |
+| EFM-5  | Source ledger incomplete or FR namespace misbound                      |     **Critical gap** | Authority blocked; no schema validator                | False full-breadth/release verdict           | Ledger + qualified schema/property tests     |
+| EFM-6  | Caller/effect runs outside pure RiskGate assertion                     |     **Critical gap** | Return-value tests only                               | Potential unobserved durable/external effect | Sealed port + effect-spy/process tests       |
+| EFM-7  | Generic Web embed navigates hostile origin/protocol/popup              |     **Critical gap** | Referrer policy/sandbox only; no security suite       | Exfiltration/phishing/bridge bypass          | Remove generic route + hostile fuzz          |
+| EFM-8  | Visual validator passes statuses without computing declared comparison |     **Critical gap** | No validator tests/report                             | False visual evidence pass possible          | Hash/dimension/diff/threshold validation     |
+| EFM-9  | Short DOM book padded with invented prices                             |     **Critical gap** | Full 14-level fixture only                            | Fabricated ladder levels appear real         | No invented rows + partial-state test        |
+| EFM-10 | Known panel maps Pending and disappears/looks empty                    |                 High | Selected dispatch test                                | Capability appears blank rather than blocked | Registry-driven UNAVAILABLE + evidence       |
+| EFM-11 | Command parsed but not executed                                        |                 High | Feedback only                                         | “Accepted” with no action                    | Typed execution result + integration         |
+| EFM-12 | Expired backup appears PARTIAL not STALE                               |                 High | No fallback tests                                     | Misleading freshness                         | Total fallback age/source matrix             |
+| EFM-13 | 10x hot burst blocks synchronous subscriber chain                      |                 High | Legacy deterministic soaks only                       | Frozen shell/stale-but-unlabeled data        | Backpressure/coalescing/perf evidence        |
+| EFM-14 | Client timeout leaves 400-combo VBT work running                       |                 High | Request timeout only                                  | Queue starvation/resource exhaustion         | Cancelable job service/quotas                |
+| EFM-15 | Unknown future panel dropped then save persists deletion               |                 High | Migration test expects drop                           | Rollback cannot recover layout/config        | Opaque round-trip blocked record             |
+| EFM-16 | Missing fonts/icons/external vectorbt on clean machine                 |                 High | Theme records resources unbundled                     | Partial startup or broken UI/service         | Package resources/deps + clean install       |
+| EFM-17 | AI/plugin/tool mutation bypass                                         | Critical future gate | No implementation/evidence                            | Must remain unavailable                      | Per-call auth + zero-effect security/evals   |
+| EFM-18 | Accessibility/scale/reduced motion regression                          |            High gate | Design only; 27 checks missing                        | Unusable/inaccessible native surface         | UIA/Narrator/focus/scale/motion receipts     |
 
 Critical-gap definition was applied literally: EFM-1..9 have no sufficient test and no safe handling and can be silent or falsely reassuring. EFM-17 remains unavailable and becomes critical only before that capability enables.
 
@@ -2135,19 +2179,19 @@ No `TODOS.md` was created or changed. Every genuine blast-radius finding is requ
 
 ## Worktree Parallelization Strategy
 
-| Step | Modules | Depends on |
-|---|---|---|
-| A. Authority/source ledger | PRD artifacts, migration/baseline validators | canonical IDs/D1 |
-| B. Domain status/RiskGate/migration | `katana-domain/` | authority contracts |
-| C. Data/provider/hot channels | `katana-data/` | status contract |
-| D. VBT service/client/jobs | `services/vbt-service/`, data client | status/provenance contract |
-| E. Render buffers/bench harness | `katana-render/` | workload + status projection |
-| F. Theme/resources/package metadata | `katana-theme/`, release tooling | distribution decision |
-| G1-G4. Table/market/orderflow/quant panels | separate `katana-panels` modules | B+C+E stable APIs |
-| H. WorkspaceRuntime/Shell/persistence | `katana-app/` | B+C+G contracts |
-| I. Design/reference/component/accessibility evidence | design artifacts, evidence adapters | relevant views integrated |
-| J. Windows package/update/rollback | release/CI/service layout | H + D + resources |
-| K. Authority aggregation/cutover | baseline authorities | all required evidence |
+| Step                                                 | Modules                                      | Depends on                   |
+| ---------------------------------------------------- | -------------------------------------------- | ---------------------------- |
+| A. Authority/source ledger                           | PRD artifacts, migration/baseline validators | canonical IDs/D1             |
+| B. Domain status/RiskGate/migration                  | `katana-domain/`                             | authority contracts          |
+| C. Data/provider/hot channels                        | `katana-data/`                               | status contract              |
+| D. VBT service/client/jobs                           | `services/vbt-service/`, data client         | status/provenance contract   |
+| E. Render buffers/bench harness                      | `katana-render/`                             | workload + status projection |
+| F. Theme/resources/package metadata                  | `katana-theme/`, release tooling             | distribution decision        |
+| G1-G4. Table/market/orderflow/quant panels           | separate `katana-panels` modules             | B+C+E stable APIs            |
+| H. WorkspaceRuntime/Shell/persistence                | `katana-app/`                                | B+C+G contracts              |
+| I. Design/reference/component/accessibility evidence | design artifacts, evidence adapters          | relevant views integrated    |
+| J. Windows package/update/rollback                   | release/CI/service layout                    | H + D + resources            |
+| K. Authority aggregation/cutover                     | baseline authorities                         | all required evidence        |
 
 Parallel lanes:
 
@@ -2182,16 +2226,16 @@ Machine-readable tasks: `C:/Users/Administrator/.gstack/projects/claudeQWQ-KATAN
 
 ## Engineering Scorecard and Completion Summary
 
-| Dimension | Current score | Finding count / evidence |
-|---|---:|---|
-| Architecture | 4.0/10 | 9 primary issues; crate direction good, runtime/process/authority boundaries incomplete |
-| Code quality | 5.0/10 | 9 findings; strong ownership, duplicated/lossy states and hard-coded integration |
-| Test readiness | 2.5/10 | 17 gap families; 36 Rust tests vs full pending authority |
-| Performance evidence | 3.0/10 | 10 issues; no Native canonical benchmark/soak |
-| Security | 3.5/10 | Web/service/effect boundaries and zero-effect proof blocked |
-| Error/recovery | 3.0/10 | false LIVE, provenance race, silent persistence and stale views |
-| Deployment | 2.0/10 | no self-contained signed package/update/rollback |
-| **Overall implementation readiness** | **3.3/10** | `implementation_gate` correctly remains pending |
+| Dimension                            | Current score | Finding count / evidence                                                                |
+| ------------------------------------ | ------------: | --------------------------------------------------------------------------------------- |
+| Architecture                         |        4.0/10 | 9 primary issues; crate direction good, runtime/process/authority boundaries incomplete |
+| Code quality                         |        5.0/10 | 9 findings; strong ownership, duplicated/lossy states and hard-coded integration        |
+| Test readiness                       |        2.5/10 | 17 gap families; 36 Rust tests vs full pending authority                                |
+| Performance evidence                 |        3.0/10 | 10 issues; no Native canonical benchmark/soak                                           |
+| Security                             |        3.5/10 | Web/service/effect boundaries and zero-effect proof blocked                             |
+| Error/recovery                       |        3.0/10 | false LIVE, provenance race, silent persistence and stale views                         |
+| Deployment                           |        2.0/10 | no self-contained signed package/update/rollback                                        |
+| **Overall implementation readiness** |    **3.3/10** | `implementation_gate` correctly remains pending                                         |
 
 ```text
 +====================================================================+
@@ -2245,13 +2289,13 @@ Going further becomes archaeology again. VBT depends on a licensed tree three di
 
 ### Step 0C — Competitive DX Benchmark
 
-| Tool/reference | Supported first path | Notable DX choice | Source |
-|---|---|---|---|
-| Rust/Cargo | `cargo new` → `cargo run` after toolchain install | One canonical build/run vocabulary | [Rust Getting Started](https://www.rust-lang.org/learn/get-started) |
-| Tauri | Explicit Windows C++/SDK/Rust prerequisites → create/run | Prerequisites are first-class, not discovered from compiler errors | [Tauri prerequisites](https://tauri.app/start/prerequisites/) |
-| uv | install uv → `uv sync --locked` → `uv run ...` | Lock-aware Python/runtime bootstrap without manual venv activation | [uv projects](https://docs.astral.sh/uv/guides/projects/) |
-| KATANAview current | README → Next/v0 browser | Wrong primary runtime; Native path inferred | `README.md`, Cargo |
-| KATANAview target | `dev.ps1 doctor` → `dev.ps1 up --fixture ...` | One Native front door, honest optional seams, evidence receipt | This review |
+| Tool/reference     | Supported first path                                     | Notable DX choice                                                  | Source                                                              |
+| ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Rust/Cargo         | `cargo new` → `cargo run` after toolchain install        | One canonical build/run vocabulary                                 | [Rust Getting Started](https://www.rust-lang.org/learn/get-started) |
+| Tauri              | Explicit Windows C++/SDK/Rust prerequisites → create/run | Prerequisites are first-class, not discovered from compiler errors | [Tauri prerequisites](https://tauri.app/start/prerequisites/)       |
+| uv                 | install uv → `uv sync --locked` → `uv run ...`           | Lock-aware Python/runtime bootstrap without manual venv activation | [uv projects](https://docs.astral.sh/uv/guides/projects/)           |
+| KATANAview current | README → Next/v0 browser                                 | Wrong primary runtime; Native path inferred                        | `README.md`, Cargo                                                  |
+| KATANAview target  | `dev.ps1 doctor` → `dev.ps1 up --fixture ...`            | One Native front door, honest optional seams, evidence receipt     | This review                                                         |
 
 Target tier: **competitive under five minutes on the declared supported Windows developer image**. A completely unprepared Windows machine has a separate, honest MSVC/Rust bootstrap budget; it is not relabeled as a five-minute path.
 
@@ -2289,17 +2333,17 @@ Time budget: clone ≤60s, doctor ≤30s, locked bootstrap/build+launch ≤210s 
 
 ### Step 0F — Nine-Stage Developer Journey Map
 
-| Stage | Developer does today | Current friction | DX POLISH target | State |
-|---|---|---|---|---|
-| 1. Discover | Reads root README | Next/v0 identity; Native absent | Native product/status first; legacy clearly optional | BLOCKED |
-| 2. Clone | Guesses remote/branch/path | No canonical URL, branch, sibling/LFS/license declaration | Copy-paste PowerShell clone and dependency boundary | BLOCKED |
-| 3. Prerequisites | Inspects toolchain/build errors | Rust pin exists; MSVC/SDK/Git/optional tools undocumented | Required vs optional table + non-mutating doctor | BLOCKED |
-| 4. Bootstrap | Guesses Cargo/pnpm/uv | No one command; three web package managers; external VBT path | PowerShell front door delegates locked tools and prints commands | BLOCKED |
-| 5. Native hello world | Infers `cargo run -p katana-app` | No docs/time/result receipt; current truth strings conflict | ≤5m honest fixture with expected output and evidence scope | BLOCKED |
-| 6. Fixture/VBT/provider | Reads source/env constants | VBT licensed sibling, TDX :7788, TV sibling vendor, synthetic/live ambiguity | Explicit mode matrix, entitlement channel, commands and status | BLOCKED |
-| 7. Tests/evidence | Finds Cargo/Vitest/checkers separately | No unified command; ordinary tests confused with authority | `dev.ps1 test/evidence` with focused and full gates | BLOCKED |
-| 8. Debug | Reads stderr/prints/raw details | No codes/fixes/docs/correlation/support bundle | Structured logs/errors, doctor and redacted bundle | BLOCKED |
-| 9. Package/update/rollback | No supported path | No CI/installer/signing/version/channel/rollback | Reproducible signed artifact and migration/rollback drill | BLOCKED |
+| Stage                      | Developer does today                   | Current friction                                                             | DX POLISH target                                                 | State   |
+| -------------------------- | -------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------- |
+| 1. Discover                | Reads root README                      | Next/v0 identity; Native absent                                              | Native product/status first; legacy clearly optional             | BLOCKED |
+| 2. Clone                   | Guesses remote/branch/path             | No canonical URL, branch, sibling/LFS/license declaration                    | Copy-paste PowerShell clone and dependency boundary              | BLOCKED |
+| 3. Prerequisites           | Inspects toolchain/build errors        | Rust pin exists; MSVC/SDK/Git/optional tools undocumented                    | Required vs optional table + non-mutating doctor                 | BLOCKED |
+| 4. Bootstrap               | Guesses Cargo/pnpm/uv                  | No one command; three web package managers; external VBT path                | PowerShell front door delegates locked tools and prints commands | BLOCKED |
+| 5. Native hello world      | Infers `cargo run -p katana-app`       | No docs/time/result receipt; current truth strings conflict                  | ≤5m honest fixture with expected output and evidence scope       | BLOCKED |
+| 6. Fixture/VBT/provider    | Reads source/env constants             | VBT licensed sibling, TDX :7788, TV sibling vendor, synthetic/live ambiguity | Explicit mode matrix, entitlement channel, commands and status   | BLOCKED |
+| 7. Tests/evidence          | Finds Cargo/Vitest/checkers separately | No unified command; ordinary tests confused with authority                   | `dev.ps1 test/evidence` with focused and full gates              | BLOCKED |
+| 8. Debug                   | Reads stderr/prints/raw details        | No codes/fixes/docs/correlation/support bundle                               | Structured logs/errors, doctor and redacted bundle               | BLOCKED |
+| 9. Package/update/rollback | No supported path                      | No CI/installer/signing/version/channel/rollback                             | Reproducible signed artifact and migration/rollback drill        | BLOCKED |
 
 ### Step 0G — First-Time Developer Confusion Report
 
@@ -2326,14 +2370,14 @@ Codex ran after Claude with the exact filesystem-boundary prefix and only CEO+En
 
 ## DX DUAL VOICES — CONSENSUS TABLE
 
-| Dimension | Claude | Codex | Consensus |
-|---|---|---|---|
-| 1. Getting started < 5 min? | BLOCK | BLOCKED | **CONFIRMED:** no documented supported Native path or measurement. |
-| 2. API/CLI naming guessable? | Needs major work | BLOCKED | **CONFIRMED:** no Native CLI/front door; abbreviated/unversioned seams. |
-| 3. Error messages actionable? | BLOCK | BLOCKED | **CONFIRMED:** fixes/docs/correlation absent and failures are swallowed. |
-| 4. Docs findable & complete? | BLOCK | BLOCKED | **CONFIRMED:** root docs actively route to the wrong runtime. |
-| 5. Upgrade path safe? | BLOCK | BLOCKED | **CONFIRMED:** no package/version/deprecation/backup/rollback workflow. |
-| 6. Dev environment friction-free? | BLOCK | BLOCKED | **CONFIRMED:** prerequisites, external assets, CI and evidence commands are fragmented. |
+| Dimension                         | Claude           | Codex   | Consensus                                                                               |
+| --------------------------------- | ---------------- | ------- | --------------------------------------------------------------------------------------- |
+| 1. Getting started < 5 min?       | BLOCK            | BLOCKED | **CONFIRMED:** no documented supported Native path or measurement.                      |
+| 2. API/CLI naming guessable?      | Needs major work | BLOCKED | **CONFIRMED:** no Native CLI/front door; abbreviated/unversioned seams.                 |
+| 3. Error messages actionable?     | BLOCK            | BLOCKED | **CONFIRMED:** fixes/docs/correlation absent and failures are swallowed.                |
+| 4. Docs findable & complete?      | BLOCK            | BLOCKED | **CONFIRMED:** root docs actively route to the wrong runtime.                           |
+| 5. Upgrade path safe?             | BLOCK            | BLOCKED | **CONFIRMED:** no package/version/deprecation/backup/rollback workflow.                 |
+| 6. Dev environment friction-free? | BLOCK            | BLOCKED | **CONFIRMED:** prerequisites, external assets, CI and evidence commands are fragmented. |
 
 Consensus: **6/6 confirmed, 0 disagreements, 0 User Challenges.** Both voices preserve Native GPUI primary and full breadth.
 
@@ -2390,14 +2434,14 @@ Required cross-process envelope:
 }
 ```
 
-| Error path | Current developer sees | Required problem + cause + fix + docs/correlation |
-|---|---|---|
-| Data transport/parser | `DataError` Debug representation | Stable KATANA-DATA code, path/source/actual value, retry/provider action, docs, correlation |
-| Corrupt Workspace | Silent default Workspace | Quarantine code, exact parser/version cause, backup/export/reset actions, retained path and correlation |
-| VBT non-2xx/validation | FastAPI `detail` becomes generic non-200 | Preserve service code/param/bounds/fix/docs/request ID through Rust/TS clients |
-| VBT/TDX/TV prerequisite | Missing sibling/external path or null health | Doctor names dependency, detected path/port/version/license owner and exact remediation |
-| Native startup/persistence | `eprintln!` path/raw cause | Code, failed subsystem, required resource/tool, fix, docs and support-bundle command |
-| GO command | Feedback can say accepted without execution | Typed Executed/Rejected/Unavailable/Failed plus owner/context generation and next action |
+| Error path                 | Current developer sees                       | Required problem + cause + fix + docs/correlation                                                       |
+| -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Data transport/parser      | `DataError` Debug representation             | Stable KATANA-DATA code, path/source/actual value, retry/provider action, docs, correlation             |
+| Corrupt Workspace          | Silent default Workspace                     | Quarantine code, exact parser/version cause, backup/export/reset actions, retained path and correlation |
+| VBT non-2xx/validation     | FastAPI `detail` becomes generic non-200     | Preserve service code/param/bounds/fix/docs/request ID through Rust/TS clients                          |
+| VBT/TDX/TV prerequisite    | Missing sibling/external path or null health | Doctor names dependency, detected path/port/version/license owner and exact remediation                 |
+| Native startup/persistence | `eprintln!` path/raw cause                   | Code, failed subsystem, required resource/tool, fix, docs and support-bundle command                    |
+| GO command                 | Feedback can say accepted without execution  | Typed Executed/Rejected/Unavailable/Failed plus owner/context generation and next action                |
 
 Structured logs share correlation, Workspace generation, PanelInstance, symbol/group, run/artifact, provider/source, queue age and DataStatus. A redacted support bundle contains versions, config provenance, state/migration summary, service health and recent structured events; never secrets or unrestricted prompts.
 
@@ -2458,24 +2502,25 @@ A public community score cannot reach 10 without a separate product/legal decisi
 
 Measure locally/CI without collecting code or secrets:
 
-| Metric | Definition / gate |
-|---|---|
-| TTHW | clone→honest Native fixture window median/p95 on supported image; target <5m |
-| Doctor success | percentage passing prerequisites first run; failures by stable code |
-| Bootstrap/build | cold/warm dependency and Native build time |
-| Feedback loop | edit→focused test duration per lane; flaky-test rate |
-| Evidence | time from code complete→authority receipt; missing/stale reason counts |
-| VBT/provider setup | entitled setup completion, health/source correctness, no-license fixture success |
-| Debug | error-code→support-bundle success and time-to-root-cause |
-| Release | clean install/upgrade/rollback success and duration |
-| Docs | copy-paste examples executed in CI; broken-link/error-code coverage |
-| Developer sentiment | quarterly cognitive-load/flow survey plus structured friction report |
+| Metric              | Definition / gate                                                                |
+| ------------------- | -------------------------------------------------------------------------------- |
+| TTHW                | clone→honest Native fixture window median/p95 on supported image; target <5m     |
+| Doctor success      | percentage passing prerequisites first run; failures by stable code              |
+| Bootstrap/build     | cold/warm dependency and Native build time                                       |
+| Feedback loop       | edit→focused test duration per lane; flaky-test rate                             |
+| Evidence            | time from code complete→authority receipt; missing/stale reason counts           |
+| VBT/provider setup  | entitled setup completion, health/source correctness, no-license fixture success |
+| Debug               | error-code→support-bundle success and time-to-root-cause                         |
+| Release             | clean install/upgrade/rollback success and duration                              |
+| Docs                | copy-paste examples executed in CI; broken-link/error-code coverage              |
+| Developer sentiment | quarterly cognitive-load/flow survey plus structured friction report             |
 
 `dev.ps1` writes a local redacted timing receipt and CI aggregates non-sensitive metrics. Run `/devex-review` after supported paths exist and compare measured reality with these targets.
 
 ## DX Implementation Checklist
 
 ### Getting started
+
 - [ ] Root README identifies Native GPUI as sole primary and states current five-fixture/pending-authority truth.
 - [ ] Canonical repository URL, branch/path constraints and required/optional dependencies are explicit.
 - [ ] Read-only PowerShell doctor reports versions, cause, exact fix and docs.
@@ -2483,6 +2528,7 @@ Measure locally/CI without collecting code or secrets:
 - [ ] Native fixture requires no Node, browser, Python, provider credential or vectorbt license.
 
 ### Commands, APIs and escape hatches
+
 - [ ] One `dev.ps1` grammar covers doctor/bootstrap/up/VBT/test/evidence/debug/package/rollback.
 - [ ] Native binary exposes help/version/fixture/offline/safe/state/log/diagnostics.
 - [ ] Versioned explicit API nouns, schemas/defaults/limits and typed adapters are published.
@@ -2490,6 +2536,7 @@ Measure locally/CI without collecting code or secrets:
 - [ ] VBT/TDX/TV dependencies have explicit optional/entitled modes and doctor probes.
 
 ### Errors and debugging
+
 - [ ] Every developer-facing error has stable code, problem, cause, fix, docs, correlation/run ID, retryability and unchanged state.
 - [ ] Errors preserve service detail safely through adapters.
 - [ ] Native/service/provider logs are structured and correlated.
@@ -2497,6 +2544,7 @@ Measure locally/CI without collecting code or secrets:
 - [ ] Workspace corruption is quarantined and recoverable, never silently defaulted.
 
 ### Docs and examples
+
 - [ ] Root docs map is findable in under two minutes.
 - [ ] Commands are copy-paste tested with expected output and common failures.
 - [ ] Architecture, data modes, evidence, debugging and release docs match the release manifest.
@@ -2504,6 +2552,7 @@ Measure locally/CI without collecting code or secrets:
 - [ ] Stale package/service/CEO metadata is reconciled to canonical authority.
 
 ### Upgrade, environment and measurement
+
 - [ ] Signed self-contained Windows package, SBOM, resources and supervised services are reproducible.
 - [ ] Compatibility/deprecation/migration/backup/dry-run/rollback policies and receipts exist.
 - [ ] CI mirrors focused parallel lanes plus one fail-closed integration/authority gate.
@@ -2532,17 +2581,17 @@ No `TODOS.md` was created or changed. All DX findings are required to make the c
 
 ## DX Scorecard
 
-| Dimension | Current | Planned contract | Remaining evidence |
-|---|---:|---:|---|
-| 1. Getting started | 1.5/10 | 8.5/10 | README/script/image/package and measured <5m receipt |
-| 2. API/CLI/SDK + escape hatches | 3.0/10 | 8.0/10 | CLI/front door/versioned APIs/job semantics |
-| 3. Errors and debugging | 2.0/10 | 9.0/10 | envelope/log/docs/correlation/support bundle |
-| 4. Documentation and learning | 1.5/10 | 9.0/10 | Native docs spine and CI-verified examples |
-| 5. Upgrade/migration/deprecation | 2.0/10 | 8.5/10 | signed release/migration/rollback receipts |
-| 6. Environment and tooling | 2.5/10 | 8.5/10 | doctor/bootstrap/CI/VBT/provider/evidence commands |
-| 7. Community/ecosystem | 1.5/10 | 6.0/10 | internal contribution/ownership/runbooks; plugin gate |
-| 8. Measurement/feedback | 1.0/10 | 8.0/10 | timing/error/friction instrumentation and review loop |
-| **Overall** | **1.9/10** | **8.2/10 planned** | implementation and measured evidence remain blocked |
+| Dimension                        |    Current |   Planned contract | Remaining evidence                                    |
+| -------------------------------- | ---------: | -----------------: | ----------------------------------------------------- |
+| 1. Getting started               |     1.5/10 |             8.5/10 | README/script/image/package and measured <5m receipt  |
+| 2. API/CLI/SDK + escape hatches  |     3.0/10 |             8.0/10 | CLI/front door/versioned APIs/job semantics           |
+| 3. Errors and debugging          |     2.0/10 |             9.0/10 | envelope/log/docs/correlation/support bundle          |
+| 4. Documentation and learning    |     1.5/10 |             9.0/10 | Native docs spine and CI-verified examples            |
+| 5. Upgrade/migration/deprecation |     2.0/10 |             8.5/10 | signed release/migration/rollback receipts            |
+| 6. Environment and tooling       |     2.5/10 |             8.5/10 | doctor/bootstrap/CI/VBT/provider/evidence commands    |
+| 7. Community/ecosystem           |     1.5/10 |             6.0/10 | internal contribution/ownership/runbooks; plugin gate |
+| 8. Measurement/feedback          |     1.0/10 |             8.0/10 | timing/error/friction instrumentation and review loop |
+| **Overall**                      | **1.9/10** | **8.2/10 planned** | implementation and measured evidence remain blocked   |
 
 ## DX Completion Summary
 
@@ -2569,6 +2618,7 @@ No `TODOS.md` was created or changed. All DX findings are required to make the c
 ```
 
 ## Phase 3.5 Transition Summary
+
 **Phase 3.5 complete.** DX overall: **1.9/10 current → 8.2/10 planned contract**. TTHW: **blocked/unbounded → <5 minutes on the supported Windows developer image**. Codex: 14 concerns. Claude subagent: 14 issues. Consensus: **6/6 confirmed, 0 disagreements, 0 User Challenges**. D1=A, full breadth, Native GPUI primary, one release authority, PAPER reject-only, AI read-only, provenance and `implementation_gate: pending` remain unchanged. **Phase 4 pre-gate verification is now complete; Final Approval awaits the user.**
 
 ## Pre-Gate Verification
@@ -2697,6 +2747,7 @@ _None._ No `TODOS.md` was created. Every discovered item is required implementat
 The exact aggregator initially excluded all four phases because each JSONL stored short commit `bfe8d3a` while the last-five window compares full SHAs. The external task artifacts were mechanically repaired to reviewed commit `bfe8d3aa49409436fc42e3415d85555d9dc2d068`, which is in the current window (`a277a562...`, `d9d0c68e...`, `bfe8d3aa...`). Re-running the exact branch/commit/latest-run/exact-dedupe semantics included CEO **5**, Design **6**, Eng **13**, and DX **11** tasks. **35 collected, 35 after exact-match dedupe; no phase omitted.**
 
 ### Implementation Tasks (aggregated across phases)
+
 - [ ] **ENG-T1 (P0, human: 3d / CC: 4h) — Authority** — Freeze source ledger, qualified FR schemas, evidence DAG and validator
   - Surfaced by: eng-review — Architecture findings A5/X1/X2 and shallow validator
   - Files: _bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/capability-parity-matrix.json, migration/baseline/behavior-parity-matrix.json, migration/baseline/validate-visual-evidence.py
@@ -2838,13 +2889,13 @@ Net: approve the plan contract, not the implementation. No B2 option is shown be
 
 ## GSTACK REVIEW REPORT
 
-| Review | Trigger | Why | Runs | Status | Findings |
-|--------|---------|-----|------|--------|----------|
-| CEO Review | `/autoplan` Phase 1 | Scope & strategy | 1 | COMPLETE — D1=A | Claude 10 + Codex 13; 6/6 consensus; 6 User Challenges resolved in favor of original direction |
-| Codex Voices | `/autoplan` phases | Independent cross-model challenge | 4 | COMPLETE — ISSUES OPEN | CEO 13, Design 9, Eng 11, DX 14; exact filesystem-boundary prompt used |
-| Eng Review | `/autoplan` Phase 3 | Architecture & tests | 1 | COMPLETE — BLOCKED | 9 architecture, 9 code quality, 17 test-gap families, 10 performance, 9 current critical gaps; 6/6 voice consensus |
-| Design Review | `/autoplan` Phase 2 | UI/UX gaps | 1 | COMPLETE — EVIDENCE BLOCKED | 8.7/10 planning; component/reference/native/accessibility receipts pending; 6/7 voice alignment |
-| DX Review | `/autoplan` Phase 3.5 | Developer experience gaps | 1 | COMPLETE — BLOCKED | 1.9/10 current → 8.2/10 planned; TTHW blocked → <5m target; 6/6 voice consensus |
+| Review        | Trigger               | Why                               | Runs | Status                      | Findings                                                                                                           |
+| ------------- | --------------------- | --------------------------------- | ---- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| CEO Review    | `/autoplan` Phase 1   | Scope & strategy                  | 1    | COMPLETE — D1=A             | Claude 10 + Codex 13; 6/6 consensus; 6 User Challenges resolved in favor of original direction                     |
+| Codex Voices  | `/autoplan` phases    | Independent cross-model challenge | 4    | COMPLETE — ISSUES OPEN      | CEO 13, Design 9, Eng 11, DX 14; exact filesystem-boundary prompt used                                             |
+| Eng Review    | `/autoplan` Phase 3   | Architecture & tests              | 1    | COMPLETE — BLOCKED          | 9 architecture, 9 code quality, 17 test-gap families, 10 performance, 9 current critical gaps; 6/6 voice consensus |
+| Design Review | `/autoplan` Phase 2   | UI/UX gaps                        | 1    | COMPLETE — EVIDENCE BLOCKED | 8.7/10 planning; component/reference/native/accessibility receipts pending; 6/7 voice alignment                    |
+| DX Review     | `/autoplan` Phase 3.5 | Developer experience gaps         | 1    | COMPLETE — BLOCKED          | 1.9/10 current → 8.2/10 planned; TTHW blocked → <5m target; 6/6 voice consensus                                    |
 
 - **PRE-GATE:** 33/33 mandatory checks pass after one repair attempt.
 - **DECISIONS:** 91 mechanical/test auto-decisions, 12 grouped taste recommendations, 1 Human Premise row; 6 CEO User Challenges resolved by D1=A.
@@ -2870,7 +2921,7 @@ Net: approve the plan contract, not the implementation. No B2 option is shown be
 - Developer-facing Next/v0/material-web/VBT metadata still needs reconciliation.
 
 **UNRESOLVED DECISIONS:**
+
 - Choose Final Approval option A, B, C, D or E; no approval has been inferred.
 - If choosing B, identify the numbered taste recommendations to override.
 - Final human approval is unanswered; `implementation_gate: pending` remains authoritative.
-

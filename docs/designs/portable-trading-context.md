@@ -22,12 +22,14 @@ The terminal is currently being built as a replacement for both tools. The pain 
 - No second user named. Founder selected "yes, a specific trader I know personally, I can message them today" but did not supply a name when asked twice. Treat the second user as **unrecruited**.
 
 Repo evidence that forced the revision:
+
 - `app/api/trading/orders/route.ts:14` injects `createUnavailableOrderRepository()`; `docs/TRADING_SERVER_FOUNDATION.md:10` states 默认 adapter 断开；没有真实订单发送能力. No order has ever left the system.
 - `docs/ux/TRADING_ROUTINE_LOG.md` — whose stated purpose is logging daily friction from real market-watching — has one dated entry (2026-07-06, two months stale), and both lines in it are KATANAview's own price-baseline bugs found while testing, not market friction.
 
 ## Status Quo
 
 Duct tape across two toolchains:
+
 - ATAS for orderflow (crypto/futures method he trusts).
 - TDX / 通达信 for A-shares.
 - Notes and spreadsheets holding the reasoning neither tool retains.
@@ -42,7 +44,7 @@ Prior art check (generalized web search, no product terms sent): intra-applicati
 
 **Narrowest wedge (deferred until measured):** a per-symbol context card holding thesis, key levels, timeframe, source link — reachable by hotkey/clipboard from outside the app, resolving to a 交易品种 identity and driving 主组.
 
-The wedge is stated but **not yet committed**, because the session could not settle whether the founder rebuilds a *ticker* or a *reasoning state*. That is what the chosen approach measures.
+The wedge is stated but **not yet committed**, because the session could not settle whether the founder rebuilds a _ticker_ or a _reasoning state_. That is what the chosen approach measures.
 
 ## Constraints
 
@@ -75,9 +77,11 @@ Independent cold read by Codex (gpt-6-astra, read-only, no access to the convers
 ## Approaches Considered
 
 ### Approach A: Context Card panel — S, Low risk
+
 One panel holding per-symbol analytical state (thesis, key levels, timeframe, source link, last-seen). Global hotkey / clipboard capture pulls a ticker from anywhere, normalizes it to a 交易品种 identity, drives 主组, opens that symbol's card.
 
 Specifics an engineer would otherwise have to re-derive:
+
 - **Symbol registry:** `lib/sina-quote.ts:40` `toSinaCode()` is the existing A-share resolver — it accepts bare 6-digit codes and `.SS`/`.SZ`/`.BJ` suffixed forms, infers the exchange from the leading digit (6/9→sh, 4/8→bj, else sz), and returns `null` for anything non-A-share; `lib/sina-quote.ts:58` `fromSinaCode()` round-trips back to a KATANAview symbol. `lib/live-source.ts:64` documents its input contract as "symbols 用 KATANAview 符号（600519.SS 等）", i.e. it expects already-standardized symbols; treat it as a consumer of this path rather than the resolver. Whether it hard-rejects a non-standard symbol was not verified and should not be assumed. The 交易品种 / 品种代码 split in `CONTEXT.md` is the identity model the resolver feeds.
 - **Accepted input formats (v1):** bare 6-digit A-share code (`600519`) and suffixed forms (`600519.SS` / `.SZ` / `.BJ`) — exactly what `toSinaCode` already accepts, so v1 adds zero new parsing. Crypto pairs such as `BTC-USDT` are **out of scope for v1 by choice, not by capability.** A crypto resolver does exist: `lib/market-data-real-sources.ts:76` `normalizeCryptoSymbol()` accepts the dashed pair against an allowlist of supported bases, and `lib/historical-klines.ts:114` `resolveExchangeSymbol()` consumes it. The reason to leave crypto out of the capture path is that A-share and crypto go through two different resolvers, and the seam the founder actually named is 通达信 → analysis tool, which is A-share only. Wiring one resolver is the v1 scope; the second is a later, cheap addition. Note separately that `lib/tsp-market-flow.ts` `isStandardInstrumentCode` rejects the hyphen, but that is a TSP-specific validator and not the general capability. Anything unrecognized by the wired resolver is rejected with a visible error rather than guessed — D-001 discipline applies to symbol resolution too.
 - **"Card" as a UI surface:** a new panel type in `components/terminal/panels/`, registered in `panel-registry.tsx`, single-instance per workspace (单例面板类型), quoteBound so it follows 主组. It is a panel, not a modal or overlay.
@@ -85,14 +89,16 @@ Specifics an engineer would otherwise have to re-derive:
 Reuses GO bar, 联动组/主组, workspace persistence. No new feed, no license, no OS automation beyond the capture hotkey. **Ruled in as phase two**, not phase one: it commits to the state-loss hypothesis before a single instance of the pain has been logged.
 
 ### Approach B: Portable Context Layer — L, Med-High risk
+
 Make 交易品种 identity the SSOT with a context store hanging off it; inbound adapters (clipboard, hotkey, window title); outbound formatters per destination tool's symbol convention; KATANAview panels become one consumer among several. The only version with a structural moat, since no incumbent can ship it without undermining their own workspace lock-in. **Ruled out for now:** two months minimum before outside contact, repeating the exact pattern that produced a GPU backend slower than the thing it replaced, and it couples to third-party window models that break silently on vendor updates.
 
 ### Approach C: Session Instrument — XS, Low risk
+
 Build no product. Build a measuring device: a timestamped rebuild log plus a one-page form (both specified under The Assignment), run across one real trading session on the normal ATAS + 通达信 stack.
 
-**What C is and is not evidence of.** C produces *behavioral* evidence where there was previously only belief, which is a real upgrade over the current state. It is still **n=1 and internal** — the founder observing the founder. It does not by itself satisfy P1's outside-signal condition. Three gates, in this order, and they must not be collapsed:
+**What C is and is not evidence of.** C produces _behavioral_ evidence where there was previously only belief, which is a real upgrade over the current state. It is still **n=1 and internal** — the founder observing the founder. It does not by itself satisfy P1's outside-signal condition. Three gates, in this order, and they must not be collapsed:
 
-- **Gate 1 (internal, C):** one logged session, N ≥ 12 crossings, category counts recorded. Establishes *what* is rebuilt and *how often*, for one person.
+- **Gate 1 (internal, C):** one logged session, N ≥ 12 crossings, category counts recorded. Establishes _what_ is rebuilt and _how often_, for one person.
 - **Gate 2 (external, pre-build — T2 of the assignment):** the named second trader answers the five questions. **This requires no software and must happen before anything is built.** It is the first genuine outside signal the project has ever had, and it either corroborates Gate 1's category distribution or contradicts it. Only after Gate 1 and Gate 2 agree on what gets rebuilt does the choice between A and D get made, and the build authorized is **exactly that one approach at its stated size** (A is S, D is XS), nothing else.
 - **Gate 3 (external, post-build):** the trader actually uses what got built, observed rather than surveyed. Gate 3 is what licenses any expansion, and Approach B stays shelved until it clears.
 
@@ -101,6 +107,7 @@ Build no product. Build a measuring device: a timestamped rebuild log plus a one
 **Log destination:** a new sibling file `docs/ux/CONTEXT_REBUILD_LOG.md`, not `TRADING_ROUTINE_LOG.md`. The existing routine log's format is 用户原话 / 关联面板 / 是否已转化为决策 — verbatim qualitative friction quotes. The measurement entries are structured and quantitative and do not fit that shape. Cross-link the two: add one line under the routine log's 待分类 section pointing at the new file, so the pair stays discoverable.
 
 ### Approach D: Minimal Symbol Bridge — XS, Low risk
+
 Global hotkey captures the clipboard, resolves it through the same normalization path as A, and drives 主组. No card, no stored state, no per-symbol notes. Ships in roughly a day, and is genuinely useful if the log shows the reconstruction is predominantly ticker retyping. **Not recommended blind:** if the reconstruction turns out to be levels and reasoning, D solves the visible half, delivers almost no felt relief, and risks being read as evidence that the whole direction is dead. It exists here so the fallback branch of the recommendation names something concrete.
 
 ## Recommended Approach
@@ -141,7 +148,7 @@ B stays shelved until Gate 3: the trader observed using whatever got built.
 2. **Who is the second trader?** Named "yes, I can message them today" but never named. Until a name exists, there is no outside signal path.
 3. **How many crossings per session?** No count exists. A seam crossed three times a day and one crossed thirty times fund very different products.
 4. **What happens to the orderflow branch?** `packages/ofc`, the GPU rect pipeline, and the compat matrix are off the critical path under P3 but are not worthless. **Default, binding unless explicitly overturned: shelve in place** — commit or stash the current working tree, schedule no new orderflow work, and leave the code intact. The default reverses only if an Open Question 5 trigger fires. An explicit ruling to finish or delete is still worth taking before the next branch starts, but the absence of that ruling now resolves to shelve, not to drift.
-5. **Is there a full-depth A-share path?** *(Reframed 2026-09-09 — the earlier version of this question asked about aggressor-side data, which the feed already carries; see the corrected Constraints.)* Aggressor side is not the gap; depth is. If a full-depth A-share book became obtainable, the depth-map and liquidity-heatmap half of the compat matrix would come back into reach. **Concrete re-evaluation triggers:** (a) a data vendor publishes a retail-accessible A-share 逐笔委托 / full-order-book product at a price and with redistribution terms compatible with a single-seat tool; or (b) the exchange-level full-depth feed becomes available through the broker account already in use. Absent one of those, depth-derived views stay out of scope. Note this trigger only unblocks depth views — it does not by itself put the orderflow branch back on the critical path, because P3's binding reason is the founder's own named seam, not the data.
+5. **Is there a full-depth A-share path?** _(Reframed 2026-09-09 — the earlier version of this question asked about aggressor-side data, which the feed already carries; see the corrected Constraints.)_ Aggressor side is not the gap; depth is. If a full-depth A-share book became obtainable, the depth-map and liquidity-heatmap half of the compat matrix would come back into reach. **Concrete re-evaluation triggers:** (a) a data vendor publishes a retail-accessible A-share 逐笔委托 / full-order-book product at a price and with redistribution terms compatible with a single-seat tool; or (b) the exchange-level full-depth feed becomes available through the broker account already in use. Absent one of those, depth-derived views stay out of scope. Note this trigger only unblocks depth views — it does not by itself put the orderflow branch back on the critical path, because P3's binding reason is the founder's own named seam, not the data.
 
 ## Success Criteria
 
@@ -170,15 +177,15 @@ Not applicable to Approach C — the deliverable is a Markdown file in this repo
 
 **Five fields per entry:**
 
-| field | meaning |
-|---|---|
-| `time` | wall clock, minute precision |
-| `from → to` | source tool → destination tool |
-| `what` | the name and what you were looking at |
-| `rebuilt` | what you had to reconstruct on the other side |
-| `category` | exactly one of: `ticker` / `levels` / `annotations` / `thesis` / `other` |
+| field       | meaning                                                                  |
+| ----------- | ------------------------------------------------------------------------ |
+| `time`      | wall clock, minute precision                                             |
+| `from → to` | source tool → destination tool                                           |
+| `what`      | the name and what you were looking at                                    |
+| `rebuilt`   | what you had to reconstruct on the other side                            |
+| `category`  | exactly one of: `ticker` / `levels` / `annotations` / `thesis` / `other` |
 
-**One entry per crossing, one category per entry.** When a single crossing rebuilds more than one kind of thing — you retyped the ticker *and* redrew a level — record the most expensive one, using this fixed precedence: `thesis` > `annotations` > `levels` > `ticker` > `other`. Splitting one crossing into two entries is not allowed; it would move the 60% threshold by bookkeeping rather than by fact.
+**One entry per crossing, one category per entry.** When a single crossing rebuilds more than one kind of thing — you retyped the ticker _and_ redrew a level — record the most expensive one, using this fixed precedence: `thesis` > `annotations` > `levels` > `ticker` > `other`. Splitting one crossing into two entries is not allowed; it would move the 60% threshold by bookkeeping rather than by fact.
 
 **Logging modality — pick the lowest-friction one you'll actually sustain.** Writing markdown mid-session changes the thing being measured: if logging is expensive you will unconsciously avoid the crossings, and the data flattens. Acceptable: a paper tally sheet with the five columns; a voice memo per crossing; phone notes. Required to be captured live: `time` and `category` (a tally mark is enough). Allowed to be filled in within an hour of the close: `what` and `rebuilt`. Not acceptable: reconstructing the whole log from memory at the end of the day — that produces your beliefs about your workflow, which is exactly what this exercise exists to bypass.
 
