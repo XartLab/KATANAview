@@ -44,8 +44,15 @@ export type MotionTokens = {
   domLevelMoveMs: number
   /** 面板/工作区切换过渡时长（ms），驱动 GSAP timeline/Flip 或 View Transitions */
   panelTransitionMs: number
-  /** 悬停 tooltip 出现延迟（ms） */
+  /** 悬停 tooltip 出现延迟（ms）。目标页实测 ≈510ms（cn.tradingview.com/chart/UkpUJ5dZ/，
+   *  CDP 可信 hover + rAF 逐帧采样：opacity 在 513ms 起跳、659ms 到 1.0） */
   hoverDelayMs: number
+  /** tooltip 淡入时长（ms）。目标页计算样式 `transition: opacity 0.15s` */
+  tooltipFadeMs: number
+  /** 菜单入场时长（ms）。目标页右键菜单 `transition: all 0s` / `animation: none` —— 瞬现，不做入场动画 */
+  menuEnterMs: number
+  /** 图表上悬浮控件（pane controls 一类）的淡入淡出时长（ms）。目标页实测 0.4s ease */
+  paneControlFadeMs: number
   /** 默认缓动曲线（CSS easing 字符串，非颜色/尺寸） */
   defaultEasing: string
   /** 高频元素（tick 级刷新的价格/气泡）只允许改这两类 CSS 属性，不许过渡 layout 属性 */
@@ -204,7 +211,10 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     tradeFlashDecayMs: 400,
     domLevelMoveMs: 80,
     panelTransitionMs: 200,
-    hoverDelayMs: 300,
+    hoverDelayMs: 500,
+    tooltipFadeMs: 150,
+    menuEnterMs: 0,
+    paneControlFadeMs: 400,
     defaultEasing: 'ease-out',
     highFrequencyAllowedProps: ['opacity', 'transform'] as const,
     respectReducedMotion: true,
@@ -278,6 +288,9 @@ export function applyReducedMotion(tokens: MotionTokens): MotionTokens {
     domLevelMoveMs: 0,
     panelTransitionMs: 0,
     hoverDelayMs: tokens.hoverDelayMs, // 悬停延迟不属于"动效"，不受 reduced-motion 影响
+    tooltipFadeMs: 0,
+    menuEnterMs: 0,
+    paneControlFadeMs: 0,
   }
 }
 

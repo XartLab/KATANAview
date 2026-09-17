@@ -52,6 +52,14 @@ describe('INTERACTION_TOKENS professional defaults', () => {
 })
 
 describe('applyReducedMotion', () => {
+  it('carries the hand-feel values measured on the target TradingView page', () => {
+    // openspec/changes/tv-chart-page-parity/targets/cn-tradingview-com-chart-ukpuj5dz/research/behaviors.md
+    expect(INTERACTION_TOKENS.motion.hoverDelayMs).toBe(500)
+    expect(INTERACTION_TOKENS.motion.tooltipFadeMs).toBe(150)
+    expect(INTERACTION_TOKENS.motion.menuEnterMs).toBe(0)
+    expect(INTERACTION_TOKENS.motion.paneControlFadeMs).toBe(400)
+  })
+
   it('zeroes out animation durations but leaves hoverDelayMs untouched', () => {
     const clamped = applyReducedMotion(INTERACTION_TOKENS.motion)
     expect(clamped.tradeFlashDecayMs).toBe(0)
