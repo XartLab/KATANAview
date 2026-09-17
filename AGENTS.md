@@ -38,6 +38,10 @@
 - **结构闸是棘轮**：`pnpm lint:structure`（= `code-intel sentrux check .`）以 `.sentrux/baseline.json`
   为准，god file 数 / 耦合分 / 环数只许持平或下降。新增 800 行以上的文件会让它变红——那是刻意的，
   不要靠 `gate_save` 把基线抬高来"修复"，抬基线只有在 principal 明确同意"接受这笔债"时才做。
+- **层间边界门是 oxlint，不是 sentrux**：`.sentrux/rules.toml` 的 `[[boundaries]]` 在本构建只算 Rust crate 边，
+  对 TS import 一律放行（已实测）。真门是 `oxlintrc.json` 的 `no-restricted-imports` overrides，由 `pnpm lint:code`
+  （显式 `-c oxlintrc.json`）执行：`lib/**`、`app/api/**` 不得 import `components/**`；`packages/tv-chart/**` 不得
+  import `app/**`、`components/**`；`*.test.*` 豁免。工作区形状从 `@/lib/workspace-model` 取。
 - 订单流改动按 `docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md` 验收。
 - 所有订单执行入口必须经过唯一 Execution Gateway；不得让面板、vendor adapter 或 mock broker 绕过全局交易锁和账户权威。
 - 不得把 fixture、模拟交易账户、回放账户、实盘交易账户或交易锁混为同一模式。

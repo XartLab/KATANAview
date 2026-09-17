@@ -31,12 +31,19 @@
 
 ```bash
 npx tsc --noEmit                 # 4s，类型
-npx vitest run                   # 14s，3684 条
+npx vitest run                   # 14s，3779 条
 pnpm lint:structure              # code-intel sentrux check .，结构不许更差
+pnpm lint:code                   # oxlint（-c oxlintrc.json），层间边界门，退出码 1 = 越界
 ```
 
-`pnpm lint` 现在包含 `lint:structure`。结构闸是**棘轮**：以 `.sentrux/baseline.json` 为准，
+`pnpm lint` 现在包含 `lint:structure` 与 `lint:code`。结构闸是**棘轮**：以 `.sentrux/baseline.json` 为准，
 god file 数、耦合分、环数只许持平或下降。**新加一个 800 行以上的文件会让它变红**，这是刻意的。
+
+层间边界门在 `oxlintrc.json`（`no-restricted-imports` overrides），**不在** `.sentrux/rules.toml`——那里的
+`[[boundaries]]` 只评估 Rust crate 边，对 TS import 从不触发（实测：注入 lib→components import 后边数 2418→2419 仍放行）。
+规则：`lib/**`、`app/api/**` 不得 import `components/**`；`packages/tv-chart/**` 不得 import `app/**`、`components/**`；
+`*.test.*` 豁免。工作区形状（`Workspace` / `PanelInstance` / `ContainerState` / `LinkGroup`）从 `@/lib/workspace-model` 取。
+唯一在案豁免：`lib/workspace-template-catalog.ts` 对 `panel-registry.tsx` 的 `PANEL_META` / `PANEL_SPECS`（待拆 `lib/panel-meta`）。
 
 ## 3. 子系统 → 唯一入口（调用这一步只需要看这张表）
 
