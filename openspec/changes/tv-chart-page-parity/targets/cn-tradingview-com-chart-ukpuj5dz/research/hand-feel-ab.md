@@ -59,3 +59,16 @@
 为什么盘口没有用「空闲 N 秒自动恢复」：那个 N 没有任何参照来源，按
 `docs/ux/INTERACTION_MOTION_BASELINE.md` 的红线不许拍脑袋。改用 ATAS 文档里本来就有的显式回中手势，
 零魔法数字。
+
+## Headless 覆盖表
+
+| 行为 | 测试文件 | `it` 名称 |
+|---|---|---|
+| 鼠标拖拽平移 | `packages/ofc/src/engine.gestures.test.ts` | `mouse drag pans by rounded bar delta` |
+| 松手即停、无惯性 | `packages/ofc/src/engine.gestures.test.ts` | `pointerup stops panning without inertia` |
+| 平移钳位 | `packages/ofc/src/engine.gestures.test.ts` | `pan clamps at both history bounds` |
+| 触摸捏合缩放 | `packages/ofc/src/engine.gestures.test.ts` | `touch pinch scales within bounds and pans by midpoint` |
+| draw-mode 压制手势 | `packages/ofc/src/engine.gestures.test.ts` | `draw mode suppresses wheel zoom and drag pan` |
+| 分隔手柄拖高不平移 | `packages/ofc/src/engine.gestures.test.ts` | `divider drag resizes pane without panning` |
+| 统计面板标题点击折叠 | `packages/ofc/src/engine.gestures.test.ts` | `stats title click toggles collapse without panning` |
+| 鼠标 hover 跟随 | `packages/ofc/src/engine.gestures.test.ts` | `mouse hover follows pointer and clears on leave` |

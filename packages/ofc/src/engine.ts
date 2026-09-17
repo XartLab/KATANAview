@@ -1246,6 +1246,11 @@ export class OrderflowChartEngine {
     return this.barW;
   }
 
+  /** 只读：当前鼠标悬停点（画布局部像素）；离开画布后为 null。 */
+  get hoverPoint(): { x: number; y: number } | null {
+    return this.hover;
+  }
+
   /** 只读：当前平移 offset（距最右端回看的 bar 数）。 */
   get viewOffset(): number {
     return this.offset;
