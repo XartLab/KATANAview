@@ -502,9 +502,14 @@ export function genTrades(
   seqStart: number,
   count: number,
   bias: number, // -1..1 近期买卖倾向
+  // 可选注入当前时刻（ms）：确定性 fixture 传虚拟时钟，缺省回退真实 Date.now()——
+  // 与同文件 genFootprintBars 的约定一致，生产路径不传参数，行为不变。
+  // 漏接这个参数会让墙上时钟渗进输出：每笔成交的 HH:MM:SS 来自真实时间，
+  // 同一 seed 连跑两遍只要跨过整秒就不再逐字段相等（CERE-477）。
+  nowMs: number = Date.now(),
 ): TradePrint[] {
   const rand = mulberry32(hashSeed(seedKey) ^ (seqStart * 2654435761))
-  const now = new Date()
+  const now = new Date(nowMs)
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(
     now.getMinutes(),
   ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
