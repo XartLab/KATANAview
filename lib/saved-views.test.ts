@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createSavedView, parseSavedViews, removeSavedView, restoreSavedView, snapshotWorkspace, upsertSavedView } from './saved-views'
-import type { Workspace } from '@/components/terminal/dashboard'
+import type { Workspace as WorkspaceModel } from '@/lib/workspace-model'
+import type { PanelType } from '@/lib/panel-meta'
+
+type Workspace = WorkspaceModel<PanelType>
 
 const workspace: Workspace = {
   id: 'ws-1',
