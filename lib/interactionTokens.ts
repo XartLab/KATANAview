@@ -38,7 +38,8 @@ export type DensityTokens = {
 
 // 动效/手势数字的出处见 docs/ux/INTERACTION_MOTION_BASELINE.md（D-011：分层引用现成参照，不自创）：
 //   A 层 图表手势 = lightweight-charts 5.2.1 源码常量 + 目标页实测互证
-//   B 层 壳层动效 = Material 3 motion tokens（@material/web v0_192）+ 同一批实测校准
+//   B1 层 离散状态切换 = Material 3 motion tokens（@material/web v0_192）+ 同一批实测校准
+//   B2 层 直接操纵落位 = Apple SwiftUI 弹簧模型（bounce 0 临界阻尼，有文档定义）+ 时长取 M3 档
 /** 动效类：时长/缓动曲线——承接 #9 全部交付物（主时钟插值原语 + 轮子选型 + reduced-motion） */
 export type MotionTokens = {
   /** 成交闪烁（tape 新行注入/价格跳变高亮）衰减时长（ms） */
@@ -56,6 +57,12 @@ export type MotionTokens = {
   menuEnterMs: number
   /** 图表上悬浮控件（pane controls 一类）的淡入淡出时长（ms）。目标页实测 0.4s ease */
   paneControlFadeMs: number
+  /** 直接操纵后的落位（拖放归位、吸附回弹）时长（ms）。模型取 Apple 弹簧 `bounce: 0`（临界阻尼，
+   *  不过冲，有文档定义），时长不取 Apple 默认的 500ms——密集终端偏慢，改取 M3 `duration-medium2`。
+   *  Web 侧用 `linear()` 采样弹簧曲线或走 WAAPI，禁止拿 cubic-bezier 硬凑弹簧。 */
+  settleSpringMs: number
+  /** 落位弹簧的 bounce（Apple 语义：0 = 临界阻尼无过冲，1 = 无阻尼振荡，负 = 过阻尼） */
+  settleSpringBounce: number
   /** 默认缓动曲线（CSS easing 字符串，非颜色/尺寸） */
   defaultEasing: string
   /** 高频元素（tick 级刷新的价格/气泡）只允许改这两类 CSS 属性，不许过渡 layout 属性 */
@@ -218,6 +225,8 @@ export const INTERACTION_TOKENS: InteractionTokens = {
     tooltipFadeMs: 150,
     menuEnterMs: 0,
     paneControlFadeMs: 400,
+    settleSpringMs: 300,
+    settleSpringBounce: 0,
     defaultEasing: 'ease-out',
     highFrequencyAllowedProps: ['opacity', 'transform'] as const,
     respectReducedMotion: true,
@@ -294,6 +303,8 @@ export function applyReducedMotion(tokens: MotionTokens): MotionTokens {
     tooltipFadeMs: 0,
     menuEnterMs: 0,
     paneControlFadeMs: 0,
+    settleSpringMs: 0,
+    settleSpringBounce: 0,
   }
 }
 

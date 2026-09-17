@@ -58,6 +58,9 @@ describe('applyReducedMotion', () => {
     expect(INTERACTION_TOKENS.motion.tooltipFadeMs).toBe(150)
     expect(INTERACTION_TOKENS.motion.menuEnterMs).toBe(0)
     expect(INTERACTION_TOKENS.motion.paneControlFadeMs).toBe(400)
+    // 落位弹簧：模型取 Apple（bounce 0 临界阻尼），时长取 M3 duration-medium2，不取 Apple 默认 500ms
+    expect(INTERACTION_TOKENS.motion.settleSpringMs).toBe(300)
+    expect(INTERACTION_TOKENS.motion.settleSpringBounce).toBe(0)
   })
 
   it('zeroes out animation durations but leaves hoverDelayMs untouched', () => {

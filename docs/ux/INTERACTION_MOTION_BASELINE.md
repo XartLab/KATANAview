@@ -16,6 +16,7 @@
 | A | 目标页实测（TradingView Web，Trading Terminal v31.2.0 同源缩放律） | 2026-09-17 采集 | `openspec/changes/tv-chart-page-parity/targets/cn-tradingview-com-chart-ukpuj5dz/research/behaviors.md` |
 | B | **Material 3 motion tokens**（`@material/web`） | v0_192 · Apache-2.0 | `node_modules/@material/web/tokens/versions/v0_192/_md-sys-motion.scss` |
 | B | 目标页壳层实测（tooltip / 菜单 / pane 控件） | 2026-09-17 采集 | 同上 `behaviors.md` |
+| B | **Apple SwiftUI Animation**（spring 模型） | 文档 2026-09-17 取 | `developer.apple.com/documentation/swiftui/animation/spring(duration:bounce:blendduration:)` |
 
 ## A 层：图表手势（源码常量 + 实测互证）
 
@@ -63,7 +64,7 @@ kineticScroll: { mouse: false, touch: true }
 库默认 `barSpacing: 6`、`minBarSpacing: 0.5`（`:12420-12421`）。目标页采集时 `barSpacing = 6.7363`，
 同一量级。**基线取值**：默认 6，下限 0.5，上限不设硬值（由可见 bar 数与画布宽度决定）。
 
-## B 层：UI 壳层动效（Material 3 档位 + 目标页实测校准）
+## B1 层：离散状态切换用 Material 3 档位（+ 目标页实测校准）
 
 Material 3 时长档（`_md-sys-motion.scss:17-32`）：
 `short1 50ms` / `short2 100ms` / `short3 150ms` / `short4 200ms` /
@@ -85,6 +86,65 @@ Material 3 时长档（`_md-sys-motion.scss:17-32`）：
 | 面板移动/拆分/关闭 | 目标页无等价操作 | `duration-short4 = 200ms` + `emphasized` | `motion.panelTransitionMs = 200` |
 
 三处「✅ 同档」说明：目标页的壳层时长本来就落在 M3 档位上，两个参照源互相印证，不需要我们发明中间值。
+
+## B2 层：直接操纵用 Apple 的弹簧模型（时长仍走 M3 档）
+
+M3 给的是「时长 + 三次贝塞尔」，适合**离散状态切换**（菜单开合、tooltip、面板过渡）。
+Apple 给的是**弹簧物理**（`duration` + `bounce`），适合**直接操纵后的落位**——拖拽松手、吸附回弹、
+面板拖放归位这类「物体有质量」的场景。两者不是二选一，按场景分工。
+
+### Apple 侧可核实的数字（只收文档里写死的）
+
+`Animation.spring(duration:bounce:blendDuration:)` 的签名默认值：
+
+```swift
+static func spring(duration: TimeInterval = 0.5, bounce: Double = 0.0, blendDuration: Double = 0) -> Animation
+```
+
+`bounce` 的语义（文档原文）：
+
+> "How bouncy the spring should be. A value of 0 indicates no bounces (a critically damped spring),
+> positive values indicate increasing amounts of bounciness up to a maximum of 1.0 (corresponding to
+> undamped oscillation), and negative values indicate overdamped springs with a minimum value of -1.0."
+
+`smooth(duration:extraBounce:)` / `snappy(duration:extraBounce:)` / `bouncy(duration:extraBounce:)`
+三个可调变体的签名默认同为 `duration = 0.5`、`extraBounce = 0.0`。
+
+**未收的数字**：`snappy` / `bouncy` 这两个预设各自**内含**多少 bounce（社区常说 0.15 / 0.3），
+Apple 文档里查不到——按本文件的红线，**不收**。要用就只用 `bounce: 0`（临界阻尼），它有文档定义。
+
+### 本仓取值：模型取 Apple，时长不取
+
+Apple 默认 `duration = 0.5`（500ms）。目标页壳层实测最长的一档是 pane 控件 400ms，菜单是 0ms；
+500ms 放进密集量化终端偏慢（D-011 已裁定我们要比目标页**更密**，动效只会更短不会更长）。
+所以：
+
+| 项 | 取值 | 出处 |
+|---|---|---|
+| 落位曲线族 | 弹簧，`bounce = 0`（临界阻尼，不过冲） | Apple `spring(duration:bounce:)` 文档定义 |
+| 落位时长 | **300ms** | M3 `duration-medium2`（`_md-sys-motion.scss:26`） |
+| 偏离 Apple 默认 500ms 的理由 | 密集终端 + 目标页壳层最长档 400ms | 本文件与 D-011 |
+
+这是**组合取值**：模型来自 Apple，数值来自 M3，偏离项写明理由——仍然满足「每个数字带出处」。
+
+### Web 侧怎么落地
+
+CSS 没有弹簧原语。两条路，都不需要新依赖：
+
+1. `linear()` 缓动（Chrome 113+、本仓目标浏览器满足）——把临界阻尼弹簧采样成多点 `linear()`，
+   写进 CSS 变量，纯 CSS 可用
+2. 需要可打断的连续手势时走 JS（`Web Animations API` 或既有 GSAP 接线），不要用 CSS transition 硬凑
+
+**不要**用一条拍脑袋的 `cubic-bezier` 去"像"弹簧——那既不是 Apple 的模型，也不在 M3 档位上，
+两个出处都对不上。
+
+### 什么场景用哪个
+
+| 场景 | 用哪套 | 理由 |
+|---|---|---|
+| tooltip 出现/消失、菜单开合、dialog | **B1 / M3**（150ms / 0ms / short4 档） | 离散状态切换，目标页实测本来就落在 M3 档上 |
+| 面板拖放归位、吸附回弹、拖拽松手落位 | **B2 / Apple 弹簧模型**（bounce 0，300ms） | 直接操纵，需要物体感 |
+| 图表内的缩放/平移/十字线 | **都不用**——走 A 层 | 图表手势是即时跟手，没有"动效时长"这回事 |
 
 ## 密度（D-011：目标页密度不够）
 
