@@ -123,4 +123,17 @@ describe('B 组真实 GUI 回调与 L1 动词平价', () => {
     const originalLayout = before[0].layout.find((item) => item.i === 'c-1')!
     expect(after[0].layout.find((item) => item.i === 'c-1')).toEqual(originalLayout)
   })
+
+  // panel.open 的前置断言（单例类型已有实例）在 GUI 侧不能变成从 React 更新器里抛出的异常：
+  // 「+」加一个已存在的单例面板 = 激活已有实例，工作区结构不变。
+  it('onAddTab 对已存在的单例类型是去重激活，不抛 VerbPreconditionError', async () => {
+    const before = storedWorkspaces()
+    expect(before[0].panels.some((panel) => panel.type === 'watchlist')).toBe(true)
+    const callbacks = observed.get('c-1')!
+    await act(async () => callbacks.onAddTab('c-1', 'watchlist'))
+    const after = storedWorkspaces()
+    expect(after[0].panels.map((panel) => panel.id)).toEqual(before[0].panels.map((panel) => panel.id))
+    expect(after[0].containers).toEqual(before[0].containers)
+    expect(after[0].layout).toEqual(before[0].layout)
+  })
 })

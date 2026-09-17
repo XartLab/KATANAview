@@ -108,6 +108,12 @@ export function addInstanceAsTab<W extends TransitionableWorkspace>(
   containerId: string,
 ): { workspace: W; instanceId: string } {
   if (!ws.containers.some((container) => container.id === containerId)) return { workspace: ws, instanceId: '' }
+  // panel.open 的前置断言：单例类型在工作区已有实例时拒绝。GUI 侧沿用 addInstanceAsNewContainer 的去重语义——
+  // 激活已有实例而不是让 VerbPreconditionError 从 React 状态更新器里抛出去。
+  if (!isMultiInstance(type)) {
+    const existing = ws.panels.find((panel) => panel.type === type)
+    if (existing) return { workspace: setActiveTab(ws, existing.containerId, existing.id), instanceId: existing.id }
+  }
   const workspace = applyPanelChange(ws, { verb: 'open', input: { containerId, panelType: type } }, snapshotPanelMeta)
   return { workspace, instanceId: workspace.containers.find((container) => container.id === containerId)!.activeId }
 }
