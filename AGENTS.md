@@ -4,6 +4,8 @@
 
 ## Before work
 
+0. **先读 `docs/AI_NAVIGATION.md`** —— 子系统唯一入口表、加面板/加指标/加 lane 的文件清单、
+   god file 的区段锚点、三条门禁命令。没有它就会去整读 4000 行的引擎或全仓 grep。
 1. 读取 `CONTEXT.md`，使用其中的领域语言。
 2. 涉及 UX、订单流或产品承诺时，读取 `docs/ux/README.md`、`docs/ux/UX_DECISION_LEDGER.md` 和 `docs/ux/ATAS_COMPATIBILITY_MATRIX.md`。
 3. 以 `docs/DEVELOPMENT_PIPELINE.md` 作为大型改动的执行管线。
@@ -30,6 +32,9 @@
 - 当前 program 先兑现已确认的 ATAS / TradingView 承诺，再扩张新功能。
 - Wayfinder 负责澄清大项目路线；路线明确后，每个可交付变更使用 OpenSpec OPSX。
 - 新增或修改行为先补测试；至少运行相关测试和 `pnpm build`。
+- **结构闸是棘轮**：`pnpm lint:structure`（= `code-intel sentrux check .`）以 `.sentrux/baseline.json`
+  为准，god file 数 / 耦合分 / 环数只许持平或下降。新增 800 行以上的文件会让它变红——那是刻意的，
+  不要靠 `gate_save` 把基线抬高来"修复"，抬基线只有在 principal 明确同意"接受这笔债"时才做。
 - 订单流改动按 `docs/ux/ORDERFLOW_ACCEPTANCE_GATES.md` 验收。
 - 所有订单执行入口必须经过唯一 Execution Gateway；不得让面板、vendor adapter 或 mock broker 绕过全局交易锁和账户权威。
 - 不得把 fixture、模拟交易账户、回放账户、实盘交易账户或交易锁混为同一模式。

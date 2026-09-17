@@ -5,26 +5,32 @@
   },
   "godFiles": [
     {
+      "functions": 11,
+      "loc": 1497,
+      "path": "app/api/data-management/route.test.ts",
+      "rule": "loc>800"
+    },
+    {
       "functions": 13,
       "loc": 920,
       "path": "components/settings/data-management-page.tsx",
       "rule": "loc>800"
     },
     {
-      "functions": 13,
-      "loc": 806,
+      "functions": 20,
+      "loc": 976,
       "path": "components/terminal/panels/liquidity-heatmap.tsx",
       "rule": "loc>800"
     },
     {
       "functions": 28,
-      "loc": 1489,
+      "loc": 1521,
       "path": "components/terminal/panels/order-book.tsx",
       "rule": "loc>800; functions>25&&loc>400"
     },
     {
       "functions": 2,
-      "loc": 886,
+      "loc": 923,
       "path": "components/terminal/terminal.tsx",
       "rule": "loc>800"
     },
@@ -83,32 +89,80 @@
       "rule": "loc>800; functions>25&&loc>400"
     },
     {
+      "functions": 26,
+      "loc": 546,
+      "path": "lib/chart-appearance-settings.ts",
+      "rule": "functions>25&&loc>400"
+    },
+    {
+      "functions": 18,
+      "loc": 1597,
+      "path": "lib/data-management-service.ts",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 27,
+      "loc": 1608,
+      "path": "lib/data-management.ts",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
       "functions": 36,
       "loc": 596,
       "path": "lib/kd-feed.ts",
       "rule": "functions>25&&loc>400"
     },
     {
+      "functions": 28,
+      "loc": 455,
+      "path": "lib/market-data-read-port.ts",
+      "rule": "functions>25&&loc>400"
+    },
+    {
+      "functions": 8,
+      "loc": 1268,
+      "path": "lib/orderflow-chart-settings.test.ts",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 30,
+      "loc": 1291,
+      "path": "lib/orderflow-chart-settings.ts",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
       "functions": 29,
-      "loc": 486,
+      "loc": 491,
       "path": "lib/orderflow-data.ts",
       "rule": "functions>25&&loc>400"
     },
     {
-      "functions": 36,
-      "loc": 796,
+      "functions": 40,
+      "loc": 858,
       "path": "lib/orderflow-live.ts",
-      "rule": "functions>25&&loc>400"
+      "rule": "loc>800; functions>25&&loc>400"
     },
     {
-      "functions": 27,
-      "loc": 685,
+      "functions": 80,
+      "loc": 2110,
+      "path": "lib/tsp-market-flow.ts",
+      "rule": "loc>800; functions>25&&loc>400"
+    },
+    {
+      "functions": 6,
+      "loc": 1842,
+      "path": "lib/tsp-reads.test.ts",
+      "rule": "loc>800"
+    },
+    {
+      "functions": 29,
+      "loc": 704,
       "path": "lib/use-binance-l2.ts",
       "rule": "functions>25&&loc>400"
     },
     {
-      "functions": 20,
-      "loc": 2003,
+      "functions": 19,
+      "loc": 4254,
       "path": "packages/ofc/src/engine.ts",
       "rule": "loc>800"
     },
@@ -121,20 +175,20 @@
   ],
   "metrics": {
     "branch_density_per_fn": 4005,
-    "complex_fn_count": 4,
-    "coupling_score": 36.91,
-    "cross_module_edges": 1838,
+    "complex_fn_count": 5,
+    "coupling_score": 39.52,
+    "cross_module_edges": 2387,
     "cycle_count": 0,
-    "files": 498,
-    "functions": 2735,
-    "god_file_count": 19,
-    "import_modeled_files": 498,
+    "files": 604,
+    "functions": 3640,
+    "god_file_count": 28,
+    "import_modeled_files": 604,
     "max_complexity": 4005,
     "quality_signal": 0,
-    "total_import_edges": 1838
+    "total_import_edges": 2387
   },
-  "savedAt": 1789149631,
+  "savedAt": 1789629561,
   "schema": "code-intel-sentrux-baseline.v5",
   "scope": ".",
-  "sourceCommit": "d46d7202acac020e4e168c6b8399e3371d45e5fc"
+  "sourceCommit": "78af4ece096b3f8020c300c590d90b8636d5ed39"
 }

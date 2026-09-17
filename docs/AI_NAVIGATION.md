@@ -1,0 +1,92 @@
+# AI 导航图 —— 看懂 / 调用 / 组合 / 修改
+
+本仓最大的工程问题不是功能缺口，是**一个没见过这个仓的 agent 能不能在四步里跑通**：
+看懂 → 调用 → 组合 → 修改。这份文件就是那四步的地图，**每条都给可执行入口，不给概念**。
+
+写这份文件的当天实测（2026-09-17）：源文件 317 个（不含测试），全量单测 **3684 条 14s**，
+`tsc --noEmit` **4s**。也就是说「修改」这一步的反馈环已经很好；卡的是「看懂」。
+
+## 0. 四步的当前体检
+
+| 步骤 | 现状 | 证据 | 主要障碍 |
+|---|---|---|---|
+| 看懂 | ⚠ 部分 | 28 个 god file（`.sentrux/baseline.json`）；最大 `packages/ofc/src/engine.ts` **4410 行**单类 | 要改订单流引擎必须读 4000+ 行；没有"东西在哪"的索引（本文件即为补救） |
+| 调用 | ✅ 可用 | `packages/ofc` 导出 62 个、`packages/tv-chart` 30 个；`lib/` 关键子系统各有单一入口（见 §2） | 入口存在但过去没被集中列出 |
+| 组合 | ✅ 好 | 加一个面板 = 改 **2 个文件**（注册表 + 面板本体），可选第 3 个 API route | — |
+| 修改 | ✅ 好 | 单测 14s / tsc 4s / markdownlint 全仓 / 结构闸 `pnpm lint:structure` | 结构闸此前**没接进任何脚本**，已于本次接入 |
+
+## 1. 先跑这三条命令，再动手
+
+```bash
+npx tsc --noEmit                 # 4s，类型
+npx vitest run                   # 14s，3684 条
+pnpm lint:structure              # code-intel sentrux check .，结构不许更差
+```
+
+`pnpm lint` 现在包含 `lint:structure`。结构闸是**棘轮**：以 `.sentrux/baseline.json` 为准，
+god file 数、耦合分、环数只许持平或下降。**新加一个 800 行以上的文件会让它变红**，这是刻意的。
+
+## 2. 子系统 → 唯一入口（调用这一步只需要看这张表）
+
+| 子系统 | 入口（公共 API） | 说明 | 测试 |
+|---|---|---|---|
+| 面板注册表 | `components/terminal/panel-registry.tsx` —— `PANEL_SPECS`（`:80`）、`renderPanel()`（`:343`） | 面板类型的唯一真源；面板本体放 `components/terminal/panels/` | `panel-registry.test.tsx` |
+| 行情读模型 | `lib/market-data-read-port.ts` —— `getMarketDataReadPort()`（`:480`） | quote / bars / depth 的唯一读口，带 origin 与 capability | `market-data-read-port.test.ts` |
+| fixture / 回放数据面 | `lib/kd-feed.ts` —— `FeedLane`（`:27`）、`registerLaneGenerator()`（`:355`）、`subscribeLane()` | 五条 lane：`dom` / `tape` / `footprint` / `liquidity` / `quote` | `kd-feed-replay.test.ts`、`kd-feed-determinism.test.ts` |
+| 执行权威 | `lib/execution-gateway.ts` —— `createExecutionGateway()`（`:108`） | **唯一**下单入口，交易默认锁定；面板/vendor 不得绕过 | `execution-gateway.test.ts` |
+| 指标 | `lib/indicators/catalog.ts` —— `INDICATOR_CATALOG`（`:327`）；实现走 `lib/indicators/ixjb94-adapter.ts` | `@ixjb94/indicators` 的唯一包装层 | `catalog.test.ts`、`ixjb94-adapter.test.ts` |
+| 工作区模板 | `lib/workspace-template-catalog.ts` —— `WORKSPACE_TEMPLATES`（`:536`） | 首屏布局与面板组合 | `workspace-template-catalog.test.ts` |
+| 订单流引擎 | `packages/ofc/src/index.ts`（62 个导出） | Canvas 引擎，**别整读 `engine.ts`**，见 §4 | `packages/ofc/src/engine.*.test.ts` |
+| TV 终端 | `packages/tv-chart/src/index.ts`（30 个导出） | Trading Terminal 封装；datafeed / broker / save-load 都是注入式 | `packages/tv-chart/src/**/*.test.ts` |
+| 交互与动效常量 | `lib/interactionTokens.ts` | 是 `docs/ux/INTERACTION_MOTION_BASELINE.md` 的机器可读投影 | `interactionTokens.test.ts` |
+
+## 3. 组合：四条 recipe（文件清单实测，不是推测）
+
+### 加一个面板
+
+1. 新建 `components/terminal/panels/<name>.tsx`（导出一个组件，props 见同目录邻居）
+2. 在 `components/terminal/panel-registry.tsx` 的 `PANEL_SPECS` 加一条，并在 `renderPanel()` 的
+   switch 里加分支
+3. 需要服务端数据时再加 `app/api/<domain>/<name>/route.ts`
+
+实测样本：`market-regime` 面板只落在这三处。**不需要**改命令面板、热键、联动组——它们从
+`PANEL_SPECS` 读。
+
+### 加一个指标
+
+1. `lib/indicators/ixjb94-adapter.ts` 加计算函数（只有这里允许调 `@ixjb94/indicators`）
+2. `lib/indicators/catalog.ts` 的 `INDICATOR_CATALOG` 加一条（含 `paramsSchema` 默认值）
+
+### 加一条 fixture lane
+
+1. `lib/kd-feed.ts` 的 `FeedLane` 联合类型加成员
+2. `registerLaneGenerator(lane, gen)` 注册生成器；生成器**必须**接受注入时钟
+   （见 `lib/orderflow-data.ts` 的 `nowMs` 约定），否则确定性回归会红
+
+### 改图表手势
+
+先读 `docs/ux/INTERACTION_MOTION_BASELINE.md`：手势常量取自 lightweight-charts 源码 + 目标页实测，
+**不许自创数字**。落点是 `packages/ofc/src/engine.ts` 的 `onWheel` / `onPointerDown`（§4 给了行号锚点）。
+
+## 4. God file：不要整读，按锚点跳
+
+`packages/ofc/src/engine.ts` 4410 行、单个 `OrderflowChartEngine` 类。内部分区锚点：
+
+| 区段 | 起始行 | 内容 |
+|---|---|---|
+| 数据面 | `:1265` | `setBars` / `pushBookSample` / `pushPrints` |
+| 绘图 API | `:1873` | Phase 4.1 图形对象 |
+| 交互 | `:2023` | `onWheel` / `onPointerDown` / `onPointerMove` / 捏合 |
+| 布局 | `:2352` | 主图 + Delta/CVD 子面板 + 分隔手柄 |
+| Tick·Heatmap | `:2967` | CERE-342 |
+| 热力层 | `:3568` | Phase 1.4 |
+| Depth Profile / Wall / Magnifier | `:3970` | CERE-338 |
+| 绘图渲染 | `:4135` | Phase 4.1 |
+
+其余大文件同理，按 `.sentrux/baseline.json` 的 `godFiles` 查当前清单。**拆分计划见 Multica 票**，
+在拆完之前，改这些文件请只读所需区段 + 对应测试。
+
+## 5. 这份文件会不会过期
+
+`docs/ai-navigation.test.ts` 逐条校验本文件里出现的仓内路径真实存在，路径删改会让测试变红。
+行号不校验（会正常漂移），**行号只是锚点，不是契约**。
