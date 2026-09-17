@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { Layout } from 'react-grid-layout/legacy'
 import {
   ALL_QUOTES,
   A_SHARE_LIVE_UNIVERSE,
@@ -47,9 +46,9 @@ import {
   DEFAULT_LAYOUT,
   DEFAULT_PANELS,
   parseGoCommand,
-  type Workspace,
 } from './dashboard'
-import { COMMAND_PANELS, PANEL_META, type PanelInstance, type PanelType } from './panel-registry'
+import { COMMAND_PANELS, PANEL_META, type PanelType } from './panel-registry'
+import type { Workspace as WorkspaceModel, PanelInstance as WorkspacePanel } from '@/lib/workspace-model'
 import {
   addInstanceAsNewContainer,
   changePanelGroup,
@@ -76,6 +75,10 @@ import { getFeedStatus, subscribeFeedStatus, toggleReplayPlaying } from '@/lib/k
 import { ReplayControlBar } from './replay-control-bar'
 import { HistoricalReplayBar } from './historical-replay-bar'
 import { useAlternativeDataStore } from './alternative-data-context'
+
+type Workspace = WorkspaceModel<PanelType>
+type PanelInstance = WorkspacePanel<PanelType>
+type Layout = Workspace['layout']
 
 // 存档 schema v2（issue #6）：workspaces[].panels 含 containerId/group/config，
 // 新增 workspaces[].containers（tab 栈）。key 版本号随之升级——v1 旧存档 key 不再直接读取，
@@ -754,7 +757,15 @@ export function Terminal() {
 
   // 独立面板头部点击换品种：只写该面板自己的 config.symbol
   const pinSymbol = useCallback((instanceId: string, symbol: string) => {
-    setWorkspaceSlice((prev) => pinPanelSymbol(prev, instanceId, symbol))
+    setWorkspaceSlice((prev) => {
+      try {
+        return pinPanelSymbol(prev, instanceId, symbol)
+      } catch (error) {
+        if (!(error instanceof Error) || error.name !== 'VerbPreconditionError') throw error
+        setStatus(error.message)
+        return prev
+      }
+    })
   }, [setWorkspaceSlice])
 
   // 案例上下文单一事实来源：显式绑定优先，否则按当前选中标的兜底推导（Task 2）
