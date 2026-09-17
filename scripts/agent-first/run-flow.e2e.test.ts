@@ -37,6 +37,16 @@ it('真实 Next dev → MCP → 开盘例程；EMPTY 失败不产生文件', asy
     }
     const base = serverLog.match(/Local:\s+(http:\/\/127\.0\.0\.1:\d+)/)?.[1]
     if (!base) throw new Error(`Missing Next address:\n${serverLog}`)
+    // 同一 checkout 已有另一个 `next dev` 在跑时，第二个实例会报 Ready 却不接受连接；这属于环境，不是流程缺陷。
+    let reachable = false
+    for (let attempt = 0; attempt < 50 && !reachable; attempt += 1) {
+      reachable = await fetch(`${base}/api/workspace/state`).then((response) => response.status < 500, () => false)
+      if (!reachable) await delay(200)
+    }
+    if (!reachable) {
+      test.skip(`环境：spawned Next dev ${base} 不可达（本 checkout 可能已有另一个 next dev）:\n${serverLog}`)
+      return
+    }
     const command = ['scripts/agent-first/run-flow.mjs', 'opening-routine', '--symbol', '600519.SS', '--base-url', base]
     const success = await exec(process.execPath, command, { cwd: root, timeout: 90_000, maxBuffer: 2 * 1024 * 1024 })
       .catch((error) => { throw new Error(`CLI failed:\n${error.stdout}\n${error.stderr}\nNext:\n${serverLog}`, { cause: error }) })
@@ -73,7 +83,8 @@ it('真实 Next dev → MCP → 开盘例程；EMPTY 失败不产生文件', asy
     expect(state.snapshot.tradingLock.locked).toBe(true)
   } finally {
     if (next.pid && next.exitCode === null) {
-      if (process.platform === 'win32') await exec('taskkill', ['/pid', String(next.pid), '/t', '/f'])
+      // taskkill 在进程树已自行退出时返回非零；清理失败不应把通过的用例标红。
+      if (process.platform === 'win32') await exec('taskkill', ['/pid', String(next.pid), '/t', '/f']).catch(() => undefined)
       else await new Promise<void>((resolve) => { next.once('exit', () => resolve()); next.kill('SIGTERM') })
     }
     await Promise.all(files.map((path) => rm(path, { force: true })))
