@@ -36,6 +36,9 @@ export type DensityTokens = {
   axisLabelMinSpacingPx: number
 }
 
+// 动效/手势数字的出处见 docs/ux/INTERACTION_MOTION_BASELINE.md（D-011：分层引用现成参照，不自创）：
+//   A 层 图表手势 = lightweight-charts 5.2.1 源码常量 + 目标页实测互证
+//   B 层 壳层动效 = Material 3 motion tokens（@material/web v0_192）+ 同一批实测校准
 /** 动效类：时长/缓动曲线——承接 #9 全部交付物（主时钟插值原语 + 轮子选型 + reduced-motion） */
 export type MotionTokens = {
   /** 成交闪烁（tape 新行注入/价格跳变高亮）衰减时长（ms） */

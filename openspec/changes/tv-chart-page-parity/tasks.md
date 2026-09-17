@@ -3,7 +3,7 @@
 - [x] 0.1 静态证据：2026-09-17 经 Browser Bridge 读用户已登录 tab 采到，写入 `targets/cn-tradingview-com-chart-ukpuj5dz/research/{page-topology,component-inventory,design-tokens}.md` + 全页截图 `assets/page-1920x855-dark.webp`（1920×855, dpr 1）。实测：单图 3 pane（491/136/117）、左栏折叠（宽 0）、右栏开 370px（自选 12 行 + 详情 + 新闻）、底部面板关、`OKX:ETHUSDT.P` @ resolution `480`、chartType 1、时区 Asia/Shanghai、涨 `#089981` 跌 `#f23645`、画布底 `#000000`、4 个 Pine 社区脚本、手绘对象仅 2 条 `horizontal_line` + 1 个 `text`（`TradingViewApi.activeChart().getAllShapes()` 枚举）。
 - [x] 0.2 动态证据：两轮量测，第二轮改用 CDP 可信事件（Browser Bridge `executionMode: "cdp"`）。测到：滚轮缩放**每格 ×1.1 / ×0.9 等比**且以光标为锚；**拖拽无惯性**（两次可信拖拽，区间变更事件分别集中在 48ms / 49ms 内，松手后 1.5s 零事件）；**hover 延迟 ≈510ms + 150ms 淡入**（右栏图标按钮首次 hover，rAF 逐帧采 opacity）；右键菜单**无入场动画**；pane 悬浮控件 **0.4s ease** 淡入淡出；Esc 关菜单有效。仍 `unknown`：顶栏按钮 tooltip 延迟（可操作性检查判 `hidden`，CDP hover 送不进）、右栏/底栏面板开合动效与快捷键清单（会改用户已保存布局，拒绝在真实布局上试）、十字线磁吸。量测后可见区间、barSpacing、视口、绘图/指标数逐项核对与采集前一致。
 - [x] 0.3 三分矩阵：`research/three-way-matrix.md`（逐项判 A/B/C 并点名 vendor 开关）+ `research/vendor-capability-matrix.md`（脚本从 Trading Terminal v31.2.0 的 `charting_library.d.ts` 抽出 187 featureset / 67 option 及其默认值，另存 `vendor-featuresets.json`、`vendor-widget-options.json`）。关键结论：顶栏/左栏/右栏/配色/时区/pane 结构全 A；品种身份、480 分钟 bar、自选与详情数据、autosave 是 B；4 个 Pine 社区脚本、警报、回放是 C（vendor featureset 全表检索 `alert` / `replay` 命中 0）。实际启用验证仍在 §4 浏览器 smoke。
-- [ ] 0.4 用户四选一确认采集结果（能用 / 太吵 / 不像 / 密度不够）+ "最烦的是__"。验证：`docs/ux/UX_DECISION_LEDGER.md` 追加记录。
+- [x] 0.4 用户 2026-09-17 裁定：四选一 = **密度不够**（对齐目标页的形态/控件语义/手感，不对齐它的密度档位——KATANAview 首屏要更密）；C 类 = **找开源等价实现**（不自研、不买授权）；动效标准 = **分层取现成参照**（图表手势取开源图表库源码常量 + 竞品实测，UI 壳层动效取通用设计系统 spec）。记录：`docs/ux/UX_DECISION_LEDGER.md` D-011。
 
 ## 1. 行情读模型 port（req: `market-data-read-port`）
 

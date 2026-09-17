@@ -75,6 +75,7 @@ Independent cold read by Codex (gpt-6-astra, read-only, no access to the convers
 ## Approaches Considered
 
 ### Approach A: Context Card panel — S, Low risk
+
 One panel holding per-symbol analytical state (thesis, key levels, timeframe, source link, last-seen). Global hotkey / clipboard capture pulls a ticker from anywhere, normalizes it to a 交易品种 identity, drives 主组, opens that symbol's card.
 
 Specifics an engineer would otherwise have to re-derive:
@@ -85,9 +86,11 @@ Specifics an engineer would otherwise have to re-derive:
 Reuses GO bar, 联动组/主组, workspace persistence. No new feed, no license, no OS automation beyond the capture hotkey. **Ruled in as phase two**, not phase one: it commits to the state-loss hypothesis before a single instance of the pain has been logged.
 
 ### Approach B: Portable Context Layer — L, Med-High risk
+
 Make 交易品种 identity the SSOT with a context store hanging off it; inbound adapters (clipboard, hotkey, window title); outbound formatters per destination tool's symbol convention; KATANAview panels become one consumer among several. The only version with a structural moat, since no incumbent can ship it without undermining their own workspace lock-in. **Ruled out for now:** two months minimum before outside contact, repeating the exact pattern that produced a GPU backend slower than the thing it replaced, and it couples to third-party window models that break silently on vendor updates.
 
 ### Approach C: Session Instrument — XS, Low risk
+
 Build no product. Build a measuring device: a timestamped rebuild log plus a one-page form (both specified under The Assignment), run across one real trading session on the normal ATAS + 通达信 stack.
 
 **What C is and is not evidence of.** C produces *behavioral* evidence where there was previously only belief, which is a real upgrade over the current state. It is still **n=1 and internal** — the founder observing the founder. It does not by itself satisfy P1's outside-signal condition. Three gates, in this order, and they must not be collapsed:
@@ -101,6 +104,7 @@ Build no product. Build a measuring device: a timestamped rebuild log plus a one
 **Log destination:** a new sibling file `docs/ux/CONTEXT_REBUILD_LOG.md`, not `TRADING_ROUTINE_LOG.md`. The existing routine log's format is 用户原话 / 关联面板 / 是否已转化为决策 — verbatim qualitative friction quotes. The measurement entries are structured and quantitative and do not fit that shape. Cross-link the two: add one line under the routine log's 待分类 section pointing at the new file, so the pair stays discoverable.
 
 ### Approach D: Minimal Symbol Bridge — XS, Low risk
+
 Global hotkey captures the clipboard, resolves it through the same normalization path as A, and drives 主组. No card, no stored state, no per-symbol notes. Ships in roughly a day, and is genuinely useful if the log shows the reconstruction is predominantly ticker retyping. **Not recommended blind:** if the reconstruction turns out to be levels and reasoning, D solves the visible half, delivers almost no felt relief, and risks being read as evidence that the whole direction is dead. It exists here so the fallback branch of the recommendation names something concrete.
 
 ## Recommended Approach

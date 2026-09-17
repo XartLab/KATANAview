@@ -4,6 +4,12 @@ Project foundation: `MOTION.md` SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e4
 
 Posture: minimal. Runtime: CSS transitions plus existing project state/events. No new animation dependency.
 
+> **2026-09-17 (D-011)** — the numbers below were authored by an agent, not sourced. The authoritative,
+> reference-backed baseline is `docs/ux/INTERACTION_MOTION_BASELINE.md`: chart gestures come from
+> lightweight-charts 5.2.1 source constants cross-checked against the measured target page, shell motion
+> from Material 3 tokens (`@material/web` v0_192) calibrated to the same measurements. Where this file and
+> the baseline disagree, the baseline wins; this file stays as the design-pipeline foundation artifact.
+
 ## Selected Primitive
 
 - `reveal.trim-line` — permitted only for verified determinate progress, never market ticks, LIVE status, charts, or selection.
