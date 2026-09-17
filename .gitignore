@@ -44,6 +44,6 @@ target/debug/
 .sentrux/agent-sessions/
 
 target/
-
+data/*.sqlite
 # Playwright traces captured alongside design-pipeline evidence (7-10MB each)
 **/evidence-*/**/trace.zip
