@@ -1,4 +1,4 @@
-import { DEFAULT_GROUP_QUOTES, type Workspace } from '@/components/terminal/dashboard'
+import { DEFAULT_GROUP_QUOTES, type Workspace } from '@/lib/workspace-model'
 import { normalizeCryptoSymbol } from '@/lib/market-data-real-sources'
 import type { PanelMeta } from '@/lib/panel-spec'
 import type { FeedStatus } from '@/lib/kd-feed'

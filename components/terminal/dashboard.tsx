@@ -5,12 +5,9 @@ import RGL, { type Layout, type LayoutItem } from 'react-grid-layout/legacy'
 import { PANEL_META, type PanelContext, type PanelInstance, type PanelType } from './panel-registry'
 import { PanelContainer } from './panel-container'
 import type { ContainerState } from './panel-container-state'
-import { defaultGroupQuotes, type GroupQuoteMap } from './link-groups'
-import type {
-  WorkspaceTemplateFamilyId,
-  WorkspaceTemplateFilters,
-  WorkspaceTemplateTheme,
-} from '@/lib/workspace-templates'
+export { DEFAULT_GROUP_QUOTES } from '@/lib/workspace-model'
+import type { Workspace as WorkspaceModel } from '@/lib/workspace-model'
+export type Workspace = WorkspaceModel<PanelType>
 import {
   addInstanceAsTab,
   closeInstance,
@@ -25,7 +22,6 @@ import {
 // 渲染查找 / 39 个面板 import——本文件不再手工接线，只消费注册表。
 // 其余消费方（terminal.tsx / panel-toggle-menu.tsx / command-bar.tsx）改为直接从 './panel-registry' 取，
 // 不再经本文件转手。
-
 const GridLayout = RGL
 
 /* ---------- GO Bar 动词命令语法（bt / review run / news / risk / theme / help） ---------- */
@@ -137,11 +133,6 @@ export const DEFAULT_CONTAINERS: ContainerState[] = DEFAULT_PANELS.map((p) => ({
   memberIds: [p.id],
   activeId: p.id,
 }))
-
-// 默认四组品种表（issue #7）：新工作区四组统一钉在默认标的上，terminal.tsx 挂载时会用真实
-// selectedQuote 覆盖一次（见 hydration effect），这里只是类型完整性意义上的占位初值。
-export const DEFAULT_GROUP_QUOTES: GroupQuoteMap = defaultGroupQuotes('AAPL')
-
 export const DEFAULT_LAYOUT: Layout = [
   // Row 1 — 主交易工作区：K线 + DOM + TAPE，避免四个核心面板同时被压窄
   { i: 'ct-chart-1', x: 0, y: 0, w: 6, h: 18 },
@@ -165,27 +156,6 @@ export const DEFAULT_LAYOUT: Layout = [
 ]
 
 // 工作区：一个 = 一份独立的面板集合 + 布局，可在顶部 tab 间切换（参考 ATAS）
-// v2 存档形状：layout（RGL，键 = containerId）+ containers（tab 栈）+ panels（PanelInstance，含 containerId/group/config）
-export type Workspace = {
-  id: string
-  name: string
-  panels: PanelInstance[]
-  containers: ContainerState[]
-  layout: Layout
-  /** 创建来源；手工创建或旧存档可不绑定模板。 */
-  templateId?: string
-  templateFamily?: WorkspaceTemplateFamilyId
-  /** 每个工作区独立持有主题与模板筛选条件，随工作区存档恢复。 */
-  theme: WorkspaceTemplateTheme
-  filters: WorkspaceTemplateFilters
-  /** 市场宇宙：决定自选股面板 / 命令行代码搜索可见的标的范围；旧存档无此字段时按 'all' 处理 */
-  universe?: import('@/lib/market-data').MarketUniverse
-  /** 显式绑定的 MarketCase id（见 lib/market-case.ts）；旧存档 undefined 时由 MarketCaseRibbon 按选中标的兜底推导 */
-  caseId?: string
-  /** 联动组（A/B/C/D）当前品种表（issue #7）；旧存档缺此字段时按 terminal.tsx 水合逻辑用
-   *  当前选中标的补齐四组，语义上等价于"迁移前所有面板本就同看一个全局标的"。 */
-  groupQuotes?: GroupQuoteMap
-}
 
 export function Dashboard({
   ctx,

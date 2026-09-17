@@ -16,6 +16,12 @@ pollution_exclusions = [
   "public/datafeeds",
 ]
 
+# NOTE (CERE-500, 2026-09-17): this sentrux build evaluates `[[boundaries]]` only over
+# Rust crate edges (`boundary_rules::crate_edges(repo, &rust_files)`); TypeScript
+# `@/` imports never trigger them (verified: a lib -> components import raised the
+# import-edge count 2418 -> 2419 and still passed). The entries below are kept as
+# the declared intent; the enforced TS gate is `no-restricted-imports` under
+# `overrides` in `oxlintrc.json` (run via `pnpm lint:code`).
 [[boundaries]]
 from = "packages/tv-chart/*"
 to = "app/*"
@@ -30,3 +36,7 @@ reason = "The reusable TradingView package must not depend on host terminal UI c
 from = "app/api/*"
 to = "components/*"
 reason = "API routes should use data and service modules, not client UI components."
+[[boundaries]]
+from = "lib/*"
+to = "components/*"
+reason = "The lib layer must remain independent from the React component tree so server routes do not pull client components into their dependency closure."

@@ -13,7 +13,7 @@
     "test": "turbo run test && vitest run",
     "typecheck": "turbo run typecheck && tsc --noEmit",
     "lint": "turbo run lint && pnpm lint:code && pnpm lint:md && pnpm lint:structure",
-    "lint:code": "vp lint . --ignore-pattern=\"**/vendor/**\" --ignore-pattern=\"**/node_modules/**\" --ignore-pattern=\"**/.next/**\" --ignore-pattern=\"**/kline-orderbook-chart-dist/**\" --ignore-pattern=\"**/kline-orderbook-chart-demo/**\" --ignore-pattern=\"**/..tv-udf-adapter/**\"",
+    "lint:code": "vp lint . -c oxlintrc.json --ignore-pattern=\"**/vendor/**\" --ignore-pattern=\"**/node_modules/**\" --ignore-pattern=\"**/.next/**\" --ignore-pattern=\"**/kline-orderbook-chart-dist/**\" --ignore-pattern=\"**/kline-orderbook-chart-demo/**\" --ignore-pattern=\"**/..tv-udf-adapter/**\"",
     "lint:md": "markdownlint-cli2",
     "format": "vp fmt . --write",
     "format:check": "vp fmt . --check",
