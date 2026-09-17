@@ -1,6 +1,7 @@
 # ADR-0003：按市场分区——交易品种带交易所身份、工作区绑定单一市场、行情连接不绑券商账号
 
-- **状态**：**草稿，待 principal 接受**（回应 CERE-508；用户 2026-09-18 原话见 Context）
+- **状态**：**已接受**（用户 2026-09-18 裁定：「Hk 跟 A 我建议独立 US 重新做 不要 FIXTURE 了 重新做 这块 MCP 不是必须的」；
+  三点拍板见文末）
 - **日期**：2026-09-18
 - **相关**：ADR-0002（agent-first 四层）、台账 D-013 / D-014 / D-015、`docs/agent-first/L1-verbs.md`
   （`panel.pinSymbol` / `group.setSymbol` 行）、`docs/agent-first/L0-state.schema.json`（`交易品种` / `行情连接`）、
@@ -46,14 +47,16 @@ Binance（market-data-real-sources）命中"；W3-c 把 GUI 手势接到同一�
 
 | market id | venues | 行情连接（LIVE 源） | 说明 |
 |---|---|---|---|
-| `cn-a` | `SSE` `SZSE` `BSE` | `kd-feed`（tdx / sina） | 现有 `MarketUniverse` 的 `cn` |
-| `crypto` | `BINANCE`（后续 `OKX` …） | `binance-depth` / `use-binance-l2` | 现有 `crypto` |
-| `us` | `NASDAQ` `NYSE` `AMEX` | **无**（只有 FIXTURE） | 现有 `global` 里的美股部分 |
-| `hk` / `etf` / `forex` / `commodity` / `us_futures` | 按需 | 按需 | 先登记，行情 = FIXTURE |
+| `cn-a` | `SSE` `SZSE` `BSE` | `kd-feed`（tdx / sina）；FIXTURE 回放可用 | 现有 `MarketUniverse` 的 `cn`（去掉 hk） |
+| `hk` | `HKEX` | 待接（`UNAVAILABLE`） | 与 `cn-a` 独立（principal 裁定） |
+| `crypto` | `BINANCE`（后续 `OKX` …） | `binance-depth` / `use-binance-l2`；FIXTURE 回放可用 | 现有 `crypto` |
+| `us` | `NASDAQ` `NYSE` `AMEX` | **`UNAVAILABLE`，重新做：接真源，不做 fixture**（选型另开票） | 现有 `global` 里的美股部分退役 |
+| `etf` / `forex` / `commodity` / `us_futures` | 按需 | 待接（`UNAVAILABLE`） | 先登记 id，不给数据 |
 
-每个市场登记：venues、交易时段/日历、tick & lot 规则、**行情连接能力**（`FIXTURE` 对每个市场永远可用；`LIVE`
-只在有具名源时）、可路由的执行网关（可为空）。**行情连接能力只看市场，不看交易账户**；`tradingAccount`
-仍在 Execution Gateway 一侧，动词永远不为"能不能看数据"去查账户。
+每个市场登记：venues、交易时段/日历、tick & lot 规则、**行情连接能力**（`LIVE` 只在有具名源时；`FIXTURE`
+只对已有 kd-feed 回放基础设施的 `cn-a` / `crypto` 开放；其余 `UNAVAILABLE`）、可路由的执行网关（可为空）。
+**行情连接能力只看市场，不看交易账户**；`tradingAccount` 仍在 Execution Gateway 一侧，动词永远不为
+"能不能看数据"去查账户。
 
 ### 3. 工作区绑定单一市场
 
@@ -70,11 +73,13 @@ Binance（market-data-real-sources）命中"；W3-c 把 GUI 手势接到同一�
   `state.snapshot(workspaceId)` 的投影里，`feedConnections` 只保留该工作区市场的那一条（其余市场对该工作区无意义）。
 - `tradingLock` / `tradingAccount` 不动，仍是全局且与市场正交。
 
-### 5. Fixture 政策
+### 5. Fixture 政策（principal 修订）
 
-每个市场都有 FIXTURE 连接，所以 `NASDAQ:AAPL` 在 `us` 工作区合法，lane 状态是 `FIXTURE`（不是 `LIVE`）；agent
-从 `feedConnections.us.mode = 'FIXTURE PLAYBACK'` 就知道这是演示数据。默认组品种改为**按市场的默认品种表**
-（`cn-a` → `SSE:600519`，`crypto` → `BINANCE:BTCUSDT`，`us` → `NASDAQ:AAPL`），不再有全局 `AAPL`。
+FIXTURE 不是新市场的占位方式，只是 `cn-a` / `crypto` 既有 kd-feed 回放/演示基础设施的一种 lane 模式。`us` 不做
+fixture：在接上真实源之前，`us` 工作区可以建、品种可以解析（`NASDAQ:AAPL` 合法身份），但 `feedConnections.us.mode`
+为 `UNAVAILABLE`，面板显示"无行情连接"而不是假数据。默认组品种改为**按市场的默认品种表**（`cn-a` → `SSE:600519`，
+`crypto` → `BINANCE:BTCUSDT`；`us` 无默认，直到真源接上），不再有全局 `AAPL`；现有依赖美股 fixture 的模板与面板
+默认值在 §4 迁移时改到 `cn-a` / `crypto`。
 
 ## Consequences
 
@@ -85,7 +90,10 @@ Binance（market-data-real-sources）命中"；W3-c 把 GUI 手势接到同一�
 - **动词**：W3-b 的 `resolveInstrument` 改调 `parseInstrument` + 同市场检查；W3-b 一条负例改为"市场不匹配"。
 - **GUI**：`universe` 选择器改成市场选择器；GO bar / 自选点击带 venue；模板按市场分家。W3-d（CERE-507）在此之后。
 - **TV datafeed**：`searchSymbols` 的 `exchange` 参数、`resolveSymbol` 的 `listed_exchange` 直接吃注册表。
-- **不做**：不把行情能力挂到交易账户；不做"一个工作区多市场"。
+- **L0 `行情连接.mode`** 增加 `UNAVAILABLE`（现在只有 `FIXTURE PLAYBACK | REPLAY | LIVE`），`lanes` 可整体缺省。
+- **`us` 真源选型**：单独调研票（有轮子找轮子：Polygon / Alpaca / Finnhub / IEX / yfinance 类免费或低价源，
+  要求能落成 kd-feed 的 quote / tape lane，且不绑券商账号），选型定了再开实施票；在此之前 `us` = `UNAVAILABLE`。
+- **不做**：不把行情能力挂到交易账户；不做"一个工作区多市场"；不给任何新市场造 fixture。
 
 ## 实施顺序（拆票用）
 
@@ -96,8 +104,14 @@ Binance（market-data-real-sources）命中"；W3-c 把 GUI 手势接到同一�
 5. GUI：市场选择器、GO bar / 自选带 venue、TV datafeed 接注册表
 6. W3-d（CERE-507）
 
-## 待 principal 拍板的点
+## principal 拍板（2026-09-18）
 
-- `hk` 是独立市场还是并入 `cn-a`（`MarketUniverse` 里 `cn` 现在把 `hk` 一起过滤）？草稿：独立。
-- `us` 只有 FIXTURE——要不要留一个"未来接 LIVE 源"的位置（如 Polygon / Alpaca）还是明确不做？草稿：留位置、不接。
-- 裸代码在工作区市场内自动补 venue（`600519` → `SSE:600519`）是否可接受？草稿：接受，但只在 GUI；MCP 入口要求规范串。
+- **`hk` 与 `cn-a` 独立**：两个市场，各自 venues（`HKEX` vs `SSE/SZSE/BSE`）、时段、行情连接；`MarketUniverse.cn`
+  把 `hk` 一起过滤的旧逻辑在 §3 迁移时拆开。
+- **`us` 重新做，不要 FIXTURE**：美股不保留 fixture 演示数据，不再作为默认品种来源；`us` 市场在注册表里登记为
+  **行情能力 `UNAVAILABLE`，直到接上真实数据源**（选型另开票，见 Consequences）。§5 的"每个市场都有 FIXTURE 连接"
+  改为：**FIXTURE 只是 `cn-a` / `crypto` 的回放与演示模式（D-005/D-006 的 kd-feed 基础设施），不是新市场的占位方式**。
+  现有依赖 `AAPL` 等美股符号的 fixture 面板/模板/默认值在 §4 迁移时改为 `cn-a` / `crypto` 品种。
+- **裸代码自动补 venue：GUI 与 MCP 一视同仁**——"MCP 不是必须的"，即 MCP 入口不强制规范串；`parseInstrument`
+  在工作区市场内能唯一定位就接受（`600519` → `SSE:600519`，`BTCUSDT` → `BINANCE:BTCUSDT`），跨市场歧义才拒绝。
+  动词返回值与 L0 里永远存规范形式。

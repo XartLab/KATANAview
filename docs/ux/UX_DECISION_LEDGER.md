@@ -279,7 +279,9 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   5. 默认品种按市场（`SSE:600519` / `BINANCE:BTCUSDT` / `NASDAQ:AAPL`），不再有全局 `AAPL`。
 - **Reason**：TV 已证明按交易所分身份是可用的心智模型；A 股与加密/美股的时段、规则、行情源都不同，同工作区
   混放没有盯盘意义；agent 看数据、跑回放、产证据不该以开户为前提。
-- **Status**：草稿，待 principal 接受；接受后 L1-verbs.md / L0 schema 跟着改（ADR-0003 §Consequences）。
+- **Status**：**已接受**（2026-09-18，用户「Hk 跟 A 我建议独立 US 重新做 不要 FIXTURE 了 重新做 这块 MCP 不是必须的」）：
+  `hk` 与 `cn-a` 独立；`us` 重新做——不做 fixture，接真源前登记为 `UNAVAILABLE`，美股 fixture 默认值退役；
+  裸代码自动补 venue 对 GUI 与 MCP 一视同仁。L1-verbs.md / L0 schema 按 ADR-0003 §Consequences 改。
 - **Impacted files**：`docs/adr/0003-market-partition.md`、`docs/agent-first/L1-verbs.md`、`L0-state.schema.json`、
   `lib/agent-first/verbs/state.ts`、`lib/market-data.ts`（`MarketUniverse`）、`lib/workspace-model.ts`
 - **Do not change unless**：产品决定做"一个工作区多市场"（届时市场标签要进联动组）。
