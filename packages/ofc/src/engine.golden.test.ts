@@ -35,7 +35,6 @@ import {
   type EngineCtorOptions,
 } from "./testing/record-harness";
 
-import { STAT_ROW_KEYS } from "./render/statistic-row";
 import type { FootprintBar } from "./types";
 
 let stubs: DomStubs;

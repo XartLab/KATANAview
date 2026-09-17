@@ -22,7 +22,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installDomStubs, makeCanvas, pumpFrame, type DomStubs, type RecordedCall } from '../testing/record-harness'
 // fixture 与场景矩阵与浏览器端 frame-timing 基准共用，见 bench/scenarios.ts
 import { SCENARIOS, TICK, makeBars, makeBook, makePrints, makeWalls } from './scenarios'
-import type { FootprintBar, OrderBook, PrintInput, Wall } from '../types'
 
 /* ---------- 打点（vi.hoisted：mock 工厂在模块顶提升，必须共享同一个 sink） ---------- */
 
