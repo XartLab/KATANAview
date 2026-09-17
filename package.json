@@ -26,6 +26,7 @@
     "@katana/ofc": "workspace:*",
     "@katana/terminal": "workspace:*",
     "@material/web": "^2.5.0",
+    "@modelcontextprotocol/server": "2.0.0",
     "@tanstack/charts": "0.16.0",
     "@tanstack/db": "0.8.7",
     "@tanstack/highlight": "0.0.10",
