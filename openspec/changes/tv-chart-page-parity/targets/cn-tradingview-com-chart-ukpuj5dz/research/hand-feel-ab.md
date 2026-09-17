@@ -65,10 +65,16 @@
 | 行为 | 测试文件 | `it` 名称 |
 |---|---|---|
 | 鼠标拖拽平移 | `packages/ofc/src/engine.gestures.test.ts` | `mouse drag pans by rounded bar delta` |
-| 松手即停、无惯性 | `packages/ofc/src/engine.gestures.test.ts` | `pointerup stops panning without inertia` |
+| 松手即停、无惯性 | `packages/ofc/src/engine.gestures.test.ts` | `pointerup stops panning without inertia`（**守护性断言**：引擎本无定时器，此条钉的是「以后也不许加惯性」的不变量，不是验证动量逻辑） |
 | 平移钳位 | `packages/ofc/src/engine.gestures.test.ts` | `pan clamps at both history bounds` |
 | 触摸捏合缩放 | `packages/ofc/src/engine.gestures.test.ts` | `touch pinch scales within bounds and pans by midpoint` |
 | draw-mode 压制手势 | `packages/ofc/src/engine.gestures.test.ts` | `draw mode suppresses wheel zoom and drag pan` |
 | 分隔手柄拖高不平移 | `packages/ofc/src/engine.gestures.test.ts` | `divider drag resizes pane without panning` |
 | 统计面板标题点击折叠 | `packages/ofc/src/engine.gestures.test.ts` | `stats title click toggles collapse without panning` |
 | 鼠标 hover 跟随 | `packages/ofc/src/engine.gestures.test.ts` | `mouse hover follows pointer and clears on leave` |
+
+复核记录（主循环，2026-09-17）：以上 8 条由 OMP 实例（CERE-483）产出。OMP 在提交后进入 thinking loop
+未交最终报告，验尸全部由主循环独立完成——范围 3 文件 / +296 / −0；`engine.ts` 仅 +5 行只读 getter
+`hoverPoint`；已有测试零改动；ofc 包 769/769、全量 3753 passed / 0 failed / 3 pre-existing skips；
+`tsc` 0 error；结构闸 no degradation。**变红实验四条**（拖拽期望 +1、捏合下限 10→11、分隔手柄 +30→+31、
+hover 点 123→124）各自恰好 1 failed，回滚后 8/8 passed。
