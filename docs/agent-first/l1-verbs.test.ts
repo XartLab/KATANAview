@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { VERB_REGISTRY } from '../../lib/agent-first/verb-registry'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const verbsMd = readFileSync(join(repoRoot, 'docs', 'agent-first', 'L1-verbs.md'), 'utf8')
@@ -33,6 +34,11 @@ function verbIds(): string[] {
 }
 
 describe('L1 动词表（docs/agent-first/L1-verbs.md）', () => {
+  it('每个已实现动词都在 L1 表中有一行（动词 → 实现入口）', () => {
+    const documented = verbIds()
+    for (const verb of VERB_REGISTRY) expect(documented).toContain(verb.id)
+  })
+
   it('每个 PanelContainer 对外回调都被动词表点名（GUI → 动词 方向的平价）', () => {
     const callbacks = panelContainerCallbacks()
     expect(callbacks.length).toBeGreaterThanOrEqual(8)
