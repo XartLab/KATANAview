@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "katanaview/agent-first/L0-state",
+  "title": "KATANAview L0 状态快照（ADR-0002）",
+  "description": "agent 可读的终端状态原子。字段名一律取 CONTEXT.md 的领域词：工作区 / 面板实例 / 联动组 / 主组 / 交易品种 / 品种代码 / 行情连接 / 回放会话 / 演示行情 / 交易账户 / 交易锁 / 运行证据。形状对齐现有类型：Workspace（components/terminal/dashboard.tsx:169）、PanelInstance（panel-registry.tsx:162）、ContainerState（panel-container-state.ts:5）、FeedStatus（lib/kd-feed.ts:15）、HistoricalReplayState（lib/historical-replay.ts:27）、TradingLockState（lib/execution-gateway.ts）。",
+  "type": "object",
+  "required": ["schemaVersion", "capturedAt", "activeWorkspaceId", "workspaces", "feedConnection", "tradingLock"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "capturedAt": { "type": "integer", "description": "毫秒时间戳；回放态下取虚拟时钟" },
+    "activeWorkspaceId": { "type": "string" },
+    "workspaces": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/工作区" }
+    },
+    "feedConnection": { "$ref": "#/$defs/行情连接" },
+    "replaySession": { "oneOf": [{ "$ref": "#/$defs/回放会话" }, { "type": "null" }] },
+    "tradingLock": { "$ref": "#/$defs/交易锁" },
+    "tradingAccount": { "oneOf": [{ "$ref": "#/$defs/交易账户" }, { "type": "null" }] },
+    "runEvidence": { "type": "array", "items": { "$ref": "#/$defs/运行证据" } }
+  },
+  "$defs": {
+    "工作区": {
+      "type": "object",
+      "required": ["id", "name", "panelInstances", "containers", "groupQuotes"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "templateId": { "type": "string" },
+        "universe": { "type": "string", "description": "市场范围（工作区设置）" },
+        "panelInstances": { "type": "array", "items": { "$ref": "#/$defs/面板实例" } },
+        "containers": { "type": "array", "items": { "$ref": "#/$defs/容器" } },
+        "groupQuotes": {
+          "type": "object",
+          "description": "联动组 → 交易品种。A 组即主组。",
+          "required": ["A", "B", "C", "D"],
+          "additionalProperties": false,
+          "properties": {
+            "A": { "$ref": "#/$defs/交易品种" },
+            "B": { "$ref": "#/$defs/交易品种" },
+            "C": { "$ref": "#/$defs/交易品种" },
+            "D": { "$ref": "#/$defs/交易品种" }
+          }
+        }
+      }
+    },
+    "面板实例": {
+      "type": "object",
+      "required": ["id", "panelType", "containerId", "linkGroup", "settings", "mode"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "panelType": { "type": "string", "description": "面板类型 id，取 PANEL_SPECS.type" },
+        "containerId": { "type": "string" },
+        "linkGroup": { "enum": ["A", "B", "C", "D", null], "description": "null = 独立面板" },
+        "pinnedInstrument": { "oneOf": [{ "$ref": "#/$defs/交易品种" }, { "type": "null" }], "description": "独立面板自带的交易品种" },
+        "settings": { "type": "object", "description": "面板设置，按面板类型的 settings schema" },
+        "mode": { "enum": ["FIXTURE", "LIVE", "PARTIAL", "STALE", "SNAPSHOT"], "description": "PanelMeta.mode，证据字段" },
+        "tier": { "enum": ["HOT", "WARM", "SLOW", "HYBRID", "AUDIT"] },
+        "transport": { "enum": ["kd-feed", "amarket", "query", "worker-job", "local"] }
+      }
+    },
+    "容器": {
+      "type": "object",
+      "required": ["id", "memberIds", "activeId"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "memberIds": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "activeId": { "type": "string" }
+      }
+    },
+    "交易品种": {
+      "type": "object",
+      "description": "身份由交易场所 + 标的 + 市场类型共同确定；品种代码单独不足以唯一。",
+      "required": ["code", "venue"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "description": "KATANAview 规范品种代码，如 600519.SS / BTC-USDT" },
+        "venue": { "type": "string", "description": "交易场所，如 SSE / OKX / Binance" },
+        "marketType": { "type": "string", "description": "现货 / 永续 / 期权 等" }
+      }
+    },
+    "行情连接": {
+      "type": "object",
+      "required": ["mode", "quality", "replay"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["FIXTURE PLAYBACK", "REPLAY", "LIVE"], "description": "FIXTURE PLAYBACK = 演示行情，必须明示" },
+        "quality": { "type": "string" },
+        "seq": { "type": "integer" },
+        "clock": { "type": "number", "description": "回放速率倍数" },
+        "replay": { "type": "boolean" },
+        "playing": { "type": "boolean" },
+        "lanes": {
+          "type": "object",
+          "description": "五条 lane 的各自状态",
+          "additionalProperties": false,
+          "properties": {
+            "dom": { "$ref": "#/$defs/lane状态" },
+            "tape": { "$ref": "#/$defs/lane状态" },
+            "footprint": { "$ref": "#/$defs/lane状态" },
+            "liquidity": { "$ref": "#/$defs/lane状态" },
+            "quote": { "$ref": "#/$defs/lane状态" }
+          }
+        }
+      }
+    },
+    "lane状态": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "enum": ["LIVE", "STALE", "PARTIAL", "EMPTY", "ERROR", "UNAVAILABLE", "FIXTURE"] },
+        "source": { "type": "string" },
+        "lastUpdated": { "type": ["integer", "null"] }
+      }
+    },
+    "回放会话": {
+      "type": "object",
+      "required": ["status", "instrument", "cursor", "windowBars", "playing"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "string" },
+        "instrument": { "$ref": "#/$defs/交易品种" },
+        "interval": { "type": ["string", "null"] },
+        "cursor": { "type": "integer", "description": "当前可见窗口末尾 bar 下标（含）" },
+        "windowBars": { "type": "integer" },
+        "playing": { "type": "boolean" },
+        "stepIntervalMs": { "type": "integer" },
+        "candlesLoaded": { "type": "integer" },
+        "aggTradesTruncated": { "type": "boolean" }
+      }
+    },
+    "交易锁": {
+      "type": "object",
+      "required": ["locked"],
+      "additionalProperties": false,
+      "properties": {
+        "locked": { "type": "boolean" },
+        "changedAt": { "type": ["integer", "null"] },
+        "changedBy": { "enum": ["human", "system", null], "description": "解锁只能是 human" }
+      }
+    },
+    "交易账户": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["模拟交易账户", "实盘交易账户", "回放账户"] },
+        "accountId": { "type": "string" }
+      }
+    },
+    "运行证据": {
+      "type": "object",
+      "required": ["id", "kind", "at", "signedBy"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["snapshot", "screenshot", "verb-result"] },
+        "at": { "type": "integer" },
+        "signedBy": { "type": "string", "description": "会话签名（借 OpenAlice @resumeId 形状）" },
+        "verb": { "type": "string", "description": "触发该证据的 L1 动词 id" },
+        "ref": { "type": "string", "description": "文件路径或内容哈希" }
+      }
+    }
+  }
+}

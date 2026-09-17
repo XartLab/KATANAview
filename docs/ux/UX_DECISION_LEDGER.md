@@ -221,6 +221,25 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   从严条件，任何一条不满足都不许解冻，且不得靠改测试或改清单消红。
 - **Do not change unless**：新 ADR 按解冻条件正式解冻。
 
+### D-013：agent-first 终端——agent 是一等客户端，GUI 是投影；颗粒度契约四层
+
+- **Decision**（用户 2026-09-17 裁定）：终端一直做不好的根因是「它不是设计给 Agent 用的，而是 Agent 通过它跟人交互」。
+  改为 agent-first：终端 = 状态（L0）+ 动词（L1）+ 流程（L2）+ 证据（L3），agent 走 API/MCP 是一等客户端，
+  GUI 是给人看的投影。颗粒度契约落在 `docs/agent-first/L1-verbs.md`（30 条原子动词，每条带前置/后置断言与
+  对应 GUI 手势）与 `docs/agent-first/L0-state.schema.json`（字段名 = `CONTEXT.md` 领域词）。
+- **四条对齐规则**：一个 GUI 手势 ↔ 恰好一个动词，GUI 必须经同一动词实现；动词带机器可判断言；agent 不下探
+  L0 以下、人不必上探 L2；交易红线不变——`order.submit` 走 Execution Gateway，`confirmToken` 人独占。
+- **Reason**：用户原话 + 实测——工作区状态只在 `localStorage`，19 条 HTTP 路由零控制面，8 条业务动词只在页面内可调。
+  agent 用终端只能"假装成人"驱动浏览器，每个功能都要再造一遍通路。
+- **有轮子用轮子的边界**：协议（MCP）、证据（provenance）、流程（issue 文件）借 OpenAlice 形状；动词与状态是
+  本仓领域，自建。用户判断整机无开源参考（半年未见可用的 agent 量化工作台），逐层选型走 W0（CERE-495）。
+- **优先级改序**：`tv-chart-page-parity` §3 降为投影层工作；主线 = 「agent 不开浏览器完成一次盯盘」。
+- **Locked by**：2026-09-17 · 详见 `docs/adr/0002-agent-first-terminal.md`
+- **执行闸**：`docs/agent-first/l1-verbs.test.ts`——PanelContainer 每个 `on*` 回调必须在动词表被点名；动词 id 唯一；
+  schema `$defs` 必须是领域词。
+- **Boundaries**：本条不裁定控制面的具体传输实现（HTTP / MCP 二者形状由 W0 选型）、不放松交易锁、不删任何现有面板。
+- **Do not change unless**：用户重新裁定客户端顺序。
+
 ---
 
 ## 决策快查表（token 层面速查）

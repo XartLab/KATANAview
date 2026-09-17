@@ -12,6 +12,12 @@
 是唯一产品运行时。**勿读、勿改、不得作为现状判断依据**；它不出现在下面的子系统入口表里，
 因为它不是任何子系统的入口。改动它会让 `docs/frozen-archive.test.ts` 变红。
 
+## 0.5 产品方向：agent-first（ADR-0002 / D-013）
+
+终端 = 状态 L0 + 动词 L1 + 流程 L2 + 证据 L3；agent 是一等客户端，GUI 是投影。颗粒度契约在
+`docs/agent-first/L1-verbs.md`（30 条原子动词）与 `docs/agent-first/L0-state.schema.json`；
+闸在 `docs/agent-first/l1-verbs.test.ts`。**新增任何 GUI 手势前，先在动词表加一行。**
+
 ## 1. 四步的当前体检
 
 | 步骤 | 现状 | 证据 | 主要障碍 |
