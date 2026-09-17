@@ -1,7 +1,6 @@
 import type { MutationResult } from './contracts'
 import { PANEL_SPECS } from '@/lib/panel-meta'
-import { fromSinaCode, toSinaCode } from '@/lib/sina-quote'
-import { normalizeCryptoSymbol } from '@/lib/market-data-real-sources'
+import { InstrumentParseError, parseInstrument } from '@/lib/instrument-id'
 import type { L0State } from '../l0-schema'
 import type { WorkspaceStatePort } from '../workspace-state-port'
 import { precondition } from './precondition'
@@ -59,19 +58,42 @@ export function allocateId(occupied: Set<string>, prefix: string): string {
   return id
 }
 
-export function instrumentFromCode(code: string): Instrument {
-  const sinaCode = toSinaCode(code)
-  if (sinaCode) {
-    return { code: fromSinaCode(sinaCode), venue: sinaCode.startsWith('sh') ? 'SSE' : sinaCode.startsWith('sz') ? 'SZSE' : 'BSE' }
+const legacyAshareSuffix: Record<string, string> = { SSE: '.SS', SZSE: '.SZ', BSE: '.BJ' }
+
+const toLegacyInstrument = (rawCode: string, parsed: ReturnType<typeof parseInstrument>): Instrument => {
+  const code = rawCode.trim()
+  if (parsed.market === 'cn-a' && !code.includes(':')) {
+    return { code: `${parsed.code}${legacyAshareSuffix[parsed.venue] ?? ''}`, venue: parsed.venue }
   }
-  const cryptoCode = normalizeCryptoSymbol(code)
-  return cryptoCode ? { code: cryptoCode, venue: 'BINANCE' } : { code: code.trim(), venue: 'unknown' }
+  if (parsed.market === 'crypto') {
+    const compactCode = parsed.code.toUpperCase()
+    return { code: compactCode.endsWith('USDT') ? `${compactCode.slice(0, -4)}-USDT` : parsed.code, venue: parsed.venue }
+  }
+  return { code: parsed.code, venue: parsed.venue }
 }
 
+type LegacyParseResult = { instrument: Instrument; error?: InstrumentParseError }
+
+const parseLegacyInstrument = (rawCode: string): LegacyParseResult => {
+  const code = rawCode.trim()
+  let firstParseError: InstrumentParseError | undefined
+  for (const options of [undefined, { market: 'cn-a' as const }, { market: 'crypto' as const }]) {
+    try {
+      return { instrument: toLegacyInstrument(code, parseInstrument(code, options)) }
+    } catch (error) {
+      if (!(error instanceof InstrumentParseError)) throw error
+      firstParseError ??= error
+    }
+  }
+  return { instrument: { code, venue: 'unknown' }, error: firstParseError }
+}
+
+export const instrumentFromCode = (code: string): Instrument => parseLegacyInstrument(code).instrument
+
 export function resolveInstrument(code: string, verb: string): Instrument {
-  const instrument = instrumentFromCode(code)
-  precondition(instrument.venue !== 'unknown', verb, `Unresolvable instrument: ${code}`)
-  return instrument
+  const result = parseLegacyInstrument(code)
+  precondition(result.instrument.venue !== 'unknown', verb, result.error?.reason ?? 'missing-venue')
+  return result.instrument
 }
 
 

@@ -1,11 +1,10 @@
 import { DEFAULT_GROUP_QUOTES, type Workspace } from '@/lib/workspace-model'
-import { normalizeCryptoSymbol } from '@/lib/market-data-real-sources'
 import type { PanelMeta } from '@/lib/panel-spec'
 import type { FeedStatus } from '@/lib/kd-feed'
 import type { HistoricalReplayState } from '@/lib/historical-replay'
 import type { TradingLockState } from '@/lib/risk-gate'
 import { l0StateSchema, type L0State } from './l0-schema'
-
+import { InstrumentParseError, parseInstrument } from '@/lib/instrument-id'
 type PanelInstance = Workspace['panels'][number]
 type PanelType = PanelInstance['type']
 
@@ -21,13 +20,30 @@ export type L0SnapshotInput = {
 
 type Instrument = L0State['workspaces'][number]['groupQuotes']['A']
 
-function instrumentFromCode(rawCode: string): Instrument {
+const legacyAshareSuffix: Record<string, string> = { SSE: '.SS', SZSE: '.SZ', BSE: '.BJ' }
+
+const toLegacyInstrument = (rawCode: string, parsed: ReturnType<typeof parseInstrument>): Instrument => {
   const code = rawCode.trim()
-  const upperCode = code.toUpperCase()
-  if (upperCode.endsWith('.SS')) return { code, venue: 'SSE' }
-  if (upperCode.endsWith('.SZ')) return { code, venue: 'SZSE' }
-  if (upperCode.endsWith('.BJ')) return { code, venue: 'BSE' }
-  if (normalizeCryptoSymbol(code)) return { code, venue: 'BINANCE' }
+  if (parsed.market === 'cn-a' && !code.includes(':')) {
+    return { code: `${parsed.code}${legacyAshareSuffix[parsed.venue] ?? ''}`, venue: parsed.venue }
+  }
+  if (parsed.market === 'crypto') {
+    const compactCode = parsed.code.toUpperCase()
+    return { code: compactCode.endsWith('USDT') ? `${compactCode.slice(0, -4)}-USDT` : parsed.code, venue: parsed.venue }
+  }
+  return { code: parsed.code, venue: parsed.venue }
+}
+
+const instrumentFromCode = (rawCode: string): Instrument => {
+  const code = rawCode.trim()
+  for (const options of [undefined, { market: 'cn-a' as const }, { market: 'crypto' as const }]) {
+    try {
+      return toLegacyInstrument(code, parseInstrument(code, options))
+    } catch (error) {
+      if (!(error instanceof InstrumentParseError)) throw error
+    }
+  }
+  // 解析器拒绝宽松旧值；快照保留旧的 unknown 形状。
   return { code, venue: 'unknown' }
 }
 
