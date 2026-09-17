@@ -1,0 +1,12 @@
+# Team override for bmad-party-mode. Committed to the repo — applies to every
+# developer on this project. See .agents/skills/bmad-party-mode/customize.toml
+# for the full documented key set; only overridden keys need to appear here.
+
+[workflow]
+
+# Default room runs "auto": voice inline for ordinary back-and-forth, spawn
+# real independent subagents only when independent thinking actually changes
+# the outcome (disagreement risk, verification-worthy claims). Avoids both the
+# false-consensus risk of always-session and the latency/cost of always-subagent.
+# A runtime `--mode <value>` still wins for any single session.
+party_mode = "auto"
