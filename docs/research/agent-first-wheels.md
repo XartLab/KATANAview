@@ -101,3 +101,10 @@ OpenAlice 本机 `D:/projects/openalice/LICENSE:1-2` 明确为 **AGPL-3.0**。�
 采纳的五项选型：传输 = `@modelcontextprotocol/server` 2.x；证据 = Playwright 截图 + 自建 append-only `EvidenceRecord`；
 流程 = XState 执行内核 + 自建调度与持久定义；动词契约 = 本仓 Zod 4 单一注册表投影 MCP 与 CLI；状态 = 本仓
 `better-sqlite3` + 自建 `WorkspaceStatePort`。**OpenAlice 全部只借形状，零代码复制。**
+
+## 改判（D-014，2026-09-17）：OpenAlice 从「只借形状」改为「可直接复用」
+
+用户裁定：OpenAlice 是共同开发的项目，KATANAview 可开源，AGPL-3.0 兼容——本表所有 OpenAlice 行的
+「只作参照 / 只能借形状」**作废**，改为可依赖或搬入。实测可复用单元与耦合度见台账 D-014；
+唯一保留的"不复用"是它的文件式状态存储（无事务/CAS），本表状态 L0 的 `better-sqlite3` 结论不变。
+许可证后果：本仓对外分发须以 AGPL-3.0 兼容方式提供源码。

@@ -240,6 +240,30 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
 - **Boundaries**：本条不裁定控制面的具体传输实现（HTTP / MCP 二者形状由 W0 选型）、不放松交易锁、不删任何现有面板。
 - **Do not change unless**：用户重新裁定客户端顺序。
 
+### D-014：OpenAlice 代码可直接复用——共同开发、KATANAview 可开源、AGPL 兼容
+
+- **Decision**（用户 2026-09-17 裁定，原话：「OpenAlice 复用是没问题的，因为也是我们一起开发的，而且我们的项目又不是
+  不能开源，你太局限自己了」）：推翻 W0 选型表里「OpenAlice 只借形状、零代码复用」的保守结论。
+  OpenAlice（`AGPL-3.0-only`）的代码**可以直接依赖或搬入本仓**。
+- **可复用单元**（本机 `D:/projects/openalice/` 实测，按耦合度由低到高）：
+  1. `@traderalice/uta-protocol`——UTA 账户/订单 Zod schema + 客户端 SDK；本仓 `lib/alice-uta-client.ts` 已在消费 UTA，
+     直接依赖即可，不再手写契约
+  2. `src/core/provenance-store.ts`——文件式 append-only 记录 + Zod schema，仅依赖 `node:fs` / `zod` / `InboxOrigin` 类型；
+     搬入作 L3 证据底座
+  3. `src/core/mcp-export.ts`（`extractMcpShape` / `wrapToolExecute`）+ `src/server/mcp.ts` 的 tool catalog → MCP 投影——
+     搬入投影逻辑，**不搬整台 Hono 服务**（它耦合 ToolCenter / EntityStore / WorkspaceService）
+  4. `src/workspaces/issues/declaration.ts`——L2 流程文件契约（状态/优先级/`at|every|cron`）
+  5. `packages/cli` 的 manifest → `<group> <verb>` CLI 投影器
+- **不复用**：OpenAlice 的状态存储是文件 JSON，无事务/CAS；W2-b 的 `better-sqlite3` + `WorkspaceStatePort` 选型不变。
+- **许可证后果（必须记着）**：搬入或依赖 AGPL-3.0 代码后，KATANAview **对外分发（含网络服务）时须以 AGPL-3.0 兼容方式
+  提供源码**。本仓当前 `package.json` `"private": true` 且无 `license` 字段、无 LICENSE 文件——开源时需补 `AGPL-3.0-only`。
+  用户已表示项目可开源，本条视为接受该后果。
+- **Reason**：清洁室重写一套已经和我们共同设计的东西是浪费；"有轮子用轮子"在自己参与造的轮子上更该用。
+- **Locked by**：2026-09-17
+- **Impacted files**：`docs/research/agent-first-wheels.md`（OpenAlice 各行改判）、`docs/adr/0002-agent-first-terminal.md`
+  §4、W2-b / W3 交底
+- **Do not change unless**：KATANAview 决定闭源商业分发（届时回到只借形状）。
+
 ---
 
 ## 决策快查表（token 层面速查）

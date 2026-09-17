@@ -47,8 +47,10 @@ CDP + OS 输入 + 两轮返工）。每加一个功能，agent 侧都要再造�
    - agent 不下探到 L0 以下（像素、DOM、CDP）；人不必上探到 L2（流程交给 agent，人裁定）
    - **交易红线不变**：`trading: true` 的动词，agent 与人走同一个 Execution Gateway；
      `requestConfirmToken` 的确认**人独占**。agent 能开面板，不能绕交易锁
-4. **有轮子用轮子，但整机无轮子**：协议（MCP）、证据（provenance）、流程（issue 文件）三层借 OpenAlice
-   形状；动词与状态两层是本仓领域，自建。逐层选型见 W0（CERE-495）。
+4. **有轮子用轮子，但整机无轮子**：协议（MCP）、证据（provenance）、流程（issue 文件）三层来自 OpenAlice；
+   动词与状态两层是本仓领域，自建。逐层选型见 W0（CERE-495）。
+   **修订（D-014，2026-09-17）**：OpenAlice 是共同开发的项目且 KATANAview 可开源，其 AGPL-3.0 代码**可直接依赖或
+   搬入**，不限于借形状——复用清单见台账 D-014。后果：本仓对外分发须 AGPL-3.0 兼容。
 5. **优先级改序**：`tv-chart-page-parity` §3（chart-first 形态 / 手感对齐）降为**投影层**工作，
    不再是主线；主线是"agent 不开浏览器完成一次盯盘"（W4 验收）。
 
