@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { l0StateSchema, type L0State } from './l0-schema'
 import type { WorkspaceStatePort } from './workspace-state-port'
+import { workspaceVerbs } from './verbs/workspace'
+import { panelVerbs } from './verbs/panel'
+import { groupVerbs } from './verbs/group'
 
 /** 身份只由调用端的可信服务上下文注入，不属于动词输入。 */
 export type VerbContext = {
@@ -46,6 +49,9 @@ function workspaceSnapshot(state: WorkspaceStatePort, workspaceId?: string): L0S
 const workspaceSummarySchema = l0StateSchema.shape.workspaces.element.pick({ id: true, name: true, templateId: true })
 
 export const VERB_REGISTRY: readonly Verb[] = [
+  ...workspaceVerbs,
+  ...panelVerbs,
+  ...groupVerbs,
   defineVerb({
     id: 'state.snapshot',
     description: '读取指定工作区的完整 L0 快照；省略 workspaceId 时读取当前工作区，不切换活动工作区。',

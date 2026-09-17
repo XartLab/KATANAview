@@ -39,6 +39,12 @@ describe('L1 动词表（docs/agent-first/L1-verbs.md）', () => {
     for (const verb of VERB_REGISTRY) expect(documented).toContain(verb.id)
   })
 
+  it('A/B/C 每一行都有已登记实现，读写总计十六条', () => {
+    const workspaceVerbs = verbIds().filter((id) => /^(workspace|panel|group)\./.test(id))
+    expect(workspaceVerbs).toHaveLength(16)
+    for (const id of workspaceVerbs) expect(VERB_REGISTRY.map((verb) => verb.id)).toContain(id)
+  })
+
   it('每个 PanelContainer 对外回调都被动词表点名（GUI → 动词 方向的平价）', () => {
     const callbacks = panelContainerCallbacks()
     expect(callbacks.length).toBeGreaterThanOrEqual(8)
@@ -74,6 +80,7 @@ describe('L0 状态 schema（docs/agent-first/L0-state.schema.json）', () => {
     const context = readFileSync(join(repoRoot, 'CONTEXT.md'), 'utf8')
     const terms = [...context.matchAll(/^\*\*(.+?)\*\*:/gm)].map((m) => m[1])
     const allowed = new Set([...terms, '容器', 'lane状态']) // 容器 / lane 是实现层名词，显式豁免
+    allowed.add('布局项') // W3-b：RGL 容器布局的 L0 加法字段
     const bad = Object.keys(schema.$defs).filter((d) => !allowed.has(d))
     expect(bad, `这些 $defs 不是领域词：${bad.join(', ')}`).toEqual([])
   })

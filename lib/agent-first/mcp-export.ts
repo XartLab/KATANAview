@@ -14,6 +14,7 @@
 import { z } from 'zod'
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server'
 import { VERB_REGISTRY, type Verb, type VerbContext } from './verb-registry'
+import { VerbPreconditionError } from './verbs/precondition'
 
 // ==================== Types ====================
 
@@ -109,7 +110,7 @@ export function wrapToolExecute(
       // which the `Error: ` prefix then doubled into "Error: Error: <msg>".
       const message = err instanceof Error ? err.message : String(err)
       return {
-        content: [{ type: 'text' as const, text: `Error: ${message}` }],
+        content: [{ type: 'text' as const, text: err instanceof VerbPreconditionError ? `Precondition failed: ${err.verb}: ${err.reason}` : `Error: ${message}` }],
         isError: true,
       }
     }

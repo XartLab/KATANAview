@@ -72,6 +72,13 @@ function snapshotPanel(panel: PanelInstance, panelMeta: (type: PanelType) => Pan
 }
 
 function snapshotWorkspace(workspace: Workspace, panelMeta: (type: PanelType) => PanelMeta) {
+  // RGL 的 Infinity 是末尾落位哨兵；JSON 快照保存等价的有限底部坐标。
+  let bottom = workspace.layout.reduce((end, item) => Number.isFinite(item.y) ? Math.max(end, item.y + item.h) : end, 0)
+  const layout = workspace.layout.map(({ i, x, y, w, h, minW, minH }) => {
+    const top = y === Infinity ? bottom : y
+    bottom = Math.max(bottom, top + h)
+    return { i, x, y: top, w, h, ...(minW === undefined ? {} : { minW }), ...(minH === undefined ? {} : { minH }) }
+  })
   return {
     id: workspace.id,
     name: workspace.name,
@@ -84,6 +91,7 @@ function snapshotWorkspace(workspace: Workspace, panelMeta: (type: PanelType) =>
       activeId: container.activeId,
     })),
     groupQuotes: snapshotGroupQuotes(workspace),
+    layout,
   }
 }
 

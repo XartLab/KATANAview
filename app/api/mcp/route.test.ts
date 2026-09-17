@@ -56,14 +56,16 @@ describe('MCP Streamable HTTP 只读控制面', () => {
     expect(notification.status).toBe(202)
   })
 
-  it('tools/list 名字集合等于注册表，且不发布写类或交易动词', async () => {
+  it('tools/list 名字集合等于注册表，仅发布 read/mutate，零 trading', async () => {
     const { result } = await rpc('tools/list')
     expect(result.tools.map((tool: { name: string }) => tool.name).sort())
       .toEqual(VERB_REGISTRY.map((verb) => verb.id).sort())
-    expect(VERB_REGISTRY.filter((verb) => verb.risk !== 'read')).toEqual([])
+    expect(VERB_REGISTRY.filter((verb) => verb.risk === 'trading')).toEqual([])
     for (const tool of result.tools) {
+      const verb = VERB_REGISTRY.find((entry) => entry.id === tool.name)!
+      expect(['read', 'mutate']).toContain(verb.risk)
       expect(tool.inputSchema.additionalProperties).toBe(false)
-      expect(tool.annotations.readOnlyHint).toBe(true)
+      expect(tool.annotations.readOnlyHint).toBe(verb.risk === 'read')
     }
   })
 
@@ -123,5 +125,50 @@ describe('MCP Streamable HTTP 只读控制面', () => {
     expect(malformed.status).toBe(400)
     expect(await malformed.json()).toMatchObject({ jsonrpc: '2.0', error: { code: -32700 } })
     expect((await POST(request({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { accept: 'application/json' }))).status).toBe(406)
+  })
+
+  it('tools/list 暴露 A/B/C 全部十六个 id，加 state.snapshot 共十七个', async () => {
+    const { result } = await rpc('tools/list')
+    const names = result.tools.map((tool: { name: string }) => tool.name).sort()
+    expect(names).toEqual([
+      'group.get', 'group.setSymbol',
+      'panel.activate', 'panel.close', 'panel.configure', 'panel.move', 'panel.open', 'panel.pinSymbol', 'panel.setGroup', 'panel.split',
+      'state.snapshot',
+      'workspace.applyTemplate', 'workspace.close', 'workspace.create', 'workspace.get', 'workspace.list', 'workspace.switch',
+    ])
+    expect(names.some((name: string) => name.startsWith('trading.') || name.startsWith('order.') || name.startsWith('replay.'))).toBe(false)
+    console.info('tools/list (' + names.length + '): ' + names.join(', '))
+  })
+
+  it('MCP 写入返回 revision/diff，后续读取得到权威快照', async () => {
+    const reply = await rpc('tools/call', { name: 'workspace.switch', arguments: { workspaceId: 'ws-2' } })
+    expect(reply.result.isError).not.toBe(true)
+    expect(reply.result.structuredContent).toEqual({ revision: 1, diff: { activeWorkspaceId: 'ws-2' } })
+    const snapshot = await rpc('tools/call', { name: 'state.snapshot', arguments: {} })
+    expect(snapshot.result.structuredContent).toEqual({ ...initial, activeWorkspaceId: 'ws-2', workspaces: [initial.workspaces[1]] })
+  })
+
+  it('前置失败返回 HTTP 200 的标准工具错误，不触碰状态', async () => {
+    const reply = await rpc('tools/call', { name: 'workspace.create', arguments: { name: ' ' } })
+    expect(reply.result).toMatchObject({ isError: true, content: [{ type: 'text', text: 'Precondition failed: workspace.create: Name must not be empty' }] })
+    expect(reply.error).toBeUndefined()
+    expect(state.snapshot()).toEqual(initial)
+    expect(state.revision()).toBe(0)
+  })
+
+  it('CAS 竞争失败通过 MCP 返回工具错误而不是 500，获胜状态保留', async () => {
+    const captured = state.snapshot()
+    const expectedRevision = state.revision()
+    const staleReader: workspaceState.WorkspaceStatePort = {
+      snapshot: () => captured, revision: () => expectedRevision, replace: state.replace,
+    }
+    const winner = { ...initial, activeWorkspaceId: 'ws-2' }
+    state.replace(winner, expectedRevision)
+    vi.mocked(workspaceState.getWorkspaceStatePort).mockReturnValue(staleReader)
+    const reply = await rpc('tools/call', { name: 'workspace.switch', arguments: { workspaceId: 'ws-1' } })
+    expect(reply.result).toMatchObject({ isError: true, content: [{ type: 'text', text: expect.stringContaining('revision conflict') }] })
+    expect(reply.error).toBeUndefined()
+    expect(state.snapshot()).toEqual(winner)
+    expect(state.revision()).toBe(1)
   })
 })
