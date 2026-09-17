@@ -14,5 +14,45 @@
   },
   "rules": {
     "no-debugger": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["lib/**/*.ts", "lib/**/*.tsx", "app/api/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/components/*", "@/components/**", "**/components/**"],
+                "message": "lib/ 与 app/api/ 不得依赖 components/：服务端路由与 agent 控制面不能把 React 组件树拉进依赖闭包（CERE-500）。工作区形状用 @/lib/workspace-model。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/tv-chart/**/*.ts", "packages/tv-chart/**/*.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/app/*", "@/app/**", "@/components/*", "@/components/**"],
+                "message": "packages/tv-chart 是可复用包，不得依赖宿主 Next.js 应用或终端 UI 组件。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }

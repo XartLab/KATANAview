@@ -1,5 +1,5 @@
 import type { Layout } from 'react-grid-layout/legacy'
-import type { Workspace } from '@/components/terminal/dashboard'
+import type { Workspace } from '@/lib/workspace-model'
 
 export const SAVED_VIEWS_STORAGE_KEY = 'katana-saved-views-v1'
 
@@ -57,7 +57,9 @@ export function createSavedView(workspace: Workspace, name: string, now = new Da
   }
 }
 
-export function restoreSavedView(workspace: Workspace, view: SavedView): Workspace {
+// 泛型只为保住调用方的 PanelType 收窄：快照本身按 lib 级 Workspace<string> 存，
+// 恢复时把 panels/containers/layout 原样接回同一形状的工作区。
+export function restoreSavedView<W extends Workspace>(workspace: W, view: SavedView): W {
   const snapshot = clone(view.snapshot)
   return {
     ...workspace,
@@ -67,7 +69,7 @@ export function restoreSavedView(workspace: Workspace, view: SavedView): Workspa
     layout: snapshot.layout.map((item) => ({ ...item })),
     filters: clone(snapshot.filters),
     groupQuotes: clone(snapshot.groupQuotes),
-  }
+  } as W
 }
 
 export function parseSavedViews(raw: string | null): SavedView[] {
