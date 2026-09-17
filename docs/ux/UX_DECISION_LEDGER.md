@@ -264,6 +264,26 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   §4、W2-b / W3 交底
 - **Do not change unless**：KATANAview 决定闭源商业分发（届时回到只借形状）。
 
+### D-015（草稿）：按市场分区——品种带交易所身份、工作区绑定单一市场、行情连接不绑券商账号
+
+- **触发**：W3-b/W3-c 把"品种可解析 = 沪深 + Binance"落成动词前置后，独立面板钉 `AAPL` 被拒，而仓内默认组品种
+  就是 `AAPL`（CERE-508）。用户 2026-09-18：「得根据市场做分割 整理参考 TV 而且 A 股票跟其他的不能掺和…ATAS 是
+  绑定账号券商才有相对应的数据…作为 agent 量化工具这样设计是不可的」。
+- **裁定（草稿，全文 ADR-0003）**：
+  1. 品种身份 = `VENUE:CODE`（TV 写法），唯一规范化器 `lib/instrument-id.ts`，删两份各猜各的 `instrumentFromCode`。
+  2. 市场注册表 `lib/markets.ts`：`cn-a` / `crypto` / `us` / …，每市场登记 venues、时段、tick、**行情连接能力**；
+     `FIXTURE` 对每个市场永远可用，`LIVE` 只在有具名源时。**行情能力只看市场，不看交易账户**（与 ATAS 相反）。
+  3. 工作区绑定单一市场（`universe` → `market`），联动组 / 钉品种 / 回放品种必须同市场；L1 的"品种可解析"
+     前置改为"规范串 + 同市场"。
+  4. L0 `feedConnection` → `feedConnections[market]`；`tradingLock` / `tradingAccount` 不动、与市场正交。
+  5. 默认品种按市场（`SSE:600519` / `BINANCE:BTCUSDT` / `NASDAQ:AAPL`），不再有全局 `AAPL`。
+- **Reason**：TV 已证明按交易所分身份是可用的心智模型；A 股与加密/美股的时段、规则、行情源都不同，同工作区
+  混放没有盯盘意义；agent 看数据、跑回放、产证据不该以开户为前提。
+- **Status**：草稿，待 principal 接受；接受后 L1-verbs.md / L0 schema 跟着改（ADR-0003 §Consequences）。
+- **Impacted files**：`docs/adr/0003-market-partition.md`、`docs/agent-first/L1-verbs.md`、`L0-state.schema.json`、
+  `lib/agent-first/verbs/state.ts`、`lib/market-data.ts`（`MarketUniverse`）、`lib/workspace-model.ts`
+- **Do not change unless**：产品决定做"一个工作区多市场"（届时市场标签要进联动组）。
+
 ---
 
 ## 决策快查表（token 层面速查）
