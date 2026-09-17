@@ -83,3 +83,21 @@ OpenAlice 本机 `D:/projects/openalice/LICENSE:1-2` 明确为 **AGPL-3.0**。�
 | `src/workspaces/issues/declaration.ts:58-188` | issue 契约 | 64 KiB 上限、状态/优先级、`at/every/cron` union、可见 What 即运行输入 | **只能借形状**；常量需由 KATANAview 自己裁定 |
 | `src/workspaces/cli/bin/openalice-cli.cjs:64-315` | `alice-workspace` CLI | manifest → group/verb/help/flag parser/invoke；同一动词表投影人和 agent 表面 | **只能借形状**；不得复制 CLI payload |
 | `default/skills/alice-workspace/SKILL.md:86-115` | agent 使用契约 | provenance/show/ask 的名词与可发现命令分组 | **只能借形状**；文案和命令由 KATANAview 自定义 |
+
+## 主循环复核记录（2026-09-17）
+
+由 OMP 实例（CERE-495）产出，主循环独立复核，不采信自述：
+
+| 抽查项 | 声明 | 实测 | 结论 |
+|---|---|---|---|
+| OpenAlice 许可证 | AGPL-3.0（`LICENSE:1-2`） | 读 `D:/projects/openalice/LICENSE` 原文：GNU AFFERO GENERAL PUBLIC LICENSE v3 | ✅ 决定性发现：代码不可依赖 |
+| MCP TypeScript SDK 许可证 | Apache-2.0 / MIT 迁移期 | 读 raw LICENSE：Apache-2.0 + MIT + CC-BY-4.0，含迁移声明；`gh api` 报 NOASSERTION（多许可证） | ✅ |
+| zod / xstate / playwright / better-sqlite3 | MIT / MIT / Apache-2.0 / MIT | `gh api repos/*/license` 四条完全一致 | ✅ |
+| 「本仓已有 Zod 4（`package.json:59`）」 | — | `"zod": "^4.5.4"` 确在第 59 行 | ✅ 行号精确 |
+| 「本仓已有 better-sqlite3 / @playwright/test」 | — | `^13.0.3`（`:46`）/ `^1.63.0`（`:62`） | ✅ |
+| 「推荐 v2 拆包 `@modelcontextprotocol/server`」 | 已是稳定线 | `npm view` → 2.0.0 存在；`@modelcontextprotocol/sdk` 1.30.0 | ✅ |
+| markdownlint / TBD / 七字段行数 | — | 0 issue / 0 / 23 行（五层） | ✅ |
+
+采纳的五项选型：传输 = `@modelcontextprotocol/server` 2.x；证据 = Playwright 截图 + 自建 append-only `EvidenceRecord`；
+流程 = XState 执行内核 + 自建调度与持久定义；动词契约 = 本仓 Zod 4 单一注册表投影 MCP 与 CLI；状态 = 本仓
+`better-sqlite3` + 自建 `WorkspaceStatePort`。**OpenAlice 全部只借形状，零代码复制。**
