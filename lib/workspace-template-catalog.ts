@@ -1,11 +1,10 @@
 import type { Layout } from 'react-grid-layout'
-import type { ContainerState, LinkGroup } from '@/lib/workspace-model'
-// PANEL_META / PANEL_SPECS 注册表和 React 面板组件同居一文件，lib 层暂时只能整体引用；
-// 把面板元数据拆成 lib 级模块后删掉这条豁免（CERE-500 遗留，见 oxlintrc.json 的 lib→components 门）。
-// oxlint-disable-next-line no-restricted-imports
-import { PANEL_META, PANEL_SPECS, type PanelInstance, type PanelType } from '@/components/terminal/panel-registry'
+import type { ContainerState, LinkGroup, PanelInstance as WorkspacePanelInstance } from '@/lib/workspace-model'
+import { PANEL_META, PANEL_SPECS, type PanelType } from '@/lib/panel-meta'
 import type { MarketUniverse } from './market-data'
 import { DOM_PRESETS, FOOTPRINT_PRESETS, HEATMAP_PRESETS, TAPE_PRESETS } from './orderflowPresets'
+
+type PanelInstance = WorkspacePanelInstance<PanelType>
 
 export type WorkspaceTemplateFamilyId =
   | 'market-monitor'

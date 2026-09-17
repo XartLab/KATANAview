@@ -1,11 +1,13 @@
-// 面板清单（PanelSpec）注册表：从 spec 数组推导全部接线（type union / META / 命令映射 / 渲染查找）。
-// dashboard.tsx 只消费这个模块——加一个面板 = 在下面加一行 import + 一行数组条目 + 面板文件自己的 spec。
-// 词汇见仓根 CONTEXT.md「面板清单 / 面板实例」。
+// 组件注册表：纯数据来自 lib/panel-meta，组件与 UI 设置在这里绑定。
+// 保留既有导出路径，lib / app/api 直接消费 lib/panel-meta。
+// 词汇见仓根 CONTEXT.md「面板类型 / 面板实例」。
 
 import type { ComponentType } from 'react'
 import { generateSeries, type IndexQuote, type MarketUniverse, type NewsItem, type Quote } from '@/lib/market-data'
 import type { PredictionMarket } from '@/lib/terminal-data'
-import type { PanelMeta, PanelSpec } from '@/lib/panel-spec'
+import type { PanelSpec } from '@/lib/panel-spec'
+import { PANEL_SPECS as PANEL_DATA, type PanelType } from '@/lib/panel-meta'
+export { PANEL_META, type PanelType } from '@/lib/panel-meta'
 import type { ExecutionGateway } from '@/lib/execution-gateway'
 
 import { WATCHLIST_SPEC } from './watchlist'
@@ -79,85 +81,80 @@ import type { PanelInstance as WorkspacePanelInstance } from '@/lib/workspace-mo
 
 export type { LinkGroup } from '@/lib/workspace-model'
 export type PanelInstance = WorkspacePanelInstance<PanelType>
-// 全部面板清单（PanelSpec）数组——顺序与迁移前 PANEL_META / renderPanel 一致，纯为方便 diff 审阅
-export const PANEL_SPECS = [
-  WATCHLIST_SPEC,
-  PRICE_CHART_SPEC,
-  ORDER_BOOK_SPEC,
-  TAPE_SPEC,
-  TICK_STREAM_SPEC,
-  DEPTH_PROFILE_SPEC,
-  FOOTPRINT_SPEC,
-  TPO_PROFILE_SPEC,
-  LIQUIDITY_HEATMAP_SPEC,
-  LIQUIDATION_HEATMAP_SPEC,
-  NEWS_FEED_SPEC,
-  SCREENER_SPEC,
-  OPTION_CHAIN_SPEC,
-  AI_ANALYSIS_SPEC,
-  PREDICTION_MARKETS_SPEC,
-  POSITIONS_ORDERS_SPEC,
-  TRADE_TICKET_SPEC,
-  ALERTS_SPEC,
-  HEATMAP_SPEC,
-  TV_TERMINAL_SPEC,
-  BACKTEST_SPEC,
-  VIZ_GALLERY_SPEC,
-  FINANCIALS_SPEC,
-  FUNDAMENTAL_METRICS_SPEC,
-  SHAREHOLDING_SPEC,
-  DIVIDENDS_SPEC,
-  SENTIMENT_SPEC,
-  EVENT_CALENDAR_SPEC,
-  SECTOR_ROTATION_SPEC,
-  CONCEPT_MEMBERSHIP_SPEC,
-  LIMIT_UP_LADDER_SPEC,
-  POKIE_TICKER_SPEC,
-  OPTIONS_ANALYTICS_SPEC,
-  PORTFOLIO_ANALYTICS_SPEC,
-  CORRELATION_SPEC,
-  STRESS_TEST_SPEC,
-  INTEL_TIMELINE_SPEC,
-  FX_MONITOR_SPEC,
-  JOURNAL_SPEC,
-  WEB_EMBED_SPEC,
-  VBT_TEARSHEET_SPEC,
-  VBT_SWEEP_SPEC,
-  VBT_MONTHLY_SPEC,
-  VBT_MAE_MFE_SPEC,
-  EVIDENCE_COMPACT_SPEC,
-  FLOW_SUMMARY_SPEC,
-  ORDERFLOW_CHART_SPEC,
-  HOTKEY_CENTER_SPEC,
-  ORDERFLOW_DEBUG_SPEC,
-  MARKET_OVERVIEW_SPEC,
-  INDEX_STRIP_SPEC,
-  MARKET_SCAN_SPEC,
-  // CERE-357 补丁式追加：TradingView 官方 widget 首批复用面板（外部参考视图，不替代内部数据源）
-  TV_SYMBOL_INFO_SPEC,
-  TV_COMPANY_PROFILE_SPEC,
-  TV_FUNDAMENTAL_DATA_SPEC,
-  TV_TOP_STORIES_SPEC,
-  TV_ECONOMIC_CALENDAR_SPEC,
-  TV_MARKET_OVERVIEW_SPEC,
-  TV_STOCK_HEATMAP_SPEC,
-  TV_CRYPTO_HEATMAP_SPEC,
-  TV_TICKER_TAG_SPEC,
-  TV_MINI_CHART_SPEC,
-  // CERE-399 R2-B：市场级 TSP 面板。这两个面板不绑单一交易品种，走 universe 级 A 股门控
-  // （marketUniverseIncludesAShares），因此必须由 ctx.universe 显式喂当前工作区市场范围。
-  ABNORMAL_MOVES_SPEC,
-  MARKET_REGIME_SPEC,
-] as const satisfies readonly PanelSpec[]
+// 元数据由 lib 定义；这里只绑定组件与 UI 设置，完整映射在编译期检查。
+const COMPONENT_SPECS = {
+  watchlist: WATCHLIST_SPEC,
+  chart: PRICE_CHART_SPEC,
+  orderbook: ORDER_BOOK_SPEC,
+  tape: TAPE_SPEC,
+  tickstream: TICK_STREAM_SPEC,
+  depthprofile: DEPTH_PROFILE_SPEC,
+  footprint: FOOTPRINT_SPEC,
+  tpo: TPO_PROFILE_SPEC,
+  liquidity: LIQUIDITY_HEATMAP_SPEC,
+  liquidation: LIQUIDATION_HEATMAP_SPEC,
+  news: NEWS_FEED_SPEC,
+  screener: SCREENER_SPEC,
+  options: OPTION_CHAIN_SPEC,
+  ai: AI_ANALYSIS_SPEC,
+  prediction: PREDICTION_MARKETS_SPEC,
+  order: POSITIONS_ORDERS_SPEC,
+  ticket: TRADE_TICKET_SPEC,
+  alerts: ALERTS_SPEC,
+  heatmap: HEATMAP_SPEC,
+  tvterminal: TV_TERMINAL_SPEC,
+  backtest: BACKTEST_SPEC,
+  viz: VIZ_GALLERY_SPEC,
+  financials: FINANCIALS_SPEC,
+  fundmetrics: FUNDAMENTAL_METRICS_SPEC,
+  shareholding: SHAREHOLDING_SPEC,
+  dividends: DIVIDENDS_SPEC,
+  sentiment: SENTIMENT_SPEC,
+  events: EVENT_CALENDAR_SPEC,
+  rotation: SECTOR_ROTATION_SPEC,
+  concepts: CONCEPT_MEMBERSHIP_SPEC,
+  limitup: LIMIT_UP_LADDER_SPEC,
+  pokieticker: POKIE_TICKER_SPEC,
+  optanalytics: OPTIONS_ANALYTICS_SPEC,
+  portanalytics: PORTFOLIO_ANALYTICS_SPEC,
+  correlation: CORRELATION_SPEC,
+  stresstest: STRESS_TEST_SPEC,
+  intel: INTEL_TIMELINE_SPEC,
+  fx: FX_MONITOR_SPEC,
+  journal: JOURNAL_SPEC,
+  web: WEB_EMBED_SPEC,
+  vbtstats: VBT_TEARSHEET_SPEC,
+  vbtsweep: VBT_SWEEP_SPEC,
+  vbtmonthly: VBT_MONTHLY_SPEC,
+  vbtmaemfe: VBT_MAE_MFE_SPEC,
+  evidence: EVIDENCE_COMPACT_SPEC,
+  flowsummary: FLOW_SUMMARY_SPEC,
+  orderflowchart: ORDERFLOW_CHART_SPEC,
+  hotkeys: HOTKEY_CENTER_SPEC,
+  orderflowdebug: ORDERFLOW_DEBUG_SPEC,
+  marketoverview: MARKET_OVERVIEW_SPEC,
+  indexstrip: INDEX_STRIP_SPEC,
+  marketscan: MARKET_SCAN_SPEC,
+  tvsymbolinfo: TV_SYMBOL_INFO_SPEC,
+  tvcompany: TV_COMPANY_PROFILE_SPEC,
+  tvfundamental: TV_FUNDAMENTAL_DATA_SPEC,
+  tvnews: TV_TOP_STORIES_SPEC,
+  tvcalendar: TV_ECONOMIC_CALENDAR_SPEC,
+  tvmarketoverview: TV_MARKET_OVERVIEW_SPEC,
+  tvstockheatmap: TV_STOCK_HEATMAP_SPEC,
+  tvcryptoheatmap: TV_CRYPTO_HEATMAP_SPEC,
+  tvtickertag: TV_TICKER_TAG_SPEC,
+  tvminichart: TV_MINI_CHART_SPEC,
+  abnormal: ABNORMAL_MOVES_SPEC,
+  regime: MARKET_REGIME_SPEC,
+} satisfies { [Type in PanelType]: PanelSpec<Type> }
 
-// ---------- 推导 1：PanelType union（从 spec 数组元素的 type 字段推导，新增面板无需手动扩展 union） ----------
-export type PanelType = (typeof PANEL_SPECS)[number]['type']
+export const PANEL_SPECS: readonly PanelSpec<PanelType>[] = PANEL_DATA.map((spec) => ({
+  ...COMPONENT_SPECS[spec.type],
+  ...spec,
+}))
+
 type RegistryPanelInstance = WorkspacePanelInstance<PanelType>
-
-// ---------- 推导 2：META 查找（label / icon / 尺寸 / lane），供网格布局与面板菜单使用 ----------
-export const PANEL_META: Record<PanelType, PanelMeta> = Object.fromEntries(
-  PANEL_SPECS.map((spec) => [spec.type, spec.meta]),
-) as Record<PanelType, PanelMeta>
 
 // quoteBound 查找（issue #7 面板头部组徽章 UI 消费）：只有 quoteBound:true 的面板类型才参与联动组，
 // 非 quote-bound 面板（新闻/热键中心等）头部不显示组色点/品种，见 PanelContainer isQuoteBound(type)。

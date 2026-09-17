@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Layout } from 'react-grid-layout/legacy'
-import { PANEL_META, PANEL_SPECS } from '@/components/terminal/panel-registry'
+import { PANEL_META, PANEL_SPECS } from '@/lib/panel-meta'
 import {
   BLANK_TEMPLATE,
   WORKSPACE_TEMPLATE_FAMILIES,

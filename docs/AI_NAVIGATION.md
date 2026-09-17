@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 看懂 | ⚠ 部分 | 28 个 god file（`.sentrux/baseline.json`）；最大 `packages/ofc/src/engine.ts` **4410 行**单类 | 要改订单流引擎必须读 4000+ 行；没有"东西在哪"的索引（本文件即为补救） |
 | 调用 | ✅ 可用 | `packages/ofc` 导出 62 个、`packages/tv-chart` 30 个；`lib/` 关键子系统各有单一入口（见 §2） | 入口存在但过去没被集中列出 |
-| 组合 | ✅ 好 | 加一个面板 = 改 **2 个文件**（注册表 + 面板本体），可选第 3 个 API route | — |
+| 组合 | ✅ 好 | 加一个面板 = 改 **3 个文件**（lib 元数据 + 组件注册表 + 面板本体），可选第 4 个 API route | — |
 | 修改 | ✅ 好 | 单测 14s / tsc 4s / markdownlint 全仓 / 结构闸 `pnpm lint:structure` | 结构闸此前**没接进任何脚本**，已于本次接入 |
 
 ## 2. 先跑这三条命令，再动手
@@ -43,13 +43,13 @@ god file 数、耦合分、环数只许持平或下降。**新加一个 800 行�
 `[[boundaries]]` 只评估 Rust crate 边，对 TS import 从不触发（实测：注入 lib→components import 后边数 2418→2419 仍放行）。
 规则：`lib/**`、`app/api/**` 不得 import `components/**`；`packages/tv-chart/**` 不得 import `app/**`、`components/**`；
 `*.test.*` 豁免。工作区形状（`Workspace` / `PanelInstance` / `ContainerState` / `LinkGroup`）从 `@/lib/workspace-model` 取。
-唯一在案豁免：`lib/workspace-template-catalog.ts` 对 `panel-registry.tsx` 的 `PANEL_META` / `PANEL_SPECS`（待拆 `lib/panel-meta`）。
+面板类型与布局元数据从 `@/lib/panel-meta` 取；组件注册表保留 UI 组件与设置 schema。
 
 ## 3. 子系统 → 唯一入口（调用这一步只需要看这张表）
 
 | 子系统 | 入口（公共 API） | 说明 | 测试 |
 |---|---|---|---|
-| 面板注册表 | `components/terminal/panel-registry.tsx` —— `PANEL_SPECS`（`:80`）、`renderPanel()`（`:343`） | 面板类型的唯一真源；面板本体放 `components/terminal/panels/` | `panel-registry.test.tsx` |
+| 面板元数据 / 组件注册表 | `lib/panel-meta.ts` —— `PanelType` / `PANEL_META` / 纯数据 `PANEL_SPECS`；`components/terminal/panel-registry.tsx` —— 组件 `PANEL_SPECS` / `renderPanel()` | lib 入口不加载 React；组件层保留既有导出路径，按纯数据表绑定组件 | `panel-registry.test.ts` |
 | 行情读模型 | `lib/market-data-read-port.ts` —— `getMarketDataReadPort()`（`:480`） | quote / bars / depth 的唯一读口，带 origin 与 capability | `market-data-read-port.test.ts` |
 | fixture / 回放数据面 | `lib/kd-feed.ts` —— `FeedLane`（`:27`）、`registerLaneGenerator()`（`:355`）、`subscribeLane()` | 五条 lane：`dom` / `tape` / `footprint` / `liquidity` / `quote` | `kd-feed-replay.test.ts`、`kd-feed-determinism.test.ts` |
 | 执行权威 | `lib/execution-gateway.ts` —— `createExecutionGateway()`（`:108`） | **唯一**下单入口，交易默认锁定；面板/vendor 不得绕过 | `execution-gateway.test.ts` |
@@ -64,12 +64,12 @@ god file 数、耦合分、环数只许持平或下降。**新加一个 800 行�
 ### 加一个面板
 
 1. 新建 `components/terminal/panels/<name>.tsx`（导出一个组件，props 见同目录邻居）
-2. 在 `components/terminal/panel-registry.tsx` 的 `PANEL_SPECS` 加一条，并在 `renderPanel()` 的
-   switch 里加分支
+2. 在 `lib/panel-meta.ts` 的 `PANEL_SPECS` 加纯数据条目；在 `components/terminal/panel-registry.tsx`
+   的 `COMPONENT_SPECS` 绑定组件 spec（含 UI 设置 schema），特殊 props 在 `CUSTOM_PROPS` 中适配
 3. 需要服务端数据时再加 `app/api/<domain>/<name>/route.ts`
 
-实测样本：`market-regime` 面板只落在这三处。**不需要**改命令面板、热键、联动组——它们从
-`PANEL_SPECS` 读。
+命令面板、热键与联动组继续消费组件注册表的 `PANEL_SPECS`；模板目录只消费 lib 纯数据。
+面板文件既有 spec 保留，注册表合成时以 `lib/panel-meta.ts` 的类型、尺寸、别名与实例策略为准。
 
 ### 加一个指标
 

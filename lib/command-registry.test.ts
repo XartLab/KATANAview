@@ -8,7 +8,7 @@ import {
   tradingActionCommandsFrom,
   type CommandDefinition,
 } from './command-registry'
-import { PANEL_SPECS } from '@/components/terminal/panel-registry'
+import { PANEL_SPECS } from '@/lib/panel-meta'
 import { DEFAULT_TRADING_HOTKEYS } from './risk-gate'
 
 describe('CommandRegistry — 注册 / 查询 / 别名解析', () => {
