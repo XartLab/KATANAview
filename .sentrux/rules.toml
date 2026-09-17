@@ -30,3 +30,7 @@ reason = "The reusable TradingView package must not depend on host terminal UI c
 from = "app/api/*"
 to = "components/*"
 reason = "API routes should use data and service modules, not client UI components."
+[[boundaries]]
+from = "lib/*"
+to = "components/*"
+reason = "The lib layer must remain independent from the React component tree so server routes do not pull client components into their dependency closure."

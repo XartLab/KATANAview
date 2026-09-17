@@ -5,19 +5,15 @@
 //   - GO bar bare-symbol 与自选股点击永远只驱动 A 主组；独立面板与 B/C/D 不受影响。
 //   - 独立面板的当前品种是它自己的事（钉在 PanelInstance.config.symbol 上，不进全局组表）。
 
-import type { PanelInstance } from './panel-registry'
+import { defaultGroupQuotes, type GroupQuoteMap, type NonNullLinkGroup, type PanelInstance } from '@/lib/workspace-model'
 
-export type NonNullLinkGroup = 'A' | 'B' | 'C' | 'D'
+export { defaultGroupQuotes }
+export type { GroupQuoteMap, NonNullLinkGroup } from '@/lib/workspace-model'
+
 export const LINK_GROUPS: readonly NonNullLinkGroup[] = ['A', 'B', 'C', 'D']
 
 // 每组当前品种：随工作区持久化（Workspace.groupQuotes）。四组必须总是齐全（不是 Partial）——
 // 简化下游读取（resolveInstanceSymbol 不必处理"组从未被赋值过"的分支）。
-export type GroupQuoteMap = Record<NonNullLinkGroup, string>
-
-/** 四组品种表的默认初值：新工作区/迁移旧档时，四组统一钉在同一个初始 symbol 上。 */
-export function defaultGroupQuotes(initialSymbol: string): GroupQuoteMap {
-  return { A: initialSymbol, B: initialSymbol, C: initialSymbol, D: initialSymbol }
-}
 
 /**
  * 解析一个面板实例当前应显示的 symbol：
