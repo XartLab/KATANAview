@@ -82,7 +82,9 @@ import type { PanelInstance as WorkspacePanelInstance } from '@/lib/workspace-mo
 export type { LinkGroup } from '@/lib/workspace-model'
 export type PanelInstance = WorkspacePanelInstance<PanelType>
 // 元数据由 lib 定义；这里只绑定组件与 UI 设置，完整映射在编译期检查。
-const COMPONENT_SPECS = {
+// 组件侧清单：各面板文件仍自带 meta/commands/quoteBound/multiInstance 副本，PANEL_SPECS 合成时被 lib 真源覆盖。
+// 导出只为 panel-meta-parity.test.tsx 断言副本与 lib/panel-meta 不漂移；业务代码请读 PANEL_SPECS。
+export const COMPONENT_SPECS = {
   watchlist: WATCHLIST_SPEC,
   chart: PRICE_CHART_SPEC,
   orderbook: ORDER_BOOK_SPEC,
