@@ -32,6 +32,7 @@
         "universe": { "type": "string", "description": "市场范围（工作区设置）" },
         "panelInstances": { "type": "array", "items": { "$ref": "#/$defs/面板实例" } },
         "containers": { "type": "array", "items": { "$ref": "#/$defs/容器" } },
+        "layout": { "type": "array", "items": { "$ref": "#/$defs/布局项" } },
         "groupQuotes": {
           "type": "object",
           "description": "联动组 → 交易品种。A 组即主组。",
@@ -44,6 +45,20 @@
             "D": { "$ref": "#/$defs/交易品种" }
           }
         }
+      }
+    },
+    "布局项": {
+      "type": "object",
+      "required": ["i", "x", "y", "w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "i": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "minW": { "type": "number" },
+        "minH": { "type": "number" }
       }
     },
     "面板实例": {

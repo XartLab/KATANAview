@@ -46,10 +46,15 @@ describe('只读 L1 注册表', () => {
     for (const entry of VERB_REGISTRY) expect(documented).toContain(entry.id)
   })
 
-  it('本单不暴露 trading 或写类动词', () => {
+  it('本单仅暴露 read/mutate，严格排除 trading 与身份自报', () => {
     expect(VERB_REGISTRY.filter((entry) => entry.risk === 'trading')).toEqual([])
-    expect(VERB_REGISTRY.every((entry) => entry.risk === 'read' && !entry.humanOnly)).toBe(true)
-    expect(VERB_REGISTRY.map((entry) => entry.id).sort()).toEqual(['state.snapshot', 'workspace.get', 'workspace.list'])
+    expect(VERB_REGISTRY.every((entry) => ['read', 'mutate'].includes(entry.risk) && !entry.humanOnly)).toBe(true)
+    for (const entry of VERB_REGISTRY) {
+      expect(entry.input).toBeInstanceOf(z.ZodObject)
+      const schema = extractMcpShape(entry)
+      expect(z.toJSONSchema(schema).additionalProperties).toBe(false)
+      expect(schema.safeParse({ sessionId: 'spoofed' }).success).toBe(false)
+    }
   })
 
   it('list 返回全部工作区摘要，不暴露面板和设置', async () => {

@@ -38,6 +38,16 @@ const containerSchema = z
   })
   .strict()
 
+const layoutItemSchema = z.object({
+  i: z.string(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+  minW: z.number().optional(),
+  minH: z.number().optional(),
+}).strict()
+
 const workspaceSchema = z
   .object({
     id: z.string(),
@@ -46,6 +56,7 @@ const workspaceSchema = z
     universe: z.string().optional(),
     panelInstances: z.array(panelInstanceSchema),
     containers: z.array(containerSchema),
+    layout: z.array(layoutItemSchema).optional(),
     groupQuotes: z
       .object({
         A: instrumentSchema,

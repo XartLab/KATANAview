@@ -149,4 +149,28 @@ describe('L0 snapshot contract', () => {
     const withoutTradingLock = Object.fromEntries(Object.entries(snapshot).filter(([key]) => key !== 'tradingLock'))
     expect(l0StateSchema.safeParse(withoutTradingLock).success).toBe(false)
   })
+
+  it('保留布局坐标和可选尺寸，兼容没有 layout 的旧快照', () => {
+    const ws = workspace('ws-layout', [])
+    ws.layout = [{ i: 'c-1', x: 1.5, y: 2, w: 6, h: 8, minW: 3, minH: 4, static: true }]
+    const snapshot = buildL0Snapshot({ workspaces: [ws], activeWorkspaceId: ws.id, feedStatus, replayState, tradingLock, capturedAt: 1, panelMeta: () => panelMeta })
+    expect(snapshot.workspaces[0].layout).toEqual([{ i: 'c-1', x: 1.5, y: 2, w: 6, h: 8, minW: 3, minH: 4 }])
+    delete snapshot.workspaces[0].layout
+    expect(l0StateSchema.parse(snapshot)).toEqual(snapshot)
+    const item = { i: 'c-1', x: 0, y: 0, w: 6, h: 8 }
+    snapshot.workspaces[0].layout = [item]
+    expect(l0StateSchema.parse(snapshot).workspaces[0].layout).toEqual([item])
+    expect(l0StateSchema.safeParse({ ...snapshot, workspaces: [{ ...snapshot.workspaces[0], layout: [{ ...item, unknown: true }] }] }).success).toBe(false)
+    expect(schemaDocument.$defs['工作区'].required).not.toContain('layout')
+    expect(schemaDocument.$defs['工作区'].properties.layout.items.$ref).toBe('#/$defs/布局项')
+  })
+
+  it('把 RGL 末尾哨兵落成可往返 JSON 的布局，且不修改 GUI 输入', () => {
+    const ws = workspace('ws-layout', [])
+    ws.layout = [{ i: 'existing', x: 0, y: 3, w: 4, h: 10 }, { i: 'new', x: 0, y: Infinity, w: 6, h: 8 }]
+    const snapshot = buildL0Snapshot({ workspaces: [ws], activeWorkspaceId: ws.id, feedStatus, replayState, tradingLock, capturedAt: 1, panelMeta: () => panelMeta })
+    expect(snapshot.workspaces[0].layout?.[1]).toEqual({ i: 'new', x: 0, y: 13, w: 6, h: 8 })
+    expect(l0StateSchema.parse(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot)
+    expect(ws.layout[1].y).toBe(Infinity)
+  })
 })
