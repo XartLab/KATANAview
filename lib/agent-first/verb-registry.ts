@@ -4,6 +4,7 @@ import type { WorkspaceStatePort } from './workspace-state-port'
 import { workspaceVerbs } from './verbs/workspace'
 import { panelVerbs } from './verbs/panel'
 import { groupVerbs } from './verbs/group'
+import { evidenceVerbs } from './verbs/evidence'
 
 /** 身份只由调用端的可信服务上下文注入，不属于动词输入。 */
 export type VerbContext = {
@@ -52,6 +53,7 @@ export const VERB_REGISTRY: readonly Verb[] = [
   ...workspaceVerbs,
   ...panelVerbs,
   ...groupVerbs,
+  ...evidenceVerbs,
   defineVerb({
     id: 'state.snapshot',
     description: '读取指定工作区的完整 L0 快照；省略 workspaceId 时读取当前工作区，不切换活动工作区。',

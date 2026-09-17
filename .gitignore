@@ -45,5 +45,6 @@ target/debug/
 
 target/
 data/*.sqlite
+data/evidence/
 # Playwright traces captured alongside design-pipeline evidence (7-10MB each)
 **/evidence-*/**/trace.zip
