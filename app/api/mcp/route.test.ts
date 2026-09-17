@@ -127,10 +127,11 @@ describe('MCP Streamable HTTP 只读控制面', () => {
     expect((await POST(request({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { accept: 'application/json' }))).status).toBe(406)
   })
 
-  it('tools/list 暴露 A/B/C 全部十六个 id，加 state.snapshot 共十七个', async () => {
+  it('tools/list 暴露 A/B/C 全部十六个 id，加 state.snapshot 与 evidence.capture 共十八个', async () => {
     const { result } = await rpc('tools/list')
     const names = result.tools.map((tool: { name: string }) => tool.name).sort()
     expect(names).toEqual([
+      'evidence.capture',
       'group.get', 'group.setSymbol',
       'panel.activate', 'panel.close', 'panel.configure', 'panel.move', 'panel.open', 'panel.pinSymbol', 'panel.setGroup', 'panel.split',
       'state.snapshot',
