@@ -6,7 +6,7 @@
 // The real source never falls back to fixture data.
 // 涨跌色铁律：只用 --term-up/--term-down（CSS 类），本文件零硬编码颜色。
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fmtPrice, fmtVolume, type Quote } from '@/lib/market-data'
 import { genTrades, inferTick, type TradePrint } from '@/lib/orderflow-data'
 import { subscribeLane, type TapeFrame } from '@/lib/kd-feed'
@@ -167,6 +167,31 @@ export function TapePanel({
     () => annotateTapeRows(aggregateTapePrints(prints, cfg.aggregate), cfg),
     [prints, cfg],
   )
+
+  // 滚动锚定：新成交插在列表顶部，若不补偿，用户回溯时视口里的内容会被不断往下推。
+  // 实测（真实 OS 滚轮，2026-09-17）：手离开鼠标后 scrollTop 3 秒内 184 → 162 → 140 → 118 自行漂移。
+  // 规则：用户不在顶部（scrollTop > 0，即处于回溯态）时，插入新行的同时把 scrollTop 加上新增高度，
+  // 保持视口内容不动；回到顶部则恢复跟随最新。
+  const tapeScrollRef = useRef<HTMLDivElement>(null)
+  const tapeAnchorRef = useRef<{ top: number; height: number } | null>(null)
+
+  const rememberTapeScroll = useCallback(() => {
+    const el = tapeScrollRef.current
+    if (!el) return
+    tapeAnchorRef.current = { top: el.scrollTop, height: el.scrollHeight }
+  }, [])
+
+  useLayoutEffect(() => {
+    const el = tapeScrollRef.current
+    if (!el) return
+    const prev = tapeAnchorRef.current
+    tapeAnchorRef.current = { top: el.scrollTop, height: el.scrollHeight }
+    if (!prev || prev.top <= 0) return // 顶部 = 跟随最新，不补偿
+    const grew = el.scrollHeight - prev.height
+    if (grew <= 0) return
+    el.scrollTop = prev.top + grew
+    tapeAnchorRef.current = { top: el.scrollTop, height: el.scrollHeight }
+  }, [rows])
   const { avgVol, buyRatio } = useMemo(() => computeVisibleStats(rows), [rows])
   const maxSize = useMemo(() => Math.max(1, ...rows.map((r) => r.size)), [rows])
   const [now, setNow] = useState(() => Date.now())
@@ -311,6 +336,8 @@ export function TapePanel({
         <span className="tape-col-dir">方向</span>
       </div>
       <div
+        ref={tapeScrollRef}
+        onScroll={rememberTapeScroll}
         className="tape-scroll"
         role="log"
         aria-label={`${quote.symbol} 逐笔成交`}

@@ -527,7 +527,16 @@ export function OrderBookPanel({
   const [domGpuReady, setDomGpuReady] = useState(false)
   const [centerPulse, setCenterPulse] = useState(0)
 
-  const performCentering = useCallback(() => {
+  // 用户接管：用户一旦自己滚动/拖动阶梯，autoCentre 就停手，直到用户显式要求回中
+  // （工具栏 Center 按钮，或双击价格列——ATAS 文档原话 "You can also center the spread by
+  // double-clicking the price column in the DOM."，见 docs/ux/atas-capture/dom-ladder.md:101）。
+  // 为什么不是"空闲 N 秒后自动恢复"：那个 N 无任何参照来源，按
+  // docs/ux/INTERACTION_MOTION_BASELINE.md 的红线不许拍脑袋；显式手势零魔法数字。
+  // 只认真实输入事件（wheel/pointerdown/keydown），不认 scroll —— 自动居中自己写 scrollTop
+  // 也会触发 scroll，用 scroll 判定会自锁。
+  const userTookOverRef = useRef(false)
+
+  const centerLadder = useCallback(() => {
     const container = ladderRef.current
     if (!container) return
     const bestRow = container.querySelector<HTMLElement>('.dom-row.is-best')
@@ -542,9 +551,28 @@ export function OrderBookPanel({
     setCenterPulse((p) => p + 1)
   }, [])
 
-  // autoCentre 打开时，每次 mid 变化后重新居中（DOM Trader D 组 autoCentre 联动 center 行为）
+  /** 用户显式要求回中：解除接管并立刻居中。工具栏 Center 与双击价格列都走这里。 */
+  const performCentering = useCallback(() => {
+    userTookOverRef.current = false
+    centerLadder()
+  }, [centerLadder])
+
+  const markUserTookOver = useCallback(() => {
+    userTookOverRef.current = true
+  }, [])
+
+  const handleLadderDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!(e.target as HTMLElement).closest('.dom-col-price')) return
+      performCentering()
+    },
+    [performCentering],
+  )
+
+  // autoCentre 打开时，每次 mid 变化后重新居中（DOM Trader D 组 autoCentre 联动 center 行为）；
+  // 用户接管期间跳过，避免把用户滚走的位置拽回来。
   useEffect(() => {
-    if (autoCentre) performCentering()
+    if (autoCentre && !userTookOverRef.current) centerLadder()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [midAnchor, autoCentre])
 
@@ -845,6 +873,10 @@ export function OrderBookPanel({
             aria-label={`${activeQuote.symbol} 盘口深度（${isBinanceCrypto ? 'Binance USDS-M Futures L2' : '实盘 TDX 真买五卖五'}）`}
             ref={ladderRef}
             onScroll={renderDomBackground}
+            onWheel={markUserTookOver}
+            onPointerDown={markUserTookOver}
+            onKeyDown={markUserTookOver}
+            onDoubleClick={handleLadderDoubleClick}
             onContextMenu={openContextMenu}
           >
             {renderedLiveRows.length === 0 && (
@@ -934,6 +966,10 @@ export function OrderBookPanel({
         aria-label={`${activeQuote.symbol} 盘口深度`}
         ref={ladderRef}
         onScroll={renderDomBackground}
+        onWheel={markUserTookOver}
+        onPointerDown={markUserTookOver}
+        onKeyDown={markUserTookOver}
+        onDoubleClick={handleLadderDoubleClick}
         onContextMenu={openContextMenu}
       >
         {rows.map((r, idx) => {

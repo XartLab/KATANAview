@@ -331,6 +331,17 @@ import {
 
 // 热图网格常量（对齐 VgpuHeatmapRenderer 的固定 256 列 × 60 行）：引擎按可见 bar 排布，
 // 列数 = 可见 bar 数（≤ HEATMAP_COLUMNS），行数固定 60 横跨可见价格范围。
+/** 滚轮缩放律的分母：lightweight-charts 5.2.1（Apache-2.0）
+ *  `newBarSpacing = barSpacing + scale * (barSpacing / 10)`，见
+ *  `node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:6309`。
+ *  一格标准滚轮 scale = ±1 → ×1.1 / ×0.9，与目标页实测一致（docs/ux/INTERACTION_MOTION_BASELINE.md A1）。 */
+const ZOOM_DIVISOR = 10;
+/** WheelEvent.deltaMode 归一系数，同源 `:11082-11087`：整页滚动一格按 120px、整行按 32px 折算。 */
+const WHEEL_DELTA_MODE_LINE = 1;
+const WHEEL_DELTA_MODE_PAGE = 2;
+const WHEEL_LINE_ADJUSTMENT = 32;
+const WHEEL_PAGE_ADJUSTMENT = 120;
+
 const HEATMAP_COLUMNS = 256;
 const HEATMAP_ROWS = 60;
 /** ring buffer 容量：引擎按 bar 落列、容量封顶可证（无无界累积）。256 ≥ 任何可见窗口。 */
@@ -2015,8 +2026,41 @@ export class OrderflowChartEngine {
     e.preventDefault();
     // Phase 4.1：draw-mode 压制 zoom（绘图过程中滚动不缩放视图，避免锚点漂移）
     if (this.drawMode) return;
-    const next = this.barW * (e.deltaY > 0 ? 0.85 : 1.18);
-    this.barW = Math.max(this.opts.barWidthMin, Math.min(this.opts.barWidthMax, next));
+    // 缩放律取 docs/ux/INTERACTION_MOTION_BASELINE.md A1（引用 lightweight-charts 5.2.1，
+    // Apache-2.0）：newBarSpacing = barSpacing + scale * (barSpacing / 10)，一格标准滚轮
+    // scale = ±1 即 ×1.1 / ×0.9。目标页 CDP 实测逐格比值与之一致。原实现的 1.18 / 0.85
+    // 无出处且不可逆（放大一格再缩回不回到原值），已弃用。
+    const adj =
+      e.deltaMode === WHEEL_DELTA_MODE_PAGE
+        ? WHEEL_PAGE_ADJUSTMENT
+        : e.deltaMode === WHEEL_DELTA_MODE_LINE
+          ? WHEEL_LINE_ADJUSTMENT
+          : 1;
+    const normalized = -(adj * e.deltaY) / 100;
+    const scale = Math.sign(normalized) * Math.min(1, Math.abs(normalized));
+    if (scale === 0) return;
+    const prevW = this.barW;
+    const nextW = Math.max(
+      this.opts.barWidthMin,
+      Math.min(this.opts.barWidthMax, prevW + scale * (prevW / ZOOM_DIVISOR)),
+    );
+    if (nextW === prevW) return;
+    this.barW = nextW;
+    // 光标锚点：光标下的 bar 索引在缩放前后保持不动。等价于 lightweight-charts 在
+    // rightBarStaysOnScroll:false 时对 rightOffset 做的回正。offset 的单位是「距最右端的 bar 数」，
+    // 光标距绘图区右缘 d 像素处的索引 = (len - offset) - d / barW，令其守恒解出：
+    //   offset' = offset + d * (1 / prevW - 1 / nextW)
+    const L = this.lastLayout;
+    if (L && this.canvas) {
+      const plotRight = L.plotW - this.sideProfilePx(L.plotW);
+      const rect = this.canvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(plotRight, e.clientX - rect.left));
+      const d = plotRight - x;
+      this.offset = clampPan(
+        Math.round(this.offset + d * (1 / prevW - 1 / nextW)),
+        this.bars.length,
+      );
+    }
     this.invalidate();
   };
 

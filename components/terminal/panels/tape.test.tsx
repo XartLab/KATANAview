@@ -188,3 +188,63 @@ describe('TapePanel PanelShell 展示契约', () => {
     expect(container.textContent).not.toContain('FIXTURE PLAYBACK')
   })
 })
+
+describe('TapePanel 滚动锚定', () => {
+  // 实测缺陷（真实 OS 滚轮，2026-09-17）：滚到 scrollTop=184 后手离开鼠标，3 秒内自行漂到 118，
+  // 因为新成交插在列表顶部却不补偿滚动位置。契约：用户不在顶部时视口内容不动；在顶部时跟随最新。
+  function stubScrollGeometry(el: HTMLElement, heightRef: { value: number }) {
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => heightRef.value })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 200 })
+  }
+
+  it('回溯态插入新行时把 scrollTop 加上新增高度，视口内容不动', async () => {
+    await act(async () => root.render(<TapePanel quote={fixtureQuote} onClose={() => {}} />))
+    await act(async () => {
+      emitFrame?.({ prints: [{ id: 1, time: '10:00:00', price: fixtureQuote.price, size: 1, side: 'buy' }] }, 1)
+    })
+    const scroller = container.querySelector<HTMLElement>('.tape-scroll')!
+    const height = { value: 600 }
+    stubScrollGeometry(scroller, height)
+
+    // 用户滚到中段（非顶部）
+    scroller.scrollTop = 184
+    await act(async () => {
+      scroller.dispatchEvent(new Event('scroll', { bubbles: true }))
+    })
+
+    // 新成交到达，列表长高 40px
+    height.value = 640
+    await act(async () => {
+      emitFrame?.({
+        prints: [
+          { id: 2, time: '10:00:01', price: fixtureQuote.price, size: 2, side: 'sell' },
+          { id: 3, time: '10:00:02', price: fixtureQuote.price, size: 3, side: 'buy' },
+        ],
+      }, 2)
+    })
+
+    expect(scroller.scrollTop).toBe(224) // 184 + 40：视口里的那几笔没动
+  })
+
+  it('停在顶部时不补偿，继续跟随最新成交', async () => {
+    await act(async () => root.render(<TapePanel quote={fixtureQuote} onClose={() => {}} />))
+    await act(async () => {
+      emitFrame?.({ prints: [{ id: 11, time: '10:00:00', price: fixtureQuote.price, size: 1, side: 'buy' }] }, 1)
+    })
+    const scroller = container.querySelector<HTMLElement>('.tape-scroll')!
+    const height = { value: 600 }
+    stubScrollGeometry(scroller, height)
+
+    scroller.scrollTop = 0
+    await act(async () => {
+      scroller.dispatchEvent(new Event('scroll', { bubbles: true }))
+    })
+
+    height.value = 660
+    await act(async () => {
+      emitFrame?.({ prints: [{ id: 12, time: '10:00:01', price: fixtureQuote.price, size: 2, side: 'sell' }] }, 2)
+    })
+
+    expect(scroller.scrollTop).toBe(0)
+  })
+})

@@ -108,3 +108,70 @@ describe('OrderBookPanel Binance L2 boundary', () => {
     expect(vi.mocked(subscribeLane)).not.toHaveBeenCalled()
   })
 })
+
+describe('OrderBookPanel auto-centre user takeover', () => {
+  // 手感缺陷：真实滚轮把阶梯滚开后，自动居中约 1s 后把 scrollTop 改回去（实测 0 → 33 反复）。
+  // 契约：用户输入后进入接管态，autoCentre 不再改写 scrollTop；只有显式回中手势解除接管
+  // （工具栏 Center 按钮 / 双击价格列，ATAS 文档手势，见 docs/ux/atas-capture/dom-ladder.md:101）。
+  async function mountLive() {
+    vi.mocked(useBinanceL2).mockReturnValue(l2State({
+      status: 'LIVE',
+      reason: 'connected',
+      live: true,
+      bids: [[101, 2], [100, 1]],
+      asks: [[102, 3], [103, 4]],
+      lastUpdated: 123,
+      eventTime: 120,
+    }))
+    await act(async () => root.render(
+      <OrderBookPanel quote={cryptoQuote} executionGateway={createExecutionGateway()} onClose={() => {}} />,
+    ))
+    const ladder = container.querySelector<HTMLElement>('.dom-ladder-live')!
+    // jsdom 不做布局：给容器与行伪造几何，让 centerScrollDelta 得到非零 delta
+    Object.defineProperty(ladder, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ top: 0, height: 200, left: 0, width: 300, right: 300, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }),
+    })
+    const best = ladder.querySelector<HTMLElement>('.dom-row.is-best')
+    if (best) {
+      Object.defineProperty(best, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({ top: 180, height: 20, left: 0, width: 300, right: 300, bottom: 200, x: 0, y: 180, toJSON: () => ({}) }),
+      })
+    }
+    return ladder
+  }
+
+  it('stops auto-centring after the user scrolls, and resumes on an explicit centre gesture', async () => {
+    const ladder = await mountLive()
+    expect(ladder.querySelector('.dom-row.is-best')).not.toBeNull()
+
+    // 用户滚动 → 接管
+    await act(async () => {
+      ladder.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true }))
+    })
+    ladder.scrollTop = 120
+    // 新的 mid 到来（重渲染触发 autoCentre effect）——接管期间不许改写 scrollTop
+    vi.mocked(useBinanceL2).mockReturnValue(l2State({
+      status: 'LIVE',
+      reason: 'connected',
+      live: true,
+      bids: [[101.5, 2], [100.5, 1]],
+      asks: [[102.5, 3], [103.5, 4]],
+      lastUpdated: 456,
+      eventTime: 450,
+    }))
+    await act(async () => root.render(
+      <OrderBookPanel quote={cryptoQuote} executionGateway={createExecutionGateway()} onClose={() => {}} />,
+    ))
+    expect(ladder.scrollTop).toBe(120)
+
+    // 双击价格列 = 显式回中手势 → 解除接管并居中
+    const priceCell = ladder.querySelector<HTMLElement>('.dom-col-price')
+    expect(priceCell).not.toBeNull()
+    await act(async () => {
+      priceCell!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    expect(ladder.scrollTop).not.toBe(120)
+  })
+})
