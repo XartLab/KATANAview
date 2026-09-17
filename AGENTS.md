@@ -4,7 +4,10 @@
 
 ## Before work
 
-0. **先读 `docs/AI_NAVIGATION.md`** —— 子系统唯一入口表、加面板/加指标/加 lane 的文件清单、
+0. **`crates/` 是冻结档案（ADR-0001 / 台账 D-012）：勿读、勿改、不得作为现状判断依据。**
+   Web（Next/React）是唯一产品运行时。改动冻结档案会让 `docs/frozen-archive.test.ts` 变红，
+   解冻必须走 ADR-0001 的六条条件，不得改测试或清单消红。
+0.1 **先读 `docs/AI_NAVIGATION.md`** —— 子系统唯一入口表、加面板/加指标/加 lane 的文件清单、
    god file 的区段锚点、三条门禁命令。没有它就会去整读 4000 行的引擎或全仓 grep。
 1. 读取 `CONTEXT.md`，使用其中的领域语言。
 2. 涉及 UX、订单流或产品承诺时，读取 `docs/ux/README.md`、`docs/ux/UX_DECISION_LEDGER.md` 和 `docs/ux/ATAS_COMPATIBILITY_MATRIX.md`。

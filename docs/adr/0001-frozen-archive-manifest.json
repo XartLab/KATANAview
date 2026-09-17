@@ -1,0 +1,180 @@
+{
+  "adr": "docs/adr/0001-freeze-rust-gpui-kernel.md",
+  "frozenAt": "2026-09-17",
+  "frozenAtCommit": "24d6dc17cc3a21457bc71315fe4073210b32c38d",
+  "note": "冻结档案清单。任何对 crates/ 或 Cargo.{toml,lock} 的改动都会让 docs/frozen-archive.test.ts 变红。解冻见 ADR-0001。",
+  "fileCount": 34,
+  "totalBytes": 830838,
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "89b3512fff0be3a0e6c31d6a8c3c8ce6a6dfa98c5df0a5f1129c37fd62d3bfd4",
+      "bytes": 192528
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "16a7950ae4f4088943be2e757dc9dfd19652efb78b2851b6ac19083c89b4b7fa",
+      "bytes": 827
+    },
+    {
+      "path": "crates/.sentrux/agent-sessions/20260824-050724.end.json",
+      "sha256": "fc497f24db71ed41530ec276d09e11180e795e708b437fe96098a91c64c654aa",
+      "bytes": 1750
+    },
+    {
+      "path": "crates/.sentrux/agent-sessions/20260824-050724.start.json",
+      "sha256": "4a5acda04c850bbe2fedf892de6989dbd40c52c349b6e239bf7f984ce61c8567",
+      "bytes": 1689
+    },
+    {
+      "path": "crates/.sentrux/cache/lite-baseline.json",
+      "sha256": "d802be51edb090e07cbf6176a2ebeddeca972c90904df82b11ac86e95e053e99",
+      "bytes": 374
+    },
+    {
+      "path": "crates/katana-app/Cargo.toml",
+      "sha256": "951f5ba1dce2f59f09570c8acbd2cf74003eda0c2a6d63cd46a193f62c1957d1",
+      "bytes": 355
+    },
+    {
+      "path": "crates/katana-app/fixtures/golden-slice-coverage.json",
+      "sha256": "e7b74f5744e0aaa8e0df644d4961c85a8bc18579a4d6b030a421e96fb393caf5",
+      "bytes": 972
+    },
+    {
+      "path": "crates/katana-app/src/lib.rs",
+      "sha256": "c9489740e52a6e7d448857fbfd9602b9c69899e221763afceb9c42101bd51c32",
+      "bytes": 50530
+    },
+    {
+      "path": "crates/katana-app/src/main.rs",
+      "sha256": "58e716f292e58c6e43741d5f70d98b70698722278d2a6b1c9ea09d59f6859384",
+      "bytes": 44
+    },
+    {
+      "path": "crates/katana-app/src/workspace_dock.rs",
+      "sha256": "71feb468ec565518b01c00993b66610cb1a838bcf50097d5a3c209126911bcee",
+      "bytes": 16803
+    },
+    {
+      "path": "crates/katana-data/Cargo.toml",
+      "sha256": "90662cd7eb8ac34afaaba8db6536465b7d3698d3144d53585fb508caccdce4ab",
+      "bytes": 227
+    },
+    {
+      "path": "crates/katana-data/fixtures/aquote.json",
+      "sha256": "bdb7fc65e2aef2e37af86fbb913dfab327669dd25486783a2c6c08062bbb9d99",
+      "bytes": 342
+    },
+    {
+      "path": "crates/katana-data/fixtures/vbt-backtest.json",
+      "sha256": "96224090409767995509fb66c165bca6fe224376e67a3727e3a1b121a071b99a",
+      "bytes": 768
+    },
+    {
+      "path": "crates/katana-data/src/fallback.rs",
+      "sha256": "316ca30656c54e581edeecd8185021aafdfa96e88e278b94ddf352331d665d73",
+      "bytes": 2904
+    },
+    {
+      "path": "crates/katana-data/src/lib.rs",
+      "sha256": "1334f2f3f78188e0fe6f3e848cc8cca202e13ceb9841068b59fbe485b34aa45d",
+      "bytes": 8341
+    },
+    {
+      "path": "crates/katana-data/src/market_api.rs",
+      "sha256": "afa9b0ff95da3a53a240476919fbb47084b7ca78b04ea9edab65a9ec9cd53224",
+      "bytes": 15475
+    },
+    {
+      "path": "crates/katana-data/src/modes.rs",
+      "sha256": "ab184515265c6dd7dfd1e5ad4e6707c8cc75b0cd4ec2a93817746dd9b3dee846",
+      "bytes": 3547
+    },
+    {
+      "path": "crates/katana-data/src/records.rs",
+      "sha256": "526abb7b590dc269831cd91ff3df435f8b8d3af466611a94811d9bfabe960524",
+      "bytes": 8211
+    },
+    {
+      "path": "crates/katana-data/src/transport.rs",
+      "sha256": "6ade2d0c79190534ba9afc1c3f69a6addecf8383545d8465b2a8bcfc00625098",
+      "bytes": 2076
+    },
+    {
+      "path": "crates/katana-data/src/vbt_api.rs",
+      "sha256": "cb389d5ee11f24d5be827a8410a57e100e36eeebfda743a2d75fbc24c6490605",
+      "bytes": 10452
+    },
+    {
+      "path": "crates/katana-domain/Cargo.toml",
+      "sha256": "bbddb919e6e0900ac0965aa2b8569f1b17925c3c58e6374a092f42b17e820bca",
+      "bytes": 175
+    },
+    {
+      "path": "crates/katana-domain/src/lib.rs",
+      "sha256": "2f49a9f7c7e00a781485256f115c6180fad9d3693ecb33bd05b2dc095ae9b904",
+      "bytes": 109552
+    },
+    {
+      "path": "crates/katana-domain/src/workspace_templates.rs",
+      "sha256": "c70765fea4a1d0551bdf194a0b2aeabf46ff0daf2ab4c9f7a644b9bfda1e8e71",
+      "bytes": 48266
+    },
+    {
+      "path": "crates/katana-panels/Cargo.toml",
+      "sha256": "2dc79cdaaf1d3b07db5177c4d7c1035517836a9976bba0a11a57bdbfca12a2fb",
+      "bytes": 299
+    },
+    {
+      "path": "crates/katana-panels/src/lib.rs",
+      "sha256": "78f81e13317708fd7a8f50daa83aae5c753b61f1773328c159d6e13095b0ff86",
+      "bytes": 7447
+    },
+    {
+      "path": "crates/katana-panels/src/market_panels.rs",
+      "sha256": "a7752d19833b4bafc70275254c1c41397c0dab4f058ffd966964e3cb3cf7269e",
+      "bytes": 53174
+    },
+    {
+      "path": "crates/katana-panels/src/orderflow_panels.rs",
+      "sha256": "fe47ce129cedd2d56c14e58a20eaac6495f1e9fea897ba6f2646ae9e8629e527",
+      "bytes": 59599
+    },
+    {
+      "path": "crates/katana-panels/src/quant_panels.rs",
+      "sha256": "152727b88bf7bc38576fed9d59f831173d517f79243f9a57947f9e84fc5fe7ab",
+      "bytes": 75139
+    },
+    {
+      "path": "crates/katana-panels/src/system_panels.rs",
+      "sha256": "f665b88185e40a30b026e480b0cb3f027d54f92bc59601dbce425a2946683ed3",
+      "bytes": 9085
+    },
+    {
+      "path": "crates/katana-panels/src/table_panels.rs",
+      "sha256": "cdeb33d9d395aa5bec71daef2884e12d6abc3597aec760e5cbc816245b9f7220",
+      "bytes": 37310
+    },
+    {
+      "path": "crates/katana-render/Cargo.toml",
+      "sha256": "bec74d11ad5928f2a435657b3a4e5d532686a4491b4b866419a843a7cf43ec6c",
+      "bytes": 230
+    },
+    {
+      "path": "crates/katana-render/src/lib.rs",
+      "sha256": "475c9fdd824552f76129541e1e069b9ff835efe9a0cb6760b61451ced8b3b618",
+      "bytes": 72115
+    },
+    {
+      "path": "crates/katana-theme/Cargo.toml",
+      "sha256": "ccb8e31f4d3ae4ae419fa79f33bc7f699839442e5158fd0cb043cdf7e504a42d",
+      "bytes": 146
+    },
+    {
+      "path": "crates/katana-theme/src/lib.rs",
+      "sha256": "c36cb0d429fa85d67445e1ea7ee1b08cbb0d6545cb798f85659075f6ff52b4ba",
+      "bytes": 40086
+    }
+  ]
+}

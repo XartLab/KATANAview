@@ -1,6 +1,6 @@
 # ADR-0001：冻结 Rust/GPUI 内核，Web 为唯一运行时
 
-- **状态**：草案（待 principal 接受）
+- **状态**：**已接受**（principal 2026-09-17 接受，并要求从严执行）
 - **日期**：2026-09-17
 - **裁定人**：用户（选项 A）
 - **相关**：`openspec/changes/migrate-next-to-gpui-rust-kernel`、`docs/ux/UX_DECISION_LEDGER.md` D-010、
@@ -67,23 +67,48 @@
 - 不删除 `crates/`（删除不可逆，且档案本身有价值）。
 - 不把 `cargo check` / `cargo test` 接进 CI——冻结档案不需要门禁；若将来解冻，接门禁是解冻的前置条件而非事后补救。
 
-## Follow-through（本 ADR 被接受后执行）
+## Follow-through（已于 2026-09-17 全部执行）
 
-- [ ] `docs/ux/UX_DECISION_LEDGER.md` 追加裁定条目，指向本 ADR
-- [ ] `AGENTS.md` 与 `docs/AI_NAVIGATION.md` 写死「`crates/` 是冻结档案，勿读勿改」
-- [ ] `openspec/changes/migrate-next-to-gpui-rust-kernel` 移入 `openspec/changes/archive/`
-- [ ] `.sentrux/baseline.json` 把 7 个 Rust god file 移出统计口径（冻结代码不占坏味道预算），
-      并在同一提交里记录移出前后的数字
-- [ ] `docs/ai-navigation.test.ts` 增断言：地图中出现「冻结档案」声明，且 `crates/` 不出现在
-      「子系统唯一入口」表内
+- [x] `docs/ux/UX_DECISION_LEDGER.md` 追加 D-012，指向本 ADR
+- [x] `AGENTS.md` 与 `docs/AI_NAVIGATION.md` 写死「`crates/` 是冻结档案，勿读勿改」
+- [x] `openspec/changes/migrate-next-to-gpui-rust-kernel` 移入 `openspec/changes/archive/`
+- [ ] ~~把 7 个 Rust god file 移出结构闸统计口径~~ —— **做不到，已放弃**。实测 sentrux 的
+      `pollution_exclusions` 不影响 god file 统计（加 `crates` 后仍是 28），工具当前没有
+      「把某目录移出坏味道口径」的配置键。误导性的改动已回滚。**后果**：结构闸的 28 个 god file
+      里有 7 个是冻结代码，坏味道预算被它们占着但永远不会被还。这是已知缺口，不掩盖；
+      真正阻止改动冻结档案的是下一条的 sha256 闸，不是结构闸
+- [x] `docs/frozen-archive.test.ts` + `0001-frozen-archive-manifest.json` 上闸，并实测能变红
+- [x] `docs/ai-navigation.test.ts` 增断言：地图必须含冻结声明，且 `crates/` 不出现在入口表内
 
-## 解冻条件（写死，避免悄悄复活）
+## 冻结的执行闸（不只是文档）
 
-同时满足才允许解冻，且需新的 ADR：
+只写进文档的冻结会被下一个 agent 忽略——它看不到裁定过程，只看到一堆看起来能改的代码。
+因此冻结带牙：
 
-1. principal 明确立项，并给出原生端要解决的、Web 侧**已证明**做不到的具体问题
-2. `cargo check` 与 `cargo test` 进入 `pnpm lint` 同级门禁
-3. 与当时有效的产品裁定（TV 对齐、OpenAlice 内置等）做一次显式冲突审查
+- `docs/adr/0001-frozen-archive-manifest.json` 记录 **34 个冻结文件**（`crates/**`、`Cargo.toml`、
+  `Cargo.lock`，共 830,838 字节）的 sha256
+- `docs/frozen-archive.test.ts` 逐个校验：**增、删、改任意一个文件都会让全量测试变红**，
+  失败信息直接指回本 ADR 的解冻条件
+- 已实测该闸能变红：给 `crates/katana-theme/src/lib.rs` 追加一行注释 → 1 failed；回滚 → 36 passed
+
+这不是「不许碰」的道德要求，是「碰了会被发现」的机制。解冻是合法动作，但必须走下面的流程，
+**不能靠某次提交顺手改掉**。
+
+## 解冻条件（从严，principal 2026-09-17 要求）
+
+以下 **六条全部满足**才允许解冻，且必须以**新 ADR** 记录；本 ADR 不接受"局部例外"或"临时解冻"：
+
+1. principal 明确立项，并给出原生端要解决的、Web 侧**已证明**做不到的具体问题——
+   「性能可能更好」不算，要有 Web 侧实测数字证明触到上限
+2. `cargo check` 与 `cargo test` 进入 `pnpm lint` 同级门禁，且**先证明能变红**再算数
+3. 与当时有效的全部产品裁定（D-010 TV 对齐、OpenAlice 内置、OFC GPU 路线等）做显式冲突审查，
+   冲突项逐条给出处置
+4. 解冻范围**按文件列举**写进新 ADR，不接受「解冻 `crates/`」这种整目录措辞
+5. 解冻同时更新 `docs/adr/0001-frozen-archive-manifest.json`，并在提交里记录移出冻结的文件清单
+6. 结构闸口径复核：冻结期间这些文件**并未**被移出 god file 统计（工具不支持，见 Follow-through），
+   所以解冻不需要"重新计入"；但必须复核解冻后的 god file 数不因解冻而恶化
+
+**任何一条不满足，`docs/frozen-archive.test.ts` 变红即视为违规**，不得通过修改测试或清单来消红。
 
 ## Evidence
 

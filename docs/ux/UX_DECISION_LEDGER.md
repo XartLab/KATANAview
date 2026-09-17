@@ -201,6 +201,26 @@ agent 动手前先查这里,已锁决策不得重新询问用户"要不要改成
   开源 SMC 实现（需先看许可证与活跃度）、不裁定是否保留 TV Pro 面板。D-001/D-002/D-009/D-010 红线不变。
 - **Do not change unless**：用户重新裁定密度档位或 C 类路线。
 
+### D-012：Web 是唯一产品运行时；`crates/` Rust/GPUI 内核冻结存档
+
+- **Decision**（用户 2026-09-17 裁定，选项 A，并要求从严执行）：
+  1. **Web（Next/React）是 KATANAview 唯一的产品运行时。**
+  2. `crates/`（19,551 行 Rust/GPUI）+ `Cargo.toml` / `Cargo.lock` 转为**冻结档案**：保留在仓内，
+     但**勿读、勿改、不得作为任何现状判断的依据**。
+  3. `openspec/changes/migrate-next-to-gpui-rust-kernel`（0/71 任务）归档，不再是待办来源。
+  4. 需要原生桌面端时，从冻结档案**重新立项**，不恢复半活状态。
+- **Reason**：三处声明互相矛盾（迁移提案称主客户端不再依赖 Next/React；D-010 把 TV 对齐钉在 Web；
+  项目记忆 2026-09-05 裁定 Web-first），而台账里关于 gpui/rust 零条记录。后果不是多写代码，
+  而是 **agent 无法判断哪套是产品**——可能正确读懂并正确修改一段近三个月不会被运行的代码。
+  实测：近 90 天 Web 306 提交 vs Rust 7 提交（且全部停在 2026-09-08）；Rust 侧 67 个测试无任何执行入口。
+- **Locked by**：2026-09-17 · 详细论证与复算命令见 `docs/adr/0001-freeze-rust-gpui-kernel.md`
+- **执行闸**：`docs/frozen-archive.test.ts` 按 sha256 校验 34 个冻结文件，增删改即变红（已实测能红）
+- **Impacted files**：`crates/**`、`Cargo.toml`、`Cargo.lock`、`AGENTS.md`、`docs/AI_NAVIGATION.md`、
+  `openspec/changes/archive/migrate-next-to-gpui-rust-kernel/`（结构闸口径未变：工具不支持把目录移出 god file 统计，见 ADR Follow-through）
+- **Boundaries**：本条**不删除**任何 Rust 代码，**不裁定**将来是否做原生端；解冻走 ADR-0001 的六条
+  从严条件，任何一条不满足都不许解冻，且不得靠改测试或改清单消红。
+- **Do not change unless**：新 ADR 按解冻条件正式解冻。
+
 ---
 
 ## 决策快查表（token 层面速查）

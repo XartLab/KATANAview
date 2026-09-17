@@ -176,19 +176,19 @@
   "metrics": {
     "branch_density_per_fn": 4005,
     "complex_fn_count": 5,
-    "coupling_score": 39.52,
-    "cross_module_edges": 2387,
+    "coupling_score": 39.55,
+    "cross_module_edges": 2397,
     "cycle_count": 0,
-    "files": 604,
-    "functions": 3640,
+    "files": 606,
+    "functions": 3643,
     "god_file_count": 28,
-    "import_modeled_files": 604,
+    "import_modeled_files": 606,
     "max_complexity": 4005,
     "quality_signal": 0,
-    "total_import_edges": 2387
+    "total_import_edges": 2397
   },
-  "savedAt": 1789629561,
+  "savedAt": 1789632898,
   "schema": "code-intel-sentrux-baseline.v5",
   "scope": ".",
-  "sourceCommit": "78af4ece096b3f8020c300c590d90b8636d5ed39"
+  "sourceCommit": "24d6dc17cc3a21457bc71315fe4073210b32c38d"
 }

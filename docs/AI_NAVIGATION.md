@@ -6,7 +6,13 @@
 写这份文件的当天实测（2026-09-17）：源文件 317 个（不含测试），全量单测 **3684 条 14s**，
 `tsc --noEmit` **4s**。也就是说「修改」这一步的反馈环已经很好；卡的是「看懂」。
 
-## 0. 四步的当前体检
+## 0. 先知道哪些代码是活的
+
+**`crates/`（Rust/GPUI，19,551 行）是冻结档案** —— ADR-0001 / 台账 D-012 裁定：Web（Next/React）
+是唯一产品运行时。**勿读、勿改、不得作为现状判断依据**；它不出现在下面的子系统入口表里，
+因为它不是任何子系统的入口。改动它会让 `docs/frozen-archive.test.ts` 变红。
+
+## 1. 四步的当前体检
 
 | 步骤 | 现状 | 证据 | 主要障碍 |
 |---|---|---|---|
@@ -15,7 +21,7 @@
 | 组合 | ✅ 好 | 加一个面板 = 改 **2 个文件**（注册表 + 面板本体），可选第 3 个 API route | — |
 | 修改 | ✅ 好 | 单测 14s / tsc 4s / markdownlint 全仓 / 结构闸 `pnpm lint:structure` | 结构闸此前**没接进任何脚本**，已于本次接入 |
 
-## 1. 先跑这三条命令，再动手
+## 2. 先跑这三条命令，再动手
 
 ```bash
 npx tsc --noEmit                 # 4s，类型
@@ -26,7 +32,7 @@ pnpm lint:structure              # code-intel sentrux check .，结构不许更�
 `pnpm lint` 现在包含 `lint:structure`。结构闸是**棘轮**：以 `.sentrux/baseline.json` 为准，
 god file 数、耦合分、环数只许持平或下降。**新加一个 800 行以上的文件会让它变红**，这是刻意的。
 
-## 2. 子系统 → 唯一入口（调用这一步只需要看这张表）
+## 3. 子系统 → 唯一入口（调用这一步只需要看这张表）
 
 | 子系统 | 入口（公共 API） | 说明 | 测试 |
 |---|---|---|---|
@@ -40,7 +46,7 @@ god file 数、耦合分、环数只许持平或下降。**新加一个 800 行�
 | TV 终端 | `packages/tv-chart/src/index.ts`（30 个导出） | Trading Terminal 封装；datafeed / broker / save-load 都是注入式 | `packages/tv-chart/src/**/*.test.ts` |
 | 交互与动效常量 | `lib/interactionTokens.ts` | 是 `docs/ux/INTERACTION_MOTION_BASELINE.md` 的机器可读投影 | `interactionTokens.test.ts` |
 
-## 3. 组合：四条 recipe（文件清单实测，不是推测）
+## 4. 组合：四条 recipe（文件清单实测，不是推测）
 
 ### 加一个面板
 
@@ -68,7 +74,7 @@ god file 数、耦合分、环数只许持平或下降。**新加一个 800 行�
 先读 `docs/ux/INTERACTION_MOTION_BASELINE.md`：手势常量取自 lightweight-charts 源码 + 目标页实测，
 **不许自创数字**。落点是 `packages/ofc/src/engine.ts` 的 `onWheel` / `onPointerDown`（§4 给了行号锚点）。
 
-## 4. God file：不要整读，按锚点跳
+## 5. God file：不要整读，按锚点跳
 
 `packages/ofc/src/engine.ts` 4410 行、单个 `OrderflowChartEngine` 类。内部分区锚点：
 
@@ -86,7 +92,7 @@ god file 数、耦合分、环数只许持平或下降。**新加一个 800 行�
 其余大文件同理，按 `.sentrux/baseline.json` 的 `godFiles` 查当前清单。**拆分计划见 Multica 票**，
 在拆完之前，改这些文件请只读所需区段 + 对应测试。
 
-## 5. 这份文件会不会过期
+## 6. 这份文件会不会过期
 
 `docs/ai-navigation.test.ts` 逐条校验本文件里出现的仓内路径真实存在，路径删改会让测试变红。
 行号不校验（会正常漂移），**行号只是锚点，不是契约**。

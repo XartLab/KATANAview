@@ -44,6 +44,20 @@ describe('docs/AI_NAVIGATION.md', () => {
     expect(existsSync(join(repoRoot, relative)), `${relative} 不存在（AI_NAVIGATION.md 过期）`).toBe(true)
   })
 
+  it('states that crates/ is a frozen archive (ADR-0001)', () => {
+    expect(markdown).toContain('冻结档案')
+    expect(markdown).toMatch(/ADR-0001|0001-freeze-rust-gpui-kernel/)
+  })
+
+  it('never lists crates/ as a subsystem entry point', () => {
+    // §3 是「子系统 → 唯一入口」表；冻结档案不是任何子系统的入口，出现在这里就是误导
+    const start = markdown.indexOf('## 3. 子系统')
+    const end = markdown.indexOf('## 4. ')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    expect(markdown.slice(start, end)).not.toContain('crates/')
+  })
+
   it('keeps the structural gate wired into pnpm lint', () => {
     // 地图第 1 节承诺 `pnpm lint` 会跑结构闸；承诺与 package.json 必须一致
     const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as {
