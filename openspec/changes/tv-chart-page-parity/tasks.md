@@ -1,8 +1,8 @@
 ## 0. 目标页采集（门：未完成前 §3 不得开工；req: `tv-chart-page-shell` / Target layout evidence）
 
-- [ ] 0.1 静态证据：采集 `UkpUJ5dZ` 拓扑 / 控件 / 指标集 / 配色，写入 `targets/cn-tradingview-com-chart-ukpuj5dz/research/{page-topology,component-inventory,design-tokens}.md`。验证：文件存在且每节非模板；`openspec validate tv-chart-page-parity --strict`。
-- [ ] 0.2 动态证据：真实 tab 交互测量或短录屏，写入 `behaviors.md`；缺则逐项 `unknown`。验证：`behaviors.md` 每项有来源或 `unknown`。
-- [ ] 0.3 三分矩阵（design §1）：A 原生可配置 / B 需桥接 / C 云端专属。A 类静态存在性按当前 vendor 的 `charting_library.d.ts` / `broker-api.d.ts` 检查（`grep -n "<featureset|option>" D:/projects/workbench-kernel/packages/tv-chart/vendor/charting_library/*.d.ts` 记入 research）；实际能否启用在浏览器 smoke 中验证，留截图 + 控制台证据。
+- [x] 0.1 静态证据：2026-09-17 经 Browser Bridge 读用户已登录 tab 采到，写入 `targets/cn-tradingview-com-chart-ukpuj5dz/research/{page-topology,component-inventory,design-tokens}.md` + 全页截图 `assets/page-1920x855-dark.webp`（1920×855, dpr 1）。实测：单图 3 pane（491/136/117）、左栏折叠（宽 0）、右栏开 370px（自选 12 行 + 详情 + 新闻）、底部面板关、`OKX:ETHUSDT.P` @ resolution `480`、chartType 1、时区 Asia/Shanghai、涨 `#089981` 跌 `#f23645`、画布底 `#000000`、4 个 Pine 社区脚本、手绘对象仅 2 条 `horizontal_line` + 1 个 `text`（`TradingViewApi.activeChart().getAllShapes()` 枚举）。
+- [x] 0.2 动态证据：`behaviors.md` 已写，每项带来源或 `unknown`+原因。测到：滚轮缩放**每格 ×1.1 / ×0.9 等比**（barSpacing 6.7363→7.4099→8.1509→8.9660 与回落三档，比值恒定）、外壳区域 transition `0s`。`unknown`：拖拽惯性、hover 延迟、面板开合动效、快捷键——合成 Mouse/Pointer 事件驱动不动 TV 手势层，要 CDP 可信事件或用户录屏。量测后 barSpacing 与可见区间已逐位复原。
+- [x] 0.3 三分矩阵：`research/three-way-matrix.md`（逐项判 A/B/C 并点名 vendor 开关）+ `research/vendor-capability-matrix.md`（脚本从 Trading Terminal v31.2.0 的 `charting_library.d.ts` 抽出 187 featureset / 67 option 及其默认值，另存 `vendor-featuresets.json`、`vendor-widget-options.json`）。关键结论：顶栏/左栏/右栏/配色/时区/pane 结构全 A；品种身份、480 分钟 bar、自选与详情数据、autosave 是 B；4 个 Pine 社区脚本、警报、回放是 C（vendor featureset 全表检索 `alert` / `replay` 命中 0）。实际启用验证仍在 §4 浏览器 smoke。
 - [ ] 0.4 用户四选一确认采集结果（能用 / 太吵 / 不像 / 密度不够）+ "最烦的是__"。验证：`docs/ux/UX_DECISION_LEDGER.md` 追加记录。
 
 ## 1. 行情读模型 port（req: `market-data-read-port`）
