@@ -524,7 +524,7 @@ function ensureMidAdvanced(st: SymbolState, symbol: string): void {
   const count =
     TAPE_PRINTS_PER_TICK_MIN +
     Math.floor(fixtureRandom() * (TAPE_PRINTS_PER_TICK_MAX - TAPE_PRINTS_PER_TICK_MIN + 1))
-  const prints = genTrades(symbol + ':tape', st.mid, st.tick, st.tapeSeq, count, st.tapeBias)
+  const prints = genTrades(symbol + ':tape', st.mid, st.tick, st.tapeSeq, count, st.tapeBias, fixtureNow())
   st.tapeSeq += count
 
   for (const p of prints) {

@@ -14,9 +14,10 @@ use katana_data::{
 use katana_domain::PanelConfig;
 use katana_render::{
     BigPrint, Crosshair, FootprintBar, FootprintLevel, HeatmapConfig, LiquidityColumn,
-    LiquidityLevel, MarketHeatmapCell, MarketHeatmapSnapshot, OrderBook, OrderflowDelta,
-    OrderflowSnapshot, RenderConfig, RenderFrame, RenderPrimitive, RenderStatus, RenderStatusKind,
-    TradeSide, Viewport, render_liquidity_heatmap, render_market_heatmap, render_orderflow,
+    LiquidityHeatmapInput, LiquidityLevel, MarketHeatmapCell, MarketHeatmapSnapshot, OrderBook,
+    OrderflowDelta, OrderflowSnapshot, RenderConfig, RenderFrame, RenderPrimitive, RenderStatus,
+    RenderStatusKind, TradeSide, Viewport, render_liquidity_heatmap, render_market_heatmap,
+    render_orderflow,
 };
 use katana_theme::ThemeTokens;
 
@@ -941,11 +942,13 @@ impl LiquidityHeatmapPanel {
     }
     pub fn render_frame(&self, theme: &ThemeTokens) -> RenderFrame {
         render_liquidity_heatmap(
-            &self.columns,
-            self.last_price,
-            self.tick,
-            &self.status,
-            self.sequence,
+            &LiquidityHeatmapInput {
+                columns: &self.columns,
+                last_price: self.last_price,
+                tick: self.tick,
+                status: &self.status,
+                sequence: self.sequence,
+            },
             &self.viewport,
             &self.crosshair,
             &self.themed(theme),
@@ -1680,11 +1683,13 @@ mod tests {
 
         let theme = ThemeTokens::dark();
         let frame = render_liquidity_heatmap(
-            &[],
-            0.0,
-            0.01,
-            &status,
-            replay.sequence,
+            &LiquidityHeatmapInput {
+                columns: &[],
+                last_price: 0.0,
+                tick: 0.01,
+                status: &status,
+                sequence: replay.sequence,
+            },
             &Viewport::new(320.0, 180.0),
             &Crosshair::default(),
             &theme,

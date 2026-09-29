@@ -502,9 +502,10 @@ export function genTrades(
   seqStart: number,
   count: number,
   bias: number, // -1..1 近期买卖倾向
+  nowMs = Date.now(),
 ): TradePrint[] {
   const rand = mulberry32(hashSeed(seedKey) ^ (seqStart * 2654435761))
-  const now = new Date()
+  const now = new Date(nowMs)
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(
     now.getMinutes(),
   ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
