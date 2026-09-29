@@ -2,7 +2,7 @@
 
 ## Tokens and foundation
 
-- [ ] Bind change design to validated project DESIGN.md and MOTION.md hashes.
+- [ ] Bind change design to validated project `docs/design/DESIGN.md` and `docs/design/MOTION.md` hashes.
 - [ ] Define workspace geometry, focus, status priority, and recovery tokens without changing palette.
 
 ## Layout and state model

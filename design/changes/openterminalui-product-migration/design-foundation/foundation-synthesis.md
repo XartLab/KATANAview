@@ -83,4 +83,4 @@ A command-first terminal where GO/Palette and a universal evidence timeline domi
 
 ## Output decision
 
-The reusable foundation is root [`DESIGN.md`](../../../../DESIGN.md), named **KATANAview Dense Evidence Cockpit**. It links this evidence, the active PRD, and the active native OpenSpec change. Runtime/product tokens remain owned by `crates/katana-theme`; this document defines the reusable human-readable product rationale and contracts around them.
+The reusable foundation is [`docs/design/DESIGN.md`](../../../../docs/design/DESIGN.md), named **KATANAview Dense Evidence Cockpit**. It links this evidence, the active PRD, and the active native OpenSpec change. Runtime/product tokens remain owned by `crates/katana-theme`; this document defines the reusable human-readable product rationale and contracts around them.

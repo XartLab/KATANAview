@@ -6,7 +6,7 @@ No task below is implemented by this design-alignment pass.
 
 - [ ] Owner resolves the unrelated syntax error in `app/api/data-management/route.ts`; recapture current 1440×1000 and 1280×900 runtime before Builder work.
 - [ ] Re-run `check-design-foundation`, `check-motion-foundation`, website-clone foundations, reference, and Playground integration gates.
-- [ ] Amend `DESIGN.md` to separate the TradingView-aligned web appearance from native `ThemeKind::Terminal` and version the seam-grid baseline.
+- [ ] Amend `docs/design/DESIGN.md` to separate the TradingView-aligned web appearance from native `ThemeKind::Terminal` and version the seam-grid baseline.
 
 ## Foundation Tokens
 

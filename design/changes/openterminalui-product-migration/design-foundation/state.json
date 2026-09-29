@@ -7,7 +7,7 @@
   "artifactRoot": "design/changes/openterminalui-product-migration/design-foundation",
   "projectRoot": ".",
   "surfaces": [
-    "DESIGN.md"
+    "docs/design/DESIGN.md"
   ],
   "capabilities": {
     "missing": [],
@@ -27,7 +27,7 @@
   },
   "motion": {
     "required": true,
-    "motionSpec": "MOTION.md",
+    "motionSpec": "docs/design/MOTION.md",
     "implementationLibrary": "native-gpui",
     "reducedMotion": "ready"
   },
@@ -47,7 +47,7 @@
     "Complete Autoplan Design→Eng→DX→approval; implement only if implementation_gate is explicitly lifted."
   ],
   "designFoundation": {
-    "path": "DESIGN.md",
+    "path": "docs/design/DESIGN.md",
     "status": "ready",
     "sha256": "cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26"
   },
@@ -55,10 +55,10 @@
     "manifest": "design/changes/openterminalui-product-migration/design-foundation/design-synthesis.json",
     "status": "ready-to-implement",
     "stage": "implementation",
-    "output": "DESIGN.md"
+    "output": "docs/design/DESIGN.md"
   },
   "motionFoundation": {
-    "path": "MOTION.md",
+    "path": "docs/design/MOTION.md",
     "status": "ready",
     "sha256": "453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31",
     "posture": "minimal",

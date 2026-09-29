@@ -315,7 +315,7 @@
     "zeroResultInconclusive": true
   },
   "evidence": [
-    "project-authority:DESIGN.md",
+    "project-authority:docs/design/DESIGN.md",
     "frontend-stack:8ef8f8c46e103619e081ad0b9f983d41d4317e41e384b4e72e9362f3b98d4f75",
     "zero-result-inconclusive",
     "capability-inventory:6:341",
@@ -413,7 +413,7 @@
   "mode": "custom",
   "projectAuthority": {
     "id": "project-design",
-    "source": "DESIGN.md"
+    "source": "docs/design/DESIGN.md"
   },
   "rationale": [
     "Custom mode keeps the design system project-owned."
@@ -422,7 +422,7 @@
   "schema": "design-pipeline.design-system-decision.v1",
   "selected": {
     "id": "project-design",
-    "source": "DESIGN.md"
+    "source": "docs/design/DESIGN.md"
   },
   "status": "ready"
 }

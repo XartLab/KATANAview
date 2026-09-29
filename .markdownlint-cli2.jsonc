@@ -25,8 +25,8 @@
     "**/kline-orderbook-chart-dist/**",
     "**/services/**",
     "**/crates/**",
-    "**/DESIGN.md",
-    "**/MOTION.md"
+    "**/docs/design/DESIGN.md",
+    "**/docs/design/MOTION.md"
   ],
   "config": {
     "default": true,

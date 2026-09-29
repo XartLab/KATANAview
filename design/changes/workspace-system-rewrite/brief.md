@@ -25,7 +25,7 @@ Market operators and researchers working under time pressure with dense linked p
 - Preserve domain concepts: Workspace, PanelSpec, PanelInstance, Container, Tab Stack, Link Group, DataStatus, RiskGate.
 - Persist a project-owned workspace schema; UI-library and layout-engine types may not enter the durable model.
 - Preserve user data through an explicit migration or a fail-closed recovery path.
-- Use project `DESIGN.md` and `MOTION.md`; motion posture remains minimal and interruptible.
+- Use project `docs/design/DESIGN.md` and `docs/design/MOTION.md`; motion posture remains minimal and interruptible.
 - No body-level horizontal overflow at supported desktop widths.
 - Keyboard, focus restoration, visible focus, semantic labels, and reduced motion are release gates.
 

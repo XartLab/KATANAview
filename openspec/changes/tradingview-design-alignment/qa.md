@@ -4,7 +4,7 @@
 
 Mode: **full**. Scope: KATANA TradingView appearance across Shell, Workspace, panels, ThemeSelector, menus/dialogs, tables, charts, DOM/Tape/orderflow, `/lab`, typography, motion, truth/provenance, responsive desktop and zoom.
 
-Stack: Next.js/React, project-owned CSS tokens/CSS Modules/terminal components, Material Web behavior, Lightweight Charts/Recharts/canvas engines. Project authorities found: `DESIGN.md`, `MOTION.md`, OpenSpec, prior technical research.
+Stack: Next.js/React, project-owned CSS tokens/CSS Modules/terminal components, Material Web behavior, Lightweight Charts/Recharts/canvas engines. Project authorities found: `docs/design/DESIGN.md`, `docs/design/MOTION.md`, OpenSpec, prior technical research.
 
 Boundary: current KATANA runtime recapture is blocked by an unrelated syntax error in `app/api/data-management/route.ts`; current screenshots captured before that break are used for comparison. TradingView live reference and Playground were browser-inspected.
 
@@ -59,8 +59,8 @@ These are intentionally included in design scope because the user requested whol
 
 ### Passed
 
-- Project `DESIGN.md` foundation: ready.
-- Project `MOTION.md` foundation: ready.
+- Project `docs/design/DESIGN.md` foundation: ready.
+- Project `docs/design/MOTION.md` foundation: ready.
 - Toolchain plan/probe: ready; project-owned stack, no dependency adoption.
 - Website clone palette foundations: ready for both local and reference targets.
 - Reference contract and graybox: ready; 2D constraint route.

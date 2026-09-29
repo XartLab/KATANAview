@@ -7,7 +7,7 @@ The native model already has the right nouns in `crates/katana-domain/src/lib.rs
 The authority order is fixed:
 
 1. `CONTEXT.md` owns the PanelSpec/PanelInstance/Workspace vocabulary.
-2. `DESIGN.md` and `MOTION.md` own the reusable native presentation and continuity rules.
+2. `docs/design/DESIGN.md` and `docs/design/MOTION.md` own the reusable native presentation and continuity rules.
 3. `crates/katana-theme/src/lib.rs` owns every runtime/product token.
 4. The native migration OpenSpec owns Rust/GPUI, crate boundaries, versioned persistence and the prohibition on a dual Shell.
 5. React and the 31 public observations are read-only structural evidence. They cannot own runtime behavior, colors, assets, data endpoints or navigation.

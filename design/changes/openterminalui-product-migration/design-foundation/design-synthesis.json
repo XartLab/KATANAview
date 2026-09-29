@@ -45,7 +45,7 @@
     "mapUrl": null
   },
   "output": {
-    "path": "DESIGN.md",
+    "path": "docs/design/DESIGN.md",
     "status": "validated",
     "sha256": "cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26",
     "validatedAt": "2026-08-23T19:26:27.398Z"
@@ -58,7 +58,7 @@
     },
     {
       "type": "design-validation",
-      "path": "DESIGN.md",
+      "path": "docs/design/DESIGN.md",
       "recordedAt": "2026-08-23T19:26:27.398Z"
     }
   ]

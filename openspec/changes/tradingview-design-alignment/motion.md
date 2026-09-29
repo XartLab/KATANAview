@@ -1,6 +1,6 @@
 # TradingView-Aligned Operational Motion
 
-Project foundation: `MOTION.md` SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31`.
+Project foundation: `docs/design/MOTION.md` SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31`.
 
 Posture: minimal. Runtime: CSS transitions plus existing project state/events. No new animation dependency.
 

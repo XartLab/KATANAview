@@ -2,7 +2,7 @@
 
 ## Implementation Authority
 
-- Project behavior authority: `DESIGN.md`, `MOTION.md`, KATANA Shell/Workspace/PanelInstance contracts.
+- Project behavior authority: `docs/design/DESIGN.md`, `docs/design/MOTION.md`, KATANA Shell/Workspace/PanelInstance contracts.
 - Visual/interaction constraint: `reference.md` and `reference-evidence.json`.
 - Palette evidence: both target `palette-evidence.json` files; relationships and coverage outrank isolated hex values.
 - Selected direction: `directions.md` — **Calibrated Instrument Field**.

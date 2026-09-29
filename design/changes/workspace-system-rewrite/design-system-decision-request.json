@@ -3,7 +3,7 @@
   "version": "1",
   "mode": "custom",
   "project": {
-    "designMd": "DESIGN.md",
+    "designMd": "docs/design/DESIGN.md",
     "react": "19.0.0",
     "reactDom": "19.0.0"
   },

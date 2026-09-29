@@ -12,8 +12,8 @@ Replace the accidental MUI/RGL-coupled workspace shell with a viewport-owned, ac
 
 ## Foundations
 
-- Project design: `DESIGN.md` — ready, SHA-256 `cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26`
-- Project motion: `MOTION.md` — ready, SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31`
+- Project design: `docs/design/DESIGN.md` — ready, SHA-256 `cc55900c53cd4543adf6aa090a30297aede6b879e4b44fd565cd6f75c65b8f26`
+- Project motion: `docs/design/MOTION.md` — ready, SHA-256 `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31`
 - Brief: `design/changes/workspace-system-rewrite/brief.md`
 - Toolchain request: `design/changes/workspace-system-rewrite/toolchain-request.json`
 

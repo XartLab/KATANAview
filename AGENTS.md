@@ -6,10 +6,11 @@
 
 1. 读取 `CONTEXT.md`，使用其中的领域语言。
 2. 涉及 UX、订单流或产品承诺时，读取 `docs/ux/README.md`、`docs/ux/UX_DECISION_LEDGER.md` 和 `docs/ux/ATAS_COMPATIBILITY_MATRIX.md`。
-3. 以 `docs/DEVELOPMENT_PIPELINE.md` 作为大型改动的执行管线。
-4. 仓库理解、架构扫描或高风险改动前运行 Code Intel Pipeline，按 `summary.md → hospital.md → understanding.md` 读取最新 artifact。
-5. 产品级 change 读取 `docs/PRODUCTIZATION_READINESS.md`；多 Agent 或跨机器工作再读取 `docs/FLEET_COLLABORATION.md`。
-6. 保持 ATAS / TradingView 成熟产品语义优先；复用现有轮子，只有 `docs/ux/RENDERING_DOCTRINE.md` 允许的能力才自研渲染。
+3. 涉及产品设计或动效时，读取 `docs/design/DESIGN.md` 和 `docs/design/MOTION.md`。
+4. 以 `docs/DEVELOPMENT_PIPELINE.md` 作为大型改动的执行管线。
+5. 仓库理解、架构扫描或高风险改动前运行 Code Intel Pipeline，按 `summary.md → hospital.md → understanding.md` 读取最新 artifact。
+6. 产品级 change 读取 `docs/PRODUCTIZATION_READINESS.md`；多 Agent 或跨机器工作再读取 `docs/FLEET_COLLABORATION.md`。
+7. 保持 ATAS / TradingView 成熟产品语义优先；复用现有轮子，只有 `docs/ux/RENDERING_DOCTRINE.md` 允许的能力才自研渲染。
 
 ## Agent skills
 

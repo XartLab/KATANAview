@@ -65,7 +65,7 @@ Every shell and container must represent loading, empty, error, disconnected, di
 
 ## Motion
 
-Use project `MOTION.md`. Workspace changes are immediate by default. Optional 80–200ms opacity/transform continuity may be used only for local destination indication and must cancel on interruption or reduced motion.
+Use project `docs/design/MOTION.md`. Workspace changes are immediate by default. Optional 80–200ms opacity/transform continuity may be used only for local destination indication and must cancel on interruption or reduced motion.
 
 ## Accessibility
 

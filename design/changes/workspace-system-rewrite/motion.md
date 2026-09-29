@@ -2,7 +2,7 @@
 
 ## Foundation
 
-- Project foundation: `../../MOTION.md`
+- Project foundation: `../../../docs/design/MOTION.md`
 - Foundation SHA-256: `453a4c0d2c079e4df09e36039ed8620634675e45a251fdca6a80ae52afa81f31`
 - Primitive: `reveal.trim-line`
 - Posture: minimal, operational, interruptible.

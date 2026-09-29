@@ -6,8 +6,8 @@
 - Manifest: `design/changes/openterminalui-product-migration/design-foundation/design-synthesis.json`
 - Status: needs-review (parent pipeline; synthesis output is ready-to-implement)
 - Stage: stage-3-design-spec (downstream design review; implementation not started)
-- Product design output: `DESIGN.md`
-- Project motion foundation: `MOTION.md`
+- Product design output: `docs/design/DESIGN.md`
+- Project motion foundation: `docs/design/MOTION.md`
 - Change design: `design/changes/openterminalui-product-migration/design-foundation/design.md`
 - Input mode: template-evidence
 - Scope: 57/60 (fit)

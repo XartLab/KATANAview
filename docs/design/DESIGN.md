@@ -67,7 +67,7 @@ The product world is warm, dark, compact, rectangular, and data-led. Adjacent su
 
 Choose the quietest treatment that preserves fast scanning and risk clarity. Product signal comes from the compact shell sequence, panel/tab composition, data density, monospaced alignment, A/B/C/D markers, status/provenance language, and native chart/orderflow rendering—not from ornamental “trading” aesthetics.
 
-There is no entrance ceremony. The Shell and last usable Workspace appear before optional detail. Motion never makes content usable; it only confirms a state or hierarchy change, with reduced-motion substitution defined by the project `MOTION.md`.
+There is no entrance ceremony. The Shell and last usable Workspace appear before optional detail. Motion never makes content usable; it only confirms a state or hierarchy change, with reduced-motion substitution defined by the project [`MOTION.md`](MOTION.md).
 
 ## Colors
 
@@ -340,7 +340,7 @@ Accessibility is a release contract for the actual Windows native surface, not i
 
 ### Reduced motion and sensory safety
 
-- The project `MOTION.md` owns reusable motion primitives. This foundation requires every motion to communicate state/hierarchy, remain interruptible, and have a reduced-motion substitution.
+- The project [`MOTION.md`](MOTION.md) owns reusable motion primitives. This foundation requires every motion to communicate state/hierarchy, remain interruptible, and have a reduced-motion substitution.
 - Reduced motion uses direct state replacement, static changed markers, retained focus, and text announcements. It removes travel/reflow, shimmer, pulse, count-up, chart draw-on, ranked-row reshuffle, typing animation, auto-scroll, and celebratory trade cues.
 - Content never waits for entrance motion. Urgency is communicated through persistent language and structure, not shaking, blinking, or continuous pulsing.
 
@@ -381,10 +381,10 @@ The active synthesis evidence is [`design/changes/openterminalui-product-migrati
 | Source | Adopted property | Product-specific reason |
 |---|---|---|
 | [Active PRD](_bmad-output/planning-artifacts/prds/prd-KATANAview-2026-08-24/prd.md) | Full product breadth, Windows-first native host, one evidence authority, evidence-closed slices, state/provenance/PAPER/AI invariants | Human decision `D1=A` confirms all eight premises as written; scope is not reduced |
-| [`CONTEXT.md`](CONTEXT.md) | PanelSpec/PanelInstance, Workspace, A/B/C/D/Independent, GO→A, kd-feed, Evidence/PAPER vocabulary | These are stable product nouns and composition rules, not implementation accidents |
+| [`CONTEXT.md`](../../CONTEXT.md) | PanelSpec/PanelInstance, Workspace, A/B/C/D/Independent, GO→A, kd-feed, Evidence/PAPER vocabulary | These are stable product nouns and composition rules, not implementation accidents |
 | [`crates/katana-theme/src/lib.rs`](crates/katana-theme/src/lib.rs) | Exact theme, type, spacing, density, state, chart/orderflow, interaction, safety, and resource metadata for the deferred native host | Native Rust contract records the future token authority for the deferred GPUI host; [`app/globals.css`](app/globals.css) is the executable runtime/product token authority for today's React/Next web client |
 | [Native migration OpenSpec](openspec/changes/migrate-next-to-gpui-rust-kernel/design.md) | Rust/GPUI as a deferred future primary, crate boundaries, GPUI-as-infrastructure, native chart/orderflow, versioned persistence, no dual master | Kept on file as the recorded future direction; deferred indefinitely and not the current design authority while React/Next is primary |
-| [Planning DESIGN candidate](_bmad-output/planning-artifacts/ux-designs/ux-KATANAview-2026-08-23/DESIGN.md) | Dense operator thesis and values corroborated by `katana-theme` | Useful prior synthesis evidence, repaired and broadened rather than copied as a template |
+| [Planning DESIGN candidate](../../_bmad-output/planning-artifacts/ux-designs/ux-KATANAview-2026-08-23/DESIGN.md) | Dense operator thesis and values corroborated by `katana-theme` | Useful prior synthesis evidence, repaired and broadened rather than copied as a template |
 | [UX/state evidence](design/changes/openterminalui-product-migration/ux-state-evidence/design-review-input.md) and [journey matrix](design/changes/openterminalui-product-migration/ux-state-evidence/journey-state-matrix.md) | Operate hierarchy, precise state/recovery language, keyboard/focus, provenance disclosure, Windows adaptation | Turns broad PRD obligations into reusable product behavior without claiming implementation |
 | [Component routing](design/changes/openterminalui-product-migration/component-routing/component-routing-report.md) | Project-owned GPUI component origin and behavior-first capability contracts | Prevents web provider selection from becoming the component model |
 | [Reference inventory](design/changes/openterminalui-product-migration/reference-evidence/reference-inventory.md) | Local KATANA dark crop as adaptive primary target; OTUI/ATAS assets in conservative reference roles | Preserves local product authority and avoids unsupported fidelity claims |
