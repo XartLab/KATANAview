@@ -1214,7 +1214,15 @@ describe('Signals 组设置（CERE-337 / signal-markers.md v2 §2 + ATAS Cluster
 })
 
 // ---- CERE-340 四 tab 对话框：tab 归属 / 分组 / 文案 / PRD §11 同步 ----
-const PRD_FOOTPRINT_PANEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'prd', '高级订单流渲染', 'FEATURE-SPECS', 'footprint-panel.md')
+const PRD_FOOTPRINT_PANEL = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'docs',
+  'prd',
+  '高级订单流渲染',
+  'FEATURE-SPECS',
+  'footprint-panel.md',
+)
 const PRD_TABLE_BEGIN = '<!-- settings-table:begin -->'
 const PRD_TABLE_END = '<!-- settings-table:end -->'
 

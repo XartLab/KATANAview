@@ -17,7 +17,7 @@
 | Priority | P1（PRD v2 复刻范围表："DOM widget … 另立 PRD（order-book 面板） · 有 Smart DOM · 后续"） |
 | 复刻基准 | TapeDelta Web App Terminal · DOM widget；Charting Library · DOM Ladder |
 | 宿主 | `components/terminal/panels/order-book.tsx`（`ORDER_BOOK_SPEC`，type `orderbook`，命令 `DEPTH` / `DOM` / `OB`） |
-| 复刻依据 | https://tapedelta.com/docs/web-app/terminal/widgets/dom · https://tapedelta.com/docs/charting-library/dom-ladder · https://tapedelta.com/docs/web-app/terminal/widgets/orderbook · https://tapedelta.com/docs/web-app/terminal/side-panel/walls |
+| 复刻依据 | <https://tapedelta.com/docs/web-app/terminal/widgets/dom> · <https://tapedelta.com/docs/charting-library/dom-ladder> · <https://tapedelta.com/docs/web-app/terminal/widgets/orderbook> · <https://tapedelta.com/docs/web-app/terminal/side-panel/walls> |
 
 ---
 

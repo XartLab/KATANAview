@@ -209,7 +209,7 @@ Fading 状态:
 
 | 操作 | 行为 |
 |------|------|
-| Hover 追逐区间 | 显示 tooltip："Chase UP | 67480→67500 | 4 ticks | 2.3s" |
+| Hover 追逐区间 | 显示 tooltip："Chase UP \| 67480→67500 \| 4 ticks \| 2.3s" |
 | 点击追逐面板 | 主图 crosshair 跳转到该价格区域 |
 | 配置项调整 | 实时生效，不重置状态机 |
 

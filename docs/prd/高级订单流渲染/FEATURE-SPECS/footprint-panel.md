@@ -122,7 +122,7 @@ Volume — Mono 的意义：一眼分辨当前模式（双侧条 = Bid×Ask，�
 | 操作 | 行为 |
 |------|------|
 | chart-type 菜单 / 快捷键 1-4 | Candle / Bid×Ask / Delta / Volume |
-| 滚轮 | 时间轴缩放（光标锚定）；Ctrl + 滚轮 / 价格轴拖拽 | 价格轴缩放 |
+| 滚轮 | 时间轴缩放（光标锚定）；Ctrl + 滚轮 / 价格轴拖拽：价格轴缩放 |
 | 双击 | 复位 |
 | Hover chip | 单元 tooltip：`Price level · Bid volume / Ask volume · Delta · Imbalance ratio · Aggressor side` |
 | Hover bar（截图版式） | `Bar #n · HH:MM` / `LEVEL @ 价  x% of bar` / `Bid  Ask  Δ (+%)` / `Volume` / `Delta (+%)` + Buy/Sell 比例条 / `POC 价 量` / `Max Δ 值 @ 价` / `Levels n` / `SIGNALS` 列表 |

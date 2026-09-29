@@ -101,6 +101,8 @@ docs/ux/                   UX 决策、验收门与 ATAS 参考资料
 - [`docs/DEVELOPMENT_PIPELINE.md`](docs/DEVELOPMENT_PIPELINE.md)：Code Intel、产品化评估、OpenSpec 与交付管线
 - [`docs/PRODUCTIZATION_READINESS.md`](docs/PRODUCTIZATION_READINESS.md)：商业量化前端完备性模型与首个纵向验收旅程
 - [`docs/FLEET_COLLABORATION.md`](docs/FLEET_COLLABORATION.md)：Codex、Claude Code、Orca、GitHub 与 Linear 的协作边界
+- [`docs/prd/高级订单流渲染.md`](docs/prd/高级订单流渲染.md)：高级订单流渲染 PRD 与功能规格
+- [`docs/archive/INTEGRATE-TASK.md`](docs/archive/INTEGRATE-TASK.md)：历史集成任务记录
 - [`packages/tv-chart/README.md`](packages/tv-chart/README.md)：TradingView 封装说明
 
 ## 当前开发重点

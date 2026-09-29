@@ -1,4 +1,4 @@
-// render/cluster-search.ts —— ATAS Cluster Search（CERE-337；`prd/高级订单流渲染/COMPARISON/atas-features.md`）：
+// render/cluster-search.ts —— ATAS Cluster Search（CERE-337；`docs/prd/高级订单流渲染/COMPARISON/atas-features.md`）：
 // 按用户规则逐档搜索足迹档位并高亮。纯函数，不读引擎状态。
 //
 //   规则：Volume ≥ / Delta ≥ / Delta ≤ / Trades ≥ / Time ≥（秒）/ Bid:Ask ≥ / Ask:Bid ≥ —— 同一规则内的条件 AND，

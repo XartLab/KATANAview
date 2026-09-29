@@ -55,21 +55,13 @@ prd/
 | Synthetic Footprint | — | — |
 | 自定义指标 API | — | T10 |
 
-### P2 功能（体验加分）
-
-| 功能 | Feature Spec | OpenSpec Tasks |
-|------|-------------|----------------|
-| Large Trades 气泡 | — | — |
-| Synthetic Footprint | — | — |
-| 自定义指标 API | — | T10 |
-
 ---
 
 ## 交付前提
 
 1. **数据管道必须先行**：Binance `aggTrade` WebSocket + `depth snapshot` 接入 `katana-data`
 2. **渲染管线确认**：热图 GPU 加速路径需在 Phase 1 启动前确认 GPUI 支持情况
-3. **OpenSpec SDD**：`../openspec/changes/orderflow-advanced-rendering/` 是技术设计和任务分解的源头
+3. **OpenSpec SDD**：`../../../openspec/changes/orderflow-advanced-rendering/` 是技术设计和任务分解的源头
 
 ---
 

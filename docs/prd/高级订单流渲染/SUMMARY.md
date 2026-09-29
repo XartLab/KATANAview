@@ -43,18 +43,21 @@ KATANAview 当前 Footprint 渲染功能与用户期望存在显著差距：
 ## 交付范围（Phase 1）
 
 ### P0（没有就别卖）
+
 - Footprint Panel：4 种 ClusterKind 模式
 - Delta Histogram 子面板（与主图同步）
 - Naked POC 判断 + 视觉高亮
 - Cluster Scaling（VisibleRange/Datapoint/Hybrid）
 
 ### P1（ATAS 差异化核心）
+
 - CVD 指标 + 可靠性标记
 - TapeDelta 6 种信号检测（ABS/IMB/DIV/EXH/UA/HVN）+ 视觉标记
 - Orderbook Heatmap（price×time 矩阵背景）
 - DOM ChaseTracker
 
 ### P2（体验加分）
+
 - Large Trades 气泡标记
 - Synthetic Footprint（无数据时高斯合成）
 - 自定义指标 API（AlphaTrend 示例）
