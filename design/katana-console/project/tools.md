@@ -766,7 +766,7 @@ interface AccountBookArtifact {
 |---|---|---|---|
 | Chart | PriceChart | **实装**：`@katana/chart` 段 1–3（见 engineering §2.2），IMPLEMENTED | 固定 fixture + 状态注入测试 + 验收表 → FIXTURE VERIFIED；绘图第二批 |
 | Footprint | Footprint | **实装**（首版，自带 ChartSurface），IMPLEMENTED | 与 PriceChart 合流（同一引擎）；Filters / Additional / 可视化 3 种 / 配色 5 种 |
-| DOM | DOMLadder | **实装**（2026-10-04）：ATAS Smart DOM 21 列 + DOM Trader 四模式，引擎侧 L2 reducer（gap / resync / stale / offline 真实侦测），默认锁定 → 草稿 → PAPER 撮合，DOMArtifact；IMPLEMENTED | 固定 fixture + 验收表（dom-ladder.md §验收标准 14 条）→ FIXTURE VERIFIED；与 PriceChart 共用价格轴（LinkContext `priceRange`） |
+| DOM | DOMLadder | **实装**（2026-10-04）：ATAS Smart DOM 21 列 + DOM Trader 四模式，引擎侧 L2 reducer（gap / resync / stale / offline 真实侦测），默认锁定 → 草稿 → PAPER 撮合（FIFO / LIFO · DAY / GTC），DOMArtifact；**一切可定制**：设置 schema → 面板（常规 / 列 / 交易 / DOM Trader / 颜色 / 模板）= `set` 命令 = Agent 入口，列宽 / 排序 / 显隐、Liquidity map 参数组、颜色回 token、模板九动作 + 三预设、右键菜单、设计模式，localStorage 持久化且不带锁定；IMPLEMENTED | 固定 fixture + 验收表（dom-ladder.md §验收标准 14 条）→ FIXTURE VERIFIED；与 PriceChart 共用价格轴（LinkContext `priceRange`） |
 | Smart Tape | SmartTape | 静态预览 + 规格 | 实装：append-only 虚拟列表、聚合 / 展开、速度窗、暂停缓存、Select → Chart |
 | Heatmap | DOMHeatmap | 静态预览 + 规格 | 实装：tile 列缓冲、气泡、缺口带、与引擎共坐标 |
 | Profile | VolumeProfile | 静态预览 + 规格 | 实装：四种范围、VA / VAH / VAL、TPO（P1） |
