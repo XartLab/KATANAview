@@ -1,0 +1,40 @@
+<!-- @dsCard group="订单流" height=300 subtitle="DOM 梯子：价格居中、买卖量、成交量、深度变化；点击价位挂单、自己的单 amber" -->
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Doto:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:12px;background:var(--bg-300);color:var(--ink-100);font-family:var(--font-mono);font-size:11px;font-variant-numeric:tabular-nums}
+.lad{width:520px;border:var(--hairline);background:var(--bg-200)}
+.hd{display:grid;grid-template-columns:52px 70px 70px 64px 70px 70px 1fr;height:22px;align-items:center;background:var(--bg-300);color:var(--ink-300);font-family:var(--font-dot);font-size:9px;letter-spacing:.12em;border-bottom:var(--hairline)}
+.hd > div{padding:0 6px;text-align:center}
+.r{display:grid;grid-template-columns:52px 70px 70px 64px 70px 70px 1fr;height:22px;align-items:center;border-bottom:1px solid var(--bg-100)}
+.r > div{padding:0 6px;text-align:right;position:relative}
+.px{text-align:center !important;color:var(--ink-200);background:var(--bg-000)}
+.px.last{color:var(--bg-000);background:var(--poc);font-weight:500}
+.b{background:var(--bid-100)}.b.m{background:var(--bid-200)}.b.h{background:var(--bid);color:var(--ink-100)}
+.a{background:var(--ask-100)}.a.m{background:var(--ask-200)}.a.h{background:var(--ask);color:var(--ink-100)}
+.vol{color:var(--ink-300)}
+.vol i{position:absolute;left:0;top:4px;bottom:4px;background:var(--seq-200);z-index:0}
+.vol span{position:relative;z-index:1}
+.dl{color:var(--ink-300)}.dl.p{color:var(--signal-green)}.dl.n{color:var(--signal-red)}
+.own{outline:1px solid var(--order-own);outline-offset:-1px;color:var(--order-own);font-weight:500}
+.spread{height:4px;background:var(--bg-100)}
+.foot{display:flex;gap:14px;padding:6px 10px;color:var(--ink-300);font-size:10px;letter-spacing:.06em;border-top:var(--hairline);background:var(--bg-300);align-items:center}
+.sw{width:28px;height:14px;border-radius:7px;background:#3a1e0e;border:1px solid var(--signal-orange-dim);position:relative;display:inline-block;vertical-align:middle}
+.sw i{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--signal-orange)}
+</style></head><body>
+<div class="lad" role="grid" aria-label="300750 盘口梯子">
+  <div class="hd"><div>档</div><div>买单</div><div>买量</div><div>价格</div><div>卖量</div><div>卖单</div><div style="text-align:left">成交 · 变化</div></div>
+  <div class="r" role="row"><div class="vol">—</div><div></div><div></div><div class="px">247.30</div><div class="a">320</div><div class="dl n">-180</div><div class="vol"><i style="width:8%"></i><span>412</span></div></div>
+  <div class="r" role="row"><div class="vol">—</div><div></div><div></div><div class="px">247.20</div><div class="a m">1,140</div><div class="dl p">+420</div><div class="vol"><i style="width:14%"></i><span>738</span></div></div>
+  <div class="r" role="row"><div class="vol">—</div><div></div><div></div><div class="px">247.10</div><div class="a h">2,860</div><div class="dl p">+1,210</div><div class="vol"><i style="width:22%"></i><span>1,190</span></div></div>
+  <div class="r" role="row"><div class="vol">—</div><div></div><div class="own">卖 100</div><div class="px">247.00</div><div class="a m">960</div><div class="dl">0</div><div class="vol"><i style="width:40%"></i><span>2,140</span></div></div>
+  <div class="spread" role="presentation"></div>
+  <div class="r" role="row"><div class="vol">—</div><div class="dl p">+640</div><div class="b h">3,120</div><div class="px last">246.90</div><div></div><div></div><div class="vol"><i style="width:64%"></i><span>3,410</span></div></div>
+  <div class="r" role="row"><div class="vol">—</div><div class="dl n">-210</div><div class="b m">1,480</div><div class="px">246.80</div><div></div><div></div><div class="vol"><i style="width:30%"></i><span>1,620</span></div></div>
+  <div class="r" role="row"><div class="vol">—</div><div class="dl">0</div><div class="b">560</div><div class="px">246.70</div><div></div><div></div><div class="vol"><i style="width:12%"></i><span>640</span></div></div>
+  <div class="r" role="row"><div class="vol">—</div><div class="dl p">+300</div><div class="b m">1,020</div><div class="px">246.60</div><div></div><div></div><div class="vol"><i style="width:6%"></i><span>310</span></div></div>
+  <div class="r" role="row"><div class="own">买 200</div><div class="dl">0</div><div class="b">410</div><div class="px">246.50</div><div></div><div></div><div class="vol"><i style="width:3%"></i><span>160</span></div></div>
+  <div class="foot"><span>聚合 0.10</span><span>跟随 <span class="sw"><i></i></span></span><span>深度 10/10</span><span style="color:var(--order-own)">挂单 2 · 模拟账户</span><span style="margin-left:auto;color:var(--signal-green)">● L2 14ms</span></div>
+</div>
+</body></html>

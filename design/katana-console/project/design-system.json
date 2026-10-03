@@ -1,0 +1,46 @@
+{
+ "v": 3,
+ "assetGroups": {},
+ "blobs": {},
+ "createdOnFiles": {
+  "at": "2026-10-02T13:45:00Z",
+  "v": 1
+ },
+ "docs": {
+  "readme": "project/README.md",
+  "sections": [
+   "project/product.md",
+   "project/spec.md",
+   "project/tools.md",
+   "project/dataviz.md",
+   "project/motion.md",
+   "project/rendering.md",
+   "project/sound.md",
+   "project/typography.md",
+   "project/portfolio.md",
+   "project/coverage.md",
+   "project/atas.md",
+   "project/markets.md",
+   "project/asset-management.md",
+   "project/research.md",
+   "project/blueprint.md",
+   "project/signature.md",
+   "project/engineering.md",
+   "project/wheels.md",
+   "project/themes.md",
+   "project/gamefeel.md"
+  ]
+ },
+ "groups": [],
+ "lastChange": {
+  "at": "2026-10-03T16:40:00Z",
+  "by": "Claude",
+  "via": "Claude",
+  "note": "图表底盘定为自研 @katana/chart（TradingView / Vela 只参考，不引代码，无署名）。PriceChart 卡预览 = 引擎段 1–3 实装：序号轴坐标系、多 pane 可拖、K / 柱 / 线 / 面积 / HA / 足迹、量柱、LCD 读数、历史分页、8 种绘图（命中 / 拖柄 / 磁吸 / 撤销 / 序列化）、引擎算指标与对照品种、非时间柱、回放同一条流、九种状态可注入、ChartArtifact；FIXTURE 标。engineering §2.2 / stack / wheels / spec / tools 同步；tools.md §16 组件库补全进度表。"
+ },
+ "layout": "files",
+ "libraries": [],
+ "namespace": "KatanaConsole",
+ "sections": {},
+ "title": "KATANA Console"
+}
