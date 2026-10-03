@@ -1,0 +1,34 @@
+<div class="kdwrap" id="kd">
+ <div class="tb">
+  <span class="sym"><span id="symChip" class="chip" title="点击切换标的（fixture 三个）">300750</span><small id="symName">宁德时代</small></span>
+  <span class="chip acct" title="交易账户：模拟 · 固定不可切换">PAPER</span>
+  <select class="sel" disabled title="订单有效期（预留 schema：DAY / GTC）"><option>DAY</option><option>GTC</option></select>
+  <span class="qtys" title="快捷手数 / 手动手数"><span data-qty="1" class="on">1</span><span data-qty="5">5</span><span data-qty="10">10</span><span data-qty="25">25</span><input id="qtyIn" class="num" value="1" inputmode="numeric"></span>
+  <button class="btn" id="btnExit" disabled title="ExitStrategy（预留：Simple / Multi-Level，经 ExitStrategy 卡）">Exit</button>
+  <button class="btn" id="btnCols" title="列显隐；拖列头排序">列</button>
+  <span class="sp"></span>
+  <span class="lcd" id="posLcd" title="仓位：FLAT / +N / −N">FLAT</span>
+  <span class="lcd" id="pnlLcd" title="盈亏（ticks / cash / pct）">— —</span>
+  <button class="btn tradeBtn" id="btnReverse" title="平仓并反向开等量仓位（确认框）">Reverse</button>
+  <button class="btn tradeBtn" id="btnFlatten" title="撤单 + 市价平仓（确认框）">Flatten</button>
+  <button class="btn tradeBtn" id="btnCancelAll" title="撤销全部挂单">Cancel All</button>
+  <button class="btn lockBtn on" id="btnLock">🔒 已锁定</button>
+  <button class="btn" id="btnCenter" title="居中（C / 双击价格列）">居中</button>
+  <button class="btn on" id="btnAuto" title="自动居中（A）">自动</button>
+  <span class="qst" id="qst"></span>
+  <span class="fx" title="确定性样例驱动（Worker 代替本机引擎），不是实时行情">FIXTURE</span>
+  <button class="btn agent" id="btnAgent">Agent 解读</button>
+  <button class="btn" id="btnCmd" title="/ 命令">/ 命令</button>
+ </div>
+ <div class="statebar" id="stateBar"></div>
+ <div class="ladder" id="ladder">
+  <div class="head" id="head"></div>
+  <div class="rows" id="rows"></div>
+  <div class="colpop" id="colPop" hidden></div>
+  <div class="tip" id="tip"></div>
+  <div class="note" id="note"></div>
+  <div class="toast" id="toast"></div>
+  <div class="cmd" id="cmd" hidden><span>›</span><input id="cmdIn" placeholder="col hist · col ladder · mode liq · bids count · chg stacking · trades delta · agg 5 · depth 20 · lock · order buy 246.40 5 · submit · mkt sell 2 · flatten · state gap · replay 20 2 · sym IF2512 · artifact · agent"><small id="cmdHint">Enter 执行 · Esc 关</small></div>
+ </div>
+ <div class="ft"><span class="lcd sm" id="spreadLcd">— —</span><span id="ftStat"></span><span id="ftInfo"></span><span id="ftPerf"></span><span class="sp"></span><span class="help">滚轮滚价位 · ⌘滚轮改聚合 · 双击价格居中 · 点买量/卖量 = 限价草稿（默认锁定） · 右键 = Stop 草稿 · 右键自己的单 = 撤 · 拖自己的单 = 改价 · ↵ 提交 · L 锁 · C 居中 · / 命令</span><span id="ftEngine">数据流：Worker（代替本机引擎）L2 快照 + 有序增量 + 序列状态 → reducer / 深度变化 / 当前成交 / 排队估算 / 纸面撮合 → 前端只 patch 变化的格</span></div>
+</div>

@@ -33,10 +33,10 @@
  },
  "groups": [],
  "lastChange": {
-  "at": "2026-10-03T16:40:00Z",
+  "at": "2026-10-03T17:10:00Z",
   "by": "Claude",
   "via": "Claude",
-  "note": "图表底盘定为自研 @katana/chart（TradingView / Vela 只参考，不引代码，无署名）。PriceChart 卡预览 = 引擎段 1–3 实装：序号轴坐标系、多 pane 可拖、K / 柱 / 线 / 面积 / HA / 足迹、量柱、LCD 读数、历史分页、8 种绘图（命中 / 拖柄 / 磁吸 / 撤销 / 序列化）、引擎算指标与对照品种、非时间柱、回放同一条流、九种状态可注入、ChartArtifact；FIXTURE 标。engineering §2.2 / stack / wheels / spec / tools 同步；tools.md §16 组件库补全进度表。"
+  "note": "DOMLadder 卡预览 = 实装：ATAS Smart DOM 21 列（三种买卖量模式、Ladder 单列、深度变化三模式、当前成交 2.5s 自清、轮廓、排队估算、PnL 三单位、备注）+ DOM Trader 四模式；L2 快照 + 增量 + 序列状态在引擎 reduce，gap / resync / stale / offline 真实侦测，L1-only 不画假深度；默认锁定、点击 = 草稿、↵ 提交到 PAPER 撮合（排队估算 + touch），Flatten / Reverse / Cancel All 确认框；列显隐拖排；DOMArtifact；FIXTURE。"
  },
  "layout": "files",
  "libraries": [],
