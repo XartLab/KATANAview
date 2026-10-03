@@ -57,34 +57,37 @@ function derive(k){const now=Date.now();let chg=null;if(status==='ok'){const a=D
  return {chg,tr:s||null}}
 /* ---- 纸面账户（PAPER）：排队估算、touch 撮合、仓位、盈亏 ---- */
 const A={pos:0,avg:0,realized:0,orders:[],fills:[],lots:[],oid:0,fid:0};/* lots：FIFO / LIFO 平仓顺序（ATAS trading.calcMode） */
-function placeOrder(side,k,qty,tif){const l=R.get(k);const ahead=side==='buy'?(l?l.bid:0):(l?l.ask:0);const o={id:'O'+(++A.oid),side,k,p:k*S.tick,qty,filled:0,ahead,state:'accepted',tif:tif||'DAY',t:Date.now()};A.orders.push(o);return o}
+function placeOrder(side,k,qty,tif,stop){const l=R.get(k);const ahead=stop?0:(side==='buy'?(l?l.bid:0):(l?l.ask:0));const o={id:'O'+(++A.oid),side,k,p:k*S.tick,qty,filled:0,ahead,state:'accepted',tif:tif||'DAY',stop:!!stop,t:Date.now()};A.orders.push(o);return o}
+/* Stop 单：成交价触及即触发 → 市价（ATAS 默认 Stop 为市价触发；Stop as StopLimit 是另一设置，未做） */function checkStops(tr){A.orders.slice().forEach(o=>{if(!o.stop)return;const trig=(o.side==='buy'&&tr.k>=o.k)||(o.side==='sell'&&tr.k<=o.k);if(!trig)return;A.orders.splice(A.orders.indexOf(o),1);postMessage({type:'stopTrig',id:o.id,side:o.side,k:o.k});market(o.side,o.qty-o.filled)})}
 function cancelOrder(id){const i=A.orders.findIndex(o=>o.id===id);if(i<0)return false;A.orders[i].state='cancelled';A.orders.splice(i,1);return true}
 function fill(o,q,p){q=Math.min(q,o.qty-o.filled);if(q<=0)return;o.filled+=q;const sgn=o.side==='buy'?1:-1;const f={id:'F'+(++A.fid),oid:o.id,side:o.side,p,q,t:Date.now()};A.fills.push(f);
  /* 仓位与已实现：按 lots 以 FIFO / LIFO 顺序平仓 */if(A.pos===0||Math.sign(A.pos)===sgn){A.lots.push({q,p});A.pos+=sgn*q}else{let rem=q;const dir=A.pos>0?1:-1;while(rem>0&&A.lots.length){const i=CALC==='LIFO'?A.lots.length-1:0;const lot=A.lots[i];const c=Math.min(lot.q,rem);A.realized+=(p-lot.p)*c*dir*(S.mult||1);lot.q-=c;rem-=c;if(!lot.q)A.lots.splice(i,1)}A.pos+=sgn*q;if(rem>0)A.lots.push({q:rem,p})}const tq=A.lots.reduce((x,l)=>x+l.q,0);A.avg=tq?A.lots.reduce((x,l)=>x+l.q*l.p,0)/tq:0;
  if(o.filled>=o.qty){o.state='filled';A.orders.splice(A.orders.indexOf(o),1)}else o.state='partial';postMessage({type:'fill',fill:f,order:{id:o.id,state:o.state,filled:o.filled,qty:o.qty}})}
-function matchTrade(tr){A.orders.slice().forEach(o=>{if(o.k!==tr.k)return;const hits=(o.side==='buy'&&tr.side==='sell')||(o.side==='sell'&&tr.side==='buy');if(!hits)return;if(o.ahead>0){const used=Math.min(o.ahead,tr.q);o.ahead-=used;const rest=tr.q-used;if(rest>0)fill(o,rest,tr.p)}else fill(o,tr.q,tr.p)})}
+function matchTrade(tr){/* 一笔成交的量在同档我的单之间共享，按挂单先后 */let rem=tr.q;for(const o of A.orders.slice()){if(rem<=0)break;if(o.stop||o.k!==tr.k)continue;const hits=(o.side==='buy'&&tr.side==='sell')||(o.side==='sell'&&tr.side==='buy');if(!hits)continue;if(o.ahead>0){const used=Math.min(o.ahead,rem);o.ahead-=used;rem-=used;if(rem<=0)break}const q=Math.min(rem,o.qty-o.filled);if(q>0){fill(o,q,tr.p);rem-=q}}}
 function market(side,qty){const k=side==='buy'?bestAsk:bestBid;const o={id:'M'+(++A.oid),side,k,p:k*S.tick,qty,filled:0,ahead:0,state:'accepted',t:Date.now()};A.orders.push(o);fill(o,qty,o.p)}
-function pnl(){const mid=(bestBid+bestAsk)/2*S.tick;const unreal=A.pos?(mid-A.avg)*A.pos*(S.mult||1):0;const ticks=A.pos?Math.round((mid-A.avg)/S.tick)*(A.pos>0?1:-1):0;const pct=A.pos&&A.avg?((mid-A.avg)/A.avg*100)*(A.pos>0?1:-1):0;return {unreal,realized:A.realized,ticks,pct}}
+function bboR(){let b=-Infinity,a=Infinity;for(const [k,l] of R){if(l.bid>0&&k>b)b=k;if(l.ask>0&&k<a)a=k}return b>-Infinity&&a<Infinity?{bid:b,ask:a}:null}
+function pnl(bbo){const mid=(bbo.bid+bbo.ask)/2*S.tick;const unreal=A.pos?(mid-A.avg)*A.pos*(S.mult||1):0;const ticks=A.pos?Math.round((mid-A.avg)/S.tick)*(A.pos>0?1:-1):0;const pct=A.pos&&A.avg?((mid-A.avg)/A.avg*100)*(A.pos>0?1:-1):0;return {unreal,realized:A.realized,ticks,pct}}
 /* ---- 回放：录最近 60s 的帧 ---- */
 const REC=[];let replay=null,mode='live';
 /* ---- 帧 ---- */
 function frame(){if(offline)return;let msg;
  if(replay){const f=REC[replay.i];if(!f){replay=null;mode='live';postMessage({type:'replayEnd'});applySnapshot(snapshotMsg());return}replay.i+=replay.speed;postMessage({...f,mode:'replay',replayAt:f.t});return}
- if(!frozen){const d=stepSource();if(dropNext>0){dropNext--}else applyDelta(d);trades.slice(-8).forEach(tr=>{if(tr.id>lastSeen){applyTrade(tr);matchTrade(tr);lastSeen=tr.id}})}
+ if(!frozen){const d=stepSource();const fresh=trades.slice(-12).filter(t=>t.id>lastSeen);if(dropNext>0){dropNext--/* 丢的包连同它的成交一起丢 */}else{applyDelta(d);if(status==='ok')fresh.forEach(tr=>{applyTrade(tr);matchTrade(tr);checkStops(tr)})/* gap / resyncing：停算当前成交，也不撮合 */}if(fresh.length)lastSeen=fresh[fresh.length-1].id}
  reducerTick();
  const keys=[...R.keys()].sort((a,b)=>b-a);const out=[];const vmax=Math.max(1,...[...TR.values()].map(s=>s.vol));
  keys.forEach(k=>{const l=R.get(k);const d=derive(k);const tr=d.tr;out.push([k,l.bid,l.ask,l.nb,l.na,d.chg,tr?tr.buy:0,tr?tr.sell:0,tr?tr.vol:0,tr?tr.buyCur:0,tr?tr.sellCur:0])});
- const p=pnl();msg={type:'frame',t:Date.now(),seq:rseq,status,mode,l2,sym:SYM,cfg:{tick:S.tick,dec:S.dec,lot:S.lot,name:S.name,venue:S.venue,cls:S.cls,ccy:S.ccy,depth:DEPTH},bbo:{bid:bestBid,ask:bestAsk},last:lastTrade?{k:lastTrade.k,q:lastTrade.q,side:lastTrade.side,t:lastTrade.t,id:lastTrade.id}:null,levels:l2?out:[],changed:[...changed],vmax,
-  account:{pos:A.pos,avg:A.avg,pnl:p,orders:A.orders.map(o=>({id:o.id,side:o.side,k:o.k,qty:o.qty,filled:o.filled,ahead:o.ahead,state:o.state,tif:o.tif})),fills:A.fills.length,calc:CALC,realized:A.realized},rate:trades.filter(t=>Date.now()-t.t<1000).length};
+ const bbo=(l2&&bboR())||{bid:bestBid,ask:bestAsk};/* 最优价与档位同源（reducer）；L1-only 时才用源簿 */const p=pnl(bbo);msg={type:'frame',t:Date.now(),seq:rseq,status,mode,l2,sym:SYM,cfg:{tick:S.tick,dec:S.dec,lot:S.lot,name:S.name,venue:S.venue,cls:S.cls,ccy:S.ccy,depth:DEPTH},bbo,last:lastTrade?{k:lastTrade.k,q:lastTrade.q,side:lastTrade.side,t:lastTrade.t,id:lastTrade.id}:null,levels:l2?out:[],changed:[...changed],vmax,
+  account:{pos:A.pos,avg:A.avg,pnl:p,orders:A.orders.map(o=>({id:o.id,side:o.side,k:o.k,qty:o.qty,filled:o.filled,ahead:o.ahead,state:o.state,tif:o.tif,stop:o.stop})),fills:A.fills.length,calc:CALC,realized:A.realized},rate:trades.filter(t=>Date.now()-t.t<1000).length};
  changed.clear();if(!frozen){REC.push(msg);if(REC.length>500)REC.shift()}postMessage(msg)}
 let lastSeen=0,FRAME_MS=120;genBook();applySnapshot(snapshotMsg());let timer=setInterval(frame,FRAME_MS);
+const tradable=()=>mode==='live'&&status==='ok'&&!offline&&!frozen;const reject=what=>postMessage({type:'reject',what,reason:mode==='replay'?'replay':offline?'offline':frozen?'stale':status});
 onmessage=e=>{const d=e.data;
- if(d.type==='order'){if(mode==='replay')return;const o=placeOrder(d.side,d.k,d.qty,d.tif);postMessage({type:'orderAck',order:{id:o.id,side:o.side,k:o.k,qty:o.qty,ahead:o.ahead,state:o.state,tif:o.tif}})}
+ if(d.type==='order'){if(!tradable())return reject('order');const o=placeOrder(d.side,d.k,d.qty,d.tif,d.stop);postMessage({type:'orderAck',order:{id:o.id,side:o.side,k:o.k,qty:o.qty,ahead:o.ahead,state:o.state,tif:o.tif,stop:o.stop}})}
  else if(d.type==='cancel'){if(d.id==='all')A.orders.slice().forEach(o=>cancelOrder(o.id));else if(d.id==='bids')A.orders.filter(o=>o.side==='buy').forEach(o=>cancelOrder(o.id));else if(d.id==='asks')A.orders.filter(o=>o.side==='sell').forEach(o=>cancelOrder(o.id));else cancelOrder(d.id)}
  else if(d.type==='modify'){const o=A.orders.find(o=>o.id===d.id);if(o){o.k=d.k;o.p=d.k*S.tick;const l=R.get(d.k);o.ahead=o.side==='buy'?(l?l.bid:0):(l?l.ask:0)}}
- else if(d.type==='flatten'){A.orders.slice().forEach(o=>cancelOrder(o.id));if(A.pos)market(A.pos>0?'sell':'buy',Math.abs(A.pos))}
- else if(d.type==='reverse'){const pos=A.pos;A.orders.slice().forEach(o=>cancelOrder(o.id));if(pos)market(pos>0?'sell':'buy',Math.abs(pos)*2)}
- else if(d.type==='market'){market(d.side,d.qty)}
+ else if(d.type==='flatten'){if(!tradable())return reject('flatten');A.orders.slice().forEach(o=>cancelOrder(o.id));if(A.pos)market(A.pos>0?'sell':'buy',Math.abs(A.pos))}
+ else if(d.type==='reverse'){if(!tradable())return reject('reverse');const pos=A.pos;A.orders.slice().forEach(o=>cancelOrder(o.id));if(pos)market(pos>0?'sell':'buy',Math.abs(pos)*2)}
+ else if(d.type==='market'){if(!tradable())return reject('market');market(d.side,d.qty)}
  else if(d.type==='gap'){dropNext=2}
  else if(d.type==='freeze'){frozen=!!d.on}
  else if(d.type==='offline'){offline=!!d.on;if(!offline){applySnapshot(snapshotMsg())}}
@@ -302,7 +305,7 @@ function shareOf(q){const vm=Math.max(1,(D.vmaxSize||1)*S.liqCutoff/100);const s
 function liqBg(side,share){const s=Math.pow(share,1.5-S.liqContrast/100);const a=((.06+s*.94)*S.liqAlpha/100).toFixed(3);const sc=LIQ[S.liqScheme];if(!sc){const r=Math.round(60+195*Math.min(1,s*1.4)),g=Math.round(20+200*Math.max(0,s-.3)/.7),b=Math.round(200*Math.max(0,s-.75)/.25);return `rgba(${r},${g},${b},${a})`}const c=sc[side];return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
 function paint(all){if(!rowNodes.length)return;const cols=visCols();const t0=topK();const fr=view.off;rowsEl.style.transform=`translateY(${(fr*S.rowH).toFixed(2)}px)`;
  const bb=D.bbo?D.bbo.bid:null,ba=D.bbo?D.bbo.ask:null;const own=new Map();D.account.orders.forEach(o=>{const kk=Math.ceil(o.k/S.agg)*S.agg;let a=own.get(kk);if(!a){a=[];own.set(kk,a)}a.push(o)});const avgK=D.account.pos?Math.round(D.account.avg/D.cfg.tick):null;const lastK=D.last?D.last.k:null;const major=S.agg*S.gridMajor;
- rowNodes.forEach((r,i)=>{const k=t0-i*S.agg;const moved=r.k!==k;r.k=k;const l=aggLevel(k);const isBB=bb!=null&&k>=bb&&k<bb+S.agg&&bb>=k,isBA=ba!=null&&k<=ba&&k>ba-S.agg;const inSpread=bb!=null&&ba!=null&&k>bb&&k<ba;
+ rowNodes.forEach((r,i)=>{const k=t0-i*S.agg;const moved=r.k!==k;r.k=k;const l=aggLevel(k);const isBB=bb!=null&&bb<=k&&bb>k-S.agg,isBA=ba!=null&&ba<=k&&ba>k-S.agg;const inSpread=bb!=null&&ba!=null&&k-S.agg+1>bb&&k<ba;
   const cls='row'+(k===lastK||(S.agg>1&&lastK!=null&&lastK<=k&&lastK>k-S.agg)?' last':'')+(isBB?' bb':'')+(isBA?' ba':'')+(inSpread?' spread':'')+(hoverK===k?' hov':'')+(sel===k?' sel':'')+(agentMark&&agentMark.k===k?' agent':'')+(k%major===0?' major':'');if(r.el.className!==cls)r.el.className=cls;
   const key=(l?[l.bid,l.ask,l.nb,l.na,l.chg,l.buy,l.sell,l.vol,l.buyCur,l.sellCur].join(','):'')+'|'+(own.get(k)?own.get(k).map(o=>o.id+o.filled+o.ahead).join(''):'')+'|'+(k===avgK?D.account.pos:'')+'|'+(k===lastK?D.last.id:'')+'|'+(notes.get(k)||'')+'|'+(draft&&draft.k===k?draft.side+draft.qty:'');
   if(!all&&!moved&&r.sig===key)return;const changedNow=!moved&&r.sig!==key&&r.sig!=='';r.sig=key;
@@ -311,7 +314,7 @@ function paint(all){if(!rowNodes.length)return;const cols=visCols();const t0=top
    else if(id==='bids'||id==='asks'){const side=id==='bids'?'bid':'ask',q=l?l[side]:0,n=l?(side==='bid'?l.nb:l.na):0;if(q>0&&q>=S.filterMin){txt=S.bidsMode==='count'?String(n):S.bidsMode==='avg'?fmtQ(n?q/n:q):fmtQ(q);const share=shareOf(q);cl+=' '+(share>.66?'s3':share>.33?'s2':'s1');if(S.dtMode==='liq'){style=`background:${liqBg(side,share)}`}else if(S.depthBars&&S.dtMode==='dom'){style=`--w:${(share*100).toFixed(0)}%`}}
     if(draft&&draft.k===k&&((draft.side==='buy'&&id==='bids')||(draft.side==='sell'&&id==='asks')))cl+=' draft'}
    else if(id==='ladder'){const b=l?l.bid:0,a=l?l.ask:0;txt=(b?fmtQ(b):'')+' | '+(a?fmtQ(a):'');if(b)cl+=' hasb';if(a)cl+=' hasa'}
-   else if(id==='mybuy'||id==='mysell'){const side=id==='mybuy'?'buy':'sell';const os=(own.get(k)||[]).filter(o=>o.side===side);if(os.length){const q=os.reduce((x,o)=>x+o.qty-o.filled,0);txt=fmtQ(q)+' ×';cl+=' own';d.dataset.oid=os[0].id}else d.dataset.oid='';
+   else if(id==='mybuy'||id==='mysell'){const side=id==='mybuy'?'buy':'sell';const os=(own.get(k)||[]).filter(o=>o.side===side);if(os.length){const q=os.reduce((x,o)=>x+o.qty-o.filled,0);const st=os.every(o=>o.stop);txt=(st?'S ':'')+fmtQ(q)+' ×';cl+=' own'+(st?' stop':'');d.dataset.oid=os[0].id}else d.dataset.oid='';
     if(draft&&draft.k===k&&draft.side===side){txt='草稿 '+fmtQ(draft.qty)+' ↵';cl+=' draft'}}
    else if(id==='chg'){const v=l?l.chg:null;if(v==null||v===0||(S.chgMode==='stacking'&&v<0)||(S.chgMode==='pulling'&&v>0))txt='';else{txt=(v>0?'+':'')+fmtQ(v);cl+=v>0?' up':' dn'}}
    else if(id==='trades'){if(l&&l.vol){const v=S.tradesMode==='buy'?l.buy:S.tradesMode==='sell'?l.sell:S.tradesMode==='delta'?l.buy-l.sell:l.vol;txt=(S.tradesMode==='delta'&&v>0?'+':'')+fmtQ(v);if(S.tradesMode==='delta')cl+=v>=0?' up':' dn';if(S.dtMode==='eclipses'){const r_=Math.min(1,l.vol/(D.vmax||1));style=`--r:${(6+r_*14).toFixed(0)}px;--ec:var(${l.buy>=l.sell?'--kd-buy':'--kd-sell'})`;cl+=' eclipse'}else if(S.dtMode==='blocks'){const r_=Math.min(1,l.vol/(D.vmax||1));style=`--w:${(r_*100).toFixed(0)}%;--ec:var(${l.buy>=l.sell?'--kd-buy':'--kd-sell'})`;cl+=' block'}}}
@@ -345,6 +348,8 @@ worker.onmessage=e=>{const m=e.data;
   paint(false);hud();requestAnimationFrame(()=>{const lat=performance.now()-frameMark;Q.lat.push(lat);if(Q.lat.length>120)Q.lat.shift()});return}
  if(m.type==='orderAck'){sfx('ok');hint(`已挂 ${m.order.side==='buy'?'买':'卖'} ${price(m.order.k)} × ${m.order.qty} ${m.order.tif} · PAPER · 排队前 ≈${fmtQ(m.order.ahead)}（估算）`);ping(m.order.k);return}
  if(m.type==='fill'){sfx('fill');hint(`成交 ${m.fill.side==='buy'?'买':'卖'} ${m.fill.q} @ ${m.fill.p.toFixed(D.cfg.dec)} · PAPER`);ping(Math.round(m.fill.p/D.cfg.tick));return}
+ if(m.type==='reject'){sfx('no');hint(`引擎拒绝 ${m.what}：${{replay:'回放态',offline:'离线',stale:'数据冻结',gap:'序列缺口',resyncing:'重建中'}[m.reason]||m.reason}`);return}
+ if(m.type==='stopTrig'){sfx('latch');hint(`STOP 触发 ${m.id} → 市价 ${m.side==='buy'?'买':'卖'} @ ${price(m.k)} · PAPER`);ping(m.k);return}
  if(m.type==='replayEnd'){setState('live')}};
 function ping(k){const r=rowNodes.find(r=>r.k===k);if(!r)return;r.el.classList.remove('ping');void r.el.offsetWidth;r.el.classList.add('ping')}
 /* 状态侦测：stale / disconnected 由前端按心跳判断（不是贴标签） */
@@ -370,8 +375,9 @@ $('#tifSel').addEventListener('change',e=>setS('tif',e.target.value));
 $('#btnLock').addEventListener('click',()=>{setS('locked','toggle');sfx('latch');hint(S.locked?'交易已锁定':'交易解锁 · 点击只产生草稿，↵ 提交到 PAPER')});
 $('#btnCenter').addEventListener('click',()=>center(true));$('#btnAuto').addEventListener('click',()=>{setS('autoCenter','toggle');sfx('key');if(S.autoCenter)center(true)});
 $('#symChip').addEventListener('click',()=>{const list=['300750','IF2512','BTCUSDT'];const n=list[(list.indexOf(D.sym)+1)%3];run('sym '+n)});
-function guardTrade(what){if(Q.state==='replay'){hint('回放态不可交易');sfx('no');return false}if(S.locked){toast(`演示模式：交易已锁定 · ${what}`);sfx('no');return false}return true}
-function confirmOrGo(txt,go){if(S.oneClick){go();return}confirmBox(txt,go)}
+const FROZEN={stale:'STALE',gap:'GAP',resyncing:'RESYNC',disconnected:'OFFLINE'};
+function guardTrade(what){if(Q.state==='replay'){hint('回放态不可交易');sfx('no');return false}if(FROZEN[Q.state]){hint(`${FROZEN[Q.state]} · 数据冻结，不可交易 · ${what}`);sfx('no');return false}if(S.locked){toast(`演示模式：交易已锁定 · ${what}`);sfx('no');return false}return true}
+function confirmOrGo(txt,go){const safe=()=>{if(!guardTrade('确认'))return;go()};/* 确认框打开期间状态可能已变（回放 / 冻结）：确认时再查一次 */if(S.oneClick){safe();return}confirmBox(txt,safe)}
 $('#btnFlatten').addEventListener('click',()=>{if(!guardTrade('Flatten'))return;confirmOrGo(`Flatten：撤销全部挂单并市价平掉 ${D.account.pos||0} · PAPER 账户`,()=>{worker.postMessage({type:'flatten'});sfx('latch')})});
 $('#btnReverse').addEventListener('click',()=>{if(!guardTrade('Reverse'))return;confirmOrGo(`Reverse：平仓并反向开 ${Math.abs(D.account.pos)||0} · PAPER 账户`,()=>{worker.postMessage({type:'reverse'});sfx('latch')})});
 $('#btnCancelAll').addEventListener('click',()=>{if(!guardTrade('Cancel All'))return;worker.postMessage({type:'cancel',id:'all'});sfx('no');hint('已撤全部挂单 · PAPER')});
@@ -395,9 +401,9 @@ rowsEl.addEventListener('contextmenu',e=>{e.preventDefault();const h=rowAt(e);if
  /* 右键买量 / 卖量 = Manual Order Entry 的 Stop 单草稿（ATAS 语义）；其余列 = 菜单 */if(h.col==='bids'||h.col==='asks'){const side=h.col==='bids'?'buy':'sell';if(!guardTrade('Stop 草稿'))return;draft={side,k:h.r.k,qty:S.qty,stop:true};sfx('lift');hint(`草稿 ${side==='buy'?'买':'卖'} STOP ${price(h.r.k)} × ${S.qty} · ↵ 提交`);paint(true);return}
  ctxMenu(e)});
 /* 拖自己的单改价 */rowsEl.addEventListener('pointerdown',e=>{const h=rowAt(e);if(!h)return;const oid=h.r.cells[h.col]&&h.r.cells[h.col].dataset.oid;if(oid&&e.button===0){if(!guardTrade('拖拽改单'))return;dragO={id:oid,fromK:h.r.k};rowsEl.setPointerCapture(e.pointerId);e.preventDefault()}});
-rowsEl.addEventListener('pointerup',e=>{if(!dragO)return;const h=rowAt(e);if(h&&h.r.k!==dragO.fromK){worker.postMessage({type:'modify',id:dragO.id,k:h.r.k});sfx('ok');hint(`改单 ${dragO.id} → ${price(h.r.k)} · PAPER`)}dragO=null});
+rowsEl.addEventListener('pointerup',e=>{if(!dragO)return;/* 指针被 rowsEl 捕获，target 不是目标格：按坐标找行 */const el=document.elementFromPoint(e.clientX,e.clientY);const rowEl=el&&el.closest('.row');const r=rowEl&&rowNodes.find(x=>x.el===rowEl);const h=r?{r}:null;if(h&&h.r.k!==dragO.fromK){worker.postMessage({type:'modify',id:dragO.id,k:h.r.k});sfx('ok');hint(`改单 ${dragO.id} → ${price(h.r.k)} · PAPER`)}dragO=null});
 addEventListener('keydown',e=>{const t=e.target;const editing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);if(editing){if(e.key==='Escape'&&t.closest&&t.closest('#panel')){t.blur();closePanel()}return}if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;/* IME 合成与修饰键组合不是我们的快捷键 */const k=e.key.toLowerCase();if(k==='/'){e.preventDefault();openCmd('');return}if(k==='enter'&&draft){submitDraft();return}if(k==='escape'){if(!$('#ctx').hidden){$('#ctx').hidden=true}else if(UI.design){setDesign(false)}else if(panelOpen()){closePanel()}else if(draft){draft=null;paint(true);sfx('no')}else if(agentMark){agentMark=null;$('#note').style.display='none';paint(true)}else if(sel!=null){sel=null;paint(true)}return}if(k==='c'){center(true);return}if(k==='l'){setS('locked','toggle');sfx('latch');return}if(k==='a'){setS('autoCenter','toggle');sfx('key')}},true);
-function submitDraft(){if(!draft)return;if(!guardTrade('提交'))return;worker.postMessage({type:'order',side:draft.side,k:draft.k,qty:draft.qty,tif:S.tif});draft=null;paint(true)}
+function submitDraft(){if(!draft)return;if(!guardTrade('提交'))return;worker.postMessage({type:'order',side:draft.side,k:draft.k,qty:draft.qty,tif:S.tif,stop:!!draft.stop});draft=null;paint(true)}
 /* =================================================================
    7. 命令表（人与 Agent 同一入口）：set <key> <value> 覆盖全部设置；旧命令是语法糖
    ================================================================= */
@@ -427,7 +433,7 @@ function run(v){const a=v.split(/\s+/),c=a[0].toLowerCase();
  if(c==='lock'){setS('locked','toggle');sfx('latch');return true}
  if(c==='qty'){return setS('qty',a[1])||bad(v)}
  if(c==='sym'){if(!['300750','IF2512','BTCUSDT'].includes(a[1]))return bad(v);worker.postMessage({type:'sym',sym:a[1]});draft=null;sel=null;agentMark=null;sfx('latch');return true}
- if(c==='order'){const side=a[1]==='sell'?'sell':'buy';const p=parseFloat(a[2]);if(isNaN(p))return bad(v);if(!guardTrade('order'))return false;draft={side,k:Math.round(p/D.cfg.tick),qty:+(a[3]||S.qty),stop:false};sfx('lift');paint(true);hint(`草稿 ${side==='buy'?'买':'卖'} ${p} × ${draft.qty} · submit 提交`);return true}
+ if(c==='order'){const side=a[1]==='sell'?'sell':'buy';const p=parseFloat(a[2]);if(isNaN(p))return bad(v);if(!guardTrade('order'))return false;draft={side,k:Math.round(p/D.cfg.tick),qty:+(a[3]||S.qty),stop:a[4]==='stop'};sfx('lift');paint(true);hint(`草稿 ${side==='buy'?'买':'卖'} ${p} × ${draft.qty} · submit 提交`);return true}
  if(c==='submit'){submitDraft();return true}
  if(c==='mkt'){const side=a[1]==='sell'?'sell':'buy';if(!guardTrade('MKT'))return false;worker.postMessage({type:'market',side,qty:+(a[2]||S.qty)});sfx('latch');return true}
  if(c==='cancel'){if(!guardTrade('cancel'))return false;worker.postMessage({type:'cancel',id:a[1]||'all'});sfx('no');return true}

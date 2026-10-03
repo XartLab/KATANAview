@@ -48,7 +48,7 @@ body{padding:0;overflow:hidden}
 .c-bids>*,.c-asks>*{position:relative}
 .c-bids,.c-asks,.c-ladder,.c-trades,.c-hist,.c-chg,.c-mybuy,.c-mysell,.c-bidcur,.c-askcur,.c-ltq,.c-queue,.c-pnl,.c-notes{z-index:1}
 .c-ladder{cursor:pointer;color:var(--ink-200);font-size:10px}.c-ladder.hasb{text-shadow:0 0 0}
-.c-mybuy,.c-mysell{font-size:10px;color:var(--ink-400);cursor:pointer}.c-mybuy.own,.c-mysell.own{color:var(--order-own);border:1px solid var(--order-own);margin:2px;height:auto;align-self:stretch}
+.c-mybuy,.c-mysell{font-size:10px;color:var(--ink-400);cursor:pointer}.c-mybuy.own,.c-mysell.own{color:var(--order-own);border:1px solid var(--order-own);margin:2px;height:auto;align-self:stretch}.c-mybuy.own.stop,.c-mysell.own.stop{border-style:dashed}
 .c.draft{color:var(--signal-amber)!important;border:1px dashed var(--signal-amber);margin:2px;height:auto;align-self:stretch}
 .c-chg{font-size:10px}.c-chg.up{color:var(--kd-buy)}.c-chg.dn{color:var(--kd-sell)}
 .ladder.gap .c-chg,.ladder.gap .c-bidcur,.ladder.gap .c-askcur{opacity:.25}
