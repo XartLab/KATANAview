@@ -42,15 +42,15 @@ function pack(b){return {t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,trades:b.trades,del
 function plots(bars){const n=bars.length,sma=new Array(n).fill(null),ema=new Array(n).fill(null),vwap=new Array(n).fill(null),cvd=new Array(n).fill(null);let s=0,e=null,pv=0,vv=0,c=0;for(let i=0;i<n;i++){const b=bars[i];s+=b.c;if(i>=20)s-=bars[i-20].c;if(i>=19)sma[i]=s/20;e=e==null?b.c:e+(b.c-e)*2/10;if(i>=8)ema[i]=e;pv+=b.c*b.v;vv+=b.v;vwap[i]=vv?pv/vv:null;c+=b.delta;cvd[i]=c}return {sma20:sma,ema9:ema,vwap,cvd}}
 const avwaps=new Map();function avwap(bars,fromT){let pv=0,vv=0;const out=[];for(const b of bars){if(b.t<fromT){out.push(null);continue}pv+=b.c*b.v;vv+=b.v;out.push(vv?pv/vv:null)}return out}
 /* ---- 对照品种（compare） ---- */
-let cmpSeed=77;const crnd=()=>{cmpSeed=(cmpSeed*1664525+1013904223)>>>0;return cmpSeed/4294967296};function compare(bars){let p=100;return bars.map((b,i)=>{const r=i?(b.c/bars[i-1].c-1)*.6+(crnd()-.5)*.004:0;p=p*(1+r);return p})}
+const hnoise=t=>{let x=(Math.floor(t/1000)*2654435761)>>>0;x^=x>>>13;x=(x*1274126177)>>>0;return x/4294967296-.5};/* 噪声由柱时间决定：历史对照值不随 tick 漂移 */function compare(bars){let p=100;return bars.map((b,i)=>{const r=i?(b.c/bars[i-1].c-1)*.6+hnoise(b.t)*.004:0;p=p*(1+r);return p})}
 /* ---- 状态 / 回放 ---- */
 let bars=build(null),live=bars[bars.length-1],mode='live',replay=null,timer=null;
 function snapshot(type){const out={type,kind:KIND,param:PARAM,mode,bars:bars.map(pack),plots:plots(bars),cmp:compare(bars),avwap:{}};avwaps.forEach((fromT,id)=>out.avwap[id]=avwap(bars,fromT));return out}
 postMessage(snapshot('history'));
-function tickOut(closed){const out={type:'tick',mode,bar:pack(live),plots:plots(bars),cmp:compare(bars),avwap:{},closed:closed?pack(closed):null};avwaps.forEach((fromT,id)=>out.avwap[id]=avwap(bars,fromT));postMessage(out)}
+function tickOut(closed){const out={type:'tick',mode,bar:pack(live),plots:plots(bars),cmp:compare(bars),avwap:{},closed:(closed||[]).map(pack)};avwaps.forEach((fromT,id)=>out.avwap[id]=avwap(bars,fromT));postMessage(out)}
 function ingest(k){let closed=null;if(boundary(live,k)){closed=live;const t=KIND==='time'?Math.floor(k.t/(PARAM*60000))*PARAM*60000:k.t;live=mk(t,k.p);bars.push(live)}add(live,k);return closed}
-function liveStep(){const last=ticks[ticks.length-1];const t=Math.max(Date.now(),last.t+250);px=+(px+((rnd()-.5)+(ANCHOR-px)*.05)*TICK*1.6).toFixed(DEC);const side=rnd()<.5?1:-1;let q=Math.round(20+rnd()*120);if(rnd()<.06)q*=6;const k={t,p:px,s:side,q};ticks.push(k);const closed=ingest(k);tickOut(closed)}
-function replayStep(){if(!replay)return;let closed=null;for(let i=0;i<replay.speed;i++){const k=ticks[replay.i++];if(!k){postMessage({type:'replayEnd'});stopReplay();return}const c=ingest(k);if(c)closed=c}tickOut(closed)}
+function liveStep(){const last=ticks[ticks.length-1];const t=Math.max(Date.now(),last.t+250);px=+(px+((rnd()-.5)+(ANCHOR-px)*.05)*TICK*1.6).toFixed(DEC);const side=rnd()<.5?1:-1;let q=Math.round(20+rnd()*120);if(rnd()<.06)q*=6;const k={t,p:px,s:side,q};ticks.push(k);const closed=ingest(k);tickOut(closed?[closed]:[])}
+function replayStep(){if(!replay)return;const closed=[];for(let i=0;i<replay.speed;i++){const k=ticks[replay.i++];if(!k){postMessage({type:'replayEnd'});stopReplay();return}const c=ingest(k);if(c)closed.push(c)}tickOut(closed)}
 function startLive(){clearInterval(timer);timer=setInterval(liveStep,250)}
 function startReplay(fromT,speed){clearInterval(timer);mode='replay';bars=build(fromT);live=bars[bars.length-1];let i=0;while(i<ticks.length&&ticks[i].t<=fromT)i++;replay={i,speed:Math.max(1,speed|0)};postMessage(snapshot('history'));timer=setInterval(replayStep,250)}
 function stopReplay(){replay=null;mode='live';bars=build(null);live=bars[bars.length-1];postMessage(snapshot('history'));startLive()}
@@ -60,6 +60,7 @@ onmessage=e=>{const d=e.data;
  else if(d.type==='build'){KIND=d.kind;PARAM=d.param;bars=build(replay?ticks[replay.i-1].t:null);live=bars[bars.length-1];postMessage(snapshot('history'))}
  else if(d.type==='more'){/* 历史分页：向前再生成 120 分钟 */const save=px;px=ticks[0].p;const older=gen(oldest-120*60000,120);const shift=ticks[0].p-px;older.forEach(k=>k.p=+(k.p+shift).toFixed(DEC));px=save;oldest-=120*60000;ticks.unshift(...older);bars=build(replay?ticks[replay.i-1].t:null);live=bars[bars.length-1];if(replay)replay.i+=older.length;const o=snapshot('more');o.added=older.length;postMessage(o)}
  else if(d.type==='avwap'){if(d.fromT==null)avwaps.delete(d.id);else avwaps.set(d.id,d.fromT);postMessage({type:'avwap',avwap:Object.fromEntries([...avwaps].map(([id,f])=>[id,avwap(bars,f)]))})}
+ else if(d.type==='resync'){postMessage(snapshot('history'))}
  else if(d.type==='replay')startReplay(d.fromT,d.speed);
  else if(d.type==='stop'){if(replay)stopReplay()}
  else if(d.type==='pause'){clearInterval(timer)}else if(d.type==='resume'){if(replay)timer=setInterval(replayStep,250);else startLive()}};
@@ -78,14 +79,14 @@ let live=null,hover=null,lock=null,lockAnim=0,agentMark=null,order=null,drag=nul
 /* 引擎消息 → 状态（前端只收结果） */
 function applySnapshot(d){const keep=D.bars.length?view.x0:null;hover=null;if(lock!=null&&!(d.bars[lock]))lock=null;const rebuilt=d.kind!==D.kind||d.param!==D.param||d.mode!==D.engineMode;D.bars=d.bars;D.plots=d.plots;D.cmp=d.cmp;D.avwap=d.avwap||{};D.kind=d.kind;D.param=d.param;D.engineMode=d.mode;live=D.bars[D.bars.length-1];
  const fitRight=()=>{view.x0=Math.max(-5,D.bars.length-(W-AXW)/view.bw+2)};
- if(d.type==='more'){const n=D.bars.length-prevLen;view.x0+=n;if(drag)drag.x0+=n;const sp=springs.find(q=>q.obj===view&&q.key==='x0');if(sp)sp.to+=n;loadingMore=false}
+ if(d.type==='more'){const n=D.bars.length-prevLen;view.x0+=n;if(drag)drag.x0+=n;if(lock!=null)lock+=n;const sp=springs.find(q=>q.obj===view&&q.key==='x0');if(sp)sp.to+=n;loadingMore=false}
  else if(keep==null){view.x0=Math.max(0,D.bars.length-20);setState('live')}else if(rebuilt){fitRight();if(lock!=null)lock=null}else{view.x0=Math.max(-5,Math.min(view.x0,D.bars.length-3))}
  if(Q.state==='replay'&&d.mode!=='replay')setState('live');if(d.mode==='replay'&&Q.state!=='replay')setState('replay')}
 let prevLen=0;
 worker.onmessage=e=>{const d=e.data;
  if(d.type==='history'||d.type==='more'){prevLen=D.bars.length;applySnapshot(d);return}
- if(d.type==='tick'){if(Q.state==='disconnected'||Q.state==='stale'||Q.state==='error')return;/* 冻结态不吃更新 */
-  if(d.closed){const i=D.bars.findIndex(b=>b.t===d.closed.t);if(i>=0)D.bars[i]=d.closed;D.bars.push(d.bar);if(view.x0+(W-AXW)/view.bw>D.bars.length-2&&!drag)view.x0+=1}else D.bars[D.bars.length-1]=d.bar;
+ if(d.type==='tick'){if(Q.state==='disconnected'||Q.state==='stale'||Q.state==='error'){Q.missed=true;return}/* 冻结态不吃更新；回到 live 时向引擎要快照 */
+  if(d.closed&&d.closed.length){d.closed.forEach(c=>{const i=D.bars.findIndex(b=>b.t===c.t);if(i>=0)D.bars[i]=c;else D.bars.push(c)});D.bars.push(d.bar);if(view.x0+(W-AXW)/view.bw>D.bars.length-2&&!drag)view.x0+=d.closed.length}else D.bars[D.bars.length-1]=d.bar;
   live=D.bars[D.bars.length-1];D.plots=d.plots;D.cmp=d.cmp;D.avwap=d.avwap||D.avwap;D.engineMode=d.mode;Q.lastEvent=Date.now();lcd();return}
  if(d.type==='avwap'){D.avwap=d.avwap;return}
  if(d.type==='replayEnd'){setState('live')}};
@@ -219,7 +220,7 @@ function drawState(ps){const R=W-AXW;const P0=ps[0];const tag=$('#qst');const s=
  else if(s==='unsupported'){g.fillStyle=C.ink3;g.font=`10px ${MONO}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText('足迹不适用 · Provider 不提供逐笔 · 已退回 K 线（不用 0 代替）',46,P0.y+36);tag.textContent='L1 ONLY';tag.className='qst'}
  else if(s==='replay'){tag.textContent='REPLAY';tag.className='qst q-replay'}
  else{tag.textContent='';tag.className='qst'}}
-function setState(s,reason){Q.state=s;Q.since=Date.now();Q.reason=reason||'';if(s==='replay'){}sfx(s==='live'?'ok':s==='disconnected'?'no':'tick')}
+function setState(s,reason){const prev=Q.state;Q.state=s;Q.since=Date.now();Q.reason=reason||'';if(s==='live'&&Q.missed){Q.missed=false;worker.postMessage({type:'resync'})}/* 冻结期间丢的柱由快照补回 */sfx(s==='live'?'ok':s==='disconnected'?'no':'tick')}
 /* =================================================================
    6. 输入：缩放 / 平移 / 十字线 / 绘图放置与拖拽 / 窗格分隔 / 右键下单
    ================================================================= */
@@ -271,7 +272,7 @@ function setMode(m){if(m===S.mode)return;S.recent=[S.mode,...S.recent.filter(x=>
    ================================================================= */
 const cmd=$('#cmd'),cmdIn=$('#cmdIn');function openCmd(v){cmd.hidden=false;cmdIn.value=v||'';cmdIn.focus();sfx('key')}
 $('#btnCmd').addEventListener('click',()=>openCmd(''));cmdIn.addEventListener('keydown',e=>{if(e.key==='Escape'){cmd.hidden=true;cmdIn.blur()}if(e.key==='Enter'){const v=cmdIn.value.trim();cmd.hidden=true;cmdIn.blur();if(v)run(v)}});
-const idx=(arr,s)=>arr.findIndex(x=>x.toLowerCase().replace(/[^a-z]/g,'').startsWith((s||'').toLowerCase().replace(/[^a-z]/g,'')));
+const idx=(arr,s)=>{const q=(s||'').toLowerCase().replace(/[^a-z]/g,'');const norm=x=>x.toLowerCase().replace(/[^a-z]/g,'');let i=arr.findIndex(x=>norm(x).startsWith(q));if(i<0)i=arr.findIndex(x=>norm(x).includes(q));return i};
 function hint(t,ms){$('#cmdHint').textContent=t;clearTimeout(hint.t);hint.t=setTimeout(()=>$('#cmdHint').textContent='Enter 执行 · Esc 关',ms||2000)}
 function bad(v){sfx('no');hint(`无法识别：${v}`,1500)}
 function run(v){const a=v.split(/\s+/),c=a[0].toLowerCase();

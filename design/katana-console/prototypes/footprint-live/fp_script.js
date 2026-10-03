@@ -40,12 +40,12 @@ function fit(){const r=cv.parentElement.getBoundingClientRect();DPR=Math.min(2,d
 new ResizeObserver(fit).observe(cv.parentElement);fit();
 function autoPrice(){if(!view.auto)return;const i0=Math.max(0,Math.floor(view.x0)),i1=Math.min(bars.length-1,Math.ceil(view.x0+(W-AXW)/view.bw));let lo=1e9,hi=-1e9;for(let i=i0;i<=i1;i++){lo=Math.min(lo,bars[i].l);hi=Math.max(hi,bars[i].h)}if(hi<lo)return;const pad=(hi-lo)*.08+TICK*2;const tl=lo-pad,th=hi+pad;view.pLo+=(tl-view.pLo)*.12;view.pHi+=(th-view.pHi)*.12}
 /* ---------- 失衡 / POC / VA ---------- */
-function analyze(b){if(b._a&&b._a.v===b.vol)return b._a;const keys=[...b.lv.keys()].sort((a,c)=>a-c);let poc=null,max=0;keys.forEach(k=>{const l=b.lv.get(k);if(l.bid+l.ask>max){max=l.bid+l.ask;poc=k}});
+function analyze(b){const ck=b.vol+'|'+S.imb+'|'+S.stacked;if(b._a&&b._a.ck===ck)return b._a;const keys=[...b.lv.keys()].sort((a,c)=>a-c);let poc=null,max=0;keys.forEach(k=>{const l=b.lv.get(k);if(l.bid+l.ask>max){max=l.bid+l.ask;poc=k}});
  const imbA=new Set(),imbB=new Set();keys.forEach(k=>{const l=b.lv.get(k),below=b.lv.get(k-1),above=b.lv.get(k+1);if(below&&l.ask>0&&l.ask>=below.bid*S.imb/100&&below.bid>0)imbA.add(k);if(above&&l.bid>0&&l.bid>=above.ask*S.imb/100&&above.ask>0)imbB.add(k)});
  const stack=(set)=>{const out=[];const ks=[...set].sort((a,c)=>a-c);let run=[];ks.forEach(k=>{if(run.length&&k===run[run.length-1]+1)run.push(k);else{if(run.length>=S.stacked)out.push([run[0],run[run.length-1]]);run=[k]}});if(run.length>=S.stacked)out.push([run[0],run[run.length-1]]);return out};
  /* VA 70% */let va=[poc,poc];if(poc!=null){let acc=b.lv.get(poc).bid+b.lv.get(poc).ask;let lo=poc,hi=poc;while(acc<b.vol*.7){const u=b.lv.get(hi+1),d=b.lv.get(lo-1);const uv=u?u.bid+u.ask:-1,dv=d?d.bid+d.ask:-1;if(uv<0&&dv<0)break;if(uv>=dv){hi++;acc+=uv}else{lo--;acc+=dv}}va=[lo,hi]}
  let maxD=0,minD=0,run=0;keys.forEach(k=>{const l=b.lv.get(k);run+=l.ask-l.bid;maxD=Math.max(maxD,run);minD=Math.min(minD,run)});
- b._a={v:b.vol,keys,poc,max,imbA,imbB,stackA:stack(imbA),stackB:stack(imbB),va,maxD,minD};return b._a}
+ b._a={ck,keys,poc,max,imbA,imbB,stackA:stack(imbA),stackB:stack(imbB),va,maxD,minD};return b._a}
 /* ---------- 绘制 ---------- */
 const fmt=n=>n>=10000?(n/1000).toFixed(1)+'k':String(Math.round(n));
 function draw(){g.clearRect(0,0,W,H);const r=rect();const rowH=r.h/((view.pHi-view.pLo)/TICK);const i0=Math.max(0,Math.floor(view.x0)),i1=Math.min(bars.length-1,Math.ceil(view.x0+r.w/view.bw));
@@ -144,7 +144,7 @@ const cmd=$('#cmd'),cmdIn=$('#cmdIn');
 function openCmd(v){cmd.hidden=false;cmdIn.value=v||'';cmdIn.focus();sfx('key')}
 $('#btnCmd').addEventListener('click',()=>openCmd(''));
 cmdIn.addEventListener('keydown',e=>{if(e.key==='Escape'){cmd.hidden=true;cmdIn.blur()}if(e.key==='Enter'){const v=cmdIn.value.trim();cmd.hidden=true;cmdIn.blur();if(v)run(v)}});
-const idx=(arr,s)=>arr.findIndex(x=>x.toLowerCase().replace(/[^a-z]/g,'').startsWith(s.toLowerCase().replace(/[^a-z]/g,'')));
+const idx=(arr,s)=>{const q=(s||'').toLowerCase().replace(/[^a-z]/g,'');const norm=x=>x.toLowerCase().replace(/[^a-z]/g,'');let i=arr.findIndex(x=>norm(x).startsWith(q));if(i<0)i=arr.findIndex(x=>norm(x).includes(q));return i};
 function run(v){const a=v.split(/\s+/);const c=a[0].toLowerCase();
  if(c==='fp'){const sub=a[1];const arg=a.slice(2).join(' ');if(sub==='mode'){const m=idx(MODES,arg);if(m>=0)setMode(m);else return bad(v)}else if(sub==='viz'){const m=idx(VIZ,arg);if(m>=0){S.viz=m;sfx('key')}else return bad(v)}else if(sub==='scheme'){const m=idx(SCHEME,arg);if(m>=0){S.scheme=m;sfx('key')}else return bad(v)}else if(sub==='imb'){S.imb=+arg||150;sfx('key')}else if(sub==='stack'){S.stacked=+arg||3;sfx('key')}else if(sub==='poc'){S.poc=!S.poc;sfx('key')}else if(sub==='va'){S.va=!S.va;sfx('key')}else if(sub==='auto'){S.autoTransform=+arg||28;sfx('key')}else return bad(v);return}
  if(c==='stat'){const n=S.stats.find(s=>s.toLowerCase().replace(/[^a-z]/g,'').startsWith((a[1]||'').toLowerCase().replace(/[^a-z]/g,'')));if(n){S.statsOn[n]=!S.statsOn[n];sfx('key')}else return bad(v);return}

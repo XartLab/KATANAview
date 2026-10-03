@@ -6,7 +6,7 @@
 
 | 路径 | 是什么 | 怎么用 |
 |---|---|---|
-| `project/` | 设计系统本体：`README.md`（原则 / 视觉基础 / 组件总览）、27 页文档、`tokens.json`（Console / Paper 双主题）、`components/<Card>/`（105 张卡：`README.md` 规格 + `preview.html` 预览，其中 PriceChart / Footprint 的预览是可运行实装）、`design-system.json`（artifact 清单） | 读 `project/README.md` 起步；每张卡的 `preview.html` 可直接在浏览器打开（需要 tokens：卡预览在 artifact 内由宿主注入 `:root` 变量，本地打开请先引入 `prototypes/chart-engine/tokens.css`） |
+| `project/` | 设计系统本体（`project/api/` 是 Design System 类型自动生成的摘要页，只覆盖它登记的 14 张卡；其余卡只有 `components/<Card>/README.md`；token 的事实源是 `tokens.json`，没有 `manifest.json`；CSS 形式且已解析别名的版本见 `prototypes/chart-engine/tokens.css`）：`README.md`（原则 / 视觉基础 / 组件总览）、27 页文档、`tokens.json`（Console / Paper 双主题）、`components/<Card>/`（105 张卡：`README.md` 规格 + `preview.html` 预览，其中 PriceChart / Footprint 的预览是可运行实装）、`design-system.json`（artifact 清单） | 读 `project/README.md` 起步；每张卡的 `preview.html` 可直接在浏览器打开（需要 tokens：卡预览在 artifact 内由宿主注入 `:root` 变量，本地打开请先引入 `prototypes/chart-engine/tokens.css`） |
 | `project/spec.md` · `project/tools.md` | **规格层**：系统边界、数据契约、公共状态、性能预算、施工规则；12 个 MVP 工具的功能 / 验收表 / Agent Artifact、规格名 → 卡名映射、ATAS 长尾、组件库补全进度（§16） | 施工一个工具只读 `spec.md` + `tools.md` 对应一节 + 卡 README + 仓库代码 |
 | `project/atas.md` · `project/coverage.md` | ATAS X 218 项功能对 94 卡的覆盖矩阵（范围 = 不做为零，顺序看 tools.md）；三家产品功能映射 | 与 `docs/ux/ATAS_COMPATIBILITY_MATRIX.md` 并读：那边是现有代码的做 / 不做状态，这边是目标范围 |
 | `project/engineering.md` · `stack.md` · `wheels.md` | 工程契约：四层 DoD、图表引擎选型（§2.2，自研 `@katana/chart`）、DataGrid 增量策略、轮子分档 | 与仓库 `RENDERING_DOCTRINE.md` / `TRADING_PLATFORM_WHEELS.md` 的冲突见 `docs/design/KATANA_CONSOLE.md` |

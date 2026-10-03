@@ -1,7 +1,7 @@
-const {chromium}=require('playwright');
+const {chromium}=require('playwright');const path=require('path');const PAGE='file://'+path.resolve(__dirname,'kc_local.html');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1100,height:600},deviceScaleFactor:1});
 const logs=[];p.on('console',m=>{if(m.type()==='error')logs.push('ERR: '+m.text())});p.on('pageerror',e=>logs.push('PAGEERROR: '+e.message));
-await p.goto('file:///tmp/claude-0/kc_local.html');await p.waitForTimeout(2000);
+await p.goto(PAGE);await p.waitForTimeout(2000);
 const run=c=>p.evaluate(c=>window.KChart.run(c),c);
 // candles + indicators + cvd pane + compare pane
 await run('style candles');await run('ind vwap');await run('ind ema');await run('pane cvd');await run('pane cmp');await p.waitForTimeout(600);
