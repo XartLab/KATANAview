@@ -269,6 +269,7 @@ Every path named below is under `project/` in this design system: read `project/
 | 像素基地 Hub v2 | SVG 像素基地：房间、Agent 任务牌、决定队列、自检、进入工作区的过渡 | 待机态 = 屏保 + 决定队列入口；内容按 tools.md §14 Agent Task 最低功能线补 |
 | Footprint 实装（首版） | Footprint 卡预览 | 手感与 Agent 表达的模子 |
 | Footprint on Vela | 独立样机（历史） | 验证了接缝，但署名 + 只用核心不划算 → 不采用 |
+| **KATANA DOM 梯子** | DOMLadder 卡预览 / 独立样机 | ATAS Smart DOM / DOM Trader 1:1 实装，引擎侧 L2 reducer 与纸面撮合，九态侦测，DOMArtifact |
 | **KATANA Chart 引擎** | PriceChart 卡预览 / 独立样机 | **自研 `@katana/chart` 段 1–3 已通**：序号轴、多 pane、六种样式、8 种绘图、分页、非时间柱、回放同流、九态、ChartArtifact（engineering §2.2） |
 | 《量化工作台联动模式调研》 | ATAS / TradingView / Bookmap / Sierra 等的联动方式 | 四层 context 的来源 |
 | 《ATAS X 功能清单与覆盖对照》+ 重分类清单（xlsx） | 218 项对 94 卡的矩阵 | atas.md / coverage.md；长尾范围 |
