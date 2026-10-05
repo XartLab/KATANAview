@@ -1,11 +1,12 @@
 import { CANDLE, candleRadius, candleShape, candleWidth, insetBody, wickWidth, type Box, type CandleShape } from './candle'
+import { swingPoints, visibleExtremes, type Extreme } from './maxima'
 import { easeOutCubic, MOTION } from './motion'
 import { PANE_SEPARATOR, paneAt } from './panes'
 import type { PriceScale } from './price-scale'
 import type { Plot, StudyOutput } from './studies/types'
 import type { TimeScale } from './time-scale'
 import { formatCrosshairTime, pickTimeTicks } from './time-ticks'
-import type { Bar, ChartOptions } from './types'
+import type { AxisLabelMode, Bar, ChartOptions } from './types'
 
 // 绘制：主层（背景、网格、各窗格内容、分隔线、坐标轴）与十字线层分开，十字线移动只重画上层。
 // 全部在设备像素里画（坐标 × dpr 再取整），线条与实体边缘清晰。窗格内容在平移到窗格顶部的坐标系里画，
@@ -160,7 +161,9 @@ export function drawMain(ctx: Ctx, frame: Frame) {
       drawSeries(ctx, view, extent)
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
-    if (pane.main && options.lastPrice.line && options.lastPrice.label !== 'off' && options.lastPrice.label !== 'label') drawLastPriceLine(ctx, view)
+    if (pane.main && hasLine(options.highLow)) for (const point of visibleExtremes(view.bars, extent.from, extent.to)) dashedLine(ctx, view, point.price, extremeColor(options, point))
+    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) dashedLine(ctx, view, view.bars[view.bars.length - 1].close, lastColor(view))
+    if (pane.main) drawMaxima(ctx, view, extent)
     ctx.restore()
   })
   if (frame.reveal && frame.reveal.alpha > 0) {
@@ -437,6 +440,62 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
   ctx.setLineDash([])
 }
 
+/**
+ * 极值标注照 OpenMarket：圆点（半径 2px）落在最高（最低）价那一点，一根 25px 的引线连到价格框；框半透明、圆角 4px、左右留 6px，
+ * 字 12px、700 粗；离图左边不到 100px 时标在点的右边，否则在左边。价格写全（不缩成 K / M），波段模式在后面带上相对上一点的涨跌幅（第一点写 0.0%）。
+ * 点和引线对齐到影线那一列与整像素上（引线与影线一样粗），框和字跟着引线走。
+ */
+const MAXIMA = { font: 12, weight: 700, padding: 6, height: 14, radius: 4, leader: 25, dot: 2, flip: 100, backdrop: 0.3 }
+
+const fontFamily = (font: string) => font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')
+
+function drawMaxima(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
+  const mode = frame.options.maxima
+  if (mode === 'off') return
+  const points = mode === 'basic' ? visibleExtremes(frame.bars, extent.from, extent.to) : swingPoints(frame.bars, extent.from, extent.to)
+  const { dpr } = frame.layout
+  ctx.font = `${MAXIMA.weight} ${MAXIMA.font * dpr}px ${fontFamily(frame.options.font)}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  points.forEach((point, index) => {
+    const price = point.price.toFixed(frame.precision)
+    const change = point.change === null ? '' : index === 0 ? ' (0.0%)' : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
+    maximaLabel(ctx, frame, point.index, frame.price.yOf(point.price), price + change)
+  })
+}
+
+function maximaLabel(ctx: Ctx, frame: Frame, index: number, y: number, text: string) {
+  const { dpr, paneHeight } = frame.layout
+  if (y < -50 || y > paneHeight + 50) return
+  const colors = frame.options.colors
+  const line = wickWidth(dpr)
+  const x = px(frame.time.xOf(index), dpr) + (line % 2) / 2
+  const level = Math.round(y * dpr) + (line % 2) / 2
+  const padding = MAXIMA.padding * dpr
+  const width = ctx.measureText(text).width + 2 * padding
+  const height = MAXIMA.height * dpr + padding
+  const toRight = frame.time.xOf(index) < MAXIMA.flip
+  const end = toRight ? x + MAXIMA.leader * dpr : x - MAXIMA.leader * dpr
+  const left = toRight ? end : end - width
+  const top = level - height / 2
+  ctx.strokeStyle = colors.crosshairLabelText
+  ctx.lineWidth = line
+  ctx.beginPath()
+  ctx.moveTo(x, level)
+  ctx.lineTo(end, level)
+  ctx.stroke()
+  ctx.fillStyle = colors.crosshairLabelText
+  ctx.beginPath()
+  ctx.arc(x, level, MAXIMA.dot * dpr, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = withAlpha(colors.crosshairLabel, MAXIMA.backdrop)
+  ctx.beginPath()
+  ctx.roundRect(left, top, width, height, MAXIMA.radius * dpr)
+  ctx.fill()
+  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillText(text, left + width / 2, top + height / 2 + dpr)
+}
+
 /** 现价线与现价标签的颜色：最新一根涨用涨色、跌用跌色。 */
 export const lastPriceColor = (options: ChartOptions, bar: Bar) => bar.close >= bar.open ? options.colors.up : options.colors.down
 
@@ -444,11 +503,15 @@ function lastColor(frame: Frame) {
   return lastPriceColor(frame.options, frame.last ?? frame.bars[frame.bars.length - 1])
 }
 
-function drawLastPriceLine(ctx: Ctx, frame: Frame) {
+const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
+const hasLabel = (mode: AxisLabelMode) => mode === 'label' || mode === 'both'
+const extremeColor = (options: ChartOptions, point: Extreme) => point.type === 'high' ? options.colors.up : options.colors.down
+
+/** 横贯主图的虚线：现价线、最高 / 最低价线。 */
+function dashedLine(ctx: Ctx, frame: Frame, price: number, color: string) {
   const { dpr, paneWidth } = frame.layout
-  const last = frame.bars[frame.bars.length - 1]
-  const y = px(frame.price.yOf(last.close), dpr) + 0.5
-  ctx.strokeStyle = lastColor(frame)
+  const y = px(frame.price.yOf(price), dpr) + 0.5
+  ctx.strokeStyle = color
   ctx.lineWidth = Math.max(1, Math.floor(dpr))
   ctx.setLineDash([2 * dpr, 3 * dpr])
   ctx.beginPath()
@@ -492,7 +555,8 @@ function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks
   ctx.globalAlpha = 1
 }
 
-type AxisLabel = { y: number; lines: string[]; background: string; color: string; fade?: Frame['labelFade'] }
+/** title：价格前面的名字（如「最高」），往左伸进图里，照 OpenMarket 的 High / Low 标签。 */
+type AxisLabel = { y: number; lines: string[]; title?: string; background: string; color: string; fade?: Frame['labelFade'] }
 
 const LABEL_LINE = 14
 const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
@@ -519,8 +583,10 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel) {
   const { layout } = frame
   const { dpr } = layout
   const height = labelHeight(label.lines)
-  const left = px(layout.paneWidth, dpr)
-  const body = px(layout.paneWidth + PILL.notch, dpr)
+  ctx.font = pillFont(frame.options.font, dpr)
+  const title = label.title ? ctx.measureText(label.title).width / dpr + PILL.padding * 2 : 0
+  const left = px(layout.paneWidth - title, dpr)
+  const body = px(layout.paneWidth - title + PILL.notch, dpr)
   const right = px(layout.paneWidth + layout.axisWidth - PILL.inset, dpr)
   const y0 = px(top, dpr)
   const y1 = px(top + height, dpr)
@@ -553,9 +619,14 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel) {
     ctx.globalAlpha = 1
   }
   ctx.fillStyle = label.color
-  ctx.font = pillFont(frame.options.font, dpr)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
+  if (label.title) {
+    ctx.fillText(label.title, body + px(PILL.padding, dpr), px(top + 2 + LABEL_LINE / 2, dpr))
+    ctx.fillStyle = withAlpha(label.color, 0.25)
+    ctx.fillRect(px(layout.paneWidth + PILL.notch, dpr), y0 + px(3, dpr), Math.max(1, Math.floor(dpr)), y1 - y0 - px(6, dpr))
+    ctx.fillStyle = label.color
+  }
   label.lines.forEach((text, index) => ctx.fillText(text, px(layout.paneWidth + PILL.notch + PILL.padding, dpr), px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
 }
 
@@ -576,8 +647,15 @@ function drawValueLabels(ctx: Ctx, frame: Frame, pane: PaneView) {
       labels.push({ y: frame.price.yOf(value), lines: [pane.format(value)], background, color: readableOn(background) })
     }
   }
-  const { lastPrice } = frame.options
-  if (pane.main && (lastPrice.label === 'label' || lastPrice.label === 'both')) labels.push(lastPriceLabel(frame))
+  const { lastPrice, highLow } = frame.options
+  if (pane.main && hasLabel(highLow)) {
+    const { from, to } = frame.time.visibleRange()
+    for (const point of visibleExtremes(frame.bars, from, to)) {
+      const background = extremeColor(frame.options, point)
+      labels.push({ y: frame.price.yOf(point.price), lines: [pane.format(point.price)], title: point.type === 'high' ? '最高' : '最低', background, color: readableOn(background) })
+    }
+  }
+  if (pane.main && hasLabel(lastPrice.label)) labels.push(lastPriceLabel(frame))
   const tops = placeLabels(labels, frame.layout.paneHeight)
   labels.forEach((label, index) => paintLabel(ctx, frame, tops[index], label))
 }

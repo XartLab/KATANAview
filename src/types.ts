@@ -16,6 +16,8 @@ export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
 export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
+/** 极值标注：off 不标；basic 标可见范围的最高最低价；advanced 标波段高低点。 */
+export type MaximaMode = 'off' | 'basic' | 'advanced'
 
 export type ChartColors = {
   background: string
@@ -49,6 +51,10 @@ export type ChartOptions = {
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
   lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; pulse: boolean; momentum: boolean }
+  /** 极值标注（照 OpenMarket 的 maximaMode，默认 basic）：basic 标可见范围的最高最低价，advanced 标波段高低点与涨跌幅。 */
+  maxima: MaximaMode
+  /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
+  highLow: AxisLabelMode
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
@@ -86,6 +92,8 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   grid: 'none',
   volume: { visible: true, height: 0.2 },
   lastPrice: { line: true, label: 'both', countdown: true, pulse: true, momentum: true },
+  maxima: 'basic',
+  highLow: 'off',
   intervalMs: null,
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',

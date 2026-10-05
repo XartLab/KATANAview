@@ -51,7 +51,7 @@ describe('主层', () => {
 
   it('蜡烛照 OpenMarket：够宽时实体是圆角矩形，上下边不取整；同色的一次画完', () => {
     const { ctx, calls } = recorder()
-    const view = frame()
+    const view = frame({ maxima: 'off' })
     view.time.barSpacing = 30
     drawMain(ctx, { ...view, layout: { ...view.layout, dpr: 1.75 } })
     const bodies = calls.filter((call) => call.op === 'roundRect')
@@ -64,7 +64,7 @@ describe('主层', () => {
 
   it('空心蜡烛：涨的实体只画一圈，中间不填底色', () => {
     const { ctx, calls } = recorder()
-    const view = frame({ seriesType: 'hollow' })
+    const view = frame({ seriesType: 'hollow', maxima: 'off' })
     view.time.barSpacing = 30
     drawMain(ctx, view)
     expect(calls.some((call) => call.op === 'fill' && call.args[0] === 'evenodd')).toBe(true)
@@ -98,6 +98,65 @@ describe('主层', () => {
       drawMain(ctx, frame({ seriesType }))
       expect(calls.length, seriesType).toBeGreaterThan(5)
     }
+  })
+})
+
+describe('极值与最高最低价', () => {
+  const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+  const dots = (calls: Call[]) => calls.filter((call) => call.op === 'arc')
+  const boxes = (calls: Call[]) => calls.filter((call) => call.op === 'roundRect')
+
+  it('默认标出可见范围的最高价与最低价：圆点落在最高（最低）价上，引线连到价格框', () => {
+    const { ctx, calls } = recorder()
+    const view = frame()
+    drawMain(ctx, view)
+    expect(dots(calls)).toHaveLength(2)
+    const off = recorder()
+    drawMain(off.ctx, frame({ maxima: 'off' }))
+    const count = (list: unknown[], text: string) => list.filter((item) => item === text).length
+    expect(count(texts(calls), '110.00')).toBe(count(texts(off.calls), '110.00') + 1)
+    expect(count(texts(calls), '90.00')).toBe(count(texts(off.calls), '90.00') + 1)
+    const [high] = dots(calls)
+    expect(Math.abs((high.args[1] as number) - view.price.yOf(110))).toBeLessThan(1)
+  })
+
+  it('价格框标在点的左边；离左边不到 100px 时改标在右边', () => {
+    const left = recorder()
+    drawMain(left.ctx, frame())
+    expect(boxes(left.calls)).toHaveLength(2)
+    for (const [index, box] of boxes(left.calls).entries()) expect((box.args[0] as number) + (box.args[2] as number)).toBeLessThan(dots(left.calls)[index].args[0] as number)
+    const right = recorder()
+    const view = frame()
+    view.time.rightOffset = 45
+    drawMain(right.ctx, view)
+    expect(boxes(right.calls)).toHaveLength(2)
+    for (const [index, box] of boxes(right.calls).entries()) expect(box.args[0] as number).toBeGreaterThan(dots(right.calls)[index].args[0] as number)
+  })
+
+  it('价格写全，不缩成 K', () => {
+    const { ctx, calls } = recorder()
+    const view = frame()
+    const big = bars.map((bar) => ({ ...bar, open: bar.open * 1000, high: bar.high * 1000, low: bar.low * 1000, close: bar.close * 1000 }))
+    view.price.autoFit(90_000, 110_000, 108_000)
+    drawMain(ctx, { ...view, bars: big })
+    expect(texts(calls)).toEqual(expect.arrayContaining(['110000.00', '90000.00']))
+  })
+
+  it('关掉就不标', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame({ maxima: 'off' }))
+    expect(dots(calls)).toHaveLength(0)
+  })
+
+  it('价格轴「最高 / 最低」：标签带名字，线是虚线；默认不显示', () => {
+    const shown = recorder()
+    drawMain(shown.ctx, frame({ highLow: 'both' }))
+    expect(texts(shown.calls)).toEqual(expect.arrayContaining(['最高', '最低']))
+    const dashes = (calls: Call[]) => calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).length
+    const hidden = recorder()
+    drawMain(hidden.ctx, frame())
+    expect(texts(hidden.calls)).not.toContain('最高')
+    expect(dashes(shown.calls)).toBe(dashes(hidden.calls) + 2)
   })
 })
 
