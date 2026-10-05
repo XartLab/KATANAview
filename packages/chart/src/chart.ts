@@ -1,5 +1,5 @@
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars } from './bars'
-import { approach, Fader, Fling, frameDt, MOTION, Tween, VelocityTracker } from './motion'
+import { approach, Fader, Fling, frameDt, Momentum, MOTION, Tween, VelocityTracker } from './motion'
 import { layoutPanes, MAIN_STRETCH, paneAt, resizePanes, separatorAt, STUDY_STRETCH, type PaneBox } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
 import { drawMain, drawOverlay, formatValue, lastPriceColor, scaleFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
@@ -141,6 +141,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   let shown: Bar[] = []
   let reveal: { before: number; start: number } | null = null
   let labelColor: { color: string; from: string | null; start: number } | null = null
+  const momentum = new Momentum()
+  let visibleSpan = 0
   let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
   let snapScales = true
   let snapTicks = true
@@ -308,6 +310,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
     }
     for (const state of studies) if (state.def.overlay && state.spec.visible !== false && state.output) studyExtent(state.output, from, future, range)
+    visibleSpan = range.high - range.low
     price.autoFit(range.low, range.high, display[from].close, how)
     for (const pane of panes) {
       if (!pane.study?.output) continue
@@ -366,10 +369,12 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     const ghostAlpha = ghost ? 1 - (now - ghost.start) / MOTION.crossfadeMs : 0
     if (ghost && ghostAlpha <= 0) ghost = null
     const pulse = wantsPulse(options, shown.length)
-    drawOverlay(overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null, pulse })
-    lastFrameAt = moving || ghost || pulse ? now : 0
+    const last = display[display.length - 1]
+    const arrows = options.lastPrice.momentum && last !== undefined && momentum.step(last.close, visibleSpan, now, lastFrameAt ? Math.min(now - lastFrameAt, 50) : 16.67)
+    drawOverlay(overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null, pulse, momentum: arrows ? { up: momentum.up, down: momentum.down } : null })
+    lastFrameAt = moving || ghost || pulse || arrows ? now : 0
     if (moving) invalidate(true)
-    else if (ghost || pulse) invalidate(false)
+    else if (ghost || pulse || arrows) invalidate(false)
   }
 
   function invalidate(mainLayer = true) {
@@ -569,6 +574,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       candle = null
       reveal = null
       labelColor = null
+      momentum.reset()
       snapScales = true
       snapTicks = true
       for (const pane of panes) pane.price.resetFit()
