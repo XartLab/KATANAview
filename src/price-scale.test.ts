@@ -98,4 +98,32 @@ describe('价格刻度', () => {
     scale.autoFit(100, 300, 100, 'snap')
     expect(scale.ease(1 / 60)).toBe(false)
   })
+
+  it('差不到半个像素就不追（照 OpenMarket 的缓动死区），直接到位', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 100, 'ease')
+    const top = scale.priceAt(0)
+    scale.autoFit(100, 200.05, 100, 'ease')
+    expect(scale.ease(1 / 60)).toBe(false)
+    expect(scale.priceAt(0)).toBeGreaterThan(top)
+  })
+
+  it('手势中走包络（照 OpenMarket）：价格出界才往外扩并多留 8%，宽出 1.6 倍才收；松手后回到贴合', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 100, 'snap')
+    const fitted = [scale.priceAt(scale.height), scale.priceAt(0)]
+    scale.hold(true)
+    scale.autoFit(110, 190, 100, 'snap')
+    expect([scale.priceAt(scale.height), scale.priceAt(0)]).toEqual(fitted)
+    scale.autoFit(105, 220, 100, 'snap')
+    const span = 115 / 0.8
+    expect(scale.priceAt(0)).toBeCloseTo(220 + span * 0.1 + 0.08 * span)
+    expect(scale.priceAt(scale.height)).toBeCloseTo(fitted[0])
+    scale.autoFit(150, 160, 100, 'snap')
+    const narrow = 10 / 0.8
+    expect(scale.priceAt(0)).toBeCloseTo(160 + narrow * 0.1 + 0.08 * narrow)
+    scale.hold(false)
+    scale.autoFit(150, 160, 100, 'snap')
+    expect(scale.priceAt(0)).toBeCloseTo(160 + narrow * 0.1)
+  })
 })

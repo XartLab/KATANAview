@@ -3,11 +3,15 @@ import type { PriceScaleMode } from './types'
 
 // 价格轴照 TradingView：自动模式按可见 K 线的最高最低 + 上下边距定范围；拖价格轴拉伸、竖直拖图平移后转手动；
 // 常规 / 对数 / 百分比（以第一根可见收盘为 0%）三种坐标，可反转。范围存在变换后的坐标里。
-// 自动范围变化时照 OpenMarket 平滑过去（ease）；第一次、换模式、百分比坐标直接到位（snap）。
+// 自动范围变化时照 OpenMarket 平滑过去（ease）；第一次、换模式、百分比坐标直接到位（snap）；差不到半个像素不追。
+// 手势中（拖动、甩、滚轮平移、缩放动画）照 OpenMarket 走「包络」：价格出界才往外扩并多留 8%，宽出 1.6 倍才收，不跟着每根 K 线抖。
 
 export type PriceScaleOptions = { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
 
 const TINY = 1e-12
+/** 包络参数与缓动死区，照 OpenMarket（headroom 0.08、slack max(1.05 + 2 × headroom, 1.6)、0.5px）。 */
+const ENVELOPE = { headroom: 0.08, slack: 1.6 }
+const EASE_DEADBAND_PX = 0.5
 
 export function niceStep(raw: number): number {
   if (!(raw > 0) || !Number.isFinite(raw)) return 1
@@ -31,6 +35,7 @@ export class PriceScale {
   private targetMin = 0
   private targetMax = 1
   private fitted = false
+  private envelope: { min: number; max: number } | null = null
 
   constructor(options: PriceScaleOptions) {
     this.mode = options.mode
@@ -80,15 +85,38 @@ export class PriceScale {
     const span = (b - a) / inner
     this.targetMin = a - span * this.marginBottom
     this.targetMax = b + span * this.marginTop
+    if (this.envelope && this.fitted && this.mode !== 'percent') this.applyEnvelope()
     if (how === 'snap' || !this.fitted || this.mode === 'percent') { this.min = this.targetMin; this.max = this.targetMax }
     this.fitted = true
   }
 
-  /** 往自动范围的目标追一步，返回是否还在动。差距小于范围的万分之一（远小于一个像素）就直接到位。 */
+  /** 手势开始 / 结束：开始时以当前显示的范围为包络；结束后下一次自动范围回到贴合（再平滑过去）。 */
+  hold(on: boolean) {
+    if (!on) this.envelope = null
+    else if (!this.envelope) this.envelope = { min: this.min, max: this.max }
+  }
+
+  /** 目标超出包络就往外扩（多留 headroom），没超出但包络宽过目标 slack 倍就收；其余不动。目标改成包络。 */
+  private applyEnvelope() {
+    const envelope = this.envelope!
+    const span = this.targetMax - this.targetMin
+    let { min, max } = envelope
+    if (this.targetMax > max) max = this.targetMax + ENVELOPE.headroom * span
+    if (this.targetMin < min) min = this.targetMin - ENVELOPE.headroom * span
+    if (min === envelope.min && max === envelope.max && max - min > ENVELOPE.slack * span) {
+      max = this.targetMax + ENVELOPE.headroom * span
+      min = this.targetMin - ENVELOPE.headroom * span
+    }
+    this.envelope = { min, max }
+    this.targetMin = min
+    this.targetMax = max
+  }
+
+  /** 往自动范围的目标追一步，返回是否还在动。差不到半个像素就直接到位（照 OpenMarket 的缓动死区，免得一直细抖）。 */
   ease(dt: number): boolean {
     if (!this.autoScale) return false
-    const settle = (this.targetMax - this.targetMin) * 1e-4
-    if (Math.abs(this.targetMin - this.min) <= settle && Math.abs(this.targetMax - this.max) <= settle) {
+    const pixels = (Math.max(Math.abs(this.targetMin - this.min), Math.abs(this.targetMax - this.max)) / Math.abs(this.max - this.min || 1)) * this.height
+    if (pixels < EASE_DEADBAND_PX) {
       this.min = this.targetMin
       this.max = this.targetMax
       return false

@@ -1,5 +1,5 @@
 // 时间轴刻度照 TradingView：每根 K 线按它跨过的时间边界打分（年 > 月 > 日 > 整点 > 分钟 > 秒），
-// 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。
+// 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。挑选见 TimeMarks。
 
 export type TimeZoneMode = 'local' | 'utc'
 
@@ -48,20 +48,68 @@ function label(weight: number, time: number, zone: TimeZoneMode): string {
   return `${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`
 }
 
-export type TimeTick = { index: number; x: number; label: string; weight: number }
+export type TimeTick = { index: number; time: number; label: string }
 
-/** candidates 按序号升序；previousTime 是第一根之前那根的时间（没有就传 null）。 */
-export function pickTimeTicks(candidates: readonly { index: number; time: number; x: number }[], zone: TimeZoneMode, minDistance: number, previousTime: number | null = null): TimeTick[] {
-  const scored = candidates.map((item, position) => ({
-    index: item.index,
-    x: item.x,
-    time: item.time,
-    weight: timeWeight(position === 0 ? previousTime : candidates[position - 1].time, item.time, zone),
-  }))
-  const order = [...scored].sort((a, b) => b.weight - a.weight || a.index - b.index)
-  const placed: typeof scored = []
-  for (const item of order) if (placed.every((other) => Math.abs(other.x - item.x) >= minDistance)) placed.push(item)
-  return placed.sort((a, b) => a.index - b.index).map((item) => ({ index: item.index, x: item.x, weight: item.weight, label: label(item.weight, item.time, zone) }))
+/**
+ * 时间轴刻度挑选，照 TradingView / lightweight-charts 的 TickMarks：每根 K 线的级别只在数据变时算一次（末尾新增只补算新的）；
+ * 挑刻度对整段数据做，只跟「至少隔几根」有关：按级别从高到低、同级从左到右，离已挑的不到 distance 根就跳过。
+ * 平移只是从挑好的里取可见的那段，不会因为左右边进出 K 线而换刻度；缩放到「隔几根」变了才重挑。
+ */
+export class TimeMarks {
+  private times: number[] = []
+  private zone: TimeZoneMode = 'local'
+  private weights = new Uint8Array(0)
+  private picked: { distance: number; indices: Int32Array } | null = null
+
+  sync(bars: readonly { time: number }[], zone: TimeZoneMode) {
+    const known = this.times.length
+    const appended = zone === this.zone && known > 0 && bars.length >= known && bars[0].time === this.times[0] && bars[known - 1].time === this.times[known - 1]
+    if (appended && bars.length === known) return
+    const from = appended ? known : 0
+    if (!appended) { this.times = []; this.zone = zone }
+    const weights = new Uint8Array(bars.length)
+    if (appended) weights.set(this.weights)
+    for (let index = from; index < bars.length; index++) {
+      weights[index] = timeWeight(index > 0 ? bars[index - 1].time : null, bars[index].time, zone)
+      this.times.push(bars[index].time)
+    }
+    this.weights = weights
+    this.picked = null
+  }
+
+  /** 第 from 到 to 根里的刻度；distance：两个刻度至少隔几根。 */
+  ticks(from: number, to: number, distance: number): TimeTick[] {
+    const indices = this.pick(Math.max(1, Math.ceil(distance)))
+    const out: TimeTick[] = []
+    for (let k = lowerBound(indices, from); k < indices.length && indices[k] <= to; k++) {
+      const index = indices[k]
+      out.push({ index, time: this.times[index], label: label(this.weights[index], this.times[index], this.zone) })
+    }
+    return out
+  }
+
+  private pick(distance: number): Int32Array {
+    if (this.picked?.distance === distance) return this.picked.indices
+    const count = this.weights.length
+    const levels = [...new Set(this.weights)].sort((a, b) => b - a)
+    const taken = new Uint8Array(count)
+    const free = (index: number) => {
+      for (let k = Math.max(0, index - distance + 1); k < Math.min(count, index + distance); k++) if (taken[k]) return false
+      return true
+    }
+    for (const level of levels) for (let index = 0; index < count; index++) if (this.weights[index] === level && free(index)) taken[index] = 1
+    const indices: number[] = []
+    for (let index = 0; index < count; index++) if (taken[index]) indices.push(index)
+    this.picked = { distance, indices: Int32Array.from(indices) }
+    return this.picked.indices
+  }
+}
+
+function lowerBound(sorted: Int32Array, value: number) {
+  let low = 0
+  let high = sorted.length
+  while (low < high) { const middle = (low + high) >> 1; if (sorted[middle] < value) low = middle + 1; else high = middle }
+  return low
 }
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
