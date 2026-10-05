@@ -44,9 +44,32 @@ describe('主层', () => {
   it('蜡烛：涨跌各用自己的颜色画实体', () => {
     const { ctx, calls } = recorder()
     drawMain(ctx, frame())
-    const fills = calls.filter((call) => call.op === 'fillRect').map((call) => call.fill)
+    const fills = calls.filter((call) => call.op === 'fill').map((call) => call.fill)
     expect(fills).toContain(DEFAULT_OPTIONS.colors.up)
     expect(fills).toContain(DEFAULT_OPTIONS.colors.down)
+  })
+
+  it('蜡烛照 OpenMarket：够宽时实体是圆角矩形，上下边不取整；同色的一次画完', () => {
+    const { ctx, calls } = recorder()
+    const view = frame()
+    view.time.barSpacing = 30
+    drawMain(ctx, { ...view, layout: { ...view.layout, dpr: 1.75 } })
+    const bodies = calls.filter((call) => call.op === 'roundRect')
+    expect(bodies).toHaveLength(bars.length)
+    expect(bodies.every((call) => (call.args[4] as number) > 0)).toBe(true)
+    expect(bodies.some((call) => !Number.isInteger(call.args[1]))).toBe(true)
+    const batches = calls.filter((call) => call.op === 'fill' && call.args[0] === 'evenodd').map((call) => call.fill)
+    expect(batches).toEqual([DEFAULT_OPTIONS.colors.up, DEFAULT_OPTIONS.colors.down])
+  })
+
+  it('空心蜡烛：涨的实体只画一圈，中间不填底色', () => {
+    const { ctx, calls } = recorder()
+    const view = frame({ seriesType: 'hollow' })
+    view.time.barSpacing = 30
+    drawMain(ctx, view)
+    expect(calls.some((call) => call.op === 'fill' && call.args[0] === 'evenodd')).toBe(true)
+    expect(calls.filter((call) => call.op === 'roundRect').length).toBeGreaterThan(bars.length)
+    expect(calls.some((call) => call.op === 'fillRect' && call.fill === DEFAULT_OPTIONS.colors.background && (call.args[2] as number) < 50)).toBe(false)
   })
 
   it('现价标签带倒计时', () => {

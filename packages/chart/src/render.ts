@@ -1,3 +1,4 @@
+import { CANDLE, candleRadius, candleShape, candleWidth, insetBody, wickWidth, type Box, type CandleShape } from './candle'
 import { easeOutCubic, MOTION } from './motion'
 import { PANE_SEPARATOR, paneAt } from './panes'
 import type { PriceScale } from './price-scale'
@@ -63,6 +64,7 @@ export function tickCandidates(frame: Frame): { price: number[][]; time: { index
 export type Crosshair = { index: number; y: number }
 
 type Ctx = CanvasRenderingContext2D
+type Body = CandleShape['body']
 
 const TIME_LABEL_DISTANCE = 90
 const PRICE_TICK_SPACING = 36
@@ -196,13 +198,13 @@ function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPriceTick[],
   ctx.globalAlpha = 1
 }
 
-/** K 线实体宽度：每根间距的 70%（照 OpenMarket 的 width 0.7），奇数像素好让影线居中。 */
-function barWidth(frame: Frame, ratio = 0.7) {
-  const { dpr } = frame.layout
-  let width = Math.max(1, Math.floor(frame.time.barSpacing * dpr * ratio))
-  if (width > 2 && width % 2 === 0) width -= 1
-  return width
+/** 柱宽（设备像素）：K 线、成交量、柱状图共用，照 OpenMarket 的实体宽算法（见 candle.ts）。 */
+function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
+  return candleWidth(frame.time.barSpacing, frame.layout.dpr, ratio)
 }
+
+/** 宽 width 的柱子以第 index 根的像素列为中线时的左边（与十字线同列）。 */
+const barLeft = (frame: Frame, index: number, width: number) => px(frame.time.xOf(index), frame.layout.dpr) + 0.5 - width / 2
 
 function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }) {
   if (extent.volume <= 0) return
@@ -212,9 +214,8 @@ function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: number; 
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
     const height = Math.max(1, Math.round((bar.volume / extent.volume) * area * dpr))
-    const x = px(frame.time.xOf(index), dpr) - Math.floor(width / 2)
     ctx.fillStyle = bar.close >= bar.open ? frame.options.colors.volumeUp : frame.options.colors.volumeDown
-    ctx.fillRect(x, px(paneHeight, dpr) - height, width, height)
+    ctx.fillRect(barLeft(frame, index, width), px(paneHeight, dpr) - height, width, height)
   }
 }
 
@@ -233,44 +234,57 @@ function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: number; 
   }
 }
 
+/**
+ * 蜡烛（实心、空心、平均 K、按量变宽）照 OpenMarket 画：几何见 candle.ts。
+ * 同色的实体、影线各进一条路径一次填完；实体先画，影线后画（影线伸进实体 1 个 CSS 像素盖住接缝）。
+ * 空心与描边：外框填边框色，空心用 evenodd 挖掉里面一圈，描边再在里面填实体色。
+ */
 function drawCandles(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, hollow: boolean, byVolume = false) {
   const { dpr } = frame.layout
   const colors = frame.options.colors
+  const spacing = frame.time.barSpacing
   const full = barWidth(frame)
-  const wick = Math.max(1, Math.floor(dpr))
+  const wick = wickWidth(dpr)
+  const radius = candleRadius(spacing, dpr)
+  const outer = new Map<string, Body[]>()
+  const inner = new Map<string, Body[]>()
+  const wicks = new Map<string, Box[]>()
+  const add = <T>(layer: Map<string, T[]>, color: string, item: T) => { const list = layer.get(color); if (list) list.push(item); else layer.set(color, [item]) }
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
     const up = bar.close >= bar.open
     const trendUp = hollow ? bar.close >= (frame.bars[index - 1]?.close ?? bar.open) : up
-    const xc = px(frame.time.xOf(index), dpr)
-    const yHigh = px(frame.price.yOf(bar.high), dpr)
-    const yLow = px(frame.price.yOf(bar.low), dpr)
-    const yOpen = px(frame.price.yOf(bar.open), dpr)
-    const yClose = px(frame.price.yOf(bar.close), dpr)
-    let width = full
-    if (byVolume && extent.volume > 0) { width = Math.max(1, Math.round(full * Math.sqrt(bar.volume / extent.volume))); if (width > 2 && width % 2 === 0) width -= 1 }
-    const top = Math.min(yHigh, yLow)
-    ctx.fillStyle = trendUp ? colors.upWick : colors.downWick
-    ctx.fillRect(xc - Math.floor(wick / 2), top, wick, Math.max(1, Math.abs(yLow - yHigh)))
-    if (width < 2) continue
-    const bodyTop = Math.min(yOpen, yClose)
-    const bodyHeight = Math.max(1, Math.abs(yClose - yOpen))
-    const left = xc - Math.floor(width / 2)
-    if (hollow && up) {
-      ctx.fillStyle = colors.background
-      ctx.fillRect(left, bodyTop, width, bodyHeight)
-      ctx.strokeStyle = trendUp ? colors.upBorder : colors.downBorder
-      ctx.lineWidth = wick
-      ctx.strokeRect(left + wick / 2, bodyTop + wick / 2, width - wick, Math.max(0, bodyHeight - wick))
-      continue
-    }
-    ctx.fillStyle = hollow ? (trendUp ? colors.up : colors.down) : (up ? colors.upBorder : colors.downBorder)
-    ctx.fillRect(left, bodyTop, width, bodyHeight)
-    if (width > 2 * wick + 1 && bodyHeight > 2 * wick) {
-      ctx.fillStyle = hollow ? (trendUp ? colors.up : colors.down) : (up ? colors.up : colors.down)
-      ctx.fillRect(left + wick, bodyTop + wick, width - 2 * wick, bodyHeight - 2 * wick)
-    }
+    const width = byVolume && extent.volume > 0 ? candleWidth(spacing * Math.sqrt(bar.volume / extent.volume), dpr) : full
+    const y = { open: frame.price.yOf(bar.open) * dpr, high: frame.price.yOf(bar.high) * dpr, low: frame.price.yOf(bar.low) * dpr, close: frame.price.yOf(bar.close) * dpr }
+    const empty = hollow && up
+    const shape = candleShape(px(frame.time.xOf(index), dpr), y, width, wick, radius, dpr, empty ? wick : undefined)
+    for (const box of shape.wicks) add(wicks, trendUp ? colors.upWick : colors.downWick, box)
+    const fill = hollow ? (trendUp ? colors.up : colors.down) : (up ? colors.up : colors.down)
+    const border = hollow ? (trendUp ? colors.upBorder : colors.downBorder) : (up ? colors.upBorder : colors.downBorder)
+    const hole = insetBody(shape.body, wick)
+    add(outer, border, shape.body)
+    if (hole && empty) add(outer, border, hole)
+    else if (hole && border !== fill) add(inner, fill, hole)
   }
+  for (const [color, bodies] of outer) fillBodies(ctx, color, bodies, 'evenodd')
+  for (const [color, bodies] of inner) fillBodies(ctx, color, bodies, 'nonzero')
+  for (const [color, boxes] of wicks) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    for (const box of boxes) ctx.rect(box.x, box.y, box.width, box.height)
+    ctx.fill()
+  }
+}
+
+/** 一种颜色的实体一次填完：有圆角走 roundRect，没有走 rect。evenodd 让空心实体的内圈挖空（实体之间互不重叠，不影响其他）。 */
+function fillBodies(ctx: Ctx, color: string, bodies: Body[], rule: CanvasFillRule) {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  for (const body of bodies) {
+    if (body.radius > 0) ctx.roundRect(body.x, body.y, body.width, body.height, body.radius)
+    else ctx.rect(body.x, body.y, body.width, body.height)
+  }
+  ctx.fill(rule)
 }
 
 function drawOhlcBars(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
@@ -297,7 +311,7 @@ function drawColumns(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
     const bar = frame.bars[index]
     const y = px(frame.price.yOf(bar.close), dpr)
     ctx.fillStyle = bar.close >= (frame.bars[index - 1]?.close ?? bar.open) ? withAlpha(frame.options.colors.up, 0.6) : withAlpha(frame.options.colors.down, 0.6)
-    ctx.fillRect(px(frame.time.xOf(index), dpr) - Math.floor(width / 2), y, width, Math.max(1, bottom - y))
+    ctx.fillRect(barLeft(frame, index, width), y, width, Math.max(1, bottom - y))
   }
 }
 
@@ -309,7 +323,7 @@ function drawHighLow(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
     const yHigh = px(frame.price.yOf(bar.high), dpr)
     const yLow = px(frame.price.yOf(bar.low), dpr)
     ctx.fillStyle = bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down
-    ctx.fillRect(px(frame.time.xOf(index), dpr) - Math.floor(width / 2), Math.min(yHigh, yLow), width, Math.max(1, Math.abs(yLow - yHigh)))
+    ctx.fillRect(barLeft(frame, index, width), Math.min(yHigh, yLow), width, Math.max(1, Math.abs(yLow - yHigh)))
   }
 }
 
@@ -847,6 +861,6 @@ function barPlot(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; to: 
     if (value === null) continue
     const y = px(frame.price.yOf(value), dpr)
     ctx.fillStyle = plot.colors?.[target - (plot.offset ?? 0)] ?? plot.color
-    ctx.fillRect(px(frame.time.xOf(target), dpr) - Math.floor(width / 2), Math.min(y, zero), width, Math.max(1, Math.abs(zero - y)))
+    ctx.fillRect(barLeft(frame, target, width), Math.min(y, zero), width, Math.max(1, Math.abs(zero - y)))
   }
 }

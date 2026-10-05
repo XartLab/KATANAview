@@ -26,3 +26,9 @@
 - Linux 暂不考虑；目标用户按 NVIDIA / AMD 独显的 Windows / macOS 桌面考虑。
 - 性能计时、帧率、GPU 耗时这类数字只给开发调试用，不在界面上展示；用户只看图表。显卡按能力分档（检测到独显开更重的效果），不做 N 卡专属路线；跑在集成显卡上时只提示一次怎么切到独显。
 - 引入 Three.js 前先做尖刺：Three.js 纹理热力对比 Canvas2D 缓存热力，用 KATANAview ofc 的基准场景测 1 / 4 / 12 个面板，按数字定（Claude 提议）。KATANAview 已有实测：PixiJS 对订单流无提速；每面板各开 GPU 画布、文字与 GPU 交替绘制会更慢；最大的杠杆是缓存画完的部分、每帧只画在变的东西。
+
+## 2026-10-06 · K 线画法照 OpenMarket，回头走 GL（用户确认）
+
+- K 线照 OpenMarket 的画法：横向对齐物理像素（实体宽 = 间距 × 70% − 1px、取奇数像素，影线在 2 倍以下缩放只有 1 个物理像素），纵向不取整、靠抗锯齿柔边；实体宽过 6px 带圆角（宽度的 10%，最多 6px）。参数读自 OpenMarket 的 WebGL K 线着色器（见当日对话）。
+- 先用 Canvas2D 实现；回头 K 线也改走 GL。几何单独放在 `packages/chart/src/candle.ts`，与画法无关，GL 画法直接复用。
+- 与 OpenMarket 已知的差别：它在宽实体上的柔边约 1 个 CSS 像素，Canvas2D 原生抗锯齿约 1 个物理像素；改走 GL 时补齐。
