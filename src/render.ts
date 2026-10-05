@@ -203,8 +203,8 @@ function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
   return candleWidth(frame.time.barSpacing, frame.layout.dpr, ratio)
 }
 
-/** 宽 width 的柱子以第 index 根的像素列为中线时的左边（与十字线同列）。 */
-const barLeft = (frame: Frame, index: number, width: number) => px(frame.time.xOf(index), frame.layout.dpr) + 0.5 - width / 2
+/** 宽 width 的柱子以第 index 根的中线（与 K 线影线同一条，见 candle.ts）居中时的左边。 */
+const barLeft = (frame: Frame, index: number, width: number) => px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
 
 function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }) {
   if (extent.volume <= 0) return
@@ -289,7 +289,7 @@ function fillBodies(ctx: Ctx, color: string, bodies: Body[], rule: CanvasFillRul
 
 function drawOhlcBars(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr } = frame.layout
-  const line = Math.max(1, Math.floor(dpr))
+  const line = wickWidth(dpr)
   const tick = Math.max(1, Math.floor(frame.time.barSpacing * dpr * 0.35))
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]

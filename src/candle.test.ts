@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { candleRadius, candleShape, candleWidth, insetBody, wickWidth } from './candle'
 
 describe('K 线几何（照 OpenMarket）', () => {
-  it('实体宽 = 间距 × 70% − 1px；2 倍以下取奇数像素，正好 2 个像素取 2.25；2 倍以上不调', () => {
+  it('实体宽 = 间距 × 70% − 1px，奇偶跟影线一致（影线正好居中、左右边落在整像素上）', () => {
     expect(candleWidth(10, 1)).toBe(7)
-    expect(candleWidth(10, 1.75)).toBe(11)
-    expect(candleWidth(4, 1)).toBe(2.25)
+    expect(candleWidth(10, 1.75)).toBe(12)
+    expect(candleWidth(4, 1)).toBe(3)
     expect(candleWidth(1, 1)).toBe(1)
+    expect(candleWidth(2, 1.75)).toBe(2)
     expect(candleWidth(10, 2)).toBe(12)
     expect(candleWidth(10, 1, 0.6)).toBe(5)
   })
 
-  it('影线：2 倍以下是 1 个物理像素，2 倍以上按倍数', () => {
-    expect([1, 1.25, 1.5, 1.75, 2, 3].map(wickWidth)).toEqual([1, 1, 1, 1, 2, 3])
+  it('影线 1 个 CSS 像素取整：175% 下 2 个物理像素（原先 1 个，太细）', () => {
+    expect([1, 1.25, 1.5, 1.75, 2, 3].map(wickWidth)).toEqual([1, 1, 2, 2, 2, 3])
   })
 
   it('圆角：实体宽过 6 个 CSS 像素才有，为宽度的 10%，最多 6px，按设备像素给', () => {
@@ -30,12 +31,19 @@ describe('K 线几何（照 OpenMarket）', () => {
     expect(doji.body.radius).toBe(0.875)
   })
 
-  it('影线 1 个像素宽、对准实体中线，两端取整，伸进实体 1 个 CSS 像素', () => {
+  it('影线对准实体中线，两端取整，伸进实体 1 个 CSS 像素', () => {
     const { wicks } = candleShape(100, { open: 50.3, high: 20.6, low: 90.2, close: 60.8 }, 11, 1, 0, 2)
     expect(wicks).toEqual([
       { x: 100, y: 21, width: 1, height: 52 - 21 },
       { x: 100, y: 59, width: 1, height: 90 - 59 },
     ])
+  })
+
+  it('影线是偶数像素时中线落在像素缝上，实体与影线的左右边都在整像素上', () => {
+    const { body, wicks } = candleShape(100, { open: 50, high: 20, low: 90, close: 60 }, 12, 2, 0, 1.75)
+    expect(body.x).toBe(94)
+    expect(wicks[0].x).toBe(99)
+    expect(wicks[0].width).toBe(2)
   })
 
   it('价格轴倒置（高价在下）时影线照样从实体伸向最高最低', () => {
