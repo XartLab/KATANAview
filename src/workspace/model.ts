@@ -1,0 +1,422 @@
+import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
+import type { LinkGroup, PanelConfig, PanelInstance } from '../panels/kit/types'
+import { addSplitLeaf, createTemplateTree, removeSplitLeaf, replaceSplitRatio, swapSplitLeaves, type SplitNode } from './split-tree'
+
+// 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
+
+export const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
+export const MAX_WORKSPACES = 8
+export const MAX_PANES = 16
+const MAX_WIDGETS_PER_PANE = 8
+const MAX_PINNED = 6
+const MAX_CONFIG_BYTES = 100_000
+
+export type PaneId = string
+export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'
+export type WorkspacePane = { id: PaneId; widgets: PanelInstance[]; activeWidgetIndex: number }
+export type WorkspaceLayout = { panes: WorkspacePane[]; tree: SplitNode; focusedPaneId: PaneId; maximizedPaneId: PaneId | null }
+export type ConsoleWorkspace = { id: string; name: string; market: MarketScope; layout: WorkspaceLayout; pinned: PanelKind[] }
+export type WorkspaceState = { version: 1; activeWorkspaceId: string; workspaces: ConsoleWorkspace[] }
+export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>
+
+const MARKETS: readonly MarketScope[] = ['all', 'cn', 'crypto', 'us_futures', 'etf', 'forex', 'commodity', 'global']
+const GROUPS: readonly LinkGroup[] = ['A', 'B', 'C', 'D']
+export const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id)
+const validName = (name: string) => name.trim().length >= 1 && name.trim().length <= 64
+
+export function emptyLayout(): WorkspaceLayout {
+  return {
+    panes: [{ id: 'p1', widgets: [], activeWidgetIndex: -1 }, { id: 'p2', widgets: [], activeWidgetIndex: -1 }],
+    tree: createTemplateTree('2x1', ['p1', 'p2'])!,
+    focusedPaneId: 'p1',
+    maximizedPaneId: null,
+  }
+}
+
+export const initialWorkspaceState = (): WorkspaceState => ({
+  version: 1,
+  activeWorkspaceId: 'tab-1',
+  workspaces: [{ id: 'tab-1', name: 'Tab 1', market: 'all', layout: emptyLayout(), pinned: [] }],
+})
+
+export function activeWorkspace(state: WorkspaceState): ConsoleWorkspace {
+  return state.workspaces.find((item) => item.id === state.activeWorkspaceId) ?? state.workspaces[0]
+}
+
+function updateWorkspace(state: WorkspaceState, workspaceId: string, change: (workspace: ConsoleWorkspace) => ConsoleWorkspace): WorkspaceState {
+  let changed = false
+  const workspaces = state.workspaces.map((workspace) => {
+    if (workspace.id !== workspaceId) return workspace
+    const next = change(workspace)
+    if (next !== workspace) changed = true
+    return next
+  })
+  return changed ? { ...state, workspaces } : state
+}
+
+function updateLayout(state: WorkspaceState, workspaceId: string, change: (layout: WorkspaceLayout) => WorkspaceLayout): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    const layout = change(workspace.layout)
+    return layout === workspace.layout ? workspace : { ...workspace, layout }
+  })
+}
+
+const copyLayout = (layout: WorkspaceLayout): WorkspaceLayout => structuredClone(layout)
+const freshWidget = (widget: PanelInstance): PanelInstance => ({ ...structuredClone(widget), id: crypto.randomUUID() })
+
+// ---- 顶层 Tab ----
+
+export function addWorkspace(state: WorkspaceState, id: string): WorkspaceState {
+  if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
+  const market = activeWorkspace(state).market
+  const workspace: ConsoleWorkspace = { id, name: `Tab ${state.workspaces.length + 1}`, market, layout: emptyLayout(), pinned: [] }
+  return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, workspace] }
+}
+
+export function selectWorkspace(state: WorkspaceState, id: string): WorkspaceState {
+  return state.activeWorkspaceId !== id && state.workspaces.some((item) => item.id === id) ? { ...state, activeWorkspaceId: id } : state
+}
+
+export function renameWorkspace(state: WorkspaceState, id: string, name: string): WorkspaceState {
+  if (!validName(name)) return state
+  return updateWorkspace(state, id, (workspace) => workspace.name === name.trim() ? workspace : { ...workspace, name: name.trim() })
+}
+
+export function setWorkspaceMarket(state: WorkspaceState, id: string, market: MarketScope): WorkspaceState {
+  if (!MARKETS.includes(market)) return state
+  return updateWorkspace(state, id, (workspace) => workspace.market === market ? workspace : { ...workspace, market })
+}
+
+export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: string): WorkspaceState {
+  const source = state.workspaces.find((item) => item.id === sourceId)
+  if (!source || !validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
+  const layout = copyLayout(source.layout)
+  layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  const copy: ConsoleWorkspace = { ...source, id, name: `${source.name.slice(0, 61)} 副本`, layout, pinned: [...source.pinned] }
+  return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, copy] }
+}
+
+export function importWorkspace(state: WorkspaceState, id: string, source: ConsoleWorkspace): WorkspaceState {
+  if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
+  const imported: ConsoleWorkspace = { ...structuredClone(source), id, name: `${source.name.slice(0, 61)} 导入` }
+  return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, imported] }
+}
+
+export function closeWorkspace(state: WorkspaceState, id: string): WorkspaceState {
+  const index = state.workspaces.findIndex((item) => item.id === id)
+  if (index < 0 || state.workspaces.length === 1) return state
+  const workspaces = state.workspaces.filter((item) => item.id !== id)
+  const activeWorkspaceId = state.activeWorkspaceId === id ? workspaces[Math.min(index, workspaces.length - 1)].id : state.activeWorkspaceId
+  return { ...state, activeWorkspaceId, workspaces }
+}
+
+export function reorderWorkspaces(state: WorkspaceState, sourceId: string, targetId: string): WorkspaceState {
+  const from = state.workspaces.findIndex((item) => item.id === sourceId)
+  const to = state.workspaces.findIndex((item) => item.id === targetId)
+  if (from < 0 || to < 0 || from === to) return state
+  const workspaces = [...state.workspaces]
+  workspaces.splice(to, 0, workspaces.splice(from, 1)[0])
+  return { ...state, workspaces }
+}
+
+export function togglePinned(state: WorkspaceState, workspaceId: string, kind: PanelKind): WorkspaceState {
+  if (!isPanelKind(kind)) return state
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    if (workspace.pinned.includes(kind)) return { ...workspace, pinned: workspace.pinned.filter((item) => item !== kind) }
+    return workspace.pinned.length >= MAX_PINNED ? workspace : { ...workspace, pinned: [...workspace.pinned, kind] }
+  })
+}
+
+// ---- 格子与格子内 Tab 组 ----
+
+export function focusPane(state: WorkspaceState, workspaceId: string, paneId: PaneId): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => layout.focusedPaneId === paneId || !layout.panes.some((pane) => pane.id === paneId) ? layout : { ...layout, focusedPaneId: paneId })
+}
+
+export function addPaneWidget(state: WorkspaceState, workspaceId: string, paneId: PaneId, widget: PanelInstance): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const pane = layout.panes.find((item) => item.id === paneId)
+    if (!pane || pane.widgets.length >= MAX_WIDGETS_PER_PANE) return layout
+    return { ...layout, focusedPaneId: paneId, panes: layout.panes.map((item) => item.id === paneId ? { ...item, widgets: [...item.widgets, widget], activeWidgetIndex: item.widgets.length } : item) }
+  })
+}
+
+export function replacePaneWidget(state: WorkspaceState, workspaceId: string, paneId: PaneId, widget: PanelInstance): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => ({ ...layout, panes: layout.panes.map((pane) => {
+    if (pane.id !== paneId) return pane
+    if (!pane.widgets.length) return { ...pane, widgets: [widget], activeWidgetIndex: 0 }
+    return { ...pane, widgets: pane.widgets.map((item, index) => index === pane.activeWidgetIndex ? widget : item) }
+  }) }))
+}
+
+export function selectPaneWidget(state: WorkspaceState, workspaceId: string, paneId: PaneId, index: number): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const pane = layout.panes.find((item) => item.id === paneId)
+    if (!pane || !Number.isInteger(index) || index < 0 || index >= pane.widgets.length || (pane.activeWidgetIndex === index && layout.focusedPaneId === paneId)) return layout
+    return { ...layout, focusedPaneId: paneId, panes: layout.panes.map((item) => item.id === paneId ? { ...item, activeWidgetIndex: index } : item) }
+  })
+}
+
+export function closePaneWidget(state: WorkspaceState, workspaceId: string, paneId: PaneId, index: number): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const pane = layout.panes.find((item) => item.id === paneId)
+    if (!pane || !Number.isInteger(index) || index < 0 || index >= pane.widgets.length) return layout
+    const widgets = pane.widgets.filter((_, current) => current !== index)
+    const activeWidgetIndex = widgets.length === 0 ? -1 : Math.min(pane.activeWidgetIndex > index ? pane.activeWidgetIndex - 1 : pane.activeWidgetIndex, widgets.length - 1)
+    return { ...layout, focusedPaneId: paneId, panes: layout.panes.map((item) => item.id === paneId ? { ...item, widgets, activeWidgetIndex } : item) }
+  })
+}
+
+export function closePane(state: WorkspaceState, workspaceId: string, paneId: PaneId): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    if (!layout.panes.some((pane) => pane.id === paneId)) return layout
+    if (layout.panes.length === 1) {
+      if (layout.panes[0].widgets.length === 0 && layout.maximizedPaneId === null) return layout
+      return { ...layout, panes: [{ ...layout.panes[0], widgets: [], activeWidgetIndex: -1 }], maximizedPaneId: null }
+    }
+    const panes = layout.panes.filter((pane) => pane.id !== paneId)
+    return { ...layout, panes, tree: removeSplitLeaf(layout.tree, paneId), focusedPaneId: panes[0].id, maximizedPaneId: null }
+  })
+}
+
+/** ATAS 克隆：当前格子的活动面板复制一份，放在整个布局右侧的新格子里。 */
+export function clonePaneWidget(state: WorkspaceState, workspaceId: string, paneId: PaneId, newPaneId: PaneId): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const source = layout.panes.find((pane) => pane.id === paneId)
+    if (!source || layout.panes.length >= MAX_PANES || !validId(newPaneId) || layout.panes.some((pane) => pane.id === newPaneId)) return layout
+    const original = source.widgets[source.activeWidgetIndex]
+    const widgets = original ? [freshWidget(original)] : []
+    const ratio = layout.panes.length / (layout.panes.length + 1)
+    const tree: SplitNode = { kind: 'split', axis: 'row', ratio, defaultRatio: ratio, children: [layout.tree, { kind: 'pane', instanceId: newPaneId }] }
+    return { ...layout, tree, panes: [...layout.panes, { id: newPaneId, widgets, activeWidgetIndex: widgets.length ? 0 : -1 }], focusedPaneId: newPaneId, maximizedPaneId: null }
+  })
+}
+
+export function isolatePane(state: WorkspaceState, workspaceId: string, paneId: PaneId, closeAll = false): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const pane = layout.panes.find((item) => item.id === paneId)
+    if (!pane) return layout
+    return { panes: [closeAll ? { ...pane, widgets: [], activeWidgetIndex: -1 } : pane], tree: { kind: 'pane', instanceId: paneId }, focusedPaneId: paneId, maximizedPaneId: null }
+  })
+}
+
+/** 「在新标签页中打开」：活动面板复制到一个新的顶层 Tab。 */
+export function copyPaneToWorkspace(state: WorkspaceState, workspaceId: string, paneId: PaneId, id: string): WorkspaceState {
+  const source = state.workspaces.find((item) => item.id === workspaceId)
+  const pane = source?.layout.panes.find((item) => item.id === paneId)
+  if (!source || !pane || !validId(id) || state.workspaces.length >= MAX_WORKSPACES || state.workspaces.some((item) => item.id === id)) return state
+  const active = pane.widgets[pane.activeWidgetIndex]
+  const widgets = active ? [freshWidget(active)] : []
+  const layout: WorkspaceLayout = { panes: [{ id: 'p1', widgets, activeWidgetIndex: widgets.length ? 0 : -1 }], tree: { kind: 'pane', instanceId: 'p1' }, focusedPaneId: 'p1', maximizedPaneId: null }
+  return { ...state, workspaces: [...state.workspaces, { id, name: `Tab ${state.workspaces.length + 1}`, market: source.market, layout, pinned: [] }] }
+}
+
+export function setSplitRatio(state: WorkspaceState, workspaceId: string, ratio: number, path: number[] = []): WorkspaceState {
+  if (!Number.isFinite(ratio)) return state
+  return updateLayout(state, workspaceId, (layout) => {
+    if (layout.panes.length < 2) return layout
+    const tree = replaceSplitRatio(layout.tree, path, Math.max(0.1, Math.min(0.9, Math.round(ratio * 1000) / 1000)))
+    return tree === layout.tree ? layout : { ...layout, tree }
+  })
+}
+
+export function dockPaneWidget(state: WorkspaceState, workspaceId: string, sourceId: PaneId, index: number, targetId: PaneId, side: DockSide, newPaneId: PaneId, targetIndex?: number): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const source = layout.panes.find((pane) => pane.id === sourceId)
+    const target = layout.panes.find((pane) => pane.id === targetId)
+    if (!source || !target || !Number.isInteger(index) || index < 0 || index >= source.widgets.length) return layout
+    const widget = source.widgets[index]
+    if (side === 'center' && sourceId === targetId) {
+      if (targetIndex === undefined) return layout
+      const to = Math.max(0, Math.min(targetIndex, source.widgets.length - 1))
+      if (to === index) return layout
+      const widgets = [...source.widgets]
+      widgets.splice(to, 0, widgets.splice(index, 1)[0])
+      return { ...layout, focusedPaneId: sourceId, panes: layout.panes.map((pane) => pane.id === sourceId ? { ...pane, widgets, activeWidgetIndex: to } : pane) }
+    }
+    if (side === 'center' && target.widgets.length >= MAX_WIDGETS_PER_PANE) return layout
+    if (side !== 'center' && (layout.panes.length >= MAX_PANES || !validId(newPaneId) || layout.panes.some((pane) => pane.id === newPaneId) || (sourceId === targetId && source.widgets.length === 1))) return layout
+    const widgets = source.widgets.filter((_, current) => current !== index)
+    let panes = layout.panes.map((pane) => pane.id === sourceId ? { ...pane, widgets, activeWidgetIndex: widgets.length === 0 ? -1 : Math.min(pane.activeWidgetIndex > index ? pane.activeWidgetIndex - 1 : pane.activeWidgetIndex, widgets.length - 1) } : pane)
+    let tree = layout.tree
+    if (widgets.length === 0 && sourceId !== targetId) {
+      panes = panes.filter((pane) => pane.id !== sourceId)
+      tree = removeSplitLeaf(tree, sourceId)
+    }
+    let focusedPaneId = targetId
+    if (side === 'center') {
+      const at = targetIndex === undefined ? target.widgets.length : Math.max(0, Math.min(targetIndex, target.widgets.length))
+      panes = panes.map((pane) => pane.id === targetId ? { ...pane, widgets: [...pane.widgets.slice(0, at), widget, ...pane.widgets.slice(at)], activeWidgetIndex: at } : pane)
+    } else {
+      panes = [...panes, { id: newPaneId, widgets: [widget], activeWidgetIndex: 0 }]
+      tree = addSplitLeaf(tree, newPaneId, targetId, side === 'left' || side === 'right' ? 'row' : 'column')
+      if (side === 'left' || side === 'top') tree = swapSplitLeaves(tree, newPaneId, targetId)
+      focusedPaneId = newPaneId
+    }
+    return { ...layout, panes, tree, focusedPaneId, maximizedPaneId: null }
+  })
+}
+
+export function togglePaneMaximize(state: WorkspaceState, workspaceId: string, paneId: PaneId): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => layout.panes.some((pane) => pane.id === paneId)
+    ? { ...layout, focusedPaneId: paneId, maximizedPaneId: layout.maximizedPaneId === paneId ? null : paneId }
+    : layout)
+}
+
+// ---- 面板实例 ----
+
+export function findWidget(state: WorkspaceState, widgetId: string): { workspace: ConsoleWorkspace; widget: PanelInstance } | null {
+  for (const workspace of state.workspaces) {
+    for (const pane of workspace.layout.panes) {
+      const widget = pane.widgets.find((item) => item.id === widgetId)
+      if (widget) return { workspace, widget }
+    }
+  }
+  return null
+}
+
+function mapWidgets(state: WorkspaceState, workspaceId: string | null, change: (widget: PanelInstance) => PanelInstance): WorkspaceState {
+  let changed = false
+  const workspaces = state.workspaces.map((workspace) => {
+    if (workspaceId !== null && workspace.id !== workspaceId) return workspace
+    let touched = false
+    const panes = workspace.layout.panes.map((pane) => {
+      let paneTouched = false
+      const widgets = pane.widgets.map((widget) => {
+        const next = change(widget)
+        if (next !== widget) paneTouched = true
+        return next
+      })
+      if (!paneTouched) return pane
+      touched = true
+      return { ...pane, widgets }
+    })
+    if (!touched) return workspace
+    changed = true
+    return { ...workspace, layout: { ...workspace.layout, panes } }
+  })
+  return changed ? { ...state, workspaces } : state
+}
+
+export function updateWidget(state: WorkspaceState, widgetId: string, change: (widget: PanelInstance) => PanelInstance): WorkspaceState {
+  return mapWidgets(state, null, (widget) => widget.id === widgetId ? change(widget) : widget)
+}
+
+/** 跨所有工作区更新同类面板（模板改名、删除后同步引用）。 */
+export function updateWidgetsOfKind(state: WorkspaceState, kind: PanelKind, change: (widget: PanelInstance) => PanelInstance): WorkspaceState {
+  return mapWidgets(state, null, (widget) => widget.kind === kind ? change(widget) : widget)
+}
+
+/** 联动组（ATAS 颜色组）：同一工作区同组面板共用品种。 */
+export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  const { workspace, widget } = found
+  return mapWidgets(state, workspace.id, (item) => (item.id === widgetId || (widget.group !== null && item.group === widget.group)) && item.symbol !== symbol ? { ...item, symbol } : item)
+}
+
+export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: LinkGroup | null): WorkspaceState {
+  const found = findWidget(state, widgetId)
+  if (!found || found.widget.group === group) return state
+  const leader = group === null ? undefined : found.workspace.layout.panes.flatMap((pane) => pane.widgets).find((item) => item.id !== widgetId && item.group === group)
+  return updateWidget(state, widgetId, (widget) => ({ ...widget, group, symbol: leader ? leader.symbol : widget.symbol }))
+}
+
+// ---- 存档 ----
+
+export function serializeWorkspaceState(state: WorkspaceState): string {
+  return JSON.stringify(state)
+}
+
+function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), depth = 0): SplitNode | null {
+  if (!value || typeof value !== 'object' || depth > MAX_PANES) return null
+  const node = value as Partial<SplitNode>
+  if (node.kind === 'pane') {
+    if (typeof node.instanceId !== 'string' || !ids.has(node.instanceId) || seen.has(node.instanceId)) return null
+    seen.add(node.instanceId)
+    return { kind: 'pane', instanceId: node.instanceId }
+  }
+  if (node.kind !== 'split' || (node.axis !== 'row' && node.axis !== 'column') || !Array.isArray(node.children) || node.children.length !== 2) return null
+  const ratioOk = (ratio: unknown) => typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 && ratio < 1
+  if (!ratioOk(node.ratio) || !ratioOk(node.defaultRatio)) return null
+  const first = decodeTree(node.children[0], ids, seen, depth + 1)
+  const second = decodeTree(node.children[1], ids, seen, depth + 1)
+  if (!first || !second || (depth === 0 && seen.size !== ids.size)) return null
+  return { kind: 'split', axis: node.axis, ratio: node.ratio!, defaultRatio: node.defaultRatio!, children: [first, second] }
+}
+
+const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string')
+
+function isConfig(value: unknown): value is PanelConfig {
+  if (!value || typeof value !== 'object') return false
+  const config = value as Partial<PanelConfig>
+  const settingsOk = !!config.settings && typeof config.settings === 'object' && !Array.isArray(config.settings)
+    && Object.values(config.settings).every((item) => ['string', 'number', 'boolean'].includes(typeof item) || isStringArray(item))
+  const columnsOk = Array.isArray(config.columns) && config.columns.every((column) => column && typeof column.id === 'string' && typeof column.visible === 'boolean' && typeof column.width === 'number')
+  const toolbarOk = !!config.toolbar && isStringArray(config.toolbar.hidden) && isStringArray(config.toolbar.order)
+  return settingsOk && columnsOk && toolbarOk && (config.template === null || typeof config.template === 'string') && JSON.stringify(config).length <= MAX_CONFIG_BYTES
+}
+
+function isInstance(value: unknown): value is PanelInstance {
+  if (!value || typeof value !== 'object') return false
+  const widget = value as Partial<PanelInstance>
+  return validId(widget.id) && isPanelKind(widget.kind)
+    && (widget.title === undefined || (typeof widget.title === 'string' && validName(widget.title)))
+    && (widget.symbol === null || (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32))
+    && (widget.group === null || GROUPS.includes(widget.group as LinkGroup))
+    && isConfig(widget.config)
+}
+
+function decodeLayout(value: unknown): WorkspaceLayout | null {
+  if (!value || typeof value !== 'object') return null
+  const candidate = value as Partial<WorkspaceLayout>
+  if (!Array.isArray(candidate.panes) || candidate.panes.length < 1 || candidate.panes.length > MAX_PANES) return null
+  const ids = new Set<PaneId>()
+  const panes: WorkspacePane[] = []
+  for (const pane of candidate.panes) {
+    if (!pane || !validId(pane.id) || ids.has(pane.id) || !Array.isArray(pane.widgets) || pane.widgets.length > MAX_WIDGETS_PER_PANE || !pane.widgets.every(isInstance)) return null
+    const expected = pane.widgets.length === 0 ? -1 : pane.activeWidgetIndex
+    if (!Number.isInteger(pane.activeWidgetIndex) || pane.activeWidgetIndex !== expected || pane.activeWidgetIndex >= pane.widgets.length || pane.activeWidgetIndex < -1) return null
+    ids.add(pane.id)
+    panes.push({ id: pane.id, widgets: structuredClone(pane.widgets), activeWidgetIndex: pane.activeWidgetIndex })
+  }
+  const widgetIds = panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+  if (new Set(widgetIds).size !== widgetIds.length) return null
+  if (!validId(candidate.focusedPaneId) || !ids.has(candidate.focusedPaneId)) return null
+  if (candidate.maximizedPaneId !== null && (!validId(candidate.maximizedPaneId) || !ids.has(candidate.maximizedPaneId))) return null
+  const tree = decodeTree(candidate.tree, ids)
+  if (!tree) return null
+  return { panes, tree, focusedPaneId: candidate.focusedPaneId, maximizedPaneId: candidate.maximizedPaneId ?? null }
+}
+
+export function decodeWorkspaceState(raw: string): WorkspaceState | null {
+  let value: unknown
+  try { value = JSON.parse(raw) } catch { return null }
+  if (!value || typeof value !== 'object') return null
+  const candidate = value as { version?: unknown; activeWorkspaceId?: unknown; workspaces?: unknown }
+  if (candidate.version !== 1 || typeof candidate.activeWorkspaceId !== 'string' || !Array.isArray(candidate.workspaces) || candidate.workspaces.length < 1 || candidate.workspaces.length > MAX_WORKSPACES) return null
+  const ids = new Set<string>()
+  const workspaces: ConsoleWorkspace[] = []
+  for (const item of candidate.workspaces as Partial<ConsoleWorkspace>[]) {
+    if (!item || !validId(item.id) || ids.has(item.id) || typeof item.name !== 'string' || !validName(item.name) || !MARKETS.includes(item.market as MarketScope)) return null
+    if (!Array.isArray(item.pinned) || item.pinned.length > MAX_PINNED || !item.pinned.every(isPanelKind) || new Set(item.pinned).size !== item.pinned.length) return null
+    const layout = decodeLayout(item.layout)
+    if (!layout) return null
+    ids.add(item.id)
+    workspaces.push({ id: item.id, name: item.name, market: item.market as MarketScope, layout, pinned: [...item.pinned] })
+  }
+  if (!ids.has(candidate.activeWorkspaceId)) return null
+  return { version: 1, activeWorkspaceId: candidate.activeWorkspaceId, workspaces }
+}
+
+export function loadWorkspaceState(storage: StoragePort): { state: WorkspaceState; status: 'fresh' | 'restored' | 'invalid' } {
+  let raw: string | null
+  try { raw = storage.getItem(WORKSPACE_STORAGE_KEY) } catch { return { state: initialWorkspaceState(), status: 'invalid' } }
+  if (raw === null) return { state: initialWorkspaceState(), status: 'fresh' }
+  const state = decodeWorkspaceState(raw)
+  return state ? { state, status: 'restored' } : { state: initialWorkspaceState(), status: 'invalid' }
+}
+
+export function persistWorkspaceState(storage: StoragePort, state: WorkspaceState): boolean {
+  try { storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(state)); return true } catch { return false }
+}

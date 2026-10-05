@@ -1,0 +1,145 @@
+// 「+ → 新小部件」目录。纯数据：菜单、替换小部件、空格子选择、Agent describe 都读这一份。
+// 第一段逐字照抄 ATAS X 的新小部件目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
+// （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
+
+export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
+
+export const MARKET_SCOPES: readonly { id: MarketScope; name: string }[] = [
+  { id: 'all', name: '跨市场' },
+  { id: 'cn', name: 'A 股' },
+  { id: 'crypto', name: '加密' },
+  { id: 'us_futures', name: '美国期货' },
+  { id: 'etf', name: 'ETF' },
+  { id: 'forex', name: '外汇' },
+  { id: 'commodity', name: '商品' },
+  { id: 'global', name: '全球' },
+]
+
+export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA'
+
+export type CatalogItem = {
+  kind: string
+  name: string
+  source: CatalogSource
+  /** 参照对象，未实装卡上原样展示。 */
+  reference: string
+  /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
+  markets?: readonly MarketScope[]
+}
+
+export type CatalogEntry =
+  | { type: 'item'; item: CatalogItem }
+  | { type: 'group'; name: string; entries: CatalogEntry[] }
+  | { type: 'separator' }
+
+const item = (kind: string, name: string, source: CatalogSource, reference: string, markets?: MarketScope[]): CatalogEntry =>
+  ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
+const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
+const separator: CatalogEntry = { type: 'separator' }
+
+const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X 新小部件 › ${name}`)
+const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) => item(kind, name, 'OpenMarket', reference, markets)
+const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) => item(kind, name, 'KATANA', reference, markets)
+
+export const CATALOG: readonly CatalogEntry[] = [
+  atas('chart', '图表'),
+  atas('dom', '市场深度'),
+  atas('smartTape', '智能磁带'),
+  atas('bidAskTape', 'Bid/Ask Tape'),
+  atas('allPrices', '所有价格'),
+  atas('heatmap', 'Heatmap'),
+  atas('copyTrading', '复制交易'),
+  atas('marketReplay', '市场回放'),
+  group('表格', [
+    atas('accounts', '账户'),
+    atas('positions', '仓位'),
+    atas('orders', '订单'),
+    atas('trades', '交易'),
+    atas('journal', '交易日志'),
+    atas('riskManager', '风险管理'),
+  ]),
+  atas('web', '网页'),
+  separator,
+  group('工具', [
+    om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
+    om('calls', '喊单', 'OpenMarket Panels › Tools › Calls'),
+    om('goLive', '直播', 'OpenMarket Panels › Tools › Go live'),
+  ]),
+  group('面板', [
+    om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
+    om('objects', '对象树', 'OpenMarket Panels › Objects'),
+    om('news', '新闻', 'OpenMarket Panels › News'),
+    om('editor', '脚本编辑器', 'OpenMarket Panels › Editor'),
+  ]),
+  group('终端', [
+    om('orderTicket', '下单面板', 'OpenMarket Trade 面板'),
+    om('alerts', '告警', 'OpenMarket Terminal › Alerts'),
+    om('bookDelta', '订单簿 Delta', 'OpenMarket Orderbook › Delta'),
+    om('tradesLiquidations', '成交与强平', 'OpenMarket Trade & Liquidations', ['crypto']),
+    om('volumeStats', '成交量统计', 'OpenMarket Volume Stats'),
+    om('liquidityStats', '流动性统计', 'OpenMarket Liquidity Stats'),
+    om('marketStats', '市场统计', 'OpenMarket Market Stats'),
+  ]),
+  separator,
+  group('A 股', [
+    ours('cnLimitLadder', '涨停梯队', 'KATANA A 股盯盘', ['cn']),
+    ours('cnDragonTiger', '龙虎榜', 'KATANA A 股复盘', ['cn']),
+    ours('cnSectorRotation', '板块轮动', 'KATANA A 股研究', ['cn']),
+    ours('cnSentiment', '情绪周期', 'KATANA A 股研究', ['cn']),
+    ours('cnIntradayMoves', '盘中异动', 'KATANA A 股盯盘', ['cn']),
+    ours('cnAuction', '集合竞价', 'KATANA A 股盯盘', ['cn']),
+  ]),
+  group('研究', [
+    ours('screener', '选股', 'KATANA 研究'),
+    ours('fundamentals', '基本面', 'KATANA 研究'),
+    ours('economicCalendar', '经济日历', 'KATANA 研究 · ATAS Economic Calendar'),
+  ]),
+  group('量化', [
+    ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
+    ours('factorResearch', '因子研究', 'KATANA 量化'),
+    ours('runCenter', '运行中心', 'KATANA 量化'),
+  ]),
+  group('模型', [
+    ours('datasets', '数据集', 'KATANA 模型'),
+    ours('modelTraining', '模型训练', 'KATANA 模型'),
+    ours('modelCard', '模型卡', 'KATANA 模型'),
+  ]),
+  group('OpenAlice', [
+    ours('aliceSession', '会话', 'OpenAlice'),
+    ours('decisionQueue', '决策队列', 'OpenAlice · 人工接受后才生效'),
+  ]),
+]
+
+const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
+  entries.flatMap((entry) => entry.type === 'item' ? [entry.item] : entry.type === 'group' ? flatten(entry.entries) : [])
+
+export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
+const BY_KIND = new Map(CATALOG_ITEMS.map((entry) => [entry.kind, entry]))
+
+export type PanelKind = string
+
+export function catalogItem(kind: PanelKind): CatalogItem | undefined {
+  return BY_KIND.get(kind)
+}
+
+export function isPanelKind(kind: unknown): kind is PanelKind {
+  return typeof kind === 'string' && BY_KIND.has(kind)
+}
+
+export function availableIn(entry: CatalogItem, market: MarketScope): boolean {
+  return market === 'all' || !entry.markets || entry.markets.includes(market)
+}
+
+/** 按工作区市场裁掉不适用的入口；空分组与多余分隔线一并去掉。 */
+export function catalogFor(market: MarketScope, entries: readonly CatalogEntry[] = CATALOG): CatalogEntry[] {
+  const kept: CatalogEntry[] = []
+  for (const entry of entries) {
+    if (entry.type === 'item') { if (availableIn(entry.item, market)) kept.push(entry) }
+    else if (entry.type === 'group') {
+      const children = catalogFor(market, entry.entries)
+      if (children.length) kept.push({ ...entry, entries: children })
+    } else if (kept.length && kept[kept.length - 1].type !== 'separator') kept.push(entry)
+  }
+  while (kept.length && kept[kept.length - 1].type === 'separator') kept.pop()
+  return kept
+}

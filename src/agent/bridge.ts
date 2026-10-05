@@ -1,0 +1,106 @@
+import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
+import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
+import { emptyBook, templateDirty } from '../panels/kit/templates'
+import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import { isBuilt, panelName, specFor } from '../panels/registry'
+import { findWidget } from '../workspace/model'
+import type { ConsoleController } from '../workspace/store'
+
+// Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走同一条 panelAction 通道。
+// 每次 Agent 改动都记一条带来源的日志，供人回看。
+
+type AgentLogEntry = { at: string; source: 'agent'; widgetId: string; action: PanelAction; result: ActionResult }
+
+function describeWidget(controller: ConsoleController, widget: PanelInstance) {
+  const spec = specFor(widget.kind)
+  const book = controller.store.state.templates[widget.kind] ?? emptyBook()
+  const tools = orderedTools(spec.tools ?? [], widget.config.toolbar)
+  return {
+    id: widget.id,
+    kind: widget.kind,
+    name: panelName(widget.kind),
+    title: widget.title ?? null,
+    built: isBuilt(widget.kind),
+    status: isBuilt(widget.kind) ? spec.status?.(widget) ?? 'disconnected' : 'unbuilt',
+    symbol: widget.symbol,
+    group: widget.group,
+    settings: resolveSettings(spec, widget.config.settings),
+    overrides: widget.config.settings,
+    columns: resolveColumns(spec.columns, widget.config.columns),
+    toolbar: { visible: tools.filter((entry) => !entry.hidden).map((entry) => entry.tool.id), hidden: tools.filter((entry) => entry.hidden).map((entry) => entry.tool.id) },
+    template: widget.config.template,
+    templateDirty: templateDirty(spec, book, widget.config),
+  }
+}
+
+const flattenCatalog = (entries: readonly CatalogEntry[], path: string[] = []): { kind: string; name: string; path: string[]; built: boolean }[] =>
+  entries.flatMap((entry) => entry.type === 'item' ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
+    : entry.type === 'group' ? flattenCatalog(entry.entries, [...path, entry.name]) : [])
+
+export function createAgentApi(controller: ConsoleController) {
+  const log: AgentLogEntry[] = []
+  return {
+    version: 1 as const,
+    /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。 */
+    describe: () => {
+      const state = controller.store.state.workspace
+      return {
+        activeWorkspaceId: state.activeWorkspaceId,
+        workspaces: state.workspaces.map((workspace) => ({
+          id: workspace.id,
+          name: workspace.name,
+          market: workspace.market,
+          focusedPaneId: workspace.layout.focusedPaneId,
+          panes: workspace.layout.panes.map((pane) => ({
+            id: pane.id,
+            activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
+            widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
+          })),
+        })),
+      }
+    },
+    /** 新小部件目录（按市场裁剪后），path 是菜单路径。 */
+    catalog: (market: MarketScope = 'all') => flattenCatalog(catalogFor(market)),
+    /** 某类面板可改的东西：设置字段、列、工具条。 */
+    schema: (kind: string) => {
+      if (!isPanelKind(kind)) return null
+      const spec = specFor(kind)
+      return {
+        kind,
+        built: isBuilt(kind),
+        tabs: spec.tabs,
+        fields: spec.fields,
+        columns: spec.columns ?? [],
+        tools: (spec.tools ?? []).map((tool) => ({ id: tool.id, label: tool.label, side: tool.side, keep: tool.keep ?? false })),
+      }
+    },
+    exec: (widgetId: string, action: PanelAction): ActionResult => {
+      const result = controller.panelAction(widgetId, action)
+      log.push({ at: new Date().toISOString(), source: 'agent', widgetId, action, result })
+      if (log.length > 200) log.shift()
+      return result
+    },
+    addPanel: (kind: string, target: { workspaceId?: string; paneId?: string } = {}): ActionResult & { widgetId?: string } => {
+      const workspace = target.workspaceId ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId) : controller.activeWorkspace()
+      if (!workspace) return { ok: false, message: '工作区不存在' }
+      if (!isPanelKind(kind)) return { ok: false, message: `没有面板 ${kind}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}` }
+      const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
+      return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
+    },
+    widget: (widgetId: string) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return found ? describeWidget(controller, found.widget) : null
+    },
+    history: () => [...log],
+  }
+}
+
+export type KatanaAgentApi = ReturnType<typeof createAgentApi>
+
+declare global {
+  interface Window { katana?: KatanaAgentApi }
+}
+
+export function installAgentBridge(controller: ConsoleController) {
+  window.katana = createAgentApi(controller)
+}

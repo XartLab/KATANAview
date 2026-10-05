@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { createAgentApi } from '../agent/bridge'
+import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
+import { createConsoleController } from './store'
+
+const memory = (): StoragePort & { data: Map<string, string> } => {
+  const data = new Map<string, string>()
+  return { data, getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value) } }
+}
+
+const setup = () => {
+  const storage = memory()
+  const controller = createConsoleController(storage)
+  const workspaceId = controller.store.state.workspace.activeWorkspaceId
+  return { storage, controller, workspaceId }
+}
+
+describe('控制台状态', () => {
+  it('新建面板、改设置，存档可往返解码', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'H1' })).toEqual({ ok: true })
+    expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'X' })).toEqual({ ok: false, message: '时间框架：值不合法' })
+    const raw = storage.data.get(WORKSPACE_STORAGE_KEY)!
+    const decoded = decodeWorkspaceState(raw)!
+    expect(decoded.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timeframe: 'H1' })
+    expect(serializeWorkspaceState(decoded)).toBe(raw)
+  })
+
+  it('拒绝未知面板类型与损坏存档', () => {
+    const { controller, workspaceId } = setup()
+    expect(controller.addWidget(workspaceId, 'p1', 'nope')).toBeNull()
+    expect(decodeWorkspaceState('{"version":1}')).toBeNull()
+    expect(decodeWorkspaceState('not json')).toBeNull()
+  })
+
+  it('联动组：同组面板共用品种，加入组时继承组内品种', () => {
+    const { controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(a, { type: 'group', group: 'A' })
+    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT' })
+    controller.panelAction(b, { type: 'group', group: 'A' })
+    const panes = controller.store.state.workspace.workspaces[0].layout.panes
+    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT')
+    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT')
+  })
+
+  it('模板改名时同类其他面板的引用跟着改；默认模板套用到新面板', () => {
+    const { controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(a, { type: 'set', key: 'session', value: 'rth' })
+    controller.panelAction(a, { type: 'template', op: 'add', name: '期货' })
+    controller.panelAction(b, { type: 'template', op: 'load', name: '期货' })
+    controller.panelAction(a, { type: 'template', op: 'rename', name: '期货', newName: 'ES' })
+    const widgets = controller.store.state.workspace.workspaces[0].layout.panes.flatMap((pane) => pane.widgets)
+    expect(widgets.map((widget) => widget.config.template)).toEqual(['ES', 'ES'])
+    controller.panelAction(a, { type: 'template', op: 'default', name: 'ES' })
+    const c = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const created = controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((widget) => widget.id === c)!
+    expect(created.config).toMatchObject({ template: 'ES', settings: { session: 'rth' } })
+  })
+
+  it('Agent 与 UI 走同一通道：describe 读到的就是界面状态，改动留日志', () => {
+    const { controller, workspaceId } = setup()
+    const api = createAgentApi(controller)
+    const added = api.addPanel('chart')
+    expect(added.ok).toBe(true)
+    expect(api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })).toEqual({ ok: true })
+    expect(api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })).toEqual({ ok: false, message: '品种 不能隐藏' })
+    const widget = api.describe().workspaces[0].panes[0].widgets[0]
+    expect(widget).toMatchObject({ kind: 'chart', status: 'no-symbol', settings: { timeframe: 'M5' }, toolbar: { hidden: ['screenshot'] } })
+    expect(api.history().map((entry) => entry.result.ok)).toEqual([true, false])
+    expect(api.addPanel('unknownKind').ok).toBe(false)
+    expect(api.catalog('cn').some((item) => item.kind === 'tradesLiquidations')).toBe(false)
+    expect(api.schema('chart')?.fields.length).toBeGreaterThan(10)
+    expect(workspaceId).toBe('tab-1')
+  })
+
+  it('格子：克隆放到右侧新格子，拖入别的格子合并为标签', () => {
+    const { controller, workspaceId } = setup()
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    controller.cloneWidget(workspaceId, 'p1')
+    let layout = controller.store.state.workspace.workspaces[0].layout
+    expect(layout.panes).toHaveLength(3)
+    controller.dockWidget(workspaceId, layout.panes[2].id, 0, 'p1', 'center')
+    layout = controller.store.state.workspace.workspaces[0].layout
+    expect(layout.panes).toHaveLength(2)
+    expect(layout.panes[0].widgets).toHaveLength(2)
+  })
+})

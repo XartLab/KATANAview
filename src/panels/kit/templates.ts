@@ -1,0 +1,111 @@
+import { compactSettings, emptyConfig, resolveColumns, sameSnapshot, snapshot } from './config'
+import type { PanelAction, PanelConfig, PanelSpec, TemplateSnapshot } from './types'
+
+// 模板九动作照 ATAS Templates：Load · Reset · Defaults · Add · Save · Delete · Rename · Export · Import。
+// 每种面板一本模板簿；新建面板时自动套用该簿的默认模板。
+
+export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultName: string | null }
+export type TemplateLibrary = Record<string, TemplateBook>
+
+export const emptyBook = (): TemplateBook => ({ items: {}, defaultName: null })
+
+type TemplateAction = Extract<PanelAction, { type: 'template' }>
+export type TemplateOutcome = { book: TemplateBook; config: PanelConfig; message: string }
+
+const validName = (name: string | undefined): name is string => typeof name === 'string' && name.trim().length > 0 && name.trim().length <= 64
+
+export function templateDirty(spec: PanelSpec, book: TemplateBook, config: PanelConfig): boolean {
+  const item = config.template ? book.items[config.template] : undefined
+  return !!item && !sameSnapshot(spec, item, config)
+}
+
+export function configForNewPanel(spec: PanelSpec, book: TemplateBook | undefined): PanelConfig {
+  const name = book?.defaultName
+  const item = name ? book.items[name] : undefined
+  return item ? { ...structuredClone(item), template: name! } : emptyConfig()
+}
+
+export function applyTemplateAction(spec: PanelSpec, book: TemplateBook, config: PanelConfig, action: TemplateAction): TemplateOutcome | string {
+  const name = action.name?.trim()
+  switch (action.op) {
+    case 'load': {
+      const item = name ? book.items[name] : undefined
+      if (!item) return `没有模板 ${name ?? ''}`.trim()
+      return { book, config: { ...structuredClone(item), template: name! }, message: `已应用模板 ${name}` }
+    }
+    case 'save': {
+      const target = name || config.template
+      if (!target || !book.items[target]) return '先选中或新建一个模板'
+      return { book: { ...book, items: { ...book.items, [target]: snapshot(spec, config) } }, config: { ...config, template: target }, message: `已保存 ${target}` }
+    }
+    case 'add': {
+      if (!validName(name)) return '输入模板名（1–64 字）'
+      if (book.items[name]) return '已存在同名模板'
+      return { book: { ...book, items: { ...book.items, [name]: snapshot(spec, config) } }, config: { ...config, template: name }, message: `已新建 ${name}` }
+    }
+    case 'delete': {
+      if (!name || !book.items[name]) return '先选中一个模板'
+      const items = { ...book.items }
+      delete items[name]
+      return {
+        book: { items, defaultName: book.defaultName === name ? null : book.defaultName },
+        config: config.template === name ? { ...config, template: null } : config,
+        message: `已删除 ${name}`,
+      }
+    }
+    case 'rename': {
+      const next = action.newName?.trim()
+      if (!name || !book.items[name]) return '先选中一个模板'
+      if (!validName(next)) return '输入新名字（1–64 字）'
+      if (next !== name && book.items[next]) return '已存在同名模板'
+      const items: Record<string, TemplateSnapshot> = {}
+      for (const [key, value] of Object.entries(book.items)) items[key === name ? next : key] = value
+      return {
+        book: { items, defaultName: book.defaultName === name ? next : book.defaultName },
+        config: config.template === name ? { ...config, template: next } : config,
+        message: `已改名为 ${next}`,
+      }
+    }
+    case 'default': {
+      if (name && !book.items[name]) return `没有模板 ${name}`
+      return { book: { ...book, defaultName: name || null }, config, message: name ? `新建面板将默认套用 ${name}` : '已取消默认模板' }
+    }
+    case 'reset':
+      return { book, config: emptyConfig(), message: '已恢复出厂设置' }
+    case 'import': {
+      const parsed = parseTemplateFile(spec, action.json ?? '')
+      if (typeof parsed === 'string') return parsed
+      let target = parsed.name
+      while (book.items[target]) target += ' (2)'
+      return { book: { ...book, items: { ...book.items, [target]: parsed.snapshot } }, config, message: `已导入 ${target}` }
+    }
+  }
+}
+
+export function exportTemplate(spec: PanelSpec, book: TemplateBook, name: string): string | null {
+  const item = book.items[name]
+  return item ? JSON.stringify({ kind: spec.kind, name, ...item }, null, 2) : null
+}
+
+function parseTemplateFile(spec: PanelSpec, json: string): { name: string; snapshot: TemplateSnapshot } | string {
+  let value: unknown
+  try { value = JSON.parse(json) } catch { return '文件格式不兼容：不是 JSON' }
+  if (!value || typeof value !== 'object') return '文件格式不兼容'
+  const file = value as Record<string, unknown>
+  if (file.kind !== spec.kind) return `文件格式不兼容：这不是 ${spec.kind} 的模板`
+  const settings = file.settings
+  const columns = file.columns
+  const toolbar = file.toolbar as Record<string, unknown> | undefined
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return '文件格式不兼容：缺少 settings'
+  if (!Array.isArray(columns) || !columns.every((column) => column && typeof column.id === 'string' && typeof column.visible === 'boolean' && typeof column.width === 'number')) return '文件格式不兼容：columns 不合法'
+  if (!toolbar || !Array.isArray(toolbar.hidden) || !Array.isArray(toolbar.order) || ![...toolbar.hidden, ...toolbar.order].every((id) => typeof id === 'string')) return '文件格式不兼容：toolbar 不合法'
+  const name = typeof file.name === 'string' && validName(file.name) ? file.name.trim() : '导入的模板'
+  return {
+    name,
+    snapshot: {
+      settings: compactSettings(spec, settings as Record<string, never>),
+      columns: resolveColumns(spec.columns, columns),
+      toolbar: { hidden: toolbar.hidden as string[], order: toolbar.order as string[] },
+    },
+  }
+}

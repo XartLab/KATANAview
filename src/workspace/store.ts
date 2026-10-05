@@ -1,0 +1,194 @@
+import { createStore } from '@tanstack/react-store'
+import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
+import { moveColumn, moveTool, setSetting, setToolHidden, updateColumn } from '../panels/kit/config'
+import { applyTemplateAction, configForNewPanel, emptyBook, type TemplateLibrary } from '../panels/kit/templates'
+import type { ActionResult, PanelAction, PanelConfig, PanelInstance } from '../panels/kit/types'
+import { specFor } from '../panels/registry'
+import {
+  activeWorkspace, addPaneWidget, addWorkspace, closePane, closePaneWidget, closeWorkspace, clonePaneWidget, copyPaneToWorkspace, decodeWorkspaceState,
+  dockPaneWidget, duplicateWorkspace, findWidget, focusPane, importWorkspace, isolatePane, loadWorkspaceState, persistWorkspaceState, renameWorkspace,
+  reorderWorkspaces, replacePaneWidget, selectPaneWidget, selectWorkspace, setSplitRatio, setWidgetGroup, setWidgetSymbol, setWorkspaceMarket,
+  togglePaneMaximize, togglePinned, updateWidget, updateWidgetsOfKind,
+  type ConsoleWorkspace, type DockSide, type PaneId, type StoragePort, type WorkspaceState,
+} from './model'
+
+export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
+
+type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
+export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; archiveStatus: ArchiveStatus }
+
+function loadTemplates(storage: StoragePort): TemplateLibrary {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(TEMPLATE_STORAGE_KEY) ?? '{}')
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+    const out: TemplateLibrary = {}
+    for (const [kind, book] of Object.entries(value as Record<string, TemplateLibrary[string]>)) {
+      if (!isPanelKind(kind) || !book || typeof book.items !== 'object' || Array.isArray(book.items)) continue
+      out[kind] = { items: book.items, defaultName: typeof book.defaultName === 'string' && book.defaultName in book.items ? book.defaultName : null }
+    }
+    return out
+  } catch { return {} }
+}
+
+const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
+const fail = (message: string): ActionResult => ({ ok: false, message })
+
+export function createConsoleController(storage: StoragePort) {
+  const loaded = loadWorkspaceState(storage)
+  const store = createStore<ConsoleState>({
+    workspace: loaded.state,
+    templates: loadTemplates(storage),
+    archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
+  })
+
+  const commit = (next: WorkspaceState) => {
+    const previous = store.state
+    if (next === previous.workspace) return
+    const archiveStatus = previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
+    store.setState((current) => ({ ...current, workspace: next, archiveStatus }))
+  }
+
+  const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
+    const current = store.state.workspace
+    const next = change(current)
+    if (next === current) return false
+    commit(next)
+    return true
+  }
+
+  const commitTemplates = (templates: TemplateLibrary) => {
+    try { storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
+    store.setState((current) => ({ ...current, templates }))
+  }
+
+  const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
+
+  const newInstance = (kind: PanelKind): PanelInstance =>
+    ({ id: crypto.randomUUID(), kind, symbol: null, group: null, config: configForNewPanel(specFor(kind), store.state.templates[kind]) })
+
+  const created = (next: WorkspaceState, id: string): string | null => {
+    if (next === store.state.workspace) return null
+    commit(next)
+    return id
+  }
+
+  /** UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。 */
+  const panelAction = (widgetId: string, action: PanelAction): ActionResult => {
+    const found = findWidget(store.state.workspace, widgetId)
+    if (!found) return fail('面板不存在')
+    const { widget } = found
+    const spec = specFor(widget.kind)
+    const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
+      if (typeof result === 'string') return fail(result)
+      if (result !== widget.config) update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
+      return ok(message)
+    }
+    switch (action.type) {
+      case 'set': return withConfig(setSetting(spec, widget.config, action.key, action.value))
+      case 'column': return withConfig(updateColumn(spec.columns, widget.config, action.id, action))
+      case 'moveColumn': return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
+      case 'tool': return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
+      case 'moveTool': return withConfig(moveTool(spec.tools, widget.config, action.id, action.to))
+      case 'showAllTools': return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
+      case 'rename': {
+        const title = action.title.trim()
+        if (title.length > 64) return fail('名称最多 64 字')
+        update((current) => updateWidget(current, widgetId, (item) => {
+          const next = { ...item }
+          if (title) next.title = title
+          else delete next.title
+          return next
+        }))
+        return ok()
+      }
+      case 'symbol': {
+        if (action.symbol !== null && (action.symbol.trim().length < 1 || action.symbol.trim().length > 32)) return fail('品种代码长度 1–32')
+        update((current) => setWidgetSymbol(current, widgetId, action.symbol?.trim() ?? null))
+        return ok()
+      }
+      case 'group':
+        update((current) => setWidgetGroup(current, widgetId, action.group))
+        return ok()
+      case 'template': {
+        const book = store.state.templates[widget.kind] ?? emptyBook()
+        const outcome = applyTemplateAction(spec, book, widget.config, action)
+        if (typeof outcome === 'string') return fail(outcome)
+        if (outcome.book !== book) commitTemplates({ ...store.state.templates, [widget.kind]: outcome.book })
+        const renamedFrom = action.op === 'rename' ? action.name?.trim() : undefined
+        const removed = action.op === 'delete' ? action.name?.trim() : undefined
+        update((current) => {
+          let next = updateWidget(current, widgetId, (item) => ({ ...item, config: outcome.config }))
+          // 同类其他面板引用了被改名或删除的模板时，同步引用。
+          if (renamedFrom) next = updateWidgetsOfKind(next, widget.kind, (item) => item.config.template === renamedFrom ? { ...item, config: { ...item.config, template: action.newName!.trim() } } : item)
+          if (removed) next = updateWidgetsOfKind(next, widget.kind, (item) => item.config.template === removed ? { ...item, config: { ...item.config, template: null } } : item)
+          return next
+        })
+        return ok(outcome.message)
+      }
+    }
+  }
+
+  const receiveArchive = (raw: string | null): boolean => {
+    if (!raw || store.state.archiveStatus === 'invalid') return false
+    const received = decodeWorkspaceState(raw)
+    if (!received) return false
+    const localActiveId = store.state.workspace.activeWorkspaceId
+    const workspace = received.workspaces.some((item) => item.id === localActiveId) ? { ...received, activeWorkspaceId: localActiveId } : received
+    store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
+    return true
+  }
+
+  return {
+    store,
+    hasWorkspace,
+    panelAction,
+    receiveArchive,
+    receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
+    activeWorkspace: () => activeWorkspace(store.state.workspace),
+    activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
+    createWorkspace: (id: string) => created(addWorkspace(store.state.workspace, id), id),
+    cloneWorkspaceTab: (id: string, sourceId: string) => created(duplicateWorkspace(store.state.workspace, id, sourceId), id),
+    importWorkspaceTab: (id: string, source: ConsoleWorkspace) => created(importWorkspace(store.state.workspace, id, source), id),
+    removeWorkspace: (id: string): string | null => {
+      const next = closeWorkspace(store.state.workspace, id)
+      if (next === store.state.workspace) return null
+      commit(next)
+      return next.activeWorkspaceId
+    },
+    renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
+    setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
+    reorderWorkspaceTabs: (sourceId: string, targetId: string) => update((current) => reorderWorkspaces(current, sourceId, targetId)),
+    togglePinned: (workspaceId: string, kind: PanelKind) => update((current) => togglePinned(current, workspaceId, kind)),
+    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
+      if (!isPanelKind(kind)) return null
+      const instance = newInstance(kind)
+      return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
+    },
+    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) => isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
+    selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) => update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
+    closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) => update((current) => closePaneWidget(current, workspaceId, paneId, index)),
+    focusPane: (workspaceId: string, paneId: PaneId) => update((current) => focusPane(current, workspaceId, paneId)),
+    closePane: (workspaceId: string, paneId: PaneId) => update((current) => closePane(current, workspaceId, paneId)),
+    cloneWidget: (workspaceId: string, paneId: PaneId) => update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
+    closeOtherPanes: (workspaceId: string, paneId: PaneId) => update((current) => isolatePane(current, workspaceId, paneId)),
+    closeAllPanes: (workspaceId: string, paneId: PaneId) => update((current) => isolatePane(current, workspaceId, paneId, true)),
+    copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) => update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
+    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) => update((current) => setSplitRatio(current, workspaceId, ratio, path)),
+    dockWidget: (workspaceId: string, sourceId: PaneId, index: number, targetId: PaneId, side: DockSide, targetIndex?: number) =>
+      update((current) => dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex)),
+    maximizePane: (workspaceId: string, paneId: PaneId) => update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    saveArchive: (): boolean => {
+      if (store.state.archiveStatus === 'invalid') return false
+      const saved = persistWorkspaceState(storage, store.state.workspace)
+      store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'unsaved' }))
+      return saved
+    },
+    resetArchive: (): boolean => {
+      const saved = persistWorkspaceState(storage, store.state.workspace)
+      store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'invalid' }))
+      return saved
+    },
+  }
+}
+
+export type ConsoleController = ReturnType<typeof createConsoleController>

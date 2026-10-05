@@ -1,0 +1,29 @@
+import { catalogItem, type PanelKind } from './catalog'
+import { chartSpec } from './chart/spec'
+import { UnbuiltBody } from './kit/UnbuiltBody'
+import type { PanelSpec } from './kit/types'
+
+// 已实装骨架的面板在这里登记；目录里其余条目都走统一的「未实装」卡（写功能名、参照来源，不给假数据）。
+const BUILT: readonly PanelSpec[] = [chartSpec]
+const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
+
+const unbuiltSpecs = new Map<PanelKind, PanelSpec>()
+
+export function isBuilt(kind: PanelKind): boolean {
+  return BY_KIND.has(kind)
+}
+
+export function specFor(kind: PanelKind): PanelSpec {
+  const built = BY_KIND.get(kind)
+  if (built) return built
+  let spec = unbuiltSpecs.get(kind)
+  if (!spec) {
+    spec = { kind, tabs: [], fields: [], Body: UnbuiltBody }
+    unbuiltSpecs.set(kind, spec)
+  }
+  return spec
+}
+
+export function panelName(kind: PanelKind): string {
+  return catalogItem(kind)?.name ?? kind
+}
