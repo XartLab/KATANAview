@@ -82,4 +82,20 @@ describe('价格刻度', () => {
     expect(prices).toContain(100)
     for (const price of prices) expect(Number(price.toPrecision(2))).toBe(price)
   })
+
+  it('自动范围变化时平滑追过去：第一次直接到位，之后逐帧逼近，够近就停', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 100, 'ease')
+    const first = scale.priceAt(0)
+    scale.autoFit(100, 300, 100, 'ease')
+    expect(scale.priceAt(0)).toBe(first)
+    expect(scale.ease(0.05)).toBe(true)
+    const halfway = scale.priceAt(0)
+    expect(halfway).toBeGreaterThan(first)
+    let frames = 0
+    while (scale.ease(1 / 60) && frames < 600) frames++
+    expect(frames).toBeLessThan(60)
+    scale.autoFit(100, 300, 100, 'snap')
+    expect(scale.ease(1 / 60)).toBe(false)
+  })
 })

@@ -59,7 +59,7 @@ describe('主层', () => {
 
   it('关掉倒计时就只有价格', () => {
     const { ctx, calls } = recorder()
-    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false } }))
+    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, pulse: true } }))
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('00:45')
   })
 
@@ -75,6 +75,41 @@ describe('主层', () => {
       drawMain(ctx, frame({ seriesType }))
       expect(calls.length, seriesType).toBeGreaterThan(5)
     }
+  })
+})
+
+describe('动效', () => {
+  it('现价数字滚动：变了的那几位新旧各画一次，没变的只画一次', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, { ...frame(), roll: { from: '98.00', direction: 1, progress: 0.5 } })
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+    expect(texts.filter((text) => text === '9').length).toBeGreaterThanOrEqual(2)
+    expect(texts).toContain('8')
+    expect(texts).not.toContain('99.00')
+  })
+
+  it('补历史淡入：刚补进来的那段盖一层半透明背景', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, { ...frame(), reveal: { before: 2, alpha: 0.5 } })
+    expect(calls.some((call) => call.op === 'fillRect' && call.fill === 'rgba(20,19,17,0.5)')).toBe(true)
+  })
+
+  it('刻度带透明度：淡出中的标签按它的透明度画', () => {
+    const { ctx, calls } = recorder()
+    const alphas: unknown[] = []
+    const proxy = new Proxy(ctx, { get: (target, key) => key === 'fillText' ? (...args: unknown[]) => { alphas.push(target.globalAlpha); return (target.fillText as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
+    drawMain(proxy, { ...frame(), ticks: { price: [[{ price: 100, alpha: 0.25 }]], time: [] } })
+    expect(alphas).toContain(0.25)
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('100.00')
+  })
+
+  it('线类图脉冲画在上层；蜡烛图不画', () => {
+    const line = recorder()
+    drawOverlay(line.ctx, frame({ seriesType: 'line' }), null, { pulse: true })
+    expect(line.calls.filter((call) => call.op === 'arc').length).toBeGreaterThanOrEqual(2)
+    const candles = recorder()
+    drawOverlay(candles.ctx, frame(), null, { pulse: true })
+    expect(candles.calls.filter((call) => call.op === 'arc').length).toBe(0)
   })
 })
 

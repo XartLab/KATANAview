@@ -81,6 +81,26 @@ export class TimeScale {
     this.clamp()
   }
 
+  /** 以右边为锚设每根间距（照 OpenMarket 的滚轮缩放）：最新一根在屏幕里时它的位置不动；翻到历史时右边缘不动。 */
+  setSpacing(spacing: number) {
+    const latest = this.xOf(this.base)
+    this.zoom(this.clampSpacing(spacing) / this.barSpacing, latest >= 0 && latest <= this.width ? latest : this.width)
+  }
+
+  /** 直接设右侧留白（程序滚动的补间用）。 */
+  setRightOffset(offset: number) {
+    this.rightOffset = offset
+    this.clamp()
+  }
+
+  /** 夹到允许范围后的间距。 */
+  clampSpacing(spacing: number) {
+    return Math.min(this.defaults.maxBarSpacing, Math.max(this.defaults.minBarSpacing, spacing))
+  }
+
+  get defaultSpacing() { return this.defaults.barSpacing }
+  get defaultRightOffset() { return this.defaults.rightOffset }
+
   fitContent() {
     if (this.count === 0 || this.width === 0) return
     this.rightOffset = this.defaults.rightOffset
@@ -96,10 +116,6 @@ export class TimeScale {
   reset() {
     this.barSpacing = this.clampSpacing(this.defaults.barSpacing)
     this.scrollToRealtime()
-  }
-
-  private clampSpacing(spacing: number) {
-    return Math.min(this.defaults.maxBarSpacing, Math.max(this.defaults.minBarSpacing, spacing))
   }
 
   private clamp() {
