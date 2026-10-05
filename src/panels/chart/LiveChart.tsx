@@ -68,6 +68,8 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
       label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
       countdown: settings.countdown !== false && settings.axisCountdown !== 'off',
     },
+    maxima: (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
+    highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
     intervalMs: INTERVAL_MS[String(settings.timeframe)] ?? null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,

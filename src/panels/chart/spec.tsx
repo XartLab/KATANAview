@@ -49,6 +49,7 @@ const fields: FieldSpec[] = [
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
   { key: 'grid', label: '网格', tab: 'style', type: 'enum', default: 'none', options: [['both', '纵横'], ['horizontal', '仅横线'], ['vertical', '仅竖线'], ['none', '无']] },
   { key: 'background', label: '背景', tab: 'style', type: 'color', default: '' },
+  { key: 'maxima', label: '极值标注', tab: 'style', type: 'enum', default: 'basic', options: [['off', '关'], ['basic', '最高最低'], ['advanced', '波段高低点']], tip: '可见范围的最高最低价，或每个波段的高低点与涨跌幅' },
   { key: 'cursor', label: '鼠标', tab: 'style', type: 'enum', default: 'crosshair', options: CURSORS },
   { key: 'showVolume', label: '成交量', tab: 'style', type: 'bool', default: true },
   { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
