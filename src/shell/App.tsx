@@ -133,6 +133,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         if (newWindow && controller.saveArchive()) openWindow(id)
         else go(id)
       }} />
-    <ShellDialogs dialog={dialog} onClose={() => setDialog(null)} onOpen={setDialog} />
+    <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
   </div>
 }

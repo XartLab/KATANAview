@@ -12,9 +12,12 @@
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
+    "@katanaview/chart": "workspace:*",
+    "@katanaview/market": "workspace:*",
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-store": "0.11.2",
     "@tanstack/react-table": "9.2.6",
+    "@web3icons/common": "0.11.52",
     "@web3icons/react": "^4.1.23",
     "lucide-react": "^1.52.0",
     "motion": "14.0.0",

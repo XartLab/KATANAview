@@ -1,7 +1,9 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react'
+import type { FeedStatus } from '@katanaview/chart'
 import { MenuEntries } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
@@ -9,8 +11,12 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { Button, Keys } from '../../ui/controls'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef } from '../../market/catalog'
+import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../market/VenueLogo'
+import { feedFor, useDirectory } from '../../market/sources'
+import { useController } from '../../workspace/controller-context'
+import { isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
+import { CHART_TYPES, labelOf } from './shared'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -111,6 +117,8 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   </div>
 }
 
+const compactNumber = (value: number) => value >= 1e9 ? `${(value / 1e9).toFixed(2)}B` : value >= 1e6 ? `${(value / 1e6).toFixed(2)}M` : value >= 1e4 ? `${(value / 1e3).toFixed(2)}K` : value.toFixed(value < 100 ? 3 : 1)
+
 /** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
 function LegendSymbol({ ctx }: { ctx: PanelContext }) {
   const symbol = ctx.instance.symbol
@@ -123,14 +131,19 @@ function LegendSymbol({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 图例行照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 每个指标一行，悬停出设置 / 眼睛 / 移除。没有数据一律「—」。 */
-function Legend({ ctx }: { ctx: PanelContext }) {
+function Legend({ ctx, values }: { ctx: PanelContext; values: LegendValues | null }) {
   const { instance, settings } = ctx
+  const bar = values?.bar
+  const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
+  const change = bar && values?.previousClose != null ? bar.close - values.previousClose : null
+  const tone = change === null ? '' : change >= 0 ? ' is-up' : ' is-down'
+  const ohlc: [string, number | undefined][] = [['开', bar?.open], ['高', bar?.high], ['低', bar?.low], ['收', bar?.close]]
   return <div className="kc-legend">
     <div className="kc-legend-row is-symbol">
       <LegendSymbol ctx={ctx} /><span>{timeframeLabel(ctx)}</span>
-      {settings.compactLegend !== true && ['O', 'H', 'L', 'C'].map((key) => <span key={key} className="kc-legend-kv"><i>{key}</i>—</span>)}
-      <span className="kc-legend-kv"><i>涨跌</i>—</span>
-      {settings.showVolume === true && <span className="kc-legend-kv"><i>量</i>—</span>}
+      {settings.compactLegend !== true && ohlc.map(([key, value]) => <span key={key} className={`kc-legend-kv${tone}`}><i>{key}</i>{value === undefined ? '—' : fixed(value)}</span>)}
+      <span className={`kc-legend-kv${tone}`}><i>涨跌</i>{change === null ? '—' : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`}</span>
+      {settings.showVolume === true && <span className="kc-legend-kv"><i>量</i>{bar ? compactNumber(bar.volume) : '—'}</span>}
     </div>
     {settings.hideIndicators !== true && instance.config.layers.map((layer) => <div key={layer.id} className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
       <span>{indicatorDef(layer.ref)?.name ?? layer.ref}</span><span className="kc-legend-kv">—</span>
@@ -151,7 +164,7 @@ const ALERT = { type: 'unbuilt', name: '告警', reference: 'OpenMarket 右键�
 function contextEntries(ctx: PanelContext): MenuEntry[] {
   const layers = ctx.instance.config.layers.length
   return [
-    { type: 'item', label: '重置图表视图', keys: 'Alt+R', disabled: true, onSelect: () => {} },
+    { type: 'item', label: '重置图表视图', keys: 'Alt+R', disabled: !liveCharts.has(ctx.instance.id), onSelect: () => liveCharts.get(ctx.instance.id)?.resetView() },
     { type: 'item', label: '复制价格', hint: NO_DATA, disabled: true, onSelect: () => {} },
     { type: 'separator' },
     { type: 'item', label: '添加告警…', keys: 'Alt+A', onSelect: () => ctx.openDialog(ALERT) },
@@ -176,6 +189,19 @@ function contextEntries(ctx: PanelContext): MenuEntry[] {
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const [armed, setArmed] = useState<Armed>(null)
+  const controller = useController()
+  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const feed = instance.symbol ? feedFor(instance.symbol, connections) : null
+  const directory = useDirectory(feed !== null)
+  const precision = instance.symbol ? directory?.byRef.get(instance.symbol)?.precision ?? null : null
+  const [legend, setLegend] = useState<LegendValues | null>(null)
+  const [status, setStatus] = useState<FeedStatus | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
+  const onStatus = useCallback((next: FeedStatus) => setStatus(next), [])
+  const timeBars = settings.barType === 'time'
+  const live = feed !== null && timeBars
+  const chart = () => liveCharts.get(instance.id)
 
   // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -183,6 +209,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const favorites = settings.favoriteTimeframes as string[]
     const { key, code, altKey, shiftKey, ctrlKey, metaKey } = event
     const run = (action: () => void) => { event.preventDefault(); action() }
+    if (live && !ctrlKey && !metaKey) {
+      if (key === 'ArrowLeft' && !shiftKey) return run(() => chart()?.scrollBars(altKey ? -10 : -1))
+      if (key === 'ArrowRight' && !shiftKey) return run(() => chart()?.scrollBars(altKey ? 10 : 1))
+      if (key === 'ArrowRight' && altKey && shiftKey) return run(() => chart()?.scrollToRealtime())
+      if (altKey && !shiftKey && code === 'KeyR') return run(() => chart()?.resetView())
+    }
+    if (live && ctrlKey && shiftKey && code === 'KeyS') return run(() => saveScreenshot(ctx))
+    if (live && ctrlKey && !altKey && (key === 'ArrowUp' || key === 'ArrowDown')) return run(() => chart()?.zoom(key === 'ArrowUp' ? 1.25 : 0.8))
     if (!altKey && !ctrlKey && !metaKey && /^[0-9]$/.test(key)) {
       const index = key === '0' ? 9 : Number(key) - 1
       if (favorites[index]) run(() => chooseTimeframe(ctx, favorites[index]))
@@ -210,20 +244,32 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
   return <div className="kc-chart" onKeyDown={onKeyDown}>
     {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
-    <div className="kc-chart-main">
+    <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
       <ContextMenu.Root>
         <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
           className="kc-chart-plot" data-cursor={String(settings.cursor)}>
-          <Legend ctx={ctx} />
+          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} feed={feed} symbol={instance.symbol!} interval={String(settings.timeframe)} precision={precision} onLegend={onLegend} onStatus={onStatus} />}
+          <Legend ctx={ctx} values={live ? legend : null} />
           <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
           {instance.symbol === null
             ? <PanelState tag="未激活" title="选择一个期货合约、加密货币对或股票以激活"
               actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>}>
               <p>也可以在图上直接打字搜索品种。</p>
             </PanelState>
-            : <PanelState tag="未连接" title={`${instance.symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-              <p>尚未连接行情数据源，图表不显示任何价格。</p>
-            </PanelState>}
+            : feed === null
+              ? <PanelState tag="未连接" title={`${instance.symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
+                <p>这个品种的数据源还没连接，图表不显示任何价格。</p>
+              </PanelState>
+              : !timeBars
+                ? <PanelState tag="未实装" title={`${timeframeLabel(ctx)} 需要逐笔成交`} actions={<Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>}>
+                  <p>Tick / Volume / Range / Renko 这类非时间柱要从逐笔成交合成，下一步做。</p>
+                </PanelState>
+                : status?.state === 'error'
+                  ? <PanelState tag="出错" title="行情没取到" actions={<Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>}><p>{status.message}</p></PanelState>
+                  : status?.state === 'empty'
+                    ? <PanelState tag="空" title="这个周期没有数据"><p>换个周期试试。</p></PanelState>
+                    : null}
+          {live && <ChartBadges status={status} chartType={settings.chartType} />}
           {armedName && <div className="kc-chart-armed" role="status">{armedName}{armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消</div>}
           {settings.showTradingPanel === true && <div className="kc-chart-account" role="status">
             <span>连接您的交易账户以进行交易</span>
@@ -234,9 +280,22 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           <MenuEntries entries={contextEntries(ctx)} />
         </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
       </ContextMenu.Root>
-      <div className="kc-chart-price-axis" aria-hidden="true" />
-      <div className="kc-chart-time-axis" aria-hidden="true" />
-      <div className="kc-chart-corner" aria-hidden="true" />
+      {!live && <>
+        <div className="kc-chart-price-axis" aria-hidden="true" />
+        <div className="kc-chart-time-axis" aria-hidden="true" />
+        <div className="kc-chart-corner" aria-hidden="true" />
+      </>}
     </div>
   </div>
+}
+
+/** 图右上角的状态牌：加载、补历史、实时断线、暂不支持的图型。 */
+function ChartBadges({ status, chartType }: { status: FeedStatus | null; chartType: unknown }) {
+  const notes: string[] = []
+  if (!status || status.state === 'loading') notes.push('正在加载行情…')
+  else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
+  if (status?.loadingHistory) notes.push('正在补更早的 K 线…')
+  if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
+  if (notes.length === 0) return null
+  return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
 }

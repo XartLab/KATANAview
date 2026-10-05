@@ -16,16 +16,23 @@ export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 
 type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
-/** 个人偏好（跨工作区）：指标收藏与最近使用。 */
-export type Prefs = { indicatorFavorites: string[]; indicatorRecents: string[] }
+/** 个人偏好（跨工作区）：指标收藏与最近使用、已连接的数据源。 */
+export type Prefs = { indicatorFavorites: string[]; indicatorRecents: string[]; connections: string[] }
+
+/** 能连的数据源（只读行情，不涉及交易账户）。 */
+export const DATA_SOURCE_IDS = ['binance-public'] as const
 export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
 
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [] }
+  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [] }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
     const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
-    return { indicatorFavorites: list(value.indicatorFavorites), indicatorRecents: list(value.indicatorRecents).slice(0, 20) }
+    return {
+      indicatorFavorites: list(value.indicatorFavorites),
+      indicatorRecents: list(value.indicatorRecents).slice(0, 20),
+      connections: list(value.connections).filter((id) => (DATA_SOURCE_IDS as readonly string[]).includes(id)),
+    }
   } catch { return empty }
 }
 
@@ -208,6 +215,12 @@ export function createConsoleController(storage: StoragePort) {
     toggleIndicatorFavorite: (ref: string) => {
       const favorites = store.state.prefs.indicatorFavorites
       commitPrefs({ ...store.state.prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
+    },
+    setConnection: (id: string, on: boolean) => {
+      if (!(DATA_SOURCE_IDS as readonly string[]).includes(id)) return
+      const current = store.state.prefs.connections
+      if (current.includes(id) === on) return
+      commitPrefs({ ...store.state.prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
     },
     togglePinned: (workspaceId: string, kind: PanelKind) => update((current) => togglePinned(current, workspaceId, kind)),
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {

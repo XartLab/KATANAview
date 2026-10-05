@@ -1,0 +1,70 @@
+import { applyView, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
+import type { ParsedQuery } from './query'
+
+// 品种目录与搜索：数据源给出交易对（Instrument）与 24 小时行情，搜索按资产分组（照 OpenMarket：中栏资产、右栏各交易所合约）。
+
+export type Instrument = {
+  /** 代码@数据源 */
+  ref: string
+  /** 显示用代码（永续加 .P） */
+  code: string
+  /** 交易所原始代码 */
+  symbol: string
+  venue: string
+  category: AssetClass
+  product: ProductType
+  base: string
+  quote: string
+  precision: number
+}
+
+export type Quote24h = { last: number; changePercent: number; quoteVolume: number }
+
+export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }
+export type AssetRow = { base: string; category: AssetClass; instruments: InstrumentRow[]; volume: number }
+
+const STABLE = new Set(['USDT', 'USDC', 'FDUSD', 'USD', 'BUSD', 'TUSD', 'USDE', 'DAI'])
+
+/** 只把稳定币计价的成交额算进排序，避免拿 BTC 计价的数字跟 USDT 比。 */
+const usdVolume = (row: InstrumentRow) => (row.quote && STABLE.has(row.instrument.quote) ? row.quote.quoteVolume : 0)
+
+function rank(instrument: Instrument, text: string): number | null {
+  if (!text) return 4
+  if (instrument.base === text) return 0
+  if (instrument.base.startsWith(text)) return 1
+  if (instrument.code.startsWith(text)) return 2
+  if (instrument.base.includes(text) || instrument.code.includes(text)) return 3
+  return null
+}
+
+export function searchInstruments(instruments: readonly Instrument[], quotes: ReadonlyMap<string, Quote24h>, query: ParsedQuery, filter: SymbolFilter, limit = 60): AssetRow[] {
+  if (query.ratio) return []
+  const views = query.views.map(applyView)
+  const products = [...new Set([...filter.products, ...query.products])]
+  const quote = query.quote ?? filter.quote
+  const text = query.text.trim().toUpperCase()
+  const groups = new Map<string, { rank: number; rows: InstrumentRow[]; category: AssetClass }>()
+  for (const instrument of instruments) {
+    if (filter.category !== 'all' && instrument.category !== filter.category) continue
+    if (query.classes.length && !query.classes.includes(instrument.category)) continue
+    if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
+    if (query.venues.length && !query.venues.includes(instrument.venue)) continue
+    if (views.some((view) => (view.category !== 'all' && view.category !== instrument.category) || (view.venues.length > 0 && !view.venues.includes(instrument.venue)))) continue
+    if (quote && instrument.quote !== quote) continue
+    if (products.length && !products.includes(instrument.product)) continue
+    const score = rank(instrument, text)
+    if (score === null) continue
+    const group = groups.get(instrument.base) ?? { rank: score, rows: [], category: instrument.category }
+    group.rank = Math.min(group.rank, score)
+    group.rows.push({ instrument, quote: quotes.get(instrument.ref) ?? null })
+    groups.set(instrument.base, group)
+  }
+  return [...groups.entries()]
+    .map(([base, group]) => {
+      const rows = group.rows.sort((a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0))
+      return { base, category: group.category, rank: group.rank, instruments: rows, volume: rows.reduce((sum, row) => sum + usdVolume(row), 0) }
+    })
+    .sort((a, b) => a.rank - b.rank || b.volume - a.volume)
+    .slice(0, limit)
+    .map(({ rank: _rank, ...row }) => row)
+}

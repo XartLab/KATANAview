@@ -1,0 +1,110 @@
+// @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
+// 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
+
+/** 一根 K 线。time 是开盘时间（毫秒 epoch）。 */
+export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number }
+
+export type SeriesType =
+  | 'candles' | 'hollow' | 'heikinAshi'
+  | 'bars' | 'volumeBars' | 'columns' | 'highLow'
+  | 'line' | 'lineMarkers' | 'step'
+  | 'hlcArea' | 'area' | 'baseline'
+
+export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline']
+
+export type PriceScaleMode = 'normal' | 'log' | 'percent'
+export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
+export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
+export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
+
+export type ChartColors = {
+  background: string
+  text: string
+  textMuted: string
+  grid: string
+  axisLine: string
+  crosshair: string
+  crosshairLabel: string
+  crosshairLabelText: string
+  up: string
+  down: string
+  upBorder: string
+  downBorder: string
+  upWick: string
+  downWick: string
+  line: string
+  volumeUp: string
+  volumeDown: string
+}
+
+export type ChartOptions = {
+  seriesType: SeriesType
+  colors: ChartColors
+  /** 价格小数位；null = 从数据推断。 */
+  precision: number | null
+  priceScale: { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
+  timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
+  crosshair: { mode: CrosshairMode }
+  grid: GridMode
+  volume: { visible: boolean; height: number }
+  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean }
+  /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
+  intervalMs: number | null
+  timeZone: 'local' | 'utc'
+  font: string
+  padding: number
+}
+
+export const DEFAULT_COLORS: ChartColors = {
+  background: '#141311',
+  text: '#b8b0a0',
+  textMuted: '#8f887a',
+  grid: 'rgba(255,255,255,0.05)',
+  axisLine: 'rgba(255,255,255,0.08)',
+  crosshair: 'rgba(237,230,214,0.45)',
+  crosshairLabel: '#2b2823',
+  crosshairLabelText: '#ede6d6',
+  up: '#5bd36b',
+  down: '#ff5a5a',
+  upBorder: '#5bd36b',
+  downBorder: '#ff5a5a',
+  upWick: '#5bd36b',
+  downWick: '#ff5a5a',
+  line: '#ff6a1f',
+  volumeUp: 'rgba(91,211,107,0.35)',
+  volumeDown: 'rgba(255,90,90,0.35)',
+}
+
+export const DEFAULT_OPTIONS: ChartOptions = {
+  seriesType: 'candles',
+  colors: DEFAULT_COLORS,
+  precision: null,
+  priceScale: { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.08 },
+  timeScale: { rightOffset: 10, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
+  crosshair: { mode: 'normal' },
+  grid: 'both',
+  volume: { visible: true, height: 0.2 },
+  lastPrice: { line: true, label: 'both', countdown: true },
+  intervalMs: null,
+  timeZone: 'local',
+  font: '11px Inter, system-ui, sans-serif',
+  padding: 8,
+}
+
+export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
+
+export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions>): ChartOptions {
+  return {
+    ...base,
+    ...patch,
+    colors: { ...base.colors, ...patch.colors },
+    priceScale: { ...base.priceScale, ...patch.priceScale },
+    timeScale: { ...base.timeScale, ...patch.timeScale },
+    crosshair: { ...base.crosshair, ...patch.crosshair },
+    volume: { ...base.volume, ...patch.volume },
+    lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+  } as ChartOptions
+}
+
+/** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。 */
+export type CrosshairEvent = { index: number | null; bar: Bar | null; price: number | null; x: number | null; y: number | null }

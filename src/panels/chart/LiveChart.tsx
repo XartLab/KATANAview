@@ -1,0 +1,131 @@
+import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type SeriesType } from '@katanaview/chart'
+import { useEffect, useRef, useState } from 'react'
+import type { PanelContext } from '../kit/types'
+
+// 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据源按品种接上。
+// 工具条（截图、重置视图）与快捷键通过 liveCharts 拿到同一个引擎实例。
+
+export const liveCharts = new Map<string, ChartApi>()
+
+const MINUTE = 60_000
+const INTERVAL_MS: Record<string, number> = {
+  S1: 1000, M1: MINUTE, M2: 2 * MINUTE, M3: 3 * MINUTE, M5: 5 * MINUTE, M10: 10 * MINUTE, M15: 15 * MINUTE, M30: 30 * MINUTE, M45: 45 * MINUTE,
+  H1: 60 * MINUTE, H2: 120 * MINUTE, H4: 240 * MINUTE, H6: 360 * MINUTE, H8: 480 * MINUTE, H12: 720 * MINUTE,
+  D: 1440 * MINUTE, D3: 3 * 1440 * MINUTE, W: 7 * 1440 * MINUTE,
+}
+
+export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYPES as readonly unknown[]).includes(type)
+
+function token(name: string, fallback: string) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+const pick = (value: unknown, fallback: string) => typeof value === 'string' && value.trim() ? value : fallback
+
+/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。 */
+export function chartOptions(settings: Record<string, unknown>, precision: number | null): DeepPartial<ChartOptions> {
+  const up = token('--signal-green', '#5bd36b')
+  const down = token('--signal-red', '#ff5a5a')
+  const upBody = pick(settings.upBody, up)
+  const downBody = pick(settings.downBody, down)
+  const axisLastPrice = String(settings.axisLastPrice ?? 'both')
+  return {
+    seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
+    precision: settings.precision === 'auto' || settings.precision === undefined ? precision : Number(settings.precision),
+    colors: {
+      background: pick(settings.background, token('--bg-100', '#141311')),
+      text: token('--ink-300', '#8f887a'),
+      textMuted: token('--ink-400', '#4a453c'),
+      grid: 'rgba(255,255,255,0.045)',
+      axisLine: 'rgba(255,255,255,0.08)',
+      crosshair: 'rgba(237,230,214,0.4)',
+      crosshairLabel: token('--bg-400', '#26231e'),
+      crosshairLabelText: token('--ink-100', '#ede6d6'),
+      up: upBody,
+      down: downBody,
+      upBorder: pick(settings.upBorder, upBody),
+      downBorder: pick(settings.downBorder, downBody),
+      upWick: pick(settings.upWick, upBody),
+      downWick: pick(settings.downWick, downBody),
+      line: token('--signal-orange', '#ff6a1f'),
+      volumeUp: 'rgba(91,211,107,0.28)',
+      volumeDown: 'rgba(255,90,90,0.28)',
+    },
+    priceScale: {
+      mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
+      inverted: settings.invertScale === true,
+      autoScale: settings.autoScale !== false && settings.scaleMode !== 'manual',
+      marginTop: Number(settings.marginTop ?? 10) / 100,
+      marginBottom: Number(settings.marginBottom ?? 8) / 100,
+    },
+    timeScale: { rightOffset: Number(settings.rightMarginBars ?? 10) },
+    crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal' },
+    grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'both',
+    volume: { visible: settings.showVolume !== false, height: Number(settings.volumeHeight ?? 20) / 100 },
+    lastPrice: {
+      line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
+      label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
+      countdown: settings.countdown !== false && settings.axisCountdown !== 'off',
+    },
+    intervalMs: INTERVAL_MS[String(settings.timeframe)] ?? null,
+    timeZone: settings.timezone === 'local' ? 'local' : 'utc',
+    font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
+  }
+}
+
+export type LegendValues = { bar: Bar; previousClose: number | null; precision: number }
+
+export function LiveChart({ ctx, feed, symbol, interval, precision, onLegend, onStatus }: {
+  ctx: PanelContext
+  feed: Datafeed
+  symbol: string
+  interval: string
+  precision: number | null
+  onLegend: (values: LegendValues | null) => void
+  onStatus: (status: FeedStatus) => void
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const [api, setApi] = useState<ChartApi | null>(null)
+  const id = ctx.instance.id
+
+  useEffect(() => {
+    const chart = createChart(host.current!, chartOptions(ctx.settings, precision))
+    liveCharts.set(id, chart)
+    setApi(chart)
+    return () => { liveCharts.delete(id); chart.remove() }
+    // 引擎只建一次；设置变化走下面的 applyOptions。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+
+  useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, precision)) }, [api, ctx.settings, precision])
+
+  useEffect(() => {
+    if (!api) return
+    const handle = attachDatafeed(api, feed, { symbol, interval, onStatus })
+    return () => handle.detach()
+  }, [api, feed, symbol, interval, onStatus])
+
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeCrosshair((event) => {
+      const bars = api.bars()
+      const index = event.index ?? bars.length - 1
+      const bar = bars[index]
+      if (!bar) { onLegend(null); return }
+      onLegend({ bar, previousClose: bars[index - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars) })
+    })
+  }, [api, onLegend])
+
+  return <div ref={host} className="kc-live-chart" />
+}
+
+/** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */
+export function saveScreenshot(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  if (!chart) return
+  const link = document.createElement('a')
+  link.href = chart.screenshot().toDataURL('image/png')
+  link.download = `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.png`
+  link.click()
+}

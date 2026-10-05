@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { venueById } from './catalog'
+import { venueById } from '@katanaview/market'
 import { VenueLogo } from './VenueLogo'
 
 describe('交易所 logo', () => {

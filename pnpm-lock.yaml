@@ -11,6 +11,12 @@ importers:
       '@base-ui/react':
         specifier: 1.8.0
         version: 1.8.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@katanaview/chart':
+        specifier: workspace:*
+        version: link:packages/chart
+      '@katanaview/market':
+        specifier: workspace:*
+        version: link:packages/market
       '@tanstack/react-router':
         specifier: 1.170.41
         version: 1.170.41(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -20,6 +26,9 @@ importers:
       '@tanstack/react-table':
         specifier: 9.2.6
         version: 9.2.6(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@web3icons/common':
+        specifier: 0.11.52
+        version: 0.11.52
       '@web3icons/react':
         specifier: ^4.1.23
         version: 4.1.23(react@19.3.0)
@@ -54,6 +63,14 @@ importers:
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(vite@8.3.2)
+
+  packages/chart: {}
+
+  packages/market:
+    dependencies:
+      '@katanaview/chart':
+        specifier: workspace:*
+        version: link:../chart
 
 packages:
 

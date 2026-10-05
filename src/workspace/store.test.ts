@@ -123,6 +123,17 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorFavorites).toEqual(['cvd'])
   })
 
+  it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.connections).toEqual([])
+    controller.setConnection('binance-public', true)
+    controller.setConnection('nowhere', true)
+    expect(controller.store.state.prefs.connections).toEqual(['binance-public'])
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['binance-public'])
+    controller.setConnection('binance-public', false)
+    expect(controller.store.state.prefs.connections).toEqual([])
+  })
+
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

@@ -12,6 +12,7 @@ import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTree'
 import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, GROUPS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { saveScreenshot } from './LiveChart'
 import { SymbolBlock } from './SymbolBlock'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
@@ -132,6 +133,7 @@ const statsFor = (market: MarketScope) => STATS.filter((stat) => stat.markets ==
 
 const NO_DATA = '没有图表数据'
 
+
 const tools: ToolSpec[] = [
   {
     id: 'group', label: 'Group', side: 'left', keep: true,
@@ -235,8 +237,8 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'screenshot', label: '截图', side: 'right',
-    render: () => <ToolButton label="截图" title={`截图 Ctrl+Shift+S（${NO_DATA}）`} disabled onClick={() => {}}><Camera /></ToolButton>,
-    menu: () => ({ type: 'item', label: '截图', hint: NO_DATA, disabled: true, onSelect: () => {} }),
+    render: (ctx) => <ToolButton label="截图" title={ctx.instance.symbol ? '截图 Ctrl+Shift+S' : `截图（${NO_DATA}）`} disabled={ctx.instance.symbol === null} onClick={() => saveScreenshot(ctx)}><Camera /></ToolButton>,
+    menu: (ctx) => ({ type: 'item', label: '截图', keys: 'Ctrl+Shift+S', hint: ctx.instance.symbol ? undefined : NO_DATA, disabled: ctx.instance.symbol === null, onSelect: () => saveScreenshot(ctx) }),
   },
   {
     id: 'goToDate', label: '转到日期', side: 'right',

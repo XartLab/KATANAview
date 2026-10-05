@@ -1,9 +1,12 @@
 import { Popover } from '@base-ui/react/popover'
-import { ChevronDown, ChevronUp, Maximize2, Search, X } from 'lucide-react'
-import { useState, type KeyboardEvent } from 'react'
-import { CATEGORIES, parseSymbolRef, type Category } from '../../market/catalog'
-import { QUICK_TOKENS, TOKEN_LEGEND } from '../../market/query'
+import { useSelector } from '@tanstack/react-store'
+import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
+import { CATEGORIES, QUICK_TOKENS, TOKEN_LEGEND, categoryName, emptyFilter, parseSymbolQuery, parseSymbolRef, productName, searchInstruments, venueById, type AssetRow, type Category } from '@katanaview/market'
+import { AssetIcon, assetName } from '../../market/AssetIcon'
+import { useDirectory } from '../../market/sources'
 import { VenueLogo } from '../../market/VenueLogo'
+import { useController } from '../../workspace/controller-context'
 import { Button } from '../../ui/controls'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -30,21 +33,32 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
     <Popover.Portal>
       <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
         <Popover.Popup className="kc-qs" aria-label="快速换品种">
-          <QuickSymbolSearch ctx={ctx} onSearch={openSearch} />
+          <QuickSymbolSearch ctx={ctx} onSearch={openSearch} onPicked={() => setOpen(false)} />
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
   </Popover.Root>
 }
 
-function QuickSymbolSearch({ ctx, onSearch }: { ctx: PanelContext; onSearch: (query?: string) => void }) {
+function QuickSymbolSearch({ ctx, onSearch, onPicked }: { ctx: PanelContext; onSearch: (query?: string) => void; onPicked: () => void }) {
   const [query, setQuery] = useState('')
   const [legend, setLegend] = useState(false)
   const [category, setCategory] = useState<Category>('all')
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const controller = useController()
+  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const directory = useDirectory(connections.includes('binance-public'))
+  const rows = useMemo(() => directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parseSymbolQuery(query), { ...emptyFilter(), category }, 8) : [], [directory, query, category])
+  const pick = (ref: string) => { ctx.dispatch({ type: 'symbol', symbol: ref }); onPicked() }
   const symbol = ctx.instance.symbol
   const ref = symbol ? parseSymbolRef(symbol) : null
   const addToken = (word: string) => setQuery((value) => value.split(/\s+/).includes(word) ? value : `${value.trim()} ${word}`.trim())
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') { event.preventDefault(); onSearch(query) } }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    if (rows[0]) pick(rows[0].instruments[0].instrument.ref)
+    else onSearch(query)
+  }
   return <>
     <div className="kc-qs-bar">
       <label className="kc-qs-field">
@@ -69,9 +83,48 @@ function QuickSymbolSearch({ ctx, onSearch }: { ctx: PanelContext; onSearch: (qu
       {CATEGORIES.map(([id, label]) => <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>)}
     </nav>
     <div className="kc-qs-results">
-      <PanelState tag="未连接" title="没有可用的品种" actions={<Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
+      {!directory ? <PanelState tag="未连接" title="没有可用的品种" actions={<Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
         <p>品种来自已连接的数据源。</p>
       </PanelState>
+        : directory.status === 'error' ? <PanelState tag="出错" title="品种目录没取到"><p>{directory.message}</p></PanelState>
+        : directory.status !== 'ready' ? <PanelState tag="加载中" title="正在取品种目录" />
+        : rows.length === 0 ? <PanelState tag="空" title="没有匹配的品种" />
+        : <QuickRows rows={rows} expanded={expanded} onExpand={(base) => setExpanded((value) => value === base ? null : base)} onPick={pick} onMore={(base) => onSearch(base)} />}
     </div>
   </>
+}
+
+const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+
+/** 结果照 OpenMarket：按资产类别分组，每行「N 个市场 ›」，点开原地列前 5 个合约 + 「查看全部」。 */
+function QuickRows({ rows, expanded, onExpand, onPick, onMore }: { rows: AssetRow[]; expanded: string | null; onExpand: (base: string) => void; onPick: (ref: string) => void; onMore: (base: string) => void }) {
+  const groups = [...new Set(rows.map((row) => row.category))]
+  return <div className="kc-qs-list">
+    {groups.map((group) => <section key={group}>
+      <div className="kc-qs-group"><span>{categoryName(group)}</span><i /><b>{rows.filter((row) => row.category === group).length}</b></div>
+      {rows.filter((row) => row.category === group).map((row) => {
+        const lead = row.instruments[0]
+        const open = expanded === row.base
+        return <div key={row.base} className={`kc-qs-asset${open ? ' is-open' : ''}`}>
+          <div className="kc-qs-row" role="button" tabIndex={0} onClick={() => onPick(lead.instrument.ref)} onKeyDown={(event) => { if (event.key === 'Enter') onPick(lead.instrument.ref) }}>
+            <AssetIcon base={row.base} size={22} />
+            <span className="kc-qs-row-main"><b>{row.base}</b><span>{assetName(row.base) ?? row.base}</span></span>
+            {lead.quote && <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(lead.quote.changePercent)}</span>}
+            <button type="button" className="kc-qs-count" aria-expanded={open} onClick={(event) => { event.stopPropagation(); onExpand(row.base) }}>{row.instruments.length} 个市场{open ? <ChevronDown /> : <ChevronRight />}</button>
+          </div>
+          {open && <div className="kc-qs-venues">
+            {row.instruments.slice(0, 5).map((item) => {
+              const venue = venueById(item.instrument.venue)
+              return <button type="button" key={item.instrument.ref} className="kc-qs-venue" onClick={() => onPick(item.instrument.ref)}>
+                {venue && <VenueLogo venue={venue} size={16} />}
+                <span><b>{venue?.name ?? item.instrument.venue}</b> · {productName(item.instrument.product)}<small>{item.instrument.code}</small></span>
+                {item.quote && <em className={item.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(item.quote.changePercent)}</em>}
+              </button>
+            })}
+            {row.instruments.length > 5 && <button type="button" className="kc-qs-all" onClick={() => onMore(row.base)}>查看全部 {row.instruments.length} 个合约<ChevronRight /></button>}
+          </div>}
+        </div>
+      })}
+    </section>)}
+  </div>
 }

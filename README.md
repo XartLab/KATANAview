@@ -2,8 +2,9 @@
 
 KATANAview 的新前端：OpenAlice 的交易面板。React 19 + Vite 8 + TanStack（Router / Store / Table）+ Base UI。
 
-当前阶段只做**面板与操作骨架**：菜单、工作区、格子、工具条、设置、模板、右键菜单、空态都能点，
-但不接任何行情、账户或引擎，也不显示任何样本数据。
+图表已经接上自研引擎（`@katanaview/chart`）和第一个真实数据源：在「菜单 › 连接」打开**币安公开行情**
+（现货 + U 本位永续，只读，不需要账号）后，品种搜索列出真实交易对，图表画真 K 线。其余面板仍是操作骨架。
+任何地方都不显示样本数据；没连接就是空态。交易账户要先接 Execution Gateway，现在没有。
 
 ```bash
 pnpm install
@@ -16,6 +17,9 @@ pnpm build
 
 | 路径 | 职责 |
 |---|---|
+| `packages/chart` | `@katanaview/chart`：无头图表引擎（时间轴、价格轴、13 种图型、坐标轴、现价线与倒计时、十字线、拖动缩放）+ 照 TradingView 的 Datafeed 接口与向左翻页控制器。AGPL-3.0 + 署名附加条款 |
+| `packages/market` | `@katanaview/market`：交易所目录、品种身份（代码@数据源）、搜索词、按资产分组的搜索、周期合成、币安公开行情数据源 |
+| `src/market/` | 应用侧：已连接数据源与品种目录（`sources.ts`）、交易所 logo、币种图标 |
 | `src/panels/catalog.ts` | 「+ → 新小部件」目录（纯数据）。第一段逐字照抄 ATAS X，其后是 OpenMarket 独有与 KATANA 自有入口；按工作区市场裁剪 |
 | `src/ui/` | 组件库基元（Button · Input · Select · Checkbox · Toggle · Segmented · Slider · LED · LCD · Dialog · 菜单皮肤），外观照组件卡 |
 | `src/panels/kit/` | 面板契约与通用能力：设置 schema、列、工具条（溢出进 ⋮）、模板九动作、设置对话框、标准空态 |

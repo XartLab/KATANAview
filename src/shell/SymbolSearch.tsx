@@ -2,9 +2,10 @@ import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
 import { Activity, Building2, Check, ChevronDown, Coins, Globe, Landmark, Layers, LayoutGrid, Search, SquareFunction, Star, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { CATEGORIES, PRODUCTS, QUOTES, SAVED_VIEWS, activeView, applyView, emptyFilter, parseSymbolRef, productsFor, venuesFor, type Category, type ProductType, type Quote, type SymbolFilter } from '../market/catalog'
-import { parseSymbolQuery, queryChips } from '../market/query'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { CATEGORIES, PRODUCTS, QUOTES, SAVED_VIEWS, activeView, applyView, categoryName, emptyFilter, parseSymbolQuery, parseSymbolRef, productName, productsFor, queryChips, searchInstruments, venueById, venuesFor, type AssetRow, type Category, type InstrumentRow, type ProductType, type Quote, type SymbolFilter } from '@katanaview/market'
+import { AssetIcon, assetName } from '../market/AssetIcon'
+import type { DirectoryState } from '../market/sources'
 import { VenueLogo } from '../market/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import { MenuEntries } from '../panels/kit/MenuEntries'
@@ -13,7 +14,7 @@ import { Button } from '../ui/controls'
 import { Led } from '../ui/status'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
-// 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源，现在没有连接，列表如实为空。
+// 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
 
 const COMPARE = [['none', '无'], ['percent', '相同百分比坐标轴'], ['scale', '新价格坐标轴'], ['pane', '新面板']] as const
 type Compare = (typeof COMPARE)[number][0]
@@ -22,25 +23,45 @@ const VIEW_ICONS: Record<string, LucideIcon> = { all: LayoutGrid, hyperliquid: A
 
 type Instruments = Extract<ShellDialog, { type: 'instruments' }>
 
-export function SymbolSearch({ dialog, onOpenChange, onConnect, onFormula }: {
+export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFormula, onPick, onRetry }: {
   dialog: Instruments | null
+  /** null = 没有连接任何数据源 */
+  directory: DirectoryState | null
   onOpenChange: (open: boolean) => void
   onConnect: () => void
   onFormula: () => void
+  onPick: (ref: string) => void
+  onRetry: () => void
 }) {
   const [query, setQuery] = useState('')
   const [current, setCurrent] = useState<string | null>(null)
   const [filter, setFilter] = useState<SymbolFilter>(emptyFilter)
   const [compare, setCompare] = useState<Compare>('none')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [active, setActive] = useState(0)
+  const [note, setNote] = useState<string | null>(null)
   useEffect(() => {
     if (!dialog) return
     setQuery(dialog.query ?? '')
     setCurrent(dialog.symbol ?? null)
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
+    setActive(0)
+    setNote(null)
   }, [dialog])
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
+  const rows = useMemo(() => directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parsed, filter) : [], [directory, parsed, filter])
+  const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
+  const pick = (ref: string) => {
+    if (compare !== 'none') { setNote('叠加对比还没做，现在只能切换品种；把「图表对比」改回「无」再选。'); return }
+    onPick(ref)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (rows.length === 0) return
+    if (event.key === 'ArrowDown') { event.preventDefault(); setActive((index) => Math.min(rows.length - 1, index + 1)) }
+    if (event.key === 'ArrowUp') { event.preventDefault(); setActive((index) => Math.max(0, index - 1)) }
+    if (event.key === 'Enter' && activeRow) { event.preventDefault(); pick(activeRow.instruments[0].instrument.ref) }
+  }
   const chips = queryChips(parsed)
   const view = activeView(filter)
   const setCategory = (category: Category) => setFilter((value) => ({
@@ -66,7 +87,7 @@ export function SymbolSearch({ dialog, onOpenChange, onConnect, onFormula }: {
               <b>{currentRef.code}</b>
               <button type="button" aria-label="不按当前品种" onClick={() => setCurrent(null)}><X /></button>
             </span>}
-            <input autoFocus aria-label="搜索品种" placeholder="搜索，或输入比值，如 SPY/GLD" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input autoFocus aria-label="搜索品种" placeholder="搜索，或输入比值，如 SPY/GLD" value={query} onChange={(event) => { setQuery(event.target.value); setActive(0) }} onKeyDown={onKeyDown} />
             {query && <button type="button" className="kc-ss-clear" aria-label="清空搜索" onClick={() => setQuery('')}><X /></button>}
           </label>
           <nav className="kc-ss-cats" aria-label="分类">
@@ -124,15 +145,18 @@ export function SymbolSearch({ dialog, onOpenChange, onConnect, onFormula }: {
               <button type="button" className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`} aria-pressed={favoritesOnly} aria-label="只看收藏" title="只看收藏" onClick={() => setFavoritesOnly((value) => !value)}><Star /></button>
             </div>
             <div className="kc-ss-list">
-              <PanelState tag="未连接" title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
-                <p>品种和行情来自已连接的数据源，现在一个都没连。</p>
-              </PanelState>
+              <AssetList directory={directory} rows={rows} active={Math.min(active, rows.length - 1)} onActive={setActive} onPick={pick} onConnect={onConnect} onRetry={onRetry} />
             </div>
+            {note && <p role="status" className="kc-ss-note">{note}</p>}
           </section>
           <aside className="kc-ss-venues" aria-label="交易场所">
-            <div className="kc-ss-col-head"><b>交易场所</b><span className="kc-ss-count">0 个</span></div>
+            <div className="kc-ss-col-head">
+              {activeRow ? <><b>{activeRow.base}</b><span className="kc-ss-sub">{assetName(activeRow.base) ?? activeRow.base} · {categoryName(activeRow.category)}</span></> : <b>交易场所</b>}
+              <span className="kc-ss-count">{activeRow ? `${activeRow.instruments.length} 个合约` : '0 个'}</span>
+            </div>
             <div className="kc-ss-venue-card">
-              <p><Led label="未连接" />选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。</p>
+              {activeRow ? activeRow.instruments.map((row) => <VenueRow key={row.instrument.ref} row={row} onPick={pick} />)
+                : <p><Led label={directory ? '已连接' : '未连接'} state={directory?.status === 'ready' ? 'ok' : 'off'} />选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。</p>}
             </div>
           </aside>
         </div>
@@ -196,4 +220,55 @@ function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote:
       </Menu.Popup>
     </Menu.Positioner></Menu.Portal>
   </Menu.Root>
+}
+
+const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+const priceText = (value: number, precision: number) => value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
+
+function AssetList({ directory, rows, active, onActive, onPick, onConnect, onRetry }: {
+  directory: DirectoryState | null
+  rows: AssetRow[]
+  active: number
+  onActive: (index: number) => void
+  onPick: (ref: string) => void
+  onConnect: () => void
+  onRetry: () => void
+}) {
+  if (!directory) return <PanelState tag="未连接" title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
+    <p>品种和行情来自已连接的数据源，现在一个都没连。</p>
+  </PanelState>
+  if (directory.status === 'loading' || directory.status === 'idle') return <PanelState tag="加载中" title="正在取品种目录"><p>币安现货与 U 本位永续的交易对和 24 小时行情。</p></PanelState>
+  if (directory.status === 'error') return <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={onRetry}>重试</Button>}><p>{directory.message}</p></PanelState>
+  if (rows.length === 0) return <PanelState tag="空" title="没有匹配的品种"><p>换个关键词，或者放宽左边的筛选。</p></PanelState>
+  return <div className="kc-ss-assets-list" role="listbox" aria-label="资产">
+    {rows.map((row, index) => {
+      const lead = row.instruments[0]
+      return <div key={row.base} role="option" aria-selected={index === active} className="kc-ss-asset" onMouseEnter={() => onActive(index)} onClick={() => onPick(lead.instrument.ref)}>
+        <AssetIcon base={row.base} />
+        <span className="kc-ss-asset-main">
+          <b>{row.base}</b>
+          <span>{assetName(row.base) ?? row.base} · {categoryName(row.category)}</span>
+        </span>
+        {lead.quote && <span className="kc-ss-asset-price">
+          <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
+          <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(lead.quote.changePercent)}</span>
+        </span>}
+      </div>
+    })}
+  </div>
+}
+
+function VenueRow({ row, onPick }: { row: InstrumentRow; onPick: (ref: string) => void }) {
+  const venue = venueById(row.instrument.venue)
+  return <button type="button" className="kc-ss-venue-row" onClick={() => onPick(row.instrument.ref)} title={`切换到 ${row.instrument.ref}`}>
+    {venue && <VenueLogo venue={venue} size={24} />}
+    <span className="kc-ss-venue-main">
+      <b>{row.instrument.base}<i>{row.instrument.quote}</i></b>
+      <span>{venue?.name ?? row.instrument.venue}<em>{productName(row.instrument.product)}</em></span>
+    </span>
+    {row.quote && <span className="kc-ss-asset-price">
+      <b>{priceText(row.quote.last, row.instrument.precision)}</b>
+      <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
+    </span>}
+  </button>
 }
