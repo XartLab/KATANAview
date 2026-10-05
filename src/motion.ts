@@ -17,7 +17,54 @@ export const MOTION = {
   labelFadeMs: 180,
   crossfadeMs: 220,
   pulse: { intervalMs: 1500, durationMs: 900, startRadius: 9, expand: 12, alpha: 0.35, width: 1.5, outerRadius: 6.5, innerRadius: 3.5, glow: 6 },
+  /**
+   * 动量箭头（OpenMarket momentumArrows，主图默认开）：最新价一次跳动超过可见价格范围的 1%，最新 K 线右侧亮起两个箭头，
+   * 涨朝上、跌朝下，800ms 内没有新的同向起势就收起；两个箭头每 1.4 秒依次闪一遍（错开 0.2 个周期），像在往上 / 往下走。
+   * 亮起每帧追 18%、收起每帧追 15%（按 60 帧折算）。尺寸单位 v = clamp(每根间距 / 16, 0.85, 2) 个像素。
+   */
+  momentum: { threshold: 0.01, holdMs: 800, rise: 0.18, fall: 0.15, cycleMs: 1400, stagger: 0.2, window: 0.35, floor: 0.3, gap: 14, half: 5, height: 3.5, spacing: 8, offset: 3, line: 2.5, alpha: 0.85 },
 } as const
+
+/** OpenMarket 的逐帧追赶：perFrame 是 60 帧下每帧追近的比例，换成任意帧间隔 dtMs 也走得一样快。 */
+export function chase(current: number, target: number, perFrame: number, dtMs: number): number {
+  return current + (target - current) * (1 - (1 - perFrame) ** (dtMs / 16.67))
+}
+
+/** 动量箭头的状态：喂最新价和可见价格范围，逐帧给出朝上 / 朝下两组箭头的亮度。 */
+export class Momentum {
+  direction: -1 | 0 | 1 = 0
+  up = 0
+  down = 0
+  private lastPrice = Number.NaN
+  private changedAt = 0
+
+  reset() { this.direction = 0; this.up = 0; this.down = 0; this.lastPrice = Number.NaN }
+
+  /** 每帧调用。返回是否还要画（两组都暗下去就不画了）。 */
+  step(price: number, span: number, now: number, dtMs: number): boolean {
+    const spec = MOTION.momentum
+    if (price !== this.lastPrice) {
+      if (!Number.isNaN(this.lastPrice) && span > 0 && Math.abs(price - this.lastPrice) / span >= spec.threshold) {
+        const direction = price > this.lastPrice ? 1 : -1
+        if (this.direction !== 0 && direction !== this.direction) { this.up = 0; this.down = 0 }
+        // 同向连续起势不续时间：亮 800ms 后收起，下一次起势再亮。
+        if (!(this.direction !== 0 && direction === this.direction)) this.changedAt = now
+        this.direction = direction
+      }
+      this.lastPrice = price
+    }
+    if (this.direction !== 0 && now - this.changedAt > spec.holdMs) this.direction = 0
+    const targetUp = this.direction > 0 ? 1 : 0
+    const targetDown = this.direction < 0 ? 1 : 0
+    this.up = chase(this.up, targetUp, targetUp > this.up ? spec.rise : spec.fall, dtMs)
+    this.down = chase(this.down, targetDown, targetDown > this.down ? spec.rise : spec.fall, dtMs)
+    if (this.up < 0.01) this.up = 0
+    if (this.up > 0.99) this.up = 1
+    if (this.down < 0.01) this.down = 0
+    if (this.down > 0.99) this.down = 1
+    return this.up > 0 || this.down > 0
+  }
+}
 
 /** 一帧最多按 50ms 算：切回标签页、卡顿之后不会一步跳到底。 */
 export const frameDt = (ms: number) => Math.min(Math.max(ms, 0), 50) / 1000

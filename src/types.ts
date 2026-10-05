@@ -47,8 +47,8 @@ export type ChartOptions = {
   crosshair: { mode: CrosshairMode }
   grid: GridMode
   volume: { visible: boolean; height: number }
-  /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。 */
-  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; pulse: boolean }
+  /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
+  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; pulse: boolean; momentum: boolean }
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
@@ -85,7 +85,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   crosshair: { mode: 'normal' },
   grid: 'both',
   volume: { visible: true, height: 0.2 },
-  lastPrice: { line: true, label: 'both', countdown: true, pulse: true },
+  lastPrice: { line: true, label: 'both', countdown: true, pulse: true, momentum: true },
   intervalMs: null,
   timeZone: 'local',
   font: '11px Inter, system-ui, sans-serif',

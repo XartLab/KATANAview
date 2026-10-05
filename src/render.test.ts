@@ -59,7 +59,7 @@ describe('主层', () => {
 
   it('关掉倒计时就只有价格', () => {
     const { ctx, calls } = recorder()
-    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, pulse: true } }))
+    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, pulse: true, momentum: true } }))
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('00:45')
   })
 
@@ -101,6 +101,18 @@ describe('动效', () => {
     drawMain(proxy, { ...frame(), ticks: { price: [[{ price: 100, alpha: 0.25 }]], time: [] } })
     expect(alphas).toContain(0.25)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('100.00')
+  })
+
+  it('动量箭头：朝上一组两个折线，画在最新 K 线右侧', () => {
+    const { ctx, calls } = recorder()
+    drawOverlay(ctx, frame(), null, { momentum: { up: 1, down: 0 } })
+    const strokes = calls.filter((call) => call.op === 'stroke')
+    expect(strokes.length).toBe(2)
+    const moves = calls.filter((call) => call.op === 'moveTo').map((call) => call.args[0] as number)
+    expect(Math.min(...moves)).toBeGreaterThan(frame().time.xOf(2))
+    const none = recorder()
+    drawOverlay(none.ctx, frame({ lastPrice: { line: true, label: 'both', countdown: true, pulse: true, momentum: false } }), null, { momentum: { up: 1, down: 0 } })
+    expect(none.calls.filter((call) => call.op === 'stroke').length).toBe(0)
   })
 
   it('线类图脉冲画在上层；蜡烛图不画', () => {

@@ -548,8 +548,51 @@ function lastPriceLabel(frame: Frame): AxisLabel {
   return { y: frame.price.yOf(shown.close), lines, background: lastColor(frame), color: frame.options.colors.background, fade: frame.labelFade }
 }
 
-/** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面、线类图最新点的脉冲。 */
-export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null; pulse?: boolean }
+/** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面、线类图最新点的脉冲、动量箭头（朝上 / 朝下两组的亮度）。 */
+export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null; pulse?: boolean; momentum?: { up: number; down: number } | null }
+
+/** 动量箭头（照 OpenMarket）：最新 K 线右侧两个箭头，涨朝上、跌朝下，每 1.4 秒依次闪一遍。 */
+function drawMomentum(ctx: Ctx, frame: Frame, up: number, down: number) {
+  const { layout, options, bars, time } = frame
+  if (bars.length === 0) return
+  const pane = panesOf(frame)[0]
+  const { dpr } = layout
+  const spec = MOTION.momentum
+  const index = bars.length - 1
+  const unit = dpr * Math.min(2, Math.max(0.85, time.barSpacing / 16))
+  const x = (time.xOf(index) + time.barSpacing / 2) * dpr + spec.gap * unit
+  const y = (pane.top + pane.price.yOf(bars[index].close)) * dpr
+  const phase = (frame.now % spec.cycleMs) / spec.cycleMs
+  const half = spec.half * unit
+  const height = spec.height * unit
+  const spacing = spec.spacing * unit
+  const offset = spec.offset * unit
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, px(pane.top, dpr), px(layout.paneWidth, dpr), px(pane.height, dpr))
+  ctx.clip()
+  ctx.strokeStyle = withAlpha(options.colors.crosshairLabelText, spec.alpha)
+  ctx.lineWidth = spec.line * unit
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  // sign = -1 画朝上的一组（下面那个先亮），+1 画朝下的一组。
+  const chevrons = (sign: -1 | 1, strength: number) => {
+    if (strength < 0.01) return
+    for (let n = 0; n < 2; n++) {
+      const r = phase - spec.stagger * n
+      ctx.globalAlpha = strength * (spec.floor + (1 - spec.floor) * (r >= 0 && r < spec.window ? Math.sin((r / spec.window) * Math.PI) : 0))
+      const tip = y + sign * (n * spacing - spacing / 2) + sign * offset
+      ctx.beginPath()
+      ctx.moveTo(x - half, tip - sign * height)
+      ctx.lineTo(x, tip)
+      ctx.lineTo(x + half, tip - sign * height)
+      ctx.stroke()
+    }
+  }
+  chevrons(-1, up)
+  chevrons(1, down)
+  ctx.restore()
+}
 
 const PULSE_SERIES = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline'])
 
@@ -606,6 +649,7 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     ctx.globalAlpha = 1
   }
   if (extras.pulse) drawPulse(ctx, frame)
+  if (extras.momentum && options.lastPrice.momentum) drawMomentum(ctx, frame, extras.momentum.up, extras.momentum.down)
   const separator = extras.separator ?? -1
   if (separator >= 0 && separator < panes.length - 1) {
     const pane = panes[separator]
