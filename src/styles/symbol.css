@@ -1,6 +1,8 @@
 /* 品种搜索、交易所筛选、工具条品种块与快速下拉：尺寸照 OpenMarket 实测（symbol-selection / scope-filter-menu / tb-symbol / quick-symbol-search-dropdown）。 */
 
 .kc-venue-mark { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; background: rgba(255,255,255,.09); color: var(--ink-300); font: 600 9px/1 var(--font-sans); }
+.kc-venue-logo { display: inline-block; flex: none; overflow: hidden; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+.kc-venue-logo svg { display: block; width: 100%; height: 100%; }
 
 /* ── 完整搜索窗 ── */
 .kc-ss { position: fixed; z-index: 41; top: 50%; left: 50%; translate: -50% -50%; display: flex; flex-direction: column; width: min(1120px, calc(100vw - 24px)); height: min(733px, calc(100dvh - 24px)); overflow: hidden; background: color-mix(in srgb, var(--bg-300) 88%, transparent); backdrop-filter: blur(28px) saturate(1.5); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,.4); color: var(--ink-100); font: 400 13px/1.4 var(--font-sans); outline: 0; transition: transform var(--dur-gentle) var(--ease-gentle), opacity 120ms linear; }
@@ -102,7 +104,6 @@
 .kc-qs-field input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink-100); font: 400 12px/1 var(--font-sans); outline: 0; }
 .kc-qs-field input::placeholder { color: var(--ink-400); }
 .kc-qs-pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 3px 0 4px; border-radius: 6px; background: rgba(255,255,255,.06); color: var(--ink-100); font: 600 11px/1 var(--font-sans); white-space: nowrap; }
-.kc-qs-pill .kc-venue-mark { width: 14px; height: 14px; border-radius: 4px; font-size: 7.5px; }
 .kc-qs-expand { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-300); cursor: pointer; }
 .kc-qs-expand:hover { background: rgba(255,255,255,.06); color: var(--ink-100); }
 .kc-qs-tokens { display: flex; align-items: center; gap: 6px; margin: 0 10px 6px 14px; padding: 4px 6px 4px 8px; border: 1px solid rgba(255,255,255,.06); border-radius: 8px; background: rgba(255,255,255,.04); }
@@ -124,5 +125,6 @@
 .kc-qs-results .kc-panel-state { padding: 20px 16px; }
 
 /* ── 图例里的交易所 ── */
-.kc-legend-venue { display: inline-grid; place-items: center; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 4px; background: rgba(255,255,255,.09); color: var(--ink-300); font: 600 7.5px/1 var(--font-sans); cursor: pointer; }
-.kc-legend-venue:hover { background: rgba(255,255,255,.16); color: var(--ink-100); }
+.kc-legend-venue { display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+.kc-legend-venue:hover { filter: brightness(1.25); }
+.kc-legend-venue .kc-venue-logo, .kc-legend-venue .kc-venue-mark, .kc-qs-pill .kc-venue-logo, .kc-qs-pill .kc-venue-mark { border-radius: 4px; }

@@ -18,7 +18,7 @@ export type Quote = (typeof QUOTES)[number]
 export type Venue = {
   id: string
   name: string
-  /** 没有图标时的字母块（OpenMarket 无图时也是字母块），不放各家 logo。 */
+  /** 没有 logo 时的字母块（OpenMarket 无图时也是字母块）。 */
   mark: string
   classes: readonly AssetClass[]
   products: readonly ProductType[]

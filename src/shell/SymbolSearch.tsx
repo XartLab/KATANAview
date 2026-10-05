@@ -5,6 +5,7 @@ import { Activity, Building2, Check, ChevronDown, Coins, Globe, Landmark, Layers
 import { useEffect, useMemo, useState } from 'react'
 import { CATEGORIES, PRODUCTS, QUOTES, SAVED_VIEWS, activeView, applyView, emptyFilter, parseSymbolRef, productsFor, venuesFor, type Category, type ProductType, type Quote, type SymbolFilter } from '../market/catalog'
 import { parseSymbolQuery, queryChips } from '../market/query'
+import { VenueLogo } from '../market/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import { MenuEntries } from '../panels/kit/MenuEntries'
 import type { ShellDialog } from '../panels/kit/types'
@@ -61,7 +62,7 @@ export function SymbolSearch({ dialog, onOpenChange, onConnect, onFormula }: {
           <label className="kc-ss-search">
             <Search />
             {currentRef && <span className="kc-ss-current" title={`当前：${current}`}>
-              {currentRef.venue && <span className="kc-venue-mark">{currentRef.venue.mark}</span>}
+              {currentRef.venue && <VenueLogo venue={currentRef.venue} />}
               <b>{currentRef.code}</b>
               <button type="button" aria-label="不按当前品种" onClick={() => setCurrent(null)}><X /></button>
             </span>}
@@ -164,7 +165,7 @@ function VenueFilter({ category, value, onValue }: { category: Category; value: 
             {shown.map((venue) => {
               const checked = value.includes(venue.id)
               return <button type="button" key={venue.id} role="checkbox" aria-checked={checked} className="kc-venue-item" onClick={() => toggle(venue.id)}>
-                <span className="kc-venue-mark">{venue.mark}</span>
+                <VenueLogo venue={venue} />
                 <span className="kc-venue-name">{venue.name}</span>
                 <Led label={`${venue.name} 未连接`} />
                 <span className="kc-venue-check">{checked && <Check />}</span>

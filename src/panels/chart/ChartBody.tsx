@@ -10,6 +10,7 @@ import { Button, Keys } from '../../ui/controls'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '../../market/catalog'
+import { VenueLogo } from '../../market/VenueLogo'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -110,14 +111,14 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   </div>
 }
 
-/** 图例品种：代码 + 交易所字母块（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
+/** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
 function LegendSymbol({ ctx }: { ctx: PanelContext }) {
   const symbol = ctx.instance.symbol
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
   return <>
     <b>{ref.code}</b>
-    {ref.venue && <button type="button" className="kc-legend-venue" title={ref.venue.name} aria-label={`交易所：${ref.venue.name}，换品种`} onClick={() => ctx.openDialog({ type: 'instruments' })}>{ref.venue.mark}</button>}
+    {ref.venue && <button type="button" className="kc-legend-venue" title={ref.venue.name} aria-label={`交易所：${ref.venue.name}，换品种`} onClick={() => ctx.openDialog({ type: 'instruments' })}><VenueLogo venue={ref.venue} size={14} /></button>}
   </>
 }
 

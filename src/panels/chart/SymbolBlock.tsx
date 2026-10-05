@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Maximize2, Search, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { CATEGORIES, parseSymbolRef, type Category } from '../../market/catalog'
 import { QUICK_TOKENS, TOKEN_LEGEND } from '../../market/query'
+import { VenueLogo } from '../../market/VenueLogo'
 import { Button } from '../../ui/controls'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -48,7 +49,7 @@ function QuickSymbolSearch({ ctx, onSearch }: { ctx: PanelContext; onSearch: (qu
     <div className="kc-qs-bar">
       <label className="kc-qs-field">
         <Search />
-        {ref && <span className="kc-qs-pill" title={symbol!}>{ref.venue && <span className="kc-venue-mark">{ref.venue.mark}</span>}{ref.code}</span>}
+        {ref && <span className="kc-qs-pill" title={symbol!}>{ref.venue && <VenueLogo venue={ref.venue} size={14} />}{ref.code}</span>}
         <input aria-label="更换代码" placeholder="更换代码…" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onKeyDown} />
         {query && <button type="button" className="kc-ss-clear" aria-label="清空" onClick={() => setQuery('')}><X /></button>}
       </label>

@@ -1,0 +1,19 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { venueById } from './catalog'
+import { VenueLogo } from './VenueLogo'
+
+describe('交易所 logo', () => {
+  it('开源库里有的用 logo（Binance、Hyperliquid）', () => {
+    for (const id of ['binance', 'okx', 'hyperliquid']) {
+      const html = renderToStaticMarkup(<VenueLogo venue={venueById(id)!} />)
+      expect(html, id).toContain('<svg')
+      expect(html, id).toContain('kc-venue-logo')
+    }
+  })
+
+  it('没有 logo 的退回字母块（CME、上交所）', () => {
+    expect(renderToStaticMarkup(<VenueLogo venue={venueById('cme')!} />)).toContain('>CM<')
+    expect(renderToStaticMarkup(<VenueLogo venue={venueById('sse')!} />)).toContain('>沪<')
+  })
+})

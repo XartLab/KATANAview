@@ -1,0 +1,30 @@
+import ExchangeBinance from '@web3icons/react/icons/exchanges/ExchangeBinance'
+import ExchangeBitstamp from '@web3icons/react/icons/exchanges/ExchangeBitstamp'
+import ExchangeBybit from '@web3icons/react/icons/exchanges/ExchangeBybit'
+import ExchangeCoinbase from '@web3icons/react/icons/exchanges/ExchangeCoinbase'
+import ExchangeGateIo from '@web3icons/react/icons/exchanges/ExchangeGateIo'
+import ExchangeOkx from '@web3icons/react/icons/exchanges/ExchangeOkx'
+import ExchangeUpbit from '@web3icons/react/icons/exchanges/ExchangeUpbit'
+import NetworkHyperEvm from '@web3icons/react/icons/networks/NetworkHyperEvm'
+import type { Venue } from './catalog'
+
+// 交易所 logo 用开源的 web3icons（MIT）的 background 款（方块底，和 OpenMarket 的列表一样）。
+// 库里没有的（Deribit、Bitfinex、BitMEX、CME、各证券交易所）退回字母块。
+
+const LOGOS: Partial<Record<string, typeof ExchangeBinance>> = {
+  binance: ExchangeBinance,
+  bitstamp: ExchangeBitstamp,
+  bybit: ExchangeBybit,
+  coinbase: ExchangeCoinbase,
+  gate: ExchangeGateIo,
+  okx: ExchangeOkx,
+  upbit: ExchangeUpbit,
+  hyperliquid: NetworkHyperEvm,
+}
+
+export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number }) {
+  const Logo = LOGOS[venue.id]
+  const style = { width: size, height: size }
+  if (!Logo) return <span className="kc-venue-mark" style={{ ...style, fontSize: Math.max(7, size / 2) }} aria-hidden="true">{venue.mark}</span>
+  return <span className="kc-venue-logo" style={style} aria-hidden="true"><Logo variant="background" size={size} /></span>
+}
