@@ -5,7 +5,7 @@ import { PANE_SEPARATOR, paneAt } from './panes'
 import type { PriceScale } from './price-scale'
 import type { Plot, StudyOutput } from './studies/types'
 import type { TimeScale } from './time-scale'
-import { formatCrosshairTime, pickTimeTicks } from './time-ticks'
+import { formatCrosshairTime, TimeMarks } from './time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions } from './types'
 
 // 绘制：主层（背景、网格、各窗格内容、分隔线、坐标轴）与十字线层分开，十字线移动只重画上层。
@@ -45,6 +45,8 @@ export type Frame = {
   labelFade?: { from: string; progress: number }
   /** 真实的最新一根。实时 K 线补间时 bars 的最后一根是插值，现价标签的文字与涨跌色仍用真实值。 */
   last?: Bar
+  /** 时间刻度的挑选缓存（引擎持有一份，跨帧复用）；省略时现算。 */
+  marks?: TimeMarks
 }
 
 export type FadedPriceTick = { price: number; alpha: number }
@@ -54,10 +56,9 @@ export type FadedTimeTick = { index: number; label: string; alpha: number }
 export function tickCandidates(frame: Frame): { price: number[][]; time: { index: number; time: number; label: string }[] } {
   if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [] }
   const extent = visibleExtent(frame)
-  const time = pickTimeTicks(
-    frame.bars.slice(extent.from, extent.to + 1).map((bar, offset) => ({ index: extent.from + offset, time: bar.time, x: frame.time.xOf(extent.from + offset) })),
-    frame.options.timeZone, TIME_LABEL_DISTANCE, frame.bars[extent.from - 1]?.time ?? null,
-  ).map((tick) => ({ index: tick.index, time: frame.bars[tick.index].time, label: tick.label }))
+  const marks = frame.marks ?? new TimeMarks()
+  marks.sync(frame.bars, frame.options.timeZone)
+  const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
   return { price: panesOf(frame).map((pane) => pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time }
 }
 

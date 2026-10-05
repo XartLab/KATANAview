@@ -5,8 +5,10 @@ import { PriceScale, type PriceScaleOptions } from './price-scale'
 import { axisWidthFor, drawMain, drawOverlay, formatValue, lastPriceColor, pillFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
 import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
+import { TimeMarks } from './time-ticks'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type CrosshairEvent, type DeepPartial } from './types'
+import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 
 // createChart：把引擎挂到一个 DOM 容器上。两层 canvas（主层 + 十字线层），按设备像素比清晰绘制；
 // 交互照 TradingView：拖图平移（竖直拖动转手动价格轴）、滚轮以光标为中心缩放、拖价格轴拉伸、拖时间轴缩放、
@@ -63,11 +65,15 @@ export type ChartApi = {
 const AXIS_HEIGHT = 28
 const MIN_AXIS_WIDTH = 56
 const VERTICAL_DEAD_ZONE = 6
+/** 触控板横滑停下后，价格轴的包络再多保持多久（毫秒）：横滑的事件是一阵一阵来的，中间不松开。 */
+const WHEEL_PAN_HOLD_MS = 200
+/** 回到最新按钮：离价格轴、时间轴各 12px（照 TradingView 放在主图右下角）。 */
+const LATEST_BUTTON = { size: 28, gap: 12 }
 const STUDY_SCALE: PriceScaleOptions = { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 }
 const BAR_PLOTS = new Set(['histogram', 'columns'])
 
 type Drag =
-  | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean }
+  | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean; moved: boolean }
   | { kind: 'price'; pane: number; x: number; y: number }
   | { kind: 'time'; x: number; y: number }
   | { kind: 'separator'; index: number; y: number; stretches: number[]; heights: number[] }
@@ -137,6 +143,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const tracker = new VelocityTracker()
   let zoomTarget: number | null = null
   let scroll: Tween | null = null
+  const residue = new WheelResidue()
+  let wheelPanAt = -Infinity
+  let ctrlHeld = false
+  const windows = /win/i.test((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || '')
   let candle: { from: Bar; to: Bar; start: number; duration: number } | null = null
   let shown: Bar[] = []
   let reveal: { before: number; start: number } | null = null
@@ -149,6 +159,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   let lastFrameAt = 0
   const priceFaders = new Map<string, Fader<number>>()
   const timeFader = new Fader<{ time: number; label: string }>()
+  const marks = new TimeMarks()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
@@ -160,6 +171,16 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const overlay = document.createElement('canvas')
   for (const canvas of [main, overlay]) { canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; root.append(canvas) }
   overlay.style.cursor = 'crosshair'
+  // 回到最新：最新一根滚出视野时在主图右下角淡入，点了平滑滚回去（照 TradingView 的「滚动到最新的 K 线」）。
+  const latest = document.createElement('button')
+  latest.type = 'button'
+  latest.title = '回到最新'
+  latest.setAttribute('aria-label', '回到最新')
+  latest.tabIndex = -1
+  latest.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4l4 4-4 4M8.5 4l4 4-4 4"/></svg>'
+  latest.style.cssText = `position:absolute;width:${LATEST_BUTTON.size}px;height:${LATEST_BUTTON.size}px;padding:0;display:grid;place-items:center;border-radius:50%;cursor:pointer;opacity:0;transform:scale(.85);pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1),transform 180ms cubic-bezier(.22,1,.36,1),filter 120ms`
+  root.append(latest)
+  let latestShown = false
   container.append(root)
   const mainCtx = main.getContext('2d')!
   const overlayCtx = overlay.getContext('2d')!
@@ -206,7 +227,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
-      bars: shown, time, price, options, precision, layout, now: Date.now(), panes: paneViews(),
+      bars: shown, time, price, options, precision, layout, now: Date.now(), panes: paneViews(), marks,
       last: display[display.length - 1],
       reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
       labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
@@ -360,6 +381,11 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     if (candle) { moving ||= stepCandle(now); dirtyMain = true }
     if (reveal) { if (now - reveal.start >= MOTION.prependRevealMs) reveal = null; else moving = true; dirtyMain = true }
     if (labelColor?.from) { if (now - labelColor.start >= MOTION.labelCrossfadeMs) labelColor.from = null; else moving = true; dirtyMain = true }
+    // 手势中价格轴走包络（照 OpenMarket），不跟着每根进出的 K 线抖；触控板横滑停下后再保持一会儿。
+    const wheelHold = now - wheelPanAt < WHEEL_PAN_HOLD_MS
+    const gesture = (drag?.kind === 'pan' && drag.moved) || fling.active || zoomTarget !== null || scroll !== null || wheelHold
+    for (const pane of panes) pane.price.hold(gesture)
+    if (wheelHold) { moving = true; dirtyMain = true }
     if (dirtyMain) {
       ensureStudies()
       const how = snapScales ? 'snap' : 'ease'
@@ -373,6 +399,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       dirtyMain = false
       emitRange()
       emitPanes()
+      syncLatestButton()
     }
     const ghostAlpha = ghost ? 1 - (now - ghost.start) / MOTION.crossfadeMs : 0
     if (ghost && ghostAlpha <= 0) ghost = null
@@ -383,6 +410,32 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     lastFrameAt = moving || ghost || pulse || arrows ? now : 0
     if (moving) invalidate(true)
     else if (ghost || pulse || arrows) invalidate(false)
+  }
+
+  function paintLatestButton() {
+    const colors = options.colors
+    latest.style.background = colors.crosshairLabel
+    latest.style.color = colors.crosshairLabelText
+    latest.style.border = `1px solid ${colors.axisLine}`
+    latest.style.boxShadow = '0 2px 8px rgba(0,0,0,.35)'
+  }
+
+  function syncLatestButton() {
+    const away = display.length > 0 && time.visibleRange().to < display.length - 1
+    latest.style.right = `${layout.axisWidth + LATEST_BUTTON.gap}px`
+    latest.style.bottom = `${AXIS_HEIGHT + LATEST_BUTTON.gap}px`
+    if (away === latestShown) return
+    latestShown = away
+    latest.style.opacity = away ? '1' : '0'
+    latest.style.transform = away ? 'scale(1)' : 'scale(.85)'
+    latest.style.pointerEvents = away ? 'auto' : 'none'
+    latest.tabIndex = away ? 0 : -1
+  }
+
+  function scrollToLatest() {
+    fling.stop()
+    scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
+    invalidate()
   }
 
   function invalidate(mainLayer = true) {
@@ -488,6 +541,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     drag.x = point.x
     drag.y = point.y
     if (drag.kind === 'pan') {
+      if (dx !== 0) drag.moved = true
       time.pan(dx)
       tracker.add(point.x, event.timeStamp)
       const scale = panes[drag.pane].price
@@ -514,7 +568,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     }
     if (where === 'time') { drag = { kind: 'time', x: point.x, y: point.y }; return }
     const pane = paneIndex(point.y)
-    drag = where === 'price' ? { kind: 'price', pane, x: point.x, y: point.y } : { kind: 'pan', pane, x: point.x, y: point.y, dy: 0, vertical: false }
+    drag = where === 'price' ? { kind: 'price', pane, x: point.x, y: point.y } : { kind: 'pan', pane, x: point.x, y: point.y, dy: 0, vertical: false, moved: false }
     if (where === 'pane') overlay.style.cursor = 'grabbing'
   })
 
@@ -522,8 +576,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     if (!drag) return
     if (overlay.hasPointerCapture(event.pointerId)) overlay.releasePointerCapture(event.pointerId)
     // 松手时还在甩：照 OpenMarket 带惯性滑一段。
-    if (drag.kind === 'pan' && event.type === 'pointerup' && fling.start(tracker.velocity(event.timeStamp))) invalidate()
+    if (drag.kind === 'pan' && event.type === 'pointerup') fling.start(tracker.velocity(event.timeStamp))
     drag = null
+    invalidate()
     const point = local(event)
     overlay.style.cursor = CURSORS[region(point.x, point.y)]
   }
@@ -545,11 +600,12 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     event.preventDefault()
     const point = local(event)
     const where = region(point.x, point.y)
-    const unit = event.deltaMode === 1 ? 16 : 1
-    const dx = event.deltaX * unit
-    const dy = event.deltaY * unit
-    if (where === 'price') panes[paneIndex(point.y)].price.stretch(Math.exp(dy * 0.002))
-    else if (Math.abs(dx) > Math.abs(dy)) { stopMotion(); time.pan(-dx) } else zoomTo((zoomTarget ?? time.barSpacing) * Math.exp(-dy * 0.0015))
+    if (where === 'price') panes[paneIndex(point.y)].price.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
+    else {
+      const action = wheelAction(event, { ctrlHeld, windows, page: layout.height, now: event.timeStamp, residue })
+      if (action.kind === 'pan') { stopMotion(); time.pan(-action.dx); wheelPanAt = performance.now() }
+      else if (action.kind === 'zoom') zoomTo((zoomTarget ?? time.barSpacing) * action.factor)
+    }
     moveCrosshair(point.x, point.y)
     invalidate()
   }, { passive: false })
@@ -576,6 +632,16 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   // 网页字体（Inter）载入后重画一次：之前画上去的是后备字体，坐标轴宽度也要按新字体重算。
   const onFonts = () => invalidate()
   document.fonts?.addEventListener?.('loadingdone', onFonts)
+  // 记住 Ctrl 是不是真按着：触控板捏合也报 ctrlKey，靠这个区分（照 OpenMarket）。
+  const onKey = (event: KeyboardEvent) => { ctrlHeld = event.ctrlKey }
+  const onBlur = () => { ctrlHeld = false }
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKey)
+  window.addEventListener('blur', onBlur)
+  latest.addEventListener('click', scrollToLatest)
+  latest.addEventListener('pointerenter', () => { setCrosshair(null); latest.style.filter = 'brightness(1.25)' })
+  latest.addEventListener('pointerleave', () => { latest.style.filter = '' })
+  paintLatestButton()
   const ticker = window.setInterval(() => {
     if (options.lastPrice.countdown && options.intervalMs !== null && display.length > 0) invalidate()
   }, 1000)
@@ -639,6 +705,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (patch.priceScale) price.setOptions(patch.priceScale)
       const restyled = options.seriesType !== previous.seriesType || options.priceScale.mode !== previous.priceScale.mode || options.priceScale.inverted !== previous.priceScale.inverted
       if (restyled) { crossfade(); snapTicks = true }
+      if (patch.colors) paintLatestButton()
       if (options.seriesType !== previous.seriesType || options.precision !== previous.precision) rebuildDisplay()
       invalidate()
     },
@@ -647,11 +714,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribeVisibleRange(listener) { rangeListeners.add(listener); return () => rangeListeners.delete(listener) },
     scrollBars(bars) { stopMotion(); time.scrollBars(bars); invalidate() },
     zoom(factor) { zoomTo((zoomTarget ?? time.barSpacing) * factor) },
-    scrollToRealtime() {
-      fling.stop()
-      scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
-      invalidate()
-    },
+    scrollToRealtime: scrollToLatest,
     resetView() { animateReset(); for (const pane of panes) pane.price.setOptions({ autoScale: true }); invalidate() },
     fitContent() { stopMotion(); zoomTarget = null; time.fitContent(); invalidate() },
     setAutoScale(on) { price.setOptions({ autoScale: on }); invalidate() },
@@ -702,6 +765,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     remove() {
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKey)
+      window.removeEventListener('blur', onBlur)
       window.clearInterval(ticker)
       if (frameRequest) cancelAnimationFrame(frameRequest)
       root.remove()
