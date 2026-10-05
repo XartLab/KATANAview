@@ -28,6 +28,12 @@ describe('周期合成', () => {
     ])
   })
 
+  it('主动买入量一起相加；有一根没有就整桶不带', () => {
+    const withBuy = [{ ...bar(2 * MIN, 1, 1, 1, 1, 2), buyVolume: 1 }, { ...bar(3 * MIN, 1, 1, 1, 1, 3), buyVolume: 2 }]
+    expect(aggregateBars(withBuy, { kind: 'minutes', size: 2 })[0].buyVolume).toBe(3)
+    expect(aggregateBars([withBuy[0], bar(3 * MIN, 1, 1, 1, 1)], { kind: 'minutes', size: 2 })[0].buyVolume).toBeUndefined()
+  })
+
   it('实时：同一桶里的基础 K 线反复更新，合成结果跟着变', () => {
     const live = createLiveAggregator({ kind: 'minutes', size: 2 })
     expect(live(bar(2 * MIN, 10, 11, 10, 11, 1))).toEqual(bar(2 * MIN, 10, 11, 10, 11, 1))

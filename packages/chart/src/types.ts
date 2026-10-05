@@ -1,8 +1,8 @@
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 
-/** 一根 K 线。time 是开盘时间（毫秒 epoch）。 */
-export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number }
+/** 一根 K 线。time 是开盘时间（毫秒 epoch）。buyVolume 是主动买入量（币安 K 线自带），有它才能算 Delta / CVD。 */
+export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number; buyVolume?: number }
 
 export type SeriesType =
   | 'candles' | 'hollow' | 'heikinAshi'
@@ -106,5 +106,5 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
   } as ChartOptions
 }
 
-/** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。 */
-export type CrosshairEvent = { index: number | null; bar: Bar | null; price: number | null; x: number | null; y: number | null }
+/** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。 */
+export type CrosshairEvent = { index: number | null; bar: Bar | null; pane: string | null; price: number | null; x: number | null; y: number | null }

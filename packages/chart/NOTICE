@@ -13,3 +13,6 @@ When conveying this software or a modified version, or making its functionality 
 network, you must preserve this NOTICE and the copyright and attribution notices in the source files, and
 state in the product's "About" or "Legal Notices": "Based on KATANAview (an OpenAlice derivative project)."
 No watermark on charts or other user interface is required.
+
+第三方组件 / Third-party components:
+- @ixjb94/indicators 1.2.6 — Copyright 2022 IX JB — MIT License（技术指标计算 / indicator math）

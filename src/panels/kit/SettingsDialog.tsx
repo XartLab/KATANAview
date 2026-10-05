@@ -6,7 +6,7 @@ import { Led } from '../../ui/status'
 import { orderedTools, resolveColumns } from './config'
 import { PanelState } from './PanelState'
 import { PANEL_PAGE, locateSettings, settingsPages, type SettingsPage, type SettingsSection } from './settingsModel'
-import type { FieldSpec, PanelContext } from './types'
+import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 
 // 唯一的面板设置窗，照 OpenMarket 高级设置：左栏是对象（主图 / Footprint / 图上每个指标），右边一页往下滚、分小节，每节「↻ 重置」；
 // 没有底栏，改动即时生效（都走 ctx.dispatch，和 Agent 同一条通道）。模板不在这里：在工具条的「模板」菜单与模板管理窗。
@@ -80,9 +80,17 @@ function SectionBlock({ ctx, section, tabReset }: { ctx: PanelContext; section: 
   </div>
 }
 
-/** 图层（图上的一个指标）：显示开关、参数（接入计算后按指标定义生成）、从图上移除。 */
+/** 图层（图上的一个指标）：显示开关、参数（按指标定义生成，只存与默认不同的项）、从图上移除。 */
 function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: SettingsPage; onRemoved: () => void }) {
   const layer = page.layer!
+  const inputs = ctx.spec.layerInputs?.(layer.ref) ?? '这个图层没有参数'
+  const params = layer.params ?? {}
+  const setParam = (input: LayerInput, value: LayerParams[string]) => {
+    const next = { ...params }
+    if (value === input.default) delete next[input.key]
+    else next[input.key] = value
+    ctx.dispatch({ type: 'layer', id: layer.id, params: next })
+  }
   return <>
     <div className="kc-settings-section">
       <div className="kc-settings-section-head"><span className="k-label">显示</span></div>
@@ -93,13 +101,37 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
       </div>
     </div>
     <div className="kc-settings-section">
-      <div className="kc-settings-section-head"><span className="k-label">参数</span></div>
-      <PanelState tag="未接入" title="参数接入计算后按指标定义生成"><p>指标还没有接计算引擎，没有可调的参数。</p></PanelState>
+      <div className="kc-settings-section-head">
+        <span className="k-label">参数</span>
+        {typeof inputs !== 'string' && inputs.length > 0 && <button type="button" className="kc-section-reset" disabled={Object.keys(params).length === 0} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, params: {} })}><RotateCcw />重置</button>}
+      </div>
+      {typeof inputs === 'string'
+        ? <PanelState tag="无参数" title={inputs} />
+        : inputs.length === 0
+          ? <p className="kc-muted">这个指标没有可调参数。</p>
+          : inputs.map((input) => <LayerInputRow key={input.key} input={input} value={params[input.key] ?? input.default} overridden={input.key in params} onValue={(value) => setParam(input, value)} />)}
     </div>
     <div className="kc-settings-section kc-settings-danger">
       <Button variant="danger" size="sm" onClick={() => { ctx.dispatch({ type: 'layer', id: layer.id, remove: true }); onRemoved() }}><Trash2 />从图上移除</Button>
     </div>
   </>
+}
+
+function LayerInputRow({ input, value, overridden, onValue }: { input: LayerInput; value: LayerParams[string]; overridden: boolean; onValue: (value: LayerParams[string]) => void }) {
+  let control
+  if (input.type === 'number') {
+    const fit = (next: number) => Number((Math.round(Math.min(input.max, Math.max(input.min, next)) / input.step) * input.step).toFixed(10))
+    control = <span className="kc-field-number">
+      {input.max - input.min <= 1000 && <Slider label={input.label} value={Number(value)} min={input.min} max={input.max} step={input.step} onValue={(next) => onValue(fit(next))} />}
+      <NumberInput label={input.label} value={Number(value)} min={input.min} max={input.max} step={input.step} width={84} onValue={(next) => onValue(fit(next))} />
+    </span>
+  } else if (input.type === 'enum') control = <Select label={input.label} value={String(value)} options={input.options} onValue={onValue} width={220} />
+  else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
+  return <div className="kc-field">
+    <span className="kc-field-label">{input.label}</span>
+    <span className="kc-field-control">{control}</span>
+    {overridden ? <IconButton label="恢复默认" onClick={() => onValue(input.default)}><RotateCcw /></IconButton> : <span aria-hidden="true" />}
+  </div>
 }
 
 function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {

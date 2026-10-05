@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coerce, emptyConfig, moveColumn, moveTool, orderedTools, resolveColumns, resolveSettings, setSetting, setToolHidden, updateColumn } from './config'
+import { addLayer, coerce, emptyConfig, isLayer, moveColumn, moveTool, orderedTools, resolveColumns, resolveSettings, setSetting, setToolHidden, updateColumn, updateLayer } from './config'
 import type { FieldSpec, PanelSpec } from './types'
 
 const fields: FieldSpec[] = [
@@ -54,5 +54,19 @@ describe('设置模型', () => {
     const moved = moveTool(spec.tools, hidden, 'grid', 0)
     if (typeof moved === 'string') throw new Error(moved)
     expect(orderedTools(spec.tools!, moved.toolbar).map((entry) => entry.tool.id)).toEqual(['grid', 'symbol'])
+  })
+
+  it('图层参数：整份替换，空对象恢复默认；形状不合法的拒绝', () => {
+    const added = addLayer(emptyConfig(), 'rsi', 'l1')
+    if (typeof added === 'string') throw new Error(added)
+    const tuned = updateLayer(added, 'l1', { params: { length: 21, source: 'hl2' } })
+    if (typeof tuned === 'string') throw new Error(tuned)
+    expect(tuned.layers[0]).toEqual({ id: 'l1', ref: 'rsi', hidden: false, params: { length: 21, source: 'hl2' } })
+    const reset = updateLayer(tuned, 'l1', { params: {} })
+    if (typeof reset === 'string') throw new Error(reset)
+    expect(reset.layers[0]).toEqual({ id: 'l1', ref: 'rsi', hidden: false })
+    expect(updateLayer(added, 'l1', { params: { length: Number.NaN } })).toBe('参数不合法')
+    expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, params: { length: [1] } })).toBe(false)
+    expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false })).toBe(true)
   })
 })

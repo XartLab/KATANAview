@@ -1,6 +1,9 @@
-// 指标注册表：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2
+import { studyDef } from '@katanaview/chart'
+
+// 指标目录：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2
 // （ATAS 46 个 order-flow 逐个 + Heatmap 指标 + 已点名的 technical）与 OpenMarket 的 16 个内置 Technical。
-// 显示中文名，英文原名作别名（搜索命中时显示「匹配 …」，照 OpenMarket）。只有目录：没有算法、没有数据；参数 schema 等接入计算时按指标定义补。
+// 显示中文名，英文原名作别名（搜索命中时显示「匹配 …」，照 OpenMarket）。算法在 @katanaview/chart 的指标注册表里，
+// ref 相同的就能画；其余等逐笔 / L2 数据接进来再做。
 
 export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'book' | 'heat' | 'technical'
 export type Placement = '副图' | '叠加' | '标记' | 'flow' | '统计' | '热力层'
@@ -116,8 +119,9 @@ export const INDICATORS: readonly IndicatorDef[] = [
 const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
 export const indicatorDef = (ref: string) => BY_REF.get(ref)
 
-/** 指标要什么数据才能算：技术指标只要 K 线；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
+/** 指标还差什么数据才能算：已有计算实现的（只要 K 线，或 K 线自带的主动买入量）不差；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
 export function requirementOf(item: IndicatorDef): string | null {
+  if (studyDef(item.ref)) return null
   if (item.external) return item.external
   if (item.category === 'technical') return null
   if (item.category === 'book' || item.category === 'heat') return 'L2'

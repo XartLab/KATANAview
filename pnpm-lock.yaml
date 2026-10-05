@@ -64,7 +64,11 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(vite@8.3.2)
 
-  packages/chart: {}
+  packages/chart:
+    dependencies:
+      '@ixjb94/indicators':
+        specifier: 1.2.6
+        version: 1.2.6
 
   packages/market:
     dependencies:
@@ -119,6 +123,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@ixjb94/indicators@1.2.6':
+    resolution: {integrity: sha512-uCU4E1OZsZvGrsSZe145FlktRUDsoOAlUiryHFhcMXEVeCwSoJV/oNAgs8qVbVF/gDuxFa0MMETS+3WUoKx8Wg==}
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -815,6 +822,8 @@ snapshots:
       react-dom: 19.3.0(react@19.3.0)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@ixjb94/indicators@1.2.6': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

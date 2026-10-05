@@ -10,8 +10,8 @@ const KLINES = [
 describe('币安报文解析', () => {
   it('K 线：字符串转数字，开盘时间作 time', () => {
     expect(parseKlines(KLINES)).toEqual([
-      { time: 1759708800000, open: 62000.1, high: 62100, low: 61950, close: 62050.5, volume: 12.345 },
-      { time: 1759708860000, open: 62050.5, high: 62080, low: 62010, close: 62020, volume: 3.5 },
+      { time: 1759708800000, open: 62000.1, high: 62100, low: 61950, close: 62050.5, volume: 12.345, buyVolume: 6.1 },
+      { time: 1759708860000, open: 62050.5, high: 62080, low: 62010, close: 62020, volume: 3.5, buyVolume: 1.2 },
     ])
   })
 
@@ -21,8 +21,8 @@ describe('币安报文解析', () => {
   })
 
   it('WebSocket K 线事件', () => {
-    const event = { e: 'kline', E: 1759708865000, s: 'BTCUSDT', k: { t: 1759708860000, T: 1759708919999, s: 'BTCUSDT', i: '1m', o: '62050.50', c: '62030.00', h: '62080.00', l: '62010.00', v: '4.1', x: false } }
-    expect(parseKlineEvent(event)).toEqual({ time: 1759708860000, open: 62050.5, high: 62080, low: 62010, close: 62030, volume: 4.1 })
+    const event = { e: 'kline', E: 1759708865000, s: 'BTCUSDT', k: { t: 1759708860000, T: 1759708919999, s: 'BTCUSDT', i: '1m', o: '62050.50', c: '62030.00', h: '62080.00', l: '62010.00', v: '4.1', V: '2.5', x: false } }
+    expect(parseKlineEvent(event)).toEqual({ time: 1759708860000, open: 62050.5, high: 62080, low: 62010, close: 62030, volume: 4.1, buyVolume: 2.5 })
     expect(parseKlineEvent({ result: null, id: 1 })).toBeNull()
   })
 

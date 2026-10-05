@@ -1,4 +1,5 @@
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
+import { isLayer } from '../panels/kit/config'
 import type { LinkGroup, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { addSplitLeaf, createTemplateTree, removeSplitLeaf, replaceSplitRatio, swapSplitLeaves, type SplitNode } from './split-tree'
 
@@ -370,7 +371,7 @@ function isConfig(value: unknown): value is PanelConfig {
     && Object.values(config.settings).every((item) => ['string', 'number', 'boolean'].includes(typeof item) || isStringArray(item))
   const columnsOk = Array.isArray(config.columns) && config.columns.every((column) => column && typeof column.id === 'string' && typeof column.visible === 'boolean' && typeof column.width === 'number')
   const toolbarOk = !!config.toolbar && isStringArray(config.toolbar.hidden) && isStringArray(config.toolbar.order)
-  const layersOk = Array.isArray(config.layers) && config.layers.every((layer) => layer && validId(layer.id) && typeof layer.ref === 'string' && layer.ref.length <= 64 && typeof layer.hidden === 'boolean')
+  const layersOk = Array.isArray(config.layers) && config.layers.every((layer) => isLayer(layer) && validId(layer.id))
   return settingsOk && columnsOk && toolbarOk && layersOk && (config.template === null || typeof config.template === 'string') && JSON.stringify(config).length <= MAX_CONFIG_BYTES
 }
 

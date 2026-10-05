@@ -1,4 +1,4 @@
-import { compactSettings, emptyConfig, resolveColumns, sameSnapshot, snapshot } from './config'
+import { compactSettings, emptyConfig, isLayer, resolveColumns, sameSnapshot, snapshot } from './config'
 import type { PanelAction, PanelConfig, PanelSpec, TemplateSnapshot } from './types'
 
 // 模板九动作照 ATAS Templates：Load · Reset · Defaults · Add · Save · Delete · Rename · Export · Import。
@@ -100,7 +100,7 @@ function parseTemplateFile(spec: PanelSpec, json: string): { name: string; snaps
   if (!Array.isArray(columns) || !columns.every((column) => column && typeof column.id === 'string' && typeof column.visible === 'boolean' && typeof column.width === 'number')) return '文件格式不兼容：columns 不合法'
   if (!toolbar || !Array.isArray(toolbar.hidden) || !Array.isArray(toolbar.order) || ![...toolbar.hidden, ...toolbar.order].every((id) => typeof id === 'string')) return '文件格式不兼容：toolbar 不合法'
   const layers = file.layers ?? []
-  if (!Array.isArray(layers) || !layers.every((layer) => layer && typeof layer.id === 'string' && typeof layer.ref === 'string' && typeof layer.hidden === 'boolean')) return '文件格式不兼容：layers 不合法'
+  if (!Array.isArray(layers) || !layers.every(isLayer)) return '文件格式不兼容：layers 不合法'
   const name = typeof file.name === 'string' && validName(file.name) ? file.name.trim() : '导入的模板'
   return {
     name,

@@ -1,4 +1,4 @@
-import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type SeriesType } from '@katanaview/chart'
+import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type PaneInfo, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
 import { useEffect, useRef, useState } from 'react'
 import type { PanelContext } from '../kit/types'
 
@@ -74,18 +74,30 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
   }
 }
 
-export type LegendValues = { bar: Bar; previousClose: number | null; precision: number }
+/** 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）和各指标在同一根上的值。 */
+export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[] }
 
-export function LiveChart({ ctx, feed, symbol, interval, precision, onLegend, onStatus }: {
+function readLegend(api: ChartApi, index: number | null): LegendValues | null {
+  const bars = api.bars()
+  const at = index ?? bars.length - 1
+  const bar = bars[at]
+  if (!bar) return null
+  return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at) }
+}
+
+export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onLegend, onStatus, onPanes }: {
   ctx: PanelContext
   feed: Datafeed
   symbol: string
   interval: string
   precision: number | null
+  studies: readonly StudySpec[]
   onLegend: (values: LegendValues | null) => void
   onStatus: (status: FeedStatus) => void
+  onPanes: (panes: readonly PaneInfo[]) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const hovered = useRef<number | null>(null)
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
 
@@ -108,12 +120,21 @@ export function LiveChart({ ctx, feed, symbol, interval, precision, onLegend, on
 
   useEffect(() => {
     if (!api) return
+    api.setStudies(studies)
+    onLegend(readLegend(api, hovered.current))
+  }, [api, studies, onLegend])
+
+  useEffect(() => {
+    if (!api) return
+    onPanes(api.panes())
+    return api.subscribePanes(onPanes)
+  }, [api, onPanes])
+
+  useEffect(() => {
+    if (!api) return
     return api.subscribeCrosshair((event) => {
-      const bars = api.bars()
-      const index = event.index ?? bars.length - 1
-      const bar = bars[index]
-      if (!bar) { onLegend(null); return }
-      onLegend({ bar, previousClose: bars[index - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars) })
+      hovered.current = event.index
+      onLegend(readLegend(api, event.index))
     })
   }, [api, onLegend])
 

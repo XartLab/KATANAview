@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { studyDef } from '@katanaview/chart'
 import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, indicatorDef, requirementOf, searchIndicators } from './indicators'
+import { layerInputs, studyLabel, studySpecs } from './studies'
 
 describe('指标注册表', () => {
   it('ref 唯一，分类都有中文名', () => {
@@ -12,11 +14,34 @@ describe('指标注册表', () => {
     for (const preset of PRESETS) for (const ref of preset.refs) expect(indicatorDef(ref), `${preset.id} → ${ref}`).toBeDefined()
   })
 
-  it('数据需求：技术指标不需要，盘口要 L2，持仓量单列', () => {
+  it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，盘口要 L2，持仓量单列', () => {
     expect(requirementOf(indicatorDef('rsi')!)).toBeNull()
+    expect(requirementOf(indicatorDef('cvd')!)).toBeNull()
     expect(requirementOf(indicatorDef('dom-power')!)).toBe('L2')
-    expect(requirementOf(indicatorDef('cvd')!)).toBe('逐笔')
+    expect(requirementOf(indicatorDef('absorption')!)).toBe('逐笔')
     expect(requirementOf(indicatorDef('open-interest')!)).toBe('持仓量')
+  })
+})
+
+describe('图层与指标引擎', () => {
+  it('只有有计算实现的图层进引擎，参数和显示跟着走', () => {
+    expect(studySpecs([
+      { id: 'a', ref: 'rsi', hidden: false, params: { length: 21 } },
+      { id: 'b', ref: 'absorption', hidden: false },
+      { id: 'c', ref: 'ema', hidden: true },
+    ])).toEqual([{ id: 'a', type: 'rsi', inputs: { length: 21 }, visible: true }, { id: 'c', type: 'ema', inputs: undefined, visible: false }])
+  })
+
+  it('参数表照指标定义；来源是下拉；没实现的给出原因', () => {
+    const inputs = layerInputs('rsi')
+    if (typeof inputs === 'string') throw new Error(inputs)
+    expect(inputs.map((input) => [input.key, input.type])).toEqual([['length', 'number'], ['source', 'enum']])
+    expect(layerInputs('absorption')).toBe('要逐笔成交，下一步做')
+  })
+
+  it('图例名照 TradingView：短名 + 参数', () => {
+    expect(studyLabel(studyDef('rsi')!, { length: 21 })).toBe('RSI 21 收盘')
+    expect(studyLabel(studyDef('cvd')!, undefined)).toBe('CVD')
   })
 })
 

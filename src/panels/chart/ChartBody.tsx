@@ -2,12 +2,12 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { FeedStatus } from '@katanaview/chart'
+import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { studyDef, type FeedStatus, type PaneInfo, type StudyReadout } from '@katanaview/chart'
 import { MenuEntries } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
-import type { MenuEntry, PanelContext } from '../kit/types'
+import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button, Keys } from '../../ui/controls'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
 import { indicatorDef } from './indicators'
@@ -17,6 +17,7 @@ import { feedFor, useDirectory } from '../../market/sources'
 import { useController } from '../../workspace/controller-context'
 import { isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
 import { CHART_TYPES, labelOf } from './shared'
+import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -130,14 +131,38 @@ function LegendSymbol({ ctx }: { ctx: PanelContext }) {
   </>
 }
 
-/** 图例行照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 每个指标一行，悬停出设置 / 眼睛 / 移除。没有数据一律「—」。 */
-function Legend({ ctx, values }: { ctx: PanelContext; values: LegendValues | null }) {
+/** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
+const ownPane = (layer: Layer) => studyDef(layer.ref)?.overlay === false
+
+/** 图例里的一个指标：名字照 TradingView（短名 + 参数），后面是各条线在十字线那根的值（用线的颜色）；悬停出设置 / 眼睛 / 移除。 */
+function LayerRow({ ctx, layer, readout, live }: { ctx: PanelContext; layer: Layer; readout: StudyReadout | undefined; live: boolean }) {
+  const def = studyDef(layer.ref)
+  let values: ReactNode = null
+  if (!def) values = <span className="kc-legend-note">{pendingNote(layer.ref)}</span>
+  else if (layer.hidden) values = null
+  else if (readout?.missing === 'buyVolume') values = <span className="kc-legend-note">数据源没有主动买入量</span>
+  else if (!live || !readout) values = <span className="kc-legend-kv">—</span>
+  else values = readout.values.map((value) => <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>{value.text}</span>)
+  return <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
+    <span title={indicatorDef(layer.ref)?.name}>{def ? studyLabel(def, layer.params) : indicatorDef(layer.ref)?.name ?? layer.ref}</span>
+    {values}
+    <span className="kc-legend-actions">
+      <button type="button" className="k-icon-btn" aria-label="指标设置" title="指标设置" onClick={() => ctx.openSettings(layer.id)}><Settings2 /></button>
+      <button type="button" className="k-icon-btn" aria-label={layer.hidden ? '显示' : '隐藏'} title={layer.hidden ? '显示' : '隐藏'} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}><Eye /></button>
+      <button type="button" className="k-icon-btn" aria-label="移除" title="移除" onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}><X /></button>
+    </span>
+  </div>
+}
+
+/** 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 主图上的每个指标一行。没有数据一律「—」。 */
+function Legend({ ctx, values, live }: { ctx: PanelContext; values: LegendValues | null; live: boolean }) {
   const { instance, settings } = ctx
   const bar = values?.bar
   const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
   const change = bar && values?.previousClose != null ? bar.close - values.previousClose : null
   const tone = change === null ? '' : change >= 0 ? ' is-up' : ' is-down'
   const ohlc: [string, number | undefined][] = [['开', bar?.open], ['高', bar?.high], ['低', bar?.low], ['收', bar?.close]]
+  const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   return <div className="kc-legend">
     <div className="kc-legend-row is-symbol">
       <LegendSymbol ctx={ctx} /><span>{timeframeLabel(ctx)}</span>
@@ -145,15 +170,20 @@ function Legend({ ctx, values }: { ctx: PanelContext; values: LegendValues | nul
       <span className={`kc-legend-kv${tone}`}><i>涨跌</i>{change === null ? '—' : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`}</span>
       {settings.showVolume === true && <span className="kc-legend-kv"><i>量</i>{bar ? compactNumber(bar.volume) : '—'}</span>}
     </div>
-    {settings.hideIndicators !== true && instance.config.layers.map((layer) => <div key={layer.id} className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
-      <span>{indicatorDef(layer.ref)?.name ?? layer.ref}</span><span className="kc-legend-kv">—</span>
-      <span className="kc-legend-actions">
-        <button type="button" className="k-icon-btn" aria-label="指标设置" title="指标设置" onClick={() => ctx.openSettings(layer.id)}><Settings2 /></button>
-        <button type="button" className="k-icon-btn" aria-label={layer.hidden ? '显示' : '隐藏'} title={layer.hidden ? '显示' : '隐藏'} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}><Eye /></button>
-        <button type="button" className="k-icon-btn" aria-label="移除" title="移除" onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}><X /></button>
-      </span>
-    </div>)}
+    {settings.hideIndicators !== true && instance.config.layers.filter((layer) => !live || !ownPane(layer))
+      .map((layer) => <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />)}
   </div>
+}
+
+/** 副图图例：贴在每个副图左上角，照 TradingView。 */
+function PaneLegends({ ctx, panes, values }: { ctx: PanelContext; panes: readonly PaneInfo[]; values: LegendValues | null }) {
+  const readouts = new Map(values?.studies.map((item) => [item.id, item]))
+  return panes.slice(1).map((pane) => {
+    const layer = ctx.instance.config.layers.find((item) => item.id === pane.id)
+    return layer && <div key={pane.id} className="kc-legend is-pane" style={{ top: pane.top + 4 }}>
+      <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
+    </div>
+  })
 }
 
 const NO_ACCOUNT = '未连接交易账户'
@@ -197,8 +227,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [legend, setLegend] = useState<LegendValues | null>(null)
   const [status, setStatus] = useState<FeedStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [panes, setPanes] = useState<readonly PaneInfo[]>([])
   const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
   const onStatus = useCallback((next: FeedStatus) => setStatus(next), [])
+  const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
+  const layers = instance.config.layers
+  const hideIndicators = settings.hideIndicators === true
+  const studies = useMemo(() => hideIndicators ? [] : studySpecs(layers), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
   const live = feed !== null && timeBars
   const chart = () => liveCharts.get(instance.id)
@@ -248,8 +283,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       <ContextMenu.Root>
         <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
           className="kc-chart-plot" data-cursor={String(settings.cursor)}>
-          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} feed={feed} symbol={instance.symbol!} interval={String(settings.timeframe)} precision={precision} onLegend={onLegend} onStatus={onStatus} />}
-          <Legend ctx={ctx} values={live ? legend : null} />
+          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} feed={feed} symbol={instance.symbol!} interval={String(settings.timeframe)} precision={precision}
+            studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
+          <Legend ctx={ctx} values={live ? legend : null} live={live} />
+          {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
           <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
           {instance.symbol === null
             ? <PanelState tag="未激活" title="选择一个期货合约、加密货币对或股票以激活"

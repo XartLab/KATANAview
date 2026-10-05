@@ -17,5 +17,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ixjb94/indicators": "1.2.6"
   }
 }

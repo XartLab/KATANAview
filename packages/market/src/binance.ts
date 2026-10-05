@@ -29,7 +29,7 @@ export function parseKlines(payload: unknown): Bar[] {
   if (!Array.isArray(payload)) throw new Error('币安报文格式不对：K 线不是数组')
   return payload.map((row, index) => {
     if (!Array.isArray(row) || row.length < 6) throw new Error(`币安报文格式不对：第 ${index} 根 K 线`)
-    return { time: num(row[0], 'openTime'), open: num(row[1], 'open'), high: num(row[2], 'high'), low: num(row[3], 'low'), close: num(row[4], 'close'), volume: num(row[5], 'volume') }
+    return { time: num(row[0], 'openTime'), open: num(row[1], 'open'), high: num(row[2], 'high'), low: num(row[3], 'low'), close: num(row[4], 'close'), volume: num(row[5], 'volume'), ...(row.length > 9 ? { buyVolume: num(row[9], 'takerBuyBase') } : {}) }
   })
 }
 
@@ -38,7 +38,7 @@ export function parseKlineEvent(payload: unknown): Bar | null {
   const event = payload as { e?: unknown; k?: Record<string, unknown> }
   if (event.e !== 'kline' || !event.k) return null
   const k = event.k
-  return { time: num(k.t, 'k.t'), open: num(k.o, 'k.o'), high: num(k.h, 'k.h'), low: num(k.l, 'k.l'), close: num(k.c, 'k.c'), volume: num(k.v, 'k.v') }
+  return { time: num(k.t, 'k.t'), open: num(k.o, 'k.o'), high: num(k.h, 'k.h'), low: num(k.l, 'k.l'), close: num(k.c, 'k.c'), volume: num(k.v, 'k.v'), ...(k.V !== undefined ? { buyVolume: num(k.V, 'k.V') } : {}) }
 }
 
 const decimalsOf = (tick: string) => {

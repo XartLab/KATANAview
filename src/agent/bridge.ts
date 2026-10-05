@@ -28,6 +28,7 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
     overrides: widget.config.settings,
     columns: resolveColumns(spec.columns, widget.config.columns),
     toolbar: { visible: tools.filter((entry) => !entry.hidden).map((entry) => entry.tool.id), hidden: tools.filter((entry) => entry.hidden).map((entry) => entry.tool.id) },
+    layers: widget.config.layers.map((layer) => ({ ...layer, name: spec.layerName?.(layer.ref) ?? layer.ref })),
     template: widget.config.template,
     templateDirty: templateDirty(spec, book, widget.config),
   }

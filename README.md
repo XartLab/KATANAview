@@ -3,7 +3,8 @@
 KATANAview 的新前端：OpenAlice 的交易面板。React 19 + Vite 8 + TanStack（Router / Store / Table）+ Base UI。
 
 图表已经接上自研引擎（`@katanaview/chart`）和第一个真实数据源：在「菜单 › 连接」打开**币安公开行情**
-（现货 + U 本位永续，只读，不需要账号）后，品种搜索列出真实交易对，图表画真 K 线。其余面板仍是操作骨架。
+（现货 + U 本位永续，只读，不需要账号）后，品种搜索列出真实交易对，图表画真 K 线和指标（叠加在主图或各自一格副图，
+参数在设置里调）。要逐笔或 L2 的订单流指标列在库里但还不能算。其余面板仍是操作骨架。
 任何地方都不显示样本数据；没连接就是空态。交易账户要先接 Execution Gateway，现在没有。
 
 ```bash
@@ -17,7 +18,7 @@ pnpm build
 
 | 路径 | 职责 |
 |---|---|
-| `packages/chart` | `@katanaview/chart`：无头图表引擎（时间轴、价格轴、13 种图型、坐标轴、现价线与倒计时、十字线、拖动缩放）+ 照 TradingView 的 Datafeed 接口与向左翻页控制器。AGPL-3.0 + 署名附加条款 |
+| `packages/chart` | `@katanaview/chart`：无头图表引擎（时间轴、价格轴、13 种图型、坐标轴、现价线与倒计时、十字线、拖动缩放、多窗格副图）+ 19 个内置指标（计算用 MIT 的 `@ixjb94/indicators`，MACD / DMI / VWAP / 一目 / Delta / CVD 自写）+ 照 TradingView 的 Datafeed 接口与向左翻页控制器。AGPL-3.0 + 署名附加条款 |
 | `packages/market` | `@katanaview/market`：交易所目录、品种身份（代码@数据源）、搜索词、按资产分组的搜索、周期合成、币安公开行情数据源 |
 | `src/market/` | 应用侧：已连接数据源与品种目录（`sources.ts`）、交易所 logo、币种图标 |
 | `src/panels/catalog.ts` | 「+ → 新小部件」目录（纯数据）。第一段逐字照抄 ATAS X，其后是 OpenMarket 独有与 KATANA 自有入口；按工作区市场裁剪 |

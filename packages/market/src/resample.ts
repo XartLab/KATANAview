@@ -18,8 +18,16 @@ function combine(time: number, bars: readonly Bar[]): Bar {
   let high = -Infinity
   let low = Infinity
   let volume = 0
-  for (const item of bars) { high = Math.max(high, item.high); low = Math.min(low, item.low); volume += item.volume }
-  return { time, open: bars[0].open, high, low, close: bars[bars.length - 1].close, volume }
+  let buy = 0
+  let hasBuy = true
+  for (const item of bars) {
+    high = Math.max(high, item.high)
+    low = Math.min(low, item.low)
+    volume += item.volume
+    if (item.buyVolume === undefined) hasBuy = false
+    else buy += item.buyVolume
+  }
+  return { time, open: bars[0].open, high, low, close: bars[bars.length - 1].close, volume, ...(hasBuy ? { buyVolume: buy } : {}) }
 }
 
 /** 升序基础 K 线 → 合成 K 线。第一个桶若缺开头（被分页截断）就丢掉。 */

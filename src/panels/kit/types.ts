@@ -22,8 +22,17 @@ export type ColumnSpec = { id: string; label: string; width: number; align?: 'le
 export type ColumnState = { id: string; visible: boolean; width: number }
 export type ToolbarState = { hidden: string[]; order: string[] }
 
-/** 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。参数接入计算后再加。 */
-export type Layer = { id: string; ref: string; hidden: boolean }
+/** 图层参数只存与指标默认值不同的项（跟面板设置一样）。 */
+export type LayerParams = Record<string, number | string | boolean>
+
+/** 图层的一个参数（由面板按自己的注册表提供，设置窗据此生成控件）。 */
+export type LayerInput =
+  | { key: string; label: string; type: 'number'; default: number; min: number; max: number; step: number }
+  | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
+  | { key: string; label: string; type: 'bool'; default: boolean }
+
+/** 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。 */
+export type Layer = { id: string; ref: string; hidden: boolean; params?: LayerParams }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = { settings: Settings; columns: ColumnState[]; toolbar: ToolbarState; layers: Layer[]; template: string | null }
@@ -55,7 +64,7 @@ export type PanelAction =
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
   | { type: 'addLayer'; ref: string }
-  | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean }
+  | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean; params?: LayerParams }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   | { type: 'template'; op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'; name?: string; newName?: string; json?: string }
@@ -118,6 +127,8 @@ export type PanelSpec = {
   objectTabs?: readonly string[]
   /** 图层（如图上的指标）在设置左栏的名字。 */
   layerName?: (ref: string) => string
+  /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
+  layerInputs?: (ref: string) => readonly LayerInput[] | string
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>

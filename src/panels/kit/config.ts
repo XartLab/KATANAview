@@ -1,4 +1,4 @@
-import type { ColumnSpec, ColumnState, FieldSpec, Layer, PanelConfig, PanelSpec, SettingValue, Settings, TemplateSnapshot, ToolbarState } from './types'
+import type { ColumnSpec, ColumnState, FieldSpec, Layer, LayerParams, PanelConfig, PanelSpec, SettingValue, Settings, TemplateSnapshot, ToolbarState } from './types'
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 
@@ -132,7 +132,7 @@ export function snapshot(spec: PanelSpec, config: PanelConfig): TemplateSnapshot
     settings: compactSettings(spec, config.settings),
     columns: resolveColumns(spec.columns, config.columns),
     toolbar: { hidden: [...config.toolbar.hidden], order: [...config.toolbar.order] },
-    layers: config.layers.map((layer) => ({ ...layer })),
+    layers: config.layers.map((layer) => ({ ...layer, ...(layer.params ? { params: { ...layer.params } } : {}) })),
   }
 }
 
@@ -145,6 +145,23 @@ export function resetTab(spec: PanelSpec, config: PanelConfig, tab: string): Pan
 }
 
 const MAX_LAYERS = 64
+const MAX_LAYER_PARAMS = 24
+
+/** 图层参数的形状校验（具体取值由指标定义夹到范围内）。 */
+export function isLayerParams(value: unknown): value is LayerParams {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const entries = Object.entries(value)
+  return entries.length <= MAX_LAYER_PARAMS && entries.every(([key, item]) => key.length <= 32
+    && (typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item)) || (typeof item === 'string' && item.length <= 32)))
+}
+
+/** 工作区存档与模板导入共用的图层校验。 */
+export function isLayer(value: unknown): value is Layer {
+  if (!value || typeof value !== 'object') return false
+  const layer = value as Partial<Layer>
+  return typeof layer.id === 'string' && typeof layer.ref === 'string' && layer.ref.length <= 64 && typeof layer.hidden === 'boolean'
+    && (layer.params === undefined || isLayerParams(layer.params))
+}
 
 export function addLayer(config: PanelConfig, ref: string, id: string): PanelConfig | string {
   if (!ref) return '没有指定指标'
@@ -153,10 +170,20 @@ export function addLayer(config: PanelConfig, ref: string, id: string): PanelCon
   return { ...config, layers: [...config.layers, layer] }
 }
 
-export function updateLayer(config: PanelConfig, id: string, change: { hidden?: boolean; remove?: boolean }): PanelConfig | string {
+/** 改一个图层：显示、参数（整份替换，空对象 = 全部恢复默认）、移除。 */
+export function updateLayer(config: PanelConfig, id: string, change: { hidden?: boolean; remove?: boolean; params?: LayerParams }): PanelConfig | string {
   if (!config.layers.some((layer) => layer.id === id)) return `没有图层 ${id}`
-  const layers = change.remove ? config.layers.filter((layer) => layer.id !== id)
-    : config.layers.map((layer) => layer.id === id && change.hidden !== undefined ? { ...layer, hidden: change.hidden } : layer)
+  if (change.params !== undefined && !isLayerParams(change.params)) return '参数不合法'
+  if (change.remove) return { ...config, layers: config.layers.filter((layer) => layer.id !== id) }
+  const layers = config.layers.map((layer) => {
+    if (layer.id !== id) return layer
+    const next: Layer = { ...layer, ...(change.hidden !== undefined ? { hidden: change.hidden } : {}) }
+    if (change.params !== undefined) {
+      if (Object.keys(change.params).length > 0) next.params = { ...change.params }
+      else delete next.params
+    }
+    return next
+  })
   return { ...config, layers }
 }
 

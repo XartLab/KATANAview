@@ -13,6 +13,7 @@ import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTree'
 import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, GROUPS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
+import { layerInputs } from './studies'
 import { SymbolBlock } from './SymbolBlock'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
@@ -268,6 +269,7 @@ export const chartSpec: PanelSpec = {
   settingsTitle: '主图',
   objectTabs: ['footprint'],
   layerName: (ref) => indicatorDef(ref)?.name ?? ref,
+  layerInputs,
   tools,
   Body: ChartBody,
   dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog },
