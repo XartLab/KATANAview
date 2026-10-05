@@ -39,8 +39,8 @@ export type Frame = {
   ticks?: { price: readonly (readonly FadedPriceTick[])[]; time: readonly FadedTimeTick[] }
   /** 刚补进来的历史（序号 < before）还在淡入：盖一层 alpha 的背景色。 */
   reveal?: { before: number; alpha: number }
-  /** 现价标签数字在滚动：from 是旧文字，direction 1 = 涨（往上滚）。 */
-  roll?: { from: string; direction: 1 | -1; progress: number }
+  /** 现价标签涨跌换色时，旧底色还在淡出（照 OpenMarket 200ms 交叉淡化）。 */
+  labelFade?: { from: string; progress: number }
   /** 真实的最新一根。实时 K 线补间时 bars 的最后一根是插值，现价标签的文字与涨跌色仍用真实值。 */
   last?: Bar
 }
@@ -422,9 +422,11 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
   ctx.setLineDash([])
 }
 
+/** 现价线与现价标签的颜色：最新一根涨用涨色、跌用跌色。 */
+export const lastPriceColor = (options: ChartOptions, bar: Bar) => bar.close >= bar.open ? options.colors.up : options.colors.down
+
 function lastColor(frame: Frame) {
-  const last = frame.last ?? frame.bars[frame.bars.length - 1]
-  return last.close >= last.open ? frame.options.colors.up : frame.options.colors.down
+  return lastPriceColor(frame.options, frame.last ?? frame.bars[frame.bars.length - 1])
 }
 
 function drawLastPriceLine(ctx: Ctx, frame: Frame) {
@@ -475,7 +477,7 @@ function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks
   ctx.globalAlpha = 1
 }
 
-type AxisLabel = { y: number; lines: string[]; background: string; color: string; roll?: Frame['roll'] }
+type AxisLabel = { y: number; lines: string[]; background: string; color: string; fade?: Frame['labelFade'] }
 
 const LABEL_LINE = 16
 const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
@@ -495,44 +497,20 @@ export function placeLabels(labels: readonly { y: number; lines: readonly string
 function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel) {
   const { layout } = frame
   const { dpr } = layout
-  const height = labelHeight(label.lines)
+  const rect = [px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(labelHeight(label.lines), dpr)] as const
   ctx.fillStyle = label.background
-  ctx.fillRect(px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(height, dpr))
+  ctx.fillRect(...rect)
+  if (label.fade && label.fade.progress < 1) {
+    ctx.globalAlpha = 1 - label.fade.progress
+    ctx.fillStyle = label.fade.from
+    ctx.fillRect(...rect)
+    ctx.globalAlpha = 1
+  }
   ctx.fillStyle = label.color
   ctx.font = scaleFont(frame.options.font, dpr)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  label.lines.forEach((text, index) => {
-    const x = px(layout.paneWidth + 8, dpr)
-    const y = px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)
-    if (index === 0 && label.roll && label.roll.progress < 1) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.rect(px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(height, dpr))
-      ctx.clip()
-      rollText(ctx, label.roll.from, text, x, y, label.roll.direction, label.roll.progress, px(LABEL_LINE, dpr))
-      ctx.restore()
-    } else ctx.fillText(text, x, y)
-  })
-}
-
-/** 数字逐位滚动（照 OpenMarket 的价格滚动）：只有变了的那几位动，涨往上滚、跌往下滚。长度变了就直接换。 */
-function rollText(ctx: Ctx, from: string, to: string, x: number, y: number, direction: 1 | -1, progress: number, shift: number) {
-  if (from.length !== to.length) { ctx.fillText(to, x, y); return }
-  const p = easeOutCubic(progress)
-  let cursor = x
-  for (let index = 0; index < to.length; index++) {
-    const width = ctx.measureText(to[index]).width
-    if (from[index] === to[index]) ctx.fillText(to[index], cursor, y)
-    else {
-      ctx.globalAlpha = 1 - p
-      ctx.fillText(from[index], cursor, y - direction * p * shift)
-      ctx.globalAlpha = p
-      ctx.fillText(to[index], cursor, y + direction * (1 - p) * shift)
-      ctx.globalAlpha = 1
-    }
-    cursor += width
-  }
+  label.lines.forEach((text, index) => ctx.fillText(text, px(layout.paneWidth + 8, dpr), px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
 }
 
 function axisLabel(ctx: Ctx, frame: Frame, y: number, lines: string[], background: string, color: string) {
@@ -567,7 +545,7 @@ function lastPriceLabel(frame: Frame): AxisLabel {
     const left = last.time + interval - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }
-  return { y: frame.price.yOf(shown.close), lines, background: lastColor(frame), color: frame.options.colors.background, roll: frame.roll }
+  return { y: frame.price.yOf(shown.close), lines, background: lastColor(frame), color: frame.options.colors.background, fade: frame.labelFade }
 }
 
 /** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面、线类图最新点的脉冲。 */

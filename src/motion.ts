@@ -1,6 +1,7 @@
 // 图表动效的基本件。参数照 OpenMarket 图表引擎的默认值（2026-10-06 从其设置表读出）：
 // 拖动惯性 panFriction 12 / 甩动速度 18–3000 px/s；滚轮缩放缓动 21.5；价格轴自动缩放缓动 20；
-// 实时 K 线补间 750ms（1 秒周期 200ms）；补历史淡入 160ms；程序滚动 350ms；标记脉冲每 1.5s 一圈、900ms。
+// 实时 K 线：1 秒周期开高低收 200ms 线性补间，其他周期直接到位（OpenMarket liveCloseTweenMs 默认 0）；
+// 现价标签涨跌换色时 200ms 交叉淡化；补历史淡入 160ms；程序滚动 350ms；标记脉冲每 1.5s 一圈、900ms。
 // 全部按真实时间算（不按帧），高刷新率显示器自然更顺。
 
 export const MOTION = {
@@ -9,12 +10,11 @@ export const MOTION = {
   maxFlingVelocity: 3000,
   zoomEaseRate: 21.5,
   scaleEaseRate: 20,
-  liveCandleMs: 750,
   liveCandle1sMs: 200,
+  labelCrossfadeMs: 200,
   prependRevealMs: 160,
   scrollTweenMs: 350,
   labelFadeMs: 180,
-  priceRollMs: 240,
   crossfadeMs: 220,
   pulse: { intervalMs: 1500, durationMs: 900, startRadius: 9, expand: 12, alpha: 0.35, width: 1.5, outerRadius: 6.5, innerRadius: 3.5, glow: 6 },
 } as const
