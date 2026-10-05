@@ -98,18 +98,5 @@
 .kc-manager-row.is-head, .kc-table-row.is-head { min-height: 26px; color: var(--ink-300); font: 700 9.5px/1 var(--font-sans); letter-spacing: .07em; text-transform: uppercase; }
 .kc-manager-row:not(.is-head):hover { background: rgba(255,255,255,.04); }
 .kc-manager-row[aria-selected="true"] { background: rgba(255,255,255,.07); color: var(--ink-100); }
-.kc-symbol-search .kc-search-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 6px; }
-.kc-symbol-search .kc-search-bar .k-in { height: 40px; padding: 0 14px; border-radius: 10px; font-size: 15px; }
-.kc-search-tabs { padding: 0 12px 8px; border-bottom: var(--hairline); overflow-x: auto; }
-.kc-search-body { display: grid; grid-template-columns: 180px minmax(0, 1fr) 200px; flex: 1; min-height: 0; }
-.kc-search-filters, .kc-search-venues { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow: auto; }
-.kc-search-filters { border-right: var(--hairline); }
-.kc-search-venues { border-left: var(--hairline); }
-.kc-search-venues p { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 11px; }
-.kc-search-results { display: flex; min-width: 0; overflow: auto; }
-.kc-compare-list { display: flex; flex-direction: column; gap: 1px; }
-.kc-compare-list button { height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-300); text-align: left; font: 400 12px var(--font-sans); cursor: pointer; transition: background-color .1s, color .1s; }
-.kc-compare-list button:hover { background: rgba(255,255,255,.04); }
-.kc-compare-list button[aria-checked="true"] { background: rgba(255,255,255,.07); color: var(--ink-100); font-weight: 600; }
 
 @media (max-width: 600px) { .kc-tab-shell { flex-basis: 104px; width: 104px; } }

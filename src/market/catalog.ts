@@ -1,0 +1,104 @@
+// 品种目录照 OpenMarket 的品种搜索：分类页签、交易所（按分类列出、可多选）、计价货币、产品类型、已保存视图。
+// 这里只有目录（交易所与它们开的市场），没有任何品种与行情——品种列表来自已连接的数据源。
+// 品种身份照 ATAS：代码@数据源，同一个代码在不同交易所是不同的品种。
+
+export const CATEGORIES = [
+  ['all', '全部'], ['crypto', '加密货币'], ['stocks', '股票'], ['futures', '期货'], ['forex', '外汇'],
+  ['commodities', '大宗商品'], ['indices', '指数'], ['options', '期权'], ['economy', '经济'],
+] as const
+export type Category = (typeof CATEGORIES)[number][0]
+export type AssetClass = Exclude<Category, 'all'>
+
+export const PRODUCTS = [['spot', '现货'], ['perp', '永续'], ['future', '期货'], ['option', '期权']] as const
+export type ProductType = (typeof PRODUCTS)[number][0]
+
+export const QUOTES = ['USD', 'USDT', 'USDC', 'EUR', 'CNY', 'HKD', 'KRW'] as const
+export type Quote = (typeof QUOTES)[number]
+
+export type Venue = {
+  id: string
+  name: string
+  /** 没有图标时的字母块（OpenMarket 无图时也是字母块），不放各家 logo。 */
+  mark: string
+  classes: readonly AssetClass[]
+  products: readonly ProductType[]
+  aliases?: readonly string[]
+}
+
+export const VENUES: readonly Venue[] = [
+  { id: 'hyperliquid', name: 'Hyperliquid', mark: 'HL', classes: ['crypto', 'stocks', 'commodities', 'indices'], products: ['spot', 'perp'], aliases: ['hl'] },
+  { id: 'binance', name: 'Binance', mark: 'BN', classes: ['crypto', 'stocks', 'options'], products: ['spot', 'perp', 'future', 'option'], aliases: ['币安'] },
+  { id: 'coinbase', name: 'Coinbase', mark: 'CB', classes: ['crypto'], products: ['spot', 'perp', 'future'] },
+  { id: 'bybit', name: 'Bybit', mark: 'BY', classes: ['crypto', 'stocks', 'options'], products: ['spot', 'perp', 'future', 'option'] },
+  { id: 'okx', name: 'OKX', mark: 'OK', classes: ['crypto', 'stocks', 'options'], products: ['spot', 'perp', 'future', 'option'], aliases: ['欧易'] },
+  { id: 'deribit', name: 'Deribit', mark: 'DR', classes: ['crypto', 'options'], products: ['perp', 'future', 'option'] },
+  { id: 'gate', name: 'Gate', mark: 'GT', classes: ['crypto', 'stocks'], products: ['spot', 'perp', 'future'] },
+  { id: 'bitfinex', name: 'Bitfinex', mark: 'BF', classes: ['crypto'], products: ['spot', 'perp'] },
+  { id: 'bitmex', name: 'BitMEX', mark: 'BX', classes: ['crypto'], products: ['perp', 'future'] },
+  { id: 'bitstamp', name: 'Bitstamp', mark: 'BS', classes: ['crypto'], products: ['spot'] },
+  { id: 'upbit', name: 'Upbit', mark: 'UP', classes: ['crypto'], products: ['spot'] },
+  { id: 'cme', name: 'CME', mark: 'CM', classes: ['futures', 'commodities', 'indices', 'forex', 'options'], products: ['future', 'option'], aliases: ['芝商所'] },
+  { id: 'nasdaq', name: 'NASDAQ', mark: 'NQ', classes: ['stocks', 'indices'], products: ['spot'], aliases: ['纳斯达克'] },
+  { id: 'nyse', name: 'NYSE', mark: 'NY', classes: ['stocks'], products: ['spot'], aliases: ['纽交所'] },
+  { id: 'cboe', name: 'CBOE', mark: 'CE', classes: ['stocks', 'indices', 'options'], products: ['spot', 'option'] },
+  { id: 'sse', name: '上交所', mark: '沪', classes: ['stocks', 'indices'], products: ['spot'], aliases: ['sh', '上海'] },
+  { id: 'szse', name: '深交所', mark: '深', classes: ['stocks', 'indices'], products: ['spot'], aliases: ['sz', '深圳'] },
+  { id: 'hkex', name: '港交所', mark: '港', classes: ['stocks', 'indices', 'futures', 'options'], products: ['spot', 'future', 'option'], aliases: ['香港'] },
+]
+
+const VENUE_INDEX = new Map(VENUES.map((venue) => [venue.id, venue]))
+export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id)
+
+export const venuesFor = (category: Category): readonly Venue[] => category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))
+
+const CATEGORY_PRODUCTS: Record<Category, readonly ProductType[]> = {
+  all: ['spot', 'perp', 'future', 'option'],
+  crypto: ['spot', 'perp', 'future', 'option'],
+  stocks: ['spot', 'perp'],
+  futures: ['future', 'option'],
+  forex: ['spot', 'future'],
+  commodities: ['spot', 'perp', 'future'],
+  indices: ['spot', 'perp', 'future'],
+  options: ['option'],
+  economy: [],
+}
+export const productsFor = (category: Category): readonly ProductType[] => CATEGORY_PRODUCTS[category]
+export const productName = (id: ProductType) => PRODUCTS.find(([key]) => key === id)![1]
+export const categoryName = (id: Category) => CATEGORIES.find(([key]) => key === id)![1]
+
+export type SymbolFilter = { category: Category; venues: string[]; quote: Quote | null; products: ProductType[] }
+export const emptyFilter = (): SymbolFilter => ({ category: 'all', venues: [], quote: null, products: [] })
+
+/** 已保存视图 = 一组预设筛选（OpenMarket 的 Hyperliquid / 芝商所 CME 等）。A 股、港股、美股也是视图，不单开页签。 */
+export type SavedView = { id: string; name: string; category: Category; venues?: readonly string[]; products?: readonly ProductType[] }
+export const SAVED_VIEWS: readonly SavedView[] = [
+  { id: 'all', name: '全部', category: 'all' },
+  { id: 'hyperliquid', name: 'Hyperliquid', category: 'crypto', venues: ['hyperliquid'] },
+  { id: 'cme', name: '芝商所 CME', category: 'futures', venues: ['cme'] },
+  { id: 'us', name: '美股', category: 'stocks', venues: ['nasdaq', 'nyse', 'cboe'] },
+  { id: 'hk', name: '港股', category: 'stocks', venues: ['hkex'] },
+  { id: 'ashare', name: 'A 股', category: 'stocks', venues: ['sse', 'szse'] },
+]
+
+export function applyView(id: string): SymbolFilter {
+  const view = SAVED_VIEWS.find((item) => item.id === id) ?? SAVED_VIEWS[0]
+  return { category: view.category, venues: [...(view.venues ?? [])], quote: null, products: [...(view.products ?? [])] }
+}
+
+const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item))
+
+export function activeView(filter: SymbolFilter): string | null {
+  const view = SAVED_VIEWS.find((item) => item.category === filter.category && filter.quote === null
+    && sameSet(item.venues ?? [], filter.venues) && sameSet(item.products ?? [], filter.products))
+  return view?.id ?? null
+}
+
+export type SymbolRef = { code: string; venue: Venue | null }
+
+export function parseSymbolRef(ref: string): SymbolRef {
+  const at = ref.lastIndexOf('@')
+  if (at <= 0) return { code: ref, venue: null }
+  return { code: ref.slice(0, at), venue: venueById(ref.slice(at + 1)) ?? null }
+}
+
+export const formatSymbolRef = (code: string, venue: string) => `${code}@${venue}`

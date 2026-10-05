@@ -13,7 +13,6 @@
 .kc-tool.is-on, .kc-tool[aria-pressed="true"] { color: var(--signal-orange); }
 .kc-tool svg.lucide { width: 16px; height: 16px; }
 .kc-tool-text { padding: 0 8px; }
-.kc-tool-symbol { height: 30px; padding: 0 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: rgba(255,255,255,.016); color: var(--ink-100); font: 600 12.5px/1 var(--font-sans); }
 .kc-tool-more { width: 24px; min-width: 24px; color: var(--ink-300); font-size: 15px; }
 .kc-tool-group { min-width: 28px; }
 .kc-tool-qty { width: 48px; text-align: center; }

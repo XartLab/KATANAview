@@ -12,6 +12,7 @@ import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTree'
 import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, GROUPS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { SymbolBlock } from './SymbolBlock'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -140,9 +141,7 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'symbol', label: '品种', side: 'left', keep: true,
-    render: (ctx) => <button type="button" className="kc-tool kc-tool-symbol" title="品种搜索（在图上直接打字也能搜）" onClick={() => ctx.openDialog({ type: 'instruments' })}>
-      {ctx.instance.symbol ?? '选择品种'}
-    </button>,
+    render: (ctx) => <SymbolBlock ctx={ctx} />,
     menu: (ctx) => ({ type: 'item', label: `品种：${ctx.instance.symbol ?? '未选择'}`, onSelect: () => ctx.openDialog({ type: 'instruments' }) }),
   },
   {

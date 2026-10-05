@@ -149,7 +149,7 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
     openSettings: (target) => setSettingsTarget(target ?? ''),
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
-    openDialog: (dialog) => openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id } : dialog),
+    openDialog: (dialog) => openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
     openPanelDialog: (name) => { if (spec.dialogs?.[name]) setPanelDialog(name) },
   }
   const Body = spec.Body
