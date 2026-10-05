@@ -60,15 +60,14 @@ export function Select({ value, options, onValue, label, width }: {
   return <BaseSelect.Root items={items} value={value} onValueChange={(next) => { if (typeof next === 'string') onValue(next) }}>
     <BaseSelect.Trigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
       <BaseSelect.Value />
-      <BaseSelect.Icon><ChevronDown /></BaseSelect.Icon>
+      <BaseSelect.Icon className="k-sel-icon"><ChevronDown /></BaseSelect.Icon>
     </BaseSelect.Trigger>
     <BaseSelect.Portal>
       <BaseSelect.Positioner className="kc-menu-positioner" sideOffset={2} alignItemWithTrigger={false}>
-        <BaseSelect.Popup className="k-pop">
+        <BaseSelect.Popup className="k-sel-pop">
           <BaseSelect.List>
-            {items.map((item) => <BaseSelect.Item key={item.value} value={item.value} className="k-pop-item">
-              <span className="k-pop-label"><BaseSelect.ItemIndicator className="k-pop-check" keepMounted>{item.value === value ? '✓' : ''}</BaseSelect.ItemIndicator>
-                <BaseSelect.ItemText>{item.label}</BaseSelect.ItemText></span>
+            {items.map((item) => <BaseSelect.Item key={item.value} value={item.value} className="k-sel-opt">
+              <BaseSelect.ItemText>{item.label}</BaseSelect.ItemText>
             </BaseSelect.Item>)}
           </BaseSelect.List>
         </BaseSelect.Popup>
@@ -93,7 +92,7 @@ export function Toggle({ checked, onChange, disabled, label }: { checked: boolea
   </Switch.Root>
 }
 
-/** 分段切换：选中项凹陷 + 底部 2px 橙线，切换时橙线 snappy 滑移。 */
+/** 分段切换：照 OpenMarket。默认是设置页样式（选中项亮底）；sm 是工具条样式（选中块跟着滑动）。 */
 export function Segmented({ value, options, onValue, size, label }: {
   value: string | null
   options: readonly (readonly [string, string])[]
@@ -104,8 +103,8 @@ export function Segmented({ value, options, onValue, size, label }: {
   const layoutId = useId()
   return <span className={`k-seg${size ? ` ${size}` : ''}`} role="group" aria-label={label}>
     {options.map(([id, text]) => <button type="button" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
-      {text}
-      {value === id && <motion.span className="k-seg-line" layoutId={layoutId} transition={snappy} />}
+      {size === 'sm' && value === id && <motion.span className="k-seg-pill" layoutId={layoutId} transition={snappy} />}
+      <span className="k-seg-text">{text}</span>
     </button>)}
   </span>
 }

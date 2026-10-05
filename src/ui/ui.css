@@ -24,20 +24,34 @@
 .k-in-wrap { display: inline-flex; align-items: center; gap: 6px; }
 .k-unit { font: 10px var(--font-mono); color: var(--ink-300); }
 
-/* Controls · Select（按钮样式触发 + Base UI 弹出列表） */
-.k-sel { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 140px; height: var(--control-h); padding: 0 8px; background: var(--bg-200); border: 1px solid var(--line-200); border-radius: var(--radius-sm); color: var(--ink-100); font: 12px var(--font-mono); cursor: pointer; }
-.k-sel:hover { background: var(--bg-400); }
+/* Controls · Select：照 OpenMarket combo-box（2026-10-05 实测）。触发 30 高 · 圆角 7 · 2.4% 白底 · 9% 白边 · 字 12px 500 · 10px 箭头开时翻转；
+   列表 3px 内边 · 圆角 7 · 9% 白边 · 0 8 24 阴影，选项 5px 10px · 圆角 5 · 11px，悬停 5% 白，当前 9% 白 + 600，不打勾 */
+.k-sel { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 120px; height: 30px; padding: 0 8px 0 10px; background: rgba(255,255,255,.024); border: 1px solid rgba(255,255,255,.09); border-radius: 7px; color: var(--ink-100); font: 500 12px/1 var(--font-sans); cursor: pointer; transition: background-color .12s; }
 .k-sel:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.k-sel svg.lucide { width: 12px; height: 12px; color: var(--ink-300); }
+.k-sel-icon { display: inline-flex; color: var(--ink-300); transition: transform .15s; }
+.k-sel-icon svg.lucide { width: 10px; height: 10px; }
+.k-sel[data-popup-open] .k-sel-icon { transform: rotate(180deg); }
+.k-sel-pop { min-width: var(--anchor-width); max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px)); overflow: auto; padding: 3px; background: var(--bg-400); border: 1px solid rgba(255,255,255,.09); border-radius: 7px; box-shadow: 0 8px 24px rgba(0,0,0,.4); outline: 0; transform-origin: var(--transform-origin); transition: transform var(--dur-snappy) var(--ease-snappy), opacity 90ms linear; }
+.k-sel-pop[data-starting-style], .k-sel-pop[data-ending-style] { opacity: 0; transform: scale(.97) translateY(4px); }
+.k-sel-pop[data-ending-style] { transition-duration: 120ms; }
+.k-sel-opt { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 5px; color: var(--ink-300); font: 400 11px/1.4 var(--font-sans); white-space: nowrap; cursor: pointer; outline: 0; user-select: none; transition: background-color 80ms; }
+.k-sel-opt[data-highlighted]:not([data-selected]) { background: rgba(255,255,255,.05); }
+.k-sel-opt[data-selected] { background: rgba(255,255,255,.09); color: var(--ink-100); font-weight: 600; }
 
-/* Controls · Segmented */
-.k-seg { display: inline-flex; border: 1px solid var(--line-200); border-radius: var(--radius-sm); overflow: hidden; }
-.k-seg button { position: relative; padding: 0 10px; height: 26px; display: flex; align-items: center; border: 0; border-right: 1px solid var(--line-200); background: transparent; font: 600 12px var(--font-display); letter-spacing: .06em; color: var(--ink-300); cursor: pointer; }
-.k-seg button:last-child { border-right: 0; }
-.k-seg button:hover { color: var(--ink-100); }
-.k-seg button[aria-pressed="true"] { background: var(--bg-000); color: var(--signal-orange); }
-.k-seg .k-seg-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--signal-orange); }
-.k-seg.sm button { height: 20px; padding: 0 6px; }
+/* Controls · Segmented：照 OpenMarket。默认（设置页 segmented-control）：3px 内边 · 圆角 7 · 5% 白底 10% 白边，按钮 24 高 · 圆角 5，选中 14% 白底 + 700；
+   sm（工具条 pill-container）：2px 内边 · 圆角 8 · 4% 白底，选中块 12% 白、圆角 6，跟着选中项滑动；按下缩到 .96 */
+.k-seg { display: inline-flex; gap: 2px; padding: 3px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 7px; }
+.k-seg button { position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent; color: var(--ink-300); font: 500 12px/1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: background-color .12s, color .12s; }
+.k-seg button:hover:not([aria-pressed="true"]) { color: var(--ink-200); }
+.k-seg button[aria-pressed="true"] { background: rgba(255,255,255,.14); color: var(--ink-100); font-weight: 700; }
+.k-seg button:disabled { opacity: .28; cursor: not-allowed; }
+.k-seg button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.k-seg.sm { gap: 1px; padding: 2px; border: 0; border-radius: 8px; background: rgba(255,255,255,.04); }
+.k-seg.sm button { height: 20px; padding: 0 8px; border-radius: 6px; transition: color .2s, transform .14s cubic-bezier(.23,1,.32,1); }
+.k-seg.sm button[aria-pressed="true"] { background: transparent; font-weight: 500; }
+.k-seg.sm button:active { transform: scale(.96); }
+.k-seg-pill { position: absolute; inset: 0; border-radius: 6px; background: rgba(255,255,255,.12); }
+.k-seg-text { position: relative; }
 
 /* Controls · Slider */
 .k-sl { position: relative; height: 28px; display: flex; align-items: center; width: 100%; touch-action: none; }
