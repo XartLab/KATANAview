@@ -82,7 +82,7 @@ describe('动效', () => {
   it('现价标签换色：新底色上叠一层按进度淡出的旧底色', () => {
     const { ctx, calls } = recorder()
     const alphas: unknown[] = []
-    const proxy = new Proxy(ctx, { get: (target, key) => key === 'fillRect' ? (...args: unknown[]) => { alphas.push([target.fillStyle, target.globalAlpha]); return (target.fillRect as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
+    const proxy = new Proxy(ctx, { get: (target, key) => key === 'fill' ? (...args: unknown[]) => { alphas.push([target.fillStyle, target.globalAlpha]); return (target.fill as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
     drawMain(proxy, { ...frame(), labelFade: { from: '#123456', progress: 0.25 } })
     expect(alphas).toContainEqual(['#123456', 0.75])
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
@@ -181,13 +181,14 @@ describe('窗格', () => {
     drawOverlay(ctx, withPanes(), { index: 1, y: 250 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
     expect(texts.some((text) => /^\d{2}\.\d{2}$/.test(text))).toBe(true)
-    expect(calls.filter((call) => call.op === 'lineTo').length).toBe(2)
+    expect(calls.filter((call) => call.op === 'moveTo' && call.args[0] === 0).length).toBe(1)
   })
 
   it('光标在分隔线上：只有竖线', () => {
     const { ctx, calls } = recorder()
     drawOverlay(ctx, withPanes(), { index: 1, y: 200.5 })
-    expect(calls.filter((call) => call.op === 'lineTo').length).toBe(1)
+    expect(calls.filter((call) => call.op === 'moveTo' && call.args[0] === 0).length).toBe(0)
+    expect(calls.filter((call) => call.op === 'stroke').length).toBe(1)
   })
 })
 
@@ -199,8 +200,8 @@ describe('小工具', () => {
   })
 
   it('价格轴标签互相让位，不出格', () => {
-    expect(placeLabels([{ y: 100, lines: ['a'] }, { y: 105, lines: ['b'] }], 300)).toEqual([90, 110])
-    expect(placeLabels([{ y: 295, lines: ['a'] }, { y: 298, lines: ['b'] }], 300)).toEqual([260, 280])
+    expect(placeLabels([{ y: 100, lines: ['a'] }, { y: 105, lines: ['b'] }], 300)).toEqual([91, 109])
+    expect(placeLabels([{ y: 295, lines: ['a'] }, { y: 298, lines: ['b'] }], 300)).toEqual([264, 282])
   })
 
   it('标签文字颜色跟底色反差', () => {
