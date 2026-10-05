@@ -74,15 +74,15 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
   }
 }
 
-/** 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）和各指标在同一根上的值。 */
-export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[] }
+/** 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）和各指标在同一根上的值。latest：跟着最新一根（数字变化时滚动）。 */
+export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[]; latest: boolean }
 
 function readLegend(api: ChartApi, index: number | null): LegendValues | null {
   const bars = api.bars()
   const at = index ?? bars.length - 1
   const bar = bars[at]
   if (!bar) return null
-  return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at) }
+  return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at), latest: index === null }
 }
 
 export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onLegend, onStatus, onPanes }: {
@@ -114,7 +114,8 @@ export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onL
 
   useEffect(() => {
     if (!api) return
-    const handle = attachDatafeed(api, feed, { symbol, interval, onStatus })
+    // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
+    const handle = attachDatafeed(api, feed, { symbol, interval, onStatus: (status) => { api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } }); onStatus(status) } })
     return () => handle.detach()
   }, [api, feed, symbol, interval, onStatus])
 

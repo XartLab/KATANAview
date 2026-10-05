@@ -1,3 +1,4 @@
+import { easeOutCubic, MOTION } from './motion'
 import { PANE_SEPARATOR, paneAt } from './panes'
 import type { PriceScale } from './price-scale'
 import type { Plot, StudyOutput } from './studies/types'
@@ -34,6 +35,28 @@ export type Frame = {
   now: number
   /** 省略时只有主图一格。 */
   panes?: readonly PaneView[]
+  /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组。 */
+  ticks?: { price: readonly (readonly FadedPriceTick[])[]; time: readonly FadedTimeTick[] }
+  /** 刚补进来的历史（序号 < before）还在淡入：盖一层 alpha 的背景色。 */
+  reveal?: { before: number; alpha: number }
+  /** 现价标签数字在滚动：from 是旧文字，direction 1 = 涨（往上滚）。 */
+  roll?: { from: string; direction: 1 | -1; progress: number }
+  /** 真实的最新一根。实时 K 线补间时 bars 的最后一根是插值，现价标签的文字与涨跌色仍用真实值。 */
+  last?: Bar
+}
+
+export type FadedPriceTick = { price: number; alpha: number }
+export type FadedTimeTick = { index: number; label: string; alpha: number }
+
+/** 这一帧应该有的刻度（不带淡入淡出）：价格按窗格分组，时间带 K 线时间做键。 */
+export function tickCandidates(frame: Frame): { price: number[][]; time: { index: number; time: number; label: string }[] } {
+  if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [] }
+  const extent = visibleExtent(frame)
+  const time = pickTimeTicks(
+    frame.bars.slice(extent.from, extent.to + 1).map((bar, offset) => ({ index: extent.from + offset, time: bar.time, x: frame.time.xOf(extent.from + offset) })),
+    frame.options.timeZone, TIME_LABEL_DISTANCE, frame.bars[extent.from - 1]?.time ?? null,
+  ).map((tick) => ({ index: tick.index, time: frame.bars[tick.index].time, label: tick.label }))
+  return { price: panesOf(frame).map((pane) => pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time }
 }
 
 /** y 是整张图里的坐标（跨窗格）。 */
@@ -117,17 +140,16 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   ctx.fillRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
   if (frame.bars.length === 0) return
   const extent = visibleExtent(frame)
-  const timeTicks = pickTimeTicks(
-    frame.bars.slice(extent.from, extent.to + 1).map((bar, offset) => ({ index: extent.from + offset, time: bar.time, x: time.xOf(extent.from + offset) })),
-    options.timeZone, TIME_LABEL_DISTANCE, frame.bars[extent.from - 1]?.time ?? null,
-  )
   const panes = panesOf(frame)
-  const priceTicks = panes.map((pane) => pane.price.ticks(PRICE_TICK_SPACING))
+  const ticks = frame.ticks ?? (() => {
+    const raw = tickCandidates(frame)
+    return { price: raw.price.map((list) => list.map((price) => ({ price, alpha: 1 }))), time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })) }
+  })()
   panes.forEach((pane, index) => {
     const view = scoped(frame, pane)
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
-    drawGrid(ctx, view, priceTicks[index], timeTicks)
+    drawGrid(ctx, view, ticks.price[index] ?? [], ticks.time)
     ctx.beginPath()
     ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
     ctx.clip()
@@ -139,8 +161,15 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     if (pane.main && options.lastPrice.line && options.lastPrice.label !== 'off' && options.lastPrice.label !== 'label') drawLastPriceLine(ctx, view)
     ctx.restore()
   })
+  if (frame.reveal && frame.reveal.alpha > 0) {
+    const edge = Math.min(layout.paneWidth, time.xOf(frame.reveal.before - 0.5))
+    if (edge > 0) {
+      ctx.fillStyle = withAlpha(options.colors.background, frame.reveal.alpha)
+      ctx.fillRect(0, 0, px(edge, dpr), px(layout.paneHeight, dpr))
+    }
+  }
 
-  drawAxes(ctx, frame, panes, priceTicks, timeTicks)
+  drawAxes(ctx, frame, panes, ticks.price, ticks.time)
   panes.forEach((pane) => {
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
@@ -149,17 +178,22 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   })
 }
 
-function drawGrid(ctx: Ctx, frame: Frame, priceTicks: { y: number }[], timeTicks: { x: number }[]) {
-  const { layout, options } = frame
+function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPriceTick[], timeTicks: readonly FadedTimeTick[]) {
+  const { layout, options, price, time } = frame
   const { dpr } = layout
   const paneW = px(layout.paneWidth, dpr)
   const paneH = px(layout.paneHeight, dpr)
   ctx.lineWidth = Math.max(1, Math.floor(dpr))
   ctx.strokeStyle = options.colors.grid
-  ctx.beginPath()
-  if (options.grid === 'both' || options.grid === 'horizontal') for (const tick of priceTicks) { const y = px(tick.y, dpr) + 0.5; ctx.moveTo(0, y); ctx.lineTo(paneW, y) }
-  if (options.grid === 'both' || options.grid === 'vertical') for (const tick of timeTicks) { const x = px(tick.x, dpr) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, paneH) }
-  ctx.stroke()
+  const line = (alpha: number, draw: () => void) => {
+    ctx.globalAlpha = alpha
+    ctx.beginPath()
+    draw()
+    ctx.stroke()
+  }
+  if (options.grid === 'both' || options.grid === 'horizontal') for (const tick of priceTicks) line(tick.alpha, () => { const y = px(price.yOf(tick.price), dpr) + 0.5; ctx.moveTo(0, y); ctx.lineTo(paneW, y) })
+  if (options.grid === 'both' || options.grid === 'vertical') for (const tick of timeTicks) line(tick.alpha, () => { const x = px(time.xOf(tick.index), dpr) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, paneH) })
+  ctx.globalAlpha = 1
 }
 
 function barWidth(frame: Frame, ratio = 0.8) {
@@ -389,7 +423,7 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
 }
 
 function lastColor(frame: Frame) {
-  const last = frame.bars[frame.bars.length - 1]
+  const last = frame.last ?? frame.bars[frame.bars.length - 1]
   return last.close >= last.open ? frame.options.colors.up : frame.options.colors.down
 }
 
@@ -407,8 +441,8 @@ function drawLastPriceLine(ctx: Ctx, frame: Frame) {
   ctx.setLineDash([])
 }
 
-function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks: { price: number; y: number }[][], timeTicks: { x: number; label: string }[]) {
-  const { layout, options } = frame
+function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks: readonly (readonly FadedPriceTick[])[], timeTicks: readonly FadedTimeTick[]) {
+  const { layout, options, time } = frame
   const { dpr } = layout
   const colors = options.colors
   const line = Math.max(1, Math.floor(dpr))
@@ -424,20 +458,24 @@ function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   panes.forEach((pane, index) => {
-    for (const tick of priceTicks[index]) {
-      if (tick.y < 6 || tick.y > pane.height - 6) continue
-      ctx.fillText(pane.format(tick.price), px(layout.paneWidth + 8, dpr), px(pane.top + tick.y, dpr))
+    for (const tick of priceTicks[index] ?? []) {
+      const y = pane.price.yOf(tick.price)
+      if (y < 6 || y > pane.height - 6) continue
+      ctx.globalAlpha = tick.alpha
+      ctx.fillText(pane.format(tick.price), px(layout.paneWidth + 8, dpr), px(pane.top + y, dpr))
     }
   })
   ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
   for (const tick of timeTicks) {
-    if (tick.x < 0 || tick.x > layout.paneWidth) continue
-    ctx.fillText(tick.label, px(tick.x, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))
+    const x = time.xOf(tick.index)
+    if (x < 0 || x > layout.paneWidth) continue
+    ctx.globalAlpha = tick.alpha
+    ctx.fillText(tick.label, px(x, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))
   }
+  ctx.globalAlpha = 1
 }
 
-type AxisLabel = { y: number; lines: string[]; background: string; color: string }
+type AxisLabel = { y: number; lines: string[]; background: string; color: string; roll?: Frame['roll'] }
 
 const LABEL_LINE = 16
 const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
@@ -457,13 +495,44 @@ export function placeLabels(labels: readonly { y: number; lines: readonly string
 function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel) {
   const { layout } = frame
   const { dpr } = layout
+  const height = labelHeight(label.lines)
   ctx.fillStyle = label.background
-  ctx.fillRect(px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(labelHeight(label.lines), dpr))
+  ctx.fillRect(px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(height, dpr))
   ctx.fillStyle = label.color
   ctx.font = scaleFont(frame.options.font, dpr)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  label.lines.forEach((text, index) => ctx.fillText(text, px(layout.paneWidth + 8, dpr), px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
+  label.lines.forEach((text, index) => {
+    const x = px(layout.paneWidth + 8, dpr)
+    const y = px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)
+    if (index === 0 && label.roll && label.roll.progress < 1) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(height, dpr))
+      ctx.clip()
+      rollText(ctx, label.roll.from, text, x, y, label.roll.direction, label.roll.progress, px(LABEL_LINE, dpr))
+      ctx.restore()
+    } else ctx.fillText(text, x, y)
+  })
+}
+
+/** 数字逐位滚动（照 OpenMarket 的价格滚动）：只有变了的那几位动，涨往上滚、跌往下滚。长度变了就直接换。 */
+function rollText(ctx: Ctx, from: string, to: string, x: number, y: number, direction: 1 | -1, progress: number, shift: number) {
+  if (from.length !== to.length) { ctx.fillText(to, x, y); return }
+  const p = easeOutCubic(progress)
+  let cursor = x
+  for (let index = 0; index < to.length; index++) {
+    const width = ctx.measureText(to[index]).width
+    if (from[index] === to[index]) ctx.fillText(to[index], cursor, y)
+    else {
+      ctx.globalAlpha = 1 - p
+      ctx.fillText(from[index], cursor, y - direction * p * shift)
+      ctx.globalAlpha = p
+      ctx.fillText(to[index], cursor, y + direction * (1 - p) * shift)
+      ctx.globalAlpha = 1
+    }
+    cursor += width
+  }
 }
 
 function axisLabel(ctx: Ctx, frame: Frame, y: number, lines: string[], background: string, color: string) {
@@ -490,22 +559,76 @@ function drawValueLabels(ctx: Ctx, frame: Frame, pane: PaneView) {
 }
 
 function lastPriceLabel(frame: Frame): AxisLabel {
-  const last = frame.bars[frame.bars.length - 1]
+  const shown = frame.bars[frame.bars.length - 1]
+  const last = frame.last ?? shown
   const lines = [frame.price.format(last.close, frame.precision)]
   const interval = frame.options.intervalMs
   if (frame.options.lastPrice.countdown && interval !== null) {
     const left = last.time + interval - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }
-  return { y: frame.price.yOf(last.close), lines, background: lastColor(frame), color: frame.options.colors.background }
+  return { y: frame.price.yOf(shown.close), lines, background: lastColor(frame), color: frame.options.colors.background, roll: frame.roll }
 }
 
-/** 十字线：竖线贯穿所有窗格，横线和价格标签只在光标所在那格（照 TradingView）。separator：悬停高亮的分隔线。 */
-export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null, separator = -1) {
+/** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面、线类图最新点的脉冲。 */
+export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null; pulse?: boolean }
+
+const PULSE_SERIES = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline'])
+
+/** 这张图要不要画脉冲（上层要不要一直刷新）。 */
+export const wantsPulse = (options: ChartOptions, count: number) => options.lastPrice.pulse && count > 0 && PULSE_SERIES.has(options.seriesType)
+
+/** 线类图最新一点的呼吸脉冲（照 OpenMarket）：实心点 + 光晕，每 1.5 秒向外扩一圈。 */
+function drawPulse(ctx: Ctx, frame: Frame) {
+  const { layout, options, bars } = frame
+  if (!wantsPulse(options, bars.length)) return
+  const pane = panesOf(frame)[0]
+  const index = bars.length - 1
+  const x = frame.time.xOf(index)
+  const y = pane.top + pane.price.yOf(bars[index].close)
+  if (x < 0 || x > layout.paneWidth || y < pane.top || y > pane.top + pane.height) return
+  const { dpr } = layout
+  const spec = MOTION.pulse
+  const color = options.colors.line
+  const phase = frame.now % spec.intervalMs
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, px(pane.top, dpr), px(layout.paneWidth, dpr), px(pane.height, dpr))
+  ctx.clip()
+  if (phase < spec.durationMs) {
+    const p = easeOutCubic(phase / spec.durationMs)
+    ctx.strokeStyle = withAlpha(color, spec.alpha * (1 - p))
+    ctx.lineWidth = spec.width * dpr
+    ctx.beginPath()
+    ctx.arc(x * dpr, y * dpr, (spec.startRadius + spec.expand * p) * dpr, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.fillStyle = withAlpha(color, 0.25)
+  ctx.beginPath()
+  ctx.arc(x * dpr, y * dpr, spec.outerRadius * dpr, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.shadowColor = color
+  ctx.shadowBlur = spec.glow * dpr
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.arc(x * dpr, y * dpr, spec.innerRadius * dpr, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+/** 十字线：竖线贯穿所有窗格，横线和价格标签只在光标所在那格（照 TradingView）。 */
+export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null, extras: OverlayExtras = {}) {
   const { layout, options } = frame
   const { dpr } = layout
   ctx.clearRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
   const panes = panesOf(frame)
+  if (extras.ghost && extras.ghost.alpha > 0) {
+    ctx.globalAlpha = extras.ghost.alpha
+    ctx.drawImage(extras.ghost.image, 0, 0)
+    ctx.globalAlpha = 1
+  }
+  if (extras.pulse) drawPulse(ctx, frame)
+  const separator = extras.separator ?? -1
   if (separator >= 0 && separator < panes.length - 1) {
     const pane = panes[separator]
     ctx.fillStyle = withAlpha(options.colors.crosshair, 0.35)

@@ -1,7 +1,9 @@
+import { approach, MOTION } from './motion'
 import type { PriceScaleMode } from './types'
 
 // 价格轴照 TradingView：自动模式按可见 K 线的最高最低 + 上下边距定范围；拖价格轴拉伸、竖直拖图平移后转手动；
 // 常规 / 对数 / 百分比（以第一根可见收盘为 0%）三种坐标，可反转。范围存在变换后的坐标里。
+// 自动范围变化时照 OpenMarket 平滑过去（ease）；第一次、换模式、百分比坐标直接到位（snap）。
 
 export type PriceScaleOptions = { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
 
@@ -26,6 +28,9 @@ export class PriceScale {
   private min = 0
   private max = 1
   private base = 1
+  private targetMin = 0
+  private targetMax = 1
+  private fitted = false
 
   constructor(options: PriceScaleOptions) {
     this.mode = options.mode
@@ -36,7 +41,7 @@ export class PriceScale {
   }
 
   setOptions(options: Partial<PriceScaleOptions>) {
-    if (options.mode !== undefined && options.mode !== this.mode) { this.mode = options.mode; this.autoScale = true }
+    if (options.mode !== undefined && options.mode !== this.mode) { this.mode = options.mode; this.autoScale = true; this.fitted = false }
     if (options.inverted !== undefined) this.inverted = options.inverted
     if (options.autoScale !== undefined) this.autoScale = options.autoScale
     if (options.marginTop !== undefined) this.marginTop = options.marginTop
@@ -59,8 +64,8 @@ export class PriceScale {
     return value
   }
 
-  /** 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准。 */
-  autoFit(low: number, high: number, base: number) {
+  /** 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准。ease：只定目标，由 ease() 逐帧追过去。 */
+  autoFit(low: number, high: number, base: number, how: 'snap' | 'ease' = 'snap') {
     this.base = base
     if (!this.autoScale) return
     let a = this.toT(Math.min(low, high))
@@ -73,9 +78,28 @@ export class PriceScale {
     }
     const inner = Math.max(0.05, 1 - this.marginTop - this.marginBottom)
     const span = (b - a) / inner
-    this.min = a - span * this.marginBottom
-    this.max = b + span * this.marginTop
+    this.targetMin = a - span * this.marginBottom
+    this.targetMax = b + span * this.marginTop
+    if (how === 'snap' || !this.fitted || this.mode === 'percent') { this.min = this.targetMin; this.max = this.targetMax }
+    this.fitted = true
   }
+
+  /** 往自动范围的目标追一步，返回是否还在动。差距小于范围的万分之一（远小于一个像素）就直接到位。 */
+  ease(dt: number): boolean {
+    if (!this.autoScale) return false
+    const settle = (this.targetMax - this.targetMin) * 1e-4
+    if (Math.abs(this.targetMin - this.min) <= settle && Math.abs(this.targetMax - this.max) <= settle) {
+      this.min = this.targetMin
+      this.max = this.targetMax
+      return false
+    }
+    this.min = approach(this.min, this.targetMin, MOTION.scaleEaseRate, dt)
+    this.max = approach(this.max, this.targetMax, MOTION.scaleEaseRate, dt)
+    return true
+  }
+
+  /** 下一次自动范围直接到位（换品种、重新加载）。 */
+  resetFit() { this.fitted = false }
 
   yOf(price: number): number {
     const ratio = (this.max - this.toT(price)) / (this.max - this.min)

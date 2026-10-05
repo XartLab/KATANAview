@@ -153,3 +153,17 @@
 /* 分节小标题：照 OpenMarket asd-section-title。9.5px 700 · 字距 .07em · 大写 · 暗字 */
 .k-label { color: var(--ink-300); font: 700 9.5px/1.4 var(--font-sans); letter-spacing: .07em; text-transform: uppercase; }
 .k-help { color: var(--ink-300); font: 400 11px var(--font-sans); }
+
+/* 数字逐位滚动（RollingText）：时长与曲线照 OpenMarket（ease-out 曲线 .22,1,.36,1）。 */
+.k-roll { display: inline-flex; font-variant-numeric: tabular-nums; }
+.k-roll-slot { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; }
+.k-roll-out { position: absolute; inset: 0; pointer-events: none; }
+.k-roll-in, .k-roll-out { display: inline-block; animation-duration: .24s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); animation-fill-mode: both; }
+.k-roll[data-direction="up"] .k-roll-in { animation-name: k-roll-in-up; }
+.k-roll[data-direction="up"] .k-roll-out { animation-name: k-roll-out-up; }
+.k-roll[data-direction="down"] .k-roll-in { animation-name: k-roll-in-down; }
+.k-roll[data-direction="down"] .k-roll-out { animation-name: k-roll-out-down; }
+@keyframes k-roll-in-up { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: none; } }
+@keyframes k-roll-out-up { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-100%); } }
+@keyframes k-roll-in-down { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@keyframes k-roll-out-down { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(100%); } }

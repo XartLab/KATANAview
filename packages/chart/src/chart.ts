@@ -1,7 +1,8 @@
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars } from './bars'
+import { approach, Fader, Fling, frameDt, MOTION, Tween, VelocityTracker } from './motion'
 import { layoutPanes, MAIN_STRETCH, paneAt, resizePanes, separatorAt, STUDY_STRETCH, type PaneBox } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { drawMain, drawOverlay, formatValue, scaleFont, type Crosshair, type Frame, type Layout, type PaneView } from './render'
+import { drawMain, drawOverlay, formatValue, scaleFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
 import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
 import { TimeScale } from './time-scale'
@@ -11,6 +12,9 @@ import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type Crossh
 // 交互照 TradingView：拖图平移（竖直拖动转手动价格轴）、滚轮以光标为中心缩放、拖价格轴拉伸、拖时间轴缩放、
 // 双击价格轴回自动、双击时间轴复位。指标：叠加的画在主图，其余每个一格副图（照 lightweight-charts 的窗格：
 // 伸缩系数分高度、拖分隔线调高度、每格自己的价格轴）。
+// 动效照 OpenMarket（参数见 motion.ts）：拖动惯性、以最新 K 线为锚的滚轮缩放缓动、价格轴自动缩放缓动、
+// 实时 K 线补间、刻度淡入淡出、补历史淡入、现价数字滚动、线类图脉冲、换图型交叉淡化、程序滚动补间。
+// 只在有东西在动时逐帧画，停下就不画。
 
 export type VisibleRangeEvent = { from: number; to: number; count: number }
 
@@ -73,6 +77,28 @@ type Region = 'pane' | 'price' | 'time' | 'corner' | 'separator'
 type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null }
 type PaneState = { id: string; price: PriceScale; stretch: number; box: PaneBox; study: StudyState | null }
 
+/** 按时间找 K 线序号（升序二分），找不到返回 -1。 */
+function indexOfTime(bars: readonly Bar[], time: number): number {
+  let low = 0
+  let high = bars.length - 1
+  while (low <= high) {
+    const mid = (low + high) >> 1
+    if (bars[mid].time === time) return mid
+    if (bars[mid].time < time) low = mid + 1
+    else high = mid - 1
+  }
+  return -1
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const lerpBar = (from: Bar, to: Bar, t: number): Bar => ({
+  ...to,
+  high: lerp(from.high, to.high, t),
+  low: lerp(from.low, to.low, t),
+  close: lerp(from.close, to.close, t),
+  volume: lerp(from.volume, to.volume, t),
+})
+
 /** 可见范围（含未来的逻辑序号）里各条线的最低最高，叠加指标并进主图、副图自己用。 */
 function studyExtent(output: StudyOutput, from: number, to: number, range: { low: number; high: number }) {
   for (const plot of output.plots) {
@@ -105,6 +131,21 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   let dirtyMain = true
   let lastRange = ''
   let lastPanes = ''
+  // 动效状态
+  const fling = new Fling()
+  const tracker = new VelocityTracker()
+  let zoomTarget: number | null = null
+  let scroll: Tween | null = null
+  let candle: { from: Bar; to: Bar; start: number; duration: number } | null = null
+  let shown: Bar[] = []
+  let reveal: { before: number; start: number } | null = null
+  let roll: { from: string; to: string; direction: 1 | -1; start: number } | null = null
+  let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
+  let snapScales = true
+  let snapTicks = true
+  let lastFrameAt = 0
+  const priceFaders = new Map<string, Fader<number>>()
+  const timeFader = new Fader<{ time: number; label: string }>()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
@@ -138,11 +179,65 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     }))
   }
 
-  const frame = (): Frame => ({ bars: display, time, price, options, precision, layout, now: Date.now(), panes: paneViews() })
+  /** 这一帧的刻度，带淡入淡出。百分比坐标的刻度随基准变，不做淡入淡出。 */
+  function fadedTicks(base: Frame, now: number): Frame['ticks'] {
+    const raw = tickCandidates(base)
+    const instant = snapTicks
+    snapTicks = false
+    for (const id of priceFaders.keys()) if (!panes.some((pane) => pane.id === id)) priceFaders.delete(id)
+    const priceTicks = panes.map((pane, index) => {
+      let fader = priceFaders.get(pane.id)
+      if (!fader) { fader = new Fader<number>(); priceFaders.set(pane.id, fader) }
+      fader.sync(raw.price[index].map((value) => [String(value), value] as const), now, instant || pane.price.mode === 'percent')
+      return fader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
+    })
+    timeFader.sync(raw.time.map((tick) => [String(tick.time), { time: tick.time, label: tick.label }] as const), now, instant)
+    const timeTicks = timeFader.entries(now).flatMap((entry) => {
+      const index = indexOfTime(shown, entry.value.time)
+      return index < 0 ? [] : [{ index, label: entry.value.label, alpha: entry.alpha }]
+    })
+    return { price: priceTicks, time: timeTicks }
+  }
+
+  const ticksMoving = (now: number) => timeFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
+
+  function frame(now = performance.now(), withTicks = false): Frame {
+    const base: Frame = {
+      bars: shown, time, price, options, precision, layout, now: Date.now(), panes: paneViews(),
+      last: display[display.length - 1],
+      reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
+      roll: roll ? { from: roll.from, direction: roll.direction, progress: Math.min(1, (now - roll.start) / MOTION.priceRollMs) } : undefined,
+    }
+    return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
+  }
 
   function rebuildDisplay() {
     display = options.seriesType === 'heikinAshi' ? heikinAshi(raw) : raw
     precision = options.precision ?? inferPrecision(raw)
+    shown = candle ? [...display] : display
+  }
+
+  /** 实时 K 线补间：同一根被更新时，从当前画着的样子滑到新值（照 OpenMarket，750ms；1 秒周期 200ms）。 */
+  function tweenLastBar(previous: Bar | undefined, now: number) {
+    const target = display[display.length - 1]
+    if (!previous || !target || previous.time !== target.time) { candle = null; shown = display; return }
+    candle = { from: previous, to: target, start: now, duration: options.intervalMs === 1000 ? MOTION.liveCandle1sMs : MOTION.liveCandleMs }
+    shown = [...display]
+    shown[shown.length - 1] = previous
+  }
+
+  function stepCandle(now: number): boolean {
+    if (!candle) return false
+    const p = Math.min(1, (now - candle.start) / candle.duration)
+    shown[shown.length - 1] = lerpBar(candle.from, candle.to, 1 - (1 - p) ** 3)
+    if (p >= 1) { candle = null; shown = display; return false }
+    return true
+  }
+
+  /** 用户一动手，程序性的动画都停（照 TradingView / OpenMarket：最新的意图优先）。 */
+  function stopMotion() {
+    fling.stop()
+    scroll = null
   }
 
   /** 数据变了：指标全部标记重算（在下一帧或读数时算）。 */
@@ -200,19 +295,19 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     placePanes()
   }
 
-  function fitPanes() {
+  function fitPanes(how: 'snap' | 'ease') {
     const { from, to } = time.visibleRange()
     if (to < from) return
     const future = Math.ceil(time.indexAt(layout.paneWidth) - 0.5)
     const closeOnly = ['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns'].includes(options.seriesType)
     const range = { low: Infinity, high: -Infinity }
     for (let index = from; index <= to; index++) {
-      const bar = display[index]
+      const bar = shown[index]
       range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
     }
     for (const state of studies) if (state.def.overlay && state.spec.visible !== false && state.output) studyExtent(state.output, from, future, range)
-    price.autoFit(range.low, range.high, display[from].close)
+    price.autoFit(range.low, range.high, display[from].close, how)
     for (const pane of panes) {
       if (!pane.study?.output) continue
       const own = { low: Infinity, high: -Infinity }
@@ -220,29 +315,75 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
         studyExtent(pane.study.output, from, future, own)
         for (const level of pane.study.output.levels) { own.low = Math.min(own.low, level.value); own.high = Math.max(own.high, level.value) }
       }
-      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
     }
   }
 
-  function render() {
+  /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
+  function render(now = performance.now()) {
     frameRequest = 0
     if (layout.width === 0 || layout.height === 0) return
+    const dt = lastFrameAt ? frameDt(now - lastFrameAt) : 1 / 60
+    let moving = false
+    if (fling.active) {
+      const before = time.rightOffset
+      time.pan(fling.step(dt))
+      if (time.rightOffset === before) fling.stop()
+      dirtyMain = true
+      moving ||= fling.active
+    }
+    if (zoomTarget !== null) {
+      const current = Math.log(time.barSpacing)
+      const target = Math.log(zoomTarget)
+      if (Math.abs(target - current) < 1e-3) { time.setSpacing(zoomTarget); zoomTarget = null } else time.setSpacing(Math.exp(approach(current, target, MOTION.zoomEaseRate, dt)))
+      dirtyMain = true
+      moving ||= zoomTarget !== null
+    }
+    if (scroll) {
+      time.setRightOffset(scroll.value(now))
+      if (scroll.done(now)) scroll = null
+      dirtyMain = true
+      moving ||= scroll !== null
+    }
+    if (candle) { moving ||= stepCandle(now); dirtyMain = true }
+    if (reveal) { if (now - reveal.start >= MOTION.prependRevealMs) reveal = null; else moving = true; dirtyMain = true }
+    if (roll) { if (now - roll.start >= MOTION.priceRollMs) roll = null; else moving = true; dirtyMain = true }
     if (dirtyMain) {
       ensureStudies()
-      fitPanes()
+      const how = snapScales ? 'snap' : 'ease'
+      snapScales = false
+      fitPanes(how)
       const width = measureAxis()
-      if (Math.abs(width - layout.axisWidth) > 2) { applyAxisWidth(width); fitPanes() }
-      drawMain(mainCtx, frame())
+      if (Math.abs(width - layout.axisWidth) > 2) { applyAxisWidth(width); fitPanes(how) }
+      for (const pane of panes) if (pane.price.ease(dt)) moving = true
+      drawMain(mainCtx, frame(now, true))
+      if (ticksMoving(now)) moving = true
       dirtyMain = false
       emitRange()
       emitPanes()
     }
-    drawOverlay(overlayCtx, frame(), crosshair, hoverSeparator)
+    const ghostAlpha = ghost ? 1 - (now - ghost.start) / MOTION.crossfadeMs : 0
+    if (ghost && ghostAlpha <= 0) ghost = null
+    const pulse = wantsPulse(options, shown.length)
+    drawOverlay(overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null, pulse })
+    lastFrameAt = moving || ghost || pulse ? now : 0
+    if (moving) invalidate(true)
+    else if (ghost || pulse) invalidate(false)
   }
 
   function invalidate(mainLayer = true) {
     if (mainLayer) dirtyMain = true
     if (!frameRequest) frameRequest = requestAnimationFrame(render)
+  }
+
+  /** 换图型 / 坐标模式时：把旧画面留在上层淡出（交叉淡化）。 */
+  function crossfade() {
+    if (main.width === 0 || shown.length === 0) return
+    const canvas = ghost?.canvas ?? document.createElement('canvas')
+    canvas.width = main.width
+    canvas.height = main.height
+    canvas.getContext('2d')!.drawImage(main, 0, 0)
+    ghost = { canvas, start: performance.now() }
   }
 
   function emitRange() {
@@ -334,12 +475,13 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     drag.y = point.y
     if (drag.kind === 'pan') {
       time.pan(dx)
+      tracker.add(point.x, event.timeStamp)
       const scale = panes[drag.pane].price
       drag.dy += dy
       if (!drag.vertical && Math.abs(drag.dy) > VERTICAL_DEAD_ZONE) { drag.vertical = true; scale.shift(drag.dy) } else if (drag.vertical) scale.shift(dy)
       moveCrosshair(point.x, point.y)
     } else if (drag.kind === 'price') panes[drag.pane].price.stretch(Math.exp(dy * 0.004))
-    else time.zoom(Math.exp(dx * 0.004), layout.paneWidth)
+    else { zoomTarget = null; time.setSpacing(time.barSpacing * Math.exp(dx * 0.004)) }
     invalidate()
   })
 
@@ -348,6 +490,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'corner') return
+    stopMotion()
+    tracker.reset()
+    tracker.add(point.x, event.timeStamp)
     overlay.setPointerCapture(event.pointerId)
     if (where === 'separator') {
       drag = { kind: 'separator', index: separatorAt(boxes(), point.y), y: point.y, stretches: panes.map((pane) => pane.stretch), heights: panes.map((pane) => pane.box.height) }
@@ -362,6 +507,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const endDrag = (event: PointerEvent) => {
     if (!drag) return
     if (overlay.hasPointerCapture(event.pointerId)) overlay.releasePointerCapture(event.pointerId)
+    // 松手时还在甩：照 OpenMarket 带惯性滑一段。
+    if (drag.kind === 'pan' && event.type === 'pointerup' && fling.start(tracker.velocity(event.timeStamp))) invalidate()
     drag = null
     const point = local(event)
     overlay.style.cursor = CURSORS[region(point.x, point.y)]
@@ -374,7 +521,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'price') panes[paneIndex(point.y)].price.setOptions({ autoScale: true })
-    else if (where === 'time') time.reset()
+    else if (where === 'time') animateReset()
     else if (where === 'separator') { for (const pane of panes) pane.stretch = pane.study ? STUDY_STRETCH : MAIN_STRETCH; placePanes() }
     else return
     invalidate()
@@ -388,11 +535,23 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     const dx = event.deltaX * unit
     const dy = event.deltaY * unit
     if (where === 'price') panes[paneIndex(point.y)].price.stretch(Math.exp(dy * 0.002))
-    else if (Math.abs(dx) > Math.abs(dy)) time.pan(-dx)
-    else time.zoom(Math.exp(-dy * 0.0015), Math.min(point.x, layout.paneWidth))
+    else if (Math.abs(dx) > Math.abs(dy)) { stopMotion(); time.pan(-dx) } else zoomTo((zoomTarget ?? time.barSpacing) * Math.exp(-dy * 0.0015))
     moveCrosshair(point.x, point.y)
     invalidate()
   }, { passive: false })
+
+  /** 滚轮 / 快捷键缩放：只定目标间距，逐帧以最新 K 线为锚追过去。 */
+  function zoomTo(spacing: number) {
+    fling.stop()
+    zoomTarget = time.clampSpacing(spacing)
+    invalidate()
+  }
+
+  /** 复位视图：间距和右侧留白都补间回默认（双击时间轴、重置图表视图）。 */
+  function animateReset() {
+    zoomTo(time.defaultSpacing)
+    scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
+  }
 
   const observer = new ResizeObserver(() => { relayout(); invalidate() })
   observer.observe(root)
@@ -404,6 +563,14 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   return {
     element: root,
     setData(bars) {
+      stopMotion()
+      zoomTarget = null
+      candle = null
+      reveal = null
+      roll = null
+      snapScales = true
+      snapTicks = true
+      for (const pane of panes) pane.price.resetFit()
       raw = normalizeBars(bars)
       rebuildDisplay()
       dataChanged()
@@ -421,16 +588,25 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       dataChanged()
       time.setCount(raw.length, { prepended: result.added })
       if (crosshair) crosshair = { ...crosshair, index: crosshair.index + result.added }
+      reveal = { before: result.added, start: performance.now() }
       invalidate()
       return result.added
     },
     update(bar) {
       const result = applyBarUpdate(raw, bar)
       if (result.kind === 'ignored') return
+      const now = performance.now()
+      const previousShown = shown[shown.length - 1]
+      const previousText = display.length > 0 ? price.format(display[display.length - 1].close, precision) : null
+      const previousClose = display[display.length - 1]?.close
       raw = result.bars
       rebuildDisplay()
       dataChanged()
       if (result.kind === 'append') time.setCount(raw.length)
+      tweenLastBar(result.kind === 'update' ? previousShown : undefined, now)
+      const last = display[display.length - 1]
+      const text = price.format(last.close, precision)
+      if (previousText !== null && previousClose !== undefined && text !== previousText) roll = { from: previousText, to: text, direction: last.close >= previousClose ? 1 : -1, start: now }
       if (crosshair === null) emitCrosshair()
       invalidate()
     },
@@ -440,17 +616,23 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       options = mergeOptions(options, patch)
       if (patch.timeScale) time.setOptions(patch.timeScale)
       if (patch.priceScale) price.setOptions(patch.priceScale)
+      const restyled = options.seriesType !== previous.seriesType || options.priceScale.mode !== previous.priceScale.mode || options.priceScale.inverted !== previous.priceScale.inverted
+      if (restyled) { crossfade(); snapTicks = true }
       if (options.seriesType !== previous.seriesType || options.precision !== previous.precision) rebuildDisplay()
       invalidate()
     },
     options: () => options,
     subscribeCrosshair(listener) { crosshairListeners.add(listener); return () => crosshairListeners.delete(listener) },
     subscribeVisibleRange(listener) { rangeListeners.add(listener); return () => rangeListeners.delete(listener) },
-    scrollBars(bars) { time.scrollBars(bars); invalidate() },
-    zoom(factor) { time.zoom(factor, layout.paneWidth); invalidate() },
-    scrollToRealtime() { time.scrollToRealtime(); invalidate() },
-    resetView() { time.reset(); for (const pane of panes) pane.price.setOptions({ autoScale: true }); invalidate() },
-    fitContent() { time.fitContent(); invalidate() },
+    scrollBars(bars) { stopMotion(); time.scrollBars(bars); invalidate() },
+    zoom(factor) { zoomTo((zoomTarget ?? time.barSpacing) * factor) },
+    scrollToRealtime() {
+      fling.stop()
+      scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
+      invalidate()
+    },
+    resetView() { animateReset(); for (const pane of panes) pane.price.setOptions({ autoScale: true }); invalidate() },
+    fitContent() { stopMotion(); zoomTarget = null; time.fitContent(); invalidate() },
     setAutoScale(on) { price.setOptions({ autoScale: on }); invalidate() },
     setStudies(specs) {
       const previous = new Map(studies.map((state) => [state.spec.id, state]))

@@ -89,4 +89,18 @@ describe('时间轴：平移与缩放', () => {
     expect(scale.rightOffset).toBe(10)
     expect(scale.barSpacing).toBe(16)
   })
+
+  it('以右边为锚缩放：最新一根在屏幕里时位置不动；翻到历史时右边缘不动', () => {
+    const scale = make()
+    const x = scale.xOf(99)
+    scale.setSpacing(20)
+    expect(scale.xOf(99)).toBeCloseTo(x)
+    scale.setSpacing(1000)
+    expect(scale.barSpacing).toBe(60)
+    const history = make()
+    history.scrollBars(-60)
+    const edge = history.indexAt(800)
+    history.setSpacing(4)
+    expect(history.indexAt(800)).toBeCloseTo(edge)
+  })
 })
