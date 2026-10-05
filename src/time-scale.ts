@@ -1,0 +1,111 @@
+// 时间轴照 TradingView：K 线按逻辑序号排列，每根占 barSpacing 像素；视图用「最新一根右边空几根」（rightOffset）定位，
+// 所以往左补历史不跳；在最新处来新 K 线时画面跟着走，翻到历史时画面不动。
+
+export type TimeScaleOptions = { barSpacing: number; rightOffset: number; minBarSpacing: number; maxBarSpacing: number }
+
+const MIN_VISIBLE_BARS = 2
+
+export class TimeScale {
+  width = 0
+  count = 0
+  barSpacing: number
+  rightOffset: number
+  private defaults: TimeScaleOptions
+
+  constructor(options: TimeScaleOptions) {
+    this.defaults = { ...options }
+    this.barSpacing = options.barSpacing
+    this.rightOffset = options.rightOffset
+  }
+
+  setOptions(options: Partial<TimeScaleOptions>) {
+    const previous = this.defaults
+    this.defaults = { ...this.defaults, ...options }
+    if (options.rightOffset !== undefined && this.rightOffset === previous.rightOffset) this.rightOffset = options.rightOffset
+    this.barSpacing = this.clampSpacing(this.barSpacing)
+    this.clamp()
+  }
+
+  setWidth(width: number) {
+    this.width = Math.max(0, width)
+    this.clamp()
+  }
+
+  /** prepended：往左补了几根（视图不动）；不传时，多出来的算新 K 线。 */
+  setCount(count: number, change: { prepended?: number } = {}) {
+    const appended = change.prepended === undefined ? count - this.count : 0
+    if (appended > 0 && this.rightOffset < 0 && this.count > 0) this.rightOffset -= appended
+    this.count = count
+    this.clamp()
+  }
+
+  private get base() {
+    return this.count - 1
+  }
+
+  xOf(index: number): number {
+    return this.width - (this.base + this.rightOffset - index) * this.barSpacing - this.barSpacing / 2
+  }
+
+  /** 屏幕 x 对应的逻辑序号（小数）。 */
+  indexAt(x: number): number {
+    return this.base + this.rightOffset - (this.width - this.barSpacing / 2 - x) / this.barSpacing
+  }
+
+  visibleRange(): { from: number; to: number } {
+    if (this.count === 0) return { from: 0, to: -1 }
+    // 第 i 根占逻辑区间 [i - 0.5, i + 0.5)：露出一点就算可见。
+    const from = Math.max(0, Math.floor(this.indexAt(0) + 0.5))
+    const to = Math.min(this.base, Math.ceil(this.indexAt(this.width) - 0.5))
+    return { from, to }
+  }
+
+  /** 正数看更新的，负数看更早的。 */
+  scrollBars(bars: number) {
+    this.rightOffset += bars
+    this.clamp()
+  }
+
+  /** 拖动：向右拖 dx 像素 = 内容右移 = 看更早的。 */
+  pan(dx: number) {
+    if (this.barSpacing <= 0) return
+    this.rightOffset -= dx / this.barSpacing
+    this.clamp()
+  }
+
+  zoom(factor: number, anchorX: number) {
+    const anchor = this.indexAt(anchorX)
+    const spacing = this.clampSpacing(this.barSpacing * factor)
+    this.barSpacing = spacing
+    this.rightOffset = (this.width - anchorX - spacing / 2) / spacing + anchor - this.base
+    this.clamp()
+  }
+
+  fitContent() {
+    if (this.count === 0 || this.width === 0) return
+    this.rightOffset = this.defaults.rightOffset
+    this.barSpacing = this.clampSpacing(this.width / (this.count + this.rightOffset))
+    this.clamp()
+  }
+
+  scrollToRealtime() {
+    this.rightOffset = this.defaults.rightOffset
+    this.clamp()
+  }
+
+  reset() {
+    this.barSpacing = this.clampSpacing(this.defaults.barSpacing)
+    this.scrollToRealtime()
+  }
+
+  private clampSpacing(spacing: number) {
+    return Math.min(this.defaults.maxBarSpacing, Math.max(this.defaults.minBarSpacing, spacing))
+  }
+
+  private clamp() {
+    if (this.count === 0 || this.width === 0) return
+    const max = this.width / this.barSpacing - MIN_VISIBLE_BARS
+    const min = Math.min(0, MIN_VISIBLE_BARS - this.count)
+    this.rightOffset = Math.min(Math.max(this.rightOffset, min), Math.max(min, max))
+  }
+}

@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from 'vitest'
+import { applyBarUpdate, normalizeBars, prependBars } from './bars'
+import { attachDatafeed, type Datafeed, type FeedStatus } from './datafeed'
+import type { Bar } from './types'
+
+// 测试用的内存图表：只实现数据控制器用到的几个方法。
+function memoryChart() {
+  let bars: Bar[] = []
+  let range: ((event: { from: number; to: number; count: number }) => void) | null = null
+  return {
+    get bars() { return bars },
+    setData(next: readonly Bar[]) { bars = normalizeBars(next) },
+    prependData(next: readonly Bar[]) { const result = prependBars(bars, next); bars = result.bars; return result.added },
+    update(bar: Bar) { bars = applyBarUpdate(bars, bar).bars },
+    subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void) { range = listener; return () => { range = null } },
+    scroll(from: number) { range?.({ from, to: from + 50, count: bars.length }) },
+  }
+}
+
+const bar = (time: number): Bar => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 1 })
+const history = Array.from({ length: 1200 }, (_, index) => bar(index * 60_000))
+
+function memoryFeed(source: Bar[] = history) {
+  let push: ((bar: Bar) => void) | null = null
+  const feed: Datafeed = {
+    getBars: vi.fn(async ({ end, limit }) => {
+      const older = source.filter((item) => end === undefined || item.time <= end)
+      return older.slice(Math.max(0, older.length - limit))
+    }),
+    subscribeBars: vi.fn((_request, onBar) => { push = onBar; return () => { push = null } }),
+  }
+  return { feed, push: (item: Bar) => push?.(item) }
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('数据控制器', () => {
+  it('先拉最近一段，再订阅实时', async () => {
+    const chart = memoryChart()
+    const { feed, push } = memoryFeed()
+    const statuses: FeedStatus[] = []
+    attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, onStatus: (status) => statuses.push(status) })
+    await settle()
+    expect(chart.bars).toHaveLength(500)
+    expect(chart.bars[499].time).toBe(1199 * 60_000)
+    push(bar(1200 * 60_000))
+    expect(chart.bars).toHaveLength(501)
+    expect(statuses.at(-1)).toMatchObject({ state: 'ready' })
+  })
+
+  it('翻到左边缘时往前补一页，补完不再请求', async () => {
+    const chart = memoryChart()
+    const { feed } = memoryFeed()
+    attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, page: 500 })
+    await settle()
+    chart.scroll(10)
+    await settle()
+    expect(chart.bars).toHaveLength(1000)
+    expect(feed.getBars).toHaveBeenLastCalledWith(expect.objectContaining({ end: 700 * 60_000 - 1, limit: 500 }))
+    chart.scroll(5)
+    await settle()
+    expect(chart.bars).toHaveLength(1200)
+    chart.scroll(0)
+    await settle()
+    chart.scroll(0)
+    await settle()
+    expect(feed.getBars).toHaveBeenCalledTimes(4)
+  })
+
+  it('加载期间来的实时 K 线不丢', async () => {
+    const chart = memoryChart()
+    const { feed, push } = memoryFeed()
+    attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500 })
+    push(bar(1200 * 60_000))
+    await settle()
+    expect(chart.bars.at(-1)?.time).toBe(1200 * 60_000)
+  })
+
+  it('没有数据报 empty，出错报 error', async () => {
+    const statuses: FeedStatus[] = []
+    attachDatafeed(memoryChart(), memoryFeed([]).feed, { symbol: 'X', interval: '1m', onStatus: (status) => statuses.push(status) })
+    await settle()
+    expect(statuses.at(-1)).toMatchObject({ state: 'empty' })
+    const failing: Datafeed = { getBars: async () => { throw new Error('HTTP 451') }, subscribeBars: () => () => {} }
+    const errors: FeedStatus[] = []
+    attachDatafeed(memoryChart(), failing, { symbol: 'X', interval: '1m', onStatus: (status) => errors.push(status) })
+    await settle()
+    expect(errors.at(-1)).toMatchObject({ state: 'error', message: 'HTTP 451' })
+  })
+
+  it('解除后不再写入图表', async () => {
+    const chart = memoryChart()
+    const { feed, push } = memoryFeed()
+    const handle = attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 10 })
+    await settle()
+    handle.detach()
+    push(bar(1200 * 60_000))
+    expect(chart.bars).toHaveLength(10)
+  })
+})

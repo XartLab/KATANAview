@@ -1,0 +1,155 @@
+import type { PriceScaleMode } from './types'
+
+// 价格轴照 TradingView：自动模式按可见 K 线的最高最低 + 上下边距定范围；拖价格轴拉伸、竖直拖图平移后转手动；
+// 常规 / 对数 / 百分比（以第一根可见收盘为 0%）三种坐标，可反转。范围存在变换后的坐标里。
+
+export type PriceScaleOptions = { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
+
+const TINY = 1e-12
+
+export function niceStep(raw: number): number {
+  if (!(raw > 0) || !Number.isFinite(raw)) return 1
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  for (const unit of [1, 2, 2.5, 5, 10]) if (unit * magnitude >= raw - TINY) return unit * magnitude
+  return 10 * magnitude
+}
+
+const round = (value: number, places = 10) => Number(value.toFixed(places))
+
+export class PriceScale {
+  height = 0
+  mode: PriceScaleMode
+  inverted: boolean
+  autoScale: boolean
+  marginTop: number
+  marginBottom: number
+  private min = 0
+  private max = 1
+  private base = 1
+
+  constructor(options: PriceScaleOptions) {
+    this.mode = options.mode
+    this.inverted = options.inverted
+    this.autoScale = options.autoScale
+    this.marginTop = options.marginTop
+    this.marginBottom = options.marginBottom
+  }
+
+  setOptions(options: Partial<PriceScaleOptions>) {
+    if (options.mode !== undefined && options.mode !== this.mode) { this.mode = options.mode; this.autoScale = true }
+    if (options.inverted !== undefined) this.inverted = options.inverted
+    if (options.autoScale !== undefined) this.autoScale = options.autoScale
+    if (options.marginTop !== undefined) this.marginTop = options.marginTop
+    if (options.marginBottom !== undefined) this.marginBottom = options.marginBottom
+  }
+
+  setHeight(height: number) {
+    this.height = Math.max(1, height)
+  }
+
+  toT(price: number): number {
+    if (this.mode === 'log') return Math.log10(Math.max(price, TINY))
+    if (this.mode === 'percent') return ((price - this.base) / (Math.abs(this.base) || 1)) * 100
+    return price
+  }
+
+  fromT(value: number): number {
+    if (this.mode === 'log') return 10 ** value
+    if (this.mode === 'percent') return this.base + (value / 100) * (Math.abs(this.base) || 1)
+    return value
+  }
+
+  /** 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准。 */
+  autoFit(low: number, high: number, base: number) {
+    this.base = base
+    if (!this.autoScale) return
+    let a = this.toT(Math.min(low, high))
+    let b = this.toT(Math.max(low, high))
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return
+    if (b - a < TINY) {
+      const pad = this.mode === 'log' ? 0.005 : Math.abs(a) * 0.005 || 1
+      a -= pad
+      b += pad
+    }
+    const inner = Math.max(0.05, 1 - this.marginTop - this.marginBottom)
+    const span = (b - a) / inner
+    this.min = a - span * this.marginBottom
+    this.max = b + span * this.marginTop
+  }
+
+  yOf(price: number): number {
+    const ratio = (this.max - this.toT(price)) / (this.max - this.min)
+    return (this.inverted ? 1 - ratio : ratio) * this.height
+  }
+
+  priceAt(y: number): number {
+    const ratio = this.inverted ? 1 - y / this.height : y / this.height
+    return this.fromT(this.max - ratio * (this.max - this.min))
+  }
+
+  /** 拖价格轴：factor > 1 拉开（看得更细），以中心为准。转手动。 */
+  stretch(factor: number) {
+    this.autoScale = false
+    const center = (this.min + this.max) / 2
+    const half = ((this.max - this.min) / 2) * factor
+    this.min = center - half
+    this.max = center + half
+  }
+
+  /** 竖直拖图：内容跟着手走 dy 像素。转手动。 */
+  shift(dy: number) {
+    this.autoScale = false
+    const delta = (dy / this.height) * (this.max - this.min) * (this.inverted ? -1 : 1)
+    this.min += delta
+    this.max += delta
+  }
+
+  format(price: number, precision: number): string {
+    if (this.mode === 'percent') {
+      const value = this.toT(price)
+      const shown = Math.abs(value) < 0.005 ? 0 : value
+      return `${shown > 0 ? '+' : ''}${shown.toFixed(2)}%`
+    }
+    return price.toFixed(precision)
+  }
+
+  ticks(minSpacing: number): { price: number; y: number }[] {
+    if (this.height <= 0) return []
+    const low = Math.min(this.min, this.max)
+    const high = Math.max(this.min, this.max)
+    if (this.mode === 'log') return this.logTicks(low, high, minSpacing)
+    const step = niceStep(((high - low) * minSpacing) / this.height)
+    const out: { price: number; y: number }[] = []
+    for (let k = Math.ceil(low / step); k * step <= high + TINY; k++) {
+      const value = round(k * step)
+      const price = this.mode === 'percent' ? this.fromT(value) : value
+      out.push({ price, y: this.yOf(price) })
+    }
+    return out
+  }
+
+  private logTicks(low: number, high: number, minSpacing: number) {
+    const candidates: { price: number; rank: number }[] = []
+    for (let decade = Math.floor(low) - 1; decade <= Math.ceil(high); decade++) {
+      ;[[1, 0], [5, 1], [2, 2], [3, 3], [1.5, 4], [7, 5], [4, 6], [6, 7], [8, 8], [9, 9]].forEach(([mantissa, rank]) => {
+        const price = round(mantissa * 10 ** decade, 12)
+        const t = Math.log10(price)
+        if (t >= low - TINY && t <= high + TINY) candidates.push({ price: Number(price.toPrecision(2)), rank })
+      })
+    }
+    const placed: { price: number; y: number }[] = []
+    for (const item of candidates.sort((a, b) => a.rank - b.rank)) {
+      const y = this.yOf(item.price)
+      if (placed.every((other) => Math.abs(other.y - y) >= minSpacing)) placed.push({ price: item.price, y })
+    }
+    if (placed.length >= 2) return placed.sort((a, b) => a.price - b.price)
+    const step = niceStep(((10 ** high - 10 ** low) * minSpacing) / this.height)
+    const out: { price: number; y: number }[] = []
+    for (let k = Math.ceil(10 ** low / step); k * step <= 10 ** high; k++) {
+      const price = round(k * step)
+      const y = this.yOf(price)
+      if (out.every((other) => Math.abs(other.y - y) >= minSpacing)) out.push({ price, y })
+    }
+    return out
+  }
+}

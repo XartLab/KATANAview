@@ -1,0 +1,21 @@
+{
+  "name": "@katanaview/chart",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 图表系统：无头引擎（数据、时间轴、价格轴、渲染、交互）与数据源接口。功能对齐 TradingView。",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
