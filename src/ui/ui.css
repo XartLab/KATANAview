@@ -54,18 +54,14 @@
 .k-ck-box:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .k-ck-box[data-disabled] { opacity: .4; cursor: not-allowed; }
 
-/* Toggle（拨杆） */
-.k-sw { position: relative; width: 34px; height: 18px; flex-shrink: 0; padding: 0; border-radius: var(--radius-pill); background: var(--bg-000); border: 1px solid var(--line-100); box-shadow: var(--recess); cursor: pointer; touch-action: none; }
-.k-sw > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: var(--radius-pill); background: var(--line-200); box-shadow: 0 1px 0 rgba(255,255,255,.1); transition: left var(--dur-snappy) var(--ease-snappy), background-color 120ms linear; }
-.k-sw[data-checked] { background: #3a1e0e; border-color: var(--signal-orange-dim); }
-.k-sw[data-checked] > span { left: 18px; background: var(--signal-orange); box-shadow: var(--glow-orange); }
-.k-sw.drag > span { transition: none; background: var(--signal-orange); box-shadow: var(--glow-orange); }
+/* Toggle：照 OpenMarket on-off 胶囊（实测 68×26 · 圆角 13 · 关 4% 白底 7% 白边 / 开 10% 白底 18% 白边 · 字 10px 700 · 0.22s 渐变），圆点换成 StatusLED */
+.k-sw { display: inline-flex; align-items: center; justify-content: space-between; gap: 7px; width: 68px; height: 26px; flex-shrink: 0; padding: 0 9px 0 11px; border-radius: 13px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); cursor: pointer; transition: background-color .22s, border-color .22s, opacity .22s; }
+.k-sw[data-checked] { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+.k-sw-text { font: 700 10px/1 var(--font-sans); letter-spacing: .07em; color: var(--ink-300); transition: color .22s; }
+.k-sw[data-checked] .k-sw-text { color: var(--ink-200); }
+.k-sw > .k-led { width: 6px; height: 6px; transition: background-color .22s, box-shadow .22s; }
 .k-sw:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.k-sw[data-disabled] { opacity: .4; cursor: not-allowed; }
-.k-sw.sm { width: 28px; height: 14px; }
-.k-sw.sm > span { width: 8px; height: 8px; }
-.k-sw.sm[data-checked] > span { left: 16px; }
-.k-sw-label { font: 9px var(--font-mono); letter-spacing: .12em; color: var(--ink-300); text-transform: uppercase; }
+.k-sw[data-disabled] { opacity: .45; cursor: not-allowed; }
 
 /* StatusLED */
 .k-led { display: inline-block; width: 8px; height: 8px; flex: none; border-radius: var(--radius-pill); background: var(--led-off); box-shadow: inset 0 1px 2px rgba(0,0,0,.8); transition: background-color 60ms linear, box-shadow 60ms linear; }
@@ -86,9 +82,9 @@
 .k-lcd.inline { flex-direction: row; align-items: baseline; gap: 6px; padding: 2px 6px; }
 .k-lcd.inline .v { font-size: 12px; line-height: 16px; }
 
-/* Overlays · 浮层共同：bg-400 + hairline + lift + 4px，从触发处升起（gentle），关闭 120ms */
-.k-pop { min-width: 180px; max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px)); overflow: auto; background: var(--bg-400); border: var(--hairline); box-shadow: var(--lift); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; color: var(--ink-100); outline: 0; transform-origin: var(--transform-origin); transition: transform var(--dur-gentle) var(--ease-gentle), opacity 120ms linear; }
-.k-pop[data-starting-style], .k-pop[data-ending-style] { opacity: 0; transform: scale(.96) translateY(8px); }
+/* Overlays · 浮层共同：bg-400 + hairline + lift + 4px。菜单是高频操作：从触发处轻升（snappy，位移小），关 120ms；对话框升起用 gentle */
+.k-pop { min-width: 180px; max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px)); overflow: auto; background: var(--bg-400); border: var(--hairline); box-shadow: var(--lift); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; color: var(--ink-100); outline: 0; transform-origin: var(--transform-origin); transition: transform var(--dur-snappy) var(--ease-snappy), opacity 90ms linear; }
+.k-pop[data-starting-style], .k-pop[data-ending-style] { opacity: 0; transform: scale(.97) translateY(4px); }
 .k-pop[data-ending-style] { transition-duration: 120ms; }
 .k-pop-item { height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; border-bottom: var(--hairline); outline: 0; cursor: pointer; white-space: nowrap; user-select: none; }
 .k-pop-item:last-child { border-bottom: 0; }
@@ -120,7 +116,3 @@
 /* PanelFrame · 字段标签 */
 .k-label { font-family: var(--font-display); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-200); }
 .k-help { font-size: 10px; color: var(--ink-300); font-family: var(--font-mono); }
-
-@media (prefers-reduced-motion: reduce) {
-  .k-pop, .k-dlg, .k-sw > span { transition-duration: 0ms !important; }
-}

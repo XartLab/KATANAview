@@ -3,9 +3,9 @@ import { Select as BaseSelect } from '@base-ui/react/select'
 import { Slider as BaseSlider } from '@base-ui/react/slider'
 import { Switch } from '@base-ui/react/switch'
 import { ChevronDown } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
-import { useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
-import { snappy, springFor } from '../styles/motion'
+import { motion } from 'motion/react'
+import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { snappy } from '../styles/motion'
 
 // 组件卡 Controls / Toggle 的 React 实现：交互与无障碍走 Base UI，外观是卡上的皮肤（ui.css）。
 
@@ -85,30 +85,11 @@ export function Checkbox({ checked, onChange, children, disabled }: { checked: b
   </span>
 }
 
-/** 拨杆：点击 / Space 切换；也可拖动滑块，过 40% 行程才切换，否则弹回（卡 Toggle「Apple 式」）。 */
-export function Toggle({ checked, onChange, disabled, label, size }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; label?: string; size?: 'sm' }) {
-  const drag = useRef<{ x: number; moved: boolean } | null>(null)
-  const [dragging, setDragging] = useState(false)
-  const travel = size === 'sm' ? 14 : 16
-  return <Switch.Root className={`k-sw${size ? ` ${size}` : ''}${dragging ? ' drag' : ''}`} checked={checked} disabled={disabled} aria-label={label}
-    onCheckedChange={(next) => { if (!drag.current?.moved) onChange(next) }}
-    onPointerDown={(event) => { if (!disabled) drag.current = { x: event.clientX, moved: false } }}
-    onPointerMove={(event) => {
-      const state = drag.current
-      if (!state || Math.abs(event.clientX - state.x) < 3) return
-      state.moved = true
-      setDragging(true)
-    }}
-    onPointerUp={(event) => {
-      const state = drag.current
-      setDragging(false)
-      if (!state?.moved) { drag.current = null; return }
-      const delta = event.clientX - state.x
-      if (Math.abs(delta) > travel * 0.4 && (delta > 0) !== checked) onChange(delta > 0)
-      // 让紧随其后的 click 被忽略，再清掉
-      setTimeout(() => { drag.current = null }, 0)
-    }}>
-    <Switch.Thumb render={<span />} />
+/** 开关：OpenMarket 的 on-off 胶囊（左字右点，不滑动、不拖），圆点是我们的 StatusLED。点击 / Space 切换。 */
+export function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; label?: string }) {
+  return <Switch.Root className="k-sw" checked={checked} disabled={disabled} aria-label={label} onCheckedChange={(next) => onChange(next)}>
+    <span className="k-sw-text" aria-hidden="true">{checked ? '开' : '关'}</span>
+    <Switch.Thumb className={checked ? 'k-led on' : 'k-led'} />
   </Switch.Root>
 }
 
@@ -121,11 +102,10 @@ export function Segmented({ value, options, onValue, size, label }: {
   label: string
 }) {
   const layoutId = useId()
-  const reduced = Boolean(useReducedMotion())
   return <span className={`k-seg${size ? ` ${size}` : ''}`} role="group" aria-label={label}>
     {options.map(([id, text]) => <button type="button" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
       {text}
-      {value === id && <motion.span className="k-seg-line" layoutId={layoutId} transition={springFor(reduced, snappy)} />}
+      {value === id && <motion.span className="k-seg-line" layoutId={layoutId} transition={snappy} />}
     </button>)}
   </span>
 }
