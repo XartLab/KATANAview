@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
 import { SettingsDialog } from '../panels/kit/SettingsDialog'
+import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
 import { PanelToolbar } from '../panels/kit/Toolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/types'
@@ -133,7 +134,8 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
   frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children'>
 }) {
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
-  const [settingsTab, setSettingsTab] = useState<string | null>(null)
+  const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
   const [panelDialog, setPanelDialog] = useState<string | null>(null)
   const spec = specFor(widget.kind)
   const ctx: PanelContext = {
@@ -144,15 +146,18 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
     market: workspace.market,
     sync: workspace.sync,
     dispatch: (action) => controller.panelAction(widget.id, action),
-    openSettings: (tab) => setSettingsTab(tab ?? spec.tabs[0]?.[0] ?? 'templates'),
+    openSettings: (target) => setSettingsTarget(target ?? ''),
+    templates: book,
+    openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) => openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id } : dialog),
     openPanelDialog: (name) => { if (spec.dialogs?.[name]) setPanelDialog(name) },
   }
   const Body = spec.Body
   return <>
     <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}><Body ctx={ctx} /></PaneFrame>
-    {isBuilt(widget.kind) && <SettingsDialog ctx={ctx} book={book} title={widgetLabel(widget)} open={settingsTab !== null} tab={settingsTab ?? ''}
-      onTab={setSettingsTab} onOpenChange={(open) => { if (!open) setSettingsTab(null) }} />}
+    {isBuilt(widget.kind) && <SettingsDialog ctx={ctx} title={widgetLabel(widget)} open={settingsTarget !== null} target={settingsTarget ?? ''}
+      onTarget={setSettingsTarget} onOpenChange={(open) => { if (!open) setSettingsTarget(null) }} />}
+    {isBuilt(widget.kind) && <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />}
     {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => <Dialog key={name} ctx={ctx} open={panelDialog === name} onClose={() => setPanelDialog(null)} />)}
   </>
 }

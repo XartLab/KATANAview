@@ -1,6 +1,6 @@
-// 指标注册表（IndicatorPanel 卡：前端一张静态表）。名称与分组来自 design/katana-console/project/atas.md §2.2
+// 指标注册表：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2
 // （ATAS 46 个 order-flow 逐个 + Heatmap 指标 + 已点名的 technical）与 OpenMarket 的 16 个内置 Technical。
-// 这里只有目录：没有算法、没有数据；参数 schema 等接入计算时按指标定义补。
+// 显示中文名，英文原名作别名（搜索命中时显示「匹配 …」，照 OpenMarket）。只有目录：没有算法、没有数据；参数 schema 等接入计算时按指标定义补。
 
 export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'book' | 'heat' | 'technical'
 export type Placement = '副图' | '叠加' | '标记' | 'flow' | '统计' | '热力层'
@@ -8,106 +8,146 @@ export type Placement = '副图' | '叠加' | '标记' | 'flow' | '统计' | '�
 export type IndicatorDef = {
   ref: string
   name: string
+  /** 英文原名（ATAS / OpenMarket），作搜索别名。 */
+  en: string
   category: IndicatorCategory
   placement: Placement
   source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket'
-  /** 需要外部数据（持仓量等）；无源时灰显，不隐藏。 */
+  /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
   external?: string
 }
 
 export const INDICATOR_CATEGORIES: readonly (readonly [IndicatorCategory, string])[] = [
-  ['bidask', 'Bid × Ask / Delta / Volume'],
-  ['clusters', 'Clusters / Profiles / Levels'],
-  ['orderflow', 'Order Flow'],
-  ['book', '订单簿'],
+  ['orderflow', '订单流'],
+  ['bidask', 'Delta 与量'],
+  ['clusters', '足迹与分布'],
+  ['book', '盘口'],
   ['heat', '热力'],
-  ['technical', 'Technical'],
+  ['technical', '技术指标'],
 ]
 
-const def = (ref: string, name: string, category: IndicatorCategory, placement: Placement, source: IndicatorDef['source'] = 'ATAS', external?: string): IndicatorDef =>
-  ({ ref, name, category, placement, source, ...(external ? { external } : {}) })
+export const categoryName = (category: IndicatorCategory) => INDICATOR_CATEGORIES.find(([id]) => id === category)?.[1] ?? category
+
+const def = (ref: string, name: string, en: string, category: IndicatorCategory, placement: Placement, source: IndicatorDef['source'] = 'ATAS', external?: string): IndicatorDef =>
+  ({ ref, name, en, category, placement, source, ...(external ? { external } : {}) })
 
 export const INDICATORS: readonly IndicatorDef[] = [
-  def('ask-bid-volume-difference', 'Ask/Bid Volume Difference Bars', 'bidask', '副图'),
-  def('balance-of-power', 'Balance of Power', 'bidask', '副图'),
-  def('bid-ask', 'Bid Ask', 'bidask', '副图'),
-  def('cumulative-daily-volume', 'Cumulative Daily Volume', 'bidask', '副图'),
-  def('cvd', 'CVD · Cumulative Volume Delta', 'bidask', '副图'),
-  def('cvd-pro', 'CVD pro / Market Power', 'bidask', '副图'),
-  def('cvd-pro-multi', 'CVD pro (multi) / Multi Market Powers', 'bidask', '副图'),
-  def('delta', 'Delta', 'bidask', '副图'),
-  def('delta-strength', 'Delta Strength', 'bidask', '副图'),
-  def('delta-turnaround', 'Delta Turnaround', 'bidask', '标记'),
-  def('spread-volumes', 'Spread Volumes Indicator', 'bidask', '副图'),
-  def('volume', 'Volume', 'bidask', '副图', 'ATAS · OpenMarket'),
-  def('volume-bar-range-ratio', 'Volume Bar Range Ratio', 'bidask', '副图'),
-  def('volume-on-chart', 'Volume On The Chart', 'bidask', '标记'),
-  def('volume-per-trade', 'Volume Per Trade', 'bidask', '副图'),
-  def('vsa-better-volume', 'VSA Better Volume', 'bidask', '副图'),
-  def('vsa-wsd', 'VSA – WSD Histogram', 'bidask', '副图'),
+  def('ask-bid-volume-difference', '买卖量差柱', 'Ask/Bid Volume Difference Bars', 'bidask', '副图'),
+  def('balance-of-power', '多空力量平衡', 'Balance of Power', 'bidask', '副图'),
+  def('bid-ask', '主买主卖量', 'Bid Ask', 'bidask', '副图'),
+  def('cumulative-daily-volume', '日内累计成交量', 'Cumulative Daily Volume', 'bidask', '副图'),
+  def('cvd', 'CVD 累计成交量差', 'Cumulative Volume Delta', 'bidask', '副图'),
+  def('cvd-pro', 'CVD pro 市场力量', 'CVD pro / Market Power', 'bidask', '副图'),
+  def('cvd-pro-multi', 'CVD pro 多品种', 'CVD pro (multi) / Multi Market Powers', 'bidask', '副图'),
+  def('delta', 'Delta 成交量差', 'Delta', 'bidask', '副图'),
+  def('delta-strength', 'Delta 强度', 'Delta Strength', 'bidask', '副图'),
+  def('delta-turnaround', 'Delta 反转', 'Delta Turnaround', 'bidask', '标记'),
+  def('spread-volumes', '价差成交量', 'Spread Volumes Indicator', 'bidask', '副图'),
+  def('volume', '成交量', 'Volume', 'bidask', '副图', 'ATAS · OpenMarket'),
+  def('volume-bar-range-ratio', '量程比', 'Volume Bar Range Ratio', 'bidask', '副图'),
+  def('volume-on-chart', '图上成交量', 'Volume On The Chart', 'bidask', '标记'),
+  def('volume-per-trade', '每笔成交量', 'Volume Per Trade', 'bidask', '副图'),
+  def('vsa-better-volume', 'VSA 优选成交量', 'VSA Better Volume', 'bidask', '副图'),
+  def('vsa-wsd', 'VSA WSD 柱', 'VSA – WSD Histogram', 'bidask', '副图'),
 
-  def('cluster-statistics', 'Cluster Statistics', 'clusters', '统计'),
-  def('dynamic-levels', 'Dynamic Levels', 'clusters', '叠加'),
-  def('dynamic-levels-channel', 'Dynamic Levels Channel', 'clusters', '叠加'),
-  def('exhaustion', 'Exhaustion', 'clusters', 'flow'),
-  def('imbalance-ratio', 'Imbalance Ratio', 'clusters', '副图'),
-  def('initial-balance', 'Initial Balance', 'clusters', '叠加'),
-  def('maximum-levels', 'Maximum Levels', 'clusters', '叠加'),
-  def('stacked-imbalance', 'Stacked Imbalance', 'clusters', 'flow'),
-  def('unfinished-auction', 'Unfinished Auction', 'clusters', '标记'),
-  def('volume-profile-tpo', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
-  def('vwap-twap', 'VWAP/TWAP', 'clusters', '叠加'),
+  def('cluster-statistics', '簇统计', 'Cluster Statistics', 'clusters', '统计'),
+  def('dynamic-levels', '动态价位', 'Dynamic Levels', 'clusters', '叠加'),
+  def('dynamic-levels-channel', '动态价位通道', 'Dynamic Levels Channel', 'clusters', '叠加'),
+  def('exhaustion', '衰竭', 'Exhaustion', 'clusters', 'flow'),
+  def('imbalance-ratio', '失衡比率', 'Imbalance Ratio', 'clusters', '副图'),
+  def('initial-balance', '初始平衡 IB', 'Initial Balance', 'clusters', '叠加'),
+  def('maximum-levels', '最大量价位', 'Maximum Levels', 'clusters', '叠加'),
+  def('stacked-imbalance', '堆叠失衡', 'Stacked Imbalance', 'clusters', 'flow'),
+  def('unfinished-auction', '未完成拍卖', 'Unfinished Auction', 'clusters', '标记'),
+  def('volume-profile-tpo', '成交量分布与 TPO', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
+  def('vwap-twap', 'VWAP / TWAP', 'VWAP/TWAP', 'clusters', '叠加'),
 
-  def('absorption', 'Absorption', 'orderflow', '标记'),
-  def('adaptive-big-trades', 'Adaptive Big Trades', 'orderflow', '标记'),
-  def('bars-volume-filter', "Bar's volume filter", 'orderflow', '标记'),
-  def('bars-pattern', 'Bars Pattern', 'orderflow', '标记'),
-  def('big-trades', 'Big Trades', 'orderflow', '标记'),
-  def('breakout-retest', 'Breakout and Retest Signals', 'orderflow', '标记'),
-  def('oi-analyzer', 'OI Analyzer', 'orderflow', '副图', 'ATAS', '持仓量'),
-  def('on-balance-oi', 'On Balance Open Interest', 'orderflow', '副图', 'ATAS', '持仓量'),
-  def('open-interest', 'Open Interest', 'orderflow', '副图', 'ATAS', '持仓量'),
-  def('order-block', 'Order Block', 'orderflow', '叠加'),
-  def('order-flow', 'Order Flow Indicator', 'orderflow', 'flow'),
-  def('speed-of-tape', 'Speed of Tape', 'orderflow', '副图'),
-  def('tape-patterns', 'Tape Patterns', 'orderflow', '标记'),
+  def('absorption', '吸收', 'Absorption', 'orderflow', '标记'),
+  def('adaptive-big-trades', '自适应大单', 'Adaptive Big Trades', 'orderflow', '标记'),
+  def('bars-volume-filter', 'K 线量过滤', "Bar's volume filter", 'orderflow', '标记'),
+  def('bars-pattern', 'K 线形态', 'Bars Pattern', 'orderflow', '标记'),
+  def('big-trades', '大单', 'Big Trades', 'orderflow', '标记'),
+  def('breakout-retest', '突破回踩信号', 'Breakout and Retest Signals', 'orderflow', '标记'),
+  def('oi-analyzer', '持仓量分析', 'OI Analyzer', 'orderflow', '副图', 'ATAS', '持仓量'),
+  def('on-balance-oi', '能量持仓量', 'On Balance Open Interest', 'orderflow', '副图', 'ATAS', '持仓量'),
+  def('open-interest', '持仓量', 'Open Interest', 'orderflow', '副图', 'ATAS', '持仓量'),
+  def('order-block', '订单块', 'Order Block', 'orderflow', '叠加'),
+  def('order-flow', '订单流', 'Order Flow Indicator', 'orderflow', 'flow'),
+  def('speed-of-tape', '成交速度', 'Speed of Tape', 'orderflow', '副图'),
+  def('tape-patterns', '逐笔形态', 'Tape Patterns', 'orderflow', '标记'),
 
-  def('depth-of-market', 'Depth Of Market', 'book', '叠加'),
-  def('dom-levels', 'DOM levels', 'book', '叠加'),
-  def('dom-power', 'DOM Power', 'book', '副图'),
-  def('dom-strength', 'DOM Strength', 'book', '副图'),
+  def('depth-of-market', '盘口深度', 'Depth Of Market', 'book', '叠加'),
+  def('dom-levels', '盘口价位', 'DOM levels', 'book', '叠加'),
+  def('dom-power', '盘口力量', 'DOM Power', 'book', '副图'),
+  def('dom-strength', '盘口强度', 'DOM Strength', 'book', '副图'),
 
-  def('heat-cvd', 'CVD', 'heat', '热力层'),
-  def('heat-market-pressure', 'Market Pressure', 'heat', '热力层'),
-  def('heat-price-change', 'Price Change', 'heat', '热力层'),
-  def('heat-ohlc-plus', 'OHLC Plus', 'heat', '热力层'),
-  def('heat-value-area', 'Value Area', 'heat', '热力层'),
-  def('heat-vwap', 'VWAP', 'heat', '热力层'),
+  def('heat-cvd', 'CVD 热力', 'CVD (heatmap)', 'heat', '热力层'),
+  def('heat-market-pressure', '市场压力热力', 'Market Pressure', 'heat', '热力层'),
+  def('heat-price-change', '价格变动热力', 'Price Change', 'heat', '热力层'),
+  def('heat-ohlc-plus', 'OHLC+ 热力', 'OHLC Plus', 'heat', '热力层'),
+  def('heat-value-area', '价值区热力', 'Value Area', 'heat', '热力层'),
+  def('heat-vwap', 'VWAP 热力', 'VWAP (heatmap)', 'heat', '热力层'),
 
-  def('rsi', 'RSI', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('bollinger', 'Bollinger Bands', 'technical', '叠加', 'ATAS · OpenMarket'),
-  def('macd', 'MACD', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('ema', 'EMA', 'technical', '叠加', 'ATAS · OpenMarket'),
-  def('sma', 'SMA', 'technical', '叠加', 'ATAS · OpenMarket'),
-  def('ichimoku', 'Ichimoku', 'technical', '叠加', 'ATAS · OpenMarket'),
-  def('stochastic', 'Stochastic', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('cci', 'CCI', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('mfi', 'MFI', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('obv', 'OBV', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('adl', 'ADL', 'technical', '副图', 'OpenMarket'),
-  def('adx', 'ADX', 'technical', '副图', 'ATAS · OpenMarket'),
-  def('psar', 'Parabolic SAR', 'technical', '叠加', 'ATAS · OpenMarket'),
-  def('volume-bubbles', 'Volume Bubbles', 'technical', '标记', 'OpenMarket'),
-  def('bar-statistics', 'Bar Statistics', 'technical', '统计', 'OpenMarket'),
-  def('pivots', 'Pivots', 'technical', '叠加'),
-  def('zigzag-pro', 'ZigZag pro', 'technical', '叠加'),
-  def('td-sequential', 'TD Sequential', 'technical', '标记'),
-  def('session-color', 'Session Color', 'technical', '叠加'),
-  def('round-numbers', 'Round Numbers', 'technical', '叠加'),
-  def('daily-lines', 'Daily Lines', 'technical', '叠加'),
-  def('gaps', 'Gaps', 'technical', '叠加'),
-  def('fvg', 'FVG', 'technical', '叠加'),
+  def('rsi', 'RSI 相对强弱', 'RSI · Relative Strength Index', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('bollinger', '布林带', 'Bollinger Bands', 'technical', '叠加', 'ATAS · OpenMarket'),
+  def('macd', 'MACD', 'MACD', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('ema', 'EMA 指数均线', 'EMA · Exponential Moving Average', 'technical', '叠加', 'ATAS · OpenMarket'),
+  def('sma', 'SMA 均线', 'SMA · Simple Moving Average', 'technical', '叠加', 'ATAS · OpenMarket'),
+  def('ichimoku', '一目均衡表', 'Ichimoku', 'technical', '叠加', 'ATAS · OpenMarket'),
+  def('stochastic', '随机指标 KD', 'Stochastic', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('cci', 'CCI 顺势指标', 'CCI · Commodity Channel Index', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('mfi', 'MFI 资金流量', 'MFI · Money Flow Index', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('obv', 'OBV 能量潮', 'OBV · On Balance Volume', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('adl', 'ADL 累积派发线', 'ADL · Accumulation/Distribution Line', 'technical', '副图', 'OpenMarket'),
+  def('adx', 'ADX 趋向指标', 'ADX · Average Directional Index', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('psar', '抛物线 SAR', 'Parabolic SAR', 'technical', '叠加', 'ATAS · OpenMarket'),
+  def('volume-bubbles', '成交量气泡', 'Volume Bubbles', 'technical', '标记', 'OpenMarket'),
+  def('bar-statistics', 'K 线统计', 'Bar Statistics', 'technical', '统计', 'OpenMarket'),
+  def('pivots', '枢轴点', 'Pivots', 'technical', '叠加'),
+  def('zigzag-pro', 'ZigZag pro', 'ZigZag pro', 'technical', '叠加'),
+  def('td-sequential', 'TD 序列', 'TD Sequential', 'technical', '标记'),
+  def('session-color', '时段着色', 'Session Color', 'technical', '叠加'),
+  def('round-numbers', '整数关口', 'Round Numbers', 'technical', '叠加'),
+  def('daily-lines', '日线价位', 'Daily Lines', 'technical', '叠加'),
+  def('gaps', '缺口', 'Gaps', 'technical', '叠加'),
+  def('fvg', 'FVG 公允价值缺口', 'FVG · Fair Value Gap', 'technical', '叠加'),
 ]
 
 const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
 export const indicatorDef = (ref: string) => BY_REF.get(ref)
+
+/** 指标要什么数据才能算：技术指标只要 K 线；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
+export function requirementOf(item: IndicatorDef): string | null {
+  if (item.external) return item.external
+  if (item.category === 'technical') return null
+  if (item.category === 'book' || item.category === 'heat') return 'L2'
+  return '逐笔'
+}
+
+export type IndicatorHit = { item: IndicatorDef; alias: boolean }
+
+/** 搜索：中文名、英文原名、ref 都能命中；只靠英文原名命中的标 alias（列表里显示「匹配 …」）。名称开头命中排前面。 */
+export function searchIndicators(query: string, pool: readonly IndicatorDef[] = INDICATORS): IndicatorHit[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return pool.map((item) => ({ item, alias: false }))
+  const hits: (IndicatorHit & { rank: number })[] = []
+  for (const item of pool) {
+    const name = item.name.toLowerCase()
+    const en = item.en.toLowerCase()
+    if (name.includes(needle)) hits.push({ item, alias: false, rank: name.startsWith(needle) ? 0 : 1 })
+    else if (en.includes(needle) || item.ref.includes(needle)) hits.push({ item, alias: true, rank: en.startsWith(needle) ? 2 : 3 })
+  }
+  return hits.sort((a, b) => a.rank - b.rank).map(({ item, alias }) => ({ item, alias }))
+}
+
+export type IndicatorPreset = { id: string; title: string; purpose: string; refs: readonly string[] }
+
+/** 「发现」页的常用组合：只是内置指标的成套添加，不带任何数据。 */
+export const PRESETS: readonly IndicatorPreset[] = [
+  { id: 'delta-divergence', title: 'Delta 背离', purpose: '看价格新高新低时主动买卖跟不跟', refs: ['cvd', 'delta', 'delta-turnaround'] },
+  { id: 'absorption', title: '吸收与衰竭', purpose: '找大单被吃掉、推不动的价位', refs: ['absorption', 'exhaustion', 'stacked-imbalance', 'unfinished-auction'] },
+  { id: 'big-money', title: '大单追踪', purpose: '跟踪大资金进出与成交节奏', refs: ['big-trades', 'adaptive-big-trades', 'speed-of-tape'] },
+  { id: 'value-area', title: '价值区与开盘', purpose: '日内结构：价值区、VWAP、初始平衡', refs: ['volume-profile-tpo', 'vwap-twap', 'initial-balance'] },
+  { id: 'book-pressure', title: '盘口压力', purpose: '挂单墙与盘口力量的变化', refs: ['depth-of-market', 'dom-power', 'heat-market-pressure'] },
+  { id: 'classic', title: '经典技术', purpose: '只要 K 线，不需要订单流数据', refs: ['ema', 'bollinger', 'rsi', 'macd'] },
+]

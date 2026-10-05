@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { MarketScope, PanelKind } from '../catalog'
+import type { TemplateBook } from './templates'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置对话框、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -7,8 +8,8 @@ import type { MarketScope, PanelKind } from '../catalog'
 export type SettingValue = string | number | boolean | string[]
 export type Settings = Record<string, SettingValue>
 
-/** sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。 */
-type FieldBase = { key: string; label: string; tab: string; tip?: string; sync?: 'interval' }
+/** sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。group：设置页里的小节名（独立对象页用，如 Footprint 的「显示 / 失衡」）。 */
+type FieldBase = { key: string; label: string; tab: string; group?: string; tip?: string; sync?: 'interval' }
 export type FieldSpec =
   | FieldBase & { type: 'bool'; default: boolean }
   | FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
@@ -71,7 +72,11 @@ export type PanelContext = {
   /** 当前工作区的联动同步开关。 */
   sync: Record<SyncFlag, boolean>
   dispatch: (action: PanelAction) => ActionResult
-  openSettings: (tab?: string) => void
+  /** 打开设置：可指定一页（panel / 对象页 / 图层 id）或主页里的一节。 */
+  openSettings: (target?: string) => void
+  /** 本类面板的模板库与模板管理窗。 */
+  templates: TemplateBook
+  openTemplates: () => void
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）。 */
   openPanelDialog: (name: string) => void
@@ -104,8 +109,15 @@ export type ToolSpec = {
 
 export type PanelSpec = {
   kind: PanelKind
+  /** 设置主页上的小节（照 OpenMarket：一页往下滚）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
   tabs: readonly (readonly [string, string])[]
   fields: readonly FieldSpec[]
+  /** 设置主页在左栏的名字（图表叫「主图」）。 */
+  settingsTitle?: string
+  /** 单独成页的小节（如 Footprint）：在左栏和主页并列，页内按字段 group 分小节。 */
+  objectTabs?: readonly string[]
+  /** 图层（如图上的指标）在设置左栏的名字。 */
+  layerName?: (ref: string) => string
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>

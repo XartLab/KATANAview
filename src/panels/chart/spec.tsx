@@ -1,6 +1,7 @@
 import { CalendarDays, Camera, ChartCandlestick, Eye, Grid3x3, LayoutGrid, Layers, Link2, ListTree, MousePointer2, PanelRight, Pencil, Scaling, Settings } from 'lucide-react'
 import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
+import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/Toolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, SyncFlag, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/controls'
@@ -8,6 +9,7 @@ import { Lcd, Led } from '../../ui/status'
 import { ChartBody } from './ChartBody'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
+import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTree'
 import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, GROUPS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 
@@ -18,7 +20,7 @@ import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTi
 const fields: FieldSpec[] = [
   { key: 'barType', label: '柱类型', tab: 'interval', type: 'enum', default: 'time', options: BAR_TYPES, sync: 'interval' },
   { key: 'timeframe', label: '时间框架', tab: 'interval', type: 'enum', default: 'M5', options: TIMEFRAMES, sync: 'interval' },
-  { key: 'barSize', label: '非时间柱大小', tab: 'interval', type: 'number', default: 100, min: 1, max: 1_000_000, sync: 'interval', tip: 'Tick / Volume / Range 等柱类型每根的大小' },
+  { key: 'barSize', label: '非时间柱大小', tab: 'source', type: 'number', default: 100, min: 1, max: 1_000_000, sync: 'interval', tip: 'Tick / Volume / Range 等柱类型每根的大小' },
   { key: 'favoriteTimeframes', label: '收藏的时间框架', tab: 'interval', type: 'multi', default: ['M5', 'H1', 'D'], options: TIMEFRAMES.map(([id]) => [id, id] as const) },
 
   { key: 'scaleMode', label: '缩放', tab: 'pane', type: 'enum', default: 'auto', options: [['auto', '自动'], ['manual', '手动']] },
@@ -71,18 +73,18 @@ const fields: FieldSpec[] = [
   { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
   { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
-  { key: 'footprintContent', label: '内容', tab: 'footprint', type: 'enum', default: 'bidAsk', options: [['volume', 'Volume'], ['trades', 'Trades'], ['volumeTrades', 'Volume and Trades'], ['volumeDelta', 'Volume and Delta'], ['delta', 'Delta'], ['centeredDelta', 'Centered Delta'], ['bidAsk', 'Bid × Ask'], ['centeredBidAsk', 'Centered Bid × Ask'], ['bidAskSlash', 'Bid/Ask'], ['none', 'None']] },
-  { key: 'footprintMode', label: '显示方式', tab: 'footprint', type: 'enum', default: 'fullRow', options: [['fullRow', 'Full Row'], ['bidAskProfile', 'Bid/Ask Profile'], ['volumeProfile', 'Volume Profile'], ['tradesProfile', 'Trades Profile'], ['deltaProfile', 'Delta Profile'], ['bidAskLadder', 'Bid/Ask Ladder'], ['posNegDelta', 'Positive/Negative Delta Profile']] },
-  { key: 'footprintColors', label: '配色', tab: 'footprint', type: 'enum', default: 'delta', options: [['delta', 'Delta'], ['solid', 'Solid'], ['volumeProportion', 'Volume Proportion'], ['tradesProportion', 'Trades Proportion'], ['bidAskProportion', 'Bid/Ask Volume Proportion'], ['heatVolume', 'Heatmap by Volume'], ['heatTrades', 'Heatmap by Trades'], ['heatDelta', 'Heatmap by Delta'], ['none', 'None']] },
-  { key: 'footprintBorders', label: '簇边框', tab: 'footprint', type: 'bool', default: false },
-  { key: 'pocHighlight', label: '高亮最大簇（POC）', tab: 'footprint', type: 'bool', default: true },
-  { key: 'imbalance', label: '失衡高亮', tab: 'footprint', type: 'bool', default: true },
-  { key: 'imbalanceRate', label: '失衡比例', tab: 'footprint', type: 'number', default: 150, min: 100, max: 1000, unit: '%' },
-  { key: 'imbalanceVolumeFilter', label: '失衡最小成交量', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
-  { key: 'imbalanceMinDiff', label: '失衡最小差值', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
-  { key: 'imbalanceIgnoreZero', label: '忽略零值价位', tab: 'footprint', type: 'bool', default: true },
-  { key: 'imbalanceBold', label: '失衡数值加粗', tab: 'footprint', type: 'bool', default: false },
-  { key: 'additionalFootprint', label: '叠加第二足迹', tab: 'footprint', type: 'bool', default: false },
+  { key: 'footprintContent', group: '显示', label: '内容', tab: 'footprint', type: 'enum', default: 'bidAsk', options: [['volume', 'Volume'], ['trades', 'Trades'], ['volumeTrades', 'Volume and Trades'], ['volumeDelta', 'Volume and Delta'], ['delta', 'Delta'], ['centeredDelta', 'Centered Delta'], ['bidAsk', 'Bid × Ask'], ['centeredBidAsk', 'Centered Bid × Ask'], ['bidAskSlash', 'Bid/Ask'], ['none', 'None']] },
+  { key: 'footprintMode', group: '显示', label: '显示方式', tab: 'footprint', type: 'enum', default: 'fullRow', options: [['fullRow', 'Full Row'], ['bidAskProfile', 'Bid/Ask Profile'], ['volumeProfile', 'Volume Profile'], ['tradesProfile', 'Trades Profile'], ['deltaProfile', 'Delta Profile'], ['bidAskLadder', 'Bid/Ask Ladder'], ['posNegDelta', 'Positive/Negative Delta Profile']] },
+  { key: 'footprintColors', group: '显示', label: '配色', tab: 'footprint', type: 'enum', default: 'delta', options: [['delta', 'Delta'], ['solid', 'Solid'], ['volumeProportion', 'Volume Proportion'], ['tradesProportion', 'Trades Proportion'], ['bidAskProportion', 'Bid/Ask Volume Proportion'], ['heatVolume', 'Heatmap by Volume'], ['heatTrades', 'Heatmap by Trades'], ['heatDelta', 'Heatmap by Delta'], ['none', 'None']] },
+  { key: 'footprintBorders', group: '显示', label: '簇边框', tab: 'footprint', type: 'bool', default: false },
+  { key: 'pocHighlight', group: '显示', label: '高亮最大簇（POC）', tab: 'footprint', type: 'bool', default: true },
+  { key: 'imbalance', group: '失衡', label: '失衡高亮', tab: 'footprint', type: 'bool', default: true },
+  { key: 'imbalanceRate', group: '失衡', label: '失衡比例', tab: 'footprint', type: 'number', default: 150, min: 100, max: 1000, unit: '%' },
+  { key: 'imbalanceVolumeFilter', group: '失衡', label: '失衡最小成交量', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
+  { key: 'imbalanceMinDiff', group: '失衡', label: '失衡最小差值', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
+  { key: 'imbalanceIgnoreZero', group: '失衡', label: '忽略零值价位', tab: 'footprint', type: 'bool', default: true },
+  { key: 'imbalanceBold', group: '失衡', label: '失衡数值加粗', tab: 'footprint', type: 'bool', default: false },
+  { key: 'additionalFootprint', group: '叠加', label: '叠加第二足迹', tab: 'footprint', type: 'bool', default: false },
 
   { key: 'orderQty', label: '数量', tab: 'trading', type: 'number', default: 0, min: 0, max: 1_000_000, tip: '图表头的数量框（ATAS PART_RealEditor）' },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
@@ -204,8 +206,8 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'templates', label: '模板', side: 'left',
-    render: (ctx) => <ToolButton label="模板" onClick={() => ctx.openSettings('templates')}><LayoutGrid /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '模板', onSelect: () => ctx.openSettings('templates') }),
+    render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,
+    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
   },
   {
     id: 'tradingPanel', label: '交易面板', side: 'left',
@@ -256,11 +258,15 @@ const tools: ToolSpec[] = [
 
 export const chartSpec: PanelSpec = {
   kind: 'chart',
+  // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint 单独一页。
   tabs: [
-    ['interval', '周期'], ['pane', '窗格'], ['source', '数据源'], ['style', '样式'], ['priceAxis', '价格轴'], ['timeAxis', '时间轴'],
-    ['sessions', '时段'], ['events', '事件'], ['footprint', 'Footprint'], ['trading', '交易'], ['drawing', '绘图'],
+    ['pane', '面板'], ['source', '来源'], ['style', '样式'], ['priceAxis', '价格轴'], ['timeAxis', '时间轴'],
+    ['sessions', '市场时段'], ['events', '事件'], ['footprint', 'Footprint'], ['trading', '交易'], ['drawing', '绘图'],
   ],
   fields,
+  settingsTitle: '主图',
+  objectTabs: ['footprint'],
+  layerName: (ref) => indicatorDef(ref)?.name ?? ref,
   tools,
   Body: ChartBody,
   dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog },

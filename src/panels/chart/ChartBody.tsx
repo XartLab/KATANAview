@@ -3,6 +3,7 @@ import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { MenuEntries } from '../kit/MenuEntries'
+import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { Button, Keys } from '../../ui/controls'
@@ -121,7 +122,7 @@ function Legend({ ctx }: { ctx: PanelContext }) {
     {settings.hideIndicators !== true && instance.config.layers.map((layer) => <div key={layer.id} className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
       <span>{indicatorDef(layer.ref)?.name ?? layer.ref}</span><span className="kc-legend-kv">—</span>
       <span className="kc-legend-actions">
-        <button type="button" className="k-icon-btn" aria-label="指标设置" title="指标设置" onClick={() => ctx.openPanelDialog('objects')}><Settings2 /></button>
+        <button type="button" className="k-icon-btn" aria-label="指标设置" title="指标设置" onClick={() => ctx.openSettings(layer.id)}><Settings2 /></button>
         <button type="button" className="k-icon-btn" aria-label={layer.hidden ? '显示' : '隐藏'} title={layer.hidden ? '显示' : '隐藏'} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}><Eye /></button>
         <button type="button" className="k-icon-btn" aria-label="移除" title="移除" onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}><X /></button>
       </span>
@@ -153,7 +154,7 @@ function contextEntries(ctx: PanelContext): MenuEntry[] {
     ] },
     { type: 'submenu', label: '隐藏', entries: hideEntries(ctx) },
     { type: 'submenu', label: '比例', entries: scaleEntries(ctx) },
-    { type: 'item', label: '模板…', onSelect: () => ctx.openSettings('templates') },
+    { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
     { type: 'separator' },
     { type: 'item', label: '设置…', keys: '?', onSelect: () => ctx.openSettings() },
   ]
