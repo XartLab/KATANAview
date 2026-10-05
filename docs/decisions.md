@@ -24,4 +24,5 @@
 - 滚轮缩放以右侧最新 K 线为锚（照 OpenMarket），不以光标为锚。
 - 要做 GPU 加速；热力图、足迹、以后的 3D 用 Three.js（WebGPU 渲染器，没有 WebGPU 时它自动退回 WebGL2）。K 线与指标暂留 Canvas2D。
 - Linux 暂不考虑；目标用户按 NVIDIA / AMD 独显的 Windows / macOS 桌面考虑。
+- 性能计时、帧率、GPU 耗时这类数字只给开发调试用，不在界面上展示；用户只看图表。显卡按能力分档（检测到独显开更重的效果），不做 N 卡专属路线；跑在集成显卡上时只提示一次怎么切到独显。
 - 引入 Three.js 前先做尖刺：Three.js 纹理热力对比 Canvas2D 缓存热力，用 KATANAview ofc 的基准场景测 1 / 4 / 12 个面板，按数字定（Claude 提议）。KATANAview 已有实测：PixiJS 对订单流无提速；每面板各开 GPU 画布、文字与 GPU 交替绘制会更慢；最大的杠杆是缓存画完的部分、每帧只画在变的东西。
