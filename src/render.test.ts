@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PriceScale } from './price-scale'
-import { drawMain, drawOverlay, formatCountdown, withAlpha, type Frame } from './render'
+import { drawMain, drawOverlay, formatCountdown, formatValue, placeLabels, readableOn, withAlpha, type Frame, type PaneView } from './render'
+import type { StudyOutput } from './studies/types'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from './types'
 
@@ -93,7 +94,73 @@ describe('十字线层', () => {
   })
 })
 
+describe('窗格', () => {
+  const rsi: StudyOutput = {
+    plots: [{ key: 'rsi', title: 'RSI', kind: 'line', values: [null, 40, 62.5], color: '#9a6fe0' }],
+    bands: [], levels: [{ value: 70, color: 'gray', dashed: true }], levelBands: [{ from: 30, to: 70, color: 'violet' }],
+  }
+  function withPanes(): Frame {
+    const base = frame()
+    const studyPrice = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 })
+    studyPrice.setHeight(99)
+    studyPrice.autoFit(30, 70, 30)
+    const panes: PaneView[] = [
+      { id: 'main', top: 0, height: 200, price: base.price, format: (value) => value.toFixed(2), main: true, studies: [] },
+      { id: 'rsi', top: 201, height: 99, price: studyPrice, format: (value) => formatValue(value, 2), main: false, studies: [{ id: 'rsi', output: rsi, visible: true }] },
+    ]
+    base.price.setHeight(200)
+    return { ...base, panes }
+  }
+
+  it('副图在自己那格画：平移到格顶，画区间底色、水平线、线，价格轴上有最新值标签', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, withPanes())
+    expect(calls.some((call) => call.op === 'translate' && call.args[1] === 201)).toBe(true)
+    expect(calls.some((call) => call.op === 'fillRect' && call.fill === 'violet')).toBe(true)
+    expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(true)
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('62.50')
+  })
+
+  it('隐藏的指标不画', () => {
+    const frame = withPanes()
+    const hidden = { ...frame, panes: frame.panes!.map((pane) => ({ ...pane, studies: pane.studies.map((study) => ({ ...study, visible: false })) })) }
+    const { ctx, calls } = recorder()
+    drawMain(ctx, hidden)
+    expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(false)
+  })
+
+  it('十字线在副图里：价格标签用副图的格式，横线只画一条', () => {
+    const { ctx, calls } = recorder()
+    drawOverlay(ctx, withPanes(), { index: 1, y: 250 })
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+    expect(texts.some((text) => /^\d{2}\.\d{2}$/.test(text))).toBe(true)
+    expect(calls.filter((call) => call.op === 'lineTo').length).toBe(2)
+  })
+
+  it('光标在分隔线上：只有竖线', () => {
+    const { ctx, calls } = recorder()
+    drawOverlay(ctx, withPanes(), { index: 1, y: 200.5 })
+    expect(calls.filter((call) => call.op === 'lineTo').length).toBe(1)
+  })
+})
+
 describe('小工具', () => {
+  it('副图数值：大数缩写', () => {
+    expect(formatValue(1234.5, 2)).toBe('1234.50')
+    expect(formatValue(12_345, 2)).toBe('12.35K')
+    expect(formatValue(-2_500_000, 0)).toBe('-2.5M')
+  })
+
+  it('价格轴标签互相让位，不出格', () => {
+    expect(placeLabels([{ y: 100, lines: ['a'] }, { y: 105, lines: ['b'] }], 300)).toEqual([90, 110])
+    expect(placeLabels([{ y: 295, lines: ['a'] }, { y: 298, lines: ['b'] }], 300)).toEqual([260, 280])
+  })
+
+  it('标签文字颜色跟底色反差', () => {
+    expect(readableOn('#ffcdd2')).toBe('#141311')
+    expect(readableOn('#3c86d8')).toBe('#ffffff')
+  })
+
   it('倒计时格式', () => {
     expect(formatCountdown(45_000)).toBe('00:45')
     expect(formatCountdown(3_725_000)).toBe('1:02:05')
