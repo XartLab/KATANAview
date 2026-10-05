@@ -8,7 +8,7 @@ import { MenuEntries } from './MenuEntries'
 import { exportTemplate, templateDirty, type TemplateBook } from './templates'
 import type { ActionResult, FieldSpec, MenuEntry, PanelAction, PanelContext } from './types'
 
-// 唯一的面板设置窗。结构照 OpenMarket 高级设置 / TradingView 设置：左栏分节，右边字段，每节可「恢复本节默认」；
+// 唯一的面板设置窗。结构照 OpenMarket 高级设置 / TradingView 设置：左栏分节，右边字段（控件右对齐），每节可「重置」，改过的字段行尾出现单项恢复；
 // 底部固定显示当前模板并给出模板快捷菜单（TradingView 的 Template ▾）。外观照组件卡（Overlays · Controls · Toggle）。
 // 改动即时生效：所有修改都走 ctx.dispatch，和 Agent 走同一条通道。
 
@@ -59,7 +59,7 @@ export function SettingsDialog({ ctx, book, open, tab, onTab, onOpenChange, titl
       <section className="kc-settings-section" aria-label={currentName}>
         <header className="kc-settings-section-head">
           <span className="k-label">{currentName}</span>
-          {isFieldTab && <Button size="sm" onClick={() => ctx.dispatch({ type: 'resetTab', tab: current })}><RotateCcw />恢复本节默认</Button>}
+          {isFieldTab && <button type="button" className="kc-section-reset" onClick={() => ctx.dispatch({ type: 'resetTab', tab: current })}><RotateCcw />重置</button>}
         </header>
         {isFieldTab && ctx.spec.fields.filter((field) => field.tab === current).map((field) => <FieldRow key={field.key} ctx={ctx} field={field} />)}
         {current === 'columns' && <ColumnsSection ctx={ctx} />}
@@ -102,15 +102,15 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     case 'color':
       control = <span className="kc-field-color">
-        <input type="color" aria-label={field.label} value={value ? String(value) : '#808080'} onChange={(event) => set(event.target.value)} />
         <span className="k-help">{value ? String(value) : '主题色'}</span>
+        <input type="color" aria-label={field.label} value={value ? String(value) : '#808080'} onChange={(event) => set(event.target.value)} />
       </span>
       break
   }
   return <div className="kc-field" title={field.tip}>
     <span className="kc-field-label">{field.label}{field.sync === 'interval' && <small>组内同步</small>}</span>
     <span className="kc-field-control">{control}</span>
-    <IconButton label="恢复默认" disabled={!overridden} onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })}><RotateCcw /></IconButton>
+    {overridden ? <IconButton label="恢复默认" onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })}><RotateCcw /></IconButton> : <span aria-hidden="true" />}
   </div>
 }
 

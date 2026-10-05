@@ -5,7 +5,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { Button } from '../../ui/controls'
+import { Button, Keys } from '../../ui/controls'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
 import { indicatorDef } from './indicators'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
@@ -43,7 +43,7 @@ function GroupButton({ group, ctx, armed, onArm, lastUsed, onLastUsed }: {
           const starred = favorites.includes(tool.id)
           return <div className="kc-tool-menu-row" key={tool.id}>
             <Menu.Item className="k-pop-item" onClick={() => { onLastUsed(tool.id); onArm({ tool: tool.id, sticky: false }) }}>
-              <span className="k-pop-label"><ToolIcon />{tool.name}</span>{tool.hotkey && <small>{tool.hotkey}</small>}
+              <span className="k-pop-label"><ToolIcon />{tool.name}</span>{tool.hotkey && <Keys combo={tool.hotkey} />}
             </Menu.Item>
             <Menu.CheckboxItem className="kc-pin-item" checked={starred} closeOnClick={false} aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
               onCheckedChange={() => set(ctx, 'drawingFavorites', starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id])}><Star /></Menu.CheckboxItem>
@@ -137,14 +137,14 @@ const ALERT = { type: 'unbuilt', name: '告警', reference: 'OpenMarket 右键�
 function contextEntries(ctx: PanelContext): MenuEntry[] {
   const layers = ctx.instance.config.layers.length
   return [
-    { type: 'item', label: '重置图表视图', hint: 'Alt+R', disabled: true, onSelect: () => {} },
+    { type: 'item', label: '重置图表视图', keys: 'Alt+R', disabled: true, onSelect: () => {} },
     { type: 'item', label: '复制价格', hint: NO_DATA, disabled: true, onSelect: () => {} },
     { type: 'separator' },
-    { type: 'item', label: '添加告警…', hint: 'Alt+A', onSelect: () => ctx.openDialog(ALERT) },
+    { type: 'item', label: '添加告警…', keys: 'Alt+A', onSelect: () => ctx.openDialog(ALERT) },
     { type: 'submenu', label: '交易', entries: ['买入限价…', '卖出限价…', '买入止损…', '卖出止损…'].map((label): MenuEntry => ({ type: 'item', label, hint: NO_ACCOUNT, disabled: true, onSelect: () => {} })) },
     { type: 'separator' },
-    { type: 'item', label: '添加指标…', hint: '/', onSelect: () => ctx.openPanelDialog('indicators') },
-    { type: 'item', label: '对象树…', hint: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
+    { type: 'item', label: '添加指标…', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') },
+    { type: 'item', label: '对象树…', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
     { type: 'item', label: '锁定纵向光标', checked: ctx.settings.lockCursor === true, onSelect: () => toggle(ctx, 'lockCursor') },
     { type: 'separator' },
     { type: 'submenu', label: '删除', entries: [
@@ -155,7 +155,7 @@ function contextEntries(ctx: PanelContext): MenuEntry[] {
     { type: 'submenu', label: '比例', entries: scaleEntries(ctx) },
     { type: 'item', label: '模板…', onSelect: () => ctx.openSettings('templates') },
     { type: 'separator' },
-    { type: 'item', label: '设置…', hint: '?', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', keys: '?', onSelect: () => ctx.openSettings() },
   ]
 }
 

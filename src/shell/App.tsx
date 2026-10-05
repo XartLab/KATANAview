@@ -2,12 +2,10 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
-import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
-import { snappy } from '../styles/motion'
 import { WorkspaceCanvas } from '../workspace/Canvas'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
@@ -97,7 +95,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                 </Link>
                 <button type="button" className="kc-tab-close" onClick={() => closeTab(item.id)} disabled={state.workspaces.length === 1} aria-label={`关闭${item.name}`} title={state.workspaces.length === 1 ? '至少保留一个标签' : '关闭'}><X /></button>
               </>}
-            {item.id === workspaceId && <motion.span className="kc-tab-indicator" layoutId="kc-active-workspace" transition={snappy} aria-hidden="true" />}
           </ContextMenu.Trigger>
           <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner">
             <ContextMenu.Popup className="k-pop" aria-label={`${item.name}标签菜单`}>

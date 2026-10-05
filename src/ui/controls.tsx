@@ -2,7 +2,7 @@ import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { Slider as BaseSlider } from '@base-ui/react/slider'
 import { Switch } from '@base-ui/react/switch'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { snappy } from '../styles/motion'
@@ -22,8 +22,8 @@ export function TextInput({ className, size, ...props }: Omit<InputHTMLAttribute
   return <input type="text" {...props} className={`k-in${size ? ` ${size}` : ''}${className ? ` ${className}` : ''}`} />
 }
 
-/** 数字输入：mono 等宽、可带单位；只在值合法时回调，空串不回调。 */
-export function NumberInput({ value, onValue, unit, min, max, step, size, width = 96, label, invalid }: {
+/** 数字框：照 OpenMarket custom-number-input，值 + 单位 + − / + 步进。只在值合法时回调，空串不回调。 */
+export function NumberInput({ value, onValue, unit, min, max, step = 1, size, width = 96, label, invalid }: {
   value: number
   onValue: (value: number) => void
   unit?: string
@@ -36,9 +36,13 @@ export function NumberInput({ value, onValue, unit, min, max, step, size, width 
   invalid?: boolean
 }) {
   const [draft, setDraft] = useState<string | null>(null)
-  return <span className="k-in-wrap">
-    <input className={`k-in${size ? ` ${size}` : ''}${invalid ? ' err' : ''}`} style={{ width }} inputMode="decimal" aria-label={label}
-      value={draft ?? String(value)} min={min} max={max} step={step}
+  const clamp = (next: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, next))
+  const nudge = (direction: 1 | -1) => {
+    setDraft(null)
+    onValue(clamp(Number((value + direction * step).toFixed(10))))
+  }
+  return <span className={`k-num${size ? ` ${size}` : ''}${invalid ? ' err' : ''}`} style={{ width: width + 60 }}>
+    <input inputMode="decimal" aria-label={label} value={draft ?? String(value)}
       onChange={(event) => {
         setDraft(event.target.value)
         const next = Number(event.target.value)
@@ -46,6 +50,8 @@ export function NumberInput({ value, onValue, unit, min, max, step, size, width 
       }}
       onBlur={() => setDraft(null)} />
     {unit && <span className="k-unit">{unit}</span>}
+    <button type="button" aria-label={label ? `${label}减` : '减'} disabled={min !== undefined && value <= min} onClick={() => nudge(-1)}><Minus /></button>
+    <button type="button" aria-label={label ? `${label}加` : '加'} disabled={max !== undefined && value >= max} onClick={() => nudge(1)}><Plus /></button>
   </span>
 }
 
@@ -118,4 +124,10 @@ export function Slider({ value, min, max, step, onValue, label }: { value: numbe
       </BaseSlider.Track>
     </BaseSlider.Control>
   </BaseSlider.Root>
+}
+
+/** 快捷键方块（照 OpenMarket tb-panels__key）：「Alt+Shift+H」拆成三块。 */
+export function Keys({ combo }: { combo: string }) {
+  const parts = combo === '+' ? ['+'] : combo.split('+')
+  return <span className="k-keys" aria-label={combo}>{parts.map((key, index) => <kbd className="k-kbd" key={index}>{key}</kbd>)}</span>
 }

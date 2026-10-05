@@ -114,8 +114,8 @@ const groupEntries = (ctx: PanelContext): MenuEntry[] => [
 const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [['interval', '周期'], ['crosshair', '十字线'], ['time', '时间'], ['drawings', '绘图']]
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '叠加品种…', hint: 'Shift+C', onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }) },
-  { type: 'item', label: '订单簿热力', hint: 'Alt+Shift+H', checked: ctx.settings.heatmapLayer === true, onSelect: () => toggle(ctx, 'heatmapLayer') },
+  { type: 'item', label: '叠加品种…', keys: 'Shift+C', onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }) },
+  { type: 'item', label: '订单簿热力', keys: 'Alt+Shift+H', checked: ctx.settings.heatmapLayer === true, onSelect: () => toggle(ctx, 'heatmapLayer') },
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
@@ -180,7 +180,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => <button type="button" className="kc-tool kc-tool-text" title="指标（/）" onClick={() => ctx.openPanelDialog('indicators')}>
       指标{ctx.instance.config.layers.length > 0 && <span className="kc-tool-count">{ctx.instance.config.layers.length}</span>}
     </button>,
-    menu: (ctx) => ({ type: 'item', label: '指标', hint: '/', onSelect: () => ctx.openPanelDialog('indicators') }),
+    menu: (ctx) => ({ type: 'item', label: '指标', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') }),
   },
   {
     id: 'overlays', label: '覆盖层', side: 'left',
@@ -200,7 +200,7 @@ const tools: ToolSpec[] = [
   {
     id: 'objects', label: '对象树', side: 'left',
     render: (ctx) => <ToolButton label="对象树" title="对象树（Alt+Shift+O）" onClick={() => ctx.openPanelDialog('objects')}><ListTree /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '对象树', hint: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') }),
+    menu: (ctx) => ({ type: 'item', label: '对象树', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') }),
   },
   {
     id: 'templates', label: '模板', side: 'left',
@@ -250,7 +250,7 @@ const tools: ToolSpec[] = [
   {
     id: 'settings', label: '设置', side: 'right',
     render: (ctx) => <ToolButton label="设置" title="设置（?）" onClick={() => ctx.openSettings()}><Settings /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '设置', hint: '?', onSelect: () => ctx.openSettings() }),
+    menu: (ctx) => ({ type: 'item', label: '设置', keys: '?', onSelect: () => ctx.openSettings() }),
   },
 ]
 

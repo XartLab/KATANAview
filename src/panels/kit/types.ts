@@ -86,7 +86,7 @@ export type ShellDialog =
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
 export type MenuEntry =
-  | { type: 'item'; label: string; onSelect: () => void; disabled?: boolean; checked?: boolean; hint?: string }
+  | { type: 'item'; label: string; onSelect: () => void; disabled?: boolean; checked?: boolean; hint?: string; keys?: string }
   | { type: 'submenu'; label: string; entries: MenuEntry[] }
   | { type: 'separator' }
 
