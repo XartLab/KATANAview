@@ -2,7 +2,7 @@ import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars 
 import { approach, Fader, Fling, frameDt, Momentum, MOTION, Tween, VelocityTracker } from './motion'
 import { layoutPanes, MAIN_STRETCH, paneAt, resizePanes, separatorAt, STUDY_STRETCH, type PaneBox } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { drawMain, drawOverlay, formatValue, lastPriceColor, scaleFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
+import { axisWidthFor, drawMain, drawOverlay, formatValue, lastPriceColor, pillFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
 import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
 import { TimeScale } from './time-scale'
@@ -268,24 +268,32 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
 
   function measureAxis() {
     if (display.length === 0) return MIN_AXIS_WIDTH
-    mainCtx.font = scaleFont(options.font, layout.dpr)
+    mainCtx.font = pillFont(options.font, layout.dpr)
     const samples = ['00:00:00', price.format(display[display.length - 1].close, precision)]
     for (const pane of panes) {
       const format = paneFormat(pane)
       samples.push(format(pane.price.priceAt(0)), format(pane.price.priceAt(pane.box.height)))
     }
     const widest = Math.max(...samples.map((text) => mainCtx.measureText(text).width)) / layout.dpr
-    return Math.max(MIN_AXIS_WIDTH, Math.ceil(widest + 18))
+    return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
   }
 
-  function relayout() {
+  /**
+   * 画布尺寸按设备像素对齐（照 lightweight-charts 的 device-pixel-content-box）：浏览器告诉我们这块区域正好占多少个物理像素，
+   * 画布就开多大，不再被拉伸重采样。175%、125% 这类非整数缩放下文字和 1px 线才清楚。
+   */
+  function relayout(device?: { width: number; height: number }) {
     const rect = root.getBoundingClientRect()
     layout.dpr = window.devicePixelRatio || 1
-    layout.width = Math.max(0, Math.floor(rect.width))
-    layout.height = Math.max(0, Math.floor(rect.height))
+    // 浏览器给的物理像素只用来修正取整误差；跟「CSS 尺寸 × 缩放」差得多（比如模拟缩放时它按 1 倍报）就不信它。
+    const fit = (reported: number | undefined, css: number) => reported !== undefined && Math.abs(reported - css * layout.dpr) <= 2 ? reported : Math.round(css * layout.dpr)
+    const width = fit(device?.width, rect.width)
+    const height = fit(device?.height, rect.height)
+    layout.width = Math.max(0, width / layout.dpr)
+    layout.height = Math.max(0, height / layout.dpr)
     for (const canvas of [main, overlay]) {
-      canvas.width = Math.round(layout.width * layout.dpr)
-      canvas.height = Math.round(layout.height * layout.dpr)
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
     }
     applyAxisWidth(layout.axisWidth)
   }
@@ -559,8 +567,15 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
   }
 
-  const observer = new ResizeObserver(() => { relayout(); invalidate() })
-  observer.observe(root)
+  const observer = new ResizeObserver((entries) => {
+    const box = entries[entries.length - 1]?.devicePixelContentBoxSize?.[0]
+    relayout(box ? { width: box.inlineSize, height: box.blockSize } : undefined)
+    invalidate()
+  })
+  try { observer.observe(root, { box: 'device-pixel-content-box' }) } catch { observer.observe(root) }
+  // 网页字体（Inter）载入后重画一次：之前画上去的是后备字体，坐标轴宽度也要按新字体重算。
+  const onFonts = () => invalidate()
+  document.fonts?.addEventListener?.('loadingdone', onFonts)
   const ticker = window.setInterval(() => {
     if (options.lastPrice.countdown && options.intervalMs !== null && display.length > 0) invalidate()
   }, 1000)
@@ -686,6 +701,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     remove() {
       observer.disconnect()
+      document.fonts?.removeEventListener?.('loadingdone', onFonts)
       window.clearInterval(ticker)
       if (frameRequest) cancelAnimationFrame(frameRequest)
       root.remove()

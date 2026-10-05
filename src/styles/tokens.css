@@ -97,11 +97,11 @@
   --chamfer-8: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   --bracket: linear-gradient(#ede6d6,#ede6d6) 0 0/10px 1px no-repeat, linear-gradient(#ede6d6,#ede6d6) 0 0/1px 10px no-repeat, linear-gradient(#ede6d6,#ede6d6) 100% 0/10px 1px no-repeat, linear-gradient(#ede6d6,#ede6d6) 100% 0/1px 10px no-repeat, linear-gradient(#ede6d6,#ede6d6) 0 100%/10px 1px no-repeat, linear-gradient(#ede6d6,#ede6d6) 0 100%/1px 10px no-repeat, linear-gradient(#ede6d6,#ede6d6) 100% 100%/10px 1px no-repeat, linear-gradient(#ede6d6,#ede6d6) 100% 100%/1px 10px no-repeat;
   --font-display: "Barlow Condensed", "Smiley Sans", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
-  --font-mono: "Maple Mono NF CN", "Maple Mono", "Sarasa Mono SC", "Noto Sans Mono CJK SC", "Noto Sans SC", "Microsoft YaHei UI", monospace;
+  --font-mono: "JetBrains Mono", "Maple Mono NF CN", "Sarasa Mono SC", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", monospace;
   --font-lcd: "DM Mono", "Maple Mono NF CN", "Maple Mono", "Noto Sans SC", "Microsoft YaHei UI", monospace;
   --font-seg: "DSEG7 Classic", "DM Mono", monospace;
   --font-dot: "Doto", "Ark Pixel 12px Proportional zh_cn", "Fusion Pixel 12px Proportional zh_hans", "Noto Sans SC", "Microsoft YaHei UI", monospace;
-  --font-sans: "Noto Sans SC", "LXGW Neo XiHei", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
   --font-dot-5: "Tiny5", "Ark Pixel 10px Proportional zh_cn", "Fusion Pixel 10px Proportional zh_hans", monospace;
   --font-dot-micro: "Micro 5", "Tiny5", monospace;
   --font-dot-16: "Doto", "Ark Pixel 16px Proportional zh_cn", "Unifont", monospace;

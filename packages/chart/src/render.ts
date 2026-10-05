@@ -196,7 +196,8 @@ function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPriceTick[],
   ctx.globalAlpha = 1
 }
 
-function barWidth(frame: Frame, ratio = 0.8) {
+/** K 线实体宽度：每根间距的 70%（照 OpenMarket 的 width 0.7），奇数像素好让影线居中。 */
+function barWidth(frame: Frame, ratio = 0.7) {
   const { dpr } = frame.layout
   let width = Math.max(1, Math.floor(frame.time.barSpacing * dpr * ratio))
   if (width > 2 && width % 2 === 0) width -= 1
@@ -464,7 +465,7 @@ function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks
       const y = pane.price.yOf(tick.price)
       if (y < 6 || y > pane.height - 6) continue
       ctx.globalAlpha = tick.alpha
-      ctx.fillText(pane.format(tick.price), px(layout.paneWidth + 8, dpr), px(pane.top + y, dpr))
+      ctx.fillText(pane.format(tick.price), px(layout.paneWidth + PILL.notch + PILL.padding, dpr), px(pane.top + y, dpr))
     }
   })
   ctx.textAlign = 'center'
@@ -479,8 +480,14 @@ function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks
 
 type AxisLabel = { y: number; lines: string[]; background: string; color: string; fade?: Frame['labelFade'] }
 
-const LABEL_LINE = 16
+const LABEL_LINE = 14
 const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
+/** 价格轴标签照 OpenMarket 的价格胶囊：左边一个指向价格线的小三角（6px），圆角 3px，字 600 粗、左右留 5px。 */
+const PILL = { notch: 6, radius: 3, inset: 3, padding: 5, weight: 600 }
+
+/** 价格轴要多宽：最宽的胶囊文字（粗体）加三角、两边留白和右侧间隙。 */
+export const axisWidthFor = (textWidth: number) => Math.ceil(textWidth + PILL.notch + PILL.padding * 2 + PILL.inset)
+export const pillFont = (font: string, dpr: number) => `${PILL.weight} ${scaleFont(font, dpr)}`
 
 /** 价格轴标签互相让位（照 lightweight-charts 的 fixLabelOverlap）：按 y 排序，从上往下推开，超出底边再往上推回。返回各标签顶边。 */
 export function placeLabels(labels: readonly { y: number; lines: readonly string[] }[], height: number): number[] {
@@ -497,20 +504,45 @@ export function placeLabels(labels: readonly { y: number; lines: readonly string
 function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel) {
   const { layout } = frame
   const { dpr } = layout
-  const rect = [px(layout.paneWidth, dpr), px(top, dpr), px(layout.axisWidth, dpr), px(labelHeight(label.lines), dpr)] as const
+  const height = labelHeight(label.lines)
+  const left = px(layout.paneWidth, dpr)
+  const body = px(layout.paneWidth + PILL.notch, dpr)
+  const right = px(layout.paneWidth + layout.axisWidth - PILL.inset, dpr)
+  const y0 = px(top, dpr)
+  const y1 = px(top + height, dpr)
+  const r = Math.min(px(PILL.radius, dpr), (y1 - y0) / 2)
+  const notch = Math.min(px(5.5, dpr), (y1 - y0) / 4)
+  const middle = px(top + LABEL_LINE / 2 + 2, dpr)
+  const shape = () => {
+    ctx.beginPath()
+    ctx.moveTo(body + r, y0)
+    ctx.lineTo(right - r, y0)
+    ctx.arcTo(right, y0, right, y0 + r, r)
+    ctx.lineTo(right, y1 - r)
+    ctx.arcTo(right, y1, right - r, y1, r)
+    ctx.lineTo(body + r, y1)
+    ctx.arcTo(body, y1, body, y1 - r, r)
+    ctx.lineTo(body, middle + notch)
+    ctx.lineTo(left, middle)
+    ctx.lineTo(body, middle - notch)
+    ctx.lineTo(body, y0 + r)
+    ctx.arcTo(body, y0, body + r, y0, r)
+    ctx.closePath()
+  }
+  shape()
   ctx.fillStyle = label.background
-  ctx.fillRect(...rect)
+  ctx.fill()
   if (label.fade && label.fade.progress < 1) {
     ctx.globalAlpha = 1 - label.fade.progress
     ctx.fillStyle = label.fade.from
-    ctx.fillRect(...rect)
+    ctx.fill()
     ctx.globalAlpha = 1
   }
   ctx.fillStyle = label.color
-  ctx.font = scaleFont(frame.options.font, dpr)
+  ctx.font = pillFont(frame.options.font, dpr)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  label.lines.forEach((text, index) => ctx.fillText(text, px(layout.paneWidth + 8, dpr), px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
+  label.lines.forEach((text, index) => ctx.fillText(text, px(layout.paneWidth + PILL.notch + PILL.padding, dpr), px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
 }
 
 function axisLabel(ctx: Ctx, frame: Frame, y: number, lines: string[], background: string, color: string) {
@@ -545,7 +577,8 @@ function lastPriceLabel(frame: Frame): AxisLabel {
     const left = last.time + interval - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }
-  return { y: frame.price.yOf(shown.close), lines, background: lastColor(frame), color: frame.options.colors.background, fade: frame.labelFade }
+  const background = lastColor(frame)
+  return { y: frame.price.yOf(shown.close), lines, background, color: readableOn(background), fade: frame.labelFade }
 }
 
 /** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面、线类图最新点的脉冲、动量箭头（朝上 / 朝下两组的亮度）。 */

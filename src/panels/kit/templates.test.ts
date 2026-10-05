@@ -17,12 +17,12 @@ describe('模板九动作', () => {
     let config = set(emptyConfig(), 'timeframe', 'H1')
     let { book, config: named } = act(emptyBook(), config, { type: 'template', op: 'add', name: '刮头皮' })
     expect(named.template).toBe('刮头皮')
-    config = set(named, 'grid', 'none')
+    config = set(named, 'grid', 'both')
     expect(templateDirty(spec, book, config)).toBe(true)
     ;({ book, config } = act(book, config, { type: 'template', op: 'save' }))
     expect(templateDirty(spec, book, config)).toBe(false)
     const loaded = act(book, emptyConfig(), { type: 'template', op: 'load', name: '刮头皮' }).config
-    expect(loaded.settings).toEqual({ timeframe: 'H1', grid: 'none' })
+    expect(loaded.settings).toEqual({ timeframe: 'H1', grid: 'both' })
   })
 
   it('导出再导入无损还原 5 个自定义参数（ATAS 验收 4）', () => {

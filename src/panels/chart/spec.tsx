@@ -28,9 +28,9 @@ const fields: FieldSpec[] = [
 
   { key: 'scaleMode', label: '缩放', tab: 'pane', type: 'enum', default: 'auto', options: [['auto', '自动'], ['manual', '手动']] },
   { key: 'panePadding', label: '窗格内边距', tab: 'pane', type: 'number', default: 8, min: 0, max: 40, unit: 'px' },
-  { key: 'rightMarginBars', label: '右侧留白', tab: 'pane', type: 'number', default: 10, min: 0, max: 200, unit: '根' },
-  { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 10, min: 0, max: 50, unit: '%' },
-  { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 8, min: 0, max: 50, unit: '%' },
+  { key: 'rightMarginBars', label: '右侧留白', tab: 'pane', type: 'number', default: 5, min: 0, max: 200, unit: '根' },
+  { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
+  { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
 
   { key: 'precision', label: '价格精度', tab: 'source', type: 'enum', default: 'auto', options: [['auto', '自动'], ['0', '1'], ['1', '0.1'], ['2', '0.01'], ['3', '0.001'], ['4', '0.0001'], ['5', '0.00001'], ['6', '0.000001']] },
@@ -47,7 +47,7 @@ const fields: FieldSpec[] = [
   { key: 'downBorder', label: '下跌边框', tab: 'style', type: 'color', default: '' },
   { key: 'upWick', label: '上涨影线', tab: 'style', type: 'color', default: '' },
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
-  { key: 'grid', label: '网格', tab: 'style', type: 'enum', default: 'both', options: [['both', '纵横'], ['horizontal', '仅横线'], ['vertical', '仅竖线'], ['none', '无']] },
+  { key: 'grid', label: '网格', tab: 'style', type: 'enum', default: 'none', options: [['both', '纵横'], ['horizontal', '仅横线'], ['vertical', '仅竖线'], ['none', '无']] },
   { key: 'background', label: '背景', tab: 'style', type: 'color', default: '' },
   { key: 'cursor', label: '鼠标', tab: 'style', type: 'enum', default: 'crosshair', options: CURSORS },
   { key: 'showVolume', label: '成交量', tab: 'style', type: 'bool', default: true },
