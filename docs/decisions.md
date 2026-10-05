@@ -16,3 +16,12 @@
 - 第一个数据源：币安公开行情（现货走 data-api.binance.vision，U 本位永续走 fapi），只读、不需要账号；在「连接」里开关。
 - 顺序（Claude 提议，用户未逐条确认）：引擎 + 真实数据 → 技术指标与副图 → 常用绘图 → 订单流（从 KATANAview 的 ofc 移植）→ 告警、回放、对比、多图同步。
 - KATANAview 里 TapeDelta 的闭源引擎、逆向脚本与依赖删除（分支 chore/remove-tapedelta）；仓库公开前清理 git 历史。
+
+## 2026-10-06 · 动效照 OpenMarket，GPU 用 Three.js（用户确认）
+
+- Console 的动效照 OpenMarket 学，不用 KATANAview `docs/design/MOTION.md` 的「最少动效」口径；不跟随系统的「减弱动态效果」。
+- 先做动效，从图表引擎开始：拖动惯性、滚轮缩放缓动、价格轴自动缩放缓动、实时 K 线补间、刻度淡入淡出、补历史淡入、价格涨跌的小动画；再把界面时长与曲线换成 OpenMarket 的三档。参数以 OpenMarket 实测为准（Claude 从其样式表与图表引擎读出，见当日对话）。
+- 滚轮缩放以右侧最新 K 线为锚（照 OpenMarket），不以光标为锚。
+- 要做 GPU 加速；热力图、足迹、以后的 3D 用 Three.js（WebGPU 渲染器，没有 WebGPU 时它自动退回 WebGL2）。K 线与指标暂留 Canvas2D。
+- Linux 暂不考虑；目标用户按 NVIDIA / AMD 独显的 Windows / macOS 桌面考虑。
+- 引入 Three.js 前先做尖刺：Three.js 纹理热力对比 Canvas2D 缓存热力，用 KATANAview ofc 的基准场景测 1 / 4 / 12 个面板，按数字定（Claude 提议）。KATANAview 已有实测：PixiJS 对订单流无提速；每面板各开 GPU 画布、文字与 GPU 交替绘制会更慢；最大的杠杆是缓存画完的部分、每帧只画在变的东西。
