@@ -1,21 +1,33 @@
 import { createStore } from '@tanstack/react-store'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { moveColumn, moveTool, setSetting, setToolHidden, updateColumn } from '../panels/kit/config'
+import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook, type TemplateLibrary } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import {
   activeWorkspace, addPaneWidget, addWorkspace, closePane, closePaneWidget, closeWorkspace, clonePaneWidget, copyPaneToWorkspace, decodeWorkspaceState,
-  dockPaneWidget, duplicateWorkspace, findWidget, focusPane, importWorkspace, isolatePane, loadWorkspaceState, persistWorkspaceState, renameWorkspace,
-  reorderWorkspaces, replacePaneWidget, selectPaneWidget, selectWorkspace, setSplitRatio, setWidgetGroup, setWidgetSymbol, setWorkspaceMarket,
+  dockPaneWidget, duplicateWorkspace, findWidget, focusPane, groupPeers, importWorkspace, isolatePane, loadWorkspaceState, persistWorkspaceState, renameWorkspace,
+  reorderWorkspaces, replacePaneWidget, selectPaneWidget, selectWorkspace, setSplitRatio, setSyncFlag, setWidgetGroup, setWidgetSymbol, setWorkspaceMarket,
   togglePaneMaximize, togglePinned, updateWidget, updateWidgetsOfKind,
-  type ConsoleWorkspace, type DockSide, type PaneId, type StoragePort, type WorkspaceState,
+  type ConsoleWorkspace, type DockSide, type PaneId, type StoragePort, type SyncFlags, type WorkspaceState,
 } from './model'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
+export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 
 type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
-export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; archiveStatus: ArchiveStatus }
+/** 个人偏好（跨工作区）：指标收藏与最近使用。 */
+export type Prefs = { indicatorFavorites: string[]; indicatorRecents: string[] }
+export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
+
+function loadPrefs(storage: StoragePort): Prefs {
+  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [] }
+  try {
+    const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
+    const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
+    return { indicatorFavorites: list(value.indicatorFavorites), indicatorRecents: list(value.indicatorRecents).slice(0, 20) }
+  } catch { return empty }
+}
 
 function loadTemplates(storage: StoragePort): TemplateLibrary {
   try {
@@ -38,6 +50,7 @@ export function createConsoleController(storage: StoragePort) {
   const store = createStore<ConsoleState>({
     workspace: loaded.state,
     templates: loadTemplates(storage),
+    prefs: loadPrefs(storage),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
   })
 
@@ -59,6 +72,11 @@ export function createConsoleController(storage: StoragePort) {
   const commitTemplates = (templates: TemplateLibrary) => {
     try { storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
     store.setState((current) => ({ ...current, templates }))
+  }
+
+  const commitPrefs = (prefs: Prefs) => {
+    try { storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
+    store.setState((current) => ({ ...current, prefs }))
   }
 
   const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
@@ -84,7 +102,35 @@ export function createConsoleController(storage: StoragePort) {
       return ok(message)
     }
     switch (action.type) {
-      case 'set': return withConfig(setSetting(spec, widget.config, action.key, action.value))
+      case 'set': {
+        const next = setSetting(spec, widget.config, action.key, action.value)
+        if (typeof next === 'string') return fail(next)
+        const field = spec.fields.find((item) => item.key === action.key)
+        const syncPeers = field?.sync === 'interval' && found.workspace.sync.interval ? groupPeers(store.state.workspace, widgetId) : []
+        update((current) => {
+          let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
+          for (const peer of syncPeers) {
+            const peerNext = setSetting(spec, peer.config, action.key, action.value)
+            if (typeof peerNext !== 'string') state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
+          }
+          return state
+        })
+        return ok()
+      }
+      case 'resetTab': return withConfig(resetTab(spec, widget.config, action.tab))
+      case 'addLayer': {
+        const result = withConfig(addLayer(widget.config, action.ref, `l-${crypto.randomUUID().slice(0, 8)}`))
+        if (result.ok) {
+          const recents = [action.ref, ...store.state.prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
+          commitPrefs({ ...store.state.prefs, indicatorRecents: recents })
+        }
+        return result
+      }
+      case 'layer': return withConfig(updateLayer(widget.config, action.id, action))
+      case 'sync':
+        update((current) => setSyncFlag(current, found.workspace.id, action.flag, action.value))
+        return ok()
+      case 'clearLayers': return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
       case 'column': return withConfig(updateColumn(spec.columns, widget.config, action.id, action))
       case 'moveColumn': return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
       case 'tool': return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
@@ -158,6 +204,11 @@ export function createConsoleController(storage: StoragePort) {
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
     reorderWorkspaceTabs: (sourceId: string, targetId: string) => update((current) => reorderWorkspaces(current, sourceId, targetId)),
+    setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) => update((current) => setSyncFlag(current, workspaceId, flag, value)),
+    toggleIndicatorFavorite: (ref: string) => {
+      const favorites = store.state.prefs.indicatorFavorites
+      commitPrefs({ ...store.state.prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
+    },
     togglePinned: (workspaceId: string, kind: PanelKind) => update((current) => togglePinned(current, workspaceId, kind)),
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
       if (!isPanelKind(kind)) return null

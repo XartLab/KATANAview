@@ -1,5 +1,6 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, Link, notFound, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
 import { App } from './shell/App'
+import { ControllerContext } from './workspace/controller-context'
 import type { ConsoleController } from './workspace/store'
 
 // Hash 路由：静态托管、本地文件、预览页都能直接打开，无需服务端回退配置。
@@ -25,7 +26,7 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
       if (!preload) controller.activateWorkspace(params.workspaceId)
     },
     component: function WorkspaceRoute() {
-      return <App controller={controller} workspaceId={workspaceRoute.useParams().workspaceId} />
+      return <ControllerContext value={controller}><App controller={controller} workspaceId={workspaceRoute.useParams().workspaceId} /></ControllerContext>
     },
   })
   return createRouter({ routeTree: rootRoute.addChildren([indexRoute, workspaceRoute]), history })

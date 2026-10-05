@@ -1,5 +1,5 @@
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import type { LinkGroup, PanelConfig, PanelInstance } from '../panels/kit/types'
+import type { LinkGroup, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { addSplitLeaf, createTemplateTree, removeSplitLeaf, replaceSplitRatio, swapSplitLeaves, type SplitNode } from './split-tree'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
@@ -15,7 +15,10 @@ export type PaneId = string
 export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'
 export type WorkspacePane = { id: PaneId; widgets: PanelInstance[]; activeWidgetIndex: number }
 export type WorkspaceLayout = { panes: WorkspacePane[]; tree: SplitNode; focusedPaneId: PaneId; maximizedPaneId: PaneId | null }
-export type ConsoleWorkspace = { id: string; name: string; market: MarketScope; layout: WorkspaceLayout; pinned: PanelKind[] }
+/** 联动组内除品种以外还同步什么（OpenMarket 的 Sync 五项；品种总是同步）。 */
+export type SyncFlags = Record<SyncFlag, boolean>
+export const DEFAULT_SYNC: SyncFlags = { interval: false, crosshair: false, time: false, drawings: false }
+export type ConsoleWorkspace = { id: string; name: string; market: MarketScope; layout: WorkspaceLayout; pinned: PanelKind[]; sync: SyncFlags; openedAt?: number }
 export type WorkspaceState = { version: 1; activeWorkspaceId: string; workspaces: ConsoleWorkspace[] }
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -36,7 +39,7 @@ export function emptyLayout(): WorkspaceLayout {
 export const initialWorkspaceState = (): WorkspaceState => ({
   version: 1,
   activeWorkspaceId: 'tab-1',
-  workspaces: [{ id: 'tab-1', name: 'Tab 1', market: 'all', layout: emptyLayout(), pinned: [] }],
+  workspaces: [{ id: 'tab-1', name: 'Tab 1', market: 'all', layout: emptyLayout(), pinned: [], sync: { ...DEFAULT_SYNC }, openedAt: Date.now() }],
 })
 
 export function activeWorkspace(state: WorkspaceState): ConsoleWorkspace {
@@ -69,12 +72,14 @@ const freshWidget = (widget: PanelInstance): PanelInstance => ({ ...structuredCl
 export function addWorkspace(state: WorkspaceState, id: string): WorkspaceState {
   if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
   const market = activeWorkspace(state).market
-  const workspace: ConsoleWorkspace = { id, name: `Tab ${state.workspaces.length + 1}`, market, layout: emptyLayout(), pinned: [] }
+  const workspace: ConsoleWorkspace = { id, name: `Tab ${state.workspaces.length + 1}`, market, layout: emptyLayout(), pinned: [], sync: { ...DEFAULT_SYNC }, openedAt: Date.now() }
   return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, workspace] }
 }
 
 export function selectWorkspace(state: WorkspaceState, id: string): WorkspaceState {
-  return state.activeWorkspaceId !== id && state.workspaces.some((item) => item.id === id) ? { ...state, activeWorkspaceId: id } : state
+  if (state.activeWorkspaceId === id || !state.workspaces.some((item) => item.id === id)) return state
+  const openedAt = Date.now()
+  return { ...state, activeWorkspaceId: id, workspaces: state.workspaces.map((item) => item.id === id ? { ...item, openedAt } : item) }
 }
 
 export function renameWorkspace(state: WorkspaceState, id: string, name: string): WorkspaceState {
@@ -92,13 +97,13 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
   if (!source || !validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const copy: ConsoleWorkspace = { ...source, id, name: `${source.name.slice(0, 61)} 副本`, layout, pinned: [...source.pinned] }
+  const copy: ConsoleWorkspace = { ...source, id, name: `${source.name.slice(0, 61)} 副本`, layout, pinned: [...source.pinned], sync: { ...source.sync }, openedAt: Date.now() }
   return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, copy] }
 }
 
 export function importWorkspace(state: WorkspaceState, id: string, source: ConsoleWorkspace): WorkspaceState {
   if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
-  const imported: ConsoleWorkspace = { ...structuredClone(source), id, name: `${source.name.slice(0, 61)} 导入` }
+  const imported: ConsoleWorkspace = { ...structuredClone(source), id, name: `${source.name.slice(0, 61)} 导入`, openedAt: Date.now() }
   return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, imported] }
 }
 
@@ -117,6 +122,10 @@ export function reorderWorkspaces(state: WorkspaceState, sourceId: string, targe
   const workspaces = [...state.workspaces]
   workspaces.splice(to, 0, workspaces.splice(from, 1)[0])
   return { ...state, workspaces }
+}
+
+export function setSyncFlag(state: WorkspaceState, workspaceId: string, flag: keyof SyncFlags, value: boolean): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => workspace.sync[flag] === value ? workspace : { ...workspace, sync: { ...workspace.sync, [flag]: value } })
 }
 
 export function togglePinned(state: WorkspaceState, workspaceId: string, kind: PanelKind): WorkspaceState {
@@ -208,7 +217,7 @@ export function copyPaneToWorkspace(state: WorkspaceState, workspaceId: string, 
   const active = pane.widgets[pane.activeWidgetIndex]
   const widgets = active ? [freshWidget(active)] : []
   const layout: WorkspaceLayout = { panes: [{ id: 'p1', widgets, activeWidgetIndex: widgets.length ? 0 : -1 }], tree: { kind: 'pane', instanceId: 'p1' }, focusedPaneId: 'p1', maximizedPaneId: null }
-  return { ...state, workspaces: [...state.workspaces, { id, name: `Tab ${state.workspaces.length + 1}`, market: source.market, layout, pinned: [] }] }
+  return { ...state, workspaces: [...state.workspaces, { id, name: `Tab ${state.workspaces.length + 1}`, market: source.market, layout, pinned: [], sync: { ...source.sync } }] }
 }
 
 export function setSplitRatio(state: WorkspaceState, workspaceId: string, ratio: number, path: number[] = []): WorkspaceState {
@@ -315,6 +324,13 @@ export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol:
   return mapWidgets(state, workspace.id, (item) => (item.id === widgetId || (widget.group !== null && item.group === widget.group)) && item.symbol !== symbol ? { ...item, symbol } : item)
 }
 
+/** 同一工作区、同一联动组、同类面板（不含自己）。 */
+export function groupPeers(state: WorkspaceState, widgetId: string): PanelInstance[] {
+  const found = findWidget(state, widgetId)
+  if (!found || found.widget.group === null) return []
+  return found.workspace.layout.panes.flatMap((pane) => pane.widgets).filter((item) => item.id !== widgetId && item.group === found.widget.group && item.kind === found.widget.kind)
+}
+
 export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: LinkGroup | null): WorkspaceState {
   const found = findWidget(state, widgetId)
   if (!found || found.widget.group === group) return state
@@ -354,7 +370,8 @@ function isConfig(value: unknown): value is PanelConfig {
     && Object.values(config.settings).every((item) => ['string', 'number', 'boolean'].includes(typeof item) || isStringArray(item))
   const columnsOk = Array.isArray(config.columns) && config.columns.every((column) => column && typeof column.id === 'string' && typeof column.visible === 'boolean' && typeof column.width === 'number')
   const toolbarOk = !!config.toolbar && isStringArray(config.toolbar.hidden) && isStringArray(config.toolbar.order)
-  return settingsOk && columnsOk && toolbarOk && (config.template === null || typeof config.template === 'string') && JSON.stringify(config).length <= MAX_CONFIG_BYTES
+  const layersOk = Array.isArray(config.layers) && config.layers.every((layer) => layer && validId(layer.id) && typeof layer.ref === 'string' && layer.ref.length <= 64 && typeof layer.hidden === 'boolean')
+  return settingsOk && columnsOk && toolbarOk && layersOk && (config.template === null || typeof config.template === 'string') && JSON.stringify(config).length <= MAX_CONFIG_BYTES
 }
 
 function isInstance(value: unknown): value is PanelInstance {
@@ -403,7 +420,10 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     const layout = decodeLayout(item.layout)
     if (!layout) return null
     ids.add(item.id)
-    workspaces.push({ id: item.id, name: item.name, market: item.market as MarketScope, layout, pinned: [...item.pinned] })
+    if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt))) return null
+    const sync = item.sync as Partial<SyncFlags> | undefined
+    if (!sync || !(['interval', 'crosshair', 'time', 'drawings'] as const).every((flag) => typeof sync[flag] === 'boolean')) return null
+    workspaces.push({ id: item.id, name: item.name, market: item.market as MarketScope, layout, pinned: [...item.pinned], sync: { ...sync } as SyncFlags, ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}) })
   }
   if (!ids.has(candidate.activeWorkspaceId)) return null
   return { version: 1, activeWorkspaceId: candidate.activeWorkspaceId, workspaces }

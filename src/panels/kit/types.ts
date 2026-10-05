@@ -7,7 +7,8 @@ import type { MarketScope, PanelKind } from '../catalog'
 export type SettingValue = string | number | boolean | string[]
 export type Settings = Record<string, SettingValue>
 
-type FieldBase = { key: string; label: string; tab: string; tip?: string }
+/** sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。 */
+type FieldBase = { key: string; label: string; tab: string; tip?: string; sync?: 'interval' }
 export type FieldSpec =
   | FieldBase & { type: 'bool'; default: boolean }
   | FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
@@ -20,11 +21,16 @@ export type ColumnSpec = { id: string; label: string; width: number; align?: 'le
 export type ColumnState = { id: string; visible: boolean; width: number }
 export type ToolbarState = { hidden: string[]; order: string[] }
 
+/** 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。参数接入计算后再加。 */
+export type Layer = { id: string; ref: string; hidden: boolean }
+
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
-export type PanelConfig = { settings: Settings; columns: ColumnState[]; toolbar: ToolbarState; template: string | null }
+export type PanelConfig = { settings: Settings; columns: ColumnState[]; toolbar: ToolbarState; layers: Layer[]; template: string | null }
 export type TemplateSnapshot = Omit<PanelConfig, 'template'>
 
 export type LinkGroup = 'A' | 'B' | 'C' | 'D'
+/** 联动组内除品种外还同步什么（OpenMarket Sync）；工作区级开关。 */
+export type SyncFlag = 'interval' | 'crosshair' | 'time' | 'drawings'
 
 export type PanelInstance = {
   id: string
@@ -46,23 +52,36 @@ export type PanelAction =
   | { type: 'tool'; id: string; hidden: boolean }
   | { type: 'moveTool'; id: string; to: number }
   | { type: 'showAllTools' }
+  | { type: 'resetTab'; tab: string }
+  | { type: 'addLayer'; ref: string }
+  | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean }
+  | { type: 'clearLayers' }
+  | { type: 'sync'; flag: SyncFlag; value: boolean }
   | { type: 'template'; op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'; name?: string; newName?: string; json?: string }
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string }
 
 export type PanelContext = {
   instance: PanelInstance
+  workspaceId: string
   spec: PanelSpec
   /** 默认值与覆盖项合并后的完整设置。 */
   settings: Settings
   market: MarketScope
+  /** 当前工作区的联动同步开关。 */
+  sync: Record<SyncFlag, boolean>
   dispatch: (action: PanelAction) => ActionResult
   openSettings: (tab?: string) => void
   openDialog: (dialog: ShellDialog) => void
+  /** 打开面板自己声明的对话框（spec.dialogs）。 */
+  openPanelDialog: (name: string) => void
 }
 
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明。 */
-export type ShellDialog = { type: 'connections' } | { type: 'instruments'; widgetId?: string } | { type: 'unbuilt'; name: string; reference: string }
+export type ShellDialog =
+  | { type: 'connections' }
+  | { type: 'instruments'; widgetId?: string; query?: string; mode?: 'switch' | 'compare' }
+  | { type: 'unbuilt'; name: string; reference: string }
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
@@ -90,6 +109,8 @@ export type PanelSpec = {
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>
+  /** 面板自己的对话框（如图表的指标库、对象树）；工具条和主体都能用 ctx.openPanelDialog 打开。 */
+  dialogs?: Record<string, ComponentType<{ ctx: PanelContext; open: boolean; onClose: () => void }>>
   /** 当前状态（给 Agent 的 describe 用）；省略时视为未连接。 */
   status?: (instance: PanelInstance) => PanelStatus
 }

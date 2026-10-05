@@ -17,8 +17,9 @@ pnpm build
 | 路径 | 职责 |
 |---|---|
 | `src/panels/catalog.ts` | 「+ → 新小部件」目录（纯数据）。第一段逐字照抄 ATAS X，其后是 OpenMarket 独有与 KATANA 自有入口；按工作区市场裁剪 |
+| `src/ui/` | 组件库基元（Button · Input · Select · Checkbox · Toggle · Segmented · Slider · LED · LCD · Dialog · 菜单皮肤），外观照组件卡 |
 | `src/panels/kit/` | 面板契约与通用能力：设置 schema、列、工具条（溢出进 ⋮）、模板九动作、设置对话框、标准空态 |
-| `src/panels/chart/` | 图表面板：工具条逐项照 ATAS X 图表头 |
+| `src/panels/chart/` | 图表面板：功能 ATAS，工具条并入 OpenMarket，右键 / 设置照 TradingView；指标库、对象树、绘图栏 |
 | `src/panels/registry.ts` | 已实装骨架的面板登记；其余目录项统一走「未实装」卡 |
 | `src/workspace/` | 工作区模型（顶层 Tab → 分割格子 → 格子内 Tab 组）、存档、Canvas、格子外壳 |
 | `src/shell/` | 顶栏、菜单、`+` 菜单、外壳对话框（连接、品种、工作区管理） |

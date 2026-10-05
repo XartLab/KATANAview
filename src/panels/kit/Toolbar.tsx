@@ -76,7 +76,7 @@ function MoreMenu({ label, entries }: { label: string; entries: readonly MenuEnt
   return <Menu.Root modal={false}>
     <Menu.Trigger className="kc-tool kc-tool-more" aria-label={label} title={label}>⋮</Menu.Trigger>
     <Menu.Portal><Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
-      <Menu.Popup className="console-mode kc-action-popup" aria-label={label}><MenuEntries entries={entries} /></Menu.Popup>
+      <Menu.Popup className="k-pop" aria-label={label}><MenuEntries entries={entries} /></Menu.Popup>
     </Menu.Positioner></Menu.Portal>
   </Menu.Root>
 }

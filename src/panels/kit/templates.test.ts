@@ -17,22 +17,28 @@ describe('模板九动作', () => {
     let config = set(emptyConfig(), 'timeframe', 'H1')
     let { book, config: named } = act(emptyBook(), config, { type: 'template', op: 'add', name: '刮头皮' })
     expect(named.template).toBe('刮头皮')
-    config = set(named, 'showGrid', false)
+    config = set(named, 'grid', 'none')
     expect(templateDirty(spec, book, config)).toBe(true)
     ;({ book, config } = act(book, config, { type: 'template', op: 'save' }))
     expect(templateDirty(spec, book, config)).toBe(false)
     const loaded = act(book, emptyConfig(), { type: 'template', op: 'load', name: '刮头皮' }).config
-    expect(loaded.settings).toEqual({ timeframe: 'H1', showGrid: false })
+    expect(loaded.settings).toEqual({ timeframe: 'H1', grid: 'none' })
   })
 
   it('导出再导入无损还原 5 个自定义参数（ATAS 验收 4）', () => {
     let config = emptyConfig()
-    for (const [key, value] of [['timeframe', 'H4'], ['imbalanceRate', 300], ['footprintContent', 'delta'], ['upColor', '#00ff00'], ['autoScale', false]] as const) config = set(config, key, value)
+    for (const [key, value] of [['timeframe', 'H4'], ['imbalanceRate', 300], ['footprintContent', 'delta'], ['upBody', '#00ff00'], ['autoScale', false]] as const) config = set(config, key, value)
     const { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: '五参数' })
     const json = exportTemplate(spec, book, '五参数')!
     const cleared = act(book, config, { type: 'template', op: 'delete', name: '五参数' })
     const imported = act(cleared.book, cleared.config, { type: 'template', op: 'import', json })
     expect(imported.book.items['五参数'].settings).toEqual(config.settings)
+  })
+
+  it('模板带上图上的指标实例（TradingView 的图表模板也包含指标）', () => {
+    const config = { ...emptyConfig(), layers: [{ id: 'l-1', ref: 'cvd', hidden: false }] }
+    const { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: '带 CVD' })
+    expect(act(book, emptyConfig(), { type: 'template', op: 'load', name: '带 CVD' }).config.layers).toEqual([{ id: 'l-1', ref: 'cvd', hidden: false }])
   })
 
   it('坏文件导入报错且不新增条目（ATAS 验收 5）', () => {

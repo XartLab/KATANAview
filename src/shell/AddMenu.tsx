@@ -16,17 +16,17 @@ export function AddMenu({ catalog, canCreate, pinned, onWidget, onPin, onCreate,
   return <Menu.Root modal={false}>
     <Menu.Trigger className="kc-tab-add" aria-label="新建" title="新建"><Plus /></Menu.Trigger>
     <Menu.Portal><Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
-      <Menu.Popup className="console-mode kc-action-popup" aria-label="新建">
+      <Menu.Popup className="k-pop" aria-label="新建">
         <Menu.SubmenuRoot>
-          <Menu.SubmenuTrigger className="kc-action-item">新小部件<span aria-hidden="true">›</span></Menu.SubmenuTrigger>
+          <Menu.SubmenuTrigger className="k-pop-item">新小部件<span aria-hidden="true">›</span></Menu.SubmenuTrigger>
           <Menu.Portal><Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-            <Menu.Popup className="console-mode kc-action-popup" aria-label="新小部件">
+            <Menu.Popup className="k-pop" aria-label="新小部件">
               <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} />
             </Menu.Popup>
           </Menu.Positioner></Menu.Portal>
         </Menu.SubmenuRoot>
-        <Menu.Item className="kc-action-item" onClick={onCreate} disabled={!canCreate}>新标签</Menu.Item>
-        <Menu.Item className="kc-action-item" onClick={onNewWindow}>新窗口</Menu.Item>
+        <Menu.Item className="k-pop-item" onClick={onCreate} disabled={!canCreate}>新标签</Menu.Item>
+        <Menu.Item className="k-pop-item" onClick={onNewWindow}>新窗口</Menu.Item>
       </Menu.Popup>
     </Menu.Positioner></Menu.Portal>
   </Menu.Root>

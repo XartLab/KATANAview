@@ -1,4 +1,4 @@
-import type { ColumnSpec, ColumnState, FieldSpec, PanelConfig, PanelSpec, SettingValue, Settings, TemplateSnapshot, ToolbarState } from './types'
+import type { ColumnSpec, ColumnState, FieldSpec, Layer, PanelConfig, PanelSpec, SettingValue, Settings, TemplateSnapshot, ToolbarState } from './types'
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 
@@ -6,7 +6,7 @@ const MIN_COLUMN_WIDTH = 24
 const MAX_COLUMN_WIDTH = 480
 
 export function emptyConfig(): PanelConfig {
-  return { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, template: null }
+  return { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null }
 }
 
 /** 把任意输入转成字段合法值；不合法返回 undefined。字符串输入兼容命令行写法（on/off、true/false）。 */
@@ -132,7 +132,32 @@ export function snapshot(spec: PanelSpec, config: PanelConfig): TemplateSnapshot
     settings: compactSettings(spec, config.settings),
     columns: resolveColumns(spec.columns, config.columns),
     toolbar: { hidden: [...config.toolbar.hidden], order: [...config.toolbar.order] },
+    layers: config.layers.map((layer) => ({ ...layer })),
   }
+}
+
+/** 某一页（设置窗左栏一节）恢复默认：去掉这一页字段的覆盖项。 */
+export function resetTab(spec: PanelSpec, config: PanelConfig, tab: string): PanelConfig | string {
+  const keys = new Set(spec.fields.filter((field) => field.tab === tab).map((field) => field.key))
+  if (!keys.size) return `没有设置页 ${tab}`
+  const settings = Object.fromEntries(Object.entries(config.settings).filter(([key]) => !keys.has(key)))
+  return Object.keys(settings).length === Object.keys(config.settings).length ? config : { ...config, settings }
+}
+
+const MAX_LAYERS = 64
+
+export function addLayer(config: PanelConfig, ref: string, id: string): PanelConfig | string {
+  if (!ref) return '没有指定指标'
+  if (config.layers.length >= MAX_LAYERS) return `最多 ${MAX_LAYERS} 个`
+  const layer: Layer = { id, ref, hidden: false }
+  return { ...config, layers: [...config.layers, layer] }
+}
+
+export function updateLayer(config: PanelConfig, id: string, change: { hidden?: boolean; remove?: boolean }): PanelConfig | string {
+  if (!config.layers.some((layer) => layer.id === id)) return `没有图层 ${id}`
+  const layers = change.remove ? config.layers.filter((layer) => layer.id !== id)
+    : config.layers.map((layer) => layer.id === id && change.hidden !== undefined ? { ...layer, hidden: change.hidden } : layer)
+  return { ...config, layers }
 }
 
 export function sameSnapshot(spec: PanelSpec, a: TemplateSnapshot, b: TemplateSnapshot): boolean {

@@ -36,6 +36,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // WorkspaceTabs 卡：⌘1–9 直达（Windows / Linux 用 Ctrl），Ctrl+Tab 循环。
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && /^[1-9]$/.test(event.key)) {
+        const target = state.workspaces[Number(event.key) - 1]
+        if (target) { event.preventDefault(); go(target.id) }
+        return
+      }
       if (!event.ctrlKey || event.key !== 'Tab' || state.workspaces.length < 2) return
       event.preventDefault()
       const index = state.workspaces.findIndex((item) => item.id === workspaceId)
@@ -66,7 +72,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     <header className="kc-topbar">
       <MainMenu controller={controller} workspaceId={workspaceId} workspaces={state.workspaces} archiveStatus={archiveStatus} onCreate={createTab} onLoad={go} openDialog={setDialog} />
       <nav className="kc-workspaces" aria-label="工作区">
-        {state.workspaces.map((item) => <ContextMenu.Root key={item.id}>
+        {state.workspaces.map((item, index) => <ContextMenu.Root key={item.id}>
           <ContextMenu.Trigger className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`} draggable={editingId !== item.id}
             onDragStart={(event) => {
               if ((event.target as HTMLElement).closest('button, input')) { event.preventDefault(); return }
@@ -88,24 +94,25 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               : <>
                 <Link to="/w/$workspaceId" params={{ workspaceId: item.id }} className="kc-tab" aria-current={item.id === workspaceId ? 'page' : undefined} title={item.name}>
                   {item.name}{item.market !== 'all' && <small className="kc-tab-market">{MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}</small>}
+                  {index < 9 && <small className="kc-tab-hotkey" aria-hidden="true">⌘{index + 1}</small>}
                 </Link>
                 <button type="button" className="kc-tab-close" onClick={() => closeTab(item.id)} disabled={state.workspaces.length === 1} aria-label={`关闭${item.name}`} title={state.workspaces.length === 1 ? '至少保留一个标签' : '关闭'}><X /></button>
               </>}
             {item.id === workspaceId && <motion.span className="kc-tab-indicator" layoutId="kc-active-workspace" transition={springFor(reducedMotion, snappy)} aria-hidden="true" />}
           </ContextMenu.Trigger>
           <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner">
-            <ContextMenu.Popup className="console-mode kc-action-popup" aria-label={`${item.name}标签菜单`}>
-              <ContextMenu.Item className="kc-action-item" onClick={() => { setDraftName(item.name); setEditingId(item.id) }}>重命名标签</ContextMenu.Item>
-              <ContextMenu.Item className="kc-action-item" onClick={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>关闭</ContextMenu.Item>
-              <ContextMenu.Item className="kc-action-item" onClick={() => cloneTab(item.id)} disabled={state.workspaces.length >= MAX_WORKSPACES}>克隆</ContextMenu.Item>
-              <ContextMenu.Separator className="kc-menu-separator" />
+            <ContextMenu.Popup className="k-pop" aria-label={`${item.name}标签菜单`}>
+              <ContextMenu.Item className="k-pop-item" onClick={() => { setDraftName(item.name); setEditingId(item.id) }}>重命名标签</ContextMenu.Item>
+              <ContextMenu.Item className="k-pop-item" onClick={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>关闭</ContextMenu.Item>
+              <ContextMenu.Item className="k-pop-item" onClick={() => cloneTab(item.id)} disabled={state.workspaces.length >= MAX_WORKSPACES}>克隆</ContextMenu.Item>
+              <ContextMenu.Separator className="k-pop-sep" />
               <ContextMenu.SubmenuRoot>
-                <ContextMenu.SubmenuTrigger className="kc-action-item">市场<span aria-hidden="true">›</span></ContextMenu.SubmenuTrigger>
-                <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}><ContextMenu.Popup className="console-mode kc-action-popup" aria-label="工作区市场">
-                  {MARKET_SCOPES.map((scope) => <ContextMenu.CheckboxItem key={scope.id} className="kc-action-item kc-check-item" checked={item.market === scope.id} closeOnClick
+                <ContextMenu.SubmenuTrigger className="k-pop-item">市场<span aria-hidden="true">›</span></ContextMenu.SubmenuTrigger>
+                <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}><ContextMenu.Popup className="k-pop" aria-label="工作区市场">
+                  {MARKET_SCOPES.map((scope) => <ContextMenu.CheckboxItem key={scope.id} className="k-pop-item" checked={item.market === scope.id} closeOnClick
                     onCheckedChange={() => controller.setMarket(item.id, scope.id)}>
-                    <ContextMenu.CheckboxItemIndicator className="kc-check-mark" keepMounted>{item.market === scope.id ? '✓' : ''}</ContextMenu.CheckboxItemIndicator>
-                    <span className="kc-item-label">{scope.name}</span>
+                    <ContextMenu.CheckboxItemIndicator className="k-pop-check" keepMounted>{item.market === scope.id ? '✓' : ''}</ContextMenu.CheckboxItemIndicator>
+                    <span className="k-pop-label">{scope.name}</span>
                   </ContextMenu.CheckboxItem>)}
                 </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
               </ContextMenu.SubmenuRoot>
@@ -119,8 +126,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       {workspace.pinned.length > 0 && <nav className="kc-pinned-tools" aria-label="固定的小部件">
         {workspace.pinned.map((kind) => <ContextMenu.Root key={kind}>
           <ContextMenu.Trigger render={<button type="button" className="kc-pinned-tool" title={`添加${panelName(kind)}`} onClick={() => controller.addWidget(workspaceId, focusedPane, kind)} />}>{panelName(kind)}</ContextMenu.Trigger>
-          <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="console-mode kc-action-popup">
-            <ContextMenu.Item className="kc-action-item" onClick={() => controller.togglePinned(workspaceId, kind)}>取消固定</ContextMenu.Item>
+          <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="k-pop">
+            <ContextMenu.Item className="k-pop-item" onClick={() => controller.togglePinned(workspaceId, kind)}>取消固定</ContextMenu.Item>
           </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
         </ContextMenu.Root>)}
       </nav>}

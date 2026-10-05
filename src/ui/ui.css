@@ -1,0 +1,126 @@
+/* KATANA Console 组件库皮肤：选择器体逐条照搬组件卡 preview.html（Controls · Toggle · Overlays · PanelFrame · StatusLED · LCDReadout · Splitter），
+   只把卡里的类名加了 k- 前缀以免撞名。交互与无障碍由 Base UI 提供。改外观先改卡，再同步到这里。 */
+
+/* Controls · Button */
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-h); padding: 0 12px; background: var(--bg-200); border: 1px solid var(--line-200); color: var(--ink-100); font: 600 13px var(--font-display); letter-spacing: .06em; text-transform: uppercase; border-radius: var(--radius-sm); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 0 #0d0c0a; cursor: pointer; white-space: nowrap; }
+.k-btn:hover { background: var(--bg-400); }
+.k-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(0,0,0,.4); }
+.k-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.k-btn.pri { background: #3a1e0e; border-color: var(--signal-orange-dim); color: var(--signal-orange); }
+.k-btn.dan { border-color: #5a1f1f; color: var(--signal-red); }
+.k-btn[disabled] { opacity: .4; cursor: not-allowed; transform: none; }
+.k-btn.sm { height: 24px; padding: 0 8px; font-size: 12px; }
+.k-icon-btn { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 1px solid transparent; color: var(--ink-300); border-radius: var(--radius-sm); cursor: pointer; }
+.k-icon-btn:hover:not(:disabled) { background: var(--bg-400); color: var(--ink-100); }
+.k-icon-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.k-icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+.k-icon-btn svg.lucide { width: 14px; height: 14px; }
+
+/* Controls · Input（凹陷 LCD 风） */
+.k-in { height: var(--control-h); padding: 0 8px; background: var(--bg-000); border: 1px solid var(--line-100); box-shadow: var(--recess); color: var(--ink-100); font: 12px var(--font-mono); border-radius: var(--radius-sm); width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.k-in:focus { outline: 0; border-color: var(--signal-orange-dim); box-shadow: var(--recess), 0 0 0 2px rgba(255,106,31,.25); }
+.k-in.err { border-color: #5a1f1f; box-shadow: var(--recess), 0 0 0 2px rgba(255,90,90,.2); }
+.k-in.sm { height: 22px; padding: 0 4px; font-size: 12px; }
+.k-in-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.k-unit { font: 10px var(--font-mono); color: var(--ink-300); }
+
+/* Controls · Select（按钮样式触发 + Base UI 弹出列表） */
+.k-sel { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 140px; height: var(--control-h); padding: 0 8px; background: var(--bg-200); border: 1px solid var(--line-200); border-radius: var(--radius-sm); color: var(--ink-100); font: 12px var(--font-mono); cursor: pointer; }
+.k-sel:hover { background: var(--bg-400); }
+.k-sel:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.k-sel svg.lucide { width: 12px; height: 12px; color: var(--ink-300); }
+
+/* Controls · Segmented */
+.k-seg { display: inline-flex; border: 1px solid var(--line-200); border-radius: var(--radius-sm); overflow: hidden; }
+.k-seg button { position: relative; padding: 0 10px; height: 26px; display: flex; align-items: center; border: 0; border-right: 1px solid var(--line-200); background: transparent; font: 600 12px var(--font-display); letter-spacing: .06em; color: var(--ink-300); cursor: pointer; }
+.k-seg button:last-child { border-right: 0; }
+.k-seg button:hover { color: var(--ink-100); }
+.k-seg button[aria-pressed="true"] { background: var(--bg-000); color: var(--signal-orange); }
+.k-seg .k-seg-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--signal-orange); }
+.k-seg.sm button { height: 20px; padding: 0 6px; }
+
+/* Controls · Slider */
+.k-sl { position: relative; height: 28px; display: flex; align-items: center; width: 100%; touch-action: none; }
+.k-sl-track { position: relative; height: 6px; width: 100%; background: var(--bg-000); border: 1px solid var(--line-100); box-shadow: var(--recess); }
+.k-sl-fill { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, var(--signal-orange) 0 3px, transparent 3px 5px); }
+.k-sl-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--signal-orange); box-shadow: var(--glow-orange); border: 2px solid var(--bg-300); outline: 0; }
+.k-sl-thumb:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Controls · Checkbox（LED 方块） */
+.k-ck { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+.k-ck-box { width: 14px; height: 14px; flex: none; border: 1px solid var(--line-200); background: var(--bg-000); box-shadow: var(--recess); display: inline-flex; align-items: center; justify-content: center; border-radius: 2px; padding: 0; }
+.k-ck-box[data-checked] { border-color: var(--signal-orange-dim); background: #3a1e0e; }
+.k-ck-box[data-checked]::after { content: ""; width: 6px; height: 6px; background: var(--signal-orange); box-shadow: var(--glow-orange); }
+.k-ck-box:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.k-ck-box[data-disabled] { opacity: .4; cursor: not-allowed; }
+
+/* Toggle（拨杆） */
+.k-sw { position: relative; width: 34px; height: 18px; flex-shrink: 0; padding: 0; border-radius: var(--radius-pill); background: var(--bg-000); border: 1px solid var(--line-100); box-shadow: var(--recess); cursor: pointer; touch-action: none; }
+.k-sw > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: var(--radius-pill); background: var(--line-200); box-shadow: 0 1px 0 rgba(255,255,255,.1); transition: left var(--dur-snappy) var(--ease-snappy), background-color 120ms linear; }
+.k-sw[data-checked] { background: #3a1e0e; border-color: var(--signal-orange-dim); }
+.k-sw[data-checked] > span { left: 18px; background: var(--signal-orange); box-shadow: var(--glow-orange); }
+.k-sw.drag > span { transition: none; background: var(--signal-orange); box-shadow: var(--glow-orange); }
+.k-sw:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.k-sw[data-disabled] { opacity: .4; cursor: not-allowed; }
+.k-sw.sm { width: 28px; height: 14px; }
+.k-sw.sm > span { width: 8px; height: 8px; }
+.k-sw.sm[data-checked] > span { left: 16px; }
+.k-sw-label { font: 9px var(--font-mono); letter-spacing: .12em; color: var(--ink-300); text-transform: uppercase; }
+
+/* StatusLED */
+.k-led { display: inline-block; width: 8px; height: 8px; flex: none; border-radius: var(--radius-pill); background: var(--led-off); box-shadow: inset 0 1px 2px rgba(0,0,0,.8); transition: background-color 60ms linear, box-shadow 60ms linear; }
+.k-led.on { background: var(--signal-orange); box-shadow: var(--glow-orange); }
+.k-led.ok { background: var(--signal-green); box-shadow: 0 0 6px var(--signal-green); }
+.k-led.warn { background: var(--signal-amber); box-shadow: 0 0 6px var(--signal-amber); }
+.k-led.danger { background: var(--signal-red); box-shadow: 0 0 6px var(--signal-red); }
+.k-led.link-a { background: var(--link-a); box-shadow: 0 0 6px var(--link-a); }
+.k-led.link-b { background: var(--link-b); box-shadow: 0 0 6px var(--link-b); }
+.k-led.link-c { background: var(--link-c); box-shadow: 0 0 6px var(--link-c); }
+.k-led.link-d { background: var(--link-d); box-shadow: 0 0 6px var(--link-d); }
+.k-led.hollow { background: transparent; border: 1px solid var(--line-200); box-shadow: none; }
+
+/* LCDReadout */
+.k-lcd { display: inline-flex; flex-direction: column; gap: 2px; background: var(--bg-000); border: var(--hairline); box-shadow: var(--recess); padding: 6px 12px; letter-spacing: .1em; font-family: var(--font-lcd); font-variant-numeric: tabular-nums; }
+.k-lcd .t { font-family: var(--font-dot); font-size: 9px; letter-spacing: .12em; color: var(--ink-300); }
+.k-lcd .v { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink-100); }
+.k-lcd.inline { flex-direction: row; align-items: baseline; gap: 6px; padding: 2px 6px; }
+.k-lcd.inline .v { font-size: 12px; line-height: 16px; }
+
+/* Overlays · 浮层共同：bg-400 + hairline + lift + 4px，从触发处升起（gentle），关闭 120ms */
+.k-pop { min-width: 180px; max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px)); overflow: auto; background: var(--bg-400); border: var(--hairline); box-shadow: var(--lift); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; color: var(--ink-100); outline: 0; transform-origin: var(--transform-origin); transition: transform var(--dur-gentle) var(--ease-gentle), opacity 120ms linear; }
+.k-pop[data-starting-style], .k-pop[data-ending-style] { opacity: 0; transform: scale(.96) translateY(8px); }
+.k-pop[data-ending-style] { transition-duration: 120ms; }
+.k-pop-item { height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; border-bottom: var(--hairline); outline: 0; cursor: pointer; white-space: nowrap; user-select: none; }
+.k-pop-item:last-child { border-bottom: 0; }
+.k-pop-item[data-highlighted], .k-pop-item[data-popup-open] { background: var(--bg-000); box-shadow: inset 2px 0 0 var(--signal-orange); }
+.k-pop-item[data-disabled] { color: var(--ink-400); cursor: not-allowed; }
+.k-pop-item small, .k-pop-hint { font-size: 9px; color: var(--ink-400); letter-spacing: .1em; }
+.k-pop-item .k-pop-label { flex: 1; display: flex; align-items: center; gap: 8px; }
+.k-pop-check { width: 10px; color: var(--signal-orange); font-size: 11px; }
+.k-pop-sep { height: 1px; background: var(--line-100); }
+.k-pop-group { padding: 6px 10px 2px; font: 600 11px var(--font-display); letter-spacing: .1em; color: var(--ink-300); text-transform: uppercase; }
+
+/* Overlays · Dialog：32px 标题栏左侧状态 LED，底部按钮栏 bg-300，主按钮在右 */
+.k-dlg-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(11,11,9,.4); transition: opacity 120ms linear; }
+.k-dlg-backdrop[data-starting-style], .k-dlg-backdrop[data-ending-style] { opacity: 0; }
+.k-dlg { position: fixed; z-index: 41; top: 50%; left: 50%; translate: -50% -50%; display: flex; flex-direction: column; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--bg-400); border: var(--hairline); box-shadow: var(--lift); border-radius: var(--radius-md); overflow: hidden; color: var(--ink-100); font: 12px/1.45 var(--font-sans); outline: 0; transition: transform var(--dur-gentle) var(--ease-gentle), opacity 120ms linear; }
+.k-dlg[data-starting-style], .k-dlg[data-ending-style] { opacity: 0; transform: scale(.96) translateY(8px); }
+.k-dlg[data-ending-style] { transition-duration: 120ms; }
+.k-dlg.confirm { border-color: var(--signal-orange-dim); }
+.k-dlg-head { display: flex; align-items: center; gap: 8px; flex: 0 0 32px; height: 32px; padding: 0 6px 0 12px; border-bottom: var(--hairline); }
+.k-dlg-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.k-dlg-head .k-dlg-meta { font: 11px var(--font-mono); color: var(--ink-300); letter-spacing: .06em; text-transform: none; }
+.k-dlg-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.k-dlg-foot { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 12px; border-top: var(--hairline); background: var(--bg-300); }
+.k-dlg-foot .k-spacer { flex: 1; }
+
+/* Overlays · Tooltip（LCD） */
+.k-tip { background: var(--bg-000); border: var(--hairline); box-shadow: var(--recess); padding: 4px 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; line-height: 1.5; color: var(--ink-200); }
+
+/* PanelFrame · 字段标签 */
+.k-label { font-family: var(--font-display); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-200); }
+.k-help { font-size: 10px; color: var(--ink-300); font-family: var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  .k-pop, .k-dlg, .k-sw > span { transition-duration: 0ms !important; }
+}

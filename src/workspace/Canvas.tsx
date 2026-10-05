@@ -134,21 +134,26 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
 }) {
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const [settingsTab, setSettingsTab] = useState<string | null>(null)
+  const [panelDialog, setPanelDialog] = useState<string | null>(null)
   const spec = specFor(widget.kind)
   const ctx: PanelContext = {
     instance: widget,
+    workspaceId: workspace.id,
     spec,
     settings: resolveSettings(spec, widget.config.settings),
     market: workspace.market,
+    sync: workspace.sync,
     dispatch: (action) => controller.panelAction(widget.id, action),
     openSettings: (tab) => setSettingsTab(tab ?? spec.tabs[0]?.[0] ?? 'templates'),
     openDialog: (dialog) => openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id } : dialog),
+    openPanelDialog: (name) => { if (spec.dialogs?.[name]) setPanelDialog(name) },
   }
   const Body = spec.Body
   return <>
     <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}><Body ctx={ctx} /></PaneFrame>
     {isBuilt(widget.kind) && <SettingsDialog ctx={ctx} book={book} title={widgetLabel(widget)} open={settingsTab !== null} tab={settingsTab ?? ''}
       onTab={setSettingsTab} onOpenChange={(open) => { if (!open) setSettingsTab(null) }} />}
+    {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => <Dialog key={name} ctx={ctx} open={panelDialog === name} onClose={() => setPanelDialog(null)} />)}
   </>
 }
 

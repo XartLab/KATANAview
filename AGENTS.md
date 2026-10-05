@@ -1,6 +1,7 @@
 # KATANA Console agent guidance
 
-- 操作与功能直接照 ATAS X；ATAS 没有的照 OpenMarket；两者都没有的才是 KATANA 自有。不另出新设计。配色用 `design/tokens.json`，不抄参照产品的颜色。
+- 功能以 ATAS 为底账；交互与布局照 TradingView / OpenMarket（ATAS 界面过时）；两者都没有的才是 KATANA 自有。不另出新设计。
+- 外观照组件卡（KATANAview `design/katana-console/project/components/`）：基元皮肤在 `src/ui/ui.css`，选择器体从卡的 `preview.html` 原样搬；token 名与卡一致，由 `design/tokens.json` 生成。不抄参照产品的颜色。
 - 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。
 - 面板的任何修改都走 `controller.panelAction`（UI 与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。

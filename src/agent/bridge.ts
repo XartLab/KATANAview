@@ -50,6 +50,7 @@ export function createAgentApi(controller: ConsoleController) {
           id: workspace.id,
           name: workspace.name,
           market: workspace.market,
+          sync: workspace.sync,
           focusedPaneId: workspace.layout.focusedPaneId,
           panes: workspace.layout.panes.map((pane) => ({
             id: pane.id,

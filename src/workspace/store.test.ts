@@ -90,4 +90,45 @@ describe('控制台状态', () => {
     expect(layout.panes).toHaveLength(2)
     expect(layout.panes[0].widgets).toHaveLength(2)
   })
+
+  it('联动组开了「周期同步」时，同组图表跟着换周期；没开就不跟', () => {
+    const { controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(a, { type: 'group', group: 'B' })
+    controller.panelAction(b, { type: 'group', group: 'B' })
+    const tf = (id: string) => controller.store.state.workspace.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)!.config.settings.timeframe
+    controller.panelAction(a, { type: 'set', key: 'timeframe', value: 'H1' })
+    expect(tf(b)).toBeUndefined()
+    controller.setSync(workspaceId, 'interval', true)
+    controller.panelAction(a, { type: 'set', key: 'timeframe', value: 'H4' })
+    expect(tf(b)).toBe('H4')
+  })
+
+  it('指标实例：添加、隐藏、移除、清空；添加进「最近使用」，收藏跨工作区', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
+    controller.panelAction(id, { type: 'addLayer', ref: 'cvd' })
+    controller.panelAction(id, { type: 'addLayer', ref: 'vwap-twap' })
+    expect(layers().map((layer) => layer.ref)).toEqual(['cvd', 'vwap-twap'])
+    controller.panelAction(id, { type: 'layer', id: layers()[0].id, hidden: true })
+    expect(layers()[0].hidden).toBe(true)
+    controller.panelAction(id, { type: 'layer', id: layers()[0].id, remove: true })
+    expect(layers().map((layer) => layer.ref)).toEqual(['vwap-twap'])
+    controller.panelAction(id, { type: 'clearLayers' })
+    expect(layers()).toEqual([])
+    expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
+    controller.toggleIndicatorFavorite('cvd')
+    expect(controller.store.state.prefs.indicatorFavorites).toEqual(['cvd'])
+  })
+
+  it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(id, { type: 'set', key: 'grid', value: 'none' })
+    controller.panelAction(id, { type: 'set', key: 'timezone', value: 'utc' })
+    controller.panelAction(id, { type: 'resetTab', tab: 'style' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timezone: 'utc' })
+  })
 })

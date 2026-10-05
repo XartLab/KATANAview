@@ -6,6 +6,7 @@ import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { createConsoleController, TEMPLATE_STORAGE_KEY } from './workspace/store'
 import './styles/tokens.css'
 import './styles/base.css'
+import './ui/ui.css'
 import './styles/shell.css'
 import './styles/panel.css'
 
