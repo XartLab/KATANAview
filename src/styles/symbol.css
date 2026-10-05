@@ -192,6 +192,7 @@
 .kc-live-chart { position: absolute; inset: 0; }
 .kc-chart-main.is-live { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .kc-chart-plot > .kc-panel-state { position: relative; z-index: 1; border-radius: 12px; background: color-mix(in srgb, var(--bg-100) 88%, transparent); }
+.kc-legend-kv.is-value { color: var(--ink-100); }
 .kc-legend-kv.is-up { color: var(--signal-green); }
 .kc-legend-kv.is-down { color: var(--signal-red); }
 .kc-legend-note { color: var(--ink-400); }

@@ -1,24 +1,29 @@
 import { useState } from 'react'
 
-// 数字逐位滚动（照 OpenMarket 的价格滚动）：只有变了的那几位动，旧字滚出、新字滚入；涨往上滚，跌往下滚。
-// animate 为 false（比如十字线在看历史 K 线）时直接换字，不滚。
+// 数字逐位滚动，照 OpenMarket 图例的价格滚动（2026-10-06 读自其图表引擎）：
+// 变了的那几位旧字滚出、新字滚入，120ms ease-out，涨往上滚、跌往下滚；同时整串数字闪 150ms 涨色或跌色。
+// 距上一次滚动不到 1 秒的变化直接换字不滚（行情密的时候不晃眼）；animate 为 false（十字线在看历史）时也直接换。
 
-type Roll = { text: string; value: number; from: string; direction: 'up' | 'down' | null; generation: number }
+const ROLL_QUIET_MS = 1000
+
+type Roll = { text: string; value: number; from: string; direction: 'up' | 'down' | null; generation: number; rolledAt: number }
 
 export function RollingText({ text, value, animate }: { text: string; value: number; animate: boolean }) {
-  const [roll, setRoll] = useState<Roll>({ text, value, from: text, direction: null, generation: 0 })
+  const [roll, setRoll] = useState<Roll>({ text, value, from: text, direction: null, generation: 0, rolledAt: -Infinity })
   if (text !== roll.text) {
     // 由 props 推导的状态，照 React 文档在渲染时调整（不走 effect，避免先闪一帧旧字）。
-    const direction = animate && text.length === roll.text.length ? (value >= roll.value ? 'up' : 'down') : null
-    setRoll({ text, value, from: roll.text, direction, generation: roll.generation + 1 })
+    const now = performance.now()
+    const rolls = animate && text.length === roll.text.length && now - roll.rolledAt >= ROLL_QUIET_MS
+    setRoll({ text, value, from: roll.text, direction: rolls ? (value >= roll.value ? 'up' : 'down') : null, generation: roll.generation + 1, rolledAt: rolls ? now : roll.rolledAt })
   }
   const { from, direction, generation } = roll
-  return <span className="k-roll" data-direction={direction ?? undefined}>
+  // 每次变化换一个 key，滚动与闪色的 CSS 动画从头播。
+  return <span className="k-roll" data-direction={direction ?? undefined} key={generation}>
     {[...text].map((char, index) => {
       const changed = direction !== null && from[index] !== char
       return <span className="k-roll-slot" key={index}>
-        {changed && <span className="k-roll-out" key={`out-${generation}`} aria-hidden="true">{from[index]}</span>}
-        <span className={changed ? 'k-roll-in' : undefined} key={changed ? `in-${generation}` : 'still'}>{char}</span>
+        {changed && <span className="k-roll-out" aria-hidden="true">{from[index]}</span>}
+        <span className={changed ? 'k-roll-in' : undefined}>{char}</span>
       </span>
     })}
   </span>

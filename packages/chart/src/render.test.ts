@@ -79,13 +79,13 @@ describe('主层', () => {
 })
 
 describe('动效', () => {
-  it('现价数字滚动：变了的那几位新旧各画一次，没变的只画一次', () => {
+  it('现价标签换色：新底色上叠一层按进度淡出的旧底色', () => {
     const { ctx, calls } = recorder()
-    drawMain(ctx, { ...frame(), roll: { from: '98.00', direction: 1, progress: 0.5 } })
-    const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
-    expect(texts.filter((text) => text === '9').length).toBeGreaterThanOrEqual(2)
-    expect(texts).toContain('8')
-    expect(texts).not.toContain('99.00')
+    const alphas: unknown[] = []
+    const proxy = new Proxy(ctx, { get: (target, key) => key === 'fillRect' ? (...args: unknown[]) => { alphas.push([target.fillStyle, target.globalAlpha]); return (target.fillRect as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
+    drawMain(proxy, { ...frame(), labelFade: { from: '#123456', progress: 0.25 } })
+    expect(alphas).toContainEqual(['#123456', 0.75])
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
   })
 
   it('补历史淡入：刚补进来的那段盖一层半透明背景', () => {

@@ -164,13 +164,13 @@ function Legend({ ctx, values, live }: { ctx: PanelContext; values: LegendValues
   const tone = change === null ? '' : change >= 0 ? ' is-up' : ' is-down'
   const ohlc: [string, number | undefined][] = [['开', bar?.open], ['高', bar?.high], ['低', bar?.low], ['收', bar?.close]]
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
-  // 跟着最新一根时，价格变化照 OpenMarket 逐位滚动；十字线在看历史时直接换字。
+  // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
   const rolling = (value: number, text: string) => <RollingText text={text} value={value} animate={values?.latest === true} />
   const changeText = change === null ? '—' : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`
   return <div className="kc-legend">
     <div className="kc-legend-row is-symbol">
       <LegendSymbol ctx={ctx} /><span>{timeframeLabel(ctx)}</span>
-      {settings.compactLegend !== true && ohlc.map(([key, value]) => <span key={key} className={`kc-legend-kv${tone}`}><i>{key}</i>{value === undefined ? '—' : rolling(value, fixed(value))}</span>)}
+      {settings.compactLegend !== true && ohlc.map(([key, value]) => <span key={key} className="kc-legend-kv is-value"><i>{key}</i>{value === undefined ? '—' : rolling(value, fixed(value))}</span>)}
       <span className={`kc-legend-kv${tone}`}><i>涨跌</i>{change === null ? changeText : rolling(change, changeText)}</span>
       {settings.showVolume === true && <span className="kc-legend-kv"><i>量</i>{bar ? compactNumber(bar.volume) : '—'}</span>}
     </div>

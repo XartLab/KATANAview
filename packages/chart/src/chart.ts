@@ -2,7 +2,7 @@ import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars 
 import { approach, Fader, Fling, frameDt, MOTION, Tween, VelocityTracker } from './motion'
 import { layoutPanes, MAIN_STRETCH, paneAt, resizePanes, separatorAt, STUDY_STRETCH, type PaneBox } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { drawMain, drawOverlay, formatValue, scaleFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
+import { drawMain, drawOverlay, formatValue, lastPriceColor, scaleFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
 import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
 import { TimeScale } from './time-scale'
@@ -93,6 +93,7 @@ function indexOfTime(bars: readonly Bar[], time: number): number {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const lerpBar = (from: Bar, to: Bar, t: number): Bar => ({
   ...to,
+  open: lerp(from.open, to.open, t),
   high: lerp(from.high, to.high, t),
   low: lerp(from.low, to.low, t),
   close: lerp(from.close, to.close, t),
@@ -139,7 +140,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   let candle: { from: Bar; to: Bar; start: number; duration: number } | null = null
   let shown: Bar[] = []
   let reveal: { before: number; start: number } | null = null
-  let roll: { from: string; to: string; direction: 1 | -1; start: number } | null = null
+  let labelColor: { color: string; from: string | null; start: number } | null = null
   let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
   let snapScales = true
   let snapTicks = true
@@ -206,7 +207,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       bars: shown, time, price, options, precision, layout, now: Date.now(), panes: paneViews(),
       last: display[display.length - 1],
       reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
-      roll: roll ? { from: roll.from, direction: roll.direction, progress: Math.min(1, (now - roll.start) / MOTION.priceRollMs) } : undefined,
+      labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
     }
     return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
   }
@@ -217,11 +218,11 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     shown = candle ? [...display] : display
   }
 
-  /** 实时 K 线补间：同一根被更新时，从当前画着的样子滑到新值（照 OpenMarket，750ms；1 秒周期 200ms）。 */
+  /** 实时 K 线补间照 OpenMarket：只有 1 秒周期在同一根被更新时，开高低收 200ms 线性滑过去；其他周期直接到位。 */
   function tweenLastBar(previous: Bar | undefined, now: number) {
     const target = display[display.length - 1]
-    if (!previous || !target || previous.time !== target.time) { candle = null; shown = display; return }
-    candle = { from: previous, to: target, start: now, duration: options.intervalMs === 1000 ? MOTION.liveCandle1sMs : MOTION.liveCandleMs }
+    if (options.intervalMs !== 1000 || !previous || !target || previous.time !== target.time) { candle = null; shown = display; return }
+    candle = { from: previous, to: target, start: now, duration: MOTION.liveCandle1sMs }
     shown = [...display]
     shown[shown.length - 1] = previous
   }
@@ -229,7 +230,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   function stepCandle(now: number): boolean {
     if (!candle) return false
     const p = Math.min(1, (now - candle.start) / candle.duration)
-    shown[shown.length - 1] = lerpBar(candle.from, candle.to, 1 - (1 - p) ** 3)
+    shown[shown.length - 1] = lerpBar(candle.from, candle.to, p)
     if (p >= 1) { candle = null; shown = display; return false }
     return true
   }
@@ -347,7 +348,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     }
     if (candle) { moving ||= stepCandle(now); dirtyMain = true }
     if (reveal) { if (now - reveal.start >= MOTION.prependRevealMs) reveal = null; else moving = true; dirtyMain = true }
-    if (roll) { if (now - roll.start >= MOTION.priceRollMs) roll = null; else moving = true; dirtyMain = true }
+    if (labelColor?.from) { if (now - labelColor.start >= MOTION.labelCrossfadeMs) labelColor.from = null; else moving = true; dirtyMain = true }
     if (dirtyMain) {
       ensureStudies()
       const how = snapScales ? 'snap' : 'ease'
@@ -567,7 +568,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       zoomTarget = null
       candle = null
       reveal = null
-      roll = null
+      labelColor = null
       snapScales = true
       snapTicks = true
       for (const pane of panes) pane.price.resetFit()
@@ -597,16 +598,15 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (result.kind === 'ignored') return
       const now = performance.now()
       const previousShown = shown[shown.length - 1]
-      const previousText = display.length > 0 ? price.format(display[display.length - 1].close, precision) : null
-      const previousClose = display[display.length - 1]?.close
       raw = result.bars
       rebuildDisplay()
       dataChanged()
       if (result.kind === 'append') time.setCount(raw.length)
       tweenLastBar(result.kind === 'update' ? previousShown : undefined, now)
-      const last = display[display.length - 1]
-      const text = price.format(last.close, precision)
-      if (previousText !== null && previousClose !== undefined && text !== previousText) roll = { from: previousText, to: text, direction: last.close >= previousClose ? 1 : -1, start: now }
+      // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
+      const color = lastPriceColor(options, display[display.length - 1])
+      if (labelColor && labelColor.color !== color) labelColor = { color, from: labelColor.color, start: now }
+      else if (!labelColor) labelColor = { color, from: null, start: now }
       if (crosshair === null) emitCrosshair()
       invalidate()
     },
