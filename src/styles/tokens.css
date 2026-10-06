@@ -57,6 +57,11 @@
   --bid-100: #1c2f45;
   --ask-200: #7a3a18;
   --ask-100: #3a2114;
+  --dom-ocean-100: #440154;
+  --dom-ocean-200: #3b528b;
+  --dom-ocean-300: #21918c;
+  --dom-ocean-400: #5ec962;
+  --dom-ocean-500: #fde725;
   --chart-grid: #221f1b;
   --chart-axis: var(--ink-400);
   --chart-crosshair: var(--ink-200);
