@@ -126,3 +126,14 @@
 
 - 市场深度（DOM）有两个主题：Ocean 照 OpenMarket 文档截图（热力紫 → 黄，主动买绿、主动卖红），KATANA 用设计 token 里给盘口梯子定的
   买卖两色阶（买蓝、卖橙）。**默认 Ocean**（用户选；Claude 原本建议 KATANA），KATANA 留在设置里可切。
+
+## 2026-10-07 · 渲染照 Perspective 的架构，画图搬进 Worker（用户定方向，细节按基准定）
+
+- 用户提出用 Perspective（perspective-dev/perspective）优化渲染速度，但它直接用不适合我们的图表。定下的方向：不 fork，照它的
+  架构做我们自己的，先补基准再改（用户确认 Claude 的建议）。用户说现在不觉得慢，是想提前打好底，最在意 DOM 与磁带的刷新。
+- 基准结果（au-5090，两次，见图表包的 [GPU 技术验证 · 第二轮](../packages/chart/docs/architecture/gpu-spike.md#第二轮画图搬出主线程)）：
+  主线程忙时，在主线程上画的帧间隔 p95 到 36–44ms，画布整块交给 Worker 的一直是 16.8–17.5ms，CPU 一样；
+  Perspective 默认的「位图贴回主线程」一样会卡（30–42ms）。
+- 据此（技术选择用户交给 Claude）：热力图、DOM、磁带的画布都交给一个画图 Worker，不用位图贴回；写进图表包的决策记录 0006。
+  K 线进 Worker 跟迁 GL 一起做。
+
