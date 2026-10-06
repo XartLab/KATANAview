@@ -26,6 +26,12 @@ Nothing has been released yet. This entry describes what the application does to
   while the panel is open. You can show amounts in coins or dollars, group price levels, scroll
   to distant levels and jump back to the best bid with **回到中间**; heat sensitivity and the
   colour theme are in the panel settings.
+- **Time and sales (Smart Tape).** A live trade feed modelled on OpenMarket's Tape, newest
+  first. Prices are coloured by aggressor side, sizes switch between dollars and coins, times
+  show to the second, and a bar on the left sizes each trade. You can show only buys or only
+  sells, set a minimum trade value (including a whale preset for $200K and above), and trades
+  well above the recent average are shown in bold. The trade rate over the last ten seconds is
+  shown at the top.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
