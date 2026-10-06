@@ -84,3 +84,9 @@
 - 规则写成检查进门禁，不只写在文档里：ls-lint 管命名，dependency-cruiser 管依赖方向（两个都是成熟工具），
   组件文件与组件同名由 `scripts/check-components.mjs` 查。图表包的规则暂由 Console 仓库把关（源头在 Console）。
 - 仓库迁到 XartLab 组织（用户转移，不是新建）：`XartLab/KatanaConsole`、`XartLab/KatanaViewChart`。
+
+## 2026-10-06 · 项目介绍照 Vela 与 lightweight-charts 的规范写（用户要求，尤其照 Vela）
+
+- 两个仓库的 README 照 Vela 的结构：居中的标题、一句话定位、特性短语、徽章、导航链接；简介；What's in the box；
+  安装；Quick start；功能各节；扩展方式；文档；开发；许可与署名。lightweight-charts 补充了 AI coding assistants 一节的写法。
+- README 用英文（跟两个参考项目一致），只写已经做到的；没上 npm、没有 CI，就不放对应的徽章。

@@ -1,145 +1,167 @@
+<!-- markdownlint-disable no-inline-html first-line-h1 -->
+
+<div align="center">
+
 # KatanaViewChart
 
-A TypeScript financial charting library for KATANAview, with Canvas rendering, technical indicators, and pluggable datafeeds.
+  <p><strong>Interactive financial charts for the web: the chart engine of <a href="https://github.com/XartLab/KatanaConsole">KATANAview</a>.</strong><br>
+  Headless engine · device-pixel Canvas rendering · tuned pan, zoom and motion · primitives for anything you draw</p>
 
-KatanaViewChart provides the `@katanaview/chart` package used by [KatanaConsole](https://github.com/XartLab/KatanaConsole). It is part of KATANAview, an OpenAlice-derived project, and can be developed and tested independently of the Console application.
+  [![License][license-img]][license-link]
 
-The library owns chart rendering and interaction. The host application owns toolbars, legends, settings dialogs, instrument selection, and exchange-specific market connections.
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="docs/SPEC.md">Specification</a> ·
+    <a href="#extending-primitives">Primitives</a> ·
+    <a href="https://github.com/XartLab/KatanaConsole">KatanaConsole</a> ·
+    <a href="#license-and-attribution">License</a>
+  </p>
 
-> **Development status:** The current interface supports one primary OHLCV series with indicator panes. Multi-series charts, multiple price axes, drawing tools, GPU order-flow rendering, and replay remain on the roadmap.
+</div>
 
-## Features
+<!-- markdownlint-enable no-inline-html -->
 
-- **13 chart styles:** Candles, hollow candles, Heikin-Ashi, OHLC bars, volume-width candles, columns, high-low bars, line, line with markers, step line, HLC area, area, and baseline.
-- **Scales and panes:** Normal, logarithmic, and percentage price scales; inverted scales; adjustable indicator panes.
-- **Technical indicators:** A registry of 19 built-in studies, including moving averages, Bollinger Bands, RSI, MACD, VWAP, and Ichimoku.
-- **Rendering:** Device-pixel-aware Canvas rendering, candlestick geometry, price labels, crosshairs, and layered primitives.
-- **Interaction:** Panning, inertial dragging, wheel and touchpad handling, animated scaling, and a return-to-latest control.
-- **Public interfaces:** Coordinate conversion, visible ranges, click and double-click events, price lines, and custom drawable primitives.
-- **Market-data integration:** Historical loading, real-time subscriptions, and automatic leftward pagination through the `Datafeed` contract.
+KatanaViewChart draws interactive OHLCV charts on Canvas and keeps the engine headless:
+you drive it from code, and the host application owns toolbars, legends, settings
+dialogs and instrument search. Data comes in through a datafeed contract modelled on
+TradingView's, so any exchange or file can feed it. Everything you add to the chart, from
+built-in markers to order lines, goes through one extension point: primitives.
 
-Study availability depends on the supplied data. Studies such as Delta and CVD require `buyVolume`; they do not produce a valid result from OHLCV alone.
+The engine follows the layering of lightweight-charts (model, renderers, view, API), and
+the direction of dependencies between layers is checked on every test run.
 
-The engineering references are lightweight-charts and Vela. TradingView and OpenMarket inform feature and interaction behavior. This is not a distribution of TradingView Charting Library or its licensed vendor bundle.
+> **Status:** pre-release, not published to npm. The chart shows one primary OHLCV series
+> with indicator panes. Multi-series charts, multiple price axes, drawing tools, GPU
+> order-flow rendering and replay are on the [roadmap](docs/SPEC.md#12-路线), not shipped.
 
-## Getting started
+## What's in the box
 
-### Prerequisites
+- **`createChart`**: the headless chart. One call mounts it on a container and returns the
+  public API: data, options, viewport, coordinate conversion, events, studies, primitives.
+- **Chart styles**: 13 of them. Candles, hollow candles, Heikin-Ashi, OHLC bars,
+  volume-width candles, columns, high-low bars, line, line with markers, step line,
+  HLC area, area and baseline.
+- **Scales and panes**: normal, logarithmic and percentage price scales, inverted scales,
+  and resizable indicator panes, each with its own price scale.
+- **Studies**: a registry of 19 built-in studies, computed from the chart's own bars.
+- **Datafeed**: `attachDatafeed` loads history, pages further back as you scroll left,
+  and subscribes to live bars.
+- **Primitives**: the extension point for drawing on the chart, plus ready-made price
+  lines.
 
-- A supported Node.js LTS release, version 22.13 or later.
-- pnpm 11.20.0, as pinned by the project.
-- A browser-based host application with a TypeScript-capable bundler, such as Vite.
+Inside, the source is split by layer: `model/` holds data and calculations, `render/`
+draws, `primitives/` holds the extension interface and built-in primitives, `view/` owns the DOM,
+motion and input, and `api/` wires the public interface. See the
+[specification](docs/SPEC.md#2-模块与分层) for what each layer may and may not depend on.
 
-### Set up the repository
+## Installing
 
-```bash
-git clone https://github.com/XartLab/KatanaViewChart.git
-cd KatanaViewChart
-pnpm install
-pnpm test
-pnpm typecheck
-```
+The package is not on npm yet. It exports **TypeScript source** (`exports` points at
+`src/index.ts`), so the host compiles it with its own bundler, such as Vite. Add it as a
+workspace package, which is how KatanaConsole consumes it, or as a local path dependency.
 
-The package currently exports **TypeScript source**, not a prebuilt JavaScript bundle. It is marked private and is not presented as an npm-published release. Add it to the host's workspace or use a local dependency before importing `@katanaview/chart`.
+## Quick start
 
-To try the library in its existing application, use [KatanaConsole](https://github.com/XartLab/KatanaConsole). This repository is a library, not a complete trading application.
-
-### Mount a chart
-
-Give the chart container a non-zero width and height, and supply a real `Datafeed` adapter. This example uses one-minute bars:
+Give the container a non-zero size and pass a `Datafeed` adapter for your market data:
 
 ```ts
 import { attachDatafeed, createChart, type Datafeed } from '@katanaview/chart'
 
 export function mountChart(container: HTMLElement, datafeed: Datafeed, symbol: string) {
-  const chart = createChart(container, {
-    intervalMs: 60_000,
-    timeZone: 'local',
-  })
-
-  const connection = attachDatafeed(chart, datafeed, {
-    symbol,
-    interval: '1m',
-  })
-
-  chart.setStudies([
-    { id: 'ema', type: 'ema' },
-    { id: 'rsi', type: 'rsi' },
-  ])
-
-  return () => {
-    connection.detach()
-    chart.remove()
-  }
+  const chart = createChart(container, { intervalMs: 60_000, timeZone: 'local' })
+  const feed = attachDatafeed(chart, datafeed, { symbol, interval: '1m' })
+  chart.setStudies([{ id: 'ema', type: 'ema' }, { id: 'rsi', type: 'rsi' }])
+  return () => { feed.detach(); chart.remove() }
 }
 ```
 
-Pass the instrument identifier understood by your adapter. Call the returned cleanup function when the host unmounts the chart.
+Managing loading yourself? Skip the datafeed and call `chart.setData(bars)`,
+`chart.prependData(bars)` and `chart.update(bar)`.
 
-### Datafeed contract
+A `Datafeed` implements two methods:
 
-A `Datafeed` adapter implements:
+- `getBars(request)` returns historical bars in ascending time order and honours the
+  requested limit, end time and abort signal.
+- `subscribeBars(request, onBar, onStatus?)` streams live bars and returns an
+  unsubscribe function.
 
-- `getBars(request)`: Returns historical bars in ascending time order and honors the requested limit, end time, and abort signal.
-- `subscribeBars(request, onBar, onStatus?)`: Sends real-time bars and returns an unsubscribe function.
+Bar times are opening times in Unix milliseconds. A bar has `time`, `open`, `high`, `low`,
+`close` and `volume`, and optionally `buyVolume`. The library ships no exchange adapters;
+KatanaConsole's market package provides one for Binance.
 
-Bar timestamps are opening times in **Unix milliseconds**. A `Bar` contains `time`, `open`, `high`, `low`, `close`, and `volume`; `buyVolume` is optional.
+## Studies
 
-For applications that manage loading themselves, use `chart.setData(bars)`, `chart.prependData(bars)`, and `chart.update(bar)` instead of `attachDatafeed`.
+Moving averages (SMA, EMA), Bollinger Bands, VWAP, Ichimoku, Parabolic SAR, RSI, MACD,
+stochastic, CCI, MFI, OBV, ADL, ADX, volume, Delta, CVD, bid/ask volume and balance of
+power. Studies that overlay price draw on the main pane; the rest get a pane of their
+own. Delta, CVD and bid/ask volume need `buyVolume` in the bars and show as missing
+without it, rather than drawing a guess.
 
-The library defines the datafeed interface but does not include exchange-specific adapters. KatanaConsole's market package provides its Binance adapter.
+The calculations use [`@ixjb94/indicators`](https://github.com/ixjb94/indicators) (MIT).
 
-## Public interfaces
+## Extending (primitives)
 
-| Area | Main interfaces |
-| --- | --- |
-| Lifecycle and options | `createChart`, `applyOptions`, `options`, `remove`. |
-| Data | `setData`, `prependData`, `update`, `bars`, `attachDatafeed`. |
-| Viewport | Visible logical/time ranges, scrolling, zooming, fitting, and returning to real time. |
-| Coordinates | Price, time, and logical-index conversion to and from chart coordinates. |
-| Events | Crosshair, click, double-click, visible-range, and pane subscriptions. |
-| Studies | `setStudies`, `studyReadout`, and the `STUDIES` registry. |
-| Extensions | `attachPrimitive` and `createPriceLine`. |
+A primitive draws into a pane, at the bottom (under the candles), normal or top layer
+(redrawn with the crosshair). It can also add price-axis labels, take part in
+autoscaling, and answer hit tests for the cursor and click events. The built-in maxima
+labels, high/low lines, momentum arrows and line pulse are primitives too.
 
-Public coordinates use CSS pixels. Primitive drawing uses device pixels, so convert coordinates using the provided device-pixel ratio. Detailed contracts and rendering rules are in the [chart specification](docs/SPEC.md).
+```ts
+const detach = chart.attachPrimitive({
+  draw(scope) {
+    const y = Math.round(scope.y(85_200) * scope.dpr)
+    scope.ctx.fillStyle = 'rgba(79,163,255,.15)'
+    scope.ctx.fillRect(0, y, scope.width * scope.dpr, 20 * scope.dpr)
+  },
+})
+
+const order = chart.createPriceLine({ price: 85_000, color: '#4fa3ff', title: 'Order', id: 'order-1' })
+chart.subscribeClick((event) => { if (event.hovered === 'order-1') order.applyOptions({ lineStyle: 'solid' }) })
+```
+
+Public coordinates are CSS pixels; primitives draw in device pixels, so multiply by
+`scope.dpr`.
+
+## Documentation
+
+The [specification](docs/SPEC.md) is the reference for the engine: what it is for, the
+layers and their dependency rules, coordinate conventions, rendering, motion and
+interaction rules (with the measured values), the public interface, primitives, testing,
+code style and the roadmap.
 
 ## Development
 
-Run these commands from the repository root:
-
-| Command | Purpose |
-| --- | --- |
-| `pnpm test` | Run Vitest unit tests. |
-| `pnpm typecheck` | Check TypeScript types. |
-| `pnpm e2e` | Run Playwright sizing, visual, interaction, and public-interface tests. |
-| `pnpm e2e:update` | Regenerate screenshot baselines for intentional visual changes. |
-
-Before the first browser-test run:
-
 ```bash
-pnpm exec playwright install chromium
+pnpm install
+pnpm test          # unit tests (Vitest)
+pnpm typecheck
+pnpm e2e           # browser tests (Playwright): canvas sizing, screenshots, interaction, API
+pnpm e2e:update    # regenerate screenshot baselines after an intentional visual change
 ```
 
-Screenshot baselines are generated and compared on Linux. Run `pnpm e2e` on Linux to compare the committed baselines. On Windows or macOS, run nonvisual checks without comparing or creating screenshots:
+Install Chromium once with `pnpm exec playwright install chromium`. Screenshot baselines
+are generated and compared on Linux; on Windows or macOS run
+`pnpm e2e --ignore-snapshots --update-snapshots=none` for the non-visual checks.
+Review every changed baseline before committing.
 
-```bash
-pnpm e2e --ignore-snapshots --update-snapshots=none
-```
+Browser tests replay recorded BTCUSDT one-minute bars from Binance. They exist for tests
+only; the chart never falls back to sample data.
 
-This skips screenshot assertions; it is not visual verification. Review every changed baseline before committing; do not update snapshots just to hide a failure.
+The source lives in KatanaConsole's `packages/chart` and is split into this repository
+with its history. File naming and layer dependencies are checked by the Console gate.
 
-Browser tests use recorded BTCUSDT one-minute market data. These fixtures are for tests, not fallback data for production charts.
+## License and attribution
 
-## Documentation and support
+KatanaViewChart is licensed under **AGPL-3.0-only** (see [LICENSE](LICENSE)), with an
+additional attribution requirement under Section 7(b) (see [NOTICE](NOTICE)):
 
-- [Chart specification](docs/SPEC.md): design, coordinate conventions, rendering, interaction, extension interfaces, tests, and roadmap.
-- [KatanaConsole](https://github.com/XartLab/KatanaConsole): the host application and current workspace integration.
-- [Issues](https://github.com/XartLab/KatanaViewChart/issues): bug reports and library questions.
+- Keep the copyright and attribution notices.
+- The About or Legal Notices section of a product built on it must state:
+  **"Based on KATANAview (an OpenAlice derivative project)."**
+- No watermark on the chart is required.
 
-## License
+Third-party components are listed in [NOTICE](NOTICE). This is not a distribution of the
+TradingView Charting Library or its licensed vendor bundle.
 
-**AGPL-3.0-only**, with additional attribution requirements under Section 7(b). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the full terms.
-
-Retain the copyright and attribution notices. The product's About or Legal Notices section must state: **“Based on KATANAview (an OpenAlice derivative project).”** No chart or interface watermark is required.
-
-Third-party indicator calculations use `@ixjb94/indicators` under the MIT License, as recorded in [NOTICE](NOTICE).
+[license-img]: https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg
+[license-link]: LICENSE

@@ -1,32 +1,67 @@
+<!-- markdownlint-disable no-inline-html first-line-h1 -->
+
+<div align="center">
+
 # KatanaConsole
 
-An OpenAlice-derived trading analysis workspace with live market data, configurable layouts, and charting.
+  <p><strong>A trading workstation for the web: the frontend of KATANAview, an OpenAlice-derived project.</strong><br>
+  Live market data · linked panels and saved workspaces · <a href="https://github.com/XartLab/KatanaViewChart">KatanaViewChart</a> charts · an agent interface on the same controller as the UI</p>
 
-KatanaConsole is the web frontend for KATANAview. It brings market connections, financial charts, panel settings, and saved workspaces into one application. It is built with React, Vite, TanStack Router / Store / Table, and Base UI.
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#whats-in-the-box">What's in the box</a> ·
+    <a href="packages/chart/docs/SPEC.md">Chart specification</a> ·
+    <a href="docs/decisions.md">Decisions</a> ·
+    <a href="AGENTS.md">Agent guide</a> ·
+    <a href="#license">License</a>
+  </p>
 
-> **Development status:** Charting and read-only Binance market data are implemented. Other panel types are placeholders. Trading accounts and order execution are not implemented.
+</div>
 
-## Features
+<!-- markdownlint-enable no-inline-html -->
 
-- **Live market data:** Binance spot and USDⓈ-M perpetual futures through public APIs, without an account or API key.
-- **Financial charts:** 13 chart styles, price and time scales, historical pagination, real-time updates, and technical indicators in the main chart or separate panes.
-- **Configurable workspaces:** Split layouts, panel tabs, linked instruments, settings, templates, and workspace persistence.
-- **Shared panel controls:** Settings, columns, toolbars, and empty states use a common panel contract.
-- **Agent access:** A browser-side `window.katana` interface reads application state and dispatches panel actions through the same controller as the UI.
+KatanaConsole puts market connections, charts, panel settings and saved workspaces into
+one application. Panels share a common contract for settings, columns, toolbars,
+templates and empty states, and every change to a panel goes through one controller,
+whether it comes from the UI or from an agent. It is built with React, Vite, TanStack
+Router / Store / Table and Base UI.
 
-The application does not substitute sample market data when a connection is unavailable. Unconnected, unselected, and unimplemented states are shown explicitly.
+The application never substitutes sample data: without a connection, a panel says it is
+not connected, not selected or not built yet.
 
-Indicator availability depends on the data source. Order-flow features that require tick trades or Level 2 data are not implemented by the current OHLCV connection. A visible menu entry or setting does not mean its underlying feature is available.
+> **Status:** charting and read-only Binance market data work. Other panel types are
+> placeholders. There are no trading accounts and no order execution; when they come,
+> every order will go through a single Execution Gateway and the global trading lock.
 
-## Getting started
+## What's in the box
 
-### Prerequisites
+- **The application** (`src/`): the shell, workspaces with split layouts and panel tabs,
+  linked instruments, settings, templates and persistence.
+- **`@katanaview/chart`** (`packages/chart/`): the chart engine, also published on its
+  own as [KatanaViewChart](https://github.com/XartLab/KatanaViewChart) with its history.
+- **`@katanaview/market`** (`packages/market/`): instrument identities, exchange
+  directories, symbol search, interval aggregation and the Binance adapter.
 
-- A supported Node.js LTS release, version 22.13 or later.
-- pnpm 11.20.0, as pinned by the project.
-- Network access to Binance public endpoints to use live market data.
+Dependencies run one way: application → market → chart, and the market package only uses
+the chart's types. Inside the application the layers are, from the bottom up:
 
-### Run locally
+| Layer | What it holds |
+| --- | --- |
+| `styles/` | Design tokens, motion curves and the application stylesheets |
+| `ui/` | Component-card controls, dialogs, status LEDs, asset and venue icons, one component per file |
+| `connections/` | Data sources and the instrument directory |
+| `panels/` | The panel catalog and registry, the shared panel kit (`kit/`) and each panel |
+| `workspace/` | Workspace model, layout tree, store and the canvas that hosts panels |
+| `agent/` | The `window.katana` bridge |
+| `shell/` | Top bar, menus, dialogs, symbol search |
+
+Each layer only depends on the ones below it, and panels talk to their host only through
+the `PanelHost` interface and `ctx.dispatch`. These rules are checked on every test run.
+
+## Quick start
+
+You need Node.js 22.13 or later, pnpm 11.20.0 (pinned by the project), and network
+access to Binance's public endpoints for live data.
 
 ```bash
 git clone https://github.com/XartLab/KatanaConsole.git
@@ -35,73 +70,27 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the local address printed by Vite, normally `http://localhost:5173`.
+Open the address Vite prints, normally `http://localhost:5173`. Then:
 
-To display market data:
+1. Open **菜单 › 连接** and turn on **币安公开行情**.
+2. Open an instrument selector and pick a spot or USDⓈ-M perpetual instrument.
+3. Choose a chart style, interval and indicators in the chart settings.
 
-1. Open **菜单 › 连接** and enable **币安公开行情**.
-2. Open an instrument selector and choose an available spot or perpetual-futures instrument.
-3. Use the chart settings to select a chart style, interval, and indicators.
+The connection reads public market data only. It needs no account or API key and
+cannot place orders.
 
-This connection provides market data only. It cannot place orders.
+## Market data
 
-## Architecture
+Binance spot and USDⓈ-M perpetual futures come in through public APIs. Indicators that
+need trade-level data, such as Delta and CVD, use the buy volume that Binance includes
+in its bars; order-flow features that need tick trades or Level 2 data are not
+implemented yet. A menu entry or setting being visible does not mean the feature behind
+it is available; unbuilt panels say so.
 
-| Module | Responsibility |
-| --- | --- |
-| Console application | Application shell, market connections, workspace state, panel composition, and user interaction. |
-| `@katanaview/chart` | Financial chart rendering, scales, indicators, primitives, and the datafeed contract. |
-| `@katanaview/market` | Instrument identities, exchange directories, search, interval aggregation, and market-data adapters. |
-| Panel kit | Shared settings schemas, columns, toolbars, templates, and empty states. |
-| UI layer | Shared controls, application styling, and generated design tokens. |
-| Agent bridge | Application-state inspection and controller-backed panel actions. |
+## Agent interface
 
-### Related chart repository
-
-[KatanaViewChart](https://github.com/XartLab/KatanaViewChart) is the standalone chart library, extracted with its commit history.
-
-Console currently consumes its **local workspace copy** of `@katanaview/chart`, not a published npm release or a GitHub-installed dependency. Creating the standalone repository does not change that dependency.
-
-The market package uses the chart library's `Bar` and `Datafeed` types to implement data-source adapters. The chart library does not depend on Console or the market package.
-
-## Development
-
-Run these commands from the repository root:
-
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Start the development server and synchronize design tokens. |
-| `pnpm lint:structure` | Check file naming (ls-lint) and dependency direction between packages and layers (dependency-cruiser). |
-| `pnpm test` | Run `lint:structure`, then the application, chart, and market unit tests. |
-| `pnpm typecheck` | Check application and chart types. |
-| `pnpm test:e2e` | Run the chart package's Playwright browser tests. |
-| `pnpm build` | Synchronize design tokens, check application types, and build the web application. |
-
-Before the first browser-test run, install Chromium:
-
-```bash
-pnpm --filter @katanaview/chart exec playwright install chromium
-```
-
-Screenshot baselines are generated and compared on Linux. On Windows or macOS, run nonvisual checks without comparing or creating screenshots:
-
-```bash
-pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none
-```
-
-This skips screenshot assertions; it is not visual verification. Run `pnpm test:e2e` on Linux to compare the committed baselines. Only run `pnpm test:e2e:update` for an intentional visual change, then review every changed baseline before committing.
-
-### Adding a panel
-
-1. Define a `PanelSpec` with settings fields, optional columns and toolbar tools, and a body implementation.
-2. Register its kind in the panel catalog and its implementation in the panel registry.
-3. Send panel changes through `controller.panelAction`; reuse the shared settings, template, and toolbar behavior.
-
-Do not connect a panel directly to a broker. Future order-execution features must use the Execution Gateway and the global trading lock.
-
-### Agent interface
-
-Examples of browser-side read operations:
+The browser-side `window.katana` interface reads application state and dispatches panel
+actions through the same controller as the UI:
 
 ```js
 window.katana?.describe()
@@ -110,22 +99,64 @@ window.katana?.schema('chart')
 window.katana?.history()
 ```
 
-`addPanel` and `exec` provide write operations. Panel mutations use the same controller path as user actions, and `exec` records its changes in the agent action log. Agent-generated recommendations require human acceptance before they are acted on.
+`addPanel` and `exec` write. `exec` records its changes in the agent action log. Agent
+output is a suggestion with provenance; it takes effect only after a person accepts it.
 
-## Documentation and support
+## Extending: adding a panel
 
-- [Project decisions](docs/decisions.md): confirmed decisions and the development direction.
-- [Chart specification](packages/chart/docs/SPEC.md): rendering, interaction, interfaces, tests, and the chart roadmap.
-- [Contributor guidance](AGENTS.md): project constraints and delivery requirements.
-- [Issues](https://github.com/XartLab/KatanaConsole/issues): bug reports and project questions.
+1. Define a `PanelSpec`: settings fields, optional columns and toolbar tools, and a body.
+2. Register its kind in the panel catalog and its implementation in the panel registry.
+3. Send every change through `controller.panelAction`, and reuse the shared settings,
+   template and toolbar behaviour.
 
-The feature roadmap is documented separately. Planned multi-series charts, drawing tools, GPU order-flow rendering, and replay must not be treated as completed capabilities.
+Never connect a panel directly to a broker.
+
+## AI coding assistants
+
+[AGENTS.md](AGENTS.md) is the guide for AI coding assistants such as Claude Code and Codex:
+what the product does and refuses to do, the naming and layering rules, and the gate a
+change has to pass.
+
+## Documentation
+
+- [Decisions](docs/decisions.md): confirmed decisions and the direction of the project.
+- [Chart specification](packages/chart/docs/SPEC.md): the chart engine's layers,
+  rendering, motion and interaction rules, interface, tests and roadmap.
+- [Issues](https://github.com/XartLab/KatanaConsole/issues): bug reports and questions.
+
+## Development
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Synchronize design tokens and start the development server. |
+| `pnpm lint:structure` | Check file naming (ls-lint) and the dependency direction between packages and layers (dependency-cruiser). |
+| `pnpm test` | Run `lint:structure`, then the application, chart and market unit tests. |
+| `pnpm typecheck` | Check application and chart types. |
+| `pnpm test:e2e` | Run the chart's Playwright browser tests. |
+| `pnpm build` | Synchronize design tokens, check types and build the application. |
+
+Component files are named after the component they export (`ChartBody.tsx`); every other
+file and directory is kebab-case (`settings-model.ts`).
+
+Install Chromium once before the first browser-test run:
+
+```bash
+pnpm --filter @katanaview/chart exec playwright install chromium
+```
+
+Screenshot baselines are generated and compared on Linux. On Windows or macOS, run the
+non-visual checks with
+`pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none`.
+Update baselines (`pnpm test:e2e:update`) only for an intentional visual change, and
+review every changed image before committing.
 
 ## License
 
-The chart and market packages are licensed under **AGPL-3.0-only**, with additional attribution requirements under Section 7(b):
+The chart and market packages are licensed under **AGPL-3.0-only**, with an additional
+attribution requirement under Section 7(b):
 
 - Chart: [LICENSE](packages/chart/LICENSE) and [NOTICE](packages/chart/NOTICE).
 - Market: [LICENSE](packages/market/LICENSE) and [NOTICE](packages/market/NOTICE).
 
-The Console application does not currently declare a separate license. The package licenses should not be interpreted as a license for every file in this repository.
+The Console application does not declare a separate license yet; the package licenses
+do not cover every file in this repository.
