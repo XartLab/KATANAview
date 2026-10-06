@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the documentation
+    url: https://github.com/XartLab/KatanaViewChart/blob/main/docs/index.md
+    about: User guides, the API reference, architecture, and contributing guides.
+  - name: Contributing guide
+    url: https://github.com/XartLab/KatanaViewChart/blob/main/CONTRIBUTING.md
+    about: How to set up the project and what a good pull request looks like.
+  - name: Report a security vulnerability
+    url: https://github.com/XartLab/KatanaViewChart/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.

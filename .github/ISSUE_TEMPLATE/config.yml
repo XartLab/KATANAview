@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the documentation
+    url: https://github.com/XartLab/KatanaConsole/blob/main/docs/index.md
+    about: Getting started, the agent interface, architecture, and contributing guides.
+  - name: Contributing guide
+    url: https://github.com/XartLab/KatanaConsole/blob/main/CONTRIBUTING.md
+    about: How to set up the project, what a good pull request looks like, and how issues are handled.
+  - name: Report a security vulnerability
+    url: https://github.com/XartLab/KatanaConsole/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.

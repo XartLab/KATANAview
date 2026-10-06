@@ -1,0 +1,35 @@
+name: Request a feature
+description: A capability KatanaConsole should have.
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        KatanaConsole takes its feature set from ATAS and its interaction and layout from TradingView and OpenMarket. Pointing at how a reference product does it makes a request much easier to act on.
+  - type: dropdown
+    id: reference
+    attributes:
+      label: Reference product
+      options:
+        - ATAS
+        - TradingView
+        - OpenMarket
+        - Other product
+        - None (a KATANA feature)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: The behaviour you want, and where it appears in the reference product (menu path, screenshot, documentation link).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter?
+      description: The work it lets you do, or the problem it removes.
+    validations:
+      required: true

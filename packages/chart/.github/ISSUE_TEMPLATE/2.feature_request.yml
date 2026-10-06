@@ -1,0 +1,35 @@
+name: Request a feature
+description: A capability the chart should have.
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The chart aligns its features with TradingView and Vela and its engineering with lightweight-charts. Pointing at how a reference does it makes a request much easier to act on. Check the roadmap in docs/roadmap.md first.
+  - type: dropdown
+    id: reference
+    attributes:
+      label: Reference
+      options:
+        - TradingView
+        - lightweight-charts
+        - Vela
+        - OpenMarket
+        - Other
+        - None
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: The behaviour or API you want, and where it appears in the reference (documentation link, screenshot).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter?
+    validations:
+      required: true

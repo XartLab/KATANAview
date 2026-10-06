@@ -1,0 +1,21 @@
+# Security policy
+
+KatanaViewChart is part of a trading workstation, so we treat security reports as a priority.
+
+## Reporting a vulnerability
+
+Report it privately through GitHub: open the repository's **Security** tab and choose
+**Report a vulnerability** ([direct link](https://github.com/XartLab/KatanaViewChart/security/advisories/new)).
+Please do not open a public issue for anything you believe is a vulnerability.
+
+Include a description, the affected commit or version, and steps to reproduce. We acknowledge
+reports as soon as we can and credit reporters in the changelog unless you ask us not to.
+
+## Supported versions
+
+KatanaViewChart has not had a release yet. Security fixes land on `main`.
+
+## Scope
+
+- The `@katanaview/chart` package in this repository.
+- Applications built on it, including KatanaConsole, have their own repositories and policies.

@@ -1,0 +1,55 @@
+name: Report a bug
+description: Something in KatanaConsole renders, behaves, or saves incorrectly.
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The fastest path to a fix is something a maintainer can see: exact steps, a screenshot or a short recording, and the console output.
+
+        Search the existing issues first. For chart-engine problems you can reproduce without the application, report them in [KatanaViewChart](https://github.com/XartLab/KatanaViewChart/issues).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Chart panel
+        - Workspace (layout, tabs, linked groups, persistence)
+        - Panel kit (settings, columns, toolbar, templates)
+        - Market data connection or symbol search
+        - Agent interface (window.katana)
+        - Build, tests or tooling
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The actual behaviour and what you expected instead. Attach a screenshot or recording if it is visual.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open 菜单 › 连接 and turn on 币安公开行情
+        2. Add a chart panel and pick BTCUSDT
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit or version, browser and version, operating system, display scaling.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output
+      description: Errors from the browser console, if any. Remove credentials and private URLs.
+      render: text

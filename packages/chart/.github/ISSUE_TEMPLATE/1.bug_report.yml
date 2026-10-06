@@ -1,0 +1,47 @@
+name: Report a bug
+description: Something in the chart renders, behaves, or types incorrectly.
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Charts are visual, so the fastest path to a fix is something a maintainer can see: exact steps, a minimal page or a failing test, and a screenshot or recording of the wrong rendering.
+
+        Search the existing issues first.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Rendering (candles, other chart styles, axes, labels)
+        - Pan, zoom, trackpad or wheel
+        - Motion and animation
+        - Studies
+        - Datafeed (attachDatafeed, paging, live bars)
+        - Primitives or price lines
+        - Public API, events or types
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The actual behaviour and what you expected instead. Attach a screenshot or recording if it is visual.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The options you pass, the data shape, and what you do. A failing test is best.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit or version, browser and version, operating system, display scaling (devicePixelRatio).
+    validations:
+      required: true

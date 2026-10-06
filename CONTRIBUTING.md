@@ -1,0 +1,62 @@
+# Contributing to KatanaConsole
+
+Thank you for considering a contribution. This page explains how to contribute so your work
+lands quickly. The most important rule is also the shortest one: **one pull request does one thing.**
+
+The detailed guides are written in Chinese, for the team: start at [docs/index.md](docs/index.md).
+
+## Code of conduct
+
+Be respectful and constructive. Assume good faith, critique the code rather than the person,
+and keep discussion focused on making the project better.
+
+## How can I contribute?
+
+- **Report a bug** with the bug template. Search existing issues first, and include steps a
+  maintainer can follow, a screenshot or recording for visual problems, and your environment.
+- **Request a feature** with the feature template. KatanaConsole takes its features from ATAS and its interaction and layout from TradingView and OpenMarket; point at how a reference product does it.
+- **Report a vulnerability privately** through the repository's
+  [security advisories](https://github.com/XartLab/KatanaConsole/security/advisories/new), not in a public issue.
+  See [SECURITY.md](SECURITY.md).
+
+## Pull request guidelines
+
+- **One pull request does one thing**: one fix, one feature, one refactor, or one docs change.
+- **Research before you build.** Look at how the reference products solve the problem and say
+  so in the pull request. We take behaviour and architecture from them, never their code.
+- **Tests come with behaviour.** A fix or feature needs a test that fails without it.
+- **Docs move with code.** If you change the public interface, behaviour, or a rule, update
+  the matching page under `docs/` in the same pull request.
+- **Changelog.** User-visible changes get an entry under `[Unreleased]` in `CHANGELOG.md`.
+
+## The gate
+
+Run these from the repository root before you open a pull request. CI runs the same.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test          # structure checks (naming, layering), docs links, unit tests
+pnpm typecheck
+pnpm build
+pnpm test:e2e      # chart browser tests, if the chart changed (screenshots compare on Linux)
+```
+
+## Code style
+
+- TypeScript strict, no semicolons, single quotes. Do not run a repository-wide formatter;
+  only touch what you change.
+- Component files are named after the component they export (`ChartBody.tsx`); every other file and directory is kebab-case (`settings-model.ts`). Checked by ls-lint and `scripts/check-components.mjs`.
+- Dependencies between layers only point down; the rules are checked by dependency-cruiser.
+  See [docs/architecture/boundaries.md](docs/architecture/boundaries.md).
+- No compatibility layers: when an interface changes, update its callers.
+- No sample or fake data in the product. Tests use recorded real market data, labelled with its
+  source and recording date.
+
+## Commit messages
+
+`type: summary`, with `feat`, `fix`, `docs`, `test` or `chore`. The team writes summaries in
+Chinese; the body says what changed and why.
+
+## License
+
+The chart and market packages are licensed under AGPL-3.0-only with an attribution requirement (see their `LICENSE` and `NOTICE`). By contributing, you agree that your contribution to them is licensed the same way. The application does not declare a separate license yet.
