@@ -60,3 +60,6 @@ export function separatorAt(boxes: readonly PaneBox[], y: number, hit = 4): numb
   }
   return -1
 }
+
+/** 窗格位置（相对图表顶部，CSS 像素），给外面摆图例用。主图 id 是 main，副图 id 是指标实例 id。 */
+export type PaneInfo = { id: string; top: number; height: number }

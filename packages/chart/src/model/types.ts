@@ -126,3 +126,6 @@ export type ChartMouseEvent = { x: number; y: number; logical: number; index: nu
 
 /** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。 */
 export type CrosshairEvent = { index: number | null; bar: Bar | null; pane: string | null; price: number | null; x: number | null; y: number | null }
+
+/** 可见范围变了：from / to 是可见的第一根、最后一根的序号，count 是总根数。 */
+export type VisibleRangeEvent = { from: number; to: number; count: number }

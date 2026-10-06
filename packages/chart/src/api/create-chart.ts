@@ -1,0 +1,100 @@
+import { indexOfTime } from '../model/bars'
+import { ChartModel } from '../model/chart-model'
+import type { ChartOptions, DeepPartial } from '../model/types'
+import { priceLine } from '../primitives/price-line'
+import { createChartView } from '../view/chart-view'
+import type { ChartApi } from './chart-api'
+
+// createChart：把引擎挂到一个 DOM 容器上。数据与计算在 ChartModel（model/），画面、动效与输入在 ChartView（view/），
+// 这里只把公开接口接到两者上。
+
+export function createChart(container: HTMLElement, initial: DeepPartial<ChartOptions> = {}): ChartApi {
+  const model = new ChartModel(initial)
+  const view = createChartView(container, model)
+  const { time } = model
+
+  return {
+    element: view.element,
+    setData(bars) {
+      model.setData(bars)
+      view.dataReset()
+    },
+    prependData(bars) {
+      const added = model.prependData(bars)
+      if (added > 0) view.dataPrepended(added)
+      return added
+    },
+    update(bar) {
+      const previous = view.shownLast()
+      const kind = model.update(bar)
+      if (kind !== 'ignored') view.dataUpdated(kind === 'update' ? previous : undefined)
+    },
+    bars: () => model.raw,
+    applyOptions(patch) {
+      const { restyled } = model.applyOptions(patch)
+      view.optionsChanged(restyled, Boolean(patch.colors))
+    },
+    options: () => model.options,
+    subscribeCrosshair: view.subscribeCrosshair,
+    subscribeVisibleRange: view.subscribeVisibleRange,
+    scrollBars(bars) { view.stopMotion(); time.scrollBars(bars); view.invalidate() },
+    zoom(factor) { view.zoomTo(view.zoomBase() * factor) },
+    scrollToRealtime: view.scrollToLatest,
+    resetView() { view.animateReset(); for (const pane of model.panes) pane.price.setOptions({ autoScale: true }); view.invalidate() },
+    fitContent() { view.stopMotion(); view.cancelZoom(); time.fitContent(); view.invalidate() },
+    setAutoScale(on) { model.price.setOptions({ autoScale: on }); view.invalidate() },
+    setStudies(specs) { model.setStudies(specs); view.invalidate() },
+    panes: () => model.paneInfo(),
+    subscribePanes: view.subscribePanes,
+    studyReadout: (index) => model.studyReadout(index),
+    screenshot: view.screenshot,
+    priceToCoordinate(value, id) {
+      const pane = model.paneById(id)
+      return pane && Number.isFinite(value) ? pane.price.yOf(value) : null
+    },
+    coordinateToPrice(y, id) {
+      const pane = model.paneById(id)
+      return pane ? pane.price.priceAt(y) : null
+    },
+    logicalToCoordinate: (logical) => time.xOf(logical),
+    coordinateToLogical: (x) => time.indexAt(x),
+    timeToCoordinate(target) {
+      const index = indexOfTime(model.display, target)
+      return index < 0 ? null : time.xOf(index)
+    },
+    coordinateToTime(x) {
+      const index = Math.round(time.indexAt(x))
+      return model.display[index]?.time ?? null
+    },
+    visibleLogicalRange: () => model.display.length > 0 ? time.logicalRange() : null,
+    setVisibleLogicalRange(range) {
+      view.stopMotion()
+      view.cancelZoom()
+      time.setLogicalRange(range.from, range.to)
+      view.invalidate()
+    },
+    visibleTimeRange() {
+      const { from, to } = time.visibleRange()
+      return to >= from ? { from: model.display[from].time, to: model.display[to].time } : null
+    },
+    setVisibleTimeRange(range) {
+      const display = model.display
+      const first = display.findIndex((bar) => bar.time >= range.from)
+      let last = -1
+      for (let index = display.length - 1; index >= 0; index--) if (display[index].time <= range.to) { last = index; break }
+      if (first < 0 || last < first) return
+      view.stopMotion()
+      view.cancelZoom()
+      time.setLogicalRange(first - 0.5, last + 0.5)
+      view.invalidate()
+    },
+    subscribeClick: view.subscribeClick,
+    subscribeDblClick: view.subscribeDblClick,
+    createPriceLine(input) {
+      const line = priceLine(input)
+      return { applyOptions: line.applyOptions, options: line.options, remove: view.attachPrimitive(line.primitive) }
+    },
+    attachPrimitive: view.attachPrimitive,
+    remove: view.remove,
+  }
+}

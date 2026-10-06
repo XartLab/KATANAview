@@ -49,3 +49,16 @@ export function inferPrecision(bars: readonly Bar[], sample = 200): number {
   }
   return places
 }
+
+/** 按时间找 K 线序号（升序二分），找不到返回 -1。 */
+export function indexOfTime(bars: readonly Bar[], time: number): number {
+  let low = 0
+  let high = bars.length - 1
+  while (low <= high) {
+    const mid = (low + high) >> 1
+    if (bars[mid].time === time) return mid
+    if (bars[mid].time < time) low = mid + 1
+    else high = mid - 1
+  }
+  return -1
+}

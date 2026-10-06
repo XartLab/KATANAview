@@ -2,7 +2,7 @@
 # - React 组件文件首字母大写，文件名 = 它导出的组件名（ChartBody.tsx 导出 ChartBody）；
 # - 其他文件（模块、类型、样式、数据、脚本）与目录一律短横线小写（settings-model.ts）。
 # 「组件文件必须首字母大写」这半条 ls-lint 管不到，由 scripts/check-components.mjs 查。
-# 图表包有自己的一份（packages/chart/.ls-lint.yml），因为它要能单独成仓库。
+# 图表包的源头在 Console，规则也在这里一起管；图表包要单独维护时再把它那几条搬过去。
 ls:
   src:
     .dir: kebab-case
@@ -13,6 +13,14 @@ ls:
     .css: kebab-case
     .json: kebab-case
     .*.json: kebab-case
+  packages/chart/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+  packages/chart/e2e:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
   packages/market/src:
     .dir: kebab-case
     .ts: kebab-case
@@ -23,4 +31,4 @@ ls:
 ignore:
   - node_modules
   - .git
-  - packages/chart
+  - packages/chart/e2e/__screenshots__

@@ -1,0 +1,463 @@
+import { indexOfTime } from '../model/bars'
+import type { ChartModel, Extent } from '../model/chart-model'
+import { paneAt, type PaneInfo } from '../model/panes'
+import { TimeMarks } from '../model/time-ticks'
+import type { Bar, ChartMouseEvent, CrosshairEvent, VisibleRangeEvent } from '../model/types'
+import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion'
+import { builtinPrimitives } from '../primitives/builtins'
+import type { ChartPrimitive } from '../primitives/primitive'
+import { lastPriceColor, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView } from '../render/frame'
+import { drawMain } from '../render/main-layer'
+import { drawOverlay } from '../render/overlay-layer'
+import { axisWidthFor, pillFont } from '../render/price-labels'
+import { emptyOutput } from '../studies/types'
+import { attachInteraction } from './interaction'
+import { createLatestButton } from './latest-button'
+import { createSurface, type DeviceSize } from './surface'
+
+// 图表的视图：DOM 与两层画布、逐帧绘制、动效、十字线、事件。两层画布（主层 + 十字线层），按设备像素比清晰绘制；
+// 只有十字线动时只重画上层。动效照 OpenMarket（参数见 motion.ts）：拖动惯性、以最新 K 线为锚的滚轮缩放缓动、价格轴自动缩放缓动、
+// 实时 K 线补间、刻度淡入淡出、补历史淡入、现价标签换色、线类图脉冲、换图型交叉淡化、程序滚动补间。
+// 只在有东西在动时逐帧画，停下就不画。数据与计算在 ChartModel，输入处理在 interaction.ts。
+
+const AXIS_HEIGHT = 28
+const MIN_AXIS_WIDTH = 56
+/** 触控板横滑停下后，价格轴的包络再多保持多久（毫秒）：横滑的事件是一阵一阵来的，中间不松开。 */
+const WHEEL_PAN_HOLD_MS = 200
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const lerpBar = (from: Bar, to: Bar, t: number): Bar => ({
+  ...to,
+  open: lerp(from.open, to.open, t),
+  high: lerp(from.high, to.high, t),
+  low: lerp(from.low, to.low, t),
+  close: lerp(from.close, to.close, t),
+  volume: lerp(from.volume, to.volume, t),
+})
+
+export type ChartView = {
+  readonly element: HTMLElement
+  invalidate(mainLayer?: boolean): void
+  /** 用户或程序接手视图：惯性与程序滚动都停（最新的意图优先）。 */
+  stopMotion(): void
+  cancelZoom(): void
+  /** 缩放：只定目标间距，逐帧以最新 K 线为锚追过去。 */
+  zoomTo(spacing: number): void
+  /** 当前要缩放到的间距（缩放动画中是目标值）。 */
+  zoomBase(): number
+  /** 复位视图：间距和右侧留白都补间回默认。 */
+  animateReset(): void
+  scrollToLatest(): void
+  /** 这一帧画的最新一根（实时补间时是插值）。 */
+  shownLast(): Bar | undefined
+  dataReset(): void
+  dataPrepended(added: number): void
+  /** previous：同一根被更新时，更新前画着的那根（1 秒周期据此补间）。 */
+  dataUpdated(previous: Bar | undefined): void
+  optionsChanged(restyled: boolean, colors: boolean): void
+  attachPrimitive(primitive: ChartPrimitive): () => void
+  subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
+  subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
+  subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
+  subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+  screenshot(): HTMLCanvasElement
+  remove(): void
+}
+
+export function createChartView(container: HTMLElement, model: ChartModel): ChartView {
+  const { time } = model
+  const layout: Layout = { width: 0, height: 0, paneWidth: 0, paneHeight: 0, axisWidth: MIN_AXIS_WIDTH, axisHeight: AXIS_HEIGHT, dpr: 1 }
+  let crosshair: Crosshair | null = null
+  let hoverSeparator = -1
+  let frameRequest = 0
+  let dirtyMain = true
+  let lastRange = ''
+  let lastPanes = ''
+  // 动效状态
+  const fling = new Fling()
+  let zoomTarget: number | null = null
+  let scroll: Tween | null = null
+  let wheelPanAt = -Infinity
+  let candle: { from: Bar; to: Bar; start: number; duration: number } | null = null
+  /** 这一帧画的 K 线：平时就是显示用的 K 线；1 秒周期实时补间时是一份拷贝，最后一根是插值。 */
+  let shown: Bar[] = model.display
+  let reveal: { before: number; start: number } | null = null
+  let labelColor: { color: string; from: string | null; start: number } | null = null
+  // 可画层：内置的（极值、最高最低、动量箭头、脉冲）先挂上，外部的经 attachPrimitive 往后加。
+  let primitives: ChartPrimitive[] = builtinPrimitives()
+  let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
+  let snapScales = true
+  let snapTicks = true
+  let lastFrameAt = 0
+  const priceFaders = new Map<string, Fader<number>>()
+  const timeFader = new Fader<{ time: number; label: string }>()
+  const marks = new TimeMarks()
+  const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
+  const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
+  const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
+  const clickListeners = new Set<(event: ChartMouseEvent) => void>()
+  const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
+
+  const surface = createSurface(container, (device) => { relayout(device); invalidate() }, () => invalidate())
+  const latest = createLatestButton(surface.root, scrollToLatest, () => setCrosshair(null))
+  const interaction = attachInteraction({
+    model, layout, overlay: surface.overlay,
+    primitives: () => primitives,
+    moveCrosshair,
+    leave() { setCrosshair(null); setHoverSeparator(-1) },
+    setHoverSeparator,
+    invalidate: () => invalidate(),
+    stopMotion,
+    zoomTo,
+    zoomBase: () => zoomTarget ?? time.barSpacing,
+    cancelZoom() { zoomTarget = null },
+    animateReset,
+    fling: (velocity) => fling.start(velocity),
+    wheelPanned() { wheelPanAt = performance.now() },
+    click(event) { for (const listener of clickListeners) listener(event) },
+    dblClick(event) { for (const listener of dblClickListeners) listener(event) },
+  })
+
+  function paneViews(): PaneView[] {
+    return model.panes.map((pane) => ({
+      id: pane.id,
+      top: pane.box.top,
+      height: pane.box.height,
+      price: pane.price,
+      format: model.paneFormat(pane),
+      main: pane.study === null,
+      studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay))
+        .map((state) => ({ id: state.spec.id, output: state.output ?? emptyOutput(), visible: state.spec.visible !== false })),
+    }))
+  }
+
+  /** 这一帧的刻度，带淡入淡出。百分比坐标的刻度随基准变，不做淡入淡出。 */
+  function fadedTicks(base: Frame, now: number): Frame['ticks'] {
+    const raw = tickCandidates(base)
+    const instant = snapTicks
+    snapTicks = false
+    for (const id of priceFaders.keys()) if (!model.panes.some((pane) => pane.id === id)) priceFaders.delete(id)
+    const priceTicks = model.panes.map((pane, index) => {
+      let fader = priceFaders.get(pane.id)
+      if (!fader) { fader = new Fader<number>(); priceFaders.set(pane.id, fader) }
+      fader.sync(raw.price[index].map((value) => [String(value), value] as const), now, instant || pane.price.mode === 'percent')
+      return fader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
+    })
+    timeFader.sync(raw.time.map((tick) => [String(tick.time), { time: tick.time, label: tick.label }] as const), now, instant)
+    const timeTicks = timeFader.entries(now).flatMap((entry) => {
+      const index = indexOfTime(shown, entry.value.time)
+      return index < 0 ? [] : [{ index, label: entry.value.label, alpha: entry.alpha }]
+    })
+    return { price: priceTicks, time: timeTicks }
+  }
+
+  const ticksMoving = (now: number) => timeFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
+
+  function frame(now = performance.now(), withTicks = false): Frame {
+    const base: Frame = {
+      bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), marks, primitives,
+      last: model.last(),
+      reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
+      labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
+    }
+    return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
+  }
+
+  /** 显示用的 K 线换了：这一帧画的跟上（补间中留一份拷贝给插值用）。 */
+  function syncShown() {
+    shown = candle ? [...model.display] : model.display
+  }
+
+  /** 实时 K 线补间照 OpenMarket：只有 1 秒周期在同一根被更新时，开高低收 200ms 线性滑过去；其他周期直接到位。 */
+  function tweenLastBar(previous: Bar | undefined, now: number) {
+    const target = model.last()
+    if (model.options.intervalMs !== 1000 || !previous || !target || previous.time !== target.time) { candle = null; shown = model.display; return }
+    candle = { from: previous, to: target, start: now, duration: MOTION.liveCandle1sMs }
+    shown = [...model.display]
+    shown[shown.length - 1] = previous
+  }
+
+  function stepCandle(now: number): boolean {
+    if (!candle) return false
+    const p = Math.min(1, (now - candle.start) / candle.duration)
+    shown[shown.length - 1] = lerpBar(candle.from, candle.to, p)
+    if (p >= 1) { candle = null; shown = model.display; return false }
+    return true
+  }
+
+  function stopMotion() {
+    fling.stop()
+    scroll = null
+  }
+
+  function measureAxis() {
+    const last = model.last()
+    if (!last) return MIN_AXIS_WIDTH
+    surface.mainCtx.font = pillFont(model.options.font, layout.dpr)
+    const samples = ['00:00:00', model.price.format(last.close, model.precision)]
+    for (const pane of model.panes) {
+      const format = model.paneFormat(pane)
+      samples.push(format(pane.price.priceAt(0)), format(pane.price.priceAt(pane.box.height)))
+    }
+    const widest = Math.max(...samples.map((text) => surface.mainCtx.measureText(text).width)) / layout.dpr
+    return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
+  }
+
+  function relayout(device?: DeviceSize) {
+    const size = surface.measure(device)
+    layout.dpr = size.dpr
+    layout.width = size.width
+    layout.height = size.height
+    applyAxisWidth(layout.axisWidth)
+  }
+
+  function applyAxisWidth(width: number) {
+    layout.axisWidth = width
+    layout.paneWidth = Math.max(0, layout.width - width)
+    layout.paneHeight = Math.max(0, layout.height - AXIS_HEIGHT)
+    time.setWidth(layout.paneWidth)
+    model.layoutPanes(layout.paneHeight)
+  }
+
+  /** 可画层要求包进自动缩放的价格范围。 */
+  function primitiveExtent(pane: string, from: number, to: number, range: Extent) {
+    for (const primitive of primitives) {
+      if ((primitive.pane ?? 'main') !== pane) continue
+      const extent = primitive.autoscale?.(from, to)
+      if (!extent) continue
+      range.low = Math.min(range.low, extent.low)
+      range.high = Math.max(range.high, extent.high)
+    }
+  }
+
+  /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
+  function render(now = performance.now()) {
+    frameRequest = 0
+    if (layout.width === 0 || layout.height === 0) return
+    const dt = lastFrameAt ? frameDt(now - lastFrameAt) : 1 / 60
+    let moving = false
+    if (fling.active) {
+      const before = time.rightOffset
+      time.pan(fling.step(dt))
+      if (time.rightOffset === before) fling.stop()
+      dirtyMain = true
+      moving ||= fling.active
+    }
+    if (zoomTarget !== null) {
+      const current = Math.log(time.barSpacing)
+      const target = Math.log(zoomTarget)
+      if (Math.abs(target - current) < 1e-3) { time.setSpacing(zoomTarget); zoomTarget = null } else time.setSpacing(Math.exp(approach(current, target, MOTION.zoomEaseRate, dt)))
+      dirtyMain = true
+      moving ||= zoomTarget !== null
+    }
+    if (scroll) {
+      time.setRightOffset(scroll.value(now))
+      if (scroll.done(now)) scroll = null
+      dirtyMain = true
+      moving ||= scroll !== null
+    }
+    if (candle) { moving ||= stepCandle(now); dirtyMain = true }
+    if (reveal) { if (now - reveal.start >= MOTION.prependRevealMs) reveal = null; else moving = true; dirtyMain = true }
+    if (labelColor?.from) { if (now - labelColor.start >= MOTION.labelCrossfadeMs) labelColor.from = null; else moving = true; dirtyMain = true }
+    // 手势中价格轴走包络（照 OpenMarket），不跟着每根进出的 K 线抖；触控板横滑停下后再保持一会儿。
+    const wheelHold = now - wheelPanAt < WHEEL_PAN_HOLD_MS
+    const gesture = interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
+    for (const pane of model.panes) pane.price.hold(gesture)
+    if (wheelHold) { moving = true; dirtyMain = true }
+    if (dirtyMain) {
+      model.ensureStudies()
+      const how = snapScales ? 'snap' : 'ease'
+      snapScales = false
+      model.fit(shown, how, layout.paneWidth, primitiveExtent)
+      const width = measureAxis()
+      if (Math.abs(width - layout.axisWidth) > 2) { applyAxisWidth(width); model.fit(shown, how, layout.paneWidth, primitiveExtent) }
+      for (const pane of model.panes) if (pane.price.ease(dt)) moving = true
+      drawMain(surface.mainCtx, frame(now, true))
+      if (ticksMoving(now)) moving = true
+      dirtyMain = false
+      emitRange()
+      emitPanes()
+      latest.sync(model.display.length > 0 && time.visibleRange().to < model.display.length - 1, layout.axisWidth, AXIS_HEIGHT)
+    }
+    const ghostAlpha = ghost ? 1 - (now - ghost.start) / MOTION.crossfadeMs : 0
+    if (ghost && ghostAlpha <= 0) ghost = null
+    drawOverlay(surface.overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null })
+    // 可画层还在动：顶层的只续上层画布，其余的续主层。
+    let animatingTop = false
+    let animatingMain = false
+    for (const primitive of primitives) {
+      if (!primitive.animating?.(now)) continue
+      if ((primitive.layer ?? 'normal') === 'top') animatingTop = true
+      else animatingMain = true
+    }
+    lastFrameAt = moving || ghost || animatingTop || animatingMain ? now : 0
+    if (moving || animatingMain) invalidate(true)
+    else if (ghost || animatingTop) invalidate(false)
+  }
+
+  function scrollToLatest() {
+    fling.stop()
+    scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
+    invalidate()
+  }
+
+  function invalidate(mainLayer = true) {
+    if (mainLayer) dirtyMain = true
+    if (!frameRequest) frameRequest = requestAnimationFrame(render)
+  }
+
+  /** 换图型 / 坐标模式时：把旧画面留在上层淡出（交叉淡化）。 */
+  function crossfade() {
+    if (surface.main.width === 0 || shown.length === 0) return
+    const canvas = ghost?.canvas ?? document.createElement('canvas')
+    canvas.width = surface.main.width
+    canvas.height = surface.main.height
+    canvas.getContext('2d')!.drawImage(surface.main, 0, 0)
+    ghost = { canvas, start: performance.now() }
+  }
+
+  function emitRange() {
+    const { from, to } = time.visibleRange()
+    const key = `${from}:${to}:${model.display.length}`
+    if (key === lastRange) return
+    lastRange = key
+    for (const listener of rangeListeners) listener({ from, to, count: model.display.length })
+  }
+
+  function emitPanes() {
+    const info = model.paneInfo()
+    const key = JSON.stringify(info)
+    if (key === lastPanes) return
+    lastPanes = key
+    for (const listener of paneListeners) listener(info)
+  }
+
+  function emitCrosshair() {
+    const bar = crosshair ? model.raw[crosshair.index] ?? null : null
+    const hovered = crosshair ? model.panes[paneAt(model.boxes(), crosshair.y)] ?? null : null
+    const event: CrosshairEvent = crosshair && bar
+      ? { index: crosshair.index, bar, pane: hovered?.id ?? null, price: hovered ? hovered.price.priceAt(crosshair.y - hovered.box.top) : null, x: time.xOf(crosshair.index), y: crosshair.y }
+      : { index: null, bar: null, pane: null, price: null, x: null, y: null }
+    for (const listener of crosshairListeners) listener(event)
+  }
+
+  function moveCrosshair(x: number, y: number) {
+    if (model.display.length === 0 || x >= layout.paneWidth || y >= layout.paneHeight || x < 0 || y < 0) { setCrosshair(null); return }
+    const index = Math.min(model.display.length - 1, Math.max(0, Math.round(time.indexAt(x))))
+    setCrosshair({ index, y })
+  }
+
+  function setCrosshair(next: Crosshair | null) {
+    if (next === null && crosshair === null) return
+    crosshair = next
+    emitCrosshair()
+    invalidate(false)
+  }
+
+  function setHoverSeparator(index: number) {
+    if (index === hoverSeparator) return
+    hoverSeparator = index
+    invalidate(false)
+  }
+
+  function zoomTo(spacing: number) {
+    fling.stop()
+    zoomTarget = time.clampSpacing(spacing)
+    invalidate()
+  }
+
+  function animateReset() {
+    zoomTo(time.defaultSpacing)
+    scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
+  }
+
+  latest.paint(model.options.colors)
+  const ticker = window.setInterval(() => {
+    if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
+  }, 1000)
+  relayout()
+
+  const subscribe = <T>(set: Set<T>, listener: T) => { set.add(listener); return () => { set.delete(listener) } }
+
+  return {
+    element: surface.root,
+    invalidate,
+    stopMotion,
+    cancelZoom() { zoomTarget = null },
+    zoomTo,
+    zoomBase: () => zoomTarget ?? time.barSpacing,
+    animateReset,
+    scrollToLatest,
+    shownLast: () => shown[shown.length - 1],
+    dataReset() {
+      stopMotion()
+      zoomTarget = null
+      candle = null
+      reveal = null
+      labelColor = null
+      snapScales = true
+      snapTicks = true
+      syncShown()
+      crosshair = null
+      emitCrosshair()
+      invalidate()
+    },
+    dataPrepended(added) {
+      syncShown()
+      if (crosshair) crosshair = { ...crosshair, index: crosshair.index + added }
+      reveal = { before: added, start: performance.now() }
+      invalidate()
+    },
+    dataUpdated(previous) {
+      const now = performance.now()
+      syncShown()
+      tweenLastBar(previous, now)
+      // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
+      const color = lastPriceColor(model.options, model.last()!)
+      if (labelColor && labelColor.color !== color) labelColor = { color, from: labelColor.color, start: now }
+      else if (!labelColor) labelColor = { color, from: null, start: now }
+      if (crosshair === null) emitCrosshair()
+      invalidate()
+    },
+    optionsChanged(restyled, colors) {
+      if (restyled) { crossfade(); snapTicks = true }
+      if (colors) latest.paint(model.options.colors)
+      syncShown()
+      invalidate()
+    },
+    /** 挂可画层：挂上就重画；返回的函数摘掉它（摘过再调不做事）。 */
+    attachPrimitive(primitive) {
+      primitives = [...primitives, primitive]
+      primitive.attached?.({ requestUpdate: () => invalidate() })
+      invalidate()
+      return () => {
+        if (!primitives.includes(primitive)) return
+        primitives = primitives.filter((item) => item !== primitive)
+        primitive.detached?.()
+        invalidate()
+      }
+    },
+    subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
+    subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
+    subscribePanes: (listener) => subscribe(paneListeners, listener),
+    subscribeClick: (listener) => subscribe(clickListeners, listener),
+    subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),
+    screenshot() {
+      render()
+      const canvas = document.createElement('canvas')
+      canvas.width = surface.main.width
+      canvas.height = surface.main.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(surface.main, 0, 0)
+      ctx.drawImage(surface.overlay, 0, 0)
+      return canvas
+    },
+    remove() {
+      interaction.dispose()
+      window.clearInterval(ticker)
+      if (frameRequest) cancelAnimationFrame(frameRequest)
+      surface.dispose()
+    },
+  }
+}

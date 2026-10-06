@@ -1,0 +1,59 @@
+import type { PaneInfo } from '../model/panes'
+import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
+import type { PriceLine, PriceLineInput } from '../primitives/price-line'
+import type { ChartPrimitive } from '../primitives/primitive'
+import type { StudyReadout, StudySpec } from '../studies/types'
+
+// 图表的公开接口（照 lightweight-charts 的 IChartApi，只参考设计不抄代码）。宿主应用只经它驱动引擎。
+
+export type ChartApi = {
+  readonly element: HTMLElement
+  setData(bars: readonly Bar[]): void
+  /** 往左补历史，返回实际补了几根。 */
+  prependData(bars: readonly Bar[]): number
+  update(bar: Bar): void
+  bars(): readonly Bar[]
+  applyOptions(patch: DeepPartial<ChartOptions>): void
+  options(): ChartOptions
+  subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
+  subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
+  scrollBars(bars: number): void
+  zoom(factor: number): void
+  scrollToRealtime(): void
+  resetView(): void
+  fitContent(): void
+  setAutoScale(on: boolean): void
+  /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
+  setStudies(specs: readonly StudySpec[]): void
+  panes(): readonly PaneInfo[]
+  subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  /** index 为 null 时读最新一根。 */
+  studyReadout(index: number | null): StudyReadout[]
+  screenshot(): HTMLCanvasElement
+  remove(): void
+
+  // 坐标与范围（照 lightweight-charts）：y 相对窗格顶边，x 相对图表左边，单位 CSS 像素；逻辑序号可带小数、可超出数据（未来区域）。
+  /** 价格 → 窗格里的 y；pane 默认主图，没有这格返回 null。 */
+  priceToCoordinate(price: number, pane?: string): number | null
+  coordinateToPrice(y: number, pane?: string): number | null
+  logicalToCoordinate(logical: number): number
+  coordinateToLogical(x: number): number
+  /** 时间要正好是某根 K 线的开盘时间才有坐标，否则 null。 */
+  timeToCoordinate(time: number): number | null
+  /** x 处那根 K 线的开盘时间；那里没有 K 线返回 null。 */
+  coordinateToTime(x: number): number | null
+  /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
+  visibleLogicalRange(): { from: number; to: number } | null
+  setVisibleLogicalRange(range: { from: number; to: number }): void
+  /** 可见范围：第一根、最后一根可见 K 线的开盘时间；没有数据时 null。 */
+  visibleTimeRange(): { from: number; to: number } | null
+  /** 让第一根到最后一根可见的正好是开盘时间落在 from、to 之间的那些 K 线。 */
+  setVisibleTimeRange(range: { from: number; to: number }): void
+  subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
+  subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+
+  /** 挂一个可画层（见 primitives/primitive.ts），返回摘掉它的函数。 */
+  attachPrimitive(primitive: ChartPrimitive): () => void
+  /** 加一条价格线（委托、持仓、告警等），返回可改、可删的句柄。 */
+  createPriceLine(options: PriceLineInput): PriceLine
+}

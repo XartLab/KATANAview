@@ -104,6 +104,65 @@ module.exports = {
       from: { path: '^src/shell/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(router|main)\\.tsx$' },
     },
+    // 图表包内部分层（照 lightweight-charts 的 model / renderers / gui / api），从下到上：
+    // motion → model（数据、坐标轴、窗格、格式；studies 是它用的指标计算）→ render（画法）→ primitives（可画层）→ view（DOM、动效、输入）→ api。
+    // data（数据源接口）只依赖 model 的类型。源头在 Console 时由这里把关，图表包要单独维护时把这几条一起搬过去。
+    {
+      name: 'chart-motion-is-base',
+      severity: 'error',
+      comment: 'motion 是纯计算（缓动、惯性、补间、淡入淡出），不依赖图表里的其他部分。',
+      from: { path: '^packages/chart/src/motion/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(?!motion/)' },
+    },
+    {
+      name: 'chart-studies-below-model',
+      severity: 'error',
+      comment: '指标计算只吃 K 线，只依赖 model 里的类型。',
+      from: { path: '^packages/chart/src/studies/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$)' },
+    },
+    {
+      name: 'chart-model-is-pure',
+      severity: 'error',
+      comment: 'model 只有数据与计算：不碰画法、可画层、DOM、公开接口与数据源。',
+      from: { path: '^packages/chart/src/model/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(render|primitives|view|api|data)/' },
+    },
+    {
+      name: 'chart-render-below-view',
+      severity: 'error',
+      comment: 'render 只管画：不碰 DOM 与输入（view）、公开接口与数据源。',
+      from: { path: '^packages/chart/src/render/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(view|api|data)/' },
+    },
+    {
+      name: 'chart-render-knows-primitive-types-only',
+      severity: 'error',
+      comment: 'render 调度可画层只认接口类型，不引入具体的可画层（具体的可画层反过来用 render 的画布基本件）。',
+      from: { path: '^packages/chart/src/render/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/primitives/', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'chart-primitives-below-view',
+      severity: 'error',
+      comment: '可画层只经 PrimitiveScope 画，不碰 DOM、输入、公开接口与数据源。',
+      from: { path: '^packages/chart/src/primitives/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(view|api|data)/' },
+    },
+    {
+      name: 'chart-view-below-api',
+      severity: 'error',
+      comment: 'view 不依赖公开接口层与数据源。',
+      from: { path: '^packages/chart/src/view/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(api|data)/' },
+    },
+    {
+      name: 'chart-data-uses-model-types',
+      severity: 'error',
+      comment: '数据源接口只依赖 model 的类型，不依赖引擎的实现。',
+      from: { path: '^packages/chart/src/data/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(?!data/|model/types\\.ts$)' },
+    },
     {
       name: 'no-test-in-product',
       severity: 'error',

@@ -1,5 +1,5 @@
 import { px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
-import { formatCountdown } from './format'
+import { formatCountdown } from '../model/format'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
 import { onPane, primitiveScope } from './primitive-layer'
 

@@ -1,0 +1,231 @@
+import { computeStudy, studyDef } from '../studies/registry'
+import type { StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
+import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars } from './bars'
+import { formatValue } from './format'
+import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
+import { PriceScale, type PriceScaleOptions } from './price-scale'
+import { TimeScale } from './time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from './types'
+
+// 图表的数据与状态：原始 K 线与显示用的 K 线（平均 K 时是换算后的）、精度、指标实例与输出、窗格（主图 + 每个副图指标一格，
+// 照 lightweight-charts 的窗格：伸缩系数分高度、每格自己的价格轴）、时间轴。只有数据与计算，不碰 DOM、画布与动画。
+
+export type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null }
+export type PaneState = { id: string; price: PriceScale; stretch: number; box: PaneBox; study: StudyState | null }
+export type Extent = { low: number; high: number }
+/** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
+export type ExtraExtent = (pane: string, from: number, to: number, range: Extent) => void
+
+const STUDY_SCALE: PriceScaleOptions = { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 }
+const BAR_PLOTS = new Set(['histogram', 'columns'])
+const CLOSE_ONLY = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns'])
+
+/** 可见范围（含未来的逻辑序号）里各条线的最低最高，叠加指标并进主图、副图自己用。 */
+function studyExtent(output: StudyOutput, from: number, to: number, range: Extent) {
+  for (const plot of output.plots) {
+    const offset = plot.offset ?? 0
+    for (let target = from; target <= to; target++) {
+      const value = plot.values[target - offset]
+      if (value === null || value === undefined) continue
+      if (value < range.low) range.low = value
+      if (value > range.high) range.high = value
+    }
+    if (BAR_PLOTS.has(plot.kind)) { range.low = Math.min(range.low, 0); range.high = Math.max(range.high, 0) }
+  }
+}
+
+export class ChartModel {
+  options: ChartOptions
+  raw: Bar[] = []
+  display: Bar[] = []
+  precision = 2
+  readonly time: TimeScale
+  /** 主图价格轴。 */
+  readonly price: PriceScale
+  readonly mainPane: PaneState
+  panes: PaneState[]
+  studies: StudyState[] = []
+  private paneHeight = 0
+
+  constructor(initial: DeepPartial<ChartOptions>) {
+    this.options = mergeOptions(DEFAULT_OPTIONS, initial)
+    this.time = new TimeScale(this.options.timeScale)
+    this.price = new PriceScale(this.options.priceScale)
+    this.mainPane = { id: 'main', price: this.price, stretch: MAIN_STRETCH, box: { top: 0, height: 0 }, study: null }
+    this.panes = [this.mainPane]
+  }
+
+  /** 改选项；restyled：图型或坐标模式变了（外面做交叉淡化）。 */
+  applyOptions(patch: DeepPartial<ChartOptions>): { restyled: boolean } {
+    const previous = this.options
+    this.options = mergeOptions(previous, patch)
+    if (patch.timeScale) this.time.setOptions(patch.timeScale)
+    if (patch.priceScale) this.price.setOptions(patch.priceScale)
+    if (this.options.seriesType !== previous.seriesType || this.options.precision !== previous.precision) this.rebuildDisplay()
+    const scale = this.options.priceScale
+    return { restyled: this.options.seriesType !== previous.seriesType || scale.mode !== previous.priceScale.mode || scale.inverted !== previous.priceScale.inverted }
+  }
+
+  // —— 数据 ——
+
+  setData(bars: readonly Bar[]) {
+    for (const pane of this.panes) pane.price.resetFit()
+    this.raw = normalizeBars(bars)
+    this.rebuildDisplay()
+    this.dataChanged()
+    this.time.setCount(this.raw.length, { prepended: 0 })
+    this.time.reset()
+  }
+
+  /** 往左补历史，返回实际补了几根。 */
+  prependData(bars: readonly Bar[]): number {
+    const result = prependBars(this.raw, bars)
+    if (result.added === 0) return 0
+    this.raw = result.bars
+    this.rebuildDisplay()
+    this.dataChanged()
+    this.time.setCount(this.raw.length, { prepended: result.added })
+    return result.added
+  }
+
+  update(bar: Bar): 'append' | 'update' | 'ignored' {
+    const result = applyBarUpdate(this.raw, bar)
+    if (result.kind === 'ignored') return 'ignored'
+    this.raw = result.bars
+    this.rebuildDisplay()
+    this.dataChanged()
+    if (result.kind === 'append') this.time.setCount(this.raw.length)
+    return result.kind
+  }
+
+  /** 数据或图型变了：重算显示用的 K 线与精度。 */
+  private rebuildDisplay() {
+    this.display = this.options.seriesType === 'heikinAshi' ? heikinAshi(this.raw) : this.raw
+    this.precision = this.options.precision ?? inferPrecision(this.raw)
+  }
+
+  /** 数据变了：指标全部标记重算（在下一帧或读数时算）。 */
+  private dataChanged() {
+    for (const state of this.studies) state.output = null
+  }
+
+  /** 显示用的最新一根。 */
+  last(): Bar | undefined {
+    return this.display[this.display.length - 1]
+  }
+
+  // —— 指标与窗格 ——
+
+  /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
+  setStudies(specs: readonly StudySpec[]) {
+    const previous = new Map(this.studies.map((state) => [state.spec.id, state]))
+    this.studies = specs.flatMap((spec): StudyState[] => {
+      const def = studyDef(spec.type)
+      if (!def) return []
+      const key = JSON.stringify([spec.type, spec.inputs ?? {}])
+      const kept = previous.get(spec.id)
+      return [{ spec: { ...spec }, def, key, output: kept && kept.key === key ? kept.output : null }]
+    })
+    const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
+    this.panes = [this.mainPane, ...this.studies.filter((state) => !state.def.overlay).map((state): PaneState => {
+      const kept = panes.get(state.spec.id)
+      return kept ? { ...kept, study: state } : { id: state.spec.id, price: new PriceScale(STUDY_SCALE), stretch: STUDY_STRETCH, box: { top: 0, height: 0 }, study: state }
+    })]
+    this.layoutPanes()
+  }
+
+  ensureStudies() {
+    for (const state of this.studies) if (state.output === null) state.output = computeStudy(state.def, this.raw, state.spec.inputs)
+  }
+
+  /** 按伸缩系数把 height（全部窗格的总高，不含时间轴）分给各格；不给 height 时用上次的。 */
+  layoutPanes(height = this.paneHeight) {
+    this.paneHeight = height
+    const boxes = layoutPanes(this.panes.map((pane) => pane.stretch), height)
+    this.panes.forEach((pane, index) => { pane.box = boxes[index]; pane.price.setHeight(pane.box.height) })
+  }
+
+  setStretches(stretches: readonly number[]) {
+    stretches.forEach((stretch, index) => { if (this.panes[index]) this.panes[index].stretch = stretch })
+    this.layoutPanes()
+  }
+
+  resetStretches() {
+    for (const pane of this.panes) pane.stretch = pane.study ? STUDY_STRETCH : MAIN_STRETCH
+    this.layoutPanes()
+  }
+
+  boxes(): PaneBox[] {
+    return this.panes.map((pane) => pane.box)
+  }
+
+  paneById(id = 'main'): PaneState | null {
+    return this.panes.find((pane) => pane.id === id) ?? null
+  }
+
+  paneInfo(): PaneInfo[] {
+    return this.panes.map((pane) => ({ id: pane.id, top: pane.box.top, height: pane.box.height }))
+  }
+
+  studyPrecision(state: StudyState): number {
+    return state.def.precision ?? this.precision
+  }
+
+  /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写。 */
+  paneFormat(pane: PaneState): (value: number) => string {
+    const study = pane.study
+    return study ? (value) => formatValue(value, this.studyPrecision(study)) : (value) => this.price.format(value, this.precision)
+  }
+
+  /**
+   * 各格价格轴贴合可见范围：bars 是这一帧画的 K 线（实时补间时最后一根是插值），paneWidth 决定右边看得到多远的未来（指标的云）。
+   * extra 让可画层把自己要的价格范围并进来。
+   */
+  fit(bars: readonly Bar[], how: 'snap' | 'ease', paneWidth: number, extra: ExtraExtent) {
+    const { from, to } = this.time.visibleRange()
+    if (to < from) return
+    const future = Math.ceil(this.time.indexAt(paneWidth) - 0.5)
+    const closeOnly = CLOSE_ONLY.has(this.options.seriesType)
+    const range: Extent = { low: Infinity, high: -Infinity }
+    for (let index = from; index <= to; index++) {
+      const bar = bars[index]
+      range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
+      range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
+    }
+    for (const state of this.studies) if (state.def.overlay && state.spec.visible !== false && state.output) studyExtent(state.output, from, future, range)
+    extra('main', from, to, range)
+    this.price.autoFit(range.low, range.high, this.display[from].close, how)
+    for (const pane of this.panes) {
+      if (!pane.study?.output) continue
+      const own: Extent = { low: Infinity, high: -Infinity }
+      if (pane.study.spec.visible !== false) {
+        studyExtent(pane.study.output, from, future, own)
+        for (const level of pane.study.output.levels) { own.low = Math.min(own.low, level.value); own.high = Math.max(own.high, level.value) }
+      }
+      extra(pane.id, from, to, own)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+    }
+  }
+
+  /** 某一根上各指标的读数（图例用）；index 为 null 时读最新一根。 */
+  studyReadout(index: number | null): StudyReadout[] {
+    this.ensureStudies()
+    const at = index ?? this.raw.length - 1
+    return this.studies.map((state) => {
+      const output = state.output!
+      const digits = this.studyPrecision(state)
+      // 叠加在主图的跟价格一样显示全数；副图的大数缩写。
+      const format = state.def.overlay ? (value: number) => value.toFixed(digits) : (value: number) => formatValue(value, digits)
+      return {
+        id: state.spec.id,
+        pane: state.def.overlay ? 'main' : state.spec.id,
+        missing: state.def.needs === 'buyVolume' && this.raw.length > 0 && output.plots.length === 0 ? 'buyVolume' : null,
+        values: output.plots.map((plot) => {
+          const k = at - (plot.offset ?? 0)
+          const value = plot.values[k] ?? null
+          return { key: plot.key, title: plot.title, color: plot.colors?.[k] ?? plot.color, text: value === null ? '—' : format(value) }
+        }),
+      }
+    })
+  }
+}

@@ -55,3 +55,15 @@ export type StudyDef = {
 }
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
+
+/** 图上的一个指标实例：type 是注册表 id，inputs 只需给与默认值不同的项。 */
+export type StudySpec = { id: string; type: string; inputs?: StudyInputs; visible?: boolean }
+
+/** 某一根上指标各条线的读数（图例用）：text 已按这格的格式排好。 */
+export type StudyReadout = {
+  id: string
+  pane: string
+  values: { key: string; title: string; color: string; text: string }[]
+  /** 数据源缺这个指标要的字段（如主动买入量），所以没有输出。 */
+  missing: 'buyVolume' | null
+}
