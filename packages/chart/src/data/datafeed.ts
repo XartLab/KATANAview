@@ -1,7 +1,7 @@
 import type { Bar } from '../model/types'
 
 // 数据源接口照 TradingView Charting Library 的 Datafeed：拉历史（向左翻页）+ 订阅实时 K 线。
-// 图表包只认这个接口，不认任何交易所；具体数据源（币安等）在 @katanaview/market。
+// 图表包只认这个接口，不认任何交易所；具体数据源在 @katanaview/market。
 
 export type BarsRequest = {
   symbol: string

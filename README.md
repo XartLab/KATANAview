@@ -29,8 +29,9 @@ Router / Store / Table and Base UI.
 The application never substitutes sample data: without a connection, a panel says it is
 not connected, not selected or not built yet.
 
-> **Status:** charting and read-only Binance market data work. Other panel types are
-> placeholders. There are no trading accounts and no order execution; when they come,
+> **Status:** charting works against a simulated market in development builds. Production
+> market data will come from our own backend, which is not connected yet. Other panel types
+> are placeholders. There are no trading accounts and no order execution; when they come,
 > every order will go through a single Execution Gateway and the global trading lock.
 
 ## What's in the box
@@ -40,7 +41,8 @@ not connected, not selected or not built yet.
 - **`@katanaview/chart`** (`packages/chart/`): the chart engine, also published on its
   own as [KatanaViewChart](https://github.com/XartLab/KatanaViewChart) with its history.
 - **`@katanaview/market`** (`packages/market/`): instrument identities, exchange
-  directories, symbol search, interval aggregation and the Binance adapter.
+  directories, symbol search, interval buckets and the simulated market used in development
+  and tests.
 
 Dependencies run one way: application → market → chart, and the market package only uses
 the chart's types. Inside the application the layers are, from the bottom up:
@@ -60,8 +62,8 @@ the `PanelHost` interface and `ctx.dispatch`. These rules are checked on every t
 
 ## Quick start
 
-You need Node.js 22.13 or later, pnpm 11.20.0 (pinned by the project), and network
-access to Binance's public endpoints for live data.
+You need Node.js 22.13 or later and pnpm 11.20.0 (pinned by the project). No network
+access to a market is needed.
 
 ```bash
 git clone https://github.com/XartLab/KatanaConsole.git
@@ -72,20 +74,23 @@ pnpm dev
 
 Open the address Vite prints, normally `http://localhost:5173`. Then:
 
-1. Open **菜单 › 连接** and turn on **币安公开行情**.
-2. Open an instrument selector and pick a spot or USDⓈ-M perpetual instrument.
+1. Open **菜单 › 连接** and turn on **模拟行情**.
+2. Open an instrument selector and pick one of the `SIM` instruments.
 3. Choose a chart style, interval and indicators in the chart settings.
-
-The connection reads public market data only. It needs no account or API key and
-cannot place orders.
 
 ## Market data
 
-Binance spot and USDⓈ-M perpetual futures come in through public APIs. Indicators that
-need trade-level data, such as Delta and CVD, use the buy volume that Binance includes
-in its bars; order-flow features that need tick trades or Level 2 data are not
-implemented yet. A menu entry or setting being visible does not mean the feature behind
-it is available; unbuilt panels say so.
+Production market data will come from our own backend through the chart's single
+`Datafeed` interface; that backend is not connected yet, so a production build has no
+data source and panels show their empty states.
+
+Development and tests use a deterministic simulated market. It is clearly labelled as
+simulated, ticks live, covers every interval from one second to one year with bars that
+agree across intervals, and splits volume into buys and sells so Delta and CVD have
+something to read. It is only included in the dev server, in tests, and in builds made
+with `VITE_SIM_MARKET=on`; production builds do not contain it. Order-flow features that
+need tick trades or Level 2 data are not implemented yet. A menu entry or setting being
+visible does not mean the feature behind it is available; unbuilt panels say so.
 
 ## Agent interface
 

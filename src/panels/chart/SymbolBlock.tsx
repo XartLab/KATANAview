@@ -47,7 +47,7 @@ function QuickSymbolSearch({ ctx, onSearch, onPicked }: { ctx: PanelContext; onS
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const directory = useDirectory(connections.includes('binance-public'))
+  const directory = useDirectory(connections)
   const rows = useMemo(() => directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parseSymbolQuery(query), { ...emptyFilter(), category }, 8) : [], [directory, query, category])
   const pick = (ref: string) => { ctx.dispatch({ type: 'symbol', symbol: ref }); onPicked() }
   const symbol = ctx.instance.symbol

@@ -21,11 +21,11 @@
 
 ```js
 const id = window.katana.addPanel('chart').widgetId
-window.katana.exec(id, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+window.katana.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
 window.katana.exec(id, { type: 'addLayer', ref: 'rsi' })
 ```
 
-品种写成 `代码@交易所`：现货 `BTCUSDT@binance`，U 本位永续 `BTCUSDT.P@binance`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
+品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
 
 ## 规矩
 

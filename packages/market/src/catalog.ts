@@ -46,7 +46,10 @@ export const VENUES: readonly Venue[] = [
   { id: 'hkex', name: '港交所', mark: '港', classes: ['stocks', 'indices', 'futures', 'options'], products: ['spot', 'future', 'option'], aliases: ['香港'] },
 ]
 
-const VENUE_INDEX = new Map(VENUES.map((venue) => [venue.id, venue]))
+/** 模拟市场（决策记录 0009）：只在开发与测试里有数据。能按代码解析出来，但不进交易所列表。 */
+export const SIM_VENUE: Venue = { id: 'sim', name: '模拟', mark: '模', classes: ['crypto'], products: ['spot', 'perp'] }
+
+const VENUE_INDEX = new Map([...VENUES, SIM_VENUE].map((venue) => [venue.id, venue]))
 export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id)
 
 export const venuesFor = (category: Category): readonly Venue[] => category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))

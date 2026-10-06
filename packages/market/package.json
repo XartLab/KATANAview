@@ -2,7 +2,7 @@
   "name": "@katanaview/market",
   "version": "0.0.0",
   "private": true,
-  "description": "KATANAview 市场目录：交易所、品种身份、搜索词，以及公开行情数据源。",
+  "description": "KATANAview 市场目录：交易所、品种身份、搜索词，以及只给开发与测试的模拟市场。",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
