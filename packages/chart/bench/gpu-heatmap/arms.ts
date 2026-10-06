@@ -1,22 +1,33 @@
 import * as THREE from 'three/webgpu'
+import { LadderData, drawLadder } from './ladder'
+// Worker 内联成 blob：测试页打成一个 HTML 发布，没有单独的 Worker 文件可拉。
+import BenchWorker from './worker.ts?worker&inline'
+import { wallClock, type FromWorker, type Samples, type ToWorker, type WorkerMode } from './protocol'
 import { aimCamera, appendedPanel, backendName, buildPanel, disposePanel, makeLut, renderShared, type Panel3 } from './scene'
 import { BUY_COLOR, COLS, ROWS, SELL_COLOR, STAGE, VIEW_COLS, VIEW_ROWS, colormap, view, type PanelData, type Rect } from './workload'
 
-// 四（五）种画法。每种都拿同样的面板数据与视图，搭好后每帧调 render，有新列时调 appended。
+// 各种画法。主线程的画法拿同样的面板数据与视图，搭好后每帧调 render，有新列时调 appended；
+// Worker 的画法数据和画图都在 Worker 里，自己挂 rAF、自己量，主线程每帧只发一个「输入」时间。
 
 export type ArmRun = {
   /** 实际用上的后端，写进结果。 */
   backend: string
+  /** 画图在哪个线程。Worker 画法自己追加数据、自己量。 */
+  thread: 'main' | 'worker'
   appended(panel: number, slot: number, moved: readonly number[]): void
   render(time: number): void
-  dispose(): void
+  /** Worker 画法：从现在起量。 */
+  measure?(): void
+  /** Worker 画法：交出量到的样本。 */
+  collect?(): Promise<Samples>
+  dispose(): void | Promise<void>
 }
 
 export type Arm = {
   id: string
   label: string
-  /** 搭不起来（这台机器不支持）时返回原因。 */
-  setup(stage: HTMLElement, panels: readonly PanelData[], rects: readonly Rect[]): Promise<ArmRun | string>
+  /** 搭不起来（这台机器不支持）时返回原因。still：只画一帧、不推进数据（截图核对用）。 */
+  setup(stage: HTMLElement, panels: readonly PanelData[], rects: readonly Rect[], still: boolean): Promise<ArmRun | string>
 }
 
 const dpr = () => window.devicePixelRatio || 1
@@ -58,6 +69,7 @@ function canvas2d(): Arm {
       })
       return {
         backend: 'Canvas2D',
+        thread: 'main',
         appended(index, slot) {
           const item = views[index]
           const heat = panels[index].heat
@@ -119,6 +131,7 @@ async function webgpuAvailable(): Promise<string | null> {
 function threeRun(panels: readonly PanelData[], items: Panel3[], renderers: THREE.WebGPURenderer[], draw: (time: number) => void, canvases: HTMLCanvasElement[], lut: THREE.DataTexture): ArmRun {
   return {
     backend: backendName(renderers[0]),
+    thread: 'main',
     appended(index, _slot, moved) {
       appendedPanel(items[index], panels[index], moved)
     },
@@ -217,10 +230,138 @@ function sharedCanvas(forceWebGL: boolean): Arm {
   }
 }
 
+// ---------- DOM 梯子 + 磁带（Canvas2D），主线程画：跟现在的市场深度、智能磁带一样 ----------
+
+function ladderMain(): Arm {
+  return {
+    id: 'ladder-main',
+    label: 'DOM + 磁带 Canvas2D，主线程',
+    async setup(stage, _panels, rects, still) {
+      const ladders = rects.map((_, index) => new LadderData(0x5eed + index))
+      const canvases = rects.map((rect) => placeCanvas(stage, rect))
+      const contexts = canvases.map((canvas, index) => {
+        canvas.width = Math.round(rects[index].width * dpr())
+        canvas.height = Math.round(rects[index].height * dpr())
+        const g = canvas.getContext('2d', { alpha: false })!
+        g.setTransform(dpr(), 0, 0, dpr(), 0, 0)
+        return g
+      })
+      return {
+        backend: 'Canvas2D',
+        thread: 'main',
+        appended() {},
+        render() {
+          ladders.forEach((ladder, index) => {
+            if (!still) ladder.step()
+            drawLadder(contexts[index], ladder, rects[index].width, rects[index].height)
+          })
+        },
+        dispose() { for (const canvas of canvases) canvas.remove() },
+      }
+    },
+  }
+}
+
+// ---------- Worker：照 Perspective viewer-charts 的做法，画图挪出主线程 ----------
+
+function waitFor<T extends FromWorker['type']>(worker: Worker, ...types: T[]): Promise<Extract<FromWorker, { type: T }>> {
+  return new Promise((resolve) => {
+    const listen = ({ data }: MessageEvent<FromWorker>) => {
+      if (!(types as string[]).includes(data.type)) return
+      worker.removeEventListener('message', listen)
+      resolve(data as Extract<FromWorker, { type: T }>)
+    }
+    worker.addEventListener('message', listen)
+  })
+}
+
+function workerArm(mode: WorkerMode): Arm {
+  const labels: Record<WorkerMode, [string, string]> = {
+    shared: ['webgl-worker-shared', 'three.js WebGL2，Worker 里一块画布盖住工作区'],
+    pool: ['webgl-worker-pool', 'three.js WebGL2，Worker 里上下文池 + 位图贴回各面板'],
+    ladder: ['ladder-worker', 'DOM + 磁带 Canvas2D，Worker'],
+  }
+  const [id, label] = labels[mode]
+  return {
+    id,
+    label,
+    async setup(stage, _panels, rects, still) {
+      if (typeof OffscreenCanvas === 'undefined' || !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return '这个浏览器没有 OffscreenCanvas'
+      const worker: Worker = new BenchWorker({ name: `bench-${mode}` })
+      // shared：一块盖住舞台的画布；ladder：每面板一块，都交给 Worker 画。pool：画布留在主线程，用 bitmaprenderer 贴 Worker 传回的位图。
+      const canvases = mode === 'shared' ? [placeCanvas(stage, { x: 0, y: 0, ...STAGE })] : rects.map((rect) => placeCanvas(stage, rect))
+      const offscreen = mode === 'pool' ? [] : canvases.map((canvas) => canvas.transferControlToOffscreen())
+      const presenters = mode === 'pool' ? canvases.map((canvas, index) => {
+        canvas.width = Math.round(rects[index].width * dpr())
+        canvas.height = Math.round(rects[index].height * dpr())
+        return canvas.getContext('bitmaprenderer')!
+      }) : []
+
+      // pool 模式的帧要贴到主线程的画布上才算出图：帧间隔与延迟在这里量。
+      let measuring = false
+      let lastPresent = 0
+      const presented: Samples = { cpu: [], frames: [], latency: [] }
+      worker.addEventListener('message', ({ data }: MessageEvent<FromWorker>) => {
+        if (data.type !== 'frame') return
+        data.bitmaps.forEach((bitmap, index) => presenters[index].transferFromImageBitmap(bitmap))
+        const now = performance.now()
+        if (measuring) {
+          presented.frames.push(now - lastPresent)
+          if (data.input !== null) presented.latency.push(wallClock() - data.input)
+        }
+        lastPresent = now
+      })
+
+      const message: ToWorker = { type: 'setup', mode, rects: [...rects], stage: STAGE, dpr: dpr(), canvases: offscreen, still }
+      const answer = waitFor(worker, 'ready', 'error')
+      worker.postMessage(message, offscreen)
+      const reply = await answer
+      const release = () => { worker.terminate(); for (const canvas of canvases) canvas.remove() }
+      if (reply.type === 'error') {
+        release()
+        return `Worker 里搭不起来：${reply.message}`
+      }
+      return {
+        backend: reply.backend,
+        thread: 'worker',
+        appended() {},
+        render() {
+          if (!still) worker.postMessage({ type: 'input', at: wallClock() } satisfies ToWorker)
+        },
+        measure() {
+          measuring = true
+          lastPresent = performance.now()
+          worker.postMessage({ type: 'measure' } satisfies ToWorker)
+        },
+        async collect() {
+          measuring = false
+          const answer = waitFor(worker, 'stats')
+          worker.postMessage({ type: 'collect' } satisfies ToWorker)
+          const { samples } = await answer
+          return mode === 'pool' ? { cpu: samples.cpu, frames: presented.frames, latency: presented.latency } : samples
+        },
+        async dispose() {
+          const answer = waitFor(worker, 'disposed')
+          worker.postMessage({ type: 'dispose' } satisfies ToWorker)
+          await Promise.race([answer, new Promise((resolve) => setTimeout(resolve, 1000))])
+          release()
+        },
+      }
+    },
+  }
+}
+
 export const ARMS: readonly Arm[] = [
   canvas2d(),
   perPanel(false),
   multiCanvas(),
   sharedCanvas(false),
   sharedCanvas(true),
+  workerArm('shared'),
+  workerArm('pool'),
+  ladderMain(),
+  workerArm('ladder'),
 ]
+
+/** 这一轮（#24：画图要不要搬出主线程）默认量的画法；其余的 0006 已经量过，要重量用 ?arms=。 */
+export const DEFAULT_ARMS = ['canvas2d', 'webgl-shared', 'webgl-worker-shared', 'webgl-worker-pool', 'ladder-main', 'ladder-worker']

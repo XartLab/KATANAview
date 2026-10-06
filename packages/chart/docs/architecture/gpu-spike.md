@@ -92,7 +92,13 @@ pnpm --filter @katanaview/chart bench:gpu        # 开发服务器，浏览器�
 pnpm --filter @katanaview/chart bench:gpu:build  # 打包到 bench/gpu-heatmap/dist
 ```
 
-- 点「开始」，五种画法 × 三种面板数依次量，约 1.5 分钟；量的时候别让页面到后台。量完点「复制结果」拿 JSON。
-- 开发时只量一部分：`?arms=canvas2d,webgl-shared&panels=1,4`。
-- 核对几种画法画的是不是同一张图：`?still&arms=<画法>&panels=4`，只画一帧、不追加，截图对比。
+- 点「开始」，依次量：默认的六种画法 × 三种面板数 × 主线程忙与不忙，约 4 分钟。量的时候别让页面到后台；量完点「复制结果」拿 JSON。
+- 默认的六种画法是第二轮（[#24](https://github.com/XartLab/KatanaConsole/issues/24)：画图要不要搬出主线程）用的：
+  - 对照：`canvas2d`、`webgl-shared`；
+  - Worker 的两种 GPU 画法：`webgl-worker-shared`（Worker 里一块画布盖住工作区）、`webgl-worker-pool`（上下文池，位图贴回各面板）；
+  - DOM 梯子加磁带：`ladder-main`（主线程）、`ladder-worker`（Worker）。
+  上面那张表里的其余画法要重量时，用 `?arms=` 点名。
+- 「主线程忙」是每 100ms 在主线程空转 30ms，模拟 React 重渲染、解析历史这类卡顿。`?jank=0` 只量不忙，`?jank=1` 只量忙。
+- 开发时只量一部分：`?arms=canvas2d,webgl-shared&panels=1,4&jank=0`。
+- 核对几种画法画的是不是同一张图：`?still&arms=<画法>&panels=4`，只画一帧、不追加，截图对比。Worker 画法也能这样核对。
 - 新结果存进 `bench/gpu-heatmap/results/<日期>-<机器>.json`，并更新上面的表。

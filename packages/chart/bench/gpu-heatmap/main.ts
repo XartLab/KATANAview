@@ -1,17 +1,33 @@
-import { ARMS, type Arm } from './arms'
+import { ARMS, DEFAULT_ARMS, type Arm } from './arms'
+import type { Samples } from './protocol'
 import { APPEND_MS, PanelData, STAGE, layout } from './workload'
 
-// GPU 技术验证的跑法：每种画法 × 每种面板数，先预热再连续量，记每帧画图的 CPU 时间（所有面板加起来）与实际帧间隔。
+// 渲染基准的跑法：每种画法 × 每种面板数 × 主线程忙不忙，先预热再连续量。记三样：
+// - 每帧画图的 CPU 时间（所有面板加起来，在画图的那个线程上量）；
+// - 实际出图的帧间隔（主线程画法看主线程的帧，Worker 画法看 Worker 的帧，位图贴回的看主线程贴上去的间隔）；
+// - 延迟：主线程这一帧开始，到用上它的那一帧画完（贴回的算到贴上去）。
 // 用法见图表包 docs/architecture/gpu-spike.md。
 
 const WARMUP_MS = 1000
 const MEASURE_MS = 5000
 const PANEL_COUNTS = [1, 4, 12]
+/** 「主线程忙」：每 100ms 空转 30ms，模拟 React 重渲染、解析历史这类卡顿。 */
+const JANK_EVERY_MS = 100
+const JANK_MS = 30
+
+function busy() {
+  const end = performance.now() + JANK_MS
+  while (performance.now() < end) {
+    // 空转，占着主线程。
+  }
+}
 
 type Result = {
   arm: string
   label: string
   panels: number
+  jank: boolean
+  thread: string
   backend: string
   frames: number
   fps: number
@@ -19,6 +35,8 @@ type Result = {
   cpuP95: number
   frameP50: number
   frameP95: number
+  latencyP50: number
+  latencyP95: number
   note?: string
 }
 
@@ -61,30 +79,34 @@ async function untilVisible() {
   }
 }
 
-async function measure(arm: Arm, count: number): Promise<Result> {
+async function measure(arm: Arm, count: number, jank: boolean): Promise<Result> {
   for (;;) {
     await untilVisible()
-    status.textContent = `在量：${arm.label} × ${count} 个面板…`
-    const result = await measureOnce(arm, count)
+    status.textContent = `在量：${arm.label} × ${count} 个面板${jank ? '，主线程忙' : ''}…`
+    const result = await measureOnce(arm, count, jank)
     if (result) return result
   }
 }
 
 /** 中途被打断（页面到了后台、或卡了一下）就返回 null，由上面重来。 */
-async function measureOnce(arm: Arm, count: number): Promise<Result | null> {
+const failed = (base: Omit<Result, 'backend' | 'thread' | 'frames' | 'fps' | 'cpuP50' | 'cpuP95' | 'frameP50' | 'frameP95' | 'latencyP50' | 'latencyP95'>, note: string): Result =>
+  ({ ...base, thread: '—', backend: '—', frames: 0, fps: NaN, cpuP50: NaN, cpuP95: NaN, frameP50: NaN, frameP95: NaN, latencyP50: NaN, latencyP95: NaN, note })
+
+async function measureOnce(arm: Arm, count: number, jank: boolean): Promise<Result | null> {
   const panels = Array.from({ length: count }, (_, index) => new PanelData(0x5eed + index))
   const rects = layout(count)
-  const base = { arm: arm.id, label: arm.label, panels: count }
+  const base = { arm: arm.id, label: arm.label, panels: count, jank }
   let run
   try {
-    run = await arm.setup(stage, panels, rects)
+    run = await arm.setup(stage, panels, rects, false)
   } catch (error) {
-    return { ...base, backend: '—', frames: 0, fps: NaN, cpuP50: NaN, cpuP95: NaN, frameP50: NaN, frameP95: NaN, note: `出错：${error instanceof Error ? error.message : String(error)}` }
+    return failed(base, `出错：${error instanceof Error ? error.message : String(error)}`)
   }
-  if (typeof run === 'string') return { ...base, backend: '—', frames: 0, fps: NaN, cpuP50: NaN, cpuP95: NaN, frameP50: NaN, frameP95: NaN, note: run }
+  if (typeof run === 'string') return failed(base, run)
 
-  const cpu: number[] = []
-  const frames: number[] = []
+  const local: Samples = { cpu: [], frames: [], latency: [] }
+  let samples = local
+  const jankTimer = jank ? setInterval(busy, JANK_EVERY_MS) : 0
   let start = await nextFrame()
   let last = start
   let appendedAt = start
@@ -97,43 +119,57 @@ async function measureOnce(arm: Arm, count: number): Promise<Result | null> {
       if (!measuring && now - start >= WARMUP_MS) {
         measuring = true
         start = now
+        run.measure?.()
       }
       const begin = performance.now()
-      while (now - appendedAt >= APPEND_MS) {
-        appendedAt += APPEND_MS
-        panels.forEach((panel, index) => {
-          const { slot, moved } = panel.append()
-          run.appended(index, slot, moved)
-        })
+      // Worker 画法的数据在 Worker 里追加，主线程这边只发输入。
+      if (run.thread === 'main') {
+        while (now - appendedAt >= APPEND_MS) {
+          appendedAt += APPEND_MS
+          panels.forEach((panel, index) => {
+            const { slot, moved } = panel.append()
+            run.appended(index, slot, moved)
+          })
+        }
       }
       run.render(now)
-      const spent = performance.now() - begin
-      if (measuring) {
-        cpu.push(spent)
-        frames.push(now - last)
+      const end = performance.now()
+      if (measuring && run.thread === 'main') {
+        local.cpu.push(end - begin)
+        local.frames.push(now - last)
+        local.latency.push(end - now)
       }
       last = now
       if (measuring && now - start >= MEASURE_MS) break
     }
+    if (run.collect) samples = await run.collect()
   } finally {
-    run.dispose()
+    clearInterval(jankTimer)
+    await run.dispose()
   }
   const elapsed = (last - start) / 1000
   return {
     ...base,
+    thread: run.thread === 'main' ? '主线程' : 'Worker',
     backend: run.backend,
-    frames: cpu.length,
-    fps: cpu.length / elapsed,
-    cpuP50: quantile(cpu, 0.5),
-    cpuP95: quantile(cpu, 0.95),
-    frameP50: quantile(frames, 0.5),
-    frameP95: quantile(frames, 0.95),
+    frames: samples.frames.length,
+    fps: samples.frames.length / elapsed,
+    cpuP50: quantile(samples.cpu, 0.5),
+    cpuP95: quantile(samples.cpu, 0.95),
+    frameP50: quantile(samples.frames, 0.5),
+    frameP95: quantile(samples.frames, 0.95),
+    latencyP50: quantile(samples.latency, 0.5),
+    latencyP95: quantile(samples.latency, 0.95),
   }
 }
 
 function show(result: Result) {
   const row = document.createElement('tr')
-  const cells = [result.label, String(result.panels), result.backend, ms(result.cpuP50), ms(result.cpuP95), ms(result.frameP50), ms(result.frameP95), Number.isFinite(result.fps) ? result.fps.toFixed(1) : '—', result.note ?? '']
+  const cells = [
+    result.label, String(result.panels), result.jank ? '忙' : '—', result.thread, result.backend,
+    ms(result.cpuP50), ms(result.cpuP95), ms(result.frameP50), ms(result.frameP95), ms(result.latencyP50), ms(result.latencyP95),
+    Number.isFinite(result.fps) ? result.fps.toFixed(1) : '—', result.note ?? '',
+  ]
   for (const text of cells) {
     const cell = document.createElement('td')
     cell.textContent = text
@@ -142,18 +178,20 @@ function show(result: Result) {
   table.append(row)
 }
 
-async function runAll(arms: readonly Arm[], counts: readonly number[]) {
+async function runAll(arms: readonly Arm[], counts: readonly number[], janks: readonly boolean[]) {
   const env = await environment()
   results.length = 0
   table.replaceChildren()
   for (const arm of arms) {
     for (const count of counts) {
-      const result = await measure(arm, count)
-      results.push(result)
-      show(result)
+      for (const jank of janks) {
+        const result = await measure(arm, count, jank)
+        results.push(result)
+        show(result)
+      }
     }
   }
-  output.textContent = JSON.stringify({ environment: env, warmupMs: WARMUP_MS, measureMs: MEASURE_MS, results }, null, 2)
+  output.textContent = JSON.stringify({ environment: env, warmupMs: WARMUP_MS, measureMs: MEASURE_MS, jank: { everyMs: JANK_EVERY_MS, busyMs: JANK_MS }, results }, null, 2)
   status.textContent = '量完了。'
 }
 
@@ -161,11 +199,12 @@ async function runAll(arms: readonly Arm[], counts: readonly number[]) {
 async function still(arm: Arm, count: number) {
   stage.replaceChildren()
   const panels = Array.from({ length: count }, (_, index) => new PanelData(0x5eed + index))
-  const run = await arm.setup(stage, panels, layout(count))
+  const run = await arm.setup(stage, panels, layout(count), true)
   if (typeof run === 'string') {
     status.textContent = run
     return
   }
+  // Worker 画法在搭好时已经画了那一帧（time = 750）；主线程画法在这里画。
   run.render(750)
   status.textContent = `画了一帧：${arm.label}（${run.backend}）`
 }
@@ -174,13 +213,14 @@ $<HTMLButtonElement>('#run').addEventListener('click', async (event) => {
   const button = event.currentTarget as HTMLButtonElement
   button.disabled = true
   try {
-    // 开发时可以用 ?arms=canvas2d,webgl-shared&panels=1,4 只量一部分。
+    // 开发时可以用 ?arms=canvas2d,webgl-shared&panels=1,4&jank=1 只量一部分（jank=0 只量不忙，jank=1 只量忙）。
     const params = new URLSearchParams(location.search)
-    const armIds = params.get('arms')?.split(',')
+    const armIds = params.get('arms')?.split(',') ?? DEFAULT_ARMS
     const counts = params.get('panels')?.split(',').map(Number) ?? PANEL_COUNTS
-    const arms = armIds ? ARMS.filter((arm) => armIds.includes(arm.id)) : ARMS
+    const janks = params.has('jank') ? [params.get('jank') === '1'] : [false, true]
+    const arms = ARMS.filter((arm) => armIds.includes(arm.id))
     if (params.has('still')) await still(arms[0], counts[0])
-    else await runAll(arms, counts)
+    else await runAll(arms, counts, janks)
   } finally {
     button.disabled = false
   }
