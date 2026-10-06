@@ -5,6 +5,7 @@
   "description": "KATANAview 图表引擎：无头引擎（数据、时间轴、价格轴、渲染、交互）+ Canvas 渲染 + 指标 + 数据源接口。功能对齐 TradingView，手感照 OpenMarket。",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "packageManager": "pnpm@11.20.0",
   "exports": {
     ".": "./src/index.ts"
   },
