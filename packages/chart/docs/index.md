@@ -30,7 +30,8 @@ flowchart TB
   [数据源](user/datafeed.md) · [可画层](user/primitives.md)
 - **架构**：引擎为什么是这个形状、各层能做什么不能做什么、画法 / 动效 / 交互的硬规则与实测参数。
   [总览](architecture/overview.md) · [边界与不变量](architecture/boundaries.md) · [渲染](architecture/rendering.md) ·
-  [动效](architecture/motion.md) · [交互](architecture/interaction.md) · [架构决策记录](architecture/adr/README.md)
+  [动效](architecture/motion.md) · [交互](architecture/interaction.md) · [GPU 技术验证](architecture/gpu-spike.md) ·
+  [架构决策记录](architecture/adr/README.md)
 - **贡献**：装环境、提交流程、测试、代码规范，以及往引擎里加东西的步骤。
   [环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) ·
   [代码规范](contributing/code-style.md) · [加一个指标](contributing/adding-a-study.md) ·

@@ -21,6 +21,12 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
+  packages/chart/bench:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+    .html: kebab-case
+    .json: kebab-case
   packages/market/src:
     .dir: kebab-case
     .ts: kebab-case
