@@ -1,0 +1,27 @@
+# 架构决策记录
+
+这里记的是引擎**为什么**是这个形状。每条记录一个架构决定：当时的背景、做了什么决定、接受了什么取舍，以及最重要的——这个决定
+留下的**不变量**，也就是代码其余部分依赖的规则。判断一个决定还成不成立时，读它的记录，问：不变量还成立吗？还值得它的代价吗？
+
+格式照 Vela 的 ADR。
+
+## 约定
+
+- **编号**：四位数字补零、只增不减（`0001`、`0002` …），编号不重用，被取代的记录也不删。
+- **文件名**：`NNNN-short-kebab-title.md`，标题写成决定本身，不写成问题。
+- **结构**：每条都有同样几节：标题、状态与来源、背景、决定、后果与取舍、不变量。
+- **状态**：`提议中`、`已采纳`、`被 NNNN 取代`、`已废弃`。被取代的记录留在原处。
+- **来源**：写日期和谁定的。用户确认过的决定同时记在 KatanaConsole 的 `docs/decisions.md`。
+
+## 索引
+
+| # | 标题 | 状态 |
+|---|---|---|
+| [0001](./0001-self-built-engine-reference-only.md) | 自研引擎，只参考功能与架构 | 已采纳 |
+| [0002](./0002-layering-enforced-by-dependency-cruiser.md) | 照 lightweight-charts 分层，依赖方向写成检查 | 已采纳 |
+| [0003](./0003-primitives-are-the-only-extension-point.md) | 往图上加东西只走可画层 | 已采纳 |
+| [0004](./0004-candle-geometry-from-openmarket.md) | K 线几何照 OpenMarket，与画法分开 | 已采纳 |
+| [0005](./0005-motion-measured-from-openmarket.md) | 动效与手感照 OpenMarket 实测 | 已采纳 |
+| [0006](./0006-gpu-via-threejs-orderflow-first.md) | GPU 用 Three.js，订单流先上，K 线暂留 Canvas2D | 已采纳 |
+| [0007](./0007-datafeed-modelled-on-tradingview.md) | 数据源接口照 TradingView Datafeed，引擎不带交易所 | 已采纳 |
+| [0008](./0008-source-in-console-split-with-history.md) | 源头在 Console，带历史拆到图表仓库 | 已采纳 |

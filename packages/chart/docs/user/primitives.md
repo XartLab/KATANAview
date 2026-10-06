@@ -1,0 +1,57 @@
+# 可画层
+
+往图上加东西只有一个入口：可画层（`ChartPrimitive`，照 lightweight-charts 的 series / pane primitive 设计）。引擎内置的极值标注、
+价格轴最高 / 最低、动量箭头、线类图脉冲也是可画层；绘图工具、委托 / 持仓线、告警线、订单流叠加以后都照此接，不在引擎里硬写。
+
+## 挂上与摘掉
+
+```ts
+const detach = chart.attachPrimitive({
+  draw(scope) {
+    const y = Math.round(scope.y(85_200) * scope.dpr)
+    scope.ctx.fillStyle = 'rgba(79,163,255,.15)'
+    scope.ctx.fillRect(0, y, scope.width * scope.dpr, 20 * scope.dpr)
+  },
+})
+
+detach()
+```
+
+## 能做的事
+
+| 成员 | 说明 |
+|---|---|
+| `pane?` | 画在哪一格，默认 `main`。 |
+| `layer?` | `bottom`（K 线下面、网格之上）/ `normal`（K 线、指标、现价线之上，默认）/ `top`（上层画布，跟十字线一起重画，给跟着鼠标或一直在动的东西）。 |
+| `draw(scope)` | 在窗格里画。 |
+| `axisLabels(scope)` | 价格轴上的标签 `{ price, text, title?, background, color? }`，跟别的标签一起让位。 |
+| `autoscale(from, to)` | 要求自动缩放把 `{ low, high }` 包进来；`from` / `to` 是可见的整根序号。 |
+| `hitTest(x, y)` | 命中时返回 `{ id, cursor? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。 |
+| `animating(now)` | 还在动就返回 true，引擎续下一帧（顶层的只续上层画布）。 |
+| `attached(host)` / `detached()` | 挂上时拿到 `host.requestUpdate()`，状态变了用它请求重画。 |
+
+## 画的时候拿到什么（`scope`）
+
+- `ctx`、`dpr`：画布已平移到所在窗格左上角并裁剪在窗格内，单位是**设备像素**。
+- `width`、`height`：窗格的 CSS 像素宽高。
+- `x(logical)`、`y(price)`、`logicalAt(x)`、`priceAt(y)`：CSS 像素，画的时候乘 `dpr`。
+- `column(index)`：第 index 根 K 线中线的设备像素横坐标，要跟 K 线影线对齐的点和线用它。
+- `bars`、`visible`、`barSpacing`、`options`、`precision`、`format`、`now`（动画时钟）。
+
+## 规矩
+
+- 可画层自己管自己的状态，自己读 `scope.options` 决定画不画；**不要在 `draw` 里改引擎的状态**。
+- 只画在自己的窗格里；不碰 DOM。
+- 跟数据有关的东西按价格和逻辑序号算，不要缓存像素坐标跨帧用（缩放、平移、换缩放比时都会变）。
+
+## 价格线
+
+价格线是现成的可画层：
+
+```ts
+const line = chart.createPriceLine({ price: 85_000, color: '#4fa3ff', lineStyle: 'dashed', title: '委托', id: 'order-1' })
+line.applyOptions({ price: 85_100 })
+line.remove()
+```
+
+线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中（鼠标变手形，单击事件的 `hovered` 是这个 id）。

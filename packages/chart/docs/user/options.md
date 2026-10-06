@@ -1,0 +1,36 @@
+# 选项
+
+`createChart(container, options)` 与 `applyOptions(patch)` 都收部分选项；嵌套的对象（`colors`、`priceScale`、`timeScale`、
+`crosshair`、`volume`、`lastPrice`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
+
+| 选项 | 默认 | 说明 |
+|---|---|---|
+| `seriesType` | `'candles'` | 13 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`。换图型时旧画面交叉淡出。 |
+| `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量的颜色。 |
+| `precision` | `null` | 价格小数位；`null` 从数据推断。 |
+| `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |
+| `priceScale.inverted` | `false` | 价格轴反转。 |
+| `priceScale.autoScale` | `true` | 自动缩放；拖价格轴会转成手动，双击价格轴回自动。 |
+| `priceScale.marginTop` / `marginBottom` | `0.05` / `0.05` | 自动缩放时上下留的比例。 |
+| `timeScale.barSpacing` | `8` | 每根的间距（CSS 像素）。 |
+| `timeScale.minBarSpacing` / `maxBarSpacing` | `0.5` / `60` | 缩放的上下限。 |
+| `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
+| `crosshair.mode` | `'normal'` | `normal` / `magnet`（吸到收盘价）/ `hidden`。 |
+| `grid` | `'none'` | `both` / `horizontal` / `vertical` / `none`。 |
+| `volume.visible` / `volume.height` | `true` / `0.2` | 主图底部的成交量，占主图高的比例。 |
+| `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |
+| `lastPrice.countdown` | `true` | 现价标签下的本根倒计时（要给 `intervalMs`）。 |
+| `lastPrice.pulse` | `true` | 线类图最新一点的呼吸脉冲。 |
+| `lastPrice.momentum` | `true` | 最新价跳过可见范围 1% 时最新一根右侧的动量箭头。 |
+| `maxima` | `'basic'` | 极值标注：`off` / `basic`（可见范围最高最低）/ `advanced`（波段高低点与涨跌幅）。 |
+| `highLow` | `'off'` | 可见范围最高 / 最低价的价格轴标签与横线（`off` / `label` / `line` / `both`）。 |
+| `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。 |
+| `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
+| `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
+
+## 默认颜色
+
+背景 `#141311`，文字 `#b8b0a0`，涨 `#5bd36b`，跌 `#ff5a5a`，线类图 `#ff6a1f`，十字线标签底 `#2b2823`、字 `#ede6d6`，
+成交量涨跌色为涨跌色的 35% 透明度，网格与轴线是 5% / 8% 白。完整列表见 `DEFAULT_COLORS`。
+
+性能数字、帧率、计时一律不画到图上。

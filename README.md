@@ -10,7 +10,7 @@
   <p>
     <a href="#quick-start">Quick start</a> ·
     <a href="#whats-in-the-box">What's in the box</a> ·
-    <a href="packages/chart/docs/SPEC.md">Chart specification</a> ·
+    <a href="packages/chart/docs/index.md">Chart docs</a> ·
     <a href="docs/decisions.md">Decisions</a> ·
     <a href="AGENTS.md">Agent guide</a> ·
     <a href="#license">License</a>
@@ -120,8 +120,8 @@ change has to pass.
 ## Documentation
 
 - [Decisions](docs/decisions.md): confirmed decisions and the direction of the project.
-- [Chart specification](packages/chart/docs/SPEC.md): the chart engine's layers,
-  rendering, motion and interaction rules, interface, tests and roadmap.
+- [Chart documentation](packages/chart/docs/index.md): user guides, architecture (layers, boundaries,
+  rendering, motion and interaction rules, decision records) and contributing guides for the chart engine.
 - [Issues](https://github.com/XartLab/KatanaConsole/issues): bug reports and questions.
 
 ## Development

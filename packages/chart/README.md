@@ -11,7 +11,7 @@
 
   <p>
     <a href="#quick-start">Quick start</a> ·
-    <a href="docs/SPEC.md">Specification</a> ·
+    <a href="docs/index.md">Documentation</a> ·
     <a href="#extending-primitives">Primitives</a> ·
     <a href="https://github.com/XartLab/KatanaConsole">KatanaConsole</a> ·
     <a href="#license-and-attribution">License</a>
@@ -32,7 +32,7 @@ the direction of dependencies between layers is checked on every test run.
 
 > **Status:** pre-release, not published to npm. The chart shows one primary OHLCV series
 > with indicator panes. Multi-series charts, multiple price axes, drawing tools, GPU
-> order-flow rendering and replay are on the [roadmap](docs/SPEC.md#12-路线), not shipped.
+> order-flow rendering and replay are on the [roadmap](docs/roadmap.md), not shipped.
 
 ## What's in the box
 
@@ -52,7 +52,8 @@ the direction of dependencies between layers is checked on every test run.
 Inside, the source is split by layer: `model/` holds data and calculations, `render/`
 draws, `primitives/` holds the extension interface and built-in primitives, `view/` owns the DOM,
 motion and input, and `api/` wires the public interface. See the
-[specification](docs/SPEC.md#2-模块与分层) for what each layer may and may not depend on.
+[architecture overview](docs/architecture/overview.md) and [boundaries](docs/architecture/boundaries.md)
+for what each layer may and may not depend on.
 
 ## Installing
 
@@ -124,10 +125,18 @@ Public coordinates are CSS pixels; primitives draw in device pixels, so multiply
 
 ## Documentation
 
-The [specification](docs/SPEC.md) is the reference for the engine: what it is for, the
-layers and their dependency rules, coordinate conventions, rendering, motion and
-interaction rules (with the measured values), the public interface, primitives, testing,
-code style and the roadmap.
+Full documentation lives in [docs/](docs/index.md), written in Chinese for the team:
+
+- **User guides**: [quickstart](docs/user/quickstart.md), [API reference](docs/user/api-reference.md),
+  [options](docs/user/options.md), [datafeed](docs/user/datafeed.md) and [primitives](docs/user/primitives.md).
+- **Architecture**: [overview](docs/architecture/overview.md), [boundaries](docs/architecture/boundaries.md),
+  [rendering](docs/architecture/rendering.md), [motion](docs/architecture/motion.md),
+  [interaction](docs/architecture/interaction.md) and the [decision records](docs/architecture/adr/README.md).
+- **Contributing**: [setup](docs/contributing/setup.md), [workflow](docs/contributing/workflow.md),
+  [testing](docs/contributing/testing.md), [code style](docs/contributing/code-style.md), and how to add a
+  [study](docs/contributing/adding-a-study.md), a [chart style](docs/contributing/adding-a-series-style.md) or a
+  [built-in primitive](docs/contributing/adding-a-built-in-primitive.md).
+- **[Roadmap](docs/roadmap.md)**: what is planned and not shipped.
 
 ## Development
 

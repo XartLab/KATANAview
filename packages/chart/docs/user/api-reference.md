@@ -1,0 +1,81 @@
+# 接口参考
+
+全部从包的出口 `@katanaview/chart`（`src/index.ts`）引入。接口照 lightweight-charts 的 `IChartApi` 设计，名字与语义尽量一致。
+
+## 坐标与单位
+
+- **CSS 像素**：公开接口、选项、事件里的 x / y 都是 CSS 像素。可画层画的时候用设备像素（乘 `scope.dpr`），见 [可画层](primitives.md)。
+- **逻辑序号**：第 i 根 K 线的中心在序号 i，占 [i − 0.5, i + 0.5)；可以带小数、小于 0、超出数据（右边的未来区域）。
+- **x** 相对图表左边；**y** 相对所在窗格的顶边。主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。
+- **时间**：K 线的开盘时间，Unix 毫秒。
+
+## 创建与数据
+
+| 接口 | 说明 |
+|---|---|
+| `createChart(container, options?)` | 挂到容器上，返回 `ChartApi`。 |
+| `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
+| `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
+| `update(bar)` | 同一根更新或新开一根；比最后一根旧的忽略。 |
+| `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
+| `applyOptions(patch)` / `options()` | 改选项 / 读选项，见 [选项](options.md)。 |
+| `screenshot()` | 主层 + 上层合成的一张画布。 |
+| `remove()` | 摘掉图、停掉所有监听与动画。 |
+| `element` | 图的根元素。 |
+| `attachDatafeed(chart, feed, options)` | 接数据源，见 [数据源](datafeed.md)。返回 `{ detach() }`。 |
+
+## 视图
+
+| 接口 | 说明 |
+|---|---|
+| `scrollBars(n)` | 视图往右（未来方向）挪 n 根，负数往左看历史。 |
+| `zoom(factor)` | 缩放（大于 1 放大），以最新一根为锚平滑过去。 |
+| `scrollToRealtime()` | 平滑滚回最新一根。 |
+| `resetView()` | 间距、右侧留白、各格自动缩放全部复位。 |
+| `fitContent()` | 把全部数据放进视野。 |
+| `setAutoScale(on)` | 主图价格轴自动缩放开关。 |
+| `visibleLogicalRange()` / `setVisibleLogicalRange({ from, to })` | 左右边缘的逻辑序号；没有数据时读到 null。 |
+| `visibleTimeRange()` / `setVisibleTimeRange({ from, to })` | 第一根、最后一根可见 K 线的开盘时间。 |
+| `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。 |
+
+## 坐标换算
+
+| 接口 | 说明 |
+|---|---|
+| `priceToCoordinate(price, pane?)` / `coordinateToPrice(y, pane?)` | 价格 ↔ 窗格里的 y；`pane` 默认 `main`，没有这格返回 null。 |
+| `logicalToCoordinate(logical)` / `coordinateToLogical(x)` | 逻辑序号 ↔ x。 |
+| `timeToCoordinate(time)` / `coordinateToTime(x)` | 开盘时间 ↔ x；时间要正好是某根的开盘时间，x 处要有 K 线，否则 null。 |
+
+## 事件
+
+| 接口 | 事件 |
+|---|---|
+| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。 |
+| `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
+| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height }`，给宿主摆图例。 |
+
+每个 `subscribe…` 都返回取消订阅的函数。
+
+## 指标
+
+| 接口 | 说明 |
+|---|---|
+| `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible? }`；参数没变的不重算；注册表里没有的 `type` 忽略。 |
+| `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
+| `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
+
+内置 19 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡。Delta、CVD、主买主卖量要 K 线里的 `buyVolume`，没有时不画，
+读数里报 `missing: 'buyVolume'`。计算用 MIT 的 `@ixjb94/indicators`，它没有或算法跟 TradingView 不一致的自己写。
+
+## 可画层与价格线
+
+| 接口 | 说明 |
+|---|---|
+| `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
+| `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id? })` | 加一条价格线，返回 `{ applyOptions, options, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中。 |
+
+## 其他导出
+
+`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、`SOURCES`，
+以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、`ChartPrimitive`、`Datafeed` 等）。
