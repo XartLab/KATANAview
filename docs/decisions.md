@@ -90,3 +90,12 @@
 - 两个仓库的 README 照 Vela 的结构：居中的标题、一句话定位、特性短语、徽章、导航链接；简介；What's in the box；
   安装；Quick start；功能各节；扩展方式；文档；开发；许可与署名。lightweight-charts 补充了 AI coding assistants 一节的写法。
 - README 用英文（跟两个参考项目一致），只写已经做到的；没上 npm、没有 CI，就不放对应的徽章。
+
+## 2026-10-06 · 先把规范定齐再开发，流程做成可复用的技能（用户确认）
+
+- 开发之前先把规范全部做好：照 Vela 与 lightweight-charts 补齐按读者分的文档（使用 / 架构 / 贡献，含架构决策记录）、
+  CHANGELOG 与版本规则、CONTRIBUTING、SECURITY、GitHub 问题与合并请求模板、CI、按 Vela 的 Agent Guide 重写的 AGENTS.md。
+- 文档语言：对外英文（README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板），对内中文（docs、决定记录、AGENTS）。
+- 这套流程要能复用：放在我们自己的 GitHub 仓库 `XartLab/Agentskills`，开发时用到的技能、遇到的问题（前端开发为主）都记进去；
+  设计那一段归 design-pipeline，遇到跟它有关的问题顺手给它提 PR。
+- CI 的浏览器测试在 Playwright 官方镜像里跑，截图基线也在同一个镜像里生成（Claude 提议：本地生成的基线在 CI 上差 1%–3% 的像素）。
