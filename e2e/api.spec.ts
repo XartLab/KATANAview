@@ -99,3 +99,72 @@ test('单击 / 双击事件：给出那根 K 线、窗格和价格；拖过的�
   expect(first.pane).toBe('main')
   expect(Math.abs(first.price - target.price)).toBeLessThan(1)
 })
+
+test.describe('可画层（照 lightweight-charts 的 primitive）', () => {
+  test('画的时候拿到的坐标跟公开坐标接口一致；摘掉后不再画', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      const chart = window.harness.chart!
+      const bars = window.harness.history
+      const index = bars.length - 5
+      const seen: { x: number; y: number }[] = []
+      const detach = chart.attachPrimitive({ draw: (scope) => { seen.push({ x: scope.x(index), y: scope.y(bars[index].close) }) } })
+      await window.harness.frames(3)
+      const drawn = seen.length
+      const now = { x: chart.logicalToCoordinate(index), y: chart.priceToCoordinate(bars[index].close)! }
+      detach()
+      chart.zoom(1.5)
+      await window.harness.frames(10)
+      return { first: seen[drawn - 1], drawn, after: seen.length, ...now }
+    })
+    expect(result.drawn).toBeGreaterThan(0)
+    expect(result.first.x).toBeCloseTo(result.x, 6)
+    expect(result.first.y).toBeCloseTo(result.y, 6)
+    expect(result.after).toBe(result.drawn)
+  })
+
+  test('自动缩放把可画层要的价格范围包进来', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      const chart = window.harness.chart!
+      const high = Math.max(...window.harness.history.map((bar) => bar.high)) + 500
+      chart.attachPrimitive({ autoscale: () => ({ low: high - 1, high }) })
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      return { high, top: chart.coordinateToPrice(0)! }
+    })
+    expect(result.top).toBeGreaterThan(result.high)
+  })
+
+  test('命中测试：悬停换鼠标样式，单击事件带上命中的 id', async ({ page }) => {
+    await page.evaluate(() => {
+      const events: unknown[] = []
+      Object.assign(window, { events })
+      const chart = window.harness.chart!
+      chart.attachPrimitive({ hitTest: (x, y) => x > 100 && x < 200 && y > 100 && y < 200 ? { id: 'box', cursor: 'pointer' } : null })
+      chart.subscribeClick((event) => events.push(event.hovered))
+    })
+    const box = (await page.locator('canvas').nth(1).boundingBox())!
+    await page.mouse.move(box.x + 150, box.y + 150)
+    await expect(page.locator('canvas').nth(1)).toHaveCSS('cursor', 'pointer')
+    await page.mouse.click(box.x + 150, box.y + 150)
+    await page.mouse.click(box.x + 300, box.y + 300)
+    await expect(page.locator('canvas').nth(1)).toHaveCSS('cursor', 'crosshair')
+    expect(await page.evaluate(() => (window as unknown as { events: unknown[] }).events)).toEqual(['box', null])
+  })
+
+  test('还在动的可画层引擎会续帧；停了就不再画', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      const chart = window.harness.chart!
+      let draws = 0
+      let moving = true
+      chart.attachPrimitive({ layer: 'top', draw: () => { draws++ }, animating: () => moving })
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const whileMoving = draws
+      moving = false
+      await window.harness.frames(3)
+      const stopped = draws
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      return { whileMoving, stopped, later: draws }
+    })
+    expect(result.whileMoving).toBeGreaterThan(10)
+    expect(result.later).toBe(result.stopped)
+  })
+})

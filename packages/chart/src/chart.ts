@@ -1,8 +1,10 @@
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars } from './bars'
-import { approach, Fader, Fling, frameDt, Momentum, MOTION, Tween, VelocityTracker } from './motion'
+import { builtinPrimitives } from './decorations'
+import { approach, Fader, Fling, frameDt, MOTION, Tween, VelocityTracker } from './motion'
 import { layoutPanes, MAIN_STRETCH, paneAt, resizePanes, separatorAt, STUDY_STRETCH, type PaneBox } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { axisWidthFor, drawMain, drawOverlay, formatValue, lastPriceColor, pillFont, tickCandidates, wantsPulse, type Crosshair, type Frame, type Layout, type PaneView } from './render'
+import type { ChartPrimitive, PrimitiveHit } from './primitive'
+import { axisWidthFor, drawMain, drawOverlay, formatValue, lastPriceColor, pillFont, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView } from './render'
 import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
 import { TimeMarks } from './time-ticks'
@@ -80,6 +82,9 @@ export type ChartApi = {
   setVisibleTimeRange(range: { from: number; to: number }): void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+
+  /** 挂一个可画层（见 primitive.ts），返回摘掉它的函数。 */
+  attachPrimitive(primitive: ChartPrimitive): () => void
 }
 
 const AXIS_HEIGHT = 28
@@ -171,8 +176,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   let shown: Bar[] = []
   let reveal: { before: number; start: number } | null = null
   let labelColor: { color: string; from: string | null; start: number } | null = null
-  const momentum = new Momentum()
-  let visibleSpan = 0
+  // 可画层：内置的（极值、最高最低、动量箭头、脉冲）先挂上，外部的经 attachPrimitive 往后加。
+  let primitives: ChartPrimitive[] = builtinPrimitives()
+  /** 鼠标下面命中的可画层（悬停时的鼠标样式、单击 / 双击事件的 hovered）。 */
+  let hovered: PrimitiveHit | null = null
   let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
   let snapScales = true
   let snapTicks = true
@@ -251,7 +258,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
-      bars: shown, time, price, options, precision, layout, now: Date.now(), panes: paneViews(), marks,
+      bars: shown, time, price, options, precision, layout, now: Date.now(), clock: now, panes: paneViews(), marks, primitives,
       last: display[display.length - 1],
       reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
       labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
@@ -363,7 +370,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
     }
     for (const state of studies) if (state.def.overlay && state.spec.visible !== false && state.output) studyExtent(state.output, from, future, range)
-    visibleSpan = range.high - range.low
+    primitiveExtent('main', from, to, range)
     price.autoFit(range.low, range.high, display[from].close, how)
     for (const pane of panes) {
       if (!pane.study?.output) continue
@@ -372,7 +379,19 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
         studyExtent(pane.study.output, from, future, own)
         for (const level of pane.study.output.levels) { own.low = Math.min(own.low, level.value); own.high = Math.max(own.high, level.value) }
       }
+      primitiveExtent(pane.id, from, to, own)
       if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+    }
+  }
+
+  /** 可画层要求包进自动缩放的价格范围。 */
+  function primitiveExtent(pane: string, from: number, to: number, range: { low: number; high: number }) {
+    for (const primitive of primitives) {
+      if ((primitive.pane ?? 'main') !== pane) continue
+      const extent = primitive.autoscale?.(from, to)
+      if (!extent) continue
+      range.low = Math.min(range.low, extent.low)
+      range.high = Math.max(range.high, extent.high)
     }
   }
 
@@ -427,13 +446,18 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     }
     const ghostAlpha = ghost ? 1 - (now - ghost.start) / MOTION.crossfadeMs : 0
     if (ghost && ghostAlpha <= 0) ghost = null
-    const pulse = wantsPulse(options, shown.length)
-    const last = display[display.length - 1]
-    const arrows = options.lastPrice.momentum && last !== undefined && momentum.step(last.close, visibleSpan, now, lastFrameAt ? Math.min(now - lastFrameAt, 50) : 16.67)
-    drawOverlay(overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null, pulse, momentum: arrows ? { up: momentum.up, down: momentum.down } : null })
-    lastFrameAt = moving || ghost || pulse || arrows ? now : 0
-    if (moving) invalidate(true)
-    else if (ghost || pulse || arrows) invalidate(false)
+    drawOverlay(overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null })
+    // 可画层还在动：顶层的只续上层画布，其余的续主层。
+    let animatingTop = false
+    let animatingMain = false
+    for (const primitive of primitives) {
+      if (!primitive.animating?.(now)) continue
+      if ((primitive.layer ?? 'normal') === 'top') animatingTop = true
+      else animatingMain = true
+    }
+    lastFrameAt = moving || ghost || animatingTop || animatingMain ? now : 0
+    if (moving || animatingMain) invalidate(true)
+    else if (ghost || animatingTop) invalidate(false)
   }
 
   function paintLatestButton() {
@@ -537,7 +561,24 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     const index = Math.round(logical)
     const bar = display.length > 0 && index >= 0 && index < display.length ? raw[index] ?? null : null
     const pane = panes[paneIndex(y)] ?? null
-    return { x, y, logical, index: bar ? index : null, time: bar?.time ?? null, bar, pane: pane?.id ?? null, price: pane ? pane.price.priceAt(y - pane.box.top) : null }
+    return { x, y, logical, index: bar ? index : null, time: bar?.time ?? null, bar, pane: pane?.id ?? null, price: pane ? pane.price.priceAt(y - pane.box.top) : null, hovered: hitAt(x, y)?.id ?? null }
+  }
+
+  const LAYERS = ['top', 'normal', 'bottom'] as const
+
+  /** 鼠标下面的可画层：从最上层、最后挂上的往下找，第一个命中的算。 */
+  function hitAt(x: number, y: number): PrimitiveHit | null {
+    const pane = panes[paneIndex(y)]
+    if (!pane) return null
+    for (const layer of LAYERS) {
+      for (let k = primitives.length - 1; k >= 0; k--) {
+        const primitive = primitives[k]
+        if (!primitive.hitTest || (primitive.layer ?? 'normal') !== layer || (primitive.pane ?? 'main') !== pane.id) continue
+        const hit = primitive.hitTest(x, y - pane.box.top)
+        if (hit) return hit
+      }
+    }
+    return null
   }
 
   const paneById = (id = 'main') => panes.find((pane) => pane.id === id) ?? null
@@ -562,7 +603,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     if (press && Math.hypot(point.x - press.x, point.y - press.y) > 3) press.moved = true
     if (!drag) {
       const where = region(point.x, point.y)
-      overlay.style.cursor = CURSORS[where]
+      hovered = where === 'pane' ? hitAt(point.x, point.y) : null
+      overlay.style.cursor = hovered?.cursor ?? CURSORS[where]
       setHoverSeparator(where === 'separator' ? separatorAt(boxes(), point.y) : -1)
       moveCrosshair(point.x, point.y)
       return
@@ -705,7 +747,6 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       candle = null
       reveal = null
       labelColor = null
-      momentum.reset()
       snapScales = true
       snapTicks = true
       for (const pane of panes) pane.price.resetFit()
@@ -853,6 +894,17 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     subscribeClick(listener) { clickListeners.add(listener); return () => clickListeners.delete(listener) },
     subscribeDblClick(listener) { dblClickListeners.add(listener); return () => dblClickListeners.delete(listener) },
+    attachPrimitive(primitive) {
+      primitives = [...primitives, primitive]
+      primitive.attached?.({ requestUpdate: () => invalidate() })
+      invalidate()
+      return () => {
+        if (!primitives.includes(primitive)) return
+        primitives = primitives.filter((item) => item !== primitive)
+        primitive.detached?.()
+        invalidate()
+      }
+    },
     remove() {
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)

@@ -6,3 +6,4 @@ export { DEFAULT_COLORS, DEFAULT_OPTIONS, SERIES_TYPES, type AxisLabelMode, type
 export { formatValue } from './render'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { SOURCES, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput } from './studies/types'
+export type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveHit, PrimitiveHost, PrimitiveLayer, PrimitiveScope } from './primitive'
