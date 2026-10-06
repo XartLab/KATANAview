@@ -9,7 +9,7 @@
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck",
     "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src",
-    "lint:docs": "remark --quiet --frail --no-stdout .",
+    "lint:docs": "node scripts/check-docs.mjs",
     "test": "pnpm lint:structure && pnpm lint:docs && vitest run",
     "test:e2e": "pnpm --filter @katanaview/chart e2e",
     "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update"
@@ -37,9 +37,10 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "dependency-cruiser": "18.5.0",
-    "remark-cli": "12.0.1",
+    "remark": "15.0.1",
     "remark-validate-links": "13.1.0",
     "typescript": "^7.0.2",
+    "unified-engine": "11.2.2",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
   }
