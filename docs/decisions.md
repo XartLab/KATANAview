@@ -40,3 +40,8 @@
 - 拖动、甩、横滑、缩放动画中价格轴走包络（照 OpenMarket：出界才扩、多留 8%，宽出 1.6 倍才收），松手后平滑回到贴合；差不到半个像素不追。
 - 时间刻度照 TradingView / lightweight-charts：对整段数据按级别挑，平移只取可见段，缩放到间隔变了才重挑。
 - 回到最新按钮照 TradingView：最新一根滚出视野时在主图右下角出现，点了平滑滚回。看历史时来新 K 线视图不动（原已如此）。
+
+## 2026-10-06 · 桌面端不急，跟 OpenAlice 的思路走；前端渲染不用 Rust（用户确认）
+
+- 桌面端暂不做。要做时跟 OpenAlice 对齐：它的桌面版是 `apps/desktop` 一层 Electron 外壳（electron-builder 出安装包、electron-updater 自动更新），界面仍是网页。Console 作为 OpenAlice 的交易面板，到时直接放进那层外壳或照同样的方式打包，不另起一套。
+- 前端与图表渲染继续用 TypeScript（Canvas2D，GPU 部分用 Three.js），不改 Rust。Rust 只在实测需要时用于订单流聚合计算（WASM 放后台线程）或服务端。KATANAview 里的 Rust / GPUI 原生客户端路线维持「无限期推迟」。
