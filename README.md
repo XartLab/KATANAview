@@ -29,7 +29,7 @@ Indicator availability depends on the data source. Order-flow features that requ
 ### Run locally
 
 ```bash
-git clone https://github.com/2233admin/KatanaConsole.git
+git clone https://github.com/XartLab/KatanaConsole.git
 cd KatanaConsole
 pnpm install --frozen-lockfile
 pnpm dev
@@ -58,7 +58,7 @@ This connection provides market data only. It cannot place orders.
 
 ### Related chart repository
 
-[KatanaViewChart](https://github.com/2233admin/KatanaViewChart) is the standalone chart library, extracted with its commit history.
+[KatanaViewChart](https://github.com/XartLab/KatanaViewChart) is the standalone chart library, extracted with its commit history.
 
 Console currently consumes its **local workspace copy** of `@katanaview/chart`, not a published npm release or a GitHub-installed dependency. Creating the standalone repository does not change that dependency.
 
@@ -116,7 +116,7 @@ window.katana?.history()
 - [Project decisions](docs/decisions.md): confirmed decisions and the development direction.
 - [Chart specification](packages/chart/docs/SPEC.md): rendering, interaction, interfaces, tests, and the chart roadmap.
 - [Contributor guidance](AGENTS.md): project constraints and delivery requirements.
-- [Issues](https://github.com/2233admin/KatanaConsole/issues): bug reports and project questions.
+- [Issues](https://github.com/XartLab/KatanaConsole/issues): bug reports and project questions.
 
 The feature roadmap is documented separately. Planned multi-series charts, drawing tools, GPU order-flow rendering, and replay must not be treated as completed capabilities.
 
