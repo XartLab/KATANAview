@@ -31,7 +31,9 @@ Nothing has been released yet. This entry describes what the application does to
   show to the second, and a bar on the left sizes each trade. You can show only buys or only
   sells, set a minimum trade value (including a whale preset for $200K and above), and trades
   well above the recent average are shown in bold. The trade rate over the last ten seconds is
-  shown at the top.
+  shown at the top. Following ATAS Smart Tape, the panel settings let you change the background,
+  alternating row, header and buy/sell colours, the font size and row height, price and size
+  decimals and whether large sizes are shortened to K and M, and show times to the millisecond.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say

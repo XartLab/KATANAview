@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Datafeed, Trade } from '@katanaview/chart'
 import { feedFor, useDirectory } from '../../connections/data-sources'
 import { Button } from '../../ui/Button'
@@ -8,12 +8,11 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { drawTape, layoutTapeColumns, readTapePalette } from './tape-draw'
-import { RECENT, filterTrades, mergeTrades, recentStats, tradeRate, type TapeSide, type TapeUnits } from './tape-model'
+import { RECENT, filterTrades, mergeTrades, recentStats, tradeRate } from './tape-model'
+import { tapeView } from './tape-settings'
 
 // 逐笔成交带主体：先订实时成交、同时拉最近 RECENT 笔历史，按 id 去重合并（跟图表接数据源的做法一样，先订再拉，不漏）。
-// 有新成交才重画；列头是 DOM，行画在 Canvas2D 上。速率每半秒更新一次。
-
-export const ROW_HEIGHT = 20
+// 有新成交或设置变了才重画；列头是 DOM，行画在 Canvas2D 上。速率每半秒更新一次。
 
 export function TapeBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
@@ -42,21 +41,9 @@ function TapeList({ ctx, feed, symbol, precision }: { ctx: PanelContext; feed: D
   const [rate, setRate] = useState<number | null>(null)
   const [ready, setReady] = useState(false)
   const [filteredOut, setFilteredOut] = useState(false)
-  const columns = resolveColumns(ctx.spec.columns, instance.config.columns)
-  const [state] = useState(() => ({
-    current: {
-      trades: [] as Trade[],
-      dirty: true,
-      filteredOut: false,
-      view: { side: 'all' as TapeSide, minNotional: 0, units: 'usd' as TapeUnits, columns },
-    },
-  }))
-  state.current.view = {
-    side: settings.side === 'buy' || settings.side === 'sell' ? settings.side : 'all',
-    minNotional: Number(settings.minNotional),
-    units: settings.units === 'base' ? 'base' : 'usd',
-    columns,
-  }
+  const view = tapeView(settings, resolveColumns(ctx.spec.columns, instance.config.columns))
+  const [state] = useState(() => ({ current: { trades: [] as Trade[], dirty: true, filteredOut: false, view } }))
+  state.current.view = view
   state.current.dirty = true
 
   useEffect(() => {
@@ -102,8 +89,9 @@ function TapeList({ ctx, feed, symbol, precision }: { ctx: PanelContext; feed: D
       const hidden = trades.length > 0 && visible.length === 0
       if (hidden !== current.filteredOut) { current.filteredOut = hidden; setFilteredOut(hidden) }
       drawTape(g, visible, layoutTapeColumns(view.columns, size.width), {
-        width: size.width, height: size.height, rowHeight: ROW_HEIGHT, palette: readTapePalette(element), units: view.units,
-        decimals: precision, average, max, font: `12px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+        width: size.width, height: size.height, rowHeight: view.rowHeight, palette: readTapePalette(element, view.colors),
+        units: view.units, size: view.size, decimals: view.priceDigits ?? precision, milliseconds: view.milliseconds, average, max,
+        font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
       })
     }
     const observer = new ResizeObserver(resize)
@@ -113,8 +101,10 @@ function TapeList({ ctx, feed, symbol, precision }: { ctx: PanelContext; feed: D
     return () => { cancelAnimationFrame(frame); observer.disconnect() }
   }, [state, precision])
 
-  const layout = layoutTapeColumns(columns, 100)
-  return <div className="kc-tape">
+  const layout = layoutTapeColumns(view.columns, 100)
+  // 设置里改的面板底色、表头颜色走 CSS 变量，样式表里没设时回到主题色。
+  const colors = { '--tape-bg': view.background || undefined, '--tape-head-bg': view.headerBackground || undefined, '--tape-head-fg': view.headerText || undefined } as CSSProperties
+  return <div className="kc-tape" style={colors}>
     <div className="kc-tape-status" role="status">{rate === null ? '等成交…' : `${rate.toFixed(1)} 笔/秒`}</div>
     <div className="kc-tape-head">
       {layout.map((column) => <span key={column.id} className={`kc-tape-col is-${column.id}`} style={{ width: `${column.width}%` }}>

@@ -51,5 +51,20 @@ describe('Tape 模型', () => {
       expect(formatSize(trade('a', 0, 60_000, 40), 'usd')).toBe('$2.40M')
       expect(formatSize(trade('a', 0, 60_000, 0.0123), 'base')).toBe('0.0123')
       expect(formatSize(trade('a', 0, 0.5, 25_000), 'base')).toBe('25.0K')
+      expect(formatSize(trade('a', 0, 1, 1_234), 'base')).toBe('1,234')
+  })
+
+  it('时间可带毫秒（ATAS 的「显示毫秒」）', () => {
+    expect(formatTime(new Date(2026, 9, 7, 9, 5, 3, 7).getTime(), true)).toBe('09:05:03.007')
+  })
+
+  it('数量的写法：不缩写时整数加千分位；指定小数位时缩写与不缩写都照它', () => {
+    const whale = trade('a', 0, 60_000, 4.5)
+    expect(formatSize(whale, 'usd', { abbreviate: false, digits: null })).toBe('$270,000')
+    expect(formatSize(whale, 'usd', { abbreviate: true, digits: 0 })).toBe('$270K')
+    expect(formatSize(whale, 'usd', { abbreviate: false, digits: 2 })).toBe('$270,000.00')
+    expect(formatSize(trade('a', 0, 0.5, 12_345.6), 'base', { abbreviate: false, digits: null })).toBe('12,346')
+    expect(formatSize(trade('a', 0, 0.5, 12_345.6), 'base', { abbreviate: true, digits: 3 })).toBe('12.346K')
+    expect(formatSize(trade('a', 0, 60_000, 0.0123), 'base', { abbreviate: false, digits: null })).toBe('0.0123')
   })
 })

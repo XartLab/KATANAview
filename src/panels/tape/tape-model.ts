@@ -69,26 +69,45 @@ export function tradeRate(trades: readonly Trade[], now: number): number {
   return count / (RATE_WINDOW_MS / 1000)
 }
 
-const pad = (value: number) => String(value).padStart(2, '0')
+const pad = (value: number, width = 2) => String(value).padStart(width, '0')
 
-/** 本地时间 HH:MM:SS。 */
-export function formatTime(time: number): string {
+/** 本地时间 HH:MM:SS，可带毫秒（照 ATAS 的「显示毫秒」）。 */
+export function formatTime(time: number, milliseconds = false): string {
   const date = new Date(time)
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  const seconds = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  return milliseconds ? `${seconds}.${pad(date.getMilliseconds(), 3)}` : seconds
 }
 
-/** 数量：币按大小留小数；美元用 K / M。 */
-export function formatSize(trade: Trade, units: TapeUnits): string {
-  if (units === 'usd') {
-    const value = notional(trade)
-    if (value >= 1e6) return `$${(value / 1e6).toFixed(2)}M`
-    if (value >= 1e3) return `$${(value / 1e3).toFixed(1)}K`
-    return `$${value.toFixed(0)}`
-  }
-  const value = trade.amount
-  if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`
-  if (value >= 1e4) return `${(value / 1e3).toFixed(1)}K`
-  if (value >= 100) return value.toFixed(0)
-  if (value >= 1) return value.toFixed(2)
-  return value.toPrecision(3)
+/**
+ * 数量的写法，照 ATAS 的「数量缩写」与「数量小数位」：
+ * - abbreviate：大数写成 K / M（美元从 1,000 起，币从 10,000 起，小一点的币量照写）；
+ * - digits：小数位，null 按大小自动（K 留 1 位、M 留 2 位，币量不到 1 留 3 位有效数字）。
+ */
+export type SizeFormat = { abbreviate: boolean; digits: number | null }
+export const AUTO_SIZE: SizeFormat = { abbreviate: true, digits: null }
+
+function scale(value: number, units: TapeUnits): [number, string] {
+  if (value >= 1e6) return [value / 1e6, 'M']
+  if (value >= (units === 'usd' ? 1e3 : 1e4)) return [value / 1e3, 'K']
+  return [value, '']
+}
+
+/** 自动的小数位；null 表示按 3 位有效数字写（不到 1 个币的成交）。 */
+function autoDigits(value: number, suffix: string, units: TapeUnits): number | null {
+  if (suffix === 'M') return 2
+  if (suffix === 'K') return 1
+  if (units === 'usd' || value >= 100) return 0
+  return value >= 1 ? 2 : null
+}
+
+/** 整数部分加千分位。 */
+const withCommas = (text: string) => text.replace(/^(\d+)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ','))
+
+/** 数量：按单位取币量或美元金额，再按写法缩写、留小数。 */
+export function formatSize(trade: Trade, units: TapeUnits, { abbreviate, digits }: SizeFormat = AUTO_SIZE): string {
+  const raw = units === 'usd' ? notional(trade) : trade.amount
+  const [value, suffix] = abbreviate ? scale(raw, units) : [raw, '']
+  const places = digits ?? autoDigits(value, suffix, units)
+  const text = places === null ? value.toPrecision(3) : withCommas(value.toFixed(places))
+  return `${units === 'usd' ? '$' : ''}${text}${suffix}`
 }
