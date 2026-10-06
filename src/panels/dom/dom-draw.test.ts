@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOM_COLUMN_IDS, drawDom, layoutColumns, rampColor, type DomPalette } from './dom-draw'
+import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, rampColor, type DomPalette } from './dom-draw'
 import type { DomRow } from './dom-model'
 
 /** 记下画了什么的假画布：只记矩形和文字。 */
@@ -23,13 +23,13 @@ const palette: DomPalette = {
 const row = (index: number, patch: Partial<DomRow>): DomRow => ({ index, price: index * 10, bid: null, ask: null, buys: null, sells: null, delta: null, best: false, ...patch })
 
 describe('DOM 画法', () => {
-  const columns = layoutColumns(DOM_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })), 600)
+  const columns = layoutDomColumns(DOM_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })), 600)
 
   it('六列按宽度比例铺满；隐藏的列不占地方', () => {
     expect(columns.map((column) => [column.id, column.x, column.width])).toEqual([
       ['bids', 0, 100], ['buys', 100, 100], ['price', 200, 100], ['sells', 300, 100], ['asks', 400, 100], ['delta', 500, 100],
     ])
-    const narrow = layoutColumns([{ id: 'bids', visible: true, width: 100 }, { id: 'delta', visible: false, width: 100 }, { id: 'price', visible: true, width: 300 }], 400)
+    const narrow = layoutDomColumns([{ id: 'bids', visible: true, width: 100 }, { id: 'delta', visible: false, width: 100 }, { id: 'price', visible: true, width: 300 }], 400)
     expect(narrow.map((column) => [column.id, column.width])).toEqual([['bids', 100], ['price', 300]])
   })
 
