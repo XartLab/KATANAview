@@ -3,10 +3,10 @@ import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
-import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, SyncFlag, ToolSpec } from '../kit/types'
+import { groupTool, symbolTool } from '../kit/common-tools'
+import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
-import { LINK_GROUPS, Led } from '../../ui/Led'
 import { ChartBody } from './ChartBody'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
@@ -15,7 +15,6 @@ import { ObjectTreeDialog } from './ObjectTreeDialog'
 import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
-import { SymbolBlock } from './SymbolBlock'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -111,15 +110,6 @@ const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => CHART_TYPE_GROUPS.f
   ...ids.map((id): MenuEntry => ({ type: 'item', label: labelOf(CHART_TYPES, id), hint: index === 0 && id === ids[0] ? name : undefined, checked: ctx.settings.chartType === id, onSelect: () => set(ctx, 'chartType', id) })),
 ])
 
-const groupEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '不联动', checked: ctx.instance.group === null, onSelect: () => ctx.dispatch({ type: 'group', group: null }) },
-  ...LINK_GROUPS.map((group): MenuEntry => ({ type: 'item', label: `联动组 ${group}`, checked: ctx.instance.group === group, onSelect: () => ctx.dispatch({ type: 'group', group }) })),
-  { type: 'separator' },
-  { type: 'item', label: '组内同步：品种', checked: true, disabled: true, onSelect: () => {} },
-  ...SYNC_FLAGS.map(([flag, label]): MenuEntry => ({ type: 'item', label: `组内同步：${label}`, hint: flag === 'drawings' ? '有绘图后生效' : undefined, checked: ctx.sync[flag], onSelect: () => ctx.dispatch({ type: 'sync', flag, value: !ctx.sync[flag] }) })),
-]
-const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [['interval', '周期'], ['crosshair', '十字线'], ['time', '时间'], ['drawings', '绘图']]
-
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   { type: 'item', label: '叠加品种…', keys: 'Shift+C', onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }) },
   { type: 'item', label: '订单簿热力', keys: 'Alt+Shift+H', checked: ctx.settings.heatmapLayer === true, onSelect: () => toggle(ctx, 'heatmapLayer') },
@@ -138,17 +128,8 @@ const NO_DATA = '没有图表数据'
 
 
 const tools: ToolSpec[] = [
-  {
-    id: 'group', label: 'Group', side: 'left', keep: true,
-    render: (ctx) => <DropdownTool className="kc-tool-group" title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : 'Group：不联动'}
-      label={<Led group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />} entries={groupEntries(ctx)} />,
-    menu: (ctx) => ({ type: 'submenu', label: 'Group', entries: groupEntries(ctx) }),
-  },
-  {
-    id: 'symbol', label: '品种', side: 'left', keep: true,
-    render: (ctx) => <SymbolBlock ctx={ctx} />,
-    menu: (ctx) => ({ type: 'item', label: `品种：${ctx.instance.symbol ?? '未选择'}`, onSelect: () => ctx.openDialog({ type: 'instruments' }) }),
-  },
+  groupTool,
+  symbolTool,
   {
     id: 'qty', label: '数量', side: 'left',
     render: (ctx) => <input className={`k-in sm kc-tool-qty${ctx.settings.orderQty === 0 ? ' err' : ''}`} aria-label="数量" title="数量" inputMode="decimal"
