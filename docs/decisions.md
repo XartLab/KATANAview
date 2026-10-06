@@ -43,5 +43,6 @@
 
 ## 2026-10-06 · 桌面端不急，跟 OpenAlice 的思路走；前端渲染不用 Rust（用户确认）
 
-- 桌面端暂不做。要做时跟 OpenAlice 对齐：它的桌面版是 `apps/desktop` 一层 Electron 外壳（electron-builder 出安装包、electron-updater 自动更新），界面仍是网页。Console 作为 OpenAlice 的交易面板，到时直接放进那层外壳或照同样的方式打包，不另起一套。
+- 桌面端暂不做。要做时跟 OpenAlice 的思路对齐：网页界面外面套一层桌面外壳（它用的是 `apps/desktop` 的 Electron + electron-builder + electron-updater），不另起一套原生客户端。只跟思路，不照搬它的实现，工程质量按我们自己的标准。
+- 图表引擎的对标是两个开源图表：TradingView 开源的 lightweight-charts 和 Vela（只参考功能与架构，不抄代码），不是 OpenAlice。
 - 前端与图表渲染继续用 TypeScript（Canvas2D，GPU 部分用 Three.js），不改 Rust。Rust 只在实测需要时用于订单流聚合计算（WASM 放后台线程）或服务端。KATANAview 里的 Rust / GPUI 原生客户端路线维持「无限期推迟」。
