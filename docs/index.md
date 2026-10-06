@@ -31,6 +31,7 @@ flowchart TB
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) ·
   [代码规范](contributing/code-style.md) · [加一个面板](contributing/adding-a-panel.md)
 - **决定记录**：[decisions.md](decisions.md)，按时间记用户确认过的决定（产品、设计、工程都在里面）；架构上的决定另外写成决策记录。
+- **路线**：[roadmap.md](roadmap.md)，接下来按什么顺序做什么。
 - **图表引擎**：[packages/chart/docs](../packages/chart/docs/index.md)。
 
 ## 阅读路线
@@ -40,4 +41,5 @@ flowchart TB
 - 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)
 - 「我要弄懂各层能做什么」→ [总览](architecture/overview.md)，再看 [边界与不变量](architecture/boundaries.md)
 - 「我要改图表」→ [图表文档](../packages/chart/docs/index.md)
+- 「我要知道接下来做什么」→ [路线](roadmap.md)
 - 「我要提交代码」→ [环境](contributing/setup.md)，再看 [工作流程](contributing/workflow.md)
