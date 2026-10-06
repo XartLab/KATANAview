@@ -10,5 +10,5 @@
     "isolatedModules": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "e2e", "playwright.config.ts", "vitest.config.ts"]
+  "include": ["src", "e2e", "bench", "playwright.config.ts", "vitest.config.ts"]
 }

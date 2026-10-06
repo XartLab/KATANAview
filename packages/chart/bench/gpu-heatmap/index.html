@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU 热力尖刺</title>
+<style>
+  :root { --bg: #0e0f12; --panel: #16181d; --line: rgba(255, 255, 255, 0.08); --fg: #e6e7ea; --muted: #9a9ca3; --accent: #f08a24; color-scheme: dark }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif }
+  main { display: grid; gap: 12px; padding: 16px }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline }
+  h1 { margin: 0; font-size: 16px }
+  p { margin: 0; color: var(--muted) }
+  button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer }
+  button:disabled { opacity: 0.5; cursor: default }
+  #run { border-color: var(--accent) }
+  .frame { overflow: auto; border: 1px solid var(--line); border-radius: 6px; max-width: 100% }
+  #stage { position: relative; width: 1600px; height: 900px; background: #000 }
+  .scroll { overflow-x: auto }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap }
+  th, td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: right }
+  th:first-child, td:first-child, td:last-child { text-align: left }
+  pre { margin: 0; max-height: 240px; overflow: auto; background: var(--panel); border-radius: 6px; padding: 8px; font-size: 12px }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>GPU 热力尖刺</h1>
+    <button id="run" type="button">开始（约 1.5 分钟）</button>
+    <button id="copy" type="button">复制结果</button>
+    <p id="status">点「开始」。量的时候别切走这个页面。</p>
+  </header>
+  <p id="env"></p>
+  <p>每个面板：1200 列 × 600 价位的热力（同屏 900 × 400），每 250ms 追加一列，每帧平移；400 个左右的成交气泡。CPU 是每帧画图的时间（所有面板加起来），帧间隔是相邻两帧的间隔。</p>
+  <div class="scroll">
+    <table id="results">
+      <thead><tr><th>画法</th><th>面板</th><th>后端</th><th>CPU p50</th><th>CPU p95</th><th>帧间隔 p50</th><th>帧间隔 p95</th><th>fps</th><th>备注</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <pre id="json"></pre>
+  <div class="frame"><div id="stage"></div></div>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
