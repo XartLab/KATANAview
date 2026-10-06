@@ -1,0 +1,23 @@
+import { defineConfig } from '@playwright/test'
+
+// 浏览器测试（照 lightweight-charts 的 e2e 分层）：
+// - sizing：画布底图等于设备像素，五档缩放都跑（非整数缩放发糊是踩过的坑）；
+// - visual：截图对比，1 / 1.75 / 2 倍；截图按平台分开存，在 Linux 上生成与比对；
+// - interaction / api：交互与接口行为，只在 1.75 倍（用户屏幕）跑。
+const DPRS = [1, 1.25, 1.5, 1.75, 2]
+const VISUAL_DPRS = new Set([1, 1.75, 2])
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  reporter: [['list']],
+  snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
+  use: { baseURL: 'http://127.0.0.1:5320', viewport: { width: 800, height: 480 } },
+  webServer: { command: 'vite --config e2e/vite.config.ts', url: 'http://127.0.0.1:5320', reuseExistingServer: true },
+  projects: DPRS.map((dpr) => ({
+    name: `dpr-${dpr}`,
+    use: { deviceScaleFactor: dpr },
+    testMatch: [/sizing\.spec\.ts/, ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []), ...(dpr === 1.75 ? [/interaction\.spec\.ts/, /api\.spec\.ts/] : [])],
+  })),
+})

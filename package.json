@@ -2,7 +2,7 @@
   "name": "@katanaview/chart",
   "version": "0.0.0",
   "private": true,
-  "description": "KATANAview 图表系统：无头引擎（数据、时间轴、价格轴、渲染、交互）与数据源接口。功能对齐 TradingView。",
+  "description": "KATANAview 图表引擎：无头引擎（数据、时间轴、价格轴、渲染、交互）+ Canvas 渲染 + 指标 + 数据源接口。功能对齐 TradingView，手感照 OpenMarket。",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
@@ -10,15 +10,25 @@
   },
   "files": [
     "src",
+    "docs",
     "LICENSE",
     "NOTICE",
     "README.md"
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "playwright test",
+    "e2e:update": "playwright test --update-snapshots"
   },
   "dependencies": {
     "@ixjb94/indicators": "1.2.6"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@playwright/test": "1.56.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.2",
+    "vitest": "5.0.3"
   }
 }
