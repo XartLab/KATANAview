@@ -32,7 +32,7 @@ describe('PaneFrame 的无障碍名字', () => {
   })
 })
 
-const panel = (id: string, title: string): PanelInstance => ({ id, kind: 'dom', title, symbol: null, group: null, config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null } })
+const panel = (id: string, title?: string): PanelInstance => ({ id, kind: 'dom', title, symbol: null, group: null, config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null } })
 
 function tabbedPane(active: number) {
   return renderToStaticMarkup(<PaneFrame widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]} activeWidgetIndex={active} position={1}
@@ -65,5 +65,20 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
       maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
     expect(html).not.toContain('role="tablist"')
     expect(html).not.toContain('role="tabpanel"')
+  })
+})
+
+const withPanel = (widget: PanelInstance, toolbar?: boolean) => renderToStaticMarkup(<PaneFrame widgets={[widget]} activeWidgetIndex={0} position={1}
+  toolbar={toolbar ? <div>工具条</div> : undefined} catalog={[]} focused={false} maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+
+describe('PaneFrame 的二级标题（#27）', () => {
+  // axe heading-order：空态的 h3 要有上级 h2。
+  it('有工具条时标题看不见，但还在', () => {
+    expect(withPanel(panel('a'), true)).toContain('<h2 class="kc-visually-hidden">市场深度</h2>')
+  })
+
+  it('没工具条、或改过名时照常显示', () => {
+    expect(withPanel(panel('a'))).toContain('<h2 class="kc-pane-title">市场深度</h2>')
+    expect(withPanel(panel('a', '我的盘口'), true)).toContain('<h2 class="kc-pane-title">我的盘口</h2>')
   })
 })
