@@ -16,13 +16,13 @@ import { SymbolSearch } from './SymbolSearch'
 export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: ShellDialog | null; controller: ConsoleController; onClose: () => void; onOpen: (dialog: ShellDialog) => void }) {
   const close = (open: boolean) => { if (!open) onClose() }
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
-  const directory = useDirectory(connections.includes('binance-public') && dialog?.type === 'instruments')
+  const directory = useDirectory(dialog?.type === 'instruments' ? connections : [])
   const instruments = dialog?.type === 'instruments' ? dialog : null
   return <>
     <ConnectionsDialog open={dialog?.type === 'connections'} onOpenChange={close} connections={connections} onToggle={(id, on) => controller.setConnection(id, on)} />
     <SymbolSearch dialog={instruments} directory={directory} onOpenChange={close} onConnect={() => onOpen({ type: 'connections' })}
       onFormula={() => onOpen({ type: 'unbuilt', name: '公式品种', reference: 'OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图' })}
-      onRetry={() => loadDirectory(true)}
+      onRetry={() => loadDirectory(connections, true)}
       onPick={(ref) => {
         if (instruments?.widgetId) controller.panelAction(instruments.widgetId, { type: 'symbol', symbol: ref })
         onClose()

@@ -23,5 +23,6 @@
 | [0004](./0004-layering-and-naming-enforced.md) | 应用分层与文件命名写成检查 | 已采纳 |
 | [0005](./0005-no-fake-data.md) | 不画假数据 | 已采纳 |
 | [0006](./0006-single-execution-gateway.md) | 下单只走唯一的 Execution Gateway 与全局交易锁 | 已采纳 |
-| [0007](./0007-binance-public-data-first.md) | 第一个数据源用币安公开行情，只读 | 已采纳 |
+| [0007](./0007-binance-public-data-first.md) | 第一个数据源用币安公开行情，只读 | 被 0009 取代 |
 | [0008](./0008-desktop-follows-openalice-approach.md) | 桌面端跟 OpenAlice 的思路，前端不用 Rust | 已采纳 |
+| [0009](./0009-own-backend-and-simulated-market.md) | 正式行情走自己的后端，开发与测试用模拟市场 | 已采纳 |

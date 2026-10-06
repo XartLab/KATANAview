@@ -1,7 +1,7 @@
 # 数据源
 
 数据源接口照 TradingView Charting Library 的 Datafeed：拉历史（向左翻页）+ 订阅实时 K 线。图表包只认这个接口，不带任何
-交易所的实现；币安的实现在 KatanaConsole 的 `@katanaview/market`。
+交易所的实现；模拟市场的实现在 KatanaConsole 的 `@katanaview/market`。
 
 ## 接口
 

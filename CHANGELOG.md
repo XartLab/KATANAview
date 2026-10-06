@@ -20,9 +20,6 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
-- **Live Binance market data.** Spot and USDⓈ-M perpetual futures through public APIs, with
-  no account or API key, turned on under **菜单 › 连接**. The instrument directory and symbol
-  search come from the market package.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say

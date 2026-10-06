@@ -237,7 +237,7 @@ function AssetList({ directory, rows, active, onActive, onPick, onConnect, onRet
   if (!directory) return <PanelState tag="未连接" title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
     <p>品种和行情来自已连接的数据源，现在一个都没连。</p>
   </PanelState>
-  if (directory.status === 'loading' || directory.status === 'idle') return <PanelState tag="加载中" title="正在取品种目录"><p>币安现货与 U 本位永续的交易对和 24 小时行情。</p></PanelState>
+  if (directory.status === 'loading' || directory.status === 'idle') return <PanelState tag="加载中" title="正在取品种目录"><p>已连接数据源里的品种和最新行情。</p></PanelState>
   if (directory.status === 'error') return <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={onRetry}>重试</Button>}><p>{directory.message}</p></PanelState>
   if (rows.length === 0) return <PanelState tag="空" title="没有匹配的品种"><p>换个关键词，或者放宽左边的筛选。</p></PanelState>
   return <div className="kc-ss-assets-list" role="listbox" aria-label="资产">

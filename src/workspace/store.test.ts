@@ -123,14 +123,16 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorFavorites).toEqual(['cvd'])
   })
 
+  // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.connections).toEqual([])
+    controller.setConnection('sim', true)
     controller.setConnection('binance-public', true)
     controller.setConnection('nowhere', true)
-    expect(controller.store.state.prefs.connections).toEqual(['binance-public'])
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['binance-public'])
-    controller.setConnection('binance-public', false)
+    expect(controller.store.state.prefs.connections).toEqual(['sim'])
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['sim'])
+    controller.setConnection('sim', false)
     expect(controller.store.state.prefs.connections).toEqual([])
   })
 

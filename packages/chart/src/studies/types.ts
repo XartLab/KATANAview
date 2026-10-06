@@ -48,7 +48,7 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
-  /** 需要 K 线里的主动买入量（币安 K 线自带）。 */
+  /** 需要 K 线里的主动买入量（数据源给了才有）。 */
   needs?: 'buyVolume'
   inputs: StudyInput[]
   compute(bars: readonly Bar[], inputs: StudyInputs): StudyOutput

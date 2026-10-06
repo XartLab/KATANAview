@@ -227,7 +227,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const feed = instance.symbol ? feedFor(instance.symbol, connections) : null
-  const directory = useDirectory(feed !== null)
+  const directory = useDirectory(feed ? connections : [])
   const precision = instance.symbol ? directory?.byRef.get(instance.symbol)?.precision ?? null : null
   const [legend, setLegend] = useState<LegendValues | null>(null)
   const [status, setStatus] = useState<FeedStatus | null>(null)

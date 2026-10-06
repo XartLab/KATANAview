@@ -88,7 +88,7 @@ A `Datafeed` implements two methods:
 
 Bar times are opening times in Unix milliseconds. A bar has `time`, `open`, `high`, `low`,
 `close` and `volume`, and optionally `buyVolume`. The library ships no exchange adapters;
-KatanaConsole's market package provides one for Binance.
+KatanaConsole's market package provides a simulated market for development and tests.
 
 ## Studies
 

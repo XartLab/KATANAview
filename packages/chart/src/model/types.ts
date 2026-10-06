@@ -1,7 +1,7 @@
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 
-/** 一根 K 线。time 是开盘时间（毫秒 epoch）。buyVolume 是主动买入量（币安 K 线自带），有它才能算 Delta / CVD。 */
+/** 一根 K 线。time 是开盘时间（毫秒 epoch）。buyVolume 是主动买入量（数据源给了才有），有它才能算 Delta / CVD。 */
 export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number; buyVolume?: number }
 
 export type SeriesType =

@@ -30,7 +30,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   （KATANAview `design/katana-console/project/components/`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
-- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。
+- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用模拟市场，
+  它只在开发与测试构建里出现、代码写明是模拟，正式构建里没有（决策记录 0009）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
 - 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
@@ -89,7 +90,8 @@ CI 跑同样的几项。少过一项都不算完成。
 - **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
   画布上的像素。
 
-浏览器里先用真实行情（币安公开接口不需要 key）；没网时数据源报错是环境问题，不是 bug。测试数据只用录下的真实行情。
+浏览器里用模拟市场：开发服务器里「连接」有「模拟行情」；打包验证用 `VITE_SIM_MARKET=on pnpm build` 再 `vite preview`。
+单测用模拟市场并固定时间（`createSimFeed` 的时钟可注入），不依赖网络。
 
 ## 真验证，不许只说
 
