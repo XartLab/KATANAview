@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to KatanaViewChart, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). Until 1.0 the public interface may still change;
+breaking changes are marked **Breaking** under *Changed*.
+
+## [Unreleased]
+
+Nothing has been released yet. This entry describes what the engine does today.
+
+### Added
+
+- **A headless chart you drive from code.** `createChart` mounts the chart on a container and
+  returns the public API: data, options, viewport, coordinate conversion, events, studies and
+  primitives. The host application owns toolbars, legends, settings and instrument search.
+- **13 chart styles.** Candles, hollow candles, Heikin-Ashi, OHLC bars, volume-width candles,
+  columns, high-low bars, line, line with markers, step line, HLC area, area and baseline.
+  Switching style cross-fades the old picture out.
+- **Price scales and panes.** Normal, logarithmic and percentage price scales, inverted scales,
+  and resizable indicator panes, each with its own price scale.
+- **Sharp rendering at any display scaling.** The canvases are sized in device pixels, so text
+  and 1px lines stay crisp at 125% or 175%. Candles follow OpenMarket's geometry: pixel-aligned
+  bodies and wicks, soft vertical edges, rounded corners on wide bodies.
+- **Pan, zoom and motion tuned against OpenMarket.** Inertial drag, eased zoom anchored to the
+  latest bar, eased autoscale, a price scale that holds still during gestures, trackpad swipes
+  and pinches told apart from mouse wheels, time ticks that stay put while panning, a
+  back-to-latest button, and fades for ticks, newly loaded history and price-label colour.
+- **19 built-in studies.** SMA, EMA, Bollinger Bands, VWAP, Ichimoku, Parabolic SAR, RSI, MACD,
+  stochastic, CCI, MFI, OBV, ADL, ADX, volume, Delta, CVD, bid/ask volume and balance of power.
+  Studies that need `buyVolume` report it as missing instead of drawing a guess.
+- **A datafeed contract.** `attachDatafeed` loads history, pages further back as you scroll left,
+  merges live bars and reports its status.
+- **Primitives.** One extension point for anything drawn on the chart, with bottom, normal and
+  top layers, price-axis labels, autoscale and hit testing. Maxima labels, high/low lines,
+  momentum arrows and the line pulse are built-in primitives; price lines are ready-made ones.
+- **Coordinates, ranges and events.** Price, time and logical-index conversion, visible logical
+  and time ranges, and click, double-click, crosshair and pane events.
