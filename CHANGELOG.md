@@ -20,6 +20,12 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
+- **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
+  aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
+  heat bars sized against the deepest visible level, and aggressive buys and sells accumulate
+  while the panel is open. You can show amounts in coins or dollars, group price levels, scroll
+  to distant levels and jump back to the best bid with **回到中间**; heat sensitivity and the
+  colour theme are in the panel settings.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
