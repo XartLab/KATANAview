@@ -21,7 +21,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "e2e": "playwright test",
-    "e2e:update": "playwright test --update-snapshots",
+    "e2e:update": "playwright test --update-snapshots=all",
     "bench:gpu": "vite --config bench/gpu-heatmap/vite.config.ts",
     "bench:gpu:build": "vite build --config bench/gpu-heatmap/vite.config.ts"
   },
