@@ -1,63 +1,145 @@
-# @katanaview/chart
+# KatanaViewChart
 
-KATANAview 的图表引擎：无头引擎 + Canvas 渲染 + 指标 + 数据源接口。功能对齐 TradingView（工程对标开源的 lightweight-charts 与 Vela），
-操作手感与动效照 OpenMarket 实测参数。KATANAview 是 OpenAlice 的交易面板，本项目是 OpenAlice 衍生项目。
+A TypeScript financial charting library for KATANAview, with Canvas rendering, technical indicators, and pluggable datafeeds.
 
-设计与工程规范见 [`docs/SPEC.md`](docs/SPEC.md)。
+KatanaViewChart provides the `@katanaview/chart` package used by [KatanaConsole](https://github.com/XartLab/KatanaConsole). It is part of KATANAview, an OpenAlice-derived project, and can be developed and tested independently of the Console application.
 
-## 能做什么
+The library owns chart rendering and interaction. The host application owns toolbars, legends, settings dialogs, instrument selection, and exchange-specific market connections.
 
-- 13 种图型：蜡烛、空心、平均 K、美国线、按量变宽蜡烛、柱状、高低柱、线、带点线、阶梯线、HLC 面积、面积、基线。
-- 常规 / 对数 / 百分比价格轴，可反转；多窗格副图；19 个内置指标。
-- 非整数屏幕缩放下画布按物理像素开，文字和细线清楚；K 线圆角、柔边、影线居中（照 OpenMarket）。
-- 拖动惯性、缩放与价格轴缓动、触控板与滚轮分开处理、手势中价格轴不抖、时间刻度平移时不换、回到最新按钮。
-- 极值标注、价格轴最高 / 最低、现价线与倒计时、动量箭头、线类图脉冲。
-- 坐标与范围接口、单击 / 双击事件、可画层（往图上加任何东西的唯一入口）、价格线。
-- 照 TradingView Datafeed 的数据源接口，向左自动翻页补历史。
+> **Development status:** The current interface supports one primary OHLCV series with indicator panes. Multi-series charts, multiple price axes, drawing tools, GPU order-flow rendering, and replay remain on the roadmap.
 
-## 上手
+## Features
 
-```ts
-import { createChart, attachDatafeed } from '@katanaview/chart'
+- **13 chart styles:** Candles, hollow candles, Heikin-Ashi, OHLC bars, volume-width candles, columns, high-low bars, line, line with markers, step line, HLC area, area, and baseline.
+- **Scales and panes:** Normal, logarithmic, and percentage price scales; inverted scales; adjustable indicator panes.
+- **Technical indicators:** A registry of 19 built-in studies, including moving averages, Bollinger Bands, RSI, MACD, VWAP, and Ichimoku.
+- **Rendering:** Device-pixel-aware Canvas rendering, candlestick geometry, price labels, crosshairs, and layered primitives.
+- **Interaction:** Panning, inertial dragging, wheel and touchpad handling, animated scaling, and a return-to-latest control.
+- **Public interfaces:** Coordinate conversion, visible ranges, click and double-click events, price lines, and custom drawable primitives.
+- **Market-data integration:** Historical loading, real-time subscriptions, and automatic leftward pagination through the `Datafeed` contract.
 
-const chart = createChart(document.getElementById('chart')!, { intervalMs: 60_000, timeZone: 'local' })
+Study availability depends on the supplied data. Studies such as Delta and CVD require `buyVolume`; they do not produce a valid result from OHLCV alone.
 
-// 直接给数据……
-chart.setData(bars)
-chart.update(latestBar)
+The engineering references are lightweight-charts and Vela. TradingView and OpenMarket inform feature and interaction behavior. This is not a distribution of TradingView Charting Library or its licensed vendor bundle.
 
-// ……或者接一个数据源（getBars 向左翻页 + subscribeBars 实时）
-const feed = attachDatafeed(chart, myDatafeed, { symbol: 'BTCUSDT', interval: '1m', onStatus: console.log })
+## Getting started
 
-// 指标、价格线、事件
-chart.setStudies([{ id: 'ema', type: 'ema' }, { id: 'rsi', type: 'rsi' }])
-const order = chart.createPriceLine({ price: 85_000, color: '#4fa3ff', title: '委托', id: 'order-1' })
-chart.subscribeClick((event) => console.log(event.time, event.price, event.hovered))
+### Prerequisites
 
-// 往图上画自己的东西
-chart.attachPrimitive({
-  draw(scope) {
-    const y = scope.y(85_200) * scope.dpr
-    scope.ctx.fillStyle = 'rgba(79,163,255,.15)'
-    scope.ctx.fillRect(0, y, scope.width * scope.dpr, 20 * scope.dpr)
-  },
-})
-```
+- A supported Node.js LTS release, version 22.13 or later.
+- pnpm 11.20.0, as pinned by the project.
+- A browser-based host application with a TypeScript-capable bundler, such as Vite.
 
-引擎以 TypeScript 源码形式导出（`exports` 指向 `src/index.ts`），由使用方的打包工具（Vite 等）编译。
-
-## 开发
+### Set up the repository
 
 ```bash
+git clone https://github.com/XartLab/KatanaViewChart.git
+cd KatanaViewChart
 pnpm install
-pnpm test          # 单元测试（Vitest）
+pnpm test
 pnpm typecheck
-pnpm e2e           # 浏览器测试（Playwright）：画布尺寸、截图对比、交互、接口
-pnpm e2e:update    # 有意改了外观时重生成截图基线（在 Linux 上生成，逐张看过再提交）
 ```
 
-浏览器测试的数据是从币安公开接口录下的 BTCUSDT 1 分钟真实行情（`e2e/fixtures/`），只用于测试。
+The package currently exports **TypeScript source**, not a prebuilt JavaScript bundle. It is marked private and is not presented as an npm-published release. Add it to the host's workspace or use a local dependency before importing `@katanaview/chart`.
 
-## 许可
+To try the library in its existing application, use [KatanaConsole](https://github.com/XartLab/KatanaConsole). This repository is a library, not a complete trading application.
 
-AGPL-3.0-only，附第 7(b) 条署名要求，见 [`NOTICE`](NOTICE) 与 [`LICENSE`](LICENSE)。
+### Mount a chart
+
+Give the chart container a non-zero width and height, and supply a real `Datafeed` adapter. This example uses one-minute bars:
+
+```ts
+import { attachDatafeed, createChart, type Datafeed } from '@katanaview/chart'
+
+export function mountChart(container: HTMLElement, datafeed: Datafeed, symbol: string) {
+  const chart = createChart(container, {
+    intervalMs: 60_000,
+    timeZone: 'local',
+  })
+
+  const connection = attachDatafeed(chart, datafeed, {
+    symbol,
+    interval: '1m',
+  })
+
+  chart.setStudies([
+    { id: 'ema', type: 'ema' },
+    { id: 'rsi', type: 'rsi' },
+  ])
+
+  return () => {
+    connection.detach()
+    chart.remove()
+  }
+}
+```
+
+Pass the instrument identifier understood by your adapter. Call the returned cleanup function when the host unmounts the chart.
+
+### Datafeed contract
+
+A `Datafeed` adapter implements:
+
+- `getBars(request)`: Returns historical bars in ascending time order and honors the requested limit, end time, and abort signal.
+- `subscribeBars(request, onBar, onStatus?)`: Sends real-time bars and returns an unsubscribe function.
+
+Bar timestamps are opening times in **Unix milliseconds**. A `Bar` contains `time`, `open`, `high`, `low`, `close`, and `volume`; `buyVolume` is optional.
+
+For applications that manage loading themselves, use `chart.setData(bars)`, `chart.prependData(bars)`, and `chart.update(bar)` instead of `attachDatafeed`.
+
+The library defines the datafeed interface but does not include exchange-specific adapters. KatanaConsole's market package provides its Binance adapter.
+
+## Public interfaces
+
+| Area | Main interfaces |
+| --- | --- |
+| Lifecycle and options | `createChart`, `applyOptions`, `options`, `remove`. |
+| Data | `setData`, `prependData`, `update`, `bars`, `attachDatafeed`. |
+| Viewport | Visible logical/time ranges, scrolling, zooming, fitting, and returning to real time. |
+| Coordinates | Price, time, and logical-index conversion to and from chart coordinates. |
+| Events | Crosshair, click, double-click, visible-range, and pane subscriptions. |
+| Studies | `setStudies`, `studyReadout`, and the `STUDIES` registry. |
+| Extensions | `attachPrimitive` and `createPriceLine`. |
+
+Public coordinates use CSS pixels. Primitive drawing uses device pixels, so convert coordinates using the provided device-pixel ratio. Detailed contracts and rendering rules are in the [chart specification](docs/SPEC.md).
+
+## Development
+
+Run these commands from the repository root:
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm test` | Run Vitest unit tests. |
+| `pnpm typecheck` | Check TypeScript types. |
+| `pnpm e2e` | Run Playwright sizing, visual, interaction, and public-interface tests. |
+| `pnpm e2e:update` | Regenerate screenshot baselines for intentional visual changes. |
+
+Before the first browser-test run:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+Screenshot baselines are generated and compared on Linux. Run `pnpm e2e` on Linux to compare the committed baselines. On Windows or macOS, run nonvisual checks without comparing or creating screenshots:
+
+```bash
+pnpm e2e --ignore-snapshots --update-snapshots=none
+```
+
+This skips screenshot assertions; it is not visual verification. Review every changed baseline before committing; do not update snapshots just to hide a failure.
+
+Browser tests use recorded BTCUSDT one-minute market data. These fixtures are for tests, not fallback data for production charts.
+
+## Documentation and support
+
+- [Chart specification](docs/SPEC.md): design, coordinate conventions, rendering, interaction, extension interfaces, tests, and roadmap.
+- [KatanaConsole](https://github.com/XartLab/KatanaConsole): the host application and current workspace integration.
+- [Issues](https://github.com/XartLab/KatanaViewChart/issues): bug reports and library questions.
+
+## License
+
+**AGPL-3.0-only**, with additional attribution requirements under Section 7(b). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the full terms.
+
+Retain the copyright and attribution notices. The product's About or Legal Notices section must state: **“Based on KATANAview (an OpenAlice derivative project).”** No chart or interface watermark is required.
+
+Third-party indicator calculations use `@ixjb94/indicators` under the MIT License, as recorded in [NOTICE](NOTICE).
