@@ -11,6 +11,7 @@ KATANAview 的新前端：OpenAlice 的交易面板。React 19 + Vite 8 + TanSta
 pnpm install
 pnpm dev        # http://localhost:5173
 pnpm test
+pnpm test:e2e     # 浏览器测试：画布尺寸、截图对比、交互（截图基线在 Linux 上生成，改了外观用 test:e2e:update 重生成）
 pnpm build
 ```
 
