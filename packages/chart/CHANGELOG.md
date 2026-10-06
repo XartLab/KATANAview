@@ -30,7 +30,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   stochastic, CCI, MFI, OBV, ADL, ADX, volume, Delta, CVD, bid/ask volume and balance of power.
   Studies that need `buyVolume` report it as missing instead of drawing a guess.
 - **A datafeed contract.** `attachDatafeed` loads history, pages further back as you scroll left,
-  merges live bars and reports its status.
+  merges live bars and reports its status. Bars can also be fetched for a time range. A datafeed
+  may additionally provide tick trades (history by time range and a live stream) and a live order
+  book that starts with a full snapshot and then sends changed levels; `OrderBook` keeps a book up
+  to date from those updates.
 - **Primitives.** One extension point for anything drawn on the chart, with bottom, normal and
   top layers, price-axis labels, autoscale and hit testing. Maxima labels, high/low lines,
   momentum arrows and the line pulse are built-in primitives; price lines are ready-made ones.
