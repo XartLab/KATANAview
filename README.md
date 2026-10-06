@@ -19,7 +19,7 @@ pnpm build
 
 | 路径 | 职责 |
 |---|---|
-| `packages/chart` | `@katanaview/chart`：无头图表引擎（时间轴、价格轴、13 种图型、坐标轴、现价线与倒计时、十字线、拖动缩放、多窗格副图；动效照 OpenMarket：拖动惯性、缩放与价格轴缓动、实时 K 线补间、数字滚动）+ 19 个内置指标（计算用 MIT 的 `@ixjb94/indicators`，MACD / DMI / VWAP / 一目 / Delta / CVD 自写）+ 照 TradingView 的 Datafeed 接口与向左翻页控制器。AGPL-3.0 + 署名附加条款 |
+| `packages/chart` | `@katanaview/chart`（会单独开仓库；规范见 `packages/chart/docs/SPEC.md`）：无头图表引擎（时间轴、价格轴、13 种图型、坐标轴、现价线与倒计时、十字线、拖动缩放、多窗格副图；动效照 OpenMarket：拖动惯性、缩放与价格轴缓动、实时 K 线补间、数字滚动）+ 19 个内置指标（计算用 MIT 的 `@ixjb94/indicators`，MACD / DMI / VWAP / 一目 / Delta / CVD 自写）+ 照 TradingView 的 Datafeed 接口与向左翻页控制器。AGPL-3.0 + 署名附加条款 |
 | `packages/market` | `@katanaview/market`：交易所目录、品种身份（代码@数据源）、搜索词、按资产分组的搜索、周期合成、币安公开行情数据源 |
 | `src/market/` | 应用侧：已连接数据源与品种目录（`sources.ts`）、交易所 logo、币种图标 |
 | `src/panels/catalog.ts` | 「+ → 新小部件」目录（纯数据）。第一段逐字照抄 ATAS X，其后是 OpenMarket 独有与 KATANA 自有入口；按工作区市场裁剪 |
