@@ -2,7 +2,7 @@
 
 A TypeScript financial charting library for KATANAview, with Canvas rendering, technical indicators, and pluggable datafeeds.
 
-KatanaViewChart provides the `@katanaview/chart` package used by [KatanaConsole](https://github.com/2233admin/KatanaConsole). It is part of KATANAview, an OpenAlice-derived project, and can be developed and tested independently of the Console application.
+KatanaViewChart provides the `@katanaview/chart` package used by [KatanaConsole](https://github.com/XartLab/KatanaConsole). It is part of KATANAview, an OpenAlice-derived project, and can be developed and tested independently of the Console application.
 
 The library owns chart rendering and interaction. The host application owns toolbars, legends, settings dialogs, instrument selection, and exchange-specific market connections.
 
@@ -33,7 +33,7 @@ The engineering references are lightweight-charts and Vela. TradingView and Open
 ### Set up the repository
 
 ```bash
-git clone https://github.com/2233admin/KatanaViewChart.git
+git clone https://github.com/XartLab/KatanaViewChart.git
 cd KatanaViewChart
 pnpm install
 pnpm test
@@ -42,7 +42,7 @@ pnpm typecheck
 
 The package currently exports **TypeScript source**, not a prebuilt JavaScript bundle. It is marked private and is not presented as an npm-published release. Add it to the host's workspace or use a local dependency before importing `@katanaview/chart`.
 
-To try the library in its existing application, use [KatanaConsole](https://github.com/2233admin/KatanaConsole). This repository is a library, not a complete trading application.
+To try the library in its existing application, use [KatanaConsole](https://github.com/XartLab/KatanaConsole). This repository is a library, not a complete trading application.
 
 ### Mount a chart
 
@@ -133,8 +133,8 @@ Browser tests use recorded BTCUSDT one-minute market data. These fixtures are fo
 ## Documentation and support
 
 - [Chart specification](docs/SPEC.md): design, coordinate conventions, rendering, interaction, extension interfaces, tests, and roadmap.
-- [KatanaConsole](https://github.com/2233admin/KatanaConsole): the host application and current workspace integration.
-- [Issues](https://github.com/2233admin/KatanaViewChart/issues): bug reports and library questions.
+- [KatanaConsole](https://github.com/XartLab/KatanaConsole): the host application and current workspace integration.
+- [Issues](https://github.com/XartLab/KatanaViewChart/issues): bug reports and library questions.
 
 ## License
 
