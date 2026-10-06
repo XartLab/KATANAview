@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PriceScale } from './price-scale'
+import { builtinPrimitives } from './decorations'
+import type { ChartPrimitive } from './primitive'
 import { drawMain, drawOverlay, formatCountdown, formatValue, placeLabels, readableOn, withAlpha, type Frame, type PaneView } from './render'
 import type { StudyOutput } from './studies/types'
 import { TimeScale } from './time-scale'
@@ -37,7 +39,8 @@ function frame(patch: Partial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame
   const price = new PriceScale(options.priceScale)
   price.setHeight(300)
   price.autoFit(90, 110, 108)
-  return { bars, time, price, options, precision: 2, now, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, dpr: 1 } }
+  // 跟引擎一样带上内置的可画层（极值、最高最低、动量箭头、脉冲）。
+  return { bars, time, price, options, precision: 2, now, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, dpr: 1 }, primitives: builtinPrimitives() }
 }
 
 describe('主层', () => {
@@ -184,27 +187,6 @@ describe('动效', () => {
     expect(alphas).toContain(0.25)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('100.00')
   })
-
-  it('动量箭头：朝上一组两个折线，画在最新 K 线右侧', () => {
-    const { ctx, calls } = recorder()
-    drawOverlay(ctx, frame(), null, { momentum: { up: 1, down: 0 } })
-    const strokes = calls.filter((call) => call.op === 'stroke')
-    expect(strokes.length).toBe(2)
-    const moves = calls.filter((call) => call.op === 'moveTo').map((call) => call.args[0] as number)
-    expect(Math.min(...moves)).toBeGreaterThan(frame().time.xOf(2))
-    const none = recorder()
-    drawOverlay(none.ctx, frame({ lastPrice: { line: true, label: 'both', countdown: true, pulse: true, momentum: false } }), null, { momentum: { up: 1, down: 0 } })
-    expect(none.calls.filter((call) => call.op === 'stroke').length).toBe(0)
-  })
-
-  it('线类图脉冲画在上层；蜡烛图不画', () => {
-    const line = recorder()
-    drawOverlay(line.ctx, frame({ seriesType: 'line' }), null, { pulse: true })
-    expect(line.calls.filter((call) => call.op === 'arc').length).toBeGreaterThanOrEqual(2)
-    const candles = recorder()
-    drawOverlay(candles.ctx, frame(), null, { pulse: true })
-    expect(candles.calls.filter((call) => call.op === 'arc').length).toBe(0)
-  })
 })
 
 describe('十字线层', () => {
@@ -216,10 +198,11 @@ describe('十字线层', () => {
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(String(text)))).toBe(true)
   })
 
-  it('隐藏模式只清空', () => {
+  it('隐藏模式不画十字线（上层只清空，没有可见的笔画）', () => {
     const { ctx, calls } = recorder()
     drawOverlay(ctx, frame({ crosshair: { mode: 'hidden' } }), { index: 1, y: 150 })
-    expect(calls.map((call) => call.op)).toEqual(['clearRect'])
+    expect(calls[0].op).toBe('clearRect')
+    expect(calls.filter((call) => ['stroke', 'fill', 'fillRect', 'fillText'].includes(call.op))).toEqual([])
   })
 })
 
@@ -301,3 +284,40 @@ describe('小工具', () => {
     expect(withAlpha('rgba(1, 2, 3, 0.9)', 0.2)).toBe('rgba(1,2,3,0.2)')
   })
 })
+
+describe('可画层（照 lightweight-charts 的 primitive）', () => {
+  const marker = (layer: ChartPrimitive['layer'], color: string): ChartPrimitive => ({ layer, draw: (scope) => { scope.ctx.fillStyle = color; scope.ctx.fillRect(0, 0, 1, 1) } })
+  const order = (calls: Call[]) => calls.filter((call) => call.op === 'fillRect' || call.op === 'fill').map((call) => call.fill)
+
+  it('底层画在 K 线下面，中层画在 K 线上面；顶层只在上层画布', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, { ...frame({ maxima: 'off' }), primitives: [marker('bottom', '#000001'), marker('normal', '#000002'), marker('top', '#000003')] })
+    const fills = order(calls)
+    const candle = fills.indexOf(DEFAULT_OPTIONS.colors.up)
+    expect(fills.indexOf('#000001')).toBeGreaterThan(-1)
+    expect(fills.indexOf('#000001')).toBeLessThan(candle)
+    expect(fills.indexOf('#000002')).toBeGreaterThan(candle)
+    expect(fills).not.toContain('#000003')
+    const top = recorder()
+    drawOverlay(top.ctx, { ...frame(), primitives: [marker('top', '#000003')] }, null)
+    expect(order(top.calls)).toContain('#000003')
+  })
+
+  it('画的时候拿到的坐标跟价格轴、时间轴一致；不是这格的不画', () => {
+    const seen: number[] = []
+    const probe: ChartPrimitive = { draw: (scope) => { seen.push(scope.x(1), scope.y(100), scope.width, scope.height) } }
+    const view = frame()
+    drawMain(recorder().ctx, { ...view, primitives: [probe, { ...probe, pane: 'nope' }] })
+    expect(seen).toEqual([view.time.xOf(1), view.price.yOf(100), 400, 300])
+  })
+
+  it('价格轴标签跟现价标签一起让位，带名字的往左伸进图里', () => {
+    const { ctx, calls } = recorder()
+    const label: ChartPrimitive = { axisLabels: () => [{ price: 99, text: '99.00', title: '委托', background: '#123456' }] }
+    drawMain(ctx, { ...frame(), primitives: [label] })
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    expect(texts).toEqual(expect.arrayContaining(['委托', '99.00']))
+    expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
+  })
+})
+

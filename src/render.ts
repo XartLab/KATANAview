@@ -1,8 +1,8 @@
 import { CANDLE, candleRadius, candleShape, candleWidth, insetBody, wickWidth, type Box, type CandleShape } from './candle'
-import { swingPoints, visibleExtremes, type Extreme } from './maxima'
-import { easeOutCubic, MOTION } from './motion'
+import { MOTION } from './motion'
 import { PANE_SEPARATOR, paneAt } from './panes'
 import type { PriceScale } from './price-scale'
+import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope } from './primitive'
 import type { Plot, StudyOutput } from './studies/types'
 import type { TimeScale } from './time-scale'
 import { formatCrosshairTime, TimeMarks } from './time-ticks'
@@ -47,6 +47,10 @@ export type Frame = {
   last?: Bar
   /** 时间刻度的挑选缓存（引擎持有一份，跨帧复用）；省略时现算。 */
   marks?: TimeMarks
+  /** 挂在图上的可画层（含内置的），按挂上的先后画。 */
+  primitives?: readonly ChartPrimitive[]
+  /** 动画时钟（performance.now）；省略时用 now。 */
+  clock?: number
 }
 
 export type FadedPriceTick = { price: number; alpha: number }
@@ -157,14 +161,14 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     ctx.beginPath()
     ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
     ctx.clip()
+    drawPrimitives(ctx, frame, pane, 'bottom')
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent)
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
-    if (pane.main && hasLine(options.highLow)) for (const point of visibleExtremes(view.bars, extent.from, extent.to)) dashedLine(ctx, view, point.price, extremeColor(options, point))
-    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) dashedLine(ctx, view, view.bars[view.bars.length - 1].close, lastColor(view))
-    if (pane.main) drawMaxima(ctx, view, extent)
+    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) dashedRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
+    drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })
   if (frame.reveal && frame.reveal.alpha > 0) {
@@ -441,62 +445,6 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
   ctx.setLineDash([])
 }
 
-/**
- * 极值标注照 OpenMarket：圆点（半径 2px）落在最高（最低）价那一点，一根 25px 的引线连到价格框；框半透明、圆角 4px、左右留 6px，
- * 字 12px、700 粗；离图左边不到 100px 时标在点的右边，否则在左边。价格写全（不缩成 K / M），波段模式在后面带上相对上一点的涨跌幅（第一点写 0.0%）。
- * 点和引线对齐到影线那一列与整像素上（引线与影线一样粗），框和字跟着引线走。
- */
-const MAXIMA = { font: 12, weight: 700, padding: 6, height: 14, radius: 4, leader: 25, dot: 2, flip: 100, backdrop: 0.3 }
-
-const fontFamily = (font: string) => font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')
-
-function drawMaxima(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
-  const mode = frame.options.maxima
-  if (mode === 'off') return
-  const points = mode === 'basic' ? visibleExtremes(frame.bars, extent.from, extent.to) : swingPoints(frame.bars, extent.from, extent.to)
-  const { dpr } = frame.layout
-  ctx.font = `${MAXIMA.weight} ${MAXIMA.font * dpr}px ${fontFamily(frame.options.font)}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  points.forEach((point, index) => {
-    const price = point.price.toFixed(frame.precision)
-    const change = point.change === null ? '' : index === 0 ? ' (0.0%)' : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
-    maximaLabel(ctx, frame, point.index, frame.price.yOf(point.price), price + change)
-  })
-}
-
-function maximaLabel(ctx: Ctx, frame: Frame, index: number, y: number, text: string) {
-  const { dpr, paneHeight } = frame.layout
-  if (y < -50 || y > paneHeight + 50) return
-  const colors = frame.options.colors
-  const line = wickWidth(dpr)
-  const x = px(frame.time.xOf(index), dpr) + (line % 2) / 2
-  const level = Math.round(y * dpr) + (line % 2) / 2
-  const padding = MAXIMA.padding * dpr
-  const width = ctx.measureText(text).width + 2 * padding
-  const height = MAXIMA.height * dpr + padding
-  const toRight = frame.time.xOf(index) < MAXIMA.flip
-  const end = toRight ? x + MAXIMA.leader * dpr : x - MAXIMA.leader * dpr
-  const left = toRight ? end : end - width
-  const top = level - height / 2
-  ctx.strokeStyle = colors.crosshairLabelText
-  ctx.lineWidth = line
-  ctx.beginPath()
-  ctx.moveTo(x, level)
-  ctx.lineTo(end, level)
-  ctx.stroke()
-  ctx.fillStyle = colors.crosshairLabelText
-  ctx.beginPath()
-  ctx.arc(x, level, MAXIMA.dot * dpr, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = withAlpha(colors.crosshairLabel, MAXIMA.backdrop)
-  ctx.beginPath()
-  ctx.roundRect(left, top, width, height, MAXIMA.radius * dpr)
-  ctx.fill()
-  ctx.fillStyle = colors.crosshairLabelText
-  ctx.fillText(text, left + width / 2, top + height / 2 + dpr)
-}
-
 /** 现价线与现价标签的颜色：最新一根涨用涨色、跌用跌色。 */
 export const lastPriceColor = (options: ChartOptions, bar: Bar) => bar.close >= bar.open ? options.colors.up : options.colors.down
 
@@ -506,20 +454,47 @@ function lastColor(frame: Frame) {
 
 const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
 const hasLabel = (mode: AxisLabelMode) => mode === 'label' || mode === 'both'
-const extremeColor = (options: ChartOptions, point: Extreme) => point.type === 'high' ? options.colors.up : options.colors.down
 
-/** 横贯主图的虚线：现价线、最高 / 最低价线。 */
-function dashedLine(ctx: Ctx, frame: Frame, price: number, color: string) {
-  const { dpr, paneWidth } = frame.layout
-  const y = px(frame.price.yOf(price), dpr) + 0.5
+/** 横贯窗格的虚线（现价线、最高 / 最低价线等）：y 是窗格内 CSS 像素，对齐到整像素。 */
+export function dashedRow(ctx: Ctx, dpr: number, width: number, y: number, color: string) {
+  const row = Math.round(y * dpr) + 0.5
   ctx.strokeStyle = color
   ctx.lineWidth = Math.max(1, Math.floor(dpr))
   ctx.setLineDash([2 * dpr, 3 * dpr])
   ctx.beginPath()
-  ctx.moveTo(0, y)
-  ctx.lineTo(paneWidth * dpr, y)
+  ctx.moveTo(0, row)
+  ctx.lineTo(width * dpr, row)
   ctx.stroke()
   ctx.setLineDash([])
+}
+
+// —— 可画层 ——
+
+/** 可画层画的时候拿到的视图：坐标都相对这一格。 */
+function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): PrimitiveScope {
+  const { dpr } = frame.layout
+  const { time } = frame
+  return {
+    ctx, dpr, width: frame.layout.paneWidth, height: pane.height, bars: frame.bars, visible: time.visibleRange(), barSpacing: time.barSpacing,
+    options: frame.options, precision: frame.precision, now: frame.clock ?? frame.now,
+    x: (logical) => time.xOf(logical), y: (price) => pane.price.yOf(price),
+    logicalAt: (x) => time.indexAt(x), priceAt: (y) => pane.price.priceAt(y),
+    column: (index) => px(time.xOf(index), dpr) + (wickWidth(dpr) % 2) / 2,
+    format: pane.format,
+  }
+}
+
+const onPane = (primitive: ChartPrimitive, pane: PaneView) => (primitive.pane ?? 'main') === pane.id
+
+/** 画这一格、这一层的可画层（画布已平移到窗格并裁剪）。 */
+function drawPrimitives(ctx: Ctx, frame: Frame, pane: PaneView, layer: PrimitiveLayer) {
+  if (frame.bars.length === 0) return
+  for (const primitive of frame.primitives ?? []) {
+    if (!primitive.draw || (primitive.layer ?? 'normal') !== layer || !onPane(primitive, pane)) continue
+    ctx.save()
+    primitive.draw(primitiveScope(ctx, frame, pane))
+    ctx.restore()
+  }
 }
 
 function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks: readonly (readonly FadedPriceTick[])[], timeTicks: readonly FadedTimeTick[]) {
@@ -648,15 +623,13 @@ function drawValueLabels(ctx: Ctx, frame: Frame, pane: PaneView) {
       labels.push({ y: frame.price.yOf(value), lines: [pane.format(value)], background, color: readableOn(background) })
     }
   }
-  const { lastPrice, highLow } = frame.options
-  if (pane.main && hasLabel(highLow)) {
-    const { from, to } = frame.time.visibleRange()
-    for (const point of visibleExtremes(frame.bars, from, to)) {
-      const background = extremeColor(frame.options, point)
-      labels.push({ y: frame.price.yOf(point.price), lines: [pane.format(point.price)], title: point.type === 'high' ? '最高' : '最低', background, color: readableOn(background) })
+  for (const primitive of frame.primitives ?? []) {
+    if (!primitive.axisLabels || !onPane(primitive, pane)) continue
+    for (const item of primitive.axisLabels(primitiveScope(ctx, frame, pane))) {
+      labels.push({ y: pane.price.yOf(item.price), lines: [item.text], title: item.title, background: item.background, color: item.color ?? readableOn(item.background) })
     }
   }
-  if (pane.main && hasLabel(lastPrice.label)) labels.push(lastPriceLabel(frame))
+  if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
   const tops = placeLabels(labels, frame.layout.paneHeight)
   labels.forEach((label, index) => paintLabel(ctx, frame, tops[index], label))
 }
@@ -674,96 +647,10 @@ function lastPriceLabel(frame: Frame): AxisLabel {
   return { y: frame.price.yOf(shown.close), lines, background, color: readableOn(background), fade: frame.labelFade }
 }
 
-/** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面、线类图最新点的脉冲、动量箭头（朝上 / 朝下两组的亮度）。 */
-export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null; pulse?: boolean; momentum?: { up: number; down: number } | null }
+/** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面。 */
+export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null }
 
-/** 动量箭头（照 OpenMarket）：最新 K 线右侧两个箭头，涨朝上、跌朝下，每 1.4 秒依次闪一遍。 */
-function drawMomentum(ctx: Ctx, frame: Frame, up: number, down: number) {
-  const { layout, options, bars, time } = frame
-  if (bars.length === 0) return
-  const pane = panesOf(frame)[0]
-  const { dpr } = layout
-  const spec = MOTION.momentum
-  const index = bars.length - 1
-  const unit = dpr * Math.min(2, Math.max(0.85, time.barSpacing / 16))
-  const x = (time.xOf(index) + time.barSpacing / 2) * dpr + spec.gap * unit
-  const y = (pane.top + pane.price.yOf(bars[index].close)) * dpr
-  const phase = (frame.now % spec.cycleMs) / spec.cycleMs
-  const half = spec.half * unit
-  const height = spec.height * unit
-  const spacing = spec.spacing * unit
-  const offset = spec.offset * unit
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(0, px(pane.top, dpr), px(layout.paneWidth, dpr), px(pane.height, dpr))
-  ctx.clip()
-  ctx.strokeStyle = withAlpha(options.colors.crosshairLabelText, spec.alpha)
-  ctx.lineWidth = spec.line * unit
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  // sign = -1 画朝上的一组（下面那个先亮），+1 画朝下的一组。
-  const chevrons = (sign: -1 | 1, strength: number) => {
-    if (strength < 0.01) return
-    for (let n = 0; n < 2; n++) {
-      const r = phase - spec.stagger * n
-      ctx.globalAlpha = strength * (spec.floor + (1 - spec.floor) * (r >= 0 && r < spec.window ? Math.sin((r / spec.window) * Math.PI) : 0))
-      const tip = y + sign * (n * spacing - spacing / 2) + sign * offset
-      ctx.beginPath()
-      ctx.moveTo(x - half, tip - sign * height)
-      ctx.lineTo(x, tip)
-      ctx.lineTo(x + half, tip - sign * height)
-      ctx.stroke()
-    }
-  }
-  chevrons(-1, up)
-  chevrons(1, down)
-  ctx.restore()
-}
-
-const PULSE_SERIES = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline'])
-
-/** 这张图要不要画脉冲（上层要不要一直刷新）。 */
-export const wantsPulse = (options: ChartOptions, count: number) => options.lastPrice.pulse && count > 0 && PULSE_SERIES.has(options.seriesType)
-
-/** 线类图最新一点的呼吸脉冲（照 OpenMarket）：实心点 + 光晕，每 1.5 秒向外扩一圈。 */
-function drawPulse(ctx: Ctx, frame: Frame) {
-  const { layout, options, bars } = frame
-  if (!wantsPulse(options, bars.length)) return
-  const pane = panesOf(frame)[0]
-  const index = bars.length - 1
-  const x = frame.time.xOf(index)
-  const y = pane.top + pane.price.yOf(bars[index].close)
-  if (x < 0 || x > layout.paneWidth || y < pane.top || y > pane.top + pane.height) return
-  const { dpr } = layout
-  const spec = MOTION.pulse
-  const color = options.colors.line
-  const phase = frame.now % spec.intervalMs
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(0, px(pane.top, dpr), px(layout.paneWidth, dpr), px(pane.height, dpr))
-  ctx.clip()
-  if (phase < spec.durationMs) {
-    const p = easeOutCubic(phase / spec.durationMs)
-    ctx.strokeStyle = withAlpha(color, spec.alpha * (1 - p))
-    ctx.lineWidth = spec.width * dpr
-    ctx.beginPath()
-    ctx.arc(x * dpr, y * dpr, (spec.startRadius + spec.expand * p) * dpr, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-  ctx.fillStyle = withAlpha(color, 0.25)
-  ctx.beginPath()
-  ctx.arc(x * dpr, y * dpr, spec.outerRadius * dpr, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.shadowColor = color
-  ctx.shadowBlur = spec.glow * dpr
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.arc(x * dpr, y * dpr, spec.innerRadius * dpr, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
-/** 十字线：竖线贯穿所有窗格，横线和价格标签只在光标所在那格（照 TradingView）。 */
+/** 上层：旧画面淡出、顶层可画层、分隔线高亮、十字线（竖线贯穿所有窗格，横线和价格标签只在光标所在那格，照 TradingView）。 */
 export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null, extras: OverlayExtras = {}) {
   const { layout, options } = frame
   const { dpr } = layout
@@ -774,8 +661,15 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     ctx.drawImage(extras.ghost.image, 0, 0)
     ctx.globalAlpha = 1
   }
-  if (extras.pulse) drawPulse(ctx, frame)
-  if (extras.momentum && options.lastPrice.momentum) drawMomentum(ctx, frame, extras.momentum.up, extras.momentum.down)
+  for (const pane of panes) {
+    ctx.save()
+    ctx.translate(0, px(pane.top, dpr))
+    ctx.beginPath()
+    ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
+    ctx.clip()
+    drawPrimitives(ctx, frame, pane, 'top')
+    ctx.restore()
+  }
   const separator = extras.separator ?? -1
   if (separator >= 0 && separator < panes.length - 1) {
     const pane = panes[separator]
