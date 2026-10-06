@@ -15,7 +15,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 2. **浏览器。** 先确认能驱动真实浏览器（Playwright 与 Chromium）。界面和图表的大部分行为只有在浏览器里才能真验证；
    做不到时也能干活，但要先告诉用户：这次的验证弱，可能漏问题。
 3. **范围。** 只改这个仓库。读邻近的代码可以；改别的仓库要用户明确同意。
-4. **先读。** [docs/index.md](docs/index.md) 的阅读路线、[decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
+4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/index.md](docs/index.md) 的阅读路线、
+   [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
 
 ## 回答风格
 
@@ -152,6 +153,8 @@ CI 跑同样的几项。少过一项都不算完成。
 
 ## 提交纪律
 
+- **用 issue 和 PR 干活。** 每件事先开 issue（目标、参考出处、要定的决定与建议、验收标准），每个改动走 PR（`Closes #N`），
+  CI 全绿才合、用 squash 合并；要用户拍板的等用户回复再合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。

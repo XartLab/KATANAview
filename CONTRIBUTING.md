@@ -21,6 +21,10 @@ and keep discussion focused on making the project better.
 
 ## Pull request guidelines
 
+The team works the same way: every piece of work starts as an issue and lands as a pull request
+that closes it, so the context stays on GitHub.
+
+
 - **One pull request does one thing**: one fix, one feature, one refactor, or one docs change.
 - **Research before you build.** Look at how the reference products solve the problem and say
   so in the pull request. We take behaviour and architecture from them, never their code.
