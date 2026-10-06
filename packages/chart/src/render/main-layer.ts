@@ -1,7 +1,7 @@
 import { drawAxes, drawGrid } from './axes'
 import { px, strokeRow, withAlpha, type Ctx } from './canvas'
 import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
-import { drawValueLabels } from './price-labels'
+import { labelBand, paintValueLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
 import { drawStudy } from './study-plots'
@@ -47,11 +47,13 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     }
   }
 
-  drawAxes(ctx, frame, panes, ticks.price, ticks.time)
-  panes.forEach((pane) => {
+  // 价格轴标签先摆位置：它占着的地方刻度文字让开，再把标签画在上面。
+  const labels = panes.map((pane) => placeValueLabels(ctx, scoped(frame, pane), pane))
+  drawAxes(ctx, frame, panes, ticks.price, ticks.time, labels.map((placed) => placed.map(labelBand)))
+  panes.forEach((pane, index) => {
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
-    drawValueLabels(ctx, scoped(frame, pane), pane)
+    paintValueLabels(ctx, scoped(frame, pane), labels[index])
     ctx.restore()
   })
 }

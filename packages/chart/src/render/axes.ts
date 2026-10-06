@@ -1,9 +1,15 @@
 import { PANE_SEPARATOR } from '../model/panes'
-import { px, scaleFont, type Ctx } from './canvas'
+import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import type { FadedPriceTick, FadedTimeTick, Frame, PaneView } from './frame'
 import { PILL } from './price-labels'
 
 // 网格与坐标轴：轴底色与轴线、窗格分隔线、价格与时间刻度文字（带淡入淡出的透明度）。
+
+/** 价格轴上被标签占着的竖向范围（窗格内的 y）。 */
+export type Band = { top: number; bottom: number }
+
+/** 刻度文字（按字号高、以刻度为中线）跟哪个标签重叠就不画：照 lightweight-charts / TradingView，标签优先。 */
+export const tickHidden = (y: number, size: number, bands: readonly Band[]) => bands.some((band) => y + size / 2 > band.top && y - size / 2 < band.bottom)
 
 export function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPriceTick[], timeTicks: readonly FadedTimeTick[]) {
   const { layout, options, price, time } = frame
@@ -23,7 +29,8 @@ export function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPrice
   ctx.globalAlpha = 1
 }
 
-export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks: readonly (readonly FadedPriceTick[])[], timeTicks: readonly FadedTimeTick[]) {
+/** occupied：每格价格轴上被标签占着的范围，那里的刻度文字不画。 */
+export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks: readonly (readonly FadedPriceTick[])[], timeTicks: readonly FadedTimeTick[], occupied: readonly (readonly Band[])[] = []) {
   const { layout, options, time } = frame
   const { dpr } = layout
   const colors = options.colors
@@ -39,10 +46,11 @@ export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], pri
   ctx.fillStyle = colors.text
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
+  const size = fontSize(options.font)
   panes.forEach((pane, index) => {
     for (const tick of priceTicks[index] ?? []) {
       const y = pane.price.yOf(tick.price)
-      if (y < 6 || y > pane.height - 6) continue
+      if (y < 6 || y > pane.height - 6 || tickHidden(y, size, occupied[index] ?? [])) continue
       ctx.globalAlpha = tick.alpha
       ctx.fillText(pane.format(tick.price), px(layout.paneWidth + PILL.notch + PILL.padding, dpr), px(pane.top + y, dpr))
     }

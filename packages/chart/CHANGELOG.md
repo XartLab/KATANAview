@@ -37,5 +37,6 @@ Nothing has been released yet. This entry describes what the engine does today.
 - **Primitives.** One extension point for anything drawn on the chart, with bottom, normal and
   top layers, price-axis labels, autoscale and hit testing. Maxima labels, high/low lines,
   momentum arrows and the line pulse are built-in primitives; price lines are ready-made ones.
+  Labels on the price scale take priority: a tick label they would cover is not drawn.
 - **Coordinates, ranges and events.** Price, time and logical-index conversion, visible logical
   and time ranges, and click, double-click, crosshair and pane events.

@@ -10,6 +10,9 @@ export function scaleFont(font: string, dpr: number): string {
   return font.replace(/(\d+(?:\.\d+)?)px/, (_, size) => `${Number(size) * dpr}px`)
 }
 
+/** 字号（CSS 像素）：取字体串里的 px 数，没写就当 11px（默认字体的字号）。 */
+export const fontSize = (font: string) => Number(font.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? 11)
+
 export function withAlpha(color: string, alpha: number): string {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
   if (hex) {
