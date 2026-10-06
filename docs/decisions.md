@@ -46,3 +46,9 @@
 - 桌面端暂不做。要做时跟 OpenAlice 的思路对齐：网页界面外面套一层桌面外壳（它用的是 `apps/desktop` 的 Electron + electron-builder + electron-updater），不另起一套原生客户端。只跟思路，不照搬它的实现，工程质量按我们自己的标准。
 - 图表引擎的对标是两个开源图表：TradingView 开源的 lightweight-charts 和 Vela（只参考功能与架构，不抄代码），不是 OpenAlice。
 - 前端与图表渲染继续用 TypeScript（Canvas2D，GPU 部分用 Three.js），不改 Rust。Rust 只在实测需要时用于订单流聚合计算（WASM 放后台线程）或服务端。KATANAview 里的 Rust / GPUI 原生客户端路线维持「无限期推迟」。
+
+## 2026-10-06 · 图表引擎对标 lightweight-charts 与 Vela 补工程（用户确认）
+
+- 先补地基：坐标与范围接口、单击 / 双击事件、可画层接口（照 lightweight-charts 的 primitive，内置装饰也走它）、价格线；浏览器测试进仓库（Playwright：画布尺寸、截图对比、交互、接口）。
+- 后续按优先级：分窗格分级重画（先测再改）、密集 K 线简化（照 Vela 的 LOD）、文字宽度缓存、性能基准与包体积预算；再补多序列 / 多价格轴（对比品种）、空档与逐根颜色、交互开关与格式化、OHLC 磁吸、回放、多图联动、存取状态。
+- 截图基线在 Linux 上生成与比对；性能数字只给开发用，不上界面。
