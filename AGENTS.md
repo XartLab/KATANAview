@@ -1,14 +1,162 @@
-# KATANA Console agent guidance
+# KatanaConsole Agent 指南
+
+给参与 KatanaConsole 开发的 AI Agent（Claude Code、Codex 等）的工作指南：怎么理解需求、动手、测试、验证、防回退。
+文中「用户」指指挥这次工作的人。结构照 Vela 的 Agent Guide。
+
+KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面板）。它的很多行为是看得见、跑起来才知道的：
+只读代码确认不了，必须在浏览器里跑。下面的方法都围绕这一点。文档入口是 [docs/index.md](docs/index.md)。
+
+---
+
+## 开工前
+
+1. **草稿目录。** 临时数据、笔记、一次性脚本、截图放在仓库根目录的 `.scratchpad/`（已在 `.gitignore` 里）。它只属于你自己，
+   仓库里的代码、测试、文档都不许引用它。
+2. **浏览器。** 先确认能驱动真实浏览器（Playwright 与 Chromium）。界面和图表的大部分行为只有在浏览器里才能真验证；
+   做不到时也能干活，但要先告诉用户：这次的验证弱，可能漏问题。
+3. **范围。** 只改这个仓库。读邻近的代码可以；改别的仓库要用户明确同意。
+4. **先读。** [docs/index.md](docs/index.md) 的阅读路线、[decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
+
+## 回答风格
+
+跟用户说中文。先说结论，再说依据；句子短、具体；只说做了什么、看到什么，不复述过程。
+
+## 产品底线
 
 - 功能以 ATAS 为底账；交互与布局照 TradingView / OpenMarket（ATAS 界面过时）；两者都没有的才是 KATANA 自有。不另出新设计。
-- 外观：基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）照抄 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）照组件卡（KATANAview `design/katana-console/project/components/`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
-- 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
+- 外观：基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）照抄 OpenMarket 实测样式
+  （尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）照组件卡
+  （KATANAview `design/katana-console/project/components/`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
+- 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
+  不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
 - 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。
-- 面板的任何修改都走 `controller.panelAction`（UI 与 `window.katana` 共用），不另开旁路。
+- 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
 - 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
 - 不提交 TradingView 受许可限制的 vendor bundle。
 - 不保留兼容层：存档版本变了就直接换，不写迁移。
-- 代码风格：无分号、单引号。新增或修改行为先补测试；交付前跑 `pnpm test` 与 `pnpm build`。
-- 文件命名：React 组件文件首字母大写，文件名等于它导出的组件名（`ChartBody.tsx` 导出 `ChartBody`），一个组件一个文件；其他文件与目录一律短横线小写（`settings-model.ts`）。`pnpm test` 先跑 `lint:structure`（ls-lint + `scripts/check-components.mjs`）。
-- 依赖方向（`.dependency-cruiser.cjs`，违反即门禁红）：应用 → `@katanaview/market` → `@katanaview/chart`，市场包只用图表包的类型，包外只从包的出口引入。应用内从下到上：`styles` → `ui`、`connections` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` → `router` / `main`，只许往下依赖。面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。图表包内部的分层见 `packages/chart/docs/architecture/boundaries.md`。
+
+这些底线的来由见 [架构决策记录](docs/architecture/adr/README.md)。
+
+---
+
+## 工作循环
+
+不是一行的小改动，都照这个走：
+
+1. **先读再动。** 复述目标，然后读这次真正要碰的代码、它所在那层的规则（`.dependency-cruiser.cjs`）和文档，不凭印象。
+   这一步的产出是：改动放在哪一层、真正要做的决定是什么。
+2. **先查参考，先对齐方向。** 先看参考产品怎么做（读、量、记出处，不抄代码），形成看法，带着明确的建议问用户；明显的选择
+   自己定并说出来。在动手前问，不在做到一半问。**不要没对齐就连做几个版本的样机。**
+3. **把有风险的部分先单独落地。** 要先重构能用的代码、再在上面加新东西时，重构单独过门禁、单独提交。
+4. **在对的那层做最小的正确改动。** 照周围代码的风格；附近已有的逻辑就扩展它，不复制一份。
+5. **过门禁**（见下）。
+6. **在真实运行环境里证明**（见「测试与验证」）。
+7. **找根因；不信顺利的路径，包括你自己的产出。** 修 bug 前先证明原因（抓现场、打日志、复现）；把自己写的东西当成别人写的来挑错。
+
+---
+
+## 门禁
+
+改动要以下几项**一起**通过才算完成，每项拦一类问题：
+
+- `pnpm test`：结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
+  文档链接检查、全部单测。结构检查失败是真的设计违规，不是格式小事。
+- `pnpm typecheck`：类型对得上。
+- `pnpm build`：还能打包。
+- `pnpm test:e2e`：动了图表时跑（截图基线在 Linux 上比）。
+
+CI 跑同样的几项。少过一项都不算完成。
+
+---
+
+## 测试与验证
+
+**不假设代码能用，一律测。** 用能证明这件事的最便宜的办法：
+
+- **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
+- **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
+- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vite preview` 起服务，用 Playwright 走一遍真实流程
+  （开连接、选品种、看图、拖动、缩放），截图看过、控制台没有报错。
+
+两条最管用的规矩：
+
+- **正面证明，不是绿灯。** 测试套件全绿证明不了新功能存在。每个功能都要有一项「功能不在就会失败」的检查：有针对性的测试，
+  或者端到端的浏览器检查。新加的测试临时把对应功能关掉，确认它会失败。
+- **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
+  画布上的像素。
+
+浏览器里先用真实行情（币安公开接口不需要 key）；没网时数据源报错是环境问题，不是 bug。测试数据只用录下的真实行情。
+
+## 真验证，不许只说
+
+跟用户说**修好了**、**验证过**、**能用**，就必须**真的跑过**证明它的检查：
+
+- 测用户真正用的那个入口。
+- 说的话跟跑过的对得上：说清测了什么、没测什么；不把「应该能用」说成「能用」。
+- 报 bug 修好之前，照用户的原样场景再跑一遍、看着它过。
+- 实在跑不了，就直说，并标成**未验证**。
+
+## 复现问题
+
+1. **先复现。** 复现不了的不修。
+2. **能在单测里复现的，先写失败的测试再修。** 测试过了、门禁其余项还是绿的，才算修完。
+3. 只能在浏览器里复现的，就在浏览器里复现、修、再验证。
+
+---
+
+## 代码规则
+
+**分层与依赖（`.dependency-cruiser.cjs`，违反即门禁红）。**
+
+- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。
+- 应用内从下到上：`styles` → `ui`、`connections` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
+  `router` / `main`，只许往下依赖。
+- 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
+- 图表包内部：`motion` → `model`（`studies` 只依赖 model 的类型）→ `render` → `primitives` → `view` → `api`；往图上加东西只走可画层。
+  见 [图表的边界与不变量](packages/chart/docs/architecture/boundaries.md)。
+- 放宽一条规则要改规则文件，并说明理由；不绕开它。
+
+**命名（ls-lint + `scripts/check-components.mjs`）。** React 组件文件首字母大写，文件名等于它导出的组件名（`ChartBody.tsx` 导出
+`ChartBody`），一个组件一个文件；其他文件与目录一律短横线小写（`settings-model.ts`）。
+
+**风格。**
+
+- TypeScript strict；无分号、单引号。**不要跑 `pnpm format` 或任何全量格式化**，只改自己动到的地方。
+- 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
+- 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
+- 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
+
+---
+
+## 文档同步
+
+按读者分的文档在 `docs/`（使用、架构、贡献）与 `packages/chart/docs/`。改动碰到对开发者可见的接口、加了功能、改了规则时，
+检查文档还对不对；对不上就在同一个提交里改，改不了的告诉用户哪里过时了。架构上的决定加一条决策记录；用户确认的决定记进
+[decisions.md](docs/decisions.md)。`pnpm lint:docs` 检查文档里的链接与锚点。
+
+## CHANGELOG
+
+`CHANGELOG.md`（图表在 `packages/chart/CHANGELOG.md`）写给**用产品的人**，不写给读 diff 的开发者。用户能感觉到的改动，
+在同一个改动里记一条：
+
+- **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Fixed` 排，空的不写。
+- **记在哪。** 已发布的版本节不再改；新的改动记在 `## [Unreleased]` 下，发版时把它改成版本号。拿不准就记在 `[Unreleased]`。
+- **写法。** 英文；`- **粗体开头，先说功能。**` 后面跟几句完整、具体、平实的话，说清用户现在能做什么、它怎么表现。
+  相关的小功能合成一条。
+- **只写高层。** 不写内部名字、模块路径、事件名、架构词汇；用户会敲的公开名字（选项名、接口名）可以写。
+- **放哪。** `Added` 是新能力；`Changed` 是老用户会注意到的行为变化，破坏性的标 **Breaking** 并写怎么改；`Fixed` 只记
+  已发布版本里存在过的 bug。
+- **不写。** 内部重构、测试、CI、只影响开发的改动。
+
+## 提交纪律
+
+- **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
+- `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
+- 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
+- 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
+
+---
+
+**一句话：** 先读，先把真正的决定摆出来，在对的那层改最小的正确改动，门禁全过，在浏览器里用断言用户所见的检查证明它，
+不信顺利的路径（包括自己的产出），再交给用户。最管用的两个习惯是**门禁全过**和**在真实浏览器里的正面证明**。
