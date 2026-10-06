@@ -1,0 +1,107 @@
+import type { PriceScale } from '../model/price-scale'
+import type { TimeScale } from '../model/time-scale'
+import { TimeMarks } from '../model/time-ticks'
+import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
+import type { ChartPrimitive } from '../primitives/primitive'
+import type { StudyOutput } from '../studies/types'
+import { CANDLE, candleWidth, wickWidth } from './candle-geometry'
+import { px } from './canvas'
+
+// 一帧要画的全部输入（Frame）与跟它相关的取值：窗格视角、可见范围、刻度、柱宽。
+// 全部在设备像素里画（坐标 × dpr 再取整），线条与实体边缘清晰。窗格内容在平移到窗格顶部的坐标系里画，
+// 所以 K 线和指标的画法不用关心自己在第几格。
+
+/** paneHeight 是全部窗格加分隔线的总高（时间轴在它下面）。 */
+export type Layout = { width: number; height: number; paneWidth: number; paneHeight: number; axisWidth: number; axisHeight: number; dpr: number }
+
+/** 一个窗格：主图（K 线 + 叠加指标）或一个副图指标。format 是这格价格轴的数字格式。 */
+export type PaneView = {
+  id: string
+  top: number
+  height: number
+  price: PriceScale
+  format: (value: number) => string
+  main: boolean
+  studies: readonly { id: string; output: StudyOutput; visible: boolean }[]
+}
+
+export type Frame = {
+  bars: readonly Bar[]
+  time: TimeScale
+  /** 主图价格轴。 */
+  price: PriceScale
+  options: ChartOptions
+  precision: number
+  layout: Layout
+  now: number
+  /** 省略时只有主图一格。 */
+  panes?: readonly PaneView[]
+  /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组。 */
+  ticks?: { price: readonly (readonly FadedPriceTick[])[]; time: readonly FadedTimeTick[] }
+  /** 刚补进来的历史（序号 < before）还在淡入：盖一层 alpha 的背景色。 */
+  reveal?: { before: number; alpha: number }
+  /** 现价标签涨跌换色时，旧底色还在淡出（照 OpenMarket 200ms 交叉淡化）。 */
+  labelFade?: { from: string; progress: number }
+  /** 真实的最新一根。实时 K 线补间时 bars 的最后一根是插值，现价标签的文字与涨跌色仍用真实值。 */
+  last?: Bar
+  /** 时间刻度的挑选缓存（引擎持有一份，跨帧复用）；省略时现算。 */
+  marks?: TimeMarks
+  /** 挂在图上的可画层（含内置的），按挂上的先后画。 */
+  primitives?: readonly ChartPrimitive[]
+  /** 动画时钟（performance.now）；省略时用 now。 */
+  clock?: number
+}
+
+export type FadedPriceTick = { price: number; alpha: number }
+export type FadedTimeTick = { index: number; label: string; alpha: number }
+
+/** y 是整张图里的坐标（跨窗格）。 */
+export type Crosshair = { index: number; y: number }
+
+const TIME_LABEL_DISTANCE = 90
+const PRICE_TICK_SPACING = 36
+
+/** 这一帧应该有的刻度（不带淡入淡出）：价格按窗格分组，时间带 K 线时间做键。 */
+export function tickCandidates(frame: Frame): { price: number[][]; time: { index: number; time: number; label: string }[] } {
+  if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [] }
+  const extent = visibleExtent(frame)
+  const marks = frame.marks ?? new TimeMarks()
+  marks.sync(frame.bars, frame.options.timeZone)
+  const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
+  return { price: panesOf(frame).map((pane) => pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time }
+}
+
+/** 没给窗格时，整个绘图区是主图一格。 */
+export function panesOf(frame: Frame): readonly PaneView[] {
+  return frame.panes ?? [{ id: 'main', top: 0, height: frame.layout.paneHeight, price: frame.price, format: (value) => frame.price.format(value, frame.precision), main: true, studies: [] }]
+}
+
+/** 换成某一格的视角：价格轴是这格的，paneHeight 是这格的高。 */
+export function scoped(frame: Frame, pane: PaneView): Frame {
+  return { ...frame, price: pane.price, layout: { ...frame.layout, paneHeight: pane.height } }
+}
+
+export function visibleExtent(frame: Frame) {
+  const { from, to } = frame.time.visibleRange()
+  let volume = 0
+  for (let index = from; index <= to; index++) volume = Math.max(volume, frame.bars[index]?.volume ?? 0)
+  return { from, to, volume }
+}
+
+/** 柱宽（设备像素）：K 线、成交量、柱状图共用，照 OpenMarket 的实体宽算法（见 candle.ts）。 */
+export function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
+  return candleWidth(frame.time.barSpacing, frame.layout.dpr, ratio)
+}
+
+/** 宽 width 的柱子以第 index 根的中线（与 K 线影线同一条，见 candle.ts）居中时的左边。 */
+export const barLeft = (frame: Frame, index: number, width: number) => px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
+
+/** 现价线与现价标签的颜色：最新一根涨用涨色、跌用跌色。 */
+export const lastPriceColor = (options: ChartOptions, bar: Bar) => bar.close >= bar.open ? options.colors.up : options.colors.down
+
+export function lastColor(frame: Frame) {
+  return lastPriceColor(frame.options, frame.last ?? frame.bars[frame.bars.length - 1])
+}
+
+export const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
+export const hasLabel = (mode: AxisLabelMode) => mode === 'label' || mode === 'both'

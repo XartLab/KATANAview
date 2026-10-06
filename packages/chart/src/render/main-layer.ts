@@ -1,0 +1,57 @@
+import { drawAxes, drawGrid } from './axes'
+import { px, strokeRow, withAlpha, type Ctx } from './canvas'
+import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
+import { drawValueLabels } from './price-labels'
+import { drawPrimitives } from './primitive-layer'
+import { drawSeries, drawVolume } from './series'
+import { drawStudy } from './study-plots'
+
+// 主层：背景、网格、各窗格内容（底层可画层、成交量、序列、指标、现价线、普通层可画层）、补历史淡入、坐标轴、价格标签。
+// 十字线和一直在动的东西在上层（overlay-layer.ts），十字线移动只重画上层。
+
+export function drawMain(ctx: Ctx, frame: Frame) {
+  const { layout, options, time } = frame
+  const { dpr } = layout
+  ctx.fillStyle = options.colors.background
+  ctx.fillRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
+  if (frame.bars.length === 0) return
+  const extent = visibleExtent(frame)
+  const panes = panesOf(frame)
+  const ticks = frame.ticks ?? (() => {
+    const raw = tickCandidates(frame)
+    return { price: raw.price.map((list) => list.map((price) => ({ price, alpha: 1 }))), time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })) }
+  })()
+  panes.forEach((pane, index) => {
+    const view = scoped(frame, pane)
+    ctx.save()
+    ctx.translate(0, px(pane.top, dpr))
+    drawGrid(ctx, view, ticks.price[index] ?? [], ticks.time)
+    ctx.beginPath()
+    ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
+    ctx.clip()
+    drawPrimitives(ctx, frame, pane, 'bottom')
+    if (pane.main) {
+      if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
+      drawSeries(ctx, view, extent)
+    }
+    for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
+    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
+    drawPrimitives(ctx, frame, pane, 'normal')
+    ctx.restore()
+  })
+  if (frame.reveal && frame.reveal.alpha > 0) {
+    const edge = Math.min(layout.paneWidth, time.xOf(frame.reveal.before - 0.5))
+    if (edge > 0) {
+      ctx.fillStyle = withAlpha(options.colors.background, frame.reveal.alpha)
+      ctx.fillRect(0, 0, px(edge, dpr), px(layout.paneHeight, dpr))
+    }
+  }
+
+  drawAxes(ctx, frame, panes, ticks.price, ticks.time)
+  panes.forEach((pane) => {
+    ctx.save()
+    ctx.translate(0, px(pane.top, dpr))
+    drawValueLabels(ctx, scoped(frame, pane), pane)
+    ctx.restore()
+  })
+}

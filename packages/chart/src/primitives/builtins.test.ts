@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { builtinPrimitives, momentumPrimitive, pulsePrimitive } from './decorations'
-import { PriceScale } from './price-scale'
-import { drawOverlay, type Frame } from './render'
-import { TimeScale } from './time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from './types'
+import { builtinPrimitives } from './builtins'
+import { momentumPrimitive } from './momentum'
+import { pulsePrimitive } from './pulse'
+import { PriceScale } from '../model/price-scale'
+import type { Frame } from '../render/frame'
+import { drawOverlay } from '../render/overlay-layer'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from '../model/types'
 
 type Call = { op: string; args: unknown[] }
 function recorder() {

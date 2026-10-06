@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { applyBarUpdate, normalizeBars, prependBars } from './bars'
+import { applyBarUpdate, normalizeBars, prependBars } from '../model/bars'
 import { attachDatafeed, type Datafeed, type FeedStatus } from './datafeed'
-import type { Bar } from './types'
+import type { Bar } from '../model/types'
 
 // 测试用的内存图表：只实现数据控制器用到的几个方法。
 function memoryChart() {

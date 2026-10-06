@@ -1,0 +1,122 @@
+import { px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
+import { formatCountdown } from './format'
+import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
+import { onPane, primitiveScope } from './primitive-layer'
+
+// 价格轴上的标签：指标最新值、可画层的标签、现价（带倒计时），互相让位；十字线的价格标签也用这里的胶囊。
+
+/** title：价格前面的名字（如「最高」），往左伸进图里，照 OpenMarket 的 High / Low 标签。 */
+type AxisLabel = { y: number; lines: string[]; title?: string; background: string; color: string; fade?: Frame['labelFade'] }
+
+const LABEL_LINE = 14
+const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
+/** 价格轴标签照 OpenMarket 的价格胶囊：左边一个指向价格线的小三角（6px），圆角 3px，字 600 粗、左右留 5px。 */
+export const PILL = { notch: 6, radius: 3, inset: 3, padding: 5, weight: 600 }
+
+/** 价格轴要多宽：最宽的胶囊文字（粗体）加三角、两边留白和右侧间隙。 */
+export const axisWidthFor = (textWidth: number) => Math.ceil(textWidth + PILL.notch + PILL.padding * 2 + PILL.inset)
+export const pillFont = (font: string, dpr: number) => `${PILL.weight} ${scaleFont(font, dpr)}`
+
+/** 价格轴标签互相让位（照 lightweight-charts 的 fixLabelOverlap）：按 y 排序，从上往下推开，超出底边再往上推回。返回各标签顶边。 */
+export function placeLabels(labels: readonly { y: number; lines: readonly string[] }[], height: number): number[] {
+  const order = labels.map((label, index) => ({ index, height: labelHeight(label.lines), top: label.y - labelHeight(label.lines) / 2 })).sort((a, b) => a.top - b.top)
+  let bottom = 0
+  for (const item of order) { item.top = Math.max(item.top, bottom); bottom = item.top + item.height }
+  let limit = height
+  for (let k = order.length - 1; k >= 0; k--) { order[k].top = Math.max(0, Math.min(order[k].top, limit - order[k].height)); limit = order[k].top }
+  const tops = new Array<number>(labels.length)
+  for (const item of order) tops[item.index] = item.top
+  return tops
+}
+
+function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel) {
+  const { layout } = frame
+  const { dpr } = layout
+  const height = labelHeight(label.lines)
+  ctx.font = pillFont(frame.options.font, dpr)
+  const title = label.title ? ctx.measureText(label.title).width / dpr + PILL.padding * 2 : 0
+  const left = px(layout.paneWidth - title, dpr)
+  const body = px(layout.paneWidth - title + PILL.notch, dpr)
+  const right = px(layout.paneWidth + layout.axisWidth - PILL.inset, dpr)
+  const y0 = px(top, dpr)
+  const y1 = px(top + height, dpr)
+  const r = Math.min(px(PILL.radius, dpr), (y1 - y0) / 2)
+  const notch = Math.min(px(5.5, dpr), (y1 - y0) / 4)
+  const middle = px(top + LABEL_LINE / 2 + 2, dpr)
+  const shape = () => {
+    ctx.beginPath()
+    ctx.moveTo(body + r, y0)
+    ctx.lineTo(right - r, y0)
+    ctx.arcTo(right, y0, right, y0 + r, r)
+    ctx.lineTo(right, y1 - r)
+    ctx.arcTo(right, y1, right - r, y1, r)
+    ctx.lineTo(body + r, y1)
+    ctx.arcTo(body, y1, body, y1 - r, r)
+    ctx.lineTo(body, middle + notch)
+    ctx.lineTo(left, middle)
+    ctx.lineTo(body, middle - notch)
+    ctx.lineTo(body, y0 + r)
+    ctx.arcTo(body, y0, body + r, y0, r)
+    ctx.closePath()
+  }
+  shape()
+  ctx.fillStyle = label.background
+  ctx.fill()
+  if (label.fade && label.fade.progress < 1) {
+    ctx.globalAlpha = 1 - label.fade.progress
+    ctx.fillStyle = label.fade.from
+    ctx.fill()
+    ctx.globalAlpha = 1
+  }
+  ctx.fillStyle = label.color
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  if (label.title) {
+    ctx.fillText(label.title, body + px(PILL.padding, dpr), px(top + 2 + LABEL_LINE / 2, dpr))
+    ctx.fillStyle = withAlpha(label.color, 0.25)
+    ctx.fillRect(px(layout.paneWidth + PILL.notch, dpr), y0 + px(3, dpr), Math.max(1, Math.floor(dpr)), y1 - y0 - px(6, dpr))
+    ctx.fillStyle = label.color
+  }
+  label.lines.forEach((text, index) => ctx.fillText(text, px(layout.paneWidth + PILL.notch + PILL.padding, dpr), px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
+}
+
+export function axisLabel(ctx: Ctx, frame: Frame, y: number, lines: string[], background: string, color: string) {
+  paintLabel(ctx, frame, placeLabels([{ y, lines }], frame.layout.paneHeight)[0], { y, lines, background, color })
+}
+
+/** 一格价格轴上的全部值标签：指标各线的最新值 + 主图现价（画在最上层）。 */
+export function drawValueLabels(ctx: Ctx, frame: Frame, pane: PaneView) {
+  const labels: AxisLabel[] = []
+  for (const study of pane.studies) {
+    if (!study.visible) continue
+    for (const plot of study.output.plots) {
+      const last = plot.values.length - 1
+      const value = plot.values[last]
+      if (value === null || value === undefined) continue
+      const background = withAlpha(plot.colors?.[last] ?? plot.color, 1)
+      labels.push({ y: frame.price.yOf(value), lines: [pane.format(value)], background, color: readableOn(background) })
+    }
+  }
+  for (const primitive of frame.primitives ?? []) {
+    if (!primitive.axisLabels || !onPane(primitive, pane)) continue
+    for (const item of primitive.axisLabels(primitiveScope(ctx, frame, pane))) {
+      labels.push({ y: pane.price.yOf(item.price), lines: [item.text], title: item.title, background: item.background, color: item.color ?? readableOn(item.background) })
+    }
+  }
+  if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
+  const tops = placeLabels(labels, frame.layout.paneHeight)
+  labels.forEach((label, index) => paintLabel(ctx, frame, tops[index], label))
+}
+
+function lastPriceLabel(frame: Frame): AxisLabel {
+  const shown = frame.bars[frame.bars.length - 1]
+  const last = frame.last ?? shown
+  const lines = [frame.price.format(last.close, frame.precision)]
+  const interval = frame.options.intervalMs
+  if (frame.options.lastPrice.countdown && interval !== null) {
+    const left = last.time + interval - frame.now
+    if (left > 0) lines.push(formatCountdown(left))
+  }
+  const background = lastColor(frame)
+  return { y: frame.price.yOf(shown.close), lines, background, color: readableOn(background), fade: frame.labelFade }
+}

@@ -2,8 +2,8 @@
 // 给了 id 的线在上下 4px 内能命中（悬停变手形，单击事件的 hovered 是这个 id），以后拖动改价从这里接。
 
 import type { ChartPrimitive, PrimitiveHost } from './primitive'
-import { strokeRow } from './render'
-import type { LineStyle } from './types'
+import { strokeRow } from '../render/canvas'
+import type { LineStyle } from '../model/types'
 
 /** title：写在价格前面的名字；pane：画在哪一格（默认主图）。 */
 export type PriceLineOptions = { price: number; color: string; lineWidth: number; lineStyle: LineStyle; lineVisible: boolean; axisLabelVisible: boolean; title: string; pane: string; id: string | null }

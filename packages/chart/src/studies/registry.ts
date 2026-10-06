@@ -1,5 +1,5 @@
 import { IndicatorsSync } from '@ixjb94/indicators'
-import type { Bar } from '../types'
+import type { Bar } from '../model/types'
 import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 内置指标。常用技术指标的计算交给开源的 @ixjb94/indicators（MIT，Tulip Indicators 的 TS 移植）；

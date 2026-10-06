@@ -5,7 +5,7 @@
 // 适合跟着鼠标或一直在动的东西。坐标：画布已平移到所在窗格左上角并裁剪在窗格内，单位是设备像素；
 // scope.x / y 给的是 CSS 像素，画的时候乘 dpr。
 
-import type { Bar, ChartOptions } from './types'
+import type { Bar, ChartOptions } from '../model/types'
 
 export type PrimitiveLayer = 'bottom' | 'normal' | 'top'
 

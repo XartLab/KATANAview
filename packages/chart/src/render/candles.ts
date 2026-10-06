@@ -1,0 +1,60 @@
+import { candleRadius, candleShape, candleWidth, insetBody, wickWidth, type Box, type CandleShape } from './candle-geometry'
+import { px, type Ctx } from './canvas'
+import { barWidth, type Frame } from './frame'
+
+// 蜡烛（实心、空心、平均 K、按量变宽）。几何在 candle-geometry.ts。
+
+type Body = CandleShape['body']
+
+/**
+ * 蜡烛（实心、空心、平均 K、按量变宽）照 OpenMarket 画：几何见 candle.ts。
+ * 同色的实体、影线各进一条路径一次填完；实体先画，影线后画（影线伸进实体 1 个 CSS 像素盖住接缝）。
+ * 空心与描边：外框填边框色，空心用 evenodd 挖掉里面一圈，描边再在里面填实体色。
+ */
+export function drawCandles(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, hollow: boolean, byVolume = false) {
+  const { dpr } = frame.layout
+  const colors = frame.options.colors
+  const spacing = frame.time.barSpacing
+  const full = barWidth(frame)
+  const wick = wickWidth(dpr)
+  const radius = candleRadius(spacing, dpr)
+  const outer = new Map<string, Body[]>()
+  const inner = new Map<string, Body[]>()
+  const wicks = new Map<string, Box[]>()
+  const add = <T>(layer: Map<string, T[]>, color: string, item: T) => { const list = layer.get(color); if (list) list.push(item); else layer.set(color, [item]) }
+  for (let index = extent.from; index <= extent.to; index++) {
+    const bar = frame.bars[index]
+    const up = bar.close >= bar.open
+    const trendUp = hollow ? bar.close >= (frame.bars[index - 1]?.close ?? bar.open) : up
+    const width = byVolume && extent.volume > 0 ? candleWidth(spacing * Math.sqrt(bar.volume / extent.volume), dpr) : full
+    const y = { open: frame.price.yOf(bar.open) * dpr, high: frame.price.yOf(bar.high) * dpr, low: frame.price.yOf(bar.low) * dpr, close: frame.price.yOf(bar.close) * dpr }
+    const empty = hollow && up
+    const shape = candleShape(px(frame.time.xOf(index), dpr), y, width, wick, radius, dpr, empty ? wick : undefined)
+    for (const box of shape.wicks) add(wicks, trendUp ? colors.upWick : colors.downWick, box)
+    const fill = hollow ? (trendUp ? colors.up : colors.down) : (up ? colors.up : colors.down)
+    const border = hollow ? (trendUp ? colors.upBorder : colors.downBorder) : (up ? colors.upBorder : colors.downBorder)
+    const hole = insetBody(shape.body, wick)
+    add(outer, border, shape.body)
+    if (hole && empty) add(outer, border, hole)
+    else if (hole && border !== fill) add(inner, fill, hole)
+  }
+  for (const [color, bodies] of outer) fillBodies(ctx, color, bodies, 'evenodd')
+  for (const [color, bodies] of inner) fillBodies(ctx, color, bodies, 'nonzero')
+  for (const [color, boxes] of wicks) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    for (const box of boxes) ctx.rect(box.x, box.y, box.width, box.height)
+    ctx.fill()
+  }
+}
+
+/** 一种颜色的实体一次填完：有圆角走 roundRect，没有走 rect。evenodd 让空心实体的内圈挖空（实体之间互不重叠，不影响其他）。 */
+function fillBodies(ctx: Ctx, color: string, bodies: Body[], rule: CanvasFillRule) {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  for (const body of bodies) {
+    if (body.radius > 0) ctx.roundRect(body.x, body.y, body.width, body.height, body.radius)
+    else ctx.rect(body.x, body.y, body.width, body.height)
+  }
+  ctx.fill(rule)
+}

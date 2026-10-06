@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { candleRadius, candleShape, candleWidth, insetBody, wickWidth } from './candle'
+import { candleRadius, candleShape, candleWidth, insetBody, wickWidth } from './candle-geometry'
 
 describe('K 线几何（照 OpenMarket）', () => {
   it('实体宽 = 间距 × 70% − 1px，奇偶跟影线一致（影线正好居中、左右边落在整像素上）', () => {

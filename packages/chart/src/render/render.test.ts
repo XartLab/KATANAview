@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { PriceScale } from './price-scale'
-import { builtinPrimitives } from './decorations'
-import type { ChartPrimitive } from './primitive'
-import { drawMain, drawOverlay, formatCountdown, formatValue, placeLabels, readableOn, withAlpha, type Frame, type PaneView } from './render'
-import type { StudyOutput } from './studies/types'
-import { TimeScale } from './time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from './types'
+import { PriceScale } from '../model/price-scale'
+import { builtinPrimitives } from '../primitives/builtins'
+import type { ChartPrimitive } from '../primitives/primitive'
+import { readableOn, withAlpha } from './canvas'
+import { formatCountdown, formatValue } from './format'
+import type { Frame, PaneView } from './frame'
+import { drawMain } from './main-layer'
+import { drawOverlay } from './overlay-layer'
+import { placeLabels } from './price-labels'
+import type { StudyOutput } from '../studies/types'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from '../model/types'
 
 // 记录型画布：只记调用，不画像素。用来断言「画了什么、用什么颜色」。
 type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown }

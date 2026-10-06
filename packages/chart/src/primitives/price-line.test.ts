@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { priceLine } from './price-line'
-import { PriceScale } from './price-scale'
-import { drawMain, type Frame } from './render'
-import { TimeScale } from './time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar } from './types'
+import { PriceScale } from '../model/price-scale'
+import type { Frame } from '../render/frame'
+import { drawMain } from '../render/main-layer'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar } from '../model/types'
 
 type Call = { op: string; args: unknown[]; stroke?: unknown; fill?: unknown }
 function recorder() {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Bar } from '../types'
+import type { Bar } from '../model/types'
 import { computeStudy, ema, resolveInputs, rma, STUDIES, studyDef } from './registry'
 
 const DAY = 86_400_000

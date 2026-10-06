@@ -1,4 +1,4 @@
-import type { Bar } from '../types'
+import type { Bar } from '../model/types'
 
 // 指标定义照 Vela / TradingView 的做法：一个指标 = 输入参数表 + 纯函数 compute(K 线, 参数) → 线 / 柱 / 填充带 / 水平线。
 // 输出按 K 线下标对齐，null 表示这一根没有值。overlay 的画在主图，否则各自一个副图。

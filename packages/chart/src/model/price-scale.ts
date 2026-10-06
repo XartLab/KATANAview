@@ -1,4 +1,4 @@
-import { approach, MOTION } from './motion'
+import { approach, MOTION } from '../motion/motion'
 import type { PriceScaleMode } from './types'
 
 // 价格轴照 TradingView：自动模式按可见 K 线的最高最低 + 上下边距定范围；拖价格轴拉伸、竖直拖图平移后转手动；
