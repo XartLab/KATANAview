@@ -10,7 +10,8 @@ const VISUAL_DPRS = new Set([1, 1.75, 2])
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  reporter: [['list']],
+  // CI 上另加 GitHub 报告器：失败直接变成注释，不用下载日志也能看到哪张图差了多少。
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
   use: { baseURL: 'http://127.0.0.1:5320', viewport: { width: 800, height: 480 } },
