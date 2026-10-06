@@ -1,3 +1,4 @@
+import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
 
@@ -10,20 +11,10 @@ import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
 export type DomColumnId = 'bids' | 'buys' | 'price' | 'sells' | 'asks' | 'delta'
 export const DOM_COLUMN_IDS: readonly DomColumnId[] = ['bids', 'buys', 'price', 'sells', 'asks', 'delta']
 
-export type DomColumn = { id: DomColumnId; x: number; width: number }
+export type DomColumn = LaidColumn<DomColumnId>
 
 /** 列宽按各列的宽度设置成比例铺满（照 OpenMarket 默认六列等宽）。 */
-export function layoutColumns(columns: readonly ColumnState[], width: number): DomColumn[] {
-  const visible = columns.filter((column) => column.visible && (DOM_COLUMN_IDS as readonly string[]).includes(column.id))
-  const total = visible.reduce((sum, column) => sum + column.width, 0)
-  let x = 0
-  return visible.map((column) => {
-    const span = total > 0 ? (column.width / total) * width : 0
-    const out = { id: column.id as DomColumnId, x, width: span }
-    x += span
-    return out
-  })
-}
+export const layoutDomColumns = (columns: readonly ColumnState[], width: number): DomColumn[] => layoutColumns(columns, width, DOM_COLUMN_IDS)
 
 export type DomTheme = 'katana' | 'ocean'
 

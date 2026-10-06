@@ -7,7 +7,7 @@ import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { drawDom, layoutColumns, readPalette, type DomTheme } from './dom-draw'
+import { drawDom, layoutDomColumns, readPalette, type DomTheme } from './dom-draw'
 import { TradeTally, bestBidIndex, domRows, groupSide, priceDecimals, resolveGrouping, topForCenter, type Units } from './dom-model'
 
 // 市场深度主体：订阅盘口与逐笔，按帧合并重画（有新数据才画）。列头是 DOM，行画在一块 Canvas2D 上。
@@ -113,7 +113,7 @@ function DomLadder({ ctx, feed, symbol, precision, price }: { ctx: PanelContext;
       const g = element.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const style = getComputedStyle(element)
-      drawDom(g, best === null ? [] : rows, layoutColumns(view.columns, size.width), {
+      drawDom(g, best === null ? [] : rows, layoutDomColumns(view.columns, size.width), {
         width: size.width, height: size.height, rowHeight: ROW_HEIGHT, palette: readPalette(element, view.theme),
         sensitivity: view.sensitivity, decimals: view.decimals, font: `12px ${style.getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
       })
@@ -136,7 +136,7 @@ function DomLadder({ ctx, feed, symbol, precision, price }: { ctx: PanelContext;
     return () => { cancelAnimationFrame(frame); observer.disconnect(); box.removeEventListener('wheel', onWheel) }
   }, [state])
 
-  const layout = layoutColumns(columns, 100)
+  const layout = layoutDomColumns(columns, 100)
   return <div className="kc-dom" data-dom-theme={state.current.view.theme}>
     <div className="kc-dom-head">
       {layout.map((column) => <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
