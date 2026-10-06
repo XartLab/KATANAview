@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { ChartOptions, DeepPartial } from '@katanaview/chart'
+import type { ChartOptions, DeepPartial } from '../src'
 import { open } from './support'
 
 // 截图对比：图型、极值标注、价格轴最高 / 最低、指标与副图。数据是录下的真实行情，倒计时与脉冲关掉。

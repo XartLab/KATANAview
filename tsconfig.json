@@ -8,8 +8,6 @@
   "include": [
     "src",
     "packages/*/src",
-    "e2e",
-    "vite.config.ts",
-    "playwright.config.ts"
+    "vite.config.ts"
   ]
 }

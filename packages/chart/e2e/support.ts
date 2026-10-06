@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import type { ChartOptions, DeepPartial } from '@katanaview/chart'
+import type { ChartOptions, DeepPartial } from '../src'
 import type { Harness } from './harness/main'
 
 declare global { interface Window { harness: Harness } }

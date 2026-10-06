@@ -1,5 +1,5 @@
 import '@fontsource-variable/inter'
-import { createChart, type Bar, type ChartApi, type ChartOptions, type DeepPartial } from '@katanaview/chart'
+import { createChart, type Bar, type ChartApi, type ChartOptions, type DeepPartial } from '../../src'
 import { HISTORY, SAMPLES } from '../fixtures/btcusdt-1m'
 
 // e2e 测试台：测试经 window.harness 挂图表、喂数据、读状态。数据是录下的真实行情（见 fixtures），只用于测试。

@@ -7,10 +7,10 @@
   "scripts": {
     "dev": "node scripts/sync-tokens.mjs && vite",
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vite build",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck",
     "test": "vitest run",
-    "test:e2e": "playwright test",
-    "test:e2e:update": "playwright test --update-snapshots"
+    "test:e2e": "pnpm --filter @katanaview/chart e2e",
+    "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update"
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
@@ -29,7 +29,6 @@
     "react-dom": "^19.3.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.56.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",

@@ -1,4 +1,4 @@
-import type { Bar } from '@katanaview/chart'
+import type { Bar } from '../../src'
 import { RAW } from './btcusdt-1m-data'
 
 // 测试数据：币安公开接口录下的 BTCUSDT 1 分钟真实行情（录制时间见 btcusdt-1m-data.ts），只用于测试与预览页，不进产品。
