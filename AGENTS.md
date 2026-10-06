@@ -10,3 +10,5 @@
 - 不提交 TradingView 受许可限制的 vendor bundle。
 - 不保留兼容层：存档版本变了就直接换，不写迁移。
 - 代码风格：无分号、单引号。新增或修改行为先补测试；交付前跑 `pnpm test` 与 `pnpm build`。
+- 文件命名：React 组件文件首字母大写，文件名等于它导出的组件名（`ChartBody.tsx` 导出 `ChartBody`），一个组件一个文件；其他文件与目录一律短横线小写（`settings-model.ts`）。`pnpm test` 先跑 `lint:structure`（ls-lint + `scripts/check-components.mjs`）。
+- 依赖方向（`.dependency-cruiser.cjs`，违反即门禁红）：应用 → `@katanaview/market` → `@katanaview/chart`，市场包只用图表包的类型，包外只从包的出口引入。应用内从下到上：`styles` → `ui`、`connections` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` → `router` / `main`，只许往下依赖。面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。图表包内部的分层见 `packages/chart/docs/SPEC.md` 第 2 节。

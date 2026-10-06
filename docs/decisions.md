@@ -74,4 +74,13 @@
 - Claude 评估：单品种 K 线的画面、手感、测试已扎实；缺口是一张图只有一个序列、`chart.ts` / `render.ts` 两个大文件、性能没量过。
 - 路线改为：多序列与多价格轴 + 按模型 / 视图 / 画法拆分 → 性能基准与分级重画、LOD → 序列级小项 → 绘图工具 → 订单流（GPU）→ 回放、联动、存取。
   见 `packages/chart/docs/SPEC.md` 第 12 节。Codex 铺功能前先把拆分做掉。
-- 项目要解耦、文件命名统一，方便维护（用户要求；具体规则待定）。
+- 项目要解耦、文件命名统一，方便维护（用户要求；规则见下一条）。
+
+## 2026-10-06 · 文件命名与依赖方向（用户确认命名；分层为 Claude 提议、用户同意）
+
+- 命名：React 组件文件首字母大写、文件名等于组件名（用户选的）；其他文件与目录短横线小写（照 lightweight-charts）。
+- 依赖方向：应用 → 市场包 → 图表包；应用内 styles → ui、connections → panels → workspace → agent → shell → 入口；
+  图表包内 motion → model → render → primitives → view → api（照 lightweight-charts 的分层）。
+- 规则写成检查进门禁，不只写在文档里：ls-lint 管命名，dependency-cruiser 管依赖方向（两个都是成熟工具），
+  组件文件与组件同名由 `scripts/check-components.mjs` 查。图表包的规则暂由 Console 仓库把关（源头在 Console）。
+- 仓库迁到 XartLab 组织（用户转移，不是新建）：`XartLab/KatanaConsole`、`XartLab/KatanaViewChart`。

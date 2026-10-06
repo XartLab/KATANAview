@@ -71,7 +71,8 @@ Run these commands from the repository root:
 | Command | Purpose |
 | --- | --- |
 | `pnpm dev` | Start the development server and synchronize design tokens. |
-| `pnpm test` | Run application, chart, and market unit tests. |
+| `pnpm lint:structure` | Check file naming (ls-lint) and dependency direction between packages and layers (dependency-cruiser). |
+| `pnpm test` | Run `lint:structure`, then the application, chart, and market unit tests. |
 | `pnpm typecheck` | Check application and chart types. |
 | `pnpm test:e2e` | Run the chart package's Playwright browser tests. |
 | `pnpm build` | Synchronize design tokens, check application types, and build the web application. |

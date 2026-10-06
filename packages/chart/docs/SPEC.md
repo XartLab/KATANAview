@@ -11,28 +11,29 @@
 - 只参考功能与架构，不抄代码。lightweight-charts（Apache-2.0，NOTICE 要求署名）、Vela（Apache-2.0，NOTICE 要求界面署名）、
   OpenMarket（闭源）的代码一律不进本仓库；TradingView Charting Library 受许可限制，不提交它的 vendor bundle。
 
-## 2. 模块
+## 2. 模块与分层
 
-| 文件 | 职责 |
-|---|---|
-| `src/index.ts` | 公开出口，只从这里导出 |
-| `src/types.ts` | 公开类型、默认选项 `DEFAULT_OPTIONS`、选项合并 |
-| `src/chart.ts` | `createChart`：组装各部分、动画循环、指针 / 滚轮交互、公开接口 |
-| `src/time-scale.ts` | 时间轴：逻辑序号、每根间距、右侧留白、可见范围 |
-| `src/time-ticks.ts` | 时间刻度分级与挑选（`TimeMarks`）、十字线时间格式 |
-| `src/price-scale.ts` | 价格轴：常规 / 对数 / 百分比、自动缩放、手势包络、缓动、刻度 |
-| `src/panes.ts` | 窗格布局、拖分隔线 |
-| `src/render.ts` | 主层与上层的画法：网格、13 种图型、成交量、坐标轴、价格标签让位、十字线、可画层调度 |
-| `src/candle.ts` | K 线几何（与画法无关，Canvas2D 与以后的 GL 共用） |
-| `src/primitive.ts` | 可画层接口 |
-| `src/decorations.ts` | 内置可画层：极值标注、价格轴最高 / 最低、动量箭头、脉冲 |
-| `src/price-line.ts` | 价格线 |
-| `src/maxima.ts` | 极值与波段高低点算法 |
-| `src/motion.ts` | 动效常数与基本件：指数逼近、甩动、补间、淡入淡出、动量箭头状态机 |
-| `src/wheel.ts` | 滚轮与触控板的区分与换算 |
-| `src/bars.ts` | 数据规整、平均 K、更新规则、精度推断 |
-| `src/datafeed.ts` | 数据源接口（照 TradingView Datafeed）与向左翻页 |
-| `src/studies/` | 指标注册表与计算 |
+照 lightweight-charts 的 model / renderers / gui / api 分层。依赖只往下走，从下到上：
+
+```
+motion → model（studies 是它用的指标计算）→ render → primitives → view → api
+                                                   data（数据源接口，只依赖 model 的类型）
+```
+
+| 目录 | 职责 | 不许做的事 |
+|---|---|---|
+| `src/index.ts` | 公开出口，包外只从这里引入 | — |
+| `src/motion/` | 动效常数与基本件：指数逼近、甩动、补间、淡入淡出、动量箭头状态机 | 依赖图表里的其他部分 |
+| `src/model/` | 数据与计算：公开类型与默认选项（`types.ts`）、数据规整与平均 K（`bars.ts`）、时间轴、时间刻度、价格轴、窗格布局、极值算法、数字格式，以及把它们组起来的 `chart-model.ts`（数据、指标、窗格、自动缩放、读数） | 碰画法、可画层、DOM、公开接口 |
+| `src/studies/` | 指标注册表与计算 | 依赖 model 类型以外的东西 |
+| `src/render/` | 画法：帧（`frame.ts`）、画布基本件、K 线几何（`candle-geometry.ts`，Canvas2D 与以后的 GL 共用）、蜡烛、其他图型与成交量、指标画法、价格标签、坐标轴、可画层调度、主层、上层 | 碰 DOM 与输入；引入具体的可画层（只认 `primitive.ts` 的接口类型） |
+| `src/primitives/` | 可画层接口（`primitive.ts`）、价格线、内置可画层（极值标注、价格轴最高 / 最低、动量箭头、脉冲，各一个文件） | 碰 DOM、输入、公开接口 |
+| `src/view/` | DOM 与两层画布（`surface.ts`）、回到最新按钮、指针与滚轮（`interaction.ts`，换算在 `wheel.ts`）、逐帧绘制与动效（`chart-view.ts`） | 依赖公开接口层 |
+| `src/data/` | 数据源接口（照 TradingView Datafeed）与向左翻页 | 依赖 model 类型以外的东西 |
+| `src/api/` | 公开接口类型（`chart-api.ts`）与 `createChart`（把公开接口接到模型与视图上） | — |
+
+这些规则写在 Console 仓库的 `.dependency-cruiser.cjs` 里，`pnpm test` 先跑它，违反即门禁红（源头在 Console 时由那里把关，
+图表包要单独维护时把规则一起搬过来）。往引擎里加东西先找它属于哪一层，不往 `chart-view.ts` 或 `chart-model.ts` 里堆别层的事。
 
 ## 3. 坐标与单位
 
@@ -77,7 +78,7 @@
 柱宽 70%、右侧留白 5 根、上下边距 5%、不画网格、每根间距 8px（0.5–60）、成交量占 20% 高、
 现价线 + 标签 + 倒计时、动量箭头与线类图脉冲开、极值标注 basic、价格轴最高 / 最低关。
 
-## 5. 动效规范（照 OpenMarket 实测，常数在 `src/motion.ts`）
+## 5. 动效规范（照 OpenMarket 实测，常数在 `src/motion/motion.ts`）
 
 - 不做「减少动态效果」，也不跟系统的 `prefers-reduced-motion`。
 - 帧间隔超过 50ms 按 50ms 算，所有逼近按时间折算，帧率不同走得一样远。
@@ -101,7 +102,7 @@
 ## 6. 交互规范
 
 - **拖图**：平移；竖向拖过 6px 转为手动价格轴并跟手移动。
-- **滚轮与触控板**（照 OpenMarket，`src/wheel.ts`）：
+- **滚轮与触控板**（照 OpenMarket，`src/view/wheel.ts`）：
   - 有横向增量且竖向不到 5px：触控板横滑（或 Shift + 滚轮），平移；
   - 带 `ctrlKey` 但没真按 Ctrl 键：触控板捏合，`25 × deltaY × 0.001`，不封顶；
   - 其余：鼠标滚轮或触控板竖滑，缩放，`deltaY × 2e-4`，Windows 上增量乘 3，单次封顶 10%；
@@ -168,7 +169,7 @@
 
 ## 8. 扩展规范：一切往图上加的东西都走可画层
 
-- 往图上加东西只有一个入口：`ChartPrimitive`（`src/primitive.ts`）。内置的极值、最高最低、动量箭头、脉冲也走它；
+- 往图上加东西只有一个入口：`ChartPrimitive`（`src/primitives/primitive.ts`）。内置的极值、最高最低、动量箭头、脉冲也走它；
   绘图工具、委托 / 持仓线、告警线、订单流叠加以后都照此接，**不在引擎或 render 里硬写**。
 - 能做的事：`draw`（窗格内画）、`axisLabels`（价格轴标签，参与让位）、`autoscale`（参与自动缩放）、`hitTest`（命中：鼠标样式与事件里的 hovered）、
   `animating`（还在动，引擎续帧）、`attached / detached`（拿到 `requestUpdate`）。
@@ -192,6 +193,7 @@
 ## 10. 代码规范
 
 - TypeScript strict；无分号、单引号；不跑全量格式化。
+- 文件与目录名一律短横线小写（`price-scale.ts`），一个文件一个职责；单测跟源文件放在一起（`price-scale.test.ts`）。命名由 ls-lint 检查。
 - 注释写「为什么」与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），常数集中、带单位。
 - 不保留兼容层与旧路径：接口改了直接改调用方。
 - 用成熟的轮子降低复杂度（指标计算用 MIT 的 `@ixjb94/indicators`）；新依赖先确认现有依赖做不到。
@@ -204,11 +206,10 @@ AGPL-3.0-only，按第 7(b) 条附加署名要求（见 `NOTICE`）：分发或�
 
 ## 12. 路线
 
-1. 多序列与多价格轴（对比品种、左右轴），同时把 `chart.ts` 与 `render.ts` 按模型 / 视图 / 画法拆开（照 lightweight-charts 的分层）。
-   后面的功能都落在拆好的位置上，不往这两个文件里堆。
+1. 多序列与多价格轴（对比品种、左右轴）。模型 / 视图 / 画法的分层已拆好（见第 2 节），序列从 `model/chart-model.ts` 长出来。
 2. 性能基准与包体积预算（数字只给开发用）；按基准做分窗格分级重画、密集 K 线简化（照 Vela 的 LOD：窄到一定程度只画影线，
    再窄按像素列合并）、文字宽度缓存。
 3. 序列级小项：空档与逐根颜色、交互开关与格式化、OHLC 磁吸。
 4. 绘图工具（走可画层）。
-5. GPU：订单流（热力图、足迹、TPO）先用 Three.js 做尖刺定架子；K 线稳定后迁 GL，复用 `src/candle.ts` 的几何。
+5. GPU：订单流（热力图、足迹、TPO）先用 Three.js 做尖刺定架子；K 线稳定后迁 GL，复用 `src/render/candle-geometry.ts` 的几何。
 6. 回放、多图联动、存取状态。
