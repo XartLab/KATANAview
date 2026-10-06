@@ -7,5 +7,6 @@
    再窄按像素列合并）、文字宽度缓存。
 3. 序列级小项：空档与逐根颜色、交互开关与格式化、OHLC 磁吸。
 4. 绘图工具（走可画层）。
-5. GPU：订单流（热力图、足迹、TPO）先用 Three.js 做尖刺定架子；K 线稳定后迁 GL，复用 `src/render/candle-geometry.ts` 的几何。
+5. GPU 层：照 [决策记录 0006](architecture/adr/0006-gpu-via-threejs-orderflow-first.md) 的架子（整个工作区一个 three.js 渲染器），
+   先给热力图与成交气泡用，再到足迹、TPO；K 线稳定后迁 GL，复用 `src/render/candle-geometry.ts` 的几何。
 6. 回放、多图联动、存取状态。
