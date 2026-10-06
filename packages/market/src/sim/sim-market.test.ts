@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Bar } from '@katanaview/chart'
 import { combineBars } from '../resample'
-import { SIM_EPOCH, SIM_INSTRUMENTS, simBars, simQuote, simTimeframes } from './sim-market'
+import { SIM_EPOCH } from './minute'
+import { SIM_INSTRUMENTS, simBars, simQuote, simTimeframes } from './sim-market'
 
 const NOW = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 const MIN = 60_000

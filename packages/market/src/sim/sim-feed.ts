@@ -1,6 +1,7 @@
 import type { Bar, Datafeed } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '../instruments'
-import { SIM_INSTRUMENTS, simBars, simInstrumentByRef, simLiveBar, simQuote, type SimInstrument } from './sim-market'
+import type { SimInstrument } from './minute'
+import { SIM_INSTRUMENTS, simBars, simInstrumentByRef, simLiveBar, simQuote } from './sim-market'
 
 // 模拟市场的数据源：按图表包的 Datafeed 接口实现，跟以后的正式数据源可以互换。时钟可注入，测试用固定时间。
 

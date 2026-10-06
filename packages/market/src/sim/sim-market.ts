@@ -1,8 +1,8 @@
 import type { Bar } from '@katanaview/chart'
-import type { Instrument, Quote24h } from '../instruments'
+import type { Quote24h } from '../instruments'
 import { bucketEnd, bucketStart, combineBars, type BucketRule } from '../resample'
-import { quickNormal, uniform } from './noise'
-import { minuteExtremes, minuteNodes, minuteRandom, secondPath } from './path'
+import { MINUTE, SECONDS, SIM_EPOCH, minuteIndex, minuteVolume, priceAt, round, secondVolumes, type SimInstrument, type SimSpec } from './minute'
+import { minuteExtremes, minuteNodes, secondPath } from './path'
 
 // 模拟市场：只给开发与测试用（决策记录 0009）。价格路径见 path.ts；这里把路径变成 K 线与成交量。
 // - 1 分钟 K 线：开收是分钟节点，高低按布朗桥极值抽；1 秒 K 线是拉伸到同样高低的秒点；更大的周期由分钟合成。
@@ -10,22 +10,7 @@ import { minuteExtremes, minuteNodes, minuteRandom, secondPath } from './path'
 // - 成交量：每分钟一个量，跟这一分钟的价格变动与时段挂钩；要秒级时按秒拆开，加起来正好是分钟的量。
 // - 历史从 SIM_EPOCH 开始，之前没有数据。路径是确定的：刷新页面、重跑测试，同一时间的数都一样；实时那一根随时钟往前走。
 
-export const SIM_EPOCH = Date.UTC(2024, 0, 1)
-const MINUTE = 60_000
 const DAY = 86_400_000
-const SECONDS = 60
-const YEAR_MINUTES = 365.25 * 1440
-
-type SimSpec = {
-  /** 起点价格。 */
-  price: number
-  /** 年化波动率。 */
-  volatility: number
-  /** 每分钟平均成交量（币）。 */
-  volume: number
-  seed: number
-}
-export type SimInstrument = Instrument & { sim: SimSpec }
 
 const simInstrument = (base: string, product: 'spot' | 'perp', precision: number, sim: SimSpec): SimInstrument => {
   const symbol = `${base}USDT`
@@ -54,53 +39,6 @@ const FRAMES: Record<string, Frame> = {
 }
 
 export const simTimeframes = (): readonly string[] => Object.keys(FRAMES)
-
-const sigma = (spec: SimSpec) => spec.volatility / Math.sqrt(YEAR_MINUTES)
-const priceAt = (spec: SimSpec, value: number) => spec.price * Math.exp(sigma(spec) * value)
-const round = (value: number, precision: number) => {
-  const factor = 10 ** precision
-  return Math.round(value * factor) / factor
-}
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
-
-/** 这一分钟的总量与主动买量。 */
-function minuteVolume(spec: SimSpec, minute: number, v0: number, v1: number): { volume: number; buy: number } {
-  const hour = Math.floor(minute / 60) % 24
-  // 一天里 14:00 UTC 前后最活跃（欧美盘重叠），夜里最淡。
-  const session = 1 + 0.5 * Math.cos((2 * Math.PI * (hour - 14)) / 24)
-  // 一天一个活跃度：有的日子成交多、有的少，日线、周线的量才有起伏（不然几千根分钟量一加就平了）。
-  const day = Math.exp(0.45 * quickNormal(spec.seed, Math.floor(minute / 1440), 0, 31) - 0.1)
-  const volume = spec.volume * Math.exp(0.6 * quickNormal(spec.seed, minute, 0, 11) - 0.18) * (0.5 + 0.7 * Math.abs(v1 - v0)) * session * day
-  const share = clamp(0.5 + 0.3 * Math.tanh(v1 - v0) + 0.12 * (uniform(spec.seed, minute, 0, 13) - 0.5), 0.05, 0.95)
-  return { volume, buy: volume * share }
-}
-
-/** 把分钟的总量与主动买量按秒拆开：动得多的那几秒量大，往上走的那几秒买得多。返回每秒的 [量, 主动买量]。 */
-function secondVolumes(spec: SimSpec, minute: number, path: Float64Array, total: { volume: number; buy: number }): { volume: Float64Array; buy: Float64Array } {
-  const random = minuteRandom(spec.seed, minute, 2)
-  const buyWeight = new Float64Array(SECONDS)
-  const sellWeight = new Float64Array(SECONDS)
-  let buySum = 0
-  let sellSum = 0
-  for (let i = 0; i < SECONDS; i += 1) {
-    const move = (path[i + 1] - path[i]) * Math.sqrt(SECONDS)
-    const weight = (0.3 + random()) * (1 + 0.8 * Math.abs(move))
-    const share = 0.5 + 0.3 * Math.tanh(move)
-    buyWeight[i] = weight * share
-    sellWeight[i] = weight * (1 - share)
-    buySum += buyWeight[i]
-    sellSum += sellWeight[i]
-  }
-  const volume = new Float64Array(SECONDS)
-  const buy = new Float64Array(SECONDS)
-  for (let i = 0; i < SECONDS; i += 1) {
-    buy[i] = (total.buy * buyWeight[i]) / buySum
-    volume[i] = buy[i] + ((total.volume - total.buy) * sellWeight[i]) / sellSum
-  }
-  return { volume, buy }
-}
-
-const minuteIndex = (time: number) => Math.floor((time - SIM_EPOCH) / MINUTE)
 
 /**
  * [from, to) 里每一分钟的 K 线（分钟开始时间 < now 的才有）。正在走的那一分钟只算到 now 所在的秒。
