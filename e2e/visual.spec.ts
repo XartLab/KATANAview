@@ -24,3 +24,17 @@ test('studies', async ({ page }) => {
   await page.evaluate(() => window.harness.chart!.setStudies([{ id: 'ema', type: 'ema' }, { id: 'rsi', type: 'rsi' }]))
   await expect(page).toHaveScreenshot('studies.png')
 })
+
+test('price-lines', async ({ page }) => {
+  await open(page)
+  await page.evaluate(async () => {
+    const chart = window.harness.chart!
+    const close = window.harness.history.at(-1)!.close
+    chart.createPriceLine({ price: close - 120, color: '#4fa3ff', title: '委托', lineStyle: 'dashed' })
+    chart.createPriceLine({ price: close - 250, color: '#ffc03a', title: '持仓', lineStyle: 'solid', lineWidth: 2 })
+    chart.createPriceLine({ price: close + 40, color: '#ff5a5a', title: '告警', lineStyle: 'dotted' })
+    await window.harness.frames(3)
+  })
+  await expect(page).toHaveScreenshot('price-lines.png')
+})
+

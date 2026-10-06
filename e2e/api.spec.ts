@@ -168,3 +168,30 @@ test.describe('可画层（照 lightweight-charts 的 primitive）', () => {
     expect(result.later).toBe(result.stopped)
   })
 })
+
+test('价格线：加上、改价、删掉；给了 id 的悬停变手形、单击带上 id', async ({ page }) => {
+  await page.evaluate(() => {
+    const events: unknown[] = []
+    Object.assign(window, { events })
+    const chart = window.harness.chart!
+    const close = window.harness.history.at(-1)!.close
+    const line = chart.createPriceLine({ price: close - 20, color: '#4fa3ff', title: '委托', id: 'order-1' })
+    Object.assign(window, { line })
+    chart.subscribeClick((event) => events.push(event.hovered))
+  })
+  await page.evaluate(() => window.harness.frames(3))
+  const y = await page.evaluate(() => window.harness.chart!.priceToCoordinate((window as unknown as { line: { options(): { price: number } } }).line.options().price)!)
+  const box = (await page.locator('canvas').nth(1).boundingBox())!
+  await page.mouse.move(box.x + 300, box.y + y)
+  await expect(page.locator('canvas').nth(1)).toHaveCSS('cursor', 'pointer')
+  await page.mouse.click(box.x + 300, box.y + y)
+  await page.evaluate(async () => {
+    const line = (window as unknown as { line: { applyOptions(patch: object): void; remove(): void } }).line
+    line.applyOptions({ price: window.harness.history.at(-1)!.close - 60 })
+    await window.harness.frames(3)
+  })
+  await page.mouse.move(box.x + 300, box.y + y + 1)
+  await page.mouse.click(box.x + 300, box.y + y)
+  expect(await page.evaluate(() => (window as unknown as { events: unknown[] }).events)).toEqual(['order-1', null])
+  await page.evaluate(() => (window as unknown as { line: { remove(): void } }).line.remove())
+})

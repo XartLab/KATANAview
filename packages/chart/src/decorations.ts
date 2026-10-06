@@ -5,7 +5,7 @@ import { wickWidth } from './candle'
 import { swingPoints, visibleExtremes, type Extreme } from './maxima'
 import { easeOutCubic, Momentum, MOTION } from './motion'
 import type { ChartPrimitive, PrimitiveScope } from './primitive'
-import { dashedRow, withAlpha } from './render'
+import { strokeRow, withAlpha } from './render'
 import type { AxisLabelMode, ChartOptions } from './types'
 
 const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
@@ -77,7 +77,7 @@ export function highLowPrimitive(): ChartPrimitive {
   return {
     draw(scope) {
       if (!hasLine(scope.options.highLow)) return
-      for (const point of visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)) dashedRow(scope.ctx, scope.dpr, scope.width, scope.y(point.price), extremeColor(scope.options, point))
+      for (const point of visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)) strokeRow(scope.ctx, scope.dpr, scope.width, scope.y(point.price), extremeColor(scope.options, point))
     },
     axisLabels(scope) {
       if (!hasLabel(scope.options.highLow)) return []
