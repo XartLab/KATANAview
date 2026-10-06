@@ -1,6 +1,6 @@
 import type { Instrument } from '../instruments'
 import { quickNormal, uniform } from './noise'
-import { minuteRandom } from './path'
+import { minuteNodes, minuteRandom, secondPath } from './path'
 
 // 模拟市场的分钟模型：品种参数、路径值换成价格、每分钟的量与它按秒的拆分。K 线、逐笔、盘口都从这里取数，
 // 所以它们出自同一条路径、同一份量。
@@ -17,6 +17,8 @@ export type SimSpec = {
   volatility: number
   /** 每分钟平均成交量（币）。 */
   volume: number
+  /** 每秒平均成交笔数。 */
+  trades: number
   seed: number
 }
 export type SimInstrument = Instrument & { sim: SimSpec }
@@ -45,11 +47,24 @@ export function minuteVolume(spec: SimSpec, minute: number, v0: number, v1: numb
   return { volume, buy: volume * share }
 }
 
-/** 把分钟的总量与主动买量按秒拆开：动得多的那几秒量大，往上走的那几秒买得多。返回每秒的 [量, 主动买量]。 */
-export function secondVolumes(spec: SimSpec, minute: number, path: Float64Array, total: { volume: number; buy: number }): { volume: Float64Array; buy: Float64Array } {
+// 大单：平均每 WHALE_EVERY 秒一笔，大小是帕累托分布（重尾），以「一秒的平均权重」为单位，封顶 WHALE_CAP。
+// 数取成让 SIM1 大约每一两分钟有一笔 20 万美元以上的成交（Tape 的大单预设、成交气泡要有东西看）。
+const WHALE_EVERY = 60
+const WHALE_TAIL = 1.2
+const WHALE_CAP = 20
+
+/** 一分钟按秒拆开的量：volume、buy 是每秒的总量与主动买量；whale 是这一秒里那笔大单的量，主动买为正、主动卖为负，没有是 0。 */
+export type SecondVolumes = { volume: Float64Array; buy: Float64Array; whale: Float64Array }
+
+/**
+ * 把分钟的总量与主动买量按秒拆开：动得多的那几秒量大，往上走的那几秒买得多；偶尔有一秒挤进一笔大单，方向多半顺着这一秒的走向。
+ * 拆完每秒加起来正好是分钟的量与主动买量。
+ */
+export function secondVolumes(spec: SimSpec, minute: number, path: Float64Array, total: { volume: number; buy: number }): SecondVolumes {
   const random = minuteRandom(spec.seed, minute, 2)
   const buyWeight = new Float64Array(SECONDS)
   const sellWeight = new Float64Array(SECONDS)
+  const whaleWeight = new Float64Array(SECONDS)
   let buySum = 0
   let sellSum = 0
   for (let i = 0; i < SECONDS; i += 1) {
@@ -58,14 +73,38 @@ export function secondVolumes(spec: SimSpec, minute: number, path: Float64Array,
     const share = 0.5 + 0.3 * Math.tanh(move)
     buyWeight[i] = weight * share
     sellWeight[i] = weight * (1 - share)
+    if (random() < 1 / WHALE_EVERY) {
+      const size = Math.min(WHALE_CAP, (1 - random()) ** (-1 / WHALE_TAIL))
+      const buy = random() < (move > 0 ? 0.75 : 0.25)
+      whaleWeight[i] = buy ? size : -size
+      if (buy) buyWeight[i] += size
+      else sellWeight[i] += size
+    }
     buySum += buyWeight[i]
     sellSum += sellWeight[i]
   }
+  const sell = total.volume - total.buy
   const volume = new Float64Array(SECONDS)
   const buy = new Float64Array(SECONDS)
+  const whale = new Float64Array(SECONDS)
   for (let i = 0; i < SECONDS; i += 1) {
     buy[i] = (total.buy * buyWeight[i]) / buySum
-    volume[i] = buy[i] + ((total.volume - total.buy) * sellWeight[i]) / sellSum
+    volume[i] = buy[i] + (sell * sellWeight[i]) / sellSum
+    whale[i] = whaleWeight[i] > 0 ? (total.buy * whaleWeight[i]) / buySum : (sell * whaleWeight[i]) / sellSum
   }
-  return { volume, buy }
+  return { volume, buy, whale }
+}
+
+/** 一分钟的秒级细节：61 个秒点（路径值）与按秒拆开的量。逐笔、盘口、正在走的那一根 K 线都从这里取。 */
+export type MinuteDetail = { minute: number; path: Float64Array } & SecondVolumes
+
+function minuteEnds(spec: SimSpec, minute: number): { v0: number; v1: number } {
+  const nodes = minuteNodes(spec.seed, minute, minute + 1)
+  return { v0: nodes[0], v1: nodes[1] }
+}
+
+/** 首尾节点不给就现算（成批算 K 线时由调用方给，省得重算）。 */
+export function minuteDetail(spec: SimSpec, minute: number, { v0, v1 } = minuteEnds(spec, minute)): MinuteDetail {
+  const path = secondPath(spec.seed, minute, v0, v1, new Float64Array(SECONDS + 1))
+  return { minute, path, ...secondVolumes(spec, minute, path, minuteVolume(spec, minute, v0, v1)) }
 }

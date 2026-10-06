@@ -87,10 +87,12 @@ data source and panels show their empty states.
 Development and tests use a deterministic simulated market. It is clearly labelled as
 simulated, ticks live, covers every interval from one second to one year with bars that
 agree across intervals, and splits volume into buys and sells so Delta and CVD have
-something to read. It is only included in the dev server, in tests, and in builds made
-with `VITE_SIM_MARKET=on`; production builds do not contain it. Order-flow features that
-need tick trades or Level 2 data are not implemented yet. A menu entry or setting being
-visible does not mean the feature behind it is available; unbuilt panels say so.
+something to read. From the same price path it also produces tick trades, including the
+occasional large one, and a full-depth order book with long-standing walls. It is only
+included in the dev server, in tests, and in builds made with `VITE_SIM_MARKET=on`;
+production builds do not contain it. The panels that show trades and order books (DOM,
+Tape, heatmap) are not built yet. A menu entry or setting being visible does not mean the
+feature behind it is available; unbuilt panels say so.
 
 ## Agent interface
 
