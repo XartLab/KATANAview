@@ -1,0 +1,25 @@
+# 代码规范
+
+- TypeScript strict；无分号、单引号。**不要跑 `pnpm format` 或全量格式化**，只改自己动到的地方。
+- 新增或修改行为先补测试。
+- 注释写「为什么」与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），常数集中、带单位。
+- 不保留兼容层：接口、存档格式改了直接换，不写迁移、不留旧名字。
+- 用成熟的轮子降低复杂度；加依赖前先确认现有依赖做不到，查文档和类型定义，不凭印象断定某个库没有某个能力。
+
+## 文件命名（ls-lint + `scripts/check-components.mjs`）
+
+- React 组件文件首字母大写，文件名等于它导出的组件名（`ChartBody.tsx` 导出 `ChartBody`），一个组件一个文件。
+  紧密配套、只在一起用的小组件可以放在同一个文件（`PanelToolbar.tsx` 里的 `ToolButton`）。
+- 其他文件与目录一律短横线小写（`settings-model.ts`、`split-tree.ts`）。
+- 单测跟源文件放在一起：`settings-model.test.ts`、`Toggle.test.tsx`。
+
+## 放在哪一层
+
+先看 [架构总览](../architecture/overview.md)，依赖规则见 [边界与不变量](../architecture/boundaries.md)。
+不确定放哪层，说明职责没想清楚，先想清楚再写。
+
+## 外观
+
+- 基础件照抄 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件照组件卡。皮肤都在 `src/ui/ui.css`，
+  颜色用 `design/tokens.json` 生成的 token，不写死颜色。
+- 动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移），不做「减少动态效果」，不跟系统的 `prefers-reduced-motion`。

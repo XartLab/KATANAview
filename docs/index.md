@@ -1,0 +1,43 @@
+# KatanaConsole 文档
+
+KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面板）：市场连接、图表、面板设置、存取工作区放在一个应用里。
+功能以 ATAS 为底账，交互与布局照 TradingView / OpenMarket，外观照 KATANA 组件卡。
+
+## 一个心智模型
+
+> **面板只声明自己的 schema 和主体；对面板的任何修改都经同一个控制器（`controller.panelAction`），不管来自界面还是 Agent。**
+
+应用内依赖只往下走（箭头指向被依赖的一层）：
+
+```mermaid
+flowchart TB
+  entry["router / main<br/>入口"] --> shell["shell<br/>顶栏、菜单、对话框、品种搜索"]
+  shell --> agent["agent<br/>window.katana"]
+  agent --> workspace["workspace<br/>工作区模型、布局、store、承载面板的画布"]
+  workspace --> panels["panels<br/>目录、注册表、kit（面板契约）、各面板"]
+  panels --> ui["ui<br/>组件卡的实现"]
+  panels --> connections["connections<br/>数据源与品种目录"]
+  ui --> styles["styles<br/>token、动效曲线、样式表"]
+  panels --> pkg["@katanaview/market → @katanaview/chart"]
+```
+
+面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost`（读个人偏好、切换指标收藏）和 `ctx.dispatch` 打交道。规则写成检查，
+违反即门禁红，见 [边界与不变量](architecture/boundaries.md)。
+
+## 文档怎么组织
+
+- **使用**：[上手](user/getting-started.md) · [Agent 接口](user/agent-interface.md)
+- **架构**：[总览](architecture/overview.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
+- **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) ·
+  [代码规范](contributing/code-style.md) · [加一个面板](contributing/adding-a-panel.md)
+- **决定记录**：[decisions.md](decisions.md)，按时间记用户确认过的决定（产品、设计、工程都在里面）；架构上的决定另外写成决策记录。
+- **图表引擎**：[packages/chart/docs](../packages/chart/docs/index.md)。
+
+## 阅读路线
+
+- 「我要跑起来看看」→ [上手](user/getting-started.md)
+- 「我要让 Agent 读状态、改面板」→ [Agent 接口](user/agent-interface.md)
+- 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)
+- 「我要弄懂各层能做什么」→ [总览](architecture/overview.md)，再看 [边界与不变量](architecture/boundaries.md)
+- 「我要改图表」→ [图表文档](../packages/chart/docs/index.md)
+- 「我要提交代码」→ [环境](contributing/setup.md)，再看 [工作流程](contributing/workflow.md)

@@ -1,0 +1,33 @@
+# Agent 接口
+
+浏览器里的 `window.katana` 读应用状态、经同一个控制器改面板。Agent 的修改跟界面上的操作走同一条路，并记进 Agent 操作日志。
+
+## 读
+
+| 接口 | 返回 |
+|---|---|
+| `describe()` | 全部工作区、格子、面板实例及其状态。 |
+| `catalog(market?)` | 新小部件目录（按市场裁剪），带菜单路径。 |
+| `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
+| `widget(widgetId)` | 某个面板实例。 |
+| `history()` | Agent 操作日志（最近 200 条）。 |
+
+## 写
+
+| 接口 | 做什么 |
+|---|---|
+| `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
+| `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
+
+```js
+const id = window.katana.addPanel('chart').widgetId
+window.katana.exec(id, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+window.katana.exec(id, { type: 'addLayer', ref: 'rsi' })
+```
+
+品种写成 `代码@交易所`：现货 `BTCUSDT@binance`，U 本位永续 `BTCUSDT.P@binance`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
+
+## 规矩
+
+- Agent 的输出只能作为带来源的建议，人工接受后才生效；不写成产品承诺或已确认的决定。
+- 下单以后也只能经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路。

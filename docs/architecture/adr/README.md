@@ -1,0 +1,27 @@
+# 架构决策记录
+
+这里记的是应用**为什么**是这个形状。每条记录一个架构决定：背景、决定、取舍，以及这个决定留下的**不变量**。
+用户确认过的决定按时间记在 [decisions.md](../../decisions.md)；其中架构上的决定再在这里写成一条记录。图表引擎的决策记录在
+[packages/chart/docs/architecture/adr](../../../packages/chart/docs/architecture/adr/README.md)。
+
+格式照 Vela 的 ADR。
+
+## 约定
+
+- **编号**：四位数字补零、只增不减，编号不重用，被取代的记录也不删。
+- **文件名**：`NNNN-short-kebab-title.md`，标题写成决定本身。
+- **结构**：标题、状态与来源、背景、决定、后果与取舍、不变量。
+- **状态**：`提议中`、`已采纳`、`被 NNNN 取代`、`已废弃`。
+
+## 索引
+
+| # | 标题 | 状态 |
+|---|---|---|
+| [0001](./0001-workspaces-are-templates.md) | 工作区是模板，不是固定标签 | 已采纳 |
+| [0002](./0002-one-repo-many-packages.md) | 一个仓库多个包，图表包先独立 | 已采纳 |
+| [0003](./0003-panels-talk-through-controller-and-host.md) | 面板修改只走控制器，面板只经 PanelHost 跟宿主打交道 | 已采纳 |
+| [0004](./0004-layering-and-naming-enforced.md) | 应用分层与文件命名写成检查 | 已采纳 |
+| [0005](./0005-no-fake-data.md) | 不画假数据 | 已采纳 |
+| [0006](./0006-single-execution-gateway.md) | 下单只走唯一的 Execution Gateway 与全局交易锁 | 已采纳 |
+| [0007](./0007-binance-public-data-first.md) | 第一个数据源用币安公开行情，只读 | 已采纳 |
+| [0008](./0008-desktop-follows-openalice-approach.md) | 桌面端跟 OpenAlice 的思路，前端不用 Rust | 已采纳 |

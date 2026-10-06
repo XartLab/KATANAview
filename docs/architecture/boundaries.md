@@ -1,0 +1,33 @@
+# 边界与不变量
+
+能写成检查的都写成了检查，违反即门禁红；写不成检查的靠评审。
+
+## 依赖方向（机器检查，`.dependency-cruiser.cjs`）
+
+| 规则 | 内容 |
+|---|---|
+| `app-styles-is-base` | `styles/` 不依赖应用里的其他目录。 |
+| `app-ui-is-base` | `ui/` 只依赖 `styles/`；不知道面板、工作区、外壳。 |
+| `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口。 |
+| `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
+| `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |
+| `app-workspace-below-shell` | 工作区不依赖 Agent、外壳与入口。 |
+| `app-agent-below-shell` | Agent 接口不依赖外壳与入口。 |
+| `app-shell-below-entry` | 外壳不依赖路由与入口。 |
+| `chart-standalone` / `market-not-app` / `market-chart-types-only` | 包之间只许 应用 → 市场包 → 图表包，市场包只用图表包的类型。 |
+| `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入。 |
+| `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |
+| `no-test-in-product` / `no-dev-deps-in-product` / `no-unresolvable` | 产品代码不引入测试文件与开发依赖；引入的东西必须解析得到。 |
+
+图表包内部的规则见 [图表的边界与不变量](../../packages/chart/docs/architecture/boundaries.md)。文件命名由 ls-lint 与
+`scripts/check-components.mjs` 检查，见 [代码规范](../contributing/code-style.md)。
+
+## 产品底线（评审把关）
+
+- **不画假数据。** 没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。
+- **面板的任何修改都走 `controller.panelAction`**（界面与 `window.katana` 共用），不另开旁路。
+- **下单只走唯一的 Execution Gateway 与全局交易锁。** 面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
+- **模型 / Agent 输出只能作为带来源的建议**，人工接受后才生效。
+- **不提交 TradingView 受许可限制的 vendor bundle。**
+- **不保留兼容层。** 存档版本变了就直接换，不写迁移；接口改了直接改调用方。
+- **性能数字不上界面。**

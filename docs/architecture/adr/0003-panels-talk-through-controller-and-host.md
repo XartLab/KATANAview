@@ -1,0 +1,21 @@
+# 0003 — 面板修改只走控制器，面板只经 PanelHost 跟宿主打交道
+
+**状态：** 已采纳 · **来源：** AGENTS.md 规则；2026-10-06 解耦时落实
+
+## 背景
+
+面板的修改既来自界面，也来自 Agent。两条路各写一套，行为会分叉，Agent 也绕得过界面上的校验。早期面板还直接引入了工作区的控制器，面板与工作区互相依赖。
+
+## 决定
+
+- 对面板的任何修改都变成一个 `PanelAction`，交给 `controller.panelAction`；界面与 `window.katana.exec` 共用。
+- 面板读跨工作区的个人偏好、切换指标收藏，只经 `panels/kit/host.ts` 的 `PanelHost` 接口；工作区的控制器满足这个接口，在路由里挂上。
+
+## 后果与取舍
+
+- Agent 能做的事跟界面一样多，不多也不少，而且都有日志。
+- 面板能单独测试：给一个假的 `PanelHost` 就行。
+
+## 不变量
+
+**面板不引入 `workspace/`、`agent/`、`shell/`；修改面板只有 `controller.panelAction` 一条路。**
