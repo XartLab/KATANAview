@@ -14,7 +14,8 @@ Nothing has been released yet. This entry describes what the application does to
 ### Added
 
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
-  on the same instrument, settings, templates and persistence across reloads.
+  on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
+  the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.
 - **One panel contract.** Every panel declares its settings, columns, toolbar tools, layers and
   body; the settings dialog, the nine template actions, column and toolbar customisation,
   context menus and empty states come from the shared panel kit.

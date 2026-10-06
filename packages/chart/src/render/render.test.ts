@@ -7,7 +7,8 @@ import { formatCountdown, formatValue } from '../model/format'
 import type { Frame, PaneView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
-import { placeLabels } from './price-labels'
+import { tickHidden } from './axes'
+import { PILL, placeLabels } from './price-labels'
 import type { StudyOutput } from '../studies/types'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from '../model/types'
@@ -92,6 +93,23 @@ describe('主层', () => {
     const { ctx, calls } = recorder()
     drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, pulse: true, momentum: true } }))
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('00:45')
+  })
+
+  it('价格轴上被标签盖住的刻度文字不画，标签优先（照 lightweight-charts / TradingView，#4）', () => {
+    const ticksDrawn = (view: Frame) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, view)
+      return calls.filter((call) => call.op === 'fillText' && call.fill === DEFAULT_OPTIONS.colors.text && call.args[1] === 400 + PILL.notch + PILL.padding)
+        .map((call) => ({ text: call.args[0] as string, y: call.args[2] as number }))
+    }
+    const plain = frame({ lastPrice: { line: true, label: 'line', countdown: true, pulse: true, momentum: true } })
+    const all = ticksDrawn(plain)
+    const shown = ticksDrawn(frame())
+    // 现价 99 的标签（价格 + 倒计时两行，高 32px）盖住的那几条刻度没了，其余照画。
+    const y = plain.price.yOf(99)
+    const covered = all.filter((tick) => tick.y + 5.5 > y - 16 && tick.y - 5.5 < y + 16)
+    expect(covered.length).toBeGreaterThan(0)
+    expect(shown).toEqual(all.filter((tick) => !covered.includes(tick)))
   })
 
   it('没有数据时只画背景', () => {
@@ -188,9 +206,10 @@ describe('动效', () => {
     const { ctx, calls } = recorder()
     const alphas: unknown[] = []
     const proxy = new Proxy(ctx, { get: (target, key) => key === 'fillText' ? (...args: unknown[]) => { alphas.push(target.globalAlpha); return (target.fillText as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
-    drawMain(proxy, { ...frame(), ticks: { price: [[{ price: 100, alpha: 0.25 }]], time: [] } })
+    // 105 离现价标签（99）够远，不会被它盖住而不画。
+    drawMain(proxy, { ...frame(), ticks: { price: [[{ price: 105, alpha: 0.25 }]], time: [] } })
     expect(alphas).toContain(0.25)
-    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('100.00')
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('105.00')
   })
 })
 
@@ -267,6 +286,15 @@ describe('小工具', () => {
     expect(formatValue(1234.5, 2)).toBe('1234.50')
     expect(formatValue(12_345, 2)).toBe('12.35K')
     expect(formatValue(-2_500_000, 0)).toBe('-2.5M')
+  })
+
+  it('刻度文字按字号高跟标签比：碰到就不画，挨着不算', () => {
+    const bands = [{ top: 100, bottom: 120 }]
+    expect(tickHidden(110, 11, bands)).toBe(true)
+    expect(tickHidden(96, 11, bands)).toBe(true)
+    expect(tickHidden(94, 11, bands)).toBe(false)
+    expect(tickHidden(125.5, 11, bands)).toBe(false)
+    expect(tickHidden(110, 11, [])).toBe(false)
   })
 
   it('价格轴标签互相让位，不出格', () => {

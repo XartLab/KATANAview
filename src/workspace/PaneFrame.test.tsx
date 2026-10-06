@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import type { PanelInstance } from '../panels/kit/types'
 import { PaneFrame, type PaneFrameActions } from './PaneFrame'
 
 const noop = () => {}
@@ -28,5 +29,56 @@ describe('PaneFrame 的无障碍名字', () => {
   // axe aria-prohibited-attr：没有角色的 header 不许带 aria-label。
   it('格子头不带 aria-label', () => {
     expect(emptyPane(1)).not.toMatch(/<header[^>]*aria-label=/)
+  })
+})
+
+const panel = (id: string, title?: string): PanelInstance => ({ id, kind: 'dom', title, symbol: null, group: null, config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null } })
+
+function tabbedPane(active: number) {
+  return renderToStaticMarkup(<PaneFrame widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]} activeWidgetIndex={active} position={1}
+    catalog={[]} focused={false} maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+}
+
+describe('PaneFrame 的 Tab 条（#22）', () => {
+  // axe aria-required-parent：tab 必须在 tablist 里；nested-interactive：tab 里不能再放按钮。
+  it('tablist 里只有 tab，tab 里没有按钮', () => {
+    const html = tabbedPane(1)
+    const list = html.match(/<div role="tablist"[^>]*>(.*?)<\/div><\/section>/s)?.[1] ?? ''
+    expect(html).toContain('<div role="tablist" class="kc-widget-tabs" aria-label="格子内的面板">')
+    expect(list.match(/role="tab"/g)).toHaveLength(3)
+    expect(list).not.toContain('<button')
+    expect(list).toContain('class="kc-widget-tab-close" aria-hidden="true"')
+  })
+
+  it('只有当前标签可聚焦、被选中，面板内容是它的 tabpanel', () => {
+    const html = tabbedPane(1)
+    const tabs = [...html.matchAll(/<div[^>]*role="tab"[^>]*>/g)].map(([tag]) => tag)
+    expect(tabs.map((tag) => /aria-selected="true"/.test(tag))).toEqual([false, true, false])
+    expect(tabs.map((tag) => tag.match(/tabindex="(-?\d)"/)?.[1])).toEqual(['-1', '0', '-1'])
+    const activeId = tabs[1].match(/ id="([^"]+)"/)?.[1]
+    const panelId = tabs[1].match(/aria-controls="([^"]+)"/)?.[1]
+    expect(html).toContain(`role="tabpanel" id="${panelId}" aria-labelledby="${activeId}"`)
+  })
+
+  it('只有一个面板时没有 Tab 条，内容也不是 tabpanel', () => {
+    const html = renderToStaticMarkup(<PaneFrame widgets={[panel('a', '甲')]} activeWidgetIndex={0} position={1} catalog={[]} focused={false}
+      maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+    expect(html).not.toContain('role="tablist"')
+    expect(html).not.toContain('role="tabpanel"')
+  })
+})
+
+const withPanel = (widget: PanelInstance, toolbar?: boolean) => renderToStaticMarkup(<PaneFrame widgets={[widget]} activeWidgetIndex={0} position={1}
+  toolbar={toolbar ? <div>工具条</div> : undefined} catalog={[]} focused={false} maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+
+describe('PaneFrame 的二级标题（#27）', () => {
+  // axe heading-order：空态的 h3 要有上级 h2。
+  it('有工具条时标题看不见，但还在', () => {
+    expect(withPanel(panel('a'), true)).toContain('<h2 class="kc-visually-hidden">市场深度</h2>')
+  })
+
+  it('没工具条、或改过名时照常显示', () => {
+    expect(withPanel(panel('a'))).toContain('<h2 class="kc-pane-title">市场深度</h2>')
+    expect(withPanel(panel('a', '我的盘口'), true)).toContain('<h2 class="kc-pane-title">我的盘口</h2>')
   })
 })

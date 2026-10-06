@@ -84,8 +84,17 @@ export function axisLabel(ctx: Ctx, frame: Frame, y: number, lines: string[], ba
   paintLabel(ctx, frame, placeLabels([{ y, lines }], frame.layout.paneHeight)[0], { y, lines, background, color })
 }
 
-/** 一格价格轴上的全部值标签：指标各线的最新值 + 主图现价（画在最上层）。 */
-export function drawValueLabels(ctx: Ctx, frame: Frame, pane: PaneView) {
+/** 摆好位置的价格轴标签。 */
+export type PlacedLabel = { label: AxisLabel; top: number }
+
+/** 标签在价格轴上占的竖向范围（窗格内的 y）。 */
+export const labelBand = ({ label, top }: PlacedLabel) => ({ top, bottom: top + labelHeight(label.lines) })
+
+/**
+ * 一格价格轴上的全部值标签：指标各线的最新值、可画层的标签、主图现价（排在最后，画在最上面），互相让过位置。
+ * 先摆位置再画：刻度文字要先知道哪里被标签占了（照 lightweight-charts / TradingView，标签优先，盖住的刻度不画）。
+ */
+export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView): PlacedLabel[] {
   const labels: AxisLabel[] = []
   for (const study of pane.studies) {
     if (!study.visible) continue
@@ -105,7 +114,11 @@ export function drawValueLabels(ctx: Ctx, frame: Frame, pane: PaneView) {
   }
   if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
   const tops = placeLabels(labels, frame.layout.paneHeight)
-  labels.forEach((label, index) => paintLabel(ctx, frame, tops[index], label))
+  return labels.map((label, index) => ({ label, top: tops[index] }))
+}
+
+export function paintValueLabels(ctx: Ctx, frame: Frame, placed: readonly PlacedLabel[]) {
+  for (const { label, top } of placed) paintLabel(ctx, frame, top, label)
 }
 
 function lastPriceLabel(frame: Frame): AxisLabel {
