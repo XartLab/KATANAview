@@ -1,11 +1,12 @@
 import { ARMS, DEFAULT_ARMS, type Arm } from './arms'
-import type { Samples } from './protocol'
+import { wallClock, type Samples } from './protocol'
 import { APPEND_MS, PanelData, STAGE, layout } from './workload'
 
 // 渲染基准的跑法：每种画法 × 每种面板数 × 主线程忙不忙，先预热再连续量。记三样：
 // - 每帧画图的 CPU 时间（所有面板加起来，在画图的那个线程上量）；
-// - 实际出图的帧间隔（主线程画法看主线程的帧，Worker 画法看 Worker 的帧，位图贴回的看主线程贴上去的间隔）；
-// - 延迟：主线程这一帧开始，到用上它的那一帧画完（贴回的算到贴上去）。
+// - 帧间隔：相邻两帧实际画完的间隔（位图贴回的算贴上去的间隔）。不用 rAF 给的时间戳：主线程忙时帧晚了，时间戳照样均匀；
+// - 输入延迟：每 4ms 来一个「输入」（模拟鼠标事件，随时到），从它该到的时刻到用上它的那一帧画完（贴回的算到贴上去）。
+//   输入总要经过主线程：主线程忙时它也得等，跟真的鼠标事件一样；Worker 画法里主线程一拿到就转给 Worker。
 // 用法见图表包 docs/architecture/gpu-spike.md。
 
 const WARMUP_MS = 1000
@@ -14,6 +15,8 @@ const PANEL_COUNTS = [1, 4, 12]
 /** 「主线程忙」：每 100ms 空转 30ms，模拟 React 重渲染、解析历史这类卡顿。 */
 const JANK_EVERY_MS = 100
 const JANK_MS = 30
+/** 模拟输入多久来一个。 */
+const INPUT_EVERY_MS = 4
 
 function busy() {
   const end = performance.now() + JANK_MS
@@ -107,8 +110,20 @@ async function measureOnce(arm: Arm, count: number, jank: boolean): Promise<Resu
   const local: Samples = { cpu: [], frames: [], latency: [] }
   let samples = local
   const jankTimer = jank ? setInterval(busy, JANK_EVERY_MS) : 0
+  /** 主线程画法：到了、还没画进帧里的输入的时间。 */
+  let pending: number[] = []
+  // 输入按「该到的时刻」记，不按定时器真正跑起来的时刻：主线程卡住时，真的鼠标事件也带着原来的时间戳排队等着。
+  let due = wallClock()
+  const inputTimer = setInterval(() => {
+    const now = wallClock()
+    for (; due <= now; due += INPUT_EVERY_MS) {
+      if (run.input) run.input(due)
+      else pending.push(due)
+    }
+  }, INPUT_EVERY_MS)
   let start = await nextFrame()
   let last = start
+  let lastEnd = performance.now()
   let appendedAt = start
   let measuring = false
   try {
@@ -132,19 +147,24 @@ async function measureOnce(arm: Arm, count: number, jank: boolean): Promise<Resu
           })
         }
       }
+      const used = pending
+      pending = []
       run.render(now)
       const end = performance.now()
       if (measuring && run.thread === 'main') {
         local.cpu.push(end - begin)
-        local.frames.push(now - last)
-        local.latency.push(end - now)
+        local.frames.push(end - lastEnd)
+        const done = wallClock()
+        for (const at of used) local.latency.push(done - at)
       }
       last = now
+      lastEnd = end
       if (measuring && now - start >= MEASURE_MS) break
     }
     if (run.collect) samples = await run.collect()
   } finally {
     clearInterval(jankTimer)
+    clearInterval(inputTimer)
     await run.dispose()
   }
   const elapsed = (last - start) / 1000

@@ -15,7 +15,7 @@ export const POOL_SIZE = 4
 
 export type ToWorker =
   | { type: 'setup'; mode: WorkerMode; rects: Rect[]; stage: { width: number; height: number }; dpr: number; canvases: OffscreenCanvas[]; still: boolean }
-  /** 主线程这一帧的「输入」：带墙钟时间，量从主线程发出到 Worker 画进帧里隔了多久。 */
+  /** 一个「输入」（模拟鼠标事件，随时到）：带墙钟时间，量从它到达到用上它的那一帧画完隔了多久。 */
   | { type: 'input'; at: number }
   | { type: 'measure' }
   | { type: 'collect' }
@@ -26,8 +26,8 @@ export type Samples = { cpu: number[]; frames: number[]; latency: number[] }
 export type FromWorker =
   | { type: 'ready'; backend: string }
   | { type: 'error'; message: string }
-  /** pool 模式每帧一条：各面板的位图，和这一帧用到的输入时间（没有新输入时是 null）。 */
-  | { type: 'frame'; bitmaps: ImageBitmap[]; input: number | null }
+  /** pool 模式每帧一条：各面板的位图，和这一帧用上的输入的时间。 */
+  | { type: 'frame'; bitmaps: ImageBitmap[]; inputs: number[] }
   | { type: 'stats'; samples: Samples }
   | { type: 'disposed' }
 

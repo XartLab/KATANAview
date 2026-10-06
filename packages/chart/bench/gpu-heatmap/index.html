@@ -27,13 +27,13 @@
 <main>
   <header>
     <h1>渲染基准</h1>
-    <button id="run" type="button">开始（约 4 分钟）</button>
+    <button id="run" type="button">开始（约 3 分钟）</button>
     <button id="copy" type="button">复制结果</button>
     <p id="status">点「开始」。量的时候别切走这个页面。</p>
   </header>
   <p id="env"></p>
   <p>热力画法每个面板：1200 列 × 600 价位的热力（同屏 900 × 400），每 250ms 追加一列，每帧平移；400 个左右的成交气泡。DOM + 磁带画法每个面板：六列价位梯子加逐笔成交，每帧都有新成交、整屏重画。</p>
-  <p>每种画法都量两遍：主线程不忙，和「主线程忙」（每 100ms 空转 30ms）。CPU 是画图那个线程上每帧的时间（所有面板加起来）；帧间隔是实际出图的间隔；延迟是主线程这一帧开始到用上它的那一帧画完。</p>
+  <p>每种画法都量两遍：主线程不忙，和「主线程忙」（每 100ms 空转 30ms）。CPU 是画图那个线程上每帧的时间（所有面板加起来）；帧间隔是相邻两帧实际画完的间隔；延迟是一个输入（每 4ms 来一个，模拟鼠标事件）到达，到用上它的那一帧画完。</p>
   <div class="scroll">
     <table id="results">
       <thead><tr><th>画法</th><th>面板</th><th>主线程</th><th>画图线程</th><th>后端</th><th>CPU p50</th><th>CPU p95</th><th>帧间隔 p50</th><th>帧间隔 p95</th><th>延迟 p50</th><th>延迟 p95</th><th>fps</th><th>备注</th></tr></thead>

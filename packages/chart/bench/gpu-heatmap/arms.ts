@@ -16,6 +16,8 @@ export type ArmRun = {
   thread: 'main' | 'worker'
   appended(panel: number, slot: number, moved: readonly number[]): void
   render(time: number): void
+  /** Worker 画法：一个「输入」到了（墙钟时间），马上转给 Worker。主线程画法的输入由跑法自己记。 */
+  input?(at: number): void
   /** Worker 画法：从现在起量。 */
   measure?(): void
   /** Worker 画法：交出量到的样本。 */
@@ -307,7 +309,8 @@ function workerArm(mode: WorkerMode): Arm {
         const now = performance.now()
         if (measuring) {
           presented.frames.push(now - lastPresent)
-          if (data.input !== null) presented.latency.push(wallClock() - data.input)
+          const done = wallClock()
+          for (const at of data.inputs) presented.latency.push(done - at)
         }
         lastPresent = now
       })
@@ -325,8 +328,9 @@ function workerArm(mode: WorkerMode): Arm {
         backend: reply.backend,
         thread: 'worker',
         appended() {},
-        render() {
-          if (!still) worker.postMessage({ type: 'input', at: wallClock() } satisfies ToWorker)
+        render() {},
+        input(at) {
+          worker.postMessage({ type: 'input', at } satisfies ToWorker)
         },
         measure() {
           measuring = true
@@ -364,4 +368,6 @@ export const ARMS: readonly Arm[] = [
 ]
 
 /** 这一轮（#24：画图要不要搬出主线程）默认量的画法；其余的 0006 已经量过，要重量用 ?arms=。 */
-export const DEFAULT_ARMS = ['canvas2d', 'webgl-shared', 'webgl-worker-shared', 'webgl-worker-pool', 'ladder-main', 'ladder-worker']
+// 第一次量（2026-10-07，au-5090）已经看清：webgl-worker-pool 在主线程忙时帧间隔 p95 到 30–42ms，不考虑了；
+// 这次只比主线程与 Worker（整块画布交给 Worker）。发布的测试页收不到 ?arms=，默认就是这四种。
+export const DEFAULT_ARMS = ['webgl-shared', 'webgl-worker-shared', 'ladder-main', 'ladder-worker']

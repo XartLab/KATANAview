@@ -21,8 +21,8 @@ type Job = {
   backend: string
   /** 追加一列（热力）。 */
   append(): void
-  /** 画一帧。input 是这一帧用到的主线程输入时间；advance 为 false 时不推进数据（截图核对用）。 */
-  draw(time: number, input: number | null, advance: boolean): void
+  /** 画一帧。inputs 是这一帧用上的输入的时间；advance 为 false 时不推进数据（截图核对用）。 */
+  draw(time: number, inputs: number[], advance: boolean): void
   dispose(): void
 }
 
@@ -61,14 +61,14 @@ async function heatJob(setup: Setup): Promise<Job> {
   return {
     backend: `${backendName(renderers[0])} × ${renderers.length}`,
     append,
-    draw(time, input) {
+    draw(time, inputs) {
       const bitmaps = items.map((item, index) => {
         const slot = index % renderers.length
         aimCamera(item, panels[index], time)
         renderers[slot].render(item.scene, item.camera)
         return surfaces[slot].transferToImageBitmap()
       })
-      post({ type: 'frame', bitmaps, input }, bitmaps)
+      post({ type: 'frame', bitmaps, inputs }, bitmaps)
     },
     dispose() { release(); for (const renderer of renderers) renderer.dispose() },
   }
@@ -102,9 +102,10 @@ let mode: Setup['mode'] = 'shared'
 let handle = 0
 let measuring = false
 let samples: Samples = { cpu: [], frames: [], latency: [] }
-/** 主线程最近一次、还没画进帧里的输入时间。 */
-let input: number | null = null
-let last = 0
+/** 到了、还没画进帧里的输入的时间。 */
+let inputs: number[] = []
+/** 上一帧画完的时刻：帧间隔按实际画完的时刻算，不按 rAF 给的时间戳（帧晚了，时间戳照样均匀）。 */
+let lastEnd = 0
 let appendedAt = -1
 
 function loop(time: number) {
@@ -116,17 +117,20 @@ function loop(time: number) {
     appendedAt += APPEND_MS
     job.append()
   }
-  const used = input
-  input = null
+  const used = inputs
+  inputs = []
   job.draw(time, used, true)
-  const spent = performance.now() - begin
+  const end = performance.now()
   if (measuring) {
-    samples.cpu.push(spent)
-    samples.frames.push(time - last)
+    samples.cpu.push(end - begin)
+    samples.frames.push(end - lastEnd)
     // pool 模式的帧要等主线程贴上去才算出图，延迟在主线程那边量。
-    if (used !== null && mode !== 'pool') samples.latency.push(wallClock() - used)
+    if (mode !== 'pool') {
+      const done = wallClock()
+      for (const at of used) samples.latency.push(done - at)
+    }
   }
-  last = time
+  lastEnd = end
 }
 
 scope.onmessage = async ({ data: message }) => {
@@ -136,14 +140,14 @@ scope.onmessage = async ({ data: message }) => {
         mode = message.mode
         job = message.mode === 'ladder' ? ladderJob(message) : await heatJob(message)
         post({ type: 'ready', backend: job.backend })
-        if (message.still) job.draw(750, null, false)
+        if (message.still) job.draw(750, [], false)
         else handle = scope.requestAnimationFrame(loop)
       } catch (error) {
         post({ type: 'error', message: error instanceof Error ? error.message : String(error) })
       }
       break
     case 'input':
-      input = message.at
+      inputs.push(message.at)
       break
     case 'measure':
       samples = { cpu: [], frames: [], latency: [] }
