@@ -225,6 +225,7 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
     const frame = {
       widgets: pane.widgets,
       activeWidgetIndex: pane.activeWidgetIndex,
+      position: layout.panes.indexOf(pane) + 1,
       catalog,
       focused: layout.focusedPaneId === id,
       maximized: layout.maximizedPaneId === id,
