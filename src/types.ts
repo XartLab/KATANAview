@@ -115,5 +115,11 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
   } as ChartOptions
 }
 
+/**
+ * 单击 / 双击（照 lightweight-charts 的 MouseEventParams）。x、y：指针在图表里的位置（CSS 像素）；logical：那里的逻辑序号；
+ * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值。只在图表区域里发，坐标轴上不发。
+ */
+export type ChartMouseEvent = { x: number; y: number; logical: number; index: number | null; time: number | null; bar: Bar | null; pane: string | null; price: number | null }
+
 /** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。 */
 export type CrosshairEvent = { index: number | null; bar: Bar | null; pane: string | null; price: number | null; x: number | null; y: number | null }

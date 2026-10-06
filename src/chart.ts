@@ -7,7 +7,7 @@ import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
 import { TimeMarks } from './time-ticks'
 import { TimeScale } from './time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type CrosshairEvent, type DeepPartial } from './types'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type DeepPartial } from './types'
 import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 
 // createChart：把引擎挂到一个 DOM 容器上。两层 canvas（主层 + 十字线层），按设备像素比清晰绘制；
@@ -60,6 +60,26 @@ export type ChartApi = {
   studyReadout(index: number | null): StudyReadout[]
   screenshot(): HTMLCanvasElement
   remove(): void
+
+  // 坐标与范围（照 lightweight-charts）：y 相对窗格顶边，x 相对图表左边，单位 CSS 像素；逻辑序号可带小数、可超出数据（未来区域）。
+  /** 价格 → 窗格里的 y；pane 默认主图，没有这格返回 null。 */
+  priceToCoordinate(price: number, pane?: string): number | null
+  coordinateToPrice(y: number, pane?: string): number | null
+  logicalToCoordinate(logical: number): number
+  coordinateToLogical(x: number): number
+  /** 时间要正好是某根 K 线的开盘时间才有坐标，否则 null。 */
+  timeToCoordinate(time: number): number | null
+  /** x 处那根 K 线的开盘时间；那里没有 K 线返回 null。 */
+  coordinateToTime(x: number): number | null
+  /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
+  visibleLogicalRange(): { from: number; to: number } | null
+  setVisibleLogicalRange(range: { from: number; to: number }): void
+  /** 可见范围：第一根、最后一根可见 K 线的开盘时间；没有数据时 null。 */
+  visibleTimeRange(): { from: number; to: number } | null
+  /** 让第一根到最后一根可见的正好是开盘时间落在 from、to 之间的那些 K 线。 */
+  setVisibleTimeRange(range: { from: number; to: number }): void
+  subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
+  subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
 }
 
 const AXIS_HEIGHT = 28
@@ -161,6 +181,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const timeFader = new Fader<{ time: number; label: string }>()
   const marks = new TimeMarks()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
+  const clickListeners = new Set<(event: ChartMouseEvent) => void>()
+  const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
+  /** 这次按下之后有没有挪过（挪过 3px 以上的松手不算单击）。 */
+  let press: { x: number; y: number; moved: boolean } | null = null
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
 
@@ -506,6 +530,18 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     setCrosshair({ index, y })
   }
 
+  /** 图表区域里某点的单击 / 双击事件；坐标轴、分隔线上返回 null。 */
+  function mouseEvent(x: number, y: number): ChartMouseEvent | null {
+    if (region(x, y) !== 'pane') return null
+    const logical = time.indexAt(x)
+    const index = Math.round(logical)
+    const bar = display.length > 0 && index >= 0 && index < display.length ? raw[index] ?? null : null
+    const pane = panes[paneIndex(y)] ?? null
+    return { x, y, logical, index: bar ? index : null, time: bar?.time ?? null, bar, pane: pane?.id ?? null, price: pane ? pane.price.priceAt(y - pane.box.top) : null }
+  }
+
+  const paneById = (id = 'main') => panes.find((pane) => pane.id === id) ?? null
+
   function setCrosshair(next: Crosshair | null) {
     if (next === null && crosshair === null) return
     crosshair = next
@@ -523,6 +559,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
 
   overlay.addEventListener('pointermove', (event) => {
     const point = local(event)
+    if (press && Math.hypot(point.x - press.x, point.y - press.y) > 3) press.moved = true
     if (!drag) {
       const where = region(point.x, point.y)
       overlay.style.cursor = CURSORS[where]
@@ -556,6 +593,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   overlay.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return
     const point = local(event)
+    press = { x: point.x, y: point.y, moved: false }
     const where = region(point.x, point.y)
     if (where === 'corner') return
     stopMotion()
@@ -586,9 +624,21 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   overlay.addEventListener('pointercancel', endDrag)
   overlay.addEventListener('pointerleave', () => { if (!drag) { setCrosshair(null); setHoverSeparator(-1) } })
 
+  overlay.addEventListener('click', (event) => {
+    if (press?.moved) return
+    const point = local(event)
+    const info = mouseEvent(point.x, point.y)
+    if (info) for (const listener of clickListeners) listener(info)
+  })
+
   overlay.addEventListener('dblclick', (event) => {
     const point = local(event)
     const where = region(point.x, point.y)
+    if (where === 'pane') {
+      const info = mouseEvent(point.x, point.y)
+      if (info) for (const listener of dblClickListeners) listener(info)
+      return
+    }
     if (where === 'price') panes[paneIndex(point.y)].price.setOptions({ autoScale: true })
     else if (where === 'time') animateReset()
     else if (where === 'separator') { for (const pane of panes) pane.stretch = pane.study ? STUDY_STRETCH : MAIN_STRETCH; placePanes() }
@@ -762,6 +812,47 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       ctx.drawImage(overlay, 0, 0)
       return canvas
     },
+    priceToCoordinate(value, id) {
+      const pane = paneById(id)
+      return pane && Number.isFinite(value) ? pane.price.yOf(value) : null
+    },
+    coordinateToPrice(y, id) {
+      const pane = paneById(id)
+      return pane ? pane.price.priceAt(y) : null
+    },
+    logicalToCoordinate: (logical) => time.xOf(logical),
+    coordinateToLogical: (x) => time.indexAt(x),
+    timeToCoordinate(target) {
+      const index = indexOfTime(display, target)
+      return index < 0 ? null : time.xOf(index)
+    },
+    coordinateToTime(x) {
+      const index = Math.round(time.indexAt(x))
+      return display[index]?.time ?? null
+    },
+    visibleLogicalRange: () => display.length > 0 ? time.logicalRange() : null,
+    setVisibleLogicalRange(range) {
+      stopMotion()
+      zoomTarget = null
+      time.setLogicalRange(range.from, range.to)
+      invalidate()
+    },
+    visibleTimeRange() {
+      const { from, to } = time.visibleRange()
+      return to >= from ? { from: display[from].time, to: display[to].time } : null
+    },
+    setVisibleTimeRange(range) {
+      const first = display.findIndex((bar) => bar.time >= range.from)
+      let last = -1
+      for (let index = display.length - 1; index >= 0; index--) if (display[index].time <= range.to) { last = index; break }
+      if (first < 0 || last < first) return
+      stopMotion()
+      zoomTarget = null
+      time.setLogicalRange(first - 0.5, last + 0.5)
+      invalidate()
+    },
+    subscribeClick(listener) { clickListeners.add(listener); return () => clickListeners.delete(listener) },
+    subscribeDblClick(listener) { dblClickListeners.add(listener); return () => dblClickListeners.delete(listener) },
     remove() {
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)

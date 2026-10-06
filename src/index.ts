@@ -2,7 +2,7 @@ export { createChart, type ChartApi, type PaneInfo, type StudyReadout, type Stud
 export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, type FeedStatus } from './datafeed'
 export { heikinAshi, inferPrecision } from './bars'
 export { formatCrosshairTime } from './time-ticks'
-export { DEFAULT_COLORS, DEFAULT_OPTIONS, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type GridMode, type MaximaMode, type PriceScaleMode, type SeriesType } from './types'
+export { DEFAULT_COLORS, DEFAULT_OPTIONS, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type GridMode, type MaximaMode, type PriceScaleMode, type SeriesType } from './types'
 export { formatValue } from './render'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { SOURCES, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput } from './studies/types'

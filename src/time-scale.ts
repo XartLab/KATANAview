@@ -60,6 +60,19 @@ export class TimeScale {
     return { from, to }
   }
 
+  /** 可见的逻辑范围：左边缘、右边缘各对应的逻辑序号（带小数；第 i 根占 [i - 0.5, i + 0.5)）。 */
+  logicalRange(): { from: number; to: number } {
+    return { from: this.indexAt(0), to: this.indexAt(this.width) }
+  }
+
+  /** 让左右边缘正好落在 from、to 两个逻辑序号上（间距超出允许范围时夹住，以右边缘为准）。 */
+  setLogicalRange(from: number, to: number) {
+    if (this.width <= 0 || !(to > from)) return
+    this.barSpacing = this.clampSpacing(this.width / (to - from))
+    this.rightOffset = to - this.base - 0.5
+    this.clamp()
+  }
+
   /** 正数看更新的，负数看更早的。 */
   scrollBars(bars: number) {
     this.rightOffset += bars
