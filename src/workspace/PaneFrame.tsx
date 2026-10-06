@@ -60,7 +60,8 @@ export function PaneFrame({ widgets, activeWidgetIndex, position, toolbar, catal
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<header />} className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`} title={title}
         onDoubleClick={(event) => { if (canMaximize && !isControl(event.target)) actions.onMaximize() }}>
-        {widget && (!toolbar || widget.title) && <h2 className="kc-pane-title">{title}</h2>}
+        {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
+        {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
         {toolbar}
         <div className="kc-pane-actions">
           <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>{maximized ? <Minimize2 /> : <Maximize2 />}</IconButton>
