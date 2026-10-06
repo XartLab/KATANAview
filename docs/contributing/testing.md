@@ -8,4 +8,35 @@
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
 - **测试数据**只用录下的真实行情，标明来源与录制时间，只在测试里用；产品里不画任何样本数据。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（打包后用 `vite preview` 起服务，走一遍连接、选品种、看图），看过截图、
-  控制台没有报错，才算完成；不能只凭单测通过就说界面没问题。
+  控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+
+## 浏览器里验证用什么
+
+不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
+
+| 要确认的 | 工具 |
+|---|---|
+| 边改边看：打开、点、看结构、截图、跟改之前比 | [agent-browser](https://github.com/vercel-labs/agent-browser)（开发依赖） |
+| 交付的证据：截图、DOM、控制台与未捕获异常、网络、axe、Web Vitals、trace，带哈希回执 | design-pipeline `evidence capture` + agent-browser 适配器 |
+| 为什么慢、哪儿泄漏 | [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp)（`npx chrome-devtools`，不装进项目） |
+| 图表的尺寸、交互、截图基线 | `@playwright/test`，见 [图表的测试](../../packages/chart/docs/contributing/testing.md) |
+
+```bash
+AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
+$AB open http://localhost:4173/
+$AB set viewport 1440 900 2      # 第三个数是缩放
+$AB screenshot ./.scratchpad/shot.png   # 以 . 开头的路径要写 ./，不然会被当成 CSS 选择器
+$AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
+$AB network requests
+$AB a11y                         # 内置 axe-core
+$AB close
+```
+
+交付证据（`<design-pipeline>` 是 design-pipeline 仓库的路径；开发服务器加载慢，超时给到 120 秒）：
+
+```bash
+node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
+  --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
+  --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
+  --output-root .scratchpad/evidence/<名字> --url http://localhost:4173/ --width 1440 --height 900 --timeout-ms 120000 --json
+```

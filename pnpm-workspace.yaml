@@ -3,6 +3,7 @@ packages:
 
 allowBuilds:
   '@swc/core': false # 它的安装脚本只是校验原生包；原生包走可选依赖装好了，不需要跑
+  agent-browser: false # 原生二进制随包发布；安装脚本只补执行位，包装脚本 bin/agent-browser.js 运行时自己会补
 
 minimumReleaseAgeExclude:
   - '@tanstack/react-table@9.2.6'
