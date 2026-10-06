@@ -1,5 +1,10 @@
 # 工作流程
 
+## 用 issue 和 PR 干活
+
+开发的每件事先在 KatanaConsole 开 issue（目标、参考出处、要定的决定、验收标准），每个改动走 PR（`Closes #N`、CI 全绿、squash 合并）。
+上下文都留在 issue 和 PR 里，下次接手先读它们。细则见 KatanaConsole 的 `docs/contributing/workflow.md`。
+
 ## 一次提交只做一件事
 
 一个修复、一个功能、一次重构或一次文档改动。提交说明里要用「和」连起两件事，就拆开。

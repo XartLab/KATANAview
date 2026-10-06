@@ -99,3 +99,9 @@
 - 这套流程要能复用：放在我们自己的 GitHub 仓库 `XartLab/Agentskills`，开发时用到的技能、遇到的问题（前端开发为主）都记进去；
   设计那一段归 design-pipeline，遇到跟它有关的问题顺手给它提 PR。
 - CI 的浏览器测试在 Playwright 官方镜像里跑，截图基线也在同一个镜像里生成（Claude 提议：本地生成的基线在 CI 上差 1%–3% 的像素）。
+
+## 2026-10-06 · 开发走 issue 和 PR（用户要求）
+
+- 开发时正常用 issue 和 PR，方便接上下文：每件事先开 issue，每个改动走 PR，CI 全绿再合。细则见 `docs/contributing/workflow.md`。
+- 要用户拍板的（方向、外观、取舍）等用户回复再合；纯技术、门禁全绿的改动 Claude 自己合（Claude 提议）。
+- 前端开发不只用 Playwright：需要什么工具就用什么，开发中需要记的东西可以直接存进 `XartLab/Agentskills`。
