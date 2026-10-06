@@ -1,9 +1,10 @@
 import { Eye, EyeOff, X } from 'lucide-react'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { Button, IconButton } from '../../ui/controls'
-import { ConsoleDialog } from '../../ui/overlays'
-import { Led } from '../../ui/status'
+import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Led } from '../../ui/Led'
 import { indicatorDef } from './indicators'
 import { timeframeLabel } from './shared'
 

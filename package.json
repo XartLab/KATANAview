@@ -8,7 +8,8 @@
     "dev": "node scripts/sync-tokens.mjs && vite",
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck",
-    "test": "vitest run",
+    "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src",
+    "test": "pnpm lint:structure && vitest run",
     "test:e2e": "pnpm --filter @katanaview/chart e2e",
     "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update"
   },
@@ -29,9 +30,12 @@
     "react-dom": "^19.3.0"
   },
   "devDependencies": {
+    "@ls-lint/ls-lint": "2.3.1",
+    "@swc/core": "1.16.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "dependency-cruiser": "18.5.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"

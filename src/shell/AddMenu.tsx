@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
-import { CatalogItems } from './CatalogItems'
+import { CatalogItems } from '../panels/CatalogItems'
 
 /** 顶栏「+」照 ATAS X：新小部件 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
 export function AddMenu({ catalog, canCreate, pinned, onWidget, onPin, onCreate, onNewWindow }: {

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { LinkGroup } from '../../ui/Led'
 import type { MarketScope, PanelKind } from '../catalog'
-import type { TemplateBook } from './templates'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置对话框、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -37,8 +37,10 @@ export type Layer = { id: string; ref: string; hidden: boolean; params?: LayerPa
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = { settings: Settings; columns: ColumnState[]; toolbar: ToolbarState; layers: Layer[]; template: string | null }
 export type TemplateSnapshot = Omit<PanelConfig, 'template'>
+/** 每种面板一本模板簿（模板九动作在 templates.ts）。 */
+export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultName: string | null }
+export type TemplateLibrary = Record<string, TemplateBook>
 
-export type LinkGroup = 'A' | 'B' | 'C' | 'D'
 /** 联动组内除品种外还同步什么（OpenMarket Sync）；工作区级开关。 */
 export type SyncFlag = 'interval' | 'crosshair' | 'time' | 'drawings'
 

@@ -4,18 +4,19 @@ import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { studyDef, type FeedStatus, type PaneInfo, type StudyReadout } from '@katanaview/chart'
+import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
-import { Button, Keys } from '../../ui/controls'
+import { Button } from '../../ui/Button'
+import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
-import { VenueLogo } from '../../market/VenueLogo'
+import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
-import { feedFor, useDirectory } from '../../market/sources'
-import { useController } from '../../workspace/controller-context'
+import { feedFor, useDirectory } from '../../connections/data-sources'
 import { isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
 import { CHART_TYPES, labelOf } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
@@ -223,8 +224,8 @@ function contextEntries(ctx: PanelContext): MenuEntry[] {
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const [armed, setArmed] = useState<Armed>(null)
-  const controller = useController()
-  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
   const feed = instance.symbol ? feedFor(instance.symbol, connections) : null
   const directory = useDirectory(feed !== null)
   const precision = instance.symbol ? directory?.byRef.get(instance.symbol)?.precision ?? null : null

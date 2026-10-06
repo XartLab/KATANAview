@@ -3,11 +3,11 @@ import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { CATEGORIES, QUICK_TOKENS, TOKEN_LEGEND, categoryName, emptyFilter, parseSymbolQuery, parseSymbolRef, productName, searchInstruments, venueById, type AssetRow, type Category } from '@katanaview/market'
-import { AssetIcon, assetName } from '../../market/AssetIcon'
-import { useDirectory } from '../../market/sources'
-import { VenueLogo } from '../../market/VenueLogo'
-import { useController } from '../../workspace/controller-context'
-import { Button } from '../../ui/controls'
+import { AssetIcon, assetName } from '../../ui/AssetIcon'
+import { useDirectory } from '../../connections/data-sources'
+import { VenueLogo } from '../../ui/VenueLogo'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 
@@ -45,8 +45,8 @@ function QuickSymbolSearch({ ctx, onSearch, onPicked }: { ctx: PanelContext; onS
   const [legend, setLegend] = useState(false)
   const [category, setCategory] = useState<Category>('all')
   const [expanded, setExpanded] = useState<string | null>(null)
-  const controller = useController()
-  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
   const directory = useDirectory(connections.includes('binance-public'))
   const rows = useMemo(() => directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parseSymbolQuery(query), { ...emptyFilter(), category }, 8) : [], [directory, query, category])
   const pick = (ref: string) => { ctx.dispatch({ type: 'symbol', symbol: ref }); onPicked() }

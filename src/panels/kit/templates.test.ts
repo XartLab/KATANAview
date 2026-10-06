@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { chartSpec } from '../chart/spec'
 import { emptyConfig, setSetting } from './config'
-import { applyTemplateAction, configForNewPanel, emptyBook, exportTemplate, templateDirty, type TemplateBook } from './templates'
-import type { PanelConfig } from './types'
+import { applyTemplateAction, configForNewPanel, emptyBook, exportTemplate, templateDirty } from './templates'
+import type { PanelConfig, TemplateBook } from './types'
 
 const spec = chartSpec
 const set = (config: PanelConfig, key: string, value: unknown) => { const next = setSetting(spec, config, key, value); if (typeof next === 'string') throw new Error(next); return next }

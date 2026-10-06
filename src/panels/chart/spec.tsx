@@ -2,16 +2,17 @@ import { CalendarDays, Camera, ChartCandlestick, Eye, Grid3x3, LayoutGrid, Layer
 import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
-import { ToolButton } from '../kit/Toolbar'
+import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, SyncFlag, ToolSpec } from '../kit/types'
-import { Segmented } from '../../ui/controls'
-import { Lcd, Led } from '../../ui/status'
+import { Segmented } from '../../ui/Segmented'
+import { Lcd } from '../../ui/Lcd'
+import { LINK_GROUPS, Led } from '../../ui/Led'
 import { ChartBody } from './ChartBody'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
-import { ObjectTreeDialog } from './ObjectTree'
-import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, GROUPS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { ObjectTreeDialog } from './ObjectTreeDialog'
+import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 import { SymbolBlock } from './SymbolBlock'
@@ -112,7 +113,7 @@ const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => CHART_TYPE_GROUPS.f
 
 const groupEntries = (ctx: PanelContext): MenuEntry[] => [
   { type: 'item', label: '不联动', checked: ctx.instance.group === null, onSelect: () => ctx.dispatch({ type: 'group', group: null }) },
-  ...GROUPS.map((group): MenuEntry => ({ type: 'item', label: `联动组 ${group}`, checked: ctx.instance.group === group, onSelect: () => ctx.dispatch({ type: 'group', group }) })),
+  ...LINK_GROUPS.map((group): MenuEntry => ({ type: 'item', label: `联动组 ${group}`, checked: ctx.instance.group === group, onSelect: () => ctx.dispatch({ type: 'group', group }) })),
   { type: 'separator' },
   { type: 'item', label: '组内同步：品种', checked: true, disabled: true, onSelect: () => {} },
   ...SYNC_FLAGS.map(([flag, label]): MenuEntry => ({ type: 'item', label: `组内同步：${label}`, hint: flag === 'drawings' ? '有绘图后生效' : undefined, checked: ctx.sync[flag], onSelect: () => ctx.dispatch({ type: 'sync', flag, value: !ctx.sync[flag] }) })),

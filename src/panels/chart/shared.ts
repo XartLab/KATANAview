@@ -1,4 +1,4 @@
-import type { LinkGroup, MenuEntry, PanelContext } from '../kit/types'
+import type { MenuEntry, PanelContext } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
@@ -30,7 +30,6 @@ export const SCALES = [['normal', '常规'], ['log', '对数'], ['percent', '百
 export const CURSORS = [['crosshair', '十字线'], ['dot', '圆点'], ['arrow', '箭头']] as const
 export const AXIS_LABEL = [['off', '关'], ['label', '标签'], ['line', '线'], ['both', '两者']] as const
 export const COLOR_HINT = '留空用主题色（涨跌约定跟市场走）'
-export const GROUPS: readonly LinkGroup[] = ['A', 'B', 'C', 'D']
 
 export const labelOf = (options: readonly (readonly [string, string])[], value: unknown) => options.find(([id]) => id === value)?.[1] ?? String(value)
 export const set = (ctx: PanelContext, key: string, value: string | number | boolean | string[]) => ctx.dispatch({ type: 'set', key, value })

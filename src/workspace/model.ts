@@ -1,6 +1,7 @@
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isLayer } from '../panels/kit/config'
-import type { LinkGroup, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
+import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
+import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import { addSplitLeaf, createTemplateTree, removeSplitLeaf, replaceSplitRatio, swapSplitLeaves, type SplitNode } from './split-tree'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
@@ -24,7 +25,6 @@ export type WorkspaceState = { version: 1; activeWorkspaceId: string; workspaces
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>
 
 const MARKETS: readonly MarketScope[] = ['all', 'cn', 'crypto', 'us_futures', 'etf', 'forex', 'commodity', 'global']
-const GROUPS: readonly LinkGroup[] = ['A', 'B', 'C', 'D']
 export const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id)
 const validName = (name: string) => name.trim().length >= 1 && name.trim().length <= 64
 
@@ -381,7 +381,7 @@ function isInstance(value: unknown): value is PanelInstance {
   return validId(widget.id) && isPanelKind(widget.kind)
     && (widget.title === undefined || (typeof widget.title === 'string' && validName(widget.title)))
     && (widget.symbol === null || (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32))
-    && (widget.group === null || GROUPS.includes(widget.group as LinkGroup))
+    && (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup))
     && isConfig(widget.config)
 }
 

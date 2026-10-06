@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { Keys } from '../../ui/controls'
+import { Keys } from '../../ui/Keys'
 import type { MenuEntry } from './types'
 
 /** MenuEntry 数据 → Base UI 菜单项。工具条下拉、⋮ 溢出菜单共用。 */

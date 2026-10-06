@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Toggle } from './controls'
+import { Toggle } from './Toggle'
 
 describe('Toggle', () => {
   it('关：显示「关」，LED 不亮', () => {

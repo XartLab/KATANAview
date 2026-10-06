@@ -4,9 +4,9 @@ import type { ShellDialog } from '../panels/kit/types'
 import { decodeWorkspaceState, MAX_WORKSPACES, serializeWorkspaceState, type ConsoleWorkspace, type WorkspaceState } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
-import { Button } from '../ui/controls'
-import { ConsoleDialog } from '../ui/overlays'
-import { Led } from '../ui/status'
+import { Button } from '../ui/Button'
+import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { Led } from '../ui/Led'
 
 // 「菜单」照 ATAS X：连接 · 工作区 › 工作区管理 · 学习。工作区管理五个按钮：导入 · 导出 · 添加 · 加载 · 保存。
 

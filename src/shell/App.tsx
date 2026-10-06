@@ -6,11 +6,11 @@ import { useEffect, useState } from 'react'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
-import { WorkspaceCanvas } from '../workspace/Canvas'
+import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { AddMenu } from './AddMenu'
-import { ShellDialogs } from './Dialogs'
+import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`

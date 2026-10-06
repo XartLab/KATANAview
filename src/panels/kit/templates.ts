@@ -1,11 +1,9 @@
 import { compactSettings, emptyConfig, isLayer, resolveColumns, sameSnapshot, snapshot } from './config'
-import type { PanelAction, PanelConfig, PanelSpec, TemplateSnapshot } from './types'
+import type { PanelAction, PanelConfig, PanelSpec, TemplateBook, TemplateSnapshot } from './types'
 
 // 模板九动作照 ATAS Templates：Load · Reset · Defaults · Add · Save · Delete · Rename · Export · Import。
 // 每种面板一本模板簿；新建面板时自动套用该簿的默认模板。
 
-export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultName: string | null }
-export type TemplateLibrary = Record<string, TemplateBook>
 
 export const emptyBook = (): TemplateBook => ({ items: {}, defaultName: null })
 

@@ -1,8 +1,9 @@
 import { createStore } from '@tanstack/react-store'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
-import { applyTemplateAction, configForNewPanel, emptyBook, type TemplateLibrary } from '../panels/kit/templates'
-import type { ActionResult, PanelAction, PanelConfig, PanelInstance } from '../panels/kit/types'
+import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
+import type { Prefs } from '../panels/kit/host'
+import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import {
   activeWorkspace, addPaneWidget, addWorkspace, closePane, closePaneWidget, closeWorkspace, clonePaneWidget, copyPaneToWorkspace, decodeWorkspaceState,
@@ -17,7 +18,6 @@ export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 
 type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
 /** 个人偏好（跨工作区）：指标收藏与最近使用、已连接的数据源。 */
-export type Prefs = { indicatorFavorites: string[]; indicatorRecents: string[]; connections: string[] }
 
 /** 能连的数据源（只读行情，不涉及交易账户）。 */
 export const DATA_SOURCE_IDS = ['binance-public'] as const

@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { Pin } from 'lucide-react'
-import type { CatalogEntry, PanelKind } from '../panels/catalog'
-import { isBuilt } from '../panels/registry'
+import type { CatalogEntry, PanelKind } from './catalog'
+import { isBuilt } from './registry'
 
 /** 新小部件目录 → 菜单项。「+ → 新小部件」、空格子「选择一个小部件」、右键「替换小部件」共用。 */
 export function CatalogItems({ entries, onPick, pinned, onPin }: {

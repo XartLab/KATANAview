@@ -1,6 +1,9 @@
 packages:
   - packages/*
 
+allowBuilds:
+  '@swc/core': false # 它的安装脚本只是校验原生包；原生包走可选依赖装好了，不需要跑
+
 minimumReleaseAgeExclude:
   - '@tanstack/react-table@9.2.6'
   - '@tanstack/table-core@9.2.6'

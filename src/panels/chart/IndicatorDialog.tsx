@@ -2,11 +2,11 @@ import { Dialog } from '@base-ui/react/dialog'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, Star, X, Zap } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { PanelState } from '../kit/PanelState'
-import { Button } from '../../ui/controls'
-import { Led } from '../../ui/status'
-import { useController } from '../../workspace/controller-context'
+import { Button } from '../../ui/Button'
+import { Led } from '../../ui/Led'
 import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, categoryName, indicatorDef, requirementOf, searchIndicators, type IndicatorCategory, type IndicatorDef, type IndicatorPreset } from './indicators'
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。
@@ -17,8 +17,8 @@ type Source = 'builtin' | 'scripts'
 type Tab = 'discover' | 'all'
 
 export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
-  const controller = useController()
-  const prefs = useSelector(controller.store, (state) => state.prefs)
+  const host = usePanelHost()
+  const prefs = useSelector(host.store, (state) => state.prefs)
   const [source, setSource] = useState<Source>('builtin')
   const [category, setCategory] = useState<'all' | IndicatorCategory>('all')
   const [tab, setTab] = useState<Tab>('discover')
@@ -92,7 +92,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             <div className="kc-ib-scroll">
               {listing ? <IndicatorList title={searching ? '结果' : favoritesOnly ? '收藏' : `内置指标 · ${category === 'all' ? '全部' : categoryName(category)}`}
                 hits={hits} active={Math.min(active, hits.length - 1)} onChart={onChart} favorites={prefs.indicatorFavorites}
-                onActive={setActive} onAdd={add} onStar={(ref) => controller.toggleIndicatorFavorite(ref)}
+                onActive={setActive} onAdd={add} onStar={(ref) => host.toggleIndicatorFavorite(ref)}
                 empty={favoritesOnly ? '还没有收藏，点指标左边的星加入。' : '没有匹配的指标'} />
                 : <Discover category={category} recents={prefs.indicatorRecents} favorites={prefs.indicatorFavorites} onAdd={add} onAddPreset={addPreset} onChart={onChart} />}
             </div>

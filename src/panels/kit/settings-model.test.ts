@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyConfig } from './config'
-import { PANEL_PAGE, locateSettings, settingsPages } from './settingsModel'
+import { PANEL_PAGE, locateSettings, settingsPages } from './settings-model'
 import type { FieldSpec, PanelSpec } from './types'
 
 const fields: FieldSpec[] = [
