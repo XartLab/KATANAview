@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Bar } from '@katanaview/chart'
 import { combineBars } from '../resample'
-import { SIM_EPOCH, SIM_INSTRUMENTS, simBars, simQuote, simTimeframes } from './sim-market'
+import { SIM_EPOCH } from './minute'
+import { SIM_INSTRUMENTS, simBars, simQuote, simTimeframes } from './sim-market'
 
 const NOW = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 const MIN = 60_000
@@ -80,7 +81,9 @@ describe('模拟市场', () => {
     expect(live.time).toBe(Date.UTC(2026, 9, 6, 12, 34))
     const second = simBars(SIM1, 'S1', { limit: 1, now: NOW })[0]
     expect(second.time).toBe(Date.UTC(2026, 9, 6, 12, 34, 56))
-    expect(live.close).toBe(second.open)
+    expect(live.close).toBe(second.close)
+    // 正在走的那一秒随时钟往前：过一会儿成交更多了。
+    expect(simBars(SIM1, 'S1', { limit: 1, now: NOW + 400 })[0].volume).toBeGreaterThan(second.volume)
     const later = NOW + 10 * MIN
     const settled = simBars(SIM1, 'M1', { end: live.time, limit: 1, now: later })[0]
     expect(simBars(SIM1, 'M1', { end: live.time, limit: 1, now: later + 86_400_000 })[0]).toEqual(settled)

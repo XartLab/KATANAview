@@ -5,7 +5,7 @@ import { hash, quickNormal, uniform } from './noise'
 // 2. 分钟内的最高、最低：按首尾固定的布朗桥的极值分布直接抽（一步算出，不用走完 60 秒）。
 //    P(最高 ≥ m) = exp(-2(m - a)(m - b))，a、b 是首尾，单位时间一分钟。
 // 3. 秒点（只在要秒级的时候算）：一条首尾固定的布朗桥，再把超出首尾的部分按比例拉伸到上面抽到的最高、最低，
-//    所以秒线合起来跟分钟线完全对得上。
+//    所以秒线合起来跟分钟线完全对得上。试几条桥，挑拉伸后最平顺的，免得一秒拽出一根尖刺。
 
 /** 2^24 分钟 ≈ 31.9 年。 */
 export const DEPTH = 24
@@ -50,12 +50,32 @@ export function minuteRandom(seed: number, minute: number, stream: number): () =
   }
 }
 
+/** 秒点试几条桥，挑拉伸后最平顺的那条。 */
+const TRIES = 8
+
 /**
  * 分钟内 61 个点（第 0 秒到第 60 秒）的路径值，写进 out（长度 61）：首尾是 v0、v1，最高、最低正好是
  * minuteExtremes 给的值。
  */
 export function secondPath(seed: number, minute: number, v0: number, v1: number, out: Float64Array): Float64Array {
-  const random = minuteRandom(seed, minute, 1)
+  const { high, low } = minuteExtremes(seed, minute, v0, v1)
+  const candidate = new Float64Array(SECONDS + 1)
+  let best = Infinity
+  for (let attempt = 0; attempt < TRIES; attempt += 1) {
+    stretchedBridge(minuteRandom(seed, minute, 200 + attempt), v0, v1, high, low, candidate)
+    // 拉伸会把只有一两秒越过首尾的桥拽出尖刺；挑一秒最大跳动最小的那条。
+    let roughness = 0
+    for (let i = 0; i < SECONDS; i += 1) roughness = Math.max(roughness, Math.abs(candidate[i + 1] - candidate[i]))
+    if (roughness < best) {
+      best = roughness
+      out.set(candidate)
+    }
+  }
+  return out
+}
+
+/** 一条首尾是 v0、v1 的布朗桥，越过首尾的部分按比例拉伸到 high、low。 */
+function stretchedBridge(random: () => number, v0: number, v1: number, high: number, low: number, out: Float64Array): void {
   // 每秒增量：两个均匀数之和的三角分布，方差调到 1/60；60 步之后形状接近正态。
   const step = Math.sqrt(6 / SECONDS)
   out[0] = 0
@@ -77,7 +97,6 @@ export function secondPath(seed: number, minute: number, v0: number, v1: number,
   // 中间从没越过首尾的话，挑最接近的那一秒当极值点。
   if (out[peak] <= top) out[peak] = top + 1e-12
   if (out[trough] >= bottom) out[trough] = bottom - 1e-12
-  const { high, low } = minuteExtremes(seed, minute, v0, v1)
   const up = (high - top) / (out[peak] - top)
   const down = (bottom - low) / (bottom - out[trough])
   for (let i = 1; i < SECONDS; i += 1) {
@@ -86,5 +105,4 @@ export function secondPath(seed: number, minute: number, v0: number, v1: number,
   }
   out[peak] = high
   out[trough] = low
-  return out
 }

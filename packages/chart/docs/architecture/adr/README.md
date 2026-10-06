@@ -25,3 +25,4 @@
 | [0006](./0006-gpu-via-threejs-orderflow-first.md) | GPU 用 Three.js，订单流先上，K 线暂留 Canvas2D | 已采纳 |
 | [0007](./0007-datafeed-modelled-on-tradingview.md) | 数据源接口照 TradingView Datafeed，引擎不带交易所 | 已采纳 |
 | [0008](./0008-source-in-console-split-with-history.md) | 源头在 Console，带历史拆到图表仓库 | 已采纳 |
+| [0009](./0009-trades-and-depth-in-datafeed.md) | 逐笔与盘口进同一个数据源接口，盘口给绝对量、断档由数据源负责 | 已采纳 |
