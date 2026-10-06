@@ -1,0 +1,35 @@
+# 有意改了图表外观时手动触发：在跟 CI 同一个 Playwright 官方镜像里重生成截图基线，推到 ci/update-screenshots 分支。
+# 逐张看过新基线（git fetch 下来看图），没问题再合进 main。
+name: Update screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e:update
+      - name: Push the new baselines to ci/update-screenshots
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B ci/update-screenshots
+          git add packages/chart/e2e/__screenshots__
+          if git diff --cached --quiet; then echo 'Baselines unchanged.'; exit 0; fi
+          git commit -m 'test: 在 Playwright 官方镜像里重生成截图基线'
+          git push --force origin ci/update-screenshots

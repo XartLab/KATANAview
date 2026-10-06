@@ -13,13 +13,15 @@
 | `pnpm install --frozen-lockfile` | 装依赖。 |
 | `pnpm dev` | 同步设计 token，起开发服务器。 |
 | `pnpm lint:structure` | 结构检查：ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向。 |
-| `pnpm test` | 先跑结构检查，再跑应用、图表、市场包的单测。 |
+| `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
+| `pnpm test` | 先跑结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
 | `pnpm typecheck` | 应用与图表的类型检查。 |
 | `pnpm test:e2e` | 图表的浏览器测试。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 
-截图基线只在 Linux 上生成与比对；Windows、macOS 上跑
+截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，CI 也在这个镜像里跑；别的机器上跑
 `pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none`，跳过截图断言（不算视觉验证）。
+有意改了外观时触发 Update screenshots 工作流，见 [图表的环境](../../packages/chart/docs/contributing/setup.md)。
 
 ## 依赖与安装脚本
 

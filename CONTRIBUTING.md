@@ -38,8 +38,13 @@ pnpm install --frozen-lockfile
 pnpm test          # structure checks (naming, layering), docs links, unit tests
 pnpm typecheck
 pnpm build
-pnpm test:e2e      # chart browser tests, if the chart changed (screenshots compare on Linux)
+pnpm test:e2e      # chart browser tests, if the chart changed
 ```
+
+Screenshot baselines are generated and compared inside the official Playwright image
+(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
+machines. After an intentional visual change, run the **Update screenshots** workflow, review
+every new baseline on the `ci/update-screenshots` branch, and merge it with your change.
 
 ## Code style
 

@@ -27,7 +27,8 @@
 
 - `pnpm test`：单测（Vitest）。
 - `pnpm typecheck`：类型。
-- `pnpm e2e`：浏览器测试（画布尺寸、截图对比、交互、接口）；截图基线在 Linux 上比，有意改外观时 `pnpm e2e:update` 并逐张看过。
+- `pnpm e2e`：浏览器测试（画布尺寸、截图对比、交互、接口）；截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；
+  有意改外观时在 Console 触发 Update screenshots 工作流，逐张看过新基线再合并。
 
 在 Console 根目录还要过 `pnpm test`（含命名、分层、文档链接检查）与 `pnpm build`。少过一项都不算完成。
 

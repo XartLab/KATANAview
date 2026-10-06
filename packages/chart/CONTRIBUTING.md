@@ -37,8 +37,12 @@ Run these before you open a pull request. CI runs the same.
 pnpm install
 pnpm test          # unit tests
 pnpm typecheck
-pnpm e2e           # browser tests; screenshots compare on Linux
+pnpm e2e           # browser tests
 ```
+
+Screenshot baselines are generated and compared inside the official Playwright image
+(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
+machines. Baselines are regenerated from KatanaConsole, where the source lives.
 
 The source of this package lives in [KatanaConsole](https://github.com/XartLab/KatanaConsole)
 under `packages/chart`, where the naming and layering checks also run. Changes made here are

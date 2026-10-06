@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 // 浏览器测试（照 lightweight-charts 的 e2e 分层）：
 // - sizing：画布底图等于设备像素，五档缩放都跑（非整数缩放发糊是踩过的坑）；
-// - visual：截图对比，1 / 1.75 / 2 倍；截图按平台分开存，在 Linux 上生成与比对；
+// - visual：截图对比，1 / 1.75 / 2 倍；基线在 Playwright 官方镜像里生成与比对（跟 CI 一样，字体光栅化随系统库变）；
 // - interaction / api：交互与接口行为，只在 1.75 倍（用户屏幕）跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
 const VISUAL_DPRS = new Set([1, 1.75, 2])

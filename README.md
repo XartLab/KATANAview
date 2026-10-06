@@ -130,7 +130,8 @@ change has to pass.
 | --- | --- |
 | `pnpm dev` | Synchronize design tokens and start the development server. |
 | `pnpm lint:structure` | Check file naming (ls-lint) and the dependency direction between packages and layers (dependency-cruiser). |
-| `pnpm test` | Run `lint:structure`, then the application, chart and market unit tests. |
+| `pnpm lint:docs` | Check that every relative link and heading anchor in the Markdown docs resolves. |
+| `pnpm test` | Run `lint:structure` and `lint:docs`, then the application, chart and market unit tests. |
 | `pnpm typecheck` | Check application and chart types. |
 | `pnpm test:e2e` | Run the chart's Playwright browser tests. |
 | `pnpm build` | Synchronize design tokens, check types and build the application. |
@@ -144,11 +145,12 @@ Install Chromium once before the first browser-test run:
 pnpm --filter @katanaview/chart exec playwright install chromium
 ```
 
-Screenshot baselines are generated and compared on Linux. On Windows or macOS, run the
-non-visual checks with
+Screenshot baselines are generated and compared inside the official Playwright image
+(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
+machines. Elsewhere, run the non-visual checks with
 `pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none`.
-Update baselines (`pnpm test:e2e:update`) only for an intentional visual change, and
-review every changed image before committing.
+After an intentional visual change, run the **Update screenshots** workflow, review every new
+baseline on the `ci/update-screenshots` branch, and merge it with the change.
 
 ## License
 

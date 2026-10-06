@@ -12,7 +12,7 @@
 4. **按收盘价缩放的**（线、面积、基线、柱状这类只用收盘价的）：加进 `src/model/chart-model.ts` 的 `CLOSE_ONLY`，自动缩放只看收盘价。
 5. **线类要脉冲的**：加进 `src/primitives/pulse.ts` 的 `PULSE_SERIES`。
 6. **数据要换算的**（像平均 K）：换算放 `src/model/bars.ts`，在 `ChartModel` 的 `rebuildDisplay` 里接上。
-7. **测试**：`src/render/render.test.ts` 用记录型画布断言画了什么；`e2e/visual.spec.ts` 加一个截图场景，在 Linux 上
-   `pnpm e2e:update` 生成基线，逐张看过再提交。
+7. **测试**：`src/render/render.test.ts` 用记录型画布断言画了什么；`e2e/visual.spec.ts` 加一个截图场景，用 Update screenshots 工作流
+   在 Playwright 官方镜像里生成基线，逐张看过再提交。
 8. **宿主**：KatanaConsole 的图型菜单在 `src/panels/chart/shared.ts` 的 `CHART_TYPES` 与 `CHART_TYPE_GROUPS`。
 9. 更新 [选项](../user/options.md) 的图型清单，在 CHANGELOG 的「未发布」下记一条。

@@ -64,7 +64,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   文档链接检查、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
-- `pnpm test:e2e`：动了图表时跑（截图基线在 Linux 上比）。
+- `pnpm test:e2e`：动了图表时跑。截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；
+  别的机器上字体光栅化不同，只跑非截图项（`--ignore-snapshots`），截图交给 CI。
 
 CI 跑同样的几项。少过一项都不算完成。
 

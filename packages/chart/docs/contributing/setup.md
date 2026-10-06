@@ -27,12 +27,12 @@ pnpm install --frozen-lockfile
 
 在 Console 根目录：`pnpm test` 会先跑结构检查（命名与分层）再跑全部单测；`pnpm test:e2e` 跑图表的浏览器测试。
 
-## 截图基线只在 Linux 上比
+## 截图基线在 Playwright 官方镜像里比
 
-截图基线在 Linux 上生成与比对。Windows、macOS 上只跑不比截图的部分：
+字体光栅化随系统库变，同一张图换台机器会差几个百分点的像素。所以截图基线在 Playwright 官方镜像
+（`mcr.microsoft.com/playwright:v1.56.1-noble`，版本跟 `@playwright/test` 一致）里生成与比对，CI 也在这个镜像里跑。
 
-```bash
-pnpm e2e --ignore-snapshots --update-snapshots=none
-```
-
-这样跳过的是截图断言，不算视觉验证。
+- 别的机器上只跑非截图项：`pnpm e2e --ignore-snapshots --update-snapshots=none`（跳过截图断言，不算视觉验证）。
+- 本机有 Docker、能拉到这个镜像的，可以在镜像里跑完整的 `pnpm e2e`。
+- 有意改了外观：在 KatanaConsole 的 Actions 里手动触发 **Update screenshots**，它在镜像里重生成基线并推到
+  `ci/update-screenshots` 分支；把分支取下来逐张看过新图，再合进 `main`。升级 Playwright 时，镜像的版本号一起改。
