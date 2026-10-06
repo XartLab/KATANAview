@@ -67,6 +67,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   return <div className="console-mode kc-app">
     <header className="kc-topbar">
+      <h1 className="kc-visually-hidden">KATANA Console</h1>
       <MainMenu controller={controller} workspaceId={workspaceId} workspaces={state.workspaces} archiveStatus={archiveStatus} onCreate={createTab} onLoad={go} openDialog={setDialog} />
       <nav className="kc-workspaces" aria-label="工作区">
         {state.workspaces.map((item, index) => <ContextMenu.Root key={item.id}>

@@ -33,9 +33,11 @@ export type PaneFrameActions = {
   onCloseAll: () => void
 }
 
-export function PaneFrame({ widgets, activeWidgetIndex, toolbar, catalog, focused, maximized, canMaximize, canClose, canClone, canOpen, hasOtherPanes, actions, children }: {
+export function PaneFrame({ widgets, activeWidgetIndex, position, toolbar, catalog, focused, maximized, canMaximize, canClose, canClone, canOpen, hasOtherPanes, actions, children }: {
   widgets: readonly PanelInstance[]
   activeWidgetIndex: number
+  /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
+  position: number
   toolbar?: ReactNode
   catalog: readonly CatalogEntry[]
   focused: boolean
@@ -54,9 +56,9 @@ export function PaneFrame({ widgets, activeWidgetIndex, toolbar, catalog, focuse
   const [draftName, setDraftName] = useState('')
   const isControl = (target: EventTarget) => target instanceof Element && !!target.closest('button,input,select,textarea,[role="button"]')
 
-  return <section className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}`} aria-label={title} onPointerDown={actions.onFocus}>
+  return <section className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}`} aria-label={`${title}（窗格 ${position}）`} onPointerDown={actions.onFocus}>
     <ContextMenu.Root>
-      <ContextMenu.Trigger render={<header />} className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`} aria-label={`${title}：右键打开窗口菜单`} title={title}
+      <ContextMenu.Trigger render={<header />} className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`} title={title}
         onDoubleClick={(event) => { if (canMaximize && !isControl(event.target)) actions.onMaximize() }}>
         {widget && (!toolbar || widget.title) && <h2 className="kc-pane-title">{title}</h2>}
         {toolbar}
@@ -85,7 +87,7 @@ export function PaneFrame({ widgets, activeWidgetIndex, toolbar, catalog, focuse
     </ContextMenu.Root>
 
     {widget ? <div className="kc-pane-content">{children}</div> : <div className="kc-pane-empty">
-      <h3>设置您的工作区</h3>
+      <h2>设置您的工作区</h2>
       <p>将图表、订单簿、时间和销售或任何其他小部件添加到此区域。</p>
       <Menu.Root modal={false}>
         <Menu.Trigger className="k-btn kc-empty-choose">选择一个小部件</Menu.Trigger>
