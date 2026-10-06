@@ -12,8 +12,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 1. **草稿目录。** 临时数据、笔记、一次性脚本、截图放在仓库根目录的 `.scratchpad/`（已在 `.gitignore` 里）。它只属于你自己，
    仓库里的代码、测试、文档都不许引用它。
-2. **浏览器。** 先确认能驱动真实浏览器（Playwright 与 Chromium）。界面和图表的大部分行为只有在浏览器里才能真验证；
-   做不到时也能干活，但要先告诉用户：这次的验证弱，可能漏问题。
+2. **浏览器。** 先确认能驱动真实浏览器：`node node_modules/agent-browser/bin/agent-browser.js --version` 能跑、有 Chrome 或 Chromium。
+   界面和图表的大部分行为只有在浏览器里才能真验证；做不到时也能干活，但要先告诉用户：这次的验证弱，可能漏问题。
 3. **范围。** 只改这个仓库。读邻近的代码可以；改别的仓库要用户明确同意。
 4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/index.md](docs/index.md) 的阅读路线、
    [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
@@ -78,8 +78,9 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
 - **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
-- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vite preview` 起服务，用 Playwright 走一遍真实流程
-  （开连接、选品种、看图、拖动、缩放），截图看过、控制台没有报错。
+- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vite preview` 起服务，用 agent-browser 走一遍真实流程
+  （开连接、选品种、看图、拖动、缩放），截图看过、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
+  `evidence capture` 采。不自己写验证脚本，工具缺的能力回 design-pipeline 补。命令见 [测试](docs/contributing/testing.md)。
 
 两条最管用的规矩：
 
