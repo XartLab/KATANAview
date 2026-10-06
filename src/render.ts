@@ -6,7 +6,7 @@ import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope } from './primitive
 import type { Plot, StudyOutput } from './studies/types'
 import type { TimeScale } from './time-scale'
 import { formatCrosshairTime, TimeMarks } from './time-ticks'
-import type { AxisLabelMode, Bar, ChartOptions } from './types'
+import type { AxisLabelMode, Bar, ChartOptions, LineStyle } from './types'
 
 // 绘制：主层（背景、网格、各窗格内容、分隔线、坐标轴）与十字线层分开，十字线移动只重画上层。
 // 全部在设备像素里画（坐标 × dpr 再取整），线条与实体边缘清晰。窗格内容在平移到窗格顶部的坐标系里画，
@@ -167,7 +167,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
       drawSeries(ctx, view, extent)
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
-    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) dashedRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
+    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })
@@ -455,12 +455,16 @@ function lastColor(frame: Frame) {
 const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
 const hasLabel = (mode: AxisLabelMode) => mode === 'label' || mode === 'both'
 
-/** 横贯窗格的虚线（现价线、最高 / 最低价线等）：y 是窗格内 CSS 像素，对齐到整像素。 */
-export function dashedRow(ctx: Ctx, dpr: number, width: number, y: number, color: string) {
-  const row = Math.round(y * dpr) + 0.5
+/**
+ * 横贯窗格的一条线（现价线、最高 / 最低价线、价格线）：y 是窗格内 CSS 像素，线宽取整到设备像素并对齐到整像素。
+ * 虚线 2 + 3、点线 1 + 2（都按线宽放大）；默认 1px 虚线，跟现价线一样。
+ */
+export function strokeRow(ctx: Ctx, dpr: number, width: number, y: number, color: string, lineWidth = 1, style: LineStyle = 'dashed') {
+  const line = Math.max(1, Math.floor(lineWidth * dpr))
+  const row = Math.round(y * dpr) + (line % 2) / 2
   ctx.strokeStyle = color
-  ctx.lineWidth = Math.max(1, Math.floor(dpr))
-  ctx.setLineDash([2 * dpr, 3 * dpr])
+  ctx.lineWidth = line
+  ctx.setLineDash(style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth])
   ctx.beginPath()
   ctx.moveTo(0, row)
   ctx.lineTo(width * dpr, row)

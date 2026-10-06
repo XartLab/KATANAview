@@ -16,6 +16,8 @@ export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
 export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
+/** 线型：实线、虚线、点线。 */
+export type LineStyle = 'solid' | 'dashed' | 'dotted'
 /** 极值标注：off 不标；basic 标可见范围的最高最低价；advanced 标波段高低点。 */
 export type MaximaMode = 'off' | 'basic' | 'advanced'
 

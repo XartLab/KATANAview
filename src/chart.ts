@@ -4,6 +4,7 @@ import { approach, Fader, Fling, frameDt, MOTION, Tween, VelocityTracker } from 
 import { layoutPanes, MAIN_STRETCH, paneAt, resizePanes, separatorAt, STUDY_STRETCH, type PaneBox } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
 import type { ChartPrimitive, PrimitiveHit } from './primitive'
+import { priceLine, type PriceLine, type PriceLineInput } from './price-line'
 import { axisWidthFor, drawMain, drawOverlay, formatValue, lastPriceColor, pillFont, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView } from './render'
 import { computeStudy, studyDef } from './studies/registry'
 import { emptyOutput, type StudyDef, type StudyInputs, type StudyOutput } from './studies/types'
@@ -85,6 +86,8 @@ export type ChartApi = {
 
   /** 挂一个可画层（见 primitive.ts），返回摘掉它的函数。 */
   attachPrimitive(primitive: ChartPrimitive): () => void
+  /** 加一条价格线（委托、持仓、告警等），返回可改、可删的句柄。 */
+  createPriceLine(options: PriceLineInput): PriceLine
 }
 
 const AXIS_HEIGHT = 28
@@ -739,6 +742,19 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   }, 1000)
   relayout()
 
+  /** 挂可画层：挂上就重画；返回的函数摘掉它（摘过再调不做事）。 */
+  function attach(primitive: ChartPrimitive) {
+    primitives = [...primitives, primitive]
+    primitive.attached?.({ requestUpdate: () => invalidate() })
+    invalidate()
+    return () => {
+      if (!primitives.includes(primitive)) return
+      primitives = primitives.filter((item) => item !== primitive)
+      primitive.detached?.()
+      invalidate()
+    }
+  }
+
   return {
     element: root,
     setData(bars) {
@@ -894,17 +910,11 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     subscribeClick(listener) { clickListeners.add(listener); return () => clickListeners.delete(listener) },
     subscribeDblClick(listener) { dblClickListeners.add(listener); return () => dblClickListeners.delete(listener) },
-    attachPrimitive(primitive) {
-      primitives = [...primitives, primitive]
-      primitive.attached?.({ requestUpdate: () => invalidate() })
-      invalidate()
-      return () => {
-        if (!primitives.includes(primitive)) return
-        primitives = primitives.filter((item) => item !== primitive)
-        primitive.detached?.()
-        invalidate()
-      }
+    createPriceLine(input) {
+      const line = priceLine(input)
+      return { applyOptions: line.applyOptions, options: line.options, remove: attach(line.primitive) }
     },
+    attachPrimitive: attach,
     remove() {
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)
