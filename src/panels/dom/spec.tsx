@@ -12,13 +12,13 @@ import { GroupingTool } from './GroupingTool'
 // ATAS 的 DOM 多出来的（挂单笔数、价差内成交、挂单增减标记、在梯子上下单）以后再加；下单要先有 Execution Gateway。
 
 const UNITS = [['usd', '$'], ['base', '币']] as const
-const THEMES = [['katana', 'KATANA'], ['ocean', 'Ocean']] as const
+const THEMES = [['ocean', 'Ocean'], ['katana', 'KATANA']] as const
 
 const fields: FieldSpec[] = [
   { key: 'units', label: '单位', tab: 'display', type: 'enum', default: 'base', options: [['base', '币'], ['usd', '美元']], tip: '数量按币，或按价位折成美元' },
   { key: 'grouping', label: '价位合并', tab: 'display', type: 'number', default: 0, min: 0, max: 1_000_000_000, tip: '最小变动价位的倍数；0 = 按价格自动选。工具条上按档位选更方便' },
   { key: 'sensitivity', label: '热力灵敏度', tab: 'display', type: 'number', default: 50, min: 0, max: 100, step: 1, tip: '往上调小单也亮，往下调只有大墙亮' },
-  { key: 'theme', label: '主题', tab: 'display', type: 'enum', default: 'katana', options: THEMES, tip: 'KATANA 用买卖两色阶；Ocean 照 OpenMarket 的紫到黄' },
+  { key: 'theme', label: '主题', tab: 'display', type: 'enum', default: 'ocean', options: THEMES, tip: 'Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶' },
 ]
 
 const columns: ColumnSpec[] = [

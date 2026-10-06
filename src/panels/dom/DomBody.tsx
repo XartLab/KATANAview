@@ -60,13 +60,13 @@ function DomLadder({ ctx, feed, symbol, precision, price }: { ctx: PanelContext;
       anchor: null as number | null,
       wheel: 0,
       top: 0,
-      view: { units: 'base' as Units, sensitivity: 50, theme: 'katana' as DomTheme, step: 1, tick: grouping.tick, decimals: 0, columns },
+      view: { units: 'base' as Units, sensitivity: 50, theme: 'ocean' as DomTheme, step: 1, tick: grouping.tick, decimals: 0, columns },
     },
   }))
   state.current.view = {
     units: settings.units === 'usd' ? 'usd' : 'base',
     sensitivity: Number(settings.sensitivity),
-    theme: settings.theme === 'ocean' ? 'ocean' : 'katana',
+    theme: settings.theme === 'katana' ? 'katana' : 'ocean',
     step: grouping.step,
     tick: grouping.tick,
     decimals: priceDecimals(precision, grouping.step),
