@@ -79,7 +79,7 @@
 .kc-widget-tab { display: flex; align-items: center; flex: 0 0 auto; min-width: 82px; max-width: 180px; border-right: 1px solid var(--line-100); color: var(--ink-300); cursor: grab; }
 .kc-widget-tab.active { background: var(--bg-000); color: var(--ink-100); box-shadow: inset 0 2px 0 var(--signal-orange); }
 .kc-widget-tab-label { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; user-select: none; }
-.kc-widget-tab-close { flex: 0 0 20px; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--ink-300); }
+.kc-widget-tab-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 20px; width: 20px; height: 20px; color: var(--ink-300); font-size: 13px; line-height: 1; cursor: pointer; }
 .kc-widget-tab-close:hover { background: var(--bg-400); color: var(--ink-100); }
 .kc-pane-brackets { position: absolute; inset: 0; display: none; pointer-events: none; }
 .kc-pane-brackets i { position: absolute; width: 10px; height: 10px; border-color: var(--signal-orange); border-style: solid; }

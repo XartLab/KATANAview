@@ -1,7 +1,7 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
@@ -10,9 +10,12 @@ import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { tabKeyAction } from './pane-tabs'
 
 // 格子外壳照 ATAS X：一行薄头（工具条或标题 + 最大化 + 关闭），头部右键是窗口操作菜单，
 // 空格子是「设置您的工作区」引导，格子内多于一个面板时底部出现 Tab 条。
+// Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
+// 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
 
 export function widgetLabel(widget: PanelInstance): string {
   return widget.title ?? `${panelName(widget.kind)}${widget.symbol ? ` ${widget.symbol}` : ''}`
@@ -55,6 +58,22 @@ export function PaneFrame({ widgets, activeWidgetIndex, position, toolbar, catal
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const isControl = (target: EventTarget) => target instanceof Element && !!target.closest('button,input,select,textarea,[role="button"]')
+  const ids = useId()
+  const tabId = (index: number) => `${ids}tab-${index}`
+  const panelId = `${ids}panel`
+  const onTabKey = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    const action = tabKeyAction(event.key, index, widgets.length)
+    if (!action) return
+    event.preventDefault()
+    // 切换、关闭都会换掉当前面板，整个格子（连同这条 Tab 条）按新面板重建，焦点得在重建后交给新的当前标签。
+    // 格子外面的容器不跟着重建，从它往下找。
+    const host = event.currentTarget.closest('section')?.parentElement
+    const next = action.type === 'select' ? action.index : Math.min(action.index, widgets.length - 2)
+    if (action.type === 'select') actions.onSelectTab(action.index)
+    else actions.onCloseTab(action.index)
+    requestAnimationFrame(() => host?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus())
+  }
+  const tabbed = widgets.length > 1
 
   return <section className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}`} aria-label={`${title}（窗格 ${position}）`} onPointerDown={actions.onFocus}>
     <ContextMenu.Root>
@@ -86,7 +105,7 @@ export function PaneFrame({ widgets, activeWidgetIndex, position, toolbar, catal
       </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
     </ContextMenu.Root>
 
-    {widget ? <div className="kc-pane-content">{children}</div> : <div className="kc-pane-empty">
+    {widget ? <div className="kc-pane-content" {...(tabbed ? { role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(activeWidgetIndex) } : {})}>{children}</div> : <div className="kc-pane-empty">
       <h2>设置您的工作区</h2>
       <p>将图表、订单簿、时间和销售或任何其他小部件添加到此区域。</p>
       <Menu.Root modal={false}>
@@ -97,13 +116,19 @@ export function PaneFrame({ widgets, activeWidgetIndex, position, toolbar, catal
       </Menu.Root>
     </div>}
 
-    {widgets.length > 1 && <nav className="kc-widget-tabs" aria-label="格子内的面板">
-      {widgets.map((item, index) => <div key={item.id} className={`kc-widget-tab${index === activeWidgetIndex ? ' active' : ''}`}>
-        <span role="tab" tabIndex={0} className="kc-widget-tab-label" aria-selected={index === activeWidgetIndex} title={widgetLabel(item)}
-          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); actions.onSelectTab(index) } }}>{widgetLabel(item)}</span>
-        <button type="button" className="kc-widget-tab-close" onClick={() => actions.onCloseTab(index)} aria-label={`关闭 ${widgetLabel(item)}`}>×</button>
-      </div>)}
-    </nav>}
+    {tabbed && <div role="tablist" className="kc-widget-tabs" aria-label="格子内的面板">
+      {widgets.map((item, index) => {
+        const active = index === activeWidgetIndex
+        const label = widgetLabel(item)
+        return <div key={item.id} role="tab" id={tabId(index)} aria-selected={active}
+          aria-controls={panelId} aria-keyshortcuts="Delete" tabIndex={active ? 0 : -1} title={label}
+          className={`kc-widget-tab${active ? ' active' : ''}`} onKeyDown={(event) => onTabKey(event, index)}>
+          <span className="kc-widget-tab-label">{label}</span>
+          {/* 关闭的 × 只给鼠标：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
+          <span className="kc-widget-tab-close" aria-hidden="true" onClick={(event) => { event.stopPropagation(); actions.onCloseTab(index) }}>×</span>
+        </div>
+      })}
+    </div>}
     {focused && <span className="kc-pane-brackets" aria-hidden="true"><i /><i /><i /><i /></span>}
 
     <ConsoleDialog open={renaming} onOpenChange={setRenaming} title="重命名" description="修改此面板的名称，留空恢复默认名称。" width={340}

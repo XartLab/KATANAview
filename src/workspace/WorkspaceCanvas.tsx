@@ -243,7 +243,7 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
         const element = event.target as HTMLElement
         const tab = element.closest<HTMLElement>('.kc-widget-tab')
         const header = element.closest('.kc-panel-header')
-        if ((!tab && !header) || element.closest('button,input,select,textarea,[role="button"],.kc-tool-slot')) return
+        if ((!tab && !header) || element.closest('button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close')) return
         const index = tab ? Array.from(tab.parentElement!.children).indexOf(tab) : pane.activeWidgetIndex
         pointerDrag.current = { source: { paneId: id, index }, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
       }}
