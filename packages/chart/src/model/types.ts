@@ -61,7 +61,6 @@ export type ChartOptions = {
   intervalMs: number | null
   timeZone: 'local' | 'utc'
   font: string
-  padding: number
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -99,7 +98,6 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   intervalMs: null,
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
-  padding: 8,
 }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
