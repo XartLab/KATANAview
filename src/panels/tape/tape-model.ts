@@ -1,4 +1,5 @@
 import type { Trade } from '@katanaview/chart'
+import { AUTO_SIZE, formatQuantity, type QuantityUnits, type SizeFormat } from '../kit/quantity-format'
 
 // 逐笔成交带（Tape）的模型：照 OpenMarket 的 Tape（2026-10-07 读自其用户指南）。
 // - 价格按方向上色、数量可换美元、时间到秒；最左边的强度条看来单的强度与频率。
@@ -14,7 +15,6 @@ export const LARGE_MULTIPLE = 5
 export const RATE_WINDOW_MS = 10_000
 
 export type TapeSide = 'all' | 'buy' | 'sell'
-export type TapeUnits = 'base' | 'usd'
 
 /** 金额（美元）：数量 × 价格。 */
 export const notional = (trade: Trade) => trade.amount * trade.price
@@ -79,36 +79,6 @@ export function formatTime(time: number, milliseconds = false): string {
   return milliseconds ? `${seconds}.${pad(date.getMilliseconds(), 3)}` : seconds
 }
 
-/**
- * 数量的写法，照 ATAS 的「数量缩写」与「数量小数位」：
- * - abbreviate：大数写成 K / M（美元从 1,000 起，币从 10,000 起，小一点的币量照写）；
- * - digits：小数位，null 按大小自动（K 留 1 位、M 留 2 位，币量不到 1 留 3 位有效数字）。
- */
-export type SizeFormat = { abbreviate: boolean; digits: number | null }
-export const AUTO_SIZE: SizeFormat = { abbreviate: true, digits: null }
-
-function scale(value: number, units: TapeUnits): [number, string] {
-  if (value >= 1e6) return [value / 1e6, 'M']
-  if (value >= (units === 'usd' ? 1e3 : 1e4)) return [value / 1e3, 'K']
-  return [value, '']
-}
-
-/** 自动的小数位；null 表示按 3 位有效数字写（不到 1 个币的成交）。 */
-function autoDigits(value: number, suffix: string, units: TapeUnits): number | null {
-  if (suffix === 'M') return 2
-  if (suffix === 'K') return 1
-  if (units === 'usd' || value >= 100) return 0
-  return value >= 1 ? 2 : null
-}
-
-/** 整数部分加千分位。 */
-const withCommas = (text: string) => text.replace(/^(\d+)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ','))
-
-/** 数量：按单位取币量或美元金额，再按写法缩写、留小数。 */
-export function formatSize(trade: Trade, units: TapeUnits, { abbreviate, digits }: SizeFormat = AUTO_SIZE): string {
-  const raw = units === 'usd' ? notional(trade) : trade.amount
-  const [value, suffix] = abbreviate ? scale(raw, units) : [raw, '']
-  const places = digits ?? autoDigits(value, suffix, units)
-  const text = places === null ? value.toPrecision(3) : withCommas(value.toFixed(places))
-  return `${units === 'usd' ? '$' : ''}${text}${suffix}`
-}
+/** 数量：按单位取币量或美元金额，再按写法缩写、留小数（kit/quantity-format.ts）。 */
+export const formatSize = (trade: Trade, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) =>
+  formatQuantity(units === 'usd' ? notional(trade) : trade.amount, units, format)
