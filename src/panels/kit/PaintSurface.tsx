@@ -81,7 +81,8 @@ export function PaintSurface(props: Props) {
       current.input({ type: 'pointer', phase: 'up', ...at(event) })
     }
     const onLeave = (event: PointerEvent) => current.input({ type: 'pointer', phase: 'leave', ...at(event) })
-    const onDouble = (event: MouseEvent) => { if (event.target === canvas) current.input({ type: 'dblclick', ...at(event) }) }
+    // 按下时指针被外框接住（setPointerCapture），浏览器把随后的 click / dblclick 发给外框，不是画布（2026-10-08 在 Chromium 里量的）。
+    const onDouble = (event: MouseEvent) => { if (event.target === canvas || event.target === box) current.input({ type: 'dblclick', ...at(event) }) }
     if (wheel) box.addEventListener('wheel', onWheel, { passive: false })
     if (pointer) {
       box.addEventListener('pointerdown', onDown)
