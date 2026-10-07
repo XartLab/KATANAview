@@ -109,9 +109,11 @@ describe('控制台状态', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
-    controller.panelAction(id, { type: 'addLayer', ref: 'cvd' })
+    const added = controller.panelAction(id, { type: 'addLayer', ref: 'cvd' })
     controller.panelAction(id, { type: 'addLayer', ref: 'vwap-twap' })
     expect(layers().map((layer) => layer.ref)).toEqual(['cvd', 'vwap-twap'])
+    // 加图层的结果带新图层的 id，加完可以接着打开它的设置。
+    expect(added).toEqual({ ok: true, id: layers()[0].id })
     controller.panelAction(id, { type: 'layer', id: layers()[0].id, hidden: true })
     expect(layers()[0].hidden).toBe(true)
     controller.panelAction(id, { type: 'layer', id: layers()[0].id, remove: true })

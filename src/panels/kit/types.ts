@@ -33,6 +33,7 @@ export type LayerInput =
   | { key: string; label: string; type: 'number'; default: number; min: number; max: number; step: number }
   | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
   | { key: string; label: string; type: 'bool'; default: boolean }
+  | { key: string; label: string; type: 'color'; default: string }
 
 /** 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。 */
 export type Layer = { id: string; ref: string; hidden: boolean; params?: LayerParams }
@@ -74,7 +75,8 @@ export type PanelAction =
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   | { type: 'template'; op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'; name?: string; newName?: string; json?: string }
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; message: string }
+/** id：新加的对象（addLayer 加的图层）的 id，给调用的一方接着打开它的设置。 */
+export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; message: string }
 
 export type PanelContext = {
   instance: PanelInstance
@@ -134,6 +136,10 @@ export type PanelSpec = {
   objectTabs?: readonly string[]
   /** 图层（如图上的指标）在设置左栏的名字。 */
   layerName?: (ref: string) => string
+  /** 图层页上两处说法：显示开关、移除按钮（省略时是图表的「在图上显示」「从图上移除」；磁带的提醒叫「启用」「删掉」）。 */
+  layerCopy?: { show: string; remove: string }
+  /** 图层是指标：加图层时记进跨工作区的「最近使用的指标」（只有图表是）。 */
+  indicatorLayers?: boolean
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (ref: string) => readonly LayerInput[] | string
   columns?: readonly ColumnSpec[]

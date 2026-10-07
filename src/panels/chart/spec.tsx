@@ -252,6 +252,7 @@ export const chartSpec: PanelSpec = {
   settingsTitle: '主图',
   objectTabs: ['footprint'],
   layerName: (ref) => indicatorDef(ref)?.name ?? ref,
+  indicatorLayers: true,
   layerInputs,
   tools,
   Body: ChartBody,
