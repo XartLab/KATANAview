@@ -63,6 +63,7 @@ const ctx: PanelContext = {
   openTemplates: () => {},
   openDialog: () => {},
   openPanelDialog: () => {},
+  clone: null,
 }
 const host: PanelHost = {
   store: createStore({ prefs: { indicatorFavorites: [], indicatorRecents: [], connections } }),

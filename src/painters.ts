@@ -1,3 +1,4 @@
+import { ALL_PRICES_PAINTER, createAllPricesPainter } from './panels/all-prices/all-prices-painter'
 import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
 import { createHeatmapPainter } from './panels/heatmap/heatmap-painter'
 import { HEATMAP_PAINTER } from './panels/heatmap/heatmap-view'
@@ -10,4 +11,5 @@ export const PAINTERS: Readonly<Record<string, PainterFactory>> = {
   [DOM_PAINTER]: createDomPainter,
   [TAPE_PAINTER]: createTapePainter,
   [HEATMAP_PAINTER]: createHeatmapPainter,
+  [ALL_PRICES_PAINTER]: createAllPricesPainter,
 }

@@ -65,8 +65,18 @@ Nothing has been released yet. This entry describes what the application does to
   current book rise and fall smoothly as orders are added or pulled. Price labels run
   along the current moment and time labels along the edge of the terrain nearest you, and they follow
   the camera as you turn it. The depth bars, the volume strip and the crosshair are 2D only.
-- **Live panels that stay smooth.** Market depth, time and sales and the heatmap receive their
-  data and draw in a background worker, so they keep updating at full speed even while the rest
+- **All Prices.** ATAS's table of how much traded at every price level over a period: price,
+  volume, number of trades, aggressive sells (Bid), aggressive buys (Ask) and delta, one row per
+  level. Choose today, this week, this month, yesterday, last week, last month or a custom start and
+  end in UTC; days start at 00:00 UTC like the daily candles, and while the period includes now new
+  trades are added as they happen. Price levels can be grouped with the same steps as market depth.
+  Click a column heading to sort by it and click again to reverse. As in ATAS, the largest volume
+  and trade count are highlighted, the larger of Bid and Ask is bright and the smaller dim, and the
+  largest positive and negative delta are shown in green and red. Right-click to export the table to
+  CSV, reset the panel, duplicate it, change the instrument or open the settings, which include the
+  same colours, font size, row height and number formats as time and sales.
+- **Live panels that stay smooth.** Market depth, time and sales, the heatmap and all prices receive
+  their data and draw in a background worker, so they keep updating at full speed even while the rest
   of the interface is busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.

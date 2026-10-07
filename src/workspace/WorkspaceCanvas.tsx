@@ -151,6 +151,7 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) => openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
     openPanelDialog: (name) => { if (spec.dialogs?.[name]) setPanelDialog(name) },
+    clone: frame.canClone ? frame.actions.onClone : null,
   }
   const Body = spec.Body
   return <>

@@ -18,7 +18,7 @@ export type FieldSpec =
   | FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
   | FieldBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[]; swatches?: Readonly<Record<string, string>> }
   | FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] }
-  | FieldBase & { type: 'text'; default: string; maxLength?: number }
+  | FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: string }
   | FieldBase & { type: 'color'; default: string }
 
 export type ColumnSpec = { id: string; label: string; width: number; align?: 'left' | 'right'; fixed?: boolean; visible?: boolean }
@@ -94,6 +94,8 @@ export type PanelContext = {
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）。 */
   openPanelDialog: (name: string) => void
+  /** 复制这个面板（跟窗口菜单的「克隆」一样，照 ATAS 的 Clone Window）；格子满了是 null。 */
+  clone: (() => void) | null
 }
 
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明。 */

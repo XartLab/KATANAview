@@ -230,6 +230,11 @@
 .kc-canvas-table-head { display: flex; flex: none; height: 24px; border-bottom: 1px solid var(--line-100); background: var(--table-head-bg, transparent); }
 .kc-canvas-table-col { display: flex; align-items: center; min-width: 0; padding: 0 8px; color: var(--table-head-fg, var(--ink-300)); font: 500 11.5px/1 var(--font-sans); white-space: nowrap; overflow: hidden; }
 .kc-canvas-table-col.is-end { justify-content: flex-end; }
+/* 可点的列头（所有价格）：点一下按这一列排序，再点反过来；排着的那一列加粗、带箭头。 */
+.kc-canvas-table-col.is-sortable { gap: 4px; border: 0; background: none; cursor: pointer; text-align: inherit; }
+.kc-canvas-table-col.is-sortable:hover { color: var(--ink-100); }
+.kc-canvas-table-col.is-sorted { font-weight: 600; }
+.kc-sort-mark { font-size: 8px; }
 .kc-canvas-table-rows { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .kc-canvas-table-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .kc-canvas-table-rows > .kc-panel-state { position: absolute; inset: 0; }
