@@ -18,7 +18,8 @@ import { TERRAIN_HEIGHT, lineTerrainGeometry, liftAt, placeCamera, showLevels, t
 // - 气泡：实例化的方块，片元里画成哑光的球，明暗照 ATAS X 桌面版（见 BUBBLE_EDGE）；没有描边；
 //   Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
 // - 3D 模式（场景里给了镜头）：同一份瓦片与颜色画成地形（见 heatmap-terrain.ts）；气泡是朝向镜头的方块、着色跟 2D 同一份，
-//   浮在它那一列那一档的地形上（球心高出一个半径），半径的单位跟地面一样是 2D 画面的像素；线、网格暂不画。
+//   浮在它那一列那一档的地形上（球心高出一个半径），半径的单位跟地面一样是 2D 画面的像素；「现在」是一块往上渐隐的竖直平面；
+//   线、网格暂不画。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
 
@@ -69,12 +70,20 @@ export type HeatmapScene = {
   sell: string
   /** 3D 模式的镜头；没有（不给或 null）就是 2D。 */
   camera?: HeatCamera | null
+  /** 3D 才画：「现在」那一刻的竖直平面。2D 的「现在」线宿主在文字层画。 */
+  now?: { time: number; color: string } | null
 }
 
 /** 一层最多画几个气泡（多了取最大的）。 */
 export const MAX_BUBBLES = 4096
 /** 线与网格最多几块（多了丢后面的）。 */
 export const MAX_RECTS = 8192
+
+/**
+ * 「现在」那块平面：高是地形的最大高度，底下的不透明度，往上线性淡到 0。颜色跟 2D 的「现在」线一样（宿主给）。
+ * ATAS 没有公开的数；0.15 是 2026-10-08 在模拟行情里看的：看得出来、不抢墙的颜色（0.3 时像一块灰板）。
+ */
+const NOW_ALPHA = 0.15
 
 /**
  * 档与档之间那道浅缝提亮多少：在 sRGB 里加 5/255（ATAS Web 量的是暗格子 +4、蓝格子 +3–7）。着色器在线性空间里算，
@@ -140,6 +149,8 @@ export class HeatmapLayer implements StageLayer {
   private readonly bubbleAt = new Float32Array(MAX_BUBBLES * 3)
   private readonly bubbleFar = new Float32Array(MAX_BUBBLES)
   private readonly bubbleOrder = new Uint32Array(MAX_BUBBLES)
+  private readonly nowPlane: THREE.Mesh
+  private readonly nowColor = uniform(new THREE.Color(0xffffff))
   private readonly buyColor = uniform(new THREE.Color(0x00ff00))
   private readonly sellColor = uniform(new THREE.Color(0xff0000))
 
@@ -183,6 +194,16 @@ export class HeatmapLayer implements StageLayer {
     this.scene.add(this.bubbles.mesh)
     this.bubbles3d = this.buildBubbles(3)
     this.terrain.add(this.bubbles3d.mesh)
+
+    const nowMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    nowMaterial.colorNode = this.nowColor
+    nowMaterial.opacityNode = float(NOW_ALPHA).mul(float(1).sub(uv().y))
+    this.nowPlane = new THREE.Mesh(this.plane, nowMaterial)
+    // 单位方块（x、y 在 0–1）竖起来：转 90° 后它的 x 朝 −z（纵深，档），y 朝上。
+    this.nowPlane.rotation.y = Math.PI / 2
+    this.nowPlane.frustumCulled = false
+    this.nowPlane.visible = false
+    this.terrain.add(this.nowPlane)
   }
 
   /** 换色板（HEAT_LUT_SIZE 档 RGBA，见 model/heat-color.ts 的 heatLut）。 */
@@ -303,8 +324,10 @@ export class HeatmapLayer implements StageLayer {
     const shown = scene.bubbles
     const list = shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
     const surface: TerrainSurface = { layers, extend: scene.extend, lower: this.lower.value, upper: this.upper.value, height: this.terrainHeight.value }
-    if (this.mode3d) this.placeBubbles3d(scene, surface, list, xOf, yOf)
-    else {
+    if (this.mode3d) {
+      this.placeBubbles3d(scene, surface, list, xOf, yOf)
+      this.placeNow(scene, xOf)
+    } else {
       const { center } = this.bubbles
       fillBubbles(this.bubbles, list.length, (index) => {
         center.setXY(index, xOf(list[index].time), yOf(list[index].level))
@@ -343,6 +366,17 @@ export class HeatmapLayer implements StageLayer {
     })
   }
 
+  /** 「现在」那块平面：竖在「现在」那一刻，纵深铺满地面、高到地形的最大高度。镜头在它右边时它比气泡近，后画。 */
+  private placeNow(scene: HeatmapScene, xOf: (time: number) => number): void {
+    const x = scene.now ? xOf(scene.now.time) : -1
+    this.nowPlane.visible = scene.now != null && x >= 0 && x <= scene.width
+    if (!scene.now || !this.nowPlane.visible) return
+    this.nowColor.value.set(scene.now.color)
+    this.nowPlane.position.set(x, 0, 0)
+    this.nowPlane.scale.set(scene.height, this.terrainHeight.value, 1)
+    this.nowPlane.renderOrder = this.perspective.position.x > x ? 5 : 3
+  }
+
   render(renderer: THREE.WebGPURenderer): void {
     renderer.render(this.backdrop, this.camera)
     if (this.mode3d) renderer.render(this.terrain, this.perspective)
@@ -369,6 +403,7 @@ export class HeatmapLayer implements StageLayer {
       bubbles.geometry.dispose()
       ;(bubbles.mesh.material as THREE.Material).dispose()
     }
+    ;(this.nowPlane.material as THREE.Material).dispose()
     this.plane.dispose()
     this.lut.dispose()
   }

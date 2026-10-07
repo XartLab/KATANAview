@@ -184,6 +184,19 @@ test('3D：气泡叠在一起时近的盖住远的，不管交来的先后', asy
   expect(between[1], `${between}`).toBeGreaterThan(between[0] + 40)
 })
 
+test('3D：「现在」是一块竖直的平面，底下看得见、往上渐隐', async ({ page }) => {
+  // 平地（不交格子），「现在」在 30 秒（x = 300），亮灰色好跟底色分开；从右前方斜着看那块面。最大高度是画面高 300 的三分之一 = 100。
+  const camera = { yaw: 0.6, pitch: 0.3, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  await draw(page, { grids: [], rects: [], bubbles: [], camera, now: { time: 30_000, color: '#e0e0e0' } })
+  const points: [number, number, number][] = [[300, 5, -150], [300, 90, -150], [100, 5, -150]]
+  const [low, high, away] = await page.evaluate((args) => args.points.map((point) => window.heat.project(args.camera, point)), { camera, points })
+  const brightness = async ([x, y]: number[]) => (await pixel(page, x, y)).slice(0, 3).reduce((sum, value) => sum + value, 0)
+  const ground = hex(BACKGROUND).reduce((sum, value) => sum + value, 0)
+  expect(await brightness(low)).toBeGreaterThan(ground + 60)
+  expect(await brightness(high)).toBeLessThan((await brightness(low)) - 40)
+  near(await pixel(page, away[0], away[1]), hex(BACKGROUND))
+})
+
 test('2D 与 3D 画「现在」往右延伸那段时 three.js 不报警告', async ({ page }) => {
   // 2026-10-08：3D 的延伸段用了 2D 那份纹理节点，节点默认按顶点的 uv 取，地形网格没有 uv，three.js 每次编译报一次。
   const warnings: string[] = []

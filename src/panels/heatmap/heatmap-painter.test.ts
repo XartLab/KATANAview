@@ -191,6 +191,9 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
     expect(calls).not.toContain('text')
+    // 「现在」交时刻与颜色（层画成竖直的平面）；2D 不交（「现在」线在文字层画）。
+    expect(deep.now).toEqual({ time: expect.any(Number), color: colors.now })
+    expect(flat.now ?? null).toBeNull()
     painter.view(VIEW)
     painter.draw()
     expect(scenes.at(-1)!.camera ?? null).toBeNull()

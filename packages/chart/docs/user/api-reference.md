@@ -84,7 +84,7 @@ ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡。Delta、C
 | `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。 |
 | `heatColor(value, lower, upper, stops)` / `heatPosition` / `paletteColor` / `heatLut` | 挂单量 → 色板位置 → 颜色；`heatLut` 生成 GPU 用的 256 档颜色表。 |
 | `new GpuStage(onReady, onError)`（`/gpu`） | 唯一的渲染器（画在一块不显示的画布上）：`draw(layer, target, width, height, ratio)` 画一层并拷进 `target`（2D 上下文）左上角那块，没初始化好返回 `false`。 |
-| `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、线与网格的矩形、气泡、颜色；给了 `camera` 就画成 3D 地形、气泡浮在地形上）。 |
+| `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、线与网格的矩形、气泡、颜色；给了 `camera` 就画成 3D 地形、气泡浮在地形上；3D 另外画 `now`（「现在」那一刻的竖直平面））。 |
 | `HeatCamera` / `placeCamera(camera, view, width, height)` / `TERRAIN_HEIGHT`（`/gpu`） | 3D 的镜头（偏航、俯角、离目标多远、地面上的目标点）；`placeCamera` 按它摆好 three.js 的透视相机（投影刻度时用同一个）；地形最高是画面高度的几成。 |
 
 ## 其他导出

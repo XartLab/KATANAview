@@ -253,6 +253,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         bubbles,
         background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
         camera: deep ? camera : null,
+        now: deep && status.ready ? { time, color: view.colors.now } : null,
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (deep) return
