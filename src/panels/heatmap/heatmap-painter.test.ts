@@ -3,12 +3,14 @@ import type { HeatmapScene } from '@katanaview/chart/gpu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
 import { TIME_AXIS_HEIGHT } from './heatmap-draw'
+import { DEFAULT_CAMERA } from './heatmap-camera'
 import { createHeatmapPainter } from './heatmap-painter'
 import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 
 // GPU 层换成记录型的假层：只看画家交给它画什么（热力与气泡本身的像素在图表包的浏览器测试里验）。
 const scenes: HeatmapScene[] = []
-vi.mock('@katanaview/chart/gpu', () => ({
+vi.mock('@katanaview/chart/gpu', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@katanaview/chart/gpu')>()),
   HeatmapLayer: class {
     setPalette() {}
     update(scene: HeatmapScene) { scenes.push(scene) }
@@ -184,15 +186,80 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
     expect(calls).not.toContain('text')
-    // 3D 先用固定镜头：滚轮、拖动不动 2D 的视图，仍跟随实时。
-    painter.input({ type: 'wheel', deltaY: -300, x: 300, y: 200 })
-    painter.input({ type: 'pointer', phase: 'down', x: 300, y: 200 })
-    painter.input({ type: 'pointer', phase: 'move', x: 200, y: 200 })
-    painter.input({ type: 'pointer', phase: 'up', x: 200, y: 200 })
-    painter.draw()
-    expect([scenes.at(-1)!.left, scenes.at(-1)!.right]).toEqual([deep.left, deep.right])
     painter.view(VIEW)
     painter.draw()
     expect(scenes.at(-1)!.camera ?? null).toBeNull()
+  })
+
+  it('3D 的镜头：拖动旋转、滚轮缩放，都不动看的那一段、不离开跟随；右键拖动挪时间与价格（离开跟随）；双击复位镜头并回到实时', async () => {
+    const { painter, statuses, book } = setup({ ...VIEW, mode: '3d' })
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const start = scenes.at(-1)!
+    const drag = (from: number, to: number, button?: 'secondary') => {
+      painter.input({ type: 'pointer', phase: 'down', x: from, y: 200, button })
+      painter.input({ type: 'pointer', phase: 'move', x: to, y: 200 })
+      painter.input({ type: 'pointer', phase: 'up', x: to, y: 200 })
+      painter.draw()
+      return scenes.at(-1)!
+    }
+    const turned = drag(300, 200)
+    expect(turned.camera!.yaw).not.toBeCloseTo(start.camera!.yaw)
+    expect([turned.left, turned.right]).toEqual([start.left, start.right])
+    painter.input({ type: 'wheel', deltaY: 300, x: 300, y: 200 })
+    painter.draw()
+    const zoomed = scenes.at(-1)!
+    expect(zoomed.camera!.distance).toBeGreaterThan(turned.camera!.distance)
+    expect(statuses.at(-1)).toMatchObject({ following: true })
+    const panned = drag(300, 200, 'secondary')
+    expect(panned.right).not.toBe(start.right)
+    expect(panned.camera!.yaw).toBeCloseTo(zoomed.camera!.yaw)
+    expect(statuses.at(-1)).toMatchObject({ following: false })
+    painter.input({ type: 'dblclick', x: 300, y: 200 })
+    painter.draw()
+    expect(scenes.at(-1)!.camera).toEqual(DEFAULT_CAMERA)
+    expect(statuses.at(-1)).toMatchObject({ following: true })
+    // 右键拖动跟 2D 一个门槛：时间方向不到 4 像素不挪时间、不离开跟随。
+    drag(300, 301, 'secondary')
+    expect(statuses.at(-1)).toMatchObject({ following: true })
+  })
+
+  it('3D 跟随实时时镜头跟着最新时刻走：时间往前走，看的那一段跟着走，镜头不用动', async () => {
+    const { painter, book } = setup({ ...VIEW, mode: '3d' })
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const before = scenes.at(-1)!
+    await vi.advanceTimersByTimeAsync(1_000)
+    painter.draw()
+    const after = scenes.at(-1)!
+    expect(after.right - before.right).toBeCloseTo(1_000, -1)
+    expect(after.camera).toEqual(before.camera)
+  })
+
+  it('2D 里右键不起作用；换模式时手上没松开的拖动作废', async () => {
+    const { painter, statuses, book } = setup()
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const start = scenes.at(-1)!
+    painter.input({ type: 'pointer', phase: 'down', x: 300, y: 200, button: 'secondary' })
+    painter.input({ type: 'pointer', phase: 'move', x: 200, y: 260 })
+    painter.draw()
+    expect([scenes.at(-1)!.right, scenes.at(-1)!.bottom]).toEqual([start.right, start.bottom])
+    expect(statuses.at(-1)).toMatchObject({ following: true })
+    // 2D 里按下没松开就切到 3D，在 3D 里松开、再切回 2D：之后的移动不接着那次 2D 的拖动。
+    painter.input({ type: 'pointer', phase: 'down', x: 300, y: 200 })
+    painter.view({ ...VIEW, mode: '3d' })
+    painter.input({ type: 'pointer', phase: 'up', x: 300, y: 200 })
+    painter.view(VIEW)
+    painter.input({ type: 'pointer', phase: 'move', x: 100, y: 260 })
+    painter.draw()
+    expect(scenes.at(-1)!.right).toBe(start.right)
+    expect(statuses.at(-1)).toMatchObject({ following: true })
   })
 })

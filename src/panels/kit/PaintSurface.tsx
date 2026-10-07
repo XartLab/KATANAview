@@ -23,6 +23,11 @@ type Props = {
   wheel?: boolean
   /** 把指针（按下、移动、松开、离开）与双击转给 Worker（例：热力图的拖动、十字线、双击回到实时）。 */
   pointer?: boolean
+  /**
+   * 右键按下也转给 Worker（带 button: 'secondary'），面板里不弹浏览器的右键菜单（例：热力图 3D 的右键拖动平移）。
+   * 要跟 pointer 一起开；随时可以改，不重建画布。
+   */
+  secondary?: boolean
   /** 拿到句柄，给工具条的命令用（例：DOM 的「回到中间」）。 */
   onHandle?: (handle: PaintHandle | null) => void
   children?: ReactNode
@@ -70,9 +75,18 @@ export function PaintSurface(props: Props) {
       current.input({ type: 'wheel', deltaY: event.deltaY, ...at(event) })
     }
     const onDown = (event: PointerEvent) => {
-      if (event.button !== 0 || event.target !== canvas) return
+      const secondary = event.button === 2 && latest.current.secondary === true
+      if ((event.button !== 0 && !secondary) || event.target !== canvas) return
       box.setPointerCapture(event.pointerId)
-      current.input({ type: 'pointer', phase: 'down', ...at(event) })
+      menuAfterDrag = secondary
+      current.input({ type: 'pointer', phase: 'down', ...at(event), ...(secondary ? { button: 'secondary' as const } : {}) })
+    }
+    // 右键菜单：面板里一律不弹；右键拖动在面板外松开时（Windows 上松开右键才弹菜单）也挡掉紧接着的那一次。
+    let menuAfterDrag = false
+    const onMenu = (event: MouseEvent) => {
+      const inside = event.target instanceof Node && box.contains(event.target)
+      if ((latest.current.secondary && inside) || menuAfterDrag) event.preventDefault()
+      menuAfterDrag = false
     }
     const onMove = (event: PointerEvent) => current.input({ type: 'pointer', phase: 'move', ...at(event) })
     const onUp = (event: PointerEvent) => {
@@ -81,7 +95,8 @@ export function PaintSurface(props: Props) {
       current.input({ type: 'pointer', phase: 'up', ...at(event) })
     }
     const onLeave = (event: PointerEvent) => current.input({ type: 'pointer', phase: 'leave', ...at(event) })
-    const onDouble = (event: MouseEvent) => { if (event.target === canvas) current.input({ type: 'dblclick', ...at(event) }) }
+    // 按下时指针被外框接住（setPointerCapture），浏览器把随后的 click / dblclick 发给外框，不是画布（2026-10-08 在 Chromium 里量的）。
+    const onDouble = (event: MouseEvent) => { if (event.target === canvas || event.target === box) current.input({ type: 'dblclick', ...at(event) }) }
     if (wheel) box.addEventListener('wheel', onWheel, { passive: false })
     if (pointer) {
       box.addEventListener('pointerdown', onDown)
@@ -90,6 +105,7 @@ export function PaintSurface(props: Props) {
       box.addEventListener('pointercancel', onUp)
       box.addEventListener('pointerleave', onLeave)
       box.addEventListener('dblclick', onDouble)
+      window.addEventListener('contextmenu', onMenu, true)
     }
     return () => {
       resize.disconnect()
@@ -101,6 +117,7 @@ export function PaintSurface(props: Props) {
       box.removeEventListener('pointercancel', onUp)
       box.removeEventListener('pointerleave', onLeave)
       box.removeEventListener('dblclick', onDouble)
+      window.removeEventListener('contextmenu', onMenu, true)
       current.dispose()
       handle.current = null
       latest.current.onHandle?.(null)

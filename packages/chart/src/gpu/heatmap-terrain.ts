@@ -16,6 +16,13 @@ const FOV = 30
 /** 光照：环境光占几成，其余按朝光的程度给（光从上方偏左前来）。 */
 const AMBIENT = 0.5
 const LIGHT = new THREE.Vector3(-0.35, 1, 0.55).normalize()
+/** 地面范围的余量（场景单位，CSS 像素）。 */
+const EXTENT_SLACK = 0.5
+/**
+ * 围边往瓦片里缩进多少（格子的几成）：相邻两块瓦片的围边不在同一个面上，不会互相抢深度、闪成花点
+ * （2026-10-08 在模拟行情里低角度看得到）。缩进的那一点斜面看不出来。
+ */
+const SKIRT_INSET = 0.05
 
 /** 3D 的镜头：绕着地面上的一个目标点转。 */
 export type HeatCamera = {
@@ -29,9 +36,19 @@ export type HeatCamera = {
   target: { x: number; z: number }
 }
 
+/** 镜头离目标点多远（场景单位）：画面对角线 × distance。 */
+const reachOf = (view: HeatCamera, width: number, height: number) => view.distance * Math.hypot(width, height)
+
+/**
+ * 在目标点那么远的地方，屏幕上一个 CSS 像素对着多少场景单位（画面高 height）。拖动换算成地面位移用，跟 placeCamera 同一套视野与距离。
+ */
+export function groundPerPixel(view: HeatCamera, width: number, height: number): number {
+  return height > 0 ? (2 * reachOf(view, width, height) * Math.tan(((FOV / 2) * Math.PI) / 180)) / height : 0
+}
+
 /** 按镜头摆好 three.js 的透视相机（PerspectiveCamera）；画面 width × height（CSS 像素）就是地面那一块。文字层投影刻度也用它，跟 GPU 那层对得上。 */
 export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, width: number, height: number): void {
-  const reach = view.distance * Math.hypot(width, height)
+  const reach = reachOf(view, width, height)
   const x = view.target.x * width
   const z = -view.target.z * height
   camera.fov = FOV
@@ -61,7 +78,7 @@ export function terrainGeometry(columns: readonly TerrainColumn[]): THREE.Buffer
     for (let j = 0; j < rows; j += 1) {
       // 第 0 行与最后一行是围边；其余每档两行：上一档的上沿、下一档的下沿。
       const level = Math.min(HEAT_ROWS - 1, Math.max(0, Math.floor((j - 1) / 2)))
-      const v = j === 0 ? 0 : j === rows - 1 ? 1 : (level + ((j - 1) % 2)) / HEAT_ROWS
+      const v = j === 0 ? SKIRT_INSET / HEAT_ROWS : j === rows - 1 ? 1 - SKIRT_INSET / HEAT_ROWS : (level + ((j - 1) % 2)) / HEAT_ROWS
       data.set([column.u, v, column.sample, (level + 0.5) / HEAT_ROWS], (i * rows + j) * 4)
       floor[i * rows + j] = column.floor || j === 0 || j === rows - 1 ? 1 : 0
     }
@@ -118,9 +135,9 @@ export function tileTerrainGeometry(): THREE.BufferGeometry {
   const first = centers[0]
   const last = centers[HEAT_TILE_COLUMNS - 1]
   return terrainGeometry([
-    { u: 0, sample: first, floor: true }, { u: 0, sample: first },
+    { u: SKIRT_INSET / HEAT_TILE_COLUMNS, sample: first, floor: true }, { u: 0, sample: first },
     ...centers.map((u) => ({ u, sample: u })),
-    { u: 1, sample: last }, { u: 1, sample: last, floor: true },
+    { u: 1, sample: last }, { u: 1 - SKIRT_INSET / HEAT_TILE_COLUMNS, sample: last, floor: true },
   ])
 }
 
@@ -158,10 +175,12 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
   material.positionNode = vec3(cell.x, lift, cell.y.negate())
   material.colorNode = Fn(() => {
     Discard(amount.lessThan(0))
-    // 只画地面那一块（2D 画面的大小）；下面那层画到上面那层有数据的地方为止。
+    // 只画地面那一块（2D 画面的大小）；下面那层画到上面那层有数据的地方为止。留半个单位的余量：正好落在边上的面
+    // （「现在」往右延伸那段的右端就在画面右边上）按浮点误差一半丢一半留，会闪成花点。
     const extent = inputs.extent
-    Discard(positionWorld.x.lessThan(0).or(positionWorld.x.greaterThan(extent.x)).or(positionWorld.x.greaterThan(extent.z)))
-    Discard(positionWorld.z.greaterThan(0).or(positionWorld.z.lessThan(extent.y.negate())))
+    const edge = float(EXTENT_SLACK)
+    Discard(positionWorld.x.lessThan(edge.negate()).or(positionWorld.x.greaterThan(extent.x.add(edge))).or(positionWorld.x.greaterThan(extent.z.add(edge))))
+    Discard(positionWorld.z.greaterThan(edge).or(positionWorld.z.lessThan(extent.y.negate().sub(edge))))
     const facing = normalize(cross(positionWorld.dFdx(), positionWorld.dFdy()))
     const normal = select(dot(facing, cameraPosition.sub(positionWorld)).lessThan(0), facing.negate(), facing)
     const light = max(dot(normal, vec3(LIGHT.x, LIGHT.y, LIGHT.z)), 0).mul(1 - AMBIENT).add(AMBIENT)

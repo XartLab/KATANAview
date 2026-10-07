@@ -97,7 +97,7 @@ function HeatmapPlot({ ctx, source, symbol, precision, price }: { ctx: PanelCont
 
   return <div className="kc-heatmap" data-following={status.following} data-span={status.span} data-px-per-level={status.pxPerLevel.toFixed(2)}>
     <PaintSurface
-      kind={HEATMAP_PAINTER} source={source} symbol={symbol} view={view} wheel pointer
+      kind={HEATMAP_PAINTER} source={source} symbol={symbol} view={view} wheel pointer secondary={settings.mode === '3d'}
       onStatus={(next) => setStatus(next as HeatmapStatus)}
       onHandle={(handle) => {
         if (handle) heatmapViews.set(instance.id, { live: () => handle.input({ type: 'command', name: HEATMAP_LIVE }) })
