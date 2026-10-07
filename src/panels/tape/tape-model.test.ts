@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Trade } from '@katanaview/chart'
-import { LARGE_MULTIPLE, MAX_TRADES, filterTrades, formatSize, formatTime, isLarge, mergeTrades, recentStats, tradeRate } from './tape-model'
+import { formatTime } from '../kit/time-format'
+import { LARGE_MULTIPLE, MAX_TRADES, filterTrades, formatSize, isLarge, mergeTrades, recentStats, tradeRate } from './tape-model'
 
 const trade = (id: string, time: number, price: number, amount: number, side: Trade['side'] = 'buy'): Trade => ({ id, time, price, amount, side })
 

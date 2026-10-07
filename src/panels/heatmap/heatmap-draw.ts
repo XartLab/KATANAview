@@ -1,4 +1,5 @@
 import type { Context2D } from '../kit/paint-protocol'
+import { formatTime } from '../kit/time-format'
 import type { HeatmapColors } from './heatmap-view'
 import type { VisibleWindow } from './heatmap-viewport'
 
@@ -220,15 +221,6 @@ const TIME_STEPS = [100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 
 /** 时间刻度隔多久：一串整数时长里第一个让刻度隔得够开的。 */
 export function timeTickEvery(msPerPx: number): number {
   return TIME_STEPS.find((step) => step / msPerPx >= TIME_TICK_GAP) ?? TIME_STEPS[TIME_STEPS.length - 1]
-}
-
-const pad = (value: number, size = 2) => String(value).padStart(size, '0')
-
-/** 本地时间 HH:MM:SS，带毫秒时 HH:MM:SS.mmm（ATAS Web 的格式）。 */
-export function formatTime(time: number, milliseconds: boolean): string {
-  const date = new Date(time)
-  const base = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-  return milliseconds ? `${base}.${pad(date.getMilliseconds(), 3)}` : base
 }
 
 /** 文字层：画在热力上面（画家已清过画布，画面那一块是 GPU 拷来的热力与气泡）。 */
