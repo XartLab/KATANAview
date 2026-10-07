@@ -16,6 +16,8 @@ import { paletteById } from './palettes'
 //   （GPU 在像素盖住的列里取最大量），再缩小只看粗的。
 // - 颜色上下限：可见区域里非空格子的百分位（Cut-off Lower / Upper %），每 250ms 重算一次、按时间平滑约 0.5 秒（免得画面闪）；
 //   平滑只在本来就要画的帧上推进（实时每 100ms 一帧），不为它另外要帧。
+// - 3D 当前盘口的墙升降（#64，约 150ms）要连着的帧才看得出是动的：层回报还在动时要下一帧。盘口一直在变时 3D 面板就一直按显示器的
+//   帧率画（2D 照旧 100ms 一帧）；12 个面板含 3D 时的开销在 au-5090 上量（#65）。
 
 /** 实时一列多长、历史一列多长（毫秒）。 */
 const LIVE_COLUMN_MS = 100
@@ -246,7 +248,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
       const steps = view.bestPrices ? quoteSteps(top, history, window, time) : []
       const last = steps.at(-1)
-      layer.update({
+      const moving = layer.update({
         width: plot.width, height: plot.height, ...window,
         lower: cut.lower, upper: cut.upper,
         grids: view.heatmap ? grids : [],
@@ -257,7 +259,10 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         camera: deep ? camera : null,
         paths: deep ? quotePaths(steps, window, view.colors) : [],
         now: deep && status.ready ? { time, color: view.colors.now } : null,
+        clock: time,
       })
+      // 当前盘口的墙还在升降（3D），下一帧接着画。
+      if (moving) env.invalidate()
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (deep) {
         // 3D：刻度投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。

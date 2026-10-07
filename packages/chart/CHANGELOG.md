@@ -23,7 +23,9 @@ Nothing has been released yet. This entry describes what the engine does today.
   sides, coloured with the same palette, and trade bubbles float on the terrain above the price
   level they traded at, shaded the same way and smaller in the distance. In 3D, lines you pass by time
   and price level (`paths`, such as best bid and ask) follow the top of the terrain, stepping up and
-  down its walls, and the current moment (`now`) is a vertical plane that fades out upwards.
+  down its walls, and the current moment (`now`) is a vertical plane that fades out upwards. Pass a
+  `clock` and the current book's walls rise and fall smoothly over about 150 ms as orders change;
+  `update` tells you while they are still moving.
   `groundProjector` projects scene points to the screen with the same camera, so hosts can place
   labels over the 3D picture. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
   load three.js.

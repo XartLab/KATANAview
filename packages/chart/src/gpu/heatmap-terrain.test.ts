@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HeatGrid } from '../model/heat-grid'
-import { clipToGround, dashPolyline, drapePath, groundProjector, liftAt, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry, type TerrainExtend } from './heatmap-terrain'
+import { clipToGround, dashPolyline, drapePath, easeLift, groundProjector, liftAt, shownAmount, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry, type TerrainExtend } from './heatmap-terrain'
 
 // 地形高度（气泡浮在它上面一个半径）：跟着色器里抬顶点的是同一条规矩。
 describe('热力图 3D 的地形高度', () => {
@@ -212,5 +212,62 @@ describe('把场景里的点投到画面上（3D 的刻度）', () => {
     const far = projector.project(240, 0, -300)!
     expect(near[1]).toBeGreaterThan(far[1])
     expect(projector.project(300, 0, -150)![0]).toBeGreaterThan(projector.project(200, 0, -150)![0])
+  })
+})
+
+describe('当前盘口的墙升降（缓动）', () => {
+  // 截断 20–100、最大高度 100：挂 100 在顶上（t = 1），挂 30 在 t = 0.125。dt 是秒，一帧 16ms。
+  const ease = (shown: Float32Array, amounts: number[], ms: number) => {
+    let moving = false
+    for (let left = ms; left > 0; left -= 16) moving = easeLift(shown, amounts, 20, 100, 100, Math.min(16, left) / 1000)
+    return moving
+  }
+
+  it('从旧的位置走向新的：约 150ms 走完九成五，再过一会儿差不到半个像素就到位、不再动', () => {
+    const shown = new Float32Array([1, 0.375])
+    expect(ease(shown, [30, 50], 150)).toBe(true)
+    expect(shown[0]).toBeGreaterThan(0.125)
+    expect(shown[0]).toBeLessThan(0.125 + 0.875 * 0.06)
+    expect(shown[1]).toBe(0.375)
+    expect(ease(shown, [30, 50], 300)).toBe(false)
+    expect(shown[0]).toBe(0.125)
+  })
+
+  it('在截断之间的位置上走：远超上截断的大墙也是整段升起，不会一下到顶', () => {
+    const shown = new Float32Array([0])
+    ease(shown, [1_000], 48)
+    expect(shown[0]).toBeGreaterThan(0.5)
+    expect(shown[0]).toBeLessThan(0.75)
+  })
+
+  it('中途目标再变：从当前显示的位置接着走，不跳回去', () => {
+    const shown = new Float32Array([1])
+    ease(shown, [0], 48)
+    const halfway = shown[0]
+    expect(halfway).toBeGreaterThan(0)
+    expect(halfway).toBeLessThan(1)
+    easeLift(shown, [100], 20, 100, 100, 0.001)
+    expect(shown[0]).toBeGreaterThan(halfway)
+    expect(shown[0]).toBeLessThan(halfway + 0.05)
+  })
+
+  it('没写过的（负数）直接到位；dt 是 0 时不动、还算在动', () => {
+    const shown = new Float32Array([-1, 0.5, 0.5])
+    expect(easeLift(shown, [40, -1, 100], 20, 100, 100, 0)).toBe(true)
+    expect(Array.from(shown)).toEqual([0.25, -1, 0.5])
+  })
+
+  it('显示着的位置换回量：贴地是 0，没写过照旧是负数', () => {
+    expect(shownAmount(0.5, 20, 100)).toBe(60)
+    expect(shownAmount(0, 20, 100)).toBe(0)
+    expect(shownAmount(-1, 20, 100)).toBe(-1)
+  })
+
+  it('气泡、贴地线在「现在」往右延伸那段按显示着的量找高度', () => {
+    const grid = new HeatGrid(1_000, 4)
+    grid.write(29, [[100, 100]], 99, 101, 100)
+    const surface = { layers: terrainLayers([grid]), extend: { grid, column: 29, from: 30_000 }, lower: 20, upper: 100, height: 90 }
+    expect(liftAt(surface, 35_000, 100)).toBe(90)
+    expect(liftAt({ ...surface, extendAmount: () => 60 }, 35_000, 100)).toBeCloseTo(0.25 * 90)
   })
 })
