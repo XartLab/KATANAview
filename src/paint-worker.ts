@@ -1,6 +1,7 @@
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import { sourceById } from './connections/sources'
 import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
+import { cappedFrames } from './panels/kit/frame-cap'
 import { createPaintHost } from './panels/kit/paint-host'
 import type { FromPaint, ToPaint } from './panels/kit/paint-protocol'
 import { PaintScheduler } from './panels/kit/paint-scheduler'
@@ -12,14 +13,15 @@ import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
 type Scope = {
   postMessage(message: FromPaint): void
   onmessage: ((event: MessageEvent<ToPaint>) => void) | null
-  requestAnimationFrame?: (callback: () => void) => number
+  requestAnimationFrame?: (callback: (time: number) => void) => number
   fonts: FontFaceSet
 }
 const scope = self as unknown as Scope
 
-// 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）；没有就退到 16ms 定时器。
+// 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）：帧跟着屏幕刷新走，最高 240 帧（frame-cap.ts）。
+// 没有就退到 16ms 定时器（不知道屏幕刷新率，按 60 帧出）。
 const frame = scope.requestAnimationFrame
-  ? (callback: () => void) => { scope.requestAnimationFrame!(callback) }
+  ? cappedFrames((callback) => scope.requestAnimationFrame!(callback))
   : (callback: () => void) => { setTimeout(callback, 16) }
 
 const scheduler = new PaintScheduler(frame, () => performance.now())
