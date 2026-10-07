@@ -169,7 +169,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     }
     case 'text':
-      control = <TextInput aria-label={field.label} value={String(value)} maxLength={field.maxLength ?? 200} onChange={(event) => set(event.target.value)} />
+      control = <TextInput aria-label={field.label} value={String(value)} maxLength={field.maxLength ?? 200} placeholder={field.placeholder} onChange={(event) => set(event.target.value)} />
       break
     case 'color':
       control = <span className="kc-field-color">
