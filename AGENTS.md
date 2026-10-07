@@ -163,6 +163,25 @@ CI 跑同样的几项。少过一项都不算完成。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
 
+## Agent skills
+
+用 [mattpocock/skills](https://github.com/mattpocock/skills)（Claude Code 插件 `mattpocock-skills`）：`/grill-with-docs` 拷问对齐、
+`/to-spec` 写规格、`/to-tickets` 拆小票、`/implement`（内含 `/tdd`、`/code-review`）、`/pr`、`/retro`。技能是英文的，产出照本仓库的规矩用中文；
+技能跟这份指南冲突时，以这份指南为准。
+
+### Issue tracker
+
+GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
+
+### Triage labels
+
+默认的五个分流标签。见 [docs/agents/triage-labels.md](docs/agents/triage-labels.md)。
+
+### Domain docs
+
+多上下文：控制台与图表引擎各一份术语表，地图在 [GLOSSARY-MAP.md](GLOSSARY-MAP.md)；决策记录沿用两处现有目录与格式。
+见 [docs/agents/domain.md](docs/agents/domain.md)。
+
 ---
 
 **一句话：** 先读，先把真正的决定摆出来，在对的那层改最小的正确改动，门禁全过，在浏览器里用断言用户所见的检查证明它，
