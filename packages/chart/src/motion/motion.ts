@@ -23,6 +23,8 @@ export const MOTION = {
    * 亮起每帧追 18%、收起每帧追 15%（按 60 帧折算）。尺寸单位 v = clamp(每根间距 / 16, 0.85, 2) 个像素。
    */
   momentum: { threshold: 0.01, holdMs: 800, rise: 0.18, fall: 0.15, cycleMs: 1400, stagger: 0.2, window: 0.35, floor: 0.3, gap: 14, half: 5, height: 3.5, spacing: 8, offset: 3, line: 2.5, alpha: 0.85 },
+  /** 热力图 3D 当前盘口的墙升降：每秒按这个速率逼近（时间常数 50ms，约 150ms 走完九成五；规格 KatanaConsole #58「约 150ms」）。 */
+  riseRate: 20,
 } as const
 
 /** OpenMarket 的逐帧追赶：perFrame 是 60 帧下每帧追近的比例，换成任意帧间隔 dtMs 也走得一样快。 */

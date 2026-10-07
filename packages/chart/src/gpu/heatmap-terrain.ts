@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { Discard, Fn, attribute, cameraPosition, clamp, cross, dot, float, max, normalize, positionWorld, select, varying, vec3 } from 'three/tsl'
-import { HEAT_ROWS, HEAT_TILE_COLUMNS, type HeatGrid } from '../model/heat-grid'
+import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid } from '../model/heat-grid'
+import { MOTION, approach } from '../motion/motion'
 
 // 热力图的 3D 模式（ATAS Heatmap 的 3D）：把 2D 的画面平放在地上，挂单量立成高度——地形。
 // 照 ATAS 公开的描述（https://atas.net/blog/best-heatmap-trading-software-2026/）：大挂单从亮线变成陡峭的墙。
@@ -97,6 +98,47 @@ export type TerrainSurface = {
   lower: number
   upper: number
   height: number
+  /** 「现在」往右延伸那段每档显示着的量（墙升降时是缓动中的量，见 easeLift）；不给按格子里那一列。 */
+  extendAmount?: (level: number) => number
+}
+
+/** 挂单量在截断之间的位置 t（0–1，颜色与高度都按它）；低于下截断或没挂单是 0。 */
+function positionOf(amount: number, lower: number, upper: number): number {
+  if (amount <= 0 || amount < lower) return 0
+  return Math.min(1, Math.max(0, (amount - lower) / (upper - lower)))
+}
+
+/**
+ * 当前盘口（「现在」往右延伸那段）的墙升降：shown 是每档显示着的位置 t（截断之间 0–1，跟颜色、高度同一个归一化位置；没写过是 −1），
+ * 往这一列的量换成的 t 按 MOTION.riseRate 指数逼近，中途再变时从当前显示的接着走。在截断之间的位置上缓动，大墙远超上截断时
+ * 也是整段地升落，不会一下到顶、或者在顶上停一会儿再落。高度差到半个像素以内（按 t² × 最大高度算，跟自动缩放一样），
+ * 或者目标、显示着的没写过时直接到位。dt 是秒。返回还有没到位的。
+ */
+export function easeLift(shown: Float32Array, amounts: ArrayLike<number>, lower: number, upper: number, height: number, dt: number): boolean {
+  let moving = false
+  for (let index = 0; index < shown.length; index += 1) {
+    const amount = amounts[index]
+    const goal = amount < 0 ? HEAT_UNWRITTEN : positionOf(amount, lower, upper)
+    if (goal < 0 || shown[index] < 0) {
+      shown[index] = goal
+      continue
+    }
+    const next = approach(shown[index], goal, MOTION.riseRate, dt)
+    if (Math.abs(next * next - goal * goal) * height <= SETTLE_PIXELS) shown[index] = goal
+    else {
+      shown[index] = next
+      moving = true
+    }
+  }
+  return moving
+}
+
+/** 墙升降差到这么多像素以内就直接到位（照自动缩放：差不到半个像素）。 */
+const SETTLE_PIXELS = 0.5
+
+/** 显示着的位置 t 换回量（给着色器与找高度用，跟 terrainLift 同一套截断）：0 是贴地（画底色），没写过照旧是负数。 */
+export function shownAmount(position: number, lower: number, upper: number): number {
+  return position <= 0 ? position : lower + position * (upper - lower)
 }
 
 /** ownerAt 的返回值：这个时刻归「现在」往右延伸那段画。 */
@@ -117,7 +159,7 @@ function ownerAt(surface: TerrainSurface, time: number): number | null {
 function heightIn(surface: TerrainSurface, owner: number | null, time: number, level: number, before = false): number {
   const { extend, lower, upper, height } = surface
   if (owner === null) return 0
-  if (owner === EXTEND) return terrainLift(extend!.grid.amount(extend!.column, level), lower, upper, height)
+  if (owner === EXTEND) return terrainLift(surface.extendAmount ? surface.extendAmount(level) : extend!.grid.amount(extend!.column, level), lower, upper, height)
   const grid = surface.layers[owner].grid
   const at = time / grid.columnMs - 0.5
   const column = Math.floor(at)

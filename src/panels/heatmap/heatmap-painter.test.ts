@@ -9,11 +9,16 @@ import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-vi
 
 // GPU 层换成记录型的假层：只看画家交给它画什么（热力与气泡本身的像素在图表包的浏览器测试里验）。
 const scenes: HeatmapScene[] = []
+/** 假层的 update 回报「还在动」（当前盘口的墙在升降）。 */
+const layerState = { moving: false }
 vi.mock('@katanaview/chart/gpu', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@katanaview/chart/gpu')>()),
   HeatmapLayer: class {
     setPalette() {}
-    update(scene: HeatmapScene) { scenes.push(scene) }
+    update(scene: HeatmapScene) {
+      scenes.push(scene)
+      return layerState.moving
+    }
     render() {}
     dispose() {}
   },
@@ -53,16 +58,18 @@ function setup(view: HeatmapView = VIEW, ratio = 2) {
   const drawn: { target: unknown; width: number; height: number; ratio: number }[] = []
   const gpu: PaintGpu = { draw: (_layer, target, width, height, ratio) => { calls.push('gpu'); drawn.push({ target, width, height, ratio }); return true }, error: () => null }
   const canvas = { width: 1200, height: 800, getContext: () => context } as unknown as OffscreenCanvas
-  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as HeatmapStatus), gpu }
+  const invalidated = { count: 0 }
+  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => { invalidated.count += 1 }, report: (status) => statuses.push(status as HeatmapStatus), gpu }
   const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio })
   const book = (bid: number, ask: number) => onDepth({ time: Date.now(), snapshot: true, bids: [{ price: bid, amount: 5 }, { price: bid - 1, amount: 50 }], asks: [{ price: ask, amount: 7 }] })
-  return { painter, statuses, calls, context, drawn, book, trade: (trade: Trade) => onTrades([trade]) }
+  return { painter, statuses, calls, context, drawn, book, invalidated, trade: (trade: Trade) => onTrades([trade]) }
 }
 
 describe('热力图的画家（Worker 里那一半）', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW })
     scenes.length = 0
+    layerState.moving = false
   })
   afterEach(() => { vi.useRealTimers() })
 
@@ -284,6 +291,22 @@ describe('热力图的画家（Worker 里那一半）', () => {
     }
     // 换档的那一处在同一条线里接着走（上下墙），不是断开另起。
     expect(bid.some((path) => new Set(path.points.map((point) => point.level)).size > 1)).toBe(true)
+  })
+
+  it('交给层的场景带时钟（3D 当前盘口的墙按它缓动）；层回报还在动时，画家要下一帧', async () => {
+    const { painter, book, invalidated } = setup({ ...VIEW, mode: '3d' })
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    expect(scenes.at(-1)!.clock).toBe(Date.now())
+    const still = invalidated.count
+    painter.draw()
+    const settled = invalidated.count - still
+    layerState.moving = true
+    const before = invalidated.count
+    painter.draw()
+    expect(invalidated.count - before).toBe(settled + 1)
   })
 
   it('2D 里右键不起作用；换模式时手上没松开的拖动作废', async () => {

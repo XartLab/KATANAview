@@ -23,6 +23,8 @@ export type HeatHarness = {
    * （CSS 像素，原点左上），与那个远近上一个场景单位是几像素。
    */
   project(camera: HeatCamera, point: [number, number, number], panel?: 0 | 1): [number, number, number]
+  /** 往 SCENE 那层格子里重写一列（档 → 量），看当前盘口变了以后的画面。 */
+  write(column: number, levels: [number, number][]): void
 }
 
 const ratio = window.devicePixelRatio || 1
@@ -75,6 +77,9 @@ const harness: HeatHarness = {
       out.push(top)
     }
     return out
+  },
+  write(column, levels) {
+    SCENE.grids[0].write(column, levels, 99, 101, 100)
   },
   project(camera, point, panel = 0) {
     const { width, height } = panels[panel]

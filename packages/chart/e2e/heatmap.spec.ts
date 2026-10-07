@@ -221,6 +221,52 @@ test('3D：浮在线上的气泡盖住线（ATAS 是气泡盖住线）', async (
   expect(under[1], `${under}`).toBeGreaterThan(under[2] + 40)
 })
 
+test('3D：当前盘口的墙随挂单变化缓缓落下（约 150ms），停了一阵后的第一帧不跳；最新那一列本身直接是新的', async ({ page }) => {
+  // 正前方平视：「现在」往右延伸那段（30–40 秒）是第 29 列的量。档 100 先挂 100（墙高 100），之后改成挂 30（几乎贴地），
+  // 档 101 一直挂 50（高约 14）：延伸段的墙应该从 100 慢慢落到 14，不是一下子。
+  const camera = { yaw: 0, pitch: 0, distance: 1.2, target: { x: 0.5, z: 0.5 } }
+  const scene = { rects: [], bubbles: [], camera, extend: { column: 29, from: 30_000 } }
+  const topAt = async (time: number) => {
+    const [x] = await page.evaluate((args) => window.heat.project(args.camera, [args.x, 0, -135]), { camera, x: time / 100 })
+    return (await page.evaluate(() => window.heat.profile('#141311')))[Math.round(x)]!
+  }
+  const drawAt = (clock: number) => page.evaluate(async (args) => { await window.heat.draw({ ...args.scene, clock: args.clock }) }, { scene, clock })
+  await draw(page, { ...scene, clock: 0 })
+  const before = await topAt(35_000)
+  await page.evaluate(() => window.heat.write(29, [[100, 30], [101, 50]]))
+  // 墙停了 100ms 才变：这一帧从 0 起算，不把停着的那段算进去。
+  await drawAt(100)
+  const first = await topAt(35_000)
+  await drawAt(116)
+  const falling = await topAt(35_000)
+  const newest = await topAt(29_500)
+  for (let clock = 132; clock <= 1_000; clock += 16) await drawAt(clock)
+  const after = await topAt(35_000)
+  const newestAfter = await topAt(29_500)
+  // 屏幕上 y 越小墙越高。
+  expect(Math.abs(first - before), `${before} ${first}`).toBeLessThan(2)
+  expect(falling, `${before} ${falling} ${after}`).toBeGreaterThan(before + 10)
+  expect(falling, `${before} ${falling} ${after}`).toBeLessThan(after - 10)
+  expect(Math.abs(newest - newestAfter), `${newest} ${newestAfter}`).toBeLessThan(1)
+})
+
+test('3D：气泡跟着当前盘口的墙一起落（浮在缓动中的墙顶上）', async ({ page }) => {
+  // 跟上一项一样的变化，一个买（绿）气泡在 35 秒、档 100：落到一半那一帧，它该在半截墙顶上一个半径，不是在落定的高度上。
+  const camera = { yaw: 0.3, pitch: 0.35, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  const scene = { rects: [], bubbles: [{ time: 35_000, level: 100, radius: 10, sell: 0 }], camera, extend: { column: 29, from: 30_000 } }
+  const drawAt = (clock: number) => page.evaluate(async (args) => { await window.heat.draw({ ...args.scene, clock: args.clock }) }, { scene, clock })
+  await draw(page, { ...scene, clock: 0 })
+  await page.evaluate(() => window.heat.write(29, [[100, 30], [101, 50]]))
+  await drawAt(100)
+  await drawAt(116)
+  // 位置 t 从 1 往 0.125 走了 16ms（每秒 20 的速率），高 t² × 100。
+  const t = 1 - 0.875 * (1 - Math.exp(-20 * 0.016))
+  const point: [number, number, number] = [350, t * t * 100 + 10, -(100 - 95.5) * 30]
+  const [x, y] = await page.evaluate((args) => window.heat.project(args.camera, args.point), { camera, point })
+  const center = await pixel(page, x, y)
+  expect(center[1], `${center}`).toBeGreaterThan(center[0] + 40)
+})
+
 test('2D 与 3D 画「现在」往右延伸那段时 three.js 不报警告', async ({ page }) => {
   // 2026-10-08：3D 的延伸段用了 2D 那份纹理节点，节点默认按顶点的 uv 取，地形网格没有 uv，three.js 每次编译报一次。
   const warnings: string[] = []

@@ -61,7 +61,8 @@ Nothing has been released yet. This entry describes what the application does to
   return to live. Trade bubbles float on the terrain above the price level they traded at, look
   the same as in 2D and get smaller in the distance. The best bid and ask lines run along the top of
   the terrain, climbing and dropping with the walls, and continue as dashed lines past the current
-  moment, which is a faint plane standing across the terrain and fading out upwards. Price labels run
+  moment, which is a faint plane standing across the terrain and fading out upwards. Walls in the
+  current book rise and fall smoothly as orders are added or pulled. Price labels run
   along the current moment and time labels along the edge of the terrain nearest you, and they follow
   the camera as you turn it. The depth bars, the volume strip and the crosshair are 2D only.
 - **Live panels that stay smooth.** Market depth, time and sales and the heatmap receive their

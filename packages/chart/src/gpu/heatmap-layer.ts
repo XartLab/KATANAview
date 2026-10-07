@@ -3,9 +3,10 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js'
 import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { HEAT_LUT_SIZE } from '../model/heat-color'
+import { frameDt } from '../motion/motion'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
-import { TERRAIN_HEIGHT, clipToGround, dashPolyline, drapePath, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, type GroundPoint, type HeatCamera, type TerrainExtend, type TerrainGround, type TerrainSurface } from './heatmap-terrain'
+import { TERRAIN_HEIGHT, clipToGround, dashPolyline, drapePath, easeLift, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, shownAmount, type GroundPoint, type HeatCamera, type TerrainExtend, type TerrainGround, type TerrainSurface } from './heatmap-terrain'
 
 // 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
@@ -86,6 +87,8 @@ export type HeatmapScene = {
   paths?: readonly HeatPath[]
   /** 3D 才画：「现在」那一刻的竖直平面。2D 的「现在」线宿主在文字层画。 */
   now?: { time: number; color: string } | null
+  /** 宿主的时钟（毫秒，往前走）：3D 里当前盘口的墙按它缓动升降（easeLift）。不给就不缓动，直接到位。 */
+  clock?: number
 }
 
 /** 一层最多画几个气泡（多了取最大的）。 */
@@ -163,8 +166,26 @@ export class HeatmapLayer implements StageLayer {
   private readonly columnsPerPixel = new Map<HeatGrid, THREE.UniformNode<'float', number>>()
   /** 每层格子一个（3D）的地面范围：地面的宽、高，与这层画到哪为止（上面一层有数据的地方让给上面那层）。 */
   private readonly extents = new Map<HeatGrid, THREE.UniformNode<'vec3', THREE.Vector3>>()
-  /** 最新一列往右延伸：一列最多落在两块价位瓦片里，所以两个。 */
-  private readonly extends: { mesh: THREE.Mesh; terrain: THREE.Mesh; map: ReturnType<typeof texture>; column: THREE.UniformNode<'float', number> }[]
+  /**
+   * 最新一列往右延伸：一列最多落在两块价位瓦片里，所以两个。3D 的那段不直接取瓦片，取显示着的量（amounts，一张 1 × 256 的纹理）：
+   * shown 是每档显示着的位置 t，每帧往这一列的量缓动（墙升降，easeLift），再按当前截断换回量。band 是它对着哪层格子的哪个价位段，
+   * 换了（或刚切到 3D）直接到位；时间上跨进下一块瓦片（实时每 12.8 秒）不算换。
+   */
+  private readonly extends: {
+    mesh: THREE.Mesh
+    terrain: THREE.Mesh
+    map: ReturnType<typeof texture>
+    column: THREE.UniformNode<'float', number>
+    shown: Float32Array
+    target: Float32Array
+    amounts: Float32Array
+    eased: THREE.DataTexture
+    band: { grid: HeatGrid; base: number } | null
+  }[]
+  /** 上一帧的时钟（scene.clock）；没有就是这一帧不缓动。 */
+  private lastClock: number | null = null
+  /** 上一帧墙都停稳了：这一帧要是有了变化，从这一帧起算（不把停着的那段空档算进去，免得第一帧一下走掉大半）。 */
+  private settled = true
   /** 「现在」往右延伸那段（3D）的地面范围：画到画面右边为止。 */
   private readonly extendExtent = uniform(new THREE.Vector3())
   private readonly empty: THREE.DataTexture
@@ -216,11 +237,18 @@ export class HeatmapLayer implements StageLayer {
       mesh.visible = false
       mesh.frustumCulled = false
       this.scene.add(mesh)
-      const terrain = new THREE.Mesh(terrainView(this.lineTerrain), this.makeTerrainMaterial((u, v) => map.sample(vec2(u, v)).level(float(0)).r, this.extendExtent, column.add(0.5).div(HEAT_TILE_COLUMNS)))
+      const amounts = new Float32Array(HEAT_ROWS).fill(HEAT_UNWRITTEN)
+      const eased = new THREE.DataTexture(amounts, 1, HEAT_ROWS, THREE.RedFormat, THREE.FloatType)
+      eased.magFilter = THREE.NearestFilter
+      eased.minFilter = THREE.NearestFilter
+      eased.generateMipmaps = false
+      eased.needsUpdate = true
+      const easedMap = texture(eased, vec2(0))
+      const terrain = new THREE.Mesh(terrainView(this.lineTerrain), this.makeTerrainMaterial((_u, v) => easedMap.sample(vec2(0.5, v)).level(float(0)).r, this.extendExtent, column.add(0.5).div(HEAT_TILE_COLUMNS)))
       terrain.visible = false
       terrain.frustumCulled = false
       this.terrain.add(terrain)
-      return { mesh, terrain, map, column }
+      return { mesh, terrain, map, column, shown: new Float32Array(HEAT_ROWS).fill(HEAT_UNWRITTEN), target: new Float32Array(HEAT_ROWS), amounts, eased, band: null }
     })
 
     this.rects = this.buildRects()
@@ -249,7 +277,8 @@ export class HeatmapLayer implements StageLayer {
     this.lut.needsUpdate = true
   }
 
-  update(scene: HeatmapScene): void {
+  /** 每帧交一次场景；返回 true 是还在动（当前盘口的墙在升降），宿主下一帧接着画。 */
+  update(scene: HeatmapScene): boolean {
     const { width, height, left, right, bottom, top } = scene
     const xOf = (time: number) => ((time - left) / (right - left)) * width
     const yOf = (level: number) => ((level - bottom) / (top - bottom)) * height
@@ -334,18 +363,34 @@ export class HeatmapLayer implements StageLayer {
     const meshes = extend ? this.tiles.get(extend.grid) : undefined
     const from = extend ? Math.max(0, xOf(extend.from)) : width
     const sources = extend && meshes && from < width ? extend.grid.tilesAt(extend.column).filter((tile) => meshes.has(tile)) : []
+    // 墙升降按真实时间走：一帧最多算 50ms（frameDt）；上一帧停稳了，这一帧从 0 起算；没有时钟（或时钟不对）直接到位。
+    const elapsed = scene.clock !== undefined && this.lastClock !== null ? scene.clock - this.lastClock : Number.NaN
+    const dt = !Number.isFinite(elapsed) ? Infinity : this.settled ? 0 : frameDt(elapsed)
+    this.lastClock = scene.clock !== undefined && Number.isFinite(scene.clock) ? scene.clock : null
+    let moving = false
     this.extends.forEach((slot, index) => {
       const tile = sources[index]
       if (!tile || !extend) {
         slot.map.value = this.empty
         slot.mesh.visible = false
         slot.terrain.visible = false
+        slot.band = null
         return
       }
+      const column = extend.column - tile.index * HEAT_TILE_COLUMNS
+      if (this.mode3d) {
+        // 墙升降：显示着的位置往这一列的量缓动；换了价位段直接到位（不从别的价位段的量走过来）。
+        for (let row = 0; row < HEAT_ROWS; row += 1) slot.target[row] = tile.data[row * HEAT_TILE_COLUMNS + column]
+        const same = slot.band?.grid === extend.grid && slot.band.base === tile.base
+        if (easeLift(slot.shown, slot.target, this.lower.value, this.upper.value, this.terrainHeight.value, same ? dt : Infinity)) moving = true
+        slot.band = { grid: extend.grid, base: tile.base }
+        for (let row = 0; row < HEAT_ROWS; row += 1) slot.amounts[row] = shownAmount(slot.shown[row], this.lower.value, this.upper.value)
+        slot.eased.needsUpdate = true
+      } else slot.band = null
       const y0 = yOf(tile.base - 0.5)
       const y1 = yOf(tile.base + HEAT_ROWS - 0.5)
       slot.map.value = meshes!.get(tile)!.texture
-      slot.column.value = extend.column - tile.index * HEAT_TILE_COLUMNS
+      slot.column.value = column
       slot.mesh.visible = !this.mode3d
       slot.mesh.position.set(from, y0, 0)
       slot.mesh.scale.set(width - from, y1 - y0, 1)
@@ -362,7 +407,10 @@ export class HeatmapLayer implements StageLayer {
     this.sellColor.value.set(scene.sell)
     const shown = scene.bubbles
     const list = shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
-    const surface: TerrainSurface = { layers, extend: scene.extend, lower: this.lower.value, upper: this.upper.value, height: this.terrainHeight.value }
+    const surface: TerrainSurface = {
+      layers, extend: scene.extend, lower: this.lower.value, upper: this.upper.value, height: this.terrainHeight.value,
+      extendAmount: (level) => this.extendAmount(level) ?? scene.extend!.grid.amount(scene.extend!.column, level),
+    }
     if (this.mode3d) {
       this.placeBubbles3d(scene, surface, list, xOf, yOf)
       this.placePaths(scene.paths ?? [], { ...surface, xOf, zOf: (level) => -yOf(level) }, width, height, scene.background)
@@ -374,6 +422,16 @@ export class HeatmapLayer implements StageLayer {
         return list[index]
       })
     }
+    this.settled = !moving
+    return moving
+  }
+
+  /** 当前盘口某档显示着的量（3D 里墙升降时的缓动值）；不在哪段延伸里给 null。 */
+  private extendAmount(level: number): number | null {
+    for (const slot of this.extends) {
+      if (slot.band && level >= slot.band.base && level < slot.band.base + HEAT_ROWS) return Math.max(0, slot.amounts[level - slot.band.base])
+    }
+    return null
   }
 
   /**
@@ -501,6 +559,7 @@ export class HeatmapLayer implements StageLayer {
     for (const slot of this.extends) {
       ;(slot.terrain.material as THREE.Material).dispose()
       slot.terrain.geometry.dispose()
+      slot.eased.dispose()
     }
     for (const view of this.spareViews.splice(0)) view.dispose()
     this.tileTerrain.dispose()
