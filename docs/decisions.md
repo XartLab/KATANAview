@@ -212,3 +212,11 @@
   这一对只给热力图的气泡、盘口条、价格标签、买卖线、成交量条用（新 token `pnl-up-area` / `pnl-down-area`），DOM、磁带、K 线不变。
 - 默认色板换成柔和的冷到热（热的一半压低彩度），ATAS 原样的留作可选；「现在」线从琥珀改成灰细线。
 - ATAS X 还有两处不一样（档与档之间的横线更明显、买卖线更细），用户说差不多就行，不改。
+
+## 2026-10-08 · 试用 mattpocock/skills（用户定，细节按 Claude 的推荐）
+
+- 用户想在这个项目试 [mattpocock/skills](https://github.com/mattpocock/skills)，边用边学；细节让 Claude 按推荐定（#55）。
+- 用户那边装 Claude Code 插件 `mattpocock-skills`（只读、跟着作者更新）；要按我们习惯改的技能，再复制进 XartLab/Agentskills。
+- 约定写进 `AGENTS.md` 的 Agent skills 一节与 `docs/agents/`：issue 在本仓库 GitHub、用中文；默认五个分流标签；
+  术语表分控制台与图表引擎两份（图表那份放图表包里，跟着拆出去），真定下术语时再建；决策记录沿用现有两处与格式。
+- 第一件拿来练手的是 #33（热力图 3D 模式），从 `/grill-with-docs` 开始。
