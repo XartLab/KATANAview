@@ -12,6 +12,8 @@ describe('Tape 模型', () => {
     // 实时推来的跟历史有重叠（先订再拉）：重的那笔只留一份。
     const next = mergeTrades(merged, [trade('c', 3, 10, 1), trade('d', 4, 10, 1)])
     expect(next.map((item) => item.id)).toEqual(['d', 'c', 'b', 'a'])
+    // 历史回来之前先到的实时成交跟历史拼成一批进来：这一批里自己重的也只留一份。
+    expect(mergeTrades([], [...history, trade('c', 3, 10, 1)]).map((item) => item.id)).toEqual(['c', 'b', 'a'])
     const many = Array.from({ length: MAX_TRADES + 10 }, (_, index) => trade(`t${index}`, index, 10, 1))
     const capped = mergeTrades([], many)
     expect(capped).toHaveLength(MAX_TRADES)

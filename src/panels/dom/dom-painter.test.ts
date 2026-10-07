@@ -1,0 +1,85 @@
+import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
+import { describe, expect, it } from 'vitest'
+import type { PainterEnv } from '../kit/paint-protocol'
+import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
+import { DOM_CENTER, createDomPainter, type DomStatus, type DomView } from './dom-painter'
+
+/** 记下画了哪些字的假画布。 */
+function fakeCanvas() {
+  const texts: string[] = []
+  const g = {
+    fillStyle: '', globalAlpha: 1, font: '', textAlign: 'left', textBaseline: 'alphabetic',
+    setTransform() {}, clearRect() { texts.length = 0 }, fillRect() {},
+    fillText(text: string) { texts.push(text) },
+  }
+  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts }
+}
+
+function fakeFeed() {
+  let depth: ((update: DepthUpdate) => void) | null = null
+  let status: ((live: boolean) => void) | null = null
+  let trades: ((batch: Trade[]) => void) | null = null
+  let stopped = 0
+  const feed = {
+    subscribeDepth: (_request: unknown, onDepth: (update: DepthUpdate) => void, onStatus?: (live: boolean) => void) => { depth = onDepth; status = onStatus ?? null; return () => { stopped += 1 } },
+    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => { trades = onTrades; return () => { stopped += 1 } },
+  } as unknown as Datafeed
+  return { feed, depth: (update: DepthUpdate) => depth!(update), live: (value: boolean) => status!(value), trades: (batch: Trade[]) => trades!(batch), stopped: () => stopped }
+}
+
+const palette: DomPalette = { text: '#fff', price: '#ccc', muted: '#444', bestLine: '#bbb', buys: '#00f', sells: '#f80', bidRamp: ['#000', '#00f'], askRamp: ['#000', '#f00'], barAlpha: 1 }
+const view: DomView = { units: 'base', sensitivity: 50, step: 1, tick: 1, decimals: 0, columns: DOM_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })), palette, font: '12px sans-serif' }
+const book: DepthUpdate = { time: 1, snapshot: true, bids: [{ price: 100, amount: 3 }, { price: 99, amount: 1 }], asks: [{ price: 101, amount: 2 }] }
+
+function setup() {
+  const { canvas, texts } = fakeCanvas()
+  const source = fakeFeed()
+  const statuses: DomStatus[] = []
+  let dirty = 0
+  const env: PainterEnv = { canvas, feed: source.feed, symbol: 'X', invalidate: () => { dirty += 1 }, report: (status) => statuses.push(status as DomStatus) }
+  const painter = createDomPainter(env, view, { width: 600, height: 100, ratio: 1 })
+  return { painter, source, texts, statuses, dirty: () => dirty }
+}
+
+describe('市场深度的画家（Worker 里那一半）', () => {
+  it('盘口来了：标脏、回报已就绪，画出来的价格以买一为中心', () => {
+    const { painter, source, texts, statuses, dirty } = setup()
+    source.depth(book)
+    expect(dirty()).toBe(1)
+    expect(statuses).toEqual([{ ready: true, live: false }])
+    painter.draw()
+    // 100px 高 5 行，买一 100 在第 3 行（中间）。
+    expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(expect.arrayContaining(['102', '101', '100', '99', '98']))
+  })
+
+  it('连接状态变了才回报，同样的状态不重复发', () => {
+    const { source, statuses } = setup()
+    source.live(true)
+    source.live(true)
+    source.live(false)
+    expect(statuses).toEqual([{ ready: false, live: true }, { ready: false, live: false }])
+  })
+
+  it('滚轮满一行挪一行，停在那里；「回到中间」又跟着买一走', () => {
+    const { painter, source, texts } = setup()
+    source.depth(book)
+    painter.draw()
+    const prices = () => texts.filter((text) => /^\d+$/.test(text))
+    const centered = prices()
+    painter.input({ type: 'wheel', deltaY: 10 })
+    painter.draw()
+    expect(prices()).toEqual(centered)
+    painter.input({ type: 'wheel', deltaY: 30 })
+    painter.draw()
+    expect(prices()).not.toEqual(centered)
+    painter.input({ type: 'command', name: DOM_CENTER })
+    painter.draw()
+    expect(prices()).toEqual(centered)
+  })
+
+  it('释放时退订盘口与逐笔', () => {
+    const { painter, source } = setup()
+    painter.dispose()
+    expect(source.stopped()).toBe(2)
+  })
+})

@@ -1,46 +1,18 @@
 import type { Datafeed } from '@katanaview/chart'
-import { createSimFeed, loadSimDirectory, parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import type { Instrument, Quote24h } from '@katanaview/market'
 import { useEffect, useSyncExternalStore } from 'react'
+import { connectedSources, sourceFor } from './sources'
 
-// 应用里的数据源：连接窗里能开关的只读行情（决策记录 0009）。
-// - 正式行情走我们自己的后端，还没接；正式构建里一个数据源都没有，面板显示空态。
-// - 模拟市场只给开发与测试：开发服务器里有；打包后的浏览器验证用 VITE_SIM_MARKET=on 构建打开。
-//   正式构建里这个常量是 false，模拟市场的代码整块被摇掉。
+// 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
-const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on'
-
-type DataSource = {
-  id: string
-  venue: string
-  name: string
-  scope: string
-  note: string
-  feed: () => Datafeed
-  directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
-}
-
-let simFeed: Datafeed | null = null
-
-export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
-  ? [{
-      id: 'sim', venue: 'sim', name: '模拟行情', scope: '开发与测试',
-      note: '确定性的模拟市场，不是真实行情；正式构建里没有',
-      feed: () => simFeed ??= createSimFeed(),
-      directory: async () => loadSimDirectory(),
-    }]
-  : []
-
-export const DATA_SOURCE_IDS: readonly string[] = DATA_SOURCES.map((source) => source.id)
-
-const connectedSources = (connections: readonly string[]) => DATA_SOURCES.filter((source) => connections.includes(source.id))
+export { DATA_SOURCES, DATA_SOURCE_IDS } from './sources'
 
 /** 有没有连上任何数据源。 */
 export const anyConnected = (connections: readonly string[]): boolean => connectedSources(connections).length > 0
 
 /** 品种对应的数据源；没连接返回 null。 */
 export function feedFor(ref: string, connections: readonly string[]): Datafeed | null {
-  const venue = parseSymbolRef(ref).venue?.id
-  return connectedSources(connections).find((source) => source.venue === venue)?.feed() ?? null
+  return sourceFor(ref, connections)?.feed() ?? null
 }
 
 export type DirectoryState = {

@@ -21,7 +21,8 @@
 | `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布。 |
 | `agent/` | `window.katana`。 |
 | `shell/` | 顶栏、主菜单、添加菜单、对话框、品种搜索。 |
-| `router.tsx` / `main.tsx` | 入口：路由、挂控制器与 `PanelHostContext`、装 Agent 接口。 |
+| `router.tsx` / `main.tsx` | 入口：路由、挂控制器与 `PanelHostContext`、建画图 Worker 与 `PaintContext`、装 Agent 接口。 |
+| `paint-worker.ts` | 画图 Worker 的入口：登记各面板的画家，加载字体，收主线程的消息（见下面「画图 Worker」）。 |
 
 ## 一次修改怎么走
 
@@ -29,6 +30,19 @@
 2. 都变成一个 `PanelAction`，交给 `controller.panelAction(widgetId, action)`。
 3. 控制器按面板的 `PanelSpec` 校验、改工作区模型、存档，store 通知界面。
 4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器。
+
+## 画图 Worker
+
+照 Perspective 的 viewer-charts（图表包决策记录 [0006](../../packages/chart/docs/architecture/adr/0006-gpu-via-threejs-orderflow-first.md)）：
+市场深度、磁带这类 Canvas2D 面板的画布用 `transferControlToOffscreen` 整块交给一个画图 Worker，行情也在 Worker 里收；
+主线程只留 DOM（工具条、列头、状态）和输入转发。主线程忙的时候，靠数据推着走的帧照常出。
+
+- **主线程**：`panels/kit/PaintSurface.tsx` 建画布交出去，报尺寸与可见性、转滚轮；画法参数（档位、颜色、字体）每次渲染重算，
+  变了才发。`panels/kit/paint-client.ts` 是跟 Worker 说话的客户端，面板经 `usePaint()` 拿到它。
+- **Worker**：`panels/kit/paint-host.ts` 按面板种类建「画家」（例：`panels/dom/dom-painter.ts`），交给 `paint-scheduler.ts`：
+  全局一个帧回调，同一帧的重画请求合并，只画标了脏、看得见的面板。数据源按 id 在 Worker 里另建一份（`connections/sources.ts`），
+  两个线程各订各的。
+- 消息与画家的接口在 `panels/kit/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
 
 ## 面板契约
 

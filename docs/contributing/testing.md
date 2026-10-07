@@ -41,3 +41,18 @@ node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --pr
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
   --output-root .scratchpad/evidence/<名字> --url http://localhost:4173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
+
+## 画图 Worker 的延迟
+
+开发服务器与 `VITE_SIM_MARKET=on` 的构建里，`window.katanaPaint.stats(reset)` 返回每种面板「标脏到画完」的毫秒数（画图 Worker 里量的）。
+量主线程卡顿时的表现：先放一个市场深度和一个磁带、接上模拟行情，在页面里制造卡顿再取样本：
+
+```js
+const jank = setInterval(() => { const t = performance.now(); while (performance.now() - t < 30) {} }, 100) // 每 100ms 忙 30ms
+await window.katanaPaint.stats(true) // 清空
+// 等十几秒
+const samples = await window.katanaPaint.stats(true) // { dom: [...], tape: [...] }
+clearInterval(jank)
+```
+
+2026-10-07（#30）的数字：卡顿时市场深度 p95 3.7ms、磁带 p95 7ms，跟不卡时一样。

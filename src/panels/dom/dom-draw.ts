@@ -1,4 +1,5 @@
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
+import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
 
@@ -7,6 +8,9 @@ import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
 // - Buys 的底条从左往右、Sells 从右往左，20% 不透明度；Buys / Sells / Delta 没数时写「-」，Bids / Asks 没数时空着。
 // - 买一那一行价格加粗放大，上下各一条亮线。
 // 颜色全部来自 CSS 变量（design/tokens.json），换主题、换外观不用改这里。
+
+/** 行高（CSS 像素）。 */
+export const ROW_HEIGHT = 20
 
 export type DomColumnId = 'bids' | 'buys' | 'price' | 'sells' | 'asks' | 'delta'
 export const DOM_COLUMN_IDS: readonly DomColumnId[] = ['bids', 'buys', 'price', 'sells', 'asks', 'delta']
@@ -82,7 +86,7 @@ export type DrawOptions = {
 }
 
 /** 画一屏。坐标是 CSS 像素，调用方先按设备像素比缩放好。 */
-export function drawDom(g: CanvasRenderingContext2D, rows: readonly DomRow[], columns: readonly DomColumn[], options: DrawOptions): void {
+export function drawDom(g: Context2D, rows: readonly DomRow[], columns: readonly DomColumn[], options: DrawOptions): void {
   const { width, height, rowHeight, palette, sensitivity, decimals, font } = options
   g.clearRect(0, 0, width, height)
   let depth = 0
@@ -139,7 +143,7 @@ export function drawDom(g: CanvasRenderingContext2D, rows: readonly DomRow[], co
   })
 }
 
-function text(g: CanvasRenderingContext2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
+function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
   g.font = font
   g.textAlign = align
   g.fillStyle = color

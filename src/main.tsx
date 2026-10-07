@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
+import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { createConsoleController, TEMPLATE_STORAGE_KEY } from './workspace/store'
@@ -37,4 +38,8 @@ window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
 
 installAgentBridge(controller)
-createRoot(root).render(<RouterProvider router={createConsoleRouter(controller)} />)
+// 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
+const paint = createPaintClient(new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' }))
+// 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。
+if (import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on') Object.assign(window, { katanaPaint: paint })
+createRoot(root).render(<PaintContext value={paint}><RouterProvider router={createConsoleRouter(controller)} /></PaintContext>)
