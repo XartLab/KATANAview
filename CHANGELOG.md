@@ -41,7 +41,10 @@ Nothing has been released yet. This entry describes what the application does to
   that decide which orders show and which take the hottest colour, bubble size, clustering, sizing
   by volume or delta and pie or dominant fill, and switches for the best bid/ask lines, the depth
   bars beside the price axis and the volume strip. There are fourteen palettes, grouped as
-  cold-to-hot, single-hue and diverging; ATAS's cold-to-hot palette is the default. While it
+  cold-to-hot, single-hue and diverging; ATAS's cold-to-hot palette is the default. The picture
+  follows ATAS Web: thin best bid/ask lines that pass under the bubbles, bubbles without outlines
+  whose sell slice opens from the top, depth bars that join into one block, faint grid lines, and a
+  monospaced axis with times to the millisecond; lines stay sharp at fractional display scaling. While it
   follows live data the current moment sits at 85% of the width and the current book fades out to
   the right. The wheel zooms time (around the current moment while following, around the cursor
   otherwise), the wheel or a drag on the price axis zooms price, dragging pans, and **回到实时** or a

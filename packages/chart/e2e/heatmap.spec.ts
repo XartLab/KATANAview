@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { paletteColor } from '../src/model/heat-color'
-import { BACKGROUND, STOPS } from './harness/heatmap-scene'
+import { BACKGROUND, LINE, STOPS } from './harness/heatmap-scene'
 import './support'
 
 // 热力图 GPU 层（three.js，WebGL2 后端）：喂已知的挂单量，读像素核对颜色映射、底色与气泡。
@@ -41,6 +41,28 @@ test('气泡：Pie 填色，卖出占一半时上半红、下半绿；关掉气�
   expect(bottom[1]).toBeGreaterThan(bottom[0])
   await page.evaluate(async () => { await window.heat.draw({ bubbles: [] }) })
   near(await pixel(page, 200, rowY(103) - 10), hex(BACKGROUND))
+})
+
+test('气泡：卖出的扇形以正上方为中心左右对称（ATAS Web）；没有深色描边', async ({ page }) => {
+  await draw(page, { bubbles: [{ time: 20_000, level: 103, radius: 20, sell: 0.25 }] })
+  // 卖出占 1/4：正上方左右各 45° 是红的。右上偏 20° 红，左边偏上 70° 绿（从九点钟顺时针分时正相反）。
+  const upRight = await pixel(page, 204, rowY(103) - 11)
+  const leftHigh = await pixel(page, 189, rowY(103) - 4)
+  expect(upRight[0]).toBeGreaterThan(upRight[1])
+  expect(leftHigh[1]).toBeGreaterThan(leftHigh[0])
+  // 球的边缘内侧一点：还是球的颜色，不是描边的深色。
+  const nearEdge = await pixel(page, 200, rowY(103) + 18)
+  expect(Math.max(...nearEdge.slice(0, 3))).toBeGreaterThan(40)
+})
+
+test('线与网格：画在热力上、气泡下；虚线画 7 像素空 5 像素', async ({ page }) => {
+  await draw(page)
+  near(await pixel(page, 160, rowY(103)), hex(LINE))
+  const center = await pixel(page, 200, rowY(103))
+  expect(center[2]).toBeLessThan(150)
+  near(await pixel(page, 303, rowY(98)), hex(LINE))
+  near(await pixel(page, 309, rowY(98)), hex(BACKGROUND))
+  near(await pixel(page, 315, rowY(98)), hex(LINE))
 })
 
 test('关掉热力（不交格子）就只剩底色', async ({ page }) => {

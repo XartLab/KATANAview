@@ -1,4 +1,5 @@
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { sourceById } from './connections/sources'
 import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
@@ -40,8 +41,12 @@ const host = createPaintHost({
 
 // Worker 看不到页面用 CSS 加载的字体，Inter 要在这里再加载一次（面板画的只有数字与拉丁字母，拉丁子集就够）。
 // 加载完之前用后备字体画，加载完全部重画一遍。
+// 热力图的坐标轴用等宽数字（JetBrains Mono，照 ATAS Web），也在这里加载。
 const inter = new FontFace('Inter Variable', `url(${interLatin}) format('woff2-variations')`, { weight: '100 900' })
-scope.fonts.add(inter)
-inter.load().then(() => host.invalidateAll(), () => {})
+const mono = new FontFace('JetBrains Mono', `url(${monoLatin}) format('woff2')`, { weight: '400' })
+for (const face of [inter, mono]) {
+  scope.fonts.add(face)
+  face.load().then(() => host.invalidateAll(), () => {})
+}
 
 scope.onmessage = ({ data }) => host.handle(data)

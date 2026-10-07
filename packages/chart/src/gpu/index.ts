@@ -2,4 +2,4 @@
 // 决策记录 0006：画图 Worker 里一个渲染器、一块不显示的画布，每层画完拷进面板自己的画布。
 
 export { GpuStage, type StageLayer, type StageTarget } from './stage'
-export { HeatmapLayer, MAX_BUBBLES, type HeatBubble, type HeatmapScene } from './heatmap-layer'
+export { HeatmapLayer, MAX_BUBBLES, MAX_RECTS, type HeatBubble, type HeatRect, type HeatmapScene } from './heatmap-layer'

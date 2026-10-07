@@ -1,18 +1,35 @@
 import * as THREE from 'three/webgpu'
-import { Discard, Fn, atan, attribute, clamp, dot, float, max, mix, normalize, positionGeometry, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mod, normalize, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
 
-// 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力 + 成交气泡，由 GPU 舞台画完拷进面板自己的画布。
+// 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
+// 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
 // - 热力：一块瓦片一张 R32F 纹理（128 列 × 256 档的挂单量），着色器按上下截断把量换成色板位置、查颜色表；
-//   低于下限的不画（露出底色）；没写过的列整列透明，露出下面那层（细的实时盖在粗的历史上，实时没有的时段看历史）。
+//   低于下限的画底色；没写过的列整列透明，露出下面那层（细的实时盖在粗的历史上，实时没有的时段看历史）。
 //   一个像素盖住好几列时（缩小时间），在这个像素盖住的列里取最大量（最多看 4 列），细的挂单墙缩小了也不丢。
+//   每档够高时档与档之间一道 1 像素的浅缝（ATAS 是比格子亮一点点的细线）。
 //   瓦片改了才重传（WebGPURenderer 的 DataTexture 只能整张重传，一块 128KB）。
 // - 「现在」右边：最新那一列往右延伸到画面右边，最后四成渐隐（照 ATAS Web）。
-// - 气泡：实例化的方块，片元里画成带明暗的球；Pie 填色按卖出占比从九点钟方向顺时针分扇形。
+// - 线与网格（买一卖一阶梯、虚线延伸、时间网格）：一批实例化的矩形，宿主按设备像素对齐好再给；画在热力上、气泡下
+//   （ATAS 的气泡盖住线）。
+// - 气泡：实例化的方块，片元里画成带明暗的球，没有描边；Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
+
+/** 线与网格里的一块：矩形，CSS 像素，原点左下。宿主按设备像素对齐好（层不取整）。 */
+export type HeatRect = {
+  x: number
+  y: number
+  width: number
+  height: number
+  color: string
+  /** 不透明度，0–1。 */
+  alpha: number
+  /** 虚线：沿横向画 on 像素、空 off 像素；不给是实线。 */
+  dash?: readonly [number, number]
+}
 
 export type HeatBubble = {
   time: number
@@ -40,16 +57,24 @@ export type HeatmapScene = {
   grids: readonly HeatGrid[]
   /** 把这一列从 from（毫秒）往右延伸到画面右边，渐隐。null 不画。 */
   extend: { grid: HeatGrid; column: number; from: number } | null
+  /** 线与网格，按顺序画（后面的盖在前面上面）。 */
+  rects: readonly HeatRect[]
   bubbles: readonly HeatBubble[]
   background: string
   buy: string
   sell: string
-  /** 气泡描边。 */
-  outline: string
 }
 
 /** 一层最多画几个气泡（多了取最大的）。 */
 export const MAX_BUBBLES = 4096
+/** 线与网格最多几块（多了丢后面的）。 */
+export const MAX_RECTS = 8192
+
+/**
+ * 档与档之间那道浅缝提亮多少：在 sRGB 里加 5/255（ATAS Web 量的是暗格子 +4、蓝格子 +3–7）。着色器在线性空间里算，
+ * 直接往白色混一点在暗处会亮得多（4% 就是 +40），所以先换到 sRGB（近似 γ 2.2）加完再换回来。
+ */
+const SEAM_LIGHTEN = 5 / 255
 
 type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number }
 
@@ -72,10 +97,12 @@ export class HeatmapLayer implements StageLayer {
   /** 最新一列往右延伸：一列最多落在两块价位瓦片里，所以两个。 */
   private readonly extends: { mesh: THREE.Mesh; map: ReturnType<typeof texture>; column: THREE.UniformNode<'float', number> }[]
   private readonly empty: THREE.DataTexture
+  private readonly rects: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; box: THREE.InstancedBufferAttribute; color: THREE.InstancedBufferAttribute; dash: THREE.InstancedBufferAttribute }
+  /** 颜色字符串换成工作色彩空间的 RGB，同一个字符串只换一次（线的颜色就那几种）。 */
+  private readonly colorCache = new Map<string, THREE.Color>()
   private readonly bubbles: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; center: THREE.InstancedBufferAttribute; radius: THREE.InstancedBufferAttribute; sell: THREE.InstancedBufferAttribute }
   private readonly buyColor = uniform(new THREE.Color(0x00ff00))
   private readonly sellColor = uniform(new THREE.Color(0xff0000))
-  private readonly outlineColor = uniform(new THREE.Color(0x000000))
 
   constructor() {
     this.lut = new THREE.DataTexture(new Uint8Array(HEAT_LUT_SIZE * 4), HEAT_LUT_SIZE, 1, THREE.RGBAFormat, THREE.UnsignedByteType)
@@ -105,6 +132,8 @@ export class HeatmapLayer implements StageLayer {
       return { mesh, map, column }
     })
 
+    this.rects = this.buildRects()
+    this.scene.add(this.rects.mesh)
     this.bubbles = this.buildBubbles()
     this.scene.add(this.bubbles.mesh)
   }
@@ -190,9 +219,9 @@ export class HeatmapLayer implements StageLayer {
       slot.mesh.scale.set(width - from, yOf(tile.base + HEAT_ROWS - 0.5) - y0, 1)
     })
 
+    this.updateRects(scene.rects)
     this.buyColor.value.set(scene.buy)
     this.sellColor.value.set(scene.sell)
-    this.outlineColor.value.set(scene.outline)
     const { geometry, center, radius, sell } = this.bubbles
     const list = scene.bubbles.length > MAX_BUBBLES ? [...scene.bubbles].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : scene.bubbles
     list.forEach((bubble, index) => {
@@ -217,6 +246,8 @@ export class HeatmapLayer implements StageLayer {
     this.empty.dispose()
     for (const slot of this.extends) (slot.mesh.material as THREE.Material).dispose()
     ;(this.background.material as THREE.Material).dispose()
+    this.rects.geometry.dispose()
+    ;(this.rects.mesh.material as THREE.Material).dispose()
     this.bubbles.geometry.dispose()
     ;(this.bubbles.mesh.material as THREE.Material).dispose()
     this.plane.dispose()
@@ -224,8 +255,8 @@ export class HeatmapLayer implements StageLayer {
   }
 
   /**
-   * 挂单量 → 颜色：没写过的（负数）丢掉，露出下面那层；0 或低于下限的画底色；上下限之间线性映射到色板，
-   * 档够高时有颜色的格子在档与档之间压暗一道缝（照 ATAS Web）。
+   * 挂单量 → 颜色：没写过的（负数）丢掉，露出下面那层；0 或低于下限的画底色；上下限之间线性映射到色板。
+   * 档够高时档与档之间一道 1 像素的浅缝：底色与彩色格子都提亮一点点（见 SEAM_LIGHTEN）。
    */
   private shade(value: THREE.Node<'float'>) {
     const lut = this.lut
@@ -238,8 +269,9 @@ export class HeatmapLayer implements StageLayer {
       const t = clamp(value.sub(lower).div(upper.sub(lower)), 0, 1)
       const color = texture(lut, vec2(t.mul((HEAT_LUT_SIZE - 1) / HEAT_LUT_SIZE).add(0.5 / HEAT_LUT_SIZE), 0.5)).rgb
       const inRow = uv().y.mul(HEAT_ROWS).fract().mul(rowPixels)
-      const seam = select(rowPixels.greaterThanEqual(8).and(inRow.lessThan(1)), float(0.55), float(1))
-      return select(value.lessThanEqual(0).or(value.lessThan(lower)), background.rgb, color.mul(seam))
+      const base = select(value.lessThanEqual(0).or(value.lessThan(lower)), background.rgb, color)
+      const lighter = pow(pow(base, vec3(1 / 2.2)).add(SEAM_LIGHTEN), vec3(2.2))
+      return select(rowPixels.greaterThanEqual(8).and(inRow.lessThan(1)), lighter, base)
     })()
   }
 
@@ -260,6 +292,57 @@ export class HeatmapLayer implements StageLayer {
     this.scene.remove(item.mesh)
     ;(item.mesh.material as THREE.Material).dispose()
     item.texture.dispose()
+  }
+
+  private buildRects() {
+    const base = unitPlane()
+    const geometry = new THREE.InstancedBufferGeometry()
+    geometry.index = base.index
+    geometry.setAttribute('position', base.getAttribute('position'))
+    const instanced = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(MAX_RECTS * size), size).setUsage(THREE.DynamicDrawUsage)
+    const box = instanced(4)
+    const color = instanced(4)
+    const dash = instanced(2)
+    geometry.setAttribute('rectBox', box)
+    geometry.setAttribute('rectColor', color)
+    geometry.setAttribute('rectDash', dash)
+    geometry.instanceCount = 0
+
+    const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
+    const rect = attribute<'vec4'>('rectBox', 'vec4')
+    material.positionNode = vec3(rect.xy.add(positionGeometry.xy.mul(rect.zw)), 0)
+    // 矩形里离左边多少像素：虚线按它取模，画 on、空 off。
+    const along = varying(positionGeometry.x.mul(rect.z))
+    const pattern = varying(attribute<'vec2'>('rectDash', 'vec2'))
+    const tint = varying(attribute<'vec4'>('rectColor', 'vec4'))
+    const shaded = Fn(() => {
+      Discard(pattern.x.greaterThan(0).and(mod(along, pattern.x.add(pattern.y)).greaterThanEqual(pattern.x)))
+      return tint
+    })()
+    material.colorNode = shaded.rgb
+    material.opacityNode = shaded.a
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.frustumCulled = false
+    mesh.renderOrder = 3.5
+    return { mesh, geometry, box, color, dash }
+  }
+
+  private updateRects(rects: readonly HeatRect[]): void {
+    const { geometry, box, color, dash } = this.rects
+    const count = Math.min(rects.length, MAX_RECTS)
+    for (let index = 0; index < count; index += 1) {
+      const rect = rects[index]
+      let parsed = this.colorCache.get(rect.color)
+      if (!parsed) this.colorCache.set(rect.color, parsed = new THREE.Color(rect.color))
+      box.setXYZW(index, rect.x, rect.y, rect.width, rect.height)
+      color.setXYZW(index, parsed.r, parsed.g, parsed.b, rect.alpha)
+      dash.setXY(index, rect.dash?.[0] ?? 0, rect.dash?.[1] ?? 0)
+    }
+    geometry.instanceCount = count
+    this.rects.mesh.visible = count > 0
+    box.needsUpdate = true
+    color.needsUpdate = true
+    dash.needsUpdate = true
   }
 
   private buildBubbles() {
@@ -284,7 +367,6 @@ export class HeatmapLayer implements StageLayer {
     const share = varying(attribute<'float'>('bubbleSell', 'float'))
     const buyColor = this.buyColor
     const sellColor = this.sellColor
-    const outlineColor = this.outlineColor
     const shaded = Fn(() => {
       const r2 = dot(local, local)
       Discard(r2.greaterThan(1))
@@ -293,15 +375,14 @@ export class HeatmapLayer implements StageLayer {
       const light = normalize(vec3(-0.45, 0.6, 0.65))
       const diffuse = max(dot(normal, light), 0)
       const highlight = max(dot(normal, normalize(light.add(vec3(0, 0, 1)))), 0).pow(24)
-      // 从九点钟方向顺时针转过的比例：左 0、上 ¼、右 ½、下 ¾。
-      const angle = atan(local.y, local.x.negate())
-      const turn = select(angle.lessThan(0), angle.add(Math.PI * 2), angle).div(Math.PI * 2)
+      // 离正上方转过的角度占半圈的比例（左右对称）：上 0、左右 ½、下 1；卖出占比 s 的扇形就是这个比例小于 s 的部分。
+      const turn = abs(atan(local.x, local.y)).div(Math.PI)
       const base = select(turn.lessThan(share), sellColor, buyColor)
       const lit = base.mul(diffuse.mul(0.75).add(0.3)).add(highlight.mul(0.35))
+      // 只在最外 1.5 像素做抗锯齿，不描边。
       const edge = float(1.5).div(max(pixels, 1))
-      const rim = smoothstep(float(1).sub(edge.mul(2)), float(1).sub(edge), r)
       const alpha = float(1).sub(smoothstep(float(1).sub(edge), 1, r))
-      return vec4(mix(lit, outlineColor, rim.mul(0.85)), alpha)
+      return vec4(lit, alpha)
     })()
     material.colorNode = shaded.rgb
     material.opacityNode = shaded.a

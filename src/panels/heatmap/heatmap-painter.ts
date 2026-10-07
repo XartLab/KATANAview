@@ -1,15 +1,15 @@
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
-import { HeatmapLayer } from '@katanaview/chart/gpu'
+import { HeatmapLayer, type HeatRect } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
-import { TIME_AXIS_HEIGHT, drawOverlay, priceAxisWidth, type DepthBar, type QuoteStep, type VolumeBar } from './heatmap-draw'
-import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
+import { TIME_AXIS_HEIGHT, drawOverlay, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
+import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime, stretchPrice, visibleWindow, zoomPrice, zoomTime } from './heatmap-viewport'
 import { paletteById } from './palettes'
 
 // 热力图在画图 Worker 里的那一半（ATAS Heatmap 的 2D 模式）：订盘口与逐笔、补历史、记视图状态，
-// 热力与气泡是自己的 GPU 层（Worker 里的 GPU 画完拷进这块画布的画面那一块），坐标轴、买一卖一、盘口条、成交量、十字线
-// 接着画在同一块画布上。
+// 热力、时间网格、买一卖一线、气泡是自己的 GPU 层（Worker 里的 GPU 画完拷进这块画布的画面那一块），坐标轴、盘口条、成交量、
+// 「现在」线、十字线接着画在同一块画布上。
 // - 实时 100ms 一列（细格子，留约 5 分钟）；同时每秒并一列、每档取最大量（粗格子，留约 34 分钟），打开时补的 15 分钟历史
 //   也是 1 秒一列（照 OpenMarket 的盘口历史，见 #32 决定 3）。一个像素盖住不超过 4 列细格子时细格子盖在粗格子上
 //   （GPU 在像素盖住的列里取最大量），再缩小只看粗的。
@@ -37,6 +37,17 @@ const VOLUME_BIN_PX = 3
 const CLUSTER_PX = 10
 /** 一个像素最多盖住几列细格子还画细格子（GPU 那边一个像素最多看 4 列）。 */
 const LIVE_COLUMNS_PER_PIXEL = 4
+/** 买一卖一线多宽（CSS 像素，取整到物理像素）、延伸的虚线画几空几、虚线的不透明度（ATAS Web 量的：约 2 像素宽，画 7 空 4.5）。 */
+const QUOTE_LINE = 2
+const QUOTE_DASH: readonly [number, number] = [7, 4.5]
+const QUOTE_DASH_ALPHA = 0.9
+/**
+ * 时间网格：一个物理像素宽的白线的不透明度。ATAS Web 量的是暗格子上 +4（sRGB）；GPU 在线性空间里混色，暗处一点白就亮得多
+ * （0.04 量出来是 +41），sRGB 20 → 24 在线性空间里只差约 0.002。
+ */
+const GRID_ALPHA = 0.0025
+
+type QuoteStep = { x0: number; x1: number; bid: number | null; ask: number | null }
 
 type Drag = { x: number; y: number; startX: number; mode: 'plot' | 'axis'; timing: boolean }
 
@@ -210,23 +221,25 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         : []
       const newest = top.latest ?? history.latest
       const newestGrid = top.latest !== null ? top : history
+      const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
+      const steps = view.bestPrices ? quoteSteps(top, history, window, time, xOf) : []
+      const last = steps.at(-1)
       layer.update({
         width: plot.width, height: plot.height, ...window,
         lower: cut.lower, upper: cut.upper,
         grids: view.heatmap ? grids : [],
         extend: view.heatmap && newest !== null ? { grid: newestGrid, column: newest, from: newestGrid.timeOf(newest + 1) } : null,
+        rects: [...gridRects(window, plot, msPerPx, xOf, size.ratio), ...quoteRects(steps, window, plot, size.ratio, view.colors)],
         bubbles,
-        background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell, outline: view.colors.outline,
+        background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
 
-      const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
       drawOverlay(g, {
         width: size.width, height: size.height, plotWidth: plot.width, plotHeight: plot.height, window,
-        levelPrice, decimals: view.decimals, colors: view.colors, font: view.font,
+        levelPrice, decimals: view.decimals, colors: view.colors, font: view.font, ratio: size.ratio,
         now: status.ready ? time : null,
-        quotes: view.bestPrices ? quoteSteps(top, history, window, time, xOf) : null,
-        extendTo: plot.width,
+        labels: last ? { bid: last.bid, ask: last.ask } : null,
         depth: view.depth && latest ? depthBars(latest, window) : null,
         volume: view.volume ? volumeBars(visibleTrades, msPerPx, xOf) : null,
         crosshair: drag?.timing ? null : crosshair,
@@ -305,6 +318,55 @@ function quoteSteps(top: HeatGrid, history: HeatGrid, window: ReturnType<typeof 
     else steps.push({ x0, x1, bid: quote.bid, ask: quote.ask })
   }
   return steps
+}
+
+type Plot = { width: number; height: number }
+
+/** 时间网格：每个时间刻度一条一个物理像素宽的淡白竖线（跟时间轴的刻度一样隔），画在热力上、线和气泡下。 */
+function gridRects(window: ReturnType<typeof visibleWindow>, plot: Plot, msPerPx: number, xOf: (at: number) => number, ratio: number): HeatRect[] {
+  const snap = snapTo(ratio)
+  const hair = lineWidth(1, ratio)
+  const step = timeTickEvery(msPerPx)
+  const rects: HeatRect[] = []
+  for (let time = Math.ceil(window.left / step) * step; time <= window.right; time += step) {
+    rects.push({ x: snap(xOf(time)), y: 0, width: hair, height: plot.height, color: '#ffffff', alpha: GRID_ALPHA })
+  }
+  return rects
+}
+
+/**
+ * 买一卖一的阶梯线，给 GPU 层画（压在气泡下面，照 ATAS Web）：横段与竖段都是 QUOTE_LINE 宽的矩形，按物理像素对齐；
+ * 最后一段之后虚线延伸到画面右边。坐标原点在画面左下（跟 GPU 层一样）。
+ */
+function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, plot: Plot, ratio: number, colors: HeatmapColors): HeatRect[] {
+  const snap = snapTo(ratio)
+  const line = lineWidth(QUOTE_LINE, ratio)
+  const yOf = (level: number) => snap(((level - window.bottom) / (window.top - window.bottom)) * plot.height - line / 2)
+  const rects: HeatRect[] = []
+  for (const side of ['ask', 'bid'] as const) {
+    const color = colors[side]
+    let previous: { x: number; y: number } | null = null
+    for (const step of steps) {
+      const level = step[side]
+      if (level === null) {
+        previous = null
+        continue
+      }
+      const y = yOf(level)
+      const x0 = snap(step.x0)
+      const x1 = snap(step.x1)
+      if (previous && Math.abs(previous.x - x0) < 0.5 && previous.y !== y) {
+        rects.push({ x: snap(x0 - line / 2), y: Math.min(previous.y, y), width: line, height: Math.abs(y - previous.y) + line, color, alpha: 1 })
+      }
+      if (x1 > x0) rects.push({ x: x0, y, width: x1 - x0, height: line, color, alpha: 1 })
+      previous = { x: x1, y }
+    }
+    const last = steps.at(-1)
+    if (previous && last && last[side] !== null && previous.x < plot.width) {
+      rects.push({ x: previous.x, y: previous.y, width: plot.width - previous.x, height: line, color, alpha: QUOTE_DASH_ALPHA, dash: QUOTE_DASH })
+    }
+  }
+  return rects
 }
 
 /** 盘口条：可见档位里卖一以上的卖单、买一以下的买单。 */

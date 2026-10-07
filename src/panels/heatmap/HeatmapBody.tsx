@@ -10,8 +10,8 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { HEATMAP_LIVE, HEATMAP_PAINTER, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 
-// 热力图主体（主线程这一半）：热力与气泡画在整个工作区共用的 GPU 画布上（这一块的背景留空），坐标轴、线、十字线
-// 画在自己的文字层上，都在画图 Worker 里（heatmap-painter.ts）。这里算画法参数、显示状态，把滚轮、指针、双击转过去。
+// 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
+// 这里算画法参数、显示状态，把滚轮、指针、双击转过去。
 
 /** 工具条的「回到实时」够不着主体，经这张表找到它（跟市场深度的「回到中间」一样）。 */
 export const heatmapViews = new Map<string, { live(): void }>()
@@ -37,7 +37,6 @@ function readColors(element: Element): HeatmapColors {
     sell: css(style, '--pnl-down'),
     now: css(style, '--signal-amber'),
     crosshair: css(style, '--ink-200'),
-    outline: css(style, '--bg-000'),
     labelText: css(style, '--bg-000'),
   }
 }
@@ -87,7 +86,7 @@ function HeatmapPlot({ ctx, source, symbol, precision, price }: { ctx: PanelCont
     bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
     colors: readColors(element),
-    font: `11px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: `11px ${getComputedStyle(element).getPropertyValue('--font-mono').trim() || 'monospace'}`,
   })
 
   useEffect(() => {

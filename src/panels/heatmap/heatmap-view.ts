@@ -22,8 +22,6 @@ export type HeatmapColors = {
   /** 「现在」线。 */
   now: string
   crosshair: string
-  /** 线与气泡底下垫的深色描边。 */
-  outline: string
   /** 价格轴上彩色标签里的字。 */
   labelText: string
 }
@@ -50,6 +48,7 @@ export type HeatmapView = {
   bubbleCalc: 'volume' | 'delta'
   bubbleFill: 'pie' | 'dominant'
   colors: HeatmapColors
+  /** 坐标轴的字（等宽，照 ATAS Web）。 */
   font: string
 }
 

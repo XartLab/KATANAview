@@ -26,7 +26,7 @@ function fakeContext(calls: string[]) {
   }
 }
 
-const colors = { background: '#000', axis: '#000', text: '#fff', muted: '#888', grid: '#222', ask: '#f00', bid: '#0f0', buy: '#0f0', sell: '#f00', now: '#ff0', crosshair: '#ccc', outline: '#000', labelText: '#000' }
+const colors = { background: '#000', axis: '#000', text: '#fff', muted: '#888', grid: '#222', ask: '#f00', bid: '#0f0', buy: '#0f0', sell: '#f00', now: '#ff0', crosshair: '#ccc', labelText: '#000' }
 const VIEW: HeatmapView = {
   tick: 1, step: 1, decimals: 0, palette: 'atas', lowerPercentile: 20, upperPercentile: 98,
   heatmap: true, bubbles: true, bestPrices: true, depth: true, volume: true,
@@ -97,6 +97,28 @@ describe('热力图的画家（Worker 里那一半）', () => {
     const { width, height, ratio } = drawn.at(-1)!
     for (const css of [width, height]) expect(Math.abs(css * ratio - Math.round(css * ratio))).toBeLessThan(1e-9)
     expect(600 - width).toBeLessThan(80)
+  })
+
+  it('买一卖一线与时间网格交给 GPU 层：网格在前、线在后，最后一段之后虚线到画面右边；关掉买一卖一只剩网格', async () => {
+    const on = setup()
+    on.book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    on.painter.draw()
+    const scene = scenes.at(-1)!
+    const grid = scene.rects.filter((rect) => rect.alpha < 0.1)
+    const lines = scene.rects.filter((rect) => rect.alpha >= 0.1)
+    expect(grid.length).toBeGreaterThan(0)
+    expect(lines.length).toBeGreaterThan(0)
+    expect(scene.rects.indexOf(lines[0])).toBeGreaterThan(scene.rects.indexOf(grid.at(-1)!))
+    const dashed = lines.filter((rect) => rect.dash)
+    expect(dashed.map((rect) => rect.color).sort()).toEqual([colors.ask, colors.bid].sort())
+    for (const rect of dashed) expect(rect.x + rect.width).toBeCloseTo(scene.width)
+    scenes.length = 0
+    const off = setup({ ...VIEW, bestPrices: false })
+    off.book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    off.painter.draw()
+    expect(scenes.at(-1)!.rects.every((rect) => rect.alpha < 0.1)).toBe(true)
   })
 
   it('关掉热力：不交格子、不延伸；关掉气泡：不交气泡', async () => {
