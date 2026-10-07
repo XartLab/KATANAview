@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Bar, DepthLevel, DepthUpdate, Trade } from '@katanaview/chart'
+import type { Bar, DepthLevel, DepthUpdate, PriceVolume, Trade } from '@katanaview/chart'
 import { simDepth } from './depth'
 import { createSimFeed, loadSimDirectory, type SimClock } from './sim-feed'
+import { SIM_EPOCH } from './minute'
 import { simInstrumentByRef } from './sim-market'
 import { simTrades } from './trades'
 
@@ -137,5 +138,74 @@ describe('模拟数据源', () => {
     expect(instruments.map((item) => item.ref)).toEqual(['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim'])
     expect(instruments.every((item) => !('sim' in item))).toBe(true)
     expect([...quotes.keys()]).toEqual(instruments.map((item) => item.ref))
+  })
+
+  it('盘口历史：从 start 起每 step 一本，不过 end 也不过现在；每本就是那一刻的整本按桶合并、每侧截 depth 个桶', async () => {
+    const feed = createSimFeed(manualClock(START).clock)
+    const instrument = SIM_INSTRUMENT(SIM1)
+    const start = START - 60_000
+    const snapshots = await feed.getDepthHistory!({ symbol: SIM1, start, end: START + 60_000, step: 2500, group: 0.5, depth: 40, signal: signal() })
+    expect(snapshots.map((snapshot) => snapshot.time)).toEqual(Array.from({ length: 25 }, (_, i) => start + i * 2500))
+    for (const snapshot of snapshots) {
+      // group 0.5 美元 = 5 个最小价位。
+      const { bids, asks } = simDepth(instrument, snapshot.time, 5, 40)
+      expect(snapshot).toEqual({ time: snapshot.time, bids, asks })
+      expect(snapshot.bids.length).toBeGreaterThan(30)
+      expect(snapshot.bids[0].price - snapshot.bids.at(-1)!.price).toBeLessThan(40 * 0.5)
+      expect(snapshot.asks.at(-1)!.price - snapshot.asks[0].price).toBeLessThan(40 * 0.5)
+      expect(snapshot.bids.every((level) => Number.isInteger(Math.round(level.price * 10) / 5))).toBe(true)
+    }
+  })
+
+  it('盘口历史：不给 group、depth 就按最小价位、每侧 400 个价位；起点之前的那几本是空的；取消的请求会抛出', async () => {
+    const feed = createSimFeed(manualClock(START).clock)
+    const [snapshot] = await feed.getDepthHistory!({ symbol: SIM1, start: START - 1000, end: START - 1000, step: 1000, signal: signal() })
+    expect(snapshot).toEqual({ time: START - 1000, ...simDepth(SIM_INSTRUMENT(SIM1), START - 1000, 1, 400) })
+    expect(snapshot.asks.at(-1)!.price - snapshot.asks[0].price).toBeLessThan(40)
+    const early = await feed.getDepthHistory!({ symbol: SIM1, start: SIM_EPOCH - 2000, end: SIM_EPOCH, step: 1000, signal: signal() })
+    expect(early.map((item) => item.bids.length + item.asks.length)).toEqual([0, 0, expect.any(Number)])
+    expect(early[2].bids.length).toBeGreaterThan(0)
+    const abort = new AbortController()
+    const pending = feed.getDepthHistory!({ symbol: SIM1, start: START - 600_000, end: START, step: 1000, signal: abort.signal })
+    abort.abort()
+    await expect(pending).rejects.toThrow()
+  })
+
+  it('按价位汇总：就是把这段时间的逐笔按桶加起来；价格升序，量 = 主动买 + 主动卖；再查一次结果一样', async () => {
+    const feed = createSimFeed(manualClock(START).clock)
+    const instrument = SIM_INSTRUMENT(SIM1)
+    // 两头都落在分钟中间，中间有整分钟：现算与备忘两条路都走到。
+    const start = START - 200_500
+    const end = START - 12_345
+    const rows = await feed.getVolumeAtPrice!({ symbol: SIM1, start, end, group: 2, signal: signal() })
+    const expected = new Map<number, PriceVolume>()
+    for (const trade of simTrades(instrument, { start, end, limit: Infinity, now: START })) {
+      const price = Math.floor(Math.round(trade.price * 10) / 20) * 2
+      const row = expected.get(price) ?? { price, volume: 0, trades: 0, buyVolume: 0, sellVolume: 0 }
+      row.volume += trade.amount
+      row.trades += 1
+      if (trade.side === 'buy') row.buyVolume += trade.amount
+      else row.sellVolume += trade.amount
+      expected.set(price, row)
+    }
+    expect(rows.map((row) => row.price)).toEqual([...expected.keys()].sort((a, b) => a - b))
+    for (const row of rows) {
+      const want = expected.get(row.price)!
+      expect(row.trades).toBe(want.trades)
+      for (const key of ['volume', 'buyVolume', 'sellVolume'] as const) expect(row[key]).toBeCloseTo(want[key], 9)
+      expect(row.volume).toBeCloseTo(row.buyVolume + row.sellVolume, 9)
+    }
+    expect(await feed.getVolumeAtPrice!({ symbol: SIM1, start, end, group: 2, signal: signal() })).toEqual(rows)
+  })
+
+  it('按价位汇总：不给 group 就按最小价位；不过现在；取消的请求会抛出', async () => {
+    const feed = createSimFeed(manualClock(START).clock)
+    const rows = await feed.getVolumeAtPrice!({ symbol: SIM1, start: START - 5000, end: START + 60_000, signal: signal() })
+    const trades = simTrades(SIM_INSTRUMENT(SIM1), { start: START - 5000, limit: Infinity, now: START })
+    expect(rows.reduce((sum, row) => sum + row.trades, 0)).toBe(trades.length)
+    expect(new Set(rows.map((row) => row.price))).toEqual(new Set(trades.map((trade) => trade.price)))
+    const abort = new AbortController()
+    abort.abort()
+    await expect(feed.getVolumeAtPrice!({ symbol: SIM1, start: START - 5000, end: START, signal: abort.signal })).rejects.toThrow()
   })
 })
