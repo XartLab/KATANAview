@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Trade } from '@katanaview/chart'
-import { AUTO_SIZE } from './tape-model'
+import { AUTO_SIZE } from '../kit/quantity-format'
 import { TAPE_COLUMN_IDS, drawTape, layoutTapeColumns, tapePalette, type TapeDrawOptions, type TapePalette } from './tape-draw'
 
 function recorder() {
@@ -72,10 +72,10 @@ describe('Tape 配色', () => {
   const read = (name: string) => theme[name] ?? ''
 
   it('设置留空用主题色，没有隔行色', () => {
-    expect(tapePalette(read, { buy: '', sell: '', altRow: '' })).toEqual({ text: '#t1', muted: '#t3', neutral: '#t2', buy: '#up', sell: '#down', altRow: null })
+    expect(tapePalette(read, { buy: '', sell: '' }, '')).toEqual({ text: '#t1', muted: '#t3', neutral: '#t2', buy: '#up', sell: '#down', altRow: null })
   })
 
   it('设置里改的颜色盖过主题色', () => {
-    expect(tapePalette(read, { buy: '#00aaff', sell: '#ff8800', altRow: '#1a1a1a' })).toMatchObject({ buy: '#00aaff', sell: '#ff8800', altRow: '#1a1a1a' })
+    expect(tapePalette(read, { buy: '#00aaff', sell: '#ff8800' }, '#1a1a1a')).toMatchObject({ buy: '#00aaff', sell: '#ff8800', altRow: '#1a1a1a' })
   })
 })

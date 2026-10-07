@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
@@ -7,6 +7,7 @@ import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { tableStyle } from '../kit/table-appearance'
 import type { PanelContext } from '../kit/types'
 import { layoutTapeColumns, readTapePalette } from './tape-draw'
 import { TAPE_PAINTER, type TapePaintView, type TapeStatus } from './tape-painter'
@@ -42,25 +43,23 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
   const view = tapeView(settings, resolveColumns(ctx.spec.columns, instance.config.columns))
   const paintView = (element: HTMLElement): TapePaintView => ({
     ...view,
-    palette: readTapePalette(element, view.colors),
+    palette: readTapePalette(element, view.colors, view.altRow),
     font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
     decimals: precision,
   })
 
   const layout = layoutTapeColumns(view.columns, 100)
-  // 设置里改的面板底色、表头颜色走 CSS 变量，样式表里没设时回到主题色。
-  const colors = { '--tape-bg': view.background || undefined, '--tape-head-bg': view.headerBackground || undefined, '--tape-head-fg': view.headerText || undefined } as CSSProperties
-  return <div className="kc-tape" style={colors}>
-    <div className="kc-tape-status" role="status">{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}</div>
-    <div className="kc-tape-head">
-      {layout.map((column) => <span key={column.id} className={`kc-tape-col is-${column.id}`} style={{ width: `${column.width}%` }}>
+  return <div className="kc-table" style={tableStyle(view)}>
+    <div className="kc-table-status" role="status">{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}</div>
+    <div className="kc-table-head">
+      {layout.map((column) => <span key={column.id} className={`kc-table-col${column.id === 'size' || column.id === 'time' ? ' is-end' : ''}`} style={{ width: `${column.width}%` }}>
         {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
       </span>)}
     </div>
     <PaintSurface
       kind={TAPE_PAINTER} source={source} symbol={symbol} view={paintView}
       onStatus={(next) => setStatus(next as TapeStatus)}
-      className="kc-tape-rows" canvasClassName="kc-tape-canvas" label={`${symbol} 逐笔成交：最新的在最上面`}
+      className="kc-table-rows" canvasClassName="kc-table-canvas" label={`${symbol} 逐笔成交：最新的在最上面`}
     >
       {!status.ready && <PanelState tag="等待" title="等成交…" />}
       {status.ready && status.filteredOut && <PanelState tag="空" title="最近的成交都被筛掉了"><p>放宽方向或最小金额。</p></PanelState>}

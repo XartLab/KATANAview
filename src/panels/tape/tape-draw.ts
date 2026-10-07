@@ -1,8 +1,9 @@
 import type { Trade } from '@katanaview/chart'
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
+import type { QuantityUnits, SizeFormat } from '../kit/quantity-format'
 import type { ColumnState } from '../kit/types'
-import { formatSize, formatTime, isLarge, notional, type SizeFormat, type TapeUnits } from './tape-model'
+import { formatSize, formatTime, isLarge, notional } from './tape-model'
 
 // 逐笔成交带的画法：Canvas2D，最新的一笔在最上面。照 OpenMarket 的 Tape：价格按方向上色（买绿卖红）、
 // 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（design/tokens.json）；
@@ -17,24 +18,24 @@ export const layoutTapeColumns = (columns: readonly ColumnState[], width: number
 /** altRow：隔行（第 2、4…行）的底色，null 不画。 */
 export type TapePalette = { text: string; muted: string; buy: string; sell: string; neutral: string; altRow: string | null }
 
-/** 设置里的颜色，空串表示用主题色。 */
-export type TapeColors = { buy: string; sell: string; altRow: string }
+/** 设置里的买卖色，空串表示用主题色。 */
+export type TapeColors = { buy: string; sell: string }
 
-/** 主题色加上设置里改的颜色。read 按 CSS 变量名取主题色。主题没有隔行色：留空就不画隔行。 */
-export function tapePalette(read: (name: string) => string, colors: TapeColors): TapePalette {
+/** 主题色加上设置里改的颜色。read 按 CSS 变量名取主题色。主题没有隔行色：altRow 留空就不画隔行。 */
+export function tapePalette(read: (name: string) => string, colors: TapeColors, altRow: string): TapePalette {
   return {
     text: read('--ink-100'),
     muted: read('--ink-300'),
     neutral: read('--ink-200'),
     buy: colors.buy || read('--pnl-up'),
     sell: colors.sell || read('--pnl-down'),
-    altRow: colors.altRow || null,
+    altRow: altRow || null,
   }
 }
 
-export function readTapePalette(element: Element, colors: TapeColors): TapePalette {
+export function readTapePalette(element: Element, colors: TapeColors, altRow: string): TapePalette {
   const style = getComputedStyle(element)
-  return tapePalette((name) => style.getPropertyValue(name).trim(), colors)
+  return tapePalette((name) => style.getPropertyValue(name).trim(), colors, altRow)
 }
 
 export type TapeDrawOptions = {
@@ -42,7 +43,7 @@ export type TapeDrawOptions = {
   height: number
   rowHeight: number
   palette: TapePalette
-  units: TapeUnits
+  units: QuantityUnits
   /** 数量的写法（缩写、小数位）。 */
   size: SizeFormat
   decimals: number
