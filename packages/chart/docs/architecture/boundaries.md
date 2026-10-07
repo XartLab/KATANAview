@@ -16,8 +16,11 @@
 | `chart-primitives-below-view` | `primitives/` 只经 `PrimitiveScope` 画，不碰 `view/`、`api/`、`data/`。 |
 | `chart-view-below-api` | `view/` 不依赖 `api/` 与 `data/`。 |
 | `chart-data-uses-model-types` | `data/` 只依赖 `model/types.ts`。 |
+| `chart-gpu-beside-render` | `gpu/`（three.js 的舞台与层）跟 `render/` 同一级：只用 `model/` 的数据与计算，不碰 `render/`、`primitives/`、`view/`、`api/`、`data/`、`studies/`。 |
+| `chart-gpu-own-entry` | `gpu/` 只经它自己的出口 `@katanaview/chart/gpu` 给出去，包里别处不引入它，主出口才不带 three.js。 |
+| `app-gpu-in-paint-worker-only` | 应用的主线程入口经任何一条引用链都摸不到 `gpu/`：three.js 只进画图 Worker 的包。 |
 | `chart-standalone` | 图表包不依赖 Console 应用，也不依赖市场包。 |
-| `package-uses-package-entry` / `app-uses-package-entry` | 包外只从 `@katanaview/chart` 的出口引入。 |
+| `package-uses-package-entry` / `app-uses-package-entry` | 包外只从 `@katanaview/chart` 与 `@katanaview/chart/gpu` 两个出口引入。 |
 | `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |
 | `no-test-in-product` / `no-dev-deps-in-product` | 产品代码不引入测试文件和开发依赖。 |
 
@@ -30,6 +33,8 @@
 - **model 不知道动画。** 补间、淡入淡出、甩动的状态都在 view；model 给的永远是目标值。
 - **不画假数据。** 没有数据就不画，引擎不带样本 K 线；测试数据只用录下的真实行情，只在测试里用。
 - **性能数字不上图。** 帧率、计时、GPU 耗时只给开发调试用。
+- **GPU 只用 three.js，整个工作区一个渲染器、一块画布**（决策记录 0006）。GPU 层只认舞台给的视口，不自己建渲染器；
+  时间、价位在 CPU 上换成像素再交给 GPU，大时间戳不进 32 位浮点。
 - **不跟系统的「减少动态效果」。** 动效照 OpenMarket，做在引擎里（见 [动效](motion.md)）。
 - **公开坐标用 CSS 像素，画布用设备像素。** 跨这条线的换算只在 `scope.dpr` 与 `render/canvas.ts` 的取整里发生。
 - **不保留兼容层。** 接口改了直接改调用方，不留旧名字、旧路径。

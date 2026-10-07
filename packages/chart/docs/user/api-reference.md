@@ -75,6 +75,17 @@ ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡。Delta、C
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id? })` | 加一条价格线，返回 `{ applyOptions, options, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中。 |
 
+## 盘口热力
+
+主出口给数据与配色（纯计算，主线程、Worker 都能用）；GPU 部分在第二个出口 `@katanaview/chart/gpu`（用了 three.js）。
+
+| 接口 | 说明 |
+|---|---|
+| `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。 |
+| `heatColor(value, lower, upper, stops)` / `heatPosition` / `paletteColor` / `heatLut` | 挂单量 → 色板位置 → 颜色；`heatLut` 生成 GPU 用的 256 档颜色表。 |
+| `new GpuStage(canvas, size, onReady, onError)`（`/gpu`） | 整个工作区共用的舞台：`add` / `remove` / `place(layer, rect)` / `setVisible` / `resize`，每帧末尾 `frame()`。 |
+| `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、气泡、颜色）。 |
+
 ## 其他导出
 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、`SOURCES`、

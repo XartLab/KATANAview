@@ -42,9 +42,17 @@ node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --pr
   --output-root .scratchpad/evidence/<名字> --url http://localhost:4173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
 
+agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
+`$AB eval "document.elementFromPoint(x, y).dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: x, clientY: y, bubbles: true, cancelable: true }))"`。
+
+云端没有显卡，浏览器的 WebGL2 是软件渲染（SwiftShader）：热力图画得对，但帧率只有每秒几帧、拖分隔条时 GPU 画面会落后文字层，
+这些数字不算数。帧率与对齐要在有显卡的机器上量（au-5090）。
+
 ## 画图 Worker 的延迟
 
-开发服务器与 `VITE_SIM_MARKET=on` 的构建里，`window.katanaPaint.stats(reset)` 返回每种面板「标脏到画完」的毫秒数（画图 Worker 里量的）。
+开发服务器与 `VITE_SIM_MARKET=on` 的构建里，`window.katanaPaint.stats(reset)` 返回画图 Worker 里量的毫秒数：
+每种面板「标脏到画完」的延迟（`dom`、`tape`、`heatmap`）、画一次的耗时（`dom.draw` 这类）、共用 GPU 舞台画一次的耗时（`stage`）、
+帧间隔（`frame`；空闲时不出帧，两帧隔得长只说明中间没东西要画）。
 量主线程卡顿时的表现：先放一个市场深度和一个磁带、接上模拟行情，在页面里制造卡顿再取样本：
 
 ```js
@@ -56,3 +64,13 @@ clearInterval(jank)
 ```
 
 2026-10-07（#30）的数字：卡顿时市场深度 p95 3.7ms、磁带 p95 7ms，跟不卡时一样。
+
+2026-10-07（#32）热力图，au-5090 的 Chrome，2149×1071 @1.75，模拟行情：
+
+| 同开几个 | 每个画一次 p50 / p95 | 舞台画一次 p50 / p95 | 帧间隔 p50 / p95 |
+|---:|---:|---:|---:|
+| 1 | 1.5 / 2.5ms | 0.2 / 0.3ms | — |
+| 4 | 0.4 / 0.8ms | 0.3 / 0.4ms | — |
+| 12（一直在重画） | 0.6 / 1.0ms | 0.9 / 1.3ms | 16.7 / 17.7ms |
+
+1 个时主线程每 100ms 忙 30ms，「标脏到画完」p95 是 5.1ms，跟不忙时一样。

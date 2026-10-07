@@ -11,6 +11,13 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Order-book heatmap layer.** A GPU layer that draws resting liquidity over time as a heat map
+  with trade bubbles on top, for building ATAS-style heatmaps. You feed it a time × price grid of
+  resting volume (`HeatGrid`) and a colour palette; liquidity below the lower cut-off is left blank
+  and everything at or above the upper cut-off takes the hottest colour. Bubbles are shaded spheres
+  split into buy and sell slices. Every heatmap on a page can share one renderer and one canvas, and
+  the GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do
+  not load three.js.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
   returns the public API: data, options, viewport, coordinate conversion, events, studies and
   primitives. The host application owns toolbars, legends, settings and instrument search.

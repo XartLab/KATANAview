@@ -35,9 +35,21 @@ Nothing has been released yet. This entry describes what the application does to
   shown at the top. Following ATAS Smart Tape, the panel settings let you change the background,
   alternating row, header and buy/sell colours, the font size and row height, price and size
   decimals and whether large sizes are shortened to K and M, and show times to the millisecond.
-- **Live panels that stay smooth.** Market depth and time and sales receive their data and draw
-  in a background worker, so they keep updating at full speed even while the rest of the
-  interface is busy.
+- **Heatmap.** ATAS's order-book heatmap as its own panel: time runs left to right, price runs
+  up, and the resting liquidity at each moment is coloured from cold to hot, with trades drawn as
+  bubbles split into buy and sell. Settings and defaults follow ATAS Web: the cut-off percentiles
+  that decide which orders show and which take the hottest colour, bubble size, clustering, sizing
+  by volume or delta and pie or dominant fill, and switches for the best bid/ask lines, the depth
+  bars beside the price axis and the volume strip. There are fourteen palettes, grouped as
+  cold-to-hot, single-hue and diverging; ATAS's cold-to-hot palette is the default. While it
+  follows live data the current moment sits at 85% of the width and the current book fades out to
+  the right. The wheel zooms time (around the current moment while following, around the cursor
+  otherwise), the wheel or a drag on the price axis zooms price, dragging pans, and **回到实时** or a
+  double-click returns to live. When it opens, it fills in the last 15 minutes of the order book.
+  Price grouping uses the same steps as market depth.
+- **Live panels that stay smooth.** Market depth, time and sales and the heatmap receive their
+  data and draw in a background worker, so they keep updating at full speed even while the rest
+  of the interface is busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
