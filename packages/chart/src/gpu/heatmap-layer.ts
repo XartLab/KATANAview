@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mod, normalize, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mod, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
@@ -14,7 +14,8 @@ import type { StageLayer } from './stage'
 // - 「现在」右边：最新那一列往右延伸到画面右边，最后四成渐隐（照 ATAS Web）。
 // - 线与网格（买一卖一阶梯、虚线延伸、时间网格）：一批实例化的矩形，宿主按设备像素对齐好再给；画在热力上、气泡下
 //   （ATAS 的气泡盖住线）。
-// - 气泡：实例化的方块，片元里画成带明暗的球，没有描边；Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
+// - 气泡：实例化的方块，片元里画成平涂的圆，边上一圈同色加深的细环，不画高光（用户 2026-10-08 嫌 ATAS 的塑料球样子旧）；
+//   Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
 
@@ -75,6 +76,12 @@ export const MAX_RECTS = 8192
  * 直接往白色混一点在暗处会亮得多（4% 就是 +40），所以先换到 sRGB（近似 γ 2.2）加完再换回来。
  */
 const SEAM_LIGHTEN = 5 / 255
+
+/** 气泡：里面的不透明度（热力透一点上来）、左上亮多少、边上那圈环多宽（CSS 像素）、环是填色的几成亮（线性空间）。 */
+const BUBBLE_ALPHA = 0.92
+const BUBBLE_TILT = 0.12
+const BUBBLE_RING = 1.25
+const BUBBLE_RING_SHADE = 0.35
 
 type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number }
 
@@ -368,21 +375,20 @@ export class HeatmapLayer implements StageLayer {
     const buyColor = this.buyColor
     const sellColor = this.sellColor
     const shaded = Fn(() => {
-      const r2 = dot(local, local)
-      Discard(r2.greaterThan(1))
-      const r = sqrt(r2)
-      const normal = vec3(local, sqrt(max(float(1).sub(r2), 0)))
-      const light = normalize(vec3(-0.45, 0.6, 0.65))
-      const diffuse = max(dot(normal, light), 0)
-      const highlight = max(dot(normal, normalize(light.add(vec3(0, 0, 1)))), 0).pow(24)
+      const r = sqrt(dot(local, local))
+      Discard(r.greaterThan(1))
+      const px = float(1).div(max(pixels, 1))
       // 离正上方转过的角度占半圈的比例（左右对称）：上 0、左右 ½、下 1；卖出占比 s 的扇形就是这个比例小于 s 的部分。
       const turn = abs(atan(local.x, local.y)).div(Math.PI)
       const base = select(turn.lessThan(share), sellColor, buyColor)
-      const lit = base.mul(diffuse.mul(0.75).add(0.3)).add(highlight.mul(0.35))
-      // 只在最外 1.5 像素做抗锯齿，不描边。
-      const edge = float(1.5).div(max(pixels, 1))
-      const alpha = float(1).sub(smoothstep(float(1).sub(edge), 1, r))
-      return vec4(lit, alpha)
+      // 平涂，只带一点点左上亮，不画高光。
+      const fill = base.mul(dot(local, vec2(-0.6, 0.8)).mul(BUBBLE_TILT).add(1))
+      // 边上一圈同色加深的细环：亮的热力上也看得清轮廓，叠在一起时分得开。
+      const ringFrom = float(1).sub(px.mul(BUBBLE_RING))
+      const ring = smoothstep(ringFrom.sub(px.mul(0.75)), ringFrom, r)
+      // 最外 1 像素抗锯齿。
+      const cover = float(1).sub(smoothstep(float(1).sub(px), 1, r))
+      return vec4(fill.mul(float(1).sub(ring.mul(1 - BUBBLE_RING_SHADE))), cover.mul(ring.mul(1 - BUBBLE_ALPHA).add(BUBBLE_ALPHA)))
     })()
     material.colorNode = shaded.rgb
     material.opacityNode = shaded.a
