@@ -75,8 +75,17 @@ Nothing has been released yet. This entry describes what the application does to
   largest positive and negative delta are shown in green and red. Right-click to export the table to
   CSV, reset the panel, duplicate it, change the instrument or open the settings, which include the
   same colours, font size, row height and number formats as time and sales.
-- **Live panels that stay smooth.** Market depth, time and sales, the heatmap and all prices receive
-  their data and draw in a background worker, so they keep updating at full speed even while the rest
+- **Bid/Ask Tape.** ATAS's tape of what traded during each bid/ask spread. A new row starts whenever
+  the best bid or ask changes and trades happen at the new prices; each row shows when it started,
+  the bid and ask, the volume traded at the bid, inside the spread and at the ask, and the running
+  delta (aggressive buys minus aggressive sells) for everything in the table. Trades through the ask
+  or below the bid count on that side and are shown in their own colour. Freeze holds the picture
+  still while trades keep arriving, and clear (Ctrl+R) empties the table and its delta without
+  touching your settings; you can also export the rows to CSV and duplicate the panel. The buy, sell,
+  inside-spread and through-the-spread colours are in the settings with the same appearance options
+  as time and sales.
+- **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices and the
+  Bid/Ask Tape receive their data and draw in a background worker, so they keep updating at full speed even while the rest
   of the interface is busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.

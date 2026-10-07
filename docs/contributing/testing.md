@@ -17,7 +17,8 @@
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间，模拟行情才是固定的。
-- `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, connect })` 固定时间（`FIXED_TIME`）后打开测试台；
+- `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
+  要让时间往前走（例：冻结后有新成交），再调一次 `page.clock.setFixedTime`；
   `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。时区固定 UTC，时间列才不随机器变。
 - 基线跟图表包一样在 Playwright 官方镜像里生成：先推分支，在 Actions 里对这个分支手动跑 Update screenshots，
   它把新基线推到 `ci/update-screenshots`，逐张看过再快进进自己的分支。
