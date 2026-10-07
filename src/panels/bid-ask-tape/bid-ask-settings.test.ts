@@ -23,6 +23,6 @@ describe('Bid/Ask Tape 的面板契约与设置', () => {
   })
 
   it('工具条有冻结与清空，放不下时进菜单', () => {
-    expect(bidAskSpec.tools?.map((tool) => tool.id)).toEqual(['group', 'symbol', 'freeze', 'reset', 'templates', 'settings'])
+    expect(bidAskSpec.tools?.map((tool) => tool.id)).toEqual(['group', 'symbol', 'freeze', 'clear', 'templates', 'settings'])
   })
 })

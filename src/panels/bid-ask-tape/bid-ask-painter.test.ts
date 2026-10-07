@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { SPREAD_COLUMN_IDS } from './bid-ask-draw'
-import { BID_ASK_EXPORT, BID_ASK_RESET, createBidAskPainter, type BidAskPaintView, type BidAskStatus } from './bid-ask-painter'
+import { CLEAR_COMMAND } from '../kit/freeze-clear'
+import { BID_ASK_EXPORT, createBidAskPainter, type BidAskPaintView, type BidAskStatus } from './bid-ask-painter'
 
 const quote = (bid: number, ask: number): Quote => ({ bid, bidSize: 1, ask, askSize: 1 })
 const trade = (id: string, price: number, amount: number, side: Trade['side'], before?: Quote, time = 1000): Trade => ({ id, time, price, amount, side, before })
@@ -69,7 +70,7 @@ describe('Bid/Ask Tape 的画家（Worker 里那一半）', () => {
     let resolve: (trades: Trade[]) => void = () => {}
     const { painter, push, bids } = setup(new Promise((done) => { resolve = done }))
     push([trade('a', 101, 1, 'buy', quote(100, 101))])
-    painter.input({ type: 'command', name: BID_ASK_RESET })
+    painter.input({ type: 'command', name: CLEAR_COMMAND })
     push([trade('b', 103, 1, 'buy', quote(102, 103), 1001)])
     resolve([trade('old', 99, 1, 'buy', quote(98, 99), 900)])
     await settle()
@@ -92,14 +93,14 @@ describe('Bid/Ask Tape 的画家（Worker 里那一半）', () => {
   it('清空：行与累计 Delta 都清掉，之后的从零算；冻结时清空画面也空', async () => {
     const { painter, view, push, bids, statuses, reports } = setup(Promise.resolve([trade('a', 101, 2, 'buy', quote(100, 101))]))
     await settle()
-    painter.input({ type: 'command', name: BID_ASK_RESET })
+    painter.input({ type: 'command', name: CLEAR_COMMAND })
     expect(bids()).toEqual([])
     expect(statuses().at(-1)).toMatchObject({ rows: 0 })
     push([trade('b', 100, 1, 'sell', quote(100, 101))])
     painter.input({ type: 'command', name: BID_ASK_EXPORT })
     expect((reports.at(-1) as { text: string }).text.split('\r\n')[1].split(',')[3]).toBe('-1')
     painter.view({ ...view, frozen: true })
-    painter.input({ type: 'command', name: BID_ASK_RESET })
+    painter.input({ type: 'command', name: CLEAR_COMMAND })
     expect(bids()).toEqual([])
   })
 

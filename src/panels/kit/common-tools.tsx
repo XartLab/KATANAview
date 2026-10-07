@@ -1,9 +1,14 @@
+import { Eraser } from 'lucide-react'
 import { LINK_GROUPS, Led } from '../../ui/Led'
+import { clearPanel, toggleFreeze } from './freeze-clear'
+import { FreezeTool } from './FreezeTool'
 import { DropdownTool } from './MenuEntries'
+import { ToolButton } from './PanelToolbar'
 import { SymbolBlock } from './SymbolBlock'
 import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from './types'
 
-// 各面板共用的工具条项：联动组与品种（照 OpenMarket 的 Link 与品种块）。都是定位元素，不能隐藏。
+// 各面板共用的工具条项：联动组与品种（照 OpenMarket 的 Link 与品种块），都是定位元素，不能隐藏；
+// 冻结与清空给成交带类面板用（freeze-clear.ts）。
 
 const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [['interval', '周期'], ['crosshair', '十字线'], ['time', '时间'], ['drawings', '绘图']]
 
@@ -27,3 +32,18 @@ export const symbolTool: ToolSpec = {
   render: (ctx) => <SymbolBlock ctx={ctx} />,
   menu: (ctx) => ({ type: 'item', label: `品种：${ctx.instance.symbol ?? '未选择'}`, onSelect: () => ctx.openDialog({ type: 'instruments' }) }),
 }
+
+/** 冻结（成交带类面板）。⋮ 菜单不跟着冻结状态重画，那里不打勾，只做切换。 */
+export const freezeTool: ToolSpec = {
+  id: 'freeze', label: '冻结', side: 'left',
+  render: (ctx) => <FreezeTool ctx={ctx} />,
+  menu: (ctx) => ({ type: 'item', label: '冻结 / 解冻', disabled: ctx.instance.symbol === null, onSelect: () => toggleFreeze(ctx.instance.id) }),
+}
+
+/** 清空（成交带类面板）：what 说清空掉什么。 */
+export const clearTool = (what: string): ToolSpec => ({
+  id: 'clear', label: '清空', side: 'left',
+  render: (ctx) => <ToolButton label="清空" title={`清空${what}，设置不动（表有焦点时也可以按 Ctrl+R）`} disabled={ctx.instance.symbol === null} onClick={() => clearPanel(ctx.instance.id)}><Eraser /></ToolButton>,
+  menu: (ctx) => ({ type: 'item', label: '清空', disabled: ctx.instance.symbol === null, onSelect: () => clearPanel(ctx.instance.id) }),
+})
+

@@ -1,12 +1,11 @@
-import { Eraser, LayoutGrid, Settings } from 'lucide-react'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { LayoutGrid, Settings } from 'lucide-react'
+import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/common-tools'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { BidAskBody, resetTape, toggleFreeze } from './BidAskBody'
-import { FreezeTool } from './FreezeTool'
+import { BidAskBody } from './BidAskBody'
 
 // Bid/Ask Tape：目录里的「Bid/Ask Tape」（ATAS，KB 2025-06-24 版，2026-10-08 读自 help.atas.net；8.0.15 的 Reset / Ctrl+R
 // 读自 feedback.atas.net）。七列照 ATAS；冻结、清空、导出 CSV、复制面板照 ATAS 的工具条与右键菜单。
@@ -38,17 +37,8 @@ const columns: ColumnSpec[] = [
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
-  {
-    id: 'freeze', label: '冻结', side: 'left',
-    render: (ctx) => <FreezeTool ctx={ctx} />,
-    // ⋮ 菜单不跟着冻结状态重画，这里不打勾，只做切换。
-    menu: (ctx) => ({ type: 'item', label: '冻结 / 解冻', disabled: ctx.instance.symbol === null, onSelect: () => toggleFreeze(ctx.instance.id) }),
-  },
-  {
-    id: 'reset', label: '清空', side: 'left',
-    render: (ctx) => <ToolButton label="清空" title="清空成交与累计 Delta，设置不动（表有焦点时也可以按 Ctrl+R）" disabled={ctx.instance.symbol === null} onClick={() => resetTape(ctx.instance.id)}><Eraser /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '清空', disabled: ctx.instance.symbol === null, onSelect: () => resetTape(ctx.instance.id) }),
-  },
+  freezeTool,
+  clearTool('成交与累计 Delta'),
   {
     id: 'templates', label: '模板', side: 'right',
     render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,

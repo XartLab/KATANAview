@@ -1,4 +1,5 @@
 import type { Trade } from '@katanaview/chart'
+import { CLEAR_COMMAND } from '../kit/freeze-clear'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { SizeFormat } from '../kit/quantity-format'
 import type { ColumnState } from '../kit/types'
@@ -10,8 +11,7 @@ import { addTrades, emptyTape, spreadCsv, type SpreadRow, type SpreadTape } from
 // 清掉全部行与累计 Delta，设置不动。导出 CSV 出的是画面上的那些行。
 
 export const BID_ASK_PAINTER = 'bidAskTape'
-/** 主线程发来的命令：清空、导出 CSV。 */
-export const BID_ASK_RESET = 'reset'
+/** 主线程发来的命令：导出 CSV（清空是 kit 的 CLEAR_COMMAND）。 */
 export const BID_ASK_EXPORT = 'export'
 
 /** 打开时拉最近多少笔历史，表才不是空的。 */
@@ -90,7 +90,7 @@ export function createBidAskPainter(env: PainterEnv, initial: unknown, initialSi
     resize(next) { size = next },
     input(input) {
       if (input.type !== 'command') return
-      if (input.name === BID_ASK_RESET) {
+      if (input.name === CLEAR_COMMAND) {
         tape = emptyTape()
         if (frozen) frozen = []
         if (pending) { pending = []; discardHistory = true }
