@@ -1,0 +1,55 @@
+import { heatLut } from '../../src'
+import { GpuStage, HeatmapLayer, type HeatmapScene } from '../../src/gpu'
+import { SCENE, STOPS } from './heatmap-scene'
+
+// 热力图 GPU 层的测试台：一个 GPU 舞台、两块面板画布（400 × 300 与 200 × 150），各挂一层热力图，喂一组已知的挂单量
+// （heatmap-scene.ts），测试读面板画布的像素核对颜色。舞台把每层画完拷进面板画布，跟画图 Worker 里一样。
+
+export type HeatHarness = {
+  /** 按 scene 画主面板（不传就用 SCENE），返回之后能读像素。 */
+  draw(patch?: Partial<HeatmapScene>): Promise<void>
+  /** 先画主面板、再用同一个舞台画第二块面板（second 是它的 scene 改动），两块各留各的画面。 */
+  drawBoth(patch: Partial<HeatmapScene>, second: Partial<HeatmapScene>): Promise<void>
+  /** 读一个点的颜色（CSS 像素坐标）：[r, g, b, a]；panel 1 是第二块。 */
+  pixel(x: number, y: number, panel?: 0 | 1): [number, number, number, number]
+}
+
+const ratio = window.devicePixelRatio || 1
+const panels = [document.getElementById('stage'), document.getElementById('second')].map((element) => {
+  const canvas = element as HTMLCanvasElement
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  canvas.width = Math.round(width * ratio)
+  canvas.height = Math.round(height * ratio)
+  const layer = new HeatmapLayer()
+  layer.setPalette(heatLut(STOPS))
+  return { width, height, layer, g: canvas.getContext('2d', { willReadFrequently: true })! }
+})
+
+const ready = new Promise<GpuStage>((resolve, reject) => {
+  const stage: GpuStage = new GpuStage(() => resolve(stage), reject)
+})
+
+async function paint(index: 0 | 1, patch: Partial<HeatmapScene>) {
+  const stage = await ready
+  const { width, height, layer, g } = panels[index]
+  layer.update({ ...SCENE, width, height, ...patch })
+  g.clearRect(0, 0, g.canvas.width, g.canvas.height)
+  if (!stage.draw(layer, g, width, height, ratio)) throw new Error('GPU 舞台没画')
+}
+
+const harness: HeatHarness = {
+  async draw(patch = {}) {
+    await paint(0, patch)
+  },
+  async drawBoth(patch, second) {
+    await paint(0, patch)
+    await paint(1, second)
+  },
+  pixel(x, y, panel = 0) {
+    const data = panels[panel].g.getImageData(Math.round(x * ratio), Math.round(y * ratio), 1, 1).data
+    return [data[0], data[1], data[2], data[3]]
+  },
+}
+
+Object.assign(window, { heat: harness })

@@ -159,7 +159,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     }
     case 'enum':
-      control = <Select label={field.label} value={String(value)} options={field.options} onValue={set} width={220} />
+      control = <Select label={field.label} value={String(value)} options={field.options} swatches={field.swatches} onValue={set} width={220} />
       break
     case 'multi': {
       const list = Array.isArray(value) ? value : []

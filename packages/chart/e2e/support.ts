@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test'
 import type { ChartOptions, DeepPartial } from '../src'
+import type { HeatHarness } from './harness/heatmap'
 import type { Harness } from './harness/main'
 
-declare global { interface Window { harness: Harness } }
+declare global { interface Window { harness: Harness; heat: HeatHarness } }
 
 /** 打开测试台并挂一张图。 */
 export async function open(page: Page, options: DeepPartial<ChartOptions> = {}, setup: { spacing?: number } = {}) {

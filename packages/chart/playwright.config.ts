@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 // 浏览器测试（照 lightweight-charts 的 e2e 分层）：
 // - sizing：画布底图等于设备像素，五档缩放都跑（非整数缩放发糊是踩过的坑）；
 // - visual：截图对比，1 / 1.75 / 2 倍；基线在 Playwright 官方镜像里生成与比对（跟 CI 一样，字体光栅化随系统库变）；
-// - interaction / api：交互与接口行为，只在 1.75 倍（用户屏幕）跑。
+// - interaction / api：交互与接口行为，只在 1.75 倍（用户屏幕）跑；
+// - heatmap：热力图 GPU 层读像素核对颜色，也只在 1.75 倍跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
 const VISUAL_DPRS = new Set([1, 1.75, 2])
 
@@ -19,6 +20,6 @@ export default defineConfig({
   projects: DPRS.map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },
-    testMatch: [/sizing\.spec\.ts/, ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []), ...(dpr === 1.75 ? [/interaction\.spec\.ts/, /api\.spec\.ts/] : [])],
+    testMatch: [/sizing\.spec\.ts/, ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []), ...(dpr === 1.75 ? [/interaction\.spec\.ts/, /api\.spec\.ts/, /heatmap\.spec\.ts/] : [])],
   })),
 })

@@ -1,12 +1,12 @@
 import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
 import { Segmented } from '../../ui/Segmented'
 import { groupTool, symbolTool } from '../kit/common-tools'
+import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelSpec, ToolSpec } from '../kit/types'
 import { DomBody, domViews } from './DomBody'
-import { GroupingTool } from './GroupingTool'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
 // ATAS 的 DOM 多出来的（挂单笔数、价差内成交、挂单增减标记、在梯子上下单）以后再加；下单要先有 Execution Gateway。

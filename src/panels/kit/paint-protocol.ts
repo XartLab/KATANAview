@@ -7,8 +7,17 @@ import type { Datafeed } from '@katanaview/chart'
 /** 画布的 CSS 尺寸与设备像素比。 */
 export type PaintSize = { width: number; height: number; ratio: number }
 
-/** 主线程转给画家的输入：滚轮（按像素）与具名命令（例：DOM 的「回到中间」）。 */
-export type PaintInput = { type: 'wheel'; deltaY: number } | { type: 'command'; name: string }
+/** 指针的位置：CSS 像素，原点在这块画布的左上。 */
+export type PaintPoint = { x: number; y: number }
+
+/**
+ * 主线程转给画家的输入：滚轮（按像素，带指针位置）、指针（按下、移动、松开、离开）、双击，与具名命令（例：DOM 的「回到中间」）。
+ */
+export type PaintInput =
+  | ({ type: 'wheel'; deltaY: number } & Partial<PaintPoint>)
+  | ({ type: 'pointer'; phase: 'down' | 'move' | 'up' | 'leave' } & PaintPoint)
+  | ({ type: 'dblclick' } & PaintPoint)
+  | { type: 'command'; name: string }
 
 export type PaintMount = {
   id: number
@@ -40,7 +49,18 @@ export type FromPaint =
   | { type: 'error'; id: number; message: string }
   | { type: 'stats'; samples: PaintSamples }
 
-/** 画家拿到的东西：画布、数据源、要重画时喊一声、往主线程回报状态。 */
+/**
+ * Worker 里唯一的 GPU 上下文（@katanaview/chart/gpu 的 GpuStage，决策记录 0006）：画家画一层，舞台画完马上拷进画家
+ * 自己的画布，层的画面跟文字层在同一块画布里。层的类型这里不引：这个文件主线程也用，主线程的包里不带 three.js。
+ */
+export type PaintGpu = {
+  /** 画一层，拷进 target 左上角 width × height（CSS 像素，像素比 ratio）；GPU 还没好或用不了时返回 false。 */
+  draw(layer: unknown, target: Context2D, width: number, height: number, ratio: number): boolean
+  /** GPU 用不了（浏览器给不了 WebGL2）时的原因；好的时候是 null。 */
+  error(): string | null
+}
+
+/** 画家拿到的东西：画布、数据源、要重画时喊一声、往主线程回报状态，以及 Worker 里的 GPU。 */
 export type PainterEnv = {
   canvas: OffscreenCanvas
   feed: Datafeed
@@ -48,6 +68,7 @@ export type PainterEnv = {
   /** 标脏：调度器在下一帧画它（可见时）。 */
   invalidate(): void
   report(status: unknown): void
+  gpu: PaintGpu
 }
 
 /** Worker 里的一个面板：订数据、记状态、按调度器的节奏画。 */

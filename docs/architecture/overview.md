@@ -43,6 +43,11 @@
   全局一个帧回调（跟着屏幕刷新走，最高 240 帧，`kit/frame-cap.ts`），同一帧的重画请求合并，只画标了脏、看得见的面板。数据源按 id 在 Worker 里另建一份（`connections/sources.ts`），
   两个线程各订各的。
 - 消息与画家的接口在 `panels/kit/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
+- 改画布尺寸会清空画布：Worker 收到尺寸变化先记下，到这块画布重画的那一刻才改，清空与重画在同一帧里。
+- **GPU**（热力图这类面板）：Worker 里只有一个 three.js 渲染器（图表包的 `GpuStage`），画在一块不显示的画布上，第一次有画家要画
+  GPU 层时才建。画家 `env.gpu.draw()` 一层，渲染器画完马上拷进这个面板自己的画布，坐标轴、线、文字接着画在同一块画布上：
+  GPU 那层跟文字层一起随面板变，拖分隔条、最大化时不会错开（决策记录 0006）。
+  three.js 只进 Worker 的包：主线程入口经任何引用链都摸不到 `@katanaview/chart/gpu`（依赖规则 `app-gpu-in-paint-worker-only`）。
 
 ## 面板契约
 

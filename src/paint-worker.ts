@@ -1,6 +1,10 @@
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
+import { GpuStage } from '@katanaview/chart/gpu'
 import { sourceById } from './connections/sources'
 import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
+import { createHeatmapPainter } from './panels/heatmap/heatmap-painter'
+import { HEATMAP_PAINTER } from './panels/heatmap/heatmap-view'
 import { cappedFrames } from './panels/kit/frame-cap'
 import { createPaintHost } from './panels/kit/paint-host'
 import type { FromPaint, ToPaint } from './panels/kit/paint-protocol'
@@ -9,6 +13,7 @@ import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
 
 // 画图 Worker 的入口（图表包决策记录 0006 第二轮）：DOM、磁带这类 Canvas2D 面板的画布交到这里画，行情也在这里收；
 // 主线程卡顿时，靠数据推着走的帧（新成交、盘口变化）照常出。主线程由 main.tsx 建这个 Worker，经 panels/kit/paint-client 说话。
+// Worker 里唯一的 GPU 上下文也在这里（热力图的热力与气泡）：画家画一层，画完拷进它自己的画布。
 
 type Scope = {
   postMessage(message: FromPaint): void
@@ -26,16 +31,22 @@ const frame = scope.requestAnimationFrame
 
 const scheduler = new PaintScheduler(frame, () => performance.now())
 const host = createPaintHost({
-  painters: { [DOM_PAINTER]: createDomPainter, [TAPE_PAINTER]: createTapePainter },
+  painters: { [DOM_PAINTER]: createDomPainter, [TAPE_PAINTER]: createTapePainter, [HEATMAP_PAINTER]: createHeatmapPainter },
   feed: (id) => sourceById(id)?.feed() ?? null,
   scheduler,
   post: (message) => scope.postMessage(message),
+  stage: (onReady, onError) => new GpuStage(onReady, onError),
+  now: () => performance.now(),
 })
 
 // Worker 看不到页面用 CSS 加载的字体，Inter 要在这里再加载一次（面板画的只有数字与拉丁字母，拉丁子集就够）。
 // 加载完之前用后备字体画，加载完全部重画一遍。
+// 热力图的坐标轴用等宽数字（JetBrains Mono，照 ATAS Web），也在这里加载。
 const inter = new FontFace('Inter Variable', `url(${interLatin}) format('woff2-variations')`, { weight: '100 900' })
-scope.fonts.add(inter)
-inter.load().then(() => host.invalidateAll(), () => {})
+const mono = new FontFace('JetBrains Mono', `url(${monoLatin}) format('woff2')`, { weight: '400' })
+for (const face of [inter, mono]) {
+  scope.fonts.add(face)
+  face.load().then(() => host.invalidateAll(), () => {})
+}
 
 scope.onmessage = ({ data }) => host.handle(data)

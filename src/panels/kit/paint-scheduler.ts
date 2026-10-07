@@ -13,6 +13,8 @@ export class PaintScheduler {
   private readonly jobs = new Map<number, Job>()
   private pending = false
   private samples: Record<string, number[]> = {}
+  /** 上一帧开始的时刻：记帧间隔（kind 'frame'），一直有东西在动（拖动、缩放）时就是实际帧率。 */
+  private lastFrame: number | null = null
 
   constructor(private readonly frame: FrameSource, private readonly now: () => number) {}
 
@@ -45,7 +47,17 @@ export class PaintScheduler {
     if (visible && job.dirty) this.schedule()
   }
 
-  /** 取延迟样本（标脏到画完，毫秒），reset 时清空。 */
+  /** 记一个耗时样本（毫秒），例：GPU 每画一层花了多久（kind 'gpu'）。 */
+  record(kind: string, ms: number): void {
+    const list = (this.samples[kind] ??= [])
+    list.push(ms)
+    if (list.length > MAX_SAMPLES) list.shift()
+  }
+
+  /**
+   * 取样本（毫秒），reset 时清空：每种面板「标脏到画完」的延迟（kind）与画一次的耗时（kind.draw）、帧间隔（frame，
+   * 空闲时不出帧，两帧隔得长只说明中间没东西要画），加上 record 记的。
+   */
   takeSamples(reset: boolean): Record<string, number[]> {
     const out = this.samples
     if (reset) this.samples = {}
@@ -60,13 +72,17 @@ export class PaintScheduler {
 
   private run(): void {
     this.pending = false
+    const start = this.now()
+    if (this.lastFrame !== null) this.record('frame', start - this.lastFrame)
+    this.lastFrame = start
     for (const job of this.jobs.values()) {
       if (!job.dirty || !job.visible) continue
       job.dirty = false
+      const begin = this.now()
       job.draw()
-      const list = (this.samples[job.kind] ??= [])
-      list.push(this.now() - job.dirtyAt)
-      if (list.length > MAX_SAMPLES) list.shift()
+      const end = this.now()
+      this.record(job.kind, end - job.dirtyAt)
+      this.record(`${job.kind}.draw`, end - begin)
     }
   }
 }

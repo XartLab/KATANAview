@@ -1,11 +1,11 @@
 import { useSelector } from '@tanstack/react-store'
 import { feedFor, useDirectory } from '../../connections/data-sources'
-import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
-import type { MenuEntry, PanelContext } from '../kit/types'
-import { priceDecimals, resolveGrouping } from './dom-model'
+import { priceDecimals, resolveGrouping } from './grouping'
+import { usePanelHost } from './host'
+import { DropdownTool } from './MenuEntries'
+import type { MenuEntry, PanelContext } from './types'
 
-/** 工具条上的价位合并（照 OpenMarket 的档位下拉）：可选档位随这个品种的价格变；没有品种信息时不可用。 */
+/** 工具条上的价位合并（照 OpenMarket 的档位下拉）：可选档位随这个品种的价格变；没有品种信息时不可用。设置键是 grouping。 */
 export function GroupingTool({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)

@@ -1,0 +1,67 @@
+import * as THREE from 'three/webgpu'
+
+// 画图 Worker 里唯一的 GPU 上下文（决策记录 0006）：一个 three.js 渲染器画在一块不显示的画布上，每一层（一个热力面板）
+// 画完马上把这块拷进面板自己的画布（three.js 手册 Multiple Canvases, Multiple Scenes 的另一种做法：离屏渲染再 drawImage）。
+// 层的画面跟面板的文字层在同一块画布里，拖分隔条、最大化、缩放窗口时跟着面板一起变，不会跟面板错开一帧（铺在工作区底下
+// 的共用画布会，手册里也提到「画得慢时会落在页面后面」，2026-10-07 在 au-5090 上看得到）。代价是每层每画一次多一次 GPU 拷贝。
+// 默认 WebGL2 后端：这份负载上它的 CPU 开销不到 WebGPU 后端的一半（见 docs/architecture/gpu-spike.md）。
+// 画布只长不缩，跟画过的最大一层一样大；改尺寸会清空画布，每层画之前本来就清，不碍事。
+
+/** 一层：只管按自己的相机画自己的场景（相机用 CSS 像素，视口已按这一层的大小设好）。 */
+export type StageLayer = { render(renderer: THREE.WebGPURenderer): void }
+
+/** 拷到哪：主线程或 Worker 里的 2D 上下文。 */
+export type StageTarget = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
+export class GpuStage {
+  private readonly canvas = new OffscreenCanvas(1, 1)
+  private readonly renderer: THREE.WebGPURenderer
+  private ready = false
+  private disposed = false
+  /** 后端名（WebGL2 / WebGPU），开发调试用。 */
+  backend = ''
+
+  /** onReady：渲染器初始化好了（之前的 draw 都返回 false），宿主借此重画一遍。 */
+  constructor(onReady: () => void, onError: (error: unknown) => void) {
+    this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas as unknown as HTMLCanvasElement, antialias: false, alpha: true, forceWebGL: true })
+    this.renderer.autoClear = false
+    // 尺寸、视口一律按设备像素给；层的相机用 CSS 像素，视口把它铺满，两者的比就是像素比。
+    this.renderer.setPixelRatio(1)
+    this.renderer.init().then(() => {
+      if (this.disposed) return
+      this.ready = true
+      this.backend = (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2'
+      onReady()
+    }, onError)
+  }
+
+  /**
+   * 画一层，拷进 target 左上角 width × height（CSS 像素，像素比 ratio）那一块。还没初始化好返回 false。
+   * 拷贝在同一个任务里紧跟着画：画布的内容这时还在，下一层再画也不影响已经拷走的。
+   */
+  draw(layer: StageLayer, target: StageTarget, width: number, height: number, ratio: number): boolean {
+    if (!this.ready) return false
+    const w = Math.round(width * ratio)
+    const h = Math.round(height * ratio)
+    if (w <= 0 || h <= 0) return true
+    if (w > this.canvas.width || h > this.canvas.height) this.renderer.setSize(Math.max(w, this.canvas.width), Math.max(h, this.canvas.height), false)
+    const renderer = this.renderer
+    // WebGPURenderer 的视口与裁剪原点在左上（老的 WebGLRenderer 在左下），两个后端一样；拷的时候也从左上取。
+    renderer.setViewport(0, 0, w, h)
+    renderer.setScissor(0, 0, w, h)
+    renderer.setScissorTest(true)
+    renderer.setClearColor(0x000000, 0)
+    renderer.clear()
+    layer.render(renderer)
+    target.save()
+    target.setTransform(1, 0, 0, 1, 0, 0)
+    target.drawImage(this.canvas, 0, 0, w, h, 0, 0, w, h)
+    target.restore()
+    return true
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.renderer.dispose()
+  }
+}

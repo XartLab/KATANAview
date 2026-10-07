@@ -4,12 +4,12 @@ import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
+import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { usePanelHost } from '../kit/host'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
-import { priceDecimals, resolveGrouping } from './dom-model'
 import { DOM_CENTER, DOM_PAINTER, type DomStatus, type DomView } from './dom-painter'
 
 // 市场深度主体（主线程这一半）：列头是 DOM；行交给画图 Worker 画，数据也在 Worker 里收（dom-painter.ts）。

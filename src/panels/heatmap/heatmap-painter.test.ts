@@ -1,0 +1,169 @@
+import type { Datafeed, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/chart'
+import type { HeatmapScene } from '@katanaview/chart/gpu'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
+import { TIME_AXIS_HEIGHT } from './heatmap-draw'
+import { createHeatmapPainter } from './heatmap-painter'
+import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
+
+// GPU 层换成记录型的假层：只看画家交给它画什么（热力与气泡本身的像素在图表包的浏览器测试里验）。
+const scenes: HeatmapScene[] = []
+vi.mock('@katanaview/chart/gpu', () => ({
+  HeatmapLayer: class {
+    setPalette() {}
+    update(scene: HeatmapScene) { scenes.push(scene) }
+    render() {}
+    dispose() {}
+  },
+}))
+
+/** 记下清画布、写字的先后（GPU 层拷进来的那一下由假 GPU 记），看热力是不是垫在文字层底下。 */
+function fakeContext(calls: string[]) {
+  const noop = () => {}
+  return {
+    setTransform: noop, clearRect: () => calls.push('clear'), save: noop, restore: noop, beginPath: noop, rect: noop, clip: noop, moveTo: noop, lineTo: noop,
+    stroke: noop, setLineDash: noop, fillRect: noop, fillText: () => calls.push('text'), measureText: (text: string) => ({ width: text.length * 6 }),
+  }
+}
+
+const colors = { background: '#000', axis: '#000', text: '#fff', muted: '#888', grid: '#222', ask: '#f00', bid: '#0f0', buy: '#0f0', sell: '#f00', now: '#ff0', crosshair: '#ccc', labelText: '#000' }
+const VIEW: HeatmapView = {
+  tick: 1, step: 1, decimals: 0, palette: 'atas', lowerPercentile: 20, upperPercentile: 98,
+  heatmap: true, bubbles: true, bestPrices: true, depth: true, volume: true,
+  bubbleSize: 25, clustering: 3, bubbleCalc: 'delta', bubbleFill: 'pie', colors, font: '11px sans-serif',
+}
+
+const NOW = 1_800_000_000_000
+
+function setup(view: HeatmapView = VIEW, ratio = 2) {
+  let onDepth: (update: DepthUpdate) => void = () => {}
+  let onTrades: (trades: Trade[]) => void = () => {}
+  const history: DepthSnapshot[] = [{ time: NOW - 60_000, bids: [{ price: 99, amount: 4 }], asks: [{ price: 101, amount: 6 }] }]
+  const feed = {
+    subscribeDepth: (_request: unknown, callback: (update: DepthUpdate) => void) => { onDepth = callback; return () => {} },
+    subscribeTrades: (_request: unknown, callback: (trades: Trade[]) => void) => { onTrades = callback; return () => {} },
+    getDepthHistory: () => Promise.resolve(history),
+    getTrades: () => Promise.resolve([]),
+  } as unknown as Datafeed
+  const statuses: HeatmapStatus[] = []
+  const calls: string[] = []
+  const context = fakeContext(calls)
+  const drawn: { target: unknown; width: number; height: number; ratio: number }[] = []
+  const gpu: PaintGpu = { draw: (_layer, target, width, height, ratio) => { calls.push('gpu'); drawn.push({ target, width, height, ratio }); return true }, error: () => null }
+  const canvas = { width: 1200, height: 800, getContext: () => context } as unknown as OffscreenCanvas
+  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as HeatmapStatus), gpu }
+  const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio })
+  const book = (bid: number, ask: number) => onDepth({ time: Date.now(), snapshot: true, bids: [{ price: bid, amount: 5 }, { price: bid - 1, amount: 50 }], asks: [{ price: ask, amount: 7 }] })
+  return { painter, statuses, calls, context, drawn, book, trade: (trade: Trade) => onTrades([trade]) }
+}
+
+describe('热力图的画家（Worker 里那一半）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW })
+    scenes.length = 0
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('盘口到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子；GPU 画完拷进自己画布的画面那一块，文字层画在上面', async () => {
+    const { painter, statuses, calls, context, drawn, book } = setup()
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    expect(statuses.at(-1)).toMatchObject({ ready: true })
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const scene = scenes.at(-1)!
+    expect(scene.grids).toHaveLength(2)
+    expect(scene.grids[1].latest).not.toBeNull()
+    // 第 100 档（买一）有 5、第 99 档有 50（细格子），补来的历史写在粗格子里。
+    expect(scene.grids[1].amount(scene.grids[1].latest!, 99)).toBe(50)
+    expect(scene.grids[0].amount(scene.grids[0].columnOf(NOW - 60_000), 101)).toBe(6)
+    expect(scene.extend).not.toBeNull()
+    const last = drawn.at(-1)!
+    expect(last.target).toBe(context)
+    expect(last.width).toBe(scene.width)
+    expect(last.width).toBeLessThan(600)
+    expect([last.height, last.ratio]).toEqual([400 - TIME_AXIS_HEIGHT, 2])
+    // 这一帧：先清画布，再拷 GPU 层，文字层在后面，中间不再清。
+    const frame = calls.slice(calls.lastIndexOf('clear'))
+    expect(frame[1]).toBe('gpu')
+    expect(frame.indexOf('text')).toBeGreaterThan(1)
+  })
+
+  it('175% 缩放：画面那一块按物理像素对齐，GPU 那层铺满整数个像素，坐标轴紧接着起画', async () => {
+    const { painter, drawn, book } = setup(VIEW, 1.75)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(200)
+    painter.draw()
+    const { width, height, ratio } = drawn.at(-1)!
+    for (const css of [width, height]) expect(Math.abs(css * ratio - Math.round(css * ratio))).toBeLessThan(1e-9)
+    expect(600 - width).toBeLessThan(80)
+  })
+
+  it('买一卖一线与时间网格交给 GPU 层：网格在前、线在后，最后一段之后虚线到画面右边；关掉买一卖一只剩网格', async () => {
+    const on = setup()
+    on.book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    on.painter.draw()
+    const scene = scenes.at(-1)!
+    const grid = scene.rects.filter((rect) => rect.alpha < 0.1)
+    const lines = scene.rects.filter((rect) => rect.alpha >= 0.1)
+    expect(grid.length).toBeGreaterThan(0)
+    expect(lines.length).toBeGreaterThan(0)
+    expect(scene.rects.indexOf(lines[0])).toBeGreaterThan(scene.rects.indexOf(grid.at(-1)!))
+    const dashed = lines.filter((rect) => rect.dash)
+    expect(dashed.map((rect) => rect.color).sort()).toEqual([colors.ask, colors.bid].sort())
+    for (const rect of dashed) expect(rect.x + rect.width).toBeCloseTo(scene.width)
+    scenes.length = 0
+    const off = setup({ ...VIEW, bestPrices: false })
+    off.book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    off.painter.draw()
+    expect(scenes.at(-1)!.rects.every((rect) => rect.alpha < 0.1)).toBe(true)
+  })
+
+  it('关掉热力：不交格子、不延伸；关掉气泡：不交气泡', async () => {
+    const trade: Trade = { id: 't', time: NOW + 50, price: 100, amount: 2, side: 'buy' }
+    const on = setup()
+    on.book(100, 101)
+    on.trade(trade)
+    await vi.advanceTimersByTimeAsync(200)
+    on.painter.draw()
+    expect(scenes.at(-1)!.grids.length).toBeGreaterThan(0)
+    expect(scenes.at(-1)!.bubbles.length).toBe(1)
+    scenes.length = 0
+    const off = setup({ ...VIEW, heatmap: false, bubbles: false })
+    off.book(100, 101)
+    off.trade(trade)
+    await vi.advanceTimersByTimeAsync(200)
+    off.painter.draw()
+    expect(scenes.at(-1)!.grids).toEqual([])
+    expect(scenes.at(-1)!.extend).toBeNull()
+    expect(scenes.at(-1)!.bubbles).toEqual([])
+  })
+
+  it('横向拖过 4 像素退出跟随（回报 following: false）；回到实时的命令恢复', async () => {
+    const { painter, statuses, book } = setup()
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(200)
+    painter.draw()
+    painter.input({ type: 'pointer', phase: 'down', x: 100, y: 100 })
+    painter.input({ type: 'pointer', phase: 'move', x: 103, y: 100 })
+    expect(statuses.at(-1)).toMatchObject({ following: true })
+    painter.input({ type: 'pointer', phase: 'move', x: 120, y: 100 })
+    expect(statuses.at(-1)).toMatchObject({ following: false })
+    painter.input({ type: 'pointer', phase: 'up', x: 120, y: 100 })
+    painter.input({ type: 'command', name: HEATMAP_LIVE })
+    expect(statuses.at(-1)).toMatchObject({ following: true })
+  })
+
+  it('滚轮：画面上缩放时间，价格轴上缩放价格', async () => {
+    const { painter, statuses, book } = setup()
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(200)
+    painter.draw()
+    painter.input({ type: 'wheel', deltaY: -300, x: 100, y: 100 })
+    expect(statuses.at(-1)!.span).toBeCloseTo(120_000 / 1.15)
+    painter.input({ type: 'wheel', deltaY: 300, x: 590, y: 100 })
+    expect(statuses.at(-1)!.pxPerLevel).toBeCloseTo(40 / 1.15)
+  })
+})

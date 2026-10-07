@@ -1,0 +1,114 @@
+import { createStore, useSelector } from '@tanstack/react-store'
+import { useEffect, useState } from 'react'
+import { useDirectory } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { Button } from '../../ui/Button'
+import { priceDecimals, resolveGrouping } from '../kit/grouping'
+import { usePanelHost } from '../kit/host'
+import { PaintSurface } from '../kit/PaintSurface'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { HEATMAP_LIVE, HEATMAP_PAINTER, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
+
+// 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
+// 这里算画法参数、显示状态，把滚轮、指针、双击转过去。
+
+/** 工具条的「回到实时」够不着主体，经这张表找到它（跟市场深度的「回到中间」一样）。 */
+export const heatmapViews = new Map<string, { live(): void }>()
+/** 各个热力图是不是正跟着实时走：工具条按它决定「回到实时」能不能点。 */
+export const heatmapFollowing = createStore<Record<string, boolean>>({})
+
+const INITIAL: HeatmapStatus = { ready: false, live: false, following: true, span: 0, pxPerLevel: 0, history: 'loading', gpuError: null }
+
+const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
+
+/** 从元素上读颜色（Worker 读不到 CSS 变量）。 */
+function readColors(element: Element): HeatmapColors {
+  const style = getComputedStyle(element)
+  return {
+    background: css(style, '--bg-100'),
+    axis: css(style, '--bg-100'),
+    text: css(style, '--ink-100'),
+    muted: css(style, '--ink-300'),
+    grid: css(style, '--line-100'),
+    ask: css(style, '--pnl-down-area'),
+    bid: css(style, '--pnl-up-area'),
+    buy: css(style, '--pnl-up-area'),
+    sell: css(style, '--pnl-down-area'),
+    now: css(style, '--ink-300'),
+    crosshair: css(style, '--ink-200'),
+    labelText: css(style, '--bg-000'),
+  }
+}
+
+export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
+  const { instance } = ctx
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const symbol = instance.symbol
+  const source = symbol ? sourceFor(symbol, connections) : null
+  const feed = source?.feed() ?? null
+  const directory = useDirectory(feed ? connections : [])
+  if (symbol === null) {
+    return <PanelState tag="未激活" title="选择一个品种看它的盘口热力" actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>} />
+  }
+  if (feed === null) {
+    return <PanelState tag="未连接" title={`${symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
+      <p>这个品种的数据源还没连接，热力图不显示任何挂单。</p>
+    </PanelState>
+  }
+  if (!feed.subscribeDepth) {
+    return <PanelState tag="不支持" title="这个数据源不提供盘口"><p>热力图要实时盘口。</p></PanelState>
+  }
+  const instrument = directory?.byRef.get(symbol)
+  if (!instrument) return <PanelState tag="加载中" title="正在取品种信息" />
+  return <HeatmapPlot key={symbol} ctx={ctx} source={source!.id} symbol={symbol} precision={instrument.precision} price={directory?.quotes.get(symbol)?.last ?? null} />
+}
+
+function HeatmapPlot({ ctx, source, symbol, precision, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; price: number | null }) {
+  const { settings, instance } = ctx
+  const [status, setStatus] = useState<HeatmapStatus>(INITIAL)
+  const grouping = resolveGrouping(precision, price, Number(settings.grouping))
+  const view = (element: HTMLElement): HeatmapView => ({
+    tick: grouping.tick,
+    step: grouping.step,
+    decimals: priceDecimals(precision, grouping.step),
+    palette: String(settings.palette),
+    lowerPercentile: Number(settings.lowerCutoff),
+    upperPercentile: Math.max(Number(settings.upperCutoff), Number(settings.lowerCutoff)),
+    heatmap: settings.heatmap === true,
+    bubbles: settings.bubbles === true,
+    bestPrices: settings.bestPrices === true,
+    depth: settings.depth === true,
+    volume: settings.volume === true,
+    bubbleSize: Number(settings.bubbleSize),
+    clustering: Number(settings.clustering),
+    bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
+    bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
+    colors: readColors(element),
+    font: `11px ${getComputedStyle(element).getPropertyValue('--font-mono').trim() || 'monospace'}`,
+  })
+
+  useEffect(() => {
+    heatmapFollowing.setState((state) => ({ ...state, [instance.id]: status.following }))
+  }, [instance.id, status.following])
+  useEffect(() => () => heatmapFollowing.setState(({ [instance.id]: _gone, ...rest }) => rest), [instance.id])
+
+  return <div className="kc-heatmap" data-following={status.following} data-span={status.span} data-px-per-level={status.pxPerLevel.toFixed(2)}>
+    <PaintSurface
+      kind={HEATMAP_PAINTER} source={source} symbol={symbol} view={view} wheel pointer
+      onStatus={(next) => setStatus(next as HeatmapStatus)}
+      onHandle={(handle) => {
+        if (handle) heatmapViews.set(instance.id, { live: () => handle.input({ type: 'command', name: HEATMAP_LIVE }) })
+        else heatmapViews.delete(instance.id)
+      }}
+      className="kc-heatmap-plot" canvasClassName="kc-heatmap-canvas"
+      label={`${symbol} 盘口热力图：滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时`}
+      title={status.live ? undefined : '实时盘口未连上'}
+    >
+      {status.gpuError !== null
+        ? <PanelState tag="不支持" title="这个浏览器画不了热力图"><p>热力图要 WebGL2：{status.gpuError}</p></PanelState>
+        : !status.ready && <PanelState tag="加载中" title="正在等盘口" />}
+    </PaintSurface>
+  </div>
+}

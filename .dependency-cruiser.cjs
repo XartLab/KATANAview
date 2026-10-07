@@ -35,16 +35,23 @@ module.exports = {
     {
       name: 'app-uses-package-entry',
       severity: 'error',
-      comment: '应用只能从包的出口（@katanaview/chart、@katanaview/market）引入，不许伸手进包的内部文件。',
+      comment: '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market）引入，不许伸手进包的内部文件。',
       from: { path: '^src/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)' },
+      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)', pathNot: '^packages/chart/src/gpu/index\\.ts$' },
     },
     {
       name: 'package-uses-package-entry',
       severity: 'error',
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)', pathNot: '^packages/$1/' },
+      to: { path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$)', pathNot: '^packages/$1/' },
+    },
+    {
+      name: 'app-gpu-in-paint-worker-only',
+      severity: 'error',
+      comment: 'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
+      from: { path: '^src/main\\.tsx$' },
+      to: { path: '^packages/chart/src/gpu/', reachable: true },
     },
     // 应用内部分层，从下到上：styles → ui、connections → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
@@ -155,6 +162,20 @@ module.exports = {
       comment: 'view 不依赖公开接口层与数据源。',
       from: { path: '^packages/chart/src/view/', pathNot: '\\.test\\.ts$' },
       to: { path: '^packages/chart/src/(api|data)/' },
+    },
+    {
+      name: 'chart-gpu-beside-render',
+      severity: 'error',
+      comment: 'gpu（three.js 的舞台与层）跟 render 同一级：只用 model 的数据与计算，不碰 Canvas 画法、可画层、DOM、公开接口与数据源。',
+      from: { path: '^packages/chart/src/gpu/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(render|primitives|view|api|data|studies)/' },
+    },
+    {
+      name: 'chart-gpu-own-entry',
+      severity: 'error',
+      comment: 'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。',
+      from: { path: '^packages/chart/src/(?!gpu/)' },
+      to: { path: '^packages/chart/src/gpu/' },
     },
     {
       name: 'chart-data-uses-model-types',

@@ -16,6 +16,10 @@
      `env.report()` 回报；画法函数接 `Context2D`，主线程与 Worker 都能用。
    - 在 `src/paint-worker.ts` 的 `painters` 里登记它。
    - 主体组件里用 `PaintSurface`：传面板种类、数据源 id、品种，和一个按元素算画法参数的函数（颜色、字体从 CSS 变量读）。
+     要滚轮、指针、双击的加 `wheel`、`pointer`（输入带画布里的坐标转给画家的 `input()`）。
+   - **画在 GPU 上的**（照热力图）：画家建自己的层（图表包 `@katanaview/chart/gpu` 里实现 `StageLayer` 的），`draw()` 里先清画布、
+     更新层，再 `env.gpu.draw(layer, g, 宽, 高, 像素比)`：Worker 里唯一的渲染器画完拷进自己画布的左上角那块，文字层接着画在上面。
+     主线程的文件不引画家文件，共用的常量与类型放 `<kind>-view.ts`，three.js 才不进主线程的包。
 8. **测试**：设置、列、工具条、模板、画家的行为写单测（画家用假数据源和记录型画布）；界面在浏览器里跑一遍再说做完。
 9. 在 CHANGELOG 的「Unreleased」下记一条。
 

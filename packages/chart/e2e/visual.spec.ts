@@ -3,6 +3,7 @@ import type { ChartOptions, DeepPartial } from '../src'
 import { open } from './support'
 
 // 截图对比：图型、极值标注、价格轴最高 / 最低、指标与副图。数据是录下的真实行情，倒计时与脉冲关掉。
+// 热力图 GPU 层另有一张：喂的是一组已知的挂单量（e2e/harness/heatmap-scene.ts），看热力、底色、气泡的样子。
 const SCENES: [string, DeepPartial<ChartOptions>, { spacing?: number }][] = [
   ['candles', {}, {}],
   ['candles-zoomed', {}, { spacing: 30 }],
@@ -38,3 +39,8 @@ test('price-lines', async ({ page }) => {
   await expect(page).toHaveScreenshot('price-lines.png')
 })
 
+test('heatmap-layer', async ({ page }) => {
+  await page.goto('/heatmap.html')
+  await page.evaluate(async () => { await window.heat.draw() })
+  await expect(page.locator('#stage')).toHaveScreenshot('heatmap-layer.png')
+})

@@ -1,0 +1,226 @@
+import type { Context2D } from '../kit/paint-protocol'
+import type { HeatmapColors } from './heatmap-view'
+import type { VisibleWindow } from './heatmap-viewport'
+
+// 热力图的文字层：Canvas2D，画在热力上面（热力、线、气泡在 GPU 上画，见 @katanaview/chart/gpu 的 HeatmapLayer，
+// 画完拷进同一块画布）。画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）：
+// - 「现在」线：黄色竖线。
+// - 盘口条：贴着价格轴从右往左伸，卖在上、买在下；每档撑满整档高，档与档连成一片。
+// - 成交量：底部一排细竖条，主动买、主动卖分开。
+// - 十字线：虚线，坐标轴上显示价格与时间（到毫秒），没有提示框。
+// - 坐标轴：等宽数字；时间一律到毫秒；卖一红底、买一绿底标签。
+// 坐标轴区画实底，热力不进去，读数不受影响。线、条、标签都按设备像素对齐（175% 这类缩放下 1 像素的线不发虚）。
+
+export const TIME_AXIS_HEIGHT = 22
+const AXIS_PAD = 8
+const MIN_PRICE_AXIS = 56
+const LABEL_HEIGHT = 16
+/** 价格刻度至少隔多少像素。 */
+const PRICE_TICK_GAP = 24
+/** 时间刻度至少隔多少像素（带毫秒的标签更长）。 */
+const TIME_TICK_GAP = 120
+/** 盘口条最长多少像素、占画面宽度的几成。 */
+const DEPTH_MAX = 80
+const DEPTH_SHARE = 0.08
+/** 成交量细条区最高多少像素、占画面高度的几成。 */
+const VOLUME_MAX = 48
+const VOLUME_SHARE = 0.12
+
+export type DepthBar = { level: number; amount: number; side: 'bid' | 'ask' }
+export type VolumeBar = { x: number; width: number; buy: number; sell: number }
+
+export type OverlayInput = {
+  width: number
+  height: number
+  plotWidth: number
+  plotHeight: number
+  window: VisibleWindow
+  /** 一档多少钱（最小变动价位 × 合并档位）。 */
+  levelPrice: number
+  decimals: number
+  colors: HeatmapColors
+  /** 坐标轴的字（等宽）。 */
+  font: string
+  /** 设备像素比：线与条按它对齐到整物理像素。 */
+  ratio: number
+  /** 「现在」线的时间；没数据是 null。 */
+  now: number | null
+  /** 价格轴上的买一、卖一标签（档）；不显示是 null。 */
+  labels: { bid: number | null; ask: number | null } | null
+  depth: readonly DepthBar[] | null
+  volume: readonly VolumeBar[] | null
+  crosshair: { x: number; y: number } | null
+}
+
+/** 价格轴宽度：按最长的价格标签量。 */
+export function priceAxisWidth(g: Context2D, font: string, sample: string): number {
+  g.font = font
+  return Math.max(MIN_PRICE_AXIS, Math.ceil(g.measureText(sample).width) + AXIS_PAD * 2)
+}
+
+const STEPS = [1, 2, 5]
+
+/** 价格刻度隔几档：1、2、5、10、20、50…里第一个让刻度隔得够开的。 */
+export function priceTickEvery(pxPerLevel: number): number {
+  for (let scale = 1; ; scale *= 10) {
+    for (const step of STEPS) if (step * scale * pxPerLevel >= PRICE_TICK_GAP) return step * scale
+  }
+}
+
+const TIME_STEPS = [100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000, 3_600_000]
+
+/** 时间刻度隔多久：一串整数时长里第一个让刻度隔得够开的。 */
+export function timeTickEvery(msPerPx: number): number {
+  return TIME_STEPS.find((step) => step / msPerPx >= TIME_TICK_GAP) ?? TIME_STEPS[TIME_STEPS.length - 1]
+}
+
+const pad = (value: number, size = 2) => String(value).padStart(size, '0')
+
+/** 本地时间 HH:MM:SS，带毫秒时 HH:MM:SS.mmm（ATAS Web 的格式）。 */
+export function formatTime(time: number, milliseconds: boolean): string {
+  const date = new Date(time)
+  const base = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  return milliseconds ? `${base}.${pad(date.getMilliseconds(), 3)}` : base
+}
+
+/** 文字层：画在热力上面（画家已清过画布，画面那一块是 GPU 拷来的热力与气泡）。 */
+/** 对齐到整物理像素（CSS 像素进、CSS 像素出）。 */
+export const snapTo = (ratio: number) => (value: number) => Math.round(value * ratio) / ratio
+
+/** 一条细线该有几个物理像素宽，换成 CSS 像素：css 个 CSS 像素取整到物理像素，至少 1 个。 */
+export const lineWidth = (css: number, ratio: number) => Math.max(1, Math.round(css * ratio)) / ratio
+
+export function drawOverlay(g: Context2D, input: OverlayInput): void {
+  const { width, height, plotWidth, plotHeight, window, colors, ratio } = input
+  const snap = snapTo(ratio)
+  const hair = lineWidth(1, ratio)
+  const xOf = (time: number) => ((time - window.left) / (window.right - window.left)) * plotWidth
+  const yOf = (level: number) => plotHeight - ((level - window.bottom) / (window.top - window.bottom)) * plotHeight
+  const pxPerLevel = plotHeight / (window.top - window.bottom)
+  const priceText = (level: number) => (level * input.levelPrice).toFixed(input.decimals)
+
+  g.font = input.font
+  g.textBaseline = 'middle'
+
+  g.save()
+  g.beginPath()
+  g.rect(0, 0, plotWidth, plotHeight)
+  g.clip()
+  if (input.volume?.length) drawVolume(g, input.volume, plotHeight, colors, snap, hair)
+  if (input.now !== null) {
+    g.fillStyle = colors.now
+    g.fillRect(snap(xOf(input.now)), 0, hair, plotHeight)
+  }
+  if (input.depth?.length) drawDepth(g, input.depth, plotWidth, yOf, colors, snap)
+  g.restore()
+
+  // 价格轴。
+  g.fillStyle = colors.axis
+  g.fillRect(plotWidth, 0, width - plotWidth, height)
+  g.fillRect(0, plotHeight, plotWidth, height - plotHeight)
+  g.fillStyle = colors.grid
+  g.fillRect(plotWidth, 0, hair, plotHeight)
+  g.fillRect(0, plotHeight, plotWidth, hair)
+  const every = priceTickEvery(pxPerLevel)
+  g.fillStyle = colors.muted
+  g.textAlign = 'left'
+  for (let level = Math.ceil(window.bottom / every) * every; level <= window.top; level += every) {
+    const y = yOf(level)
+    if (y < LABEL_HEIGHT / 2 || y > plotHeight - LABEL_HEIGHT / 2) continue
+    g.fillText(priceText(level), plotWidth + AXIS_PAD, y)
+  }
+  const labels = input.labels
+  if (labels?.ask != null) axisLabel(g, priceText(labels.ask), plotWidth, width, yOf(labels.ask), colors.ask, colors.labelText, snap)
+  if (labels?.bid != null) axisLabel(g, priceText(labels.bid), plotWidth, width, yOf(labels.bid), colors.bid, colors.labelText, snap)
+
+  // 时间轴。
+  const msPerPx = (window.right - window.left) / plotWidth
+  const step = timeTickEvery(msPerPx)
+  g.fillStyle = colors.muted
+  g.textAlign = 'center'
+  for (let time = Math.ceil(window.left / step) * step; time <= window.right; time += step) {
+    const x = xOf(time)
+    if (x < 30 || x > plotWidth - 30) continue
+    g.fillText(formatTime(time, true), x, plotHeight + TIME_AXIS_HEIGHT / 2)
+  }
+
+  if (input.crosshair) drawCrosshair(g, input, yOf, priceText, snap, hair)
+}
+
+/** 价格轴上的彩色标签（买一、卖一、十字线）。 */
+function axisLabel(g: Context2D, text: string, plotWidth: number, width: number, y: number, fill: string, ink: string, snap: (value: number) => number) {
+  g.fillStyle = fill
+  const top = snap(y - LABEL_HEIGHT / 2)
+  g.fillRect(snap(plotWidth + 1), top, width - snap(plotWidth + 1), snap(y + LABEL_HEIGHT / 2) - top)
+  g.fillStyle = ink
+  g.textAlign = 'left'
+  g.fillText(text, plotWidth + AXIS_PAD, y)
+}
+
+function drawDepth(g: Context2D, depth: readonly DepthBar[], plotWidth: number, yOf: (level: number) => number, colors: HeatmapColors, snap: (value: number) => number) {
+  const largest = depth.reduce((max, bar) => Math.max(max, bar.amount), 0)
+  if (largest <= 0) return
+  const longest = Math.min(DEPTH_MAX, plotWidth * DEPTH_SHARE)
+  const right = snap(plotWidth)
+  for (const bar of depth) {
+    // 每档撑满整档高：上下边都对齐到物理像素，相邻两档共用一条边，不留缝也不叠（照 ATAS Web）。
+    const top = snap(yOf(bar.level + 0.5))
+    const bottom = snap(yOf(bar.level - 0.5))
+    const left = snap(right - Math.max(1, (bar.amount / largest) * longest))
+    g.fillStyle = bar.side === 'ask' ? colors.ask : colors.bid
+    g.fillRect(left, top, right - left, bottom - top)
+  }
+}
+
+function drawVolume(g: Context2D, bars: readonly VolumeBar[], plotHeight: number, colors: HeatmapColors, snap: (value: number) => number, hair: number) {
+  const tallest = Math.min(VOLUME_MAX, plotHeight * VOLUME_SHARE)
+  const largest = bars.reduce((max, bar) => Math.max(max, bar.buy, bar.sell), 0)
+  if (largest <= 0) return
+  const base = snap(plotHeight)
+  for (const bar of bars) {
+    const left = snap(bar.x)
+    const middle = snap(bar.x + bar.width / 2)
+    // 相邻两桶之间留一个物理像素的缝。
+    const right = snap(bar.x + bar.width) - hair
+    if (bar.buy > 0 && middle > left) {
+      g.fillStyle = colors.buy
+      const top = snap(plotHeight - (bar.buy / largest) * tallest)
+      g.fillRect(left, top, middle - left, base - top)
+    }
+    if (bar.sell > 0 && right > middle) {
+      g.fillStyle = colors.sell
+      const top = snap(plotHeight - (bar.sell / largest) * tallest)
+      g.fillRect(middle, top, right - middle, base - top)
+    }
+  }
+}
+
+function drawCrosshair(g: Context2D, input: OverlayInput, yOf: (level: number) => number, priceText: (level: number) => string, snap: (value: number) => number, hair: number) {
+  const { plotWidth, plotHeight, window, colors, width } = input
+  const { x, y } = input.crosshair!
+  if (x < 0 || x > plotWidth || y < 0 || y > plotHeight) return
+  // 细虚线：线宽一个物理像素，线心在像素中间。
+  const vx = snap(x) + hair / 2
+  const hy = snap(y) + hair / 2
+  g.strokeStyle = colors.crosshair
+  g.lineWidth = hair
+  g.setLineDash([4, 4])
+  g.beginPath()
+  g.moveTo(vx, 0)
+  g.lineTo(vx, plotHeight)
+  g.moveTo(0, hy)
+  g.lineTo(plotWidth, hy)
+  g.stroke()
+  g.setLineDash([])
+  const level = window.bottom + ((plotHeight - y) / plotHeight) * (window.top - window.bottom)
+  axisLabel(g, priceText(Math.round(level)), plotWidth, width, yOf(Math.round(level)), colors.crosshair, colors.axis, snap)
+  const time = window.left + (x / plotWidth) * (window.right - window.left)
+  const text = formatTime(time, true)
+  const labelWidth = g.measureText(text).width + AXIS_PAD * 2
+  const left = snap(Math.min(Math.max(0, x - labelWidth / 2), plotWidth - labelWidth))
+  g.fillStyle = colors.crosshair
+  g.fillRect(left, snap(plotHeight + 1), snap(labelWidth), snap(TIME_AXIS_HEIGHT - 1))
+  g.fillStyle = colors.axis
+  g.textAlign = 'center'
+  g.fillText(text, left + labelWidth / 2, plotHeight + TIME_AXIS_HEIGHT / 2)
+}
