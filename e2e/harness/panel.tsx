@@ -1,0 +1,96 @@
+import { createStore } from '@tanstack/react-store'
+import { GpuStage } from '@katanaview/chart/gpu'
+import { createRoot } from 'react-dom/client'
+import { sourceById } from '../../src/connections/sources'
+import type { PanelKind } from '../../src/panels/catalog'
+import { resolveSettings } from '../../src/panels/kit/config'
+import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint-client'
+import { createPaintHost } from '../../src/panels/kit/paint-host'
+import type { FromPaint } from '../../src/panels/kit/paint-protocol'
+import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
+import type { PanelContext, PanelInstance, Settings } from '../../src/panels/kit/types'
+import { specFor } from '../../src/panels/registry'
+import { PAINTERS } from '../../src/painters'
+import '@fontsource-variable/inter'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '../../src/styles/tokens.css'
+import '../../src/styles/base.css'
+import '../../src/ui/ui.css'
+import '../../src/styles/shell.css'
+import '../../src/styles/panel.css'
+import '../../src/styles/symbol.css'
+
+// 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
+// 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
+// 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；connect=off 不接模拟行情（看空态）；width、height 面板大小。
+
+const params = new URLSearchParams(location.search)
+const kind = (params.get('kind') ?? 'smartTape') as PanelKind
+const symbol = params.get('symbol')
+const settings = JSON.parse(params.get('settings') ?? '{}') as Settings
+const connections = params.get('connect') === 'off' ? [] : ['sim']
+const width = Number(params.get('width') ?? 480)
+const height = Number(params.get('height') ?? 320)
+
+const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
+const scheduler = new PaintScheduler((callback) => { requestAnimationFrame(() => callback()) }, () => performance.now())
+const paintHost = createPaintHost({
+  painters: PAINTERS,
+  feed: (id) => sourceById(id)?.feed() ?? null,
+  scheduler,
+  // Worker 的回报是异步到的，这里也排到下一个微任务，免得画家在挂上的那一刻就回调到 React 的渲染里。
+  post: (message) => queueMicrotask(() => { for (const listener of listeners) listener({ data: message } as MessageEvent<FromPaint>) }),
+  stage: (onReady, onError) => new GpuStage(onReady, onError),
+  now: () => performance.now(),
+})
+const port: PaintPort = { postMessage: (message) => paintHost.handle(message), addEventListener: (_type, listener) => { listeners.push(listener) } }
+
+const spec = specFor(kind)
+const instance: PanelInstance = {
+  id: 'harness', kind, symbol, group: null,
+  config: { settings, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
+}
+const ctx: PanelContext = {
+  instance, workspaceId: 'harness', spec,
+  settings: resolveSettings(spec, settings),
+  market: 'all',
+  sync: { interval: false, crosshair: false, time: false, drawings: false },
+  dispatch: () => ({ ok: true }),
+  openSettings: () => {},
+  templates: { items: {}, defaultName: null },
+  openTemplates: () => {},
+  openDialog: () => {},
+  openPanelDialog: () => {},
+}
+const host: PanelHost = {
+  store: createStore({ prefs: { indicatorFavorites: [], indicatorRecents: [], connections } }),
+  toggleIndicatorFavorite: () => {},
+}
+
+const Body = spec.Body
+createRoot(document.getElementById('root')!).render(
+  <PaintContext value={createPaintClient(port)}>
+    <PanelHostContext value={host}>
+      <div id="pane" className="kc-pane-content" style={{ width, height }}><Body ctx={ctx} /></div>
+    </PanelHostContext>
+  </PaintContext>,
+)
+
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+export type PanelHarness = {
+  /** 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。 */
+  settle(): Promise<void>
+}
+
+const harness: PanelHarness = {
+  async settle() {
+    await document.fonts.ready
+    paintHost.invalidateAll()
+    await frame()
+    await frame()
+  },
+}
+Object.assign(window, { panelHarness: harness })

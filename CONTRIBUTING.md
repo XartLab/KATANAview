@@ -42,7 +42,7 @@ pnpm install --frozen-lockfile
 pnpm test          # structure checks (naming, layering), docs links, unit tests
 pnpm typecheck
 pnpm build
-pnpm test:e2e      # chart browser tests, if the chart changed
+pnpm test:e2e      # browser tests: the chart, and panel screenshots, if either changed
 ```
 
 Screenshot baselines are generated and compared inside the official Playwright image

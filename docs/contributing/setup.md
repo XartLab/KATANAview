@@ -17,7 +17,7 @@
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm test` | 先跑结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
 | `pnpm typecheck` | 应用与图表的类型检查。 |
-| `pnpm test:e2e` | 图表的浏览器测试。 |
+| `pnpm test:e2e` | 浏览器测试：图表的，加上面板的截图对比（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 
 截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，CI 也在这个镜像里跑；别的机器上跑

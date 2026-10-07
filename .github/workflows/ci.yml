@@ -28,8 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
 
-  chart-browser:
-    name: Chart browser tests
+  browser:
+    name: Browser tests (chart and panels)
     runs-on: ubuntu-latest
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
@@ -47,6 +47,8 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: chart-test-results
-          path: packages/chart/test-results
+          name: browser-test-results
+          path: |
+            packages/chart/test-results
+            test-results
           retention-days: 7

@@ -25,7 +25,7 @@ pnpm install --frozen-lockfile
 | `pnpm e2e` | 浏览器测试（Playwright）：画布尺寸、截图对比、交互、接口。 |
 | `pnpm e2e:update` | 有意改了外观时重生成截图基线。 |
 
-在 Console 根目录：`pnpm test` 会先跑结构检查（命名与分层）再跑全部单测；`pnpm test:e2e` 跑图表的浏览器测试。
+在 Console 根目录：`pnpm test` 会先跑结构检查（命名与分层）再跑全部单测；`pnpm test:e2e` 跑图表的浏览器测试（还有 Console 面板的截图对比）。
 
 ## 截图基线在 Playwright 官方镜像里比
 

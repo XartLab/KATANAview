@@ -1,6 +1,6 @@
 # 测试
 
-- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表再跑 `pnpm test:e2e`。
+- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表或画布上画的面板再跑 `pnpm test:e2e`。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
 - **单元测试**（Vitest，Node）：面板契约（设置、列、工具条、模板）、工作区模型、控制器、Agent 接口、市场包解析都直接测；
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
@@ -10,6 +10,17 @@
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`VITE_SIM_MARKET=on pnpm build` 打包，用 `vite preview` 起服务，
   连上「模拟行情」、选品种、看图），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+
+## 面板的截图对比
+
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑）：
+
+- 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
+  （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间，模拟行情才是固定的。
+- `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, connect })` 固定时间（`FIXED_TIME`）后打开测试台；
+  `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。时区固定 UTC，时间列才不随机器变。
+- 基线跟图表包一样在 Playwright 官方镜像里生成：先推分支，在 Actions 里对这个分支手动跑 Update screenshots，
+  它把新基线推到 `ci/update-screenshots`，逐张看过再快进进自己的分支。
 
 ## 浏览器里验证用什么
 

@@ -2,14 +2,11 @@ import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { sourceById } from './connections/sources'
-import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
-import { createHeatmapPainter } from './panels/heatmap/heatmap-painter'
-import { HEATMAP_PAINTER } from './panels/heatmap/heatmap-view'
 import { cappedFrames } from './panels/kit/frame-cap'
 import { createPaintHost } from './panels/kit/paint-host'
 import type { FromPaint, ToPaint } from './panels/kit/paint-protocol'
 import { PaintScheduler } from './panels/kit/paint-scheduler'
-import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
+import { PAINTERS } from './painters'
 
 // 画图 Worker 的入口（图表包决策记录 0006 第二轮）：DOM、磁带这类 Canvas2D 面板的画布交到这里画，行情也在这里收；
 // 主线程卡顿时，靠数据推着走的帧（新成交、盘口变化）照常出。主线程由 main.tsx 建这个 Worker，经 panels/kit/paint-client 说话。
@@ -31,7 +28,7 @@ const frame = scope.requestAnimationFrame
 
 const scheduler = new PaintScheduler(frame, () => performance.now())
 const host = createPaintHost({
-  painters: { [DOM_PAINTER]: createDomPainter, [TAPE_PAINTER]: createTapePainter, [HEATMAP_PAINTER]: createHeatmapPainter },
+  painters: PAINTERS,
   feed: (id) => sourceById(id)?.feed() ?? null,
   scheduler,
   post: (message) => scope.postMessage(message),

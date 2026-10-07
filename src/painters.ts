@@ -1,0 +1,13 @@
+import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
+import { createHeatmapPainter } from './panels/heatmap/heatmap-painter'
+import { HEATMAP_PAINTER } from './panels/heatmap/heatmap-view'
+import type { PainterFactory } from './panels/kit/paint-protocol'
+import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
+
+// 面板种类 → 画家：画图 Worker（paint-worker.ts）按它建画家；面板的截图测试台（e2e/harness/panel.tsx）也用这一张，
+// 测的就是 Worker 里跑的那一份。热力图的画家引 three.js，所以主线程的入口（main.tsx）不许引这个文件。
+export const PAINTERS: Readonly<Record<string, PainterFactory>> = {
+  [DOM_PAINTER]: createDomPainter,
+  [TAPE_PAINTER]: createTapePainter,
+  [HEATMAP_PAINTER]: createHeatmapPainter,
+}

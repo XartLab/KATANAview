@@ -1,4 +1,4 @@
-# 有意改了图表外观时手动触发：在跟 CI 同一个 Playwright 官方镜像里重生成截图基线，推到 ci/update-screenshots 分支。
+# 有意改了图表或面板的外观时手动触发：在跟 CI 同一个 Playwright 官方镜像里重生成截图基线，推到 ci/update-screenshots 分支。
 # 逐张看过新基线（git fetch 下来看图），没问题再合进 main。
 name: Update screenshots
 
@@ -29,7 +29,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -B ci/update-screenshots
-          git add packages/chart/e2e/__screenshots__
+          git add packages/chart/e2e/__screenshots__ e2e/__screenshots__
           if git diff --cached --quiet; then echo 'Baselines unchanged.'; exit 0; fi
           git commit -m 'test: 在 Playwright 官方镜像里重生成截图基线'
           git push --force origin ci/update-screenshots

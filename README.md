@@ -140,7 +140,7 @@ change has to pass.
 | `pnpm lint:docs` | Check that every relative link and heading anchor in the Markdown docs resolves. |
 | `pnpm test` | Run `lint:structure` and `lint:docs`, then the application, chart and market unit tests. |
 | `pnpm typecheck` | Check application and chart types. |
-| `pnpm test:e2e` | Run the chart's Playwright browser tests. |
+| `pnpm test:e2e` | Run the Playwright browser tests: the chart's, and the panel screenshots. |
 | `pnpm build` | Synchronize design tokens, check types and build the application. |
 
 Component files are named after the component they export (`ChartBody.tsx`); every other
