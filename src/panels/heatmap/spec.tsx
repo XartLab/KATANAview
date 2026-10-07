@@ -23,7 +23,7 @@ const fields: FieldSpec[] = [
   { key: 'lowerCutoff', label: '下截断 %（Cut-off Lower）', tab: 'heat', type: 'number', default: 20, min: 0, max: 95, step: 1, unit: '%', tip: '可见格子里挂单量在这个百分位以下的不画，小单因此不显示' },
   { key: 'grouping', label: '价位合并', tab: 'heat', type: 'number', default: 0, min: 0, max: 1_000_000_000, tip: '最小变动价位的倍数；0 = 按价格自动选。工具条上按档位选更方便' },
   { key: 'bubbles', label: '显示气泡（Bubbles）', tab: 'bubbles', type: 'bool', default: true },
-  { key: 'bubbleSize', label: '大小（Size）', tab: 'bubbles', type: 'number', default: 18, min: 5, max: 60, step: 1, unit: 'px', tip: '最大的气泡的半径' },
+  { key: 'bubbleSize', label: '大小（Size）', tab: 'bubbles', type: 'number', default: 20, min: 5, max: 60, step: 1, unit: 'px', tip: '最大的气泡的半径' },
   { key: 'clustering', label: '聚合（Clustering）', tab: 'bubbles', type: 'number', default: 3, min: 0.5, max: 10, step: 0.1, tip: '多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变' },
   { key: 'bubbleCalc', label: '大小按（Calc）', tab: 'bubbles', type: 'enum', default: 'delta', options: [['volume', '成交量（Volume）'], ['delta', '买卖差（Delta）']] },
   { key: 'bubbleFill', label: '填色（Fill）', tab: 'bubbles', type: 'enum', default: 'pie', options: [['pie', '按买卖占比分扇形（Pie）'], ['dominant', '只用多的一边（Dominant）']] },

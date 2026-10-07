@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mod, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
@@ -14,7 +14,7 @@ import type { StageLayer } from './stage'
 // - 「现在」右边：最新那一列往右延伸到画面右边，最后四成渐隐（照 ATAS Web）。
 // - 线与网格（买一卖一阶梯、虚线延伸、时间网格）：一批实例化的矩形，宿主按设备像素对齐好再给；画在热力上、气泡下
 //   （ATAS 的气泡盖住线）。
-// - 气泡：实例化的方块，片元里画成平涂的圆，边上一圈同色加深的细环，不画高光（用户 2026-10-08 嫌 ATAS 的塑料球样子旧）；
+// - 气泡：实例化的方块，片元里画成哑光的球，明暗照 ATAS X 桌面版（见 BUBBLE_EDGE）；没有描边；
 //   Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
@@ -77,11 +77,18 @@ export const MAX_RECTS = 8192
  */
 const SEAM_LIGHTEN = 5 / 255
 
-/** 气泡：里面的不透明度（热力透一点上来）、左上亮多少、边上那圈环多宽（CSS 像素）、环是填色的几成亮（线性空间）。 */
-const BUBBLE_ALPHA = 0.92
-const BUBBLE_TILT = 0.12
-const BUBBLE_RING = 1.25
-const BUBBLE_RING_SHADE = 0.35
+/**
+ * 气泡的明暗照 ATAS X 桌面版（2026-10-08 从 atas.net 的热力图截图逐像素量的）：哑光的球、光从正面来，
+ * 边缘暗到中间色的约七成（sRGB），中间略偏下一块又宽又柔的亮区，没有尖的高光、没有描边、不透明。
+ * 量到的：离中心九成半径处是中间色的约 0.7（sRGB），中心那块比中间色亮约 1.4 倍、半径约四成。
+ * EDGE：球边上的亮度（线性空间，正中是 1）；GLOW_*：亮区的中心（以半径为 1）、全亮的内半径与外半径、提亮倍数、往白里混多少。
+ */
+const BUBBLE_EDGE = 0.15
+const BUBBLE_GLOW_Y = -0.1
+const BUBBLE_GLOW_INNER = 0.1
+const BUBBLE_GLOW_RADIUS = 0.5
+const BUBBLE_GLOW_GAIN = 0.55
+const BUBBLE_GLOW_WHITE = 0.12
 
 type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number }
 
@@ -381,14 +388,15 @@ export class HeatmapLayer implements StageLayer {
       // 离正上方转过的角度占半圈的比例（左右对称）：上 0、左右 ½、下 1；卖出占比 s 的扇形就是这个比例小于 s 的部分。
       const turn = abs(atan(local.x, local.y)).div(Math.PI)
       const base = select(turn.lessThan(share), sellColor, buyColor)
-      // 平涂，只带一点点左上亮，不画高光。
-      const fill = base.mul(dot(local, vec2(-0.6, 0.8)).mul(BUBBLE_TILT).add(1))
-      // 边上一圈同色加深的细环：亮的热力上也看得清轮廓，叠在一起时分得开。
-      const ringFrom = float(1).sub(px.mul(BUBBLE_RING))
-      const ring = smoothstep(ringFrom.sub(px.mul(0.75)), ringFrom, r)
-      // 最外 1 像素抗锯齿。
+      // 正面光：越靠边越暗（按球面法线朝外的程度）。
+      const facing = sqrt(max(float(1).sub(r.mul(r)), 0))
+      const lit = base.mul(facing.mul(1 - BUBBLE_EDGE).add(BUBBLE_EDGE))
+      // 中间略偏下一块宽而柔的亮区。
+      const glow = float(1).sub(smoothstep(BUBBLE_GLOW_INNER, BUBBLE_GLOW_RADIUS, local.sub(vec2(0, BUBBLE_GLOW_Y)).length()))
+      const color = mix(lit.mul(glow.mul(BUBBLE_GLOW_GAIN).add(1)), vec3(1), glow.mul(BUBBLE_GLOW_WHITE))
+      // 最外 1 像素抗锯齿，不描边。
       const cover = float(1).sub(smoothstep(float(1).sub(px), 1, r))
-      return vec4(fill.mul(float(1).sub(ring.mul(1 - BUBBLE_RING_SHADE))), cover.mul(ring.mul(1 - BUBBLE_ALPHA).add(BUBBLE_ALPHA)))
+      return vec4(color, cover)
     })()
     material.colorNode = shaded.rgb
     material.opacityNode = shaded.a
