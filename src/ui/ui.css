@@ -51,6 +51,7 @@
 .k-sel-opt { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 5px; color: var(--ink-300); font: 400 11px/1.4 var(--font-sans); white-space: nowrap; cursor: pointer; outline: 0; user-select: none; transition: background-color 80ms; }
 .k-sel-opt[data-highlighted]:not([data-selected]) { background: rgba(255,255,255,.05); }
 .k-sel-opt[data-selected] { background: rgba(255,255,255,.09); color: var(--ink-100); font-weight: 600; }
+.k-sel-swatch { flex: none; width: 56px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 
 /* Controls · Segmented：照 OpenMarket。默认（设置页 segmented-control）：3px 内边 · 圆角 7 · 5% 白底 10% 白边，按钮 24 高 · 圆角 5，选中 14% 白底 + 700；
    sm（工具条 pill-container）：2px 内边 · 圆角 8 · 4% 白底，选中块 12% 白、圆角 6，跟着选中项滑动；按下缩到 .96 */

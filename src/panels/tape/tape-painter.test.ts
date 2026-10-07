@@ -28,7 +28,7 @@ function setup(history: Promise<Trade[]>, settings = {}) {
     getTrades: () => history,
   } as unknown as Datafeed
   const statuses: TapeStatus[] = []
-  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as TapeStatus) }
+  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as TapeStatus), gpu: { add() {}, remove() {}, place() {}, setVisible() {}, invalidate() {}, error: () => null } }
   const base = tapeView({ ...resolveSettings(tapeSpec, {}), ...settings }, TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })))
   const view: TapePaintView = { ...base, palette: { text: '#fff', muted: '#888', buy: '#0f0', sell: '#f00', neutral: '#ccc', altRow: null }, font: '12px sans-serif', decimals: 1 }
   const painter = createTapePainter(env, view, { width: 400, height: 100, ratio: 1 })

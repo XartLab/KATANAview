@@ -8,12 +8,15 @@ import type { MarketScope, PanelKind } from '../catalog'
 export type SettingValue = string | number | boolean | string[]
 export type Settings = Record<string, SettingValue>
 
-/** sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。group：设置页里的小节名（独立对象页用，如 Footprint 的「显示 / 失衡」）。 */
+/**
+ * sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。group：设置页里的小节名（独立对象页用，如 Footprint 的「显示 / 失衡」）。
+ * enum 的 swatches：选项 id → CSS 背景（渐变），下拉里画在名字前面（热力图的色板）。
+ */
 type FieldBase = { key: string; label: string; tab: string; group?: string; tip?: string; sync?: 'interval' }
 export type FieldSpec =
   | FieldBase & { type: 'bool'; default: boolean }
   | FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
-  | FieldBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
+  | FieldBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[]; swatches?: Readonly<Record<string, string>> }
   | FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] }
   | FieldBase & { type: 'text'; default: string; maxLength?: number }
   | FieldBase & { type: 'color'; default: string }

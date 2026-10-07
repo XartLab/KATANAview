@@ -1,0 +1,71 @@
+// 热力图主线程与画图 Worker 两边共用的东西：画家的名字、命令、画法参数与回报的形状。不引画法与 three.js，主线程的包才轻。
+
+export const HEATMAP_PAINTER = 'heatmap'
+/** 命令：回到实时（工具条按钮）。 */
+export const HEATMAP_LIVE = 'live'
+
+/** 从 CSS 变量读出的颜色（主线程读，Worker 读不到 CSS）。 */
+export type HeatmapColors = {
+  background: string
+  /** 坐标轴的底色。 */
+  axis: string
+  text: string
+  muted: string
+  grid: string
+  /** 卖一线、卖单条、卖一标签。 */
+  ask: string
+  /** 买一线、买单条、买一标签。 */
+  bid: string
+  /** 主动买、主动卖（气泡与成交量）。 */
+  buy: string
+  sell: string
+  /** 「现在」线。 */
+  now: string
+  crosshair: string
+  /** 线与气泡底下垫的深色描边。 */
+  outline: string
+  /** 价格轴上彩色标签里的字。 */
+  labelText: string
+}
+
+/** 主线程算好的画法参数：档位已按品种解析，设置已解析成值，颜色与字体已从 CSS 变量读出。 */
+export type HeatmapView = {
+  tick: number
+  /** 合并档位（最小变动价位的倍数）。 */
+  step: number
+  decimals: number
+  palette: string
+  /** Cut-off Lower / Upper %：可见格子里第几百分位以下不画、以上取最热端。 */
+  lowerPercentile: number
+  upperPercentile: number
+  heatmap: boolean
+  bubbles: boolean
+  bestPrices: boolean
+  depth: boolean
+  volume: boolean
+  /** 气泡最大半径（像素）。 */
+  bubbleSize: number
+  /** 气泡聚合（Clustering）：一个聚合窗多少个 10 像素。 */
+  clustering: number
+  bubbleCalc: 'volume' | 'delta'
+  bubbleFill: 'pie' | 'dominant'
+  colors: HeatmapColors
+  font: string
+}
+
+/** 回报给主线程。 */
+export type HeatmapStatus = {
+  /** 盘口到了没有。 */
+  ready: boolean
+  /** 实时订阅连着没有。 */
+  live: boolean
+  /** 时间轴是不是跟着实时走。 */
+  following: boolean
+  /** 画面宽度对应多少毫秒、每档多少像素（主体把它们写在元素的 data 属性上，浏览器测试读得到）。 */
+  span: number
+  pxPerLevel: number
+  /** 打开时补的 15 分钟盘口历史。 */
+  history: 'loading' | 'ready' | 'none' | 'error'
+  /** GPU 画不了时的原因。 */
+  gpuError: string | null
+}

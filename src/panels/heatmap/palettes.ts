@@ -1,0 +1,51 @@
+import type { HeatStop } from '@katanaview/chart'
+
+// 热力图的色板。分类照 ATAS（冷到热、单色系、分叉），比 ATAS Web 的 11 套多几套（用户 2026-10-07 要求）。
+// 色板是数据配色，跟图表里指标的配色一样写在这里，不进界面皮肤的设计 token；两个界面主题下都一样。
+// - 「冷到热（ATAS）」是默认（用户 2026-10-07 定）：色标从 ATAS Web 设置面板的色板条上取（2026-10-07），我们自己插值，不拷它的资源。
+// - Ocean 跟市场深度的 Ocean 主题同一组锚点（viridis 的五个点，见 design/tokens.json 的 dom-ocean-*）。
+// - 霓虹、熔岩取 matplotlib 的 plasma、magma 的锚点（CC0）；其余是我们自己定的。
+// - 分叉色板对应 ATAS 的三套：红 → 黑 → 绿、橙 → 暗 → 蓝 → 绿、红 → 白 → 绿。
+
+export type PaletteGroup = 'cold-hot' | 'single' | 'diverging'
+
+export type HeatPalette = { id: string; name: string; group: PaletteGroup; stops: readonly HeatStop[] }
+
+/** 等距的色标。 */
+const even = (...colors: string[]): HeatStop[] => colors.map((color, index) => [index / (colors.length - 1), color])
+
+export const PALETTES: readonly HeatPalette[] = [
+  {
+    id: 'atas', name: '冷到热（ATAS）', group: 'cold-hot',
+    stops: [[0, '#18272e'], [0.2, '#0d5373'], [0.39, '#037fb7'], [0.5, '#48a9d5'], [0.61, '#d4e3d8'], [0.69, '#f5f57c'], [0.8, '#ffe100'], [0.88, '#ff8a00'], [0.93, '#f73400'], [0.99, '#a30700'], [1, '#a30700']],
+  },
+  { id: 'ocean', name: 'Ocean', group: 'cold-hot', stops: even('#440154', '#3b528b', '#21918c', '#5ec962', '#fde725') },
+  { id: 'neon', name: '霓虹', group: 'cold-hot', stops: even('#0d0887', '#6a00a8', '#b12a90', '#e16462', '#fca636', '#f0f921') },
+  { id: 'magma', name: '熔岩', group: 'cold-hot', stops: even('#000004', '#3b0f70', '#8c2981', '#de4968', '#fe9f6d', '#fcfdbf') },
+  { id: 'ember', name: '余烬', group: 'cold-hot', stops: even('#140d0b', '#4a0f0f', '#9a1d0b', '#e0560e', '#f5a623', '#fde8a3') },
+  { id: 'katana', name: 'KATANA', group: 'cold-hot', stops: even('#16120e', '#3a2114', '#7a3a18', '#ff6a1f', '#ffc03a', '#fff1d6') },
+  { id: 'blue', name: '蓝', group: 'single', stops: even('#0b1622', '#0e3a5c', '#1767a3', '#4aa3e0', '#cfe9ff') },
+  { id: 'teal', name: '青', group: 'single', stops: even('#08181a', '#0b3f43', '#12737a', '#2fb5b5', '#c8f4ef') },
+  { id: 'green', name: '绿', group: 'single', stops: even('#0b1a12', '#0f3d25', '#1d7a45', '#45c07a', '#d3f5df') },
+  { id: 'amber', name: '琥珀', group: 'single', stops: even('#1a140a', '#4a330c', '#91620f', '#e0a019', '#fff0c2') },
+  { id: 'gray', name: '灰', group: 'single', stops: even('#121417', '#3a3f45', '#7d848c', '#c3c8ce', '#ffffff') },
+  { id: 'split-red-green', name: '红 → 黑 → 绿', group: 'diverging', stops: even('#e0393e', '#6b1b1e', '#101214', '#12553a', '#22c55e') },
+  { id: 'split-orange-blue', name: '橙 → 暗 → 蓝 → 绿', group: 'diverging', stops: even('#f08c2e', '#3a2a1a', '#12161c', '#1f5f99', '#2bb673') },
+  { id: 'split-red-white', name: '红 → 白 → 绿', group: 'diverging', stops: even('#d7263d', '#f2a7ae', '#f4f4f4', '#9fe0b5', '#1fa35c') },
+]
+
+export const DEFAULT_PALETTE = 'atas'
+
+const BY_ID = new Map(PALETTES.map((palette) => [palette.id, palette]))
+
+/** 按 id 取色板；不认识的 id（存档里的旧值）用默认的。 */
+export const paletteById = (id: string): HeatPalette => BY_ID.get(id) ?? BY_ID.get(DEFAULT_PALETTE)!
+
+const GROUP_NAMES: Record<PaletteGroup, string> = { 'cold-hot': '冷到热', single: '单色系', diverging: '分叉' }
+
+/** 设置里的选项：名字前面带上分类。 */
+export const PALETTE_OPTIONS: readonly (readonly [string, string])[] = PALETTES.map((palette) => [palette.id, `${GROUP_NAMES[palette.group]} · ${palette.name}`])
+
+/** CSS 渐变，给设置里的色板条用。 */
+export const paletteGradient = (palette: HeatPalette): string =>
+  `linear-gradient(90deg, ${palette.stops.map(([position, color]) => `${color} ${(position * 100).toFixed(1)}%`).join(', ')})`

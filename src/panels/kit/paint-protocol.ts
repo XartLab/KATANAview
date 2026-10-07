@@ -7,8 +7,20 @@ import type { Datafeed } from '@katanaview/chart'
 /** 画布的 CSS 尺寸与设备像素比。 */
 export type PaintSize = { width: number; height: number; ratio: number }
 
-/** 主线程转给画家的输入：滚轮（按像素）与具名命令（例：DOM 的「回到中间」）。 */
-export type PaintInput = { type: 'wheel'; deltaY: number } | { type: 'command'; name: string }
+/** 共用 GPU 舞台上的一块：CSS 像素，原点在舞台左上（决策记录 0006：整个工作区一块 GPU 画布）。 */
+export type PaintRegion = { x: number; y: number; width: number; height: number }
+
+/** 指针的位置：CSS 像素，原点在这块画布的左上。 */
+export type PaintPoint = { x: number; y: number }
+
+/**
+ * 主线程转给画家的输入：滚轮（按像素，带指针位置）、指针（按下、移动、松开、离开）、双击，与具名命令（例：DOM 的「回到中间」）。
+ */
+export type PaintInput =
+  | ({ type: 'wheel'; deltaY: number } & Partial<PaintPoint>)
+  | ({ type: 'pointer'; phase: 'down' | 'move' | 'up' | 'leave' } & PaintPoint)
+  | ({ type: 'dblclick' } & PaintPoint)
+  | { type: 'command'; name: string }
 
 export type PaintMount = {
   id: number
@@ -20,6 +32,8 @@ export type PaintMount = {
   symbol: string
   size: PaintSize
   view: unknown
+  /** 用共用 GPU 舞台的面板（热力图）：这块画布在舞台上的位置；还没量到是 null。 */
+  region?: PaintRegion | null
 }
 
 export type ToPaint =
@@ -29,6 +43,10 @@ export type ToPaint =
   | { type: 'visible'; id: number; visible: boolean }
   | { type: 'input'; id: number; input: PaintInput }
   | { type: 'unmount'; id: number }
+  | { type: 'region'; id: number; region: PaintRegion | null }
+  /** 整个工作区共用的 GPU 画布：换一块新的就把旧的扔掉。 */
+  | { type: 'stage'; canvas: OffscreenCanvas; size: PaintSize }
+  | { type: 'stage-size'; size: PaintSize }
   /** 开发用的计时：取「标脏到画完」的延迟样本，reset 为 true 时取完清空。 */
   | { type: 'stats'; reset: boolean }
 
@@ -40,7 +58,22 @@ export type FromPaint =
   | { type: 'error'; id: number; message: string }
   | { type: 'stats'; samples: PaintSamples }
 
-/** 画家拿到的东西：画布、数据源、要重画时喊一声、往主线程回报状态。 */
+/**
+ * 共用 GPU 舞台（画图 Worker 里由 @katanaview/chart/gpu 的 GpuStage 实现）。层的类型这里不引：这个文件主线程也用，
+ * 主线程的包里不带 three.js。舞台在每帧末尾、所有画家画完之后才画，层的画面与它的位置在同一帧里对得上。
+ */
+export type PaintGpu = {
+  add(layer: unknown): void
+  remove(layer: unknown): void
+  place(layer: unknown, rect: PaintRegion | null): void
+  setVisible(layer: unknown, visible: boolean): void
+  /** 层的画面变了：这一帧末尾重画舞台。 */
+  invalidate(): void
+  /** 舞台建不起来（浏览器给不了 WebGL2）时的原因；好的时候是 null。 */
+  error(): string | null
+}
+
+/** 画家拿到的东西：画布、数据源、要重画时喊一声、往主线程回报状态，以及共用 GPU 舞台。 */
 export type PainterEnv = {
   canvas: OffscreenCanvas
   feed: Datafeed
@@ -48,6 +81,7 @@ export type PainterEnv = {
   /** 标脏：调度器在下一帧画它（可见时）。 */
   invalidate(): void
   report(status: unknown): void
+  gpu: PaintGpu
 }
 
 /** Worker 里的一个面板：订数据、记状态、按调度器的节奏画。 */
@@ -56,6 +90,10 @@ export type Painter = {
   /** 画布的位图尺寸已由宿主按 size 设好；画家记下 CSS 尺寸与像素比。 */
   resize(size: PaintSize): void
   input(input: PaintInput): void
+  /** 用 GPU 舞台的画家：这块画布在舞台上的位置。 */
+  region?(region: PaintRegion | null): void
+  /** 看得见与否变了（被遮住、在别的标签页、面板最大化时别的面板）。 */
+  visible?(visible: boolean): void
   draw(): void
   dispose(): void
 }

@@ -65,7 +65,7 @@ describe('画图调度器', () => {
     expect(draws).toEqual(['shown'])
   })
 
-  it('延迟从第一次标脏算到画完，按面板种类记', () => {
+  it('延迟从第一次标脏算到画完，按面板种类记；画一次的耗时另记一份', () => {
     const { scheduler, tick, advance } = setup()
     scheduler.add(1, 'tape', () => advance(2))
     tick()
@@ -75,7 +75,7 @@ describe('画图调度器', () => {
     scheduler.invalidate(1)
     advance(3)
     tick()
-    expect(scheduler.takeSamples(true)).toEqual({ tape: [10] })
+    expect(scheduler.takeSamples(true)).toEqual({ tape: [10], 'tape.draw': [2], frame: [10] })
     expect(scheduler.takeSamples(false)).toEqual({})
   })
 
@@ -88,5 +88,17 @@ describe('画图调度器', () => {
     scheduler.invalidate(1)
     tick()
     expect(count).toBe(0)
+  })
+
+  it('帧里要帧（GPU 舞台的层变了）不另挂一帧：帧末尾的 after 已经处理了；帧外要帧才挂', () => {
+    let afters = 0
+    const frames: (() => void)[] = []
+    const scheduler = new PaintScheduler((callback) => { frames.push(callback) }, () => 0, () => { afters += 1 })
+    scheduler.add(1, 'heatmap', () => scheduler.requestFrame())
+    frames.splice(0).forEach((callback) => callback())
+    expect(afters).toBe(1)
+    expect(frames).toHaveLength(0)
+    scheduler.requestFrame()
+    expect(frames).toHaveLength(1)
   })
 })

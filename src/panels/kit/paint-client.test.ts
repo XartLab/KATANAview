@@ -55,4 +55,16 @@ describe('画图 Worker 的主线程客户端', () => {
     receive({ type: 'stats', samples: { dom: [1, 2] } })
     expect(await pending).toEqual({ dom: [1, 2] })
   })
+
+  it('GPU 画布：交出去时放进转移列表；面板报在舞台上的位置', () => {
+    const { port, sent } = fakePort()
+    const client = createPaintClient(port)
+    const stage = {} as OffscreenCanvas
+    client.stage(stage, { width: 800, height: 600, ratio: 2 })
+    client.stageSize({ width: 900, height: 600, ratio: 2 })
+    const handle = client.mount(init({} as OffscreenCanvas), () => {})
+    handle.region({ x: 1, y: 2, width: 3, height: 4 })
+    expect(sent[0]).toEqual({ message: { type: 'stage', canvas: stage, size: { width: 800, height: 600, ratio: 2 } }, transfer: [stage] })
+    expect(sent.map(({ message }) => message.type)).toEqual(['stage', 'stage-size', 'mount', 'region'])
+  })
 })

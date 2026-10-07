@@ -58,6 +58,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         if (input.name === DOM_CENTER) { anchor = null; wheel = 0; env.invalidate() }
         return
       }
+      if (input.type !== 'wheel') return
       // 滚轮：按像素累计，满一行挪一行；往下滚看更低的价。第一次滚就从「跟着买一」切到「停在这里」。
       wheel += input.deltaY
       const rows = Math.trunc(wheel / ROW_HEIGHT)

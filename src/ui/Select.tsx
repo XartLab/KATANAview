@@ -3,12 +3,14 @@ import { ChevronDown } from 'lucide-react'
 
 // 组件卡 Controls · 下拉（交互与无障碍走 Base UI）。外观是卡上的皮肤（ui.css）。
 
-export function Select({ value, options, onValue, label, width }: {
+export function Select({ value, options, onValue, label, width, swatches }: {
   value: string
   options: readonly (readonly [string, string])[]
   onValue: (value: string) => void
   label?: string
   width?: number
+  /** 选项 id → CSS 背景：选项前面画一条色带（例：热力图的色板）。 */
+  swatches?: Readonly<Record<string, string>>
 }) {
   const items = options.map(([id, text]) => ({ value: id, label: text }))
   return <BaseSelect.Root items={items} value={value} onValueChange={(next) => { if (typeof next === 'string') onValue(next) }}>
@@ -21,6 +23,7 @@ export function Select({ value, options, onValue, label, width }: {
         <BaseSelect.Popup className="k-sel-pop">
           <BaseSelect.List>
             {items.map((item) => <BaseSelect.Item key={item.value} value={item.value} className="k-sel-opt">
+              {swatches?.[item.value] && <span className="k-sel-swatch" style={{ background: swatches[item.value] }} aria-hidden="true" />}
               <BaseSelect.ItemText>{item.label}</BaseSelect.ItemText>
             </BaseSelect.Item>)}
           </BaseSelect.List>
