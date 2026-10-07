@@ -68,7 +68,7 @@ export function tableAppearance(settings: Settings): TableAppearance {
   }
 }
 
-/** 面板底色与表头颜色走 CSS 变量（panel.css 的 .kc-table），样式表里没设时回到主题色。 */
+/** 面板底色与表头颜色走 CSS 变量（panel.css 的 .kc-canvas-table；不叫 .kc-table：连接窗的表格已经用了那个名字），样式表里没设时回到主题色。 */
 export const tableStyle = (appearance: TableAppearance) => ({
   '--table-bg': appearance.background || undefined,
   '--table-head-bg': appearance.headerBackground || undefined,
