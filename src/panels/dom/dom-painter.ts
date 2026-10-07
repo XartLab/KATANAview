@@ -1,8 +1,9 @@
 import { OrderBook } from '@katanaview/chart'
+import { groupSide } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { ROW_HEIGHT, drawDom, layoutDomColumns, type DomPalette } from './dom-draw'
-import { TradeTally, bestBidIndex, domRows, groupSide, topForCenter, type Units } from './dom-model'
+import { TradeTally, bestBidIndex, domRows, topForCenter, type Units } from './dom-model'
 
 // 市场深度在画图 Worker 里的那一半：订阅盘口与逐笔、记住翻到哪、按调度器的节奏画（主线程只留列头与输入转发）。
 // 照 OpenMarket：上下滚动看远处的档位，「回到中间」让买一回到中间那一行；没滚过时一直跟着买一走。
