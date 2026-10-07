@@ -31,6 +31,12 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
+  e2e:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+    .tsx: kebab-case
+    .html: kebab-case
   scripts:
     .mjs: kebab-case
 
@@ -38,3 +44,4 @@ ignore:
   - node_modules
   - .git
   - packages/chart/e2e/__screenshots__
+  - e2e/__screenshots__

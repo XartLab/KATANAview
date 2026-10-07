@@ -5,7 +5,7 @@
 1. **先查参考**：功能看 ATAS，交互与布局看 TradingView / OpenMarket，图表工程看 lightweight-charts / Vela。读、量、记出处，不抄代码。
 2. **先对齐方向**：拿不准的先说清楚再动手，不一次出几版样机。
 3. **先补测试**：改行为前先写测试，并确认功能关掉时测试会失败（见 [测试](testing.md)）。
-4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表再跑 `pnpm test:e2e`。
+4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表或画布上画的面板再跑 `pnpm test:e2e`。
 5. **同步文档**：改了行为、接口、规则，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录；用户确认的决定记进 `decisions.md`。
 6. **记 CHANGELOG**：用户能感觉到的改动，在「Unreleased」下面记一条。
 
