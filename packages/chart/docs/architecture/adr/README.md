@@ -26,3 +26,4 @@
 | [0007](./0007-datafeed-modelled-on-tradingview.md) | 数据源接口照 TradingView Datafeed，引擎不带交易所 | 已采纳 |
 | [0008](./0008-source-in-console-split-with-history.md) | 源头在 Console，带历史拆到图表仓库 | 已采纳 |
 | [0009](./0009-trades-and-depth-in-datafeed.md) | 逐笔与盘口进同一个数据源接口，盘口给绝对量、断档由数据源负责 | 已采纳 |
+| [0010](./0010-quotes-depth-history-volume-at-price.md) | 成交带买一卖一，盘口历史与按价位汇总由数据源算好 | 已采纳 |

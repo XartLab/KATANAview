@@ -1,9 +1,10 @@
-import type { Bar, Datafeed, DepthLevel } from '@katanaview/chart'
+import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '../instruments'
 import { simDepth } from './depth'
-import type { SimInstrument } from './minute'
+import { MINUTE, SIM_EPOCH, type SimInstrument } from './minute'
 import { SIM_INSTRUMENTS, simBars, simInstrumentByRef, simLiveBar, simQuote } from './sim-market'
 import { simTrades } from './trades'
+import { addVolumeAtPrice, volumeRows, type PriceTally } from './volume-at-price'
 
 // 模拟市场的数据源：按图表包的 Datafeed 接口实现，跟以后的正式数据源可以互换。时钟可注入，测试用固定时间。
 
@@ -25,12 +26,26 @@ const realClock: SimClock = {
 const LIVE_TICK_MS = 250
 /** 逐笔与盘口多久推一次：盘口照 KATANAview DOM 规格的 100ms，逐笔跟它一样勤，Tape 才连贯。 */
 const STREAM_TICK_MS = 100
+/**
+ * 盘口历史不给 depth 时每侧几个桶。OpenMarket 的 maxDepth 默认 3500，但模拟盘口每侧本来最多 4000 个价位、离得远的大多是空的；
+ * 400 个桶不合并时是 SIM1 最优价两边各 40 美元。要算的价位数是 depth × group（不超过整本的范围）：不合并时一本约 0.5 毫秒，
+ * 900 本约 0.5 秒；按 1 美元合并（SIM1 是 10 个价位）就覆盖了整本，一本约 3.5 毫秒，900 本约 3 秒（2026-10-07，开发机）。
+ */
+const DEPTH_HISTORY_LEVELS = 400
+/** 长查询分段算，段与段之间让出主线程：界面不卡，取消也来得及生效。 */
+const DEPTH_HISTORY_BATCH = 50
+const VOLUME_BATCH_MS = 60 * MINUTE
 
 function resolve(ref: string): SimInstrument {
   const instrument = simInstrumentByRef(ref)
   if (!instrument) throw new Error(`不是模拟品种：${ref}`)
   return instrument
 }
+
+/** 价格桶换成几个最小价位，至少一个。 */
+const groupTicks = (instrument: SimInstrument, group: number | undefined) => (group === undefined ? 1 : Math.max(1, Math.round(group * 10 ** instrument.precision)))
+
+const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 const sameBar = (a: Bar, b: Bar) =>
   a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume
@@ -101,6 +116,39 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
         asks = sideMap(next.asks)
         if (update.bids.length || update.asks.length) onDepth(update)
       })
+    },
+    async getDepthHistory({ symbol, start, end, step, group, depth = DEPTH_HISTORY_LEVELS, signal }) {
+      signal.throwIfAborted()
+      const instrument = resolve(symbol)
+      if (!(step > 0)) throw new Error(`采样间隔要大于 0：${step}`)
+      const ticks = groupTicks(instrument, group)
+      const upper = Math.min(end, clock.now())
+      const out: DepthSnapshot[] = []
+      for (let index = 0; start + index * step <= upper; index += 1) {
+        if (index > 0 && index % DEPTH_HISTORY_BATCH === 0) {
+          await yieldToEvents()
+          signal.throwIfAborted()
+        }
+        const time = start + index * step
+        out.push({ time, ...simDepth(instrument, time, ticks, depth) })
+      }
+      return out
+    },
+    async getVolumeAtPrice({ symbol, start, end, group, signal }) {
+      signal.throwIfAborted()
+      const instrument = resolve(symbol)
+      const ticks = groupTicks(instrument, group)
+      const upper = Math.min(end, clock.now())
+      const tally = new Map<number, PriceTally>()
+      // 段按整点切开，整分钟的备忘才用得上。
+      for (let from = Math.max(start, SIM_EPOCH); from <= upper;) {
+        const to = Math.min(upper, Math.floor((from - SIM_EPOCH) / VOLUME_BATCH_MS + 1) * VOLUME_BATCH_MS + SIM_EPOCH - 1)
+        addVolumeAtPrice(instrument, from, to, ticks, tally)
+        from = to + 1
+        await yieldToEvents()
+        signal.throwIfAborted()
+      }
+      return volumeRows(instrument, ticks, tally)
     },
   }
 }

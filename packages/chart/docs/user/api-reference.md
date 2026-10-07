@@ -79,4 +79,4 @@ ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡。Delta、C
 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`ChartPrimitive`、`Datafeed`、`Trade`、`DepthUpdate` 等）。
+`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume` 等）。

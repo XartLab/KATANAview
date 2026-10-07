@@ -86,6 +86,9 @@ A `Datafeed` implements two methods:
 - `subscribeBars(request, onBar, onStatus?)` streams live bars and returns an
   unsubscribe function.
 
+It may also provide tick trades (each with the best bid and ask before and after it), a live
+order book, order book history and volume at price. See [Datafeed](docs/user/datafeed.md).
+
 Bar times are opening times in Unix milliseconds. A bar has `time`, `open`, `high`, `low`,
 `close` and `volume`, and optionally `buyVolume`. The library ships no exchange adapters;
 KatanaConsole's market package provides a simulated market for development and tests.

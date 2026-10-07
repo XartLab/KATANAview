@@ -85,6 +85,8 @@ function stretchedBridge(random: () => number, v0: number, v1: number, high: num
     const t = i / SECONDS
     out[i] = v0 + out[i] - t * drift + t * (v1 - v0)
   }
+  // 浮点里 (v0 + d) - d 不一定正好回到 v0：末点直接写成 v1，跟下一分钟的第 0 秒是同一个数（逐笔的买一卖一要跨分钟接上）。
+  out[SECONDS] = v1
   // 拉伸到抽好的最高、最低：首尾之间的部分不动，超出的部分按比例伸缩，保持单调、首尾不变。
   const top = Math.max(v0, v1)
   const bottom = Math.min(v0, v1)

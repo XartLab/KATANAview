@@ -33,7 +33,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   merges live bars and reports its status. Bars can also be fetched for a time range. A datafeed
   may additionally provide tick trades (history by time range and a live stream) and a live order
   book that starts with a full snapshot and then sends changed levels; `OrderBook` keeps a book up
-  to date from those updates.
+  to date from those updates. Each trade can carry the best bid and ask, with their sizes, just
+  before and just after it. A datafeed may also serve order book history, sampled at a fixed step
+  and grouped into price buckets, and the volume traded at each price over a time range, split
+  into buys and sells.
 - **Primitives.** One extension point for anything drawn on the chart, with bottom, normal and
   top layers, price-axis labels, autoscale and hit testing. Maxima labels, high/low lines,
   momentum arrows and the line pulse are built-in primitives; price lines are ready-made ones.
