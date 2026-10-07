@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, formatTime, lineWidth, priceAxisWidth, priceTickEvery, snapTo, timeTickEvery, type OverlayInput, type Ticks3dInput } from './heatmap-draw'
+import { formatTime } from '../kit/time-format'
+import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, lineWidth, priceAxisWidth, priceTickEvery, snapTo, timeTickEvery, type OverlayInput, type Ticks3dInput } from './heatmap-draw'
 import type { HeatmapColors } from './heatmap-view'
 
 /** 记下画了什么的假画布：矩形、文字、线段（按描边时的颜色与虚线）。 */

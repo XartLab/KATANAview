@@ -52,6 +52,8 @@
   --div-pos-200: #b84646;
   --poc: var(--signal-orange);
   --va: #2a2521;
+  --trade-between: var(--signal-blue);
+  --trade-outside: var(--signal-amber);
   --order-own: var(--signal-amber);
   --bid: #3c86d8;
   --ask: #e85a12;

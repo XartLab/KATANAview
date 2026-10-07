@@ -74,7 +74,8 @@ const Body = spec.Body
 createRoot(document.getElementById('root')!).render(
   <PaintContext value={createPaintClient(port)}>
     <PanelHostContext value={host}>
-      <div id="pane" className="kc-pane-content" style={{ width, height }}><Body ctx={ctx} /></div>
+      {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
+      <div className="kc-app"><div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}><Body ctx={ctx} /></div></div>
     </PanelHostContext>
   </PaintContext>,
 )

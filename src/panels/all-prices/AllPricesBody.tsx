@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { usePanelHost } from '../kit/host'
+import { downloadText } from '../kit/download'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -64,16 +65,6 @@ function statusText(label: string, status: AllPricesStatus): string {
   return `${label} · ${span} · ${tail}`
 }
 
-/** 浏览器下载：前面加 BOM，Excel 打开时中文表头不乱码。 */
-function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function AllPricesTable({ ctx, source, symbol, precision, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; price: number | null }) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<AllPricesStatus>({ type: 'status', state: 'loading', start: null, end: null, live: false, rows: 0 })
@@ -105,7 +96,7 @@ function AllPricesTable({ ctx, source, symbol, precision, price }: { ctx: PanelC
     const message = report as AllPricesStatus | AllPricesExport
     if (message.type === 'status') return setStatus(message)
     const from = status.start === null ? '' : `-${new Date(status.start).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`
-    download(message.text, `${symbol.replace(/[@/]/g, '_')}-all-prices-${period}${from}.csv`)
+    downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-all-prices-${period}${from}.csv`)
   }
   const sortBy = (key: SortKey) => {
     const next = nextSort(sort, key)

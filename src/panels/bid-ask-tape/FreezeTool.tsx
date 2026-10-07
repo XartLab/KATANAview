@@ -1,0 +1,12 @@
+import { useSelector } from '@tanstack/react-store'
+import { Snowflake } from 'lucide-react'
+import { ToolButton } from '../kit/PanelToolbar'
+import type { PanelContext } from '../kit/types'
+import { bidAskFrozen, toggleFreeze } from './BidAskBody'
+
+/** 工具条上的「冻结」（ATAS 的 Freeze）：画面停住，成交照收，再按一下接上最新的。 */
+export function FreezeTool({ ctx }: { ctx: PanelContext }) {
+  const frozen = useSelector(bidAskFrozen, (state) => state[ctx.instance.id] ?? false)
+  return <ToolButton label="冻结" pressed={frozen} disabled={ctx.instance.symbol === null}
+    title={frozen ? '已冻结：成交照收，再按一下接上最新的' : '冻结：画面停住，成交照收'} onClick={() => toggleFreeze(ctx.instance.id)}><Snowflake /></ToolButton>
+}

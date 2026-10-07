@@ -70,15 +70,6 @@ export function tradeRate(trades: readonly Trade[], now: number): number {
   return count / (RATE_WINDOW_MS / 1000)
 }
 
-const pad = (value: number, width = 2) => String(value).padStart(width, '0')
-
-/** 本地时间 HH:MM:SS，可带毫秒（照 ATAS 的「显示毫秒」）。 */
-export function formatTime(time: number, milliseconds = false): string {
-  const date = new Date(time)
-  const seconds = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-  return milliseconds ? `${seconds}.${pad(date.getMilliseconds(), 3)}` : seconds
-}
-
 /** 数量：按单位取币量或美元金额，再按写法缩写、留小数（kit/quantity-format.ts）。 */
 export const formatSize = (trade: Trade, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) =>
   formatQuantity(units === 'usd' ? notional(trade) : trade.amount, units, format)
