@@ -47,6 +47,8 @@ test('heatmap-layer', async ({ page }) => {
 
 test('heatmap-terrain', async ({ page }) => {
   await page.goto('/heatmap.html')
-  await page.evaluate(async () => { await window.heat.draw({ rects: [], bubbles: [], camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } }) })
+  // 一个气泡浮在墙前的空地上（档 97），一个浮在最高那堵墙上（档 100）。
+  const bubbles = [{ time: 25_000, level: 97, radius: 15, sell: 0.5 }, { time: 12_000, level: 100, radius: 12, sell: 0.2 }]
+  await page.evaluate(async (bubbles) => { await window.heat.draw({ rects: [], bubbles, camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } }) }, bubbles)
   await expect(page.locator('#stage')).toHaveScreenshot('heatmap-terrain.png')
 })

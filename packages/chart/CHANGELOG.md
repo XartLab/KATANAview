@@ -20,7 +20,8 @@ Nothing has been released yet. This entry describes what the engine does today.
   heatmaps on a page share one renderer, and each one's picture is copied into its own canvas, so it
   moves and resizes with its panel. Give the scene a camera and the same data is drawn as 3D
   terrain instead: resting volume becomes height, so large orders stand up as walls with vertical
-  sides, coloured with the same palette. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
+  sides, coloured with the same palette, and trade bubbles float on the terrain above the price
+  level they traded at, shaded the same way and smaller in the distance. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
   load three.js.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
   returns the public API: data, options, viewport, coordinate conversion, events, studies and

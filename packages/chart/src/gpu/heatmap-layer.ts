@@ -3,7 +3,7 @@ import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, po
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
-import { TERRAIN_HEIGHT, lineTerrainGeometry, placeCamera, showLevels, terrainMaterial, terrainView, tileTerrainGeometry, type HeatCamera } from './heatmap-terrain'
+import { TERRAIN_HEIGHT, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, type HeatCamera, type TerrainLayer } from './heatmap-terrain'
 
 // 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
@@ -17,7 +17,8 @@ import { TERRAIN_HEIGHT, lineTerrainGeometry, placeCamera, showLevels, terrainMa
 //   （ATAS 的气泡盖住线）。
 // - 气泡：实例化的方块，片元里画成哑光的球，明暗照 ATAS X 桌面版（见 BUBBLE_EDGE）；没有描边；
 //   Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
-// - 3D 模式（场景里给了镜头）：同一份瓦片与颜色画成地形（见 heatmap-terrain.ts），线、网格、气泡暂不画。
+// - 3D 模式（场景里给了镜头）：同一份瓦片与颜色画成地形（见 heatmap-terrain.ts）；气泡是朝向镜头的方块、着色跟 2D 同一份，
+//   浮在它那一列那一档的地形上（球心高出一个半径），半径的单位跟地面一样是 2D 画面的像素；线、网格暂不画。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
 
@@ -37,7 +38,7 @@ export type HeatRect = {
 export type HeatBubble = {
   time: number
   level: number
-  /** 半径，CSS 像素。 */
+  /** 半径，画面的 CSS 像素。3D 里是地面上的长度（地面就是 2D 的画面），远小近大；想让它在哪个镜头下看着多大，宿主自己换算。 */
   radius: number
   /** 卖出占比（0–1）：Pie 填色时红色扇形的大小；Dominant 填色时取 0 或 1。 */
   sell: number
@@ -95,6 +96,7 @@ const BUBBLE_GLOW_GAIN = 0.55
 const BUBBLE_GLOW_WHITE = 0.12
 
 type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number; terrain?: THREE.Mesh }
+type BubbleMesh = { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; center: THREE.InstancedBufferAttribute; radius: THREE.InstancedBufferAttribute; sell: THREE.InstancedBufferAttribute }
 
 const unitPlane = () => new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0)
 
@@ -132,7 +134,12 @@ export class HeatmapLayer implements StageLayer {
   private readonly rects: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; box: THREE.InstancedBufferAttribute; color: THREE.InstancedBufferAttribute; dash: THREE.InstancedBufferAttribute }
   /** 颜色字符串换成工作色彩空间的 RGB，同一个字符串只换一次（线的颜色就那几种）。 */
   private readonly colorCache = new Map<string, THREE.Color>()
-  private readonly bubbles: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; center: THREE.InstancedBufferAttribute; radius: THREE.InstancedBufferAttribute; sell: THREE.InstancedBufferAttribute }
+  private readonly bubbles: BubbleMesh
+  private readonly bubbles3d: BubbleMesh
+  /** 3D 摆气泡时每帧复用：各个气泡的球心（x, y, z）、离镜头多远（平方）、从远到近的顺序。 */
+  private readonly bubbleAt = new Float32Array(MAX_BUBBLES * 3)
+  private readonly bubbleFar = new Float32Array(MAX_BUBBLES)
+  private readonly bubbleOrder = new Uint32Array(MAX_BUBBLES)
   private readonly buyColor = uniform(new THREE.Color(0x00ff00))
   private readonly sellColor = uniform(new THREE.Color(0xff0000))
 
@@ -151,7 +158,9 @@ export class HeatmapLayer implements StageLayer {
 
     this.empty = heatTexture(new Float32Array(HEAT_TILE_COLUMNS * HEAT_ROWS).fill(HEAT_UNWRITTEN))
     this.extends = [0, 1].map(() => {
-      const map = texture(this.empty)
+      // 2D 与 3D 的材质都从这一个节点取样（换纹理时一起换）。它自己的 uv 给个常数：默认按顶点的 uv 取，地形网格没有 uv，
+      // 3D 编译时 three.js 会报「没有 uv 属性」（取样都另给了位置，这个默认值用不上）。
+      const map = texture(this.empty, vec2(0))
       const column = uniform(0)
       const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
       material.colorNode = this.shade(map.sample(vec2(column.add(0.5).div(HEAT_TILE_COLUMNS), uv().y)).r)
@@ -170,8 +179,10 @@ export class HeatmapLayer implements StageLayer {
 
     this.rects = this.buildRects()
     this.scene.add(this.rects.mesh)
-    this.bubbles = this.buildBubbles()
+    this.bubbles = this.buildBubbles(2)
     this.scene.add(this.bubbles.mesh)
+    this.bubbles3d = this.buildBubbles(3)
+    this.terrain.add(this.bubbles3d.mesh)
   }
 
   /** 换色板（HEAT_LUT_SIZE 档 RGBA，见 model/heat-color.ts 的 heatLut）。 */
@@ -196,6 +207,7 @@ export class HeatmapLayer implements StageLayer {
     if (scene.camera) placeCamera(this.perspective, scene.camera, width, height)
     this.terrainHeight.value = height * TERRAIN_HEIGHT
 
+    const layers = terrainLayers(scene.grids)
     const wanted = new Set(scene.grids)
     for (const [grid, meshes] of this.tiles) {
       if (wanted.has(grid)) continue
@@ -212,9 +224,9 @@ export class HeatmapLayer implements StageLayer {
       perPixel.value = (right - left) / width / grid.columnMs
       let extent = this.extents.get(grid)
       if (!extent) this.extents.set(grid, extent = uniform(new THREE.Vector3()))
-      // 上面那层最早有数据的地方往右让给它（2D 是靠后画的盖住，3D 有深度，得裁掉）。
-      const above = scene.grids[order + 1]?.earliest() ?? null
-      extent.value.set(width, height, above === null ? width : Math.min(width, xOf(scene.grids[order + 1].timeOf(above))))
+      // 上面那层画的那段让给它（见 terrainLayers）。
+      const above = layers[order + 1]
+      extent.value.set(width, height, above ? Math.min(width, xOf(above.from)) : width)
       const alive = new Set<HeatTile>()
       for (const tile of grid.allTiles()) {
         alive.add(tile)
@@ -284,23 +296,53 @@ export class HeatmapLayer implements StageLayer {
     })
     this.extendExtent.value.set(width, height, width)
 
-    // 3D 里只画地形场景，线与气泡在 2D 场景里，交来了也不画（画家在 3D 本来就不交）。
+    // 3D 里只画地形场景，线在 2D 场景里，交来了也不画（画家在 3D 本来就不交）。
     this.updateRects(scene.rects)
     this.buyColor.value.set(scene.buy)
     this.sellColor.value.set(scene.sell)
-    const { geometry, center, radius, sell } = this.bubbles
     const shown = scene.bubbles
     const list = shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
-    list.forEach((bubble, index) => {
-      center.setXY(index, xOf(bubble.time), yOf(bubble.level))
-      radius.setX(index, bubble.radius)
-      sell.setX(index, bubble.sell)
+    if (this.mode3d) this.placeBubbles3d(scene, layers, list, xOf, yOf)
+    else {
+      const { center } = this.bubbles
+      fillBubbles(this.bubbles, list.length, (index) => {
+        center.setXY(index, xOf(list[index].time), yOf(list[index].level))
+        return list[index]
+      })
+    }
+  }
+
+  /**
+   * 3D 的气泡：只画落在地面上的；球心在那一列那一档的地形之上一个半径（liftAt）。气泡半透明的边要跟后面的混，所以从远到近
+   * 排好再画（跟地形照常比深度、不写深度）。每帧几千个，用复用的数组排，不新建对象。
+   */
+  private placeBubbles3d(scene: HeatmapScene, layers: readonly TerrainLayer[], list: readonly HeatBubble[], xOf: (time: number) => number, yOf: (level: number) => number): void {
+    const { bubbleAt: at, bubbleFar: far, bubbleOrder: order } = this
+    const eye = this.perspective.position
+    const lower = this.lower.value
+    const upper = this.upper.value
+    const top = this.terrainHeight.value
+    let count = 0
+    for (let index = 0; index < list.length; index += 1) {
+      const bubble = list[index]
+      const x = xOf(bubble.time)
+      const z = -yOf(bubble.level)
+      if (x < 0 || x > scene.width || z > 0 || z < -scene.height) continue
+      const y = liftAt(layers, scene.extend, bubble.time, Math.round(bubble.level), lower, upper, top) + bubble.radius
+      at[index * 3] = x
+      at[index * 3 + 1] = y
+      at[index * 3 + 2] = z
+      far[index] = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2
+      order[count] = index
+      count += 1
+    }
+    order.subarray(0, count).sort((a, b) => far[b] - far[a])
+    const { center } = this.bubbles3d
+    fillBubbles(this.bubbles3d, count, (slot) => {
+      const index = order[slot]
+      center.setXYZ(slot, at[index * 3], at[index * 3 + 1], at[index * 3 + 2])
+      return list[index]
     })
-    geometry.instanceCount = list.length
-    this.bubbles.mesh.visible = list.length > 0
-    center.needsUpdate = true
-    radius.needsUpdate = true
-    sell.needsUpdate = true
   }
 
   render(renderer: THREE.WebGPURenderer): void {
@@ -325,8 +367,10 @@ export class HeatmapLayer implements StageLayer {
     this.lineTerrain.dispose()
     this.rects.geometry.dispose()
     ;(this.rects.mesh.material as THREE.Material).dispose()
-    this.bubbles.geometry.dispose()
-    ;(this.bubbles.mesh.material as THREE.Material).dispose()
+    for (const bubbles of [this.bubbles, this.bubbles3d]) {
+      bubbles.geometry.dispose()
+      ;(bubbles.mesh.material as THREE.Material).dispose()
+    }
     this.plane.dispose()
     this.lut.dispose()
   }
@@ -434,13 +478,17 @@ export class HeatmapLayer implements StageLayer {
     dash.needsUpdate = true
   }
 
-  private buildBubbles() {
+  /**
+   * 气泡的实例化网格：2 × 2 的方块，每个实例一个中心、半径（CSS 像素）、卖出占比。2D 的方块平铺在画面上；
+   * 3D 的中心在场景里，方块在视空间里展开、总朝着镜头，远小近大（three.js 的 SpriteNodeMaterial）。着色两边同一份（见 bubbleColor）。
+   */
+  private buildBubbles(dimensions: 2 | 3): BubbleMesh {
     const base = new THREE.PlaneGeometry(2, 2)
     const geometry = new THREE.InstancedBufferGeometry()
     geometry.index = base.index
     geometry.setAttribute('position', base.getAttribute('position'))
     const instanced = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUBBLES * size), size).setUsage(THREE.DynamicDrawUsage)
-    const center = instanced(2)
+    const center = instanced(dimensions)
     const radius = instanced(1)
     const sell = instanced(1)
     geometry.setAttribute('bubbleCenter', center)
@@ -448,18 +496,47 @@ export class HeatmapLayer implements StageLayer {
     geometry.setAttribute('bubbleSell', sell)
     geometry.instanceCount = 0
 
-    const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
     const size = attribute<'float'>('bubbleRadius', 'float')
-    material.positionNode = vec3(attribute<'vec2'>('bubbleCenter', 'vec2').add(positionGeometry.xy.mul(size)), 0)
     const local = varying(positionGeometry.xy)
-    const pixels = varying(size)
     const share = varying(attribute<'float'>('bubbleSell', 'float'))
+    let material: THREE.NodeMaterial
+    let shaded: THREE.Node<'vec4'>
+    if (dimensions === 2) {
+      material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
+      material.positionNode = vec3(attribute<'vec2'>('bubbleCenter', 'vec2').add(positionGeometry.xy.mul(size)), 0)
+      // 半径多少像素，抗锯齿的那 1 像素就是半径的几分之一。
+      const pixels = varying(size)
+      shaded = this.bubbleColor(local, share, () => float(1).div(max(pixels, 1)))
+    } else {
+      const sprite = new THREE.SpriteNodeMaterial({ transparent: true, depthTest: true, depthWrite: false })
+      sprite.positionNode = attribute<'vec3'>('bubbleCenter', 'vec3')
+      sprite.scaleNode = size
+      material = sprite
+      // 透视下半径投到屏幕上多少像素各处不一样：按屏幕导数取 1 像素（梯度的长度，斜着也是 1 像素，跟 2D 一样）。
+      shaded = this.bubbleColor(local, share, (r) => vec2(r.dFdx(), r.dFdy()).length())
+    }
+    material.colorNode = shaded.rgb
+    material.opacityNode = shaded.a
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.frustumCulled = false
+    mesh.renderOrder = 4
+    mesh.visible = false
+    return { mesh, geometry, center, radius, sell }
+  }
+
+  /**
+   * 气泡的颜色：local 是方块里的位置（−1–1，y 朝上），share 是卖出占比，pixel(r) 给 1 像素是半径的几分之一（最外 1 像素抗锯齿）。
+   * 返回颜色与覆盖度。
+   */
+  private bubbleColor(local: THREE.Node<'vec2'>, share: THREE.Node<'float'>, pixel: (r: THREE.Node<'float'>) => THREE.Node<'float'>): THREE.Node<'vec4'> {
     const buyColor = this.buyColor
     const sellColor = this.sellColor
-    const shaded = Fn(() => {
+    return Fn(() => {
       const r = sqrt(dot(local, local))
+      // 屏幕导数要在丢片元之前取（WebGPU 的着色语言要求导数在一致的控制流里）。toVar 让它在这里就算成变量，
+      // 不加的话 TSL 把表达式内联到用它的地方，也就是丢片元之后。
+      const px = pixel(r).toVar()
       Discard(r.greaterThan(1))
-      const px = float(1).div(max(pixels, 1))
       // 离正上方转过的角度占半圈的比例（左右对称）：上 0、左右 ½、下 1；卖出占比 s 的扇形就是这个比例小于 s 的部分。
       const turn = abs(atan(local.x, local.y)).div(Math.PI)
       const base = select(turn.lessThan(share), sellColor, buyColor)
@@ -473,13 +550,22 @@ export class HeatmapLayer implements StageLayer {
       const cover = float(1).sub(smoothstep(float(1).sub(px), 1, r))
       return vec4(color, cover)
     })()
-    material.colorNode = shaded.rgb
-    material.opacityNode = shaded.a
-    const mesh = new THREE.Mesh(geometry, material)
-    mesh.frustumCulled = false
-    mesh.renderOrder = 4
-    return { mesh, geometry, center, radius, sell }
   }
+}
+
+/** 写 count 个气泡实例：第 slot 个由 place 写好中心（2D 画面里或 3D 场景里）并返回是哪个气泡。 */
+function fillBubbles(target: BubbleMesh, count: number, place: (slot: number) => HeatBubble): void {
+  const { geometry, center, radius, sell } = target
+  for (let slot = 0; slot < count; slot += 1) {
+    const bubble = place(slot)
+    radius.setX(slot, bubble.radius)
+    sell.setX(slot, bubble.sell)
+  }
+  geometry.instanceCount = count
+  target.mesh.visible = count > 0
+  center.needsUpdate = true
+  radius.needsUpdate = true
+  sell.needsUpdate = true
 }
 
 function heatTexture(data: Float32Array): THREE.DataTexture {

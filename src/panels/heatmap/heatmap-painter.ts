@@ -3,7 +3,7 @@ import { HeatmapLayer, type HeatRect } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
 import { TIME_AXIS_HEIGHT, drawOverlay, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
-import { DEFAULT_CAMERA, dolly, groundDrag, orbit } from './heatmap-camera'
+import { DEFAULT_CAMERA, bubbleScale, dolly, groundDrag, orbit } from './heatmap-camera'
 import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime, stretchPrice, visibleWindow, zoomPrice, zoomTime } from './heatmap-viewport'
 import { paletteById } from './palettes'
@@ -233,9 +233,11 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
 
       const windowMs = ladderWindow(view.clustering * CLUSTER_PX * msPerPx)
       const visibleTrades = trades.between(window.left - windowMs, window.right)
-      const bubbles = view.bubbles && !deep
+      const clustered = view.bubbles
         ? clusterTrades(visibleTrades, { tick: view.tick, step: view.step, windowMs, maxRadius: view.bubbleSize, calc: view.bubbleCalc, fill: view.bubbleFill })
         : []
+      const scale = bubbleScale(plot.width, plot.height)
+      const bubbles = deep ? clustered.map((bubble) => ({ ...bubble, radius: bubble.radius * scale })) : clustered
       const newest = top.latest ?? history.latest
       const newestGrid = top.latest !== null ? top : history
       const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width

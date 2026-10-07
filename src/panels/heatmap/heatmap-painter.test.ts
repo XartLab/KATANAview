@@ -1,5 +1,5 @@
 import type { Datafeed, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/chart'
-import type { HeatmapScene } from '@katanaview/chart/gpu'
+import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
 import { TIME_AXIS_HEIGHT } from './heatmap-draw'
@@ -169,10 +169,11 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)!.pxPerLevel).toBeCloseTo(40 / 1.15)
   })
 
-  it('3D：交给层的场景带镜头（2D 不带），画面铺满整块画布、不画 2D 的坐标轴；切换不改时间范围与截断', async () => {
-    const { painter, calls, drawn, book } = setup()
+  it('3D：交给层的场景带镜头（2D 不带），画面铺满整块画布、不画 2D 的坐标轴；气泡照交；切换不改时间范围与截断', async () => {
+    const { painter, calls, drawn, book, trade } = setup()
     await vi.advanceTimersByTimeAsync(0)
     book(100, 101)
+    trade({ id: 't', time: NOW + 50, price: 100, amount: 2, side: 'buy' })
     await vi.advanceTimersByTimeAsync(300)
     painter.draw()
     const flat = scenes.at(-1)!
@@ -182,6 +183,10 @@ describe('热力图的画家（Worker 里那一半）', () => {
     painter.draw()
     const deep = scenes.at(-1)!
     expect(deep.camera).toMatchObject({ yaw: expect.any(Number), pitch: expect.any(Number), distance: expect.any(Number) })
+    // 气泡照交（层把它们摆到地形上），半径按默认镜头从屏幕像素换成地面上的长度：默认镜头下看着跟 2D 一样大。
+    expect(flat.bubbles.length).toBe(1)
+    expect(deep.bubbles).toEqual([{ ...flat.bubbles[0], radius: expect.any(Number) }])
+    expect(deep.bubbles[0].radius).toBeCloseTo(flat.bubbles[0].radius * groundPerPixel(DEFAULT_CAMERA, 600, 400))
     // 时间范围与截断不变；价格范围跟着画面高度走（3D 铺满整块画布，没有 2D 的时间轴那一条）。
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })

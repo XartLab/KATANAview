@@ -118,6 +118,82 @@ test('3D：有镜头时挂单量立成地形，越热越高；档与档之间是
   for (const side of [profile[start - 2], profile[end + 2]]) expect(side === null || side - peak.top > 30, `${start} ${end} ${profile.slice(start - 4, end + 5)}`).toBe(true)
 })
 
+test('3D：气泡浮在那一列那一档的地形上（球心高出地形一个半径），跟 2D 一样卖出扇形朝上、正中最亮往边上暗', async ({ page }) => {
+  // 档 100 到上限，立成最高的墙（画面高 300 的三分之一 = 100）；气泡在 20 秒、档 100 上，半径 15，卖出占一半。
+  // 斜着往下看那堵墙：气泡要是没抬到墙顶上，就埋在墙里看不见，下半边的位置是墙的红色。
+  const camera = { yaw: 0.3, pitch: 0.35, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  await draw(page, { rects: [], bubbles: [{ time: 20_000, level: 100, radius: 15, sell: 0.5 }], camera })
+  const point: [number, number, number] = [200, 100 + 15, -(100 - 95.5) * 30]
+  const [x, y, scale] = await page.evaluate((args) => window.heat.project(args.camera, args.point), { camera, point })
+  const r = 15 * scale
+  const top = await pixel(page, x, y - r * 0.5)
+  const bottom = await pixel(page, x, y + r * 0.5)
+  expect(top[0], `${top}`).toBeGreaterThan(top[1] + 40)
+  expect(bottom[1], `${bottom}`).toBeGreaterThan(bottom[0] + 40)
+  // 哑光：正中略偏下最亮，往边上暗。
+  const center = await pixel(page, x, y + r * 0.15)
+  const edge = await pixel(page, x, y + r * 0.9)
+  expect(center[1], `${center} ${edge}`).toBeGreaterThan(edge[1] + 10)
+})
+
+test('3D：中等挂单上的气泡也坐在顶上（高度跟着色器里抬顶点是同一条规矩，t² 乘最大高度）', async ({ page }) => {
+  // 档 101 挂 50，在截断之间的 37.5% 处，墙高 0.375² × 100 ≈ 14。从后面斜着看（档 100 那堵高墙在气泡后头，挡不住）：
+  // 两边的规矩要是对不上（比如着色器按 t 立到 37.5），气泡就埋在墙里，球心那里是墙顶的蓝。
+  const camera = { yaw: Math.PI - 0.3, pitch: 0.35, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  await draw(page, { rects: [], bubbles: [{ time: 20_000, level: 101, radius: 8, sell: 0 }], camera })
+  const point: [number, number, number] = [200, 0.375 ** 2 * 100 + 8, -(101 - 95.5) * 30]
+  const [x, y] = await page.evaluate((args) => window.heat.project(args.camera, args.point), { camera, point })
+  const center = await pixel(page, x, y)
+  expect(center[1], `${center}`).toBeGreaterThan(center[2] + 30)
+})
+
+test('3D：气泡远小近大；落在地面外的不画', async ({ page }) => {
+  // 平地（不交格子）：一样大的两个气泡，档 97 在近处、档 104 在远处，横着错开；第三个在档 107，画面只到 105.5 档，落在地面外。
+  const camera = { yaw: 0, pitch: 0.35, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  const bubbles = [{ time: 10_000, level: 97, radius: 20, sell: 0 }, { time: 30_000, level: 104, radius: 20, sell: 0 }, { time: 20_000, level: 107, radius: 20, sell: 0 }]
+  await draw(page, { grids: [], rects: [], bubbles, camera })
+  const points: [number, number, number][] = [[100, 20, -(97 - 95.5) * 30], [300, 20, -(104 - 95.5) * 30], [200, 20, -(107 - 95.5) * 30]]
+  const [near3d, far3d, outside] = await page.evaluate((args) => args.points.map((point) => window.heat.project(args.camera, point)), { camera, points })
+  // 在球心那一行往左右数不是底色的像素：就是屏幕上的直径。
+  const widths = await page.evaluate(([centers, background]) => centers.map(([x, y]) => {
+    const bg = [1, 3, 5].map((at) => Number.parseInt(background.slice(at, at + 2), 16))
+    const lit = (at: number) => window.heat.pixel(at, y).slice(0, 3).some((value, index) => Math.abs(value - bg[index]) > 6)
+    let left = x
+    let right = x
+    while (left > 0 && lit(left - 1)) left -= 1
+    while (right < 400 && lit(right + 1)) right += 1
+    return right - left
+  }), [[near3d, far3d], BACKGROUND] as const)
+  expect(Math.abs(widths[0] - 40 * near3d[2]), `${widths} ${near3d[2]}`).toBeLessThan(3)
+  expect(Math.abs(widths[1] - 40 * far3d[2]), `${widths} ${far3d[2]}`).toBeLessThan(3)
+  expect(widths[1]).toBeLessThan(widths[0] - 5)
+  expect(outside[1], `${outside}`).toBeGreaterThan(20)
+  near(await pixel(page, outside[0], outside[1]), hex(BACKGROUND))
+})
+
+test('3D：气泡叠在一起时近的盖住远的，不管交来的先后', async ({ page }) => {
+  // 从正前方低角度看平地（不交格子，免得墙挡住）：档 97 的买（绿）在近处，档 103 的卖（红）在远处、屏幕上高一点，两个叠着；近的先交来。
+  const camera = { yaw: 0, pitch: 0.15, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  const near3d: [number, number, number] = [200, 30, -(97 - 95.5) * 30]
+  const far3d: [number, number, number] = [200, 30, -(103 - 95.5) * 30]
+  await draw(page, { grids: [], rects: [], bubbles: [{ time: 20_000, level: 97, radius: 30, sell: 0 }, { time: 20_000, level: 103, radius: 30, sell: 1 }], camera })
+  const [a, b] = await page.evaluate((args) => [window.heat.project(args.camera, args.near3d), window.heat.project(args.camera, args.far3d)], { camera, near3d, far3d })
+  // 两个的屏幕距离比半径之和小，中点两个都盖着。
+  expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(30 * a[2] + 30 * b[2] - 10)
+  const between = await pixel(page, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+  expect(between[1], `${between}`).toBeGreaterThan(between[0] + 40)
+})
+
+test('2D 与 3D 画「现在」往右延伸那段时 three.js 不报警告', async ({ page }) => {
+  // 2026-10-08：3D 的延伸段用了 2D 那份纹理节点，节点默认按顶点的 uv 取，地形网格没有 uv，three.js 每次编译报一次。
+  const warnings: string[] = []
+  // 只看 three.js 的（软件渲染的 Chromium 自己也会报几句 GL 的）。
+  page.on('console', (message) => { if (message.text().startsWith('THREE.')) warnings.push(message.text()) })
+  await draw(page, { extend: { column: 29, from: 30_000 } })
+  await page.evaluate(async () => { await window.heat.draw({ extend: { column: 29, from: 30_000 }, camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } }) })
+  expect(warnings).toEqual([])
+})
+
 test('3D：没有镜头时照旧是 2D', async ({ page }) => {
   await draw(page, { camera: null })
   near(await pixel(page, 100, rowY(100)), hex('#a30700'))

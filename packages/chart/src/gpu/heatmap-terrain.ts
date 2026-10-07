@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { Discard, Fn, attribute, cameraPosition, clamp, cross, dot, float, max, normalize, positionWorld, select, varying, vec3 } from 'three/tsl'
-import { HEAT_ROWS, HEAT_TILE_COLUMNS } from '../model/heat-grid'
+import { HEAT_ROWS, HEAT_TILE_COLUMNS, type HeatGrid } from '../model/heat-grid'
 
 // 热力图的 3D 模式（ATAS Heatmap 的 3D）：把 2D 的画面平放在地上，挂单量立成高度——地形。
 // 照 ATAS 公开的描述（https://atas.net/blog/best-heatmap-trading-software-2026/）：大挂单从亮线变成陡峭的墙。
@@ -60,6 +60,46 @@ export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, w
   camera.lookAt(x, 0, z)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
+}
+
+/**
+ * 挂单量立多高（场景单位）：跟颜色同一个归一化位置 t（截断之间 0–1），按 t² 乘最大高度；低于下截断或没挂单的贴地。
+ * 气泡在 CPU 上按它找地形高度；着色器里抬顶点的是同一条规矩（terrainMaterial 的 raised），改一处要两处一起改。
+ */
+export function terrainLift(amount: number, lower: number, upper: number, height: number): number {
+  if (amount <= 0 || amount < lower) return 0
+  const t = Math.min(1, Math.max(0, (amount - lower) / (upper - lower)))
+  return t * t * height
+}
+
+/** 地形里的一层格子：从什么时刻起画（毫秒）。 */
+export type TerrainLayer = { grid: HeatGrid; from: number }
+
+/**
+ * 多层格子各画哪一段：按顺序（粗的历史在下、细的实时在上），上面那层最早有数据的地方往右归它，下面那层画到那里为止
+ * （2D 是后画的盖住，3D 有深度，得裁开）。最下面那层从头画；上面哪层还没数据就一段都不画。
+ */
+export function terrainLayers(grids: readonly HeatGrid[]): TerrainLayer[] {
+  return grids.map((grid, index) => {
+    if (index === 0) return { grid, from: -Infinity }
+    const earliest = grid.earliest()
+    return { grid, from: earliest === null ? Infinity : grid.timeOf(earliest) }
+  })
+}
+
+/**
+ * 某时刻某档的地形多高（场景单位），跟画出来的地形同一份数据：「现在」往右延伸那段取最新一列；别处取画着这个时刻的那层
+ * （见 terrainLayers），那层这一列没写过就是空洞、贴地。
+ */
+export function liftAt(layers: readonly TerrainLayer[], extend: { grid: HeatGrid; column: number; from: number } | null, time: number, level: number, lower: number, upper: number, height: number): number {
+  if (extend && time >= extend.from) return terrainLift(extend.grid.amount(extend.column, level), lower, upper, height)
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const { grid, from } = layers[index]
+    if (time < from) continue
+    const column = grid.columnOf(time)
+    return grid.has(column) ? terrainLift(grid.amount(column, level), lower, upper, height) : 0
+  }
+  return 0
 }
 
 /** 地形网格里的一列顶点：在瓦片里的横向位置 u、取量的位置，是不是贴地的围边。 */
@@ -170,6 +210,7 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
   const amount = varying(inputs.amount(inputs.sampleU ?? cell.z, cell.w))
   const t = clamp(amount.sub(inputs.lower).div(inputs.upper.sub(inputs.lower)), 0, 1)
   // 高度按 t² 起：中等的挂单贴着地起伏，大挂单才立成墙（ATAS：大挂单从亮线变成一眼认得出的墙）。仍是越热越高。
+  // 跟 terrainLift 是同一条规矩（气泡按那个找高度）。
   const raised = select(amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)), float(0), t.mul(t).mul(inputs.height))
   const lift = raised.mul(float(1).sub(attribute<'float'>('terrainFloor', 'float')))
   material.positionNode = vec3(cell.x, lift, cell.y.negate())
