@@ -9,7 +9,7 @@ import { createPaintClient, PaintContext, type PaintPort } from '../../src/panel
 import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
-import type { PanelContext, PanelInstance, Settings } from '../../src/panels/kit/types'
+import type { ColumnState, PanelContext, PanelInstance, Settings } from '../../src/panels/kit/types'
 import { specFor } from '../../src/panels/registry'
 import { PAINTERS } from '../../src/painters'
 import '@fontsource-variable/inter'
@@ -24,12 +24,14 @@ import '../../src/styles/symbol.css'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
-// 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；connect=off 不接模拟行情（看空态）；width、height 面板大小。
+// 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态（JSON，不给用默认）；
+// connect=off 不接模拟行情（看空态）；width、height 面板大小。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
 const symbol = params.get('symbol')
 const settings = JSON.parse(params.get('settings') ?? '{}') as Settings
+const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
@@ -50,7 +52,7 @@ const port: PaintPort = { postMessage: (message) => paintHost.handle(message), a
 const spec = specFor(kind)
 const instance: PanelInstance = {
   id: 'harness', kind, symbol, group: null,
-  config: { settings, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
+  config: { settings, columns, toolbar: { hidden: [], order: [] }, layers: [], template: null },
 }
 const ctx: PanelContext = {
   instance, workspaceId: 'harness', spec,

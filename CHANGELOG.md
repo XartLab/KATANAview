@@ -35,6 +35,14 @@ Nothing has been released yet. This entry describes what the application does to
   shown at the top. Following ATAS Smart Tape, the panel settings let you change the background,
   alternating row, header and buy/sell colours, the font size and row height, price and size
   decimals and whether large sizes are shortened to K and M, and show times to the millisecond.
+  As in ATAS Smart Tape, prices of trades inside the spread and of trades through the ask or below
+  the bid are shown in their own colours. Optional columns show the best bid and ask with their
+  sizes (after the trade, or before it if you prefer), the tick direction as +++ or ---, and the
+  average size. Cumulative ticks merge consecutive prints of one aggressive order (same
+  millisecond, same side) into one row, with an optional size range so you can watch only large
+  orders; without merging, single prints in a size range can be highlighted instead. A level 1
+  filter hides trades that hit a thin best bid or ask. Freeze holds the picture still while trades
+  keep arriving, and clear (Ctrl+R) empties the tape without touching your settings.
 - **Heatmap.** ATAS's order-book heatmap as its own panel: time runs left to right, price runs
   up, and the resting liquidity at each moment is coloured from cold to hot, with trades drawn as
   bubbles split into buy and sell. Settings follow ATAS Web: the cut-off percentiles

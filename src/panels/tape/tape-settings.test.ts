@@ -24,4 +24,18 @@ describe('磁带设置 → 显示参数', () => {
     expect(tapeSpec.tabs.map(([id]) => id)).toEqual(['colors', 'text', 'numbers', 'filters'])
     for (const [id] of tapeSpec.tabs) expect(tapeSpec.fields.some((field) => field.tab === id)).toBe(true)
   })
+
+  it('第二批：价差内外与单笔高亮的颜色、成交前的买一卖一、累计成交与它的量范围、单笔高亮、Level 1 过滤', () => {
+    expect(tapeView(defaults, [])).toMatchObject({
+      colors: { between: '', outside: '', separated: '' }, previousLevel1: false,
+      cumulative: false, cumulativeMin: 0, cumulativeMax: 0, separatedMin: 0, separatedMax: 0, level1Min: 0,
+    })
+    expect(tapeView({ ...defaults, betweenColor: '#00f', previousLevel1: true, cumulative: true, cumulativeMin: 2, separatedMax: 9, level1Min: 3 }, []))
+      .toMatchObject({ colors: { between: '#00f' }, previousLevel1: true, cumulative: true, cumulativeMin: 2, separatedMax: 9, level1Min: 3 })
+  })
+
+  it('ATAS 的五列默认不显示，在列设置里打开；冻结与清空在工具条上', () => {
+    expect(tapeSpec.columns?.filter((column) => column.visible === false).map((column) => column.id)).toEqual(['tick', 'bids', 'asks', 'sizes', 'avg'])
+    expect(tapeSpec.tools?.map((tool) => tool.id).slice(0, 4)).toEqual(['group', 'symbol', 'freeze', 'clear'])
+  })
 })

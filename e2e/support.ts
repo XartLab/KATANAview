@@ -8,13 +8,17 @@ export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
 export const SIM1 = 'SIM1USDT.P@sim'
 
-type Open = { kind: string; symbol?: string | null; settings?: Record<string, unknown>; connect?: boolean; width?: number; height?: number; time?: number }
+type Open = {
+  kind: string; symbol?: string | null; settings?: Record<string, unknown>; columns?: { id: string; visible: boolean; width: number }[]
+  connect?: boolean; width?: number; height?: number; time?: number
+}
 
 /** 固定时间（默认 FIXED_TIME）后打开测试台，挂一个面板。 */
-export async function openPanel(page: Page, { kind, symbol = SIM1, settings = {}, connect = true, width, height, time = FIXED_TIME }: Open) {
+export async function openPanel(page: Page, { kind, symbol = SIM1, settings = {}, columns, connect = true, width, height, time = FIXED_TIME }: Open) {
   await page.clock.setFixedTime(time)
   const params = new URLSearchParams({ kind, settings: JSON.stringify(settings) })
   if (symbol) params.set('symbol', symbol)
+  if (columns) params.set('columns', JSON.stringify(columns))
   if (!connect) params.set('connect', 'off')
   if (width) params.set('width', String(width))
   if (height) params.set('height', String(height))

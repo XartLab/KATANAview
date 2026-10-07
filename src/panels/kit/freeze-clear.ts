@@ -34,9 +34,12 @@ export function useFreezeClear(id: string) {
     clearers.delete(id)
     frozenPanels.setState(({ [id]: _gone, ...rest }) => rest)
   }, [id])
+  // 新挂上的画家从不冻结开始（它拿不到冻结那一刻的画面），界面跟着解冻，两边才对得上。
   const register = (handle: PaintHandle | null) => {
-    if (handle) clearers.set(id, () => handle.input({ type: 'command', name: CLEAR_COMMAND }))
-    else clearers.delete(id)
+    if (handle) {
+      clearers.set(id, () => handle.input({ type: 'command', name: CLEAR_COMMAND }))
+      if (frozenPanels.state[id]) frozenPanels.setState((state) => ({ ...state, [id]: false }))
+    } else clearers.delete(id)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyR') {
