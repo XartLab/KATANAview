@@ -1,0 +1,39 @@
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import { sourceById } from './connections/sources'
+import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
+import { createPaintHost } from './panels/kit/paint-host'
+import type { FromPaint, ToPaint } from './panels/kit/paint-protocol'
+import { PaintScheduler } from './panels/kit/paint-scheduler'
+import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
+
+// 画图 Worker 的入口（图表包决策记录 0006 第二轮）：DOM、磁带这类 Canvas2D 面板的画布交到这里画，行情也在这里收；
+// 主线程卡顿时，靠数据推着走的帧（新成交、盘口变化）照常出。主线程由 main.tsx 建这个 Worker，经 panels/kit/paint-client 说话。
+
+type Scope = {
+  postMessage(message: FromPaint): void
+  onmessage: ((event: MessageEvent<ToPaint>) => void) | null
+  requestAnimationFrame?: (callback: () => void) => number
+  fonts: FontFaceSet
+}
+const scope = self as unknown as Scope
+
+// 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）；没有就退到 16ms 定时器。
+const frame = scope.requestAnimationFrame
+  ? (callback: () => void) => { scope.requestAnimationFrame!(callback) }
+  : (callback: () => void) => { setTimeout(callback, 16) }
+
+const scheduler = new PaintScheduler(frame, () => performance.now())
+const host = createPaintHost({
+  painters: { [DOM_PAINTER]: createDomPainter, [TAPE_PAINTER]: createTapePainter },
+  feed: (id) => sourceById(id)?.feed() ?? null,
+  scheduler,
+  post: (message) => scope.postMessage(message),
+})
+
+// Worker 看不到页面用 CSS 加载的字体，Inter 要在这里再加载一次（面板画的只有数字与拉丁字母，拉丁子集就够）。
+// 加载完之前用后备字体画，加载完全部重画一遍。
+const inter = new FontFace('Inter Variable', `url(${interLatin}) format('woff2-variations')`, { weight: '100 900' })
+scope.fonts.add(inter)
+inter.load().then(() => host.invalidateAll(), () => {})
+
+scope.onmessage = ({ data }) => host.handle(data)

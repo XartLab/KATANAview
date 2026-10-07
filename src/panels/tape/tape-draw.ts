@@ -1,5 +1,6 @@
 import type { Trade } from '@katanaview/chart'
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
+import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatSize, formatTime, isLarge, notional, type SizeFormat, type TapeUnits } from './tape-model'
 
@@ -56,7 +57,7 @@ export type TapeDrawOptions = {
 const MIN_BAR = 2
 const PAD = 8
 
-export function drawTape(g: CanvasRenderingContext2D, trades: readonly Trade[], columns: readonly TapeColumn[], options: TapeDrawOptions): void {
+export function drawTape(g: Context2D, trades: readonly Trade[], columns: readonly TapeColumn[], options: TapeDrawOptions): void {
   const { width, height, rowHeight, palette, units, size, decimals, milliseconds, average, max, font } = options
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
@@ -96,7 +97,7 @@ export function drawTape(g: CanvasRenderingContext2D, trades: readonly Trade[], 
   }
 }
 
-function text(g: CanvasRenderingContext2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
+function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
   g.font = font
   g.textAlign = align
   g.fillStyle = color

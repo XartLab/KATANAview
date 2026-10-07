@@ -1,0 +1,83 @@
+import type { Datafeed } from '@katanaview/chart'
+import { describe, expect, it } from 'vitest'
+import { createPaintHost } from './paint-host'
+import type { FromPaint, PainterEnv, PaintInput, PaintSize } from './paint-protocol'
+import { PaintScheduler } from './paint-scheduler'
+
+const size: PaintSize = { width: 100, height: 50, ratio: 2 }
+const canvas = () => ({ width: 0, height: 0 }) as unknown as OffscreenCanvas
+const feed = {} as Datafeed
+
+function setup() {
+  const frames: (() => void)[] = []
+  const scheduler = new PaintScheduler((callback) => { frames.push(callback) }, () => 0)
+  const posted: FromPaint[] = []
+  const log: string[] = []
+  let env: PainterEnv | null = null
+  const host = createPaintHost({
+    painters: {
+      demo: (given, view, initial) => {
+        env = given
+        log.push(`create ${JSON.stringify(view)} ${initial.width}`)
+        return {
+          view: (next) => log.push(`view ${JSON.stringify(next)}`),
+          resize: (next) => log.push(`resize ${next.width}`),
+          input: (input: PaintInput) => log.push(`input ${input.type}`),
+          draw: () => log.push('draw'),
+          dispose: () => log.push('dispose'),
+        }
+      },
+    },
+    feed: (id) => (id === 'sim' ? feed : null),
+    scheduler,
+    post: (message) => posted.push(message),
+  })
+  const tick = () => { for (const callback of frames.splice(0)) callback() }
+  return { host, posted, log, tick, env: () => env! }
+}
+
+describe('画图 Worker 的宿主', () => {
+  it('挂上时按设备像素设好位图尺寸、建画家、交给调度器画第一帧', () => {
+    const { host, log, tick, env } = setup()
+    const target = canvas()
+    host.handle({ type: 'mount', id: 1, kind: 'demo', canvas: target, source: 'sim', symbol: 'X', size, view: { a: 1 } })
+    expect([target.width, target.height]).toEqual([200, 100])
+    expect(env().feed).toBe(feed)
+    expect(env().symbol).toBe('X')
+    tick()
+    expect(log).toEqual(['create {"a":1} 100', 'draw'])
+  })
+
+  it('改画法参数、改尺寸会重画；输入只转给画家，重不重画由它决定', () => {
+    const { host, log, tick } = setup()
+    const target = canvas()
+    host.handle({ type: 'mount', id: 1, kind: 'demo', canvas: target, source: 'sim', symbol: 'X', size, view: {} })
+    tick()
+    log.length = 0
+    host.handle({ type: 'view', id: 1, view: { b: 2 } })
+    host.handle({ type: 'resize', id: 1, size: { width: 300, height: 10, ratio: 1 } })
+    host.handle({ type: 'input', id: 1, input: { type: 'wheel', deltaY: 20 } })
+    tick()
+    expect(log).toEqual(['view {"b":2}', 'resize 300', 'input wheel', 'draw'])
+    expect([target.width, target.height]).toEqual([300, 10])
+  })
+
+  it('画家的回报带上面板 id 发回主线程；卸下后释放画家、不再画', () => {
+    const { host, posted, log, tick, env } = setup()
+    host.handle({ type: 'mount', id: 7, kind: 'demo', canvas: canvas(), source: 'sim', symbol: 'X', size, view: {} })
+    env().report({ ready: true })
+    expect(posted).toEqual([{ type: 'status', id: 7, status: { ready: true } }])
+    host.handle({ type: 'unmount', id: 7 })
+    env().invalidate()
+    tick()
+    expect(log).toEqual(['create {} 100', 'dispose'])
+  })
+
+  it('不认识的面板种类或数据源：回报错误，不建画家', () => {
+    const { host, posted, log } = setup()
+    host.handle({ type: 'mount', id: 1, kind: 'nope', canvas: canvas(), source: 'sim', symbol: 'X', size, view: {} })
+    host.handle({ type: 'mount', id: 2, kind: 'demo', canvas: canvas(), source: 'gone', symbol: 'X', size, view: {} })
+    expect(posted.map((message) => message.type)).toEqual(['error', 'error'])
+    expect(log).toEqual([])
+  })
+})

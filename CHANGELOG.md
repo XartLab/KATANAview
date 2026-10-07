@@ -35,6 +35,9 @@ Nothing has been released yet. This entry describes what the application does to
   shown at the top. Following ATAS Smart Tape, the panel settings let you change the background,
   alternating row, header and buy/sell colours, the font size and row height, price and size
   decimals and whether large sizes are shortened to K and M, and show times to the millisecond.
+- **Live panels that stay smooth.** Market depth and time and sales receive their data and draw
+  in a background worker, so they keep updating at full speed even while the rest of the
+  interface is busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
