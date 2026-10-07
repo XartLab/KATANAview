@@ -40,7 +40,7 @@
 - **主线程**：`panels/kit/PaintSurface.tsx` 建画布交出去，报尺寸（按浏览器报的物理像素对齐，`paint-size.ts`）与可见性、转滚轮；画法参数（档位、颜色、字体）每次渲染重算，
   变了才发。`panels/kit/paint-client.ts` 是跟 Worker 说话的客户端，面板经 `usePaint()` 拿到它。
 - **Worker**：`panels/kit/paint-host.ts` 按面板种类建「画家」（例：`panels/dom/dom-painter.ts`），交给 `paint-scheduler.ts`：
-  全局一个帧回调，同一帧的重画请求合并，只画标了脏、看得见的面板。数据源按 id 在 Worker 里另建一份（`connections/sources.ts`），
+  全局一个帧回调（跟着屏幕刷新走，最高 240 帧，`kit/frame-cap.ts`），同一帧的重画请求合并，只画标了脏、看得见的面板。数据源按 id 在 Worker 里另建一份（`connections/sources.ts`），
   两个线程各订各的。
 - 消息与画家的接口在 `panels/kit/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
 
