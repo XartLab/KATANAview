@@ -13,7 +13,8 @@ export type PaintHostOptions = {
   post: (message: FromPaint) => void
 }
 
-type Mounted = { painter: Painter; canvas: OffscreenCanvas }
+/** sized：位图尺寸要改成的样子；在画之前那一刻才改（改位图尺寸会清空画布，跟重画放在同一帧里，不出空白帧）。 */
+type Mounted = { painter: Painter; canvas: OffscreenCanvas; sized: PaintSize | null }
 
 /** 按 CSS 尺寸与像素比设位图尺寸。 */
 function sizeCanvas(canvas: OffscreenCanvas, size: PaintSize) {
@@ -44,8 +45,15 @@ export function createPaintHost({ painters, feed, scheduler, post }: PaintHostOp
           invalidate: () => scheduler.invalidate(id),
           report: (status) => post({ type: 'status', id, status }),
         }, message.view, message.size)
-        mounted.set(id, { painter, canvas })
-        scheduler.add(id, message.kind, () => painter.draw())
+        const item: Mounted = { painter, canvas, sized: null }
+        mounted.set(id, item)
+        scheduler.add(id, message.kind, () => {
+          if (item.sized) {
+            sizeCanvas(item.canvas, item.sized)
+            item.sized = null
+          }
+          painter.draw()
+        })
         return
       }
       case 'view': {
@@ -58,7 +66,7 @@ export function createPaintHost({ painters, feed, scheduler, post }: PaintHostOp
       case 'resize': {
         const item = mounted.get(message.id)
         if (!item) return
-        sizeCanvas(item.canvas, message.size)
+        item.sized = message.size
         item.painter.resize(message.size)
         scheduler.invalidate(message.id)
         return
