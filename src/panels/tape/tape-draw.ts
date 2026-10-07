@@ -1,26 +1,29 @@
-import type { Trade } from '@katanaview/chart'
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
-import type { QuantityUnits, SizeFormat } from '../kit/quantity-format'
-import type { ColumnState } from '../kit/types'
+import { formatQuantity, type QuantityUnits, type SizeFormat } from '../kit/quantity-format'
 import { formatTime } from '../kit/time-format'
-import { formatSize, isLarge, notional } from './tape-model'
+import type { ColumnState } from '../kit/types'
+import { formatAverage, formatSize, formatTick, isLarge, type TapeRow } from './tape-model'
 
 // 逐笔成交带的画法：Canvas2D，最新的一笔在最上面。照 OpenMarket 的 Tape：价格按方向上色（买绿卖红）、
 // 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（design/tokens.json）；
 // 设置里改的颜色（照 ATAS Smart Tape 的配色项）盖在上面，留空就用主题色。
+// 第二批照 ATAS：打在价差里、价差外（扫穿）的价格另上色（改的是文字色，跟 ATAS 一样）；单笔高亮给整行加底色。
 
-export type TapeColumnId = 'bar' | 'price' | 'size' | 'time'
-export const TAPE_COLUMN_IDS: readonly TapeColumnId[] = ['bar', 'price', 'size', 'time']
+export type TapeColumnId = 'bar' | 'price' | 'size' | 'time' | 'tick' | 'bids' | 'asks' | 'sizes' | 'avg'
+export const TAPE_COLUMN_IDS: readonly TapeColumnId[] = ['bar', 'price', 'size', 'time', 'tick', 'bids', 'asks', 'sizes', 'avg']
 export type TapeColumn = LaidColumn<TapeColumnId>
 
 export const layoutTapeColumns = (columns: readonly ColumnState[], width: number): TapeColumn[] => layoutColumns(columns, width, TAPE_COLUMN_IDS)
 
-/** altRow：隔行（第 2、4…行）的底色，null 不画。 */
-export type TapePalette = { text: string; muted: string; buy: string; sell: string; neutral: string; altRow: string | null }
+/** altRow：隔行（第 2、4…行）的底色，null 不画。separated：单笔高亮那一行的底色（画时减淡）。 */
+export type TapePalette = {
+  text: string; muted: string; buy: string; sell: string; neutral: string
+  between: string; outside: string; separated: string; altRow: string | null
+}
 
-/** 设置里的买卖色，空串表示用主题色。 */
-export type TapeColors = { buy: string; sell: string }
+/** 设置里的颜色，空串表示用主题色。 */
+export type TapeColors = { buy: string; sell: string; between: string; outside: string; separated: string }
 
 /** 主题色加上设置里改的颜色。read 按 CSS 变量名取主题色。主题没有隔行色：altRow 留空就不画隔行。 */
 export function tapePalette(read: (name: string) => string, colors: TapeColors, altRow: string): TapePalette {
@@ -30,6 +33,9 @@ export function tapePalette(read: (name: string) => string, colors: TapeColors, 
     neutral: read('--ink-200'),
     buy: colors.buy || read('--pnl-up'),
     sell: colors.sell || read('--pnl-down'),
+    between: colors.between || read('--trade-between'),
+    outside: colors.outside || read('--trade-outside'),
+    separated: colors.separated || read('--poc'),
     altRow: altRow || null,
   }
 }
@@ -49,23 +55,29 @@ export type TapeDrawOptions = {
   size: SizeFormat
   decimals: number
   milliseconds: boolean
+  /** 买一、卖一、挂单量列用成交前的买一卖一（默认成交后的）。 */
+  previousLevel1: boolean
   /** 最近一段的平均与最大金额（加粗与强度条用）。 */
   average: number
   max: number
   font: string
+  /** 这一行要不要加单笔高亮的底色。 */
+  marked?: (row: TapeRow) => boolean
 }
 
 /** 强度条最短几像素：再小的成交也看得见一点。 */
 const MIN_BAR = 2
 const PAD = 8
+/** 单笔高亮的底色有多浓：设置里给的是实色，铺满一行太刺眼。 */
+const MARK_ALPHA = 0.28
 
-export function drawTape(g: Context2D, trades: readonly Trade[], columns: readonly TapeColumn[], options: TapeDrawOptions): void {
-  const { width, height, rowHeight, palette, units, size, decimals, milliseconds, average, max, font } = options
+export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readonly TapeColumn[], options: TapeDrawOptions): void {
+  const { width, height, rowHeight, palette, units, size, decimals, milliseconds, previousLevel1, average, max, font, marked } = options
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
-  const rows = Math.min(trades.length, Math.ceil(height / rowHeight))
-  for (let index = 0; index < rows; index += 1) {
-    const trade = trades[index]
+  const count = Math.min(rows.length, Math.ceil(height / rowHeight))
+  for (let index = 0; index < count; index += 1) {
+    const row = rows[index]
     const y = index * rowHeight
     const mid = y + rowHeight / 2
     // 隔行底色跟着行的位置走，不跟着成交走：新成交进来时底纹不动，只有文字往下推。
@@ -73,26 +85,51 @@ export function drawTape(g: Context2D, trades: readonly Trade[], columns: readon
       g.fillStyle = palette.altRow
       g.fillRect(0, y, width, rowHeight)
     }
-    const color = trade.side === 'buy' ? palette.buy : trade.side === 'sell' ? palette.sell : palette.neutral
-    const large = isLarge(trade, average)
+    if (marked?.(row)) {
+      g.globalAlpha = MARK_ALPHA
+      g.fillStyle = palette.separated
+      g.fillRect(0, y, width, rowHeight)
+      g.globalAlpha = 1
+    }
+    const color = row.side === 'buy' ? palette.buy : row.side === 'sell' ? palette.sell : palette.neutral
+    const priceColor = row.placement === 'outside' ? palette.outside : row.placement === 'between' ? palette.between : color
+    const large = isLarge(row, average)
     const rowFont = large ? `600 ${font}` : font
+    const quote = previousLevel1 ? row.before : row.after
     for (const column of columns) {
       const { x, width: span } = column
+      const right = (value: string, fill: string, face = font) => { if (value) text(g, value, x + span - PAD, mid, 'right', fill, face) }
       switch (column.id) {
         case 'bar': {
-          const length = max > 0 ? Math.max(MIN_BAR, (notional(trade) / max) * (span - 4)) : MIN_BAR
+          const length = max > 0 ? Math.max(MIN_BAR, (row.notional / max) * (span - 4)) : MIN_BAR
           g.fillStyle = color
           g.fillRect(x + 2, y + 3, length, rowHeight - 6)
           break
         }
         case 'price':
-          text(g, trade.price.toFixed(decimals), x + PAD, mid, 'left', color, rowFont)
+          text(g, row.price.toFixed(decimals), x + PAD, mid, 'left', priceColor, rowFont)
           break
         case 'size':
-          text(g, formatSize(trade, units, size), x + span - PAD, mid, 'right', palette.text, rowFont)
+          right(formatSize(row, units, size), palette.text, rowFont)
           break
         case 'time':
-          text(g, formatTime(trade.time, milliseconds), x + span - PAD, mid, 'right', palette.muted, font)
+          right(formatTime(row.time, milliseconds), palette.muted)
+          break
+        case 'tick':
+          right(formatTick(row.tick), row.tick > 0 ? palette.buy : palette.sell)
+          break
+        case 'bids':
+          if (quote) right(quote.bid.toFixed(decimals), palette.muted)
+          break
+        case 'asks':
+          if (quote) right(quote.ask.toFixed(decimals), palette.muted)
+          break
+        case 'sizes':
+          // 挂单量按币（盘口的量没有金额）。
+          if (quote) right(`${formatQuantity(quote.bidSize, 'base', size)} / ${formatQuantity(quote.askSize, 'base', size)}`, palette.muted)
+          break
+        case 'avg':
+          right(formatAverage(row, units, size), palette.text)
           break
       }
     }
