@@ -85,6 +85,7 @@ function HeatmapPlot({ ctx, source, symbol, precision, price }: { ctx: PanelCont
     clustering: Number(settings.clustering),
     bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
+    mode: settings.mode === '3d' ? '3d' : '2d',
     colors: readColors(element),
     font: `11px ${getComputedStyle(element).getPropertyValue('--font-mono').trim() || 'monospace'}`,
   })

@@ -30,7 +30,7 @@ const colors = { background: '#000', axis: '#000', text: '#fff', muted: '#888', 
 const VIEW: HeatmapView = {
   tick: 1, step: 1, decimals: 0, palette: 'atas', lowerPercentile: 20, upperPercentile: 98,
   heatmap: true, bubbles: true, bestPrices: true, depth: true, volume: true,
-  bubbleSize: 25, clustering: 3, bubbleCalc: 'delta', bubbleFill: 'pie', colors, font: '11px sans-serif',
+  bubbleSize: 25, clustering: 3, bubbleCalc: 'delta', bubbleFill: 'pie', mode: '2d', colors, font: '11px sans-serif',
 }
 
 const NOW = 1_800_000_000_000
@@ -165,5 +165,27 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)!.span).toBeCloseTo(120_000 / 1.15)
     painter.input({ type: 'wheel', deltaY: 300, x: 590, y: 100 })
     expect(statuses.at(-1)!.pxPerLevel).toBeCloseTo(40 / 1.15)
+  })
+
+  it('3D：交给层的场景带镜头（2D 不带），画面铺满整块画布、不画 2D 的坐标轴；切换不改时间范围与截断', async () => {
+    const { painter, calls, drawn, book } = setup()
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const flat = scenes.at(-1)!
+    expect(flat.camera ?? null).toBeNull()
+    painter.view({ ...VIEW, mode: '3d' })
+    calls.length = 0
+    painter.draw()
+    const deep = scenes.at(-1)!
+    expect(deep.camera).toMatchObject({ yaw: expect.any(Number), pitch: expect.any(Number), distance: expect.any(Number) })
+    // 时间范围与截断不变；价格范围跟着画面高度走（3D 铺满整块画布，没有 2D 的时间轴那一条）。
+    expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
+    expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
+    expect(calls).not.toContain('text')
+    painter.view(VIEW)
+    painter.draw()
+    expect(scenes.at(-1)!.camera ?? null).toBeNull()
   })
 })

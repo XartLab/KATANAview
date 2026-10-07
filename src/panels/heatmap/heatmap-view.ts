@@ -47,6 +47,8 @@ export type HeatmapView = {
   clustering: number
   bubbleCalc: 'volume' | 'delta'
   bubbleFill: 'pie' | 'dominant'
+  /** 视图模式：2D（时间 × 价格）或 3D（挂单量立成地形）。 */
+  mode: '2d' | '3d'
   colors: HeatmapColors
   /** 坐标轴的字（等宽，照 ATAS Web）。 */
   font: string
