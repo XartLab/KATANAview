@@ -1,8 +1,8 @@
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
-import { HeatmapLayer, type HeatPath, type HeatRect } from '@katanaview/chart/gpu'
+import { HeatmapLayer, groundProjector, type GroundProjector, type HeatCamera, type HeatPath, type HeatRect } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
-import { TIME_AXIS_HEIGHT, drawOverlay, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
+import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
 import { DEFAULT_CAMERA, bubbleScale, dolly, groundDrag, orbit } from './heatmap-camera'
 import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime, stretchPrice, visibleWindow, zoomPrice, zoomTime } from './heatmap-viewport'
@@ -73,6 +73,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   let lastDraw = 0
   let crosshair: { x: number; y: number } | null = null
   let drag: Drag | null = null
+  /** 3D 刻度用的投影：镜头（整个换掉才算变）或画面大小变了才重做。 */
+  let projector: { camera: HeatCamera; width: number; height: number; value: GroundProjector } | null = null
   /** 3D 的镜头（不存进设置：每次打开都从默认的看起；切回 2D 再切回 3D 时接着上次的）。 */
   let camera = DEFAULT_CAMERA
   let drag3d: Drag3d | null = null
@@ -257,7 +259,18 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         now: deep && status.ready ? { time, color: view.colors.now } : null,
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
-      if (deep) return
+      if (deep) {
+        // 3D：刻度投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。
+        if (projector?.camera !== camera || projector.width !== plot.width || projector.height !== plot.height) {
+          projector = { camera, width: plot.width, height: plot.height, value: groundProjector(camera, plot.width, plot.height) }
+        }
+        drawTicks3d(g, {
+          width: plot.width, height: plot.height, window, levelPrice, decimals: view.decimals, colors: view.colors, font: view.font,
+          now: status.ready ? time : null, project: projector.value.project, eye: projector.value.eye,
+          target: { x: camera.target.x * plot.width, z: -camera.target.z * plot.height },
+        })
+        return
+      }
 
       drawOverlay(g, {
         width: size.width, height: size.height, plotWidth: plot.width, plotHeight: plot.height, window,

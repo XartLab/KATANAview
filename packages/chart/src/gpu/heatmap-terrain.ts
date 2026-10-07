@@ -274,6 +274,30 @@ function acrossLevels(ground: TerrainGround, time: number, l0: number, l1: numbe
   push(time, ground.zOf(l1), heightIn(ground, owner, time, l1))
 }
 
+/** 把场景里的点投到画面上：文字层按它在 3D 里摆刻度，跟 GPU 那层用同一个镜头（placeCamera）。 */
+export type GroundProjector = {
+  /** 场景里一点（x 时间、y 高度、z 是负的档，单位是 2D 画面的 CSS 像素）在画面上哪（CSS 像素，原点左上）；在镜头后面给 null。 */
+  project(x: number, y: number, z: number): [number, number] | null
+  /** 镜头在场景里的位置。 */
+  eye: { x: number; y: number; z: number }
+}
+
+/** 按镜头做一个投影：画面 width × height（CSS 像素）。 */
+export function groundProjector(view: HeatCamera, width: number, height: number): GroundProjector {
+  const camera = new THREE.PerspectiveCamera()
+  placeCamera(camera, view, width, height)
+  const point = new THREE.Vector3()
+  return {
+    project(x, y, z) {
+      point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse)
+      if (point.z > -camera.near) return null
+      point.applyMatrix4(camera.projectionMatrix)
+      return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height]
+    },
+    eye: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+  }
+}
+
 /** 地形网格里的一列顶点：在瓦片里的横向位置 u、取量的位置，是不是贴地的围边。 */
 type TerrainColumn = { u: number; sample: number; floor?: boolean }
 
