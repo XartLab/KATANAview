@@ -2,7 +2,8 @@ import type { HeatStop } from '@katanaview/chart'
 
 // 热力图的色板。分类照 ATAS（冷到热、单色系、分叉），比 ATAS Web 的 11 套多几套（用户 2026-10-07 要求）。
 // 色板是数据配色，跟图表里指标的配色一样写在这里，不进界面皮肤的设计 token；两个界面主题下都一样。
-// - 「冷到热（ATAS）」是默认（用户 2026-10-07 定）：色标从 ATAS Web 设置面板的色板条上取（2026-10-07），我们自己插值，不拷它的资源。
+// - 默认是「冷到热（柔和）」（2026-10-08，用户嫌 ATAS 的黄和红刺）：在 ATAS 的那套上把热的一半压柔。
+// - 「冷到热（ATAS）」：色标从 ATAS Web 设置面板的色板条上取（2026-10-07），我们自己插值，不拷它的资源。
 // - Ocean 跟市场深度的 Ocean 主题同一组锚点（viridis 的五个点，见 design/tokens.json 的 dom-ocean-*）。
 // - 霓虹、熔岩取 matplotlib 的 plasma、magma 的锚点（CC0）；其余是我们自己定的。
 // - 分叉色板对应 ATAS 的三套：红 → 黑 → 绿、橙 → 暗 → 蓝 → 绿、红 → 白 → 绿。
@@ -15,6 +16,11 @@ export type HeatPalette = { id: string; name: string; group: PaletteGroup; stops
 const even = (...colors: string[]): HeatStop[] => colors.map((color, index) => [index / (colors.length - 1), color])
 
 export const PALETTES: readonly HeatPalette[] = [
+  {
+    // 冷的一半同 ATAS；热的一半（奶白 → 黄 → 橙 → 红）在 OKLCH 里压低彩度、黄稍压明度，大块的墙不刺眼。
+    id: 'soft', name: '冷到热（柔和）', group: 'cold-hot',
+    stops: [[0, '#18272e'], [0.2, '#0d5373'], [0.39, '#037fb7'], [0.5, '#48a9d5'], [0.61, '#cedcd2'], [0.69, '#e3e495'], [0.8, '#e2cf64'], [0.88, '#e38d47'], [0.93, '#ce543c'], [0.99, '#973024'], [1, '#973024']],
+  },
   {
     id: 'atas', name: '冷到热（ATAS）', group: 'cold-hot',
     stops: [[0, '#18272e'], [0.2, '#0d5373'], [0.39, '#037fb7'], [0.5, '#48a9d5'], [0.61, '#d4e3d8'], [0.69, '#f5f57c'], [0.8, '#ffe100'], [0.88, '#ff8a00'], [0.93, '#f73400'], [0.99, '#a30700'], [1, '#a30700']],
@@ -34,7 +40,7 @@ export const PALETTES: readonly HeatPalette[] = [
   { id: 'split-red-white', name: '红 → 白 → 绿', group: 'diverging', stops: even('#d7263d', '#f2a7ae', '#f4f4f4', '#9fe0b5', '#1fa35c') },
 ]
 
-export const DEFAULT_PALETTE = 'atas'
+export const DEFAULT_PALETTE = 'soft'
 
 const BY_ID = new Map(PALETTES.map((palette) => [palette.id, palette]))
 

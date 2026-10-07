@@ -18,7 +18,7 @@ const SWATCHES = Object.fromEntries(PALETTES.map((palette) => [palette.id, palet
 
 const fields: FieldSpec[] = [
   { key: 'heatmap', label: '显示热力（Heatmap）', tab: 'heat', type: 'bool', default: true },
-  { key: 'palette', label: '色板（Heat Map color）', tab: 'heat', type: 'enum', default: DEFAULT_PALETTE, options: PALETTE_OPTIONS, swatches: SWATCHES, tip: '默认是 ATAS 的冷到热' },
+  { key: 'palette', label: '色板（Heat Map color）', tab: 'heat', type: 'enum', default: DEFAULT_PALETTE, options: PALETTE_OPTIONS, swatches: SWATCHES, tip: '默认是柔和的冷到热；ATAS 原样的那套也在里面' },
   { key: 'upperCutoff', label: '上截断 %（Cut-off Upper）', tab: 'heat', type: 'number', default: 98, min: 50, max: 100, step: 1, unit: '%', tip: '可见格子里挂单量在这个百分位以上的都取最热的颜色' },
   { key: 'lowerCutoff', label: '下截断 %（Cut-off Lower）', tab: 'heat', type: 'number', default: 20, min: 0, max: 95, step: 1, unit: '%', tip: '可见格子里挂单量在这个百分位以下的不画，小单因此不显示' },
   { key: 'grouping', label: '价位合并', tab: 'heat', type: 'number', default: 0, min: 0, max: 1_000_000_000, tip: '最小变动价位的倍数；0 = 按价格自动选。工具条上按档位选更方便' },
