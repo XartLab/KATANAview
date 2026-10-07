@@ -1,6 +1,6 @@
 import type { Trade } from '@katanaview/chart'
 import { describe, expect, it } from 'vitest'
-import { TradeLog, bookColumn, clusterTrades, ladderWindow, tradeLevel, volumeBins } from './heatmap-data'
+import { MIN_BUBBLE_RADIUS, TradeLog, bookColumn, clusterTrades, ladderWindow, tradeLevel, volumeBins } from './heatmap-data'
 
 const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({ id, time, price, amount, side })
 
@@ -51,6 +51,15 @@ describe('热力图的数据整理', () => {
     expect(delta[0].radius).toBe(20)
     expect(delta[1].radius).toBeCloseTo(20 * Math.sqrt(1 / 2))
     expect(clusterTrades([], options)).toEqual([])
+  })
+
+  it('气泡：半径不到 MIN_BUBBLE_RADIUS 的不画（只撒满小点）', () => {
+    // 最大的 100、另一个 1：面积比 1/100，半径 20 × 0.1 = 2 像素，不到 3。
+    const trades = [trade('1', 100, 10, 100, 'buy'), trade('2', 1100, 10, 1, 'sell'), trade('3', 2100, 10, 9, 'sell')]
+    const bubbles = clusterTrades(trades, { tick: 1, step: 1, windowMs: 1000, maxRadius: 20, calc: 'volume', fill: 'pie' })
+    expect(bubbles.map((bubble) => bubble.time)).toEqual([100, 2100])
+    expect(bubbles[1].radius).toBeCloseTo(6)
+    expect(Math.min(...bubbles.map((bubble) => bubble.radius))).toBeGreaterThanOrEqual(MIN_BUBBLE_RADIUS)
   })
 
   it('聚合窗取整到一串固定的时长', () => {

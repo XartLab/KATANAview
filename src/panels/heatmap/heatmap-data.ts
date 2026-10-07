@@ -87,6 +87,9 @@ export function ladderWindow(ms: number): number {
   return WINDOW_LADDER.find((step) => step >= ms) ?? WINDOW_LADDER[WINDOW_LADDER.length - 1]
 }
 
+/** 半径不到这么多像素的气泡不画：看不清是买是卖，只把画面撒满小点（Bookmap 的 Minimum accountable dot volume 同理）。 */
+export const MIN_BUBBLE_RADIUS = 3
+
 export type BubbleOptions = { tick: number; step: number; windowMs: number; maxRadius: number; calc: 'volume' | 'delta'; fill: 'pie' | 'dominant' }
 
 /**
@@ -115,7 +118,9 @@ export function clusterTrades(trades: readonly Trade[], options: BubbleOptions):
     if (cell.size <= 0) continue
     const total = cell.buy + cell.sell
     const sell = options.fill === 'pie' ? cell.sell / total : cell.sell > cell.buy ? 1 : 0
-    out.push({ time: Math.min(cell.time, cell.last), level: cell.level, radius: Math.max(2, options.maxRadius * Math.sqrt(cell.size / largest)), sell })
+    const radius = options.maxRadius * Math.sqrt(cell.size / largest)
+    if (radius < MIN_BUBBLE_RADIUS) continue
+    out.push({ time: Math.min(cell.time, cell.last), level: cell.level, radius, sell })
   }
   return out
 }

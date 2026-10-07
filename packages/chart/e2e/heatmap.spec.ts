@@ -55,11 +55,22 @@ test('气泡：卖出的扇形以正上方为中心左右对称（ATAS Web）；
   expect(Math.max(...nearEdge.slice(0, 3))).toBeGreaterThan(40)
 })
 
+test('气泡：哑光的球，正中略偏下最亮、往边上暗，没有左上的高光（ATAS X 桌面版）', async ({ page }) => {
+  await draw(page, { bubbles: [{ time: 20_000, level: 103, radius: 20, sell: 0 }] })
+  const center = await pixel(page, 200, rowY(103) + 2)
+  // 左上六成半径处：老画法的高光在这里，比正中还亮。
+  const upperLeft = await pixel(page, 191, rowY(103) - 9)
+  const edge = await pixel(page, 200, rowY(103) - 18)
+  expect(center[1]).toBeGreaterThan(upperLeft[1] + 10)
+  expect(upperLeft[1]).toBeGreaterThan(edge[1] + 10)
+})
+
 test('线与网格：画在热力上、气泡下；虚线画 7 像素空 5 像素', async ({ page }) => {
   await draw(page)
   near(await pixel(page, 160, rowY(103)), hex(LINE))
+  // 线穿过气泡正中：看到的是气泡，不是青色的线。
   const center = await pixel(page, 200, rowY(103))
-  expect(center[2]).toBeLessThan(150)
+  expect(Math.max(...hex(LINE).map((value, index) => Math.abs(center[index] - value)))).toBeGreaterThan(60)
   near(await pixel(page, 303, rowY(98)), hex(LINE))
   near(await pixel(page, 309, rowY(98)), hex(BACKGROUND))
   near(await pixel(page, 315, rowY(98)), hex(LINE))

@@ -15,9 +15,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   with trade bubbles on top, for building ATAS-style heatmaps. You feed it a time × price grid of
   resting volume (`HeatGrid`) and a colour palette; liquidity below the lower cut-off is left blank
   and everything at or above the upper cut-off takes the hottest colour. Lines you pass in (best bid
-  and ask, dashed extensions, grid lines) are drawn over the heat, and bubbles, shaded spheres split
-  into buy and sell slices, are drawn over the lines. All heatmaps on a page share one renderer, and
-  each one's picture is copied into its own canvas, so it moves and resizes with its panel. The GPU
+  and ask, dashed extensions, grid lines) are drawn over the heat, and bubbles, matte spheres lit
+  from the front (after ATAS X) and split into buy and sell slices, are drawn over the lines. All
+  heatmaps on a page share one renderer, and each one's picture is copied into its own canvas, so it
+  moves and resizes with its panel. The GPU
   part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
   load three.js.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
