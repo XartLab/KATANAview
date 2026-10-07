@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { usePaint, type PaintHandle } from './paint-client'
-import type { PaintSize } from './paint-protocol'
+import { paintSize } from './paint-size'
 
-// 交给画图 Worker 画的一块画布：这里只建画布、把它交出去，报尺寸、可见性，转滚轮；画法参数每次渲染重算，变了才发。
+// 交给画图 Worker 画的一块画布：这里只建画布、把它交出去，报尺寸（按设备像素对齐，见 paint-size.ts）、可见性，转滚轮；
+// 画法参数每次渲染重算，变了才发。
 // 画布在副作用里现建：transferControlToOffscreen 一块画布只能调一次，重挂时换一块新的。
 
 type Props = {
@@ -40,17 +41,21 @@ export function PaintSurface(props: Props) {
     canvas.setAttribute('role', 'img')
     canvas.setAttribute('aria-label', latest.current.label)
     box.prepend(canvas)
-    const measure = (): PaintSize => ({ width: box.clientWidth, height: box.clientHeight, ratio: window.devicePixelRatio || 1 })
     const view = latest.current.view(box)
     sent.current = JSON.stringify(view)
     const current = paint.mount(
-      { kind, canvas: canvas.transferControlToOffscreen(), source, symbol, size: measure(), view },
+      { kind, canvas: canvas.transferControlToOffscreen(), source, symbol, size: paintSize(canvas.getBoundingClientRect(), window.devicePixelRatio || 1), view },
       (status) => latest.current.onStatus(status),
     )
     handle.current = current
     latest.current.onHandle?.(current)
-    const resize = new ResizeObserver(() => current.resize(measure()))
-    resize.observe(box)
+    const resize = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1]
+      const device = entry.devicePixelContentBoxSize?.[0]
+      current.resize(paintSize(entry.contentRect, window.devicePixelRatio || 1, device && { width: device.inlineSize, height: device.blockSize }))
+    })
+    // 看画布本身的物理像素框；缩放比变了（窗口拖到另一块屏）它也会报。
+    try { resize.observe(canvas, { box: 'device-pixel-content-box' }) } catch { resize.observe(canvas) }
     const seen = new IntersectionObserver((entries) => current.visible(entries[entries.length - 1].isIntersecting))
     seen.observe(box)
     const onWheel = (event: WheelEvent) => {
