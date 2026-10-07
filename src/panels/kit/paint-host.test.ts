@@ -57,6 +57,8 @@ describe('画图 Worker 的宿主', () => {
     host.handle({ type: 'view', id: 1, view: { b: 2 } })
     host.handle({ type: 'resize', id: 1, size: { width: 300, height: 10, ratio: 1 } })
     host.handle({ type: 'input', id: 1, input: { type: 'wheel', deltaY: 20 } })
+    // 位图尺寸在画之前那一刻才改：改尺寸会清空画布，跟重画不在同一帧就会闪一下空白。
+    expect([target.width, target.height]).toEqual([200, 100])
     tick()
     expect(log).toEqual(['view {"b":2}', 'resize 300', 'input wheel', 'draw'])
     expect([target.width, target.height]).toEqual([300, 10])
