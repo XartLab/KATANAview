@@ -26,7 +26,8 @@ export const notional = (trade: Trade) => trade.amount * trade.price
 export function mergeTrades(current: readonly Trade[], incoming: readonly Trade[]): Trade[] {
   if (incoming.length === 0) return current as Trade[]
   const seen = new Set(current.map((trade) => trade.id))
-  const fresh = incoming.filter((trade) => !seen.has(trade.id)).sort((a, b) => b.time - a.time)
+  // 新来的这批里自己也可能重复（先订再拉时，订阅先到的几笔也在历史里），一并去掉。
+  const fresh = incoming.filter((trade) => !seen.has(trade.id) && (seen.add(trade.id), true)).sort((a, b) => b.time - a.time)
   const out: Trade[] = []
   let i = 0
   let j = 0
