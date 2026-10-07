@@ -35,7 +35,7 @@ const VIEW: HeatmapView = {
 
 const NOW = 1_800_000_000_000
 
-function setup(view: HeatmapView = VIEW) {
+function setup(view: HeatmapView = VIEW, ratio = 2) {
   let onDepth: (update: DepthUpdate) => void = () => {}
   let onTrades: (trades: Trade[]) => void = () => {}
   const history: DepthSnapshot[] = [{ time: NOW - 60_000, bids: [{ price: 99, amount: 4 }], asks: [{ price: 101, amount: 6 }] }]
@@ -52,7 +52,7 @@ function setup(view: HeatmapView = VIEW) {
   const gpu: PaintGpu = { draw: (_layer, target, width, height, ratio) => { calls.push('gpu'); drawn.push({ target, width, height, ratio }); return true }, error: () => null }
   const canvas = { width: 1200, height: 800, getContext: () => context } as unknown as OffscreenCanvas
   const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as HeatmapStatus), gpu }
-  const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio: 2 })
+  const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio })
   const book = (bid: number, ask: number) => onDepth({ time: Date.now(), snapshot: true, bids: [{ price: bid, amount: 5 }, { price: bid - 1, amount: 50 }], asks: [{ price: ask, amount: 7 }] })
   return { painter, statuses, calls, context, drawn, book, trade: (trade: Trade) => onTrades([trade]) }
 }
@@ -87,6 +87,16 @@ describe('热力图的画家（Worker 里那一半）', () => {
     const frame = calls.slice(calls.lastIndexOf('clear'))
     expect(frame[1]).toBe('gpu')
     expect(frame.indexOf('text')).toBeGreaterThan(1)
+  })
+
+  it('175% 缩放：画面那一块按物理像素对齐，GPU 那层铺满整数个像素，坐标轴紧接着起画', async () => {
+    const { painter, drawn, book } = setup(VIEW, 1.75)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(200)
+    painter.draw()
+    const { width, height, ratio } = drawn.at(-1)!
+    for (const css of [width, height]) expect(Math.abs(css * ratio - Math.round(css * ratio))).toBeLessThan(1e-9)
+    expect(600 - width).toBeLessThan(80)
   })
 
   it('关掉热力：不交格子、不延伸；关掉气泡：不交气泡', async () => {

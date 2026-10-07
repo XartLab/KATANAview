@@ -181,7 +181,10 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const levelPrice = view.tick * view.step
       const middle = viewport.center ?? midOf(latest?.bid ?? null, latest?.ask ?? null) ?? 0
       const axis = priceAxisWidth(g, view.font, (Math.abs(middle) * levelPrice * 10).toFixed(view.decimals))
-      plot = { width: Math.max(0, size.width - axis), height: Math.max(0, size.height - TIME_AXIS_HEIGHT), axis }
+      // 画面那一块按设备像素对齐：GPU 那层正好铺满整数个物理像素，坐标轴从下一个像素起画，中间不留半个像素的缝
+      // （175% 时 1 个 CSS 像素是 1.75 个物理像素，不对齐的话宽度一变，交界那一列一会儿是热力、一会儿是底色）。
+      const snap = (css: number) => Math.max(0, Math.floor(css * size.ratio) / size.ratio)
+      plot = { width: snap(size.width - axis), height: snap(size.height - TIME_AXIS_HEIGHT), axis }
 
       const mid = latest ? midOf(latest.bid, latest.ask) : null
       if (mid !== null) {
