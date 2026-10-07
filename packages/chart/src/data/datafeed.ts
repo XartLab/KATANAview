@@ -2,6 +2,8 @@ import type { Bar } from '../model/types'
 
 // 数据源接口照 TradingView Charting Library 的 Datafeed：拉历史（向左翻页）+ 订阅实时 K 线；逐笔与盘口是可选的。
 // 逐笔与盘口的形状照 Tardis.dev 的归一化数据（trade / book_change）与 TradingView 的 DOMData，2026-10-07 读自其文档。
+// 成交前后的买一卖一照 ATAS 的 CumulativeTrade（PreviousBid / PreviousAsk、NewBid / NewAsk）；盘口历史照 OpenMarket 的
+// 订单簿热力图接口（blockSize 是价格桶、maxDepth 是每侧几档、按离最优价从近到远）；两者 2026-10-07 读自其文档。
 // 图表包只认这个接口，不认任何交易所；具体数据源在 @katanaview/market。
 
 export type BarsRequest = {
@@ -15,8 +17,16 @@ export type BarsRequest = {
   signal: AbortSignal
 }
 
-/** 一笔成交。time 是成交时间（毫秒 epoch）；side 是主动方（吃单方），数据源分不出时是 unknown。 */
-export type Trade = { id: string; time: number; price: number; amount: number; side: 'buy' | 'sell' | 'unknown' }
+/** 买一卖一：价格与该档挂单量（量的单位同成交的 amount）。 */
+export type Quote = { bid: number; bidSize: number; ask: number; askSize: number }
+
+/**
+ * 一笔成交。time 是成交时间（毫秒 epoch）；side 是主动方（吃单方），数据源分不出时是 unknown。
+ * before / after：成交前、成交后的买一卖一，由数据源在撮合顺序里算好下发；给不了就不填（依赖它的列与配色显示为空，不猜）。
+ * 按撮合顺序，后一笔的 before 就是前一笔的 after。同一张主动单扫出的几笔（同一毫秒）盘口在整张单撮合完才变：
+ * 前几笔的 after 与 before 相同，所以扫过卖一（买一）的那几笔价格在 before 的卖一之上（买一之下）。
+ */
+export type Trade = { id: string; time: number; price: number; amount: number; side: 'buy' | 'sell' | 'unknown'; before?: Quote; after?: Quote }
 
 export type TradesRequest = {
   symbol: string
@@ -33,6 +43,37 @@ export type DepthLevel = { price: number; amount: number }
 
 /** 盘口更新。snapshot 为 true 是整本（先清空再填），否则只含变了的价位。两侧都不保证顺序。 */
 export type DepthUpdate = { time: number; snapshot: boolean; bids: DepthLevel[]; asks: DepthLevel[] }
+
+/** 某一刻的整本（合并、截档之后）。bids 从高到低，asks 从低到高；空档不给。 */
+export type DepthSnapshot = { time: number; bids: DepthLevel[]; asks: DepthLevel[] }
+
+export type DepthHistoryRequest = {
+  symbol: string
+  /** 第一本的时刻。 */
+  start: number
+  /** 最后一本不晚于它（也不晚于现在）。 */
+  end: number
+  /** 采样间隔，毫秒。 */
+  step: number
+  /** 价格桶（价格单位），不传 = 最小价位。买盘往下归到桶的下沿、卖盘往上归到上沿（跟 DOM 合并档位一样）。 */
+  group?: number
+  /** 每侧从最优价所在的桶往外数几个桶（每个宽 group），空桶不给；不传 = 数据源默认。 */
+  depth?: number
+  signal: AbortSignal
+}
+
+/** 一个价格桶里的成交。price 是桶的下沿（桶是 [price, price + group)）；volume = buyVolume + sellVolume + 方向不明的量。 */
+export type PriceVolume = { price: number; volume: number; trades: number; buyVolume: number; sellVolume: number }
+
+export type VolumeAtPriceRequest = {
+  symbol: string
+  /** 成交时间在 [start, end] 里的（end 不晚于现在）。 */
+  start: number
+  end: number
+  /** 价格桶（价格单位），不传 = 最小价位。 */
+  group?: number
+  signal: AbortSignal
+}
 
 /** 连接状态：live 表示实时订阅连着；message 说明断线、重连等。 */
 export type FeedStatusListener = (live: boolean, message?: string) => void
@@ -51,6 +92,16 @@ export type Datafeed = {
    * 返回取消订阅函数。数据源没有盘口就不提供。
    */
   subscribeDepth?(request: { symbol: string }, onDepth: (update: DepthUpdate) => void, onStatus?: FeedStatusListener): () => void
+  /**
+   * 盘口历史：时间升序，从 start 起每 step 毫秒一本，每本是那一刻的整本，按 group 合并、每侧截 depth 个桶。
+   * 起点之前（数据源没有记录的时刻）那一本两侧都是空的。数据源没有盘口历史就不提供。
+   */
+  getDepthHistory?(request: DepthHistoryRequest): Promise<DepthSnapshot[]>
+  /**
+   * 一段时间里按价格桶汇总的成交，价格升序，只给有成交的桶。由数据源算好：一周、一个月的逐笔太多，不拉到前端再加。
+   * 数据源没有就不提供，不拿 K 线去凑。
+   */
+  getVolumeAtPrice?(request: VolumeAtPriceRequest): Promise<PriceVolume[]>
 }
 
 export type FeedStatus = { state: 'loading' | 'ready' | 'empty' | 'error'; live: boolean; loadingHistory: boolean; exhausted: boolean; message?: string }
