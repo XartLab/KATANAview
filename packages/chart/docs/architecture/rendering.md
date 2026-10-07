@@ -39,9 +39,9 @@
 
 照决策记录 0006 与 [GPU 技术验证](gpu-spike.md)：three.js `WebGPURenderer`，默认 WebGL2 后端（`forceWebGL`）。
 
-- **舞台**（`gpu/stage.ts`）：整个工作区一块画布、一个渲染器，每层用 viewport + scissor 画在宿主给的位置（CSS 像素，原点左上）。
-  画布不保留上一帧，一画就把看得见的层全画一遍；宿主每帧末尾调一次 `frame()`，脏了才画。改画布尺寸放到画之前那一刻
-  （改尺寸会清空画布，跟重画放在同一帧，不出空白帧）。
+- **舞台**（`gpu/stage.ts`）：一个渲染器画在一块不显示的 `OffscreenCanvas` 上。`draw(layer, target, width, height, ratio)` 把这一层画在
+  画布左上角（视口按设备像素，层的相机用 CSS 像素），画完同一个任务里马上 `drawImage` 拷进 `target`（面板自己的 2D 上下文）的
+  左上角；下一层再画不影响已经拷走的。画布只长不缩，跟画过的最大一层一样大。
 - **热力**（`gpu/heatmap-layer.ts`）：数据是 `model/heat-grid.ts` 的格子，按时间（128 列）× 价位（256 档，从 0 档起对齐）切瓦片，
   一块一张 R32F 纹理；每列只记中间档上下各 128 档。
   - 颜色：挂单量线性映射到 [下限, 上限]，查 256 档颜色表（`model/heat-color.ts`）；0 与低于下限的画底色，到上限及以上取最热端。

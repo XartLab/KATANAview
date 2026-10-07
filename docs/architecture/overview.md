@@ -44,10 +44,9 @@
   两个线程各订各的。
 - 消息与画家的接口在 `panels/kit/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
 - 改画布尺寸会清空画布：Worker 收到尺寸变化先记下，到这块画布重画的那一刻才改，清空与重画在同一帧里。
-- **共用 GPU 舞台**（热力图这类 GPU 面板）：工作区底下垫一块画布（`panels/kit/GpuStage.tsx`，`z-index: −1`），整块交给 Worker；
-  Worker 里只有一个 three.js 渲染器（图表包的 `GpuStage`）。用它的面板把自己那块的背景留空，`PaintSurface` 带 `gpu` 时把这块在舞台上的
-  位置报给 Worker（一个 ResizeObserver 看着舞台与所有这类面板，谁的尺寸变了就全量一遍）。画家把自己的层交给 `env.gpu`，
-  舞台在调度器每帧末尾、所有画家画完之后画一次；坐标轴、线、文字仍画在面板自己的 Canvas2D 上，叠在舞台上面。
+- **GPU**（热力图这类面板）：Worker 里只有一个 three.js 渲染器（图表包的 `GpuStage`），画在一块不显示的画布上，第一次有画家要画
+  GPU 层时才建。画家 `env.gpu.draw()` 一层，渲染器画完马上拷进这个面板自己的画布，坐标轴、线、文字接着画在同一块画布上：
+  GPU 那层跟文字层一起随面板变，拖分隔条、最大化时不会错开（决策记录 0006）。
   three.js 只进 Worker 的包：主线程入口经任何引用链都摸不到 `@katanaview/chart/gpu`（依赖规则 `app-gpu-in-paint-worker-only`）。
 
 ## 面板契约

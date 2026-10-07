@@ -2,6 +2,7 @@ import type { Datafeed, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/ch
 import type { HeatmapScene } from '@katanaview/chart/gpu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
+import { TIME_AXIS_HEIGHT } from './heatmap-draw'
 import { createHeatmapPainter } from './heatmap-painter'
 import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 
@@ -16,11 +17,12 @@ vi.mock('@katanaview/chart/gpu', () => ({
   },
 }))
 
-function fakeContext() {
+/** 记下清画布、写字的先后（GPU 层拷进来的那一下由假 GPU 记），看热力是不是垫在文字层底下。 */
+function fakeContext(calls: string[]) {
   const noop = () => {}
   return {
-    setTransform: noop, clearRect: noop, save: noop, restore: noop, beginPath: noop, rect: noop, clip: noop, moveTo: noop, lineTo: noop,
-    stroke: noop, setLineDash: noop, fillRect: noop, fillText: noop, measureText: (text: string) => ({ width: text.length * 6 }),
+    setTransform: noop, clearRect: () => calls.push('clear'), save: noop, restore: noop, beginPath: noop, rect: noop, clip: noop, moveTo: noop, lineTo: noop,
+    stroke: noop, setLineDash: noop, fillRect: noop, fillText: () => calls.push('text'), measureText: (text: string) => ({ width: text.length * 6 }),
   }
 }
 
@@ -44,14 +46,15 @@ function setup(view: HeatmapView = VIEW) {
     getTrades: () => Promise.resolve([]),
   } as unknown as Datafeed
   const statuses: HeatmapStatus[] = []
-  const placed: unknown[] = []
-  const gpu: PaintGpu = { add() {}, remove() {}, place: (_layer, rect) => { placed.push(rect) }, setVisible() {}, invalidate() {}, error: () => null }
-  const canvas = { getContext: () => fakeContext() } as unknown as OffscreenCanvas
+  const calls: string[] = []
+  const context = fakeContext(calls)
+  const drawn: { target: unknown; width: number; height: number; ratio: number }[] = []
+  const gpu: PaintGpu = { draw: (_layer, target, width, height, ratio) => { calls.push('gpu'); drawn.push({ target, width, height, ratio }); return true }, error: () => null }
+  const canvas = { width: 1200, height: 800, getContext: () => context } as unknown as OffscreenCanvas
   const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as HeatmapStatus), gpu }
-  const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio: 1 })
-  painter.region?.({ x: 10, y: 20, width: 600, height: 400 })
+  const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio: 2 })
   const book = (bid: number, ask: number) => onDepth({ time: Date.now(), snapshot: true, bids: [{ price: bid, amount: 5 }, { price: bid - 1, amount: 50 }], asks: [{ price: ask, amount: 7 }] })
-  return { painter, statuses, placed, book, trade: (trade: Trade) => onTrades([trade]) }
+  return { painter, statuses, calls, context, drawn, book, trade: (trade: Trade) => onTrades([trade]) }
 }
 
 describe('热力图的画家（Worker 里那一半）', () => {
@@ -61,8 +64,8 @@ describe('热力图的画家（Worker 里那一半）', () => {
   })
   afterEach(() => { vi.useRealTimers() })
 
-  it('盘口到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子，放在文字层的画面那一块', async () => {
-    const { painter, statuses, placed, book } = setup()
+  it('盘口到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子；GPU 画完拷进自己画布的画面那一块，文字层画在上面', async () => {
+    const { painter, statuses, calls, context, drawn, book } = setup()
     await vi.advanceTimersByTimeAsync(0)
     book(100, 101)
     expect(statuses.at(-1)).toMatchObject({ ready: true })
@@ -75,9 +78,15 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect(scene.grids[1].amount(scene.grids[1].latest!, 99)).toBe(50)
     expect(scene.grids[0].amount(scene.grids[0].columnOf(NOW - 60_000), 101)).toBe(6)
     expect(scene.extend).not.toBeNull()
-    const rect = placed.at(-1) as { x: number; y: number; width: number; height: number }
-    expect([rect.x, rect.y]).toEqual([10, 20])
-    expect(rect.width).toBeLessThan(600)
+    const last = drawn.at(-1)!
+    expect(last.target).toBe(context)
+    expect(last.width).toBe(scene.width)
+    expect(last.width).toBeLessThan(600)
+    expect([last.height, last.ratio]).toEqual([400 - TIME_AXIS_HEIGHT, 2])
+    // 这一帧：先清画布，再拷 GPU 层，文字层在后面，中间不再清。
+    const frame = calls.slice(calls.lastIndexOf('clear'))
+    expect(frame[1]).toBe('gpu')
+    expect(frame.indexOf('text')).toBeGreaterThan(1)
   })
 
   it('关掉热力：不交格子、不延伸；关掉气泡：不交气泡', async () => {

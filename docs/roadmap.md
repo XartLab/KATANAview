@@ -4,7 +4,7 @@
 图表引擎自己的路线在 [图表的路线](../packages/chart/docs/roadmap.md)。
 
 1. **行情类面板第一轮**（按 ATAS 的顺序，跟踪 issue [#41](https://github.com/XartLab/KatanaConsole/issues/41)，取舍见 [决策记录](decisions.md)）：
-   1. 热力图 3D（#33）：跟 2D 同一个 GPU 层与共用舞台，见图表包的 [渲染 · GPU 热力图层](../packages/chart/docs/architecture/rendering.md#gpu-热力图层)。
+   1. 热力图 3D（#33）：跟 2D 同一个 GPU 层与渲染器，见图表包的 [渲染 · GPU 热力图层](../packages/chart/docs/architecture/rendering.md#gpu-热力图层)。
    2. 所有价格（#34）。
    3. Bid/Ask Tape（#35）。
    4. 智能磁带第二批（#36）。

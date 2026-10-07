@@ -1,5 +1,5 @@
 // 图表包的 GPU 出口（第二个出口 `@katanaview/chart/gpu`）：用了 three.js，只给画图 Worker 引入，主线程的包里不带它。
-// 决策记录 0006：整个工作区一个渲染器、一块画布，层用 viewport + scissor 各画一块。
+// 决策记录 0006：画图 Worker 里一个渲染器、一块不显示的画布，每层画完拷进面板自己的画布。
 
-export { GpuStage, type StageLayer, type StageRect, type StageSize } from './stage'
+export { GpuStage, type StageLayer, type StageTarget } from './stage'
 export { HeatmapLayer, MAX_BUBBLES, type HeatBubble, type HeatmapScene } from './heatmap-layer'

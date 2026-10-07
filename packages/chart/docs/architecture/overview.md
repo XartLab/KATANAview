@@ -23,7 +23,7 @@
 | `src/view/` | DOM 与两层画布（`surface.ts`）、回到最新按钮、指针与滚轮（`interaction.ts`，换算在 `wheel.ts`）、逐帧绘制与动效（`chart-view.ts`）。 |
 | `src/data/` | 数据源接口（照 TradingView Datafeed）与向左翻页。 |
 | `src/api/` | 公开接口类型（`chart-api.ts`）与 `createChart`（把公开接口接到模型与视图上）。 |
-| `src/gpu/` | GPU 部分（three.js，第二个出口 `@katanaview/chart/gpu`）：整个工作区共用的舞台（`stage.ts`）与热力图层（`heatmap-layer.ts`）。它用的数据与配色在 `model/`（`heat-grid.ts`、`heat-color.ts`），主出口给。 |
+| `src/gpu/` | GPU 部分（three.js，第二个出口 `@katanaview/chart/gpu`）：唯一的渲染器（`stage.ts`，画完拷进面板的画布）与热力图层（`heatmap-layer.ts`）。它用的数据与配色在 `model/`（`heat-grid.ts`、`heat-color.ts`），主出口给。 |
 
 每层能依赖什么、不能做什么，见 [边界与不变量](boundaries.md)。
 

@@ -83,6 +83,7 @@ export function formatTime(time: number, milliseconds: boolean): string {
   return milliseconds ? `${base}.${pad(date.getMilliseconds(), 3)}` : base
 }
 
+/** 文字层：画在热力上面（画家已清过画布，画面那一块是 GPU 拷来的热力与气泡）。 */
 export function drawOverlay(g: Context2D, input: OverlayInput): void {
   const { width, height, plotWidth, plotHeight, window, colors } = input
   const xOf = (time: number) => ((time - window.left) / (window.right - window.left)) * plotWidth
@@ -90,7 +91,6 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   const pxPerLevel = plotHeight / (window.top - window.bottom)
   const priceText = (level: number) => (level * input.levelPrice).toFixed(input.decimals)
 
-  g.clearRect(0, 0, width, height)
   g.font = input.font
   g.textBaseline = 'middle'
 

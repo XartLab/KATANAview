@@ -1,6 +1,6 @@
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
 import { HeatmapLayer } from '@katanaview/chart/gpu'
-import type { PaintInput, PaintRegion, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
 import { TIME_AXIS_HEIGHT, drawOverlay, priceAxisWidth, type DepthBar, type QuoteStep, type VolumeBar } from './heatmap-draw'
 import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
@@ -8,7 +8,8 @@ import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime
 import { paletteById } from './palettes'
 
 // 热力图在画图 Worker 里的那一半（ATAS Heatmap 的 2D 模式）：订盘口与逐笔、补历史、记视图状态，
-// 热力与气泡交给共用 GPU 舞台上自己那一层，坐标轴、买一卖一、盘口条、成交量、十字线画在自己的文字层上。
+// 热力与气泡是自己的 GPU 层（Worker 里的 GPU 画完拷进这块画布的画面那一块），坐标轴、买一卖一、盘口条、成交量、十字线
+// 接着画在同一块画布上。
 // - 实时 100ms 一列（细格子，留约 5 分钟）；同时每秒并一列、每档取最大量（粗格子，留约 34 分钟），打开时补的 15 分钟历史
 //   也是 1 秒一列（照 OpenMarket 的盘口历史，见 #32 决定 3）。一个像素盖住不超过 4 列细格子时细格子盖在粗格子上
 //   （GPU 在像素盖住的列里取最大量），再缩小只看粗的。
@@ -42,12 +43,10 @@ type Drag = { x: number; y: number; startX: number; mode: 'plot' | 'axis'; timin
 export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as HeatmapView
   let size = initialSize
-  let region: PaintRegion | null = null
   let viewport = initialViewport()
   let palette = view.palette
   const layer = new HeatmapLayer()
   layer.setPalette(heatLut(paletteById(palette).stops))
-  env.gpu.add(layer)
 
   const book = new OrderBook()
   let live = new HeatGrid(LIVE_COLUMN_MS, LIVE_TILES)
@@ -60,7 +59,6 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   let crosshair: { x: number; y: number } | null = null
   let drag: Drag | null = null
   let plot = { width: 0, height: 0, axis: 0 }
-  let placed = ''
 
   const status: HeatmapStatus = { ready: false, live: false, following: true, span: viewport.span, pxPerLevel: viewport.pxPerLevel, history: 'loading', gpuError: null }
   const report = (patch: Partial<HeatmapStatus>) => {
@@ -135,8 +133,6 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       }
     },
     resize(next) { size = next },
-    region(next) { region = next },
-    visible(shown) { env.gpu.setVisible(layer, shown) },
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) viewport = goLive(viewport)
@@ -179,6 +175,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       lastDraw = time
       report({ gpuError: env.gpu.error() })
       const g = env.canvas.getContext('2d')!
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.clearRect(0, 0, env.canvas.width, env.canvas.height)
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const levelPrice = view.tick * view.step
       const middle = viewport.center ?? midOf(latest?.bid ?? null, latest?.ask ?? null) ?? 0
@@ -193,11 +191,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
           env.invalidate()
         }
       }
-      if (viewport.center === null || plot.width <= 0 || plot.height <= 0) {
-        g.clearRect(0, 0, size.width, size.height)
-        placeLayer(null)
-        return
-      }
+      if (viewport.center === null || plot.width <= 0 || plot.height <= 0) return
       const window = visibleWindow(viewport, time, plot.height)
       const msPerPx = viewport.span / plot.width
       const fine = msPerPx <= LIVE_COLUMN_MS * LIVE_COLUMNS_PER_PIXEL
@@ -221,8 +215,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         bubbles,
         background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell, outline: view.colors.outline,
       })
-      placeLayer(region && { x: snap(region.x), y: snap(region.y), width: plot.width, height: plot.height })
-      env.gpu.invalidate()
+      env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
 
       const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
       drawOverlay(g, {
@@ -241,21 +234,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       loading.abort()
       stopDepth()
       stopTrades()
-      env.gpu.remove(layer)
       layer.dispose()
     },
-  }
-
-  /** 舞台的视口按设备像素对齐，跟文字层的画布对得上。 */
-  function snap(value: number) {
-    return Math.round(value * size.ratio) / size.ratio
-  }
-
-  function placeLayer(rect: PaintRegion | null) {
-    const key = rect ? `${rect.x},${rect.y},${rect.width},${rect.height}` : ''
-    if (key === placed) return
-    placed = key
-    env.gpu.place(layer, rect)
   }
 
   function updateCutoffs(top: HeatGrid, window: ReturnType<typeof visibleWindow>, time: number, dt: number) {

@@ -2,7 +2,6 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
-import { GpuStage } from '../panels/kit/GpuStage'
 import { SettingsDialog } from '../panels/kit/SettingsDialog'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
@@ -287,10 +286,8 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
       {layout.panes.map((pane) => <button type="button" key={pane.id} aria-current={layout.focusedPaneId === pane.id ? 'page' : undefined} onClick={() => controller.focusPane(workspace.id, pane.id)}>{paneLabel(pane)}</button>)}
     </nav>}
     <div className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}>
-      <GpuStage>
-        {layout.tree.kind === 'pane' ? renderPane(layout.tree.instanceId)
-          : <SplitBranch key={workspace.id} node={layout.tree} path={[]} onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)} renderPane={renderPane} />}
-      </GpuStage>
+      {layout.tree.kind === 'pane' ? renderPane(layout.tree.instanceId)
+        : <SplitBranch key={workspace.id} node={layout.tree} path={[]} onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)} renderPane={renderPane} />}
     </div>
   </main>
 }

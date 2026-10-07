@@ -14,7 +14,7 @@ async function draw(page: Page, patch: Record<string, unknown> = {}) {
   await page.evaluate(async (json) => { await window.heat.draw(JSON.parse(json)) }, JSON.stringify(patch))
 }
 
-const pixel = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => window.heat.pixel(x, y), [x, y])
+const pixel = (page: Page, x: number, y: number, panel: 0 | 1 = 0) => page.evaluate(([x, y, panel]) => window.heat.pixel(x, y, panel as 0 | 1), [x, y, panel])
 
 function near(actual: number[], expected: readonly number[], tolerance = 3) {
   expect(actual.slice(0, 3).map((value, index) => Math.abs(value - expected[index])).every((diff) => diff <= tolerance), `${actual} ≈ ${expected}`).toBe(true)
@@ -46,4 +46,16 @@ test('气泡：Pie 填色，卖出占一半时上半红、下半绿；关掉气�
 test('关掉热力（不交格子）就只剩底色', async ({ page }) => {
   await draw(page, { grids: [] })
   near(await pixel(page, 100, rowY(100)), hex(BACKGROUND))
+})
+
+test('两块面板共用一个 GPU 舞台：每层画完拷进自己的画布，后画的那层不改先画的', async ({ page }) => {
+  // 第二块 200 × 150：同一段时间与档位，每档 15 像素、每秒 5 像素。
+  const second = (level: number) => 150 - (level - 95.5) * 15
+  await page.goto('/heatmap.html')
+  await page.evaluate(async () => { await window.heat.drawBoth({}, { grids: [] }) })
+  near(await pixel(page, 100, rowY(100)), hex('#a30700'))
+  near(await pixel(page, 50, second(100), 1), hex(BACKGROUND))
+  await page.evaluate(async () => { await window.heat.drawBoth({ grids: [] }, {}) })
+  near(await pixel(page, 100, rowY(100)), hex(BACKGROUND))
+  near(await pixel(page, 50, second(100), 1), hex('#a30700'))
 })

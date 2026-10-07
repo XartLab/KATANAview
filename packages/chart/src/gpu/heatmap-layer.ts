@@ -4,7 +4,7 @@ import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
 
-// 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力 + 成交气泡，画在共用舞台的一块里。
+// 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力 + 成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // - 热力：一块瓦片一张 R32F 纹理（128 列 × 256 档的挂单量），着色器按上下截断把量换成色板位置、查颜色表；
 //   低于下限的不画（露出底色）；没写过的列整列透明，露出下面那层（细的实时盖在粗的历史上，实时没有的时段看历史）。
 //   一个像素盖住好几列时（缩小时间），在这个像素盖住的列里取最大量（最多看 4 列），细的挂单墙缩小了也不丢。
@@ -24,7 +24,7 @@ export type HeatBubble = {
 }
 
 export type HeatmapScene = {
-  /** 画面大小（CSS 像素），跟舞台给这一层的视口一样大。 */
+  /** 画面大小（CSS 像素），跟舞台给这一层的视口一样大（舞台按像素比铺满）。 */
   width: number
   height: number
   /** 左右边缘的时间（毫秒）。 */

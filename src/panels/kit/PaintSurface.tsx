@@ -1,11 +1,9 @@
-import { useContext, useEffect, useRef, type ReactNode } from 'react'
-import { GpuStageContext } from './GpuStage'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { usePaint, type PaintHandle } from './paint-client'
 import type { PaintPoint } from './paint-protocol'
 import { paintSize } from './paint-size'
 
-// 交给画图 Worker 画的一块画布：这里只建画布、把它交出去，报尺寸（按设备像素对齐，见 paint-size.ts）、可见性、在 GPU 舞台上的位置，
-// 转滚轮与指针；
+// 交给画图 Worker 画的一块画布：这里只建画布、把它交出去，报尺寸（按设备像素对齐，见 paint-size.ts）、可见性，转滚轮与指针；
 // 画法参数每次渲染重算，变了才发。
 // 画布在副作用里现建：transferControlToOffscreen 一块画布只能调一次，重挂时换一块新的。
 
@@ -25,17 +23,14 @@ type Props = {
   wheel?: boolean
   /** 把指针（按下、移动、松开、离开）与双击转给 Worker（例：热力图的拖动、十字线、双击回到实时）。 */
   pointer?: boolean
-  /** 用共用 GPU 舞台（热力图）：把这块在舞台上的位置报给 Worker；自己的画布只画文字层。 */
-  gpu?: boolean
   /** 拿到句柄，给工具条的命令用（例：DOM 的「回到中间」）。 */
   onHandle?: (handle: PaintHandle | null) => void
   children?: ReactNode
 }
 
 export function PaintSurface(props: Props) {
-  const { kind, source, symbol, wheel = false, pointer = false, gpu = false, className, title, children } = props
+  const { kind, source, symbol, wheel = false, pointer = false, className, title, children } = props
   const paint = usePaint()
-  const stage = useContext(GpuStageContext)
   const holder = useRef<HTMLDivElement>(null)
   const handle = useRef<PaintHandle | null>(null)
   const sent = useRef('')
@@ -52,10 +47,9 @@ export function PaintSurface(props: Props) {
     const view = latest.current.view(box)
     sent.current = JSON.stringify(view)
     const current = paint.mount(
-      { kind, canvas: canvas.transferControlToOffscreen(), source, symbol, size: paintSize(canvas.getBoundingClientRect(), window.devicePixelRatio || 1), view, region: gpu ? null : undefined },
+      { kind, canvas: canvas.transferControlToOffscreen(), source, symbol, size: paintSize(canvas.getBoundingClientRect(), window.devicePixelRatio || 1), view },
       (status) => latest.current.onStatus(status),
     )
-    const untrack = gpu && stage ? stage.track(box, (region) => current.region(region)) : () => {}
     handle.current = current
     latest.current.onHandle?.(current)
     const resize = new ResizeObserver((entries) => {
@@ -98,7 +92,6 @@ export function PaintSurface(props: Props) {
       box.addEventListener('dblclick', onDouble)
     }
     return () => {
-      untrack()
       resize.disconnect()
       seen.disconnect()
       box.removeEventListener('wheel', onWheel)
@@ -113,7 +106,7 @@ export function PaintSurface(props: Props) {
       latest.current.onHandle?.(null)
       canvas.remove()
     }
-  }, [paint, stage, kind, source, symbol, wheel, pointer, gpu])
+  }, [paint, kind, source, symbol, wheel, pointer])
 
   useEffect(() => {
     const box = holder.current

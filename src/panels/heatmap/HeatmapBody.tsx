@@ -95,10 +95,9 @@ function HeatmapPlot({ ctx, source, symbol, precision, price }: { ctx: PanelCont
   }, [instance.id, status.following])
   useEffect(() => () => heatmapFollowing.setState(({ [instance.id]: _gone, ...rest }) => rest), [instance.id])
 
-  const drawing = status.ready && status.gpuError === null
-  return <div className={`kc-heatmap${drawing ? ' is-drawing' : ''}`} data-following={status.following} data-span={status.span} data-px-per-level={status.pxPerLevel.toFixed(2)}>
+  return <div className="kc-heatmap" data-following={status.following} data-span={status.span} data-px-per-level={status.pxPerLevel.toFixed(2)}>
     <PaintSurface
-      kind={HEATMAP_PAINTER} source={source} symbol={symbol} view={view} wheel pointer gpu
+      kind={HEATMAP_PAINTER} source={source} symbol={symbol} view={view} wheel pointer
       onStatus={(next) => setStatus(next as HeatmapStatus)}
       onHandle={(handle) => {
         if (handle) heatmapViews.set(instance.id, { live: () => handle.input({ type: 'command', name: HEATMAP_LIVE }) })

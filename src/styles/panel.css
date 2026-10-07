@@ -217,11 +217,8 @@
 .kc-dom[data-dom-theme="ocean"] .kc-dom-col.is-buys { color: var(--pnl-up); }
 .kc-dom[data-dom-theme="ocean"] .kc-dom-col.is-sells { color: var(--pnl-down); }
 
-/* 热力图：热力与气泡画在工作区共用的 GPU 画布上（决策记录 0006），画着的时候这一块连同面板框的底色都留空；
-   坐标轴、线、十字线画在上面的 canvas 上。没画（等盘口、GPU 不可用）时用实底。 */
+/* 热力图：热力、气泡与坐标轴、线、十字线都画在面板自己的 canvas 上（热力与气泡由 Worker 里的 GPU 画完拷过来，决策记录 0006）。 */
 .kc-heatmap { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-100); }
-.kc-heatmap.is-drawing { background: transparent; }
-.kc-panel:has(.kc-heatmap.is-drawing) { background: transparent; }
 .kc-heatmap-plot { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: crosshair; touch-action: none; }
 .kc-heatmap-plot:active { cursor: grabbing; }
 .kc-heatmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
