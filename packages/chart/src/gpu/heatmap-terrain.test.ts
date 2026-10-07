@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HeatGrid } from '../model/heat-grid'
-import { liftAt, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry } from './heatmap-terrain'
+import { liftAt, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry, type TerrainExtend } from './heatmap-terrain'
 
 // 地形高度（气泡浮在它上面一个半径）：跟着色器里抬顶点的是同一条规矩。
 describe('热力图 3D 的地形高度', () => {
@@ -18,26 +18,40 @@ describe('热力图 3D 的地形高度', () => {
   const live = new HeatGrid(100, 4)
   for (let column = 200; column < 250; column += 1) if (column < 220 || column >= 230) live.write(column, [[100, 60]], 99, 101, 100)
   const layers = terrainLayers([history, live])
-  const at = (time: number, extend: Parameters<typeof liftAt>[1] = null, level = 100) => liftAt(layers, extend, time, level, 20, 100, 90)
+  const at = (time: number, extend: TerrainExtend | null = null, level = 100) => liftAt({ layers, extend, lower: 20, upper: 100, height: 90 }, time, level)
 
   it('多层格子：上面那层最早有数据的地方往右归它，下面那层画到那里为止；最下面那层从头画', () => {
     expect(layers.map((layer) => layer.from)).toEqual([-Infinity, 20_000])
     expect(terrainLayers([history, new HeatGrid(100, 4)])[1].from).toBe(Infinity)
   })
 
-  it('找高度跟画出来的一样：归哪层就看哪层，那层这一列没写过是空洞、贴地；没写过的档贴地', () => {
+  it('找高度跟画出来的一样：归哪层就看哪层，沿时间在列中间之间插值；那层这一列没写过是空洞、贴地；没写过的档贴地', () => {
     expect(at(10_000)).toBe(90)
     expect(at(21_000)).toBeCloseTo(0.25 * 90)
     // 实时那层的空洞：下面那层已经裁掉了，不能拿它的高度。
     expect(at(22_500)).toBe(0)
+    // 空洞边上：第 219 列（21.95 秒）有、第 220 列（22.05 秒）没有，22.0 秒在两列中间。
+    expect(at(22_000)).toBeCloseTo(0.25 * 90 / 2)
     expect(at(10_000, null, 103)).toBe(0)
-    expect(liftAt([], null, 10_000, 100, 20, 100, 90)).toBe(0)
+    expect(liftAt({ layers: [], extend: null, lower: 20, upper: 100, height: 90 }, 10_000, 100)).toBe(0)
   })
 
   it('「现在」往右延伸那段取最新一列', () => {
     const extend = { grid: live, column: 249, from: 25_000 }
     expect(at(26_000, extend)).toBeCloseTo(0.25 * 90)
     expect(at(10_000, extend)).toBe(90)
+  })
+
+  it('瓦片接缝：地形网格在接缝两边各半列是平的（取靠边那列的量），接缝处上下', () => {
+    const tiles = new HeatGrid(1_000, 4)
+    for (let column = 120; column < 136; column += 1) tiles.write(column, [[100, column < 128 ? 100 : 50]], 99, 101, 100)
+    const surface = { layers: terrainLayers([tiles]), extend: null, lower: 20, upper: 100, height: 90 }
+    expect(liftAt(surface, 127_900, 100)).toBe(90)
+    expect(liftAt(surface, 128_100, 100)).toBeCloseTo((30 / 80) ** 2 * 90)
+  })
+
+  it('档取整：第 L 档占 [L − 0.5, L + 0.5)', () => {
+    expect(at(10_000, null, 100.4)).toBe(90)
   })
 })
 

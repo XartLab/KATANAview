@@ -87,19 +87,58 @@ export function terrainLayers(grids: readonly HeatGrid[]): TerrainLayer[] {
   })
 }
 
+/** 「现在」往右延伸那段：这一层格子的这一列从 from（毫秒）起铺到画面右边。 */
+export type TerrainExtend = { grid: HeatGrid; column: number; from: number }
+
+/** 地形的顶面由哪些数据定：各层格子画哪段、「现在」往右延伸那段、截断与最大高度（场景单位）。 */
+export type TerrainSurface = {
+  layers: readonly TerrainLayer[]
+  extend: TerrainExtend | null
+  lower: number
+  upper: number
+  height: number
+}
+
+/** ownerAt 的返回值：这个时刻归「现在」往右延伸那段画。 */
+const EXTEND = -1
+
+/** 这个时刻归谁画：「现在」往右延伸那段（EXTEND）、第几层格子，或者谁都不画（null）。 */
+function ownerAt(surface: TerrainSurface, time: number): number | null {
+  if (surface.extend && time >= surface.extend.from) return EXTEND
+  for (let index = surface.layers.length - 1; index >= 0; index -= 1) if (time >= surface.layers[index].from) return index
+  return null
+}
+
 /**
- * 某时刻某档的地形多高（场景单位），跟画出来的地形同一份数据：「现在」往右延伸那段取最新一列；别处取画着这个时刻的那层
- * （见 terrainLayers），那层这一列没写过就是空洞、贴地。
+ * 按 owner 那一份数据算顶面高度，跟地形网格（tileTerrainGeometry）一样：沿时间在相邻两列的中间（顶点）之间线性插值；
+ * 瓦片接缝两边各半列是平的（取靠边那列的量），接缝处上下一下；没写过的列是空洞、贴地。
  */
-export function liftAt(layers: readonly TerrainLayer[], extend: { grid: HeatGrid; column: number; from: number } | null, time: number, level: number, lower: number, upper: number, height: number): number {
-  if (extend && time >= extend.from) return terrainLift(extend.grid.amount(extend.column, level), lower, upper, height)
-  for (let index = layers.length - 1; index >= 0; index -= 1) {
-    const { grid, from } = layers[index]
-    if (time < from) continue
-    const column = grid.columnOf(time)
-    return grid.has(column) ? terrainLift(grid.amount(column, level), lower, upper, height) : 0
+function heightIn(surface: TerrainSurface, owner: number | null, time: number, level: number): number {
+  const { extend, lower, upper, height } = surface
+  if (owner === null) return 0
+  if (owner === EXTEND) return terrainLift(extend!.grid.amount(extend!.column, level), lower, upper, height)
+  const grid = surface.layers[owner].grid
+  const at = time / grid.columnMs - 0.5
+  const column = Math.floor(at)
+  const f = at - column
+  if ((column + 1) % HEAT_TILE_COLUMNS === 0) {
+    const edge = (column + 1) * grid.columnMs
+    return liftOf(surface, grid, time < edge ? column : column + 1, level)
   }
-  return 0
+  return f === 0 ? liftOf(surface, grid, column, level) : liftOf(surface, grid, column, level) * (1 - f) + liftOf(surface, grid, column + 1, level) * f
+}
+
+/** 格子里一列一档立多高；没写过的列贴地。 */
+function liftOf(surface: TerrainSurface, grid: HeatGrid, column: number, level: number): number {
+  return grid.has(column) ? terrainLift(grid.amount(column, level), surface.lower, surface.upper, surface.height) : 0
+}
+
+/**
+ * 某时刻某档的地形顶面多高（场景单位），跟画出来的地形同一份数据：「现在」往右延伸那段取最新一列；别处取画着这个时刻的那层
+ * （见 terrainLayers），跟地形网格一样沿时间插值、接缝处上下。档取整（第 L 档占 [L − 0.5, L + 0.5)）。
+ */
+export function liftAt(surface: TerrainSurface, time: number, level: number): number {
+  return heightIn(surface, ownerAt(surface, time), time, Math.round(level))
 }
 
 /** 地形网格里的一列顶点：在瓦片里的横向位置 u、取量的位置，是不是贴地的围边。 */

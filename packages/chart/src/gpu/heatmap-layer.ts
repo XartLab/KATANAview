@@ -3,7 +3,7 @@ import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, po
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
-import { TERRAIN_HEIGHT, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, type HeatCamera, type TerrainLayer } from './heatmap-terrain'
+import { TERRAIN_HEIGHT, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, type HeatCamera, type TerrainExtend, type TerrainSurface } from './heatmap-terrain'
 
 // 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
@@ -60,7 +60,7 @@ export type HeatmapScene = {
   /** 按顺序画，后面的盖在前面上面（粗的历史在下、细的实时在上）。 */
   grids: readonly HeatGrid[]
   /** 把这一列从 from（毫秒）往右延伸到画面右边，渐隐。null 不画。 */
-  extend: { grid: HeatGrid; column: number; from: number } | null
+  extend: TerrainExtend | null
   /** 线与网格，按顺序画（后面的盖在前面上面）。 */
   rects: readonly HeatRect[]
   bubbles: readonly HeatBubble[]
@@ -302,7 +302,8 @@ export class HeatmapLayer implements StageLayer {
     this.sellColor.value.set(scene.sell)
     const shown = scene.bubbles
     const list = shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
-    if (this.mode3d) this.placeBubbles3d(scene, layers, list, xOf, yOf)
+    const surface: TerrainSurface = { layers, extend: scene.extend, lower: this.lower.value, upper: this.upper.value, height: this.terrainHeight.value }
+    if (this.mode3d) this.placeBubbles3d(scene, surface, list, xOf, yOf)
     else {
       const { center } = this.bubbles
       fillBubbles(this.bubbles, list.length, (index) => {
@@ -316,19 +317,16 @@ export class HeatmapLayer implements StageLayer {
    * 3D 的气泡：只画落在地面上的；球心在那一列那一档的地形之上一个半径（liftAt）。气泡半透明的边要跟后面的混，所以从远到近
    * 排好再画（跟地形照常比深度、不写深度）。每帧几千个，用复用的数组排，不新建对象。
    */
-  private placeBubbles3d(scene: HeatmapScene, layers: readonly TerrainLayer[], list: readonly HeatBubble[], xOf: (time: number) => number, yOf: (level: number) => number): void {
+  private placeBubbles3d(scene: HeatmapScene, surface: TerrainSurface, list: readonly HeatBubble[], xOf: (time: number) => number, yOf: (level: number) => number): void {
     const { bubbleAt: at, bubbleFar: far, bubbleOrder: order } = this
     const eye = this.perspective.position
-    const lower = this.lower.value
-    const upper = this.upper.value
-    const top = this.terrainHeight.value
     let count = 0
     for (let index = 0; index < list.length; index += 1) {
       const bubble = list[index]
       const x = xOf(bubble.time)
       const z = -yOf(bubble.level)
       if (x < 0 || x > scene.width || z > 0 || z < -scene.height) continue
-      const y = liftAt(layers, scene.extend, bubble.time, Math.round(bubble.level), lower, upper, top) + bubble.radius
+      const y = liftAt(surface, bubble.time, bubble.level) + bubble.radius
       at[index * 3] = x
       at[index * 3 + 1] = y
       at[index * 3 + 2] = z
