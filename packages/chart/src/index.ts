@@ -6,6 +6,8 @@ export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, ty
 export { OrderBook } from './data/order-book'
 export { heikinAshi, inferPrecision } from './model/bars'
 export { formatValue } from './model/format'
+export { HEAT_LUT_SIZE, heatColor, heatLut, heatPosition, paletteColor, type HeatStop, type Rgb } from './model/heat-color'
+export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export type { PaneInfo } from './model/panes'
 export { formatCrosshairTime } from './model/time-ticks'
 export { DEFAULT_COLORS, DEFAULT_OPTIONS, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type GridMode, type LineStyle, type MaximaMode, type PriceScaleMode, type SeriesType, type VisibleRangeEvent } from './model/types'

@@ -96,6 +96,9 @@ importers:
       '@ixjb94/indicators':
         specifier: 1.2.6
         version: 1.2.6
+      three:
+        specifier: 0.186.1
+        version: 0.186.1
     devDependencies:
       '@fontsource-variable/inter':
         specifier: 5.3.0
@@ -109,9 +112,6 @@ importers:
       '@types/three':
         specifier: 0.186.0
         version: 0.186.0
-      three:
-        specifier: 0.186.1
-        version: 0.186.1
       typescript:
         specifier: 7.0.2
         version: 7.0.2

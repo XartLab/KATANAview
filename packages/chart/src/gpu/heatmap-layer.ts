@@ -1,0 +1,322 @@
+import * as THREE from 'three/webgpu'
+import { Discard, Fn, atan, attribute, clamp, dot, float, max, mix, normalize, positionGeometry, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { HEAT_LUT_SIZE } from '../model/heat-color'
+import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
+import type { StageLayer } from './stage'
+
+// 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力 + 成交气泡，画在共用舞台的一块里。
+// - 热力：一块瓦片一张 R32F 纹理（128 列 × 256 档的挂单量），着色器按上下截断把量换成色板位置、查颜色表；
+//   低于下限的不画（露出底色）；没写过的列整列透明，露出下面那层（细的实时盖在粗的历史上，实时没有的时段看历史）。
+//   一个像素盖住好几列时（缩小时间），在这个像素盖住的列里取最大量（最多看 4 列），细的挂单墙缩小了也不丢。
+//   瓦片改了才重传（WebGPURenderer 的 DataTexture 只能整张重传，一块 128KB）。
+// - 「现在」右边：最新那一列往右延伸到画面右边，最后四成渐隐（照 ATAS Web）。
+// - 气泡：实例化的方块，片元里画成带明暗的球；Pie 填色按卖出占比从九点钟方向顺时针分扇形。
+// 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
+// 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
+
+export type HeatBubble = {
+  time: number
+  level: number
+  /** 半径，CSS 像素。 */
+  radius: number
+  /** 卖出占比（0–1）：Pie 填色时红色扇形的大小；Dominant 填色时取 0 或 1。 */
+  sell: number
+}
+
+export type HeatmapScene = {
+  /** 画面大小（CSS 像素），跟舞台给这一层的视口一样大。 */
+  width: number
+  height: number
+  /** 左右边缘的时间（毫秒）。 */
+  left: number
+  right: number
+  /** 下上边缘的档位；第 L 档占 [L − 0.5, L + 0.5)。 */
+  bottom: number
+  top: number
+  /** 颜色的下限、上限（挂单量）。 */
+  lower: number
+  upper: number
+  /** 按顺序画，后面的盖在前面上面（粗的历史在下、细的实时在上）。 */
+  grids: readonly HeatGrid[]
+  /** 把这一列从 from（毫秒）往右延伸到画面右边，渐隐。null 不画。 */
+  extend: { grid: HeatGrid; column: number; from: number } | null
+  bubbles: readonly HeatBubble[]
+  background: string
+  buy: string
+  sell: string
+  /** 气泡描边。 */
+  outline: string
+}
+
+/** 一层最多画几个气泡（多了取最大的）。 */
+export const MAX_BUBBLES = 4096
+
+type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number }
+
+const unitPlane = () => new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0)
+
+export class HeatmapLayer implements StageLayer {
+  private readonly scene = new THREE.Scene()
+  private readonly camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1)
+  private readonly plane = unitPlane()
+  private readonly background: THREE.Mesh
+  private readonly backgroundColor = uniform(new THREE.Color(0x000000))
+  private readonly lut: THREE.DataTexture
+  private readonly lower = uniform(0)
+  private readonly upper = uniform(1)
+  /** 每档多少像素：档够高时在档与档之间留一道暗缝（照 ATAS Web）。 */
+  private readonly rowPixels = uniform(40)
+  private readonly tiles = new Map<HeatGrid, Map<HeatTile, TileMesh>>()
+  /** 每层格子一个：一个像素盖住几列。 */
+  private readonly columnsPerPixel = new Map<HeatGrid, THREE.UniformNode<'float', number>>()
+  /** 最新一列往右延伸：一列最多落在两块价位瓦片里，所以两个。 */
+  private readonly extends: { mesh: THREE.Mesh; map: ReturnType<typeof texture>; column: THREE.UniformNode<'float', number> }[]
+  private readonly empty: THREE.DataTexture
+  private readonly bubbles: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; center: THREE.InstancedBufferAttribute; radius: THREE.InstancedBufferAttribute; sell: THREE.InstancedBufferAttribute }
+  private readonly buyColor = uniform(new THREE.Color(0x00ff00))
+  private readonly sellColor = uniform(new THREE.Color(0xff0000))
+  private readonly outlineColor = uniform(new THREE.Color(0x000000))
+
+  constructor() {
+    this.lut = new THREE.DataTexture(new Uint8Array(HEAT_LUT_SIZE * 4), HEAT_LUT_SIZE, 1, THREE.RGBAFormat, THREE.UnsignedByteType)
+    this.lut.colorSpace = THREE.SRGBColorSpace
+    this.lut.magFilter = THREE.LinearFilter
+    this.lut.minFilter = THREE.LinearFilter
+    this.lut.generateMipmaps = false
+
+    const backgroundMaterial = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false })
+    backgroundMaterial.colorNode = this.backgroundColor
+    this.background = new THREE.Mesh(this.plane, backgroundMaterial)
+    this.background.renderOrder = 0
+    this.scene.add(this.background)
+
+    this.empty = heatTexture(new Float32Array(HEAT_TILE_COLUMNS * HEAT_ROWS).fill(HEAT_UNWRITTEN))
+    this.extends = [0, 1].map(() => {
+      const map = texture(this.empty)
+      const column = uniform(0)
+      const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
+      material.colorNode = this.shade(map.sample(vec2(column.add(0.5).div(HEAT_TILE_COLUMNS), uv().y)).r)
+      material.opacityNode = float(1).sub(smoothstep(0.6, 1, uv().x))
+      const mesh = new THREE.Mesh(this.plane, material)
+      mesh.renderOrder = 3
+      mesh.visible = false
+      mesh.frustumCulled = false
+      this.scene.add(mesh)
+      return { mesh, map, column }
+    })
+
+    this.bubbles = this.buildBubbles()
+    this.scene.add(this.bubbles.mesh)
+  }
+
+  /** 换色板（HEAT_LUT_SIZE 档 RGBA，见 model/heat-color.ts 的 heatLut）。 */
+  setPalette(lut: Uint8Array): void {
+    ;(this.lut.image.data as Uint8Array).set(lut)
+    this.lut.needsUpdate = true
+  }
+
+  update(scene: HeatmapScene): void {
+    const { width, height, left, right, bottom, top } = scene
+    const xOf = (time: number) => ((time - left) / (right - left)) * width
+    const yOf = (level: number) => ((level - bottom) / (top - bottom)) * height
+    this.camera.right = width
+    this.camera.top = height
+    this.camera.updateProjectionMatrix()
+    this.background.scale.set(width, height, 1)
+    this.backgroundColor.value.set(scene.background)
+    this.lower.value = scene.lower
+    this.upper.value = Math.max(scene.upper, scene.lower * 1.000001 + 1e-12)
+    this.rowPixels.value = height / (top - bottom)
+
+    const wanted = new Set(scene.grids)
+    for (const [grid, meshes] of this.tiles) {
+      if (wanted.has(grid)) continue
+      for (const item of meshes.values()) this.drop(item)
+      this.tiles.delete(grid)
+      this.columnsPerPixel.delete(grid)
+    }
+    scene.grids.forEach((grid, order) => {
+      let meshes = this.tiles.get(grid)
+      if (!meshes) this.tiles.set(grid, meshes = new Map())
+      let perPixel = this.columnsPerPixel.get(grid)
+      if (!perPixel) this.columnsPerPixel.set(grid, perPixel = uniform(1))
+      perPixel.value = (right - left) / width / grid.columnMs
+      const alive = new Set<HeatTile>()
+      for (const tile of grid.allTiles()) {
+        alive.add(tile)
+        const x0 = xOf(grid.timeOf(tile.index * HEAT_TILE_COLUMNS))
+        const x1 = xOf(grid.timeOf((tile.index + 1) * HEAT_TILE_COLUMNS))
+        const y0 = yOf(tile.base - 0.5)
+        const y1 = yOf(tile.base + HEAT_ROWS - 0.5)
+        let item = meshes.get(tile)
+        if (x1 < 0 || x0 > width || y1 < 0 || y0 > height) {
+          if (item) item.mesh.visible = false
+          continue
+        }
+        if (!item) meshes.set(tile, item = this.tileMesh(tile, perPixel))
+        if (item.version !== tile.version) {
+          item.texture.needsUpdate = true
+          item.version = tile.version
+        }
+        item.mesh.visible = true
+        item.mesh.renderOrder = 1 + order
+        item.mesh.position.set(x0, y0, 0)
+        item.mesh.scale.set(x1 - x0, y1 - y0, 1)
+      }
+      for (const [tile, item] of meshes) {
+        if (alive.has(tile)) continue
+        this.drop(item)
+        meshes.delete(tile)
+      }
+    })
+
+    // 最新一列往右延伸到画面右边（它落在的每块价位瓦片各一段）。
+    const extend = scene.extend
+    const meshes = extend ? this.tiles.get(extend.grid) : undefined
+    const from = extend ? Math.max(0, xOf(extend.from)) : width
+    const sources = extend && meshes && from < width ? extend.grid.tilesAt(extend.column).filter((tile) => meshes.has(tile)) : []
+    this.extends.forEach((slot, index) => {
+      const tile = sources[index]
+      if (!tile || !extend) {
+        slot.map.value = this.empty
+        slot.mesh.visible = false
+        return
+      }
+      const y0 = yOf(tile.base - 0.5)
+      slot.map.value = meshes!.get(tile)!.texture
+      slot.column.value = extend.column - tile.index * HEAT_TILE_COLUMNS
+      slot.mesh.visible = true
+      slot.mesh.position.set(from, y0, 0)
+      slot.mesh.scale.set(width - from, yOf(tile.base + HEAT_ROWS - 0.5) - y0, 1)
+    })
+
+    this.buyColor.value.set(scene.buy)
+    this.sellColor.value.set(scene.sell)
+    this.outlineColor.value.set(scene.outline)
+    const { geometry, center, radius, sell } = this.bubbles
+    const list = scene.bubbles.length > MAX_BUBBLES ? [...scene.bubbles].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : scene.bubbles
+    list.forEach((bubble, index) => {
+      center.setXY(index, xOf(bubble.time), yOf(bubble.level))
+      radius.setX(index, bubble.radius)
+      sell.setX(index, bubble.sell)
+    })
+    geometry.instanceCount = list.length
+    this.bubbles.mesh.visible = list.length > 0
+    center.needsUpdate = true
+    radius.needsUpdate = true
+    sell.needsUpdate = true
+  }
+
+  render(renderer: THREE.WebGPURenderer): void {
+    renderer.render(this.scene, this.camera)
+  }
+
+  dispose(): void {
+    for (const meshes of this.tiles.values()) for (const item of meshes.values()) this.drop(item)
+    this.tiles.clear()
+    this.empty.dispose()
+    for (const slot of this.extends) (slot.mesh.material as THREE.Material).dispose()
+    ;(this.background.material as THREE.Material).dispose()
+    this.bubbles.geometry.dispose()
+    ;(this.bubbles.mesh.material as THREE.Material).dispose()
+    this.plane.dispose()
+    this.lut.dispose()
+  }
+
+  /**
+   * 挂单量 → 颜色：没写过的（负数）丢掉，露出下面那层；0 或低于下限的画底色；上下限之间线性映射到色板，
+   * 档够高时有颜色的格子在档与档之间压暗一道缝（照 ATAS Web）。
+   */
+  private shade(value: THREE.Node<'float'>) {
+    const lut = this.lut
+    const lower = this.lower
+    const upper = this.upper
+    const rowPixels = this.rowPixels
+    const background = this.backgroundColor
+    return Fn(() => {
+      Discard(value.lessThan(0))
+      const t = clamp(value.sub(lower).div(upper.sub(lower)), 0, 1)
+      const color = texture(lut, vec2(t.mul((HEAT_LUT_SIZE - 1) / HEAT_LUT_SIZE).add(0.5 / HEAT_LUT_SIZE), 0.5)).rgb
+      const inRow = uv().y.mul(HEAT_ROWS).fract().mul(rowPixels)
+      const seam = select(rowPixels.greaterThanEqual(8).and(inRow.lessThan(1)), float(0.55), float(1))
+      return select(value.lessThanEqual(0).or(value.lessThan(lower)), background.rgb, color.mul(seam))
+    })()
+  }
+
+  private tileMesh(tile: HeatTile, perPixel: THREE.UniformNode<'float', number>): TileMesh {
+    const map = heatTexture(tile.data)
+    const material = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false })
+    // 这个像素横向盖住的那一段（以瓦片宽度为 1）里等距取 4 个点，取最大量。
+    const footprint = perPixel.div(HEAT_TILE_COLUMNS)
+    const at = (k: number) => texture(map, vec2(uv().x.add(footprint.mul((k - 1.5) / 4)), uv().y)).r
+    material.colorNode = this.shade(max(max(at(0), at(1)), max(at(2), at(3))))
+    const mesh = new THREE.Mesh(this.plane, material)
+    mesh.frustumCulled = false
+    this.scene.add(mesh)
+    return { mesh, texture: map, version: tile.version }
+  }
+
+  private drop(item: TileMesh): void {
+    this.scene.remove(item.mesh)
+    ;(item.mesh.material as THREE.Material).dispose()
+    item.texture.dispose()
+  }
+
+  private buildBubbles() {
+    const base = new THREE.PlaneGeometry(2, 2)
+    const geometry = new THREE.InstancedBufferGeometry()
+    geometry.index = base.index
+    geometry.setAttribute('position', base.getAttribute('position'))
+    const instanced = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUBBLES * size), size).setUsage(THREE.DynamicDrawUsage)
+    const center = instanced(2)
+    const radius = instanced(1)
+    const sell = instanced(1)
+    geometry.setAttribute('bubbleCenter', center)
+    geometry.setAttribute('bubbleRadius', radius)
+    geometry.setAttribute('bubbleSell', sell)
+    geometry.instanceCount = 0
+
+    const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
+    const size = attribute<'float'>('bubbleRadius', 'float')
+    material.positionNode = vec3(attribute<'vec2'>('bubbleCenter', 'vec2').add(positionGeometry.xy.mul(size)), 0)
+    const local = varying(positionGeometry.xy)
+    const pixels = varying(size)
+    const share = varying(attribute<'float'>('bubbleSell', 'float'))
+    const buyColor = this.buyColor
+    const sellColor = this.sellColor
+    const outlineColor = this.outlineColor
+    const shaded = Fn(() => {
+      const r2 = dot(local, local)
+      Discard(r2.greaterThan(1))
+      const r = sqrt(r2)
+      const normal = vec3(local, sqrt(max(float(1).sub(r2), 0)))
+      const light = normalize(vec3(-0.45, 0.6, 0.65))
+      const diffuse = max(dot(normal, light), 0)
+      const highlight = max(dot(normal, normalize(light.add(vec3(0, 0, 1)))), 0).pow(24)
+      // 从九点钟方向顺时针转过的比例：左 0、上 ¼、右 ½、下 ¾。
+      const angle = atan(local.y, local.x.negate())
+      const turn = select(angle.lessThan(0), angle.add(Math.PI * 2), angle).div(Math.PI * 2)
+      const base = select(turn.lessThan(share), sellColor, buyColor)
+      const lit = base.mul(diffuse.mul(0.75).add(0.3)).add(highlight.mul(0.35))
+      const edge = float(1.5).div(max(pixels, 1))
+      const rim = smoothstep(float(1).sub(edge.mul(2)), float(1).sub(edge), r)
+      const alpha = float(1).sub(smoothstep(float(1).sub(edge), 1, r))
+      return vec4(mix(lit, outlineColor, rim.mul(0.85)), alpha)
+    })()
+    material.colorNode = shaded.rgb
+    material.opacityNode = shaded.a
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.frustumCulled = false
+    mesh.renderOrder = 4
+    return { mesh, geometry, center, radius, sell }
+  }
+}
+
+function heatTexture(data: Float32Array): THREE.DataTexture {
+  const map = new THREE.DataTexture(data, HEAT_TILE_COLUMNS, HEAT_ROWS, THREE.RedFormat, THREE.FloatType)
+  map.magFilter = THREE.NearestFilter
+  map.minFilter = THREE.NearestFilter
+  map.generateMipmaps = false
+  map.needsUpdate = true
+  return map
+}
