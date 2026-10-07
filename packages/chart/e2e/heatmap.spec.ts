@@ -92,3 +92,33 @@ test('两块面板共用一个 GPU 舞台：每层画完拷进自己的画布，
   near(await pixel(page, 100, rowY(100)), hex(BACKGROUND))
   near(await pixel(page, 50, second(100), 1), hex('#a30700'))
 })
+
+test('3D：有镜头时挂单量立成地形，越热越高；档与档之间是竖直的墙', async ({ page }) => {
+  // 从右侧平视（偏航 90°、俯角 0，镜头在地面高度）：屏幕横向是档（价格往右变高）、纵向是高度，轮廓就是每档的高度；地面看成一条线。
+  await draw(page, { rects: [], bubbles: [], camera: { yaw: Math.PI / 2, pitch: 0, distance: 1.2, target: { x: 0.5, z: 0.5 } } })
+  const profile = await page.evaluate(() => window.heat.profile('#141311'))
+  const columns = profile.map((top, x) => ({ x, top })).filter((column): column is { x: number; top: number } => column.top !== null)
+  // 档 99 低于下限、贴地，档 102 以上没挂单：大部分列什么都没立起来，只有档 100、101 两段。
+  expect(columns.length).toBeGreaterThan(30)
+  expect(columns.length).toBeLessThan(200)
+  const peak = columns.reduce((best, column) => (column.top < best.top ? column : best))
+  const low = columns.reduce((best, column) => (column.top > best.top ? column : best))
+  // 档 100 到上限、最高；档 101 是它的 37.5%、矮一截。
+  expect(low.top - peak.top).toBeGreaterThan(40)
+  // 越热越高：高的那段是最热的红，矮的那段是色板中段的蓝。
+  const hot = await pixel(page, peak.x, peak.top + 4)
+  const mild = await pixel(page, low.x, low.top + 4)
+  expect(hot[0]).toBeGreaterThan(hot[2] + 40)
+  expect(mild[2]).toBeGreaterThan(mild[0] + 40)
+  // 墙是竖直的，两侧都是：最高那段紧挨着的左右两列一下矮很多（或什么都没立起来），不是一路斜坡。
+  const tall = profile.map((top) => top !== null && top - peak.top <= 3)
+  const start = tall.indexOf(true)
+  const end = tall.lastIndexOf(true)
+  // 跳过边上 1 像素的抗锯齿。
+  for (const side of [profile[start - 2], profile[end + 2]]) expect(side === null || side - peak.top > 30, `${start} ${end} ${profile.slice(start - 4, end + 5)}`).toBe(true)
+})
+
+test('3D：没有镜头时照旧是 2D', async ({ page }) => {
+  await draw(page, { camera: null })
+  near(await pixel(page, 100, rowY(100)), hex('#a30700'))
+})

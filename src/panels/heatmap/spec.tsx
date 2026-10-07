@@ -1,23 +1,27 @@
 import { LayoutGrid, Settings } from 'lucide-react'
+import { Segmented } from '../../ui/Segmented'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
-import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
+import type { FieldSpec, MenuEntry, PanelSpec, ToolSpec } from '../kit/types'
 import { HeatmapBody } from './HeatmapBody'
 import { LiveTool, goLive } from './LiveTool'
 import { DEFAULT_PALETTE, PALETTES, PALETTE_OPTIONS, paletteGradient } from './palettes'
 
-// 热力图：目录里的 ATAS Heatmap，先做 2D 模式（#32），3D 见 #33。
+// 热力图：目录里的 ATAS Heatmap，2D 模式（#32）与 3D 模式（#33，规格 #58）；工具条上的分段切换。
 // 设置项与默认值照 ATAS Web（2026-10-07 实测：新开部件读站点存档 atasweb.workspace，见 #32 的对照记录），
 // 按它的分组分三页：热力、气泡、叠加。存档里另有 breakpointPercent / upperCutOff / lowerCutOff / invertPalette / splitMode，
 // 界面上没有、含义没公开，不做。价位合并跟市场深度同一套档位（ATAS Web 的 Scale by lower level 含义没公开，没做）。
 // 跟 ATAS Web 不一样的默认值（2026-10-08，用户嫌太刺、气泡太大太密，照 ATAS X 桌面版的感觉调）：色板、气泡大小 25 → 20。
 
+const MODES = [['2d', '2D'], ['3d', '3D']] as const
+
 const SWATCHES = Object.fromEntries(PALETTES.map((palette) => [palette.id, paletteGradient(palette)]))
 
 const fields: FieldSpec[] = [
+  { key: 'mode', label: '视图（View）', tab: 'heat', type: 'enum', default: '2d', options: MODES, tip: '2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙' },
   { key: 'heatmap', label: '显示热力（Heatmap）', tab: 'heat', type: 'bool', default: true },
   { key: 'palette', label: '色板（Heat Map color）', tab: 'heat', type: 'enum', default: DEFAULT_PALETTE, options: PALETTE_OPTIONS, swatches: SWATCHES, tip: '默认是柔和的冷到热；ATAS 原样的那套也在里面' },
   { key: 'upperCutoff', label: '上截断 %（Cut-off Upper）', tab: 'heat', type: 'number', default: 98, min: 50, max: 100, step: 1, unit: '%', tip: '可见格子里挂单量在这个百分位以上的都取最热的颜色' },
@@ -40,6 +44,11 @@ const tools: ToolSpec[] = [
     id: 'grouping', label: '价位合并', side: 'left',
     render: (ctx) => <GroupingTool ctx={ctx} />,
     menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('heat') }),
+  },
+  {
+    id: 'mode', label: '视图', side: 'left',
+    render: (ctx) => <Segmented size="sm" label="视图" value={String(ctx.settings.mode)} options={MODES} onValue={(value) => ctx.dispatch({ type: 'set', key: 'mode', value })} />,
+    menu: (ctx) => ({ type: 'submenu', label: '视图', entries: MODES.map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.mode === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'mode', value: id }) })) }),
   },
   {
     id: 'live', label: '回到实时', side: 'left',

@@ -3,6 +3,7 @@ import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, po
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
+import { TERRAIN_HEIGHT, lineTerrainGeometry, placeCamera, showLevels, terrainMaterial, terrainView, tileTerrainGeometry, type HeatCamera } from './heatmap-terrain'
 
 // 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
@@ -16,6 +17,7 @@ import type { StageLayer } from './stage'
 //   （ATAS 的气泡盖住线）。
 // - 气泡：实例化的方块，片元里画成哑光的球，明暗照 ATAS X 桌面版（见 BUBBLE_EDGE）；没有描边；
 //   Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
+// - 3D 模式（场景里给了镜头）：同一份瓦片与颜色画成地形（见 heatmap-terrain.ts），线、网格、气泡暂不画。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
 
@@ -64,6 +66,8 @@ export type HeatmapScene = {
   background: string
   buy: string
   sell: string
+  /** 3D 模式的镜头；没有（不给或 null）就是 2D。 */
+  camera?: HeatCamera | null
 }
 
 /** 一层最多画几个气泡（多了取最大的）。 */
@@ -90,13 +94,23 @@ const BUBBLE_GLOW_RADIUS = 0.5
 const BUBBLE_GLOW_GAIN = 0.55
 const BUBBLE_GLOW_WHITE = 0.12
 
-type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number }
+type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number; terrain?: THREE.Mesh }
 
 const unitPlane = () => new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0)
 
 export class HeatmapLayer implements StageLayer {
+  /** 底色先画（2D、3D 都用正交镜头铺满），再画 2D 的场景或 3D 的地形。 */
+  private readonly backdrop = new THREE.Scene()
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1)
+  private readonly terrain = new THREE.Scene()
+  private readonly perspective = new THREE.PerspectiveCamera()
+  private readonly tileTerrain = tileTerrainGeometry()
+  private readonly lineTerrain = lineTerrainGeometry()
+  private readonly terrainHeight = uniform(0)
+  /** 丢掉的瓦片留下的地形网格（共用顶点、自己的 drawRange），新瓦片先用它们。 */
+  private readonly spareViews: THREE.BufferGeometry[] = []
+  private mode3d = false
   private readonly plane = unitPlane()
   private readonly background: THREE.Mesh
   private readonly backgroundColor = uniform(new THREE.Color(0x000000))
@@ -108,8 +122,12 @@ export class HeatmapLayer implements StageLayer {
   private readonly tiles = new Map<HeatGrid, Map<HeatTile, TileMesh>>()
   /** 每层格子一个：一个像素盖住几列。 */
   private readonly columnsPerPixel = new Map<HeatGrid, THREE.UniformNode<'float', number>>()
+  /** 每层格子一个（3D）的地面范围：地面的宽、高，与这层画到哪为止（上面一层有数据的地方让给上面那层）。 */
+  private readonly extents = new Map<HeatGrid, THREE.UniformNode<'vec3', THREE.Vector3>>()
   /** 最新一列往右延伸：一列最多落在两块价位瓦片里，所以两个。 */
-  private readonly extends: { mesh: THREE.Mesh; map: ReturnType<typeof texture>; column: THREE.UniformNode<'float', number> }[]
+  private readonly extends: { mesh: THREE.Mesh; terrain: THREE.Mesh; map: ReturnType<typeof texture>; column: THREE.UniformNode<'float', number> }[]
+  /** 「现在」往右延伸那段（3D）的地面范围：画到画面右边为止。 */
+  private readonly extendExtent = uniform(new THREE.Vector3())
   private readonly empty: THREE.DataTexture
   private readonly rects: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; box: THREE.InstancedBufferAttribute; color: THREE.InstancedBufferAttribute; dash: THREE.InstancedBufferAttribute }
   /** 颜色字符串换成工作色彩空间的 RGB，同一个字符串只换一次（线的颜色就那几种）。 */
@@ -129,7 +147,7 @@ export class HeatmapLayer implements StageLayer {
     backgroundMaterial.colorNode = this.backgroundColor
     this.background = new THREE.Mesh(this.plane, backgroundMaterial)
     this.background.renderOrder = 0
-    this.scene.add(this.background)
+    this.backdrop.add(this.background)
 
     this.empty = heatTexture(new Float32Array(HEAT_TILE_COLUMNS * HEAT_ROWS).fill(HEAT_UNWRITTEN))
     this.extends = [0, 1].map(() => {
@@ -143,7 +161,11 @@ export class HeatmapLayer implements StageLayer {
       mesh.visible = false
       mesh.frustumCulled = false
       this.scene.add(mesh)
-      return { mesh, map, column }
+      const terrain = new THREE.Mesh(terrainView(this.lineTerrain), this.makeTerrainMaterial((u, v) => map.sample(vec2(u, v)).level(float(0)).r, this.extendExtent, column.add(0.5).div(HEAT_TILE_COLUMNS)))
+      terrain.visible = false
+      terrain.frustumCulled = false
+      this.terrain.add(terrain)
+      return { mesh, terrain, map, column }
     })
 
     this.rects = this.buildRects()
@@ -170,6 +192,9 @@ export class HeatmapLayer implements StageLayer {
     this.lower.value = scene.lower
     this.upper.value = Math.max(scene.upper, scene.lower * 1.000001 + 1e-12)
     this.rowPixels.value = height / (top - bottom)
+    this.mode3d = Boolean(scene.camera)
+    if (scene.camera) placeCamera(this.perspective, scene.camera, width, height)
+    this.terrainHeight.value = height * TERRAIN_HEIGHT
 
     const wanted = new Set(scene.grids)
     for (const [grid, meshes] of this.tiles) {
@@ -177,6 +202,7 @@ export class HeatmapLayer implements StageLayer {
       for (const item of meshes.values()) this.drop(item)
       this.tiles.delete(grid)
       this.columnsPerPixel.delete(grid)
+      this.extents.delete(grid)
     }
     scene.grids.forEach((grid, order) => {
       let meshes = this.tiles.get(grid)
@@ -184,6 +210,11 @@ export class HeatmapLayer implements StageLayer {
       let perPixel = this.columnsPerPixel.get(grid)
       if (!perPixel) this.columnsPerPixel.set(grid, perPixel = uniform(1))
       perPixel.value = (right - left) / width / grid.columnMs
+      let extent = this.extents.get(grid)
+      if (!extent) this.extents.set(grid, extent = uniform(new THREE.Vector3()))
+      // 上面那层最早有数据的地方往右让给它（2D 是靠后画的盖住，3D 有深度，得裁掉）。
+      const above = scene.grids[order + 1]?.earliest() ?? null
+      extent.value.set(width, height, above === null ? width : Math.min(width, xOf(scene.grids[order + 1].timeOf(above))))
       const alive = new Set<HeatTile>()
       for (const tile of grid.allTiles()) {
         alive.add(tile)
@@ -194,6 +225,7 @@ export class HeatmapLayer implements StageLayer {
         let item = meshes.get(tile)
         if (x1 < 0 || x0 > width || y1 < 0 || y0 > height) {
           if (item) item.mesh.visible = false
+          if (item?.terrain) item.terrain.visible = false
           continue
         }
         if (!item) meshes.set(tile, item = this.tileMesh(tile, perPixel))
@@ -201,10 +233,22 @@ export class HeatmapLayer implements StageLayer {
           item.texture.needsUpdate = true
           item.version = tile.version
         }
-        item.mesh.visible = true
+        item.mesh.visible = !this.mode3d
         item.mesh.renderOrder = 1 + order
         item.mesh.position.set(x0, y0, 0)
         item.mesh.scale.set(x1 - x0, y1 - y0, 1)
+        if (this.mode3d) {
+          if (!item.terrain) {
+            const map = item.texture
+            item.terrain = new THREE.Mesh(this.spareViews.pop() ?? terrainView(this.tileTerrain), this.makeTerrainMaterial((u, v) => texture(map, vec2(u, v)).level(float(0)).r, extent))
+            item.terrain.frustumCulled = false
+            this.terrain.add(item.terrain)
+          }
+          item.terrain.position.set(x0, 0, -y0)
+          item.terrain.scale.set(x1 - x0, 1, y1 - y0)
+          showLevels(item.terrain.geometry, Math.floor(bottom) - tile.base, Math.ceil(top) - tile.base)
+        }
+        if (item.terrain) item.terrain.visible = this.mode3d
       }
       for (const [tile, item] of meshes) {
         if (alive.has(tile)) continue
@@ -223,21 +267,30 @@ export class HeatmapLayer implements StageLayer {
       if (!tile || !extend) {
         slot.map.value = this.empty
         slot.mesh.visible = false
+        slot.terrain.visible = false
         return
       }
       const y0 = yOf(tile.base - 0.5)
+      const y1 = yOf(tile.base + HEAT_ROWS - 0.5)
       slot.map.value = meshes!.get(tile)!.texture
       slot.column.value = extend.column - tile.index * HEAT_TILE_COLUMNS
-      slot.mesh.visible = true
+      slot.mesh.visible = !this.mode3d
       slot.mesh.position.set(from, y0, 0)
-      slot.mesh.scale.set(width - from, yOf(tile.base + HEAT_ROWS - 0.5) - y0, 1)
+      slot.mesh.scale.set(width - from, y1 - y0, 1)
+      slot.terrain.visible = this.mode3d
+      slot.terrain.position.set(from, 0, -y0)
+      slot.terrain.scale.set(width - from, 1, y1 - y0)
+      showLevels(slot.terrain.geometry, Math.floor(bottom) - tile.base, Math.ceil(top) - tile.base)
     })
+    this.extendExtent.value.set(width, height, width)
 
+    // 3D 里只画地形场景，线与气泡在 2D 场景里，交来了也不画（画家在 3D 本来就不交）。
     this.updateRects(scene.rects)
     this.buyColor.value.set(scene.buy)
     this.sellColor.value.set(scene.sell)
     const { geometry, center, radius, sell } = this.bubbles
-    const list = scene.bubbles.length > MAX_BUBBLES ? [...scene.bubbles].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : scene.bubbles
+    const shown = scene.bubbles
+    const list = shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
     list.forEach((bubble, index) => {
       center.setXY(index, xOf(bubble.time), yOf(bubble.level))
       radius.setX(index, bubble.radius)
@@ -251,7 +304,9 @@ export class HeatmapLayer implements StageLayer {
   }
 
   render(renderer: THREE.WebGPURenderer): void {
-    renderer.render(this.scene, this.camera)
+    renderer.render(this.backdrop, this.camera)
+    if (this.mode3d) renderer.render(this.terrain, this.perspective)
+    else renderer.render(this.scene, this.camera)
   }
 
   dispose(): void {
@@ -260,6 +315,14 @@ export class HeatmapLayer implements StageLayer {
     this.empty.dispose()
     for (const slot of this.extends) (slot.mesh.material as THREE.Material).dispose()
     ;(this.background.material as THREE.Material).dispose()
+    // 地形网格都是共用顶点的那几份（瓦片的已经在 drop 里收进 spareViews）：整层不要了，一起 dispose，GPU 缓冲随之释放。
+    for (const slot of this.extends) {
+      ;(slot.terrain.material as THREE.Material).dispose()
+      slot.terrain.geometry.dispose()
+    }
+    for (const view of this.spareViews.splice(0)) view.dispose()
+    this.tileTerrain.dispose()
+    this.lineTerrain.dispose()
     this.rects.geometry.dispose()
     ;(this.rects.mesh.material as THREE.Material).dispose()
     this.bubbles.geometry.dispose()
@@ -273,20 +336,21 @@ export class HeatmapLayer implements StageLayer {
    * 档够高时档与档之间一道 1 像素的浅缝：底色与彩色格子都提亮一点点（见 SEAM_LIGHTEN）。
    */
   private shade(value: THREE.Node<'float'>) {
-    const lut = this.lut
-    const lower = this.lower
-    const upper = this.upper
     const rowPixels = this.rowPixels
-    const background = this.backgroundColor
     return Fn(() => {
       Discard(value.lessThan(0))
-      const t = clamp(value.sub(lower).div(upper.sub(lower)), 0, 1)
-      const color = texture(lut, vec2(t.mul((HEAT_LUT_SIZE - 1) / HEAT_LUT_SIZE).add(0.5 / HEAT_LUT_SIZE), 0.5)).rgb
       const inRow = uv().y.mul(HEAT_ROWS).fract().mul(rowPixels)
-      const base = select(value.lessThanEqual(0).or(value.lessThan(lower)), background.rgb, color)
+      const base = this.heatColor(value)
       const lighter = pow(pow(base, vec3(1 / 2.2)).add(SEAM_LIGHTEN), vec3(2.2))
       return select(rowPixels.greaterThanEqual(8).and(inRow.lessThan(1)), lighter, base)
     })()
+  }
+
+  /** 挂单量 → 颜色：0 或低于下限的是底色，上下限之间线性映射到色板。2D 与 3D 共用。 */
+  private heatColor(value: THREE.Node<'float'>): THREE.Node<'vec3'> {
+    const t = clamp(value.sub(this.lower).div(this.upper.sub(this.lower)), 0, 1)
+    const color = texture(this.lut, vec2(t.mul((HEAT_LUT_SIZE - 1) / HEAT_LUT_SIZE).add(0.5 / HEAT_LUT_SIZE), 0.5)).rgb
+    return select(value.lessThanEqual(0).or(value.lessThan(this.lower)), this.backgroundColor.rgb, color)
   }
 
   private tileMesh(tile: HeatTile, perPixel: THREE.UniformNode<'float', number>): TileMesh {
@@ -305,7 +369,18 @@ export class HeatmapLayer implements StageLayer {
   private drop(item: TileMesh): void {
     this.scene.remove(item.mesh)
     ;(item.mesh.material as THREE.Material).dispose()
+    if (item.terrain) {
+      this.terrain.remove(item.terrain)
+      ;(item.terrain.material as THREE.Material).dispose()
+      // 不 dispose：顶点与三角形是共用的，dispose 会把它们的 GPU 缓冲一起删掉；这一份留着给下一块瓦片用。
+      this.spareViews.push(item.terrain.geometry)
+    }
     item.texture.dispose()
+  }
+
+  /** 3D 地形的材质：颜色跟 2D 同一套（不画档间浅缝，墙已经分开了档）。 */
+  private makeTerrainMaterial(amount: (u: THREE.Node<'float'>, v: THREE.Node<'float'>) => THREE.Node<'float'>, extent: THREE.Node<'vec3'>, sampleU?: THREE.Node<'float'>): THREE.MeshBasicNodeMaterial {
+    return terrainMaterial({ amount, sampleU, color: (value) => this.heatColor(value), lower: this.lower, upper: this.upper, height: this.terrainHeight, extent })
   }
 
   private buildRects() {
