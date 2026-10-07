@@ -21,7 +21,9 @@ Nothing has been released yet. This entry describes what the engine does today.
   moves and resizes with its panel. Give the scene a camera and the same data is drawn as 3D
   terrain instead: resting volume becomes height, so large orders stand up as walls with vertical
   sides, coloured with the same palette, and trade bubbles float on the terrain above the price
-  level they traded at, shaded the same way and smaller in the distance. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
+  level they traded at, shaded the same way and smaller in the distance. In 3D, lines you pass by time
+  and price level (`paths`, such as best bid and ask) follow the top of the terrain, stepping up and
+  down its walls, and the current moment (`now`) is a vertical plane that fades out upwards. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
   load three.js.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
   returns the public API: data, options, viewport, coordinate conversion, events, studies and

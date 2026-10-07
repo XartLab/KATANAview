@@ -1,5 +1,5 @@
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
-import { HeatmapLayer, type HeatRect } from '@katanaview/chart/gpu'
+import { HeatmapLayer, type HeatPath, type HeatRect } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
 import { TIME_AXIS_HEIGHT, drawOverlay, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
@@ -48,7 +48,8 @@ const QUOTE_DASH_ALPHA = 0.9
  */
 const GRID_ALPHA = 0.0025
 
-type QuoteStep = { x0: number; x1: number; bid: number | null; ask: number | null }
+/** 买一卖一阶梯的一段：from–to（毫秒）这段时间里的买一、卖一（档）。 */
+type QuoteStep = { from: number; to: number; bid: number | null; ask: number | null }
 
 type Drag = { x: number; y: number; startX: number; mode: 'plot' | 'axis'; timing: boolean }
 /** 3D 的拖动：转镜头（orbit）或右键挪看的那一段（pan）；pending 是还没过门槛的时间位移（像素，跟 2D 的横向门槛同一个）。 */
@@ -241,17 +242,19 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const newest = top.latest ?? history.latest
       const newestGrid = top.latest !== null ? top : history
       const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
-      const steps = view.bestPrices && !deep ? quoteSteps(top, history, window, time, xOf) : []
+      const steps = view.bestPrices ? quoteSteps(top, history, window, time) : []
       const last = steps.at(-1)
       layer.update({
         width: plot.width, height: plot.height, ...window,
         lower: cut.lower, upper: cut.upper,
         grids: view.heatmap ? grids : [],
         extend: view.heatmap && newest !== null ? { grid: newestGrid, column: newest, from: newestGrid.timeOf(newest + 1) } : null,
-        rects: deep ? [] : [...gridRects(window, plot, msPerPx, xOf, size.ratio), ...quoteRects(steps, window, plot, size.ratio, view.colors)],
+        rects: deep ? [] : [...gridRects(window, plot, msPerPx, xOf, size.ratio), ...quoteRects(steps, window, plot, size.ratio, view.colors, xOf)],
         bubbles,
         background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
         camera: deep ? camera : null,
+        paths: deep ? quotePaths(steps, window, view.colors) : [],
+        now: deep && status.ready ? { time, color: view.colors.now } : null,
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (deep) return
@@ -358,18 +361,18 @@ function writeSnapshot(grid: HeatGrid, snapshot: DepthSnapshot, levelPrice: numb
 }
 
 /** 买一卖一的阶梯：可见的每一列（细格子没写过的列看粗格子），相邻相同的并成一段。 */
-function quoteSteps(top: HeatGrid, history: HeatGrid, window: ReturnType<typeof visibleWindow>, time: number, xOf: (at: number) => number): QuoteStep[] {
+function quoteSteps(top: HeatGrid, history: HeatGrid, window: ReturnType<typeof visibleWindow>, time: number): QuoteStep[] {
   const steps: QuoteStep[] = []
   const first = top.columnOf(window.left)
   const last = top.columnOf(Math.min(window.right, time))
   for (let column = first; column <= last; column += 1) {
     const quote = top.has(column) ? top.quote(column) : top === history ? null : history.quote(history.columnOf(top.timeOf(column)))
     if (!quote || (quote.bid === null && quote.ask === null)) continue
-    const x0 = xOf(top.timeOf(column))
-    const x1 = xOf(top.timeOf(column + 1))
+    const from = top.timeOf(column)
+    const to = top.timeOf(column + 1)
     const previous = steps.at(-1)
-    if (previous && previous.bid === quote.bid && previous.ask === quote.ask && Math.abs(previous.x1 - x0) < 0.01) previous.x1 = x1
-    else steps.push({ x0, x1, bid: quote.bid, ask: quote.ask })
+    if (previous && previous.bid === quote.bid && previous.ask === quote.ask && previous.to === from) previous.to = to
+    else steps.push({ from, to, bid: quote.bid, ask: quote.ask })
   }
   return steps
 }
@@ -392,7 +395,7 @@ function gridRects(window: ReturnType<typeof visibleWindow>, plot: Plot, msPerPx
  * 买一卖一的阶梯线，给 GPU 层画（压在气泡下面，照 ATAS Web）：横段与竖段都是 QUOTE_LINE 宽的矩形，按物理像素对齐；
  * 最后一段之后虚线延伸到画面右边。坐标原点在画面左下（跟 GPU 层一样）。
  */
-function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, plot: Plot, ratio: number, colors: HeatmapColors): HeatRect[] {
+function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, plot: Plot, ratio: number, colors: HeatmapColors, xOf: (at: number) => number): HeatRect[] {
   const snap = snapTo(ratio)
   const line = lineWidth(QUOTE_LINE, ratio)
   const yOf = (level: number) => snap(((level - window.bottom) / (window.top - window.bottom)) * plot.height - line / 2)
@@ -407,8 +410,8 @@ function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visib
         continue
       }
       const y = yOf(level)
-      const x0 = snap(step.x0)
-      const x1 = snap(step.x1)
+      const x0 = snap(xOf(step.from))
+      const x1 = snap(xOf(step.to))
       if (previous && Math.abs(previous.x - x0) < 0.5 && previous.y !== y) {
         rects.push({ x: snap(x0 - line / 2), y: Math.min(previous.y, y), width: line, height: Math.abs(y - previous.y) + line, color, alpha: 1 })
       }
@@ -421,6 +424,39 @@ function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visib
     }
   }
   return rects
+}
+
+/**
+ * 3D 的买一卖一线：同一套阶梯，交时间与档（层把它贴到地形顶面上）；换档处在同一时刻上下，这一边没有报价的地方断开另起一条。
+ * 最后一段之后照 2D 用虚线延伸到画面右边。
+ */
+function quotePaths(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, colors: HeatmapColors): HeatPath[] {
+  const paths: HeatPath[] = []
+  for (const side of ['ask', 'bid'] as const) {
+    const color = colors[side]
+    let points: { time: number; level: number }[] = []
+    const flush = () => {
+      if (points.length > 1) paths.push({ points, color, alpha: 1 })
+      points = []
+    }
+    let previous: QuoteStep | null = null
+    for (const step of steps) {
+      const level = step[side]
+      if (level === null) {
+        flush()
+        previous = null
+        continue
+      }
+      if (!previous || previous.to !== step.from) flush()
+      if (points.length === 0 || previous?.[side] !== level) points.push({ time: step.from, level })
+      points.push({ time: step.to, level })
+      previous = step
+    }
+    const end = previous ? points.at(-1) : undefined
+    flush()
+    if (end && end.time < window.right) paths.push({ points: [end, { time: window.right, level: end.level }], color, alpha: QUOTE_DASH_ALPHA, dash: QUOTE_DASH })
+  }
+  return paths
 }
 
 /** 盘口条：可见档位里卖一以上的卖单、买一以下的买单。 */
