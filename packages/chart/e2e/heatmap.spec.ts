@@ -110,12 +110,12 @@ test('3D：有镜头时挂单量立成地形，越热越高；档与档之间是
   const mild = await pixel(page, low.x, low.top + 4)
   expect(hot[0]).toBeGreaterThan(hot[2] + 40)
   expect(mild[2]).toBeGreaterThan(mild[0] + 40)
-  // 墙是竖直的：两段之间相邻两列的轮廓一下跳很多，不是一路斜坡。
-  const jumps: number[] = []
-  for (let index = 1; index < columns.length; index += 1) {
-    if (columns[index].x === columns[index - 1].x + 1) jumps.push(Math.abs(columns[index].top - columns[index - 1].top))
-  }
-  expect(Math.max(...jumps)).toBeGreaterThan(30)
+  // 墙是竖直的，两侧都是：最高那段紧挨着的左右两列一下矮很多（或什么都没立起来），不是一路斜坡。
+  const tall = profile.map((top) => top !== null && top - peak.top <= 3)
+  const start = tall.indexOf(true)
+  const end = tall.lastIndexOf(true)
+  // 跳过边上 1 像素的抗锯齿。
+  for (const side of [profile[start - 2], profile[end + 2]]) expect(side === null || side - peak.top > 30, `${start} ${end} ${profile.slice(start - 4, end + 5)}`).toBe(true)
 })
 
 test('3D：没有镜头时照旧是 2D', async ({ page }) => {

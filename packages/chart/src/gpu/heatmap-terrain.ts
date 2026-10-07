@@ -29,7 +29,7 @@ export type HeatCamera = {
   target: { x: number; z: number }
 }
 
-/** 按镜头摆好透视相机；画面 width × height（CSS 像素）就是地面那一块。文字层投影刻度也用它，跟 GPU 那层对得上。 */
+/** 按镜头摆好 three.js 的透视相机（PerspectiveCamera）；画面 width × height（CSS 像素）就是地面那一块。文字层投影刻度也用它，跟 GPU 那层对得上。 */
 export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, width: number, height: number): void {
   const reach = view.distance * Math.hypot(width, height)
   const x = view.target.x * width
@@ -45,26 +45,32 @@ export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, w
   camera.updateMatrixWorld()
 }
 
+/** 地形网格里的一列顶点：在瓦片里的横向位置 u、取量的位置，是不是贴地的围边。 */
+type TerrainColumn = { u: number; sample: number; floor?: boolean }
+
 /**
- * 地形网格（以瓦片为 1 × 1）：沿时间方向在 us 处各一列顶点（samples 是它取量的位置），沿价格方向每档两行顶点、取同一档的量（平顶），
- * 上一档的上沿与下一档的下沿在同一个位置，连起来就是竖直的墙。属性 terrain = (u, v, 取量 u, 取量 v)。
+ * 地形网格（以瓦片为 1 × 1）：沿时间方向按 columns 一列一列顶点，沿价格方向每档两行顶点、取同一档的量（平顶），
+ * 上一档的上沿与下一档的下沿在同一个位置，连起来就是竖直的墙。四周各多一圈贴地的顶点（围边）：瓦片与瓦片拼接处
+ * 两边的高度不一样时，各自往地面立一道墙，不留透光的缝。属性 terrain = (u, v, 取量 u, 取量 v)，terrainFloor = 1 是贴地。
  */
-export function terrainGeometry(us: readonly number[], samples: readonly number[]): THREE.BufferGeometry {
-  const rows = HEAT_ROWS * 2
-  const data = new Float32Array(us.length * rows * 4)
-  us.forEach((u, i) => {
-    for (let row = 0; row < HEAT_ROWS; row += 1) {
-      for (let edge = 0; edge < 2; edge += 1) {
-        const at = (i * rows + row * 2 + edge) * 4
-        data.set([u, (row + edge) / HEAT_ROWS, samples[i], (row + 0.5) / HEAT_ROWS], at)
-      }
+export function terrainGeometry(columns: readonly TerrainColumn[]): THREE.BufferGeometry {
+  const rows = HEAT_ROWS * 2 + 2
+  const data = new Float32Array(columns.length * rows * 4)
+  const floor = new Float32Array(columns.length * rows)
+  columns.forEach((column, i) => {
+    for (let j = 0; j < rows; j += 1) {
+      // 第 0 行与最后一行是围边；其余每档两行：上一档的上沿、下一档的下沿。
+      const level = Math.min(HEAT_ROWS - 1, Math.max(0, Math.floor((j - 1) / 2)))
+      const v = j === 0 ? 0 : j === rows - 1 ? 1 : (level + ((j - 1) % 2)) / HEAT_ROWS
+      data.set([column.u, v, column.sample, (level + 0.5) / HEAT_ROWS], (i * rows + j) * 4)
+      floor[i * rows + j] = column.floor || j === 0 || j === rows - 1 ? 1 : 0
     }
   })
-  // 三角形按「一条一条横带」排（外层沿价格、内层沿时间），只画看得见的那几档时用 drawRange 取连续的一段（见 showRows）。
-  const index = new Uint32Array((us.length - 1) * (rows - 1) * 6)
+  // 三角形按「一条一条横带」排（外层沿价格、内层沿时间），只画看得见的那几档时用 drawRange 取连续的一段（见 showLevels）。
+  const index = new Uint32Array((columns.length - 1) * (rows - 1) * 6)
   let k = 0
   for (let j = 0; j < rows - 1; j += 1) {
-    for (let i = 0; i < us.length - 1; i += 1) {
+    for (let i = 0; i < columns.length - 1; i += 1) {
       const a = i * rows + j
       const b = a + rows
       index.set([a, b, a + 1, a + 1, b, b + 1], k)
@@ -73,39 +79,54 @@ export function terrainGeometry(us: readonly number[], samples: readonly number[
   }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('terrain', new THREE.BufferAttribute(data, 4))
+  geometry.setAttribute('terrainFloor', new THREE.BufferAttribute(floor, 1))
   // three.js 要一个 position 来算包围盒；位置其实在着色器里算（视锥裁剪关掉）。
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(us.length * rows * 3), 3))
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(columns.length * rows * 3), 3))
   geometry.setIndex(new THREE.BufferAttribute(index, 1))
-  geometry.userData.columns = us.length
+  quadsPerStrip.set(geometry, columns.length - 1)
   return geometry
 }
+
+/** 每条横带几个四边形（= 顶点列数 − 1），showLevels 换算 drawRange 用。 */
+const quadsPerStrip = new WeakMap<THREE.BufferGeometry, number>()
 
 /** 共用顶点与三角形、自己有 drawRange 的一份：每块瓦片只画自己看得见的那几档。 */
 export function terrainView(shared: THREE.BufferGeometry): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('terrain', shared.getAttribute('terrain'))
-  geometry.setAttribute('position', shared.getAttribute('position'))
+  for (const name of ['terrain', 'terrainFloor', 'position']) geometry.setAttribute(name, shared.getAttribute(name))
   geometry.setIndex(shared.getIndex())
-  geometry.userData.columns = shared.userData.columns
+  quadsPerStrip.set(geometry, quadsPerStrip.get(shared)!)
   return geometry
 }
 
-/** 只画第 first–last 档（瓦片里的行号，含两头），连同它们跟上下邻档之间的墙；一档都没有时什么都不画。 */
-export function showRows(geometry: THREE.BufferGeometry, first: number, last: number): void {
-  const quads = (geometry.userData.columns as number) - 1
-  if (last < first) {
+/** 只画瓦片里第 first–last 档（含两头），连同它们跟上下邻档之间的墙（到了瓦片边上就是围边）；一档都没有时什么都不画。 */
+export function showLevels(geometry: THREE.BufferGeometry, first: number, last: number): void {
+  const quads = quadsPerStrip.get(geometry)!
+  const from = Math.max(0, first)
+  const to = Math.min(HEAT_ROWS - 1, last)
+  if (to < from) {
     geometry.setDrawRange(0, 0)
     return
   }
-  const from = Math.max(0, first * 2 - 1)
-  const to = Math.min(HEAT_ROWS * 2 - 2, last * 2 + 1)
-  geometry.setDrawRange(from * quads * 6, (to - from + 1) * quads * 6)
+  // 第 L 档的平顶是第 2L + 1 条横带，它下面的墙（或围边）是第 2L 条，上面的是第 2L + 2 条。
+  geometry.setDrawRange(from * 2 * quads * 6, (to * 2 + 2 - from * 2 + 1) * quads * 6)
 }
 
-/** 瓦片用的网格：每列中间一列顶点，两头各补一列到瓦片边上（取最边上那列的量），瓦片之间接得上。 */
+/** 瓦片用的网格：每列中间一列顶点，两头各补一列到瓦片边上（取最边上那列的量），再各一圈贴地的围边。 */
 export function tileTerrainGeometry(): THREE.BufferGeometry {
   const centers = Array.from({ length: HEAT_TILE_COLUMNS }, (_, column) => (column + 0.5) / HEAT_TILE_COLUMNS)
-  return terrainGeometry([0, ...centers, 1], [centers[0], ...centers, centers[HEAT_TILE_COLUMNS - 1]])
+  const first = centers[0]
+  const last = centers[HEAT_TILE_COLUMNS - 1]
+  return terrainGeometry([
+    { u: 0, sample: first, floor: true }, { u: 0, sample: first },
+    ...centers.map((u) => ({ u, sample: u })),
+    { u: 1, sample: last }, { u: 1, sample: last, floor: true },
+  ])
+}
+
+/** 「现在」往右延伸那段用的网格：横向只有两头（取同一列，见材质的 sampleU），两头各一圈围边。 */
+export function lineTerrainGeometry(): THREE.BufferGeometry {
+  return terrainGeometry([{ u: 0, sample: 0, floor: true }, { u: 0, sample: 0 }, { u: 1, sample: 0 }, { u: 1, sample: 0, floor: true }])
 }
 
 export type TerrainInputs = {
@@ -119,8 +140,8 @@ export type TerrainInputs = {
   upper: THREE.Node<'float'>
   /** 最大高度（场景单位）。 */
   height: THREE.Node<'float'>
-  /** 地面那一块的宽、高，与这层格子画到哪为止（x 超过它的不画，让上面一层盖住）。 */
-  clip: THREE.Node<'vec3'>
+  /** 地面范围：地面那一块的宽、高，与这层格子画到哪为止（x 超过它的不画，让上面一层盖住）。 */
+  extent: THREE.Node<'vec3'>
 }
 
 /** 地形的材质：顶点按挂单量抬高，片元按跟 2D 同一套颜色、加平面光照（法线按屏幕导数求，墙与顶面分得开）。 */
@@ -132,14 +153,15 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
   const amount = varying(inputs.amount(inputs.sampleU ?? cell.z, cell.w))
   const t = clamp(amount.sub(inputs.lower).div(inputs.upper.sub(inputs.lower)), 0, 1)
   // 高度按 t² 起：中等的挂单贴着地起伏，大挂单才立成墙（ATAS：大挂单从亮线变成一眼认得出的墙）。仍是越热越高。
-  const lift = select(amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)), float(0), t.mul(t).mul(inputs.height))
+  const raised = select(amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)), float(0), t.mul(t).mul(inputs.height))
+  const lift = raised.mul(float(1).sub(attribute<'float'>('terrainFloor', 'float')))
   material.positionNode = vec3(cell.x, lift, cell.y.negate())
   material.colorNode = Fn(() => {
     Discard(amount.lessThan(0))
     // 只画地面那一块（2D 画面的大小）；下面那层画到上面那层有数据的地方为止。
-    const clip = inputs.clip
-    Discard(positionWorld.x.lessThan(0).or(positionWorld.x.greaterThan(clip.x)).or(positionWorld.x.greaterThan(clip.z)))
-    Discard(positionWorld.z.greaterThan(0).or(positionWorld.z.lessThan(clip.y.negate())))
+    const extent = inputs.extent
+    Discard(positionWorld.x.lessThan(0).or(positionWorld.x.greaterThan(extent.x)).or(positionWorld.x.greaterThan(extent.z)))
+    Discard(positionWorld.z.greaterThan(0).or(positionWorld.z.lessThan(extent.y.negate())))
     const facing = normalize(cross(positionWorld.dFdx(), positionWorld.dFdy()))
     const normal = select(dot(facing, cameraPosition.sub(positionWorld)).lessThan(0), facing.negate(), facing)
     const light = max(dot(normal, vec3(LIGHT.x, LIGHT.y, LIGHT.z)), 0).mul(1 - AMBIENT).add(AMBIENT)
