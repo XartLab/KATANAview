@@ -49,17 +49,17 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
   })
 
   const layout = layoutTapeColumns(view.columns, 100)
-  return <div className="kc-table" style={tableStyle(view)}>
-    <div className="kc-table-status" role="status">{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}</div>
-    <div className="kc-table-head">
-      {layout.map((column) => <span key={column.id} className={`kc-table-col${column.id === 'size' || column.id === 'time' ? ' is-end' : ''}`} style={{ width: `${column.width}%` }}>
+  return <div className="kc-canvas-table" style={tableStyle(view)}>
+    <div className="kc-canvas-table-status" role="status">{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}</div>
+    <div className="kc-canvas-table-head">
+      {layout.map((column) => <span key={column.id} className={`kc-canvas-table-col${column.id === 'size' || column.id === 'time' ? ' is-end' : ''}`} style={{ width: `${column.width}%` }}>
         {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
       </span>)}
     </div>
     <PaintSurface
       kind={TAPE_PAINTER} source={source} symbol={symbol} view={paintView}
       onStatus={(next) => setStatus(next as TapeStatus)}
-      className="kc-table-rows" canvasClassName="kc-table-canvas" label={`${symbol} 逐笔成交：最新的在最上面`}
+      className="kc-canvas-table-rows" canvasClassName="kc-canvas-table-canvas" label={`${symbol} 逐笔成交：最新的在最上面`}
     >
       {!status.ready && <PanelState tag="等待" title="等成交…" />}
       {status.ready && status.filteredOut && <PanelState tag="空" title="最近的成交都被筛掉了"><p>放宽方向或最小金额。</p></PanelState>}
