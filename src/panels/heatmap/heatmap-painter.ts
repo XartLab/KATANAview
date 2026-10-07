@@ -148,6 +148,9 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) viewport = goLive(viewport)
+      } else if (view.mode === '3d' && input.type !== 'dblclick') {
+        // 3D 先用固定镜头：滚轮、拖动不动 2D 的视图（镜头操作见 #60）；双击照旧回到实时。
+        return
       } else if (input.type === 'wheel') {
         if (input.x === undefined) return
         viewport = input.x > plot.width ? zoomPrice(viewport, input.deltaY) : zoomTime(viewport, input.deltaY, input.x, now(), plot.width)
@@ -192,13 +195,13 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const levelPrice = view.tick * view.step
       const middle = viewport.center ?? midOf(latest?.bid ?? null, latest?.ask ?? null) ?? 0
-      const axis = priceAxisWidth(g, view.font, (Math.abs(middle) * levelPrice * 10).toFixed(view.decimals))
       // 画面那一块按设备像素对齐：GPU 那层正好铺满整数个物理像素，坐标轴从下一个像素起画，中间不留半个像素的缝
       // （175% 时 1 个 CSS 像素是 1.75 个物理像素，不对齐的话宽度一变，交界那一列一会儿是热力、一会儿是底色）。
       const snap = (css: number) => Math.max(0, Math.floor(css * size.ratio) / size.ratio)
       // 3D 铺满整块画布：2D 的坐标轴在 3D 里不对，刻度另外投影着画（#63）。
       const deep = view.mode === '3d'
-      plot = deep ? { width: snap(size.width), height: snap(size.height), axis: 0 } : { width: snap(size.width - axis), height: snap(size.height - TIME_AXIS_HEIGHT), axis }
+      const axis = deep ? 0 : priceAxisWidth(g, view.font, (Math.abs(middle) * levelPrice * 10).toFixed(view.decimals))
+      plot = { width: snap(size.width - axis), height: snap(size.height - (deep ? 0 : TIME_AXIS_HEIGHT)), axis }
 
       const mid = latest ? midOf(latest.bid, latest.ask) : null
       if (mid !== null) {

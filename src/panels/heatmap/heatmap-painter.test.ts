@@ -184,6 +184,13 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
     expect(calls).not.toContain('text')
+    // 3D 先用固定镜头：滚轮、拖动不动 2D 的视图，仍跟随实时。
+    painter.input({ type: 'wheel', deltaY: -300, x: 300, y: 200 })
+    painter.input({ type: 'pointer', phase: 'down', x: 300, y: 200 })
+    painter.input({ type: 'pointer', phase: 'move', x: 200, y: 200 })
+    painter.input({ type: 'pointer', phase: 'up', x: 200, y: 200 })
+    painter.draw()
+    expect([scenes.at(-1)!.left, scenes.at(-1)!.right]).toEqual([deep.left, deep.right])
     painter.view(VIEW)
     painter.draw()
     expect(scenes.at(-1)!.camera ?? null).toBeNull()
