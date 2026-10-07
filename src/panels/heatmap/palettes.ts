@@ -16,6 +16,11 @@ const even = (...colors: string[]): HeatStop[] => colors.map((color, index) => [
 
 export const PALETTES: readonly HeatPalette[] = [
   {
+    // 冷的一半同 ATAS；热的一半（奶白 → 黄 → 橙 → 红）在 OKLCH 里压低彩度、黄稍压明度，大块的墙不刺眼（用户 2026-10-08 嫌 ATAS 的黄和红刺）。
+    id: 'soft', name: '冷到热（柔和）', group: 'cold-hot',
+    stops: [[0, '#18272e'], [0.2, '#0d5373'], [0.39, '#037fb7'], [0.5, '#48a9d5'], [0.61, '#cedcd2'], [0.69, '#e3e495'], [0.8, '#e2cf64'], [0.88, '#e38d47'], [0.93, '#ce543c'], [0.99, '#973024'], [1, '#973024']],
+  },
+  {
     id: 'atas', name: '冷到热（ATAS）', group: 'cold-hot',
     stops: [[0, '#18272e'], [0.2, '#0d5373'], [0.39, '#037fb7'], [0.5, '#48a9d5'], [0.61, '#d4e3d8'], [0.69, '#f5f57c'], [0.8, '#ffe100'], [0.88, '#ff8a00'], [0.93, '#f73400'], [0.99, '#a30700'], [1, '#a30700']],
   },
@@ -34,7 +39,7 @@ export const PALETTES: readonly HeatPalette[] = [
   { id: 'split-red-white', name: '红 → 白 → 绿', group: 'diverging', stops: even('#d7263d', '#f2a7ae', '#f4f4f4', '#9fe0b5', '#1fa35c') },
 ]
 
-export const DEFAULT_PALETTE = 'atas'
+export const DEFAULT_PALETTE = 'soft'
 
 const BY_ID = new Map(PALETTES.map((palette) => [palette.id, palette]))
 
