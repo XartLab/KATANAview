@@ -23,6 +23,8 @@
   --link-d: var(--signal-amber);
   --pnl-up: var(--signal-green);
   --pnl-down: var(--signal-red);
+  --pnl-up-area: #69aa77;
+  --pnl-down-area: #cf4e5c;
   --led-off: var(--line-100);
   --focus-ring: var(--signal-orange);
   --series-1: #e85a12;
