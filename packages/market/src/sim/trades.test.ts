@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Bar, Trade } from '@katanaview/chart'
-import { SIM_EPOCH } from './minute'
+import { simDepth } from './depth'
+import { quoteAt } from './levels'
+import { SIM_EPOCH, type SimInstrument } from './minute'
 import { SIM_INSTRUMENTS, simBars } from './sim-market'
 import { simTrades } from './trades'
 
 const NOW = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 const MIN = 60_000
-const [SIM1, SIM2, , SIM4] = SIM_INSTRUMENTS
+const [SIM1, SIM2, SIM3, SIM4] = SIM_INSTRUMENTS
 
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
 
@@ -107,5 +109,101 @@ describe('模拟逐笔', () => {
     expect(simTrades(SIM2, { end: NOW + MIN, limit: 10, now: NOW }).at(-1)!.time).toBeLessThanOrEqual(NOW)
     expect(simTrades(SIM2, { end: SIM_EPOCH - 1, limit: 10, now: NOW })).toEqual([])
     expect(simTrades(SIM2, { end: SIM_EPOCH + 2000, limit: Infinity, now: NOW })[0].time).toBe(SIM_EPOCH)
+  })
+})
+
+/** 价格换成第几个最小价位。 */
+const ticks = (instrument: SimInstrument, price: number) => Math.round(price * 10 ** instrument.precision)
+
+/** 成交价相对成交前买一卖一的位置：打在卖一（买一）上、价差里、扫过卖一（买一），或者不可能的位置。 */
+function position(instrument: SimInstrument, trade: Trade): 'touch' | 'inside' | 'through' | 'impossible' {
+  const price = ticks(instrument, trade.price)
+  const bid = ticks(instrument, trade.before!.bid)
+  const ask = ticks(instrument, trade.before!.ask)
+  if (trade.side === 'buy') return price === ask ? 'touch' : price > ask ? 'through' : price > bid ? 'inside' : 'impossible'
+  return price === bid ? 'touch' : price < bid ? 'through' : price < ask ? 'inside' : 'impossible'
+}
+
+/** 同一毫秒、同一方向连着的几笔，当作一张主动单。 */
+function orders(trades: readonly Trade[]): Trade[][] {
+  const out: Trade[][] = []
+  for (const trade of trades) {
+    const last = out.at(-1)
+    if (last && last[0].time === trade.time && last[0].side === trade.side) last.push(trade)
+    else out.push([trade])
+  }
+  return out
+}
+
+describe('模拟逐笔的买一卖一', () => {
+  // 一小时的 SIM1：跨了几千个秒与几十个分钟的边界。
+  const hour = simTrades(SIM1, { start: NOW - 60 * MIN, end: NOW - 1, limit: Infinity, now: NOW })
+  const recent = (instrument: SimInstrument) => (instrument === SIM1 ? hour : simTrades(instrument, { start: NOW - 20 * MIN, end: NOW - 1, limit: Infinity, now: NOW }))
+
+  it('每笔都带成交前后的买一卖一；按时间顺序，后一笔的成交前就是前一笔的成交后，跨秒、跨分钟都接得上', () => {
+    for (const instrument of [SIM1, SIM4]) {
+      const trades = recent(instrument)
+      const bad = trades.filter((trade, k) => {
+        if (!trade.before || !trade.after) return true
+        if (k === 0) return false
+        const previous = trades[k - 1].after!
+        return trade.before.bid !== previous.bid || trade.before.ask !== previous.ask
+          // 同一毫秒里接着的两笔是同一刻，挂单量也一样。
+          || (trade.time === trades[k - 1].time && (trade.before.bidSize !== previous.bidSize || trade.before.askSize !== previous.askSize))
+      })
+      expect(bad).toEqual([])
+    }
+  })
+
+  it('挂单量取自那一刻的盘口：成交后的买一卖一就是成交那一刻整本的第一档；成交前的是那一刻按上一笔成交后的价', () => {
+    const trades = simTrades(SIM1, { start: NOW - 2 * MIN, end: NOW - 1, limit: Infinity, now: NOW })
+    for (let k = 1; k < trades.length; k += 1) {
+      const trade = trades[k]
+      const previous = trades[k - 1].after!
+      expect(trade.before).toEqual(quoteAt(SIM1, ticks(SIM1, previous.bid), ticks(SIM1, previous.ask), trade.time))
+      if (trades[k + 1]?.time === trade.time) continue
+      // 这一毫秒的最后一笔：此刻的盘口就是它成交后的样子。
+      const { bids, asks } = simDepth(SIM1, trade.time, 1, 1)
+      expect([bids[0], asks[0]]).toEqual([{ price: trade.after!.bid, amount: trade.after!.bidSize }, { price: trade.after!.ask, amount: trade.after!.askSize }])
+    }
+  })
+
+  it('任意时刻盘口的买一卖一，就是最近一笔成交的成交后买一卖一', () => {
+    for (const instrument of [SIM1, SIM4]) {
+      for (let step = 0; step < 300; step += 1) {
+        const time = NOW - step * 1237.5
+        const [last] = simTrades(instrument, { end: time, limit: 1, now: time })
+        const { bids, asks } = simDepth(instrument, time, 1, 1)
+        expect([bids[0].price, asks[0].price]).toEqual([last.after!.bid, last.after!.ask])
+      }
+    }
+  })
+
+  it('没有不可能的成交：主动买至少高过买一一个价位（打在卖一、价差里或扫过卖一），主动卖反过来；扫过去的只出现在一张单的后几笔', () => {
+    for (const instrument of [SIM1, SIM2, SIM3, SIM4]) {
+      const trades = recent(instrument)
+      expect(trades.filter((trade) => position(instrument, trade) === 'impossible')).toEqual([])
+      const through = orders(trades).filter((order) => position(instrument, order[0]) === 'through')
+      expect(through).toEqual([])
+    }
+  })
+
+  it('有变化可看：一小时 SIM1 里价差拉开、价差里成交、扫档、拆单都有，但都是少数', () => {
+    const wide = hour.filter((trade) => ticks(SIM1, trade.before!.ask) - ticks(SIM1, trade.before!.bid) > 1).length / hour.length
+    const inside = hour.filter((trade) => position(SIM1, trade) === 'inside').length / hour.length
+    expect(wide).toBeGreaterThan(0.08)
+    expect(wide).toBeLessThan(0.25)
+    expect(inside).toBeGreaterThan(0.01)
+    expect(inside).toBeLessThan(0.08)
+    const all = orders(hour)
+    const multi = all.filter((order) => order.length > 1)
+    // 扫档：第一笔打在卖一（买一）上，之后每笔往外一个价位。
+    const sweeps = multi.filter((order) => position(SIM1, order[0]) === 'touch'
+      && order.every((trade, j) => j === 0 || ticks(SIM1, trade.price) - ticks(SIM1, order[j - 1].price) === (trade.side === 'buy' ? 1 : -1)))
+    // 拆单：同一价位，量各不相同。
+    const splits = multi.filter((order) => order.every((trade) => trade.price === order[0].price) && new Set(order.map((trade) => trade.amount)).size === order.length)
+    expect(sweeps.length).toBeGreaterThan(500)
+    expect(splits.length).toBeGreaterThan(500)
+    expect(multi.length / all.length).toBeLessThan(0.1)
   })
 })
