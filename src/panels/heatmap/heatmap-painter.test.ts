@@ -19,12 +19,12 @@ vi.mock('@katanaview/chart/gpu', async (importOriginal) => ({
   },
 }))
 
-/** 记下清画布、写字的先后（GPU 层拷进来的那一下由假 GPU 记），看热力是不是垫在文字层底下。 */
+/** 记下清画布、画矩形、写字的先后（GPU 层拷进来的那一下由假 GPU 记），看热力是不是垫在文字层底下。 */
 function fakeContext(calls: string[]) {
   const noop = () => {}
   return {
     setTransform: noop, clearRect: () => calls.push('clear'), save: noop, restore: noop, beginPath: noop, rect: noop, clip: noop, moveTo: noop, lineTo: noop,
-    stroke: noop, setLineDash: noop, fillRect: noop, fillText: () => calls.push('text'), measureText: (text: string) => ({ width: text.length * 6 }),
+    stroke: noop, setLineDash: noop, fillRect: () => calls.push('rect'), fillText: () => calls.push('text'), strokeText: noop, measureText: (text: string) => ({ width: text.length * 6 }),
   }
 }
 
@@ -190,7 +190,9 @@ describe('热力图的画家（Worker 里那一半）', () => {
     // 时间范围与截断不变；价格范围跟着画面高度走（3D 铺满整块画布，没有 2D 的时间轴那一条）。
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
-    expect(calls).not.toContain('text')
+    // 文字层只写刻度（投影着标在地面边上），不画坐标轴的实底、盘口条、成交量条、十字线（都是矩形）。
+    expect(calls.slice(calls.indexOf('gpu'))).toContain('text')
+    expect(calls).not.toContain('rect')
     // 线不交按像素对齐的矩形，交时间、档的贴地线（层按地形抬高）：买一卖一的实线，「现在」以后照 2D 用虚线延伸到右边；
     // 「现在」交时刻与颜色（层画成竖直的平面）。2D 不交这两样（2D 的线是矩形，「现在」线在文字层画）。
     expect(deep.rects).toEqual([])

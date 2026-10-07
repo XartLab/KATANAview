@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HeatGrid } from '../model/heat-grid'
-import { clipToGround, dashPolyline, drapePath, liftAt, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry, type TerrainExtend } from './heatmap-terrain'
+import { clipToGround, dashPolyline, drapePath, groundProjector, liftAt, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry, type TerrainExtend } from './heatmap-terrain'
 
 // 地形高度（气泡浮在它上面一个半径）：跟着色器里抬顶点的是同一条规矩。
 describe('热力图 3D 的地形高度', () => {
@@ -191,5 +191,26 @@ describe('折线拆成线段（贴地线的虚线）', () => {
     let count = 0
     dashPolyline([0, 0, 0, 10, 0, 0, 10, 10, 0], [3, 2], () => { count += 1; return count < 2 })
     expect(count).toBe(2)
+  })
+})
+
+describe('把场景里的点投到画面上（3D 的刻度）', () => {
+  const view = { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } }
+  const projector = groundProjector(view, 400, 300)
+
+  it('镜头看着的目标点在画面正中；镜头后面的点给 null', () => {
+    const [x, y] = projector.project(0.6 * 400, 0, -0.5 * 300)!
+    expect(x).toBeCloseTo(200)
+    expect(y).toBeCloseTo(150)
+    const { eye } = projector
+    // 从目标点往镜头那边再走一倍：在镜头后头。
+    expect(projector.project(2 * eye.x - 240, 2 * eye.y, 2 * eye.z + 150)).toBeNull()
+  })
+
+  it('地面上近处的点在画面下面、远处的在上面；往右（时间）在画面上往右', () => {
+    const near = projector.project(240, 0, 0)!
+    const far = projector.project(240, 0, -300)!
+    expect(near[1]).toBeGreaterThan(far[1])
+    expect(projector.project(300, 0, -150)![0]).toBeGreaterThan(projector.project(200, 0, -150)![0])
   })
 })

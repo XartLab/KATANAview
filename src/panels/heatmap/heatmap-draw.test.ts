@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TIME_AXIS_HEIGHT, drawOverlay, formatTime, lineWidth, priceAxisWidth, priceTickEvery, snapTo, timeTickEvery, type OverlayInput } from './heatmap-draw'
+import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, formatTime, lineWidth, priceAxisWidth, priceTickEvery, snapTo, timeTickEvery, type OverlayInput, type Ticks3dInput } from './heatmap-draw'
 import type { HeatmapColors } from './heatmap-view'
 
 /** 记下画了什么的假画布：矩形、文字、线段（按描边时的颜色与虚线）。 */
@@ -7,6 +7,7 @@ function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string }[] = []
   const texts: { text: string; x: number; y: number; fill: string }[] = []
   const strokes: { color: string; width: number; dashed: boolean; points: [number, number][] }[] = []
+  const halos: { text: string; stroke: string; width: number }[] = []
   let path: [number, number][] = []
   let dash: number[] = []
   const g = {
@@ -20,9 +21,11 @@ function recorder() {
     setLineDash(next: number[]) { dash = next },
     fillRect(x: number, y: number, w: number, h: number) { rects.push({ x, y, w, h, fill: String(this.fillStyle) }) },
     fillText(text: string, x: number, y: number) { texts.push({ text, x, y, fill: String(this.fillStyle) }) },
+    strokeText(text: string) { halos.push({ text, stroke: String(this.strokeStyle), width: this.lineWidth }) },
+    lineJoin: 'miter',
     measureText(text: string) { return { width: text.length * 6 } },
   }
-  return { g: g as unknown as CanvasRenderingContext2D, rects, texts, strokes }
+  return { g: g as unknown as CanvasRenderingContext2D, rects, texts, strokes, halos }
 }
 
 const colors: HeatmapColors = {
@@ -129,5 +132,122 @@ describe('热力图的文字层', () => {
     const off = recorder()
     drawOverlay(off.g, { ...base, crosshair: { x: 450, y: 110 } })
     expect(off.strokes.some((stroke) => stroke.color === colors.crosshair)).toBe(false)
+  })
+})
+
+// 3D 的刻度：地面铺满画布（400 × 300，x 时间、z 是负的档），用一个斜着的假投影代替镜头；镜头在前面（z 是正的）。
+describe('热力图 3D 的刻度', () => {
+  const project = (x: number, y: number, z: number): [number, number] => [40 + x * 0.8 - z * 0.2, 260 + z * 0.9 - y]
+  const ticks: Ticks3dInput = {
+    width: 400, height: 300, window: base.window, levelPrice: 0.5, decimals: 1, colors, font: '11px monospace',
+    now: 5_000, project, eye: { x: 300, z: 500 }, target: { x: 200, z: -150 },
+  }
+  const zOf = (level: number) => -((level - 99.5) / 10) * 300
+  const prices = <T extends { text: string }>(texts: T[]) => texts.filter((text) => !text.text.includes(':'))
+  const times = <T extends { text: string }>(texts: T[]) => texts.filter((text) => text.text.includes(':'))
+  /** 标出来的字占的框（假画布量字宽是 6 像素一个字）；价格按左对齐、时间按居中，高 16。 */
+  const boxes = (texts: { text: string; x: number; y: number }[]) => texts.map((text) => {
+    const w = text.text.length * 6
+    return text.text.includes(':') ? [text.x - w / 2, text.y, w, 16] : [text.x, text.y - 8, w, 16]
+  })
+
+  it('价格刻度沿「现在」那一刻的地面边、标在时间往后的那边；时间刻度沿靠镜头的地面边、标在下面；不标高度', () => {
+    const { g, texts, rects, strokes } = recorder()
+    drawTicks3d(g, ticks)
+    const priced = prices(texts)
+    expect(priced.length).toBeGreaterThan(1)
+    for (const text of priced) {
+      const [x, y] = project(200, 0, zOf(Number(text.text) / 0.5))
+      expect(text.x).toBeCloseTo(x + 6)
+      expect(text.y).toBeCloseTo(y)
+      expect(text.fill).toBe(colors.text)
+    }
+    const timed = times(texts)
+    expect(timed.length).toBeGreaterThan(0)
+    for (const text of timed) expect(text.y).toBeCloseTo(project(0, 0, 0)[1] + 6)
+    // 只有字：没有盘口条、成交量条、十字线。
+    expect(rects).toEqual([])
+    expect(strokes).toEqual([])
+  })
+
+  it('没有「现在」时价格刻度沿地面右边', () => {
+    const { g, texts } = recorder()
+    drawTicks3d(g, { ...ticks, now: null })
+    const priced = prices(texts)
+    expect(priced.length).toBeGreaterThan(1)
+    for (const text of priced) expect(text.x).toBeCloseTo(project(400, 0, zOf(Number(text.text) / 0.5))[0] + 6)
+  })
+
+  it('靠镜头那条边投不进画面时，时间刻度退到镜头看着的那条线上；「现在」那条边投不进时价格刻度往右边、再往目标点退', () => {
+    // 地面近处（z 接近 0）与右边（x 大）投到画布外面。
+    const tall = (x: number, y: number, z: number): [number, number] => [x * 1.5 - 150, 400 + z * 1.5 - y]
+    const { g, texts } = recorder()
+    drawTicks3d(g, { ...ticks, now: 9_500, project: tall })
+    expect(times(texts).length).toBeGreaterThan(1)
+    for (const text of times(texts)) expect(text.y).toBeCloseTo(tall(0, 0, -150)[1] + 6)
+    expect(prices(texts).length).toBeGreaterThan(1)
+    for (const text of prices(texts)) expect(text.x).toBeCloseTo(tall(200, 0, 0)[0] + 6)
+  })
+
+  it('镜头从后面看（时间在屏幕上往左走、高价在近处）：时间刻度沿高价那条地面边，价格标在点的左边', () => {
+    const mirrored = (x: number, y: number, z: number): [number, number] => [360 - x * 0.8, 50 - z * 0.7 - y]
+    const { g, texts } = recorder()
+    drawTicks3d(g, { ...ticks, project: mirrored, eye: { x: 100, z: -800 } })
+    const priced = prices(texts)
+    expect(priced.length).toBeGreaterThan(1)
+    for (const text of priced) expect(text.x).toBeCloseTo(mirrored(200, 0, zOf(Number(text.text) / 0.5))[0] - 6)
+    expect(times(texts).length).toBeGreaterThan(0)
+    for (const text of times(texts)) expect(text.y).toBeCloseTo(mirrored(0, 0, -300)[1] + 6)
+  })
+
+  it('远处投得挤：步长按最挤的那头挑，整条同一个步长（不是近处密、远处跳着标）', () => {
+    // 近处（低价）一档投得开，远处（高价）挤在一起。
+    const { g, texts } = recorder()
+    drawTicks3d(g, { ...ticks, project: (x, y, z) => [40 + x * 0.8, 290 - 280 * Math.sqrt(-z / 300) - y] })
+    const levels = prices(texts).map((text) => Number(text.text) / 0.5).sort((a, b) => a - b)
+    expect(levels.length).toBeGreaterThan(1)
+    const steps = new Set(levels.slice(1).map((level, index) => level - levels[index]))
+    expect(steps.size).toBe(1)
+  })
+
+  it('价格线在画面上横着走：按字宽隔开（字宽加空隙），整条同一个步长', () => {
+    // 档沿屏幕横着排，一档 13 像素；价格标签 4 个字（24 像素），加 4 像素空隙要 28 像素：隔两档（26 像素）也不够。
+    const sideways = (x: number, y: number, z: number): [number, number] => [40 - z * (13 / 30) + x * 0.01, 150 - y + x * 0.2]
+    const { g, texts } = recorder()
+    drawTicks3d(g, { ...ticks, project: sideways })
+    const placed = prices(texts).sort((a, b) => a.x - b.x)
+    expect(placed.length).toBeGreaterThan(1)
+    const levels = placed.map((text) => Number(text.text) / 0.5)
+    expect(new Set(levels.slice(1).map((level, index) => level - levels[index])).size).toBe(1)
+    for (let index = 1; index < placed.length; index += 1) expect(placed[index].x - placed[index - 1].x).toBeGreaterThanOrEqual(28)
+  })
+
+  it('标出来的字不叠：价格与时间挤到一块时先标的留下', () => {
+    // 档压得很扁，最低那个价格标签落在时间刻度那一排上。
+    const { g, texts } = recorder()
+    drawTicks3d(g, { ...ticks, project: (x, y, z) => [40 + x * 0.8, 260 + z * 0.1 - y] })
+    const placed = boxes(texts)
+    expect(placed.length).toBeGreaterThan(1)
+    for (let a = 0; a < placed.length; a += 1) {
+      for (let b = a + 1; b < placed.length; b += 1) {
+        const [p, q] = [placed[a], placed[b]]
+        expect(p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3], `${texts[a].text} / ${texts[b].text}`).toBe(false)
+      }
+    }
+  })
+
+  it('投到镜头后面、出了画布的不标；投影坏了（同一点、不是数）也不会卡住', () => {
+    for (const broken of [() => null, (x: number, y: number, z: number): [number, number] => [x + 1_000, z - y], (): [number, number] => [10, 10], (): [number, number] => [Number.NaN, Number.NaN]]) {
+      const { g, texts } = recorder()
+      drawTicks3d(g, { ...ticks, project: broken })
+      expect(texts).toEqual([])
+    }
+  })
+
+  it('字底下描一圈底色', () => {
+    const { g, halos } = recorder()
+    drawTicks3d(g, ticks)
+    expect(halos.length).toBeGreaterThan(0)
+    expect(halos.every((halo) => halo.stroke === colors.background && halo.width === 3)).toBe(true)
   })
 })
