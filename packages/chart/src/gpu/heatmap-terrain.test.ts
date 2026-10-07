@@ -1,6 +1,45 @@
 import { describe, expect, it } from 'vitest'
-import { HEAT_ROWS, HEAT_TILE_COLUMNS } from '../model/heat-grid'
-import { showLevels, terrainView, tileTerrainGeometry } from './heatmap-terrain'
+import { HEAT_ROWS, HEAT_TILE_COLUMNS, HeatGrid } from '../model/heat-grid'
+import { liftAt, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry } from './heatmap-terrain'
+
+// 地形高度（气泡浮在它上面一个半径）：跟着色器里抬顶点的是同一条规矩。
+describe('热力图 3D 的地形高度', () => {
+  it('跟颜色同一个归一化位置 t 的平方乘最大高度；低于下截断或没挂单的贴地，超过上截断的封顶', () => {
+    expect(terrainLift(100, 20, 100, 90)).toBe(90)
+    expect(terrainLift(60, 20, 100, 90)).toBeCloseTo(0.25 * 90)
+    expect(terrainLift(500, 20, 100, 90)).toBe(90)
+    expect(terrainLift(10, 20, 100, 90)).toBe(0)
+    expect(terrainLift(0, 0, 100, 90)).toBe(0)
+  })
+
+  // 粗的历史 1 秒一列写了 0–29 秒，档 100 挂 100；细的实时 0.1 秒一列从 20 秒起写到 24.9 秒，档 100 挂 60，22–22.9 秒没写（空洞）。
+  const history = new HeatGrid(1_000, 4)
+  for (let column = 0; column < 30; column += 1) history.write(column, [[100, 100]], 99, 101, 100)
+  const live = new HeatGrid(100, 4)
+  for (let column = 200; column < 250; column += 1) if (column < 220 || column >= 230) live.write(column, [[100, 60]], 99, 101, 100)
+  const layers = terrainLayers([history, live])
+  const at = (time: number, extend: Parameters<typeof liftAt>[1] = null, level = 100) => liftAt(layers, extend, time, level, 20, 100, 90)
+
+  it('多层格子：上面那层最早有数据的地方往右归它，下面那层画到那里为止；最下面那层从头画', () => {
+    expect(layers.map((layer) => layer.from)).toEqual([-Infinity, 20_000])
+    expect(terrainLayers([history, new HeatGrid(100, 4)])[1].from).toBe(Infinity)
+  })
+
+  it('找高度跟画出来的一样：归哪层就看哪层，那层这一列没写过是空洞、贴地；没写过的档贴地', () => {
+    expect(at(10_000)).toBe(90)
+    expect(at(21_000)).toBeCloseTo(0.25 * 90)
+    // 实时那层的空洞：下面那层已经裁掉了，不能拿它的高度。
+    expect(at(22_500)).toBe(0)
+    expect(at(10_000, null, 103)).toBe(0)
+    expect(liftAt([], null, 10_000, 100, 20, 100, 90)).toBe(0)
+  })
+
+  it('「现在」往右延伸那段取最新一列', () => {
+    const extend = { grid: live, column: 249, from: 25_000 }
+    expect(at(26_000, extend)).toBeCloseTo(0.25 * 90)
+    expect(at(10_000, extend)).toBe(90)
+  })
+})
 
 // 地形网格的形状：四周一圈贴地的围边（瓦片拼接处高度不一样时各自立墙，不留缝），按横带只画看得见的几档。
 describe('热力图 3D 的地形网格', () => {

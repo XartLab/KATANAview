@@ -19,6 +19,14 @@ export const MAX_DISTANCE = 3
 /** 右键拖动时纵向位移按俯角拉长，俯角很低时拉得太长：sin(俯角) 最小按这个算（约 14.5°）。 */
 const MIN_PAN_SINE = 0.25
 
+/**
+ * 3D 里气泡半径从屏幕像素换成地面上的长度（规格 #58：按默认镜头下的比例）：默认镜头下目标点处一个屏幕像素是地面上多长。
+ * 这样默认镜头下气泡看着跟 2D 一样大，不随面板长宽比变；拉近拉远时跟着地形一起变大变小。
+ */
+export function bubbleScale(width: number, height: number): number {
+  return groundPerPixel(DEFAULT_CAMERA, width, height)
+}
+
 /** 拖动转镜头：拖一整个画面高转一圈（OrbitControls 的 2π / 高）；往右拖镜头往左绕，往下拖镜头升高。 */
 export function orbit(camera: HeatCamera, dx: number, dy: number, height: number): HeatCamera {
   if (height <= 0) return camera

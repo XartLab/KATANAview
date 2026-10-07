@@ -58,9 +58,10 @@ Nothing has been released yet. This entry describes what the application does to
   stand up as walls you can compare by height as well as colour. In 3D, drag to orbit the camera,
   scroll to move closer or further away, right-drag to move along time and price (moving along time
   stops following live data, as a sideways drag does in 2D), and double-click to reset the camera and
-  return to live. The 3D view
-  is still being built: bubbles, best bid/ask lines, the current-moment plane and price and time
-  labels come next; the depth bars and volume strip stay in 2D.
+  return to live. Trade bubbles float on the terrain above the price level they traded at, look
+  the same as in 2D and get smaller in the distance. The 3D view is still being built: best bid/ask
+  lines, the current-moment plane and price and time labels come next; the depth bars and volume
+  strip stay in 2D.
 - **Live panels that stay smooth.** Market depth, time and sales and the heatmap receive their
   data and draw in a background worker, so they keep updating at full speed even while the rest
   of the interface is busy.

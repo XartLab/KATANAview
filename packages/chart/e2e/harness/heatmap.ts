@@ -1,5 +1,6 @@
+import { PerspectiveCamera, Vector3 } from 'three/webgpu'
 import { heatLut } from '../../src'
-import { GpuStage, HeatmapLayer, type HeatmapScene } from '../../src/gpu'
+import { GpuStage, HeatmapLayer, placeCamera, type HeatCamera, type HeatmapScene } from '../../src/gpu'
 import { SCENE, STOPS } from './heatmap-scene'
 
 // 热力图 GPU 层的测试台：一个 GPU 舞台、两块面板画布（400 × 300 与 200 × 150），各挂一层热力图，喂一组已知的挂单量
@@ -17,6 +18,11 @@ export type HeatHarness = {
   pixel(x: number, y: number, panel?: 0 | 1): [number, number, number, number]
   /** 每一列（CSS 像素）从上往下第一个不是底色的点在哪；整列都是底色给 null。看 3D 地形的轮廓用。 */
   profile(background: string, panel?: 0 | 1): (number | null)[]
+  /**
+   * 3D：场景里的一点（x 时间、y 高度、z 是负的档，单位都是画面的 CSS 像素，见 heatmap-terrain.ts）按这个镜头投到画面的哪
+   * （CSS 像素，原点左上），与那个远近上一个场景单位是几像素。
+   */
+  project(camera: HeatCamera, point: [number, number, number], panel?: 0 | 1): [number, number, number]
 }
 
 const ratio = window.devicePixelRatio || 1
@@ -69,6 +75,15 @@ const harness: HeatHarness = {
       out.push(top)
     }
     return out
+  },
+  project(camera, point, panel = 0) {
+    const { width, height } = panels[panel]
+    const eye = new PerspectiveCamera()
+    placeCamera(eye, camera, width, height)
+    const at = new Vector3(...point)
+    const depth = -at.clone().applyMatrix4(eye.matrixWorldInverse).z
+    const screen = at.project(eye)
+    return [((screen.x + 1) / 2) * width, ((1 - screen.y) / 2) * height, height / (2 * depth * Math.tan(((eye.fov / 2) * Math.PI) / 180))]
   },
 }
 
