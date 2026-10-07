@@ -12,6 +12,8 @@ export type HeatHarness = {
   drawBoth(patch: Partial<HeatmapScene>, second: Partial<HeatmapScene>): Promise<void>
   /** 读一个点的颜色（CSS 像素坐标）：[r, g, b, a]；panel 1 是第二块。 */
   pixel(x: number, y: number, panel?: 0 | 1): [number, number, number, number]
+  /** 每一列（CSS 像素）从上往下第一个不是底色的点在哪；整列都是底色给 null。看 3D 地形的轮廓用。 */
+  profile(background: string, panel?: 0 | 1): (number | null)[]
 }
 
 const ratio = window.devicePixelRatio || 1
@@ -49,6 +51,20 @@ const harness: HeatHarness = {
   pixel(x, y, panel = 0) {
     const data = panels[panel].g.getImageData(Math.round(x * ratio), Math.round(y * ratio), 1, 1).data
     return [data[0], data[1], data[2], data[3]]
+  },
+  profile(background, panel = 0) {
+    const { width, height, g } = panels[panel]
+    const bg = [1, 3, 5].map((at) => Number.parseInt(background.slice(at, at + 2), 16))
+    const out: (number | null)[] = []
+    for (let x = 0; x < width; x += 1) {
+      const column = g.getImageData(Math.round((x + 0.5) * ratio), 0, 1, Math.round(height * ratio)).data
+      let top: number | null = null
+      for (let y = 0; y < column.length / 4; y += 1) {
+        if (bg.some((value, index) => Math.abs(column[y * 4 + index] - value) > 6)) { top = y / ratio; break }
+      }
+      out.push(top)
+    }
+    return out
   },
 }
 

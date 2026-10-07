@@ -44,3 +44,9 @@ test('heatmap-layer', async ({ page }) => {
   await page.evaluate(async () => { await window.heat.draw() })
   await expect(page.locator('#stage')).toHaveScreenshot('heatmap-layer.png')
 })
+
+test('heatmap-terrain', async ({ page }) => {
+  await page.goto('/heatmap.html')
+  await page.evaluate(async () => { await window.heat.draw({ rects: [], bubbles: [], camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } }) })
+  await expect(page.locator('#stage')).toHaveScreenshot('heatmap-terrain.png')
+})
