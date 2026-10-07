@@ -1,5 +1,5 @@
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
-import { HeatmapLayer, type HeatRect } from '@katanaview/chart/gpu'
+import { HeatmapLayer, type HeatPath, type HeatRect } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
 import { TIME_AXIS_HEIGHT, drawOverlay, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
@@ -242,7 +242,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const newest = top.latest ?? history.latest
       const newestGrid = top.latest !== null ? top : history
       const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
-      const steps = view.bestPrices && !deep ? quoteSteps(top, history, window, time) : []
+      const steps = view.bestPrices ? quoteSteps(top, history, window, time) : []
       const last = steps.at(-1)
       layer.update({
         width: plot.width, height: plot.height, ...window,
@@ -253,6 +253,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         bubbles,
         background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
         camera: deep ? camera : null,
+        paths: deep ? quotePaths(steps, window, view.colors) : [],
         now: deep && status.ready ? { time, color: view.colors.now } : null,
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
@@ -423,6 +424,39 @@ function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visib
     }
   }
   return rects
+}
+
+/**
+ * 3D 的买一卖一线：同一套阶梯，交时间与档（层把它贴到地形顶面上）；换档处在同一时刻上下，这一边没有报价的地方断开另起一条。
+ * 最后一段之后照 2D 用虚线延伸到画面右边。
+ */
+function quotePaths(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, colors: HeatmapColors): HeatPath[] {
+  const paths: HeatPath[] = []
+  for (const side of ['ask', 'bid'] as const) {
+    const color = colors[side]
+    let points: { time: number; level: number }[] = []
+    const flush = () => {
+      if (points.length > 1) paths.push({ points, color, alpha: 1 })
+      points = []
+    }
+    let previous: QuoteStep | null = null
+    for (const step of steps) {
+      const level = step[side]
+      if (level === null) {
+        flush()
+        previous = null
+        continue
+      }
+      if (!previous || previous.to !== step.from) flush()
+      if (points.length === 0 || previous?.[side] !== level) points.push({ time: step.from, level })
+      points.push({ time: step.to, level })
+      previous = step
+    }
+    const end = previous ? points.at(-1) : undefined
+    flush()
+    if (end && end.time < window.right) paths.push({ points: [end, { time: window.right, level: end.level }], color, alpha: QUOTE_DASH_ALPHA, dash: QUOTE_DASH })
+  }
+  return paths
 }
 
 /** 盘口条：可见档位里卖一以上的卖单、买一以下的买单。 */

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ChartOptions, DeepPartial } from '../src'
+import { LINE } from './harness/heatmap-scene'
 import { open } from './support'
 
 // 截图对比：图型、极值标注、价格轴最高 / 最低、指标与副图。数据是录下的真实行情，倒计时与脉冲关掉。
@@ -47,8 +48,13 @@ test('heatmap-layer', async ({ page }) => {
 
 test('heatmap-terrain', async ({ page }) => {
   await page.goto('/heatmap.html')
-  // 一个气泡浮在墙前的空地上（档 97），一个浮在最高那堵墙上（档 100）。
+  // 一个气泡浮在墙前的空地上（档 97），一个浮在最高那堵墙上（档 100）；一条线沿档 100 的墙顶走、在 20 秒跨到档 101 再走、
+  // 30 秒以后虚线延伸到右边；「现在」在 30 秒。
   const bubbles = [{ time: 25_000, level: 97, radius: 15, sell: 0.5 }, { time: 12_000, level: 100, radius: 12, sell: 0.2 }]
-  await page.evaluate(async (bubbles) => { await window.heat.draw({ rects: [], bubbles, camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } }) }, bubbles)
+  const points = [{ time: 2_000, level: 100 }, { time: 20_000, level: 100 }, { time: 20_000, level: 101 }, { time: 30_000, level: 101 }]
+  const paths = [{ points, color: LINE, alpha: 1 }, { points: [{ time: 30_000, level: 101 }, { time: 40_000, level: 101 }], color: LINE, alpha: 0.9, dash: [7, 4.5] as [number, number] }]
+  await page.evaluate(async ([bubbles, paths]) => {
+    await window.heat.draw({ rects: [], bubbles, paths, now: { time: 30_000, color: '#9a9aa2' }, camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } })
+  }, [bubbles, paths] as const)
   await expect(page.locator('#stage')).toHaveScreenshot('heatmap-terrain.png')
 })

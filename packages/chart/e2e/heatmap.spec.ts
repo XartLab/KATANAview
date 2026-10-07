@@ -197,6 +197,30 @@ test('3D：「现在」是一块竖直的平面，底下看得见、往上渐隐
   near(await pixel(page, away[0], away[1]), hex(BACKGROUND))
 })
 
+test('3D：买一卖一线贴着地形顶面走（不埋进墙里），颜色对', async ({ page }) => {
+  // 一条青色的线沿档 100 那堵墙（高 100）从 5 秒走到 25 秒：埋进去的话中点那里是墙顶的红。
+  const camera = { yaw: 0.3, pitch: 0.35, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  await draw(page, { rects: [], bubbles: [], camera, paths: [{ points: [{ time: 5_000, level: 100 }, { time: 25_000, level: 100 }], color: LINE, alpha: 1 }] })
+  const point: [number, number, number] = [150, 100, -(100 - 95.5) * 30]
+  const [x, y] = await page.evaluate((args) => window.heat.project(args.camera, args.point), { camera, point })
+  near(await pixel(page, x, y), hex(LINE), 12)
+  // 线有 2 像素粗，上下两边都露着（没有一半落到墙顶后头被挡住）。
+  near(await pixel(page, x, y - 0.5), hex(LINE), 12)
+  near(await pixel(page, x, y + 0.5), hex(LINE), 12)
+})
+
+test('3D：浮在线上的气泡盖住线（ATAS 是气泡盖住线）', async ({ page }) => {
+  // 青色的线沿档 100 的墙顶走，一个买（绿）气泡浮在 15 秒那里的墙顶上；从上往下看（俯角大，球心离线在屏幕上只有六成半径），
+  // 气泡下半边对着的就是线，看到的该是气泡。
+  const camera = { yaw: 0.3, pitch: 0.9, distance: 1.1, target: { x: 0.5, z: 0.5 } }
+  const paths = [{ points: [{ time: 5_000, level: 100 }, { time: 25_000, level: 100 }], color: LINE, alpha: 1 }]
+  await draw(page, { rects: [], bubbles: [{ time: 15_000, level: 100, radius: 15, sell: 0 }], camera, paths })
+  const point: [number, number, number] = [150, 100, -(100 - 95.5) * 30]
+  const [x, y] = await page.evaluate((args) => window.heat.project(args.camera, args.point), { camera, point })
+  const under = await pixel(page, x, y)
+  expect(under[1], `${under}`).toBeGreaterThan(under[2] + 40)
+})
+
 test('2D 与 3D 画「现在」往右延伸那段时 three.js 不报警告', async ({ page }) => {
   // 2026-10-08：3D 的延伸段用了 2D 那份纹理节点，节点默认按顶点的 uv 取，地形网格没有 uv，three.js 每次编译报一次。
   const warnings: string[] = []

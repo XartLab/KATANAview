@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu'
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
+import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js'
 import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
-import { TERRAIN_HEIGHT, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, type HeatCamera, type TerrainExtend, type TerrainSurface } from './heatmap-terrain'
+import { TERRAIN_HEIGHT, clipToGround, dashPolyline, drapePath, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, type GroundPoint, type HeatCamera, type TerrainExtend, type TerrainGround, type TerrainSurface } from './heatmap-terrain'
 
 // 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
@@ -18,8 +20,8 @@ import { TERRAIN_HEIGHT, lineTerrainGeometry, liftAt, placeCamera, showLevels, t
 // - 气泡：实例化的方块，片元里画成哑光的球，明暗照 ATAS X 桌面版（见 BUBBLE_EDGE）；没有描边；
 //   Pie 填色的卖出扇形以正上方为中心左右对称展开（ATAS Web）。
 // - 3D 模式（场景里给了镜头）：同一份瓦片与颜色画成地形（见 heatmap-terrain.ts）；气泡是朝向镜头的方块、着色跟 2D 同一份，
-//   浮在它那一列那一档的地形上（球心高出一个半径），半径的单位跟地面一样是 2D 画面的像素；「现在」是一块往上渐隐的竖直平面；
-//   线、网格暂不画。
+//   浮在它那一列那一档的地形上（球心高出一个半径），半径的单位跟地面一样是 2D 画面的像素；买一卖一线贴着地形顶面走
+//   （paths，屏幕上一样粗的线，three.js 的 LineSegments2）；「现在」是一块往上渐隐的竖直平面。2D 的线与网格（rects）在 3D 里不画。
 // 坐标一律是画面里的 CSS 像素（原点左下），每帧在 CPU 上把时间、档位换成像素再交给 GPU：瓦片只有几块、气泡几千个，
 // 换算很便宜，也免得大时间戳在 GPU 的 32 位浮点里失真。
 
@@ -43,6 +45,16 @@ export type HeatBubble = {
   radius: number
   /** 卖出占比（0–1）：Pie 填色时红色扇形的大小；Dominant 填色时取 0 或 1。 */
   sell: number
+}
+
+/** 贴着 3D 地形顶面走的线（买一卖一）：拐点是时间与档，层按地形抬高。相邻两点要么同一档、要么同一时刻。 */
+export type HeatPath = {
+  points: readonly GroundPoint[]
+  color: string
+  /** 不透明度，0–1：线本身画成不透明，颜色先按这个跟底色混好。 */
+  alpha: number
+  /** 虚线：沿线画 on、空 off（地面上的长度，单位跟地面一样是 2D 画面的像素）；不给是实线。 */
+  dash?: readonly [number, number]
 }
 
 export type HeatmapScene = {
@@ -70,6 +82,8 @@ export type HeatmapScene = {
   sell: string
   /** 3D 模式的镜头；没有（不给或 null）就是 2D。 */
   camera?: HeatCamera | null
+  /** 3D 才画：贴着地形顶面走的线。2D 的线宿主按物理像素对齐好交 rects（3D 要地形高度，只有层知道）。 */
+  paths?: readonly HeatPath[]
   /** 3D 才画：「现在」那一刻的竖直平面。2D 的「现在」线宿主在文字层画。 */
   now?: { time: number; color: string } | null
 }
@@ -78,7 +92,21 @@ export type HeatmapScene = {
 export const MAX_BUBBLES = 4096
 /** 线与网格最多几块（多了丢后面的）。 */
 export const MAX_RECTS = 8192
+/**
+ * 3D 贴地线最多几段（贴地后的折线段，一样高的一串并成一段，虚线按画的那几截算；多了丢后面的）。宽面板、最细的格子、
+ * 看得最远时，买一卖一沿时间各约三千多列，再加换档处的上下墙。
+ */
+export const MAX_PATH_SEGMENTS = 16384
 
+/** 3D 贴地线多粗（CSS 像素，屏幕上远近一样）：跟 2D 的买一卖一线一样。 */
+const PATH_WIDTH = 2
+/**
+ * 贴地线顺着视线往镜头挪多远（见 placePaths）：半个线宽再多 PATH_MARGIN 像素，除以视线仰角的正弦（最小按 PATH_MIN_SINE，约 8.6°），
+ * 最多挪到离镜头的一半（PATH_MAX_LIFT）。
+ */
+const PATH_MARGIN = 0.5
+const PATH_MIN_SINE = 0.15
+const PATH_MAX_LIFT = 0.5
 /**
  * 「现在」那块平面：高是地形的最大高度，底下的不透明度，往上线性淡到 0。颜色跟 2D 的「现在」线一样（宿主给）。
  * ATAS 没有公开的数；0.15 是 2026-10-08 在模拟行情里看的：看得出来、不抢墙的颜色（0.3 时像一块灰板）。
@@ -149,8 +177,15 @@ export class HeatmapLayer implements StageLayer {
   private readonly bubbleAt = new Float32Array(MAX_BUBBLES * 3)
   private readonly bubbleFar = new Float32Array(MAX_BUBBLES)
   private readonly bubbleOrder = new Uint32Array(MAX_BUBBLES)
+  /** 3D 的贴地线：一份实线的线段（虚线在 CPU 上切成一截一截的实线），按段写颜色。 */
+  private readonly paths: { mesh: LineSegments2; geometry: LineSegmentsGeometry; material: THREE.Line2NodeMaterial; positions: Float32Array; colors: Float32Array }
+  /** 贴线时每帧复用的折线点。 */
+  private readonly draped: number[] = []
   private readonly nowPlane: THREE.Mesh
   private readonly nowColor = uniform(new THREE.Color(0xffffff))
+  private sceneWidth = 1
+  private sceneHeight = 1
+  private readonly viewport = new THREE.Vector4()
   private readonly buyColor = uniform(new THREE.Color(0x00ff00))
   private readonly sellColor = uniform(new THREE.Color(0xff0000))
 
@@ -194,6 +229,8 @@ export class HeatmapLayer implements StageLayer {
     this.scene.add(this.bubbles.mesh)
     this.bubbles3d = this.buildBubbles(3)
     this.terrain.add(this.bubbles3d.mesh)
+    this.paths = this.buildPaths()
+    this.terrain.add(this.paths.mesh)
 
     const nowMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })
     nowMaterial.colorNode = this.nowColor
@@ -225,6 +262,8 @@ export class HeatmapLayer implements StageLayer {
     this.upper.value = Math.max(scene.upper, scene.lower * 1.000001 + 1e-12)
     this.rowPixels.value = height / (top - bottom)
     this.mode3d = Boolean(scene.camera)
+    this.sceneWidth = width
+    this.sceneHeight = height
     if (scene.camera) placeCamera(this.perspective, scene.camera, width, height)
     this.terrainHeight.value = height * TERRAIN_HEIGHT
 
@@ -326,6 +365,7 @@ export class HeatmapLayer implements StageLayer {
     const surface: TerrainSurface = { layers, extend: scene.extend, lower: this.lower.value, upper: this.upper.value, height: this.terrainHeight.value }
     if (this.mode3d) {
       this.placeBubbles3d(scene, surface, list, xOf, yOf)
+      this.placePaths(scene.paths ?? [], { ...surface, xOf, zOf: (level) => -yOf(level) }, width, height, scene.background)
       this.placeNow(scene, xOf)
     } else {
       const { center } = this.bubbles
@@ -349,7 +389,7 @@ export class HeatmapLayer implements StageLayer {
       const x = xOf(bubble.time)
       const z = -yOf(bubble.level)
       if (x < 0 || x > scene.width || z > 0 || z < -scene.height) continue
-      const y = liftAt(surface, bubble.time, bubble.level) + bubble.radius
+      const y = liftAt(surface, bubble.time, Math.round(bubble.level)) + bubble.radius
       at[index * 3] = x
       at[index * 3 + 1] = y
       at[index * 3 + 2] = z
@@ -366,6 +406,65 @@ export class HeatmapLayer implements StageLayer {
     })
   }
 
+  /**
+   * 3D 的贴地线：每条先贴到地形顶面上（drapePath），再拆成线段；虚线沿线按地面上的长度切成一截一截的实线（每条线的虚线长短各自算）。
+   * 颜色先按不透明度跟底色混好（线画成不透明的，免得半透明的线跟地形排先后）。
+   */
+  private placePaths(paths: readonly HeatPath[], ground: TerrainGround, width: number, depth: number, background: string): void {
+    const { positions, colors, geometry } = this.paths
+    const draped = this.draped
+    const backdrop = this.colorOf(background)
+    // 线贴在顶面上，屏幕上往两边加宽的那半截会落到顶面后头被挡住：斜着看时，屏幕上往下一个像素，顶面就近了
+    // 「一个像素对着的长度 ÷ tan(视线的仰角)」。所以每个点顺着视线往镜头挪：半个线宽再多一点，除以仰角的正弦（比正切保守）
+    // （顺着视线挪，屏幕上的位置不变，只是深度靠前）。仰角太小时封顶（PATH_MIN_SINE），免得挪过了头、从前面的墙后头露出来。
+    // 线不写深度：它挪到了顶面前头，写了深度会挡住浮在线上的气泡（ATAS 是气泡盖住线）。
+    const eye = this.perspective.position
+    const perUnit = (2 * Math.tan(((this.perspective.fov / 2) * Math.PI) / 180)) / Math.max(this.sceneHeight, 1)
+    const toward = (k: number, x: number, y: number, z: number) => {
+      const ex = eye.x - x
+      const ey = eye.y - y
+      const ez = eye.z - z
+      const pixels = (PATH_WIDTH / 2 + PATH_MARGIN) / Math.max(Math.abs(ey) / Math.hypot(ex, ey, ez), PATH_MIN_SINE)
+      const lift = Math.min(PATH_MAX_LIFT, perUnit * pixels)
+      positions[k] = x + ex * lift
+      positions[k + 1] = y + ey * lift
+      positions[k + 2] = z + ez * lift
+    }
+    let count = 0
+    for (const path of paths) {
+      draped.length = 0
+      drapePath(path.points, ground, draped)
+      const color = this.colorOf(path.color)
+      const r = color.r * path.alpha + backdrop.r * (1 - path.alpha)
+      const g = color.g * path.alpha + backdrop.g * (1 - path.alpha)
+      const b = color.b * path.alpha + backdrop.b * (1 - path.alpha)
+      dashPolyline(draped, path.dash, (x0, y0, z0, x1, y1, z1) => {
+        if (count >= MAX_PATH_SEGMENTS) return false
+        // 出了地面那一块的不画（往左多半列、档在看得见的范围外），跟地形、气泡一样。
+        const kept = clipToGround(x0, z0, x1, z1, width, depth)
+        if (!kept) return true
+        const [f0, f1] = kept
+        const k = count * 6
+        toward(k, x0 + (x1 - x0) * f0, y0 + (y1 - y0) * f0, z0 + (z1 - z0) * f0)
+        toward(k + 3, x0 + (x1 - x0) * f1, y0 + (y1 - y0) * f1, z0 + (z1 - z0) * f1)
+        colors[k] = colors[k + 3] = r
+        colors[k + 1] = colors[k + 4] = g
+        colors[k + 2] = colors[k + 5] = b
+        count += 1
+        return true
+      })
+    }
+    geometry.instanceCount = count
+    this.paths.mesh.visible = count > 0
+    // 只传用到的那几段（缓冲按最多段数开的）。
+    for (const name of ['instanceStart', 'instanceColorStart']) {
+      const data = (geometry.attributes[name] as THREE.InterleavedBufferAttribute).data
+      data.clearUpdateRanges()
+      if (count > 0) data.addUpdateRange(0, count * 6)
+      data.needsUpdate = count > 0
+    }
+  }
+
   /** 「现在」那块平面：竖在「现在」那一刻，纵深铺满地面、高到地形的最大高度。镜头在它右边时它比气泡近，后画。 */
   private placeNow(scene: HeatmapScene, xOf: (time: number) => number): void {
     const x = scene.now ? xOf(scene.now.time) : -1
@@ -377,8 +476,17 @@ export class HeatmapLayer implements StageLayer {
     this.nowPlane.renderOrder = this.perspective.position.x > x ? 5 : 3
   }
 
+  /** 颜色字符串换成工作色彩空间的 RGB，同一个字符串只换一次。 */
+  private colorOf(color: string): THREE.Color {
+    let parsed = this.colorCache.get(color)
+    if (!parsed) this.colorCache.set(color, parsed = new THREE.Color(color))
+    return parsed
+  }
+
   render(renderer: THREE.WebGPURenderer): void {
     renderer.render(this.backdrop, this.camera)
+    // 线宽按设备像素给（舞台的像素比是 1，视口按设备像素设好）：CSS 像素 × 这一层的像素比。
+    this.paths.material.linewidth = PATH_WIDTH * (renderer.getViewport(this.viewport).z / this.sceneWidth)
     if (this.mode3d) renderer.render(this.terrain, this.perspective)
     else renderer.render(this.scene, this.camera)
   }
@@ -403,6 +511,8 @@ export class HeatmapLayer implements StageLayer {
       bubbles.geometry.dispose()
       ;(bubbles.mesh.material as THREE.Material).dispose()
     }
+    this.paths.geometry.dispose()
+    this.paths.material.dispose()
     ;(this.nowPlane.material as THREE.Material).dispose()
     this.plane.dispose()
     this.lut.dispose()
@@ -498,8 +608,7 @@ export class HeatmapLayer implements StageLayer {
     const count = Math.min(rects.length, MAX_RECTS)
     for (let index = 0; index < count; index += 1) {
       const rect = rects[index]
-      let parsed = this.colorCache.get(rect.color)
-      if (!parsed) this.colorCache.set(rect.color, parsed = new THREE.Color(rect.color))
+      const parsed = this.colorOf(rect.color)
       box.setXYZW(index, rect.x, rect.y, rect.width, rect.height)
       color.setXYZW(index, parsed.r, parsed.g, parsed.b, rect.alpha)
       dash.setXY(index, rect.dash?.[0] ?? 0, rect.dash?.[1] ?? 0)
@@ -509,6 +618,27 @@ export class HeatmapLayer implements StageLayer {
     box.needsUpdate = true
     color.needsUpdate = true
     dash.needsUpdate = true
+  }
+
+  /**
+   * 3D 贴地线的网格：three.js 的 LineSegments2（屏幕上一样粗、靠近镜头时会裁掉镜头后面那截），顶点与颜色的缓冲一次开够，
+   * 每帧原地改、只画用到的那些段。
+   */
+  private buildPaths() {
+    const geometry = new LineSegmentsGeometry()
+    const positions = new Float32Array(MAX_PATH_SEGMENTS * 6)
+    const colors = new Float32Array(MAX_PATH_SEGMENTS * 6)
+    geometry.setPositions(positions)
+    geometry.setColors(colors)
+    geometry.instanceCount = 0
+    for (const name of ['instanceStart', 'instanceColorStart']) (geometry.attributes[name] as THREE.InterleavedBufferAttribute).data.setUsage(THREE.DynamicDrawUsage)
+    const material = new THREE.Line2NodeMaterial({ vertexColors: true, linewidth: PATH_WIDTH, depthWrite: false })
+    const mesh = new LineSegments2(geometry, material)
+    // 不写深度，所以要在地形之后画（不透明的东西 three.js 默认由近到远画，地形会盖住先画的线）。
+    mesh.renderOrder = 2
+    mesh.frustumCulled = false
+    mesh.visible = false
+    return { mesh, geometry, material, positions, colors }
   }
 
   /**

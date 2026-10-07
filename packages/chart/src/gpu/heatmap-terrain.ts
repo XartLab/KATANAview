@@ -112,8 +112,9 @@ function ownerAt(surface: TerrainSurface, time: number): number | null {
 /**
  * 按 owner 那一份数据算顶面高度，跟地形网格（tileTerrainGeometry）一样：沿时间在相邻两列的中间（顶点）之间线性插值；
  * 瓦片接缝两边各半列是平的（取靠边那列的量），接缝处上下一下；没写过的列是空洞、贴地。
+ * before：正好落在接缝上时取左边的高度（贴线时在同一个 x 上先左后右落两点）。
  */
-function heightIn(surface: TerrainSurface, owner: number | null, time: number, level: number): number {
+function heightIn(surface: TerrainSurface, owner: number | null, time: number, level: number, before = false): number {
   const { extend, lower, upper, height } = surface
   if (owner === null) return 0
   if (owner === EXTEND) return terrainLift(extend!.grid.amount(extend!.column, level), lower, upper, height)
@@ -123,7 +124,7 @@ function heightIn(surface: TerrainSurface, owner: number | null, time: number, l
   const f = at - column
   if ((column + 1) % HEAT_TILE_COLUMNS === 0) {
     const edge = (column + 1) * grid.columnMs
-    return liftOf(surface, grid, time < edge ? column : column + 1, level)
+    return liftOf(surface, grid, time < edge || (before && time === edge) ? column : column + 1, level)
   }
   return f === 0 ? liftOf(surface, grid, column, level) : liftOf(surface, grid, column, level) * (1 - f) + liftOf(surface, grid, column + 1, level) * f
 }
@@ -139,6 +140,138 @@ function liftOf(surface: TerrainSurface, grid: HeatGrid, column: number, level: 
  */
 export function liftAt(surface: TerrainSurface, time: number, level: number): number {
   return heightIn(surface, ownerAt(surface, time), time, Math.round(level))
+}
+
+/** 地面上的一点：时间（毫秒）、档。 */
+export type GroundPoint = { time: number; level: number }
+
+/** 贴线用的地面：顶面加上时间、档换成场景里 x、z 的换算（z 是负的）。 */
+export type TerrainGround = TerrainSurface & { xOf: (time: number) => number; zOf: (level: number) => number }
+
+type Push = (time: number, z: number, y: number) => void
+
+/**
+ * 把地面上的一条折线贴到地形顶面上，场景里的点（x, y, z）依次追加到 out。相邻两点同一档时沿时间走，同一时刻时跨档
+ * （两样都变的先沿时间走到那个时刻再跨档）；档取整，不是有限数的点跳过。
+ * 沿时间走时在每列中间（地形的顶点）各落一点，瓦片接缝、换了归谁画的地方（上一层、「现在」往右延伸那段）在同一个 x 上下一下；
+ * 跨档时在档与档的分界处上下墙。这样线跟地形顶面一样起伏，不埋进去也不悬空。一样高的一串点只留两头。
+ * 点要在画面附近（宿主给的是看得见的那段）：沿时间走一列落一点，跨很长的时间会落很多点。
+ */
+export function drapePath(points: readonly GroundPoint[], ground: TerrainGround, out: number[]): void {
+  const push: Push = (time, z, y) => {
+    const n = out.length
+    const x = ground.xOf(time)
+    if (n >= 3 && out[n - 3] === x && out[n - 2] === y && out[n - 1] === z) return
+    // 跟前两个点一样高、在同一档上：三点共线，挪掉中间那个（线是直的，点数少得多）。
+    if (n >= 6 && out[n - 2] === y && out[n - 5] === y && out[n - 1] === z && out[n - 4] === z) {
+      out[n - 3] = x
+      return
+    }
+    out.push(x, y, z)
+  }
+  let previous: GroundPoint | null = null
+  for (const point of points) {
+    if (!Number.isFinite(point.time) || !Number.isFinite(point.level)) continue
+    const level = Math.round(point.level)
+    if (!previous) push(point.time, ground.zOf(level), heightIn(ground, ownerAt(ground, point.time), point.time, level))
+    else {
+      if (previous.time !== point.time) alongTime(ground, previous.time, point.time, previous.level, push)
+      if (previous.level !== level) acrossLevels(ground, point.time, previous.level, level, push)
+    }
+    previous = { time: point.time, level }
+  }
+}
+
+/**
+ * 一段线（场景里两头的 x、z）落在地面那一块（x 在 0–width、z 在 −height–0）里的部分：返回沿线的起止比例（0–1），整段在外面给 null。
+ * 贴地线出了地面（往左多半列、档在看得见的范围外）就不画，跟地形、气泡一样。
+ */
+export function clipToGround(x0: number, z0: number, x1: number, z1: number, width: number, height: number): [number, number] | null {
+  // 按 x、z 两个方向各夹一次（Liang–Barsky）。
+  const x = clipAxis(x0, x1 - x0, 0, width, 0, 1)
+  const z = x && clipAxis(z0, z1 - z0, -height, 0, x[0], x[1])
+  return z && z[0] < z[1] ? z : null
+}
+
+/** 沿一个方向把线段（起点 p、增量 d）夹到 [min, max]，在已有的起止比例 [from, to] 上收窄；整段在外面给 null。 */
+function clipAxis(p: number, d: number, min: number, max: number, from: number, to: number): [number, number] | null {
+  if (d === 0) return p < min || p > max ? null : [from, to]
+  const a = (min - p) / d
+  const b = (max - p) / d
+  return [Math.max(from, Math.min(a, b)), Math.min(to, Math.max(a, b))]
+}
+
+/**
+ * 折线（x, y, z 依次排）拆成要画的线段交给 emit：实线一段一段原样给；虚线沿线按长度画 on、空 off，跨过拐点接着数。
+ * emit 返回 false 就停（装满了）。
+ */
+export function dashPolyline(polyline: readonly number[], dash: readonly [number, number] | undefined, emit: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => boolean): void {
+  const on = dash ? dash[0] : Infinity
+  const period = dash ? dash[0] + dash[1] : Infinity
+  let phase = 0
+  for (let index = 0; index + 5 < polyline.length; index += 3) {
+    const x0 = polyline[index]
+    const y0 = polyline[index + 1]
+    const z0 = polyline[index + 2]
+    const dx = polyline[index + 3] - x0
+    const dy = polyline[index + 4] - y0
+    const dz = polyline[index + 5] - z0
+    const length = Math.hypot(dx, dy, dz)
+    for (let s = 0; s < length;) {
+      const drawing = phase < on
+      const step = Math.min(drawing ? on - phase : period - phase, length - s)
+      if (drawing) {
+        const f0 = s / length
+        const f1 = (s + step) / length
+        if (!emit(x0 + dx * f0, y0 + dy * f0, z0 + dz * f0, x0 + dx * f1, y0 + dy * f1, z0 + dz * f1)) return
+      }
+      s += step
+      phase = on === Infinity ? 0 : (phase + step) % period
+    }
+  }
+}
+
+/** 沿时间从 t0 走到 t1（同一档）：每个落点先按左边过来的高度落，再按右边的（一样高时去重）。 */
+function alongTime(ground: TerrainGround, t0: number, t1: number, level: number, push: Push): void {
+  const z = ground.zOf(level)
+  let time = t0
+  let owner = ownerAt(ground, time)
+  push(time, z, heightIn(ground, owner, time, level))
+  while (time < t1) {
+    const next = Math.min(t1, nextBreak(ground, owner, time))
+    push(next, z, heightIn(ground, owner, next, level, true))
+    time = next
+    owner = ownerAt(ground, time)
+    push(time, z, heightIn(ground, owner, time, level))
+  }
+}
+
+/** 沿时间走时下一个要落点的时刻：这层下一列的中间、下一道瓦片接缝、上一层开始画的地方、「现在」往右延伸那段的起点，取最近的。 */
+function nextBreak(ground: TerrainGround, owner: number | null, time: number): number {
+  let next = Infinity
+  if (owner !== null && owner !== EXTEND) {
+    const { columnMs } = ground.layers[owner].grid
+    let column = Math.floor(time / columnMs - 0.5) + 1
+    if ((column + 0.5) * columnMs <= time) column += 1
+    next = Math.min((column + 0.5) * columnMs, (Math.floor(time / columnMs / HEAT_TILE_COLUMNS) + 1) * HEAT_TILE_COLUMNS * columnMs)
+  }
+  for (const layer of ground.layers) if (layer.from > time) next = Math.min(next, layer.from)
+  if (ground.extend && ground.extend.from > time) next = Math.min(next, ground.extend.from)
+  return next
+}
+
+/** 同一时刻从 l0 档跨到 l1 档（都是整数）：每道档与档的分界处先在这一档的高度、再在下一档的高度各落一点（上下墙）。 */
+function acrossLevels(ground: TerrainGround, time: number, l0: number, l1: number, push: Push): void {
+  const owner = ownerAt(ground, time)
+  const step = l1 > l0 ? 1 : -1
+  push(time, ground.zOf(l0), heightIn(ground, owner, time, l0))
+  for (let k = 0; k < Math.abs(l1 - l0); k += 1) {
+    const level = l0 + k * step
+    const z = ground.zOf(level + step / 2)
+    push(time, z, heightIn(ground, owner, time, level))
+    push(time, z, heightIn(ground, owner, time, level + step))
+  }
+  push(time, ground.zOf(l1), heightIn(ground, owner, time, l1))
 }
 
 /** 地形网格里的一列顶点：在瓦片里的横向位置 u、取量的位置，是不是贴地的围边。 */

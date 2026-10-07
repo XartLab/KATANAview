@@ -191,8 +191,23 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
     expect(calls).not.toContain('text')
-    // 「现在」交时刻与颜色（层画成竖直的平面）；2D 不交（「现在」线在文字层画）。
+    // 线不交按像素对齐的矩形，交时间、档的贴地线（层按地形抬高）：买一卖一的实线，「现在」以后照 2D 用虚线延伸到右边；
+    // 「现在」交时刻与颜色（层画成竖直的平面）。2D 不交这两样（2D 的线是矩形，「现在」线在文字层画）。
+    expect(deep.rects).toEqual([])
+    const paths = deep.paths ?? []
+    const solid = paths.filter((path) => !path.dash)
+    const dashed = paths.filter((path) => path.dash)
+    expect([...new Set(solid.map((path) => path.color))].sort()).toEqual([colors.ask, colors.bid].sort())
+    expect(dashed.map((path) => path.color).sort()).toEqual([colors.ask, colors.bid].sort())
+    for (const extension of dashed) {
+      const path = solid.filter((other) => other.color === extension.color).at(-1)!
+      expect(extension.points[0]).toEqual(path.points.at(-1))
+      expect(extension.points.at(-1)).toEqual({ time: deep.right, level: path.points.at(-1)!.level })
+    }
+    const levelOf = (color: string) => solid.filter((path) => path.color === color).at(-1)!.points[0].level
+    expect(levelOf(colors.ask)).toBeGreaterThan(levelOf(colors.bid))
     expect(deep.now).toEqual({ time: expect.any(Number), color: colors.now })
+    expect(flat.paths ?? []).toEqual([])
     expect(flat.now ?? null).toBeNull()
     painter.view(VIEW)
     painter.draw()
@@ -246,6 +261,27 @@ describe('热力图的画家（Worker 里那一半）', () => {
     const after = scenes.at(-1)!
     expect(after.right - before.right).toBeCloseTo(1_000, -1)
     expect(after.camera).toEqual(before.camera)
+  })
+
+  it('3D 的买一卖一线换档时在同一时刻上下（层按这个上下墙），不斜着连过去', async () => {
+    const { painter, book } = setup({ ...VIEW, mode: '3d' })
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    book(102, 103)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const bid = (scenes.at(-1)!.paths ?? []).filter((path) => path.color === colors.bid && !path.dash)
+    const points = bid.flatMap((path) => path.points)
+    expect(new Set(points.map((point) => point.level)).size).toBeGreaterThan(1)
+    for (const path of bid) {
+      for (let index = 1; index < path.points.length; index += 1) {
+        const [a, b] = [path.points[index - 1], path.points[index]]
+        expect(a.level === b.level || a.time === b.time, `${JSON.stringify(a)} → ${JSON.stringify(b)}`).toBe(true)
+      }
+    }
+    // 换档的那一处在同一条线里接着走（上下墙），不是断开另起。
+    expect(bid.some((path) => new Set(path.points.map((point) => point.level)).size > 1)).toBe(true)
   })
 
   it('2D 里右键不起作用；换模式时手上没松开的拖动作废', async () => {
