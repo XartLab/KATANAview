@@ -118,6 +118,16 @@ test('3D：有镜头时挂单量立成地形，越热越高；档与档之间是
   for (const side of [profile[start - 2], profile[end + 2]]) expect(side === null || side - peak.top > 30, `${start} ${end} ${profile.slice(start - 4, end + 5)}`).toBe(true)
 })
 
+test('2D 与 3D 画「现在」往右延伸那段时 three.js 不报警告', async ({ page }) => {
+  // 2026-10-08：3D 的延伸段用了 2D 那份纹理节点，节点默认按顶点的 uv 取，地形网格没有 uv，three.js 每次编译报一次。
+  const warnings: string[] = []
+  // 只看 three.js 的（软件渲染的 Chromium 自己也会报几句 GL 的）。
+  page.on('console', (message) => { if (message.text().startsWith('THREE.')) warnings.push(message.text()) })
+  await draw(page, { extend: { column: 29, from: 30_000 } })
+  await page.evaluate(async () => { await window.heat.draw({ extend: { column: 29, from: 30_000 }, camera: { yaw: 0.5, pitch: 0.6, distance: 1.1, target: { x: 0.6, z: 0.5 } } }) })
+  expect(warnings).toEqual([])
+})
+
 test('3D：没有镜头时照旧是 2D', async ({ page }) => {
   await draw(page, { camera: null })
   near(await pixel(page, 100, rowY(100)), hex('#a30700'))

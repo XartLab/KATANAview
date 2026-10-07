@@ -151,7 +151,9 @@ export class HeatmapLayer implements StageLayer {
 
     this.empty = heatTexture(new Float32Array(HEAT_TILE_COLUMNS * HEAT_ROWS).fill(HEAT_UNWRITTEN))
     this.extends = [0, 1].map(() => {
-      const map = texture(this.empty)
+      // 2D 与 3D 的材质都从这一个节点取样（换纹理时一起换）。它自己的 uv 给个常数：默认按顶点的 uv 取，地形网格没有 uv，
+      // 3D 编译时 three.js 会报「没有 uv 属性」（取样都另给了位置，这个默认值用不上）。
+      const map = texture(this.empty, vec2(0))
       const column = uniform(0)
       const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
       material.colorNode = this.shade(map.sample(vec2(column.add(0.5).div(HEAT_TILE_COLUMNS), uv().y)).r)
