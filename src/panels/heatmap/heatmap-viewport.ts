@@ -42,7 +42,7 @@ export type VisibleWindow = { left: number; right: number; bottom: number; top: 
 
 export const initialViewport = (): Viewport => ({ span: DEFAULT_SPAN, right: 0, following: true, pxPerLevel: DEFAULT_PX_PER_LEVEL, center: null, priceFollow: true })
 
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
+export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
 /** 画面右边缘此刻是哪个时间。 */
 export const rightEdge = (view: Viewport, now: number) => (view.following ? now + view.span * (1 - NOW_AT) : view.right)

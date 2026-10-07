@@ -55,9 +55,12 @@ Nothing has been released yet. This entry describes what the application does to
   double-click returns to live. When it opens, it fills in the last 15 minutes of the order book.
   Price grouping uses the same steps as market depth. A **2D / 3D** switch on the toolbar (also in
   the settings) lays the same picture flat and raises resting liquidity as terrain, so large orders
-  stand up as walls you can compare by height as well as colour. The 3D view is still being built:
-  for now it uses a fixed camera, and bubbles, best bid/ask lines, the current-moment plane and price
-  and time labels come next; the depth bars and volume strip stay in 2D.
+  stand up as walls you can compare by height as well as colour. In 3D, drag to orbit the camera,
+  scroll to move closer or further away, right-drag to move along time and price (moving along time
+  stops following live data, as a sideways drag does in 2D), and double-click to reset the camera and
+  return to live. The 3D view
+  is still being built: bubbles, best bid/ask lines, the current-moment plane and price and time
+  labels come next; the depth bars and volume strip stay in 2D.
 - **Live panels that stay smooth.** Market depth, time and sales and the heatmap receive their
   data and draw in a background worker, so they keep updating at full speed even while the rest
   of the interface is busy.

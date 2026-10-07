@@ -3,7 +3,7 @@ import { HeatmapLayer, type HeatRect } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
 import { TIME_AXIS_HEIGHT, drawOverlay, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
-import { DEFAULT_CAMERA } from './heatmap-camera'
+import { DEFAULT_CAMERA, dolly, groundDrag, orbit } from './heatmap-camera'
 import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime, stretchPrice, visibleWindow, zoomPrice, zoomTime } from './heatmap-viewport'
 import { paletteById } from './palettes'
@@ -51,6 +51,8 @@ const GRID_ALPHA = 0.0025
 type QuoteStep = { x0: number; x1: number; bid: number | null; ask: number | null }
 
 type Drag = { x: number; y: number; startX: number; mode: 'plot' | 'axis'; timing: boolean }
+/** 3D 的拖动：转镜头（orbit）或右键挪看的那一段（pan）；pending 是还没过门槛的时间位移（像素，跟 2D 的横向门槛同一个）。 */
+type Drag3d = { x: number; y: number; mode: 'orbit' | 'pan'; pending: number; timing: boolean }
 
 export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as HeatmapView
@@ -70,6 +72,9 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   let lastDraw = 0
   let crosshair: { x: number; y: number } | null = null
   let drag: Drag | null = null
+  /** 3D 的镜头（不存进设置：每次打开都从默认的看起；切回 2D 再切回 3D 时接着上次的）。 */
+  let camera = DEFAULT_CAMERA
+  let drag3d: Drag3d | null = null
   let plot = { width: 0, height: 0, axis: 0 }
 
   const status: HeatmapStatus = { ready: false, live: false, following: true, span: viewport.span, pxPerLevel: viewport.pxPerLevel, history: 'loading', gpuError: null }
@@ -130,6 +135,11 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     view(next) {
       const before = view
       view = next as HeatmapView
+      // 换了 2D / 3D：手上没松开的拖动作废，不带到另一种模式里去。
+      if (view.mode !== before.mode) {
+        drag = null
+        drag3d = null
+      }
       if (view.palette !== palette) {
         palette = view.palette
         layer.setPalette(heatLut(paletteById(palette).stops))
@@ -148,9 +158,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) viewport = goLive(viewport)
-      } else if (view.mode === '3d' && input.type !== 'dblclick') {
-        // 3D 先用固定镜头：滚轮、拖动不动 2D 的视图（镜头操作见 #60）；双击照旧回到实时。
-        return
+      } else if (view.mode === '3d') {
+        input3d(input)
       } else if (input.type === 'wheel') {
         if (input.x === undefined) return
         viewport = input.x > plot.width ? zoomPrice(viewport, input.deltaY) : zoomTime(viewport, input.deltaY, input.x, now(), plot.width)
@@ -160,6 +169,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       } else {
         crosshair = input.phase === 'leave' ? null : { x: input.x, y: input.y }
         if (input.phase === 'down') {
+          // 右键在 2D 里没有用处（画布只在 3D 时才转右键，这里再挡一次）。
+          if (input.button === 'secondary') return
           drag = { x: input.x, y: input.y, startX: input.x, mode: input.x > plot.width ? 'axis' : 'plot', timing: false }
         } else if (input.phase === 'up') {
           drag = null
@@ -238,7 +249,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         rects: deep ? [] : [...gridRects(window, plot, msPerPx, xOf, size.ratio), ...quoteRects(steps, window, plot, size.ratio, view.colors)],
         bubbles,
         background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
-        camera: deep ? DEFAULT_CAMERA : null,
+        camera: deep ? camera : null,
       })
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (deep) return
@@ -260,6 +271,39 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       stopTrades()
       layer.dispose()
     },
+  }
+
+  /**
+   * 3D 的输入（#60）：拖动旋转、滚轮缩放、右键拖动照 2D 的拖动挪时间与价格、双击复位镜头并回到实时。
+   * 右键拖动跟 2D 一个规矩：时间方向攒够 DRAG_THRESHOLD 像素才挪时间（这时离开跟随实时），价格方向随手走、不离开跟随。
+   */
+  function input3d(input: Exclude<PaintInput, { type: 'command' }>) {
+    if (input.type === 'wheel') {
+      camera = dolly(camera, input.deltaY)
+    } else if (input.type === 'dblclick') {
+      camera = DEFAULT_CAMERA
+      viewport = goLive(viewport)
+    } else if (input.phase === 'down') {
+      drag3d = { x: input.x, y: input.y, mode: input.button === 'secondary' ? 'pan' : 'orbit', pending: 0, timing: false }
+    } else if (input.phase === 'up') {
+      drag3d = null
+    } else if (input.phase === 'move' && drag3d) {
+      const dx = input.x - drag3d.x
+      const dy = input.y - drag3d.y
+      if (drag3d.mode === 'orbit') {
+        camera = orbit(camera, dx, dy, plot.height)
+      } else {
+        const moved = groundDrag(camera, dx, dy, plot.width, plot.height)
+        if (drag3d.timing) viewport = panTime(viewport, moved.time, now(), plot.width)
+        else if (Math.abs(drag3d.pending += moved.time) >= DRAG_THRESHOLD) {
+          drag3d.timing = true
+          viewport = panTime(viewport, drag3d.pending, now(), plot.width)
+        }
+        viewport = panPrice(viewport, moved.price)
+      }
+      drag3d.x = input.x
+      drag3d.y = input.y
+    }
   }
 
   function updateCutoffs(top: HeatGrid, window: ReturnType<typeof visibleWindow>, time: number, dt: number) {

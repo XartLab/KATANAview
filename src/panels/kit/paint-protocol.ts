@@ -11,11 +11,12 @@ export type PaintSize = { width: number; height: number; ratio: number }
 export type PaintPoint = { x: number; y: number }
 
 /**
- * 主线程转给画家的输入：滚轮（按像素，带指针位置）、指针（按下、移动、松开、离开）、双击，与具名命令（例：DOM 的「回到中间」）。
+ * 主线程转给画家的输入：滚轮（按像素，带指针位置）、指针（按下、移动、松开、离开；按下时带 button: 'secondary' 是右键）、双击，
+ * 与具名命令（例：DOM 的「回到中间」）。
  */
 export type PaintInput =
   | ({ type: 'wheel'; deltaY: number } & Partial<PaintPoint>)
-  | ({ type: 'pointer'; phase: 'down' | 'move' | 'up' | 'leave' } & PaintPoint)
+  | ({ type: 'pointer'; phase: 'down' | 'move' | 'up' | 'leave'; button?: 'secondary' } & PaintPoint)
   | ({ type: 'dblclick' } & PaintPoint)
   | { type: 'command'; name: string }
 

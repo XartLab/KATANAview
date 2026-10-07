@@ -36,9 +36,19 @@ export type HeatCamera = {
   target: { x: number; z: number }
 }
 
+/** 镜头离目标点多远（场景单位）：画面对角线 × distance。 */
+const reachOf = (view: HeatCamera, width: number, height: number) => view.distance * Math.hypot(width, height)
+
+/**
+ * 在目标点那么远的地方，屏幕上一个 CSS 像素对着多少场景单位（画面高 height）。拖动换算成地面位移用，跟 placeCamera 同一套视野与距离。
+ */
+export function groundPerPixel(view: HeatCamera, width: number, height: number): number {
+  return height > 0 ? (2 * reachOf(view, width, height) * Math.tan(((FOV / 2) * Math.PI) / 180)) / height : 0
+}
+
 /** 按镜头摆好 three.js 的透视相机（PerspectiveCamera）；画面 width × height（CSS 像素）就是地面那一块。文字层投影刻度也用它，跟 GPU 那层对得上。 */
 export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, width: number, height: number): void {
-  const reach = view.distance * Math.hypot(width, height)
+  const reach = reachOf(view, width, height)
   const x = view.target.x * width
   const z = -view.target.z * height
   camera.fov = FOV

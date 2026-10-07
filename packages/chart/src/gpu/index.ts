@@ -3,4 +3,4 @@
 
 export { GpuStage, type StageLayer, type StageTarget } from './stage'
 export { HeatmapLayer, MAX_BUBBLES, MAX_RECTS, type HeatBubble, type HeatRect, type HeatmapScene } from './heatmap-layer'
-export { TERRAIN_HEIGHT, placeCamera, type HeatCamera } from './heatmap-terrain'
+export { TERRAIN_HEIGHT, groundPerPixel, placeCamera, type HeatCamera } from './heatmap-terrain'
