@@ -71,3 +71,46 @@ test('tape-freeze-and-clear', async ({ page }) => {
   await expect(status).toHaveText('等成交…')
   expect(await page.evaluate(() => (window as unknown as { marker?: boolean }).marker)).toBe(true)
 })
+
+test('tape-alerts', async ({ page }) => {
+  // 两条提醒：一单合成后不小于 0.1 个币的整行铺 amber；成交时（成交前）买一挂单量不小于 1 个币的只铺数量那一格（蓝）。
+  // 挂单量列也显示成交前的，跟提醒看的是同一份。顶上有买方强弱。
+  await openPanel(page, {
+    kind: 'smartTape', time: AT, width: 640, settings: { units: 'base', previousLevel1: true },
+    columns: [column('bar', 28), column('price', 90), column('size', 80), column('time', 80), column('sizes', 110)],
+    layers: [
+      { id: 'big', ref: 'alert', hidden: false, params: { mode: 'cumulative', min: 0.1 } },
+      { id: 'bid', ref: 'alert', hidden: false, params: { mode: 'bestBid', min: 1, color: '#3c86d8', row: false } },
+    ],
+  })
+  await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
+  await expect(page.locator('.kc-strength')).toContainText('买 ')
+  await expectPanel(page, 'tape-alerts.png')
+})
+
+test('tape-alert-sound', async ({ page }) => {
+  // 声音只验证放了（不听）：换掉 AudioContext，数一数起了几个音。打开时拉的历史不响，之后进来的成交合了提醒才响。
+  await page.addInitScript(() => {
+    const counter = window as unknown as { tones: number; AudioContext: unknown }
+    counter.tones = 0
+    const node = { connect: (next: unknown) => next }
+    counter.AudioContext = class {
+      state = 'running'
+      currentTime = 0
+      destination = {}
+      resume() { return Promise.resolve() }
+      createOscillator() { return { ...node, type: '', frequency: { value: 0 }, start: () => { counter.tones += 1 }, stop() {} } }
+      createGain() { return { ...node, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } } }
+    }
+  })
+  await openPanel(page, {
+    kind: 'smartTape', time: AT, settings: { units: 'base' },
+    layers: [{ id: 'buys', ref: 'alert', hidden: false, params: { mode: 'ask', min: 0.0001, sound: true, tone: 'ping' } }],
+  })
+  await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
+  await page.waitForTimeout(300)
+  const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones)
+  expect(await tones()).toBe(0)
+  await page.clock.setFixedTime(AT + 10_000)
+  await expect.poll(tones).toBeGreaterThan(0)
+})

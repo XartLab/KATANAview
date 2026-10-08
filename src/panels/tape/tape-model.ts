@@ -16,7 +16,7 @@ export const MAX_TRADES = 2000
 export const RECENT = 500
 /** 大单：金额到最近平均的几倍就加粗。OpenMarket 只说「相对最近平均」，没给倍数。 */
 export const LARGE_MULTIPLE = 5
-/** 速率按最近几秒算。 */
+/** 速率默认按最近几秒算。 */
 export const RATE_WINDOW_MS = 10_000
 
 export type TapeSide = 'all' | 'buy' | 'sell'
@@ -75,8 +75,9 @@ export type TapeRow = {
 
 /**
  * 成交（最新的在前）→ 表里的行（最新的在前）。merge 为 true 时同一毫秒、同一方向、连续的几笔合成一笔；方向不明的不合。
+ * 给了 orders 时，每一笔的 id → 它所在的那一行（合成时是合成后的那一笔），提醒按「累计成交」看时用。
  */
-export function tapeRows(trades: readonly Trade[], merge: boolean): TapeRow[] {
+export function tapeRows(trades: readonly Trade[], merge: boolean, orders?: Map<string, TapeRow>): TapeRow[] {
   const rows: TapeRow[] = []
   for (let index = trades.length - 1; index >= 0; index -= 1) {
     const trade = trades[index]
@@ -89,12 +90,15 @@ export function tapeRows(trades: readonly Trade[], merge: boolean): TapeRow[] {
       last.prints += 1
       last.after = trade.after
       if (placement !== null && (last.placement === null || RANK[placement] > RANK[last.placement])) last.placement = placement
+      orders?.set(trade.id, last)
       continue
     }
-    rows.push({
+    const row: TapeRow = {
       id: trade.id, time: trade.time, side: trade.side, price: trade.price, firstPrice: trade.price, amount: trade.amount,
       notional: trade.amount * trade.price, prints: 1, before: trade.before, after: trade.after, placement, tick: 0,
-    })
+    }
+    rows.push(row)
+    orders?.set(trade.id, row)
   }
   let direction = 0
   let count = 0
@@ -165,17 +169,58 @@ export function recentStats(rows: readonly TapeRow[]): { average: number; max: n
 export const isLarge = (row: TapeRow, average: number) => average > 0 && row.notional >= LARGE_MULTIPLE * average
 
 /**
- * 每秒几笔：最近 RATE_WINDOW_MS 毫秒里的笔数。since 是开始数的时刻（清空之后）：不到一个窗口时按实际过去的时间除，
- * 不然清空后的十秒里速率会被拉低；至少按一秒算，刚清空时不跳得离谱。
+ * 速率与买方强弱的计数：成交按时间升序一笔一笔记进来，不受表里只留 MAX_TRADES 笔的限制（窗口长、成交快时 2000 笔撑不满）。
+ * - 速率（ATAS 的 Tape Speed，窗口是它的 Tape Speed Filter）：记每笔的时刻，最多留 MAX_SPEED_WINDOW_MS；
+ * - 买方强弱（ATAS 的 Buy/Sell Strength，公式不公开）：照 ATAS Market Pressure 公开的做法，主动买量、主动卖量各按半衰期做指数衰减，
+ *   看买的占比；方向不明的不算。
  */
-export function tradeRate(trades: readonly Trade[], now: number, since = -Infinity): number {
-  const window = Math.max(1000, Math.min(RATE_WINDOW_MS, now - since))
-  let count = 0
-  for (const trade of trades) {
-    if (trade.time <= now - window) break
-    count += 1
+export type FlowMeter = { stamps: number[]; head: number; buy: number; sell: number; time: number }
+
+/** 速率窗口最长多少（设置的上限）。 */
+export const MAX_SPEED_WINDOW_MS = 120_000
+
+export const emptyMeter = (): FlowMeter => ({ stamps: [], head: 0, buy: 0, sell: 0, time: -Infinity })
+
+/** 衰减到 time：每过一个半衰期减半。 */
+function decayTo(meter: FlowMeter, time: number, halfLifeMs: number) {
+  if (time <= meter.time) return
+  if (meter.time > -Infinity) {
+    const factor = 2 ** (-(time - meter.time) / halfLifeMs)
+    meter.buy *= factor
+    meter.sell *= factor
   }
+  meter.time = time
+}
+
+/** 记进一批成交（时间升序）。 */
+export function meterAdd(meter: FlowMeter, trades: readonly Trade[], halfLifeMs: number): void {
+  for (const trade of trades) {
+    meter.stamps.push(trade.time)
+    decayTo(meter, trade.time, halfLifeMs)
+    if (trade.side === 'buy') meter.buy += trade.amount
+    else if (trade.side === 'sell') meter.sell += trade.amount
+  }
+}
+
+/**
+ * 每秒几笔：最近 windowMs 毫秒里的笔数。since 是开始数的时刻（清空之后）：不到一个窗口时按实际过去的时间除，
+ * 不然清空后的那一阵速率会被拉低；至少按一秒算，刚清空时不跳得离谱。
+ */
+export function meterRate(meter: FlowMeter, now: number, since = -Infinity, windowMs = RATE_WINDOW_MS): number {
+  const { stamps } = meter
+  while (meter.head < stamps.length && stamps[meter.head] <= now - MAX_SPEED_WINDOW_MS) meter.head += 1
+  if (meter.head > 4096 && meter.head * 2 > stamps.length) { stamps.splice(0, meter.head); meter.head = 0 }
+  const window = Math.max(1000, Math.min(windowMs, now - since))
+  let count = 0
+  for (let index = stamps.length - 1; index >= meter.head && stamps[index] > now - window; index -= 1) count += 1
   return count / (window / 1000)
+}
+
+/** 买的占比（0–1），衰减到 now；最近没有成交是 null。 */
+export function meterStrength(meter: FlowMeter, now: number, halfLifeMs: number): number | null {
+  decayTo(meter, now, halfLifeMs)
+  const total = meter.buy + meter.sell
+  return total > 1e-12 ? meter.buy / total : null
 }
 
 /** 数量：按单位取币量或美元金额，再按写法缩写、留小数（kit/quantity-format.ts）。 */

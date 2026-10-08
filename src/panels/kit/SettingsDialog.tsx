@@ -91,6 +91,7 @@ function SectionBlock({ ctx, section, tabReset }: { ctx: PanelContext; section: 
 function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: SettingsPage; onRemoved: () => void }) {
   const layer = page.layer!
   const inputs = ctx.spec.layerInputs?.(layer.ref) ?? '这个图层没有参数'
+  const copy = ctx.spec.layerCopy ?? { show: '在图上显示', remove: '从图上移除' }
   const params = layer.params ?? {}
   const setParam = (input: LayerInput, value: LayerParams[string]) => {
     const next = { ...params }
@@ -102,8 +103,8 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
     <div className="kc-settings-section">
       <div className="kc-settings-section-head"><span className="k-label">显示</span></div>
       <div className="kc-field">
-        <span className="kc-field-label">在图上显示</span>
-        <span className="kc-field-control"><Toggle checked={!layer.hidden} label="在图上显示" onChange={(checked) => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !checked })} /></span>
+        <span className="kc-field-label">{copy.show}</span>
+        <span className="kc-field-control"><Toggle checked={!layer.hidden} label={copy.show} onChange={(checked) => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !checked })} /></span>
         <span aria-hidden="true" />
       </div>
     </div>
@@ -119,7 +120,7 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
           : inputs.map((input) => <LayerInputRow key={input.key} input={input} value={params[input.key] ?? input.default} overridden={input.key in params} onValue={(value) => setParam(input, value)} />)}
     </div>
     <div className="kc-settings-section kc-settings-danger">
-      <Button variant="danger" size="sm" onClick={() => { ctx.dispatch({ type: 'layer', id: layer.id, remove: true }); onRemoved() }}><Trash2 />从图上移除</Button>
+      <Button variant="danger" size="sm" onClick={() => { ctx.dispatch({ type: 'layer', id: layer.id, remove: true }); onRemoved() }}><Trash2 />{copy.remove}</Button>
     </div>
   </>
 }
@@ -133,7 +134,14 @@ function LayerInputRow({ input, value, overridden, onValue }: { input: LayerInpu
       <NumberInput label={input.label} value={Number(value)} min={input.min} max={input.max} step={input.step} width={84} onValue={(next) => onValue(fit(next))} />
     </span>
   } else if (input.type === 'enum') control = <Select label={input.label} value={String(value)} options={input.options} onValue={onValue} width={220} />
-  else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
+  else if (input.type === 'color') {
+    // 只认 #rrggbb；存的不是（Agent、导入的模板塞了别的）就按默认显示。
+    const color = /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : input.default
+    control = <span className="kc-field-color">
+      <span className="k-help">{color}</span>
+      <input type="color" aria-label={input.label} value={color} onChange={(event) => onValue(event.target.value)} />
+    </span>
+  } else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
   return <div className="kc-field">
     <span className="kc-field-label">{input.label}</span>
     <span className="kc-field-control">{control}</span>

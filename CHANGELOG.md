@@ -43,6 +43,12 @@ Nothing has been released yet. This entry describes what the application does to
   orders; without merging, single prints in a size range can be highlighted instead. A level 1
   filter hides trades that hit a thin best bid or ask. Freeze holds the picture still while trades
   keep arriving, and clear (Ctrl+R) empties the tape without touching your settings.
+  Alerts, as in ATAS Smart Tape: add as many as you like from the toolbar, each watching the merged
+  order size, aggressive sells, aggressive buys, or the best bid, best ask or either side's size
+  at the moment of the trade, within a size range. Matching rows (or just their size cell) get the
+  alert's background colour, and an alert can play one of three built-in sounds when new trades
+  match. The top line now also shows buy/sell strength, the share of aggressive buying with older
+  trades fading out, and you can set both the window for the trade rate and the strength's half-life.
 - **Heatmap.** ATAS's order-book heatmap as its own panel: time runs left to right, price runs
   up, and the resting liquidity at each moment is coloured from cold to hot, with trades drawn as
   bubbles split into buy and sell. Settings follow ATAS Web: the cut-off percentiles

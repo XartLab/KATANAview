@@ -26,7 +26,14 @@ export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (
     }
     pages.push({ id, name, kind: 'object', sections: [...groups].map(([group, fields]) => ({ id: `${id}:${group}`, name: group, kind: 'fields', fields })) })
   }
-  for (const layer of config.layers) pages.push({ id: layer.id, name: layerName(layer.ref), kind: 'layer', sections: [], layer })
+  // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，左栏才分得开。
+  const seen = new Map<string, number>()
+  for (const layer of config.layers) {
+    const name = layerName(layer.ref)
+    const count = (seen.get(name) ?? 0) + 1
+    seen.set(name, count)
+    pages.push({ id: layer.id, name: count > 1 ? `${name} ${count}` : name, kind: 'layer', sections: [], layer })
+  }
   return pages
 }
 

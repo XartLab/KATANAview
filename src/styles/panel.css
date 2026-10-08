@@ -238,3 +238,8 @@
 .kc-canvas-table-rows { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .kc-canvas-table-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .kc-canvas-table-rows > .kc-panel-state { position: absolute; inset: 0; }
+/* 磁带顶上那一行：左边速率，右边买方强弱的两色短条（买涨色、卖跌色）。 */
+.kc-tape-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kc-strength { display: inline-flex; align-items: center; gap: 6px; }
+.kc-strength-bar { display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--pnl-down); overflow: hidden; }
+.kc-strength-bar > span { display: block; height: 100%; background: var(--pnl-up); }

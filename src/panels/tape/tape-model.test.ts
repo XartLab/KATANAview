@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Quote, Trade } from '@katanaview/chart'
 import { formatTime } from '../kit/time-format'
 import {
-  LARGE_MULTIPLE, MAX_TRADES, filterRows, formatAverage, formatSize, formatTick, isLarge, mergeTrades, placementOf, recentStats, tapeRows, tradeRate, type TapeFilter,
+  LARGE_MULTIPLE, MAX_TRADES, filterRows, formatAverage, formatSize, formatTick, isLarge, mergeTrades, placementOf, recentStats, tapeRows, emptyMeter, meterAdd, meterRate, MAX_SPEED_WINDOW_MS, type TapeFilter,
 } from './tape-model'
 
 const trade = (id: string, time: number, price: number, amount: number, side: Trade['side'] = 'buy', before?: Quote): Trade => ({ id, time, price, amount, side, before })
@@ -70,14 +70,27 @@ describe('Tape 模型', () => {
     expect(recentStats([])).toEqual({ average: 0, max: 0 })
   })
 
-  it('速率：最近 10 秒的笔数 ÷ 10', () => {
+  it('速率：最近一个窗口的笔数 ÷ 窗口秒数；清空后不到一个窗口按实际过去的时间除（至少一秒）', () => {
     const now = 100_000
-    const trades = [trade('a', now - 100, 1, 1), trade('b', now - 5_000, 1, 1), trade('c', now - 9_999, 1, 1), trade('d', now - 10_000, 1, 1), trade('e', now - 20_000, 1, 1)]
-    expect(tradeRate(trades, now)).toBeCloseTo(0.3)
-    expect(tradeRate([], now)).toBe(0)
-    // 清空后不到十秒：按清空后实际过去的时间除（至少一秒）。
-    expect(tradeRate([trade('a', now - 100, 1, 1), trade('b', now - 1_500, 1, 1)], now, now - 2_000)).toBeCloseTo(1)
-    expect(tradeRate([trade('a', now - 100, 1, 1)], now, now - 200)).toBeCloseTo(1)
+    const meter = emptyMeter()
+    // 升序记进去。
+    meterAdd(meter, [trade('e', now - 20_000, 1, 1), trade('d', now - 10_000, 1, 1), trade('c', now - 9_999, 1, 1), trade('b', now - 5_000, 1, 1), trade('a', now - 100, 1, 1)], 10_000)
+    expect(meterRate(meter, now)).toBeCloseTo(0.3)
+    expect(meterRate(meter, now, -Infinity, 30_000)).toBeCloseTo(5 / 30)
+    expect(meterRate(emptyMeter(), now)).toBe(0)
+    const cleared = emptyMeter()
+    meterAdd(cleared, [trade('b', now - 1_500, 1, 1), trade('a', now - 100, 1, 1)], 10_000)
+    expect(meterRate(cleared, now, now - 2_000)).toBeCloseTo(1)
+    expect(meterRate(cleared, now, now - 200)).toBeCloseTo(1)
+  })
+
+  it('速率不受表里只留 2000 笔的限制：一分钟窗口、每秒 50 笔照样是 50', () => {
+    const meter = emptyMeter()
+    const now = 1_000_000
+    meterAdd(meter, Array.from({ length: 3000 }, (_, index) => trade(String(index), now - 60_000 + index * 20, 1, 1)), 10_000)
+    expect(meterRate(meter, now, -Infinity, 60_000)).toBeCloseTo(50, 1)
+    // 太老的时刻（超过最长窗口）会被丢掉。
+    expect(meterRate(meter, now + MAX_SPEED_WINDOW_MS + 1, -Infinity, 60_000)).toBe(0)
   })
 
   it('时间是本地时间到秒；数量按单位', () => {

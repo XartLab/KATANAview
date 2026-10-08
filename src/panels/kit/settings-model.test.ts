@@ -32,6 +32,12 @@ describe('设置窗结构', () => {
     expect(pages[1].sections.map((section) => [section.name, section.fields.length])).toEqual([['显示', 1], ['失衡', 2]])
   })
 
+  it('同名的图层从第二个起带序号（两个 RSI、几条提醒）', () => {
+    const layers = ['rsi', 'cvd', 'rsi', 'rsi'].map((ref, index) => ({ id: `l${index}`, ref, hidden: false }))
+    const pages = settingsPages(spec, { ...emptyConfig(), layers }, (ref) => ref.toUpperCase())
+    expect(pages.filter((page) => page.kind === 'layer').map((page) => page.name)).toEqual(['RSI', 'CVD', 'RSI 2', 'RSI 3'])
+  })
+
   it('落点：页 id、主页小节 id，找不到回主页', () => {
     const pages = settingsPages(spec, emptyConfig(), (ref) => ref)
     expect(locateSettings(pages, 'footprint')).toEqual({ page: 'footprint' })
