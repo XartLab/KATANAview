@@ -92,6 +92,14 @@ describe('足迹画法', () => {
     expect(candles.calls.filter((call) => call.op === 'stroke')).toEqual([])
   })
 
+  it('整根都在画面外面的柱不画', () => {
+    const { ctx, calls } = recorder()
+    const f = frame(120)
+    f.price.autoFit(200, 210, 205)
+    drawFootprint(ctx, f, extent(f))
+    expect(calls.filter((call) => call.op === 'rect' || call.op === 'fillText')).toEqual([])
+  })
+
   it('没有价位明细的柱画成蜡烛', () => {
     const { ctx, calls } = recorder()
     const plain: Bar = { time: 0, open: 100, high: 102, low: 99, close: 101, volume: 5 }

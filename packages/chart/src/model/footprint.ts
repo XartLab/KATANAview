@@ -15,23 +15,22 @@ export type FootprintRows = { price: Float64Array; volume: Float64Array; trades:
  */
 export function footprintRows(levels: PriceVolumes, tick: number, group: number): FootprintRows {
   const { stride } = PRICE_VOLUME
-  const keys: number[] = []
-  const sums: number[][] = []
-  for (let at = 0; at < levels.length; at += stride) {
-    const key = Math.floor(Math.round(levels[at] / tick) / group)
-    if (keys[keys.length - 1] !== key) { keys.push(key); sums.push([0, 0, 0, 0]) }
-    const sum = sums[sums.length - 1]
-    sum[0] += levels[at + PRICE_VOLUME.volume]
-    sum[1] += levels[at + PRICE_VOLUME.trades]
-    sum[2] += levels[at + PRICE_VOLUME.buyVolume]
-    sum[3] += levels[at + PRICE_VOLUME.sellVolume]
+  const keyOf = (at: number) => Math.floor(Math.round(levels[at] / tick) / group)
+  // 价位明细按价格升序，行号也就不减：先数有几行，再直接往定长的数组里加（一天的柱有几十万个价位，不为每一行建对象）。
+  let count = 0
+  for (let at = 0, last = NaN; at < levels.length; at += stride) {
+    const key = keyOf(at)
+    if (key !== last) { count++; last = key }
   }
-  const count = keys.length
   const rows: FootprintRows = { price: new Float64Array(count), volume: new Float64Array(count), trades: new Float64Array(count), buy: new Float64Array(count), sell: new Float64Array(count) }
   const places = Math.max(0, -Math.floor(Math.log10(tick) - 1e-9)) + 2
-  for (let index = 0; index < count; index++) {
-    rows.price[index] = Number((keys[index] * group * tick).toFixed(places))
-    ;[rows.volume[index], rows.trades[index], rows.buy[index], rows.sell[index]] = sums[index]
+  for (let at = 0, index = -1, last = NaN; at < levels.length; at += stride) {
+    const key = keyOf(at)
+    if (key !== last) { index++; last = key; rows.price[index] = Number((key * group * tick).toFixed(places)) }
+    rows.volume[index] += levels[at + PRICE_VOLUME.volume]
+    rows.trades[index] += levels[at + PRICE_VOLUME.trades]
+    rows.buy[index] += levels[at + PRICE_VOLUME.buyVolume]
+    rows.sell[index] += levels[at + PRICE_VOLUME.sellVolume]
   }
   return rows
 }

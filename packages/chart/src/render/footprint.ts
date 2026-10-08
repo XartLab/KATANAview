@@ -72,10 +72,20 @@ export class FootprintCache {
     this.used = new Map()
   }
 
+  /** 全部丢掉（网页字体载完时：用后备字体画的位图不能再贴）。 */
+  clear() {
+    this.kept = new Map()
+    this.used = new Map()
+    this.last = ''
+  }
+
   get size() {
     return this.kept.size
   }
 }
+
+/** 一张位图最多多高（设备像素，再高就现画）：放大价格轴后一根柱能有几万像素高，Chromium 贴 65535 像素以上的位图什么都不画，内存也会暴涨。 */
+const MAX_BITMAP = 8192
 
 /** 画一根柱要的东西：柱宽（设备像素）、几档并一行、最小价位、价格轴的缩放（每个价格单位多少设备像素，倒置时是负的）、写不写字、行高（CSS 像素）。 */
 type Geometry = { width: number; group: number; tick: number; scale: number; text: boolean; rowPx: number }
@@ -106,9 +116,12 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
     // 位图的上边：画面上 y 最小的那条行边（倒置时是最低价那边）。
     const ref = scale >= 0 ? top : bottom
     const origin = Math.round(frame.price.yOf(ref) * dpr)
+    // 整根都在画面上面或下面的不画。
+    const [y0, y1] = [frame.price.yOf(top), frame.price.yOf(bottom)]
+    if (Math.max(y0, y1) < 0 || Math.min(y0, y1) > frame.layout.paneHeight) continue
+    const height = Math.max(1, Math.round(Math.abs((top - bottom) * scale)) + 1)
     let image = key ? cache!.take(bar, key) : null
-    if (!image && stable) {
-      const height = Math.max(1, Math.round(Math.abs((top - bottom) * scale)) + 1)
+    if (!image && stable && height <= MAX_BITMAP) {
       image = new OffscreenCanvas(geometry.width, height)
       paintBar(image.getContext('2d')! as unknown as Ctx, frame, footprint, geometry, 0, (price) => Math.round((ref - price) * scale))
       cache!.put(bar, key, image)
@@ -129,7 +142,7 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
 /** 位图的键：会改变一根柱样子的东西（价格轴只看缩放，平移不算）。 */
 function signature(frame: Frame, geometry: Geometry): string {
   const { colors, font, footprint } = frame.options
-  return JSON.stringify([geometry.width, geometry.group, geometry.tick, geometry.scale.toFixed(6), geometry.text, frame.layout.dpr, font, colors.up, colors.down, colors.text, colors.line, footprint])
+  return JSON.stringify([geometry.width, geometry.group, geometry.tick, geometry.scale.toPrecision(9), geometry.text, frame.layout.dpr, font, colors.up, colors.down, colors.text, colors.line, footprint])
 }
 
 /** 一根柱的足迹占的价格范围：最高那行的上沿、最低那行的下沿。 */

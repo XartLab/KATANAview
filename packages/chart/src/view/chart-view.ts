@@ -101,7 +101,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
 
-  const surface = createSurface(container, (device) => { relayout(device); invalidate() }, () => invalidate())
+  const surface = createSurface(container, (device) => { relayout(device); invalidate() }, () => { footprints.clear(); invalidate() })
   const latest = createLatestButton(surface.root, scrollToLatest, () => setCrosshair(null))
   const interaction = attachInteraction({
     model, layout, overlay: surface.overlay,

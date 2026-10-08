@@ -140,9 +140,18 @@ export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, 
 
   useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, precision)) }, [api, ctx.settings, precision])
 
-  // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。
+  // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
+  // 重置视图会把价格轴改回自动，按设置再放回去。
   const footprint = ctx.settings.chartType === 'footprint'
-  useEffect(() => { api?.resetView() }, [api, footprint])
+  const wasFootprint = useRef(footprint)
+  useEffect(() => {
+    if (!api || wasFootprint.current === footprint) return
+    wasFootprint.current = footprint
+    api.resetView()
+    api.applyOptions({ priceScale: chartOptions(ctx.settings, precision).priceScale })
+    // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, footprint])
 
   useEffect(() => {
     if (!api) return
