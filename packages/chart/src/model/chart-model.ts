@@ -1,6 +1,6 @@
 import { computeStudy, studyDef } from '../studies/registry'
 import type { StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
-import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars } from './bars'
+import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'
 import { formatValue } from './format'
 import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
@@ -88,8 +88,8 @@ export class ChartModel {
     return result.added
   }
 
-  update(bar: Bar): 'append' | 'update' | 'ignored' {
-    const result = applyBarUpdate(this.raw, bar)
+  update(bar: Bar, kind?: UpdateKind): 'append' | 'update' | 'ignored' {
+    const result = applyBarUpdate(this.raw, bar, kind)
     if (result.kind === 'ignored') return 'ignored'
     this.raw = result.bars
     this.rebuildDisplay()

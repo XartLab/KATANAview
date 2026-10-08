@@ -7,7 +7,7 @@
 - **CSS 像素**：公开接口、选项、事件里的 x / y 都是 CSS 像素。可画层画的时候用设备像素（乘 `scope.dpr`），见 [可画层](primitives.md)。
 - **逻辑序号**：第 i 根 K 线的中心在序号 i，占 [i − 0.5, i + 0.5)；可以带小数、小于 0、超出数据（右边的未来区域）。
 - **x** 相对图表左边；**y** 相对所在窗格的顶边。主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。
-- **时间**：K 线的开盘时间，Unix 毫秒。
+- **时间**：K 线的开盘时间，Unix 毫秒。柱按序号认，不按时间去重：非时间柱几根可以同一时间开（一张单扫出几根），是几根柱。
 
 ## 创建与数据
 
@@ -16,7 +16,7 @@
 | `createChart(container, options?)` | 挂到容器上，返回 `ChartApi`。 |
 | `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
 | `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
-| `update(bar)` | 同一根更新或新开一根；比最后一根旧的忽略。 |
+| `update(bar, kind?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。 |
 | `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
 | `applyOptions(patch)` / `options()` | 改选项 / 读选项，见 [选项](options.md)。 |
 | `screenshot()` | 主层 + 上层合成的一张画布。 |
@@ -91,4 +91,4 @@ ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡。Delta、C
 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume` 等）。
+`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`UpdateKind` 等）。
