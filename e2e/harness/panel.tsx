@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { sourceById } from '../../src/connections/sources'
 import type { PanelKind } from '../../src/panels/catalog'
-import { resolveSettings } from '../../src/panels/kit/config'
+import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint-client'
 import { createPaintHost } from '../../src/panels/kit/paint-host'
@@ -32,7 +32,8 @@ import '../../src/styles/symbol.css'
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
 // connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组。
-// 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的。
+// 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
+// 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
@@ -59,20 +60,36 @@ const paintHost = createPaintHost({
 const port: PaintPort = { postMessage: (message) => paintHost.handle(message), addEventListener: (_type, listener) => { listeners.push(listener) } }
 
 const spec = specFor(kind)
-// 自选列表照应用一样走同一个纯函数，改了就更新这份（不存）。
-const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts) } })
+type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
+const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harnessWorkspaces ?? [])
+  .map(({ id, name, widgets }) => ({ id, name, layout: { panes: [{ widgets }] } }))
+// 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
+const store = createStore({
+  prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts) },
+  workspace: { workspaces },
+})
 const host: PanelHost = {
   store,
   toggleIndicatorFavorite: () => {},
   watchlistAction: (action) => {
     const { lists, result } = applyWatchlistAction(store.state.prefs.watchlists, action, () => `w-${Math.random().toString(36).slice(2, 10)}`)
-    store.setState((state) => ({ prefs: { ...state.prefs, watchlists: lists } }))
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
     return result
   },
   alertAction: (action) => {
     const { book, result } = applyAlertAction(store.state.prefs.alerts, action, Date.now(), () => `a-${Math.random().toString(36).slice(2, 10)}`)
-    store.setState((state) => ({ prefs: { ...state.prefs, alerts: book } }))
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
     return result
+  },
+  // 测试台只认图层的开关与删除（告警面板只发这个）。
+  panelAction: (widgetId, action) => {
+    if (action.type !== 'layer') return { ok: false, message: '测试台只认图层' }
+    const widget = store.state.workspace.workspaces.flatMap((item) => item.layout.panes[0].widgets).find((item) => item.id === widgetId)
+    if (!widget) return { ok: false, message: '面板不存在' }
+    const config = updateLayer(widget.config, action.id, action)
+    if (typeof config === 'string') return { ok: false, message: config }
+    store.setState((state) => ({ ...state, workspace: { workspaces: state.workspace.workspaces.map((item) => ({ ...item, layout: { panes: item.layout.panes.map((pane) => ({ widgets: pane.widgets.map((entry) => entry.id === widgetId ? { ...entry, config } : entry) })) } })) } }))
+    return { ok: true }
   },
 }
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置照应用一样生效。 */
@@ -136,6 +153,8 @@ export type PanelHarness = {
   alerts(): AlertBook
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
   alert(action: AlertAction): ActionResult
+  /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
+  layers(): Record<string, Layer[]>
 }
 
 const harness: PanelHarness = {
@@ -144,6 +163,7 @@ const harness: PanelHarness = {
   chart: () => liveCharts.get('harness'),
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
+  layers: () => Object.fromEntries(store.state.workspace.workspaces.flatMap((item) => item.layout.panes[0].widgets).map((widget) => [widget.id, widget.config.layers])),
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

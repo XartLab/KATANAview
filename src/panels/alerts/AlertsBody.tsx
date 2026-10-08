@@ -6,32 +6,36 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
+import { Toggle } from '../../ui/Toggle'
 import { statusName, type PriceAlert } from '../kit/alerts'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { ActionResult, PanelContext } from '../kit/types'
-import { STATUS_LED, conditionText, expiryText, formatLevel, newAlert, symbolCode, timeText, visibleAlerts } from './alerts-view'
+import { STATUS_LED, conditionText, expiryText, formatLevel, newAlert, symbolCode, tapeAlertRows, timeText, visibleAlerts } from './alerts-view'
 
-// 告警面板主体（照 TradingView 的告警管理，#40）：两页，告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
-// 行尾停止 / 恢复、编辑、删除）与触发记录（时刻、品种、条件、成交价，能清空）。点一行在联动的图上打开那个品种，双击编辑。
-// 改动都走 PanelHost.alertAction；判定只在页面开着时做，最上面一行说明。
+// 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
+// 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能清空）。
+// 点一行在联动的图上打开那个品种，双击编辑。价格告警的改动走 PanelHost.alertAction，磁带提醒的开关走 PanelHost.panelAction
+// （跟在磁带里开关是同一个入口）；判定只在页面开着时做，最下面一行说明。
 
-type Page = 'alerts' | 'log'
+type Page = 'alerts' | 'tape' | 'log'
 
 export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const book = useSelector(host.store, (state) => state.prefs.alerts)
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const workspaces = useSelector(host.store, (state) => state.workspace)
   const directory = useDirectory(connections)
   const [page, setPage] = useState<Page>('alerts')
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const precision = (ref: string) => directory?.byRef.get(ref)?.precision ?? null
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
+  const tapeRows = tapeAlertRows(workspaces)
 
   // 告警变了（别处改过、编辑窗存过）或换页时，上一句提示就过时了。
-  useEffect(() => { setMessage(null) }, [book, page])
-  const run = (alert: PriceAlert, result: ActionResult) => setMessage(result.ok ? null : { text: `${symbolCode(alert.symbol)}：${result.message}`, bad: true })
+  useEffect(() => { setMessage(null) }, [book, workspaces, page])
+  const run = (subject: string, result: ActionResult) => setMessage(result.ok ? null : { text: `${subject}：${result.message}`, bad: true })
   const open = (symbol: string) => { if (symbol !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol }) }
   const edit = (alert: PriceAlert) => ctx.openDialog({ type: 'alert', id: alert.id })
   /** 行尾的按钮：双击只算一下（删掉一行后下一行正好移到指针底下，第二下会点中它）。 */
@@ -51,6 +55,28 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           <span role="cell">{conditionText(item, precision(item.symbol))}</span>
           <span role="cell" className="kc-alerts-end kc-alerts-num">{formatLevel(item.last, precision(item.symbol))}</span>
         </div>)}
+      </div>
+  } else if (page === 'tape') {
+    content = tapeRows.length === 0
+      ? <PanelState tag="空" title="还没有磁带提醒"><p>在智能磁带工具条的「提醒」里添加，这里统一开关。</p></PanelState>
+      : <div className="kc-alerts-table is-tape" role="table" aria-label="磁带提醒">
+        <div role="row" className="kc-alerts-head">
+          <span role="columnheader">开关</span><span role="columnheader">磁带</span><span role="columnheader">提醒</span><span role="columnheader">提示音</span>
+        </div>
+        {tapeRows.map((row) => {
+          const code = row.symbol ? symbolCode(row.symbol) : '未选品种'
+          return <div role="row" key={`${row.widgetId}:${row.layerId}`} className={`kc-alerts-row${row.on ? '' : ' is-stopped'}${row.symbol !== null && row.symbol === ctx.instance.symbol ? ' is-opened' : ''}`}
+            onClick={() => { if (row.symbol) open(row.symbol) }} title={row.symbol ? `点一下在联动的图上打开 ${row.symbol}` : undefined}>
+            <span role="cell" onClick={(event) => event.stopPropagation()}>
+              <Toggle checked={row.on} label={`启用：${row.where} ${code} ${row.label}`} onChange={(on) => run(code, host.panelAction(row.widgetId, { type: 'layer', id: row.layerId, hidden: !on }))} />
+            </span>
+            <span role="cell" className="kc-alerts-symbol">{row.symbol ? <OpenButton symbol={row.symbol} onOpen={open} /> : <b>{code}</b>}<small>{row.where}</small></span>
+            <span role="cell" className="kc-alerts-condition">
+              <span><i className="kc-alerts-swatch" style={{ background: row.color }} aria-hidden="true" />{row.label}</span><small>量按{row.unit}</small>
+            </span>
+            <span role="cell">{row.tone ?? '不响'}</span>
+          </div>
+        })}
       </div>
   } else if (book.alerts.length === 0) {
     content = <PanelState tag="空" title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
@@ -78,10 +104,10 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           <span role="cell" className="kc-alerts-time">{timeText(alert.triggeredAt)}</span>
           <span role="cell" className="kc-alerts-actions" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
             {active
-              ? <IconButton label={`停止：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="停止" onClick={once(() => run(alert, host.alertAction({ type: 'stop', id: alert.id })))}><Pause /></IconButton>
-              : <IconButton label={`恢复：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="恢复" onClick={once(() => run(alert, host.alertAction({ type: 'resume', id: alert.id })))}><Play /></IconButton>}
+              ? <IconButton label={`停止：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="停止" onClick={once(() => run(symbolCode(alert.symbol), host.alertAction({ type: 'stop', id: alert.id })))}><Pause /></IconButton>
+              : <IconButton label={`恢复：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="恢复" onClick={once(() => run(symbolCode(alert.symbol), host.alertAction({ type: 'resume', id: alert.id })))}><Play /></IconButton>}
             <IconButton label={`编辑：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="编辑" onClick={once(() => edit(alert))}><Pencil /></IconButton>
-            <IconButton label={`删除：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="删除" onClick={once(() => run(alert, host.alertAction({ type: 'delete', id: alert.id })))}><Trash2 /></IconButton>
+            <IconButton label={`删除：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`} title="删除" onClick={once(() => run(symbolCode(alert.symbol), host.alertAction({ type: 'delete', id: alert.id })))}><Trash2 /></IconButton>
           </span>
         </div>
       })}
@@ -90,13 +116,18 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
 
   return <div className="kc-alerts">
     <div className="kc-alerts-bar">
-      <Segmented size="sm" label="告警面板" value={page} options={[['alerts', filter === 'all' ? `告警 ${book.alerts.length}` : `告警 ${shown.length} / ${book.alerts.length}`], ['log', `触发记录 ${book.log.length}`]]} onValue={(next) => setPage(next as Page)} />
+      <Segmented size="sm" label="告警面板" value={page} options={[
+        ['alerts', filter === 'all' ? `告警 ${book.alerts.length}` : `告警 ${shown.length} / ${book.alerts.length}`],
+        ['tape', `磁带提醒 ${tapeRows.length}`],
+        ['log', `触发记录 ${book.log.length}`],
+      ]} onValue={(next) => setPage(next as Page)} />
       {page === 'log' && book.log.length > 0 && <Button size="sm" onClick={() => host.alertAction({ type: 'clearLog' })}>清空记录</Button>}
     </div>
     <div className="kc-alerts-body">{content}</div>
     <p className={`kc-alerts-message${message?.bad ? ' is-bad' : ''}`} role="status">{message?.text ?? ''}</p>
     <p className="kc-alerts-note">
-      只在页面开着时判断；关了页面不触发。{ctx.instance.group === null && '没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
+      {page === 'tape' ? '磁带提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。' : '只在页面开着时判断；关了页面不触发。'}
+      {ctx.instance.group === null && '没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
     </p>
   </div>
 }

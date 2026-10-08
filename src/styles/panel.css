@@ -371,6 +371,7 @@
 .kc-alerts-body > .kc-panel-state { position: absolute; inset: 0; }
 .kc-alerts-table { display: grid; grid-template-columns: auto minmax(96px, 220px) minmax(110px, 200px) auto auto auto auto; align-content: start; min-width: min-content; }
 .kc-alerts-table.is-log { grid-template-columns: auto minmax(96px, 220px) minmax(110px, 1fr) auto; }
+.kc-alerts-table.is-tape { grid-template-columns: auto minmax(96px, 220px) minmax(140px, 1fr) auto; }
 .kc-alerts-head, .kc-alerts-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
 .kc-alerts-head { position: sticky; top: 0; z-index: 1; height: 26px; border-bottom: 1px solid var(--line-100); background: var(--bg-100); }
 .kc-alerts-head > span { padding: 0 8px; color: var(--ink-300); font: 500 11.5px/1 var(--font-sans); white-space: nowrap; }
@@ -388,6 +389,8 @@
 /* 备注不撑宽这一列（宽度不算它的），放不下写省略号。 */
 .kc-alerts-symbol small { width: 0; min-width: 100%; overflow: hidden; color: var(--ink-300); font-size: 11px; text-overflow: ellipsis; }
 .kc-alerts-num, .kc-alerts-time { font-variant-numeric: tabular-nums; }
+/* 磁带提醒铺的底色。 */
+.kc-alerts-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; vertical-align: 0; }
 .kc-alerts-actions { display: inline-flex; justify-content: flex-end; gap: 2px; opacity: .55; }
 .kc-alerts-row:hover .kc-alerts-actions, .kc-alerts-row:focus-within .kc-alerts-actions { opacity: 1; }
 .kc-alerts-message { flex: none; margin: 0; padding: 6px 10px; border-top: 1px solid var(--line-100); color: var(--ink-300); font: 400 11.5px/16px var(--font-sans); }

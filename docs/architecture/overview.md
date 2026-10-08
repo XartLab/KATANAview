@@ -30,6 +30,7 @@
 2. 都变成一个 `PanelAction`，交给 `controller.panelAction(widgetId, action)`。
 3. 控制器按面板的 `PanelSpec` 校验、改工作区模型、存档，store 通知界面。
 4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表、价格告警经 `PanelHost.watchlistAction`、`alertAction`，见 ADR 0010）。
+   少数面板要看见、改别的面板（告警面板开关各磁带的提醒）：读 `PanelHost` 给的各工作区面板清单，改经 `PanelHost.panelAction`，也就是第 2 步的同一个入口（ADR 0003）。
 
 ## 画图 Worker
 
