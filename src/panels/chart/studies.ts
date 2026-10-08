@@ -29,11 +29,10 @@ export function layerInputs(ref: string): readonly LayerInput[] | string {
   })
 }
 
-/** 图例上的名字照 TradingView：短名 + 参数值（「RSI 14 收盘」）。开关类参数不列；画成表格的只有行开关与显示设置，只写短名。 */
+/** 图例上的名字照 TradingView：短名 + 参数值（「RSI 14 收盘」）。开关类、先后、标了不进图例的（样式、过滤一类）不列。 */
 export function studyLabel(def: StudyDef, params: LayerParams | undefined): string {
-  if (def.table) return def.short
   const values = resolveInputs(def, params)
-  const shown = def.inputs.filter((input) => input.type !== 'bool' && input.type !== 'order').map((input) => {
+  const shown = def.inputs.filter((input) => input.type !== 'bool' && input.type !== 'order' && input.legend !== false).map((input) => {
     const value = values[input.key]
     const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
     return options ? options.find(([id]) => id === value)?.[1] ?? String(value) : String(value)

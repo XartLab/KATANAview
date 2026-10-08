@@ -463,3 +463,8 @@
   - 拖动中被拖的那一行跟着指针走、描框，底下那一行的数盖一层背景（不然看着像是被拖那行的数），落点画一条线；ATAS 是整行连格子一起跟着走。
   - 先后存在指标参数 `rowOrder`（只记显示着的行）；后来再打开的行接在排过的后面、按默认顺序（ATAS 按它原来的位次插回去）。
   - 引擎只发事件，参数由面板改（走 panelAction 的 layer），存档里就有。
+- Claude 定的（订单流指标第一批的副图部分 #105，照 ATAS 开源的 Delta.cs、CumulativeDelta.cs、BidAsk.cs、AskBidBars.cs、VolumePerTrade.cs）：
+  - Delta、CVD、Bid Ask 也改成要逐笔（图上有它们时时间柱也从逐笔建，只到日线），跟 ATAS 一样全按逐笔算；没有价位明细时退回 K 线的主动买入量。
+  - Delta 的背离点 ATAS 画在主图的 K 线上下，要主图标记的能力，跟第二批（主图叠加类）一起做；这一版先做背离柱涂色。
+  - Delta、CVD 的蜡烛用图表的涨跌色；成交量提示标签、提醒没做（还没有指标提醒）。
+  - 参数加 `legend: false`（照 Pine 的 display.status_line）：样式、过滤、会话这类显示设置不写进图例，图例只写名字。

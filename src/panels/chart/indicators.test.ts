@@ -39,9 +39,17 @@ describe('图层与指标引擎', () => {
     expect(layerInputs('absorption')).toBe('要逐笔成交，下一步做')
   })
 
-  it('图例名照 TradingView：短名 + 参数', () => {
+  it('图例名照 TradingView：短名 + 参数；样式、过滤、会话一类标了不进图例的不写', () => {
     expect(studyLabel(studyDef('rsi')!, { length: 21 })).toBe('RSI 21 收盘')
-    expect(studyLabel(studyDef('cvd')!, undefined)).toBe('CVD')
+    expect(studyLabel(studyDef('cvd')!, { mode: 'line', session: 'custom', sessionStart: 8 })).toBe('CVD')
+    expect(studyLabel(studyDef('delta')!, { mode: 'histogram', filter: 5 })).toBe('Delta')
+    expect(studyLabel(studyDef('cluster-statistics')!, { session: 'none' })).toBe('集群统计')
+  })
+
+  it('选项参数在参数窗里是下拉', () => {
+    const inputs = layerInputs('delta')
+    if (typeof inputs === 'string') throw new Error(inputs)
+    expect(inputs.find((input) => input.key === 'mode')).toMatchObject({ type: 'enum', default: 'candles' })
   })
 })
 
