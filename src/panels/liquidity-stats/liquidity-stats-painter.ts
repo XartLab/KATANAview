@@ -7,7 +7,7 @@ import { BUCKET_MS, SAMPLE_MS, WINDOW, bucketAverages, liquidityReadout, type Li
 // 流动性统计在画图 Worker 里的那一半：先订实时盘口，再向数据源要 24 个半小时里每分钟一本的盘口历史（多要一格，
 // 第一格才有得比），每本只记离中间价 ±2.5% 以内的买、卖挂单额。之后每过一分钟从实时盘口采一本接上，不重新要。
 // 头部的读数（DOM）每半秒算一次回报给主线程：没指着图时是现在的盘口；指着图时是那一格的平均，跟着指针换。
-// 要不到就过 10 秒再要。
+// 要不到就过 10 秒再要。档宽变了（打开时还不知道价格，按最小价位要的历史只覆盖最优价附近一小段）就重新要。
 
 export const LIQUIDITY_STATS_PAINTER = 'liquidityStats'
 export const RETRY_MS = 10_000
@@ -53,15 +53,20 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
     report({ readout: liquidityReadout(bucketAverages(samples, Date.now(), COUNT), live(), hover) })
   }
 
-  const abort = new AbortController()
-  const stop = env.feed.subscribeDepth!({ symbol: env.symbol }, (update) => book.apply(update))
+  let request = new AbortController()
+  const stop = env.feed.subscribeDepth!({ symbol: env.symbol }, (change) => book.apply(change))
 
   function load() {
+    request.abort()
+    clearTimeout(retry)
+    const controller = request = new AbortController()
     const now = Date.now()
     const start = Math.floor(now / BUCKET_MS) * BUCKET_MS - (COUNT - 1) * BUCKET_MS
-    env.feed.getDepthHistory!({ symbol: env.symbol, start, end: now, step: SAMPLE_MS, group: view.group, depth: view.depth, signal: abort.signal })
+    sampled = null
+    report({ state: 'loading', message: undefined, readout: null })
+    env.feed.getDepthHistory!({ symbol: env.symbol, start, end: now, step: SAMPLE_MS, group: view.group, depth: view.depth, signal: controller.signal })
       .then((books) => {
-        if (abort.signal.aborted) return
+        if (controller.signal.aborted) return
         samples = []
         for (const snapshot of books) {
           const sides = bandSides(snapshot.bids, snapshot.asks)
@@ -73,7 +78,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
         env.invalidate()
       })
       .catch((error: unknown) => {
-        if (abort.signal.aborted) return
+        if (controller.signal.aborted) return
         report({ state: 'error', message: error instanceof Error ? error.message : String(error) })
         retry = setTimeout(load, RETRY_MS)
       })
@@ -99,7 +104,9 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
 
   return {
     view(next) {
+      const previous = view
       view = next as LiquidityStatsView
+      if (view.group !== previous.group || view.depth !== previous.depth) load()
       env.invalidate()
     },
     resize(next) { size = next },
@@ -120,6 +127,6 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
         width: size.width, height: size.height, palette: view.palette, hover, zero: false,
       })
     },
-    dispose() { abort.abort(); stop(); clearInterval(timer); clearTimeout(retry) },
+    dispose() { request.abort(); stop(); clearInterval(timer); clearTimeout(retry) },
   }
 }
