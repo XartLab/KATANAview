@@ -4,6 +4,6 @@
 图表引擎自己的路线在 [图表的路线](../packages/chart/docs/roadmap.md)。
 
 1. **行情类面板第一轮**（按 ATAS 的顺序，跟踪 issue [#41](https://github.com/XartLab/KatanaConsole/issues/41)，取舍见 [决策记录](decisions.md)）：
-   1. OpenMarket 的面板：告警（#40）。
+   1. 告警收尾：磁带提醒接进告警列表（#40 剩下的，#36 定的「每条带开关」）。
 2. **正式行情**：接我们自己的后端（同一个数据接口），回测也从这里拿历史。
 3. **要账户或后端数据的面板**：账户、仓位、订单、下单、A 股、量化、模型、OpenAlice，等后端有了再做。

@@ -1,0 +1,40 @@
+import { parseSymbolRef } from '@katanaview/market'
+import type { LedState } from '../../ui/Led'
+import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
+import { formatDayMinute } from '../kit/time-format'
+import type { PanelContext } from '../kit/types'
+
+// 告警面板的纯逻辑：筛选、排序、每一格写什么。告警本身（增删改、判定）在 kit/alerts.ts。
+// 状态的颜色照 TradingView 的告警管理：生效绿、已触发停止橙、手动停止灰、已过期红。
+
+export const STATUS_FILTERS = [['all', '全部'], ['active', '生效'], ['triggered', '已触发'], ['stopped', '已停止'], ['expired', '已过期']] as const
+export type StatusFilter = (typeof STATUS_FILTERS)[number][0]
+
+export const STATUS_LED: Record<AlertStatus, LedState> = { active: 'ok', triggered: 'warn', stopped: 'off', expired: 'danger' }
+
+/** 按状态筛；新建的在前（同一毫秒建的，后加的在前）。 */
+export function visibleAlerts(alerts: readonly PriceAlert[], filter: string): PriceAlert[] {
+  return alerts
+    .map((alert, index) => ({ alert, index }))
+    .filter(({ alert }) => filter === 'all' || alert.status === filter)
+    .sort((a, b) => b.alert.createdAt - a.alert.createdAt || b.index - a.index)
+    .map(({ alert }) => alert)
+}
+
+/** 价格：知道品种精度就按精度，不知道照原样，都加千分位。 */
+export const formatLevel = (value: number, precision: number | null) =>
+  value.toLocaleString('en-US', precision === null ? { maximumFractionDigits: 10 } : { minimumFractionDigits: precision, maximumFractionDigits: precision })
+
+export const symbolCode = (ref: string) => parseSymbolRef(ref).code
+
+/** 「上穿 96,500.0」。 */
+export const conditionText = (alert: Pick<PriceAlert | AlertTrigger, 'condition' | 'price'>, precision: number | null) =>
+  `${conditionName(alert.condition)} ${formatLevel(alert.price, precision)}`
+
+export const expiryText = (alert: PriceAlert) => (alert.expiresAt === null ? '不过期' : formatDayMinute(alert.expiresAt))
+
+export const timeText = (time: number | null) => (time === null ? '—' : formatDayMinute(time))
+
+/** 新建：在这个面板的品种上（没选品种时先打开品种搜索选一个）。 */
+export const newAlert = (ctx: PanelContext) =>
+  ctx.openDialog(ctx.instance.symbol ? { type: 'alert', symbol: ctx.instance.symbol } : { type: 'instruments' })
