@@ -65,7 +65,8 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     ctx.restore()
   }
   const daily = options.intervalMs !== null && options.intervalMs >= 86_400_000
-  const text = formatCrosshairTime(bar.time, options.timeZone, daily, options.intervalMs !== null && options.intervalMs < 60_000)
+  // 没有固定周期（非时间柱，一根可能只有几秒）或周期不到一分钟时带秒。
+  const text = formatCrosshairTime(bar.time, options.timeZone, daily, options.intervalMs === null || options.intervalMs < 60_000)
   ctx.font = scaleFont(options.font, dpr)
   const width = ctx.measureText(text).width / dpr + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)

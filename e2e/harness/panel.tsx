@@ -7,6 +7,9 @@ import { sourceById } from '../../src/connections/sources'
 import type { PanelKind } from '../../src/panels/catalog'
 import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
+import { createFlowHost } from '../../src/panels/kit/flow-host'
+import type { FromFlow } from '../../src/panels/kit/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint-client'
 import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
@@ -59,6 +62,14 @@ const paintHost = createPaintHost({
   now: () => performance.now(),
 })
 const port: PaintPort = { postMessage: (message) => paintHost.handle(message), addEventListener: (_type, listener) => { listeners.push(listener) } }
+// 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
+const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
+const flowHost = createFlowHost({
+  feed: (id) => sourceById(id)?.feed() ?? null,
+  post: (message) => queueMicrotask(() => { for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>) }),
+  env: { now: () => Date.now(), clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+})
+const flowPort: FlowPort = { postMessage: (message) => flowHost.handle(message), addEventListener: (_type, listener) => { flowListeners.push(listener) } }
 
 const spec = specFor(kind)
 type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
@@ -132,10 +143,12 @@ function Harness() {
 
 createRoot(document.getElementById('root')!).render(
   <PaintContext value={createPaintClient(port)}>
-    <PanelHostContext value={host}>
-      {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
-      <div className="kc-app"><div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}><Harness /></div></div>
-    </PanelHostContext>
+    <FlowContext value={createFlowClient(() => flowPort)}>
+      <PanelHostContext value={host}>
+        {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
+        <div className="kc-app"><div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}><Harness /></div></div>
+      </PanelHostContext>
+    </FlowContext>
   </PaintContext>,
 )
 

@@ -1,0 +1,17 @@
+import { sourceById } from './connections/sources'
+import { createFlowHost } from './panels/kit/flow-host'
+import type { FromFlow, ToFlow } from './panels/kit/flow-protocol'
+
+// 订单流 Worker 的入口（#101、#102）：按数据源 id 自己建数据源，在后台取逐笔、建非时间柱，建好的柱报给主线程的图表。
+// 主线程由 main.tsx 在第一次用到时建这个 Worker，经 panels/kit/flow-client 说话。
+
+type Scope = { postMessage(message: FromFlow): void; onmessage: ((event: MessageEvent<ToFlow>) => void) | null }
+const scope = self as unknown as Scope
+
+const host = createFlowHost({
+  feed: (id) => sourceById(id)?.feed() ?? null,
+  post: (message) => scope.postMessage(message),
+  env: { now: () => Date.now(), clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+})
+
+scope.onmessage = ({ data }) => host.handle(data)

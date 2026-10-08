@@ -1,4 +1,5 @@
-import type { MenuEntry, PanelContext } from '../kit/types'
+import type { TradeBarRule } from '@katanaview/chart'
+import type { MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
@@ -12,6 +13,35 @@ export const TIMEFRAME_GROUPS: readonly (readonly [string, (id: string) => boole
   ['秒', (id) => id.startsWith('S')], ['分钟', (id) => id.startsWith('M') && !id.startsWith('MN')], ['小时', (id) => id.startsWith('H')], ['日以上', (id) => /^(D|W|MN|Y)/.test(id)],
 ]
 export const BAR_TYPES = [['time', '时间'], ['tick', 'Tick'], ['volume', 'Volume'], ['range', 'Range'], ['renko', 'Renko'], ['delta', 'Delta'], ['reversal', 'Reversal']] as const
+/**
+ * 非时间柱的默认大小（ATAS 的文档没写，Claude 定）：Tick 是笔数，Volume、Delta 是成交量（基础币），Range、Renko、Reversal 是最小价位数。
+ * 按 SIM1、BTC 永续这类品种（最小价位 0.1、价格 6 万上下）调的，一天几百到几千根；别的品种在设置里改。
+ */
+export const BAR_SIZES: Record<string, number> = { tick: 500, volume: 1000, delta: 100, range: 1000, renko: 1000, reversal: 1000 }
+export const REVERSAL_VALUE = 500
+
+/** 设置里的柱类型与大小换成建柱的规则；时间柱是 null。 */
+export function barRule(settings: Settings): TradeBarRule | null {
+  const size = Math.max(1, Number(settings.barSize) || 1)
+  const ticks = Math.round(size)
+  switch (settings.barType) {
+    case 'tick': return { type: 'tick', trades: ticks }
+    case 'volume': return { type: 'volume', volume: size }
+    case 'delta': return { type: 'delta', delta: size }
+    case 'range': return { type: 'range', ticks }
+    case 'renko': return { type: 'renko', ticks }
+    case 'reversal': return { type: 'reversal', probe: ticks, value: Math.max(1, Math.round(Number(settings.reversalValue) || 1)) }
+    default: return null
+  }
+}
+
+/** 选一种非时间柱：换了种类就用它的默认大小，同一种保持现在的大小。 */
+export function chooseBarType(ctx: PanelContext, id: string) {
+  if (ctx.settings.barType === id) return
+  set(ctx, 'barType', id)
+  set(ctx, 'barSize', BAR_SIZES[id])
+  if (id === 'reversal') set(ctx, 'reversalValue', REVERSAL_VALUE)
+}
 
 export const CHART_TYPES = [
   ['candles', '蜡烛'], ['hollow', '空心蜡烛'], ['heikinAshi', 'Heikin Ashi'],
@@ -37,7 +67,12 @@ export const toggle = (ctx: PanelContext, key: string) => set(ctx, key, ctx.sett
 export const choice = (ctx: PanelContext, key: string, options: readonly (readonly [string, string])[]): MenuEntry[] =>
   options.map(([id, label]) => ({ type: 'item', label, checked: ctx.settings[key] === id, onSelect: () => set(ctx, key, id) }))
 
-export const timeframeLabel = (ctx: PanelContext) => ctx.settings.barType === 'time' ? String(ctx.settings.timeframe) : `${labelOf(BAR_TYPES, ctx.settings.barType)} ${ctx.settings.barSize}`
+/** 周期按钮上的字：时间柱写周期，非时间柱写种类加大小（Range 柱绝不标成 1m，KATANAview 定的）。 */
+export const timeframeLabel = (ctx: PanelContext) => {
+  const { barType, barSize, reversalValue, timeframe } = ctx.settings
+  if (barType === 'time') return String(timeframe)
+  return `${labelOf(BAR_TYPES, barType)} ${barSize}${barType === 'reversal' ? `/${reversalValue}` : ''}`
+}
 export const chooseTimeframe = (ctx: PanelContext, id: string) => { set(ctx, 'barType', 'time'); set(ctx, 'timeframe', id) }
 
 /** 时间框架菜单照 OpenMarket：按秒 / 分 / 时 / 日分组，点星收藏（收藏的出现在工具条上）；再加 ATAS 的非时间柱。 */
@@ -57,7 +92,10 @@ export const timeframeEntries = (ctx: PanelContext): MenuEntry[] => {
   return [
     ...groups,
     { type: 'separator' },
-    { type: 'submenu', label: '非时间柱', entries: BAR_TYPES.filter(([id]) => id !== 'time').map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.barType === id, onSelect: () => set(ctx, 'barType', id) })) },
+    { type: 'submenu', label: '非时间柱', entries: BAR_TYPES.filter(([id]) => id !== 'time').map(([id, label]): MenuEntry => ({
+      type: 'item', label, hint: ctx.settings.barType === id ? timeframeLabel(ctx).slice(label.length + 1) : String(BAR_SIZES[id]),
+      checked: ctx.settings.barType === id, onSelect: () => chooseBarType(ctx, id),
+    })) },
     star,
   ]
 }

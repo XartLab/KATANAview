@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
+import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
@@ -65,4 +66,6 @@ import.meta.hot?.dispose(() => { releaseAlerts.abort(); stopAlerts() })
 const paint = createPaintClient(new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' }))
 // 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。
 if (import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on') Object.assign(window, { katanaPaint: paint })
-createRoot(root).render(<PaintContext value={paint}><RouterProvider router={createConsoleRouter(controller)} /></PaintContext>)
+// 订单流 Worker：非时间柱在它里面取逐笔、建柱（#101、#102）；第一次用到时才建。
+const flow = createFlowClient(() => new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' }))
+createRoot(root).render(<PaintContext value={paint}><FlowContext value={flow}><RouterProvider router={createConsoleRouter(controller)} /></FlowContext></PaintContext>)

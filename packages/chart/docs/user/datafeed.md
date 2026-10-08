@@ -60,7 +60,8 @@ type FeedStatusListener = (live: boolean, message?: string) => void
 - `Trade`：`{ id, time, price, amount, side, before?, after? }`。`amount` 是成交量（基础币），`side` 是主动方（吃单方）：
   `buy` 是主动买、`sell` 是主动卖，数据源分不出时是 `unknown`。
 - `getTrades` 按时间升序返回时间在 [`start`, `end`] 里最近的最多 `limit` 笔；规则同 `getBars`。
-- `subscribeTrades` 按批推实时成交，批内升序，批与批之间不重不漏。
+- `subscribeTrades` 按批推实时成交，批内升序，批与批之间不重不漏：从订阅那一刻起的成交都要推到，连上之前、断线重连之间的空档
+  由数据源自己补上（跟盘口的断档一样）。用的一方先订实时、再取到「现在」为止的历史，两段按成交 id 去重就接得上。
 
 #### 成交前后的买一卖一
 
