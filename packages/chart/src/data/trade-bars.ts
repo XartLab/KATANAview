@@ -39,6 +39,8 @@ type Cell = { volume: number; trades: number; buy: number; sell: number }
 /** 正在形成的柱（总是最后一根）；价格以最小价位计。 */
 type Forming = {
   time: number
+  /** 最后一笔成交的时间。 */
+  last: number
   day: number
   bucket: number
   open: number
@@ -99,10 +101,11 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     priceVolumes: priceVolumes(bar.cells),
     maxDelta: bar.maxDelta,
     minDelta: bar.minDelta,
+    lastTime: bar.last,
   })
 
   const open = (trade: Trade, tick: number, bucket: number): Forming => ({
-    time: rule.type === 'time' ? bucket : trade.time, day: day!, bucket, open: tick, high: tick, low: tick, close: tick,
+    time: rule.type === 'time' ? bucket : trade.time, last: trade.time, day: day!, bucket, open: tick, high: tick, low: tick, close: tick,
     volume: 0, buy: 0, sell: 0, trades: 0, delta: 0, maxDelta: -Infinity, minDelta: Infinity, cells: new Map(),
   })
 
@@ -115,6 +118,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     bar.high = Math.max(bar.high, tick)
     bar.low = Math.min(bar.low, tick)
     bar.close = tick
+    bar.last = trade.time
     bar.volume += trade.amount
     bar.trades += 1
     let cell = bar.cells.get(tick)
@@ -146,7 +150,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
         bar.low = Math.min(bar.low, from, to)
         close()
       } else {
-        bars.push({ time: trade.time, open: price(from), high: price(Math.max(from, to)), low: price(Math.min(from, to)), close: price(to), volume: 0, buyVolume: 0, priceVolumes: new Float64Array(0), maxDelta: 0, minDelta: 0 })
+        bars.push({ time: trade.time, open: price(from), high: price(Math.max(from, to)), low: price(Math.min(from, to)), close: price(to), volume: 0, buyVolume: 0, priceVolumes: new Float64Array(0), maxDelta: 0, minDelta: 0, lastTime: trade.time })
       }
     }
   }

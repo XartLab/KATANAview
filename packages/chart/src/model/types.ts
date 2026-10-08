@@ -28,8 +28,8 @@ export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
 /**
  * 一根 K 线。time 是开盘时间（毫秒 epoch）；非时间柱是第一笔成交的时间，几根柱可以同一毫秒开（逐笔建柱时一张单扫出几根）。
  * buyVolume 是主动买入量（数据源给了才有），有它才能算 Delta / CVD。
- * 下面三项只有从逐笔建的柱才有（照 ATAS 的柱：价位明细、MaxDelta / MinDelta）：priceVolumes 是这根柱每个价位的成交（见 PriceVolumes）；
- * maxDelta / minDelta 是柱内 Delta（主动买量减主动卖量）每一笔之后的最高与最低。
+ * 下面几项只有从逐笔建的柱才有（照 ATAS 的柱：价位明细、MaxDelta / MinDelta、LastTime）：priceVolumes 是这根柱每个价位的成交
+ * （见 PriceVolumes）；maxDelta / minDelta 是柱内 Delta（主动买量减主动卖量）每一笔之后的最高与最低；lastTime 是最后一笔成交的时间。
  */
 export type Bar = {
   time: number
@@ -42,6 +42,7 @@ export type Bar = {
   priceVolumes?: PriceVolumes
   maxDelta?: number
   minDelta?: number
+  lastTime?: number
 }
 
 export type SeriesType =
