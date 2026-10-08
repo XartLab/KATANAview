@@ -27,8 +27,11 @@ function studyExtent(output: StudyOutput, from: number, to: number, range: Exten
     for (let target = from; target <= to; target++) {
       const value = plot.values[target - offset]
       if (value === null || value === undefined) continue
-      if (value < range.low) range.low = value
-      if (value > range.high) range.high = value
+      // 蜡烛、美国线按高低包进来。
+      const low = plot.ohlc?.low[target - offset] ?? value
+      const high = plot.ohlc?.high[target - offset] ?? value
+      if (Math.min(value, low) < range.low) range.low = Math.min(value, low)
+      if (Math.max(value, high) > range.high) range.high = Math.max(value, high)
     }
     if (BAR_PLOTS.has(plot.kind)) { range.low = Math.min(range.low, 0); range.high = Math.max(range.high, 0) }
   }

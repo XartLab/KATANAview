@@ -36,16 +36,18 @@ export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: n
   }
 }
 
-function drawOhlcBars(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
+/** 美国线。frame.bars 里空着的那根不画；paint 给了某根的颜色时用它（指标的美国线）。 */
+export function drawOhlcBars(ctx: Ctx, frame: Frame, extent: { from: number; to: number }, paint?: (index: number) => string | null | undefined) {
   const { dpr } = frame.layout
   const line = wickWidth(dpr)
   const tick = Math.max(1, Math.floor(frame.time.barSpacing * dpr * 0.35))
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
+    if (!bar) continue
     const xc = px(frame.time.xOf(index), dpr)
     const yHigh = px(frame.price.yOf(bar.high), dpr)
     const yLow = px(frame.price.yOf(bar.low), dpr)
-    ctx.fillStyle = bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down
+    ctx.fillStyle = paint?.(index) ?? (bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down)
     ctx.fillRect(xc - Math.floor(line / 2), Math.min(yHigh, yLow), line, Math.max(1, Math.abs(yLow - yHigh)))
     ctx.fillRect(xc - Math.floor(line / 2) - tick, px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2), tick, line)
     ctx.fillRect(xc + Math.ceil(line / 2), px(frame.price.yOf(bar.close), dpr) - Math.floor(line / 2), tick, line)

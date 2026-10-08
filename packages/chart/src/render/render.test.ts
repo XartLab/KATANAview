@@ -257,6 +257,30 @@ describe('窗格', () => {
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('62.50')
   })
 
+  it('副图里的蜡烛（ATAS 的 Delta 蜡烛）：按开收用涨跌色，给了颜色的那根用它，收是空的那根不画；线可以按段换色', () => {
+    const base = withPanes()
+    const delta: StudyOutput = {
+      plots: [
+        { key: 'delta', title: 'Delta', kind: 'candles', values: [5, -4, null], color: 'green', colors: [null, '#ffa500', null], ohlc: { open: [0, 0, 0], high: [6, 1, 0], low: [-1, -4, 0] } },
+        { key: 'cvd', title: 'CVD', kind: 'line', values: [1, 2, -1], color: 'green', colors: ['up', 'up', 'down'] },
+      ],
+      bands: [], levels: [], levelBands: [],
+    }
+    const scale = base.panes![1].price
+    scale.autoFit(-5, 7, 0)
+    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'delta', output: delta, visible: true }] }]
+    const { ctx, calls } = recorder()
+    drawMain(ctx, { ...base, panes })
+    const bodies = calls.filter((call) => call.op === 'roundRect' || call.op === 'rect').length
+    expect(bodies).toBeGreaterThan(0)
+    const fills = calls.filter((call) => call.op === 'fill').map((call) => call.fill)
+    expect(fills).toContain(DEFAULT_OPTIONS.colors.up)
+    expect(fills).toContain('#ffa500')
+    // 线按段：第二段（到 2）用 up，第三段（到 −1）用 down
+    const strokes = calls.filter((call) => call.op === 'stroke').map((call) => call.stroke)
+    expect(strokes).toEqual(expect.arrayContaining(['up', 'down']))
+  })
+
   it('隐藏的指标不画', () => {
     const frame = withPanes()
     const hidden = { ...frame, panes: frame.panes!.map((pane) => ({ ...pane, studies: pane.studies.map((study) => ({ ...study, visible: false })) })) }

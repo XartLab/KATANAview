@@ -21,7 +21,8 @@ export type StudyInputs = Record<string, number | string | boolean>
 
 export type Series = (number | null)[]
 
-export type PlotKind = 'line' | 'step' | 'histogram' | 'columns' | 'circles'
+/** candles、bars：蜡烛与美国线（开高低收在 ohlc 与 values 里），像 ATAS 的 Delta 蜡烛。 */
+export type PlotKind = 'line' | 'step' | 'histogram' | 'columns' | 'circles' | 'candles' | 'bars'
 
 export type Plot = {
   key: string
@@ -29,8 +30,10 @@ export type Plot = {
   kind: PlotKind
   values: Series
   color: string
-  /** 每根单独的颜色（柱状图按正负、涨跌着色）。 */
+  /** 每根单独的颜色（柱状图按正负、涨跌着色；线按每一段的终点着色；蜡烛整根用这个颜色，没给时按收 ≥ 开用涨跌色）。 */
   colors?: (string | null)[]
+  /** 蜡烛、美国线的开、高、低（values 是收）；某一根的收是 null 时那根不画。 */
+  ohlc?: { open: Series; high: Series; low: Series }
   width?: number
   /** 往右（正）或往左（负）平移几根，一目均衡表的云要画到未来。 */
   offset?: number
