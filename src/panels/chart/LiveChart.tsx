@@ -1,11 +1,13 @@
-import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type PaneInfo, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
+import { createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type DeepPartial, type PaneInfo, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import type { ChartStatus } from './trade-feed'
 
-// 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据源按品种接上。
+// 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
+// 非时间柱接订单流 Worker 建好的柱）。
 // 工具条（截图、重置视图）与快捷键通过 liveCharts 拿到同一个引擎实例。
 
 export const liveCharts = new Map<string, ChartApi>()
@@ -89,7 +91,8 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
     },
     maxima: (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
-    intervalMs: INTERVAL_MS[String(settings.timeframe)] ?? null,
+    // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
+    intervalMs: settings.barType === 'time' ? INTERVAL_MS[String(settings.timeframe)] ?? null : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
   }
@@ -106,15 +109,17 @@ function readLegend(api: ChartApi, index: number | null): LegendValues | null {
   return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at), latest: index === null }
 }
 
-export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onLegend, onStatus, onPanes }: {
+/** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
+export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
+
+export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, onStatus, onPanes }: {
   ctx: PanelContext
-  feed: Datafeed
+  connect: ChartConnect
   symbol: string
-  interval: string
   precision: number | null
   studies: readonly StudySpec[]
   onLegend: (values: LegendValues | null) => void
-  onStatus: (status: FeedStatus) => void
+  onStatus: (status: ChartStatus) => void
   onPanes: (panes: readonly PaneInfo[]) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
@@ -136,9 +141,8 @@ export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onL
   useEffect(() => {
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
-    const handle = attachDatafeed(api, feed, { symbol, interval, onStatus: (status) => { api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } }); onStatus(status) } })
-    return () => handle.detach()
-  }, [api, feed, symbol, interval, onStatus])
+    return connect(api, (status) => { api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } }); onStatus(status) })
+  }, [api, connect, onStatus])
 
   useEffect(() => {
     if (!api) return

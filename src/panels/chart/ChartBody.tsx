@@ -3,7 +3,8 @@ import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { studyDef, type FeedStatus, type PaneInfo, type StudyReadout } from '@katanaview/chart'
+import { attachDatafeed, studyDef, type Datafeed, type PaneInfo, type StudyReadout } from '@katanaview/chart'
+import { useFlow } from '../kit/flow-client'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
@@ -16,11 +17,13 @@ import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
-import { feedFor, useDirectory } from '../../connections/data-sources'
-import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
-import { CHART_TYPES, labelOf } from './shared'
+import { useDirectory } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
+import { barRule, CHART_TYPES, labelOf } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
+import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
 // 没有行情连接就只有空的坐标区和状态说明，不画网格、不画样本 K 线。
@@ -230,21 +233,23 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const feed = instance.symbol ? feedFor(instance.symbol, connections) : null
+  const source = instance.symbol ? sourceFor(instance.symbol, connections) : null
+  const feed = source?.feed() ?? null
   const directory = useDirectory(feed ? connections : [])
   const precision = instance.symbol ? directory?.byRef.get(instance.symbol)?.precision ?? null : null
   const [legend, setLegend] = useState<LegendValues | null>(null)
-  const [status, setStatus] = useState<FeedStatus | null>(null)
+  const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
   const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
-  const onStatus = useCallback((next: FeedStatus) => setStatus(next), [])
+  const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => hideIndicators ? [] : studySpecs(layers), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const live = feed !== null && timeBars
+  const connect = useChartConnect(ctx, source?.id ?? null, feed, precision)
+  const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
 
   // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
@@ -293,7 +298,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
           className="kc-chart-plot" data-cursor={String(settings.cursor)}
           onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}>
-          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} feed={feed} symbol={instance.symbol!} interval={String(settings.timeframe)} precision={precision}
+          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} connect={connect} symbol={instance.symbol!} precision={precision}
             studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
           <Legend ctx={ctx} values={live ? legend : null} live={live} />
           {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
@@ -307,16 +312,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               ? <PanelState tag="未连接" title={`${instance.symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
                 <p>这个品种的数据源还没连接，图表不显示任何价格。</p>
               </PanelState>
-              : !timeBars
-                ? <PanelState tag="未实装" title={`${timeframeLabel(ctx)} 需要逐笔成交`} actions={<Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>}>
-                  <p>Tick / Volume / Range / Renko 这类非时间柱要从逐笔成交合成，下一步做。</p>
-                </PanelState>
-                : status?.state === 'error'
-                  ? <PanelState tag="出错" title="行情没取到" actions={<Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>}><p>{status.message}</p></PanelState>
-                  : status?.state === 'empty'
-                    ? <PanelState tag="空" title="这个周期没有数据"><p>换个周期试试。</p></PanelState>
-                    : null}
-          {live && <ChartBadges status={status} chartType={settings.chartType} />}
+              : status?.state === 'error'
+                ? <PanelState tag="出错" title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
+                  actions={<>
+                    <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
+                    {!timeBars && <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>}
+                  </>}><p>{status.message}</p></PanelState>
+                : status?.state === 'empty'
+                  ? <PanelState tag="空" title="这个周期没有数据"><p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p></PanelState>
+                  : null}
+          {live && <ChartBadges status={status} chartType={settings.chartType} timeBars={timeBars} />}
           {armedName && <div className="kc-chart-armed" role="status">{armedName}{armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消</div>}
           {settings.showTradingPanel === true && <div className="kc-chart-account" role="status">
             <span>连接您的交易账户以进行交易</span>
@@ -336,13 +341,38 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   </div>
 }
 
-/** 图右上角的状态牌：加载、补历史、实时断线、暂不支持的图型。 */
-function ChartBadges({ status, chartType }: { status: FeedStatus | null; chartType: unknown }) {
+/** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
+function ChartBadges({ status, chartType, timeBars }: { status: ChartStatus | null; chartType: unknown; timeBars: boolean }) {
   const notes: string[] = []
-  if (!status || status.state === 'loading') notes.push('正在加载行情…')
+  if (status?.building !== undefined) notes.push(`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
+  else if (!status || status.state === 'loading') notes.push('正在加载行情…')
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
-  if (status?.loadingHistory) notes.push('正在补更早的 K 线…')
+  if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   if (notes.length === 0) return null
   return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
+}
+
+/**
+ * 图表怎么接数据：时间柱接数据源（attachDatafeed）；非时间柱在订单流 Worker 里从逐笔建（要知道品种的最小价位）。
+ * 接不了（没选品种、没连上、品种目录还没到）时是 null。
+ */
+function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafeed | null, precision: number | null): ChartConnect | null {
+  const flow = useFlow()
+  const { settings, instance } = ctx
+  const symbol = instance.symbol
+  const rule = barRule(settings)
+  // 周期只对时间柱有用、加载天数只对非时间柱有用：改了另一边的不用重接。
+  const interval = rule ? null : String(settings.timeframe)
+  const ruleKey = JSON.stringify(rule)
+  const days = rule ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 0
+  return useMemo(() => {
+    if (!symbol || !feed || !source) return null
+    if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach
+    if (!flow || precision === null) return null
+    const init = { source, symbol, rule, tickSize: 10 ** -precision, days }
+    return (chart, onStatus) => attachTradeBars(chart, flow, init, onStatus)
+    // rule 每次渲染是新对象，按内容比。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbol, feed, source, interval, ruleKey, flow, precision, days])
 }

@@ -23,7 +23,9 @@ import { layerInputs } from './studies'
 const fields: FieldSpec[] = [
   { key: 'barType', label: '柱类型', tab: 'interval', type: 'enum', default: 'time', options: BAR_TYPES, sync: 'interval' },
   { key: 'timeframe', label: '时间框架', tab: 'interval', type: 'enum', default: 'M5', options: TIMEFRAMES, sync: 'interval' },
-  { key: 'barSize', label: '非时间柱大小', tab: 'source', type: 'number', default: 100, min: 1, max: 1_000_000, sync: 'interval', tip: 'Tick / Volume / Range 等柱类型每根的大小' },
+  { key: 'barSize', label: '非时间柱大小', tab: 'source', type: 'number', default: 500, min: 1, max: 1_000_000, sync: 'interval', tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）' },
+  { key: 'reversalValue', label: 'Reversal 回撤', tab: 'source', type: 'number', default: 500, min: 1, max: 1_000_000, sync: 'interval', tip: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱' },
+  { key: 'loadDays', label: '加载天数', tab: 'source', type: 'number', default: 1, min: 1, max: 30, sync: 'interval', tip: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起' },
   { key: 'favoriteTimeframes', label: '收藏的时间框架', tab: 'interval', type: 'multi', default: ['M5', 'H1', 'D'], options: TIMEFRAMES.map(([id]) => [id, id] as const) },
 
   { key: 'scaleMode', label: '缩放', tab: 'pane', type: 'enum', default: 'auto', options: [['auto', '自动'], ['manual', '手动']] },

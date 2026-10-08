@@ -21,7 +21,8 @@ Nothing has been released yet. This entry describes what the engine does today.
   each UTC day, so a day's bars are the same however many days you load or whether you build them
   from history or live. Several bars can open in the same millisecond; `update(bar, 'append')`
   adds a new bar and `update(bar, 'replace')` changes the last one, and the chart keeps bars that
-  share a time as separate bars.
+  share a time as separate bars. Without a fixed interval (`intervalMs: null`), the crosshair time
+  shows seconds.
 - **Draggable price lines.** Price lines created with `draggable: true` can be dragged up and down
   to change their price, as with order and alert lines in TradingView: the line and its price label
   follow the pointer and snap to the chart's price precision, the chart does not pan while you drag,

@@ -23,6 +23,15 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
+- **Non-time bars.** Charts can be drawn in any of the six ATAS bar types — Tick, Volume, Delta,
+  Range, Renko (with wicks) and Reversal — built from individual trades in the background, so the
+  page stays smooth while a day of trades is processed. Pick one under "Non-time bars" in the
+  interval menu; the interval button then reads like "Tick 500" rather than a time, and sizes are
+  changed in the chart settings. By default a chart loads today's trades from midnight UTC, with a
+  progress note in the corner while the bars are built; "Days to load" adds earlier days, which
+  appear on the left as they finish. Bars restart at midnight UTC and keep updating live. If the
+  size is so small that a day would need more than 20,000 bars, the chart says so and offers to
+  switch back to time bars.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate
