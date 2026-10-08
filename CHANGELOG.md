@@ -52,6 +52,10 @@ Nothing has been released yet. This entry describes what the application does to
   until hovered are set in the indicator's settings. The chart builds its bars from
   individual trades while the table is on, up to daily bars; its name and controls sit in the main
   legend so they never cover the row names.
+- **Price level merge.** The chart's data source settings can merge 2 to 100 minimum price steps
+  into one level, as ATAS does by enlarging the tick size of crypto instruments. Bars built from
+  trades then sum their price levels at the merged step, so footprints, cluster statistics and
+  order-flow indicators all work on the coarser levels, and the bar prices land on the merged step.
 - **Non-time bars.** Charts can be drawn in any of the six ATAS bar types — Tick, Volume, Delta,
   Range, Renko (with wicks) and Reversal — built from individual trades in the background, so the
   page stays smooth while a day of trades is processed. Pick one under "Non-time bars" in the

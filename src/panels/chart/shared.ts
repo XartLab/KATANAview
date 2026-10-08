@@ -56,7 +56,20 @@ export const FOOTPRINT_MODE = [['fullRow', 'Full Row'], ['bidAskProfile', 'Bid/A
 export const FOOTPRINT_COLORS = [['delta', 'Delta'], ['solid', 'Solid'], ['volumeProportion', 'Volume Proportion'], ['tradesProportion', 'Trades Proportion'], ['bidAskProportion', 'Bid/Ask Volume Proportion'], ['heatVolume', 'Heatmap by Volume'], ['heatTrades', 'Heatmap by Trades'], ['heatDelta', 'Heatmap by Delta'], ['none', 'None']] as const satisfies readonly (readonly [FootprintColors, string])[]
 const oneOf = <T extends string>(options: readonly (readonly [T, string])[], value: unknown, fallback: T): T => options.find(([id]) => id === value)?.[0] ?? fallback
 
-/** 足迹的设置换成引擎选项。precision 是品种的价格精度，最小价位按它。 */
+/** 价位合并的选项：几个最小价位并成一档。 */
+export const PRICE_MERGE = [['1', '不合并'], ['2', '2 个'], ['5', '5 个'], ['10', '10 个'], ['25', '25 个'], ['50', '50 个'], ['100', '100 个']] as const
+
+/**
+ * 这张图的价格步长：品种的最小价位（按价格精度）乘价位合并（照 ATAS 在加密币上放大最小价位）。逐笔建柱按它汇总价位明细、
+ * 足迹按它分行、订单流指标按它找相邻的价位；价格精度还不知道时 null。
+ */
+export function priceStep(settings: Record<string, unknown>, precision: number | null): number | null {
+  if (precision === null) return null
+  const merge = Math.max(1, Math.round(Number(settings.priceMerge) || 1))
+  return Number((10 ** -precision * merge).toFixed(precision))
+}
+
+/** 足迹的设置换成引擎选项。precision 是品种的价格精度，最小价位按它与价位合并。 */
 export function footprintOptions(settings: Record<string, unknown>, precision: number | null): DeepPartial<FootprintOptions> {
   return {
     content: oneOf(FOOTPRINT_CONTENT, settings.footprintContent, 'bidAsk'),
@@ -68,7 +81,7 @@ export function footprintOptions(settings: Record<string, unknown>, precision: n
       colors: oneOf(FOOTPRINT_COLORS, settings.additionalColors, 'solid'),
     } : null,
     rows: settings.footprintAutoScale === false ? Math.max(1, Math.round(Number(settings.footprintScale) || 1)) : null,
-    tickSize: precision === null ? null : 10 ** -precision,
+    tickSize: priceStep(settings, precision),
     imbalance: settings.imbalance === false ? null : {
       ratio: Number(settings.imbalanceRate ?? 150) / 100,
       minVolume: Number(settings.imbalanceVolumeFilter ?? 0),

@@ -45,3 +45,19 @@ test('chart-footprint-weekly', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'footprint', timeframe: 'W' } })
   await expect(page.locator('.kc-chart-badges')).toContainText('足迹要逐笔，只到日线（W 的柱跨天）；先按蜡烛画')
 })
+
+test('chart-footprint-merge', async ({ page }) => {
+  // 价位合并 10 个最小价位（#120）：SIM1 的最小价位 0.1，建柱时按 1 美元一档汇总，K 线的价也落在整数上。
+  await openFootprint(page, { priceMerge: '10' })
+  const check = await page.evaluate(() => {
+    const bars = window.panelHarness.chart()!.bars()
+    const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-9
+    return {
+      levels: bars.every((bar) => { for (let at = 0; at < bar.priceVolumes!.length; at += 5) if (!whole(bar.priceVolumes![at])) return false; return true }),
+      ohlc: bars.every((bar) => [bar.open, bar.high, bar.low, bar.close].every(whole)),
+      tick: window.panelHarness.chart()!.options().footprint.tickSize,
+    }
+  })
+  expect(check).toEqual({ levels: true, ohlc: true, tick: 1 })
+  await expectPanel(page, 'chart-footprint-merge.png')
+})
