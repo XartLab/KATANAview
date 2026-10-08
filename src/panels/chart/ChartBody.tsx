@@ -1,14 +1,14 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
-import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { attachDatafeed, studyDef, type Datafeed, type PaneInfo, type StudyReadout } from '@katanaview/chart'
 import { useFlow } from '../kit/flow-client'
-import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
@@ -17,8 +17,6 @@ import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
-import { useDirectory } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
@@ -232,12 +230,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const [armed, setArmed] = useState<Armed>(null)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
-  const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const source = instance.symbol ? sourceFor(instance.symbol, connections) : null
-  const feed = source?.feed() ?? null
-  const directory = useDirectory(feed ? connections : [])
-  const precision = instance.symbol ? directory?.byRef.get(instance.symbol)?.precision ?? null : null
+  const resolved = useResolvedSymbol(instance.symbol)
+  const ready = resolved.state === 'ready' ? resolved : null
+  const precision = ready?.instrument.precision ?? null
   const [legend, setLegend] = useState<LegendValues | null>(null)
   const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -249,7 +244,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => hideIndicators ? [] : studySpecs(layers), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, source?.id ?? null, feed, precision)
+  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, precision)
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
 
@@ -304,28 +299,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           <Legend ctx={ctx} values={live ? legend : null} live={live} />
           {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
           <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
-          {instance.symbol === null
-            ? <PanelState tag="未激活" title="选择一个期货合约、加密货币对或股票以激活"
-              actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>}>
-              <p>也可以在图上直接打字搜索品种。</p>
-            </PanelState>
-            : feed === null
-              ? <PanelState tag="未连接" title={`${instance.symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-                <p>这个品种的数据源还没连接，图表不显示任何价格。</p>
-              </PanelState>
-              : !live && !timeBars
-                ? <PanelState tag="等待" title="品种目录还没到">
-                  <p>非时间柱要知道这个品种的最小价位，品种目录到了就开始建。</p>
-                </PanelState>
-              : status?.state === 'error'
-                ? <PanelState tag="出错" title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
-                  actions={<>
-                    <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
-                    {!timeBars && <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>}
-                  </>}><p>{status.message}</p></PanelState>
-                : status?.state === 'empty'
-                  ? <PanelState tag="空" title="这个周期没有数据"><p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p></PanelState>
-                  : null}
+          {resolved.state !== 'ready'
+            ? <SymbolState ctx={ctx} resolved={resolved} idle="选择一个期货合约、加密货币对或股票以激活" hint="也可以在图上直接打字搜索品种。" offline="图表不显示任何价格" />
+            : status?.state === 'error'
+              ? <PanelState tag="出错" title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
+                actions={<>
+                  <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
+                  {!timeBars && <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>}
+                </>}><p>{status.message}</p></PanelState>
+              : status?.state === 'empty'
+                ? <PanelState tag="空" title="这个周期没有数据"><p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p></PanelState>
+                : null}
           {live && <ChartBadges ctx={ctx} status={status} />}
           {armedName && <div className="kc-chart-armed" role="status">{armedName}{armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消</div>}
           {settings.showTradingPanel === true && <div className="kc-chart-account" role="status">
@@ -366,7 +350,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
 
 /**
  * 图表怎么接数据：时间柱接数据源（attachDatafeed）；非时间柱在订单流 Worker 里从逐笔建（要知道品种的最小价位）。
- * 接不了（没选品种、没连上、品种目录还没到）时是 null。
+ * 接不了（没选品种、没连上、品种目录还没到、数据源里没有这个品种）时是 null。
  */
 function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafeed | null, precision: number | null): ChartConnect | null {
   const flow = useFlow()
@@ -379,7 +363,7 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   // Order Flow 一笔一根，只加载最近几分钟（不往前补）；别的从逐笔建的柱按加载天数。
   const since = orderFlowWindow(settings)
   const days = rule ? (since === null ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 1) : 0
-  // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：接数据源 K 线的不因为品种目录晚到一步而重接。
+  // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：改价位合并时，接数据源 K 线的不用重接。
   const tick = rule ? priceStep(settings, precision) : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null

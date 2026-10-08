@@ -1,12 +1,9 @@
-import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
-import { Button } from '../../ui/Button'
-import { usePanelHost } from '../kit/host'
 import { bandGrouping } from '../kit/book-band'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { SymbolState } from '../kit/SymbolState'
 import { readStatsPalette } from '../kit/stats-chart'
 import { StatsHeader } from '../kit/StatsHeader'
 import { formatDayMinute } from '../kit/time-format'
@@ -19,26 +16,13 @@ import { LIQUIDITY_STATS_PAINTER, type LiquidityStatsStatus, type LiquidityStats
 const HINT = '离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的盘口，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。'
 
 export function LiquidityStatsBody({ ctx }: { ctx: PanelContext }) {
-  const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, connections) : null
-  const feed = source?.feed() ?? null
-  const directory = useDirectory(feed ? connections : [])
-  if (symbol === null) {
-    return <PanelState tag="未激活" title="选择一个品种看它 24 小时的挂单" actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>} />
-  }
-  if (feed === null) {
-    return <PanelState tag="未连接" title={`${symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-      <p>这个品种的数据源还没连接，流动性统计不显示任何数字。</p>
-    </PanelState>
-  }
+  const resolved = useResolvedSymbol(ctx.instance.symbol)
+  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它 24 小时的挂单" offline="流动性统计不显示任何数字" />
+  const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     return <PanelState tag="不支持" title="这个数据源不提供盘口历史"><p>流动性统计要实时盘口，加上最近 24 小时每分钟的盘口。</p></PanelState>
   }
-  const instrument = directory?.byRef.get(symbol)
-  if (!instrument) return <PanelState tag="加载中" title="正在取品种信息" />
-  return <LiquidityStats key={symbol} source={source!.id} symbol={symbol} tick={10 ** -instrument.precision} price={directory?.quotes.get(symbol)?.last ?? null} />
+  return <LiquidityStats key={symbol} source={source.id} symbol={symbol} tick={10 ** -instrument.precision} price={quote?.last ?? null} />
 }
 
 function LiquidityStats({ source, symbol, tick, price }: { source: string; symbol: string; tick: number; price: number | null }) {

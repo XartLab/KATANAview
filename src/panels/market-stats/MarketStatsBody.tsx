@@ -1,15 +1,12 @@
-import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
-import { useDirectory } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
 import { AssetIcon } from '../../ui/AssetIcon'
-import { Button } from '../../ui/Button'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { bandGrouping } from '../kit/book-band'
-import { usePanelHost } from '../kit/host'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { SymbolState } from '../kit/SymbolState'
 import { formatTime } from '../kit/time-format'
 import type { PanelContext } from '../kit/types'
 import { LABEL_HEIGHT, TPS_HEIGHT } from './market-stats-draw'
@@ -20,29 +17,13 @@ import { ShareBar } from './ShareBar'
 // （market-stats-painter.ts）。标题行叠在画布上，位置用跟画布同样的数（TPS_HEIGHT、LABEL_HEIGHT，两段平分剩下的）。
 
 export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
-  const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, connections) : null
-  const feed = source?.feed() ?? null
-  const directory = useDirectory(feed ? connections : [])
-  if (symbol === null) {
-    return <PanelState tag="未激活" title="选择一个品种看它的成交与盘口" actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>} />
-  }
-  if (feed === null) {
-    return <PanelState tag="未连接" title={`${symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-      <p>这个品种的数据源还没连接，市场统计不显示任何数字。</p>
-    </PanelState>
-  }
+  const resolved = useResolvedSymbol(ctx.instance.symbol)
+  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的成交与盘口" offline="市场统计不显示任何数字" />
+  const { feed, source, symbol, instrument } = resolved
   if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
     return <PanelState tag="不支持" title="这个数据源不提供逐笔或盘口历史"><p>市场统计要逐笔成交、实时盘口与盘口历史。</p></PanelState>
   }
-  const instrument = directory?.byRef.get(symbol)
-  if (!instrument) return <PanelState tag="加载中" title="正在取品种信息" />
-  return <MarketStats
-    key={symbol} source={source!.id} symbol={symbol} base={instrument.base} quote={instrument.quote} precision={instrument.precision}
-    price={directory?.quotes.get(symbol)?.last ?? null}
-  />
+  return <MarketStats key={symbol} source={source.id} symbol={symbol} base={instrument.base} quote={instrument.quote} precision={instrument.precision} price={resolved.quote?.last ?? null} />
 }
 
 type Props = { source: string; symbol: string; base: string; quote: string; precision: number; price: number | null }

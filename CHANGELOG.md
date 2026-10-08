@@ -240,4 +240,6 @@ Nothing has been released yet. This entry describes what the application does to
 - **An agent interface.** `window.katana` reads application state, changes panels and edits
   watchlists and price alerts through the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
-  so; the application never shows sample data.
+  so; the application never shows sample data. A panel set to a symbol the data source does not
+  list (a typo, or a delisted contract) says the symbol is unknown and offers the symbol search,
+  instead of loading forever.
