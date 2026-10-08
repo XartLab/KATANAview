@@ -31,6 +31,14 @@ Nothing has been released yet. This entry describes what the engine does today.
   bars. Studies can draw such marks on the main chart from any pane (`marks`: lines, cells, dots
   and bar colours), and `compute` receives the chart's tick size (`env.tick`). Highlighted cells
   appear on footprint rows only, as ATAS draws its price selections on clusters.
+- **Volume profiles.** `volume-profile-visible` (after TradingView's Visible Range Volume Profile)
+  sums the bars on screen into one profile drawn at the right edge, recomputed as the visible range
+  changes; `volume-profile-tpo` (after ATAS's Volume profile in Profile mode) draws one profile per
+  UTC day, minute-to-hour period, week or month from the period's first bar. Both default to 24 rows
+  (or a set number of ticks per row) of buy and sell volume (or total, delta or trades), a 70% value
+  area computed as in ATAS and a red point-of-control line; value area lines and lines extended to the
+  right edge are optional. Profiles are drawn under the price bars. Studies can ask to be computed on
+  the visible bars (`range: 'visible'`, `env.visible`) and draw profiles (`marks.profiles`).
 - **Imbalance Ratio, Maximum Levels and Speed of Tape.** Three more studies after ATAS's
   open-source indicators. `imbalance-ratio` highlights cells where one side outweighs the diagonal
   other side four times and puts a box two rows below each bar with positive delta (above each bar

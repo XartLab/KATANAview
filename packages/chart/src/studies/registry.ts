@@ -4,6 +4,7 @@ import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { SPEED_OF_TAPE } from './speed-of-tape'
+import { VOLUME_PROFILE_STUDIES } from './volume-profile'
 import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyEnv, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 内置指标。常用技术指标的计算交给开源的 @ixjb94/indicators（MIT，Tulip Indicators 的 TS 移植）；
@@ -293,6 +294,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  ...VOLUME_PROFILE_STUDIES,
 ]
 
 const INDEX = new Map(STUDIES.map((study) => [study.id, study]))
@@ -318,7 +320,7 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
 /** 柱上有没有主动买卖（价位明细或主动买入量）。 */
 export const hasSides = (bars: readonly Bar[]) => bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
 
-export function computeStudy(def: StudyDef, bars: readonly Bar[], given?: StudyInputs, env: StudyEnv = { tick: 0 }): StudyOutput {
+export function computeStudy(def: StudyDef, bars: readonly Bar[], given?: StudyInputs, env: StudyEnv = { tick: 0, visible: null }): StudyOutput {
   // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
   if (def.needs === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
   return def.compute(bars, resolveInputs(def, given), env)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { exhaustion, imbalanceRatio, maximumLevels, periodRange, stackedImbalance, unfinishedAuction } from './clusters'
 import { resolveInputs, studyDef } from './registry'
-import type { StudyInputs, StudyOutput } from './types'
+import type { StudyEnv, StudyInputs, StudyOutput } from './types'
 
 /** 一根柱：levels 是 [价位, 主动买, 主动卖]；高低按价位，给了 range 就用它（让后面的柱去碰前面的价）。 */
 function bar(time: number, levels: readonly (readonly [number, number, number])[], range?: [number, number]): Bar {
@@ -14,8 +14,8 @@ function bar(time: number, levels: readonly (readonly [number, number, number])[
 }
 const plain = (time: number, low: number, high: number): Bar => bar(time, [[low, 1, 1]], [low, high])
 
-const run = (compute: (bars: readonly Bar[], inputs: StudyInputs, env: { tick: number }) => StudyOutput, id: string, bars: Bar[], inputs: StudyInputs = {}, tick = 1) =>
-  compute(bars, resolveInputs(studyDef(id)!, inputs), { tick })
+const run = (compute: (bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv) => StudyOutput, id: string, bars: Bar[], inputs: StudyInputs = {}, tick = 1) =>
+  compute(bars, resolveInputs(studyDef(id)!, inputs), { tick, visible: null })
 
 describe('堆叠失衡（照 ATAS StackedImbalance.cs）', () => {
   // 高一档的主动买 > 低一档主动卖 × 300%：100→101（40 > 30）、101→102（9 > 6）、102→103（5 > 3）、103→104（1 > 0）连着四对

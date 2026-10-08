@@ -65,8 +65,9 @@
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 25 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
-ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、集群统计。计算用 MIT 的 `@ixjb94/indicators`，
+内置 30 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
+成交速度、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
@@ -80,10 +81,12 @@ ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask�
 水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
 （`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
 线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
-数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
+数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
+一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
 
 `compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
-失衡比率、最大价位）用它，`computeStudy` 不给时是 0，按相邻的价位算。
+失衡比率、最大价位、成交量分布）用它，`computeStudy` 不给时是 0，按相邻的价位算。定义上 `range: 'visible'` 的指标按看得见的柱算：
+`env.visible` 是看得见的第一根、最后一根的序号，平移缩放后可见范围变了引擎就重算（别的指标不跟着重算，`env.visible` 是 null）。
 
 **Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、
 柱状、美国线；可以取绝对值（负的也往上画、用跌色），按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的记 0），
@@ -101,6 +104,13 @@ ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask�
 （半透明的买卖色；没有成交的空档不算），再在 Delta ≥ 0 的柱最低价下两档、Delta < 0 的柱最高价上两档放一个数框，写「买方失衡几档 x
 卖方失衡几档」。**最大价位**（`maximum-levels`，照 MaxLevels.cs）把今天（或昨天、本周、上周、本月、上月、全部，按 UTC，周从周一起）的柱
 按价位加起来，找成交量（或主动卖、主动买、正负 Delta、笔数）最大的那一档，在图的右边画一条 300px 的蓝线、价格轴上标价、线上写时间段。
+
+**成交量分布**：**可见范围成交量分布**（`volume-profile-visible`，照 TradingView 的 Visible Range Volume Profile）把看得见的柱合成
+一个分布，画在图的右边；**按时段成交量分布**（`volume-profile-tpo`，照 ATAS Volume profile 的 Profile 模式、TradingView 的
+Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6 小时、周、月，日、周可以从别的整点开始）一个分布，从时段开始那根往右画。
+都按价位明细加（跟足迹、集群统计同一份数），默认 24 行（也可以每行几个最小价位），每行买卖两段（也可以总量、Delta、笔数），
+最长的行占框宽 30%；价值区 70% 照 ATAS 的算法（从 POC 起每次比上下各一行，加大的那边），价值区里的行颜色深；POC 画一条横贯框的红线，
+价值区上下沿可以画线，这几条线可以画到图的右边。颜色照 TradingView：买蓝、卖黄。分布画在成交量与 K 线下面。
 
 **成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线

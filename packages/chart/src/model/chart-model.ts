@@ -11,7 +11,8 @@ import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPa
 // 照 lightweight-charts 的窗格：伸缩系数分高度、每格自己的价格轴）、时间轴。只有数据与计算，不碰 DOM、画布与动画。
 
 /** tick：算 output 时用的最小价位，变了就重算。 */
-export type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null; tick: number }
+/** tick、view：算的时候的最小价位与可见范围（按可见范围算的指标才有，别的是空串），变了就重算。 */
+export type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null; tick: number; view: string }
 export type PaneState = { id: string; price: PriceScale; stretch: number; box: PaneBox; study: StudyState | null }
 export type Extent = { low: number; high: number }
 /** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
@@ -128,7 +129,7 @@ export class ChartModel {
       if (!def) return []
       const key = JSON.stringify([spec.type, spec.inputs ?? {}])
       const kept = previous.get(spec.id)
-      return [{ spec: { ...spec }, def, key, output: kept && kept.key === key ? kept.output : null, tick: kept?.tick ?? 0 }]
+      return [{ spec: { ...spec }, def, key, output: kept && kept.key === key ? kept.output : null, tick: kept?.tick ?? 0, view: kept?.view ?? '' }]
     })
     const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
     this.panes = [this.mainPane, ...this.studies.filter((state) => !state.def.overlay).map((state): PaneState => {
@@ -143,12 +144,18 @@ export class ChartModel {
     return this.options.footprint.tickSize ?? 10 ** -this.precision
   }
 
+  /** 指标没算过、最小价位变了，或按可见范围算的指标可见范围变了（平移、缩放），就重算。 */
   ensureStudies() {
     const tick = this.tick()
+    const { from, to } = this.time.visibleRange()
+    const range = to >= from ? { from, to: Math.min(to, this.raw.length - 1) } : null
     for (const state of this.studies) {
-      if (state.output !== null && state.tick === tick) continue
-      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick })
+      const visible = state.def.range === 'visible' ? range : null
+      const view = visible ? `${visible.from}:${visible.to}` : ''
+      if (state.output !== null && state.tick === tick && state.view === view) continue
+      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick, visible })
       state.tick = tick
+      state.view = view
     }
   }
 

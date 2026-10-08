@@ -1,7 +1,8 @@
 import { studyDef } from '@katanaview/chart'
 
 // 指标目录：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2
-// （ATAS 46 个 order-flow 逐个 + Heatmap 指标 + 已点名的 technical）与 OpenMarket 的 16 个内置 Technical。
+// （ATAS 46 个 order-flow 逐个 + Heatmap 指标 + 已点名的 technical）与 OpenMarket 的 16 个内置 Technical；
+// ATAS 没有、TradingView 有的（可见范围成交量分布）标 TradingView。
 // 显示中文名，英文原名作别名（搜索命中时显示「匹配 …」，照 OpenMarket）。算法在 @katanaview/chart 的指标注册表里，
 // ref 相同的就能画；其余等逐笔 / L2 数据接进来再做。
 
@@ -15,7 +16,7 @@ export type IndicatorDef = {
   en: string
   category: IndicatorCategory
   placement: Placement
-  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket'
+  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'TradingView'
   /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
   external?: string
 }
@@ -62,7 +63,8 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('maximum-levels', '最大量价位', 'Maximum Levels', 'clusters', '叠加'),
   def('stacked-imbalance', '堆叠失衡', 'Stacked Imbalance', 'clusters', 'flow'),
   def('unfinished-auction', '未完成拍卖', 'Unfinished Auction', 'clusters', '标记'),
-  def('volume-profile-tpo', '成交量分布与 TPO', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
+  def('volume-profile-tpo', '按时段成交量分布', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
+  def('volume-profile-visible', '可见范围成交量分布', 'Visible Range Volume Profile', 'clusters', '叠加', 'TradingView'),
   def('vwap-twap', 'VWAP / TWAP', 'VWAP/TWAP', 'clusters', '叠加'),
 
   def('absorption', '吸收', 'Absorption', 'orderflow', '标记'),
