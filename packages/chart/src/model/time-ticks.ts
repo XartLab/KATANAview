@@ -121,3 +121,9 @@ export function formatCrosshairTime(time: number, zone: TimeZoneMode, daily: boo
   if (daily) return date
   return `${date} ${pad(p.hour)}:${pad(p.minute)}${seconds ? `:${pad(p.second)}` : ''}`
 }
+
+/** 时刻（时:分:秒），集群统计的 Time 行用（照 ATAS 的 HH:mm:ss）。 */
+export function formatClock(time: number, zone: TimeZoneMode): string {
+  const p = parts(time, zone)
+  return `${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`
+}
