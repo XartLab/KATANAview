@@ -1,0 +1,153 @@
+import type { DepthLevel } from '@katanaview/chart'
+import { groupSide } from '../kit/grouping'
+import { formatQuantity, type QuantityUnits } from '../kit/quantity-format'
+
+// 订单簿 Delta（OpenMarket Order Book Delta）的模型：一段时间里每个价位的挂单是多了还是少了。
+// 功能读自 OpenMarket 用户指南，版式与直方图读自指南里的演示视频（2026-10-08，逐帧看的）。
+// - 每个价位一根柱：现在的整本减去时段起点那一本（#37 决定 1）。买卖两侧合在一起算：同一时刻一个价位只会在一侧有单。
+// - 时段分成 12 格（演示里「1 Hour」是 5 分钟一格、12 根，最后一根写 now）。格界按格长对齐（UTC，跟 K 线一样），
+//   不随打开的时刻漂；时段从第一格的格初算起，最后一格是还没走完的这一格，所以「1 小时」实际是 55–60 分钟。
+// - 点开一个价位的直方图：每一格是格末减格初（最后一格是现在减格初），12 格加起来正好是那根柱。
+//   格里加了又撤的互相抵掉：盘口历史本来就是按格界采样的（OpenMarket 的热力图接口也是按分辨率采样）。
+// 价位一律用「第几档」（合并后的档位序号）算：档位 × 档宽 = 价格，免得浮点数对不齐。
+
+export type DeltaPeriod = '1h' | '4h' | '12h' | '1d'
+
+/** 照 OpenMarket 的四个时段。 */
+export const PERIODS: readonly (readonly [DeltaPeriod, string])[] = [['1h', '1 小时'], ['4h', '4 小时'], ['12h', '12 小时'], ['1d', '1 天']]
+
+const PERIOD_MS: Record<DeltaPeriod, number> = { '1h': 3_600_000, '4h': 14_400_000, '12h': 43_200_000, '1d': 86_400_000 }
+
+/** 直方图几格。 */
+export const BUCKETS = 12
+
+/** 时段的格：start 是第一格的格初，step 是格长（毫秒）；第 i 格的格初是 start + i × step，最后一格走到现在。 */
+export type DeltaWindow = { start: number; step: number }
+
+export function deltaWindow(period: DeltaPeriod, now: number): DeltaWindow {
+  const step = PERIOD_MS[period] / BUCKETS
+  return { start: Math.floor(now / step) * step - (BUCKETS - 1) * step, step }
+}
+
+/** 向数据源要历史时每侧最多几档：OpenMarket 热力图接口 maxDepth 的默认值。 */
+const MAX_DEPTH = 3500
+const MIN_DEPTH = 50
+/** 每侧要覆盖到离价格多远：真盘口里更远的挂单很少动，也翻不到那里。 */
+const DEPTH_REACH = 0.05
+
+/** 每侧要几档（每档宽 width）：覆盖价格上下 5%，不知道价格时按 400 档（跟模拟市场不给 depth 时一样）。 */
+export function historyDepth(price: number | null, width: number): number {
+  if (!price || price <= 0 || !(width > 0)) return 400
+  return Math.min(MAX_DEPTH, Math.max(MIN_DEPTH, Math.ceil((price * DEPTH_REACH) / width)))
+}
+
+/** 档位 → 量（币）。 */
+export type Levels = Map<number, number>
+
+/**
+ * 一本盘口：档位 → 量，加上它覆盖到的最低、最高档位。数据源每侧只给离最优价若干档，范围外挂了多少不知道；
+ * 两本比的时候只比两本都覆盖到的价位，不然一本截得浅、一本截得深，深的那本远处就凭空「增加」或「减少」了
+ * （模拟盘口每侧只铺到最优价外 4000 个价位，价格一小时走远了就是这样）。
+ */
+export type Book = { levels: Levels; low: number; high: number }
+
+function toBook(levels: Levels): Book | null {
+  if (levels.size === 0) return null
+  let low = Infinity
+  let high = -Infinity
+  for (const index of levels.keys()) {
+    low = Math.min(low, index)
+    high = Math.max(high, index)
+  }
+  return { levels, low, high }
+}
+
+/**
+ * 盘口历史的一本（数据源已按档宽合并：买盘的价是桶的下沿、卖盘的是上沿，都正好是档位 × 档宽）。
+ * 两侧都空是数据源那一刻没有记录（datafeed.ts 的约定），返回 null，不当成空盘口。
+ */
+export function snapshotBook(bids: readonly DepthLevel[], asks: readonly DepthLevel[], width: number): Book | null {
+  const levels: Levels = new Map()
+  for (const side of [bids, asks]) {
+    for (const { price, amount } of side) {
+      const index = Math.round(price / width)
+      levels.set(index, (levels.get(index) ?? 0) + amount)
+    }
+  }
+  return toBook(levels)
+}
+
+/** 实时整本（价格 → 量）按档合并：买盘往下归、卖盘往上归，跟盘口历史一样（kit/grouping.ts）。还没有盘口是 null。 */
+export function liveBook(bids: ReadonlyMap<number, number>, asks: ReadonlyMap<number, number>, tick: number, step: number): Book | null {
+  const levels = groupSide(bids, tick, step, 'bid')
+  for (const [index, amount] of groupSide(asks, tick, step, 'ask')) levels.set(index, (levels.get(index) ?? 0) + amount)
+  return toBook(levels)
+}
+
+/**
+ * 一个档位从 before 到 after 变了多少（币）；两本有一本没有、或者这一档不在两本都覆盖到的范围里，是 null（不知道）。
+ * 两本按不同的顺序合并时，没变的档位会差出浮点误差，这里抹成 0。
+ */
+export function levelChange(before: Book | null, after: Book | null, index: number): number | null {
+  if (!before || !after || index < Math.max(before.low, after.low) || index > Math.min(before.high, after.high)) return null
+  const from = before.levels.get(index) ?? 0
+  const to = after.levels.get(index) ?? 0
+  const change = to - from
+  return Math.abs(change) <= 1e-9 * Math.max(1, from, to) ? 0 : change
+}
+
+/** 按数量单位：币照写，美元按这一档的价格折算。 */
+export const inUnits = (amount: number, price: number, units: QuantityUnits) => units === 'usd' ? amount * price : amount
+
+export type DeltaRow = {
+  /** 档位；价格 = index × 档宽。 */
+  index: number
+  price: number
+  /** 时段里的净变化（按数量单位）；没变、不知道是 null。 */
+  value: number | null
+  /** 两本都覆盖到这一档：false 时不知道它变没变（价格写淡一点，跟「没变」分开）。 */
+  known: boolean
+  /** 买一所在的那一行。 */
+  best: boolean
+}
+
+export type DeltaRowsInput = {
+  now: Book | null
+  start: Book | null
+  /** 最上面一行的档位；往下一行减一。 */
+  top: number
+  count: number
+  /** 档宽（价格）。 */
+  width: number
+  units: QuantityUnits
+  best: number | null
+}
+
+/** 从最上面一行往下 count 行。没变的价位也出一行（只写价格），跟市场深度一样是连续的价梯。 */
+export function deltaRows({ now, start, top, count, width, units, best }: DeltaRowsInput): DeltaRow[] {
+  const rows: DeltaRow[] = []
+  for (let offset = 0; offset < count; offset += 1) {
+    const index = top - offset
+    const price = index * width
+    const change = levelChange(start, now, index)
+    rows.push({ index, price, value: change ? inUnits(change, price, units) : null, known: change !== null, best: index === best })
+  }
+  return rows
+}
+
+/** 一个档位逐格的变化（币）：snapshots 是各格格初的那一本，最后一格到 now。加起来等于整段的净变化；不知道的格是 null。 */
+export function histogram(snapshots: readonly (Book | null)[], now: Book | null, index: number): (number | null)[] {
+  return snapshots.map((snapshot, i) => levelChange(snapshot, i + 1 < snapshots.length ? snapshots[i + 1] : now, index))
+}
+
+/** 变化量的写法：照 OpenMarket 带正负号（+140.07 / -89.83），数字本身跟其他面板的数量一样写（kit/quantity-format.ts）。 */
+export const formatChange = (value: number, units: QuantityUnits) => `${value > 0 ? '+' : ''}${formatQuantity(value, units)}`
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** 直方图下面的时刻：格初的本地时间 HH:MM；最后一格写「现在」（OpenMarket 写 now）。 */
+export function bucketLabel(start: number, last: boolean): string {
+  if (last) return '现在'
+  const date = new Date(start)
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}

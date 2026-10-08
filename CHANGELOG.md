@@ -98,9 +98,20 @@ Nothing has been released yet. This entry describes what the application does to
   touching your settings; you can also export the rows to CSV and duplicate the panel. The buy, sell,
   inside-spread and through-the-spread colours are in the settings with the same appearance options
   as time and sales.
-- **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices and the
-  Bid/Ask Tape receive their data and draw in a background worker, so they keep updating at full speed even while the rest
-  of the interface is busy.
+- **Order Book Delta.** OpenMarket's view of where liquidity is being added or pulled. Each price
+  level shows one bar for how much resting size it gained (green, to the left) or lost (red, to the
+  right) since the start of the period, with the latest price above the ladder. Choose 1 hour,
+  4 hours, 12 hours or 1 day; the period is split into 12 steps aligned to the clock, so the
+  current step is still running. Click a level to open a histogram of its change in each step,
+  and point at a step to read its value; click it again to close. Like market depth, amounts switch
+  between coins and dollars, price levels can be grouped, the wheel scrolls to distant levels and
+  **回到中间** brings the best bid back to the middle. A decrease includes orders taken by trades as
+  well as cancellations. Levels the book at the start of the period did not reach are shown faint
+  with no bar, because their change is unknown; a note says so when that includes the current
+  price.
+- **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
+  Bid/Ask Tape and Order Book Delta receive their data and draw in a background worker, so they
+  keep updating at full speed even while the rest of the interface is busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
