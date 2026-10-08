@@ -1,11 +1,30 @@
 import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type PaneInfo, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据源按品种接上。
 // 工具条（截图、重置视图）与快捷键通过 liveCharts 拿到同一个引擎实例。
 
 export const liveCharts = new Map<string, ChartApi>()
+
+/** 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。 */
+export function chartPriceAt(id: string, clientY: number): number | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const main = chart.panes()[0]
+  const y = clientY - chart.element.getBoundingClientRect().top
+  if (!main || y < main.top || y > main.top + main.height) return null
+  const price = chart.coordinateToPrice(y - main.top, main.id)
+  if (price === null) return null
+  const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.bars())))
+  return rounded > 0 ? rounded : null
+}
+
+/** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
+export const chartLastPrice = (id: string): number | null => liveCharts.get(id)?.bars().at(-1)?.close ?? null
 
 const MINUTE = 60_000
 const INTERVAL_MS: Record<string, number> = {
@@ -141,7 +160,39 @@ export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onL
     })
   }, [api, onLegend])
 
+  useAlertLines(api, symbol, ctx.openDialog)
+
   return <div ref={host} className="kc-live-chart" />
+}
+
+/** 图上的告警线（alert-lines.ts）：跟着这个品种生效的告警走；拖着松手存新价，双击打开编辑窗。 */
+function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelContext['openDialog']) {
+  const host = usePanelHost()
+  const alerts = useSelector(host.store, (state) => state.prefs.alerts.alerts)
+  const lines = useRef(new Map<string, AlertLine>())
+  const mine = alerts.filter((alert) => alert.symbol === symbol && alert.status === 'active')
+  useEffect(() => {
+    if (!api) return
+    syncAlertLines(lines.current, mine, api, token('--signal-amber', '#ffc03a'), (id, price) => {
+      const result = host.alertAction({ type: 'edit', id, patch: { price } })
+      if (result.ok) return
+      // 没存上（例：已经过了到期时间）：线放回告警原来的价，打开编辑窗填好拖到的价，在那里能看到为什么、改了再存。
+      const alert = host.store.get().prefs.alerts.alerts.find((item) => item.id === id)
+      if (alert) lines.current.get(id)?.line.applyOptions({ price: alert.price })
+      openDialog({ type: 'alert', id, price })
+    })
+  }, [api, mine.map((alert) => `${alert.id}:${alert.price}:${alert.condition}`).join(',')])
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeDblClick((event) => {
+      if (event.hovered?.startsWith(ALERT_LINE)) openDialog({ type: 'alert', id: event.hovered.slice(ALERT_LINE.length) })
+    })
+  }, [api, openDialog])
+  // 图表一起拆掉时线不用一条条摘（引擎已经没了），只退订。
+  useEffect(() => () => {
+    for (const entry of lines.current.values()) entry.stop()
+    lines.current.clear()
+  }, [api])
 }
 
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */

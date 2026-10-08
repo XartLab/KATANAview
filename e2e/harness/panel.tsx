@@ -1,4 +1,5 @@
 import { createStore } from '@tanstack/react-store'
+import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,8 +11,9 @@ import { createPaintClient, PaintContext, type PaintPort } from '../../src/panel
 import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
-import type { ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
-import { EMPTY_ALERTS, applyAlertAction } from '../../src/panels/kit/alerts'
+import type { ActionResult, ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
+import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
+import { liveCharts } from '../../src/panels/chart/LiveChart'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
@@ -30,7 +32,7 @@ import '../../src/styles/symbol.css'
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
 // connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组。
-// 自选列表从 window.harnessWatchlists 读（openPanel 在页面加载前放上去），不给用默认的空列表。
+// 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
@@ -58,7 +60,7 @@ const port: PaintPort = { postMessage: (message) => paintHost.handle(message), a
 
 const spec = specFor(kind)
 // 自选列表照应用一样走同一个纯函数，改了就更新这份（不存）。
-const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: EMPTY_ALERTS } })
+const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts) } })
 const host: PanelHost = {
   store,
   toggleIndicatorFavorite: () => {},
@@ -128,11 +130,20 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
+  /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。 */
+  chart(): ChartApi | undefined
+  /** 现在的价格告警（面板改过的也在里面）。 */
+  alerts(): AlertBook
+  /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
+  alert(action: AlertAction): ActionResult
 }
 
 const harness: PanelHarness = {
   actions,
   dialogs,
+  chart: () => liveCharts.get('harness'),
+  alerts: () => store.state.prefs.alerts,
+  alert: (action) => host.alertAction(action),
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

@@ -1,4 +1,6 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
+import { useSelector } from '@tanstack/react-store'
+import { Bell } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
@@ -48,6 +50,9 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
 
 type Flash = { up: boolean; seq: number }
 
+/** 告警触发后这一行亮多久（毫秒）。 */
+const FIRED_MS = 3000
+
 /**
  * 价格变了的行记一次闪烁（seq 换了，动画从头再来），闪完由 done 去掉，免得这一行重新挂上时又闪一次。
  * 只跟上一次显示出来、有价格的比：被筛掉、断开过的行回来时算第一次见到，不闪。
@@ -94,6 +99,12 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const [selection, setSelection] = useState<Selection>(() => ({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null }))
   const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
   const { flashes, done } = usePriceFlash(rows)
+  const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
+  // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
+  const armed = new Map<string, number>()
+  for (const alert of alertBook.alerts) if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
+  const now = Date.now()
+  const fired = new Set(alertBook.log.filter((item) => now - item.at < FIRED_MS).map((item) => item.symbol))
   /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
   const keyboardMenu = useRef(false)
   /** 上次按菜单键、Shift+F10 的时刻。 */
@@ -198,7 +209,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     { type: 'submenu', label: '移到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item, false, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
     { type: 'item', label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除', keys: 'Delete', onSelect: () => remove(refs) },
     { type: 'separator' },
-    { type: 'item', label: '添加告警…', disabled: refs.length !== 1, onSelect: () => ctx.openDialog({ type: 'unbuilt', name: '添加告警', reference: 'OpenMarket Watchlist › 行菜单 › Add alert…（告警 #40 做完后接上）' }) },
+    // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
+    { type: 'item', label: '添加告警…', disabled: refs.length !== 1, onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }) },
   ]
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: '添加品种…', onSelect: onAdd },
@@ -230,7 +242,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
         const selected = selection.selected.has(row.ref)
         const venue = row.venue ? venueById(row.venue) : undefined
         const flash = flashes.get(row.ref)
-        const classes = ['kc-wl-row', selected ? 'is-selected' : '', row.ref === cursor ? 'is-cursor' : '', row.ref === opened ? 'is-opened' : ''].filter(Boolean).join(' ')
+        const classes = ['kc-wl-row', selected ? 'is-selected' : '', row.ref === cursor ? 'is-cursor' : '', row.ref === opened ? 'is-opened' : '', fired.has(row.ref) ? 'is-fired' : ''].filter(Boolean).join(' ')
+        const bells = armed.get(row.ref) ?? 0
         return <div key={row.ref} id={rowId(row.ref)} data-ref={row.ref} role="row" aria-rowindex={index + 2} aria-selected={selected} className={classes}
           onClick={(event) => onRowClick(event, row.ref)}>
           {columns.map((column) => {
@@ -246,6 +259,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                   <span className="kc-wl-pair">
                     <span className="kc-wl-pair-text">{row.base && row.quote ? <><b>{row.base}</b>{row.quote}</> : <b>{row.code}</b>}</span>
                     {row.product && <><i className="kc-wl-type" aria-hidden="true">{MARKET_LETTER[row.product]}</i><span className="kc-visually-hidden">{productName(row.product)}</span></>}
+                    {bells > 0 && <span className="kc-wl-bell" title={`${bells} 条告警生效中`}><Bell aria-hidden="true" />{bells}<span className="kc-visually-hidden"> 条告警</span></span>}
                   </span>
                   {comfortable && <small>{venue?.name ?? row.venue ?? ''}</small>}
                 </span>

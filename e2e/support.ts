@@ -12,11 +12,11 @@ type Open = {
   kind: string; symbol?: string | null; settings?: Record<string, unknown>; columns?: { id: string; visible: boolean; width: number }[]
   layers?: { id: string; ref: string; hidden: boolean; params?: Record<string, unknown> }[]
   connect?: boolean; width?: number; height?: number; time?: number
-  group?: string; watchlists?: unknown
+  group?: string; watchlists?: unknown; alerts?: unknown
 }
 
 /** 固定时间（默认 FIXED_TIME）后打开测试台，挂一个面板。 */
-export async function openPanel(page: Page, { kind, symbol = SIM1, settings = {}, columns, layers, connect = true, width, height, time = FIXED_TIME, group, watchlists }: Open) {
+export async function openPanel(page: Page, { kind, symbol = SIM1, settings = {}, columns, layers, connect = true, width, height, time = FIXED_TIME, group, watchlists, alerts }: Open) {
   await page.clock.setFixedTime(time)
   const params = new URLSearchParams({ kind, settings: JSON.stringify(settings) })
   if (symbol) params.set('symbol', symbol)
@@ -28,6 +28,7 @@ export async function openPanel(page: Page, { kind, symbol = SIM1, settings = {}
   if (group) params.set('group', group)
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists) await page.addInitScript((lists) => { Object.assign(window, { harnessWatchlists: lists }) }, watchlists)
+  if (alerts) await page.addInitScript((book) => { Object.assign(window, { harnessAlerts: book }) }, alerts)
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
 }
