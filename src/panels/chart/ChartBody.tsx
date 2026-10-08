@@ -20,7 +20,7 @@ import { RollingText } from '../../ui/RollingText'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
-import { chartRule, CHART_TYPES, footprintPending, labelOf, needsTrades } from './shared'
+import { chartRule, CHART_TYPES, labelOf, needsTrades } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -357,10 +357,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
   if (status?.history) notes.push(status.history)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
-  if (chartType === 'footprint') {
-    if (needsTrades(settings) && timeBars && !chartRule(settings)) notes.push(`足迹只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`)
-    notes.push(...footprintPending(settings))
-  }
+  if (needsTrades(settings) && timeBars && !chartRule(settings)) notes.push(`足迹只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`)
   if (notes.length === 0) return null
   return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
 }

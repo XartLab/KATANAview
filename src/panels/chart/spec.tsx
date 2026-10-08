@@ -12,7 +12,7 @@ import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
-import { AXIS_LABEL, BAR_TYPES, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 
@@ -79,9 +79,9 @@ const fields: FieldSpec[] = [
   { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
   { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
-  { key: 'footprintContent', group: '显示', label: '内容', tab: 'footprint', type: 'enum', default: 'bidAsk', options: [['volume', 'Volume'], ['trades', 'Trades'], ['volumeTrades', 'Volume and Trades'], ['volumeDelta', 'Volume and Delta'], ['delta', 'Delta'], ['centeredDelta', 'Centered Delta'], ['bidAsk', 'Bid × Ask'], ['centeredBidAsk', 'Centered Bid × Ask'], ['bidAskSlash', 'Bid/Ask'], ['none', 'None']] },
-  { key: 'footprintMode', group: '显示', label: '显示方式', tab: 'footprint', type: 'enum', default: 'fullRow', options: [['fullRow', 'Full Row'], ['bidAskProfile', 'Bid/Ask Profile'], ['volumeProfile', 'Volume Profile'], ['tradesProfile', 'Trades Profile'], ['deltaProfile', 'Delta Profile'], ['bidAskLadder', 'Bid/Ask Ladder'], ['posNegDelta', 'Positive/Negative Delta Profile']] },
-  { key: 'footprintColors', group: '显示', label: '配色', tab: 'footprint', type: 'enum', default: 'delta', options: [['delta', 'Delta'], ['solid', 'Solid'], ['volumeProportion', 'Volume Proportion'], ['tradesProportion', 'Trades Proportion'], ['bidAskProportion', 'Bid/Ask Volume Proportion'], ['heatVolume', 'Heatmap by Volume'], ['heatTrades', 'Heatmap by Trades'], ['heatDelta', 'Heatmap by Delta'], ['none', 'None']] },
+  { key: 'footprintContent', group: '显示', label: '内容', tab: 'footprint', type: 'enum', default: 'bidAsk', options: FOOTPRINT_CONTENT },
+  { key: 'footprintMode', group: '显示', label: '显示方式', tab: 'footprint', type: 'enum', default: 'fullRow', options: FOOTPRINT_MODE },
+  { key: 'footprintColors', group: '显示', label: '配色', tab: 'footprint', type: 'enum', default: 'delta', options: FOOTPRINT_COLORS },
   { key: 'footprintBorders', group: '显示', label: '簇边框', tab: 'footprint', type: 'bool', default: false },
   { key: 'footprintAutoScale', group: '行', label: '自动行高', tab: 'footprint', type: 'bool', default: true, tip: '照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）' },
   { key: 'footprintScale', group: '行', label: '每行几个最小价位', tab: 'footprint', type: 'number', default: 1, min: 1, max: 100_000, tip: '关了自动行高时用' },
@@ -93,7 +93,10 @@ const fields: FieldSpec[] = [
   { key: 'imbalanceMinDiff', group: '失衡', label: '失衡最小差值', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
   { key: 'imbalanceIgnoreZero', group: '失衡', label: '忽略零值价位', tab: 'footprint', type: 'bool', default: true },
   { key: 'imbalanceBold', group: '失衡', label: '失衡数值加粗', tab: 'footprint', type: 'bool', default: false },
-  { key: 'additionalFootprint', group: '叠加', label: '叠加第二足迹', tab: 'footprint', type: 'bool', default: false },
+  { key: 'additionalFootprint', group: '叠加', label: '叠加第二足迹', tab: 'footprint', type: 'bool', default: false, tip: '照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面' },
+  { key: 'additionalMode', group: '叠加', label: '第二足迹 · 显示方式', tab: 'footprint', type: 'enum', default: 'volumeProfile', options: FOOTPRINT_MODE },
+  { key: 'additionalColors', group: '叠加', label: '第二足迹 · 配色', tab: 'footprint', type: 'enum', default: 'solid', options: FOOTPRINT_COLORS },
+  { key: 'additionalContent', group: '叠加', label: '第二足迹 · 内容', tab: 'footprint', type: 'enum', default: 'none', options: FOOTPRINT_CONTENT },
 
   { key: 'orderQty', label: '数量', tab: 'trading', type: 'number', default: 0, min: 0, max: 1_000_000, tip: '图表头的数量框（ATAS PART_RealEditor）' },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },

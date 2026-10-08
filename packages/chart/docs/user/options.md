@@ -35,8 +35,10 @@
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `footprint.content` | `'bidAsk'` | 每格写什么：`bidAsk`（左边主动卖、右边主动买）、`delta`、`volume`、`none`。 |
-| `footprint.colors` | `'delta'` | 底色：`delta`（主动买多铺涨色、卖多铺跌色，深浅按这一格的 \|Delta\| 占这根里最大的几成）、`solid`、`none`。 |
+| `footprint.content` | `'bidAsk'` | 每格写什么（ATAS 的十种 Content）：`bidAsk`（以柱中线为界左写主动卖、右写主动买）、`centeredBidAsk`（中间加 ×）、`bidAskSlash`（中间加 /）、`volume`、`trades`、`volumeTrades`、`volumeDelta`（左右各一个）、`delta`（靠右）、`centeredDelta`（居中）、`none`。 |
+| `footprint.mode` | `'fullRow'` | 显示方式（ATAS 的七种 Mode）：`fullRow` 整格铺满；`bidAskProfile` 从中线往左画主动卖、往右画主动买；`volumeProfile` / `tradesProfile` / `deltaProfile` 从左边画按成交量、笔数、\|Delta\| 的长条；`bidAskLadder` 左右两列各按自己那边上色；`posNegDelta` 正 Delta 往右、负的往左。长短按这根里的最大值。 |
+| `footprint.colors` | `'delta'` | 配色（ATAS 的九种 Color scheme）：`delta`（按符号分涨跌色、深浅按 \|Delta\|）、`solid`、`volumeProportion`、`tradesProportion`（中性色、深浅按量、笔数）、`bidAskProportion`（按占优那边上色）、`heatVolume` / `heatTrades` / `heatDelta`（热力色板）、`none`（不铺；长条类照画）。按这根里的最大值归一。 |
+| `footprint.additional` | `null` | 叠加第二足迹（ATAS 的 Additional Footprint）：`{ content, mode, colors }`，同一根柱上再画一层，画在第一层上面。 |
 | `footprint.rows` | `null` | 几个最小价位并一行；`null` 自动：一行至少 `rowHeight` 像素，挑 1、2、5、10…（照 ATAS 的 Scale · Auto）。 |
 | `footprint.rowHeight` | `16` | 自动行高时一行至少多高（CSS 像素）。 |
 | `footprint.tickSize` | `null` | 最小价位；`null` 按价格精度（10 的负精度次方）。 |

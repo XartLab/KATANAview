@@ -126,3 +126,66 @@ describe('足迹画法：对数轴', () => {
     expect(tops).toContain(Math.round(f.price.yOf(1000.5)))
   })
 })
+
+describe('足迹：显示方式、配色、内容（照 ATAS 的 Mode / Color scheme / Content）', () => {
+  // 只看一根柱：100 卖 10；101 买 15、卖 3；102 买 2。柱宽 118（间距 120 减 2），中线在 left + 59。
+  const one = [BARS[0]]
+  const draw = (patch: DeepPartial<ChartOptions['footprint']>) => {
+    const { ctx, calls } = recorder()
+    const f = frame(120, { footprint: { valueArea: null, poc: false, ...patch } }, one)
+    drawFootprint(ctx, f, extent(f))
+    const rects = calls.filter((call) => call.op === 'rect').map((call) => call.args as number[])
+    return { calls, rects, left: Math.min(...rects.map(([x]) => x)) }
+  }
+
+  it('Bid/Ask Profile：从中线往左画主动卖、往右画主动买，长短按这根里单边最大的量', () => {
+    const { rects } = draw({ mode: 'bidAskProfile' })
+    const widths = rects.map(([, , w]) => w)
+    // 单边最大是 15：卖 10 → 半宽 59 的 2/3、买 15 → 满半宽、卖 3 → 1/5、买 2 → 2/15
+    expect(widths).toEqual(expect.arrayContaining([Math.round(59 * 10 / 15), 59, Math.round(59 * 3 / 15), Math.round(59 * 2 / 15)]))
+  })
+
+  it('Positive/Negative Delta Profile：正 Delta 往右、负的往左', () => {
+    const { rects } = draw({ mode: 'posNegDelta' })
+    const center = rects.find(([, , w]) => w === 59)![0]
+    const left = rects.filter(([x]) => x < center)
+    const right = rects.filter(([x]) => x >= center)
+    expect(left).toHaveLength(1) // 100 的 Delta −10
+    expect(right).toHaveLength(2) // 101 的 +12、102 的 +2
+  })
+
+  it('Volume / Trades Profile：从左边画，长短按成交量、笔数', () => {
+    const volume = draw({ mode: 'volumeProfile' }).rects.map(([, , w]) => w)
+    expect(volume).toEqual(expect.arrayContaining([118, Math.round(118 * 10 / 18), Math.round(118 * 2 / 18)]))
+    const trades = draw({ mode: 'tradesProfile' }).rects.map(([, , w]) => w)
+    expect(trades.every((w) => w === 118)).toBe(true) // 每行都是 1 笔
+  })
+
+  it('Bid/Ask Ladder：左右两列各一个格子', () => {
+    expect(draw({ mode: 'bidAskLadder' }).rects).toHaveLength(6)
+  })
+
+  it('配色：热力按色板上色；None 时整格不铺、长条类照画', () => {
+    const heat = draw({ colors: 'heatVolume' }).calls.filter((call) => call.op === 'fill').map((call) => String(call.fill))
+    expect(heat.every((color) => color.startsWith('rgba(') && color.endsWith(',0.85)'))).toBe(true)
+    expect(new Set(heat).size).toBeGreaterThan(1)
+    expect(draw({ colors: 'none' }).rects).toEqual([])
+    expect(draw({ colors: 'none', mode: 'volumeProfile' }).rects).toHaveLength(3)
+  })
+
+  it('内容：Centered Bid × Ask 中间写 ×，Volume and Delta 左量右 Delta，Trades 写笔数', () => {
+    const texts = (patch: DeepPartial<ChartOptions['footprint']>) => draw(patch).calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    expect(texts({ content: 'centeredBidAsk' }).slice(0, 3)).toEqual(['×', '10', '0'])
+    expect(texts({ content: 'bidAskSlash' })[0]).toBe('/')
+    expect(texts({ content: 'volumeDelta' }).slice(0, 2)).toEqual(['10', '-10'])
+    expect(texts({ content: 'volumeTrades' }).slice(0, 2)).toEqual(['10', '1'])
+    expect(texts({ content: 'trades' })).toEqual(['1', '1', '1'])
+  })
+
+  it('叠加第二足迹：同一根柱再画一层，数字也写两层', () => {
+    const base = draw({})
+    const both = draw({ additional: { content: 'volume', mode: 'volumeProfile', colors: 'solid' } })
+    expect(both.rects.length).toBe(base.rects.length + 3)
+    expect(both.calls.filter((call) => call.op === 'fillText').length).toBe(base.calls.filter((call) => call.op === 'fillText').length + 3)
+  })
+})

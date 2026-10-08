@@ -1,4 +1,4 @@
-import type { DeepPartial, FootprintOptions, TradeBarRule } from '@katanaview/chart'
+import type { DeepPartial, FootprintColors, FootprintContent, FootprintMode, FootprintOptions, TradeBarRule } from '@katanaview/chart'
 import type { MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -43,13 +43,23 @@ export function chartRule(settings: Settings): TradeBarRule | null {
   return ms && ms <= DAY ? { type: 'time', ms } : null
 }
 
-/** 足迹的设置换成引擎选项；ATAS 还有、这一版没做的内容 / 显示方式 / 配色先按默认画（ChartBadges 里说一句）。precision 是品种的价格精度，最小价位按它。 */
+/** 足迹的内容、显示方式、配色（照 ATAS 的 Footprint 设置，名字照它的英文；第二足迹用同一份）。 */
+export const FOOTPRINT_CONTENT = [['volume', 'Volume'], ['trades', 'Trades'], ['volumeTrades', 'Volume and Trades'], ['volumeDelta', 'Volume and Delta'], ['delta', 'Delta'], ['centeredDelta', 'Centered Delta'], ['bidAsk', 'Bid × Ask'], ['centeredBidAsk', 'Centered Bid × Ask'], ['bidAskSlash', 'Bid/Ask'], ['none', 'None']] as const satisfies readonly (readonly [FootprintContent, string])[]
+export const FOOTPRINT_MODE = [['fullRow', 'Full Row'], ['bidAskProfile', 'Bid/Ask Profile'], ['volumeProfile', 'Volume Profile'], ['tradesProfile', 'Trades Profile'], ['deltaProfile', 'Delta Profile'], ['bidAskLadder', 'Bid/Ask Ladder'], ['posNegDelta', 'Positive/Negative Delta Profile']] as const satisfies readonly (readonly [FootprintMode, string])[]
+export const FOOTPRINT_COLORS = [['delta', 'Delta'], ['solid', 'Solid'], ['volumeProportion', 'Volume Proportion'], ['tradesProportion', 'Trades Proportion'], ['bidAskProportion', 'Bid/Ask Volume Proportion'], ['heatVolume', 'Heatmap by Volume'], ['heatTrades', 'Heatmap by Trades'], ['heatDelta', 'Heatmap by Delta'], ['none', 'None']] as const satisfies readonly (readonly [FootprintColors, string])[]
+const oneOf = <T extends string>(options: readonly (readonly [T, string])[], value: unknown, fallback: T): T => options.find(([id]) => id === value)?.[0] ?? fallback
+
+/** 足迹的设置换成引擎选项。precision 是品种的价格精度，最小价位按它。 */
 export function footprintOptions(settings: Record<string, unknown>, precision: number | null): DeepPartial<FootprintOptions> {
-  const content = (['bidAsk', 'delta', 'volume', 'none'] as const).find((value) => value === settings.footprintContent) ?? 'bidAsk'
-  const colors = (['delta', 'solid', 'none'] as const).find((value) => value === settings.footprintColors) ?? 'delta'
   return {
-    content,
-    colors,
+    content: oneOf(FOOTPRINT_CONTENT, settings.footprintContent, 'bidAsk'),
+    mode: oneOf(FOOTPRINT_MODE, settings.footprintMode, 'fullRow'),
+    colors: oneOf(FOOTPRINT_COLORS, settings.footprintColors, 'delta'),
+    additional: settings.additionalFootprint === true ? {
+      content: oneOf(FOOTPRINT_CONTENT, settings.additionalContent, 'none'),
+      mode: oneOf(FOOTPRINT_MODE, settings.additionalMode, 'volumeProfile'),
+      colors: oneOf(FOOTPRINT_COLORS, settings.additionalColors, 'solid'),
+    } : null,
     rows: settings.footprintAutoScale === false ? Math.max(1, Math.round(Number(settings.footprintScale) || 1)) : null,
     tickSize: precision === null ? null : 10 ** -precision,
     imbalance: settings.imbalance === false ? null : {
@@ -63,15 +73,6 @@ export function footprintOptions(settings: Record<string, unknown>, precision: n
     valueArea: settings.footprintValueArea === false ? null : 0.7,
     borders: settings.footprintBorders === true,
   }
-}
-
-/** 足迹设置里这一版还没做、先按默认画的几项（给状态牌说明用）。 */
-export function footprintPending(settings: Settings): string[] {
-  const out: string[] = []
-  if (!['bidAsk', 'delta', 'volume', 'none'].includes(String(settings.footprintContent))) out.push(`内容 ${settings.footprintContent} 先按 Bid × Ask 写`)
-  if (settings.footprintMode !== 'fullRow') out.push(`显示方式 ${settings.footprintMode} 先按 Full Row 画`)
-  if (!['delta', 'solid', 'none'].includes(String(settings.footprintColors))) out.push(`配色 ${settings.footprintColors} 先按 Delta 上色`)
-  return out
 }
 
 /** 设置里的柱类型与大小换成建柱的规则；时间柱是 null。 */

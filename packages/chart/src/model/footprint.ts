@@ -111,7 +111,7 @@ export function autoGroup(tick: number, pxPerPrice: number, minPx: number): numb
   return 1e12
 }
 
-/** 一根柱在某个行高下的足迹：并好的行、失衡、POC、价值区，以及这根里最大的成交量与 |Delta|（底色按它归一）。 */
+/** 一根柱在某个行高下的足迹：并好的行、失衡、POC、价值区，以及这根里各行最大的成交量、|Delta|、笔数、单边量（底色与轮廓按它们归一）。 */
 export type BarFootprint = {
   rows: FootprintRows
   imbalance: Uint8Array
@@ -119,6 +119,9 @@ export type BarFootprint = {
   valueArea: { low: number; high: number } | null
   maxVolume: number
   maxDelta: number
+  maxTrades: number
+  /** 主动买、主动卖里单边最大的量。 */
+  maxSide: number
 }
 
 type Memo = { key: string; footprint: BarFootprint }
@@ -135,9 +138,13 @@ export function barFootprint(bar: { priceVolumes?: PriceVolumes }, tick: number,
   const rows = footprintRows(levels, tick, group)
   let maxVolume = 0
   let maxDelta = 0
+  let maxTrades = 0
+  let maxSide = 0
   for (let index = 0; index < rows.price.length; index++) {
     maxVolume = Math.max(maxVolume, rows.volume[index])
     maxDelta = Math.max(maxDelta, Math.abs(rows.buy[index] - rows.sell[index]))
+    maxTrades = Math.max(maxTrades, rows.trades[index])
+    maxSide = Math.max(maxSide, rows.buy[index], rows.sell[index])
   }
   const footprint: BarFootprint = {
     rows,
@@ -146,6 +153,8 @@ export function barFootprint(bar: { priceVolumes?: PriceVolumes }, tick: number,
     valueArea: share === null ? null : valueArea(rows, share),
     maxVolume,
     maxDelta,
+    maxTrades,
+    maxSide,
   }
   memo.set(bar, { key, footprint })
   return footprint

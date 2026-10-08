@@ -12,8 +12,12 @@ Nothing has been released yet. This entry describes what the engine does today.
 ### Added
 
 - **Footprint chart style.** `seriesType: 'footprint'` draws each bar as a column of price
-  rows, after ATAS's footprint: seller-initiated volume on the left and buyer-initiated on the
-  right (or the delta, or the total volume), with the row background shaded by delta. Diagonal
+  rows, after ATAS's footprint: all ten of its contents (bid × ask in three layouts, volume,
+  trades, volume with trades or delta, delta aligned right or centred, or nothing), its seven
+  display modes (full rows, bid/ask, volume, trades and delta profiles, a bid/ask ladder and a
+  positive/negative delta profile) and its nine colour schemes (delta, solid, volume, trades and
+  bid/ask proportions, heat maps by volume, trades or delta, or none). A second footprint can be
+  drawn over the first, as ATAS's additional footprint. Diagonal
   imbalances (150% by default, with minimum volume, minimum difference and ignore-zero options)
   are written in the up or down colour, the row with the most volume is outlined, and a bar on the
   left marks the 70% value area. Rows merge several price ticks automatically so they stay at

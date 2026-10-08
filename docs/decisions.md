@@ -441,4 +441,13 @@
   - 价值区 70%，从 POC 往两边扩、每次并量大的那一边，画成柱左边一道竖条；POC 描框，并列都描。
   - 柱间距 56px 以上写字，16px 以下画蜡烛；换成足迹时默认柱间距 80、右侧最多留 1 根，不叠成交量柱。
   - 足迹在时间柱上也从逐笔建（只到日线；3 日、周、月的柱跨天，先按蜡烛画、角落说一句）。
+- Claude 定的（足迹第二个 PR，补齐 ATAS 的内容、显示方式、配色与第二足迹；ATAS 的帮助只列了名字，没写画法，按名字的意思定）：
+  - 内容：Bid × Ask 以中线为界左卖右买；Centered Bid × Ask 中间加 ×、Bid/Ask 中间加 /；Volume and Trades、Volume and Delta 左右各一个；
+    Delta 靠右对齐，Centered Delta 居中。
+  - 显示方式：Bid/Ask Profile 从中线往两边、Volume / Trades / Delta Profile 从左边起、Positive/Negative Delta Profile 正的往右负的往左，
+    长短按这根柱里的最大值；Bid/Ask Ladder 左右两列各按自己那边上色。
+  - 配色：Proportion 类用中性色、深浅按量；Bid/Ask Volume Proportion 按占优那边上色；Heatmap 类用深蓝 → 青 → 绿 → 黄 → 红的色板。
+    都按这根柱里的最大值归一（ATAS 的 Proportion Mode、Upper Cut-Off、Contrast 还没做）。
+  - 第二足迹默认 Volume Profile、Solid、不写字，画在第一层上面。
+  - 足迹不画极值标注（会盖住最高最低那几行的数）。
 
