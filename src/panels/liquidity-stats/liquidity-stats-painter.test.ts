@@ -108,6 +108,15 @@ describe('流动性统计的画家（Worker 里那一半）', () => {
     expect(failed.source.requests).toHaveLength(2)
   })
 
+  it('档宽变了（知道价格了）：作废上一次，按新档宽重新要', () => {
+    const { painter, source } = setup()
+    painter.view({ palette, group: 5, depth: 60 })
+    expect(source.requests.map(({ request }) => [request.group, request.depth])).toEqual([[1, 50], [5, 60]])
+    expect(source.requests[0].request.signal.aborted).toBe(true)
+    painter.view({ palette, group: 5, depth: 60 })
+    expect(source.requests).toHaveLength(2)
+  })
+
   it('画两条线；释放时退订、作废没回来的请求、不再采样', async () => {
     const { painter, source, strokes } = setup()
     source.requests[0].resolve(history())
