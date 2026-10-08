@@ -1,11 +1,16 @@
 import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type PaneInfo, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据源按品种接上。
 // 工具条（截图、重置视图）与快捷键通过 liveCharts 拿到同一个引擎实例。
 
 export const liveCharts = new Map<string, ChartApi>()
+/** 十字线在主图上时那里的价格（右键菜单「在这个价添加告警」用）；不在主图上是 null。 */
+export const crosshairPrices = new Map<string, number | null>()
 
 const MINUTE = 60_000
 const INTERVAL_MS: Record<string, number> = {
@@ -137,11 +142,37 @@ export function LiveChart({ ctx, feed, symbol, interval, precision, studies, onL
     if (!api) return
     return api.subscribeCrosshair((event) => {
       hovered.current = event.index
+      crosshairPrices.set(id, event.pane === 'main' ? event.price : null)
       onLegend(readLegend(api, event.index))
     })
   }, [api, onLegend])
 
+  useAlertLines(api, symbol, ctx.openDialog)
+
   return <div ref={host} className="kc-live-chart" />
+}
+
+/** 图上的告警线（alert-lines.ts）：跟着这个品种生效的告警走；拖着松手存新价，双击打开编辑窗。 */
+function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelContext['openDialog']) {
+  const host = usePanelHost()
+  const alerts = useSelector(host.store, (state) => state.prefs.alerts.alerts)
+  const lines = useRef(new Map<string, AlertLine>())
+  const mine = alerts.filter((alert) => alert.symbol === symbol && alert.status === 'active')
+  useEffect(() => {
+    if (!api) return
+    syncAlertLines(lines.current, mine, api, token('--signal-amber', '#ffc03a'), (id, price) => host.alertAction({ type: 'edit', id, patch: { price } }))
+  }, [api, mine.map((alert) => `${alert.id}:${alert.price}:${alert.condition}`).join(',')])
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeDblClick((event) => {
+      if (event.hovered?.startsWith(ALERT_LINE)) openDialog({ type: 'alert', id: event.hovered.slice(ALERT_LINE.length) })
+    })
+  }, [api, openDialog])
+  // 图表一起拆掉时线不用一条条摘（引擎已经没了），只退订。
+  useEffect(() => () => {
+    for (const entry of lines.current.values()) entry.stop()
+    lines.current.clear()
+  }, [api])
 }
 
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */

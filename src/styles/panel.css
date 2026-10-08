@@ -358,3 +358,8 @@
 @keyframes kc-wl-flash-up { from { background: color-mix(in srgb, var(--pnl-up) 40%, transparent); } to { background: transparent; } }
 @keyframes kc-wl-flash-down { from { background: color-mix(in srgb, var(--pnl-down) 40%, transparent); } to { background: transparent; } }
 .kc-tool.kc-wl-list-tool b { color: var(--ink-100); font-weight: 600; }
+.kc-wl-bell { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: 6px; color: var(--signal-amber); font: 500 10.5px/14px var(--font-sans); font-variant-numeric: tabular-nums; }
+.kc-wl-bell svg { width: 11px; height: 11px; }
+/* 告警刚触发的那一行亮一下（照 OpenMarket「a row lights up when one of its alerts fires」）。 */
+.kc-wl-row.is-fired { animation: kc-wl-fired 1.5s ease-out 2; }
+@keyframes kc-wl-fired { from { background: color-mix(in srgb, var(--signal-amber) 22%, transparent); } to { background: transparent; } }

@@ -10,9 +10,10 @@ import { Toggle } from '../ui/Toggle'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { Led } from '../ui/Led'
 import type { ConsoleController } from '../workspace/store'
+import { AlertDialog } from './AlertDialog'
 import { SymbolSearch } from './SymbolSearch'
 
-// 外壳级对话框：连接、品种搜索、未实装入口。只显示真实连接到的数据；没连接时如实空着。
+// 外壳级对话框：连接、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 
 export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: ShellDialog | null; controller: ConsoleController; onClose: () => void; onOpen: (dialog: ShellDialog) => void }) {
   const close = (open: boolean) => { if (!open) onClose() }
@@ -38,6 +39,7 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
         if (instruments?.widgetId) controller.panelAction(instruments.widgetId, { type: 'symbol', symbol: ref })
         onClose()
       }} />
+    <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
     <ConsoleDialog open={dialog?.type === 'unbuilt'} onOpenChange={close} title={dialog?.type === 'unbuilt' ? dialog.name : ''} description="这个功能的入口已就位，尚未实装。" width={420}>
       {dialog?.type === 'unbuilt' && <div className="k-dlg-body"><PanelState tag="未实装" title={dialog.name}>
         <p>入口已经就位，功能还没做。</p>

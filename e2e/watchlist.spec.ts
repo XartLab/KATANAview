@@ -166,6 +166,25 @@ test('watchlist-flash', async ({ page }) => {
   expect((await seen()).length).toBe(count)
 })
 
+test('watchlist-alerts', async ({ page }) => {
+  // 有生效告警的行带铃铛和条数；刚触发的那一行亮一下；行菜单「添加告警…」在这个品种上建告警。
+  const alert = (id: string, symbol: string, status = 'active') => ({ id, symbol, condition: 'above', price: 1, repeat: 'once', status, createdAt: FIXED_TIME - 60_000, armedAt: FIXED_TIME - 60_000 })
+  await openPanel(page, {
+    kind: 'watchlist', symbol: null, group: 'A', watchlists: list(),
+    alerts: {
+      alerts: [alert('a', SIMS[0]), alert('b', SIMS[0]), alert('c', SIMS[2], 'triggered'), alert('d', SIMS[3], 'stopped')],
+      log: [{ id: 't', alert: 'c', symbol: SIMS[2], condition: 'above', price: 1, at: FIXED_TIME - 1_000, last: 1.1 }],
+    },
+  })
+  await ready(page)
+  await expect(rows(page).nth(0).locator('.kc-wl-bell')).toHaveText('2 条告警')
+  await expect(page.locator('.kc-wl-bell')).toHaveCount(1)
+  await expect(page.locator('.kc-wl-row.is-fired')).toHaveAttribute('data-ref', SIMS[2])
+  await rows(page).nth(1).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '添加告警…' }).click()
+  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'alert', symbol: SIMS[1] }])
+})
+
 test('watchlist-search', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
   await ready(page)

@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { LinkGroup } from '../../ui/Led'
+import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
@@ -100,12 +101,14 @@ export type PanelContext = {
   clone: (() => void) | null
 }
 
-/** 面板向外壳请求的对话框：连接、品种、未实装功能说明。 */
+/** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =
   | { type: 'connections' }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
   | { type: 'instruments'; widgetId?: string; symbol?: string | null; query?: string; mode?: 'switch' | 'compare' | 'watchlist'; list?: string }
   | { type: 'unbuilt'; name: string; reference: string }
+  /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
+  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 

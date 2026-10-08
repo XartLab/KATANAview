@@ -142,9 +142,13 @@ Nothing has been released yet. This entry describes what the application does to
   show a dash when the data source does not provide them.
 - **Price alerts.** Alerts on a price crossing up or down, once or every time, with an optional
   expiry and note, are checked trade by trade while the page is open (only one tab checks when
-  several are open). When one fires, a popup with the instrument, level and trade price appears in
-  the corner with a chime, in every open tab. Alerts and their trigger history belong to your
-  account and are shared by all workspaces.
+  several are open). Right-click the chart to add one at that price, press Alt+A to add one at the
+  current price, or choose **添加告警…** on a watchlist row; the alert form picks up or down from
+  where the price is. Active alerts are drawn on the chart as dashed lines that you can drag to a
+  new price or double-click to edit, and watchlist rows show a bell with how many alerts they have
+  and light up when one fires. When an alert fires, a popup with the instrument, level and trade
+  price appears in the corner with a chime, in every open tab. Alerts and their trigger history
+  belong to your account and are shared by all workspaces.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
