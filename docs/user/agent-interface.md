@@ -10,6 +10,7 @@
 | `catalog(market?)` | 新小部件目录（按市场裁剪），带菜单路径。 |
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
+| `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `history()` | Agent 操作日志（最近 200 条）。 |
 
 ## 写
@@ -18,12 +19,19 @@
 |---|---|
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
+| `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
 
 ```js
 const id = window.katana.addPanel('chart').widgetId
 window.katana.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
 window.katana.exec(id, { type: 'addLayer', ref: 'rsi' })
+
+const list = window.katana.watchlist({ type: 'create', name: '主力' }).id
+window.katana.watchlist({ type: 'add', list, symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim'] })
+window.katana.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } })
 ```
+
+自选列表最多 50 个、每个最多 250 个品种；最后一个列表删不掉。
 
 品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
 

@@ -4,7 +4,7 @@ import { installAgentBridge } from './agent/bridge'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { createConsoleController, TEMPLATE_STORAGE_KEY } from './workspace/store'
+import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
@@ -33,6 +33,7 @@ const controller = createConsoleController(storage)
 const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
+  if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))

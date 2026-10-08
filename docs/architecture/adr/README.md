@@ -26,3 +26,4 @@
 | [0007](./0007-binance-public-data-first.md) | 第一个数据源用币安公开行情，只读 | 被 0009 取代 |
 | [0008](./0008-desktop-follows-openalice-approach.md) | 桌面端跟 OpenAlice 的思路，前端不用 Rust | 已采纳 |
 | [0009](./0009-own-backend-and-simulated-market.md) | 正式行情走自己的后端，开发与测试用模拟市场 | 已采纳 |
+| [0010](./0010-account-data-has-its-own-channel.md) | 跟账户走的数据存在个人偏好里，改动走控制器的另一个入口 | 已采纳 |

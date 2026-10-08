@@ -2,14 +2,18 @@ import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketS
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import type { WatchlistAction } from '../panels/kit/watchlists'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 
-// Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走同一条 panelAction 通道。
-// 每次 Agent 改动都记一条带来源的日志，供人回看。
+// Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走界面用的同一个入口
+// （面板走 panelAction，自选列表走 watchlistAction）。每次 Agent 改动都记一条带来源的日志，供人回看。
 
-type AgentLogEntry = { at: string; source: 'agent'; widgetId: string; action: PanelAction; result: ActionResult }
+type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
+  | { widgetId: string; action: PanelAction }
+  | { watchlists: true; action: WatchlistAction }
+)
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -40,6 +44,10 @@ const flattenCatalog = (entries: readonly CatalogEntry[], path: string[] = []): 
 
 export function createAgentApi(controller: ConsoleController) {
   const log: AgentLogEntry[] = []
+  const record = (entry: AgentLogEntry) => {
+    log.push(entry)
+    if (log.length > 200) log.shift()
+  }
   return {
     version: 1 as const,
     /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。 */
@@ -78,8 +86,15 @@ export function createAgentApi(controller: ConsoleController) {
     },
     exec: (widgetId: string, action: PanelAction): ActionResult => {
       const result = controller.panelAction(widgetId, action)
-      log.push({ at: new Date().toISOString(), source: 'agent', widgetId, action, result })
-      if (log.length > 200) log.shift()
+      record({ at: new Date().toISOString(), source: 'agent', widgetId, action, result })
+      return result
+    },
+    /** 自选列表（跟账户走，所有工作区共用一份）。 */
+    watchlists: () => structuredClone(controller.store.state.prefs.watchlists),
+    /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序；新建与复制的结果带新列表的 id。 */
+    watchlist: (action: WatchlistAction): ActionResult => {
+      const result = controller.watchlistAction(action)
+      record({ at: new Date().toISOString(), source: 'agent', watchlists: true, action, result })
       return result
     },
     addPanel: (kind: string, target: { workspaceId?: string; paneId?: string } = {}): ActionResult & { widgetId?: string } => {

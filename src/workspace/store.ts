@@ -4,6 +4,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import type { Prefs } from '../panels/kit/host'
+import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import {
@@ -18,12 +19,12 @@ export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 
 type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
-/** 个人偏好（跨工作区）：指标收藏与最近使用、已连接的数据源。 */
 
 export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
 
+/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表。 */
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [] }
+  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], watchlists: decodeWatchlists(null) }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
     const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
@@ -31,6 +32,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorFavorites: list(value.indicatorFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
+      watchlists: decodeWatchlists(value.watchlists),
     }
   } catch { return empty }
 }
@@ -198,6 +200,8 @@ export function createConsoleController(storage: StoragePort) {
     panelAction,
     receiveArchive,
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
+    /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
+    receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     createWorkspace: (id: string) => created(addWorkspace(store.state.workspace, id), id),
@@ -216,6 +220,12 @@ export function createConsoleController(storage: StoragePort) {
     toggleIndicatorFavorite: (ref: string) => {
       const favorites = store.state.prefs.indicatorFavorites
       commitPrefs({ ...store.state.prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
+    },
+    /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
+    watchlistAction: (action: WatchlistAction): ActionResult => {
+      const { lists, result } = applyWatchlistAction(store.state.prefs.watchlists, action, () => `w-${crypto.randomUUID().slice(0, 8)}`)
+      if (lists !== store.state.prefs.watchlists) commitPrefs({ ...store.state.prefs, watchlists: lists })
+      return result
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return

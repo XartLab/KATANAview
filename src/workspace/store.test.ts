@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createAgentApi } from '../agent/bridge'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
-import { createConsoleController } from './store'
+import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
 const memory = (): StoragePort & { data: Map<string, string> } => {
   const data = new Map<string, string>()
@@ -140,6 +140,34 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['sim'])
     controller.setConnection('sim', false)
     expect(controller.store.state.prefs.connections).toEqual([])
+  })
+
+  it('自选列表跟账户走：存进偏好、刷新后还在、所有工作区共用；Agent 走同一个入口并留日志', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.watchlists).toEqual([{ id: 'w-default', name: '自选', items: [], sort: null }])
+    const created = controller.watchlistAction({ type: 'create', name: '主力' })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
+    expect(controller.watchlistAction({ type: 'add', list: created.ok ? created.id! : '', symbols: ['SIM1USDT.P@sim'] })).toEqual({ ok: true })
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.prefs.watchlists.map((list) => [list.name, list.items.length])).toEqual([['自选', 0], ['主力', 1]])
+    const api = createAgentApi(reloaded)
+    expect(api.watchlist({ type: 'delete', list: 'nope' })).toEqual({ ok: false, message: '列表不存在' })
+    expect(api.watchlist({ type: 'rename', list: 'w-default', name: '观察' })).toEqual({ ok: true })
+    expect(api.watchlists()[0].name).toBe('观察')
+    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([['delete', false], ['rename', true]])
+    // 失败的修改不写存储。
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    reloaded.watchlistAction({ type: 'delete', list: 'nope' })
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+  })
+
+  it('别的标签页改了个人偏好：收到后换成存储里的那份', () => {
+    const { storage, controller } = setup()
+    const other = createConsoleController(storage)
+    other.watchlistAction({ type: 'create', name: '别处建的' })
+    expect(controller.store.state.prefs.watchlists).toHaveLength(1)
+    controller.receivePrefs()
+    expect(controller.store.state.prefs.watchlists.map((list) => list.name)).toEqual(['自选', '别处建的'])
   })
 
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {

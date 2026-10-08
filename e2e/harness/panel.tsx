@@ -10,6 +10,7 @@ import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
 import type { ColumnState, Layer, PanelContext, PanelInstance, Settings } from '../../src/panels/kit/types'
+import { DEFAULT_WATCHLISTS } from '../../src/panels/kit/watchlists'
 import { specFor } from '../../src/panels/registry'
 import { PAINTERS } from '../../src/painters'
 import '@fontsource-variable/inter'
@@ -69,8 +70,9 @@ const ctx: PanelContext = {
   clone: null,
 }
 const host: PanelHost = {
-  store: createStore({ prefs: { indicatorFavorites: [], indicatorRecents: [], connections } }),
+  store: createStore({ prefs: { indicatorFavorites: [], indicatorRecents: [], connections, watchlists: [...DEFAULT_WATCHLISTS] } }),
   toggleIndicatorFavorite: () => {},
+  watchlistAction: () => ({ ok: true }),
 }
 
 const Body = spec.Body

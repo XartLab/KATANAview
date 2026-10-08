@@ -29,7 +29,7 @@
 1. 用户在界面上操作，或 Agent 调 `window.katana.exec`。
 2. 都变成一个 `PanelAction`，交给 `controller.panelAction(widgetId, action)`。
 3. 控制器按面板的 `PanelSpec` 校验、改工作区模型、存档，store 通知界面。
-4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器。
+4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表经 `PanelHost.watchlistAction`，见 ADR 0010）。
 
 ## 画图 Worker
 

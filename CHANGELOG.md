@@ -16,6 +16,8 @@ Nothing has been released yet. This entry describes what the application does to
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
   the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.
+  Personal preferences — indicator favourites, data-source connections and watchlists — are shared
+  by all workspaces and stay in sync between open browser tabs.
 - **One panel contract.** Every panel declares its settings, columns, toolbar tools, layers and
   body; the settings dialog, the nine template actions, column and toolbar customisation,
   context menus and empty states come from the shared panel kit.
@@ -132,7 +134,7 @@ Nothing has been released yet. This entry describes what the application does to
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
   busy.
-- **An agent interface.** `window.katana` reads application state and changes panels through
-  the same controller as the UI, with an action log.
+- **An agent interface.** `window.katana` reads application state, changes panels and edits
+  watchlists through the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
   so; the application never shows sample data.
