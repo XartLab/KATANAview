@@ -11,6 +11,12 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Draggable price lines.** Price lines created with `draggable: true` can be dragged up and down
+  to change their price, as with order and alert lines in TradingView: the line and its price label
+  follow the pointer and snap to the chart's price precision, the chart does not pan while you drag,
+  and Escape puts the line back. `subscribeDrag` reports each step, with the new price when you
+  let go. Primitives can be made draggable the same way by returning a `drag` handler from
+  `hitTest`.
 - **Order-book heatmap layer.** A GPU layer that draws resting liquidity over time as a heat map
   with trade bubbles on top, for building ATAS-style heatmaps. You feed it a time × price grid of
   resting volume (`HeatGrid`) and a colour palette; liquidity below the lower cut-off is left blank

@@ -92,7 +92,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribeDblClick: view.subscribeDblClick,
     createPriceLine(input) {
       const line = priceLine(input)
-      return { applyOptions: line.applyOptions, options: line.options, remove: view.attachPrimitive(line.primitive) }
+      return { applyOptions: line.applyOptions, options: line.options, subscribeDrag: line.subscribeDrag, remove: view.attachPrimitive(line.primitive) }
     },
     attachPrimitive: view.attachPrimitive,
     remove: view.remove,

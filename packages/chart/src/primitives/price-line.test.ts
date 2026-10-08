@@ -80,4 +80,32 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     expect(strokes(calls, '#00ffaa')).toHaveLength(1)
     expect(priceLine({ price: 100, color: '#ff00aa' }).primitive.hitTest!(50, y)).toBeNull()
   })
+
+  it('开了 draggable 的线能拖：线跟着指针走、价格按图的精度取整；松手报新价，取消放回原处；没挪过不算拖', () => {
+    const line = priceLine({ price: 100, color: '#ff00aa', id: 'alert-1', draggable: true })
+    const events: { phase: string; price: number }[] = []
+    line.subscribeDrag((event) => events.push(event))
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const hit = line.primitive.hitTest!(50, view.price.yOf(100))!
+    expect(hit).toMatchObject({ id: 'alert-1', cursor: 'ns-resize' })
+    hit.drag!.end()
+    expect(events).toEqual([])
+    hit.drag!.move(50, view.price.yOf(104.123))
+    hit.drag!.move(50, view.price.yOf(106))
+    expect(line.options().price).toBe(106)
+    hit.drag!.end()
+    expect(events.map((event) => event.phase)).toEqual(['start', 'move', 'move', 'end'])
+    expect(events[1].price).toBeCloseTo(104.12, 2)
+    expect(events.at(-1)).toEqual({ phase: 'end', price: 106 })
+    // 再拖一次，取消：放回 106。
+    hit.drag!.move(50, view.price.yOf(98))
+    hit.drag!.cancel()
+    expect(line.options().price).toBe(106)
+    expect(events.at(-1)).toEqual({ phase: 'cancel', price: 106 })
+    // 没开 draggable 的只能点（不带 drag）。
+    const plain = priceLine({ price: 100, color: '#ff00aa', id: 'x' })
+    drawMain(recorder().ctx, frame([plain.primitive]))
+    expect(plain.primitive.hitTest!(50, view.price.yOf(100))).toEqual({ id: 'x', cursor: 'pointer' })
+  })
 })
