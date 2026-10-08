@@ -21,8 +21,9 @@
 | `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布。 |
 | `agent/` | `window.katana`。 |
 | `shell/` | 顶栏、主菜单、添加菜单、对话框、品种搜索。 |
-| `router.tsx` / `main.tsx` | 入口：路由、挂控制器与 `PanelHostContext`、建画图 Worker 与 `PaintContext`、装 Agent 接口。 |
+| `router.tsx` / `main.tsx` | 入口：路由、挂控制器与 `PanelHostContext`、建画图 Worker 与 `PaintContext`、订单流 Worker 的 `FlowContext`、装 Agent 接口。 |
 | `paint-worker.ts` | 画图 Worker 的入口：登记各面板的画家，加载字体，收主线程的消息（见下面「画图 Worker」）。 |
+| `flow-worker.ts` | 订单流 Worker 的入口：从逐笔建非时间柱（见下面「订单流 Worker」）。 |
 
 ## 一次修改怎么走
 
@@ -49,6 +50,19 @@
   GPU 层时才建。画家 `env.gpu.draw()` 一层，渲染器画完马上拷进这个面板自己的画布，坐标轴、线、文字接着画在同一块画布上：
   GPU 那层跟文字层一起随面板变，拖分隔条、最大化时不会错开（决策记录 0006）。
   three.js 只进 Worker 的包：主线程入口经任何引用链都摸不到 `@katanaview/chart/gpu`（依赖规则 `app-gpu-in-paint-worker-only`）。
+
+## 订单流 Worker
+
+非时间柱（Tick、Volume、Delta、Range、Renko、Reversal）要从逐笔建（图表包决策记录
+[0011](../../packages/chart/docs/architecture/adr/0011-trade-bars-and-ordinal-bars.md)）：模拟行情一天的逐笔要算好几秒，
+放在主线程会卡，放在画图 Worker 会挤掉别的面板的帧，所以单独一个 Worker，第一次用到时才建。
+
+- **主线程**：`panels/kit/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade-feed.ts` 开一条柱序列，
+  建好的柱放到图上（今天的整份 `setData`，实时的按序号 `update(bar, 'append' | 'replace')`，更早的一天 `prependData`）。
+- **Worker**：`panels/kit/flow-host.ts` 按序列 id 管开关，`panels/kit/trade-series.ts` 是服务本身：先订实时，再按一分钟的时间窗取今天
+  0 点（UTC）到现在的逐笔建柱、报进度，建完接上排着的实时成交（按最后一毫秒的成交 id 去重），再一天一天往前补到「加载天数」。
+  一天超过 2 万根就停下来报「柱太密」。数据源跟画图 Worker 一样按 id 在 Worker 里另建一份。
+- 消息在 `panels/kit/flow-protocol.ts`。柱的价位明细是平铺的 `Float64Array`，一天的柱传过来主线程不卡（实测帧间隔 p95 16.8ms）。
 
 ## 面板契约
 
