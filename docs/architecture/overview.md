@@ -18,7 +18,7 @@
 | `ui/` | 组件卡的实现：控件、对话框、状态灯、LCD 读数、品种与交易所图标；一个组件一个文件；皮肤在 `ui.css`。 |
 | `connections/` | 数据源（连接窗里能开关的只读行情）与品种目录。 |
 | `panels/` | 面板目录（`catalog.ts`）、注册表（`registry.ts`）、面板契约 `kit/`（设置、列、工具条、模板、空态、`PanelHost`）、各面板（`chart/`）。 |
-| `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布。 |
+| `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布（每个面板主体包一个错误边界，出错只坏它自己）。 |
 | `agent/` | `window.katana`。 |
 | `shell/` | 顶栏、主菜单、添加菜单、对话框、品种搜索。 |
 | `router.tsx` / `main.tsx` | 入口：路由、挂控制器与 `PanelHostContext`、建画图 Worker 与 `PaintContext`、订单流 Worker 的 `FlowContext`、装 Agent 接口。 |

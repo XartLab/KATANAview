@@ -243,3 +243,6 @@ Nothing has been released yet. This entry describes what the application does to
   so; the application never shows sample data. A panel set to a symbol the data source does not
   list (a typo, or a delisted contract) says the symbol is unknown and offers the symbol search,
   instead of loading forever.
+- **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
+  with a Reload button; the other panels and the workspace keep working. Changing the panel's
+  symbol or settings tries again.
