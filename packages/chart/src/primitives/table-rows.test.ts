@@ -65,6 +65,18 @@ describe('表格行的拖动排序（照 ATAS Cluster Statistics）', () => {
     expect(got).toEqual([])
   })
 
+  it('数据刚变、指标还没重算时按上一帧画着的表格命中；隐藏了就不能拖', () => {
+    let current: StudyTable | null | undefined = TABLE
+    const primitive = tableRowsPrimitive('cs', () => current, () => {})
+    primitive.draw!(scope().scope)
+    current = undefined
+    primitive.draw!(scope().scope)
+    expect(primitive.hitTest!(20, 10)).not.toBeNull()
+    current = null
+    primitive.draw!(scope().scope)
+    expect(primitive.hitTest!(20, 10)).toBeNull()
+  })
+
   it('拖动中：被拖的行名跟着指针走、描框，落点画一条线；表格没给 order 时不能拖', () => {
     const primitive = tableRowsPrimitive('cs', () => TABLE, () => {})
     primitive.draw!(scope().scope)

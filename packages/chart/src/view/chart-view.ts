@@ -149,7 +149,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       if (tableRows.has(id)) continue
       const table = () => {
         const study = model.paneById(id)?.study
-        return study && study.spec.visible !== false ? study.output?.table ?? null : null
+        if (!study || study.spec.visible === false) return null
+        return study.output ? study.output.table ?? null : undefined
       }
       tableRows.set(id, attachPrimitive(tableRowsPrimitive(id, table, (keys) => {
         const key = table()?.order
