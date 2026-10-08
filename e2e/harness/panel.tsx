@@ -12,6 +12,7 @@ import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
 import type { ActionResult, ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
+import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { liveCharts } from '../../src/panels/chart/LiveChart'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
@@ -65,7 +66,7 @@ const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harne
   .map(({ id, name, widgets }) => ({ id, name, layout: { panes: [{ widgets }] } }))
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
 const store = createStore({
-  prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts) },
+  prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts), sound: DEFAULT_SOUND },
   workspace: { workspaces },
 })
 const host: PanelHost = {

@@ -98,7 +98,7 @@ const tape = (id: string, symbol: string | null, layers: unknown[], patch: Recor
 const WORKSPACES = [
   { id: 'w1', name: '盯盘', widgets: [
     tape('t1', SIM1, [
-      { id: 'a1', ref: 'alert', hidden: false, params: { mode: 'cumulative', min: 50_000, sound: true, tone: 'chime' } },
+      { id: 'a1', ref: 'alert', hidden: false, params: { mode: 'cumulative', min: 50_000, sound: true, tone: 'mid' } },
       { id: 'a2', ref: 'alert', hidden: true, params: { mode: 'bestBid', min: 1, max: 3, color: '#3aa0ff' } },
     ]),
     { id: 'c1', kind: 'chart', symbol: SIM1, group: 'A', config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [{ id: 'ma', ref: 'ma', hidden: false }], template: null } },

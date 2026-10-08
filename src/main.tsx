@@ -4,7 +4,7 @@ import { installAgentBridge } from './agent/bridge'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { playTone } from './panels/kit/alert-sound'
+import { playSound, setSoundSettings } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
@@ -41,11 +41,20 @@ window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
 
 installAgentBridge(controller)
+// 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
+let sound = controller.store.state.prefs.sound
+setSoundSettings(sound)
+const soundSubscription = controller.store.subscribe(() => {
+  if (controller.store.state.prefs.sound === sound) return
+  sound = controller.store.state.prefs.sound
+  setSoundSettings(sound)
+})
+import.meta.hot?.dispose(() => soundSubscription.unsubscribe())
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音由判断的那个标签页响（在后台也响），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
 const releaseAlerts = new AbortController()
-const watchAlerts = () => startAlertMonitor(controller, { onFire: () => playTone('chime') })
+const watchAlerts = () => startAlertMonitor(controller, { onFire: () => playSound('alert') })
 if ('locks' in navigator) {
   const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
   navigator.locks.request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {

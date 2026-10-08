@@ -1,11 +1,11 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
-import { playTone } from '../kit/alert-sound'
+import { playSound } from '../kit/alert-sound'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -43,17 +43,12 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
   return <TapeList key={symbol} ctx={ctx} source={source!.id} symbol={symbol} precision={instrument.precision} />
 }
 
-/** 同一种提示音最快隔多久响一次（毫秒）。 */
-const TONE_GAP_MS = 400
-
 /** 列头靠左的列（其余靠右）。 */
 const START = new Set(['bar', 'price'])
 
 function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; source: string; symbol: string; precision: number }) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<TapeStatus>({ type: 'status', ready: false, filteredOut: false, rate: null, strength: null })
-  /** 同一种提示音最快隔多久响一次：一阵密集成交别连成一片。 */
-  const played = useRef(new Map<string, number>())
   const { frozen, register, onKeyDown } = useFreezeClear(instance.id)
   const view = tapeView(settings, resolveColumns(ctx.spec.columns, instance.config.columns))
   const paintView = (element: HTMLElement): TapePaintView => ({
@@ -67,10 +62,8 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
   const onReport = (report: unknown) => {
     const message = report as TapeStatus | TapeAlertEvent
     if (message.type === 'status') return setStatus(message)
-    const now = performance.now()
-    if (now - (played.current.get(message.tone) ?? -Infinity) < TONE_GAP_MS) return
-    played.current.set(message.tone, now)
-    playTone(message.tone)
+    // 同一个音高 0.4 秒内只响一次（提示音那边管），一阵密集成交不会连成一片。
+    playSound(`tick-${message.tone}`)
   }
   // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
   const entries: MenuEntry[] = [

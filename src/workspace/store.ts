@@ -4,6 +4,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import type { Prefs } from '../panels/kit/host'
+import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
@@ -23,9 +24,9 @@ type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
 
 export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
 
-/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表、价格告警。 */
+/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表、价格告警、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], watchlists: decodeWatchlists(null), alerts: decodeAlerts(null) }
+  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], watchlists: decodeWatchlists(null), alerts: decodeAlerts(null), sound: decodeSoundSettings(null) }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
     const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
@@ -35,6 +36,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
+      sound: decodeSoundSettings(value.sound),
     }
   } catch { return empty }
 }
@@ -251,6 +253,12 @@ export function createConsoleController(storage: StoragePort) {
       const prefs = freshPrefs()
       const book = recordAlerts(prefs.alerts, fired, expired, () => `t-${crypto.randomUUID().slice(0, 8)}`)
       if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
+    },
+    /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
+    setSound: (patch: Partial<SoundSettings>) => {
+      const prefs = freshPrefs()
+      const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
+      if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return

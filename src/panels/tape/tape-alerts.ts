@@ -1,11 +1,11 @@
-import { TONES, type Tone } from '../kit/alert-sound'
+import { PITCHES, type Pitch } from '../kit/alert-sound'
 import type { QuantityUnits } from '../kit/quantity-format'
 import type { Layer, LayerInput } from '../kit/types'
 import { inRange, quantityOf, type TapeRow } from './tape-model'
 
 // 磁带的提醒（ATAS Smart Tape 的 Alerts，2026-10-08 读自 help.atas.net 的「Alerts in Smart Tape」）：可以建多条，每条看一种量
 // （Filtration Mode），量落在最小、最大之间就给这一行（或数量那一格）铺底色，可选响一声。提醒存成面板的图层（ref 是 alert），
-// 设置窗里一条一页，开关就是图层的显示开关。
+// 设置窗里一条一页，开关就是图层的显示开关。响的是轻提醒，每条选一个音高，几条同时响也听得出是哪一条（#99）。
 // Filtration Mode 六种 ATAS 没解释，我们这样定（#36）：
 // - 累计成交：看这一笔所在的那一单合成后的量（同一毫秒、同一方向、连续的几笔）；
 // - Bid / Ask：看主动卖 / 主动买的那一笔的量；
@@ -31,17 +31,17 @@ export const ALERT_INPUTS: readonly LayerInput[] = [
   { key: 'color', label: '底色', type: 'color', default: DEFAULT_COLOR },
   { key: 'row', label: '整行高亮', type: 'bool', default: true },
   { key: 'sound', label: '响一声', type: 'bool', default: false },
-  { key: 'tone', label: '提示音', type: 'enum', default: 'chime', options: TONES },
+  { key: 'tone', label: '提示音', type: 'enum', default: 'mid', options: PITCHES },
 ]
 
-export type TapeAlert = { id: string; mode: AlertMode; min: number; max: number; color: string; row: boolean; sound: boolean; tone: Tone }
+export type TapeAlert = { id: string; mode: AlertMode; min: number; max: number; color: string; row: boolean; sound: boolean; tone: Pitch }
 
 const MODES = new Set<string>(ALERT_MODES.map(([mode]) => mode))
 /** 底色只认 #rrggbb（Agent 或导入的模板可能塞别的进来；画布遇到不认识的颜色会沿用上一个）。 */
 const isHexColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 /** 设了量、范围也说得通（最小不大于最大，最大 0 不设上限）的提醒才生效。 */
 const active = (min: number, max: number) => (min > 0 || max > 0) && (max <= 0 || min <= max)
-const TONE_IDS = new Set<string>(TONES.map(([tone]) => tone))
+const PITCH_IDS = new Set<string>(PITCHES.map(([pitch]) => pitch))
 
 /** 一条提醒图层的参数（缺的、不认识的按默认）。 */
 export function parseAlert(layer: Layer): TapeAlert {
@@ -55,7 +55,7 @@ export function parseAlert(layer: Layer): TapeAlert {
     color: isHexColor(params.color) ? params.color : DEFAULT_COLOR,
     row: params.row !== false,
     sound: params.sound === true,
-    tone: TONE_IDS.has(String(params.tone)) ? params.tone as Tone : 'chime',
+    tone: PITCH_IDS.has(String(params.tone)) ? params.tone as Pitch : 'mid',
   }
 }
 

@@ -28,6 +28,7 @@ flowchart TB
 
 - **使用**：[上手](user/getting-started.md) · [Agent 接口](user/agent-interface.md)
 - **架构**：[总览](architecture/overview.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
+- **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) ·
   [代码规范](contributing/code-style.md) · [加一个面板](contributing/adding-a-panel.md)
 - **给 Agent**：[问题跟踪](agents/issue-tracker.md) · [分流标签](agents/triage-labels.md) · [领域文档](agents/domain.md)，mattpocock/skills 的技能照这几页办事（见 `AGENTS.md` 的 Agent skills 一节）。
