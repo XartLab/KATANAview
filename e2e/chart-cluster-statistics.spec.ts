@@ -80,8 +80,11 @@ test('chart-cluster-statistics-reorder', async ({ page }) => {
   // #116：在左边的行名上按住拖，把 Volume 拖到最上面；松手后图层参数记下新的先后，表格按它画。
   await page.setViewportSize({ width: 680, height: 520 })
   await openClusters(page, { chartType: 'footprint' }, { delta: true, sessionDelta: true, volume: true })
+  // 先让图表画完一帧（screenshot 会同步画一遍）：用户看得见表格时，拖行名的那一层已经量过行名列宽；
+  // 机器很忙时测试可能比第一帧还快，按下去时还没量过。
   const at = await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
+    chart.screenshot()
     const rect = chart.element.getBoundingClientRect()
     const pane = chart.panes()[1]
     return { x: rect.left + 20, top: rect.top + pane.top, height: pane.height }
