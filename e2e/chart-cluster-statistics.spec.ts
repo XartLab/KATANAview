@@ -17,26 +17,33 @@ async function openClusters(page: Page, settings: Record<string, unknown>, param
 
 test('chart-cluster-statistics', async ({ page }) => {
   await openClusters(page, { chartType: 'footprint' })
-  // 看用户看到的：表格里 Delta 那一行，最新一根的格子按这根的 Delta 正负上色（买方色偏绿、卖方色偏红）。
+  // 看用户看到的：表格里 Delta 那一行，看得见的柱里 |Delta| 最大的那一格，按 Delta 的正负偏买方色（绿）或卖方色（红）。
+  // 先等画完（字体到齐、重画两帧）：刚接上数据的那一帧表格可能还没画。
+  await page.evaluate(() => window.panelHarness.settle())
   const seen = await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
     const bars = chart.bars()
-    const last = bars[bars.length - 1]
-    let buy = 0
-    let sell = 0
-    for (let at = 0; at < last.priceVolumes!.length; at += 5) { buy += last.priceVolumes![at + 3]; sell += last.priceVolumes![at + 4] }
+    const range = chart.visibleLogicalRange()!
+    const deltas = bars.map((bar) => {
+      let delta = 0
+      for (let at = 0; at < bar.priceVolumes!.length; at += 5) delta += bar.priceVolumes![at + 3] - bar.priceVolumes![at + 4]
+      return delta
+    })
+    let index = Math.max(0, Math.ceil(range.from))
+    for (let k = index; k <= Math.min(bars.length - 1, Math.floor(range.to)); k++) if (Math.abs(deltas[k]) > Math.abs(deltas[index])) index = k
     const pane = chart.panes()[1]
     const rowHeight = pane.height / 7
-    const x = chart.logicalToCoordinate(bars.length - 1) + 25
+    const x = chart.logicalToCoordinate(index) + 25
     const y = pane.top + rowHeight * 2.5
     const canvas = chart.screenshot()
     const scale = canvas.width / chart.element.clientWidth
     const [r, g] = canvas.getContext('2d')!.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data
-    return { delta: buy - sell, r, g, lastTime: last.lastTime !== undefined }
+    return { delta: deltas[index], r, g, lastTime: bars.every((bar) => bar.lastTime !== undefined) }
   })
   expect(seen.lastTime).toBe(true)
-  if (seen.delta > 0) expect(seen.g).toBeGreaterThan(seen.r)
-  else expect(seen.r).toBeGreaterThan(seen.g)
+  // 最淡（10%）的绿格 g − r 约 11、红格 r − g 约 17；背景是 r − g = 1。
+  if (seen.delta > 0) expect(seen.g - seen.r).toBeGreaterThan(5)
+  else expect(seen.r - seen.g).toBeGreaterThan(5)
   // 表格那一格没有自己的图例（盖住行名），名字放在主图的图例里。
   await expect(page.locator('.kc-legend.is-pane')).toHaveCount(0)
   await expect(page.locator('.kc-legend').first()).toContainText('集群统计')
