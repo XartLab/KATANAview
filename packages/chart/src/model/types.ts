@@ -8,9 +8,27 @@
 export type PriceVolume = { price: number; volume: number; trades: number; buyVolume: number; sellVolume: number }
 
 /**
+ * 一根柱的价位明细：PriceVolume 一行五个数平铺在一个 Float64Array 里（每行的五个数在哪见 PRICE_VOLUME），价位升序，
+ * 只有成交过的价位。一天的柱有几十万行：存成对象数组太占内存，从 Worker 传到主线程要拷几百毫秒；平铺的能整块转过去。
+ */
+export type PriceVolumes = Float64Array
+
+/** 价位明细里第 i 行的五个数从 i × stride 起：价位、成交量、笔数、主动买量、主动卖量。 */
+export const PRICE_VOLUME = { stride: 5, price: 0, volume: 1, trades: 2, buyVolume: 3, sellVolume: 4 } as const
+
+/** 价位明细展开成对象（读起来方便；画图、算指标直接按 PRICE_VOLUME 读数组）。 */
+export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
+  const out: PriceVolume[] = []
+  for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
+    out.push({ price: rows[at], volume: rows[at + 1], trades: rows[at + 2], buyVolume: rows[at + 3], sellVolume: rows[at + 4] })
+  }
+  return out
+}
+
+/**
  * 一根 K 线。time 是开盘时间（毫秒 epoch）；非时间柱是第一笔成交的时间，几根柱可以同一毫秒开（逐笔建柱时一张单扫出几根）。
  * buyVolume 是主动买入量（数据源给了才有），有它才能算 Delta / CVD。
- * 下面三项只有从逐笔建的柱才有（照 ATAS 的柱：价位明细、MaxDelta / MinDelta）：priceVolumes 是这根柱每个价位的成交，价格升序；
+ * 下面三项只有从逐笔建的柱才有（照 ATAS 的柱：价位明细、MaxDelta / MinDelta）：priceVolumes 是这根柱每个价位的成交（见 PriceVolumes）；
  * maxDelta / minDelta 是柱内 Delta（主动买量减主动卖量）每一笔之后的最高与最低。
  */
 export type Bar = {
@@ -21,7 +39,7 @@ export type Bar = {
   close: number
   volume: number
   buyVolume?: number
-  priceVolumes?: readonly PriceVolume[]
+  priceVolumes?: PriceVolumes
   maxDelta?: number
   minDelta?: number
 }

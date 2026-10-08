@@ -1,4 +1,4 @@
-import type { Bar, PriceVolume } from '../model/types'
+import { PRICE_VOLUME, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
 
 // 逐笔建柱（#101）：时间柱与六种非时间柱，每根柱同时累出价位明细与柱内 Delta 的高低。足迹、集群统计、成交量分布、
@@ -72,6 +72,22 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
   let last = 0
   let dir = 0
 
+  const priceVolumes = (cells: Map<number, Cell>) => {
+    const ticks = [...cells.keys()].sort((a, b) => a - b)
+    const rows = new Float64Array(ticks.length * PRICE_VOLUME.stride)
+    let at = 0
+    for (const tick of ticks) {
+      const cell = cells.get(tick)!
+      rows[at + PRICE_VOLUME.price] = price(tick)
+      rows[at + PRICE_VOLUME.volume] = cell.volume
+      rows[at + PRICE_VOLUME.trades] = cell.trades
+      rows[at + PRICE_VOLUME.buyVolume] = cell.buy
+      rows[at + PRICE_VOLUME.sellVolume] = cell.sell
+      at += PRICE_VOLUME.stride
+    }
+    return rows
+  }
+
   const snapshot = (bar: Forming): Bar => ({
     time: bar.time,
     open: price(bar.open),
@@ -80,9 +96,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     close: price(bar.close),
     volume: bar.volume,
     buyVolume: bar.buy,
-    priceVolumes: [...bar.cells].sort((a, b) => a[0] - b[0]).map(([tick, cell]): PriceVolume => ({
-      price: price(tick), volume: cell.volume, trades: cell.trades, buyVolume: cell.buy, sellVolume: cell.sell,
-    })),
+    priceVolumes: priceVolumes(bar.cells),
     maxDelta: bar.maxDelta,
     minDelta: bar.minDelta,
   })
@@ -132,7 +146,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
         bar.low = Math.min(bar.low, from, to)
         close()
       } else {
-        bars.push({ time: trade.time, open: price(from), high: price(Math.max(from, to)), low: price(Math.min(from, to)), close: price(to), volume: 0, buyVolume: 0, priceVolumes: [], maxDelta: 0, minDelta: 0 })
+        bars.push({ time: trade.time, open: price(from), high: price(Math.max(from, to)), low: price(Math.min(from, to)), close: price(to), volume: 0, buyVolume: 0, priceVolumes: new Float64Array(0), maxDelta: 0, minDelta: 0 })
       }
     }
   }

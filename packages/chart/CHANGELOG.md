@@ -15,7 +15,9 @@ Nothing has been released yet. This entry describes what the engine does today.
   non-time bar types, after ATAS: Tick, Volume, Delta, Range, Renko (with wicks) and Reversal
   (probe and value). Every bar also carries the volume at each price it traded, split into buyer-
   and seller-initiated, and the highest and lowest running delta inside the bar, so footprints,
-  cluster statistics and delta studies can all read the same numbers. Bars restart at the start of
+  cluster statistics and delta studies can all read the same numbers. The per-price rows are packed
+  into one flat number array per bar (`PRICE_VOLUME` gives the layout, `priceVolumeRows` unpacks
+  them), so a day of bars can be handed from a worker to the page without stalling it. Bars restart at the start of
   each UTC day, so a day's bars are the same however many days you load or whether you build them
   from history or live. Several bars can open in the same millisecond; `update(bar, 'append')`
   adds a new bar and `update(bar, 'replace')` changes the last one, and the chart keeps bars that

@@ -11,7 +11,7 @@ export { HEAT_LUT_SIZE, heatColor, heatLut, heatPosition, paletteColor, type Hea
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export type { PaneInfo } from './model/panes'
 export { formatCrosshairTime } from './model/time-ticks'
-export { DEFAULT_COLORS, DEFAULT_OPTIONS, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type GridMode, type LineStyle, type MaximaMode, type PriceScaleMode, type PriceVolume, type SeriesType, type VisibleRangeEvent } from './model/types'
+export { DEFAULT_COLORS, DEFAULT_OPTIONS, PRICE_VOLUME, priceVolumeRows, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type GridMode, type LineStyle, type MaximaMode, type PriceScaleMode, type PriceVolume, type PriceVolumes, type SeriesType, type VisibleRangeEvent } from './model/types'
 export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'
 export type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveDrag, PrimitiveHit, PrimitiveHost, PrimitiveLayer, PrimitiveScope } from './primitives/primitive'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'

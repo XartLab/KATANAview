@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Bar } from '../model/types'
+import { priceVolumeRows, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
 import { tradeBars, type TradeBarRule } from './trade-bars'
 
@@ -53,7 +53,7 @@ const RULES: TradeBarRule[] = [
 describe('逐笔建柱：收柱规则', () => {
   it('Tick：每 N 笔一根，同一毫秒也照样分成几根', () => {
     const bars = build({ type: 'tick', trades: 3 }, prints([1, 2, 3, 4, 5, 6, 7]))
-    expect(bars.map((bar) => bar.priceVolumes!.reduce((sum, row) => sum + row.trades, 0))).toEqual([3, 3, 1])
+    expect(bars.map((bar) => priceVolumeRows(bar.priceVolumes!).reduce((sum, row) => sum + row.trades, 0))).toEqual([3, 3, 1])
     expect(bars.map((bar) => bar.time)).toEqual([0, 0, 0])
     expect(ohlc(bars)).toEqual([[1, 3, 1, 3], [4, 6, 4, 6], [7, 7, 7, 7]])
   })
@@ -87,7 +87,7 @@ describe('逐笔建柱：收柱规则', () => {
       [121, 121, 121, 121],
     ])
     expect(bars.map((bar) => bar.volume)).toEqual([3, 3, 1, 0, 1])
-    expect(bars[3].priceVolumes).toEqual([])
+    expect(priceVolumeRows(bars[3].priceVolumes!)).toEqual([])
   })
 
   it('Reversal：往一边走出 Probe 之后回撤 Value 收，两个方向都算', () => {
@@ -117,7 +117,7 @@ describe('逐笔建柱：价位明细', () => {
     const [bar] = build({ type: 'tick', trades: 10 }, [
       trade(0, 0.3, 2, 'buy'), trade(0, 0.1, 1, 'sell'), trade(1, 0.3, 4, 'sell'), trade(2, 0.2, 5, 'unknown'),
     ], 0.1)
-    expect(bar.priceVolumes).toEqual([
+    expect(priceVolumeRows(bar.priceVolumes!)).toEqual([
       { price: 0.1, volume: 1, trades: 1, buyVolume: 0, sellVolume: 1 },
       { price: 0.2, volume: 5, trades: 1, buyVolume: 0, sellVolume: 0 },
       { price: 0.3, volume: 6, trades: 2, buyVolume: 2, sellVolume: 4 },
@@ -131,7 +131,7 @@ describe('逐笔建柱：价位明细', () => {
     expect(bars.length).toBeGreaterThan(5)
     let total = 0
     for (const bar of bars) {
-      const rows = bar.priceVolumes!
+      const rows = priceVolumeRows(bar.priceVolumes!)
       expect(rows.reduce((sum, row) => sum + row.volume, 0)).toBeCloseTo(bar.volume, 9)
       expect(rows.reduce((sum, row) => sum + row.buyVolume, 0)).toBeCloseTo(bar.buyVolume!, 9)
       const delta = rows.reduce((sum, row) => sum + row.buyVolume - row.sellVolume, 0)
