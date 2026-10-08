@@ -53,15 +53,32 @@ export type SeriesType =
 
 export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint']
 
-/** 足迹每格写什么（照 ATAS 的 Content）：主动卖 × 主动买、Delta、成交量，或不写。 */
-export type FootprintContent = 'bidAsk' | 'delta' | 'volume' | 'none'
-/** 足迹的底色（照 ATAS 的 Color scheme）：按 Delta 深浅、一种中性色、不铺。 */
-export type FootprintColors = 'delta' | 'solid' | 'none'
+/**
+ * 足迹每格写什么（照 ATAS 的 Content，十种）：Bid × Ask 以柱中线为界左写主动卖、右写主动买；Centered Bid × Ask 写成一串居中；
+ * Bid/Ask 写成「卖/买」；Volume、Trades 是成交量、笔数；Volume and Trades、Volume and Delta 左右各一个；Delta 靠右对齐、
+ * Centered Delta 居中；None 不写。
+ */
+export type FootprintContent = 'bidAsk' | 'centeredBidAsk' | 'bidAskSlash' | 'volume' | 'trades' | 'volumeTrades' | 'volumeDelta' | 'delta' | 'centeredDelta' | 'none'
+/**
+ * 足迹的显示方式（照 ATAS 的 Mode，七种）：Full Row 整格铺满；Bid/Ask Profile 从中线往左画主动卖、往右画主动买；Volume / Trades /
+ * Delta Profile 从左边画按成交量、笔数、|Delta| 的长条；Bid/Ask Ladder 左右两列各按自己那边的量上色；Positive/Negative Delta Profile
+ * 从中线往右画正 Delta、往左画负 Delta。长度都按这根柱里的最大值归一。
+ */
+export type FootprintMode = 'fullRow' | 'bidAskProfile' | 'volumeProfile' | 'tradesProfile' | 'deltaProfile' | 'bidAskLadder' | 'posNegDelta'
+/**
+ * 足迹的配色（照 ATAS 的 Color scheme，九种）：Delta 按符号分涨跌色、深浅按 |Delta|；Solid 一种中性色；Volume / Trades Proportion
+ * 中性色、深浅按成交量、笔数；Bid/Ask Volume Proportion 按占优那一边上色、深浅按那一边的量；Heatmap by Volume / Trades / Delta
+ * 按热力色板；None 不铺（长条类的显示方式仍用中性色画长条）。都按这根柱里的最大值归一。
+ */
+export type FootprintColors = 'delta' | 'solid' | 'volumeProportion' | 'tradesProportion' | 'bidAskProportion' | 'heatVolume' | 'heatTrades' | 'heatDelta' | 'none'
 
 /** 足迹（图型 footprint）的画法，照 ATAS 的 Footprint 设置。柱要带价位明细（priceVolumes），没有的那根画成蜡烛。 */
 export type FootprintOptions = {
   content: FootprintContent
+  mode: FootprintMode
   colors: FootprintColors
+  /** 叠加第二足迹（照 ATAS 的 Additional Footprint）：同一根柱上再按另一种内容、显示方式、配色画一层，画在第一层上面；null = 不叠。 */
+  additional: { content: FootprintContent; mode: FootprintMode; colors: FootprintColors } | null
   /** 几个最小价位并成一行；null = 自动（一行至少 rowHeight 像素，挑 1、2、5、10…）。 */
   rows: number | null
   /** 自动行高时一行至少多高（CSS 像素）。 */
@@ -84,7 +101,9 @@ export type FootprintOptions = {
 
 export const DEFAULT_FOOTPRINT: FootprintOptions = {
   content: 'bidAsk',
+  mode: 'fullRow',
   colors: 'delta',
+  additional: null,
   rows: null,
   rowHeight: 16,
   tickSize: null,
