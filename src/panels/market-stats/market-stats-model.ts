@@ -19,18 +19,23 @@ export function sparkRange(now: number): { first: number; last: number } {
   return { first: last - (SPARK_POINTS - 1) * SPARK_MS, last }
 }
 
-/** 一格（10 秒）的成交：笔数与主动买、主动卖成交额（美元）。方向不明的只算笔数。 */
-export type FlowCell = { count: number; buy: number; sell: number }
+/** 一格（10 秒）的成交：笔数、其中分得出方向的笔数，与主动买、主动卖成交额（美元）。方向不明的只算笔数。 */
+export type FlowCell = { count: number; sided: number; buy: number; sell: number }
+
+/** 这一格的买卖算得出来：没有成交（0 就是 0），或者至少有一笔分得出方向。全是方向不明的，买卖写「—」，不写 0。 */
+export const flowKnown = (cell: FlowCell) => cell.count === 0 || cell.sided > 0
 
 /** 逐笔记进各格（格初 → 这一格）。 */
 export function addTrades(cells: Map<number, FlowCell>, trades: readonly Trade[]): void {
   for (const trade of trades) {
     const time = Math.floor(trade.time / SPARK_MS) * SPARK_MS
     let cell = cells.get(time)
-    if (!cell) cells.set(time, cell = { count: 0, buy: 0, sell: 0 })
+    if (!cell) cells.set(time, cell = { count: 0, sided: 0, buy: 0, sell: 0 })
     cell.count += 1
+    if (trade.side === 'unknown') continue
+    cell.sided += 1
     if (trade.side === 'buy') cell.buy += trade.amount * trade.price
-    else if (trade.side === 'sell') cell.sell += trade.amount * trade.price
+    else cell.sell += trade.amount * trade.price
   }
 }
 
@@ -45,7 +50,7 @@ export function flowPoints(cells: ReadonlyMap<number, FlowCell>, now: number, kn
   return Array.from({ length: SPARK_POINTS }, (_, i) => {
     const time = first + i * SPARK_MS
     if (time < known) return null
-    return cells.get(time) ?? { count: 0, buy: 0, sell: 0 }
+    return cells.get(time) ?? { count: 0, sided: 0, buy: 0, sell: 0 }
   })
 }
 

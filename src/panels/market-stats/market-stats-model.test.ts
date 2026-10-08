@@ -1,7 +1,7 @@
 import type { Trade } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
 import { describe, expect, it } from 'vitest'
-import { SPARK_MS, SPARK_POINTS, addTrades, depthPoints, flowPoints, pruneCells, share, sparkRange, tradesPerSecond, type FlowCell } from './market-stats-model'
+import { SPARK_MS, SPARK_POINTS, addTrades, depthPoints, flowKnown, flowPoints, pruneCells, share, sparkRange, tradesPerSecond, type FlowCell } from './market-stats-model'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 0, 15)
 /** 03:00:10 这一格还没走完，走完了的最后一格是 03:00:00 那一格。 */
@@ -16,19 +16,25 @@ describe('市场统计的模型', () => {
   it('逐笔记进各格：笔数、主动买卖成交额（数量 × 价格）；方向不明的只算笔数', () => {
     const cells = new Map<number, FlowCell>()
     addTrades(cells, [trade('a', LAST + 1, 'buy', 2), trade('b', LAST + 9_999, 'sell', 1, 110), trade('c', LAST + 5, 'unknown'), trade('d', LAST - 1, 'buy')])
-    expect(cells.get(LAST)).toEqual({ count: 3, buy: 200, sell: 110 })
-    expect(cells.get(LAST - SPARK_MS)).toEqual({ count: 1, buy: 100, sell: 0 })
+    expect(cells.get(LAST)).toEqual({ count: 3, sided: 2, buy: 200, sell: 110 })
+    expect(cells.get(LAST - SPARK_MS)).toEqual({ count: 1, sided: 1, buy: 100, sell: 0 })
     pruneCells(cells, LAST)
     expect([...cells.keys()]).toEqual([LAST])
   })
 
   it('15 分钟的点：没有成交的格是 0；没拉全的格（known 之前）是 null', () => {
-    const cells = new Map<number, FlowCell>([[LAST, { count: 2, buy: 1, sell: 1 }]])
+    const cells = new Map<number, FlowCell>([[LAST, { count: 2, sided: 2, buy: 1, sell: 1 }]])
     const points = flowPoints(cells, NOW, LAST - SPARK_MS)
     expect(points).toHaveLength(SPARK_POINTS)
-    expect(points.at(-1)).toEqual({ count: 2, buy: 1, sell: 1 })
-    expect(points.at(-2)).toEqual({ count: 0, buy: 0, sell: 0 })
+    expect(points.at(-1)).toEqual({ count: 2, sided: 2, buy: 1, sell: 1 })
+    expect(points.at(-2)).toEqual({ count: 0, sided: 0, buy: 0, sell: 0 })
     expect(points.at(-3)).toBeNull()
+  })
+
+  it('一格的买卖算不算得出：没有成交算得出（是 0）；全是方向不明的算不出', () => {
+    expect(flowKnown({ count: 0, sided: 0, buy: 0, sell: 0 })).toBe(true)
+    expect(flowKnown({ count: 3, sided: 0, buy: 0, sell: 0 })).toBe(false)
+    expect(flowKnown({ count: 3, sided: 1, buy: 5, sell: 0 })).toBe(true)
   })
 
   it('深度的第 i 点是第 i 格格末那一刻的盘口，跟成交的同一格对齐', () => {

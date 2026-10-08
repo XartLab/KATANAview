@@ -87,12 +87,12 @@ function MarketStats({ source, symbol, base, quote, precision, price }: Props) {
         <span />
         <div className="kc-market-row">
           <span className="kc-market-section">{at ? `盘口深度 · ${at}` : '盘口深度 · ±2.5%'}</span>
-          <ShareBar left={readout.depth?.bid ?? null} right={readout.depth?.ask ?? null} label="买盘、卖盘挂单额" />
+          <ShareBar left={readout.depth?.bid ?? null} right={readout.depth?.ask ?? null} names={['买盘', '卖盘']} label="盘口深度" />
         </div>
         <span />
         <div className="kc-market-row">
           <span className="kc-market-section">{at ? `成交流 · ${at}` : '成交流 · 24 小时'}</span>
-          <ShareBar left={readout.flow?.buy ?? null} right={readout.flow?.sell ?? null} label="主动买、主动卖成交额" />
+          <ShareBar left={readout.flow?.buy ?? null} right={readout.flow?.sell ?? null} names={['主动买', '主动卖']} label="成交流" />
         </div>
         <span />
       </div>

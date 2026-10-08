@@ -5,15 +5,18 @@ import type { MarketPalette } from './market-stats-draw'
 import { SPARK_MS, SPARK_POINTS } from './market-stats-model'
 import { RETRY_MS, TRADES_LIMIT, createMarketStatsPainter, type MarketStatsStatus } from './market-stats-painter'
 
+/** 记下每条线画了几个点的假画布。 */
 function fakeCanvas() {
-  let strokes = 0
+  let lines: number[] = []
+  let points = 0
   const noop = () => {}
   const g = {
     fillStyle: '', strokeStyle: '', shadowColor: '', shadowBlur: 0, lineWidth: 1, lineJoin: 'miter',
-    setTransform: noop, clearRect: noop, beginPath: noop, moveTo: noop, lineTo: noop, arc: noop, fill: noop, fillRect: noop,
-    stroke() { strokes += 1 },
+    setTransform: noop, clearRect() { lines = [] }, arc: noop, fill: noop, fillRect: noop,
+    beginPath() { points = 0 }, moveTo() { points += 1 }, lineTo() { points += 1 },
+    stroke() { lines.push(points) },
   }
-  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, strokes: () => strokes }
+  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, lines: () => lines }
 }
 
 type Pending<R, T> = { request: R; resolve: (value: T) => void; reject: (error: Error) => void }
@@ -53,21 +56,24 @@ const book = (time: number, bid: number, ask: number): DepthSnapshot => ({ time,
 const bar = (time: number, volume: number, buyVolume: number): Bar => ({ time, open: 100, high: 110, low: 90, close: 100, volume, buyVolume })
 
 function setup() {
-  const { canvas, strokes } = fakeCanvas()
+  const { canvas, lines } = fakeCanvas()
   const source = fakeFeed()
   const statuses: MarketStatsStatus[] = []
   const env: PainterEnv = { canvas, feed: source.feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as MarketStatsStatus), gpu: { draw: () => false, error: () => null } }
-  const painter = createMarketStatsPainter(env, { palette, group: 1, depth: 50 }, { width: 302, height: 400, ratio: 1 })
+  const painter = createMarketStatsPainter(env, view, { width: 302, height: 400, ratio: 1 })
   source.depth({ time: NOW, snapshot: true, bids: [{ price: 99, amount: 3 }], asks: [{ price: 101, amount: 1 }] })
-  return { painter, source, statuses, strokes }
+  return { painter, source, statuses, lines }
 }
+
+const view = { palette, group: 1, depth: 50 }
+const flush = async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve() }
 
 /** 三样历史都给：03:00:00 那一格两笔（买、卖），03:00:12 一笔买（正在走的那一格）；每个格界买 1 卖 1；一根 K 线。 */
 async function resolveAll(source: ReturnType<typeof fakeFeed>) {
   source.tradeRequests[0].resolve([trade('a', LAST + 1, 'buy'), trade('b', LAST + 2, 'sell', 102), trade('c', NOW - 3_000, 'buy', 103)])
   source.depthRequests[0].resolve(Array.from({ length: SPARK_POINTS }, (_, i) => book(FIRST + (i + 1) * SPARK_MS, 1, 1)))
   source.barRequests[0].resolve([bar(LAST, 4, 1)])
-  for (let i = 0; i < 5; i += 1) await Promise.resolve()
+  await flush()
 }
 
 describe('市场统计的画家（Worker 里那一半）', () => {
@@ -110,20 +116,79 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)?.readout.depth).toEqual({ bid: 297, ask: 101 })
   })
 
-  it('有一样拉不到：回报错误，过 10 秒全部重拉', async () => {
+  it('拉完之后订阅再推一次历史里有的成交：不算第二遍', async () => {
     const { source, statuses } = setup()
+    await resolveAll(source)
+    source.trades([trade('c', NOW - 3_000, 'buy', 103)])
+    vi.advanceTimersByTime(500)
+    expect(statuses.at(-1)?.readout).toMatchObject({ price: 103, tps: 0.1 })
+  })
+
+  it('有一样拉不到：回报错误、另外两样也作废，读数不回报（成交还攒着，TPS 不是 0）；过 10 秒全部重拉', async () => {
+    const { source, statuses } = setup()
+    source.trades([trade('x', NOW - 1_000, 'buy')])
     source.depthRequests[0].reject(new Error('断了'))
-    for (let i = 0; i < 5; i += 1) await Promise.resolve()
-    expect(statuses.at(-1)).toMatchObject({ state: 'error', message: '断了' })
+    await flush()
+    expect(statuses.at(-1)).toMatchObject({ state: 'error', message: '断了', readout: { tps: null, price: null } })
+    expect(source.tradeRequests[0].request.signal.aborted).toBe(true)
+    vi.advanceTimersByTime(2_000)
+    expect(statuses.at(-1)?.readout.tps).toBeNull()
     vi.advanceTimersByTime(RETRY_MS)
     expect([source.tradeRequests.length, source.depthRequests.length, source.barRequests.length]).toEqual([2, 2, 2])
   })
 
-  it('画五条线；释放时退订三样、作废没回来的请求', async () => {
-    const { painter, source, strokes } = setup()
+  it('拉的时候跨过格界：那一刻从实时盘口采的留着，不空', async () => {
+    const { painter, source, statuses } = setup()
+    vi.advanceTimersByTime(10_000)
+    await resolveAll(source)
+    // 03:00:20 是拉的时候跨过的格界（买 3、卖 1）；现在 03:00:25，它是最后一点（03:00:10 那一格的格末）。
+    painter.input({ type: 'pointer', phase: 'move', x: 301, y: 10 })
+    expect(statuses.at(-1)?.readout).toMatchObject({ time: LAST + 2 * SPARK_MS, depth: { bid: 297, ask: 101 } })
+  })
+
+  it('逐笔拉满了：最早那一笔所在的格与更早的格不画', async () => {
+    const { painter, source, lines } = setup()
+    const many = Array.from({ length: TRADES_LIMIT }, (_, i) => trade(`t${i}`, LAST - 25_000 + Math.floor(i / 10_000), 'buy'))
+    source.tradeRequests[0].resolve(many)
+    source.depthRequests[0].resolve([])
+    source.barRequests[0].resolve([])
+    await flush()
+    painter.draw()
+    // 最早那一笔在 02:59:35：它所在的 02:59:30 那一格不全，与更早的都不画；剩 02:59:40、02:59:50、03:00:00 三个点。
+    expect(lines()[0]).toBe(3)
+  })
+
+  it('拉回来之前到的 K 线按开盘时间并进来', async () => {
+    const { source, statuses } = setup()
+    source.bar(bar(LAST, 6, 3))
+    source.bar(bar(LAST, 8, 4))
+    await resolveAll(source)
+    expect(statuses.at(-1)?.readout.flow).toEqual({ buy: 400, sell: 400 })
+  })
+
+  it('K 线没有主动买量：成交流写「—」，不把全部算成卖', async () => {
+    const { source, statuses } = setup()
+    source.tradeRequests[0].resolve([])
+    source.depthRequests[0].resolve([])
+    source.barRequests[0].resolve([{ time: LAST, open: 100, high: 110, low: 90, close: 100, volume: 4 }])
+    await flush()
+    expect(statuses.at(-1)?.readout.flow).toBeNull()
+  })
+
+  it('档宽变了（知道价格了）：重新拉', () => {
+    const { painter, source } = setup()
+    painter.view({ ...view, group: 5 })
+    expect(source.depthRequests.map(({ request }) => request.group)).toEqual([1, 5])
+    expect(source.depthRequests[0].request.signal.aborted).toBe(true)
+  })
+
+  it('画五条线，每条 90 个点（拉回来之前不画点）；释放时退订三样、作废没回来的请求', async () => {
+    const { painter, source, lines } = setup()
+    painter.draw()
+    expect(lines()).toEqual([0, 0, 0, 0, 0])
     await resolveAll(source)
     painter.draw()
-    expect(strokes()).toBe(5)
+    expect(lines()).toEqual([SPARK_POINTS, SPARK_POINTS, SPARK_POINTS, SPARK_POINTS, SPARK_POINTS])
     painter.dispose()
     expect(source.stopped()).toBe(3)
     expect(source.tradeRequests[0].request.signal.aborted).toBe(true)

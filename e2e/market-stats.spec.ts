@@ -24,7 +24,8 @@ test('market-stats-hover', async ({ page }) => {
   await ready(page)
   const box = (await page.locator('.kc-market-plot').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await expect(page.locator('.kc-market-section').first()).toContainText('盘口深度 · 03:1')
+  // 中间那一点是第 46 格，格末 03:12:40（03:05:00 起 10 秒一格）。
+  await expect(page.locator('.kc-market-section').first()).toHaveText('盘口深度 · 03:12:40')
   await expectPanel(page, 'market-stats-hover.png')
 })
 
