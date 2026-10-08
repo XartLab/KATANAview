@@ -1,5 +1,5 @@
 import type { Datafeed } from '@katanaview/chart'
-import { createSimFeed, loadSimDirectory, parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import { createSimFeed, loadSimDirectory, parseSymbolRef, subscribeSimQuotes, type Instrument, type Quote24h } from '@katanaview/market'
 
 // 应用里的数据源清单：连接窗里能开关的只读行情（决策记录 0009）。不碰 React 与 DOM，主线程与画图 Worker 共用：
 // Worker 按数据源 id 自己建一份数据源，直接收行情（图表包决策记录 0006）。
@@ -17,6 +17,8 @@ export type DataSource = {
   note: string
   feed: () => Datafeed
   directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
+  /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
+  subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
 }
 
 let simFeed: Datafeed | null = null
@@ -27,6 +29,7 @@ export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
       note: '确定性的模拟市场，不是真实行情；正式构建里没有',
       feed: () => simFeed ??= createSimFeed(),
       directory: async () => loadSimDirectory(),
+      subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes),
     }]
   : []
 

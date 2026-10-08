@@ -130,6 +130,16 @@ Nothing has been released yet. This entry describes what the application does to
   shows the aggressive buying and selling over the last 24 hours with the same kind of bar. Each
   part has a sparkline of the last 15 minutes in 10-second steps; point at them to read all three
   at that moment. The depth and flow numbers match Liquidity Stats and Volume Stats.
+- **Watchlist.** OpenMarket's watchlist: lists of instruments with live prices, 24-hour change and
+  24-hour volume, and prices that flash green or red as they move. Lists belong to your account and
+  are shared by all workspaces — up to 50 lists of 250 instruments each, created, renamed,
+  duplicated, cleared and deleted from the list picker. Add instruments from the symbol search
+  (click to add, click again to remove, without closing it), sort by any column (each list
+  remembers its sort), and narrow the list by asset class, exchange, market type or name. Link it
+  with a chart and clicking a row, pressing Enter or moving with the arrow keys opens that
+  instrument on the chart; Delete removes rows, Shift and Ctrl select several, and the row menu
+  copies or moves them to another list. Open interest and funding columns can be switched on and
+  show a dash when the data source does not provide them.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is

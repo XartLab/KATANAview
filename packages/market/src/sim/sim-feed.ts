@@ -153,6 +153,29 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
   }
 }
 
+/** 实时行情多久推一次：照币安 24hr ticker 流的 1000ms。 */
+const QUOTE_TICK_MS = 1000
+
+/**
+ * 实时的 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次，之后每秒推一次这些品种的最新值。
+ * 不是模拟品种的跳过。返回取消订阅函数。持仓量、资金费率模拟市场没有，不填。
+ */
+export function subscribeSimQuotes(refs: readonly string[], onQuotes: (quotes: Map<string, Quote24h>) => void, clock: SimClock = realClock): () => void {
+  const instruments = refs.flatMap((ref) => simInstrumentByRef(ref) ?? [])
+  const push = () => {
+    const now = clock.now()
+    const quotes = new Map<string, Quote24h>()
+    for (const instrument of instruments) {
+      const quote = simQuote(instrument, now)
+      if (quote) quotes.set(instrument.ref, quote)
+    }
+    if (quotes.size) onQuotes(quotes)
+  }
+  if (instruments.length === 0) return () => {}
+  push()
+  return clock.every(QUOTE_TICK_MS, push)
+}
+
 /** 品种目录与 24 小时行情。 */
 export function loadSimDirectory(clock: Pick<SimClock, 'now'> = realClock): { instruments: Instrument[]; quotes: Map<string, Quote24h> } {
   const now = clock.now()

@@ -32,6 +32,9 @@ export type WatchlistAction =
 /** 新账户有一个空列表。 */
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [{ id: 'w-default', name: '自选', items: [], sort: null }]
 
+/** 面板记的列表 id 找不到（被删了、还没选过）时显示第一个。 */
+export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watchlist => lists.find((list) => list.id === id) ?? lists[0] ?? DEFAULT_WATCHLISTS[0]
+
 export const watchlistSymbols = (list: Watchlist): string[] => list.items.flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
 
 const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max
@@ -170,4 +173,11 @@ export function applyWatchlistAction(lists: readonly Watchlist[], action: Watchl
       return unchanged ? same(ok()) : replace(list.id, { ...list, sort })
     }
   }
+}
+
+/** 品种搜索里点一下（照 OpenMarket 的勾选）：不在列表里就加，在就去掉。done 是成功时说的话。 */
+export function toggleSymbol(list: Watchlist, ref: string): { action: WatchlistAction; done: string } {
+  return watchlistSymbols(list).includes(ref)
+    ? { action: { type: 'remove', list: list.id, symbols: [ref] }, done: `已从「${list.name}」去掉 ${ref}` }
+    : { action: { type: 'add', list: list.id, symbols: [ref] }, done: `已加进「${list.name}」：${ref}` }
 }
