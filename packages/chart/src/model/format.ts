@@ -1,3 +1,6 @@
+import type { TableFormat } from '../studies/types'
+import { formatClock, type TimeZoneMode } from './time-ticks'
+
 // 坐标轴与标签上的数字、倒计时文字。
 
 export function formatCountdown(ms: number): string {
@@ -18,4 +21,27 @@ export function formatValue(value: number, precision: number): string {
     }
   }
   return value.toFixed(precision)
+}
+
+/** 成交量类的数（足迹格子、集群统计）：大数缩成 K / M，小的按量级留小数。 */
+export function formatVolume(value: number): string {
+  const abs = Math.abs(value)
+  if (abs >= 1e6) return `${Number((value / 1e6).toFixed(abs >= 1e7 ? 1 : 2))}M`
+  if (abs >= 1e4) return `${Number((value / 1e3).toFixed(abs >= 1e5 ? 0 : 1))}K`
+  if (abs >= 100) return String(Math.round(value))
+  if (abs >= 10) return String(Number(value.toFixed(1)))
+  return String(Number(value.toFixed(2)))
+}
+
+/** 表格副图一格里的字（照 ATAS Cluster Statistics 的写法）。precision 是价格精度，zone 是时区。 */
+export function formatTableValue(value: number, format: TableFormat, precision: number, zone: TimeZoneMode): string {
+  switch (format) {
+    case 'volume': return formatVolume(value)
+    // ATAS：绝对值不到 1 的留一位小数，其余取整。
+    case 'percent': return `${Math.abs(value) >= 1 ? Math.round(value) : Number(value.toFixed(1))}%`
+    case 'price': return value.toFixed(precision)
+    case 'time': return formatClock(value, zone)
+    case 'seconds':
+    case 'count': return String(Math.trunc(value))
+  }
 }

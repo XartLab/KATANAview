@@ -1,6 +1,7 @@
 import type { Plot, StudyOutput } from '../studies/types'
 import { px, type Ctx } from './canvas'
 import { barLeft, barWidth, type Frame } from './frame'
+import { drawTable } from './study-table'
 
 // 指标的画法：线、阶梯、圆点、柱，两线之间填色，水平参考线与区间。
 
@@ -17,6 +18,7 @@ function pointAt(plot: Plot, target: number): number | null {
 }
 
 export function drawStudy(ctx: Ctx, frame: Frame, output: StudyOutput) {
+  if (output.table) { drawTable(ctx, frame, output.table); return }
   const { dpr, paneWidth } = frame.layout
   const { price } = frame
   const range = studyRange(frame)

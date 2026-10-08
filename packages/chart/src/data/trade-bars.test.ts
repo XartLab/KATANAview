@@ -70,6 +70,13 @@ describe('逐笔建柱：收柱规则', () => {
     ])
     expect(bars.map((bar) => [bar.volume, bar.buyVolume])).toEqual([[17, 7], [5, 0]])
     expect(bars.map((bar) => [bar.maxDelta, bar.minDelta])).toEqual([[6, 2], [-2, -5]])
+    // 最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）
+    expect(bars.map((bar) => bar.lastTime)).toEqual([3, 5])
+  })
+
+  it('时间柱：time 是这一段的开头，lastTime 是这一段里最后一笔的时间', () => {
+    const bars = build({ type: 'time', ms: 60_000 }, [trade(5_000, 100), trade(42_000, 101), trade(61_000, 100)])
+    expect(bars.map((bar) => [bar.time, bar.lastTime])).toEqual([[0, 42_000], [60_000, 61_000]])
   })
 
   it('Range：最高最低差到 N 个最小价位收；跳空的那笔开下一根', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, PRICE_VOLUME, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
-import { drawFootprint, footprintNumber } from './footprint'
+import { drawFootprint } from './footprint'
 import type { Frame } from './frame'
 
 // 记录型画布：只记调用，不画像素。
@@ -107,10 +107,6 @@ describe('足迹画法', () => {
     drawFootprint(ctx, f, extent(f))
     expect(texts(calls)).toEqual([])
     expect(calls.some((call) => call.op === 'fill' && call.fill === DEFAULT_OPTIONS.colors.up)).toBe(true)
-  })
-
-  it('格子里的数：大数缩写，小数按量级留位', () => {
-    expect([0, 0.5, 1.234, 12.34, 123.4, 12_345, 123_456, 1_234_567].map(footprintNumber)).toEqual(['0', '0.5', '1.23', '12.3', '123', '12.3K', '123K', '1.23M'])
   })
 })
 

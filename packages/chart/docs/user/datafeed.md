@@ -52,8 +52,9 @@ type FeedStatusListener = (live: boolean, message?: string) => void
 - `getBars` 按时间升序返回开盘时间在 [`start`, `end`] 里最近的最多 `limit` 根；要听 `signal`，摘掉数据源时进行中的请求会被取消。
   返回空数组表示再往前没有了。按时间段取（回测）就同时给 `start` 和 `end`。
 - `subscribeBars` 推实时 K 线（同一根的更新与新开的一根都走 `onBar`），返回取消订阅的函数；`onStatus` 报连接状态（断线、重连）。
-- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, maxDelta?, minDelta? }`，`time` 是开盘时间。
-  `buyVolume` 是主动买入量，有了它 Delta、CVD 等指标才能算。后三项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）。
+- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
+  `buyVolume` 是主动买入量，有了它 Delta、CVD 等指标才能算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
+  `lastTime` 是最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）。
 
 ### 逐笔成交
 
@@ -153,7 +154,8 @@ builder.bars                         // 建出的柱，最后一根可能还在�
 - 收柱的那一笔算在这根柱里，下一笔开新柱。几根柱可以同一毫秒开，接到图上用 `update(bar, 'append' | 'replace')`。
 - `priceVolumes` 是这根柱每个价位的成交：`PriceVolume` 的五个数（价位、成交量、笔数、主动买量、主动卖量）一行一行平铺在一个
   `Float64Array` 里，价格升序，第 i 行从 `i × PRICE_VOLUME.stride` 起；`priceVolumeRows` 把它展开成对象。一天的柱有几十万行，
-  存成对象太占内存、跨线程传要拷几百毫秒，平铺的能整块转走。`maxDelta`、`minDelta` 是柱内 Delta 每一笔之后的最高与最低。
+  存成对象太占内存、跨线程传要拷几百毫秒，平铺的能整块转走。`maxDelta`、`minDelta` 是柱内 Delta 每一笔之后的最高与最低；
+  `lastTime` 是这根柱最后一笔成交的时间（时间柱的 `time` 是这一段的开头，`lastTime` 是段里最后那一笔）。
 - **每个 UTC 日开头断开**（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。一天的柱只取决于这一天的成交，
   所以多加载几天、往左补历史、实时接着算，同一天的柱都一样。
 - 价格换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta。

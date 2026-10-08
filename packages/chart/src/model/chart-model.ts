@@ -196,7 +196,8 @@ export class ChartModel {
     extra('main', from, to, range)
     this.price.autoFit(range.low, range.high, this.display[from].close, how)
     for (const pane of this.panes) {
-      if (!pane.study?.output) continue
+      // 画成表格的格没有价格轴可言，不缩放。
+      if (!pane.study?.output || pane.study.output.table) continue
       const own: Extent = { low: Infinity, high: -Infinity }
       if (pane.study.spec.visible !== false) {
         studyExtent(pane.study.output, from, future, own)

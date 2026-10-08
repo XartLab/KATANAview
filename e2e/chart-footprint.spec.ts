@@ -43,5 +43,5 @@ test('chart-footprint-profile', async ({ page }) => {
 test('chart-footprint-weekly', async ({ page }) => {
   // 周线足迹（柱跨天，从逐笔建不了）：先按蜡烛画，角落说一句。
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'footprint', timeframe: 'W' } })
-  await expect(page.locator('.kc-chart-badges')).toContainText('足迹只到日线')
+  await expect(page.locator('.kc-chart-badges')).toContainText('足迹要逐笔，只到日线（W 的柱跨天）；先按蜡烛画')
 })

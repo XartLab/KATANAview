@@ -22,17 +22,20 @@ export function layerInputs(ref: string): readonly LayerInput[] | string {
   if (!def) return pendingNote(ref)
   return def.inputs.map((input): LayerInput => {
     if (input.type === 'source') return { key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }
+    if (input.type === 'enum') return { key: input.key, label: input.label, type: 'enum', default: input.default, options: input.options }
     if (input.type === 'bool') return { key: input.key, label: input.label, type: 'bool', default: input.default }
     return { key: input.key, label: input.label, type: 'number', default: input.default, min: input.min, max: input.max, step: input.step ?? 1 }
   })
 }
 
-/** 图例上的名字照 TradingView：短名 + 参数值（「RSI 14 收盘」）。开关类参数不列。 */
+/** 图例上的名字照 TradingView：短名 + 参数值（「RSI 14 收盘」）。开关类参数不列；画成表格的只有行开关与显示设置，只写短名。 */
 export function studyLabel(def: StudyDef, params: LayerParams | undefined): string {
+  if (def.table) return def.short
   const values = resolveInputs(def, params)
   const shown = def.inputs.filter((input) => input.type !== 'bool').map((input) => {
     const value = values[input.key]
-    return input.type === 'source' ? SOURCES.find(([id]) => id === value)?.[1] ?? String(value) : String(value)
+    const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
+    return options ? options.find(([id]) => id === value)?.[1] ?? String(value) : String(value)
   })
   return [def.short, ...shown].join(' ')
 }

@@ -20,7 +20,7 @@ import { RollingText } from '../../ui/RollingText'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
-import { chartRule, CHART_TYPES, labelOf, needsTrades } from './shared'
+import { chartRule, CHART_TYPES, labelOf, tradesFor } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -137,7 +137,8 @@ function LegendSymbol({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
-const ownPane = (layer: Layer) => studyDef(layer.ref)?.overlay === false
+/** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
+const ownPane = (layer: Layer) => { const def = studyDef(layer.ref); return def?.overlay === false && def.table !== true }
 
 /** 图例里的一个指标：名字照 TradingView（短名 + 参数），后面是各条线在十字线那根的值（用线的颜色）；悬停出设置 / 眼睛 / 移除。 */
 function LayerRow({ ctx, layer, readout, live }: { ctx: PanelContext; layer: Layer; readout: StudyReadout | undefined; live: boolean }) {
@@ -188,7 +189,7 @@ function PaneLegends({ ctx, panes, values }: { ctx: PanelContext; panes: readonl
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   return panes.slice(1).map((pane) => {
     const layer = ctx.instance.config.layers.find((item) => item.id === pane.id)
-    return layer && <div key={pane.id} className="kc-legend is-pane" style={{ top: pane.top + 4 }}>
+    return layer && ownPane(layer) && <div key={pane.id} className="kc-legend is-pane" style={{ top: pane.top + 4 }}>
       <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
     </div>
   })
@@ -357,7 +358,8 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
   if (status?.history) notes.push(status.history)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
-  if (needsTrades(settings) && timeBars && !chartRule(settings)) notes.push(`足迹只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`)
+  const trades = tradesFor(settings, ctx.instance.config.layers)
+  if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers)) notes.push(`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；${chartType === 'footprint' ? '先按蜡烛画' : '先按 K 线算'}`)
   if (notes.length === 0) return null
   return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
 }
@@ -370,7 +372,7 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   const flow = useFlow()
   const { settings, instance } = ctx
   const symbol = instance.symbol
-  const rule = chartRule(settings)
+  const rule = chartRule(settings, ctx.instance.config.layers)
   // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
   const interval = rule ? null : String(settings.timeframe)
   const ruleKey = JSON.stringify(rule)

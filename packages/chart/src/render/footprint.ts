@@ -1,4 +1,5 @@
 import { autoGroup, barFootprint, BUY_IMBALANCE, SELL_IMBALANCE, type BarFootprint } from '../model/footprint'
+import { formatVolume } from '../model/format'
 import type { Bar, FootprintColors, FootprintContent, FootprintMode } from '../model/types'
 import { drawCandles } from './candles'
 import { fontSize, px, withAlpha, type Ctx } from './canvas'
@@ -22,16 +23,6 @@ const MAX_ALPHA = 0.7
 const GAP = 2
 /** 一行多高（CSS 像素）以上才写字。 */
 const TEXT_ROW = 9
-
-/** 足迹格子里的数：大数缩成 K / M，小的按量级留小数。 */
-export function footprintNumber(value: number): string {
-  const abs = Math.abs(value)
-  if (abs >= 1e6) return `${Number((value / 1e6).toFixed(abs >= 1e7 ? 1 : 2))}M`
-  if (abs >= 1e4) return `${Number((value / 1e3).toFixed(abs >= 1e5 ? 0 : 1))}K`
-  if (abs >= 100) return String(Math.round(value))
-  if (abs >= 10) return String(Number(value.toFixed(1)))
-  return String(Number(value.toFixed(2)))
-}
 
 /** 这张图的最小价位：给了就用，没给按价格精度。 */
 export const footprintTick = (frame: Frame) => frame.options.footprint.tickSize ?? 10 ** -frame.precision
@@ -305,7 +296,7 @@ function paintNumbers(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry:
     ctx.textAlign = align
     ctx.fillText(value, x, y)
   }
-  const signed = (value: number) => `${value > 0 ? '+' : ''}${footprintNumber(value)}`
+  const signed = (value: number) => `${value > 0 ? '+' : ''}${formatVolume(value)}`
   const tone = (value: number) => (value > 0 ? colors.up : value < 0 ? colors.down : colors.text)
   const { rows, imbalance } = footprint
   for (let row = 0; row < rows.price.length; row++) {
@@ -319,21 +310,21 @@ function paintNumbers(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry:
     const pair = (separator: string | null) => {
       const space = separator ? gap * 2 : gap
       if (separator) write(separator, center, y, 'center', colors.textMuted)
-      write(footprintNumber(sell), center - space, y, 'right', sellHot ? colors.down : colors.text, sellHot && strong)
-      write(footprintNumber(buy), center + space, y, 'left', buyHot ? colors.up : colors.text, buyHot && strong)
+      write(formatVolume(sell), center - space, y, 'right', sellHot ? colors.down : colors.text, sellHot && strong)
+      write(formatVolume(buy), center + space, y, 'left', buyHot ? colors.up : colors.text, buyHot && strong)
     }
     switch (content) {
       case 'bidAsk': pair(null); break
       case 'centeredBidAsk': pair('×'); break
       case 'bidAskSlash': pair('/'); break
-      case 'volume': write(footprintNumber(rows.volume[row]), center, y, 'center', colors.text); break
-      case 'trades': write(footprintNumber(rows.trades[row]), center, y, 'center', colors.text); break
+      case 'volume': write(formatVolume(rows.volume[row]), center, y, 'center', colors.text); break
+      case 'trades': write(formatVolume(rows.trades[row]), center, y, 'center', colors.text); break
       case 'volumeTrades':
-        write(footprintNumber(rows.volume[row]), center - gap, y, 'right', colors.text)
-        write(footprintNumber(rows.trades[row]), center + gap, y, 'left', colors.textMuted)
+        write(formatVolume(rows.volume[row]), center - gap, y, 'right', colors.text)
+        write(formatVolume(rows.trades[row]), center + gap, y, 'left', colors.textMuted)
         break
       case 'volumeDelta':
-        write(footprintNumber(rows.volume[row]), center - gap, y, 'right', colors.text)
+        write(formatVolume(rows.volume[row]), center - gap, y, 'right', colors.text)
         write(signed(delta), center + gap, y, 'left', tone(delta))
         break
       case 'delta': write(signed(delta), right, y, 'right', tone(delta)); break
