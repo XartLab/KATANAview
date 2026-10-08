@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test'
+import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+
+// 告警面板（#40）：四条不同状态的告警与两条触发记录。告警走测试台里跟应用同一个告警纯函数，所以停止、恢复、删除都会真改；
+// 建告警窗是外壳的，测试台只记下面板要打开它。时间固定，「创建」「最近触发」的时刻每次一样（测试台的时区是 UTC）。
+
+const MINUTE = 60_000
+const alert = (id: string, symbol: string, status: string, patch: Record<string, unknown> = {}) => ({
+  id, symbol, condition: 'above', price: 100_000, repeat: 'once', expiresAt: null, note: '', status,
+  createdAt: FIXED_TIME - 60 * MINUTE, armedAt: FIXED_TIME - 60 * MINUTE, triggeredAt: null, ...patch,
+})
+const BOOK = {
+  alerts: [
+    alert('a', SIM1, 'active', { note: '突破前高', expiresAt: FIXED_TIME + 24 * 60 * MINUTE }),
+    alert('b', 'SIM2USDT.P@sim', 'triggered', { condition: 'below', price: 5_400, createdAt: FIXED_TIME - 50 * MINUTE, triggeredAt: FIXED_TIME - 5 * MINUTE }),
+    alert('c', 'SIM3USDT@sim', 'stopped', { repeat: 'every', price: 2_500, createdAt: FIXED_TIME - 40 * MINUTE }),
+    alert('d', 'SIM4USDT@sim', 'expired', { price: 0.3, createdAt: FIXED_TIME - 30 * MINUTE, expiresAt: FIXED_TIME - 10 * MINUTE }),
+  ],
+  log: [
+    { id: 't2', alert: 'b', symbol: 'SIM2USDT.P@sim', condition: 'below', price: 5_400, at: FIXED_TIME - 5 * MINUTE, last: 5_399.5 },
+    { id: 't1', alert: 'x', symbol: SIM1, condition: 'above', price: 95_000, at: FIXED_TIME - 20 * MINUTE, last: 95_000.8 },
+  ],
+}
+const rows = (page: Page) => page.locator('.kc-alerts-row')
+const status = (page: Page, i: number) => rows(page).nth(i).locator('.kc-alerts-status')
+
+test('alerts', async ({ page }) => {
+  // 新建的在前：过期（SIM4）、停止（SIM3）、已触发（SIM2）、生效（SIM1）。
+  await openPanel(page, { kind: 'alerts', symbol: SIM1, group: 'A', alerts: BOOK, width: 760, height: 280 })
+  await expect(rows(page)).toHaveCount(4)
+  await expect(page.locator('.kc-alerts-status')).toHaveText(['已过期', '已停止', '已触发', '生效'])
+  await expect(rows(page).nth(3).locator('.kc-alerts-num')).toHaveText('上穿 100,000.0')
+  await expectPanel(page, 'alerts.png')
+})
+
+test('alerts-actions', async ({ page }) => {
+  await openPanel(page, { kind: 'alerts', symbol: null, group: 'A', alerts: BOOK, width: 760 })
+  // 停止生效的、恢复停止的、删掉过期的。
+  await rows(page).nth(3).getByRole('button', { name: /^停止/ }).click()
+  await expect(status(page, 3)).toHaveText('已停止')
+  await rows(page).nth(1).getByRole('button', { name: /^恢复/ }).click()
+  await expect(status(page, 1)).toHaveText('生效')
+  // 过了到期时间的恢复不了：下面说一句。
+  await rows(page).nth(0).getByRole('button', { name: /^恢复/ }).click()
+  await expect(page.locator('.kc-alerts-message')).toHaveText('已经过了到期时间，先改一个新的到期时间')
+  await rows(page).nth(0).getByRole('button', { name: /^删除/ }).click()
+  await expect(rows(page)).toHaveCount(3)
+  // 点一行在联动的图上打开那个品种（按钮不算）；双击、编辑按钮打开编辑窗。
+  await rows(page).nth(1).click()
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
+  await rows(page).nth(0).dblclick()
+  await rows(page).nth(2).getByRole('button', { name: /^编辑/ }).click()
+  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'alert', id: 'c' }, { type: 'alert', id: 'a' }])
+  // 存下来的（按建的先后）：SIM1 停了、SIM2 还是已触发、SIM3 恢复了，SIM4 删了。
+  expect(await page.evaluate(() => window.panelHarness.alerts().alerts.map((item) => [item.id, item.status]))).toEqual([['a', 'stopped'], ['b', 'triggered'], ['c', 'active']])
+})
+
+test('alerts-filter', async ({ page }) => {
+  await openPanel(page, { kind: 'alerts', symbol: null, alerts: BOOK, settings: { status: 'active' } })
+  await expect(rows(page)).toHaveCount(1)
+  await expect(rows(page).first().locator('.kc-alerts-symbol b')).toHaveText('SIM1USDT.P')
+})
+
+test('alerts-log', async ({ page }) => {
+  await openPanel(page, { kind: 'alerts', symbol: null, group: 'A', alerts: BOOK, width: 760, height: 220 })
+  await page.getByRole('button', { name: '触发记录 2' }).click()
+  await expect(rows(page)).toHaveCount(2)
+  // 成交价按品种精度（SIM2 两位）。
+  await expect(rows(page).first().locator('.kc-alerts-num')).toHaveText('5,399.50')
+  await expectPanel(page, 'alerts-log.png')
+  await page.getByRole('button', { name: '清空记录' }).click()
+  await expect(page.getByText('还没有触发记录')).toBeVisible()
+})
+
+test('alerts-empty', async ({ page }) => {
+  // 没有告警：说明从哪里建；没选品种时「新建告警…」先打开品种搜索。
+  await openPanel(page, { kind: 'alerts', symbol: null })
+  await expect(page.getByText('还没有告警')).toBeVisible()
+  await expectPanel(page, 'alerts-empty.png')
+  await page.getByRole('button', { name: '新建告警…' }).click()
+  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'instruments' }])
+})

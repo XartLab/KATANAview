@@ -149,6 +149,12 @@ Nothing has been released yet. This entry describes what the application does to
   and light up when one fires. When an alert fires, a popup with the instrument, level and trade
   price appears in the corner with a chime, in every open tab. Alerts and their trigger history
   belong to your account and are shared by all workspaces.
+- **Alerts panel.** All your price alerts in one list, as in TradingView's alert manager: each row
+  shows the status (active, triggered, stopped or expired, with a coloured light), the instrument,
+  the condition and how often it fires, the expiry, when it was created and when it last fired.
+  Stop, resume, edit or delete an alert from the row, double-click it to edit, or click it to open
+  the instrument on the linked chart; filter the list by status from the toolbar. A second page
+  lists the trigger history with the trade price that fired each alert, and can be cleared.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
