@@ -20,7 +20,8 @@ export function pendingNote(ref: string): string {
 export function layerInputs(ref: string): readonly LayerInput[] | string {
   const def = studyDef(ref)
   if (!def) return pendingNote(ref)
-  return def.inputs.map((input): LayerInput => {
+  // 表格行的先后在图上拖行名改，参数窗里不出现。
+  return def.inputs.filter((input) => input.type !== 'order').map((input): LayerInput => {
     if (input.type === 'source') return { key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }
     if (input.type === 'enum') return { key: input.key, label: input.label, type: 'enum', default: input.default, options: input.options }
     if (input.type === 'bool') return { key: input.key, label: input.label, type: 'bool', default: input.default }
@@ -32,7 +33,7 @@ export function layerInputs(ref: string): readonly LayerInput[] | string {
 export function studyLabel(def: StudyDef, params: LayerParams | undefined): string {
   if (def.table) return def.short
   const values = resolveInputs(def, params)
-  const shown = def.inputs.filter((input) => input.type !== 'bool').map((input) => {
+  const shown = def.inputs.filter((input) => input.type !== 'bool' && input.type !== 'order').map((input) => {
     const value = values[input.key]
     const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
     return options ? options.find(([id]) => id === value)?.[1] ?? String(value) : String(value)

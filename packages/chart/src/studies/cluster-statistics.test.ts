@@ -94,6 +94,14 @@ describe('集群统计（照 ATAS Cluster Statistics）', () => {
     expect(rows.get('ask')!.weights).toEqual([7, null, 1])
   })
 
+  it('行的先后：rowOrder 里排过的在前，没排过的接在后面按默认顺序；关着的行不出现', () => {
+    const titles = (inputs: StudyInputs) => computeStudy(CLUSTER_STATISTICS, [bar(0, [[100, 1, 2, 1]])], inputs).table!.rows.map((row) => row.key)
+    expect(titles({ rowOrder: 'volume,delta,sessionDelta' })).toEqual(['volume', 'delta', 'sessionDelta'])
+    expect(titles({ rowOrder: 'volume,delta,sessionDelta', ask: true })).toEqual(['volume', 'delta', 'sessionDelta', 'ask'])
+    expect(titles({ rowOrder: 'volume,trades,nonsense', delta: false })).toEqual(['volume', 'sessionDelta'])
+    expect(computeStudy(CLUSTER_STATISTICS, [], {}).table!.order).toBe('rowOrder')
+  })
+
   it('显示选项：深浅按看得见的柱、数字居中、行名指着时才显示', () => {
     const output = computeStudy(CLUSTER_STATISTICS, [bar(0, [[100, 1, 2, 1]])], { visibleProportion: true, centerAlign: true, hideHeaders: true })
     expect(output.table).toMatchObject({ scale: 'visible', align: 'center', headers: 'hover' })

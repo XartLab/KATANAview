@@ -14,6 +14,8 @@ export type StudyInput =
   | { key: string; label: string; type: 'source'; default: Source }
   | { key: string; label: string; type: 'bool'; default: boolean }
   | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
+  /** 表格行的先后（逗号分开的行键）：在图上拖行名改（见 StudyTable.order），参数窗里不出现。 */
+  | { key: string; label: string; type: 'order'; default: string }
 
 export type StudyInputs = Record<string, number | string | boolean>
 
@@ -52,7 +54,14 @@ export type TableRow = { key: string; title: string; values: Series; weights: Se
  * 指标画成表格（副图）：每根柱一列、每项统计一行，行高平分副图。scale：深浅按全部柱（all）还是只按看得见的柱（visible）里的最大值；
  * align：格子里的数靠左还是居中；headers：左边的行名一直显示，还是只在指针在这一格时显示。
  */
-export type StudyTable = { rows: TableRow[]; scale: 'all' | 'visible'; align: 'left' | 'center'; headers: 'always' | 'hover' }
+export type StudyTable = {
+  rows: TableRow[]
+  scale: 'all' | 'visible'
+  align: 'left' | 'center'
+  headers: 'always' | 'hover'
+  /** 行的先后存在哪个参数里（type 'order'）。给了就能在行名上按住拖动排序，松手时引擎发 StudyInputsEvent。 */
+  order?: string
+}
 
 /** table 给了时这一格画成表格，不画线、不要价格轴的刻度。 */
 export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable }
@@ -74,6 +83,9 @@ export type StudyDef = {
 }
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
+
+/** 在图上直接改了指标的参数（拖表格的行名排序）：宿主把 inputs 并进 id 那个指标的参数，再 setStudies。 */
+export type StudyInputsEvent = { id: string; inputs: StudyInputs }
 
 /** 图上的一个指标实例：type 是注册表 id，inputs 只需给与默认值不同的项。 */
 export type StudySpec = { id: string; type: string; inputs?: StudyInputs; visible?: boolean }

@@ -54,6 +54,15 @@ export function tableEdges(height: number, rows: number): number[] {
   return Array.from({ length: rows + 1 }, (_, k) => k * base + Math.min(k, extra))
 }
 
+/** 行名列宽（设备像素）：最宽的行名 + 10px。会设好画布的字体。 */
+export function headerWidth(ctx: Ctx, font: string, dpr: number, rows: readonly TableRow[]): number {
+  ctx.font = scaleFont(font, dpr)
+  return px(Math.max(...rows.map((row) => ctx.measureText(row.title).width / dpr)) + HEADER_PAD, dpr)
+}
+
+/** 行名的底色：文字色 22% 混进背景。 */
+export const headerFill = (colors: { text: string; background: string }) => mixColor(colors.text, colors.background, 0.22)
+
 /** 表格的几何：列（设备像素的左右边）、行边、要不要写字、行名列宽。 */
 function geometry(ctx: Ctx, frame: Frame, table: StudyTable) {
   const { dpr, paneWidth, paneHeight } = frame.layout
@@ -65,8 +74,7 @@ function geometry(ctx: Ctx, frame: Frame, table: StudyTable) {
   const size = Number(options.font.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? 11)
   const rowHeight = (edges[1] - edges[0]) / dpr
   const headerText = size * 0.9 <= rowHeight
-  ctx.font = scaleFont(options.font, dpr)
-  const header = px(Math.max(...table.rows.map((row) => ctx.measureText(row.title).width / dpr)) + HEADER_PAD, dpr)
+  const header = headerWidth(ctx, options.font, dpr, table.rows)
   const right = Math.min(px(paneWidth, dpr), px(time.xOf(last) + spacing / 2, dpr))
   return { from: Math.max(0, from), last, edges, headerText, values: spacing >= MIN_COLUMN && headerText, header, right, left: (index: number) => px(time.xOf(index) - spacing / 2, dpr) }
 }
@@ -176,7 +184,7 @@ function paintValues(ctx: Ctx, frame: Frame, table: StudyTable, g: ReturnType<ty
 function paintHeaders(ctx: Ctx, frame: Frame, table: StudyTable, edges: readonly number[], width: number, text: boolean) {
   const { dpr } = frame.layout
   const { colors } = frame.options
-  ctx.fillStyle = mixColor(colors.text, colors.background, 0.22)
+  ctx.fillStyle = headerFill(colors)
   ctx.fillRect(0, 0, width, edges[edges.length - 1])
   const line = Math.max(1, Math.floor(dpr))
   ctx.fillStyle = colors.axisLine

@@ -22,12 +22,16 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     ctx.drawImage(extras.ghost.image, 0, 0)
     ctx.globalAlpha = 1
   }
-  for (const pane of panes) {
+  // 指针所在的那一格画成表格时，表格自己提示（行名、写不下的数），画在顶层可画层下面（拖行排序的样子在上面）。
+  const pointed = crosshair && frame.bars.length > 0 ? paneAt(panes, crosshair.y) : -1
+  for (const [index, pane] of panes.entries()) {
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
     ctx.beginPath()
     ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
     ctx.clip()
+    const table = index === pointed ? paneTable(pane) : null
+    if (table && crosshair) drawTableHover(ctx, scoped(frame, pane), table, crosshair.index, crosshair.y - pane.top)
     drawPrimitives(ctx, frame, pane, 'top')
     ctx.restore()
   }
@@ -50,9 +54,8 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   ctx.moveTo(px(x, dpr) + 0.5, 0)
   ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
   let label: { pane: PaneView; y: number } | null = null
-  // 表格那一格不画横线和价格标签：指着的那格由表格自己提示（行名、写不下的数）。
-  const table = hovered >= 0 ? paneTable(panes[hovered]) : null
-  if (hovered >= 0 && !table) {
+  // 表格那一格不画横线和价格标签。
+  if (hovered >= 0 && !paneTable(panes[hovered])) {
     const pane = panes[hovered]
     const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : crosshair.y - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)
@@ -61,16 +64,6 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   }
   ctx.stroke()
   ctx.setLineDash([])
-  if (table) {
-    const pane = panes[hovered]
-    ctx.save()
-    ctx.translate(0, px(pane.top, dpr))
-    ctx.beginPath()
-    ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
-    ctx.clip()
-    drawTableHover(ctx, scoped(frame, pane), table, crosshair.index, crosshair.y - pane.top)
-    ctx.restore()
-  }
   if (label) {
     ctx.save()
     ctx.translate(0, px(label.pane.top, dpr))

@@ -36,8 +36,9 @@ Nothing has been released yet. This entry describes what the application does to
   trades, height, time, duration and more — with delta, session delta and volume on by default.
   Cells are shaded green or red by direction and darker or brighter by size; numbers appear when
   bars are wide enough (for example on a footprint), and on narrow bars pointing at a cell shows
-  its value. Rows, session reset, shading over visible bars only, centred numbers and hiding the
-  row names until hovered are set in the indicator's settings. The chart builds its bars from
+  its value. Drag a row name up or down to reorder the rows; the order is saved with the chart.
+  Rows, session reset, shading over visible bars only, centred numbers and hiding the row names
+  until hovered are set in the indicator's settings. The chart builds its bars from
   individual trades while the table is on, up to daily bars; its name and controls sit in the main
   legend so they never cover the row names.
 - **Non-time bars.** Charts can be drawn in any of the six ATAS bar types — Tick, Volume, Delta,

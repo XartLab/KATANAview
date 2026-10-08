@@ -172,6 +172,17 @@ export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, 
     return api.subscribePanes(onPanes)
   }, [api, onPanes])
 
+  // 在图上拖了表格副图的行名（集群统计排序）：把新的参数并进那个图层，走同一个 panelAction。
+  const latest = useRef(ctx)
+  latest.current = ctx
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeStudyInputs(({ id, inputs }) => {
+      const layer = latest.current.instance.config.layers.find((item) => item.id === id)
+      if (layer) latest.current.dispatch({ type: 'layer', id, params: { ...layer.params, ...inputs } })
+    })
+  }, [api])
+
   useEffect(() => {
     if (!api) return
     return api.subscribeCrosshair((event) => {

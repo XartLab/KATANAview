@@ -7,11 +7,12 @@ import type { Bar, ChartMouseEvent, CrosshairEvent, VisibleRangeEvent } from '..
 import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion'
 import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
+import { tableRowsPrimitive } from '../primitives/table-rows'
 import { lastPriceColor, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView } from '../render/frame'
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont } from '../render/price-labels'
-import { emptyOutput } from '../studies/types'
+import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { attachInteraction } from './interaction'
 import { createLatestButton } from './latest-button'
 import { createSurface, type DeviceSize } from './surface'
@@ -56,7 +57,10 @@ export type ChartView = {
   /** previous：同一根被更新时，更新前画着的那根（1 秒周期据此补间）。 */
   dataUpdated(previous: Bar | undefined): void
   optionsChanged(restyled: boolean, colors: boolean): void
+  /** 指标换了：能拖行排序的表格副图各挂上拖动用的可画层。 */
+  studiesChanged(): void
   attachPrimitive(primitive: ChartPrimitive): () => void
+  subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
@@ -87,6 +91,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let labelColor: { color: string; from: string | null; start: number } | null = null
   // 可画层：内置的（极值、最高最低、动量箭头、脉冲）先挂上，外部的经 attachPrimitive 往后加。
   let primitives: ChartPrimitive[] = builtinPrimitives()
+  /** 能拖行排序的表格副图各挂一个可画层（primitives/table-rows.ts），按副图 id 认；值是摘掉它的函数。 */
+  const tableRows = new Map<string, () => void>()
   let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
   let snapScales = true
   let snapTicks = true
@@ -100,6 +106,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
+  const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
 
   const surface = createSurface(container, (device) => { relayout(device); invalidate() }, () => { footprints.clear(); invalidate() })
   const latest = createLatestButton(surface.root, scrollToLatest, () => setCrosshair(null))
@@ -120,6 +127,36 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     click(event) { for (const listener of clickListeners) listener(event) },
     dblClick(event) { for (const listener of dblClickListeners) listener(event) },
   })
+
+  /** 挂可画层：挂上就重画；返回的函数摘掉它（摘过再调不做事）。 */
+  function attachPrimitive(primitive: ChartPrimitive) {
+    primitives = [...primitives, primitive]
+    primitive.attached?.({ requestUpdate: () => invalidate() })
+    invalidate()
+    return () => {
+      if (!primitives.includes(primitive)) return
+      primitives = primitives.filter((item) => item !== primitive)
+      primitive.detached?.()
+      invalidate()
+    }
+  }
+
+  /** 画成表格的副图各挂一个拖行排序的可画层，副图没了就摘掉；松手时把新的先后作为参数发给宿主。 */
+  function syncTableRows() {
+    const wanted = new Set(model.panes.filter((pane) => pane.study?.def.table).map((pane) => pane.id))
+    for (const [id, detach] of tableRows) if (!wanted.has(id)) { detach(); tableRows.delete(id) }
+    for (const id of wanted) {
+      if (tableRows.has(id)) continue
+      const table = () => {
+        const study = model.paneById(id)?.study
+        return study && study.spec.visible !== false ? study.output?.table ?? null : null
+      }
+      tableRows.set(id, attachPrimitive(tableRowsPrimitive(id, table, (keys) => {
+        const key = table()?.order
+        if (key) for (const listener of studyInputListeners) listener({ id, inputs: { [key]: keys.join(',') } })
+      })))
+    }
+  }
 
   function paneViews(): PaneView[] {
     return model.panes.map((pane) => ({
@@ -428,18 +465,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       syncShown()
       invalidate()
     },
-    /** 挂可画层：挂上就重画；返回的函数摘掉它（摘过再调不做事）。 */
-    attachPrimitive(primitive) {
-      primitives = [...primitives, primitive]
-      primitive.attached?.({ requestUpdate: () => invalidate() })
+    studiesChanged() {
+      syncTableRows()
       invalidate()
-      return () => {
-        if (!primitives.includes(primitive)) return
-        primitives = primitives.filter((item) => item !== primitive)
-        primitive.detached?.()
-        invalidate()
-      }
     },
+    attachPrimitive,
+    subscribeStudyInputs: (listener) => subscribe(studyInputListeners, listener),
     subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
     subscribePanes: (listener) => subscribe(paneListeners, listener),

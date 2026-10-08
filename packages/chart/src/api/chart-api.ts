@@ -3,7 +3,7 @@ import type { PaneInfo } from '../model/panes'
 import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
-import type { StudyReadout, StudySpec } from '../studies/types'
+import type { StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
 
 // 图表的公开接口（照 lightweight-charts 的 IChartApi，只参考设计不抄代码）。宿主应用只经它驱动引擎。
 
@@ -34,6 +34,8 @@ export type ChartApi = {
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   /** index 为 null 时读最新一根。 */
   studyReadout(index: number | null): StudyReadout[]
+  /** 在图上直接改了指标参数（拖表格副图的行名排序）：宿主把 inputs 并进那个指标的参数，再 setStudies。 */
+  subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   screenshot(): HTMLCanvasElement
   remove(): void
 
