@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartRule, tradesFor } from './shared'
+import { chartRule, footprintOptions, priceStep, tradesFor } from './shared'
 
 const layer = (ref: string) => ({ id: ref, ref, hidden: false })
 
@@ -12,5 +12,16 @@ describe('图表什么时候从逐笔建柱', () => {
     expect(tradesFor(time, [{ ...layer('cluster-statistics'), hidden: true }])).toBe('集群统计')
     expect(chartRule(time, [layer('cluster-statistics')])).toEqual({ type: 'time', ms: 5 * 60_000 })
     expect(chartRule({ ...time, timeframe: 'W' }, [layer('cluster-statistics')])).toBeNull()
+  })
+})
+
+describe('价格步长（价位合并）', () => {
+  it('最小价位按价格精度，乘价位合并；精度还不知道时没有', () => {
+    expect(priceStep({}, 1)).toBe(0.1)
+    expect(priceStep({ priceMerge: '10' }, 1)).toBe(1)
+    expect(priceStep({ priceMerge: '25' }, 1)).toBe(2.5)
+    expect(priceStep({ priceMerge: '5' }, 2)).toBe(0.05)
+    expect(priceStep({ priceMerge: '10' }, null)).toBeNull()
+    expect(footprintOptions({ priceMerge: '10' }, 1).tickSize).toBe(1)
   })
 })

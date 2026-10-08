@@ -20,7 +20,7 @@ import { RollingText } from '../../ui/RollingText'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
-import { chartRule, CHART_TYPES, labelOf, tradesFor } from './shared'
+import { chartRule, CHART_TYPES, labelOf, priceStep, tradesFor } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -377,8 +377,8 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   const interval = rule ? null : String(settings.timeframe)
   const ruleKey = JSON.stringify(rule)
   const days = rule ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 0
-  // 最小价位只有非时间柱要：时间柱不因为品种目录晚到一步而重接。
-  const tick = rule && precision !== null ? 10 ** -precision : null
+  // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：接数据源 K 线的不因为品种目录晚到一步而重接。
+  const tick = rule ? priceStep(settings, precision) : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
     if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach

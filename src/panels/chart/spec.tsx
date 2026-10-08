@@ -12,7 +12,7 @@ import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
-import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, PRICE_MERGE, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 
@@ -26,6 +26,7 @@ const fields: FieldSpec[] = [
   { key: 'barSize', label: '非时间柱大小', tab: 'source', type: 'number', default: 500, min: 1, max: 1_000_000, sync: 'interval', tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）' },
   { key: 'reversalValue', label: 'Reversal 回撤', tab: 'source', type: 'number', default: 500, min: 1, max: 1_000_000, sync: 'interval', tip: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱' },
   { key: 'loadDays', label: '加载天数', tab: 'source', type: 'number', default: 1, min: 1, max: 30, sync: 'interval', tip: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起' },
+  { key: 'priceMerge', label: '价位合并（几个最小价位并一档）', tab: 'source', type: 'enum', default: '1', options: PRICE_MERGE, tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上' },
   { key: 'favoriteTimeframes', label: '收藏的时间框架', tab: 'interval', type: 'multi', default: ['M5', 'H1', 'D'], options: TIMEFRAMES.map(([id]) => [id, id] as const) },
 
   { key: 'scaleMode', label: '缩放', tab: 'pane', type: 'enum', default: 'auto', options: [['auto', '自动'], ['manual', '手动']] },
