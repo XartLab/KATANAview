@@ -3,6 +3,7 @@ import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
+import { SPEED_OF_TAPE } from './speed-of-tape'
 import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyEnv, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 内置指标。常用技术指标的计算交给开源的 @ixjb94/indicators（MIT，Tulip Indicators 的 TS 移植）；
@@ -291,6 +292,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...DELTA_STUDIES,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
+  SPEED_OF_TAPE,
 ]
 
 const INDEX = new Map(STUDIES.map((study) => [study.id, study]))

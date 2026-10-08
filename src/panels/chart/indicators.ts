@@ -57,7 +57,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('dynamic-levels', '动态价位', 'Dynamic Levels', 'clusters', '叠加'),
   def('dynamic-levels-channel', '动态价位通道', 'Dynamic Levels Channel', 'clusters', '叠加'),
   def('exhaustion', '衰竭', 'Exhaustion', 'clusters', 'flow'),
-  def('imbalance-ratio', '失衡比率', 'Imbalance Ratio', 'clusters', '副图'),
+  def('imbalance-ratio', '失衡比率', 'Imbalance Ratio', 'clusters', '标记'),
   def('initial-balance', '初始平衡 IB', 'Initial Balance', 'clusters', '叠加'),
   def('maximum-levels', '最大量价位', 'Maximum Levels', 'clusters', '叠加'),
   def('stacked-imbalance', '堆叠失衡', 'Stacked Imbalance', 'clusters', 'flow'),

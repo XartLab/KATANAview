@@ -63,13 +63,28 @@ export function touchAfter(bars: readonly Bar[], from: number, price: number): n
   return null
 }
 
-/** 价位明细一行一行读出来：价格升序，[价, 主动买, 主动卖, 成交量]。 */
-export function levels(bar: Bar): { price: number; buy: number; sell: number; volume: number }[] {
+/** 价位明细一行一行读出来：价格升序，[价, 主动买, 主动卖, 成交量, 笔数]。 */
+export function levels(bar: Bar): { price: number; buy: number; sell: number; volume: number; trades: number }[] {
   const rows = bar.priceVolumes
   if (!rows) return []
   const out = []
   for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
-    out.push({ price: rows[at + PRICE_VOLUME.price], buy: rows[at + PRICE_VOLUME.buyVolume], sell: rows[at + PRICE_VOLUME.sellVolume], volume: rows[at + PRICE_VOLUME.volume] })
+    out.push({ price: rows[at + PRICE_VOLUME.price], buy: rows[at + PRICE_VOLUME.buyVolume], sell: rows[at + PRICE_VOLUME.sellVolume], volume: rows[at + PRICE_VOLUME.volume], trades: rows[at + PRICE_VOLUME.trades] })
   }
   return out
+}
+
+/** 一档价位的步长（ATAS 的 InstrumentInfo.TickSize）：图表给了就用（StudyEnv.tick）；没给时取柱里相邻两档价位的最小差，都只有一档时 0。 */
+export function priceTick(bars: readonly Bar[], tick: number): number {
+  if (tick > 0) return tick
+  let step = Infinity
+  for (const bar of bars) {
+    const rows = bar.priceVolumes
+    if (!rows) continue
+    for (let at = PRICE_VOLUME.stride; at < rows.length; at += PRICE_VOLUME.stride) {
+      const gap = rows[at + PRICE_VOLUME.price] - rows[at - PRICE_VOLUME.stride + PRICE_VOLUME.price]
+      if (gap > 0 && gap < step) step = gap
+    }
+  }
+  return Number.isFinite(step) ? step : 0
 }

@@ -78,11 +78,12 @@ ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask�
 指标的输出：线（`line`、`step`）、柱（`histogram` 从 0 画、`columns` 窄柱）、圆点（`circles`）、蜡烛与美国线（`candles`、`bars`，
 开高低在 `ohlc`、收在 `values`，照主图的蜡烛画法；某根给了 `colors` 时整根用它，否则按收 ≥ 开用涨跌色），以及两线之间的填色、
 水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
-（`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、价位格子（`cells`，一档一个最小价位，足迹里跟足迹的行对齐，
-`side` 只涂左半或右半）、点（`dots`，可往上下挪几个像素）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
+（`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
+线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
+数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
 
-`compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭）用它，
-`computeStudy` 不给时是 0，按相邻的价位算。
+`compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
+失衡比率、最大价位）用它，`computeStudy` 不给时是 0，按相邻的价位算。
 
 **Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、
 柱状、美国线；可以取绝对值（负的也往上画、用跌色），按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的记 0），
@@ -96,6 +97,14 @@ ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask�
 **堆叠失衡**（`stacked-imbalance`）有成交的价位从低到高两两斜着比，连着 3 档以上超过 300% 就在那几档各画一条线（默认往右 10 根，
 可改成画到被价格碰到）；**未完成拍卖**（`unfinished-auction`）最低 / 最高那一档两边都有成交时，从那根画线直到被碰到，起点与碰到的那档
 涂格子；**衰竭**（`exhaustion`）从最高价往下（主动买）或最低价往上（主动卖）连着 5 档一档比一档大时，画小块、涂格子。
+**失衡比率**（`imbalance-ratio`，照 ImbalanceRatio.cs，也算正在形成的那根）从最高价往下一档一档斜着比，一边超过另一边 4 倍就涂那一档
+（半透明的买卖色；没有成交的空档不算），再在 Delta ≥ 0 的柱最低价下两档、Delta < 0 的柱最高价上两档放一个数框，写「买方失衡几档 x
+卖方失衡几档」。**最大价位**（`maximum-levels`，照 MaxLevels.cs）把今天（或昨天、本周、上周、本月、上月、全部，按 UTC，周从周一起）的柱
+按价位加起来，找成交量（或主动卖、主动买、正负 Delta、笔数）最大的那一档，在图的右边画一条 300px 的蓝线、价格轴上标价、线上写时间段。
+
+**成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
+碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
+也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
