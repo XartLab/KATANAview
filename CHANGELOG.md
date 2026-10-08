@@ -122,8 +122,14 @@ Nothing has been released yet. This entry describes what the application does to
   its change against the last 30-minute average, and the bid and ask sides; point at the chart to
   read one step instead. Like Volume Stats, you can pick the instrument, link it and open more than
   one.
+- **Market Stats.** OpenMarket's one-glance view of an instrument. The header shows the coin, its
+  venue, the latest price and trades per second; below it, book depth shows the bid and ask
+  liquidity within 2.5% of the mid price with a bar for which side is heavier, and volume flow
+  shows the aggressive buying and selling over the last 24 hours with the same kind of bar. Each
+  part has a sparkline of the last 15 minutes in 10-second steps; point at them to read all three
+  at that moment. The depth and flow numbers match Liquidity Stats and Volume Stats.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
-  Bid/Ask Tape, Order Book Delta, Volume Stats and Liquidity Stats receive their data and draw in a
+  Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
   busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through

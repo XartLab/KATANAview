@@ -38,6 +38,9 @@ const TINT = 0.12
 const NEUTRAL = 0.04
 const DOT = 3
 
+/** 第 i 个点的横坐标：左右各留 INSET，点均匀铺满。 */
+export const statsX = (i: number, width: number, count: number) => (count <= 1 ? width / 2 : INSET + (i * (width - 2 * INSET)) / (count - 1))
+
 /** 指针在第几格（四舍五入到最近的点）。 */
 export function statsIndex(x: number, width: number, count: number): number {
   if (count <= 1) return 0
@@ -66,7 +69,7 @@ export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly n
   if (count === 0) return
   const [low, high] = statsRange(a, b, zero)
   const bottom = height - BOTTOM
-  const x = (i: number) => (count === 1 ? width / 2 : INSET + (i * (width - 2 * INSET)) / (count - 1))
+  const x = (i: number) => statsX(i, width, count)
   const y = (value: number) => bottom - ((value - low) / (high - low)) * (bottom - TOP)
   const context = g as CanvasRenderingContext2D
   const curve = line<number>().defined(Number.isFinite).x((_, i) => x(i)).y(y).curve(curveMonotoneX).context(context)
