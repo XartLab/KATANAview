@@ -69,8 +69,23 @@ export type StudyTable = {
   order?: string
 }
 
-/** table 给了时这一格画成表格，不画线、不要价格轴的刻度。 */
-export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable }
+/** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
+export type MarkLine = { from: number; to: number | null; price: number; color: string; width: number }
+/**
+ * 价位格子（照 ATAS 的 PriceSelectionValue）：第 index 根在 price 那一档，涂 color。一档是一个最小价位，足迹里是足迹的一行；
+ * 宽是柱宽（足迹里是格子宽）。side 是 bid 只涂左半（主动卖那边）、ask 只涂右半；text 写在格子中间。
+ */
+export type MarkCell = { index: number; price: number; color: string; side?: 'bid' | 'ask' | 'full'; text?: string; textColor?: string }
+/** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
+export type MarkDot = { index: number; price: number; color: string; size: number; offset?: number; shape?: 'circle' | 'square' }
+/**
+ * 指标在主图上的标注：水平线、价位格子、点，以及给 K 线涂色（照 ATAS 的 PaintBars，按序号，null 不涂）。
+ * 不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
+ */
+export type StudyMarks = { lines?: MarkLine[]; cells?: MarkCell[]; dots?: MarkDot[]; barColors?: (string | null)[] }
+
+/** table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。 */
+export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable; marks?: StudyMarks }
 
 export type StudyDef = {
   id: string
@@ -88,8 +103,11 @@ export type StudyDef = {
   /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
   table?: boolean
   inputs: StudyInput[]
-  compute(bars: readonly Bar[], inputs: StudyInputs): StudyOutput
+  compute(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput
 }
+
+/** 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）。 */
+export type StudyEnv = { tick: number }
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
 

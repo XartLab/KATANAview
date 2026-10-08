@@ -2,7 +2,7 @@ import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { DELTA_STUDIES } from './delta'
-import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput } from './types'
+import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyEnv, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 内置指标。常用技术指标的计算交给开源的 @ixjb94/indicators（MIT，Tulip Indicators 的 TS 移植）；
 // 它没有或算法跟 TradingView 不一致的（MACD、DMI/ADX、日内 VWAP、一目均衡表、Delta / CVD）自己写。
@@ -314,8 +314,8 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
 /** 柱上有没有主动买卖（价位明细或主动买入量）。 */
 export const hasSides = (bars: readonly Bar[]) => bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
 
-export function computeStudy(def: StudyDef, bars: readonly Bar[], given?: StudyInputs): StudyOutput {
+export function computeStudy(def: StudyDef, bars: readonly Bar[], given?: StudyInputs, env: StudyEnv = { tick: 0 }): StudyOutput {
   // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
   if (def.needs === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
-  return def.compute(bars, resolveInputs(def, given))
+  return def.compute(bars, resolveInputs(def, given), env)
 }

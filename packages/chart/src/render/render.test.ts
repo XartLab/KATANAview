@@ -281,6 +281,19 @@ describe('窗格', () => {
     expect(strokes).toEqual(expect.arrayContaining(['up', 'down']))
   })
 
+  it('副图指标的主图标注画在主图上：点画在主图，K 线按它涂色；隐藏了就不画', () => {
+    const base = withPanes()
+    const output: StudyOutput = { ...rsi, marks: { dots: [{ index: 1, price: 105, color: 'dot', size: 8 }], barColors: [null, 'paint', null] } }
+    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'rsi', output, visible: true }] }]
+    const shown = recorder()
+    drawMain(shown.ctx, { ...base, panes })
+    expect(shown.calls.some((call) => call.op === 'fill' && call.fill === 'dot')).toBe(true)
+    expect(shown.calls.some((call) => call.op === 'fill' && call.fill === 'paint')).toBe(true)
+    const hidden = recorder()
+    drawMain(hidden.ctx, { ...base, panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', output, visible: false }] }] })
+    expect(hidden.calls.some((call) => call.fill === 'dot' || call.fill === 'paint')).toBe(false)
+  })
+
   it('隐藏的指标不画', () => {
     const frame = withPanes()
     const hidden = { ...frame, panes: frame.panes!.map((pane) => ({ ...pane, studies: pane.studies.map((study) => ({ ...study, visible: false })) })) }

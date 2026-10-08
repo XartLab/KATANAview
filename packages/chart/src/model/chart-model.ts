@@ -10,7 +10,8 @@ import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPa
 // 图表的数据与状态：原始 K 线与显示用的 K 线（平均 K 时是换算后的）、精度、指标实例与输出、窗格（主图 + 每个副图指标一格，
 // 照 lightweight-charts 的窗格：伸缩系数分高度、每格自己的价格轴）、时间轴。只有数据与计算，不碰 DOM、画布与动画。
 
-export type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null }
+/** tick：算 output 时用的最小价位，变了就重算。 */
+export type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null; tick: number }
 export type PaneState = { id: string; price: PriceScale; stretch: number; box: PaneBox; study: StudyState | null }
 export type Extent = { low: number; high: number }
 /** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
@@ -127,7 +128,7 @@ export class ChartModel {
       if (!def) return []
       const key = JSON.stringify([spec.type, spec.inputs ?? {}])
       const kept = previous.get(spec.id)
-      return [{ spec: { ...spec }, def, key, output: kept && kept.key === key ? kept.output : null }]
+      return [{ spec: { ...spec }, def, key, output: kept && kept.key === key ? kept.output : null, tick: kept?.tick ?? 0 }]
     })
     const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
     this.panes = [this.mainPane, ...this.studies.filter((state) => !state.def.overlay).map((state): PaneState => {
@@ -137,8 +138,18 @@ export class ChartModel {
     this.layoutPanes()
   }
 
+  /** 图表的最小价位（指标按它找相邻的价位）：给了 footprint.tickSize 用它，没给按价格精度。 */
+  private tick() {
+    return this.options.footprint.tickSize ?? 10 ** -this.precision
+  }
+
   ensureStudies() {
-    for (const state of this.studies) if (state.output === null) state.output = computeStudy(state.def, this.raw, state.spec.inputs)
+    const tick = this.tick()
+    for (const state of this.studies) {
+      if (state.output !== null && state.tick === tick) continue
+      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick })
+      state.tick = tick
+    }
   }
 
   /** 按伸缩系数把 height（全部窗格的总高，不含时间轴）分给各格；不给 height 时用上次的。 */
