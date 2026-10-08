@@ -7,6 +7,7 @@ import { emptyOutput, type Series, type StudyDef, type StudyInput, type StudyInp
 // - Delta/Volume = |Delta| ÷ 成交量 × 100%；Session Delta/Volume = 会话 Delta ÷ 会话成交量 × 100%（带正负）。
 // - Delta Change 是跟上一根的 Delta 之差，会话第一根是 0；会话值（Session …）在会话开始时清零。
 // - Volume/sec = 成交量 ÷ 柱的秒数（最后一笔减开头，0 秒按 1 秒）；Duration 是这个秒数取整；Height 是最高减最低；Time 是开盘时刻。
+// - 行能在图上拖行名排序（照 ATAS），先后存在参数 rowOrder 里。
 // - 底色：Ask、Bid、Delta、Delta/Volume 看这根柱 Delta 的正负；会话那两行看会话值的正负；Max / Min Delta、Delta Change 看自己的正负；
 //   正的用买方色，其余（含 0）用卖方色。成交量、笔数、高度、时间、时长用中性色。深浅按 weights（ATAS 的 Time 行按会话成交量）。
 
@@ -42,7 +43,14 @@ const inputs: StudyInput[] = [
   { key: 'visibleProportion', label: '深浅只按看得见的柱', type: 'bool', default: false },
   { key: 'centerAlign', label: '数字居中', type: 'bool', default: false },
   { key: 'hideHeaders', label: '隐藏行名（指着时显示）', type: 'bool', default: false },
+  { key: 'rowOrder', label: '行的先后', type: 'order', default: '' },
 ]
+
+/** 行的先后：rowOrder 里排过的在前、按它的顺序，没排过的接在后面、按 ATAS 的默认顺序。 */
+function ordered(keys: readonly string[], order: unknown): string[] {
+  const listed = typeof order === 'string' ? order.split(',').filter((key) => keys.includes(key)) : []
+  return [...listed, ...keys.filter((key) => !listed.includes(key))]
+}
 
 /** 这根柱的主动买、主动卖量：有价位明细时按价位加（方向不明的不算），没有时用 buyVolume；都没有是 null。 */
 function sides(bar: Bar): [number, number] | null {
@@ -124,7 +132,10 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
     put('duration', index, seconds === null ? null : Math.trunc(seconds), seconds === null ? null : Math.trunc(seconds))
   }
 
-  const rows: TableRow[] = CLUSTER_ROWS.filter(([key]) => given[key] === true).map(([key, title, , format]) => {
+  const specs = new Map(CLUSTER_ROWS.map((spec) => [spec[0], spec]))
+  const shown = ordered(CLUSTER_ROWS.map(([key]) => key), given.rowOrder).filter((key) => given[key] === true)
+  const rows: TableRow[] = shown.map((key) => {
+    const [, title, , format] = specs.get(key)!
     let max = 0
     for (const weight of weights[key]) if (weight !== null && weight > max) max = weight
     return { key, title, values: values[key], weights: weights[key], tones: tones[key], max, format }
@@ -136,6 +147,7 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
       scale: given.visibleProportion === true ? 'visible' as const : 'all' as const,
       align: given.centerAlign === true ? 'center' as const : 'left' as const,
       headers: given.hideHeaders === true ? 'hover' as const : 'always' as const,
+      order: 'rowOrder',
     },
   }
 }

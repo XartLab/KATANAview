@@ -62,13 +62,15 @@
 |---|---|
 | `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible? }`；参数没变的不重算；注册表里没有的 `type` 忽略。 |
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
+| `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
 内置 20 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
 ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡、集群统计。Delta、CVD、主买主卖量要 K 线里的 `buyVolume`，没有时不画，
 读数里报 `missing: 'buyVolume'`。计算用 MIT 的 `@ixjb94/indicators`，它没有或算法跟 TradingView 不一致的自己写。
 
-参数有四种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`）。
+参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
+以及表格行的先后（`order`，逗号分开的行键；在图上拖行名改，宿主的参数窗不用列它）。
 定义上 `needs: 'trades'` 的指标要从逐笔建的柱（价位明细、`lastTime`），宿主据此把时间柱也改从逐笔建；`table: true` 的指标画成表格，
 图例放进主图的图例。
 
@@ -76,7 +78,8 @@ ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡、集群统
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
 Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 日开头清零，也可以改成自定的整点（UTC）或不清零。
 格子按值的大小上色，到这一行最大值的六成就是满色；最大值按全部柱或只按看得见的柱。一列到 30px 才写数，写不下时指着看。
-它输出的是 `StudyOutput.table`（`{ rows, scale, align, headers }`，每行 `{ key, title, values, weights, tones, max, format }`），
+在左边的行名上按住拖能改行的先后（存在参数 `rowOrder`，排过的在前，没排过的接在后面按默认顺序）。
+它输出的是 `StudyOutput.table`（`{ rows, scale, align, headers, order? }`，每行 `{ key, title, values, weights, tones, max, format }`），
 画法见 [渲染](../architecture/rendering.md#表格副图照-atas-cluster-statistics)。
 
 ## 可画层与价格线

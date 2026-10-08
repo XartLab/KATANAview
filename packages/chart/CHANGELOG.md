@@ -32,7 +32,9 @@ Nothing has been released yet. This entry describes what the engine does today.
   size, reaching full colour at 60% of the row's largest value, measured over all bars or only the
   visible ones. Session values restart each UTC day, at a chosen hour, or never. Numbers appear
   once a column is 30px wide; on narrower columns pointing at a cell shows its value. Row names can
-  be hidden until the pointer is over the table. Studies can now output a table
+  be hidden until the pointer is over the table, and dragged up or down to reorder the rows; the
+  chart then reports the new order through `subscribeStudyInputs` so the host can save it as the
+  study's `rowOrder` input. Studies can now output a table
   (`StudyOutput.table`), take choice inputs (`type: 'enum'`), and say they need bars built from
   trades (`needs: 'trades'`); bars built from trades carry the time of their last trade
   (`lastTime`).

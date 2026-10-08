@@ -340,6 +340,7 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
       result[input.key] = input.type === 'int' ? Math.round(clamped) : clamped
     } else if (input.type === 'source') result[input.key] = typeof value === 'string' && ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'].includes(value) ? value : input.default
     else if (input.type === 'enum') result[input.key] = input.options.some(([id]) => id === value) ? value as string : input.default
+    else if (input.type === 'order') result[input.key] = typeof value === 'string' ? value : input.default
     else result[input.key] = typeof value === 'boolean' ? value : input.default
   }
   return result

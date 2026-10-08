@@ -15,4 +15,4 @@ export { DEFAULT_COLORS, DEFAULT_FOOTPRINT, DEFAULT_OPTIONS, PRICE_VOLUME, price
 export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'
 export type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveDrag, PrimitiveHit, PrimitiveHost, PrimitiveLayer, PrimitiveScope } from './primitives/primitive'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
-export { SOURCES, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput, type StudyReadout, type StudySpec } from './studies/types'
+export { SOURCES, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyInputsEvent, type StudyOutput, type StudyReadout, type StudySpec, type StudyTable, type TableFormat, type TableRow } from './studies/types'
