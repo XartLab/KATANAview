@@ -217,6 +217,15 @@
 .kc-dom[data-dom-theme="ocean"] .kc-dom-col.is-buys { color: var(--pnl-up); }
 .kc-dom[data-dom-theme="ocean"] .kc-dom-col.is-sells { color: var(--pnl-down); }
 
+/* 订单簿 Delta：列头是 DOM（价格列定宽，跟画布上的一样），行、柱与直方图画在画布上；行能点开，指针是手形。 */
+.kc-book-delta { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-100); }
+.kc-book-delta-head { display: flex; flex: none; height: 24px; border-bottom: 1px solid var(--line-100); }
+.kc-book-delta-col { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; color: var(--ink-300); font: 500 11.5px/1 var(--font-sans); white-space: nowrap; overflow: hidden; }
+.kc-book-delta-col.is-price { flex: none; justify-content: flex-start; padding-left: 8px; box-sizing: border-box; }
+.kc-book-delta-rows { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: pointer; }
+.kc-book-delta-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.kc-book-delta-rows > .kc-panel-state { position: absolute; inset: 0; cursor: default; }
+
 /* 热力图：热力、气泡与坐标轴、线、十字线都画在面板自己的 canvas 上（热力与气泡由 Worker 里的 GPU 画完拷过来，决策记录 0006）。 */
 .kc-heatmap { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-100); }
 .kc-heatmap-plot { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: crosshair; touch-action: none; }
