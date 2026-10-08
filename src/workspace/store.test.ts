@@ -175,6 +175,18 @@ describe('控制台状态', () => {
     expect(api.history().map((entry) => entry.action.type)).toEqual(['create', 'resume'])
   })
 
+  it('两个标签页都改告警（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
+    const { storage, controller: a } = setup()
+    const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
+    const b = createConsoleController(storage)
+    // B 新建一条；A 还没收到存储事件就记进来一次触发。
+    b.alertAction({ type: 'create', symbol: 'SIM2USDT.P@sim', condition: 'below', price: 50 })
+    a.recordAlerts([{ id: first.ok ? first.id! : '', at: 1, last: 101 }], [])
+    const saved = createConsoleController(storage).store.state.prefs.alerts
+    expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([['SIM1USDT.P@sim', 'triggered'], ['SIM2USDT.P@sim', 'active']])
+    expect(saved.log).toHaveLength(1)
+  })
+
   it('别的标签页改了个人偏好：收到后换成存储里的那份', () => {
     const { storage, controller } = setup()
     const other = createConsoleController(storage)

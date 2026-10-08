@@ -11,13 +11,16 @@ const memory = (): StoragePort => {
   return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value) } }
 }
 
-/** 模拟行情接下来 20 秒的逐笔（模拟市场是时间的纯函数，先把钟拨过去取，再拨回来）。 */
-async function nextTrades() {
-  vi.setSystemTime(NOW + 20_000)
-  const trades = await createSimFeed().getTrades!({ symbol: SIM1, start: NOW + 1, end: NOW + 20_000, limit: 1_000_000, signal: new AbortController().signal })
-  vi.setSystemTime(NOW)
+/** 模拟行情从 from 起 ms 毫秒的逐笔（模拟市场是时间的纯函数，先把钟拨过去取，再拨回来）。 */
+async function tradesAhead(ms = 20_000, from = NOW) {
+  const now = Date.now()
+  vi.setSystemTime(from + ms)
+  const trades = await createSimFeed().getTrades!({ symbol: SIM1, start: from + 1, end: from + ms, limit: 1_000_000, signal: new AbortController().signal })
+  vi.setSystemTime(now)
   return trades
 }
+const nextTrades = () => tradesAhead()
+const prices = (trades: readonly { price: number }[]) => trades.map((trade) => trade.price)
 
 describe('告警的判定', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
@@ -52,6 +55,54 @@ describe('告警的判定', () => {
     await vi.advanceTimersByTimeAsync(4_000)
     expect(controller.store.state.prefs.alerts.alerts[1].status).toBe('expired')
     expect(controller.store.state.prefs.alerts.log).toEqual([])
+    stop()
+  })
+
+  it('打开时价格已经在线那一边：碰着线不算，要从另一边穿过来（上穿的线在这 20 秒最低价那里，不触发）', async () => {
+    const trades = await nextTrades()
+    const low = Math.min(...prices(trades))
+    const controller = createConsoleController(memory())
+    controller.setConnection('sim', true)
+    const stop = startAlertMonitor(controller)
+    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: low })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(controller.store.state.prefs.alerts.alerts[0].status).toBe('active')
+    stop()
+  })
+
+  it('一批里有告警生效之前的成交（后台标签页的定时器被放慢）：生效前穿过的不触发', async () => {
+    const controller = createConsoleController(memory())
+    controller.setConnection('sim', true)
+    let fires = 0
+    const stop = startAlertMonitor(controller, { onFire: () => { fires += 1 } })
+    // 先用一个够不着的告警把逐笔订上，拿到起点。
+    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: 1e12 })
+    await vi.advanceTimersByTimeAsync(1_000)
+    // 钟走了一分钟、定时器没跑（后台）：这一分钟的逐笔会攒成一批。线放在这一分钟的最高价（之后 20 秒里够不着才有意义）。
+    const minute = await tradesAhead(60_000, Date.now())
+    const later = await tradesAhead(20_000, Date.now() + 60_000)
+    const high = Math.max(...prices(minute))
+    expect(Math.max(...prices(later))).toBeLessThan(high)
+    vi.setSystemTime(Date.now() + 60_000)
+    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(controller.store.state.prefs.alerts.alerts[1].status).toBe('active')
+    expect(fires).toBe(0)
+    stop()
+  })
+
+  it('数据源认不得的品种：那一条不盯，别的照常触发并响一声', async () => {
+    const trades = await nextTrades()
+    const high = Math.max(...prices(trades))
+    const controller = createConsoleController(memory())
+    controller.setConnection('sim', true)
+    let fires = 0
+    const stop = startAlertMonitor(controller, { onFire: () => { fires += 1 } })
+    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT@sim', condition: 'above', price: 1 }).ok).toBe(true)
+    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(controller.store.state.prefs.alerts.alerts.map((alert) => alert.status)).toEqual(['active', 'triggered'])
+    expect(fires).toBe(1)
     stop()
   })
 })

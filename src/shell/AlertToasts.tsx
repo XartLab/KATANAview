@@ -3,14 +3,13 @@ import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { playTone } from '../panels/kit/alert-sound'
 import { conditionName, type AlertTrigger } from '../panels/kit/alerts'
 import { formatTime } from '../panels/kit/time-format'
 import type { ConsoleController } from '../workspace/store'
 
-// 告警触发时的弹出提示与提示音（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
-// 也能点 × 关掉。看触发记录长出来的新条目，所以别的标签页判断出来的（存储同步过来的）这里也弹；声音只在看得见的标签页响，
-// 免得开着几个标签页响几遍。打开页面时记录里已有的不弹。
+// 告警触发时的弹出提示（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
+// 也能点 × 关掉。看触发记录长出来的新条目，所以别的标签页判断出来的（存储同步过来的）这里也弹；打开页面时记录里已有的不弹。
+// 提示音由判断的那个标签页响（main.tsx），这里不响，免得开着几个标签页响几遍。
 
 const TIMEOUT_MS = 10_000
 
@@ -38,7 +37,6 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
       const note = alerts.find((alert) => alert.id === item.alert)?.note
       manager.add({ title: toastTitle(item), description: toastText(item, note), priority: 'high' })
     }
-    if (fresh.length && document.visibilityState === 'visible') playTone('chime')
   }, [log])
   return null
 }

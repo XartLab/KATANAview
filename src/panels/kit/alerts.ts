@@ -30,6 +30,8 @@ export type PriceAlert = {
   note: string
   status: AlertStatus
   createdAt: number
+  /** 从这一刻起看穿没穿过（新建、编辑、恢复的那一刻）：之前的成交只当起点，不触发。 */
+  armedAt: number
   /** 最近一次触发的时刻。 */
   triggeredAt: number | null
 }
@@ -70,6 +72,7 @@ export function decodeAlerts(value: unknown): AlertBook {
     if (!isText(entry.symbol, MAX_REF) || !oneOf(CONDITIONS, entry.condition) || !isPrice(entry.price) || !oneOf(REPEATS, entry.repeat) || !oneOf(STATUSES, entry.status) || !isTime(entry.createdAt)) continue
     alerts.push({
       id: entry.id, symbol: entry.symbol, condition: entry.condition, price: entry.price, repeat: entry.repeat, status: entry.status, createdAt: entry.createdAt,
+      armedAt: isTime(entry.armedAt) ? entry.armedAt : entry.createdAt,
       expiresAt: isTime(entry.expiresAt) ? entry.expiresAt : null,
       note: typeof entry.note === 'string' ? entry.note.slice(0, MAX_ALERT_NOTE) : '',
       triggeredAt: isTime(entry.triggeredAt) ? entry.triggeredAt : null,
@@ -111,13 +114,15 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
 
   switch (action.type) {
     case 'create': {
+      // 新建时这三样都要有（Agent 传进来的可能缺）：缺了的告警永远不触发、白占一个名额。
+      if (typeof action.symbol !== 'string' || !oneOf(CONDITIONS, action.condition) || !isPrice(action.price)) return same(fail('要有品种、条件（上穿或下穿）和大于 0 的价格'))
       const problem = checkDraft(action, now)
       if (problem) return same(fail(problem))
       if (book.alerts.length >= MAX_ALERTS) return same(fail(`最多 ${MAX_ALERTS} 条告警，先删掉几条`))
       if (activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       const alert: PriceAlert = {
         id: newId(), symbol: action.symbol.trim(), condition: action.condition, price: action.price, repeat: action.repeat ?? 'once',
-        expiresAt: action.expiresAt ?? null, note: action.note?.trim() ?? '', status: 'active', createdAt: now, triggeredAt: null,
+        expiresAt: action.expiresAt ?? null, note: action.note?.trim() ?? '', status: 'active', createdAt: now, armedAt: now, triggeredAt: null,
       }
       return { book: { ...book, alerts: [...book.alerts, alert] }, result: ok(undefined, alert.id) }
     }
@@ -138,6 +143,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(note !== undefined ? { note: note.trim() } : {}),
         status: 'active',
+        armedAt: now,
       })
     }
     case 'stop': {
@@ -151,7 +157,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       if (alert.status === 'active') return same(ok())
       if (alert.expiresAt !== null && alert.expiresAt <= now) return same(fail('已经过了到期时间，先改一个新的到期时间'))
       if (activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
-      return replace({ ...alert, status: 'active' })
+      return replace({ ...alert, status: 'active', armedAt: now })
     }
     case 'delete': {
       if (!find(action.id)) return same(fail('告警不存在'))
@@ -173,6 +179,7 @@ export type Tick = { time: number; price: number }
 /**
  * 一个品种的一串新价格（按时间先后，例如一批逐笔）：哪些生效的告警被穿过了，各记一次（同一批里来回穿几次也只记第一次），
  * 带穿过的那一笔的价与时刻。before 是这一串之前的最后一个价；没有（刚开始看）就从第一个价起算，第一个价本身不算穿过。
+ * 一批里可能有告警生效之前的成交（页面在后台时定时器被放慢，一批能攒一分钟）：那些只当起点，不触发；到期以后的不看。
  */
 export function findTriggers(alerts: readonly PriceAlert[], symbol: string, before: number | null, ticks: readonly Tick[]): { id: string; at: number; last: number }[] {
   const out: { id: string; at: number; last: number }[] = []
@@ -180,7 +187,8 @@ export function findTriggers(alerts: readonly PriceAlert[], symbol: string, befo
     if (alert.status !== 'active' || alert.symbol !== symbol) continue
     let previous = before
     for (const tick of ticks) {
-      if (previous !== null && crossed(alert.condition, alert.price, previous, tick.price)) { out.push({ id: alert.id, at: tick.time, last: tick.price }); break }
+      if (alert.expiresAt !== null && tick.time >= alert.expiresAt) break
+      if (tick.time >= alert.armedAt && previous !== null && crossed(alert.condition, alert.price, previous, tick.price)) { out.push({ id: alert.id, at: tick.time, last: tick.price }); break }
       previous = tick.price
     }
   }

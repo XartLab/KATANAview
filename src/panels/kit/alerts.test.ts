@@ -8,7 +8,7 @@ let n = 0
 const newId = () => `a-${++n}`
 const apply = (book: AlertBook, action: AlertAction, now = NOW) => applyAlertAction(book, action, now, newId)
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
-  id, symbol: 'X@sim', condition: 'above', price: 100, repeat: 'once', expiresAt: null, note: '', status: 'active', createdAt: NOW - 1000, triggeredAt: null, ...patch,
+  id, symbol: 'X@sim', condition: 'above', price: 100, repeat: 'once', expiresAt: null, note: '', status: 'active', createdAt: NOW - 1000, armedAt: NOW - 1000, triggeredAt: null, ...patch,
 })
 const book = (...alerts: PriceAlert[]): AlertBook => ({ alerts, log: [] })
 
@@ -31,6 +31,16 @@ describe('价格告警', () => {
     expect(findTriggers(alerts, 'X@sim', null, ticks(101))).toEqual([])
   })
 
+  it('生效之前的成交只当起点：生效前穿过的不算，生效那一刻已经在线那一边的要等它再穿过来；到期以后的不看', () => {
+    const at = (time: number, price: number) => ({ time, price })
+    const armed = alert('a', { armedAt: NOW })
+    // 生效前从 98 穿到 101（不算），生效后一直在 101 上面：不触发。
+    expect(findTriggers([armed], 'X@sim', 98, [at(NOW - 20, 101), at(NOW + 5, 102)])).toEqual([])
+    // 生效后回到下面再穿上来：触发。
+    expect(findTriggers([armed], 'X@sim', 98, [at(NOW - 20, 101), at(NOW + 5, 99), at(NOW + 6, 100)])).toEqual([{ id: 'a', at: NOW + 6, last: 100 }])
+    expect(findTriggers([alert('b', { expiresAt: NOW })], 'X@sim', 98, [at(NOW, 101)])).toEqual([])
+  })
+
   it('记进结果：一次的变成已触发，每次的还生效；都进记录（新的在前）；到期的变成已过期', () => {
     const start = book(alert('once'), alert('every', { repeat: 'every' }), alert('late', { expiresAt: NOW }))
     const next = recordAlerts(start, [{ id: 'once', at: NOW, last: 101 }, { id: 'every', at: NOW, last: 102 }], dueAlerts(start.alerts, NOW), newId)
@@ -39,11 +49,23 @@ describe('价格告警', () => {
     expect(recordAlerts(start, [], [], newId)).toBe(start)
   })
 
+  it('新建：品种、条件、价格都要有', () => {
+    expect(apply(book(), { type: 'create', symbol: 'X@sim', price: 1 } as unknown as AlertAction).result.ok).toBe(false)
+    expect(apply(book(), { type: 'create', condition: 'above', price: 1 } as unknown as AlertAction).result.ok).toBe(false)
+    expect(apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above' } as unknown as AlertAction).result.ok).toBe(false)
+  })
+
+  it('编辑、恢复重新从这一刻起看', () => {
+    const start = book(alert('a', { status: 'stopped' }))
+    expect(apply(start, { type: 'resume', id: 'a' }, NOW + 50).book.alerts[0].armedAt).toBe(NOW + 50)
+    expect(apply(start, { type: 'edit', id: 'a', patch: { price: 110 } }, NOW + 60).book.alerts[0].armedAt).toBe(NOW + 60)
+  })
+
   it('新建：默认一次、不过期；价格、到期时间不对的不收；同时生效最多 50 条', () => {
     const created = apply(book(), { type: 'create', symbol: ' X@sim ', condition: 'below', price: 95, note: ' 支撑 ' })
     expect(created.result).toEqual({ ok: true, id: created.book.alerts[0].id })
-    expect(created.book.alerts[0]).toMatchObject({ symbol: 'X@sim', condition: 'below', price: 95, repeat: 'once', expiresAt: null, note: '支撑', status: 'active', createdAt: NOW })
-    expect(apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 0 }).result).toEqual({ ok: false, message: '价格要大于 0' })
+    expect(created.book.alerts[0]).toMatchObject({ symbol: 'X@sim', condition: 'below', price: 95, repeat: 'once', expiresAt: null, note: '支撑', status: 'active', createdAt: NOW, armedAt: NOW })
+    expect(apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 0 }).result).toEqual({ ok: false, message: '要有品种、条件（上穿或下穿）和大于 0 的价格' })
     expect(apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 1, expiresAt: NOW - 1 }).result).toEqual({ ok: false, message: '到期时间要在现在之后' })
     const full = book(...Array.from({ length: MAX_ACTIVE_ALERTS }, (_, i) => alert(`f${i}`)))
     expect(apply(full, { type: 'create', symbol: 'X@sim', condition: 'above', price: 1 }).result.ok).toBe(false)
