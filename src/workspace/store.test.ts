@@ -79,6 +79,19 @@ describe('控制台状态', () => {
     expect(workspaceId).toBe('tab-1')
   })
 
+  it('导出再导入的工作区：面板换新 id，改导入的那份不碰原来的', () => {
+    const { controller, workspaceId } = setup()
+    const original = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const source = structuredClone(controller.activeWorkspace())
+    expect(controller.importWorkspaceTab('ws-imported', source)).toBe('ws-imported')
+    const copy = controller.store.state.workspace.workspaces.find((item) => item.id === 'ws-imported')!.layout.panes[0].widgets[0]
+    expect(copy.id).not.toBe(original)
+    expect(controller.panelAction(copy.id, { type: 'set', key: 'timeframe', value: 'H1' })).toEqual({ ok: true })
+    const widget = (id: string) => controller.store.state.workspace.workspaces.flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets)).filter((item) => item.id === id)
+    expect(widget(original).map((item) => item.config.settings)).toEqual([{}])
+    expect(widget(copy.id).map((item) => item.config.settings)).toEqual([{ timeframe: 'H1' }])
+  })
+
   it('格子：克隆放到右侧新格子，拖入别的格子合并为标签', () => {
     const { controller, workspaceId } = setup()
     controller.addWidget(workspaceId, 'p1', 'chart')
