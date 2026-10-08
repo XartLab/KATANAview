@@ -30,6 +30,16 @@ Nothing has been released yet. This entry describes what the application does to
   contents, seven display modes and nine colour schemes, a second footprint drawn over the first,
   row size, imbalance thresholds, the point of control and the value area are all set on the
   chart's Footprint settings page.
+- **Cluster statistics.** Adding "集群统计" (Cluster Statistics) from the indicator dialog puts a
+  table under the chart, as in ATAS: one column per bar and up to sixteen rows — ask, bid, delta,
+  delta/volume, session delta and volume, max and min delta, delta change, volume per second,
+  trades, height, time, duration and more — with delta, session delta and volume on by default.
+  Cells are shaded green or red by direction and darker or brighter by size; numbers appear when
+  bars are wide enough (for example on a footprint), and on narrow bars pointing at a cell shows
+  its value. Rows, session reset, shading over visible bars only, centred numbers and hiding the
+  row names until hovered are set in the indicator's settings. The chart builds its bars from
+  individual trades while the table is on, up to daily bars; its name and controls sit in the main
+  legend so they never cover the row names.
 - **Non-time bars.** Charts can be drawn in any of the six ATAS bar types — Tick, Volume, Delta,
   Range, Renko (with wicks) and Reversal — built from individual trades in the background, so the
   page stays smooth while a day of trades is processed. Pick one under "Non-time bars" in the

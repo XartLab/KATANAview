@@ -53,7 +53,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('vsa-better-volume', 'VSA 优选成交量', 'VSA Better Volume', 'bidask', '副图'),
   def('vsa-wsd', 'VSA WSD 柱', 'VSA – WSD Histogram', 'bidask', '副图'),
 
-  def('cluster-statistics', '簇统计', 'Cluster Statistics', 'clusters', '统计'),
+  def('cluster-statistics', '集群统计', 'Cluster Statistics', 'clusters', '统计'),
   def('dynamic-levels', '动态价位', 'Dynamic Levels', 'clusters', '叠加'),
   def('dynamic-levels-channel', '动态价位通道', 'Dynamic Levels Channel', 'clusters', '叠加'),
   def('exhaustion', '衰竭', 'Exhaustion', 'clusters', 'flow'),

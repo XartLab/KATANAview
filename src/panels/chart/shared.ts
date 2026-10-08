@@ -1,5 +1,5 @@
-import type { DeepPartial, FootprintColors, FootprintContent, FootprintMode, FootprintOptions, TradeBarRule } from '@katanaview/chart'
-import type { MenuEntry, PanelContext, Settings } from '../kit/types'
+import { studyDef, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type TradeBarRule } from '@katanaview/chart'
+import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
@@ -29,16 +29,23 @@ export const TIMEFRAME_MS: Record<string, number> = {
   D: DAY, D3: 3 * DAY, W: 7 * DAY,
 }
 
-/** 要价位明细的图型（足迹）：时间柱也得从逐笔建。 */
-export const needsTrades = (settings: Settings) => settings.chartType === 'footprint'
+/**
+ * 要从逐笔建柱的是什么：足迹图型（价位明细），或图上有要逐笔的指标（集群统计：价位明细、最后一笔的时间）；都没有是 null。
+ * 指标隐藏了也算：不然点一下眼睛就要重接数据、重建一遍柱。
+ */
+export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
+  if (settings.chartType === 'footprint') return '足迹'
+  const layer = layers.find((item) => studyDef(item.ref)?.needs === 'trades')
+  return layer ? studyDef(layer.ref)!.short : null
+}
 
 /**
- * 这张图从逐笔建柱的规则：非时间柱照设置；足迹在时间柱上也从逐笔建（价位明细要逐笔），只到日线
+ * 这张图从逐笔建柱的规则：非时间柱照设置；要逐笔的（见 tradesFor）在时间柱上也从逐笔建，只到日线
  * （柱每个 UTC 日开头断开，3 日、周、月的柱跨天）。都不是时 null，接数据源的 K 线。
  */
-export function chartRule(settings: Settings): TradeBarRule | null {
+export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBarRule | null {
   const rule = barRule(settings)
-  if (rule || !needsTrades(settings)) return rule
+  if (rule || !tradesFor(settings, layers)) return rule
   const ms = TIMEFRAME_MS[String(settings.timeframe)]
   return ms && ms <= DAY ? { type: 'time', ms } : null
 }
