@@ -1,6 +1,6 @@
 import { PRICE_VOLUME, tradeBars, type Datafeed, type Trade, type TradeBarRule } from '@katanaview/chart'
 import { describe, expect, it } from 'vitest'
-import { DAY, MAX_BARS_PER_DAY, openTradeSeries, type SeriesEvent } from './trade-series'
+import { DAY, MAX_BARS_PER_DAY, MAX_TRADE_BARS, openTradeSeries, type SeriesEvent } from './trade-series'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
 const TODAY = Math.floor(NOW / DAY) * DAY
@@ -36,12 +36,12 @@ function tape(from: number, to: number, step: number, prefix = 't'): Trade[] {
 const RULE: TradeBarRule = { type: 'tick', trades: 50 }
 
 /** 跑到 done 或 error 为止，收下所有事件。 */
-async function run(feed: Datafeed, days: number, rule = RULE, during?: () => void) {
+async function run(feed: Datafeed, days: number, rule = RULE, during?: () => void, since: number | null = null) {
   const events: SeriesEvent[] = []
   let clock = 0
   let paused = 0
   const finished = new Promise<void>((resolve) => {
-    openTradeSeries(feed, { symbol: 'X', rule, tickSize: 0.5, days }, (event) => {
+    openTradeSeries(feed, { symbol: 'X', rule, tickSize: 0.5, days, since }, (event) => {
       events.push(event)
       if (event.type === 'done' || event.type === 'error') resolve()
     }, {
@@ -113,7 +113,7 @@ describe('逐笔建柱的数据服务', () => {
 
     const live: SeriesEvent[] = []
     let current = bars
-    const series = openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 0.5, days: 1 }, (event) => {
+    const series = openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 0.5, days: 1, since: null }, (event) => {
       live.push(event)
       if (event.type === 'update') current = [...current.slice(0, event.from), ...event.bars]
     }, { now: () => NOW, clock: () => 0, pause: async () => {} })
@@ -150,7 +150,7 @@ describe('逐笔建柱的数据服务', () => {
   it('订阅时就抛错（例：数据源不认这个品种）：报错，不崩', () => {
     const events: SeriesEvent[] = []
     const feed: Datafeed = { getBars: async () => [], subscribeBars: () => () => {}, getTrades: async () => [], subscribeTrades: () => { throw new Error('不是模拟品种：X') } }
-    openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 1, days: 1 }, (event) => events.push(event), { now: () => NOW, clock: () => 0, pause: async () => {} })
+    openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null }, (event) => events.push(event), { now: () => NOW, clock: () => 0, pause: async () => {} })
     expect(events).toEqual([{ type: 'error', message: '不是模拟品种：X' }])
   })
 
@@ -159,7 +159,7 @@ describe('逐笔建柱的数据服务', () => {
     const events: SeriesEvent[] = []
     let close = () => {}
     await new Promise<void>((resolve) => {
-      close = openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 0.5, days: 2 }, (event) => events.push(event), {
+      close = openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 0.5, days: 2, since: null }, (event) => events.push(event), {
         now: () => NOW,
         clock: (() => { let at = 0; return () => (at += 100) })(),
         pause: async () => { close(); resolve() },
@@ -172,8 +172,29 @@ describe('逐笔建柱的数据服务', () => {
 
   it('数据源没有逐笔：直接报错', () => {
     const events: SeriesEvent[] = []
-    openTradeSeries({ getBars: async () => [], subscribeBars: () => () => {} }, { symbol: 'X', rule: RULE, tickSize: 1, days: 1 }, (event) => events.push(event),
+    openTradeSeries({ getBars: async () => [], subscribeBars: () => () => {} }, { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null }, (event) => events.push(event),
       { now: () => NOW, clock: () => 0, pause: async () => {} })
     expect(events).toMatchObject([{ type: 'error' }])
+  })
+})
+
+describe('Order Flow：一笔一根', () => {
+  it('只加载最近多久的逐笔（从现在往前，不早于今天 0 点）', async () => {
+    const { feed, calls } = fakeFeed(tape(TODAY, NOW, 1_000))
+    const events = await run(feed, 1, { type: 'trades', merge: true }, undefined, 15 * 60_000)
+    expect(calls[0].start).toBe(NOW - 15 * 60_000)
+    const bars = events.find((event) => event.type === 'bars')!
+    expect(bars.type === 'bars' && bars.bars.length).toBe(15 * 60 + 1)
+  })
+
+  it('实时一直往下建，到了上限丢掉早的一半，整份重发', async () => {
+    const { feed, push } = fakeFeed([])
+    const events: SeriesEvent[] = []
+    openTradeSeries(feed, { symbol: 'X', rule: { type: 'trades', merge: false }, tickSize: 0.5, days: 1, since: 60_000 }, (event) => events.push(event), { now: () => NOW, clock: () => 0, pause: async () => {} })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    push(tape(NOW + 1, NOW + MAX_TRADE_BARS + 1, 1, 'live'))
+    const last = events[events.length - 1]
+    expect(last.type).toBe('bars')
+    expect(last.type === 'bars' && last.bars.length).toBe(MAX_TRADE_BARS / 2)
   })
 })

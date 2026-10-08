@@ -31,6 +31,12 @@ Nothing has been released yet. This entry describes what the engine does today.
   bars. Studies can draw such marks on the main chart from any pane (`marks`: lines, cells, dots
   and bar colours), and `compute` receives the chart's tick size (`env.tick`). Highlighted cells
   appear on footprint rows only, as ATAS draws its price selections on clusters.
+- **Order Flow chart type.** `seriesType: 'orderFlow'` draws one bar per trade after ATAS's Order
+  Flow indicator: a dot at the trade's first price coloured by side, a line joining the trades, and
+  a circle (or square) labelled with the size for trades at `orderFlow.minVolume` or above (by
+  default five times the average size on screen). `tradeBars` builds one bar per trade with
+  `{ type: 'trades', merge }`, merging trades of the same millisecond and side when asked, and
+  `trim(keep)` drops the oldest bars.
 - **TPO chart type.** `seriesType: 'tpo'` draws one TPO profile per UTC day, week or month after
   TradingView's TPO chart: one letter per bar (A–Z, then a–z, counted by time from the period start)
   on every row between the bar's low and high, packed from the period's first bar or, with

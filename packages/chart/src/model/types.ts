@@ -50,9 +50,9 @@ export type SeriesType =
   | 'bars' | 'volumeBars' | 'columns' | 'highLow'
   | 'line' | 'lineMarkers' | 'step'
   | 'hlcArea' | 'area' | 'baseline'
-  | 'footprint' | 'tpo'
+  | 'footprint' | 'tpo' | 'orderFlow'
 
-export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint', 'tpo']
+export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint', 'tpo', 'orderFlow']
 
 /**
  * 足迹每格写什么（照 ATAS 的 Content，十种）：Bid × Ask 以柱中线为界左写主动卖、右写主动买；Centered Bid × Ask 写成一串居中；
@@ -148,6 +148,25 @@ export const DEFAULT_TPO: TpoOptions = {
   split: false,
 }
 
+/**
+ * Order Flow（图型 orderFlow，照 ATAS 开源的 Order Flow Indicator）：一根柱是一笔（或同一毫秒同方向合成的一笔）成交，
+ * 在它的第一个成交价上画一个点，量到 minVolume 的画成写着量的大圆（或方块），颜色按方向；一条线把各笔的价连起来。
+ */
+export type OrderFlowOptions = {
+  /** 圆还是方块（ATAS 的 Visual mode）。 */
+  shape: 'circles' | 'rectangles'
+  /** 量到多少画成大圆、写上量（ATAS 的 Filter）；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）。 */
+  minVolume: number
+  /** 大圆比量的字宽出多少（CSS 像素，ATAS 的 Size）。 */
+  size: number
+  /** 不到 minVolume 的画成小点（ATAS 的 Show small trades）；关了不画。 */
+  small: boolean
+  /** 把各笔的价连成一条线（ATAS 的 Line）。 */
+  line: boolean
+}
+
+export const DEFAULT_ORDER_FLOW: OrderFlowOptions = { shape: 'circles', minVolume: 0, size: 10, small: true, line: true }
+
 export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
@@ -199,6 +218,7 @@ export type ChartOptions = {
   font: string
   footprint: FootprintOptions
   tpo: TpoOptions
+  orderFlow: OrderFlowOptions
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -238,6 +258,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,
+  orderFlow: DEFAULT_ORDER_FLOW,
 }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
@@ -254,6 +275,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
     tpo: { ...base.tpo, ...patch.tpo },
+    orderFlow: { ...base.orderFlow, ...patch.orderFlow },
   } as ChartOptions
 }
 

@@ -12,7 +12,7 @@ import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
-import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, PRICE_MERGE, TPO_DISPLAY, TPO_PERIODS, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, ORDER_FLOW_MINUTES, ORDER_FLOW_SHAPES, ORDER_FLOW_TRADES, PRICE_MERGE, TPO_DISPLAY, TPO_PERIODS, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 
@@ -107,6 +107,14 @@ const fields: FieldSpec[] = [
   { key: 'tpoValueArea', group: '显示', label: '价值区', tab: 'tpo', type: 'number', default: 70, min: 1, max: 100, unit: '%', tip: '按 TPO 数算，价值区外的字母淡一些' },
   { key: 'tpoAutoRows', group: '行', label: '自动行高', tab: 'tpo', type: 'bool', default: true, tip: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）' },
   { key: 'tpoRows', group: '行', label: '每行几个最小价位', tab: 'tpo', type: 'number', default: 1, min: 1, max: 100_000, tip: '关了自动行高时用' },
+
+  { key: 'orderFlowTrades', group: '成交', label: '成交', tab: 'orderFlow', type: 'enum', default: 'cumulative', options: ORDER_FLOW_TRADES, tip: '照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样' },
+  { key: 'orderFlowMinutes', group: '成交', label: '加载最近', tab: 'orderFlow', type: 'enum', default: '15', options: ORDER_FLOW_MINUTES, tip: '一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来' },
+  { key: 'orderFlowMinVolume', group: '成交', label: '大单起点（量）', tab: 'orderFlow', type: 'number', default: 0, min: 0, max: 1e12, tip: '到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）' },
+  { key: 'orderFlowShape', group: '显示', label: '形状', tab: 'orderFlow', type: 'enum', default: 'circles', options: ORDER_FLOW_SHAPES },
+  { key: 'orderFlowSize', group: '显示', label: '大圆比字宽出', tab: 'orderFlow', type: 'number', default: 10, min: 1, max: 200, unit: 'px' },
+  { key: 'orderFlowSmall', group: '显示', label: '小单画成点', tab: 'orderFlow', type: 'bool', default: true },
+  { key: 'orderFlowLine', group: '显示', label: '把各笔的价连成线', tab: 'orderFlow', type: 'bool', default: true },
 
   { key: 'orderQty', label: '数量', tab: 'trading', type: 'number', default: 0, min: 0, max: 1_000_000, tip: '图表头的数量框（ATAS PART_RealEditor）' },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
@@ -269,14 +277,14 @@ const tools: ToolSpec[] = [
 
 export const chartSpec: PanelSpec = {
   kind: 'chart',
-  // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint、TPO 各单独一页。
+  // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint、TPO、Order Flow 各单独一页。
   tabs: [
     ['pane', '面板'], ['source', '来源'], ['style', '样式'], ['priceAxis', '价格轴'], ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'], ['events', '事件'], ['footprint', 'Footprint'], ['tpo', 'TPO'], ['trading', '交易'], ['drawing', '绘图'],
+    ['sessions', '市场时段'], ['events', '事件'], ['footprint', 'Footprint'], ['tpo', 'TPO'], ['orderFlow', 'Order Flow'], ['trading', '交易'], ['drawing', '绘图'],
   ],
   fields,
   settingsTitle: '主图',
-  objectTabs: ['footprint', 'tpo'],
+  objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (ref) => indicatorDef(ref)?.name ?? ref,
   indicatorLayers: true,
   layerInputs,

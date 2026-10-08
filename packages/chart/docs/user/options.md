@@ -1,11 +1,11 @@
 # 选项
 
 `createChart(container, options)` 与 `applyOptions(patch)` 都收部分选项；嵌套的对象（`colors`、`priceScale`、`timeScale`、
-`crosshair`、`volume`、`lastPrice`、`footprint`、`tpo`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
+`crosshair`、`volume`、`lastPrice`、`footprint`、`tpo`、`orderFlow`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `seriesType` | `'candles'` | 15 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）。换图型时旧画面交叉淡出。 |
+| `seriesType` | `'candles'` | 16 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量的颜色。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |
@@ -65,6 +65,19 @@ POC 与价值区照 ATAS 的 TPO 算法（见 [渲染](../architecture/rendering
 | `tpo.initialBalance` | `2` | 初始平衡是开头几块，在轮廓左边画一道竖线；`0` 不画。 |
 | `tpo.display` | `'letters'` | `letters` 写字母（列不到 8px 或行不到 9px 时画色块），`blocks` 画色块。 |
 | `tpo.split` | `false` | 每块写在它自己那根柱上（TradingView 的 Split by blocks）；默认合并成轮廓，从时段开始一个挨一个往右排。 |
+
+## Order Flow（`orderFlow`）
+
+图型选 `orderFlow` 时一根柱是一笔成交（照 ATAS 开源的 Order Flow Indicator）：柱要用一笔一根的规则建（`tradeBars({ type: 'trades', merge })`），
+在每笔的第一个成交价上画一个点，量到门槛的画成写着量的大圆，颜色按方向（主动买涨色、主动卖跌色），一条线按先后把各笔的价连起来。
+
+| 选项 | 默认 | 说明 |
+| --- | --- | --- |
+| `orderFlow.shape` | `'circles'` | `circles` 圆，`rectangles` 方块。 |
+| `orderFlow.minVolume` | `0` | 量到多少画成大圆、写上量；`0` 自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）。 |
+| `orderFlow.size` | `10` | 大圆比量的字宽出多少（CSS 像素）。 |
+| `orderFlow.small` | `true` | 不到门槛的画成半径 2px 的小点；`false` 不画。 |
+| `orderFlow.line` | `true` | 把各笔的价连成一条线。 |
 
 ## 默认颜色
 

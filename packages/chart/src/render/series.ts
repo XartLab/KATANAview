@@ -4,6 +4,7 @@ import { wickWidth } from './candle-geometry'
 import { drawCandles } from './candles'
 import { px, withAlpha, type Ctx } from './canvas'
 import { drawFootprint } from './footprint'
+import { drawOrderFlow } from './order-flow'
 import { barLeft, barWidth, type Frame } from './frame'
 import { barPaint, cellsByBar } from './study-marks'
 import { drawTpo } from './tpo'
@@ -40,6 +41,7 @@ export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: n
     case 'baseline': return drawBaseline(ctx, frame, extent)
     case 'footprint': return drawFootprint(ctx, frame, extent, frame.footprints, cellsByBar(marks))
     case 'tpo': return drawTpo(ctx, frame, extent)
+    case 'orderFlow': return drawOrderFlow(ctx, frame, extent)
   }
 }
 
