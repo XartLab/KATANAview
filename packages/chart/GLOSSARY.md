@@ -62,6 +62,14 @@ _避免_：图层
 
 ## K 线图
 
+**非时间柱（TradeBarRule）**：
+不按时间切、按成交切的柱：Tick、Volume、Delta、Range、Renko、Reversal（照 ATAS 的图表周期）。由逐笔建，几根可以同一毫秒开。
+_避免_：自定义周期、custom bars
+
+**价位明细（priceVolumes）**：
+一根柱里每个价位的主动买量、主动卖量、笔数（照 ATAS 的 PriceVolumeInfo）。足迹、集群统计、成交量分布都从它取数。
+_避免_：cluster、足迹数据（足迹是画法，不是数据）
+
 **可画层（primitive）**：
 往 K 线图上加东西的唯一入口；内置的装饰也是可画层。
 _避免_：插件、overlay

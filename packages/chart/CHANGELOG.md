@@ -11,6 +11,15 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Bars built from trades.** `tradeBars` turns a stream of trades into time bars or any of six
+  non-time bar types, after ATAS: Tick, Volume, Delta, Range, Renko (with wicks) and Reversal
+  (probe and value). Every bar also carries the volume at each price it traded, split into buyer-
+  and seller-initiated, and the highest and lowest running delta inside the bar, so footprints,
+  cluster statistics and delta studies can all read the same numbers. Bars restart at the start of
+  each UTC day, so a day's bars are the same however many days you load or whether you build them
+  from history or live. Several bars can open in the same millisecond; `update(bar, 'append')`
+  adds a new bar and `update(bar, 'replace')` changes the last one, and the chart keeps bars that
+  share a time as separate bars.
 - **Draggable price lines.** Price lines created with `draggable: true` can be dragged up and down
   to change their price, as with order and alert lines in TradingView: the line and its price label
   follow the pointer and snap to the chart's price precision, the chart does not pan while you drag,

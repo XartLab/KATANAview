@@ -1,4 +1,4 @@
-import type { Bar } from '../model/types'
+import type { Bar, PriceVolume } from '../model/types'
 
 // 数据源接口照 TradingView Charting Library 的 Datafeed：拉历史（向左翻页）+ 订阅实时 K 线；逐笔与盘口是可选的。
 // 逐笔与盘口的形状照 Tardis.dev 的归一化数据（trade / book_change）与 TradingView 的 DOMData，2026-10-07 读自其文档。
@@ -61,9 +61,6 @@ export type DepthHistoryRequest = {
   depth?: number
   signal: AbortSignal
 }
-
-/** 一个价格桶里的成交。price 是桶的下沿（桶是 [price, price + group)）；volume = buyVolume + sellVolume + 方向不明的量。 */
-export type PriceVolume = { price: number; volume: number; trades: number; buyVolume: number; sellVolume: number }
 
 export type VolumeAtPriceRequest = {
   symbol: string

@@ -52,8 +52,8 @@ type FeedStatusListener = (live: boolean, message?: string) => void
 - `getBars` 按时间升序返回开盘时间在 [`start`, `end`] 里最近的最多 `limit` 根；要听 `signal`，摘掉数据源时进行中的请求会被取消。
   返回空数组表示再往前没有了。按时间段取（回测）就同时给 `start` 和 `end`。
 - `subscribeBars` 推实时 K 线（同一根的更新与新开的一根都走 `onBar`），返回取消订阅的函数；`onStatus` 报连接状态（断线、重连）。
-- `Bar`：`{ time, open, high, low, close, volume, buyVolume? }`，`time` 是开盘时间。`buyVolume` 是主动买入量，有了它 Delta、
-  CVD 等指标才能算。
+- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, maxDelta?, minDelta? }`，`time` 是开盘时间。
+  `buyVolume` 是主动买入量，有了它 Delta、CVD 等指标才能算。后三项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）。
 
 ### 逐笔成交
 
@@ -127,6 +127,34 @@ const feed = attachDatafeed(chart, datafeed, {
 - `loadingHistory`：正在往左补一页；`exhausted`：再往前没有了。
 
 可见范围离左边 40 根以内时自动补下一页；补进来的部分淡入，视图不动。`feed.detach()` 取消订阅并取消进行中的请求。
+
+## 逐笔建柱
+
+`tradeBars(rule, tickSize)` 把逐笔建成柱：时间柱与 ATAS 的六种非时间柱。每根柱同时累出价位明细与柱内 Delta 的高低，
+足迹、集群统计、成交量分布、Delta 一类指标都从这里取数，几处的数字才对得上。纯计算，主线程、Worker 都能用。
+
+```ts
+const builder = tradeBars({ type: 'renko', ticks: 10 }, 0.1)
+const from = builder.push(trades)   // 这批改到的第一根柱的序号
+builder.bars                         // 建出的柱，最后一根可能还在形成
+```
+
+| `rule` | 收柱（柱的定义照 ATAS 的图表周期） |
+|---|---|
+| `{ type: 'time', ms }` | 按周期对齐开盘时间。 |
+| `{ type: 'tick', trades }` | 每 N 笔成交一根。 |
+| `{ type: 'volume', volume }` | 量攒到 N 收；一笔成交不拆开，柱的量可能略超 N。 |
+| `{ type: 'delta', delta }` | 柱内 Delta（主动买量减主动卖量）的绝对值到 N 收。 |
+| `{ type: 'range', ticks }` | 最高最低之差到 N 个最小价位收；跳空、放进来会超过 N 的那笔开下一根。 |
+| `{ type: 'renko', ticks }` | 砖高 N 个最小价位，顺着走一块砖、反转两块砖，带影线；砖的开收是砖的边，从 N 的整数倍起算。一笔跳过几块砖时，其余几块是没有成交的空砖。 |
+| `{ type: 'reversal', probe, value }` | 从开盘往一个方向走出 Probe 个最小价位之后，从那个方向的极值回撤 Value 个最小价位收。 |
+
+- 收柱的那一笔算在这根柱里，下一笔开新柱。几根柱可以同一毫秒开，接到图上用 `update(bar, 'append' | 'replace')`。
+- `priceVolumes` 是这根柱每个价位的成交（`PriceVolume`，价格升序）；`maxDelta`、`minDelta` 是柱内 Delta 每一笔之后的最高与最低。
+- **每个 UTC 日开头断开**（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。一天的柱只取决于这一天的成交，
+  所以多加载几天、往左补历史、实时接着算，同一天的柱都一样。
+- 价格换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta。
+- `push` 要按时间升序、接着上一批给；比上一笔早的跳过。一次加完与一批一批地加，建出的柱一样。
 
 ## 写一个数据源
 
