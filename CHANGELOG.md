@@ -34,6 +34,12 @@ Nothing has been released yet. This entry describes what the application does to
   chart as in ATAS: thick lines at stacked imbalances, lines from unfinished auction highs and lows
   until price comes back, and highlighted cells where buying or selling exhausted. Delta can mark
   divergences with dots above or below the bars. Highlighted cells show on the footprint.
+- **TPO chart.** The TPO chart type draws a TradingView-style Time Price Opportunity profile for each
+  UTC day, week or month: one letter per bar (A–Z, then a–z) on every price row the bar traded
+  through, packed from the start of the period or, when split, written on its own bar. The 70% value
+  area is bright and the rest faded, the point of control is a line, and a bar at the left marks the
+  initial balance. Choosing TPO switches the chart to 30-minute bars, TradingView's default block.
+  Rows, the value area, the initial balance, letters or blocks and splitting are on the TPO settings page.
 - **Volume profiles.** Visible Range Volume Profile draws one profile of the bars on screen at the
   right edge of the chart and follows as you scroll and zoom; the session volume profile draws one
   per UTC day (or per minute-to-hour period, week or month) from the start of each period. Rows

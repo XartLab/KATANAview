@@ -1,4 +1,4 @@
-import { studyDef, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type TradeBarRule } from '@katanaview/chart'
+import { studyDef, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type TpoOptions, type TradeBarRule } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -67,6 +67,23 @@ export function priceStep(settings: Record<string, unknown>, precision: number |
   if (precision === null) return null
   const merge = Math.max(1, Math.round(Number(settings.priceMerge) || 1))
   return Number((10 ** -precision * merge).toFixed(precision))
+}
+
+export const TPO_PERIODS = [['day', '日'], ['week', '周'], ['month', '月']] as const satisfies readonly (readonly [TpoOptions['period'], string])[]
+export const TPO_DISPLAY = [['letters', '字母'], ['blocks', '色块']] as const satisfies readonly (readonly [TpoOptions['display'], string])[]
+
+/** TPO 的设置换成引擎选项（默认照 TradingView：1 天一个轮廓、价值区 70%、初始平衡 2 块、写字母、合并；块长就是周期）。 */
+export function tpoOptions(settings: Record<string, unknown>): DeepPartial<TpoOptions> {
+  const int = (value: unknown, fallback: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(value ?? fallback)) || 0))
+  return {
+    period: oneOf(TPO_PERIODS, settings.tpoPeriod, 'day'),
+    sessionStart: int(settings.tpoSessionStart, 0, 0, 23),
+    rows: settings.tpoAutoRows === false ? int(settings.tpoRows, 1, 1, 100_000) : null,
+    valueArea: int(settings.tpoValueArea, 70, 1, 100) / 100,
+    initialBalance: int(settings.tpoInitialBalance, 2, 0, 50),
+    display: oneOf(TPO_DISPLAY, settings.tpoDisplay, 'letters'),
+    split: settings.tpoSplit === true,
+  }
 }
 
 /** 足迹的设置换成引擎选项。precision 是品种的价格精度，最小价位按它与价位合并。 */

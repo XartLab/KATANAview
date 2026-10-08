@@ -12,7 +12,7 @@ import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
-import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, PRICE_MERGE, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, PRICE_MERGE, TPO_DISPLAY, TPO_PERIODS, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 
@@ -99,6 +99,15 @@ const fields: FieldSpec[] = [
   { key: 'additionalColors', group: '叠加', label: '第二足迹 · 配色', tab: 'footprint', type: 'enum', default: 'solid', options: FOOTPRINT_COLORS },
   { key: 'additionalContent', group: '叠加', label: '第二足迹 · 内容', tab: 'footprint', type: 'enum', default: 'none', options: FOOTPRINT_CONTENT },
 
+  { key: 'tpoPeriod', group: '时段', label: '一个轮廓多长', tab: 'tpo', type: 'enum', default: 'day', options: TPO_PERIODS, tip: '照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓' },
+  { key: 'tpoSessionStart', group: '时段', label: '日、周从几点开始（UTC）', tab: 'tpo', type: 'number', default: 0, min: 0, max: 23 },
+  { key: 'tpoInitialBalance', group: '时段', label: '初始平衡（开头几块）', tab: 'tpo', type: 'number', default: 2, min: 0, max: 50, tip: '在轮廓左边画一道竖线，标出开头几块的高低；0 不画' },
+  { key: 'tpoDisplay', group: '显示', label: '写字母还是画色块', tab: 'tpo', type: 'enum', default: 'letters', options: TPO_DISPLAY, tip: '字母写不下时画色块' },
+  { key: 'tpoSplit', group: '显示', label: '拆开（每块放在自己的时间上）', tab: 'tpo', type: 'bool', default: false, tip: '照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排' },
+  { key: 'tpoValueArea', group: '显示', label: '价值区', tab: 'tpo', type: 'number', default: 70, min: 1, max: 100, unit: '%', tip: '按 TPO 数算，价值区外的字母淡一些' },
+  { key: 'tpoAutoRows', group: '行', label: '自动行高', tab: 'tpo', type: 'bool', default: true, tip: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）' },
+  { key: 'tpoRows', group: '行', label: '每行几个最小价位', tab: 'tpo', type: 'number', default: 1, min: 1, max: 100_000, tip: '关了自动行高时用' },
+
   { key: 'orderQty', label: '数量', tab: 'trading', type: 'number', default: 0, min: 0, max: 1_000_000, tip: '图表头的数量框（ATAS PART_RealEditor）' },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
   { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
@@ -114,9 +123,17 @@ const fields: FieldSpec[] = [
   { key: 'drawingFavorites', label: '收藏的绘图工具', tab: 'drawing', type: 'multi', default: [], options: ALL_DRAWING_TOOLS.map((tool) => [tool.id, tool.name] as const) },
 ]
 
+/**
+ * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
+ */
+function chooseChartType(ctx: PanelContext, id: string) {
+  set(ctx, 'chartType', id)
+  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time') set(ctx, 'timeframe', 'M30')
+}
+
 const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => CHART_TYPE_GROUPS.flatMap(([name, ids], index): MenuEntry[] => [
   ...(index ? [{ type: 'separator' } as const] : []),
-  ...ids.map((id): MenuEntry => ({ type: 'item', label: labelOf(CHART_TYPES, id), hint: index === 0 && id === ids[0] ? name : undefined, checked: ctx.settings.chartType === id, onSelect: () => set(ctx, 'chartType', id) })),
+  ...ids.map((id): MenuEntry => ({ type: 'item', label: labelOf(CHART_TYPES, id), hint: index === 0 && id === ids[0] ? name : undefined, checked: ctx.settings.chartType === id, onSelect: () => chooseChartType(ctx, id) })),
 ])
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
@@ -252,14 +269,14 @@ const tools: ToolSpec[] = [
 
 export const chartSpec: PanelSpec = {
   kind: 'chart',
-  // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint 单独一页。
+  // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint、TPO 各单独一页。
   tabs: [
     ['pane', '面板'], ['source', '来源'], ['style', '样式'], ['priceAxis', '价格轴'], ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'], ['events', '事件'], ['footprint', 'Footprint'], ['trading', '交易'], ['drawing', '绘图'],
+    ['sessions', '市场时段'], ['events', '事件'], ['footprint', 'Footprint'], ['tpo', 'TPO'], ['trading', '交易'], ['drawing', '绘图'],
   ],
   fields,
   settingsTitle: '主图',
-  objectTabs: ['footprint'],
+  objectTabs: ['footprint', 'tpo'],
   layerName: (ref) => indicatorDef(ref)?.name ?? ref,
   indicatorLayers: true,
   layerInputs,

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
-import { footprintOptions, TIMEFRAME_MS } from './shared'
+import { footprintOptions, TIMEFRAME_MS, tpoOptions } from './shared'
 import type { ChartStatus } from './trade-feed'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -47,6 +47,8 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
   const downBody = pick(settings.downBody, down)
   const axisLastPrice = String(settings.axisLastPrice ?? 'both')
   const footprint = settings.chartType === 'footprint'
+  // 足迹、TPO 都按价位一行一行地写：底下再叠成交量柱、极值标注会盖住最低最高那几行（ATAS 的足迹图也不叠）。
+  const rows = footprint || settings.chartType === 'tpo'
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
     precision: settings.precision === 'auto' || settings.precision === undefined ? precision : Number(settings.precision),
@@ -83,21 +85,20 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal' },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
-    // 足迹的格子里已经有每个价位的量，底下再叠成交量柱会盖住最低那几行（ATAS 的足迹图也不叠）。
-    volume: { visible: settings.showVolume !== false && !footprint, height: Number(settings.volumeHeight ?? 20) / 100 },
+    volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
       label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
       countdown: settings.countdown !== false && settings.axisCountdown !== 'off',
     },
-    // 足迹的格子里写着数，极值标注会盖住最高最低那几行，足迹不画。
-    maxima: footprint ? 'off' : (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
+    maxima: rows ? 'off' : (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? TIMEFRAME_MS[String(settings.timeframe)] ?? null : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
     footprint: footprintOptions(settings, precision),
+    tpo: tpoOptions(settings),
   }
 }
 

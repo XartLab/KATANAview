@@ -50,9 +50,9 @@ export type SeriesType =
   | 'bars' | 'volumeBars' | 'columns' | 'highLow'
   | 'line' | 'lineMarkers' | 'step'
   | 'hlcArea' | 'area' | 'baseline'
-  | 'footprint'
+  | 'footprint' | 'tpo'
 
-export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint']
+export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint', 'tpo']
 
 /**
  * 足迹每格写什么（照 ATAS 的 Content，十种）：Bid × Ask 以柱中线为界左写主动卖、右写主动买；Centered Bid × Ask 写成一串居中；
@@ -116,6 +116,38 @@ export const DEFAULT_FOOTPRINT: FootprintOptions = {
   candleWidth: 16,
 }
 
+/**
+ * TPO（图型 tpo，照 TradingView 的 TPO 图型）：每个时段一个轮廓，一根柱一块、一块一个字母（A–Z 再 a–z），字母放在它那根柱的高低之间
+ * 的每一行价格上。块长就是周期（经典 TPO 用 30 分钟，TradingView 的 Block size）。只用 K 线的高低，不要逐笔。
+ */
+export type TpoOptions = {
+  /** 一个轮廓多长（TradingView 的 Period，默认 1 天）：日按 UTC、从 sessionStart 点开始；周从周一起；月从 1 号起。 */
+  period: 'day' | 'week' | 'month'
+  sessionStart: number
+  /** 几个最小价位并成一行；null = 自动（一行至少 rowHeight 像素，挑 1、2、5、10…）。最小价位跟足迹一样（footprint.tickSize）。 */
+  rows: number | null
+  rowHeight: number
+  /** 价值区占比（0.7 是 70%），按 TPO 数算（照 ATAS 的 TPO 价值区）。 */
+  valueArea: number
+  /** 初始平衡是开头几块（默认 2 块，30 分钟一块时是开盘一小时），在轮廓左边画一道竖线；0 不画。 */
+  initialBalance: number
+  /** 写字母还是画色块；字母放不下时画色块（照 TradingView）。 */
+  display: 'letters' | 'blocks'
+  /** 每块放在它自己的时间上（TradingView 的 Split by blocks）；默认合并成轮廓，从时段开始往右排。 */
+  split: boolean
+}
+
+export const DEFAULT_TPO: TpoOptions = {
+  period: 'day',
+  sessionStart: 0,
+  rows: null,
+  rowHeight: 14,
+  valueArea: 0.7,
+  initialBalance: 2,
+  display: 'letters',
+  split: false,
+}
+
 export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
@@ -166,6 +198,7 @@ export type ChartOptions = {
   timeZone: 'local' | 'utc'
   font: string
   footprint: FootprintOptions
+  tpo: TpoOptions
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -204,6 +237,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
   footprint: DEFAULT_FOOTPRINT,
+  tpo: DEFAULT_TPO,
 }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
@@ -219,6 +253,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
+    tpo: { ...base.tpo, ...patch.tpo },
   } as ChartOptions
 }
 
