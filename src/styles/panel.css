@@ -369,8 +369,8 @@
 .kc-alerts-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
 .kc-alerts-body { position: relative; flex: 1; min-height: 0; overflow: auto; }
 .kc-alerts-body > .kc-panel-state { position: absolute; inset: 0; }
-.kc-alerts-table { display: grid; grid-template-columns: auto minmax(96px, 1fr) minmax(110px, 1fr) auto auto auto auto; align-content: start; min-width: max-content; }
-.kc-alerts-table.is-log { grid-template-columns: auto minmax(96px, 1fr) minmax(110px, 1fr) auto; }
+.kc-alerts-table { display: grid; grid-template-columns: auto minmax(96px, 220px) minmax(110px, 200px) auto auto auto auto; align-content: start; min-width: min-content; }
+.kc-alerts-table.is-log { grid-template-columns: auto minmax(96px, 220px) minmax(110px, 1fr) auto; }
 .kc-alerts-head, .kc-alerts-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
 .kc-alerts-head { position: sticky; top: 0; z-index: 1; height: 26px; border-bottom: 1px solid var(--line-100); background: var(--bg-100); }
 .kc-alerts-head > span { padding: 0 8px; color: var(--ink-300); font: 500 11.5px/1 var(--font-sans); white-space: nowrap; }
@@ -379,12 +379,14 @@
 .kc-alerts-row.is-opened { box-shadow: inset 2px 0 0 var(--signal-orange); }
 .kc-alerts-row > span { min-width: 0; padding: 0 8px; color: var(--ink-200); font: 400 12px/16px var(--font-sans); white-space: nowrap; }
 .kc-alerts-row.is-stopped > span:not(.kc-alerts-actions), .kc-alerts-row.is-expired > span:not(.kc-alerts-actions) { color: var(--ink-300); }
-.is-end { text-align: right; justify-self: end; }
+.kc-alerts-table .kc-alerts-end { text-align: right; justify-self: end; }
 .kc-alerts-status { display: inline-flex; align-items: center; gap: 6px; }
 .kc-alerts-symbol, .kc-alerts-condition { display: flex; flex-direction: column; gap: 1px; }
 .kc-alerts-condition small { color: var(--ink-300); font-size: 11px; }
-.kc-alerts-symbol b { color: var(--ink-100); font-weight: 600; }
-.kc-alerts-symbol small { overflow: hidden; color: var(--ink-300); font-size: 11px; text-overflow: ellipsis; }
+.kc-alerts-open { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--ink-100); font: 600 12px/16px var(--font-sans); cursor: pointer; }
+.kc-alerts-open:hover { text-decoration: underline; }
+/* 备注不撑宽这一列（宽度不算它的），放不下写省略号。 */
+.kc-alerts-symbol small { width: 0; min-width: 100%; overflow: hidden; color: var(--ink-300); font-size: 11px; text-overflow: ellipsis; }
 .kc-alerts-num, .kc-alerts-time { font-variant-numeric: tabular-nums; }
 .kc-alerts-actions { display: inline-flex; justify-content: flex-end; gap: 2px; opacity: .55; }
 .kc-alerts-row:hover .kc-alerts-actions, .kc-alerts-row:focus-within .kc-alerts-actions { opacity: 1; }

@@ -12,9 +12,13 @@ export type StatusFilter = (typeof STATUS_FILTERS)[number][0]
 
 export const STATUS_LED: Record<AlertStatus, LedState> = { active: 'ok', triggered: 'warn', stopped: 'off', expired: 'danger' }
 
-/** 按状态筛；新建的在前。 */
+/** 按状态筛；新建的在前（同一毫秒建的，后加的在前）。 */
 export function visibleAlerts(alerts: readonly PriceAlert[], filter: string): PriceAlert[] {
-  return alerts.filter((alert) => filter === 'all' || alert.status === filter).sort((a, b) => b.createdAt - a.createdAt)
+  return alerts
+    .map((alert, index) => ({ alert, index }))
+    .filter(({ alert }) => filter === 'all' || alert.status === filter)
+    .sort((a, b) => b.alert.createdAt - a.alert.createdAt || b.index - a.index)
+    .map(({ alert }) => alert)
 }
 
 /** 价格：知道品种精度就按精度，不知道照原样，都加千分位。 */

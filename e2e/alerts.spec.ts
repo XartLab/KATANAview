@@ -40,25 +40,41 @@ test('alerts-actions', async ({ page }) => {
   await expect(status(page, 3)).toHaveText('已停止')
   await rows(page).nth(1).getByRole('button', { name: /^恢复/ }).click()
   await expect(status(page, 1)).toHaveText('生效')
-  // 过了到期时间的恢复不了：下面说一句。
+  // 过了到期时间的恢复不了：下面说一句（带上是哪个品种）；告警一变这句就撤掉。
   await rows(page).nth(0).getByRole('button', { name: /^恢复/ }).click()
-  await expect(page.locator('.kc-alerts-message')).toHaveText('已经过了到期时间，先改一个新的到期时间')
+  await expect(page.locator('.kc-alerts-message')).toHaveText('SIM4USDT：已经过了到期时间，先改一个新的到期时间')
   await rows(page).nth(0).getByRole('button', { name: /^删除/ }).click()
   await expect(rows(page)).toHaveCount(3)
-  // 点一行在联动的图上打开那个品种（按钮不算）；双击、编辑按钮打开编辑窗。
+  await expect(page.locator('.kc-alerts-message')).toHaveText('')
+  // 点一行在联动的图上打开那个品种，那一行标出来；行尾的按钮不算。双击、编辑按钮打开编辑窗。
   await rows(page).nth(1).click()
-  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
-  await rows(page).nth(0).dblclick()
+  await expect(rows(page).nth(1)).toHaveClass(/is-opened/)
   await rows(page).nth(2).getByRole('button', { name: /^编辑/ }).click()
-  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'alert', id: 'c' }, { type: 'alert', id: 'a' }])
+  await rows(page).nth(0).dblclick()
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }, { type: 'symbol', symbol: 'SIM3USDT@sim' }])
+  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'alert', id: 'a' }, { type: 'alert', id: 'c' }])
+  // 品种名是按钮，键盘也能打开。
+  await rows(page).nth(2).getByRole('button', { name: 'SIM1USDT.P', exact: true }).press('Enter')
+  await expect(rows(page).nth(2)).toHaveClass(/is-opened/)
   // 存下来的（按建的先后）：SIM1 停了、SIM2 还是已触发、SIM3 恢复了，SIM4 删了。
   expect(await page.evaluate(() => window.panelHarness.alerts().alerts.map((item) => [item.id, item.status]))).toEqual([['a', 'stopped'], ['b', 'triggered'], ['c', 'active']])
 })
 
 test('alerts-filter', async ({ page }) => {
+  // 按状态筛（工具条上的「状态」，测试台不画工具条，直接给设置）；筛着时页签写「显示的 / 全部」。
   await openPanel(page, { kind: 'alerts', symbol: null, alerts: BOOK, settings: { status: 'active' } })
   await expect(rows(page)).toHaveCount(1)
-  await expect(rows(page).first().locator('.kc-alerts-symbol b')).toHaveText('SIM1USDT.P')
+  await expect(rows(page).first().locator('.kc-alerts-open')).toHaveText('SIM1USDT.P')
+  await expect(page.getByRole('button', { name: '告警 1 / 4' })).toBeVisible()
+})
+
+test('alerts-filter-empty', async ({ page }) => {
+  // 筛到一条都没有：说清是被筛选挡住了，一下回到全部。
+  await openPanel(page, { kind: 'alerts', symbol: null, alerts: { alerts: BOOK.alerts.slice(0, 3), log: [] }, settings: { status: 'expired' } })
+  await expect(page.getByText('没有「已过期」的告警')).toBeVisible()
+  await expect(page.getByText('一共 3 条告警，都被状态筛选挡住了。')).toBeVisible()
+  await page.getByRole('button', { name: '看全部' }).click()
+  await expect(rows(page)).toHaveCount(3)
 })
 
 test('alerts-log', async ({ page }) => {
@@ -68,6 +84,9 @@ test('alerts-log', async ({ page }) => {
   // 成交价按品种精度（SIM2 两位）。
   await expect(rows(page).first().locator('.kc-alerts-num')).toHaveText('5,399.50')
   await expectPanel(page, 'alerts-log.png')
+  // 点一条记录也在联动的图上打开那个品种。
+  await rows(page).first().click()
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
   await page.getByRole('button', { name: '清空记录' }).click()
   await expect(page.getByText('还没有触发记录')).toBeVisible()
 })

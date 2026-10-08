@@ -8,9 +8,9 @@ const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
 
 describe('告警面板的写法', () => {
   it('按状态筛，新建的在前', () => {
-    const alerts = [alert('a', { createdAt: 1 }), alert('b', { createdAt: 3, status: 'stopped' }), alert('c', { createdAt: 2 })]
-    expect(visibleAlerts(alerts, 'all').map((item) => item.id)).toEqual(['b', 'c', 'a'])
-    expect(visibleAlerts(alerts, 'active').map((item) => item.id)).toEqual(['c', 'a'])
+    const alerts = [alert('a', { createdAt: 1 }), alert('b', { createdAt: 3, status: 'stopped' }), alert('c', { createdAt: 2 }), alert('d', { createdAt: 2 })]
+    expect(visibleAlerts(alerts, 'all').map((item) => item.id)).toEqual(['b', 'd', 'c', 'a'])
+    expect(visibleAlerts(alerts, 'active').map((item) => item.id)).toEqual(['d', 'c', 'a'])
     expect(visibleAlerts(alerts, 'expired')).toEqual([])
   })
 
@@ -21,6 +21,7 @@ describe('告警面板的写法', () => {
     expect(symbolCode('SIM1USDT.P@sim')).toBe('SIM1USDT.P')
     expect(timeText(null)).toBe('—')
     expect(expiryText(alert('a'))).toBe('不过期')
-    expect(expiryText(alert('a', { expiresAt: Date.UTC(2026, 9, 9, 3) }))).toMatch(/^10月9日 /)
+    // 时刻按本地时间写（跟 time-format 一样）。
+    expect(expiryText(alert('a', { expiresAt: new Date(2026, 9, 9, 3, 5).getTime() }))).toBe('10月9日 03:05')
   })
 })
