@@ -34,6 +34,12 @@ Nothing has been released yet. This entry describes what the application does to
   chart as in ATAS: thick lines at stacked imbalances, lines from unfinished auction highs and lows
   until price comes back, and highlighted cells where buying or selling exhausted. Delta can mark
   divergences with dots above or below the bars. Highlighted cells show on the footprint.
+- **Order Flow chart.** The Order Flow chart type follows ATAS's Order Flow indicator: every trade
+  (trades in the same millisecond and direction merged, as in the tape) is a dot at its price,
+  green for buying and red for selling, joined by a line; large trades become circles labelled with
+  their size. Large means five times the average of the trades on screen unless you set a size, and
+  circles or squares, small dots, the line and how many recent minutes to load are on the Order Flow
+  settings page. New trades stream in live; when there are too many the oldest half is dropped.
 - **TPO chart.** The TPO chart type draws a TradingView-style Time Price Opportunity profile for each
   UTC day, week or month: one letter per bar (A–Z, then a–z) on every price row the bar traded
   through, packed from the start of the period or, when split, written on its own bar. The 70% value

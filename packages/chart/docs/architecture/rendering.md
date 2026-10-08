@@ -69,6 +69,16 @@ Canvas2D 画在主层，跟 K 线、指标同一个坐标系（决策记录 [001
 - 初始平衡：开头几块的高低，在轮廓左边 4px 处一道 2px 的竖线（`colors.textMuted`）。
 - 轮廓按 K 线数组记住，行高或选项变了才重算。
 
+## Order Flow
+
+图型 `orderFlow`（`render/order-flow.ts`），照 ATAS 开源的 Order Flow Indicator（`Technical/OrderFlow.cs`）：
+
+- 一根柱一笔，点在它的第一个成交价（ATAS 的 FirstPrice）、柱的中线上。先画一条 1px 的线（`colors.textMuted`）按先后把各笔的价连起来，
+  再画小点（半径 2px），最后按量从小到大画大圆（大的盖在上面）。
+- 大圆的直径是量的字（大数缩写）宽高里大的那个再加 `size`，里面写量（深色字），描一圈背景色，叠在一起也分得开。
+- 颜色按方向：价位明细里主动买多涨色、主动卖多跌色，分不出的中性色。
+- 门槛 `minVolume` 是 0 时按看得见的这些笔平均量的 5 倍（跟磁带的大单一样），缩放平移后跟着变。
+
 ## 表格副图（照 ATAS Cluster Statistics）
 
 指标输出 `table` 时这一格画成表格（决策记录 [0013](adr/0013-table-studies.md)，画法在 `render/study-table.ts`）。

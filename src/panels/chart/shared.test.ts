@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartRule, footprintOptions, priceStep, tpoOptions, tradesFor } from './shared'
+import { chartRule, footprintOptions, orderFlowOptions, orderFlowWindow, priceStep, tpoOptions, tradesFor } from './shared'
 
 const layer = (ref: string) => ({ id: ref, ref, hidden: false })
 
@@ -34,5 +34,21 @@ describe('TPO 的设置', () => {
   it('改了的照设置；超出范围的夹住', () => {
     expect(tpoOptions({ tpoPeriod: 'week', tpoSessionStart: 30, tpoAutoRows: false, tpoRows: 5, tpoValueArea: 0, tpoInitialBalance: 0, tpoDisplay: 'blocks', tpoSplit: true }))
       .toEqual({ period: 'week', sessionStart: 23, rows: 5, valueArea: 0.01, initialBalance: 0, display: 'blocks', split: true })
+  })
+})
+
+describe('Order Flow 的设置', () => {
+  it('一笔一根（默认合并同一毫秒同方向的），不管柱类型与周期；要逐笔；只加载最近 15 分钟', () => {
+    const settings = { chartType: 'orderFlow', barType: 'tick', barSize: 500, timeframe: 'D' }
+    expect(chartRule(settings, [])).toEqual({ type: 'trades', merge: true })
+    expect(chartRule({ ...settings, orderFlowTrades: 'separated' }, [])).toEqual({ type: 'trades', merge: false })
+    expect(tradesFor(settings, [])).toBe('Order Flow')
+    expect([orderFlowWindow(settings), orderFlowWindow({ ...settings, orderFlowMinutes: '60' }), orderFlowWindow({ chartType: 'footprint' })]).toEqual([900_000, 3_600_000, null])
+  })
+
+  it('默认照 ATAS 的 Order Flow Indicator：圆、大小 10、小单画点、连线；大单门槛 0 是自动', () => {
+    expect(orderFlowOptions({})).toEqual({ shape: 'circles', minVolume: 0, size: 10, small: true, line: true })
+    expect(orderFlowOptions({ orderFlowShape: 'rectangles', orderFlowMinVolume: 2.5, orderFlowSize: 500, orderFlowSmall: false, orderFlowLine: false }))
+      .toEqual({ shape: 'rectangles', minVolume: 2.5, size: 200, small: false, line: false })
   })
 })

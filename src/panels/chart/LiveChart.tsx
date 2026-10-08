@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
-import { footprintOptions, TIMEFRAME_MS, tpoOptions } from './shared'
+import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions } from './shared'
 import type { ChartStatus } from './trade-feed'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -47,8 +47,8 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
   const downBody = pick(settings.downBody, down)
   const axisLastPrice = String(settings.axisLastPrice ?? 'both')
   const footprint = settings.chartType === 'footprint'
-  // 足迹、TPO 都按价位一行一行地写：底下再叠成交量柱、极值标注会盖住最低最高那几行（ATAS 的足迹图也不叠）。
-  const rows = footprint || settings.chartType === 'tpo'
+  // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
+  const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
     precision: settings.precision === 'auto' || settings.precision === undefined ? precision : Number(settings.precision),
@@ -99,6 +99,7 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
     footprint: footprintOptions(settings, precision),
     tpo: tpoOptions(settings),
+    orderFlow: orderFlowOptions(settings),
   }
 }
 

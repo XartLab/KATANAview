@@ -11,10 +11,16 @@ const WINDOW = 60_000
 const LIMIT = 50_000
 /** 一天最多建多少根：再多是柱子设得太小，图也看不清，还会把内存吃满。 */
 export const MAX_BARS_PER_DAY = 20_000
+/**
+ * Order Flow（一笔一根）最多留多少根：实时一直往下建，到了这个数丢掉早的一半、整份重发（ATAS 的 Order Flow Indicator 留 2000 笔，
+ * 到了丢掉早的 1000）。加载也按它算密不密。
+ */
+export const MAX_TRADE_BARS = 100_000
 /** 连续算多久让一下，好处理关闭这类消息（毫秒）。 */
 const SLICE_MS = 50
 
-export type SeriesOptions = { symbol: string; rule: TradeBarRule; tickSize: number; days: number }
+/** since：只加载今天最近多久的逐笔（毫秒，Order Flow 用）；null 从今天 0 点起。 */
+export type SeriesOptions = { symbol: string; rule: TradeBarRule; tickSize: number; days: number; since: number | null }
 
 /**
  * 服务往外报的事：
@@ -52,7 +58,8 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
   const { symbol, rule, tickSize } = options
   const today = tradeBars(rule, tickSize)
   const end = env.now()
-  const start = Math.floor(end / DAY) * DAY
+  const start = Math.max(Math.floor(end / DAY) * DAY, options.since === null ? -Infinity : end - options.since)
+  const limit = rule.type === 'trades' ? MAX_TRADE_BARS : MAX_BARS_PER_DAY
   // 今天的历史取到哪一毫秒、那一毫秒有哪几笔：实时成交里早于它的、同一毫秒已经算过的不再算。从今天 0 点前一毫秒起：
   // 今天还没有历史时，实时推来的昨天的成交（跨零点还在路上的、订阅时重放的）也不算进今天。
   let edge = { time: start - 1, ids: new Set<string>() }
@@ -66,6 +73,11 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
       if (signal.aborted) return
       if (queue) { queue.push(...batch); return }
       const from = absorb(batch)
+      if (today.bars.length > limit) {
+        today.trim(limit / 2)
+        emit({ type: 'bars', bars: [...today.bars] })
+        return
+      }
       if (from < today.bars.length) emit({ type: 'update', from, bars: today.bars.slice(from) })
     }, (live, message) => { if (!signal.aborted) emit({ type: 'live', live, message }) })
   } catch (error) {
@@ -92,7 +104,7 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
         continue
       }
       builder.push(trades)
-      if (builder.bars.length > MAX_BARS_PER_DAY) throw new TooDense()
+      if (builder.bars.length > limit) throw new TooDense()
       onTrades?.(trades)
       at = until + 1
       span = Math.min(WINDOW, span * 2)
@@ -118,7 +130,7 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
       // 今天的柱建不出来：停下来（退订，排着的实时成交也不留），告诉图表为什么。
       if (signal.aborted) return
       stop()
-      emit({ type: 'error', message: reason(error) })
+      emit({ type: 'error', message: reason(error, rule) })
       return
     }
     if (signal.aborted) return
@@ -135,7 +147,7 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
         await load(older, day, from, from + DAY - 1)
       } catch (error) {
         if (signal.aborted) return
-        emit({ type: 'done', message: `${day} 天前的柱没建出来：${reason(error)}` })
+        emit({ type: 'done', message: `${day} 天前的柱没建出来：${reason(error, rule)}` })
         return
       }
       if (signal.aborted) return
@@ -147,7 +159,8 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
   return stop
 }
 
-function reason(error: unknown): string {
+function reason(error: unknown, rule?: TradeBarRule): string {
+  if (error instanceof TooDense && rule?.type === 'trades') return `成交太密：超过 ${MAX_TRADE_BARS.toLocaleString('en-US')} 笔。少加载一些分钟。`
   if (error instanceof TooDense) return `柱太密：一天超过 ${MAX_BARS_PER_DAY.toLocaleString('en-US')} 根。把柱子调大一些。`
   return error instanceof Error ? error.message : String(error)
 }

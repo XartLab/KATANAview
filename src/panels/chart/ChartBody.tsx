@@ -20,7 +20,7 @@ import { RollingText } from '../../ui/RollingText'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
-import { chartRule, CHART_TYPES, labelOf, priceStep, tradesFor } from './shared'
+import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -376,16 +376,18 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
   const interval = rule ? null : String(settings.timeframe)
   const ruleKey = JSON.stringify(rule)
-  const days = rule ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 0
+  // Order Flow 一笔一根，只加载最近几分钟（不往前补）；别的从逐笔建的柱按加载天数。
+  const since = orderFlowWindow(settings)
+  const days = rule ? (since === null ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 1) : 0
   // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：接数据源 K 线的不因为品种目录晚到一步而重接。
   const tick = rule ? priceStep(settings, precision) : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
     if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach
     if (!flow || tick === null) return null
-    const init = { source, symbol, rule, tickSize: tick, days }
+    const init = { source, symbol, rule, tickSize: tick, days, since }
     return (chart, onStatus) => attachTradeBars(chart, flow, init, onStatus)
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, feed, source, interval, ruleKey, flow, tick, days])
+  }, [symbol, feed, source, interval, ruleKey, flow, tick, days, since])
 }

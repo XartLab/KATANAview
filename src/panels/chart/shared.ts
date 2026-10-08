@@ -1,4 +1,4 @@
-import { studyDef, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type TpoOptions, type TradeBarRule } from '@katanaview/chart'
+import { studyDef, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type OrderFlowOptions, type TpoOptions, type TradeBarRule } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -35,6 +35,7 @@ export const TIMEFRAME_MS: Record<string, number> = {
  */
 export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
   if (settings.chartType === 'footprint') return '足迹'
+  if (settings.chartType === 'orderFlow') return 'Order Flow'
   const layer = layers.find((item) => studyDef(item.ref)?.needs === 'trades')
   return layer ? studyDef(layer.ref)!.short : null
 }
@@ -44,6 +45,8 @@ export function tradesFor(settings: Settings, layers: readonly Layer[]): string 
  * （柱每个 UTC 日开头断开，3 日、周、月的柱跨天）。都不是时 null，接数据源的 K 线。
  */
 export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBarRule | null {
+  // Order Flow 一笔一根（照 ATAS 的 Order Flow 周期），不管柱类型与周期。
+  if (settings.chartType === 'orderFlow') return { type: 'trades', merge: settings.orderFlowTrades !== 'separated' }
   const rule = barRule(settings)
   if (rule || !tradesFor(settings, layers)) return rule
   const ms = TIMEFRAME_MS[String(settings.timeframe)]
@@ -84,6 +87,27 @@ export function tpoOptions(settings: Record<string, unknown>): DeepPartial<TpoOp
     display: oneOf(TPO_DISPLAY, settings.tpoDisplay, 'letters'),
     split: settings.tpoSplit === true,
   }
+}
+
+export const ORDER_FLOW_TRADES = [['cumulative', '合并（同一毫秒同方向）'], ['separated', '分开（一笔一个）']] as const
+export const ORDER_FLOW_SHAPES = [['circles', '圆'], ['rectangles', '方块']] as const satisfies readonly (readonly [OrderFlowOptions['shape'], string])[]
+/** Order Flow 加载最近几分钟的逐笔（之后实时接着来）。 */
+export const ORDER_FLOW_MINUTES = [['5', '5 分钟'], ['15', '15 分钟'], ['30', '30 分钟'], ['60', '1 小时']] as const
+
+/** Order Flow 的设置换成引擎选项（默认照 ATAS 的 Order Flow Indicator：圆、大小 10、小单画点、连线；大单门槛 0 是自动）。 */
+export function orderFlowOptions(settings: Record<string, unknown>): DeepPartial<OrderFlowOptions> {
+  return {
+    shape: oneOf(ORDER_FLOW_SHAPES, settings.orderFlowShape, 'circles'),
+    minVolume: Math.max(0, Number(settings.orderFlowMinVolume) || 0),
+    size: Math.min(200, Math.max(1, Math.round(Number(settings.orderFlowSize ?? 10)) || 1)),
+    small: settings.orderFlowSmall !== false,
+    line: settings.orderFlowLine !== false,
+  }
+}
+
+/** Order Flow 加载最近多久（毫秒）；别的图型是 null（从今天 0 点起）。 */
+export function orderFlowWindow(settings: Settings): number | null {
+  return settings.chartType === 'orderFlow' ? Number(oneOf(ORDER_FLOW_MINUTES, settings.orderFlowMinutes, '15')) * 60_000 : null
 }
 
 /** 足迹的设置换成引擎选项。precision 是品种的价格精度，最小价位按它与价位合并。 */
@@ -161,7 +185,9 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
 
 /** 周期按钮上的字：时间柱写周期，非时间柱写种类加大小（Range 柱绝不标成 1m，KATANAview 定的）。 */
 export const timeframeLabel = (ctx: PanelContext) => {
-  const { barType, barSize, reversalValue, timeframe } = ctx.settings
+  const { barType, barSize, reversalValue, timeframe, chartType } = ctx.settings
+  // Order Flow 一笔一根，不管周期（照 ATAS，它是一种周期）。
+  if (chartType === 'orderFlow') return 'Order Flow'
   if (barType === 'time') return String(timeframe)
   return `${labelOf(BAR_TYPES, barType)} ${barSize}${barType === 'reversal' ? `/${reversalValue}` : ''}`
 }
