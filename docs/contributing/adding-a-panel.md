@@ -8,6 +8,7 @@
    图层与对话框，以及主体组件 `Body`。主体组件一个文件一个，首字母大写。
 4. **登记**：加进 `src/panels/registry.ts` 的 `BUILT`。没登记的条目统一显示「未实装」卡。
 5. **修改只走控制器**：面板里改设置、换品种、改图层，一律 `ctx.dispatch(action)`；要读跨工作区的个人偏好，用 `usePanelHost()`。
+   要看见或改别的面板（少见，例如告警面板开关磁带提醒），也经 `usePanelHost()`：`store` 里的 `workspace` 只读，改用 `panelAction`。
    不引入 `workspace/`、`shell/`、`agent/`（依赖规则会拦）。
 6. **数据**：从 `connections/` 拿数据源与品种目录；没有连接显示空态，不放样本数据。
 7. **画在画布上的面板**（照市场深度、磁带）：数据与画法放进画图 Worker，主线程只留 DOM 与输入转发（见

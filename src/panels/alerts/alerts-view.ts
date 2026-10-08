@@ -45,9 +45,10 @@ export const newAlert = (ctx: PanelContext) =>
 /** 磁带提醒在告警面板里的一行（#36：磁带提醒也进全局告警列表，每条带开关）。 */
 export type TapeAlertRow = {
   widgetId: string; layerId: string
-  /** 磁带在哪：工作区名，磁带改过名的带上名字。 */
+  /** 磁带在哪：工作区名；磁带改过名的带上名字，没改名而同一工作区有几台磁带的带上第几台。 */
   where: string
   symbol: string | null
+  /** 「2. 累计成交 ≥ 5」：序号跟磁带工具条「提醒」里的一样。 */
   label: string; unit: string; color: string
   /** 提示音的名字；不响是 null。 */
   tone: string | null
@@ -56,17 +57,19 @@ export type TapeAlertRow = {
 
 /** 各工作区里智能磁带的提醒，按工作区、格子、面板、提醒的先后。 */
 export function tapeAlertRows(state: HostWorkspaces): TapeAlertRow[] {
-  return state.workspaces.flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets
-    .filter((widget) => widget.kind === 'smartTape')
-    .flatMap((widget) => widget.config.layers.filter((layer) => layer.ref === ALERT_REF).map((layer): TapeAlertRow => {
-      const alert = parseAlert(layer)
-      return {
-        widgetId: widget.id, layerId: layer.id,
-        where: widget.title ? `${workspace.name} · ${widget.title}` : workspace.name,
-        symbol: widget.symbol,
-        label: alertLabel(layer), unit: alertUnit(alert, widget.config.settings.units), color: alert.color,
-        tone: alert.sound ? TONES.find(([id]) => id === alert.tone)?.[1] ?? null : null,
-        on: !layer.hidden,
-      }
-    }))))
+  return state.workspaces.flatMap((workspace) => {
+    const tapes = workspace.layout.panes.flatMap((pane) => pane.widgets).filter((widget) => widget.kind === 'smartTape')
+    return tapes.flatMap((widget, tape) => {
+      const where = widget.title ? `${workspace.name} · ${widget.title}` : tapes.length > 1 ? `${workspace.name} · 磁带 ${tape + 1}` : workspace.name
+      return widget.config.layers.filter((layer) => layer.ref === ALERT_REF).map((layer, index): TapeAlertRow => {
+        const alert = parseAlert(layer)
+        return {
+          widgetId: widget.id, layerId: layer.id, where, symbol: widget.symbol,
+          label: `${index + 1}. ${alertLabel(layer)}`, unit: alertUnit(alert, widget.config.settings.units), color: alert.color,
+          tone: alert.sound ? TONES.find(([id]) => id === alert.tone)?.[1] ?? null : null,
+          on: !layer.hidden,
+        }
+      })
+    })
+  })
 }

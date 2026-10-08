@@ -68,7 +68,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           return <div role="row" key={`${row.widgetId}:${row.layerId}`} className={`kc-alerts-row${row.on ? '' : ' is-stopped'}${row.symbol !== null && row.symbol === ctx.instance.symbol ? ' is-opened' : ''}`}
             onClick={() => { if (row.symbol) open(row.symbol) }} title={row.symbol ? `点一下在联动的图上打开 ${row.symbol}` : undefined}>
             <span role="cell" onClick={(event) => event.stopPropagation()}>
-              <Toggle checked={row.on} label={`启用：${code} ${row.label}`} onChange={(on) => run(code, host.panelAction(row.widgetId, { type: 'layer', id: row.layerId, hidden: !on }))} />
+              <Toggle checked={row.on} label={`启用：${row.where} ${code} ${row.label}`} onChange={(on) => run(code, host.panelAction(row.widgetId, { type: 'layer', id: row.layerId, hidden: !on }))} />
             </span>
             <span role="cell" className="kc-alerts-symbol">{row.symbol ? <OpenButton symbol={row.symbol} onOpen={open} /> : <b>{code}</b>}<small>{row.where}</small></span>
             <span role="cell" className="kc-alerts-condition">
