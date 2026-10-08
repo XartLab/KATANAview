@@ -24,6 +24,18 @@ Nothing has been released yet. This entry describes what the engine does today.
   least 16px tall, or by a fixed count. When bars get too narrow for numbers only the coloured
   cells remain, and narrower still the chart draws candles. Finished bars are kept as images, so
   scrolling a dense footprint stays smooth; bars without per-price data are drawn as candles.
+- **Cluster statistics.** The `cluster-statistics` study draws a table under the chart, after
+  ATAS's Cluster Statistics: one column per bar and up to sixteen rows — ask, bid, delta,
+  delta/volume, session delta, session delta/volume, max and min delta, delta change, volume,
+  volume per second, session volume, trades, height, time and duration — with delta, session
+  delta and volume shown by default. Each cell is shaded in the buy, sell or neutral colour by its
+  size, reaching full colour at 60% of the row's largest value, measured over all bars or only the
+  visible ones. Session values restart each UTC day, at a chosen hour, or never. Numbers appear
+  once a column is 30px wide; on narrower columns pointing at a cell shows its value. Row names can
+  be hidden until the pointer is over the table. Studies can now output a table
+  (`StudyOutput.table`), take choice inputs (`type: 'enum'`), and say they need bars built from
+  trades (`needs: 'trades'`); bars built from trades carry the time of their last trade
+  (`lastTime`).
 - **Bars built from trades.** `tradeBars` turns a stream of trades into time bars or any of six
   non-time bar types, after ATAS: Tick, Volume, Delta, Range, Renko (with wicks) and Reversal
   (probe and value). Every bar also carries the volume at each price it traded, split into buyer-

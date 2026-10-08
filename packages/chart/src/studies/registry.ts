@@ -1,5 +1,6 @@
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 内置指标。常用技术指标的计算交给开源的 @ixjb94/indicators（MIT，Tulip Indicators 的 TS 移植）；
@@ -322,6 +323,7 @@ export const STUDIES: readonly StudyDef[] = [
       return out([{ key: 'bop', title: 'BOP', kind: 'histogram', values, color: UP, colors: signColors(values) }], { levels: [{ value: 0, color: 'rgba(237,230,214,0.2)' }] })
     },
   },
+  CLUSTER_STATISTICS,
 ]
 
 const INDEX = new Map(STUDIES.map((study) => [study.id, study]))
@@ -337,6 +339,7 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
       const clamped = Math.min(input.max, Math.max(input.min, number))
       result[input.key] = input.type === 'int' ? Math.round(clamped) : clamped
     } else if (input.type === 'source') result[input.key] = typeof value === 'string' && ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'].includes(value) ? value : input.default
+    else if (input.type === 'enum') result[input.key] = input.options.some(([id]) => id === value) ? value as string : input.default
     else result[input.key] = typeof value === 'boolean' ? value : input.default
   }
   return result

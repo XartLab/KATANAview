@@ -1,9 +1,10 @@
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatCrosshairTime } from '../model/time-ticks'
 import { px, scaleFont, withAlpha, type Ctx } from './canvas'
-import { panesOf, scoped, type Crosshair, type Frame, type PaneView } from './frame'
+import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
 import { axisLabel } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
+import { drawTableHover } from './study-table'
 
 // 上层：换图型时淡出的旧画面、顶层可画层、分隔线高亮、十字线。
 
@@ -49,7 +50,9 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   ctx.moveTo(px(x, dpr) + 0.5, 0)
   ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
   let label: { pane: PaneView; y: number } | null = null
-  if (hovered >= 0) {
+  // 表格那一格不画横线和价格标签：指着的那格由表格自己提示（行名、写不下的数）。
+  const table = hovered >= 0 ? paneTable(panes[hovered]) : null
+  if (hovered >= 0 && !table) {
     const pane = panes[hovered]
     const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : crosshair.y - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)
@@ -58,6 +61,16 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   }
   ctx.stroke()
   ctx.setLineDash([])
+  if (table) {
+    const pane = panes[hovered]
+    ctx.save()
+    ctx.translate(0, px(pane.top, dpr))
+    ctx.beginPath()
+    ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
+    ctx.clip()
+    drawTableHover(ctx, scoped(frame, pane), table, crosshair.index, crosshair.y - pane.top)
+    ctx.restore()
+  }
   if (label) {
     ctx.save()
     ctx.translate(0, px(label.pane.top, dpr))

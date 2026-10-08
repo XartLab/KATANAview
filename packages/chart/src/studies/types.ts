@@ -13,6 +13,7 @@ export type StudyInput =
   | { key: string; label: string; type: 'int' | 'float'; default: number; min: number; max: number; step?: number }
   | { key: string; label: string; type: 'source'; default: Source }
   | { key: string; label: string; type: 'bool'; default: boolean }
+  | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
 
 export type StudyInputs = Record<string, number | string | boolean>
 
@@ -38,7 +39,23 @@ export type Level = { value: number; color: string; dashed?: boolean }
 /** 两条水平线之间的底色（RSI 的 30–70 区间）。 */
 export type LevelBand = { from: number; to: number; color: string }
 
-export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[] }
+/** 表格副图里一格的数怎么写：成交量类（大数缩写）、百分比、价差（按价格精度）、时刻（时:分:秒）、秒数、笔数。 */
+export type TableFormat = 'volume' | 'percent' | 'price' | 'time' | 'seconds' | 'count'
+
+/**
+ * 表格副图的一行（照 ATAS Cluster Statistics）：每根柱一格。values 是格子里写的数；weights 定底色的深浅（按这一行里的最大值归一）；
+ * tones 定底色：1 用买方色（涨色）、−1 用卖方色（跌色）、0 用中性色。max 是全部柱里 weights 的最大值。
+ */
+export type TableRow = { key: string; title: string; values: Series; weights: Series; tones: readonly (1 | -1 | 0)[]; max: number; format: TableFormat }
+
+/**
+ * 指标画成表格（副图）：每根柱一列、每项统计一行，行高平分副图。scale：深浅按全部柱（all）还是只按看得见的柱（visible）里的最大值；
+ * align：格子里的数靠左还是居中；headers：左边的行名一直显示，还是只在指针在这一格时显示。
+ */
+export type StudyTable = { rows: TableRow[]; scale: 'all' | 'visible'; align: 'left' | 'center'; headers: 'always' | 'hover' }
+
+/** table 给了时这一格画成表格，不画线、不要价格轴的刻度。 */
+export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable }
 
 export type StudyDef = {
   id: string
@@ -48,8 +65,10 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
-  /** 需要 K 线里的主动买入量（数据源给了才有）。 */
-  needs?: 'buyVolume'
+  /** 需要 K 线里的主动买入量（数据源给了才有）；trades：要从逐笔建的柱（价位明细、最后一笔的时间），宿主据此改从逐笔建柱。 */
+  needs?: 'buyVolume' | 'trades'
+  /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
+  table?: boolean
   inputs: StudyInput[]
   compute(bars: readonly Bar[], inputs: StudyInputs): StudyOutput
 }

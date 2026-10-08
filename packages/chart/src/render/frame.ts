@@ -3,7 +3,7 @@ import type { TimeScale } from '../model/time-scale'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
-import type { StudyOutput } from '../studies/types'
+import type { StudyOutput, StudyTable } from '../studies/types'
 import { CANDLE, candleWidth, wickWidth } from './candle-geometry'
 import type { FootprintCache } from './footprint'
 import { px } from './canvas'
@@ -71,8 +71,11 @@ export function tickCandidates(frame: Frame): { price: number[][]; time: { index
   const marks = frame.marks ?? new TimeMarks()
   marks.sync(frame.bars, frame.options.timeZone)
   const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
-  return { price: panesOf(frame).map((pane) => pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time }
+  return { price: panesOf(frame).map((pane) => paneTable(pane) ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time }
 }
+
+/** 这一格画成表格时的表格（指标输出了 table）；不是返回 null。表格的格没有价格刻度、十字线不画横线。 */
+export const paneTable = (pane: PaneView): StudyTable | null => pane.studies.find((study) => study.visible && study.output.table)?.output.table ?? null
 
 /** 没给窗格时，整个绘图区是主图一格。 */
 export function panesOf(frame: Frame): readonly PaneView[] {
