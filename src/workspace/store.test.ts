@@ -123,6 +123,10 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
     controller.toggleIndicatorFavorite('cvd')
     expect(controller.store.state.prefs.indicatorFavorites).toEqual(['cvd'])
+    // 磁带的提醒也是图层，但不是指标：不进「最近使用的指标」。
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'addLayer', ref: 'alert' }).ok).toBe(true)
+    expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
   // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。

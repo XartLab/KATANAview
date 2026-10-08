@@ -1,10 +1,11 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
+import { playTone } from '../kit/alert-sound'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -13,7 +14,9 @@ import { PanelState } from '../kit/PanelState'
 import { tableStyle } from '../kit/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutTapeColumns, readTapePalette } from './tape-draw'
-import { TAPE_PAINTER, type TapePaintView, type TapeStatus } from './tape-painter'
+import { StrengthBar } from './StrengthBar'
+import { tapeAlerts } from './tape-alerts'
+import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { tapeView } from './tape-settings'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
@@ -40,12 +43,17 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
   return <TapeList key={symbol} ctx={ctx} source={source!.id} symbol={symbol} precision={instrument.precision} />
 }
 
+/** 同一种提示音最快隔多久响一次（毫秒）。 */
+const TONE_GAP_MS = 400
+
 /** 列头靠左的列（其余靠右）。 */
 const START = new Set(['bar', 'price'])
 
 function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; source: string; symbol: string; precision: number }) {
   const { settings, instance } = ctx
-  const [status, setStatus] = useState<TapeStatus>({ ready: false, filteredOut: false, rate: null })
+  const [status, setStatus] = useState<TapeStatus>({ type: 'status', ready: false, filteredOut: false, rate: null, strength: null })
+  /** 同一种提示音最快隔多久响一次：一阵密集成交别连成一片。 */
+  const played = useRef(new Map<string, number>())
   const { frozen, register, onKeyDown } = useFreezeClear(instance.id)
   const view = tapeView(settings, resolveColumns(ctx.spec.columns, instance.config.columns))
   const paintView = (element: HTMLElement): TapePaintView => ({
@@ -54,7 +62,16 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
     font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
     decimals: precision,
     frozen,
+    alerts: tapeAlerts(instance.config.layers),
   })
+  const onReport = (report: unknown) => {
+    const message = report as TapeStatus | TapeAlertEvent
+    if (message.type === 'status') return setStatus(message)
+    const now = performance.now()
+    if (now - (played.current.get(message.tone) ?? -Infinity) < TONE_GAP_MS) return
+    played.current.set(message.tone, now)
+    playTone(message.tone)
+  }
   // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
   const entries: MenuEntry[] = [
     ...freezeClearEntries(instance.id, frozen),
@@ -67,7 +84,10 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
   return <ContextMenu.Root>
     <ContextMenu.Trigger render={<div tabIndex={0} role="group" aria-label={`${symbol} 逐笔成交：Ctrl+R 清空，右键打开菜单`} />}
       className="kc-canvas-table" style={tableStyle(view)} onKeyDown={onKeyDown}>
-      <div className="kc-canvas-table-status" role="status">{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}{frozen ? ' · 已冻结' : ''}</div>
+      <div className="kc-canvas-table-status kc-tape-status" role="status">
+        <span>{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}{frozen ? ' · 已冻结' : ''}</span>
+        {status.strength !== null && <StrengthBar buy={status.strength} />}
+      </div>
       <div className="kc-canvas-table-head">
         {layout.map((column) => <span key={column.id} className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`} style={{ width: `${column.width}%` }}>
           {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
@@ -75,7 +95,7 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
       </div>
       <PaintSurface
         kind={TAPE_PAINTER} source={source} symbol={symbol} view={paintView}
-        onStatus={(next) => setStatus(next as TapeStatus)} onHandle={register}
+        onStatus={onReport} onHandle={register}
         className="kc-canvas-table-rows" canvasClassName="kc-canvas-table-canvas" label={`${symbol} 逐笔成交：最新的在最上面`}
       >
         {!status.ready && <PanelState tag="等待" title="等成交…" />}

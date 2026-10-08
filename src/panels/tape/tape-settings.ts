@@ -26,6 +26,10 @@ export type TapeView = TableAppearance & {
   separatedMax: number
   /** Level 1 过滤：被吃那一边的挂单量低于它不显示，0 不过滤。 */
   level1Min: number
+  /** 速率的统计窗口（ATAS 的 Tape Speed Filter）与买方强弱的半衰期（Strength Filter），毫秒。 */
+  speedWindowMs: number
+  strengthHalfLifeMs: number
+  showStrength: boolean
 }
 
 const color = (value: unknown) => typeof value === 'string' ? value.trim() : ''
@@ -50,5 +54,8 @@ export function tapeView(settings: Settings, columns: readonly ColumnState[]): T
     separatedMin: amount(settings.separatedMin),
     separatedMax: amount(settings.separatedMax),
     level1Min: amount(settings.level1Min),
+    speedWindowMs: Math.max(1, Number(settings.speedWindow ?? 10) || 10) * 1000,
+    strengthHalfLifeMs: Math.max(1, Number(settings.strengthWindow ?? 10) || 10) * 1000,
+    showStrength: settings.showStrength !== false,
   }
 }

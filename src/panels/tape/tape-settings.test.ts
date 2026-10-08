@@ -20,8 +20,8 @@ describe('磁带设置 → 显示参数', () => {
     expect(view).toMatchObject({ colors: { buy: '#00aaff', sell: '' }, altRow: '#1a1a1a', priceDigits: 0, size: { abbreviate: false, digits: 2 }, milliseconds: true })
   })
 
-  it('外观在前、筛选在后，每节都有设置项', () => {
-    expect(tapeSpec.tabs.map(([id]) => id)).toEqual(['colors', 'text', 'numbers', 'filters'])
+  it('外观在前、筛选在后、速率与强弱最后，每节都有设置项', () => {
+    expect(tapeSpec.tabs.map(([id]) => id)).toEqual(['colors', 'text', 'numbers', 'filters', 'indicators'])
     for (const [id] of tapeSpec.tabs) expect(tapeSpec.fields.some((field) => field.tab === id)).toBe(true)
   })
 
@@ -37,5 +37,18 @@ describe('磁带设置 → 显示参数', () => {
   it('ATAS 的五列默认不显示，在列设置里打开；冻结与清空在工具条上', () => {
     expect(tapeSpec.columns?.filter((column) => column.visible === false).map((column) => column.id)).toEqual(['tick', 'bids', 'asks', 'sizes', 'avg'])
     expect(tapeSpec.tools?.map((tool) => tool.id).slice(0, 4)).toEqual(['group', 'symbol', 'freeze', 'clear'])
+  })
+
+  it('速率窗口与强弱半衰期按秒设、换成毫秒；强弱默认显示', () => {
+    expect(tapeView(defaults, [])).toMatchObject({ speedWindowMs: 10_000, strengthHalfLifeMs: 10_000, showStrength: true })
+    expect(tapeView({ ...defaults, speedWindow: 3, strengthWindow: 30, showStrength: false }, [])).toMatchObject({ speedWindowMs: 3_000, strengthHalfLifeMs: 30_000, showStrength: false })
+  })
+
+  it('提醒存成图层：一条一页，开关与删除的说法是提醒的', () => {
+    expect(tapeSpec.layerName?.('alert')).toBe('提醒')
+    expect(tapeSpec.layerCopy).toEqual({ show: '启用这条提醒', remove: '删掉这条提醒' })
+    expect(tapeSpec.layerInputs?.('alert')).not.toBeTypeOf('string')
+    expect(tapeSpec.layerInputs?.('rsi')).toBeTypeOf('string')
+    expect(tapeSpec.indicatorLayers).toBeUndefined()
   })
 })

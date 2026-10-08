@@ -135,9 +135,11 @@ function LayerInputRow({ input, value, overridden, onValue }: { input: LayerInpu
     </span>
   } else if (input.type === 'enum') control = <Select label={input.label} value={String(value)} options={input.options} onValue={onValue} width={220} />
   else if (input.type === 'color') {
+    // 只认 #rrggbb；存的不是（Agent、导入的模板塞了别的）就按默认显示。
+    const color = /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : input.default
     control = <span className="kc-field-color">
-      <span className="k-help">{String(value)}</span>
-      <input type="color" aria-label={input.label} value={String(value)} onChange={(event) => onValue(event.target.value)} />
+      <span className="k-help">{color}</span>
+      <input type="color" aria-label={input.label} value={color} onChange={(event) => onValue(event.target.value)} />
     </span>
   } else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
   return <div className="kc-field">

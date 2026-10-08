@@ -8,7 +8,8 @@ import { formatAverage, formatSize, formatTick, isLarge, type TapeRow } from './
 // 逐笔成交带的画法：Canvas2D，最新的一笔在最上面。照 OpenMarket 的 Tape：价格按方向上色（买绿卖红）、
 // 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（design/tokens.json）；
 // 设置里改的颜色（照 ATAS Smart Tape 的配色项）盖在上面，留空就用主题色。
-// 第二批照 ATAS：打在价差里、价差外（扫穿）的价格另上色（改的是文字色，跟 ATAS 一样）；单笔高亮给整行加底色。
+// 第二批照 ATAS：打在价差里、价差外（扫穿）的价格另上色（改的是文字色，跟 ATAS 一样）；单笔高亮给整行加底色；
+// 合提醒的那一行（或数量那一格）铺提醒的底色。
 
 export type TapeColumnId = 'bar' | 'price' | 'size' | 'time' | 'tick' | 'bids' | 'asks' | 'sizes' | 'avg'
 export const TAPE_COLUMN_IDS: readonly TapeColumnId[] = ['bar', 'price', 'size', 'time', 'tick', 'bids', 'asks', 'sizes', 'avg']
@@ -63,16 +64,19 @@ export type TapeDrawOptions = {
   font: string
   /** 这一行要不要加单笔高亮的底色。 */
   marked?: (row: TapeRow) => boolean
+  /** 这一行合的提醒：底色，与铺满整行还是只铺数量那一格。 */
+  alertOf?: (row: TapeRow) => { color: string; row: boolean } | null
 }
 
 /** 强度条最短几像素：再小的成交也看得见一点。 */
 const MIN_BAR = 2
 const PAD = 8
-/** 单笔高亮的底色有多浓：设置里给的是实色，铺满一行太刺眼。 */
+/** 单笔高亮、提醒的底色有多浓：设置里给的是实色，铺满一行太刺眼。 */
 const MARK_ALPHA = 0.28
 
 export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readonly TapeColumn[], options: TapeDrawOptions): void {
-  const { width, height, rowHeight, palette, units, size, decimals, milliseconds, previousLevel1, average, max, font, marked } = options
+  const { width, height, rowHeight, palette, units, size, decimals, milliseconds, previousLevel1, average, max, font, marked, alertOf } = options
+  const sizeColumn = columns.find((column) => column.id === 'size')
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
   const count = Math.min(rows.length, Math.ceil(height / rowHeight))
@@ -85,11 +89,12 @@ export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readon
       g.fillStyle = palette.altRow
       g.fillRect(0, y, width, rowHeight)
     }
-    if (marked?.(row)) {
-      g.globalAlpha = MARK_ALPHA
-      g.fillStyle = palette.separated
-      g.fillRect(0, y, width, rowHeight)
-      g.globalAlpha = 1
+    if (marked?.(row)) tint(g, palette.separated, 0, y, width, rowHeight)
+    // 提醒的底色盖在单笔高亮上面：整行，或只铺数量那一格（数量列藏起来时铺整行）。
+    const alert = alertOf?.(row)
+    if (alert) {
+      if (alert.row || !sizeColumn) tint(g, alert.color, 0, y, width, rowHeight)
+      else tint(g, alert.color, sizeColumn.x, y, sizeColumn.width, rowHeight)
     }
     const color = row.side === 'buy' ? palette.buy : row.side === 'sell' ? palette.sell : palette.neutral
     const priceColor = row.placement === 'outside' ? palette.outside : row.placement === 'between' ? palette.between : color
@@ -134,6 +139,14 @@ export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readon
       }
     }
   }
+}
+
+/** 淡底色：设置里给的是实色，铺满太刺眼。 */
+function tint(g: Context2D, color: string, x: number, y: number, width: number, height: number) {
+  g.globalAlpha = MARK_ALPHA
+  g.fillStyle = color
+  g.fillRect(x, y, width, height)
+  g.globalAlpha = 1
 }
 
 function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {
