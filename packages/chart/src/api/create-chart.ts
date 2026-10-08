@@ -24,9 +24,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (added > 0) view.dataPrepended(added)
       return added
     },
-    update(bar) {
+    update(bar, how) {
       const previous = view.shownLast()
-      const kind = model.update(bar)
+      const kind = model.update(bar, how)
       if (kind !== 'ignored') view.dataUpdated(kind === 'update' ? previous : undefined)
     },
     bars: () => model.raw,

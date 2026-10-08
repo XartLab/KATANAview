@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars } from './bars'
+import { applyBarUpdate, heikinAshi, indexOfTime, inferPrecision, normalizeBars, prependBars } from './bars'
 import type { Bar } from './types'
 
 const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({ time, open: close, high: close, low: close, close, volume: 1, ...extra })
 
 describe('K 线序列', () => {
-  it('整理：按时间升序，同一时间只留最后一根', () => {
-    expect(normalizeBars([bar(3, 3), bar(1, 1), bar(2, 2), bar(2, 22)]).map((item) => [item.time, item.close])).toEqual([[1, 1], [2, 22], [3, 3]])
+  it('整理：按时间升序；时间相同的是几根柱，保持给的先后', () => {
+    expect(normalizeBars([bar(3, 3), bar(1, 1), bar(2, 2), bar(2, 22)]).map((item) => [item.time, item.close])).toEqual([[1, 1], [2, 2], [2, 22], [3, 3]])
   })
 
   it('往左补历史：只接比现有第一根更早的，返回补了几根', () => {
@@ -23,6 +23,25 @@ describe('K 线序列', () => {
     expect(applyBarUpdate(base, bar(3, 3))).toMatchObject({ kind: 'append' })
     expect(applyBarUpdate(base, bar(1, 9))).toMatchObject({ kind: 'ignored' })
     expect(applyBarUpdate([], bar(1, 1))).toMatchObject({ kind: 'append' })
+  })
+
+  it('实时更新：说明了新开还是改最后一根时照做，同一时间也能新开一根', () => {
+    const base = [bar(1, 1), bar(2, 2)]
+    expect(applyBarUpdate(base, bar(2, 3), 'append').bars.map((item) => [item.time, item.close])).toEqual([[1, 1], [2, 2], [2, 3]])
+    expect(applyBarUpdate(base, bar(3, 4), 'replace').bars.map((item) => [item.time, item.close])).toEqual([[1, 1], [3, 4]])
+    expect(applyBarUpdate(base, bar(1, 5), 'append')).toMatchObject({ kind: 'ignored' })
+    expect(applyBarUpdate(base, bar(0, 5), 'replace')).toMatchObject({ kind: 'ignored' })
+    expect(applyBarUpdate(base, bar(1, 5), 'replace')).toMatchObject({ kind: 'update' })
+    expect(applyBarUpdate([], bar(1, 1), 'replace')).toMatchObject({ kind: 'append' })
+  })
+
+  it('按时间找序号：时间相同的几根取第一根', () => {
+    const bars = [bar(1, 1), bar(2, 2), bar(2, 3), bar(2, 4), bar(5, 5)]
+    expect(indexOfTime(bars, 2)).toBe(1)
+    expect(indexOfTime(bars, 5)).toBe(4)
+    expect(indexOfTime(bars, 1)).toBe(0)
+    expect(indexOfTime(bars, 3)).toBe(-1)
+    expect(indexOfTime([], 3)).toBe(-1)
   })
 })
 

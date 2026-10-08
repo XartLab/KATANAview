@@ -1,3 +1,4 @@
+import type { UpdateKind } from '../model/bars'
 import type { PaneInfo } from '../model/panes'
 import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
@@ -11,7 +12,11 @@ export type ChartApi = {
   setData(bars: readonly Bar[]): void
   /** 往左补历史，返回实际补了几根。 */
   prependData(bars: readonly Bar[]): number
-  update(bar: Bar): void
+  /**
+   * 实时更新：kind 不给时按时间认（同一时间改最后一根，更晚的新开一根，照 lightweight-charts）；非时间柱几根可以同一时间开，
+   * 由调用方说明是新开一根（append）还是改最后一根（replace）。比最后一根早的忽略。
+   */
+  update(bar: Bar, kind?: UpdateKind): void
   bars(): readonly Bar[]
   applyOptions(patch: DeepPartial<ChartOptions>): void
   options(): ChartOptions

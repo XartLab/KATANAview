@@ -241,3 +241,21 @@ test('能拖的价格线：上下拖改价、图不跟着平移，松手报新�
   const after = await page.evaluate(() => ({ price: (window as unknown as Win).line.options().price, last: (window as unknown as Win).drags.at(-1) }))
   expect(after).toEqual({ price: result.price, last: { phase: 'cancel', price: result.price } })
 })
+
+test('同一时间开的几根柱是几根：append 新开一根，replace 改最后一根；时间 → x 取那个时间的第一根', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const chart = window.harness.chart!
+    const last = chart.bars().at(-1)!
+    const next = { ...last, time: last.time + 60_000, open: last.close, high: last.close, low: last.close, close: last.close, volume: 1 }
+    const before = chart.bars().length
+    chart.update(next, 'append')
+    chart.update({ ...next, close: next.close + 1, high: next.close + 1 }, 'append')
+    chart.update({ ...next, close: next.close + 2, high: next.close + 2 }, 'replace')
+    await window.harness.frames(2)
+    const bars = chart.bars()
+    return { added: bars.length - before, closes: bars.slice(-2).map((bar) => bar.close - next.close), x: chart.timeToCoordinate(next.time), first: chart.logicalToCoordinate(before) }
+  })
+  expect(result.added).toBe(2)
+  expect(result.closes).toEqual([0, 2])
+  expect(result.x).toBeCloseTo(result.first!, 6)
+})

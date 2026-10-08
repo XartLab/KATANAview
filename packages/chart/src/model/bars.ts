@@ -1,11 +1,11 @@
 import type { Bar } from './types'
 
 // K 线序列的纯操作：整理、往左补历史、实时更新、Heikin Ashi、精度推断。序列一律按时间升序。
+// 柱按序号认（照 TradingView 的 Renko：同一时刻可以有几块砖），不按时间去重：时间相同的几根是几根柱，保持给的先后。
 
+/** 按时间升序整理（稳定排序：时间相同的保持给的先后）。 */
 export function normalizeBars(input: readonly Bar[]): Bar[] {
-  const byTime = new Map<number, Bar>()
-  for (const item of input) byTime.set(item.time, item)
-  return [...byTime.values()].sort((a, b) => a.time - b.time)
+  return [...input].sort((a, b) => a.time - b.time)
 }
 
 export function prependBars(current: readonly Bar[], older: readonly Bar[]): { bars: Bar[]; added: number } {
@@ -15,12 +15,17 @@ export function prependBars(current: readonly Bar[], older: readonly Bar[]): { b
 }
 
 export type BarUpdate = { kind: 'append' | 'update' | 'ignored'; bars: Bar[] }
+/** 实时更新的做法：append 新开一根，replace 改最后一根；不给时按时间认（时间柱：同一时间改最后一根，更晚的新开一根）。 */
+export type UpdateKind = 'append' | 'replace'
 
-export function applyBarUpdate(current: readonly Bar[], next: Bar): BarUpdate {
+/** 实时更新。比最后一根早的忽略（序列保持按时间升序）；replace 时还没有柱就新开一根。 */
+export function applyBarUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): BarUpdate {
   const last = current[current.length - 1]
-  if (!last || next.time > last.time) return { kind: 'append', bars: [...current, next] }
-  if (next.time === last.time) return { kind: 'update', bars: [...current.slice(0, -1), next] }
-  return { kind: 'ignored', bars: current as Bar[] }
+  if (!last) return { kind: 'append', bars: [next] }
+  const replace = kind === undefined ? next.time === last.time : kind === 'replace'
+  const before = replace ? current[current.length - 2] : last
+  if (before && next.time < before.time) return { kind: 'ignored', bars: current as Bar[] }
+  return replace ? { kind: 'update', bars: [...current.slice(0, -1), next] } : { kind: 'append', bars: [...current, next] }
 }
 
 export function heikinAshi(bars: readonly Bar[]): Bar[] {
@@ -50,15 +55,14 @@ export function inferPrecision(bars: readonly Bar[], sample = 200): number {
   return places
 }
 
-/** 按时间找 K 线序号（升序二分），找不到返回 -1。 */
+/** 按时间找 K 线序号（升序二分）：时间相同的几根取第一根，找不到返回 -1。 */
 export function indexOfTime(bars: readonly Bar[], time: number): number {
   let low = 0
-  let high = bars.length - 1
-  while (low <= high) {
+  let high = bars.length
+  while (low < high) {
     const mid = (low + high) >> 1
-    if (bars[mid].time === time) return mid
     if (bars[mid].time < time) low = mid + 1
-    else high = mid - 1
+    else high = mid
   }
-  return -1
+  return bars[low]?.time === time ? low : -1
 }
