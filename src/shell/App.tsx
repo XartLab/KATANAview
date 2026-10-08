@@ -10,6 +10,7 @@ import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { AddMenu } from './AddMenu'
+import { AlertToasts } from './AlertToasts'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
 
@@ -135,5 +136,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         else go(id)
       }} />
     <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
+    <AlertToasts controller={controller} />
   </div>
 }

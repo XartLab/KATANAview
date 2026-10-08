@@ -2,17 +2,19 @@ import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketS
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import type { AlertAction } from '../panels/kit/alerts'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 
 // Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走界面用的同一个入口
-// （面板走 panelAction，自选列表走 watchlistAction）。每次 Agent 改动都记一条带来源的日志，供人回看。
+// （面板走 panelAction，自选列表走 watchlistAction，价格告警走 alertAction）。每次 Agent 改动都记一条带来源的日志，供人回看。
 
 type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { widgetId: string; action: PanelAction }
   | { watchlists: true; action: WatchlistAction }
+  | { alerts: true; action: AlertAction }
 )
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
@@ -95,6 +97,14 @@ export function createAgentApi(controller: ConsoleController) {
     watchlist: (action: WatchlistAction): ActionResult => {
       const result = controller.watchlistAction(action)
       record({ at: new Date().toISOString(), source: 'agent', watchlists: true, action, result })
+      return result
+    },
+    /** 价格告警（跟账户走）与触发记录。 */
+    alerts: () => structuredClone(controller.store.state.prefs.alerts),
+    /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
+    alert: (action: AlertAction): ActionResult => {
+      const result = controller.alertAction(action)
+      record({ at: new Date().toISOString(), source: 'agent', alerts: true, action, result })
       return result
     },
     addPanel: (kind: string, target: { workspaceId?: string; paneId?: string } = {}): ActionResult & { widgetId?: string } => {

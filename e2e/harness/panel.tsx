@@ -11,6 +11,7 @@ import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
 import type { ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
+import { EMPTY_ALERTS, applyAlertAction } from '../../src/panels/kit/alerts'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
@@ -57,13 +58,18 @@ const port: PaintPort = { postMessage: (message) => paintHost.handle(message), a
 
 const spec = specFor(kind)
 // 自选列表照应用一样走同一个纯函数，改了就更新这份（不存）。
-const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists) } })
+const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: EMPTY_ALERTS } })
 const host: PanelHost = {
   store,
   toggleIndicatorFavorite: () => {},
   watchlistAction: (action) => {
     const { lists, result } = applyWatchlistAction(store.state.prefs.watchlists, action, () => `w-${Math.random().toString(36).slice(2, 10)}`)
     store.setState((state) => ({ prefs: { ...state.prefs, watchlists: lists } }))
+    return result
+  },
+  alertAction: (action) => {
+    const { book, result } = applyAlertAction(store.state.prefs.alerts, action, Date.now(), () => `a-${Math.random().toString(36).slice(2, 10)}`)
+    store.setState((state) => ({ prefs: { ...state.prefs, alerts: book } }))
     return result
   },
 }

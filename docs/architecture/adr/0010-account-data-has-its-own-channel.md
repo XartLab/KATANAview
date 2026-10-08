@@ -1,6 +1,7 @@
 # 0010 — 跟账户走的数据存在个人偏好里，改动走控制器的另一个入口
 
-**状态：** 已采纳 · **来源：** #39 决定 2（用户确认：自选列表跟账户走，所有工作区共用一份；后端没有之前先存在本机）
+**状态：** 已采纳 · **来源：** #39 决定 2（用户确认：自选列表跟账户走，所有工作区共用一份；后端没有之前先存在本机）；
+#40 决定 3（价格告警同样跟账户走）
 
 ## 背景
 
@@ -12,6 +13,9 @@
 - 跟账户走的数据放进个人偏好（`Prefs`，存储键 `katana.console.prefs.v1`），跟指标收藏、数据源连接在一起；后端有了之后整份搬过去。
 - 自选列表的任何修改都是一个 `WatchlistAction`，交给 `controller.watchlistAction`；面板经 `PanelHost.watchlistAction` 调它，
   Agent 经 `window.katana.watchlist` 调它，都留同样的结果，Agent 的另记日志。动作的纯函数在 `panels/kit/watchlists.ts`。
+- 价格告警一样：用户与 Agent 的修改是 `AlertAction`，走 `controller.alertAction`（面板经 `PanelHost.alertAction`，Agent 经
+  `window.katana.alert`）。判定的结果（触发、过期）不是用户的修改，由告警判定（`workspace/alert-monitor.ts`）经
+  `controller.recordAlerts` 记进来；开着几个标签页时只有一个在判定（Web Locks）。
 - 面板实例只记自己显示哪个列表（面板设置），不存列表的内容。
 - 别的标签页改了个人偏好，这边收到存储事件就换成存储里的那份，免得下次写入把它盖掉。
 
@@ -23,4 +27,4 @@
 
 ## 不变量
 
-**自选列表只经 `controller.watchlistAction` 修改；面板不直接写个人偏好。**
+**自选列表只经 `controller.watchlistAction` 修改，价格告警只经 `controller.alertAction`（判定结果经 `recordAlerts`）；面板不直接写个人偏好。**
