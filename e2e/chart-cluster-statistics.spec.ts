@@ -75,3 +75,24 @@ test('chart-cluster-statistics-weekly', async ({ page }) => {
   })
   await expect(page.locator('.kc-chart-badges')).toContainText('集群统计要逐笔，只到日线（W 的柱跨天）；先按 K 线算')
 })
+
+test('chart-cluster-statistics-reorder', async ({ page }) => {
+  // #116：在左边的行名上按住拖，把 Volume 拖到最上面；松手后图层参数记下新的先后，表格按它画。
+  await page.setViewportSize({ width: 680, height: 520 })
+  await openClusters(page, { chartType: 'footprint' }, { delta: true, sessionDelta: true, volume: true })
+  const at = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const rect = chart.element.getBoundingClientRect()
+    const pane = chart.panes()[1]
+    return { x: rect.left + 20, top: rect.top + pane.top, height: pane.height }
+  })
+  await page.mouse.move(at.x, at.top + (at.height * 5) / 6)
+  await page.mouse.down()
+  await page.mouse.move(at.x, at.top + at.height / 2, { steps: 4 })
+  await page.mouse.move(at.x, at.top + 4, { steps: 4 })
+  await page.mouse.up()
+  const actions = await page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'layer'))
+  expect(actions).toEqual([{ type: 'layer', id: 'cs', params: { delta: true, sessionDelta: true, volume: true, rowOrder: 'volume,delta,sessionDelta' } }])
+  await page.mouse.move(0, 0)
+  await expectPanel(page, 'chart-cluster-statistics-reorder.png')
+})

@@ -104,16 +104,16 @@ const host: PanelHost = {
     return { ok: true }
   },
 }
-/** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置照应用一样生效。 */
+/** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
 
 function Harness() {
-  const [state, setState] = useState({ symbol, settings })
+  const [state, setState] = useState({ symbol, settings, layers })
   const [dialog, setDialog] = useState<string | null>(null)
   const instance: PanelInstance = {
     id: 'harness', kind, symbol: state.symbol, group,
-    config: { settings: state.settings, columns, toolbar: { hidden: [], order: [] }, layers, template: null },
+    config: { settings: state.settings, columns, toolbar: { hidden: [], order: [] }, layers: state.layers, template: null },
   }
   const ctx: PanelContext = {
     instance, workspaceId: 'harness', spec,
@@ -124,6 +124,10 @@ function Harness() {
       actions.push(action)
       if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
       if (action.type === 'set') setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+      if (action.type === 'layer') setState((current) => {
+        const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
       return { ok: true }
     },
     openSettings: () => {},
