@@ -133,7 +133,11 @@ function LayerInputRow({ input, value, overridden, onValue }: { input: LayerInpu
       {input.max - input.min <= 1000 && <Slider label={input.label} value={Number(value)} min={input.min} max={input.max} step={input.step} onValue={(next) => onValue(fit(next))} />}
       <NumberInput label={input.label} value={Number(value)} min={input.min} max={input.max} step={input.step} width={84} onValue={(next) => onValue(fit(next))} />
     </span>
-  } else if (input.type === 'enum') control = <Select label={input.label} value={String(value)} options={input.options} onValue={onValue} width={220} />
+  } else if (input.type === 'enum') {
+    // 存的不在选项里（选项改过、Agent 塞了别的）就按默认显示，跟面板读参数时一样。
+    const known = input.options.some(([id]) => id === value) ? String(value) : String(input.default)
+    control = <Select label={input.label} value={known} options={input.options} onValue={onValue} width={220} />
+  }
   else if (input.type === 'color') {
     // 只认 #rrggbb；存的不是（Agent、导入的模板塞了别的）就按默认显示。
     const color = /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : input.default

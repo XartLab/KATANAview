@@ -104,6 +104,8 @@ export type PanelContext = {
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =
   | { type: 'connections' }
+  /** 提示音的总开关、音量与试听。 */
+  | { type: 'sound' }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
   | { type: 'instruments'; widgetId?: string; symbol?: string | null; query?: string; mode?: 'switch' | 'compare' | 'watchlist'; list?: string }
   | { type: 'unbuilt'; name: string; reference: string }

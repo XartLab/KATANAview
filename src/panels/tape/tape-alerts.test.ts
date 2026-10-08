@@ -6,7 +6,7 @@ import { emptyMeter, meterAdd, meterStrength, mergeTrades, tapeRows, type TapeRo
 
 const quote = (bidSize: number, askSize: number): Quote => ({ bid: 100, bidSize, ask: 101, askSize })
 const trade = (id: string, time: number, price: number, amount: number, side: Trade['side'], before?: Quote): Trade => ({ id, time, price, amount, side, before })
-const alert = (patch: Partial<TapeAlert>): TapeAlert => ({ id: 'a', mode: 'cumulative', min: 0, max: 0, color: '#fc0', row: true, sound: false, tone: 'chime', ...patch })
+const alert = (patch: Partial<TapeAlert>): TapeAlert => ({ id: 'a', mode: 'cumulative', min: 0, max: 0, color: '#fc0', row: true, sound: false, tone: 'mid', ...patch })
 const layer = (id: string, params: Layer['params'], hidden = false): Layer => ({ id, ref: ALERT_REF, hidden, params })
 
 describe('磁带的提醒', () => {
@@ -41,11 +41,11 @@ describe('磁带的提醒', () => {
       layer('off', { min: 2 }, true),
       layer('empty', {}),
       { id: 'rsi', ref: 'rsi', hidden: false },
-      layer('y', { mode: 'nope', max: 9, sound: true, tone: 'buzz', row: false, color: '#123456' }),
+      layer('y', { mode: 'nope', max: 9, sound: true, tone: 'high', row: false, color: '#123456' }),
     ])
     expect(alerts.map((item) => item.id)).toEqual(['x', 'y'])
-    expect(alerts[0]).toMatchObject({ mode: 'ask', min: 2, max: 0, row: true, sound: false, tone: 'chime', color: '#ffc03a' })
-    expect(alerts[1]).toMatchObject({ mode: 'cumulative', max: 9, row: false, sound: true, tone: 'buzz', color: '#123456' })
+    expect(alerts[0]).toMatchObject({ mode: 'ask', min: 2, max: 0, row: true, sound: false, tone: 'mid', color: '#ffc03a' })
+    expect(alerts[1]).toMatchObject({ mode: 'cumulative', max: 9, row: false, sound: true, tone: 'high', color: '#123456' })
   })
 
   it('底色只认 #rrggbb，别的按默认；最小比最大还大的不生效', () => {

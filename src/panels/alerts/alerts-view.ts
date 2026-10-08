@@ -1,6 +1,6 @@
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
-import { TONES } from '../kit/alert-sound'
+import { PITCHES } from '../kit/alert-sound'
 import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
 import type { HostWorkspaces } from '../kit/host'
 import { formatDayMinute } from '../kit/time-format'
@@ -66,7 +66,7 @@ export function tapeAlertRows(state: HostWorkspaces): TapeAlertRow[] {
         return {
           widgetId: widget.id, layerId: layer.id, where, symbol: widget.symbol,
           label: `${index + 1}. ${alertLabel(layer)}`, unit: alertUnit(alert, widget.config.settings.units), color: alert.color,
-          tone: alert.sound ? TONES.find(([id]) => id === alert.tone)?.[1] ?? null : null,
+          tone: alert.sound ? PITCHES.find(([id]) => id === alert.tone)?.[1] ?? null : null,
           on: !layer.hidden,
         }
       })

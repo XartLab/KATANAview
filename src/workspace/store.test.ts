@@ -209,6 +209,19 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.watchlists.map((list) => list.name)).toEqual(['自选', '别处建的'])
   })
 
+  it('提示音的总音量与静音存进个人偏好：刷新后还在，坏值用默认，从存储现读再改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+    controller.setSound({ volume: 140.6 })
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 100 })
+    // 别的标签页刚静音：这里改音量不会把静音盖掉。
+    createConsoleController(storage).setSound({ muted: true })
+    controller.setSound({ volume: 30 })
+    expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+  })
+
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

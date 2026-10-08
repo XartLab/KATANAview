@@ -16,7 +16,7 @@ Nothing has been released yet. This entry describes what the application does to
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
   the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.
-  Personal preferences — indicator favourites, data-source connections, watchlists and alerts — are shared
+  Personal preferences — indicator favourites, data-source connections, watchlists, alerts and sound — are shared
   by all workspaces and stay in sync between open browser tabs.
 - **One panel contract.** Every panel declares its settings, columns, toolbar tools, layers and
   body; the settings dialog, the nine template actions, column and toolbar customisation,
@@ -48,8 +48,8 @@ Nothing has been released yet. This entry describes what the application does to
   Alerts, as in ATAS Smart Tape: add as many as you like from the toolbar, each watching the merged
   order size, aggressive sells, aggressive buys, or the best bid, best ask or either side's size
   at the moment of the trade, within a size range. Matching rows (or just their size cell) get the
-  alert's background colour, and an alert can play one of three built-in sounds when new trades
-  match. The top line now also shows buy/sell strength, the share of aggressive buying with older
+  alert's background colour, and an alert can play a short tick at a low, middle or high pitch
+  when new trades match, so you can tell which alert is ringing. The top line now also shows buy/sell strength, the share of aggressive buying with older
   trades fading out, and you can set both the window for the trade rate and the strength's half-life.
 - **Heatmap.** ATAS's order-book heatmap as its own panel: time runs left to right, price runs
   up, and the resting liquidity at each moment is coloured from cold to hot, with trades drawn as
@@ -149,6 +149,13 @@ Nothing has been released yet. This entry describes what the application does to
   and light up when one fires. When an alert fires, a popup with the instrument, level and trade
   price appears in the corner with a chime, in every open tab. Alerts and their trigger history
   belong to your account and are shared by all workspaces.
+- **Alert sounds you can tune out.** Alerts and tape alerts share one family of sounds built on
+  the familiar two-note chime, graded by urgency: a soft single tick for frequent tape alerts and
+  the rising two-note chime for price alerts. The same sound never repeats within 0.4 seconds, and
+  sounds always come with something on screen. The speaker at the right of the top bar mutes all
+  sounds with one click and shows when they are off; right-click it, or open **菜单 › 声音**, to set
+  the volume and hear each sound. The setting belongs to your account and applies to every
+  workspace and tab.
 - **Alerts panel.** All your price alerts in one list, as in TradingView's alert manager: each row
   shows the status (active, triggered, stopped or expired, with a coloured light), the instrument,
   the condition and how often it fires, the expiry, when it was created and when it last fired.

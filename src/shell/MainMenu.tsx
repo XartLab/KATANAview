@@ -59,6 +59,7 @@ export function MainMenu({ controller, workspaceId, workspaces, archiveStatus, o
       <Menu.Portal><Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
         <Menu.Popup className="k-pop kc-main-menu" aria-label="主菜单">
           <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'connections' })}>连接</Menu.Item>
+          <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'sound' })}>声音</Menu.Item>
           <Menu.SubmenuRoot>
             <Menu.SubmenuTrigger className="k-pop-item">工作区<span aria-hidden="true">›</span></Menu.SubmenuTrigger>
             <Menu.Portal><Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">

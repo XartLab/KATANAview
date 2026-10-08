@@ -159,7 +159,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     expect(merged.fills).toEqual([])
   })
 
-  const alert = (patch: Partial<TapeAlert>): TapeAlert => ({ id: 'x', mode: 'cumulative', min: 0, max: 0, color: '#fc0', row: true, sound: false, tone: 'chime', ...patch })
+  const alert = (patch: Partial<TapeAlert>): TapeAlert => ({ id: 'x', mode: 'cumulative', min: 0, max: 0, color: '#fc0', row: true, sound: false, tone: 'mid', ...patch })
 
   it('提醒：合的那一行铺提醒的底色（整行，或只铺数量那一格）；累计成交看合成后的那一单', async () => {
     // 同一毫秒两笔主动买（1 + 2）：合成后 3 个币。
@@ -179,7 +179,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
   })
 
   it('响提醒：实时进来的成交合了要响的提醒才回报，打开时拉的历史不响；不响的提醒不回报', async () => {
-    const loud = alert({ id: 'loud', mode: 'ask', min: 2, sound: true, tone: 'ping' })
+    const loud = alert({ id: 'loud', mode: 'ask', min: 2, sound: true, tone: 'high' })
     const quiet = alert({ id: 'quiet', mode: 'ask', min: 2 })
     const { push, rings } = setup(Promise.resolve([trade('old', 100, 5, 'buy', 1)]), { units: 'base' }, [loud, quiet])
     await Promise.resolve()
@@ -188,7 +188,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     push([trade('small', 100, 1, 'buy', 2)])
     expect(rings).toEqual([])
     push([trade('big', 100, 3, 'buy', 3), trade('big2', 100, 4, 'buy', 4)])
-    expect(rings).toEqual([{ type: 'alert', id: 'loud', tone: 'ping' }])
+    expect(rings).toEqual([{ type: 'alert', id: 'loud', tone: 'high' }])
   })
 
   it('响提醒按画面上的行：已经有的成交重推不响；被筛掉的不响；一单分两批到时，合成后够量就响', async () => {

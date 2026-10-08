@@ -105,7 +105,7 @@ test('tape-alert-sound', async ({ page }) => {
   })
   await openPanel(page, {
     kind: 'smartTape', time: AT, settings: { units: 'base' },
-    layers: [{ id: 'buys', ref: 'alert', hidden: false, params: { mode: 'ask', min: 0.0001, sound: true, tone: 'ping' } }],
+    layers: [{ id: 'buys', ref: 'alert', hidden: false, params: { mode: 'ask', min: 0.0001, sound: true, tone: 'high' } }],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await page.waitForTimeout(300)
