@@ -26,10 +26,10 @@ Nothing has been released yet. This entry describes what the application does to
 - **Footprint charts.** Choosing Footprint as the chart type draws every bar as a column of
   price rows built from individual trades: seller-initiated volume on the left, buyer-initiated
   on the right, shaded by delta, with imbalances highlighted, the busiest row outlined and the
-  70% value area marked. It works on non-time bars and on time bars up to one day. Contents
-  (bid × ask, delta or volume), colours, row size, imbalance thresholds, the point of control and
-  the value area are set on the chart's Footprint settings page; settings not built yet say so in
-  the corner and fall back to the defaults.
+  70% value area marked. It works on non-time bars and on time bars up to one day. ATAS's ten
+  contents, seven display modes and nine colour schemes, a second footprint drawn over the first,
+  row size, imbalance thresholds, the point of control and the value area are all set on the
+  chart's Footprint settings page.
 - **Non-time bars.** Charts can be drawn in any of the six ATAS bar types — Tick, Volume, Delta,
   Range, Renko (with wicks) and Reversal — built from individual trades in the background, so the
   page stays smooth while a day of trades is processed. Pick one under "Non-time bars" in the

@@ -34,11 +34,14 @@ test('chart-footprint-delta', async ({ page }) => {
   await expectPanel(page, 'chart-footprint-delta.png')
 })
 
-test('chart-footprint-pending', async ({ page }) => {
-  // 这一版还没做的内容、显示方式：角落说一句，先按默认画。周线足迹（柱跨天）先按蜡烛画。
-  await openFootprint(page, { footprintContent: 'trades', footprintMode: 'volumeProfile' })
-  await expect(page.locator('.kc-chart-badges')).toContainText('内容 trades 先按 Bid × Ask 写')
-  await expect(page.locator('.kc-chart-badges')).toContainText('显示方式 volumeProfile 先按 Full Row 画')
+test('chart-footprint-profile', async ({ page }) => {
+  // Bid/Ask Profile 配热力色，再叠一层 Volume Profile（照 ATAS 的 Additional Footprint）。
+  await openFootprint(page, { footprintMode: 'bidAskProfile', footprintColors: 'heatVolume', additionalFootprint: true, additionalMode: 'volumeProfile', additionalColors: 'solid' })
+  await expectPanel(page, 'chart-footprint-profile.png')
+})
+
+test('chart-footprint-weekly', async ({ page }) => {
+  // 周线足迹（柱跨天，从逐笔建不了）：先按蜡烛画，角落说一句。
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'footprint', timeframe: 'W' } })
   await expect(page.locator('.kc-chart-badges')).toContainText('足迹只到日线')
 })

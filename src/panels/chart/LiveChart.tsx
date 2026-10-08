@@ -90,7 +90,8 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
       label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
       countdown: settings.countdown !== false && settings.axisCountdown !== 'off',
     },
-    maxima: (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
+    // 足迹的格子里写着数，极值标注会盖住最高最低那几行，足迹不画。
+    maxima: footprint ? 'off' : (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? TIMEFRAME_MS[String(settings.timeframe)] ?? null : null,
