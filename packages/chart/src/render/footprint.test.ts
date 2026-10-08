@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import { PriceScale } from '../model/price-scale'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, PRICE_VOLUME, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
+import { drawFootprint, footprintNumber } from './footprint'
+import type { Frame } from './frame'
+
+// 记录型画布：只记调用，不画像素。
+type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown; font?: unknown }
+function recorder() {
+  const calls: Call[] = []
+  const state: Record<string, unknown> = {}
+  const ctx = new Proxy(state, {
+    get(target, key: string) {
+      if (key in target) return target[key]
+      return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle, stroke: target.strokeStyle, font: target.font })
+    },
+    set(target, key: string, value) { target[key] = value; return true },
+  }) as unknown as CanvasRenderingContext2D
+  return { ctx, calls }
+}
+
+/** 一根柱：[价位, 主动买, 主动卖]。 */
+function bar(time: number, rows: readonly (readonly [number, number, number])[]): Bar {
+  const levels = new Float64Array(rows.length * PRICE_VOLUME.stride)
+  rows.forEach(([price, buy, sell], index) => levels.set([price, buy + sell, 1, buy, sell], index * PRICE_VOLUME.stride))
+  const prices = rows.map(([price]) => price)
+  return { time, open: prices[0], high: Math.max(...prices), low: Math.min(...prices), close: prices[prices.length - 1], volume: rows.reduce((sum, [, b, s]) => sum + b + s, 0), priceVolumes: levels }
+}
+
+const BARS = [
+  bar(0, [[100, 0, 10], [101, 15, 3], [102, 2, 0]]),
+  bar(60_000, [[101, 4, 4], [102, 9, 1]]),
+]
+
+function frame(spacing: number, patch: DeepPartial<ChartOptions> = {}, bars: Bar[] = BARS): Frame {
+  const options = mergeOptions(DEFAULT_OPTIONS, { seriesType: 'footprint', timeScale: { barSpacing: spacing, maxBarSpacing: 400, rightOffset: 0 }, ...patch, footprint: { rows: 1, tickSize: 1, ...patch.footprint } })
+  const time = new TimeScale(options.timeScale)
+  time.setWidth(400)
+  time.setCount(bars.length)
+  const price = new PriceScale(options.priceScale)
+  price.setHeight(300)
+  price.autoFit(99, 103, 102)
+  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, dpr: 1 } }
+}
+
+const extent = (f: Frame) => ({ ...f.time.visibleRange(), volume: 0 })
+const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => [call.args[0], call.fill])
+
+describe('足迹画法', () => {
+  it('Bid × Ask：左边写主动卖、右边写主动买；失衡的数用涨跌色', () => {
+    const { ctx, calls } = recorder()
+    const f = frame(120)
+    drawFootprint(ctx, f, extent(f))
+    const written = texts(calls)
+    const { up, down, text } = DEFAULT_OPTIONS.colors
+    // 第一根：101 的买 15 ≥ 1.5 × 100 的卖 10（买方失衡），101 的卖 3 ≥ 1.5 × 102 的买 2（卖方失衡）
+    expect(written.slice(0, 6)).toEqual([['10', text], ['0', text], ['3', down], ['15', up], ['0', text], ['2', text]])
+  })
+
+  it('底色按 Delta 分涨跌色；POC 那一行描框', () => {
+    const { ctx, calls } = recorder()
+    const f = frame(120)
+    drawFootprint(ctx, f, extent(f))
+    const fills = calls.filter((call) => call.op === 'fill').map((call) => String(call.fill))
+    expect(fills.some((color) => color.startsWith('rgba(91,211,107'))).toBe(true)
+    expect(fills.some((color) => color.startsWith('rgba(255,90,90'))).toBe(true)
+    expect(calls.filter((call) => call.op === 'stroke').map((call) => call.stroke)).toContain(DEFAULT_OPTIONS.colors.line)
+  })
+
+  it('Delta、成交量两种内容', () => {
+    const delta = recorder()
+    const f = frame(120, { footprint: { content: 'delta' } })
+    drawFootprint(delta.ctx, f, extent(f))
+    expect(texts(delta.calls).slice(0, 3).map(([value]) => value)).toEqual(['-10', '+12', '+2'])
+    const volume = recorder()
+    const g = frame(120, { footprint: { content: 'volume' } })
+    drawFootprint(volume.ctx, g, extent(g))
+    expect(texts(volume.calls).slice(0, 3).map(([value]) => value)).toEqual(['10', '18', '2'])
+  })
+
+  it('柱窄到写不下字只留色块；再窄画蜡烛', () => {
+    const blocks = recorder()
+    const f = frame(30)
+    drawFootprint(blocks.ctx, f, extent(f))
+    expect(texts(blocks.calls)).toEqual([])
+    expect(blocks.calls.some((call) => call.op === 'rect')).toBe(true)
+    const candles = recorder()
+    const g = frame(10)
+    drawFootprint(candles.ctx, g, extent(g))
+    expect(candles.calls.some((call) => call.op === 'roundRect' || call.op === 'rect')).toBe(true)
+    expect(candles.calls.filter((call) => call.op === 'stroke')).toEqual([])
+  })
+
+  it('没有价位明细的柱画成蜡烛', () => {
+    const { ctx, calls } = recorder()
+    const plain: Bar = { time: 0, open: 100, high: 102, low: 99, close: 101, volume: 5 }
+    const f = frame(120, {}, [plain])
+    drawFootprint(ctx, f, extent(f))
+    expect(texts(calls)).toEqual([])
+    expect(calls.some((call) => call.op === 'fill' && call.fill === DEFAULT_OPTIONS.colors.up)).toBe(true)
+  })
+
+  it('格子里的数：大数缩写，小数按量级留位', () => {
+    expect([0, 0.5, 1.234, 12.34, 123.4, 12_345, 123_456, 1_234_567].map(footprintNumber)).toEqual(['0', '0.5', '1.23', '12.3', '123', '12.3K', '123K', '1.23M'])
+  })
+})
+
+describe('足迹画法：对数轴', () => {
+  it('对数轴按价格轴现画：差得很远的两个价位，格子都落在各自的价上', () => {
+    const { ctx, calls } = recorder()
+    const f = frame(120, { priceScale: { mode: 'log' } }, [bar(0, [[10, 1, 2], [1000, 3, 1]])])
+    f.price.setOptions({ mode: 'log' })
+    f.price.autoFit(5, 2000, 1000)
+    drawFootprint(ctx, f, extent(f), undefined)
+    const tops = calls.filter((call) => call.op === 'rect').map((call) => call.args[1] as number)
+    expect(tops).toContain(Math.round(f.price.yOf(10.5)))
+    expect(tops).toContain(Math.round(f.price.yOf(1000.5)))
+  })
+})

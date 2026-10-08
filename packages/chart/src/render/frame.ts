@@ -5,6 +5,7 @@ import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
 import type { StudyOutput } from '../studies/types'
 import { CANDLE, candleWidth, wickWidth } from './candle-geometry'
+import type { FootprintCache } from './footprint'
 import { px } from './canvas'
 
 // 一帧要画的全部输入（Frame）与跟它相关的取值：窗格视角、可见范围、刻度、柱宽。
@@ -46,6 +47,8 @@ export type Frame = {
   last?: Bar
   /** 时间刻度的挑选缓存（引擎持有一份，跨帧复用）；省略时现算。 */
   marks?: TimeMarks
+  /** 足迹画完的柱的位图（引擎持有一份，跨帧复用）；省略时每帧现画。 */
+  footprints?: FootprintCache
   /** 挂在图上的可画层（含内置的），按挂上的先后画。 */
   primitives?: readonly ChartPrimitive[]
   /** 动画时钟（performance.now）；省略时用 now。 */

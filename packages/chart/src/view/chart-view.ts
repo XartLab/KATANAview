@@ -2,6 +2,7 @@ import { indexOfTime } from '../model/bars'
 import type { ChartModel, Extent } from '../model/chart-model'
 import { paneAt, type PaneInfo } from '../model/panes'
 import { TimeMarks } from '../model/time-ticks'
+import { FootprintCache } from '../render/footprint'
 import type { Bar, ChartMouseEvent, CrosshairEvent, VisibleRangeEvent } from '../model/types'
 import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion'
 import { builtinPrimitives } from '../primitives/builtins'
@@ -93,6 +94,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const priceFaders = new Map<string, Fader<number>>()
   const timeFader = new Fader<{ time: number; label: string }>()
   const marks = new TimeMarks()
+  const footprints = new FootprintCache()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
@@ -156,7 +158,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
-      bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), marks, primitives,
+      bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), marks, footprints, primitives,
       last: model.last(),
       reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
       labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
