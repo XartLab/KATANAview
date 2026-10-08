@@ -7,8 +7,8 @@ import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
 import { readStatsPalette } from '../kit/stats-chart'
 import { StatsHeader } from '../kit/StatsHeader'
+import { formatDayMinute } from '../kit/time-format'
 import type { PanelContext } from '../kit/types'
-import { bucketTime } from './volume-stats-model'
 import { VOLUME_STATS_PAINTER, type VolumeStatsStatus, type VolumeStatsView } from './volume-stats-painter'
 
 // 成交量统计主体（主线程这一半）：头部的读数是 DOM，图交给画图 Worker 画，K 线也在 Worker 里收（volume-stats-painter.ts）。
@@ -44,7 +44,7 @@ function VolumeStats({ source, symbol }: { source: string; symbol: string }) {
 
   return <div className="kc-stats">
     <StatsHeader
-      label={readout?.time ? bucketTime(readout.time) : '24 小时成交额'} hint={HINT}
+      label={readout?.time ? formatDayMinute(readout.time) : '24 小时成交额'} hint={HINT}
       value={readout?.total ?? null} change={readout?.change ?? null}
       sides={[{ label: '主动买', value: readout?.buy ?? null, tone: 'up' }, { label: '主动卖', value: readout?.sell ?? null, tone: 'down' }]}
     />

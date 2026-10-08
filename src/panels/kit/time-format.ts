@@ -1,4 +1,4 @@
-// 成交带类面板（逐笔成交带、Bid/Ask Tape……）的时间写法。
+// 面板（成交带、统计面板……）共用的时间写法。
 
 const pad = (value: number, width = 2) => String(value).padStart(width, '0')
 
@@ -7,4 +7,10 @@ export function formatTime(time: number, milliseconds = false): string {
   const date = new Date(time)
   const seconds = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   return milliseconds ? `${seconds}.${pad(date.getMilliseconds(), 3)}` : seconds
+}
+
+/** 统计面板指着某一格时的时刻（本地）：10月8日 08:00（照 OpenMarket 的 Jan 5, 08:00）。 */
+export function formatDayMinute(time: number): string {
+  const date = new Date(time)
+  return `${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }

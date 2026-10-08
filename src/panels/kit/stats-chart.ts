@@ -7,6 +7,7 @@ import type { Context2D } from './paint-protocol'
 // - 两线之间铺上面那条线的颜色（淡），两线下面都铺一层很淡的中性色；
 // - 指针下的那一格画一条竖线，两条线上各一个点（点外面一圈底色，压在线上分得开）。
 // 平滑用 d3-shape 的 monotoneX：曲线不冲过数据点，量不会画成负的、也不会凭空冒出峰。
+// 没有数的格（NaN，例：数据源那一段没有记录）断开不画，不连成一条假的线。
 
 export type StatsChartPalette = { up: string; down: string; neutral: string; guide: string; background: string }
 
@@ -49,6 +50,7 @@ export function statsRange(a: readonly number[], b: readonly number[], zero: boo
   let low = Infinity
   let high = -Infinity
   for (const value of [...a, ...b]) {
+    if (!Number.isFinite(value)) continue
     low = Math.min(low, value)
     high = Math.max(high, value)
   }
@@ -66,9 +68,10 @@ export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly n
   const bottom = height - BOTTOM
   const x = (i: number) => (count === 1 ? width / 2 : INSET + (i * (width - 2 * INSET)) / (count - 1))
   const y = (value: number) => bottom - ((value - low) / (high - low)) * (bottom - TOP)
-  const curve = line<number>().x((_, i) => x(i)).y(y).curve(curveMonotoneX).context(g as CanvasRenderingContext2D)
-  const below = area<number>().x((_, i) => x(i)).y0(bottom).y1(y).curve(curveMonotoneX).context(g as CanvasRenderingContext2D)
-  const above = area<number>().x((_, i) => x(i)).y0(0).y1(y).curve(curveMonotoneX).context(g as CanvasRenderingContext2D)
+  const context = g as CanvasRenderingContext2D
+  const curve = line<number>().defined(Number.isFinite).x((_, i) => x(i)).y(y).curve(curveMonotoneX).context(context)
+  const below = area<number>().defined(Number.isFinite).x((_, i) => x(i)).y0(bottom).y1(y).curve(curveMonotoneX).context(context)
+  const above = area<number>().defined(Number.isFinite).x((_, i) => x(i)).y0(0).y1(y).curve(curveMonotoneX).context(context)
   // 一块区域 = 在 fill 那条线下面、又在 clip 那条线上面（或下面）的部分。
   const shade = (clip: () => void, fill: readonly number[], color: string, alpha: number) => {
     g.save()
@@ -99,7 +102,7 @@ export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly n
   g.fillRect(Math.round(at) - 0.5, 0, 1, height)
   for (const [series, color] of [[a, palette.up], [b, palette.down]] as const) {
     const value = series[hover]
-    if (value === undefined) continue
+    if (value === undefined || !Number.isFinite(value)) continue
     g.beginPath()
     g.arc(at, y(value), DOT + 1.5, 0, Math.PI * 2)
     g.fillStyle = palette.background

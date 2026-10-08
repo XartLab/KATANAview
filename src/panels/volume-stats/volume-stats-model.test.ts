@@ -1,7 +1,7 @@
 import type { Bar } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
 import { describe, expect, it } from 'vitest'
-import { BUCKET_MS, INTERVAL, WINDOW, bucketTime, bucketsAt, hasBuyVolume, mergeBar, volumeReadout } from './volume-stats-model'
+import { BUCKET_MS, INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar, volumeReadout } from './volume-stats-model'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 10)
 const LAST = Date.UTC(2026, 9, 8, 3)
@@ -44,10 +44,6 @@ describe('成交量统计的模型', () => {
   it('K 线没有主动买量就分不出买卖', () => {
     expect(hasBuyVolume([bar(1, 1, 1)])).toBe(true)
     expect(hasBuyVolume([bar(1, 1)])).toBe(false)
-  })
-
-  it('指着的那一格写本地的「几月几日 时:分」', () => {
-    expect(bucketTime(new Date(2026, 0, 5, 8, 0).getTime())).toBe('1月5日 08:00')
   })
 
   it('跟模拟市场对得上：30 分钟 K 线有主动买量，24 小时里每一格都有成交', async () => {

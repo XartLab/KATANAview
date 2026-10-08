@@ -116,9 +116,16 @@ Nothing has been released yet. This entry describes what the application does to
   to read one step instead, with its time and its change against the step before. Volume is
   converted to dollars at each step's typical price. Unlike OpenMarket, you can pick the instrument,
   link it to other panels and open more than one.
+- **Liquidity Stats.** OpenMarket's 24-hour view of how much resting liquidity sits near the price.
+  Two smoothed lines show the dollar value of bids and asks within 2.5% of the mid price, each
+  30-minute step being the average of one book per minute. The header shows the book right now,
+  its change against the last 30-minute average, and the bid and ask sides; point at the chart to
+  read one step instead. Like Volume Stats, you can pick the instrument, link it and open more than
+  one.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
-  Bid/Ask Tape, Order Book Delta and Volume Stats receive their data and draw in a background
-  worker, so they keep updating at full speed even while the rest of the interface is busy.
+  Bid/Ask Tape, Order Book Delta, Volume Stats and Liquidity Stats receive their data and draw in a
+  background worker, so they keep updating at full speed even while the rest of the interface is
+  busy.
 - **An agent interface.** `window.katana` reads application state and changes panels through
   the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
