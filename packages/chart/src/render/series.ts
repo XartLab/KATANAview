@@ -1,9 +1,11 @@
 import type { Bar } from '../model/types'
+import type { StudyMarks } from '../studies/types'
 import { wickWidth } from './candle-geometry'
 import { drawCandles } from './candles'
 import { px, withAlpha, type Ctx } from './canvas'
 import { drawFootprint } from './footprint'
 import { barLeft, barWidth, type Frame } from './frame'
+import { barPaint, cellsByBar } from './study-marks'
 
 // 主图序列：按图型分派（蜡烛在 candles.ts），以及成交量。
 
@@ -21,7 +23,9 @@ export function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: n
 }
 
 /** paint：指标给 K 线涂的颜色（照 ATAS 的 PaintBars），蜡烛类、美国线用。 */
-export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, paint?: (index: number) => string | null | undefined) {
+/** marks：指标的主图标注里给 K 线涂色（barColors）与足迹格子涂色（cells）的部分在这里画。 */
+export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, marks: readonly StudyMarks[] = []) {
+  const paint = barPaint(marks)
   switch (frame.options.seriesType) {
     case 'candles': case 'heikinAshi': return drawCandles(ctx, frame, extent, false, false, paint)
     case 'hollow': return drawCandles(ctx, frame, extent, true, false, paint)
@@ -33,7 +37,7 @@ export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: n
     case 'area': return drawArea(ctx, frame, extent)
     case 'hlcArea': return drawHlcArea(ctx, frame, extent)
     case 'baseline': return drawBaseline(ctx, frame, extent)
-    case 'footprint': return drawFootprint(ctx, frame, extent, frame.footprints)
+    case 'footprint': return drawFootprint(ctx, frame, extent, frame.footprints, cellsByBar(marks))
   }
 }
 

@@ -33,7 +33,14 @@ Nothing has been released yet. This entry describes what the application does to
 - **Order-flow marks.** Stacked Imbalance, Unfinished Auction and Exhaustion draw on the price
   chart as in ATAS: thick lines at stacked imbalances, lines from unfinished auction highs and lows
   until price comes back, and highlighted cells where buying or selling exhausted. Delta can mark
-  divergences with dots above or below the bars.
+  divergences with dots above or below the bars. Highlighted cells show on the footprint.
+- **Imbalance Ratio, Maximum Levels and Speed of Tape.** Imbalance Ratio highlights footprint cells
+  where one side outweighs the other four times and puts a box below each rising bar (above each
+  falling bar) counting buy and sell imbalances. Maximum Levels draws a line at the right edge of
+  the chart, with its price on the axis, at the level that traded the most today — or yesterday,
+  this or last week or month, or everything loaded — by volume, bid, ask, delta or trades. Speed of
+  Tape shows how many trades printed in the last 15 seconds; bars that outpace its filter line turn
+  yellow, and so do the matching candles, with a short signal line at their middle.
 - **Order-flow indicators.** Delta, CVD and Bid Ask now work like ATAS's: Delta draws candles
   whose wicks show how far the delta swung inside each bar, with histogram and OHLC styles,
   absolute values, filters, orange divergent bars and absorption marks; CVD draws candles that

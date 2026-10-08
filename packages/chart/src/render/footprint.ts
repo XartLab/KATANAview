@@ -1,6 +1,7 @@
 import { autoGroup, barFootprint, BUY_IMBALANCE, SELL_IMBALANCE, type BarFootprint } from '../model/footprint'
 import { formatVolume } from '../model/format'
 import type { Bar, FootprintColors, FootprintContent, FootprintMode } from '../model/types'
+import type { MarkCell } from '../studies/types'
 import { drawCandles } from './candles'
 import { fontSize, px, withAlpha, type Ctx } from './canvas'
 import type { Frame } from './frame'
@@ -12,6 +13,7 @@ import { paletteColor, type HeatStop } from '../model/heat-color'
 //   默认按 Delta 分涨跌色、深浅按 |Delta| 占这根柱里最大的几成（分 8 档，同色同深浅的格子一次填完）。
 // - 数字（Content）：默认 Bid × Ask，左边主动卖、右边主动买；失衡的那个数用涨色 / 跌色写（可加粗）。
 // - 第二足迹（Additional Footprint）按自己的显示方式、配色、内容画在第一层上面。
+// - 指标的价位格子（marks.cells，照 ATAS 的价位选择）涂在格子底色之上、数字之下。
 // - POC 那一行描一道框；价值区在柱左边画一道竖条。
 // - 柱间距不到 textWidth 只留色块，不到 candleWidth 整张图画蜡烛（ATAS 的 Auto Transform Candles to Clusters）；没有价位明细的柱画蜡烛。
 // - 画完的柱缓存成位图（FootprintCache，用户 2026-10-08 定的做法）：平移时直接贴，只有变了的柱（实时那根）、换了行高或缩放了价格轴才重画。
@@ -84,7 +86,8 @@ const MAX_BITMAP = 8192
 /** 画一根柱要的东西：柱宽（设备像素）、几档并一行、最小价位、价格轴的缩放（每个价格单位多少设备像素，倒置时是负的）、写不写字、行高（CSS 像素）。 */
 type Geometry = { width: number; group: number; tick: number; scale: number; text: boolean; rowPx: number }
 
-export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, cache?: FootprintCache) {
+/** cells：指标的价位格子按柱的序号分好（见 study-marks.ts 的 cellsByBar）。 */
+export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, cache?: FootprintCache, cells?: ReadonlyMap<number, readonly MarkCell[]>) {
   const options = frame.options.footprint
   const spacing = frame.time.barSpacing
   if (spacing < options.candleWidth) return drawCandles(ctx, frame, extent, false)
@@ -114,14 +117,17 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
     const [y0, y1] = [frame.price.yOf(top), frame.price.yOf(bottom)]
     if (Math.max(y0, y1) < 0 || Math.min(y0, y1) > frame.layout.paneHeight) continue
     const height = Math.max(1, Math.round(Math.abs((top - bottom) * scale)) + 1)
-    let image = key ? cache!.take(bar, key) : null
+    const selected = cells?.get(index)
+    // 价位格子画进位图：格子变了（指标重算、开关）这根要重画。
+    const entry = selected?.length ? `${key}|${JSON.stringify(selected)}` : key
+    let image = key ? cache!.take(bar, entry) : null
     if (!image && stable && height <= MAX_BITMAP) {
       image = new OffscreenCanvas(geometry.width, height)
-      paintBar(image.getContext('2d')! as unknown as Ctx, frame, footprint, geometry, 0, (price) => Math.round((ref - price) * scale))
-      cache!.put(bar, key, image)
+      paintBar(image.getContext('2d')! as unknown as Ctx, frame, footprint, geometry, 0, (price) => Math.round((ref - price) * scale), selected)
+      cache!.put(bar, entry, image)
     }
     if (image) ctx.drawImage(image, left, origin)
-    else paintBar(ctx, frame, footprint, geometry, left, linear ? (price) => origin + Math.round((ref - price) * scale) : (price) => Math.round(frame.price.yOf(price) * dpr))
+    else paintBar(ctx, frame, footprint, geometry, left, linear ? (price) => origin + Math.round((ref - price) * scale) : (price) => Math.round(frame.price.yOf(price) * dpr), selected)
   }
   cache?.sweep()
   // 没有价位明细的柱一段一段画成蜡烛。
@@ -153,21 +159,24 @@ const HEAT: readonly HeatStop[] = [[0, '#14305c'], [0.35, '#1f7fa8'], [0.6, '#3f
 const HEAT_STEPS = 16
 const PROFILES = new Set<FootprintMode>(['bidAskProfile', 'volumeProfile', 'tradesProfile', 'deltaProfile', 'posNegDelta'])
 
-/** 画一根柱：y 把价格换成画布上的 y（设备像素）。同色同深浅的格子一次填完。 */
-function paintBar(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geometry, left: number, y: (price: number) => number) {
+/** 画一根柱：y 把价格换成画布上的 y（设备像素）。同色同深浅的格子一次填完。selected 是指标的价位格子。 */
+function paintBar(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geometry, left: number, y: (price: number) => number, selected?: readonly MarkCell[]) {
   const options = frame.options.footprint
   const colors = frame.options.colors
   const { dpr } = frame.layout
   const { width, group, tick } = geometry
   const { rows } = footprint
-  const box = (row: number): [number, number] => {
-    const a = y(rows.price[row] + (group - 0.5) * tick)
-    const b = y(rows.price[row] - 0.5 * tick)
+  /** 从 start 价起的那一行：上边与高（设备像素），行与行之间留 1px 缝。 */
+  const span = (start: number): [number, number] => {
+    const a = y(start + (group - 0.5) * tick)
+    const b = y(start - 0.5 * tick)
     const gap = Math.abs(b - a) > 4 * dpr ? Math.round(dpr) : 0
     return [Math.min(a, b), Math.max(1, Math.abs(b - a) - gap)]
   }
+  const box = (row: number) => span(rows.price[row])
   paintCells(ctx, frame, footprint, width, left, box, options)
   if (options.additional) paintCells(ctx, frame, footprint, width, left, box, options.additional)
+  if (selected) paintSelected(ctx, selected, geometry, left, span)
   const line = Math.max(1, Math.round(dpr))
   if (options.borders) {
     ctx.strokeStyle = withAlpha(colors.text, 0.18)
@@ -194,6 +203,22 @@ function paintBar(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geo
   if (!geometry.text) return
   paintNumbers(ctx, frame, footprint, geometry, left, box, options.content)
   if (options.additional && options.additional.content !== 'none') paintNumbers(ctx, frame, footprint, geometry, left, box, options.additional.content)
+}
+
+/** 指标的价位格子：一行（几个最小价位并的一行）同一边同一种颜色只涂一次，并一行的几档都失衡时颜色不叠深。 */
+function paintSelected(ctx: Ctx, selected: readonly MarkCell[], { width, group, tick }: Geometry, left: number, span: (start: number) => [number, number]) {
+  const half = Math.floor(width / 2)
+  const seen = new Set<string>()
+  for (const cell of selected) {
+    const start = Math.floor(Math.round(cell.price / tick) / group) * group
+    const id = `${start}|${cell.side ?? 'full'}|${cell.color}`
+    if (seen.has(id)) continue
+    seen.add(id)
+    const [top, height] = span(start * tick)
+    const [x, w] = cell.side === 'bid' ? [left, half] : cell.side === 'ask' ? [left + half, width - half] : [left, width]
+    ctx.fillStyle = cell.color
+    ctx.fillRect(x, top, w, height)
+  }
 }
 
 /** 一层的格子或长条：形状按显示方式，颜色按配色；同一种颜色的进一条路径一次填完。 */

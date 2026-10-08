@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRICE_VOLUME, type Bar } from '../model/types'
-import { exhaustion, stackedImbalance, unfinishedAuction } from './clusters'
+import { exhaustion, imbalanceRatio, maximumLevels, periodRange, stackedImbalance, unfinishedAuction } from './clusters'
 import { resolveInputs, studyDef } from './registry'
 import type { StudyInputs, StudyOutput } from './types'
 
@@ -77,5 +77,67 @@ describe('衰竭（照 ATAS Exhaustion.cs）', () => {
     const bottom = bar(0, [[100, 0, 1], [101, 0, 2], [102, 0, 3]])
     const marks = run(exhaustion, 'exhaustion', [bottom], { mode: 'bid', amount: 3 }).marks!
     expect([marks.dots!.map((dot) => dot.price), marks.cells![0].side]).toEqual([[100, 101, 102], 'bid'])
+  })
+})
+
+describe('失衡比率（照 ATAS ImbalanceRatio.cs）', () => {
+  // 从最高价往下斜着比：104 的买 2 对 103 的卖（没有，当 0）→ 买方失衡；103 的买（没有）对 102 的卖 20 → 卖方失衡在 102；
+  // 102 的买 3 对 101 的卖 2 不到 4 倍；101 的买 50 对 100 的卖 10 是 5 倍 → 买方失衡。Delta = 56 − 32 > 0。
+  const up = bar(0, [[100, 1, 10], [101, 50, 2], [102, 3, 20], [104, 2, 0]])
+  const down = bar(60_000, [[100, 1, 9]])
+  const marks = (inputs: StudyInputs = {}, bars = [up]) => run(imbalanceRatio, 'imbalance-ratio', bars, inputs).marks!
+  const text = (inputs: StudyInputs = {}) => marks(inputs).boxes![0].text
+
+  it('失衡的那一档涂半透明的买卖色；Delta ≥ 0 的柱在最低价下两档放数框，写「买 x 卖」', () => {
+    expect(marks().cells!.map((cell) => [cell.price, cell.color])).toEqual([[104, 'rgba(91,211,107,0.5)'], [102, 'rgba(255,90,90,0.5)'], [101, 'rgba(91,211,107,0.5)']])
+    expect(marks().boxes).toEqual([{ index: 0, price: 100, rows: -2, color: '#5bd36b', text: '2x1', textColor: '#101418' }])
+  })
+
+  it('倍数要超过（等于不算）；忽略零值时缺一边的不算；两边差不超过 difference 的不比', () => {
+    expect(text({ ratio: 5 })).toBe('1x1')
+    expect(text({ ignoreZero: true })).toBe('1x0')
+    expect(text({ difference: 2 })).toBe('1x1')
+  })
+
+  it('Delta < 0 的柱在最高价上两档放卖色的数框；上下数框能分别关掉', () => {
+    expect(marks({}, [up, down]).boxes![1]).toMatchObject({ index: 1, price: 100, rows: 2, color: '#ff5a5a', text: '0x0' })
+    expect(marks({ top: false }, [up, down]).boxes!.map((box) => box.index)).toEqual([0])
+    expect(marks({ bottom: false }, [up, down]).boxes!.map((box) => box.index)).toEqual([1])
+  })
+})
+
+describe('最大价位（照 ATAS MaxLevels.cs）', () => {
+  const DAY = 86_400_000
+  const bars = [
+    bar(DAY - 60_000, [[100, 50, 50]]),
+    bar(DAY, [[101, 10, 5], [102, 3, 2]]),
+    bar(DAY + 60_000, [[101, 4, 30], [103, 0, 1]]),
+  ]
+  const edge = (inputs: StudyInputs = {}) => run(maximumLevels, 'maximum-levels', bars, inputs).marks!.edges?.[0]
+
+  it('今天的分布里成交量最大的那一档：贴着右边画 300px、2px 的蓝线，价格轴上标价，线上写时间段', () => {
+    expect(edge()).toEqual({ price: 101, color: '#6495ed', width: 2, length: 300, axis: true, text: '今天', textOffset: 0 })
+  })
+
+  it('按主动卖、主动买、正负 Delta、笔数找；昨天、全部按各自的柱', () => {
+    const prices = ['bid', 'ask', 'positiveDelta', 'negativeDelta', 'ticks'].map((type) => edge({ type })!.price)
+    expect(prices).toEqual([101, 101, 102, 101, 101])
+    expect(edge({ period: 'lastDay' })!.price).toBe(100)
+    expect(edge({ period: 'contract' })!.price).toBe(100)
+    expect(edge({ period: 'lastWeek' })).toBeUndefined()
+  })
+
+  it('线上的字：时间段加量、只写量、都不写', () => {
+    expect([edge({ showValue: true })!.text, edge({ showValue: true })!.value]).toEqual(['今天', 49])
+    expect([edge({ showText: false, showValue: true })!.text, edge({ showText: false, showValue: true })!.value]).toEqual([undefined, 49])
+    expect([edge({ showText: false })!.text, edge({ showText: false })!.value]).toEqual([undefined, undefined])
+  })
+
+  it('时间段按 UTC：周从周一起，月从 1 号起', () => {
+    const friday = Date.UTC(2026, 9, 9, 12)
+    expect(periodRange(friday, 'currentDay')).toEqual([Date.UTC(2026, 9, 9), Infinity])
+    expect(periodRange(friday, 'currentWeek')).toEqual([Date.UTC(2026, 9, 5), Infinity])
+    expect(periodRange(Date.UTC(2026, 9, 11, 23), 'lastWeek')).toEqual([Date.UTC(2026, 8, 28), Date.UTC(2026, 9, 5)])
+    expect(periodRange(friday, 'lastMonth')).toEqual([Date.UTC(2026, 8, 1), Date.UTC(2026, 9, 1)])
   })
 })

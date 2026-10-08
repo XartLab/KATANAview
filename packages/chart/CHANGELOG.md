@@ -29,7 +29,19 @@ Nothing has been released yet. This entry describes what the engine does today.
   produced them, running a set number of bars or until price returns, and highlighted price cells
   that line up with footprint rows. Delta can also put divergence dots above or below the price
   bars. Studies can draw such marks on the main chart from any pane (`marks`: lines, cells, dots
-  and bar colours), and `compute` receives the chart's tick size (`env.tick`).
+  and bar colours), and `compute` receives the chart's tick size (`env.tick`). Highlighted cells
+  appear on footprint rows only, as ATAS draws its price selections on clusters.
+- **Imbalance Ratio, Maximum Levels and Speed of Tape.** Three more studies after ATAS's
+  open-source indicators. `imbalance-ratio` highlights cells where one side outweighs the diagonal
+  other side four times and puts a box two rows below each bar with positive delta (above each bar
+  with negative delta) counting buy and sell imbalances. `maximum-levels` finds the level with the
+  most volume (or bid, ask, positive or negative delta, or trades) today, yesterday, this or last
+  week or month, or across all loaded bars, and draws a 300-pixel line at the chart's right edge
+  with its price on the axis. `speed-of-tape` plots the trades (or volume, buys, sells or delta) of
+  the last 15 seconds against a moving filter line; faster bars turn yellow, paint their price bar
+  and draw a signal line at the bar's middle. Marks gain lines anchored to the right edge with axis
+  labels (`edges`) and solid boxes with text that shrinks to fit, drawn on any chart type and
+  shifted by whole rows (`boxes`); highlighted cells are painted under the footprint's numbers.
 - **Order-flow studies after ATAS.** Delta, cumulative delta (CVD) and Bid Ask now follow ATAS's
   open-source indicators and read buyer- and seller-initiated volume price by price. Delta draws
   candles from zero to the bar's delta with the highest and lowest running delta as wicks, or a

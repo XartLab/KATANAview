@@ -110,6 +110,30 @@ describe('足迹画法', () => {
   })
 })
 
+describe('足迹里的价位格子（指标的 marks.cells，照 ATAS 的价位选择）', () => {
+  it('涂在格子底色之上、数字之下；bid 涂左半、ask 涂右半，宽是格子宽', () => {
+    const { ctx, calls } = recorder()
+    const f = frame(120)
+    drawFootprint(ctx, f, extent(f), undefined, new Map([[0, [{ index: 0, price: 101, color: 'sel' }, { index: 0, price: 100, color: 'bid', side: 'bid' as const }]]]))
+    const at = (fill: string) => calls.findIndex((call) => call.op === 'fillRect' && call.fill === fill)
+    const lastBackground = calls.map((call) => call.op).lastIndexOf('fill', calls.findIndex((call) => call.op === 'fillText'))
+    expect(at('sel')).toBeGreaterThan(lastBackground)
+    expect(at('sel')).toBeLessThan(calls.findIndex((call) => call.op === 'fillText'))
+    const [sel, bid] = [calls[at('sel')], calls[at('bid')]]
+    expect([sel.args[2], bid.args[2], bid.args[0]]).toEqual([118, 59, sel.args[0]])
+    // 101 那一行占 [100.5, 101.5]，行间留 1px
+    expect(sel.args[1]).toBe(Math.round(f.price.yOf(101.5)))
+  })
+
+  it('几个最小价位并一行时整行涂，同一行同一边同一种颜色只涂一次（不叠深）', () => {
+    const { ctx, calls } = recorder()
+    const f = frame(120, { footprint: { rows: 5 } })
+    const cells = [100, 101, 102].map((price) => ({ index: 0, price, color: 'sel' }))
+    drawFootprint(ctx, f, extent(f), undefined, new Map([[0, [...cells, { index: 0, price: 102, color: 'other' }]]]))
+    expect(calls.filter((call) => call.op === 'fillRect' && ['sel', 'other'].includes(String(call.fill))).map((call) => call.fill)).toEqual(['sel', 'other'])
+  })
+})
+
 describe('足迹画法：对数轴', () => {
   it('对数轴按价格轴现画：差得很远的两个价位，格子都落在各自的价上', () => {
     const { ctx, calls } = recorder()

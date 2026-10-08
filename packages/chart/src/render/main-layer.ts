@@ -4,7 +4,7 @@ import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, typ
 import { labelBand, paintValueLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
-import { barPaint, drawMarks } from './study-marks'
+import { drawMarks, edgeLabels } from './study-marks'
 import { drawStudy } from './study-plots'
 
 // 主层：背景、网格、各窗格内容（底层可画层、成交量、序列、指标、现价线、普通层可画层）、补历史淡入、坐标轴、价格标签。
@@ -35,7 +35,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     drawPrimitives(ctx, frame, pane, 'bottom')
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
-      drawSeries(ctx, view, extent, barPaint(marks))
+      drawSeries(ctx, view, extent, marks)
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
@@ -52,7 +52,8 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   }
 
   // 价格轴标签先摆位置：它占着的地方刻度文字让开，再把标签画在上面。
-  const labels = panes.map((pane) => placeValueLabels(ctx, scoped(frame, pane), pane))
+  const edges = edgeLabels(marks)
+  const labels = panes.map((pane) => placeValueLabels(ctx, scoped(frame, pane), pane, edges))
   drawAxes(ctx, frame, panes, ticks.price, ticks.time, labels.map((placed) => placed.map(labelBand)))
   panes.forEach((pane, index) => {
     ctx.save()
