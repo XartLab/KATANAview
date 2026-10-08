@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { resolveInputs, studyDef } from './registry'
 import type { StudyInputs } from './types'
-import { periodKey, periodProfiles, rowGroup, visibleProfile } from './volume-profile'
+import { periodKey } from './profile'
+import { periodProfiles, rowGroup, visibleProfile } from './volume-profile'
 
 const DAY = 86_400_000
 

@@ -1,5 +1,5 @@
 import type { Bar } from '../model/types'
-import { pocIndex, profileRows, valueArea } from './profile'
+import { periodKey, pocIndex, profileRows, valueArea } from './profile'
 import { emptyOutput, type MarkProfile, type StudyDef, type StudyEnv, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 成交量分布（Volume Profile）：按看得见的柱（照 TradingView 的 Visible Range Volume Profile）与按时段（照 ATAS Volume profile
@@ -79,25 +79,11 @@ export function visibleProfile(bars: readonly Bar[], inputs: StudyInputs, env: S
   return { ...emptyOutput(), marks: { profiles: profile ? [profile] : [] } }
 }
 
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
 /** 时段（照 ATAS 的 External Period）：分钟、小时按 UTC 整点切；日按 UTC 日（可自定开始的整点）；周从周一起；月从 1 号起。 */
 const PERIODS = [
   ['m1', 'M1'], ['m5', 'M5'], ['m15', 'M15'], ['m30', 'M30'], ['h1', '1 小时'], ['h2', '2 小时'], ['h4', '4 小时'], ['h6', '6 小时'],
   ['day', '日'], ['week', '周'], ['month', '月'],
 ] as const
-const SPANS: Record<string, number> = { m1: MINUTE, m5: 5 * MINUTE, m15: 15 * MINUTE, m30: 30 * MINUTE, h1: HOUR, h2: 2 * HOUR, h4: 4 * HOUR, h6: 6 * HOUR }
-
-/** 这根柱属于哪个时段（编号，换了就是下一个分布）。start 是日、周开始的整点（UTC）。 */
-export function periodKey(time: number, period: string, start: number): number {
-  const span = SPANS[period]
-  if (span) return Math.floor(time / span)
-  const shifted = time - start * HOUR
-  if (period === 'week') return Math.floor((shifted - 4 * DAY) / (7 * DAY))
-  if (period === 'month') { const date = new Date(shifted); return date.getUTCFullYear() * 12 + date.getUTCMonth() }
-  return Math.floor(shifted / DAY)
-}
 
 /** 按时段的成交量分布：每个时段一个分布，框是这个时段的柱，从时段开始那根往右画。只画最近 count 个时段（0 是全部）。 */
 export function periodProfiles(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput {

@@ -96,3 +96,31 @@ export function valueArea(volume: ArrayLike<number>, share: number, step = 1): {
   }
   return { low, high }
 }
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const SPANS: Record<string, number> = { m1: MINUTE, m5: 5 * MINUTE, m15: 15 * MINUTE, m30: 30 * MINUTE, h1: HOUR, h2: 2 * HOUR, h4: 4 * HOUR, h6: 6 * HOUR }
+
+/**
+ * 这个时间属于哪个时段（编号，换了就是下一个分布或 TPO 轮廓）：m1…h6 按 UTC 整点切；day 按 UTC 日、week 从周一起、month 从 1 号起，
+ * 都从 start 点（UTC）开始。
+ */
+export function periodKey(time: number, period: string, start: number): number {
+  const span = SPANS[period]
+  if (span) return Math.floor(time / span)
+  const shifted = time - start * HOUR
+  if (period === 'week') return Math.floor((shifted - 4 * DAY) / (7 * DAY))
+  if (period === 'month') { const date = new Date(shifted); return date.getUTCFullYear() * 12 + date.getUTCMonth() }
+  return Math.floor(shifted / DAY)
+}
+
+/** 这个时间所在时段的开始（毫秒），跟 periodKey 同一种切法。 */
+export function periodStart(time: number, period: string, start: number): number {
+  const span = SPANS[period]
+  if (span) return Math.floor(time / span) * span
+  const shifted = time - start * HOUR
+  if (period === 'week') return Math.floor((shifted - 4 * DAY) / (7 * DAY)) * 7 * DAY + 4 * DAY + start * HOUR
+  if (period === 'month') { const date = new Date(shifted); return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) + start * HOUR }
+  return Math.floor(shifted / DAY) * DAY + start * HOUR
+}
