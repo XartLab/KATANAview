@@ -9,13 +9,16 @@ export const SOURCES: readonly (readonly [Source, string])[] = [
   ['close', '收盘'], ['open', '开盘'], ['high', '最高'], ['low', '最低'], ['hl2', '(高+低)/2'], ['hlc3', '(高+低+收)/3'], ['ohlc4', '(开+高+低+收)/4'],
 ]
 
+/** legend：图例上要不要写这个参数的值（照 Pine 的 display.status_line）；默认写，样式、过滤一类的显示设置设成 false。 */
+type InputBase = { key: string; label: string; legend?: boolean }
+
 export type StudyInput =
-  | { key: string; label: string; type: 'int' | 'float'; default: number; min: number; max: number; step?: number }
-  | { key: string; label: string; type: 'source'; default: Source }
-  | { key: string; label: string; type: 'bool'; default: boolean }
-  | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
+  | InputBase & { type: 'int' | 'float'; default: number; min: number; max: number; step?: number }
+  | InputBase & { type: 'source'; default: Source }
+  | InputBase & { type: 'bool'; default: boolean }
+  | InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
   /** 表格行的先后（逗号分开的行键）：在图上拖行名改（见 StudyTable.order），参数窗里不出现。 */
-  | { key: string; label: string; type: 'order'; default: string }
+  | InputBase & { type: 'order'; default: string }
 
 export type StudyInputs = Record<string, number | string | boolean>
 
@@ -77,8 +80,11 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
-  /** 需要 K 线里的主动买入量（数据源给了才有）；trades：要从逐笔建的柱（价位明细、最后一笔的时间），宿主据此改从逐笔建柱。 */
-  needs?: 'buyVolume' | 'trades'
+  /**
+   * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
+   * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。
+   */
+  needs?: 'trades'
   /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
   table?: boolean
   inputs: StudyInput[]
@@ -98,6 +104,6 @@ export type StudyReadout = {
   id: string
   pane: string
   values: { key: string; title: string; color: string; text: string }[]
-  /** 数据源缺这个指标要的字段（如主动买入量），所以没有输出。 */
-  missing: 'buyVolume' | null
+  /** 柱上没有这个指标要的主动买卖（数据源没给逐笔、也没给主动买入量），所以没有输出。 */
+  missing: 'trades' | null
 }

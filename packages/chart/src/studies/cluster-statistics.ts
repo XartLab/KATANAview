@@ -1,4 +1,5 @@
-import { PRICE_VOLUME, type Bar } from '../model/types'
+import type { Bar } from '../model/types'
+import { sessionInputs, sessionKey, sides, tradeCount } from './order-flow'
 import { emptyOutput, type Series, type StudyDef, type StudyInput, type StudyInputs, type TableFormat, type TableRow } from './types'
 
 // 集群统计（照 ATAS Cluster Statistics，2026-10-08 读自 ATAS 开源的 Technical/ClusterStatistic.cs）：每根柱一列、每项统计一行的表格副图。
@@ -10,9 +11,6 @@ import { emptyOutput, type Series, type StudyDef, type StudyInput, type StudyInp
 // - 行能在图上拖行名排序（照 ATAS），先后存在参数 rowOrder 里。
 // - 底色：Ask、Bid、Delta、Delta/Volume 看这根柱 Delta 的正负；会话那两行看会话值的正负；Max / Min Delta、Delta Change 看自己的正负；
 //   正的用买方色，其余（含 0）用卖方色。成交量、笔数、高度、时间、时长用中性色。深浅按 weights（ATAS 的 Time 行按会话成交量）。
-
-const DAY = 86_400_000
-const HOUR = 3_600_000
 
 type Spec = readonly [key: string, title: string, on: boolean, format: TableFormat]
 
@@ -38,44 +36,17 @@ export const CLUSTER_ROWS: readonly Spec[] = [
 
 const inputs: StudyInput[] = [
   ...CLUSTER_ROWS.map(([key, title, on]): StudyInput => ({ key, label: `行 · ${title}`, type: 'bool', default: on })),
-  { key: 'session', label: '会话值清零', type: 'enum', default: 'default', options: [['default', '每个会话（UTC 日）'], ['custom', '自定会话开始'], ['none', '不清零']] },
-  { key: 'sessionStart', label: '自定会话开始（UTC 时）', type: 'int', default: 0, min: 0, max: 23 },
+  ...sessionInputs('会话值清零'),
   { key: 'visibleProportion', label: '深浅只按看得见的柱', type: 'bool', default: false },
   { key: 'centerAlign', label: '数字居中', type: 'bool', default: false },
   { key: 'hideHeaders', label: '隐藏行名（指着时显示）', type: 'bool', default: false },
-  { key: 'rowOrder', label: '行的先后', type: 'order', default: '' },
+  { key: 'rowOrder', label: '行的先后', type: 'order', default: '', legend: false },
 ]
 
 /** 行的先后：rowOrder 里排过的在前、按它的顺序，没排过的接在后面、按 ATAS 的默认顺序。 */
 function ordered(keys: readonly string[], order: unknown): string[] {
   const listed = typeof order === 'string' ? order.split(',').filter((key) => keys.includes(key)) : []
   return [...listed, ...keys.filter((key) => !listed.includes(key))]
-}
-
-/** 这根柱的主动买、主动卖量：有价位明细时按价位加（方向不明的不算），没有时用 buyVolume；都没有是 null。 */
-function sides(bar: Bar): [number, number] | null {
-  const levels = bar.priceVolumes
-  if (levels) {
-    let buy = 0
-    let sell = 0
-    for (let at = 0; at < levels.length; at += PRICE_VOLUME.stride) { buy += levels[at + PRICE_VOLUME.buyVolume]; sell += levels[at + PRICE_VOLUME.sellVolume] }
-    return [buy, sell]
-  }
-  return bar.buyVolume === undefined ? null : [bar.buyVolume, bar.volume - bar.buyVolume]
-}
-
-function tradeCount(bar: Bar): number | null {
-  const levels = bar.priceVolumes
-  if (!levels) return null
-  let count = 0
-  for (let at = 0; at < levels.length; at += PRICE_VOLUME.stride) count += levels[at + PRICE_VOLUME.trades]
-  return count
-}
-
-/** 会话的编号：换了就清零。custom 按每天 start 点（UTC）开始，none 不清零。 */
-function sessionKey(time: number, mode: unknown, start: number): number {
-  if (mode === 'none') return 0
-  return Math.floor((time - (mode === 'custom' ? start * HOUR : 0)) / DAY)
 }
 
 const sign = (value: number | null): 1 | -1 | 0 => value === null ? 0 : value > 0 ? 1 : -1
