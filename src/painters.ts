@@ -4,6 +4,7 @@ import { BOOK_DELTA_PAINTER, createBookDeltaPainter } from './panels/book-delta/
 import { DOM_PAINTER, createDomPainter } from './panels/dom/dom-painter'
 import { createHeatmapPainter } from './panels/heatmap/heatmap-painter'
 import { HEATMAP_PAINTER } from './panels/heatmap/heatmap-view'
+import { LIQUIDITY_STATS_PAINTER, createLiquidityStatsPainter } from './panels/liquidity-stats/liquidity-stats-painter'
 import type { PainterFactory } from './panels/kit/paint-protocol'
 import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
 import { VOLUME_STATS_PAINTER, createVolumeStatsPainter } from './panels/volume-stats/volume-stats-painter'
@@ -18,4 +19,5 @@ export const PAINTERS: Readonly<Record<string, PainterFactory>> = {
   [BID_ASK_PAINTER]: createBidAskPainter,
   [BOOK_DELTA_PAINTER]: createBookDeltaPainter,
   [VOLUME_STATS_PAINTER]: createVolumeStatsPainter,
+  [LIQUIDITY_STATS_PAINTER]: createLiquidityStatsPainter,
 }

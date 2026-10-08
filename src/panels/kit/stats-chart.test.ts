@@ -48,6 +48,14 @@ describe('统计面板的双线图', () => {
     for (const [, y] of points) expect(y).toBeLessThanOrEqual(56)
   })
 
+  it('没有数的格（NaN）断开不画：不算进纵轴，也不画点', () => {
+    expect(statsRange([NaN, 2], [4, NaN], true)).toEqual([0, 4.32])
+    const { g, arcs, points } = recorder()
+    drawStatsChart(g, [NaN, 4, 2], [3, NaN, 2], { width: 104, height: 60, palette, hover: 1, zero: true })
+    for (const [x, y] of points) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true)
+    expect(arcs).toHaveLength(2)
+  })
+
   it('指针下的那一格：一条竖线，两条线上各一个点（外圈是底色）', () => {
     const { g, arcs, rects } = recorder()
     drawStatsChart(g, [1, 4, 2], [3, 1, 2], { width: 104, height: 60, palette, hover: 1, zero: true })

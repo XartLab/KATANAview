@@ -67,11 +67,3 @@ export function volumeReadout(buckets: readonly VolumeBucket[], previous: readon
   const total = bucket.buy + bucket.sell
   return { time: bucket.time, total, change: before ? percent(total, before.buy + before.sell) : null, buy: bucket.buy, sell: bucket.sell }
 }
-
-const pad = (value: number) => String(value).padStart(2, '0')
-
-/** 指着的那一格的时刻（本地）：10月8日 08:00（照 OpenMarket 的 Jan 5, 08:00）。 */
-export function bucketTime(time: number): string {
-  const date = new Date(time)
-  return `${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
