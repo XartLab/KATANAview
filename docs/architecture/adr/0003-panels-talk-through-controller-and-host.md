@@ -10,6 +10,7 @@
 
 - 对面板的任何修改都变成一个 `PanelAction`，交给 `controller.panelAction`；界面与 `window.katana.exec` 共用。
 - 面板读跨工作区的个人偏好、切换指标收藏，只经 `panels/kit/host.ts` 的 `PanelHost` 接口；工作区的控制器满足这个接口，在路由里挂上。
+  跟账户走的自选列表也经它改，见 [0010](./0010-account-data-has-its-own-channel.md)。
 
 ## 后果与取舍
 
