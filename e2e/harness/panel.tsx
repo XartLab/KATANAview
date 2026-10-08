@@ -1,4 +1,5 @@
 import { createStore } from '@tanstack/react-store'
+import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,8 +11,9 @@ import { createPaintClient, PaintContext, type PaintPort } from '../../src/panel
 import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
-import type { ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
-import { applyAlertAction, decodeAlerts } from '../../src/panels/kit/alerts'
+import type { ActionResult, ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
+import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
+import { liveCharts } from '../../src/panels/chart/LiveChart'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
@@ -128,11 +130,20 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
+  /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。 */
+  chart(): ChartApi | undefined
+  /** 现在的价格告警（面板改过的也在里面）。 */
+  alerts(): AlertBook
+  /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
+  alert(action: AlertAction): ActionResult
 }
 
 const harness: PanelHarness = {
   actions,
   dialogs,
+  chart: () => liveCharts.get('harness'),
+  alerts: () => store.state.prefs.alerts,
+  alert: (action) => host.alertAction(action),
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

@@ -17,7 +17,7 @@ import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import { feedFor, useDirectory } from '../../connections/data-sources'
-import { crosshairPrices, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
+import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
 import { CHART_TYPES, labelOf } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
@@ -193,11 +193,11 @@ function PaneLegends({ ctx, panes, values }: { ctx: PanelContext; panes: readonl
 
 const NO_ACCOUNT = '未连接交易账户'
 const NO_DATA = '没有图表数据'
-/** 建告警（#40）：右键时在十字线所在的价，Alt+A 在现价（照 TradingView）。 */
+/** 建告警（#40）：右键时在指针所在的价，Alt+A 在现价（最新一根的收盘价，照 TradingView）。 */
 const addAlert = (ctx: PanelContext, price?: number | null) =>
   ctx.instance.symbol && ctx.openDialog({ type: 'alert', symbol: ctx.instance.symbol, ...(price != null ? { price } : {}) })
 
-/** 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻十字线所在的价（不在主图上是 null）。 */
+/** 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）。 */
 function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
   const layers = ctx.instance.config.layers.length
   const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
@@ -270,7 +270,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       if (code === 'KeyP') return run(() => set(ctx, 'priceScale', settings.priceScale === 'percent' ? 'normal' : 'percent'))
       if (code === 'KeyL') return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
       if (code === 'KeyI') return run(() => toggle(ctx, 'invertScale'))
-      if (code === 'KeyA') return run(() => addAlert(ctx))
+      if (code === 'KeyA') return run(() => addAlert(ctx, chartLastPrice(instance.id)))
       const tool = ALL_DRAWING_TOOLS.find((item) => item.hotkey === `Alt+${code.replace('Key', '')}`)
       if (tool) return run(() => setArmed({ tool: tool.id, sticky: false }))
     }
@@ -291,11 +291,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
       <ContextMenu.Root>
         <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
-          className="kc-chart-plot" data-cursor={String(settings.cursor)} onContextMenu={() => {
-            // 十字线所在的价按品种精度取整（不知道精度时取 2 位）。
-            const price = live ? crosshairPrices.get(instance.id) ?? null : null
-            setMenuPrice(price === null ? null : Number(price.toFixed(precision ?? 2)))
-          }}>
+          className="kc-chart-plot" data-cursor={String(settings.cursor)}
+          onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}>
           {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} feed={feed} symbol={instance.symbol!} interval={String(settings.timeframe)} precision={precision}
             studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
           <Legend ctx={ctx} values={live ? legend : null} live={live} />
