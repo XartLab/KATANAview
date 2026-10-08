@@ -1,11 +1,11 @@
 # 选项
 
 `createChart(container, options)` 与 `applyOptions(patch)` 都收部分选项；嵌套的对象（`colors`、`priceScale`、`timeScale`、
-`crosshair`、`volume`、`lastPrice`、`footprint`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
+`crosshair`、`volume`、`lastPrice`、`footprint`、`tpo`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `seriesType` | `'candles'` | 14 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）。换图型时旧画面交叉淡出。 |
+| `seriesType` | `'candles'` | 15 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量的颜色。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |
@@ -48,6 +48,23 @@
 | `footprint.borders` | `false` | 每格描边。 |
 | `footprint.textWidth` | `56` | 柱间距到多少才写数字（ATAS 的 Width to Show Text），不到只留色块。 |
 | `footprint.candleWidth` | `16` | 柱间距小于它整张图画蜡烛（ATAS 的 Auto Transform Candles to Clusters）。 |
+
+## TPO（`tpo`）
+
+图型选 `tpo` 时每个时段画一个 TPO 轮廓（照 TradingView 的 TPO 图型）：一根柱一块、一块一个字母（A–Z 再 a–z，时间柱按时间从时段开始数），
+字母写在那根柱的高低之间的每一行上；只用 K 线的高低。块长就是周期，经典 TPO 用 30 分钟柱。最小价位跟足迹一样（`footprint.tickSize`）。
+POC 与价值区照 ATAS 的 TPO 算法（见 [渲染](../architecture/rendering.md#tpo)）。
+
+| 选项 | 默认 | 说明 |
+| --- | --- | --- |
+| `tpo.period` | `'day'` | 一个轮廓多长：`day`（UTC 日）、`week`（从周一起）、`month`（从 1 号起）。 |
+| `tpo.sessionStart` | `0` | 日、周从几点开始（UTC 整点）。 |
+| `tpo.rows` | `null` | 几个最小价位并一行；`null` 自动：一行至少 `rowHeight` 像素，挑 1、2、5、10…。 |
+| `tpo.rowHeight` | `14` | 自动行高时一行至少多高（CSS 像素）。 |
+| `tpo.valueArea` | `0.7` | 价值区占比，按 TPO 数算；价值区外的字母淡一些。 |
+| `tpo.initialBalance` | `2` | 初始平衡是开头几块，在轮廓左边画一道竖线；`0` 不画。 |
+| `tpo.display` | `'letters'` | `letters` 写字母（列不到 8px 或行不到 9px 时画色块），`blocks` 画色块。 |
+| `tpo.split` | `false` | 每块写在它自己那根柱上（TradingView 的 Split by blocks）；默认合并成轮廓，从时段开始一个挨一个往右排。 |
 
 ## 默认颜色
 

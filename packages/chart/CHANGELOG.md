@@ -31,6 +31,13 @@ Nothing has been released yet. This entry describes what the engine does today.
   bars. Studies can draw such marks on the main chart from any pane (`marks`: lines, cells, dots
   and bar colours), and `compute` receives the chart's tick size (`env.tick`). Highlighted cells
   appear on footprint rows only, as ATAS draws its price selections on clusters.
+- **TPO chart type.** `seriesType: 'tpo'` draws one TPO profile per UTC day, week or month after
+  TradingView's TPO chart: one letter per bar (A–Z, then a–z, counted by time from the period start)
+  on every row between the bar's low and high, packed from the period's first bar or, with
+  `tpo.split`, written on its own bar. The point of control and the 70% value area follow ATAS's TPO
+  rules; letters outside the value area are faded, a line marks the point of control and a bar at
+  the left the initial balance. Rows follow the footprint's tick size and automatic row height;
+  letters turn into blocks when there is no room. Options live under `tpo`.
 - **Volume profiles.** `volume-profile-visible` (after TradingView's Visible Range Volume Profile)
   sums the bars on screen into one profile drawn at the right edge, recomputed as the visible range
   changes; `volume-profile-tpo` (after ATAS's Volume profile in Profile mode) draws one profile per

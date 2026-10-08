@@ -6,6 +6,7 @@ import { px, withAlpha, type Ctx } from './canvas'
 import { drawFootprint } from './footprint'
 import { barLeft, barWidth, type Frame } from './frame'
 import { barPaint, cellsByBar } from './study-marks'
+import { drawTpo } from './tpo'
 
 // 主图序列：按图型分派（蜡烛在 candles.ts），以及成交量。
 
@@ -38,6 +39,7 @@ export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: n
     case 'hlcArea': return drawHlcArea(ctx, frame, extent)
     case 'baseline': return drawBaseline(ctx, frame, extent)
     case 'footprint': return drawFootprint(ctx, frame, extent, frame.footprints, cellsByBar(marks))
+    case 'tpo': return drawTpo(ctx, frame, extent)
   }
 }
 
