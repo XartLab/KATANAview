@@ -44,3 +44,14 @@ export function formatCount(value: number, abbreviate: boolean): string {
   }
   return withCommas(String(Math.round(value)))
 }
+
+/**
+ * 统计面板的大字（照 OpenMarket 的 Volume Stats、Liquidity Stats：$13.2B、$865.1M）：一位小数，K / M / B，
+ * 拆成数字与单位两段，单位写淡。美元带 $。
+ */
+export function compactParts(value: number, units: QuantityUnits = 'usd'): { number: string; suffix: string } {
+  const sign = value < 0 ? '-' : ''
+  const size = Math.abs(value)
+  const [scaled, suffix] = size >= 1e9 ? [size / 1e9, 'B'] : size >= 1e6 ? [size / 1e6, 'M'] : size >= 1e3 ? [size / 1e3, 'K'] : [size, '']
+  return { number: `${sign}${units === 'usd' ? '$' : ''}${scaled.toFixed(1)}`, suffix }
+}

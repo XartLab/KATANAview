@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCount, formatQuantity } from './quantity-format'
+import { compactParts, formatCount, formatQuantity } from './quantity-format'
 
 describe('表格面板的数量写法', () => {
   it('自动：K 留 1 位、M 留 2 位；美元从 1,000 起缩写，币从 10,000 起', () => {
@@ -22,5 +22,13 @@ describe('表格面板的数量写法', () => {
     expect(formatCount(12_345, true)).toBe('12.3K')
     expect(formatCount(2_345_678, true)).toBe('2.35M')
     expect(formatCount(12_345, false)).toBe('12,345')
+  })
+
+  it('统计面板的大字：一位小数，K / M / B 拆出来', () => {
+    expect(compactParts(13_200_000_000)).toEqual({ number: '$13.2', suffix: 'B' })
+    expect(compactParts(865_140_000)).toEqual({ number: '$865.1', suffix: 'M' })
+    expect(compactParts(4_840)).toEqual({ number: '$4.8', suffix: 'K' })
+    expect(compactParts(512.34)).toEqual({ number: '$512.3', suffix: '' })
+    expect(compactParts(-2_500_000, 'base')).toEqual({ number: '-2.5', suffix: 'M' })
   })
 })
