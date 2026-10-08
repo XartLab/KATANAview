@@ -42,7 +42,9 @@ window.katana.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'abov
 告警的条件是 `above`（上穿）或 `below`（下穿），`repeat` 是 `once`（触发一次就停）或 `every`（每穿过一次触发一次），
 `expiresAt` 是到期的毫秒时间戳。同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）。
 
-品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
+品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。
+换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
+数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
 
 ## 规矩
 

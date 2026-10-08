@@ -1,5 +1,5 @@
 import { createStore } from '@tanstack/react-store'
-import { DATA_SOURCE_IDS } from '../connections/data-sources'
+import { DATA_SOURCE_IDS, unknownSymbol } from '../connections/data-sources'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
@@ -172,8 +172,11 @@ export function createConsoleController(storage: StoragePort) {
         return ok()
       }
       case 'symbol': {
-        if (action.symbol !== null && (action.symbol.trim().length < 1 || action.symbol.trim().length > 32)) return fail('品种代码长度 1–32')
-        update((current) => setWidgetSymbol(current, widgetId, action.symbol?.trim() ?? null))
+        const symbol = action.symbol?.trim() ?? null
+        if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail('品种代码长度 1–32')
+        const unknown = symbol === null ? null : unknownSymbol(symbol, store.state.prefs.connections)
+        if (unknown) return fail(unknown)
+        update((current) => setWidgetSymbol(current, widgetId, symbol))
         return ok()
       }
       case 'group':

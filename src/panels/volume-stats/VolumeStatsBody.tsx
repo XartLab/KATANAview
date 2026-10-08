@@ -1,10 +1,8 @@
-import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { sourceFor } from '../../connections/sources'
-import { Button } from '../../ui/Button'
-import { usePanelHost } from '../kit/host'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { SymbolState } from '../kit/SymbolState'
 import { readStatsPalette } from '../kit/stats-chart'
 import { StatsHeader } from '../kit/StatsHeader'
 import { formatDayMinute } from '../kit/time-format'
@@ -16,19 +14,9 @@ import { VOLUME_STATS_PAINTER, type VolumeStatsStatus, type VolumeStatsView } fr
 const HINT = '最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。'
 
 export function VolumeStatsBody({ ctx }: { ctx: PanelContext }) {
-  const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, connections) : null
-  if (symbol === null) {
-    return <PanelState tag="未激活" title="选择一个品种看它 24 小时的成交" actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>} />
-  }
-  if (source === null || source.feed() === null) {
-    return <PanelState tag="未连接" title={`${symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-      <p>这个品种的数据源还没连接，成交量统计不显示任何数字。</p>
-    </PanelState>
-  }
-  return <VolumeStats key={symbol} source={source.id} symbol={symbol} />
+  const resolved = useResolvedSymbol(ctx.instance.symbol)
+  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它 24 小时的成交" offline="成交量统计不显示任何数字" />
+  return <VolumeStats key={resolved.symbol} source={resolved.source.id} symbol={resolved.symbol} />
 }
 
 function VolumeStats({ source, symbol }: { source: string; symbol: string }) {

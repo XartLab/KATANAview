@@ -1,17 +1,14 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
-import { useSelector } from '@tanstack/react-store'
 import { useRef, useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
-import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
-import { usePanelHost } from '../kit/host'
 import { downloadText } from '../kit/download'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { SymbolState } from '../kit/SymbolState'
 import { tableStyle } from '../kit/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutSpreadColumns, readSpreadPalette } from './bid-ask-draw'
@@ -25,24 +22,11 @@ import { bidAskView } from './bid-ask-settings'
 const END = new Set(['bid', 'ask', 'delta', 'bidSize', 'between', 'askSize'])
 
 export function BidAskBody({ ctx }: { ctx: PanelContext }) {
-  const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, connections) : null
-  const feed = source?.feed() ?? null
-  const directory = useDirectory(feed ? connections : [])
-  if (symbol === null) {
-    return <PanelState tag="未激活" title="选择一个品种看它每个价差里的成交" actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>} />
-  }
-  if (feed === null) {
-    return <PanelState tag="未连接" title={`${symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-      <p>这个品种的数据源还没连接，Bid/Ask Tape 不显示任何成交。</p>
-    </PanelState>
-  }
+  const resolved = useResolvedSymbol(ctx.instance.symbol)
+  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它每个价差里的成交" offline="Bid/Ask Tape 不显示任何成交" />
+  const { feed, source, symbol, instrument } = resolved
   if (!feed.subscribeTrades) return <PanelState tag="不支持" title="这个数据源不提供逐笔成交" />
-  const instrument = directory?.byRef.get(symbol)
-  if (!instrument) return <PanelState tag="加载中" title="正在取品种信息" />
-  return <SpreadList key={symbol} ctx={ctx} source={source!.id} symbol={symbol} precision={instrument.precision} />
+  return <SpreadList key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} />
 }
 
 function SpreadList({ ctx, source, symbol, precision }: { ctx: PanelContext; source: string; symbol: string; precision: number }) {

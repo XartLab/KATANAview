@@ -1,0 +1,42 @@
+import { loadSimDirectory } from '@katanaview/market'
+import { describe, expect, it } from 'vitest'
+import type { DirectoryState } from '../../connections/data-sources'
+import { DATA_SOURCES } from '../../connections/sources'
+import { resolveSymbol } from './resolve-symbol'
+
+const sim = DATA_SOURCES.find((source) => source.id === 'sim')!
+const SIM1 = 'SIM1USDT.P@sim'
+const { instruments, quotes } = loadSimDirectory({ now: () => Date.UTC(2026, 0, 5, 3) })
+
+function directory(patch: Partial<DirectoryState> = {}): DirectoryState {
+  return { status: 'ready', refreshing: false, instruments, quotes, byRef: new Map(instruments.map((item) => [item.ref, item])), sources: ['sim'], loadedAt: 0, ...patch }
+}
+
+describe('面板的品种解析（先认品种，再取数据）', () => {
+  it('没选品种、没连接、目录在取、目录没取到', () => {
+    expect(resolveSymbol(null, sim, directory())).toEqual({ state: 'idle' })
+    expect(resolveSymbol(SIM1, null, null)).toEqual({ state: 'offline', symbol: SIM1 })
+    const empty = { instruments: [], quotes: new Map(), byRef: new Map(), sources: [] }
+    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'loading' }))).toEqual({ state: 'loading', symbol: SIM1 })
+    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'error', message: '超时' }))).toEqual({ state: 'failed', symbol: SIM1, message: '超时' })
+  })
+
+  it('认得：给出数据源、品种信息与 24 小时行情', () => {
+    const resolved = resolveSymbol(SIM1, sim, directory())
+    expect(resolved.state).toBe('ready')
+    if (resolved.state !== 'ready') return
+    expect(resolved.source.id).toBe('sim')
+    expect(resolved.instrument.ref).toBe(SIM1)
+    expect(resolved.quote).toBe(quotes.get(SIM1))
+  })
+
+  it('认不得：目录已经从这个数据源拉到了却没有这个代码，或者交易所不认识', () => {
+    expect(resolveSymbol('SIM1.P@sim', sim, directory())).toEqual({ state: 'unknown', symbol: 'SIM1.P@sim' })
+    expect(resolveSymbol('SIM1USDT.P', sim, directory())).toEqual({ state: 'unknown', symbol: 'SIM1USDT.P' })
+    expect(resolveSymbol('SIM1USDT.P@nowhere', null, null)).toEqual({ state: 'unknown', symbol: 'SIM1USDT.P@nowhere' })
+  })
+
+  it('目录拉的不是这个数据源（刚连上、还没重拉）时不算认不得，还在取', () => {
+    expect(resolveSymbol('SIM1.P@sim', sim, directory({ sources: [] }))).toEqual({ state: 'loading', symbol: 'SIM1.P@sim' })
+  })
+})

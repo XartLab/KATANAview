@@ -1,0 +1,44 @@
+import type { Datafeed } from '@katanaview/chart'
+import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import { useSelector } from '@tanstack/react-store'
+import { lookupInstrument, useDirectory, type DirectoryState } from '../../connections/data-sources'
+import { sourceFor, type DataSource } from '../../connections/sources'
+import { usePanelHost } from './host'
+
+// 看一个品种的面板（图表、市场深度、成交带……）共用：品种 → 已连接的数据源 → 品种目录里的那一条，都有了才取数据、订阅。
+// 照 TradingView 图表库的顺序：先 resolveSymbol（我们是查品种目录），认得这个品种再 getBars / subscribeBars；
+// 认不得（代码写错、已下架）时停在空态、不订阅（TradingView 是 unknown_symbol，图上显示无效商品代码）。
+// 还没到 ready 时的空态在 SymbolState.tsx。
+
+export type ResolvedSymbol =
+  /** 没选品种。 */
+  | { state: 'idle' }
+  /** 品种的数据源没连接。 */
+  | { state: 'offline'; symbol: string }
+  /** 品种目录还在取。 */
+  | { state: 'loading'; symbol: string }
+  /** 品种目录没取到。 */
+  | { state: 'failed'; symbol: string; message: string }
+  /** 数据源里没有这个品种（交易所不认识，或目录里没有这个代码）。 */
+  | { state: 'unknown'; symbol: string }
+  | { state: 'ready'; symbol: string; source: DataSource; feed: Datafeed; instrument: Instrument; quote: Quote24h | null }
+
+/** 品种、它的已连接数据源、品种目录（没连接时 null）合成面板能不能开始取数据。 */
+export function resolveSymbol(symbol: string | null, source: DataSource | null, directory: DirectoryState | null): ResolvedSymbol {
+  if (symbol === null) return { state: 'idle' }
+  if (parseSymbolRef(symbol).venue === null) return { state: 'unknown', symbol }
+  if (!source || !directory) return { state: 'offline', symbol }
+  const found = lookupInstrument(directory, symbol, source.id)
+  if (found === 'missing') return { state: 'unknown', symbol }
+  if (found) return { state: 'ready', symbol, source, feed: source.feed(), instrument: found, quote: directory.quotes.get(symbol) ?? null }
+  if (directory.status === 'error') return { state: 'failed', symbol, message: directory.message ?? '' }
+  return { state: 'loading', symbol }
+}
+
+/** 面板当前品种的数据源与品种信息；连上了、目录没到时自动去取。 */
+export function useResolvedSymbol(symbol: string | null): ResolvedSymbol {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const source = symbol ? sourceFor(symbol, connections) : null
+  return resolveSymbol(symbol, source, useDirectory(source ? connections : []))
+}

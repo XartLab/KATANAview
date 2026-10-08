@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createAgentApi } from '../agent/bridge'
+import { loadDirectory } from '../connections/data-sources'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
@@ -39,12 +40,28 @@ describe('控制台状态', () => {
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
     controller.panelAction(a, { type: 'group', group: 'A' })
-    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT' })
+    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT@binance' })
     controller.panelAction(b, { type: 'group', group: 'A' })
     const panes = controller.store.state.workspace.workspaces[0].layout.panes
-    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT')
-    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT' })
-    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT')
+    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT@binance')
+    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT@binance' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT@binance')
+  })
+
+  it('换品种：认不得的代码不收（交易所不认识，或品种目录已从它的数据源拉到却没有）；没连接时照样收', async () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const symbol = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P' })).toEqual({ ok: false, message: '不认识这个品种：SIM1USDT.P（要写成「代码@交易所」）' })
+    // 没连接：不知道数据源里有没有，先收下（连上以后面板显示空态）。
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: true })
+    controller.setConnection('sim', true)
+    loadDirectory(['sim'])
+    await vi.waitFor(() => expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: false, message: '数据源里没有这个品种：SIM1.P@sim' }))
+    expect(symbol()).toBe('SIM1.P@sim')
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
+    expect(symbol()).toBe('SIM1USDT.P@sim')
+    expect(controller.panelAction(id, { type: 'symbol', symbol: null })).toEqual({ ok: true })
   })
 
   it('模板改名时同类其他面板的引用跟着改；默认模板套用到新面板', () => {
