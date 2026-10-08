@@ -22,9 +22,10 @@
 | [0003](./0003-primitives-are-the-only-extension-point.md) | 往图上加东西只走可画层 | 已采纳 |
 | [0004](./0004-candle-geometry-from-openmarket.md) | K 线几何照 OpenMarket，与画法分开 | 已采纳 |
 | [0005](./0005-motion-measured-from-openmarket.md) | 动效与手感照 OpenMarket 实测 | 已采纳 |
-| [0006](./0006-gpu-via-threejs-orderflow-first.md) | GPU 用 Three.js，订单流先上，K 线暂留 Canvas2D | 已采纳 |
+| [0006](./0006-gpu-via-threejs-orderflow-first.md) | GPU 用 Three.js，订单流先上，K 线暂留 Canvas2D | 已采纳（足迹那半句被 0012 改了） |
 | [0007](./0007-datafeed-modelled-on-tradingview.md) | 数据源接口照 TradingView Datafeed，引擎不带交易所 | 已采纳 |
 | [0008](./0008-source-in-console-split-with-history.md) | 源头在 Console，带历史拆到图表仓库 | 已采纳 |
 | [0009](./0009-trades-and-depth-in-datafeed.md) | 逐笔与盘口进同一个数据源接口，盘口给绝对量、断档由数据源负责 | 已采纳 |
 | [0010](./0010-quotes-depth-history-volume-at-price.md) | 成交带买一卖一，盘口历史与按价位汇总由数据源算好 | 已采纳 |
 | [0011](./0011-trade-bars-and-ordinal-bars.md) | 逐笔建柱在图表包，柱按序号认，每个 UTC 日断开 | 已采纳 |
+| [0012](./0012-footprint-on-canvas2d-with-bitmap-cache.md) | 足迹用 Canvas2D 画在主层，画完的柱缓存成位图 | 已采纳 |

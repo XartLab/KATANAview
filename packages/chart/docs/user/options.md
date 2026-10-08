@@ -1,11 +1,11 @@
 # 选项
 
 `createChart(container, options)` 与 `applyOptions(patch)` 都收部分选项；嵌套的对象（`colors`、`priceScale`、`timeScale`、
-`crosshair`、`volume`、`lastPrice`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
+`crosshair`、`volume`、`lastPrice`、`footprint`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `seriesType` | `'candles'` | 13 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`。换图型时旧画面交叉淡出。 |
+| `seriesType` | `'candles'` | 14 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量的颜色。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |
@@ -27,6 +27,25 @@
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |
 | `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
 | `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
+
+## 足迹（`footprint`）
+
+图型选 `footprint` 时每根柱画成按价位排的格子（照 ATAS 的 Footprint 设置，Full Row）。柱要带价位明细（`priceVolumes`，
+逐笔建柱 `tradeBars` 给的），没有的那根画成蜡烛。足迹要宽柱：宿主一般把 `timeScale.maxBarSpacing` 放到几百。
+
+| 选项 | 默认 | 说明 |
+|---|---|---|
+| `footprint.content` | `'bidAsk'` | 每格写什么：`bidAsk`（左边主动卖、右边主动买）、`delta`、`volume`、`none`。 |
+| `footprint.colors` | `'delta'` | 底色：`delta`（主动买多铺涨色、卖多铺跌色，深浅按这一格的 \|Delta\| 占这根里最大的几成）、`solid`、`none`。 |
+| `footprint.rows` | `null` | 几个最小价位并一行；`null` 自动：一行至少 `rowHeight` 像素，挑 1、2、5、10…（照 ATAS 的 Scale · Auto）。 |
+| `footprint.rowHeight` | `16` | 自动行高时一行至少多高（CSS 像素）。 |
+| `footprint.tickSize` | `null` | 最小价位；`null` 按价格精度（10 的负精度次方）。 |
+| `footprint.imbalance` | 150%，其余 0 / 忽略零值 / 不加粗 | 失衡，斜对比（照 ATAS）：一行的主动买 ≥ 比例 × 低一行的主动卖是买方失衡，一行的主动卖 ≥ 比例 × 高一行的主动买是卖方失衡；`{ ratio, minVolume, minDiff, ignoreZero, bold }`，`null` 不标。失衡的数用涨跌色写。 |
+| `footprint.poc` | `true` | 成交最多的那一行描框（并列都描）。 |
+| `footprint.valueArea` | `0.7` | 价值区占比：从 POC 往两边扩到七成，在柱左边画一道竖条；`null` 不画。 |
+| `footprint.borders` | `false` | 每格描边。 |
+| `footprint.textWidth` | `56` | 柱间距到多少才写数字（ATAS 的 Width to Show Text），不到只留色块。 |
+| `footprint.candleWidth` | `16` | 柱间距小于它整张图画蜡烛（ATAS 的 Auto Transform Candles to Clusters）。 |
 
 ## 默认颜色
 

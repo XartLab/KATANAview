@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import { footprintOptions, TIMEFRAME_MS } from './shared'
 import type { ChartStatus } from './trade-feed'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -28,12 +29,6 @@ export function chartPriceAt(id: string, clientY: number): number | null {
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
 export const chartLastPrice = (id: string): number | null => liveCharts.get(id)?.bars().at(-1)?.close ?? null
 
-const MINUTE = 60_000
-const INTERVAL_MS: Record<string, number> = {
-  S1: 1000, M1: MINUTE, M2: 2 * MINUTE, M3: 3 * MINUTE, M5: 5 * MINUTE, M10: 10 * MINUTE, M15: 15 * MINUTE, M30: 30 * MINUTE, M45: 45 * MINUTE,
-  H1: 60 * MINUTE, H2: 120 * MINUTE, H4: 240 * MINUTE, H6: 360 * MINUTE, H8: 480 * MINUTE, H12: 720 * MINUTE,
-  D: 1440 * MINUTE, D3: 3 * 1440 * MINUTE, W: 7 * 1440 * MINUTE,
-}
 
 export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYPES as readonly unknown[]).includes(type)
 
@@ -51,6 +46,7 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const axisLastPrice = String(settings.axisLastPrice ?? 'both')
+  const footprint = settings.chartType === 'footprint'
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
     precision: settings.precision === 'auto' || settings.precision === undefined ? precision : Number(settings.precision),
@@ -80,10 +76,15 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
       marginTop: Number(settings.marginTop ?? 5) / 100,
       marginBottom: Number(settings.marginBottom ?? 5) / 100,
     },
-    timeScale: { rightOffset: Number(settings.rightMarginBars ?? 5) },
+    // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
+    // 其余照 OpenMarket（8、最宽 60）。
+    timeScale: footprint
+      ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
+      : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal' },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
-    volume: { visible: settings.showVolume !== false, height: Number(settings.volumeHeight ?? 20) / 100 },
+    // 足迹的格子里已经有每个价位的量，底下再叠成交量柱会盖住最低那几行（ATAS 的足迹图也不叠）。
+    volume: { visible: settings.showVolume !== false && !footprint, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
       label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
@@ -92,9 +93,10 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
     maxima: (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
-    intervalMs: settings.barType === 'time' ? INTERVAL_MS[String(settings.timeframe)] ?? null : null,
+    intervalMs: settings.barType === 'time' ? TIMEFRAME_MS[String(settings.timeframe)] ?? null : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
+    footprint: footprintOptions(settings, precision),
   }
 }
 
@@ -137,6 +139,19 @@ export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, 
   }, [id])
 
   useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, precision)) }, [api, ctx.settings, precision])
+
+  // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
+  // 重置视图会把价格轴改回自动，按设置再放回去。
+  const footprint = ctx.settings.chartType === 'footprint'
+  const wasFootprint = useRef(footprint)
+  useEffect(() => {
+    if (!api || wasFootprint.current === footprint) return
+    wasFootprint.current = footprint
+    api.resetView()
+    api.applyOptions({ priceScale: chartOptions(ctx.settings, precision).priceScale })
+    // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, footprint])
 
   useEffect(() => {
     if (!api) return

@@ -49,8 +49,52 @@ export type SeriesType =
   | 'bars' | 'volumeBars' | 'columns' | 'highLow'
   | 'line' | 'lineMarkers' | 'step'
   | 'hlcArea' | 'area' | 'baseline'
+  | 'footprint'
 
-export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline']
+export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint']
+
+/** 足迹每格写什么（照 ATAS 的 Content）：主动卖 × 主动买、Delta、成交量，或不写。 */
+export type FootprintContent = 'bidAsk' | 'delta' | 'volume' | 'none'
+/** 足迹的底色（照 ATAS 的 Color scheme）：按 Delta 深浅、一种中性色、不铺。 */
+export type FootprintColors = 'delta' | 'solid' | 'none'
+
+/** 足迹（图型 footprint）的画法，照 ATAS 的 Footprint 设置。柱要带价位明细（priceVolumes），没有的那根画成蜡烛。 */
+export type FootprintOptions = {
+  content: FootprintContent
+  colors: FootprintColors
+  /** 几个最小价位并成一行；null = 自动（一行至少 rowHeight 像素，挑 1、2、5、10…）。 */
+  rows: number | null
+  /** 自动行高时一行至少多高（CSS 像素）。 */
+  rowHeight: number
+  /** 最小价位；null = 按价格精度（10 的负精度次方）。 */
+  tickSize: number | null
+  /** 失衡（斜对比，见 model/footprint.ts）；null = 不标。ratio 1.5 是 150%；bold：失衡的数字加粗。 */
+  imbalance: { ratio: number; minVolume: number; minDiff: number; ignoreZero: boolean; bold: boolean } | null
+  /** 高亮成交最多的那一行（并列都高亮）。 */
+  poc: boolean
+  /** 价值区占比（0.7 是 70%），在柱左边画一道；null = 不画。 */
+  valueArea: number | null
+  /** 每格描边。 */
+  borders: boolean
+  /** 柱间距（CSS 像素）到多少才写数字（ATAS 的 Width to Show Text）；不到只留色块。 */
+  textWidth: number
+  /** 柱间距小于它时画蜡烛（ATAS 的 Auto Transform Candles to Clusters）。 */
+  candleWidth: number
+}
+
+export const DEFAULT_FOOTPRINT: FootprintOptions = {
+  content: 'bidAsk',
+  colors: 'delta',
+  rows: null,
+  rowHeight: 16,
+  tickSize: null,
+  imbalance: { ratio: 1.5, minVolume: 0, minDiff: 0, ignoreZero: true, bold: false },
+  poc: true,
+  valueArea: 0.7,
+  borders: false,
+  textWidth: 56,
+  candleWidth: 16,
+}
 
 export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
@@ -101,6 +145,7 @@ export type ChartOptions = {
   intervalMs: number | null
   timeZone: 'local' | 'utc'
   font: string
+  footprint: FootprintOptions
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -138,6 +183,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   intervalMs: null,
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
+  footprint: DEFAULT_FOOTPRINT,
 }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
@@ -152,6 +198,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
   } as ChartOptions
 }
 

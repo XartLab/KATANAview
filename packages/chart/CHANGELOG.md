@@ -11,6 +11,15 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Footprint chart style.** `seriesType: 'footprint'` draws each bar as a column of price
+  rows, after ATAS's footprint: seller-initiated volume on the left and buyer-initiated on the
+  right (or the delta, or the total volume), with the row background shaded by delta. Diagonal
+  imbalances (150% by default, with minimum volume, minimum difference and ignore-zero options)
+  are written in the up or down colour, the row with the most volume is outlined, and a bar on the
+  left marks the 70% value area. Rows merge several price ticks automatically so they stay at
+  least 16px tall, or by a fixed count. When bars get too narrow for numbers only the coloured
+  cells remain, and narrower still the chart draws candles. Finished bars are kept as images, so
+  scrolling a dense footprint stays smooth; bars without per-price data are drawn as candles.
 - **Bars built from trades.** `tradeBars` turns a stream of trades into time bars or any of six
   non-time bar types, after ATAS: Tick, Volume, Delta, Range, Renko (with wicks) and Reversal
   (probe and value). Every bar also carries the volume at each price it traded, split into buyer-
