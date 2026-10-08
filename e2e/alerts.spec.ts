@@ -91,6 +91,54 @@ test('alerts-log', async ({ page }) => {
   await expect(page.getByText('还没有触发记录')).toBeVisible()
 })
 
+// 两个工作区里的三台智能磁带：提醒存成磁带的图层（#36），告警面板把它们列在「磁带提醒」页，每条一个开关。
+const tape = (id: string, symbol: string | null, layers: unknown[], patch: Record<string, unknown> = {}) => ({
+  id, kind: 'smartTape', symbol, group: 'A', config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers, template: null }, ...patch,
+})
+const WORKSPACES = [
+  { id: 'w1', name: '盯盘', widgets: [
+    tape('t1', SIM1, [
+      { id: 'a1', ref: 'alert', hidden: false, params: { mode: 'cumulative', min: 50_000, sound: true, tone: 'chime' } },
+      { id: 'a2', ref: 'alert', hidden: true, params: { mode: 'bestBid', min: 1, max: 3, color: '#3aa0ff' } },
+    ]),
+    { id: 'c1', kind: 'chart', symbol: SIM1, group: 'A', config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [{ id: 'ma', ref: 'ma', hidden: false }], template: null } },
+  ] },
+  { id: 'w2', name: '复盘', widgets: [tape('t2', 'SIM2USDT.P@sim', [{ id: 'b1', ref: 'alert', hidden: false, params: { mode: 'ask', min: 2, max: 10 } }], { title: '大单' })] },
+]
+
+test('alerts-tape', async ({ page }) => {
+  await openPanel(page, { kind: 'alerts', symbol: SIM1, group: 'A', alerts: BOOK, workspaces: WORKSPACES, width: 760, height: 220 })
+  await page.getByRole('button', { name: '磁带提醒 3' }).click()
+  await expect(rows(page)).toHaveCount(3)
+  const switches = page.getByRole('switch')
+  await expect(switches).toHaveCount(3)
+  await expect(switches.nth(0)).toBeChecked()
+  await expect(switches.nth(1)).not.toBeChecked()
+  await expect(rows(page).nth(2).locator('.kc-alerts-symbol small')).toHaveText('复盘 · 大单')
+  await expectPanel(page, 'alerts-tape.png')
+  // 开关改的是那台磁带的图层（跟在磁带里开关一样）；点开关不算点这一行。
+  await page.getByRole('switch', { name: '启用：SIM1USDT.P 买一挂单量 1–3' }).click()
+  await page.getByRole('switch', { name: '启用：SIM2USDT.P Ask（主动买） 2–10' }).click()
+  await expect(switches.nth(1)).toBeChecked()
+  await expect(switches.nth(2)).not.toBeChecked()
+  expect(await page.evaluate(() => window.panelHarness.layers())).toEqual({
+    t1: [expect.objectContaining({ id: 'a1', hidden: false }), expect.objectContaining({ id: 'a2', hidden: false })],
+    c1: [expect.objectContaining({ id: 'ma', hidden: false })],
+    t2: [expect.objectContaining({ id: 'b1', hidden: true })],
+  })
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([])
+  // 点一行在联动的图上打开那台磁带的品种。
+  await rows(page).nth(2).click()
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
+})
+
+test('alerts-tape-empty', async ({ page }) => {
+  await openPanel(page, { kind: 'alerts', symbol: null })
+  await page.getByRole('button', { name: '磁带提醒 0' }).click()
+  await expect(page.getByText('还没有磁带提醒')).toBeVisible()
+  await expect(page.getByText('磁带提醒在它的磁带面板开着时才看', { exact: false })).toBeVisible()
+})
+
 test('alerts-empty', async ({ page }) => {
   // 没有告警：说明从哪里建；没选品种时「新建告警…」先打开品种搜索。
   await openPanel(page, { kind: 'alerts', symbol: null })

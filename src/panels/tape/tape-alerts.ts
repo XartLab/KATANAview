@@ -43,27 +43,30 @@ const isHexColor = (value: unknown): value is string => typeof value === 'string
 const active = (min: number, max: number) => (min > 0 || max > 0) && (max <= 0 || min <= max)
 const TONE_IDS = new Set<string>(TONES.map(([tone]) => tone))
 
-/** 面板图层里开着的提醒（参数缺的按默认）；最小、最大都是 0 的不算。 */
-export function tapeAlerts(layers: readonly Layer[]): TapeAlert[] {
-  const out: TapeAlert[] = []
-  for (const layer of layers) {
-    if (layer.ref !== ALERT_REF || layer.hidden) continue
-    const params = layer.params ?? {}
-    const number = (key: string) => Math.max(0, Number(params[key] ?? 0) || 0)
-    const alert: TapeAlert = {
-      id: layer.id,
-      mode: MODES.has(String(params.mode)) ? params.mode as AlertMode : 'cumulative',
-      min: number('min'),
-      max: number('max'),
-      color: isHexColor(params.color) ? params.color : DEFAULT_COLOR,
-      row: params.row !== false,
-      sound: params.sound === true,
-      tone: TONE_IDS.has(String(params.tone)) ? params.tone as Tone : 'chime',
-    }
-    if (active(alert.min, alert.max)) out.push(alert)
+/** 一条提醒图层的参数（缺的、不认识的按默认）。 */
+export function parseAlert(layer: Layer): TapeAlert {
+  const params = layer.params ?? {}
+  const number = (key: string) => Math.max(0, Number(params[key] ?? 0) || 0)
+  return {
+    id: layer.id,
+    mode: MODES.has(String(params.mode)) ? params.mode as AlertMode : 'cumulative',
+    min: number('min'),
+    max: number('max'),
+    color: isHexColor(params.color) ? params.color : DEFAULT_COLOR,
+    row: params.row !== false,
+    sound: params.sound === true,
+    tone: TONE_IDS.has(String(params.tone)) ? params.tone as Tone : 'chime',
   }
-  return out
 }
+
+/** 面板图层里开着的提醒；最小、最大都是 0 的不算。 */
+export function tapeAlerts(layers: readonly Layer[]): TapeAlert[] {
+  return layers.filter((layer) => layer.ref === ALERT_REF && !layer.hidden).map(parseAlert).filter((alert) => active(alert.min, alert.max))
+}
+
+/** 这条提醒的量按什么记：成交量跟磁带的数量单位走，挂单量按币。 */
+export const alertUnit = (alert: Pick<TapeAlert, 'mode'>, units: unknown) =>
+  alert.mode.startsWith('best') || units === 'base' ? '币' : '美元'
 
 /** 这一行合不合这条提醒。order 是这一行所在的那一单合成后的行（已经是合成的就是它自己）。 */
 export function alertMatches(alert: TapeAlert, row: TapeRow, order: TapeRow, units: QuantityUnits): boolean {

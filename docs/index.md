@@ -21,7 +21,7 @@ flowchart TB
   panels --> pkg["@katanaview/market → @katanaview/chart"]
 ```
 
-面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost`（读个人偏好、切换指标收藏）和 `ctx.dispatch` 打交道。规则写成检查，
+面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost`（读个人偏好、改自选与告警、看见并改别的面板）和 `ctx.dispatch` 打交道。规则写成检查，
 违反即门禁红，见 [边界与不变量](architecture/boundaries.md)。
 
 ## 文档怎么组织

@@ -1,10 +1,13 @@
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
+import { TONES } from '../kit/alert-sound'
 import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
+import type { HostWorkspaces } from '../kit/host'
 import { formatDayMinute } from '../kit/time-format'
 import type { PanelContext } from '../kit/types'
+import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../tape/tape-alerts'
 
-// 告警面板的纯逻辑：筛选、排序、每一格写什么。告警本身（增删改、判定）在 kit/alerts.ts。
+// 告警面板的纯逻辑：筛选、排序、每一格写什么。告警本身（增删改、判定）在 kit/alerts.ts；磁带提醒存成各磁带面板的图层（tape/tape-alerts.ts）。
 // 状态的颜色照 TradingView 的告警管理：生效绿、已触发停止橙、手动停止灰、已过期红。
 
 export const STATUS_FILTERS = [['all', '全部'], ['active', '生效'], ['triggered', '已触发'], ['stopped', '已停止'], ['expired', '已过期']] as const
@@ -38,3 +41,32 @@ export const timeText = (time: number | null) => (time === null ? '—' : format
 /** 新建：在这个面板的品种上（没选品种时先打开品种搜索选一个）。 */
 export const newAlert = (ctx: PanelContext) =>
   ctx.openDialog(ctx.instance.symbol ? { type: 'alert', symbol: ctx.instance.symbol } : { type: 'instruments' })
+
+/** 磁带提醒在告警面板里的一行（#36：磁带提醒也进全局告警列表，每条带开关）。 */
+export type TapeAlertRow = {
+  widgetId: string; layerId: string
+  /** 磁带在哪：工作区名，磁带改过名的带上名字。 */
+  where: string
+  symbol: string | null
+  label: string; unit: string; color: string
+  /** 提示音的名字；不响是 null。 */
+  tone: string | null
+  on: boolean
+}
+
+/** 各工作区里智能磁带的提醒，按工作区、格子、面板、提醒的先后。 */
+export function tapeAlertRows(state: HostWorkspaces): TapeAlertRow[] {
+  return state.workspaces.flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets
+    .filter((widget) => widget.kind === 'smartTape')
+    .flatMap((widget) => widget.config.layers.filter((layer) => layer.ref === ALERT_REF).map((layer): TapeAlertRow => {
+      const alert = parseAlert(layer)
+      return {
+        widgetId: widget.id, layerId: layer.id,
+        where: widget.title ? `${workspace.name} · ${widget.title}` : workspace.name,
+        symbol: widget.symbol,
+        label: alertLabel(layer), unit: alertUnit(alert, widget.config.settings.units), color: alert.color,
+        tone: alert.sound ? TONES.find(([id]) => id === alert.tone)?.[1] ?? null : null,
+        on: !layer.hidden,
+      }
+    }))))
+}

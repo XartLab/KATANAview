@@ -154,7 +154,9 @@ Nothing has been released yet. This entry describes what the application does to
   the condition and how often it fires, the expiry, when it was created and when it last fired.
   Stop, resume, edit or delete an alert from the row, double-click it to edit, or click it to open
   the instrument on the linked chart; filter the list by status from the toolbar. A second page
-  lists the trigger history with the trade price that fired each alert, and can be cleared.
+  lists the trigger history with the trade price that fired each alert, and can be cleared. A third
+  page gathers the alerts of every Smart Tape in every workspace, showing which tape and instrument
+  each belongs to, what it watches, its colour and sound, with an on/off switch for each.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
