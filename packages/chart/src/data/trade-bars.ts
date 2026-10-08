@@ -11,6 +11,8 @@ import type { Trade } from './datafeed'
 // - Renko：砖高 N 个最小价位，顺着走一块砖、反转要两块砖；带影线（形成时到过的最高最低）。砖的开收是砖的边，不是成交价。
 //   一笔跳过几块砖时，这一笔连同之前攒的成交归第一块，其余几块是空砖（没有成交）。砖从 N 的整数倍起算。
 // - Reversal：从开盘往一个方向走出 Probe 个最小价位之后，从那个方向的极值回撤 Value 个最小价位，收一根。
+// - Trades（Order Flow 图型）：一笔一根；merge 时同一毫秒、同一方向、连着的几笔合成一根（跟磁带、ATAS 的 Cumulative trades 一样，
+//   方向不明的不合），下一笔合不进来时收柱。
 // 收柱的那一笔算在这根柱里，下一笔开新柱。
 // 每个 UTC 日开头断开（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。这样一天的柱只取决于
 // 这一天的成交，多加载几天、往左补历史、实时接着算，同一天的柱都一样。
@@ -24,12 +26,15 @@ export type TradeBarRule =
   | { type: 'range'; ticks: number }
   | { type: 'renko'; ticks: number }
   | { type: 'reversal'; probe: number; value: number }
+  | { type: 'trades'; merge: boolean }
 
 export type TradeBars = {
   /** 建出的柱，时间升序（几根可以同一毫秒开）；最后一根可能还在形成。每次 push 之后是新的一份。 */
   readonly bars: readonly Bar[]
   /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号，这批没有成交时是 bars.length。 */
   push(trades: readonly Trade[]): number
+  /** 只留最后 keep 根（Order Flow 一笔一根，实时一直往下建时丢掉最早的）。 */
+  trim(keep: number): void
 }
 
 const DAY = 86_400_000
@@ -39,8 +44,9 @@ type Cell = { volume: number; trades: number; buy: number; sell: number }
 /** 正在形成的柱（总是最后一根）；价格以最小价位计。 */
 type Forming = {
   time: number
-  /** 最后一笔成交的时间。 */
+  /** 最后一笔成交的时间与方向（Trades 合并用）。 */
   last: number
+  side: Trade['side']
   day: number
   bucket: number
   open: number
@@ -105,7 +111,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
   })
 
   const open = (trade: Trade, tick: number, bucket: number): Forming => ({
-    time: rule.type === 'time' ? bucket : trade.time, last: trade.time, day: day!, bucket, open: tick, high: tick, low: tick, close: tick,
+    time: rule.type === 'time' ? bucket : trade.time, last: trade.time, side: trade.side, day: day!, bucket, open: tick, high: tick, low: tick, close: tick,
     volume: 0, buy: 0, sell: 0, trades: 0, delta: 0, maxDelta: -Infinity, minDelta: Infinity, cells: new Map(),
   })
 
@@ -167,6 +173,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     const bucket = rule.type === 'time' ? Math.floor(trade.time / rule.ms) * rule.ms : 0
     if (forming && rule.type === 'time' && forming.bucket !== bucket) close()
     if (forming && rule.type === 'range' && Math.max(forming.high, tick) - Math.min(forming.low, tick) > rule.ticks) close()
+    if (forming && rule.type === 'trades' && !(rule.merge && trade.side !== 'unknown' && forming.side === trade.side && forming.last === trade.time)) close()
     const bar = forming ??= open(trade, tick, bucket)
     add(bar, trade, tick)
     switch (rule.type) {
@@ -178,7 +185,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
         if ((bar.high - bar.open >= rule.probe && bar.high - tick >= rule.value) || (bar.open - bar.low >= rule.probe && tick - bar.low >= rule.value)) close()
         break
       case 'renko': bricks(trade, tick, rule.ticks); break
-      case 'time': break
+      case 'time': case 'trades': break
     }
   }
 
@@ -197,6 +204,9 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
       }
       if (forming) bars.push(snapshot(forming))
       return changed ? from : bars.length
+    },
+    trim(keep) {
+      if (bars.length > keep) bars = bars.slice(bars.length - keep)
     },
   }
 }

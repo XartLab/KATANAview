@@ -113,6 +113,22 @@ describe('逐笔建柱：收柱规则', () => {
     expect(ohlc(bars)).toEqual([[100, 117, 100, 110], [120, 130, 117, 130]])
   })
 
+  it('Trades：合并时同一毫秒、同一方向连着的几笔合成一根（跟磁带一样），方向不明的不合；分开时一笔一根', () => {
+    const trades = [trade(0, 100, 1, 'buy'), trade(0, 101, 2, 'buy'), trade(0, 101, 1, 'sell'), trade(1, 101, 1, 'sell'), trade(1, 102, 1, 'unknown'), trade(1, 102, 1, 'unknown')]
+    const merged = build({ type: 'trades', merge: true }, trades)
+    expect(merged.map((bar) => [bar.time, bar.open, bar.close, bar.volume, bar.buyVolume])).toEqual([[0, 100, 101, 3, 3], [0, 101, 101, 1, 0], [1, 101, 101, 1, 0], [1, 102, 102, 1, 0], [1, 102, 102, 1, 0]])
+    expect(build({ type: 'trades', merge: false }, trades).length).toBe(6)
+  })
+
+  it('只留最后几根（Order Flow 实时一直往下建）；之后照常接着建', () => {
+    const builder = tradeBars({ type: 'trades', merge: false }, 1)
+    builder.push([trade(0, 1), trade(1, 2), trade(2, 3), trade(3, 4)])
+    builder.trim(2)
+    expect(builder.bars.map((bar) => bar.close)).toEqual([3, 4])
+    builder.push([trade(4, 5)])
+    expect(builder.bars.map((bar) => bar.close)).toEqual([3, 4, 5])
+  })
+
   it('比上一笔早的跳过', () => {
     const bars = build({ type: 'tick', trades: 10 }, [trade(5, 1), trade(3, 9), trade(6, 2)])
     expect(ohlc(bars)).toEqual([[1, 2, 1, 2]])
