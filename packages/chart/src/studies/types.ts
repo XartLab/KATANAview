@@ -72,17 +72,28 @@ export type StudyTable = {
 /** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
 export type MarkLine = { from: number; to: number | null; price: number; color: string; width: number }
 /**
- * 价位格子（照 ATAS 的 PriceSelectionValue）：第 index 根在 price 那一档，涂 color。一档是一个最小价位，足迹里是足迹的一行；
- * 宽是柱宽（足迹里是格子宽）。side 是 bid 只涂左半（主动卖那边）、ask 只涂右半；text 写在格子中间。
+ * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
+ * 数字之下；只在画成足迹时画（ATAS 的价位选择涂在集群上）。几个最小价位并一行时涂整行，同一行同一边同一种颜色只涂一次。
+ * side 是 bid 只涂左半（主动卖那边）、ask 只涂右半。
  */
-export type MarkCell = { index: number; price: number; color: string; side?: 'bid' | 'ask' | 'full'; text?: string; textColor?: string }
+export type MarkCell = { index: number; price: number; color: string; side?: 'bid' | 'ask' | 'full' }
+/**
+ * 数框（ATAS 失衡比率在 OnRender 里自己画的框）：第 index 根、price 那一档再往上（正）或往下（负）挪 rows 行，画一格实色的框；
+ * 什么图型都画（画成足迹时跟足迹的行对齐，不然一行是一个最小价位），宽是柱间距减缝。text 写在中间（放不下时缩小字，再放不下不写）。
+ */
+export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
 /** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
 export type MarkDot = { index: number; price: number; color: string; size: number; offset?: number; shape?: 'circle' | 'square' }
 /**
- * 指标在主图上的标注：水平线、价位格子、点，以及给 K 线涂色（照 ATAS 的 PaintBars，按序号，null 不涂）。
+ * 贴着右边的水平线（照 ATAS MaxLevels）：在 price 处从图的右边往左画 length（CSS 像素），线宽 width；text 与 value（按成交量的写法缩写）
+ * 写在线上方、右对齐到离右边 textOffset（再多留 4px）处；axis 为真时价格轴上用 color 标出价格。
+ */
+export type MarkEdge = { price: number; color: string; width: number; length: number; text?: string; value?: number; textColor?: string; textOffset?: number; axis?: boolean }
+/**
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点，以及给 K 线涂色（照 ATAS 的 PaintBars，按序号，null 不涂）。
  * 不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
-export type StudyMarks = { lines?: MarkLine[]; cells?: MarkCell[]; dots?: MarkDot[]; barColors?: (string | null)[] }
+export type StudyMarks = { lines?: MarkLine[]; edges?: MarkEdge[]; cells?: MarkCell[]; boxes?: MarkBox[]; dots?: MarkDot[]; barColors?: (string | null)[] }
 
 /** table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。 */
 export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable; marks?: StudyMarks }

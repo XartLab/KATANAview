@@ -91,10 +91,10 @@ export type PlacedLabel = { label: AxisLabel; top: number }
 export const labelBand = ({ label, top }: PlacedLabel) => ({ top, bottom: top + labelHeight(label.lines) })
 
 /**
- * 一格价格轴上的全部值标签：指标各线的最新值、可画层的标签、主图现价（排在最后，画在最上面），互相让过位置。
- * 先摆位置再画：刻度文字要先知道哪里被标签占了（照 lightweight-charts / TradingView，标签优先，盖住的刻度不画）。
+ * 一格价格轴上的全部值标签：指标各线的最新值、可画层的标签、指标在主图上的贴边线（edges，只在主图）、主图现价（排在最后，画在最上面），
+ * 互相让过位置。先摆位置再画：刻度文字要先知道哪里被标签占了（照 lightweight-charts / TradingView，标签优先，盖住的刻度不画）。
  */
-export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView): PlacedLabel[] {
+export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView, edges: readonly { price: number; color: string }[] = []): PlacedLabel[] {
   const labels: AxisLabel[] = []
   for (const study of pane.studies) {
     if (!study.visible) continue
@@ -110,6 +110,12 @@ export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView): Placed
     if (!primitive.axisLabels || !onPane(primitive, pane)) continue
     for (const item of primitive.axisLabels(primitiveScope(ctx, frame, pane))) {
       labels.push({ y: pane.price.yOf(item.price), lines: [item.text], title: item.title, background: item.background, color: item.color ?? readableOn(item.background) })
+    }
+  }
+  if (pane.main) {
+    for (const edge of edges) {
+      const background = withAlpha(edge.color, 1)
+      labels.push({ y: pane.price.yOf(edge.price), lines: [pane.format(edge.price)], background, color: readableOn(background) })
     }
   }
   if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
