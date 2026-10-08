@@ -195,3 +195,49 @@ test('价格线：加上、改价、删掉；给了 id 的悬停变手形、单�
   expect(await page.evaluate(() => (window as unknown as { events: unknown[] }).events)).toEqual(['order-1', null])
   await page.evaluate(() => (window as unknown as { line: { remove(): void } }).line.remove())
 })
+
+test('能拖的价格线：上下拖改价、图不跟着平移，松手报新价；单击不算拖；Esc 放回原处', async ({ page }) => {
+  type Win = { drags: { phase: string; price: number }[]; clicks: unknown[]; line: { options(): { price: number } } }
+  await page.evaluate(() => {
+    const chart = window.harness.chart!
+    const close = window.harness.history.at(-1)!.close
+    const line = chart.createPriceLine({ price: close - 20, color: '#ff6a1f', title: '告警', id: 'alert-1', draggable: true })
+    const drags: unknown[] = []
+    const clicks: unknown[] = []
+    line.subscribeDrag((event) => drags.push(event))
+    chart.subscribeClick((event) => clicks.push(event.hovered))
+    Object.assign(window, { line, drags, clicks })
+  })
+  await page.evaluate(() => window.harness.frames(3))
+  const canvas = page.locator('canvas').nth(1)
+  const box = (await canvas.boundingBox())!
+  const yOf = (price: number) => page.evaluate((value) => window.harness.chart!.priceToCoordinate(value)!, price)
+  const start = await page.evaluate(() => (window as unknown as Win).line.options().price)
+  const y = await yOf(start)
+  const before = await page.evaluate(() => window.harness.chart!.visibleLogicalRange())
+  await page.mouse.move(box.x + 300, box.y + y)
+  await expect(canvas).toHaveCSS('cursor', 'ns-resize')
+  // 单击：不算拖，单击事件带 id。
+  await page.mouse.click(box.x + 300, box.y + y)
+  // 往上拖 40px，横着也挪一点：线跟着走，图不平移。
+  await page.mouse.down()
+  await page.mouse.move(box.x + 260, box.y + y - 20, { steps: 4 })
+  await page.mouse.move(box.x + 240, box.y + y - 40, { steps: 4 })
+  await page.mouse.up()
+  const result = await page.evaluate(() => ({ ...(window as unknown as Win), price: (window as unknown as Win).line.options().price, range: window.harness.chart!.visibleLogicalRange() }))
+  expect(result.clicks).toEqual(['alert-1'])
+  expect(result.range).toEqual(before)
+  expect(result.price).toBeGreaterThan(start)
+  expect(result.drags[0]).toEqual({ phase: 'start', price: start })
+  expect(result.drags.at(-1)).toEqual({ phase: 'end', price: result.price })
+  expect(Math.abs((await yOf(result.price)) - (y - 40))).toBeLessThanOrEqual(1)
+  // 再拖，半路按 Esc：放回原处。
+  const y2 = await yOf(result.price)
+  await page.mouse.move(box.x + 240, box.y + y2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 240, box.y + y2 + 30, { steps: 4 })
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  const after = await page.evaluate(() => ({ price: (window as unknown as Win).line.options().price, last: (window as unknown as Win).drags.at(-1) }))
+  expect(after).toEqual({ price: result.price, last: { phase: 'cancel', price: result.price } })
+})

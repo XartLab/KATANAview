@@ -26,7 +26,7 @@ detach()
 | `draw(scope)` | 在窗格里画。 |
 | `axisLabels(scope)` | 价格轴上的标签 `{ price, text, title?, background, color? }`，跟别的标签一起让位。 |
 | `autoscale(from, to)` | 要求自动缩放把 `{ low, high }` 包进来；`from` / `to` 是可见的整根序号。 |
-| `hitTest(x, y)` | 命中时返回 `{ id, cursor? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。 |
+| `hitTest(x, y)` | 命中时返回 `{ id, cursor?, drag? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。给了 `drag: { move(x, y), end(), cancel() }` 就能拖：按住挪过 3px 后引擎不再平移图表，把窗格内的指针位置交给 `move`，松手调 `end`，Esc 调 `cancel`。 |
 | `animating(now)` | 还在动就返回 true，引擎续下一帧（顶层的只续上层画布）。 |
 | `attached(host)` / `detached()` | 挂上时拿到 `host.requestUpdate()`，状态变了用它请求重画。 |
 
@@ -55,3 +55,13 @@ line.remove()
 ```
 
 线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中（鼠标变手形，单击事件的 `hovered` 是这个 id）。
+
+开了 `draggable`（要给 `id`）的线能上下拖着改价，照 TradingView 的委托线、告警线：拖的时候线和价格标签跟着走，
+价格按图的精度取整；松手才算数，Esc 放回原处。宿主在 `end` 时把新价存下来：
+
+```ts
+const alert = chart.createPriceLine({ price: 86_000, color: '#ff6a1f', title: '告警', id: 'alert-1', draggable: true })
+const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') saveAlertPrice(price) })
+```
+
+`phase` 是 `start`（开始挪）、`move`（每一步）、`end`（松手，新价）、`cancel`（放回原处，原来的价）。

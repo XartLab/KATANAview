@@ -2,12 +2,13 @@ import type { ChartModel } from '../model/chart-model'
 import { paneAt, resizePanes, separatorAt } from '../model/panes'
 import type { ChartMouseEvent } from '../model/types'
 import { VelocityTracker } from '../motion/motion'
-import type { ChartPrimitive, PrimitiveHit } from '../primitives/primitive'
+import type { ChartPrimitive, PrimitiveDrag, PrimitiveHit } from '../primitives/primitive'
 import type { Layout } from '../render/frame'
 import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 
 // 指针与滚轮（照 TradingView）：拖图平移（竖直拖动转手动价格轴）、拖价格轴拉伸、拖时间轴缩放、拖分隔线调窗格高度；
 // 双击价格轴回自动、双击时间轴复位、双击分隔线恢复默认高度；图表区域里的单击 / 双击发事件。
+// 按在能拖的可画层上（价格线开了 draggable）就拖它，不平移图表（照 TradingView 拖委托线、告警线）；Esc 取消。
 // 滚轮与触控板照 OpenMarket 分开处理（换算在 wheel.ts）。这里只把输入翻译成对视图的操作，状态与画法在 chart-view.ts。
 
 /** 视图给输入处理的操作。 */
@@ -47,6 +48,7 @@ type Drag =
   | { kind: 'price'; pane: number; x: number; y: number }
   | { kind: 'time'; x: number; y: number }
   | { kind: 'separator'; index: number; y: number; stretches: number[]; heights: number[] }
+  | { kind: 'primitive'; pane: number; handle: PrimitiveDrag; x: number; y: number; moved: boolean }
 
 export type Interaction = {
   /** 正在拖图平移（拖动中价格轴走包络）。 */
@@ -126,6 +128,15 @@ export function attachInteraction(host: InteractionHost): Interaction {
       host.invalidate()
       return
     }
+    if (drag.kind === 'primitive') {
+      if (!drag.moved && Math.hypot(point.x - drag.x, point.y - drag.y) <= CLICK_SLOP) return
+      drag.moved = true
+      const pane = model.panes[drag.pane]
+      drag.handle.move(point.x, Math.max(0, Math.min(pane.box.height, point.y - pane.box.top)))
+      host.moveCrosshair(point.x, point.y)
+      host.invalidate()
+      return
+    }
     const dx = point.x - drag.x
     const dy = point.y - drag.y
     drag.x = point.x
@@ -159,6 +170,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
     }
     if (where === 'time') { drag = { kind: 'time', x: point.x, y: point.y }; return }
     const pane = paneIndex(point.y)
+    const hit = where === 'pane' ? hitAt(point.x, point.y) : null
+    if (hit?.drag) { drag = { kind: 'primitive', pane, handle: hit.drag, x: point.x, y: point.y, moved: false }; return }
     drag = where === 'price' ? { kind: 'price', pane, x: point.x, y: point.y } : { kind: 'pan', pane, x: point.x, y: point.y, dy: 0, vertical: false, moved: false }
     if (where === 'pane') overlay.style.cursor = 'grabbing'
   })
@@ -166,6 +179,10 @@ export function attachInteraction(host: InteractionHost): Interaction {
   const endDrag = (event: PointerEvent) => {
     if (!drag) return
     if (overlay.hasPointerCapture(event.pointerId)) overlay.releasePointerCapture(event.pointerId)
+    if (drag.kind === 'primitive' && drag.moved) {
+      if (event.type === 'pointerup') drag.handle.end()
+      else drag.handle.cancel()
+    }
     // 松手时还在甩：照 OpenMarket 带惯性滑一段。
     if (drag.kind === 'pan' && event.type === 'pointerup') host.fling(tracker.velocity(event.timeStamp))
     drag = null
@@ -214,7 +231,15 @@ export function attachInteraction(host: InteractionHost): Interaction {
   }, { passive: false })
 
   // 记住 Ctrl 是不是真按着：触控板捏合也报 ctrlKey，靠这个区分（照 OpenMarket）。
-  const onKey = (event: KeyboardEvent) => { ctrlHeld = event.ctrlKey }
+  const onKey = (event: KeyboardEvent) => {
+    ctrlHeld = event.ctrlKey
+    // 拖着可画层时按 Esc：放回原处。
+    if (event.type === 'keydown' && event.key === 'Escape' && drag?.kind === 'primitive') {
+      if (drag.moved) drag.handle.cancel()
+      drag = null
+      host.invalidate()
+    }
+  }
   const onBlur = () => { ctrlHeld = false }
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)

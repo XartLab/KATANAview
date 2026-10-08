@@ -37,8 +37,14 @@ export type PrimitiveScope = {
 /** 价格轴标签：跟现价、指标标签一起让位；title 写在价格前面、往左伸进图里（如「最高」「委托」）。color 省略时按底色取对比色。 */
 export type PrimitiveAxisLabel = { price: number; text: string; background: string; color?: string; title?: string }
 
-/** 命中测试的结果：id 会出现在单击 / 双击事件的 hovered 里；cursor 是悬停时的鼠标样式。 */
-export type PrimitiveHit = { id: string; cursor?: string }
+/**
+ * 拖动（照 TradingView 委托线、告警线的拖动改价）：在命中的地方按下再挪，引擎不再平移图表，而是把指针的位置交给它。
+ * x、y 是窗格内的 CSS 像素。挪过才算拖动：松手时没挪过算单击，不调 end。Esc 或指针被打断调 cancel。
+ */
+export type PrimitiveDrag = { move(x: number, y: number): void; end(): void; cancel(): void }
+
+/** 命中测试的结果：id 会出现在单击 / 双击事件的 hovered 里；cursor 是悬停时的鼠标样式；给了 drag 就能拖。 */
+export type PrimitiveHit = { id: string; cursor?: string; drag?: PrimitiveDrag }
 
 export type PrimitiveHost = {
   /** 状态变了，请引擎重画（下一帧）。 */
