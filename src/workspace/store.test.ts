@@ -161,6 +161,20 @@ describe('控制台状态', () => {
     expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
   })
 
+  it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
+    const { storage, controller } = setup()
+    const api = createAgentApi(controller)
+    const created = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^a-/) })
+    const id = created.ok ? created.id! : ''
+    controller.recordAlerts([{ id, at: 1, last: 101 }], [])
+    const reloaded = createConsoleController(storage).store.state.prefs.alerts
+    expect(reloaded.alerts[0]).toMatchObject({ id, status: 'triggered', triggeredAt: 1 })
+    expect(reloaded.log).toEqual([expect.objectContaining({ alert: id, last: 101 })])
+    expect(api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '告警不存在' })
+    expect(api.history().map((entry) => entry.action.type)).toEqual(['create', 'resume'])
+  })
+
   it('别的标签页改了个人偏好：收到后换成存储里的那份', () => {
     const { storage, controller } = setup()
     const other = createConsoleController(storage)

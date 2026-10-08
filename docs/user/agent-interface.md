@@ -11,6 +11,7 @@
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
+| `alerts()` | 价格告警（跟账户走）与触发记录。 |
 | `history()` | Agent 操作日志（最近 200 条）。 |
 
 ## 写
@@ -20,6 +21,7 @@
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
+| `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
 
 ```js
 const id = window.katana.addPanel('chart').widgetId
@@ -32,6 +34,13 @@ window.katana.watchlist({ type: 'sort', list, sort: { column: 'change', descendi
 ```
 
 自选列表最多 50 个、每个最多 250 个品种；最后一个列表删不掉。
+
+```js
+window.katana.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
+```
+
+告警的条件是 `above`（上穿）或 `below`（下穿），`repeat` 是 `once`（触发一次就停）或 `every`（每穿过一次触发一次），
+`expiresAt` 是到期的毫秒时间戳。同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）。
 
 品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
 

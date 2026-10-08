@@ -4,6 +4,7 @@ import { installAgentBridge } from './agent/bridge'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
+import { startAlertMonitor } from './workspace/alert-monitor'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
@@ -39,6 +40,18 @@ window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
 
 installAgentBridge(controller)
+// 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
+let stopAlerts = () => {}
+const releaseAlerts = new AbortController()
+if ('locks' in navigator) {
+  const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
+  void navigator.locks.request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {
+    stopAlerts = startAlertMonitor(controller)
+    await released
+    stopAlerts()
+  }).catch(() => {})
+} else stopAlerts = startAlertMonitor(controller)
+import.meta.hot?.dispose(() => { releaseAlerts.abort(); stopAlerts() })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paint = createPaintClient(new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' }))
 // 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。

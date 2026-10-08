@@ -16,7 +16,7 @@ Nothing has been released yet. This entry describes what the application does to
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
   the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.
-  Personal preferences — indicator favourites, data-source connections and watchlists — are shared
+  Personal preferences — indicator favourites, data-source connections, watchlists and alerts — are shared
   by all workspaces and stay in sync between open browser tabs.
 - **One panel contract.** Every panel declares its settings, columns, toolbar tools, layers and
   body; the settings dialog, the nine template actions, column and toolbar customisation,
@@ -140,11 +140,16 @@ Nothing has been released yet. This entry describes what the application does to
   instrument on the chart; Delete removes rows, Shift and Ctrl select several, and the row menu
   copies or moves them to another list. Open interest and funding columns can be switched on and
   show a dash when the data source does not provide them.
+- **Price alerts.** Alerts on a price crossing up or down, once or every time, with an optional
+  expiry and note, are checked trade by trade while the page is open (only one tab checks when
+  several are open). When one fires, a popup with the instrument, level and trade price appears in
+  the corner with a chime, in every open tab. Alerts and their trigger history belong to your
+  account and are shared by all workspaces.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
   busy.
 - **An agent interface.** `window.katana` reads application state, changes panels and edits
-  watchlists through the same controller as the UI, with an action log.
+  watchlists and price alerts through the same controller as the UI, with an action log.
 - **Honest empty states.** Panels without a connection, an instrument or an implementation say
   so; the application never shows sample data.

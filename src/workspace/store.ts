@@ -4,6 +4,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import type { Prefs } from '../panels/kit/host'
+import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
@@ -22,9 +23,9 @@ type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
 
 export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
 
-/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表。 */
+/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表、价格告警。 */
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], watchlists: decodeWatchlists(null) }
+  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], watchlists: decodeWatchlists(null), alerts: decodeAlerts(null) }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
     const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
@@ -33,6 +34,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
       watchlists: decodeWatchlists(value.watchlists),
+      alerts: decodeAlerts(value.alerts),
     }
   } catch { return empty }
 }
@@ -226,6 +228,17 @@ export function createConsoleController(storage: StoragePort) {
       const { lists, result } = applyWatchlistAction(store.state.prefs.watchlists, action, () => `w-${crypto.randomUUID().slice(0, 8)}`)
       if (lists !== store.state.prefs.watchlists) commitPrefs({ ...store.state.prefs, watchlists: lists })
       return result
+    },
+    /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
+    alertAction: (action: AlertAction): ActionResult => {
+      const { book, result } = applyAlertAction(store.state.prefs.alerts, action, Date.now(), () => `a-${crypto.randomUUID().slice(0, 8)}`)
+      if (book !== store.state.prefs.alerts) commitPrefs({ ...store.state.prefs, alerts: book })
+      return result
+    },
+    /** 判定那一侧记进来的结果：触发了的、到期了的（只给告警判定用，不是用户的修改）。 */
+    recordAlerts: (fired: readonly { id: string; at: number; last: number }[], expired: readonly string[]) => {
+      const book = recordAlerts(store.state.prefs.alerts, fired, expired, () => `t-${crypto.randomUUID().slice(0, 8)}`)
+      if (book !== store.state.prefs.alerts) commitPrefs({ ...store.state.prefs, alerts: book })
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return
