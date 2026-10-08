@@ -64,7 +64,7 @@ test('chart-order-flow', async ({ page }) => {
   await expect.poll(() => check(page), { timeout: 5_000 }).toBeGreaterThan(5)
   await expect(page.locator('.kc-legend').first()).toContainText('Order Flow')
   await expectPanel(page, 'chart-order-flow.png')
-  // 缩放、平移之后点还在各自的价上。
-  await page.evaluate(() => { const chart = window.panelHarness.chart()!; chart.zoom(0.5); chart.scrollBars(-40) })
+  // 放大、平移之后点还在各自的价上（放大是让大圆旁边空出来的小点多一些，缩小时几乎每个小点旁边都有大圆）。
+  await page.evaluate(() => { const chart = window.panelHarness.chart()!; chart.zoom(2); chart.scrollBars(-40) })
   await expect.poll(() => check(page), { timeout: 5_000 }).toBeGreaterThan(5)
 })
