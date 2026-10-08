@@ -16,7 +16,7 @@ Nothing has been released yet. This entry describes what the application does to
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
   the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.
-  Personal preferences — indicator favourites, data-source connections, watchlists and alerts — are shared
+  Personal preferences — indicator favourites, data-source connections, watchlists, alerts and sound — are shared
   by all workspaces and stay in sync between open browser tabs.
 - **One panel contract.** Every panel declares its settings, columns, toolbar tools, layers and
   body; the settings dialog, the nine template actions, column and toolbar customisation,

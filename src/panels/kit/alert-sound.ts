@@ -11,7 +11,7 @@ export type Sound = 'alert' | `tick-${Pitch}`
 
 /** 每个声音：几个音符（相对开头的延迟秒、频率 Hz）、相对告警的振幅、每个音符多长（秒）。 */
 const VOICES: Record<Sound, { notes: readonly (readonly [number, number])[]; amp: number; decay: number }> = {
-  // 轻提醒：一声，最短最轻（实测比告警低约 9 dB）。最常响，所以不能吵。
+  // 轻提醒：一声，最短最轻（比告警低约 9 dB）。最常响，所以不能吵。
   'tick-low': { notes: [[0, 880]], amp: 0.4, decay: 0.16 },
   'tick-mid': { notes: [[0, 1108.73]], amp: 0.4, decay: 0.16 },
   'tick-high': { notes: [[0, 1318.51]], amp: 0.4, decay: 0.16 },
@@ -36,54 +36,70 @@ export function decodeSoundSettings(value: unknown): SoundSettings {
   return { muted: raw.muted === true, volume }
 }
 
+/** 实际听不到：静音，或者音量拧到 0。 */
+export const soundOff = (sound: SoundSettings) => sound.muted || sound.volume === 0
+
+/** 一键开关：听得到就静音；听不到就打开，音量是 0 的回到默认音量。 */
+export const toggledSound = (sound: SoundSettings): SoundSettings =>
+  soundOff(sound) ? { muted: false, volume: sound.volume || DEFAULT_SOUND.volume } : { ...sound, muted: true }
+
 /** 音量按平方换成增益，听感更均匀；默认音量时增益是 1。 */
 export const volumeGain = (volume: number) => (volume / DEFAULT_SOUND.volume) ** 2
+
+/** 挂起的音频要恢复时，多久之内恢复了才补响这一声（点试听按钮那种马上就恢复；页面没交互过时一直等着的不补）。 */
+const RESUME_WINDOW_MS = 300
 
 let context: AudioContext | null = null
 let output: GainNode | null = null
 let settings = DEFAULT_SOUND
 const played = new Map<Sound, number>()
 
-/** 换总音量与静音（个人偏好变了时由入口调）。 */
+/** 换总音量与静音（个人偏好变了时由入口调）；增益平滑过渡，正在响的不会咔一下。 */
 export function setSoundSettings(next: SoundSettings): void {
   settings = next
-  if (context && output) output.gain.setValueAtTime(volumeGain(next.volume), context.currentTime)
+  if (context && output) output.gain.setTargetAtTime(volumeGain(next.volume), context.currentTime, 0.02)
 }
 
 export function playSound(sound: Sound): void {
-  if (settings.muted || settings.volume <= 0) return
-  const now = Date.now()
-  if (now - (played.get(sound) ?? -Infinity) < SOUND_GAP_MS) return
+  if (soundOff(settings)) return
+  if (performance.now() - (played.get(sound) ?? -Infinity) < SOUND_GAP_MS) return
   try {
     context ??= new AudioContext()
-    // 还没被允许出声（页面没交互过）：这一声不排。挂起时时钟不走，排进去的会在第一次点击时一齐响出来。
-    if (context.state !== 'running') {
-      void context.resume().catch(() => {})
-      return
-    }
-    played.set(sound, now)
-    if (!output) {
-      output = context.createGain()
-      output.gain.value = volumeGain(settings.volume)
-      output.connect(context.destination)
-    }
-    const { notes, amp, decay } = VOICES[sound]
-    for (const [delay, frequency] of notes) {
-      const start = context.currentTime + delay
-      for (const [ratio, level] of PARTIALS) {
-        const oscillator = context.createOscillator()
-        const gain = context.createGain()
-        oscillator.frequency.value = frequency * ratio
-        // 起音 10 ms 指数升（不是瞬间炸开，不吓人），再指数落。
-        gain.gain.setValueAtTime(0.0001, start)
-        gain.gain.exponentialRampToValueAtTime(LEVEL * amp * level, start + 0.01)
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + decay)
-        oscillator.connect(gain).connect(output)
-        oscillator.start(start)
-        oscillator.stop(start + decay + 0.05)
-      }
-    }
+    if (context.state === 'running') return schedule(context, sound)
+    // 还没被允许出声（页面没交互过）：现在不排（挂起时时钟不走，排进去的会在第一次点击时一齐响出来）。
+    // 要求恢复；是点按钮触发的（试听）会马上恢复，那就补上这一声。
+    const asked = performance.now()
+    const waiting = context
+    void waiting.resume().then(() => {
+      if (performance.now() - asked < RESUME_WINDOW_MS && !soundOff(settings)) schedule(waiting, sound)
+    }).catch(() => {})
   } catch {
     // 浏览器不让出声就算了：画面上的提示照样有。
+  }
+}
+
+function schedule(audio: AudioContext, sound: Sound) {
+  if (performance.now() - (played.get(sound) ?? -Infinity) < SOUND_GAP_MS) return
+  played.set(sound, performance.now())
+  if (!output) {
+    output = audio.createGain()
+    output.gain.value = volumeGain(settings.volume)
+    output.connect(audio.destination)
+  }
+  const { notes, amp, decay } = VOICES[sound]
+  for (const [delay, frequency] of notes) {
+    const start = audio.currentTime + delay
+    for (const [ratio, level] of PARTIALS) {
+      const oscillator = audio.createOscillator()
+      const gain = audio.createGain()
+      oscillator.frequency.value = frequency * ratio
+      // 起音 10 ms 指数升（不是瞬间炸开，不吓人），再指数落。
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.exponentialRampToValueAtTime(LEVEL * amp * level, start + 0.01)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + decay)
+      oscillator.connect(gain).connect(output)
+      oscillator.start(start)
+      oscillator.stop(start + decay + 0.05)
+    }
   }
 }

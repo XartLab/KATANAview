@@ -87,7 +87,7 @@ export function createConsoleController(storage: StoragePort) {
   }
 
   /**
-   * 改自选列表、告警时从存储里现读一份再改：别的标签页刚写的（新建的告警、判定记进来的触发）还没通过存储事件传到这边时，
+   * 改个人偏好一律从存储里现读一份再改：别的标签页刚写的（新建的告警、判定记进来的触发、静音）还没通过存储事件传到这边时，
    * 拿内存里的旧份去改会把它盖掉。存储读不到时就是内存里那份。
    */
   const freshPrefs = (): Prefs => {
@@ -144,8 +144,9 @@ export function createConsoleController(storage: StoragePort) {
         const result = withConfig(addLayer(widget.config, action.ref, id))
         if (!result.ok) return result
         if (spec.indicatorLayers) {
-          const recents = [action.ref, ...store.state.prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
-          commitPrefs({ ...store.state.prefs, indicatorRecents: recents })
+          const prefs = freshPrefs()
+          const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
+          commitPrefs({ ...prefs, indicatorRecents: recents })
         }
         return { ...result, id }
       }
@@ -231,8 +232,9 @@ export function createConsoleController(storage: StoragePort) {
     reorderWorkspaceTabs: (sourceId: string, targetId: string) => update((current) => reorderWorkspaces(current, sourceId, targetId)),
     setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) => update((current) => setSyncFlag(current, workspaceId, flag, value)),
     toggleIndicatorFavorite: (ref: string) => {
-      const favorites = store.state.prefs.indicatorFavorites
-      commitPrefs({ ...store.state.prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
+      const prefs = freshPrefs()
+      const favorites = prefs.indicatorFavorites
+      commitPrefs({ ...prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
     watchlistAction: (action: WatchlistAction): ActionResult => {
@@ -262,9 +264,10 @@ export function createConsoleController(storage: StoragePort) {
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return
-      const current = store.state.prefs.connections
+      const prefs = freshPrefs()
+      const current = prefs.connections
       if (current.includes(id) === on) return
-      commitPrefs({ ...store.state.prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
+      commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
     },
     togglePinned: (workspaceId: string, kind: PanelKind) => update((current) => togglePinned(current, workspaceId, kind)),
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
