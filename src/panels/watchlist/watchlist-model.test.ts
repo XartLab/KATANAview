@@ -1,0 +1,97 @@
+import { loadSimDirectory, type Quote24h } from '@katanaview/market'
+import { describe, expect, it } from 'vitest'
+import {
+  EMPTY_SELECTION, MARKET_LETTER, clickSelection, cursorAfterRemove, filterRows, formatAmount, formatChange, formatFunding, formatPrice,
+  moveCursor, nextSort, priceMoves, sortRows, watchRow, type WatchRow,
+} from './watchlist-model'
+
+const NOW = Date.UTC(2026, 9, 8, 3)
+const { instruments, quotes } = loadSimDirectory({ now: () => NOW })
+const byRef = new Map(instruments.map((item) => [item.ref, item]))
+const rowOf = (ref: string, data: Partial<Quote24h> | null = quotes.get(ref) ?? null) =>
+  watchRow(ref, byRef.get(ref), data && { last: 1, changePercent: 0, quoteVolume: 0, ...data })
+const refs = (rows: readonly WatchRow[]) => rows.map((row) => row.ref)
+
+describe('自选面板的模型', () => {
+  it('一行：目录里有的带名字、类型、精度；没有的只有代码与交易所', () => {
+    expect(rowOf('SIM1USDT.P@sim')).toMatchObject({ code: 'SIM1USDT.P', base: 'SIM1', quote: 'USDT', venue: 'sim', product: 'perp', category: 'crypto', precision: 1 })
+    expect(watchRow('BTCUSDT.P@binance', undefined, null)).toEqual({
+      ref: 'BTCUSDT.P@binance', code: 'BTCUSDT.P', base: null, quote: null, venue: 'binance', product: null, category: null, precision: null, data: null,
+    })
+    expect(MARKET_LETTER.future).toBe('D')
+  })
+
+  it('筛选：名字里含的字不分大小写；资产类、交易所、市场类型', () => {
+    const rows = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim'].map((ref) => rowOf(ref))
+    const all = { text: '', assetClass: 'all', venue: 'all', product: 'all' }
+    expect(refs(filterRows(rows, { ...all, text: 'sim3' }))).toEqual(['SIM3USDT@sim'])
+    expect(refs(filterRows(rows, { ...all, product: 'spot' }))).toEqual(['SIM3USDT@sim', 'SIM4USDT@sim'])
+    expect(filterRows(rows, { ...all, assetClass: 'stocks' })).toEqual([])
+    expect(filterRows(rows, { ...all, venue: 'binance' })).toEqual([])
+  })
+
+  it('排序：数字从大到小、名字从 A 到 Z；没有值的总在最后；值一样的保持原来的顺序', () => {
+    const rows = [rowOf('A@sim', { changePercent: 1 }), rowOf('B@sim', null), rowOf('C@sim', { changePercent: 5 }), rowOf('D@sim', { changePercent: 1 })]
+    expect(refs(sortRows(rows, { column: 'change', descending: true }))).toEqual(['C@sim', 'A@sim', 'D@sim', 'B@sim'])
+    expect(refs(sortRows(rows, { column: 'change', descending: false }))).toEqual(['A@sim', 'D@sim', 'C@sim', 'B@sim'])
+    expect(refs(sortRows(rows, { column: 'symbol', descending: true }))).toEqual(['D@sim', 'C@sim', 'B@sim', 'A@sim'])
+    expect(refs(sortRows(rows, { column: 'funding', descending: true }))).toEqual(refs(rows))
+    expect(refs(sortRows(rows, { column: 'nope', descending: true }))).toEqual(refs(rows))
+    expect(refs(sortRows(rows, null))).toEqual(refs(rows))
+  })
+
+  it('点列头：先排、再反过来、第三下回到加进来的顺序；名字先从 A 到 Z', () => {
+    expect(nextSort(null, 'price')).toEqual({ column: 'price', descending: true })
+    expect(nextSort({ column: 'price', descending: true }, 'price')).toEqual({ column: 'price', descending: false })
+    expect(nextSort({ column: 'price', descending: false }, 'price')).toBeNull()
+    expect(nextSort({ column: 'price', descending: false }, 'symbol')).toEqual({ column: 'symbol', descending: false })
+    expect(nextSort({ column: 'symbol', descending: false }, 'symbol')).toEqual({ column: 'symbol', descending: true })
+    expect(nextSort({ column: 'symbol', descending: true }, 'symbol')).toBeNull()
+  })
+
+  it('多选：单击只选这一行；Ctrl 加减一行；Shift 从起点选到这一行（按显示的顺序）', () => {
+    const order = ['a', 'b', 'c', 'd']
+    const one = clickSelection(order, EMPTY_SELECTION, 'b', { range: false, toggle: false })
+    expect(one).toEqual({ selected: new Set(['b']), anchor: 'b', cursor: 'b' })
+    const added = clickSelection(order, one, 'd', { range: false, toggle: true })
+    expect([...added.selected]).toEqual(['b', 'd'])
+    expect([...clickSelection(order, added, 'd', { range: false, toggle: true }).selected]).toEqual(['b'])
+    const range = clickSelection(order, one, 'd', { range: true, toggle: false })
+    expect(range).toEqual({ selected: new Set(['b', 'c', 'd']), anchor: 'b', cursor: 'd' })
+    expect([...clickSelection(order, range, 'a', { range: true, toggle: false }).selected]).toEqual(['a', 'b'])
+    // 起点已经不在显示的行里（筛掉了）：Shift 点选就是单选。
+    expect([...clickSelection(['c', 'd'], range, 'd', { range: true, toggle: false }).selected]).toEqual(['d'])
+  })
+
+  it('键盘：上下一行、到头到尾；没有所在行时往下从第一行、往上从最后一行开始', () => {
+    const order = ['a', 'b', 'c']
+    expect(moveCursor(order, 'b', 'down')).toBe('c')
+    expect(moveCursor(order, 'c', 'down')).toBe('c')
+    expect(moveCursor(order, 'a', 'up')).toBe('a')
+    expect(moveCursor(order, null, 'down')).toBe('a')
+    expect(moveCursor(order, 'gone', 'up')).toBe('c')
+    expect(moveCursor(order, 'b', 'last')).toBe('c')
+    expect(moveCursor([], 'a', 'first')).toBeNull()
+  })
+
+  it('去掉几行之后落在它们后面的第一行，没有就是前面的最后一行', () => {
+    expect(cursorAfterRemove(['a', 'b', 'c', 'd'], new Set(['b', 'c']))).toBe('d')
+    expect(cursorAfterRemove(['a', 'b', 'c'], new Set(['b', 'c']))).toBe('a')
+    expect(cursorAfterRemove(['a'], new Set(['a']))).toBeNull()
+  })
+
+  it('价格闪烁：变了的行，涨是 true、跌是 false；第一次见到的、没价格的不闪', () => {
+    const rows = [rowOf('a', { last: 10 }), rowOf('b', { last: 5 }), rowOf('c', { last: 7 }), rowOf('d', null)]
+    expect(priceMoves(new Map([['a', 9], ['b', 6], ['c', 7], ['d', 1]]), rows)).toEqual(new Map([['a', true], ['b', false]]))
+  })
+
+  it('写法：价格按品种精度加千分位；涨跌带正负号；成交额缩写不带货币符号；资金费率四位小数；没有的是「—」', () => {
+    expect(formatPrice(93646.5, 1)).toBe('93,646.5')
+    expect(formatPrice(0.42123456, null)).toBe('0.421235')
+    expect(formatPrice(undefined, 2)).toBe('—')
+    expect([formatChange(1.4), formatChange(-0.394), formatChange(0)]).toEqual(['+1.40%', '-0.39%', '0.00%'])
+    expect(formatAmount(13_520_000_000)).toBe('13.5B')
+    expect(formatFunding(0.0001)).toBe('+0.0100%')
+    expect([formatChange(undefined), formatAmount(undefined), formatFunding(undefined)]).toEqual(['—', '—', '—'])
+  })
+})

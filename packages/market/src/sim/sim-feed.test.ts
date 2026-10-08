@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Bar, DepthLevel, DepthUpdate, PriceVolume, Trade } from '@katanaview/chart'
 import { simDepth } from './depth'
-import { createSimFeed, loadSimDirectory, type SimClock } from './sim-feed'
+import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'
 import { SIM_EPOCH } from './minute'
 import { simInstrumentByRef } from './sim-market'
 import { simTrades } from './trades'
@@ -138,6 +138,20 @@ describe('模拟数据源', () => {
     expect(instruments.map((item) => item.ref)).toEqual(['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim'])
     expect(instruments.every((item) => !('sim' in item))).toBe(true)
     expect([...quotes.keys()]).toEqual(instruments.map((item) => item.ref))
+  })
+
+  it('实时行情：订阅时先推一次，之后每秒一次，跟目录里同一刻的一样；不认识的品种跳过，退订后不再推', () => {
+    const { clock, advance, active } = manualClock(START)
+    const pushes: Map<string, unknown>[] = []
+    const stop = subscribeSimQuotes([SIM1, 'BTCUSDT@binance'], (quotes) => pushes.push(quotes), clock)
+    expect(pushes).toHaveLength(1)
+    expect([...pushes[0].keys()]).toEqual([SIM1])
+    advance(1000)
+    expect(pushes[1].get(SIM1)).toEqual(loadSimDirectory({ now: () => START + 1000 }).quotes.get(SIM1))
+    stop()
+    expect(active()).toBe(0)
+    expect(subscribeSimQuotes(['BTCUSDT@binance'], () => {}, clock)).toBeTypeOf('function')
+    expect(active()).toBe(0)
   })
 
   it('盘口历史：从 start 起每 step 一本，不过 end 也不过现在；每本就是那一刻的整本按桶合并、每侧截 depth 个桶', async () => {

@@ -1,0 +1,77 @@
+import { useSelector } from '@tanstack/react-store'
+import { Search, X } from 'lucide-react'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { filterRows, sortRows, watchRow, type RowFilter } from './watchlist-model'
+import { WatchlistTable } from './WatchlistTable'
+
+// 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
+// 列表不要连接也能看能改：数据源没连时价格都是「—」，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
+// 不存。没联动时点一行打不开图，下面一行说明。
+
+export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const lists = useSelector(host.store, (state) => state.prefs.watchlists)
+  const list = resolveWatchlist(lists, ctx.settings.list)
+  const refs = watchlistSymbols(list)
+  const directory = useDirectory(connections)
+  const live = useLiveQuotes(refs, connections)
+  const [text, setText] = useState('')
+  const table = useRef<HTMLDivElement>(null)
+
+  const rows = refs.map((ref) => {
+    // 数据源断开了，留着的旧价不算。
+    const connected = sourceFor(ref, connections) !== null
+    return watchRow(ref, directory?.byRef.get(ref), connected ? live.get(ref) ?? directory?.quotes.get(ref) ?? null : null)
+  })
+  const filter: RowFilter = { text, assetClass: String(ctx.settings.assetClass ?? 'all'), venue: String(ctx.settings.venue ?? 'all'), product: String(ctx.settings.product ?? 'all') }
+  const shown = sortRows(filterRows(rows, filter), list.sort)
+  const filtered = text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
+  const clearFilters = () => {
+    setText('')
+    for (const key of ['assetClass', 'venue', 'product']) ctx.dispatch({ type: 'set', key, value: 'all' })
+  }
+  const addSymbols = () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id })
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && text) { event.stopPropagation(); setText('') }
+    // 往下进表：接着用上下键挑。
+    if (event.key === 'ArrowDown') { event.preventDefault(); table.current?.focus() }
+  }
+
+  let content
+  if (refs.length === 0) {
+    content = <PanelState tag="空" title={`「${list.name}」还没有品种`} actions={<Button onClick={addSymbols}>添加品种…</Button>}>
+      <p>在品种搜索里点一下加一个，可以连着加几个。</p>
+    </PanelState>
+  } else if (shown.length === 0) {
+    content = <PanelState tag="空" title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
+      <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
+    </PanelState>
+  } else {
+    content = <WatchlistTable ctx={ctx} list={list} lists={lists} rows={shown} tableRef={table} onAdd={addSymbols} />
+  }
+
+  return <div className="kc-wl">
+    {!anyConnected(connections) && <div className="kc-wl-note" role="status">
+      <span>没连数据源，价格都不显示。</span>
+      <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>
+    </div>}
+    <label className="kc-wl-search">
+      <Search aria-hidden="true" />
+      <input aria-label={`在「${list.name}」里搜索`} placeholder="搜索品种…" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={onSearchKey} />
+      {text && <button type="button" aria-label="清空搜索" onClick={() => setText('')}><X /></button>}
+    </label>
+    <div className="kc-wl-body">{content}</div>
+    {ctx.instance.group === null && refs.length > 0 && <p className="kc-wl-note is-foot">
+      没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
+    </p>}
+    {filtered && shown.length > 0 && <span className="kc-visually-hidden" role="status">显示 {shown.length} / {refs.length} 个品种</span>}
+  </div>
+}

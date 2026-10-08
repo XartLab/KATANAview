@@ -15,6 +15,7 @@ import { Led } from '../ui/Led'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
+// 往自选里加（mode = watchlist）时照 OpenMarket「tick what you want」：点一下加、再点一下去掉，窗口不关，已在列表里的打勾。
 
 const COMPARE = [['none', '无'], ['percent', '相同百分比坐标轴'], ['scale', '新价格坐标轴'], ['pane', '新面板']] as const
 type Compare = (typeof COMPARE)[number][0]
@@ -23,14 +24,17 @@ const VIEW_ICONS: Record<string, LucideIcon> = { all: LayoutGrid, hyperliquid: A
 
 type Instruments = Extract<ShellDialog, { type: 'instruments' }>
 
-export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFormula, onPick, onRetry }: {
+export function SymbolSearch({ dialog, directory, picked, onOpenChange, onConnect, onFormula, onPick, onRetry }: {
   dialog: Instruments | null
   /** null = 没有连接任何数据源 */
   directory: DirectoryState | null
+  /** 往自选里加时：已经在列表里的品种（打勾）。 */
+  picked?: ReadonlySet<string>
   onOpenChange: (open: boolean) => void
   onConnect: () => void
   onFormula: () => void
-  onPick: (ref: string) => void
+  /** 返回一句话就显示在列表下面（窗口不关时说加上了没有）。 */
+  onPick: (ref: string) => string | void
   onRetry: () => void
 }) {
   const [query, setQuery] = useState('')
@@ -43,7 +47,7 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
   useEffect(() => {
     if (!dialog) return
     setQuery(dialog.query ?? '')
-    setCurrent(dialog.symbol ?? null)
+    setCurrent(dialog.mode === 'watchlist' ? null : dialog.symbol ?? null)
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
     setActive(0)
     setNote(null)
@@ -54,8 +58,10 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     if (compare !== 'none') { setNote('叠加对比还没做，现在只能切换品种；把「图表对比」改回「无」再选。'); return }
-    onPick(ref)
+    const message = onPick(ref)
+    if (message) setNote(message)
   }
+  const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return
     if (event.key === 'ArrowDown') { event.preventDefault(); setActive((index) => Math.min(rows.length - 1, index + 1)) }
@@ -77,7 +83,7 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
     <Dialog.Portal>
       <Dialog.Backdrop className="k-dlg-backdrop" />
       <Dialog.Popup className="kc-ss">
-        <Dialog.Title className="kc-visually-hidden">{dialog?.mode === 'compare' ? '叠加品种' : '品种搜索'}</Dialog.Title>
+        <Dialog.Title className="kc-visually-hidden">{dialog?.mode === 'compare' ? '叠加品种' : adding ? '加入自选' : '品种搜索'}</Dialog.Title>
         <Dialog.Description className="kc-visually-hidden">搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。</Dialog.Description>
         <header className="kc-ss-head">
           <label className="kc-ss-search">
@@ -127,7 +133,7 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
                 </div>
               </div>}
             </section>
-            <hr />
+            {!adding && <><hr />
             <section>
               <div className="kc-ss-eyebrow">图表对比</div>
               <div className="kc-ss-options" role="radiogroup" aria-label="图表对比">
@@ -135,7 +141,7 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
                   <span>{label}</span>{compare === id && <Check className="kc-ss-check" />}
                 </button>)}
               </div>
-            </section>
+            </section></>}
           </aside>
           <section className="kc-ss-assets" aria-label="资产">
             <div className="kc-ss-col-head">
@@ -145,7 +151,7 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
               <button type="button" className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`} aria-pressed={favoritesOnly} aria-label="只看收藏" title="只看收藏" onClick={() => setFavoritesOnly((value) => !value)}><Star /></button>
             </div>
             <div className="kc-ss-list">
-              <AssetList directory={directory} rows={rows} active={Math.min(active, rows.length - 1)} onActive={setActive} onPick={pick} onConnect={onConnect} onRetry={onRetry} />
+              <AssetList directory={directory} rows={rows} active={Math.min(active, rows.length - 1)} picked={picked} onActive={setActive} onPick={pick} onConnect={onConnect} onRetry={onRetry} />
             </div>
             {note && <p role="status" className="kc-ss-note">{note}</p>}
           </section>
@@ -155,14 +161,14 @@ export function SymbolSearch({ dialog, directory, onOpenChange, onConnect, onFor
               <span className="kc-ss-count">{activeRow ? `${activeRow.instruments.length} 个合约` : '0 个'}</span>
             </div>
             <div className="kc-ss-venue-card">
-              {activeRow ? activeRow.instruments.map((row) => <VenueRow key={row.instrument.ref} row={row} onPick={pick} />)
+              {activeRow ? activeRow.instruments.map((row) => <VenueRow key={row.instrument.ref} row={row} picked={picked?.has(row.instrument.ref)} onPick={pick} />)
                 : <p><Led label={directory ? '已连接' : '未连接'} state={directory?.status === 'ready' ? 'ok' : 'off'} />选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。</p>}
             </div>
           </aside>
         </div>
         <footer className="kc-ss-foot">
           <span><kbd className="k-kbd">↑↓</kbd>导航</span>
-          <span><kbd className="k-kbd">↵</kbd>打开</span>
+          <span><kbd className="k-kbd">↵</kbd>{adding ? '加入 / 去掉' : '打开'}</span>
           <span><kbd className="k-kbd">Esc</kbd>关闭</span>
         </footer>
       </Dialog.Popup>
@@ -225,10 +231,11 @@ function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote:
 const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
 const priceText = (value: number, precision: number) => value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
 
-function AssetList({ directory, rows, active, onActive, onPick, onConnect, onRetry }: {
+function AssetList({ directory, rows, active, picked, onActive, onPick, onConnect, onRetry }: {
   directory: DirectoryState | null
   rows: AssetRow[]
   active: number
+  picked?: ReadonlySet<string>
   onActive: (index: number) => void
   onPick: (ref: string) => void
   onConnect: () => void
@@ -253,14 +260,17 @@ function AssetList({ directory, rows, active, onActive, onPick, onConnect, onRet
           <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
           <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(lead.quote.changePercent)}</span>
         </span>}
+        {picked && <span className="kc-ss-picked">{picked.has(lead.instrument.ref) && <><Check aria-hidden="true" /><span className="kc-visually-hidden">已在列表里</span></>}</span>}
       </div>
     })}
   </div>
 }
 
-function VenueRow({ row, onPick }: { row: InstrumentRow; onPick: (ref: string) => void }) {
+/** picked：往自选里加时，这个合约在不在列表里（undefined 是换品种）。 */
+function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolean; onPick: (ref: string) => void }) {
   const venue = venueById(row.instrument.venue)
-  return <button type="button" className="kc-ss-venue-row" onClick={() => onPick(row.instrument.ref)} title={`切换到 ${row.instrument.ref}`}>
+  const title = picked === undefined ? `切换到 ${row.instrument.ref}` : picked ? `从列表去掉 ${row.instrument.ref}` : `加进列表 ${row.instrument.ref}`
+  return <button type="button" className="kc-ss-venue-row" onClick={() => onPick(row.instrument.ref)} title={title} aria-pressed={picked}>
     {venue && <VenueLogo venue={venue} size={24} />}
     <span className="kc-ss-venue-main">
       <b>{row.instrument.base}<i>{row.instrument.quote}</i></b>
@@ -270,5 +280,6 @@ function VenueRow({ row, onPick }: { row: InstrumentRow; onPick: (ref: string) =
       <b>{priceText(row.quote.last, row.instrument.precision)}</b>
       <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
     </span>}
+    {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}
   </button>
 }

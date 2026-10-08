@@ -304,3 +304,52 @@
 .kc-strength { display: inline-flex; align-items: center; gap: 6px; }
 .kc-strength-bar { display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--pnl-down); overflow: hidden; }
 .kc-strength-bar > span { display: block; height: 100%; background: var(--pnl-up); }
+
+/* 自选：上面一行说明（没连数据源）、搜索框、表（ARIA grid，行用 subgrid 对齐列）、下面一行说明（没联动）。照 OpenMarket 的截图：
+   名字一栏是币种图标（交易所角标）+ 基础币加粗、计价币写淡 + 市场类型字母，宽松时下面写交易所；数字右对齐。 */
+.kc-wl { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-100); }
+.kc-wl-note { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 6px 10px; color: var(--ink-300); font: 400 11.5px/16px var(--font-sans); }
+.kc-wl-note.is-foot { border-top: 1px solid var(--line-100); }
+.kc-wl-search { display: flex; flex: none; align-items: center; gap: 6px; height: 28px; margin: 6px 10px; padding: 0 8px; border: 1px solid var(--line-100); border-radius: var(--radius-sm); color: var(--ink-300); }
+.kc-wl-search:focus-within { border-color: var(--line-200); }
+.kc-wl-search svg { flex: none; width: 13px; height: 13px; }
+.kc-wl-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink-100); font: 400 12px/1 var(--font-sans); }
+.kc-wl-search input::placeholder { color: var(--ink-400); }
+.kc-wl-search button { display: inline-flex; padding: 0; border: 0; background: none; color: var(--ink-300); cursor: pointer; }
+.kc-wl-body { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.kc-wl-body > .kc-panel-state { position: absolute; inset: 0; }
+.kc-wl-grid { display: grid; align-content: start; min-height: 100%; outline: none; --wl-row: 40px; }
+.kc-wl-grid.is-compact { --wl-row: 26px; }
+.kc-wl-head, .kc-wl-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.kc-wl-head { position: sticky; top: 0; z-index: 1; height: 26px; border-bottom: 1px solid var(--line-100); background: var(--bg-100); }
+.kc-wl-col { display: flex; align-items: stretch; min-width: 0; }
+.kc-wl-col button { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; padding: 0 10px; border: 0; background: none; color: var(--ink-300); font: 500 11.5px/1 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.kc-wl-col.is-end button { justify-content: flex-end; }
+.kc-wl-col button:hover { color: var(--ink-100); }
+.kc-wl-col button.is-sorted { color: var(--ink-100); font-weight: 600; }
+.kc-wl-row { height: var(--wl-row); cursor: pointer; box-shadow: inset 2px 0 0 transparent; }
+.kc-wl-row:hover { background: rgba(255,255,255,.035); }
+.kc-wl-row.is-selected { background: rgba(255,255,255,.075); }
+/* 正开在图上的那一行：左边一道强调色；表有键盘焦点时，键盘所在的那一行描一圈。 */
+.kc-wl-row.is-opened { box-shadow: inset 2px 0 0 var(--signal-orange); }
+.kc-wl-grid:focus-visible .kc-wl-row.is-cursor { outline: 1px solid var(--line-200); outline-offset: -1px; }
+.kc-wl-symbol { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; }
+.kc-wl-logo { position: relative; display: inline-flex; flex: none; }
+.kc-wl-logo-blank { width: 16px; height: 16px; border-radius: 50%; background: var(--bg-400); }
+.kc-wl-venue-mark { position: absolute; right: -3px; bottom: -3px; display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--bg-100); }
+.kc-wl-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kc-wl-pair { display: flex; align-items: center; min-width: 0; color: var(--ink-300); font: 400 12.5px/16px var(--font-sans); white-space: nowrap; }
+.kc-wl-pair-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kc-wl-pair b { color: var(--ink-100); font-weight: 600; }
+.kc-wl-type { flex: none; margin-left: 6px; padding: 0 3px; border-radius: 3px; background: rgba(255,255,255,.08); color: var(--ink-300); font: 500 9.5px/14px var(--font-mono); font-style: normal; }
+.kc-wl-name small { overflow: hidden; color: var(--ink-300); font: 400 11px/13px var(--font-sans); white-space: nowrap; text-overflow: ellipsis; }
+.kc-wl-num { display: flex; align-items: center; justify-content: flex-end; min-width: 0; padding: 0 10px; color: var(--ink-100); font: 400 12.5px/16px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kc-wl-num.is-up { color: var(--pnl-up); font-weight: 500; }
+.kc-wl-num.is-down { color: var(--pnl-down); font-weight: 500; }
+.kc-wl-value { margin-right: -4px; padding: 1px 4px; border-radius: 3px; }
+/* 价格变了闪一下（OpenMarket 只说会闪，没说颜色和时长）：涨绿、跌红的底，0.8 秒退掉，跟订单簿 Delta 的最新价一样长。 */
+.kc-wl-value.is-flash-up { animation: kc-wl-flash-up 800ms ease-out; }
+.kc-wl-value.is-flash-down { animation: kc-wl-flash-down 800ms ease-out; }
+@keyframes kc-wl-flash-up { from { background: color-mix(in srgb, var(--pnl-up) 40%, transparent); } to { background: transparent; } }
+@keyframes kc-wl-flash-down { from { background: color-mix(in srgb, var(--pnl-down) 40%, transparent); } to { background: transparent; } }
+.kc-tool.kc-wl-list-tool b { color: var(--ink-100); font-weight: 600; }

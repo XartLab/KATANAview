@@ -1,7 +1,7 @@
 import type { Datafeed } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '@katanaview/market'
-import { useEffect, useSyncExternalStore } from 'react'
-import { connectedSources, sourceFor } from './sources'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { connectedSources, sourceFor, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
@@ -56,4 +56,27 @@ export function useDirectory(connections: readonly string[]): DirectoryState | n
   const key = connections.join(',')
   useEffect(() => { if (connected) loadDirectory(connections) }, [connected, key])
   return connected ? state : null
+}
+
+/**
+ * 一组品种的实时 24 小时行情（自选这类同时看很多品种的面板用），按品种所属的已连接数据源分别订阅。
+ * 只含收到过的（数据源断开后旧值还留着）：调用方按品种的数据源连没连着决定用不用，没收到的回到目录里的那份或显示「—」。
+ */
+export function useLiveQuotes(refs: readonly string[], connections: readonly string[]): ReadonlyMap<string, Quote24h> {
+  const [live, setLive] = useState<ReadonlyMap<string, Quote24h>>(() => new Map())
+  const key = `${connections.join(',')}|${refs.join(' ')}`
+  useEffect(() => {
+    const groups = new Map<DataSource, string[]>()
+    for (const ref of refs) {
+      const source = sourceFor(ref, connections)
+      if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
+    }
+    const stops = [...groups].map(([source, list]) => source.subscribeQuotes(list, (quotes) => setLive((current) => {
+      const next = new Map(current)
+      for (const [ref, quote] of quotes) next.set(ref, quote)
+      return next
+    })))
+    return () => { for (const stop of stops) stop() }
+  }, [key])
+  return live
 }

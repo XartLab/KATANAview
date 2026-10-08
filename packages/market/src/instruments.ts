@@ -18,7 +18,11 @@ export type Instrument = {
   precision: number
 }
 
-export type Quote24h = { last: number; changePercent: number; quoteVolume: number }
+/**
+ * 24 小时滚动行情（照币安 24hr ticker 与 TradingView 的 QuoteData）：最新价、涨跌幅（百分数）、成交额（计价货币）。
+ * 持仓量（计价货币）、资金费率（每期的比例，0.0001 是 0.01%）只有衍生品有，数据源给得了才填。
+ */
+export type Quote24h = { last: number; changePercent: number; quoteVolume: number; openInterest?: number; fundingRate?: number }
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }
 export type AssetRow = { base: string; category: AssetClass; instruments: InstrumentRow[]; volume: number }

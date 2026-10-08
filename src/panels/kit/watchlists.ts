@@ -32,6 +32,9 @@ export type WatchlistAction =
 /** 新账户有一个空列表。 */
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [{ id: 'w-default', name: '自选', items: [], sort: null }]
 
+/** 面板记的列表 id 找不到（被删了、还没选过）时显示第一个。 */
+export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watchlist => lists.find((list) => list.id === id) ?? lists[0] ?? DEFAULT_WATCHLISTS[0]
+
 export const watchlistSymbols = (list: Watchlist): string[] => list.items.flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
 
 const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max

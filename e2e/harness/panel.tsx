@@ -10,7 +10,8 @@ import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
 import type { ColumnState, Layer, PanelContext, PanelInstance, Settings } from '../../src/panels/kit/types'
-import { DEFAULT_WATCHLISTS } from '../../src/panels/kit/watchlists'
+import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
+import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
 import { PAINTERS } from '../../src/painters'
 import '@fontsource-variable/inter'
@@ -26,7 +27,7 @@ import '../../src/styles/symbol.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；width、height 面板大小。
+// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；watchlists 自选列表（JSON，不给用默认的空列表）。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
@@ -35,6 +36,7 @@ const settings = JSON.parse(params.get('settings') ?? '{}') as Settings
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
+const group = (params.get('group') ?? null) as LinkGroup | null
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 
@@ -53,7 +55,7 @@ const port: PaintPort = { postMessage: (message) => paintHost.handle(message), a
 
 const spec = specFor(kind)
 const instance: PanelInstance = {
-  id: 'harness', kind, symbol, group: null,
+  id: 'harness', kind, symbol, group,
   config: { settings, columns, toolbar: { hidden: [], order: [] }, layers, template: null },
 }
 const ctx: PanelContext = {
@@ -69,10 +71,16 @@ const ctx: PanelContext = {
   openPanelDialog: () => {},
   clone: null,
 }
+// 自选列表照应用一样走同一个纯函数，改了就更新这份（不存）。
+const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists(JSON.parse(params.get('watchlists') ?? 'null')) } })
 const host: PanelHost = {
-  store: createStore({ prefs: { indicatorFavorites: [], indicatorRecents: [], connections, watchlists: [...DEFAULT_WATCHLISTS] } }),
+  store,
   toggleIndicatorFavorite: () => {},
-  watchlistAction: () => ({ ok: true }),
+  watchlistAction: (action) => {
+    const { lists, result } = applyWatchlistAction(store.state.prefs.watchlists, action, () => `w-${Math.random().toString(36).slice(2, 10)}`)
+    store.setState((state) => ({ prefs: { ...state.prefs, watchlists: lists } }))
+    return result
+  },
 }
 
 const Body = spec.Body

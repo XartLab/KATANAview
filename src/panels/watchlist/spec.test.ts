@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { resolveColumns, resolveSettings } from '../kit/config'
+import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
+import { filterEntries } from './watchlist-filters'
+import { watchlistSpec } from './spec'
+
+const items = (entries: readonly MenuEntry[]) => entries.filter((entry): entry is Extract<MenuEntry, { type: 'item' }> => entry.type === 'item')
+
+function fakeCtx(settings: Record<string, string> = {}) {
+  const actions: PanelAction[] = []
+  const dialogs: ShellDialog[] = []
+  const ctx = {
+    settings: resolveSettings(watchlistSpec, settings),
+    dispatch: (action: PanelAction) => { actions.push(action); return { ok: true } },
+    openDialog: (dialog: ShellDialog) => { dialogs.push(dialog) },
+  } as unknown as PanelContext
+  return { ctx, actions, dialogs }
+}
+
+describe('自选的面板契约', () => {
+  it('列照 OpenMarket：品种（固定）、价格、24h 涨跌、24h 成交额；持仓量、资金费率默认不显示', () => {
+    const columns = resolveColumns(watchlistSpec.columns, [])
+    expect(columns.map((column) => [column.id, column.visible])).toEqual([
+      ['symbol', true], ['price', true], ['change', true], ['volume', true], ['oi', false], ['funding', false],
+    ])
+    expect(watchlistSpec.columns?.[0].fixed).toBe(true)
+  })
+
+  it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
+    expect(resolveSettings(watchlistSpec, {})).toEqual({ density: 'comfortable', list: '', assetClass: 'all', venue: 'all', product: 'all' })
+    expect(watchlistSpec.tabs.map(([id]) => id)).toEqual(['table'])
+    expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual(['list', 'assetClass', 'venue', 'product'])
+  })
+
+  it('工具条照 OpenMarket 的控制条：联动、列表、三个筛选 chip、添加、齿轮；列表与联动不能隐藏', () => {
+    expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual(['group', 'list', 'assetClass', 'venue', 'product', 'add', 'settings'])
+    expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
+  })
+
+  it('「添加品种」打开品种搜索的加入模式，带上这个面板的列表', () => {
+    const { ctx, dialogs } = fakeCtx({ list: 'w-main' })
+    const entry = watchlistSpec.tools!.find((tool) => tool.id === 'add')!.menu(ctx) as Extract<MenuEntry, { type: 'item' }>
+    entry.onSelect()
+    expect(dialogs).toEqual([{ type: 'instruments', mode: 'watchlist', list: 'w-main' }])
+  })
+
+  it('筛选 chip：选项是列表里有的；正选着的那一项不在了也留着；选「全部」是不限', () => {
+    const { ctx, actions } = fakeCtx({ product: 'future' })
+    const entries = items(filterEntries(ctx, 'product', ['perp', 'spot']))
+    expect(entries.map((entry) => [entry.label, entry.checked])).toEqual([['全部类型', false], ['永续', false], ['现货', false], ['期货', true]])
+    entries[1].onSelect()
+    entries[0].onSelect()
+    expect(actions).toEqual([{ type: 'set', key: 'product', value: 'perp' }, { type: 'set', key: 'product', value: 'all' }])
+    // 品种目录还没到（不知道有哪些）：列全部。
+    expect(items(filterEntries(fakeCtx().ctx, 'product', null)).map((entry) => entry.label)).toEqual(['全部类型', '现货', '永续', '期货', '期权'])
+  })
+})
