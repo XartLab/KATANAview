@@ -1,5 +1,5 @@
 import type { Datafeed } from '@katanaview/chart'
-import type { Instrument, Quote24h } from '@katanaview/market'
+import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { connectedSources, sourceFor, type DataSource } from './sources'
 
@@ -58,6 +58,16 @@ export function lookupInstrument(state: DirectoryState, ref: string, source: str
   const instrument = state.byRef.get(ref)
   if (instrument) return instrument
   return state.status === 'ready' && state.sources.includes(source) ? 'missing' : null
+}
+
+/**
+ * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码@交易所」），
+ * 或者目录已经从它的数据源拉到了、却没有这个代码；没连接、目录还没到时不知道，照样让设（连上以后面板显示空态）。
+ */
+export function unknownSymbol(ref: string, connections: readonly string[]): string | null {
+  if (parseSymbolRef(ref).venue === null) return `不认识这个品种：${ref}（要写成「代码@交易所」）`
+  const source = sourceFor(ref, connections)
+  return source && lookupInstrument(directory, ref, source.id) === 'missing' ? `数据源里没有这个品种：${ref}` : null
 }
 
 /** 连上时返回目录（自动拉取），没连返回 null。 */
