@@ -65,8 +65,8 @@
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 22 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
-ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、集群统计。计算用 MIT 的 `@ixjb94/indicators`，
+内置 25 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、集群统计。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
@@ -77,14 +77,25 @@ ADX、成交量、多空力量平衡，以及订单流的 Delta、CVD、Bid Ask�
 
 指标的输出：线（`line`、`step`）、柱（`histogram` 从 0 画、`columns` 窄柱）、圆点（`circles`）、蜡烛与美国线（`candles`、`bars`，
 开高低在 `ohlc`、收在 `values`，照主图的蜡烛画法；某根给了 `colors` 时整根用它，否则按收 ≥ 开用涨跌色），以及两线之间的填色、
-水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。
+水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
+（`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、价位格子（`cells`，一档一个最小价位，足迹里跟足迹的行对齐，
+`side` 只涂左半或右半）、点（`dots`，可往上下挪几个像素）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
+
+`compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭）用它，
+`computeStudy` 不给时是 0，按相邻的价位算。
 
 **Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、
 柱状、美国线；可以取绝对值（负的也往上画、用跌色），按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的记 0），
 背离（K 线涨 Delta 跌或反过来）涂橙色，影线长过阈值时在影线中段画吸收块。**CVD**（`cvd`，照 CumulativeDelta.cs）：默认蜡烛，
 每根开在上一根的收，会话开始时清零（可自定整点或不清零）；柱状、线两种样式按正负上色。**Bid Ask**（`bid-ask`）：主动买往上、
 主动卖往下两组柱。**买卖量差柱**（`ask-bid-volume-difference`，照 AskBidBars.cs）：开 0 的 Delta 蜡烛。**每笔成交量**
-（`volume-per-trade`）：成交量 ÷ 笔数。主动买卖按价位明细加（方向不明的不算），没有价位明细时用 `buyVolume`。
+（`volume-per-trade`）：成交量 ÷ 笔数。主动买卖按价位明细加（方向不明的不算），没有价位明细时用 `buyVolume`。Delta 还能在主图上标背离点
+（K 线外 10px）。
+
+主图标注一类（照 StackedImbalance.cs、UnfinishedAuction.cs、Exhaustion.cs，只算收完的柱，衰竭也算正在形成的那根）：
+**堆叠失衡**（`stacked-imbalance`）有成交的价位从低到高两两斜着比，连着 3 档以上超过 300% 就在那几档各画一条线（默认往右 10 根，
+可改成画到被价格碰到）；**未完成拍卖**（`unfinished-auction`）最低 / 最高那一档两边都有成交时，从那根画线直到被碰到，起点与碰到的那档
+涂格子；**衰竭**（`exhaustion`）从最高价往下（主动买）或最低价往上（主动卖）连着 5 档一档比一档大时，画小块、涂格子。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、

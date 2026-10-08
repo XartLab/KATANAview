@@ -20,12 +20,13 @@ export function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: n
   }
 }
 
-export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }) {
+/** paint：指标给 K 线涂的颜色（照 ATAS 的 PaintBars），蜡烛类、美国线用。 */
+export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, paint?: (index: number) => string | null | undefined) {
   switch (frame.options.seriesType) {
-    case 'candles': case 'heikinAshi': return drawCandles(ctx, frame, extent, false)
-    case 'hollow': return drawCandles(ctx, frame, extent, true)
-    case 'volumeBars': return drawCandles(ctx, frame, extent, false, true)
-    case 'bars': return drawOhlcBars(ctx, frame, extent)
+    case 'candles': case 'heikinAshi': return drawCandles(ctx, frame, extent, false, false, paint)
+    case 'hollow': return drawCandles(ctx, frame, extent, true, false, paint)
+    case 'volumeBars': return drawCandles(ctx, frame, extent, false, true, paint)
+    case 'bars': return drawOhlcBars(ctx, frame, extent, paint)
     case 'columns': return drawColumns(ctx, frame, extent)
     case 'highLow': return drawHighLow(ctx, frame, extent)
     case 'line': case 'lineMarkers': case 'step': return drawLine(ctx, frame, extent)

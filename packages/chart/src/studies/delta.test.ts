@@ -57,6 +57,12 @@ describe('Delta（照 ATAS Delta.cs）', () => {
     expect(run(delta, 'delta', bars, { mode: 'bars' }).plots[0].kind).toBe('bars')
   })
 
+  it('背离点画在主图上：K 线涨 Delta 跌在最高价上方一个跌色点，K 线跌 Delta 涨在最低价下方一个涨色点', () => {
+    const { marks } = run(delta, 'delta', bars, { divergenceDots: true })
+    expect(marks!.dots!.map((dot) => [dot.index, dot.price, dot.color, dot.offset])).toEqual([[1, 101, DOWN, -10], [2, 99, UP, 10]])
+    expect(run(delta, 'delta', bars).marks).toBeUndefined()
+  })
+
   it('吸收：上影线长过阈值时在影线中段画一个跌色小块，下影线画涨色的', () => {
     const output = run(delta, 'delta', bars, { absorption: true, absorptionValue: 0.8 })
     const absorption = output.plots.find((plot) => plot.key === 'absorption')!

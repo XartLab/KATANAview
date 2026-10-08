@@ -30,6 +30,10 @@ Nothing has been released yet. This entry describes what the application does to
   contents, seven display modes and nine colour schemes, a second footprint drawn over the first,
   row size, imbalance thresholds, the point of control and the value area are all set on the
   chart's Footprint settings page.
+- **Order-flow marks.** Stacked Imbalance, Unfinished Auction and Exhaustion draw on the price
+  chart as in ATAS: thick lines at stacked imbalances, lines from unfinished auction highs and lows
+  until price comes back, and highlighted cells where buying or selling exhausted. Delta can mark
+  divergences with dots above or below the bars.
 - **Order-flow indicators.** Delta, CVD and Bid Ask now work like ATAS's: Delta draws candles
   whose wicks show how far the delta swung inside each bar, with histogram and OHLC styles,
   absolute values, filters, orange divergent bars and absorption marks; CVD draws candles that

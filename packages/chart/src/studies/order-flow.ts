@@ -44,3 +44,32 @@ export const sessionInputs = (label: string): StudyInput[] => [
   { key: 'session', label, type: 'enum', default: 'default', options: [['default', '每个会话（UTC 日）'], ['custom', '自定会话开始'], ['none', '不清零']], legend: false },
   { key: 'sessionStart', label: '自定会话开始（UTC 时）', type: 'int', default: 0, min: 0, max: 23, legend: false },
 ]
+
+/** 只算最近 days 个会话（照 ATAS 的 Days look back）：返回第一根要算的柱的序号；days 是 0 时从头算。会话按 UTC 日。 */
+export function lookBack(bars: readonly Bar[], days: number): number {
+  if (days <= 0) return 0
+  let seen = 0
+  for (let index = bars.length - 1; index >= 0; index--) {
+    if (index > 0 && sessionKey(bars[index].time, 'default', 0) === sessionKey(bars[index - 1].time, 'default', 0)) continue
+    seen++
+    if (seen === days) return index
+  }
+  return 0
+}
+
+/** 价格第一次碰到 price 的那根（from 之后、高低包住它）；碰不到是 null。 */
+export function touchAfter(bars: readonly Bar[], from: number, price: number): number | null {
+  for (let index = from + 1; index < bars.length; index++) if (bars[index].low <= price && bars[index].high >= price) return index
+  return null
+}
+
+/** 价位明细一行一行读出来：价格升序，[价, 主动买, 主动卖, 成交量]。 */
+export function levels(bar: Bar): { price: number; buy: number; sell: number; volume: number }[] {
+  const rows = bar.priceVolumes
+  if (!rows) return []
+  const out = []
+  for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
+    out.push({ price: rows[at + PRICE_VOLUME.price], buy: rows[at + PRICE_VOLUME.buyVolume], sell: rows[at + PRICE_VOLUME.sellVolume], volume: rows[at + PRICE_VOLUME.volume] })
+  }
+  return out
+}

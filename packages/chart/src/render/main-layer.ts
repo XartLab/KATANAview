@@ -4,6 +4,7 @@ import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, typ
 import { labelBand, paintValueLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
+import { barPaint, drawMarks } from './study-marks'
 import { drawStudy } from './study-plots'
 
 // 主层：背景、网格、各窗格内容（底层可画层、成交量、序列、指标、现价线、普通层可画层）、补历史淡入、坐标轴、价格标签。
@@ -21,6 +22,8 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     const raw = tickCandidates(frame)
     return { price: raw.price.map((list) => list.map((price) => ({ price, alpha: 1 }))), time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })) }
   })()
+  // 指标的主图标注：不管指标在哪一格，都画在主图上。
+  const marks = panes.flatMap((pane) => pane.studies).filter((study) => study.visible && study.output.marks).map((study) => study.output.marks!)
   panes.forEach((pane, index) => {
     const view = scoped(frame, pane)
     ctx.save()
@@ -32,9 +35,10 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     drawPrimitives(ctx, frame, pane, 'bottom')
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
-      drawSeries(ctx, view, extent)
+      drawSeries(ctx, view, extent, barPaint(marks))
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
+    if (pane.main) drawMarks(ctx, view, marks, extent)
     if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
