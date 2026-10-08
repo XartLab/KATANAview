@@ -1,4 +1,4 @@
-import { computeStudy, studyDef } from '../studies/registry'
+import { computeStudy, hasSides, studyDef } from '../studies/registry'
 import type { StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'
 import { formatValue } from './format'
@@ -27,8 +27,11 @@ function studyExtent(output: StudyOutput, from: number, to: number, range: Exten
     for (let target = from; target <= to; target++) {
       const value = plot.values[target - offset]
       if (value === null || value === undefined) continue
-      if (value < range.low) range.low = value
-      if (value > range.high) range.high = value
+      // 蜡烛、美国线按高低包进来。
+      const low = plot.ohlc?.low[target - offset] ?? value
+      const high = plot.ohlc?.high[target - offset] ?? value
+      if (Math.min(value, low) < range.low) range.low = Math.min(value, low)
+      if (Math.max(value, high) > range.high) range.high = Math.max(value, high)
     }
     if (BAR_PLOTS.has(plot.kind)) { range.low = Math.min(range.low, 0); range.high = Math.max(range.high, 0) }
   }
@@ -220,7 +223,7 @@ export class ChartModel {
       return {
         id: state.spec.id,
         pane: state.def.overlay ? 'main' : state.spec.id,
-        missing: state.def.needs === 'buyVolume' && this.raw.length > 0 && output.plots.length === 0 ? 'buyVolume' : null,
+        missing: state.def.needs === 'trades' && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
         values: output.plots.map((plot) => {
           const k = at - (plot.offset ?? 0)
           const value = plot.values[k] ?? null

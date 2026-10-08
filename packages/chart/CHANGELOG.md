@@ -24,6 +24,17 @@ Nothing has been released yet. This entry describes what the engine does today.
   least 16px tall, or by a fixed count. When bars get too narrow for numbers only the coloured
   cells remain, and narrower still the chart draws candles. Finished bars are kept as images, so
   scrolling a dense footprint stays smooth; bars without per-price data are drawn as candles.
+- **Order-flow studies after ATAS.** Delta, cumulative delta (CVD) and Bid Ask now follow ATAS's
+  open-source indicators and read buyer- and seller-initiated volume price by price. Delta draws
+  candles from zero to the bar's delta with the highest and lowest running delta as wicks, or a
+  high-low histogram, a plain histogram or OHLC bars; it can show absolute values, filter by bar
+  direction, delta sign or a minimum size, paint divergent bars orange and mark absorption on long
+  wicks. CVD draws candles that open at the previous close, restarts each session (UTC day, a
+  chosen hour, or never) and can also be a histogram or a line coloured by sign. New studies: Ask/Bid
+  Volume Difference Bars and Volume Per Trade. Studies can draw candles and OHLC bars
+  (`kind: 'candles' | 'bars'` with `ohlc`), colour each line segment, and hide display options from
+  the legend (`legend: false`). **Breaking:** `needs: 'buyVolume'` is replaced by `needs: 'trades'`,
+  and readouts report `missing: 'trades'`.
 - **Cluster statistics.** The `cluster-statistics` study draws a table under the chart, after
   ATAS's Cluster Statistics: one column per bar and up to sixteen rows — ask, bid, delta,
   delta/volume, session delta, session delta/volume, max and min delta, delta change, volume,

@@ -146,7 +146,7 @@ function LayerRow({ ctx, layer, readout, live }: { ctx: PanelContext; layer: Lay
   let values: ReactNode = null
   if (!def) values = <span className="kc-legend-note">{pendingNote(layer.ref)}</span>
   else if (layer.hidden) values = null
-  else if (readout?.missing === 'buyVolume') values = <span className="kc-legend-note">数据源没有主动买入量</span>
+  else if (readout?.missing === 'trades') values = <span className="kc-legend-note">数据源没有主动买卖</span>
   else if (!live || !readout) values = <span className="kc-legend-kv">—</span>
   else values = readout.values.map((value) => <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>{value.text}</span>)
   return <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>

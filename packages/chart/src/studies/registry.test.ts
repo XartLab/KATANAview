@@ -80,7 +80,7 @@ describe('算法', () => {
     expect(output.plots.find((item) => item.key === 'lagging')!.offset).toBe(-25)
   })
 
-  it('Delta / CVD 用主动买入量：Delta = 买 − 卖；没有主动买入量时不画', () => {
+  it('Delta / CVD 没有价位明细时用主动买入量：Delta = 买 − 卖；连主动买入量也没有时不画', () => {
     const data = bars([1, 2, 3])
     expect(plot('delta', 'delta', data)).toEqual([6 - 4, 6 - 5, 6 - 6])
     expect(plot('cvd', 'cvd', data)).toEqual([2, 3, 3])

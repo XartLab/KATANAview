@@ -53,7 +53,7 @@ type FeedStatusListener = (live: boolean, message?: string) => void
   返回空数组表示再往前没有了。按时间段取（回测）就同时给 `start` 和 `end`。
 - `subscribeBars` 推实时 K 线（同一根的更新与新开的一根都走 `onBar`），返回取消订阅的函数；`onStatus` 报连接状态（断线、重连）。
 - `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
-  `buyVolume` 是主动买入量，有了它 Delta、CVD 等指标才能算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
+  `buyVolume` 是主动买入量，没有价位明细时 Delta、CVD 等指标用它算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
   `lastTime` 是最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）。
 
 ### 逐笔成交

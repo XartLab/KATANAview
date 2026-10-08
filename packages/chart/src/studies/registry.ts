@@ -1,6 +1,7 @@
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
+import { DELTA_STUDIES } from './delta'
 import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
 // 内置指标。常用技术指标的计算交给开源的 @ixjb94/indicators（MIT，Tulip Indicators 的 TS 移植）；
@@ -101,10 +102,6 @@ function lowest(values: readonly number[], index: number, length: number) {
 }
 const donchianMid = (high: number[], low: number[], length: number): Series =>
   high.map((_, index) => index < length - 1 ? null : (highest(high, index, length) + lowest(low, index, length)) / 2)
-
-function buySell(bars: readonly Bar[]) {
-  return bars.map((bar) => bar.buyVolume === undefined ? null : { buy: bar.buyVolume, sell: bar.volume - bar.buyVolume })
-}
 
 export const STUDIES: readonly StudyDef[] = [
   {
@@ -284,45 +281,13 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   {
-    id: 'delta', title: 'Delta（主动买 − 主动卖）', short: 'Delta', overlay: false, precision: null, needs: 'buyVolume', inputs: [],
-    compute: (bars) => {
-      const values: Series = buySell(bars).map((item) => item === null ? null : item.buy - item.sell)
-      return out([{ key: 'delta', title: 'Delta', kind: 'histogram', values, color: UP, colors: signColors(values) }], { levels: [{ value: 0, color: 'rgba(237,230,214,0.2)' }] })
-    },
-  },
-  {
-    id: 'cvd', title: 'CVD 累计成交量差', short: 'CVD', overlay: false, precision: null, needs: 'buyVolume', inputs: [{ key: 'daily', label: '每天重置', type: 'bool', default: true }],
-    compute: (bars, inputs) => {
-      let day = -1
-      let total = 0
-      const items = buySell(bars)
-      const values: Series = bars.map((bar, index) => {
-        const item = items[index]
-        if (item === null) return null
-        if (inputs.daily === true && dayOf(bar.time) !== day) { day = dayOf(bar.time); total = 0 }
-        total += item.buy - item.sell
-        return total
-      })
-      return out([line('cvd', 'CVD', values, CYAN, { width: 2 })], { levels: [{ value: 0, color: 'rgba(237,230,214,0.2)' }] })
-    },
-  },
-  {
-    id: 'bid-ask', title: '主买主卖量', short: 'Buy/Sell', overlay: false, precision: null, needs: 'buyVolume', inputs: [],
-    compute: (bars) => {
-      const items = buySell(bars)
-      return out([
-        { key: 'buy', title: '主动买', kind: 'columns', values: items.map((item) => item?.buy ?? null), color: 'rgba(91,211,107,0.6)' },
-        { key: 'sell', title: '主动卖', kind: 'columns', values: items.map((item) => item === null ? null : -item.sell), color: 'rgba(255,90,90,0.6)' },
-      ], { levels: [{ value: 0, color: 'rgba(237,230,214,0.2)' }] })
-    },
-  },
-  {
     id: 'balance-of-power', title: '多空力量平衡', short: 'BOP', overlay: false, precision: 3, inputs: [],
     compute: (bars) => {
       const values: Series = bars.map((bar) => bar.high === bar.low ? 0 : (bar.close - bar.open) / (bar.high - bar.low))
       return out([{ key: 'bop', title: 'BOP', kind: 'histogram', values, color: UP, colors: signColors(values) }], { levels: [{ value: 0, color: 'rgba(237,230,214,0.2)' }] })
     },
   },
+  ...DELTA_STUDIES,
   CLUSTER_STATISTICS,
 ]
 
@@ -346,7 +311,11 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
   return result
 }
 
+/** 柱上有没有主动买卖（价位明细或主动买入量）。 */
+export const hasSides = (bars: readonly Bar[]) => bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
+
 export function computeStudy(def: StudyDef, bars: readonly Bar[], given?: StudyInputs): StudyOutput {
-  if (def.needs === 'buyVolume' && !bars.some((bar) => bar.buyVolume !== undefined)) return emptyOutput()
+  // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
+  if (def.needs === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
   return def.compute(bars, resolveInputs(def, given))
 }

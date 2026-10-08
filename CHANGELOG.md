@@ -30,6 +30,13 @@ Nothing has been released yet. This entry describes what the application does to
   contents, seven display modes and nine colour schemes, a second footprint drawn over the first,
   row size, imbalance thresholds, the point of control and the value area are all set on the
   chart's Footprint settings page.
+- **Order-flow indicators.** Delta, CVD and Bid Ask now work like ATAS's: Delta draws candles
+  whose wicks show how far the delta swung inside each bar, with histogram and OHLC styles,
+  absolute values, filters, orange divergent bars and absorption marks; CVD draws candles that
+  continue from the previous bar and restart each session. Ask/Bid Volume Difference Bars and
+  Volume Per Trade are new. While any of them is on, the chart builds its bars from individual
+  trades (up to daily bars). The legend shows just the indicator's name for these, not its display
+  options.
 - **Cluster statistics.** Adding "集群统计" (Cluster Statistics) from the indicator dialog puts a
   table under the chart, as in ATAS: one column per bar and up to sixteen rows — ask, bid, delta,
   delta/volume, session delta and volume, max and min delta, delta change, volume per second,
