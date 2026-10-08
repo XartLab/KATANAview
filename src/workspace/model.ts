@@ -102,9 +102,12 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
   return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, copy] }
 }
 
+/** 导入的面板跟克隆一样换新 id：从这份存档导出再导入时，旧 id 会跟原来的面板撞上，改一个就改了两个。 */
 export function importWorkspace(state: WorkspaceState, id: string, source: ConsoleWorkspace): WorkspaceState {
   if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES) return state
-  const imported: ConsoleWorkspace = { ...structuredClone(source), id, name: `${source.name.slice(0, 61)} 导入`, openedAt: Date.now() }
+  const layout = copyLayout(source.layout)
+  layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  const imported: ConsoleWorkspace = { ...structuredClone(source), id, name: `${source.name.slice(0, 61)} 导入`, layout, openedAt: Date.now() }
   return { ...state, activeWorkspaceId: id, workspaces: [...state.workspaces, imported] }
 }
 
