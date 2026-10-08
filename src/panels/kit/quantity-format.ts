@@ -55,3 +55,9 @@ export function compactParts(value: number, units: QuantityUnits = 'usd'): { num
   const [scaled, suffix] = size >= 1e9 ? [size / 1e9, 'B'] : size >= 1e6 ? [size / 1e6, 'M'] : size >= 1e3 ? [size / 1e3, 'K'] : [size, '']
   return { number: `${sign}${units === 'usd' ? '$' : ''}${scaled.toFixed(1)}`, suffix }
 }
+
+/** 统计面板的小读数（右上、比例条两头）：跟大字同一种写法，数字与单位连着写。 */
+export function formatCompact(value: number, units: QuantityUnits = 'usd'): string {
+  const { number, suffix } = compactParts(value, units)
+  return number + suffix
+}

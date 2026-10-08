@@ -1,0 +1,102 @@
+import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
+import { parseSymbolRef } from '@katanaview/market'
+import { useDirectory } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { AssetIcon } from '../../ui/AssetIcon'
+import { Button } from '../../ui/Button'
+import { VenueLogo } from '../../ui/VenueLogo'
+import { bandGrouping } from '../kit/book-band'
+import { usePanelHost } from '../kit/host'
+import { PaintSurface } from '../kit/PaintSurface'
+import { PanelState } from '../kit/PanelState'
+import { formatTime } from '../kit/time-format'
+import type { PanelContext } from '../kit/types'
+import { LABEL_HEIGHT, TPS_HEIGHT } from './market-stats-draw'
+import { MARKET_STATS_PAINTER, type MarketStatsStatus, type MarketStatsView } from './market-stats-painter'
+import { ShareBar } from './ShareBar'
+
+// 市场统计主体（主线程这一半）：头部（品种、交易所、最新价、TPS）与两段的标题、比例条是 DOM，三条小折线交给画图 Worker 画
+// （market-stats-painter.ts）。标题行叠在画布上，位置用跟画布同样的数（TPS_HEIGHT、LABEL_HEIGHT，两段平分剩下的）。
+
+export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const symbol = ctx.instance.symbol
+  const source = symbol ? sourceFor(symbol, connections) : null
+  const feed = source?.feed() ?? null
+  const directory = useDirectory(feed ? connections : [])
+  if (symbol === null) {
+    return <PanelState tag="未激活" title="选择一个品种看它的成交与盘口" actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>} />
+  }
+  if (feed === null) {
+    return <PanelState tag="未连接" title={`${symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
+      <p>这个品种的数据源还没连接，市场统计不显示任何数字。</p>
+    </PanelState>
+  }
+  if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
+    return <PanelState tag="不支持" title="这个数据源不提供逐笔或盘口历史"><p>市场统计要逐笔成交、实时盘口与盘口历史。</p></PanelState>
+  }
+  const instrument = directory?.byRef.get(symbol)
+  if (!instrument) return <PanelState tag="加载中" title="正在取品种信息" />
+  return <MarketStats
+    key={symbol} source={source!.id} symbol={symbol} base={instrument.base} quote={instrument.quote} precision={instrument.precision}
+    price={directory?.quotes.get(symbol)?.last ?? null}
+  />
+}
+
+type Props = { source: string; symbol: string; base: string; quote: string; precision: number; price: number | null }
+
+function MarketStats({ source, symbol, base, quote, precision, price }: Props) {
+  const [status, setStatus] = useState<MarketStatsStatus>({ type: 'status', state: 'loading', readout: { time: null, price: null, tps: null, depth: null, flow: null } })
+  const view = (element: HTMLElement): MarketStatsView => {
+    const style = getComputedStyle(element)
+    const css = (name: string) => style.getPropertyValue(name).trim()
+    return { palette: { up: css('--pnl-up'), down: css('--pnl-down'), guide: css('--ink-400'), background: css('--bg-100') }, ...bandGrouping(price, 10 ** -precision) }
+  }
+  const venue = parseSymbolRef(symbol)?.venue ?? null
+  const { readout } = status
+  const at = readout.time === null ? null : formatTime(readout.time)
+
+  let overlay = null
+  if (status.state === 'loading') overlay = <PanelState tag="加载中" title="正在取最近的成交与盘口" />
+  else if (status.state === 'error') overlay = <PanelState tag="出错" title="没取到成交或盘口，过一会儿再取"><p>{status.message}</p></PanelState>
+
+  return <div className="kc-market">
+    <div className="kc-market-head">
+      <AssetIcon base={base} size={28} />
+      <div className="kc-market-id">
+        <span className="kc-market-pair"><b>{base}</b>{quote}</span>
+        {venue && <span className="kc-market-venue"><VenueLogo venue={venue} size={14} />{venue.name}</span>}
+      </div>
+    </div>
+    <div className="kc-market-quote">
+      <span className="kc-market-price">{readout.price === null ? '—' : readout.price.toFixed(precision)}</span>
+      <span className="kc-market-tps">
+        <span className="kc-market-tps-label">{at ? `TPS · ${at}` : 'TPS'}</span>
+        <span className="kc-market-tps-value">{readout.tps === null ? '—' : readout.tps.toFixed(1)}</span>
+      </span>
+    </div>
+    <PaintSurface
+      kind={MARKET_STATS_PAINTER} source={source} symbol={symbol} view={view} pointer
+      onStatus={(next) => setStatus(next as MarketStatsStatus)}
+      className="kc-market-plot" canvasClassName="kc-market-canvas"
+      label={`${symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、盘口深度与主动买卖成交额，指着图看某一刻`}
+    >
+      <div className="kc-market-rows" style={{ gridTemplateRows: `${TPS_HEIGHT}px ${LABEL_HEIGHT}px 1fr ${LABEL_HEIGHT}px 1fr` }}>
+        <span />
+        <div className="kc-market-row">
+          <span className="kc-market-section">{at ? `盘口深度 · ${at}` : '盘口深度 · ±2.5%'}</span>
+          <ShareBar left={readout.depth?.bid ?? null} right={readout.depth?.ask ?? null} names={['买盘', '卖盘']} label="盘口深度" />
+        </div>
+        <span />
+        <div className="kc-market-row">
+          <span className="kc-market-section">{at ? `成交流 · ${at}` : '成交流 · 24 小时'}</span>
+          <ShareBar left={readout.flow?.buy ?? null} right={readout.flow?.sell ?? null} names={['主动买', '主动卖']} label="成交流" />
+        </div>
+        <span />
+      </div>
+      {overlay}
+    </PaintSurface>
+  </div>
+}

@@ -1,14 +1,9 @@
 import { Info, TrendingDown, TrendingUp } from 'lucide-react'
-import { compactParts } from './quantity-format'
+import { compactParts, formatCompact } from './quantity-format'
 
 // 统计面板（成交量统计、流动性统计）的头部。照 OpenMarket 的 Volume Stats、Liquidity Stats 截图（2026-10-08 读自其用户指南）：
 // 左上一行小字标题（带说明），下面大字读数（单位写淡），再下面涨跌的百分比牌子；右上两个小标题各带一个读数（买绿卖红）。
 // 指针在图上时，标题换成那一格的时刻，读数换成那一格的。
-
-const compact = (value: number) => {
-  const { number, suffix } = compactParts(value)
-  return number + suffix
-}
 
 export type StatsSide = { label: string; value: number | null; tone: 'up' | 'down' }
 
@@ -35,7 +30,7 @@ export function StatsHeader({ label, hint, value, change, sides }: Props) {
     <dl className="kc-stats-sides">
       {sides.map((side) => <div key={side.label} className="kc-stats-side">
         <dt>{side.label}</dt>
-        <dd className={`is-${side.tone}`}>{side.value === null ? '—' : compact(side.value)}</dd>
+        <dd className={`is-${side.tone}`}>{side.value === null ? '—' : formatCompact(side.value)}</dd>
       </div>)}
     </dl>
   </div>
