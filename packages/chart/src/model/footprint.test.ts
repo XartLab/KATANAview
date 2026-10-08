@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoGroup, BUY_IMBALANCE, footprintRows, imbalances, pocRows, SELL_IMBALANCE, valueArea, type FootprintRows, type ImbalanceRule } from './footprint'
+import { autoGroup, barFootprint, BUY_IMBALANCE, footprintRows, imbalances, pocRows, SELL_IMBALANCE, type FootprintRows, type ImbalanceRule } from './footprint'
 
 /** 价位明细：[价位, 主动买, 主动卖]，笔数记 1，成交量是两边之和。 */
 const levels = (rows: readonly (readonly [number, number, number])[]) =>
@@ -59,12 +59,11 @@ describe('足迹：POC 与价值区', () => {
     expect(pocRows(rows([]))).toEqual([])
   })
 
-  it('价值区从 POC 往两边扩到 70%，每次并量大的那边', () => {
+  it('每根柱的价值区用成交量分布的算法（studies/profile.ts）：从 POC 往两边扩到 70%', () => {
     // 量：10, 20, 50, 15, 5（共 100）。POC 在 2；先并 1（20 > 15）到 70，够了。
-    expect(valueArea(rows([[100, 10, 0], [101, 20, 0], [102, 50, 0], [103, 15, 0], [104, 5, 0]]), 0.7)).toEqual({ low: 1, high: 2 })
-    expect(valueArea(rows([[100, 10, 0], [101, 20, 0], [102, 50, 0], [103, 15, 0], [104, 5, 0]]), 0.8)).toEqual({ low: 1, high: 3 })
-    expect(valueArea(rows([[100, 1, 0]]), 0.7)).toEqual({ low: 0, high: 0 })
-    expect(valueArea(rows([]), 0.7)).toBeNull()
+    const bar = { priceVolumes: levels([[100, 10, 0], [101, 20, 0], [102, 50, 0], [103, 15, 0], [104, 5, 0]]) }
+    expect(barFootprint(bar, 1, 1, null, 0.7)!.valueArea).toEqual({ low: 1, high: 2 })
+    expect(barFootprint(bar, 1, 1, null, null)!.valueArea).toBeNull()
   })
 })
 
