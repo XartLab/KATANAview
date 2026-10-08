@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { Search, X } from 'lucide-react'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
@@ -24,6 +24,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const directory = useDirectory(connections)
   const live = useLiveQuotes(refs, connections)
   const [text, setText] = useState('')
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  useEffect(() => { setMessage(null) }, [list.id])
   const table = useRef<HTMLDivElement>(null)
 
   const rows = refs.map((ref) => {
@@ -55,7 +57,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
     </PanelState>
   } else {
-    content = <WatchlistTable ctx={ctx} list={list} lists={lists} rows={shown} tableRef={table} onAdd={addSymbols} />
+    content = <WatchlistTable ctx={ctx} list={list} lists={lists} rows={shown} tableRef={table} onAdd={addSymbols} onMessage={(next, bad) => setMessage({ text: next, bad })} />
   }
 
   return <div className="kc-wl">
@@ -72,6 +74,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     {ctx.instance.group === null && refs.length > 0 && <p className="kc-wl-note is-foot">
       没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
     </p>}
-    {filtered && shown.length > 0 && <span className="kc-visually-hidden" role="status">显示 {shown.length} / {refs.length} 个品种</span>}
+    {/* 状态一直挂着、只换字：读屏才念得出来。 */}
+    <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">{message?.text ?? ''}</p>
+    <span className="kc-visually-hidden" role="status">{filtered && shown.length > 0 ? `显示 ${shown.length} / ${refs.length} 个品种` : ''}</span>
   </div>
 }

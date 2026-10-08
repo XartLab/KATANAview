@@ -310,6 +310,9 @@
 .kc-wl { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-100); }
 .kc-wl-note { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 6px 10px; color: var(--ink-300); font: 400 11.5px/16px var(--font-sans); }
 .kc-wl-note.is-foot { border-top: 1px solid var(--line-100); }
+.kc-wl-message { flex: none; margin: 0; padding: 6px 10px; border-top: 1px solid var(--line-100); color: var(--ink-300); font: 400 11.5px/16px var(--font-sans); }
+.kc-wl-message:empty { padding: 0; border: 0; }
+.kc-wl-message.is-bad { color: var(--signal-amber); }
 .kc-wl-search { display: flex; flex: none; align-items: center; gap: 6px; height: 28px; margin: 6px 10px; padding: 0 8px; border: 1px solid var(--line-100); border-radius: var(--radius-sm); color: var(--ink-300); }
 .kc-wl-search:focus-within { border-color: var(--line-200); }
 .kc-wl-search svg { flex: none; width: 13px; height: 13px; }
@@ -327,12 +330,14 @@
 .kc-wl-col.is-end button { justify-content: flex-end; }
 .kc-wl-col button:hover { color: var(--ink-100); }
 .kc-wl-col button.is-sorted { color: var(--ink-100); font-weight: 600; }
-.kc-wl-row { height: var(--wl-row); cursor: pointer; box-shadow: inset 2px 0 0 transparent; }
+/* 键盘移到的行不躲在吸顶的列头下面。 */
+.kc-wl-row { height: var(--wl-row); cursor: pointer; box-shadow: inset 2px 0 0 transparent; scroll-margin-top: 27px; }
 .kc-wl-row:hover { background: rgba(255,255,255,.035); }
 .kc-wl-row.is-selected { background: rgba(255,255,255,.075); }
 /* 正开在图上的那一行：左边一道强调色；表有键盘焦点时，键盘所在的那一行描一圈。 */
 .kc-wl-row.is-opened { box-shadow: inset 2px 0 0 var(--signal-orange); }
 .kc-wl-grid:focus-visible .kc-wl-row.is-cursor { outline: 1px solid var(--line-200); outline-offset: -1px; }
+.kc-wl-grid:focus-visible:not(:has(.is-cursor)) { box-shadow: inset 0 0 0 1px var(--line-200); }
 .kc-wl-symbol { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; }
 .kc-wl-logo { position: relative; display: inline-flex; flex: none; }
 .kc-wl-logo-blank { width: 16px; height: 16px; border-radius: 50%; background: var(--bg-400); }

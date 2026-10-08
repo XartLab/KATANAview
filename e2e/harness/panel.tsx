@@ -1,5 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 import { GpuStage } from '@katanaview/chart/gpu'
+import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { sourceById } from '../../src/connections/sources'
 import type { PanelKind } from '../../src/panels/catalog'
@@ -9,7 +10,7 @@ import { createPaintClient, PaintContext, type PaintPort } from '../../src/panel
 import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
-import type { ColumnState, Layer, PanelContext, PanelInstance, Settings } from '../../src/panels/kit/types'
+import type { ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
@@ -27,7 +28,8 @@ import '../../src/styles/symbol.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；watchlists 自选列表（JSON，不给用默认的空列表）。
+// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组。
+// 自选列表从 window.harnessWatchlists 读（openPanel 在页面加载前放上去），不给用默认的空列表。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
@@ -54,25 +56,8 @@ const paintHost = createPaintHost({
 const port: PaintPort = { postMessage: (message) => paintHost.handle(message), addEventListener: (_type, listener) => { listeners.push(listener) } }
 
 const spec = specFor(kind)
-const instance: PanelInstance = {
-  id: 'harness', kind, symbol, group,
-  config: { settings, columns, toolbar: { hidden: [], order: [] }, layers, template: null },
-}
-const ctx: PanelContext = {
-  instance, workspaceId: 'harness', spec,
-  settings: resolveSettings(spec, settings),
-  market: 'all',
-  sync: { interval: false, crosshair: false, time: false, drawings: false },
-  dispatch: () => ({ ok: true }),
-  openSettings: () => {},
-  templates: { items: {}, defaultName: null },
-  openTemplates: () => {},
-  openDialog: () => {},
-  openPanelDialog: () => {},
-  clone: null,
-}
 // 自选列表照应用一样走同一个纯函数，改了就更新这份（不存）。
-const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists(JSON.parse(params.get('watchlists') ?? 'null')) } })
+const store = createStore({ prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists) } })
 const host: PanelHost = {
   store,
   toggleIndicatorFavorite: () => {},
@@ -82,13 +67,48 @@ const host: PanelHost = {
     return result
   },
 }
+/** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置照应用一样生效。 */
+const actions: PanelAction[] = []
+const dialogs: ShellDialog[] = []
 
-const Body = spec.Body
+function Harness() {
+  const [state, setState] = useState({ symbol, settings })
+  const [dialog, setDialog] = useState<string | null>(null)
+  const instance: PanelInstance = {
+    id: 'harness', kind, symbol: state.symbol, group,
+    config: { settings: state.settings, columns, toolbar: { hidden: [], order: [] }, layers, template: null },
+  }
+  const ctx: PanelContext = {
+    instance, workspaceId: 'harness', spec,
+    settings: resolveSettings(spec, state.settings),
+    market: 'all',
+    sync: { interval: false, crosshair: false, time: false, drawings: false },
+    dispatch: (action) => {
+      actions.push(action)
+      if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
+      if (action.type === 'set') setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+      return { ok: true }
+    },
+    openSettings: () => {},
+    templates: { items: {}, defaultName: null },
+    openTemplates: () => {},
+    openDialog: (next) => { dialogs.push(next) },
+    openPanelDialog: setDialog,
+    clone: null,
+  }
+  const Body = spec.Body
+  const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
+  return <>
+    <Body ctx={ctx} />
+    {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
+  </>
+}
+
 createRoot(document.getElementById('root')!).render(
   <PaintContext value={createPaintClient(port)}>
     <PanelHostContext value={host}>
       {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
-      <div className="kc-app"><div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}><Body ctx={ctx} /></div></div>
+      <div className="kc-app"><div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}><Harness /></div></div>
     </PanelHostContext>
   </PaintContext>,
 )
@@ -98,9 +118,15 @@ const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
 export type PanelHarness = {
   /** 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。 */
   settle(): Promise<void>
+  /** 面板发出的修改（ctx.dispatch）。 */
+  actions: PanelAction[]
+  /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
+  dialogs: ShellDialog[]
 }
 
 const harness: PanelHarness = {
+  actions,
+  dialogs,
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

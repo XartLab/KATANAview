@@ -17,7 +17,7 @@ export type DataSource = {
   note: string
   feed: () => Datafeed
   directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
-  /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：有变化就推，返回取消订阅函数。 */
+  /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
   subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
 }
 

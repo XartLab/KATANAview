@@ -4,7 +4,7 @@ import { DATA_SOURCES, loadDirectory, useDirectory } from '../connections/data-s
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import type { ShellDialog } from '../panels/kit/types'
-import { resolveWatchlist, watchlistSymbols } from '../panels/kit/watchlists'
+import { resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist } from '../panels/kit/watchlists'
 import { Button } from '../ui/Button'
 import { Toggle } from '../ui/Toggle'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
@@ -23,12 +23,10 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
   const adding = instruments?.mode === 'watchlist' ? resolveWatchlist(lists, instruments.list) : null
   const picked = adding ? new Set(watchlistSymbols(adding)) : undefined
   // 往自选里加：点一下加、再点一下去掉（照 OpenMarket 的勾选），窗口不关，说一句加上了没有。
-  const toggle = (ref: string): string => {
-    if (!adding) return ''
-    const has = picked!.has(ref)
-    const result = controller.watchlistAction({ type: has ? 'remove' : 'add', list: adding.id, symbols: [ref] })
-    if (!result.ok) return result.message
-    return result.message && result.message !== '已经在列表里' ? result.message : has ? `已从「${adding.name}」去掉 ${ref}` : `已加进「${adding.name}」：${ref}`
+  const toggle = (list: Watchlist, ref: string): string => {
+    const { action, done } = toggleSymbol(list, ref)
+    const result = controller.watchlistAction(action)
+    return result.message ?? done
   }
   return <>
     <ConnectionsDialog open={dialog?.type === 'connections'} onOpenChange={close} connections={connections} onToggle={(id, on) => controller.setConnection(id, on)} />
@@ -36,7 +34,7 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
       onFormula={() => onOpen({ type: 'unbuilt', name: '公式品种', reference: 'OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图' })}
       onRetry={() => loadDirectory(connections, true)}
       onPick={(ref) => {
-        if (adding) return toggle(ref)
+        if (adding) return toggle(adding, ref)
         if (instruments?.widgetId) controller.panelAction(instruments.widgetId, { type: 'symbol', symbol: ref })
         onClose()
       }} />

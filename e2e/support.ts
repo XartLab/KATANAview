@@ -26,7 +26,8 @@ export async function openPanel(page: Page, { kind, symbol = SIM1, settings = {}
   if (width) params.set('width', String(width))
   if (height) params.set('height', String(height))
   if (group) params.set('group', group)
-  if (watchlists) params.set('watchlists', JSON.stringify(watchlists))
+  // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
+  if (watchlists) await page.addInitScript((lists) => { Object.assign(window, { harnessWatchlists: lists }) }, watchlists)
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
 }

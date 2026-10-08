@@ -90,11 +90,12 @@ export function nextSort(current: WatchlistSort | null, column: ColumnId): Watch
 export type Selection = { selected: ReadonlySet<string>; anchor: string | null; cursor: string | null }
 export const EMPTY_SELECTION: Selection = { selected: new Set(), anchor: null, cursor: null }
 
-/** order 是现在显示的顺序（排序、筛选之后）。 */
+/** order 是现在显示的顺序（排序、筛选之后）。Shift 选段的起点没有时从键盘所在的那一行起。 */
 export function clickSelection(order: readonly string[], current: Selection, ref: string, { range, toggle }: { range: boolean; toggle: boolean }): Selection {
-  if (range && current.anchor !== null && order.includes(current.anchor)) {
-    const [from, to] = [order.indexOf(current.anchor), order.indexOf(ref)].sort((a, b) => a - b)
-    return { selected: new Set(order.slice(from, to + 1)), anchor: current.anchor, cursor: ref }
+  const anchor = current.anchor ?? current.cursor
+  if (range && anchor !== null && order.includes(anchor)) {
+    const [from, to] = [order.indexOf(anchor), order.indexOf(ref)].sort((a, b) => a - b)
+    return { selected: new Set(order.slice(from, to + 1)), anchor, cursor: ref }
   }
   if (toggle) {
     const selected = new Set(current.selected)

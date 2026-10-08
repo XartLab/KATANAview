@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_WATCHLISTS, MAX_WATCHLISTS, MAX_WATCHLIST_SYMBOLS, applyWatchlistAction, decodeWatchlists, watchlistSymbols, type Watchlist, type WatchlistAction } from './watchlists'
+import { DEFAULT_WATCHLISTS, MAX_WATCHLISTS, MAX_WATCHLIST_SYMBOLS, applyWatchlistAction, decodeWatchlists, resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist, type WatchlistAction } from './watchlists'
 
 const list = (id: string, refs: string[], name = id): Watchlist => ({ id, name, items: refs.map((ref) => ({ type: 'symbol', ref })), sort: null })
 let n = 0
@@ -83,5 +83,13 @@ describe('自选列表', () => {
     expect(apply(sorted.lists, { type: 'sort', list: 'a', sort: { column: 'change', descending: true } }).lists).toBe(sorted.lists)
     expect(apply(sorted.lists, { type: 'sort', list: 'a', sort: null }).lists[0].sort).toBeNull()
     expect(apply(start, { type: 'sort', list: 'a', sort: { column: '', descending: true } }).result).toEqual({ ok: false, message: '排序的列不合法' })
+  })
+
+  it('面板记的列表找不到时显示第一个；品种搜索里点一下，不在就加、在就去掉', () => {
+    const lists = [list('a', ['X@sim'], '主力'), list('b', [])]
+    expect(resolveWatchlist(lists, 'b').id).toBe('b')
+    expect(resolveWatchlist(lists, 'gone').id).toBe('a')
+    expect(toggleSymbol(lists[0], 'X@sim')).toEqual({ action: { type: 'remove', list: 'a', symbols: ['X@sim'] }, done: '已从「主力」去掉 X@sim' })
+    expect(toggleSymbol(lists[0], 'Y@sim')).toEqual({ action: { type: 'add', list: 'a', symbols: ['Y@sim'] }, done: '已加进「主力」：Y@sim' })
   })
 })

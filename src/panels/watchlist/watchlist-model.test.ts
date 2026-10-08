@@ -59,6 +59,8 @@ describe('自选面板的模型', () => {
     const range = clickSelection(order, one, 'd', { range: true, toggle: false })
     expect(range).toEqual({ selected: new Set(['b', 'c', 'd']), anchor: 'b', cursor: 'd' })
     expect([...clickSelection(order, range, 'a', { range: true, toggle: false }).selected]).toEqual(['a', 'b'])
+    // 还没点过（键盘所在的那一行是图上开着的）：Shift 点选从那一行起。
+    expect([...clickSelection(order, { ...EMPTY_SELECTION, cursor: 'b' }, 'd', { range: true, toggle: false }).selected]).toEqual(['b', 'c', 'd'])
     // 起点已经不在显示的行里（筛掉了）：Shift 点选就是单选。
     expect([...clickSelection(['c', 'd'], range, 'd', { range: true, toggle: false }).selected]).toEqual(['d'])
   })

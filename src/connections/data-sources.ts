@@ -60,7 +60,8 @@ export function useDirectory(connections: readonly string[]): DirectoryState | n
 
 /**
  * 一组品种的实时 24 小时行情（自选这类同时看很多品种的面板用），按品种所属的已连接数据源分别订阅。
- * 只含收到过的（数据源断开后旧值还留着）：调用方按品种的数据源连没连着决定用不用，没收到的回到目录里的那份或显示「—」。
+ * 只含这次订阅里收到过的：品种、连接一变就把不在订阅里的旧值扔掉（断开再连上时不拿断开前的价当现价）；
+ * 没收到的，调用方回到目录里的那份或显示「—」。
  */
 export function useLiveQuotes(refs: readonly string[], connections: readonly string[]): ReadonlyMap<string, Quote24h> {
   const [live, setLive] = useState<ReadonlyMap<string, Quote24h>>(() => new Map())
@@ -71,6 +72,8 @@ export function useLiveQuotes(refs: readonly string[], connections: readonly str
       const source = sourceFor(ref, connections)
       if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
     }
+    const covered = new Set([...groups.values()].flat())
+    setLive((current) => ([...current.keys()].every((ref) => covered.has(ref)) ? current : new Map([...current].filter(([ref]) => covered.has(ref)))))
     const stops = [...groups].map(([source, list]) => source.subscribeQuotes(list, (quotes) => setLive((current) => {
       const next = new Map(current)
       for (const [ref, quote] of quotes) next.set(ref, quote)

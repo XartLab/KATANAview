@@ -1,4 +1,5 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
+import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
@@ -36,7 +37,7 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
     case 'price': return data ? { text: formatPrice(data.last, row.precision) } : dash(DASH_HINT.price)
     case 'change': return data ? { text: formatChange(data.changePercent), tone: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined } : dash(DASH_HINT.change)
     case 'volume': return data ? { text: formatAmount(data.quoteVolume) } : dash(DASH_HINT.volume)
-    case 'oi': return data?.openInterest !== undefined ? { text: formatAmount(data.openInterest) } : dash(row.product && row.product !== 'perp' && row.product !== 'future' ? `${productName(row.product)}没有持仓量` : DASH_HINT.oi)
+    case 'oi': return data?.openInterest !== undefined ? { text: formatAmount(data.openInterest) } : dash(row.product === 'spot' ? '现货没有持仓量' : DASH_HINT.oi)
     case 'funding': {
       if (row.product && row.product !== 'perp') return dash(`${productName(row.product)}没有资金费率，只有永续有`)
       if (data?.fundingRate === undefined) return dash(DASH_HINT.funding)
@@ -47,13 +48,16 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
 
 type Flash = { up: boolean; seq: number }
 
-/** 价格变了的行记一次闪烁；seq 换了，闪烁的动画从头再来。 */
-function usePriceFlash(rows: readonly WatchRow[]): ReadonlyMap<string, Flash> {
+/**
+ * 价格变了的行记一次闪烁（seq 换了，动画从头再来），闪完由 done 去掉，免得这一行重新挂上时又闪一次。
+ * 只跟上一次显示出来、有价格的比：被筛掉、断开过的行回来时算第一次见到，不闪。
+ */
+function usePriceFlash(rows: readonly WatchRow[]): { flashes: ReadonlyMap<string, Flash>; done: (ref: string) => void } {
   const previous = useRef(new Map<string, number>())
   const [flashes, setFlashes] = useState<ReadonlyMap<string, Flash>>(() => new Map())
   useEffect(() => {
     const moves = priceMoves(previous.current, rows)
-    for (const row of rows) if (row.data) previous.current.set(row.ref, row.data.last)
+    previous.current = new Map(rows.flatMap((row) => (row.data ? [[row.ref, row.data.last] as const] : [])))
     if (moves.size === 0) return
     setFlashes((current) => {
       const next = new Map(current)
@@ -61,7 +65,13 @@ function usePriceFlash(rows: readonly WatchRow[]): ReadonlyMap<string, Flash> {
       return next
     })
   })
-  return flashes
+  const done = (ref: string) => setFlashes((current) => {
+    if (!current.has(ref)) return current
+    const next = new Map(current)
+    next.delete(ref)
+    return next
+  })
+  return { flashes, done }
 }
 
 type Props = {
@@ -72,16 +82,22 @@ type Props = {
   rows: readonly WatchRow[]
   tableRef: RefObject<HTMLDivElement | null>
   onAdd: () => void
+  /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
+  onMessage: (message: string, bad: boolean) => void
 }
 
-export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Props) {
+export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMessage }: Props) {
   const host = usePanelHost()
   const id = useId()
   const order = rows.map((row) => row.ref)
   const opened = ctx.instance.symbol
   const [selection, setSelection] = useState<Selection>(() => ({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null }))
   const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
-  const flashes = usePriceFlash(rows)
+  const { flashes, done } = usePriceFlash(rows)
+  /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
+  const keyboardMenu = useRef(false)
+  /** 上次按菜单键、Shift+F10 的时刻。 */
+  const menuKeyAt = useRef(-Infinity)
   const comfortable = ctx.settings.density !== 'compact'
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter((column) => column.visible)
   const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
@@ -91,7 +107,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Prop
   // 换列表时选择清掉（面板外换了品种也跟着把键盘挪到那一行）。
   useEffect(() => { setSelection({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null }) }, [list.id])
   useEffect(() => {
-    if (opened !== null && order.includes(opened)) setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened }))
+    if (opened !== null && order.includes(opened)) setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened, anchor: opened }))
   }, [opened])
   useEffect(() => {
     if (cursor !== null) document.getElementById(rowId(cursor))?.scrollIntoView({ block: 'nearest' })
@@ -106,13 +122,20 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Prop
   const remove = (refs: readonly string[]) => {
     if (refs.length === 0) return
     const next = cursorAfterRemove(order, new Set(refs))
-    host.watchlistAction({ type: 'remove', list: list.id, symbols: [...refs] })
+    const result = host.watchlistAction({ type: 'remove', list: list.id, symbols: [...refs] })
+    if (!result.ok) { onMessage(result.message, true); return }
+    onMessage(`已从「${list.name}」移除 ${refs.length} 个`, false)
     setSelection({ selected: new Set(next === null ? [] : [next]), anchor: next, cursor: next })
   }
-  const moveTo = (to: string, copy: boolean, refs: readonly string[]) => {
-    host.watchlistAction(copy ? { type: 'add', list: to, symbols: [...refs] } : { type: 'move', from: list.id, to, symbols: [...refs] })
+  const moveTo = (to: { id: string; name: string }, copy: boolean, refs: readonly string[]) => {
+    const result = host.watchlistAction(copy ? { type: 'add', list: to.id, symbols: [...refs] } : { type: 'move', from: list.id, to: to.id, symbols: [...refs] })
+    if (!result.ok) onMessage(result.message, true)
+    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${refs.length} 个`, false)
   }
-  const sortBy = (column: ColumnId) => host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
+  const sortBy = (column: ColumnId) => {
+    const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
+    if (!result.ok) onMessage(result.message, true)
+  }
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // 列头的按钮上按 Enter 是排序，不是打开。
@@ -134,6 +157,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Prop
       event.preventDefault()
       const target = (cursor !== null ? document.getElementById(rowId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
+      keyboardMenu.current = true
+      menuKeyAt.current = performance.now()
       target.dispatchEvent(new globalThis.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 24, clientY: box.bottom }))
       return
     }
@@ -148,20 +173,29 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Prop
   }
   // 右键点在行上：这一行不在选择里就只选它，菜单对选择生效；点在空白、列头上是面板的菜单。
   // 键盘（Shift+F10、菜单键）打开时事件落在表本身上，菜单对选择或键盘所在的那一行生效。
-  const onMenu = (event: MouseEvent<HTMLElement>) => {
+  const onMenu = (event: BaseUIEvent<MouseEvent<HTMLElement>>) => {
+    // 有的平台按菜单键时浏览器自己还会再发一个 contextmenu（松开时）：菜单已经在键盘那一行下面打开了，这一个不要，
+    // 也不弹浏览器自己的菜单。
+    if (event.nativeEvent.isTrusted && performance.now() - menuKeyAt.current < 1000) {
+      event.preventDefault()
+      event.preventBaseUIHandler()
+      return
+    }
+    const fromKeyboard = keyboardMenu.current
+    keyboardMenu.current = false
     const ref = (event.target as HTMLElement).closest<HTMLElement>('.kc-wl-row')?.dataset.ref
     if (ref !== undefined) {
       setMenuOn('rows')
       if (!selection.selected.has(ref)) setSelection({ selected: new Set([ref]), anchor: ref, cursor: ref })
-    } else setMenuOn(event.target === event.currentTarget && targets().length ? 'rows' : 'panel')
+    } else setMenuOn(fromKeyboard && targets().length ? 'rows' : 'panel')
   }
 
   const others = lists.filter((item) => item.id !== list.id)
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
     { type: 'item', label: '在图上打开', hint: ctx.instance.group === null ? '先联动' : undefined, disabled: refs.length !== 1, onSelect: () => open(refs[0]) },
     { type: 'separator' },
-    { type: 'submenu', label: '复制到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item.id, true, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
-    { type: 'submenu', label: '移到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item.id, false, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
+    { type: 'submenu', label: '复制到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item, true, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
+    { type: 'submenu', label: '移到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item, false, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
     { type: 'item', label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除', keys: 'Delete', onSelect: () => remove(refs) },
     { type: 'separator' },
     { type: 'item', label: '添加告警…', disabled: refs.length !== 1, onSelect: () => ctx.openDialog({ type: 'unbuilt', name: '添加告警', reference: 'OpenMarket Watchlist › 行菜单 › Add alert…（告警 #40 做完后接上）' }) },
@@ -220,7 +254,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Prop
             const { text, tone, title } = cell(row, columnId)
             const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
             return <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>
-              <span key={columnId === 'price' ? flash?.seq : undefined} className={`kc-wl-value${flashClass}`}>{text}</span>
+              <span key={columnId === 'price' ? flash?.seq : undefined} className={`kc-wl-value${flashClass}`} onAnimationEnd={flash ? () => done(row.ref) : undefined}>{text}</span>
             </div>
           })}
         </div>
@@ -229,6 +263,6 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd }: Prop
     <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="k-pop" aria-label={menuOn === 'rows' ? '自选行菜单' : '自选菜单'}>
       <MenuEntries entries={menuOn === 'rows' && targets().length ? rowEntries(targets()) : panelEntries} />
     </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
-    {selectedCount > 1 && <span className="kc-visually-hidden" role="status">选了 {selectedCount} 行</span>}
+    <span className="kc-visually-hidden" role="status">{selectedCount > 1 ? `选了 ${selectedCount} 行` : ''}</span>
   </ContextMenu.Root>
 }

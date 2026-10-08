@@ -23,7 +23,7 @@ test('watchlist', async ({ page }) => {
 test('watchlist-sorted-compact', async ({ page }) => {
   // 紧凑行距、按 24h 涨跌从大到小、持仓量与资金费率也打开（模拟市场没有，显示「—」，现货的资金费率悬停说只有永续有）。
   await openPanel(page, {
-    kind: 'watchlist', symbol: null, group: 'A', watchlists: list({ column: 'change', descending: true }), height: 220,
+    kind: 'watchlist', symbol: null, group: 'A', watchlists: list({ column: 'change', descending: true }), height: 220, width: 640,
     settings: { density: 'compact' },
     columns: ['symbol', 'price', 'change', 'volume', 'oi', 'funding'].map((id) => ({ id, visible: true, width: id === 'symbol' ? 160 : 90 })),
   })
@@ -35,23 +35,36 @@ test('watchlist-sorted-compact', async ({ page }) => {
   await expectPanel(page, 'watchlist-sorted-compact.png')
 })
 
+/** 面板最近一次换的品种（测试台照应用一样把它记成面板的品种）。 */
+const opened = (page: Page) => page.evaluate(() => window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])))
+
 test('watchlist-keyboard', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
   await ready(page)
   const grid = page.getByRole('grid')
   await grid.focus()
+  // 上下键移一行就在联动的图上打开；End 只跳过去，Enter 才打开。
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveAttribute('data-ref', SIMS[1])
+  expect(await opened(page)).toEqual([SIMS[0], SIMS[1]])
   await page.keyboard.press('End')
   await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveAttribute('data-ref', SIMS[3])
-  // Shift 点选一段：从 SIM4 到 SIM2。
+  expect(await opened(page)).toEqual([SIMS[0], SIMS[1]])
+  await page.keyboard.press('Enter')
+  expect(await opened(page)).toEqual([SIMS[0], SIMS[1], SIMS[3]])
+  // 单击也打开。
+  await rows(page).nth(2).click()
+  expect((await opened(page)).at(-1)).toBe(SIMS[2])
+  // Shift 点选一段：从 SIM3 到 SIM2，不打开。
   await rows(page).nth(1).click({ modifiers: ['Shift'] })
-  await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveCount(3)
+  await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveCount(2)
+  expect((await opened(page)).at(-1)).toBe(SIMS[2])
   await grid.focus()
   await page.keyboard.press('Delete')
-  await expect(rows(page)).toHaveCount(1)
-  await expect(rows(page).first()).toHaveAttribute('data-ref', SIMS[0])
+  await expect(rows(page)).toHaveCount(2)
+  await expect(page.locator('.kc-wl-message')).toHaveText('已从「主力」移除 2 个')
+  expect(await rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))).toEqual([SIMS[0], SIMS[3]])
   // 点列头排序：先从 A 到 Z，再反过来，第三下回到加进来的顺序。
   const header = page.getByRole('columnheader', { name: '品种' })
   await header.getByRole('button').click()
@@ -62,13 +75,95 @@ test('watchlist-keyboard', async ({ page }) => {
   await expect(header).toHaveAttribute('aria-sort', 'none')
 })
 
+test('watchlist-shift-range-from-opened', async ({ page }) => {
+  // 打开时图上开着 SIM2：还没点过，Shift 点 SIM4 选的是 SIM2 到 SIM4。
+  await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list() })
+  await ready(page)
+  await rows(page).nth(3).click({ modifiers: ['Shift'] })
+  await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveCount(3)
+})
+
+test('watchlist-menus', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: [...list(), { id: 'w-full', name: '满了', items: Array.from({ length: 250 }, (_, i) => ({ type: 'symbol', ref: `X${i}@sim` })), sort: null }], height: 300 })
+  await ready(page)
+  // 右键点在行下面的空白处：面板的菜单（就算键盘停在某一行上）。
+  const box = (await page.getByRole('grid').boundingBox())!
+  await page.mouse.click(box.x + 100, box.y + box.height - 10, { button: 'right' })
+  await expect(page.getByRole('menu', { name: '自选菜单' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  // Shift+F10：键盘所在那一行（图上开着的 SIM2）的行菜单。
+  await page.getByRole('grid').focus()
+  await page.keyboard.press('Shift+F10')
+  const menu = page.getByRole('menu', { name: '自选行菜单' })
+  await expect(menu).toBeVisible()
+  await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveAttribute('data-ref', SIMS[1])
+  // 挪到放不下的列表：一个都不挪，说一句。
+  await menu.getByRole('menuitem', { name: '移到列表' }).click()
+  await page.getByRole('menuitem', { name: '满了' }).click()
+  await expect(page.locator('.kc-wl-message')).toHaveText('「满了」放不下（最多 250 个）')
+  await expect(rows(page)).toHaveCount(4)
+})
+
+test('watchlist-lists-dialog', async ({ page }) => {
+  // 右键空白 → 管理列表：新建一个，面板换成它（空的）。
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), height: 300 })
+  await ready(page)
+  const box = (await page.getByRole('grid').boundingBox())!
+  await page.mouse.click(box.x + 100, box.y + box.height - 10, { button: 'right' })
+  await page.getByRole('menuitem', { name: '管理列表…' }).click()
+  await page.getByRole('textbox', { name: '新列表的名字' }).fill('观察')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: '已新建「观察」' })).toBeVisible()
+  await page.getByRole('button', { name: '完成' }).click()
+  await expect(page.getByText('「观察」还没有品种')).toBeVisible()
+  // 空列表里的「添加品种…」打开品种搜索的加入模式，带上这个列表。
+  await page.getByRole('button', { name: '添加品种…' }).click()
+  const dialogs = await page.evaluate(() => window.panelHarness.dialogs)
+  expect(dialogs).toEqual([{ type: 'instruments', mode: 'watchlist', list: expect.stringMatching(/^w-/) }])
+})
+
+test('watchlist-filter', async ({ page }) => {
+  // 筛选 chip 记在面板设置里：只看现货。
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), settings: { product: 'spot' } })
+  await expect(rows(page)).toHaveCount(2)
+  expect(await rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))).toEqual([SIMS[2], SIMS[3]])
+})
+
 test('watchlist-flash', async ({ page }) => {
-  // 时间往后拨：下一次推送价格变了，变了的价格闪一下（涨绿、跌红）。
+  // 时间往后拨：下一次推送价格变了，涨了的闪绿、跌了的闪红；闪完不留，筛掉再显示回来也不再闪。
+  // 一闪只有 0.8 秒，轮询容易错过：先挂一个 MutationObserver，把出现过的闪烁连同当时的价格记下来。
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
   await ready(page)
-  await expect(page.locator('.kc-wl-value[class*="is-flash"]')).toHaveCount(0)
+  const flashing = page.locator('.kc-wl-value[class*="is-flash"]')
+  const prices = () => rows(page).evaluateAll((items) => Object.fromEntries(items.map((item) => [(item as HTMLElement).dataset.ref, Number(item.children[1].textContent!.replace(/,/g, ''))])))
+  const before = await prices()
+  await expect(flashing).toHaveCount(0)
+  await page.evaluate(() => {
+    const seen: { ref: string; up: boolean; price: number }[] = []
+    Object.assign(window, { flashSeen: seen })
+    new MutationObserver(() => {
+      for (const value of document.querySelectorAll<HTMLElement>('.kc-wl-value[class*="is-flash"]')) {
+        const ref = value.closest<HTMLElement>('.kc-wl-row')!.dataset.ref!
+        if (!seen.some((item) => item.ref === ref)) seen.push({ ref, up: value.classList.contains('is-flash-up'), price: Number(value.textContent!.replace(/,/g, '')) })
+      }
+    }).observe(document.getElementById('pane')!, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+  })
   await page.clock.setFixedTime(FIXED_TIME + 7_000)
-  await expect(page.locator('.kc-wl-value[class*="is-flash"]').first()).toBeVisible({ timeout: 5_000 })
+  const seen = () => page.evaluate(() => (window as unknown as { flashSeen: { ref: string; up: boolean; price: number }[] }).flashSeen)
+  await expect.poll(async () => (await seen()).length, { timeout: 5_000 }).toBeGreaterThan(0)
+  for (const flash of await seen()) {
+    if (flash.up) expect(flash.price).toBeGreaterThan(before[flash.ref])
+    else expect(flash.price).toBeLessThan(before[flash.ref])
+  }
+  await expect(flashing).toHaveCount(0, { timeout: 3_000 })
+  const count = (await seen()).length
+  const search = page.getByRole('textbox', { name: '在「主力」里搜索' })
+  await search.fill('sim3')
+  await search.fill('')
+  await expect(rows(page)).toHaveCount(4)
+  await page.waitForTimeout(300)
+  await expect(flashing).toHaveCount(0)
+  expect((await seen()).length).toBe(count)
 })
 
 test('watchlist-search', async ({ page }) => {

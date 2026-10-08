@@ -174,3 +174,10 @@ export function applyWatchlistAction(lists: readonly Watchlist[], action: Watchl
     }
   }
 }
+
+/** 品种搜索里点一下（照 OpenMarket 的勾选）：不在列表里就加，在就去掉。done 是成功时说的话。 */
+export function toggleSymbol(list: Watchlist, ref: string): { action: WatchlistAction; done: string } {
+  return watchlistSymbols(list).includes(ref)
+    ? { action: { type: 'remove', list: list.id, symbols: [ref] }, done: `已从「${list.name}」去掉 ${ref}` }
+    : { action: { type: 'add', list: list.id, symbols: [ref] }, done: `已加进「${list.name}」：${ref}` }
+}
