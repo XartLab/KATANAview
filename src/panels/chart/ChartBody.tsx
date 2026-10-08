@@ -312,6 +312,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               ? <PanelState tag="未连接" title={`${instance.symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
                 <p>这个品种的数据源还没连接，图表不显示任何价格。</p>
               </PanelState>
+              : !live && !timeBars
+                ? <PanelState tag="等待" title="品种目录还没到">
+                  <p>非时间柱要知道这个品种的最小价位，品种目录到了就开始建。</p>
+                </PanelState>
               : status?.state === 'error'
                 ? <PanelState tag="出错" title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
                   actions={<>
@@ -348,6 +352,7 @@ function ChartBadges({ status, chartType, timeBars }: { status: ChartStatus | nu
   else if (!status || status.state === 'loading') notes.push('正在加载行情…')
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
   if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
+  if (status?.history) notes.push(status.history)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   if (notes.length === 0) return null
   return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
@@ -366,13 +371,15 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   const interval = rule ? null : String(settings.timeframe)
   const ruleKey = JSON.stringify(rule)
   const days = rule ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 0
+  // 最小价位只有非时间柱要：时间柱不因为品种目录晚到一步而重接。
+  const tick = rule && precision !== null ? 10 ** -precision : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
     if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach
-    if (!flow || precision === null) return null
-    const init = { source, symbol, rule, tickSize: 10 ** -precision, days }
+    if (!flow || tick === null) return null
+    const init = { source, symbol, rule, tickSize: tick, days }
     return (chart, onStatus) => attachTradeBars(chart, flow, init, onStatus)
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, feed, source, interval, ruleKey, flow, precision, days])
+  }, [symbol, feed, source, interval, ruleKey, flow, tick, days])
 }

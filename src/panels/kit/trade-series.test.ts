@@ -72,11 +72,32 @@ describe('逐笔建柱的数据服务', () => {
     expect(events.some((event) => event.type === 'building' && event.day === 0 && event.done > 0 && event.done < 1)).toBe(true)
   })
 
-  it('再往前没有成交就停，不报空的一天', async () => {
-    const { feed } = fakeFeed(tape(TODAY, NOW, 5_000))
+  it('没有成交的那天（周末、节假日）跳过，接着往前补，不报空的一天', async () => {
+    const trades = [...tape(TODAY - 3 * DAY, TODAY - 2 * DAY - 1, 60_000), ...tape(TODAY, NOW, 5_000)]
+    const { feed } = fakeFeed(trades)
     const events = await run(feed, 5)
-    expect(events.filter((event) => event.type === 'older')).toEqual([])
+    const older = events.filter((event) => event.type === 'older')
+    expect(older).toHaveLength(1)
+    expect((older[0] as { bars: { time: number }[] }).bars[0].time).toBe(TODAY - 3 * DAY)
     expect(events.at(-1)).toEqual({ type: 'done' })
+  })
+
+  it('更早的一天建不出来：停在那里说原因，今天的柱照常', async () => {
+    const trades = [...tape(TODAY - DAY, TODAY - 1, 200, 'y'), ...tape(TODAY, NOW, 60_000)]
+    const { feed } = fakeFeed(trades)
+    const events = await run(feed, 3, { type: 'tick', trades: 1 })
+    expect(events.some((event) => event.type === 'bars')).toBe(true)
+    expect(events.some((event) => event.type === 'error')).toBe(false)
+    expect(events.at(-1)).toMatchObject({ type: 'done', message: expect.stringContaining('1 天前的柱没建出来') })
+  })
+
+  it('今天还没有历史时，实时推来的昨天的成交不算进今天', async () => {
+    const { feed, push } = fakeFeed([])
+    const yesterday = { id: 'old', time: TODAY - 5, price: 100, amount: 1, side: 'buy' as const }
+    const fresh = { id: 'new', time: NOW + 1, price: 100, amount: 1, side: 'buy' as const }
+    const events = await run(feed, 1, RULE, () => push([yesterday, fresh]))
+    const bars = events.find((event) => event.type === 'bars')!.bars
+    expect(bars.map((bar) => bar.time)).toEqual([NOW + 1])
   })
 
   it('取历史时到的实时成交排着，接上时不重算历史里已经有的；之后的实时成交按序号报改了哪几根', async () => {
@@ -116,11 +137,21 @@ describe('逐笔建柱的数据服务', () => {
     expect(calls.some((call) => call.end - call.start + 1 < 60_000 && call.start === TODAY)).toBe(true)
   })
 
-  it('柱太密就停下来说清楚', async () => {
-    const { feed } = fakeFeed(tape(TODAY, NOW, 200))
+  it('柱太密就停下来说清楚，退订实时，之后来的成交不再排着', async () => {
+    const { feed, push, unsubscribed } = fakeFeed(tape(TODAY, NOW, 200))
     const events = await run(feed, 1, { type: 'tick', trades: 1 })
     expect(events.at(-1)).toMatchObject({ type: 'error' })
     expect((events.at(-1) as { message: string }).message).toContain(MAX_BARS_PER_DAY.toLocaleString('en-US'))
+    expect(unsubscribed()).toBe(true)
+    push(tape(NOW + 1, NOW + 10, 1, 'late'))
+    expect(events.at(-1)).toMatchObject({ type: 'error' })
+  })
+
+  it('订阅时就抛错（例：数据源不认这个品种）：报错，不崩', () => {
+    const events: SeriesEvent[] = []
+    const feed: Datafeed = { getBars: async () => [], subscribeBars: () => () => {}, getTrades: async () => [], subscribeTrades: () => { throw new Error('不是模拟品种：X') } }
+    openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 1, days: 1 }, (event) => events.push(event), { now: () => NOW, clock: () => 0, pause: async () => {} })
+    expect(events).toEqual([{ type: 'error', message: '不是模拟品种：X' }])
   })
 
   it('关掉之后不再报，退订实时', async () => {

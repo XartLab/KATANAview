@@ -82,7 +82,7 @@ export type Datafeed = {
   subscribeBars(request: { symbol: string; interval: string }, onBar: (bar: Bar) => void, onStatus?: FeedStatusListener): () => void
   /** 逐笔历史：升序返回，时间在 [start, end] 里最近的最多 limit 笔。数据源没有逐笔就不提供。 */
   getTrades?(request: TradesRequest): Promise<Trade[]>
-  /** 实时逐笔：按批推，批内升序，不重不漏。返回取消订阅函数。 */
+  /** 实时逐笔：按批推，批内升序，从订阅那一刻起不重不漏（断线重连的空档由数据源补上，跟盘口一样）。返回取消订阅函数。 */
   subscribeTrades?(request: { symbol: string }, onTrades: (trades: Trade[]) => void, onStatus?: FeedStatusListener): () => void
   /**
    * 实时盘口：先推一次整本，之后推增量。序号与断档由数据源负责：断了就重新取整本再推一次 snapshot。

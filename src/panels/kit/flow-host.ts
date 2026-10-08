@@ -19,7 +19,11 @@ export function createFlowHost({ feed, post, env }: FlowHostOptions): { handle(m
       const emit = (event: FromFlow['event']) => post({ id, event })
       const datafeed = feed(source)
       if (!datafeed) { emit({ type: 'error', message: '数据源没连上。' }); return }
-      series.set(id, openTradeSeries(datafeed, options, emit, env))
+      try {
+        series.set(id, openTradeSeries(datafeed, options, emit, env))
+      } catch (error) {
+        emit({ type: 'error', message: error instanceof Error ? error.message : String(error) })
+      }
     },
   }
 }

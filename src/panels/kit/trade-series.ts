@@ -22,15 +22,15 @@ export type SeriesOptions = { symbol: string; rule: TradeBarRule; tickSize: numb
  * - bars：今天的柱建好了（整份），之后的实时更新按它的序号。
  * - update：实时成交改了今天的柱：从第 from 根起换成 bars（第一根可能是改最后一根，其余是新开的）。
  * - older：更早的一天建好了，接在左边。
- * - done：加载天数都补完了，或者再往前没有成交了。
- * - live：实时连接的状态；error：建不下去了。
+ * - done：加载天数都补完了；更早的哪一天没建出来时带上原因（今天的柱照常，实时照常）。
+ * - live：实时连接的状态；error：今天的柱建不出来，停了（退订实时）。
  */
 export type SeriesEvent =
   | { type: 'building'; day: number; done: number }
   | { type: 'bars'; bars: Bar[] }
   | { type: 'update'; from: number; bars: Bar[] }
   | { type: 'older'; bars: Bar[] }
-  | { type: 'done' }
+  | { type: 'done'; message?: string }
   | { type: 'live'; live: boolean; message?: string }
   | { type: 'error'; message: string }
 
@@ -51,20 +51,31 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
   const { signal } = abort
   const { symbol, rule, tickSize } = options
   const today = tradeBars(rule, tickSize)
-  // 今天的历史取到哪一毫秒、那一毫秒有哪几笔：实时成交里早于它的、同一毫秒已经算过的不再算。
-  let edge = { time: -Infinity, ids: new Set<string>() }
+  const end = env.now()
+  const start = Math.floor(end / DAY) * DAY
+  // 今天的历史取到哪一毫秒、那一毫秒有哪几笔：实时成交里早于它的、同一毫秒已经算过的不再算。从今天 0 点前一毫秒起：
+  // 今天还没有历史时，实时推来的昨天的成交（跨零点还在路上的、订阅时重放的）也不算进今天。
+  let edge = { time: start - 1, ids: new Set<string>() }
   let queue: Trade[] | null = []
 
   const absorb = (batch: readonly Trade[]) => today.push(batch.filter((trade) => trade.time > edge.time || (trade.time === edge.time && !edge.ids.has(trade.id))))
-  const unsubscribe = subscribeTrades({ symbol }, (batch) => {
-    if (signal.aborted) return
-    if (queue) { queue.push(...batch); return }
-    const from = absorb(batch)
-    if (from < today.bars.length) emit({ type: 'update', from, bars: today.bars.slice(from) })
-  }, (live, message) => { if (!signal.aborted) emit({ type: 'live', live, message }) })
-
-  const end = env.now()
-  const start = Math.floor(end / DAY) * DAY
+  // 实时成交照数据源的约定从订阅那一刻起不重不漏（断线补齐由数据源负责，跟盘口一样），所以历史取到订阅之后的 end 就接得上。
+  let unsubscribe = () => {}
+  try {
+    unsubscribe = subscribeTrades({ symbol }, (batch) => {
+      if (signal.aborted) return
+      if (queue) { queue.push(...batch); return }
+      const from = absorb(batch)
+      if (from < today.bars.length) emit({ type: 'update', from, bars: today.bars.slice(from) })
+    }, (live, message) => { if (!signal.aborted) emit({ type: 'live', live, message }) })
+  } catch (error) {
+    emit({ type: 'error', message: reason(error) })
+    return () => {}
+  }
+  const stop = () => {
+    abort.abort()
+    unsubscribe()
+  }
 
   /** 把 [from, to] 的逐笔按时间窗取来建进 builder；onTrades 看每一批（今天用它记历史的边）。 */
   const load = async (builder: TradeBars, day: number, from: number, to: number, onTrades?: (trades: readonly Trade[]) => void) => {
@@ -103,31 +114,40 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
         if (last > edge.time) edge = { time: last, ids: new Set() }
         for (let i = trades.length - 1; i >= 0 && trades[i].time === last; i--) edge.ids.add(trades[i].id)
       })
-      if (signal.aborted) return
-      const queued = queue ?? []
-      queue = null
-      absorb(queued)
-      emit({ type: 'bars', bars: [...today.bars] })
-      for (let day = 1; day < options.days; day++) {
-        const older = tradeBars(rule, tickSize)
-        const from = start - day * DAY
-        emit({ type: 'building', day, done: 0 })
-        await load(older, day, from, from + DAY - 1)
-        if (signal.aborted) return
-        if (older.bars.length === 0) break
-        emit({ type: 'older', bars: [...older.bars] })
-      }
-      emit({ type: 'done' })
     } catch (error) {
+      // 今天的柱建不出来：停下来（退订，排着的实时成交也不留），告诉图表为什么。
       if (signal.aborted) return
-      emit({ type: 'error', message: error instanceof TooDense
-        ? `柱太密：一天超过 ${MAX_BARS_PER_DAY.toLocaleString('en-US')} 根。把柱子调大一些。`
-        : error instanceof Error ? error.message : String(error) })
+      stop()
+      emit({ type: 'error', message: reason(error) })
+      return
     }
+    if (signal.aborted) return
+    const queued = queue ?? []
+    queue = null
+    absorb(queued)
+    emit({ type: 'bars', bars: [...today.bars] })
+    // 更早的几天：没有成交的那天（周末、节假日、数据开始之前）跳过接着往前；哪一天建不出来就停在那里，今天的柱与实时照常。
+    for (let day = 1; day < options.days; day++) {
+      const older = tradeBars(rule, tickSize)
+      const from = start - day * DAY
+      emit({ type: 'building', day, done: 0 })
+      try {
+        await load(older, day, from, from + DAY - 1)
+      } catch (error) {
+        if (signal.aborted) return
+        emit({ type: 'done', message: `${day} 天前的柱没建出来：${reason(error)}` })
+        return
+      }
+      if (signal.aborted) return
+      if (older.bars.length > 0) emit({ type: 'older', bars: [...older.bars] })
+    }
+    emit({ type: 'done' })
   })()
 
-  return () => {
-    abort.abort()
-    unsubscribe()
-  }
+  return stop
+}
+
+function reason(error: unknown): string {
+  if (error instanceof TooDense) return `柱太密：一天超过 ${MAX_BARS_PER_DAY.toLocaleString('en-US')} 根。把柱子调大一些。`
+  return error instanceof Error ? error.message : String(error)
 }
