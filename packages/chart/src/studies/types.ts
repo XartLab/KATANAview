@@ -90,10 +90,29 @@ export type MarkDot = { index: number; price: number; color: string; size: numbe
  */
 export type MarkEdge = { price: number; color: string; width: number; length: number; text?: string; value?: number; textColor?: string; textOffset?: number; axis?: boolean }
 /**
- * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点，以及给 K 线涂色（照 ATAS 的 PaintBars，按序号，null 不涂）。
- * 不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
+ * 成交量分布（照 TradingView 的成交量分布、ATAS 的 Volume profile）：画在一个框里，框从第 from 根的左沿到第 to 根的右沿
+ * （null 时到图的左边、右边）。每行从 price 起 step 高（行占 [price − tick/2, price + step − tick/2]，跟足迹的行一样），
+ * 几段长 values 从锚点（placement 那边的框边）往里依次排，最长的那行占框宽的 width（0.3 是 30%）；价值区里的行用 areaColors，
+ * 别的用 colors。POC、价值区的上下沿（price 是那一行的起价）画横贯框的线，extend 的那几条一直画到图的右边。
  */
-export type StudyMarks = { lines?: MarkLine[]; edges?: MarkEdge[]; cells?: MarkCell[]; boxes?: MarkBox[]; dots?: MarkDot[]; barColors?: (string | null)[] }
+export type MarkProfile = {
+  from: number | null
+  to: number | null
+  step: number
+  tick: number
+  rows: { price: number; values: number[] }[]
+  colors: string[]
+  areaColors: string[]
+  width: number
+  placement: 'left' | 'right'
+  poc: { price: number; color: string; width: number; extend: boolean } | null
+  valueArea: { low: number; high: number; color: string | null; extendHigh: boolean; extendLow: boolean } | null
+}
+/**
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
+ */
+export type StudyMarks = { lines?: MarkLine[]; edges?: MarkEdge[]; cells?: MarkCell[]; boxes?: MarkBox[]; dots?: MarkDot[]; profiles?: MarkProfile[]; barColors?: (string | null)[] }
 
 /** table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。 */
 export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable; marks?: StudyMarks }
@@ -113,12 +132,17 @@ export type StudyDef = {
   needs?: 'trades'
   /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
   table?: boolean
+  /** visible：按看得见的柱算（StudyEnv.visible，照 TradingView 的可见范围成交量分布），平移缩放后可见范围变了就重算。 */
+  range?: 'visible'
   inputs: StudyInput[]
   compute(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput
 }
 
-/** 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）。 */
-export type StudyEnv = { tick: number }
+/**
+ * 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）；
+ * visible 是看得见的第一根、最后一根的序号（只给 range 是 visible 的指标，别的是 null）。
+ */
+export type StudyEnv = { tick: number; visible: { from: number; to: number } | null }
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
 

@@ -1,6 +1,8 @@
+import { valueArea } from '../studies/profile'
 import { PRICE_VOLUME, type PriceVolumes } from './types'
 
-// 足迹（Footprint）的纯计算：价位明细并成行、失衡、POC、价值区、自动行高。画法在 render/footprint.ts。
+// 足迹（Footprint）的纯计算：价位明细并成行、失衡、POC、价值区（跟成交量分布同一个算法，studies/profile.ts）、自动行高。
+// 画法在 render/footprint.ts。
 // 照 ATAS 的 Footprint 设置（help.atas.net「Footprint settings」，2026-10-08 读）：
 // - 失衡是斜对比：一行的主动买量跟下一行（低一档）的主动卖量比，一行的主动卖量跟上一行（高一档）的主动买量比；
 //   比例、最小量、最小差值、忽略零值几项照它。
@@ -80,27 +82,6 @@ export function pocRows(rows: FootprintRows): number[] {
   return out
 }
 
-/**
- * 价值区：从 POC（并列取最低那行）往两边扩，每次比上下各一行，量大的那边并进来（一样大先并上面），直到够 share（0.7 是 70%）。
- * 返回最低、最高那行的下标；没成交时是 null。
- */
-export function valueArea(rows: FootprintRows, share: number): { low: number; high: number } | null {
-  const poc = pocRows(rows)
-  if (poc.length === 0) return null
-  let total = 0
-  for (const volume of rows.volume) total += volume
-  let low = poc[0]
-  let high = poc[0]
-  let sum = rows.volume[low]
-  while (sum < share * total && (low > 0 || high < rows.price.length - 1)) {
-    const up = high < rows.price.length - 1 ? rows.volume[high + 1] : -1
-    const down = low > 0 ? rows.volume[low - 1] : -1
-    if (up >= down) sum += rows.volume[++high]
-    else sum += rows.volume[--low]
-  }
-  return { low, high }
-}
-
 const NICE = [1, 2, 5]
 
 /** 自动行高：一行至少 minPx 像素时，几个最小价位并一行（1、2、5、10、20、50…）。pxPerPrice 是价格轴一个价格单位多少像素。 */
@@ -150,7 +131,7 @@ export function barFootprint(bar: { priceVolumes?: PriceVolumes }, tick: number,
     rows,
     imbalance: rule ? imbalances(rows, tick, group, rule) : new Uint8Array(rows.price.length),
     poc: pocRows(rows),
-    valueArea: share === null ? null : valueArea(rows, share),
+    valueArea: share === null ? null : valueArea(rows.volume, share),
     maxVolume,
     maxDelta,
     maxTrades,

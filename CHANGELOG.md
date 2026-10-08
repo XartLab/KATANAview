@@ -34,6 +34,13 @@ Nothing has been released yet. This entry describes what the application does to
   chart as in ATAS: thick lines at stacked imbalances, lines from unfinished auction highs and lows
   until price comes back, and highlighted cells where buying or selling exhausted. Delta can mark
   divergences with dots above or below the bars. Highlighted cells show on the footprint.
+- **Volume profiles.** Visible Range Volume Profile draws one profile of the bars on screen at the
+  right edge of the chart and follows as you scroll and zoom; the session volume profile draws one
+  per UTC day (or per minute-to-hour period, week or month) from the start of each period. Rows
+  split buying (blue) and selling (yellow), the 70% value area is shaded darker and the point of
+  control is a red line. The number of rows or ticks per row, total volume, delta or trades, the
+  value area share, value area lines and lines extended to the right edge are set in the indicator's
+  settings.
 - **Imbalance Ratio, Maximum Levels and Speed of Tape.** Imbalance Ratio highlights footprint cells
   where one side outweighs the other four times and puts a box below each rising bar (above each
   falling bar) counting buy and sell imbalances. Maximum Levels draws a line at the right edge of
