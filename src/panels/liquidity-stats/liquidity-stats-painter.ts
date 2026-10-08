@@ -1,9 +1,8 @@
 import { OrderBook } from '@katanaview/chart'
+import { bandSides, levelsOf } from '../kit/book-band'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/stats-chart'
-import {
-  BUCKET_MS, SAMPLE_MS, WINDOW, bandSides, bucketAverages, levelsOf, liquidityReadout, type LiquidityReadout, type Sample,
-} from './liquidity-stats-model'
+import { BUCKET_MS, SAMPLE_MS, WINDOW, bucketAverages, liquidityReadout, type LiquidityReadout, type Sample } from './liquidity-stats-model'
 
 // 流动性统计在画图 Worker 里的那一半：先订实时盘口，再向数据源要 24 个半小时里每分钟一本的盘口历史（多要一格，
 // 第一格才有得比），每本只记离中间价 ±2.5% 以内的买、卖挂单额。之后每过一分钟从实时盘口采一本接上，不重新要。

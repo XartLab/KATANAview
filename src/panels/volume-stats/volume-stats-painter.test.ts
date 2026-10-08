@@ -1,8 +1,8 @@
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BUCKET_MS, WINDOW } from '../kit/bar-flow'
 import type { PainterEnv } from '../kit/paint-protocol'
 import type { StatsChartPalette } from '../kit/stats-chart'
-import { BUCKET_MS, WINDOW } from './volume-stats-model'
 import { RETRY_MS, createVolumeStatsPainter, type VolumeStatsStatus } from './volume-stats-painter'
 
 function fakeCanvas() {

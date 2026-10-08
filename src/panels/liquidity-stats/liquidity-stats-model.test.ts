@@ -1,29 +1,13 @@
 import type { DepthUpdate } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
 import { describe, expect, it } from 'vitest'
-import {
-  BUCKET_MS, SAMPLE_MS, WINDOW, bandGrouping, bandSides, bucketAverages, levelsOf, liquidityReadout, type Sample,
-} from './liquidity-stats-model'
+import { bandGrouping, bandSides } from '../kit/book-band'
+import { BUCKET_MS, SAMPLE_MS, WINDOW, bucketAverages, liquidityReadout, type Sample } from './liquidity-stats-model'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 10)
 const LAST = Date.UTC(2026, 9, 8, 3)
-const level = (price: number, amount: number) => ({ price, amount })
 
 describe('流动性统计的模型', () => {
-  it('离中间价 ±2.5% 以内的买、卖挂单额（美元）；缺一边是 null', () => {
-    // 买一 99、卖一 101，中间价 100：买 ≥ 97.5、卖 ≤ 102.5 算数。
-    const sides = bandSides([level(99, 2), level(98, 1), level(97, 50)], [level(101, 1), level(102.5, 2), level(103, 50)])
-    expect(sides).toEqual({ bid: 99 * 2 + 98, ask: 101 + 205 })
-    expect(bandSides([], [level(101, 1)])).toBeNull()
-    expect(levelsOf(new Map([[99, 2]]))).toEqual([level(99, 2)])
-  })
-
-  it('要历史时离中间价 2.5% 分成约 200 档，档宽是最小价位的整数倍', () => {
-    expect(bandGrouping(60_000, 0.1)).toEqual({ group: 7.5, depth: 202 })
-    expect(bandGrouping(0.5, 0.00001)).toEqual({ group: 0.00006, depth: 211 })
-    expect(bandGrouping(null, 0.1)).toEqual({ group: 0.1, depth: 400 })
-  })
-
   it('每格是格内各分钟的平均；没有数的格是 null；最后一格平均到现在采到的', () => {
     const samples: Sample[] = [
       { time: LAST - BUCKET_MS, bid: 10, ask: 20 }, { time: LAST - BUCKET_MS + SAMPLE_MS, bid: 30, ask: 40 },

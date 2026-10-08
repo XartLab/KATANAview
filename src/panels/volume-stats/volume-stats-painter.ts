@@ -1,7 +1,8 @@
 import type { Bar } from '@katanaview/chart'
+import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/bar-flow'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/stats-chart'
-import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar, volumeReadout, type VolumeReadout } from './volume-stats-model'
+import { volumeReadout, type VolumeReadout } from './volume-stats-model'
 
 // 成交量统计在画图 Worker 里的那一半：先订 30 分钟 K 线，再拉最近 48 小时的（前 24 小时给「跟前一天比」用），
 // 拉回来之前到的实时 K 线先攒着（跟图表接数据源一样，不漏）。拉不到就过 10 秒再拉，这期间实时 K 线照样攒着：
