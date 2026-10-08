@@ -1,4 +1,4 @@
-import type { TradeBarRule } from '@katanaview/chart'
+import type { DeepPartial, FootprintOptions, TradeBarRule } from '@katanaview/chart'
 import type { MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -19,6 +19,60 @@ export const BAR_TYPES = [['time', '时间'], ['tick', 'Tick'], ['volume', 'Volu
  */
 export const BAR_SIZES: Record<string, number> = { tick: 500, volume: 1000, delta: 100, range: 1000, renko: 1000, reversal: 1000 }
 export const REVERSAL_VALUE = 500
+
+const MINUTE = 60_000
+const DAY = 1440 * MINUTE
+/** 时间框架的毫秒数（倒计时、从逐笔建时间柱用）。月、年不是定长，没有。 */
+export const TIMEFRAME_MS: Record<string, number> = {
+  S1: 1000, M1: MINUTE, M2: 2 * MINUTE, M3: 3 * MINUTE, M5: 5 * MINUTE, M10: 10 * MINUTE, M15: 15 * MINUTE, M30: 30 * MINUTE, M45: 45 * MINUTE,
+  H1: 60 * MINUTE, H2: 120 * MINUTE, H4: 240 * MINUTE, H6: 360 * MINUTE, H8: 480 * MINUTE, H12: 720 * MINUTE,
+  D: DAY, D3: 3 * DAY, W: 7 * DAY,
+}
+
+/** 要价位明细的图型（足迹）：时间柱也得从逐笔建。 */
+export const needsTrades = (settings: Settings) => settings.chartType === 'footprint'
+
+/**
+ * 这张图从逐笔建柱的规则：非时间柱照设置；足迹在时间柱上也从逐笔建（价位明细要逐笔），只到日线
+ * （柱每个 UTC 日开头断开，3 日、周、月的柱跨天）。都不是时 null，接数据源的 K 线。
+ */
+export function chartRule(settings: Settings): TradeBarRule | null {
+  const rule = barRule(settings)
+  if (rule || !needsTrades(settings)) return rule
+  const ms = TIMEFRAME_MS[String(settings.timeframe)]
+  return ms && ms <= DAY ? { type: 'time', ms } : null
+}
+
+/** 足迹的设置换成引擎选项；ATAS 还有、这一版没做的内容 / 显示方式 / 配色先按默认画（ChartBadges 里说一句）。precision 是品种的价格精度，最小价位按它。 */
+export function footprintOptions(settings: Record<string, unknown>, precision: number | null): DeepPartial<FootprintOptions> {
+  const content = (['bidAsk', 'delta', 'volume', 'none'] as const).find((value) => value === settings.footprintContent) ?? 'bidAsk'
+  const colors = (['delta', 'solid', 'none'] as const).find((value) => value === settings.footprintColors) ?? 'delta'
+  return {
+    content,
+    colors,
+    rows: settings.footprintAutoScale === false ? Math.max(1, Math.round(Number(settings.footprintScale) || 1)) : null,
+    tickSize: precision === null ? null : 10 ** -precision,
+    imbalance: settings.imbalance === false ? null : {
+      ratio: Number(settings.imbalanceRate ?? 150) / 100,
+      minVolume: Number(settings.imbalanceVolumeFilter ?? 0),
+      minDiff: Number(settings.imbalanceMinDiff ?? 0),
+      ignoreZero: settings.imbalanceIgnoreZero !== false,
+      bold: settings.imbalanceBold === true,
+    },
+    poc: settings.pocHighlight !== false,
+    valueArea: settings.footprintValueArea === false ? null : 0.7,
+    borders: settings.footprintBorders === true,
+  }
+}
+
+/** 足迹设置里这一版还没做、先按默认画的几项（给状态牌说明用）。 */
+export function footprintPending(settings: Settings): string[] {
+  const out: string[] = []
+  if (!['bidAsk', 'delta', 'volume', 'none'].includes(String(settings.footprintContent))) out.push(`内容 ${settings.footprintContent} 先按 Bid × Ask 写`)
+  if (settings.footprintMode !== 'fullRow') out.push(`显示方式 ${settings.footprintMode} 先按 Full Row 画`)
+  if (!['delta', 'solid', 'none'].includes(String(settings.footprintColors))) out.push(`配色 ${settings.footprintColors} 先按 Delta 上色`)
+  return out
+}
 
 /** 设置里的柱类型与大小换成建柱的规则；时间柱是 null。 */
 export function barRule(settings: Settings): TradeBarRule | null {

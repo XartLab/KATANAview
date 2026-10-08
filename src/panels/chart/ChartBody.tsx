@@ -20,7 +20,7 @@ import { RollingText } from '../../ui/RollingText'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
-import { barRule, CHART_TYPES, labelOf } from './shared'
+import { chartRule, CHART_TYPES, footprintPending, labelOf, needsTrades } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -325,7 +325,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 : status?.state === 'empty'
                   ? <PanelState tag="空" title="这个周期没有数据"><p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p></PanelState>
                   : null}
-          {live && <ChartBadges status={status} chartType={settings.chartType} timeBars={timeBars} />}
+          {live && <ChartBadges ctx={ctx} status={status} />}
           {armedName && <div className="kc-chart-armed" role="status">{armedName}{armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消</div>}
           {settings.showTradingPanel === true && <div className="kc-chart-account" role="status">
             <span>连接您的交易账户以进行交易</span>
@@ -346,7 +346,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
-function ChartBadges({ status, chartType, timeBars }: { status: ChartStatus | null; chartType: unknown; timeBars: boolean }) {
+function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
+  const { settings } = ctx
+  const chartType = settings.chartType
+  const timeBars = settings.barType === 'time'
   const notes: string[] = []
   if (status?.building !== undefined) notes.push(`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push('正在加载行情…')
@@ -354,6 +357,10 @@ function ChartBadges({ status, chartType, timeBars }: { status: ChartStatus | nu
   if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
   if (status?.history) notes.push(status.history)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
+  if (chartType === 'footprint') {
+    if (needsTrades(settings) && timeBars && !chartRule(settings)) notes.push(`足迹只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`)
+    notes.push(...footprintPending(settings))
+  }
   if (notes.length === 0) return null
   return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
 }
@@ -366,8 +373,8 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   const flow = useFlow()
   const { settings, instance } = ctx
   const symbol = instance.symbol
-  const rule = barRule(settings)
-  // 周期只对时间柱有用、加载天数只对非时间柱有用：改了另一边的不用重接。
+  const rule = chartRule(settings)
+  // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
   const interval = rule ? null : String(settings.timeframe)
   const ruleKey = JSON.stringify(rule)
   const days = rule ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 0
