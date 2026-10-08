@@ -54,7 +54,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </div>
   } else if (book.alerts.length === 0) {
     content = <PanelState tag="空" title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
-      <p>也可以在图上右键某个价位、按 Alt+A，或者在自选的行菜单里「添加告警…」。</p>
+      <p>也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。</p>
     </PanelState>
   } else if (shown.length === 0) {
     content = <PanelState tag="空" title={`没有「${statusName(filter as PriceAlert['status'])}」的告警`} actions={<Button onClick={() => ctx.dispatch({ type: 'set', key: 'status', value: 'all' })}>看全部</Button>}>
@@ -96,7 +96,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-alerts-body">{content}</div>
     <p className={`kc-alerts-message${message?.bad ? ' is-bad' : ''}`} role="status">{message?.text ?? ''}</p>
     <p className="kc-alerts-note">
-      只在页面开着时判断；关了页面不触发。{ctx.instance.group === null && ' 没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
+      只在页面开着时判断；关了页面不触发。{ctx.instance.group === null && '没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
     </p>
   </div>
 }
