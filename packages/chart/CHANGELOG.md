@@ -24,6 +24,12 @@ Nothing has been released yet. This entry describes what the engine does today.
   least 16px tall, or by a fixed count. When bars get too narrow for numbers only the coloured
   cells remain, and narrower still the chart draws candles. Finished bars are kept as images, so
   scrolling a dense footprint stays smooth; bars without per-price data are drawn as candles.
+- **Order-flow marks on the price chart.** Stacked Imbalance, Unfinished Auction and Exhaustion
+  follow ATAS's open-source indicators and draw on the main chart: lines from the bar that
+  produced them, running a set number of bars or until price returns, and highlighted price cells
+  that line up with footprint rows. Delta can also put divergence dots above or below the price
+  bars. Studies can draw such marks on the main chart from any pane (`marks`: lines, cells, dots
+  and bar colours), and `compute` receives the chart's tick size (`env.tick`).
 - **Order-flow studies after ATAS.** Delta, cumulative delta (CVD) and Bid Ask now follow ATAS's
   open-source indicators and read buyer- and seller-initiated volume price by price. Delta draws
   candles from zero to the bar's delta with the highest and lowest running delta as wicks, or a

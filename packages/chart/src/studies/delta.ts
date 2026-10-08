@@ -1,6 +1,6 @@
 import type { Bar } from '../model/types'
 import { barDelta, sessionInputs, sessionKey, sides, tradeCount } from './order-flow'
-import { emptyOutput, type Plot, type Series, type StudyDef, type StudyInputs, type StudyOutput } from './types'
+import { emptyOutput, type MarkDot, type Plot, type Series, type StudyDef, type StudyInputs, type StudyOutput } from './types'
 
 // Delta 一族（照 ATAS 开源的 Technical/Delta.cs、CumulativeDelta.cs、BidAsk.cs、AskBidBars.cs、VolumePerTrade.cs，2026-10-09 读）：
 // 都按逐笔建的柱算（主动买卖按价位加，柱内 Delta 的最高最低在柱上），没有价位明细时退回 K 线的主动买入量。
@@ -24,7 +24,7 @@ const out = (plots: Plot[], levels = [ZERO]): StudyOutput => ({ ...emptyOutput()
 /**
  * Delta（照 ATAS Delta.cs 的 OnCalculate）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；高低柱、柱状、美国线几种样式；
  * 取绝对值（Minimized mode）时负 Delta 也往上画、用卖方色；按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的那根记 0）；
- * 背离（K 线涨、Delta 跌或反过来）可以把那根涂成橙色；吸收：影线长过阈值时在影线中段画一个小块。
+ * 背离（K 线涨、Delta 跌或反过来）可以把那根涂成橙色、在主图那根 K 线外标一个点；吸收：影线长过阈值时在影线中段画一个小块。
  */
 export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   const count = bars.length
@@ -36,6 +36,7 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   const colors: (string | null)[] = new Array(count).fill(null)
   const histogramColors: (string | null)[] = new Array(count).fill(null)
   const absorption = { close: column(count), open: column(count), high: column(count), low: column(count), colors: new Array<string | null>(count).fill(null) }
+  const dots: MarkDot[] = []
   const filter = Number(inputs.filter) || 0
   const threshold = Number(inputs.absorptionValue) || 0
   for (let index = 0; index < count; index++) {
@@ -69,6 +70,10 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
       ? (bar.close > bar.open && value < 0) || (bar.close < bar.open && value > 0)
       : (bar.close > bar.open && close[index]! < open[index]!) || (bar.close < bar.open && close[index]! > open[index]!)
     if (diverges && inputs.divergence === true) { colors[index] = DIVERGENCE; histogramColors[index] = DIVERGENCE }
+    // 背离点（ATAS 的 Divergence dots）画在主图上：K 线涨、Delta 跌时在最高价上方 10px 一个跌色点，反过来在最低价下方一个涨色点。
+    if (diverges && inputs.divergenceDots === true) {
+      dots.push(bar.close > bar.open ? { index, price: bar.high, color: DOWN, size: 8, offset: -10 } : { index, price: bar.low, color: UP, size: 8, offset: 10 })
+    }
     if (inputs.absorption === true) {
       const [o, c, h, l] = [open[index]!, close[index]!, high[index]!, low[index]!]
       const upper = c > o ? h - c : h - o
@@ -99,7 +104,7 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   if (inputs.absorption === true) {
     plots.push({ key: 'absorption', title: '吸收', kind: 'candles', values: absorption.close, color: UP, colors: absorption.colors, ohlc: { open: absorption.open, high: absorption.high, low: absorption.low } })
   }
-  return out(plots)
+  return { ...out(plots), ...(dots.length > 0 ? { marks: { dots } } : {}) }
 }
 
 /**
@@ -186,6 +191,7 @@ export const DELTA_STUDIES: readonly StudyDef[] = [
       { key: 'deltaType', label: 'Delta 正负', type: 'enum', default: 'any', options: [['any', '全部'], ['positive', '只看正的'], ['negative', '只看负的']], legend: false },
       { key: 'filter', label: '最小 |Delta|', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
       { key: 'divergence', label: '背离柱涂橙色', type: 'bool', default: false },
+      { key: 'divergenceDots', label: '主图上标背离点', type: 'bool', default: false },
       { key: 'absorption', label: '吸收点', type: 'bool', default: false },
       { key: 'absorptionValue', label: '吸收阈值（影线长度）', type: 'float', default: 250, min: 0, max: 1e12, step: 1, legend: false },
     ],

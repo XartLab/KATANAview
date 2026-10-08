@@ -1,6 +1,7 @@
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
+import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { emptyOutput, type Plot, type Series, type Source, type StudyDef, type StudyEnv, type StudyInput, type StudyInputs, type StudyOutput } from './types'
 
@@ -288,6 +289,7 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
 ]
 
