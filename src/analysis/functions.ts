@@ -12,7 +12,8 @@ import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from 
 //   组件建起来时同一个函数会先被求值一次再被中止（A2UI 校验那一遍），所以开头只建订阅，不做别的事。
 // - 没连接、取不到时值是 undefined，组件显示「—」；不拿样本数据填（决策记录 0005）。
 // - 比例一律是小数（0.025 是 2.5%），读数按「百分比」格式显示时再乘 100。
-// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。
+// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
+//   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
 /** 平台函数从宿主拿的东西：品种由哪个数据源供数、联动。面板把它接到连接与联动组上，测试接模拟市场。 */
 export type AnalysisEnv = {
@@ -139,7 +140,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'returns',
       returnType: 'array',
       description: '价格序列的逐期收益（小数）。kind：simple 简单收益（默认）、log 对数收益。',
-      schema: z.object({ values: DynamicValueSchema, kind: z.enum(['simple', 'log']).optional() }),
+      schema: z.object({ values: DynamicValueSchema.optional(), kind: z.enum(['simple', 'log']).optional() }),
     },
     (args) => (args.kind === 'log' ? logReturns : simpleReturns)(numbers(args.values)),
   )
@@ -149,7 +150,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'volatility',
       returnType: 'number',
       description: '收益序列的样本标准差；给了 periodsPerYear（一年有几期）就年化。',
-      schema: z.object({ values: DynamicValueSchema, periodsPerYear: DynamicNumberSchema.optional() }),
+      schema: z.object({ values: DynamicValueSchema.optional(), periodsPerYear: DynamicNumberSchema.optional() }),
     },
     (args) => absent(volatility(numbers(args.values), typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined)),
   )
@@ -159,7 +160,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'maxDrawdown',
       returnType: 'number',
       description: '价格序列的最大回撤（负的小数，−0.2 是从高点跌了 20%）。',
-      schema: z.object({ values: DynamicValueSchema }),
+      schema: z.object({ values: DynamicValueSchema.optional() }),
     },
     (args) => absent(maxDrawdown(numbers(args.values))),
   )
@@ -169,7 +170,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'correlation',
       returnType: 'number',
       description: '两列数的皮尔逊相关（按末尾对齐）。比较两个品种时传它们的收益，不传价格。',
-      schema: z.object({ a: DynamicValueSchema, b: DynamicValueSchema }),
+      schema: z.object({ a: DynamicValueSchema.optional(), b: DynamicValueSchema.optional() }),
     },
     (args) => absent(correlation(numbers(args.a), numbers(args.b))),
   )
@@ -179,7 +180,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'last',
       returnType: 'number',
       description: '序列的最后一个数。',
-      schema: z.object({ values: DynamicValueSchema }),
+      schema: z.object({ values: DynamicValueSchema.optional() }),
     },
     (args) => absent(numbers(args.values).at(-1)),
   )
@@ -189,7 +190,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'change',
       returnType: 'number',
       description: '序列从第一个到最后一个的涨跌（小数）。',
-      schema: z.object({ values: DynamicValueSchema }),
+      schema: z.object({ values: DynamicValueSchema.optional() }),
     },
     (args) => {
       const values = numbers(args.values)

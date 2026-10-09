@@ -14,8 +14,10 @@
 .kc-an-stack.gap-tight { gap: var(--space-1); }
 .kc-an-stack.gap-normal { gap: var(--space-3); }
 .kc-an-stack.gap-loose { gap: var(--space-6); }
+/* 横排的读数之间留宽一点，大字读数也不会贴着下一个。 */
+.kc-an-stack.is-row { column-gap: var(--space-6); }
 .kc-an-slot { min-width: 0; }
-.kc-an-stack.is-row > .kc-an-slot { flex: 1 1 112px; }
+.kc-an-stack.is-row > .kc-an-slot { flex: 0 1 auto; }
 
 .kc-an-text { margin: 0; overflow-wrap: anywhere; }
 .kc-an-text.is-title { color: var(--ink-100); font: 600 12.5px/18px var(--font-sans); }

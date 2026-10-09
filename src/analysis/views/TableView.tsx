@@ -1,7 +1,7 @@
 import { formatValue, type ValueFormat } from '../format'
 import type { TableRow } from '../table-rows'
 
-export type TableColumn = { key: string; label: string; format?: ValueFormat | 'text'; digits?: number }
+export type TableColumn = { key: string; label: string; format?: ValueFormat | 'text'; digits?: number; signed?: boolean }
 
 /**
  * 表格：一行一个对象，列按 columns 取、按格式写。给了 onRow 的行能点（也能用回车）：分析组件里用来联动品种。
@@ -26,7 +26,7 @@ export function TableView({ columns, rows, onRow, rowLabel }: { columns: readonl
           {columns.map((column) => {
             const value = row[column.key]
             if (!column.format || column.format === 'text') return <td key={column.key}>{value === undefined || value === null ? '—' : String(value)}</td>
-            const cell = formatValue(value, column.format, { digits: column.digits })
+            const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
             return <td key={column.key} className={`is-num${cell.tone ? ` is-${cell.tone}` : ''}`}>{cell.text}</td>
           })}
         </tr>)}

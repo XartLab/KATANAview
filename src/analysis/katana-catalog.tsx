@@ -54,6 +54,7 @@ const ReadoutApi = {
     value: DynamicNumberSchema.describe('数，必须来自平台函数，不许写死'),
     format: format.optional(),
     digits: z.number().int().min(0).max(8).optional().describe('小数位'),
+    signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带，波动这类不分正负的数写 false'),
     size: z.enum(['sm', 'lg']).optional().describe('lg 只给组件里最要紧的那个数'),
   }).strict(),
 } satisfies ComponentApi
@@ -66,6 +67,7 @@ const TableApi = {
       label: z.string().describe('表头'),
       format: z.enum([...VALUE_FORMATS, 'text']).optional().describe('数字的写法；text 原样写'),
       digits: z.number().int().min(0).max(8).optional(),
+      signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带'),
     }).strict()).min(1).describe('列'),
     rows: DynamicValueSchema.describe('一列对象，一个对象一行；用平台函数给（如 stats）'),
     link: z.string().optional().describe('哪个字段是品种：给了就能点行，同一联动组的面板换到那个品种'),
@@ -133,7 +135,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(ColumnApi, ({ props, buildChild }) => <StackView direction="column" gap={props.gap}>{children(props.children, buildChild)}</StackView>),
     createComponentImplementation(RowApi, ({ props, buildChild }) => <StackView direction="row" gap={props.gap}>{children(props.children, buildChild)}</StackView>),
     createComponentImplementation(TextApi, ({ props }) => <TextView text={text(props.text)} variant={props.variant} />),
-    createComponentImplementation(ReadoutApi, ({ props }) => <ReadoutView label={text(props.label)} size={props.size} value={formatValue(props.value, props.format, { digits: props.digits })} />),
+    createComponentImplementation(ReadoutApi, ({ props }) => <ReadoutView label={text(props.label)} size={props.size} value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })} />),
     createComponentImplementation(TableApi, ({ props }) => {
       const link = props.link
       const rows = tableRows(props.rows, props)

@@ -25,7 +25,12 @@ const CODE_LABELS: Record<string, string> = {
   UNRESOLVED_CHILD_REFERENCE: '找不到子组件',
 }
 
-const describeError = (error: Pick<A2uiErrorPayload, 'code' | 'message'>) => `${CODE_LABELS[error.code] ?? '组件出错'}：${error.message}`
+/** 处理器的报错常带整段校验细节（JSON），只留开头一段，够看出是哪里错。 */
+const MAX_ERROR = 160
+const describeError = (error: Pick<A2uiErrorPayload, 'code' | 'message'>) => {
+  const message = error.message.length > MAX_ERROR ? `${error.message.slice(0, MAX_ERROR)}…` : error.message
+  return `${CODE_LABELS[error.code] ?? '组件出错'}：${message}`
+}
 
 /** 宿主写进数据模型的数据：顶层的键，值要能转成 JSON。 */
 export type HostData = Readonly<Record<string, unknown>>
