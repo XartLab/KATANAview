@@ -92,8 +92,9 @@ const containing = (page: Page, id: string, time: number) =>
   )
 
 /**
- * 十字线层（第二张画布）上看得到的线：竖线 = 主图高度内、x 附近三列的不透明像素数；横线 = y 附近三行、整个绘图区宽里的不透明像素数
- * （不含竖线所在的那几列）。不给 x / y 就数整张画布。线是 4 像素实、4 像素虚。
+ * 十字线层（第二张画布）上看得到的线：竖线 = 主图高度内、x 附近三列的不透明像素数（不含横线所在的那几行：横线穿过这几列也会留下点，
+ * 所以不数）；横线 = y 附近三行、整个绘图区宽里的不透明像素数（不含竖线所在的那几列）。不给 x / y 就数整张画布。
+ * 线是 4 像素实、4 像素虚。
  */
 function ink(page: Page, id: string, at: { x?: number; y?: number } = {}) {
   return page.evaluate(
@@ -112,10 +113,14 @@ function ink(page: Page, id: string, at: { x?: number; y?: number } = {}) {
       let vertical = 0
       let horizontal = 0
       const column = at.x === undefined ? null : Math.round(at.x * dpr)
+      const lineRow = at.y === undefined ? null : Math.round((main.top + at.y) * dpr)
       if (column !== null)
-        for (let row = top; row < bottom; row++) for (let k = -1; k <= 1; k++) if (opaque(column + k, row)) vertical++
-      if (at.y !== undefined) {
-        const row = Math.round((main.top + at.y) * dpr)
+        for (let row = top; row < bottom; row++) {
+          if (lineRow !== null && Math.abs(row - lineRow) <= 1) continue
+          for (let k = -1; k <= 1; k++) if (opaque(column + k, row)) vertical++
+        }
+      if (lineRow !== null) {
+        const row = lineRow
         for (let c = 0; c < plotRight; c++) {
           if (column !== null && Math.abs(c - column) <= 3) continue
           for (let k = -1; k <= 1; k++) if (row + k < height && opaque(c, row + k)) horizontal++
@@ -188,9 +193,11 @@ test.describe('十字线', () => {
     // 图例：十字线那根的收盘价。
     await expect.poll(() => legendClose(page, B)).toBe(fixed(peer))
     // 画布：竖线在那一根的位置上（一整条虚线，约一半的像素），换一个别的位置没有线。
-    const line = await ink(page, B, { x: peer.x, y: await priceY(page, B, hovered.close) })
+    const lineY = await priceY(page, B, hovered.close)
+    const line = await ink(page, B, { x: peer.x, y: lineY })
     expect(line.vertical).toBeGreaterThan(line.plotHeight * 0.3)
-    expect((await ink(page, B, { x: peer.x + 60 })).vertical).toBe(0)
+    // 别的位置没有竖线（价格横线穿过的那几行不数）。
+    expect((await ink(page, B, { x: peer.x + 60, y: lineY })).vertical).toBe(0)
     // 同品种：价格横线也在（整个绘图区宽，约一半的像素）。
     expect(line.horizontal).toBeGreaterThan(line.plotWidth * 0.3)
 
