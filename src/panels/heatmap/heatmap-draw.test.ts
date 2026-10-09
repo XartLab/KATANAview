@@ -141,7 +141,7 @@ describe('热力图 3D 的刻度', () => {
   const project = (x: number, y: number, z: number): [number, number] => [40 + x * 0.8 - z * 0.2, 260 + z * 0.9 - y]
   const ticks: Ticks3dInput = {
     width: 400, height: 300, window: base.window, levelPrice: 0.5, decimals: 1, colors, font: '11px monospace',
-    now: 5_000, project, eye: { x: 300, z: 500 }, target: { x: 200, z: -150 },
+    now: 5_000, project, eye: { x: 300, z: 500 }, target: { x: 200, z: -150 }, labels: null, ratio: 1,
   }
   const zOf = (level: number) => -((level - 99.5) / 10) * 300
   const prices = <T extends { text: string }>(texts: T[]) => texts.filter((text) => !text.text.includes(':'))
@@ -243,6 +243,57 @@ describe('热力图 3D 的刻度', () => {
       drawTicks3d(g, { ...ticks, project: broken })
       expect(texts).toEqual([])
     }
+  })
+
+  it('买一卖一：标在「现在」那条边上那一档投影后的位置、刻度那一边，卖一红底、买一绿底、字用标签色；叠上的普通刻度让开', () => {
+    const { g, rects, texts } = recorder()
+    drawTicks3d(g, { ...ticks, labels: { bid: 104, ask: 105 } })
+    for (const [level, fill, text] of [[105, colors.ask, '52.5'], [104, colors.bid, '52.0']] as const) {
+      const [x, y] = project(200, 0, zOf(level))
+      const rect = rects.find((one) => one.fill === fill)!
+      // 框从刻度的位置（投影点往右 6）起，字两边各留 4，高 16、竖着居中。
+      expect([rect.x, rect.y, rect.w, rect.h]).toEqual([x + 6, y - 8, text.length * 6 + 8, 16].map((value) => Math.round(value)))
+      const label = texts.find((one) => one.text === text && one.fill === colors.labelText)!
+      expect([label.x, label.y]).toEqual([x + 6 + 4, y])
+      // 同一档的普通刻度让给标签，不再写一遍。
+      expect(texts.some((one) => one.text === text && one.fill === colors.text)).toBe(false)
+    }
+    // 别的档照常标。
+    expect(prices(texts).filter((one) => one.fill === colors.text).length).toBeGreaterThan(1)
+    // 没有标签时那两档是普通刻度。
+    const plain = recorder()
+    drawTicks3d(plain.g, ticks)
+    expect(plain.texts.some((one) => one.text === '52.0' && one.fill === colors.text)).toBe(true)
+  })
+
+  it('买一卖一跟着镜头走：从后面看时标在投影点的左边；不在看的那段价格里的不标', () => {
+    const mirrored = (x: number, y: number, z: number): [number, number] => [360 - x * 0.8, 50 - z * 0.7 - y]
+    const { g, rects } = recorder()
+    drawTicks3d(g, { ...ticks, project: mirrored, eye: { x: 100, z: -800 }, labels: { bid: 104, ask: 120 } })
+    const bid = rects.find((rect) => rect.fill === colors.bid)!
+    const [x] = mirrored(200, 0, zOf(104))
+    expect(bid.x + bid.w).toBeCloseTo(Math.round(x - 6))
+    expect(rects.some((rect) => rect.fill === colors.ask)).toBe(false)
+  })
+
+  it('买一卖一叠在一起时上下推开到刚好挨着，靠上的往上', () => {
+    // 档压得扁（一档 9 像素），相邻两档的标签（高 16）叠在一起。
+    const flat = (x: number, y: number, z: number): [number, number] => [40 + x * 0.8, 260 + z * 0.3 - y]
+    const { g, rects } = recorder()
+    drawTicks3d(g, { ...ticks, project: flat, labels: { bid: 104, ask: 105 } })
+    const ask = rects.find((rect) => rect.fill === colors.ask)!
+    const bid = rects.find((rect) => rect.fill === colors.bid)!
+    expect(ask.y + ask.h).toBe(bid.y)
+    // 推开前两个中心隔 9 像素，各挪 3.5。
+    expect(ask.y + 8).toBeCloseTo(flat(200, 0, zOf(105))[1] - 3.5, 0)
+  })
+
+  it('175% 缩放：买一卖一标签的底落在整物理像素上', () => {
+    const { g, rects } = recorder()
+    drawTicks3d(g, { ...ticks, ratio: 1.75, labels: { bid: 104, ask: null } })
+    const onPixel = (css: number) => Math.abs(css * 1.75 - Math.round(css * 1.75)) < 1e-9
+    const bid = rects.find((rect) => rect.fill === colors.bid)!
+    expect([bid.x, bid.y, bid.x + bid.w, bid.y + bid.h].every(onPixel)).toBe(true)
   })
 
   it('字底下描一圈底色', () => {
