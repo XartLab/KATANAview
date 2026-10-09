@@ -179,6 +179,8 @@ Nothing has been released yet. This entry describes what the engine does today.
   Labels on the price scale take priority: a tick label they would cover is not drawn.
 - **Coordinates, ranges and events.** Price, time and logical-index conversion, visible logical
   and time ranges, and click, double-click, crosshair and pane events.
-- **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which
-  pages back until the earliest bar is at or before that time, the datafeed has nothing older, or
-  a bar limit is reached, and puts everything it fetched in at once without moving the view.
+- **Loading history up to a moment, and parking the crosshair.** `attachDatafeed` now also returns
+  `loadUntil(time)`, which pages back until the earliest bar is at or before that time, the
+  datafeed has nothing older, or a bar limit is reached, and puts everything it fetched in at once
+  without moving the view. `chart.focusBar(time)` places the crosshair on a given bar, with its
+  horizontal line on the bar's close, until the pointer moves over the chart.

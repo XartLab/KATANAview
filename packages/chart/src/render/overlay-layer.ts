@@ -107,7 +107,8 @@ function drawShifted(
   // 表格那一格不画横线和价格标签。
   if (hovered >= 0 && !paneTable(panes[hovered])) {
     const pane = panes[hovered]
-    const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : crosshair.y - pane.top
+    const snapped = pane.main && (options.crosshair.mode === 'magnet' || crosshair.snap === true)
+    const y = snapped ? pane.price.yOf(bar.close) : crosshair.y - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)
     ctx.lineTo(px(layout.paneWidth, dpr), px(pane.top + y, dpr) + 0.5)
     label = { pane, y }

@@ -50,6 +50,11 @@ export type ChartApi = {
   applyOptions(patch: DeepPartial<ChartOptions>): void
   options(): ChartOptions
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
+  /**
+   * 把十字线放到开盘时间为 time 的那根柱上（转到某个日期后用）：竖线与时间标签在那根，主图上的横线贴着它的收盘价，图例也读那一根。
+   * 时间要正好是某根的开盘时间，否则不动；null 摘掉。光标在图上一动就跟着光标走，换数据时清掉。
+   */
+  focusBar(time: number | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void

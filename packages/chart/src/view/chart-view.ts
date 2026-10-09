@@ -70,6 +70,8 @@ export type ChartView = {
   attachPrimitive(primitive: ChartPrimitive): () => void
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
+  /** 把十字线放到开盘时间为 time 的那根柱上（null 摘掉）；光标在图上一动就跟着光标走。 */
+  focusBar(time: number | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
   paneInfo(): PaneInfo[]
@@ -597,6 +599,18 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate(false)
   }
 
+  /** 十字线放到某根柱上：竖线在那根，横线贴着收盘价；时间对不上现有的柱就不动。 */
+  function focusBar(barTime: number | null) {
+    if (barTime === null) {
+      setCrosshair(null)
+      return
+    }
+    const index = indexOfTime(model.display, barTime)
+    const box = model.boxes()[0]
+    if (index < 0 || !box) return
+    setCrosshair({ index, y: box.top + box.height / 2, snap: true })
+  }
+
   function setHoverSeparator(index: number) {
     if (index === hoverSeparator) return
     hoverSeparator = index
@@ -685,6 +699,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     attachPrimitive,
     subscribeStudyInputs: (listener) => subscribe(studyInputListeners, listener),
     subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
+    focusBar,
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
     paneInfo: () => model.paneInfo(layout.leftWidth),
     subscribePanes: (listener) => subscribe(paneListeners, listener),

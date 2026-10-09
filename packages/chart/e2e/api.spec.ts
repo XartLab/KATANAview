@@ -86,6 +86,52 @@ test('设可见范围（时间）：第一根到最后一根正好是给的那�
   expect(result.range).toEqual(result.expected)
 })
 
+test('focusBar：十字线放到给的那根柱上并画出来；时间对不上不动；null 摘掉；光标一动就跟着光标走', async ({ page }) => {
+  await page.evaluate(() => {
+    const events: { time: number | null; x: number | null }[] = []
+    Object.assign(window, { events })
+    window.harness.chart!.subscribeCrosshair((event) => events.push({ time: event.bar?.time ?? null, x: event.x }))
+  })
+  const bar = await page.evaluate(() => {
+    const bars = window.harness.history
+    return bars[bars.length - 30]
+  })
+  type Event = { time: number | null; x: number | null }
+  const events = () => page.evaluate(() => (window as unknown as { events: Event[] }).events)
+  // 上层画布（十字线层）在第 x 列有没有画过东西（虚线竖线）。
+  const lineAt = (x: number) =>
+    page.evaluate((x) => {
+      const canvas = document.querySelectorAll('canvas')[1]
+      const column = Math.round(x * (canvas.width / canvas.getBoundingClientRect().width))
+      const data = canvas.getContext('2d')!.getImageData(column, 0, 1, canvas.height).data
+      return data.some((value, index) => index % 4 === 3 && value > 0)
+    }, x)
+  const xOf = (time: number) => page.evaluate((time) => window.harness.chart!.timeToCoordinate(time)!, time)
+
+  await page.evaluate((time) => window.harness.chart!.focusBar(time), bar.time)
+  await page.evaluate(() => window.harness.frames(2))
+  expect((await events()).at(-1)?.time).toBe(bar.time)
+  expect(await lineAt(await xOf(bar.time))).toBe(true)
+
+  // 不是某根的开盘时间：不动。
+  const count = (await events()).length
+  await page.evaluate((time) => window.harness.chart!.focusBar(time + 1), bar.time)
+  expect((await events()).length).toBe(count)
+
+  // 光标进了图：跟着光标走（走到别的柱上）。
+  const canvas = (await page.locator('canvas').nth(1).boundingBox())!
+  await page.mouse.move(canvas.x + (await xOf(bar.time)) + 40, canvas.y + 100)
+  expect((await events()).at(-1)?.time).not.toBe(bar.time)
+
+  // null 摘掉：事件里没有柱，竖线也没了。
+  await page.mouse.move(canvas.x - 20, canvas.y - 20)
+  await page.evaluate((time) => window.harness.chart!.focusBar(time), bar.time)
+  await page.evaluate(() => window.harness.chart!.focusBar(null))
+  await page.evaluate(() => window.harness.frames(2))
+  expect((await events()).at(-1)?.time).toBeNull()
+  expect(await lineAt(await xOf(bar.time))).toBe(false)
+})
+
 test('单击 / 双击事件：给出那根 K 线、窗格和价格；拖过的不算单击', async ({ page }) => {
   await page.evaluate(() => {
     const events: unknown[] = []
