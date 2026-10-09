@@ -1,6 +1,7 @@
 # 代码规范
 
-- TypeScript strict；无分号、单引号。**不要跑 `pnpm format` 或全量格式化**，只改自己动到的地方。
+- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `pnpm exec vp check --fix`，
+  `pnpm test` 会查。Markdown、脚本生成的 `tokens.css`、`design/` 不格式化（原因写在配置旁边）；Markdown 照周围的写法。
 - 新增或修改行为先补测试。
 - 注释写「为什么」与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），常数集中、带单位。
 - 不保留兼容层：接口、存档格式改了直接换，不写迁移、不留旧名字。
