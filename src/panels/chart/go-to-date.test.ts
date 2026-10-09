@@ -29,7 +29,7 @@ describe('区间快捷键：区间 → 周期', () => {
     for (const item of RANGE_PRESETS) expect(item.timeframe in TIMEFRAME_MS || item.timeframe === 'MN').toBe(true)
   })
 
-  it('周期表：1D 用 1 分钟、All 用月线（TradingView 官方写明的两条），其余照表', () => {
+  it('周期表：1D 用 1 分钟、1Y 用周线、All 用月线（TradingView 官方写明的三条），其余照表', () => {
     expect(Object.fromEntries(RANGE_PRESETS.map((item) => [item.id, item.timeframe]))).toEqual({
       '1D': 'M1',
       '5D': 'M5',
@@ -37,7 +37,7 @@ describe('区间快捷键：区间 → 周期', () => {
       '3M': 'H1',
       '6M': 'H2',
       YTD: 'D',
-      '1Y': 'D',
+      '1Y': 'W',
       '5Y': 'W',
       All: 'MN',
     })

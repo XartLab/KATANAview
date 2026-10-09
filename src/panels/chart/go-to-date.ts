@@ -6,8 +6,9 @@ import { TIMEFRAME_MS } from './shared'
 // 参照 TradingView（只参考行为，不抄代码），2026-10-10 读自它的帮助中心、博客与图表库文档：
 // - 底部「Go to」：Date 页选日期，Custom range 页选 From / To（blog/en/customizable-date-range-charts-26355）。
 // - 底部的区间快捷键 1D 5D 1M 3M 6M YTD 1Y 5Y All：点了同时改可见范围与周期（support/solutions/43000746464）。
-//   官方文字写明的对应只有两条：1D 用 1 分钟、All 用月线；图表库文档的默认表是空的，只在例子里写了 1Y 切到周线。
-//   其余几条官网没有成表，照网页版按钮的实际表现（3M 1 小时、YTD 日线与第三方教程里的说法一致）；5D、1M、6M、1Y、5Y 是凭使用印象定的，
+//   官方文字写明的对应有三条：帮助中心写 1D 用 1 分钟、All 用月线；图表库文档（charting-library-docs 的 Time-Scale 页）写 1Y 切到 1W。
+//   那页还说「每个时间范围都有默认周期」，但紧跟着的表格读到时是空的，所以其余几条官网没有成表：
+//   3M 1 小时、YTD 日线与第三方教程里的说法一致；5D 5 分钟、1M 30 分钟、6M 2 小时、5Y 周线是凭使用印象定的，没有出处，
 //   不一定逐条与 TradingView 一致，要改只改下面的 RANGE_PRESETS 一张表。
 
 /** 图表的时区设置（settings.timezone）：「本地」按浏览器的本地时间，「UTC」和「交易所」按 UTC（图表现在就是这样画的）。 */
@@ -29,7 +30,7 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
   { id: '3M', timeframe: 'H1', back: { months: 3 } },
   { id: '6M', timeframe: 'H2', back: { months: 6 } },
   { id: 'YTD', timeframe: 'D', back: 'ytd' },
-  { id: '1Y', timeframe: 'D', back: { months: 12 } },
+  { id: '1Y', timeframe: 'W', back: { months: 12 } },
   { id: '5Y', timeframe: 'W', back: { months: 60 } },
   { id: 'All', timeframe: 'MN', back: 'all' },
 ]

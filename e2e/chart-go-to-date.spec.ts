@@ -189,9 +189,23 @@ test('go-to-date：区间快捷键同时改周期和可见范围', async ({ page
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'D' })
   await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
 
-  // 1Y 也是日线：周期没变，范围直接换成 2025-10-08 起。
+  // 1Y：周线，一年前（按日历）起；周线的柱从周一起，所以第一根是起点之后的第一根，差不到一周。
   await rangeBar.getByRole('button', { name: '1Y' }).click()
-  await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2025, 9, 8))
+  await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
+  const weekly = new Date(await last())
+  const yearAgo = Date.UTC(weekly.getUTCFullYear() - 1, weekly.getUTCMonth(), weekly.getUTCDate())
+  await expect.poll(async () => (await visible(page))!.from >= yearAgo, { timeout: 15_000 }).toBe(true)
+  expect((await visible(page))!.from).toBeLessThan(yearAgo + 7 * DAY)
+  expect((await visible(page))!.to).toBe(await last())
+
+  // 5Y 也是周线：周期没变，范围直接换成 5 年（数据源没有那么早，从第一根起）。
+  await rangeBar.getByRole('button', { name: '5Y' }).click()
+  await expect
+    .poll(async () => {
+      const first = (await bars(page))[0]
+      return first < yearAgo - 100 * DAY && (await visible(page))!.from === first
+    })
+    .toBe(true)
 
   // All：月线，从第一根（模拟行情的 2024-01）到最新一根。
   await rangeBar.getByRole('button', { name: 'All' }).click()
