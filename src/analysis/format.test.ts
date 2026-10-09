@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { formatValue } from './format'
+
+describe('分析组件里数字的写法', () => {
+  it('没有值写「—」，不写 0', () => {
+    expect(formatValue(undefined).text).toBe('—')
+    expect(formatValue(null, 'percent').text).toBe('—')
+    expect(formatValue(Number.NaN, 'price').text).toBe('—')
+  })
+
+  it('百分比：小数乘 100，带正负号与颜色', () => {
+    expect(formatValue(0.0123, 'percent')).toEqual({ text: '+1.23%', tone: 'up' })
+    expect(formatValue(-0.2, 'percent')).toEqual({ text: '−20.00%', tone: 'down' })
+    expect(formatValue(0, 'percent')).toEqual({ text: '0.00%', tone: undefined })
+    expect(formatValue(0.5, 'percent', { digits: 0 }).text).toBe('+50%')
+  })
+
+  it('价格照大小给位数', () => {
+    expect(formatValue(60123.456, 'price').text).toBe('60,123.46')
+    expect(formatValue(150.12345, 'price').text).toBe('150.1235')
+    expect(formatValue(0.000123456789, 'price').text).toBe('0.000123457')
+    expect(formatValue(3000, 'price', { digits: 1 }).text).toBe('3,000.0')
+  })
+
+  it('紧凑写法与一般数字', () => {
+    expect(formatValue(2_500_000, 'compact').text).toBe('2.5M')
+    expect(formatValue(-1200, 'compact').text).toBe('−1.2K')
+    expect(formatValue(0.7746, 'number').text).toBe('0.77')
+    expect(formatValue(-0.5, 'number', { signed: true })).toEqual({ text: '−0.50', tone: 'down' })
+  })
+})
