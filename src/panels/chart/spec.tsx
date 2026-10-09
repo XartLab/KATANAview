@@ -25,6 +25,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
 import { ALL_DRAWING_TOOLS } from './drawings'
+import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
@@ -961,12 +962,24 @@ const tools: ToolSpec[] = [
     id: 'goToDate',
     label: '转到日期',
     side: 'right',
-    render: () => (
-      <ToolButton label="转到日期" title={`转到日期 Alt+G（${NO_DATA}）`} disabled onClick={() => {}}>
+    render: (ctx) => (
+      <ToolButton
+        label="转到日期"
+        title={ctx.instance.symbol ? '转到日期 Alt+G' : `转到日期（${NO_DATA}）`}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => ctx.openPanelDialog('goToDate')}
+      >
         <CalendarDays />
       </ToolButton>
     ),
-    menu: () => ({ type: 'item', label: '转到日期', hint: NO_DATA, disabled: true, onSelect: () => {} }),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '转到日期',
+      keys: 'Alt+G',
+      hint: ctx.instance.symbol ? undefined : NO_DATA,
+      disabled: ctx.instance.symbol === null,
+      onSelect: () => ctx.openPanelDialog('goToDate'),
+    }),
   },
   {
     id: 'session',
@@ -1030,6 +1043,6 @@ export const chartSpec: PanelSpec = {
   },
   tools,
   Body: ChartBody,
-  dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog },
+  dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog, goToDate: GoToDateDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

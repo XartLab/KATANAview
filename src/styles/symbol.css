@@ -1192,7 +1192,103 @@
 }
 .kc-chart-main.is-live {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+/* 图下方的区间快捷键条（RangeBar）：照 TradingView 图下方那一排；窄面板里横着滚，不换行 */
+.kc-range-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border-top: var(--hairline);
+  background: var(--bg-300);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-range-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-300);
+  font: 500 11px/1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-range-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+}
+.kc-range-btn:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--signal-orange-dim);
+}
+.kc-range-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.kc-range-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.kc-range-btn svg.lucide {
+  width: 13px;
+  height: 13px;
+}
+.kc-range-sep {
+  flex: none;
+  width: 1px;
+  height: 12px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+/* 转到日期对话框（GoToDateDialog） */
+.kc-goto-form {
+  gap: 2px;
+  padding: 12px 18px 6px;
+}
+.kc-goto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+.kc-goto-label {
+  color: var(--ink-200);
+  font: 400 12.5px/16px var(--font-sans);
+}
+.kc-goto-inputs {
+  display: flex;
+  gap: 8px;
+}
+.kc-goto-inputs .kc-goto-date {
+  width: 150px;
+}
+.kc-goto-inputs .kc-goto-time {
+  width: 104px;
+}
+.kc-goto-help {
+  margin: 4px 0 0;
+  color: var(--ink-300);
+  font: 400 11px/16px var(--font-sans);
+}
+.kc-goto-message {
+  min-height: 16px;
+  margin: 2px 0 0;
+  color: var(--ink-300);
+  font: 400 11.5px/16px var(--font-sans);
+}
+.kc-goto-message.is-bad {
+  color: var(--signal-amber);
 }
 .kc-chart-plot > .kc-panel-state {
   position: relative;
