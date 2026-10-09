@@ -17,6 +17,7 @@
 | `styles/` | 设计 token、动效曲线、应用样式表。 |
 | `ui/` | 组件卡的实现：控件、对话框、状态灯、LCD 读数、品种与交易所图标；一个组件一个文件；皮肤在 `ui.css`。 |
 | `connections/` | 数据源（连接窗里能开关的只读行情）与品种目录；市场回放（`replay.ts`：回放开着时接管回放的交易所，主线程改了发给两个 Worker）。 |
+| `analysis/` | 分析组件（决策记录 0011）：A2UI 的 katana 目录（组件用 UI 件画）、平台函数（取数返回 signal、纯计算配金样例）、定义校验、渲染面；按需加载，不进首屏。见 [分析组件](../user/analysis-components.md)。 |
 | `panels/` | 面板目录（`catalog.ts`）、注册表（`registry.ts`）、面板契约 `kit/`（设置、列、工具条、模板、空态、`PanelHost`）、各面板（`chart/`）。 |
 | `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布（每个面板主体包一个错误边界，出错只坏它自己）。 |
 | `agent/` | `window.katana`。 |

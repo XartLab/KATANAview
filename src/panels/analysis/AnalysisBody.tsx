@@ -1,0 +1,64 @@
+import { useSelector } from '@tanstack/react-store'
+import { lazy, Suspense, useMemo, useRef } from 'react'
+import { boundKeys } from '../../analysis/definition'
+import type { AnalysisEnv } from '../../analysis/functions'
+import { builtInTool } from '../../analysis/tools'
+import { anyConnected, useReplay } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+
+// 分析组件面板的主体（决策记录 0011）：选一份内置工具，按面板的联动组品种、自选列表、周期与根数现算。
+// 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
+// 没连接、工具要的品种或自选列表没有时停在空态，不画样本数据（决策记录 0005）。
+
+const AnalysisSurface = lazy(() => import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })))
+
+export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const lists = useSelector(host.store, (state) => state.prefs.watchlists)
+  const replay = useReplay()
+  const tool = builtInTool(ctx.settings.tool)
+  const keys = useMemo(() => boundKeys(tool.definition), [tool])
+  const list = resolveWatchlist(lists, ctx.settings.list)
+  const symbols = watchlistSymbols(list)
+
+  // 联动用最新的 ctx（每次渲染都是新的），env 本身只跟着连接与回放变：变了 surface 才重建、函数重新订阅。
+  const dispatch = useRef(ctx.dispatch)
+  dispatch.current = ctx.dispatch
+  const connectionKey = `${connections.join(',')}|${replay?.session ?? ''}`
+  const env = useMemo<AnalysisEnv>(() => ({
+    source: (symbol) => sourceFor(symbol, connections),
+    link: (symbol) => { dispatch.current({ type: 'symbol', symbol }) },
+  }), [connectionKey])
+  const symbolKey = symbols.join(' ')
+  const data = useMemo(() => ({
+    symbol: ctx.instance.symbol,
+    watchlist: symbols,
+    interval: String(ctx.settings.interval),
+    count: Number(ctx.settings.count),
+  }), [ctx.instance.symbol, symbolKey, ctx.settings.interval, ctx.settings.count])
+
+  if (!anyConnected(connections)) {
+    return <PanelState tag="未连接" title="没有行情" actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
+      <p>分析组件的数都由行情现算，没连接时不显示任何数字。</p>
+    </PanelState>
+  }
+  if (keys.has('symbol') && ctx.instance.symbol === null) {
+    return <PanelState tag="未激活" title={`选择一个品种看「${tool.name}」`} actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>}>
+      <p>{tool.description}。</p>
+    </PanelState>
+  }
+  if (keys.has('watchlist') && symbols.length === 0) {
+    return <PanelState tag="空" title={`自选列表「${list.name}」里还没有品种`}>
+      <p>在自选面板里往这个列表加品种，这里就按它们现算。</p>
+    </PanelState>
+  }
+  return <Suspense fallback={<PanelState tag="加载中" title="正在载入分析组件" />}>
+    <AnalysisSurface definition={tool.definition} env={env} data={data} />
+  </Suspense>
+}

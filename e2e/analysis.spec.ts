@@ -1,0 +1,64 @@
+import { expect, test, type Page } from '@playwright/test'
+import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+
+// 分析组件（决策记录 0011）：两份内置工具接模拟行情，2026-10-08 03:00 UTC 这一刻的数。时间固定时模拟行情不动，画面每次一样；
+// 「数跟着行情变」那一条把时间往后拨，看读数换了。点表里一行，面板发出换品种（联动组跟着换）。
+
+const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
+const readout = (page: Page, label: string) => page.locator('.kc-an-readout').filter({ hasText: label }).locator('.kc-an-readout-value')
+const opened = (page: Page) => page.evaluate(() => window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])))
+
+test('analysis-returns', async ({ page }) => {
+  await openPanel(page, { kind: 'analysis', symbol: SIM1, group: 'A', width: 560, height: 360 })
+  for (const label of ['最新价', '24 小时涨跌', '区间涨跌', '每根收益的波动', '最大回撤']) await expect(readout(page, label)).not.toHaveText('—')
+  // 用户看到的：最大回撤是负的、红的；波动不带正负号、不上色；分布有红有绿、标了 0。
+  await expect(readout(page, '最大回撤')).toHaveText(/^−\d+\.\d\d%$/)
+  await expect(readout(page, '最大回撤')).toHaveClass(/is-down/)
+  await expect(readout(page, '每根收益的波动')).toHaveText(/^\d+\.\d\d%$/)
+  await expect(page.locator('.kc-an-hist rect.is-up')).not.toHaveCount(0)
+  await expect(page.locator('.kc-an-hist rect.is-down')).not.toHaveCount(0)
+  await expect(page.locator('.kc-an-hist-zero')).toHaveCount(1)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+  await expectPanel(page, 'analysis-returns.png')
+})
+
+test('analysis-live', async ({ page }) => {
+  await openPanel(page, { kind: 'analysis', symbol: SIM1, group: 'A' })
+  const price = readout(page, '最新价')
+  await expect(price).not.toHaveText('—')
+  const before = await price.textContent()
+  await page.clock.setFixedTime(FIXED_TIME + 120_000)
+  await expect(price).not.toHaveText(before!)
+})
+
+test('analysis-watchlist', async ({ page }) => {
+  await openPanel(page, { kind: 'analysis', symbol: SIM1, group: 'A', width: 560, height: 220, watchlists: lists, settings: { tool: 'watchlist-risk' } })
+  const rows = page.locator('.kc-an-table tbody tr.is-link')
+  await expect(rows).toHaveCount(4)
+  await expect(rows.first().locator('td.is-num').first()).not.toHaveText('—')
+  // 按每根波动从大到小。
+  const vols = await rows.locator('td:nth-child(4)').allTextContents()
+  expect(vols.map(parseFloat)).toEqual([...vols.map(parseFloat)].sort((a, b) => b - a))
+  await expectPanel(page, 'analysis-watchlist.png')
+  // 点一行、回车：同一联动组换到那个品种。
+  const third = (await rows.nth(2).locator('td').first().textContent())!
+  await rows.nth(2).click()
+  expect((await opened(page)).at(-1)).toBe(third)
+  await rows.nth(0).focus()
+  await page.keyboard.press('Enter')
+  expect((await opened(page)).at(-1)).toBe((await rows.nth(0).locator('td').first().textContent())!)
+})
+
+test('analysis-empty', async ({ page }) => {
+  // 没连接：不显示任何数字。
+  await openPanel(page, { kind: 'analysis', symbol: SIM1, connect: false })
+  await expect(page.getByRole('status')).toContainText('没有行情')
+  await expect(page.locator('.kc-an')).toHaveCount(0)
+  // 工具要品种、没选品种：未激活。
+  await openPanel(page, { kind: 'analysis', symbol: null })
+  await expect(page.getByRole('status')).toContainText('选择一个品种看「收益与波动」')
+  // 自选列表是空的。
+  await openPanel(page, { kind: 'analysis', symbol: null, settings: { tool: 'watchlist-risk' }, watchlists: [{ id: 'w-main', name: '主力', items: [], sort: null }] })
+  await expect(page.getByRole('status')).toContainText('自选列表「主力」里还没有品种')
+})

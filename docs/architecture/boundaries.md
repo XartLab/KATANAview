@@ -9,6 +9,7 @@
 | `app-styles-is-base` | `styles/` 不依赖应用里的其他目录。 |
 | `app-ui-is-base` | `ui/` 只依赖 `styles/`；不知道面板、工作区、外壳。 |
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口。 |
+| `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖 `ui/`、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
 | `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
 | `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |
 | `app-workspace-below-shell` | 工作区不依赖 Agent、外壳与入口。 |
@@ -28,6 +29,7 @@
 - **面板的任何修改都走 `controller.panelAction`**（界面与 `window.katana` 共用），不另开旁路。
 - **下单只走唯一的 Execution Gateway 与全局交易锁。** 面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
 - **模型 / Agent 输出只能作为带来源的建议**，人工接受后才生效。
+- **分析组件只描述界面，显示的数只来自目录里的平台函数**；组件里没有下单动作，不执行 Agent 写的代码（决策记录 0011）。
 - **不提交 TradingView 受许可限制的 vendor bundle。**
 - **不保留兼容层。** 存档版本变了就直接换，不写迁移；接口改了直接改调用方。
 - **性能数字不上界面。**

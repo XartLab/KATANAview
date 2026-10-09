@@ -263,6 +263,15 @@ Nothing has been released yet. This entry describes what the application does to
   page gathers the alerts of every Smart Tape in every workspace, numbered as in the tape's own
   alert menu, showing the workspace and instrument of the tape (and its name if you renamed it),
   what each alert watches, its colour and sound, with an on/off switch for each.
+- **Analysis components.** A new "分析组件" (Analysis) panel under Research shows small views that
+  are computed live from market data, to make the numbers easy to read at a glance. Pick a tool
+  from the toolbar: "收益与波动" (Returns and volatility) shows the linked instrument's last price,
+  24-hour change, change over the period, the volatility of its returns and its largest drawdown,
+  with a sparkline of closing prices and a histogram of returns coloured by sign; "自选的波动与回撤"
+  (Watchlist risk) ranks the instruments of a watchlist by volatility, and clicking a row (or
+  pressing Enter) switches the linked panels to that instrument. Choose the interval and the
+  number of bars in the settings. Every number comes from the data feed — with no connection the
+  panel stays empty — and nothing in these views can place an order.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is

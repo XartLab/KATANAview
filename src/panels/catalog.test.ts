@@ -9,10 +9,10 @@ describe('新小部件目录', () => {
     expect(names(atas)).toEqual(['图表', '市场深度', '智能磁带', 'Bid/Ask Tape', '所有价格', 'Heatmap', '复制交易', '市场回放', '表格 ›', '账户', '仓位', '订单', '交易', '交易日志', '风险管理', '网页'])
   })
 
-  it('ATAS 15 + OpenMarket 14 + 我们 17 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 14 + 我们 18 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 17])
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(46)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 18])
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(47)
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {

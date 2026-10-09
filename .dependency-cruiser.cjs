@@ -53,7 +53,7 @@ module.exports = {
       from: { path: '^src/main\\.tsx$' },
       to: { path: '^packages/chart/src/gpu/', reachable: true },
     },
-    // 应用内部分层，从下到上：styles → ui、connections → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
+    // 应用内部分层，从下到上：styles → ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
     {
       name: 'app-styles-is-base',
@@ -75,6 +75,13 @@ module.exports = {
       comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口，不依赖应用里的其他目录。',
       from: { path: '^src/connections/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(?!connections/)' },
+    },
+    {
+      name: 'app-analysis-below-panels',
+      severity: 'error',
+      comment: 'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
+      from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/)' },
     },
     {
       name: 'app-panels-below-workspace',
