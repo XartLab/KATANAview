@@ -140,7 +140,7 @@ describe('加上的序列在图上', () => {
     expect(model.seriesLabel(series)).toBeNull()
   })
 
-  it('最新值标签只在主图价格轴上：叠加轴、关了 lastValueVisible 的不标', () => {
+  it('最新值标签在主图价格轴或左价格轴上：叠加轴、关了 lastValueVisible 的不标', () => {
     const model = chart()
     const series = model.addSeries('line', { priceScaleId: 'other' })
     series.setData(mainBars(20), model.raw)
@@ -151,6 +151,30 @@ describe('加上的序列在图上', () => {
     expect(model.seriesLabel(series)).toBeNull()
     model.applySeriesOptions(series, { lastValueVisible: true })
     fit(model)
-    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119' })
+    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119', axis: 'right' })
+    model.applySeriesOptions(series, { priceScaleId: 'left' })
+    fit(model)
+    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119', axis: 'left' })
+  })
+
+  it('左价格轴：有序列放在左轴上才有；常规坐标、自己缩放，上下边距跟主图价格轴一样；数字按左轴上的序列里最多的小数位', () => {
+    const model = chart('percent')
+    expect(model.leftScale()).toBeNull()
+    const series = model.addSeries('line', { priceScaleId: 'left' })
+    series.setData(mainBars(20).map((item) => ({ ...item, close: item.close / 100 })), model.raw)
+    const left = model.leftScale()!
+    expect(left.mode).toBe('normal')
+    expect([left.marginTop, left.marginBottom]).toEqual([model.options.priceScale.marginTop, model.options.priceScale.marginBottom])
+    fit(model)
+    // 百分比坐标只在主图价格轴上；左轴上的序列按原价、不换算。
+    expect(series.points.find((point) => point.index === 0)!.bar.close).toBe(1)
+    const inner = 1 - left.marginTop - left.marginBottom
+    expect(left.yOf(1.19)).toBeCloseTo(300 * left.marginTop)
+    expect(left.yOf(1)).toBeCloseTo(300 * (left.marginTop + inner))
+    expect(model.leftFormat()(1.5)).toBe('1.50')
+    model.applyOptions({ priceScale: { marginTop: 0.2 } })
+    expect(left.marginTop).toBe(0.2)
+    model.removeSeries(series)
+    expect(model.leftScale()).toBeNull()
   })
 })

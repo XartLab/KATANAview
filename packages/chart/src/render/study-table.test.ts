@@ -32,7 +32,7 @@ function frame(spacing: number, bars: Bar[] = BARS, width = 400): Frame {
   time.setCount(bars.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(90)
-  return { bars, time, price, options, precision: 1, now: 0, layout: { width: width + 60, height: 118, paneWidth: width, paneHeight: 90, axisWidth: 60, axisHeight: 28, dpr: 1 } }
+  return { bars, time, price, options, precision: 1, now: 0, layout: { width: width + 60, height: 118, paneWidth: width, paneHeight: 90, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
 }
 
 const row = (key: string, title: string, values: (number | null)[], tones: (1 | -1 | 0)[], format: TableRow['format'] = 'volume'): TableRow => ({

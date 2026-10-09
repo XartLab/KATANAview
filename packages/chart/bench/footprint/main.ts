@@ -82,7 +82,7 @@ function frameFor(scenario: Scenario, dpr: number): Frame {
   price.setHeight(paneHeight)
   const high = 1000 + (scenario.rows - 1) * TICK
   price.autoFit(1000 - TICK, high + TICK, bars[bars.length - 1].close)
-  return { bars, time, price, options, precision: 1, now: Date.now(), layout: { width: WIDTH, height: HEIGHT, paneWidth, paneHeight, axisWidth: AXIS.width, axisHeight: AXIS.height, dpr }, footprints: scenario.cache ? new FootprintCache() : undefined }
+  return { bars, time, price, options, precision: 1, now: Date.now(), layout: { width: WIDTH, height: HEIGHT, paneWidth, paneHeight, axisWidth: AXIS.width, axisHeight: AXIS.height, leftWidth: 0, dpr }, footprints: scenario.cache ? new FootprintCache() : undefined }
 }
 
 const quantile = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]

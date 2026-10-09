@@ -135,6 +135,12 @@ Nothing has been released yet. This entry describes what the engine does today.
   hidden overlay scale. With the price scale in percentage mode, every series on it starts from 0%
   at its first visible value, so instruments can be compared as in TradingView's Compare.
   `barAt(index)` reads a series at a main-series bar for legends, and `remove()` takes it off.
+- **Left price scale.** A series added with `priceScaleId: 'left'` gets its own price scale on the
+  left of the chart, as when a series is moved to the left scale in TradingView. It scales itself,
+  shows ticks and the series' latest value, can be dragged or scrolled to stretch and double-clicked
+  to fit again, and shows the crosshair price too. The scale appears only while a series is on it.
+  Coordinates (`x` in events and conversions) are measured from the left edge of the plotting area,
+  as in lightweight-charts, and `panes()` reports that edge as `left`.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
   returns the public API: options, viewport, coordinate conversion, events, studies and
   primitives. Data goes into the main series from `chart.mainSeries()` (`setData`, `prependData`,

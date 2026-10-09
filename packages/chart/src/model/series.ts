@@ -16,9 +16,12 @@ export type SeriesOptions = {
   /** 蜡烛、美国线的涨跌色；null 用图的涨跌色。 */
   up: string | null
   down: string | null
-  /** 'right'：跟主序列共用主图价格轴，自动缩放一起算；别的 id：叠加轴（不画坐标轴、自己缩放，几个序列给同一个 id 就共用）。 */
+  /**
+   * 'right'：跟主序列共用主图价格轴，自动缩放一起算；'left'：左价格轴（自己缩放，图左边画坐标轴）；
+   * 别的 id：叠加轴（不画坐标轴、自己缩放）。几个序列给同一个 id 就共用。
+   */
   priceScaleId: string
-  /** 主图价格轴上标出最新值（照 lightweight-charts 的 lastValueVisible）。叠加轴没有坐标轴，不标。 */
+  /** 价格轴上标出最新值（照 lightweight-charts 的 lastValueVisible）。叠加轴没有坐标轴，不标。 */
   lastValueVisible: boolean
   /** 关了不画、不算进自动缩放、不标最新值（数据照收）。 */
   visible: boolean
@@ -30,6 +33,8 @@ export const DEFAULT_SERIES_OPTIONS: SeriesOptions = { color: '#4fa3ff', up: nul
 
 /** 跟主序列共用主图价格轴的那个 id。 */
 export const MAIN_SCALE = 'right'
+/** 左价格轴的 id：有序列放在上面时图左边画一条价格轴（#144）。 */
+export const LEFT_SCALE = 'left'
 
 /**
  * 把序列的 K 线对到主序列上：返回跟主序列一样长的数组，第 i 项是落在主序列第 i 根里的那些并成的一根，没有是 null。

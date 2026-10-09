@@ -75,7 +75,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     setAutoScale(on) { model.price.setOptions({ autoScale: on }); view.invalidate() },
     setStudies(specs) { model.setStudies(specs); view.studiesChanged() },
     subscribeStudyInputs: view.subscribeStudyInputs,
-    panes: () => model.paneInfo(),
+    panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
     studyReadout: (index) => model.studyReadout(index),
     screenshot: view.screenshot,

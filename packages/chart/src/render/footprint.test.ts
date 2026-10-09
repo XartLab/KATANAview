@@ -41,7 +41,7 @@ function frame(spacing: number, patch: DeepPartial<ChartOptions> = {}, bars: Bar
   const price = new PriceScale(options.priceScale)
   price.setHeight(300)
   price.autoFit(99, 103, 102)
-  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, dpr: 1 } }
+  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
 }
 
 const extent = (f: Frame) => ({ ...f.time.visibleRange(), volume: 0 })

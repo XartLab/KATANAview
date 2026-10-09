@@ -6,7 +6,8 @@ import { axisLabel } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawTableHover } from './study-table'
 
-// 上层：换图型时淡出的旧画面、顶层可画层、分隔线高亮、十字线。
+// 上层：换图型时淡出的旧画面、顶层可画层、分隔线高亮、十字线。有左价格轴时跟主层一样平移到绘图区左边画，
+// 左轴上的十字线价格标签在整张图的坐标系里画。
 
 /** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面。 */
 export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null }
@@ -22,6 +23,27 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     ctx.drawImage(extras.ghost.image, 0, 0)
     ctx.globalAlpha = 1
   }
+  ctx.save()
+  ctx.translate(px(layout.leftWidth, dpr), 0)
+  drawShifted(ctx, frame, panes, crosshair, extras)
+  ctx.restore()
+  // 十字线在主图里时左轴上也标价格（照 TradingView 两边的价格轴都有十字线标签）。
+  const left = frame.leftAxis
+  const main = panes[0]
+  if (!left || !crosshair || options.crosshair.mode === 'hidden' || frame.bars.length === 0 || !main || paneAt(panes, crosshair.y) !== 0 || paneTable(main)) return
+  // 吸附模式下横线在收盘价上，左轴的标签跟着横线。
+  const bar = frame.bars[crosshair.index]
+  const y = options.crosshair.mode === 'magnet' && bar ? main.price.yOf(bar.close) : crosshair.y - main.top
+  ctx.save()
+  ctx.translate(0, px(main.top, dpr))
+  axisLabel(ctx, scoped(frame, main), y, [left.format(left.price.priceAt(y))], options.colors.crosshairLabel, options.colors.crosshairLabelText, 'left')
+  ctx.restore()
+}
+
+/** 平移到绘图区之后画的：顶层可画层、分隔线高亮、十字线与右轴、时间轴上的标签。 */
+function drawShifted(ctx: Ctx, frame: Frame, panes: readonly PaneView[], crosshair: Crosshair | null, extras: OverlayExtras) {
+  const { layout, options } = frame
+  const { dpr } = layout
   // 指针所在的那一格画成表格时，表格自己提示（行名、写不下的数），画在顶层可画层下面（拖行排序的样子在上面）。
   const pointed = crosshair && frame.bars.length > 0 ? paneAt(panes, crosshair.y) : -1
   for (const [index, pane] of panes.entries()) {
@@ -39,7 +61,7 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   if (separator >= 0 && separator < panes.length - 1) {
     const pane = panes[separator]
     ctx.fillStyle = withAlpha(options.colors.crosshair, 0.35)
-    ctx.fillRect(0, px(pane.top + pane.height - 1, dpr), px(layout.width, dpr), px(PANE_SEPARATOR + 2, dpr))
+    ctx.fillRect(-px(layout.leftWidth, dpr), px(pane.top + pane.height - 1, dpr), px(layout.width, dpr), px(PANE_SEPARATOR + 2, dpr))
   }
   if (!crosshair || options.crosshair.mode === 'hidden' || frame.bars.length === 0) return
   const bar = frame.bars[crosshair.index]
