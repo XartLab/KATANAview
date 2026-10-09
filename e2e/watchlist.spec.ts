@@ -40,7 +40,7 @@ test('watchlist-sorted-compact', async ({ page }) => {
   })
   await ready(page)
   const changes = await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()
-  expect(changes.map(parseFloat)).toEqual([...changes.map(parseFloat)].sort((a, b) => b - a))
+  expect(changes.map(parseFloat)).toEqual(changes.map(parseFloat).sort((a, b) => b - a))
   await expect(page.getByRole('columnheader', { name: '24h 涨跌' })).toHaveAttribute('aria-sort', 'descending')
   await expect(rows(page).filter({ hasText: 'SIM3' }).locator('.kc-wl-num').last()).toHaveAttribute(
     'title',

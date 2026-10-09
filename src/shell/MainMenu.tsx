@@ -12,7 +12,7 @@ import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
-import { Led } from '../ui/Led'
+import { Led, LINK_GROUPS } from '../ui/Led'
 
 // 「菜单」照 ATAS X：连接 · 工作区 › 工作区管理 · 学习。工作区管理五个按钮：导入 · 导出 · 添加 · 加载 · 保存。
 
@@ -199,7 +199,8 @@ export function MainMenu({
           </div>
           {workspaces.map((item) => {
             const widgets = item.layout.panes.flatMap((pane) => pane.widgets)
-            const groups = [...new Set(widgets.map((widget) => widget.group).filter(Boolean))].sort()
+            const used = new Set(widgets.map((widget) => widget.group))
+            const groups = LINK_GROUPS.filter((group) => used.has(group))
             const unbuilt = widgets.filter((widget) => !isBuilt(widget.kind)).length
             return (
               <div

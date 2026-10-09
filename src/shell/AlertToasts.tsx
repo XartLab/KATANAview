@@ -2,7 +2,7 @@ import { Toast } from '@base-ui/react/toast'
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { conditionName, type AlertTrigger } from '../panels/kit/alerts'
 import { formatTime } from '../panels/kit/time-format'
 import type { ConsoleController } from '../workspace/store'
@@ -31,6 +31,11 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
   const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
   const seen = useRef<Set<string> | null>(null)
   const manager = Toast.useToastManager()
+  // 弹提示时读最新的告警（拿备注）；只在触发记录变了时才看有没有新的。
+  const announce = useEffectEvent((item: (typeof log)[number]) => {
+    const note = alerts.find((alert) => alert.id === item.alert)?.note
+    manager.add({ title: toastTitle(item), description: toastText(item, note), priority: 'high' })
+  })
   useEffect(() => {
     if (seen.current === null) {
       seen.current = new Set(log.map((item) => item.id))
@@ -39,8 +44,7 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
     const fresh = log.filter((item) => !seen.current!.has(item.id)).reverse()
     for (const item of fresh) {
       seen.current.add(item.id)
-      const note = alerts.find((alert) => alert.id === item.alert)?.note
-      manager.add({ title: toastTitle(item), description: toastText(item, note), priority: 'high' })
+      announce(item)
     }
   }, [log])
   return null

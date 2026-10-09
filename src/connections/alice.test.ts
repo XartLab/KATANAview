@@ -52,7 +52,7 @@ describe('OpenAlice 客户端', () => {
       }),
     })
     expect(await createAliceClient(BASE, fetchImpl).start('你好')).toEqual(SESSION)
-    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ prompt: '你好', surface: 'webpi' })
+    expect(JSON.parse(calls[0].init?.body as string)).toEqual({ prompt: '你好', surface: 'webpi' })
   })
 
   it('读快照：没变是 null，进程没在跑是 AliceGone，会话没了是 AliceMissing', async () => {
@@ -74,8 +74,14 @@ describe('OpenAlice 客户端', () => {
     })
     const client = createAliceClient(BASE, fetchImpl)
     expect(await client.prompt(SESSION, '再看看')).toEqual(SNAPSHOT)
-    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ message: '再看看' })
+    expect(JSON.parse(calls[0].init?.body as string)).toEqual({ message: '再看看' })
     await expect(client.respond(SESSION, 'r1', 'x')).rejects.toThrow('unknown option')
+    // 说明不是字符串（比如一个对象）时退回 HTTP 状态，不写成 [object Object]。
+    const odd = createAliceClient(
+      BASE,
+      fakeFetch({ [`${WEB}/abort`]: () => ({ status: 500, json: { error: { code: 'x' } } }) }).fetchImpl,
+    )
+    await expect(odd.abort(SESSION)).rejects.toThrow('停止失败：HTTP 500')
   })
 
   it('等人回答也算在一轮里', () => {

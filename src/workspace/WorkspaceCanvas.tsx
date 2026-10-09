@@ -259,9 +259,14 @@ export function WorkspaceCanvas({
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
+  // 换了工作区，拖到一半的落点作废：跟上一次的工作区比，在渲染时调整（拖动本身记在 ref 里，提交之后清）。
+  const [dropFor, setDropFor] = useState(workspace.id)
+  if (workspace.id !== dropFor) {
+    setDropFor(workspace.id)
+    setDropTarget(null)
+  }
   useEffect(() => {
     pointerDrag.current = null
-    setDropTarget(null)
   }, [workspace.id])
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)

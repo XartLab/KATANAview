@@ -49,3 +49,11 @@ export function formatValue(
   if (sign) return { text: signed(value, body), tone: toneOf(value) }
   return { text: value < 0 ? `${MINUS}${body}` : body }
 }
+
+/** 当文字写：字符串原样，数与布尔转成字，对象写成 JSON（不出现 [object Object]），没有值是空串。 */
+export function plainText(value: unknown): string {
+  if (value === undefined || value === null) return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)
+  return JSON.stringify(value) ?? ''
+}

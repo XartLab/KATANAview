@@ -1,7 +1,7 @@
 import { A2uiSurface, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import '../styles/analysis.css'
 import { checkDefinition, type AnalysisDefinition } from './definition'
 import type { AnalysisEnv } from './functions'
@@ -44,48 +44,44 @@ export function AnalysisSurface({
   env: AnalysisEnv
   data: HostData
 }) {
-  const [state, setState] = useState<{
+  const check = useMemo(() => checkDefinition(definition, COMPONENT_NAMES), [definition])
+  /** 建好的 surface（建不出来时 surface 是 null，报错照样记在这个 id 上）。 */
+  const [live, setLive] = useState<{
+    id: string
     processor: MessageProcessor<ReactComponentImplementation>
-    surface: Surface
+    surface: Surface | null
   } | null>(null)
-  const [errors, setErrors] = useState<readonly string[]>([])
+  /** 处理器报的错，记在是哪个 surface 的：换了 surface，旧的错不再显示。 */
+  const [reported, setReported] = useState<{ id: string; errors: readonly string[] } | null>(null)
   /** 数据模型里宿主那几项现在的值（按 JSON 比）：一样的就不再写，免得函数白重跑一次。 */
   const written = useRef(new Map<string, string>())
-  const latest = useRef(data)
-  latest.current = data
-
-  const check = useMemo(() => checkDefinition(definition, COMPONENT_NAMES), [definition])
+  // 建 surface 时读一次宿主数据；之后变了由下面的 effect 写进数据模型，不重建 surface。
+  const hostData = useEffectEvent(() => data)
 
   useEffect(() => {
-    if (!check.ok) {
-      setState(null)
-      setErrors(check.problems)
-      return
-    }
+    if (!check.ok) return
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
       version: 'v1.0',
     })
-    const surfaceId = `analysis-${++nextSurface}`
+    const id = `analysis-${++nextSurface}`
     const found: string[] = []
     const report = (text: string) => {
       if (!found.includes(text)) {
         found.push(text)
-        setErrors([...found])
+        setReported({ id, errors: [...found] })
       }
     }
-    setErrors([])
-    written.current = new Map(
-      Object.entries(latest.current).map(([key, value]) => [key, JSON.stringify(value ?? null)]),
-    )
+    const initial = hostData()
+    written.current = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value ?? null)]))
     try {
       processor.processMessages([
         {
           version: 'v1.0',
           createSurface: {
-            surfaceId,
+            surfaceId: id,
             catalogId: CATALOG_ID,
             components: definition.components,
-            dataModel: { ...definition.dataModel, ...latest.current },
+            dataModel: { ...definition.dataModel, ...initial },
           },
         },
       ])
@@ -94,35 +90,41 @@ export function AnalysisSurface({
         describeError({ code: 'VALIDATION_ERROR', message: error instanceof Error ? error.message : String(error) }),
       )
     }
-    const surface = processor.model.surfacesMap.get(surfaceId) as Surface | undefined
+    const surface = (processor.model.surfacesMap.get(id) as Surface | undefined) ?? null
     const subscription = surface?.onError.subscribe((error) => report(describeError(error)))
-    setState(surface ? { processor, surface } : null)
+    // surface 是处理器（外部系统）建出来的，建的时候平台函数就开始取数、订阅，不能挪到渲染里；建完放进 state 才画得出来。
+    // oxlint-disable-next-line react/set-state-in-effect
+    setLive({ id, processor, surface })
     return () => {
       subscription?.unsubscribe()
-      if (surface) processor.processMessages([{ version: 'v1.0', deleteSurface: { surfaceId } }])
+      if (surface) processor.processMessages([{ version: 'v1.0', deleteSurface: { surfaceId: id } }])
     }
-    // 宿主数据不在依赖里：变了由下面的 effect 写进数据模型，不重建 surface。
-  }, [check, env])
+  }, [check, definition, env])
 
   useEffect(() => {
-    if (!state) return
+    const surface = live?.surface
+    if (!live || !surface) return
     for (const [key, value] of Object.entries(data)) {
       const json = JSON.stringify(value ?? null)
       if (written.current.get(key) === json) continue
       written.current.set(key, json)
       try {
-        state.processor.processMessages([
-          { version: 'v1.0', updateDataModel: { surfaceId: state.surface.id, path: `/${key}`, value: value ?? null } },
+        live.processor.processMessages([
+          { version: 'v1.0', updateDataModel: { surfaceId: surface.id, path: `/${key}`, value: value ?? null } },
         ])
       } catch {
         /* 写宿主数据不会不合规；万一出错，下次变了再写 */
       }
     }
-  }, [state, data])
+  }, [live, data])
+
+  // 定义没过检查：不画，列出原因（旧的 surface 已在 effect 的清理里删掉）。
+  const current = check.ok ? live : null
+  const errors = !check.ok ? check.problems : reported && reported.id === current?.id ? reported.errors : []
 
   return (
     <div className="kc-an">
-      {state && <A2uiSurface surface={state.surface} />}
+      {current?.surface && <A2uiSurface surface={current.surface} />}
       {errors.length > 0 && (
         <ul className="kc-an-errors" role="status">
           {errors.map((text) => (

@@ -115,8 +115,13 @@ export function createAliceClient(
       ? (value as Record<string, unknown>)
       : null
   }
-  const failure = (res: Response, data: Record<string, unknown> | null, action: string) =>
-    new Error(String(data?.message ?? data?.error ?? `${action}失败：HTTP ${res.status}`))
+  const failure = (res: Response, data: Record<string, unknown> | null, action: string) => {
+    // 只认字符串的说明：error 是对象时不写成 [object Object]。
+    const said = [data?.message, data?.error].find(
+      (value): value is string => typeof value === 'string' && value !== '',
+    )
+    return new Error(said ?? `${action}失败：HTTP ${res.status}`)
+  }
 
   const mutate = async (url: string, action: string, payload?: unknown): Promise<AliceSnapshot> => {
     const res = await fetchImpl(
@@ -137,7 +142,7 @@ export function createAliceClient(
         const res = await fetchImpl(`${baseUrl}/api/version?currentOnly=1`, { signal })
         if (!res.ok) return { ok: false, message: `HTTP ${res.status}` }
         const data = await body(res)
-        return { ok: true, version: String(data?.current ?? '') }
+        return { ok: true, version: typeof data?.current === 'string' ? data.current : '' }
       } catch (error) {
         return { ok: false, message: error instanceof Error ? error.message : String(error) }
       }

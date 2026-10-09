@@ -67,6 +67,6 @@ describe('价位合并', () => {
       100,
       'ask',
     )
-    expect([...asks].sort()).toEqual([[9387, 7]])
+    expect([...asks].sort((a, b) => a[0] - b[0])).toEqual([[9387, 7]])
   })
 })

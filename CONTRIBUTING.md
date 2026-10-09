@@ -54,6 +54,8 @@ every new baseline on the `ci/update-screenshots` branch, and merge it with your
 
 - TypeScript strict, no semicolons, single quotes, 120 columns. Formatting is done by Oxfmt through Vite+ (configured in
   `vite.config.ts`): run `pnpm exec vp check --fix` after editing; `pnpm test` checks it. Markdown is not auto-formatted.
+- Lint (Oxlint with type information, configured in `vite.config.ts`) fails on any warning. To silence one line, write
+  `// oxlint-disable-next-line <rule>` with the reason on the line above.
 - Component files are named after the component they export (`ChartBody.tsx`); every other file and directory is kebab-case (`settings-model.ts`). Checked by ls-lint and `scripts/check-components.mjs`.
 - Dependencies between layers only point down; the rules are checked by dependency-cruiser.
   See [docs/architecture/boundaries.md](docs/architecture/boundaries.md).

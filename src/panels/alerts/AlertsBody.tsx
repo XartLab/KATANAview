@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
@@ -37,18 +37,22 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const workspaces = useSelector(host.store, (state) => state.workspace)
   const directory = useDirectory(connections)
   const [page, setPage] = useState<Page>('alerts')
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  // 提示记着说它时的告警、工作区与页：告警变了（别处改过、编辑窗存过）或换了页，上一句就过时了，不再显示。
+  const [said, setSaid] = useState<{
+    book: typeof book
+    workspaces: typeof workspaces
+    page: Page
+    text: string
+    bad: boolean
+  } | null>(null)
   const precision = (ref: string) => directory?.byRef.get(ref)?.precision ?? null
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
   const tapeRows = tapeAlertRows(workspaces)
 
-  // 告警变了（别处改过、编辑窗存过）或换页时，上一句提示就过时了。
-  useEffect(() => {
-    setMessage(null)
-  }, [book, workspaces, page])
+  const message = said && said.book === book && said.workspaces === workspaces && said.page === page ? said : null
   const run = (subject: string, result: ActionResult) =>
-    setMessage(result.ok ? null : { text: `${subject}：${result.message}`, bad: true })
+    setSaid(result.ok ? null : { book, workspaces, page, text: `${subject}：${result.message}`, bad: true })
   const open = (symbol: string) => {
     if (symbol !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol })
   }

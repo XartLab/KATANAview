@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { usePaint, type PaintHandle } from './paint-client'
 import type { PaintPoint } from './paint-protocol'
 import { paintSize } from './paint-size'
@@ -40,7 +40,10 @@ export function PaintSurface(props: Props) {
   const handle = useRef<PaintHandle | null>(null)
   const sent = useRef('')
   const latest = useRef(props)
-  latest.current = props
+  // 回调与挂载读最新的 props；在提交之后记下（layout effect 先于下面的 effect 跑），不在渲染里写 ref。
+  useLayoutEffect(() => {
+    latest.current = props
+  })
 
   useEffect(() => {
     const box = holder.current!

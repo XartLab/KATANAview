@@ -1,6 +1,6 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
 import {
@@ -49,13 +49,15 @@ export function AlertDialog({
   const [shown, setShown] = useState<{ target: AlertTarget; editing: PriceAlert | null } | null>(null)
   const [draft, setDraft] = useState<AlertDraft | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  useEffect(() => {
-    if (!target) return
+  // 每次打开（换了目标）从这条告警现在的样子填表：跟上一次打开的目标比，在渲染时调整。
+  const [openedFor, setOpenedFor] = useState<AlertTarget | null>(null)
+  if (target && target !== openedFor) {
+    setOpenedFor(target)
     const editing = target.id ? (alerts.find((alert) => alert.id === target.id) ?? null) : null
     setShown({ target, editing })
     setDraft(initialDraft(target, editing))
     setMessage(target.id && !editing ? '这条告警已经删了' : null)
-  }, [target])
+  }
 
   const editingId = shown?.target.id ?? null
   const gone = editingId !== null && !alerts.some((alert) => alert.id === editingId)
@@ -80,6 +82,8 @@ export function AlertDialog({
   const expiries = keep != null ? [['keep', `不变（${formatDayMinute(keep)} 到期）`] as const, ...EXPIRIES] : EXPIRIES
   const save = () => {
     if (gone) return
+    // save 是提交时的事件处理，在那一刻取时间；规则把它当成渲染里的调用了。
+    // oxlint-disable-next-line react/purity
     const expiresAt = expiryAt(draft.expiry, Date.now())
     const fields = {
       condition,

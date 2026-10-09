@@ -44,13 +44,16 @@ function Setup() {
   const [speed, setSpeed] = useState(10)
   const id = useId()
   const start = fromInput(draft)
-  const problem = startProblem(start, Date.now())
+  // 起始时刻对着「现在」查（不能晚于现在、不能早于能回放的最早时刻）：现在取改时刻那一下的，提交时再按当下查一遍。
+  const [editedAt, setEditedAt] = useState(Date.now)
+  const problem = startProblem(start, editedAt)
   return (
     <form
       className="kc-replay-setup"
       onSubmit={(event) => {
         event.preventDefault()
-        if (start !== null && !problem) setReplay(startReplay(nextSession(), start, speed, Date.now()))
+        const now = Date.now()
+        if (start !== null && !startProblem(start, now)) setReplay(startReplay(nextSession(), start, speed, now))
       }}
     >
       <label className="kc-replay-field" htmlFor={`${id}start`}>
@@ -61,7 +64,10 @@ function Setup() {
         type="datetime-local"
         step={60}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setEditedAt(Date.now())
+        }}
         aria-invalid={problem !== null}
         aria-describedby={`${id}note`}
       />

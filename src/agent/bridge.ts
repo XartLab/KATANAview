@@ -132,7 +132,11 @@ export function createAgentApi(controller: ConsoleController) {
         : controller.activeWorkspace()
       if (!workspace) return { ok: false, message: '工作区不存在' }
       if (!isPanelKind(kind))
-        return { ok: false, message: `没有面板 ${kind}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}` }
+        // PanelKind 就是 string，否定分支里 kind 被收窄成 never，这里按原样写出来。
+        return {
+          ok: false,
+          message: `没有面板 ${kind as string}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}`,
+        }
       const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
     },

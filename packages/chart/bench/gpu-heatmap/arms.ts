@@ -191,7 +191,8 @@ function threeRun(
     dispose() {
       for (const item of items) disposePanel(item)
       lut.dispose()
-      for (const renderer of renderers) renderer.dispose()
+      // three 的 WebGPU 渲染器 dispose 是异步的；拆掉时不等它。
+      for (const renderer of renderers) void renderer.dispose()
       for (const canvas of canvases) canvas.remove()
     },
   }
@@ -274,7 +275,7 @@ function multiCanvas(): Arm {
         ...run,
         dispose() {
           for (const target of targets) target.dispose()
-          dispose()
+          void dispose()
         },
       }
     },

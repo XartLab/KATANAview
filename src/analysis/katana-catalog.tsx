@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from 'react'
 import { z } from 'zod'
 import { histogram } from './calc'
-import { formatValue, VALUE_FORMATS } from './format'
+import { formatValue, plainText, VALUE_FORMATS } from './format'
 import { createFunctions, type AnalysisEnv } from './functions'
 import { tableRows } from './table-rows'
 import { BadgeView } from './views/BadgeView'
@@ -164,8 +164,6 @@ export const COMPONENT_NAMES: readonly string[] = [
   ButtonApi,
 ].map((api) => api.name)
 
-const text = (value: unknown): string =>
-  typeof value === 'string' ? value : value === undefined || value === null ? '' : String(value)
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 
@@ -201,10 +199,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         {children(props.children, buildChild)}
       </StackView>
     )),
-    createComponentImplementation(TextApi, ({ props }) => <TextView text={text(props.text)} variant={props.variant} />),
+    createComponentImplementation(TextApi, ({ props }) => (
+      <TextView text={plainText(props.text)} variant={props.variant} />
+    )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
       <ReadoutView
-        label={text(props.label)}
+        label={plainText(props.label)}
         size={props.size}
         value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
       />
@@ -224,28 +224,33 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
                 }
               : undefined
           }
-          rowLabel={link ? (row) => `在联动组里换到 ${text(row[link])}` : undefined}
+          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
         />
       )
     }),
     createComponentImplementation(SparklineApi, ({ props }) => (
-      <SparklineView values={numbers(props.values)} label={props.label === undefined ? undefined : text(props.label)} />
+      <SparklineView
+        values={numbers(props.values)}
+        label={props.label === undefined ? undefined : plainText(props.label)}
+      />
     )),
     createComponentImplementation(HistogramApi, ({ props }) => (
       <HistogramView
         bins={histogram(numbers(props.values), props.bins ?? 30)}
         signed={props.signed}
         format={props.format}
-        label={props.label === undefined ? undefined : text(props.label)}
+        label={props.label === undefined ? undefined : plainText(props.label)}
       />
     )),
-    createComponentImplementation(BadgeApi, ({ props }) => <BadgeView text={text(props.text)} tone={props.tone} />),
+    createComponentImplementation(BadgeApi, ({ props }) => (
+      <BadgeView text={plainText(props.text)} tone={props.tone} />
+    )),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
     createComponentImplementation(ButtonApi, ({ props }) => {
       const run: unknown = props.action
       return (
         <ButtonView
-          label={text(props.label)}
+          label={plainText(props.label)}
           onClick={() => {
             if (typeof run === 'function') run()
           }}

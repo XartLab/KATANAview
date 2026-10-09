@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { Search, X } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
@@ -24,10 +24,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const directory = useDirectory(connections)
   const live = useLiveQuotes(refs, connections)
   const [text, setText] = useState('')
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
-  useEffect(() => {
-    setMessage(null)
-  }, [list.id])
+  // 提示记着是哪个列表的：换了列表，上一句就不显示了。
+  const [said, setSaid] = useState<{ list: string; text: string; bad: boolean } | null>(null)
+  const message = said?.list === list.id ? said : null
   const table = useRef<HTMLDivElement>(null)
 
   const rows = refs.map((ref) => {
@@ -85,13 +84,14 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   } else {
     content = (
       <WatchlistTable
+        key={list.id}
         ctx={ctx}
         list={list}
         lists={lists}
         rows={shown}
         tableRef={table}
         onAdd={addSymbols}
-        onMessage={(next, bad) => setMessage({ text: next, bad })}
+        onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
       />
     )
   }

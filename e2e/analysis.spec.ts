@@ -52,7 +52,7 @@ test('analysis-watchlist', async ({ page }) => {
   await expect(rows.first().locator('td.is-num').first()).not.toHaveText('—')
   // 按每根波动从大到小。
   const vols = await rows.locator('td:nth-child(4)').allTextContents()
-  expect(vols.map(parseFloat)).toEqual([...vols.map(parseFloat)].sort((a, b) => b - a))
+  expect(vols.map(parseFloat)).toEqual(vols.map(parseFloat).sort((a, b) => b - a))
   await expectPanel(page, 'analysis-watchlist.png')
   // 点一行、回车：同一联动组换到那个品种。
   const third = (await rows.nth(2).locator('td').first().textContent())!

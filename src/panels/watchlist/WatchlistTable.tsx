@@ -3,7 +3,16 @@ import { useSelector } from '@tanstack/react-store'
 import { Bell } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { resolveColumns } from '../kit/config'
@@ -77,34 +86,40 @@ type Flash = { up: boolean; seq: number }
 /** 告警触发后这一行亮多久（毫秒）。 */
 const FIRED_MS = 3000
 
+const pricesOf = (rows: readonly WatchRow[]): ReadonlyMap<string, number> =>
+  new Map(rows.flatMap((row) => (row.data ? [[row.ref, row.data.last] as const] : [])))
+const samePrices = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>) =>
+  a.size === b.size && [...a].every(([ref, last]) => b.get(ref) === last)
+
 /**
  * 价格变了的行记一次闪烁（seq 换了，动画从头再来），闪完由 done 去掉，免得这一行重新挂上时又闪一次。
  * 只跟上一次显示出来、有价格的比：被筛掉、断开过的行回来时算第一次见到，不闪。
+ * 跟上一次比是由 props 推导的状态，照 React 文档在渲染时调整（不走 effect，闪烁跟新价同一帧出来）。
  */
 function usePriceFlash(rows: readonly WatchRow[]): {
   flashes: ReadonlyMap<string, Flash>
   done: (ref: string) => void
 } {
-  const previous = useRef(new Map<string, number>())
-  const [flashes, setFlashes] = useState<ReadonlyMap<string, Flash>>(() => new Map())
-  useEffect(() => {
-    const moves = priceMoves(previous.current, rows)
-    previous.current = new Map(rows.flatMap((row) => (row.data ? [[row.ref, row.data.last] as const] : [])))
-    if (moves.size === 0) return
-    setFlashes((current) => {
-      const next = new Map(current)
-      for (const [ref, up] of moves) next.set(ref, { up, seq: (current.get(ref)?.seq ?? 0) + 1 })
-      return next
-    })
-  })
+  const [seen, setSeen] = useState<{ prices: ReadonlyMap<string, number>; flashes: ReadonlyMap<string, Flash> }>(
+    () => ({ prices: pricesOf(rows), flashes: new Map() }),
+  )
+  const prices = pricesOf(rows)
+  let current = seen
+  if (!samePrices(prices, seen.prices)) {
+    const moves = priceMoves(seen.prices, rows)
+    const flashes = new Map(seen.flashes)
+    for (const [ref, up] of moves) flashes.set(ref, { up, seq: (seen.flashes.get(ref)?.seq ?? 0) + 1 })
+    current = { prices, flashes: moves.size ? flashes : seen.flashes }
+    setSeen(current)
+  }
   const done = (ref: string) =>
-    setFlashes((current) => {
-      if (!current.has(ref)) return current
-      const next = new Map(current)
-      next.delete(ref)
-      return next
+    setSeen((state) => {
+      if (!state.flashes.has(ref)) return state
+      const flashes = new Map(state.flashes)
+      flashes.delete(ref)
+      return { ...state, flashes }
     })
-  return { flashes, done }
+  return { flashes: current.flashes, done }
 }
 
 type Props = {
@@ -135,6 +150,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const armed = new Map<string, number>()
   for (const alert of alertBook.alerts)
     if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
+  // 亮不亮看告警触发了多久，要读当下的时间；行情每秒都在重画，过了 3 秒下一次重画就不亮了（亮本身是 CSS 动画，只播 3 秒）。
+  // oxlint-disable-next-line react/purity
   const now = Date.now()
   const fired = new Set(alertBook.log.filter((item) => now - item.at < FIRED_MS).map((item) => item.symbol))
   /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
@@ -147,16 +164,20 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
 
-  // 换列表时选择清掉（面板外换了品种也跟着把键盘挪到那一行）。
-  useEffect(() => {
-    setSelection({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null })
-  }, [list.id])
-  useEffect(() => {
+  // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
+  // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
+  const [followed, setFollowed] = useState(opened)
+  if (opened !== followed) {
+    setFollowed(opened)
     if (opened !== null && order.includes(opened))
       setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened, anchor: opened }))
-  }, [opened])
+  }
+  const scrollTo = useEffectEvent((ref: string) =>
+    document.getElementById(rowId(ref))?.scrollIntoView({ block: 'nearest' }),
+  )
+  // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。
   useEffect(() => {
-    if (cursor !== null) document.getElementById(rowId(cursor))?.scrollIntoView({ block: 'nearest' })
+    if (cursor !== null) scrollTo(cursor)
   }, [cursor])
 
   const open = (ref: string) => {

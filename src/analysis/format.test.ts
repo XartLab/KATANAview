@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { formatValue } from './format'
+import { formatValue, plainText } from './format'
 
 describe('分析组件里数字的写法', () => {
   it('没有值写「—」，不写 0', () => {
@@ -27,5 +27,17 @@ describe('分析组件里数字的写法', () => {
     expect(formatValue(-1200, 'compact').text).toBe('−1.2K')
     expect(formatValue(0.7746, 'number').text).toBe('0.77')
     expect(formatValue(-0.5, 'number', { signed: true })).toEqual({ text: '−0.50', tone: 'down' })
+  })
+})
+
+describe('当文字写', () => {
+  it('字符串原样，数与布尔转成字，对象写成 JSON，没有值是空串', () => {
+    expect(plainText('BTC')).toBe('BTC')
+    expect(plainText(0.5)).toBe('0.5')
+    expect(plainText(false)).toBe('false')
+    expect(plainText({ symbol: 'BTC' })).toBe('{"symbol":"BTC"}')
+    expect(plainText([1, 2])).toBe('[1,2]')
+    expect(plainText(null)).toBe('')
+    expect(plainText(undefined)).toBe('')
   })
 })

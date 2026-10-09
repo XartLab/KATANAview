@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import { lazy, Suspense, useMemo, useRef } from 'react'
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { boundKeys } from '../../analysis/definition'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { builtInTool } from '../../analysis/tools'
@@ -27,12 +27,15 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const tool = builtInTool(ctx.settings.tool)
   const keys = useMemo(() => boundKeys(tool.definition), [tool])
   const list = resolveWatchlist(lists, ctx.settings.list)
-  const symbols = watchlistSymbols(list)
+  const symbols = useMemo(() => watchlistSymbols(list), [list])
 
-  // 联动用最新的 ctx（每次渲染都是新的），env 本身只跟着连接与回放变：变了 surface 才重建、函数重新订阅。
+  // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
-  dispatch.current = ctx.dispatch
-  const connectionKey = `${connections.join(',')}|${replay?.session ?? ''}`
+  useLayoutEffect(() => {
+    dispatch.current = ctx.dispatch
+  })
+  // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了也要重建（sourceFor 按当前回放取数据源），
+  // 用下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
     () => ({
       source: (symbol) => sourceFor(symbol, connections),
@@ -40,9 +43,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         dispatch.current({ type: 'symbol', symbol })
       },
     }),
-    [connectionKey],
+    [connections],
   )
-  const symbolKey = symbols.join(' ')
   const data = useMemo(
     () => ({
       symbol: ctx.instance.symbol,
@@ -50,7 +52,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       interval: String(ctx.settings.interval),
       count: Number(ctx.settings.count),
     }),
-    [ctx.instance.symbol, symbolKey, ctx.settings.interval, ctx.settings.count],
+    [ctx.instance.symbol, symbols, ctx.settings.interval, ctx.settings.count],
   )
 
   if (!anyConnected(connections)) {
@@ -84,7 +86,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <Suspense fallback={<PanelState tag="加载中" title="正在载入分析组件" />}>
-      <AnalysisSurface definition={tool.definition} env={env} data={data} />
+      <AnalysisSurface key={replay?.session ?? ''} definition={tool.definition} env={env} data={data} />
     </Suspense>
   )
 }

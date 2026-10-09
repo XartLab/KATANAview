@@ -30,81 +30,89 @@ export type AliceLive = {
   respond: (requestId: string, optionId: string, text?: string) => Promise<void>
 }
 
-export function useAliceSession(client: AliceClient, session: AliceSession): AliceLive {
-  const [snapshot, setSnapshot] = useState<AliceSnapshot | null>(null)
-  const [missing, setMissing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const current = useRef<AliceSnapshot | null>(null)
-  const alive = useRef(true)
+type State = { key: string; snapshot: AliceSnapshot | null; missing: boolean; error: string | null }
 
-  const accept = useCallback((next: AliceSnapshot) => {
-    if (!alive.current || (current.current && next.revision < current.current.revision)) return
-    current.current = next
-    setSnapshot(next)
-    setError(next.error)
+const fresh = (key: string): State => ({ key, snapshot: null, missing: false, error: null })
+
+export function useAliceSession(client: AliceClient, session: AliceSession): AliceLive {
+  const { wsId, sessionId } = session
+  const key = `${wsId}/${sessionId}`
+  // 拉到的东西记着是哪个会话的：换了会话，旧的不再显示（新的从头拉）。
+  const [state, setState] = useState<State>(() => fresh(key))
+  const live = state.key === key ? state : fresh(key)
+  /** 这个会话收到的最新快照：只收 revision 更新的，换会话时清掉。 */
+  const latest = useRef<AliceSnapshot | null>(null)
+
+  const accept = useCallback((at: string, next: AliceSnapshot) => {
+    if (latest.current && next.revision < latest.current.revision) return
+    latest.current = next
+    setState({ key: at, snapshot: next, missing: false, error: next.error })
+  }, [])
+  const fail = useCallback((at: string, patch: Partial<Pick<State, 'missing' | 'error'>>) => {
+    setState((prev) => ({ ...(prev.key === at ? prev : fresh(at)), ...patch }))
   }, [])
 
   useEffect(() => {
-    alive.current = true
-    current.current = null
-    setSnapshot(null)
-    setMissing(false)
-    setError(null)
+    // 每个会话自己的开关：换了会话，上一个会话还在路上的请求回来也不写。
+    let active = true
+    latest.current = null
+    const at = `${wsId}/${sessionId}`
+    const target = { wsId, sessionId }
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      let wait = aliceBusy(current.current?.phase) ? BUSY_MS : IDLE_MS
+      let wait = aliceBusy(latest.current?.phase) ? BUSY_MS : IDLE_MS
       try {
-        const next = await client.read(session, current.current?.revision)
-        if (next) accept(next)
+        const next = await client.read(target, latest.current?.revision)
+        if (active && next) accept(at, next)
       } catch (cause) {
-        if (!alive.current) return
+        if (!active) return
         if (cause instanceof AliceMissing) {
-          setMissing(true)
+          fail(at, { missing: true })
           return
         }
         if (cause instanceof AliceGone) {
           try {
-            const reopened = await client.open(session)
-            current.current = null
-            accept(reopened)
+            const reopened = await client.open(target)
+            if (!active) return
+            latest.current = null
+            accept(at, reopened)
           } catch (reopen) {
-            setError(reopen instanceof Error ? reopen.message : String(reopen))
+            if (!active) return
+            fail(at, { error: reopen instanceof Error ? reopen.message : String(reopen) })
             wait = RETRY_MS
           }
         } else {
-          setError(cause instanceof Error ? cause.message : String(cause))
+          fail(at, { error: cause instanceof Error ? cause.message : String(cause) })
           wait = RETRY_MS
         }
       }
-      if (alive.current)
-        timer = setTimeout(() => void poll(), aliceBusy(current.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
+      if (active)
+        timer = setTimeout(() => void poll(), aliceBusy(latest.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
     }
     void poll()
     return () => {
-      alive.current = false
+      active = false
       clearTimeout(timer)
     }
-  }, [client, session.wsId, session.sessionId, accept])
+  }, [client, wsId, sessionId, accept, fail])
 
-  const run = useCallback(
-    async (action: () => Promise<AliceSnapshot>) => {
-      try {
-        accept(await action())
-      } catch (cause) {
-        if (alive.current) setError(cause instanceof Error ? cause.message : String(cause))
-        throw cause
-      }
-    },
-    [accept],
-  )
+  const run = async (action: () => Promise<AliceSnapshot>) => {
+    try {
+      accept(key, await action())
+    } catch (cause) {
+      fail(key, { error: cause instanceof Error ? cause.message : String(cause) })
+      throw cause
+    }
+  }
+  const target = { wsId, sessionId }
 
   return {
-    snapshot,
-    missing,
-    error,
-    busy: aliceBusy(snapshot?.phase),
-    send: (message) => run(() => client.prompt(session, message)),
-    stop: () => run(() => client.abort(session)),
-    respond: (requestId, optionId, text) => run(() => client.respond(session, requestId, optionId, text)),
+    snapshot: live.snapshot,
+    missing: live.missing,
+    error: live.error,
+    busy: aliceBusy(live.snapshot?.phase),
+    send: (message) => run(() => client.prompt(target, message)),
+    stop: () => run(() => client.abort(target)),
+    respond: (requestId, optionId, text) => run(() => client.respond(target, requestId, optionId, text)),
   }
 }

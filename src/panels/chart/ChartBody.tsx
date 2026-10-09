@@ -23,7 +23,8 @@ import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
+import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -68,7 +69,6 @@ function GroupButton({
 }) {
   const favorites = ctx.settings.drawingFavorites as string[]
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
-  const Icon = toolIcon(current.id)
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
   return (
     <Menu.Root modal={false}>
@@ -84,7 +84,7 @@ function GroupButton({
         }}
         onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
       >
-        <Icon />
+        <ToolIcon id={current.id} />
         {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
       </Menu.Trigger>
       <Menu.Portal>
@@ -92,7 +92,6 @@ function GroupButton({
           <Menu.Popup className="k-pop" aria-label={group.name}>
             <div className="k-pop-group">{group.name}</div>
             {group.tools.map((tool) => {
-              const ToolIcon = toolIcon(tool.id)
               const starred = favorites.includes(tool.id)
               return (
                 <div className="kc-tool-menu-row" key={tool.id}>
@@ -104,7 +103,7 @@ function GroupButton({
                     }}
                   >
                     <span className="k-pop-label">
-                      <ToolIcon />
+                      <ToolIcon id={tool.id} />
                       {tool.name}
                     </span>
                     {tool.hotkey && <Keys combo={tool.hotkey} />}
@@ -191,12 +190,11 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
     />
   )
   const magnet = settings.magnet as string
-  const CursorIcon = toolIcon(String(settings.cursor))
   return (
     <nav className="kc-drawing-rail" aria-label="绘图栏">
       <RailMenu
         label={`光标：${CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? '十字线'}`}
-        icon={<CursorIcon />}
+        icon={<ToolIcon id={String(settings.cursor)} />}
         entries={CURSOR_GROUP.tools.map((tool): MenuEntry => ({
           type: 'item',
           label: tool.name,
@@ -297,7 +295,6 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   return (
     <div className="kc-favorites-strip" role="toolbar" aria-label="收藏的绘图工具">
       {favorites.map((tool) => {
-        const Icon = toolIcon(tool.id)
         return (
           <button
             type="button"
@@ -307,7 +304,7 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
             title={tool.name}
             onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}
           >
-            <Icon />
+            <ToolIcon id={tool.id} />
           </button>
         )
       })}

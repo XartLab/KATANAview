@@ -104,11 +104,23 @@ export function useDirectory(connections: readonly string[]): DirectoryState | n
   const state = useSyncExternalStore(subscribe, () => directory)
   const replay = useReplay()
   const connected = anyConnected(connections)
-  const key = `${connections.join(',')}|${replay?.session ?? ''}`
+  // 连接按内容比（数组每次渲染可能是新的）；回放换了也重拉（目录里的行情跟着回放）。
+  const connectionList = connections.join(',')
+  const session = replay?.session ?? ''
   useEffect(() => {
-    if (connected) loadDirectory(connections)
-  }, [connected, key])
+    if (connected) loadDirectory(connectionList.split(','))
+  }, [connected, connectionList, session])
   return connected ? state : null
+}
+
+/** 按数据源把品种分组（liveOnly 时只用实时的数据源）；没有数据源的品种不在里面。 */
+function groupBySource(refs: readonly string[], connections: readonly string[], liveOnly: boolean) {
+  const groups = new Map<DataSource, string[]>()
+  for (const ref of refs) {
+    const source = (liveOnly ? liveSourceFor : sourceFor)(ref, connections)
+    if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
+  }
+  return groups
 }
 
 /**
@@ -122,33 +134,40 @@ export function useLiveQuotes(
   connections: readonly string[],
   liveOnly = false,
 ): ReadonlyMap<string, Quote24h> {
-  const [live, setLive] = useState<ReadonlyMap<string, Quote24h>>(() => new Map())
   const replay = useReplay()
-  const key = `${connections.join(',')}|${liveOnly ? '' : (replay?.session ?? '')}|${refs.join(' ')}`
+  // 品种与连接按内容比（数组每次渲染可能是新的）。
+  const refList = refs.join(' ')
+  const connectionList = connections.join(',')
+  const session = liveOnly ? '' : (replay?.session ?? '')
+  const key = `${connectionList}|${session}|${refList}`
+  // 收到的报价记着是哪一次订阅的。订阅变了，不在新订阅里的旧值先扔掉：由 props 推导，在渲染时调整。
+  const [live, setLive] = useState<{ key: string; quotes: ReadonlyMap<string, Quote24h> }>(() => ({
+    key,
+    quotes: new Map(),
+  }))
+  let current = live
+  if (live.key !== key) {
+    const covered = new Set([...groupBySource(refs, connections, liveOnly).values()].flat())
+    const kept = [...live.quotes.keys()].every((ref) => covered.has(ref))
+      ? live.quotes
+      : new Map([...live.quotes].filter(([ref]) => covered.has(ref)))
+    current = { key, quotes: kept }
+    setLive(current)
+  }
   useEffect(() => {
-    const groups = new Map<DataSource, string[]>()
-    for (const ref of refs) {
-      const source = (liveOnly ? liveSourceFor : sourceFor)(ref, connections)
-      if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
-    }
-    const covered = new Set([...groups.values()].flat())
-    setLive((current) =>
-      [...current.keys()].every((ref) => covered.has(ref))
-        ? current
-        : new Map([...current].filter(([ref]) => covered.has(ref))),
-    )
+    const groups = groupBySource(refList ? refList.split(' ') : [], connectionList.split(','), liveOnly)
     const stops = [...groups].map(([source, list]) =>
       source.subscribeQuotes(list, (quotes) =>
-        setLive((current) => {
-          const next = new Map(current)
+        setLive((state) => {
+          const next = new Map(state.quotes)
           for (const [ref, quote] of quotes) next.set(ref, quote)
-          return next
+          return { ...state, quotes: next }
         }),
       ),
     )
     return () => {
       for (const stop of stops) stop()
     }
-  }, [key])
-  return live
+  }, [refList, connectionList, liveOnly, session])
+  return current.quotes
 }

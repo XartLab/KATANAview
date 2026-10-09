@@ -44,7 +44,9 @@ export function summarizeInput(input: unknown): string | null {
     if (typeof value === 'string' && value) return cut(value)
     if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return cut(value.join(', '))
   }
-  const first = Object.values(record).find((value) => ['string', 'number', 'boolean'].includes(typeof value))
+  const first = Object.values(record).find((value): value is string | number | boolean =>
+    ['string', 'number', 'boolean'].includes(typeof value),
+  )
   return first === undefined ? null : cut(String(first))
 }
 
