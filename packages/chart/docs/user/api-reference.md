@@ -19,7 +19,7 @@
 | `screenshot()` | 主层 + 上层合成的一张画布。 |
 | `remove()` | 摘掉图、停掉所有监听与动画。 |
 | `element` | 图的根元素。 |
-| `attachDatafeed(chart, feed, options)` | 给主序列接数据源，见 [数据源](datafeed.md)。返回 `{ detach() }`。 |
+| `attachDatafeed(chart, feed, options)` | 给主序列接数据源；`options.series` 给了就接到那个加上的序列上，往左补到主序列最早那一根。见 [数据源](datafeed.md#接到图上)。返回 `{ detach() }`。 |
 
 序列的数据（`SeriesDataApi`，照 lightweight-charts 的 `ISeriesApi`）：
 

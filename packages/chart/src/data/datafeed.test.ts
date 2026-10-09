@@ -6,17 +6,18 @@ import type { Bar } from '../model/types'
 // 测试用的内存图表：只实现数据控制器用到的几个方法（数据放进主序列）。
 function memoryChart() {
   let bars: Bar[] = []
-  let range: ((event: { from: number; to: number; count: number }) => void) | null = null
+  const ranges = new Set<(event: { from: number; to: number; count: number }) => void>()
   const main = {
     setData(next: readonly Bar[]) { bars = normalizeBars(next) },
     prependData(next: readonly Bar[]) { const result = prependBars(bars, next); bars = result.bars; return result.added },
     update(bar: Bar) { bars = applyBarUpdate(bars, bar).bars },
+    bars: () => bars,
   }
   return {
     get bars() { return bars },
     mainSeries: () => main,
-    subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void) { range = listener; return () => { range = null } },
-    scroll(from: number) { range?.({ from, to: from + 50, count: bars.length }) },
+    subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void) { ranges.add(listener); return () => { ranges.delete(listener) } },
+    scroll(from: number) { for (const listener of ranges) listener({ from, to: from + 50, count: bars.length }) },
   }
 }
 
@@ -26,8 +27,8 @@ const history = Array.from({ length: 1200 }, (_, index) => bar(index * 60_000))
 function memoryFeed(source: Bar[] = history) {
   let push: ((bar: Bar) => void) | null = null
   const feed: Datafeed = {
-    getBars: vi.fn(async ({ end, limit }) => {
-      const older = source.filter((item) => end === undefined || item.time <= end)
+    getBars: vi.fn(async ({ start, end, limit }) => {
+      const older = source.filter((item) => (start === undefined || item.time >= start) && (end === undefined || item.time <= end))
       return older.slice(Math.max(0, older.length - limit))
     }),
     subscribeBars: vi.fn((_request, onBar) => { push = onBar; return () => { push = null } }),
@@ -89,6 +90,88 @@ describe('数据控制器', () => {
     attachDatafeed(memoryChart(), failing, { symbol: 'X', interval: '1m', onStatus: (status) => errors.push(status) })
     await settle()
     expect(errors.at(-1)).toMatchObject({ state: 'error', message: 'HTTP 451' })
+  })
+
+  describe('加上的序列', () => {
+    /** 加上的序列：存在内存里。 */
+    function memorySeries() {
+      let bars: Bar[] = []
+      return {
+        get bars() { return bars },
+        setData(next: readonly Bar[]) { bars = normalizeBars(next) },
+        prependData(next: readonly Bar[]) { const result = prependBars(bars, next); bars = result.bars; return result.added },
+        update(item: Bar) { bars = applyBarUpdate(bars, item).bars },
+      }
+    }
+
+    it('先拉最新一段、订实时，再往左补到主序列最早那一根；主序列往左翻页后跟着补，不看可见范围', async () => {
+      const chart = memoryChart()
+      attachDatafeed(chart, memoryFeed().feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, page: 500 })
+      const series = memorySeries()
+      const { feed, push } = memoryFeed()
+      attachDatafeed(chart, feed, { symbol: 'ETHUSDT', interval: '1m', initial: 100, page: 150, series })
+      await settle()
+      // 主序列 700–1199 分钟；序列先拉最新 100 根（1100 起），再补两页（按 start 只要主序列那段），盖住 700。
+      expect(series.bars[0].time).toBe(700 * 60_000)
+      expect(series.bars).toHaveLength(500)
+      expect(feed.getBars).toHaveBeenLastCalledWith(expect.objectContaining({ start: 700 * 60_000, limit: 150 }))
+      push(bar(1200 * 60_000))
+      expect(series.bars.at(-1)!.time).toBe(1200 * 60_000)
+      // 可见范围动了、主序列没翻页：不补。
+      const calls = vi.mocked(feed.getBars).mock.calls.length
+      chart.scroll(300)
+      await settle()
+      expect(vi.mocked(feed.getBars).mock.calls.length).toBe(calls)
+      // 主序列翻到 200 分钟：序列跟着补到 200。
+      chart.scroll(10)
+      await settle()
+      chart.scroll(400)
+      await settle()
+      expect(chart.bars[0].time).toBe(200 * 60_000)
+      expect(series.bars[0].time).toBe(200 * 60_000)
+    })
+
+    it('那段时间数据源没有就停，主序列不再往左翻就不再问', async () => {
+      const chart = memoryChart()
+      attachDatafeed(chart, memoryFeed().feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500 })
+      const series = memorySeries()
+      // 序列从 1000 分钟才有。
+      const { feed } = memoryFeed(history.slice(1000))
+      attachDatafeed(chart, feed, { symbol: 'NEW', interval: '1m', initial: 100, page: 50, series })
+      await settle()
+      expect(series.bars[0].time).toBe(1000 * 60_000)
+      const calls = vi.mocked(feed.getBars).mock.calls.length
+      chart.scroll(300)
+      await settle()
+      expect(vi.mocked(feed.getBars).mock.calls.length).toBe(calls)
+    })
+
+    it('序列的数据源出错只报在它自己的状态里，主序列照常', async () => {
+      const chart = memoryChart()
+      const mains: FeedStatus[] = []
+      attachDatafeed(chart, memoryFeed().feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, onStatus: (status) => mains.push(status) })
+      const failing: Datafeed = { getBars: async () => { throw new Error('HTTP 451') }, subscribeBars: () => () => {} }
+      const statuses: FeedStatus[] = []
+      const series = memorySeries()
+      attachDatafeed(chart, failing, { symbol: 'X', interval: '1m', series, onStatus: (status) => statuses.push(status) })
+      await settle()
+      expect(statuses.at(-1)).toMatchObject({ state: 'error', message: 'HTTP 451' })
+      expect(mains.at(-1)).toMatchObject({ state: 'ready' })
+      expect(chart.bars).toHaveLength(500)
+      expect(series.bars).toHaveLength(0)
+    })
+
+    it('断开后不再往序列里放', async () => {
+      const chart = memoryChart()
+      attachDatafeed(chart, memoryFeed().feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500 })
+      const series = memorySeries()
+      const { feed, push } = memoryFeed()
+      const handle = attachDatafeed(chart, feed, { symbol: 'ETHUSDT', interval: '1m', initial: 100, series })
+      handle.detach()
+      await settle()
+      push(bar(1200 * 60_000))
+      expect(series.bars).toHaveLength(0)
+    })
   })
 
   it('解除后不再写入图表', async () => {
