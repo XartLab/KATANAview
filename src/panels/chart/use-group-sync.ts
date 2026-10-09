@@ -1,0 +1,101 @@
+import type { ChartApi } from '@katanaview/chart'
+import { useEffect, useEffectEvent } from 'react'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { barContaining, rangeToTimes, timesToRange } from './group-sync'
+
+// 联动组内同步十字线与可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
+// 两样都是视图状态：十字线随鼠标每秒几十次，范围拖动时每帧一次，所以不进存档，也不走 ctx.dispatch / panelAction
+// （那会写存储、记修改），走宿主的短暂通道 host.link（kit/link-bus.ts）。谁在同一组、开关开没开由宿主定，这里不查别的面板。
+// 防回声：十字线靠引擎事件的 external 标记，别人摆给我的不再发出去；范围靠「摆好之后的样子」，跟它一样的变化不发。
+
+/** 可见范围现在的样子，只用来认出「没变」（摆给别人的范围引起的变化不该再发回去）。 */
+function viewKey(chart: ChartApi): string {
+  const range = chart.visibleLogicalRange()
+  return range ? `${range.from.toFixed(3)}:${range.to.toFixed(3)}` : ''
+}
+
+export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
+  const host = usePanelHost()
+  const id = ctx.instance.id
+  const linked = ctx.instance.group !== null
+  // 光标设成箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
+  const crosshairOn = linked && ctx.sync.crosshair && ctx.settings.cursor !== 'arrow'
+  const timeOn = linked && ctx.sync.time
+  const symbol = useEffectEvent(() => ctx.instance.symbol)
+
+  useEffect(() => {
+    if (!chart || !crosshairOn) return
+    let sent = false
+    const stopEvents = chart.subscribeCrosshair((event) => {
+      // 别人摆给我的十字线：不再发出去，不然两张图互相摆下去。
+      if (event.external) return
+      if (event.bar === null) {
+        if (!sent) return
+        sent = false
+        host.link.publish(id, { type: 'crosshair', at: null })
+        return
+      }
+      sent = true
+      // 价格是那一格价格轴上的值，只有在主图上才是这个品种的价格。
+      const price = event.pane === 'main' ? event.price : null
+      host.link.publish(id, { type: 'crosshair', at: { time: event.bar.time, symbol: symbol(), price } })
+    })
+    const stopLink = host.link.subscribe(id, (message) => {
+      if (message.type !== 'crosshair') return
+      const at = message.at
+      const bars = chart.mainSeries().bars()
+      const index = at ? barContaining(bars, at.time, chart.options().intervalMs) : -1
+      if (!at || index < 0) {
+        chart.setCrosshair(null)
+        return
+      }
+      // 同品种连价格横线一起画，不同品种只画竖线；时间落到包含那一刻的柱。
+      const samePrice = at.symbol !== null && at.symbol === symbol()
+      chart.setCrosshair({ time: bars[index].time, price: samePrice ? at.price : null })
+    })
+    return () => {
+      stopEvents()
+      stopLink()
+      // 光标还在这张图上就拆掉（换品种重建、关了开关）：告诉同组的图收起十字线。
+      if (sent) host.link.publish(id, { type: 'crosshair', at: null })
+    }
+  }, [chart, host, id, crosshairOn])
+
+  // 不同步了（关了开关、出了联动组、改成箭头光标）：收起别人摆在这张图上的十字线。
+  // 不放在上面那个 effect 的清理里：图表整个拆掉时引擎已经没了，清理里不碰它。
+  useEffect(() => {
+    if (chart && !crosshairOn) chart.setCrosshair(null)
+  }, [chart, crosshairOn])
+
+  useEffect(() => {
+    if (!chart || !timeOn) return
+    let seen = viewKey(chart)
+    let count = chart.mainSeries().bars().length
+    let width = chart.element.clientWidth
+    const stopRange = chart.subscribeVisibleRange((event) => {
+      // 来了新柱、补了历史、改了图的大小引起的挪动不发：每张图自己会跟着最新一根走，发出去只会一次次拨偏。
+      const passive = event.count !== count || chart.element.clientWidth !== width
+      count = event.count
+      width = chart.element.clientWidth
+      const now = viewKey(chart)
+      const changed = now !== seen
+      seen = now
+      if (passive || !changed) return
+      const range = chart.visibleLogicalRange()
+      const times = range && rangeToTimes(chart.mainSeries().bars(), chart.options().intervalMs, range)
+      if (times) host.link.publish(id, { type: 'range', ...times })
+    })
+    const stopLink = host.link.subscribe(id, (message) => {
+      if (message.type !== 'range') return
+      const range = timesToRange(chart.mainSeries().bars(), chart.options().intervalMs, message)
+      if (range) chart.setVisibleLogicalRange(range)
+      // 刚按组里的范围摆好：它引起的变化是回声，不发回去。
+      seen = viewKey(chart)
+    })
+    return () => {
+      stopRange()
+      stopLink()
+    }
+  }, [chart, host, id, timeOn])
+}

@@ -23,6 +23,7 @@ import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import type { CompareView } from './compare'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
 import type { ChartStatus } from './trade-feed'
+import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
@@ -332,6 +333,7 @@ export function LiveChart({
   }, [api, onLegend])
 
   useAlertLines(api, symbol, ctx.openDialog)
+  useGroupSync(api, ctx)
 
   return <div ref={host} className="kc-live-chart" />
 }

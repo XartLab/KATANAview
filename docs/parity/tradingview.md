@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 9 | 16 | 17 | 22 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 8 | 8 | 14 | 4 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 29 | 22 | 33 | 6 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 32 | 22 | 30 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 13 | 1 |
-| **合计** | **763** | **95** | **84** | **467** | **117** |
+| **合计** | **763** | **98** | **84** | **464** | **117** |
 
 ## 1. Chart types（图表类型）
 
@@ -800,9 +800,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 28 | Resize charts in layout | 调整各图大小 | 有 | 拖分隔条调大小，双击恢复 | — | https://www.tradingview.com/support/solutions/43000629993-i-would-like-to-resize-the-charts-of-my-layout/ |
 | 29 | Sync in layout: Symbol | 同步品种 | 有 | 联动组 A–D：同组换品种一起换（model.ts setWidgetSymbol） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
 | 30 | Sync in layout: Interval | 同步周期 | 有 | 联动组菜单「组内同步：周期」（store.ts syncPeers） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
-| 31 | Sync in layout: Crosshair | 同步十字线 | 没有 | 有入口：联动组菜单「组内同步：十字线」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
-| 32 | Sync in layout: Time | 同步时间 | 没有 | 有入口：联动组菜单「组内同步：时间」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
-| 33 | Sync in layout: Date range | 同步可见区间（只支持按时间的图表类型（Bars、Candles、Hollow candles、Line、Area、Baseline、Heikin Ashi）） | 没有 | — | [#160] | https://www.tradingview.com/blog/en/date-range-synchronization-31642/ |
+| 31 | Sync in layout: Crosshair | 同步十字线 | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图画同一时刻的十字线（周期不同落到包含那一刻的柱；同品种连价格横线） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
+| 32 | Sync in layout: Time | 同步时间 | 有 | 联动组菜单「组内同步：时间」：平移、缩放一张图，同组别的图的可见时间范围跟着变（周期不同也按时间对齐） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
+| 33 | Sync in layout: Date range | 同步可见区间（只支持按时间的图表类型（Bars、Candles、Hollow candles、Line、Area、Baseline、Heikin Ashi）） | 有 | 同一个「组内同步：时间」开关：同组的图可见时间范围对齐；另一张图的间距到了上限放不下时尽量接近 | — | https://www.tradingview.com/blog/en/date-range-synchronization-31642/ |
 | 34 | Sync selected charts (emoji groups) | 分组同步（状态行或系列右键菜单的同步图标里选 emoji，同 emoji 的图按 Symbol/Interval 同步） | 有 | 联动组 A–D 就是分组同步（品种；周期按工作区开关） | — | https://www.tradingview.com/support/solutions/43000761094-how-to-sync-selected-charts/ |
 | 35 | Same symbol on different timeframes | 同品种多周期 | 有 | 开几个图表面板各设周期，同一联动组共享品种 | — | https://www.tradingview.com/support/solutions/43000762821-how-to-display-the-same-symbol-at-different-time-frames/ |
 | 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 部分 | 点哪格哪格成当前；没有 Shift+Tab | [#161] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
