@@ -17,7 +17,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   PRODUCTS,
@@ -109,14 +109,16 @@ export function SymbolSearch({
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [active, setActive] = useState(0)
   const [note, setNote] = useState<string | null>(null)
-  useEffect(() => {
-    if (!dialog) return
+  // 每次打开（换了 dialog）从头填：跟上一次打开的比，在渲染时调整。
+  const [openedFor, setOpenedFor] = useState<typeof dialog>(null)
+  if (dialog && dialog !== openedFor) {
+    setOpenedFor(dialog)
     setQuery(dialog.query ?? '')
     setCurrent(dialog.mode === 'watchlist' ? null : (dialog.symbol ?? null))
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
     setActive(0)
     setNote(null)
-  }, [dialog])
+  }
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
   const rows = useMemo(

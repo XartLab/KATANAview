@@ -26,6 +26,8 @@ export function RollingText({ text, value, animate }: { text: string; value: num
   })
   if (text !== roll.text) {
     // 由 props 推导的状态，照 React 文档在渲染时调整（不走 effect，避免先闪一帧旧字）。
+    // 节流要看真实时间（距上一次滚动够不够 1 秒）。渲染被丢弃重来时最多多滚或少滚一次，看不出来。
+    // oxlint-disable-next-line react/purity
     const now = performance.now()
     const rolls = animate && text.length === roll.text.length && now - roll.rolledAt >= ROLL_QUIET_MS
     setRoll({

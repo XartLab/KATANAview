@@ -16,7 +16,7 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
@@ -342,9 +342,10 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
   const alerts = useSelector(host.store, (state) => state.prefs.alerts.alerts)
   const lines = useRef(new Map<string, AlertLine>())
   const mine = alerts.filter((alert) => alert.symbol === symbol && alert.status === 'active')
-  useEffect(() => {
-    if (!api) return
-    syncAlertLines(lines.current, mine, api, token('--signal-amber', '#ffc03a'), (id, price) => {
+  // 线只在告警的价、条件变了（或换了图）时重画；画的时候读最新的告警与回调。
+  const signature = mine.map((alert) => `${alert.id}:${alert.price}:${alert.condition}`).join(',')
+  const sync = useEffectEvent((chart: ChartApi) => {
+    syncAlertLines(lines.current, mine, chart, token('--signal-amber', '#ffc03a'), (id, price) => {
       const result = host.alertAction({ type: 'edit', id, patch: { price } })
       if (result.ok) return
       // 没存上（例：已经过了到期时间）：线放回告警原来的价，打开编辑窗填好拖到的价，在那里能看到为什么、改了再存。
@@ -352,7 +353,10 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
       if (alert) lines.current.get(id)?.line.applyOptions({ price: alert.price })
       openDialog({ type: 'alert', id, price })
     })
-  }, [api, mine.map((alert) => `${alert.id}:${alert.price}:${alert.condition}`).join(',')])
+  })
+  useEffect(() => {
+    if (api) sync(api)
+  }, [api, signature])
   useEffect(() => {
     if (!api) return
     return api.subscribeDblClick((event) => {

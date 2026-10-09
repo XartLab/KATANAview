@@ -30,25 +30,26 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const [fit, setFit] = useState({ left: left.length, right: right.length })
   const measureRef = useRef(() => {})
 
-  measureRef.current = () => {
-    const element = ref.current
-    if (!element) return
-    element.querySelectorAll<HTMLElement>('[data-tool]').forEach((node) => {
-      if (!node.hidden && node.offsetWidth > 0) widths.current.set(node.dataset.tool!, node.offsetWidth + 2)
-    })
-    const width = (tool: ToolSpec) => widths.current.get(tool.id) ?? FALLBACK_WIDTH
-    const total = (tools: readonly ToolSpec[]) => tools.reduce((sum, tool) => sum + width(tool), 0)
-    const available = element.clientWidth - 2 * MORE_WIDTH
-    let next: { left: number; right: number }
-    if (total(left) + total(right) <= available) next = { left: left.length, right: right.length }
-    else if (total(left) <= available)
-      next = { left: left.length, right: fitCount(right, width, available - total(left)) }
-    else next = { left: fitCount(left, width, available), right: 0 }
-    setFit((current) => (current.left === next.left && current.right === next.right ? current : next))
-  }
-
-  // 每次渲染后重算（工具增删、改名都会改变宽度），尺寸变化时也重算。
-  useLayoutEffect(() => measureRef.current())
+  // 每次渲染后重算（工具增删、改名都会改变宽度），尺寸变化时也重算。量法用这一次渲染的工具，在提交之后换上，不在渲染里写 ref。
+  useLayoutEffect(() => {
+    measureRef.current = () => {
+      const element = ref.current
+      if (!element) return
+      element.querySelectorAll<HTMLElement>('[data-tool]').forEach((node) => {
+        if (!node.hidden && node.offsetWidth > 0) widths.current.set(node.dataset.tool!, node.offsetWidth + 2)
+      })
+      const width = (tool: ToolSpec) => widths.current.get(tool.id) ?? FALLBACK_WIDTH
+      const total = (tools: readonly ToolSpec[]) => tools.reduce((sum, tool) => sum + width(tool), 0)
+      const available = element.clientWidth - 2 * MORE_WIDTH
+      let next: { left: number; right: number }
+      if (total(left) + total(right) <= available) next = { left: left.length, right: right.length }
+      else if (total(left) <= available)
+        next = { left: left.length, right: fitCount(right, width, available - total(left)) }
+      else next = { left: fitCount(left, width, available), right: 0 }
+      setFit((current) => (current.left === next.left && current.right === next.right ? current : next))
+    }
+    measureRef.current()
+  })
   useLayoutEffect(() => {
     const element = ref.current
     if (!element) return

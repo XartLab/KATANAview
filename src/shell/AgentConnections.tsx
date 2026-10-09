@@ -1,6 +1,7 @@
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '../connections/agents'
+import type { AliceClient } from '../connections/alice'
 import { Led } from '../ui/Led'
 import { TextInput } from '../ui/TextInput'
 import { Toggle } from '../ui/Toggle'
@@ -11,23 +12,25 @@ import { Toggle } from '../ui/Toggle'
 type Probe = { state: 'checking' } | { state: 'ok'; version: string } | { state: 'down'; message: string }
 
 function useProbe(agent: AgentPref, open: boolean): Probe | null {
-  const [probe, setProbe] = useState<Probe | null>(null)
+  const client = open && agent.connected === 'openalice' ? agentClient(agent) : null
+  // 结果记着是探哪个客户端的：换了地址先算「正在连接」；关了窗就清掉，下次打开重新探。
+  const [result, setResult] = useState<{ client: AliceClient; probe: Probe } | null>(null)
+  if (client === null && result !== null) setResult(null)
   useEffect(() => {
-    const client = agentClient(agent)
-    if (!open || agent.connected !== 'openalice' || !client) {
-      setProbe(null)
-      return
-    }
+    if (!client) return
     const controller = new AbortController()
-    setProbe({ state: 'checking' })
     // probe 自己接住错误、不会 reject。
-    void client.probe(controller.signal).then((result) => {
+    void client.probe(controller.signal).then((answer) => {
       if (!controller.signal.aborted)
-        setProbe(result.ok ? { state: 'ok', version: result.version } : { state: 'down', message: result.message })
+        setResult({
+          client,
+          probe: answer.ok ? { state: 'ok', version: answer.version } : { state: 'down', message: answer.message },
+        })
     })
     return () => controller.abort()
-  }, [agent.connected, agent.url, open])
-  return probe
+  }, [client])
+  if (client === null) return null
+  return result?.client === client ? result.probe : { state: 'checking' }
 }
 
 export function AgentConnections({
@@ -41,7 +44,12 @@ export function AgentConnections({
 }) {
   const probe = useProbe(agent, open)
   const [draft, setDraft] = useState(agent.url)
-  useEffect(() => setDraft(agent.url), [agent.url])
+  // 地址在别处改了（存的时候被规整过），输入框跟着换：跟上一次的地址比，在渲染时调整。
+  const [shownUrl, setShownUrl] = useState(agent.url)
+  if (agent.url !== shownUrl) {
+    setShownUrl(agent.url)
+    setDraft(agent.url)
+  }
   const toggle = (id: AgentId, on: boolean) =>
     onChange({ ...agent, connected: on ? id : agent.connected === id ? null : agent.connected })
   const commitUrl = () => {
