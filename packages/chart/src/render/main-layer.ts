@@ -1,3 +1,4 @@
+import { drawAddedSeries } from './added-series'
 import { drawAxes, drawGrid } from './axes'
 import { px, strokeRow, withAlpha, type Ctx } from './canvas'
 import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
@@ -8,7 +9,8 @@ import { drawMarks, edgeLabels } from './study-marks'
 import { drawProfiles } from './study-profiles'
 import { drawStudy } from './study-plots'
 
-// 主层：背景、网格、各窗格内容（底层可画层、成交量分布、成交量、序列、指标、现价线、普通层可画层）、补历史淡入、坐标轴、价格标签。
+// 主层：背景、网格、各窗格内容（底层可画层、成交量分布、成交量、主序列、加上的序列、指标、现价线、普通层可画层）、补历史淡入、
+// 坐标轴、价格标签。
 // 十字线和一直在动的东西在上层（overlay-layer.ts），十字线移动只重画上层。
 
 export function drawMain(ctx: Ctx, frame: Frame) {
@@ -38,6 +40,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent, marks)
+      drawAddedSeries(ctx, view, frame.series ?? [])
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)

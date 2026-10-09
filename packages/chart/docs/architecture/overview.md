@@ -16,9 +16,9 @@
 |---|---|
 | `src/index.ts` | 公开出口，包外只从这里引入。 |
 | `src/motion/` | 动效常数与基本件：指数逼近、甩动、补间、淡入淡出、动量箭头状态机。 |
-| `src/model/` | 数据与计算：公开类型与默认选项（`types.ts`）、数据规整与平均 K（`bars.ts`）、时间轴、时间刻度、价格轴、窗格布局、极值算法、数字格式，以及把它们组起来的 `chart-model.ts`（数据、指标、窗格、自动缩放、读数）。 |
+| `src/model/` | 数据与计算：公开类型与默认选项（`types.ts`）、数据规整与平均 K（`bars.ts`）、加上的序列与它们对到主序列上（`series.ts`）、时间轴、时间刻度、价格轴、窗格布局、极值算法、数字格式，以及把它们组起来的 `chart-model.ts`（数据、指标、窗格、加上的序列、自动缩放、读数）。 |
 | `src/studies/` | 指标注册表与计算。 |
-| `src/render/` | 画法：帧（`frame.ts`）、画布基本件、K 线几何（`candle-geometry.ts`）、蜡烛、其他图型与成交量、指标画法、价格标签、坐标轴、可画层调度、主层、上层。 |
+| `src/render/` | 画法：帧（`frame.ts`）、画布基本件、K 线几何（`candle-geometry.ts`）、蜡烛、其他图型与成交量、加上的序列（`added-series.ts`）、指标画法、价格标签、坐标轴、可画层调度、主层、上层。 |
 | `src/primitives/` | 可画层接口（`primitive.ts`）、价格线、内置可画层（极值标注、价格轴最高 / 最低、动量箭头、脉冲，各一个文件），表格副图的拖行排序（`table-rows.ts`，引擎按表格副图挂）。 |
 | `src/view/` | DOM 与两层画布（`surface.ts`）、回到最新按钮、指针与滚轮（`interaction.ts`，换算在 `wheel.ts`）、逐帧绘制与动效（`chart-view.ts`）。 |
 | `src/data/` | 数据源接口（照 TradingView Datafeed）与向左翻页；盘口维护与逐笔建柱（纯计算，Worker 也能用）。 |
@@ -42,6 +42,7 @@
 - **设备像素**：画布底图与绘制用设备像素。画布大小按 `device-pixel-content-box` 取，等于 CSS 尺寸 × 缩放；
   浏览器报的值跟「CSS × 缩放」差出 2px 以上时不信它（模拟缩放时它会按 1 倍报）。175%、125% 这类非整数缩放下文字和细线才不糊。
 - **逻辑序号**：第 i 根 K 线中心在序号 i，占 [i − 0.5, i + 0.5)；可带小数、可小于 0、可超出数据（未来区域，给绘图用）。
+  序号就是主序列的序号：加上的序列对到主序列的 K 线上，不另排时间轴（照 TradingView，见 [决策记录 0014](adr/0014-main-series-owns-time-scale.md)）。
 - **x** 相对图表左边；**y** 相对所在窗格顶边（照 lightweight-charts）。主图窗格 id 是 `main`，副图 id 是指标实例 id。
 - **视图定位**照 TradingView：每根间距 `barSpacing` + 最新一根右侧空几根 `rightOffset`；往左补历史时视图不动，
   看历史时（最新一根不在视野内）来了新 K 线，视图也不动。

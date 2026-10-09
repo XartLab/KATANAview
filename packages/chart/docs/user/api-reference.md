@@ -30,6 +30,30 @@
 | `update(bar, kind?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。 |
 | `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
 
+## 加序列
+
+对比、叠加的品种（照 lightweight-charts 的 `addSeries`）。时间轴由主序列定（照 TradingView）：序列的 K 线对到主序列的 K 线上，
+落在主序列同一根里的几根并成一根，早于主序列第一根的不显示，主序列没有 K 线的时刻不显示。见
+[决策记录 0014](../architecture/adr/0014-main-series-owns-time-scale.md)。
+
+| 接口 | 说明 |
+|---|---|
+| `addSeries(type, options?)` | 加一个序列，返回 `SeriesApi`。`type`：`line`、`area`、`candles`、`bars`（`ADDED_SERIES_TYPES`）。画在主图上、主序列之上，按加的先后。选项见 [选项](options.md#加上的序列)。 |
+
+`SeriesApi` 有上面那四个数据接口，外加：
+
+| 接口 | 说明 |
+|---|---|
+| `applyOptions(patch)` / `options()` | 改选项 / 读选项。 |
+| `barAt(index)` | 主序列第 `index` 根那里这个序列的 K 线（对齐后的，几根并成的那根；原价，不是百分比）；没对上是 `null`。图例读十字线那一根用。 |
+| `remove()` | 从图上拿掉；拿掉以后句柄再调不做事。 |
+
+- 价格轴：`priceScaleId` 默认 `'right'`，跟主序列共用主图价格轴，自动缩放一起算，价格轴上标出最新值（序列的颜色）。给别的 id 是叠加轴：
+  不画坐标轴、自己缩放、上下各留 10%，几个序列给同一个 id 就共用。
+- 比较：主图价格轴设成百分比坐标（`priceScale.mode: 'percent'`）时，共用主图价格轴的序列按自己可见的第一个值算百分比，
+  跟主序列从同一个 0% 起比涨跌（照 TradingView 的「比较」）。
+- 线、面积跨过没对上的那几根直接连过去；蜡烛、美国线没对上的那根不画。
+
 ## 视图
 
 | 接口 | 说明 |
@@ -151,7 +175,8 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 
 ## 其他导出
 
-`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、`SOURCES`、
+`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
+`ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
 [数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`TradeBarRule`、`UpdateKind` 等）。
+`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`TradeBarRule`、`UpdateKind` 等）。

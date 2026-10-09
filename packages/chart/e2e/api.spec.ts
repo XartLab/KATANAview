@@ -260,3 +260,38 @@ test('同一时间开的几根柱是几根：append 新开一根，replace 改�
   expect(result.closes).toEqual([0, 2])
   expect(result.x).toBeCloseTo(result.first!, 6)
 })
+
+test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的那根；画在图上；拿掉以后不画，句柄再调不做事', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { chart, history, fiveMinute } = window.harness
+    /** 主层画布上序列颜色（#4fa3ff）的像素有多少。 */
+    const blue = () => {
+      const canvas = document.querySelectorAll('canvas')[0]
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+      let count = 0
+      for (let at = 0; at < data.length; at += 4) if (Math.abs(data[at] - 0x4f) < 8 && Math.abs(data[at + 1] - 0xa3) < 8 && Math.abs(data[at + 2] - 0xff) < 8) count++
+      return count
+    }
+    const none = blue()
+    const series = chart!.addSeries('line', { color: '#4fa3ff' })
+    series.setData(fiveMinute)
+    await window.harness.frames(2)
+    const drawn = blue()
+    // 每根 5 分钟柱落在开盘时间相同的那根 1 分钟柱上，中间几根没对上。
+    const at = history.findIndex((bar) => bar.time === fiveMinute[1].time)
+    const aligned = [series.barAt(at)?.close ?? null, series.barAt(at + 1)]
+    const count = history.filter((_, index) => series.barAt(index) !== null).length
+    const before = series.bars().length
+    series.remove()
+    series.setData([])
+    await window.harness.frames(2)
+    return { none, drawn, removed: blue(), aligned, close: fiveMinute[1].close, count, five: fiveMinute.length, before, after: series.bars().length }
+  })
+  expect(result.aligned).toEqual([result.close, null])
+  // 只有开在主序列第一根之前的那根 5 分钟柱可能没对上（主序列不从整 5 分钟开始时）。
+  expect(result.count).toBeGreaterThanOrEqual(result.five - 1)
+  expect(result.none).toBe(0)
+  expect(result.drawn).toBeGreaterThan(200)
+  expect(result.removed).toBe(0)
+  expect(result.after).toBe(result.before)
+})

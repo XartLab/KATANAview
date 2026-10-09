@@ -29,6 +29,19 @@
 | `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
 | `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
 
+## 加上的序列
+
+`addSeries(type, options)` 与序列的 `applyOptions(patch)` 收部分选项（`SeriesOptions`，默认 `DEFAULT_SERIES_OPTIONS`）。
+
+| 选项 | 默认 | 说明 |
+|---|---|---|
+| `color` | `'#4fa3ff'` | 线、面积的颜色，也是价格轴上最新值标签的底色。 |
+| `up` / `down` | `null` / `null` | 蜡烛、美国线的涨跌色；`null` 用图的涨跌色。标签按最后一根的涨跌上色。 |
+| `priceScaleId` | `'right'` | `'right'` 跟主序列共用主图价格轴；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
+| `lastValueVisible` | `true` | 主图价格轴上标出最新值。叠加轴上的不标。 |
+| `visible` | `true` | 关了不画、不算进自动缩放、不标最新值，数据照收。 |
+| `precision` | `null` | 价格小数位；`null` 从数据推断。 |
+
 ## 足迹（`footprint`）
 
 图型选 `footprint` 时每根柱画成按价位排的格子（照 ATAS 的 Footprint 设置，Full Row）。柱要带价位明细（`priceVolumes`，

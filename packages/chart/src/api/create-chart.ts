@@ -3,7 +3,7 @@ import { ChartModel } from '../model/chart-model'
 import type { ChartOptions, DeepPartial } from '../model/types'
 import { priceLine } from '../primitives/price-line'
 import { createChartView } from '../view/chart-view'
-import type { ChartApi, SeriesDataApi } from './chart-api'
+import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
 
 // createChart：把引擎挂到一个 DOM 容器上。数据与计算在 ChartModel（model/），画面、动效与输入在 ChartView（view/），
 // 这里只把公开接口接到两者上。
@@ -33,6 +33,33 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   return {
     element: view.element,
     mainSeries: () => main,
+    addSeries(type, options = {}) {
+      const series = model.addSeries(type, options)
+      let removed = false
+      // 拿掉以后再调不做事：宿主可能还拿着句柄。
+      const live = (change: () => void) => { if (!removed) { change(); view.invalidate() } }
+      view.invalidate()
+      const api: SeriesApi = {
+        setData: (bars) => live(() => series.setData(bars, model.raw)),
+        prependData(bars) {
+          let added = 0
+          live(() => { added = series.prependData(bars, model.raw) })
+          return added
+        },
+        update: (bar, kind) => live(() => series.update(bar, kind, model.raw)),
+        bars: () => series.raw,
+        applyOptions: (patch) => live(() => model.applySeriesOptions(series, patch)),
+        options: () => series.options,
+        barAt: (index) => series.aligned[index] ?? null,
+        remove() {
+          if (removed) return
+          model.removeSeries(series)
+          view.invalidate()
+          removed = true
+        },
+      }
+      return api
+    },
     applyOptions(patch) {
       const { restyled } = model.applyOptions(patch)
       view.optionsChanged(restyled, Boolean(patch.colors))
