@@ -275,7 +275,7 @@ Nothing has been released yet. This entry describes what the application does to
 - **Talk to OpenAlice.** The Connections dialog has an Agent section for OpenAlice running on the
   same computer: turn it on, change the address if yours differs from the default
   `http://127.0.0.1:47331`, and the status light shows the OpenAlice version once it is reachable
-  or says why it is not. The new "会话" (Session) panel under OpenAlice is a conversation with it:
+  or says why it is not; only one agent is connected at a time. The new "会话" (Session) panel under OpenAlice is a conversation with it:
   your first message starts a new session that the panel remembers across reloads, replies stream
   in as formatted text, and the agent's thinking and tool calls fold into one line each that you
   can open to see the arguments and results. When the agent needs your permission or an answer, a
