@@ -1,6 +1,7 @@
 import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '../instruments'
 import { simDepth } from './depth'
+import { simLiquidations } from './liquidations'
 import { MINUTE, SIM_EPOCH, type SimInstrument } from './minute'
 import { SIM_INSTRUMENTS, simBars, simInstrumentByRef, simLiveBar, simQuote } from './sim-market'
 import { simTrades } from './trades'
@@ -98,6 +99,23 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
         const trades = simTrades(instrument, { start: sent + 1, end: now, limit: Infinity, now })
         sent = now
         if (trades.length) onTrades(trades)
+      })
+    },
+    async getLiquidations({ symbol, start, end, limit, signal }) {
+      signal.throwIfAborted()
+      return simLiquidations(resolve(symbol), { start, end, limit, now: clock.now() })
+    },
+    subscribeLiquidations({ symbol }, onLiquidations, onStatus) {
+      const instrument = resolve(symbol)
+      // 跟逐笔一样：每次推 (上次推到的时刻, 现在]。
+      let sent = Math.floor(clock.now())
+      onStatus?.(true)
+      return clock.every(STREAM_TICK_MS, () => {
+        const now = Math.floor(clock.now())
+        if (now <= sent) return
+        const items = simLiquidations(instrument, { start: sent + 1, end: now, limit: Infinity, now })
+        sent = now
+        if (items.length) onLiquidations(items)
       })
     },
     subscribeDepth({ symbol }, onDepth, onStatus) {

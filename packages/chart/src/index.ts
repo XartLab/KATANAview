@@ -2,7 +2,7 @@
 
 export { createChart } from './api/create-chart'
 export type { ChartApi } from './api/chart-api'
-export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, type DepthHistoryRequest, type DepthLevel, type DepthSnapshot, type DepthUpdate, type FeedStatus, type FeedStatusListener, type Quote, type Trade, type TradesRequest, type VolumeAtPriceRequest } from './data/datafeed'
+export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, type DepthHistoryRequest, type DepthLevel, type DepthSnapshot, type DepthUpdate, type FeedStatus, type FeedStatusListener, type Liquidation, type Quote, type Trade, type TradesRequest, type VolumeAtPriceRequest } from './data/datafeed'
 export { OrderBook } from './data/order-book'
 export { tradeBars, type TradeBarRule, type TradeBars } from './data/trade-bars'
 export { heikinAshi, inferPrecision, type UpdateKind } from './model/bars'
