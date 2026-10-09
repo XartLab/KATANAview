@@ -8,6 +8,7 @@ import { LIQUIDITY_STATS_PAINTER, createLiquidityStatsPainter } from './panels/l
 import type { PainterFactory } from './panels/kit/paint-protocol'
 import { MARKET_STATS_PAINTER, createMarketStatsPainter } from './panels/market-stats/market-stats-painter'
 import { TAPE_PAINTER, createTapePainter } from './panels/tape/tape-painter'
+import { FLOW_PAINTER, createFlowPainter } from './panels/trades-liquidations/tl-painter'
 import { VOLUME_STATS_PAINTER, createVolumeStatsPainter } from './panels/volume-stats/volume-stats-painter'
 
 // 面板种类 → 画家：画图 Worker（paint-worker.ts）按它建画家；面板的截图测试台（e2e/harness/panel.tsx）也用这一张，
@@ -22,4 +23,5 @@ export const PAINTERS: Readonly<Record<string, PainterFactory>> = {
   [VOLUME_STATS_PAINTER]: createVolumeStatsPainter,
   [LIQUIDITY_STATS_PAINTER]: createLiquidityStatsPainter,
   [MARKET_STATS_PAINTER]: createMarketStatsPainter,
+  [FLOW_PAINTER]: createFlowPainter,
 }

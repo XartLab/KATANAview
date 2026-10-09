@@ -1,0 +1,81 @@
+import { LayoutGrid, Settings } from 'lucide-react'
+import { Segmented } from '../../ui/Segmented'
+import { groupTool, symbolTool } from '../kit/common-tools'
+import { DropdownTool } from '../kit/MenuEntries'
+import { ToolButton } from '../kit/PanelToolbar'
+import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
+import { templateEntries } from '../kit/TemplatesDialog'
+import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { LIQUIDATION_TIERS, TRADE_TIERS } from './tl-model'
+import { DEFAULT_ROW_HEIGHT, DEFAULT_SPLIT, MAX_SPLIT, MIN_SPLIT, SECTIONS } from './tl-settings'
+import { TradesLiquidationsBody } from './TradesLiquidationsBody'
+
+// 成交与强平：目录里的「成交与强平」（OpenMarket Trade & Liquidations，2026-10-09 读自其用户指南）。
+// 设置照它的 T&L Settings：两段各自显示、门槛（成交、强平各四道）与倍数、两段各自的提示音；外观照表格面板共用的三组。
+// 多品种合成一条流先不做（#131 决定 1）。
+
+const TIER_NAMES = ['第一道（显示的下限）', '第二道', '第三道', '第四道（大单，行加高）']
+/** 倍数的预设：一次放大或缩小全部门槛。 */
+const MULTIPLIERS: readonly number[] = [0.1, 0.5, 1, 2, 5, 10]
+
+const tierFields = (prefix: string, label: string, defaults: readonly number[]): FieldSpec[] => defaults.map((value, index): FieldSpec => ({
+  key: `${prefix}${index + 1}`, label: `${label}：${TIER_NAMES[index]}`, tab: 'tiers', type: 'number', default: value, min: 0, max: 100_000_000, step: 100, unit: '$',
+  tip: index === 0 ? '金额（美元）不到它的不显示；四道门槛分四档，档越高底色越深' : undefined,
+}))
+
+const fields: FieldSpec[] = [
+  { key: 'sections', label: '显示', tab: 'sections', type: 'enum', default: 'both', options: SECTIONS, tip: '上面成交、下面强平；可以只看一段' },
+  { key: 'split', label: '成交那一段的高度', tab: 'sections', type: 'number', default: DEFAULT_SPLIT, min: MIN_SPLIT, max: MAX_SPLIT, step: 5, unit: '%', tip: '也可以拖两段中间的分隔条' },
+  { key: 'tradeSound', label: '成交的提示音', tab: 'sections', type: 'bool', default: false, tip: '实时进来、过了第一道门槛的成交响一声，档越高音越高；音量跟全局提示音' },
+  { key: 'liquidationSound', label: '强平的提示音', tab: 'sections', type: 'bool', default: false, tip: '实时进来、过了第一道门槛的强平响一声' },
+  { key: 'multiplier', label: '倍数', tab: 'tiers', type: 'number', default: 1, min: 0.01, max: 1000, step: 0.5, tip: '全部门槛一起乘它（OpenMarket 的 Multiplier）' },
+  ...tierFields('tradeTier', '成交', TRADE_TIERS),
+  ...tierFields('liquidationTier', '强平', LIQUIDATION_TIERS),
+  ...tableColorFields,
+  { key: 'buyColor', label: '买', tab: 'colors', type: 'color', default: '', tip: '主动买、多头被强平那一行；留空用主题的涨色' },
+  { key: 'sellColor', label: '卖', tab: 'colors', type: 'color', default: '', tip: '主动卖、空头被强平那一行；留空用主题的跌色' },
+  // OpenMarket 的普通行 25px 高。
+  ...tableTextFields.map((field): FieldSpec => field.key === 'rowHeight' && field.type === 'number' ? { ...field, default: DEFAULT_ROW_HEIGHT } : field),
+  ...tableNumberFields,
+]
+
+const multiplierLabel = (value: number) => `×${value}`
+const multiplierEntries = (ctx: PanelContext): MenuEntry[] => [
+  ...MULTIPLIERS.map((value): MenuEntry => ({ type: 'item', label: multiplierLabel(value), checked: Number(ctx.settings.multiplier) === value, onSelect: () => ctx.dispatch({ type: 'set', key: 'multiplier', value }) })),
+  { type: 'separator' },
+  { type: 'item', label: '改门槛…', onSelect: () => ctx.openSettings('tiers') },
+]
+
+const tools: ToolSpec[] = [
+  groupTool,
+  symbolTool,
+  {
+    id: 'sections', label: '显示', side: 'left',
+    render: (ctx) => <Segmented size="sm" label="显示" value={String(ctx.settings.sections)} options={SECTIONS} onValue={(value) => ctx.dispatch({ type: 'set', key: 'sections', value })} />,
+    menu: (ctx) => ({ type: 'submenu', label: '显示', entries: SECTIONS.map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.sections === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'sections', value: id }) })) }),
+  },
+  {
+    id: 'multiplier', label: '倍数', side: 'left',
+    render: (ctx) => <DropdownTool title={`门槛倍数：${multiplierLabel(Number(ctx.settings.multiplier))}`} label={<>{multiplierLabel(Number(ctx.settings.multiplier))}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={multiplierEntries(ctx)} className="kc-tool-text" />,
+    menu: (ctx) => ({ type: 'submenu', label: '门槛倍数', entries: multiplierEntries(ctx) }),
+  },
+  {
+    id: 'templates', label: '模板', side: 'right',
+    render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,
+    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+  },
+  {
+    id: 'settings', label: '设置', side: 'right',
+    render: (ctx) => <ToolButton label="设置" onClick={() => ctx.openSettings()}><Settings /></ToolButton>,
+    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.openSettings() }),
+  },
+]
+
+export const tradesLiquidationsSpec: PanelSpec = {
+  kind: 'tradesLiquidations',
+  tabs: [['sections', '两段'], ['tiers', '门槛'], ['colors', '配色'], ['text', '文字'], ['numbers', '数字格式']],
+  fields,
+  tools,
+  Body: TradesLiquidationsBody,
+  status: (instance) => instance.symbol === null ? 'no-symbol' : 'disconnected',
+}
