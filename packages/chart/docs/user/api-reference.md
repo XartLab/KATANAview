@@ -164,6 +164,16 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。 |
 
+## 买一、卖一
+
+选项 `bidAsk` 决定画不画（线、价格轴标签各自能开，见 [选项](options.md)），价格从下面这里给。
+
+| 接口 | 说明 |
+|---|---|
+| `setBidAsk(quote)` | 给当下的最优买卖价 `{ bid, ask }`（都是正数或 `null`）。某一侧是 `null` 就不画那一侧，整个 `null`（断线、没有盘口）两条都不画——不拿现价顶。价没变不重画。 |
+| `bidAsk()` | 图上现在持有的买一、卖一；没有时 `null`。 |
+| `attachBidAsk(chart, feed, { symbol })` | 订阅数据源的实时盘口（`subscribeDepth`），每次把最优买卖价交给 `setBidAsk`；断线时摘掉、重连的整本到了再画。数据源没有盘口就什么也不画。返回 `{ detach() }`，`detach` 退订并摘掉价。见 [数据源](datafeed.md#买一卖一)。 |
+
 ## 盘口热力
 
 主出口给数据与配色（纯计算，主线程、Worker 都能用）；GPU 部分在第二个出口 `@katanaview/chart/gpu`（用了 three.js）。

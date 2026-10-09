@@ -151,6 +151,21 @@ const compare = attachDatafeed(chart, datafeed, { symbol: 'ETHUSDT', interval: '
 - 不看可见范围：主序列往左翻了页（根数变了）就再看一次，跟着补到同一段时间。那段时间数据源没有的，主序列不再往左翻就不再问。
 - 状态报在它自己的 `onStatus` 里；它出错不影响主序列。
 
+## 买一卖一
+
+`attachBidAsk(chart, datafeed, { symbol })` 订阅 `subscribeDepth`，用一本订单簿（`OrderBook`）接住整本与增量，每次把最优买价、卖价交给 `chart.setBidAsk`；
+线与标签画不画看选项 `bidAsk`（默认关），关着时宿主不必订阅。
+
+- 买一卖一是「当下」的状态，不是历史：盘口断线（`onStatus(false)`）时摘掉图上的价、丢掉旧的整本，重连后数据源先推整本，整本到了再画，之前的增量没有底不画。
+- 某一侧没有挂单就只画另一侧；两侧都没有（或数据源没有 `subscribeDepth`）什么也不画，不拿成交价、现价去凑。
+- `detach()` 退订并摘掉图上的价。
+
+```ts
+const quote = attachBidAsk(chart, datafeed, { symbol: 'BTCUSDT' })
+chart.applyOptions({ bidAsk: 'both' })
+quote.detach()
+```
+
 ## 逐笔建柱
 
 `tradeBars(rule, tickSize)` 把逐笔建成柱：时间柱、ATAS 的六种非时间柱，以及 Order Flow 的一笔一根。每根柱同时累出价位明细与柱内 Delta 的高低，
