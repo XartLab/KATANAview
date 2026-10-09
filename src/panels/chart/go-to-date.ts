@@ -1,0 +1,236 @@
+import { formatCrosshairTime } from '@katanaview/chart'
+import { TIMEFRAME_MS } from './shared'
+
+// 「转到日期」「自定义区间」和底部区间快捷键的纯逻辑（#194）：区间 → 周期的对应、日期与时刻的解读、落不到柱上时的取舍。
+// 不碰图表和 DOM，单测在 go-to-date.test.ts；怎么把结果用到图上在 go-to.ts。
+// 参照 TradingView（只参考行为，不抄代码），2026-10-10 读自它的帮助中心、博客与图表库文档：
+// - 底部「Go to」：Date 页选日期，Custom range 页选 From / To（blog/en/customizable-date-range-charts-26355）。
+// - 底部的区间快捷键 1D 5D 1M 3M 6M YTD 1Y 5Y All：点了同时改可见范围与周期（support/solutions/43000746464）。
+//   官方文字写明的对应只有两条：1D 用 1 分钟、All 用月线；图表库文档的默认表是空的，只在例子里写了 1Y 切到周线。
+//   其余几条官网没有成表，照网页版按钮的实际表现（3M 1 小时、YTD 日线与第三方教程里的说法一致）；5D、1M、6M、1Y、5Y 是凭使用印象定的，
+//   不一定逐条与 TradingView 一致，要改只改下面的 RANGE_PRESETS 一张表。
+
+/** 图表的时区设置（settings.timezone）：「本地」按浏览器的本地时间，「UTC」和「交易所」按 UTC（图表现在就是这样画的）。 */
+export type Zone = 'local' | 'utc'
+export const zoneOf = (timezone: unknown): Zone => (timezone === 'local' ? 'local' : 'utc')
+
+const DAY = 86_400_000
+
+export type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'All'
+/** 区间往回算多远：天数、月数，YTD 是今年 1 月 1 日起，All 是全部历史。 */
+type Back = { days: number } | { months: number } | 'ytd' | 'all'
+export type RangePreset = { id: RangeId; timeframe: string; back: Back }
+
+/** 底部区间快捷键：区间 → 周期（见文件开头的出处与说明）。 */
+export const RANGE_PRESETS: readonly RangePreset[] = [
+  { id: '1D', timeframe: 'M1', back: { days: 1 } },
+  { id: '5D', timeframe: 'M5', back: { days: 5 } },
+  { id: '1M', timeframe: 'M30', back: { months: 1 } },
+  { id: '3M', timeframe: 'H1', back: { months: 3 } },
+  { id: '6M', timeframe: 'H2', back: { months: 6 } },
+  { id: 'YTD', timeframe: 'D', back: 'ytd' },
+  { id: '1Y', timeframe: 'D', back: { months: 12 } },
+  { id: '5Y', timeframe: 'W', back: { months: 60 } },
+  { id: 'All', timeframe: 'MN', back: 'all' },
+]
+
+type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; ms: number }
+
+/** 某个时刻在 zone 里的年月日时分秒（month 从 0 起）。 */
+function partsOf(time: number, zone: Zone): Parts {
+  const date = new Date(time)
+  return zone === 'local'
+    ? {
+        year: date.getFullYear(),
+        month: date.getMonth(),
+        day: date.getDate(),
+        hour: date.getHours(),
+        minute: date.getMinutes(),
+        second: date.getSeconds(),
+        ms: date.getMilliseconds(),
+      }
+    : {
+        year: date.getUTCFullYear(),
+        month: date.getUTCMonth(),
+        day: date.getUTCDate(),
+        hour: date.getUTCHours(),
+        minute: date.getUTCMinutes(),
+        second: date.getUTCSeconds(),
+        ms: date.getUTCMilliseconds(),
+      }
+}
+
+/** zone 里的年月日时分秒 → 时刻；日、时这些超出范围的会自动进位（Date 的规矩）。 */
+function timeOf(p: Parts, zone: Zone): number {
+  return zone === 'local'
+    ? new Date(p.year, p.month, p.day, p.hour, p.minute, p.second, p.ms).getTime()
+    : Date.UTC(p.year, p.month, p.day, p.hour, p.minute, p.second, p.ms)
+}
+
+const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+
+/** time 往回数几天、几个月（按 zone 的日历，月末对不上的取那个月最后一天：3 月 31 日往回 1 个月是 2 月 28 日）。 */
+function back(time: number, zone: Zone, by: { days?: number; months?: number }): number {
+  const p = partsOf(time, zone)
+  const total = p.year * 12 + p.month - (by.months ?? 0)
+  const year = Math.floor(total / 12)
+  const month = ((total % 12) + 12) % 12
+  const day = Math.min(p.day, daysInMonth(year, month)) - (by.days ?? 0)
+  return timeOf({ ...p, year, month, day }, zone)
+}
+
+/**
+ * 区间快捷键要看的这一段的起点：以最新一根（last，开盘时间）为终点往回算；All 没有起点（null，要补到数据源没有为止）。
+ * 1D、5D 往回数整天，1M 到 5Y 数日历月，YTD 是 last 所在年份 1 月 1 日 0 点；都按 zone 的日历算。
+ */
+export function rangeStart(preset: RangePreset, last: number, zone: Zone): number | null {
+  const by = preset.back
+  if (by === 'all') return null
+  if (by === 'ytd')
+    return timeOf({ ...partsOf(last, zone), month: 0, day: 1, hour: 0, minute: 0, second: 0, ms: 0 }, zone)
+  return back(last, zone, by)
+}
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** 输入框里的日期（YYYY-MM-DD）→ 年月日；不是一个真有的日子（2 月 30 日、13 月）返回 null。 */
+function parseDate(date: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  if (!match) return null
+  const [year, month, day] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])]
+  return month >= 0 && month < 12 && day >= 1 && day <= daysInMonth(year, month) ? { year, month, day } : null
+}
+
+/** 输入框里的时刻（HH:mm，也认 HH:mm:ss；空是 00:00）→ 时、分、秒；不合法返回 null。 */
+function parseClock(time: string): { hour: number; minute: number; second: number } | null {
+  if (time === '') return { hour: 0, minute: 0, second: 0 }
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(time)
+  if (!match) return null
+  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)]
+  return hour < 24 && minute < 60 && second < 60 ? { hour, minute, second } : null
+}
+
+/**
+ * 「日期 + 时刻」按 zone 解读成时刻（毫秒）。时刻可以空（当天 0 点）。不合法返回 null。
+ * 本地时区里夏令时跳过去的那个钟点（例 02:30）按 Date 的规矩进到下一个钟点，不报错。
+ */
+export function parseDateTime(date: string, time: string, zone: Zone): number | null {
+  const day = parseDate(date)
+  const clock = parseClock(time)
+  return day && clock ? timeOf({ ...day, ...clock, ms: 0 }, zone) : null
+}
+
+/** 某一天（YYYY-MM-DD）按 zone 的起点与最后一毫秒；自定义区间的「止」是当天结束。不合法返回 null。 */
+export function dayBounds(date: string, zone: Zone): { start: number; end: number } | null {
+  const day = parseDate(date)
+  if (!day) return null
+  const midnight = { ...day, hour: 0, minute: 0, second: 0, ms: 0 }
+  return { start: timeOf(midnight, zone), end: timeOf({ ...midnight, day: day.day + 1 }, zone) - 1 }
+}
+
+/** 时刻 → 输入框的日期（YYYY-MM-DD）与时刻（HH:mm），按 zone。 */
+export function toInputs(time: number, zone: Zone): { date: string; time: string } {
+  const p = partsOf(time, zone)
+  return {
+    date: `${String(p.year).padStart(4, '0')}-${pad(p.month + 1)}-${pad(p.day)}`,
+    time: `${pad(p.hour)}:${pad(p.minute)}`,
+  }
+}
+
+const MONTHS: Record<string, number> = { MN: 1, MN3: 3, Y: 12 }
+
+/** 这个周期是不是日线以上（十字线只写日期）。 */
+export const isDaily = (frame: string | null) =>
+  frame !== null && ((TIMEFRAME_MS[frame] ?? 0) >= DAY || frame in MONTHS)
+
+/**
+ * 每根柱占到哪一刻（不含）：时间柱按周期（月、季、年按 UTC 日历，跟数据源的桶一样）；非时间柱一根接着一根，到下一根开盘，最后一根还在形成，没有终点。
+ * 时间柱之间有空隙（休市、数据缺口）时，空隙里的时刻不属于任何一根。
+ */
+export function barEnds(times: readonly number[], frame: string | null): (index: number) => number {
+  const ms = frame === null ? undefined : TIMEFRAME_MS[frame]
+  const months = frame === null ? undefined : MONTHS[frame]
+  if (ms !== undefined) return (index) => times[index] + ms
+  if (months !== undefined) {
+    return (index) => {
+      const start = new Date(times[index])
+      return Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1)
+    }
+  }
+  return (index) => (index + 1 < times.length ? times[index + 1] : Infinity)
+}
+
+/** 落在哪一根：inside 落在这一根的时间里；gap 在两根之间的空隙里；before 早于第一根；after 晚于最后一根（还没有这根）。 */
+export type Landing = { index: number; kind: 'inside' | 'gap' | 'before' | 'after' }
+
+/**
+ * target 落到哪根柱：在某根的时间里就是那根；在空隙里取离得近的一根（一样近取前一根）；早于第一根取第一根，晚于最后一根取最后一根。
+ * times 升序（同一时间可以有几根，非时间柱），endOf 给每根柱的终点。没有柱返回 null。
+ */
+export function locate(times: readonly number[], target: number, endOf: (index: number) => number): Landing | null {
+  if (times.length === 0) return null
+  // 开盘时间 ≤ target 的最后一根。
+  let low = 0
+  let high = times.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (times[mid] <= target) low = mid + 1
+    else high = mid
+  }
+  const at = low - 1
+  if (at < 0) return { index: 0, kind: 'before' }
+  if (target < endOf(at)) return { index: at, kind: 'inside' }
+  if (at === times.length - 1) return { index: at, kind: 'after' }
+  const behind = target - endOf(at)
+  const ahead = times[at + 1] - target
+  return { index: ahead < behind ? at + 1 : at, kind: 'gap' }
+}
+
+/** 第一根开盘时间 ≥ from 的序号（都比 from 早时是 times.length）。 */
+export function firstFrom(times: readonly number[], from: number): number {
+  let low = 0
+  let high = times.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (times[mid] < from) low = mid + 1
+    else high = mid
+  }
+  return low
+}
+
+/** 最后一根开盘时间 ≤ to 的序号（都比 to 晚时是 -1）。 */
+export function lastUpTo(times: readonly number[], to: number): number {
+  return firstFrom(times, to + 1) - 1
+}
+
+/** 把第 index 根放在视野正中，保持现在看得见的根数（逻辑序号，给 setVisibleLogicalRange）。 */
+export function centeredOn(index: number, visible: { from: number; to: number }): { from: number; to: number } {
+  const half = (visible.to - visible.from) / 2
+  return { from: index - half, to: index + half }
+}
+
+/** 时刻怎么写给人看：同十字线的写法（日期 周几 时:分），按图表的时区。 */
+export const showTime = (time: number, zone: Zone, frame: string | null) =>
+  formatCrosshairTime(time, zone, isDaily(frame))
+
+/** 落到的那一根不是正好的，说明为什么、落在哪；正好落在一根里（inside）不说。 */
+export function landingNote(
+  landing: Landing,
+  target: number,
+  landed: number,
+  zone: Zone,
+  frame: string | null,
+): string | null {
+  const at = showTime(target, zone, frame)
+  const to = showTime(landed, zone, frame)
+  switch (landing.kind) {
+    case 'inside':
+      return null
+    case 'before':
+      return `${at} 早于第一根柱，已落到最早的一根（${to}）`
+    case 'after':
+      return `${at} 还没有柱，已落到最新的一根（${to}）`
+    case 'gap':
+      return `${at} 没有柱（休市或数据缺口），已落到最近的一根（${to}）`
+  }
+}
