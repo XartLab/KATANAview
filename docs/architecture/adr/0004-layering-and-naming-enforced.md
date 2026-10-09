@@ -9,7 +9,7 @@
 ## 决定
 
 - 命名：组件文件首字母大写、文件名等于组件名，其他文件与目录短横线小写；ls-lint 与 `scripts/check-components.mjs` 检查。
-- 分层：styles → ui、connections → panels（kit 在具体面板之下）→ workspace → agent → shell → 入口，只许往下依赖；dependency-cruiser 检查。
+- 分层：styles → ui、connections → analysis（分析组件，0011 加的）→ panels（kit 在具体面板之下）→ workspace → agent → shell → 入口，只许往下依赖；dependency-cruiser 检查。
 - 两项都接进 `pnpm test`，违反即门禁红。
 
 ## 后果与取舍
