@@ -15,8 +15,11 @@ flowchart TB
   shell --> agent["agent<br/>window.katana"]
   agent --> workspace["workspace<br/>工作区模型、布局、store、承载面板的画布"]
   workspace --> panels["panels<br/>目录、注册表、kit（面板契约）、各面板"]
+  panels --> analysis["analysis<br/>分析组件：A2UI 目录、平台函数、渲染"]
   panels --> ui["ui<br/>组件卡的实现"]
   panels --> connections["connections<br/>数据源与品种目录"]
+  analysis --> ui
+  analysis --> connections
   ui --> styles["styles<br/>token、动效曲线、样式表"]
   panels --> pkg["@katanaview/market → @katanaview/chart"]
 ```
@@ -26,7 +29,7 @@ flowchart TB
 
 ## 文档怎么组织
 
-- **使用**：[上手](user/getting-started.md) · [Agent 接口](user/agent-interface.md)
+- **使用**：[上手](user/getting-started.md) · [Agent 接口](user/agent-interface.md) · [分析组件](user/analysis-components.md)
 - **架构**：[总览](architecture/overview.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
 - **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) ·
@@ -41,6 +44,7 @@ flowchart TB
 
 - 「我要跑起来看看」→ [上手](user/getting-started.md)
 - 「我要让 Agent 读状态、改面板」→ [Agent 接口](user/agent-interface.md)
+- 「我要写或看懂一个分析组件」→ [分析组件](user/analysis-components.md)
 - 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)
 - 「我要弄懂各层能做什么」→ [总览](architecture/overview.md)，再看 [边界与不变量](architecture/boundaries.md)
 - 「我要改图表」→ [图表文档](../packages/chart/docs/index.md)

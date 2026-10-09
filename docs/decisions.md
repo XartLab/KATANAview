@@ -607,3 +607,11 @@
 - Claude 定的：用库的哪一层、协议版本由接入验证（#179）量过再定；函数是纯函数、配金样例测试（照 OpenAlgo `services/risk/` 的做法）。
 - Claude 定的（#179 接入验证）：用 `@a2ui/web_core` 的版本无关部分加 `@a2ui/react` 的 `v0_9` 渲染器，只注册我们的目录，两个包钉 0.12.0；
   消息用协议 1.0；分析组件按需加载（gzip 约 78 KB，不进首屏）；新目录 `src/analysis/` 在 ui、connections 之上、panels 之下。细节与实测见决策记录 0011 的「接入」。
+- Claude 定的（#180 分析组件目录与面板，第一版）：
+  - 目录组件：Column、Row、Text、Readout、Table、Sparkline、Histogram、Badge、Button；字号、颜色跟统计面板与自选表对齐，只走 token。
+    热力条、选择、输入放到下一版（#180 没关）。
+  - 平台函数：quote、closes、stats 取数并跟着行情更新；returns、volatility、maxDrawdown、correlation、last、change 接纯计算；link 联动。
+    比例一律是小数；计算函数的输入都是可选的（上游还没取到时传进来的是空的，A2UI 会拿解析后的参数再校验一遍）。
+  - 面板在「研究」组，叫「分析组件」；这一版只有两份内置工具（收益与波动、自选的波动与回撤），工具条上选。面板写进数据模型的是
+    联动组的品种、工具条上选的自选列表、设置里的周期（默认 H1）与根数（默认 200），定义里的同名项被盖掉。
+  - 波动不年化（周期与市场不同，一年有几根不一样）：读数写「每根收益的波动」，说明里写清没有年化；要年化的给 periodsPerYear。
