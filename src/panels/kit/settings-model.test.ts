@@ -19,7 +19,7 @@ const spec: PanelSpec = {
 
 describe('设置窗结构', () => {
   it('主页只放 tabs 里声明、且有字段的小节；没声明的 tab（周期）不出现', () => {
-    const [main] = settingsPages(spec, emptyConfig(), (ref) => ref)
+    const [main] = settingsPages(spec, emptyConfig(), (layer) => layer.ref)
     expect(main.id).toBe(PANEL_PAGE)
     expect(main.name).toBe('主图')
     expect(main.sections.map((section) => section.id)).toEqual(['source', 'style'])
@@ -27,19 +27,19 @@ describe('设置窗结构', () => {
 
   it('单独成页的小节按字段 group 分节，图层各占一页', () => {
     const config = { ...emptyConfig(), layers: [{ id: 'l1', ref: 'cvd', hidden: false }] }
-    const pages = settingsPages(spec, config, (ref) => ref.toUpperCase())
+    const pages = settingsPages(spec, config, (layer) => layer.ref.toUpperCase())
     expect(pages.map((page) => [page.id, page.kind, page.name])).toEqual([[PANEL_PAGE, 'panel', '主图'], ['footprint', 'object', 'Footprint'], ['l1', 'layer', 'CVD']])
     expect(pages[1].sections.map((section) => [section.name, section.fields.length])).toEqual([['显示', 1], ['失衡', 2]])
   })
 
   it('同名的图层从第二个起带序号（两个 RSI、几条提醒）', () => {
     const layers = ['rsi', 'cvd', 'rsi', 'rsi'].map((ref, index) => ({ id: `l${index}`, ref, hidden: false }))
-    const pages = settingsPages(spec, { ...emptyConfig(), layers }, (ref) => ref.toUpperCase())
+    const pages = settingsPages(spec, { ...emptyConfig(), layers }, (layer) => layer.ref.toUpperCase())
     expect(pages.filter((page) => page.kind === 'layer').map((page) => page.name)).toEqual(['RSI', 'CVD', 'RSI 2', 'RSI 3'])
   })
 
   it('落点：页 id、主页小节 id，找不到回主页', () => {
-    const pages = settingsPages(spec, emptyConfig(), (ref) => ref)
+    const pages = settingsPages(spec, emptyConfig(), (layer) => layer.ref)
     expect(locateSettings(pages, 'footprint')).toEqual({ page: 'footprint' })
     expect(locateSettings(pages, 'style')).toEqual({ page: PANEL_PAGE, section: 'style' })
     expect(locateSettings(pages, 'templates')).toEqual({ page: PANEL_PAGE })

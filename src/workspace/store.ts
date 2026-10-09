@@ -141,9 +141,9 @@ export function createConsoleController(storage: StoragePort) {
       case 'resetTab': return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
-        const result = withConfig(addLayer(widget.config, action.ref, id))
+        const result = withConfig(addLayer(widget.config, action.ref, id, action.params))
         if (!result.ok) return result
-        if (spec.indicatorLayers) {
+        if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
           const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
           commitPrefs({ ...prefs, indicatorRecents: recents })

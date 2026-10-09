@@ -159,6 +159,16 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
+  it('加图层可以带参数（只存与默认值不同的项）；参数不合法的不加', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
+    expect(controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: 21 } }).ok).toBe(true)
+    expect(layers()[0].params).toEqual({ length: 21 })
+    expect(controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: [1] } as never })).toMatchObject({ ok: false, message: '参数不合法' })
+    expect(layers()).toHaveLength(1)
+  })
+
   // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()

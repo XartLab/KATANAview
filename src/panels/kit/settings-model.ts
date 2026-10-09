@@ -8,7 +8,7 @@ export type SettingsPage = { id: string; name: string; kind: 'panel' | 'object' 
 
 export const PANEL_PAGE = 'panel'
 
-export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (ref: string) => string): SettingsPage[] {
+export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (layer: Layer) => string): SettingsPage[] {
   const objectTabs = new Set(spec.objectTabs ?? [])
   const fieldsOf = (tab: string) => spec.fields.filter((field) => field.tab === tab)
   const sections: SettingsSection[] = spec.tabs
@@ -29,7 +29,7 @@ export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，左栏才分得开。
   const seen = new Map<string, number>()
   for (const layer of config.layers) {
-    const name = layerName(layer.ref)
+    const name = layerName(layer)
     const count = (seen.get(name) ?? 0) + 1
     seen.set(name, count)
     pages.push({ id: layer.id, name: count > 1 ? `${name} ${count}` : name, kind: 'layer', sections: [], layer })

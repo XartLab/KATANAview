@@ -26,7 +26,7 @@ export function SettingsDialog({ ctx, open, target, onTarget, onOpenChange, titl
   onOpenChange: (open: boolean) => void
   title: string
 }) {
-  const pages = settingsPages(ctx.spec, ctx.instance.config, (ref) => ctx.spec.layerName?.(ref) ?? ref)
+  const pages = settingsPages(ctx.spec, ctx.instance.config, (layer) => ctx.spec.layerName?.(layer) ?? layer.ref)
   const spot = locateSettings(pages, target || undefined)
   const page = pages.find((item) => item.id === spot.page) ?? pages[0]
   const content = useRef<HTMLDivElement>(null)
