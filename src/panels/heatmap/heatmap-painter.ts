@@ -269,7 +269,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       if (moving) env.invalidate()
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
       if (view3d) {
-        // 3D：刻度投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。
+        // 3D：刻度与买一卖一标签投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。
         if (projector?.camera !== view3d || projector.width !== plot.width || projector.height !== plot.height) {
           projector = { camera: view3d, width: plot.width, height: plot.height, value: groundProjector(view3d, plot.width, plot.height) }
         }
@@ -277,6 +277,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
           width: plot.width, height: plot.height, window, levelPrice, decimals: view.decimals, colors: view.colors, font: view.font,
           now: status.ready ? time : null, project: projector.value.project, eye: projector.value.eye,
           target: { x: view3d.target.x * plot.width, z: -view3d.target.z * plot.height },
+          labels: last ? { bid: last.bid, ask: last.ask } : null, ratio: size.ratio,
         })
         return
       }

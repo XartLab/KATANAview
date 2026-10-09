@@ -152,7 +152,9 @@ Nothing has been released yet. This entry describes what the application does to
   moment, which is a faint plane standing across the terrain and fading out upwards. Walls in the
   current book rise and fall smoothly as orders are added or pulled. Price labels run
   along the current moment and time labels along the edge of the terrain nearest you, and they follow
-  the camera as you turn it. The depth bars, the volume strip and the crosshair are 2D only.
+  the camera as you turn it. The best ask and bid are marked among the price labels with the same red
+  and green tags as in 2D, taking precedence over the ordinary labels and moving apart when they would
+  overlap. The depth bars, the volume strip and the crosshair are 2D only.
 - **All Prices.** ATAS's table of how much traded at every price level over a period: price,
   volume, number of trades, aggressive sells (Bid), aggressive buys (Ask) and delta, one row per
   level. Choose today, this week, this month, yesterday, last week, last month or a custom start and
