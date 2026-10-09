@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Trade } from '@katanaview/chart'
 import { groupSide } from '../kit/grouping'
 import { TradeTally, bestBidIndex, domRows, formatAmount, formatDelta, heat, topForCenter } from './dom-model'

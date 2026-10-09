@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { chartSpec } from '../chart/spec'
 import { emptyConfig, setSetting } from './config'
 import { applyTemplateAction, configForNewPanel, emptyBook, exportTemplate, templateDirty } from './templates'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { priceVolumeRows, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
 import { tradeBars, type TradeBarRule } from './trade-bars'

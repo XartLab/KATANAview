@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { chartRule, footprintOptions, orderFlowOptions, orderFlowWindow, priceStep, tpoOptions, tradesFor } from './shared'
 
 const layer = (ref: string) => ({ id: ref, ref, hidden: false })

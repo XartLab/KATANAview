@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type TpoOptions } from '../model/types'

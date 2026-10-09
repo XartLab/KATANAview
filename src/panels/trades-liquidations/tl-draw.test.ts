@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import { drawFlow, rowHeightOf, TIER_ALPHA, type FlowDrawOptions, type FlowPalette } from './tl-draw'
 import type { FlowRow, FlowSection } from './tl-model'

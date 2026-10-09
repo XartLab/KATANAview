@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { resolveColumns, resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
 import { filterEntries } from './watchlist-filters'

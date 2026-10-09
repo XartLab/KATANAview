@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { tpoLetter, tpoPoc, tpoProfiles, tpoValueArea } from './tpo'
 import { DEFAULT_TPO, type Bar, type TpoOptions } from './types'
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { readSession, writeSession } from './session-setting'
 
 describe('面板记住的会话', () => {

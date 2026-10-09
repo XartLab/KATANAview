@@ -1,5 +1,5 @@
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { BUCKET_MS, WINDOW } from '../kit/bar-flow'
 import type { PainterEnv } from '../kit/paint-protocol'
 import type { StatsChartPalette } from '../kit/stats-chart'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { TimeScale } from './time-scale'
 
 const make = (count = 100, width = 800, barSpacing = 8, rightOffset = 10) => {

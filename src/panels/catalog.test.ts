@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG, CATALOG_ITEMS, catalogFor, type CatalogEntry } from './catalog'
 
 const names = (entries: readonly CatalogEntry[]): string[] => entries.flatMap((entry) => entry.type === 'item' ? [entry.item.name] : entry.type === 'group' ? [`${entry.name} ›`, ...names(entry.entries)] : ['—'])

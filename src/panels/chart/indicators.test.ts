@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { studyDef } from '@katanaview/chart'
 import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, indicatorDef, requirementOf, searchIndicators } from './indicators'
 import { layerInputs, studyLabel, studySpecs } from './studies'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { formatCrosshairTime, TimeMarks, timeWeight } from './time-ticks'
 
 const utc = (text: string) => Date.parse(`${text}Z`)

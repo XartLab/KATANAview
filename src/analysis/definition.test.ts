@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { boundKeys, checkDefinition } from './definition'
 
 const NAMES = ['Column', 'Text', 'Readout']

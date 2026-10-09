@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { LABEL_HEIGHT, TPS_HEIGHT, drawMarketStats, marketLayout, valueRange, type MarketPalette } from './market-stats-draw'
 
 function recorder() {

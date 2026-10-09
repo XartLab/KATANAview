@@ -1,5 +1,5 @@
 import { loadSimDirectory } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { DirectoryState } from '../../connections/data-sources'
 import { DATA_SOURCES } from '../../connections/sources'
 import { resolveSymbol } from './resolve-symbol'

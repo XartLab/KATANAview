@@ -1,7 +1,7 @@
 import { createSimFeed, simBars, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } from '@katanaview/market'
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFunctions, type AnalysisEnv } from './functions'

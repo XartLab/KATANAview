@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { PanelInstance } from '../panels/kit/types'
 import { PaneFrame, type PaneFrameActions } from './PaneFrame'
 

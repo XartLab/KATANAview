@@ -1,5 +1,5 @@
 import { PRICE_VOLUME, tradeBars, type Datafeed, type Trade, type TradeBarRule } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { DAY, MAX_BARS_PER_DAY, MAX_TRADE_BARS, openTradeSeries, type SeriesEvent } from './trade-series'
 
 const NOW = Date.UTC(2026, 9, 8, 3)

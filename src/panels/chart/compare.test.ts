@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Layer } from '../kit/types'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, compareViews } from './compare'
 import { chartSpec } from './spec'

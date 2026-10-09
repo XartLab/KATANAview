@@ -1,5 +1,5 @@
 import type { Datafeed, Trade } from '@katanaview/chart'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { tapeSpec } from './spec'

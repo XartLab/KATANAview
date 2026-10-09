@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { addLayer, coerce, emptyConfig, isLayer, moveColumn, moveTool, orderedTools, resolveColumns, resolveSettings, setSetting, setToolHidden, updateColumn, updateLayer } from './config'
 import type { FieldSpec, PanelSpec } from './types'
 

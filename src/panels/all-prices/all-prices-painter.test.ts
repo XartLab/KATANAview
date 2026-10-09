@@ -1,5 +1,5 @@
 import type { Datafeed, PriceVolume, Trade, VolumeAtPriceRequest } from '@katanaview/chart'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { ALL_PRICES_COLUMN_IDS } from './all-prices-draw'

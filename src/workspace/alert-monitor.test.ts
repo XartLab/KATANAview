@@ -1,5 +1,5 @@
 import { createSimFeed } from '@katanaview/market'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startAlertMonitor } from './alert-monitor'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { volumeStatsSpec } from './spec'
 
 describe('成交量统计的面板契约', () => {

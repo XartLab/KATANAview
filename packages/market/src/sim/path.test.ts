@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { minuteExtremes, minuteNodes, secondPath } from './path'
 
 const SEED = 0x51a1

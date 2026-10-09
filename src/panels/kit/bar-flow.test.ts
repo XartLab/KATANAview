@@ -1,6 +1,6 @@
 import type { Bar } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { BUCKET_MS, INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from './bar-flow'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 10)

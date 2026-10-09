@@ -16,7 +16,7 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
   use: { baseURL: 'http://127.0.0.1:5320', viewport: { width: 800, height: 480 } },
-  webServer: { command: 'vite --config e2e/vite.config.ts', url: 'http://127.0.0.1:5320', reuseExistingServer: true },
+  webServer: { command: 'vp dev --config e2e/vite.config.ts', url: 'http://127.0.0.1:5320', reuseExistingServer: true },
   projects: DPRS.map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },

@@ -1,6 +1,6 @@
 import type { DepthUpdate } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import {
   BUCKETS, bucketLabel, deltaRows, deltaWindow, formatChange, histogram, historyDepth, levelChange, liveBook, snapshotBook, type Book,
 } from './book-delta-model'

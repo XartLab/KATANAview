@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { autoGroup, barFootprint, BUY_IMBALANCE, footprintRows, imbalances, pocRows, SELL_IMBALANCE, type FootprintRows, type ImbalanceRule } from './footprint'
 
 /** 价位明细：[价位, 主动买, 主动卖]，笔数记 1，成交量是两边之和。 */

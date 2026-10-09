@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { approach, chase, easeOutCubic, Fader, Fling, frameDt, Momentum, MOTION, Tween, VelocityTracker } from './motion'
 
 describe('动效基本件', () => {

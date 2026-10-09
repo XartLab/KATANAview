@@ -79,7 +79,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
 - **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
-- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vite preview` 起服务，用 agent-browser 走一遍真实流程
+- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vp preview` 起服务，用 agent-browser 走一遍真实流程
   （开连接、选品种、看图、拖动、缩放），截图看过、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
   `evidence capture` 采。不自己写验证脚本，工具缺的能力回 design-pipeline 补。命令见 [测试](docs/contributing/testing.md)。
 
@@ -90,7 +90,7 @@ CI 跑同样的几项。少过一项都不算完成。
 - **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
   画布上的像素。
 
-浏览器里用模拟市场：开发服务器里「连接」有「模拟行情」；打包验证用 `VITE_SIM_MARKET=on pnpm build` 再 `vite preview`。
+浏览器里用模拟市场：开发服务器里「连接」有「模拟行情」；打包验证用 `VITE_SIM_MARKET=on pnpm build` 再 `vp preview`。
 单测用模拟市场并固定时间（`createSimFeed` 的时钟可注入），不依赖网络。
 
 ## 真验证，不许只说

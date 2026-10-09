@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { compactParts, formatCompact, formatCount, formatQuantity } from './quantity-format'
 
 describe('表格面板的数量写法', () => {

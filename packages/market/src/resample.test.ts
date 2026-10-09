@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '@katanaview/chart'
 import { bucketEnd, bucketStart, combineBars } from './resample'
 

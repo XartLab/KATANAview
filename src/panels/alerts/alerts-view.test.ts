@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../kit/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'
 import { conditionText, expiryText, formatLevel, symbolCode, tapeAlertRows, timeText, visibleAlerts } from './alerts-view'

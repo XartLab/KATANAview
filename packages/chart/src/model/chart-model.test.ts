@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { ChartModel } from './chart-model'
 import { PRICE_VOLUME, type Bar } from './types'
 

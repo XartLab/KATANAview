@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { applyBarUpdate, normalizeBars, prependBars } from '../model/bars'
 import { attachDatafeed, type Datafeed, type FeedStatus } from './datafeed'
 import type { Bar } from '../model/types'

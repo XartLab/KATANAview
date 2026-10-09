@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { BUCKETS, type DeltaRow } from './book-delta-model'
 import {
   CHART_HEIGHT, HEAD_HEIGHT, PRICE_WIDTH, ROW_HEIGHT, drawBookDelta, hitLadder, layoutLadder, type BookDeltaDrawOptions, type BookDeltaPalette,

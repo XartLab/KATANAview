@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { askBidBars, bidAsk, cumulativeDelta, delta, volumePerTrade } from './delta'
 import { resolveInputs, studyDef } from './registry'

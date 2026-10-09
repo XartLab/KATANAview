@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { AliceMessage } from '../../connections/alice'
 import { chatItems, summarizeInput } from './chat-items'
 

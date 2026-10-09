@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import {
   MAX_ACTIVE_ALERTS, applyAlertAction, crossed, decodeAlerts, dueAlerts, findTriggers, recordAlerts, type AlertAction, type AlertBook, type PriceAlert,
 } from './alerts'

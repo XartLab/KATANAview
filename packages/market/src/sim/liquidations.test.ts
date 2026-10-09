@@ -1,5 +1,5 @@
 import type { Liquidation } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { simLiquidations } from './liquidations'
 import { createSimFeed, type SimClock } from './sim-feed'
 import { simBars, simInstrumentByRef } from './sim-market'

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEFAULT_SOUND, soundOff, toggledSound, volumeGain } from './alert-sound'
 
 // 换掉 AudioContext：记下建了哪些节点、怎么连的、起音的峰值、音什么时候开始。

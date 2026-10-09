@@ -1,5 +1,5 @@
 import type { Datafeed, DepthHistoryRequest, DepthSnapshot, DepthUpdate } from '@katanaview/chart'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint-protocol'
 import type { StatsChartPalette } from '../kit/stats-chart'
 import { BUCKET_MS, SAMPLE_MS, WINDOW } from './liquidity-stats-model'

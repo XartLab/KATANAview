@@ -1,6 +1,6 @@
 import type { Trade } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { SPARK_MS, SPARK_POINTS, addTrades, depthPoints, flowKnown, flowPoints, pruneCells, share, sparkRange, tradesPerSecond, type FlowCell } from './market-stats-model'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 0, 15)

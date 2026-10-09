@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../model/types'
 import { computeStudy, ema, resolveInputs, rma, STUDIES, studyDef } from './registry'
 

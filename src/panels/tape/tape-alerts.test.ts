@@ -1,5 +1,5 @@
 import type { Quote, Trade } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Layer } from '../kit/types'
 import { ALERT_REF, alertLabel, alertMatches, firstAlert, tapeAlerts, type TapeAlert } from './tape-alerts'
 import { emptyMeter, meterAdd, meterStrength, mergeTrades, tapeRows, type TapeRow } from './tape-model'

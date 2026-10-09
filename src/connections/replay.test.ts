@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { caughtUp, nextSession, playReplay, replaySpeed, replayTime, setReplay, startReplay, subscribeReplay } from './replay'
 import { activeSources, liveSourceFor, sourceById, sourceFor } from './sources'
 
