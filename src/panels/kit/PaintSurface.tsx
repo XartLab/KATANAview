@@ -52,7 +52,14 @@ export function PaintSurface(props: Props) {
     const view = latest.current.view(box)
     sent.current = JSON.stringify(view)
     const current = paint.mount(
-      { kind, canvas: canvas.transferControlToOffscreen(), source, symbol, size: paintSize(canvas.getBoundingClientRect(), window.devicePixelRatio || 1), view },
+      {
+        kind,
+        canvas: canvas.transferControlToOffscreen(),
+        source,
+        symbol,
+        size: paintSize(canvas.getBoundingClientRect(), window.devicePixelRatio || 1),
+        view,
+      },
       (status) => latest.current.onStatus(status),
     )
     handle.current = current
@@ -60,10 +67,20 @@ export function PaintSurface(props: Props) {
     const resize = new ResizeObserver((entries) => {
       const entry = entries[entries.length - 1]
       const device = entry.devicePixelContentBoxSize?.[0]
-      current.resize(paintSize(entry.contentRect, window.devicePixelRatio || 1, device && { width: device.inlineSize, height: device.blockSize }))
+      current.resize(
+        paintSize(
+          entry.contentRect,
+          window.devicePixelRatio || 1,
+          device && { width: device.inlineSize, height: device.blockSize },
+        ),
+      )
     })
     // 看画布本身的物理像素框；缩放比变了（窗口拖到另一块屏）它也会报。
-    try { resize.observe(canvas, { box: 'device-pixel-content-box' }) } catch { resize.observe(canvas) }
+    try {
+      resize.observe(canvas, { box: 'device-pixel-content-box' })
+    } catch {
+      resize.observe(canvas)
+    }
     const seen = new IntersectionObserver((entries) => current.visible(entries[entries.length - 1].isIntersecting))
     seen.observe(box)
     const at = (event: MouseEvent): PaintPoint => {
@@ -79,7 +96,12 @@ export function PaintSurface(props: Props) {
       if ((event.button !== 0 && !secondary) || event.target !== canvas) return
       box.setPointerCapture(event.pointerId)
       menuAfterDrag = secondary
-      current.input({ type: 'pointer', phase: 'down', ...at(event), ...(secondary ? { button: 'secondary' as const } : {}) })
+      current.input({
+        type: 'pointer',
+        phase: 'down',
+        ...at(event),
+        ...(secondary ? { button: 'secondary' as const } : {}),
+      })
     }
     // 右键菜单：面板里一律不弹；右键拖动在面板外松开时（Windows 上松开右键才弹菜单）也挡掉紧接着的那一次。
     let menuAfterDrag = false
@@ -96,7 +118,9 @@ export function PaintSurface(props: Props) {
     }
     const onLeave = (event: PointerEvent) => current.input({ type: 'pointer', phase: 'leave', ...at(event) })
     // 按下时指针被外框接住（setPointerCapture），浏览器把随后的 click / dblclick 发给外框，不是画布（2026-10-08 在 Chromium 里量的）。
-    const onDouble = (event: MouseEvent) => { if (event.target === canvas || event.target === box) current.input({ type: 'dblclick', ...at(event) }) }
+    const onDouble = (event: MouseEvent) => {
+      if (event.target === canvas || event.target === box) current.input({ type: 'dblclick', ...at(event) })
+    }
     if (wheel) box.addEventListener('wheel', onWheel, { passive: false })
     if (pointer) {
       box.addEventListener('pointerdown', onDown)
@@ -136,5 +160,9 @@ export function PaintSurface(props: Props) {
     current.view(view)
   })
 
-  return <div ref={holder} className={className} title={title}>{children}</div>
+  return (
+    <div ref={holder} className={className} title={title}>
+      {children}
+    </div>
+  )
 }

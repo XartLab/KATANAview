@@ -26,10 +26,26 @@ export type DirectoryState = {
 }
 
 // 品种目录全局只拉一份（所有供数的数据源合在一起，回放开着时含回放），一分钟内重复打开不重拉；拉失败保留上次的结果。
-let directory: DirectoryState = { status: 'idle', refreshing: false, instruments: [], quotes: new Map(), byRef: new Map(), sources: [], loadedAt: 0 }
+let directory: DirectoryState = {
+  status: 'idle',
+  refreshing: false,
+  instruments: [],
+  quotes: new Map(),
+  byRef: new Map(),
+  sources: [],
+  loadedAt: 0,
+}
 const listeners = new Set<() => void>()
-const publish = (next: DirectoryState) => { directory = next; for (const listener of listeners) listener() }
-const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+const publish = (next: DirectoryState) => {
+  directory = next
+  for (const listener of listeners) listener()
+}
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
 
 export function loadDirectory(connections: readonly string[], force = false) {
   const sources = activeSources(connections)
@@ -43,9 +59,24 @@ export function loadDirectory(connections: readonly string[], force = false) {
     .then((parts) => {
       const instruments = parts.flatMap((part) => part.instruments)
       const quotes = new Map(parts.flatMap((part) => [...part.quotes]))
-      publish({ status: 'ready', refreshing: false, instruments, quotes, byRef: new Map(instruments.map((item) => [item.ref, item])), sources: ids, loadedAt: Date.now() })
+      publish({
+        status: 'ready',
+        refreshing: false,
+        instruments,
+        quotes,
+        byRef: new Map(instruments.map((item) => [item.ref, item])),
+        sources: ids,
+        loadedAt: Date.now(),
+      })
     })
-    .catch((error: unknown) => publish({ ...directory, status: hadData ? 'ready' : 'error', refreshing: false, message: error instanceof Error ? error.message : String(error) }))
+    .catch((error: unknown) =>
+      publish({
+        ...directory,
+        status: hadData ? 'ready' : 'error',
+        refreshing: false,
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    )
 }
 
 /**
@@ -74,7 +105,9 @@ export function useDirectory(connections: readonly string[]): DirectoryState | n
   const replay = useReplay()
   const connected = anyConnected(connections)
   const key = `${connections.join(',')}|${replay?.session ?? ''}`
-  useEffect(() => { if (connected) loadDirectory(connections) }, [connected, key])
+  useEffect(() => {
+    if (connected) loadDirectory(connections)
+  }, [connected, key])
   return connected ? state : null
 }
 
@@ -84,10 +117,14 @@ export function useDirectory(connections: readonly string[]): DirectoryState | n
  * 只含这次订阅里收到过的：品种、连接一变就把不在订阅里的旧值扔掉（断开再连上时不拿断开前的价当现价）；
  * 没收到的，调用方回到目录里的那份或显示「—」。
  */
-export function useLiveQuotes(refs: readonly string[], connections: readonly string[], liveOnly = false): ReadonlyMap<string, Quote24h> {
+export function useLiveQuotes(
+  refs: readonly string[],
+  connections: readonly string[],
+  liveOnly = false,
+): ReadonlyMap<string, Quote24h> {
   const [live, setLive] = useState<ReadonlyMap<string, Quote24h>>(() => new Map())
   const replay = useReplay()
-  const key = `${connections.join(',')}|${liveOnly ? '' : replay?.session ?? ''}|${refs.join(' ')}`
+  const key = `${connections.join(',')}|${liveOnly ? '' : (replay?.session ?? '')}|${refs.join(' ')}`
   useEffect(() => {
     const groups = new Map<DataSource, string[]>()
     for (const ref of refs) {
@@ -95,13 +132,23 @@ export function useLiveQuotes(refs: readonly string[], connections: readonly str
       if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
     }
     const covered = new Set([...groups.values()].flat())
-    setLive((current) => ([...current.keys()].every((ref) => covered.has(ref)) ? current : new Map([...current].filter(([ref]) => covered.has(ref)))))
-    const stops = [...groups].map(([source, list]) => source.subscribeQuotes(list, (quotes) => setLive((current) => {
-      const next = new Map(current)
-      for (const [ref, quote] of quotes) next.set(ref, quote)
-      return next
-    })))
-    return () => { for (const stop of stops) stop() }
+    setLive((current) =>
+      [...current.keys()].every((ref) => covered.has(ref))
+        ? current
+        : new Map([...current].filter(([ref]) => covered.has(ref))),
+    )
+    const stops = [...groups].map(([source, list]) =>
+      source.subscribeQuotes(list, (quotes) =>
+        setLive((current) => {
+          const next = new Map(current)
+          for (const [ref, quote] of quotes) next.set(ref, quote)
+          return next
+        }),
+      ),
+    )
+    return () => {
+      for (const stop of stops) stop()
+    }
   }, [key])
   return live
 }

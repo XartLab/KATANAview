@@ -11,14 +11,23 @@ import { tapeRows } from '../tape/tape-model'
 export type FlowSection = 'trades' | 'liquidations'
 
 /** 一行：一张主动单或一笔强平。side 是成交的主动方或强平单的方向；tier 是第几档（1–4）。 */
-export type FlowRow = { id: string; time: number; side: Trade['side']; price: number; notional: number; bps: number | null; tier: number }
+export type FlowRow = {
+  id: string
+  time: number
+  side: Trade['side']
+  price: number
+  notional: number
+  bps: number | null
+  tier: number
+}
 
 /** OpenMarket 的默认门槛（美元）。 */
 export const TRADE_TIERS = [500, 1_300, 5_000, 50_000] as const
 export const LIQUIDATION_TIERS = [250, 500, 1_000, 10_000] as const
 
 /** 门槛乘倍数，从小到大。 */
-export const scaledTiers = (tiers: readonly number[], multiplier: number) => tiers.map((tier) => tier * multiplier).sort((a, b) => a - b)
+export const scaledTiers = (tiers: readonly number[], multiplier: number) =>
+  tiers.map((tier) => tier * multiplier).sort((a, b) => a - b)
 
 /** 第几档：不到第一道门槛是 0，到第 k 道是 k。 */
 export function tierOf(notional: number, tiers: readonly number[]): number {
@@ -37,7 +46,15 @@ export function tradeRows(trades: readonly Trade[], tiers: readonly number[]): F
     if (tier === 0) continue
     const previous = orders[index + 1]
     const bps = previous ? ((order.price - previous.price) / previous.price) * 10_000 : null
-    out.push({ id: order.id, time: order.time, side: order.side, price: order.price, notional: order.notional, bps, tier })
+    out.push({
+      id: order.id,
+      time: order.time,
+      side: order.side,
+      price: order.price,
+      notional: order.notional,
+      bps,
+      tier,
+    })
   }
   return out
 }
@@ -48,7 +65,8 @@ export function liquidationRows(items: readonly Liquidation[], tiers: readonly n
   for (const item of items) {
     const notional = item.amount * item.price
     const tier = tierOf(notional, tiers)
-    if (tier > 0) out.push({ id: item.id, time: item.time, side: item.side, price: item.price, notional, bps: null, tier })
+    if (tier > 0)
+      out.push({ id: item.id, time: item.time, side: item.side, price: item.price, notional, bps: null, tier })
   }
   return out
 }
@@ -69,7 +87,11 @@ export function agoText(elapsed: number): string {
 }
 
 /** 把新来的（时间升序）并进已有的（最新的在前），按 id 去重，最多留 max 个。 */
-export function mergeNewestFirst<T extends { id: string; time: number }>(current: readonly T[], incoming: readonly T[], max: number): T[] {
+export function mergeNewestFirst<T extends { id: string; time: number }>(
+  current: readonly T[],
+  incoming: readonly T[],
+  max: number,
+): T[] {
   if (incoming.length === 0) return current as T[]
   const seen = new Set(current.map((item) => item.id))
   const fresh = incoming.filter((item) => !seen.has(item.id) && (seen.add(item.id), true)).reverse()

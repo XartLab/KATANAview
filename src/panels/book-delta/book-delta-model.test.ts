@@ -2,7 +2,17 @@ import type { DepthUpdate } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  BUCKETS, bucketLabel, deltaRows, deltaWindow, formatChange, histogram, historyDepth, levelChange, liveBook, snapshotBook, type Book,
+  BUCKETS,
+  bucketLabel,
+  deltaRows,
+  deltaWindow,
+  formatChange,
+  histogram,
+  historyDepth,
+  levelChange,
+  liveBook,
+  snapshotBook,
+  type Book,
 } from './book-delta-model'
 
 /** 一本盘口；覆盖范围不给时按有单的最低、最高档位。 */
@@ -33,29 +43,64 @@ describe('订单簿 Delta 的时段', () => {
 
 describe('订单簿 Delta 的价梯', () => {
   it('每一行是两端的整本相减：买卖两侧合在一起，没变的价位只写价格', () => {
-    const start = book([[101, 2], [100, 5], [99, 1]], 98, 102)
-    const now = book([[102, 4], [101, 2], [100, 3], [98, 1]])
+    const start = book(
+      [
+        [101, 2],
+        [100, 5],
+        [99, 1],
+      ],
+      98,
+      102,
+    )
+    const now = book([
+      [102, 4],
+      [101, 2],
+      [100, 3],
+      [98, 1],
+    ])
     const rows = deltaRows({ now, start, top: 102, count: 5, width: 10, units: 'base', best: 100 })
     expect(rows.map((row) => [row.index, row.price, row.value, row.known, row.best])).toEqual([
-      [102, 1020, 4, true, false], [101, 1010, null, true, false], [100, 1000, -2, true, true], [99, 990, -1, true, false], [98, 980, 1, true, false],
+      [102, 1020, 4, true, false],
+      [101, 1010, null, true, false],
+      [100, 1000, -2, true, true],
+      [99, 990, -1, true, false],
+      [98, 980, 1, true, false],
     ])
   })
 
   it('只比两本都覆盖到的价位：一本截得浅，范围外不出柱（不知道那时挂了多少）', () => {
     // 起点那本只覆盖 99–101；现在这本覆盖 97–103。
-    const start = book([[99, 1], [101, 1]])
-    const now = book([[97, 5], [99, 2], [101, 1], [103, 5]])
+    const start = book([
+      [99, 1],
+      [101, 1],
+    ])
+    const now = book([
+      [97, 5],
+      [99, 2],
+      [101, 1],
+      [103, 5],
+    ])
     const rows = deltaRows({ now, start, top: 103, count: 7, width: 1, units: 'base', best: 99 })
     expect(rows.map((row) => row.value)).toEqual([null, null, null, null, 1, null, null])
     expect(rows.map((row) => row.known)).toEqual([false, false, true, true, true, false, false])
     expect(levelChange(start, now, 100)).toBe(0)
     expect(levelChange(start, now, 102)).toBeNull()
     // 没有起点那本（还没要到、或数据源那一刻没有记录）：全都不知道。
-    expect(deltaRows({ now, start: null, top: 103, count: 2, width: 1, units: 'base', best: 99 }).map((row) => row.value)).toEqual([null, null])
+    expect(
+      deltaRows({ now, start: null, top: 103, count: 2, width: 1, units: 'base', best: 99 }).map((row) => row.value),
+    ).toEqual([null, null])
   })
 
   it('美元按这一档的价格折算', () => {
-    const rows = deltaRows({ now: book([[100, 3]]), start: book([[100, 1]]), top: 100, count: 1, width: 0.5, units: 'usd', best: null })
+    const rows = deltaRows({
+      now: book([[100, 3]]),
+      start: book([[100, 1]]),
+      top: 100,
+      count: 1,
+      width: 0.5,
+      units: 'usd',
+      best: null,
+    })
     expect(rows[0].value).toBe(100)
   })
 
@@ -66,13 +111,39 @@ describe('订单簿 Delta 的价梯', () => {
 
   it('实时整本并档：买盘往下归、卖盘往上归；覆盖范围是有单的最低、最高档位', () => {
     // 最小价位 1，5 个一档。买 99、97 → 档 19；买 94 → 档 18；卖 101、104 → 档 21；卖 106 → 档 22。
-    expect(liveBook(new Map([[99, 1], [97, 2], [94, 4]]), new Map([[101, 1], [104, 2], [106, 4]]), 1, 5))
-      .toEqual(book([[19, 3], [18, 4], [21, 3], [22, 4]]))
+    expect(
+      liveBook(
+        new Map([
+          [99, 1],
+          [97, 2],
+          [94, 4],
+        ]),
+        new Map([
+          [101, 1],
+          [104, 2],
+          [106, 4],
+        ]),
+        1,
+        5,
+      ),
+    ).toEqual(
+      book([
+        [19, 3],
+        [18, 4],
+        [21, 3],
+        [22, 4],
+      ]),
+    )
     expect(liveBook(new Map(), new Map(), 1, 5)).toBeNull()
   })
 
   it('盘口历史的一本：价格除以档宽就是档位；两侧都空是数据源那一刻没有记录', () => {
-    expect(snapshotBook([{ price: 95, amount: 3 }], [{ price: 105, amount: 1 }], 5)).toEqual(book([[19, 3], [21, 1]]))
+    expect(snapshotBook([{ price: 95, amount: 3 }], [{ price: 105, amount: 1 }], 5)).toEqual(
+      book([
+        [19, 3],
+        [21, 1],
+      ]),
+    )
     expect(snapshotBook([], [], 5)).toBeNull()
   })
 
@@ -80,12 +151,27 @@ describe('订单簿 Delta 的价梯', () => {
     const time = Date.UTC(2026, 9, 8, 3)
     const feed = createSimFeed({ now: () => time, every: () => () => {} })
     let update: DepthUpdate | null = null
-    feed.subscribeDepth!({ symbol: 'SIM1USDT.P@sim' }, (next) => { update = next })
+    feed.subscribeDepth!({ symbol: 'SIM1USDT.P@sim' }, (next) => {
+      update = next
+    })
     const tick = 0.1
     const step = 50
     // 每侧只要 20 档：比模拟盘口铺的浅，截档的口径（从最优价所在的那一档往外数）才验得到。
-    const [snapshot] = await feed.getDepthHistory!({ symbol: 'SIM1USDT.P@sim', start: time, end: time, step: 1000, group: tick * step, depth: 20, signal: new AbortController().signal })
-    const live = liveBook(new Map(update!.bids.map((level) => [level.price, level.amount])), new Map(update!.asks.map((level) => [level.price, level.amount])), tick, step)!
+    const [snapshot] = await feed.getDepthHistory!({
+      symbol: 'SIM1USDT.P@sim',
+      start: time,
+      end: time,
+      step: 1000,
+      group: tick * step,
+      depth: 20,
+      signal: new AbortController().signal,
+    })
+    const live = liveBook(
+      new Map(update!.bids.map((level) => [level.price, level.amount])),
+      new Map(update!.asks.map((level) => [level.price, level.amount])),
+      tick,
+      step,
+    )!
     const past = snapshotBook(snapshot.bids, snapshot.asks, tick * step)!
     expect(live.high - live.low).toBeGreaterThan(past.high - past.low)
     let compared = 0
@@ -102,7 +188,9 @@ describe('订单簿 Delta 的直方图', () => {
     const snapshots = [book([[7, 1]], 6, 8), book([[7, 4]], 6, 8), book([[6, 1]], 6, 8), book([[7, 2]], 6, 8)]
     const now = book([[7, 5]], 6, 8)
     expect(histogram(snapshots, now, 7)).toEqual([3, -4, 2, 3])
-    expect(histogram(snapshots, now, 7).reduce((sum, value) => sum! + value!, 0)).toBe(levelChange(snapshots[0], now, 7))
+    expect(histogram(snapshots, now, 7).reduce((sum, value) => sum! + value!, 0)).toBe(
+      levelChange(snapshots[0], now, 7),
+    )
     expect(histogram(snapshots, now, 8)).toEqual([0, 0, 0, 0])
   })
 

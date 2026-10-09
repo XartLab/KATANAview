@@ -24,7 +24,7 @@ export class TradeTally {
       if (trade.side === 'unknown') continue
       const ticks = Math.round(trade.price / this.tick)
       let entry = this.byTick.get(ticks)
-      if (!entry) this.byTick.set(ticks, entry = { buy: 0, sell: 0, buyQuote: 0, sellQuote: 0 })
+      if (!entry) this.byTick.set(ticks, (entry = { buy: 0, sell: 0, buyQuote: 0, sellQuote: 0 }))
       if (trade.side === 'buy') {
         entry.buy += trade.amount
         entry.buyQuote += trade.amount * trade.price
@@ -40,7 +40,7 @@ export class TradeTally {
     const out = new Map<number, Tally>()
     const slot = (index: number) => {
       let entry = out.get(index)
-      if (!entry) out.set(index, entry = { buy: 0, sell: 0, buyQuote: 0, sellQuote: 0 })
+      if (!entry) out.set(index, (entry = { buy: 0, sell: 0, buyQuote: 0, sellQuote: 0 }))
       return entry
     }
     for (const [ticks, entry] of this.byTick) {

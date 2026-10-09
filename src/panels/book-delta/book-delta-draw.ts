@@ -52,8 +52,16 @@ export function readBookDeltaPalette(element: Element): BookDeltaPalette {
   const style = getComputedStyle(element)
   const css = (name: string) => style.getPropertyValue(name).trim()
   return {
-    text: css('--ink-100'), price: css('--ink-200'), muted: css('--ink-300'), faint: css('--ink-400'), edge: css('--ink-400'),
-    row: css('--bg-300'), head: css('--bg-200'), up: css('--pnl-up'), down: css('--pnl-down'), contrast: css('--bg-000'),
+    text: css('--ink-100'),
+    price: css('--ink-200'),
+    muted: css('--ink-300'),
+    faint: css('--ink-400'),
+    edge: css('--ink-400'),
+    row: css('--bg-300'),
+    head: css('--bg-200'),
+    up: css('--pnl-up'),
+    down: css('--pnl-down'),
+    contrast: css('--bg-000'),
   }
 }
 
@@ -134,7 +142,15 @@ export function drawBookDelta(g: Context2D, layout: LadderLayout, options: BookD
       g.fillRect(0, y, width, 1)
       g.fillRect(0, y + ROW_HEIGHT - 1, width, 1)
     }
-    text(g, row.price.toFixed(decimals), PAD, mid, 'left', row.best ? palette.text : row.known ? palette.price : palette.faint, row.best ? `600 ${font}` : font)
+    text(
+      g,
+      row.price.toFixed(decimals),
+      PAD,
+      mid,
+      'left',
+      row.best ? palette.text : row.known ? palette.price : palette.faint,
+      row.best ? `600 ${font}` : font,
+    )
     if (row.value === null || max <= 0) continue
     const share = Math.abs(row.value) / max
     const length = Math.max(1, share * half * BAR_SPAN)
@@ -145,7 +161,8 @@ export function drawBookDelta(g: Context2D, layout: LadderLayout, options: BookD
     g.globalAlpha = 1
     text(g, formatChange(row.value, units), up ? axis - 6 : axis + 6, mid, up ? 'right' : 'left', palette.text, font)
   }
-  if (layout.chart && options.chart) drawChart(g, layout.chart.y, options.chart, hit?.type === 'chart' ? hit.bucket : null, options)
+  if (layout.chart && options.chart)
+    drawChart(g, layout.chart.y, options.chart, hit?.type === 'chart' ? hit.bucket : null, options)
 }
 
 function drawHead(g: Context2D, { width, palette, font, lastDecimals, last }: BookDeltaDrawOptions) {
@@ -166,14 +183,28 @@ function drawHead(g: Context2D, { width, palette, font, lastDecimals, last }: Bo
     g.globalAlpha = 1
     const x = center + span / 2 + 16
     g.beginPath()
-    if (last.direction > 0) { g.moveTo(x, mid + 6); g.lineTo(x + 14, mid + 6); g.lineTo(x + 7, mid - 7) } else { g.moveTo(x, mid - 6); g.lineTo(x + 14, mid - 6); g.lineTo(x + 7, mid + 7) }
+    if (last.direction > 0) {
+      g.moveTo(x, mid + 6)
+      g.lineTo(x + 14, mid + 6)
+      g.lineTo(x + 7, mid - 7)
+    } else {
+      g.moveTo(x, mid - 6)
+      g.lineTo(x + 14, mid - 6)
+      g.lineTo(x + 7, mid + 7)
+    }
     g.closePath()
     g.fill()
   }
   text(g, value, center, mid, 'center', palette.text, big)
 }
 
-function drawChart(g: Context2D, y: number, chart: NonNullable<BookDeltaDrawOptions['chart']>, hovered: number | null, { width, palette, font, units }: BookDeltaDrawOptions) {
+function drawChart(
+  g: Context2D,
+  y: number,
+  chart: NonNullable<BookDeltaDrawOptions['chart']>,
+  hovered: number | null,
+  { width, palette, font, units }: BookDeltaDrawOptions,
+) {
   g.fillStyle = palette.edge
   g.fillRect(0, y, width, 1)
   g.fillRect(0, y + CHART_HEIGHT - 1, width, 1)
@@ -196,7 +227,15 @@ function drawChart(g: Context2D, y: number, chart: NonNullable<BookDeltaDrawOpti
       g.fillRect(x, value > 0 ? zero - length : zero, bar, length)
       g.globalAlpha = 1
     }
-    text(g, bucketLabel(chart.starts[i], i === BUCKETS - 1), slot * i + slot / 2, y + CHART_HEIGHT - 12, 'center', palette.muted, small)
+    text(
+      g,
+      bucketLabel(chart.starts[i], i === BUCKETS - 1),
+      slot * i + slot / 2,
+      y + CHART_HEIGHT - 12,
+      'center',
+      palette.muted,
+      small,
+    )
   })
   if (hovered === null || max <= 0) return
   const value = chart.values[hovered]
@@ -207,7 +246,10 @@ function drawChart(g: Context2D, y: number, chart: NonNullable<BookDeltaDrawOpti
   const boxWidth = g.measureText(label).width + 12
   const boxHeight = 18
   const x = slot * hovered + (slot - bar) / 2
-  const end = value > 0 ? zero - Math.max(1, (Math.abs(value) / max) * reach) : zero + Math.max(1, (Math.abs(value) / max) * reach)
+  const end =
+    value > 0
+      ? zero - Math.max(1, (Math.abs(value) / max) * reach)
+      : zero + Math.max(1, (Math.abs(value) / max) * reach)
   const left = x + bar + 6 + boxWidth <= width - 4 ? x + bar + 6 : x - 6 - boxWidth
   const boxTop = Math.min(bottom - boxHeight, Math.max(top - 6, end - boxHeight / 2))
   g.fillStyle = value > 0 ? palette.up : palette.down

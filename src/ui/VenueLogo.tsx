@@ -25,6 +25,15 @@ const LOGOS: Partial<Record<string, typeof ExchangeBinance>> = {
 export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number }) {
   const Logo = LOGOS[venue.id]
   const style = { width: size, height: size }
-  if (!Logo) return <span className="kc-venue-mark" style={{ ...style, fontSize: Math.max(7, size / 2) }} aria-hidden="true">{venue.mark}</span>
-  return <span className="kc-venue-logo" style={style} aria-hidden="true"><Logo variant="background" size={size} /></span>
+  if (!Logo)
+    return (
+      <span className="kc-venue-mark" style={{ ...style, fontSize: Math.max(7, size / 2) }} aria-hidden="true">
+        {venue.mark}
+      </span>
+    )
+  return (
+    <span className="kc-venue-logo" style={style} aria-hidden="true">
+      <Logo variant="background" size={size} />
+    </span>
+  )
 }

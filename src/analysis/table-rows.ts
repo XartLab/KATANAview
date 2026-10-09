@@ -3,7 +3,8 @@
 export type TableRow = Record<string, unknown>
 export type TableOrder = { sortBy?: string; descending?: boolean; absolute?: boolean; limit?: number }
 
-const isRow = (value: unknown): value is TableRow => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isRow = (value: unknown): value is TableRow =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
  * sortBy 按哪一列排（数字比数字，别的比文字；没有值的排最后，不管升降）；absolute 按绝对值排（「最极端的几个」）；

@@ -8,11 +8,23 @@ const ROWS = { ask: true, bid: true, delta: true, sessionDelta: true, volume: tr
 
 async function openClusters(page: Page, settings: Record<string, unknown>, params: Record<string, unknown> = ROWS) {
   await openPanel(page, {
-    kind: 'chart', symbol: SIM1, width: 640, height: 480, settings: { timeframe: 'M1', ...settings },
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 480,
+    settings: { timeframe: 'M1', ...settings },
     layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false, params }],
   })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 2, undefined, { timeout: 20_000 })
-  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
+  await page.waitForFunction(
+    () =>
+      (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0 &&
+      window.panelHarness.chart()!.panes().length === 2,
+    undefined,
+    { timeout: 20_000 },
+  )
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
 }
 
 test('chart-cluster-statistics', async ({ page }) => {
@@ -26,11 +38,13 @@ test('chart-cluster-statistics', async ({ page }) => {
     const range = chart.visibleLogicalRange()!
     const deltas = bars.map((bar) => {
       let delta = 0
-      for (let at = 0; at < bar.priceVolumes!.length; at += 5) delta += bar.priceVolumes![at + 3] - bar.priceVolumes![at + 4]
+      for (let at = 0; at < bar.priceVolumes!.length; at += 5)
+        delta += bar.priceVolumes![at + 3] - bar.priceVolumes![at + 4]
       return delta
     })
     let index = Math.max(0, Math.ceil(range.from))
-    for (let k = index; k <= Math.min(bars.length - 1, Math.floor(range.to)); k++) if (Math.abs(deltas[k]) > Math.abs(deltas[index])) index = k
+    for (let k = index; k <= Math.min(bars.length - 1, Math.floor(range.to)); k++)
+      if (Math.abs(deltas[k]) > Math.abs(deltas[index])) index = k
     const pane = chart.panes()[1]
     const rowHeight = pane.height / 7
     const x = chart.logicalToCoordinate(index) + 25
@@ -55,13 +69,22 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
   // 面板比默认的视口高：指针要能移到图下面的表格上。
   await page.setViewportSize({ width: 680, height: 520 })
   await openClusters(page, { chartType: 'candles' }, { ...ROWS, hideHeaders: true })
-  const built = await page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().every((bar) => bar.priceVolumes !== undefined))
+  const built = await page.evaluate(() =>
+    window.panelHarness
+      .chart()!
+      .mainSeries()
+      .bars()
+      .every((bar) => bar.priceVolumes !== undefined),
+  )
   expect(built).toBe(true)
   const box = await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
     const rect = chart.element.getBoundingClientRect()
     const pane = chart.panes()[1]
-    return { x: rect.left + chart.logicalToCoordinate(chart.mainSeries().bars().length - 4), y: rect.top + pane.top + (pane.height / 7) * 2.5 }
+    return {
+      x: rect.left + chart.logicalToCoordinate(chart.mainSeries().bars().length - 4),
+      y: rect.top + pane.top + (pane.height / 7) * 2.5,
+    }
   })
   await page.mouse.move(box.x, box.y)
   await expectPanel(page, 'chart-cluster-statistics-hover.png')
@@ -70,7 +93,11 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
 test('chart-cluster-statistics-weekly', async ({ page }) => {
   // 周线的柱跨天，从逐笔建不了：先按 K 线算，角落说一句。
   await openPanel(page, {
-    kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { timeframe: 'W' },
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 400,
+    settings: { timeframe: 'W' },
     layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false }],
   })
   await expect(page.locator('.kc-chart-badges')).toContainText('集群统计要逐笔，只到日线（W 的柱跨天）；先按 K 线算')
@@ -95,7 +122,13 @@ test('chart-cluster-statistics-reorder', async ({ page }) => {
   await page.mouse.move(at.x, at.top + 4, { steps: 4 })
   await page.mouse.up()
   const actions = await page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'layer'))
-  expect(actions).toEqual([{ type: 'layer', id: 'cs', params: { delta: true, sessionDelta: true, volume: true, rowOrder: 'volume,delta,sessionDelta' } }])
+  expect(actions).toEqual([
+    {
+      type: 'layer',
+      id: 'cs',
+      params: { delta: true, sessionDelta: true, volume: true, rowOrder: 'volume,delta,sessionDelta' },
+    },
+  ])
   await page.mouse.move(0, 0)
   await expectPanel(page, 'chart-cluster-statistics-reorder.png')
 })

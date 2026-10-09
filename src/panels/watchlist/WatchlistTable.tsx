@@ -12,8 +12,20 @@ import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import type { Watchlist } from '../kit/watchlists'
 import {
-  EMPTY_SELECTION, MARKET_LETTER, clickSelection, cursorAfterRemove, formatAmount, formatChange, formatFunding, formatPrice, moveCursor,
-  nextSort, priceMoves, type ColumnId, type Selection, type WatchRow,
+  EMPTY_SELECTION,
+  MARKET_LETTER,
+  clickSelection,
+  cursorAfterRemove,
+  formatAmount,
+  formatChange,
+  formatFunding,
+  formatPrice,
+  moveCursor,
+  nextSort,
+  priceMoves,
+  type ColumnId,
+  type Selection,
+  type WatchRow,
 } from './watchlist-model'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
@@ -35,11 +47,23 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
   const data = row.data
   const dash = (title: string) => ({ text: '—', title })
   switch (column) {
-    case 'symbol': return { text: row.code }
-    case 'price': return data ? { text: formatPrice(data.last, row.precision) } : dash(DASH_HINT.price)
-    case 'change': return data ? { text: formatChange(data.changePercent), tone: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined } : dash(DASH_HINT.change)
-    case 'volume': return data ? { text: formatAmount(data.quoteVolume) } : dash(DASH_HINT.volume)
-    case 'oi': return data?.openInterest !== undefined ? { text: formatAmount(data.openInterest) } : dash(row.product === 'spot' ? '现货没有持仓量' : DASH_HINT.oi)
+    case 'symbol':
+      return { text: row.code }
+    case 'price':
+      return data ? { text: formatPrice(data.last, row.precision) } : dash(DASH_HINT.price)
+    case 'change':
+      return data
+        ? {
+            text: formatChange(data.changePercent),
+            tone: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined,
+          }
+        : dash(DASH_HINT.change)
+    case 'volume':
+      return data ? { text: formatAmount(data.quoteVolume) } : dash(DASH_HINT.volume)
+    case 'oi':
+      return data?.openInterest !== undefined
+        ? { text: formatAmount(data.openInterest) }
+        : dash(row.product === 'spot' ? '现货没有持仓量' : DASH_HINT.oi)
     case 'funding': {
       if (row.product && row.product !== 'perp') return dash(`${productName(row.product)}没有资金费率，只有永续有`)
       if (data?.fundingRate === undefined) return dash(DASH_HINT.funding)
@@ -57,7 +81,10 @@ const FIRED_MS = 3000
  * 价格变了的行记一次闪烁（seq 换了，动画从头再来），闪完由 done 去掉，免得这一行重新挂上时又闪一次。
  * 只跟上一次显示出来、有价格的比：被筛掉、断开过的行回来时算第一次见到，不闪。
  */
-function usePriceFlash(rows: readonly WatchRow[]): { flashes: ReadonlyMap<string, Flash>; done: (ref: string) => void } {
+function usePriceFlash(rows: readonly WatchRow[]): {
+  flashes: ReadonlyMap<string, Flash>
+  done: (ref: string) => void
+} {
   const previous = useRef(new Map<string, number>())
   const [flashes, setFlashes] = useState<ReadonlyMap<string, Flash>>(() => new Map())
   useEffect(() => {
@@ -70,12 +97,13 @@ function usePriceFlash(rows: readonly WatchRow[]): { flashes: ReadonlyMap<string
       return next
     })
   })
-  const done = (ref: string) => setFlashes((current) => {
-    if (!current.has(ref)) return current
-    const next = new Map(current)
-    next.delete(ref)
-    return next
-  })
+  const done = (ref: string) =>
+    setFlashes((current) => {
+      if (!current.has(ref)) return current
+      const next = new Map(current)
+      next.delete(ref)
+      return next
+    })
   return { flashes, done }
 }
 
@@ -96,13 +124,17 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const id = useId()
   const order = rows.map((row) => row.ref)
   const opened = ctx.instance.symbol
-  const [selection, setSelection] = useState<Selection>(() => ({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null }))
+  const [selection, setSelection] = useState<Selection>(() => ({
+    ...EMPTY_SELECTION,
+    cursor: opened !== null && order.includes(opened) ? opened : null,
+  }))
   const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
   const { flashes, done } = usePriceFlash(rows)
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
   // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
   const armed = new Map<string, number>()
-  for (const alert of alertBook.alerts) if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
+  for (const alert of alertBook.alerts)
+    if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
   const now = Date.now()
   const fired = new Set(alertBook.log.filter((item) => now - item.at < FIRED_MS).map((item) => item.symbol))
   /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
@@ -116,15 +148,20 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
 
   // 换列表时选择清掉（面板外换了品种也跟着把键盘挪到那一行）。
-  useEffect(() => { setSelection({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null }) }, [list.id])
   useEffect(() => {
-    if (opened !== null && order.includes(opened)) setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened, anchor: opened }))
+    setSelection({ ...EMPTY_SELECTION, cursor: opened !== null && order.includes(opened) ? opened : null })
+  }, [list.id])
+  useEffect(() => {
+    if (opened !== null && order.includes(opened))
+      setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened, anchor: opened }))
   }, [opened])
   useEffect(() => {
     if (cursor !== null) document.getElementById(rowId(cursor))?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
 
-  const open = (ref: string) => { if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref }) }
+  const open = (ref: string) => {
+    if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
+  }
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
     const picked = order.filter((ref) => selection.selected.has(ref))
@@ -134,12 +171,19 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     if (refs.length === 0) return
     const next = cursorAfterRemove(order, new Set(refs))
     const result = host.watchlistAction({ type: 'remove', list: list.id, symbols: [...refs] })
-    if (!result.ok) { onMessage(result.message, true); return }
+    if (!result.ok) {
+      onMessage(result.message, true)
+      return
+    }
     onMessage(`已从「${list.name}」移除 ${refs.length} 个`, false)
     setSelection({ selected: new Set(next === null ? [] : [next]), anchor: next, cursor: next })
   }
   const moveTo = (to: { id: string; name: string }, copy: boolean, refs: readonly string[]) => {
-    const result = host.watchlistAction(copy ? { type: 'add', list: to.id, symbols: [...refs] } : { type: 'move', from: list.id, to: to.id, symbols: [...refs] })
+    const result = host.watchlistAction(
+      copy
+        ? { type: 'add', list: to.id, symbols: [...refs] }
+        : { type: 'move', from: list.id, to: to.id, symbols: [...refs] },
+    )
     if (!result.ok) onMessage(result.message, true)
     else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${refs.length} 个`, false)
   }
@@ -151,7 +195,9 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // 列头的按钮上按 Enter 是排序，不是打开。
     if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
-    const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End']
+    const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
+      event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
+    ]
     if (step) {
       event.preventDefault()
       const next = moveCursor(order, cursor, step)
@@ -161,7 +207,11 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       if (step === 'up' || step === 'down') open(next)
       return
     }
-    if (event.key === 'Enter' && cursor !== null) { event.preventDefault(); open(cursor); return }
+    if (event.key === 'Enter' && cursor !== null) {
+      event.preventDefault()
+      open(cursor)
+      return
+    }
     // 菜单键、Shift+F10（照 OpenMarket 的键位表）：在键盘所在的那一行下面打开行菜单。
     // 自己发一个 contextmenu，跟右键走同一条路；浏览器不是每个平台都替键盘发这个事件。
     if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
@@ -170,11 +220,25 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       const box = target.getBoundingClientRect()
       keyboardMenu.current = true
       menuKeyAt.current = performance.now()
-      target.dispatchEvent(new globalThis.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 24, clientY: box.bottom }))
+      target.dispatchEvent(
+        new globalThis.MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: box.left + 24,
+          clientY: box.bottom,
+        }),
+      )
       return
     }
-    if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); remove(targets()); return }
-    if (event.key === 'Escape' && selection.selected.size > 0) { event.stopPropagation(); setSelection({ ...selection, selected: new Set() }) }
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault()
+      remove(targets())
+      return
+    }
+    if (event.key === 'Escape' && selection.selected.size > 0) {
+      event.stopPropagation()
+      setSelection({ ...selection, selected: new Set() })
+    }
   }
   const onRowClick = (event: MouseEvent, ref: string) => {
     const range = event.shiftKey
@@ -203,14 +267,50 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
 
   const others = lists.filter((item) => item.id !== list.id)
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
-    { type: 'item', label: '在图上打开', hint: ctx.instance.group === null ? '先联动' : undefined, disabled: refs.length !== 1, onSelect: () => open(refs[0]) },
+    {
+      type: 'item',
+      label: '在图上打开',
+      hint: ctx.instance.group === null ? '先联动' : undefined,
+      disabled: refs.length !== 1,
+      onSelect: () => open(refs[0]),
+    },
     { type: 'separator' },
-    { type: 'submenu', label: '复制到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item, true, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
-    { type: 'submenu', label: '移到列表', entries: others.length ? others.map((item): MenuEntry => ({ type: 'item', label: item.name, onSelect: () => moveTo(item, false, refs) })) : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }] },
-    { type: 'item', label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除', keys: 'Delete', onSelect: () => remove(refs) },
+    {
+      type: 'submenu',
+      label: '复制到列表',
+      entries: others.length
+        ? others.map((item): MenuEntry => ({
+            type: 'item',
+            label: item.name,
+            onSelect: () => moveTo(item, true, refs),
+          }))
+        : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }],
+    },
+    {
+      type: 'submenu',
+      label: '移到列表',
+      entries: others.length
+        ? others.map((item): MenuEntry => ({
+            type: 'item',
+            label: item.name,
+            onSelect: () => moveTo(item, false, refs),
+          }))
+        : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }],
+    },
+    {
+      type: 'item',
+      label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除',
+      keys: 'Delete',
+      onSelect: () => remove(refs),
+    },
     { type: 'separator' },
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
-    { type: 'item', label: '添加告警…', disabled: refs.length !== 1, onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }) },
+    {
+      type: 'item',
+      label: '添加告警…',
+      disabled: refs.length !== 1,
+      onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
+    },
   ]
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: '添加品种…', onSelect: onAdd },
@@ -218,65 +318,177 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
   ]
   // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
-  const template = columns.map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`).join(' ')
+  const template = columns
+    .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
+    .join(' ')
   const selectedCount = order.filter((ref) => selection.selected.has(ref)).length
 
-  return <ContextMenu.Root>
-    <ContextMenu.Trigger render={<div ref={tableRef} tabIndex={0} role="grid" aria-multiselectable="true" aria-rowcount={rows.length + 1}
-      aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 Shift+F10 打开菜单`}
-      aria-activedescendant={cursor !== null ? rowId(cursor) : undefined} />}
-      className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`} style={{ gridTemplateColumns: template }} onKeyDown={onKeyDown} onContextMenu={onMenu}>
-      <div role="row" aria-rowindex={1} className="kc-wl-head">
-        {columns.map((column) => {
-          const sorted = list.sort?.column === column.id ? list.sort : null
-          const columnId = column.id as ColumnId
-          return <div key={column.id} role="columnheader" aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'} className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}>
-            <button type="button" className={sorted ? 'is-sorted' : undefined} onClick={() => { sortBy(columnId); tableRef.current?.focus() }}
-              title={`${label(column.id)}：点一下排序，再点反过来，第三下回到加进来的顺序`}>
-              {label(column.id)}{sorted && <span className="kc-sort-mark" aria-hidden="true">{sorted.descending ? '▼' : '▲'}</span>}
-            </button>
-          </div>
-        })}
-      </div>
-      {rows.map((row, index) => {
-        const selected = selection.selected.has(row.ref)
-        const venue = row.venue ? venueById(row.venue) : undefined
-        const flash = flashes.get(row.ref)
-        const classes = ['kc-wl-row', selected ? 'is-selected' : '', row.ref === cursor ? 'is-cursor' : '', row.ref === opened ? 'is-opened' : '', fired.has(row.ref) ? 'is-fired' : ''].filter(Boolean).join(' ')
-        const bells = armed.get(row.ref) ?? 0
-        return <div key={row.ref} id={rowId(row.ref)} data-ref={row.ref} role="row" aria-rowindex={index + 2} aria-selected={selected} className={classes}
-          onClick={(event) => onRowClick(event, row.ref)}>
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={
+          <div
+            ref={tableRef}
+            tabIndex={0}
+            role="grid"
+            aria-multiselectable="true"
+            aria-rowcount={rows.length + 1}
+            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 Shift+F10 打开菜单`}
+            aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
+          />
+        }
+        className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
+        style={{ gridTemplateColumns: template }}
+        onKeyDown={onKeyDown}
+        onContextMenu={onMenu}
+      >
+        <div role="row" aria-rowindex={1} className="kc-wl-head">
           {columns.map((column) => {
+            const sorted = list.sort?.column === column.id ? list.sort : null
             const columnId = column.id as ColumnId
-            if (columnId === 'symbol') {
-              const details = [row.code, venue?.name ?? row.venue, row.product ? productName(row.product) : null, row.quote ? `计价 ${row.quote}` : null].filter(Boolean).join(' · ')
-              return <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
-                <span className="kc-wl-logo">
-                  {row.base ? <AssetIcon base={row.base} size={comfortable ? 22 : 16} /> : <span className="kc-wl-logo-blank" />}
-                  {venue && <span className="kc-wl-venue-mark"><VenueLogo venue={venue} size={comfortable ? 11 : 9} /></span>}
-                </span>
-                <span className="kc-wl-name">
-                  <span className="kc-wl-pair">
-                    <span className="kc-wl-pair-text">{row.base && row.quote ? <><b>{row.base}</b>{row.quote}</> : <b>{row.code}</b>}</span>
-                    {row.product && <><i className="kc-wl-type" aria-hidden="true">{MARKET_LETTER[row.product]}</i><span className="kc-visually-hidden">{productName(row.product)}</span></>}
-                    {bells > 0 && <span className="kc-wl-bell" title={`${bells} 条告警生效中`}><Bell aria-hidden="true" />{bells}<span className="kc-visually-hidden"> 条告警</span></span>}
-                  </span>
-                  {comfortable && <small>{venue?.name ?? row.venue ?? ''}</small>}
-                </span>
+            return (
+              <div
+                key={column.id}
+                role="columnheader"
+                aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'}
+                className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}
+              >
+                <button
+                  type="button"
+                  className={sorted ? 'is-sorted' : undefined}
+                  onClick={() => {
+                    sortBy(columnId)
+                    tableRef.current?.focus()
+                  }}
+                  title={`${label(column.id)}：点一下排序，再点反过来，第三下回到加进来的顺序`}
+                >
+                  {label(column.id)}
+                  {sorted && (
+                    <span className="kc-sort-mark" aria-hidden="true">
+                      {sorted.descending ? '▼' : '▲'}
+                    </span>
+                  )}
+                </button>
               </div>
-            }
-            const { text, tone, title } = cell(row, columnId)
-            const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
-            return <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>
-              <span key={columnId === 'price' ? flash?.seq : undefined} className={`kc-wl-value${flashClass}`} onAnimationEnd={flash ? () => done(row.ref) : undefined}>{text}</span>
-            </div>
+            )
           })}
         </div>
-      })}
-    </ContextMenu.Trigger>
-    <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="k-pop" aria-label={menuOn === 'rows' ? '自选行菜单' : '自选菜单'}>
-      <MenuEntries entries={menuOn === 'rows' && targets().length ? rowEntries(targets()) : panelEntries} />
-    </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
-    <span className="kc-visually-hidden" role="status">{selectedCount > 1 ? `选了 ${selectedCount} 行` : ''}</span>
-  </ContextMenu.Root>
+        {rows.map((row, index) => {
+          const selected = selection.selected.has(row.ref)
+          const venue = row.venue ? venueById(row.venue) : undefined
+          const flash = flashes.get(row.ref)
+          const classes = [
+            'kc-wl-row',
+            selected ? 'is-selected' : '',
+            row.ref === cursor ? 'is-cursor' : '',
+            row.ref === opened ? 'is-opened' : '',
+            fired.has(row.ref) ? 'is-fired' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
+          const bells = armed.get(row.ref) ?? 0
+          return (
+            <div
+              key={row.ref}
+              id={rowId(row.ref)}
+              data-ref={row.ref}
+              role="row"
+              aria-rowindex={index + 2}
+              aria-selected={selected}
+              className={classes}
+              onClick={(event) => onRowClick(event, row.ref)}
+            >
+              {columns.map((column) => {
+                const columnId = column.id as ColumnId
+                if (columnId === 'symbol') {
+                  const details = [
+                    row.code,
+                    venue?.name ?? row.venue,
+                    row.product ? productName(row.product) : null,
+                    row.quote ? `计价 ${row.quote}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                  return (
+                    <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
+                      <span className="kc-wl-logo">
+                        {row.base ? (
+                          <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                        ) : (
+                          <span className="kc-wl-logo-blank" />
+                        )}
+                        {venue && (
+                          <span className="kc-wl-venue-mark">
+                            <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="kc-wl-name">
+                        <span className="kc-wl-pair">
+                          <span className="kc-wl-pair-text">
+                            {row.base && row.quote ? (
+                              <>
+                                <b>{row.base}</b>
+                                {row.quote}
+                              </>
+                            ) : (
+                              <b>{row.code}</b>
+                            )}
+                          </span>
+                          {row.product && (
+                            <>
+                              <i className="kc-wl-type" aria-hidden="true">
+                                {MARKET_LETTER[row.product]}
+                              </i>
+                              <span className="kc-visually-hidden">{productName(row.product)}</span>
+                            </>
+                          )}
+                          {bells > 0 && (
+                            <span className="kc-wl-bell" title={`${bells} 条告警生效中`}>
+                              <Bell aria-hidden="true" />
+                              {bells}
+                              <span className="kc-visually-hidden"> 条告警</span>
+                            </span>
+                          )}
+                        </span>
+                        {comfortable && <small>{venue?.name ?? row.venue ?? ''}</small>}
+                      </span>
+                    </div>
+                  )
+                }
+                const { text, tone, title } = cell(row, columnId)
+                const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
+                return (
+                  <div
+                    key={column.id}
+                    role="gridcell"
+                    className={`kc-wl-num${tone ? ` is-${tone}` : ''}`}
+                    title={title}
+                  >
+                    <span
+                      key={columnId === 'price' ? flash?.seq : undefined}
+                      className={`kc-wl-value${flashClass}`}
+                      onAnimationEnd={flash ? () => done(row.ref) : undefined}
+                    >
+                      {text}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })}
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="kc-menu-positioner">
+          <ContextMenu.Popup className="k-pop" aria-label={menuOn === 'rows' ? '自选行菜单' : '自选菜单'}>
+            <MenuEntries entries={menuOn === 'rows' && targets().length ? rowEntries(targets()) : panelEntries} />
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+      <span className="kc-visually-hidden" role="status">
+        {selectedCount > 1 ? `选了 ${selectedCount} 行` : ''}
+      </span>
+    </ContextMenu.Root>
+  )
 }

@@ -8,7 +8,12 @@ import { askBucket, bidBucket, groupSide } from '../kit/grouping'
 //   存原始价格：换合并档位不用重拉。
 
 /** 盘口按档位归并成一列：档 → 量，加上买一、卖一（档）。 */
-export function bookColumn(bids: ReadonlyMap<number, number>, asks: ReadonlyMap<number, number>, tick: number, step: number) {
+export function bookColumn(
+  bids: ReadonlyMap<number, number>,
+  asks: ReadonlyMap<number, number>,
+  tick: number,
+  step: number,
+) {
   const levels = groupSide(bids, tick, step, 'bid')
   let bid: number | null = null
   for (const level of levels.keys()) if (bid === null || level > bid) bid = level
@@ -80,7 +85,10 @@ function lowerBound(trades: readonly Trade[], time: number): number {
 }
 
 /** 聚合窗与成交量桶的时长都取这些整数（毫秒），缩放时窗口不连续变，气泡不会一直重排。 */
-export const WINDOW_LADDER = [100, 200, 250, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000, 3_600_000]
+export const WINDOW_LADDER = [
+  100, 200, 250, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000,
+  1_800_000, 3_600_000,
+]
 
 /** 不短于 ms 的最短一档。 */
 export function ladderWindow(ms: number): number {
@@ -90,7 +98,14 @@ export function ladderWindow(ms: number): number {
 /** 半径不到这么多像素的气泡不画：看不清是买是卖，只把画面撒满小点（Bookmap 的 Minimum accountable dot volume 同理）。 */
 export const MIN_BUBBLE_RADIUS = 3
 
-export type BubbleOptions = { tick: number; step: number; windowMs: number; maxRadius: number; calc: 'volume' | 'delta'; fill: 'pie' | 'dominant' }
+export type BubbleOptions = {
+  tick: number
+  step: number
+  windowMs: number
+  maxRadius: number
+  calc: 'volume' | 'delta'
+  fill: 'pie' | 'dominant'
+}
 
 /**
  * 成交合成气泡：同一聚合窗、同一档的合成一个，画在窗的中间（窗还没走完时画在最后一笔那里，不画到「现在」右边去）。大小按 Volume（买卖总量）或 Delta（买卖之差的绝对值），
@@ -105,12 +120,16 @@ export function clusterTrades(trades: readonly Trade[], options: BubbleOptions):
     const level = tradeLevel(trade, options.tick, options.step)
     const key = `${window}:${level}`
     let cell = cells.get(key)
-    if (!cell) cells.set(key, cell = { time: (window + 0.5) * options.windowMs, last: trade.time, level, buy: 0, sell: 0 })
+    if (!cell)
+      cells.set(key, (cell = { time: (window + 0.5) * options.windowMs, last: trade.time, level, buy: 0, sell: 0 }))
     cell.last = Math.max(cell.last, trade.time)
     if (trade.side === 'buy') cell.buy += trade.amount
     else cell.sell += trade.amount
   }
-  const sized = [...cells.values()].map((cell) => ({ ...cell, size: options.calc === 'delta' ? Math.abs(cell.buy - cell.sell) : cell.buy + cell.sell }))
+  const sized = [...cells.values()].map((cell) => ({
+    ...cell,
+    size: options.calc === 'delta' ? Math.abs(cell.buy - cell.sell) : cell.buy + cell.sell,
+  }))
   const largest = sized.reduce((max, cell) => Math.max(max, cell.size), 0)
   if (largest <= 0) return []
   const out: HeatBubble[] = []
@@ -134,7 +153,7 @@ export function volumeBins(trades: readonly Trade[], binMs: number): VolumeBin[]
     if (trade.side === 'unknown') continue
     const index = Math.floor(trade.time / binMs)
     let bin = bins.get(index)
-    if (!bin) bins.set(index, bin = { time: index * binMs, buy: 0, sell: 0 })
+    if (!bin) bins.set(index, (bin = { time: index * binMs, buy: 0, sell: 0 }))
     if (trade.side === 'buy') bin.buy += trade.amount
     else bin.sell += trade.amount
   }

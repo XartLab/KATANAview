@@ -14,7 +14,15 @@ export type WorkerMode = 'shared' | 'pool' | 'ladder'
 export const POOL_SIZE = 4
 
 export type ToWorker =
-  | { type: 'setup'; mode: WorkerMode; rects: Rect[]; stage: { width: number; height: number }; dpr: number; canvases: OffscreenCanvas[]; still: boolean }
+  | {
+      type: 'setup'
+      mode: WorkerMode
+      rects: Rect[]
+      stage: { width: number; height: number }
+      dpr: number
+      canvases: OffscreenCanvas[]
+      still: boolean
+    }
   /** 一个「输入」（模拟鼠标事件，随时到）：带墙钟时间，量从它到达到用上它的那一帧画完隔了多久。 */
   | { type: 'input'; at: number }
   | { type: 'measure' }

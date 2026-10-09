@@ -75,7 +75,14 @@ export function secondPath(seed: number, minute: number, v0: number, v1: number,
 }
 
 /** 一条首尾是 v0、v1 的布朗桥，越过首尾的部分按比例拉伸到 high、low。 */
-function stretchedBridge(random: () => number, v0: number, v1: number, high: number, low: number, out: Float64Array): void {
+function stretchedBridge(
+  random: () => number,
+  v0: number,
+  v1: number,
+  high: number,
+  low: number,
+  out: Float64Array,
+): void {
   // 每秒增量：两个均匀数之和的三角分布，方差调到 1/60；60 步之后形状接近正态。
   const step = Math.sqrt(6 / SECONDS)
   out[0] = 0

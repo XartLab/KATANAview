@@ -2,8 +2,12 @@
 
 export function StrengthBar({ buy }: { buy: number }) {
   const percent = Math.round(buy * 100)
-  return <span className="kc-strength" title={`买方强弱：主动买占 ${percent}%（按设置里的半衰期衰减）`}>
-    <span className="kc-strength-bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>
-    <span>买 {percent}%</span>
-  </span>
+  return (
+    <span className="kc-strength" title={`买方强弱：主动买占 ${percent}%（按设置里的半衰期衰减）`}>
+      <span className="kc-strength-bar" aria-hidden="true">
+        <span style={{ width: `${percent}%` }} />
+      </span>
+      <span>买 {percent}%</span>
+    </span>
+  )
 }

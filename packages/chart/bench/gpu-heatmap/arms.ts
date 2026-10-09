@@ -3,8 +3,29 @@ import { LadderData, drawLadder } from './ladder'
 // Worker 内联成 blob：测试页打成一个 HTML 发布，没有单独的 Worker 文件可拉。
 import BenchWorker from './worker.ts?worker&inline'
 import { wallClock, type FromWorker, type Samples, type ToWorker, type WorkerMode } from './protocol'
-import { aimCamera, appendedPanel, backendName, buildPanel, disposePanel, makeLut, renderShared, type Panel3 } from './scene'
-import { BUY_COLOR, COLS, ROWS, SELL_COLOR, STAGE, VIEW_COLS, VIEW_ROWS, colormap, view, type PanelData, type Rect } from './workload'
+import {
+  aimCamera,
+  appendedPanel,
+  backendName,
+  buildPanel,
+  disposePanel,
+  makeLut,
+  renderShared,
+  type Panel3,
+} from './scene'
+import {
+  BUY_COLOR,
+  COLS,
+  ROWS,
+  SELL_COLOR,
+  STAGE,
+  VIEW_COLS,
+  VIEW_ROWS,
+  colormap,
+  view,
+  type PanelData,
+  type Rect,
+} from './workload'
 
 // 各种画法。主线程的画法拿同样的面板数据与视图，搭好后每帧调 render，有新列时调 appended；
 // Worker 的画法数据和画图都在 Worker 里，自己挂 rAF、自己量，主线程每帧只发一个「输入」时间。
@@ -29,14 +50,25 @@ export type Arm = {
   id: string
   label: string
   /** 搭不起来（这台机器不支持）时返回原因。still：只画一帧、不推进数据（截图核对用）。 */
-  setup(stage: HTMLElement, panels: readonly PanelData[], rects: readonly Rect[], still: boolean): Promise<ArmRun | string>
+  setup(
+    stage: HTMLElement,
+    panels: readonly PanelData[],
+    rects: readonly Rect[],
+    still: boolean,
+  ): Promise<ArmRun | string>
 }
 
 const dpr = () => window.devicePixelRatio || 1
 
 function placeCanvas(stage: HTMLElement, rect: Rect): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  Object.assign(canvas.style, { position: 'absolute', left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` })
+  Object.assign(canvas.style, {
+    position: 'absolute',
+    left: `${rect.x}px`,
+    top: `${rect.y}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+  })
   stage.append(canvas)
   return canvas
 }
@@ -63,7 +95,8 @@ function canvas2d(): Arm {
         const full = cacheCtx.createImageData(COLS, ROWS)
         const pixels = new Uint32Array(full.data.buffer)
         for (let row = 0; row < ROWS; row += 1) {
-          for (let col = 0; col < COLS; col += 1) pixels[(ROWS - 1 - row) * COLS + col] = lut[panel.heat[row * COLS + col]]
+          for (let col = 0; col < COLS; col += 1)
+            pixels[(ROWS - 1 - row) * COLS + col] = lut[panel.heat[row * COLS + col]]
         }
         cacheCtx.putImageData(full, 0, 0)
         const column = cacheCtx.createImageData(1, ROWS)
@@ -91,7 +124,17 @@ function canvas2d(): Arm {
             const first = Math.min(VIEW_COLS, COLS - start)
             ctx.drawImage(item.cache, start, sourceY, first, VIEW_ROWS, 0, 0, (first / VIEW_COLS) * width, height)
             if (first < VIEW_COLS) {
-              ctx.drawImage(item.cache, 0, sourceY, VIEW_COLS - first, VIEW_ROWS, (first / VIEW_COLS) * width, 0, ((VIEW_COLS - first) / VIEW_COLS) * width, height)
+              ctx.drawImage(
+                item.cache,
+                0,
+                sourceY,
+                VIEW_COLS - first,
+                VIEW_ROWS,
+                (first / VIEW_COLS) * width,
+                0,
+                ((VIEW_COLS - first) / VIEW_COLS) * width,
+                height,
+              )
             }
             const scaleX = width / VIEW_COLS
             const scaleY = height / VIEW_ROWS
@@ -130,7 +173,14 @@ async function webgpuAvailable(): Promise<string | null> {
   return adapter ? null : '拿不到 WebGPU 适配器'
 }
 
-function threeRun(panels: readonly PanelData[], items: Panel3[], renderers: THREE.WebGPURenderer[], draw: (time: number) => void, canvases: HTMLCanvasElement[], lut: THREE.DataTexture): ArmRun {
+function threeRun(
+  panels: readonly PanelData[],
+  items: Panel3[],
+  renderers: THREE.WebGPURenderer[],
+  draw: (time: number) => void,
+  canvases: HTMLCanvasElement[],
+  lut: THREE.DataTexture,
+): ArmRun {
   return {
     backend: backendName(renderers[0]),
     thread: 'main',
@@ -159,20 +209,29 @@ function perPanel(forceWebGL: boolean): Arm {
       }
       const lut = makeLut()
       const canvases = rects.map((rect) => placeCanvas(stage, rect))
-      const renderers = await Promise.all(canvases.map(async (canvas, index) => {
-        const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL })
-        await renderer.init()
-        renderer.setPixelRatio(dpr())
-        renderer.setSize(rects[index].width, rects[index].height, false)
-        return renderer
-      }))
+      const renderers = await Promise.all(
+        canvases.map(async (canvas, index) => {
+          const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL })
+          await renderer.init()
+          renderer.setPixelRatio(dpr())
+          renderer.setSize(rects[index].width, rects[index].height, false)
+          return renderer
+        }),
+      )
       const items = panels.map((panel, index) => buildPanel(panel, rects[index], lut))
-      return threeRun(panels, items, renderers, (time) => {
-        items.forEach((item, index) => {
-          aimCamera(item, panels[index], time)
-          renderers[index].render(item.scene, item.camera)
-        })
-      }, canvases, lut)
+      return threeRun(
+        panels,
+        items,
+        renderers,
+        (time) => {
+          items.forEach((item, index) => {
+            aimCamera(item, panels[index], time)
+            renderers[index].render(item.scene, item.camera)
+          })
+        },
+        canvases,
+        lut,
+      )
     },
   }
 }
@@ -196,15 +255,28 @@ function multiCanvas(): Arm {
         return target
       })
       const items = panels.map((panel, index) => buildPanel(panel, rects[index], lut))
-      const run = threeRun(panels, items, [renderer], (time) => {
-        items.forEach((item, index) => {
-          aimCamera(item, panels[index], time)
-          renderer.setCanvasTarget(targets[index])
-          renderer.render(item.scene, item.camera)
-        })
-      }, canvases, lut)
+      const run = threeRun(
+        panels,
+        items,
+        [renderer],
+        (time) => {
+          items.forEach((item, index) => {
+            aimCamera(item, panels[index], time)
+            renderer.setCanvasTarget(targets[index])
+            renderer.render(item.scene, item.camera)
+          })
+        },
+        canvases,
+        lut,
+      )
       const dispose = run.dispose
-      return { ...run, dispose() { for (const target of targets) target.dispose(); dispose() } }
+      return {
+        ...run,
+        dispose() {
+          for (const target of targets) target.dispose()
+          dispose()
+        },
+      }
     },
   }
 }
@@ -258,7 +330,9 @@ function ladderMain(): Arm {
             drawLadder(contexts[index], ladder, rects[index].width, rects[index].height)
           })
         },
-        dispose() { for (const canvas of canvases) canvas.remove() },
+        dispose() {
+          for (const canvas of canvases) canvas.remove()
+        },
       }
     },
   }
@@ -266,7 +340,10 @@ function ladderMain(): Arm {
 
 // ---------- Worker：照 Perspective viewer-charts 的做法，画图挪出主线程 ----------
 
-function waitFor<T extends FromWorker['type']>(worker: Worker, ...types: T[]): Promise<Extract<FromWorker, { type: T }>> {
+function waitFor<T extends FromWorker['type']>(
+  worker: Worker,
+  ...types: T[]
+): Promise<Extract<FromWorker, { type: T }>> {
   return new Promise((resolve) => {
     const listen = ({ data }: MessageEvent<FromWorker>) => {
       if (!(types as string[]).includes(data.type)) return
@@ -288,16 +365,23 @@ function workerArm(mode: WorkerMode): Arm {
     id,
     label,
     async setup(stage, _panels, rects, still) {
-      if (typeof OffscreenCanvas === 'undefined' || !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return '这个浏览器没有 OffscreenCanvas'
+      if (typeof OffscreenCanvas === 'undefined' || !('transferControlToOffscreen' in HTMLCanvasElement.prototype))
+        return '这个浏览器没有 OffscreenCanvas'
       const worker: Worker = new BenchWorker({ name: `bench-${mode}` })
       // shared：一块盖住舞台的画布；ladder：每面板一块，都交给 Worker 画。pool：画布留在主线程，用 bitmaprenderer 贴 Worker 传回的位图。
-      const canvases = mode === 'shared' ? [placeCanvas(stage, { x: 0, y: 0, ...STAGE })] : rects.map((rect) => placeCanvas(stage, rect))
+      const canvases =
+        mode === 'shared'
+          ? [placeCanvas(stage, { x: 0, y: 0, ...STAGE })]
+          : rects.map((rect) => placeCanvas(stage, rect))
       const offscreen = mode === 'pool' ? [] : canvases.map((canvas) => canvas.transferControlToOffscreen())
-      const presenters = mode === 'pool' ? canvases.map((canvas, index) => {
-        canvas.width = Math.round(rects[index].width * dpr())
-        canvas.height = Math.round(rects[index].height * dpr())
-        return canvas.getContext('bitmaprenderer')!
-      }) : []
+      const presenters =
+        mode === 'pool'
+          ? canvases.map((canvas, index) => {
+              canvas.width = Math.round(rects[index].width * dpr())
+              canvas.height = Math.round(rects[index].height * dpr())
+              return canvas.getContext('bitmaprenderer')!
+            })
+          : []
 
       // pool 模式的帧要贴到主线程的画布上才算出图：帧间隔与延迟在这里量。
       let measuring = false
@@ -315,11 +399,22 @@ function workerArm(mode: WorkerMode): Arm {
         lastPresent = now
       })
 
-      const message: ToWorker = { type: 'setup', mode, rects: [...rects], stage: STAGE, dpr: dpr(), canvases: offscreen, still }
+      const message: ToWorker = {
+        type: 'setup',
+        mode,
+        rects: [...rects],
+        stage: STAGE,
+        dpr: dpr(),
+        canvases: offscreen,
+        still,
+      }
       const answer = waitFor(worker, 'ready', 'error')
       worker.postMessage(message, offscreen)
       const reply = await answer
-      const release = () => { worker.terminate(); for (const canvas of canvases) canvas.remove() }
+      const release = () => {
+        worker.terminate()
+        for (const canvas of canvases) canvas.remove()
+      }
       if (reply.type === 'error') {
         release()
         return `Worker 里搭不起来：${reply.message}`

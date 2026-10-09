@@ -45,7 +45,9 @@ describe('模拟逐笔', () => {
     for (const instrument of [SIM1, SIM4]) {
       const end = NOW - 30 * MIN
       const bars = simBars(instrument, 'S1', { end, limit: 600, now: NOW })
-      const groups = bySecond(simTrades(instrument, { start: bars[0].time, end: bars.at(-1)!.time + 999, limit: Infinity, now: NOW }))
+      const groups = bySecond(
+        simTrades(instrument, { start: bars[0].time, end: bars.at(-1)!.time + 999, limit: Infinity, now: NOW }),
+      )
       expect(groups.size).toBe(600)
       for (const bar of bars) expectMatches(bar, groups.get(bar.time)!)
     }
@@ -53,7 +55,10 @@ describe('模拟逐笔', () => {
 
   it('一分钟的成交合起来就是 1 分钟 K 线', () => {
     const minute = simBars(SIM2, 'M1', { end: NOW - 3 * MIN, limit: 1, now: NOW })[0]
-    expectMatches(minute, simTrades(SIM2, { start: minute.time, end: minute.time + MIN - 1, limit: Infinity, now: NOW }))
+    expectMatches(
+      minute,
+      simTrades(SIM2, { start: minute.time, end: minute.time + MIN - 1, limit: Infinity, now: NOW }),
+    )
   })
 
   it('实时那一根就是到现在为止的成交合起来', () => {
@@ -67,16 +72,20 @@ describe('模拟逐笔', () => {
   it('每笔都像样：价位按精度取整、在这一秒的高低之间，量大于 0，方向是买或卖，编号不重复，按时间排好', () => {
     for (const instrument of [SIM1, SIM4]) {
       const trades = simTrades(instrument, { end: NOW - 5 * MIN, limit: 20_000, now: NOW })
-      const seconds = new Map(simBars(instrument, 'S1', { end: NOW - 5 * MIN, limit: 1000, now: NOW }).map((bar) => [bar.time, bar]))
+      const seconds = new Map(
+        simBars(instrument, 'S1', { end: NOW - 5 * MIN, limit: 1000, now: NOW }).map((bar) => [bar.time, bar]),
+      )
       const factor = 10 ** instrument.precision
       // 两万笔逐条 expect 太慢：先挑出不合格的，再断言一个都没有。
       const bad = trades.filter((trade, index) => {
         const bar = seconds.get(Math.floor(trade.time / 1000) * 1000)
-        return Math.round(trade.price * factor) / factor !== trade.price
-          || !(trade.amount > 0)
-          || (trade.side !== 'buy' && trade.side !== 'sell')
-          || (index > 0 && trade.time < trades[index - 1].time)
-          || (bar !== undefined && (trade.price < bar.low || trade.price > bar.high))
+        return (
+          Math.round(trade.price * factor) / factor !== trade.price ||
+          !(trade.amount > 0) ||
+          (trade.side !== 'buy' && trade.side !== 'sell') ||
+          (index > 0 && trade.time < trades[index - 1].time) ||
+          (bar !== undefined && (trade.price < bar.low || trade.price > bar.high))
+        )
       })
       expect(bad).toEqual([])
       expect(new Set(trades.map((trade) => trade.id)).size).toBe(trades.length)
@@ -120,7 +129,8 @@ function position(instrument: SimInstrument, trade: Trade): 'touch' | 'inside' |
   const price = ticks(instrument, trade.price)
   const bid = ticks(instrument, trade.before!.bid)
   const ask = ticks(instrument, trade.before!.ask)
-  if (trade.side === 'buy') return price === ask ? 'touch' : price > ask ? 'through' : price > bid ? 'inside' : 'impossible'
+  if (trade.side === 'buy')
+    return price === ask ? 'touch' : price > ask ? 'through' : price > bid ? 'inside' : 'impossible'
   return price === bid ? 'touch' : price < bid ? 'through' : price < ask ? 'inside' : 'impossible'
 }
 
@@ -138,7 +148,10 @@ function orders(trades: readonly Trade[]): Trade[][] {
 describe('模拟逐笔的买一卖一', () => {
   // 一小时的 SIM1：跨了几千个秒与几十个分钟的边界。
   const hour = simTrades(SIM1, { start: NOW - 60 * MIN, end: NOW - 1, limit: Infinity, now: NOW })
-  const recent = (instrument: SimInstrument) => (instrument === SIM1 ? hour : simTrades(instrument, { start: NOW - 20 * MIN, end: NOW - 1, limit: Infinity, now: NOW }))
+  const recent = (instrument: SimInstrument) =>
+    instrument === SIM1
+      ? hour
+      : simTrades(instrument, { start: NOW - 20 * MIN, end: NOW - 1, limit: Infinity, now: NOW })
 
   it('每笔都带成交前后的买一卖一；按时间顺序，后一笔的成交前就是前一笔的成交后，跨秒、跨分钟都接得上', () => {
     for (const instrument of [SIM1, SIM4]) {
@@ -147,9 +160,13 @@ describe('模拟逐笔的买一卖一', () => {
         if (!trade.before || !trade.after) return true
         if (k === 0) return false
         const previous = trades[k - 1].after!
-        return trade.before.bid !== previous.bid || trade.before.ask !== previous.ask
+        return (
+          trade.before.bid !== previous.bid ||
+          trade.before.ask !== previous.ask ||
           // 同一毫秒里接着的两笔是同一刻，挂单量也一样。
-          || (trade.time === trades[k - 1].time && (trade.before.bidSize !== previous.bidSize || trade.before.askSize !== previous.askSize))
+          (trade.time === trades[k - 1].time &&
+            (trade.before.bidSize !== previous.bidSize || trade.before.askSize !== previous.askSize))
+        )
       })
       expect(bad).toEqual([])
     }
@@ -164,7 +181,10 @@ describe('模拟逐笔的买一卖一', () => {
       if (trades[k + 1]?.time === trade.time) continue
       // 这一毫秒的最后一笔：此刻的盘口就是它成交后的样子。
       const { bids, asks } = simDepth(SIM1, trade.time, 1, 1)
-      expect([bids[0], asks[0]]).toEqual([{ price: trade.after!.bid, amount: trade.after!.bidSize }, { price: trade.after!.ask, amount: trade.after!.askSize }])
+      expect([bids[0], asks[0]]).toEqual([
+        { price: trade.after!.bid, amount: trade.after!.bidSize },
+        { price: trade.after!.ask, amount: trade.after!.askSize },
+      ])
     }
   })
 
@@ -189,7 +209,8 @@ describe('模拟逐笔的买一卖一', () => {
   })
 
   it('有变化可看：一小时 SIM1 里价差拉开、价差里成交、扫档、拆单都有，但都是少数', () => {
-    const wide = hour.filter((trade) => ticks(SIM1, trade.before!.ask) - ticks(SIM1, trade.before!.bid) > 1).length / hour.length
+    const wide =
+      hour.filter((trade) => ticks(SIM1, trade.before!.ask) - ticks(SIM1, trade.before!.bid) > 1).length / hour.length
     const inside = hour.filter((trade) => position(SIM1, trade) === 'inside').length / hour.length
     expect(wide).toBeGreaterThan(0.08)
     expect(wide).toBeLessThan(0.25)
@@ -198,10 +219,20 @@ describe('模拟逐笔的买一卖一', () => {
     const all = orders(hour)
     const multi = all.filter((order) => order.length > 1)
     // 扫档：第一笔打在卖一（买一）上，之后每笔往外一个价位。
-    const sweeps = multi.filter((order) => position(SIM1, order[0]) === 'touch'
-      && order.every((trade, j) => j === 0 || ticks(SIM1, trade.price) - ticks(SIM1, order[j - 1].price) === (trade.side === 'buy' ? 1 : -1)))
+    const sweeps = multi.filter(
+      (order) =>
+        position(SIM1, order[0]) === 'touch' &&
+        order.every(
+          (trade, j) =>
+            j === 0 || ticks(SIM1, trade.price) - ticks(SIM1, order[j - 1].price) === (trade.side === 'buy' ? 1 : -1),
+        ),
+    )
     // 拆单：同一价位，量各不相同。
-    const splits = multi.filter((order) => order.every((trade) => trade.price === order[0].price) && new Set(order.map((trade) => trade.amount)).size === order.length)
+    const splits = multi.filter(
+      (order) =>
+        order.every((trade) => trade.price === order[0].price) &&
+        new Set(order.map((trade) => trade.amount)).size === order.length,
+    )
     expect(sweeps.length).toBeGreaterThan(500)
     expect(splits.length).toBeGreaterThan(500)
     expect(multi.length / all.length).toBeLessThan(0.1)

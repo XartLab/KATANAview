@@ -24,8 +24,21 @@ const column = (id: string, width: number, visible = true) => ({ id, visible, wi
 test('tape-level1', async ({ page }) => {
   // 价差内、价差外的价格另上色；买一、卖一、挂单量、+/- 列；量不小于 0.1 个币的单笔铺底色。
   await openPanel(page, {
-    kind: 'smartTape', time: AT, width: 640, settings: { units: 'base', separatedMin: 0.1 },
-    columns: [column('bar', 28), column('price', 90), column('size', 70), column('time', 80), column('tick', 40), column('bids', 90), column('asks', 90), column('sizes', 110), column('avg', 70, false)],
+    kind: 'smartTape',
+    time: AT,
+    width: 640,
+    settings: { units: 'base', separatedMin: 0.1 },
+    columns: [
+      column('bar', 28),
+      column('price', 90),
+      column('size', 70),
+      column('time', 80),
+      column('tick', 40),
+      column('bids', 90),
+      column('asks', 90),
+      column('sizes', 110),
+      column('avg', 70, false),
+    ],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await expectPanel(page, 'tape-level1.png')
@@ -34,8 +47,18 @@ test('tape-level1', async ({ page }) => {
 test('tape-cumulative', async ({ page }) => {
   // 累计成交：同一毫秒拆开的几笔合成一行，平均量列看得出拆成了几笔。
   await openPanel(page, {
-    kind: 'smartTape', time: AT, width: 640, settings: { units: 'base', cumulative: true },
-    columns: [column('bar', 28), column('price', 90), column('size', 80), column('avg', 80), column('time', 80), column('tick', 40)],
+    kind: 'smartTape',
+    time: AT,
+    width: 640,
+    settings: { units: 'base', cumulative: true },
+    columns: [
+      column('bar', 28),
+      column('price', 90),
+      column('size', 80),
+      column('avg', 80),
+      column('time', 80),
+      column('tick', 40),
+    ],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await expectPanel(page, 'tape-cumulative.png')
@@ -65,7 +88,9 @@ test('tape-freeze-and-clear', async ({ page }) => {
   await page.evaluate(() => window.panelHarness.settle())
   expect((await canvas.screenshot()).equals(frozen)).toBe(false)
   // Ctrl+R 清空，页面不刷新。
-  await page.evaluate(() => { (window as unknown as { marker: boolean }).marker = true })
+  await page.evaluate(() => {
+    ;(window as unknown as { marker: boolean }).marker = true
+  })
   await page.getByRole('group', { name: /逐笔成交/ }).focus()
   await page.keyboard.press('Control+r')
   await expect(status).toHaveText('等成交…')
@@ -76,7 +101,10 @@ test('tape-alerts', async ({ page }) => {
   // 两条提醒：一单合成后不小于 0.1 个币的整行铺 amber；成交时（成交前）买一挂单量不小于 1 个币的只铺数量那一格（蓝）。
   // 挂单量列也显示成交前的，跟提醒看的是同一份。顶上有买方强弱。
   await openPanel(page, {
-    kind: 'smartTape', time: AT, width: 640, settings: { units: 'base', previousLevel1: true },
+    kind: 'smartTape',
+    time: AT,
+    width: 640,
+    settings: { units: 'base', previousLevel1: true },
     columns: [column('bar', 28), column('price', 90), column('size', 80), column('time', 80), column('sizes', 110)],
     layers: [
       { id: 'big', ref: 'alert', hidden: false, params: { mode: 'cumulative', min: 0.1 } },
@@ -98,14 +126,32 @@ test('tape-alert-sound', async ({ page }) => {
       state = 'running'
       currentTime = 0
       destination = {}
-      resume() { return Promise.resolve() }
-      createOscillator() { return { ...node, type: '', frequency: { value: 0 }, start: () => { counter.tones += 1 }, stop() {} } }
-      createGain() { return { ...node, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } } }
+      resume() {
+        return Promise.resolve()
+      }
+      createOscillator() {
+        return {
+          ...node,
+          type: '',
+          frequency: { value: 0 },
+          start: () => {
+            counter.tones += 1
+          },
+          stop() {},
+        }
+      }
+      createGain() {
+        return { ...node, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } }
+      }
     }
   })
   await openPanel(page, {
-    kind: 'smartTape', time: AT, settings: { units: 'base' },
-    layers: [{ id: 'buys', ref: 'alert', hidden: false, params: { mode: 'ask', min: 0.0001, sound: true, tone: 'high' } }],
+    kind: 'smartTape',
+    time: AT,
+    settings: { units: 'base' },
+    layers: [
+      { id: 'buys', ref: 'alert', hidden: false, params: { mode: 'ask', min: 0.0001, sound: true, tone: 'high' } },
+    ],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await page.waitForTimeout(300)

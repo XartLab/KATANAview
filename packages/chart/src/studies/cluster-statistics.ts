@@ -1,6 +1,14 @@
 import type { Bar } from '../model/types'
 import { sessionInputs, sessionKey, sides, tradeCount } from './order-flow'
-import { emptyOutput, type Series, type StudyDef, type StudyInput, type StudyInputs, type TableFormat, type TableRow } from './types'
+import {
+  emptyOutput,
+  type Series,
+  type StudyDef,
+  type StudyInput,
+  type StudyInputs,
+  type TableFormat,
+  type TableRow,
+} from './types'
 
 // 集群统计（照 ATAS Cluster Statistics，2026-10-08 读自 ATAS 开源的 Technical/ClusterStatistic.cs）：每根柱一列、每项统计一行的表格副图。
 // - 16 行，名字照 ATAS；默认开 Delta、Session Delta、Volume。
@@ -49,7 +57,7 @@ function ordered(keys: readonly string[], order: unknown): string[] {
   return [...listed, ...keys.filter((key) => !listed.includes(key))]
 }
 
-const sign = (value: number | null): 1 | -1 | 0 => value === null ? 0 : value > 0 ? 1 : -1
+const sign = (value: number | null): 1 | -1 | 0 => (value === null ? 0 : value > 0 ? 1 : -1)
 
 export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
   const count = bars.length
@@ -57,7 +65,11 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
   const values: Record<string, Series> = {}
   const weights: Record<string, Series> = {}
   const tones: Record<string, (1 | -1 | 0)[]> = {}
-  for (const [key] of CLUSTER_ROWS) { values[key] = column(); weights[key] = column(); tones[key] = new Array(count).fill(0) }
+  for (const [key] of CLUSTER_ROWS) {
+    values[key] = column()
+    weights[key] = column()
+    tones[key] = new Array(count).fill(0)
+  }
   const put = (key: string, index: number, value: number | null, weight: number | null, tone: 1 | -1 | 0 = 0) => {
     values[key][index] = value
     weights[key][index] = value === null ? null : weight
@@ -72,7 +84,12 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
     const bar = bars[index]
     const key = sessionKey(bar.time, given.session, Number(given.sessionStart) || 0)
     const fresh = key !== session
-    if (fresh) { session = key; sessionVolume = 0; sessionDelta = 0; previousDelta = null }
+    if (fresh) {
+      session = key
+      sessionVolume = 0
+      sessionDelta = 0
+      previousDelta = null
+    }
     const split = sides(bar)
     const delta = split ? split[0] - split[1] : null
     sessionVolume += bar.volume
@@ -88,8 +105,20 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
     put('sessionDelta', index, sessionDelta, Math.abs(sessionDelta), sign(sessionDelta))
     const sessionPerVolume = sessionVolume === 0 ? 0 : (sessionDelta * 100) / sessionVolume
     put('sessionDeltaVolume', index, sessionPerVolume, Math.abs(sessionPerVolume), sign(sessionPerVolume))
-    put('maxDelta', index, bar.maxDelta ?? null, bar.maxDelta === undefined ? null : Math.abs(bar.maxDelta), sign(bar.maxDelta ?? null))
-    put('minDelta', index, bar.minDelta ?? null, bar.minDelta === undefined ? null : Math.abs(bar.minDelta), sign(bar.minDelta ?? null))
+    put(
+      'maxDelta',
+      index,
+      bar.maxDelta ?? null,
+      bar.maxDelta === undefined ? null : Math.abs(bar.maxDelta),
+      sign(bar.maxDelta ?? null),
+    )
+    put(
+      'minDelta',
+      index,
+      bar.minDelta ?? null,
+      bar.minDelta === undefined ? null : Math.abs(bar.minDelta),
+      sign(bar.minDelta ?? null),
+    )
     put('deltaChange', index, change, change === null ? null : Math.abs(change), sign(change))
     put('volume', index, bar.volume, bar.volume)
     const seconds = bar.lastTime === undefined ? null : (bar.lastTime - bar.time) / 1000
@@ -104,7 +133,10 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
   }
 
   const specs = new Map(CLUSTER_ROWS.map((spec) => [spec[0], spec]))
-  const shown = ordered(CLUSTER_ROWS.map(([key]) => key), given.rowOrder).filter((key) => given[key] === true)
+  const shown = ordered(
+    CLUSTER_ROWS.map(([key]) => key),
+    given.rowOrder,
+  ).filter((key) => given[key] === true)
   const rows: TableRow[] = shown.map((key) => {
     const [, title, , format] = specs.get(key)!
     let max = 0
@@ -115,9 +147,9 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
     ...emptyOutput(),
     table: {
       rows,
-      scale: given.visibleProportion === true ? 'visible' as const : 'all' as const,
-      align: given.centerAlign === true ? 'center' as const : 'left' as const,
-      headers: given.hideHeaders === true ? 'hover' as const : 'always' as const,
+      scale: given.visibleProportion === true ? ('visible' as const) : ('all' as const),
+      align: given.centerAlign === true ? ('center' as const) : ('left' as const),
+      headers: given.hideHeaders === true ? ('hover' as const) : ('always' as const),
       order: 'rowOrder',
     },
   }

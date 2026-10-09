@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from './price-scale'
 
 const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = {}) => {
-  const scale = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1, ...overrides })
+  const scale = new PriceScale({
+    mode: 'normal',
+    inverted: false,
+    autoScale: true,
+    marginTop: 0.1,
+    marginBottom: 0.1,
+    ...overrides,
+  })
   scale.setHeight(500)
   return scale
 }
@@ -71,8 +78,11 @@ describe('价格刻度', () => {
     const ticks = scale.ticks(40)
     const steps = ticks.slice(1).map((tick, index) => tick.price - ticks[index].price)
     expect(new Set(steps.map((step) => step.toFixed(6))).size).toBe(1)
-    expect([1, 2, 2.5, 5].some((unit) => Math.abs(steps[0] / 10 ** Math.floor(Math.log10(steps[0])) - unit) < 1e-9)).toBe(true)
-    for (let index = 1; index < ticks.length; index++) expect(Math.abs(ticks[index].y - ticks[index - 1].y)).toBeGreaterThanOrEqual(40)
+    expect(
+      [1, 2, 2.5, 5].some((unit) => Math.abs(steps[0] / 10 ** Math.floor(Math.log10(steps[0])) - unit) < 1e-9),
+    ).toBe(true)
+    for (let index = 1; index < ticks.length; index++)
+      expect(Math.abs(ticks[index].y - ticks[index - 1].y)).toBeGreaterThanOrEqual(40)
   })
 
   it('对数刻度也是好读的数', () => {

@@ -14,7 +14,9 @@ function sources(dir) {
 }
 
 const exportedNames = (source) =>
-  [...source.matchAll(/^export (?:default )?(?:async )?(?:function|const|let|class) ([A-Za-z0-9_$]+)/gm)].map((match) => match[1])
+  [...source.matchAll(/^export (?:default )?(?:async )?(?:function|const|let|class) ([A-Za-z0-9_$]+)/gm)].map(
+    (match) => match[1],
+  )
 const isComponentName = (name) => /^[A-Z][a-z]/.test(name)
 
 const problems = []
@@ -25,7 +27,8 @@ for (const file of process.argv.slice(2).flatMap(sources)) {
     if (!names.includes(name)) problems.push(`${file}：首字母大写的组件文件要导出同名组件 ${name}`)
   } else {
     const components = names.filter(isComponentName)
-    if (components.length > 0) problems.push(`${file}：导出了组件 ${components.join('、')}，组件要放进首字母大写的同名文件`)
+    if (components.length > 0)
+      problems.push(`${file}：导出了组件 ${components.join('、')}，组件要放进首字母大写的同名文件`)
   }
 }
 

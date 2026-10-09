@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { caughtUp, nextSession, playReplay, replaySpeed, replayTime, setReplay, startReplay, subscribeReplay } from './replay'
+import {
+  caughtUp,
+  nextSession,
+  playReplay,
+  replaySpeed,
+  replayTime,
+  setReplay,
+  startReplay,
+  subscribeReplay,
+} from './replay'
 import { activeSources, liveSourceFor, sourceById, sourceFor } from './sources'
 
 const HOUR = 3_600_000
@@ -65,7 +74,9 @@ describe('回放的数据源', () => {
     expect(source.now()).toBeLessThan(Date.now() - HOUR + 5_000)
     expect(source.now()).toBeGreaterThanOrEqual(WALL - HOUR)
     // 回放的模拟市场：最新一根 1 分钟 K 线是回放时刻那一分钟，不是现在。
-    const bars = await source.feed().getBars({ symbol: SIM1, interval: 'M1', limit: 3, signal: new AbortController().signal })
+    const bars = await source
+      .feed()
+      .getBars({ symbol: SIM1, interval: 'M1', limit: 3, signal: new AbortController().signal })
     expect(Math.floor(source.now() / 60_000) * 60_000 - bars[bars.length - 1].time).toBeLessThanOrEqual(60_000)
     expect(sourceById('sim')?.replay).toBe(false)
   })

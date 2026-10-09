@@ -1,11 +1,39 @@
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
-import { HeatmapLayer, groundProjector, type GroundProjector, type HeatCamera, type HeatPath, type HeatRect } from '@katanaview/chart/gpu'
+import {
+  HeatmapLayer,
+  groundProjector,
+  type GroundProjector,
+  type HeatCamera,
+  type HeatPath,
+  type HeatRect,
+} from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
-import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
+import {
+  TIME_AXIS_HEIGHT,
+  drawOverlay,
+  drawTicks3d,
+  lineWidth,
+  priceAxisWidth,
+  snapTo,
+  timeTickEvery,
+  type DepthBar,
+  type VolumeBar,
+} from './heatmap-draw'
 import { bubbleScale, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
 import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
-import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime, stretchPrice, visibleWindow, zoomPrice, zoomTime } from './heatmap-viewport'
+import {
+  DRAG_THRESHOLD,
+  followPrice,
+  goLive,
+  initialViewport,
+  panPrice,
+  panTime,
+  stretchPrice,
+  visibleWindow,
+  zoomPrice,
+  zoomTime,
+} from './heatmap-viewport'
 import { paletteById } from './palettes'
 
 // 热力图在画图 Worker 里的那一半（ATAS Heatmap 的 2D 模式）：订盘口与逐笔、补历史、记视图状态，
@@ -84,19 +112,34 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   let drag3d: Drag3d | null = null
   let plot = { width: 0, height: 0, axis: 0 }
 
-  const status: HeatmapStatus = { ready: false, live: false, following: true, span: viewport.span, pxPerLevel: viewport.pxPerLevel, history: 'loading', gpuError: null }
+  const status: HeatmapStatus = {
+    ready: false,
+    live: false,
+    following: true,
+    span: viewport.span,
+    pxPerLevel: viewport.pxPerLevel,
+    history: 'loading',
+    gpuError: null,
+  }
   const report = (patch: Partial<HeatmapStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof HeatmapStatus] === value)) return
     Object.assign(status, patch)
     env.report({ ...status })
   }
 
-  const stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, (update) => {
-    book.apply(update)
-    if (book.time !== null) report({ ready: true })
-  }, (connected) => report({ live: connected }))
+  const stopDepth = env.feed.subscribeDepth!(
+    { symbol: env.symbol },
+    (update) => {
+      book.apply(update)
+      if (book.time !== null) report({ ready: true })
+    },
+    (connected) => report({ live: connected }),
+  )
   // 先订再拉：历史回来之前到的实时成交按 id 去重并进来，不重不漏。
-  const stopTrades = env.feed.subscribeTrades?.({ symbol: env.symbol }, (batch) => { if (trades.add(batch)) env.invalidate() }) ?? (() => {})
+  const stopTrades =
+    env.feed.subscribeTrades?.({ symbol: env.symbol }, (batch) => {
+      if (trades.add(batch)) env.invalidate()
+    }) ?? (() => {})
 
   /** 每 100ms 把盘口记进当前这一列（细格子整列换、粗格子每档取较大的）。 */
   const sampler = setInterval(() => {
@@ -121,18 +164,36 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     const levelPrice = view.tick * view.step
     if (env.feed.getDepthHistory) {
       report({ history: 'loading' })
-      env.feed.getDepthHistory({ symbol: env.symbol, start, end, step: HISTORY_COLUMN_MS, group: levelPrice, depth: HISTORY_DEPTH, signal })
-        .then((books) => {
-          if (signal.aborted) return
-          for (const snapshot of books) writeSnapshot(history, snapshot, levelPrice)
-          report({ history: 'ready' })
-          env.invalidate()
-        }, () => { if (!signal.aborted) report({ history: 'error' }) })
+      env.feed
+        .getDepthHistory({
+          symbol: env.symbol,
+          start,
+          end,
+          step: HISTORY_COLUMN_MS,
+          group: levelPrice,
+          depth: HISTORY_DEPTH,
+          signal,
+        })
+        .then(
+          (books) => {
+            if (signal.aborted) return
+            for (const snapshot of books) writeSnapshot(history, snapshot, levelPrice)
+            report({ history: 'ready' })
+            env.invalidate()
+          },
+          () => {
+            if (!signal.aborted) report({ history: 'error' })
+          },
+        )
     } else {
       report({ history: 'none' })
     }
-    env.feed.getTrades?.({ symbol: env.symbol, start, end, limit: HISTORY_TRADES, signal })
-      .then((past) => { if (!signal.aborted && trades.add(past)) env.invalidate() }, () => {})
+    env.feed.getTrades?.({ symbol: env.symbol, start, end, limit: HISTORY_TRADES, signal }).then(
+      (past) => {
+        if (!signal.aborted && trades.add(past)) env.invalidate()
+      },
+      () => {},
+    )
   }
   loadHistory()
 
@@ -161,7 +222,9 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         loadHistory()
       }
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) viewport = goLive(viewport)
@@ -169,7 +232,10 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         input3d(input)
       } else if (input.type === 'wheel') {
         if (input.x === undefined) return
-        viewport = input.x > plot.width ? zoomPrice(viewport, input.deltaY) : zoomTime(viewport, input.deltaY, input.x, now(), plot.width)
+        viewport =
+          input.x > plot.width
+            ? zoomPrice(viewport, input.deltaY)
+            : zoomTime(viewport, input.deltaY, input.x, now(), plot.width)
       } else if (input.type === 'dblclick') {
         // 双击热力区回到实时；双击价格轴没反应（照 ATAS Web）。
         if (input.x <= plot.width && input.y <= plot.height) viewport = goLive(viewport)
@@ -178,7 +244,13 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         if (input.phase === 'down') {
           // 右键在 2D 里没有用处（画布只在 3D 时才转右键，这里再挡一次）。
           if (input.button === 'secondary') return
-          drag = { x: input.x, y: input.y, startX: input.x, mode: input.x > plot.width ? 'axis' : 'plot', timing: false }
+          drag = {
+            x: input.x,
+            y: input.y,
+            startX: input.x,
+            mode: input.x > plot.width ? 'axis' : 'plot',
+            timing: false,
+          }
         } else if (input.phase === 'up') {
           drag = null
         } else if (input.phase === 'move' && drag) {
@@ -241,10 +313,17 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const windowMs = ladderWindow(view.clustering * CLUSTER_PX * msPerPx)
       const visibleTrades = trades.between(window.left - windowMs, window.right)
       const clustered = view.bubbles
-        ? clusterTrades(visibleTrades, { tick: view.tick, step: view.step, windowMs, maxRadius: view.bubbleSize, calc: view.bubbleCalc, fill: view.bubbleFill })
+        ? clusterTrades(visibleTrades, {
+            tick: view.tick,
+            step: view.step,
+            windowMs,
+            maxRadius: view.bubbleSize,
+            calc: view.bubbleCalc,
+            fill: view.bubbleFill,
+          })
         : []
       // 3D 的镜头：没动过就是这个画面大小下的默认镜头。气泡半径按默认镜头从屏幕像素换成地面上的长度。
-      const view3d = deep ? camera ?? homeCamera() : null
+      const view3d = deep ? (camera ?? homeCamera()) : null
       const scale = view3d ? bubbleScale(homeCamera(), plot.width, plot.height) : 1
       const bubbles = view3d ? clustered.map((bubble) => ({ ...bubble, radius: bubble.radius * scale })) : clustered
       const newest = top.latest ?? history.latest
@@ -253,13 +332,26 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const steps = view.bestPrices ? quoteSteps(top, history, window, time) : []
       const last = steps.at(-1)
       const moving = layer.update({
-        width: plot.width, height: plot.height, ...window,
-        lower: cut.lower, upper: cut.upper,
+        width: plot.width,
+        height: plot.height,
+        ...window,
+        lower: cut.lower,
+        upper: cut.upper,
         grids: view.heatmap ? grids : [],
-        extend: view.heatmap && newest !== null ? { grid: newestGrid, column: newest, from: newestGrid.timeOf(newest + 1) } : null,
-        rects: deep ? [] : [...gridRects(window, plot, msPerPx, xOf, size.ratio), ...quoteRects(steps, window, plot, size.ratio, view.colors, xOf)],
+        extend:
+          view.heatmap && newest !== null
+            ? { grid: newestGrid, column: newest, from: newestGrid.timeOf(newest + 1) }
+            : null,
+        rects: deep
+          ? []
+          : [
+              ...gridRects(window, plot, msPerPx, xOf, size.ratio),
+              ...quoteRects(steps, window, plot, size.ratio, view.colors, xOf),
+            ],
         bubbles,
-        background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
+        background: view.colors.background,
+        buy: view.colors.buy,
+        sell: view.colors.sell,
         camera: view3d,
         paths: deep ? quotePaths(steps, window, view.colors) : [],
         now: deep && status.ready ? { time, color: view.colors.now } : null,
@@ -271,20 +363,42 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       if (view3d) {
         // 3D：刻度与买一卖一标签投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。
         if (projector?.camera !== view3d || projector.width !== plot.width || projector.height !== plot.height) {
-          projector = { camera: view3d, width: plot.width, height: plot.height, value: groundProjector(view3d, plot.width, plot.height) }
+          projector = {
+            camera: view3d,
+            width: plot.width,
+            height: plot.height,
+            value: groundProjector(view3d, plot.width, plot.height),
+          }
         }
         drawTicks3d(g, {
-          width: plot.width, height: plot.height, window, levelPrice, decimals: view.decimals, colors: view.colors, font: view.font,
-          now: status.ready ? time : null, project: projector.value.project, eye: projector.value.eye,
+          width: plot.width,
+          height: plot.height,
+          window,
+          levelPrice,
+          decimals: view.decimals,
+          colors: view.colors,
+          font: view.font,
+          now: status.ready ? time : null,
+          project: projector.value.project,
+          eye: projector.value.eye,
           target: { x: view3d.target.x * plot.width, z: -view3d.target.z * plot.height },
-          labels: last ? { bid: last.bid, ask: last.ask } : null, ratio: size.ratio,
+          labels: last ? { bid: last.bid, ask: last.ask } : null,
+          ratio: size.ratio,
         })
         return
       }
 
       drawOverlay(g, {
-        width: size.width, height: size.height, plotWidth: plot.width, plotHeight: plot.height, window,
-        levelPrice, decimals: view.decimals, colors: view.colors, font: view.font, ratio: size.ratio,
+        width: size.width,
+        height: size.height,
+        plotWidth: plot.width,
+        plotHeight: plot.height,
+        window,
+        levelPrice,
+        decimals: view.decimals,
+        colors: view.colors,
+        font: view.font,
+        ratio: size.ratio,
         now: status.ready ? time : null,
         labels: last ? { bid: last.bid, ask: last.ask } : null,
         depth: view.depth && latest ? depthBars(latest, window) : null,
@@ -303,7 +417,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
 
   /** 这个画面大小下的默认镜头（整块地形都在画面里，见 defaultCamera）。 */
   function homeCamera(): HeatCamera {
-    if (home?.width !== plot.width || home.height !== plot.height) home = { width: plot.width, height: plot.height, camera: defaultCamera(plot.width, plot.height) }
+    if (home?.width !== plot.width || home.height !== plot.height)
+      home = { width: plot.width, height: plot.height, camera: defaultCamera(plot.width, plot.height) }
     return home.camera
   }
 
@@ -318,7 +433,13 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       camera = null
       viewport = goLive(viewport)
     } else if (input.phase === 'down') {
-      drag3d = { x: input.x, y: input.y, mode: input.button === 'secondary' ? 'pan' : 'orbit', pending: 0, timing: false }
+      drag3d = {
+        x: input.x,
+        y: input.y,
+        mode: input.button === 'secondary' ? 'pan' : 'orbit',
+        pending: 0,
+        timing: false,
+      }
     } else if (input.phase === 'up') {
       drag3d = null
     } else if (input.phase === 'move' && drag3d) {
@@ -329,7 +450,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       } else {
         const moved = groundDrag(camera ?? homeCamera(), dx, dy, plot.width, plot.height)
         if (drag3d.timing) viewport = panTime(viewport, moved.time, now(), plot.width)
-        else if (Math.abs(drag3d.pending += moved.time) >= DRAG_THRESHOLD) {
+        else if (Math.abs((drag3d.pending += moved.time)) >= DRAG_THRESHOLD) {
           drag3d.timing = true
           viewport = panTime(viewport, drag3d.pending, now(), plot.width)
         }
@@ -347,7 +468,9 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const c1 = (grid: HeatGrid) => grid.columnOf(Math.min(window.right, time))
       const ranks = [view.lowerPercentile, view.upperPercentile]
       const levels: [number, number] = [Math.floor(window.bottom), Math.ceil(window.top)]
-      const found = top.percentiles(c0(top), c1(top), ...levels, ranks) ?? (top === history ? null : history.percentiles(c0(history), c1(history), ...levels, ranks))
+      const found =
+        top.percentiles(c0(top), c1(top), ...levels, ranks) ??
+        (top === history ? null : history.percentiles(c0(history), c1(history), ...levels, ranks))
       if (found) {
         cut.targetLower = found[0]
         cut.targetUpper = found[1]
@@ -365,7 +488,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   }
 }
 
-const midOf = (bid: number | null, ask: number | null) => (bid !== null && ask !== null ? (bid + ask) / 2 : bid ?? ask)
+const midOf = (bid: number | null, ask: number | null) =>
+  bid !== null && ask !== null ? (bid + ask) / 2 : (bid ?? ask)
 
 /** 补来的一本盘口写进粗格子：价格已按桶归好（买盘在桶下沿、卖盘在上沿），换成档；实时已经写过的列不动。 */
 function writeSnapshot(grid: HeatGrid, snapshot: DepthSnapshot, levelPrice: number) {
@@ -390,12 +514,21 @@ function writeSnapshot(grid: HeatGrid, snapshot: DepthSnapshot, levelPrice: numb
 }
 
 /** 买一卖一的阶梯：可见的每一列（细格子没写过的列看粗格子），相邻相同的并成一段。 */
-function quoteSteps(top: HeatGrid, history: HeatGrid, window: ReturnType<typeof visibleWindow>, time: number): QuoteStep[] {
+function quoteSteps(
+  top: HeatGrid,
+  history: HeatGrid,
+  window: ReturnType<typeof visibleWindow>,
+  time: number,
+): QuoteStep[] {
   const steps: QuoteStep[] = []
   const first = top.columnOf(window.left)
   const last = top.columnOf(Math.min(window.right, time))
   for (let column = first; column <= last; column += 1) {
-    const quote = top.has(column) ? top.quote(column) : top === history ? null : history.quote(history.columnOf(top.timeOf(column)))
+    const quote = top.has(column)
+      ? top.quote(column)
+      : top === history
+        ? null
+        : history.quote(history.columnOf(top.timeOf(column)))
     if (!quote || (quote.bid === null && quote.ask === null)) continue
     const from = top.timeOf(column)
     const to = top.timeOf(column + 1)
@@ -409,7 +542,13 @@ function quoteSteps(top: HeatGrid, history: HeatGrid, window: ReturnType<typeof 
 type Plot = { width: number; height: number }
 
 /** 时间网格：每个时间刻度一条一个物理像素宽的淡白竖线（跟时间轴的刻度一样隔），画在热力上、线和气泡下。 */
-function gridRects(window: ReturnType<typeof visibleWindow>, plot: Plot, msPerPx: number, xOf: (at: number) => number, ratio: number): HeatRect[] {
+function gridRects(
+  window: ReturnType<typeof visibleWindow>,
+  plot: Plot,
+  msPerPx: number,
+  xOf: (at: number) => number,
+  ratio: number,
+): HeatRect[] {
   const snap = snapTo(ratio)
   const hair = lineWidth(1, ratio)
   const step = timeTickEvery(msPerPx)
@@ -424,7 +563,14 @@ function gridRects(window: ReturnType<typeof visibleWindow>, plot: Plot, msPerPx
  * 买一卖一的阶梯线，给 GPU 层画（压在气泡下面，照 ATAS Web）：横段与竖段都是 QUOTE_LINE 宽的矩形，按物理像素对齐；
  * 最后一段之后虚线延伸到画面右边。坐标原点在画面左下（跟 GPU 层一样）。
  */
-function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, plot: Plot, ratio: number, colors: HeatmapColors, xOf: (at: number) => number): HeatRect[] {
+function quoteRects(
+  steps: readonly QuoteStep[],
+  window: ReturnType<typeof visibleWindow>,
+  plot: Plot,
+  ratio: number,
+  colors: HeatmapColors,
+  xOf: (at: number) => number,
+): HeatRect[] {
   const snap = snapTo(ratio)
   const line = lineWidth(QUOTE_LINE, ratio)
   const yOf = (level: number) => snap(((level - window.bottom) / (window.top - window.bottom)) * plot.height - line / 2)
@@ -442,14 +588,29 @@ function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visib
       const x0 = snap(xOf(step.from))
       const x1 = snap(xOf(step.to))
       if (previous && Math.abs(previous.x - x0) < 0.5 && previous.y !== y) {
-        rects.push({ x: snap(x0 - line / 2), y: Math.min(previous.y, y), width: line, height: Math.abs(y - previous.y) + line, color, alpha: 1 })
+        rects.push({
+          x: snap(x0 - line / 2),
+          y: Math.min(previous.y, y),
+          width: line,
+          height: Math.abs(y - previous.y) + line,
+          color,
+          alpha: 1,
+        })
       }
       if (x1 > x0) rects.push({ x: x0, y, width: x1 - x0, height: line, color, alpha: 1 })
       previous = { x: x1, y }
     }
     const last = steps.at(-1)
     if (previous && last && last[side] !== null && previous.x < plot.width) {
-      rects.push({ x: previous.x, y: previous.y, width: plot.width - previous.x, height: line, color, alpha: QUOTE_DASH_ALPHA, dash: QUOTE_DASH })
+      rects.push({
+        x: previous.x,
+        y: previous.y,
+        width: plot.width - previous.x,
+        height: line,
+        color,
+        alpha: QUOTE_DASH_ALPHA,
+        dash: QUOTE_DASH,
+      })
     }
   }
   return rects
@@ -459,7 +620,11 @@ function quoteRects(steps: readonly QuoteStep[], window: ReturnType<typeof visib
  * 3D 的买一卖一线：同一套阶梯，交时间与档（层把它贴到地形顶面上）；换档处在同一时刻上下，这一边没有报价的地方断开另起一条。
  * 最后一段之后照 2D 用虚线延伸到画面右边。
  */
-function quotePaths(steps: readonly QuoteStep[], window: ReturnType<typeof visibleWindow>, colors: HeatmapColors): HeatPath[] {
+function quotePaths(
+  steps: readonly QuoteStep[],
+  window: ReturnType<typeof visibleWindow>,
+  colors: HeatmapColors,
+): HeatPath[] {
   const paths: HeatPath[] = []
   for (const side of ['ask', 'bid'] as const) {
     const color = colors[side]
@@ -483,13 +648,22 @@ function quotePaths(steps: readonly QuoteStep[], window: ReturnType<typeof visib
     }
     const end = previous ? points.at(-1) : undefined
     flush()
-    if (end && end.time < window.right) paths.push({ points: [end, { time: window.right, level: end.level }], color, alpha: QUOTE_DASH_ALPHA, dash: QUOTE_DASH })
+    if (end && end.time < window.right)
+      paths.push({
+        points: [end, { time: window.right, level: end.level }],
+        color,
+        alpha: QUOTE_DASH_ALPHA,
+        dash: QUOTE_DASH,
+      })
   }
   return paths
 }
 
 /** 盘口条：可见档位里卖一以上的卖单、买一以下的买单。 */
-function depthBars(column: NonNullable<ReturnType<typeof bookColumn>>, window: ReturnType<typeof visibleWindow>): DepthBar[] {
+function depthBars(
+  column: NonNullable<ReturnType<typeof bookColumn>>,
+  window: ReturnType<typeof visibleWindow>,
+): DepthBar[] {
   const bars: DepthBar[] = []
   for (const [level, amount] of column.levels) {
     if (level < window.bottom - 1 || level > window.top + 1 || amount <= 0) continue

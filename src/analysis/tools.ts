@@ -8,7 +8,10 @@ import type { AnalysisDefinition } from './definition'
 
 export type BuiltInTool = { id: string; name: string; description: string; definition: AnalysisDefinition }
 
-const closes = { call: 'closes', args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } } }
+const closes = {
+  call: 'closes',
+  args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+}
 const returns = { call: 'returns', args: { values: closes } }
 
 const returnsAndVolatility: AnalysisDefinition = {
@@ -16,14 +19,59 @@ const returnsAndVolatility: AnalysisDefinition = {
   components: [
     { id: 'root', component: 'Column', children: ['readouts', 'spark', 'dist', 'note'] },
     { id: 'readouts', component: 'Row', children: ['last', 'day', 'range', 'vol', 'dd'] },
-    { id: 'last', component: 'Readout', label: '最新价', size: 'lg', format: 'price', value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } } },
-    { id: 'day', component: 'Readout', label: '24 小时涨跌', format: 'percent', value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } } },
-    { id: 'range', component: 'Readout', label: '区间涨跌', format: 'percent', value: { call: 'change', args: { values: closes } } },
-    { id: 'vol', component: 'Readout', label: '每根收益的波动', format: 'percent', signed: false, value: { call: 'volatility', args: { values: returns } } },
-    { id: 'dd', component: 'Readout', label: '最大回撤', format: 'percent', value: { call: 'maxDrawdown', args: { values: closes } } },
+    {
+      id: 'last',
+      component: 'Readout',
+      label: '最新价',
+      size: 'lg',
+      format: 'price',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+    },
+    {
+      id: 'day',
+      component: 'Readout',
+      label: '24 小时涨跌',
+      format: 'percent',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+    },
+    {
+      id: 'range',
+      component: 'Readout',
+      label: '区间涨跌',
+      format: 'percent',
+      value: { call: 'change', args: { values: closes } },
+    },
+    {
+      id: 'vol',
+      component: 'Readout',
+      label: '每根收益的波动',
+      format: 'percent',
+      signed: false,
+      value: { call: 'volatility', args: { values: returns } },
+    },
+    {
+      id: 'dd',
+      component: 'Readout',
+      label: '最大回撤',
+      format: 'percent',
+      value: { call: 'maxDrawdown', args: { values: closes } },
+    },
     { id: 'spark', component: 'Sparkline', label: '收盘价', values: closes },
-    { id: 'dist', component: 'Histogram', label: '每根收益的分布', values: returns, bins: 30, signed: true, format: 'percent' },
-    { id: 'note', component: 'Text', variant: 'note', text: '按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。' },
+    {
+      id: 'dist',
+      component: 'Histogram',
+      label: '每根收益的分布',
+      values: returns,
+      bins: 30,
+      signed: true,
+      format: 'percent',
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: '按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。',
+    },
   ],
 }
 
@@ -32,7 +80,11 @@ const watchlistRisk: AnalysisDefinition = {
   components: [
     { id: 'root', component: 'Column', children: ['table', 'note'] },
     {
-      id: 'table', component: 'Table', link: 'symbol', sortBy: 'volatility', descending: true,
+      id: 'table',
+      component: 'Table',
+      link: 'symbol',
+      sortBy: 'volatility',
+      descending: true,
       columns: [
         { key: 'symbol', label: '品种', format: 'text' },
         { key: 'last', label: '最新价', format: 'price' },
@@ -40,15 +92,34 @@ const watchlistRisk: AnalysisDefinition = {
         { key: 'volatility', label: '每根波动', format: 'percent', signed: false },
         { key: 'maxDrawdown', label: '最大回撤', format: 'percent' },
       ],
-      rows: { call: 'stats', args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } } },
+      rows: {
+        call: 'stats',
+        args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } },
+      },
     },
-    { id: 'note', component: 'Text', variant: 'note', text: '自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。' },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: '自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。',
+    },
   ],
 }
 
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
-  { id: 'returns-volatility', name: '收益与波动', description: '联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布', definition: returnsAndVolatility },
-  { id: 'watchlist-risk', name: '自选的波动与回撤', description: '自选列表里每个品种的涨跌、波动、最大回撤，点一行联动', definition: watchlistRisk },
+  {
+    id: 'returns-volatility',
+    name: '收益与波动',
+    description: '联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布',
+    definition: returnsAndVolatility,
+  },
+  {
+    id: 'watchlist-risk',
+    name: '自选的波动与回撤',
+    description: '自选列表里每个品种的涨跌、波动、最大回撤，点一行联动',
+    definition: watchlistRisk,
+  },
 ]
 
-export const builtInTool = (id: unknown): BuiltInTool => BUILT_IN_TOOLS.find((tool) => tool.id === id) ?? BUILT_IN_TOOLS[0]
+export const builtInTool = (id: unknown): BuiltInTool =>
+  BUILT_IN_TOOLS.find((tool) => tool.id === id) ?? BUILT_IN_TOOLS[0]

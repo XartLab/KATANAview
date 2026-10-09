@@ -16,14 +16,29 @@ export type CompareScale = 'percent' | 'scale'
  * 图层存的是放在哪条价格轴上（照 TradingView 比较品种设置里的「Move to」）：主图价格轴、新价格坐标轴。
  * 价格轴是不是百分比是主图的设置，不归比较品种管。
  */
-export const COMPARE_AXES = [['main', '主图价格轴'], ['new', '新价格坐标轴']] as const
-export const COMPARE_STYLES = [['line', '线'], ['area', '面积'], ['candles', '蜡烛'], ['bars', '美国线']] as const satisfies readonly (readonly [AddedSeriesType, string])[]
+export const COMPARE_AXES = [
+  ['main', '主图价格轴'],
+  ['new', '新价格坐标轴'],
+] as const
+export const COMPARE_STYLES = [
+  ['line', '线'],
+  ['area', '面积'],
+  ['candles', '蜡烛'],
+  ['bars', '美国线'],
+] as const satisfies readonly (readonly [AddedSeriesType, string])[]
 
 /**
  * 比较的品种按加的先后取系列色：主序列的线是第 1 色（橙），比较的从第 2 色起（蓝、绿、紫、赭、青、玫红），
  * 照 design/tokens.json 的系列色固定顺序分配、永不循环，第 7 个起都是「其他」色。
  */
-export const COMPARE_COLORS = ['--series-2', '--series-3', '--series-4', '--series-5', '--series-6', '--series-7'] as const
+export const COMPARE_COLORS = [
+  '--series-2',
+  '--series-3',
+  '--series-4',
+  '--series-5',
+  '--series-6',
+  '--series-7',
+] as const
 export const COMPARE_OTHER = '--series-other'
 export const compareColorToken = (index: number) => COMPARE_COLORS[index] ?? COMPARE_OTHER
 
@@ -57,7 +72,14 @@ export function compareActions(symbol: string, scale: CompareScale, color: strin
 }
 
 /** 一个比较品种在图上怎么画。priceScaleId：主图价格轴是 'right'；新价格坐标轴第一个在左轴，后面的各自一条叠加轴。 */
-export type CompareView = { id: string; symbol: string; style: AddedSeriesType; color: string; priceScaleId: string; hidden: boolean }
+export type CompareView = {
+  id: string
+  symbol: string
+  style: AddedSeriesType
+  color: string
+  priceScaleId: string
+  hidden: boolean
+}
 
 /** 图层 → 图上的比较品种（按图层的先后）。没存的、存的值不合法的按默认（跟设置窗读参数一样）；没写品种的不画。 */
 export function compareViews(layers: readonly Layer[]): CompareView[] {
@@ -65,12 +87,23 @@ export function compareViews(layers: readonly Layer[]): CompareView[] {
   return layers.filter(isCompare).flatMap((layer): CompareView[] => {
     const params = layer.params ?? {}
     if (typeof params.symbol !== 'string' || params.symbol === '') return []
-    const style = ADDED_SERIES_TYPES.includes(params.style as AddedSeriesType) ? params.style as AddedSeriesType : 'line'
+    const style = ADDED_SERIES_TYPES.includes(params.style as AddedSeriesType)
+      ? (params.style as AddedSeriesType)
+      : 'line'
     let priceScaleId = 'right'
     if (params.axis === 'new') {
       priceScaleId = left ? `compare-${layer.id}` : 'left'
       left = true
     }
-    return [{ id: layer.id, symbol: params.symbol, style, color: typeof params.color === 'string' && HEX.test(params.color) ? params.color : DEFAULT_COLOR, priceScaleId, hidden: layer.hidden }]
+    return [
+      {
+        id: layer.id,
+        symbol: params.symbol,
+        style,
+        color: typeof params.color === 'string' && HEX.test(params.color) ? params.color : DEFAULT_COLOR,
+        priceScaleId,
+        hidden: layer.hidden,
+      },
+    ]
   })
 }

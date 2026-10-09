@@ -31,7 +31,12 @@ try {
   storage.getItem(WORKSPACE_STORAGE_KEY)
 } catch {
   const memory = new Map<string, string>()
-  storage = { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => { memory.set(key, value) } }
+  storage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => {
+      memory.set(key, value)
+    },
+  }
 }
 
 const controller = createConsoleController(storage)
@@ -55,15 +60,20 @@ const releaseAlerts = new AbortController()
 const watchAlerts = () => startAlertMonitor(controller, { onFire: () => playSound('alert') })
 if ('locks' in navigator) {
   const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
-  navigator.locks.request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {
-    stopAlerts = watchAlerts()
-    await released
-    stopAlerts()
-  }).catch((error: unknown) => {
-    if (!releaseAlerts.signal.aborted) console.error('告警判定停了', error)
-  })
+  navigator.locks
+    .request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {
+      stopAlerts = watchAlerts()
+      await released
+      stopAlerts()
+    })
+    .catch((error: unknown) => {
+      if (!releaseAlerts.signal.aborted) console.error('告警判定停了', error)
+    })
 } else stopAlerts = watchAlerts()
-import.meta.hot?.dispose(() => { releaseAlerts.abort(); stopAlerts() })
+import.meta.hot?.dispose(() => {
+  releaseAlerts.abort()
+  stopAlerts()
+})
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 const paint = createPaintClient(paintWorker)
@@ -83,4 +93,10 @@ const stopReplay = subscribeReplay(() => {
   flowWorker?.postMessage(message)
 })
 import.meta.hot?.dispose(stopReplay)
-createRoot(root).render(<PaintContext value={paint}><FlowContext value={flow}><RouterProvider router={createConsoleRouter(controller)} /></FlowContext></PaintContext>)
+createRoot(root).render(
+  <PaintContext value={paint}>
+    <FlowContext value={flow}>
+      <RouterProvider router={createConsoleRouter(controller)} />
+    </FlowContext>
+  </PaintContext>,
+)

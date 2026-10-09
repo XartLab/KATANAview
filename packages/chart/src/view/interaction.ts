@@ -42,7 +42,14 @@ export type Region = 'pane' | 'price' | 'left' | 'time' | 'corner' | 'separator'
 const VERTICAL_DEAD_ZONE = 6
 /** 按下后挪过 3px 以上的松手不算单击。 */
 const CLICK_SLOP = 3
-const CURSORS: Record<Region, string> = { pane: 'crosshair', price: 'ns-resize', left: 'ns-resize', time: 'ew-resize', corner: 'default', separator: 'row-resize' }
+const CURSORS: Record<Region, string> = {
+  pane: 'crosshair',
+  price: 'ns-resize',
+  left: 'ns-resize',
+  time: 'ew-resize',
+  corner: 'default',
+  separator: 'row-resize',
+}
 const LAYERS = ['top', 'normal', 'bottom'] as const
 
 type Drag =
@@ -69,7 +76,11 @@ export function attachInteraction(host: InteractionHost): Interaction {
   /** 鼠标下面命中的可画层（悬停时的鼠标样式）。 */
   let hovered: PrimitiveHit | null = null
   let ctrlHeld = false
-  const windows = /win/i.test((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || '')
+  const windows = /win/i.test(
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+      navigator.platform ||
+      '',
+  )
 
   const region = (x: number, y: number): Region => {
     const right = x >= layout.paneWidth
@@ -99,7 +110,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
     for (const layer of LAYERS) {
       for (let k = primitives.length - 1; k >= 0; k--) {
         const primitive = primitives[k]
-        if (!primitive.hitTest || (primitive.layer ?? 'normal') !== layer || (primitive.pane ?? 'main') !== pane.id) continue
+        if (!primitive.hitTest || (primitive.layer ?? 'normal') !== layer || (primitive.pane ?? 'main') !== pane.id)
+          continue
         const hit = primitive.hitTest(x, y - pane.box.top)
         if (hit) return hit
       }
@@ -112,9 +124,20 @@ export function attachInteraction(host: InteractionHost): Interaction {
     if (region(x, y) !== 'pane') return null
     const logical = model.time.indexAt(x)
     const index = Math.round(logical)
-    const bar = model.display.length > 0 && index >= 0 && index < model.display.length ? model.raw[index] ?? null : null
+    const bar =
+      model.display.length > 0 && index >= 0 && index < model.display.length ? (model.raw[index] ?? null) : null
     const pane = model.panes[paneIndex(y)] ?? null
-    return { x, y, logical, index: bar ? index : null, time: bar?.time ?? null, bar, pane: pane?.id ?? null, price: pane ? pane.price.priceAt(y - pane.box.top) : null, hovered: hitAt(x, y)?.id ?? null }
+    return {
+      x,
+      y,
+      logical,
+      index: bar ? index : null,
+      time: bar?.time ?? null,
+      bar,
+      pane: pane?.id ?? null,
+      price: pane ? pane.price.priceAt(y - pane.box.top) : null,
+      hovered: hitAt(x, y)?.id ?? null,
+    }
   }
 
   overlay.addEventListener('pointermove', (event) => {
@@ -152,11 +175,17 @@ export function attachInteraction(host: InteractionHost): Interaction {
       tracker.add(point.x, event.timeStamp)
       const scale = model.panes[drag.pane].price
       drag.dy += dy
-      if (!drag.vertical && Math.abs(drag.dy) > VERTICAL_DEAD_ZONE) { drag.vertical = true; scale.shift(drag.dy) } else if (drag.vertical) scale.shift(dy)
+      if (!drag.vertical && Math.abs(drag.dy) > VERTICAL_DEAD_ZONE) {
+        drag.vertical = true
+        scale.shift(drag.dy)
+      } else if (drag.vertical) scale.shift(dy)
       host.moveCrosshair(point.x, point.y)
     } else if (drag.kind === 'price') model.panes[drag.pane].price.stretch(Math.exp(dy * 0.004))
     else if (drag.kind === 'left') model.leftScale()?.stretch(Math.exp(dy * 0.004))
-    else { host.cancelZoom(); model.time.setSpacing(model.time.barSpacing * Math.exp(dx * 0.004)) }
+    else {
+      host.cancelZoom()
+      model.time.setSpacing(model.time.barSpacing * Math.exp(dx * 0.004))
+    }
     host.invalidate()
   })
 
@@ -171,15 +200,33 @@ export function attachInteraction(host: InteractionHost): Interaction {
     tracker.add(point.x, event.timeStamp)
     overlay.setPointerCapture(event.pointerId)
     if (where === 'separator') {
-      drag = { kind: 'separator', index: separatorAt(model.boxes(), point.y), y: point.y, stretches: model.panes.map((pane) => pane.stretch), heights: model.panes.map((pane) => pane.box.height) }
+      drag = {
+        kind: 'separator',
+        index: separatorAt(model.boxes(), point.y),
+        y: point.y,
+        stretches: model.panes.map((pane) => pane.stretch),
+        heights: model.panes.map((pane) => pane.box.height),
+      }
       return
     }
-    if (where === 'time') { drag = { kind: 'time', x: point.x, y: point.y }; return }
-    if (where === 'left') { drag = { kind: 'left', x: point.x, y: point.y }; return }
+    if (where === 'time') {
+      drag = { kind: 'time', x: point.x, y: point.y }
+      return
+    }
+    if (where === 'left') {
+      drag = { kind: 'left', x: point.x, y: point.y }
+      return
+    }
     const pane = paneIndex(point.y)
     const hit = where === 'pane' ? hitAt(point.x, point.y) : null
-    if (hit?.drag) { drag = { kind: 'primitive', pane, handle: hit.drag, x: point.x, y: point.y, moved: false }; return }
-    drag = where === 'price' ? { kind: 'price', pane, x: point.x, y: point.y } : { kind: 'pan', pane, x: point.x, y: point.y, dy: 0, vertical: false, moved: false }
+    if (hit?.drag) {
+      drag = { kind: 'primitive', pane, handle: hit.drag, x: point.x, y: point.y, moved: false }
+      return
+    }
+    drag =
+      where === 'price'
+        ? { kind: 'price', pane, x: point.x, y: point.y }
+        : { kind: 'pan', pane, x: point.x, y: point.y, dy: 0, vertical: false, moved: false }
     if (where === 'pane') overlay.style.cursor = 'grabbing'
   })
 
@@ -199,7 +246,9 @@ export function attachInteraction(host: InteractionHost): Interaction {
   }
   overlay.addEventListener('pointerup', endDrag)
   overlay.addEventListener('pointercancel', endDrag)
-  overlay.addEventListener('pointerleave', () => { if (!drag) host.leave() })
+  overlay.addEventListener('pointerleave', () => {
+    if (!drag) host.leave()
+  })
 
   overlay.addEventListener('click', (event) => {
     if (press?.moved) return
@@ -224,20 +273,31 @@ export function attachInteraction(host: InteractionHost): Interaction {
     host.invalidate()
   })
 
-  overlay.addEventListener('wheel', (event) => {
-    event.preventDefault()
-    const point = local(event)
-    const where = region(point.x, point.y)
-    if (where === 'price') model.panes[paneIndex(point.y)].price.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
-    else if (where === 'left') model.leftScale()?.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
-    else {
-      const action = wheelAction(event, { ctrlHeld, windows, page: layout.height, now: event.timeStamp, residue })
-      if (action.kind === 'pan') { host.stopMotion(); model.time.pan(-action.dx); host.wheelPanned() }
-      else if (action.kind === 'zoom') host.zoomTo(host.zoomBase() * action.factor)
-    }
-    host.moveCrosshair(point.x, point.y)
-    host.invalidate()
-  }, { passive: false })
+  overlay.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault()
+      const point = local(event)
+      const where = region(point.x, point.y)
+      if (where === 'price')
+        model.panes[paneIndex(point.y)].price.stretch(
+          Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002),
+        )
+      else if (where === 'left')
+        model.leftScale()?.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
+      else {
+        const action = wheelAction(event, { ctrlHeld, windows, page: layout.height, now: event.timeStamp, residue })
+        if (action.kind === 'pan') {
+          host.stopMotion()
+          model.time.pan(-action.dx)
+          host.wheelPanned()
+        } else if (action.kind === 'zoom') host.zoomTo(host.zoomBase() * action.factor)
+      }
+      host.moveCrosshair(point.x, point.y)
+      host.invalidate()
+    },
+    { passive: false },
+  )
 
   // 记住 Ctrl 是不是真按着：触控板捏合也报 ctrlKey，靠这个区分（照 OpenMarket）。
   const onKey = (event: KeyboardEvent) => {
@@ -249,7 +309,9 @@ export function attachInteraction(host: InteractionHost): Interaction {
       host.invalidate()
     }
   }
-  const onBlur = () => { ctrlHeld = false }
+  const onBlur = () => {
+    ctrlHeld = false
+  }
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)
   window.addEventListener('blur', onBlur)

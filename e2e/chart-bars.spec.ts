@@ -6,16 +6,27 @@ import { SIM1, expectPanel, openPanel } from './support'
 
 async function openBars(page: Page, settings: Record<string, unknown>) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 360, settings })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
-  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
 }
 
 /** 每根柱的笔数（价位明细里每行第三个数加起来）、开收与时间。 */
-const summary = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().map((bar) => {
-  let trades = 0
-  for (let at = 2; at < bar.priceVolumes!.length; at += 5) trades += bar.priceVolumes![at]
-  return { time: bar.time, open: bar.open, close: bar.close, trades }
-}))
+const summary = (page: Page) =>
+  page.evaluate(() =>
+    window.panelHarness
+      .chart()!
+      .mainSeries()
+      .bars()
+      .map((bar) => {
+        let trades = 0
+        for (let at = 2; at < bar.priceVolumes!.length; at += 5) trades += bar.priceVolumes![at]
+        return { time: bar.time, open: bar.open, close: bar.close, trades }
+      }),
+  )
 
 test('chart-tick-bars', async ({ page }) => {
   // Tick 500：每根正好 500 笔（最后一根还在形成），从今天 0 点起；图例写「Tick 500」，不是分钟（测试台没有工具条）。
@@ -42,7 +53,13 @@ test('chart-renko-bars', async ({ page }) => {
 
 test('chart-bars-too-dense', async ({ page }) => {
   // 柱子设得太小，一天超过 2 万根：停下来说清楚，能重试、能改回时间柱。
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 360, settings: { barType: 'tick', barSize: 1 } })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 360,
+    settings: { barType: 'tick', barSize: 1 },
+  })
   await expect(page.getByText('Tick 1 没建出来')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(/柱太密：一天超过 20,000 根/)).toBeVisible()
   await expect(page.getByRole('button', { name: '改回时间柱' })).toBeVisible()

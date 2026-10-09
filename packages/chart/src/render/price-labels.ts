@@ -6,7 +6,14 @@ import { onPane, primitiveScope } from './primitive-layer'
 // 价格轴上的标签：指标最新值、可画层的标签、加上的序列的最新值、现价（带倒计时），互相让位；十字线的价格标签也用这里的胶囊。
 
 /** title：价格前面的名字（如「最高」），往左伸进图里，照 OpenMarket 的 High / Low 标签。 */
-type AxisLabel = { y: number; lines: string[]; title?: string; background: string; color: string; fade?: Frame['labelFade'] }
+type AxisLabel = {
+  y: number
+  lines: string[]
+  title?: string
+  background: string
+  color: string
+  fade?: Frame['labelFade']
+}
 
 const LABEL_LINE = 14
 const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
@@ -19,11 +26,19 @@ export const pillFont = (font: string, dpr: number) => `${PILL.weight} ${scaleFo
 
 /** 价格轴标签互相让位（照 lightweight-charts 的 fixLabelOverlap）：按 y 排序，从上往下推开，超出底边再往上推回。返回各标签顶边。 */
 export function placeLabels(labels: readonly { y: number; lines: readonly string[] }[], height: number): number[] {
-  const order = labels.map((label, index) => ({ index, height: labelHeight(label.lines), top: label.y - labelHeight(label.lines) / 2 })).sort((a, b) => a.top - b.top)
+  const order = labels
+    .map((label, index) => ({ index, height: labelHeight(label.lines), top: label.y - labelHeight(label.lines) / 2 }))
+    .sort((a, b) => a.top - b.top)
   let bottom = 0
-  for (const item of order) { item.top = Math.max(item.top, bottom); bottom = item.top + item.height }
+  for (const item of order) {
+    item.top = Math.max(item.top, bottom)
+    bottom = item.top + item.height
+  }
   let limit = height
-  for (let k = order.length - 1; k >= 0; k--) { order[k].top = Math.max(0, Math.min(order[k].top, limit - order[k].height)); limit = order[k].top }
+  for (let k = order.length - 1; k >= 0; k--) {
+    order[k].top = Math.max(0, Math.min(order[k].top, limit - order[k].height))
+    limit = order[k].top
+  }
   const tops = new Array<number>(labels.length)
   for (const item of order) tops[item.index] = item.top
   return tops
@@ -81,7 +96,12 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
   if (title) {
     ctx.fillText(label.title!, body + px(PILL.padding, dpr), px(top + 2 + LABEL_LINE / 2, dpr))
     ctx.fillStyle = withAlpha(label.color, 0.25)
-    ctx.fillRect(px(layout.paneWidth + PILL.notch, dpr), y0 + px(3, dpr), Math.max(1, Math.floor(dpr)), y1 - y0 - px(6, dpr))
+    ctx.fillRect(
+      px(layout.paneWidth + PILL.notch, dpr),
+      y0 + px(3, dpr),
+      Math.max(1, Math.floor(dpr)),
+      y1 - y0 - px(6, dpr),
+    )
     ctx.fillStyle = label.color
   }
   const text = px(edge + d * (PILL.notch + PILL.padding), dpr)
@@ -89,7 +109,15 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
 }
 
 /** 十字线这类单个标签：side 同 paintLabel。 */
-export function axisLabel(ctx: Ctx, frame: Frame, y: number, lines: string[], background: string, color: string, side: 'right' | 'left' = 'right') {
+export function axisLabel(
+  ctx: Ctx,
+  frame: Frame,
+  y: number,
+  lines: string[],
+  background: string,
+  color: string,
+  side: 'right' | 'left' = 'right',
+) {
   paintLabel(ctx, frame, placeLabels([{ y, lines }], frame.layout.paneHeight)[0], { y, lines, background, color }, side)
 }
 
@@ -104,7 +132,12 @@ export const labelBand = ({ label, top }: PlacedLabel) => ({ top, bottom: top + 
  * 主图现价（排在最后，画在最上面），
  * 互相让过位置。先摆位置再画：刻度文字要先知道哪里被标签占了（照 lightweight-charts / TradingView，标签优先，盖住的刻度不画）。
  */
-export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView, edges: readonly { price: number; color: string }[] = []): PlacedLabel[] {
+export function placeValueLabels(
+  ctx: Ctx,
+  frame: Frame,
+  pane: PaneView,
+  edges: readonly { price: number; color: string }[] = [],
+): PlacedLabel[] {
   const labels: AxisLabel[] = []
   for (const study of pane.studies) {
     if (!study.visible) continue
@@ -119,18 +152,34 @@ export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView, edges: 
   for (const primitive of frame.primitives ?? []) {
     if (!primitive.axisLabels || !onPane(primitive, pane)) continue
     for (const item of primitive.axisLabels(primitiveScope(ctx, frame, pane))) {
-      labels.push({ y: pane.price.yOf(item.price), lines: [item.text], title: item.title, background: item.background, color: item.color ?? readableOn(item.background) })
+      labels.push({
+        y: pane.price.yOf(item.price),
+        lines: [item.text],
+        title: item.title,
+        background: item.background,
+        color: item.color ?? readableOn(item.background),
+      })
     }
   }
   if (pane.main) {
     for (const edge of edges) {
       const background = withAlpha(edge.color, 1)
-      labels.push({ y: pane.price.yOf(edge.price), lines: [pane.format(edge.price)], background, color: readableOn(background) })
+      labels.push({
+        y: pane.price.yOf(edge.price),
+        lines: [pane.format(edge.price)],
+        background,
+        color: readableOn(background),
+      })
     }
     for (const series of frame.series ?? []) {
       if (series.label?.axis !== 'right') continue
       const background = withAlpha(series.label.background, 1)
-      labels.push({ y: series.price.yOf(series.label.price), lines: [series.label.text], background, color: readableOn(background) })
+      labels.push({
+        y: series.price.yOf(series.label.price),
+        lines: [series.label.text],
+        background,
+        color: readableOn(background),
+      })
     }
   }
   if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
@@ -138,7 +187,12 @@ export function placeValueLabels(ctx: Ctx, frame: Frame, pane: PaneView, edges: 
   return labels.map((label, index) => ({ label, top: tops[index] }))
 }
 
-export function paintValueLabels(ctx: Ctx, frame: Frame, placed: readonly PlacedLabel[], side: 'right' | 'left' = 'right') {
+export function paintValueLabels(
+  ctx: Ctx,
+  frame: Frame,
+  placed: readonly PlacedLabel[],
+  side: 'right' | 'left' = 'right',
+) {
   for (const { label, top } of placed) paintLabel(ctx, frame, top, label, side)
 }
 
@@ -148,7 +202,12 @@ export function placeLeftLabels(frame: Frame, main: PaneView): PlacedLabel[] {
   for (const series of frame.series ?? []) {
     if (series.label?.axis !== 'left') continue
     const background = withAlpha(series.label.background, 1)
-    labels.push({ y: series.price.yOf(series.label.price), lines: [series.label.text], background, color: readableOn(background) })
+    labels.push({
+      y: series.price.yOf(series.label.price),
+      lines: [series.label.text],
+      background,
+      color: readableOn(background),
+    })
   }
   const tops = placeLabels(labels, main.height)
   return labels.map((label, index) => ({ label, top: tops[index] }))

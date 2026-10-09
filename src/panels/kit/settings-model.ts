@@ -3,12 +3,27 @@ import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec 
 // 设置窗的结构（照 OpenMarket 高级设置）：左栏是对象——面板主页、单独成页的小节（Footprint）、图上每个图层；
 // 右边一页往下滚，分小节。纯函数，UI 与测试共用。
 
-export type SettingsSection = { id: string; name: string; kind: 'fields' | 'columns' | 'toolbar'; fields: readonly FieldSpec[] }
-export type SettingsPage = { id: string; name: string; kind: 'panel' | 'object' | 'layer'; sections: SettingsSection[]; layer?: Layer }
+export type SettingsSection = {
+  id: string
+  name: string
+  kind: 'fields' | 'columns' | 'toolbar'
+  fields: readonly FieldSpec[]
+}
+export type SettingsPage = {
+  id: string
+  name: string
+  kind: 'panel' | 'object' | 'layer'
+  sections: SettingsSection[]
+  layer?: Layer
+}
 
 export const PANEL_PAGE = 'panel'
 
-export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (layer: Layer) => string): SettingsPage[] {
+export function settingsPages(
+  spec: PanelSpec,
+  config: PanelConfig,
+  layerName: (layer: Layer) => string,
+): SettingsPage[] {
   const objectTabs = new Set(spec.objectTabs ?? [])
   const fieldsOf = (tab: string) => spec.fields.filter((field) => field.tab === tab)
   const sections: SettingsSection[] = spec.tabs
@@ -24,7 +39,12 @@ export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (
       const group = field.group ?? name
       groups.set(group, [...(groups.get(group) ?? []), field])
     }
-    pages.push({ id, name, kind: 'object', sections: [...groups].map(([group, fields]) => ({ id: `${id}:${group}`, name: group, kind: 'fields', fields })) })
+    pages.push({
+      id,
+      name,
+      kind: 'object',
+      sections: [...groups].map(([group, fields]) => ({ id: `${id}:${group}`, name: group, kind: 'fields', fields })),
+    })
   }
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，左栏才分得开。
   const seen = new Map<string, number>()
@@ -38,7 +58,10 @@ export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (
 }
 
 /** 打开设置时的落点：一页，或主页里的一节；找不到就回主页。 */
-export function locateSettings(pages: readonly SettingsPage[], target: string | undefined): { page: string; section?: string } {
+export function locateSettings(
+  pages: readonly SettingsPage[],
+  target: string | undefined,
+): { page: string; section?: string } {
   if (!target) return { page: PANEL_PAGE }
   if (pages.some((page) => page.id === target)) return { page: target }
   const owner = pages.find((page) => page.sections.some((section) => section.id === target))

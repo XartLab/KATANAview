@@ -1,6 +1,14 @@
 import type { Bar } from '../model/types'
 import { barDelta, sessionInputs, sessionKey, sides, tradeCount } from './order-flow'
-import { emptyOutput, type MarkDot, type Plot, type Series, type StudyDef, type StudyInputs, type StudyOutput } from './types'
+import {
+  emptyOutput,
+  type MarkDot,
+  type Plot,
+  type Series,
+  type StudyDef,
+  type StudyInputs,
+  type StudyOutput,
+} from './types'
 
 // Delta 一族（照 ATAS 开源的 Technical/Delta.cs、CumulativeDelta.cs、BidAsk.cs、AskBidBars.cs、VolumePerTrade.cs，2026-10-09 读）：
 // 都按逐笔建的柱算（主动买卖按价位加，柱内 Delta 的最高最低在柱上），没有价位明细时退回 K 线的主动买入量。
@@ -35,7 +43,13 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   const low = column(count)
   const colors: (string | null)[] = new Array(count).fill(null)
   const histogramColors: (string | null)[] = new Array(count).fill(null)
-  const absorption = { close: column(count), open: column(count), high: column(count), low: column(count), colors: new Array<string | null>(count).fill(null) }
+  const absorption = {
+    close: column(count),
+    open: column(count),
+    high: column(count),
+    low: column(count),
+    colors: new Array<string | null>(count).fill(null),
+  }
   const dots: MarkDot[] = []
   const filter = Number(inputs.filter) || 0
   const threshold = Number(inputs.absorptionValue) || 0
@@ -44,13 +58,21 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
     let value = barDelta(bar)
     if (value === null) continue
     let [max, min] = extremes(bar, value)
-    if (max === min) { if (max > 0) min = 0; else max = 0 }
-    const filtered = Math.abs(value) < filter
-      || (inputs.barsDirection === 'bullish' && bar.close < bar.open)
-      || (inputs.barsDirection === 'bearish' && bar.close > bar.open)
-      || (inputs.deltaType === 'negative' && value > 0)
-      || (inputs.deltaType === 'positive' && value < 0)
-    if (filtered) { value = 0; max = 0; min = 0 }
+    if (max === min) {
+      if (max > 0) min = 0
+      else max = 0
+    }
+    const filtered =
+      Math.abs(value) < filter ||
+      (inputs.barsDirection === 'bullish' && bar.close < bar.open) ||
+      (inputs.barsDirection === 'bearish' && bar.close > bar.open) ||
+      (inputs.deltaType === 'negative' && value > 0) ||
+      (inputs.deltaType === 'positive' && value < 0)
+    if (filtered) {
+      value = 0
+      max = 0
+      min = 0
+    }
     const abs = Math.abs(value)
     if (minimized) {
       high[index] = Math.max(Math.abs(max), Math.abs(min))
@@ -69,10 +91,17 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
     const diverges = minimized
       ? (bar.close > bar.open && value < 0) || (bar.close < bar.open && value > 0)
       : (bar.close > bar.open && close[index]! < open[index]!) || (bar.close < bar.open && close[index]! > open[index]!)
-    if (diverges && inputs.divergence === true) { colors[index] = DIVERGENCE; histogramColors[index] = DIVERGENCE }
+    if (diverges && inputs.divergence === true) {
+      colors[index] = DIVERGENCE
+      histogramColors[index] = DIVERGENCE
+    }
     // 背离点（ATAS 的 Divergence dots）画在主图上：K 线涨、Delta 跌时在最高价上方 10px 一个跌色点，反过来在最低价下方一个涨色点。
     if (diverges && inputs.divergenceDots === true) {
-      dots.push(bar.close > bar.open ? { index, price: bar.high, color: DOWN, size: 8, offset: -10 } : { index, price: bar.low, color: UP, size: 8, offset: 10 })
+      dots.push(
+        bar.close > bar.open
+          ? { index, price: bar.high, color: DOWN, size: 8, offset: -10 }
+          : { index, price: bar.low, color: UP, size: 8, offset: 10 },
+      )
     }
     if (inputs.absorption === true) {
       const [o, c, h, l] = [open[index]!, close[index]!, high[index]!, low[index]!]
@@ -95,14 +124,33 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   const plots: Plot[] = []
   if (mode === 'histogram' || mode === 'highLow') {
     if (mode === 'highLow') {
-      plots.push({ key: 'high', title: '最高', kind: 'histogram', values: high, color: NEUTRAL }, { key: 'low', title: '最低', kind: 'histogram', values: low, color: NEUTRAL })
+      plots.push(
+        { key: 'high', title: '最高', kind: 'histogram', values: high, color: NEUTRAL },
+        { key: 'low', title: '最低', kind: 'histogram', values: low, color: NEUTRAL },
+      )
     }
     plots.push({ key: 'delta', title: 'Delta', kind: 'histogram', values: close, color: UP, colors: histogramColors })
   } else {
-    plots.push({ key: 'delta', title: 'Delta', kind: mode === 'bars' ? 'bars' : 'candles', values: close, color: UP, colors, ohlc: { open, high, low } })
+    plots.push({
+      key: 'delta',
+      title: 'Delta',
+      kind: mode === 'bars' ? 'bars' : 'candles',
+      values: close,
+      color: UP,
+      colors,
+      ohlc: { open, high, low },
+    })
   }
   if (inputs.absorption === true) {
-    plots.push({ key: 'absorption', title: '吸收', kind: 'candles', values: absorption.close, color: UP, colors: absorption.colors, ohlc: { open: absorption.open, high: absorption.high, low: absorption.low } })
+    plots.push({
+      key: 'absorption',
+      title: '吸收',
+      kind: 'candles',
+      values: absorption.close,
+      color: UP,
+      colors: absorption.colors,
+      ohlc: { open: absorption.open, high: absorption.high, low: absorption.low },
+    })
   }
   return { ...out(plots), ...(dots.length > 0 ? { marks: { dots } } : {}) }
 }
@@ -124,7 +172,10 @@ export function cumulativeDelta(bars: readonly Bar[], inputs: StudyInputs): Stud
     const bar = bars[index]
     const key = sessionKey(bar.time, inputs.session, Number(inputs.sessionStart) || 0)
     const fresh = key !== session
-    if (fresh) { session = key; total = 0 }
+    if (fresh) {
+      session = key
+      total = 0
+    }
     const value = barDelta(bar)
     if (value === null) continue
     const [max, min] = extremes(bar, value)
@@ -139,8 +190,10 @@ export function cumulativeDelta(bars: readonly Bar[], inputs: StudyInputs): Stud
     low[index] = Math.min(bottom, start, total)
     colors[index] = total >= 0 ? UP : DOWN
   }
-  if (inputs.mode === 'bars') return out([{ key: 'cvd', title: 'CVD', kind: 'histogram', values: close, color: UP, colors }])
-  if (inputs.mode === 'line') return out([{ key: 'cvd', title: 'CVD', kind: 'line', values: close, color: UP, colors, width: 2 }])
+  if (inputs.mode === 'bars')
+    return out([{ key: 'cvd', title: 'CVD', kind: 'histogram', values: close, color: UP, colors }])
+  if (inputs.mode === 'line')
+    return out([{ key: 'cvd', title: 'CVD', kind: 'line', values: close, color: UP, colors, width: 2 }])
   return out([{ key: 'cvd', title: 'CVD', kind: 'candles', values: close, color: UP, ohlc: { open, high, low } }])
 }
 
@@ -149,7 +202,13 @@ export function bidAsk(bars: readonly Bar[]): StudyOutput {
   const split = bars.map(sides)
   return out([
     { key: 'ask', title: 'Ask', kind: 'histogram', values: split.map((item) => item?.[0] ?? null), color: UP },
-    { key: 'bid', title: 'Bid', kind: 'histogram', values: split.map((item) => item === null ? null : -item[1]), color: DOWN },
+    {
+      key: 'bid',
+      title: 'Bid',
+      kind: 'histogram',
+      values: split.map((item) => (item === null ? null : -item[1])),
+      color: DOWN,
+    },
   ])
 }
 
@@ -174,7 +233,10 @@ export function askBidBars(bars: readonly Bar[]): StudyOutput {
 
 /** 每笔成交量（照 ATAS VolumePerTrade.cs）：成交量 ÷ 笔数，柱状。 */
 export function volumePerTrade(bars: readonly Bar[]): StudyOutput {
-  const values: Series = bars.map((bar) => { const trades = tradeCount(bar); return trades ? bar.volume / trades : null })
+  const values: Series = bars.map((bar) => {
+    const trades = tradeCount(bar)
+    return trades ? bar.volume / trades : null
+  })
   return out([{ key: 'vpt', title: '每笔', kind: 'histogram', values, color: BLUE }], [])
 }
 
@@ -182,27 +244,109 @@ const MODES = { candles: '蜡烛', highLow: '高低柱', histogram: '柱状', ba
 
 export const DELTA_STUDIES: readonly StudyDef[] = [
   {
-    id: 'delta', title: 'Delta（主动买 − 主动卖）', short: 'Delta', overlay: false, precision: null, needs: 'trades',
+    id: 'delta',
+    title: 'Delta（主动买 − 主动卖）',
+    short: 'Delta',
+    overlay: false,
+    precision: null,
+    needs: 'trades',
     // 都是显示设置，图例上只写名字（ATAS 的 Delta 也没有参数要显示）。
     inputs: [
       { key: 'mode', label: '样式', type: 'enum', default: 'candles', options: Object.entries(MODES), legend: false },
       { key: 'minimized', label: '取绝对值', type: 'bool', default: false },
-      { key: 'barsDirection', label: 'K 线方向', type: 'enum', default: 'any', options: [['any', '全部'], ['bullish', '只看阳线'], ['bearish', '只看阴线']], legend: false },
-      { key: 'deltaType', label: 'Delta 正负', type: 'enum', default: 'any', options: [['any', '全部'], ['positive', '只看正的'], ['negative', '只看负的']], legend: false },
+      {
+        key: 'barsDirection',
+        label: 'K 线方向',
+        type: 'enum',
+        default: 'any',
+        options: [
+          ['any', '全部'],
+          ['bullish', '只看阳线'],
+          ['bearish', '只看阴线'],
+        ],
+        legend: false,
+      },
+      {
+        key: 'deltaType',
+        label: 'Delta 正负',
+        type: 'enum',
+        default: 'any',
+        options: [
+          ['any', '全部'],
+          ['positive', '只看正的'],
+          ['negative', '只看负的'],
+        ],
+        legend: false,
+      },
       { key: 'filter', label: '最小 |Delta|', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
       { key: 'divergence', label: '背离柱涂橙色', type: 'bool', default: false },
       { key: 'divergenceDots', label: '主图上标背离点', type: 'bool', default: false },
       { key: 'absorption', label: '吸收点', type: 'bool', default: false },
-      { key: 'absorptionValue', label: '吸收阈值（影线长度）', type: 'float', default: 250, min: 0, max: 1e12, step: 1, legend: false },
+      {
+        key: 'absorptionValue',
+        label: '吸收阈值（影线长度）',
+        type: 'float',
+        default: 250,
+        min: 0,
+        max: 1e12,
+        step: 1,
+        legend: false,
+      },
     ],
     compute: delta,
   },
   {
-    id: 'cvd', title: 'CVD 累计 Delta', short: 'CVD', overlay: false, precision: null, needs: 'trades',
-    inputs: [{ key: 'mode', label: '样式', type: 'enum', default: 'candles', options: [['candles', '蜡烛'], ['bars', '柱状'], ['line', '线']], legend: false }, ...sessionInputs('会话清零')],
+    id: 'cvd',
+    title: 'CVD 累计 Delta',
+    short: 'CVD',
+    overlay: false,
+    precision: null,
+    needs: 'trades',
+    inputs: [
+      {
+        key: 'mode',
+        label: '样式',
+        type: 'enum',
+        default: 'candles',
+        options: [
+          ['candles', '蜡烛'],
+          ['bars', '柱状'],
+          ['line', '线'],
+        ],
+        legend: false,
+      },
+      ...sessionInputs('会话清零'),
+    ],
     compute: cumulativeDelta,
   },
-  { id: 'bid-ask', title: '主买主卖量（Bid Ask）', short: 'Bid Ask', overlay: false, precision: null, needs: 'trades', inputs: [], compute: bidAsk },
-  { id: 'ask-bid-volume-difference', title: '买卖量差柱（Ask/Bid Volume Difference Bars）', short: '量差柱', overlay: false, precision: null, needs: 'trades', inputs: [], compute: askBidBars },
-  { id: 'volume-per-trade', title: '每笔成交量（Volume Per Trade）', short: '每笔量', overlay: false, precision: null, needs: 'trades', inputs: [], compute: volumePerTrade },
+  {
+    id: 'bid-ask',
+    title: '主买主卖量（Bid Ask）',
+    short: 'Bid Ask',
+    overlay: false,
+    precision: null,
+    needs: 'trades',
+    inputs: [],
+    compute: bidAsk,
+  },
+  {
+    id: 'ask-bid-volume-difference',
+    title: '买卖量差柱（Ask/Bid Volume Difference Bars）',
+    short: '量差柱',
+    overlay: false,
+    precision: null,
+    needs: 'trades',
+    inputs: [],
+    compute: askBidBars,
+  },
+  {
+    id: 'volume-per-trade',
+    title: '每笔成交量（Volume Per Trade）',
+    short: '每笔量',
+    overlay: false,
+    precision: null,
+    needs: 'trades',
+    inputs: [],
+    compute: volumePerTrade,
+  },
 ]

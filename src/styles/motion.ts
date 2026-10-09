@@ -6,5 +6,5 @@ export const settle = { type: 'spring' as const, ...tokens.settle }
 export const splitterTuning = tokens.splitter
 
 export function rubberBand(distance: number): number {
-  return distance * tokens.rubberBand.response / (1 + distance / tokens.rubberBand.rangePx)
+  return (distance * tokens.rubberBand.response) / (1 + distance / tokens.rubberBand.rangePx)
 }

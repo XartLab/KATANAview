@@ -16,7 +16,10 @@ export class PaintScheduler {
   /** 上一帧开始的时刻：记帧间隔（kind 'frame'），一直有东西在动（拖动、缩放）时就是实际帧率。 */
   private lastFrame: number | null = null
 
-  constructor(private readonly frame: FrameSource, private readonly now: () => number) {}
+  constructor(
+    private readonly frame: FrameSource,
+    private readonly now: () => number,
+  ) {}
 
   add(id: number, kind: string, draw: () => void): void {
     this.jobs.set(id, { kind, draw, dirty: false, dirtyAt: 0, visible: true })
@@ -31,7 +34,10 @@ export class PaintScheduler {
   invalidate(id: number): void {
     const job = this.jobs.get(id)
     if (!job) return
-    if (!job.dirty) { job.dirty = true; job.dirtyAt = this.now() }
+    if (!job.dirty) {
+      job.dirty = true
+      job.dirtyAt = this.now()
+    }
     if (job.visible) this.schedule()
   }
 

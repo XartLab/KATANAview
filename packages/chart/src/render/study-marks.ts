@@ -25,7 +25,8 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
   const { time, price } = frame
   const tick = footprintTick(frame)
   const footprint = frame.options.seriesType === 'footprint' && time.barSpacing >= frame.options.footprint.candleWidth
-  const reference = frame.bars[Math.min(extent.to, frame.bars.length - 1)]?.close ?? frame.bars[frame.bars.length - 1].close
+  const reference =
+    frame.bars[Math.min(extent.to, frame.bars.length - 1)]?.close ?? frame.bars[frame.bars.length - 1].close
   const group = footprint ? footprintGroup(frame, tick, reference) : 1
   const width = Math.max(1, px(time.barSpacing - FOOTPRINT_GAP, dpr))
   const visible = (index: number) => index >= extent.from - 1 && index <= extent.to + 1
@@ -68,7 +69,9 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const top = Math.round(y(edge.price) - thick / 2)
       ctx.fillStyle = edge.color
       ctx.fillRect(left, top, right - left, thick)
-      const text = [edge.text, edge.value === undefined ? undefined : formatVolume(edge.value)].filter(Boolean).join(' ')
+      const text = [edge.text, edge.value === undefined ? undefined : formatVolume(edge.value)]
+        .filter(Boolean)
+        .join(' ')
       if (!text) continue
       ctx.font = scaleFont(frame.options.font, dpr)
       ctx.fillStyle = edge.textColor ?? frame.options.colors.text
@@ -82,7 +85,8 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const cy = y(dot.price) + (dot.offset ?? 0) * dpr
       const size = dot.size * dpr
       ctx.fillStyle = dot.color
-      if (dot.shape === 'square') ctx.fillRect(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size))
+      if (dot.shape === 'square')
+        ctx.fillRect(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size))
       else {
         ctx.beginPath()
         ctx.arc(cx, cy, size / 2, 0, Math.PI * 2)
@@ -111,13 +115,15 @@ function fitText(ctx: Ctx, font: string, text: string, width: number, height: nu
   const base = fontSize(font)
   ctx.font = scaleFont(font, dpr)
   const measured = ctx.measureText(text).width
-  const size = Math.floor(Math.min(base, height / dpr, measured > 0 ? base * width / measured : base))
+  const size = Math.floor(Math.min(base, height / dpr, measured > 0 ? (base * width) / measured : base))
   return size >= MIN_TEXT ? size : null
 }
 
 /** 贴着右边的水平线在价格轴上的标签（axis 为真的）。 */
 export function edgeLabels(list: readonly StudyMarks[]): { price: number; color: string }[] {
-  return list.flatMap((marks) => (marks.edges ?? []).filter((edge) => edge.axis).map((edge) => ({ price: edge.price, color: edge.color })))
+  return list.flatMap((marks) =>
+    (marks.edges ?? []).filter((edge) => edge.axis).map((edge) => ({ price: edge.price, color: edge.color })),
+  )
 }
 
 /** K 线涂色（照 ATAS 的 PaintBars）：后挂的指标盖前面的；都没给时 undefined（不涂）。 */
@@ -125,7 +131,10 @@ export function barPaint(list: readonly StudyMarks[]): ((index: number) => strin
   const colors = list.map((marks) => marks.barColors).filter((item): item is (string | null)[] => item !== undefined)
   if (colors.length === 0) return undefined
   return (index) => {
-    for (let k = colors.length - 1; k >= 0; k--) { const color = colors[k][index]; if (color) return color }
+    for (let k = colors.length - 1; k >= 0; k--) {
+      const color = colors[k][index]
+      if (color) return color
+    }
     return null
   }
 }

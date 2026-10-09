@@ -32,7 +32,7 @@ export type TapeView = TableAppearance & {
   showStrength: boolean
 }
 
-const color = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+const color = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const amount = (value: unknown) => Math.max(0, Number(value ?? 0) || 0)
 
 export function tapeView(settings: Settings, columns: readonly ColumnState[]): TapeView {
@@ -43,8 +43,11 @@ export function tapeView(settings: Settings, columns: readonly ColumnState[]): T
     units: settings.units === 'base' ? 'base' : 'usd',
     columns,
     colors: {
-      buy: color(settings.buyColor), sell: color(settings.sellColor), between: color(settings.betweenColor),
-      outside: color(settings.outsideColor), separated: color(settings.separatedColor),
+      buy: color(settings.buyColor),
+      sell: color(settings.sellColor),
+      between: color(settings.betweenColor),
+      outside: color(settings.outsideColor),
+      separated: color(settings.separatedColor),
     },
     milliseconds: settings.milliseconds === true,
     previousLevel1: settings.previousLevel1 === true,

@@ -29,7 +29,10 @@ export function mergeTrades(current: readonly Trade[], incoming: readonly Trade[
   if (incoming.length === 0) return current as Trade[]
   const seen = new Set(current.map((trade) => trade.id))
   // 新来的这批里自己也可能重复（先订再拉时，订阅先到的几笔也在历史里），一并去掉。
-  const fresh = incoming.filter((trade) => !seen.has(trade.id) && (seen.add(trade.id), true)).reverse().sort((a, b) => b.time - a.time)
+  const fresh = incoming
+    .filter((trade) => !seen.has(trade.id) && (seen.add(trade.id), true))
+    .reverse()
+    .sort((a, b) => b.time - a.time)
   const out: Trade[] = []
   let i = 0
   let j = 0
@@ -89,13 +92,24 @@ export function tapeRows(trades: readonly Trade[], merge: boolean, orders?: Map<
       last.notional += trade.amount * trade.price
       last.prints += 1
       last.after = trade.after
-      if (placement !== null && (last.placement === null || RANK[placement] > RANK[last.placement])) last.placement = placement
+      if (placement !== null && (last.placement === null || RANK[placement] > RANK[last.placement]))
+        last.placement = placement
       orders?.set(trade.id, last)
       continue
     }
     const row: TapeRow = {
-      id: trade.id, time: trade.time, side: trade.side, price: trade.price, firstPrice: trade.price, amount: trade.amount,
-      notional: trade.amount * trade.price, prints: 1, before: trade.before, after: trade.after, placement, tick: 0,
+      id: trade.id,
+      time: trade.time,
+      side: trade.side,
+      price: trade.price,
+      firstPrice: trade.price,
+      amount: trade.amount,
+      notional: trade.amount * trade.price,
+      prints: 1,
+      before: trade.before,
+      after: trade.after,
+      placement,
+      tick: 0,
     }
     rows.push(row)
     orders?.set(trade.id, row)
@@ -114,7 +128,7 @@ export function tapeRows(trades: readonly Trade[], merge: boolean, orders?: Map<
 }
 
 /** 按数量单位取的量：美元是金额，币是数量。 */
-export const quantityOf = (row: TapeRow, units: QuantityUnits) => units === 'usd' ? row.notional : row.amount
+export const quantityOf = (row: TapeRow, units: QuantityUnits) => (units === 'usd' ? row.notional : row.amount)
 
 /** 量在 [min, max] 里（max 为 0 不设上限）。 */
 export const inRange = (value: number, min: number, max: number) => value >= min && (max <= 0 || value <= max)
@@ -141,7 +155,10 @@ const hitSize = (row: TapeRow): number | null => {
   return row.side === 'buy' ? quote.askSize : quote.bidSize
 }
 
-export function filterRows(rows: readonly TapeRow[], { side, minNotional, level1Min, units, range }: TapeFilter): TapeRow[] {
+export function filterRows(
+  rows: readonly TapeRow[],
+  { side, minNotional, level1Min, units, range }: TapeFilter,
+): TapeRow[] {
   return rows.filter((row) => {
     if (side !== 'all' && row.side !== side) return false
     if (row.notional < minNotional) return false
@@ -209,7 +226,10 @@ export function meterAdd(meter: FlowMeter, trades: readonly Trade[], halfLifeMs:
 export function meterRate(meter: FlowMeter, now: number, since = -Infinity, windowMs = RATE_WINDOW_MS): number {
   const { stamps } = meter
   while (meter.head < stamps.length && stamps[meter.head] <= now - MAX_SPEED_WINDOW_MS) meter.head += 1
-  if (meter.head > 4096 && meter.head * 2 > stamps.length) { stamps.splice(0, meter.head); meter.head = 0 }
+  if (meter.head > 4096 && meter.head * 2 > stamps.length) {
+    stamps.splice(0, meter.head)
+    meter.head = 0
+  }
   const window = Math.max(1000, Math.min(windowMs, now - since))
   let count = 0
   for (let index = stamps.length - 1; index >= meter.head && stamps[index] > now - window; index -= 1) count += 1
@@ -224,10 +244,12 @@ export function meterStrength(meter: FlowMeter, now: number, halfLifeMs: number)
 }
 
 /** 数量：按单位取币量或美元金额，再按写法缩写、留小数（kit/quantity-format.ts）。 */
-export const formatSize = (row: TapeRow, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) => formatQuantity(quantityOf(row, units), units, format)
+export const formatSize = (row: TapeRow, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) =>
+  formatQuantity(quantityOf(row, units), units, format)
 
 /** 平均量（ATAS 的 Avg.Vol.）：合成的这一笔里每一笔平均多少。 */
-export const formatAverage = (row: TapeRow, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) => formatQuantity(quantityOf(row, units) / row.prints, units, format)
+export const formatAverage = (row: TapeRow, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) =>
+  formatQuantity(quantityOf(row, units) / row.prints, units, format)
 
 /** +/-：连续几笔就几个符号，超过 5 笔写成 +6 这样。 */
 export function formatTick(tick: number): string {

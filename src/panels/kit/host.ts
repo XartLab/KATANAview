@@ -11,10 +11,24 @@ import type { Watchlist, WatchlistAction } from './watchlists'
 // 面板只依赖这个接口，不依赖工作区的实现；工作区的控制器满足它，在路由里挂上。
 
 /** 跨工作区、跟账户走的个人数据：指标收藏与最近使用、开着的数据源连接、Agent 连接、自选列表、价格告警、提示音的总音量与静音。工作区负责存取，面板只读。 */
-export type Prefs = { indicatorFavorites: string[]; indicatorRecents: string[]; connections: string[]; agent: AgentPref; watchlists: Watchlist[]; alerts: AlertBook; sound: SoundSettings }
+export type Prefs = {
+  indicatorFavorites: string[]
+  indicatorRecents: string[]
+  connections: string[]
+  agent: AgentPref
+  watchlists: Watchlist[]
+  alerts: AlertBook
+  sound: SoundSettings
+}
 
 /** 面板看得到的工作区：每个工作区里有哪些面板（只读）。 */
-export type HostWorkspaces = { workspaces: readonly { id: string; name: string; layout: { panes: readonly { widgets: readonly PanelInstance[] }[] } }[] }
+export type HostWorkspaces = {
+  workspaces: readonly {
+    id: string
+    name: string
+    layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
+  }[]
+}
 
 export type PanelHost = {
   store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>

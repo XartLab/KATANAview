@@ -30,7 +30,8 @@ const TEXT_ROW = 9
 export const footprintTick = (frame: Frame) => frame.options.footprint.tickSize ?? 10 ** -frame.precision
 
 /** 价格轴在 price 附近一个价格单位多少 CSS 像素（对数轴各处不一样，取看得见的那段）。 */
-const pxPerPrice = (frame: Frame, price: number, tick: number) => Math.abs(frame.price.yOf(price) - frame.price.yOf(price + tick)) / tick
+const pxPerPrice = (frame: Frame, price: number, tick: number) =>
+  Math.abs(frame.price.yOf(price) - frame.price.yOf(price + tick)) / tick
 
 /** 一行并几个最小价位：给了就用，没给按画面上一行至少多高自动挑。price 是看得见那段的价（对数轴按它量行高）。 */
 export function footprintGroup(frame: Frame, tick: number, price: number): number {
@@ -87,7 +88,13 @@ const MAX_BITMAP = 8192
 type Geometry = { width: number; group: number; tick: number; scale: number; text: boolean; rowPx: number }
 
 /** cells：指标的价位格子按柱的序号分好（见 study-marks.ts 的 cellsByBar）。 */
-export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, cache?: FootprintCache, cells?: ReadonlyMap<number, readonly MarkCell[]>) {
+export function drawFootprint(
+  ctx: Ctx,
+  frame: Frame,
+  extent: { from: number; to: number; volume: number },
+  cache?: FootprintCache,
+  cells?: ReadonlyMap<number, readonly MarkCell[]>,
+) {
   const options = frame.options.footprint
   const spacing = frame.time.barSpacing
   if (spacing < options.candleWidth) return drawCandles(ctx, frame, extent, false)
@@ -99,7 +106,14 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
   const linear = frame.price.mode !== 'log'
   const scale = (frame.price.yOf(reference) - frame.price.yOf(reference + 1)) * dpr
   const rowPx = pxPerPrice(frame, reference, tick) * group * tick
-  const geometry: Geometry = { width: Math.max(1, px(spacing - GAP, dpr)), group, tick, scale, text: options.content !== 'none' && spacing >= options.textWidth && rowPx >= TEXT_ROW, rowPx }
+  const geometry: Geometry = {
+    width: Math.max(1, px(spacing - GAP, dpr)),
+    group,
+    tick,
+    scale,
+    text: options.content !== 'none' && spacing >= options.textWidth && rowPx >= TEXT_ROW,
+    rowPx,
+  }
   const key = cache && linear ? signature(frame, geometry) : ''
   const stable = key !== '' && key === cache!.last
   if (cache) cache.last = key
@@ -107,7 +121,10 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
     const footprint = barFootprint(bar, tick, group, options.imbalance, options.valueArea)
-    if (!footprint || footprint.rows.price.length === 0) { plain.push(index); continue }
+    if (!footprint || footprint.rows.price.length === 0) {
+      plain.push(index)
+      continue
+    }
     const left = px(frame.time.xOf(index), dpr) - Math.floor(geometry.width / 2)
     const [top, bottom] = edges(footprint, geometry)
     // 位图的上边：画面上 y 最小的那条行边（倒置时是最低价那边）。
@@ -123,11 +140,30 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
     let image = key ? cache!.take(bar, entry) : null
     if (!image && stable && height <= MAX_BITMAP) {
       image = new OffscreenCanvas(geometry.width, height)
-      paintBar(image.getContext('2d')! as unknown as Ctx, frame, footprint, geometry, 0, (price) => Math.round((ref - price) * scale), selected)
+      paintBar(
+        image.getContext('2d')! as unknown as Ctx,
+        frame,
+        footprint,
+        geometry,
+        0,
+        (price) => Math.round((ref - price) * scale),
+        selected,
+      )
       cache!.put(bar, entry, image)
     }
     if (image) ctx.drawImage(image, left, origin)
-    else paintBar(ctx, frame, footprint, geometry, left, linear ? (price) => origin + Math.round((ref - price) * scale) : (price) => Math.round(frame.price.yOf(price) * dpr), selected)
+    else
+      paintBar(
+        ctx,
+        frame,
+        footprint,
+        geometry,
+        left,
+        linear
+          ? (price) => origin + Math.round((ref - price) * scale)
+          : (price) => Math.round(frame.price.yOf(price) * dpr),
+        selected,
+      )
   }
   cache?.sweep()
   // 没有价位明细的柱一段一段画成蜡烛。
@@ -142,7 +178,20 @@ export function drawFootprint(ctx: Ctx, frame: Frame, extent: { from: number; to
 /** 位图的键：会改变一根柱样子的东西（价格轴只看缩放，平移不算）。 */
 function signature(frame: Frame, geometry: Geometry): string {
   const { colors, font, footprint } = frame.options
-  return JSON.stringify([geometry.width, geometry.group, geometry.tick, geometry.scale.toPrecision(9), geometry.text, frame.layout.dpr, font, colors.up, colors.down, colors.text, colors.line, footprint])
+  return JSON.stringify([
+    geometry.width,
+    geometry.group,
+    geometry.tick,
+    geometry.scale.toPrecision(9),
+    geometry.text,
+    frame.layout.dpr,
+    font,
+    colors.up,
+    colors.down,
+    colors.text,
+    colors.line,
+    footprint,
+  ])
 }
 
 /** 一根柱的足迹占的价格范围：最高那行的上沿、最低那行的下沿。 */
@@ -155,12 +204,32 @@ function edges(footprint: BarFootprint, { group, tick }: Geometry): [number, num
 type Layer = { content: FootprintContent; mode: FootprintMode; colors: FootprintColors }
 
 /** 热力色板（Heatmap by Volume / Trades / Delta）：深蓝 → 青 → 黄 → 红，跟热力图的冷热一个方向。 */
-const HEAT: readonly HeatStop[] = [[0, '#14305c'], [0.35, '#1f7fa8'], [0.6, '#3fb68b'], [0.8, '#e0c14a'], [1, '#e8503a']]
+const HEAT: readonly HeatStop[] = [
+  [0, '#14305c'],
+  [0.35, '#1f7fa8'],
+  [0.6, '#3fb68b'],
+  [0.8, '#e0c14a'],
+  [1, '#e8503a'],
+]
 const HEAT_STEPS = 16
-const PROFILES = new Set<FootprintMode>(['bidAskProfile', 'volumeProfile', 'tradesProfile', 'deltaProfile', 'posNegDelta'])
+const PROFILES = new Set<FootprintMode>([
+  'bidAskProfile',
+  'volumeProfile',
+  'tradesProfile',
+  'deltaProfile',
+  'posNegDelta',
+])
 
 /** 画一根柱：y 把价格换成画布上的 y（设备像素）。同色同深浅的格子一次填完。selected 是指标的价位格子。 */
-function paintBar(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geometry, left: number, y: (price: number) => number, selected?: readonly MarkCell[]) {
+function paintBar(
+  ctx: Ctx,
+  frame: Frame,
+  footprint: BarFootprint,
+  geometry: Geometry,
+  left: number,
+  y: (price: number) => number,
+  selected?: readonly MarkCell[],
+) {
   const options = frame.options.footprint
   const colors = frame.options.colors
   const { dpr } = frame.layout
@@ -182,7 +251,10 @@ function paintBar(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geo
     ctx.strokeStyle = withAlpha(colors.text, 0.18)
     ctx.lineWidth = line
     ctx.beginPath()
-    for (let row = 0; row < rows.price.length; row++) { const [top, height] = box(row); ctx.rect(left + line / 2, top + line / 2, width - line, height - line) }
+    for (let row = 0; row < rows.price.length; row++) {
+      const [top, height] = box(row)
+      ctx.rect(left + line / 2, top + line / 2, width - line, height - line)
+    }
     ctx.stroke()
   }
   const area = footprint.valueArea
@@ -197,16 +269,26 @@ function paintBar(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geo
     ctx.strokeStyle = colors.line
     ctx.lineWidth = line
     ctx.beginPath()
-    for (const row of footprint.poc) { const [top, height] = box(row); ctx.rect(left + line / 2, top + line / 2, width - line, height - line) }
+    for (const row of footprint.poc) {
+      const [top, height] = box(row)
+      ctx.rect(left + line / 2, top + line / 2, width - line, height - line)
+    }
     ctx.stroke()
   }
   if (!geometry.text) return
   paintNumbers(ctx, frame, footprint, geometry, left, box, options.content)
-  if (options.additional && options.additional.content !== 'none') paintNumbers(ctx, frame, footprint, geometry, left, box, options.additional.content)
+  if (options.additional && options.additional.content !== 'none')
+    paintNumbers(ctx, frame, footprint, geometry, left, box, options.additional.content)
 }
 
 /** 指标的价位格子：一行（几个最小价位并的一行）同一边同一种颜色只涂一次，并一行的几档都失衡时颜色不叠深。 */
-function paintSelected(ctx: Ctx, selected: readonly MarkCell[], { width, group, tick }: Geometry, left: number, span: (start: number) => [number, number]) {
+function paintSelected(
+  ctx: Ctx,
+  selected: readonly MarkCell[],
+  { width, group, tick }: Geometry,
+  left: number,
+  span: (start: number) => [number, number],
+) {
   const half = Math.floor(width / 2)
   const seen = new Set<string>()
   for (const cell of selected) {
@@ -215,14 +297,23 @@ function paintSelected(ctx: Ctx, selected: readonly MarkCell[], { width, group, 
     if (seen.has(id)) continue
     seen.add(id)
     const [top, height] = span(start * tick)
-    const [x, w] = cell.side === 'bid' ? [left, half] : cell.side === 'ask' ? [left + half, width - half] : [left, width]
+    const [x, w] =
+      cell.side === 'bid' ? [left, half] : cell.side === 'ask' ? [left + half, width - half] : [left, width]
     ctx.fillStyle = cell.color
     ctx.fillRect(x, top, w, height)
   }
 }
 
 /** 一层的格子或长条：形状按显示方式，颜色按配色；同一种颜色的进一条路径一次填完。 */
-function paintCells(ctx: Ctx, frame: Frame, footprint: BarFootprint, width: number, left: number, box: (row: number) => [number, number], layer: Layer) {
+function paintCells(
+  ctx: Ctx,
+  frame: Frame,
+  footprint: BarFootprint,
+  width: number,
+  left: number,
+  box: (row: number) => [number, number],
+  layer: Layer,
+) {
   const colors = frame.options.colors
   const { rows, maxVolume, maxDelta, maxTrades, maxSide } = footprint
   const profile = PROFILES.has(layer.mode)
@@ -245,15 +336,28 @@ function paintCells(ctx: Ctx, frame: Frame, footprint: BarFootprint, width: numb
     const own = side === 'buy' ? buy : side === 'sell' ? sell : 0
     const sided = side === 'buy' ? colors.up : colors.down
     switch (layer.colors) {
-      case 'none': return profile ? withAlpha(colors.text, 0.35) : null
-      case 'solid': return withAlpha(colors.text, profile ? 0.4 : 0.14)
-      case 'delta': return side === 'all' ? shade(delta >= 0 ? colors.up : colors.down, share(delta, maxDelta)) : shade(sided, share(own, maxSide))
-      case 'volumeProportion': return shade(colors.text, side === 'all' ? share(rows.volume[row], maxVolume) : share(own, maxSide))
-      case 'tradesProportion': return shade(colors.text, share(rows.trades[row], maxTrades))
-      case 'bidAskProportion': return side === 'all' ? shade(buy >= sell ? colors.up : colors.down, share(Math.max(buy, sell), maxSide)) : shade(sided, share(own, maxSide))
-      case 'heatVolume': return heat(side === 'all' ? share(rows.volume[row], maxVolume) : share(own, maxSide))
-      case 'heatTrades': return heat(share(rows.trades[row], maxTrades))
-      case 'heatDelta': return heat(share(delta, maxDelta))
+      case 'none':
+        return profile ? withAlpha(colors.text, 0.35) : null
+      case 'solid':
+        return withAlpha(colors.text, profile ? 0.4 : 0.14)
+      case 'delta':
+        return side === 'all'
+          ? shade(delta >= 0 ? colors.up : colors.down, share(delta, maxDelta))
+          : shade(sided, share(own, maxSide))
+      case 'volumeProportion':
+        return shade(colors.text, side === 'all' ? share(rows.volume[row], maxVolume) : share(own, maxSide))
+      case 'tradesProportion':
+        return shade(colors.text, share(rows.trades[row], maxTrades))
+      case 'bidAskProportion':
+        return side === 'all'
+          ? shade(buy >= sell ? colors.up : colors.down, share(Math.max(buy, sell), maxSide))
+          : shade(sided, share(own, maxSide))
+      case 'heatVolume':
+        return heat(side === 'all' ? share(rows.volume[row], maxVolume) : share(own, maxSide))
+      case 'heatTrades':
+        return heat(share(rows.trades[row], maxTrades))
+      case 'heatDelta':
+        return heat(share(delta, maxDelta))
     }
   }
   const shapes = new Map<string, number[]>()
@@ -268,7 +372,9 @@ function paintCells(ctx: Ctx, frame: Frame, footprint: BarFootprint, width: numb
     const [top, height] = box(row)
     const delta = rows.buy[row] - rows.sell[row]
     switch (layer.mode) {
-      case 'fullRow': add(fill(row, 'all'), left, top, width, height); break
+      case 'fullRow':
+        add(fill(row, 'all'), left, top, width, height)
+        break
       case 'bidAskLadder':
         add(fill(row, 'sell'), left, top, half, height)
         add(fill(row, 'buy'), left + half, top, width - half, height)
@@ -279,9 +385,15 @@ function paintCells(ctx: Ctx, frame: Frame, footprint: BarFootprint, width: numb
         add(fill(row, 'buy'), left + half, top, Math.round((width - half) * share(rows.buy[row], maxSide)), height)
         break
       }
-      case 'volumeProfile': add(fill(row, 'all'), left, top, Math.round(width * share(rows.volume[row], maxVolume)), height); break
-      case 'tradesProfile': add(fill(row, 'all'), left, top, Math.round(width * share(rows.trades[row], maxTrades)), height); break
-      case 'deltaProfile': add(fill(row, 'all'), left, top, Math.round(width * share(delta, maxDelta)), height); break
+      case 'volumeProfile':
+        add(fill(row, 'all'), left, top, Math.round(width * share(rows.volume[row], maxVolume)), height)
+        break
+      case 'tradesProfile':
+        add(fill(row, 'all'), left, top, Math.round(width * share(rows.trades[row], maxTrades)), height)
+        break
+      case 'deltaProfile':
+        add(fill(row, 'all'), left, top, Math.round(width * share(delta, maxDelta)), height)
+        break
       case 'posNegDelta': {
         const length = Math.round((delta >= 0 ? width - half : half) * share(delta, maxDelta))
         add(fill(row, 'all'), delta >= 0 ? left + half : left + half - length, top, length, height)
@@ -298,7 +410,15 @@ function paintCells(ctx: Ctx, frame: Frame, footprint: BarFootprint, width: numb
 }
 
 /** 一层的数字（照 ATAS 的 Content）。失衡的那个数用涨跌色写（可加粗）。 */
-function paintNumbers(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry: Geometry, left: number, box: (row: number) => [number, number], content: FootprintContent) {
+function paintNumbers(
+  ctx: Ctx,
+  frame: Frame,
+  footprint: BarFootprint,
+  geometry: Geometry,
+  left: number,
+  box: (row: number) => [number, number],
+  content: FootprintContent,
+) {
   if (content === 'none') return
   const options = frame.options.footprint
   const colors = frame.options.colors
@@ -316,8 +436,14 @@ function paintNumbers(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry:
   let fill = ''
   const write = (value: string, x: number, y: number, align: CanvasTextAlign, color: string, heavy = false) => {
     const wanted = heavy ? bold : regular
-    if (wanted !== font) { ctx.font = wanted; font = wanted }
-    if (color !== fill) { ctx.fillStyle = color; fill = color }
+    if (wanted !== font) {
+      ctx.font = wanted
+      font = wanted
+    }
+    if (color !== fill) {
+      ctx.fillStyle = color
+      fill = color
+    }
     ctx.textAlign = align
     ctx.fillText(value, x, y)
   }
@@ -339,11 +465,21 @@ function paintNumbers(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry:
       write(formatVolume(buy), center + space, y, 'left', buyHot ? colors.up : colors.text, buyHot && strong)
     }
     switch (content) {
-      case 'bidAsk': pair(null); break
-      case 'centeredBidAsk': pair('×'); break
-      case 'bidAskSlash': pair('/'); break
-      case 'volume': write(formatVolume(rows.volume[row]), center, y, 'center', colors.text); break
-      case 'trades': write(formatVolume(rows.trades[row]), center, y, 'center', colors.text); break
+      case 'bidAsk':
+        pair(null)
+        break
+      case 'centeredBidAsk':
+        pair('×')
+        break
+      case 'bidAskSlash':
+        pair('/')
+        break
+      case 'volume':
+        write(formatVolume(rows.volume[row]), center, y, 'center', colors.text)
+        break
+      case 'trades':
+        write(formatVolume(rows.trades[row]), center, y, 'center', colors.text)
+        break
       case 'volumeTrades':
         write(formatVolume(rows.volume[row]), center - gap, y, 'right', colors.text)
         write(formatVolume(rows.trades[row]), center + gap, y, 'left', colors.textMuted)
@@ -352,8 +488,12 @@ function paintNumbers(ctx: Ctx, frame: Frame, footprint: BarFootprint, geometry:
         write(formatVolume(rows.volume[row]), center - gap, y, 'right', colors.text)
         write(signed(delta), center + gap, y, 'left', tone(delta))
         break
-      case 'delta': write(signed(delta), right, y, 'right', tone(delta)); break
-      case 'centeredDelta': write(signed(delta), center, y, 'center', tone(delta)); break
+      case 'delta':
+        write(signed(delta), right, y, 'right', tone(delta))
+        break
+      case 'centeredDelta':
+        write(signed(delta), center, y, 'center', tone(delta))
+        break
     }
   }
 }

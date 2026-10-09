@@ -13,18 +13,21 @@ const instrument = simInstrumentByRef(SIM1)!
 /** 一块画布里第 y 个 CSS 像素那一行、左边 4px 处的颜色（截图放回页面里读）。 */
 async function pixel(page: Page, canvas: Locator, y: number): Promise<[number, number, number]> {
   const data = (await canvas.screenshot()).toString('base64')
-  return page.evaluate(async ({ data, y }) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${data}`
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = image.width
-    canvas.height = image.height
-    const g = canvas.getContext('2d')!
-    g.drawImage(image, 0, 0)
-    const [r, g2, b] = g.getImageData(4 * devicePixelRatio, Math.round(y * devicePixelRatio), 1, 1).data
-    return [r, g2, b] as [number, number, number]
-  }, { data, y })
+  return page.evaluate(
+    async ({ data, y }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const g = canvas.getContext('2d')!
+      g.drawImage(image, 0, 0)
+      const [r, g2, b] = g.getImageData(4 * devicePixelRatio, Math.round(y * devicePixelRatio), 1, 1).data
+      return [r, g2, b] as [number, number, number]
+    },
+    { data, y },
+  )
 }
 const tone = ([r, g]: [number, number, number]) => (g - r > 15 ? 'green' : r - g > 15 ? 'red' : 'none')
 
@@ -40,7 +43,9 @@ test('trades-liquidations', async ({ page }) => {
   const order = tradeRows(simTrades(instrument, { limit: 1000, now: FIXED_TIME }).reverse(), TRADE_TIERS)[0]
   const liquidation = simLiquidations(instrument, { limit: 1, now: FIXED_TIME })[0]
   expect(tone(await pixel(page, panes.nth(0).locator('canvas'), 12))).toBe(order.side === 'buy' ? 'green' : 'red')
-  expect(tone(await pixel(page, panes.nth(1).locator('canvas'), 12))).toBe(liquidation.side === 'sell' ? 'green' : 'red')
+  expect(tone(await pixel(page, panes.nth(1).locator('canvas'), 12))).toBe(
+    liquidation.side === 'sell' ? 'green' : 'red',
+  )
   await expectPanel(page, 'trades-liquidations.png')
 })
 
@@ -57,7 +62,11 @@ test('trades-liquidations-divider', async ({ page }) => {
   await page.mouse.up()
   const after = (await top.boundingBox())!.height
   expect(after).toBeLessThan(before - 100)
-  const saved = await page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'set' && action.key === 'split').map((action) => (action as { value: number }).value))
+  const saved = await page.evaluate(() =>
+    window.panelHarness.actions
+      .filter((action) => action.type === 'set' && action.key === 'split')
+      .map((action) => (action as { value: number }).value),
+  )
   expect(saved).toHaveLength(1)
   expect(saved[0]).toBeLessThan(40)
   await divider.focus()

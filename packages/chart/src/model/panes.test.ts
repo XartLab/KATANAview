@@ -4,7 +4,10 @@ import { layoutPanes, MIN_PANE_HEIGHT, paneAt, resizePanes, separatorAt } from '
 describe('窗格布局', () => {
   it('按伸缩系数分高度，分隔线 1px，总高不变', () => {
     const boxes = layoutPanes([3, 1], 401)
-    expect(boxes).toEqual([{ top: 0, height: 300 }, { top: 301, height: 100 }])
+    expect(boxes).toEqual([
+      { top: 0, height: 300 },
+      { top: 301, height: 100 },
+    ])
   })
 
   it('每格至少 30px，放不下时按比例压缩', () => {

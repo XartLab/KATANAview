@@ -28,7 +28,12 @@ function minimumSpan(node: SplitNode, axis: 'row' | 'column'): number {
   return node.axis === axis ? first + second + GAP : Math.max(first, second)
 }
 
-function SplitBranch({ node, path, onResize, renderPane }: {
+function SplitBranch({
+  node,
+  path,
+  onResize,
+  renderPane,
+}: {
   node: SplitBranchNode
   path: number[]
   onResize: (ratio: number, path: number[]) => void
@@ -40,7 +45,7 @@ function SplitBranch({ node, path, onResize, renderPane }: {
   const row = node.axis === 'row'
   const firstMinimum = minimumSpan(node.children[0], node.axis)
   const secondMinimum = minimumSpan(node.children[1], node.axis)
-  const bound = (value: number) => span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value
+  const bound = (value: number) => (span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value)
   const ratio = bound(node.ratio)
   const tracks = (value: number) => `minmax(0, ${value}fr) ${GAP}px minmax(0, ${1 - value}fr)`
   const style: CSSProperties = row ? { gridTemplateColumns: tracks(ratio) } : { gridTemplateRows: tracks(ratio) }
@@ -48,7 +53,9 @@ function SplitBranch({ node, path, onResize, renderPane }: {
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setSpan((row ? entry.contentRect.width : entry.contentRect.height) - GAP))
+    const observer = new ResizeObserver(([entry]) =>
+      setSpan((row ? entry.contentRect.width : entry.contentRect.height) - GAP),
+    )
     observer.observe(element)
     return () => observer.disconnect()
   }, [row])
@@ -64,56 +71,88 @@ function SplitBranch({ node, path, onResize, renderPane }: {
     if (!rect) return ratio
     const extent = (row ? rect.width : rect.height) - GAP
     const point = (row ? clientX - rect.left : clientY - rect.top) - GAP / 2
-    return clampSplitRatio(snapSplitRatio(point / extent, extent, splitterTuning.snapThresholdPx), extent, firstMinimum, secondMinimum)
+    return clampSplitRatio(
+      snapSplitRatio(point / extent, extent, splitterTuning.snapThresholdPx),
+      extent,
+      firstMinimum,
+      secondMinimum,
+    )
   }
   const stop = (divider: HTMLDivElement, value: number) => {
     dragging.current = null
     ref.current?.classList.remove('is-resizing')
     preview(value, divider)
   }
-  const render = (child: SplitNode, index: number) => child.kind === 'pane'
-    ? renderPane(child.instanceId)
-    : <SplitBranch node={child} path={[...path, index]} onResize={onResize} renderPane={renderPane} />
+  const render = (child: SplitNode, index: number) =>
+    child.kind === 'pane' ? (
+      renderPane(child.instanceId)
+    ) : (
+      <SplitBranch node={child} path={[...path, index]} onResize={onResize} renderPane={renderPane} />
+    )
 
-  return <div ref={ref} className={`kc-split-branch kc-split-${node.axis}`} style={style}>
-    <div className="kc-split-child">{render(node.children[0], 0)}</div>
-    <div role="separator" tabIndex={0} className="kc-splitter"
-      aria-label={row ? '调整左右分割线' : '调整上下分割线'} aria-orientation={row ? 'vertical' : 'horizontal'}
-      aria-valuemin={Math.round(bound(0) * 100)} aria-valuemax={Math.round(bound(1) * 100)} aria-valuenow={Math.round(ratio * 100)}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return
-        event.preventDefault()
-        event.currentTarget.focus()
-        event.currentTarget.setPointerCapture(event.pointerId)
-        dragging.current = { pointerId: event.pointerId, ratio }
-        ref.current?.classList.add('is-resizing')
-      }}
-      onPointerMove={(event) => {
-        if (dragging.current?.pointerId !== event.pointerId) return
-        dragging.current.ratio = fromPointer(event.clientX, event.clientY)
-        preview(dragging.current.ratio, event.currentTarget)
-      }}
-      onPointerUp={(event) => {
-        if (dragging.current?.pointerId !== event.pointerId) return
-        const next = fromPointer(event.clientX, event.clientY)
-        event.currentTarget.releasePointerCapture(event.pointerId)
-        stop(event.currentTarget, next)
-        onResize(next, path)
-      }}
-      onLostPointerCapture={(event) => { if (dragging.current) stop(event.currentTarget, ratio) }}
-      onPointerCancel={(event) => stop(event.currentTarget, ratio)}
-      onDoubleClick={() => onResize(bound(node.defaultRatio), path)}
-      onKeyDown={(event) => {
-        const sign = row ? event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-          : event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-        if (!sign && event.key !== 'Home' && event.key !== 'End') return
-        event.preventDefault()
-        const step = event.shiftKey ? splitterTuning.keyboardFastStepPx : splitterTuning.keyboardStepPx
-        onResize(bound(event.key === 'Home' ? 0 : event.key === 'End' ? 1 : ratio + sign * step / Math.max(span, 1)), path)
-      }}
-    ><span className="kc-splitter-grip" /></div>
-    <div className="kc-split-child">{render(node.children[1], 1)}</div>
-  </div>
+  return (
+    <div ref={ref} className={`kc-split-branch kc-split-${node.axis}`} style={style}>
+      <div className="kc-split-child">{render(node.children[0], 0)}</div>
+      <div
+        role="separator"
+        tabIndex={0}
+        className="kc-splitter"
+        aria-label={row ? '调整左右分割线' : '调整上下分割线'}
+        aria-orientation={row ? 'vertical' : 'horizontal'}
+        aria-valuemin={Math.round(bound(0) * 100)}
+        aria-valuemax={Math.round(bound(1) * 100)}
+        aria-valuenow={Math.round(ratio * 100)}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return
+          event.preventDefault()
+          event.currentTarget.focus()
+          event.currentTarget.setPointerCapture(event.pointerId)
+          dragging.current = { pointerId: event.pointerId, ratio }
+          ref.current?.classList.add('is-resizing')
+        }}
+        onPointerMove={(event) => {
+          if (dragging.current?.pointerId !== event.pointerId) return
+          dragging.current.ratio = fromPointer(event.clientX, event.clientY)
+          preview(dragging.current.ratio, event.currentTarget)
+        }}
+        onPointerUp={(event) => {
+          if (dragging.current?.pointerId !== event.pointerId) return
+          const next = fromPointer(event.clientX, event.clientY)
+          event.currentTarget.releasePointerCapture(event.pointerId)
+          stop(event.currentTarget, next)
+          onResize(next, path)
+        }}
+        onLostPointerCapture={(event) => {
+          if (dragging.current) stop(event.currentTarget, ratio)
+        }}
+        onPointerCancel={(event) => stop(event.currentTarget, ratio)}
+        onDoubleClick={() => onResize(bound(node.defaultRatio), path)}
+        onKeyDown={(event) => {
+          const sign = row
+            ? event.key === 'ArrowRight'
+              ? 1
+              : event.key === 'ArrowLeft'
+                ? -1
+                : 0
+            : event.key === 'ArrowDown'
+              ? 1
+              : event.key === 'ArrowUp'
+                ? -1
+                : 0
+          if (!sign && event.key !== 'Home' && event.key !== 'End') return
+          event.preventDefault()
+          const step = event.shiftKey ? splitterTuning.keyboardFastStepPx : splitterTuning.keyboardStepPx
+          onResize(
+            bound(event.key === 'Home' ? 0 : event.key === 'End' ? 1 : ratio + (sign * step) / Math.max(span, 1)),
+            path,
+          )
+        }}
+      >
+        <span className="kc-splitter-grip" />
+      </div>
+      <div className="kc-split-child">{render(node.children[1], 1)}</div>
+    </div>
+  )
 }
 
 export function dockSideAt(x: number, y: number, width: number, height: number): DockSide {
@@ -127,7 +166,13 @@ export function dockSideAt(x: number, y: number, width: number, height: number):
 }
 
 /** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体和设置对话框。主体出错只坏它自己（PanelBoundary）。 */
-function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
+function ActivePanel({
+  workspace,
+  widget,
+  controller,
+  openDialog,
+  frame,
+}: {
   workspace: ConsoleWorkspace
   widget: PanelInstance
   controller: ConsoleController
@@ -150,21 +195,49 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
     openSettings: (target) => setSettingsTarget(target ?? ''),
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
-    openDialog: (dialog) => openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
-    openPanelDialog: (name) => { if (spec.dialogs?.[name]) setPanelDialog(name) },
+    openDialog: (dialog) =>
+      openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
+    openPanelDialog: (name) => {
+      if (spec.dialogs?.[name]) setPanelDialog(name)
+    },
     clone: frame.canClone ? frame.actions.onClone : null,
   }
   const Body = spec.Body
-  return <>
-    <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}><PanelBoundary resetKey={widget}><Body ctx={ctx} /></PanelBoundary></PaneFrame>
-    {isBuilt(widget.kind) && <SettingsDialog ctx={ctx} title={widgetLabel(widget)} open={settingsTarget !== null} target={settingsTarget ?? ''}
-      onTarget={setSettingsTarget} onOpenChange={(open) => { if (!open) setSettingsTarget(null) }} />}
-    {isBuilt(widget.kind) && <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />}
-    {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => <Dialog key={name} ctx={ctx} open={panelDialog === name} onClose={() => setPanelDialog(null)} />)}
-  </>
+  return (
+    <>
+      <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
+        <PanelBoundary resetKey={widget}>
+          <Body ctx={ctx} />
+        </PanelBoundary>
+      </PaneFrame>
+      {isBuilt(widget.kind) && (
+        <SettingsDialog
+          ctx={ctx}
+          title={widgetLabel(widget)}
+          open={settingsTarget !== null}
+          target={settingsTarget ?? ''}
+          onTarget={setSettingsTarget}
+          onOpenChange={(open) => {
+            if (!open) setSettingsTarget(null)
+          }}
+        />
+      )}
+      {isBuilt(widget.kind) && (
+        <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
+      )}
+      {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => (
+        <Dialog key={name} ctx={ctx} open={panelDialog === name} onClose={() => setPanelDialog(null)} />
+      ))}
+    </>
+  )
 }
 
-export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDialog }: {
+export function WorkspaceCanvas({
+  workspace,
+  controller,
+  onOpenWorkspace,
+  openDialog,
+}: {
   workspace: ConsoleWorkspace
   controller: ConsoleController
   onOpenWorkspace: (id: string, newWindow: boolean) => void
@@ -186,7 +259,10 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  useEffect(() => { pointerDrag.current = null; setDropTarget(null) }, [workspace.id])
+  useEffect(() => {
+    pointerDrag.current = null
+    setDropTarget(null)
+  }, [workspace.id])
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
   const targetAt = (clientX: number, clientY: number) => {
@@ -197,7 +273,7 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
     const rect = target.getBoundingClientRect()
     return {
       paneId: target.dataset.paneId!,
-      side: tab ? 'center' as const : dockSideAt(clientX - rect.left, clientY - rect.top, rect.width, rect.height),
+      side: tab ? ('center' as const) : dockSideAt(clientX - rect.left, clientY - rect.top, rect.width, rect.height),
       index: tab ? Array.from(tab.parentElement!.children).indexOf(tab) : undefined,
     }
   }
@@ -213,8 +289,13 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index) => controller.closeWidgetTab(workspace.id, id, index),
       onMaximize: () => controller.maximizePane(workspace.id, id),
-      onClose: () => pane.widgets.length > 1 ? controller.closeWidgetTab(workspace.id, id, pane.activeWidgetIndex) : controller.closePane(workspace.id, id),
-      onRename: (name) => { if (widget) controller.panelAction(widget.id, { type: 'rename', title: name }) },
+      onClose: () =>
+        pane.widgets.length > 1
+          ? controller.closeWidgetTab(workspace.id, id, pane.activeWidgetIndex)
+          : controller.closePane(workspace.id, id),
+      onRename: (name) => {
+        if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
+      },
       onReplace: (kind) => controller.replaceWidget(workspace.id, id, kind),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onOpen: (newWindow) => {
@@ -238,58 +319,138 @@ export function WorkspaceCanvas({ workspace, controller, onOpenWorkspace, openDi
       hasOtherPanes: layout.panes.length > 1,
       actions,
     }
-    return <div key={id} className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}
-      onPointerDownCapture={(event) => {
-        // 拖动面板头的空白处或格子底部的 Tab，可以把面板合并进别的格子或停靠到边上。
-        if (event.button !== 0 || !pane.widgets.length) return
-        const element = event.target as HTMLElement
-        const tab = element.closest<HTMLElement>('.kc-widget-tab')
-        const header = element.closest('.kc-panel-header')
-        if ((!tab && !header) || element.closest('button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close')) return
-        const index = tab ? Array.from(tab.parentElement!.children).indexOf(tab) : pane.activeWidgetIndex
-        pointerDrag.current = { source: { paneId: id, index }, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
-      }}
-      onPointerMove={(event) => {
-        const drag = pointerDrag.current
-        if (!drag || event.pointerId !== drag.pointerId) return
-        if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return
-        if (!drag.moved) event.currentTarget.setPointerCapture(event.pointerId)
-        drag.moved = true
-        const target = targetAt(event.clientX, event.clientY)
-        setDropTarget(target ? { paneId: target.paneId, side: target.side } : null)
-      }}
-      onPointerUp={(event) => {
-        const drag = pointerDrag.current
-        pointerDrag.current = null
-        if (!drag || event.pointerId !== drag.pointerId) return
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-        setDropTarget(null)
-        if (!drag.moved) {
-          if ((event.target as HTMLElement).closest('.kc-widget-tab')) controller.selectWidgetTab(workspace.id, id, drag.source.index)
-          return
-        }
-        suppressClick.current = true
-        const target = targetAt(event.clientX, event.clientY)
-        if (target) controller.dockWidget(workspace.id, drag.source.paneId, drag.source.index, target.paneId, target.side, target.index)
-      }}
-      onPointerCancel={() => { pointerDrag.current = null; setDropTarget(null) }}
-      onLostPointerCapture={() => { if (pointerDrag.current?.moved) { pointerDrag.current = null; setDropTarget(null) } }}
-      onClickCapture={(event) => { if (suppressClick.current) { suppressClick.current = false; event.preventDefault(); event.stopPropagation() } }}>
-      {widget
-        ? <ActivePanel key={widget.id} workspace={workspace} widget={widget} controller={controller} openDialog={openDialog} frame={frame} />
-        : <PaneFrame {...frame} />}
-      {dock && <div className={`kc-dock-preview kc-dock-${dock}`} aria-hidden="true"><span>{dock === 'center' ? '合并为标签' : `停靠到${({ left: '左侧', right: '右侧', top: '上方', bottom: '下方' })[dock]}`}</span></div>}
-    </div>
+    return (
+      <div
+        key={id}
+        className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
+        data-pane-id={id}
+        onPointerDownCapture={(event) => {
+          // 拖动面板头的空白处或格子底部的 Tab，可以把面板合并进别的格子或停靠到边上。
+          if (event.button !== 0 || !pane.widgets.length) return
+          const element = event.target as HTMLElement
+          const tab = element.closest<HTMLElement>('.kc-widget-tab')
+          const header = element.closest('.kc-panel-header')
+          if (
+            (!tab && !header) ||
+            element.closest('button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close')
+          )
+            return
+          const index = tab ? Array.from(tab.parentElement!.children).indexOf(tab) : pane.activeWidgetIndex
+          pointerDrag.current = {
+            source: { paneId: id, index },
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            moved: false,
+          }
+        }}
+        onPointerMove={(event) => {
+          const drag = pointerDrag.current
+          if (!drag || event.pointerId !== drag.pointerId) return
+          if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return
+          if (!drag.moved) event.currentTarget.setPointerCapture(event.pointerId)
+          drag.moved = true
+          const target = targetAt(event.clientX, event.clientY)
+          setDropTarget(target ? { paneId: target.paneId, side: target.side } : null)
+        }}
+        onPointerUp={(event) => {
+          const drag = pointerDrag.current
+          pointerDrag.current = null
+          if (!drag || event.pointerId !== drag.pointerId) return
+          if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId)
+          setDropTarget(null)
+          if (!drag.moved) {
+            if ((event.target as HTMLElement).closest('.kc-widget-tab'))
+              controller.selectWidgetTab(workspace.id, id, drag.source.index)
+            return
+          }
+          suppressClick.current = true
+          const target = targetAt(event.clientX, event.clientY)
+          if (target)
+            controller.dockWidget(
+              workspace.id,
+              drag.source.paneId,
+              drag.source.index,
+              target.paneId,
+              target.side,
+              target.index,
+            )
+        }}
+        onPointerCancel={() => {
+          pointerDrag.current = null
+          setDropTarget(null)
+        }}
+        onLostPointerCapture={() => {
+          if (pointerDrag.current?.moved) {
+            pointerDrag.current = null
+            setDropTarget(null)
+          }
+        }}
+        onClickCapture={(event) => {
+          if (suppressClick.current) {
+            suppressClick.current = false
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}
+      >
+        {widget ? (
+          <ActivePanel
+            key={widget.id}
+            workspace={workspace}
+            widget={widget}
+            controller={controller}
+            openDialog={openDialog}
+            frame={frame}
+          />
+        ) : (
+          <PaneFrame {...frame} />
+        )}
+        {dock && (
+          <div className={`kc-dock-preview kc-dock-${dock}`} aria-hidden="true">
+            <span>
+              {dock === 'center'
+                ? '合并为标签'
+                : `停靠到${{ left: '左侧', right: '右侧', top: '上方', bottom: '下方' }[dock]}`}
+            </span>
+          </div>
+        )}
+      </div>
+    )
   }
 
-  const paneLabel = (pane: WorkspacePane) => pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
-  return <main ref={mainRef} className="kc-main">
-    {narrow && layout.panes.length > 1 && <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
-      {layout.panes.map((pane) => <button type="button" key={pane.id} aria-current={layout.focusedPaneId === pane.id ? 'page' : undefined} onClick={() => controller.focusPane(workspace.id, pane.id)}>{paneLabel(pane)}</button>)}
-    </nav>}
-    <div className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}>
-      {layout.tree.kind === 'pane' ? renderPane(layout.tree.instanceId)
-        : <SplitBranch key={workspace.id} node={layout.tree} path={[]} onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)} renderPane={renderPane} />}
-    </div>
-  </main>
+  const paneLabel = (pane: WorkspacePane) =>
+    pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
+  return (
+    <main ref={mainRef} className="kc-main">
+      {narrow && layout.panes.length > 1 && (
+        <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
+          {layout.panes.map((pane) => (
+            <button
+              type="button"
+              key={pane.id}
+              aria-current={layout.focusedPaneId === pane.id ? 'page' : undefined}
+              onClick={() => controller.focusPane(workspace.id, pane.id)}
+            >
+              {paneLabel(pane)}
+            </button>
+          ))}
+        </nav>
+      )}
+      <div className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}>
+        {layout.tree.kind === 'pane' ? (
+          renderPane(layout.tree.instanceId)
+        ) : (
+          <SplitBranch
+            key={workspace.id}
+            node={layout.tree}
+            path={[]}
+            onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
+            renderPane={renderPane}
+          />
+        )}
+      </div>
+    </main>
+  )
 }

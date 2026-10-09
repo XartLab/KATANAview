@@ -20,7 +20,9 @@ function fakeFeed(trades: readonly Trade[]) {
     },
     subscribeTrades(_request, onTrades) {
       push = onTrades
-      return () => { unsubscribed = true }
+      return () => {
+        unsubscribed = true
+      }
     },
   }
   return { feed, calls, push: (batch: Trade[]) => push!(batch), unsubscribed: () => unsubscribed }
@@ -29,7 +31,14 @@ function fakeFeed(trades: readonly Trade[]) {
 /** 每隔 step 毫秒一笔，从 from 到 to（含），价格来回走。 */
 function tape(from: number, to: number, step: number, prefix = 't'): Trade[] {
   const out: Trade[] = []
-  for (let time = from, i = 0; time <= to; time += step, i++) out.push({ id: `${prefix}${time}`, time, price: 100 + ((i * 7) % 23) * 0.5, amount: 1 + (i % 3), side: i % 3 === 0 ? 'sell' : 'buy' })
+  for (let time = from, i = 0; time <= to; time += step, i++)
+    out.push({
+      id: `${prefix}${time}`,
+      time,
+      price: 100 + ((i * 7) % 23) * 0.5,
+      amount: 1 + (i % 3),
+      side: i % 3 === 0 ? 'sell' : 'buy',
+    })
   return out
 }
 
@@ -41,14 +50,21 @@ async function run(feed: Datafeed, days: number, rule = RULE, during?: () => voi
   let clock = 0
   let paused = 0
   const finished = new Promise<void>((resolve) => {
-    openTradeSeries(feed, { symbol: 'X', rule, tickSize: 0.5, days, since }, (event) => {
-      events.push(event)
-      if (event.type === 'done' || event.type === 'error') resolve()
-    }, {
-      now: () => NOW,
-      clock: () => (clock += 30),
-      pause: async () => { if (paused++ === 0) during?.() },
-    })
+    openTradeSeries(
+      feed,
+      { symbol: 'X', rule, tickSize: 0.5, days, since },
+      (event) => {
+        events.push(event)
+        if (event.type === 'done' || event.type === 'error') resolve()
+      },
+      {
+        now: () => NOW,
+        clock: () => (clock += 30),
+        pause: async () => {
+          if (paused++ === 0) during?.()
+        },
+      },
+    )
   })
   await finished
   return events
@@ -67,9 +83,14 @@ describe('逐笔建柱的数据服务', () => {
       return builder.bars
     }
     expect(bars.bars).toEqual(build(TODAY, NOW))
-    expect(older.map((event) => event.bars)).toEqual([build(TODAY - DAY, TODAY - 1), build(TODAY - 2 * DAY, TODAY - DAY - 1)])
+    expect(older.map((event) => event.bars)).toEqual([
+      build(TODAY - DAY, TODAY - 1),
+      build(TODAY - 2 * DAY, TODAY - DAY - 1),
+    ])
     expect(events.at(-1)).toEqual({ type: 'done' })
-    expect(events.some((event) => event.type === 'building' && event.day === 0 && event.done > 0 && event.done < 1)).toBe(true)
+    expect(
+      events.some((event) => event.type === 'building' && event.day === 0 && event.done > 0 && event.done < 1),
+    ).toBe(true)
   })
 
   it('没有成交的那天（周末、节假日）跳过，接着往前补，不报空的一天', async () => {
@@ -113,10 +134,15 @@ describe('逐笔建柱的数据服务', () => {
 
     const live: SeriesEvent[] = []
     let current = bars
-    const series = openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 0.5, days: 1, since: null }, (event) => {
-      live.push(event)
-      if (event.type === 'update') current = [...current.slice(0, event.from), ...event.bars]
-    }, { now: () => NOW, clock: () => 0, pause: async () => {} })
+    const series = openTradeSeries(
+      feed,
+      { symbol: 'X', rule: RULE, tickSize: 0.5, days: 1, since: null },
+      (event) => {
+        live.push(event)
+        if (event.type === 'update') current = [...current.slice(0, event.from), ...event.bars]
+      },
+      { now: () => NOW, clock: () => 0, pause: async () => {} },
+    )
     await new Promise((resolve) => setTimeout(resolve, 0))
     current = (live.find((event) => event.type === 'bars') as { bars: typeof bars }).bars
     push(fresh.slice(0, 40))
@@ -132,7 +158,11 @@ describe('逐笔建柱的数据服务', () => {
     const { feed, calls } = fakeFeed(dense)
     const events = await run(feed, 1, { type: 'tick', trades: 1000 })
     const bars = events.find((event) => event.type === 'bars')!.bars
-    const trades = (rows: Float64Array) => { let count = 0; for (let at = PRICE_VOLUME.trades; at < rows.length; at += PRICE_VOLUME.stride) count += rows[at]; return count }
+    const trades = (rows: Float64Array) => {
+      let count = 0
+      for (let at = PRICE_VOLUME.trades; at < rows.length; at += PRICE_VOLUME.stride) count += rows[at]
+      return count
+    }
     expect(bars.reduce((sum, bar) => sum + trades(bar.priceVolumes!), 0)).toBe(dense.length)
     expect(calls.some((call) => call.end - call.start + 1 < 60_000 && call.start === TODAY)).toBe(true)
   })
@@ -149,8 +179,20 @@ describe('逐笔建柱的数据服务', () => {
 
   it('订阅时就抛错（例：数据源不认这个品种）：报错，不崩', () => {
     const events: SeriesEvent[] = []
-    const feed: Datafeed = { getBars: async () => [], subscribeBars: () => () => {}, getTrades: async () => [], subscribeTrades: () => { throw new Error('不是模拟品种：X') } }
-    openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null }, (event) => events.push(event), { now: () => NOW, clock: () => 0, pause: async () => {} })
+    const feed: Datafeed = {
+      getBars: async () => [],
+      subscribeBars: () => () => {},
+      getTrades: async () => [],
+      subscribeTrades: () => {
+        throw new Error('不是模拟品种：X')
+      },
+    }
+    openTradeSeries(
+      feed,
+      { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null },
+      (event) => events.push(event),
+      { now: () => NOW, clock: () => 0, pause: async () => {} },
+    )
     expect(events).toEqual([{ type: 'error', message: '不是模拟品种：X' }])
   })
 
@@ -159,11 +201,22 @@ describe('逐笔建柱的数据服务', () => {
     const events: SeriesEvent[] = []
     let close = () => {}
     await new Promise<void>((resolve) => {
-      close = openTradeSeries(feed, { symbol: 'X', rule: RULE, tickSize: 0.5, days: 2, since: null }, (event) => events.push(event), {
-        now: () => NOW,
-        clock: (() => { let at = 0; return () => (at += 100) })(),
-        pause: async () => { close(); resolve() },
-      })
+      close = openTradeSeries(
+        feed,
+        { symbol: 'X', rule: RULE, tickSize: 0.5, days: 2, since: null },
+        (event) => events.push(event),
+        {
+          now: () => NOW,
+          clock: (() => {
+            let at = 0
+            return () => (at += 100)
+          })(),
+          pause: async () => {
+            close()
+            resolve()
+          },
+        },
+      )
     })
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(unsubscribed()).toBe(true)
@@ -172,8 +225,12 @@ describe('逐笔建柱的数据服务', () => {
 
   it('数据源没有逐笔：直接报错', () => {
     const events: SeriesEvent[] = []
-    openTradeSeries({ getBars: async () => [], subscribeBars: () => () => {} }, { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null }, (event) => events.push(event),
-      { now: () => NOW, clock: () => 0, pause: async () => {} })
+    openTradeSeries(
+      { getBars: async () => [], subscribeBars: () => () => {} },
+      { symbol: 'X', rule: RULE, tickSize: 1, days: 1, since: null },
+      (event) => events.push(event),
+      { now: () => NOW, clock: () => 0, pause: async () => {} },
+    )
     expect(events).toMatchObject([{ type: 'error' }])
   })
 })
@@ -190,7 +247,12 @@ describe('Order Flow：一笔一根', () => {
   it('实时一直往下建，到了上限丢掉早的一半，整份重发', async () => {
     const { feed, push } = fakeFeed([])
     const events: SeriesEvent[] = []
-    openTradeSeries(feed, { symbol: 'X', rule: { type: 'trades', merge: false }, tickSize: 0.5, days: 1, since: 60_000 }, (event) => events.push(event), { now: () => NOW, clock: () => 0, pause: async () => {} })
+    openTradeSeries(
+      feed,
+      { symbol: 'X', rule: { type: 'trades', merge: false }, tickSize: 0.5, days: 1, since: 60_000 },
+      (event) => events.push(event),
+      { now: () => NOW, clock: () => 0, pause: async () => {} },
+    )
     await new Promise((resolve) => setTimeout(resolve, 0))
     push(tape(NOW + 1, NOW + MAX_TRADE_BARS + 1, 1, 'live'))
     const last = events[events.length - 1]

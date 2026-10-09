@@ -4,9 +4,15 @@ import { MAX_FPS, cappedFrames } from './frame-cap'
 /** 按 hz 出帧的假屏幕：一直要帧，出 1 秒的帧（hz 个），数一共画了几帧。 */
 function framesPerSecond(hz: number) {
   let queued: ((time: number) => void) | null = null
-  const frame = cappedFrames((callback) => { queued = callback })
+  const frame = cappedFrames((callback) => {
+    queued = callback
+  })
   let drawn = 0
-  const want = () => frame(() => { drawn += 1; want() })
+  const want = () =>
+    frame(() => {
+      drawn += 1
+      want()
+    })
   want()
   for (let k = 1; k <= hz; k += 1) {
     const callback = queued!

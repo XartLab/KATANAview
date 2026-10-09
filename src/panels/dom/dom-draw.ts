@@ -18,7 +18,8 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = ['bids', 'buys', 'price', 
 export type DomColumn = LaidColumn<DomColumnId>
 
 /** 列宽按各列的宽度设置成比例铺满（照 OpenMarket 默认六列等宽）。 */
-export const layoutDomColumns = (columns: readonly ColumnState[], width: number): DomColumn[] => layoutColumns(columns, width, DOM_COLUMN_IDS)
+export const layoutDomColumns = (columns: readonly ColumnState[], width: number): DomColumn[] =>
+  layoutColumns(columns, width, DOM_COLUMN_IDS)
 
 export type DomTheme = 'katana' | 'ocean'
 
@@ -40,10 +41,22 @@ const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue
 /** 从元素上读主题对应的颜色。KATANA 主题用 tokens 里给 DOM 定的买卖色阶；Ocean 照 OpenMarket 截图的紫 → 黄。 */
 export function readPalette(element: Element, theme: DomTheme): DomPalette {
   const style = getComputedStyle(element)
-  const base = { text: css(style, '--ink-100'), price: css(style, '--ink-200'), muted: css(style, '--ink-400'), bestLine: css(style, '--ink-200') }
+  const base = {
+    text: css(style, '--ink-100'),
+    price: css(style, '--ink-200'),
+    muted: css(style, '--ink-400'),
+    bestLine: css(style, '--ink-200'),
+  }
   if (theme === 'ocean') {
     const ramp = ['100', '200', '300', '400', '500'].map((step) => css(style, `--dom-ocean-${step}`))
-    return { ...base, buys: css(style, '--pnl-up'), sells: css(style, '--pnl-down'), bidRamp: ramp, askRamp: ramp, barAlpha: 0.8 }
+    return {
+      ...base,
+      buys: css(style, '--pnl-up'),
+      sells: css(style, '--pnl-down'),
+      bidRamp: ramp,
+      askRamp: ramp,
+      barAlpha: 0.8,
+    }
   }
   return {
     ...base,
@@ -57,7 +70,13 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
 
 function parseHex(color: string): [number, number, number] {
   const hex = color.replace('#', '')
-  const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex
+  const full =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex
   const value = Number.parseInt(full.slice(0, 6), 16)
   return Number.isNaN(value) ? [128, 128, 128] : [(value >> 16) & 255, (value >> 8) & 255, value & 255]
 }
@@ -86,7 +105,12 @@ export type DrawOptions = {
 }
 
 /** 画一屏。坐标是 CSS 像素，调用方先按设备像素比缩放好。 */
-export function drawDom(g: Context2D, rows: readonly DomRow[], columns: readonly DomColumn[], options: DrawOptions): void {
+export function drawDom(
+  g: Context2D,
+  rows: readonly DomRow[],
+  columns: readonly DomColumn[],
+  options: DrawOptions,
+): void {
   const { width, height, rowHeight, palette, sensitivity, decimals, font } = options
   g.clearRect(0, 0, width, height)
   let depth = 0
@@ -108,7 +132,11 @@ export function drawDom(g: Context2D, rows: readonly DomRow[], columns: readonly
           const value = column.id === 'bids' ? row.bid : row.ask
           if (value === null) break
           const bar = depth > 0 ? (value / depth) * span : 0
-          g.fillStyle = rampColor(column.id === 'bids' ? palette.bidRamp : palette.askRamp, heat(value, depth, sensitivity), palette.barAlpha)
+          g.fillStyle = rampColor(
+            column.id === 'bids' ? palette.bidRamp : palette.askRamp,
+            heat(value, depth, sensitivity),
+            palette.barAlpha,
+          )
           g.fillRect(column.id === 'bids' ? x + span - bar : x, y + 1, bar, rowHeight - 2)
           text(g, formatAmount(value), textAt, mid, 'right', palette.text, font)
           break
@@ -117,7 +145,10 @@ export function drawDom(g: Context2D, rows: readonly DomRow[], columns: readonly
         case 'sells': {
           const value = column.id === 'buys' ? row.buys : row.sells
           const color = column.id === 'buys' ? palette.buys : palette.sells
-          if (value === null) { text(g, '-', x + span / 2, mid, 'center', palette.muted, font); break }
+          if (value === null) {
+            text(g, '-', x + span / 2, mid, 'center', palette.muted, font)
+            break
+          }
           const bar = flow > 0 ? (value / flow) * span : 0
           g.globalAlpha = 0.2
           g.fillStyle = color
@@ -127,11 +158,28 @@ export function drawDom(g: Context2D, rows: readonly DomRow[], columns: readonly
           break
         }
         case 'price':
-          text(g, row.price.toFixed(decimals), x + span / 2, mid, 'center', row.best ? palette.text : palette.price, row.best ? `600 ${scaleFont(font, 1.17)}` : font)
+          text(
+            g,
+            row.price.toFixed(decimals),
+            x + span / 2,
+            mid,
+            'center',
+            row.best ? palette.text : palette.price,
+            row.best ? `600 ${scaleFont(font, 1.17)}` : font,
+          )
           break
         case 'delta':
           if (row.delta === null) text(g, '-', x + span / 2, mid, 'center', palette.muted, font)
-          else text(g, formatDelta(row.delta), x + span / 2, mid, 'center', row.delta > 0 ? palette.buys : row.delta < 0 ? palette.sells : palette.muted, font)
+          else
+            text(
+              g,
+              formatDelta(row.delta),
+              x + span / 2,
+              mid,
+              'center',
+              row.delta > 0 ? palette.buys : row.delta < 0 ? palette.sells : palette.muted,
+              font,
+            )
           break
       }
     }

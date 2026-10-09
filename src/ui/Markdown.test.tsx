@@ -25,7 +25,9 @@ describe('Agent 回话的 Markdown', () => {
   })
 
   it('链接只认 http(s)，新标签页打开、不带来源', () => {
-    expect(renderMarkdown('[看](https://example.com)')).toContain('<a href="https://example.com" target="_blank" rel="noopener noreferrer">看</a>')
+    expect(renderMarkdown('[看](https://example.com)')).toContain(
+      '<a href="https://example.com" target="_blank" rel="noopener noreferrer">看</a>',
+    )
     expect(renderMarkdown('[坏](javascript:alert(1))')).not.toContain('<a')
     expect(renderMarkdown('[本地](/api/secret)')).not.toContain('<a')
   })

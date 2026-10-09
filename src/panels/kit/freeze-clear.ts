@@ -15,7 +15,9 @@ export const frozenPanels = createStore<Record<string, boolean>>({})
 const clearers = new Map<string, () => void>()
 
 /** 冻结只对开着的表有用：没有表（没选品种、没连接、还在加载）时按了也不记。 */
-export const toggleFreeze = (id: string) => { if (clearers.has(id)) frozenPanels.setState((state) => ({ ...state, [id]: !state[id] })) }
+export const toggleFreeze = (id: string) => {
+  if (clearers.has(id)) frozenPanels.setState((state) => ({ ...state, [id]: !state[id] }))
+}
 export const clearPanel = (id: string) => clearers.get(id)?.()
 
 /** 右键菜单里的两项：冻结（打勾）、清空（Ctrl+R）。 */
@@ -30,10 +32,13 @@ export const freezeClearEntries = (id: string, frozen: boolean): MenuEntry[] => 
  */
 export function useFreezeClear(id: string) {
   const frozen = useSelector(frozenPanels, (state) => state[id] ?? false)
-  useEffect(() => () => {
-    clearers.delete(id)
-    frozenPanels.setState(({ [id]: _gone, ...rest }) => rest)
-  }, [id])
+  useEffect(
+    () => () => {
+      clearers.delete(id)
+      frozenPanels.setState(({ [id]: _gone, ...rest }) => rest)
+    },
+    [id],
+  )
   // 新挂上的画家从不冻结开始（它拿不到冻结那一刻的画面），界面跟着解冻，两边才对得上。
   const register = (handle: PaintHandle | null) => {
     if (handle) {

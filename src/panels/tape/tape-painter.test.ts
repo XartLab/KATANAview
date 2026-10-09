@@ -16,47 +16,108 @@ function fakeCanvas() {
   /** 半透明的底色（单笔高亮、提醒）：颜色、左边、宽。 */
   const tints: [string, number, number][] = []
   const g = {
-    fillStyle: '', font: '', textAlign: 'left', textBaseline: 'alphabetic', globalAlpha: 1,
-    setTransform() {}, clearRect() { texts.length = 0; fills.length = 0; tints.length = 0 },
+    fillStyle: '',
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    globalAlpha: 1,
+    setTransform() {},
+    clearRect() {
+      texts.length = 0
+      fills.length = 0
+      tints.length = 0
+    },
     fillRect(x: number, _y: number, w: number) {
       if (w === 400) fills.push(String(this.fillStyle))
       if (this.globalAlpha < 1) tints.push([String(this.fillStyle), x, w])
     },
-    fillText(text: string) { texts.push(text) },
+    fillText(text: string) {
+      texts.push(text)
+    },
   }
   return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts, fills, tints }
 }
 
-const trade = (id: string, price: number, amount: number, side: Trade['side'], time = 0): Trade => ({ id, time, price, amount, side })
-const PALETTE = { text: '#fff', muted: '#888', buy: '#0f0', sell: '#f00', neutral: '#ccc', between: '#00f', outside: '#fa0', separated: '#f60', altRow: null }
+const trade = (id: string, price: number, amount: number, side: Trade['side'], time = 0): Trade => ({
+  id,
+  time,
+  price,
+  amount,
+  side,
+})
+const PALETTE = {
+  text: '#fff',
+  muted: '#888',
+  buy: '#0f0',
+  sell: '#f00',
+  neutral: '#ccc',
+  between: '#00f',
+  outside: '#fa0',
+  separated: '#f60',
+  altRow: null,
+}
 
 function setup(history: Promise<Trade[]>, settings = {}, alerts: TapeAlert[] = []) {
   const { canvas, texts, fills, tints } = fakeCanvas()
   let push: ((batch: Trade[]) => void) | null = null
   let stopped = false
   const feed = {
-    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => { push = onTrades; return () => { stopped = true } },
+    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
+      push = onTrades
+      return () => {
+        stopped = true
+      }
+    },
     getTrades: () => history,
   } as unknown as Datafeed
   const statuses: TapeStatus[] = []
   const rings: TapeAlertEvent[] = []
   const env: PainterEnv = {
-    canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, gpu: { draw: () => false, error: () => null },
-    report: (message) => { if ((message as TapeAlertEvent).type === 'alert') rings.push(message as TapeAlertEvent); else statuses.push(message as TapeStatus) },
+    canvas,
+    feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {},
+    gpu: { draw: () => false, error: () => null },
+    report: (message) => {
+      if ((message as TapeAlertEvent).type === 'alert') rings.push(message as TapeAlertEvent)
+      else statuses.push(message as TapeStatus)
+    },
   }
-  const base = tapeView({ ...resolveSettings(tapeSpec, {}), ...settings }, TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })))
+  const base = tapeView(
+    { ...resolveSettings(tapeSpec, {}), ...settings },
+    TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
+  )
   const view: TapePaintView = { ...base, palette: PALETTE, font: '12px sans-serif', decimals: 1, frozen: false, alerts }
   const painter = createTapePainter(env, view, { width: 400, height: 100, ratio: 1 })
-  return { painter, view, push: (batch: Trade[]) => push!(batch), texts, fills, tints, statuses, rings, stopped: () => stopped }
+  return {
+    painter,
+    view,
+    push: (batch: Trade[]) => push!(batch),
+    texts,
+    fills,
+    tints,
+    statuses,
+    rings,
+    stopped: () => stopped,
+  }
 }
 
 describe('逐笔成交带的画家（Worker 里那一半）', () => {
-  beforeEach(() => { vi.useFakeTimers() })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('先订后拉：历史回来之前到的实时成交排在前面，按 id 去重，最新的在最上面', async () => {
     let resolve: (trades: Trade[]) => void = () => {}
-    const { painter, push, texts, statuses } = setup(new Promise((done) => { resolve = done }))
+    const { painter, push, texts, statuses } = setup(
+      new Promise((done) => {
+        resolve = done
+      }),
+    )
     push([trade('c', 102, 1, 'buy', 3)])
     expect(statuses).toEqual([])
     resolve([trade('a', 100, 1, 'sell', 1), trade('b', 101, 1, 'buy', 2), trade('c', 102, 1, 'buy', 3)])
@@ -74,7 +135,17 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     painter.draw()
     expect(statuses.at(-1)).toMatchObject({ ready: true, filteredOut: true })
     expect(texts).toEqual([])
-    painter.view({ ...tapeView(resolveSettings(tapeSpec, {}), TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 }))), palette: PALETTE, font: '12px sans-serif', decimals: 1, frozen: false, alerts: [] })
+    painter.view({
+      ...tapeView(
+        resolveSettings(tapeSpec, {}),
+        TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
+      ),
+      palette: PALETTE,
+      font: '12px sans-serif',
+      decimals: 1,
+      frozen: false,
+      alerts: [],
+    })
     painter.draw()
     expect(statuses.at(-1)).toMatchObject({ filteredOut: false })
   })
@@ -112,7 +183,11 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
 
   it('清空：成交全清掉，设置不动；历史回来之前清空的，历史不要了', async () => {
     let resolve: (trades: Trade[]) => void = () => {}
-    const { painter, push, texts } = setup(new Promise((done) => { resolve = done }))
+    const { painter, push, texts } = setup(
+      new Promise((done) => {
+        resolve = done
+      }),
+    )
     push([trade('a', 100, 1, 'buy', 1)])
     painter.input({ type: 'command', name: CLEAR_COMMAND })
     push([trade('b', 101, 1, 'buy', 2)])
@@ -159,7 +234,17 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     expect(merged.fills).toEqual([])
   })
 
-  const alert = (patch: Partial<TapeAlert>): TapeAlert => ({ id: 'x', mode: 'cumulative', min: 0, max: 0, color: '#fc0', row: true, sound: false, tone: 'mid', ...patch })
+  const alert = (patch: Partial<TapeAlert>): TapeAlert => ({
+    id: 'x',
+    mode: 'cumulative',
+    min: 0,
+    max: 0,
+    color: '#fc0',
+    row: true,
+    sound: false,
+    tone: 'mid',
+    ...patch,
+  })
 
   it('提醒：合的那一行铺提醒的底色（整行，或只铺数量那一格）；累计成交看合成后的那一单', async () => {
     // 同一毫秒两笔主动买（1 + 2）：合成后 3 个币。
@@ -175,7 +260,10 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     cell.painter.draw()
     expect(cell.fills).toEqual([])
     // 只铺数量那一格：九列等宽（各 400/9），数量是第三列。
-    expect(cell.tints.map(([color, x, w]) => [color, Math.round(x), Math.round(w)])).toEqual([['#abc', 89, 44], ['#abc', 89, 44]])
+    expect(cell.tints.map(([color, x, w]) => [color, Math.round(x), Math.round(w)])).toEqual([
+      ['#abc', 89, 44],
+      ['#abc', 89, 44],
+    ])
   })
 
   it('响提醒：实时进来的成交合了要响的提醒才回报，打开时拉的历史不响；不响的提醒不回报', async () => {
@@ -214,7 +302,10 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
 
   it('速率按设置的窗口算；买方强弱跟着回报，关掉就是 null', async () => {
     const now = Date.now()
-    const { statuses } = setup(Promise.resolve([trade('b', 100, 1, 'sell', now - 3_000), trade('a', 100, 1, 'buy', now - 1_000)]), { speedWindow: 2 })
+    const { statuses } = setup(
+      Promise.resolve([trade('b', 100, 1, 'sell', now - 3_000), trade('a', 100, 1, 'buy', now - 1_000)]),
+      { speedWindow: 2 },
+    )
     await Promise.resolve()
     await Promise.resolve()
     vi.advanceTimersByTime(500)

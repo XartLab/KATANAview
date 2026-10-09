@@ -35,8 +35,19 @@ const describeError = (error: Pick<A2uiErrorPayload, 'code' | 'message'>) => {
 /** 宿主写进数据模型的数据：顶层的键，值要能转成 JSON。 */
 export type HostData = Readonly<Record<string, unknown>>
 
-export function AnalysisSurface({ definition, env, data }: { definition: AnalysisDefinition; env: AnalysisEnv; data: HostData }) {
-  const [state, setState] = useState<{ processor: MessageProcessor<ReactComponentImplementation>; surface: Surface } | null>(null)
+export function AnalysisSurface({
+  definition,
+  env,
+  data,
+}: {
+  definition: AnalysisDefinition
+  env: AnalysisEnv
+  data: HostData
+}) {
+  const [state, setState] = useState<{
+    processor: MessageProcessor<ReactComponentImplementation>
+    surface: Surface
+  } | null>(null)
   const [errors, setErrors] = useState<readonly string[]>([])
   /** 数据模型里宿主那几项现在的值（按 JSON 比）：一样的就不再写，免得函数白重跑一次。 */
   const written = useRef(new Map<string, string>())
@@ -46,20 +57,42 @@ export function AnalysisSurface({ definition, env, data }: { definition: Analysi
   const check = useMemo(() => checkDefinition(definition, COMPONENT_NAMES), [definition])
 
   useEffect(() => {
-    if (!check.ok) { setState(null); setErrors(check.problems); return }
-    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, { version: 'v1.0' })
+    if (!check.ok) {
+      setState(null)
+      setErrors(check.problems)
+      return
+    }
+    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      version: 'v1.0',
+    })
     const surfaceId = `analysis-${++nextSurface}`
     const found: string[] = []
-    const report = (text: string) => { if (!found.includes(text)) { found.push(text); setErrors([...found]) } }
+    const report = (text: string) => {
+      if (!found.includes(text)) {
+        found.push(text)
+        setErrors([...found])
+      }
+    }
     setErrors([])
-    written.current = new Map(Object.entries(latest.current).map(([key, value]) => [key, JSON.stringify(value ?? null)]))
+    written.current = new Map(
+      Object.entries(latest.current).map(([key, value]) => [key, JSON.stringify(value ?? null)]),
+    )
     try {
-      processor.processMessages([{
-        version: 'v1.0',
-        createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components, dataModel: { ...definition.dataModel, ...latest.current } },
-      }])
+      processor.processMessages([
+        {
+          version: 'v1.0',
+          createSurface: {
+            surfaceId,
+            catalogId: CATALOG_ID,
+            components: definition.components,
+            dataModel: { ...definition.dataModel, ...latest.current },
+          },
+        },
+      ])
     } catch (error) {
-      report(describeError({ code: 'VALIDATION_ERROR', message: error instanceof Error ? error.message : String(error) }))
+      report(
+        describeError({ code: 'VALIDATION_ERROR', message: error instanceof Error ? error.message : String(error) }),
+      )
     }
     const surface = processor.model.surfacesMap.get(surfaceId) as Surface | undefined
     const subscription = surface?.onError.subscribe((error) => report(describeError(error)))
@@ -78,13 +111,25 @@ export function AnalysisSurface({ definition, env, data }: { definition: Analysi
       if (written.current.get(key) === json) continue
       written.current.set(key, json)
       try {
-        state.processor.processMessages([{ version: 'v1.0', updateDataModel: { surfaceId: state.surface.id, path: `/${key}`, value: value ?? null } }])
-      } catch { /* 写宿主数据不会不合规；万一出错，下次变了再写 */ }
+        state.processor.processMessages([
+          { version: 'v1.0', updateDataModel: { surfaceId: state.surface.id, path: `/${key}`, value: value ?? null } },
+        ])
+      } catch {
+        /* 写宿主数据不会不合规；万一出错，下次变了再写 */
+      }
     }
   }, [state, data])
 
-  return <div className="kc-an">
-    {state && <A2uiSurface surface={state.surface} />}
-    {errors.length > 0 && <ul className="kc-an-errors" role="status">{errors.map((text) => <li key={text}>{text}</li>)}</ul>}
-  </div>
+  return (
+    <div className="kc-an">
+      {state && <A2uiSurface surface={state.surface} />}
+      {errors.length > 0 && (
+        <ul className="kc-an-errors" role="status">
+          {errors.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }

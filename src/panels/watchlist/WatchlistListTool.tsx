@@ -12,13 +12,29 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   const current = resolveWatchlist(lists, ctx.settings.list)
   const entries: MenuEntry[] = [
     ...lists.map((list): MenuEntry => ({
-      type: 'item', label: list.name, hint: String(watchlistSymbols(list).length), checked: list.id === current.id,
+      type: 'item',
+      label: list.name,
+      hint: String(watchlistSymbols(list).length),
+      checked: list.id === current.id,
       onSelect: () => ctx.dispatch({ type: 'set', key: 'list', value: list.id }),
     })),
     { type: 'separator' },
     { type: 'item', label: '新建列表…', onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: '管理列表…', onSelect: () => ctx.openPanelDialog('lists') },
   ]
-  return <DropdownTool className="kc-tool-text kc-wl-list-tool" title={`列表：${current.name}`}
-    label={<><b>{current.name}</b><span className="kc-caret" aria-hidden="true">▾</span></>} entries={entries} />
+  return (
+    <DropdownTool
+      className="kc-tool-text kc-wl-list-tool"
+      title={`列表：${current.name}`}
+      label={
+        <>
+          <b>{current.name}</b>
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        </>
+      }
+      entries={entries}
+    />
+  )
 }

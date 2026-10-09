@@ -4,13 +4,31 @@ export type SplitNode =
 
 const pane = (instanceId: string): SplitNode => ({ kind: 'pane', instanceId })
 const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, ratio = 0.5): SplitNode => ({
-  kind: 'split', axis, ratio, defaultRatio: ratio, children: [first, second],
+  kind: 'split',
+  axis,
+  ratio,
+  defaultRatio: ratio,
+  children: [first, second],
 })
 
 export type ConsoleLayoutTemplate = '1x1' | '2x1' | '1+2' | '2x2' | '3x2' | '1+3' | 'T'
-export const CONSOLE_LAYOUT_TEMPLATES: readonly ConsoleLayoutTemplate[] = ['1x1', '2x1', '1+2', '2x2', '3x2', '1+3', 'T']
+export const CONSOLE_LAYOUT_TEMPLATES: readonly ConsoleLayoutTemplate[] = [
+  '1x1',
+  '2x1',
+  '1+2',
+  '2x2',
+  '3x2',
+  '1+3',
+  'T',
+]
 const TEMPLATE_COUNT: Record<ConsoleLayoutTemplate, number> = {
-  '1x1': 1, '2x1': 2, '1+2': 3, '2x2': 4, '3x2': 6, '1+3': 4, T: 3,
+  '1x1': 1,
+  '2x1': 2,
+  '1+2': 3,
+  '2x2': 4,
+  '3x2': 6,
+  '1+3': 4,
+  T: 3,
 }
 
 /** Reflow existing identities only when every leaf has a matching pane. */
@@ -18,26 +36,41 @@ export function createTemplateTree(template: ConsoleLayoutTemplate, ids: readonl
   if (ids.length !== TEMPLATE_COUNT[template] || new Set(ids).size !== ids.length) return null
   const p = ids.map(pane)
   switch (template) {
-    case '1x1': return p[0]
-    case '2x1': return split('row', p[0], p[1])
-    case '1+2': return split('row', p[0], split('column', p[1], p[2]), 0.58)
-    case '2x2': return split('row', split('column', p[0], p[1], 0.38), split('column', p[2], p[3], 0.56))
-    case '3x2': return split('row', split('column', p[0], p[1]), split('row', split('column', p[2], p[3]), split('column', p[4], p[5])), 1 / 3)
-    case '1+3': return split('row', p[0], split('column', p[1], split('column', p[2], p[3]), 1 / 3), 0.58)
-    case 'T': return split('column', p[0], split('row', p[1], p[2]), 0.48)
+    case '1x1':
+      return p[0]
+    case '2x1':
+      return split('row', p[0], p[1])
+    case '1+2':
+      return split('row', p[0], split('column', p[1], p[2]), 0.58)
+    case '2x2':
+      return split('row', split('column', p[0], p[1], 0.38), split('column', p[2], p[3], 0.56))
+    case '3x2':
+      return split(
+        'row',
+        split('column', p[0], p[1]),
+        split('row', split('column', p[2], p[3]), split('column', p[4], p[5])),
+        1 / 3,
+      )
+    case '1+3':
+      return split('row', p[0], split('column', p[1], split('column', p[2], p[3]), 1 / 3), 0.58)
+    case 'T':
+      return split('column', p[0], split('row', p[1], p[2]), 0.48)
   }
 }
 
-
 export function swapSplitLeaves(node: SplitNode, firstId: string, secondId: string): SplitNode {
   if (firstId === secondId || !firstId || !secondId) return node
-  const has = (current: SplitNode, id: string): boolean => current.kind === 'pane'
-    ? current.instanceId === id
-    : has(current.children[0], id) || has(current.children[1], id)
+  const has = (current: SplitNode, id: string): boolean =>
+    current.kind === 'pane' ? current.instanceId === id : has(current.children[0], id) || has(current.children[1], id)
   if (!has(node, firstId) || !has(node, secondId)) return node
-  const swap = (current: SplitNode): SplitNode => current.kind === 'pane'
-    ? { ...current, instanceId: current.instanceId === firstId ? secondId : current.instanceId === secondId ? firstId : current.instanceId }
-    : { ...current, children: [swap(current.children[0]), swap(current.children[1])] }
+  const swap = (current: SplitNode): SplitNode =>
+    current.kind === 'pane'
+      ? {
+          ...current,
+          instanceId:
+            current.instanceId === firstId ? secondId : current.instanceId === secondId ? firstId : current.instanceId,
+        }
+      : { ...current, children: [swap(current.children[0]), swap(current.children[1])] }
   return swap(node)
 }
 
@@ -70,14 +103,22 @@ export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number
 }
 
 /** Split the focused pane in place, preserving every unrelated branch and its ratio. */
-export function addSplitLeaf(node: SplitNode, instanceId: string, focusedId: string | undefined, axis: 'row' | 'column' = 'row'): SplitNode {
-  const contains = (current: SplitNode, id: string): boolean => current.kind === 'pane'
-    ? current.instanceId === id
-    : contains(current.children[0], id) || contains(current.children[1], id)
-  const firstId = (current: SplitNode): string => current.kind === 'pane' ? current.instanceId : firstId(current.children[0])
+export function addSplitLeaf(
+  node: SplitNode,
+  instanceId: string,
+  focusedId: string | undefined,
+  axis: 'row' | 'column' = 'row',
+): SplitNode {
+  const contains = (current: SplitNode, id: string): boolean =>
+    current.kind === 'pane'
+      ? current.instanceId === id
+      : contains(current.children[0], id) || contains(current.children[1], id)
+  const firstId = (current: SplitNode): string =>
+    current.kind === 'pane' ? current.instanceId : firstId(current.children[0])
   const targetId = focusedId && contains(node, focusedId) ? focusedId : firstId(node)
   const insert = (current: SplitNode): SplitNode => {
-    if (current.kind === 'pane') return current.instanceId === targetId ? split(axis, current, pane(instanceId)) : current
+    if (current.kind === 'pane')
+      return current.instanceId === targetId ? split(axis, current, pane(instanceId)) : current
     const first = insert(current.children[0])
     if (first !== current.children[0]) return { ...current, children: [first, current.children[1]] }
     const second = insert(current.children[1])

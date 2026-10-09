@@ -16,7 +16,10 @@ function recorder() {
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle, stroke: target.strokeStyle })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
@@ -25,21 +28,57 @@ function recorder() {
 function print(index: number, price: number, volume: number, side: 'buy' | 'sell' | 'unknown'): Bar {
   const levels = new Float64Array(PRICE_VOLUME.stride)
   levels.set([price, volume, 1, side === 'buy' ? volume : 0, side === 'sell' ? volume : 0])
-  return { time: index, open: price, high: price, low: price, close: price, volume, buyVolume: side === 'buy' ? volume : 0, priceVolumes: levels }
+  return {
+    time: index,
+    open: price,
+    high: price,
+    low: price,
+    close: price,
+    volume,
+    buyVolume: side === 'buy' ? volume : 0,
+    priceVolumes: levels,
+  }
 }
 
 // 平均量 (1 + 1 + 12 + 1 + 1) ÷ 5 = 3.2，5 倍是 16：自动时没有大单；门槛 10 时第三笔是大单。
-const bars = [print(0, 100, 1, 'buy'), print(1, 101, 1, 'sell'), print(2, 102, 12, 'buy'), print(3, 101, 1, 'unknown'), print(4, 100, 1, 'buy')]
+const bars = [
+  print(0, 100, 1, 'buy'),
+  print(1, 101, 1, 'sell'),
+  print(2, 102, 12, 'buy'),
+  print(3, 101, 1, 'unknown'),
+  print(4, 100, 1, 'buy'),
+]
 
 function frame(flow: Partial<OrderFlowOptions> = {}): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { seriesType: 'orderFlow', timeScale: { barSpacing: 20, rightOffset: 0 }, orderFlow: flow })
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    seriesType: 'orderFlow',
+    timeScale: { barSpacing: 20, rightOffset: 0 },
+    orderFlow: flow,
+  })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
   time.setCount(bars.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(200)
   price.autoFit(98, 104, 101)
-  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 0,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 228,
+      paneWidth: 400,
+      paneHeight: 200,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+  }
 }
 
 const extent = { from: 0, to: 4 }
@@ -58,7 +97,13 @@ describe('Order Flow 的画法（照 ATAS 的 Order Flow Indicator）', () => {
     const points = calls.filter((call) => call.op === 'moveTo' || call.op === 'lineTo').map((call) => call.args)
     expect(points).toEqual(bars.map((bar, index) => [Math.round(f.time.xOf(index)), Math.round(f.price.yOf(bar.open))]))
     const dots = calls.filter((call) => call.op === 'arc')
-    expect(dots.map((call) => [call.args[2], call.fill])).toEqual([[2, '#5bd36b'], [2, '#ff5a5a'], [2, '#5bd36b'], [2, '#8f887a'], [2, '#5bd36b']])
+    expect(dots.map((call) => [call.args[2], call.fill])).toEqual([
+      [2, '#5bd36b'],
+      [2, '#ff5a5a'],
+      [2, '#5bd36b'],
+      [2, '#8f887a'],
+      [2, '#5bd36b'],
+    ])
   })
 
   it('到门槛的画成大圆、写上量：直径是字宽加 size，描一圈背景色；小单可以不画、线可以不连', () => {

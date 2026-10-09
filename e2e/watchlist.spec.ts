@@ -5,7 +5,9 @@ import { FIXED_TIME, expectPanel, openPanel } from './support'
 // 闪烁那一条把时间往后拨几秒，等下一次推送。键盘、多选、排序、移除用 DOM 断言（测试台的宿主跟应用走同一个列表纯函数）。
 
 const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
-const list = (sort: unknown = null) => [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort }]
+const list = (sort: unknown = null) => [
+  { id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort },
+]
 const rows = (page: Page) => page.locator('.kc-wl-row')
 
 async function ready(page: Page) {
@@ -23,20 +25,35 @@ test('watchlist', async ({ page }) => {
 test('watchlist-sorted-compact', async ({ page }) => {
   // 紧凑行距、按 24h 涨跌从大到小、持仓量与资金费率也打开（模拟市场没有，显示「—」，现货的资金费率悬停说只有永续有）。
   await openPanel(page, {
-    kind: 'watchlist', symbol: null, group: 'A', watchlists: list({ column: 'change', descending: true }), height: 220, width: 640,
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: list({ column: 'change', descending: true }),
+    height: 220,
+    width: 640,
     settings: { density: 'compact' },
-    columns: ['symbol', 'price', 'change', 'volume', 'oi', 'funding'].map((id) => ({ id, visible: true, width: id === 'symbol' ? 160 : 90 })),
+    columns: ['symbol', 'price', 'change', 'volume', 'oi', 'funding'].map((id) => ({
+      id,
+      visible: true,
+      width: id === 'symbol' ? 160 : 90,
+    })),
   })
   await ready(page)
   const changes = await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()
   expect(changes.map(parseFloat)).toEqual([...changes.map(parseFloat)].sort((a, b) => b - a))
   await expect(page.getByRole('columnheader', { name: '24h 涨跌' })).toHaveAttribute('aria-sort', 'descending')
-  await expect(rows(page).filter({ hasText: 'SIM3' }).locator('.kc-wl-num').last()).toHaveAttribute('title', '现货没有资金费率，只有永续有')
+  await expect(rows(page).filter({ hasText: 'SIM3' }).locator('.kc-wl-num').last()).toHaveAttribute(
+    'title',
+    '现货没有资金费率，只有永续有',
+  )
   await expectPanel(page, 'watchlist-sorted-compact.png')
 })
 
 /** 面板最近一次换的品种（测试台照应用一样把它记成面板的品种）。 */
-const opened = (page: Page) => page.evaluate(() => window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])))
+const opened = (page: Page) =>
+  page.evaluate(() =>
+    window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])),
+  )
 
 test('watchlist-keyboard', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
@@ -57,14 +74,19 @@ test('watchlist-keyboard', async ({ page }) => {
   await rows(page).nth(2).click()
   expect((await opened(page)).at(-1)).toBe(SIMS[2])
   // Shift 点选一段：从 SIM3 到 SIM2，不打开。
-  await rows(page).nth(1).click({ modifiers: ['Shift'] })
+  await rows(page)
+    .nth(1)
+    .click({ modifiers: ['Shift'] })
   await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveCount(2)
   expect((await opened(page)).at(-1)).toBe(SIMS[2])
   await grid.focus()
   await page.keyboard.press('Delete')
   await expect(rows(page)).toHaveCount(2)
   await expect(page.locator('.kc-wl-message')).toHaveText('已从「主力」移除 2 个')
-  expect(await rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))).toEqual([SIMS[0], SIMS[3]])
+  expect(await rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))).toEqual([
+    SIMS[0],
+    SIMS[3],
+  ])
   // 点列头排序：先从 A 到 Z，再反过来，第三下回到加进来的顺序。
   const header = page.getByRole('columnheader', { name: '品种' })
   await header.getByRole('button').click()
@@ -79,12 +101,28 @@ test('watchlist-shift-range-from-opened', async ({ page }) => {
   // 打开时图上开着 SIM2：还没点过，Shift 点 SIM4 选的是 SIM2 到 SIM4。
   await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list() })
   await ready(page)
-  await rows(page).nth(3).click({ modifiers: ['Shift'] })
+  await rows(page)
+    .nth(3)
+    .click({ modifiers: ['Shift'] })
   await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveCount(3)
 })
 
 test('watchlist-menus', async ({ page }) => {
-  await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: [...list(), { id: 'w-full', name: '满了', items: Array.from({ length: 250 }, (_, i) => ({ type: 'symbol', ref: `X${i}@sim` })), sort: null }], height: 300 })
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: SIMS[1],
+    group: 'A',
+    watchlists: [
+      ...list(),
+      {
+        id: 'w-full',
+        name: '满了',
+        items: Array.from({ length: 250 }, (_, i) => ({ type: 'symbol', ref: `X${i}@sim` })),
+        sort: null,
+      },
+    ],
+    height: 300,
+  })
   await ready(page)
   // 右键点在行下面的空白处：面板的菜单（就算键盘停在某一行上）。
   const box = (await page.getByRole('grid').boundingBox())!
@@ -124,9 +162,18 @@ test('watchlist-lists-dialog', async ({ page }) => {
 
 test('watchlist-filter', async ({ page }) => {
   // 筛选 chip 记在面板设置里：只看现货。
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), settings: { product: 'spot' } })
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: list(),
+    settings: { product: 'spot' },
+  })
   await expect(rows(page)).toHaveCount(2)
-  expect(await rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))).toEqual([SIMS[2], SIMS[3]])
+  expect(await rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))).toEqual([
+    SIMS[2],
+    SIMS[3],
+  ])
 })
 
 test('watchlist-flash', async ({ page }) => {
@@ -135,7 +182,15 @@ test('watchlist-flash', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
   await ready(page)
   const flashing = page.locator('.kc-wl-value[class*="is-flash"]')
-  const prices = () => rows(page).evaluateAll((items) => Object.fromEntries(items.map((item) => [(item as HTMLElement).dataset.ref, Number(item.children[1].textContent!.replace(/,/g, ''))])))
+  const prices = () =>
+    rows(page).evaluateAll((items) =>
+      Object.fromEntries(
+        items.map((item) => [
+          (item as HTMLElement).dataset.ref,
+          Number(item.children[1].textContent!.replace(/,/g, '')),
+        ]),
+      ),
+    )
   const before = await prices()
   await expect(flashing).toHaveCount(0)
   await page.evaluate(() => {
@@ -144,12 +199,23 @@ test('watchlist-flash', async ({ page }) => {
     new MutationObserver(() => {
       for (const value of document.querySelectorAll<HTMLElement>('.kc-wl-value[class*="is-flash"]')) {
         const ref = value.closest<HTMLElement>('.kc-wl-row')!.dataset.ref!
-        if (!seen.some((item) => item.ref === ref)) seen.push({ ref, up: value.classList.contains('is-flash-up'), price: Number(value.textContent!.replace(/,/g, '')) })
+        if (!seen.some((item) => item.ref === ref))
+          seen.push({
+            ref,
+            up: value.classList.contains('is-flash-up'),
+            price: Number(value.textContent!.replace(/,/g, '')),
+          })
       }
-    }).observe(document.getElementById('pane')!, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+    }).observe(document.getElementById('pane')!, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    })
   })
   await page.clock.setFixedTime(FIXED_TIME + 7_000)
-  const seen = () => page.evaluate(() => (window as unknown as { flashSeen: { ref: string; up: boolean; price: number }[] }).flashSeen)
+  const seen = () =>
+    page.evaluate(() => (window as unknown as { flashSeen: { ref: string; up: boolean; price: number }[] }).flashSeen)
   await expect.poll(async () => (await seen()).length, { timeout: 5_000 }).toBeGreaterThan(0)
   for (const flash of await seen()) {
     if (flash.up) expect(flash.price).toBeGreaterThan(before[flash.ref])
@@ -168,11 +234,28 @@ test('watchlist-flash', async ({ page }) => {
 
 test('watchlist-alerts', async ({ page }) => {
   // 有生效告警的行带铃铛和条数；刚触发的那一行亮一下；行菜单「添加告警…」在这个品种上建告警。
-  const alert = (id: string, symbol: string, status = 'active') => ({ id, symbol, condition: 'above', price: 1, repeat: 'once', status, createdAt: FIXED_TIME - 60_000, armedAt: FIXED_TIME - 60_000 })
+  const alert = (id: string, symbol: string, status = 'active') => ({
+    id,
+    symbol,
+    condition: 'above',
+    price: 1,
+    repeat: 'once',
+    status,
+    createdAt: FIXED_TIME - 60_000,
+    armedAt: FIXED_TIME - 60_000,
+  })
   await openPanel(page, {
-    kind: 'watchlist', symbol: null, group: 'A', watchlists: list(),
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: list(),
     alerts: {
-      alerts: [alert('a', SIMS[0]), alert('b', SIMS[0]), alert('c', SIMS[2], 'triggered'), alert('d', SIMS[3], 'stopped')],
+      alerts: [
+        alert('a', SIMS[0]),
+        alert('b', SIMS[0]),
+        alert('c', SIMS[2], 'triggered'),
+        alert('d', SIMS[3], 'stopped'),
+      ],
       log: [{ id: 't', alert: 'c', symbol: SIMS[2], condition: 'above', price: 1, at: FIXED_TIME - 1_000, last: 1.1 }],
     },
   })

@@ -42,5 +42,13 @@ export function combineBars(time: number, bars: readonly Bar[]): Bar {
     if (item.buyVolume === undefined) hasBuy = false
     else buy += item.buyVolume
   }
-  return { time, open: bars[0].open, high, low, close: bars[bars.length - 1].close, volume, ...(hasBuy ? { buyVolume: buy } : {}) }
+  return {
+    time,
+    open: bars[0].open,
+    high,
+    low,
+    close: bars[bars.length - 1].close,
+    volume,
+    ...(hasBuy ? { buyVolume: buy } : {}),
+  }
 }

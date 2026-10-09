@@ -15,7 +15,13 @@ export type StatsChartPalette = { up: string; down: string; neutral: string; gui
 export function readStatsPalette(element: Element): StatsChartPalette {
   const style = getComputedStyle(element)
   const css = (name: string) => style.getPropertyValue(name).trim()
-  return { up: css('--pnl-up'), down: css('--pnl-down'), neutral: css('--ink-100'), guide: css('--ink-400'), background: css('--bg-100') }
+  return {
+    up: css('--pnl-up'),
+    down: css('--pnl-down'),
+    neutral: css('--ink-100'),
+    guide: css('--ink-400'),
+    background: css('--bg-100'),
+  }
 }
 
 export type StatsChartOptions = {
@@ -39,7 +45,8 @@ const NEUTRAL = 0.04
 const DOT = 3
 
 /** 第 i 个点的横坐标：左右各留 INSET，点均匀铺满。 */
-export const statsX = (i: number, width: number, count: number) => (count <= 1 ? width / 2 : INSET + (i * (width - 2 * INSET)) / (count - 1))
+export const statsX = (i: number, width: number, count: number) =>
+  count <= 1 ? width / 2 : INSET + (i * (width - 2 * INSET)) / (count - 1)
 
 /** 指针在第几格（四舍五入到最近的点）。 */
 export function statsIndex(x: number, width: number, count: number): number {
@@ -63,7 +70,12 @@ export function statsRange(a: readonly number[], b: readonly number[], zero: boo
   return [low - pad, high + pad]
 }
 
-export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly number[], { width, height, palette, hover, zero }: StatsChartOptions): void {
+export function drawStatsChart(
+  g: Context2D,
+  a: readonly number[],
+  b: readonly number[],
+  { width, height, palette, hover, zero }: StatsChartOptions,
+): void {
   g.clearRect(0, 0, width, height)
   const count = Math.max(a.length, b.length)
   if (count === 0) return
@@ -72,9 +84,26 @@ export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly n
   const x = (i: number) => statsX(i, width, count)
   const y = (value: number) => bottom - ((value - low) / (high - low)) * (bottom - TOP)
   const context = g as CanvasRenderingContext2D
-  const curve = line<number>().defined(Number.isFinite).x((_, i) => x(i)).y(y).curve(curveMonotoneX).context(context)
-  const below = area<number>().defined(Number.isFinite).x((_, i) => x(i)).y0(bottom).y1(y).curve(curveMonotoneX).context(context)
-  const above = area<number>().defined(Number.isFinite).x((_, i) => x(i)).y0(0).y1(y).curve(curveMonotoneX).context(context)
+  const curve = line<number>()
+    .defined(Number.isFinite)
+    .x((_, i) => x(i))
+    .y(y)
+    .curve(curveMonotoneX)
+    .context(context)
+  const below = area<number>()
+    .defined(Number.isFinite)
+    .x((_, i) => x(i))
+    .y0(bottom)
+    .y1(y)
+    .curve(curveMonotoneX)
+    .context(context)
+  const above = area<number>()
+    .defined(Number.isFinite)
+    .x((_, i) => x(i))
+    .y0(0)
+    .y1(y)
+    .curve(curveMonotoneX)
+    .context(context)
   // 一块区域 = 在 fill 那条线下面、又在 clip 那条线上面（或下面）的部分。
   const shade = (clip: () => void, fill: readonly number[], color: string, alpha: number) => {
     g.save()
@@ -93,7 +122,10 @@ export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly n
   shade(() => below(b as number[]), a, palette.neutral, NEUTRAL)
   g.lineWidth = 1.5
   g.lineJoin = 'round'
-  for (const [series, color] of [[a, palette.up], [b, palette.down]] as const) {
+  for (const [series, color] of [
+    [a, palette.up],
+    [b, palette.down],
+  ] as const) {
     g.beginPath()
     curve(series as number[])
     g.strokeStyle = color
@@ -103,7 +135,10 @@ export function drawStatsChart(g: Context2D, a: readonly number[], b: readonly n
   const at = x(hover)
   g.fillStyle = palette.guide
   g.fillRect(Math.round(at) - 0.5, 0, 1, height)
-  for (const [series, color] of [[a, palette.up], [b, palette.down]] as const) {
+  for (const [series, color] of [
+    [a, palette.up],
+    [b, palette.down],
+  ] as const) {
     const value = series[hover]
     if (value === undefined || !Number.isFinite(value)) continue
     g.beginPath()

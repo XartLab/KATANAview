@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vite-plus/test'
 import { AliceGone, AliceMissing, aliceBusy, createAliceClient, normalizeAliceUrl, type AliceSnapshot } from './alice'
 import { createSimAlice, type SimSchedule } from './alice-sim'
 
-const SNAPSHOT: AliceSnapshot = { agent: 'claude', phase: 'idle', messages: [], streamingMessage: null, requests: [], error: null, revision: 3 }
+const SNAPSHOT: AliceSnapshot = {
+  agent: 'claude',
+  phase: 'idle',
+  messages: [],
+  streamingMessage: null,
+  requests: [],
+  error: null,
+  revision: 3,
+}
 
 /** 记下请求、按路径回话的假 fetch。 */
 function fakeFetch(routes: Record<string, (init?: RequestInit) => { status?: number; json: unknown }>) {
@@ -31,18 +39,28 @@ describe('OpenAlice 客户端', () => {
     const { calls, fetchImpl } = fakeFetch({ '/api/version?currentOnly=1': () => ({ json: { current: '1.2.3' } }) })
     expect(await createAliceClient(BASE, fetchImpl).probe()).toEqual({ ok: true, version: '1.2.3' })
     expect(calls[0].url).toBe(`${BASE}/api/version?currentOnly=1`)
-    const down = createAliceClient(BASE, async () => { throw new TypeError('Failed to fetch') })
+    const down = createAliceClient(BASE, async () => {
+      throw new TypeError('Failed to fetch')
+    })
     expect(await down.probe()).toEqual({ ok: false, message: 'Failed to fetch' })
   })
 
   it('新对话：quick-chat 带上 surface webpi，拿回工作区与会话 id', async () => {
-    const { calls, fetchImpl } = fakeFetch({ '/api/workspaces/quick-chat': () => ({ json: { workspace: { id: 'ws 1' }, session: { sessionId: 's1', wsId: 'ws 1' } } }) })
+    const { calls, fetchImpl } = fakeFetch({
+      '/api/workspaces/quick-chat': () => ({
+        json: { workspace: { id: 'ws 1' }, session: { sessionId: 's1', wsId: 'ws 1' } },
+      }),
+    })
     expect(await createAliceClient(BASE, fetchImpl).start('你好')).toEqual(SESSION)
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ prompt: '你好', surface: 'webpi' })
   })
 
   it('读快照：没变是 null，进程没在跑是 AliceGone，会话没了是 AliceMissing', async () => {
-    const client = (status: number, json: unknown) => createAliceClient(BASE, fakeFetch({ [`${WEB}?revision=3`]: () => ({ status, json }), [WEB]: () => ({ status, json }) }).fetchImpl)
+    const client = (status: number, json: unknown) =>
+      createAliceClient(
+        BASE,
+        fakeFetch({ [`${WEB}?revision=3`]: () => ({ status, json }), [WEB]: () => ({ status, json }) }).fetchImpl,
+      )
     expect(await client(200, { snapshot: SNAPSHOT }).read(SESSION)).toEqual(SNAPSHOT)
     expect(await client(200, { unchanged: true, revision: 3 }).read(SESSION, 3)).toBeNull()
     await expect(client(409, { error: 'web_not_running' }).read(SESSION)).rejects.toBeInstanceOf(AliceGone)
@@ -69,8 +87,15 @@ describe('OpenAlice 客户端', () => {
 /** 手动拨的定时：flush 把排着的一步一步跑完（跑的时候又排进来的也跑）。 */
 function manualSchedule() {
   let queue: (() => void)[] = []
-  const schedule: SimSchedule = (_ms, run) => { queue.push(run); return () => { queue = queue.filter((item) => item !== run) } }
-  const flush = (limit = 1000) => { for (let i = 0; i < limit && queue.length; i++) queue.shift()!() }
+  const schedule: SimSchedule = (_ms, run) => {
+    queue.push(run)
+    return () => {
+      queue = queue.filter((item) => item !== run)
+    }
+  }
+  const flush = (limit = 1000) => {
+    for (let i = 0; i < limit && queue.length; i++) queue.shift()!()
+  }
   return { schedule, flush, pending: () => queue.length }
 }
 

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { formatTime } from '../kit/time-format'
-import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, lineWidth, priceAxisWidth, priceTickEvery, snapTo, timeTickEvery, type OverlayInput, type Ticks3dInput } from './heatmap-draw'
+import {
+  TIME_AXIS_HEIGHT,
+  drawOverlay,
+  drawTicks3d,
+  lineWidth,
+  priceAxisWidth,
+  priceTickEvery,
+  snapTo,
+  timeTickEvery,
+  type OverlayInput,
+  type Ticks3dInput,
+} from './heatmap-draw'
 import type { HeatmapColors } from './heatmap-view'
 
 /** 记下画了什么的假画布：矩形、文字、线段（按描边时的颜色与虚线）。 */
@@ -12,33 +23,90 @@ function recorder() {
   let path: [number, number][] = []
   let dash: number[] = []
   const g = {
-    fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: 'left', textBaseline: 'alphabetic',
-    clearRect() { rects.length = 0; texts.length = 0; strokes.length = 0 },
-    save() {}, restore() {}, clip() {}, rect() {},
-    beginPath() { path = [] },
-    moveTo(x: number, y: number) { path.push([x, y]) },
-    lineTo(x: number, y: number) { path.push([x, y]) },
-    stroke() { strokes.push({ color: String(this.strokeStyle), width: this.lineWidth, dashed: dash.length > 0, points: [...path] }) },
-    setLineDash(next: number[]) { dash = next },
-    fillRect(x: number, y: number, w: number, h: number) { rects.push({ x, y, w, h, fill: String(this.fillStyle) }) },
-    fillText(text: string, x: number, y: number) { texts.push({ text, x, y, fill: String(this.fillStyle) }) },
-    strokeText(text: string) { halos.push({ text, stroke: String(this.strokeStyle), width: this.lineWidth }) },
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    clearRect() {
+      rects.length = 0
+      texts.length = 0
+      strokes.length = 0
+    },
+    save() {},
+    restore() {},
+    clip() {},
+    rect() {},
+    beginPath() {
+      path = []
+    },
+    moveTo(x: number, y: number) {
+      path.push([x, y])
+    },
+    lineTo(x: number, y: number) {
+      path.push([x, y])
+    },
+    stroke() {
+      strokes.push({
+        color: String(this.strokeStyle),
+        width: this.lineWidth,
+        dashed: dash.length > 0,
+        points: [...path],
+      })
+    },
+    setLineDash(next: number[]) {
+      dash = next
+    },
+    fillRect(x: number, y: number, w: number, h: number) {
+      rects.push({ x, y, w, h, fill: String(this.fillStyle) })
+    },
+    fillText(text: string, x: number, y: number) {
+      texts.push({ text, x, y, fill: String(this.fillStyle) })
+    },
+    strokeText(text: string) {
+      halos.push({ text, stroke: String(this.strokeStyle), width: this.lineWidth })
+    },
     lineJoin: 'miter',
-    measureText(text: string) { return { width: text.length * 6 } },
+    measureText(text: string) {
+      return { width: text.length * 6 }
+    },
   }
   return { g: g as unknown as CanvasRenderingContext2D, rects, texts, strokes, halos }
 }
 
 const colors: HeatmapColors = {
-  background: '#101010', axis: '#111111', text: '#eeeeee', muted: '#888888', grid: '#222222', ask: '#ff0000', bid: '#00ff00',
-  buy: '#00aa00', sell: '#aa0000', now: '#ffcc00', crosshair: '#cccccc', labelText: '#000001',
+  background: '#101010',
+  axis: '#111111',
+  text: '#eeeeee',
+  muted: '#888888',
+  grid: '#222222',
+  ask: '#ff0000',
+  bid: '#00ff00',
+  buy: '#00aa00',
+  sell: '#aa0000',
+  now: '#ffcc00',
+  crosshair: '#cccccc',
+  labelText: '#000001',
 }
 
 // 400 × 200 的画面：时间 [0, 10000]，档 [100, 110)（每档 20 像素），一档 0.5 元。
 const base: OverlayInput = {
-  width: 470, height: 200 + TIME_AXIS_HEIGHT, plotWidth: 400, plotHeight: 200,
-  window: { left: 0, right: 10_000, bottom: 99.5, top: 109.5 }, levelPrice: 0.5, decimals: 1, colors, font: '11px monospace', ratio: 1,
-  now: null, labels: null, depth: null, volume: null, crosshair: null,
+  width: 470,
+  height: 200 + TIME_AXIS_HEIGHT,
+  plotWidth: 400,
+  plotHeight: 200,
+  window: { left: 0, right: 10_000, bottom: 99.5, top: 109.5 },
+  levelPrice: 0.5,
+  decimals: 1,
+  colors,
+  font: '11px monospace',
+  ratio: 1,
+  now: null,
+  labels: null,
+  depth: null,
+  volume: null,
+  crosshair: null,
 }
 
 describe('热力图的文字层', () => {
@@ -92,8 +160,13 @@ describe('热力图的文字层', () => {
   it('「现在」线、盘口条（每档撑满、相邻两档连成一片，最大的最长）、成交量（买卖分开）', () => {
     const { g, rects } = recorder()
     drawOverlay(g, {
-      ...base, now: 8_500,
-      depth: [{ level: 106, amount: 10, side: 'ask' }, { level: 105, amount: 8, side: 'ask' }, { level: 103, amount: 5, side: 'bid' }],
+      ...base,
+      now: 8_500,
+      depth: [
+        { level: 106, amount: 10, side: 'ask' },
+        { level: 105, amount: 8, side: 'ask' },
+        { level: 103, amount: 5, side: 'bid' },
+      ],
       volume: [{ x: 10, width: 4, buy: 2, sell: 1 }],
     })
     expect(rects.find((rect) => rect.fill === colors.now)!.x).toBe(340)
@@ -112,7 +185,15 @@ describe('热力图的文字层', () => {
 
   it('175% 缩放：「现在」线、盘口条的边都落在整物理像素上，细线是整数个物理像素宽', () => {
     const { g, rects } = recorder()
-    drawOverlay(g, { ...base, ratio: 1.75, now: 8_437, depth: [{ level: 105, amount: 10, side: 'ask' }, { level: 104, amount: 7, side: 'ask' }] })
+    drawOverlay(g, {
+      ...base,
+      ratio: 1.75,
+      now: 8_437,
+      depth: [
+        { level: 105, amount: 10, side: 'ask' },
+        { level: 104, amount: 7, side: 'ask' },
+      ],
+    })
     const onPixel = (css: number) => Math.abs(css * 1.75 - Math.round(css * 1.75)) < 1e-9
     const now = rects.find((rect) => rect.fill === colors.now)!
     expect(onPixel(now.x) && onPixel(now.w)).toBe(true)
@@ -140,17 +221,29 @@ describe('热力图的文字层', () => {
 describe('热力图 3D 的刻度', () => {
   const project = (x: number, y: number, z: number): [number, number] => [40 + x * 0.8 - z * 0.2, 260 + z * 0.9 - y]
   const ticks: Ticks3dInput = {
-    width: 400, height: 300, window: base.window, levelPrice: 0.5, decimals: 1, colors, font: '11px monospace',
-    now: 5_000, project, eye: { x: 300, z: 500 }, target: { x: 200, z: -150 }, labels: null, ratio: 1,
+    width: 400,
+    height: 300,
+    window: base.window,
+    levelPrice: 0.5,
+    decimals: 1,
+    colors,
+    font: '11px monospace',
+    now: 5_000,
+    project,
+    eye: { x: 300, z: 500 },
+    target: { x: 200, z: -150 },
+    labels: null,
+    ratio: 1,
   }
   const zOf = (level: number) => -((level - 99.5) / 10) * 300
   const prices = <T extends { text: string }>(texts: T[]) => texts.filter((text) => !text.text.includes(':'))
   const times = <T extends { text: string }>(texts: T[]) => texts.filter((text) => text.text.includes(':'))
   /** 标出来的字占的框（假画布量字宽是 6 像素一个字）；价格按左对齐、时间按居中，高 16。 */
-  const boxes = (texts: { text: string; x: number; y: number }[]) => texts.map((text) => {
-    const w = text.text.length * 6
-    return text.text.includes(':') ? [text.x - w / 2, text.y, w, 16] : [text.x, text.y - 8, w, 16]
-  })
+  const boxes = (texts: { text: string; x: number; y: number }[]) =>
+    texts.map((text) => {
+      const w = text.text.length * 6
+      return text.text.includes(':') ? [text.x - w / 2, text.y, w, 16] : [text.x, text.y - 8, w, 16]
+    })
 
   it('价格刻度沿「现在」那一刻的地面边、标在时间往后的那边；时间刻度沿靠镜头的地面边、标在下面；不标高度', () => {
     const { g, texts, rects, strokes } = recorder()
@@ -205,7 +298,9 @@ describe('热力图 3D 的刻度', () => {
     // 近处（低价）一档投得开，远处（高价）挤在一起。
     const { g, texts } = recorder()
     drawTicks3d(g, { ...ticks, project: (x, y, z) => [40 + x * 0.8, 290 - 280 * Math.sqrt(-z / 300) - y] })
-    const levels = prices(texts).map((text) => Number(text.text) / 0.5).sort((a, b) => a - b)
+    const levels = prices(texts)
+      .map((text) => Number(text.text) / 0.5)
+      .sort((a, b) => a - b)
     expect(levels.length).toBeGreaterThan(1)
     const steps = new Set(levels.slice(1).map((level, index) => level - levels[index]))
     expect(steps.size).toBe(1)
@@ -213,14 +308,18 @@ describe('热力图 3D 的刻度', () => {
 
   it('价格线在画面上横着走：按字宽隔开（字宽加空隙），整条同一个步长', () => {
     // 档沿屏幕横着排，一档 13 像素；价格标签 4 个字（24 像素），加 4 像素空隙要 28 像素：隔两档（26 像素）也不够。
-    const sideways = (x: number, y: number, z: number): [number, number] => [40 - z * (13 / 30) + x * 0.01, 150 - y + x * 0.2]
+    const sideways = (x: number, y: number, z: number): [number, number] => [
+      40 - z * (13 / 30) + x * 0.01,
+      150 - y + x * 0.2,
+    ]
     const { g, texts } = recorder()
     drawTicks3d(g, { ...ticks, project: sideways })
     const placed = prices(texts).sort((a, b) => a.x - b.x)
     expect(placed.length).toBeGreaterThan(1)
     const levels = placed.map((text) => Number(text.text) / 0.5)
     expect(new Set(levels.slice(1).map((level, index) => level - levels[index])).size).toBe(1)
-    for (let index = 1; index < placed.length; index += 1) expect(placed[index].x - placed[index - 1].x).toBeGreaterThanOrEqual(28)
+    for (let index = 1; index < placed.length; index += 1)
+      expect(placed[index].x - placed[index - 1].x).toBeGreaterThanOrEqual(28)
   })
 
   it('标出来的字不叠：价格与时间挤到一块时先标的留下', () => {
@@ -232,13 +331,21 @@ describe('热力图 3D 的刻度', () => {
     for (let a = 0; a < placed.length; a += 1) {
       for (let b = a + 1; b < placed.length; b += 1) {
         const [p, q] = [placed[a], placed[b]]
-        expect(p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3], `${texts[a].text} / ${texts[b].text}`).toBe(false)
+        expect(
+          p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3],
+          `${texts[a].text} / ${texts[b].text}`,
+        ).toBe(false)
       }
     }
   })
 
   it('投到镜头后面、出了画布的不标；投影坏了（同一点、不是数）也不会卡住', () => {
-    for (const broken of [() => null, (x: number, y: number, z: number): [number, number] => [x + 1_000, z - y], (): [number, number] => [10, 10], (): [number, number] => [Number.NaN, Number.NaN]]) {
+    for (const broken of [
+      () => null,
+      (x: number, y: number, z: number): [number, number] => [x + 1_000, z - y],
+      (): [number, number] => [10, 10],
+      (): [number, number] => [Number.NaN, Number.NaN],
+    ]) {
       const { g, texts } = recorder()
       drawTicks3d(g, { ...ticks, project: broken })
       expect(texts).toEqual([])
@@ -248,11 +355,16 @@ describe('热力图 3D 的刻度', () => {
   it('买一卖一：标在「现在」那条边上那一档投影后的位置、刻度那一边，卖一红底、买一绿底、字用标签色；叠上的普通刻度让开', () => {
     const { g, rects, texts } = recorder()
     drawTicks3d(g, { ...ticks, labels: { bid: 104, ask: 105 } })
-    for (const [level, fill, text] of [[105, colors.ask, '52.5'], [104, colors.bid, '52.0']] as const) {
+    for (const [level, fill, text] of [
+      [105, colors.ask, '52.5'],
+      [104, colors.bid, '52.0'],
+    ] as const) {
       const [x, y] = project(200, 0, zOf(level))
       const rect = rects.find((one) => one.fill === fill)!
       // 框从刻度的位置（投影点往右 6）起，字两边各留 4，高 16、竖着居中。
-      expect([rect.x, rect.y, rect.w, rect.h]).toEqual([x + 6, y - 8, text.length * 6 + 8, 16].map((value) => Math.round(value)))
+      expect([rect.x, rect.y, rect.w, rect.h]).toEqual(
+        [x + 6, y - 8, text.length * 6 + 8, 16].map((value) => Math.round(value)),
+      )
       const label = texts.find((one) => one.text === text && one.fill === colors.labelText)!
       expect([label.x, label.y]).toEqual([x + 6 + 4, y])
       // 同一档的普通刻度让给标签，不再写一遍。

@@ -1,9 +1,47 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
-import { Activity, Building2, Check, ChevronDown, Coins, Globe, Landmark, Layers, LayoutGrid, Search, SquareFunction, Star, X, type LucideIcon } from 'lucide-react'
+import {
+  Activity,
+  Building2,
+  Check,
+  ChevronDown,
+  Coins,
+  Globe,
+  Landmark,
+  Layers,
+  LayoutGrid,
+  Search,
+  SquareFunction,
+  Star,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
-import { CATEGORIES, PRODUCTS, QUOTES, SAVED_VIEWS, activeView, applyView, categoryName, emptyFilter, parseSymbolQuery, parseSymbolRef, productName, productsFor, queryChips, searchInstruments, venueById, venuesFor, type AssetRow, type Category, type InstrumentRow, type ProductType, type Quote, type SymbolFilter } from '@katanaview/market'
+import {
+  CATEGORIES,
+  PRODUCTS,
+  QUOTES,
+  SAVED_VIEWS,
+  activeView,
+  applyView,
+  categoryName,
+  emptyFilter,
+  parseSymbolQuery,
+  parseSymbolRef,
+  productName,
+  productsFor,
+  queryChips,
+  searchInstruments,
+  venueById,
+  venuesFor,
+  type AssetRow,
+  type Category,
+  type InstrumentRow,
+  type ProductType,
+  type Quote,
+  type SymbolFilter,
+} from '@katanaview/market'
 import { AssetIcon, assetName } from '../ui/AssetIcon'
 import type { DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
@@ -19,14 +57,36 @@ import { Led } from '../ui/Led'
 // 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」时选中的品种加到图上比较，不换品种；「新面板」还没做，置灰。
 // 只有能对比的面板（图表）出这一栏。
 
-const COMPARE = [['none', '无'], ['percent', '相同百分比坐标轴'], ['scale', '新价格坐标轴'], ['pane', '新面板']] as const
+const COMPARE = [
+  ['none', '无'],
+  ['percent', '相同百分比坐标轴'],
+  ['scale', '新价格坐标轴'],
+  ['pane', '新面板'],
+] as const
 type Compare = (typeof COMPARE)[number][0]
 
-const VIEW_ICONS: Record<string, LucideIcon> = { all: LayoutGrid, hyperliquid: Activity, cme: Layers, us: Landmark, hk: Building2, ashare: Building2 }
+const VIEW_ICONS: Record<string, LucideIcon> = {
+  all: LayoutGrid,
+  hyperliquid: Activity,
+  cme: Layers,
+  us: Landmark,
+  hk: Building2,
+  ashare: Building2,
+}
 
 type Instruments = Extract<ShellDialog, { type: 'instruments' }>
 
-export function SymbolSearch({ dialog, directory, picked, canCompare, onOpenChange, onConnect, onFormula, onPick, onRetry }: {
+export function SymbolSearch({
+  dialog,
+  directory,
+  picked,
+  canCompare,
+  onOpenChange,
+  onConnect,
+  onFormula,
+  onPick,
+  onRetry,
+}: {
   dialog: Instruments | null
   /** null = 没有连接任何数据源 */
   directory: DirectoryState | null
@@ -52,14 +112,18 @@ export function SymbolSearch({ dialog, directory, picked, canCompare, onOpenChan
   useEffect(() => {
     if (!dialog) return
     setQuery(dialog.query ?? '')
-    setCurrent(dialog.mode === 'watchlist' ? null : dialog.symbol ?? null)
+    setCurrent(dialog.mode === 'watchlist' ? null : (dialog.symbol ?? null))
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
     setActive(0)
     setNote(null)
   }, [dialog])
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
-  const rows = useMemo(() => directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parsed, filter) : [], [directory, parsed, filter])
+  const rows = useMemo(
+    () =>
+      directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parsed, filter) : [],
+    [directory, parsed, filter],
+  )
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'percent' || compare === 'scale' ? compare : null)
@@ -68,175 +132,398 @@ export function SymbolSearch({ dialog, directory, picked, canCompare, onOpenChan
   const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return
-    if (event.key === 'ArrowDown') { event.preventDefault(); setActive((index) => Math.min(rows.length - 1, index + 1)) }
-    if (event.key === 'ArrowUp') { event.preventDefault(); setActive((index) => Math.max(0, index - 1)) }
-    if (event.key === 'Enter' && activeRow) { event.preventDefault(); pick(activeRow.instruments[0].instrument.ref) }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActive((index) => Math.min(rows.length - 1, index + 1))
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive((index) => Math.max(0, index - 1))
+    }
+    if (event.key === 'Enter' && activeRow) {
+      event.preventDefault()
+      pick(activeRow.instruments[0].instrument.ref)
+    }
   }
   const chips = queryChips(parsed)
   const view = activeView(filter)
-  const setCategory = (category: Category) => setFilter((value) => ({
-    ...value,
-    category,
-    venues: value.venues.filter((id) => venuesFor(category).some((venue) => venue.id === id)),
-    products: value.products.filter((id) => productsFor(category).includes(id)),
-  }))
-  const toggleProduct = (id: ProductType) => setFilter((value) => ({ ...value, products: value.products.includes(id) ? value.products.filter((item) => item !== id) : [...value.products, id] }))
+  const setCategory = (category: Category) =>
+    setFilter((value) => ({
+      ...value,
+      category,
+      venues: value.venues.filter((id) => venuesFor(category).some((venue) => venue.id === id)),
+      products: value.products.filter((id) => productsFor(category).includes(id)),
+    }))
+  const toggleProduct = (id: ProductType) =>
+    setFilter((value) => ({
+      ...value,
+      products: value.products.includes(id) ? value.products.filter((item) => item !== id) : [...value.products, id],
+    }))
   const currentRef = current ? parseSymbolRef(current) : null
 
-  return <Dialog.Root open={dialog !== null} onOpenChange={onOpenChange}>
-    <Dialog.Portal>
-      <Dialog.Backdrop className="k-dlg-backdrop" />
-      <Dialog.Popup className="kc-ss">
-        <Dialog.Title className="kc-visually-hidden">{dialog?.mode === 'compare' ? '叠加品种' : adding ? '加入自选' : '品种搜索'}</Dialog.Title>
-        <Dialog.Description className="kc-visually-hidden">搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。</Dialog.Description>
-        <header className="kc-ss-head">
-          <label className="kc-ss-search">
-            <Search />
-            {currentRef && <span className="kc-ss-current" title={`当前：${current}`}>
-              {currentRef.venue && <VenueLogo venue={currentRef.venue} />}
-              <b>{currentRef.code}</b>
-              <button type="button" aria-label="不按当前品种" onClick={() => setCurrent(null)}><X /></button>
-            </span>}
-            <input autoFocus aria-label="搜索品种" placeholder="搜索，或输入比值，如 SPY/GLD" value={query} onChange={(event) => { setQuery(event.target.value); setActive(0) }} onKeyDown={onKeyDown} />
-            {query && <button type="button" className="kc-ss-clear" aria-label="清空搜索" onClick={() => setQuery('')}><X /></button>}
-          </label>
-          <nav className="kc-ss-cats" aria-label="分类">
-            {CATEGORIES.map(([id, label]) => <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>{label}</button>)}
-            <button type="button" className="kc-ss-tool" aria-label="公式" title="公式 — 用 ÷ − + × 组合品种" onClick={onFormula}><SquareFunction /></button>
-          </nav>
-        </header>
-        <div className="kc-ss-body">
-          <aside className="kc-ss-rail" aria-label="筛选">
-            <section>
-              <div className="kc-ss-eyebrow">已保存视图</div>
-              <div className="kc-ss-options" role="radiogroup" aria-label="已保存视图">
-                {SAVED_VIEWS.map((item) => {
-                  const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
-                  return <button type="button" role="radio" key={item.id} aria-checked={view === item.id} onClick={() => setFilter(applyView(item.id))}>
-                    <Icon /><span>{item.name}</span>{view === item.id && <Check className="kc-ss-check" />}
+  return (
+    <Dialog.Root open={dialog !== null} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="k-dlg-backdrop" />
+        <Dialog.Popup className="kc-ss">
+          <Dialog.Title className="kc-visually-hidden">
+            {dialog?.mode === 'compare' ? '叠加品种' : adding ? '加入自选' : '品种搜索'}
+          </Dialog.Title>
+          <Dialog.Description className="kc-visually-hidden">
+            搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。
+          </Dialog.Description>
+          <header className="kc-ss-head">
+            <label className="kc-ss-search">
+              <Search />
+              {currentRef && (
+                <span className="kc-ss-current" title={`当前：${current}`}>
+                  {currentRef.venue && <VenueLogo venue={currentRef.venue} />}
+                  <b>{currentRef.code}</b>
+                  <button type="button" aria-label="不按当前品种" onClick={() => setCurrent(null)}>
+                    <X />
                   </button>
-                })}
-              </div>
-            </section>
-            <hr />
-            <section>
-              <div className="kc-ss-eyebrow">筛选</div>
-              <div className="kc-ss-field">
-                <span>交易所</span>
-                <VenueFilter category={filter.category} value={filter.venues} onValue={(venues) => setFilter((value) => ({ ...value, venues }))} />
-              </div>
-              <div className="kc-ss-field">
-                <span>计价货币</span>
-                <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
-              </div>
-              {productsFor(filter.category).length > 0 && <div className="kc-ss-field">
-                <span>产品类型</span>
-                <div className="kc-ss-pills" role="group" aria-label="产品类型">
-                  {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) =>
-                    <button type="button" key={id} aria-pressed={filter.products.includes(id)} onClick={() => toggleProduct(id)}>{label}</button>)}
+                </span>
+              )}
+              <input
+                autoFocus
+                aria-label="搜索品种"
+                placeholder="搜索，或输入比值，如 SPY/GLD"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setActive(0)
+                }}
+                onKeyDown={onKeyDown}
+              />
+              {query && (
+                <button type="button" className="kc-ss-clear" aria-label="清空搜索" onClick={() => setQuery('')}>
+                  <X />
+                </button>
+              )}
+            </label>
+            <nav className="kc-ss-cats" aria-label="分类">
+              {CATEGORIES.map(([id, label]) => (
+                <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="kc-ss-tool"
+                aria-label="公式"
+                title="公式 — 用 ÷ − + × 组合品种"
+                onClick={onFormula}
+              >
+                <SquareFunction />
+              </button>
+            </nav>
+          </header>
+          <div className="kc-ss-body">
+            <aside className="kc-ss-rail" aria-label="筛选">
+              <section>
+                <div className="kc-ss-eyebrow">已保存视图</div>
+                <div className="kc-ss-options" role="radiogroup" aria-label="已保存视图">
+                  {SAVED_VIEWS.map((item) => {
+                    const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
+                    return (
+                      <button
+                        type="button"
+                        role="radio"
+                        key={item.id}
+                        aria-checked={view === item.id}
+                        onClick={() => setFilter(applyView(item.id))}
+                      >
+                        <Icon />
+                        <span>{item.name}</span>
+                        {view === item.id && <Check className="kc-ss-check" />}
+                      </button>
+                    )
+                  })}
                 </div>
-              </div>}
-            </section>
-            {!adding && canCompare && <><hr />
-            <section>
-              <div className="kc-ss-eyebrow">图表对比</div>
-              <div className="kc-ss-options" role="radiogroup" aria-label="图表对比">
-                {COMPARE.map(([id, label]) => <button type="button" role="radio" key={id} aria-checked={compare === id} onClick={() => setCompare(id)}
-                  disabled={id === 'pane'} title={id === 'pane' ? '还没做：引擎的副图现在只给指标用' : undefined}>
-                  <span>{label}</span>{compare === id && <Check className="kc-ss-check" />}
-                </button>)}
+              </section>
+              <hr />
+              <section>
+                <div className="kc-ss-eyebrow">筛选</div>
+                <div className="kc-ss-field">
+                  <span>交易所</span>
+                  <VenueFilter
+                    category={filter.category}
+                    value={filter.venues}
+                    onValue={(venues) => setFilter((value) => ({ ...value, venues }))}
+                  />
+                </div>
+                <div className="kc-ss-field">
+                  <span>计价货币</span>
+                  <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
+                </div>
+                {productsFor(filter.category).length > 0 && (
+                  <div className="kc-ss-field">
+                    <span>产品类型</span>
+                    <div className="kc-ss-pills" role="group" aria-label="产品类型">
+                      {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) => (
+                        <button
+                          type="button"
+                          key={id}
+                          aria-pressed={filter.products.includes(id)}
+                          onClick={() => toggleProduct(id)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+              {!adding && canCompare && (
+                <>
+                  <hr />
+                  <section>
+                    <div className="kc-ss-eyebrow">图表对比</div>
+                    <div className="kc-ss-options" role="radiogroup" aria-label="图表对比">
+                      {COMPARE.map(([id, label]) => (
+                        <button
+                          type="button"
+                          role="radio"
+                          key={id}
+                          aria-checked={compare === id}
+                          onClick={() => setCompare(id)}
+                          disabled={id === 'pane'}
+                          title={id === 'pane' ? '还没做：引擎的副图现在只给指标用' : undefined}
+                        >
+                          <span>{label}</span>
+                          {compare === id && <Check className="kc-ss-check" />}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
+            </aside>
+            <section className="kc-ss-assets" aria-label="资产">
+              <div className="kc-ss-col-head">
+                <b>资产</b>
+                {parsed.ratio && <span className="kc-ss-chip">比值</span>}
+                {chips.map((chip) => (
+                  <span className="kc-ss-chip" key={chip}>
+                    {chip}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`}
+                  aria-pressed={favoritesOnly}
+                  aria-label="只看收藏"
+                  title="只看收藏"
+                  onClick={() => setFavoritesOnly((value) => !value)}
+                >
+                  <Star />
+                </button>
               </div>
-            </section></>}
-          </aside>
-          <section className="kc-ss-assets" aria-label="资产">
-            <div className="kc-ss-col-head">
-              <b>资产</b>
-              {parsed.ratio && <span className="kc-ss-chip">比值</span>}
-              {chips.map((chip) => <span className="kc-ss-chip" key={chip}>{chip}</span>)}
-              <button type="button" className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`} aria-pressed={favoritesOnly} aria-label="只看收藏" title="只看收藏" onClick={() => setFavoritesOnly((value) => !value)}><Star /></button>
-            </div>
-            <div className="kc-ss-list">
-              <AssetList directory={directory} rows={rows} active={Math.min(active, rows.length - 1)} picked={picked} onActive={setActive} onPick={pick} onConnect={onConnect} onRetry={onRetry} />
-            </div>
-            {note && <p role="status" className="kc-ss-note">{note}</p>}
-          </section>
-          <aside className="kc-ss-venues" aria-label="交易场所">
-            <div className="kc-ss-col-head">
-              {activeRow ? <><b>{activeRow.base}</b><span className="kc-ss-sub">{assetName(activeRow.base) ?? activeRow.base} · {categoryName(activeRow.category)}</span></> : <b>交易场所</b>}
-              <span className="kc-ss-count">{activeRow ? `${activeRow.instruments.length} 个合约` : '0 个'}</span>
-            </div>
-            <div className="kc-ss-venue-card">
-              {activeRow ? activeRow.instruments.map((row) => <VenueRow key={row.instrument.ref} row={row} picked={picked?.has(row.instrument.ref)} onPick={pick} />)
-                : <p><Led label={directory ? '已连接' : '未连接'} state={directory?.status === 'ready' ? 'ok' : 'off'} />选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。</p>}
-            </div>
-          </aside>
-        </div>
-        <footer className="kc-ss-foot">
-          <span><kbd className="k-kbd">↑↓</kbd>导航</span>
-          <span><kbd className="k-kbd">↵</kbd>{adding ? '加入 / 去掉' : '打开'}</span>
-          <span><kbd className="k-kbd">Esc</kbd>关闭</span>
-        </footer>
-      </Dialog.Popup>
-    </Dialog.Portal>
-  </Dialog.Root>
+              <div className="kc-ss-list">
+                <AssetList
+                  directory={directory}
+                  rows={rows}
+                  active={Math.min(active, rows.length - 1)}
+                  picked={picked}
+                  onActive={setActive}
+                  onPick={pick}
+                  onConnect={onConnect}
+                  onRetry={onRetry}
+                />
+              </div>
+              {note && (
+                <p role="status" className="kc-ss-note">
+                  {note}
+                </p>
+              )}
+            </section>
+            <aside className="kc-ss-venues" aria-label="交易场所">
+              <div className="kc-ss-col-head">
+                {activeRow ? (
+                  <>
+                    <b>{activeRow.base}</b>
+                    <span className="kc-ss-sub">
+                      {assetName(activeRow.base) ?? activeRow.base} · {categoryName(activeRow.category)}
+                    </span>
+                  </>
+                ) : (
+                  <b>交易场所</b>
+                )}
+                <span className="kc-ss-count">{activeRow ? `${activeRow.instruments.length} 个合约` : '0 个'}</span>
+              </div>
+              <div className="kc-ss-venue-card">
+                {activeRow ? (
+                  activeRow.instruments.map((row) => (
+                    <VenueRow
+                      key={row.instrument.ref}
+                      row={row}
+                      picked={picked?.has(row.instrument.ref)}
+                      onPick={pick}
+                    />
+                  ))
+                ) : (
+                  <p>
+                    <Led label={directory ? '已连接' : '未连接'} state={directory?.status === 'ready' ? 'ok' : 'off'} />
+                    选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。
+                  </p>
+                )}
+              </div>
+            </aside>
+          </div>
+          <footer className="kc-ss-foot">
+            <span>
+              <kbd className="k-kbd">↑↓</kbd>导航
+            </span>
+            <span>
+              <kbd className="k-kbd">↵</kbd>
+              {adding ? '加入 / 去掉' : '打开'}
+            </span>
+            <span>
+              <kbd className="k-kbd">Esc</kbd>关闭
+            </span>
+          </footer>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
 }
 
 /** 交易所多选下拉（照 OpenMarket scope-filter-menu）：搜索 + 两列勾选 + 全选 / 全部清除 / 完成。按当前分类列出。 */
-function VenueFilter({ category, value, onValue }: { category: Category; value: string[]; onValue: (venues: string[]) => void }) {
+function VenueFilter({
+  category,
+  value,
+  onValue,
+}: {
+  category: Category
+  value: string[]
+  onValue: (venues: string[]) => void
+}) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const all = venuesFor(category)
-  const shown = all.filter((venue) => !search.trim() || [venue.name, venue.id, ...(venue.aliases ?? [])].some((word) => word.toLowerCase().includes(search.trim().toLowerCase())))
-  const label = value.length === 0 ? '任意交易所' : value.length === 1 ? all.find((venue) => venue.id === value[0])?.name ?? value[0] : `${value.length} 个交易所`
+  const shown = all.filter(
+    (venue) =>
+      !search.trim() ||
+      [venue.name, venue.id, ...(venue.aliases ?? [])].some((word) =>
+        word.toLowerCase().includes(search.trim().toLowerCase()),
+      ),
+  )
+  const label =
+    value.length === 0
+      ? '任意交易所'
+      : value.length === 1
+        ? (all.find((venue) => venue.id === value[0])?.name ?? value[0])
+        : `${value.length} 个交易所`
   const toggle = (id: string) => onValue(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
-  return <Popover.Root open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch('') }}>
-    <Popover.Trigger className="kc-ss-refine" aria-label={`交易所：${label}`}><Globe /><span>{label}</span><ChevronDown className="kc-ss-chevron" /></Popover.Trigger>
-    <Popover.Portal>
-      <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-        <Popover.Popup className="k-pop kc-venue-pop" aria-label="交易所">
-          <label className="kc-venue-search"><Search /><input autoFocus aria-label="筛选交易所" placeholder="筛选交易所" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-          <div className="kc-venue-grid" role="group" aria-label="交易所列表">
-            {shown.length === 0 && <p className="kc-venue-empty">没有匹配的交易所</p>}
-            {shown.map((venue) => {
-              const checked = value.includes(venue.id)
-              return <button type="button" key={venue.id} role="checkbox" aria-checked={checked} className="kc-venue-item" onClick={() => toggle(venue.id)}>
-                <VenueLogo venue={venue} />
-                <span className="kc-venue-name">{venue.name}</span>
-                <Led label={`${venue.name} 未连接`} />
-                <span className="kc-venue-check">{checked && <Check />}</span>
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) setSearch('')
+      }}
+    >
+      <Popover.Trigger className="kc-ss-refine" aria-label={`交易所：${label}`}>
+        <Globe />
+        <span>{label}</span>
+        <ChevronDown className="kc-ss-chevron" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
+          <Popover.Popup className="k-pop kc-venue-pop" aria-label="交易所">
+            <label className="kc-venue-search">
+              <Search />
+              <input
+                autoFocus
+                aria-label="筛选交易所"
+                placeholder="筛选交易所"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <div className="kc-venue-grid" role="group" aria-label="交易所列表">
+              {shown.length === 0 && <p className="kc-venue-empty">没有匹配的交易所</p>}
+              {shown.map((venue) => {
+                const checked = value.includes(venue.id)
+                return (
+                  <button
+                    type="button"
+                    key={venue.id}
+                    role="checkbox"
+                    aria-checked={checked}
+                    className="kc-venue-item"
+                    onClick={() => toggle(venue.id)}
+                  >
+                    <VenueLogo venue={venue} />
+                    <span className="kc-venue-name">{venue.name}</span>
+                    <Led label={`${venue.name} 未连接`} />
+                    <span className="kc-venue-check">{checked && <Check />}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <footer className="kc-venue-foot">
+              <button type="button" onClick={() => onValue(all.map((venue) => venue.id))}>
+                全选
               </button>
-            })}
-          </div>
-          <footer className="kc-venue-foot">
-            <button type="button" onClick={() => onValue(all.map((venue) => venue.id))}>全选</button>
-            <button type="button" disabled={value.length === 0} onClick={() => onValue([])}>全部清除</button>
-            <button type="button" className="kc-venue-done" onClick={() => setOpen(false)}>完成</button>
-          </footer>
-        </Popover.Popup>
-      </Popover.Positioner>
-    </Popover.Portal>
-  </Popover.Root>
+              <button type="button" disabled={value.length === 0} onClick={() => onValue([])}>
+                全部清除
+              </button>
+              <button type="button" className="kc-venue-done" onClick={() => setOpen(false)}>
+                完成
+              </button>
+            </footer>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
 }
 
 function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote: Quote | null) => void }) {
   const label = value ?? '任意计价货币'
-  return <Menu.Root modal={false}>
-    <Menu.Trigger className="kc-ss-refine" aria-label={`计价货币：${label}`}><Coins /><span>{label}</span><ChevronDown className="kc-ss-chevron" /></Menu.Trigger>
-    <Menu.Portal><Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-      <Menu.Popup className="k-pop kc-quote-pop" aria-label="计价货币">
-        <MenuEntries entries={[
-          { type: 'item', label: '任意计价货币', checked: value === null, onSelect: () => onValue(null) },
-          ...QUOTES.map((quote) => ({ type: 'item' as const, label: quote, checked: value === quote, onSelect: () => onValue(quote) })),
-        ]} />
-      </Menu.Popup>
-    </Menu.Positioner></Menu.Portal>
-  </Menu.Root>
+  return (
+    <Menu.Root modal={false}>
+      <Menu.Trigger className="kc-ss-refine" aria-label={`计价货币：${label}`}>
+        <Coins />
+        <span>{label}</span>
+        <ChevronDown className="kc-ss-chevron" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
+          <Menu.Popup className="k-pop kc-quote-pop" aria-label="计价货币">
+            <MenuEntries
+              entries={[
+                { type: 'item', label: '任意计价货币', checked: value === null, onSelect: () => onValue(null) },
+                ...QUOTES.map((quote) => ({
+                  type: 'item' as const,
+                  label: quote,
+                  checked: value === quote,
+                  onSelect: () => onValue(quote),
+                })),
+              ]}
+            />
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  )
 }
 
 const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
-const priceText = (value: number, precision: number) => value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
+const priceText = (value: number, precision: number) =>
+  value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
 
-function AssetList({ directory, rows, active, picked, onActive, onPick, onConnect, onRetry }: {
+function AssetList({
+  directory,
+  rows,
+  active,
+  picked,
+  onActive,
+  onPick,
+  onConnect,
+  onRetry,
+}: {
   directory: DirectoryState | null
   rows: AssetRow[]
   active: number
@@ -246,45 +533,110 @@ function AssetList({ directory, rows, active, picked, onActive, onPick, onConnec
   onConnect: () => void
   onRetry: () => void
 }) {
-  if (!directory) return <PanelState tag="未连接" title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
-    <p>品种和行情来自已连接的数据源，现在一个都没连。</p>
-  </PanelState>
-  if (directory.status === 'loading' || directory.status === 'idle') return <PanelState tag="加载中" title="正在取品种目录"><p>已连接数据源里的品种和最新行情。</p></PanelState>
-  if (directory.status === 'error') return <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={onRetry}>重试</Button>}><p>{directory.message}</p></PanelState>
-  if (rows.length === 0) return <PanelState tag="空" title="没有匹配的品种"><p>换个关键词，或者放宽左边的筛选。</p></PanelState>
-  return <div className="kc-ss-assets-list" role="listbox" aria-label="资产">
-    {rows.map((row, index) => {
-      const lead = row.instruments[0]
-      return <div key={row.base} role="option" aria-selected={index === active} className="kc-ss-asset" onMouseEnter={() => onActive(index)} onClick={() => onPick(lead.instrument.ref)}>
-        <AssetIcon base={row.base} />
-        <span className="kc-ss-asset-main">
-          <b>{row.base}</b>
-          <span>{assetName(row.base) ?? row.base} · {categoryName(row.category)}</span>
-        </span>
-        {lead.quote && <span className="kc-ss-asset-price">
-          <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
-          <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(lead.quote.changePercent)}</span>
-        </span>}
-        {picked && <span className="kc-ss-picked">{picked.has(lead.instrument.ref) && <><Check aria-hidden="true" /><span className="kc-visually-hidden">已在列表里</span></>}</span>}
-      </div>
-    })}
-  </div>
+  if (!directory)
+    return (
+      <PanelState tag="未连接" title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
+        <p>品种和行情来自已连接的数据源，现在一个都没连。</p>
+      </PanelState>
+    )
+  if (directory.status === 'loading' || directory.status === 'idle')
+    return (
+      <PanelState tag="加载中" title="正在取品种目录">
+        <p>已连接数据源里的品种和最新行情。</p>
+      </PanelState>
+    )
+  if (directory.status === 'error')
+    return (
+      <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={onRetry}>重试</Button>}>
+        <p>{directory.message}</p>
+      </PanelState>
+    )
+  if (rows.length === 0)
+    return (
+      <PanelState tag="空" title="没有匹配的品种">
+        <p>换个关键词，或者放宽左边的筛选。</p>
+      </PanelState>
+    )
+  return (
+    <div className="kc-ss-assets-list" role="listbox" aria-label="资产">
+      {rows.map((row, index) => {
+        const lead = row.instruments[0]
+        return (
+          <div
+            key={row.base}
+            role="option"
+            aria-selected={index === active}
+            className="kc-ss-asset"
+            onMouseEnter={() => onActive(index)}
+            onClick={() => onPick(lead.instrument.ref)}
+          >
+            <AssetIcon base={row.base} />
+            <span className="kc-ss-asset-main">
+              <b>{row.base}</b>
+              <span>
+                {assetName(row.base) ?? row.base} · {categoryName(row.category)}
+              </span>
+            </span>
+            {lead.quote && (
+              <span className="kc-ss-asset-price">
+                <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
+                <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
+                  {signed(lead.quote.changePercent)}
+                </span>
+              </span>
+            )}
+            {picked && (
+              <span className="kc-ss-picked">
+                {picked.has(lead.instrument.ref) && (
+                  <>
+                    <Check aria-hidden="true" />
+                    <span className="kc-visually-hidden">已在列表里</span>
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 /** picked：往自选里加时，这个合约在不在列表里（undefined 是换品种）。 */
 function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolean; onPick: (ref: string) => void }) {
   const venue = venueById(row.instrument.venue)
-  const title = picked === undefined ? `切换到 ${row.instrument.ref}` : picked ? `从列表去掉 ${row.instrument.ref}` : `加进列表 ${row.instrument.ref}`
-  return <button type="button" className="kc-ss-venue-row" onClick={() => onPick(row.instrument.ref)} title={title} aria-pressed={picked}>
-    {venue && <VenueLogo venue={venue} size={24} />}
-    <span className="kc-ss-venue-main">
-      <b>{row.instrument.base}<i>{row.instrument.quote}</i></b>
-      <span>{venue?.name ?? row.instrument.venue}<em>{productName(row.instrument.product)}</em></span>
-    </span>
-    {row.quote && <span className="kc-ss-asset-price">
-      <b>{priceText(row.quote.last, row.instrument.precision)}</b>
-      <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
-    </span>}
-    {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}
-  </button>
+  const title =
+    picked === undefined
+      ? `切换到 ${row.instrument.ref}`
+      : picked
+        ? `从列表去掉 ${row.instrument.ref}`
+        : `加进列表 ${row.instrument.ref}`
+  return (
+    <button
+      type="button"
+      className="kc-ss-venue-row"
+      onClick={() => onPick(row.instrument.ref)}
+      title={title}
+      aria-pressed={picked}
+    >
+      {venue && <VenueLogo venue={venue} size={24} />}
+      <span className="kc-ss-venue-main">
+        <b>
+          {row.instrument.base}
+          <i>{row.instrument.quote}</i>
+        </b>
+        <span>
+          {venue?.name ?? row.instrument.venue}
+          <em>{productName(row.instrument.product)}</em>
+        </span>
+      </span>
+      {row.quote && (
+        <span className="kc-ss-asset-price">
+          <b>{priceText(row.quote.last, row.instrument.precision)}</b>
+          <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
+        </span>
+      )}
+      {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}
+    </button>
+  )
 }

@@ -25,57 +25,115 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const live = useLiveQuotes(refs, connections)
   const [text, setText] = useState('')
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
-  useEffect(() => { setMessage(null) }, [list.id])
+  useEffect(() => {
+    setMessage(null)
+  }, [list.id])
   const table = useRef<HTMLDivElement>(null)
 
   const rows = refs.map((ref) => {
     // 数据源断开了，留着的旧价不算。
     const connected = sourceFor(ref, connections) !== null
-    return watchRow(ref, directory?.byRef.get(ref), connected ? live.get(ref) ?? directory?.quotes.get(ref) ?? null : null)
+    return watchRow(
+      ref,
+      directory?.byRef.get(ref),
+      connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
+    )
   })
-  const filter: RowFilter = { text, assetClass: String(ctx.settings.assetClass ?? 'all'), venue: String(ctx.settings.venue ?? 'all'), product: String(ctx.settings.product ?? 'all') }
+  const filter: RowFilter = {
+    text,
+    assetClass: String(ctx.settings.assetClass ?? 'all'),
+    venue: String(ctx.settings.venue ?? 'all'),
+    product: String(ctx.settings.product ?? 'all'),
+  }
   const shown = sortRows(filterRows(rows, filter), list.sort)
-  const filtered = text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
+  const filtered =
+    text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
   const clearFilters = () => {
     setText('')
     for (const key of ['assetClass', 'venue', 'product']) ctx.dispatch({ type: 'set', key, value: 'all' })
   }
   const addSymbols = () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id })
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape' && text) { event.stopPropagation(); setText('') }
+    if (event.key === 'Escape' && text) {
+      event.stopPropagation()
+      setText('')
+    }
     // 往下进表：接着用上下键挑。
-    if (event.key === 'ArrowDown') { event.preventDefault(); table.current?.focus() }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      table.current?.focus()
+    }
   }
 
   let content
   if (refs.length === 0) {
-    content = <PanelState tag="空" title={`「${list.name}」还没有品种`} actions={<Button onClick={addSymbols}>添加品种…</Button>}>
-      <p>在品种搜索里点一下加一个，可以连着加几个。</p>
-    </PanelState>
+    content = (
+      <PanelState
+        tag="空"
+        title={`「${list.name}」还没有品种`}
+        actions={<Button onClick={addSymbols}>添加品种…</Button>}
+      >
+        <p>在品种搜索里点一下加一个，可以连着加几个。</p>
+      </PanelState>
+    )
   } else if (shown.length === 0) {
-    content = <PanelState tag="空" title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
-      <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
-    </PanelState>
+    content = (
+      <PanelState tag="空" title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
+        <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
+      </PanelState>
+    )
   } else {
-    content = <WatchlistTable ctx={ctx} list={list} lists={lists} rows={shown} tableRef={table} onAdd={addSymbols} onMessage={(next, bad) => setMessage({ text: next, bad })} />
+    content = (
+      <WatchlistTable
+        ctx={ctx}
+        list={list}
+        lists={lists}
+        rows={shown}
+        tableRef={table}
+        onAdd={addSymbols}
+        onMessage={(next, bad) => setMessage({ text: next, bad })}
+      />
+    )
   }
 
-  return <div className="kc-wl">
-    {!anyConnected(connections) && <div className="kc-wl-note" role="status">
-      <span>没连数据源，价格都不显示。</span>
-      <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>
-    </div>}
-    <label className="kc-wl-search">
-      <Search aria-hidden="true" />
-      <input aria-label={`在「${list.name}」里搜索`} placeholder="搜索品种…" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={onSearchKey} />
-      {text && <button type="button" aria-label="清空搜索" onClick={() => setText('')}><X /></button>}
-    </label>
-    <div className="kc-wl-body">{content}</div>
-    {ctx.instance.group === null && refs.length > 0 && <p className="kc-wl-note is-foot">
-      没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
-    </p>}
-    {/* 状态一直挂着、只换字：读屏才念得出来。 */}
-    <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">{message?.text ?? ''}</p>
-    <span className="kc-visually-hidden" role="status">{filtered && shown.length > 0 ? `显示 ${shown.length} / ${refs.length} 个品种` : ''}</span>
-  </div>
+  return (
+    <div className="kc-wl">
+      {!anyConnected(connections) && (
+        <div className="kc-wl-note" role="status">
+          <span>没连数据源，价格都不显示。</span>
+          <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+            连接…
+          </Button>
+        </div>
+      )}
+      <label className="kc-wl-search">
+        <Search aria-hidden="true" />
+        <input
+          aria-label={`在「${list.name}」里搜索`}
+          placeholder="搜索品种…"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={onSearchKey}
+        />
+        {text && (
+          <button type="button" aria-label="清空搜索" onClick={() => setText('')}>
+            <X />
+          </button>
+        )}
+      </label>
+      <div className="kc-wl-body">{content}</div>
+      {ctx.instance.group === null && refs.length > 0 && (
+        <p className="kc-wl-note is-foot">
+          没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
+        </p>
+      )}
+      {/* 状态一直挂着、只换字：读屏才念得出来。 */}
+      <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">
+        {message?.text ?? ''}
+      </p>
+      <span className="kc-visually-hidden" role="status">
+        {filtered && shown.length > 0 ? `显示 ${shown.length} / ${refs.length} 个品种` : ''}
+      </span>
+    </div>
+  )
 }

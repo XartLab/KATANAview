@@ -5,7 +5,11 @@ import { LIQUIDATION_TIERS, scaledTiers, TRADE_TIERS, type FlowSection } from '.
 // 成交与强平的设置换成画法参数。两段的显示、分隔条的位置、门槛与倍数、提示音照 OpenMarket 的 T&L Settings；
 // 外观照表格面板共用的三组（kit/table-appearance.ts），行高默认 25px（OpenMarket 的普通行高）。
 
-export const SECTIONS = [['both', '两段'], ['trades', '成交'], ['liquidations', '强平']] as const
+export const SECTIONS = [
+  ['both', '两段'],
+  ['trades', '成交'],
+  ['liquidations', '强平'],
+] as const
 export type SectionsSetting = (typeof SECTIONS)[number][0]
 
 export const DEFAULT_ROW_HEIGHT = 25
@@ -38,10 +42,14 @@ export function flowSettings(settings: Settings): FlowSettings {
       liquidations: scaledTiers(tiersOf(settings, 'liquidationTier', LIQUIDATION_TIERS), multiplier),
     },
     sound: { trades: settings.tradeSound === true, liquidations: settings.liquidationSound === true },
-    colors: { buy: typeof settings.buyColor === 'string' ? settings.buyColor.trim() : '', sell: typeof settings.sellColor === 'string' ? settings.sellColor.trim() : '' },
+    colors: {
+      buy: typeof settings.buyColor === 'string' ? settings.buyColor.trim() : '',
+      sell: typeof settings.sellColor === 'string' ? settings.sellColor.trim() : '',
+    },
     appearance: tableAppearance(settings),
   }
 }
 
 /** 这一段显示不显示。 */
-export const sectionShown = (sections: SectionsSetting, section: FlowSection) => sections === 'both' || sections === section
+export const sectionShown = (sections: SectionsSetting, section: FlowSection) =>
+  sections === 'both' || sections === section

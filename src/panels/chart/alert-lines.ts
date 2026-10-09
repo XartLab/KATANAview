@@ -29,11 +29,21 @@ export function syncAlertLines(
     const existing = lines.get(alert.id)
     if (existing) {
       const options = existing.line.options()
-      if (options.price !== alert.price || options.title !== title(alert)) existing.line.applyOptions({ price: alert.price, title: title(alert) })
+      if (options.price !== alert.price || options.title !== title(alert))
+        existing.line.applyOptions({ price: alert.price, title: title(alert) })
       continue
     }
-    const line = chart.createPriceLine({ price: alert.price, color, lineStyle: 'dashed', title: title(alert), id: `${ALERT_LINE}${alert.id}`, draggable: true })
-    const stop = line.subscribeDrag(({ phase, price }) => { if (phase === 'end') onMoved(alert.id, price) })
+    const line = chart.createPriceLine({
+      price: alert.price,
+      color,
+      lineStyle: 'dashed',
+      title: title(alert),
+      id: `${ALERT_LINE}${alert.id}`,
+      draggable: true,
+    })
+    const stop = line.subscribeDrag(({ phase, price }) => {
+      if (phase === 'end') onMoved(alert.id, price)
+    })
     lines.set(alert.id, { line, stop })
   }
 }

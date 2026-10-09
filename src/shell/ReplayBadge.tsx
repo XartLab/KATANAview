@@ -17,7 +17,10 @@ export function ReplayBadge() {
   if (!replay) return null
   const time = new Date(replayTime(replay, now)).toISOString().slice(0, 19).replace('T', ' ')
   const state = caughtUp(replay, now) ? '已追上' : replay.playing ? `×${replay.speed}` : '暂停'
-  return <span className="kc-replay-badge" role="status" title="市场回放开着：模拟市场的面板按回放时刻走，不是实时行情">
-    <History aria-hidden="true" />回放 · {state} · <time>{time}</time> UTC
-  </span>
+  return (
+    <span className="kc-replay-badge" role="status" title="市场回放开着：模拟市场的面板按回放时刻走，不是实时行情">
+      <History aria-hidden="true" />
+      回放 · {state} · <time>{time}</time> UTC
+    </span>
+  )
 }

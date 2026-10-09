@@ -79,7 +79,7 @@ describe('模拟盘口', () => {
     samples.forEach(({ cells, mid }, i) => {
       for (let level = center - 10; level <= center + 10; level += 1) {
         const amount = cells.get(level) ?? 0
-        const before = i > 0 ? samples[i - 1].cells.get(level) ?? 0 : null
+        const before = i > 0 ? (samples[i - 1].cells.get(level) ?? 0) : null
         if (amount > 0) {
           values.push(amount)
           if (Math.abs(level - mid) <= 1) near.push(amount)
@@ -102,7 +102,11 @@ describe('模拟盘口', () => {
   it('合并档位：按桶加起来，买盘往下归、卖盘往上归，每侧只留最优价所在的桶往外 depth 个桶；跟整本合并截断的结果一样', () => {
     for (const instrument of [SIM1, SIM4]) {
       const factor = 10 ** instrument.precision
-      for (const [group, depth] of [[1, 50], [7, 30], [100, 400]]) {
+      for (const [group, depth] of [
+        [1, 50],
+        [7, 30],
+        [100, 400],
+      ]) {
         for (let step = 0; step < 20; step += 1) {
           const time = NOW - step * 4321
           const full = simDepth(instrument, time)

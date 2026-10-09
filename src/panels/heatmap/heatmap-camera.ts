@@ -47,9 +47,21 @@ export function defaultCamera(width: number, height: number): HeatCamera {
     if (corners.some((point) => point === null)) break
     const xs = corners.map((point) => point![0])
     const ys = corners.map((point) => point![1])
-    const off = groundDrag(camera, (Math.min(...xs) + Math.max(...xs) - width) / 2, (Math.min(...ys) + Math.max(...ys) - height) / 2, width, height)
+    const off = groundDrag(
+      camera,
+      (Math.min(...xs) + Math.max(...xs) - width) / 2,
+      (Math.min(...ys) + Math.max(...ys) - height) / 2,
+      width,
+      height,
+    )
     const [low, high] = TARGET_RANGE
-    camera = { ...camera, target: { x: clamp(camera.target.x + off.time / width, low, high), z: clamp(camera.target.z - off.price / height, low, high) } }
+    camera = {
+      ...camera,
+      target: {
+        x: clamp(camera.target.x + off.time / width, low, high),
+        z: clamp(camera.target.z - off.price / height, low, high),
+      },
+    }
   }
   return { ...camera, distance: fitDistance(camera, width, height) }
 }
@@ -59,13 +71,27 @@ export function defaultCamera(width: number, height: number): HeatCamera {
  */
 function terrainCorners(camera: HeatCamera, width: number, height: number): ([number, number] | null)[] {
   const { project } = groundProjector(camera, width, height)
-  return [0, TERRAIN_HEIGHT * height].flatMap((y) => [[0, 0], [width, 0], [0, -height], [width, -height]].map(([x, z]) => project(x, y, z)))
+  return [0, TERRAIN_HEIGHT * height].flatMap((y) =>
+    [
+      [0, 0],
+      [width, 0],
+      [0, -height],
+      [width, -height],
+    ].map(([x, z]) => project(x, y, z)),
+  )
 }
 
 /** 朝向与目标不动，整块地形都在画面里（四边留 FIT_PADDING）的最近距离。 */
 function fitDistance(camera: HeatCamera, width: number, height: number): number {
-  const fits = (distance: number) => terrainCorners({ ...camera, distance }, width, height).every((point) =>
-    point !== null && point[0] >= FIT_PADDING && point[0] <= width - FIT_PADDING && point[1] >= FIT_PADDING && point[1] <= height - FIT_PADDING)
+  const fits = (distance: number) =>
+    terrainCorners({ ...camera, distance }, width, height).every(
+      (point) =>
+        point !== null &&
+        point[0] >= FIT_PADDING &&
+        point[0] <= width - FIT_PADDING &&
+        point[1] >= FIT_PADDING &&
+        point[1] <= height - FIT_PADDING,
+    )
   let near = MIN_DISTANCE
   let far = MAX_DISTANCE
   if (fits(near)) return near
@@ -101,7 +127,13 @@ export function dolly(camera: HeatCamera, deltaY: number): HeatCamera {
  * 右键拖动换成 2D 里的拖动：手底下的地形跟着手走。按镜头朝向把屏幕上的位移换到地面上（离目标那么远时一个屏幕像素是多少地面单位，
  * 纵向再按俯角拉长），返回 2D 里横向（时间）与竖直（价格）各拖了多少像素，交给 2D 的 panTime / panPrice。
  */
-export function groundDrag(camera: HeatCamera, dx: number, dy: number, width: number, height: number): { time: number; price: number } {
+export function groundDrag(
+  camera: HeatCamera,
+  dx: number,
+  dy: number,
+  width: number,
+  height: number,
+): { time: number; price: number } {
   const perPixel = groundPerPixel(camera, width, height)
   // 屏幕往右在地面上是 (cos 偏航, −sin 偏航)；屏幕往上是离镜头远去，地面上是 (−sin 偏航, −cos 偏航)（x 是时间，z 是 −价格）。
   const along = dx * perPixel

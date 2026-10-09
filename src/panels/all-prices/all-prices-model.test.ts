@@ -2,12 +2,36 @@ import type { PriceVolume, Trade } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  addTrades, deltaOf, highlights, nextSort, parseUtcMinute, periodRange, priceRows, pricesCsv, sortRows, tallyFrom, type PriceRow,
+  addTrades,
+  deltaOf,
+  highlights,
+  nextSort,
+  parseUtcMinute,
+  periodRange,
+  priceRows,
+  pricesCsv,
+  sortRows,
+  tallyFrom,
+  type PriceRow,
 } from './all-prices-model'
 
 const at = (text: string) => Date.parse(text)
-const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({ id, time, price, amount, side })
-const row = (bucket: number, volume: number, trades: number, bid: number, ask: number): PriceRow => ({ bucket, price: bucket, volume, trades, bid, ask, delta: ask - bid })
+const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({
+  id,
+  time,
+  price,
+  amount,
+  side,
+})
+const row = (bucket: number, volume: number, trades: number, bid: number, ask: number): PriceRow => ({
+  bucket,
+  price: bucket,
+  volume,
+  trades,
+  bid,
+  ask,
+  delta: ask - bid,
+})
 const NO_CUSTOM = { start: '', end: '' }
 
 describe('所有价格的时段', () => {
@@ -15,15 +39,39 @@ describe('所有价格的时段', () => {
   const now = at('2026-10-08T03:20:00Z')
 
   it('今天、本周、本月：从这一段开头到现在，包含现在（实时加）', () => {
-    expect(periodRange('today', now, NO_CUSTOM)).toEqual({ start: at('2026-10-08T00:00:00Z'), end: at('2026-10-09T00:00:00Z') - 1, live: true })
-    expect(periodRange('week', now, NO_CUSTOM)).toEqual({ start: at('2026-10-05T00:00:00Z'), end: at('2026-10-12T00:00:00Z') - 1, live: true })
-    expect(periodRange('month', now, NO_CUSTOM)).toEqual({ start: at('2026-10-01T00:00:00Z'), end: at('2026-11-01T00:00:00Z') - 1, live: true })
+    expect(periodRange('today', now, NO_CUSTOM)).toEqual({
+      start: at('2026-10-08T00:00:00Z'),
+      end: at('2026-10-09T00:00:00Z') - 1,
+      live: true,
+    })
+    expect(periodRange('week', now, NO_CUSTOM)).toEqual({
+      start: at('2026-10-05T00:00:00Z'),
+      end: at('2026-10-12T00:00:00Z') - 1,
+      live: true,
+    })
+    expect(periodRange('month', now, NO_CUSTOM)).toEqual({
+      start: at('2026-10-01T00:00:00Z'),
+      end: at('2026-11-01T00:00:00Z') - 1,
+      live: true,
+    })
   })
 
   it('昨天、上周、上月：上一整段，不含现在', () => {
-    expect(periodRange('yesterday', now, NO_CUSTOM)).toEqual({ start: at('2026-10-07T00:00:00Z'), end: at('2026-10-08T00:00:00Z') - 1, live: false })
-    expect(periodRange('lastWeek', now, NO_CUSTOM)).toEqual({ start: at('2026-09-28T00:00:00Z'), end: at('2026-10-05T00:00:00Z') - 1, live: false })
-    expect(periodRange('lastMonth', now, NO_CUSTOM)).toEqual({ start: at('2026-09-01T00:00:00Z'), end: at('2026-10-01T00:00:00Z') - 1, live: false })
+    expect(periodRange('yesterday', now, NO_CUSTOM)).toEqual({
+      start: at('2026-10-07T00:00:00Z'),
+      end: at('2026-10-08T00:00:00Z') - 1,
+      live: false,
+    })
+    expect(periodRange('lastWeek', now, NO_CUSTOM)).toEqual({
+      start: at('2026-09-28T00:00:00Z'),
+      end: at('2026-10-05T00:00:00Z') - 1,
+      live: false,
+    })
+    expect(periodRange('lastMonth', now, NO_CUSTOM)).toEqual({
+      start: at('2026-09-01T00:00:00Z'),
+      end: at('2026-10-01T00:00:00Z') - 1,
+      live: false,
+    })
   })
 
   it('一段的第一毫秒就换到新的一段', () => {
@@ -32,9 +80,16 @@ describe('所有价格的时段', () => {
   })
 
   it('自定义：起止按 UTC 到分钟，止那一刻不含；止留空是到现在、实时加；写错或起不早于止是 null', () => {
-    expect(periodRange('custom', now, { start: '2026-10-06 08:00', end: '2026-10-07' }))
-      .toEqual({ start: at('2026-10-06T08:00:00Z'), end: at('2026-10-07T00:00:00Z') - 1, live: false })
-    expect(periodRange('custom', now, { start: '2026-10-08', end: '' })).toEqual({ start: at('2026-10-08T00:00:00Z'), end: Infinity, live: true })
+    expect(periodRange('custom', now, { start: '2026-10-06 08:00', end: '2026-10-07' })).toEqual({
+      start: at('2026-10-06T08:00:00Z'),
+      end: at('2026-10-07T00:00:00Z') - 1,
+      live: false,
+    })
+    expect(periodRange('custom', now, { start: '2026-10-08', end: '' })).toEqual({
+      start: at('2026-10-08T00:00:00Z'),
+      end: Infinity,
+      live: true,
+    })
     expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-09' })).toMatchObject({ live: true })
     expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-08' })).toBeNull()
     expect(periodRange('custom', now, { start: '昨天', end: '' })).toBeNull()
@@ -57,18 +112,27 @@ describe('按价位汇总', () => {
 
   it('数据源给的汇总换成行：Bid 是主动卖、Ask 是主动买、Delta = Ask − Bid；价格是档位的下沿', () => {
     const source: PriceVolume[] = [{ price: 100, volume: 7, trades: 3, buyVolume: 5, sellVolume: 1.5 }]
-    expect(priceRows(tallyFrom(source, tick, 50), tick, 50)).toEqual([{ bucket: 20, price: 100, volume: 7, trades: 3, bid: 1.5, ask: 5, delta: 3.5 }])
+    expect(priceRows(tallyFrom(source, tick, 50), tick, 50)).toEqual([
+      { bucket: 20, price: 100, volume: 7, trades: 3, bid: 1.5, ask: 5, delta: 3.5 },
+    ])
   })
 
   it('实时成交并进同一张表：主动买进 Ask、主动卖进 Bid、方向不明只进成交量；只加 after 之后、until 之前（含）的', () => {
     const tally = tallyFrom([{ price: 100, volume: 2, trades: 1, buyVolume: 2, sellVolume: 0 }], tick, 50)
-    const added = addTrades(tally, [
-      trade('old', 1000, 101, 9, 'buy'),
-      trade('a', 1001, 104.9, 1, 'sell'),
-      trade('b', 1002, 105, 3, 'buy'),
-      trade('c', 1003, 100.2, 0.5, 'unknown'),
-      trade('late', 2001, 100, 9, 'buy'),
-    ], tick, 50, 1000, 2000)
+    const added = addTrades(
+      tally,
+      [
+        trade('old', 1000, 101, 9, 'buy'),
+        trade('a', 1001, 104.9, 1, 'sell'),
+        trade('b', 1002, 105, 3, 'buy'),
+        trade('c', 1003, 100.2, 0.5, 'unknown'),
+        trade('late', 2001, 100, 9, 'buy'),
+      ],
+      tick,
+      50,
+      1000,
+      2000,
+    )
     expect(added).toBe(true)
     expect(priceRows(tally, tick, 50)).toEqual([
       { bucket: 20, price: 100, volume: 3.5, trades: 3, bid: 1, ask: 2, delta: 1 },
@@ -83,7 +147,14 @@ describe('按价位汇总', () => {
     expect(deltaOf(0.3, 0.1 + 0.2)).toBe(0)
     expect(deltaOf(1, 1.5)).toBe(0.5)
     const tally = tallyFrom([], 0.1, 1)
-    addTrades(tally, [trade('a', 1, 100, 0.1, 'sell'), trade('b', 2, 100, 0.2, 'sell'), trade('c', 3, 100, 0.3, 'buy')], 0.1, 1, 0, 10)
+    addTrades(
+      tally,
+      [trade('a', 1, 100, 0.1, 'sell'), trade('b', 2, 100, 0.2, 'sell'), trade('c', 3, 100, 0.3, 'buy')],
+      0.1,
+      1,
+      0,
+      10,
+    )
     expect(priceRows(tally, 0.1, 1)[0].delta).toBe(0)
     expect(highlights(priceRows(tally, 0.1, 1))).toMatchObject({ maxDelta: null, minDelta: null })
   })
@@ -91,7 +162,9 @@ describe('按价位汇总', () => {
   it('不合并的价位不受浮点误差影响：价格换成最小价位的整数再分档', () => {
     const tally = tallyFrom([], 0.1, 1)
     addTrades(tally, [trade('a', 1, 60000.3, 1, 'buy'), trade('b', 2, 60000.30000000001, 1, 'buy')], 0.1, 1, 0, 10)
-    expect(priceRows(tally, 0.1, 1)).toEqual([{ bucket: 600003, price: 60000.3, volume: 2, trades: 2, bid: 0, ask: 2, delta: 2 }])
+    expect(priceRows(tally, 0.1, 1)).toEqual([
+      { bucket: 600003, price: 60000.3, volume: 2, trades: 2, bid: 0, ask: 2, delta: 2 },
+    ])
   })
 
   it('跟逐笔对得上：模拟行情的汇总等于把同一段逐笔按档位加起来，再接着加实时的也一样', async () => {
@@ -106,7 +179,14 @@ describe('按价位汇总', () => {
     addTrades(byHand, trades, tick, 50, start - 1, now)
     const merged = tallyFrom(await feed.getVolumeAtPrice!({ symbol, start, end: middle, group: 5, signal }), tick, 50)
     addTrades(merged, trades, tick, 50, middle, now)
-    const round = (rows: PriceRow[]) => rows.map((item) => ({ ...item, volume: +item.volume.toFixed(6), bid: +item.bid.toFixed(6), ask: +item.ask.toFixed(6), delta: +item.delta.toFixed(6) }))
+    const round = (rows: PriceRow[]) =>
+      rows.map((item) => ({
+        ...item,
+        volume: +item.volume.toFixed(6),
+        bid: +item.bid.toFixed(6),
+        ask: +item.ask.toFixed(6),
+        delta: +item.delta.toFixed(6),
+      }))
     expect(round(priceRows(merged, tick, 50))).toEqual(round(priceRows(byHand, tick, 50)))
     expect(priceRows(byHand, tick, 50).length).toBeGreaterThan(1)
   })
@@ -132,7 +212,12 @@ describe('排序', () => {
 
 describe('高亮（照 ATAS，颜色用主题色）', () => {
   it('成交量、笔数各自的最大值；Delta 正的最大、负的最大', () => {
-    expect(highlights([row(1, 5, 2, 1, 4), row(2, 9, 1, 6, 3), row(3, 5, 7, 2, 3)])).toEqual({ volume: 9, trades: 7, maxDelta: 3, minDelta: -3 })
+    expect(highlights([row(1, 5, 2, 1, 4), row(2, 9, 1, 6, 3), row(3, 5, 7, 2, 3)])).toEqual({
+      volume: 9,
+      trades: 7,
+      maxDelta: 3,
+      minDelta: -3,
+    })
   })
 
   it('没有正的 Delta 就不标绿，没有负的就不标红；空表什么都不标', () => {
@@ -145,6 +230,16 @@ describe('高亮（照 ATAS，颜色用主题色）', () => {
 describe('导出 CSV', () => {
   it('列按现在的顺序与表头，行按现在的排序；价格按小数位、数量去掉浮点尾巴', () => {
     const rows = [{ bucket: 2, price: 100.5, volume: 0.30000000000000004, trades: 2, bid: 0.1, ask: 0.2, delta: 0.1 }]
-    expect(pricesCsv(rows, [['delta', 'Delta'], ['price', '价格'], ['volume', '成交量']], 1)).toBe('Delta,价格,成交量\r\n0.1,100.5,0.3\r\n')
+    expect(
+      pricesCsv(
+        rows,
+        [
+          ['delta', 'Delta'],
+          ['price', '价格'],
+          ['volume', '成交量'],
+        ],
+        1,
+      ),
+    ).toBe('Delta,价格,成交量\r\n0.1,100.5,0.3\r\n')
   })
 })

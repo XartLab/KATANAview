@@ -2,13 +2,23 @@ import { describe, expect, it } from 'vite-plus/test'
 import { HEAT_LUT_SIZE, heatColor, heatLut, heatPosition, paletteColor, type HeatStop } from './heat-color'
 
 // ATAS Web 第 1 套色板（2026-10-07 从它设置面板的色板条取色）的头尾与中间三个色标。
-const STOPS: HeatStop[] = [[0, '#18272e'], [0.5, '#48a9d5'], [0.69, '#f5f57c'], [0.99, '#a30700'], [1, '#a30700']]
+const STOPS: HeatStop[] = [
+  [0, '#18272e'],
+  [0.5, '#48a9d5'],
+  [0.69, '#f5f57c'],
+  [0.99, '#a30700'],
+  [1, '#a30700'],
+]
 
 describe('热力配色', () => {
   it('色标之间按 sRGB 线性插值，两头之外取端点', () => {
     expect(paletteColor(STOPS, 0)).toEqual([0x18, 0x27, 0x2e])
     expect(paletteColor(STOPS, 0.5)).toEqual([0x48, 0xa9, 0xd5])
-    expect(paletteColor(STOPS, 0.25)).toEqual([Math.round((0x18 + 0x48) / 2), Math.round((0x27 + 0xa9) / 2), Math.round((0x2e + 0xd5) / 2)])
+    expect(paletteColor(STOPS, 0.25)).toEqual([
+      Math.round((0x18 + 0x48) / 2),
+      Math.round((0x27 + 0xa9) / 2),
+      Math.round((0x2e + 0xd5) / 2),
+    ])
     expect(paletteColor(STOPS, -1)).toEqual([0x18, 0x27, 0x2e])
     expect(paletteColor(STOPS, 2)).toEqual([0xa3, 0x07, 0x00])
   })

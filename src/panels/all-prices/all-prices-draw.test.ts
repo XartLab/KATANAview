@@ -1,24 +1,66 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
-import { ALL_PRICES_COLUMN_IDS, allPricesPalette, drawAllPrices, layoutPriceColumns, maxOffset, type AllPricesPalette } from './all-prices-draw'
+import {
+  ALL_PRICES_COLUMN_IDS,
+  allPricesPalette,
+  drawAllPrices,
+  layoutPriceColumns,
+  maxOffset,
+  type AllPricesPalette,
+} from './all-prices-draw'
 import { deltaOf, highlights, type PriceRow } from './all-prices-model'
 
 function recorder() {
   const rects: { x: number; y: number; w: number; h: number; fill: string }[] = []
   const texts: { text: string; x: number; y: number; align: string; fill: string; font: string }[] = []
   const g = {
-    fillStyle: '', font: '', textAlign: 'left', textBaseline: 'alphabetic',
+    fillStyle: '',
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
     clearRect() {},
-    fillRect(x: number, y: number, w: number, h: number) { rects.push({ x, y, w, h, fill: String(this.fillStyle) }) },
-    fillText(text: string, x: number, y: number) { texts.push({ text, x, y, align: this.textAlign, fill: String(this.fillStyle), font: this.font }) },
+    fillRect(x: number, y: number, w: number, h: number) {
+      rects.push({ x, y, w, h, fill: String(this.fillStyle) })
+    },
+    fillText(text: string, x: number, y: number) {
+      texts.push({ text, x, y, align: this.textAlign, fill: String(this.fillStyle), font: this.font })
+    },
   }
   return { g: g as unknown as CanvasRenderingContext2D, rects, texts }
 }
 
-const palette: AllPricesPalette = { text: '#fff', muted: '#888', poc: '#f60', up: '#0f0', down: '#f00', scroll: '#444', altRow: null }
-const row = (price: number, volume: number, trades: number, bid: number, ask: number): PriceRow => ({ bucket: price, price, volume, trades, bid, ask, delta: deltaOf(bid, ask) })
-const columns = layoutPriceColumns(ALL_PRICES_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })), 600)
-const base = { width: 600, height: 60, rowHeight: 20, palette, font: '12px sans-serif', decimals: 1, size: AUTO_SIZE, offset: 0 }
+const palette: AllPricesPalette = {
+  text: '#fff',
+  muted: '#888',
+  poc: '#f60',
+  up: '#0f0',
+  down: '#f00',
+  scroll: '#444',
+  altRow: null,
+}
+const row = (price: number, volume: number, trades: number, bid: number, ask: number): PriceRow => ({
+  bucket: price,
+  price,
+  volume,
+  trades,
+  bid,
+  ask,
+  delta: deltaOf(bid, ask),
+})
+const columns = layoutPriceColumns(
+  ALL_PRICES_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
+  600,
+)
+const base = {
+  width: 600,
+  height: 60,
+  rowHeight: 20,
+  palette,
+  font: '12px sans-serif',
+  decimals: 1,
+  size: AUTO_SIZE,
+  offset: 0,
+}
 
 describe('所有价格的画法', () => {
   const rows = [row(102, 5, 9, 1, 4), row(101, 12, 3, 9, 3), row(100, 6, 2, 3, 3)]
@@ -33,7 +75,10 @@ describe('所有价格的画法', () => {
     // 第一行 Bid 1 < Ask 4：Bid 暗、Ask 亮；第三行一样大都亮。
     expect(at('1.00', 10).fill).toBe('#888')
     expect(at('4.00', 10).fill).toBe('#fff')
-    expect(texts.filter((item) => item.text === '3.00' && item.y === 50).map((item) => item.fill)).toEqual(['#fff', '#fff'])
+    expect(texts.filter((item) => item.text === '3.00' && item.y === 50).map((item) => item.fill)).toEqual([
+      '#fff',
+      '#fff',
+    ])
     expect(at('3.00', 10)).toMatchObject({ fill: '#0f0', font: '600 12px sans-serif' })
     expect(at('-6.00', 30)).toMatchObject({ fill: '#f00', font: '600 12px sans-serif' })
     expect(at('0', 50)).toMatchObject({ fill: '#fff', font: '12px sans-serif' })
@@ -56,7 +101,12 @@ describe('所有价格的画法', () => {
 
   it('从 offset 那一行画起；隔行底纹跟着表的行号走', () => {
     const { g, texts, rects } = recorder()
-    drawAllPrices(g, rows, columns, highlights(rows), { ...base, height: 40, offset: 1, palette: { ...palette, altRow: '#222' } })
+    drawAllPrices(g, rows, columns, highlights(rows), {
+      ...base,
+      height: 40,
+      offset: 1,
+      palette: { ...palette, altRow: '#222' },
+    })
     expect(texts.filter((item) => item.align === 'left').map((item) => item.text)).toEqual(['101.0', '100.0'])
     expect(rects.filter((item) => item.fill === '#222').map((item) => item.y)).toEqual([0])
   })
@@ -68,7 +118,7 @@ describe('所有价格的画法', () => {
     expect(bars).toHaveLength(1)
     expect(bars[0]).toMatchObject({ x: 595, w: 3 })
     // 两行可见、三行在表里：条长是高度的 2/3，翻到底时下沿贴着画布底。
-    expect(bars[0].h).toBeCloseTo(40 * 2 / 3)
+    expect(bars[0].h).toBeCloseTo((40 * 2) / 3)
     expect(bars[0].y + bars[0].h).toBeCloseTo(40)
     const fits = recorder()
     drawAllPrices(fits.g, rows, columns, highlights(rows), base)
@@ -77,7 +127,15 @@ describe('所有价格的画法', () => {
 
   it('配色：主题的字色、POC 色、涨跌色；设置了隔行色才画隔行', () => {
     const read = (name: string) => `[${name}]`
-    expect(allPricesPalette(read, '')).toEqual({ text: '[--ink-100]', muted: '[--ink-300]', poc: '[--poc]', up: '[--pnl-up]', down: '[--pnl-down]', scroll: '[--ink-400]', altRow: null })
+    expect(allPricesPalette(read, '')).toEqual({
+      text: '[--ink-100]',
+      muted: '[--ink-300]',
+      poc: '[--poc]',
+      up: '[--pnl-up]',
+      down: '[--pnl-down]',
+      scroll: '[--ink-400]',
+      altRow: null,
+    })
     expect(allPricesPalette(read, '#1a1a1a').altRow).toBe('#1a1a1a')
   })
 })

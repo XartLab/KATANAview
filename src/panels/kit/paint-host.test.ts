@@ -12,7 +12,12 @@ const target = {} as OffscreenCanvasRenderingContext2D
 function setup() {
   const frames: (() => void)[] = []
   let clock = 0
-  const scheduler = new PaintScheduler((callback) => { frames.push(callback) }, () => clock)
+  const scheduler = new PaintScheduler(
+    (callback) => {
+      frames.push(callback)
+    },
+    () => clock,
+  )
   const posted: FromPaint[] = []
   const log: string[] = []
   /** 建过的舞台：记下 onReady / onError，draw 在 ready 之前返回 false。 */
@@ -37,7 +42,13 @@ function setup() {
     post: (message) => posted.push(message),
     stage: (onReady, onError) => {
       let ready = false
-      stages.push({ ready: () => { ready = true; onReady() }, fail: onError })
+      stages.push({
+        ready: () => {
+          ready = true
+          onReady()
+        },
+        fail: onError,
+      })
       const stage: PaintStage = {
         draw: (layer, into, width, height, ratio) => {
           if (!ready) return false
@@ -50,7 +61,9 @@ function setup() {
     },
     now: () => clock,
   })
-  const tick = () => { for (const callback of frames.splice(0)) callback() }
+  const tick = () => {
+    for (const callback of frames.splice(0)) callback()
+  }
   return { host, posted, log, tick, env: () => env!, stages }
 }
 
@@ -58,7 +71,16 @@ describe('画图 Worker 的宿主', () => {
   it('挂上时按设备像素设好位图尺寸、建画家、交给调度器画第一帧', () => {
     const { host, log, tick, env } = setup()
     const target = canvas()
-    host.handle({ type: 'mount', id: 1, kind: 'demo', canvas: target, source: 'sim', symbol: 'X', size, view: { a: 1 } })
+    host.handle({
+      type: 'mount',
+      id: 1,
+      kind: 'demo',
+      canvas: target,
+      source: 'sim',
+      symbol: 'X',
+      size,
+      view: { a: 1 },
+    })
     expect([target.width, target.height]).toEqual([200, 100])
     expect(env().feed).toBe(feed)
     expect(env().symbol).toBe('X')

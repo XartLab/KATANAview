@@ -30,18 +30,41 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   // 十字线在主图里时左轴上也标价格（照 TradingView 两边的价格轴都有十字线标签）。
   const left = frame.leftAxis
   const main = panes[0]
-  if (!left || !crosshair || options.crosshair.mode === 'hidden' || frame.bars.length === 0 || !main || paneAt(panes, crosshair.y) !== 0 || paneTable(main)) return
+  if (
+    !left ||
+    !crosshair ||
+    options.crosshair.mode === 'hidden' ||
+    frame.bars.length === 0 ||
+    !main ||
+    paneAt(panes, crosshair.y) !== 0 ||
+    paneTable(main)
+  )
+    return
   // 吸附模式下横线在收盘价上，左轴的标签跟着横线。
   const bar = frame.bars[crosshair.index]
   const y = options.crosshair.mode === 'magnet' && bar ? main.price.yOf(bar.close) : crosshair.y - main.top
   ctx.save()
   ctx.translate(0, px(main.top, dpr))
-  axisLabel(ctx, scoped(frame, main), y, [left.format(left.price.priceAt(y))], options.colors.crosshairLabel, options.colors.crosshairLabelText, 'left')
+  axisLabel(
+    ctx,
+    scoped(frame, main),
+    y,
+    [left.format(left.price.priceAt(y))],
+    options.colors.crosshairLabel,
+    options.colors.crosshairLabelText,
+    'left',
+  )
   ctx.restore()
 }
 
 /** 平移到绘图区之后画的：顶层可画层、分隔线高亮、十字线与右轴、时间轴上的标签。 */
-function drawShifted(ctx: Ctx, frame: Frame, panes: readonly PaneView[], crosshair: Crosshair | null, extras: OverlayExtras) {
+function drawShifted(
+  ctx: Ctx,
+  frame: Frame,
+  panes: readonly PaneView[],
+  crosshair: Crosshair | null,
+  extras: OverlayExtras,
+) {
   const { layout, options } = frame
   const { dpr } = layout
   // 指针所在的那一格画成表格时，表格自己提示（行名、写不下的数），画在顶层可画层下面（拖行排序的样子在上面）。
@@ -61,7 +84,12 @@ function drawShifted(ctx: Ctx, frame: Frame, panes: readonly PaneView[], crossha
   if (separator >= 0 && separator < panes.length - 1) {
     const pane = panes[separator]
     ctx.fillStyle = withAlpha(options.colors.crosshair, 0.35)
-    ctx.fillRect(-px(layout.leftWidth, dpr), px(pane.top + pane.height - 1, dpr), px(layout.width, dpr), px(PANE_SEPARATOR + 2, dpr))
+    ctx.fillRect(
+      -px(layout.leftWidth, dpr),
+      px(pane.top + pane.height - 1, dpr),
+      px(layout.width, dpr),
+      px(PANE_SEPARATOR + 2, dpr),
+    )
   }
   if (!crosshair || options.crosshair.mode === 'hidden' || frame.bars.length === 0) return
   const bar = frame.bars[crosshair.index]
@@ -89,12 +117,24 @@ function drawShifted(ctx: Ctx, frame: Frame, panes: readonly PaneView[], crossha
   if (label) {
     ctx.save()
     ctx.translate(0, px(label.pane.top, dpr))
-    axisLabel(ctx, scoped(frame, label.pane), label.y, [label.pane.format(label.pane.price.priceAt(label.y))], colors.crosshairLabel, colors.crosshairLabelText)
+    axisLabel(
+      ctx,
+      scoped(frame, label.pane),
+      label.y,
+      [label.pane.format(label.pane.price.priceAt(label.y))],
+      colors.crosshairLabel,
+      colors.crosshairLabelText,
+    )
     ctx.restore()
   }
   const daily = options.intervalMs !== null && options.intervalMs >= 86_400_000
   // 没有固定周期（非时间柱，一根可能只有几秒）或周期不到一分钟时带秒。
-  const text = formatCrosshairTime(bar.time, options.timeZone, daily, options.intervalMs === null || options.intervalMs < 60_000)
+  const text = formatCrosshairTime(
+    bar.time,
+    options.timeZone,
+    daily,
+    options.intervalMs === null || options.intervalMs < 60_000,
+  )
   ctx.font = scaleFont(options.font, dpr)
   const width = ctx.measureText(text).width / dpr + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)

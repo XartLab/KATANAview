@@ -22,8 +22,14 @@ export class PanelBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.error) return this.props.children
-    return <PanelState tag="出错" title="这个面板出错了" actions={<Button onClick={() => this.setState({ error: null })}>重新加载</Button>}>
-      <p>{this.state.error.message}</p>
-    </PanelState>
+    return (
+      <PanelState
+        tag="出错"
+        title="这个面板出错了"
+        actions={<Button onClick={() => this.setState({ error: null })}>重新加载</Button>}
+      >
+        <p>{this.state.error.message}</p>
+      </PanelState>
+    )
   }
 }

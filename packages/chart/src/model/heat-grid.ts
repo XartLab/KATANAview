@@ -36,7 +36,10 @@ export class HeatGrid {
   latest: number | null = null
 
   /** columnMs：一列多长（毫秒）；maxSpans：最多留几段时间（每段 HEAT_TILE_COLUMNS 列），多了丢最老的。 */
-  constructor(readonly columnMs: number, readonly maxSpans: number) {}
+  constructor(
+    readonly columnMs: number,
+    readonly maxSpans: number,
+  ) {}
 
   columnOf(time: number): number {
     return Math.floor(time / this.columnMs)
@@ -53,7 +56,9 @@ export class HeatGrid {
 
   /** 所有瓦片，按时间、价位升序。 */
   allTiles(): HeatTile[] {
-    return [...this.spans.values()].flatMap((span) => [...span.bands.values()]).sort((a, b) => a.index - b.index || a.base - b.base)
+    return [...this.spans.values()]
+      .flatMap((span) => [...span.bands.values()])
+      .sort((a, b) => a.index - b.index || a.base - b.base)
   }
 
   /** 最老的、写过的那一列；没有是 null。 */
@@ -70,7 +75,14 @@ export class HeatGrid {
    * merge 为假时这一段整个换掉；为真时每档取已有的与新来的较大的（几本并成一列，照「缩小时几列并一列，取最大量」），
    * 买一卖一取新来的。
    */
-  write(column: number, levels: Iterable<readonly [number, number]>, bid: number | null, ask: number | null, center: number, merge = false): void {
+  write(
+    column: number,
+    levels: Iterable<readonly [number, number]>,
+    bid: number | null,
+    ask: number | null,
+    center: number,
+    merge = false,
+  ): void {
     const index = Math.floor(column / HEAT_TILE_COLUMNS)
     const span = this.spanFor(index)
     if (!span) return
@@ -132,7 +144,14 @@ export class HeatGrid {
    * 一片区域（列 [c0, c1]、档 [l0, l1]）里非零格的百分位（0–100），用来定颜色的上下截断（照 ATAS Heatmap 的 Cut-off %）。
    * 格太多时按列等距抽样，最多取约 maxSamples 个值；没有非零格返回 null。
    */
-  percentiles(c0: number, c1: number, l0: number, l1: number, ranks: readonly number[], maxSamples = 40_000): number[] | null {
+  percentiles(
+    c0: number,
+    c1: number,
+    l0: number,
+    l1: number,
+    ranks: readonly number[],
+    maxSamples = 40_000,
+  ): number[] | null {
     const columns = Math.max(0, c1 - c0 + 1)
     const levels = Math.max(0, l1 - l0 + 1)
     if (columns === 0 || levels === 0) return null
@@ -154,7 +173,9 @@ export class HeatGrid {
     }
     if (values.length === 0) return null
     const sorted = Float64Array.from(values).sort()
-    return ranks.map((rank) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((rank / 100) * (sorted.length - 1))))])
+    return ranks.map(
+      (rank) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((rank / 100) * (sorted.length - 1))))],
+    )
   }
 
   /** 清空（换品种、换合并档位时）。 */
@@ -183,7 +204,12 @@ export class HeatGrid {
     const existing = span.bands.get(band)
     if (existing) return existing
     if (span.bands.size >= MAX_BANDS) return undefined
-    const tile: HeatTile = { index, base: band * HEAT_ROWS, data: new Float32Array(HEAT_TILE_COLUMNS * HEAT_ROWS).fill(HEAT_UNWRITTEN), version: 0 }
+    const tile: HeatTile = {
+      index,
+      base: band * HEAT_ROWS,
+      data: new Float32Array(HEAT_TILE_COLUMNS * HEAT_ROWS).fill(HEAT_UNWRITTEN),
+      version: 0,
+    }
     span.bands.set(band, tile)
     return tile
   }

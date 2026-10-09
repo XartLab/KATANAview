@@ -12,7 +12,8 @@ export function simpleReturns(prices: readonly number[]): number[] {
 /** 对数收益：rᵢ = ln(pᵢ / pᵢ₋₁)；有非正数的那一段跳过。 */
 export function logReturns(prices: readonly number[]): number[] {
   const out: number[] = []
-  for (let i = 1; i < prices.length; i++) if (prices[i - 1] > 0 && prices[i] > 0) out.push(Math.log(prices[i] / prices[i - 1]))
+  for (let i = 1; i < prices.length; i++)
+    if (prices[i - 1] > 0 && prices[i] > 0) out.push(Math.log(prices[i] / prices[i - 1]))
   return out
 }
 
@@ -81,7 +82,11 @@ export function histogram(values: readonly number[], bins: number): Bin[] {
   if (lo === hi) return [{ from: lo, to: hi, count: finite.length }]
   const count = Math.floor(bins)
   const width = (hi - lo) / count
-  const out: Bin[] = Array.from({ length: count }, (_, i) => ({ from: lo + i * width, to: i === count - 1 ? hi : lo + (i + 1) * width, count: 0 }))
+  const out: Bin[] = Array.from({ length: count }, (_, i) => ({
+    from: lo + i * width,
+    to: i === count - 1 ? hi : lo + (i + 1) * width,
+    count: 0,
+  }))
   for (const value of finite) out[Math.min(count - 1, Math.floor((value - lo) / width))].count++
   return out
 }

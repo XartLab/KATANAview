@@ -19,7 +19,11 @@ export type Sample = BandSides & { time: number }
 export type LiquidityBucket = { time: number; bid: number; ask: number } | null
 
 /** now 所在的那一格往前 count 格（最早的在前）的平均；最后一格是正在走的那一格，平均到现在采到的。 */
-export function bucketAverages(samples: readonly Sample[], now: number, count: number): { time: number; bucket: LiquidityBucket }[] {
+export function bucketAverages(
+  samples: readonly Sample[],
+  now: number,
+  count: number,
+): { time: number; bucket: LiquidityBucket }[] {
   const last = Math.floor(now / BUCKET_MS) * BUCKET_MS
   const first = last - (count - 1) * BUCKET_MS
   const sums = new Map<number, { bid: number; ask: number; n: number }>()
@@ -50,15 +54,31 @@ const percent = (now: number, before: number) => (before > 0 ? (now / before - 1
  * buckets 是 49 格（最后 48 格上图，最前面那格只给第一格比）；live 是现在的盘口；hover 是指着上图的第几格。
  * 指着的格没有数、或者没指着又还没有实时盘口，是 null。
  */
-export function liquidityReadout(buckets: readonly { time: number; bucket: LiquidityBucket }[], live: BandSides | null, hover: number | null): LiquidityReadout | null {
+export function liquidityReadout(
+  buckets: readonly { time: number; bucket: LiquidityBucket }[],
+  live: BandSides | null,
+  hover: number | null,
+): LiquidityReadout | null {
   if (hover === null) {
     if (!live) return null
     const before = buckets[buckets.length - 2]?.bucket
-    return { time: null, total: total(live), change: before ? percent(total(live), total(before)) : null, bid: live.bid, ask: live.ask }
+    return {
+      time: null,
+      total: total(live),
+      change: before ? percent(total(live), total(before)) : null,
+      bid: live.bid,
+      ask: live.ask,
+    }
   }
   const offset = buckets.length - WINDOW
   const bucket = buckets[hover + offset]?.bucket
   if (!bucket) return null
   const before = buckets[hover + offset - 1]?.bucket
-  return { time: bucket.time, total: total(bucket), change: before ? percent(total(bucket), total(before)) : null, bid: bucket.bid, ask: bucket.ask }
+  return {
+    time: bucket.time,
+    total: total(bucket),
+    change: before ? percent(total(bucket), total(before)) : null,
+    bid: bucket.bid,
+    ask: bucket.ask,
+  }
 }

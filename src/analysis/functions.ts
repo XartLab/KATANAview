@@ -2,7 +2,12 @@ import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'
-import { DynamicNumberSchema, DynamicStringListSchema, DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
+import {
+  DynamicNumberSchema,
+  DynamicStringListSchema,
+  DynamicStringSchema,
+  DynamicValueSchema,
+} from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DataSource } from '../connections/sources'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
@@ -33,17 +38,26 @@ export const MAX_STATS_SYMBOLS = 100
 const pending = <T>(): Signal<T> => signal<T | undefined>(undefined) as Signal<T>
 const absent = <T>(value: T | null | undefined): T => (value ?? undefined) as T
 
-const numbers = (value: unknown): number[] => (Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : [])
+const numbers = (value: unknown): number[] =>
+  Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
 const clampCount = (value: unknown): number => Math.max(2, Math.min(MAX_BARS, Math.floor(Number(value) || 0)))
 
 /** 历史 count 根，之后跟着实时的那一根更新、新开一根就往后接；每次变了调 onBars。 */
-function watchBars(source: DataSource, symbol: string, interval: string, count: number, abort: AbortSignal | undefined, onBars: (bars: readonly Bar[]) => void): void {
+function watchBars(
+  source: DataSource,
+  symbol: string,
+  interval: string,
+  count: number,
+  abort: AbortSignal | undefined,
+  onBars: (bars: readonly Bar[]) => void,
+): void {
   const feed = source.feed()
   const controller = new AbortController()
   abort?.addEventListener('abort', () => controller.abort(), { once: true })
   let bars: Bar[] = []
-  feed.getBars({ symbol, interval, limit: count, signal: controller.signal })
+  feed
+    .getBars({ symbol, interval, limit: count, signal: controller.signal })
     .then((history) => {
       if (controller.signal.aborted) return
       bars = history.slice(-count)
@@ -56,7 +70,9 @@ function watchBars(source: DataSource, symbol: string, interval: string, count: 
       })
       controller.signal.addEventListener('abort', stop, { once: true })
     })
-    .catch(() => { /* 中止或取不到：值留空，组件显示「—」 */ })
+    .catch(() => {
+      /* 中止或取不到：值留空，组件显示「—」 */
+    })
 }
 
 const quoteFields = ['last', 'change24h', 'quoteVolume', 'openInterest', 'fundingRate'] as const
@@ -81,7 +97,8 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     {
       name: 'quote',
       returnType: 'number',
-      description: '品种的实时行情的一项：last 最新价、change24h 24 小时涨跌（小数）、quoteVolume 24 小时成交额、openInterest 持仓量、fundingRate 资金费率。',
+      description:
+        '品种的实时行情的一项：last 最新价、change24h 24 小时涨跌（小数）、quoteVolume 24 小时成交额、openInterest 持仓量、fundingRate 资金费率。',
       schema: z.object({ symbol: DynamicStringSchema, field: z.enum(quoteFields) }),
     },
     (args, _context, abort) => {
@@ -111,7 +128,13 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<number[]>()
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
-      if (source) watchBars(source, symbol, text(args.interval), clampCount(args.count), abort, (bars) => setValue(out, bars.map((bar) => bar.close)))
+      if (source)
+        watchBars(source, symbol, text(args.interval), clampCount(args.count), abort, (bars) =>
+          setValue(
+            out,
+            bars.map((bar) => bar.close),
+          ),
+        )
       return out
     },
   )
@@ -121,17 +144,33 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'stats',
       returnType: 'array',
       description: `一组品种（最多 ${MAX_STATS_SYMBOLS} 个，多的不算）各自最近 count 根 K 线的统计，一行一个品种：symbol、last 最新价、change 区间涨跌（小数）、volatility 每根收益的波动（给了 periodsPerYear 就年化）、maxDrawdown 最大回撤（负的小数）。`,
-      schema: z.object({ symbols: DynamicStringListSchema, interval: DynamicStringSchema, count: DynamicNumberSchema, periodsPerYear: DynamicNumberSchema.optional() }),
+      schema: z.object({
+        symbols: DynamicStringListSchema,
+        interval: DynamicStringSchema,
+        count: DynamicNumberSchema,
+        periodsPerYear: DynamicNumberSchema.optional(),
+      }),
     },
     (args, _context, abort) => {
       const out = pending<ReturnType<typeof statsRow>[]>()
-      const symbols = (Array.isArray(args.symbols) ? args.symbols.map(text).filter(Boolean) : []).slice(0, MAX_STATS_SYMBOLS)
+      const symbols = (Array.isArray(args.symbols) ? args.symbols.map(text).filter(Boolean) : []).slice(
+        0,
+        MAX_STATS_SYMBOLS,
+      )
       const periods = typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined
       const rows = new Map<string, ReturnType<typeof statsRow>>()
-      const publish = () => setValue(out, symbols.flatMap((symbol) => rows.get(symbol) ?? []))
+      const publish = () =>
+        setValue(
+          out,
+          symbols.flatMap((symbol) => rows.get(symbol) ?? []),
+        )
       for (const symbol of symbols) {
         const source = env.source(symbol)
-        if (source) watchBars(source, symbol, text(args.interval), clampCount(args.count), abort, (bars) => { rows.set(symbol, statsRow(symbol, bars, periods)); publish() })
+        if (source)
+          watchBars(source, symbol, text(args.interval), clampCount(args.count), abort, (bars) => {
+            rows.set(symbol, statsRow(symbol, bars, periods))
+            publish()
+          })
       }
       return out
     },
@@ -154,7 +193,10 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       description: '收益序列的样本标准差；给了 periodsPerYear（一年有几期）就年化。',
       schema: z.object({ values: DynamicValueSchema.optional(), periodsPerYear: DynamicNumberSchema.optional() }),
     },
-    (args) => absent(volatility(numbers(args.values), typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined)),
+    (args) =>
+      absent(
+        volatility(numbers(args.values), typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined),
+      ),
   )
 
   const drawdown = createFunctionImplementation(

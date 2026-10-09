@@ -1,5 +1,15 @@
 import type { Liquidation } from '@katanaview/chart'
-import { MINUTE, SECONDS, SIM_EPOCH, minuteDetail, minuteIndex, priceAt, round, type MinuteDetail, type SimInstrument } from './minute'
+import {
+  MINUTE,
+  SECONDS,
+  SIM_EPOCH,
+  minuteDetail,
+  minuteIndex,
+  priceAt,
+  round,
+  type MinuteDetail,
+  type SimInstrument,
+} from './minute'
 import { minuteRandom } from './path'
 
 // 模拟强平：只有永续有。每一秒是种子 + 秒序号的纯函数（跟逐笔一样，算一秒不用先算上一秒）。
@@ -56,17 +66,26 @@ export function secondLiquidations(instrument: SimInstrument, detail: MinuteDeta
 export type SimLiquidationsRequest = { start?: number; end?: number; limit: number; now: number }
 
 /** 升序返回时间在 [start, end]（end 不传就是 now）里最近的 limit 笔；起点之前、now 之后没有，不是永续时没有。 */
-export function simLiquidations(instrument: SimInstrument, { start, end, limit, now }: SimLiquidationsRequest): Liquidation[] {
+export function simLiquidations(
+  instrument: SimInstrument,
+  { start, end, limit, now }: SimLiquidationsRequest,
+): Liquidation[] {
   if (instrument.product !== 'perp') return []
   const upper = Math.min(end ?? now, now)
   const lower = Math.max(start ?? SIM_EPOCH, SIM_EPOCH)
   const chunks: Liquidation[][] = []
   let count = 0
   let detail: MinuteDetail | null = null
-  for (let second = Math.floor(upper / 1000) * 1000; second >= Math.floor(lower / 1000) * 1000 && count < limit; second -= 1000) {
+  for (
+    let second = Math.floor(upper / 1000) * 1000;
+    second >= Math.floor(lower / 1000) * 1000 && count < limit;
+    second -= 1000
+  ) {
     const minute = minuteIndex(second)
     if (detail?.minute !== minute) detail = minuteDetail(instrument.sim, minute)
-    const items = secondLiquidations(instrument, detail, (second - SIM_EPOCH - minute * MINUTE) / 1000).filter((item) => item.time >= lower && item.time <= upper)
+    const items = secondLiquidations(instrument, detail, (second - SIM_EPOCH - minute * MINUTE) / 1000).filter(
+      (item) => item.time >= lower && item.time <= upper,
+    )
     chunks.push(items)
     count += items.length
   }

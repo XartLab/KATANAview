@@ -12,7 +12,11 @@ export type ChartStatus = FeedStatus & { building?: number; history?: string }
 
 /** 接柱的图：柱放进主序列，还差多少收柱写进现价标签的第二行。 */
 type TradeChart = {
-  mainSeries(): { setData(bars: readonly Bar[]): void; prependData(bars: readonly Bar[]): number; update(bar: Bar, kind?: UpdateKind): void }
+  mainSeries(): {
+    setData(bars: readonly Bar[]): void
+    prependData(bars: readonly Bar[]): number
+    update(bar: Bar, kind?: UpdateKind): void
+  }
   applyOptions(patch: { lastPrice: { note: string | null } }): void
 }
 
@@ -21,13 +25,22 @@ export function progressNote(progress: BarProgress | null): string | null {
   if (!progress) return null
   const left = Math.max(0, progress.left)
   switch (progress.unit) {
-    case 'trades': return `还差 ${left} 笔`
-    case 'ticks': return `还差 ${left} 跳`
-    case 'volume': case 'delta': return `还差 ${formatQuantity(left, 'base')}`
+    case 'trades':
+      return `还差 ${left} 笔`
+    case 'ticks':
+      return `还差 ${left} 跳`
+    case 'volume':
+    case 'delta':
+      return `还差 ${formatQuantity(left, 'base')}`
   }
 }
 
-export function attachTradeBars(chart: TradeChart, client: FlowClient, init: Omit<FlowOpen, 'id'>, onStatus: (status: ChartStatus) => void): () => void {
+export function attachTradeBars(
+  chart: TradeChart,
+  client: FlowClient,
+  init: Omit<FlowOpen, 'id'>,
+  onStatus: (status: ChartStatus) => void,
+): () => void {
   let status: ChartStatus = { state: 'loading', live: false, loadingHistory: false, exhausted: false, building: 0 }
   let detached = false
   // 图上今天那条序列有几根（更早的几天接在它左边，不算）：实时更新的序号以它为准。
@@ -43,7 +56,7 @@ export function attachTradeBars(chart: TradeChart, client: FlowClient, init: Omi
   let note: string | null = null
   const showNote = (progress: BarProgress | null) => {
     const next = progressNote(progress)
-    if (next !== note) chart.applyOptions({ lastPrice: { note: note = next } })
+    if (next !== note) chart.applyOptions({ lastPrice: { note: (note = next) } })
   }
   const close = client.open(init, (event) => {
     if (detached) return

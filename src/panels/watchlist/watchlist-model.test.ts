@@ -1,8 +1,21 @@
 import { loadSimDirectory, type Quote24h } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  EMPTY_SELECTION, MARKET_LETTER, clickSelection, cursorAfterRemove, filterRows, formatAmount, formatChange, formatFunding, formatPrice,
-  moveCursor, nextSort, priceMoves, sortRows, watchRow, type WatchRow,
+  EMPTY_SELECTION,
+  MARKET_LETTER,
+  clickSelection,
+  cursorAfterRemove,
+  filterRows,
+  formatAmount,
+  formatChange,
+  formatFunding,
+  formatPrice,
+  moveCursor,
+  nextSort,
+  priceMoves,
+  sortRows,
+  watchRow,
+  type WatchRow,
 } from './watchlist-model'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
@@ -14,9 +27,25 @@ const refs = (rows: readonly WatchRow[]) => rows.map((row) => row.ref)
 
 describe('自选面板的模型', () => {
   it('一行：目录里有的带名字、类型、精度；没有的只有代码与交易所', () => {
-    expect(rowOf('SIM1USDT.P@sim')).toMatchObject({ code: 'SIM1USDT.P', base: 'SIM1', quote: 'USDT', venue: 'sim', product: 'perp', category: 'crypto', precision: 1 })
+    expect(rowOf('SIM1USDT.P@sim')).toMatchObject({
+      code: 'SIM1USDT.P',
+      base: 'SIM1',
+      quote: 'USDT',
+      venue: 'sim',
+      product: 'perp',
+      category: 'crypto',
+      precision: 1,
+    })
     expect(watchRow('BTCUSDT.P@binance', undefined, null)).toEqual({
-      ref: 'BTCUSDT.P@binance', code: 'BTCUSDT.P', base: null, quote: null, venue: 'binance', product: null, category: null, precision: null, data: null,
+      ref: 'BTCUSDT.P@binance',
+      code: 'BTCUSDT.P',
+      base: null,
+      quote: null,
+      venue: 'binance',
+      product: null,
+      category: null,
+      precision: null,
+      data: null,
     })
     expect(MARKET_LETTER.future).toBe('D')
   })
@@ -31,7 +60,12 @@ describe('自选面板的模型', () => {
   })
 
   it('排序：数字从大到小、名字从 A 到 Z；没有值的总在最后；值一样的保持原来的顺序', () => {
-    const rows = [rowOf('A@sim', { changePercent: 1 }), rowOf('B@sim', null), rowOf('C@sim', { changePercent: 5 }), rowOf('D@sim', { changePercent: 1 })]
+    const rows = [
+      rowOf('A@sim', { changePercent: 1 }),
+      rowOf('B@sim', null),
+      rowOf('C@sim', { changePercent: 5 }),
+      rowOf('D@sim', { changePercent: 1 }),
+    ]
     expect(refs(sortRows(rows, { column: 'change', descending: true }))).toEqual(['C@sim', 'A@sim', 'D@sim', 'B@sim'])
     expect(refs(sortRows(rows, { column: 'change', descending: false }))).toEqual(['A@sim', 'D@sim', 'C@sim', 'B@sim'])
     expect(refs(sortRows(rows, { column: 'symbol', descending: true }))).toEqual(['D@sim', 'C@sim', 'B@sim', 'A@sim'])
@@ -60,7 +94,9 @@ describe('自选面板的模型', () => {
     expect(range).toEqual({ selected: new Set(['b', 'c', 'd']), anchor: 'b', cursor: 'd' })
     expect([...clickSelection(order, range, 'a', { range: true, toggle: false }).selected]).toEqual(['a', 'b'])
     // 还没点过（键盘所在的那一行是图上开着的）：Shift 点选从那一行起。
-    expect([...clickSelection(order, { ...EMPTY_SELECTION, cursor: 'b' }, 'd', { range: true, toggle: false }).selected]).toEqual(['b', 'c', 'd'])
+    expect([
+      ...clickSelection(order, { ...EMPTY_SELECTION, cursor: 'b' }, 'd', { range: true, toggle: false }).selected,
+    ]).toEqual(['b', 'c', 'd'])
     // 起点已经不在显示的行里（筛掉了）：Shift 点选就是单选。
     expect([...clickSelection(['c', 'd'], range, 'd', { range: true, toggle: false }).selected]).toEqual(['d'])
   })
@@ -84,7 +120,22 @@ describe('自选面板的模型', () => {
 
   it('价格闪烁：变了的行，涨是 true、跌是 false；第一次见到的、没价格的不闪', () => {
     const rows = [rowOf('a', { last: 10 }), rowOf('b', { last: 5 }), rowOf('c', { last: 7 }), rowOf('d', null)]
-    expect(priceMoves(new Map([['a', 9], ['b', 6], ['c', 7], ['d', 1]]), rows)).toEqual(new Map([['a', true], ['b', false]]))
+    expect(
+      priceMoves(
+        new Map([
+          ['a', 9],
+          ['b', 6],
+          ['c', 7],
+          ['d', 1],
+        ]),
+        rows,
+      ),
+    ).toEqual(
+      new Map([
+        ['a', true],
+        ['b', false],
+      ]),
+    )
   })
 
   it('写法：价格按品种精度加千分位；涨跌带正负号；成交额缩写不带货币符号；资金费率四位小数；没有的是「—」', () => {

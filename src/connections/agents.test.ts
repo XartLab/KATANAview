@@ -8,7 +8,10 @@ describe('Agent 连接的个人偏好', () => {
   })
 
   it('地址只留 origin；测试构建里认得模拟 Agent', () => {
-    expect(decodeAgentPref({ connected: 'openalice', url: 'http://localhost:47331/x' })).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    expect(decodeAgentPref({ connected: 'openalice', url: 'http://localhost:47331/x' })).toEqual({
+      connected: 'openalice',
+      url: 'http://localhost:47331',
+    })
     expect(decodeAgentPref({ connected: 'sim' }).connected).toBe('sim')
   })
 

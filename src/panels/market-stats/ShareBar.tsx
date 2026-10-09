@@ -11,11 +11,24 @@ export function ShareBar({ left, right, names, label }: Props) {
   const leftAhead = ratio !== null && ratio >= 0.5
   const fill = ratio === null ? 0 : leftAhead ? ratio : 1 - ratio
   const text = (value: number | null) => (value === null ? '—' : compact(value))
-  return <span className="kc-share" role="img" aria-label={`${label}：${names[0]} ${text(left)}，${names[1]} ${text(right)}`}>
-    <span className="kc-share-value is-up" title={`${names[0]} ${text(left)}`}>{text(left)}</span>
-    <span className="kc-share-track">
-      <span className={`kc-share-fill ${leftAhead ? 'is-up' : 'is-down'}`} style={{ width: `${fill * 100}%`, [leftAhead ? 'left' : 'right']: 0 }} />
+  return (
+    <span
+      className="kc-share"
+      role="img"
+      aria-label={`${label}：${names[0]} ${text(left)}，${names[1]} ${text(right)}`}
+    >
+      <span className="kc-share-value is-up" title={`${names[0]} ${text(left)}`}>
+        {text(left)}
+      </span>
+      <span className="kc-share-track">
+        <span
+          className={`kc-share-fill ${leftAhead ? 'is-up' : 'is-down'}`}
+          style={{ width: `${fill * 100}%`, [leftAhead ? 'left' : 'right']: 0 }}
+        />
+      </span>
+      <span className="kc-share-value is-down" title={`${names[1]} ${text(right)}`}>
+        {text(right)}
+      </span>
     </span>
-    <span className="kc-share-value is-down" title={`${names[1]} ${text(right)}`}>{text(right)}</span>
-  </span>
+  )
 }

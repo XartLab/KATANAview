@@ -10,10 +10,19 @@ import type { Highlights, PriceRow, SortKey } from './all-prices-model'
 export const ALL_PRICES_COLUMN_IDS: readonly SortKey[] = ['price', 'volume', 'trades', 'bid', 'ask', 'delta']
 export type AllPricesColumn = LaidColumn<SortKey>
 
-export const layoutPriceColumns = (columns: readonly ColumnState[], width: number): AllPricesColumn[] => layoutColumns(columns, width, ALL_PRICES_COLUMN_IDS)
+export const layoutPriceColumns = (columns: readonly ColumnState[], width: number): AllPricesColumn[] =>
+  layoutColumns(columns, width, ALL_PRICES_COLUMN_IDS)
 
 /** altRow：隔行（第 2、4…行）的底色，null 不画。scroll：右边滚动位置条的颜色。 */
-export type AllPricesPalette = { text: string; muted: string; poc: string; up: string; down: string; scroll: string; altRow: string | null }
+export type AllPricesPalette = {
+  text: string
+  muted: string
+  poc: string
+  up: string
+  down: string
+  scroll: string
+  altRow: string | null
+}
 
 /** 主题色加上设置里的隔行色。read 按 CSS 变量名取主题色。 */
 export function allPricesPalette(read: (name: string) => string, altRow: string): AllPricesPalette {
@@ -54,14 +63,34 @@ const SCROLL_INSET = 2
 const SCROLL_MIN = 16
 
 /** 这一格的字与颜色、加不加粗。 */
-function cell(row: PriceRow, id: SortKey, marks: Highlights, palette: AllPricesPalette, decimals: number, size: SizeFormat): [string, string, boolean] {
+function cell(
+  row: PriceRow,
+  id: SortKey,
+  marks: Highlights,
+  palette: AllPricesPalette,
+  decimals: number,
+  size: SizeFormat,
+): [string, string, boolean] {
   switch (id) {
-    case 'price': return [row.price.toFixed(decimals), palette.text, false]
-    case 'volume': return [formatQuantity(row.volume, 'base', size), row.volume === marks.volume ? palette.poc : palette.text, row.volume === marks.volume]
-    case 'trades': return [formatCount(row.trades, size.abbreviate), row.trades === marks.trades ? palette.poc : palette.text, row.trades === marks.trades]
+    case 'price':
+      return [row.price.toFixed(decimals), palette.text, false]
+    case 'volume':
+      return [
+        formatQuantity(row.volume, 'base', size),
+        row.volume === marks.volume ? palette.poc : palette.text,
+        row.volume === marks.volume,
+      ]
+    case 'trades':
+      return [
+        formatCount(row.trades, size.abbreviate),
+        row.trades === marks.trades ? palette.poc : palette.text,
+        row.trades === marks.trades,
+      ]
     // 照 ATAS：Bid、Ask 大的一方亮、小的一方暗，一样大都亮。谁大看 Delta（它已把浮点尾巴当成一样大）。
-    case 'bid': return [formatQuantity(row.bid, 'base', size), row.delta > 0 ? palette.muted : palette.text, false]
-    case 'ask': return [formatQuantity(row.ask, 'base', size), row.delta < 0 ? palette.muted : palette.text, false]
+    case 'bid':
+      return [formatQuantity(row.bid, 'base', size), row.delta > 0 ? palette.muted : palette.text, false]
+    case 'ask':
+      return [formatQuantity(row.ask, 'base', size), row.delta < 0 ? palette.muted : palette.text, false]
     case 'delta': {
       const max = row.delta === marks.maxDelta
       const min = row.delta === marks.minDelta
@@ -71,7 +100,13 @@ function cell(row: PriceRow, id: SortKey, marks: Highlights, palette: AllPricesP
 }
 
 /** 行已按要的顺序排好；从第 offset 行起画满可见的高度。 */
-export function drawAllPrices(g: Context2D, rows: readonly PriceRow[], columns: readonly AllPricesColumn[], marks: Highlights, options: AllPricesDrawOptions): void {
+export function drawAllPrices(
+  g: Context2D,
+  rows: readonly PriceRow[],
+  columns: readonly AllPricesColumn[],
+  marks: Highlights,
+  options: AllPricesDrawOptions,
+): void {
   const { width, height, rowHeight, palette, font, decimals, size, offset } = options
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
@@ -103,4 +138,5 @@ export function drawAllPrices(g: Context2D, rows: readonly PriceRow[], columns: 
 }
 
 /** 最多能往下滚几行：最后一行贴到底。 */
-export const maxOffset = (rows: number, height: number, rowHeight: number) => Math.max(0, rows - Math.floor(height / rowHeight))
+export const maxOffset = (rows: number, height: number, rowHeight: number) =>
+  Math.max(0, rows - Math.floor(height / rowHeight))

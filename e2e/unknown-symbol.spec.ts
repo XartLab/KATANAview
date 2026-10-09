@@ -4,7 +4,18 @@ import { openPanel } from './support'
 // 数据源里没有的品种（#111）：代码写错了一点（SIM1.P@sim，正确的是 SIM1USDT.P@sim）。看品种的面板都停在「无此品种」，
 // 不去订阅，页面不报错；「选择品种」打开品种搜索。
 
-const KINDS = ['chart', 'dom', 'smartTape', 'bidAskTape', 'allPrices', 'heatmap', 'bookDelta', 'volumeStats', 'liquidityStats', 'marketStats']
+const KINDS = [
+  'chart',
+  'dom',
+  'smartTape',
+  'bidAskTape',
+  'allPrices',
+  'heatmap',
+  'bookDelta',
+  'volumeStats',
+  'liquidityStats',
+  'marketStats',
+]
 
 for (const kind of KINDS) {
   test(`unknown-symbol-${kind}`, async ({ page }) => {

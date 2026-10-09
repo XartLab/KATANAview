@@ -3,13 +3,25 @@
 // 品种身份照 ATAS：代码@数据源，同一个代码在不同交易所是不同的品种。
 
 export const CATEGORIES = [
-  ['all', '全部'], ['crypto', '加密货币'], ['stocks', '股票'], ['futures', '期货'], ['forex', '外汇'],
-  ['commodities', '大宗商品'], ['indices', '指数'], ['options', '期权'], ['economy', '经济'],
+  ['all', '全部'],
+  ['crypto', '加密货币'],
+  ['stocks', '股票'],
+  ['futures', '期货'],
+  ['forex', '外汇'],
+  ['commodities', '大宗商品'],
+  ['indices', '指数'],
+  ['options', '期权'],
+  ['economy', '经济'],
 ] as const
 export type Category = (typeof CATEGORIES)[number][0]
 export type AssetClass = Exclude<Category, 'all'>
 
-export const PRODUCTS = [['spot', '现货'], ['perp', '永续'], ['future', '期货'], ['option', '期权']] as const
+export const PRODUCTS = [
+  ['spot', '现货'],
+  ['perp', '永续'],
+  ['future', '期货'],
+  ['option', '期权'],
+] as const
 export type ProductType = (typeof PRODUCTS)[number][0]
 
 export const QUOTES = ['USD', 'USDT', 'USDC', 'EUR', 'CNY', 'HKD', 'KRW'] as const
@@ -26,24 +38,92 @@ export type Venue = {
 }
 
 export const VENUES: readonly Venue[] = [
-  { id: 'hyperliquid', name: 'Hyperliquid', mark: 'HL', classes: ['crypto', 'stocks', 'commodities', 'indices'], products: ['spot', 'perp'], aliases: ['hl'] },
-  { id: 'binance', name: 'Binance', mark: 'BN', classes: ['crypto', 'stocks', 'options'], products: ['spot', 'perp', 'future', 'option'], aliases: ['币安'] },
+  {
+    id: 'hyperliquid',
+    name: 'Hyperliquid',
+    mark: 'HL',
+    classes: ['crypto', 'stocks', 'commodities', 'indices'],
+    products: ['spot', 'perp'],
+    aliases: ['hl'],
+  },
+  {
+    id: 'binance',
+    name: 'Binance',
+    mark: 'BN',
+    classes: ['crypto', 'stocks', 'options'],
+    products: ['spot', 'perp', 'future', 'option'],
+    aliases: ['币安'],
+  },
   { id: 'coinbase', name: 'Coinbase', mark: 'CB', classes: ['crypto'], products: ['spot', 'perp', 'future'] },
-  { id: 'bybit', name: 'Bybit', mark: 'BY', classes: ['crypto', 'stocks', 'options'], products: ['spot', 'perp', 'future', 'option'] },
-  { id: 'okx', name: 'OKX', mark: 'OK', classes: ['crypto', 'stocks', 'options'], products: ['spot', 'perp', 'future', 'option'], aliases: ['欧易'] },
-  { id: 'deribit', name: 'Deribit', mark: 'DR', classes: ['crypto', 'options'], products: ['perp', 'future', 'option'] },
+  {
+    id: 'bybit',
+    name: 'Bybit',
+    mark: 'BY',
+    classes: ['crypto', 'stocks', 'options'],
+    products: ['spot', 'perp', 'future', 'option'],
+  },
+  {
+    id: 'okx',
+    name: 'OKX',
+    mark: 'OK',
+    classes: ['crypto', 'stocks', 'options'],
+    products: ['spot', 'perp', 'future', 'option'],
+    aliases: ['欧易'],
+  },
+  {
+    id: 'deribit',
+    name: 'Deribit',
+    mark: 'DR',
+    classes: ['crypto', 'options'],
+    products: ['perp', 'future', 'option'],
+  },
   { id: 'gate', name: 'Gate', mark: 'GT', classes: ['crypto', 'stocks'], products: ['spot', 'perp', 'future'] },
   { id: 'bitfinex', name: 'Bitfinex', mark: 'BF', classes: ['crypto'], products: ['spot', 'perp'] },
   { id: 'bitmex', name: 'BitMEX', mark: 'BX', classes: ['crypto'], products: ['perp', 'future'] },
   { id: 'bitstamp', name: 'Bitstamp', mark: 'BS', classes: ['crypto'], products: ['spot'] },
   { id: 'upbit', name: 'Upbit', mark: 'UP', classes: ['crypto'], products: ['spot'] },
-  { id: 'cme', name: 'CME', mark: 'CM', classes: ['futures', 'commodities', 'indices', 'forex', 'options'], products: ['future', 'option'], aliases: ['芝商所'] },
-  { id: 'nasdaq', name: 'NASDAQ', mark: 'NQ', classes: ['stocks', 'indices'], products: ['spot'], aliases: ['纳斯达克'] },
+  {
+    id: 'cme',
+    name: 'CME',
+    mark: 'CM',
+    classes: ['futures', 'commodities', 'indices', 'forex', 'options'],
+    products: ['future', 'option'],
+    aliases: ['芝商所'],
+  },
+  {
+    id: 'nasdaq',
+    name: 'NASDAQ',
+    mark: 'NQ',
+    classes: ['stocks', 'indices'],
+    products: ['spot'],
+    aliases: ['纳斯达克'],
+  },
   { id: 'nyse', name: 'NYSE', mark: 'NY', classes: ['stocks'], products: ['spot'], aliases: ['纽交所'] },
   { id: 'cboe', name: 'CBOE', mark: 'CE', classes: ['stocks', 'indices', 'options'], products: ['spot', 'option'] },
-  { id: 'sse', name: '上交所', mark: '沪', classes: ['stocks', 'indices'], products: ['spot'], aliases: ['sh', '上海'] },
-  { id: 'szse', name: '深交所', mark: '深', classes: ['stocks', 'indices'], products: ['spot'], aliases: ['sz', '深圳'] },
-  { id: 'hkex', name: '港交所', mark: '港', classes: ['stocks', 'indices', 'futures', 'options'], products: ['spot', 'future', 'option'], aliases: ['香港'] },
+  {
+    id: 'sse',
+    name: '上交所',
+    mark: '沪',
+    classes: ['stocks', 'indices'],
+    products: ['spot'],
+    aliases: ['sh', '上海'],
+  },
+  {
+    id: 'szse',
+    name: '深交所',
+    mark: '深',
+    classes: ['stocks', 'indices'],
+    products: ['spot'],
+    aliases: ['sz', '深圳'],
+  },
+  {
+    id: 'hkex',
+    name: '港交所',
+    mark: '港',
+    classes: ['stocks', 'indices', 'futures', 'options'],
+    products: ['spot', 'future', 'option'],
+    aliases: ['香港'],
+  },
 ]
 
 /** 模拟市场（决策记录 0009）：只在开发与测试里有数据。能按代码解析出来，但不进交易所列表。 */
@@ -52,7 +132,8 @@ export const SIM_VENUE: Venue = { id: 'sim', name: '模拟', mark: '模', classe
 const VENUE_INDEX = new Map([...VENUES, SIM_VENUE].map((venue) => [venue.id, venue]))
 export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id)
 
-export const venuesFor = (category: Category): readonly Venue[] => category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))
+export const venuesFor = (category: Category): readonly Venue[] =>
+  category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))
 
 const CATEGORY_PRODUCTS: Record<Category, readonly ProductType[]> = {
   all: ['spot', 'perp', 'future', 'option'],
@@ -73,7 +154,13 @@ export type SymbolFilter = { category: Category; venues: string[]; quote: Quote 
 export const emptyFilter = (): SymbolFilter => ({ category: 'all', venues: [], quote: null, products: [] })
 
 /** 已保存视图 = 一组预设筛选（OpenMarket 的 Hyperliquid / 芝商所 CME 等）。A 股、港股、美股也是视图，不单开页签。 */
-export type SavedView = { id: string; name: string; category: Category; venues?: readonly string[]; products?: readonly ProductType[] }
+export type SavedView = {
+  id: string
+  name: string
+  category: Category
+  venues?: readonly string[]
+  products?: readonly ProductType[]
+}
 export const SAVED_VIEWS: readonly SavedView[] = [
   { id: 'all', name: '全部', category: 'all' },
   { id: 'hyperliquid', name: 'Hyperliquid', category: 'crypto', venues: ['hyperliquid'] },
@@ -85,14 +172,25 @@ export const SAVED_VIEWS: readonly SavedView[] = [
 
 export function applyView(id: string): SymbolFilter {
   const view = SAVED_VIEWS.find((item) => item.id === id) ?? SAVED_VIEWS[0]
-  return { category: view.category, venues: [...(view.venues ?? [])], quote: null, products: [...(view.products ?? [])] }
+  return {
+    category: view.category,
+    venues: [...(view.venues ?? [])],
+    quote: null,
+    products: [...(view.products ?? [])],
+  }
 }
 
-const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item))
+const sameSet = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((item) => b.includes(item))
 
 export function activeView(filter: SymbolFilter): string | null {
-  const view = SAVED_VIEWS.find((item) => item.category === filter.category && filter.quote === null
-    && sameSet(item.venues ?? [], filter.venues) && sameSet(item.products ?? [], filter.products))
+  const view = SAVED_VIEWS.find(
+    (item) =>
+      item.category === filter.category &&
+      filter.quote === null &&
+      sameSet(item.venues ?? [], filter.venues) &&
+      sameSet(item.products ?? [], filter.products),
+  )
   return view?.id ?? null
 }
 

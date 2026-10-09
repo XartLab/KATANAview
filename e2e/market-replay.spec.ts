@@ -47,14 +47,22 @@ test('market-replay-start-check', async ({ page }) => {
 test('market-replay-chart', async ({ page }) => {
   // 图表：回放开着时最后一根 K 线是回放时刻那一分钟，按速度往前长；停了回到现在。
   await openPanel(page, { kind: 'chart', settings: { timeframe: 'M1' } })
-  const last = () => page.evaluate(() => { const bars = window.panelHarness.chart()?.mainSeries().bars() ?? []; return bars.length ? bars[bars.length - 1].time : null })
+  const last = () =>
+    page.evaluate(() => {
+      const bars = window.panelHarness.chart()?.mainSeries().bars() ?? []
+      return bars.length ? bars[bars.length - 1].time : null
+    })
   await expect.poll(last, { timeout: 20_000 }).toBe(FIXED_TIME)
-  await page.evaluate((start) => { window.panelHarness.replay(start, 10) }, START)
+  await page.evaluate((start) => {
+    window.panelHarness.replay(start, 10)
+  }, START)
   await expect.poll(last, { timeout: 20_000 }).toBe(START)
   // 墙上过 6 秒，×10 走 60 秒：开了新的一根。
   await page.clock.setFixedTime(FIXED_TIME + 6_000)
   await expect.poll(last, { timeout: 5_000 }).toBe(START + 60_000)
-  await page.evaluate(() => { window.panelHarness.replay(null) })
+  await page.evaluate(() => {
+    window.panelHarness.replay(null)
+  })
   await expect.poll(last, { timeout: 20_000 }).toBe(FIXED_TIME)
 })
 
@@ -64,6 +72,10 @@ test('market-replay-tape', async ({ page }) => {
   await openPanel(page, { kind: 'smartTape' })
   const status = page.locator('.kc-canvas-table-status')
   await expect(status).toContainText('笔/秒')
-  await page.evaluate((start) => { window.panelHarness.replay(start, 1) }, START)
-  await expect.poll(async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0), { timeout: 10_000 }).toBeGreaterThan(0)
+  await page.evaluate((start) => {
+    window.panelHarness.replay(start, 1)
+  }, START)
+  await expect
+    .poll(async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0), { timeout: 10_000 })
+    .toBeGreaterThan(0)
 })

@@ -3,7 +3,16 @@ import { DATA_SOURCE_IDS, unknownSymbol } from '../connections/data-sources'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
+import {
+  addLayer,
+  moveColumn,
+  moveTool,
+  resetTab,
+  setSetting,
+  setToolHidden,
+  updateColumn,
+  updateLayer,
+} from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import type { Prefs } from '../panels/kit/host'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
@@ -12,11 +21,44 @@ import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '..
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import {
-  activeWorkspace, addPaneWidget, addWorkspace, closePane, closePaneWidget, closeWorkspace, clonePaneWidget, copyPaneToWorkspace, decodeWorkspaceState,
-  dockPaneWidget, duplicateWorkspace, findWidget, focusPane, groupPeers, importWorkspace, isolatePane, loadWorkspaceState, persistWorkspaceState, renameWorkspace,
-  reorderWorkspaces, replacePaneWidget, selectPaneWidget, selectWorkspace, setSplitRatio, setSyncFlag, setWidgetGroup, setWidgetSymbol, setWorkspaceMarket,
-  togglePaneMaximize, togglePinned, updateWidget, updateWidgetsOfKind,
-  type ConsoleWorkspace, type DockSide, type PaneId, type StoragePort, type SyncFlags, type WorkspaceState,
+  activeWorkspace,
+  addPaneWidget,
+  addWorkspace,
+  closePane,
+  closePaneWidget,
+  closeWorkspace,
+  clonePaneWidget,
+  copyPaneToWorkspace,
+  decodeWorkspaceState,
+  dockPaneWidget,
+  duplicateWorkspace,
+  findWidget,
+  focusPane,
+  groupPeers,
+  importWorkspace,
+  isolatePane,
+  loadWorkspaceState,
+  persistWorkspaceState,
+  renameWorkspace,
+  reorderWorkspaces,
+  replacePaneWidget,
+  selectPaneWidget,
+  selectWorkspace,
+  setSplitRatio,
+  setSyncFlag,
+  setWidgetGroup,
+  setWidgetSymbol,
+  setWorkspaceMarket,
+  togglePaneMaximize,
+  togglePinned,
+  updateWidget,
+  updateWidgetsOfKind,
+  type ConsoleWorkspace,
+  type DockSide,
+  type PaneId,
+  type StoragePort,
+  type SyncFlags,
+  type WorkspaceState,
 } from './model'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
@@ -24,14 +66,28 @@ export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 
 type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
 
-export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
+export type ConsoleState = {
+  workspace: WorkspaceState
+  templates: TemplateLibrary
+  prefs: Prefs
+  archiveStatus: ArchiveStatus
+}
 
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表、价格告警、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], agent: DEFAULT_AGENT, watchlists: decodeWatchlists(null), alerts: decodeAlerts(null), sound: decodeSoundSettings(null) }
+  const empty: Prefs = {
+    indicatorFavorites: [],
+    indicatorRecents: [],
+    connections: [],
+    agent: DEFAULT_AGENT,
+    watchlists: decodeWatchlists(null),
+    alerts: decodeAlerts(null),
+    sound: decodeSoundSettings(null),
+  }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
-    const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
+    const list = (input: unknown) =>
+      Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
     return {
       indicatorFavorites: list(value.indicatorFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
@@ -41,7 +97,9 @@ function loadPrefs(storage: StoragePort): Prefs {
       alerts: decodeAlerts(value.alerts),
       sound: decodeSoundSettings(value.sound),
     }
-  } catch { return empty }
+  } catch {
+    return empty
+  }
 }
 
 function loadTemplates(storage: StoragePort): TemplateLibrary {
@@ -51,10 +109,15 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
     const out: TemplateLibrary = {}
     for (const [kind, book] of Object.entries(value as Record<string, TemplateLibrary[string]>)) {
       if (!isPanelKind(kind) || !book || typeof book.items !== 'object' || Array.isArray(book.items)) continue
-      out[kind] = { items: book.items, defaultName: typeof book.defaultName === 'string' && book.defaultName in book.items ? book.defaultName : null }
+      out[kind] = {
+        items: book.items,
+        defaultName: typeof book.defaultName === 'string' && book.defaultName in book.items ? book.defaultName : null,
+      }
     }
     return out
-  } catch { return {} }
+  } catch {
+    return {}
+  }
 }
 
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
@@ -72,7 +135,8 @@ export function createConsoleController(storage: StoragePort) {
   const commit = (next: WorkspaceState) => {
     const previous = store.state
     if (next === previous.workspace) return
-    const archiveStatus = previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
+    const archiveStatus =
+      previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
     store.setState((current) => ({ ...current, workspace: next, archiveStatus }))
   }
 
@@ -85,7 +149,11 @@ export function createConsoleController(storage: StoragePort) {
   }
 
   const commitTemplates = (templates: TemplateLibrary) => {
-    try { storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
+    try {
+      storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates))
+    } catch {
+      /* 存储不可用时仍在本次会话内生效 */
+    }
     store.setState((current) => ({ ...current, templates }))
   }
 
@@ -94,19 +162,32 @@ export function createConsoleController(storage: StoragePort) {
    * 拿内存里的旧份去改会把它盖掉。存储读不到时就是内存里那份。
    */
   const freshPrefs = (): Prefs => {
-    try { if (storage.getItem(PREFS_STORAGE_KEY) !== null) return loadPrefs(storage) } catch { /* 存储不可用 */ }
+    try {
+      if (storage.getItem(PREFS_STORAGE_KEY) !== null) return loadPrefs(storage)
+    } catch {
+      /* 存储不可用 */
+    }
     return store.state.prefs
   }
 
   const commitPrefs = (prefs: Prefs) => {
-    try { storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
+    try {
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    } catch {
+      /* 存储不可用时仍在本次会话内生效 */
+    }
     store.setState((current) => ({ ...current, prefs }))
   }
 
   const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
 
-  const newInstance = (kind: PanelKind): PanelInstance =>
-    ({ id: crypto.randomUUID(), kind, symbol: null, group: null, config: configForNewPanel(specFor(kind), store.state.templates[kind]) })
+  const newInstance = (kind: PanelKind): PanelInstance => ({
+    id: crypto.randomUUID(),
+    kind,
+    symbol: null,
+    group: null,
+    config: configForNewPanel(specFor(kind), store.state.templates[kind]),
+  })
 
   const created = (next: WorkspaceState, id: string): string | null => {
     if (next === store.state.workspace) return null
@@ -122,7 +203,8 @@ export function createConsoleController(storage: StoragePort) {
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
-      if (result !== widget.config) update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
+      if (result !== widget.config)
+        update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
       return ok(message)
     }
     switch (action.type) {
@@ -130,18 +212,21 @@ export function createConsoleController(storage: StoragePort) {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
         const field = spec.fields.find((item) => item.key === action.key)
-        const syncPeers = field?.sync === 'interval' && found.workspace.sync.interval ? groupPeers(store.state.workspace, widgetId) : []
+        const syncPeers =
+          field?.sync === 'interval' && found.workspace.sync.interval ? groupPeers(store.state.workspace, widgetId) : []
         update((current) => {
           let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
           for (const peer of syncPeers) {
             const peerNext = setSetting(spec, peer.config, action.key, action.value)
-            if (typeof peerNext !== 'string') state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
+            if (typeof peerNext !== 'string')
+              state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
           }
           return state
         })
         return ok()
       }
-      case 'resetTab': return withConfig(resetTab(spec, widget.config, action.tab))
+      case 'resetTab':
+        return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
         const result = withConfig(addLayer(widget.config, action.ref, id, action.params))
@@ -153,25 +238,34 @@ export function createConsoleController(storage: StoragePort) {
         }
         return { ...result, id }
       }
-      case 'layer': return withConfig(updateLayer(widget.config, action.id, action))
+      case 'layer':
+        return withConfig(updateLayer(widget.config, action.id, action))
       case 'sync':
         update((current) => setSyncFlag(current, found.workspace.id, action.flag, action.value))
         return ok()
-      case 'clearLayers': return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
-      case 'column': return withConfig(updateColumn(spec.columns, widget.config, action.id, action))
-      case 'moveColumn': return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
-      case 'tool': return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
-      case 'moveTool': return withConfig(moveTool(spec.tools, widget.config, action.id, action.to))
-      case 'showAllTools': return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
+      case 'clearLayers':
+        return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
+      case 'column':
+        return withConfig(updateColumn(spec.columns, widget.config, action.id, action))
+      case 'moveColumn':
+        return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
+      case 'tool':
+        return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
+      case 'moveTool':
+        return withConfig(moveTool(spec.tools, widget.config, action.id, action.to))
+      case 'showAllTools':
+        return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
       case 'rename': {
         const title = action.title.trim()
         if (title.length > 64) return fail('名称最多 64 字')
-        update((current) => updateWidget(current, widgetId, (item) => {
-          const next = { ...item }
-          if (title) next.title = title
-          else delete next.title
-          return next
-        }))
+        update((current) =>
+          updateWidget(current, widgetId, (item) => {
+            const next = { ...item }
+            if (title) next.title = title
+            else delete next.title
+            return next
+          }),
+        )
         return ok()
       }
       case 'symbol': {
@@ -195,8 +289,16 @@ export function createConsoleController(storage: StoragePort) {
         update((current) => {
           let next = updateWidget(current, widgetId, (item) => ({ ...item, config: outcome.config }))
           // 同类其他面板引用了被改名或删除的模板时，同步引用。
-          if (renamedFrom) next = updateWidgetsOfKind(next, widget.kind, (item) => item.config.template === renamedFrom ? { ...item, config: { ...item.config, template: action.newName!.trim() } } : item)
-          if (removed) next = updateWidgetsOfKind(next, widget.kind, (item) => item.config.template === removed ? { ...item, config: { ...item.config, template: null } } : item)
+          if (renamedFrom)
+            next = updateWidgetsOfKind(next, widget.kind, (item) =>
+              item.config.template === renamedFrom
+                ? { ...item, config: { ...item.config, template: action.newName!.trim() } }
+                : item,
+            )
+          if (removed)
+            next = updateWidgetsOfKind(next, widget.kind, (item) =>
+              item.config.template === removed ? { ...item, config: { ...item.config, template: null } } : item,
+            )
           return next
         })
         return ok(outcome.message)
@@ -209,7 +311,9 @@ export function createConsoleController(storage: StoragePort) {
     const received = decodeWorkspaceState(raw)
     if (!received) return false
     const localActiveId = store.state.workspace.activeWorkspaceId
-    const workspace = received.workspaces.some((item) => item.id === localActiveId) ? { ...received, activeWorkspaceId: localActiveId } : received
+    const workspace = received.workspaces.some((item) => item.id === localActiveId)
+      ? { ...received, activeWorkspaceId: localActiveId }
+      : received
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
     return true
   }
@@ -225,8 +329,10 @@ export function createConsoleController(storage: StoragePort) {
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     createWorkspace: (id: string) => created(addWorkspace(store.state.workspace, id), id),
-    cloneWorkspaceTab: (id: string, sourceId: string) => created(duplicateWorkspace(store.state.workspace, id, sourceId), id),
-    importWorkspaceTab: (id: string, source: ConsoleWorkspace) => created(importWorkspace(store.state.workspace, id, source), id),
+    cloneWorkspaceTab: (id: string, sourceId: string) =>
+      created(duplicateWorkspace(store.state.workspace, id, sourceId), id),
+    importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
+      created(importWorkspace(store.state.workspace, id, source), id),
     removeWorkspace: (id: string): string | null => {
       const next = closeWorkspace(store.state.workspace, id)
       if (next === store.state.workspace) return null
@@ -235,24 +341,38 @@ export function createConsoleController(storage: StoragePort) {
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
-    reorderWorkspaceTabs: (sourceId: string, targetId: string) => update((current) => reorderWorkspaces(current, sourceId, targetId)),
-    setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) => update((current) => setSyncFlag(current, workspaceId, flag, value)),
+    reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
+      update((current) => reorderWorkspaces(current, sourceId, targetId)),
+    setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) =>
+      update((current) => setSyncFlag(current, workspaceId, flag, value)),
     toggleIndicatorFavorite: (ref: string) => {
       const prefs = freshPrefs()
       const favorites = prefs.indicatorFavorites
-      commitPrefs({ ...prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
+      commitPrefs({
+        ...prefs,
+        indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref],
+      })
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
     watchlistAction: (action: WatchlistAction): ActionResult => {
       const prefs = freshPrefs()
-      const { lists, result } = applyWatchlistAction(prefs.watchlists, action, () => `w-${crypto.randomUUID().slice(0, 8)}`)
+      const { lists, result } = applyWatchlistAction(
+        prefs.watchlists,
+        action,
+        () => `w-${crypto.randomUUID().slice(0, 8)}`,
+      )
       if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
       return result
     },
     /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
     alertAction: (action: AlertAction): ActionResult => {
       const prefs = freshPrefs()
-      const { book, result } = applyAlertAction(prefs.alerts, action, Date.now(), () => `a-${crypto.randomUUID().slice(0, 8)}`)
+      const { book, result } = applyAlertAction(
+        prefs.alerts,
+        action,
+        Date.now(),
+        () => `a-${crypto.randomUUID().slice(0, 8)}`,
+      )
       if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
       return result
     },
@@ -282,25 +402,44 @@ export function createConsoleController(storage: StoragePort) {
       if (current.includes(id) === on) return
       commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
     },
-    togglePinned: (workspaceId: string, kind: PanelKind) => update((current) => togglePinned(current, workspaceId, kind)),
+    togglePinned: (workspaceId: string, kind: PanelKind) =>
+      update((current) => togglePinned(current, workspaceId, kind)),
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
       if (!isPanelKind(kind)) return null
       const instance = newInstance(kind)
       return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
     },
-    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) => isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
-    selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) => update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
-    closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) => update((current) => closePaneWidget(current, workspaceId, paneId, index)),
+    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
+      isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
+    selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
+      update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
+    closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
+      update((current) => closePaneWidget(current, workspaceId, paneId, index)),
     focusPane: (workspaceId: string, paneId: PaneId) => update((current) => focusPane(current, workspaceId, paneId)),
     closePane: (workspaceId: string, paneId: PaneId) => update((current) => closePane(current, workspaceId, paneId)),
-    cloneWidget: (workspaceId: string, paneId: PaneId) => update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
-    closeOtherPanes: (workspaceId: string, paneId: PaneId) => update((current) => isolatePane(current, workspaceId, paneId)),
-    closeAllPanes: (workspaceId: string, paneId: PaneId) => update((current) => isolatePane(current, workspaceId, paneId, true)),
-    copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) => update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
-    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) => update((current) => setSplitRatio(current, workspaceId, ratio, path)),
-    dockWidget: (workspaceId: string, sourceId: PaneId, index: number, targetId: PaneId, side: DockSide, targetIndex?: number) =>
-      update((current) => dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex)),
-    maximizePane: (workspaceId: string, paneId: PaneId) => update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    cloneWidget: (workspaceId: string, paneId: PaneId) =>
+      update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
+    closeOtherPanes: (workspaceId: string, paneId: PaneId) =>
+      update((current) => isolatePane(current, workspaceId, paneId)),
+    closeAllPanes: (workspaceId: string, paneId: PaneId) =>
+      update((current) => isolatePane(current, workspaceId, paneId, true)),
+    copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) =>
+      update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
+    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) =>
+      update((current) => setSplitRatio(current, workspaceId, ratio, path)),
+    dockWidget: (
+      workspaceId: string,
+      sourceId: PaneId,
+      index: number,
+      targetId: PaneId,
+      side: DockSide,
+      targetIndex?: number,
+    ) =>
+      update((current) =>
+        dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex),
+      ),
+    maximizePane: (workspaceId: string, paneId: PaneId) =>
+      update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWorkspaceState(storage, store.state.workspace)

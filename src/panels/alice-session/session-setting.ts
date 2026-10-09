@@ -9,10 +9,13 @@ export function readSession(value: unknown, agent: AgentId | null): AliceSession
   if (typeof value !== 'string' || !value || !agent) return null
   try {
     const parsed = JSON.parse(value) as Partial<StoredSession>
-    return parsed.agent === agent && typeof parsed.wsId === 'string' && typeof parsed.sessionId === 'string' ? { wsId: parsed.wsId, sessionId: parsed.sessionId } : null
+    return parsed.agent === agent && typeof parsed.wsId === 'string' && typeof parsed.sessionId === 'string'
+      ? { wsId: parsed.wsId, sessionId: parsed.sessionId }
+      : null
   } catch {
     return null
   }
 }
 
-export const writeSession = (session: AliceSession, agent: AgentId): string => JSON.stringify({ agent, wsId: session.wsId, sessionId: session.sessionId })
+export const writeSession = (session: AliceSession, agent: AgentId): string =>
+  JSON.stringify({ agent, wsId: session.wsId, sessionId: session.sessionId })

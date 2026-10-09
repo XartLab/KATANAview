@@ -15,10 +15,31 @@ const THEME = '留空用主题色'
 
 const fields: FieldSpec[] = [
   ...tableColorFields,
-  { key: 'buyColor', label: '买', tab: 'colors', type: 'color', default: '', tip: `打在卖一的量（主动买）与正的 Delta；${THEME}的涨色` },
-  { key: 'sellColor', label: '卖', tab: 'colors', type: 'color', default: '', tip: `打在买一的量（主动卖）与负的 Delta；${THEME}的跌色` },
+  {
+    key: 'buyColor',
+    label: '买',
+    tab: 'colors',
+    type: 'color',
+    default: '',
+    tip: `打在卖一的量（主动买）与正的 Delta；${THEME}的涨色`,
+  },
+  {
+    key: 'sellColor',
+    label: '卖',
+    tab: 'colors',
+    type: 'color',
+    default: '',
+    tip: `打在买一的量（主动卖）与负的 Delta；${THEME}的跌色`,
+  },
   { key: 'betweenColor', label: '价差内', tab: 'colors', type: 'color', default: '', tip: `打在价差里的量；${THEME}` },
-  { key: 'outsideColor', label: '价差外', tab: 'colors', type: 'color', default: '', tip: `这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；${THEME}` },
+  {
+    key: 'outsideColor',
+    label: '价差外',
+    tab: 'colors',
+    type: 'color',
+    default: '',
+    tip: `这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；${THEME}`,
+  },
   ...tableTextFields,
   ...tableNumberFields,
   { key: 'milliseconds', label: '时间显示毫秒', tab: 'numbers', type: 'bool', default: false },
@@ -40,23 +61,48 @@ const tools: ToolSpec[] = [
   freezeTool,
   clearTool('成交与累计 Delta'),
   {
-    id: 'templates', label: '模板', side: 'right',
-    render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,
+    id: 'templates',
+    label: '模板',
+    side: 'right',
+    render: (ctx) => (
+      <DropdownTool
+        label={
+          <>
+            <LayoutGrid />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
+        entries={templateEntries(ctx)}
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
   },
   {
-    id: 'settings', label: '设置', side: 'right',
-    render: (ctx) => <ToolButton label="设置" onClick={() => ctx.openSettings()}><Settings /></ToolButton>,
+    id: 'settings',
+    label: '设置',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton label="设置" onClick={() => ctx.openSettings()}>
+        <Settings />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.openSettings() }),
   },
 ]
 
 export const bidAskSpec: PanelSpec = {
   kind: 'bidAskTape',
-  tabs: [['colors', '配色'], ['text', '文字'], ['numbers', '数字格式']],
+  tabs: [
+    ['colors', '配色'],
+    ['text', '文字'],
+    ['numbers', '数字格式'],
+  ],
   fields,
   columns,
   tools,
   Body: BidAskBody,
-  status: (instance) => instance.symbol === null ? 'no-symbol' : 'disconnected',
+  status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

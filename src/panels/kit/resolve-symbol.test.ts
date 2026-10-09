@@ -9,7 +9,16 @@ const SIM1 = 'SIM1USDT.P@sim'
 const { instruments, quotes } = loadSimDirectory({ now: () => Date.UTC(2026, 0, 5, 3) })
 
 function directory(patch: Partial<DirectoryState> = {}): DirectoryState {
-  return { status: 'ready', refreshing: false, instruments, quotes, byRef: new Map(instruments.map((item) => [item.ref, item])), sources: ['sim'], loadedAt: 0, ...patch }
+  return {
+    status: 'ready',
+    refreshing: false,
+    instruments,
+    quotes,
+    byRef: new Map(instruments.map((item) => [item.ref, item])),
+    sources: ['sim'],
+    loadedAt: 0,
+    ...patch,
+  }
 }
 
 describe('面板的品种解析（先认品种，再取数据）', () => {
@@ -17,8 +26,15 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
     expect(resolveSymbol(null, sim, directory())).toEqual({ state: 'idle' })
     expect(resolveSymbol(SIM1, null, null)).toEqual({ state: 'offline', symbol: SIM1 })
     const empty = { instruments: [], quotes: new Map(), byRef: new Map(), sources: [] }
-    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'loading' }))).toEqual({ state: 'loading', symbol: SIM1 })
-    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'error', message: '超时' }))).toEqual({ state: 'failed', symbol: SIM1, message: '超时' })
+    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'loading' }))).toEqual({
+      state: 'loading',
+      symbol: SIM1,
+    })
+    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'error', message: '超时' }))).toEqual({
+      state: 'failed',
+      symbol: SIM1,
+      message: '超时',
+    })
   })
 
   it('认得：给出数据源、品种信息与 24 小时行情', () => {
@@ -37,6 +53,9 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
   })
 
   it('目录拉的不是这个数据源（刚连上、还没重拉）时不算认不得，还在取', () => {
-    expect(resolveSymbol('SIM1.P@sim', sim, directory({ sources: [] }))).toEqual({ state: 'loading', symbol: 'SIM1.P@sim' })
+    expect(resolveSymbol('SIM1.P@sim', sim, directory({ sources: [] }))).toEqual({
+      state: 'loading',
+      symbol: 'SIM1.P@sim',
+    })
   })
 })

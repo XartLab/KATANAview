@@ -35,7 +35,10 @@ test('book-delta-histogram', async ({ page }) => {
   // 时间固定时数据不动，点了没展开的话这一块一个像素都不会变。
   const box = (await page.locator('.kc-book-delta-rows').boundingBox())!
   const below = { x: box.x, y: box.y + HEAD + 8 * ROW, width: box.width, height: 7 * ROW }
-  const away = async () => { await page.mouse.move(box.x + 10, box.y - 10); await page.evaluate(() => window.panelHarness.settle()) }
+  const away = async () => {
+    await page.mouse.move(box.x + 10, box.y - 10)
+    await page.evaluate(() => window.panelHarness.settle())
+  }
   await away()
   const closed = await page.screenshot({ clip: below })
   const row = await at(page, 120, HEAD + 7 * ROW + ROW / 2)
@@ -48,7 +51,12 @@ test('book-delta-histogram', async ({ page }) => {
 })
 
 test('book-delta-usd-4h', async ({ page }) => {
-  await openPanel(page, { kind: 'bookDelta', time: AT, height: 480, settings: { units: 'usd', period: '4h', grouping: 200 } })
+  await openPanel(page, {
+    kind: 'bookDelta',
+    time: AT,
+    height: 480,
+    settings: { units: 'usd', period: '4h', grouping: 200 },
+  })
   await ready(page)
   await expectPanel(page, 'book-delta-usd-4h.png')
 })

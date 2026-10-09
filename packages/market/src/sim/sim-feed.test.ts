@@ -41,10 +41,19 @@ function manualClock(start: number) {
     now: () => now,
     every: (_ms, tick) => {
       ticks.add(tick)
-      return () => { ticks.delete(tick) }
+      return () => {
+        ticks.delete(tick)
+      }
     },
   }
-  return { clock, advance(ms: number) { now += ms; for (const tick of ticks) tick() }, active: () => ticks.size }
+  return {
+    clock,
+    advance(ms: number) {
+      now += ms
+      for (const tick of ticks) tick()
+    },
+    active: () => ticks.size,
+  }
 }
 
 describe('模拟数据源', () => {
@@ -53,13 +62,22 @@ describe('模拟数据源', () => {
     const feed = createSimFeed(clock)
     const bars = await feed.getBars({ symbol: SIM1, interval: 'M5', limit: 10, signal: signal() })
     expect(bars).toHaveLength(10)
-    await expect(feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M5', limit: 10, signal: new AbortController().signal })).rejects.toThrow('不是模拟品种')
+    await expect(
+      feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M5', limit: 10, signal: new AbortController().signal }),
+    ).rejects.toThrow('不是模拟品种')
   })
 
   it('已经取消的请求不算', async () => {
     const abort = new AbortController()
     abort.abort()
-    await expect(createSimFeed(manualClock(START).clock).getBars({ symbol: 'SIM1USDT.P@sim', interval: 'M5', limit: 10, signal: abort.signal })).rejects.toThrow()
+    await expect(
+      createSimFeed(manualClock(START).clock).getBars({
+        symbol: 'SIM1USDT.P@sim',
+        interval: 'M5',
+        limit: 10,
+        signal: abort.signal,
+      }),
+    ).rejects.toThrow()
   })
 
   it('按时间段取 K 线：只要开盘时间在 [start, end] 里的', async () => {
@@ -77,7 +95,11 @@ describe('模拟数据源', () => {
     const { clock, advance, active } = manualClock(START)
     const received: Bar[] = []
     const statuses: boolean[] = []
-    const stop = createSimFeed(clock).subscribeBars({ symbol: 'SIM2USDT.P@sim', interval: 'M1' }, (bar) => received.push(bar), (live) => statuses.push(live))
+    const stop = createSimFeed(clock).subscribeBars(
+      { symbol: 'SIM2USDT.P@sim', interval: 'M1' },
+      (bar) => received.push(bar),
+      (live) => statuses.push(live),
+    )
     expect(statuses).toEqual([true])
     expect(received).toHaveLength(1)
     advance(0)
@@ -105,12 +127,18 @@ describe('模拟数据源', () => {
     const { clock, advance, active } = manualClock(START)
     const batches: Trade[][] = []
     const statuses: boolean[] = []
-    const stop = createSimFeed(clock).subscribeTrades!({ symbol: SIM1 }, (trades) => batches.push(trades), (live) => statuses.push(live))
+    const stop = createSimFeed(clock).subscribeTrades!(
+      { symbol: SIM1 },
+      (trades) => batches.push(trades),
+      (live) => statuses.push(live),
+    )
     expect(statuses).toEqual([true])
     expect(batches).toHaveLength(0)
     for (let i = 0; i < 30; i += 1) advance(100)
     expect(batches.length).toBeGreaterThan(10)
-    expect(batches.flat()).toEqual(simTrades(SIM_INSTRUMENT(SIM1), { start: START + 1, end: START + 3000, limit: Infinity, now: START + 3000 }))
+    expect(batches.flat()).toEqual(
+      simTrades(SIM_INSTRUMENT(SIM1), { start: START + 1, end: START + 3000, limit: Infinity, now: START + 3000 }),
+    )
     stop()
     expect(active()).toBe(0)
   })
@@ -124,7 +152,9 @@ describe('模拟数据源', () => {
     for (let i = 0; i < 20; i += 1) advance(100)
     expect(updates.length).toBeGreaterThan(10)
     expect(updates.slice(1).every((update) => !update.snapshot)).toBe(true)
-    expect(updates.slice(1).some((update) => [...update.bids, ...update.asks].some((level) => level.amount === 0))).toBe(true)
+    expect(
+      updates.slice(1).some((update) => [...update.bids, ...update.asks].some((level) => level.amount === 0)),
+    ).toBe(true)
     const book = replay(updates)
     const expected = simDepth(SIM_INSTRUMENT(SIM1), START + 2000)
     expect(book.bids).toEqual(asMap(expected.bids))
@@ -135,7 +165,12 @@ describe('模拟数据源', () => {
 
   it('目录：4 个模拟品种，每个都有 24 小时行情；品种里不带模型参数', () => {
     const { instruments, quotes } = loadSimDirectory({ now: () => START })
-    expect(instruments.map((item) => item.ref)).toEqual(['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim'])
+    expect(instruments.map((item) => item.ref)).toEqual([
+      'SIM1USDT.P@sim',
+      'SIM2USDT.P@sim',
+      'SIM3USDT@sim',
+      'SIM4USDT@sim',
+    ])
     expect(instruments.every((item) => !('sim' in item))).toBe(true)
     expect([...quotes.keys()]).toEqual(instruments.map((item) => item.ref))
   })
@@ -158,7 +193,15 @@ describe('模拟数据源', () => {
     const feed = createSimFeed(manualClock(START).clock)
     const instrument = SIM_INSTRUMENT(SIM1)
     const start = START - 60_000
-    const snapshots = await feed.getDepthHistory!({ symbol: SIM1, start, end: START + 60_000, step: 2500, group: 0.5, depth: 40, signal: signal() })
+    const snapshots = await feed.getDepthHistory!({
+      symbol: SIM1,
+      start,
+      end: START + 60_000,
+      step: 2500,
+      group: 0.5,
+      depth: 40,
+      signal: signal(),
+    })
     expect(snapshots.map((snapshot) => snapshot.time)).toEqual(Array.from({ length: 25 }, (_, i) => start + i * 2500))
     for (const snapshot of snapshots) {
       // group 0.5 美元 = 5 个最小价位。
@@ -173,14 +216,32 @@ describe('模拟数据源', () => {
 
   it('盘口历史：不给 group、depth 就按最小价位、每侧 400 个价位；起点之前的那几本是空的；取消的请求会抛出', async () => {
     const feed = createSimFeed(manualClock(START).clock)
-    const [snapshot] = await feed.getDepthHistory!({ symbol: SIM1, start: START - 1000, end: START - 1000, step: 1000, signal: signal() })
+    const [snapshot] = await feed.getDepthHistory!({
+      symbol: SIM1,
+      start: START - 1000,
+      end: START - 1000,
+      step: 1000,
+      signal: signal(),
+    })
     expect(snapshot).toEqual({ time: START - 1000, ...simDepth(SIM_INSTRUMENT(SIM1), START - 1000, 1, 400) })
     expect(snapshot.asks.at(-1)!.price - snapshot.asks[0].price).toBeLessThan(40)
-    const early = await feed.getDepthHistory!({ symbol: SIM1, start: SIM_EPOCH - 2000, end: SIM_EPOCH, step: 1000, signal: signal() })
+    const early = await feed.getDepthHistory!({
+      symbol: SIM1,
+      start: SIM_EPOCH - 2000,
+      end: SIM_EPOCH,
+      step: 1000,
+      signal: signal(),
+    })
     expect(early.map((item) => item.bids.length + item.asks.length)).toEqual([0, 0, expect.any(Number)])
     expect(early[2].bids.length).toBeGreaterThan(0)
     const abort = new AbortController()
-    const pending = feed.getDepthHistory!({ symbol: SIM1, start: START - 600_000, end: START, step: 1000, signal: abort.signal })
+    const pending = feed.getDepthHistory!({
+      symbol: SIM1,
+      start: START - 600_000,
+      end: START,
+      step: 1000,
+      signal: abort.signal,
+    })
     abort.abort()
     await expect(pending).rejects.toThrow()
   })
@@ -214,12 +275,19 @@ describe('模拟数据源', () => {
 
   it('按价位汇总：不给 group 就按最小价位；不过现在；取消的请求会抛出', async () => {
     const feed = createSimFeed(manualClock(START).clock)
-    const rows = await feed.getVolumeAtPrice!({ symbol: SIM1, start: START - 5000, end: START + 60_000, signal: signal() })
+    const rows = await feed.getVolumeAtPrice!({
+      symbol: SIM1,
+      start: START - 5000,
+      end: START + 60_000,
+      signal: signal(),
+    })
     const trades = simTrades(SIM_INSTRUMENT(SIM1), { start: START - 5000, limit: Infinity, now: START })
     expect(rows.reduce((sum, row) => sum + row.trades, 0)).toBe(trades.length)
     expect(new Set(rows.map((row) => row.price))).toEqual(new Set(trades.map((trade) => trade.price)))
     const abort = new AbortController()
     abort.abort()
-    await expect(feed.getVolumeAtPrice!({ symbol: SIM1, start: START - 5000, end: START, signal: abort.signal })).rejects.toThrow()
+    await expect(
+      feed.getVolumeAtPrice!({ symbol: SIM1, start: START - 5000, end: START, signal: abort.signal }),
+    ).rejects.toThrow()
   })
 })

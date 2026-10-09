@@ -37,13 +37,20 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const series = model.addSeries(type, options)
       let removed = false
       // 拿掉以后再调不做事：宿主可能还拿着句柄。
-      const live = (change: () => void) => { if (!removed) { change(); view.invalidate() } }
+      const live = (change: () => void) => {
+        if (!removed) {
+          change()
+          view.invalidate()
+        }
+      }
       view.invalidate()
       const api: SeriesApi = {
         setData: (bars) => live(() => series.setData(bars, model.raw)),
         prependData(bars) {
           let added = 0
-          live(() => { added = series.prependData(bars, model.raw) })
+          live(() => {
+            added = series.prependData(bars, model.raw)
+          })
           return added
         },
         update: (bar, kind) => live(() => series.update(bar, kind, model.raw)),
@@ -67,13 +74,34 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     options: () => model.options,
     subscribeCrosshair: view.subscribeCrosshair,
     subscribeVisibleRange: view.subscribeVisibleRange,
-    scrollBars(bars) { view.stopMotion(); time.scrollBars(bars); view.invalidate() },
-    zoom(factor) { view.zoomTo(view.zoomBase() * factor) },
+    scrollBars(bars) {
+      view.stopMotion()
+      time.scrollBars(bars)
+      view.invalidate()
+    },
+    zoom(factor) {
+      view.zoomTo(view.zoomBase() * factor)
+    },
     scrollToRealtime: view.scrollToLatest,
-    resetView() { view.animateReset(); for (const pane of model.panes) pane.price.setOptions({ autoScale: true }); view.invalidate() },
-    fitContent() { view.stopMotion(); view.cancelZoom(); time.fitContent(); view.invalidate() },
-    setAutoScale(on) { model.price.setOptions({ autoScale: on }); view.invalidate() },
-    setStudies(specs) { model.setStudies(specs); view.studiesChanged() },
+    resetView() {
+      view.animateReset()
+      for (const pane of model.panes) pane.price.setOptions({ autoScale: true })
+      view.invalidate()
+    },
+    fitContent() {
+      view.stopMotion()
+      view.cancelZoom()
+      time.fitContent()
+      view.invalidate()
+    },
+    setAutoScale(on) {
+      model.price.setOptions({ autoScale: on })
+      view.invalidate()
+    },
+    setStudies(specs) {
+      model.setStudies(specs)
+      view.studiesChanged()
+    },
     subscribeStudyInputs: view.subscribeStudyInputs,
     panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
@@ -97,7 +125,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const index = Math.round(time.indexAt(x))
       return model.display[index]?.time ?? null
     },
-    visibleLogicalRange: () => model.display.length > 0 ? time.logicalRange() : null,
+    visibleLogicalRange: () => (model.display.length > 0 ? time.logicalRange() : null),
     setVisibleLogicalRange(range) {
       view.stopMotion()
       view.cancelZoom()
@@ -112,7 +140,11 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const display = model.display
       const first = display.findIndex((bar) => bar.time >= range.from)
       let last = -1
-      for (let index = display.length - 1; index >= 0; index--) if (display[index].time <= range.to) { last = index; break }
+      for (let index = display.length - 1; index >= 0; index--)
+        if (display[index].time <= range.to) {
+          last = index
+          break
+        }
       if (first < 0 || last < first) return
       view.stopMotion()
       view.cancelZoom()
@@ -123,7 +155,12 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribeDblClick: view.subscribeDblClick,
     createPriceLine(input) {
       const line = priceLine(input)
-      return { applyOptions: line.applyOptions, options: line.options, subscribeDrag: line.subscribeDrag, remove: view.attachPrimitive(line.primitive) }
+      return {
+        applyOptions: line.applyOptions,
+        options: line.options,
+        subscribeDrag: line.subscribeDrag,
+        remove: view.attachPrimitive(line.primitive),
+      }
     },
     attachPrimitive: view.attachPrimitive,
     remove: view.remove,

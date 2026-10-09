@@ -6,13 +6,34 @@ import { pocIndex, profileRows, valueArea } from './profile'
 /** 一根柱：levels 是 [价位, 主动买, 主动卖]，笔数记 1。 */
 function bar(time: number, levels: readonly (readonly [number, number, number])[]): Bar {
   const rows = new Float64Array(levels.length * PRICE_VOLUME.stride)
-  levels.forEach(([price, buy, sell], index) => rows.set([price, buy + sell, 1, buy, sell], index * PRICE_VOLUME.stride))
+  levels.forEach(([price, buy, sell], index) =>
+    rows.set([price, buy + sell, 1, buy, sell], index * PRICE_VOLUME.stride),
+  )
   const prices = levels.map(([price]) => price)
-  return { time, open: prices[0], high: Math.max(...prices), low: Math.min(...prices), close: prices[prices.length - 1], volume: levels.reduce((sum, [, b, s]) => sum + b + s, 0), priceVolumes: rows }
+  return {
+    time,
+    open: prices[0],
+    high: Math.max(...prices),
+    low: Math.min(...prices),
+    close: prices[prices.length - 1],
+    volume: levels.reduce((sum, [, b, s]) => sum + b + s, 0),
+    priceVolumes: rows,
+  }
 }
 
 describe('成交量分布：并行', () => {
-  const bars = [bar(0, [[100.1, 1, 2], [100.2, 3, 0], [100.4, 0, 5]]), bar(60_000, [[100.2, 2, 2], [100.9, 1, 0]]), { time: 120_000, open: 1, high: 1, low: 1, close: 1, volume: 9 }]
+  const bars = [
+    bar(0, [
+      [100.1, 1, 2],
+      [100.2, 3, 0],
+      [100.4, 0, 5],
+    ]),
+    bar(60_000, [
+      [100.2, 2, 2],
+      [100.9, 1, 0],
+    ]),
+    { time: 120_000, open: 1, high: 1, low: 1, close: 1, volume: 9 },
+  ]
 
   it('一段柱按价位加起来，几个最小价位并一行、从 0 价位对齐；没有价位明细的柱不算', () => {
     const rows = profileRows(bars, 0, 2, 0.1, 2)
@@ -27,7 +48,12 @@ describe('成交量分布：并行', () => {
     for (const group of [1, 2, 5]) {
       const profile = profileRows(bars, 1, 1, 0.1, group)
       const footprint = footprintRows(bars[1].priceVolumes!, 0.1, group)
-      expect([[...profile.price], [...profile.volume], [...profile.buy], [...profile.sell]]).toEqual([[...footprint.price], [...footprint.volume], [...footprint.buy], [...footprint.sell]])
+      expect([[...profile.price], [...profile.volume], [...profile.buy], [...profile.sell]]).toEqual([
+        [...footprint.price],
+        [...footprint.volume],
+        [...footprint.buy],
+        [...footprint.sell],
+      ])
     }
   })
 })

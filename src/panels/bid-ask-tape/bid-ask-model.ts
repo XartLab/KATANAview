@@ -42,10 +42,23 @@ export function addTrades(tape: SpreadTape, trades: readonly Trade[]): boolean {
   for (const trade of trades) {
     const quote = trade.before
     // 没有成交前的买一卖一，或者买一不低于卖一（锁住、交叉的盘口），分不出打在哪一边。
-    if (!quote || quote.bid >= quote.ask) { tape.unquoted += 1; continue }
+    if (!quote || quote.bid >= quote.ask) {
+      tape.unquoted += 1
+      continue
+    }
     let row = tape.rows[0]
     if (!row || row.bid !== quote.bid || row.ask !== quote.ask) {
-      row = { time: trade.time, bid: quote.bid, ask: quote.ask, bidSize: 0, betweenSize: 0, askSize: 0, belowBid: false, aboveAsk: false, delta: tape.delta }
+      row = {
+        time: trade.time,
+        bid: quote.bid,
+        ask: quote.ask,
+        bidSize: 0,
+        betweenSize: 0,
+        askSize: 0,
+        belowBid: false,
+        aboveAsk: false,
+        delta: tape.delta,
+      }
       tape.rows.unshift(row)
       if (tape.rows.length > MAX_ROWS) tape.rows.pop()
     }
@@ -77,7 +90,17 @@ const clean = (value: number) => String(Number(value.toPrecision(12)))
 export function spreadCsv(rows: readonly SpreadRow[], decimals: number): string {
   const lines = ['Time,Bid,Ask,Delta,Bid Trades Size,Between Trades Size,Ask Trades Size']
   for (const row of rows) {
-    lines.push([new Date(row.time).toISOString(), row.bid.toFixed(decimals), row.ask.toFixed(decimals), clean(row.delta), clean(row.bidSize), clean(row.betweenSize), clean(row.askSize)].join(','))
+    lines.push(
+      [
+        new Date(row.time).toISOString(),
+        row.bid.toFixed(decimals),
+        row.ask.toFixed(decimals),
+        clean(row.delta),
+        clean(row.bidSize),
+        clean(row.betweenSize),
+        clean(row.askSize),
+      ].join(','),
+    )
   }
   return `${lines.join('\r\n')}\r\n`
 }

@@ -58,7 +58,8 @@ export class PanelData {
   constructor(seed: number) {
     this.random = mulberry32(seed)
     for (let i = 0; i < COLS; i += 1) this.append()
-    for (let i = 0; i < BUBBLES; i += 1) this.bubbles.push(this.bubble(this.head - COLS + Math.floor(this.random() * COLS)))
+    for (let i = 0; i < BUBBLES; i += 1)
+      this.bubbles.push(this.bubble(this.head - COLS + Math.floor(this.random() * COLS)))
   }
 
   /** 追加一列，返回它在环里的位置。顺带把滚出环的气泡挪到新列上（返回挪了哪些）。 */
@@ -66,14 +67,20 @@ export class PanelData {
     const col = this.head
     const slot = col % COLS
     this.mid = Math.min(ROWS - 120, Math.max(120, this.mid + (this.random() - 0.5) * 6))
-    if (this.random() < 0.02) this.walls.push({ row: Math.floor(this.mid + (this.random() - 0.5) * 300), strength: 180 + this.random() * 75, until: col + 100 + Math.floor(this.random() * 400) })
+    if (this.random() < 0.02)
+      this.walls.push({
+        row: Math.floor(this.mid + (this.random() - 0.5) * 300),
+        strength: 180 + this.random() * 75,
+        until: col + 100 + Math.floor(this.random() * 400),
+      })
     for (let row = 0; row < ROWS; row += 1) {
       const distance = Math.abs(row - this.mid)
       const base = 150 * Math.exp(-distance / 90) * (0.5 + this.random())
       this.heat[row * COLS + slot] = Math.min(255, base)
     }
     this.walls = this.walls.filter((wall) => wall.until > col)
-    for (const wall of this.walls) if (wall.row >= 0 && wall.row < ROWS) this.heat[wall.row * COLS + slot] = wall.strength
+    for (const wall of this.walls)
+      if (wall.row >= 0 && wall.row < ROWS) this.heat[wall.row * COLS + slot] = wall.strength
     this.head = col + 1
     const moved: number[] = []
     this.bubbles.forEach((bubble, index) => {
@@ -85,7 +92,12 @@ export class PanelData {
   }
 
   private bubble(col: number): Bubble {
-    return { col, row: this.mid + (this.random() - 0.5) * 160, radius: 2 + 10 * this.random() ** 3, buy: this.random() < 0.5 }
+    return {
+      col,
+      row: this.mid + (this.random() - 0.5) * 160,
+      radius: 2 + 10 * this.random() ** 3,
+      buy: this.random() < 0.5,
+    }
   }
 }
 

@@ -13,25 +13,60 @@ function recorder() {
   const ctx = new Proxy(state, {
     get(target, key: string) {
       if (key in target) return target[key]
-      if (key === 'measureText') return (text: string) => ({ width: text.length * 0.6 * Number(String(target.font).match(/(\d+(?:\.\d+)?)px/)![1]) })
-      return (...args: number[]) => calls.push({ op: key, args, fill: target.fillStyle, font: target.font, align: target.textAlign })
+      if (key === 'measureText')
+        return (text: string) => ({
+          width: text.length * 0.6 * Number(String(target.font).match(/(\d+(?:\.\d+)?)px/)![1]),
+        })
+      return (...args: number[]) =>
+        calls.push({ op: key, args, fill: target.fillStyle, font: target.font, align: target.textAlign })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
 
-const bars: Bar[] = [0, 1, 2, 3].map((index) => ({ time: index * 60_000, open: 100, high: 104, low: 96, close: 101, volume: 1 }))
+const bars: Bar[] = [0, 1, 2, 3].map((index) => ({
+  time: index * 60_000,
+  open: 100,
+  high: 104,
+  low: 96,
+  close: 101,
+  volume: 1,
+}))
 
 function frame(patch: DeepPartial<ChartOptions> = {}, spacing = 20): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { timeScale: { barSpacing: spacing, rightOffset: 0, maxBarSpacing: 400 }, ...patch, footprint: { tickSize: 1, ...patch.footprint } })
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    timeScale: { barSpacing: spacing, rightOffset: 0, maxBarSpacing: 400 },
+    ...patch,
+    footprint: { tickSize: 1, ...patch.footprint },
+  })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
   time.setCount(bars.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(200)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 0,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 228,
+      paneWidth: 400,
+      paneHeight: 200,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+  }
 }
 
 const extent = { from: 0, to: 3 }
@@ -59,21 +94,50 @@ describe('主图标注（指标的 marks）', () => {
 
   it('价位格子不在这里画，按柱分好交给足迹', () => {
     const { ctx, calls } = recorder()
-    const list = [{ cells: [{ index: 1, price: 100, color: 'a' }, { index: 2, price: 100, color: 'b' }] }, { cells: [{ index: 1, price: 101, color: 'c' }] }]
+    const list = [
+      {
+        cells: [
+          { index: 1, price: 100, color: 'a' },
+          { index: 2, price: 100, color: 'b' },
+        ],
+      },
+      { cells: [{ index: 1, price: 101, color: 'c' }] },
+    ]
     drawMarks(ctx, frame({ seriesType: 'footprint', footprint: { rows: 1 } }, 120), list, extent)
     expect(calls.filter((call) => call.op === 'fillRect')).toEqual([])
     const byBar = cellsByBar(list)!
-    expect([byBar.get(1)!.map((cell) => cell.color), byBar.get(2)!.map((cell) => cell.color)]).toEqual([['a', 'c'], ['b']])
+    expect([byBar.get(1)!.map((cell) => cell.color), byBar.get(2)!.map((cell) => cell.color)]).toEqual([
+      ['a', 'c'],
+      ['b'],
+    ])
     expect(cellsByBar([{ dots: [] }])).toBeUndefined()
   })
 
   it('水平线从起点那根的中线画到终点那根；没有终点画到右边；看不见的不画', () => {
     const { ctx, calls } = recorder()
     const f = frame()
-    drawMarks(ctx, f, [{ lines: [{ from: 1, to: 2, price: 102, color: 'a', width: 4 }, { from: 2, to: null, price: 98, color: 'b', width: 1 }, { from: 40, to: 50, price: 98, color: 'x', width: 1 }] }], extent)
+    drawMarks(
+      ctx,
+      f,
+      [
+        {
+          lines: [
+            { from: 1, to: 2, price: 102, color: 'a', width: 4 },
+            { from: 2, to: null, price: 98, color: 'b', width: 1 },
+            { from: 40, to: 50, price: 98, color: 'x', width: 1 },
+          ],
+        },
+      ],
+      extent,
+    )
     const lines = calls.filter((call) => call.op === 'fillRect')
     expect(lines.map((call) => call.fill)).toEqual(['a', 'b'])
-    expect(lines[0].args).toEqual([Math.round(f.time.xOf(1)), Math.round(f.price.yOf(102) - 2), Math.round(f.time.xOf(2)) - Math.round(f.time.xOf(1)), 4])
+    expect(lines[0].args).toEqual([
+      Math.round(f.time.xOf(1)),
+      Math.round(f.price.yOf(102) - 2),
+      Math.round(f.time.xOf(2)) - Math.round(f.time.xOf(1)),
+      4,
+    ])
     expect(lines[1].args[0] + lines[1].args[2]).toBe(400)
   })
 
@@ -91,7 +155,12 @@ describe('主图标注（指标的 marks）', () => {
   it('框里的字放不下就缩小（照 ATAS 的 GetFittingFont），小到 6px 还放不下就不写', () => {
     const write = (spacing: number, text: string) => {
       const { ctx, calls } = recorder()
-      drawMarks(ctx, frame({ seriesType: 'footprint', footprint: { rows } }, spacing), [{ boxes: [{ index: 1, price: 100, color: 'c', text }] }], extent)
+      drawMarks(
+        ctx,
+        frame({ seriesType: 'footprint', footprint: { rows } }, spacing),
+        [{ boxes: [{ index: 1, price: 100, color: 'c', text }] }],
+        extent,
+      )
       return calls.find((call) => call.op === 'fillText')
     }
     // 一行 5 档（四十多 px 高），默认字号 11px：「3x1」宽 3 × 6.6 = 19.8，框宽 118 时照原样写
@@ -108,7 +177,10 @@ describe('主图标注（指标的 marks）', () => {
   it('贴着右边的水平线：从右边往左画定长，字在线上方右对齐；要价格轴标签的交给价格轴', () => {
     const { ctx, calls } = recorder()
     const f = frame()
-    const edges = [{ price: 102, color: 'blue', width: 2, length: 300, text: '今天', value: 12_345, textOffset: 6, axis: true }, { price: 98, color: 'x', width: 1, length: 1000 }]
+    const edges = [
+      { price: 102, color: 'blue', width: 2, length: 300, text: '今天', value: 12_345, textOffset: 6, axis: true },
+      { price: 98, color: 'x', width: 1, length: 1000 },
+    ]
     drawMarks(ctx, f, [{ edges }], extent)
     const [line, long] = calls.filter((call) => call.op === 'fillRect')
     expect(line.args).toEqual([100, Math.round(f.price.yOf(102) - 1), 300, 2])

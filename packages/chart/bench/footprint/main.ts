@@ -1,6 +1,13 @@
 import { PriceScale } from '../../src/model/price-scale'
 import { TimeScale } from '../../src/model/time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, PRICE_VOLUME, type Bar, type DeepPartial, type ChartOptions } from '../../src/model/types'
+import {
+  DEFAULT_OPTIONS,
+  mergeOptions,
+  PRICE_VOLUME,
+  type Bar,
+  type DeepPartial,
+  type ChartOptions,
+} from '../../src/model/types'
 import type { Frame } from '../../src/render/frame'
 import { FootprintCache } from '../../src/render/footprint'
 import { drawMain } from '../../src/render/main-layer'
@@ -19,7 +26,15 @@ const FRAMES = 180
 const TICK = 0.1
 
 /** cache：带画完的柱的位图缓存（引擎里就是这样）；zoom：每帧也缩放价格轴（缓存每帧都失效，等于每帧现画）。 */
-type Scenario = { name: string; bars: number; rows: number; spacing: number; text: boolean; cache: boolean; zoom?: boolean }
+type Scenario = {
+  name: string
+  bars: number
+  rows: number
+  spacing: number
+  text: boolean
+  cache: boolean
+  zoom?: boolean
+}
 
 const SCENARIOS: Scenario[] = [
   { name: '门槛：500 根 × 20 行，强制写字，平移', bars: 500, rows: 20, spacing: 0, text: true, cache: true },
@@ -27,7 +42,15 @@ const SCENARIOS: Scenario[] = [
   { name: '同上，带缓存但每帧缩放价格轴', bars: 500, rows: 20, spacing: 0, text: true, cache: true, zoom: true },
   { name: '500 根 × 20 行，只有色块，不带缓存', bars: 500, rows: 20, spacing: 0, text: false, cache: false },
   { name: '常用：间距 80，30 行带字，平移', bars: 600, rows: 30, spacing: 80, text: true, cache: true },
-  { name: '常用：间距 80，30 行带字，每帧缩放价格轴', bars: 600, rows: 30, spacing: 80, text: true, cache: true, zoom: true },
+  {
+    name: '常用：间距 80，30 行带字，每帧缩放价格轴',
+    bars: 600,
+    rows: 30,
+    spacing: 80,
+    text: true,
+    cache: true,
+    zoom: true,
+  },
   { name: '常用：间距 120，40 行带字，平移', bars: 600, rows: 40, spacing: 120, text: true, cache: true },
   { name: '缩小：间距 24，40 行色块，平移', bars: 600, rows: 40, spacing: 24, text: false, cache: true },
 ]
@@ -53,12 +76,24 @@ function makeBars(count: number, rows: number): Bar[] {
     for (let row = 0; row < rows; row++) {
       const buy = Math.round(next() * 400) / 10
       const sell = Math.round(next() * 400) / 10
-      levels.set([Number((1000 + row * TICK).toFixed(1)), buy + sell, 1 + Math.floor(next() * 30), buy, sell], row * PRICE_VOLUME.stride)
+      levels.set(
+        [Number((1000 + row * TICK).toFixed(1)), buy + sell, 1 + Math.floor(next() * 30), buy, sell],
+        row * PRICE_VOLUME.stride,
+      )
       volume += buy + sell
       buyVolume += buy
     }
     const high = 1000 + (rows - 1) * TICK
-    out.push({ time: index * 60_000, open: 1000 + next() * (high - 1000), high, low: 1000, close: 1000 + next() * (high - 1000), volume, buyVolume, priceVolumes: levels })
+    out.push({
+      time: index * 60_000,
+      open: 1000 + next() * (high - 1000),
+      high,
+      low: 1000,
+      close: 1000 + next() * (high - 1000),
+      volume,
+      buyVolume,
+      priceVolumes: levels,
+    })
   }
   return out
 }
@@ -71,7 +106,12 @@ function frameFor(scenario: Scenario, dpr: number): Frame {
     seriesType: 'footprint',
     volume: { visible: false },
     timeScale: { barSpacing: spacing, minBarSpacing: 0.5, maxBarSpacing: 400, rightOffset: 0 },
-    footprint: { rows: 1, tickSize: TICK, textWidth: scenario.text ? (scenario.spacing ? 56 : 0) : 10_000, candleWidth: scenario.spacing ? 16 : 0 },
+    footprint: {
+      rows: 1,
+      tickSize: TICK,
+      textWidth: scenario.text ? (scenario.spacing ? 56 : 0) : 10_000,
+      candleWidth: scenario.spacing ? 16 : 0,
+    },
   }
   const options = mergeOptions(DEFAULT_OPTIONS, patch)
   const time = new TimeScale(options.timeScale)
@@ -82,13 +122,35 @@ function frameFor(scenario: Scenario, dpr: number): Frame {
   price.setHeight(paneHeight)
   const high = 1000 + (scenario.rows - 1) * TICK
   price.autoFit(1000 - TICK, high + TICK, bars[bars.length - 1].close)
-  return { bars, time, price, options, precision: 1, now: Date.now(), layout: { width: WIDTH, height: HEIGHT, paneWidth, paneHeight, axisWidth: AXIS.width, axisHeight: AXIS.height, leftWidth: 0, dpr }, footprints: scenario.cache ? new FootprintCache() : undefined }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 1,
+    now: Date.now(),
+    layout: {
+      width: WIDTH,
+      height: HEIGHT,
+      paneWidth,
+      paneHeight,
+      axisWidth: AXIS.width,
+      axisHeight: AXIS.height,
+      leftWidth: 0,
+      dpr,
+    },
+    footprints: scenario.cache ? new FootprintCache() : undefined,
+  }
 }
 
 const quantile = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]
 // 量的是画图那一下的 CPU 时间，不靠屏幕刷新：页面在后台（看不见）时 requestAnimationFrame 会停，所以帧与帧之间用消息让一下。
 const channel = new MessageChannel()
-const nextFrame = () => new Promise<void>((resolve) => { channel.port1.onmessage = () => resolve(); channel.port2.postMessage(0) })
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    channel.port1.onmessage = () => resolve()
+    channel.port2.postMessage(0)
+  })
 
 type Result = { name: string; visible: string; text: boolean; cache: boolean; p50: number; p95: number; max: number }
 
@@ -113,7 +175,15 @@ async function measure(scenario: Scenario, canvas: HTMLCanvasElement): Promise<R
   const { from, to } = frame.time.visibleRange()
   times.sort((a, b) => a - b)
   const round = (value: number) => Math.round(value * 100) / 100
-  return { name: scenario.name, visible: `${to - from + 1} × ${scenario.rows}`, text: scenario.text, cache: scenario.cache, p50: round(quantile(times, 0.5)), p95: round(quantile(times, 0.95)), max: round(times[times.length - 1]) }
+  return {
+    name: scenario.name,
+    visible: `${to - from + 1} × ${scenario.rows}`,
+    text: scenario.text,
+    cache: scenario.cache,
+    p50: round(quantile(times, 0.5)),
+    p95: round(quantile(times, 0.95)),
+    max: round(times[times.length - 1]),
+  }
 }
 
 async function run() {
@@ -127,14 +197,31 @@ async function run() {
     const result = await measure(scenario, canvas)
     results.push(result)
     const row = table.insertRow()
-    for (const cell of [result.name, result.visible, result.text ? '是' : '否', result.cache ? '是' : '否', `${result.p50}ms`, `${result.p95}ms`, `${result.max}ms`]) row.insertCell().textContent = cell
+    for (const cell of [
+      result.name,
+      result.visible,
+      result.text ? '是' : '否',
+      result.cache ? '是' : '否',
+      `${result.p50}ms`,
+      `${result.p95}ms`,
+      `${result.max}ms`,
+    ])
+      row.insertCell().textContent = cell
   }
-  const report = { at: new Date().toISOString(), userAgent: navigator.userAgent, dpr: window.devicePixelRatio, size: [WIDTH, HEIGHT], results }
+  const report = {
+    at: new Date().toISOString(),
+    userAgent: navigator.userAgent,
+    dpr: window.devicePixelRatio,
+    size: [WIDTH, HEIGHT],
+    results,
+  }
   document.querySelector('#json')!.textContent = JSON.stringify(report, null, 2)
   status.textContent = '量完了。'
   return report
 }
 
 document.querySelector('#env')!.textContent = `${navigator.userAgent} · 设备像素比 ${window.devicePixelRatio}`
-document.querySelector('#run')!.addEventListener('click', () => { void run() })
+document.querySelector('#run')!.addEventListener('click', () => {
+  void run()
+})
 Object.assign(window, { footprintBench: run })

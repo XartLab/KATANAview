@@ -54,12 +54,16 @@ export function createVolumeStatsPainter(env: PainterEnv, initial: unknown, init
   const abort = new AbortController()
   let retry: ReturnType<typeof setTimeout> | undefined
   const stop = env.feed.subscribeBars({ symbol: env.symbol, interval: INTERVAL }, (bar) => {
-    if (queued) { queued.push(bar); return }
+    if (queued) {
+      queued.push(bar)
+      return
+    }
     bars = mergeBar(bars, bar)
     update()
   })
   function load() {
-    env.feed.getBars({ symbol: env.symbol, interval: INTERVAL, limit: 2 * WINDOW, signal: abort.signal })
+    env.feed
+      .getBars({ symbol: env.symbol, interval: INTERVAL, limit: 2 * WINDOW, signal: abort.signal })
       .then((history) => {
         if (abort.signal.aborted) return
         bars = history.slice(-2 * WINDOW)
@@ -81,7 +85,9 @@ export function createVolumeStatsPainter(env: PainterEnv, initial: unknown, init
       view = next as VolumeStatsView
       env.invalidate()
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input(input: PaintInput) {
       if (input.type !== 'pointer') return
       const next = input.phase === 'leave' ? null : statsIndex(input.x, size.width, WINDOW)
@@ -94,10 +100,23 @@ export function createVolumeStatsPainter(env: PainterEnv, initial: unknown, init
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const buckets = queued || status.state === 'no-split' ? [] : bucketsAt(bars, env.now())
-      drawStatsChart(g, buckets.map((bucket) => bucket.buy), buckets.map((bucket) => bucket.sell), {
-        width: size.width, height: size.height, palette: view.palette, hover, zero: true,
-      })
+      drawStatsChart(
+        g,
+        buckets.map((bucket) => bucket.buy),
+        buckets.map((bucket) => bucket.sell),
+        {
+          width: size.width,
+          height: size.height,
+          palette: view.palette,
+          hover,
+          zero: true,
+        },
+      )
     },
-    dispose() { abort.abort(); stop(); clearTimeout(retry) },
+    dispose() {
+      abort.abort()
+      stop()
+      clearTimeout(retry)
+    },
   }
 }

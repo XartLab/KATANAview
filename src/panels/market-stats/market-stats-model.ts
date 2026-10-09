@@ -30,7 +30,7 @@ export function addTrades(cells: Map<number, FlowCell>, trades: readonly Trade[]
   for (const trade of trades) {
     const time = Math.floor(trade.time / SPARK_MS) * SPARK_MS
     let cell = cells.get(time)
-    if (!cell) cells.set(time, cell = { count: 0, sided: 0, buy: 0, sell: 0 })
+    if (!cell) cells.set(time, (cell = { count: 0, sided: 0, buy: 0, sell: 0 }))
     cell.count += 1
     if (trade.side === 'unknown') continue
     cell.sided += 1

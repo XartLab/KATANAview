@@ -6,11 +6,35 @@ import type { ChatBlock } from './chat-items'
 
 export function ToolStep({ step, live }: { step: Extract<ChatBlock, { kind: 'tool' }>; live: boolean }) {
   const state = step.result === null ? (live ? 'running' : 'none') : step.failed ? 'failed' : 'done'
-  const icon = state === 'running' ? <LoaderCircle className="is-spin" aria-label="进行中" />
-    : state === 'failed' ? <X aria-label="失败" /> : state === 'done' ? <Check aria-label="完成" /> : null
-  return <details className={`kc-chat-step is-${state}`}>
-    <summary>{icon}<span>调用 <code>{step.name}</code></span>{step.summary && <span className="kc-chat-step-summary">{step.summary}</span>}</summary>
-    {step.input && <><p className="kc-chat-step-label">参数</p><pre>{step.input}</pre></>}
-    {step.result !== null && <><p className="kc-chat-step-label">{step.failed ? '出错' : '结果'}</p><pre>{step.result}</pre></>}
-  </details>
+  const icon =
+    state === 'running' ? (
+      <LoaderCircle className="is-spin" aria-label="进行中" />
+    ) : state === 'failed' ? (
+      <X aria-label="失败" />
+    ) : state === 'done' ? (
+      <Check aria-label="完成" />
+    ) : null
+  return (
+    <details className={`kc-chat-step is-${state}`}>
+      <summary>
+        {icon}
+        <span>
+          调用 <code>{step.name}</code>
+        </span>
+        {step.summary && <span className="kc-chat-step-summary">{step.summary}</span>}
+      </summary>
+      {step.input && (
+        <>
+          <p className="kc-chat-step-label">参数</p>
+          <pre>{step.input}</pre>
+        </>
+      )}
+      {step.result !== null && (
+        <>
+          <p className="kc-chat-step-label">{step.failed ? '出错' : '结果'}</p>
+          <pre>{step.result}</pre>
+        </>
+      )}
+    </details>
+  )
 }

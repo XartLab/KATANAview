@@ -9,10 +9,20 @@ import type { ConsoleController } from '../workspace/store'
 export function SoundToggle({ controller, onSettings }: { controller: ConsoleController; onSettings: () => void }) {
   const sound = useSelector(controller.store, (state) => state.prefs.sound)
   const off = soundOff(sound)
-  return <button type="button" className={`kc-sound-toggle${off ? ' is-off' : ''}`} aria-pressed={off} aria-label="提示音静音"
-    title={off ? '提示音关着：点一下打开，右键调音量' : `提示音 ${sound.volume}%：点一下静音，右键调音量`}
-    onClick={() => controller.setSound(toggledSound(sound))}
-    onContextMenu={(event) => { event.preventDefault(); onSettings() }}>
-    {off ? <VolumeX /> : <Volume2 />}
-  </button>
+  return (
+    <button
+      type="button"
+      className={`kc-sound-toggle${off ? ' is-off' : ''}`}
+      aria-pressed={off}
+      aria-label="提示音静音"
+      title={off ? '提示音关着：点一下打开，右键调音量' : `提示音 ${sound.volume}%：点一下静音，右键调音量`}
+      onClick={() => controller.setSound(toggledSound(sound))}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onSettings()
+      }}
+    >
+      {off ? <VolumeX /> : <Volume2 />}
+    </button>
+  )
 }

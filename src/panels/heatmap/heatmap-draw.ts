@@ -89,7 +89,15 @@ const SPACING_SAMPLE = 0.01
 const QUOTE_PAD = 4
 
 /** 一个标签：字、锚点、对齐，占的框；fill 是带底色的标签（买一卖一）的底色。 */
-type TickLabel = { text: string; x: number; y: number; align: CanvasTextAlign; baseline: CanvasTextBaseline; box: readonly [number, number, number, number]; fill?: string }
+type TickLabel = {
+  text: string
+  x: number
+  y: number
+  align: CanvasTextAlign
+  baseline: CanvasTextBaseline
+  box: readonly [number, number, number, number]
+  fill?: string
+}
 /** 一条线上标出来的：刻度，连同这条线上的买一卖一标签（只有价格线有）。 */
 type LinePlan = { ticks: TickLabel[]; quotes: TickLabel[] }
 
@@ -110,7 +118,8 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
   const priceText = (level: number) => (level * input.levelPrice).toFixed(input.decimals)
   g.font = input.font
   const taken: TickLabel['box'][] = []
-  const inside = ([left, top, w, h]: TickLabel['box']) => left >= 0 && top >= 0 && left + w <= width && top + h <= height
+  const inside = ([left, top, w, h]: TickLabel['box']) =>
+    left >= 0 && top >= 0 && left + w <= width && top + h <= height
   const free = (box: TickLabel['box']) => inside(box) && !taken.some((other) => overlaps(other, box))
   // 一条线挑几个候选位置，用第一个能标出两个以上刻度的（都不行就用标得最多的）。
   const choose = (candidates: readonly (() => LinePlan)[]) => {
@@ -135,14 +144,25 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
   }
   const quoteLabels = (x: number): TickLabel[] => {
     const quotes: TickLabel[] = []
-    for (const [level, fill] of [[input.labels?.ask, colors.ask], [input.labels?.bid, colors.bid]] as const) {
+    for (const [level, fill] of [
+      [input.labels?.ask, colors.ask],
+      [input.labels?.bid, colors.bid],
+    ] as const) {
       if (level == null || level < window.bottom || level > window.top) continue
       const anchor = anchorOf(x, level)
       if (!anchor) continue
       const text = priceText(level)
       const w = g.measureText(text).width + QUOTE_PAD * 2
       const left = anchor.right ? anchor.x : anchor.x - w
-      quotes.push({ text, x: left + QUOTE_PAD, y: anchor.y, align: 'left', baseline: 'middle', box: [left, anchor.y - LABEL_HEIGHT / 2, w, LABEL_HEIGHT], fill })
+      quotes.push({
+        text,
+        x: left + QUOTE_PAD,
+        y: anchor.y,
+        align: 'left',
+        baseline: 'middle',
+        box: [left, anchor.y - LABEL_HEIGHT / 2, w, LABEL_HEIGHT],
+        fill,
+      })
     }
     const [a, b] = quotes
     if (a && b && overlaps(a.box, b.box)) {
@@ -151,7 +171,8 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
       const push = (LABEL_HEIGHT - (lower.y - upper.y)) / 2
       upper.y -= push
       lower.y += push
-      for (const label of [upper, lower]) label.box = [label.box[0], label.y - LABEL_HEIGHT / 2, label.box[2], LABEL_HEIGHT]
+      for (const label of [upper, lower])
+        label.box = [label.box[0], label.y - LABEL_HEIGHT / 2, label.box[2], LABEL_HEIGHT]
     }
     return quotes.filter((label) => inside(label.box))
   }
@@ -181,7 +202,7 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
     const spacing = spacingOf(at, window.left, window.right)
     if (!spacing) return { ticks: [], quotes: [] }
     const sample = g.measureText(formatTime(window.left, true)).width
-    const step = timeTickEvery((needed(spacing, sample) / spacing.px) / TIME_TICK_GAP)
+    const step = timeTickEvery(needed(spacing, sample) / spacing.px / TIME_TICK_GAP)
     const ticks: TickLabel[] = []
     for (let time = Math.ceil(window.left / step) * step; time <= window.right; time += step) {
       const point = at(time)
@@ -189,7 +210,8 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
       const text = formatTime(time, true)
       const w = g.measureText(text).width
       const box = [point[0] - w / 2, point[1] + TICK_OFFSET_3D, w, LABEL_HEIGHT] as const
-      if (free(box) && !ticks.some((other) => overlaps(other.box, box))) ticks.push({ text, x: point[0], y: point[1] + TICK_OFFSET_3D, align: 'center', baseline: 'top', box })
+      if (free(box) && !ticks.some((other) => overlaps(other.box, box)))
+        ticks.push({ text, x: point[0], y: point[1] + TICK_OFFSET_3D, align: 'center', baseline: 'top', box })
     }
     return { ticks, quotes: [] }
   }
@@ -221,13 +243,18 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
   }
 }
 
-const overlaps = (a: readonly number[], b: readonly number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
+const overlaps = (a: readonly number[], b: readonly number[]) =>
+  a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
 
 /**
  * 一条刻度线投到画面上多挤：两头各量一小段，取每单位（一档、一毫秒）像素少的那头，连同那头在画面上的走向（单位向量）。
  * 两头都投不上（在镜头后面）、量出来不是正的有限数时给 null。
  */
-function spacingOf(at: (value: number) => readonly [number, number] | null, from: number, to: number): { px: number; ux: number; uy: number } | null {
+function spacingOf(
+  at: (value: number) => readonly [number, number] | null,
+  from: number,
+  to: number,
+): { px: number; ux: number; uy: number } | null {
   const span = (to - from) * SPACING_SAMPLE
   if (!(span > 0)) return null
   let best: { px: number; ux: number; uy: number } | null = null
@@ -267,7 +294,10 @@ export function priceTickEvery(pxPerLevel: number): number {
   }
 }
 
-const TIME_STEPS = [100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000, 3_600_000]
+const TIME_STEPS = [
+  100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000,
+  3_600_000,
+]
 
 /** 时间刻度隔多久：一串整数时长里第一个让刻度隔得够开的。 */
 export function timeTickEvery(msPerPx: number): number {
@@ -321,8 +351,10 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
     g.fillText(priceText(level), plotWidth + AXIS_PAD, y)
   }
   const labels = input.labels
-  if (labels?.ask != null) axisLabel(g, priceText(labels.ask), plotWidth, width, yOf(labels.ask), colors.ask, colors.labelText, snap)
-  if (labels?.bid != null) axisLabel(g, priceText(labels.bid), plotWidth, width, yOf(labels.bid), colors.bid, colors.labelText, snap)
+  if (labels?.ask != null)
+    axisLabel(g, priceText(labels.ask), plotWidth, width, yOf(labels.ask), colors.ask, colors.labelText, snap)
+  if (labels?.bid != null)
+    axisLabel(g, priceText(labels.bid), plotWidth, width, yOf(labels.bid), colors.bid, colors.labelText, snap)
 
   // 时间轴。
   const msPerPx = (window.right - window.left) / plotWidth
@@ -339,7 +371,16 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
 }
 
 /** 价格轴上的彩色标签（买一、卖一、十字线）。 */
-function axisLabel(g: Context2D, text: string, plotWidth: number, width: number, y: number, fill: string, ink: string, snap: (value: number) => number) {
+function axisLabel(
+  g: Context2D,
+  text: string,
+  plotWidth: number,
+  width: number,
+  y: number,
+  fill: string,
+  ink: string,
+  snap: (value: number) => number,
+) {
   g.fillStyle = fill
   const top = snap(y - LABEL_HEIGHT / 2)
   g.fillRect(snap(plotWidth + 1), top, width - snap(plotWidth + 1), snap(y + LABEL_HEIGHT / 2) - top)
@@ -348,7 +389,14 @@ function axisLabel(g: Context2D, text: string, plotWidth: number, width: number,
   g.fillText(text, plotWidth + AXIS_PAD, y)
 }
 
-function drawDepth(g: Context2D, depth: readonly DepthBar[], plotWidth: number, yOf: (level: number) => number, colors: HeatmapColors, snap: (value: number) => number) {
+function drawDepth(
+  g: Context2D,
+  depth: readonly DepthBar[],
+  plotWidth: number,
+  yOf: (level: number) => number,
+  colors: HeatmapColors,
+  snap: (value: number) => number,
+) {
   const largest = depth.reduce((max, bar) => Math.max(max, bar.amount), 0)
   if (largest <= 0) return
   const longest = Math.min(DEPTH_MAX, plotWidth * DEPTH_SHARE)
@@ -363,7 +411,14 @@ function drawDepth(g: Context2D, depth: readonly DepthBar[], plotWidth: number, 
   }
 }
 
-function drawVolume(g: Context2D, bars: readonly VolumeBar[], plotHeight: number, colors: HeatmapColors, snap: (value: number) => number, hair: number) {
+function drawVolume(
+  g: Context2D,
+  bars: readonly VolumeBar[],
+  plotHeight: number,
+  colors: HeatmapColors,
+  snap: (value: number) => number,
+  hair: number,
+) {
   const tallest = Math.min(VOLUME_MAX, plotHeight * VOLUME_SHARE)
   const largest = bars.reduce((max, bar) => Math.max(max, bar.buy, bar.sell), 0)
   if (largest <= 0) return
@@ -386,7 +441,14 @@ function drawVolume(g: Context2D, bars: readonly VolumeBar[], plotHeight: number
   }
 }
 
-function drawCrosshair(g: Context2D, input: OverlayInput, yOf: (level: number) => number, priceText: (level: number) => string, snap: (value: number) => number, hair: number) {
+function drawCrosshair(
+  g: Context2D,
+  input: OverlayInput,
+  yOf: (level: number) => number,
+  priceText: (level: number) => string,
+  snap: (value: number) => number,
+  hair: number,
+) {
   const { plotWidth, plotHeight, window, colors, width } = input
   const { x, y } = input.crosshair!
   if (x < 0 || x > plotWidth || y < 0 || y > plotHeight) return
@@ -404,7 +466,16 @@ function drawCrosshair(g: Context2D, input: OverlayInput, yOf: (level: number) =
   g.stroke()
   g.setLineDash([])
   const level = window.bottom + ((plotHeight - y) / plotHeight) * (window.top - window.bottom)
-  axisLabel(g, priceText(Math.round(level)), plotWidth, width, yOf(Math.round(level)), colors.crosshair, colors.axis, snap)
+  axisLabel(
+    g,
+    priceText(Math.round(level)),
+    plotWidth,
+    width,
+    yOf(Math.round(level)),
+    colors.crosshair,
+    colors.axis,
+    snap,
+  )
   const time = window.left + (x / plotWidth) * (window.right - window.left)
   const text = formatTime(time, true)
   const labelWidth = g.measureText(text).width + AXIS_PAD * 2

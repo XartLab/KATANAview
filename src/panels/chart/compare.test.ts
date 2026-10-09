@@ -12,15 +12,25 @@ describe('比较的品种', () => {
       { type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, color: '#9a6fe0' } },
       { type: 'set', key: 'priceScale', value: 'percent' },
     ])
-    expect(compareActions(SIM2, 'scale', '#3fa652')).toEqual([{ type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, color: '#3fa652', axis: 'new' } }])
+    expect(compareActions(SIM2, 'scale', '#3fa652')).toEqual([
+      { type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, color: '#3fa652', axis: 'new' } },
+    ])
   })
 
   it('颜色是默认色（第 2 色）的不存：设置里不显示成改过', () => {
-    expect(compareActions(SIM2, 'scale', '#3C86D8')).toEqual([{ type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, axis: 'new' } }])
+    expect(compareActions(SIM2, 'scale', '#3C86D8')).toEqual([
+      { type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, axis: 'new' } },
+    ])
   })
 
   it('颜色按先后从第 2 个系列色起取，不循环，第 7 个起是「其他」', () => {
-    expect([0, 1, 5, 6, 9].map(compareColorToken)).toEqual(['--series-2', '--series-3', '--series-7', '--series-other', '--series-other'])
+    expect([0, 1, 5, 6, 9].map(compareColorToken)).toEqual([
+      '--series-2',
+      '--series-3',
+      '--series-7',
+      '--series-other',
+      '--series-other',
+    ])
   })
 
   it('图上怎么画：主图价格轴的在 right；新价格坐标轴第一个在左轴、后面的各自一条叠加轴；没存的、存的值不合法按默认；没写品种的不画', () => {

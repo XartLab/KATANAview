@@ -5,7 +5,13 @@ import { snappy } from '../styles/motion'
 // 组件卡 Controls · 分段切换。外观是卡上的皮肤（ui.css）。
 
 /** 分段切换：照 OpenMarket。默认是设置页样式（选中项亮底）；sm 是工具条样式（选中块跟着滑动）。 */
-export function Segmented({ value, options, onValue, size, label }: {
+export function Segmented({
+  value,
+  options,
+  onValue,
+  size,
+  label,
+}: {
   value: string | null
   options: readonly (readonly [string, string])[]
   onValue: (value: string) => void
@@ -13,10 +19,16 @@ export function Segmented({ value, options, onValue, size, label }: {
   label: string
 }) {
   const layoutId = useId()
-  return <span className={`k-seg${size ? ` ${size}` : ''}`} role="group" aria-label={label}>
-    {options.map(([id, text]) => <button type="button" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
-      {size === 'sm' && value === id && <motion.span className="k-seg-pill" layoutId={layoutId} transition={snappy} />}
-      <span className="k-seg-text">{text}</span>
-    </button>)}
-  </span>
+  return (
+    <span className={`k-seg${size ? ` ${size}` : ''}`} role="group" aria-label={label}>
+      {options.map(([id, text]) => (
+        <button type="button" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
+          {size === 'sm' && value === id && (
+            <motion.span className="k-seg-pill" layoutId={layoutId} transition={snappy} />
+          )}
+          <span className="k-seg-text">{text}</span>
+        </button>
+      ))}
+    </span>
+  )
 }

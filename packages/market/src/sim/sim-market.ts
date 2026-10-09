@@ -1,7 +1,19 @@
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '../instruments'
 import { bucketEnd, bucketStart, combineBars, type BucketRule } from '../resample'
-import { MINUTE, SECONDS, SIM_EPOCH, minuteDetail, minuteIndex, minuteVolume, priceAt, round, type MinuteDetail, type SimInstrument, type SimSpec } from './minute'
+import {
+  MINUTE,
+  SECONDS,
+  SIM_EPOCH,
+  minuteDetail,
+  minuteIndex,
+  minuteVolume,
+  priceAt,
+  round,
+  type MinuteDetail,
+  type SimInstrument,
+  type SimSpec,
+} from './minute'
 import { minuteExtremes, minuteNodes } from './path'
 import { secondTrades } from './trades'
 
@@ -17,7 +29,19 @@ const DAY = 86_400_000
 const simInstrument = (base: string, product: 'spot' | 'perp', precision: number, sim: SimSpec): SimInstrument => {
   const symbol = `${base}USDT`
   const code = product === 'perp' ? `${symbol}.P` : symbol
-  return { ref: `${code}@sim`, code, symbol, venue: 'sim', category: 'crypto', product, base, quote: 'USDT', precision, tickSize: Number((10 ** -precision).toFixed(precision)), sim }
+  return {
+    ref: `${code}@sim`,
+    code,
+    symbol,
+    venue: 'sim',
+    category: 'crypto',
+    product,
+    base,
+    quote: 'USDT',
+    precision,
+    tickSize: Number((10 ** -precision).toFixed(precision)),
+    sim,
+  }
 }
 
 /** 代码写明是模拟的；价位与精度各不相同，用来看不同量级下的显示。最小价位是精度的最后一位（0.1、0.01…）。 */
@@ -28,16 +52,33 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
   simInstrument('SIM4', 'spot', 5, { price: 0.5, volatility: 1.1, volume: 400_000, trades: 5, seed: 0x51a4 }),
 ]
 
-export const simInstrumentByRef = (ref: string): SimInstrument | undefined => SIM_INSTRUMENTS.find((item) => item.ref === ref)
+export const simInstrumentByRef = (ref: string): SimInstrument | undefined =>
+  SIM_INSTRUMENTS.find((item) => item.ref === ref)
 
 type Frame = { kind: 'seconds' } | BucketRule
 const minutes = (size: number): Frame => ({ kind: 'minutes', size })
 const FRAMES: Record<string, Frame> = {
   S1: { kind: 'seconds' },
-  M1: minutes(1), M2: minutes(2), M3: minutes(3), M5: minutes(5), M10: minutes(10), M15: minutes(15), M30: minutes(30), M45: minutes(45),
-  H1: minutes(60), H2: minutes(120), H4: minutes(240), H6: minutes(360), H8: minutes(480), H12: minutes(720),
-  D: minutes(1440), D3: minutes(4320), W: { kind: 'weeks' },
-  MN: { kind: 'months', size: 1 }, MN3: { kind: 'months', size: 3 }, Y: { kind: 'months', size: 12 },
+  M1: minutes(1),
+  M2: minutes(2),
+  M3: minutes(3),
+  M5: minutes(5),
+  M10: minutes(10),
+  M15: minutes(15),
+  M30: minutes(30),
+  M45: minutes(45),
+  H1: minutes(60),
+  H2: minutes(120),
+  H4: minutes(240),
+  H6: minutes(360),
+  H8: minutes(480),
+  H12: minutes(720),
+  D: minutes(1440),
+  D3: minutes(4320),
+  W: { kind: 'weeks' },
+  MN: { kind: 'months', size: 1 },
+  MN3: { kind: 'months', size: 3 },
+  Y: { kind: 'months', size: 12 },
 }
 
 export const simTimeframes = (): readonly string[] => Object.keys(FRAMES)
@@ -55,7 +96,15 @@ function liveSecond(instrument: SimInstrument, detail: MinuteDetail, i: number, 
     volume += trade.amount
     if (trade.side === 'buy') buy += trade.amount
   }
-  return { time: trades[0].time, open: trades[0].price, high, low, close: trades[trades.length - 1].price, volume, buyVolume: buy }
+  return {
+    time: trades[0].time,
+    open: trades[0].price,
+    high,
+    low,
+    close: trades[trades.length - 1].price,
+    volume,
+    buyVolume: buy,
+  }
 }
 
 /**
@@ -79,7 +128,15 @@ function minuteBars(instrument: SimInstrument, from: number, to: number, now: nu
     if (upto === SECONDS) {
       const { high, low } = minuteExtremes(spec.seed, minute, v0, v1)
       const total = minuteVolume(spec, minute, v0, v1)
-      out.push({ time, open: price(v0), high: price(high), low: price(low), close: price(v1), volume: total.volume, buyVolume: total.buy })
+      out.push({
+        time,
+        open: price(v0),
+        high: price(high),
+        low: price(low),
+        close: price(v1),
+        volume: total.volume,
+        buyVolume: total.buy,
+      })
       continue
     }
     const detail = minuteDetail(spec, minute, { v0, v1 })
@@ -93,7 +150,15 @@ function minuteBars(instrument: SimInstrument, from: number, to: number, now: nu
       volume += detail.volume[i]
       buy += detail.buy[i]
     }
-    const settled: Bar = { time, open: price(v0), high: price(high), low: price(low), close: price(detail.path[upto]), volume, buyVolume: buy }
+    const settled: Bar = {
+      time,
+      open: price(v0),
+      high: price(high),
+      low: price(low),
+      close: price(detail.path[upto]),
+      volume,
+      buyVolume: buy,
+    }
     out.push(combineBars(time, [settled, liveSecond(instrument, detail, upto, now)]))
   }
   return out
@@ -176,7 +241,11 @@ function frameOf(timeframe: string): Frame {
 export type SimBarsRequest = { start?: number; end?: number; limit: number; now: number }
 
 /** 升序返回开盘时间在 [start, end]（end 不传就是 now）里最近的 limit 根；起点之前没有数据。 */
-export function simBars(instrument: SimInstrument, timeframe: string, { start, end, limit, now }: SimBarsRequest): Bar[] {
+export function simBars(
+  instrument: SimInstrument,
+  timeframe: string,
+  { start, end, limit, now }: SimBarsRequest,
+): Bar[] {
   const frame = frameOf(timeframe)
   const upper = Math.min(end ?? now, now)
   const lower = Math.max(start ?? SIM_EPOCH, SIM_EPOCH)
@@ -186,7 +255,12 @@ export function simBars(instrument: SimInstrument, timeframe: string, { start, e
     return secondBars(instrument, Math.max(Math.ceil(lower / 1000) * 1000, last - (limit - 1) * 1000), last + 1000, now)
   }
   const starts: number[] = []
-  for (let time = bucketStart(upper, frame); starts.length < limit && time >= lower; time = bucketStart(time - 1, frame)) starts.push(time)
+  for (
+    let time = bucketStart(upper, frame);
+    starts.length < limit && time >= lower;
+    time = bucketStart(time - 1, frame)
+  )
+    starts.push(time)
   starts.reverse()
   const out: Bar[] = []
   for (const time of starts) {
@@ -205,5 +279,9 @@ export function simLiveBar(instrument: SimInstrument, timeframe: string, now: nu
 export function simQuote(instrument: SimInstrument, now: number): Quote24h | null {
   const day = rangeBar(instrument, Math.floor((now - DAY) / MINUTE) * MINUTE, now + 1, now)
   if (!day) return null
-  return { last: day.close, changePercent: ((day.close - day.open) / day.open) * 100, quoteVolume: day.volume * (day.open + day.close) / 2 }
+  return {
+    last: day.close,
+    changePercent: ((day.close - day.open) / day.open) * 100,
+    quoteVolume: (day.volume * (day.open + day.close)) / 2,
+  }
 }

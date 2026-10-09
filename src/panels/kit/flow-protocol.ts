@@ -5,7 +5,15 @@ import type { SeriesEvent } from './trade-series'
 // Worker 按数据源 id 自己建数据源（跟画图 Worker 一样，图表包决策记录 0006），在后台取逐笔、建柱，把建好的柱报回来。
 // 建柱是纯计算、一天要算好几秒，跟画图分开放：放在画图 Worker 里会挤掉别的面板的帧。
 
-export type FlowOpen = { id: number; source: string; symbol: string; rule: TradeBarRule; tickSize: number; days: number; since: number | null }
+export type FlowOpen = {
+  id: number
+  source: string
+  symbol: string
+  rule: TradeBarRule
+  tickSize: number
+  days: number
+  since: number | null
+}
 
 export type ToFlow = ({ type: 'open' } & FlowOpen) | { type: 'close'; id: number }
 

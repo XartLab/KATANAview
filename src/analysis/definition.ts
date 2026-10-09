@@ -20,12 +20,17 @@ export const MAX_COMPONENTS = 200
 // 分析组件不取任何外部地址，数据只走平台函数。
 const URL = /https?:\/\/|\/\/[^\s/]*\.[a-z]/i
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function strings(value: unknown, out: string[] = []): string[] {
   if (typeof value === 'string') out.push(value)
   else if (Array.isArray(value)) for (const item of value) strings(item, out)
-  else if (isObject(value)) for (const key of Object.keys(value)) { out.push(key); strings(value[key], out) }
+  else if (isObject(value))
+    for (const key of Object.keys(value)) {
+      out.push(key)
+      strings(value[key], out)
+    }
   return out
 }
 
@@ -37,7 +42,8 @@ const childIds = (component: AnalysisComponent): string[] =>
 export function checkDefinition(value: unknown, names: readonly string[]): DefinitionCheck {
   if (!isObject(value)) return { ok: false, problems: ['定义要是一个对象：{ title, components, dataModel }'] }
   const problems: string[] = []
-  if (JSON.stringify(value).length > MAX_DEFINITION_CHARS) problems.push(`定义太大（超过 ${MAX_DEFINITION_CHARS} 个字符）`)
+  if (JSON.stringify(value).length > MAX_DEFINITION_CHARS)
+    problems.push(`定义太大（超过 ${MAX_DEFINITION_CHARS} 个字符）`)
   if (typeof value.title !== 'string' || !value.title.trim()) problems.push('缺标题（title）')
   if (value.dataModel !== undefined && !isObject(value.dataModel)) problems.push('dataModel 要是一个对象')
   const components = Array.isArray(value.components) ? value.components : null
@@ -45,17 +51,23 @@ export function checkDefinition(value: unknown, names: readonly string[]): Defin
   else if (components.length > MAX_COMPONENTS) problems.push(`组件太多（超过 ${MAX_COMPONENTS} 个）`)
   const ids = new Set<string>()
   for (const [i, item] of (components ?? []).entries()) {
-    if (!isObject(item) || typeof item.id !== 'string' || !item.id) { problems.push(`第 ${i + 1} 个组件缺 id`); continue }
+    if (!isObject(item) || typeof item.id !== 'string' || !item.id) {
+      problems.push(`第 ${i + 1} 个组件缺 id`)
+      continue
+    }
     if (ids.has(item.id)) problems.push(`组件 id 重复：${item.id}`)
     ids.add(item.id)
-    if (typeof item.component !== 'string' || !names.includes(item.component)) problems.push(`组件 ${item.id} 的类型不在目录里：${String(item.component)}`)
+    if (typeof item.component !== 'string' || !names.includes(item.component))
+      problems.push(`组件 ${item.id} 的类型不在目录里：${String(item.component)}`)
   }
   if (components?.length && !ids.has('root')) problems.push('没有根组件（id 为 root 的那个）')
   for (const item of components ?? []) {
     if (!isObject(item) || typeof item.id !== 'string') continue
-    for (const child of childIds(item as AnalysisComponent)) if (!ids.has(child)) problems.push(`组件 ${item.id} 引用了不存在的子组件：${child}`)
+    for (const child of childIds(item as AnalysisComponent))
+      if (!ids.has(child)) problems.push(`组件 ${item.id} 引用了不存在的子组件：${child}`)
   }
-  if (strings(value).some((text) => URL.test(text))) problems.push('定义里有网址：分析组件不取外部地址，数据只走平台函数')
+  if (strings(value).some((text) => URL.test(text)))
+    problems.push('定义里有网址：分析组件不取外部地址，数据只走平台函数')
   return problems.length ? { ok: false, problems } : { ok: true, definition: value as AnalysisDefinition }
 }
 
@@ -63,7 +75,10 @@ export function checkDefinition(value: unknown, names: readonly string[]): Defin
 export function boundKeys(definition: AnalysisDefinition): Set<string> {
   const keys = new Set<string>()
   const walk = (value: unknown) => {
-    if (Array.isArray(value)) { for (const item of value) walk(item); return }
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item)
+      return
+    }
     if (!isObject(value)) return
     if (typeof value.path === 'string' && value.path.startsWith('/')) keys.add(value.path.slice(1).split('/')[0])
     for (const key of Object.keys(value)) walk(value[key])

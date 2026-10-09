@@ -13,9 +13,25 @@ export function AnalysisListPicker({ ctx }: { ctx: PanelContext }) {
   if (!boundKeys(builtInTool(ctx.settings.tool).definition).has('watchlist')) return null
   const current = resolveWatchlist(lists, ctx.settings.list)
   const entries: MenuEntry[] = lists.map((list) => ({
-    type: 'item', label: list.name, hint: String(watchlistSymbols(list).length), checked: list.id === current.id,
+    type: 'item',
+    label: list.name,
+    hint: String(watchlistSymbols(list).length),
+    checked: list.id === current.id,
     onSelect: () => ctx.dispatch({ type: 'set', key: 'list', value: list.id }),
   }))
-  return <DropdownTool className="kc-tool-text" title={`自选列表：${current.name}`}
-    label={<><b>{current.name}</b><span className="kc-caret" aria-hidden="true">▾</span></>} entries={entries} />
+  return (
+    <DropdownTool
+      className="kc-tool-text"
+      title={`自选列表：${current.name}`}
+      label={
+        <>
+          <b>{current.name}</b>
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        </>
+      }
+      entries={entries}
+    />
+  )
 }

@@ -8,7 +8,18 @@ import { strokeRow } from '../render/canvas'
 import type { LineStyle } from '../model/types'
 
 /** title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id）。 */
-export type PriceLineOptions = { price: number; color: string; lineWidth: number; lineStyle: LineStyle; lineVisible: boolean; axisLabelVisible: boolean; title: string; pane: string; id: string | null; draggable: boolean }
+export type PriceLineOptions = {
+  price: number
+  color: string
+  lineWidth: number
+  lineStyle: LineStyle
+  lineVisible: boolean
+  axisLabelVisible: boolean
+  title: string
+  pane: string
+  id: string | null
+  draggable: boolean
+}
 export type PriceLineInput = Partial<PriceLineOptions> & Pick<PriceLineOptions, 'price' | 'color'>
 /** 拖动的一步：start 按住挪动的第一下，move 每一步，end 松手（price 是新价），cancel 放回原处（price 是原来的价）。 */
 export type PriceLineDragEvent = { phase: 'start' | 'move' | 'end' | 'cancel'; price: number }
@@ -20,7 +31,16 @@ export type PriceLine = {
   remove(): void
 }
 
-const DEFAULTS = { lineWidth: 1, lineStyle: 'dashed', lineVisible: true, axisLabelVisible: true, title: '', pane: 'main', id: null, draggable: false } as const
+const DEFAULTS = {
+  lineWidth: 1,
+  lineStyle: 'dashed',
+  lineVisible: true,
+  axisLabelVisible: true,
+  title: '',
+  pane: 'main',
+  id: null,
+  draggable: false,
+} as const
 const HIT_PX = 4
 
 export function priceLine(input: PriceLineInput) {
@@ -31,13 +51,18 @@ export function priceLine(input: PriceLineInput) {
   let priceAt: ((y: number) => number) | null = null
   let precision = 2
   const listeners = new Set<(event: PriceLineDragEvent) => void>()
-  const emit = (event: PriceLineDragEvent) => { for (const listener of listeners) listener(event) }
+  const emit = (event: PriceLineDragEvent) => {
+    for (const listener of listeners) listener(event)
+  }
   /** 拖动开始时的价，取消时放回去。 */
   let origin: number | null = null
   const drag = {
     move(_x: number, y: number) {
       if (!priceAt) return
-      if (origin === null) { origin = options.price; emit({ phase: 'start', price: options.price }) }
+      if (origin === null) {
+        origin = options.price
+        emit({ phase: 'start', price: options.price })
+      }
       const price = Number(priceAt(y).toFixed(precision))
       if (!(price > 0) || price === options.price) return
       options = { ...options, price }
@@ -58,28 +83,50 @@ export function priceLine(input: PriceLineInput) {
     },
   }
   const primitive: ChartPrimitive = {
-    get pane() { return options.pane },
+    get pane() {
+      return options.pane
+    },
     draw(scope) {
       drawnAt = scope.y(options.price)
       priceAt = scope.priceAt
       precision = scope.precision
-      if (options.lineVisible) strokeRow(scope.ctx, scope.dpr, scope.width, drawnAt, options.color, options.lineWidth, options.lineStyle)
+      if (options.lineVisible)
+        strokeRow(scope.ctx, scope.dpr, scope.width, drawnAt, options.color, options.lineWidth, options.lineStyle)
     },
-    axisLabels: (scope) => options.axisLabelVisible ? [{ price: options.price, text: scope.format(options.price), title: options.title || undefined, background: options.color }] : [],
+    axisLabels: (scope) =>
+      options.axisLabelVisible
+        ? [
+            {
+              price: options.price,
+              text: scope.format(options.price),
+              title: options.title || undefined,
+              background: options.color,
+            },
+          ]
+        : [],
     hitTest: (_x, y) => {
       if (options.id === null || !options.lineVisible || drawnAt === null || Math.abs(y - drawnAt) > HIT_PX) return null
       return options.draggable ? { id: options.id, cursor: 'ns-resize', drag } : { id: options.id, cursor: 'pointer' }
     },
-    attached(next) { host = next },
-    detached() { host = null },
+    attached(next) {
+      host = next
+    },
+    detached() {
+      host = null
+    },
   }
   return {
     primitive,
     options: () => ({ ...options }),
-    applyOptions(patch: Partial<PriceLineOptions>) { options = { ...options, ...patch }; host?.requestUpdate() },
+    applyOptions(patch: Partial<PriceLineOptions>) {
+      options = { ...options, ...patch }
+      host?.requestUpdate()
+    },
     subscribeDrag(listener: (event: PriceLineDragEvent) => void) {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }

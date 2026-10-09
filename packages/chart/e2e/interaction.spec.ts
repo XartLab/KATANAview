@@ -48,12 +48,20 @@ test('慢慢横拖时价格轴基本不动（包络）；松手后回到贴合',
   await page.evaluate(() => {
     const prices: number[] = []
     Object.assign(window, { prices })
-    window.harness.chart!.subscribeCrosshair((event) => { if (event.price !== null) prices.push(event.price) })
+    window.harness.chart!.subscribeCrosshair((event) => {
+      if (event.price !== null) prices.push(event.price)
+    })
   })
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.evaluate(() => { (window as unknown as { prices: number[] }).prices.length = 0 })
-  for (let k = 0; k < 120; k++) { x += 4; await page.mouse.move(x, y); await page.waitForTimeout(16) }
+  await page.evaluate(() => {
+    ;(window as unknown as { prices: number[] }).prices.length = 0
+  })
+  for (let k = 0; k < 120; k++) {
+    x += 4
+    await page.mouse.move(x, y)
+    await page.waitForTimeout(16)
+  }
   const prices = await page.evaluate(() => (window as unknown as { prices: number[] }).prices)
   const changes = prices.slice(1).filter((price, index) => Math.abs(price - prices[index]) > 1e-6).length
   // 这段录制数据上实测：不带包络 120 帧里约 34 帧价格轴在变，带包络约 9 帧（只在出界时扩）。
@@ -88,7 +96,9 @@ test('看历史时来新 K 线，画面不被推走（照 TradingView）', async
   await page.evaluate(() => {
     const { chart, history } = window.harness
     const last = history[history.length - 1]
-    chart!.mainSeries().update({ ...last, time: last.time + 60_000, open: last.close, high: last.close, low: last.close, volume: 1 })
+    chart!
+      .mainSeries()
+      .update({ ...last, time: last.time + 60_000, open: last.close, high: last.close, low: last.close, volume: 1 })
   })
   await page.waitForTimeout(300)
   const after = await range(page)
@@ -104,20 +114,21 @@ test('左价格轴：上下拖拉伸、双击回自动；拖动只改左轴上�
   // 左轴出来时绘图区变窄、可见的那段变了，自动缩放要缓动一会儿。
   await page.waitForTimeout(800)
   /** 主层画布上序列颜色（#4fa3ff）的像素占的竖向范围（设备像素）。 */
-  const extent = () => page.evaluate(() => {
-    const canvas = document.querySelectorAll('canvas')[0]
-    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
-    let top = Infinity
-    let bottom = -Infinity
-    for (let at = 0; at < data.length; at += 4) {
-      if (Math.abs(data[at] - 0x4f) < 8 && Math.abs(data[at + 1] - 0xa3) < 8 && Math.abs(data[at + 2] - 0xff) < 8) {
-        const y = Math.floor(at / 4 / canvas.width)
-        top = Math.min(top, y)
-        bottom = Math.max(bottom, y)
+  const extent = () =>
+    page.evaluate(() => {
+      const canvas = document.querySelectorAll('canvas')[0]
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+      let top = Infinity
+      let bottom = -Infinity
+      for (let at = 0; at < data.length; at += 4) {
+        if (Math.abs(data[at] - 0x4f) < 8 && Math.abs(data[at + 1] - 0xa3) < 8 && Math.abs(data[at + 2] - 0xff) < 8) {
+          const y = Math.floor(at / 4 / canvas.width)
+          top = Math.min(top, y)
+          bottom = Math.max(bottom, y)
+        }
       }
-    }
-    return bottom - top
-  })
+      return bottom - top
+    })
   const main = () => page.evaluate(() => window.harness.chart!.priceToCoordinate(window.harness.history.at(-1)!.close))
   const before = await extent()
   const mainBefore = await main()
@@ -145,7 +156,10 @@ test('有左价格轴时坐标相对绘图区：单击事件的 x、序号 → x
   })
   const left = await page.evaluate(() => window.harness.chart!.panes()[0].left)
   const box = (await page.locator('canvas').nth(1).boundingBox())!
-  await page.evaluate(() => { (window as unknown as { clicks: unknown[] }).clicks = []; window.harness.chart!.subscribeClick((event) => (window as unknown as { clicks: unknown[] }).clicks.push(event)) })
+  await page.evaluate(() => {
+    ;(window as unknown as { clicks: unknown[] }).clicks = []
+    window.harness.chart!.subscribeClick((event) => (window as unknown as { clicks: unknown[] }).clicks.push(event))
+  })
   await page.mouse.click(box.x + left + 100, box.y + 100)
   const result = await page.evaluate(() => {
     const event = (window as unknown as { clicks: { x: number; logical: number }[] }).clicks[0]

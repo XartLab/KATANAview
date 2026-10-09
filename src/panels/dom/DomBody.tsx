@@ -17,15 +17,44 @@ export const domViews = new Map<string, { center(): void }>()
 
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
-  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口" offline="市场深度不显示任何挂单" />
+  if (resolved.state !== 'ready')
+    return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口" offline="市场深度不显示任何挂单" />
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.subscribeTrades) {
-    return <PanelState tag="不支持" title="这个数据源不提供盘口或逐笔"><p>市场深度要实时盘口与逐笔成交。</p></PanelState>
+    return (
+      <PanelState tag="不支持" title="这个数据源不提供盘口或逐笔">
+        <p>市场深度要实时盘口与逐笔成交。</p>
+      </PanelState>
+    )
   }
-  return <DomLadder key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} tick={instrument.tickSize} price={quote?.last ?? null} />
+  return (
+    <DomLadder
+      key={symbol}
+      ctx={ctx}
+      source={source.id}
+      symbol={symbol}
+      precision={instrument.precision}
+      tick={instrument.tickSize}
+      price={quote?.last ?? null}
+    />
+  )
 }
 
-function DomLadder({ ctx, source, symbol, precision, tick, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; tick: number; price: number | null }) {
+function DomLadder({
+  ctx,
+  source,
+  symbol,
+  precision,
+  tick,
+  price,
+}: {
+  ctx: PanelContext
+  source: string
+  symbol: string
+  precision: number
+  tick: number
+  price: number | null
+}) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
@@ -43,23 +72,33 @@ function DomLadder({ ctx, source, symbol, precision, tick, price }: { ctx: Panel
   })
 
   const layout = layoutDomColumns(columns, 100)
-  return <div className="kc-dom" data-dom-theme={theme}>
-    <div className="kc-dom-head">
-      {layout.map((column) => <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
-        {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
-      </span>)}
+  return (
+    <div className="kc-dom" data-dom-theme={theme}>
+      <div className="kc-dom-head">
+        {layout.map((column) => (
+          <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
+            {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+          </span>
+        ))}
+      </div>
+      <PaintSurface
+        kind={DOM_PAINTER}
+        source={source}
+        symbol={symbol}
+        view={view}
+        wheel
+        onStatus={(next) => setStatus(next as DomStatus)}
+        onHandle={(handle) => {
+          if (handle) domViews.set(instance.id, { center: () => handle.input({ type: 'command', name: DOM_CENTER }) })
+          else domViews.delete(instance.id)
+        }}
+        className="kc-dom-rows"
+        canvasClassName="kc-dom-canvas"
+        label={`${symbol} 市场深度：滚轮看远处的档位`}
+        title={status.live ? undefined : '实时盘口未连上'}
+      >
+        {!status.ready && <PanelState tag="加载中" title="正在等盘口" />}
+      </PaintSurface>
     </div>
-    <PaintSurface
-      kind={DOM_PAINTER} source={source} symbol={symbol} view={view} wheel
-      onStatus={(next) => setStatus(next as DomStatus)}
-      onHandle={(handle) => {
-        if (handle) domViews.set(instance.id, { center: () => handle.input({ type: 'command', name: DOM_CENTER }) })
-        else domViews.delete(instance.id)
-      }}
-      className="kc-dom-rows" canvasClassName="kc-dom-canvas" label={`${symbol} 市场深度：滚轮看远处的档位`}
-      title={status.live ? undefined : '实时盘口未连上'}
-    >
-      {!status.ready && <PanelState tag="加载中" title="正在等盘口" />}
-    </PaintSurface>
-  </div>
+  )
 }

@@ -16,7 +16,13 @@ const MEMO_LIMIT = 1_200_000
 const memo = new Map<string, Float64Array>()
 let memoSize = 0
 
-function addPrints(instrument: SimInstrument, detail: MinuteDetail, from: number, to: number, add: (tick: number, amount: number, buy: boolean) => void): void {
+function addPrints(
+  instrument: SimInstrument,
+  detail: MinuteDetail,
+  from: number,
+  to: number,
+  add: (tick: number, amount: number, buy: boolean) => void,
+): void {
   const minuteStart = SIM_EPOCH + detail.minute * MINUTE
   const first = Math.max(0, Math.floor((from - minuteStart) / 1000))
   const last = Math.min(59, Math.floor((to - minuteStart) / 1000))
@@ -68,12 +74,18 @@ function minuteTally(instrument: SimInstrument, minute: number): Float64Array {
 
 function slot(into: Map<number, PriceTally>, bucket: number): PriceTally {
   let entry = into.get(bucket)
-  if (!entry) into.set(bucket, entry = { volume: 0, trades: 0, buy: 0, sell: 0 })
+  if (!entry) into.set(bucket, (entry = { volume: 0, trades: 0, buy: 0, sell: 0 }))
   return entry
 }
 
 /** 把成交时间在 [from, to] 里的逐笔加进 into（桶序号 → 累计）。from、to 应已夹在 [SIM_EPOCH, 现在] 里。 */
-export function addVolumeAtPrice(instrument: SimInstrument, from: number, to: number, group: number, into: Map<number, PriceTally>): void {
+export function addVolumeAtPrice(
+  instrument: SimInstrument,
+  from: number,
+  to: number,
+  group: number,
+  into: Map<number, PriceTally>,
+): void {
   for (let minute = minuteIndex(from); minute <= minuteIndex(to); minute += 1) {
     const minuteStart = SIM_EPOCH + minute * MINUTE
     if (minuteStart >= from && minuteStart + MINUTE - 1 <= to) {
@@ -98,9 +110,19 @@ export function addVolumeAtPrice(instrument: SimInstrument, from: number, to: nu
 }
 
 /** 累计换成接口的形状，价格升序。 */
-export function volumeRows(instrument: SimInstrument, group: number, tally: ReadonlyMap<number, PriceTally>): PriceVolume[] {
+export function volumeRows(
+  instrument: SimInstrument,
+  group: number,
+  tally: ReadonlyMap<number, PriceTally>,
+): PriceVolume[] {
   const factor = 10 ** instrument.precision
   return [...tally]
     .sort(([a], [b]) => a - b)
-    .map(([bucket, entry]) => ({ price: (bucket * group) / factor, volume: entry.volume, trades: entry.trades, buyVolume: entry.buy, sellVolume: entry.sell }))
+    .map(([bucket, entry]) => ({
+      price: (bucket * group) / factor,
+      volume: entry.volume,
+      trades: entry.trades,
+      buyVolume: entry.buy,
+      sellVolume: entry.sell,
+    }))
 }

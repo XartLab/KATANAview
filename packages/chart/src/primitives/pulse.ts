@@ -6,7 +6,8 @@ import type { ChartPrimitive } from './primitive'
 // 内置可画层：线类图最新一点的脉冲。
 
 const PULSE_SERIES = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline'])
-const wantsPulse = (options: ChartOptions, count: number) => options.lastPrice.pulse && count > 0 && PULSE_SERIES.has(options.seriesType)
+const wantsPulse = (options: ChartOptions, count: number) =>
+  options.lastPrice.pulse && count > 0 && PULSE_SERIES.has(options.seriesType)
 
 /** 线类图最新一点的呼吸脉冲（照 OpenMarket）：实心点 + 光晕，每 1.5 秒向外扩一圈。 */
 export function pulsePrimitive(): ChartPrimitive {

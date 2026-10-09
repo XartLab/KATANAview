@@ -32,14 +32,21 @@ export type CatalogEntry =
   | { type: 'group'; name: string; entries: CatalogEntry[] }
   | { type: 'separator' }
 
-const item = (kind: string, name: string, source: CatalogSource, reference: string, markets?: MarketScope[]): CatalogEntry =>
-  ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
+const item = (
+  kind: string,
+  name: string,
+  source: CatalogSource,
+  reference: string,
+  markets?: MarketScope[],
+): CatalogEntry => ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
 const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
 const separator: CatalogEntry = { type: 'separator' }
 
 const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X 新小部件 › ${name}`)
-const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) => item(kind, name, 'OpenMarket', reference, markets)
-const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) => item(kind, name, 'KATANA', reference, markets)
+const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
+  item(kind, name, 'OpenMarket', reference, markets)
+const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
+  item(kind, name, 'KATANA', reference, markets)
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
@@ -112,7 +119,9 @@ export const CATALOG: readonly CatalogEntry[] = [
 ]
 
 const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
-  entries.flatMap((entry) => entry.type === 'item' ? [entry.item] : entry.type === 'group' ? flatten(entry.entries) : [])
+  entries.flatMap((entry) =>
+    entry.type === 'item' ? [entry.item] : entry.type === 'group' ? flatten(entry.entries) : [],
+  )
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
 const BY_KIND = new Map(CATALOG_ITEMS.map((entry) => [entry.kind, entry]))
@@ -135,8 +144,9 @@ export function availableIn(entry: CatalogItem, market: MarketScope): boolean {
 export function catalogFor(market: MarketScope, entries: readonly CatalogEntry[] = CATALOG): CatalogEntry[] {
   const kept: CatalogEntry[] = []
   for (const entry of entries) {
-    if (entry.type === 'item') { if (availableIn(entry.item, market)) kept.push(entry) }
-    else if (entry.type === 'group') {
+    if (entry.type === 'item') {
+      if (availableIn(entry.item, market)) kept.push(entry)
+    } else if (entry.type === 'group') {
       const children = catalogFor(market, entry.entries)
       if (children.length) kept.push({ ...entry, entries: children })
     } else if (kept.length && kept[kept.length - 1].type !== 'separator') kept.push(entry)

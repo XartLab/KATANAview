@@ -9,7 +9,9 @@ type Harness = Window['panelHarness']
 async function openChart(page: Page) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, group: 'A', width: 640, height: 360 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
 }
 
 /** 主图里价格 → 页面坐标。 */
@@ -27,9 +29,14 @@ test('chart-alert-menu', async ({ page }) => {
   await openChart(page)
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   const y = 150
-  const expected = await page.evaluate((at) => { const chart = window.panelHarness.chart()!; return Number(chart.coordinateToPrice(at)!.toFixed(chart.options().precision ?? 1)) }, y)
+  const expected = await page.evaluate((at) => {
+    const chart = window.panelHarness.chart()!
+    return Number(chart.coordinateToPrice(at)!.toFixed(chart.options().precision ?? 1))
+  }, y)
   await page.mouse.click(box.x + 200, box.y + y, { button: 'right' })
-  const item = page.getByRole('menuitem', { name: new RegExp(`^在 ${expected.toLocaleString('en-US', { maximumFractionDigits: 10 })} 添加告警…`) })
+  const item = page.getByRole('menuitem', {
+    name: new RegExp(`^在 ${expected.toLocaleString('en-US', { maximumFractionDigits: 10 })} 添加告警…`),
+  })
   await expect(item).toBeVisible()
   await item.click()
   expect(await dialogs(page)).toEqual([{ type: 'alert', symbol: SIM1, price: expected }])
@@ -46,16 +53,37 @@ test('chart-alert-hotkey', async ({ page }) => {
 test('chart-alert-line', async ({ page }) => {
   // 生效的告警画成能拖的线：往上拖 40px，告警的价改成拖到的价（走编辑）；双击线打开编辑窗。停了的告警不画（那里不能拖）。
   await openChart(page)
-  const level = await page.evaluate(() => { const chart = window.panelHarness.chart()!; return Number(chart.coordinateToPrice(180)!.toFixed(chart.options().precision ?? 1)) })
-  const stopped = await page.evaluate(() => { const chart = window.panelHarness.chart()!; return Number(chart.coordinateToPrice(260)!.toFixed(chart.options().precision ?? 1)) })
-  const ids = await page.evaluate(([above, other]) => {
-    const a = window.panelHarness.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: above })
-    const b = window.panelHarness.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: other })
-    const id = (result: { ok: boolean; id?: string }) => result.id!
-    window.panelHarness.alert({ type: 'stop', id: id(b) })
-    return [id(a), id(b)]
-  }, [level, stopped])
-  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
+  const level = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    return Number(chart.coordinateToPrice(180)!.toFixed(chart.options().precision ?? 1))
+  })
+  const stopped = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    return Number(chart.coordinateToPrice(260)!.toFixed(chart.options().precision ?? 1))
+  })
+  const ids = await page.evaluate(
+    ([above, other]) => {
+      const a = window.panelHarness.alert({
+        type: 'create',
+        symbol: 'SIM1USDT.P@sim',
+        condition: 'above',
+        price: above,
+      })
+      const b = window.panelHarness.alert({
+        type: 'create',
+        symbol: 'SIM1USDT.P@sim',
+        condition: 'above',
+        price: other,
+      })
+      const id = (result: { ok: boolean; id?: string }) => result.id!
+      window.panelHarness.alert({ type: 'stop', id: id(b) })
+      return [id(a), id(b)]
+    },
+    [level, stopped],
+  )
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
   const overlay = page.locator('.kc-live-chart canvas').nth(1)
   const off = await pagePoint(page, stopped)
   await page.mouse.move(off.x, off.y)

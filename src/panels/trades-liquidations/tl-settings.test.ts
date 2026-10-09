@@ -17,7 +17,10 @@ describe('成交与强平的设置（照 OpenMarket 的 T&L Settings）', () => 
   })
 
   it('倍数一起乘两段的门槛；改过的门槛照用', () => {
-    expect(settingsOf({ multiplier: 2, tradeTier1: 1_000 }).tiers).toEqual({ trades: [2_000, 2_600, 10_000, 100_000], liquidations: [500, 1_000, 2_000, 20_000] })
+    expect(settingsOf({ multiplier: 2, tradeTier1: 1_000 }).tiers).toEqual({
+      trades: [2_000, 2_600, 10_000, 100_000],
+      liquidations: [500, 1_000, 2_000, 20_000],
+    })
   })
 
   it('只看一段；比例夹在 15%–85%', () => {

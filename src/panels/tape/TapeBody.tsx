@@ -21,17 +21,44 @@ import { tapeView } from './tape-settings'
 
 export function TapeBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
-  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的逐笔成交" offline="逐笔成交带不显示任何成交" />
+  if (resolved.state !== 'ready')
+    return (
+      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的逐笔成交" offline="逐笔成交带不显示任何成交" />
+    )
   if (!resolved.feed.subscribeTrades) return <PanelState tag="不支持" title="这个数据源不提供逐笔成交" />
-  return <TapeList key={resolved.symbol} ctx={ctx} source={resolved.source.id} symbol={resolved.symbol} precision={resolved.instrument.precision} />
+  return (
+    <TapeList
+      key={resolved.symbol}
+      ctx={ctx}
+      source={resolved.source.id}
+      symbol={resolved.symbol}
+      precision={resolved.instrument.precision}
+    />
+  )
 }
 
 /** 列头靠左的列（其余靠右）。 */
 const START = new Set(['bar', 'price'])
 
-function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; source: string; symbol: string; precision: number }) {
+function TapeList({
+  ctx,
+  source,
+  symbol,
+  precision,
+}: {
+  ctx: PanelContext
+  source: string
+  symbol: string
+  precision: number
+}) {
   const { settings, instance } = ctx
-  const [status, setStatus] = useState<TapeStatus>({ type: 'status', ready: false, filteredOut: false, rate: null, strength: null })
+  const [status, setStatus] = useState<TapeStatus>({
+    type: 'status',
+    ready: false,
+    filteredOut: false,
+    rate: null,
+    strength: null,
+  })
   const { frozen, register, onKeyDown } = useFreezeClear(instance.id)
   const view = tapeView(settings, resolveColumns(ctx.spec.columns, instance.config.columns))
   const paintView = (element: HTMLElement): TapePaintView => ({
@@ -57,30 +84,59 @@ function TapeList({ ctx, source, symbol, precision }: { ctx: PanelContext; sourc
   ]
 
   const layout = layoutTapeColumns(view.columns, 100)
-  return <ContextMenu.Root>
-    <ContextMenu.Trigger render={<div tabIndex={0} role="group" aria-label={`${symbol} 逐笔成交：Ctrl+R 清空，右键打开菜单`} />}
-      className="kc-canvas-table" style={tableStyle(view)} onKeyDown={onKeyDown}>
-      <div className="kc-canvas-table-status kc-tape-status" role="status">
-        <span>{status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}{frozen ? ' · 已冻结' : ''}</span>
-        {status.strength !== null && <StrengthBar buy={status.strength} />}
-      </div>
-      <div className="kc-canvas-table-head">
-        {layout.map((column) => <span key={column.id} className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`} style={{ width: `${column.width}%` }}>
-          {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
-        </span>)}
-      </div>
-      <PaintSurface
-        kind={TAPE_PAINTER} source={source} symbol={symbol} view={paintView}
-        onStatus={onReport} onHandle={register}
-        className="kc-canvas-table-rows" canvasClassName="kc-canvas-table-canvas" label={`${symbol} 逐笔成交：最新的在最上面`}
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={<div tabIndex={0} role="group" aria-label={`${symbol} 逐笔成交：Ctrl+R 清空，右键打开菜单`} />}
+        className="kc-canvas-table"
+        style={tableStyle(view)}
+        onKeyDown={onKeyDown}
       >
-        {!status.ready && <PanelState tag="等待" title="等成交…" />}
-        {status.ready && status.filteredOut && <PanelState tag="空" title="最近的成交都被筛掉了"><p>放宽方向、最小金额或过滤条件。</p></PanelState>}
-      </PaintSurface>
-    </ContextMenu.Trigger>
-    {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上写着 Ctrl+R，也在这里拦下。 */}
-    <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="k-pop" aria-label="逐笔成交菜单" onKeyDown={onKeyDown}>
-      <MenuEntries entries={entries} />
-    </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
-  </ContextMenu.Root>
+        <div className="kc-canvas-table-status kc-tape-status" role="status">
+          <span>
+            {status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}
+            {frozen ? ' · 已冻结' : ''}
+          </span>
+          {status.strength !== null && <StrengthBar buy={status.strength} />}
+        </div>
+        <div className="kc-canvas-table-head">
+          {layout.map((column) => (
+            <span
+              key={column.id}
+              className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
+              style={{ width: `${column.width}%` }}
+            >
+              {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+            </span>
+          ))}
+        </div>
+        <PaintSurface
+          kind={TAPE_PAINTER}
+          source={source}
+          symbol={symbol}
+          view={paintView}
+          onStatus={onReport}
+          onHandle={register}
+          className="kc-canvas-table-rows"
+          canvasClassName="kc-canvas-table-canvas"
+          label={`${symbol} 逐笔成交：最新的在最上面`}
+        >
+          {!status.ready && <PanelState tag="等待" title="等成交…" />}
+          {status.ready && status.filteredOut && (
+            <PanelState tag="空" title="最近的成交都被筛掉了">
+              <p>放宽方向、最小金额或过滤条件。</p>
+            </PanelState>
+          )}
+        </PaintSurface>
+      </ContextMenu.Trigger>
+      {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上写着 Ctrl+R，也在这里拦下。 */}
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="kc-menu-positioner">
+          <ContextMenu.Popup className="k-pop" aria-label="逐笔成交菜单" onKeyDown={onKeyDown}>
+            <MenuEntries entries={entries} />
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  )
 }

@@ -18,7 +18,8 @@ function expectValid(bars: readonly Bar[], precision: number) {
     expect(bar.low).toBeGreaterThan(0)
     expect(bar.volume).toBeGreaterThanOrEqual(0)
     expect(bar.buyVolume!).toBeLessThanOrEqual(bar.volume + 1e-9)
-    for (const price of [bar.open, bar.high, bar.low, bar.close]) expect(Math.round(price * factor) / factor).toBe(price)
+    for (const price of [bar.open, bar.high, bar.low, bar.close])
+      expect(Math.round(price * factor) / factor).toBe(price)
   }
 }
 
@@ -44,7 +45,12 @@ describe('模拟市场', () => {
     const seconds = simBars(SIM2, 'S1', { end: minute.time + 59_000, limit: 60, now: NOW })
     expect(seconds).toHaveLength(60)
     const merged = combineBars(minute.time, seconds)
-    expect([merged.open, merged.high, merged.low, merged.close]).toEqual([minute.open, minute.high, minute.low, minute.close])
+    expect([merged.open, merged.high, merged.low, merged.close]).toEqual([
+      minute.open,
+      minute.high,
+      minute.low,
+      minute.close,
+    ])
     expect(close(merged.volume, minute.volume)).toBe(true)
     expect(close(merged.buyVolume!, minute.buyVolume!)).toBe(true)
   })
@@ -94,7 +100,8 @@ describe('模拟市场', () => {
   // 精度最粗和最细的两个品种；日线以上第一次要把起点以来的每一天都算一遍（约 0.6 秒 / 品种），给足时间。
   it('每个周期的 K 线都合法：高低包住开收、价格按精度取整、主动买量不超过总量', { timeout: 20_000 }, () => {
     for (const timeframe of simTimeframes()) {
-      for (const instrument of [SIM1, SIM4]) expectValid(simBars(instrument, timeframe, { limit: 50, now: NOW }), instrument.precision)
+      for (const instrument of [SIM1, SIM4])
+        expectValid(simBars(instrument, timeframe, { limit: 50, now: NOW }), instrument.precision)
     }
   })
 

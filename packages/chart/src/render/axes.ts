@@ -9,9 +9,15 @@ import { labelBand, paintValueLabels, PILL, type PlacedLabel } from './price-lab
 export type Band = { top: number; bottom: number }
 
 /** 刻度文字（按字号高、以刻度为中线）跟哪个标签重叠就不画：照 lightweight-charts / TradingView，标签优先。 */
-export const tickHidden = (y: number, size: number, bands: readonly Band[]) => bands.some((band) => y + size / 2 > band.top && y - size / 2 < band.bottom)
+export const tickHidden = (y: number, size: number, bands: readonly Band[]) =>
+  bands.some((band) => y + size / 2 > band.top && y - size / 2 < band.bottom)
 
-export function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPriceTick[], timeTicks: readonly FadedTimeTick[]) {
+export function drawGrid(
+  ctx: Ctx,
+  frame: Frame,
+  priceTicks: readonly FadedPriceTick[],
+  timeTicks: readonly FadedTimeTick[],
+) {
   const { layout, options, price, time } = frame
   const { dpr } = layout
   const paneW = px(layout.paneWidth, dpr)
@@ -24,13 +30,32 @@ export function drawGrid(ctx: Ctx, frame: Frame, priceTicks: readonly FadedPrice
     draw()
     ctx.stroke()
   }
-  if (options.grid === 'both' || options.grid === 'horizontal') for (const tick of priceTicks) line(tick.alpha, () => { const y = px(price.yOf(tick.price), dpr) + 0.5; ctx.moveTo(0, y); ctx.lineTo(paneW, y) })
-  if (options.grid === 'both' || options.grid === 'vertical') for (const tick of timeTicks) line(tick.alpha, () => { const x = px(time.xOf(tick.index), dpr) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, paneH) })
+  if (options.grid === 'both' || options.grid === 'horizontal')
+    for (const tick of priceTicks)
+      line(tick.alpha, () => {
+        const y = px(price.yOf(tick.price), dpr) + 0.5
+        ctx.moveTo(0, y)
+        ctx.lineTo(paneW, y)
+      })
+  if (options.grid === 'both' || options.grid === 'vertical')
+    for (const tick of timeTicks)
+      line(tick.alpha, () => {
+        const x = px(time.xOf(tick.index), dpr) + 0.5
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x, paneH)
+      })
   ctx.globalAlpha = 1
 }
 
 /** occupied：每格价格轴上被标签占着的范围，那里的刻度文字不画。 */
-export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], priceTicks: readonly (readonly FadedPriceTick[])[], timeTicks: readonly FadedTimeTick[], occupied: readonly (readonly Band[])[] = []) {
+export function drawAxes(
+  ctx: Ctx,
+  frame: Frame,
+  panes: readonly PaneView[],
+  priceTicks: readonly (readonly FadedPriceTick[])[],
+  timeTicks: readonly FadedTimeTick[],
+  occupied: readonly (readonly Band[])[] = [],
+) {
   const { layout, options, time } = frame
   const { dpr } = layout
   const colors = options.colors
@@ -41,7 +66,8 @@ export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], pri
   ctx.fillStyle = colors.axisLine
   ctx.fillRect(px(layout.paneWidth, dpr), 0, line, px(layout.paneHeight, dpr))
   ctx.fillRect(0, px(layout.paneHeight, dpr), px(layout.width, dpr), line)
-  for (const pane of panes.slice(0, -1)) ctx.fillRect(0, px(pane.top + pane.height, dpr), px(layout.width, dpr), Math.max(line, px(PANE_SEPARATOR, dpr)))
+  for (const pane of panes.slice(0, -1))
+    ctx.fillRect(0, px(pane.top + pane.height, dpr), px(layout.width, dpr), Math.max(line, px(PANE_SEPARATOR, dpr)))
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = colors.text
   ctx.textBaseline = 'middle'
@@ -52,7 +78,11 @@ export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], pri
       const y = pane.price.yOf(tick.price)
       if (y < 6 || y > pane.height - 6 || tickHidden(y, size, occupied[index] ?? [])) continue
       ctx.globalAlpha = tick.alpha
-      ctx.fillText(pane.format(tick.price), px(layout.paneWidth + PILL.notch + PILL.padding, dpr), px(pane.top + y, dpr))
+      ctx.fillText(
+        pane.format(tick.price),
+        px(layout.paneWidth + PILL.notch + PILL.padding, dpr),
+        px(pane.top + y, dpr),
+      )
     }
   })
   ctx.textAlign = 'center'
@@ -69,7 +99,13 @@ export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], pri
  * 左价格轴（#144）：跟右轴镜像，在整张图的坐标系里画（左轴从 0 到 leftWidth）。底色铺满整列，靠绘图区那边一条轴线；
  * 时间轴的线与窗格分隔线接过来。刻度与标签只在主图那一格（加上的序列只在主图上），字靠绘图区右对齐；被标签盖住的刻度不画。
  */
-export function drawLeftAxis(ctx: Ctx, frame: Frame, panes: readonly PaneView[], ticks: readonly FadedPriceTick[], labels: readonly PlacedLabel[]) {
+export function drawLeftAxis(
+  ctx: Ctx,
+  frame: Frame,
+  panes: readonly PaneView[],
+  ticks: readonly FadedPriceTick[],
+  labels: readonly PlacedLabel[],
+) {
   const { layout, options } = frame
   const axis = frame.leftAxis
   if (!axis || layout.leftWidth <= 0) return
@@ -82,7 +118,8 @@ export function drawLeftAxis(ctx: Ctx, frame: Frame, panes: readonly PaneView[],
   ctx.fillStyle = colors.axisLine
   ctx.fillRect(width - line, 0, line, px(layout.paneHeight, dpr))
   ctx.fillRect(0, px(layout.paneHeight, dpr), width, line)
-  for (const pane of panes.slice(0, -1)) ctx.fillRect(0, px(pane.top + pane.height, dpr), width, Math.max(line, px(PANE_SEPARATOR, dpr)))
+  for (const pane of panes.slice(0, -1))
+    ctx.fillRect(0, px(pane.top + pane.height, dpr), width, Math.max(line, px(PANE_SEPARATOR, dpr)))
   const main = panes[0]
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = colors.text

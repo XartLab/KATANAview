@@ -28,10 +28,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   const workspace = state.workspaces.find((item) => item.id === workspaceId)
-  const go = (id: string) => { void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } }) }
+  const go = (id: string) => {
+    void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
+  }
 
   useEffect(() => {
-    if (!workspace) void navigate({ to: '/w/$workspaceId', params: { workspaceId: state.activeWorkspaceId }, replace: true })
+    if (!workspace)
+      void navigate({ to: '/w/$workspaceId', params: { workspaceId: state.activeWorkspaceId }, replace: true })
   }, [workspace, state.activeWorkspaceId, navigate])
 
   useEffect(() => {
@@ -39,7 +42,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       // WorkspaceTabs 卡：⌘1–9 直达（Windows / Linux 用 Ctrl），Ctrl+Tab 循环。
       if ((event.metaKey || event.ctrlKey) && !event.altKey && /^[1-9]$/.test(event.key)) {
         const target = state.workspaces[Number(event.key) - 1]
-        if (target) { event.preventDefault(); go(target.id) }
+        if (target) {
+          event.preventDefault()
+          go(target.id)
+        }
         return
       }
       if (!event.ctrlKey || event.key !== 'Tab' || state.workspaces.length < 2) return
@@ -51,7 +57,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  if (!workspace) return <div className="console-mode kc-app kc-route-message" role="alert">工作区不存在</div>
+  if (!workspace)
+    return (
+      <div className="console-mode kc-app kc-route-message" role="alert">
+        工作区不存在
+      </div>
+    )
   const catalog = catalogFor(workspace.market)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
@@ -60,7 +71,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }
   const closeTab = (id: string) => {
     const next = controller.removeWorkspace(id)
-    if (next && id === workspaceId) void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
+    if (next && id === workspaceId)
+      void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
   }
   const cloneTab = (sourceId: string) => {
     const id = controller.cloneWorkspaceTab(`ws-${crypto.randomUUID()}`, sourceId)
@@ -68,78 +80,217 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }
   const focusedPane = workspace.layout.focusedPaneId
 
-  return <div className="console-mode kc-app">
-    <header className="kc-topbar">
-      <h1 className="kc-visually-hidden">KATANA Console</h1>
-      <MainMenu controller={controller} workspaceId={workspaceId} workspaces={state.workspaces} archiveStatus={archiveStatus} onCreate={createTab} onLoad={go} openDialog={setDialog} />
-      <nav className="kc-workspaces" aria-label="工作区">
-        {state.workspaces.map((item, index) => <ContextMenu.Root key={item.id}>
-          <ContextMenu.Trigger className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`} draggable={editingId !== item.id}
-            onDragStart={(event) => {
-              if ((event.target as HTMLElement).closest('button, input')) { event.preventDefault(); return }
-              event.dataTransfer.setData('application/x-katana-workspace', item.id)
-              event.dataTransfer.effectAllowed = 'move'
+  return (
+    <div className="console-mode kc-app">
+      <header className="kc-topbar">
+        <h1 className="kc-visually-hidden">KATANA Console</h1>
+        <MainMenu
+          controller={controller}
+          workspaceId={workspaceId}
+          workspaces={state.workspaces}
+          archiveStatus={archiveStatus}
+          onCreate={createTab}
+          onLoad={go}
+          openDialog={setDialog}
+        />
+        <nav className="kc-workspaces" aria-label="工作区">
+          {state.workspaces.map((item, index) => (
+            <ContextMenu.Root key={item.id}>
+              <ContextMenu.Trigger
+                className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
+                draggable={editingId !== item.id}
+                onDragStart={(event) => {
+                  if ((event.target as HTMLElement).closest('button, input')) {
+                    event.preventDefault()
+                    return
+                  }
+                  event.dataTransfer.setData('application/x-katana-workspace', item.id)
+                  event.dataTransfer.effectAllowed = 'move'
+                }}
+                onDragOver={(event) => {
+                  if (Array.from(event.dataTransfer.types).includes('application/x-katana-workspace'))
+                    event.preventDefault()
+                }}
+                onDrop={(event) => {
+                  const sourceId = event.dataTransfer.getData('application/x-katana-workspace')
+                  if (!sourceId) return
+                  event.preventDefault()
+                  controller.reorderWorkspaceTabs(sourceId, item.id)
+                }}
+              >
+                {editingId === item.id ? (
+                  <form
+                    className="kc-tab-rename"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      controller.renameWorkspaceTab(item.id, draftName)
+                      setEditingId(null)
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      aria-label="标签名称"
+                      value={draftName}
+                      maxLength={64}
+                      onChange={(event) => setDraftName(event.target.value)}
+                      onBlur={() => setEditingId(null)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          event.stopPropagation()
+                          setEditingId(null)
+                        }
+                      }}
+                    />
+                  </form>
+                ) : (
+                  <>
+                    <Link
+                      to="/w/$workspaceId"
+                      params={{ workspaceId: item.id }}
+                      className="kc-tab"
+                      aria-current={item.id === workspaceId ? 'page' : undefined}
+                      title={item.name}
+                    >
+                      {item.name}
+                      {item.market !== 'all' && (
+                        <small className="kc-tab-market">
+                          {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
+                        </small>
+                      )}
+                      {index < 9 && (
+                        <small className="kc-tab-hotkey" aria-hidden="true">
+                          ⌘{index + 1}
+                        </small>
+                      )}
+                    </Link>
+                    <button
+                      type="button"
+                      className="kc-tab-close"
+                      onClick={() => closeTab(item.id)}
+                      disabled={state.workspaces.length === 1}
+                      aria-label={`关闭${item.name}`}
+                      title={state.workspaces.length === 1 ? '至少保留一个标签' : '关闭'}
+                    >
+                      <X />
+                    </button>
+                  </>
+                )}
+              </ContextMenu.Trigger>
+              <ContextMenu.Portal>
+                <ContextMenu.Positioner className="kc-menu-positioner">
+                  <ContextMenu.Popup className="k-pop" aria-label={`${item.name}标签菜单`}>
+                    <ContextMenu.Item
+                      className="k-pop-item"
+                      onClick={() => {
+                        setDraftName(item.name)
+                        setEditingId(item.id)
+                      }}
+                    >
+                      重命名标签
+                    </ContextMenu.Item>
+                    <ContextMenu.Item
+                      className="k-pop-item"
+                      onClick={() => closeTab(item.id)}
+                      disabled={state.workspaces.length === 1}
+                    >
+                      关闭
+                    </ContextMenu.Item>
+                    <ContextMenu.Item
+                      className="k-pop-item"
+                      onClick={() => cloneTab(item.id)}
+                      disabled={state.workspaces.length >= MAX_WORKSPACES}
+                    >
+                      克隆
+                    </ContextMenu.Item>
+                    <ContextMenu.Separator className="k-pop-sep" />
+                    <ContextMenu.SubmenuRoot>
+                      <ContextMenu.SubmenuTrigger className="k-pop-item">
+                        市场<span aria-hidden="true">›</span>
+                      </ContextMenu.SubmenuTrigger>
+                      <ContextMenu.Portal>
+                        <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
+                          <ContextMenu.Popup className="k-pop" aria-label="工作区市场">
+                            {MARKET_SCOPES.map((scope) => (
+                              <ContextMenu.CheckboxItem
+                                key={scope.id}
+                                className="k-pop-item"
+                                checked={item.market === scope.id}
+                                closeOnClick
+                                onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                              >
+                                <ContextMenu.CheckboxItemIndicator className="k-pop-check" keepMounted>
+                                  {item.market === scope.id ? '✓' : ''}
+                                </ContextMenu.CheckboxItemIndicator>
+                                <span className="k-pop-label">{scope.name}</span>
+                              </ContextMenu.CheckboxItem>
+                            ))}
+                          </ContextMenu.Popup>
+                        </ContextMenu.Positioner>
+                      </ContextMenu.Portal>
+                    </ContextMenu.SubmenuRoot>
+                  </ContextMenu.Popup>
+                </ContextMenu.Positioner>
+              </ContextMenu.Portal>
+            </ContextMenu.Root>
+          ))}
+          <AddMenu
+            catalog={catalog}
+            canCreate={state.workspaces.length < MAX_WORKSPACES}
+            pinned={workspace.pinned}
+            onWidget={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+            onPin={(kind) => controller.togglePinned(workspaceId, kind)}
+            onCreate={() => {
+              createTab()
             }}
-            onDragOver={(event) => { if (Array.from(event.dataTransfer.types).includes('application/x-katana-workspace')) event.preventDefault() }}
-            onDrop={(event) => {
-              const sourceId = event.dataTransfer.getData('application/x-katana-workspace')
-              if (!sourceId) return
-              event.preventDefault()
-              controller.reorderWorkspaceTabs(sourceId, item.id)
-            }}>
-            {editingId === item.id
-              ? <form className="kc-tab-rename" onSubmit={(event) => { event.preventDefault(); controller.renameWorkspaceTab(item.id, draftName); setEditingId(null) }}>
-                <input autoFocus aria-label="标签名称" value={draftName} maxLength={64} onChange={(event) => setDraftName(event.target.value)} onBlur={() => setEditingId(null)}
-                  onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setEditingId(null) } }} />
-              </form>
-              : <>
-                <Link to="/w/$workspaceId" params={{ workspaceId: item.id }} className="kc-tab" aria-current={item.id === workspaceId ? 'page' : undefined} title={item.name}>
-                  {item.name}{item.market !== 'all' && <small className="kc-tab-market">{MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}</small>}
-                  {index < 9 && <small className="kc-tab-hotkey" aria-hidden="true">⌘{index + 1}</small>}
-                </Link>
-                <button type="button" className="kc-tab-close" onClick={() => closeTab(item.id)} disabled={state.workspaces.length === 1} aria-label={`关闭${item.name}`} title={state.workspaces.length === 1 ? '至少保留一个标签' : '关闭'}><X /></button>
-              </>}
-          </ContextMenu.Trigger>
-          <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner">
-            <ContextMenu.Popup className="k-pop" aria-label={`${item.name}标签菜单`}>
-              <ContextMenu.Item className="k-pop-item" onClick={() => { setDraftName(item.name); setEditingId(item.id) }}>重命名标签</ContextMenu.Item>
-              <ContextMenu.Item className="k-pop-item" onClick={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>关闭</ContextMenu.Item>
-              <ContextMenu.Item className="k-pop-item" onClick={() => cloneTab(item.id)} disabled={state.workspaces.length >= MAX_WORKSPACES}>克隆</ContextMenu.Item>
-              <ContextMenu.Separator className="k-pop-sep" />
-              <ContextMenu.SubmenuRoot>
-                <ContextMenu.SubmenuTrigger className="k-pop-item">市场<span aria-hidden="true">›</span></ContextMenu.SubmenuTrigger>
-                <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}><ContextMenu.Popup className="k-pop" aria-label="工作区市场">
-                  {MARKET_SCOPES.map((scope) => <ContextMenu.CheckboxItem key={scope.id} className="k-pop-item" checked={item.market === scope.id} closeOnClick
-                    onCheckedChange={() => controller.setMarket(item.id, scope.id)}>
-                    <ContextMenu.CheckboxItemIndicator className="k-pop-check" keepMounted>{item.market === scope.id ? '✓' : ''}</ContextMenu.CheckboxItemIndicator>
-                    <span className="k-pop-label">{scope.name}</span>
-                  </ContextMenu.CheckboxItem>)}
-                </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
-              </ContextMenu.SubmenuRoot>
-            </ContextMenu.Popup>
-          </ContextMenu.Positioner></ContextMenu.Portal>
-        </ContextMenu.Root>)}
-        <AddMenu catalog={catalog} canCreate={state.workspaces.length < MAX_WORKSPACES} pinned={workspace.pinned}
-          onWidget={(kind) => controller.addWidget(workspaceId, focusedPane, kind)} onPin={(kind) => controller.togglePinned(workspaceId, kind)}
-          onCreate={() => { createTab() }} onNewWindow={() => openWindow(workspaceId)} />
-      </nav>
-      {workspace.pinned.length > 0 && <nav className="kc-pinned-tools" aria-label="固定的小部件">
-        {workspace.pinned.map((kind) => <ContextMenu.Root key={kind}>
-          <ContextMenu.Trigger render={<button type="button" className="kc-pinned-tool" title={`添加${panelName(kind)}`} onClick={() => controller.addWidget(workspaceId, focusedPane, kind)} />}>{panelName(kind)}</ContextMenu.Trigger>
-          <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="k-pop">
-            <ContextMenu.Item className="k-pop-item" onClick={() => controller.togglePinned(workspaceId, kind)}>取消固定</ContextMenu.Item>
-          </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
-        </ContextMenu.Root>)}
-      </nav>}
-      <ReplayBadge />
-      <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
-    </header>
-    <WorkspaceCanvas workspace={workspace} controller={controller} openDialog={setDialog}
-      onOpenWorkspace={(id, newWindow) => {
-        if (newWindow && controller.saveArchive()) openWindow(id)
-        else go(id)
-      }} />
-    <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
-    <AlertToasts controller={controller} />
-  </div>
+            onNewWindow={() => openWindow(workspaceId)}
+          />
+        </nav>
+        {workspace.pinned.length > 0 && (
+          <nav className="kc-pinned-tools" aria-label="固定的小部件">
+            {workspace.pinned.map((kind) => (
+              <ContextMenu.Root key={kind}>
+                <ContextMenu.Trigger
+                  render={
+                    <button
+                      type="button"
+                      className="kc-pinned-tool"
+                      title={`添加${panelName(kind)}`}
+                      onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
+                    />
+                  }
+                >
+                  {panelName(kind)}
+                </ContextMenu.Trigger>
+                <ContextMenu.Portal>
+                  <ContextMenu.Positioner className="kc-menu-positioner">
+                    <ContextMenu.Popup className="k-pop">
+                      <ContextMenu.Item
+                        className="k-pop-item"
+                        onClick={() => controller.togglePinned(workspaceId, kind)}
+                      >
+                        取消固定
+                      </ContextMenu.Item>
+                    </ContextMenu.Popup>
+                  </ContextMenu.Positioner>
+                </ContextMenu.Portal>
+              </ContextMenu.Root>
+            ))}
+          </nav>
+        )}
+        <ReplayBadge />
+        <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
+      </header>
+      <WorkspaceCanvas
+        workspace={workspace}
+        controller={controller}
+        openDialog={setDialog}
+        onOpenWorkspace={(id, newWindow) => {
+          if (newWindow && controller.saveArchive()) openWindow(id)
+          else go(id)
+        }}
+      />
+      <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
+      <AlertToasts controller={controller} />
+    </div>
+  )
 }

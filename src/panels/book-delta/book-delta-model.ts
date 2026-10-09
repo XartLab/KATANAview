@@ -14,9 +14,19 @@ import { formatQuantity, type QuantityUnits } from '../kit/quantity-format'
 export type DeltaPeriod = '1h' | '4h' | '12h' | '1d'
 
 /** 照 OpenMarket 的四个时段。 */
-export const PERIODS: readonly (readonly [DeltaPeriod, string])[] = [['1h', '1 小时'], ['4h', '4 小时'], ['12h', '12 小时'], ['1d', '1 天']]
+export const PERIODS: readonly (readonly [DeltaPeriod, string])[] = [
+  ['1h', '1 小时'],
+  ['4h', '4 小时'],
+  ['12h', '12 小时'],
+  ['1d', '1 天'],
+]
 
-const PERIOD_MS: Record<DeltaPeriod, number> = { '1h': 3_600_000, '4h': 14_400_000, '12h': 43_200_000, '1d': 86_400_000 }
+const PERIOD_MS: Record<DeltaPeriod, number> = {
+  '1h': 3_600_000,
+  '4h': 14_400_000,
+  '12h': 43_200_000,
+  '1d': 86_400_000,
+}
 
 /** 直方图几格。 */
 export const BUCKETS = 12
@@ -78,7 +88,12 @@ export function snapshotBook(bids: readonly DepthLevel[], asks: readonly DepthLe
 }
 
 /** 实时整本（价格 → 量）按档合并：买盘往下归、卖盘往上归，跟盘口历史一样（kit/grouping.ts）。还没有盘口是 null。 */
-export function liveBook(bids: ReadonlyMap<number, number>, asks: ReadonlyMap<number, number>, tick: number, step: number): Book | null {
+export function liveBook(
+  bids: ReadonlyMap<number, number>,
+  asks: ReadonlyMap<number, number>,
+  tick: number,
+  step: number,
+): Book | null {
   const levels = groupSide(bids, tick, step, 'bid')
   for (const [index, amount] of groupSide(asks, tick, step, 'ask')) levels.set(index, (levels.get(index) ?? 0) + amount)
   return toBook(levels)
@@ -89,7 +104,8 @@ export function liveBook(bids: ReadonlyMap<number, number>, asks: ReadonlyMap<nu
  * 两本按不同的顺序合并时，没变的档位会差出浮点误差，这里抹成 0。
  */
 export function levelChange(before: Book | null, after: Book | null, index: number): number | null {
-  if (!before || !after || index < Math.max(before.low, after.low) || index > Math.min(before.high, after.high)) return null
+  if (!before || !after || index < Math.max(before.low, after.low) || index > Math.min(before.high, after.high))
+    return null
   const from = before.levels.get(index) ?? 0
   const to = after.levels.get(index) ?? 0
   const change = to - from
@@ -97,7 +113,8 @@ export function levelChange(before: Book | null, after: Book | null, index: numb
 }
 
 /** 按数量单位：币照写，美元按这一档的价格折算。 */
-export const inUnits = (amount: number, price: number, units: QuantityUnits) => units === 'usd' ? amount * price : amount
+export const inUnits = (amount: number, price: number, units: QuantityUnits) =>
+  units === 'usd' ? amount * price : amount
 
 export type DeltaRow = {
   /** 档位；价格 = index × 档宽。 */
@@ -130,7 +147,13 @@ export function deltaRows({ now, start, top, count, width, units, best }: DeltaR
     const index = top - offset
     const price = index * width
     const change = levelChange(start, now, index)
-    rows.push({ index, price, value: change ? inUnits(change, price, units) : null, known: change !== null, best: index === best })
+    rows.push({
+      index,
+      price,
+      value: change ? inUnits(change, price, units) : null,
+      known: change !== null,
+      best: index === best,
+    })
   }
   return rows
 }
@@ -141,7 +164,8 @@ export function histogram(snapshots: readonly (Book | null)[], now: Book | null,
 }
 
 /** 变化量的写法：照 OpenMarket 带正负号（+140.07 / -89.83），数字本身跟其他面板的数量一样写（kit/quantity-format.ts）。 */
-export const formatChange = (value: number, units: QuantityUnits) => `${value > 0 ? '+' : ''}${formatQuantity(value, units)}`
+export const formatChange = (value: number, units: QuantityUnits) =>
+  `${value > 0 ? '+' : ''}${formatQuantity(value, units)}`
 
 const pad = (value: number) => String(value).padStart(2, '0')
 

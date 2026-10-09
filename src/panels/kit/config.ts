@@ -1,4 +1,16 @@
-import type { ColumnSpec, ColumnState, FieldSpec, Layer, LayerParams, PanelConfig, PanelSpec, SettingValue, Settings, TemplateSnapshot, ToolbarState } from './types'
+import type {
+  ColumnSpec,
+  ColumnState,
+  FieldSpec,
+  Layer,
+  LayerParams,
+  PanelConfig,
+  PanelSpec,
+  SettingValue,
+  Settings,
+  TemplateSnapshot,
+  ToolbarState,
+} from './types'
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 
@@ -18,25 +30,40 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
       if (value === 'false' || value === 'off' || value === '0' || value === 0) return false
       return undefined
     case 'number': {
-      const number = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+      const number =
+        typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
       if (!Number.isFinite(number)) return undefined
       return Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, number))
     }
     case 'enum':
       return typeof value === 'string' && field.options.some(([option]) => option === value) ? value : undefined
     case 'multi': {
-      const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',').map((part) => part.trim()).filter(Boolean) : null
-      if (!list || !list.every((entry) => typeof entry === 'string' && field.options.some(([option]) => option === entry))) return undefined
+      const list = Array.isArray(value)
+        ? value
+        : typeof value === 'string'
+          ? value
+              .split(',')
+              .map((part) => part.trim())
+              .filter(Boolean)
+          : null
+      if (
+        !list ||
+        !list.every((entry) => typeof entry === 'string' && field.options.some(([option]) => option === entry))
+      )
+        return undefined
       return field.options.map(([option]) => option).filter((option) => list.includes(option))
     }
     case 'text':
       return typeof value === 'string' && value.length <= (field.maxLength ?? 200) ? value : undefined
     case 'color':
-      return typeof value === 'string' && (value === '' || /^#[0-9a-f]{6}$/i.test(value)) ? value.toLowerCase() : undefined
+      return typeof value === 'string' && (value === '' || /^#[0-9a-f]{6}$/i.test(value))
+        ? value.toLowerCase()
+        : undefined
   }
 }
 
-const same = (a: SettingValue, b: SettingValue) => Array.isArray(a) || Array.isArray(b) ? JSON.stringify(a) === JSON.stringify(b) : a === b
+const same = (a: SettingValue, b: SettingValue) =>
+  Array.isArray(a) || Array.isArray(b) ? JSON.stringify(a) === JSON.stringify(b) : a === b
 
 /** 默认值 + 合法覆盖项。未知键、非法值一律丢弃。 */
 export function resolveSettings(spec: PanelSpec, overrides: Settings): Settings {
@@ -75,26 +102,44 @@ export function resolveColumns(specs: readonly ColumnSpec[] = [], saved: readonl
   for (const entry of saved) {
     const spec = byId.get(entry.id)
     if (!spec || out.some((item) => item.id === entry.id)) continue
-    const width = Number.isFinite(entry.width) ? Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, entry.width))) : spec.width
+    const width = Number.isFinite(entry.width)
+      ? Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, entry.width)))
+      : spec.width
     out.push({ id: spec.id, visible: spec.fixed ? true : entry.visible, width })
   }
-  for (const spec of specs) if (!out.some((item) => item.id === spec.id)) out.push({ id: spec.id, visible: spec.visible ?? true, width: spec.width })
+  for (const spec of specs)
+    if (!out.some((item) => item.id === spec.id))
+      out.push({ id: spec.id, visible: spec.visible ?? true, width: spec.width })
   return out
 }
 
-export function updateColumn(specs: readonly ColumnSpec[] = [], config: PanelConfig, id: string, change: { visible?: boolean; width?: number }): PanelConfig | string {
+export function updateColumn(
+  specs: readonly ColumnSpec[] = [],
+  config: PanelConfig,
+  id: string,
+  change: { visible?: boolean; width?: number },
+): PanelConfig | string {
   const spec = specs.find((item) => item.id === id)
   if (!spec) return `没有列 ${id}`
   if (spec.fixed && change.visible === false) return `${spec.label} 是固定列`
-  const columns = resolveColumns(specs, config.columns).map((column) => column.id !== id ? column : {
-    ...column,
-    ...(change.visible !== undefined ? { visible: change.visible } : {}),
-    ...(change.width !== undefined ? { width: change.width } : {}),
-  })
+  const columns = resolveColumns(specs, config.columns).map((column) =>
+    column.id !== id
+      ? column
+      : {
+          ...column,
+          ...(change.visible !== undefined ? { visible: change.visible } : {}),
+          ...(change.width !== undefined ? { width: change.width } : {}),
+        },
+  )
   return { ...config, columns: resolveColumns(specs, columns) }
 }
 
-export function moveColumn(specs: readonly ColumnSpec[] = [], config: PanelConfig, id: string, to: number): PanelConfig | string {
+export function moveColumn(
+  specs: readonly ColumnSpec[] = [],
+  config: PanelConfig,
+  id: string,
+  to: number,
+): PanelConfig | string {
   const columns = resolveColumns(specs, config.columns)
   const from = columns.findIndex((column) => column.id === id)
   if (from < 0) return `没有列 ${id}`
@@ -105,12 +150,25 @@ export function moveColumn(specs: readonly ColumnSpec[] = [], config: PanelConfi
 }
 
 /** 工具条：按保存的顺序排，keep 项不能隐藏。 */
-export function orderedTools<T extends { id: string; keep?: boolean }>(tools: readonly T[], state: ToolbarState): { tool: T; hidden: boolean }[] {
-  const rank = (id: string) => { const index = state.order.indexOf(id); return index < 0 ? state.order.length + tools.findIndex((tool) => tool.id === id) : index }
-  return [...tools].sort((a, b) => rank(a.id) - rank(b.id)).map((tool) => ({ tool, hidden: !tool.keep && state.hidden.includes(tool.id) }))
+export function orderedTools<T extends { id: string; keep?: boolean }>(
+  tools: readonly T[],
+  state: ToolbarState,
+): { tool: T; hidden: boolean }[] {
+  const rank = (id: string) => {
+    const index = state.order.indexOf(id)
+    return index < 0 ? state.order.length + tools.findIndex((tool) => tool.id === id) : index
+  }
+  return [...tools]
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .map((tool) => ({ tool, hidden: !tool.keep && state.hidden.includes(tool.id) }))
 }
 
-export function setToolHidden(tools: readonly { id: string; keep?: boolean; label: string }[] = [], config: PanelConfig, id: string, hidden: boolean): PanelConfig | string {
+export function setToolHidden(
+  tools: readonly { id: string; keep?: boolean; label: string }[] = [],
+  config: PanelConfig,
+  id: string,
+  hidden: boolean,
+): PanelConfig | string {
   const tool = tools.find((item) => item.id === id)
   if (!tool) return `没有工具 ${id}`
   if (tool.keep && hidden) return `${tool.label} 不能隐藏`
@@ -118,7 +176,12 @@ export function setToolHidden(tools: readonly { id: string; keep?: boolean; labe
   return { ...config, toolbar: { ...config.toolbar, hidden: hidden ? [...rest, id] : rest } }
 }
 
-export function moveTool(tools: readonly { id: string; keep?: boolean }[] = [], config: PanelConfig, id: string, to: number): PanelConfig | string {
+export function moveTool(
+  tools: readonly { id: string; keep?: boolean }[] = [],
+  config: PanelConfig,
+  id: string,
+  to: number,
+): PanelConfig | string {
   const ids = orderedTools(tools, config.toolbar).map(({ tool }) => tool.id)
   const from = ids.indexOf(id)
   if (from < 0) return `没有工具 ${id}`
@@ -151,16 +214,29 @@ const MAX_LAYER_PARAMS = 24
 export function isLayerParams(value: unknown): value is LayerParams {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const entries = Object.entries(value)
-  return entries.length <= MAX_LAYER_PARAMS && entries.every(([key, item]) => key.length <= 32
-    && (typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item)) || (typeof item === 'string' && item.length <= 32)))
+  return (
+    entries.length <= MAX_LAYER_PARAMS &&
+    entries.every(
+      ([key, item]) =>
+        key.length <= 32 &&
+        (typeof item === 'boolean' ||
+          (typeof item === 'number' && Number.isFinite(item)) ||
+          (typeof item === 'string' && item.length <= 32)),
+    )
+  )
 }
 
 /** 工作区存档与模板导入共用的图层校验。 */
 export function isLayer(value: unknown): value is Layer {
   if (!value || typeof value !== 'object') return false
   const layer = value as Partial<Layer>
-  return typeof layer.id === 'string' && typeof layer.ref === 'string' && layer.ref.length <= 64 && typeof layer.hidden === 'boolean'
-    && (layer.params === undefined || isLayerParams(layer.params))
+  return (
+    typeof layer.id === 'string' &&
+    typeof layer.ref === 'string' &&
+    layer.ref.length <= 64 &&
+    typeof layer.hidden === 'boolean' &&
+    (layer.params === undefined || isLayerParams(layer.params))
+  )
 }
 
 export function addLayer(config: PanelConfig, ref: string, id: string, params?: LayerParams): PanelConfig | string {
@@ -172,7 +248,11 @@ export function addLayer(config: PanelConfig, ref: string, id: string, params?: 
 }
 
 /** 改一个图层：显示、参数（整份替换，空对象 = 全部恢复默认）、移除。 */
-export function updateLayer(config: PanelConfig, id: string, change: { hidden?: boolean; remove?: boolean; params?: LayerParams }): PanelConfig | string {
+export function updateLayer(
+  config: PanelConfig,
+  id: string,
+  change: { hidden?: boolean; remove?: boolean; params?: LayerParams },
+): PanelConfig | string {
   if (!config.layers.some((layer) => layer.id === id)) return `没有图层 ${id}`
   if (change.params !== undefined && !isLayerParams(change.params)) return '参数不合法'
   if (change.remove) return { ...config, layers: config.layers.filter((layer) => layer.id !== id) }
@@ -189,5 +269,8 @@ export function updateLayer(config: PanelConfig, id: string, change: { hidden?: 
 }
 
 export function sameSnapshot(spec: PanelSpec, a: TemplateSnapshot, b: TemplateSnapshot): boolean {
-  return JSON.stringify(snapshot(spec, { ...a, template: null })) === JSON.stringify(snapshot(spec, { ...b, template: null }))
+  return (
+    JSON.stringify(snapshot(spec, { ...a, template: null })) ===
+    JSON.stringify(snapshot(spec, { ...b, template: null }))
+  )
 }

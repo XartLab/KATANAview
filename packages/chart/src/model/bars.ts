@@ -25,7 +25,9 @@ export function applyBarUpdate(current: readonly Bar[], next: Bar, kind?: Update
   const replace = kind === undefined ? next.time === last.time : kind === 'replace'
   const before = replace ? current[current.length - 2] : last
   if (before && next.time < before.time) return { kind: 'ignored', bars: current as Bar[] }
-  return replace ? { kind: 'update', bars: [...current.slice(0, -1), next] } : { kind: 'append', bars: [...current, next] }
+  return replace
+    ? { kind: 'update', bars: [...current.slice(0, -1), next] }
+    : { kind: 'append', bars: [...current, next] }
 }
 
 export function heikinAshi(bars: readonly Bar[]): Bar[] {
@@ -35,13 +37,21 @@ export function heikinAshi(bars: readonly Bar[]): Bar[] {
     const close = (item.open + item.high + item.low + item.close) / 4
     const previous = out[index - 1]
     const open = previous ? (previous.open + previous.close) / 2 : (item.open + item.close) / 2
-    out.push({ time: item.time, open, close, high: Math.max(item.high, open, close), low: Math.min(item.low, open, close), volume: item.volume })
+    out.push({
+      time: item.time,
+      open,
+      close,
+      high: Math.max(item.high, open, close),
+      low: Math.min(item.low, open, close),
+      volume: item.volume,
+    })
   }
   return out
 }
 
 const decimals = (value: number) => {
-  for (let places = 0; places < 8; places++) if (Math.abs(Math.round(value * 10 ** places) - value * 10 ** places) < 1e-7) return places
+  for (let places = 0; places < 8; places++)
+    if (Math.abs(Math.round(value * 10 ** places) - value * 10 ** places) < 1e-7) return places
   return 8
 }
 

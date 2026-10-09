@@ -4,9 +4,19 @@ import { SIM1, expectPanel, openPanel } from './support'
 // 足迹（#103）：模拟行情 03:00 UTC，1 分钟柱从逐笔建（价位明细要逐笔），画成按价位排的格子。
 
 async function openFootprint(page: Page, settings: Record<string, unknown> = {}) {
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'footprint', timeframe: 'M1', ...settings } })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
-  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 400,
+    settings: { chartType: 'footprint', timeframe: 'M1', ...settings },
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
 }
 
 test('chart-footprint', async ({ page }) => {
@@ -36,13 +46,25 @@ test('chart-footprint-delta', async ({ page }) => {
 
 test('chart-footprint-profile', async ({ page }) => {
   // Bid/Ask Profile 配热力色，再叠一层 Volume Profile（照 ATAS 的 Additional Footprint）。
-  await openFootprint(page, { footprintMode: 'bidAskProfile', footprintColors: 'heatVolume', additionalFootprint: true, additionalMode: 'volumeProfile', additionalColors: 'solid' })
+  await openFootprint(page, {
+    footprintMode: 'bidAskProfile',
+    footprintColors: 'heatVolume',
+    additionalFootprint: true,
+    additionalMode: 'volumeProfile',
+    additionalColors: 'solid',
+  })
   await expectPanel(page, 'chart-footprint-profile.png')
 })
 
 test('chart-footprint-weekly', async ({ page }) => {
   // 周线足迹（柱跨天，从逐笔建不了）：先按蜡烛画，角落说一句。
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'footprint', timeframe: 'W' } })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 400,
+    settings: { chartType: 'footprint', timeframe: 'W' },
+  })
   await expect(page.locator('.kc-chart-badges')).toContainText('足迹要逐笔，只到日线（W 的柱跨天）；先按蜡烛画')
 })
 
@@ -53,7 +75,10 @@ test('chart-footprint-merge', async ({ page }) => {
     const bars = window.panelHarness.chart()!.mainSeries().bars()
     const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-9
     return {
-      levels: bars.every((bar) => { for (let at = 0; at < bar.priceVolumes!.length; at += 5) if (!whole(bar.priceVolumes![at])) return false; return true }),
+      levels: bars.every((bar) => {
+        for (let at = 0; at < bar.priceVolumes!.length; at += 5) if (!whole(bar.priceVolumes![at])) return false
+        return true
+      }),
       ohlc: bars.every((bar) => [bar.open, bar.high, bar.low, bar.close].every(whole)),
       tick: window.panelHarness.chart()!.options().footprint.tickSize,
     }

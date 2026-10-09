@@ -15,14 +15,26 @@ export type Settings = Record<string, SettingValue>
  */
 type FieldBase = { key: string; label: string; tab: string; group?: string; tip?: string; sync?: 'interval' }
 export type FieldSpec =
-  | FieldBase & { type: 'bool'; default: boolean }
-  | FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
-  | FieldBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[]; swatches?: Readonly<Record<string, string>> }
-  | FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] }
-  | FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: string }
-  | FieldBase & { type: 'color'; default: string }
+  | (FieldBase & { type: 'bool'; default: boolean })
+  | (FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string })
+  | (FieldBase & {
+      type: 'enum'
+      default: string
+      options: readonly (readonly [string, string])[]
+      swatches?: Readonly<Record<string, string>>
+    })
+  | (FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] })
+  | (FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: string })
+  | (FieldBase & { type: 'color'; default: string })
 
-export type ColumnSpec = { id: string; label: string; width: number; align?: 'left' | 'right'; fixed?: boolean; visible?: boolean }
+export type ColumnSpec = {
+  id: string
+  label: string
+  width: number
+  align?: 'left' | 'right'
+  fixed?: boolean
+  visible?: boolean
+}
 export type ColumnState = { id: string; visible: boolean; width: number }
 export type ToolbarState = { hidden: string[]; order: string[] }
 
@@ -40,7 +52,13 @@ export type LayerInput =
 export type Layer = { id: string; ref: string; hidden: boolean; params?: LayerParams }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
-export type PanelConfig = { settings: Settings; columns: ColumnState[]; toolbar: ToolbarState; layers: Layer[]; template: string | null }
+export type PanelConfig = {
+  settings: Settings
+  columns: ColumnState[]
+  toolbar: ToolbarState
+  layers: Layer[]
+  template: string | null
+}
 export type TemplateSnapshot = Omit<PanelConfig, 'template'>
 /** 每种面板一本模板簿（模板九动作在 templates.ts）。 */
 export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultName: string | null }
@@ -75,7 +93,13 @@ export type PanelAction =
   | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean; params?: LayerParams }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
-  | { type: 'template'; op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'; name?: string; newName?: string; json?: string }
+  | {
+      type: 'template'
+      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'
+      name?: string
+      newName?: string
+      json?: string
+    }
 
 /** id：新加的对象（addLayer 加的图层）的 id，给调用的一方接着打开它的设置。 */
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; message: string }
@@ -108,7 +132,14 @@ export type ShellDialog =
   /** 提示音的总开关、音量与试听。 */
   | { type: 'sound' }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
-  | { type: 'instruments'; widgetId?: string; symbol?: string | null; query?: string; mode?: 'switch' | 'compare' | 'watchlist'; list?: string }
+  | {
+      type: 'instruments'
+      widgetId?: string
+      symbol?: string | null
+      query?: string
+      mode?: 'switch' | 'compare' | 'watchlist'
+      list?: string
+    }
   | { type: 'unbuilt'; name: string; reference: string }
   /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
   | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
@@ -116,7 +147,15 @@ export type ShellDialog =
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
 export type MenuEntry =
-  | { type: 'item'; label: string; onSelect: () => void; disabled?: boolean; checked?: boolean; hint?: string; keys?: string }
+  | {
+      type: 'item'
+      label: string
+      onSelect: () => void
+      disabled?: boolean
+      checked?: boolean
+      hint?: string
+      keys?: string
+    }
   | { type: 'submenu'; label: string; entries: MenuEntry[] }
   | { type: 'separator' }
 

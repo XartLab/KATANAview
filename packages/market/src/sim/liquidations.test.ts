@@ -42,7 +42,7 @@ describe('模拟强平', () => {
       for (const item of items) {
         if (item.time < bar.time || item.time >= bar.time + 60_000) continue
         total++
-        if ((item.side === 'sell') === (bar.close < bar.open)) agree++
+        if ((item.side === 'sell') === bar.close < bar.open) agree++
       }
     }
     expect(total).toBeGreaterThan(100)
@@ -55,7 +55,9 @@ describe('模拟强平', () => {
   })
 
   it('金额重尾：多数几百美元，偶尔上万', () => {
-    const notional = simLiquidations(SIM1, { start: NOW - 6 * HOUR, end: NOW, limit: Infinity, now: NOW }).map((item) => item.amount * item.price).sort((a, b) => a - b)
+    const notional = simLiquidations(SIM1, { start: NOW - 6 * HOUR, end: NOW, limit: Infinity, now: NOW })
+      .map((item) => item.amount * item.price)
+      .sort((a, b) => a - b)
     const at = (share: number) => notional[Math.floor(share * (notional.length - 1))]
     expect(at(0.5)).toBeGreaterThan(200)
     expect(at(0.5)).toBeLessThan(1_000)
@@ -65,10 +67,19 @@ describe('模拟强平', () => {
   it('数据源：取历史、实时按批推 (上次推到的时刻, 现在]，接起来跟历史一样', async () => {
     let now = NOW
     const ticks = new Set<() => void>()
-    const clock: SimClock = { now: () => now, every: (_ms, tick) => { ticks.add(tick); return () => { ticks.delete(tick) } } }
+    const clock: SimClock = {
+      now: () => now,
+      every: (_ms, tick) => {
+        ticks.add(tick)
+        return () => {
+          ticks.delete(tick)
+        }
+      },
+    }
     const feed = createSimFeed(clock)
-    expect(await feed.getLiquidations!({ symbol: SIM1.ref, start: NOW - HOUR, end: NOW, limit: Infinity, signal: signal() }))
-      .toEqual(simLiquidations(SIM1, { start: NOW - HOUR, end: NOW, limit: Infinity, now: NOW }))
+    expect(
+      await feed.getLiquidations!({ symbol: SIM1.ref, start: NOW - HOUR, end: NOW, limit: Infinity, signal: signal() }),
+    ).toEqual(simLiquidations(SIM1, { start: NOW - HOUR, end: NOW, limit: Infinity, now: NOW }))
     const batches: Liquidation[][] = []
     const stop = feed.subscribeLiquidations!({ symbol: SIM1.ref }, (items) => batches.push(items))
     for (let i = 0; i < 600; i++) {
@@ -77,7 +88,9 @@ describe('模拟强平', () => {
     }
     stop()
     expect(ticks.size).toBe(0)
-    expect(batches.flat()).toEqual(simLiquidations(SIM1, { start: NOW + 1, end: NOW + 60_000, limit: Infinity, now: NOW + 60_000 }))
+    expect(batches.flat()).toEqual(
+      simLiquidations(SIM1, { start: NOW + 1, end: NOW + 60_000, limit: Infinity, now: NOW + 60_000 }),
+    )
     expect(batches.flat().length).toBeGreaterThan(0)
   })
 })

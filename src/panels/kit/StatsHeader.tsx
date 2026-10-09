@@ -18,20 +18,43 @@ type Props = {
 
 export function StatsHeader({ label, hint, value, change, sides }: Props) {
   const parts = value === null ? null : compactParts(value)
-  return <div className="kc-stats-head">
-    <div className="kc-stats-main">
-      <span className="kc-stats-label">{label}<span className="kc-stats-hint" title={hint} aria-label={hint} role="img"><Info aria-hidden="true" /></span></span>
-      <span className="kc-stats-value">{parts ? <>{parts.number}<span className="kc-stats-suffix">{parts.suffix}</span></> : '—'}</span>
-      {change !== null && <span className={`kc-stats-change ${change < 0 ? 'is-down' : 'is-up'}`}>
-        {change < 0 ? <TrendingDown aria-hidden="true" /> : <TrendingUp aria-hidden="true" />}
-        <span>{change < 0 ? '−' : '+'}{Math.abs(change).toFixed(1)}%</span>
-      </span>}
+  return (
+    <div className="kc-stats-head">
+      <div className="kc-stats-main">
+        <span className="kc-stats-label">
+          {label}
+          <span className="kc-stats-hint" title={hint} aria-label={hint} role="img">
+            <Info aria-hidden="true" />
+          </span>
+        </span>
+        <span className="kc-stats-value">
+          {parts ? (
+            <>
+              {parts.number}
+              <span className="kc-stats-suffix">{parts.suffix}</span>
+            </>
+          ) : (
+            '—'
+          )}
+        </span>
+        {change !== null && (
+          <span className={`kc-stats-change ${change < 0 ? 'is-down' : 'is-up'}`}>
+            {change < 0 ? <TrendingDown aria-hidden="true" /> : <TrendingUp aria-hidden="true" />}
+            <span>
+              {change < 0 ? '−' : '+'}
+              {Math.abs(change).toFixed(1)}%
+            </span>
+          </span>
+        )}
+      </div>
+      <dl className="kc-stats-sides">
+        {sides.map((side) => (
+          <div key={side.label} className="kc-stats-side">
+            <dt>{side.label}</dt>
+            <dd className={`is-${side.tone}`}>{side.value === null ? '—' : formatCompact(side.value)}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
-    <dl className="kc-stats-sides">
-      {sides.map((side) => <div key={side.label} className="kc-stats-side">
-        <dt>{side.label}</dt>
-        <dd className={`is-${side.tone}`}>{side.value === null ? '—' : formatCompact(side.value)}</dd>
-      </div>)}
-    </dl>
-  </div>
+  )
 }

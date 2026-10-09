@@ -15,7 +15,14 @@ export type AliceContentPart =
 export type AliceMessage =
   | { role: 'user'; content: readonly AliceContentPart[] | string; timestamp?: number }
   | { role: 'assistant'; content: readonly AliceContentPart[]; timestamp?: number }
-  | { role: 'toolResult'; toolCallId: string; toolName: string; content: readonly AliceContentPart[] | string; isError: boolean; timestamp?: number }
+  | {
+      role: 'toolResult'
+      toolCallId: string
+      toolName: string
+      content: readonly AliceContentPart[] | string
+      isError: boolean
+      timestamp?: number
+    }
   | { role: 'notice'; text: string; timestamp?: number }
   | { role: 'unknown'; value: unknown; timestamp?: number }
 
@@ -34,7 +41,15 @@ export type AliceRequest = {
   createdAt: number
 }
 
-export type AlicePhase = 'starting' | 'idle' | 'working' | 'awaiting-input' | 'compacting' | 'retrying' | 'stopped' | 'failed'
+export type AlicePhase =
+  | 'starting'
+  | 'idle'
+  | 'working'
+  | 'awaiting-input'
+  | 'compacting'
+  | 'retrying'
+  | 'stopped'
+  | 'failed'
 
 /** 会话快照。streamingMessage 是正在写的那一条，整条替换，不往上拼；revision 只收更新的。 */
 export type AliceSnapshot = {
@@ -87,21 +102,29 @@ export function normalizeAliceUrl(input: string): string | null {
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
-export function createAliceClient(baseUrl: string, fetchImpl: Fetch = (input, init) => fetch(input, init)): AliceClient {
+export function createAliceClient(
+  baseUrl: string,
+  fetchImpl: Fetch = (input, init) => fetch(input, init),
+): AliceClient {
   const sessionUrl = ({ wsId, sessionId }: AliceSession, tail = '') =>
     `${baseUrl}/api/workspaces/${encodeURIComponent(wsId)}/sessions/${encodeURIComponent(sessionId)}/web${tail}`
 
   const body = async (res: Response): Promise<Record<string, unknown> | null> => {
     const value: unknown = await res.json().catch(() => null)
-    return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null
   }
   const failure = (res: Response, data: Record<string, unknown> | null, action: string) =>
     new Error(String(data?.message ?? data?.error ?? `${action}失败：HTTP ${res.status}`))
 
   const mutate = async (url: string, action: string, payload?: unknown): Promise<AliceSnapshot> => {
-    const res = await fetchImpl(url, payload === undefined
-      ? { method: 'POST' }
-      : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetchImpl(
+      url,
+      payload === undefined
+        ? { method: 'POST' }
+        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) },
+    )
     const data = await body(res)
     if (!res.ok || !data?.snapshot) throw failure(res, data, action)
     return data.snapshot as AliceSnapshot
@@ -121,15 +144,20 @@ export function createAliceClient(baseUrl: string, fetchImpl: Fetch = (input, in
     },
     async start(prompt) {
       const res = await fetchImpl(`${baseUrl}/api/workspaces/quick-chat`, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, surface: 'webpi' }),
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt, surface: 'webpi' }),
       })
       const data = await body(res)
       const session = data?.session as { sessionId?: unknown; wsId?: unknown } | undefined
-      if (!res.ok || typeof session?.sessionId !== 'string' || typeof session.wsId !== 'string') throw failure(res, data, '新对话')
+      if (!res.ok || typeof session?.sessionId !== 'string' || typeof session.wsId !== 'string')
+        throw failure(res, data, '新对话')
       return { wsId: session.wsId, sessionId: session.sessionId }
     },
     async read(session, revision) {
-      const res = await fetchImpl(sessionUrl(session, revision === undefined ? '' : `?revision=${encodeURIComponent(String(revision))}`))
+      const res = await fetchImpl(
+        sessionUrl(session, revision === undefined ? '' : `?revision=${encodeURIComponent(String(revision))}`),
+      )
       const data = await body(res)
       if (res.status === 404) throw new AliceMissing('OpenAlice 里没有这个会话了')
       if (res.status === 409 && data?.error === 'web_not_running') throw new AliceGone('会话没在运行')
@@ -141,6 +169,7 @@ export function createAliceClient(baseUrl: string, fetchImpl: Fetch = (input, in
     open: (session) => mutate(sessionUrl(session, '/open'), '打开会话'),
     prompt: (session, message) => mutate(sessionUrl(session, '/prompt'), '发送', { message }),
     abort: (session) => mutate(sessionUrl(session, '/abort'), '停止'),
-    respond: (session, requestId, optionId, text) => mutate(sessionUrl(session, '/respond'), '回答', { requestId, optionId, ...(text === undefined ? {} : { text }) }),
+    respond: (session, requestId, optionId, text) =>
+      mutate(sessionUrl(session, '/respond'), '回答', { requestId, optionId, ...(text === undefined ? {} : { text }) }),
   }
 }

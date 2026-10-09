@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { approach, chase, easeOutCubic, Fader, Fling, frameDt, Momentum, MOTION, Tween, VelocityTracker } from './motion'
+import {
+  approach,
+  chase,
+  easeOutCubic,
+  Fader,
+  Fling,
+  frameDt,
+  Momentum,
+  MOTION,
+  Tween,
+  VelocityTracker,
+} from './motion'
 
 describe('动效基本件', () => {
   it('指数逼近：一个时间常数走完约 63%，帧率不同走得一样远', () => {
@@ -53,7 +64,10 @@ describe('动效基本件', () => {
     fader.sync([['a', 1]], 0, true)
     expect(fader.entries(0)).toEqual([{ key: 'a', value: 1, alpha: 1 }])
     fader.sync([['b', 2]], 0)
-    expect(fader.entries(50).map((item) => [item.key, item.alpha])).toEqual([['a', 0.5], ['b', 0.5]])
+    expect(fader.entries(50).map((item) => [item.key, item.alpha])).toEqual([
+      ['a', 0.5],
+      ['b', 0.5],
+    ])
     expect(fader.active(50)).toBe(true)
     expect(fader.entries(150).map((item) => item.key)).toEqual(['b'])
     expect(fader.active(150)).toBe(false)
@@ -67,7 +81,14 @@ describe('动效基本件', () => {
   it('动量箭头：跳动不到可见范围 1% 不亮；超过就亮对应方向，800ms 后收起；反向起势先清零', () => {
     const m = new Momentum()
     let now = 0
-    const run = (price: number, ms: number) => { let active = false; for (let t = 0; t < ms; t += 16) { now += 16; active = m.step(price, 100, now, 16) } return active }
+    const run = (price: number, ms: number) => {
+      let active = false
+      for (let t = 0; t < ms; t += 16) {
+        now += 16
+        active = m.step(price, 100, now, 16)
+      }
+      return active
+    }
     expect(run(1000, 100)).toBe(false)
     expect(run(1000.5, 100)).toBe(false)
     expect(run(1002, 300)).toBe(true)

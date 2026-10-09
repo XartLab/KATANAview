@@ -15,7 +15,17 @@ describe('盘口热力格子', () => {
 
   it('写一列：只记中间档上下各一半；瓦片按价位从 0 档起对齐切，一列最多落在两块里', () => {
     const grid = new HeatGrid(100, 4)
-    grid.write(5, [[1000, 3], [1001, 7], [1000 + HEAT_ROWS, 9]], 1000, 1001, 1000)
+    grid.write(
+      5,
+      [
+        [1000, 3],
+        [1001, 7],
+        [1000 + HEAT_ROWS, 9],
+      ],
+      1000,
+      1001,
+      1000,
+    )
     expect(grid.amount(5, 1000)).toBe(3)
     expect(grid.amount(5, 1001)).toBe(7)
     expect(grid.amount(5, 1000 + HEAT_ROWS)).toBe(0)
@@ -47,11 +57,30 @@ describe('盘口热力格子', () => {
 
   it('整列写会把上一次的清掉；合并写每档取较大的，之前没碰过的格子从 0 算', () => {
     const grid = new HeatGrid(1000, 4)
-    grid.write(0, [[10, 5], [11, 2]], 10, 11, 10)
+    grid.write(
+      0,
+      [
+        [10, 5],
+        [11, 2],
+      ],
+      10,
+      11,
+      10,
+    )
     grid.write(0, [[10, 1]], 10, 11, 10)
     expect(grid.amount(0, 10)).toBe(1)
     expect(grid.amount(0, 11)).toBe(0)
-    grid.write(0, [[10, 4], [12, 6]], 10, 12, 10, true)
+    grid.write(
+      0,
+      [
+        [10, 4],
+        [12, 6],
+      ],
+      10,
+      12,
+      10,
+      true,
+    )
     expect(grid.amount(0, 10)).toBe(4)
     expect(grid.amount(0, 12)).toBe(6)
     expect(grid.quote(0)).toEqual({ bid: 10, ask: 12 })
@@ -74,7 +103,17 @@ describe('盘口热力格子', () => {
 
   it('百分位只算区域里写过的非零格', () => {
     const grid = new HeatGrid(100, 4)
-    for (let column = 0; column < 10; column += 1) grid.write(column, [[100, column + 1], [101, 0]], null, null, 100)
+    for (let column = 0; column < 10; column += 1)
+      grid.write(
+        column,
+        [
+          [100, column + 1],
+          [101, 0],
+        ],
+        null,
+        null,
+        100,
+      )
     expect(grid.percentiles(0, 9, 100, 101, [0, 50, 100])).toEqual([1, 6, 10])
     expect(grid.percentiles(0, 4, 100, 100, [100])).toEqual([5])
     expect(grid.percentiles(20, 30, 100, 101, [50])).toBeNull()

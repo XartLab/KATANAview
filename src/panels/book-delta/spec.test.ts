@@ -10,15 +10,35 @@ describe('订单簿 Delta 的面板契约', () => {
   })
 
   it('工具条照市场深度，多一个时段下拉：四个时段直接切', () => {
-    expect(bookDeltaSpec.tools?.map((tool) => tool.id)).toEqual(['group', 'symbol', 'center', 'period', 'grouping', 'units', 'templates', 'settings'])
+    expect(bookDeltaSpec.tools?.map((tool) => tool.id)).toEqual([
+      'group',
+      'symbol',
+      'center',
+      'period',
+      'grouping',
+      'units',
+      'templates',
+      'settings',
+    ])
     const actions: PanelAction[] = []
     const ctx = {
       settings: resolveSettings(bookDeltaSpec, {}),
-      dispatch: (action: PanelAction) => { actions.push(action); return { ok: true } },
+      dispatch: (action: PanelAction) => {
+        actions.push(action)
+        return { ok: true }
+      },
     } as unknown as PanelContext
-    const menu = bookDeltaSpec.tools!.find((tool) => tool.id === 'period')!.menu(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+    const menu = bookDeltaSpec.tools!.find((tool) => tool.id === 'period')!.menu(ctx) as Extract<
+      MenuEntry,
+      { type: 'submenu' }
+    >
     const items = menu.entries.filter((entry): entry is Extract<MenuEntry, { type: 'item' }> => entry.type === 'item')
-    expect(items.map((item) => [item.label, item.checked])).toEqual([['1 小时', true], ['4 小时', false], ['12 小时', false], ['1 天', false]])
+    expect(items.map((item) => [item.label, item.checked])).toEqual([
+      ['1 小时', true],
+      ['4 小时', false],
+      ['12 小时', false],
+      ['1 天', false],
+    ])
     items[3].onSelect()
     expect(actions).toEqual([{ type: 'set', key: 'period', value: '1d' }])
   })

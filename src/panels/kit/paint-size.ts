@@ -9,6 +9,7 @@ type Box = { width: number; height: number }
 /** css：画布的 CSS 尺寸；device：ResizeObserver 报的物理像素（不支持时没有，按 CSS × 缩放取整）。 */
 export function paintSize(css: Box, ratio: number, device?: Box): PaintSize {
   // 浏览器报的物理像素只用来修正取整误差；跟「CSS 尺寸 × 缩放」差得多（比如模拟缩放时它按 1 倍报）就不信它。
-  const fit = (reported: number | undefined, size: number) => (reported !== undefined && Math.abs(reported - size * ratio) <= 2 ? reported : Math.round(size * ratio))
+  const fit = (reported: number | undefined, size: number) =>
+    reported !== undefined && Math.abs(reported - size * ratio) <= 2 ? reported : Math.round(size * ratio)
   return { width: fit(device?.width, css.width) / ratio, height: fit(device?.height, css.height) / ratio, ratio }
 }

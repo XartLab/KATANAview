@@ -31,7 +31,7 @@ function springEasing({ stiffness, damping, mass }) {
   const samples = Array.from({ length: 25 }, (_, i) => {
     if (i === 0) return 0
     const at = (total * i) / 24
-    const nearest = points.reduce((best, point) => Math.abs(point[0] - at) < Math.abs(best[0] - at) ? point : best)
+    const nearest = points.reduce((best, point) => (Math.abs(point[0] - at) < Math.abs(best[0] - at) ? point : best))
     return Math.round(nearest[1] * 1000) / 1000
   })
   return { easing: `linear(${samples.join(', ')})`, ms: Math.round(total * 1000) }
@@ -52,5 +52,9 @@ for (const name of ['snappy', 'gentle', 'settle']) {
 
 const generated = `/* Generated from design/tokens.json + src/styles/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */\n:root {\n${lines.join('\n')}\n}\n`
 let current = ''
-try { current = readFileSync(target, 'utf8') } catch { /* first run */ }
+try {
+  current = readFileSync(target, 'utf8')
+} catch {
+  /* first run */
+}
 if (current !== generated) writeFileSync(target, generated)

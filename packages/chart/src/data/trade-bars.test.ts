@@ -5,7 +5,13 @@ import { tradeBars, type TradeBarRule } from './trade-bars'
 
 const DAY = 86_400_000
 let serial = 0
-const trade = (time: number, price: number, amount = 1, side: Trade['side'] = 'buy'): Trade => ({ id: String(serial++), time, price, amount, side })
+const trade = (time: number, price: number, amount = 1, side: Trade['side'] = 'buy'): Trade => ({
+  id: String(serial++),
+  time,
+  price,
+  amount,
+  side,
+})
 /** 同一毫秒、价格依次给出的一串成交。 */
 const prints = (prices: readonly number[], time = 0) => prices.map((price) => trade(time, price))
 const build = (rule: TradeBarRule, trades: readonly Trade[], tickSize = 1) => {
@@ -35,7 +41,14 @@ function stream(seed: number, count = 4000): Trade[] {
     if (next() > 0.3) time += Math.floor(next() * 900)
     tick += next() < 0.03 ? Math.round((next() - 0.5) * 30) : Math.round((next() - 0.5) * 3)
     const roll = next()
-    out.push(trade(time, tick * 0.25, Math.round(next() * 50) / 10 + 0.1, roll < 0.47 ? 'buy' : roll < 0.94 ? 'sell' : 'unknown'))
+    out.push(
+      trade(
+        time,
+        tick * 0.25,
+        Math.round(next() * 50) / 10 + 0.1,
+        roll < 0.47 ? 'buy' : roll < 0.94 ? 'sell' : 'unknown',
+      ),
+    )
   }
   return out
 }
@@ -53,40 +66,70 @@ const RULES: TradeBarRule[] = [
 describe('逐笔建柱：收柱规则', () => {
   it('Tick：每 N 笔一根，同一毫秒也照样分成几根', () => {
     const bars = build({ type: 'tick', trades: 3 }, prints([1, 2, 3, 4, 5, 6, 7]))
-    expect(bars.map((bar) => priceVolumeRows(bar.priceVolumes!).reduce((sum, row) => sum + row.trades, 0))).toEqual([3, 3, 1])
+    expect(bars.map((bar) => priceVolumeRows(bar.priceVolumes!).reduce((sum, row) => sum + row.trades, 0))).toEqual([
+      3, 3, 1,
+    ])
     expect(bars.map((bar) => bar.time)).toEqual([0, 0, 0])
-    expect(ohlc(bars)).toEqual([[1, 3, 1, 3], [4, 6, 4, 6], [7, 7, 7, 7]])
+    expect(ohlc(bars)).toEqual([
+      [1, 3, 1, 3],
+      [4, 6, 4, 6],
+      [7, 7, 7, 7],
+    ])
   })
 
   it('Volume：量攒到 N 收，一笔不拆开', () => {
-    const bars = build({ type: 'volume', volume: 10 }, [4, 4, 4, 1, 9, 2].map((amount) => trade(0, 100, amount)))
+    const bars = build(
+      { type: 'volume', volume: 10 },
+      [4, 4, 4, 1, 9, 2].map((amount) => trade(0, 100, amount)),
+    )
     expect(bars.map((bar) => bar.volume)).toEqual([12, 10, 2])
   })
 
   it('Delta：柱内 Delta 的绝对值到 N 收；方向不明的不动 Delta', () => {
     const bars = build({ type: 'delta', delta: 5 }, [
-      trade(0, 100, 3, 'buy'), trade(1, 100, 1, 'sell'), trade(2, 100, 9, 'unknown'), trade(3, 101, 4, 'buy'),
-      trade(4, 101, 2, 'sell'), trade(5, 100, 3, 'sell'),
+      trade(0, 100, 3, 'buy'),
+      trade(1, 100, 1, 'sell'),
+      trade(2, 100, 9, 'unknown'),
+      trade(3, 101, 4, 'buy'),
+      trade(4, 101, 2, 'sell'),
+      trade(5, 100, 3, 'sell'),
     ])
-    expect(bars.map((bar) => [bar.volume, bar.buyVolume])).toEqual([[17, 7], [5, 0]])
-    expect(bars.map((bar) => [bar.maxDelta, bar.minDelta])).toEqual([[6, 2], [-2, -5]])
+    expect(bars.map((bar) => [bar.volume, bar.buyVolume])).toEqual([
+      [17, 7],
+      [5, 0],
+    ])
+    expect(bars.map((bar) => [bar.maxDelta, bar.minDelta])).toEqual([
+      [6, 2],
+      [-2, -5],
+    ])
     // 最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）
     expect(bars.map((bar) => bar.lastTime)).toEqual([3, 5])
   })
 
   it('时间柱：time 是这一段的开头，lastTime 是这一段里最后一笔的时间', () => {
     const bars = build({ type: 'time', ms: 60_000 }, [trade(5_000, 100), trade(42_000, 101), trade(61_000, 100)])
-    expect(bars.map((bar) => [bar.time, bar.lastTime])).toEqual([[0, 42_000], [60_000, 61_000]])
+    expect(bars.map((bar) => [bar.time, bar.lastTime])).toEqual([
+      [0, 42_000],
+      [60_000, 61_000],
+    ])
   })
 
   it('Range：最高最低差到 N 个最小价位收；跳空的那笔开下一根', () => {
     const bars = build({ type: 'range', ticks: 4 }, prints([100, 101, 99, 103, 102, 101, 110, 108, 106]))
-    expect(ohlc(bars)).toEqual([[100, 103, 99, 103], [102, 102, 101, 101], [110, 110, 106, 106]])
+    expect(ohlc(bars)).toEqual([
+      [100, 103, 99, 103],
+      [102, 102, 101, 101],
+      [110, 110, 106, 106],
+    ])
   })
 
   it('Range 数的是品种的最小价位：最小价位 0.25 时 4 跳是 1 块钱（不从价格精度推成 0.01）', () => {
     const bars = build({ type: 'range', ticks: 4 }, prints([100, 100.5, 99.75, 100.75, 100.5, 102, 101.25]), 0.25)
-    expect(ohlc(bars)).toEqual([[100, 100.75, 99.75, 100.75], [100.5, 100.5, 100.5, 100.5], [102, 102, 101.25, 101.25]])
+    expect(ohlc(bars)).toEqual([
+      [100, 100.75, 99.75, 100.75],
+      [100.5, 100.5, 100.5, 100.5],
+      [102, 102, 101.25, 101.25],
+    ])
   })
 
   it('Renko：顺着走一块砖、反转两块砖，带影线；跳过几块砖时其余是空砖', () => {
@@ -103,25 +146,65 @@ describe('逐笔建柱：收柱规则', () => {
   })
 
   it('Reversal：往一边走出 Probe 之后回撤 Value 收，两个方向都算', () => {
-    const bars = build({ type: 'reversal', probe: 3, value: 2 }, prints([100, 101, 103, 102, 101, 100, 98, 97, 98, 99, 98]))
-    expect(ohlc(bars)).toEqual([[100, 103, 100, 101], [100, 100, 97, 99], [98, 98, 98, 98]])
+    const bars = build(
+      { type: 'reversal', probe: 3, value: 2 },
+      prints([100, 101, 103, 102, 101, 100, 98, 97, 98, 99, 98]),
+    )
+    expect(ohlc(bars)).toEqual([
+      [100, 103, 100, 101],
+      [100, 100, 97, 99],
+      [98, 98, 98, 98],
+    ])
   })
 
   it('时间柱：按周期对齐开盘时间', () => {
-    const bars = build({ type: 'time', ms: 60_000 }, [trade(5_000, 1), trade(30_000, 2), trade(61_000, 3), trade(185_000, 4)])
-    expect(bars.map((bar) => [bar.time, bar.open, bar.close])).toEqual([[0, 1, 2], [60_000, 3, 3], [180_000, 4, 4]])
+    const bars = build({ type: 'time', ms: 60_000 }, [
+      trade(5_000, 1),
+      trade(30_000, 2),
+      trade(61_000, 3),
+      trade(185_000, 4),
+    ])
+    expect(bars.map((bar) => [bar.time, bar.open, bar.close])).toEqual([
+      [0, 1, 2],
+      [60_000, 3, 3],
+      [180_000, 4, 4],
+    ])
   })
 
   it('每个 UTC 日开头断开，Renko 重新起算', () => {
-    expect(build({ type: 'tick', trades: 10 }, [trade(DAY - 1, 1), trade(DAY, 2)]).map((bar) => bar.time)).toEqual([DAY - 1, DAY])
-    const bars = build({ type: 'renko', ticks: 10 }, [trade(DAY - 2, 103), trade(DAY - 1, 117), trade(DAY, 117), trade(DAY + 1, 130)])
-    expect(ohlc(bars)).toEqual([[100, 117, 100, 110], [120, 130, 117, 130]])
+    expect(build({ type: 'tick', trades: 10 }, [trade(DAY - 1, 1), trade(DAY, 2)]).map((bar) => bar.time)).toEqual([
+      DAY - 1,
+      DAY,
+    ])
+    const bars = build({ type: 'renko', ticks: 10 }, [
+      trade(DAY - 2, 103),
+      trade(DAY - 1, 117),
+      trade(DAY, 117),
+      trade(DAY + 1, 130),
+    ])
+    expect(ohlc(bars)).toEqual([
+      [100, 117, 100, 110],
+      [120, 130, 117, 130],
+    ])
   })
 
   it('Trades：合并时同一毫秒、同一方向连着的几笔合成一根（跟磁带一样），方向不明的不合；分开时一笔一根', () => {
-    const trades = [trade(0, 100, 1, 'buy'), trade(0, 101, 2, 'buy'), trade(0, 101, 1, 'sell'), trade(1, 101, 1, 'sell'), trade(1, 102, 1, 'unknown'), trade(1, 102, 1, 'unknown')]
+    const trades = [
+      trade(0, 100, 1, 'buy'),
+      trade(0, 101, 2, 'buy'),
+      trade(0, 101, 1, 'sell'),
+      trade(1, 101, 1, 'sell'),
+      trade(1, 102, 1, 'unknown'),
+      trade(1, 102, 1, 'unknown'),
+    ]
     const merged = build({ type: 'trades', merge: true }, trades)
-    expect(merged.map((bar) => [bar.time, bar.open, bar.close, bar.volume, bar.buyVolume])).toEqual([[0, 100, 101, 3, 3], [0, 101, 101, 1, 0], [1, 101, 101, 1, 0], [1, 102, 102, 1, 0], [1, 102, 102, 1, 0]])
+    expect(merged.map((bar) => [bar.time, bar.open, bar.close, bar.volume, bar.buyVolume])).toEqual([
+      [0, 100, 101, 3, 3],
+      [0, 101, 101, 1, 0],
+      [1, 101, 101, 1, 0],
+      [1, 102, 102, 1, 0],
+      [1, 102, 102, 1, 0],
+    ])
     expect(build({ type: 'trades', merge: false }, trades).length).toBe(6)
   })
 
@@ -151,8 +234,14 @@ describe('逐笔建柱：还差多少收柱（照 ATAS 的 Bar Timer）', () => 
     expect(progress({ type: 'tick', trades: 3 }, prints([1, 2]))).toEqual({ unit: 'trades', left: 1 })
     expect(progress({ type: 'tick', trades: 3 }, prints([1, 2, 3]))).toBeNull()
     expect(progress({ type: 'tick', trades: 3 }, prints([1, 2, 3, 4]))).toEqual({ unit: 'trades', left: 2 })
-    expect(progress({ type: 'volume', volume: 10 }, [trade(0, 100, 4), trade(0, 100, 4)])).toEqual({ unit: 'volume', left: 2 })
-    expect(progress({ type: 'delta', delta: 5 }, [trade(0, 100, 3, 'buy'), trade(1, 100, 1, 'sell')])).toEqual({ unit: 'delta', left: 3 })
+    expect(progress({ type: 'volume', volume: 10 }, [trade(0, 100, 4), trade(0, 100, 4)])).toEqual({
+      unit: 'volume',
+      left: 2,
+    })
+    expect(progress({ type: 'delta', delta: 5 }, [trade(0, 100, 3, 'buy'), trade(1, 100, 1, 'sell')])).toEqual({
+      unit: 'delta',
+      left: 3,
+    })
   })
 
   it('Range、Renko：往上、往下收柱里近的那个，按最小价位数', () => {
@@ -178,9 +267,11 @@ describe('逐笔建柱：还差多少收柱（照 ATAS 的 Bar Timer）', () => 
 
 describe('逐笔建柱：价位明细', () => {
   it('每个价位的主动买、主动卖、笔数；方向不明的只进量与笔数；价格升序、按最小价位换回不带浮点误差', () => {
-    const [bar] = build({ type: 'tick', trades: 10 }, [
-      trade(0, 0.3, 2, 'buy'), trade(0, 0.1, 1, 'sell'), trade(1, 0.3, 4, 'sell'), trade(2, 0.2, 5, 'unknown'),
-    ], 0.1)
+    const [bar] = build(
+      { type: 'tick', trades: 10 },
+      [trade(0, 0.3, 2, 'buy'), trade(0, 0.1, 1, 'sell'), trade(1, 0.3, 4, 'sell'), trade(2, 0.2, 5, 'unknown')],
+      0.1,
+    )
     expect(priceVolumeRows(bar.priceVolumes!)).toEqual([
       { price: 0.1, volume: 1, trades: 1, buyVolume: 0, sellVolume: 1 },
       { price: 0.2, volume: 5, trades: 1, buyVolume: 0, sellVolume: 0 },
@@ -189,26 +280,29 @@ describe('逐笔建柱：价位明细', () => {
     expect([bar.open, bar.high, bar.low, bar.close]).toEqual([0.3, 0.3, 0.1, 0.2])
   })
 
-  it.each(RULES)('$type：每根柱的价位明细加起来等于柱的量、主动买量与笔数；柱内 Delta 的高低夹住收盘时的 Delta', (rule) => {
-    const trades = stream(7)
-    const bars = build(rule, trades, 0.25)
-    expect(bars.length).toBeGreaterThan(5)
-    let total = 0
-    for (const bar of bars) {
-      const rows = priceVolumeRows(bar.priceVolumes!)
-      expect(rows.reduce((sum, row) => sum + row.volume, 0)).toBeCloseTo(bar.volume, 9)
-      expect(rows.reduce((sum, row) => sum + row.buyVolume, 0)).toBeCloseTo(bar.buyVolume!, 9)
-      const delta = rows.reduce((sum, row) => sum + row.buyVolume - row.sellVolume, 0)
-      if (bar.volume > 0) {
-        expect(bar.maxDelta! + 1e-9).toBeGreaterThanOrEqual(delta)
-        expect(bar.minDelta! - 1e-9).toBeLessThanOrEqual(delta)
+  it.each(RULES)(
+    '$type：每根柱的价位明细加起来等于柱的量、主动买量与笔数；柱内 Delta 的高低夹住收盘时的 Delta',
+    (rule) => {
+      const trades = stream(7)
+      const bars = build(rule, trades, 0.25)
+      expect(bars.length).toBeGreaterThan(5)
+      let total = 0
+      for (const bar of bars) {
+        const rows = priceVolumeRows(bar.priceVolumes!)
+        expect(rows.reduce((sum, row) => sum + row.volume, 0)).toBeCloseTo(bar.volume, 9)
+        expect(rows.reduce((sum, row) => sum + row.buyVolume, 0)).toBeCloseTo(bar.buyVolume!, 9)
+        const delta = rows.reduce((sum, row) => sum + row.buyVolume - row.sellVolume, 0)
+        if (bar.volume > 0) {
+          expect(bar.maxDelta! + 1e-9).toBeGreaterThanOrEqual(delta)
+          expect(bar.minDelta! - 1e-9).toBeLessThanOrEqual(delta)
+        }
+        for (let i = 1; i < rows.length; i++) expect(rows[i].price).toBeGreaterThan(rows[i - 1].price)
+        total += rows.reduce((sum, row) => sum + row.trades, 0)
       }
-      for (let i = 1; i < rows.length; i++) expect(rows[i].price).toBeGreaterThan(rows[i - 1].price)
-      total += rows.reduce((sum, row) => sum + row.trades, 0)
-    }
-    expect(total).toBe(trades.length)
-    for (let i = 1; i < bars.length; i++) expect(bars[i].time).toBeGreaterThanOrEqual(bars[i - 1].time)
-  })
+      expect(total).toBe(trades.length)
+      for (let i = 1; i < bars.length; i++) expect(bars[i].time).toBeGreaterThanOrEqual(bars[i - 1].time)
+    },
+  )
 })
 
 describe('逐笔建柱：历史与实时一致', () => {

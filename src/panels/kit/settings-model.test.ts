@@ -12,9 +12,17 @@ const fields: FieldSpec[] = [
   { key: 'fpBold', label: '加粗', tab: 'footprint', group: '失衡', type: 'bool', default: false },
 ]
 const spec: PanelSpec = {
-  kind: 'chart', settingsTitle: '主图', objectTabs: ['footprint'],
-  tabs: [['source', '来源'], ['style', '样式'], ['empty', '空节'], ['footprint', 'Footprint']],
-  fields, Body: () => null,
+  kind: 'chart',
+  settingsTitle: '主图',
+  objectTabs: ['footprint'],
+  tabs: [
+    ['source', '来源'],
+    ['style', '样式'],
+    ['empty', '空节'],
+    ['footprint', 'Footprint'],
+  ],
+  fields,
+  Body: () => null,
 }
 
 describe('设置窗结构', () => {
@@ -28,14 +36,26 @@ describe('设置窗结构', () => {
   it('单独成页的小节按字段 group 分节，图层各占一页', () => {
     const config = { ...emptyConfig(), layers: [{ id: 'l1', ref: 'cvd', hidden: false }] }
     const pages = settingsPages(spec, config, (layer) => layer.ref.toUpperCase())
-    expect(pages.map((page) => [page.id, page.kind, page.name])).toEqual([[PANEL_PAGE, 'panel', '主图'], ['footprint', 'object', 'Footprint'], ['l1', 'layer', 'CVD']])
-    expect(pages[1].sections.map((section) => [section.name, section.fields.length])).toEqual([['显示', 1], ['失衡', 2]])
+    expect(pages.map((page) => [page.id, page.kind, page.name])).toEqual([
+      [PANEL_PAGE, 'panel', '主图'],
+      ['footprint', 'object', 'Footprint'],
+      ['l1', 'layer', 'CVD'],
+    ])
+    expect(pages[1].sections.map((section) => [section.name, section.fields.length])).toEqual([
+      ['显示', 1],
+      ['失衡', 2],
+    ])
   })
 
   it('同名的图层从第二个起带序号（两个 RSI、几条提醒）', () => {
     const layers = ['rsi', 'cvd', 'rsi', 'rsi'].map((ref, index) => ({ id: `l${index}`, ref, hidden: false }))
     const pages = settingsPages(spec, { ...emptyConfig(), layers }, (layer) => layer.ref.toUpperCase())
-    expect(pages.filter((page) => page.kind === 'layer').map((page) => page.name)).toEqual(['RSI', 'CVD', 'RSI 2', 'RSI 3'])
+    expect(pages.filter((page) => page.kind === 'layer').map((page) => page.name)).toEqual([
+      'RSI',
+      'CVD',
+      'RSI 2',
+      'RSI 3',
+    ])
   })
 
   it('落点：页 id、主页小节 id，找不到回主页', () => {
@@ -47,8 +67,22 @@ describe('设置窗结构', () => {
   })
 
   it('图层页的重置只清页上的参数：比较图层的品种不在页上，留着', () => {
-    const inputs: LayerInput[] = [{ key: 'style', label: '样式', type: 'enum', default: 'line', options: [['line', '线'], ['area', '面积']] }, { key: 'color', label: '颜色', type: 'color', default: '#3c86d8' }]
-    expect(resetLayerParams({ symbol: 'SIM2USDT.P@sim', style: 'area', color: '#3fa652' }, inputs)).toEqual({ symbol: 'SIM2USDT.P@sim' })
+    const inputs: LayerInput[] = [
+      {
+        key: 'style',
+        label: '样式',
+        type: 'enum',
+        default: 'line',
+        options: [
+          ['line', '线'],
+          ['area', '面积'],
+        ],
+      },
+      { key: 'color', label: '颜色', type: 'color', default: '#3c86d8' },
+    ]
+    expect(resetLayerParams({ symbol: 'SIM2USDT.P@sim', style: 'area', color: '#3fa652' }, inputs)).toEqual({
+      symbol: 'SIM2USDT.P@sim',
+    })
     expect(resetLayerParams({ length: 21 }, '这个图层没有参数')).toEqual({ length: 21 })
   })
 })

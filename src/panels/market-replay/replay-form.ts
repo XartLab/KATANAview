@@ -29,4 +29,5 @@ export function startProblem(start: number | null, now: number): string | null {
 export const clockText = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
 
 /** 进度：从起点到现在走了多少（0–1）。 */
-export const progressOf = (start: number, time: number, now: number) => (now <= start ? 1 : Math.min(1, Math.max(0, (time - start) / (now - start))))
+export const progressOf = (start: number, time: number, now: number) =>
+  now <= start ? 1 : Math.min(1, Math.max(0, (time - start) / (now - start)))

@@ -1,4 +1,13 @@
-import type { Bar, BarsRequest, Datafeed, DepthHistoryRequest, DepthSnapshot, DepthUpdate, Trade, TradesRequest } from '@katanaview/chart'
+import type {
+  Bar,
+  BarsRequest,
+  Datafeed,
+  DepthHistoryRequest,
+  DepthSnapshot,
+  DepthUpdate,
+  Trade,
+  TradesRequest,
+} from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint-protocol'
 import type { MarketPalette } from './market-stats-draw'
@@ -11,16 +20,42 @@ function fakeCanvas() {
   let points = 0
   const noop = () => {}
   const g = {
-    fillStyle: '', strokeStyle: '', shadowColor: '', shadowBlur: 0, lineWidth: 1, lineJoin: 'miter',
-    setTransform: noop, clearRect() { lines = [] }, arc: noop, fill: noop, fillRect: noop,
-    beginPath() { points = 0 }, moveTo() { points += 1 }, lineTo() { points += 1 },
-    stroke() { lines.push(points) },
+    fillStyle: '',
+    strokeStyle: '',
+    shadowColor: '',
+    shadowBlur: 0,
+    lineWidth: 1,
+    lineJoin: 'miter',
+    setTransform: noop,
+    clearRect() {
+      lines = []
+    },
+    arc: noop,
+    fill: noop,
+    fillRect: noop,
+    beginPath() {
+      points = 0
+    },
+    moveTo() {
+      points += 1
+    },
+    lineTo() {
+      points += 1
+    },
+    stroke() {
+      lines.push(points)
+    },
   }
   return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, lines: () => lines }
 }
 
 type Pending<R, T> = { request: R; resolve: (value: T) => void; reject: (error: Error) => void }
-const pending = <R, T>(list: Pending<R, T>[]) => (request: R) => new Promise<T>((resolve, reject) => { list.push({ request, resolve, reject }) })
+const pending =
+  <R, T>(list: Pending<R, T>[]) =>
+  (request: R) =>
+    new Promise<T>((resolve, reject) => {
+      list.push({ request, resolve, reject })
+    })
 
 function fakeFeed() {
   let depth: ((update: DepthUpdate) => void) | null = null
@@ -30,18 +65,35 @@ function fakeFeed() {
   const tradeRequests: Pending<TradesRequest, Trade[]>[] = []
   const depthRequests: Pending<DepthHistoryRequest, DepthSnapshot[]>[] = []
   const barRequests: Pending<BarsRequest, Bar[]>[] = []
-  const stop = () => { stopped += 1 }
+  const stop = () => {
+    stopped += 1
+  }
   const feed = {
-    subscribeDepth: (_request: unknown, listener: (update: DepthUpdate) => void) => { depth = listener; return stop },
-    subscribeTrades: (_request: unknown, listener: (batch: Trade[]) => void) => { trades = listener; return stop },
-    subscribeBars: (_request: unknown, listener: (bar: Bar) => void) => { bar = listener; return stop },
+    subscribeDepth: (_request: unknown, listener: (update: DepthUpdate) => void) => {
+      depth = listener
+      return stop
+    },
+    subscribeTrades: (_request: unknown, listener: (batch: Trade[]) => void) => {
+      trades = listener
+      return stop
+    },
+    subscribeBars: (_request: unknown, listener: (bar: Bar) => void) => {
+      bar = listener
+      return stop
+    },
     getTrades: pending(tradeRequests),
     getDepthHistory: pending(depthRequests),
     getBars: pending(barRequests),
   } as unknown as Datafeed
   return {
-    feed, tradeRequests, depthRequests, barRequests, stopped: () => stopped,
-    depth: (update: DepthUpdate) => depth!(update), trades: (batch: Trade[]) => trades!(batch), bar: (next: Bar) => bar!(next),
+    feed,
+    tradeRequests,
+    depthRequests,
+    barRequests,
+    stopped: () => stopped,
+    depth: (update: DepthUpdate) => depth!(update),
+    trades: (batch: Trade[]) => trades!(batch),
+    bar: (next: Bar) => bar!(next),
   }
 }
 
@@ -50,40 +102,89 @@ const NOW = Date.UTC(2026, 9, 8, 3, 0, 15)
 /** 走完了的最后一格是 03:00:00 那一格。 */
 const LAST = Date.UTC(2026, 9, 8, 3)
 const FIRST = LAST - (SPARK_POINTS - 1) * SPARK_MS
-const trade = (id: string, time: number, side: Trade['side'], price = 100): Trade => ({ id, time, price, amount: 1, side })
+const trade = (id: string, time: number, side: Trade['side'], price = 100): Trade => ({
+  id,
+  time,
+  price,
+  amount: 1,
+  side,
+})
 /** 买一 99、卖一 101：买 bid × 99、卖 ask × 101 都在 ±2.5% 里。 */
-const book = (time: number, bid: number, ask: number): DepthSnapshot => ({ time, bids: [{ price: 99, amount: bid }], asks: [{ price: 101, amount: ask }] })
-const bar = (time: number, volume: number, buyVolume: number): Bar => ({ time, open: 100, high: 110, low: 90, close: 100, volume, buyVolume })
+const book = (time: number, bid: number, ask: number): DepthSnapshot => ({
+  time,
+  bids: [{ price: 99, amount: bid }],
+  asks: [{ price: 101, amount: ask }],
+})
+const bar = (time: number, volume: number, buyVolume: number): Bar => ({
+  time,
+  open: 100,
+  high: 110,
+  low: 90,
+  close: 100,
+  volume,
+  buyVolume,
+})
 
 function setup() {
   const { canvas, lines } = fakeCanvas()
   const source = fakeFeed()
   const statuses: MarketStatsStatus[] = []
-  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as MarketStatsStatus), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = {
+    canvas,
+    feed: source.feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {},
+    report: (status) => statuses.push(status as MarketStatsStatus),
+    gpu: { draw: () => false, error: () => null },
+  }
   const painter = createMarketStatsPainter(env, view, { width: 302, height: 400, ratio: 1 })
   source.depth({ time: NOW, snapshot: true, bids: [{ price: 99, amount: 3 }], asks: [{ price: 101, amount: 1 }] })
   return { painter, source, statuses, lines }
 }
 
 const view = { palette, group: 1, depth: 50 }
-const flush = async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve() }
+const flush = async () => {
+  for (let i = 0; i < 5; i += 1) await Promise.resolve()
+}
 
 /** 三样历史都给：03:00:00 那一格两笔（买、卖），03:00:12 一笔买（正在走的那一格）；每个格界买 1 卖 1；一根 K 线。 */
 async function resolveAll(source: ReturnType<typeof fakeFeed>) {
-  source.tradeRequests[0].resolve([trade('a', LAST + 1, 'buy'), trade('b', LAST + 2, 'sell', 102), trade('c', NOW - 3_000, 'buy', 103)])
-  source.depthRequests[0].resolve(Array.from({ length: SPARK_POINTS }, (_, i) => book(FIRST + (i + 1) * SPARK_MS, 1, 1)))
+  source.tradeRequests[0].resolve([
+    trade('a', LAST + 1, 'buy'),
+    trade('b', LAST + 2, 'sell', 102),
+    trade('c', NOW - 3_000, 'buy', 103),
+  ])
+  source.depthRequests[0].resolve(
+    Array.from({ length: SPARK_POINTS }, (_, i) => book(FIRST + (i + 1) * SPARK_MS, 1, 1)),
+  )
   source.barRequests[0].resolve([bar(LAST, 4, 1)])
   await flush()
 }
 
 describe('市场统计的画家（Worker 里那一半）', () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('拉 15 分钟的逐笔、每个 10 秒格界的盘口、24 小时的 30 分钟 K 线', () => {
     const { source } = setup()
-    expect(source.tradeRequests.map(({ request }) => [request.start, request.end, request.limit])).toEqual([[FIRST, NOW, TRADES_LIMIT]])
-    expect(source.depthRequests.map(({ request }) => [request.start, request.end, request.step, request.group, request.depth])).toEqual([[FIRST + SPARK_MS, LAST + SPARK_MS, SPARK_MS, 1, 50]])
+    expect(source.tradeRequests.map(({ request }) => [request.start, request.end, request.limit])).toEqual([
+      [FIRST, NOW, TRADES_LIMIT],
+    ])
+    expect(
+      source.depthRequests.map(({ request }) => [
+        request.start,
+        request.end,
+        request.step,
+        request.group,
+        request.depth,
+      ]),
+    ).toEqual([[FIRST + SPARK_MS, LAST + SPARK_MS, SPARK_MS, 1, 50]])
     expect(source.barRequests.map(({ request }) => [request.interval, request.limit])).toEqual([['M30', 48]])
   })
 
@@ -101,7 +202,13 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     const { painter, source, statuses } = setup()
     await resolveAll(source)
     painter.input({ type: 'pointer', phase: 'move', x: 301, y: 10 })
-    expect(statuses.at(-1)?.readout).toEqual({ time: LAST + SPARK_MS, price: 103, tps: 0.2, depth: { bid: 99, ask: 101 }, flow: { buy: 100, sell: 102 } })
+    expect(statuses.at(-1)?.readout).toEqual({
+      time: LAST + SPARK_MS,
+      price: 103,
+      tps: 0.2,
+      depth: { bid: 99, ask: 101 },
+      flow: { buy: 100, sell: 102 },
+    })
     painter.input({ type: 'pointer', phase: 'leave', x: 301, y: 10 })
     expect(statuses.at(-1)?.readout.time).toBeNull()
   })
@@ -148,7 +255,9 @@ describe('市场统计的画家（Worker 里那一半）', () => {
 
   it('逐笔拉满了：最早那一笔所在的格与更早的格不画', async () => {
     const { painter, source, lines } = setup()
-    const many = Array.from({ length: TRADES_LIMIT }, (_, i) => trade(`t${i}`, LAST - 25_000 + Math.floor(i / 10_000), 'buy'))
+    const many = Array.from({ length: TRADES_LIMIT }, (_, i) =>
+      trade(`t${i}`, LAST - 25_000 + Math.floor(i / 10_000), 'buy'),
+    )
     source.tradeRequests[0].resolve(many)
     source.depthRequests[0].resolve([])
     source.barRequests[0].resolve([])

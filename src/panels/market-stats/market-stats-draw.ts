@@ -54,32 +54,62 @@ export function valueRange(lines: readonly (readonly (number | null)[])[], zero:
   return [low - pad, high + pad]
 }
 
-export function drawMarketStats(g: Context2D, series: MarketSeries, { width, height, palette, hover }: MarketDrawOptions): void {
+export function drawMarketStats(
+  g: Context2D,
+  series: MarketSeries,
+  { width, height, palette, hover }: MarketDrawOptions,
+): void {
   g.clearRect(0, 0, width, height)
   const layout = marketLayout(height)
   const count = series.tps.length
-  const sections: { band: MarketBand; lines: [readonly (number | null)[], string][]; zero: boolean; glow: boolean }[] = [
-    { band: layout.tps, lines: [[series.tps, palette.up]], zero: true, glow: true },
-    { band: layout.depth, lines: [[series.ask, palette.down], [series.bid, palette.up]], zero: false, glow: false },
-    { band: layout.flow, lines: [[series.sell, palette.down], [series.buy, palette.up]], zero: true, glow: false },
-  ]
+  const sections: { band: MarketBand; lines: [readonly (number | null)[], string][]; zero: boolean; glow: boolean }[] =
+    [
+      { band: layout.tps, lines: [[series.tps, palette.up]], zero: true, glow: true },
+      {
+        band: layout.depth,
+        lines: [
+          [series.ask, palette.down],
+          [series.bid, palette.up],
+        ],
+        zero: false,
+        glow: false,
+      },
+      {
+        band: layout.flow,
+        lines: [
+          [series.sell, palette.down],
+          [series.buy, palette.up],
+        ],
+        zero: true,
+        glow: false,
+      },
+    ]
   g.lineWidth = 1.5
   g.lineJoin = 'round'
   for (const { band, lines, zero, glow } of sections) {
     if (band.height <= 2 * PAD) continue
-    const [low, high] = valueRange(lines.map(([line]) => line), zero)
+    const [low, high] = valueRange(
+      lines.map(([line]) => line),
+      zero,
+    )
     const y = (value: number) => band.top + band.height - PAD - ((value - low) / (high - low)) * (band.height - 2 * PAD)
     for (const [line, color] of lines) {
       g.beginPath()
       let drawing = false
       line.forEach((value, i) => {
-        if (value === null) { drawing = false; return }
+        if (value === null) {
+          drawing = false
+          return
+        }
         if (drawing) g.lineTo(statsX(i, width, count), y(value))
         else g.moveTo(statsX(i, width, count), y(value))
         drawing = true
       })
       g.strokeStyle = color
-      if (glow) { g.shadowColor = color; g.shadowBlur = 6 }
+      if (glow) {
+        g.shadowColor = color
+        g.shadowBlur = 6
+      }
       g.stroke()
       g.shadowBlur = 0
     }

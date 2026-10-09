@@ -1,6 +1,16 @@
 import type { Trade } from '@katanaview/chart'
 import { quoteAt } from './levels'
-import { MINUTE, SECONDS, SIM_EPOCH, clamp, minuteDetail, minuteIndex, priceAt, type MinuteDetail, type SimInstrument } from './minute'
+import {
+  MINUTE,
+  SECONDS,
+  SIM_EPOCH,
+  clamp,
+  minuteDetail,
+  minuteIndex,
+  priceAt,
+  type MinuteDetail,
+  type SimInstrument,
+} from './minute'
 import { uniform } from './noise'
 import { minuteRandom } from './path'
 
@@ -46,7 +56,9 @@ const spreadWidth = (u: number) => (u < WIDE ? 2 + Math.floor((u / WIDE) * (WIDE
 /** 第 second 秒（从 SIM_EPOCH 数起）开头那一刻：price 打在卖一（主动买）或买一（主动卖）上。 */
 function boundary(seed: number, second: number, price: number): Touch {
   const width = spreadWidth(uniform(seed, second, 0, 42))
-  return uniform(seed, second, 0, 41) < 0.5 ? { side: 'buy', bid: price - width, ask: price } : { side: 'sell', bid: price, ask: price + width }
+  return uniform(seed, second, 0, 41) < 0.5
+    ? { side: 'buy', bid: price - width, ask: price }
+    : { side: 'sell', bid: price, ask: price + width }
 }
 
 function gauss(random: () => number): number {
@@ -100,7 +112,12 @@ export function secondPrints(instrument: SimInstrument, detail: MinuteDetail, i:
   const eventOf = new Int32Array(count)
   let spare = count - required
   for (let k = 0; k < count; k += 1) {
-    const join = k > 0 && spare > 0 && k !== whaleAt && k - 1 !== whaleAt && random() < (firsts[firsts.length - 1] === k - 1 ? JOIN : JOIN_MORE)
+    const join =
+      k > 0 &&
+      spare > 0 &&
+      k !== whaleAt &&
+      k - 1 !== whaleAt &&
+      random() < (firsts[firsts.length - 1] === k - 1 ? JOIN : JOIN_MORE)
     if (join) spare -= 1
     else firsts.push(k)
     eventOf[k] = firsts.length - 1
@@ -227,7 +244,15 @@ export function secondTrades(instrument: SimInstrument, detail: MinuteDetail, i:
     for (let k = starts[e]; k < starts[e + 1]; k += 1) {
       // 同一张单的几笔之间盘口不变，最后一笔之后才变。
       const quote = k === starts[e + 1] - 1 ? after : before
-      out.push({ id: `${start}-${k}`, time, price: prices[k] / factor, amount: amounts[k], side: sides[e], before: { ...before }, after: { ...quote } })
+      out.push({
+        id: `${start}-${k}`,
+        time,
+        price: prices[k] / factor,
+        amount: amounts[k],
+        side: sides[e],
+        before: { ...before },
+        after: { ...quote },
+      })
     }
   }
   return out
@@ -237,7 +262,11 @@ export function secondTrades(instrument: SimInstrument, detail: MinuteDetail, i:
 export function lastTouch(instrument: SimInstrument, time: number): { price: number; bid: number; ask: number } | null {
   if (time < SIM_EPOCH) return null
   const minute = minuteIndex(time)
-  const prints = secondPrints(instrument, minuteDetail(instrument.sim, minute), Math.floor((time - SIM_EPOCH - minute * MINUTE) / 1000))
+  const prints = secondPrints(
+    instrument,
+    minuteDetail(instrument.sim, minute),
+    Math.floor((time - SIM_EPOCH - minute * MINUTE) / 1000),
+  )
   // 第一张单在这一秒的第 0 毫秒，所以总找得到。
   let e = prints.sides.length - 1
   while (prints.start + prints.times[e] > time) e -= 1
@@ -253,10 +282,16 @@ export function simTrades(instrument: SimInstrument, { start, end, limit, now }:
   const chunks: Trade[][] = []
   let count = 0
   let detail: MinuteDetail | null = null
-  for (let second = Math.floor(upper / 1000) * 1000; second >= Math.floor(lower / 1000) * 1000 && count < limit; second -= 1000) {
+  for (
+    let second = Math.floor(upper / 1000) * 1000;
+    second >= Math.floor(lower / 1000) * 1000 && count < limit;
+    second -= 1000
+  ) {
     const minute = minuteIndex(second)
     if (detail?.minute !== minute) detail = minuteDetail(instrument.sim, minute)
-    const trades = secondTrades(instrument, detail, (second - SIM_EPOCH - minute * MINUTE) / 1000).filter((trade) => trade.time >= lower && trade.time <= upper)
+    const trades = secondTrades(instrument, detail, (second - SIM_EPOCH - minute * MINUTE) / 1000).filter(
+      (trade) => trade.time >= lower && trade.time <= upper,
+    )
     chunks.push(trades)
     count += trades.length
   }

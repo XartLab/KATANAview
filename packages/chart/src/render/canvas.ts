@@ -16,7 +16,13 @@ export const fontSize = (font: string) => Number(font.match(/(\d+(?:\.\d+)?)px/)
 export function withAlpha(color: string, alpha: number): string {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
   if (hex) {
-    const value = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1]
+    const value =
+      hex[1].length === 3
+        ? hex[1]
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : hex[1]
     const n = parseInt(value, 16)
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
   }
@@ -40,12 +46,22 @@ export function readableOn(color: string): string {
  * 横贯窗格的一条线（现价线、最高 / 最低价线、价格线）：y 是窗格内 CSS 像素，线宽取整到设备像素并对齐到整像素。
  * 虚线 2 + 3、点线 1 + 2（都按线宽放大）；默认 1px 虚线，跟现价线一样。
  */
-export function strokeRow(ctx: Ctx, dpr: number, width: number, y: number, color: string, lineWidth = 1, style: LineStyle = 'dashed') {
+export function strokeRow(
+  ctx: Ctx,
+  dpr: number,
+  width: number,
+  y: number,
+  color: string,
+  lineWidth = 1,
+  style: LineStyle = 'dashed',
+) {
   const line = Math.max(1, Math.floor(lineWidth * dpr))
   const row = Math.round(y * dpr) + (line % 2) / 2
   ctx.strokeStyle = color
   ctx.lineWidth = line
-  ctx.setLineDash(style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth])
+  ctx.setLineDash(
+    style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth],
+  )
   ctx.beginPath()
   ctx.moveTo(0, row)
   ctx.lineTo(width * dpr, row)

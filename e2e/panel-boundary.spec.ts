@@ -7,13 +7,17 @@ import { openPanel } from './support'
 test('panel-boundary', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.addInitScript(() => { Object.assign(window, { harnessCrash: true }) })
+  await page.addInitScript(() => {
+    Object.assign(window, { harnessCrash: true })
+  })
   await openPanel(page, { kind: 'smartTape' })
   const state = page.locator('#pane .kc-panel-state')
   await expect(state).toContainText('这个面板出错了')
   await expect(state).toContainText('测试台让面板抛的错')
   expect(errors).toEqual([])
-  await page.evaluate(() => { Object.assign(window, { harnessCrash: false }) })
+  await page.evaluate(() => {
+    Object.assign(window, { harnessCrash: false })
+  })
   await state.getByRole('button', { name: '重新加载' }).click()
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await expect(state).toHaveCount(0)

@@ -4,8 +4,19 @@ import type { SizeFormat } from '../kit/quantity-format'
 import type { ColumnState } from '../kit/types'
 import { drawAllPrices, layoutPriceColumns, maxOffset, type AllPricesPalette } from './all-prices-draw'
 import {
-  addTrades, highlights, periodRange, priceRows, pricesCsv, sortRows, tallyFrom,
-  type PeriodRange, type PricePeriod, type PriceRow, type PriceTally, type SortKey, type SortOrder,
+  addTrades,
+  highlights,
+  periodRange,
+  priceRows,
+  pricesCsv,
+  sortRows,
+  tallyFrom,
+  type PeriodRange,
+  type PricePeriod,
+  type PriceRow,
+  type PriceTally,
+  type SortKey,
+  type SortOrder,
 } from './all-prices-model'
 
 // 所有价格在画图 Worker 里的那一半：先订实时成交，再向数据源要这一段的按价位汇总（跟磁带一样先订再拉，不漏）；
@@ -53,7 +64,8 @@ export type AllPricesExport = { type: 'csv'; text: string }
 const ROLL_CHECK_MS = 1000
 
 /** 要不要重新向数据源要汇总：时段、档位变了才要；自定义起止只在选了自定义时算（别的时段下改那两格不重新要）。 */
-const sourceKey = (view: AllPricesPaintView) => JSON.stringify([view.period, view.period === 'custom' ? view.custom : null, view.tick, view.step])
+const sourceKey = (view: AllPricesPaintView) =>
+  JSON.stringify([view.period, view.period === 'custom' ? view.custom : null, view.tick, view.step])
 
 export function createAllPricesPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as AllPricesPaintView
@@ -99,12 +111,32 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     // 自定义的起还没到：没有历史可要，从起那一刻开始实时加。
     if (until < current.start) {
       counted = current.start - 1
-      return report({ state: 'empty', start: current.start, end: current.end, live: current.live, rows: 0, message: undefined })
+      return report({
+        state: 'empty',
+        start: current.start,
+        end: current.end,
+        live: current.live,
+        rows: 0,
+        message: undefined,
+      })
     }
-    const controller = request = new AbortController()
+    const controller = (request = new AbortController())
     queued = []
-    report({ state: 'loading', start: current.start, end: current.end, live: current.live, rows: 0, message: undefined })
-    env.feed.getVolumeAtPrice!({ symbol: env.symbol, start: current.start, end: until, group: view.step * view.tick, signal: controller.signal })
+    report({
+      state: 'loading',
+      start: current.start,
+      end: current.end,
+      live: current.live,
+      rows: 0,
+      message: undefined,
+    })
+    env.feed.getVolumeAtPrice!({
+      symbol: env.symbol,
+      start: current.start,
+      end: until,
+      group: view.step * view.tick,
+      signal: controller.signal,
+    })
       .then((rows) => {
         if (controller.signal.aborted) return
         tally = tallyFrom(rows, view.tick, view.step)
@@ -122,7 +154,10 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
   }
 
   const take = (batch: readonly Trade[]) => {
-    if (queued) { queued.push(...batch); return }
+    if (queued) {
+      queued.push(...batch)
+      return
+    }
     if (!range?.live || status.state === 'error') return
     if (!addTrades(tally, batch, view.tick, view.step, counted, range.end)) return
     changed()
@@ -136,7 +171,10 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
       if (periodRange(view.period, env.now(), view.custom)?.start !== range.start) load()
       return
     }
-    if (range.live && env.now() > range.end) { range = { ...range, live: false }; report({ live: false }) }
+    if (range.live && env.now() > range.end) {
+      range = { ...range, live: false }
+      report({ live: false })
+    }
   }, ROLL_CHECK_MS)
   load()
 
@@ -158,7 +196,9 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
       if (previous.sort.key !== view.sort.key || previous.sort.descending !== view.sort.descending) offset = 0
       env.invalidate()
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input(input) {
       if (input.type === 'command' && input.name === ALL_PRICES_EXPORT) {
         const text = pricesCsv(rows(), view.csvColumns, view.decimals)
@@ -172,7 +212,10 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
       if (step === 0) return
       wheel -= step * view.rowHeight
       const next = Math.min(maxOffset(rows().length, size.height, view.rowHeight), Math.max(0, offset + step))
-      if (next !== offset) { offset = next; env.invalidate() }
+      if (next !== offset) {
+        offset = next
+        env.invalidate()
+      }
     },
     draw() {
       if (size.width === 0 || size.height === 0) return
@@ -181,10 +224,20 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawAllPrices(g, list, layoutPriceColumns(view.columns, size.width), highlights(list), {
-        width: size.width, height: size.height, rowHeight: view.rowHeight, palette: view.palette, font: view.font,
-        decimals: view.decimals, size: view.size, offset,
+        width: size.width,
+        height: size.height,
+        rowHeight: view.rowHeight,
+        palette: view.palette,
+        font: view.font,
+        decimals: view.decimals,
+        size: view.size,
+        offset,
       })
     },
-    dispose() { request?.abort(); stop(); clearInterval(roll) },
+    dispose() {
+      request?.abort()
+      stop()
+      clearInterval(roll)
+    },
   }
 }

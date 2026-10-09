@@ -10,12 +10,29 @@ import type { SpreadRow } from './bid-ask-model'
 // 一个颜色照 #36 决定 1）。累计 Delta 按正负用买卖色。量是 0 的格子空着，只看有成交的那几列。
 
 export type SpreadColumnId = 'time' | 'bid' | 'ask' | 'delta' | 'bidSize' | 'between' | 'askSize'
-export const SPREAD_COLUMN_IDS: readonly SpreadColumnId[] = ['time', 'bid', 'ask', 'delta', 'bidSize', 'between', 'askSize']
+export const SPREAD_COLUMN_IDS: readonly SpreadColumnId[] = [
+  'time',
+  'bid',
+  'ask',
+  'delta',
+  'bidSize',
+  'between',
+  'askSize',
+]
 export type SpreadColumn = LaidColumn<SpreadColumnId>
 
-export const layoutSpreadColumns = (columns: readonly ColumnState[], width: number): SpreadColumn[] => layoutColumns(columns, width, SPREAD_COLUMN_IDS)
+export const layoutSpreadColumns = (columns: readonly ColumnState[], width: number): SpreadColumn[] =>
+  layoutColumns(columns, width, SPREAD_COLUMN_IDS)
 
-export type SpreadPalette = { text: string; muted: string; buy: string; sell: string; between: string; outside: string; altRow: string | null }
+export type SpreadPalette = {
+  text: string
+  muted: string
+  buy: string
+  sell: string
+  between: string
+  outside: string
+  altRow: string | null
+}
 
 /** 设置里的颜色，空串表示用主题色。 */
 export type SpreadColors = { buy: string; sell: string; between: string; outside: string }
@@ -52,20 +69,40 @@ export type SpreadDrawOptions = {
 const PAD = 8
 
 /** 这一格的字与颜色；空串不画。 */
-function cell(row: SpreadRow, id: SpreadColumnId, palette: SpreadPalette, { decimals, size, milliseconds }: SpreadDrawOptions): [string, string] {
-  const amount = (value: number) => value === 0 ? '' : formatQuantity(value, 'base', size)
+function cell(
+  row: SpreadRow,
+  id: SpreadColumnId,
+  palette: SpreadPalette,
+  { decimals, size, milliseconds }: SpreadDrawOptions,
+): [string, string] {
+  const amount = (value: number) => (value === 0 ? '' : formatQuantity(value, 'base', size))
   switch (id) {
-    case 'time': return [formatTime(row.time, milliseconds), palette.muted]
-    case 'bid': return [row.bid.toFixed(decimals), palette.text]
-    case 'ask': return [row.ask.toFixed(decimals), palette.text]
-    case 'delta': return [formatQuantity(row.delta, 'base', size), row.delta > 0 ? palette.buy : row.delta < 0 ? palette.sell : palette.text]
-    case 'bidSize': return [amount(row.bidSize), row.belowBid ? palette.outside : palette.sell]
-    case 'between': return [amount(row.betweenSize), palette.between]
-    case 'askSize': return [amount(row.askSize), row.aboveAsk ? palette.outside : palette.buy]
+    case 'time':
+      return [formatTime(row.time, milliseconds), palette.muted]
+    case 'bid':
+      return [row.bid.toFixed(decimals), palette.text]
+    case 'ask':
+      return [row.ask.toFixed(decimals), palette.text]
+    case 'delta':
+      return [
+        formatQuantity(row.delta, 'base', size),
+        row.delta > 0 ? palette.buy : row.delta < 0 ? palette.sell : palette.text,
+      ]
+    case 'bidSize':
+      return [amount(row.bidSize), row.belowBid ? palette.outside : palette.sell]
+    case 'between':
+      return [amount(row.betweenSize), palette.between]
+    case 'askSize':
+      return [amount(row.askSize), row.aboveAsk ? palette.outside : palette.buy]
   }
 }
 
-export function drawSpreadTape(g: Context2D, rows: readonly SpreadRow[], columns: readonly SpreadColumn[], options: SpreadDrawOptions): void {
+export function drawSpreadTape(
+  g: Context2D,
+  rows: readonly SpreadRow[],
+  columns: readonly SpreadColumn[],
+  options: SpreadDrawOptions,
+): void {
   const { width, height, rowHeight, palette, font } = options
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'

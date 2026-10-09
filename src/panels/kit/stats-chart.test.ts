@@ -9,15 +9,40 @@ function recorder() {
   let clips = 0
   const points: [number, number][] = []
   const g = {
-    fillStyle: '', strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineJoin: 'miter',
-    clearRect() {}, save() {}, restore() {}, beginPath() {}, closePath() {},
-    clip() { clips += 1 },
-    moveTo(x: number, y: number) { points.push([x, y]) }, lineTo(x: number, y: number) { points.push([x, y]) },
-    bezierCurveTo(_a: number, _b: number, _c: number, _d: number, x: number, y: number) { points.push([x, y]) },
-    arc(x: number, y: number, r: number) { arcs.push({ x, y, r }) },
-    fill() { fills.push({ fill: String(this.fillStyle), alpha: this.globalAlpha }) },
-    stroke() { strokes.push(String(this.strokeStyle)) },
-    fillRect(x: number) { rects.push({ x, fill: String(this.fillStyle) }) },
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    lineWidth: 1,
+    lineJoin: 'miter',
+    clearRect() {},
+    save() {},
+    restore() {},
+    beginPath() {},
+    closePath() {},
+    clip() {
+      clips += 1
+    },
+    moveTo(x: number, y: number) {
+      points.push([x, y])
+    },
+    lineTo(x: number, y: number) {
+      points.push([x, y])
+    },
+    bezierCurveTo(_a: number, _b: number, _c: number, _d: number, x: number, y: number) {
+      points.push([x, y])
+    },
+    arc(x: number, y: number, r: number) {
+      arcs.push({ x, y, r })
+    },
+    fill() {
+      fills.push({ fill: String(this.fillStyle), alpha: this.globalAlpha })
+    },
+    stroke() {
+      strokes.push(String(this.strokeStyle))
+    },
+    fillRect(x: number) {
+      rects.push({ x, fill: String(this.fillStyle) })
+    },
   }
   return { g: g as unknown as CanvasRenderingContext2D, strokes, fills, arcs, rects, clips: () => clips, points }
 }
@@ -42,7 +67,11 @@ describe('统计面板的双线图', () => {
     const { g, strokes, fills, clips, points } = recorder()
     drawStatsChart(g, [1, 4, 2], [3, 1, 2], { width: 104, height: 60, palette, hover: null, zero: true })
     expect(strokes).toEqual(['#0f0', '#f00'])
-    expect(fills).toEqual([{ fill: '#0f0', alpha: 0.12 }, { fill: '#f00', alpha: 0.12 }, { fill: '#fff', alpha: 0.04 }])
+    expect(fills).toEqual([
+      { fill: '#0f0', alpha: 0.12 },
+      { fill: '#f00', alpha: 0.12 },
+      { fill: '#fff', alpha: 0.04 },
+    ])
     expect(clips()).toBe(3)
     for (const [, y] of points) expect(y).toBeGreaterThanOrEqual(0)
     for (const [, y] of points) expect(y).toBeLessThanOrEqual(56)

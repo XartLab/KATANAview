@@ -1,18 +1,63 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { addLayer, coerce, emptyConfig, isLayer, moveColumn, moveTool, orderedTools, resolveColumns, resolveSettings, setSetting, setToolHidden, updateColumn, updateLayer } from './config'
+import {
+  addLayer,
+  coerce,
+  emptyConfig,
+  isLayer,
+  moveColumn,
+  moveTool,
+  orderedTools,
+  resolveColumns,
+  resolveSettings,
+  setSetting,
+  setToolHidden,
+  updateColumn,
+  updateLayer,
+} from './config'
 import type { FieldSpec, PanelSpec } from './types'
 
 const fields: FieldSpec[] = [
   { key: 'grid', label: '网格', tab: 'g', type: 'bool', default: true },
   { key: 'rate', label: '比例', tab: 'g', type: 'number', default: 150, min: 100, max: 1000 },
-  { key: 'mode', label: '模式', tab: 'g', type: 'enum', default: 'a', options: [['a', 'A'], ['b', 'B']] },
-  { key: 'favs', label: '收藏', tab: 'g', type: 'multi', default: ['M5'], options: [['M1', 'M1'], ['M5', 'M5'], ['H1', 'H1']] },
+  {
+    key: 'mode',
+    label: '模式',
+    tab: 'g',
+    type: 'enum',
+    default: 'a',
+    options: [
+      ['a', 'A'],
+      ['b', 'B'],
+    ],
+  },
+  {
+    key: 'favs',
+    label: '收藏',
+    tab: 'g',
+    type: 'multi',
+    default: ['M5'],
+    options: [
+      ['M1', 'M1'],
+      ['M5', 'M5'],
+      ['H1', 'H1'],
+    ],
+  },
   { key: 'color', label: '颜色', tab: 'g', type: 'color', default: '' },
 ]
 const spec: PanelSpec = {
-  kind: 'test', tabs: [['g', '常规']], fields, Body: () => null,
-  columns: [{ id: 'price', label: '价格', width: 80, fixed: true }, { id: 'size', label: '数量', width: 60 }, { id: 'note', label: '备注', width: 100, visible: false }],
-  tools: [{ id: 'symbol', label: '品种', side: 'left', keep: true, render: () => null, menu: () => ({ type: 'separator' }) }, { id: 'grid', label: '网格', side: 'right', render: () => null, menu: () => ({ type: 'separator' }) }],
+  kind: 'test',
+  tabs: [['g', '常规']],
+  fields,
+  Body: () => null,
+  columns: [
+    { id: 'price', label: '价格', width: 80, fixed: true },
+    { id: 'size', label: '数量', width: 60 },
+    { id: 'note', label: '备注', width: 100, visible: false },
+  ],
+  tools: [
+    { id: 'symbol', label: '品种', side: 'left', keep: true, render: () => null, menu: () => ({ type: 'separator' }) },
+    { id: 'grid', label: '网格', side: 'right', render: () => null, menu: () => ({ type: 'separator' }) },
+  ],
 }
 
 describe('设置模型', () => {
@@ -33,13 +78,27 @@ describe('设置模型', () => {
     const back = setSetting(spec, changed, 'rate', 150)
     if (typeof back === 'string') throw new Error(back)
     expect(back.settings).toEqual({})
-    expect(resolveSettings(spec, { rate: 'x', mode: 'zzz', unknown: 1 } as never)).toEqual({ grid: true, rate: 150, mode: 'a', favs: ['M5'], color: '' })
+    expect(resolveSettings(spec, { rate: 'x', mode: 'zzz', unknown: 1 } as never)).toEqual({
+      grid: true,
+      rate: 150,
+      mode: 'a',
+      favs: ['M5'],
+      color: '',
+    })
     expect(setSetting(spec, emptyConfig(), 'nope', 1)).toBe('没有设置项 nope')
   })
 
   it('列：保存的顺序优先，新列补后面，固定列不能隐藏', () => {
-    expect(resolveColumns(spec.columns, [{ id: 'size', visible: false, width: 999 }, { id: 'gone', visible: true, width: 10 }]))
-      .toEqual([{ id: 'size', visible: false, width: 480 }, { id: 'price', visible: true, width: 80 }, { id: 'note', visible: false, width: 100 }])
+    expect(
+      resolveColumns(spec.columns, [
+        { id: 'size', visible: false, width: 999 },
+        { id: 'gone', visible: true, width: 10 },
+      ]),
+    ).toEqual([
+      { id: 'size', visible: false, width: 480 },
+      { id: 'price', visible: true, width: 80 },
+      { id: 'note', visible: false, width: 100 },
+    ])
     expect(updateColumn(spec.columns, emptyConfig(), 'price', { visible: false })).toBe('价格 是固定列')
     const moved = moveColumn(spec.columns, emptyConfig(), 'note', 0)
     if (typeof moved === 'string') throw new Error(moved)
@@ -50,7 +109,10 @@ describe('设置模型', () => {
     expect(setToolHidden(spec.tools, emptyConfig(), 'symbol', true)).toBe('品种 不能隐藏')
     const hidden = setToolHidden(spec.tools, emptyConfig(), 'grid', true)
     if (typeof hidden === 'string') throw new Error(hidden)
-    expect(orderedTools(spec.tools!, hidden.toolbar).map((entry) => [entry.tool.id, entry.hidden])).toEqual([['symbol', false], ['grid', true]])
+    expect(orderedTools(spec.tools!, hidden.toolbar).map((entry) => [entry.tool.id, entry.hidden])).toEqual([
+      ['symbol', false],
+      ['grid', true],
+    ])
     const moved = moveTool(spec.tools, hidden, 'grid', 0)
     if (typeof moved === 'string') throw new Error(moved)
     expect(orderedTools(spec.tools!, moved.toolbar).map((entry) => entry.tool.id)).toEqual(['grid', 'symbol'])

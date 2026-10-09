@@ -27,13 +27,46 @@ describe('价位合并', () => {
     expect(options.slice(0, 4)).toEqual([1, 2, 5, 10])
     // 万分之一价格是 0.5，即 2 个最小价位。
     expect(step).toBe(2)
-    expect([...groupSide(new Map([[5000.25, 1], [5000.5, 2], [5000.75, 4]]), tick, 1, 'bid')]).toEqual([[20001, 1], [20002, 2], [20003, 4]])
+    expect([
+      ...groupSide(
+        new Map([
+          [5000.25, 1],
+          [5000.5, 2],
+          [5000.75, 4],
+        ]),
+        tick,
+        1,
+        'bid',
+      ),
+    ]).toEqual([
+      [20001, 1],
+      [20002, 2],
+      [20003, 4],
+    ])
   })
 
   it('合并：买单往下归、卖单往上归，同一档的量加起来', () => {
-    const bids = groupSide(new Map([[93_859.9, 1], [93_855.0, 2], [93_850.0, 4]]), 0.1, 100, 'bid')
+    const bids = groupSide(
+      new Map([
+        [93_859.9, 1],
+        [93_855.0, 2],
+        [93_850.0, 4],
+      ]),
+      0.1,
+      100,
+      'bid',
+    )
     expect([...bids]).toEqual([[9385, 7]])
-    const asks = groupSide(new Map([[93_860.1, 1], [93_869.9, 2], [93_870.0, 4]]), 0.1, 100, 'ask')
+    const asks = groupSide(
+      new Map([
+        [93_860.1, 1],
+        [93_869.9, 2],
+        [93_870.0, 4],
+      ]),
+      0.1,
+      100,
+      'ask',
+    )
     expect([...asks].sort()).toEqual([[9387, 7]])
   })
 })

@@ -7,7 +7,12 @@ const ok = {
   components: [
     { id: 'root', component: 'Column', children: ['a', 'b'] },
     { id: 'a', component: 'Text', text: '标题' },
-    { id: 'b', component: 'Readout', label: '最新价', value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } } },
+    {
+      id: 'b',
+      component: 'Readout',
+      label: '最新价',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+    },
   ],
   dataModel: { interval: 'H1' },
 }
@@ -23,18 +28,31 @@ describe('分析组件定义的校验', () => {
   })
 
   it('目录外的组件不进渲染', () => {
-    expect(problems({ ...ok, components: [...ok.components.slice(0, 2), { id: 'b', component: 'Image', url: 'x' }] })).toEqual(['组件 b 的类型不在目录里：Image'])
+    expect(
+      problems({ ...ok, components: [...ok.components.slice(0, 2), { id: 'b', component: 'Image', url: 'x' }] }),
+    ).toEqual(['组件 b 的类型不在目录里：Image'])
   })
 
   it('没有根、引用了不存在的子组件、id 重复', () => {
-    expect(problems({ title: 't', components: [{ id: 'x', component: 'Text', text: '' }] })).toEqual(['没有根组件（id 为 root 的那个）'])
-    expect(problems({ ...ok, components: [ok.components[0], ok.components[1]] })).toEqual(['组件 root 引用了不存在的子组件：b'])
-    expect(problems({ ...ok, components: [...ok.components, { id: 'a', component: 'Text', text: '' }] })).toEqual(['组件 id 重复：a'])
+    expect(problems({ title: 't', components: [{ id: 'x', component: 'Text', text: '' }] })).toEqual([
+      '没有根组件（id 为 root 的那个）',
+    ])
+    expect(problems({ ...ok, components: [ok.components[0], ok.components[1]] })).toEqual([
+      '组件 root 引用了不存在的子组件：b',
+    ])
+    expect(problems({ ...ok, components: [...ok.components, { id: 'a', component: 'Text', text: '' }] })).toEqual([
+      '组件 id 重复：a',
+    ])
   })
 
   it('有网址的拒绝（包括协议相对的和数据模型里的），50//50 这种不算', () => {
-    const withUrl = (text: string) => ({ ...ok, components: [ok.components[0], { id: 'a', component: 'Text', text }, ok.components[2]] })
-    expect(problems(withUrl('看 https://example.com'))).toEqual(['定义里有网址：分析组件不取外部地址，数据只走平台函数'])
+    const withUrl = (text: string) => ({
+      ...ok,
+      components: [ok.components[0], { id: 'a', component: 'Text', text }, ok.components[2]],
+    })
+    expect(problems(withUrl('看 https://example.com'))).toEqual([
+      '定义里有网址：分析组件不取外部地址，数据只走平台函数',
+    ])
     expect(problems(withUrl('![x](//evil.example/?q=1)'))).toHaveLength(1)
     expect(problems({ ...ok, dataModel: { note: 'http://a' } })).toHaveLength(1)
     expect(problems(withUrl('多空 50//50'))).toEqual([])
@@ -51,6 +69,14 @@ describe('分析组件定义的校验', () => {
 describe('定义绑到哪些顶层数据', () => {
   it('从 { path } 绑定里收集', () => {
     expect([...boundKeys(ok)]).toEqual(['symbol'])
-    expect([...boundKeys({ title: 't', components: [{ id: 'root', component: 'Text', text: { path: '/a/b' } }, { id: 'x', component: 'Text', text: { path: 'rel' } }] })]).toEqual(['a'])
+    expect([
+      ...boundKeys({
+        title: 't',
+        components: [
+          { id: 'root', component: 'Text', text: { path: '/a/b' } },
+          { id: 'x', component: 'Text', text: { path: 'rel' } },
+        ],
+      }),
+    ]).toEqual(['a'])
   })
 })

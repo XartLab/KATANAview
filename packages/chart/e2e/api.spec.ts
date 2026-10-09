@@ -3,14 +3,23 @@ import { open, range } from './support'
 
 // 坐标与范围接口，语义照 lightweight-charts：y 相对窗格顶边，x 相对图表左边（CSS 像素）；逻辑序号可带小数、可超出数据。
 
-test.beforeEach(async ({ page }) => { await open(page) })
+test.beforeEach(async ({ page }) => {
+  await open(page)
+})
 
 test('价格 ↔ y：互为反函数；高价在上；没有的窗格返回 null', async ({ page }) => {
   const result = await page.evaluate(() => {
     const chart = window.harness.chart!
     const close = window.harness.history.at(-1)!.close
     const y = chart.priceToCoordinate(close)!
-    return { y, back: chart.coordinateToPrice(y), top: chart.coordinateToPrice(0)!, bottom: chart.coordinateToPrice(300)!, close, missing: chart.priceToCoordinate(close, 'nope') }
+    return {
+      y,
+      back: chart.coordinateToPrice(y),
+      top: chart.coordinateToPrice(0)!,
+      bottom: chart.coordinateToPrice(300)!,
+      close,
+      missing: chart.priceToCoordinate(close, 'nope'),
+    }
   })
   expect(result.back).toBeCloseTo(result.close, 6)
   expect(result.top).toBeGreaterThan(result.bottom)
@@ -36,8 +45,14 @@ test('序号 / 时间 ↔ x：互为反函数；时间要正好是某根的开�
     const index = bars.length - 10
     const x = chart.timeToCoordinate(bars[index].time)!
     return {
-      x, logicalX: chart.logicalToCoordinate(index), back: chart.coordinateToLogical(x), time: chart.coordinateToTime(x), expected: bars[index].time,
-      between: chart.timeToCoordinate(bars[index].time + 1), future: chart.coordinateToLogical(chart.logicalToCoordinate(bars.length + 2)), count: bars.length,
+      x,
+      logicalX: chart.logicalToCoordinate(index),
+      back: chart.coordinateToLogical(x),
+      time: chart.coordinateToTime(x),
+      expected: bars[index].time,
+      between: chart.timeToCoordinate(bars[index].time + 1),
+      future: chart.coordinateToLogical(chart.logicalToCoordinate(bars.length + 2)),
+      count: bars.length,
     }
   })
   expect(result.x).toBeCloseTo(result.logicalX, 6)
@@ -83,7 +98,12 @@ test('单击 / 双击事件：给出那根 K 线、窗格和价格；拖过的�
     const chart = window.harness.chart!
     const bars = window.harness.history
     const bar = bars[bars.length - 20]
-    return { x: chart.timeToCoordinate(bar.time)!, y: chart.priceToCoordinate(bar.close)!, time: bar.time, price: bar.close }
+    return {
+      x: chart.timeToCoordinate(bar.time)!,
+      y: chart.priceToCoordinate(bar.close)!,
+      time: bar.time,
+      price: bar.close,
+    }
   })
   const box = (await page.locator('canvas').nth(1).boundingBox())!
   await page.mouse.click(box.x + target.x, box.y + target.y)
@@ -92,7 +112,9 @@ test('单击 / 双击事件：给出那根 K 线、窗格和价格；拖过的�
   await page.mouse.move(box.x + 260, box.y + 210, { steps: 5 })
   await page.mouse.up()
   await page.mouse.dblclick(box.x + target.x, box.y + target.y)
-  const events = await page.evaluate(() => (window as unknown as { events: { kind: string; time: number; pane: string; price: number }[] }).events)
+  const events = await page.evaluate(
+    () => (window as unknown as { events: { kind: string; time: number; pane: string; price: number }[] }).events,
+  )
   expect(events.map((event) => event.kind)).toEqual(['click', 'click', 'click', 'dbl'])
   const first = events[0]
   expect(first.time).toBe(target.time)
@@ -107,7 +129,11 @@ test.describe('可画层（照 lightweight-charts 的 primitive）', () => {
       const bars = window.harness.history
       const index = bars.length - 5
       const seen: { x: number; y: number }[] = []
-      const detach = chart.attachPrimitive({ draw: (scope) => { seen.push({ x: scope.x(index), y: scope.y(bars[index].close) }) } })
+      const detach = chart.attachPrimitive({
+        draw: (scope) => {
+          seen.push({ x: scope.x(index), y: scope.y(bars[index].close) })
+        },
+      })
       await window.harness.frames(3)
       const drawn = seen.length
       const now = { x: chart.logicalToCoordinate(index), y: chart.priceToCoordinate(bars[index].close)! }
@@ -138,7 +164,9 @@ test.describe('可画层（照 lightweight-charts 的 primitive）', () => {
       const events: unknown[] = []
       Object.assign(window, { events })
       const chart = window.harness.chart!
-      chart.attachPrimitive({ hitTest: (x, y) => x > 100 && x < 200 && y > 100 && y < 200 ? { id: 'box', cursor: 'pointer' } : null })
+      chart.attachPrimitive({
+        hitTest: (x, y) => (x > 100 && x < 200 && y > 100 && y < 200 ? { id: 'box', cursor: 'pointer' } : null),
+      })
       chart.subscribeClick((event) => events.push(event.hovered))
     })
     const box = (await page.locator('canvas').nth(1).boundingBox())!
@@ -155,7 +183,13 @@ test.describe('可画层（照 lightweight-charts 的 primitive）', () => {
       const chart = window.harness.chart!
       let draws = 0
       let moving = true
-      chart.attachPrimitive({ layer: 'top', draw: () => { draws++ }, animating: () => moving })
+      chart.attachPrimitive({
+        layer: 'top',
+        draw: () => {
+          draws++
+        },
+        animating: () => moving,
+      })
       await new Promise((resolve) => setTimeout(resolve, 300))
       const whileMoving = draws
       moving = false
@@ -180,7 +214,11 @@ test('价格线：加上、改价、删掉；给了 id 的悬停变手形、单�
     chart.subscribeClick((event) => events.push(event.hovered))
   })
   await page.evaluate(() => window.harness.frames(3))
-  const y = await page.evaluate(() => window.harness.chart!.priceToCoordinate((window as unknown as { line: { options(): { price: number } } }).line.options().price)!)
+  const y = await page.evaluate(() =>
+    window.harness.chart!.priceToCoordinate(
+      (window as unknown as { line: { options(): { price: number } } }).line.options().price,
+    )!,
+  )
   const box = (await page.locator('canvas').nth(1).boundingBox())!
   await page.mouse.move(box.x + 300, box.y + y)
   await expect(page.locator('canvas').nth(1)).toHaveCSS('cursor', 'pointer')
@@ -201,7 +239,13 @@ test('能拖的价格线：上下拖改价、图不跟着平移，松手报新�
   await page.evaluate(() => {
     const chart = window.harness.chart!
     const close = window.harness.history.at(-1)!.close
-    const line = chart.createPriceLine({ price: close - 20, color: '#ff6a1f', title: '告警', id: 'alert-1', draggable: true })
+    const line = chart.createPriceLine({
+      price: close - 20,
+      color: '#ff6a1f',
+      title: '告警',
+      id: 'alert-1',
+      draggable: true,
+    })
     const drags: unknown[] = []
     const clicks: unknown[] = []
     line.subscribeDrag((event) => drags.push(event))
@@ -224,7 +268,11 @@ test('能拖的价格线：上下拖改价、图不跟着平移，松手报新�
   await page.mouse.move(box.x + 260, box.y + y - 20, { steps: 4 })
   await page.mouse.move(box.x + 240, box.y + y - 40, { steps: 4 })
   await page.mouse.up()
-  const result = await page.evaluate(() => ({ ...(window as unknown as Win), price: (window as unknown as Win).line.options().price, range: window.harness.chart!.visibleLogicalRange() }))
+  const result = await page.evaluate(() => ({
+    ...(window as unknown as Win),
+    price: (window as unknown as Win).line.options().price,
+    range: window.harness.chart!.visibleLogicalRange(),
+  }))
   expect(result.clicks).toEqual(['alert-1'])
   expect(result.range).toEqual(before)
   expect(result.price).toBeGreaterThan(start)
@@ -238,7 +286,10 @@ test('能拖的价格线：上下拖改价、图不跟着平移，松手报新�
   await page.mouse.move(box.x + 240, box.y + y2 + 30, { steps: 4 })
   await page.keyboard.press('Escape')
   await page.mouse.up()
-  const after = await page.evaluate(() => ({ price: (window as unknown as Win).line.options().price, last: (window as unknown as Win).drags.at(-1) }))
+  const after = await page.evaluate(() => ({
+    price: (window as unknown as Win).line.options().price,
+    last: (window as unknown as Win).drags.at(-1),
+  }))
   expect(after).toEqual({ price: result.price, last: { phase: 'cancel', price: result.price } })
 })
 
@@ -247,21 +298,36 @@ test('同一时间开的几根柱是几根：append 新开一根，replace 改�
     const chart = window.harness.chart!
     const main = chart.mainSeries()
     const last = main.bars().at(-1)!
-    const next = { ...last, time: last.time + 60_000, open: last.close, high: last.close, low: last.close, close: last.close, volume: 1 }
+    const next = {
+      ...last,
+      time: last.time + 60_000,
+      open: last.close,
+      high: last.close,
+      low: last.close,
+      close: last.close,
+      volume: 1,
+    }
     const before = main.bars().length
     main.update(next, 'append')
     main.update({ ...next, close: next.close + 1, high: next.close + 1 }, 'append')
     main.update({ ...next, close: next.close + 2, high: next.close + 2 }, 'replace')
     await window.harness.frames(2)
     const bars = main.bars()
-    return { added: bars.length - before, closes: bars.slice(-2).map((bar) => bar.close - next.close), x: chart.timeToCoordinate(next.time), first: chart.logicalToCoordinate(before) }
+    return {
+      added: bars.length - before,
+      closes: bars.slice(-2).map((bar) => bar.close - next.close),
+      x: chart.timeToCoordinate(next.time),
+      first: chart.logicalToCoordinate(before),
+    }
   })
   expect(result.added).toBe(2)
   expect(result.closes).toEqual([0, 2])
   expect(result.x).toBeCloseTo(result.first!, 6)
 })
 
-test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的那根；画在图上；拿掉以后不画，句柄再调不做事', async ({ page }) => {
+test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的那根；画在图上；拿掉以后不画，句柄再调不做事', async ({
+  page,
+}) => {
   const result = await page.evaluate(async () => {
     const { chart, history, fiveMinute } = window.harness
     /** 主层画布上序列颜色（#4fa3ff）的像素有多少。 */
@@ -269,7 +335,9 @@ test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的
       const canvas = document.querySelectorAll('canvas')[0]
       const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
       let count = 0
-      for (let at = 0; at < data.length; at += 4) if (Math.abs(data[at] - 0x4f) < 8 && Math.abs(data[at + 1] - 0xa3) < 8 && Math.abs(data[at + 2] - 0xff) < 8) count++
+      for (let at = 0; at < data.length; at += 4)
+        if (Math.abs(data[at] - 0x4f) < 8 && Math.abs(data[at + 1] - 0xa3) < 8 && Math.abs(data[at + 2] - 0xff) < 8)
+          count++
       return count
     }
     const none = blue()
@@ -285,7 +353,17 @@ test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的
     series.remove()
     series.setData([])
     await window.harness.frames(2)
-    return { none, drawn, removed: blue(), aligned, close: fiveMinute[1].close, count, five: fiveMinute.length, before, after: series.bars().length }
+    return {
+      none,
+      drawn,
+      removed: blue(),
+      aligned,
+      close: fiveMinute[1].close,
+      count,
+      five: fiveMinute.length,
+      before,
+      after: series.bars().length,
+    }
   })
   expect(result.aligned).toEqual([result.close, null])
   // 只有开在主序列第一根之前的那根 5 分钟柱可能没对上（主序列不从整 5 分钟开始时）。

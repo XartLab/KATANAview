@@ -19,7 +19,24 @@ import { UnbuiltBody } from './kit/UnbuiltBody'
 import type { PanelSpec } from './kit/types'
 
 // 已实装骨架的面板在这里登记；目录里其余条目都走统一的「未实装」卡（写功能名、参照来源，不给假数据）。
-const BUILT: readonly PanelSpec[] = [chartSpec, domSpec, tapeSpec, heatmapSpec, allPricesSpec, bidAskSpec, bookDeltaSpec, tradesLiquidationsSpec, volumeStatsSpec, liquidityStatsSpec, marketStatsSpec, watchlistSpec, alertsSpec, marketReplaySpec, analysisSpec, aliceSessionSpec]
+const BUILT: readonly PanelSpec[] = [
+  chartSpec,
+  domSpec,
+  tapeSpec,
+  heatmapSpec,
+  allPricesSpec,
+  bidAskSpec,
+  bookDeltaSpec,
+  tradesLiquidationsSpec,
+  volumeStatsSpec,
+  liquidityStatsSpec,
+  marketStatsSpec,
+  watchlistSpec,
+  alertsSpec,
+  marketReplaySpec,
+  analysisSpec,
+  aliceSessionSpec,
+]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 
 const unbuiltSpecs = new Map<PanelKind, PanelSpec>()

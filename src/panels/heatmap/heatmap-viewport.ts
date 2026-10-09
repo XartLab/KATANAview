@@ -40,7 +40,14 @@ export type Viewport = {
 
 export type VisibleWindow = { left: number; right: number; bottom: number; top: number }
 
-export const initialViewport = (): Viewport => ({ span: DEFAULT_SPAN, right: 0, following: true, pxPerLevel: DEFAULT_PX_PER_LEVEL, center: null, priceFollow: true })
+export const initialViewport = (): Viewport => ({
+  span: DEFAULT_SPAN,
+  right: 0,
+  following: true,
+  pxPerLevel: DEFAULT_PX_PER_LEVEL,
+  center: null,
+  priceFollow: true,
+})
 
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 

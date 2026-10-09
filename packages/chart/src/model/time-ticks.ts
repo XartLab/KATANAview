@@ -8,11 +8,40 @@ type Parts = { year: number; month: number; day: number; hour: number; minute: n
 function parts(time: number, zone: TimeZoneMode): Parts {
   const date = new Date(time)
   return zone === 'utc'
-    ? { year: date.getUTCFullYear(), month: date.getUTCMonth(), day: date.getUTCDate(), hour: date.getUTCHours(), minute: date.getUTCMinutes(), second: date.getUTCSeconds(), weekday: date.getUTCDay() }
-    : { year: date.getFullYear(), month: date.getMonth(), day: date.getDate(), hour: date.getHours(), minute: date.getMinutes(), second: date.getSeconds(), weekday: date.getDay() }
+    ? {
+        year: date.getUTCFullYear(),
+        month: date.getUTCMonth(),
+        day: date.getUTCDate(),
+        hour: date.getUTCHours(),
+        minute: date.getUTCMinutes(),
+        second: date.getUTCSeconds(),
+        weekday: date.getUTCDay(),
+      }
+    : {
+        year: date.getFullYear(),
+        month: date.getMonth(),
+        day: date.getDate(),
+        hour: date.getHours(),
+        minute: date.getMinutes(),
+        second: date.getSeconds(),
+        weekday: date.getDay(),
+      }
 }
 
-const enum Weight { Second = 10, Minute = 20, Minute5 = 22, Minute15 = 24, Minute30 = 26, Hour = 30, Hour3 = 32, Hour6 = 34, Hour12 = 36, Day = 50, Month = 60, Year = 70 }
+const enum Weight {
+  Second = 10,
+  Minute = 20,
+  Minute5 = 22,
+  Minute15 = 24,
+  Minute30 = 26,
+  Hour = 30,
+  Hour3 = 32,
+  Hour6 = 34,
+  Hour12 = 36,
+  Day = 50,
+  Month = 60,
+  Year = 70,
+}
 
 /** 当前这根相对上一根跨过的最高时间边界。 */
 export function timeWeight(previous: number | null, time: number, zone: TimeZoneMode): number {
@@ -63,10 +92,18 @@ export class TimeMarks {
 
   sync(bars: readonly { time: number }[], zone: TimeZoneMode) {
     const known = this.times.length
-    const appended = zone === this.zone && known > 0 && bars.length >= known && bars[0].time === this.times[0] && bars[known - 1].time === this.times[known - 1]
+    const appended =
+      zone === this.zone &&
+      known > 0 &&
+      bars.length >= known &&
+      bars[0].time === this.times[0] &&
+      bars[known - 1].time === this.times[known - 1]
     if (appended && bars.length === known) return
     const from = appended ? known : 0
-    if (!appended) { this.times = []; this.zone = zone }
+    if (!appended) {
+      this.times = []
+      this.zone = zone
+    }
     const weights = new Uint8Array(bars.length)
     if (appended) weights.set(this.weights)
     for (let index = from; index < bars.length; index++) {
@@ -94,10 +131,12 @@ export class TimeMarks {
     const levels = [...new Set(this.weights)].sort((a, b) => b - a)
     const taken = new Uint8Array(count)
     const free = (index: number) => {
-      for (let k = Math.max(0, index - distance + 1); k < Math.min(count, index + distance); k++) if (taken[k]) return false
+      for (let k = Math.max(0, index - distance + 1); k < Math.min(count, index + distance); k++)
+        if (taken[k]) return false
       return true
     }
-    for (const level of levels) for (let index = 0; index < count; index++) if (this.weights[index] === level && free(index)) taken[index] = 1
+    for (const level of levels)
+      for (let index = 0; index < count; index++) if (this.weights[index] === level && free(index)) taken[index] = 1
     const indices: number[] = []
     for (let index = 0; index < count; index++) if (taken[index]) indices.push(index)
     this.picked = { distance, indices: Int32Array.from(indices) }
@@ -108,7 +147,11 @@ export class TimeMarks {
 function lowerBound(sorted: Int32Array, value: number) {
   let low = 0
   let high = sorted.length
-  while (low < high) { const middle = (low + high) >> 1; if (sorted[middle] < value) low = middle + 1; else high = middle }
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (sorted[middle] < value) low = middle + 1
+    else high = middle
+  }
   return low
 }
 

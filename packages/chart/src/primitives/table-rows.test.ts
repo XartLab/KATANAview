@@ -4,8 +4,22 @@ import type { StudyTable, TableRow } from '../studies/types'
 import type { PrimitiveScope } from './primitive'
 import { moveRow, tableRowsPrimitive } from './table-rows'
 
-const row = (key: string, title: string): TableRow => ({ key, title, values: [1], weights: [1], tones: [0], max: 1, format: 'volume' })
-const TABLE: StudyTable = { rows: [row('delta', 'Delta'), row('sessionDelta', 'Session Delta'), row('volume', 'Volume')], scale: 'all', align: 'left', headers: 'always', order: 'rowOrder' }
+const row = (key: string, title: string): TableRow => ({
+  key,
+  title,
+  values: [1],
+  weights: [1],
+  tones: [0],
+  max: 1,
+  format: 'volume',
+})
+const TABLE: StudyTable = {
+  rows: [row('delta', 'Delta'), row('sessionDelta', 'Session Delta'), row('volume', 'Volume')],
+  scale: 'all',
+  align: 'left',
+  headers: 'always',
+  order: 'rowOrder',
+}
 
 // 记录型画布：量字宽按每个字 6px。
 function scope(): { scope: PrimitiveScope; calls: { op: string; args: unknown[] }[] } {
@@ -17,14 +31,31 @@ function scope(): { scope: PrimitiveScope; calls: { op: string; args: unknown[] 
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       return (...args: unknown[]) => calls.push({ op: key, args })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   const bars: Bar[] = [{ time: 0, open: 1, high: 1, low: 1, close: 1, volume: 1 }]
   return {
     calls,
     scope: {
-      ctx, dpr: 1, width: 400, height: 90, bars, visible: { from: 0, to: 0 }, barSpacing: 40, options: DEFAULT_OPTIONS, precision: 1, now: 0,
-      x: () => 200, y: () => 0, logicalAt: () => 0, priceAt: () => 0, column: () => 200, format: String,
+      ctx,
+      dpr: 1,
+      width: 400,
+      height: 90,
+      bars,
+      visible: { from: 0, to: 0 },
+      barSpacing: 40,
+      options: DEFAULT_OPTIONS,
+      precision: 1,
+      now: 0,
+      x: () => 200,
+      y: () => 0,
+      logicalAt: () => 0,
+      priceAt: () => 0,
+      column: () => 200,
+      format: String,
     },
   }
 }
@@ -38,7 +69,11 @@ describe('表格行的拖动排序（照 ATAS Cluster Statistics）', () => {
 
   it('只在行名一列上能拖；拖到别的行松手，把新的先后交出去', () => {
     const got: string[][] = []
-    const primitive = tableRowsPrimitive('cs', () => TABLE, (keys) => got.push(keys))
+    const primitive = tableRowsPrimitive(
+      'cs',
+      () => TABLE,
+      (keys) => got.push(keys),
+    )
     const { scope: view } = scope()
     primitive.draw!(view)
     // 行名列宽 = 最宽的「Session Delta」13 字 × 6 + 10 = 88；三行各 30px。
@@ -53,7 +88,11 @@ describe('表格行的拖动排序（照 ATAS Cluster Statistics）', () => {
 
   it('拖回原处、按 Esc 都不改', () => {
     const got: string[][] = []
-    const primitive = tableRowsPrimitive('cs', () => TABLE, (keys) => got.push(keys))
+    const primitive = tableRowsPrimitive(
+      'cs',
+      () => TABLE,
+      (keys) => got.push(keys),
+    )
     primitive.draw!(scope().scope)
     const back = primitive.hitTest!(20, 45)!
     back.drag!.move(20, 70)
@@ -67,7 +106,11 @@ describe('表格行的拖动排序（照 ATAS Cluster Statistics）', () => {
 
   it('数据刚变、指标还没重算时按上一帧画着的表格命中；隐藏了就不能拖', () => {
     let current: StudyTable | null | undefined = TABLE
-    const primitive = tableRowsPrimitive('cs', () => current, () => {})
+    const primitive = tableRowsPrimitive(
+      'cs',
+      () => current,
+      () => {},
+    )
     primitive.draw!(scope().scope)
     current = undefined
     primitive.draw!(scope().scope)
@@ -78,7 +121,11 @@ describe('表格行的拖动排序（照 ATAS Cluster Statistics）', () => {
   })
 
   it('拖动中：被拖的行名跟着指针走、描框，落点画一条线；表格没给 order 时不能拖', () => {
-    const primitive = tableRowsPrimitive('cs', () => TABLE, () => {})
+    const primitive = tableRowsPrimitive(
+      'cs',
+      () => TABLE,
+      () => {},
+    )
     primitive.draw!(scope().scope)
     primitive.hitTest!(20, 10)!.drag!.move(20, 70)
     const { scope: view, calls } = scope()
@@ -88,7 +135,11 @@ describe('表格行的拖动排序（照 ATAS Cluster Statistics）', () => {
     // 往下拖到最后一行：落点在最后一行的下沿（90），线限在表格里
     const lines = calls.filter((call) => call.op === 'fillRect').map((call) => call.args as number[])
     expect(lines.some(([, y, , h]) => y === 88 && h === 2)).toBe(true)
-    const fixed = tableRowsPrimitive('cs', () => ({ ...TABLE, order: undefined }), () => {})
+    const fixed = tableRowsPrimitive(
+      'cs',
+      () => ({ ...TABLE, order: undefined }),
+      () => {},
+    )
     fixed.draw!(scope().scope)
     expect(fixed.hitTest!(20, 10)).toBeNull()
   })

@@ -9,10 +9,23 @@ import { agoText, bpsText, type FlowRow, type FlowSection } from './tl-model'
 //   放在成交写 bps 差的那个位置。
 // - 底色按档位一档比一档浓（OpenMarket 只说随金额变深，几档多浓是我们定的）；最后一档行高 1.6 倍、字加粗。
 
-export type FlowPalette = { text: string; muted: string; buy: string; sell: string; neutral: string; mark: string; markText: string; altRow: string | null }
+export type FlowPalette = {
+  text: string
+  muted: string
+  buy: string
+  sell: string
+  neutral: string
+  mark: string
+  markText: string
+  altRow: string | null
+}
 
 /** 主题色加上设置里改的买卖色（空串用主题色）。read 按 CSS 变量名取主题色。 */
-export function flowPalette(read: (name: string) => string, colors: { buy: string; sell: string }, altRow: string): FlowPalette {
+export function flowPalette(
+  read: (name: string) => string,
+  colors: { buy: string; sell: string },
+  altRow: string,
+): FlowPalette {
   return {
     text: read('--ink-100'),
     muted: read('--ink-300'),
@@ -52,7 +65,8 @@ const AMOUNT = 64
 const TIME = 36
 
 /** 一行的高度：最后一档加高。 */
-export const rowHeightOf = (row: FlowRow, rowHeight: number) => (row.tier >= 4 ? Math.round(rowHeight * WHALE_HEIGHT) : rowHeight)
+export const rowHeightOf = (row: FlowRow, rowHeight: number) =>
+  row.tier >= 4 ? Math.round(rowHeight * WHALE_HEIGHT) : rowHeight
 
 /** 这一行的颜色与箭头方向：成交按主动方，强平反过来（照 OpenMarket）。 */
 export function rowLook(row: FlowRow, section: FlowSection): { up: boolean | null; side: 'buy' | 'sell' | null } {
@@ -90,14 +104,18 @@ export function drawFlow(g: Context2D, rows: readonly FlowRow[], options: FlowDr
     const price = row.price.toFixed(decimals)
     text(g, price, x, mid, 'left', palette.text, face)
     // 价格右上角的小字：成交是 bps 差（照 OpenMarket），强平是被强平的那一边。
-    const note = section === 'trades'
-      ? bpsText(row.bps) && { value: bpsText(row.bps)!, color: (row.bps ?? 0) > 0 ? palette.buy : palette.sell }
-      : row.side === 'unknown' ? null : { value: row.side === 'sell' ? '多头' : '空头', color }
+    const note =
+      section === 'trades'
+        ? bpsText(row.bps) && { value: bpsText(row.bps)!, color: (row.bps ?? 0) > 0 ? palette.buy : palette.sell }
+        : row.side === 'unknown'
+          ? null
+          : { value: row.side === 'sell' ? '多头' : '空头', color }
     const right = width - PAD
     if (note) {
       g.font = face
       const after = x + g.measureText(price).width + 4
-      if (after + 40 < right - TIME - AMOUNT) text(g, note.value, after, mid - tall / 4, 'left', note.color, `${Math.max(9, fontSize - 2)}px ${family}`)
+      if (after + 40 < right - TIME - AMOUNT)
+        text(g, note.value, after, mid - tall / 4, 'left', note.color, `${Math.max(9, fontSize - 2)}px ${family}`)
     }
     text(g, formatQuantity(row.notional, 'usd', size), right - TIME, mid, 'right', palette.text, face)
     text(g, agoText(Math.max(0, now - row.time)), right, mid, 'right', palette.muted, `${fontSize}px ${family}`)
@@ -110,14 +128,29 @@ function arrow(g: Context2D, cx: number, cy: number, up: boolean, color: string)
   const half = 4
   g.fillStyle = color
   g.beginPath()
-  if (up) { g.moveTo(cx - half, cy + 3); g.lineTo(cx + half, cy + 3); g.lineTo(cx, cy - 4) }
-  else { g.moveTo(cx - half, cy - 3); g.lineTo(cx + half, cy - 3); g.lineTo(cx, cy + 4) }
+  if (up) {
+    g.moveTo(cx - half, cy + 3)
+    g.lineTo(cx + half, cy + 3)
+    g.lineTo(cx, cy - 4)
+  } else {
+    g.moveTo(cx - half, cy - 3)
+    g.lineTo(cx + half, cy - 3)
+    g.lineTo(cx, cy + 4)
+  }
   g.closePath()
   g.fill()
 }
 
 /** 交易所标志：圆角方块里写交易所的 mark。 */
-function venue(g: Context2D, x: number, cy: number, mark: string, palette: FlowPalette, fontSize: number, family: string) {
+function venue(
+  g: Context2D,
+  x: number,
+  cy: number,
+  mark: string,
+  palette: FlowPalette,
+  fontSize: number,
+  family: string,
+) {
   g.fillStyle = palette.mark
   g.beginPath()
   g.roundRect(x, cy - MARK / 2, MARK, MARK, 4)
