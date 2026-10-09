@@ -182,6 +182,18 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.connections).toEqual([])
   })
 
+  it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.agent).toEqual({ connected: null, url: 'http://127.0.0.1:47331' })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app' })
+    expect(controller.store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    expect(createConsoleController(storage).store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    controller.setAgent({ connected: 'openalice', url: '不是地址' })
+    expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
+    controller.setAgent({ connected: null, url: 'http://localhost:47331' })
+    expect(controller.store.state.prefs.agent.connected).toBeNull()
+  })
+
   it('自选列表跟账户走：存进偏好、刷新后还在、所有工作区共用；Agent 走同一个入口并留日志', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.watchlists).toEqual([{ id: 'w-default', name: '自选', items: [], sort: null }])

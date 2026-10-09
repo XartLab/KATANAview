@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
+import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
 import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
@@ -81,7 +82,7 @@ const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harne
   .map(({ id, name, widgets }) => ({ id, name, layout: { panes: [{ widgets }] } }))
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
 const store = createStore({
-  prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts), sound: DEFAULT_SOUND },
+  prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent), watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts), sound: DEFAULT_SOUND },
   workspace: { workspaces },
 })
 const host: PanelHost = {

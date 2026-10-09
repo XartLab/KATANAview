@@ -10,7 +10,8 @@ import { currentReplay, replayTime } from './replay'
 // - 市场回放（replay.ts）是单独的数据源，不在连接窗里开关：回放开着时，它接管回放的交易所（不管实时的连没连），
 //   面板认品种、取数据都走它；关了回到实时。先只回放模拟市场：它是时间的纯函数，给一个虚拟时钟就是回放。
 
-const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on'
+/** 开发与测试构建：有模拟市场、模拟 Agent；正式构建里是 false，模拟的代码整块被摇掉。 */
+export const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on'
 
 export type DataSource = {
   id: string
