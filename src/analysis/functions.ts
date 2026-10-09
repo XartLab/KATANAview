@@ -25,6 +25,8 @@ export type AnalysisEnv = {
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
+/** stats 一次最多算几个品种：每个品种一路历史加一路实时订阅。 */
+export const MAX_STATS_SYMBOLS = 100
 
 // A2UI 里还没到、算不出来的值就是 undefined（规格的 progressive rendering：组件把它当空的画），
 // 它的返回类型表里没有这一档，所以在这两处统一放宽，不在每个函数里各转一次。
@@ -118,12 +120,12 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     {
       name: 'stats',
       returnType: 'array',
-      description: '一组品种各自最近 count 根 K 线的统计，一行一个品种：symbol、last 最新价、change 区间涨跌（小数）、volatility 每根收益的波动（给了 periodsPerYear 就年化）、maxDrawdown 最大回撤（负的小数）。',
+      description: `一组品种（最多 ${MAX_STATS_SYMBOLS} 个，多的不算）各自最近 count 根 K 线的统计，一行一个品种：symbol、last 最新价、change 区间涨跌（小数）、volatility 每根收益的波动（给了 periodsPerYear 就年化）、maxDrawdown 最大回撤（负的小数）。`,
       schema: z.object({ symbols: DynamicStringListSchema, interval: DynamicStringSchema, count: DynamicNumberSchema, periodsPerYear: DynamicNumberSchema.optional() }),
     },
     (args, _context, abort) => {
       const out = pending<ReturnType<typeof statsRow>[]>()
-      const symbols = Array.isArray(args.symbols) ? args.symbols.map(text).filter(Boolean) : []
+      const symbols = (Array.isArray(args.symbols) ? args.symbols.map(text).filter(Boolean) : []).slice(0, MAX_STATS_SYMBOLS)
       const periods = typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined
       const rows = new Map<string, ReturnType<typeof statsRow>>()
       const publish = () => setValue(out, symbols.flatMap((symbol) => rows.get(symbol) ?? []))

@@ -75,7 +75,7 @@
 |---|---|---|
 | `quote` | `symbol`、`field`（`last` / `change24h` / `quoteVolume` / `openInterest` / `fundingRate`） | 实时行情的一项；`change24h` 是小数 |
 | `closes` | `symbol`、`interval`、`count`（2–2000） | 最近 `count` 根 K 线的收盘价，旧在前 |
-| `stats` | `symbols`、`interval`、`count`、`periodsPerYear`（可选） | 一行一个品种：`symbol`、`last`、`change`、`volatility`、`maxDrawdown` |
+| `stats` | `symbols`（最多 100 个）、`interval`、`count`、`periodsPerYear`（可选） | 一行一个品种：`symbol`、`last`、`change`、`volatility`、`maxDrawdown` |
 | `returns` | `values`、`kind`（`simple` / `log`） | 逐期收益 |
 | `volatility` | `values`（收益）、`periodsPerYear`（可选） | 样本标准差；给了一年有几期就年化 |
 | `maxDrawdown` | `values`（价格） | 从此前最高点跌下去最深的一次，负的小数 |
