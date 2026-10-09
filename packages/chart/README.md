@@ -145,6 +145,7 @@ Full documentation lives in [docs/](docs/index.md), written in Chinese for the t
 
 ```bash
 pnpm install
+pnpm check         # format and lint (Vite+: Oxfmt, Oxlint)
 pnpm test          # unit tests (Vitest)
 pnpm typecheck
 pnpm e2e           # browser tests (Playwright): canvas sizing, screenshots, interaction, API

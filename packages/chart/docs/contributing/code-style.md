@@ -1,6 +1,8 @@
 # 代码规范
 
-- TypeScript strict；无分号、单引号；不跑全量格式化。
+- TypeScript strict；无分号、单引号、行宽 120。格式与代码检查交给 Vite+（配置在 `vite.config.ts`，跟 KatanaConsole 根目录的一致）：
+  改完跑 `pnpm exec vp check --fix`，`pnpm check` 会查，有一条提示就不过。Markdown 不格式化，照周围的写法。
+- 真要豁免一处代码检查，写 `// oxlint-disable-next-line <规则>`，上一行写为什么（用不上的豁免也会报）。
 - 文件与目录名一律短横线小写（`price-scale.ts`），一个文件一个职责；单测跟源文件放在一起（`price-scale.test.ts`）。命名由 ls-lint 检查。
 - 注释写「为什么」与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），常数集中、带单位。
 - 不保留兼容层与旧路径：接口改了直接改调用方。

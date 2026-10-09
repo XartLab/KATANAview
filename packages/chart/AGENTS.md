@@ -25,6 +25,7 @@
 
 ## 门禁
 
+- `pnpm check`：格式与代码检查（Vite+ 的 `vp check`：Oxfmt + Oxlint，有一条提示就不过）。
 - `pnpm test`：单测（Vitest）。
 - `pnpm typecheck`：类型。
 - `pnpm e2e`：浏览器测试（画布尺寸、截图对比、交互、接口）；截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；
@@ -45,7 +46,8 @@
 
 - 分层与依赖方向见 [边界与不变量](docs/architecture/boundaries.md)；往哪里加东西见 [架构总览](docs/architecture/overview.md)。
 - 文件与目录名短横线小写，一个文件一个职责，单测跟源文件放一起。
-- TypeScript strict；无分号、单引号；不跑全量格式化。
+- TypeScript strict；无分号、单引号、行宽 120。格式与代码检查交给 Vite+（配置在 `vite.config.ts`）：改完跑 `pnpm exec vp check --fix`；
+  真要豁免一处代码检查，写 `// oxlint-disable-next-line <规则>`，上一行写为什么。
 - 常数集中、带单位、带出处；画法与手感的参数改了，同步改 [渲染](docs/architecture/rendering.md) / [动效](docs/architecture/motion.md) /
   [交互](docs/architecture/interaction.md)。
 - 不画假数据；性能数字不上图；不保留兼容层。
