@@ -1,6 +1,5 @@
 import { Bell, LayoutGrid, Settings } from 'lucide-react'
-import { Segmented } from '../../ui/Segmented'
-import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/common-tools'
+import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
@@ -89,21 +88,13 @@ const tools: ToolSpec[] = [
   symbolTool,
   freezeTool,
   clearTool('成交'),
-  {
-    id: 'side', label: '方向', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="方向" value={String(ctx.settings.side)} options={SIDES} onValue={(value) => ctx.dispatch({ type: 'set', key: 'side', value })} />,
-    menu: (ctx) => ({ type: 'submenu', label: '方向', entries: SIDES.map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.side === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'side', value: id }) })) }),
-  },
+  segmentTool('side', '方向', SIDES),
   {
     id: 'minNotional', label: '最小金额', side: 'left',
     render: (ctx) => <DropdownTool title={`最小金额：${presetLabel(Number(ctx.settings.minNotional))}`} label={<>{presetLabel(Number(ctx.settings.minNotional))}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={presetEntries(ctx)} className="kc-tool-text" />,
     menu: (ctx) => ({ type: 'submenu', label: '最小金额', entries: presetEntries(ctx) }),
   },
-  {
-    id: 'units', label: '数量单位', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="数量单位" value={String(ctx.settings.units)} options={UNITS} onValue={(value) => ctx.dispatch({ type: 'set', key: 'units', value })} />,
-    menu: (ctx) => ({ type: 'submenu', label: '数量单位', entries: UNITS.map(([id, label]): MenuEntry => ({ type: 'item', label: id === 'usd' ? '美元' : label, checked: ctx.settings.units === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'units', value: id }) })) }),
-  },
+  segmentTool('units', '数量单位', UNITS, { usd: '美元' }),
   {
     id: 'alerts', label: '提醒', side: 'right',
     render: (ctx) => {

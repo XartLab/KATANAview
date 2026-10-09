@@ -1,11 +1,10 @@
 import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
-import { Segmented } from '../../ui/Segmented'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
-import type { ColumnSpec, FieldSpec, MenuEntry, PanelSpec, ToolSpec } from '../kit/types'
+import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { DomBody, domViews } from './DomBody'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
@@ -40,11 +39,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => <ToolButton label="回到中间" title="回到中间：买一回到中间那一行" disabled={ctx.instance.symbol === null} onClick={() => center(ctx.instance.id)}><AlignCenter /></ToolButton>,
     menu: (ctx) => ({ type: 'item', label: '回到中间', disabled: ctx.instance.symbol === null, onSelect: () => center(ctx.instance.id) }),
   },
-  {
-    id: 'units', label: '单位', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="单位" value={String(ctx.settings.units)} options={UNITS} onValue={(value) => ctx.dispatch({ type: 'set', key: 'units', value })} />,
-    menu: (ctx) => ({ type: 'submenu', label: '单位', entries: UNITS.map(([id, label]): MenuEntry => ({ type: 'item', label: id === 'usd' ? '美元' : label, checked: ctx.settings.units === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'units', value: id }) })) }),
-  },
+  segmentTool('units', '单位', UNITS, { usd: '美元' }),
   {
     id: 'grouping', label: '价位合并', side: 'left',
     render: (ctx) => <GroupingTool ctx={ctx} />,

@@ -1,6 +1,5 @@
 import { LayoutGrid, Settings } from 'lucide-react'
-import { Segmented } from '../../ui/Segmented'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
@@ -49,11 +48,7 @@ const multiplierEntries = (ctx: PanelContext): MenuEntry[] => [
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
-  {
-    id: 'sections', label: '显示', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="显示" value={String(ctx.settings.sections)} options={SECTIONS} onValue={(value) => ctx.dispatch({ type: 'set', key: 'sections', value })} />,
-    menu: (ctx) => ({ type: 'submenu', label: '显示', entries: SECTIONS.map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.sections === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'sections', value: id }) })) }),
-  },
+  segmentTool('sections', '显示', SECTIONS),
   {
     id: 'multiplier', label: '倍数', side: 'left',
     render: (ctx) => <DropdownTool title={`门槛倍数：${multiplierLabel(Number(ctx.settings.multiplier))}`} label={<>{multiplierLabel(Number(ctx.settings.multiplier))}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={multiplierEntries(ctx)} className="kc-tool-text" />,
