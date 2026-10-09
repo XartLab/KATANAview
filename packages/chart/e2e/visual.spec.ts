@@ -58,3 +58,23 @@ test('heatmap-terrain', async ({ page }) => {
   }, [bubbles, paths] as const)
   await expect(page.locator('#stage')).toHaveScreenshot('heatmap-terrain.png')
 })
+
+test('compare-percent', async ({ page }) => {
+  // 比较（照 TradingView）：百分比坐标，同一份行情合成的 5 分钟柱画成线，跟主序列从同一个 0% 起。
+  await open(page, { priceScale: { mode: 'percent' } })
+  await page.evaluate(async () => {
+    window.harness.chart!.addSeries('line', { color: '#4fa3ff' }).setData(window.harness.fiveMinute)
+    await window.harness.frames(3)
+  })
+  await expect(page).toHaveScreenshot('compare-percent.png')
+})
+
+test('overlay-scale', async ({ page }) => {
+  // 叠加轴：累计 Delta 画成面积，自己缩放，不改主图价格轴，价格轴上不标。
+  await open(page)
+  await page.evaluate(async () => {
+    window.harness.chart!.addSeries('area', { color: '#4fa3ff', priceScaleId: 'cvd' }).setData(window.harness.cvd)
+    await window.harness.frames(3)
+  })
+  await expect(page).toHaveScreenshot('overlay-scale.png')
+})

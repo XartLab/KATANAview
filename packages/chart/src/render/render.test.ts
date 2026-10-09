@@ -4,7 +4,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import type { Frame, PaneView } from './frame'
+import type { Frame, PaneView, SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
@@ -328,6 +328,59 @@ describe('窗格', () => {
     drawOverlay(ctx, withPanes(), { index: 1, y: 200.5 })
     expect(calls.filter((call) => call.op === 'moveTo' && call.args[0] === 0).length).toBe(0)
     expect(calls.filter((call) => call.op === 'stroke').length).toBe(1)
+  })
+})
+
+describe('加上的序列', () => {
+  const BLUE = '#4fa3ff'
+  const point = (index: number, close: number, open = close) => ({ index, bar: { time: index * MIN, open, high: Math.max(open, close) + 1, low: Math.min(open, close) - 1, close, volume: 1 } })
+  const series = (patch: Partial<SeriesView>, base: Frame): SeriesView => ({
+    id: 's', type: 'line', price: base.price, color: BLUE, up: '#00aa00', down: '#aa0000', points: [point(0, 100), point(2, 104)], label: null, ...patch,
+  })
+
+  it('线：画在主序列之后，用序列的颜色，跨过没对上的那根直接连过去', () => {
+    const { ctx, calls } = recorder()
+    const base = frame({ maxima: 'off' })
+    drawMain(ctx, { ...base, series: [series({}, base)] })
+    const stroke = calls.findIndex((call) => call.op === 'stroke' && call.stroke === BLUE)
+    expect(stroke).toBeGreaterThan(calls.findIndex((call) => call.op === 'fill' && call.fill === DEFAULT_OPTIONS.colors.up))
+    // 这条路径：moveTo 第 0 根、lineTo 第 2 根，中间没有点。
+    const path = calls.slice(calls.lastIndexOf(calls.slice(0, stroke).reverse().find((call) => call.op === 'beginPath')!), stroke)
+    const moves = path.filter((call) => call.op === 'moveTo' || call.op === 'lineTo')
+    expect(moves.map((call) => [call.op, call.args[0]])).toEqual([['moveTo', base.time.xOf(0)], ['lineTo', base.time.xOf(2)]])
+    expect(moves[1].args[1]).toBeCloseTo(base.price.yOf(104))
+  })
+
+  it('叠加轴上的序列按它自己的价格轴算 y', () => {
+    const { ctx, calls } = recorder()
+    const base = frame({ maxima: 'off' })
+    const own = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 })
+    own.setHeight(300)
+    own.autoFit(-10, 10, -10)
+    drawMain(ctx, { ...base, series: [series({ price: own, points: [point(0, -10), point(1, 10)] }, base)] })
+    const lines = calls.filter((call) => call.op === 'lineTo' && call.args[0] === base.time.xOf(1))
+    expect(lines.some((call) => Math.abs((call.args[1] as number) - own.yOf(10)) < 1e-9)).toBe(true)
+  })
+
+  it('蜡烛：没对上的那根不画，涨跌用序列的颜色', () => {
+    const { ctx, calls } = recorder()
+    const base = frame({ maxima: 'off' })
+    base.time.barSpacing = 30
+    drawMain(ctx, { ...base, series: [series({ type: 'candles', points: [point(0, 104, 100), point(2, 96, 100)] }, base)] })
+    const own = calls.filter((call) => call.op === 'fill' && (call.fill === '#00aa00' || call.fill === '#aa0000'))
+    expect(own.map((call) => call.fill)).toEqual(expect.arrayContaining(['#00aa00', '#aa0000']))
+    // 主序列 3 根、序列 2 根实体。
+    expect(calls.filter((call) => call.op === 'roundRect')).toHaveLength(bars.length + 2)
+  })
+
+  it('最新值标签在主图价格轴上，底色是序列给的，跟现价标签一起让位', () => {
+    const { ctx, calls } = recorder()
+    const base = frame({ maxima: 'off' })
+    drawMain(ctx, { ...base, series: [series({ label: { price: 104, text: '104.00', background: BLUE } }, base)] })
+    const label = calls.find((call) => call.op === 'fillText' && call.args[0] === '104.00')!
+    expect(label.fill).toBe(readableOn(withAlpha(BLUE, 1)))
+    expect(calls.some((call) => call.op === 'fill' && call.fill === withAlpha(BLUE, 1))).toBe(true)
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
   })
 })
 

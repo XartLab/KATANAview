@@ -4,6 +4,7 @@ import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars,
 import { formatValue } from './format'
 import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
+import { AddedSeries, DEFAULT_SERIES_OPTIONS, MAIN_SCALE, type AddedSeriesType, type SeriesOptions } from './series'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from './types'
 
@@ -19,8 +20,20 @@ export type Extent = { low: number; high: number }
 export type ExtraExtent = (pane: string, from: number, to: number, range: Extent) => void
 
 const STUDY_SCALE: PriceScaleOptions = { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 }
+/** 叠加轴（加上的序列给了别的 priceScaleId）：常规坐标、一直自动缩放，上下各留 10%（跟副图一样）。 */
+const OVERLAY_SCALE: PriceScaleOptions = STUDY_SCALE
 const BAR_PLOTS = new Set(['histogram', 'columns'])
 const CLOSE_ONLY = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns'])
+
+/** 序列在可见范围里的最低最高（线、面积只看收盘），并进它那个价格轴。 */
+function seriesExtent(series: AddedSeries, from: number, to: number, range: Extent) {
+  const closeOnly = series.type === 'line' || series.type === 'area'
+  for (const { index, bar } of series.points) {
+    if (index < from || index > to) continue
+    range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
+    range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
+  }
+}
 
 /** 可见范围（含未来的逻辑序号）里各条线的最低最高，叠加指标并进主图、副图自己用。 */
 function studyExtent(output: StudyOutput, from: number, to: number, range: Extent) {
@@ -50,6 +63,10 @@ export class ChartModel {
   readonly mainPane: PaneState
   panes: PaneState[]
   studies: StudyState[] = []
+  /** 加上的序列（对比、叠加的品种），按加的先后画；对到主序列的 K 线上，见 model/series.ts。 */
+  added: AddedSeries[] = []
+  /** 叠加轴：按 priceScaleId，有序列用才有。 */
+  readonly overlays = new Map<string, PriceScale>()
   private paneHeight = 0
 
   constructor(initial: DeepPartial<ChartOptions>) {
@@ -75,6 +92,7 @@ export class ChartModel {
 
   setData(bars: readonly Bar[]) {
     for (const pane of this.panes) pane.price.resetFit()
+    for (const scale of this.overlays.values()) scale.resetFit()
     this.raw = normalizeBars(bars)
     this.rebuildDisplay()
     this.dataChanged()
@@ -109,9 +127,78 @@ export class ChartModel {
     this.precision = this.options.precision ?? inferPrecision(this.raw)
   }
 
-  /** 数据变了：指标全部标记重算（在下一帧或读数时算）。 */
+  /** 数据变了：指标全部标记重算（在下一帧或读数时算），加上的序列重新对到主序列上。 */
   private dataChanged() {
     for (const state of this.studies) state.output = null
+    for (const series of this.added) series.realign(this.raw)
+  }
+
+  // —— 加上的序列 ——
+
+  addSeries(type: AddedSeriesType, options: Partial<SeriesOptions>): AddedSeries {
+    const series = new AddedSeries(type, { ...DEFAULT_SERIES_OPTIONS, ...options })
+    series.realign(this.raw)
+    this.added = [...this.added, series]
+    this.syncOverlays()
+    return series
+  }
+
+  removeSeries(series: AddedSeries) {
+    this.added = this.added.filter((item) => item !== series)
+    this.syncOverlays()
+  }
+
+  applySeriesOptions(series: AddedSeries, patch: Partial<SeriesOptions>) {
+    series.options = { ...series.options, ...patch }
+    series.realign(this.raw)
+    this.syncOverlays()
+  }
+
+  /** 序列画在哪个价格轴上。 */
+  scaleOf(series: AddedSeries): PriceScale {
+    return series.options.priceScaleId === MAIN_SCALE ? this.price : this.overlays.get(series.options.priceScaleId)!
+  }
+
+  /** 叠加轴跟着序列：有序列用的建出来，没人用的去掉。 */
+  private syncOverlays() {
+    const wanted = new Set(this.added.map((series) => series.options.priceScaleId).filter((id) => id !== MAIN_SCALE))
+    for (const id of this.overlays.keys()) if (!wanted.has(id)) this.overlays.delete(id)
+    for (const id of wanted) {
+      if (this.overlays.has(id)) continue
+      const scale = new PriceScale(OVERLAY_SCALE)
+      scale.setHeight(this.mainPane.box.height)
+      this.overlays.set(id, scale)
+    }
+  }
+
+  /**
+   * 各序列这一帧画的点（fit 时算）。百分比坐标照 lightweight-charts 的 Percentage 模式（「according the first visible value」）：
+   * 跟主序列共用主图价格轴的序列按自己可见的第一个值算百分比，做法是把它的值乘上 主序列基准 / 自己的基准，
+   * 换算到主序列的基准上，价格轴、自动缩放、标签就都按主序列的一套算。可见范围里一个都没对上的这一帧不画。
+   */
+  private prepareSeries(from: number, to: number, base: number) {
+    const percent = this.price.mode === 'percent'
+    for (const series of this.added) {
+      if (!series.options.visible) { series.prepare(from, to, null); continue }
+      if (!percent || series.options.priceScaleId !== MAIN_SCALE) { series.prepare(from, to, 1); continue }
+      const own = series.firstVisible(from, to)
+      series.prepare(from, to, own ? base / own : null)
+    }
+  }
+
+  /** 全部价格轴：各窗格的，加上叠加轴（手势时一起走包络、逐帧一起缓动）。 */
+  priceScales(): PriceScale[] {
+    return [...this.panes.map((pane) => pane.price), ...this.overlays.values()]
+  }
+
+  /**
+   * 序列在价格轴上的最新值标签：跟主序列共用主图价格轴、开着 lastValueVisible、算得出最新值的才有。
+   * 百分比坐标写百分比（值已换算到主序列的基准上），别的写价格（按序列自己的精度）。
+   */
+  seriesLabel(series: AddedSeries): { price: number; text: string } | null {
+    const value = series.lastValue
+    if (value === null || !series.options.visible || !series.options.lastValueVisible || series.options.priceScaleId !== MAIN_SCALE) return null
+    return { price: value, text: this.price.mode === 'percent' ? this.price.format(value, this.precision) : value.toFixed(series.precision) }
   }
 
   /** 显示用的最新一根。 */
@@ -164,6 +251,7 @@ export class ChartModel {
     this.paneHeight = height
     const boxes = layoutPanes(this.panes.map((pane) => pane.stretch), height)
     this.panes.forEach((pane, index) => { pane.box = boxes[index]; pane.price.setHeight(pane.box.height) })
+    for (const scale of this.overlays.values()) scale.setHeight(this.mainPane.box.height)
   }
 
   setStretches(stretches: readonly number[]) {
@@ -214,8 +302,21 @@ export class ChartModel {
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
     }
     for (const state of this.studies) if (state.def.overlay && state.spec.visible !== false && state.output) studyExtent(state.output, from, future, range)
+    const base = this.display[from].close
+    this.prepareSeries(from, to, base)
+    // 跟主序列共用主图价格轴的序列并进主图的范围；叠加轴各算各的。
+    const overlays = new Map<string, Extent>()
+    for (const series of this.added) {
+      if (!series.options.visible) continue
+      const id = series.options.priceScaleId
+      if (id === MAIN_SCALE) { seriesExtent(series, from, to, range); continue }
+      const own = overlays.get(id) ?? { low: Infinity, high: -Infinity }
+      seriesExtent(series, from, to, own)
+      overlays.set(id, own)
+    }
     extra('main', from, to, range)
-    this.price.autoFit(range.low, range.high, this.display[from].close, how)
+    this.price.autoFit(range.low, range.high, base, how)
+    for (const [id, own] of overlays) if (Number.isFinite(own.low) && Number.isFinite(own.high)) this.overlays.get(id)!.autoFit(own.low, own.high, own.low, how)
     for (const pane of this.panes) {
       // 画成表格的格没有价格轴可言，不缩放。
       if (!pane.study?.output || pane.study.output.table) continue

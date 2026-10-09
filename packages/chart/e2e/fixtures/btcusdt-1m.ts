@@ -27,3 +27,22 @@ for (const event of eventsText.split(';')) {
 }
 
 export const RECORDED_AT = SAMPLES[0]?.at ?? T0
+
+// 加序列（#143）的测试用两条，都从同一份录下的行情算出来，不另造数据：
+
+/** 5 分钟柱：按整 5 分钟分组合成（开取第一根、收取最后一根、高低取最大最小、量相加）。周期粗的序列对在 1 分钟的主序列上。 */
+export const FIVE_MINUTE: Bar[] = []
+for (const item of HISTORY) {
+  const time = Math.floor(item.time / (5 * MINUTE)) * 5 * MINUTE
+  const into = FIVE_MINUTE[FIVE_MINUTE.length - 1]
+  if (into?.time === time) FIVE_MINUTE[FIVE_MINUTE.length - 1] = { ...into, high: Math.max(into.high, item.high), low: Math.min(into.low, item.low), close: item.close, volume: into.volume + item.volume }
+  else FIVE_MINUTE.push({ time, open: item.open, high: item.high, low: item.low, close: item.close, volume: item.volume })
+}
+
+/** 累计 Delta（主动买量减主动卖量，从第一根累加），开高低收都是它。单位跟价格不一样，放在叠加轴上。 */
+export const CVD: Bar[] = []
+let delta = 0
+for (const item of HISTORY) {
+  delta += 2 * (item.buyVolume ?? 0) - item.volume
+  CVD.push({ time: item.time, open: delta, high: delta, low: delta, close: delta, volume: item.volume })
+}

@@ -1,5 +1,6 @@
 import type { UpdateKind } from '../model/bars'
 import type { PaneInfo } from '../model/panes'
+import type { AddedSeriesType, SeriesOptions } from '../model/series'
 import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -24,10 +25,28 @@ export type SeriesDataApi = {
   bars(): readonly Bar[]
 }
 
+/**
+ * 加上的序列（对比、叠加的品种）：数据接口跟主序列一样，K 线按时间对到主序列的 K 线上（照 TradingView，主序列定时间轴；
+ * 落在主序列同一根里的几根并成一根，早于主序列第一根的不显示）。
+ */
+export type SeriesApi = SeriesDataApi & {
+  applyOptions(patch: Partial<SeriesOptions>): void
+  options(): SeriesOptions
+  /** 主序列第 index 根那里这个序列的 K 线（对齐后的，几根并成的那根；值是原价，不是百分比）；没对上是 null。宿主的图例用。 */
+  barAt(index: number): Bar | null
+  /** 从图上拿掉；拿掉后再调别的不做事。 */
+  remove(): void
+}
+
 export type ChartApi = {
   readonly element: HTMLElement
   /** 主序列：数据从这里给。 */
   mainSeries(): SeriesDataApi
+  /**
+   * 加一个序列（照 lightweight-charts 的 addSeries）：画在主图上、主序列之上。priceScaleId 默认 'right'，跟主序列共用主图价格轴；
+   * 主图价格轴是百分比坐标时各序列按自己可见的第一个值算百分比（照 TradingView 的「比较」）。给别的 id 就放在叠加轴上。
+   */
+  addSeries(type: AddedSeriesType, options?: Partial<SeriesOptions>): SeriesApi
   applyOptions(patch: DeepPartial<ChartOptions>): void
   options(): ChartOptions
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void

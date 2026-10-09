@@ -1,4 +1,5 @@
 import type { PriceScale } from '../model/price-scale'
+import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
@@ -26,6 +27,21 @@ export type PaneView = {
   studies: readonly { id: string; output: StudyOutput; visible: boolean }[]
 }
 
+/**
+ * 一个加上的序列（对比、叠加的品种），画在主图上：points 是这一帧画的点（可见范围里的，加上两边各最近的一个），
+ * price 是它的价格轴（主图的或叠加轴），label 是主图价格轴上的最新值标签（没有是 null）。
+ */
+export type SeriesView = {
+  id: string
+  type: AddedSeriesType
+  price: PriceScale
+  color: string
+  up: string
+  down: string
+  points: readonly SeriesPoint[]
+  label: { price: number; text: string; background: string } | null
+}
+
 export type Frame = {
   bars: readonly Bar[]
   time: TimeScale
@@ -37,6 +53,8 @@ export type Frame = {
   now: number
   /** 省略时只有主图一格。 */
   panes?: readonly PaneView[]
+  /** 加上的序列（画在主图上，按加的先后）；省略时没有。 */
+  series?: readonly SeriesView[]
   /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组。 */
   ticks?: { price: readonly (readonly FadedPriceTick[])[]; time: readonly FadedTimeTick[] }
   /** 刚补进来的历史（序号 < before）还在淡入：盖一层 alpha 的背景色。 */

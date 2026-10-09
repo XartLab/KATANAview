@@ -126,6 +126,15 @@ Nothing has been released yet. This entry describes what the engine does today.
   `groundProjector` projects scene points to the screen with the same camera, so hosts can place
   labels over the 3D picture. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
   load three.js.
+- **Compare and overlay series.** `chart.addSeries(type, options)` adds another series to the price
+  chart as a line, area, candles or OHLC bars, as with lightweight-charts' `addSeries`. Like
+  TradingView, the main series sets the time scale: each added bar lands on the main-series bar it
+  falls within, several bars landing on one main bar are combined into one, and nothing is shown
+  where the main series has no bar. By default a series shares the main price scale and its latest
+  value is labelled there in the series colour; give it another `priceScaleId` to put it on its own
+  hidden overlay scale. With the price scale in percentage mode, every series on it starts from 0%
+  at its first visible value, so instruments can be compared as in TradingView's Compare.
+  `barAt(index)` reads a series at a main-series bar for legends, and `remove()` takes it off.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
   returns the public API: options, viewport, coordinate conversion, events, studies and
   primitives. Data goes into the main series from `chart.mainSeries()` (`setData`, `prependData`,

@@ -1,7 +1,7 @@
 // 公开出口：包外只从这里引入（门禁里由 dependency-cruiser 把关）。
 
 export { createChart } from './api/create-chart'
-export type { ChartApi, SeriesDataApi } from './api/chart-api'
+export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, type DepthHistoryRequest, type DepthLevel, type DepthSnapshot, type DepthUpdate, type FeedStatus, type FeedStatusListener, type Liquidation, type Quote, type Trade, type TradesRequest, type VolumeAtPriceRequest } from './data/datafeed'
 export { OrderBook } from './data/order-book'
 export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'
@@ -10,6 +10,7 @@ export { formatValue } from './model/format'
 export { HEAT_LUT_SIZE, heatColor, heatLut, heatPosition, paletteColor, type HeatStop, type Rgb } from './model/heat-color'
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export type { PaneInfo } from './model/panes'
+export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
 export { formatCrosshairTime } from './model/time-ticks'
 export { DEFAULT_COLORS, DEFAULT_FOOTPRINT, DEFAULT_OPTIONS, DEFAULT_ORDER_FLOW, DEFAULT_TPO, PRICE_VOLUME, priceVolumeRows, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type GridMode, type LineStyle, type MaximaMode, type OrderFlowOptions, type PriceScaleMode, type PriceVolume, type PriceVolumes, type SeriesType, type TpoOptions, type VisibleRangeEvent } from './model/types'
 export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'

@@ -8,7 +8,7 @@ import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion
 import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { tableRowsPrimitive } from '../primitives/table-rows'
-import { lastPriceColor, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView } from '../render/frame'
+import { lastPriceColor, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView, type SeriesView } from '../render/frame'
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont } from '../render/price-labels'
@@ -172,6 +172,19 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     }))
   }
 
+  /** 加上的序列这一帧怎么画（点与最新值在 model.fit 里算好了）。蜡烛、美国线的标签按最后一根的涨跌上色，线、面积用序列的颜色。 */
+  function seriesViews(): SeriesView[] {
+    const colors = model.options.colors
+    return model.added.filter((series) => series.options.visible).map((series) => {
+      const up = series.options.up ?? colors.up
+      const down = series.options.down ?? colors.down
+      const label = model.seriesLabel(series)
+      const last = series.last()
+      const background = series.type === 'line' || series.type === 'area' || !last ? series.options.color : last.close >= last.open ? up : down
+      return { id: series.id, type: series.type, price: model.scaleOf(series), color: series.options.color, up, down, points: series.points, label: label && { ...label, background } }
+    })
+  }
+
   /** 这一帧的刻度，带淡入淡出。百分比坐标的刻度随基准变，不做淡入淡出。 */
   function fadedTicks(base: Frame, now: number): Frame['ticks'] {
     const raw = tickCandidates(base)
@@ -196,7 +209,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
-      bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), marks, footprints, primitives,
+      bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), series: seriesViews(), marks, footprints, primitives,
       last: model.last(),
       reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
       labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
@@ -243,6 +256,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     for (const pane of model.panes) {
       const format = model.paneFormat(pane)
       samples.push(format(pane.price.priceAt(0)), format(pane.price.priceAt(pane.box.height)))
+    }
+    for (const series of model.added) {
+      const label = model.seriesLabel(series)
+      if (label) samples.push(label.text)
     }
     const { countdown, note } = model.options.lastPrice
     if (countdown && note) {
@@ -313,7 +330,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     // 手势中价格轴走包络（照 OpenMarket），不跟着每根进出的 K 线抖；触控板横滑停下后再保持一会儿。
     const wheelHold = now - wheelPanAt < WHEEL_PAN_HOLD_MS
     const gesture = interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
-    for (const pane of model.panes) pane.price.hold(gesture)
+    for (const scale of model.priceScales()) scale.hold(gesture)
     if (wheelHold) { moving = true; dirtyMain = true }
     if (dirtyMain) {
       model.ensureStudies()
@@ -322,7 +339,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       model.fit(shown, how, layout.paneWidth, primitiveExtent)
       const width = measureAxis()
       if (Math.abs(width - layout.axisWidth) > 2) { applyAxisWidth(width); model.fit(shown, how, layout.paneWidth, primitiveExtent) }
-      for (const pane of model.panes) if (pane.price.ease(dt)) moving = true
+      for (const scale of model.priceScales()) if (scale.ease(dt)) moving = true
       drawMain(surface.mainCtx, frame(now, true))
       if (ticksMoving(now)) moving = true
       dirtyMain = false
