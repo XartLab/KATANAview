@@ -20,6 +20,7 @@ import './ui/ui.css'
 import './styles/shell.css'
 import './styles/panel.css'
 import './styles/symbol.css'
+import './styles/chat.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')

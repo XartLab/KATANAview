@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import type { AliceMessage } from '../../connections/alice'
+import { chatItems, summarizeInput } from './chat-items'
+
+const user = (text: string): AliceMessage => ({ role: 'user', content: text })
+
+describe('对话条目', () => {
+  it('两句用户的话之间算一轮：思考、工具调用、结果挂回调用、最后的回复', () => {
+    const items = chatItems([
+      user('看看自选'),
+      { role: 'assistant', content: [{ type: 'thinking', thinking: '先读列表' }, { type: 'toolCall', id: 't1', name: 'katana.watchlist', arguments: { list: '主力' } }] },
+      { role: 'toolResult', toolCallId: 't1', toolName: 'katana.watchlist', content: [{ type: 'text', text: '4 个品种' }], isError: false },
+      { role: 'assistant', content: [{ type: 'text', text: '**主力**里有 4 个' }] },
+      user('谢谢'),
+    ], null)
+    expect(items.map((item) => item.kind)).toEqual(['user', 'assistant', 'user'])
+    const turn = items[1] as Extract<(typeof items)[number], { kind: 'assistant' }>
+    expect(turn.blocks).toEqual([
+      { kind: 'thinking', text: '先读列表' },
+      { kind: 'tool', id: 't1', name: 'katana.watchlist', summary: '主力', input: '{\n  "list": "主力"\n}', result: '4 个品种', failed: false },
+      { kind: 'text', text: '**主力**里有 4 个' },
+    ])
+    expect(turn.streaming).toBe(false)
+  })
+
+  it('正在写的那一条接在最后、标上 streaming；提示与认不出的记录各自一条', () => {
+    const items = chatItems([user('嗨'), { role: 'notice', text: '已停止' }, { role: 'unknown', value: { x: 1 } }], { role: 'assistant', content: [{ type: 'text', text: '在写' }] })
+    expect(items.map((item) => item.kind)).toEqual(['user', 'notice', 'unknown', 'assistant'])
+    expect(items[3]).toMatchObject({ streaming: true, blocks: [{ kind: 'text', text: '在写' }] })
+  })
+
+  it('找不到调用的工具结果单独成一项，失败的标出来', () => {
+    const items = chatItems([{ role: 'toolResult', toolCallId: 'x', toolName: 'katana.stats', content: '超时', isError: true }], null)
+    expect(items[0]).toMatchObject({ kind: 'assistant', blocks: [{ kind: 'tool', name: 'katana.stats', result: '超时', failed: true }] })
+  })
+
+  it('参数摘要：先找路径、品种这类字段，太长截断', () => {
+    expect(summarizeInput({ symbols: ['A', 'B'], count: 3 })).toBe('A, B')
+    expect(summarizeInput({ count: 3 })).toBe('3')
+    expect(summarizeInput({ query: 'x'.repeat(80) })).toHaveLength(60)
+    expect(summarizeInput({ nested: { a: 1 } })).toBeNull()
+  })
+})
