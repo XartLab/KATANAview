@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthLevel, DepthUpdate, PriceVolume, Trade } from '@katanaview/chart'
 import { simDepth } from './depth'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { formatTableValue, formatVolume } from './format'
 
 describe('数字的写法', () => {

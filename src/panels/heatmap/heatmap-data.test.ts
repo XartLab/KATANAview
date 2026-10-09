@@ -1,5 +1,5 @@
 import type { Trade } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { MIN_BUBBLE_RADIUS, TradeLog, bookColumn, clusterTrades, ladderWindow, tradeLevel, volumeBins } from './heatmap-data'
 
 const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({ id, time, price, amount, side })

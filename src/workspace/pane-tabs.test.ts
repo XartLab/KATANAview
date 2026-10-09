@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { tabKeyAction } from './pane-tabs'
 
 describe('格子 Tab 条的键盘操作（WAI-ARIA APG Tabs）', () => {

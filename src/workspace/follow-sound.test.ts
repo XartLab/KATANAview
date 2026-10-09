@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { SoundSettings } from '../panels/kit/alert-sound'
 import type { StoragePort } from './model'
 import { followSoundSettings } from './follow-sound'

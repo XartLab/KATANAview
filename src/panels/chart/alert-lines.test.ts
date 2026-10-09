@@ -1,5 +1,5 @@
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../kit/alerts'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 

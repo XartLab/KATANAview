@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { PaintScheduler } from './paint-scheduler'
 
 /** 手动推进的假帧与假时钟。 */

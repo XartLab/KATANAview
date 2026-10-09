@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { MAX_FPS, cappedFrames } from './frame-cap'
 
 /** 按 hz 出帧的假屏幕：一直要帧，出 1 秒的帧（hz 个），数一共画了几帧。 */

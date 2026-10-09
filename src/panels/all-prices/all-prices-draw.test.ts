@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import { ALL_PRICES_COLUMN_IDS, allPricesPalette, drawAllPrices, layoutPriceColumns, maxOffset, type AllPricesPalette } from './all-prices-draw'
 import { deltaOf, highlights, type PriceRow } from './all-prices-model'

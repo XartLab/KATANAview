@@ -1,5 +1,5 @@
 import type { Datafeed } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { createPaintHost, type PaintStage } from './paint-host'
 import type { FromPaint, PainterEnv, PaintInput, PaintSize } from './paint-protocol'
 import { PaintScheduler } from './paint-scheduler'

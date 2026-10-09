@@ -1,5 +1,5 @@
 import type { Bar, BarsRequest, Datafeed, DepthHistoryRequest, DepthSnapshot, DepthUpdate, Trade, TradesRequest } from '@katanaview/chart'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint-protocol'
 import type { MarketPalette } from './market-stats-draw'
 import { SPARK_MS, SPARK_POINTS } from './market-stats-model'

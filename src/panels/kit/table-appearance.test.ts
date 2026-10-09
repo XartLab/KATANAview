@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { tableAppearance, tableColorFields, tableNumberFields, tableTextFields, tableStyle } from './table-appearance'
 import type { Settings } from './types'
 

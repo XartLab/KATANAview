@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { layoutPanes, MIN_PANE_HEIGHT, paneAt, resizePanes, separatorAt } from './panes'
 
 describe('窗格布局', () => {

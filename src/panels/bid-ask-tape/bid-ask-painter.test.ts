@@ -1,5 +1,5 @@
 import type { Datafeed, Quote, Trade } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { SPREAD_COLUMN_IDS } from './bid-ask-draw'

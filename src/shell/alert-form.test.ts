@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../panels/kit/alerts'
 import { autoCondition, effectiveDraft, expiryAt, initialDraft, priceStep } from './alert-form'
 

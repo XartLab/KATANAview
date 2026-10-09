@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from './price-scale'
 
 const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = {}) => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_WATCHLISTS, MAX_WATCHLISTS, MAX_WATCHLIST_SYMBOLS, applyWatchlistAction, decodeWatchlists, resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist, type WatchlistAction } from './watchlists'
 
 const list = (id: string, refs: string[], name = id): Watchlist => ({ id, name, items: refs.map((ref) => ({ type: 'symbol', ref })), sort: null })

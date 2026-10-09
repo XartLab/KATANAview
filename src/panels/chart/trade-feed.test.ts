@@ -1,5 +1,5 @@
 import type { Bar } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { FlowClient } from '../kit/flow-client'
 import type { SeriesEvent } from '../kit/trade-series'
 import { attachTradeBars, progressNote } from './trade-feed'

@@ -1,6 +1,6 @@
 import type { PriceVolume, Trade } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import {
   addTrades, deltaOf, highlights, nextSort, parseUtcMinute, periodRange, priceRows, pricesCsv, sortRows, tallyFrom, type PriceRow,
 } from './all-prices-model'

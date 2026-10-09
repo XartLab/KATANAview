@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import { TAPE_COLUMN_IDS, drawTape, layoutTapeColumns, tapePalette, type TapeDrawOptions, type TapePalette } from './tape-draw'

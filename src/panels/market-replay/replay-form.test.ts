@@ -1,5 +1,5 @@
 import { SIM_EPOCH } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { clockText, defaultStart, fromInput, progressOf, startProblem, toInput } from './replay-form'
 
 const NOW = Date.UTC(2026, 9, 8, 3, 0, 30)

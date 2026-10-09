@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HeatGrid } from '../model/heat-grid'
 import { clipToGround, dashPolyline, drapePath, easeLift, groundProjector, liftAt, shownAmount, showLevels, terrainLayers, terrainLift, terrainView, tileTerrainGeometry, type TerrainExtend } from './heatmap-terrain'
 

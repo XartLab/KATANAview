@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { builtinPrimitives } from './builtins'
 import { momentumPrimitive } from './momentum'
 import { pulsePrimitive } from './pulse'

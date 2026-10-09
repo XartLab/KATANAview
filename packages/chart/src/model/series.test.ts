@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { ChartModel } from './chart-model'
 import { AddedSeries, DEFAULT_SERIES_OPTIONS, alignBars } from './series'
 import type { Bar } from './types'

@@ -1,5 +1,5 @@
 import { TERRAIN_HEIGHT, groundProjector, type HeatCamera } from '@katanaview/chart/gpu'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { MAX_DISTANCE, MAX_PITCH, MIN_DISTANCE, MIN_PITCH, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
 
 const DEFAULT_CAMERA = defaultCamera(800, 600)

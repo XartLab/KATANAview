@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { swingPoints, visibleExtremes } from './maxima'
 import type { Bar } from './types'
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { agentClient, decodeAgentPref, DEFAULT_AGENT } from './agents'
 
 describe('Agent 连接的个人偏好', () => {

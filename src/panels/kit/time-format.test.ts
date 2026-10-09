@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { formatDayMinute, formatTime } from './time-format'
 
 describe('时间的写法', () => {

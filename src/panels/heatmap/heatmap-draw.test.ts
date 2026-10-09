@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { formatTime } from '../kit/time-format'
 import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, lineWidth, priceAxisWidth, priceTickEvery, snapTo, timeTickEvery, type OverlayInput, type Ticks3dInput } from './heatmap-draw'
 import type { HeatmapColors } from './heatmap-view'

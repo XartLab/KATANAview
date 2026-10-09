@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { priceLine } from './price-line'
 import { PriceScale } from '../model/price-scale'
 import type { Frame } from '../render/frame'

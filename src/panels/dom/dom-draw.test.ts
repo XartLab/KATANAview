@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, rampColor, type DomPalette } from './dom-draw'
 import type { DomRow } from './dom-model'
 

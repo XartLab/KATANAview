@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_OPTIONS, type Bar } from '../model/types'
 import type { StudyTable, TableRow } from '../studies/types'
 import type { PrimitiveScope } from './primitive'

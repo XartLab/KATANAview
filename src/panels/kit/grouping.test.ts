@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { defaultGrouping, groupSide, groupingOptions, priceDecimals, resolveGrouping } from './grouping'
 
 describe('价位合并', () => {

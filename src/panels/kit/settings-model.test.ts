@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig } from './config'
 import { PANEL_PAGE, locateSettings, resetLayerParams, settingsPages } from './settings-model'
 import type { FieldSpec, LayerInput, PanelSpec } from './types'

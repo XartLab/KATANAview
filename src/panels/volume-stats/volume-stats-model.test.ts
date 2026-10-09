@@ -1,5 +1,5 @@
 import type { Bar } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { BUCKET_MS, WINDOW, bucketsAt } from '../kit/bar-flow'
 import { volumeReadout } from './volume-stats-model'
 

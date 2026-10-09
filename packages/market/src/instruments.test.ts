@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { emptyFilter } from './catalog'
 import { searchInstruments, type Instrument, type Quote24h } from './instruments'
 import { parseSymbolQuery } from './query'

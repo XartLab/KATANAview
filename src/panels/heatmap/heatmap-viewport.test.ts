@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_SPAN, MIN_SPAN, NOW_AT, followPrice, goLive, initialViewport, panPrice, panTime, rightEdge, stretchPrice, visibleWindow, wheelFactor, zoomPrice, zoomTime, type Viewport } from './heatmap-viewport'
 
 const NOW = 1_000_000

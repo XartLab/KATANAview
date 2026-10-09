@@ -1,5 +1,5 @@
 import { loadSimDirectory, type Quote24h } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import {
   EMPTY_SELECTION, MARKET_LETTER, clickSelection, cursorAfterRemove, filterRows, formatAmount, formatChange, formatFunding, formatPrice,
   moveCursor, nextSort, priceMoves, sortRows, watchRow, type WatchRow,

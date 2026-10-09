@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { SIM_EPOCH } from './minute'
 import { simDepth } from './depth'
 import { SIM_INSTRUMENTS } from './sim-market'

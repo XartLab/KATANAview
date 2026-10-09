@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { HEAT_LUT_SIZE, heatColor, heatLut, heatPosition, paletteColor, type HeatStop } from './heat-color'
 
 // ATAS Web 第 1 套色板（2026-10-07 从它设置面板的色板条取色）的头尾与中间三个色标。

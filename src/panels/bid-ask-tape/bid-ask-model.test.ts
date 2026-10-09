@@ -1,6 +1,6 @@
 import type { Quote, Trade } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { MAX_ROWS, addTrades, emptyTape, spreadCsv, type SpreadRow } from './bid-ask-model'
 
 const quote = (bid: number, ask: number): Quote => ({ bid, bidSize: 1, ask, askSize: 1 })

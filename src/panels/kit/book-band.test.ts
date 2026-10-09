@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { bandGrouping, bandSides, levelsOf } from './book-band'
 
 const level = (price: number, amount: number) => ({ price, amount })

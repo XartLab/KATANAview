@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { footprintRows } from '../model/footprint'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { pocIndex, profileRows, valueArea } from './profile'

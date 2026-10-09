@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import { SPREAD_COLUMN_IDS, drawSpreadTape, layoutSpreadColumns, spreadPalette, type SpreadPalette } from './bid-ask-draw'
 import type { SpreadRow } from './bid-ask-model'

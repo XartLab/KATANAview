@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { candleRadius, candleShape, candleWidth, insetBody, wickWidth } from './candle-geometry'
 
 describe('K 线几何（照 OpenMarket）', () => {

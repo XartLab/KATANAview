@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import { bidAskView } from './bid-ask-settings'
 import { bidAskSpec } from './spec'

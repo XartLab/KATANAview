@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { correlation, histogram, logReturns, maxDrawdown, mean, simpleReturns, stdev, volatility } from './calc'
 import vectors from './calc.vectors.json'
 
