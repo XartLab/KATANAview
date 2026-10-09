@@ -35,6 +35,7 @@ Run these before you open a pull request. CI runs the same.
 
 ```bash
 pnpm install
+pnpm check         # format and lint (Vite+)
 pnpm test          # unit tests
 pnpm typecheck
 pnpm e2e           # browser tests
@@ -50,8 +51,8 @@ merged back there.
 
 ## Code style
 
-- TypeScript strict, no semicolons, single quotes. Do not run a repository-wide formatter;
-  only touch what you change.
+- TypeScript strict, no semicolons, single quotes, 120 columns. Formatting and lint go through Vite+ (configured in
+  `vite.config.ts`): run `pnpm exec vp check --fix` after editing; `pnpm check` fails on any warning. Markdown is not auto-formatted.
 - Files and directories are kebab-case (`price-scale.ts`), one responsibility per file, unit tests next to the source (`price-scale.test.ts`).
 - Dependencies between layers only point down; the rules are checked by dependency-cruiser.
   See [docs/architecture/boundaries.md](docs/architecture/boundaries.md).
