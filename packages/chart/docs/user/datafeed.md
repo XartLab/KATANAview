@@ -39,6 +39,8 @@ type Datafeed = {
   // 下面几个可选：数据源没有逐笔、盘口或汇总就不提供
   getTrades?(request: TradesRequest): Promise<Trade[]>
   subscribeTrades?(request: { symbol: string }, onTrades: (trades: Trade[]) => void, onStatus?: FeedStatusListener): () => void
+  getLiquidations?(request: TradesRequest): Promise<Liquidation[]>
+  subscribeLiquidations?(request: { symbol: string }, onLiquidations: (liquidations: Liquidation[]) => void, onStatus?: FeedStatusListener): () => void
   subscribeDepth?(request: { symbol: string }, onDepth: (update: DepthUpdate) => void, onStatus?: FeedStatusListener): () => void
   getDepthHistory?(request: DepthHistoryRequest): Promise<DepthSnapshot[]>
   getVolumeAtPrice?(request: VolumeAtPriceRequest): Promise<PriceVolume[]>
@@ -72,6 +74,13 @@ type FeedStatusListener = (live: boolean, message?: string) => void
 - 按撮合顺序，后一笔的 `before` 就是前一笔的 `after`。同一张主动单扫出的几笔（同一毫秒）盘口在整张单撮合完才变：
   前几笔的 `after` 与 `before` 相同，所以扫过卖一的那几笔价格高于 `before.ask`（扫过买一的低于 `before.bid`）。
 - **给不了就不填。** 依赖它的列与配色（价差内 / 价差外、成交时的挂单量）显示为空，不猜。
+
+### 强平
+
+- `Liquidation`：`{ id, time, price, amount, side }`，照 Tardis.dev 归一化数据的 liquidation 与币安的 forceOrder 流。
+  `side` 是强平单的方向：`sell` 是多头仓位被强平（强平单卖出），`buy` 是空头仓位被强平。`amount` 是数量（基础币）。
+- `getLiquidations`、`subscribeLiquidations` 的规则同逐笔的 `getTrades`、`subscribeTrades`。只有永续、期货这类有杠杆的品种有；
+  数据源没有强平就不提供，有但这个品种没有就返回空、不推。
 
 ### 盘口
 

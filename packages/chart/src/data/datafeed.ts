@@ -28,6 +28,12 @@ export type Quote = { bid: number; bidSize: number; ask: number; askSize: number
  */
 export type Trade = { id: string; time: number; price: number; amount: number; side: 'buy' | 'sell' | 'unknown'; before?: Quote; after?: Quote }
 
+/**
+ * 一笔强平（照 Tardis.dev 归一化数据的 liquidation 与币安 forceOrder 流，2026-10-09 读自其文档）：side 是强平单的方向，
+ * sell 是多头仓位被强平（强平单卖出），buy 是空头仓位被强平。amount 是数量（基础币，同成交）。
+ */
+export type Liquidation = { id: string; time: number; price: number; amount: number; side: 'buy' | 'sell' }
+
 export type TradesRequest = {
   symbol: string
   /** 只要 time ≥ start 的；不传 = 不限。 */
@@ -84,6 +90,10 @@ export type Datafeed = {
   getTrades?(request: TradesRequest): Promise<Trade[]>
   /** 实时逐笔：按批推，批内升序，从订阅那一刻起不重不漏（断线重连的空档由数据源补上，跟盘口一样）。返回取消订阅函数。 */
   subscribeTrades?(request: { symbol: string }, onTrades: (trades: Trade[]) => void, onStatus?: FeedStatusListener): () => void
+  /** 强平历史：升序返回，时间在 [start, end] 里最近的最多 limit 笔；规则同 getTrades。数据源没有强平就不提供。 */
+  getLiquidations?(request: TradesRequest): Promise<Liquidation[]>
+  /** 实时强平：按批推，批内升序，不重不漏（规则同 subscribeTrades）。返回取消订阅函数。 */
+  subscribeLiquidations?(request: { symbol: string }, onLiquidations: (liquidations: Liquidation[]) => void, onStatus?: FeedStatusListener): () => void
   /**
    * 实时盘口：先推一次整本，之后推增量。序号与断档由数据源负责：断了就重新取整本再推一次 snapshot。
    * 返回取消订阅函数。数据源没有盘口就不提供。
