@@ -11,6 +11,7 @@ import { isBuilt, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
+import { PanelBoundary } from './PanelBoundary'
 import { clampSplitRatio, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
@@ -125,7 +126,7 @@ export function dockSideAt(x: number, y: number, width: number, height: number):
   return 'center'
 }
 
-/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体和设置对话框。 */
+/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体和设置对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
   workspace: ConsoleWorkspace
   widget: PanelInstance
@@ -155,7 +156,7 @@ function ActivePanel({ workspace, widget, controller, openDialog, frame }: {
   }
   const Body = spec.Body
   return <>
-    <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}><Body ctx={ctx} /></PaneFrame>
+    <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}><PanelBoundary resetKey={widget}><Body ctx={ctx} /></PanelBoundary></PaneFrame>
     {isBuilt(widget.kind) && <SettingsDialog ctx={ctx} title={widgetLabel(widget)} open={settingsTarget !== null} target={settingsTarget ?? ''}
       onTarget={setSettingsTarget} onOpenChange={(open) => { if (!open) setSettingsTarget(null) }} />}
     {isBuilt(widget.kind) && <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />}

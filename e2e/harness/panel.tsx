@@ -1,7 +1,7 @@
 import { createStore } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { sourceById } from '../../src/connections/sources'
 import type { PanelKind } from '../../src/panels/catalog'
@@ -22,6 +22,7 @@ import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/wat
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
 import { PAINTERS } from '../../src/painters'
+import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -38,6 +39,7 @@ import '../../src/styles/symbol.css'
 // connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
+// 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
@@ -140,9 +142,15 @@ function Harness() {
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
   return <>
-    <Body ctx={ctx} />
+    <PanelBoundary resetKey={state}><Crash><Body ctx={ctx} /></Crash></PanelBoundary>
     {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
   </>
+}
+
+/** 测面板出错用：window.harnessCrash 为真时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
+function Crash({ children }: { children: ReactNode }) {
+  if ((window as { harnessCrash?: boolean }).harnessCrash) throw new Error('测试台让面板抛的错')
+  return children
 }
 
 createRoot(document.getElementById('root')!).render(
