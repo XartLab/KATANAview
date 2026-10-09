@@ -132,7 +132,9 @@ function lastPriceLabel(frame: Frame): AxisLabel {
   const last = frame.last ?? shown
   const lines = [frame.price.format(last.close, frame.precision)]
   const interval = frame.options.intervalMs
-  if (frame.options.lastPrice.countdown && interval !== null) {
+  const { countdown, note } = frame.options.lastPrice
+  if (countdown && note) lines.push(note)
+  else if (countdown && interval !== null) {
     const left = last.time + interval - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }

@@ -1,4 +1,4 @@
-import { tradeBars, type Bar, type Datafeed, type Trade, type TradeBarRule, type TradeBars } from '@katanaview/chart'
+import { tradeBars, type Bar, type BarProgress, type Datafeed, type Trade, type TradeBarRule, type TradeBars } from '@katanaview/chart'
 
 // 逐笔建柱的数据服务（#101、#102）：在订单流 Worker 里按天取逐笔、建柱，再接着实时成交往下建；图表只收建好的柱。
 // 柱每个 UTC 日开头断开（图表包决策记录 0011），所以按整天取：先建今天（从 0 点到现在），出图，再一天一天往前补到「加载天数」
@@ -27,14 +27,15 @@ export type SeriesOptions = { symbol: string; rule: TradeBarRule; tickSize: numb
  * - building：正在建第 day 天（0 是今天，1 是昨天…）的柱，done 是这一天建到了几成。
  * - bars：今天的柱建好了（整份），之后的实时更新按它的序号。
  * - update：实时成交改了今天的柱：从第 from 根起换成 bars（第一根可能是改最后一根，其余是新开的）。
+ *   bars、update 都带正在形成的那根还差多少收柱（progress，照 ATAS 的 Bar Timer）。
  * - older：更早的一天建好了，接在左边。
  * - done：加载天数都补完了；更早的哪一天没建出来时带上原因（今天的柱照常，实时照常）。
  * - live：实时连接的状态；error：今天的柱建不出来，停了（退订实时）。
  */
 export type SeriesEvent =
   | { type: 'building'; day: number; done: number }
-  | { type: 'bars'; bars: Bar[] }
-  | { type: 'update'; from: number; bars: Bar[] }
+  | { type: 'bars'; bars: Bar[]; progress: BarProgress | null }
+  | { type: 'update'; from: number; bars: Bar[]; progress: BarProgress | null }
   | { type: 'older'; bars: Bar[] }
   | { type: 'done'; message?: string }
   | { type: 'live'; live: boolean; message?: string }
@@ -75,10 +76,10 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
       const from = absorb(batch)
       if (today.bars.length > limit) {
         today.trim(limit / 2)
-        emit({ type: 'bars', bars: [...today.bars] })
+        emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
         return
       }
-      if (from < today.bars.length) emit({ type: 'update', from, bars: today.bars.slice(from) })
+      if (from < today.bars.length) emit({ type: 'update', from, bars: today.bars.slice(from), progress: today.progress() })
     }, (live, message) => { if (!signal.aborted) emit({ type: 'live', live, message }) })
   } catch (error) {
     emit({ type: 'error', message: reason(error) })
@@ -137,7 +138,7 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
     const queued = queue ?? []
     queue = null
     absorb(queued)
-    emit({ type: 'bars', bars: [...today.bars] })
+    emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
     // 更早的几天：没有成交的那天（周末、节假日、数据开始之前）跳过接着往前；哪一天建不出来就停在那里，今天的柱与实时照常。
     for (let day = 1; day < options.days; day++) {
       const older = tradeBars(rule, tickSize)

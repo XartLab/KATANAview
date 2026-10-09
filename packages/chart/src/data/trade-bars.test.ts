@@ -140,6 +140,42 @@ describe('逐笔建柱：收柱规则', () => {
   })
 })
 
+describe('逐笔建柱：还差多少收柱（照 ATAS 的 Bar Timer）', () => {
+  const progress = (rule: TradeBarRule, trades: readonly Trade[], tickSize = 1) => {
+    const builder = tradeBars(rule, tickSize)
+    builder.push(trades)
+    return builder.progress()
+  }
+
+  it('Tick 差几笔、Volume 差多少量、Delta 的绝对值差多少；刚收完那一刻没有正在形成的柱', () => {
+    expect(progress({ type: 'tick', trades: 3 }, prints([1, 2]))).toEqual({ unit: 'trades', left: 1 })
+    expect(progress({ type: 'tick', trades: 3 }, prints([1, 2, 3]))).toBeNull()
+    expect(progress({ type: 'tick', trades: 3 }, prints([1, 2, 3, 4]))).toEqual({ unit: 'trades', left: 2 })
+    expect(progress({ type: 'volume', volume: 10 }, [trade(0, 100, 4), trade(0, 100, 4)])).toEqual({ unit: 'volume', left: 2 })
+    expect(progress({ type: 'delta', delta: 5 }, [trade(0, 100, 3, 'buy'), trade(1, 100, 1, 'sell')])).toEqual({ unit: 'delta', left: 3 })
+  })
+
+  it('Range、Renko：往上、往下收柱里近的那个，按最小价位数', () => {
+    // 高 101、低 99、收 99：往上到 103 差 4，往下到 97 差 2。
+    expect(progress({ type: 'range', ticks: 4 }, prints([100, 101, 99]))).toEqual({ unit: 'ticks', left: 2 })
+    // 最小价位 0.25：高 100.5、低 99.75、收 99.75，往下到 99.5 差 1 跳（不是 0.01 的几十跳）。
+    expect(progress({ type: 'range', ticks: 4 }, prints([100, 100.5, 99.75]), 0.25)).toEqual({ unit: 'ticks', left: 1 })
+    // 砖从 100 起：往上到 110、往下到 90；收 108 差 2。
+    expect(progress({ type: 'renko', ticks: 10 }, prints([103, 108]))).toEqual({ unit: 'ticks', left: 2 })
+    // 收了一块往上的砖（100–110）之后：顺着走到 120 差 8，反转要到 90 差 22。
+    expect(progress({ type: 'renko', ticks: 10 }, prints([103, 108, 110, 112]))).toEqual({ unit: 'ticks', left: 8 })
+  })
+
+  it('Reversal：过了 Probe 之后差几跳回撤到收柱，没过 Probe 时不知道；时间柱、一笔一根没有', () => {
+    const rule: TradeBarRule = { type: 'reversal', probe: 3, value: 2 }
+    expect(progress(rule, prints([100, 101]))).toBeNull()
+    expect(progress(rule, prints([100, 101, 103]))).toEqual({ unit: 'ticks', left: 2 })
+    expect(progress(rule, prints([100, 101, 103, 102]))).toEqual({ unit: 'ticks', left: 1 })
+    expect(progress({ type: 'time', ms: 60_000 }, prints([1]))).toBeNull()
+    expect(progress({ type: 'trades', merge: true }, prints([1]))).toBeNull()
+  })
+})
+
 describe('逐笔建柱：价位明细', () => {
   it('每个价位的主动买、主动卖、笔数；方向不明的只进量与笔数；价格升序、按最小价位换回不带浮点误差', () => {
     const [bar] = build({ type: 'tick', trades: 10 }, [

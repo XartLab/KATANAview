@@ -89,8 +89,9 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
       label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
-      // 回放时不显示倒计时：倒计时按墙上时间数，回放的 K 线不按墙上时间收（#132）。
-      countdown: !replay && settings.countdown !== false && settings.axisCountdown !== 'off',
+      // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
+      // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
+      countdown: !(replay && settings.barType === 'time') && settings.countdown !== false && settings.axisCountdown !== 'off',
     },
     maxima: rows ? 'off' : (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',

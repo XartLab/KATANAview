@@ -37,7 +37,7 @@ const fields: FieldSpec[] = [
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
 
   { key: 'precision', label: '价格精度', tab: 'source', type: 'enum', default: 'auto', options: [['auto', '自动'], ['0', '1'], ['1', '0.1'], ['2', '0.01'], ['3', '0.001'], ['4', '0.0001'], ['5', '0.00001'], ['6', '0.000001']] },
-  { key: 'countdown', label: 'K 线倒计时', tab: 'source', type: 'bool', default: true },
+  { key: 'countdown', label: 'K 线倒计时', tab: 'source', type: 'bool', default: true, tip: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）' },
   { key: 'priceLine', label: '现价线', tab: 'source', type: 'bool', default: true },
   { key: 'weekendFilter', label: '过滤周末', tab: 'source', type: 'bool', default: false },
   { key: 'compactLegend', label: '紧凑图例', tab: 'source', type: 'bool', default: false },

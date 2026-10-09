@@ -28,9 +28,18 @@ export type TradeBarRule =
   | { type: 'reversal'; probe: number; value: number }
   | { type: 'trades'; merge: boolean }
 
+/**
+ * 正在形成的那根还差多少收柱（照 ATAS 开源的 Bar Timer，Technical/BarTimer.cs，2026-10-09 读）：Tick 差几笔、Volume 差多少量、
+ * Delta 的绝对值差多少；Range、Renko 差几个最小价位（往上、往下收柱里近的那个，跟 ATAS 一样）；Reversal 过了 Probe 之后差几个最小价位
+ * 回撤到收柱，没过 Probe 时不知道（ATAS 写 N/A）。
+ */
+export type BarProgress = { unit: 'trades' | 'volume' | 'delta' | 'ticks'; left: number }
+
 export type TradeBars = {
   /** 建出的柱，时间升序（几根可以同一毫秒开）；最后一根可能还在形成。每次 push 之后是新的一份。 */
   readonly bars: readonly Bar[]
+  /** 正在形成的那根还差多少收柱；没有正在形成的柱（刚收完、还没有成交）、时间柱与一笔一根时是 null。 */
+  progress(): BarProgress | null
   /** 加一批逐笔（时间升序，接在上一批后面；比上一笔早的跳过）。返回这批改到的第一根柱的序号，这批没有成交时是 bars.length。 */
   push(trades: readonly Trade[]): number
   /** 只留最后 keep 根（Order Flow 一笔一根，实时一直往下建时丢掉最早的）。 */
@@ -207,6 +216,30 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     },
     trim(keep) {
       if (bars.length > keep) bars = bars.slice(bars.length - keep)
+    },
+    progress() {
+      const bar = forming
+      if (!bar) return null
+      switch (rule.type) {
+        case 'tick': return { unit: 'trades', left: rule.trades - bar.trades }
+        case 'volume': return { unit: 'volume', left: rule.volume - bar.volume }
+        case 'delta': return { unit: 'delta', left: rule.delta - Math.abs(bar.delta) }
+        // 高低差到 N 收：往上到 low + N、往下到 high − N。
+        case 'range': return { unit: 'ticks', left: Math.min(bar.low + rule.ticks - bar.close, bar.close - (bar.high - rule.ticks)) }
+        case 'renko': {
+          // 跟 bricks() 同一个边：顺着走一块砖、反转两块砖。
+          const up = (dir < 0 ? last + rule.ticks : last) + rule.ticks
+          const down = (dir > 0 ? last - rule.ticks : last) - rule.ticks
+          return { unit: 'ticks', left: Math.min(up - bar.close, bar.close - down) }
+        }
+        case 'reversal': {
+          const lefts: number[] = []
+          if (bar.high - bar.open >= rule.probe) lefts.push(rule.value - (bar.high - bar.close))
+          if (bar.open - bar.low >= rule.probe) lefts.push(rule.value - (bar.close - bar.low))
+          return lefts.length ? { unit: 'ticks', left: Math.min(...lefts) } : null
+        }
+        case 'time': case 'trades': return null
+      }
     },
   }
 }

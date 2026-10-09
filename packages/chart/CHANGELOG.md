@@ -90,7 +90,9 @@ Nothing has been released yet. This entry describes what the engine does today.
   (`lastTime`).
 - **Bars built from trades.** `tradeBars` turns a stream of trades into time bars or any of six
   non-time bar types, after ATAS: Tick, Volume, Delta, Range, Renko (with wicks) and Reversal
-  (probe and value). Every bar also carries the volume at each price it traded, split into buyer-
+  (probe and value). `progress()` says how far the forming bar is from closing, after ATAS's Bar
+  Timer, and `lastPrice.note` puts any such text under the last-price label in place of the
+  countdown. Every bar also carries the volume at each price it traded, split into buyer-
   and seller-initiated, and the highest and lowest running delta inside the bar, so footprints,
   cluster statistics and delta studies can all read the same numbers. The per-price rows are packed
   into one flat number array per bar (`PRICE_VOLUME` gives the layout, `priceVolumeRows` unpacks
