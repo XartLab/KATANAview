@@ -102,6 +102,13 @@ Nothing has been released yet. This entry describes what the application does to
   has a legend row with its close, where you can hide it, open its settings (axis, line, area,
   candles or bars, colour) or remove it; the object tree lists them in their own section. Agents add
   one with `addLayer` and `ref: 'compare'`.
+- **Bid and ask lines.** In the chart's settings, Price axis › "买一 / 卖一" (Bid / Ask) draws the best
+  bid and the best ask from the live order book as two dashed lines across the chart with named
+  labels on the price axis, as TradingView's Bid and Ask lines and labels do. Lines and labels switch
+  on separately (off, label, line or both; off by default) and the two colours are set next to it —
+  left empty they follow the order-flow bid and ask colours of the theme. The lines move with every
+  quote and disappear while the order book is disconnected or the source has none; the last price is
+  never drawn in their place.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate

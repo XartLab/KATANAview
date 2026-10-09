@@ -346,6 +346,7 @@ export const AXIS_LABEL = [
   ['both', '两者'],
 ] as const
 export const COLOR_HINT = '留空用主题色（涨跌约定跟市场走）'
+export const BID_ASK_COLOR_HINT = '留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）'
 
 export const labelOf = (options: readonly (readonly [string, string])[], value: unknown) =>
   options.find(([id]) => id === value)?.[1] ?? String(value)
