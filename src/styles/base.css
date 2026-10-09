@@ -1,37 +1,163 @@
 /* Latin faces ship with the app; CJK falls back through the KATANA font stack in tokens.json. */
-@font-face { font-family: "Barlow Condensed"; src: url("../../design/fonts/barlow-semibold-full.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Barlow Condensed"; src: url("../../design/fonts/barlow-bold-full.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "DM Mono"; src: url("../../design/fonts/dm-regular-full.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Maple Mono NF CN"; src: url("../../design/fonts/maple-medium-latin.woff2") format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0000-024F; }
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../../design/fonts/barlow-semibold-full.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../../design/fonts/barlow-bold-full.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('../../design/fonts/dm-regular-full.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Maple Mono NF CN';
+  src: url('../../design/fonts/maple-medium-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-024F;
+}
 
-* { box-sizing: border-box; }
-html, body, #root { height: 100%; min-width: 320px; margin: 0; }
-body { background: var(--bg-100); color: var(--ink-100); color-scheme: dark; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-[hidden] { display: none !important; }
-svg.lucide { width: 16px; height: 16px; stroke-width: 1.5; stroke-linecap: square; flex: none; }
-textarea { padding: var(--space-2); border: 1px solid var(--line-100); background: var(--bg-000); box-shadow: var(--recess); color: var(--ink-100); border-radius: var(--radius-sm); }
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  min-width: 320px;
+  margin: 0;
+}
+body {
+  background: var(--bg-100);
+  color: var(--ink-100);
+  color-scheme: dark;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+[hidden] {
+  display: none !important;
+}
+svg.lucide {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  flex: none;
+}
+textarea {
+  padding: var(--space-2);
+  border: 1px solid var(--line-100);
+  background: var(--bg-000);
+  box-shadow: var(--recess);
+  color: var(--ink-100);
+  border-radius: var(--radius-sm);
+}
 
-.kc-app { display: flex; flex-direction: column; width: 100%; height: 100dvh; min-height: 420px; background: var(--bg-100); color: var(--ink-100); font: 13px/1.45 var(--font-sans); }
-.kc-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.kc-muted { color: var(--ink-300); }
-.kc-spacer { flex: 1; }
-.kc-route-message { align-items: flex-start; justify-content: center; gap: var(--space-3); padding: var(--space-6); }
-.kc-route-message a { color: var(--signal-orange); }
-.kc-file-button { position: relative; overflow: hidden; cursor: pointer; }
-.kc-file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.kc-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  min-height: 420px;
+  background: var(--bg-100);
+  color: var(--ink-100);
+  font: 13px/1.45 var(--font-sans);
+}
+.kc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.kc-muted {
+  color: var(--ink-300);
+}
+.kc-spacer {
+  flex: 1;
+}
+.kc-route-message {
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+.kc-route-message a {
+  color: var(--signal-orange);
+}
+.kc-file-button {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.kc-file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 
 /* Menus：外观见 ui.css 的 .k-pop；这里只放位置层与目录行的图钉列。 */
-.kc-menu-positioner { z-index: 50; }
-.k-pop:has(.k-pop-check) .k-pop-item:not(:has(.k-pop-check)) .k-pop-label { padding-left: 26px; }
-.kc-tool-menu-row { display: flex; border-bottom: var(--hairline); }
-.kc-tool-menu-row:last-child { border-bottom: 0; }
-.kc-tool-menu-row > .k-pop-item { flex: 1; border-bottom: 0; }
-.kc-pin-item { display: grid; place-items: center; width: 28px; color: var(--ink-400); outline: 0; cursor: pointer; }
-.kc-pin-item[data-checked] { color: var(--signal-orange); }
-.kc-pin-item[data-highlighted] { background: var(--bg-000); color: var(--ink-200); }
-.kc-pin-item svg.lucide { width: 12px; height: 12px; }
-
+.kc-menu-positioner {
+  z-index: 50;
+}
+.k-pop:has(.k-pop-check) .k-pop-item:not(:has(.k-pop-check)) .k-pop-label {
+  padding-left: 26px;
+}
+.kc-tool-menu-row {
+  display: flex;
+  border-bottom: var(--hairline);
+}
+.kc-tool-menu-row:last-child {
+  border-bottom: 0;
+}
+.kc-tool-menu-row > .k-pop-item {
+  flex: 1;
+  border-bottom: 0;
+}
+.kc-pin-item {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  color: var(--ink-400);
+  outline: 0;
+  cursor: pointer;
+}
+.kc-pin-item[data-checked] {
+  color: var(--signal-orange);
+}
+.kc-pin-item[data-highlighted] {
+  background: var(--bg-000);
+  color: var(--ink-200);
+}
+.kc-pin-item svg.lucide {
+  width: 12px;
+  height: 12px;
+}

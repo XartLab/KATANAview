@@ -20,7 +20,11 @@ export function moveRow<T>(rows: readonly T[], from: number, to: number): T[] {
 const LINE = 2
 
 /** table：这一格现在的表格；null 是没有（隐藏了），undefined 是数据刚变、还没重算（沿用上一帧画着的）。 */
-export function tableRowsPrimitive(pane: string, table: () => StudyTable | null | undefined, onReorder: (keys: string[]) => void): ChartPrimitive {
+export function tableRowsPrimitive(
+  pane: string,
+  table: () => StudyTable | null | undefined,
+  onReorder: (keys: string[]) => void,
+): ChartPrimitive {
   let host: PrimitiveHost | null = null
   /** 上一帧画着的表格、量的行名列宽与行边（CSS 像素）：命中测试按画面上看到的来（数据刚变、指标还没重算时也能拖）。 */
   let shown: StudyTable | null = null
@@ -36,13 +40,21 @@ export function tableRowsPrimitive(pane: string, table: () => StudyTable | null 
   return {
     pane,
     layer: 'top',
-    attached(next) { host = next },
-    detached() { host = null },
+    attached(next) {
+      host = next
+    },
+    detached() {
+      host = null
+    },
     draw(scope) {
       const live = table()
       const current = live === undefined ? shown : live
       shown = current
-      if (!current || current.rows.length === 0) { header = 0; edges = []; return }
+      if (!current || current.rows.length === 0) {
+        header = 0
+        edges = []
+        return
+      }
       const { ctx, dpr, options } = scope
       const width = headerWidth(ctx, options.font, dpr, current.rows)
       header = width / dpr
@@ -82,14 +94,27 @@ export function tableRowsPrimitive(pane: string, table: () => StudyTable | null 
         id: `table-rows:${pane}`,
         cursor: 'grab',
         drag: {
-          move(_x, y) { drag = { from, to: rowAt(y), y }; host?.requestUpdate() },
+          move(_x, y) {
+            drag = { from, to: rowAt(y), y }
+            host?.requestUpdate()
+          },
           end() {
             const moved = drag && drag.to !== drag.from ? drag : null
             drag = null
-            if (moved) onReorder(moveRow(current.rows.map((row) => row.key), moved.from, moved.to))
+            if (moved)
+              onReorder(
+                moveRow(
+                  current.rows.map((row) => row.key),
+                  moved.from,
+                  moved.to,
+                ),
+              )
             host?.requestUpdate()
           },
-          cancel() { drag = null; host?.requestUpdate() },
+          cancel() {
+            drag = null
+            host?.requestUpdate()
+          },
         },
       }
     },

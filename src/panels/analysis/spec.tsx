@@ -18,19 +18,61 @@ export const analysisSpec: PanelSpec = {
   kind: 'analysis',
   tabs: [['analysis', '分析']],
   fields: [
-    { key: 'tool', label: '工具', tab: 'analysis', type: 'enum', default: BUILT_IN_TOOLS[0].id, options: BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name] as const) },
-    { key: 'interval', label: '周期', tab: 'analysis', type: 'enum', default: 'H1', options: INTERVALS, tip: '取 K 线的周期' },
-    { key: 'count', label: '根数', tab: 'analysis', type: 'number', default: 200, min: 20, max: 2000, step: 10, tip: '取最近多少根 K 线来算' },
+    {
+      key: 'tool',
+      label: '工具',
+      tab: 'analysis',
+      type: 'enum',
+      default: BUILT_IN_TOOLS[0].id,
+      options: BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name] as const),
+    },
+    {
+      key: 'interval',
+      label: '周期',
+      tab: 'analysis',
+      type: 'enum',
+      default: 'H1',
+      options: INTERVALS,
+      tip: '取 K 线的周期',
+    },
+    {
+      key: 'count',
+      label: '根数',
+      tab: 'analysis',
+      type: 'number',
+      default: 200,
+      min: 20,
+      max: 2000,
+      step: 10,
+      tip: '取最近多少根 K 线来算',
+    },
     // 自选列表的选择在工具条上（工具按自选算时才出现），设置页里不列。
     { key: 'list', label: '自选列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
   ],
   tools: [
     groupTool,
     symbolTool,
-    { id: 'tool', label: '工具', side: 'left', keep: true, render: (ctx) => <AnalysisToolPicker ctx={ctx} />, menu: (ctx) => ({ type: 'submenu', label: '工具', entries: toolEntries(ctx) }) },
+    {
+      id: 'tool',
+      label: '工具',
+      side: 'left',
+      keep: true,
+      render: (ctx) => <AnalysisToolPicker ctx={ctx} />,
+      menu: (ctx) => ({ type: 'submenu', label: '工具', entries: toolEntries(ctx) }),
+    },
     // 列表清单在个人偏好里，⋮ 菜单拿不到，只说去哪儿选。
-    { id: 'list', label: '自选列表', side: 'left', keep: true, render: (ctx) => <AnalysisListPicker ctx={ctx} />, menu: () => ({ type: 'item', label: '自选列表：放宽面板后在工具条上选', disabled: true, onSelect: () => {} }) },
+    {
+      id: 'list',
+      label: '自选列表',
+      side: 'left',
+      keep: true,
+      render: (ctx) => <AnalysisListPicker ctx={ctx} />,
+      menu: () => ({ type: 'item', label: '自选列表：放宽面板后在工具条上选', disabled: true, onSelect: () => {} }),
+    },
   ],
   Body: AnalysisBody,
-  status: (instance) => (boundKeys(builtInTool(instance.config.settings.tool).definition).has('symbol') && instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  status: (instance) =>
+    boundKeys(builtInTool(instance.config.settings.tool).definition).has('symbol') && instance.symbol === null
+      ? 'no-symbol'
+      : 'disconnected',
 }

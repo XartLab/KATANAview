@@ -25,7 +25,10 @@ function recorder() {
       if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
       return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle, stroke: target.strokeStyle })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
@@ -46,7 +49,25 @@ function frame(patch: Partial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame
   price.setHeight(300)
   price.autoFit(90, 110, 108)
   // 跟引擎一样带上内置的可画层（极值、最高最低、动量箭头、脉冲）。
-  return { bars, time, price, options, precision: 2, now, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 }, primitives: builtinPrimitives() }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 2,
+    now,
+    layout: {
+      width: 460,
+      height: 328,
+      paneWidth: 400,
+      paneHeight: 300,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+    primitives: builtinPrimitives(),
+  }
 }
 
 describe('主层', () => {
@@ -78,7 +99,12 @@ describe('主层', () => {
     drawMain(ctx, view)
     expect(calls.some((call) => call.op === 'fill' && call.args[0] === 'evenodd')).toBe(true)
     expect(calls.filter((call) => call.op === 'roundRect').length).toBeGreaterThan(bars.length)
-    expect(calls.some((call) => call.op === 'fillRect' && call.fill === DEFAULT_OPTIONS.colors.background && (call.args[2] as number) < 50)).toBe(false)
+    expect(
+      calls.some(
+        (call) =>
+          call.op === 'fillRect' && call.fill === DEFAULT_OPTIONS.colors.background && (call.args[2] as number) < 50,
+      ),
+    ).toBe(false)
   })
 
   it('现价标签带倒计时', () => {
@@ -104,7 +130,10 @@ describe('主层', () => {
 
   it('关掉倒计时就只有价格', () => {
     const { ctx, calls } = recorder()
-    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, note: null, pulse: true, momentum: true } }))
+    drawMain(
+      ctx,
+      frame({ lastPrice: { line: true, label: 'both', countdown: false, note: null, pulse: true, momentum: true } }),
+    )
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('00:45')
   })
 
@@ -112,10 +141,18 @@ describe('主层', () => {
     const ticksDrawn = (view: Frame) => {
       const { ctx, calls } = recorder()
       drawMain(ctx, view)
-      return calls.filter((call) => call.op === 'fillText' && call.fill === DEFAULT_OPTIONS.colors.text && call.args[1] === 400 + PILL.notch + PILL.padding)
+      return calls
+        .filter(
+          (call) =>
+            call.op === 'fillText' &&
+            call.fill === DEFAULT_OPTIONS.colors.text &&
+            call.args[1] === 400 + PILL.notch + PILL.padding,
+        )
         .map((call) => ({ text: call.args[0] as string, y: call.args[2] as number }))
     }
-    const plain = frame({ lastPrice: { line: true, label: 'line', countdown: true, note: null, pulse: true, momentum: true } })
+    const plain = frame({
+      lastPrice: { line: true, label: 'line', countdown: true, note: null, pulse: true, momentum: true },
+    })
     const all = ticksDrawn(plain)
     const shown = ticksDrawn(frame())
     // 现价 99 的标签（价格 + 倒计时两行，高 32px）盖住的那几条刻度没了，其余照画。
@@ -132,7 +169,21 @@ describe('主层', () => {
   })
 
   it('每种图型都能画，不抛错', () => {
-    for (const seriesType of ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline'] as const) {
+    for (const seriesType of [
+      'candles',
+      'hollow',
+      'heikinAshi',
+      'bars',
+      'volumeBars',
+      'columns',
+      'highLow',
+      'line',
+      'lineMarkers',
+      'step',
+      'hlcArea',
+      'area',
+      'baseline',
+    ] as const) {
       const { ctx, calls } = recorder()
       drawMain(ctx, frame({ seriesType }))
       expect(calls.length, seriesType).toBeGreaterThan(5)
@@ -163,19 +214,27 @@ describe('极值与最高最低价', () => {
     const left = recorder()
     drawMain(left.ctx, frame())
     expect(boxes(left.calls)).toHaveLength(2)
-    for (const [index, box] of boxes(left.calls).entries()) expect((box.args[0] as number) + (box.args[2] as number)).toBeLessThan(dots(left.calls)[index].args[0] as number)
+    for (const [index, box] of boxes(left.calls).entries())
+      expect((box.args[0] as number) + (box.args[2] as number)).toBeLessThan(dots(left.calls)[index].args[0] as number)
     const right = recorder()
     const view = frame()
     view.time.rightOffset = 45
     drawMain(right.ctx, view)
     expect(boxes(right.calls)).toHaveLength(2)
-    for (const [index, box] of boxes(right.calls).entries()) expect(box.args[0] as number).toBeGreaterThan(dots(right.calls)[index].args[0] as number)
+    for (const [index, box] of boxes(right.calls).entries())
+      expect(box.args[0] as number).toBeGreaterThan(dots(right.calls)[index].args[0] as number)
   })
 
   it('价格写全，不缩成 K', () => {
     const { ctx, calls } = recorder()
     const view = frame()
-    const big = bars.map((bar) => ({ ...bar, open: bar.open * 1000, high: bar.high * 1000, low: bar.low * 1000, close: bar.close * 1000 }))
+    const big = bars.map((bar) => ({
+      ...bar,
+      open: bar.open * 1000,
+      high: bar.high * 1000,
+      low: bar.low * 1000,
+      close: bar.close * 1000,
+    }))
     view.price.autoFit(90_000, 110_000, 108_000)
     drawMain(ctx, { ...view, bars: big })
     expect(texts(calls)).toEqual(expect.arrayContaining(['110000.00', '90000.00']))
@@ -191,7 +250,8 @@ describe('极值与最高最低价', () => {
     const shown = recorder()
     drawMain(shown.ctx, frame({ highLow: 'both' }))
     expect(texts(shown.calls)).toEqual(expect.arrayContaining(['最高', '最低']))
-    const dashes = (calls: Call[]) => calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).length
+    const dashes = (calls: Call[]) =>
+      calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).length
     const hidden = recorder()
     drawMain(hidden.ctx, frame())
     expect(texts(hidden.calls)).not.toContain('最高')
@@ -203,7 +263,16 @@ describe('动效', () => {
   it('现价标签换色：新底色上叠一层按进度淡出的旧底色', () => {
     const { ctx, calls } = recorder()
     const alphas: unknown[] = []
-    const proxy = new Proxy(ctx, { get: (target, key) => key === 'fill' ? (...args: unknown[]) => { alphas.push([target.fillStyle, target.globalAlpha]); return (target.fill as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
+    const proxy = new Proxy(ctx, {
+      get: (target, key) =>
+        key === 'fill'
+          ? (...args: unknown[]) => {
+              alphas.push([target.fillStyle, target.globalAlpha])
+              return (target.fill as (...a: unknown[]) => void)(...args)
+            }
+          : Reflect.get(target, key),
+      set: (target, key, value) => Reflect.set(target, key, value),
+    })
     drawMain(proxy, { ...frame(), labelFade: { from: '#123456', progress: 0.25 } })
     expect(alphas).toContainEqual(['#123456', 0.75])
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
@@ -218,7 +287,16 @@ describe('动效', () => {
   it('刻度带透明度：淡出中的标签按它的透明度画', () => {
     const { ctx, calls } = recorder()
     const alphas: unknown[] = []
-    const proxy = new Proxy(ctx, { get: (target, key) => key === 'fillText' ? (...args: unknown[]) => { alphas.push(target.globalAlpha); return (target.fillText as (...a: unknown[]) => void)(...args) } : Reflect.get(target, key), set: (target, key, value) => Reflect.set(target, key, value) })
+    const proxy = new Proxy(ctx, {
+      get: (target, key) =>
+        key === 'fillText'
+          ? (...args: unknown[]) => {
+              alphas.push(target.globalAlpha)
+              return (target.fillText as (...a: unknown[]) => void)(...args)
+            }
+          : Reflect.get(target, key),
+      set: (target, key, value) => Reflect.set(target, key, value),
+    })
     // 105 离现价标签（99）够远，不会被它盖住而不画。
     drawMain(proxy, { ...frame(), ticks: { price: [[{ price: 105, alpha: 0.25 }]], time: [] } })
     expect(alphas).toContain(0.25)
@@ -246,16 +324,40 @@ describe('十字线层', () => {
 describe('窗格', () => {
   const rsi: StudyOutput = {
     plots: [{ key: 'rsi', title: 'RSI', kind: 'line', values: [null, 40, 62.5], color: '#9a6fe0' }],
-    bands: [], levels: [{ value: 70, color: 'gray', dashed: true }], levelBands: [{ from: 30, to: 70, color: 'violet' }],
+    bands: [],
+    levels: [{ value: 70, color: 'gray', dashed: true }],
+    levelBands: [{ from: 30, to: 70, color: 'violet' }],
   }
   function withPanes(): Frame {
     const base = frame()
-    const studyPrice = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 })
+    const studyPrice = new PriceScale({
+      mode: 'normal',
+      inverted: false,
+      autoScale: true,
+      marginTop: 0.1,
+      marginBottom: 0.1,
+    })
     studyPrice.setHeight(99)
     studyPrice.autoFit(30, 70, 30)
     const panes: PaneView[] = [
-      { id: 'main', top: 0, height: 200, price: base.price, format: (value) => value.toFixed(2), main: true, studies: [] },
-      { id: 'rsi', top: 201, height: 99, price: studyPrice, format: (value) => formatValue(value, 2), main: false, studies: [{ id: 'rsi', output: rsi, visible: true }] },
+      {
+        id: 'main',
+        top: 0,
+        height: 200,
+        price: base.price,
+        format: (value) => value.toFixed(2),
+        main: true,
+        studies: [],
+      },
+      {
+        id: 'rsi',
+        top: 201,
+        height: 99,
+        price: studyPrice,
+        format: (value) => formatValue(value, 2),
+        main: false,
+        studies: [{ id: 'rsi', output: rsi, visible: true }],
+      },
     ]
     base.price.setHeight(200)
     return { ...base, panes }
@@ -274,10 +376,20 @@ describe('窗格', () => {
     const base = withPanes()
     const delta: StudyOutput = {
       plots: [
-        { key: 'delta', title: 'Delta', kind: 'candles', values: [5, -4, null], color: 'green', colors: [null, '#ffa500', null], ohlc: { open: [0, 0, 0], high: [6, 1, 0], low: [-1, -4, 0] } },
+        {
+          key: 'delta',
+          title: 'Delta',
+          kind: 'candles',
+          values: [5, -4, null],
+          color: 'green',
+          colors: [null, '#ffa500', null],
+          ohlc: { open: [0, 0, 0], high: [6, 1, 0], low: [-1, -4, 0] },
+        },
         { key: 'cvd', title: 'CVD', kind: 'line', values: [1, 2, -1], color: 'green', colors: ['up', 'up', 'down'] },
       ],
-      bands: [], levels: [], levelBands: [],
+      bands: [],
+      levels: [],
+      levelBands: [],
     }
     const scale = base.panes![1].price
     scale.autoFit(-5, 7, 0)
@@ -296,20 +408,32 @@ describe('窗格', () => {
 
   it('副图指标的主图标注画在主图上：点画在主图，K 线按它涂色；隐藏了就不画', () => {
     const base = withPanes()
-    const output: StudyOutput = { ...rsi, marks: { dots: [{ index: 1, price: 105, color: 'dot', size: 8 }], barColors: [null, 'paint', null] } }
+    const output: StudyOutput = {
+      ...rsi,
+      marks: { dots: [{ index: 1, price: 105, color: 'dot', size: 8 }], barColors: [null, 'paint', null] },
+    }
     const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'rsi', output, visible: true }] }]
     const shown = recorder()
     drawMain(shown.ctx, { ...base, panes })
     expect(shown.calls.some((call) => call.op === 'fill' && call.fill === 'dot')).toBe(true)
     expect(shown.calls.some((call) => call.op === 'fill' && call.fill === 'paint')).toBe(true)
     const hidden = recorder()
-    drawMain(hidden.ctx, { ...base, panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', output, visible: false }] }] })
+    drawMain(hidden.ctx, {
+      ...base,
+      panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', output, visible: false }] }],
+    })
     expect(hidden.calls.some((call) => call.fill === 'dot' || call.fill === 'paint')).toBe(false)
   })
 
   it('隐藏的指标不画', () => {
     const frame = withPanes()
-    const hidden = { ...frame, panes: frame.panes!.map((pane) => ({ ...pane, studies: pane.studies.map((study) => ({ ...study, visible: false })) })) }
+    const hidden = {
+      ...frame,
+      panes: frame.panes!.map((pane) => ({
+        ...pane,
+        studies: pane.studies.map((study) => ({ ...study, visible: false })),
+      })),
+    }
     const { ctx, calls } = recorder()
     drawMain(ctx, hidden)
     expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(false)
@@ -333,9 +457,20 @@ describe('窗格', () => {
 
 describe('加上的序列', () => {
   const BLUE = '#4fa3ff'
-  const point = (index: number, close: number, open = close) => ({ index, bar: { time: index * MIN, open, high: Math.max(open, close) + 1, low: Math.min(open, close) - 1, close, volume: 1 } })
+  const point = (index: number, close: number, open = close) => ({
+    index,
+    bar: { time: index * MIN, open, high: Math.max(open, close) + 1, low: Math.min(open, close) - 1, close, volume: 1 },
+  })
   const series = (patch: Partial<SeriesView>, base: Frame): SeriesView => ({
-    id: 's', type: 'line', price: base.price, color: BLUE, up: '#00aa00', down: '#aa0000', points: [point(0, 100), point(2, 104)], label: null, ...patch,
+    id: 's',
+    type: 'line',
+    price: base.price,
+    color: BLUE,
+    up: '#00aa00',
+    down: '#aa0000',
+    points: [point(0, 100), point(2, 104)],
+    label: null,
+    ...patch,
   })
 
   it('线：画在主序列之后，用序列的颜色，跨过没对上的那根直接连过去', () => {
@@ -343,11 +478,24 @@ describe('加上的序列', () => {
     const base = frame({ maxima: 'off' })
     drawMain(ctx, { ...base, series: [series({}, base)] })
     const stroke = calls.findIndex((call) => call.op === 'stroke' && call.stroke === BLUE)
-    expect(stroke).toBeGreaterThan(calls.findIndex((call) => call.op === 'fill' && call.fill === DEFAULT_OPTIONS.colors.up))
+    expect(stroke).toBeGreaterThan(
+      calls.findIndex((call) => call.op === 'fill' && call.fill === DEFAULT_OPTIONS.colors.up),
+    )
     // 这条路径：moveTo 第 0 根、lineTo 第 2 根，中间没有点。
-    const path = calls.slice(calls.lastIndexOf(calls.slice(0, stroke).reverse().find((call) => call.op === 'beginPath')!), stroke)
+    const path = calls.slice(
+      calls.lastIndexOf(
+        calls
+          .slice(0, stroke)
+          .reverse()
+          .find((call) => call.op === 'beginPath')!,
+      ),
+      stroke,
+    )
     const moves = path.filter((call) => call.op === 'moveTo' || call.op === 'lineTo')
-    expect(moves.map((call) => [call.op, call.args[0]])).toEqual([['moveTo', base.time.xOf(0)], ['lineTo', base.time.xOf(2)]])
+    expect(moves.map((call) => [call.op, call.args[0]])).toEqual([
+      ['moveTo', base.time.xOf(0)],
+      ['lineTo', base.time.xOf(2)],
+    ])
     expect(moves[1].args[1]).toBeCloseTo(base.price.yOf(104))
   })
 
@@ -366,7 +514,10 @@ describe('加上的序列', () => {
     const { ctx, calls } = recorder()
     const base = frame({ maxima: 'off' })
     base.time.barSpacing = 30
-    drawMain(ctx, { ...base, series: [series({ type: 'candles', points: [point(0, 104, 100), point(2, 96, 100)] }, base)] })
+    drawMain(ctx, {
+      ...base,
+      series: [series({ type: 'candles', points: [point(0, 104, 100), point(2, 96, 100)] }, base)],
+    })
     const own = calls.filter((call) => call.op === 'fill' && (call.fill === '#00aa00' || call.fill === '#aa0000'))
     expect(own.map((call) => call.fill)).toEqual(expect.arrayContaining(['#00aa00', '#aa0000']))
     // 主序列 3 根、序列 2 根实体。
@@ -376,7 +527,10 @@ describe('加上的序列', () => {
   it('最新值标签在主图价格轴上，底色是序列给的，跟现价标签一起让位', () => {
     const { ctx, calls } = recorder()
     const base = frame({ maxima: 'off' })
-    drawMain(ctx, { ...base, series: [series({ label: { price: 104, text: '104.00', background: BLUE, axis: 'right' } }, base)] })
+    drawMain(ctx, {
+      ...base,
+      series: [series({ label: { price: 104, text: '104.00', background: BLUE, axis: 'right' } }, base)],
+    })
     const label = calls.find((call) => call.op === 'fillText' && call.args[0] === '104.00')!
     expect(label.fill).toBe(readableOn(withAlpha(BLUE, 1)))
     expect(calls.some((call) => call.op === 'fill' && call.fill === withAlpha(BLUE, 1))).toBe(true)
@@ -389,12 +543,35 @@ describe('左价格轴', () => {
   /** 左轴宽 60：整张图 520 宽，绘图区还是 400。左轴上一条线，最新值 1.80。 */
   function withLeft(): Frame {
     const base = frame({ maxima: 'off' })
-    const left = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.05, marginBottom: 0.05 })
+    const left = new PriceScale({
+      mode: 'normal',
+      inverted: false,
+      autoScale: true,
+      marginTop: 0.05,
+      marginBottom: 0.05,
+    })
     left.setHeight(300)
     left.autoFit(1, 2, 1)
-    const points = [0, 2].map((index) => ({ index, bar: { time: index * MIN, open: 1.2, high: 1.8, low: 1.2, close: index === 0 ? 1.2 : 1.8, volume: 1 } }))
-    const series: SeriesView = { id: 's', type: 'line', price: left, color: BLUE, up: '#0a0', down: '#a00', points, label: { price: 1.8, text: '1.80', background: BLUE, axis: 'left' } }
-    return { ...base, layout: { ...base.layout, width: 520, leftWidth: 60 }, leftAxis: { price: left, format: (value) => value.toFixed(2) }, series: [series] }
+    const points = [0, 2].map((index) => ({
+      index,
+      bar: { time: index * MIN, open: 1.2, high: 1.8, low: 1.2, close: index === 0 ? 1.2 : 1.8, volume: 1 },
+    }))
+    const series: SeriesView = {
+      id: 's',
+      type: 'line',
+      price: left,
+      color: BLUE,
+      up: '#0a0',
+      down: '#a00',
+      points,
+      label: { price: 1.8, text: '1.80', background: BLUE, axis: 'left' },
+    }
+    return {
+      ...base,
+      layout: { ...base.layout, width: 520, leftWidth: 60 },
+      leftAxis: { price: left, format: (value) => value.toFixed(2) },
+      series: [series],
+    }
   }
 
   it('除了左轴，别的都平移到绘图区左边画；左轴最后画在最左边，刻度与标签的字靠绘图区右对齐', () => {
@@ -403,12 +580,22 @@ describe('左价格轴', () => {
     drawMain(ctx, view)
     expect(calls.find((call) => call.op === 'translate')!.args).toEqual([60, 0])
     // 左轴整列的底色在主序列之后铺（盖住伸进来的东西）。
-    const column = calls.findIndex((call) => call.op === 'fillRect' && call.args[0] === 0 && call.args[2] === 60 && call.fill === DEFAULT_OPTIONS.colors.background)
+    const column = calls.findIndex(
+      (call) =>
+        call.op === 'fillRect' &&
+        call.args[0] === 0 &&
+        call.args[2] === 60 &&
+        call.fill === DEFAULT_OPTIONS.colors.background,
+    )
     expect(column).toBeGreaterThan(calls.findIndex((call) => call.op === 'stroke' && call.stroke === BLUE))
     // 刻度与最新值都写在 60 − 6（三角）− 5（留白）= 49 处，右对齐。
     const texts = calls.slice(column).filter((call) => call.op === 'fillText')
     expect(texts.find((call) => call.args[0] === '1.80')!.args[1]).toBe(49)
-    expect(texts.filter((call) => /^\d\.\d{2}$/.test(String(call.args[0])) && call.args[0] !== '1.80').every((call) => call.args[1] === 49)).toBe(true)
+    expect(
+      texts
+        .filter((call) => /^\d\.\d{2}$/.test(String(call.args[0])) && call.args[0] !== '1.80')
+        .every((call) => call.args[1] === 49),
+    ).toBe(true)
     // 标签底色是序列的颜色，右轴上照样有主序列的现价。
     expect(calls.slice(column).some((call) => call.op === 'fill' && call.fill === withAlpha(BLUE, 1))).toBe(true)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
@@ -446,8 +633,24 @@ describe('小工具', () => {
   })
 
   it('价格轴标签互相让位，不出格', () => {
-    expect(placeLabels([{ y: 100, lines: ['a'] }, { y: 105, lines: ['b'] }], 300)).toEqual([91, 109])
-    expect(placeLabels([{ y: 295, lines: ['a'] }, { y: 298, lines: ['b'] }], 300)).toEqual([264, 282])
+    expect(
+      placeLabels(
+        [
+          { y: 100, lines: ['a'] },
+          { y: 105, lines: ['b'] },
+        ],
+        300,
+      ),
+    ).toEqual([91, 109])
+    expect(
+      placeLabels(
+        [
+          { y: 295, lines: ['a'] },
+          { y: 298, lines: ['b'] },
+        ],
+        300,
+      ),
+    ).toEqual([264, 282])
   })
 
   it('标签文字颜色跟底色反差', () => {
@@ -467,12 +670,22 @@ describe('小工具', () => {
 })
 
 describe('可画层（照 lightweight-charts 的 primitive）', () => {
-  const marker = (layer: ChartPrimitive['layer'], color: string): ChartPrimitive => ({ layer, draw: (scope) => { scope.ctx.fillStyle = color; scope.ctx.fillRect(0, 0, 1, 1) } })
-  const order = (calls: Call[]) => calls.filter((call) => call.op === 'fillRect' || call.op === 'fill').map((call) => call.fill)
+  const marker = (layer: ChartPrimitive['layer'], color: string): ChartPrimitive => ({
+    layer,
+    draw: (scope) => {
+      scope.ctx.fillStyle = color
+      scope.ctx.fillRect(0, 0, 1, 1)
+    },
+  })
+  const order = (calls: Call[]) =>
+    calls.filter((call) => call.op === 'fillRect' || call.op === 'fill').map((call) => call.fill)
 
   it('底层画在 K 线下面，中层画在 K 线上面；顶层只在上层画布', () => {
     const { ctx, calls } = recorder()
-    drawMain(ctx, { ...frame({ maxima: 'off' }), primitives: [marker('bottom', '#000001'), marker('normal', '#000002'), marker('top', '#000003')] })
+    drawMain(ctx, {
+      ...frame({ maxima: 'off' }),
+      primitives: [marker('bottom', '#000001'), marker('normal', '#000002'), marker('top', '#000003')],
+    })
     const fills = order(calls)
     const candle = fills.indexOf(DEFAULT_OPTIONS.colors.up)
     expect(fills.indexOf('#000001')).toBeGreaterThan(-1)
@@ -486,7 +699,11 @@ describe('可画层（照 lightweight-charts 的 primitive）', () => {
 
   it('画的时候拿到的坐标跟价格轴、时间轴一致；不是这格的不画', () => {
     const seen: number[] = []
-    const probe: ChartPrimitive = { draw: (scope) => { seen.push(scope.x(1), scope.y(100), scope.width, scope.height) } }
+    const probe: ChartPrimitive = {
+      draw: (scope) => {
+        seen.push(scope.x(1), scope.y(100), scope.width, scope.height)
+      },
+    }
     const view = frame()
     drawMain(recorder().ctx, { ...view, primitives: [probe, { ...probe, pane: 'nope' }] })
     expect(seen).toEqual([view.time.xOf(1), view.price.yOf(100), 400, 300])
@@ -494,11 +711,12 @@ describe('可画层（照 lightweight-charts 的 primitive）', () => {
 
   it('价格轴标签跟现价标签一起让位，带名字的往左伸进图里', () => {
     const { ctx, calls } = recorder()
-    const label: ChartPrimitive = { axisLabels: () => [{ price: 99, text: '99.00', title: '委托', background: '#123456' }] }
+    const label: ChartPrimitive = {
+      axisLabels: () => [{ price: 99, text: '99.00', title: '委托', background: '#123456' }],
+    }
     drawMain(ctx, { ...frame(), primitives: [label] })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
     expect(texts).toEqual(expect.arrayContaining(['委托', '99.00']))
     expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
   })
 })
-

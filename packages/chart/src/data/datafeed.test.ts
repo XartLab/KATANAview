@@ -8,16 +8,33 @@ function memoryChart() {
   let bars: Bar[] = []
   const ranges = new Set<(event: { from: number; to: number; count: number }) => void>()
   const main = {
-    setData(next: readonly Bar[]) { bars = normalizeBars(next) },
-    prependData(next: readonly Bar[]) { const result = prependBars(bars, next); bars = result.bars; return result.added },
-    update(bar: Bar) { bars = applyBarUpdate(bars, bar).bars },
+    setData(next: readonly Bar[]) {
+      bars = normalizeBars(next)
+    },
+    prependData(next: readonly Bar[]) {
+      const result = prependBars(bars, next)
+      bars = result.bars
+      return result.added
+    },
+    update(bar: Bar) {
+      bars = applyBarUpdate(bars, bar).bars
+    },
     bars: () => bars,
   }
   return {
-    get bars() { return bars },
+    get bars() {
+      return bars
+    },
     mainSeries: () => main,
-    subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void) { ranges.add(listener); return () => { ranges.delete(listener) } },
-    scroll(from: number) { for (const listener of ranges) listener({ from, to: from + 50, count: bars.length }) },
+    subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void) {
+      ranges.add(listener)
+      return () => {
+        ranges.delete(listener)
+      }
+    },
+    scroll(from: number) {
+      for (const listener of ranges) listener({ from, to: from + 50, count: bars.length })
+    },
   }
 }
 
@@ -28,10 +45,17 @@ function memoryFeed(source: Bar[] = history) {
   let push: ((bar: Bar) => void) | null = null
   const feed: Datafeed = {
     getBars: vi.fn(async ({ start, end, limit }) => {
-      const older = source.filter((item) => (start === undefined || item.time >= start) && (end === undefined || item.time <= end))
+      const older = source.filter(
+        (item) => (start === undefined || item.time >= start) && (end === undefined || item.time <= end),
+      )
       return older.slice(Math.max(0, older.length - limit))
     }),
-    subscribeBars: vi.fn((_request, onBar) => { push = onBar; return () => { push = null } }),
+    subscribeBars: vi.fn((_request, onBar) => {
+      push = onBar
+      return () => {
+        push = null
+      }
+    }),
   }
   return { feed, push: (item: Bar) => push?.(item) }
 }
@@ -43,7 +67,12 @@ describe('数据控制器', () => {
     const chart = memoryChart()
     const { feed, push } = memoryFeed()
     const statuses: FeedStatus[] = []
-    attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, onStatus: (status) => statuses.push(status) })
+    attachDatafeed(chart, feed, {
+      symbol: 'BTCUSDT',
+      interval: '1m',
+      initial: 500,
+      onStatus: (status) => statuses.push(status),
+    })
     await settle()
     expect(chart.bars).toHaveLength(500)
     expect(chart.bars[499].time).toBe(1199 * 60_000)
@@ -82,10 +111,19 @@ describe('数据控制器', () => {
 
   it('没有数据报 empty，出错报 error', async () => {
     const statuses: FeedStatus[] = []
-    attachDatafeed(memoryChart(), memoryFeed([]).feed, { symbol: 'X', interval: '1m', onStatus: (status) => statuses.push(status) })
+    attachDatafeed(memoryChart(), memoryFeed([]).feed, {
+      symbol: 'X',
+      interval: '1m',
+      onStatus: (status) => statuses.push(status),
+    })
     await settle()
     expect(statuses.at(-1)).toMatchObject({ state: 'empty' })
-    const failing: Datafeed = { getBars: async () => { throw new Error('HTTP 451') }, subscribeBars: () => () => {} }
+    const failing: Datafeed = {
+      getBars: async () => {
+        throw new Error('HTTP 451')
+      },
+      subscribeBars: () => () => {},
+    }
     const errors: FeedStatus[] = []
     attachDatafeed(memoryChart(), failing, { symbol: 'X', interval: '1m', onStatus: (status) => errors.push(status) })
     await settle()
@@ -97,10 +135,20 @@ describe('数据控制器', () => {
     function memorySeries() {
       let bars: Bar[] = []
       return {
-        get bars() { return bars },
-        setData(next: readonly Bar[]) { bars = normalizeBars(next) },
-        prependData(next: readonly Bar[]) { const result = prependBars(bars, next); bars = result.bars; return result.added },
-        update(item: Bar) { bars = applyBarUpdate(bars, item).bars },
+        get bars() {
+          return bars
+        },
+        setData(next: readonly Bar[]) {
+          bars = normalizeBars(next)
+        },
+        prependData(next: readonly Bar[]) {
+          const result = prependBars(bars, next)
+          bars = result.bars
+          return result.added
+        },
+        update(item: Bar) {
+          bars = applyBarUpdate(bars, item).bars
+        },
       }
     }
 
@@ -149,11 +197,26 @@ describe('数据控制器', () => {
     it('序列的数据源出错只报在它自己的状态里，主序列照常', async () => {
       const chart = memoryChart()
       const mains: FeedStatus[] = []
-      attachDatafeed(chart, memoryFeed().feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, onStatus: (status) => mains.push(status) })
-      const failing: Datafeed = { getBars: async () => { throw new Error('HTTP 451') }, subscribeBars: () => () => {} }
+      attachDatafeed(chart, memoryFeed().feed, {
+        symbol: 'BTCUSDT',
+        interval: '1m',
+        initial: 500,
+        onStatus: (status) => mains.push(status),
+      })
+      const failing: Datafeed = {
+        getBars: async () => {
+          throw new Error('HTTP 451')
+        },
+        subscribeBars: () => () => {},
+      }
       const statuses: FeedStatus[] = []
       const series = memorySeries()
-      attachDatafeed(chart, failing, { symbol: 'X', interval: '1m', series, onStatus: (status) => statuses.push(status) })
+      attachDatafeed(chart, failing, {
+        symbol: 'X',
+        interval: '1m',
+        series,
+        onStatus: (status) => statuses.push(status),
+      })
       await settle()
       expect(statuses.at(-1)).toMatchObject({ state: 'error', message: 'HTTP 451' })
       expect(mains.at(-1)).toMatchObject({ state: 'ready' })

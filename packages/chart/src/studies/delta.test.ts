@@ -9,15 +9,25 @@ const UP = '#5bd36b'
 const DOWN = '#ff5a5a'
 
 /** 一根柱：levels 是 [价位, 主动买, 主动卖, 方向不明, 笔数]；开收给了就用，柱内 Delta 的高低给了就带上。 */
-function bar(time: number, levels: readonly (readonly [number, number, number, number, number])[], extra: Partial<Bar> = {}): Bar {
+function bar(
+  time: number,
+  levels: readonly (readonly [number, number, number, number, number])[],
+  extra: Partial<Bar> = {},
+): Bar {
   const rows = new Float64Array(levels.length * PRICE_VOLUME.stride)
-  levels.forEach(([price, buy, sell, unknown, trades], index) => rows.set([price, buy + sell + unknown, trades, buy, sell], index * PRICE_VOLUME.stride))
+  levels.forEach(([price, buy, sell, unknown, trades], index) =>
+    rows.set([price, buy + sell + unknown, trades, buy, sell], index * PRICE_VOLUME.stride),
+  )
   const volume = levels.reduce((sum, [, buy, sell, unknown]) => sum + buy + sell + unknown, 0)
   return { time, open: 100, high: 101, low: 99, close: 100, volume, priceVolumes: rows, ...extra }
 }
 
-const run = (compute: (bars: readonly Bar[], inputs: StudyInputs) => ReturnType<typeof delta>, id: string, bars: Bar[], inputs: StudyInputs = {}) =>
-  compute(bars, resolveInputs(studyDef(id)!, inputs))
+const run = (
+  compute: (bars: readonly Bar[], inputs: StudyInputs) => ReturnType<typeof delta>,
+  id: string,
+  bars: Bar[],
+  inputs: StudyInputs = {},
+) => compute(bars, resolveInputs(studyDef(id)!, inputs))
 
 describe('Delta（照 ATAS Delta.cs）', () => {
   const bars = [
@@ -53,13 +63,20 @@ describe('Delta（照 ATAS Delta.cs）', () => {
     const histogram = run(delta, 'delta', bars, { mode: 'histogram' }).plots
     expect(histogram.map((plot) => [plot.key, plot.kind])).toEqual([['delta', 'histogram']])
     expect(histogram[0].colors).toEqual([UP, DOWN, UP])
-    expect(run(delta, 'delta', bars, { mode: 'highLow' }).plots.map((plot) => plot.key)).toEqual(['high', 'low', 'delta'])
+    expect(run(delta, 'delta', bars, { mode: 'highLow' }).plots.map((plot) => plot.key)).toEqual([
+      'high',
+      'low',
+      'delta',
+    ])
     expect(run(delta, 'delta', bars, { mode: 'bars' }).plots[0].kind).toBe('bars')
   })
 
   it('背离点画在主图上：K 线涨 Delta 跌在最高价上方一个跌色点，K 线跌 Delta 涨在最低价下方一个涨色点', () => {
     const { marks } = run(delta, 'delta', bars, { divergenceDots: true })
-    expect(marks!.dots!.map((dot) => [dot.index, dot.price, dot.color, dot.offset])).toEqual([[1, 101, DOWN, -10], [2, 99, UP, 10]])
+    expect(marks!.dots!.map((dot) => [dot.index, dot.price, dot.color, dot.offset])).toEqual([
+      [1, 101, DOWN, -10],
+      [2, 99, UP, 10],
+    ])
     expect(run(delta, 'delta', bars).marks).toBeUndefined()
   })
 
@@ -68,10 +85,19 @@ describe('Delta（照 ATAS Delta.cs）', () => {
     const absorption = output.plots.find((plot) => plot.key === 'absorption')!
     // 第一根：收 5、高 6，上影线 1 > 下影线（开 0 − 低 −1 = 1）不成立，两边一样长，不画；第二根：收 −4 < 开 0，上影线 0.5、下影线 0，不到阈值
     expect(absorption.values).toEqual([null, null, null])
-    const long = run(delta, 'delta', [bar(0, [[100, 3, 0, 0, 1]], { maxDelta: 7, minDelta: 0 })], { absorption: true, absorptionValue: 2 })
+    const long = run(delta, 'delta', [bar(0, [[100, 3, 0, 0, 1]], { maxDelta: 7, minDelta: 0 })], {
+      absorption: true,
+      absorptionValue: 2,
+    })
     const block = long.plots.find((plot) => plot.key === 'absorption')!
     // 收 3、高 7：上影线 4，中点 5，块高 4 ÷ 4 × 2 = 2
-    expect([block.ohlc!.open[0], block.values[0], block.ohlc!.high[0], block.ohlc!.low[0], block.colors![0]]).toEqual([6, 4, 6.2, 3.8, DOWN])
+    expect([block.ohlc!.open[0], block.values[0], block.ohlc!.high[0], block.ohlc!.low[0], block.colors![0]]).toEqual([
+      6,
+      4,
+      6.2,
+      3.8,
+      DOWN,
+    ])
   })
 
   it('没有价位明细时用 K 线的主动买入量，高低按 Delta 与 0', () => {
@@ -99,17 +125,30 @@ describe('累计 Delta（照 ATAS CumulativeDelta.cs）', () => {
 
   it('不清零时一直累计；柱状、线两种样式按累计值正负上色', () => {
     expect(run(cumulativeDelta, 'cvd', bars, { session: 'none' }).plots[0].values).toEqual([4, 2, 4])
-    const line = run(cumulativeDelta, 'cvd', [bars[0], bar(DAY - 60_000, [[100, 0, 9, 0, 1]])], { mode: 'line' }).plots[0]
+    const line = run(cumulativeDelta, 'cvd', [bars[0], bar(DAY - 60_000, [[100, 0, 9, 0, 1]])], { mode: 'line' })
+      .plots[0]
     expect([line.kind, line.colors]).toEqual(['line', [UP, DOWN]])
     expect(run(cumulativeDelta, 'cvd', bars, { mode: 'bars' }).plots[0].kind).toBe('histogram')
   })
 })
 
 describe('Bid Ask、量差柱、每笔成交量', () => {
-  const bars = [bar(0, [[100, 4, 1, 3, 5], [101, 2, 6, 0, 3]], { maxDelta: 4, minDelta: -1 })]
+  const bars = [
+    bar(
+      0,
+      [
+        [100, 4, 1, 3, 5],
+        [101, 2, 6, 0, 3],
+      ],
+      { maxDelta: 4, minDelta: -1 },
+    ),
+  ]
 
   it('Bid Ask：主动买往上、主动卖往下，方向不明的不算（照 ATAS BidAsk.cs）', () => {
-    expect(bidAsk(bars).plots.map((plot) => [plot.key, plot.values[0]])).toEqual([['ask', 6], ['bid', -7]])
+    expect(bidAsk(bars).plots.map((plot) => [plot.key, plot.values[0]])).toEqual([
+      ['ask', 6],
+      ['bid', -7],
+    ])
   })
 
   it('量差柱：开 0、收 Delta、高低为柱内 Delta 的最高最低（照 ATAS AskBidBars.cs）', () => {
@@ -118,6 +157,8 @@ describe('Bid Ask、量差柱、每笔成交量', () => {
   })
 
   it('每笔成交量 = 成交量 ÷ 笔数；没有价位明细时是空（照 ATAS VolumePerTrade.cs）', () => {
-    expect(volumePerTrade([...bars, { time: 1, open: 1, high: 1, low: 1, close: 1, volume: 3 }]).plots[0].values).toEqual([16 / 8, null])
+    expect(
+      volumePerTrade([...bars, { time: 1, open: 1, high: 1, low: 1, close: 1, volume: 3 }]).plots[0].values,
+    ).toEqual([16 / 8, null])
   })
 })

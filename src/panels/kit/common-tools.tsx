@@ -11,53 +11,136 @@ import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from './types'
 // 各面板共用的工具条项：联动组与品种（照 OpenMarket 的 Link 与品种块），都是定位元素，不能隐藏；
 // 冻结与清空给成交带类面板用（freeze-clear.ts）；分段按钮切一个设置（单位、方向、视图……）。
 
-const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [['interval', '周期'], ['crosshair', '十字线'], ['time', '时间'], ['drawings', '绘图']]
+const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [
+  ['interval', '周期'],
+  ['crosshair', '十字线'],
+  ['time', '时间'],
+  ['drawings', '绘图'],
+]
 
 const groupEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '不联动', checked: ctx.instance.group === null, onSelect: () => ctx.dispatch({ type: 'group', group: null }) },
-  ...LINK_GROUPS.map((group): MenuEntry => ({ type: 'item', label: `联动组 ${group}`, checked: ctx.instance.group === group, onSelect: () => ctx.dispatch({ type: 'group', group }) })),
+  {
+    type: 'item',
+    label: '不联动',
+    checked: ctx.instance.group === null,
+    onSelect: () => ctx.dispatch({ type: 'group', group: null }),
+  },
+  ...LINK_GROUPS.map((group): MenuEntry => ({
+    type: 'item',
+    label: `联动组 ${group}`,
+    checked: ctx.instance.group === group,
+    onSelect: () => ctx.dispatch({ type: 'group', group }),
+  })),
   { type: 'separator' },
   { type: 'item', label: '组内同步：品种', checked: true, disabled: true, onSelect: () => {} },
-  ...SYNC_FLAGS.map(([flag, label]): MenuEntry => ({ type: 'item', label: `组内同步：${label}`, hint: flag === 'drawings' ? '有绘图后生效' : undefined, checked: ctx.sync[flag], onSelect: () => ctx.dispatch({ type: 'sync', flag, value: !ctx.sync[flag] }) })),
+  ...SYNC_FLAGS.map(([flag, label]): MenuEntry => ({
+    type: 'item',
+    label: `组内同步：${label}`,
+    hint: flag === 'drawings' ? '有绘图后生效' : undefined,
+    checked: ctx.sync[flag],
+    onSelect: () => ctx.dispatch({ type: 'sync', flag, value: !ctx.sync[flag] }),
+  })),
 ]
 
 export const groupTool: ToolSpec = {
-  id: 'group', label: 'Group', side: 'left', keep: true,
-  render: (ctx) => <DropdownTool className="kc-tool-group" title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : 'Group：不联动'}
-    label={<Led group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />} entries={groupEntries(ctx)} />,
+  id: 'group',
+  label: 'Group',
+  side: 'left',
+  keep: true,
+  render: (ctx) => (
+    <DropdownTool
+      className="kc-tool-group"
+      title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : 'Group：不联动'}
+      label={<Led group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />}
+      entries={groupEntries(ctx)}
+    />
+  ),
   menu: (ctx) => ({ type: 'submenu', label: 'Group', entries: groupEntries(ctx) }),
 }
 
 export const symbolTool: ToolSpec = {
-  id: 'symbol', label: '品种', side: 'left', keep: true,
+  id: 'symbol',
+  label: '品种',
+  side: 'left',
+  keep: true,
   render: (ctx) => <SymbolBlock ctx={ctx} />,
-  menu: (ctx) => ({ type: 'item', label: `品种：${ctx.instance.symbol ?? '未选择'}`, onSelect: () => ctx.openDialog({ type: 'instruments' }) }),
+  menu: (ctx) => ({
+    type: 'item',
+    label: `品种：${ctx.instance.symbol ?? '未选择'}`,
+    onSelect: () => ctx.openDialog({ type: 'instruments' }),
+  }),
 }
 
 /** 冻结（成交带类面板）。⋮ 菜单不跟着冻结状态重画，那里不打勾，只做切换。 */
 export const freezeTool: ToolSpec = {
-  id: 'freeze', label: '冻结', side: 'left',
+  id: 'freeze',
+  label: '冻结',
+  side: 'left',
   render: (ctx) => <FreezeTool ctx={ctx} />,
-  menu: (ctx) => ({ type: 'item', label: '冻结 / 解冻', disabled: ctx.instance.symbol === null, onSelect: () => toggleFreeze(ctx.instance.id) }),
+  menu: (ctx) => ({
+    type: 'item',
+    label: '冻结 / 解冻',
+    disabled: ctx.instance.symbol === null,
+    onSelect: () => toggleFreeze(ctx.instance.id),
+  }),
 }
 
 /** 清空（成交带类面板）：what 说清空掉什么。 */
 export const clearTool = (what: string): ToolSpec => ({
-  id: 'clear', label: '清空', side: 'left',
-  render: (ctx) => <ToolButton label="清空" title={`清空${what}，设置不动（表有焦点时也可以按 Ctrl+R）`} disabled={ctx.instance.symbol === null} onClick={() => clearPanel(ctx.instance.id)}><Eraser /></ToolButton>,
-  menu: (ctx) => ({ type: 'item', label: '清空', disabled: ctx.instance.symbol === null, onSelect: () => clearPanel(ctx.instance.id) }),
+  id: 'clear',
+  label: '清空',
+  side: 'left',
+  render: (ctx) => (
+    <ToolButton
+      label="清空"
+      title={`清空${what}，设置不动（表有焦点时也可以按 Ctrl+R）`}
+      disabled={ctx.instance.symbol === null}
+      onClick={() => clearPanel(ctx.instance.id)}
+    >
+      <Eraser />
+    </ToolButton>
+  ),
+  menu: (ctx) => ({
+    type: 'item',
+    label: '清空',
+    disabled: ctx.instance.symbol === null,
+    onSelect: () => clearPanel(ctx.instance.id),
+  }),
 })
-
 
 /**
  * 工具条上切一个设置的分段按钮（照 OpenMarket 的分段切换），⋮ 菜单里是打勾的子菜单。工具的 id 就是设置键。
  * menuLabels：菜单里的写法跟按钮上不一样时给（例：按钮写 $，菜单写美元）。
  */
-export function segmentTool(key: string, label: string, options: readonly (readonly [string, string])[], menuLabels: Readonly<Record<string, string>> = {}): ToolSpec {
+export function segmentTool(
+  key: string,
+  label: string,
+  options: readonly (readonly [string, string])[],
+  menuLabels: Readonly<Record<string, string>> = {},
+): ToolSpec {
   const set = (ctx: PanelContext, value: string) => ctx.dispatch({ type: 'set', key, value })
   return {
-    id: key, label, side: 'left',
-    render: (ctx) => <Segmented size="sm" label={label} value={String(ctx.settings[key])} options={options} onValue={(value) => set(ctx, value)} />,
-    menu: (ctx) => ({ type: 'submenu', label, entries: options.map(([id, text]): MenuEntry => ({ type: 'item', label: menuLabels[id] ?? text, checked: ctx.settings[key] === id, onSelect: () => set(ctx, id) })) }),
+    id: key,
+    label,
+    side: 'left',
+    render: (ctx) => (
+      <Segmented
+        size="sm"
+        label={label}
+        value={String(ctx.settings[key])}
+        options={options}
+        onValue={(value) => set(ctx, value)}
+      />
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label,
+      entries: options.map(([id, text]): MenuEntry => ({
+        type: 'item',
+        label: menuLabels[id] ?? text,
+        checked: ctx.settings[key] === id,
+        onSelect: () => set(ctx, id),
+      })),
+    }),
   }
 }

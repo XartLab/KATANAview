@@ -9,10 +9,27 @@ function fakeCanvas() {
   let strokes = 0
   const noop = () => {}
   const g = {
-    fillStyle: '', strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineJoin: 'miter',
-    setTransform: noop, clearRect: noop, save: noop, restore: noop, beginPath: noop, closePath: noop, clip: noop,
-    moveTo: noop, lineTo: noop, bezierCurveTo: noop, arc: noop, fill: noop, fillRect: noop,
-    stroke() { strokes += 1 },
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    lineWidth: 1,
+    lineJoin: 'miter',
+    setTransform: noop,
+    clearRect: noop,
+    save: noop,
+    restore: noop,
+    beginPath: noop,
+    closePath: noop,
+    clip: noop,
+    moveTo: noop,
+    lineTo: noop,
+    bezierCurveTo: noop,
+    arc: noop,
+    fill: noop,
+    fillRect: noop,
+    stroke() {
+      strokes += 1
+    },
   }
   return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, strokes: () => strokes }
 }
@@ -25,8 +42,17 @@ function fakeFeed() {
   const requests: Pending[] = []
   const subscriptions: unknown[] = []
   const feed = {
-    getBars: (request: BarsRequest) => new Promise<Bar[]>((resolve, reject) => { requests.push({ request, resolve, reject }) }),
-    subscribeBars: (request: unknown, listener: (bar: Bar) => void) => { subscriptions.push(request); onBar = listener; return () => { stopped += 1 } },
+    getBars: (request: BarsRequest) =>
+      new Promise<Bar[]>((resolve, reject) => {
+        requests.push({ request, resolve, reject })
+      }),
+    subscribeBars: (request: unknown, listener: (bar: Bar) => void) => {
+      subscriptions.push(request)
+      onBar = listener
+      return () => {
+        stopped += 1
+      }
+    },
   } as unknown as Datafeed
   return { feed, requests, subscriptions, bar: (bar: Bar) => onBar!(bar), stopped: () => stopped }
 }
@@ -34,22 +60,45 @@ function fakeFeed() {
 const palette: StatsChartPalette = { up: '#0f0', down: '#f00', neutral: '#fff', guide: '#888', background: '#000' }
 const NOW = Date.UTC(2026, 9, 8, 3, 10)
 const LAST = Date.UTC(2026, 9, 8, 3)
-const bar = (time: number, volume: number, buyVolume?: number): Bar => ({ time, open: 100, high: 110, low: 90, close: 100, volume, buyVolume })
+const bar = (time: number, volume: number, buyVolume?: number): Bar => ({
+  time,
+  open: 100,
+  high: 110,
+  low: 90,
+  close: 100,
+  volume,
+  buyVolume,
+})
 
 function setup() {
   const { canvas, strokes } = fakeCanvas()
   const source = fakeFeed()
   const statuses: VolumeStatsStatus[] = []
-  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as VolumeStatsStatus), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = {
+    canvas,
+    feed: source.feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {},
+    report: (status) => statuses.push(status as VolumeStatsStatus),
+    gpu: { draw: () => false, error: () => null },
+  }
   const painter = createVolumeStatsPainter(env, { palette }, { width: 470, height: 200, ratio: 1 })
   return { painter, source, statuses, strokes }
 }
 
-const flush = async () => { for (let i = 0; i < 3; i += 1) await Promise.resolve() }
+const flush = async () => {
+  for (let i = 0; i < 3; i += 1) await Promise.resolve()
+}
 
 describe('成交量统计的画家（Worker 里那一半）', () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('先订 30 分钟 K 线、再拉最近 96 根；拉回来之前到的实时 K 线先攒着，回来后并进去', async () => {
     const { source, statuses } = setup()
@@ -60,7 +109,10 @@ describe('成交量统计的画家（Worker 里那一半）', () => {
     source.requests[0].resolve([bar(LAST - BUCKET_MS, 2, 1), bar(LAST, 4, 1)])
     await flush()
     // 攒着的那根（LAST，量 6）换掉了拉回来的同一根。
-    expect(statuses.at(-1)).toMatchObject({ state: 'ready', readout: { time: null, total: 800, buy: 400, sell: 400, change: null } })
+    expect(statuses.at(-1)).toMatchObject({
+      state: 'ready',
+      readout: { time: null, total: 800, buy: 400, sell: 400, change: null },
+    })
     source.bar(bar(LAST, 8, 4))
     expect(statuses.at(-1)?.readout?.total).toBe(1000)
   })

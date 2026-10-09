@@ -62,7 +62,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
 
-- `pnpm test`：结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
+- `pnpm test`：格式检查（`vp check`）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
   文档链接检查、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
@@ -127,7 +127,8 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **风格。**
 
-- TypeScript strict；无分号、单引号。**不要跑 `pnpm format` 或任何全量格式化**，只改自己动到的地方。
+- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `pnpm exec vp check --fix`，
+  `pnpm test` 会查。Markdown 不格式化，照周围的写法。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。

@@ -52,12 +52,16 @@ export function createBidAskPainter(env: PainterEnv, initial: unknown, initialSi
   // 比这早的、或同一毫秒里见过的就跳过（跟磁带按 id 去重、所有价格按时间截一样）。
   let lastTime = -Infinity
   let lastIds = new Set<string>()
-  const fresh = (trades: readonly Trade[]) => trades.filter((trade) => {
-    if (trade.time < lastTime || (trade.time === lastTime && lastIds.has(trade.id))) return false
-    if (trade.time > lastTime) { lastTime = trade.time; lastIds = new Set() }
-    lastIds.add(trade.id)
-    return true
-  })
+  const fresh = (trades: readonly Trade[]) =>
+    trades.filter((trade) => {
+      if (trade.time < lastTime || (trade.time === lastTime && lastIds.has(trade.id))) return false
+      if (trade.time > lastTime) {
+        lastTime = trade.time
+        lastIds = new Set()
+      }
+      lastIds.add(trade.id)
+      return true
+    })
   const take = (trades: readonly Trade[]) => {
     addTrades(tape, fresh(trades))
     reportRows()
@@ -68,8 +72,13 @@ export function createBidAskPainter(env: PainterEnv, initial: unknown, initialSi
   let pending: Trade[] | null = []
   /** 历史回来之前就清空了：历史不要了，只接着收实时的。 */
   let discardHistory = false
-  const stop = env.feed.subscribeTrades!({ symbol: env.symbol }, (batch) => { if (pending) pending.push(...batch); else take(batch) })
-  const history = env.feed.getTrades ? env.feed.getTrades({ symbol: env.symbol, limit: RECENT, signal: abort.signal }) : Promise.resolve([])
+  const stop = env.feed.subscribeTrades!({ symbol: env.symbol }, (batch) => {
+    if (pending) pending.push(...batch)
+    else take(batch)
+  })
+  const history = env.feed.getTrades
+    ? env.feed.getTrades({ symbol: env.symbol, limit: RECENT, signal: abort.signal })
+    : Promise.resolve([])
   const settle = (past: readonly Trade[]) => {
     // 先订再拉：历史升序，订阅先到的接在后面；重叠的由 fresh() 去掉。
     const queued = pending ?? []
@@ -87,27 +96,42 @@ export function createBidAskPainter(env: PainterEnv, initial: unknown, initialSi
       reportRows()
       env.invalidate()
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input(input) {
       if (input.type !== 'command') return
       if (input.name === CLEAR_COMMAND) {
         tape = emptyTape()
         if (frozen) frozen = []
-        if (pending) { pending = []; discardHistory = true }
+        if (pending) {
+          pending = []
+          discardHistory = true
+        }
         reportRows()
         env.invalidate()
       }
-      if (input.name === BID_ASK_EXPORT) env.report({ type: 'csv', text: spreadCsv(shown(), view.decimals) } satisfies BidAskExport)
+      if (input.name === BID_ASK_EXPORT)
+        env.report({ type: 'csv', text: spreadCsv(shown(), view.decimals) } satisfies BidAskExport)
     },
     draw() {
       if (size.width === 0 || size.height === 0) return
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawSpreadTape(g, shown(), layoutSpreadColumns(view.columns, size.width), {
-        width: size.width, height: size.height, rowHeight: view.rowHeight, palette: view.palette, font: view.font,
-        decimals: view.decimals, size: view.size, milliseconds: view.milliseconds,
+        width: size.width,
+        height: size.height,
+        rowHeight: view.rowHeight,
+        palette: view.palette,
+        font: view.font,
+        decimals: view.decimals,
+        size: view.size,
+        milliseconds: view.milliseconds,
       })
     },
-    dispose() { abort.abort(); stop() },
+    dispose() {
+      abort.abort()
+      stop()
+    },
   }
 }

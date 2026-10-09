@@ -6,13 +6,24 @@ function fakePort() {
   const sent: { message: ToPaint; transfer?: Transferable[] }[] = []
   let listener: ((event: MessageEvent<FromPaint>) => void) | null = null
   const port: PaintPort = {
-    postMessage: (message, transfer) => { sent.push({ message, transfer }) },
-    addEventListener: (_type, callback) => { listener = callback },
+    postMessage: (message, transfer) => {
+      sent.push({ message, transfer })
+    },
+    addEventListener: (_type, callback) => {
+      listener = callback
+    },
   }
   return { port, sent, receive: (data: FromPaint) => listener!({ data } as MessageEvent<FromPaint>) }
 }
 
-const init = (canvas: OffscreenCanvas) => ({ kind: 'dom', canvas, source: 'sim', symbol: 'X', size: { width: 1, height: 1, ratio: 1 }, view: {} })
+const init = (canvas: OffscreenCanvas) => ({
+  kind: 'dom',
+  canvas,
+  source: 'sim',
+  symbol: 'X',
+  size: { width: 1, height: 1, ratio: 1 },
+  view: {},
+})
 
 describe('画图 Worker 的主线程客户端', () => {
   it('挂上时把画布放进转移列表，每块画布一个新 id', () => {

@@ -5,9 +5,24 @@ import { PaintScheduler } from './paint-scheduler'
 function setup() {
   const frames: (() => void)[] = []
   let time = 0
-  const scheduler = new PaintScheduler((callback) => { frames.push(callback) }, () => time)
-  const tick = () => { const pending = frames.splice(0); for (const callback of pending) callback() }
-  return { scheduler, frames, tick, advance: (ms: number) => { time += ms } }
+  const scheduler = new PaintScheduler(
+    (callback) => {
+      frames.push(callback)
+    },
+    () => time,
+  )
+  const tick = () => {
+    const pending = frames.splice(0)
+    for (const callback of pending) callback()
+  }
+  return {
+    scheduler,
+    frames,
+    tick,
+    advance: (ms: number) => {
+      time += ms
+    },
+  }
 }
 
 describe('画图调度器', () => {
@@ -27,7 +42,9 @@ describe('画图调度器', () => {
   it('没有脏的面板就不挂帧，也不画', () => {
     const { scheduler, frames, tick } = setup()
     let count = 0
-    scheduler.add(1, 'dom', () => { count += 1 })
+    scheduler.add(1, 'dom', () => {
+      count += 1
+    })
     tick()
     expect(count).toBe(1)
     tick()
@@ -38,7 +55,9 @@ describe('画图调度器', () => {
   it('看不见的面板不画；重新看得见时把攒下的脏画掉', () => {
     const { scheduler, frames, tick } = setup()
     let count = 0
-    scheduler.add(1, 'dom', () => { count += 1 })
+    scheduler.add(1, 'dom', () => {
+      count += 1
+    })
     tick()
     scheduler.setVisible(1, false)
     scheduler.invalidate(1)
@@ -82,7 +101,9 @@ describe('画图调度器', () => {
   it('移除后的面板不再画', () => {
     const { scheduler, tick } = setup()
     let count = 0
-    scheduler.add(1, 'dom', () => { count += 1 })
+    scheduler.add(1, 'dom', () => {
+      count += 1
+    })
     scheduler.remove(1)
     tick()
     scheduler.invalidate(1)

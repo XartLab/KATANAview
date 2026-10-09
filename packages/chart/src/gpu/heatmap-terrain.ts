@@ -1,5 +1,20 @@
 import * as THREE from 'three/webgpu'
-import { Discard, Fn, attribute, cameraPosition, clamp, cross, dot, float, max, normalize, positionWorld, select, varying, vec3 } from 'three/tsl'
+import {
+  Discard,
+  Fn,
+  attribute,
+  cameraPosition,
+  clamp,
+  cross,
+  dot,
+  float,
+  max,
+  normalize,
+  positionWorld,
+  select,
+  varying,
+  vec3,
+} from 'three/tsl'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid } from '../model/heat-grid'
 import { MOTION, approach } from '../motion/motion'
 
@@ -56,7 +71,11 @@ export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, w
   camera.aspect = width / height
   camera.near = reach / 100
   camera.far = reach * 10
-  camera.position.set(x + reach * Math.cos(view.pitch) * Math.sin(view.yaw), reach * Math.sin(view.pitch), z + reach * Math.cos(view.pitch) * Math.cos(view.yaw))
+  camera.position.set(
+    x + reach * Math.cos(view.pitch) * Math.sin(view.yaw),
+    reach * Math.sin(view.pitch),
+    z + reach * Math.cos(view.pitch) * Math.cos(view.yaw),
+  )
   camera.up.set(0, 1, 0)
   camera.lookAt(x, 0, z)
   camera.updateProjectionMatrix()
@@ -114,7 +133,14 @@ function positionOf(amount: number, lower: number, upper: number): number {
  * 也是整段地升落，不会一下到顶、或者在顶上停一会儿再落。高度差到半个像素以内（按 t² × 最大高度算，跟自动缩放一样），
  * 或者目标、显示着的没写过时直接到位。dt 是秒。返回还有没到位的。
  */
-export function easeLift(shown: Float32Array, amounts: ArrayLike<number>, lower: number, upper: number, height: number, dt: number): boolean {
+export function easeLift(
+  shown: Float32Array,
+  amounts: ArrayLike<number>,
+  lower: number,
+  upper: number,
+  height: number,
+  dt: number,
+): boolean {
   let moving = false
   for (let index = 0; index < shown.length; index += 1) {
     const amount = amounts[index]
@@ -147,7 +173,8 @@ const EXTEND = -1
 /** 这个时刻归谁画：「现在」往右延伸那段（EXTEND）、第几层格子，或者谁都不画（null）。 */
 function ownerAt(surface: TerrainSurface, time: number): number | null {
   if (surface.extend && time >= surface.extend.from) return EXTEND
-  for (let index = surface.layers.length - 1; index >= 0; index -= 1) if (time >= surface.layers[index].from) return index
+  for (let index = surface.layers.length - 1; index >= 0; index -= 1)
+    if (time >= surface.layers[index].from) return index
   return null
 }
 
@@ -159,7 +186,13 @@ function ownerAt(surface: TerrainSurface, time: number): number | null {
 function heightIn(surface: TerrainSurface, owner: number | null, time: number, level: number, before = false): number {
   const { extend, lower, upper, height } = surface
   if (owner === null) return 0
-  if (owner === EXTEND) return terrainLift(surface.extendAmount ? surface.extendAmount(level) : extend!.grid.amount(extend!.column, level), lower, upper, height)
+  if (owner === EXTEND)
+    return terrainLift(
+      surface.extendAmount ? surface.extendAmount(level) : extend!.grid.amount(extend!.column, level),
+      lower,
+      upper,
+      height,
+    )
   const grid = surface.layers[owner].grid
   const at = time / grid.columnMs - 0.5
   const column = Math.floor(at)
@@ -168,7 +201,9 @@ function heightIn(surface: TerrainSurface, owner: number | null, time: number, l
     const edge = (column + 1) * grid.columnMs
     return liftOf(surface, grid, time < edge || (before && time === edge) ? column : column + 1, level)
   }
-  return f === 0 ? liftOf(surface, grid, column, level) : liftOf(surface, grid, column, level) * (1 - f) + liftOf(surface, grid, column + 1, level) * f
+  return f === 0
+    ? liftOf(surface, grid, column, level)
+    : liftOf(surface, grid, column, level) * (1 - f) + liftOf(surface, grid, column + 1, level) * f
 }
 
 /** 格子里一列一档立多高；没写过的列贴地。 */
@@ -228,7 +263,14 @@ export function drapePath(points: readonly GroundPoint[], ground: TerrainGround,
  * 一段线（场景里两头的 x、z）落在地面那一块（x 在 0–width、z 在 −height–0）里的部分：返回沿线的起止比例（0–1），整段在外面给 null。
  * 贴地线出了地面（往左多半列、档在看得见的范围外）就不画，跟地形、气泡一样。
  */
-export function clipToGround(x0: number, z0: number, x1: number, z1: number, width: number, height: number): [number, number] | null {
+export function clipToGround(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  width: number,
+  height: number,
+): [number, number] | null {
   // 按 x、z 两个方向各夹一次（Liang–Barsky）。
   const x = clipAxis(x0, x1 - x0, 0, width, 0, 1)
   const z = x && clipAxis(z0, z1 - z0, -height, 0, x[0], x[1])
@@ -247,7 +289,11 @@ function clipAxis(p: number, d: number, min: number, max: number, from: number, 
  * 折线（x, y, z 依次排）拆成要画的线段交给 emit：实线一段一段原样给；虚线沿线按长度画 on、空 off，跨过拐点接着数。
  * emit 返回 false 就停（装满了）。
  */
-export function dashPolyline(polyline: readonly number[], dash: readonly [number, number] | undefined, emit: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => boolean): void {
+export function dashPolyline(
+  polyline: readonly number[],
+  dash: readonly [number, number] | undefined,
+  emit: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => boolean,
+): void {
   const on = dash ? dash[0] : Infinity
   const period = dash ? dash[0] + dash[1] : Infinity
   let phase = 0
@@ -295,7 +341,10 @@ function nextBreak(ground: TerrainGround, owner: number | null, time: number): n
     const { columnMs } = ground.layers[owner].grid
     let column = Math.floor(time / columnMs - 0.5) + 1
     if ((column + 0.5) * columnMs <= time) column += 1
-    next = Math.min((column + 0.5) * columnMs, (Math.floor(time / columnMs / HEAT_TILE_COLUMNS) + 1) * HEAT_TILE_COLUMNS * columnMs)
+    next = Math.min(
+      (column + 0.5) * columnMs,
+      (Math.floor(time / columnMs / HEAT_TILE_COLUMNS) + 1) * HEAT_TILE_COLUMNS * columnMs,
+    )
   }
   for (const layer of ground.layers) if (layer.from > time) next = Math.min(next, layer.from)
   if (ground.extend && ground.extend.from > time) next = Math.min(next, ground.extend.from)
@@ -356,7 +405,12 @@ export function terrainGeometry(columns: readonly TerrainColumn[]): THREE.Buffer
     for (let j = 0; j < rows; j += 1) {
       // 第 0 行与最后一行是围边；其余每档两行：上一档的上沿、下一档的下沿。
       const level = Math.min(HEAT_ROWS - 1, Math.max(0, Math.floor((j - 1) / 2)))
-      const v = j === 0 ? SKIRT_INSET / HEAT_ROWS : j === rows - 1 ? 1 - SKIRT_INSET / HEAT_ROWS : (level + ((j - 1) % 2)) / HEAT_ROWS
+      const v =
+        j === 0
+          ? SKIRT_INSET / HEAT_ROWS
+          : j === rows - 1
+            ? 1 - SKIRT_INSET / HEAT_ROWS
+            : (level + ((j - 1) % 2)) / HEAT_ROWS
       data.set([column.u, v, column.sample, (level + 0.5) / HEAT_ROWS], (i * rows + j) * 4)
       floor[i * rows + j] = column.floor || j === 0 || j === rows - 1 ? 1 : 0
     }
@@ -413,15 +467,22 @@ export function tileTerrainGeometry(): THREE.BufferGeometry {
   const first = centers[0]
   const last = centers[HEAT_TILE_COLUMNS - 1]
   return terrainGeometry([
-    { u: SKIRT_INSET / HEAT_TILE_COLUMNS, sample: first, floor: true }, { u: 0, sample: first },
+    { u: SKIRT_INSET / HEAT_TILE_COLUMNS, sample: first, floor: true },
+    { u: 0, sample: first },
     ...centers.map((u) => ({ u, sample: u })),
-    { u: 1, sample: last }, { u: 1 - SKIRT_INSET / HEAT_TILE_COLUMNS, sample: last, floor: true },
+    { u: 1, sample: last },
+    { u: 1 - SKIRT_INSET / HEAT_TILE_COLUMNS, sample: last, floor: true },
   ])
 }
 
 /** 「现在」往右延伸那段用的网格：横向只有两头（取同一列，见材质的 sampleU），两头各一圈围边。 */
 export function lineTerrainGeometry(): THREE.BufferGeometry {
-  return terrainGeometry([{ u: 0, sample: 0, floor: true }, { u: 0, sample: 0 }, { u: 1, sample: 0 }, { u: 1, sample: 0, floor: true }])
+  return terrainGeometry([
+    { u: 0, sample: 0, floor: true },
+    { u: 0, sample: 0 },
+    { u: 1, sample: 0 },
+    { u: 1, sample: 0, floor: true },
+  ])
 }
 
 export type TerrainInputs = {
@@ -449,7 +510,11 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
   const t = clamp(amount.sub(inputs.lower).div(inputs.upper.sub(inputs.lower)), 0, 1)
   // 高度按 t² 起：中等的挂单贴着地起伏，大挂单才立成墙（ATAS：大挂单从亮线变成一眼认得出的墙）。仍是越热越高。
   // 跟 terrainLift 是同一条规矩（气泡按那个找高度）。
-  const raised = select(amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)), float(0), t.mul(t).mul(inputs.height))
+  const raised = select(
+    amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)),
+    float(0),
+    t.mul(t).mul(inputs.height),
+  )
   const lift = raised.mul(float(1).sub(attribute<'float'>('terrainFloor', 'float')))
   material.positionNode = vec3(cell.x, lift, cell.y.negate())
   material.colorNode = Fn(() => {
@@ -458,16 +523,24 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
     // （「现在」往右延伸那段的右端就在画面右边上）按浮点误差一半丢一半留，会闪成花点。
     const extent = inputs.extent
     const edge = float(EXTENT_SLACK)
-    Discard(positionWorld.x.lessThan(edge.negate()).or(positionWorld.x.greaterThan(extent.x.add(edge))).or(positionWorld.x.greaterThan(extent.z.add(edge))))
+    Discard(
+      positionWorld.x
+        .lessThan(edge.negate())
+        .or(positionWorld.x.greaterThan(extent.x.add(edge)))
+        .or(positionWorld.x.greaterThan(extent.z.add(edge))),
+    )
     Discard(positionWorld.z.greaterThan(edge).or(positionWorld.z.lessThan(extent.y.negate().sub(edge))))
     const facing = normalize(cross(positionWorld.dFdx(), positionWorld.dFdy()))
     const normal = select(dot(facing, cameraPosition.sub(positionWorld)).lessThan(0), facing.negate(), facing)
-    const light = max(dot(normal, vec3(LIGHT.x, LIGHT.y, LIGHT.z)), 0).mul(1 - AMBIENT).add(AMBIENT)
+    const light = max(dot(normal, vec3(LIGHT.x, LIGHT.y, LIGHT.z)), 0)
+      .mul(1 - AMBIENT)
+      .add(AMBIENT)
     // 颜色按格子取、不沿墙渐变：墙面上取量的位置夹在两档（或两列）之间，取大的那格（墙是它立起来的），整面一个颜色；
     // 正好落在格子中间时两边取同一格（留一点余量，免得浮点误差取到隔壁）。
     const row = sampleV.mul(HEAT_ROWS).sub(0.5)
     const column = sampleU.mul(HEAT_TILE_COLUMNS).sub(0.5)
-    const at = (c: THREE.Node<'float'>, r: THREE.Node<'float'>) => inputs.amount(c.add(0.5).div(HEAT_TILE_COLUMNS), r.add(0.5).div(HEAT_ROWS))
+    const at = (c: THREE.Node<'float'>, r: THREE.Node<'float'>) =>
+      inputs.amount(c.add(0.5).div(HEAT_TILE_COLUMNS), r.add(0.5).div(HEAT_ROWS))
     const [c0, c1] = [column.add(0.01).floor(), column.sub(0.01).ceil()]
     const [r0, r1] = [row.add(0.01).floor(), row.sub(0.01).ceil()]
     return inputs.color(max(max(at(c0, r0), at(c0, r1)), max(at(c1, r0), at(c1, r1)))).mul(light)

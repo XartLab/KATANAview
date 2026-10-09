@@ -21,7 +21,8 @@ export class TimeScale {
   setOptions(options: Partial<TimeScaleOptions>) {
     const previous = this.defaults
     this.defaults = { ...this.defaults, ...options }
-    if (options.rightOffset !== undefined && this.rightOffset === previous.rightOffset) this.rightOffset = options.rightOffset
+    if (options.rightOffset !== undefined && this.rightOffset === previous.rightOffset)
+      this.rightOffset = options.rightOffset
     this.barSpacing = this.clampSpacing(this.barSpacing)
     this.clamp()
   }
@@ -111,8 +112,12 @@ export class TimeScale {
     return Math.min(this.defaults.maxBarSpacing, Math.max(this.defaults.minBarSpacing, spacing))
   }
 
-  get defaultSpacing() { return this.defaults.barSpacing }
-  get defaultRightOffset() { return this.defaults.rightOffset }
+  get defaultSpacing() {
+    return this.defaults.barSpacing
+  }
+  get defaultRightOffset() {
+    return this.defaults.rightOffset
+  }
 
   fitContent() {
     if (this.count === 0 || this.width === 0) return

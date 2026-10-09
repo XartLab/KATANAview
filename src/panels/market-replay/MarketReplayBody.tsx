@@ -1,7 +1,17 @@
 import { Pause, Play, Square } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
-import { caughtUp, nextSession, playReplay, REPLAY_SPEEDS, replaySpeed, replayTime, setReplay, startReplay, type Replay } from '../../connections/replay'
+import {
+  caughtUp,
+  nextSession,
+  playReplay,
+  REPLAY_SPEEDS,
+  replaySpeed,
+  replayTime,
+  setReplay,
+  startReplay,
+  type Replay,
+} from '../../connections/replay'
 import { REPLAY_AVAILABLE } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { Lcd } from '../../ui/Lcd'
@@ -20,7 +30,11 @@ const SPEEDS = REPLAY_SPEEDS.map((speed) => [String(speed), `×${speed}`] as con
 export function MarketReplayBody(_props: { ctx: PanelContext }) {
   const replay = useReplay()
   if (!REPLAY_AVAILABLE) {
-    return <PanelState tag="不支持" title="没有可回放的数据源"><p>先只能回放模拟市场；真实行情的回放要等后端给历史逐笔与盘口。</p></PanelState>
+    return (
+      <PanelState tag="不支持" title="没有可回放的数据源">
+        <p>先只能回放模拟市场；真实行情的回放要等后端给历史逐笔与盘口。</p>
+      </PanelState>
+    )
   }
   return <div className="kc-replay">{replay ? <Player replay={replay} /> : <Setup />}</div>
 }
@@ -31,19 +45,45 @@ function Setup() {
   const id = useId()
   const start = fromInput(draft)
   const problem = startProblem(start, Date.now())
-  return <form className="kc-replay-setup" onSubmit={(event) => {
-    event.preventDefault()
-    if (start !== null && !problem) setReplay(startReplay(nextSession(), start, speed, Date.now()))
-  }}>
-    <label className="kc-replay-field" htmlFor={`${id}start`}>起始时刻（UTC）</label>
-    <TextInput id={`${id}start`} type="datetime-local" step={60} value={draft} onChange={(event) => setDraft(event.target.value)} aria-invalid={problem !== null} aria-describedby={`${id}note`} />
-    <span className="kc-replay-field">速度</span>
-    <Segmented size="sm" label="回放速度" value={String(speed)} options={SPEEDS} onValue={(value) => setSpeed(Number(value))} />
-    <p id={`${id}note`} className={`kc-replay-note${problem ? ' is-error' : ''}`}>
-      {problem ?? '回放时模拟市场的面板都按回放时刻走，实时行情先停；停止后回到实时。'}
-    </p>
-    <div className="kc-replay-actions"><Button variant="primary" type="submit" disabled={problem !== null}><Play />开始回放</Button></div>
-  </form>
+  return (
+    <form
+      className="kc-replay-setup"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (start !== null && !problem) setReplay(startReplay(nextSession(), start, speed, Date.now()))
+      }}
+    >
+      <label className="kc-replay-field" htmlFor={`${id}start`}>
+        起始时刻（UTC）
+      </label>
+      <TextInput
+        id={`${id}start`}
+        type="datetime-local"
+        step={60}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        aria-invalid={problem !== null}
+        aria-describedby={`${id}note`}
+      />
+      <span className="kc-replay-field">速度</span>
+      <Segmented
+        size="sm"
+        label="回放速度"
+        value={String(speed)}
+        options={SPEEDS}
+        onValue={(value) => setSpeed(Number(value))}
+      />
+      <p id={`${id}note`} className={`kc-replay-note${problem ? ' is-error' : ''}`}>
+        {problem ?? '回放时模拟市场的面板都按回放时刻走，实时行情先停；停止后回到实时。'}
+      </p>
+      <div className="kc-replay-actions">
+        <Button variant="primary" type="submit" disabled={problem !== null}>
+          <Play />
+          开始回放
+        </Button>
+      </div>
+    </form>
+  )
 }
 
 function Player({ replay }: { replay: Replay }) {
@@ -57,18 +97,54 @@ function Player({ replay }: { replay: Replay }) {
   const done = caughtUp(replay, now)
   const state = done ? '已追上现在' : replay.playing ? `回放中 ×${replay.speed}` : '已暂停'
   const progress = progressOf(replay.start, time, now)
-  return <div className="kc-replay-player">
-    <div className="kc-replay-status"><Led state={done ? 'ok' : replay.playing ? 'warn' : 'off'} label={state} /><span role="status">{state}</span></div>
-    <Lcd label="回放时刻（UTC）" value={clockText(time)} />
-    <div className="kc-replay-progress" role="progressbar" aria-label="回放进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}
-      aria-valuetext={`从 ${clockText(replay.start)} 到现在，走了 ${Math.round(progress * 100)}%`}>
-      <span style={{ width: `${progress * 100}%` }} />
+  return (
+    <div className="kc-replay-player">
+      <div className="kc-replay-status">
+        <Led state={done ? 'ok' : replay.playing ? 'warn' : 'off'} label={state} />
+        <span role="status">{state}</span>
+      </div>
+      <Lcd label="回放时刻（UTC）" value={clockText(time)} />
+      <div
+        className="kc-replay-progress"
+        role="progressbar"
+        aria-label="回放进度"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+        aria-valuetext={`从 ${clockText(replay.start)} 到现在，走了 ${Math.round(progress * 100)}%`}
+      >
+        <span style={{ width: `${progress * 100}%` }} />
+      </div>
+      <div className="kc-replay-range">
+        <span>{clockText(replay.start)}</span>
+        <span>现在</span>
+      </div>
+      <div className="kc-replay-actions">
+        <Button onClick={() => setReplay(playReplay(replay, !replay.playing, Date.now()))} disabled={done}>
+          {replay.playing ? (
+            <>
+              <Pause />
+              暂停
+            </>
+          ) : (
+            <>
+              <Play />
+              播放
+            </>
+          )}
+        </Button>
+        <Button onClick={() => setReplay(null)}>
+          <Square />
+          停止
+        </Button>
+        <Segmented
+          size="sm"
+          label="回放速度"
+          value={String(replay.speed)}
+          options={SPEEDS}
+          onValue={(value) => setReplay(replaySpeed(replay, Number(value), Date.now()))}
+        />
+      </div>
     </div>
-    <div className="kc-replay-range"><span>{clockText(replay.start)}</span><span>现在</span></div>
-    <div className="kc-replay-actions">
-      <Button onClick={() => setReplay(playReplay(replay, !replay.playing, Date.now()))} disabled={done}>{replay.playing ? <><Pause />暂停</> : <><Play />播放</>}</Button>
-      <Button onClick={() => setReplay(null)}><Square />停止</Button>
-      <Segmented size="sm" label="回放速度" value={String(replay.speed)} options={SPEEDS} onValue={(value) => setReplay(replaySpeed(replay, Number(value), Date.now()))} />
-    </div>
-  </div>
+  )
 }

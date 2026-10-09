@@ -48,7 +48,10 @@ describe('K 线几何（照 OpenMarket）', () => {
 
   it('价格轴倒置（高价在下）时影线照样从实体伸向最高最低', () => {
     const { wicks } = candleShape(10, { open: 60, high: 90, low: 20, close: 50 }, 7, 1, 0, 1)
-    expect(wicks.map((box) => [box.y, box.y + box.height])).toEqual([[20, 51], [59, 90]])
+    expect(wicks.map((box) => [box.y, box.y + box.height])).toEqual([
+      [20, 51],
+      [59, 90],
+    ])
   })
 
   it('往里缩：够大才缩，圆角跟着减', () => {

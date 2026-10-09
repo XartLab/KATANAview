@@ -11,7 +11,8 @@ describe('指标注册表', () => {
   })
 
   it('常用组合只引用存在的指标', () => {
-    for (const preset of PRESETS) for (const ref of preset.refs) expect(indicatorDef(ref), `${preset.id} → ${ref}`).toBeDefined()
+    for (const preset of PRESETS)
+      for (const ref of preset.refs) expect(indicatorDef(ref), `${preset.id} → ${ref}`).toBeDefined()
   })
 
   it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，盘口要 L2，持仓量单列', () => {
@@ -25,17 +26,25 @@ describe('指标注册表', () => {
 
 describe('图层与指标引擎', () => {
   it('只有有计算实现的图层进引擎，参数和显示跟着走', () => {
-    expect(studySpecs([
-      { id: 'a', ref: 'rsi', hidden: false, params: { length: 21 } },
-      { id: 'b', ref: 'absorption', hidden: false },
-      { id: 'c', ref: 'ema', hidden: true },
-    ])).toEqual([{ id: 'a', type: 'rsi', inputs: { length: 21 }, visible: true }, { id: 'c', type: 'ema', inputs: undefined, visible: false }])
+    expect(
+      studySpecs([
+        { id: 'a', ref: 'rsi', hidden: false, params: { length: 21 } },
+        { id: 'b', ref: 'absorption', hidden: false },
+        { id: 'c', ref: 'ema', hidden: true },
+      ]),
+    ).toEqual([
+      { id: 'a', type: 'rsi', inputs: { length: 21 }, visible: true },
+      { id: 'c', type: 'ema', inputs: undefined, visible: false },
+    ])
   })
 
   it('参数表照指标定义；来源是下拉；没实现的给出原因', () => {
     const inputs = layerInputs('rsi')
     if (typeof inputs === 'string') throw new Error(inputs)
-    expect(inputs.map((input) => [input.key, input.type])).toEqual([['length', 'number'], ['source', 'enum']])
+    expect(inputs.map((input) => [input.key, input.type])).toEqual([
+      ['length', 'number'],
+      ['source', 'enum'],
+    ])
     expect(layerInputs('absorption')).toBe('要逐笔成交，下一步做')
   })
 

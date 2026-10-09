@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vite-plus/test'
 import { paintSize } from './paint-size'
 
 /** 宿主按 CSS 尺寸 × 缩放取整开位图（paint-host 的 sizeCanvas）。 */
-const bitmap = (size: { width: number; height: number; ratio: number }) => [Math.round(size.width * size.ratio), Math.round(size.height * size.ratio)]
+const bitmap = (size: { width: number; height: number; ratio: number }) => [
+  Math.round(size.width * size.ratio),
+  Math.round(size.height * size.ratio),
+]
 
 describe('交给 Worker 的画布尺寸', () => {
   it('175% 缩放：位图跟浏览器报的物理像素一样大，不按 CSS × 缩放取整（那样会多一个像素、整块被拉伸）', () => {

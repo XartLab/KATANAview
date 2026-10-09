@@ -44,12 +44,18 @@ function resolve(ref: string): SimInstrument {
 }
 
 /** 价格桶换成几个最小价位，至少一个。 */
-const groupTicks = (instrument: SimInstrument, group: number | undefined) => (group === undefined ? 1 : Math.max(1, Math.round(group / instrument.tickSize)))
+const groupTicks = (instrument: SimInstrument, group: number | undefined) =>
+  group === undefined ? 1 : Math.max(1, Math.round(group / instrument.tickSize))
 
 const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 const sameBar = (a: Bar, b: Bar) =>
-  a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume
+  a.time === b.time &&
+  a.open === b.open &&
+  a.high === b.high &&
+  a.low === b.low &&
+  a.close === b.close &&
+  a.volume === b.volume
 
 /** 前后两本盘口的一侧：变了量的、新出现的，加上没了的（量记 0）。 */
 function diffSide(before: Map<number, number>, after: readonly DepthLevel[]): DepthLevel[] {
@@ -160,7 +166,10 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
       const tally = new Map<number, PriceTally>()
       // 段按整点切开，整分钟的备忘才用得上。
       for (let from = Math.max(start, SIM_EPOCH); from <= upper;) {
-        const to = Math.min(upper, Math.floor((from - SIM_EPOCH) / VOLUME_BATCH_MS + 1) * VOLUME_BATCH_MS + SIM_EPOCH - 1)
+        const to = Math.min(
+          upper,
+          Math.floor((from - SIM_EPOCH) / VOLUME_BATCH_MS + 1) * VOLUME_BATCH_MS + SIM_EPOCH - 1,
+        )
         addVolumeAtPrice(instrument, from, to, ticks, tally)
         from = to + 1
         await yieldToEvents()
@@ -178,7 +187,11 @@ const QUOTE_TICK_MS = 1000
  * 实时的 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次，之后每秒推一次这些品种的最新值。
  * 不是模拟品种的跳过。返回取消订阅函数。持仓量、资金费率模拟市场没有，不填。
  */
-export function subscribeSimQuotes(refs: readonly string[], onQuotes: (quotes: Map<string, Quote24h>) => void, clock: SimClock = realClock): () => void {
+export function subscribeSimQuotes(
+  refs: readonly string[],
+  onQuotes: (quotes: Map<string, Quote24h>) => void,
+  clock: SimClock = realClock,
+): () => void {
   const instruments = refs.flatMap((ref) => simInstrumentByRef(ref) ?? [])
   const push = () => {
     const now = clock.now()
@@ -195,7 +208,10 @@ export function subscribeSimQuotes(refs: readonly string[], onQuotes: (quotes: M
 }
 
 /** 品种目录与 24 小时行情。 */
-export function loadSimDirectory(clock: Pick<SimClock, 'now'> = realClock): { instruments: Instrument[]; quotes: Map<string, Quote24h> } {
+export function loadSimDirectory(clock: Pick<SimClock, 'now'> = realClock): {
+  instruments: Instrument[]
+  quotes: Map<string, Quote24h>
+} {
   const now = clock.now()
   const quotes = new Map<string, Quote24h>()
   for (const instrument of SIM_INSTRUMENTS) {

@@ -16,9 +16,10 @@ export const DEFAULT_AGENT: AgentPref = { connected: null, url: DEFAULT_ALICE_UR
 export const SIM_AGENT_AVAILABLE = SIM_MARKET
 
 export function decodeAgentPref(value: unknown): AgentPref {
-  const record = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
-  const url = typeof record.url === 'string' ? normalizeAliceUrl(record.url) ?? DEFAULT_ALICE_URL : DEFAULT_ALICE_URL
-  const connected = record.connected === 'openalice' || (record.connected === 'sim' && SIM_AGENT_AVAILABLE) ? record.connected : null
+  const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+  const url = typeof record.url === 'string' ? (normalizeAliceUrl(record.url) ?? DEFAULT_ALICE_URL) : DEFAULT_ALICE_URL
+  const connected =
+    record.connected === 'openalice' || (record.connected === 'sim' && SIM_AGENT_AVAILABLE) ? record.connected : null
   return { connected, url }
 }
 
@@ -27,7 +28,7 @@ const clients = new Map<string, AliceClient>()
 
 /** 连着的 Agent 的客户端；没连是 null。同一个地址总是同一个对象（面板拿它做依赖）。 */
 export function agentClient(pref: AgentPref): AliceClient | null {
-  if (pref.connected === 'sim') return SIM_AGENT_AVAILABLE ? sim ??= createSimAlice() : null
+  if (pref.connected === 'sim') return SIM_AGENT_AVAILABLE ? (sim ??= createSimAlice()) : null
   if (pref.connected !== 'openalice') return null
   let client = clients.get(pref.url)
   if (!client) {

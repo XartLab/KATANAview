@@ -11,5 +11,5 @@ export const marketStatsSpec: PanelSpec = {
   fields: [],
   tools: [groupTool, symbolTool],
   Body: MarketStatsBody,
-  status: (instance) => instance.symbol === null ? 'no-symbol' : 'disconnected',
+  status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

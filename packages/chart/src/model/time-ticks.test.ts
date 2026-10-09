@@ -12,36 +12,68 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     expect(w('2026-10-06T11:00', '2026-10-06T12:00')).toBeGreaterThan(w('2026-10-06T12:05', '2026-10-06T12:10'))
   })
 
-  const marksOf = (times: number[]) => { const marks = new TimeMarks(); marks.sync(times.map((time) => ({ time })), 'utc'); return marks }
+  const marksOf = (times: number[]) => {
+    const marks = new TimeMarks()
+    marks.sync(
+      times.map((time) => ({ time })),
+      'utc',
+    )
+    return marks
+  }
   const hourly = [utc('2026-10-05T23:00'), utc('2026-10-06T00:00'), utc('2026-10-06T01:00')]
 
   it('标签：年写年，月写「10月」，日写「6日」，其余写时分', () => {
-    expect(marksOf(hourly).ticks(0, 2, 1).map((tick) => tick.label)).toEqual(['23:00', '6日', '01:00'])
+    expect(
+      marksOf(hourly)
+        .ticks(0, 2, 1)
+        .map((tick) => tick.label),
+    ).toEqual(['23:00', '6日', '01:00'])
   })
 
   it('挤不下时留级别高的', () => {
-    expect(marksOf(hourly).ticks(0, 2, 2).map((tick) => tick.label)).toEqual(['6日'])
+    expect(
+      marksOf(hourly)
+        .ticks(0, 2, 2)
+        .map((tick) => tick.label),
+    ).toEqual(['6日'])
   })
 
-  const minutes = (count: number) => Array.from({ length: count }, (_, index) => utc('2026-10-06T00:00') + (index - 7) * 60_000)
+  const minutes = (count: number) =>
+    Array.from({ length: count }, (_, index) => utc('2026-10-06T00:00') + (index - 7) * 60_000)
 
   it('平移时刻度不变：可见窗口挪动，两个窗口重叠部分的刻度一模一样', () => {
     const marks = marksOf(minutes(600))
-    const key = (from: number, to: number) => marks.ticks(from, to, 12).filter((tick) => tick.index >= 200 && tick.index <= 300).map((tick) => `${tick.index}:${tick.label}`)
+    const key = (from: number, to: number) =>
+      marks
+        .ticks(from, to, 12)
+        .filter((tick) => tick.index >= 200 && tick.index <= 300)
+        .map((tick) => `${tick.index}:${tick.label}`)
     const first = key(150, 300)
     expect(first.length).toBeGreaterThan(3)
-    for (const shift of [1, 2, 3, 5, 7, 11]) expect(key(150 + shift, 300 + shift).filter((item) => Number(item.split(':')[0]) <= 300)).toEqual(first.filter((item) => Number(item.split(':')[0]) >= 200))
+    for (const shift of [1, 2, 3, 5, 7, 11])
+      expect(key(150 + shift, 300 + shift).filter((item) => Number(item.split(':')[0]) <= 300)).toEqual(
+        first.filter((item) => Number(item.split(':')[0]) >= 200),
+      )
   })
 
   it('末尾新增 K 线只补算新的，结果跟整段重算一样；往前补历史全部重算', () => {
     const all = minutes(300)
     const marks = new TimeMarks()
-    marks.sync(all.slice(0, 250).map((time) => ({ time })), 'utc')
+    marks.sync(
+      all.slice(0, 250).map((time) => ({ time })),
+      'utc',
+    )
     marks.ticks(0, 249, 8)
-    marks.sync(all.map((time) => ({ time })), 'utc')
+    marks.sync(
+      all.map((time) => ({ time })),
+      'utc',
+    )
     expect(marks.ticks(0, 299, 8)).toEqual(marksOf(all).ticks(0, 299, 8))
     const earlier = [utc('2026-10-05T23:00'), ...all]
-    marks.sync(earlier.map((time) => ({ time })), 'utc')
+    marks.sync(
+      earlier.map((time) => ({ time })),
+      'utc',
+    )
     expect(marks.ticks(0, 300, 8)).toEqual(marksOf(earlier).ticks(0, 300, 8))
   })
 

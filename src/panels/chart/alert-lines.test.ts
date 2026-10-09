@@ -14,17 +14,39 @@ function fakeChart() {
       let options = { ...input } as PriceLineOptions
       return {
         options: () => options,
-        applyOptions: (patch) => { options = { ...options, ...patch } },
-        subscribeDrag: (listener) => { listeners.set(String(input.id), listener); return () => listeners.delete(String(input.id)) },
+        applyOptions: (patch) => {
+          options = { ...options, ...patch }
+        },
+        subscribeDrag: (listener) => {
+          listeners.set(String(input.id), listener)
+          return () => listeners.delete(String(input.id))
+        },
         remove: () => removed.push(String(input.id)),
       }
     },
   }
-  return { chart, created, removed, drag: (id: string, event: PriceLineDragEvent) => listeners.get(id)?.(event), listening: () => [...listeners.keys()] }
+  return {
+    chart,
+    created,
+    removed,
+    drag: (id: string, event: PriceLineDragEvent) => listeners.get(id)?.(event),
+    listening: () => [...listeners.keys()],
+  }
 }
 
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
-  id, symbol: 'X@sim', condition: 'above', price: 100, repeat: 'once', expiresAt: null, note: '', status: 'active', createdAt: 0, armedAt: 0, triggeredAt: null, ...patch,
+  id,
+  symbol: 'X@sim',
+  condition: 'above',
+  price: 100,
+  repeat: 'once',
+  expiresAt: null,
+  note: '',
+  status: 'active',
+  createdAt: 0,
+  armedAt: 0,
+  triggeredAt: null,
+  ...patch,
 })
 
 describe('图上的告警线', () => {
@@ -32,7 +54,9 @@ describe('图上的告警线', () => {
     const { chart, created, drag } = fakeChart()
     const lines = new Map<string, AlertLine>()
     const moved: [string, number][] = []
-    syncAlertLines(lines, [alert('a'), alert('b', { condition: 'below', price: 90 })], chart, '#ffc03a', (id, price) => moved.push([id, price]))
+    syncAlertLines(lines, [alert('a'), alert('b', { condition: 'below', price: 90 })], chart, '#ffc03a', (id, price) =>
+      moved.push([id, price]),
+    )
     expect(created).toEqual([
       { price: 100, color: '#ffc03a', lineStyle: 'dashed', title: '告警 ↑', id: `${ALERT_LINE}a`, draggable: true },
       { price: 90, color: '#ffc03a', lineStyle: 'dashed', title: '告警 ↓', id: `${ALERT_LINE}b`, draggable: true },

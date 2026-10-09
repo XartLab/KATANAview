@@ -14,14 +14,16 @@ import type { ConsoleController } from '../workspace/store'
 const TIMEOUT_MS = 10_000
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
-  return <Toast.Provider timeout={TIMEOUT_MS} limit={4}>
-    <AlertFeed controller={controller} />
-    <Toast.Portal>
-      <Toast.Viewport className="kc-toasts">
-        <ToastList />
-      </Toast.Viewport>
-    </Toast.Portal>
-  </Toast.Provider>
+  return (
+    <Toast.Provider timeout={TIMEOUT_MS} limit={4}>
+      <AlertFeed controller={controller} />
+      <Toast.Portal>
+        <Toast.Viewport className="kc-toasts">
+          <ToastList />
+        </Toast.Viewport>
+      </Toast.Portal>
+    </Toast.Provider>
+  )
 }
 
 function AlertFeed({ controller }: { controller: ConsoleController }) {
@@ -30,7 +32,10 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
   const seen = useRef<Set<string> | null>(null)
   const manager = Toast.useToastManager()
   useEffect(() => {
-    if (seen.current === null) { seen.current = new Set(log.map((item) => item.id)); return }
+    if (seen.current === null) {
+      seen.current = new Set(log.map((item) => item.id))
+      return
+    }
     const fresh = log.filter((item) => !seen.current!.has(item.id)).reverse()
     for (const item of fresh) {
       seen.current.add(item.id)
@@ -43,19 +48,25 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
 
 /** 价格照原样的小数位，加千分位（这里不知道品种的精度，告警价是用户填的，成交价是数据源给的）。 */
 const price = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 10 })
-const toastTitle = (item: AlertTrigger) => `${parseSymbolRef(item.symbol).code} ${conditionName(item.condition)} ${price(item.price)}`
-const toastText = (item: AlertTrigger, note?: string) => `${formatTime(item.at)} 成交 ${price(item.last)}${note ? ` · ${note}` : ''}`
+const toastTitle = (item: AlertTrigger) =>
+  `${parseSymbolRef(item.symbol).code} ${conditionName(item.condition)} ${price(item.price)}`
+const toastText = (item: AlertTrigger, note?: string) =>
+  `${formatTime(item.at)} 成交 ${price(item.last)}${note ? ` · ${note}` : ''}`
 
 function ToastList() {
   const { toasts } = Toast.useToastManager()
-  return toasts.map((toast) => <Toast.Root key={toast.id} toast={toast} className="kc-toast">
-    <Toast.Content className="kc-toast-content">
-      <BellRing className="kc-toast-icon" aria-hidden="true" />
-      <div className="kc-toast-text">
-        <Toast.Title className="kc-toast-title" />
-        <Toast.Description className="kc-toast-description" />
-      </div>
-      <Toast.Close className="k-icon-btn kc-toast-close" aria-label="关掉这条提示"><X /></Toast.Close>
-    </Toast.Content>
-  </Toast.Root>)
+  return toasts.map((toast) => (
+    <Toast.Root key={toast.id} toast={toast} className="kc-toast">
+      <Toast.Content className="kc-toast-content">
+        <BellRing className="kc-toast-icon" aria-hidden="true" />
+        <div className="kc-toast-text">
+          <Toast.Title className="kc-toast-title" />
+          <Toast.Description className="kc-toast-description" />
+        </div>
+        <Toast.Close className="k-icon-btn kc-toast-close" aria-label="关掉这条提示">
+          <X />
+        </Toast.Close>
+      </Toast.Content>
+    </Toast.Root>
+  ))
 }

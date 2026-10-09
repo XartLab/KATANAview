@@ -11,11 +11,22 @@ type FakeNode = {
   gain?: { value: number; target?: number; ramps: number[] }
 }
 
-function fakeAudio({ state = 'running', resume = () => Promise.resolve() }: { state?: string; resume?: () => Promise<void> } = {}) {
+function fakeAudio({
+  state = 'running',
+  resume = () => Promise.resolve(),
+}: { state?: string; resume?: () => Promise<void> } = {}) {
   const nodes: FakeNode[] = []
   const log = { resumed: 0 }
   const make = (kind: FakeNode['kind'], extra: Partial<FakeNode> = {}): FakeNode => {
-    const node: FakeNode = { kind, to: [], connect: (next) => { node.to.push(next); return next }, ...extra }
+    const node: FakeNode = {
+      kind,
+      to: [],
+      connect: (next) => {
+        node.to.push(next)
+        return next
+      },
+      ...extra,
+    }
     nodes.push(node)
     return node
   }
@@ -23,44 +34,84 @@ function fakeAudio({ state = 'running', resume = () => Promise.resolve() }: { st
     state = state
     currentTime = 0
     destination = make('destination')
-    resume() { log.resumed += 1; return resume().then(() => { this.state = 'running' }) }
+    resume() {
+      log.resumed += 1
+      return resume().then(() => {
+        this.state = 'running'
+      })
+    }
     createOscillator() {
       const node = make('oscillator', { frequency: { value: 0 } })
-      return Object.assign(node, { start: (at: number) => { node.startedAt = at }, stop() {} })
+      return Object.assign(node, {
+        start: (at: number) => {
+          node.startedAt = at
+        },
+        stop() {},
+      })
     }
     createGain() {
       const gain = { value: 1, target: undefined as number | undefined, ramps: [] as number[] }
       const node = make('gain', { gain })
       Object.assign(gain, {
-        setValueAtTime(value: number) { gain.value = value },
-        setTargetAtTime(value: number) { gain.target = value },
-        exponentialRampToValueAtTime(value: number) { gain.ramps.push(value) },
+        setValueAtTime(value: number) {
+          gain.value = value
+        },
+        setTargetAtTime(value: number) {
+          gain.target = value
+        },
+        exponentialRampToValueAtTime(value: number) {
+          gain.ramps.push(value)
+        },
       })
       return node
     }
   }
   vi.stubGlobal('AudioContext', FakeContext)
   /** 起了的音：频率、开始时刻、起音峰值，以及它最后连到了哪里。 */
-  const tones = () => nodes.filter((node) => node.kind === 'oscillator' && node.startedAt !== undefined).map((node) => {
-    const envelope = node.to[0]
-    const output = envelope.to[0]
-    return { frequency: Math.round(node.frequency!.value), start: node.startedAt!, peak: envelope.gain!.ramps[0], output, end: output.to[0]?.kind }
-  })
+  const tones = () =>
+    nodes
+      .filter((node) => node.kind === 'oscillator' && node.startedAt !== undefined)
+      .map((node) => {
+        const envelope = node.to[0]
+        const output = envelope.to[0]
+        return {
+          frequency: Math.round(node.frequency!.value),
+          start: node.startedAt!,
+          peak: envelope.gain!.ramps[0],
+          output,
+          end: output.to[0]?.kind,
+        }
+      })
   return { tones, log, nodes }
 }
 
-const flush = async () => { for (let i = 0; i < 3; i++) await Promise.resolve() }
+const flush = async () => {
+  for (let i = 0; i < 3; i++) await Promise.resolve()
+}
 
 describe('提示音', () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'Date'] }) })
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules() })
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
 
   it('告警是两声往上走一个纯五度，每个音符带两层泛音；都经同一个总音量节点出声', async () => {
     const audio = fakeAudio()
     const { playSound } = await import('./alert-sound')
     playSound('alert')
     const tones = audio.tones()
-    expect(tones.map((tone) => [tone.frequency, tone.start])).toEqual([[880, 0], [1760, 0], [2640, 0], [1319, 0.12], [2637, 0.12], [3956, 0.12]])
+    expect(tones.map((tone) => [tone.frequency, tone.start])).toEqual([
+      [880, 0],
+      [1760, 0],
+      [2640, 0],
+      [1319, 0.12],
+      [2637, 0.12],
+      [3956, 0.12],
+    ])
     expect(tones.map((tone) => tone.peak)).toEqual([0.12, 0.12 * 0.18, 0.12 * 0.06, 0.12, 0.12 * 0.18, 0.12 * 0.06])
     expect(new Set(tones.map((tone) => tone.output)).size).toBe(1)
     expect(tones[0].end).toBe('destination')
@@ -73,7 +124,11 @@ describe('提示音', () => {
     playSound('tick-mid')
     playSound('tick-high')
     const fundamentals = audio.tones().filter((_, index) => index % 3 === 0)
-    expect(fundamentals.map((tone) => [tone.frequency, tone.start])).toEqual([[880, 0], [1109, 0], [1319, 0]])
+    expect(fundamentals.map((tone) => [tone.frequency, tone.start])).toEqual([
+      [880, 0],
+      [1109, 0],
+      [1319, 0],
+    ])
     expect(fundamentals[0].peak).toBeCloseTo(0.12 * 0.4)
   })
 
@@ -124,7 +179,13 @@ describe('提示音', () => {
 
     vi.resetModules()
     let allow = () => {}
-    const slow = fakeAudio({ state: 'suspended', resume: () => new Promise<void>((resolve) => { allow = resolve }) })
+    const slow = fakeAudio({
+      state: 'suspended',
+      resume: () =>
+        new Promise<void>((resolve) => {
+          allow = resolve
+        }),
+    })
     const second = await import('./alert-sound')
     second.playSound('alert')
     vi.advanceTimersByTime(5_000)
@@ -137,7 +198,14 @@ describe('提示音', () => {
   })
 
   it('浏览器不让建音频（没有 AudioContext）时不报错', async () => {
-    vi.stubGlobal('AudioContext', class { constructor() { throw new Error('not allowed') } })
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('not allowed')
+        }
+      },
+    )
     const { playSound } = await import('./alert-sound')
     expect(() => playSound('alert')).not.toThrow()
   })

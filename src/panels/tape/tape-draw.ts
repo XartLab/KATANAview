@@ -12,15 +12,33 @@ import { formatAverage, formatSize, formatTick, isLarge, type TapeRow } from './
 // 合提醒的那一行（或数量那一格）铺提醒的底色。
 
 export type TapeColumnId = 'bar' | 'price' | 'size' | 'time' | 'tick' | 'bids' | 'asks' | 'sizes' | 'avg'
-export const TAPE_COLUMN_IDS: readonly TapeColumnId[] = ['bar', 'price', 'size', 'time', 'tick', 'bids', 'asks', 'sizes', 'avg']
+export const TAPE_COLUMN_IDS: readonly TapeColumnId[] = [
+  'bar',
+  'price',
+  'size',
+  'time',
+  'tick',
+  'bids',
+  'asks',
+  'sizes',
+  'avg',
+]
 export type TapeColumn = LaidColumn<TapeColumnId>
 
-export const layoutTapeColumns = (columns: readonly ColumnState[], width: number): TapeColumn[] => layoutColumns(columns, width, TAPE_COLUMN_IDS)
+export const layoutTapeColumns = (columns: readonly ColumnState[], width: number): TapeColumn[] =>
+  layoutColumns(columns, width, TAPE_COLUMN_IDS)
 
 /** altRow：隔行（第 2、4…行）的底色，null 不画。separated：单笔高亮那一行的底色（画时减淡）。 */
 export type TapePalette = {
-  text: string; muted: string; buy: string; sell: string; neutral: string
-  between: string; outside: string; separated: string; altRow: string | null
+  text: string
+  muted: string
+  buy: string
+  sell: string
+  neutral: string
+  between: string
+  outside: string
+  separated: string
+  altRow: string | null
 }
 
 /** 设置里的颜色，空串表示用主题色。 */
@@ -74,8 +92,28 @@ const PAD = 8
 /** 单笔高亮、提醒的底色有多浓：设置里给的是实色，铺满一行太刺眼。 */
 const MARK_ALPHA = 0.28
 
-export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readonly TapeColumn[], options: TapeDrawOptions): void {
-  const { width, height, rowHeight, palette, units, size, decimals, milliseconds, previousLevel1, average, max, font, marked, alertOf } = options
+export function drawTape(
+  g: Context2D,
+  rows: readonly TapeRow[],
+  columns: readonly TapeColumn[],
+  options: TapeDrawOptions,
+): void {
+  const {
+    width,
+    height,
+    rowHeight,
+    palette,
+    units,
+    size,
+    decimals,
+    milliseconds,
+    previousLevel1,
+    average,
+    max,
+    font,
+    marked,
+    alertOf,
+  } = options
   const sizeColumn = columns.find((column) => column.id === 'size')
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
@@ -97,13 +135,16 @@ export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readon
       else tint(g, alert.color, sizeColumn.x, y, sizeColumn.width, rowHeight)
     }
     const color = row.side === 'buy' ? palette.buy : row.side === 'sell' ? palette.sell : palette.neutral
-    const priceColor = row.placement === 'outside' ? palette.outside : row.placement === 'between' ? palette.between : color
+    const priceColor =
+      row.placement === 'outside' ? palette.outside : row.placement === 'between' ? palette.between : color
     const large = isLarge(row, average)
     const rowFont = large ? `600 ${font}` : font
     const quote = previousLevel1 ? row.before : row.after
     for (const column of columns) {
       const { x, width: span } = column
-      const right = (value: string, fill: string, face = font) => { if (value) text(g, value, x + span - PAD, mid, 'right', fill, face) }
+      const right = (value: string, fill: string, face = font) => {
+        if (value) text(g, value, x + span - PAD, mid, 'right', fill, face)
+      }
       switch (column.id) {
         case 'bar': {
           const length = max > 0 ? Math.max(MIN_BAR, (row.notional / max) * (span - 4)) : MIN_BAR
@@ -131,7 +172,11 @@ export function drawTape(g: Context2D, rows: readonly TapeRow[], columns: readon
           break
         case 'sizes':
           // 挂单量按币（盘口的量没有金额）。
-          if (quote) right(`${formatQuantity(quote.bidSize, 'base', size)} / ${formatQuantity(quote.askSize, 'base', size)}`, palette.muted)
+          if (quote)
+            right(
+              `${formatQuantity(quote.bidSize, 'base', size)} / ${formatQuantity(quote.askSize, 'base', size)}`,
+              palette.muted,
+            )
           break
         case 'avg':
           right(formatAverage(row, units, size), palette.text)

@@ -13,10 +13,19 @@ export function drawAddedSeries(ctx: Ctx, frame: Frame, series: readonly SeriesV
     if (item.points.length === 0) continue
     const view: Frame = { ...frame, price: item.price }
     switch (item.type) {
-      case 'line': strokeLine(ctx, view, item); break
-      case 'area': fillArea(ctx, view, item); strokeLine(ctx, view, item); break
-      case 'candles': drawCandles(ctx, withBars(view, item), { ...frame.time.visibleRange(), volume: 0 }, false); break
-      case 'bars': drawOhlcBars(ctx, withBars(view, item), frame.time.visibleRange()); break
+      case 'line':
+        strokeLine(ctx, view, item)
+        break
+      case 'area':
+        fillArea(ctx, view, item)
+        strokeLine(ctx, view, item)
+        break
+      case 'candles':
+        drawCandles(ctx, withBars(view, item), { ...frame.time.visibleRange(), volume: 0 }, false)
+        break
+      case 'bars':
+        drawOhlcBars(ctx, withBars(view, item), frame.time.visibleRange())
+        break
     }
   }
 }
@@ -26,7 +35,14 @@ function withBars(frame: Frame, item: SeriesView): Frame {
   const bars: Bar[] = []
   for (const { index, bar } of item.points) bars[index] = bar
   const { up, down } = item
-  return { ...frame, bars, options: { ...frame.options, colors: { ...frame.options.colors, up, down, upBorder: up, downBorder: down, upWick: up, downWick: down } } }
+  return {
+    ...frame,
+    bars,
+    options: {
+      ...frame.options,
+      colors: { ...frame.options.colors, up, down, upBorder: up, downBorder: down, upWick: up, downWick: down },
+    },
+  }
 }
 
 function trace(ctx: Ctx, frame: Frame, item: SeriesView) {

@@ -1,6 +1,16 @@
 import type { Bar } from '../model/types'
 import { barDelta, levels, lookBack, priceTick, touchAfter } from './order-flow'
-import { emptyOutput, type MarkBox, type MarkCell, type MarkDot, type MarkLine, type StudyDef, type StudyEnv, type StudyInputs, type StudyOutput } from './types'
+import {
+  emptyOutput,
+  type MarkBox,
+  type MarkCell,
+  type MarkDot,
+  type MarkLine,
+  type StudyDef,
+  type StudyEnv,
+  type StudyInputs,
+  type StudyOutput,
+} from './types'
 
 // 足迹与价位一类的主图标注指标（照 ATAS 开源的 Technical/StackedImbalance.cs、UnfinishedAuction.cs、Exhaustion.cs、
 // ImbalanceRatio.cs、MaxLevels.cs，2026-10-09 读）。都按逐笔建的柱上的价位明细算，结果画成主图上的水平线、价位格子与小块
@@ -34,7 +44,10 @@ export function stackedImbalance(bars: readonly Bar[], inputs: StudyInputs): Stu
   const runs = (flags: boolean[], pick: (pair: number) => number, color: string, bar: number) => {
     let count = 0
     for (let i = 0; i <= flags.length; i++) {
-      if (i < flags.length && flags[i]) { count++; continue }
+      if (i < flags.length && flags[i]) {
+        count++
+        continue
+      }
       if (count >= range) for (let pair = i - count; pair < i; pair++) line(bar, pick(pair), color)
       count = 0
     }
@@ -58,7 +71,12 @@ export function stackedImbalance(bars: readonly Bar[], inputs: StudyInputs): Stu
 }
 
 /** 未完成拍卖的颜色（ATAS：线 Crimson / Aqua、格子 Red / Blue，透明度 150/255）。 */
-const AUCTION = { highLine: 'rgba(220,20,60,0.59)', lowLine: 'rgba(0,255,255,0.59)', high: 'rgba(255,0,0,0.59)', low: 'rgba(0,0,255,0.59)' }
+const AUCTION = {
+  highLine: 'rgba(220,20,60,0.59)',
+  lowLine: 'rgba(0,255,255,0.59)',
+  high: 'rgba(255,0,0,0.59)',
+  low: 'rgba(0,0,255,0.59)',
+}
 
 /**
  * 未完成拍卖（照 ATAS UnfinishedAuction.cs）：一根收完的柱，最低价那一档两边都有成交（主动买 > 0、主动卖过滤值以上），
@@ -89,7 +107,12 @@ export function unfinishedAuction(bars: readonly Bar[], inputs: StudyInputs): St
 }
 
 /** 衰竭的颜色（ATAS：顶 Maroon / 底 Lime 的小块，透明度 70%；格子顶红、底绿）。 */
-const EXHAUSTION = { top: 'rgba(128,0,0,0.3)', bottom: 'rgba(0,255,0,0.3)', topCell: 'rgba(255,0,0,0.45)', bottomCell: 'rgba(0,128,0,0.45)' }
+const EXHAUSTION = {
+  top: 'rgba(128,0,0,0.3)',
+  bottom: 'rgba(0,255,0,0.3)',
+  topCell: 'rgba(255,0,0,0.45)',
+  bottomCell: 'rgba(0,128,0,0.45)',
+}
 
 /**
  * 衰竭（照 ATAS Exhaustion.cs）：从最高价往下数 amount 档，主动买（Ask 模式；成交量模式是成交量）一档比一档大；
@@ -102,7 +125,11 @@ export function exhaustion(bars: readonly Bar[], inputs: StudyInputs, env: Study
   const cells: MarkCell[] = []
   const dots: MarkDot[] = []
   /** 从一头往里走 amount 档，值一档比一档大（中间缺一档、或不再变大就停）；够 amount 档才算。 */
-  const climb = (rows: ReturnType<typeof levels>, fromTop: boolean, value: (row: ReturnType<typeof levels>[number]) => number) => {
+  const climb = (
+    rows: ReturnType<typeof levels>,
+    fromTop: boolean,
+    value: (row: ReturnType<typeof levels>[number]) => number,
+  ) => {
     const ordered = fromTop ? [...rows].reverse() : rows
     const picked = [ordered[0]]
     for (let i = 1; i < ordered.length && picked.length < amount; i++) {
@@ -116,7 +143,8 @@ export function exhaustion(bars: readonly Bar[], inputs: StudyInputs, env: Study
   const mark = (index: number, picked: ReturnType<typeof levels>, top: boolean, side: MarkCell['side']) => {
     for (const row of picked) {
       dots.push({ index, price: row.price, color: top ? EXHAUSTION.top : EXHAUSTION.bottom, size: 10, shape: 'square' })
-      if (inputs.cells !== false) cells.push({ index, price: row.price, color: top ? EXHAUSTION.topCell : EXHAUSTION.bottomCell, side })
+      if (inputs.cells !== false)
+        cells.push({ index, price: row.price, color: top ? EXHAUSTION.topCell : EXHAUSTION.bottomCell, side })
     }
   }
   bars.forEach((bar, index) => {
@@ -129,14 +157,26 @@ export function exhaustion(bars: readonly Bar[], inputs: StudyInputs, env: Study
       if (top) mark(index, top, true, 'full')
       return
     }
-    if (mode === 'bid' || mode === 'bidAndAsk') { const bottom = climb(rows, false, (row) => row.sell); if (bottom) mark(index, bottom, false, 'bid') }
-    if (mode === 'ask' || mode === 'bidAndAsk') { const top = climb(rows, true, (row) => row.buy); if (top) mark(index, top, true, 'ask') }
+    if (mode === 'bid' || mode === 'bidAndAsk') {
+      const bottom = climb(rows, false, (row) => row.sell)
+      if (bottom) mark(index, bottom, false, 'bid')
+    }
+    if (mode === 'ask' || mode === 'bidAndAsk') {
+      const top = climb(rows, true, (row) => row.buy)
+      if (top) mark(index, top, true, 'ask')
+    }
   })
   return output({ cells, dots })
 }
 
 /** 失衡比率的颜色：失衡的格子用买卖色、透明度 50%（ATAS 用足迹的 Ask / Bid 色）；数框不透明，字用深色。 */
-const RATIO = { buy: 'rgba(91,211,107,0.5)', sell: 'rgba(255,90,90,0.5)', buyBox: '#5bd36b', sellBox: '#ff5a5a', text: '#101418' }
+const RATIO = {
+  buy: 'rgba(91,211,107,0.5)',
+  sell: 'rgba(255,90,90,0.5)',
+  buyBox: '#5bd36b',
+  sellBox: '#ff5a5a',
+  text: '#101418',
+}
 
 /**
  * 失衡比率（照 ATAS ImbalanceRatio.cs）：每根柱从最高价往下，一档一档斜着比——这一档的主动买与低一档的主动卖（缺的档当 0）。
@@ -160,7 +200,10 @@ export function imbalanceRatio(bars: readonly Bar[], inputs: StudyInputs, env: S
     const high = Math.round(rows[rows.length - 1].price / tick)
     // 只走有成交的档与它上面一档：别的档两边都是 0，一定不比（最小价位再细也不按档数走）。
     const keys = new Set<number>()
-    for (const key of at.keys()) { if (key > low) keys.add(key); if (key < high) keys.add(key + 1) }
+    for (const key of at.keys()) {
+      if (key > low) keys.add(key)
+      if (key < high) keys.add(key + 1)
+    }
     let buys = 0
     let sells = 0
     for (const key of [...keys].sort((a, b) => b - a)) {
@@ -169,14 +212,24 @@ export function imbalanceRatio(bars: readonly Bar[], inputs: StudyInputs, env: S
       if (Math.abs(ask - bid) <= difference) continue
       if (ignoreZero && (ask === 0 || bid === 0)) continue
       // 有一边是 0 时另一边一定大于 0（差不为 0），那一档一定有成交。
-      if (ask >= volume && (bid === 0 || ask / bid > ratio)) { cells.push({ index, price: at.get(key)!.price, color: RATIO.buy }); buys++ }
-      if (bid >= volume && (ask === 0 || bid / ask > ratio)) { cells.push({ index, price: at.get(key - 1)!.price, color: RATIO.sell }); sells++ }
+      if (ask >= volume && (bid === 0 || ask / bid > ratio)) {
+        cells.push({ index, price: at.get(key)!.price, color: RATIO.buy })
+        buys++
+      }
+      if (bid >= volume && (ask === 0 || bid / ask > ratio)) {
+        cells.push({ index, price: at.get(key - 1)!.price, color: RATIO.sell })
+        sells++
+      }
     }
     const below = (barDelta(bar) ?? 0) >= 0
     if (below ? inputs.bottom === false : inputs.top === false) return
     boxes.push({
-      index, price: below ? rows[0].price : rows[rows.length - 1].price, rows: below ? -2 : 2,
-      color: below ? RATIO.buyBox : RATIO.sellBox, text: `${buys}x${sells}`, textColor: RATIO.text,
+      index,
+      price: below ? rows[0].price : rows[rows.length - 1].price,
+      rows: below ? -2 : 2,
+      color: below ? RATIO.buyBox : RATIO.sellBox,
+      text: `${buys}x${sells}`,
+      textColor: RATIO.text,
     })
   })
   return output({ cells, boxes })
@@ -184,9 +237,24 @@ export function imbalanceRatio(bars: readonly Bar[], inputs: StudyInputs, env: S
 
 const DAY = 86_400_000
 /** 最大价位按哪一段时间的分布找（照 ATAS 的 FixedProfilePeriods；按 UTC，周从周一起；「全部」是加载了的全部柱）。 */
-const PERIODS = [['currentDay', '今天'], ['lastDay', '昨天'], ['currentWeek', '本周'], ['lastWeek', '上周'], ['currentMonth', '本月'], ['lastMonth', '上月'], ['contract', '全部']] as const
+const PERIODS = [
+  ['currentDay', '今天'],
+  ['lastDay', '昨天'],
+  ['currentWeek', '本周'],
+  ['lastWeek', '上周'],
+  ['currentMonth', '本月'],
+  ['lastMonth', '上月'],
+  ['contract', '全部'],
+] as const
 /** 找哪一种最大（照 ATAS MaxLevels 的 Type）。 */
-const LEVEL_TYPES = [['volume', '成交量'], ['bid', 'Bid（主动卖）'], ['ask', 'Ask（主动买）'], ['positiveDelta', '正 Delta'], ['negativeDelta', '负 Delta'], ['ticks', '笔数']] as const
+const LEVEL_TYPES = [
+  ['volume', '成交量'],
+  ['bid', 'Bid（主动卖）'],
+  ['ask', 'Ask（主动买）'],
+  ['positiveDelta', '正 Delta'],
+  ['negativeDelta', '负 Delta'],
+  ['ticks', '笔数'],
+] as const
 
 /** 这段时间的起止（含起不含止），按最后一根的时间算。 */
 export function periodRange(time: number, period: string): [number, number] {
@@ -195,13 +263,20 @@ export function periodRange(time: number, period: string): [number, number] {
   const week = day - ((date.getUTCDay() + 6) % 7) * DAY
   const month = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)
   switch (period) {
-    case 'lastDay': return [day - DAY, day]
-    case 'currentWeek': return [week, Infinity]
-    case 'lastWeek': return [week - 7 * DAY, week]
-    case 'currentMonth': return [month, Infinity]
-    case 'lastMonth': return [Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1), month]
-    case 'contract': return [-Infinity, Infinity]
-    default: return [day, Infinity]
+    case 'lastDay':
+      return [day - DAY, day]
+    case 'currentWeek':
+      return [week, Infinity]
+    case 'lastWeek':
+      return [week - 7 * DAY, week]
+    case 'currentMonth':
+      return [month, Infinity]
+    case 'lastMonth':
+      return [Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1), month]
+    case 'contract':
+      return [-Infinity, Infinity]
+    default:
+      return [day, Infinity]
   }
 }
 
@@ -224,12 +299,24 @@ export function maximumLevels(bars: readonly Bar[], inputs: StudyInputs, env: St
     for (const row of levels(bar)) {
       const key = tick > 0 ? Math.round(row.price / tick) : row.price
       const level = profile.get(key)
-      if (level) { level.buy += row.buy; level.sell += row.sell; level.volume += row.volume; level.trades += row.trades }
-      else profile.set(key, { ...row })
+      if (level) {
+        level.buy += row.buy
+        level.sell += row.sell
+        level.volume += row.volume
+        level.trades += row.trades
+      } else profile.set(key, { ...row })
     }
   }
   const value = (level: { buy: number; sell: number; volume: number; trades: number }) =>
-    type === 'bid' ? level.sell : type === 'ask' ? level.buy : type === 'positiveDelta' || type === 'negativeDelta' ? level.buy - level.sell : type === 'ticks' ? level.trades : level.volume
+    type === 'bid'
+      ? level.sell
+      : type === 'ask'
+        ? level.buy
+        : type === 'positiveDelta' || type === 'negativeDelta'
+          ? level.buy - level.sell
+          : type === 'ticks'
+            ? level.trades
+            : level.volume
   let best: { price: number; value: number } | null = null
   for (const level of profile.values()) {
     const v = value(level)
@@ -237,57 +324,156 @@ export function maximumLevels(bars: readonly Bar[], inputs: StudyInputs, env: St
   }
   if (!best) return output({})
   return output({
-    edges: [{
-      price: best.price, color: MAX_LEVEL, width: Math.max(1, n(inputs, 'lineWidth')), length: Math.max(1, n(inputs, 'length')), axis: true,
-      ...(inputs.showText !== false ? { text: PERIODS.find(([id]) => id === period)?.[1] ?? '' } : {}),
-      ...(inputs.showValue === true ? { value: best.value } : {}),
-      textOffset: n(inputs, 'textOffset'),
-    }],
+    edges: [
+      {
+        price: best.price,
+        color: MAX_LEVEL,
+        width: Math.max(1, n(inputs, 'lineWidth')),
+        length: Math.max(1, n(inputs, 'length')),
+        axis: true,
+        ...(inputs.showText !== false ? { text: PERIODS.find(([id]) => id === period)?.[1] ?? '' } : {}),
+        ...(inputs.showValue === true ? { value: best.value } : {}),
+        textOffset: n(inputs, 'textOffset'),
+      },
+    ],
   })
 }
 
-const days = { key: 'days', label: '只算最近几个会话（0 是全部）', type: 'int' as const, default: 20, min: 0, max: 1000, legend: false }
+const days = {
+  key: 'days',
+  label: '只算最近几个会话（0 是全部）',
+  type: 'int' as const,
+  default: 20,
+  min: 0,
+  max: 1000,
+  legend: false,
+}
 
 export const CLUSTER_STUDIES: readonly StudyDef[] = [
   {
-    id: 'stacked-imbalance', title: '堆叠失衡（Stacked Imbalance）', short: '堆叠失衡', overlay: true, precision: null, needs: 'trades',
+    id: 'stacked-imbalance',
+    title: '堆叠失衡（Stacked Imbalance）',
+    short: '堆叠失衡',
+    overlay: true,
+    precision: null,
+    needs: 'trades',
     inputs: [
       { key: 'ratio', label: '失衡比例（%）', type: 'int', default: 300, min: 100, max: 100_000 },
       { key: 'range', label: '连着几档', type: 'int', default: 3, min: 1, max: 1000 },
-      { key: 'volume', label: '失衡那一档至少多少量（0 不限）', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
+      {
+        key: 'volume',
+        label: '失衡那一档至少多少量（0 不限）',
+        type: 'float',
+        default: 0,
+        min: 0,
+        max: 1e12,
+        step: 1,
+        legend: false,
+      },
       { key: 'ignoreZero', label: '忽略零值', type: 'bool', default: false },
       { key: 'tillTouch', label: '画到被价格碰到', type: 'bool', default: false },
-      { key: 'length', label: '线往右画几根（0 是画到被碰到）', type: 'int', default: 10, min: 0, max: 10_000, legend: false },
+      {
+        key: 'length',
+        label: '线往右画几根（0 是画到被碰到）',
+        type: 'int',
+        default: 10,
+        min: 0,
+        max: 10_000,
+        legend: false,
+      },
       { key: 'lineWidth', label: '线宽', type: 'int', default: 10, min: 1, max: 100, legend: false },
       days,
     ],
     compute: stackedImbalance,
   },
   {
-    id: 'unfinished-auction', title: '未完成拍卖（Unfinished Auction）', short: '未完成拍卖', overlay: true, precision: null, needs: 'trades',
+    id: 'unfinished-auction',
+    title: '未完成拍卖（Unfinished Auction）',
+    short: '未完成拍卖',
+    overlay: true,
+    precision: null,
+    needs: 'trades',
     inputs: [
-      { key: 'bidFilter', label: '最低价那档主动卖至少（0 不限）', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
-      { key: 'askFilter', label: '最高价那档主动买至少（0 不限）', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
+      {
+        key: 'bidFilter',
+        label: '最低价那档主动卖至少（0 不限）',
+        type: 'float',
+        default: 0,
+        min: 0,
+        max: 1e12,
+        step: 1,
+        legend: false,
+      },
+      {
+        key: 'askFilter',
+        label: '最高价那档主动买至少（0 不限）',
+        type: 'float',
+        default: 0,
+        min: 0,
+        max: 1e12,
+        step: 1,
+        legend: false,
+      },
       { key: 'lineWidth', label: '线宽', type: 'int', default: 10, min: 1, max: 100, legend: false },
       days,
     ],
     compute: unfinishedAuction,
   },
   {
-    id: 'exhaustion', title: '衰竭（Exhaustion）', short: '衰竭', overlay: true, precision: null, needs: 'trades',
+    id: 'exhaustion',
+    title: '衰竭（Exhaustion）',
+    short: '衰竭',
+    overlay: true,
+    precision: null,
+    needs: 'trades',
     inputs: [
-      { key: 'mode', label: '按什么算', type: 'enum', default: 'bidAndAsk', options: [['bidAndAsk', 'Bid 与 Ask'], ['bid', 'Bid（从最低价往上）'], ['ask', 'Ask（从最高价往下）'], ['volume', '成交量（两头）']], legend: false },
+      {
+        key: 'mode',
+        label: '按什么算',
+        type: 'enum',
+        default: 'bidAndAsk',
+        options: [
+          ['bidAndAsk', 'Bid 与 Ask'],
+          ['bid', 'Bid（从最低价往上）'],
+          ['ask', 'Ask（从最高价往下）'],
+          ['volume', '成交量（两头）'],
+        ],
+        legend: false,
+      },
       { key: 'amount', label: '连着几档', type: 'int', default: 5, min: 2, max: 100 },
       { key: 'cells', label: '涂格子', type: 'bool', default: true },
     ],
     compute: exhaustion,
   },
   {
-    id: 'imbalance-ratio', title: '失衡比率（Imbalance Ratio）', short: '失衡比率', overlay: true, precision: null, needs: 'trades',
+    id: 'imbalance-ratio',
+    title: '失衡比率（Imbalance Ratio）',
+    short: '失衡比率',
+    overlay: true,
+    precision: null,
+    needs: 'trades',
     inputs: [
       { key: 'ratio', label: '失衡倍数（一边超过另一边几倍）', type: 'int', default: 4, min: 1, max: 10_000 },
-      { key: 'volume', label: '失衡那一档至少多少量（0 不限）', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
-      { key: 'difference', label: '两边至少差多少（差不超过的不比）', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
+      {
+        key: 'volume',
+        label: '失衡那一档至少多少量（0 不限）',
+        type: 'float',
+        default: 0,
+        min: 0,
+        max: 1e12,
+        step: 1,
+        legend: false,
+      },
+      {
+        key: 'difference',
+        label: '两边至少差多少（差不超过的不比）',
+        type: 'float',
+        default: 0,
+        min: 0,
+        max: 1e12,
+        step: 1,
+        legend: false,
+      },
       { key: 'ignoreZero', label: '忽略零值', type: 'bool', default: false },
       { key: 'top', label: '显示上方数框（Delta < 0 的柱）', type: 'bool', default: true },
       { key: 'bottom', label: '显示下方数框（Delta ≥ 0 的柱）', type: 'bool', default: true },
@@ -295,7 +481,12 @@ export const CLUSTER_STUDIES: readonly StudyDef[] = [
     compute: imbalanceRatio,
   },
   {
-    id: 'maximum-levels', title: '最大价位（Maximum Levels）', short: '最大价位', overlay: true, precision: null, needs: 'trades',
+    id: 'maximum-levels',
+    title: '最大价位（Maximum Levels）',
+    short: '最大价位',
+    overlay: true,
+    precision: null,
+    needs: 'trades',
     inputs: [
       { key: 'period', label: '时间段', type: 'enum', default: 'currentDay', options: PERIODS },
       { key: 'type', label: '找哪一种最大', type: 'enum', default: 'volume', options: LEVEL_TYPES },

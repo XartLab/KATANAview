@@ -22,15 +22,24 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   if (frame.bars.length === 0) return
   const extent = visibleExtent(frame)
   const panes = panesOf(frame)
-  const ticks = frame.ticks ?? (() => {
-    const raw = tickCandidates(frame)
-    const faded = (list: readonly number[]) => list.map((price) => ({ price, alpha: 1 }))
-    return { price: raw.price.map(faded), time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })), left: faded(raw.left) }
-  })()
+  const ticks =
+    frame.ticks ??
+    (() => {
+      const raw = tickCandidates(frame)
+      const faded = (list: readonly number[]) => list.map((price) => ({ price, alpha: 1 }))
+      return {
+        price: raw.price.map(faded),
+        time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })),
+        left: faded(raw.left),
+      }
+    })()
   ctx.save()
   ctx.translate(px(layout.leftWidth, dpr), 0)
   // 指标的主图标注：不管指标在哪一格，都画在主图上。
-  const marks = panes.flatMap((pane) => pane.studies).filter((study) => study.visible && study.output.marks).map((study) => study.output.marks!)
+  const marks = panes
+    .flatMap((pane) => pane.studies)
+    .filter((study) => study.visible && study.output.marks)
+    .map((study) => study.output.marks!)
   panes.forEach((pane, index) => {
     const view = scoped(frame, pane)
     ctx.save()
@@ -48,7 +57,8 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     }
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
-    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label)) strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
+    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
+      strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })
@@ -63,7 +73,14 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   // 价格轴标签先摆位置：它占着的地方刻度文字让开，再把标签画在上面。
   const edges = edgeLabels(marks)
   const labels = panes.map((pane) => placeValueLabels(ctx, scoped(frame, pane), pane, edges))
-  drawAxes(ctx, frame, panes, ticks.price, ticks.time, labels.map((placed) => placed.map(labelBand)))
+  drawAxes(
+    ctx,
+    frame,
+    panes,
+    ticks.price,
+    ticks.time,
+    labels.map((placed) => placed.map(labelBand)),
+  )
   panes.forEach((pane, index) => {
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))

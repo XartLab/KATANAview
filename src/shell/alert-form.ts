@@ -7,32 +7,64 @@ import type { ShellDialog } from '../panels/kit/types'
 export type AlertTarget = Extract<ShellDialog, { type: 'alert' }>
 
 const HOUR = 3_600_000
-export const EXPIRIES = [['never', '不过期'], ['1h', '1 小时'], ['1d', '1 天'], ['1w', '1 周'], ['30d', '30 天']] as const
+export const EXPIRIES = [
+  ['never', '不过期'],
+  ['1h', '1 小时'],
+  ['1d', '1 天'],
+  ['1w', '1 周'],
+  ['30d', '30 天'],
+] as const
 const EXPIRY_MS: Record<string, number> = { '1h': HOUR, '1d': 24 * HOUR, '1w': 7 * 24 * HOUR, '30d': 30 * 24 * HOUR }
 
 /** priceSet / conditionSet：是给定的或用户改过的；没有的话跟着现价走。expiry 'keep' 是改的时候不动原来的到期时间。 */
-export type AlertDraft = { condition: AlertCondition; conditionSet: boolean; price: number; priceSet: boolean; repeat: AlertRepeat; expiry: string; note: string }
+export type AlertDraft = {
+  condition: AlertCondition
+  conditionSet: boolean
+  price: number
+  priceSet: boolean
+  repeat: AlertRepeat
+  expiry: string
+  note: string
+}
 
 /** 价格在现价下面是下穿，其余（上面、等于、不知道现价）是上穿。 */
-export const autoCondition = (price: number, last: number | null): AlertCondition => (last !== null && price < last ? 'below' : 'above')
+export const autoCondition = (price: number, last: number | null): AlertCondition =>
+  last !== null && price < last ? 'below' : 'above'
 
 export function initialDraft(target: AlertTarget, editing: PriceAlert | null): AlertDraft {
   if (editing) {
     const price = target.price ?? editing.price
-    return { condition: editing.condition, conditionSet: true, price, priceSet: true, repeat: editing.repeat, expiry: editing.expiresAt === null ? 'never' : 'keep', note: editing.note }
+    return {
+      condition: editing.condition,
+      conditionSet: true,
+      price,
+      priceSet: true,
+      repeat: editing.repeat,
+      expiry: editing.expiresAt === null ? 'never' : 'keep',
+      note: editing.note,
+    }
   }
   return {
-    condition: target.condition ?? 'above', conditionSet: target.condition !== undefined,
-    price: target.price ?? 0, priceSet: target.price !== undefined,
-    repeat: 'once', expiry: 'never', note: '',
+    condition: target.condition ?? 'above',
+    conditionSet: target.condition !== undefined,
+    price: target.price ?? 0,
+    priceSet: target.price !== undefined,
+    repeat: 'once',
+    expiry: 'never',
+    note: '',
   }
 }
 
 /** 按品种的价格精度取整（不知道精度时不动）。 */
-export const roundPrice = (value: number, precision: number | null) => (precision === null ? value : Number(value.toFixed(precision)))
+export const roundPrice = (value: number, precision: number | null) =>
+  precision === null ? value : Number(value.toFixed(precision))
 
 /** 现在显示、要存的价格与条件：没给定、没改过的跟着现价。 */
-export function effectiveDraft(draft: AlertDraft, last: number | null, precision: number | null): { price: number; condition: AlertCondition } {
+export function effectiveDraft(
+  draft: AlertDraft,
+  last: number | null,
+  precision: number | null,
+): { price: number; condition: AlertCondition } {
   // 现价也按精度取整再比：价格跟着现价时两边相等，是上穿。
   const now = last === null ? null : roundPrice(last, precision)
   const price = draft.priceSet || now === null ? draft.price : now

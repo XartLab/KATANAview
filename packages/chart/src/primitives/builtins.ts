@@ -8,4 +8,9 @@ import type { ChartPrimitive } from './primitive'
 // 跟外部加的东西走同一条路；引擎创建时挂上，读 options 决定画不画。
 
 /** 引擎创建时挂上的内置可画层（每张图各一份，动量箭头有自己的状态）。 */
-export const builtinPrimitives = (): ChartPrimitive[] => [maximaPrimitive(), highLowPrimitive(), momentumPrimitive(), pulsePrimitive()]
+export const builtinPrimitives = (): ChartPrimitive[] => [
+  maximaPrimitive(),
+  highLowPrimitive(),
+  momentumPrimitive(),
+  pulsePrimitive(),
+]

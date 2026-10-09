@@ -18,7 +18,10 @@ function recorder() {
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       return (...args: unknown[]) => calls.push({ op: key, args })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
@@ -38,7 +41,26 @@ function frame(bars: Bar[], patch: Partial<ChartOptions>, clock: number, primiti
   const price = new PriceScale(options.priceScale)
   price.setHeight(300)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 2, now: clock, clock, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 }, primitives }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 2,
+    now: clock,
+    clock,
+    layout: {
+      width: 460,
+      height: 328,
+      paneWidth: 400,
+      paneHeight: 300,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+    primitives,
+  }
 }
 
 describe('内置可画层', () => {
@@ -51,14 +73,28 @@ describe('内置可画层', () => {
     drawOverlay(recorder().ctx, frame(series(100), {}, 0, [arrows]), null)
     const { ctx, calls } = recorder()
     let view = frame(series(104), {}, 16, [arrows])
-    for (let clock = 16; clock <= 320; clock += 16) { view = frame(series(104), {}, clock, [arrows]); drawOverlay(ctx, view, null) }
+    for (let clock = 16; clock <= 320; clock += 16) {
+      view = frame(series(104), {}, clock, [arrows])
+      drawOverlay(ctx, view, null)
+    }
     const last = calls.slice(calls.map((call) => call.op).lastIndexOf('save'))
     expect(last.filter((call) => call.op === 'stroke')).toHaveLength(2)
-    expect(Math.min(...last.filter((call) => call.op === 'moveTo').map((call) => call.args[0] as number))).toBeGreaterThan(view.time.xOf(2))
+    expect(
+      Math.min(...last.filter((call) => call.op === 'moveTo').map((call) => call.args[0] as number)),
+    ).toBeGreaterThan(view.time.xOf(2))
     expect(arrows.animating!(320)).toBe(true)
     const off = momentumPrimitive()
     const quiet = recorder()
-    for (const [clock, close] of [[0, 100], [16, 104], [200, 104]]) drawOverlay(quiet.ctx, frame(series(close), { lastPrice: { ...DEFAULT_OPTIONS.lastPrice, momentum: false } }, clock, [off]), null)
+    for (const [clock, close] of [
+      [0, 100],
+      [16, 104],
+      [200, 104],
+    ])
+      drawOverlay(
+        quiet.ctx,
+        frame(series(close), { lastPrice: { ...DEFAULT_OPTIONS.lastPrice, momentum: false } }, clock, [off]),
+        null,
+      )
     expect(quiet.calls.filter((call) => call.op === 'stroke')).toHaveLength(0)
   })
 

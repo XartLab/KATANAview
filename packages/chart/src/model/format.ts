@@ -16,7 +16,11 @@ export function formatCountdown(ms: number): string {
 export function formatValue(value: number, precision: number): string {
   const abs = Math.abs(value)
   if (abs >= 1e4) {
-    for (const [unit, suffix] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
+    for (const [unit, suffix] of [
+      [1e9, 'B'],
+      [1e6, 'M'],
+      [1e3, 'K'],
+    ] as const) {
       if (abs >= unit) return `${Number((value / unit).toFixed(2))}${suffix}`
     }
   }
@@ -36,12 +40,17 @@ export function formatVolume(value: number): string {
 /** 表格副图一格里的字（照 ATAS Cluster Statistics 的写法）。precision 是价格精度，zone 是时区。 */
 export function formatTableValue(value: number, format: TableFormat, precision: number, zone: TimeZoneMode): string {
   switch (format) {
-    case 'volume': return formatVolume(value)
+    case 'volume':
+      return formatVolume(value)
     // ATAS：绝对值不到 1 的留一位小数，其余取整。
-    case 'percent': return `${Math.abs(value) >= 1 ? Math.round(value) : Number(value.toFixed(1))}%`
-    case 'price': return value.toFixed(precision)
-    case 'time': return formatClock(value, zone)
+    case 'percent':
+      return `${Math.abs(value) >= 1 ? Math.round(value) : Number(value.toFixed(1))}%`
+    case 'price':
+      return value.toFixed(precision)
+    case 'time':
+      return formatClock(value, zone)
     case 'seconds':
-    case 'count': return String(Math.trunc(value))
+    case 'count':
+      return String(Math.trunc(value))
   }
 }

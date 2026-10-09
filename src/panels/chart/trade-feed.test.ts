@@ -17,13 +17,25 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
 
   it('整份与实时更新都把还差多少写到现价标签的第二行；没变不重写，断开时擦掉', () => {
     let emit: (event: SeriesEvent) => void = () => {}
-    const client: FlowClient = { open: (_init, onEvent) => { emit = onEvent; return () => {} } }
+    const client: FlowClient = {
+      open: (_init, onEvent) => {
+        emit = onEvent
+        return () => {}
+      },
+    }
     const notes: (string | null)[] = []
     const chart = {
       mainSeries: () => ({ setData() {}, prependData: () => 0, update() {} }),
-      applyOptions(patch: { lastPrice: { note: string | null } }) { notes.push(patch.lastPrice.note) },
+      applyOptions(patch: { lastPrice: { note: string | null } }) {
+        notes.push(patch.lastPrice.note)
+      },
     }
-    const detach = attachTradeBars(chart, client, { source: 'sim', symbol: 'X', rule: { type: 'tick', trades: 5 }, tickSize: 1, days: 1, since: null }, () => {})
+    const detach = attachTradeBars(
+      chart,
+      client,
+      { source: 'sim', symbol: 'X', rule: { type: 'tick', trades: 5 }, tickSize: 1, days: 1, since: null },
+      () => {},
+    )
     emit({ type: 'bars', bars: [bar(0)], progress: { unit: 'trades', left: 4 } })
     emit({ type: 'update', from: 0, bars: [bar(0)], progress: { unit: 'trades', left: 4 } })
     emit({ type: 'update', from: 0, bars: [bar(0)], progress: { unit: 'trades', left: 3 } })

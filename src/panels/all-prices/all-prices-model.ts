@@ -9,7 +9,13 @@ export type PricePeriod = 'today' | 'week' | 'month' | 'yesterday' | 'lastWeek' 
 
 /** 照 ATAS 的时段：当前与上一个日、周、月，加自定义起止。 */
 export const PERIODS: readonly (readonly [PricePeriod, string])[] = [
-  ['today', '今天'], ['week', '本周'], ['month', '本月'], ['yesterday', '昨天'], ['lastWeek', '上周'], ['lastMonth', '上月'], ['custom', '自定义'],
+  ['today', '今天'],
+  ['week', '本周'],
+  ['month', '本月'],
+  ['yesterday', '昨天'],
+  ['lastWeek', '上周'],
+  ['lastMonth', '上月'],
+  ['custom', '自定义'],
 ]
 
 /** 时段：成交时间在 [start, end] 里的（毫秒，end 含）；live 表示包含现在，新成交要实时加进来。 */
@@ -44,7 +50,11 @@ export function parseUtcMinute(text: string): number | null {
 /**
  * 时段换成时间范围。自定义：起止都按 UTC 到分钟，止那一刻不含；止留空是到现在（实时加）；写错或起不早于止返回 null。
  */
-export function periodRange(period: PricePeriod, now: number, custom: { start: string; end: string }): PeriodRange | null {
+export function periodRange(
+  period: PricePeriod,
+  now: number,
+  custom: { start: string; end: string },
+): PeriodRange | null {
   if (period === 'custom') {
     const start = parseUtcMinute(custom.start)
     if (start === null) return null
@@ -60,7 +70,15 @@ export function periodRange(period: PricePeriod, now: number, custom: { start: s
 }
 
 /** 一个档位。bucket 是档位序号（价格 = bucket × 档位，是档位的下沿）。Bid 是主动卖的量，Ask 是主动买的量。 */
-export type PriceRow = { bucket: number; price: number; volume: number; trades: number; bid: number; ask: number; delta: number }
+export type PriceRow = {
+  bucket: number
+  price: number
+  volume: number
+  trades: number
+  bid: number
+  ask: number
+  delta: number
+}
 
 /** 档位序号 → 累计（delta、price 在出表时算）。 */
 export type PriceTally = Map<number, Omit<PriceRow, 'price' | 'delta'>>
@@ -79,13 +97,20 @@ export function tallyFrom(rows: readonly PriceVolume[], tick: number, step: numb
  * 把成交时间在 (after, until] 里的逐笔加进表：先换成最小价位的整数，再按档位往下归（跟数据源一样，档位是 [下沿, 下沿 + 档位)）。
  * 方向不明的只进成交量与笔数。有加进去的返回 true。
  */
-export function addTrades(tally: PriceTally, trades: readonly Trade[], tick: number, step: number, after: number, until: number): boolean {
+export function addTrades(
+  tally: PriceTally,
+  trades: readonly Trade[],
+  tick: number,
+  step: number,
+  after: number,
+  until: number,
+): boolean {
   let added = false
   for (const trade of trades) {
     if (trade.time <= after || trade.time > until) continue
     const bucket = Math.floor(Math.round(trade.price / tick) / step)
     let entry = tally.get(bucket)
-    if (!entry) tally.set(bucket, entry = { bucket, volume: 0, trades: 0, bid: 0, ask: 0 })
+    if (!entry) tally.set(bucket, (entry = { bucket, volume: 0, trades: 0, bid: 0, ask: 0 }))
     entry.volume += trade.amount
     entry.trades += 1
     if (trade.side === 'buy') entry.ask += trade.amount
@@ -127,7 +152,12 @@ export const nextSort = (current: SortOrder, key: SortKey): SortOrder =>
   current.key === key ? { key, descending: !current.descending } : { key, descending: true }
 
 /** 要高亮的值（照 ATAS）：成交量、笔数各自的最大值；Delta 正的最大、负的最大。没有就是 null。 */
-export type Highlights = { volume: number | null; trades: number | null; maxDelta: number | null; minDelta: number | null }
+export type Highlights = {
+  volume: number | null
+  trades: number | null
+  maxDelta: number | null
+  minDelta: number | null
+}
 
 export function highlights(rows: readonly PriceRow[]): Highlights {
   if (rows.length === 0) return { volume: null, trades: null, maxDelta: null, minDelta: null }
@@ -148,8 +178,13 @@ export function highlights(rows: readonly PriceRow[]): Highlights {
 const clean = (value: number) => String(Number(value.toPrecision(12)))
 
 /** 导出 CSV：列按给的顺序与表头，行按给的顺序；价格按小数位。换行用 CRLF（RFC 4180）。 */
-export function pricesCsv(rows: readonly PriceRow[], columns: readonly (readonly [SortKey, string])[], decimals: number): string {
+export function pricesCsv(
+  rows: readonly PriceRow[],
+  columns: readonly (readonly [SortKey, string])[],
+  decimals: number,
+): string {
   const lines = [columns.map(([, label]) => label).join(',')]
-  for (const item of rows) lines.push(columns.map(([key]) => key === 'price' ? item.price.toFixed(decimals) : clean(item[key])).join(','))
+  for (const item of rows)
+    lines.push(columns.map(([key]) => (key === 'price' ? item.price.toFixed(decimals) : clean(item[key]))).join(','))
   return `${lines.join('\r\n')}\r\n`
 }

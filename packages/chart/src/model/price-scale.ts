@@ -6,7 +6,13 @@ import type { PriceScaleMode } from './types'
 // 自动范围变化时照 OpenMarket 平滑过去（ease）；第一次、换模式、百分比坐标直接到位（snap）；差不到半个像素不追。
 // 手势中（拖动、甩、滚轮平移、缩放动画）照 OpenMarket 走「包络」：价格出界才往外扩并多留 8%，宽出 1.6 倍才收，不跟着每根 K 线抖。
 
-export type PriceScaleOptions = { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
+export type PriceScaleOptions = {
+  mode: PriceScaleMode
+  inverted: boolean
+  autoScale: boolean
+  marginTop: number
+  marginBottom: number
+}
 
 const TINY = 1e-12
 /** 包络参数与缓动死区，照 OpenMarket（headroom 0.08、slack max(1.05 + 2 × headroom, 1.6)、0.5px）。 */
@@ -46,7 +52,11 @@ export class PriceScale {
   }
 
   setOptions(options: Partial<PriceScaleOptions>) {
-    if (options.mode !== undefined && options.mode !== this.mode) { this.mode = options.mode; this.autoScale = true; this.fitted = false }
+    if (options.mode !== undefined && options.mode !== this.mode) {
+      this.mode = options.mode
+      this.autoScale = true
+      this.fitted = false
+    }
     if (options.inverted !== undefined) this.inverted = options.inverted
     if (options.autoScale !== undefined) this.autoScale = options.autoScale
     if (options.marginTop !== undefined) this.marginTop = options.marginTop
@@ -86,7 +96,10 @@ export class PriceScale {
     this.targetMin = a - span * this.marginBottom
     this.targetMax = b + span * this.marginTop
     if (this.envelope && this.fitted && this.mode !== 'percent') this.applyEnvelope()
-    if (how === 'snap' || !this.fitted || this.mode === 'percent') { this.min = this.targetMin; this.max = this.targetMax }
+    if (how === 'snap' || !this.fitted || this.mode === 'percent') {
+      this.min = this.targetMin
+      this.max = this.targetMax
+    }
     this.fitted = true
   }
 
@@ -115,7 +128,10 @@ export class PriceScale {
   /** 往自动范围的目标追一步，返回是否还在动。差不到半个像素就直接到位（照 OpenMarket 的缓动死区，免得一直细抖）。 */
   ease(dt: number): boolean {
     if (!this.autoScale) return false
-    const pixels = (Math.max(Math.abs(this.targetMin - this.min), Math.abs(this.targetMax - this.max)) / Math.abs(this.max - this.min || 1)) * this.height
+    const pixels =
+      (Math.max(Math.abs(this.targetMin - this.min), Math.abs(this.targetMax - this.max)) /
+        Math.abs(this.max - this.min || 1)) *
+      this.height
     if (pixels < EASE_DEADBAND_PX) {
       this.min = this.targetMin
       this.max = this.targetMax
@@ -127,7 +143,9 @@ export class PriceScale {
   }
 
   /** 下一次自动范围直接到位（换品种、重新加载）。 */
-  resetFit() { this.fitted = false }
+  resetFit() {
+    this.fitted = false
+  }
 
   yOf(price: number): number {
     const ratio = (this.max - this.toT(price)) / (this.max - this.min)
@@ -183,7 +201,18 @@ export class PriceScale {
   private logTicks(low: number, high: number, minSpacing: number) {
     const candidates: { price: number; rank: number }[] = []
     for (let decade = Math.floor(low) - 1; decade <= Math.ceil(high); decade++) {
-      ;[[1, 0], [5, 1], [2, 2], [3, 3], [1.5, 4], [7, 5], [4, 6], [6, 7], [8, 8], [9, 9]].forEach(([mantissa, rank]) => {
+      ;[
+        [1, 0],
+        [5, 1],
+        [2, 2],
+        [3, 3],
+        [1.5, 4],
+        [7, 5],
+        [4, 6],
+        [6, 7],
+        [8, 8],
+        [9, 9],
+      ].forEach(([mantissa, rank]) => {
         const price = round(mantissa * 10 ** decade, 12)
         const t = Math.log10(price)
         if (t >= low - TINY && t <= high + TINY) candidates.push({ price: Number(price.toPrecision(2)), rank })

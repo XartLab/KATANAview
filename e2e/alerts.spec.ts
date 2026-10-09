@@ -6,19 +6,54 @@ import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
 
 const MINUTE = 60_000
 const alert = (id: string, symbol: string, status: string, patch: Record<string, unknown> = {}) => ({
-  id, symbol, condition: 'above', price: 100_000, repeat: 'once', expiresAt: null, note: '', status,
-  createdAt: FIXED_TIME - 60 * MINUTE, armedAt: FIXED_TIME - 60 * MINUTE, triggeredAt: null, ...patch,
+  id,
+  symbol,
+  condition: 'above',
+  price: 100_000,
+  repeat: 'once',
+  expiresAt: null,
+  note: '',
+  status,
+  createdAt: FIXED_TIME - 60 * MINUTE,
+  armedAt: FIXED_TIME - 60 * MINUTE,
+  triggeredAt: null,
+  ...patch,
 })
 const BOOK = {
   alerts: [
     alert('a', SIM1, 'active', { note: '突破前高', expiresAt: FIXED_TIME + 24 * 60 * MINUTE }),
-    alert('b', 'SIM2USDT.P@sim', 'triggered', { condition: 'below', price: 5_400, createdAt: FIXED_TIME - 50 * MINUTE, triggeredAt: FIXED_TIME - 5 * MINUTE }),
+    alert('b', 'SIM2USDT.P@sim', 'triggered', {
+      condition: 'below',
+      price: 5_400,
+      createdAt: FIXED_TIME - 50 * MINUTE,
+      triggeredAt: FIXED_TIME - 5 * MINUTE,
+    }),
     alert('c', 'SIM3USDT@sim', 'stopped', { repeat: 'every', price: 2_500, createdAt: FIXED_TIME - 40 * MINUTE }),
-    alert('d', 'SIM4USDT@sim', 'expired', { price: 0.3, createdAt: FIXED_TIME - 30 * MINUTE, expiresAt: FIXED_TIME - 10 * MINUTE }),
+    alert('d', 'SIM4USDT@sim', 'expired', {
+      price: 0.3,
+      createdAt: FIXED_TIME - 30 * MINUTE,
+      expiresAt: FIXED_TIME - 10 * MINUTE,
+    }),
   ],
   log: [
-    { id: 't2', alert: 'b', symbol: 'SIM2USDT.P@sim', condition: 'below', price: 5_400, at: FIXED_TIME - 5 * MINUTE, last: 5_399.5 },
-    { id: 't1', alert: 'x', symbol: SIM1, condition: 'above', price: 95_000, at: FIXED_TIME - 20 * MINUTE, last: 95_000.8 },
+    {
+      id: 't2',
+      alert: 'b',
+      symbol: 'SIM2USDT.P@sim',
+      condition: 'below',
+      price: 5_400,
+      at: FIXED_TIME - 5 * MINUTE,
+      last: 5_399.5,
+    },
+    {
+      id: 't1',
+      alert: 'x',
+      symbol: SIM1,
+      condition: 'above',
+      price: 95_000,
+      at: FIXED_TIME - 20 * MINUTE,
+      last: 95_000.8,
+    },
   ],
 }
 const rows = (page: Page) => page.locator('.kc-alerts-row')
@@ -36,28 +71,53 @@ test('alerts', async ({ page }) => {
 test('alerts-actions', async ({ page }) => {
   await openPanel(page, { kind: 'alerts', symbol: null, group: 'A', alerts: BOOK, width: 760 })
   // 停止生效的、恢复停止的、删掉过期的。
-  await rows(page).nth(3).getByRole('button', { name: /^停止/ }).click()
+  await rows(page)
+    .nth(3)
+    .getByRole('button', { name: /^停止/ })
+    .click()
   await expect(status(page, 3)).toHaveText('已停止')
-  await rows(page).nth(1).getByRole('button', { name: /^恢复/ }).click()
+  await rows(page)
+    .nth(1)
+    .getByRole('button', { name: /^恢复/ })
+    .click()
   await expect(status(page, 1)).toHaveText('生效')
   // 过了到期时间的恢复不了：下面说一句（带上是哪个品种）；告警一变这句就撤掉。
-  await rows(page).nth(0).getByRole('button', { name: /^恢复/ }).click()
+  await rows(page)
+    .nth(0)
+    .getByRole('button', { name: /^恢复/ })
+    .click()
   await expect(page.locator('.kc-alerts-message')).toHaveText('SIM4USDT：已经过了到期时间，先改一个新的到期时间')
-  await rows(page).nth(0).getByRole('button', { name: /^删除/ }).click()
+  await rows(page)
+    .nth(0)
+    .getByRole('button', { name: /^删除/ })
+    .click()
   await expect(rows(page)).toHaveCount(3)
   await expect(page.locator('.kc-alerts-message')).toHaveText('')
   // 点一行在联动的图上打开那个品种，那一行标出来；行尾的按钮不算。双击、编辑按钮打开编辑窗。
   await rows(page).nth(1).click()
   await expect(rows(page).nth(1)).toHaveClass(/is-opened/)
-  await rows(page).nth(2).getByRole('button', { name: /^编辑/ }).click()
+  await rows(page)
+    .nth(2)
+    .getByRole('button', { name: /^编辑/ })
+    .click()
   await rows(page).nth(0).dblclick()
-  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }, { type: 'symbol', symbol: 'SIM3USDT@sim' }])
-  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'alert', id: 'a' }, { type: 'alert', id: 'c' }])
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([
+    { type: 'symbol', symbol: 'SIM2USDT.P@sim' },
+    { type: 'symbol', symbol: 'SIM3USDT@sim' },
+  ])
+  expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([
+    { type: 'alert', id: 'a' },
+    { type: 'alert', id: 'c' },
+  ])
   // 品种名是按钮，键盘也能打开。
   await rows(page).nth(2).getByRole('button', { name: 'SIM1USDT.P', exact: true }).press('Enter')
   await expect(rows(page).nth(2)).toHaveClass(/is-opened/)
   // 存下来的（按建的先后）：SIM1 停了、SIM2 还是已触发、SIM3 恢复了，SIM4 删了。
-  expect(await page.evaluate(() => window.panelHarness.alerts().alerts.map((item) => [item.id, item.status]))).toEqual([['a', 'stopped'], ['b', 'triggered'], ['c', 'active']])
+  expect(await page.evaluate(() => window.panelHarness.alerts().alerts.map((item) => [item.id, item.status]))).toEqual([
+    ['a', 'stopped'],
+    ['b', 'triggered'],
+    ['c', 'active'],
+  ])
 })
 
 test('alerts-filter', async ({ page }) => {
@@ -70,7 +130,12 @@ test('alerts-filter', async ({ page }) => {
 
 test('alerts-filter-empty', async ({ page }) => {
   // 筛到一条都没有：说清是被筛选挡住了，一下回到全部。
-  await openPanel(page, { kind: 'alerts', symbol: null, alerts: { alerts: BOOK.alerts.slice(0, 3), log: [] }, settings: { status: 'expired' } })
+  await openPanel(page, {
+    kind: 'alerts',
+    symbol: null,
+    alerts: { alerts: BOOK.alerts.slice(0, 3), log: [] },
+    settings: { status: 'expired' },
+  })
   await expect(page.getByText('没有「已过期」的告警')).toBeVisible()
   await expect(page.getByText('一共 3 条告警，都被状态筛选挡住了。')).toBeVisible()
   await page.getByRole('button', { name: '看全部' }).click()
@@ -93,24 +158,67 @@ test('alerts-log', async ({ page }) => {
 
 // 两个工作区里的三台智能磁带：提醒存成磁带的图层（#36），告警面板把它们列在「磁带提醒」页，每条一个开关。
 const tape = (id: string, symbol: string | null, layers: unknown[], patch: Record<string, unknown> = {}) => ({
-  id, kind: 'smartTape', symbol, group: 'A', config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers, template: null }, ...patch,
+  id,
+  kind: 'smartTape',
+  symbol,
+  group: 'A',
+  config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers, template: null },
+  ...patch,
 })
 const WORKSPACES = [
-  { id: 'w1', name: '盯盘', widgets: [
-    tape('t1', SIM1, [
-      { id: 'a1', ref: 'alert', hidden: false, params: { mode: 'cumulative', min: 50_000, sound: true, tone: 'mid' } },
-      { id: 'a2', ref: 'alert', hidden: true, params: { mode: 'bestBid', min: 1, max: 3, color: '#3aa0ff' } },
-    ]),
-    { id: 'c1', kind: 'chart', symbol: SIM1, group: 'A', config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [{ id: 'ma', ref: 'ma', hidden: false }], template: null } },
-  ] },
-  { id: 'w2', name: '复盘', widgets: [
-    tape('t2', 'SIM2USDT.P@sim', [{ id: 'b1', ref: 'alert', hidden: false, params: { mode: 'ask', min: 2, max: 10 } }], { title: '大单' }),
-    tape('t3', null, [{ id: 'c1', ref: 'alert', hidden: false, params: { mode: 'bid', min: 100_000 } }]),
-  ] },
+  {
+    id: 'w1',
+    name: '盯盘',
+    widgets: [
+      tape('t1', SIM1, [
+        {
+          id: 'a1',
+          ref: 'alert',
+          hidden: false,
+          params: { mode: 'cumulative', min: 50_000, sound: true, tone: 'mid' },
+        },
+        { id: 'a2', ref: 'alert', hidden: true, params: { mode: 'bestBid', min: 1, max: 3, color: '#3aa0ff' } },
+      ]),
+      {
+        id: 'c1',
+        kind: 'chart',
+        symbol: SIM1,
+        group: 'A',
+        config: {
+          settings: {},
+          columns: [],
+          toolbar: { hidden: [], order: [] },
+          layers: [{ id: 'ma', ref: 'ma', hidden: false }],
+          template: null,
+        },
+      },
+    ],
+  },
+  {
+    id: 'w2',
+    name: '复盘',
+    widgets: [
+      tape(
+        't2',
+        'SIM2USDT.P@sim',
+        [{ id: 'b1', ref: 'alert', hidden: false, params: { mode: 'ask', min: 2, max: 10 } }],
+        { title: '大单' },
+      ),
+      tape('t3', null, [{ id: 'c1', ref: 'alert', hidden: false, params: { mode: 'bid', min: 100_000 } }]),
+    ],
+  },
 ]
 
 test('alerts-tape', async ({ page }) => {
-  await openPanel(page, { kind: 'alerts', symbol: SIM1, group: 'A', alerts: BOOK, workspaces: WORKSPACES, width: 760, height: 220 })
+  await openPanel(page, {
+    kind: 'alerts',
+    symbol: SIM1,
+    group: 'A',
+    alerts: BOOK,
+    workspaces: WORKSPACES,
+    width: 760,
+    height: 220,
+  })
   await page.getByRole('button', { name: '磁带提醒 4' }).click()
   await expect(rows(page)).toHaveCount(4)
   const switches = page.getByRole('switch')

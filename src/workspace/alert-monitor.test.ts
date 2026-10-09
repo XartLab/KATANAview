@@ -8,14 +8,25 @@ const NOW = Date.UTC(2026, 9, 8, 3)
 const SIM1 = 'SIM1USDT.P@sim'
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
-  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value) } }
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
 }
 
 /** 模拟行情从 from 起 ms 毫秒的逐笔（模拟市场是时间的纯函数，先把钟拨过去取，再拨回来）。 */
 async function tradesAhead(ms = 20_000, from = NOW) {
   const now = Date.now()
   vi.setSystemTime(from + ms)
-  const trades = await createSimFeed().getTrades!({ symbol: SIM1, start: from + 1, end: from + ms, limit: 1_000_000, signal: new AbortController().signal })
+  const trades = await createSimFeed().getTrades!({
+    symbol: SIM1,
+    start: from + 1,
+    end: from + ms,
+    limit: 1_000_000,
+    signal: new AbortController().signal,
+  })
   vi.setSystemTime(now)
   return trades
 }
@@ -23,8 +34,13 @@ const nextTrades = () => tradesAhead()
 const prices = (trades: readonly { price: number }[]) => trades.map((trade) => trade.price)
 
 describe('告警的判定', () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('按逐笔判断：价格碰到告警价的那一笔触发，记下那一笔的价与时刻；一次的触发后停下', async () => {
     const trades = await nextTrades()
@@ -38,7 +54,9 @@ describe('告警的判定', () => {
     await vi.advanceTimersByTimeAsync(20_000)
     const { alerts, log } = controller.store.state.prefs.alerts
     expect(alerts[0]).toMatchObject({ status: 'triggered', triggeredAt: first.time })
-    expect(log).toEqual([expect.objectContaining({ symbol: SIM1, condition: 'above', price: high, at: first.time, last: high })])
+    expect(log).toEqual([
+      expect.objectContaining({ symbol: SIM1, condition: 'above', price: high, at: first.time, last: high }),
+    ])
     stop()
   })
 
@@ -51,7 +69,13 @@ describe('告警的判定', () => {
     await vi.advanceTimersByTimeAsync(20_000)
     expect(controller.store.state.prefs.alerts.alerts[0].status).toBe('active')
     controller.setConnection('sim', true)
-    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high * 2, expiresAt: Date.now() + 3_000 })
+    controller.alertAction({
+      type: 'create',
+      symbol: SIM1,
+      condition: 'above',
+      price: high * 2,
+      expiresAt: Date.now() + 3_000,
+    })
     await vi.advanceTimersByTimeAsync(4_000)
     expect(controller.store.state.prefs.alerts.alerts[1].status).toBe('expired')
     expect(controller.store.state.prefs.alerts.log).toEqual([])
@@ -74,7 +98,11 @@ describe('告警的判定', () => {
     const controller = createConsoleController(memory())
     controller.setConnection('sim', true)
     let fires = 0
-    const stop = startAlertMonitor(controller, { onFire: () => { fires += 1 } })
+    const stop = startAlertMonitor(controller, {
+      onFire: () => {
+        fires += 1
+      },
+    })
     // 先用一个够不着的告警把逐笔订上，拿到起点。
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: 1e12 })
     await vi.advanceTimersByTimeAsync(1_000)
@@ -97,8 +125,14 @@ describe('告警的判定', () => {
     const controller = createConsoleController(memory())
     controller.setConnection('sim', true)
     let fires = 0
-    const stop = startAlertMonitor(controller, { onFire: () => { fires += 1 } })
-    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT@sim', condition: 'above', price: 1 }).ok).toBe(true)
+    const stop = startAlertMonitor(controller, {
+      onFire: () => {
+        fires += 1
+      },
+    })
+    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT@sim', condition: 'above', price: 1 }).ok).toBe(
+      true,
+    )
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
     await vi.advanceTimersByTimeAsync(20_000)
     expect(controller.store.state.prefs.alerts.alerts.map((alert) => alert.status)).toEqual(['active', 'triggered'])

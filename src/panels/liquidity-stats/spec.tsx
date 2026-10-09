@@ -11,5 +11,5 @@ export const liquidityStatsSpec: PanelSpec = {
   fields: [],
   tools: [groupTool, symbolTool],
   Body: LiquidityStatsBody,
-  status: (instance) => instance.symbol === null ? 'no-symbol' : 'disconnected',
+  status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

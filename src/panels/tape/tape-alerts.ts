@@ -17,8 +17,12 @@ export const ALERT_REF = 'alert'
 
 export type AlertMode = 'cumulative' | 'bid' | 'ask' | 'bestBid' | 'bestAsk' | 'bestBidAsk'
 export const ALERT_MODES: readonly (readonly [AlertMode, string])[] = [
-  ['cumulative', '累计成交'], ['bid', 'Bid（主动卖）'], ['ask', 'Ask（主动买）'],
-  ['bestBid', '买一挂单量'], ['bestAsk', '卖一挂单量'], ['bestBidAsk', '买一或卖一挂单量'],
+  ['cumulative', '累计成交'],
+  ['bid', 'Bid（主动卖）'],
+  ['ask', 'Ask（主动买）'],
+  ['bestBid', '买一挂单量'],
+  ['bestAsk', '卖一挂单量'],
+  ['bestBidAsk', '买一或卖一挂单量'],
 ]
 
 /** 新建提醒的底色：amber，跟买卖色、价差内外色都分得开。 */
@@ -34,7 +38,16 @@ export const ALERT_INPUTS: readonly LayerInput[] = [
   { key: 'tone', label: '提示音', type: 'enum', default: 'mid', options: PITCHES },
 ]
 
-export type TapeAlert = { id: string; mode: AlertMode; min: number; max: number; color: string; row: boolean; sound: boolean; tone: Pitch }
+export type TapeAlert = {
+  id: string
+  mode: AlertMode
+  min: number
+  max: number
+  color: string
+  row: boolean
+  sound: boolean
+  tone: Pitch
+}
 
 const MODES = new Set<string>(ALERT_MODES.map(([mode]) => mode))
 /** 底色只认 #rrggbb（Agent 或导入的模板可能塞别的进来；画布遇到不认识的颜色会沿用上一个）。 */
@@ -49,19 +62,22 @@ export function parseAlert(layer: Layer): TapeAlert {
   const number = (key: string) => Math.max(0, Number(params[key] ?? 0) || 0)
   return {
     id: layer.id,
-    mode: MODES.has(String(params.mode)) ? params.mode as AlertMode : 'cumulative',
+    mode: MODES.has(String(params.mode)) ? (params.mode as AlertMode) : 'cumulative',
     min: number('min'),
     max: number('max'),
     color: isHexColor(params.color) ? params.color : DEFAULT_COLOR,
     row: params.row !== false,
     sound: params.sound === true,
-    tone: PITCH_IDS.has(String(params.tone)) ? params.tone as Pitch : 'mid',
+    tone: PITCH_IDS.has(String(params.tone)) ? (params.tone as Pitch) : 'mid',
   }
 }
 
 /** 面板图层里开着的提醒；最小、最大都是 0 的不算。 */
 export function tapeAlerts(layers: readonly Layer[]): TapeAlert[] {
-  return layers.filter((layer) => layer.ref === ALERT_REF && !layer.hidden).map(parseAlert).filter((alert) => active(alert.min, alert.max))
+  return layers
+    .filter((layer) => layer.ref === ALERT_REF && !layer.hidden)
+    .map(parseAlert)
+    .filter((alert) => active(alert.min, alert.max))
 }
 
 /** 这条提醒的量按什么记：成交量跟磁带的数量单位走，挂单量按币。 */
@@ -73,17 +89,28 @@ export function alertMatches(alert: TapeAlert, row: TapeRow, order: TapeRow, uni
   const within = (value: number) => inRange(value, alert.min, alert.max)
   const quote = row.before
   switch (alert.mode) {
-    case 'cumulative': return within(quantityOf(order, units))
-    case 'bid': return row.side === 'sell' && within(quantityOf(row, units))
-    case 'ask': return row.side === 'buy' && within(quantityOf(row, units))
-    case 'bestBid': return quote !== undefined && within(quote.bidSize)
-    case 'bestAsk': return quote !== undefined && within(quote.askSize)
-    case 'bestBidAsk': return quote !== undefined && (within(quote.bidSize) || within(quote.askSize))
+    case 'cumulative':
+      return within(quantityOf(order, units))
+    case 'bid':
+      return row.side === 'sell' && within(quantityOf(row, units))
+    case 'ask':
+      return row.side === 'buy' && within(quantityOf(row, units))
+    case 'bestBid':
+      return quote !== undefined && within(quote.bidSize)
+    case 'bestAsk':
+      return quote !== undefined && within(quote.askSize)
+    case 'bestBidAsk':
+      return quote !== undefined && (within(quote.bidSize) || within(quote.askSize))
   }
 }
 
 /** 一行合的第一条提醒（按提醒的先后），没有是 null。 */
-export function firstAlert(alerts: readonly TapeAlert[], row: TapeRow, order: TapeRow, units: QuantityUnits): TapeAlert | null {
+export function firstAlert(
+  alerts: readonly TapeAlert[],
+  row: TapeRow,
+  order: TapeRow,
+  units: QuantityUnits,
+): TapeAlert | null {
   for (const alert of alerts) if (alertMatches(alert, row, order, units)) return alert
   return null
 }

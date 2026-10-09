@@ -20,7 +20,13 @@ export const PRICE_VOLUME = { stride: 5, price: 0, volume: 1, trades: 2, buyVolu
 export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
   const out: PriceVolume[] = []
   for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
-    out.push({ price: rows[at], volume: rows[at + 1], trades: rows[at + 2], buyVolume: rows[at + 3], sellVolume: rows[at + 4] })
+    out.push({
+      price: rows[at],
+      volume: rows[at + 1],
+      trades: rows[at + 2],
+      buyVolume: rows[at + 3],
+      sellVolume: rows[at + 4],
+    })
   }
   return out
 }
@@ -46,32 +52,86 @@ export type Bar = {
 }
 
 export type SeriesType =
-  | 'candles' | 'hollow' | 'heikinAshi'
-  | 'bars' | 'volumeBars' | 'columns' | 'highLow'
-  | 'line' | 'lineMarkers' | 'step'
-  | 'hlcArea' | 'area' | 'baseline'
-  | 'footprint' | 'tpo' | 'orderFlow'
+  | 'candles'
+  | 'hollow'
+  | 'heikinAshi'
+  | 'bars'
+  | 'volumeBars'
+  | 'columns'
+  | 'highLow'
+  | 'line'
+  | 'lineMarkers'
+  | 'step'
+  | 'hlcArea'
+  | 'area'
+  | 'baseline'
+  | 'footprint'
+  | 'tpo'
+  | 'orderFlow'
 
-export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline', 'footprint', 'tpo', 'orderFlow']
+export const SERIES_TYPES: readonly SeriesType[] = [
+  'candles',
+  'hollow',
+  'heikinAshi',
+  'bars',
+  'volumeBars',
+  'columns',
+  'highLow',
+  'line',
+  'lineMarkers',
+  'step',
+  'hlcArea',
+  'area',
+  'baseline',
+  'footprint',
+  'tpo',
+  'orderFlow',
+]
 
 /**
  * 足迹每格写什么（照 ATAS 的 Content，十种）：Bid × Ask 以柱中线为界左写主动卖、右写主动买；Centered Bid × Ask 写成一串居中；
  * Bid/Ask 写成「卖/买」；Volume、Trades 是成交量、笔数；Volume and Trades、Volume and Delta 左右各一个；Delta 靠右对齐、
  * Centered Delta 居中；None 不写。
  */
-export type FootprintContent = 'bidAsk' | 'centeredBidAsk' | 'bidAskSlash' | 'volume' | 'trades' | 'volumeTrades' | 'volumeDelta' | 'delta' | 'centeredDelta' | 'none'
+export type FootprintContent =
+  | 'bidAsk'
+  | 'centeredBidAsk'
+  | 'bidAskSlash'
+  | 'volume'
+  | 'trades'
+  | 'volumeTrades'
+  | 'volumeDelta'
+  | 'delta'
+  | 'centeredDelta'
+  | 'none'
 /**
  * 足迹的显示方式（照 ATAS 的 Mode，七种）：Full Row 整格铺满；Bid/Ask Profile 从中线往左画主动卖、往右画主动买；Volume / Trades /
  * Delta Profile 从左边画按成交量、笔数、|Delta| 的长条；Bid/Ask Ladder 左右两列各按自己那边的量上色；Positive/Negative Delta Profile
  * 从中线往右画正 Delta、往左画负 Delta。长度都按这根柱里的最大值归一。
  */
-export type FootprintMode = 'fullRow' | 'bidAskProfile' | 'volumeProfile' | 'tradesProfile' | 'deltaProfile' | 'bidAskLadder' | 'posNegDelta'
+export type FootprintMode =
+  | 'fullRow'
+  | 'bidAskProfile'
+  | 'volumeProfile'
+  | 'tradesProfile'
+  | 'deltaProfile'
+  | 'bidAskLadder'
+  | 'posNegDelta'
 /**
  * 足迹的配色（照 ATAS 的 Color scheme，九种）：Delta 按符号分涨跌色、深浅按 |Delta|；Solid 一种中性色；Volume / Trades Proportion
  * 中性色、深浅按成交量、笔数；Bid/Ask Volume Proportion 按占优那一边上色、深浅按那一边的量；Heatmap by Volume / Trades / Delta
  * 按热力色板；None 不铺（长条类的显示方式仍用中性色画长条）。都按这根柱里的最大值归一。
  */
-export type FootprintColors = 'delta' | 'solid' | 'volumeProportion' | 'tradesProportion' | 'bidAskProportion' | 'heatVolume' | 'heatTrades' | 'heatDelta' | 'none'
+export type FootprintColors =
+  | 'delta'
+  | 'solid'
+  | 'volumeProportion'
+  | 'tradesProportion'
+  | 'bidAskProportion'
+  | 'heatVolume'
+  | 'heatTrades'
+  | 'heatDelta'
+  | 'none'
 
 /** 足迹（图型 footprint）的画法，照 ATAS 的 Footprint 设置。柱要带价位明细（priceVolumes），没有的那根画成蜡烛。 */
 export type FootprintOptions = {
@@ -165,7 +225,13 @@ export type OrderFlowOptions = {
   line: boolean
 }
 
-export const DEFAULT_ORDER_FLOW: OrderFlowOptions = { shape: 'circles', minVolume: 0, size: 10, small: true, line: true }
+export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
+  shape: 'circles',
+  minVolume: 0,
+  size: 10,
+  small: true,
+  line: true,
+}
 
 export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
@@ -211,7 +277,14 @@ export type ChartOptions = {
    * note：现价标签的第二行由宿主给（例：非时间柱还差几笔收柱，照 ATAS 的 Bar Timer）；给了就写它、不写倒计时。
    * countdown 关着时两样都不写。
    */
-  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; note: string | null; pulse: boolean; momentum: boolean }
+  lastPrice: {
+    line: boolean
+    label: AxisLabelMode
+    countdown: boolean
+    note: string | null
+    pulse: boolean
+    momentum: boolean
+  }
   /** 极值标注（照 OpenMarket 的 maximaMode，默认 basic）：basic 标可见范围的最高最低价，advanced 标波段高低点与涨跌幅。 */
   maxima: MaximaMode
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
@@ -288,10 +361,27 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
  * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值；
  * hovered：那里命中的可画层给的 id（没有命中为 null）。只在图表区域里发，坐标轴上不发。
  */
-export type ChartMouseEvent = { x: number; y: number; logical: number; index: number | null; time: number | null; bar: Bar | null; pane: string | null; price: number | null; hovered: string | null }
+export type ChartMouseEvent = {
+  x: number
+  y: number
+  logical: number
+  index: number | null
+  time: number | null
+  bar: Bar | null
+  pane: string | null
+  price: number | null
+  hovered: string | null
+}
 
 /** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。 */
-export type CrosshairEvent = { index: number | null; bar: Bar | null; pane: string | null; price: number | null; x: number | null; y: number | null }
+export type CrosshairEvent = {
+  index: number | null
+  bar: Bar | null
+  pane: string | null
+  price: number | null
+  x: number | null
+  y: number | null
+}
 
 /** 可见范围变了：from / to 是可见的第一根、最后一根的序号，count 是总根数。 */
 export type VisibleRangeEvent = { from: number; to: number; count: number }

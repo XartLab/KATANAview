@@ -2,7 +2,19 @@ import type { ButtonHTMLAttributes } from 'react'
 
 // 组件卡 Controls · 按钮。外观是卡上的皮肤（ui.css）。
 
-export function Button({ variant, size, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger'; size?: 'sm' }) {
-  const classes = ['k-btn', variant === 'primary' ? 'pri' : variant === 'danger' ? 'dan' : '', size ?? '', className ?? ''].filter(Boolean).join(' ')
+export function Button({
+  variant,
+  size,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger'; size?: 'sm' }) {
+  const classes = [
+    'k-btn',
+    variant === 'primary' ? 'pri' : variant === 'danger' ? 'dan' : '',
+    size ?? '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
   return <button type="button" {...props} className={classes} />
 }

@@ -8,7 +8,10 @@ import type { FieldSpec, Settings } from './types'
 
 const THEME_COLOR = '留空用主题色'
 /** 小数位：自动，或 0–8 位。 */
-const DIGITS = [['auto', '自动'], ...Array.from({ length: 9 }, (_, digits) => [String(digits), String(digits)] as const)] as const
+const DIGITS = [
+  ['auto', '自动'],
+  ...Array.from({ length: 9 }, (_, digits) => [String(digits), String(digits)] as const),
+] as const
 
 export const DEFAULT_FONT_SIZE = 12
 export const DEFAULT_ROW_HEIGHT = 20
@@ -18,22 +21,73 @@ const ROW_GAP = 4
 /** 配色：面板底色、隔行、表头。放在 colors 一节。 */
 export const tableColorFields: readonly FieldSpec[] = [
   { key: 'background', label: '背景', tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
-  { key: 'altBackground', label: '隔行背景', tab: 'colors', type: 'color', default: '', tip: '偶数行的底色；留空不分隔行' },
+  {
+    key: 'altBackground',
+    label: '隔行背景',
+    tab: 'colors',
+    type: 'color',
+    default: '',
+    tip: '偶数行的底色；留空不分隔行',
+  },
   { key: 'headerBackground', label: '表头背景', tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
   { key: 'headerText', label: '表头文字', tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
 ]
 
 /** 字号与行高。放在 text 一节。 */
 export const tableTextFields: readonly FieldSpec[] = [
-  { key: 'fontSize', label: '字号', tab: 'text', type: 'number', default: DEFAULT_FONT_SIZE, min: 9, max: 24, step: 1, unit: 'px' },
-  { key: 'rowHeight', label: '行高', tab: 'text', type: 'number', default: DEFAULT_ROW_HEIGHT, min: 12, max: 48, step: 1, unit: 'px', tip: `至少比字号高 ${ROW_GAP}px` },
+  {
+    key: 'fontSize',
+    label: '字号',
+    tab: 'text',
+    type: 'number',
+    default: DEFAULT_FONT_SIZE,
+    min: 9,
+    max: 24,
+    step: 1,
+    unit: 'px',
+  },
+  {
+    key: 'rowHeight',
+    label: '行高',
+    tab: 'text',
+    type: 'number',
+    default: DEFAULT_ROW_HEIGHT,
+    min: 12,
+    max: 48,
+    step: 1,
+    unit: 'px',
+    tip: `至少比字号高 ${ROW_GAP}px`,
+  },
 ]
 
 /** 价格与数量的写法。放在 numbers 一节。 */
 export const tableNumberFields: readonly FieldSpec[] = [
-  { key: 'priceDigits', label: '价格小数位', tab: 'numbers', type: 'enum', default: 'auto', options: DIGITS, tip: '自动 = 品种的价格精度' },
-  { key: 'abbreviate', label: '数量缩写', tab: 'numbers', type: 'bool', default: true, tip: '大数写成 K / M：12,345 → 12.3K' },
-  { key: 'sizeDigits', label: '数量小数位', tab: 'numbers', type: 'enum', default: 'auto', options: DIGITS, tip: '自动 = 按大小（K 留 1 位、M 留 2 位）' },
+  {
+    key: 'priceDigits',
+    label: '价格小数位',
+    tab: 'numbers',
+    type: 'enum',
+    default: 'auto',
+    options: DIGITS,
+    tip: '自动 = 品种的价格精度',
+  },
+  {
+    key: 'abbreviate',
+    label: '数量缩写',
+    tab: 'numbers',
+    type: 'bool',
+    default: true,
+    tip: '大数写成 K / M：12,345 → 12.3K',
+  },
+  {
+    key: 'sizeDigits',
+    label: '数量小数位',
+    tab: 'numbers',
+    type: 'enum',
+    default: 'auto',
+    options: DIGITS,
+    tip: '自动 = 按大小（K 留 1 位、M 留 2 位）',
+  },
 ]
 
 export type TableAppearance = {
@@ -49,9 +103,9 @@ export type TableAppearance = {
   size: SizeFormat
 }
 
-const color = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+const color = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 /** 小数位设置：'auto' 是自动。 */
-const digits = (value: unknown) => value === undefined || value === 'auto' ? null : Number(value)
+const digits = (value: unknown) => (value === undefined || value === 'auto' ? null : Number(value))
 
 /** 取值：设置窗已按字段类型校验过，取不到时按默认算。 */
 export function tableAppearance(settings: Settings): TableAppearance {
@@ -69,8 +123,9 @@ export function tableAppearance(settings: Settings): TableAppearance {
 }
 
 /** 面板底色与表头颜色走 CSS 变量（panel.css 的 .kc-canvas-table；不叫 .kc-table：连接窗的表格已经用了那个名字），样式表里没设时回到主题色。 */
-export const tableStyle = (appearance: TableAppearance) => ({
-  '--table-bg': appearance.background || undefined,
-  '--table-head-bg': appearance.headerBackground || undefined,
-  '--table-head-fg': appearance.headerText || undefined,
-}) as CSSProperties
+export const tableStyle = (appearance: TableAppearance) =>
+  ({
+    '--table-bg': appearance.background || undefined,
+    '--table-head-bg': appearance.headerBackground || undefined,
+    '--table-head-fg': appearance.headerText || undefined,
+  }) as CSSProperties

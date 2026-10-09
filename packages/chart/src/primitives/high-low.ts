@@ -6,19 +6,24 @@ import type { ChartPrimitive } from './primitive'
 
 // 内置可画层：价格轴最高 / 最低。
 
-const extremeColor = (options: ChartOptions, point: Extreme) => point.type === 'high' ? options.colors.up : options.colors.down
+const extremeColor = (options: ChartOptions, point: Extreme) =>
+  point.type === 'high' ? options.colors.up : options.colors.down
 
 /** 可见范围的最高 / 最低价（照 TradingView「高低价标签 / 线」）：横虚线与带名字的价格轴标签，涨色 / 跌色。 */
 export function highLowPrimitive(): ChartPrimitive {
   return {
     draw(scope) {
       if (!hasLine(scope.options.highLow)) return
-      for (const point of visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)) strokeRow(scope.ctx, scope.dpr, scope.width, scope.y(point.price), extremeColor(scope.options, point))
+      for (const point of visibleExtremes(scope.bars, scope.visible.from, scope.visible.to))
+        strokeRow(scope.ctx, scope.dpr, scope.width, scope.y(point.price), extremeColor(scope.options, point))
     },
     axisLabels(scope) {
       if (!hasLabel(scope.options.highLow)) return []
       return visibleExtremes(scope.bars, scope.visible.from, scope.visible.to).map((point) => ({
-        price: point.price, text: scope.format(point.price), title: point.type === 'high' ? '最高' : '最低', background: extremeColor(scope.options, point),
+        price: point.price,
+        text: scope.format(point.price),
+        title: point.type === 'high' ? '最高' : '最低',
+        background: extremeColor(scope.options, point),
       }))
     },
   }

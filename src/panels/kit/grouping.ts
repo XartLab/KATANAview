@@ -20,7 +20,8 @@ export function groupingOptions(tick: number, price: number): number[] {
 export function defaultGrouping(options: readonly number[], tick: number, price: number): number {
   const target = (price * 0.0001) / tick
   let best = options[0] ?? 1
-  for (const option of options) if (Math.abs(Math.log(option / target)) < Math.abs(Math.log(best / target))) best = option
+  for (const option of options)
+    if (Math.abs(Math.log(option / target)) < Math.abs(Math.log(best / target))) best = option
   return best
 }
 
@@ -28,7 +29,11 @@ export function defaultGrouping(options: readonly number[], tick: number, price:
  * 这个品种现在用哪一档：设置里存的是「最小变动价位的倍数」，0 表示自动；存的档位不在当前可选里（换了品种）就用默认档。
  * tick 是品种的最小价位（品种目录的 tickSize）；价格用 24 小时行情的最新价，盘口一跳一跳时可选档位不跟着变。
  */
-export function resolveGrouping(tick: number, price: number | null, setting: number): { tick: number; options: number[]; step: number } {
+export function resolveGrouping(
+  tick: number,
+  price: number | null,
+  setting: number,
+): { tick: number; options: number[]; step: number } {
   const options = price && price > 0 ? groupingOptions(tick, price) : [1]
   const step = options.includes(setting) ? setting : price && price > 0 ? defaultGrouping(options, tick, price) : 1
   return { tick, options, step }
@@ -46,7 +51,12 @@ export const bidBucket = (ticks: number, step: number) => Math.floor(ticks / ste
 export const askBucket = (ticks: number, step: number) => Math.ceil(ticks / step)
 
 /** 一侧盘口按档位合并（价格 → 量），返回档位 → 量。 */
-export function groupSide(levels: ReadonlyMap<number, number>, tick: number, step: number, side: 'bid' | 'ask'): Map<number, number> {
+export function groupSide(
+  levels: ReadonlyMap<number, number>,
+  tick: number,
+  step: number,
+  side: 'bid' | 'ask',
+): Map<number, number> {
   const bucket = side === 'bid' ? bidBucket : askBucket
   const out = new Map<number, number>()
   for (const [price, amount] of levels) {

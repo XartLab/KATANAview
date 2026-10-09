@@ -15,12 +15,22 @@ function recorder() {
       if (key in target) return target[key]
       return (...args: number[]) => calls.push({ op: key, args, fill: target.fillStyle })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, rects: () => calls.filter((call) => call.op === 'fillRect') }
 }
 
-const bars: Bar[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((index) => ({ time: index * 60_000, open: 100, high: 104, low: 96, close: 101, volume: 1 }))
+const bars: Bar[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((index) => ({
+  time: index * 60_000,
+  open: 100,
+  high: 104,
+  low: 96,
+  close: 101,
+  volume: 1,
+}))
 
 function frame(): Frame {
   const options = mergeOptions(DEFAULT_OPTIONS, { timeScale: { barSpacing: 40, rightOffset: 0, maxBarSpacing: 400 } })
@@ -30,13 +40,39 @@ function frame(): Frame {
   const price = new PriceScale(options.priceScale)
   price.setHeight(200)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 0,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 228,
+      paneWidth: 400,
+      paneHeight: 200,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+  }
 }
 
 const profile = (patch: Partial<MarkProfile> = {}): MarkProfile => ({
-  from: null, to: null, step: 1, tick: 1, placement: 'right', width: 0.3,
-  rows: [{ price: 100, values: [30, 10] }, { price: 101, values: [5, 5] }],
-  colors: ['up', 'down'], areaColors: ['UP', 'DOWN'],
+  from: null,
+  to: null,
+  step: 1,
+  tick: 1,
+  placement: 'right',
+  width: 0.3,
+  rows: [
+    { price: 100, values: [30, 10] },
+    { price: 101, values: [5, 5] },
+  ],
+  colors: ['up', 'down'],
+  areaColors: ['UP', 'DOWN'],
   poc: { price: 100, color: 'poc', width: 2, extend: false },
   valueArea: { low: 100, high: 100, color: null, extendHigh: false, extendLow: false },
   ...patch,
@@ -62,7 +98,23 @@ describe('成交量分布的画法', () => {
   it('POC 线画在那一行的中线、横贯框；extend 的画到图的右边；价值区的线有颜色才画', () => {
     const { ctx, rects } = recorder()
     const f = frame()
-    drawProfiles(ctx, f, [{ profiles: [profile({ from: 2, to: 4, placement: 'left', valueArea: { low: 100, high: 101, color: 'va', extendHigh: true, extendLow: false } })] }], extent)
+    drawProfiles(
+      ctx,
+      f,
+      [
+        {
+          profiles: [
+            profile({
+              from: 2,
+              to: 4,
+              placement: 'left',
+              valueArea: { low: 100, high: 101, color: 'va', extendHigh: true, extendLow: false },
+            }),
+          ],
+        },
+      ],
+      extent,
+    )
     const lines = rects().filter((call) => ['va', 'poc'].includes(String(call.fill)))
     expect(lines.map((call) => call.fill)).toEqual(['va', 'va', 'poc'])
     const [high, low, poc] = lines

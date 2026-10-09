@@ -13,7 +13,8 @@ md.renderer.rules.image = (tokens, idx) => {
   const alt = tokens[idx].children?.map((child) => child.content).join('') ?? ''
   return `<span class="k-md-image">[图片${alt ? `：${md.utils.escapeHtml(alt)}` : ''}]</span>`
 }
-const defaultLink = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+const defaultLink =
+  md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
 md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   tokens[idx].attrSet('target', '_blank')
   tokens[idx].attrSet('rel', 'noopener noreferrer')

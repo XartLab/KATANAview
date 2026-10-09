@@ -20,6 +20,10 @@ export default defineConfig({
   projects: DPRS.map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },
-    testMatch: [/sizing\.spec\.ts/, ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []), ...(dpr === 1.75 ? [/interaction\.spec\.ts/, /api\.spec\.ts/, /heatmap\.spec\.ts/] : [])],
+    testMatch: [
+      /sizing\.spec\.ts/,
+      ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []),
+      ...(dpr === 1.75 ? [/interaction\.spec\.ts/, /api\.spec\.ts/, /heatmap\.spec\.ts/] : []),
+    ],
   })),
 })

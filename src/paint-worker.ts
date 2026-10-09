@@ -25,12 +25,17 @@ const scope = self as unknown as Scope
 // 没有就退到 16ms 定时器（不知道屏幕刷新率，按 60 帧出）。
 const frame = scope.requestAnimationFrame
   ? cappedFrames((callback) => scope.requestAnimationFrame!(callback))
-  : (callback: () => void) => { setTimeout(callback, 16) }
+  : (callback: () => void) => {
+      setTimeout(callback, 16)
+    }
 
 const scheduler = new PaintScheduler(frame, () => performance.now())
 const host = createPaintHost({
   painters: PAINTERS,
-  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
+  source: (id) => {
+    const source = sourceById(id)
+    return source && { feed: source.feed(), now: source.now }
+  },
   scheduler,
   post: (message) => scope.postMessage(message),
   stage: (onReady, onError) => new GpuStage(onReady, onError),
@@ -44,8 +49,14 @@ const inter = new FontFace('Inter Variable', `url(${interLatin}) format('woff2-v
 const mono = new FontFace('JetBrains Mono', `url(${monoLatin}) format('woff2')`, { weight: '400' })
 for (const face of [inter, mono]) {
   scope.fonts.add(face)
-  face.load().then(() => host.invalidateAll(), () => {})
+  face.load().then(
+    () => host.invalidateAll(),
+    () => {},
+  )
 }
 
 // 回放变了（main.tsx 发来）：这个线程里的回放时钟跟着改，回放数据源按它出数。
-scope.onmessage = ({ data }) => { if (data.type === 'replay') setReplay(data.replay); else host.handle(data) }
+scope.onmessage = ({ data }) => {
+  if (data.type === 'replay') setReplay(data.replay)
+  else host.handle(data)
+}

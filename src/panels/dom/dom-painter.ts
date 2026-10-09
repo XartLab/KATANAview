@@ -43,19 +43,34 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     env.report({ ...status })
   }
 
-  const stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, (update) => {
-    book.apply(update)
-    if (book.time !== null) report({ ready: true })
+  const stopDepth = env.feed.subscribeDepth!(
+    { symbol: env.symbol },
+    (update) => {
+      book.apply(update)
+      if (book.time !== null) report({ ready: true })
+      env.invalidate()
+    },
+    (live) => report({ live }),
+  )
+  const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
+    tally.add(trades)
     env.invalidate()
-  }, (live) => report({ live }))
-  const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => { tally.add(trades); env.invalidate() })
+  })
 
   return {
-    view(next) { view = next as DomView },
-    resize(next) { size = next },
+    view(next) {
+      view = next as DomView
+    },
+    resize(next) {
+      size = next
+    },
     input(input: PaintInput) {
       if (input.type === 'command') {
-        if (input.name === DOM_CENTER) { anchor = null; wheel = 0; env.invalidate() }
+        if (input.name === DOM_CENTER) {
+          anchor = null
+          wheel = 0
+          env.invalidate()
+        }
         return
       }
       if (input.type !== 'wheel') return
@@ -73,14 +88,31 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       const best = bestBidIndex(groupSide(book.bids, view.tick, view.step, 'bid'))
       if (anchor === null && best !== null) top = topForCenter(best, Math.floor(count / 2))
       else if (anchor !== null) top = anchor
-      const rows = domRows({ bids: book.bids, asks: book.asks, tally, tick: view.tick, step: view.step, units: view.units, top, count })
+      const rows = domRows({
+        bids: book.bids,
+        asks: book.asks,
+        tally,
+        tick: view.tick,
+        step: view.step,
+        units: view.units,
+        top,
+        count,
+      })
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawDom(g, best === null ? [] : rows, layoutDomColumns(view.columns, size.width), {
-        width: size.width, height: size.height, rowHeight: ROW_HEIGHT, palette: view.palette,
-        sensitivity: view.sensitivity, decimals: view.decimals, font: view.font,
+        width: size.width,
+        height: size.height,
+        rowHeight: ROW_HEIGHT,
+        palette: view.palette,
+        sensitivity: view.sensitivity,
+        decimals: view.decimals,
+        font: view.font,
       })
     },
-    dispose() { stopDepth(); stopTrades() },
+    dispose() {
+      stopDepth()
+      stopTrades()
+    },
   }
 }

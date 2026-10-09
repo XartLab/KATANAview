@@ -17,11 +17,18 @@ describe('表格的行', () => {
 
   it('按数字排，没有值的排最后（升降都是）', () => {
     expect(tableRows(rows, { sortBy: 'change' }).map((row) => row.symbol)).toEqual(['B', 'A', 'D', 'C'])
-    expect(tableRows(rows, { sortBy: 'change', descending: true }).map((row) => row.symbol)).toEqual(['D', 'A', 'B', 'C'])
+    expect(tableRows(rows, { sortBy: 'change', descending: true }).map((row) => row.symbol)).toEqual([
+      'D',
+      'A',
+      'B',
+      'C',
+    ])
   })
 
   it('按绝对值排、只留前几行：「最极端的几个」', () => {
-    expect(tableRows(rows, { sortBy: 'change', descending: true, absolute: true, limit: 2 }).map((row) => row.symbol)).toEqual(['B', 'D'])
+    expect(
+      tableRows(rows, { sortBy: 'change', descending: true, absolute: true, limit: 2 }).map((row) => row.symbol),
+    ).toEqual(['B', 'D'])
   })
 
   it('文字按字典序', () => {

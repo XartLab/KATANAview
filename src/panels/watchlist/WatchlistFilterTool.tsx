@@ -18,10 +18,27 @@ export function WatchlistFilterTool({ ctx, kind }: { ctx: PanelContext; kind: Fi
   let present: string[] | null
   if (kind === 'venue') present = refs.flatMap((ref) => parseSymbolRef(ref).venue?.id ?? [])
   else if (directory?.status !== 'ready') present = null
-  else present = refs.flatMap((ref) => { const instrument = directory.byRef.get(ref); return instrument ? [kind === 'product' ? instrument.product : instrument.category] : [] })
+  else
+    present = refs.flatMap((ref) => {
+      const instrument = directory.byRef.get(ref)
+      return instrument ? [kind === 'product' ? instrument.product : instrument.category] : []
+    })
   const unique = present && [...new Set(present)]
   const label = filterLabel(ctx, kind)
   const on = filterValue(ctx, kind) !== 'all'
-  return <DropdownTool className={`kc-tool-text${on ? ' is-on' : ''}`} title={`筛选：${label}`}
-    label={<>{label}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={filterEntries(ctx, kind, unique)} />
+  return (
+    <DropdownTool
+      className={`kc-tool-text${on ? ' is-on' : ''}`}
+      title={`筛选：${label}`}
+      label={
+        <>
+          {label}
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        </>
+      }
+      entries={filterEntries(ctx, kind, unique)}
+    />
+  )
 }

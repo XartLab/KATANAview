@@ -1,12 +1,38 @@
 import type { Trade } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import { MIN_BUBBLE_RADIUS, TradeLog, bookColumn, clusterTrades, ladderWindow, tradeLevel, volumeBins } from './heatmap-data'
+import {
+  MIN_BUBBLE_RADIUS,
+  TradeLog,
+  bookColumn,
+  clusterTrades,
+  ladderWindow,
+  tradeLevel,
+  volumeBins,
+} from './heatmap-data'
 
-const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({ id, time, price, amount, side })
+const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({
+  id,
+  time,
+  price,
+  amount,
+  side,
+})
 
 describe('热力图的数据整理', () => {
   it('盘口归并成一列：买单往下、卖单往上，买一卖一取归并后的档', () => {
-    const { levels, bid, ask } = bookColumn(new Map([[99.9, 1], [99.5, 2], [98, 4]]), new Map([[100.1, 3], [101, 5]]), 0.1, 10)
+    const { levels, bid, ask } = bookColumn(
+      new Map([
+        [99.9, 1],
+        [99.5, 2],
+        [98, 4],
+      ]),
+      new Map([
+        [100.1, 3],
+        [101, 5],
+      ]),
+      0.1,
+      10,
+    )
     expect(bid).toBe(99)
     expect(ask).toBe(101)
     expect(levels.get(99)).toBe(3)
@@ -36,7 +62,12 @@ describe('热力图的数据整理', () => {
   })
 
   it('气泡：同一聚合窗、同一档合成一个，画在窗中间；面积跟量成正比；Pie 按卖出占比、Dominant 取多的一边', () => {
-    const trades = [trade('1', 100, 10, 3, 'buy'), trade('2', 900, 10, 1, 'sell'), trade('3', 1200, 10, 1, 'buy'), trade('4', 200, 10, 5, 'unknown')]
+    const trades = [
+      trade('1', 100, 10, 3, 'buy'),
+      trade('2', 900, 10, 1, 'sell'),
+      trade('3', 1200, 10, 1, 'buy'),
+      trade('4', 200, 10, 5, 'unknown'),
+    ]
     const options = { tick: 1, step: 1, windowMs: 1000, maxRadius: 20, calc: 'volume' as const, fill: 'pie' as const }
     const bubbles = clusterTrades(trades, options)
     // 买单往上归、卖单往下归：价格 10 正好在档上，两边都是第 10 档。
@@ -56,7 +87,14 @@ describe('热力图的数据整理', () => {
   it('气泡：半径不到 MIN_BUBBLE_RADIUS 的不画（只撒满小点）', () => {
     // 最大的 100、另一个 1：面积比 1/100，半径 20 × 0.1 = 2 像素，不到 3。
     const trades = [trade('1', 100, 10, 100, 'buy'), trade('2', 1100, 10, 1, 'sell'), trade('3', 2100, 10, 9, 'sell')]
-    const bubbles = clusterTrades(trades, { tick: 1, step: 1, windowMs: 1000, maxRadius: 20, calc: 'volume', fill: 'pie' })
+    const bubbles = clusterTrades(trades, {
+      tick: 1,
+      step: 1,
+      windowMs: 1000,
+      maxRadius: 20,
+      calc: 'volume',
+      fill: 'pie',
+    })
     expect(bubbles.map((bubble) => bubble.time)).toEqual([100, 2100])
     expect(bubbles[1].radius).toBeCloseTo(6)
     expect(Math.min(...bubbles.map((bubble) => bubble.radius))).toBeGreaterThanOrEqual(MIN_BUBBLE_RADIUS)
@@ -69,7 +107,9 @@ describe('热力图的数据整理', () => {
   })
 
   it('成交量按桶分买卖', () => {
-    expect(volumeBins([trade('1', 100, 1, 2, 'buy'), trade('2', 900, 1, 1, 'sell'), trade('3', 1200, 1, 4, 'buy')], 1000)).toEqual([
+    expect(
+      volumeBins([trade('1', 100, 1, 2, 'buy'), trade('2', 900, 1, 1, 'sell'), trade('3', 1200, 1, 4, 'buy')], 1000),
+    ).toEqual([
       { time: 0, buy: 2, sell: 1 },
       { time: 1000, buy: 4, sell: 0 },
     ])

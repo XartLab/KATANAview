@@ -15,15 +15,64 @@ import { PERIODS } from './all-prices-model'
 // 外观设置是表格面板共用的那一套（kit/table-appearance.ts，#34 决定 2）。OpenMarket 没有这个面板，表格的样子照我们的磁带。
 
 const fields: FieldSpec[] = [
-  { key: 'period', label: '时段', tab: 'data', type: 'enum', default: 'today', options: PERIODS, tip: '日界跟 K 线的日线一样（UTC 0 点）；包含现在的时段，新成交实时加进来' },
-  { key: 'customStart', label: '自定义：起（UTC）', tab: 'data', type: 'text', default: '', maxLength: 16, placeholder: '2026-10-08 00:00', tip: 'UTC，写成 2026-10-08 或 2026-10-08 13:05' },
-  { key: 'customEnd', label: '自定义：止（UTC）', tab: 'data', type: 'text', default: '', maxLength: 16, placeholder: '留空 = 到现在', tip: 'UTC，这一刻不含；留空是到现在，新成交实时加进来' },
-  { key: 'grouping', label: '价位合并', tab: 'data', type: 'number', default: 0, min: 0, max: 1_000_000_000, tip: 'ATAS 叫 Price Scale：几个最小变动价位并成一档；0 = 按价格自动选。工具条上按档位选更方便' },
+  {
+    key: 'period',
+    label: '时段',
+    tab: 'data',
+    type: 'enum',
+    default: 'today',
+    options: PERIODS,
+    tip: '日界跟 K 线的日线一样（UTC 0 点）；包含现在的时段，新成交实时加进来',
+  },
+  {
+    key: 'customStart',
+    label: '自定义：起（UTC）',
+    tab: 'data',
+    type: 'text',
+    default: '',
+    maxLength: 16,
+    placeholder: '2026-10-08 00:00',
+    tip: 'UTC，写成 2026-10-08 或 2026-10-08 13:05',
+  },
+  {
+    key: 'customEnd',
+    label: '自定义：止（UTC）',
+    tab: 'data',
+    type: 'text',
+    default: '',
+    maxLength: 16,
+    placeholder: '留空 = 到现在',
+    tip: 'UTC，这一刻不含；留空是到现在，新成交实时加进来',
+  },
+  {
+    key: 'grouping',
+    label: '价位合并',
+    tab: 'data',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1_000_000_000,
+    tip: 'ATAS 叫 Price Scale：几个最小变动价位并成一档；0 = 按价格自动选。工具条上按档位选更方便',
+  },
   ...tableColorFields,
   ...tableTextFields,
   ...tableNumberFields,
   // 排序点列头改，不进设置窗（view 不在 tabs 里），但跟着模板存。
-  { key: 'sort', label: '排序', tab: 'view', type: 'enum', default: 'price', options: [['price', '价格'], ['volume', '成交量'], ['trades', '笔数'], ['bid', 'Bid'], ['ask', 'Ask'], ['delta', 'Delta']] },
+  {
+    key: 'sort',
+    label: '排序',
+    tab: 'view',
+    type: 'enum',
+    default: 'price',
+    options: [
+      ['price', '价格'],
+      ['volume', '成交量'],
+      ['trades', '笔数'],
+      ['bid', 'Bid'],
+      ['ask', 'Ask'],
+      ['delta', 'Delta'],
+    ],
+  },
   { key: 'sortDescending', label: '从大到小', tab: 'view', type: 'bool', default: true },
 ]
 
@@ -38,11 +87,21 @@ const columns: ColumnSpec[] = [
 
 const periodLabel = (ctx: PanelContext) => PERIODS.find(([id]) => id === ctx.settings.period)?.[1] ?? '今天'
 const periodEntries = (ctx: PanelContext): MenuEntry[] => [
-  ...PERIODS.filter(([id]) => id !== 'custom').map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.period === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'period', value: id }) })),
+  ...PERIODS.filter(([id]) => id !== 'custom').map(([id, label]): MenuEntry => ({
+    type: 'item',
+    label,
+    checked: ctx.settings.period === id,
+    onSelect: () => ctx.dispatch({ type: 'set', key: 'period', value: id }),
+  })),
   { type: 'separator' },
   {
-    type: 'item', label: '自定义…', checked: ctx.settings.period === 'custom',
-    onSelect: () => { ctx.dispatch({ type: 'set', key: 'period', value: 'custom' }); ctx.openSettings('data') },
+    type: 'item',
+    label: '自定义…',
+    checked: ctx.settings.period === 'custom',
+    onSelect: () => {
+      ctx.dispatch({ type: 'set', key: 'period', value: 'custom' })
+      ctx.openSettings('data')
+    },
   },
 ]
 
@@ -50,23 +109,62 @@ const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
   {
-    id: 'period', label: '时段', side: 'left',
-    render: (ctx) => <DropdownTool title={`时段：${periodLabel(ctx)}`} label={<>{periodLabel(ctx)}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={periodEntries(ctx)} className="kc-tool-text" />,
+    id: 'period',
+    label: '时段',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        title={`时段：${periodLabel(ctx)}`}
+        label={
+          <>
+            {periodLabel(ctx)}
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={periodEntries(ctx)}
+        className="kc-tool-text"
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '时段', entries: periodEntries(ctx) }),
   },
   {
-    id: 'grouping', label: '价位合并', side: 'left',
+    id: 'grouping',
+    label: '价位合并',
+    side: 'left',
     render: (ctx) => <GroupingTool ctx={ctx} />,
     menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('data') }),
   },
   {
-    id: 'templates', label: '模板', side: 'right',
-    render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,
+    id: 'templates',
+    label: '模板',
+    side: 'right',
+    render: (ctx) => (
+      <DropdownTool
+        label={
+          <>
+            <LayoutGrid />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
+        entries={templateEntries(ctx)}
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
   },
   {
-    id: 'settings', label: '设置', side: 'right',
-    render: (ctx) => <ToolButton label="设置" onClick={() => ctx.openSettings()}><Settings /></ToolButton>,
+    id: 'settings',
+    label: '设置',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton label="设置" onClick={() => ctx.openSettings()}>
+        <Settings />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.openSettings() }),
   },
 ]
@@ -74,10 +172,15 @@ const tools: ToolSpec[] = [
 export const allPricesSpec: PanelSpec = {
   kind: 'allPrices',
   // 照 ATAS：先时段与 Price Scale，再外观。
-  tabs: [['data', '时段与档位'], ['colors', '配色'], ['text', '文字'], ['numbers', '数字格式']],
+  tabs: [
+    ['data', '时段与档位'],
+    ['colors', '配色'],
+    ['text', '文字'],
+    ['numbers', '数字格式'],
+  ],
   fields,
   columns,
   tools,
   Body: AllPricesBody,
-  status: (instance) => instance.symbol === null ? 'no-symbol' : 'disconnected',
+  status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

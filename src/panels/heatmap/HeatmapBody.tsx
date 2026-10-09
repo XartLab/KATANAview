@@ -16,7 +16,15 @@ export const heatmapViews = new Map<string, { live(): void }>()
 /** 各个热力图是不是正跟着实时走：工具条按它决定「回到实时」能不能点。 */
 export const heatmapFollowing = createStore<Record<string, boolean>>({})
 
-const INITIAL: HeatmapStatus = { ready: false, live: false, following: true, span: 0, pxPerLevel: 0, history: 'loading', gpuError: null }
+const INITIAL: HeatmapStatus = {
+  ready: false,
+  live: false,
+  following: true,
+  span: 0,
+  pxPerLevel: 0,
+  history: 'loading',
+  gpuError: null,
+}
 
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
 
@@ -41,15 +49,46 @@ function readColors(element: Element): HeatmapColors {
 
 export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
-  if (resolved.state !== 'ready') return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口热力" offline="热力图不显示任何挂单" />
+  if (resolved.state !== 'ready')
+    return (
+      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口热力" offline="热力图不显示任何挂单" />
+    )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth) {
-    return <PanelState tag="不支持" title="这个数据源不提供盘口"><p>热力图要实时盘口。</p></PanelState>
+    return (
+      <PanelState tag="不支持" title="这个数据源不提供盘口">
+        <p>热力图要实时盘口。</p>
+      </PanelState>
+    )
   }
-  return <HeatmapPlot key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} tick={instrument.tickSize} price={quote?.last ?? null} />
+  return (
+    <HeatmapPlot
+      key={symbol}
+      ctx={ctx}
+      source={source.id}
+      symbol={symbol}
+      precision={instrument.precision}
+      tick={instrument.tickSize}
+      price={quote?.last ?? null}
+    />
+  )
 }
 
-function HeatmapPlot({ ctx, source, symbol, precision, tick, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; tick: number; price: number | null }) {
+function HeatmapPlot({
+  ctx,
+  source,
+  symbol,
+  precision,
+  tick,
+  price,
+}: {
+  ctx: PanelContext
+  source: string
+  symbol: string
+  precision: number
+  tick: number
+  price: number | null
+}) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<HeatmapStatus>(INITIAL)
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
@@ -79,21 +118,40 @@ function HeatmapPlot({ ctx, source, symbol, precision, tick, price }: { ctx: Pan
   }, [instance.id, status.following])
   useEffect(() => () => heatmapFollowing.setState(({ [instance.id]: _gone, ...rest }) => rest), [instance.id])
 
-  return <div className="kc-heatmap" data-following={status.following} data-span={status.span} data-px-per-level={status.pxPerLevel.toFixed(2)}>
-    <PaintSurface
-      kind={HEATMAP_PAINTER} source={source} symbol={symbol} view={view} wheel pointer secondary={settings.mode === '3d'}
-      onStatus={(next) => setStatus(next as HeatmapStatus)}
-      onHandle={(handle) => {
-        if (handle) heatmapViews.set(instance.id, { live: () => handle.input({ type: 'command', name: HEATMAP_LIVE }) })
-        else heatmapViews.delete(instance.id)
-      }}
-      className="kc-heatmap-plot" canvasClassName="kc-heatmap-canvas"
-      label={`${symbol} 盘口热力图：滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时`}
-      title={status.live ? undefined : '实时盘口未连上'}
+  return (
+    <div
+      className="kc-heatmap"
+      data-following={status.following}
+      data-span={status.span}
+      data-px-per-level={status.pxPerLevel.toFixed(2)}
     >
-      {status.gpuError !== null
-        ? <PanelState tag="不支持" title="这个浏览器画不了热力图"><p>热力图要 WebGL2：{status.gpuError}</p></PanelState>
-        : !status.ready && <PanelState tag="加载中" title="正在等盘口" />}
-    </PaintSurface>
-  </div>
+      <PaintSurface
+        kind={HEATMAP_PAINTER}
+        source={source}
+        symbol={symbol}
+        view={view}
+        wheel
+        pointer
+        secondary={settings.mode === '3d'}
+        onStatus={(next) => setStatus(next as HeatmapStatus)}
+        onHandle={(handle) => {
+          if (handle)
+            heatmapViews.set(instance.id, { live: () => handle.input({ type: 'command', name: HEATMAP_LIVE }) })
+          else heatmapViews.delete(instance.id)
+        }}
+        className="kc-heatmap-plot"
+        canvasClassName="kc-heatmap-canvas"
+        label={`${symbol} 盘口热力图：滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时`}
+        title={status.live ? undefined : '实时盘口未连上'}
+      >
+        {status.gpuError !== null ? (
+          <PanelState tag="不支持" title="这个浏览器画不了热力图">
+            <p>热力图要 WebGL2：{status.gpuError}</p>
+          </PanelState>
+        ) : (
+          !status.ready && <PanelState tag="加载中" title="正在等盘口" />
+        )}
+      </PaintSurface>
+    </div>
+  )
 }

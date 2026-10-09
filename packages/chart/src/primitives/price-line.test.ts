@@ -16,7 +16,10 @@ function recorder() {
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       return (...args: unknown[]) => calls.push({ op: key, args, stroke: target.strokeStyle, fill: target.fillStyle })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
@@ -27,18 +30,40 @@ const bars: Bar[] = [
 ]
 
 function frame(primitives: Frame['primitives']): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { maxima: 'off', lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' } })
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    maxima: 'off',
+    lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' },
+  })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
   time.setCount(bars.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(300)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 2, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 }, primitives }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 2,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 328,
+      paneWidth: 400,
+      paneHeight: 300,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+    primitives,
+  }
 }
 
 const strokes = (calls: Call[], color: string) => calls.filter((call) => call.op === 'stroke' && call.stroke === color)
-const dashes = (calls: Call[]) => calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).map((call) => call.args[0])
+const dashes = (calls: Call[]) =>
+  calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).map((call) => call.args[0])
 
 describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
   it('横线画在给的价格上，价格轴上带名字的标签', () => {
@@ -54,7 +79,11 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
   })
 
   it('线型：实线没有虚线段，虚线、点线各有自己的间隔；线和标签可分别关掉', () => {
-    const draw = (patch: Parameters<typeof priceLine>[0]) => { const { ctx, calls } = recorder(); drawMain(ctx, frame([priceLine(patch).primitive])); return calls }
+    const draw = (patch: Parameters<typeof priceLine>[0]) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame([priceLine(patch).primitive]))
+      return calls
+    }
     expect(dashes(draw({ price: 100, color: '#ff00aa', lineStyle: 'solid' }))).toHaveLength(0)
     const dashed = dashes(draw({ price: 100, color: '#ff00aa', lineStyle: 'dashed' }))
     const dotted = dashes(draw({ price: 100, color: '#ff00aa', lineStyle: 'dotted' }))

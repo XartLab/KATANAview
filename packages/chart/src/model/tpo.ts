@@ -27,7 +27,13 @@ export type TpoProfile = {
 }
 
 /** 全部柱的 TPO 轮廓。tick 是最小价位，group 是几个最小价位一行，intervalMs 是周期（不是时间柱时 null）。 */
-export function tpoProfiles(bars: readonly Bar[], tick: number, group: number, options: TpoOptions, intervalMs: number | null): TpoProfile[] {
+export function tpoProfiles(
+  bars: readonly Bar[],
+  tick: number,
+  group: number,
+  options: TpoOptions,
+  intervalMs: number | null,
+): TpoProfile[] {
   const profiles: TpoProfile[] = []
   const rowOf = (price: number) => Math.floor(Math.round(price / tick) / group)
   const key = (bar: Bar) => periodKey(bar.time, options.period, options.sessionStart)
@@ -62,7 +68,11 @@ export function tpoProfiles(bars: readonly Bar[], tick: number, group: number, o
     if (sorted.length > 0) {
       const poc = tpoPoc(sorted)
       profiles.push({
-        from, to: index - 1, rows: sorted, barOf, poc,
+        from,
+        to: index - 1,
+        rows: sorted,
+        barOf,
+        poc,
         valueArea: tpoValueArea(sorted, poc, options.valueArea),
         initialBalance: options.initialBalance > 0 && ibLow <= ibHigh ? { low: ibLow, high: ibHigh } : null,
       })
@@ -117,9 +127,13 @@ export function tpoValueArea(rows: readonly TpoRow[], poc: number, share: number
   while (sum < target && (high < top || low > bottom)) {
     const up = pair(high, top, 1)
     const down = pair(low, bottom, -1)
-    if (up.count >= down.count && up.levels > 0) { sum += up.count; high = up.key }
-    else if (down.levels > 0) { sum += down.count; low = down.key }
-    else break
+    if (up.count >= down.count && up.levels > 0) {
+      sum += up.count
+      high = up.key
+    } else if (down.levels > 0) {
+      sum += down.count
+      low = down.key
+    } else break
   }
   return { low, high }
 }

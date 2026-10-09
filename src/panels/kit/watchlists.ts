@@ -33,11 +33,14 @@ export type WatchlistAction =
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [{ id: 'w-default', name: '自选', items: [], sort: null }]
 
 /** 面板记的列表 id 找不到（被删了、还没选过）时显示第一个。 */
-export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watchlist => lists.find((list) => list.id === id) ?? lists[0] ?? DEFAULT_WATCHLISTS[0]
+export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watchlist =>
+  lists.find((list) => list.id === id) ?? lists[0] ?? DEFAULT_WATCHLISTS[0]
 
-export const watchlistSymbols = (list: Watchlist): string[] => list.items.flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
+export const watchlistSymbols = (list: Watchlist): string[] =>
+  list.items.flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
 
-const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max
+const isText = (value: unknown, max: number): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max
 
 /** 读存档：不认识的条目、重复的品种、超出上限的部分丢掉；一个列表都没有时给默认的那一个。 */
 export function decodeWatchlists(value: unknown): Watchlist[] {
@@ -45,21 +48,40 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
   const out: Watchlist[] = []
   for (const entry of value as Partial<Watchlist>[]) {
     if (out.length >= MAX_WATCHLISTS) break
-    if (!entry || !isText(entry.id, 64) || out.some((list) => list.id === entry.id) || !isText(entry.name, MAX_WATCHLIST_NAME)) continue
+    if (
+      !entry ||
+      !isText(entry.id, 64) ||
+      out.some((list) => list.id === entry.id) ||
+      !isText(entry.name, MAX_WATCHLIST_NAME)
+    )
+      continue
     const refs = new Set<string>()
     const items: WatchlistItem[] = []
-    for (const item of Array.isArray(entry.items) ? entry.items as Partial<WatchlistItem>[] : []) {
-      if (item?.type !== 'symbol' || !isText(item.ref, MAX_REF) || refs.has(item.ref) || refs.size >= MAX_WATCHLIST_SYMBOLS) continue
+    for (const item of Array.isArray(entry.items) ? (entry.items as Partial<WatchlistItem>[]) : []) {
+      if (
+        item?.type !== 'symbol' ||
+        !isText(item.ref, MAX_REF) ||
+        refs.has(item.ref) ||
+        refs.size >= MAX_WATCHLIST_SYMBOLS
+      )
+        continue
       refs.add(item.ref)
       items.push({ type: 'symbol', ref: item.ref })
     }
-    const sort = entry.sort && isText(entry.sort.column, 32) && typeof entry.sort.descending === 'boolean' ? { column: entry.sort.column, descending: entry.sort.descending } : null
+    const sort =
+      entry.sort && isText(entry.sort.column, 32) && typeof entry.sort.descending === 'boolean'
+        ? { column: entry.sort.column, descending: entry.sort.descending }
+        : null
     out.push({ id: entry.id, name: entry.name.trim(), items, sort })
   }
   return out.length ? out : [...DEFAULT_WATCHLISTS]
 }
 
-const ok = (message?: string, id?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}), ...(id ? { id } : {}) })
+const ok = (message?: string, id?: string): ActionResult => ({
+  ok: true,
+  ...(message ? { message } : {}),
+  ...(id ? { id } : {}),
+})
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
 export type WatchlistOutcome = { lists: Watchlist[]; result: ActionResult }
@@ -87,13 +109,26 @@ function addTo(list: Watchlist, symbols: readonly string[]): { list: Watchlist; 
   const fresh = symbols.filter((symbol) => !present.has(symbol))
   const room = Math.max(0, MAX_WATCHLIST_SYMBOLS - present.size)
   const taken = fresh.slice(0, room)
-  return { list: taken.length ? { ...list, items: [...list.items, ...taken.map((ref): WatchlistItem => ({ type: 'symbol', ref }))] } : list, added: taken.length, skipped: fresh.length - taken.length }
+  return {
+    list: taken.length
+      ? { ...list, items: [...list.items, ...taken.map((ref): WatchlistItem => ({ type: 'symbol', ref }))] }
+      : list,
+    added: taken.length,
+    skipped: fresh.length - taken.length,
+  }
 }
 
 /** 列表的一次修改。lists 不变时原样返回（调用方据此判断要不要存）。newId 给新建、复制出来的列表。 */
-export function applyWatchlistAction(lists: readonly Watchlist[], action: WatchlistAction, newId: () => string): WatchlistOutcome {
+export function applyWatchlistAction(
+  lists: readonly Watchlist[],
+  action: WatchlistAction,
+  newId: () => string,
+): WatchlistOutcome {
   const same = (result: ActionResult): WatchlistOutcome => ({ lists: lists as Watchlist[], result })
-  const replace = (id: string, next: Watchlist, result: ActionResult = ok()): WatchlistOutcome => ({ lists: lists.map((list) => (list.id === id ? next : list)), result })
+  const replace = (id: string, next: Watchlist, result: ActionResult = ok()): WatchlistOutcome => ({
+    lists: lists.map((list) => (list.id === id ? next : list)),
+    result,
+  })
   const find = (id: string) => lists.find((list) => list.id === id)
 
   switch (action.type) {
@@ -119,8 +154,17 @@ export function applyWatchlistAction(lists: readonly Watchlist[], action: Watchl
       const source = lists[index]
       const id = newId()
       const name = `${source.name} 副本`.slice(0, MAX_WATCHLIST_NAME)
-      const copy: Watchlist = { ...source, id, name, items: source.items.map((item) => ({ ...item })), sort: source.sort && { ...source.sort } }
-      return { lists: [...lists.slice(0, index + 1), copy, ...lists.slice(index + 1)], result: ok(`已复制为「${name}」`, id) }
+      const copy: Watchlist = {
+        ...source,
+        id,
+        name,
+        items: source.items.map((item) => ({ ...item })),
+        sort: source.sort && { ...source.sort },
+      }
+      return {
+        lists: [...lists.slice(0, index + 1), copy, ...lists.slice(index + 1)],
+        result: ok(`已复制为「${name}」`, id),
+      }
     }
     case 'clear': {
       const list = find(action.list)
@@ -139,7 +183,10 @@ export function applyWatchlistAction(lists: readonly Watchlist[], action: Watchl
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const { list: next, added, skipped } = addTo(list, symbols)
-      if (skipped > 0) return added ? replace(list.id, next, ok(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`)) : same(fail(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+      if (skipped > 0)
+        return added
+          ? replace(list.id, next, ok(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`))
+          : same(fail(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
       return added ? replace(list.id, next) : same(ok('已经在列表里'))
     }
     case 'remove': {
@@ -162,14 +209,25 @@ export function applyWatchlistAction(lists: readonly Watchlist[], action: Watchl
       if (skipped > 0) return same(fail(`「${to.name}」放不下（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
       const drop = new Set(moving)
       const source = { ...from, items: from.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref)) }
-      return moving.length ? { lists: lists.map((list) => (list.id === from.id ? source : list.id === to.id ? target : list)), result: ok() } : same(ok())
+      return moving.length
+        ? {
+            lists: lists.map((list) => (list.id === from.id ? source : list.id === to.id ? target : list)),
+            result: ok(),
+          }
+        : same(ok())
     }
     case 'sort': {
       const list = find(action.list)
       if (!list) return same(fail('列表不存在'))
-      const sort = action.sort && isText(action.sort.column, 32) ? { column: action.sort.column, descending: action.sort.descending === true } : null
+      const sort =
+        action.sort && isText(action.sort.column, 32)
+          ? { column: action.sort.column, descending: action.sort.descending === true }
+          : null
       if (action.sort && !sort) return same(fail('排序的列不合法'))
-      const unchanged = sort === null ? list.sort === null : list.sort?.column === sort.column && list.sort.descending === sort.descending
+      const unchanged =
+        sort === null
+          ? list.sort === null
+          : list.sort?.column === sort.column && list.sort.descending === sort.descending
       return unchanged ? same(ok()) : replace(list.id, { ...list, sort })
     }
   }

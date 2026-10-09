@@ -46,7 +46,9 @@ test('bid-ask-tape-freeze-and-clear', async ({ page }) => {
   await page.evaluate(() => window.panelHarness.settle())
   expect((await canvas.screenshot()).equals(frozen)).toBe(false)
   // Ctrl+R 清空，页面不刷新。
-  await page.evaluate(() => { (window as unknown as { marker: boolean }).marker = true })
+  await page.evaluate(() => {
+    ;(window as unknown as { marker: boolean }).marker = true
+  })
   await page.getByRole('group', { name: /Bid\/Ask Tape/ }).focus()
   await page.keyboard.press('Control+r')
   await expect(status).toHaveText('0 段')

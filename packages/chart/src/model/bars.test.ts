@@ -2,11 +2,26 @@ import { describe, expect, it } from 'vite-plus/test'
 import { applyBarUpdate, heikinAshi, indexOfTime, inferPrecision, normalizeBars, prependBars } from './bars'
 import type { Bar } from './types'
 
-const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({ time, open: close, high: close, low: close, close, volume: 1, ...extra })
+const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({
+  time,
+  open: close,
+  high: close,
+  low: close,
+  close,
+  volume: 1,
+  ...extra,
+})
 
 describe('K 线序列', () => {
   it('整理：按时间升序；时间相同的是几根柱，保持给的先后', () => {
-    expect(normalizeBars([bar(3, 3), bar(1, 1), bar(2, 2), bar(2, 22)]).map((item) => [item.time, item.close])).toEqual([[1, 1], [2, 2], [2, 22], [3, 3]])
+    expect(normalizeBars([bar(3, 3), bar(1, 1), bar(2, 2), bar(2, 22)]).map((item) => [item.time, item.close])).toEqual(
+      [
+        [1, 1],
+        [2, 2],
+        [2, 22],
+        [3, 3],
+      ],
+    )
   })
 
   it('往左补历史：只接比现有第一根更早的，返回补了几根', () => {
@@ -27,8 +42,15 @@ describe('K 线序列', () => {
 
   it('实时更新：说明了新开还是改最后一根时照做，同一时间也能新开一根', () => {
     const base = [bar(1, 1), bar(2, 2)]
-    expect(applyBarUpdate(base, bar(2, 3), 'append').bars.map((item) => [item.time, item.close])).toEqual([[1, 1], [2, 2], [2, 3]])
-    expect(applyBarUpdate(base, bar(3, 4), 'replace').bars.map((item) => [item.time, item.close])).toEqual([[1, 1], [3, 4]])
+    expect(applyBarUpdate(base, bar(2, 3), 'append').bars.map((item) => [item.time, item.close])).toEqual([
+      [1, 1],
+      [2, 2],
+      [2, 3],
+    ])
+    expect(applyBarUpdate(base, bar(3, 4), 'replace').bars.map((item) => [item.time, item.close])).toEqual([
+      [1, 1],
+      [3, 4],
+    ])
     expect(applyBarUpdate(base, bar(1, 5), 'append')).toMatchObject({ kind: 'ignored' })
     expect(applyBarUpdate(base, bar(0, 5), 'replace')).toMatchObject({ kind: 'ignored' })
     expect(applyBarUpdate(base, bar(1, 5), 'replace')).toMatchObject({ kind: 'update' })

@@ -6,7 +6,11 @@
 
 export type Pitch = 'low' | 'mid' | 'high'
 /** 轻提醒的三个音高：A 大三和弦的三个音（A5、C♯6、E6），几条提醒叠在一起是和声，不是一团噪声。 */
-export const PITCHES: readonly (readonly [Pitch, string])[] = [['low', '低音'], ['mid', '中音'], ['high', '高音']]
+export const PITCHES: readonly (readonly [Pitch, string])[] = [
+  ['low', '低音'],
+  ['mid', '中音'],
+  ['high', '高音'],
+]
 export type Sound = 'alert' | `tick-${Pitch}`
 
 /** 每个声音：几个音符（相对开头的延迟秒、频率 Hz）、相对告警的振幅、每个音符多长（秒）。 */
@@ -16,10 +20,21 @@ const VOICES: Record<Sound, { notes: readonly (readonly [number, number])[]; amp
   'tick-mid': { notes: [[0, 1108.73]], amp: 0.4, decay: 0.16 },
   'tick-high': { notes: [[0, 1318.51]], amp: 0.4, decay: 0.16 },
   // 告警：原来的叮咚，两声往上走一个纯五度（A5 → E6），听起来是「来看一下」。
-  alert: { notes: [[0, 880], [0.12, 1318.51]], amp: 1, decay: 0.25 },
+  alert: {
+    notes: [
+      [0, 880],
+      [0.12, 1318.51],
+    ],
+    amp: 1,
+    decay: 0.25,
+  },
 }
 /** 基音加两层很弱的泛音：在风扇、键盘声里更容易听清，音色仍是叮咚。 */
-const PARTIALS = [[1, 1], [2, 0.18], [3, 0.06]] as const
+const PARTIALS = [
+  [1, 1],
+  [2, 0.18],
+  [3, 0.06],
+] as const
 /** 告警在默认音量下每个音符的峰值，跟原来的叮咚一样响。 */
 const LEVEL = 0.12
 /** 同一个声音最快多久响一次：一阵密集的提醒别连成一片（不管来自哪个面板）。 */
@@ -32,7 +47,10 @@ export const DEFAULT_SOUND: SoundSettings = { muted: false, volume: 70 }
 /** 从存储读回来的总音量与静音：不合法的项用默认值，音量取整夹在 0–100。 */
 export function decodeSoundSettings(value: unknown): SoundSettings {
   const raw = (value ?? {}) as Partial<SoundSettings>
-  const volume = typeof raw.volume === 'number' && Number.isFinite(raw.volume) ? Math.round(Math.min(100, Math.max(0, raw.volume))) : DEFAULT_SOUND.volume
+  const volume =
+    typeof raw.volume === 'number' && Number.isFinite(raw.volume)
+      ? Math.round(Math.min(100, Math.max(0, raw.volume)))
+      : DEFAULT_SOUND.volume
   return { muted: raw.muted === true, volume }
 }
 
@@ -70,9 +88,12 @@ export function playSound(sound: Sound): void {
     // 要求恢复；是点按钮触发的（试听）会马上恢复，那就补上这一声。
     const asked = performance.now()
     const waiting = context
-    void waiting.resume().then(() => {
-      if (performance.now() - asked < RESUME_WINDOW_MS && !soundOff(settings)) schedule(waiting, sound)
-    }).catch(() => {})
+    void waiting
+      .resume()
+      .then(() => {
+        if (performance.now() - asked < RESUME_WINDOW_MS && !soundOff(settings)) schedule(waiting, sound)
+      })
+      .catch(() => {})
   } catch {
     // 浏览器不让出声就算了：画面上的提示照样有。
   }

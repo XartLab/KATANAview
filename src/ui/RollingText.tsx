@@ -6,25 +6,54 @@ import { useState } from 'react'
 
 const ROLL_QUIET_MS = 1000
 
-type Roll = { text: string; value: number; from: string; direction: 'up' | 'down' | null; generation: number; rolledAt: number }
+type Roll = {
+  text: string
+  value: number
+  from: string
+  direction: 'up' | 'down' | null
+  generation: number
+  rolledAt: number
+}
 
 export function RollingText({ text, value, animate }: { text: string; value: number; animate: boolean }) {
-  const [roll, setRoll] = useState<Roll>({ text, value, from: text, direction: null, generation: 0, rolledAt: -Infinity })
+  const [roll, setRoll] = useState<Roll>({
+    text,
+    value,
+    from: text,
+    direction: null,
+    generation: 0,
+    rolledAt: -Infinity,
+  })
   if (text !== roll.text) {
     // 由 props 推导的状态，照 React 文档在渲染时调整（不走 effect，避免先闪一帧旧字）。
     const now = performance.now()
     const rolls = animate && text.length === roll.text.length && now - roll.rolledAt >= ROLL_QUIET_MS
-    setRoll({ text, value, from: roll.text, direction: rolls ? (value >= roll.value ? 'up' : 'down') : null, generation: roll.generation + 1, rolledAt: rolls ? now : roll.rolledAt })
+    setRoll({
+      text,
+      value,
+      from: roll.text,
+      direction: rolls ? (value >= roll.value ? 'up' : 'down') : null,
+      generation: roll.generation + 1,
+      rolledAt: rolls ? now : roll.rolledAt,
+    })
   }
   const { from, direction, generation } = roll
   // 每次变化换一个 key，滚动与闪色的 CSS 动画从头播。
-  return <span className="k-roll" data-direction={direction ?? undefined} key={generation}>
-    {[...text].map((char, index) => {
-      const changed = direction !== null && from[index] !== char
-      return <span className="k-roll-slot" key={index}>
-        {changed && <span className="k-roll-out" aria-hidden="true">{from[index]}</span>}
-        <span className={changed ? 'k-roll-in' : undefined}>{char}</span>
-      </span>
-    })}
-  </span>
+  return (
+    <span className="k-roll" data-direction={direction ?? undefined} key={generation}>
+      {[...text].map((char, index) => {
+        const changed = direction !== null && from[index] !== char
+        return (
+          <span className="k-roll-slot" key={index}>
+            {changed && (
+              <span className="k-roll-out" aria-hidden="true">
+                {from[index]}
+              </span>
+            )}
+            <span className={changed ? 'k-roll-in' : undefined}>{char}</span>
+          </span>
+        )
+      })}
+    </span>
+  )
 }

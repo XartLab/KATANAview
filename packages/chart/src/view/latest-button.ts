@@ -4,7 +4,8 @@ import type { ChartColors } from '../model/types'
 
 /** 离价格轴、时间轴各 12px。 */
 const BUTTON = { size: 28, gap: 12 }
-const ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4l4 4-4 4M8.5 4l4 4-4 4"/></svg>'
+const ICON =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4l4 4-4 4M8.5 4l4 4-4 4"/></svg>'
 
 export type LatestButton = {
   paint(colors: ChartColors): void
@@ -23,8 +24,13 @@ export function createLatestButton(root: HTMLElement, onClick: () => void, onEnt
   button.style.cssText = `position:absolute;width:${BUTTON.size}px;height:${BUTTON.size}px;padding:0;display:grid;place-items:center;border-radius:50%;cursor:pointer;opacity:0;transform:scale(.85);pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1),transform 180ms cubic-bezier(.22,1,.36,1),filter 120ms`
   root.append(button)
   button.addEventListener('click', onClick)
-  button.addEventListener('pointerenter', () => { onEnter(); button.style.filter = 'brightness(1.25)' })
-  button.addEventListener('pointerleave', () => { button.style.filter = '' })
+  button.addEventListener('pointerenter', () => {
+    onEnter()
+    button.style.filter = 'brightness(1.25)'
+  })
+  button.addEventListener('pointerleave', () => {
+    button.style.filter = ''
+  })
   let shown = false
 
   return {

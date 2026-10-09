@@ -28,7 +28,13 @@ export type Instrument = {
  * 24 小时滚动行情（照币安 24hr ticker 与 TradingView 的 QuoteData）：最新价、涨跌幅（百分数）、成交额（计价货币）。
  * 持仓量（计价货币）、资金费率（每期的比例，0.0001 是 0.01%）只有衍生品有，数据源给得了才填。
  */
-export type Quote24h = { last: number; changePercent: number; quoteVolume: number; openInterest?: number; fundingRate?: number }
+export type Quote24h = {
+  last: number
+  changePercent: number
+  quoteVolume: number
+  openInterest?: number
+  fundingRate?: number
+}
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }
 export type AssetRow = { base: string; category: AssetClass; instruments: InstrumentRow[]; volume: number }
@@ -47,7 +53,13 @@ function rank(instrument: Instrument, text: string): number | null {
   return null
 }
 
-export function searchInstruments(instruments: readonly Instrument[], quotes: ReadonlyMap<string, Quote24h>, query: ParsedQuery, filter: SymbolFilter, limit = 60): AssetRow[] {
+export function searchInstruments(
+  instruments: readonly Instrument[],
+  quotes: ReadonlyMap<string, Quote24h>,
+  query: ParsedQuery,
+  filter: SymbolFilter,
+  limit = 60,
+): AssetRow[] {
   if (query.ratio) return []
   const views = query.views.map(applyView)
   const products = [...new Set([...filter.products, ...query.products])]
@@ -59,7 +71,14 @@ export function searchInstruments(instruments: readonly Instrument[], quotes: Re
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
     if (query.venues.length && !query.venues.includes(instrument.venue)) continue
-    if (views.some((view) => (view.category !== 'all' && view.category !== instrument.category) || (view.venues.length > 0 && !view.venues.includes(instrument.venue)))) continue
+    if (
+      views.some(
+        (view) =>
+          (view.category !== 'all' && view.category !== instrument.category) ||
+          (view.venues.length > 0 && !view.venues.includes(instrument.venue)),
+      )
+    )
+      continue
     if (quote && instrument.quote !== quote) continue
     if (products.length && !products.includes(instrument.product)) continue
     const score = rank(instrument, text)
@@ -71,8 +90,16 @@ export function searchInstruments(instruments: readonly Instrument[], quotes: Re
   }
   return [...groups.entries()]
     .map(([base, group]) => {
-      const rows = group.rows.sort((a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0))
-      return { base, category: group.category, rank: group.rank, instruments: rows, volume: rows.reduce((sum, row) => sum + usdVolume(row), 0) }
+      const rows = group.rows.sort(
+        (a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0),
+      )
+      return {
+        base,
+        category: group.category,
+        rank: group.rank,
+        instruments: rows,
+        volume: rows.reduce((sum, row) => sum + usdVolume(row), 0),
+      }
     })
     .sort((a, b) => a.rank - b.rank || b.volume - a.volume)
     .slice(0, limit)

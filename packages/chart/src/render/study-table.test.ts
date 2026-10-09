@@ -17,7 +17,10 @@ function recorder() {
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
@@ -26,30 +29,66 @@ const bar = (time: number): Bar => ({ time, open: 1, high: 2, low: 1, close: 2, 
 const BARS = [bar(0), bar(60_000), bar(120_000)]
 
 function frame(spacing: number, bars: Bar[] = BARS, width = 400): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { timeScale: { barSpacing: spacing, rightOffset: 0, minBarSpacing: 0.5, maxBarSpacing: 400 } })
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    timeScale: { barSpacing: spacing, rightOffset: 0, minBarSpacing: 0.5, maxBarSpacing: 400 },
+  })
   const time = new TimeScale(options.timeScale)
   time.setWidth(width)
   time.setCount(bars.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(90)
-  return { bars, time, price, options, precision: 1, now: 0, layout: { width: width + 60, height: 118, paneWidth: width, paneHeight: 90, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 1,
+    now: 0,
+    layout: {
+      width: width + 60,
+      height: 118,
+      paneWidth: width,
+      paneHeight: 90,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+  }
 }
 
-const row = (key: string, title: string, values: (number | null)[], tones: (1 | -1 | 0)[], format: TableRow['format'] = 'volume'): TableRow => ({
-  key, title, values, weights: values.map((value) => value === null ? null : Math.abs(value)), tones, max: Math.max(...values.map((value) => Math.abs(value ?? 0))), format,
+const row = (
+  key: string,
+  title: string,
+  values: (number | null)[],
+  tones: (1 | -1 | 0)[],
+  format: TableRow['format'] = 'volume',
+): TableRow => ({
+  key,
+  title,
+  values,
+  weights: values.map((value) => (value === null ? null : Math.abs(value))),
+  tones,
+  max: Math.max(...values.map((value) => Math.abs(value ?? 0))),
+  format,
 })
 
 const TABLE: StudyTable = {
   rows: [row('delta', 'Delta', [6, -3, 10], [1, -1, 1]), row('volume', 'Volume', [12, 20, null], [0, 0, 0])],
-  scale: 'all', align: 'left', headers: 'always',
+  scale: 'all',
+  align: 'left',
+  headers: 'always',
 }
 
 const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
-const rects = (calls: Call[]) => calls.filter((call) => call.op === 'rect').map((call) => ({ box: call.args as number[] }))
+const rects = (calls: Call[]) =>
+  calls.filter((call) => call.op === 'rect').map((call) => ({ box: call.args as number[] }))
 
 describe('表格副图（照 ATAS Cluster Statistics）', () => {
   it('底色比例：值 ÷（最大值 × 0.6），限在 10%–100%；最大值是 0 取最淡', () => {
-    expect([tableRate(0, 10), tableRate(3, 10), tableRate(6, 10), tableRate(9, 10), tableRate(5, 0)]).toEqual([0.1, 0.5, 1, 1, 0.1])
+    expect([tableRate(0, 10), tableRate(3, 10), tableRate(6, 10), tableRate(9, 10), tableRate(5, 0)]).toEqual([
+      0.1, 0.5, 1, 1, 0.1,
+    ])
     expect(mixColor('#ff0000', '#000000', 0.5)).toBe('rgb(128,0,0)')
   })
 
@@ -98,8 +137,12 @@ describe('表格副图（照 ATAS Cluster Statistics）', () => {
     const visible = recorder()
     drawTable(visible.ctx, frame(40, BARS, 60), { ...wide, scale: 'visible' })
     const { up, background } = DEFAULT_OPTIONS.colors
-    expect(visible.calls.filter((call) => call.op === 'fill').map((call) => call.fill)).toContain(mixColor(up, background, 1))
-    expect(all.calls.filter((call) => call.op === 'fill').map((call) => call.fill)).not.toContain(mixColor(up, background, 1))
+    expect(visible.calls.filter((call) => call.op === 'fill').map((call) => call.fill)).toContain(
+      mixColor(up, background, 1),
+    )
+    expect(all.calls.filter((call) => call.op === 'fill').map((call) => call.fill)).not.toContain(
+      mixColor(up, background, 1),
+    )
   })
 
   it('格子画到最后一根柱的右边为止', () => {

@@ -1,6 +1,17 @@
 import * as THREE from 'three/webgpu'
 import { float, texture, uniform, uv, vec2 } from 'three/tsl'
-import { BUY_COLOR, COLS, ROWS, SELL_COLOR, VIEW_COLS, VIEW_ROWS, colormap, view, type PanelData, type Rect } from './workload'
+import {
+  BUY_COLOR,
+  COLS,
+  ROWS,
+  SELL_COLOR,
+  VIEW_COLS,
+  VIEW_ROWS,
+  colormap,
+  view,
+  type PanelData,
+  type Rect,
+} from './workload'
 
 // three.js 画法共用的场景：热力是一张 8 位纹理，着色器查颜色表；气泡是实例化的圆；平移只改相机。
 // 不碰 DOM，主线程和 Worker 里都能用。
@@ -111,7 +122,12 @@ export const backendName = (renderer: THREE.WebGPURenderer) =>
   (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2'
 
 /** 一块画布上按 viewport + scissor 分块画所有面板（three.js webgl_multiple_elements 的做法）。 */
-export function renderShared(renderer: THREE.WebGPURenderer, items: readonly Panel3[], panels: readonly PanelData[], time: number) {
+export function renderShared(
+  renderer: THREE.WebGPURenderer,
+  items: readonly Panel3[],
+  panels: readonly PanelData[],
+  time: number,
+) {
   renderer.setScissorTest(false)
   renderer.clear()
   renderer.setScissorTest(true)

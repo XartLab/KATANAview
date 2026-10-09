@@ -23,7 +23,12 @@ export class GpuStage {
 
   /** onReady：渲染器初始化好了（之前的 draw 都返回 false），宿主借此重画一遍。 */
   constructor(onReady: () => void, onError: (error: unknown) => void) {
-    this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas as unknown as HTMLCanvasElement, antialias: false, alpha: true, forceWebGL: true })
+    this.renderer = new THREE.WebGPURenderer({
+      canvas: this.canvas as unknown as HTMLCanvasElement,
+      antialias: false,
+      alpha: true,
+      forceWebGL: true,
+    })
     this.renderer.autoClear = false
     // 尺寸、视口一律按设备像素给；层的相机用 CSS 像素，视口把它铺满，两者的比就是像素比。
     this.renderer.setPixelRatio(1)
@@ -44,7 +49,8 @@ export class GpuStage {
     const w = Math.round(width * ratio)
     const h = Math.round(height * ratio)
     if (w <= 0 || h <= 0) return true
-    if (w > this.canvas.width || h > this.canvas.height) this.renderer.setSize(Math.max(w, this.canvas.width), Math.max(h, this.canvas.height), false)
+    if (w > this.canvas.width || h > this.canvas.height)
+      this.renderer.setSize(Math.max(w, this.canvas.width), Math.max(h, this.canvas.height), false)
     const renderer = this.renderer
     // WebGPURenderer 的视口与裁剪原点在左上（老的 WebGLRenderer 在左下），两个后端一样；拷的时候也从左上取。
     renderer.setViewport(0, 0, w, h)

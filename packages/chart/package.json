@@ -4,12 +4,6 @@
   "private": true,
   "description": "KATANAview 图表引擎：无头引擎（数据、时间轴、价格轴、渲染、交互）+ Canvas 渲染 + 指标 + 数据源接口。功能对齐 TradingView，手感照 OpenMarket。",
   "license": "AGPL-3.0-only",
-  "type": "module",
-  "packageManager": "pnpm@11.20.0",
-  "exports": {
-    ".": "./src/index.ts",
-    "./gpu": "./src/gpu/index.ts"
-  },
   "files": [
     "src",
     "docs",
@@ -18,6 +12,11 @@
     "NOTICE",
     "README.md"
   ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gpu": "./src/gpu/index.ts"
+  },
   "scripts": {
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
@@ -37,5 +36,6 @@
     "@types/three": "0.186.0",
     "typescript": "7.0.2",
     "vite-plus": "1.1.0"
-  }
+  },
+  "packageManager": "pnpm@11.20.0"
 }

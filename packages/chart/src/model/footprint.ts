@@ -9,7 +9,13 @@ import { PRICE_VOLUME, type PriceVolumes } from './types'
 // - Scale：几个最小价位并成一行；Auto 按画面上一行有多高自己挑。
 
 /** 并好的行，价格升序：price 是这一行最低的那个价位，四列分别是成交量、笔数、主动买量、主动卖量。 */
-export type FootprintRows = { price: Float64Array; volume: Float64Array; trades: Float64Array; buy: Float64Array; sell: Float64Array }
+export type FootprintRows = {
+  price: Float64Array
+  volume: Float64Array
+  trades: Float64Array
+  buy: Float64Array
+  sell: Float64Array
+}
 
 /**
  * 价位明细按 group 个最小价位并成一行（行从 0 价位起对齐：第 k 行是 [k·group·tick, (k+1)·group·tick)）。
@@ -22,13 +28,26 @@ export function footprintRows(levels: PriceVolumes, tick: number, group: number)
   let count = 0
   for (let at = 0, last = NaN; at < levels.length; at += stride) {
     const key = keyOf(at)
-    if (key !== last) { count++; last = key }
+    if (key !== last) {
+      count++
+      last = key
+    }
   }
-  const rows: FootprintRows = { price: new Float64Array(count), volume: new Float64Array(count), trades: new Float64Array(count), buy: new Float64Array(count), sell: new Float64Array(count) }
+  const rows: FootprintRows = {
+    price: new Float64Array(count),
+    volume: new Float64Array(count),
+    trades: new Float64Array(count),
+    buy: new Float64Array(count),
+    sell: new Float64Array(count),
+  }
   const places = Math.max(0, -Math.floor(Math.log10(tick) - 1e-9)) + 2
   for (let at = 0, index = -1, last = NaN; at < levels.length; at += stride) {
     const key = keyOf(at)
-    if (key !== last) { index++; last = key; rows.price[index] = Number((key * group * tick).toFixed(places)) }
+    if (key !== last) {
+      index++
+      last = key
+      rows.price[index] = Number((key * group * tick).toFixed(places))
+    }
     rows.volume[index] += levels[at + PRICE_VOLUME.volume]
     rows.trades[index] += levels[at + PRICE_VOLUME.trades]
     rows.buy[index] += levels[at + PRICE_VOLUME.buyVolume]
@@ -60,9 +79,14 @@ export function imbalances(rows: FootprintRows, tick: number, group: number, rul
   const count = rows.price.length
   const out = new Uint8Array(count)
   const step = tick * group
-  const adjacent = (index: number, other: number) => other >= 0 && other < count && Math.abs(Math.abs(rows.price[other] - rows.price[index]) - step) < step / 2
+  const adjacent = (index: number, other: number) =>
+    other >= 0 && other < count && Math.abs(Math.abs(rows.price[other] - rows.price[index]) - step) < step / 2
   const wins = (mine: number, theirs: number) =>
-    mine > 0 && !(rule.ignoreZero && theirs === 0) && mine >= rule.ratio * theirs && mine >= rule.minVolume && mine - theirs >= rule.minDiff
+    mine > 0 &&
+    !(rule.ignoreZero && theirs === 0) &&
+    mine >= rule.ratio * theirs &&
+    mine >= rule.minVolume &&
+    mine - theirs >= rule.minDiff
   for (let index = 0; index < count; index++) {
     const below = adjacent(index, index - 1) ? rows.sell[index - 1] : 0
     const above = adjacent(index, index + 1) ? rows.buy[index + 1] : 0
@@ -78,7 +102,9 @@ export function pocRows(rows: FootprintRows): number[] {
   for (const volume of rows.volume) max = Math.max(max, volume)
   if (max <= 0) return []
   const out: number[] = []
-  rows.volume.forEach((volume, index) => { if (volume === max) out.push(index) })
+  rows.volume.forEach((volume, index) => {
+    if (volume === max) out.push(index)
+  })
   return out
 }
 
@@ -110,7 +136,13 @@ type Memo = { key: string; footprint: BarFootprint }
 const memo = new WeakMap<object, Memo>()
 
 /** 一根柱的足迹（按柱对象与参数记住）。柱没有价位明细时是 null。 */
-export function barFootprint(bar: { priceVolumes?: PriceVolumes }, tick: number, group: number, rule: ImbalanceRule | null, share: number | null): BarFootprint | null {
+export function barFootprint(
+  bar: { priceVolumes?: PriceVolumes },
+  tick: number,
+  group: number,
+  rule: ImbalanceRule | null,
+  share: number | null,
+): BarFootprint | null {
   const levels = bar.priceVolumes
   if (!levels) return null
   const key = `${tick}|${group}|${rule ? `${rule.ratio},${rule.minVolume},${rule.minDiff},${rule.ignoreZero}` : '-'}|${share ?? '-'}`

@@ -28,18 +28,60 @@ vi.mock('@katanaview/chart/gpu', async (importOriginal) => ({
 function fakeContext(calls: string[]) {
   const noop = () => {}
   return {
-    setTransform: noop, clearRect: () => calls.push('clear'), save: noop, restore: noop, beginPath: noop, rect: noop, clip: noop, moveTo: noop, lineTo: noop,
+    setTransform: noop,
+    clearRect: () => calls.push('clear'),
+    save: noop,
+    restore: noop,
+    beginPath: noop,
+    rect: noop,
+    clip: noop,
+    moveTo: noop,
+    lineTo: noop,
     fillStyle: '',
-    stroke: noop, setLineDash: noop, fillText: () => calls.push('text'), strokeText: noop, measureText: (text: string) => ({ width: text.length * 6 }),
-    fillRect(this: { fillStyle: string }) { calls.push(`rect ${this.fillStyle}`) },
+    stroke: noop,
+    setLineDash: noop,
+    fillText: () => calls.push('text'),
+    strokeText: noop,
+    measureText: (text: string) => ({ width: text.length * 6 }),
+    fillRect(this: { fillStyle: string }) {
+      calls.push(`rect ${this.fillStyle}`)
+    },
   }
 }
 
-const colors = { background: '#000', axis: '#000', text: '#fff', muted: '#888', grid: '#222', ask: '#f00', bid: '#0f0', buy: '#0f0', sell: '#f00', now: '#ff0', crosshair: '#ccc', labelText: '#000' }
+const colors = {
+  background: '#000',
+  axis: '#000',
+  text: '#fff',
+  muted: '#888',
+  grid: '#222',
+  ask: '#f00',
+  bid: '#0f0',
+  buy: '#0f0',
+  sell: '#f00',
+  now: '#ff0',
+  crosshair: '#ccc',
+  labelText: '#000',
+}
 const VIEW: HeatmapView = {
-  tick: 1, step: 1, decimals: 0, palette: 'atas', lowerPercentile: 20, upperPercentile: 98,
-  heatmap: true, bubbles: true, bestPrices: true, depth: true, volume: true,
-  bubbleSize: 25, clustering: 3, bubbleCalc: 'delta', bubbleFill: 'pie', mode: '2d', colors, font: '11px sans-serif',
+  tick: 1,
+  step: 1,
+  decimals: 0,
+  palette: 'atas',
+  lowerPercentile: 20,
+  upperPercentile: 98,
+  heatmap: true,
+  bubbles: true,
+  bestPrices: true,
+  depth: true,
+  volume: true,
+  bubbleSize: 25,
+  clustering: 3,
+  bubbleCalc: 'delta',
+  bubbleFill: 'pie',
+  mode: '2d',
+  colors,
+  font: '11px sans-serif',
 }
 
 const NOW = 1_800_000_000_000
@@ -47,10 +89,18 @@ const NOW = 1_800_000_000_000
 function setup(view: HeatmapView = VIEW, ratio = 2) {
   let onDepth: (update: DepthUpdate) => void = () => {}
   let onTrades: (trades: Trade[]) => void = () => {}
-  const history: DepthSnapshot[] = [{ time: NOW - 60_000, bids: [{ price: 99, amount: 4 }], asks: [{ price: 101, amount: 6 }] }]
+  const history: DepthSnapshot[] = [
+    { time: NOW - 60_000, bids: [{ price: 99, amount: 4 }], asks: [{ price: 101, amount: 6 }] },
+  ]
   const feed = {
-    subscribeDepth: (_request: unknown, callback: (update: DepthUpdate) => void) => { onDepth = callback; return () => {} },
-    subscribeTrades: (_request: unknown, callback: (trades: Trade[]) => void) => { onTrades = callback; return () => {} },
+    subscribeDepth: (_request: unknown, callback: (update: DepthUpdate) => void) => {
+      onDepth = callback
+      return () => {}
+    },
+    subscribeTrades: (_request: unknown, callback: (trades: Trade[]) => void) => {
+      onTrades = callback
+      return () => {}
+    },
     getDepthHistory: () => Promise.resolve(history),
     getTrades: () => Promise.resolve([]),
   } as unknown as Datafeed
@@ -58,12 +108,38 @@ function setup(view: HeatmapView = VIEW, ratio = 2) {
   const calls: string[] = []
   const context = fakeContext(calls)
   const drawn: { target: unknown; width: number; height: number; ratio: number }[] = []
-  const gpu: PaintGpu = { draw: (_layer, target, width, height, ratio) => { calls.push('gpu'); drawn.push({ target, width, height, ratio }); return true }, error: () => null }
+  const gpu: PaintGpu = {
+    draw: (_layer, target, width, height, ratio) => {
+      calls.push('gpu')
+      drawn.push({ target, width, height, ratio })
+      return true
+    },
+    error: () => null,
+  }
   const canvas = { width: 1200, height: 800, getContext: () => context } as unknown as OffscreenCanvas
   const invalidated = { count: 0 }
-  const env: PainterEnv = { canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => { invalidated.count += 1 }, report: (status) => statuses.push(status as HeatmapStatus), gpu }
+  const env: PainterEnv = {
+    canvas,
+    feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {
+      invalidated.count += 1
+    },
+    report: (status) => statuses.push(status as HeatmapStatus),
+    gpu,
+  }
   const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio })
-  const book = (bid: number, ask: number) => onDepth({ time: Date.now(), snapshot: true, bids: [{ price: bid, amount: 5 }, { price: bid - 1, amount: 50 }], asks: [{ price: ask, amount: 7 }] })
+  const book = (bid: number, ask: number) =>
+    onDepth({
+      time: Date.now(),
+      snapshot: true,
+      bids: [
+        { price: bid, amount: 5 },
+        { price: bid - 1, amount: 50 },
+      ],
+      asks: [{ price: ask, amount: 7 }],
+    })
   return { painter, statuses, calls, context, drawn, book, invalidated, trade: (trade: Trade) => onTrades([trade]) }
 }
 
@@ -73,7 +149,9 @@ describe('热力图的画家（Worker 里那一半）', () => {
     scenes.length = 0
     layerState.moving = false
   })
-  afterEach(() => { vi.useRealTimers() })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('盘口到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子；GPU 画完拷进自己画布的画面那一块，文字层画在上面', async () => {
     const { painter, statuses, calls, context, drawn, book } = setup()
@@ -191,17 +269,25 @@ describe('热力图的画家（Worker 里那一半）', () => {
     calls.length = 0
     painter.draw()
     const deep = scenes.at(-1)!
-    expect(deep.camera).toMatchObject({ yaw: expect.any(Number), pitch: expect.any(Number), distance: expect.any(Number) })
+    expect(deep.camera).toMatchObject({
+      yaw: expect.any(Number),
+      pitch: expect.any(Number),
+      distance: expect.any(Number),
+    })
     // 气泡照交（层把它们摆到地形上），半径按默认镜头从屏幕像素换成地面上的长度：默认镜头下看着跟 2D 一样大。
     expect(flat.bubbles.length).toBe(1)
     expect(deep.bubbles).toEqual([{ ...flat.bubbles[0], radius: expect.any(Number) }])
-    expect(deep.bubbles[0].radius).toBeCloseTo(flat.bubbles[0].radius * groundPerPixel(defaultCamera(600, 400), 600, 400))
+    expect(deep.bubbles[0].radius).toBeCloseTo(
+      flat.bubbles[0].radius * groundPerPixel(defaultCamera(600, 400), 600, 400),
+    )
     // 时间范围与截断不变；价格范围跟着画面高度走（3D 铺满整块画布，没有 2D 的时间轴那一条）。
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
     // 文字层只写刻度与买一卖一标签（投影着标在地面边上，标签是卖一红底、买一绿底），不画坐标轴的实底、盘口条、成交量条、十字线。
     expect(calls.slice(calls.indexOf('gpu'))).toContain('text')
-    expect(calls.filter((call) => call.startsWith('rect')).sort()).toEqual([`rect ${colors.ask}`, `rect ${colors.bid}`].sort())
+    expect(calls.filter((call) => call.startsWith('rect')).sort()).toEqual(
+      [`rect ${colors.ask}`, `rect ${colors.bid}`].sort(),
+    )
     // 线不交按像素对齐的矩形，交时间、档的贴地线（层按地形抬高）：买一卖一的实线，「现在」以后照 2D 用虚线延伸到右边；
     // 「现在」交时刻与颜色（层画成竖直的平面）。2D 不交这两样（2D 的线是矩形，「现在」线在文字层画）。
     expect(deep.rects).toEqual([])

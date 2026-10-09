@@ -51,12 +51,23 @@ export function levelAmount(instrument: SimInstrument, side: number, idx: number
   const unit = volume / 60
   const wallSlot = slot(seed, idx, time, WALL_PERIOD, 70 + side)
   const wall = uniform(seed, idx, wallSlot, 72 + side) < wallChance(idx)
-  const exists = wall || k < TOUCH || uniform(seed, idx, slot(seed, idx, time, EXIST_PERIOD, 74 + side), 76 + side) < FAR + (1 - FAR) * Math.exp(-k / DENSE)
+  const exists =
+    wall ||
+    k < TOUCH ||
+    uniform(seed, idx, slot(seed, idx, time, EXIST_PERIOD, 74 + side), 76 + side) <
+      FAR + (1 - FAR) * Math.exp(-k / DENSE)
   if (!exists) return 0
   const cluster = Math.floor(idx / CLUSTER_TICKS)
-  const crowd = Math.exp(CLUSTER_SIGMA * quickNormal(seed, cluster, slot(seed, cluster, time, CLUSTER_PERIOD, 88 + side), 90 + side) - CLUSTER_SIGMA ** 2 / 2)
-  let amount = unit * crowd * Math.exp(0.6 * quickNormal(seed, idx, slot(seed, idx, time, SLOW_PERIOD, 78 + side), 80 + side) - 0.18)
-  if (k < NEAR) amount *= Math.exp(0.5 * quickNormal(seed, idx, slot(seed, idx, time, FAST_PERIOD, 82 + side), 84 + side) - 0.125)
+  const crowd = Math.exp(
+    CLUSTER_SIGMA * quickNormal(seed, cluster, slot(seed, cluster, time, CLUSTER_PERIOD, 88 + side), 90 + side) -
+      CLUSTER_SIGMA ** 2 / 2,
+  )
+  let amount =
+    unit *
+    crowd *
+    Math.exp(0.6 * quickNormal(seed, idx, slot(seed, idx, time, SLOW_PERIOD, 78 + side), 80 + side) - 0.18)
+  if (k < NEAR)
+    amount *= Math.exp(0.5 * quickNormal(seed, idx, slot(seed, idx, time, FAST_PERIOD, 82 + side), 84 + side) - 0.125)
   if (wall) amount += unit * WALL_SIZE * Math.exp(0.5 * quickNormal(seed, idx, wallSlot, 86 + side))
   return amount
 }
@@ -64,5 +75,10 @@ export function levelAmount(instrument: SimInstrument, side: number, idx: number
 /** 最优买价、卖价（以最小变动价位计）在 time 时的买一卖一：价格与这两档的量，跟那一刻整本的第一档一样。 */
 export function quoteAt(instrument: SimInstrument, bid: number, ask: number, time: number): Quote {
   const factor = 10 ** instrument.precision
-  return { bid: bid / factor, bidSize: levelAmount(instrument, BID, bid, 0, time), ask: ask / factor, askSize: levelAmount(instrument, ASK, ask, 0, time) }
+  return {
+    bid: bid / factor,
+    bidSize: levelAmount(instrument, BID, bid, 0, time),
+    ask: ask / factor,
+    askSize: levelAmount(instrument, ASK, ask, 0, time),
+  }
 }

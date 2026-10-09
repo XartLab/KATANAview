@@ -21,16 +21,35 @@ export type ResolvedSymbol =
   | { state: 'failed'; symbol: string; message: string }
   /** 数据源里没有这个品种（交易所不认识，或目录里没有这个代码）。 */
   | { state: 'unknown'; symbol: string }
-  | { state: 'ready'; symbol: string; source: DataSource; feed: Datafeed; instrument: Instrument; quote: Quote24h | null }
+  | {
+      state: 'ready'
+      symbol: string
+      source: DataSource
+      feed: Datafeed
+      instrument: Instrument
+      quote: Quote24h | null
+    }
 
 /** 品种、它的已连接数据源、品种目录（没连接时 null）合成面板能不能开始取数据。 */
-export function resolveSymbol(symbol: string | null, source: DataSource | null, directory: DirectoryState | null): ResolvedSymbol {
+export function resolveSymbol(
+  symbol: string | null,
+  source: DataSource | null,
+  directory: DirectoryState | null,
+): ResolvedSymbol {
   if (symbol === null) return { state: 'idle' }
   if (parseSymbolRef(symbol).venue === null) return { state: 'unknown', symbol }
   if (!source || !directory) return { state: 'offline', symbol }
   const found = lookupInstrument(directory, symbol, source.id)
   if (found === 'missing') return { state: 'unknown', symbol }
-  if (found) return { state: 'ready', symbol, source, feed: source.feed(), instrument: found, quote: directory.quotes.get(symbol) ?? null }
+  if (found)
+    return {
+      state: 'ready',
+      symbol,
+      source,
+      feed: source.feed(),
+      instrument: found,
+      quote: directory.quotes.get(symbol) ?? null,
+    }
   if (directory.status === 'error') return { state: 'failed', symbol, message: directory.message ?? '' }
   return { state: 'loading', symbol }
 }

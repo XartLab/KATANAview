@@ -74,7 +74,8 @@ type Forming = {
 
 /** 最小价位的小数位数（0.25 是 2 位，0.1 是 1 位）。 */
 function decimalsOf(step: number): number {
-  for (let places = 0; places < 12; places++) if (Math.abs(Math.round(step * 10 ** places) - step * 10 ** places) < 1e-9) return places
+  for (let places = 0; places < 12; places++)
+    if (Math.abs(Math.round(step * 10 ** places) - step * 10 ** places) < 1e-9) return places
   return 12
 }
 
@@ -120,8 +121,23 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
   })
 
   const open = (trade: Trade, tick: number, bucket: number): Forming => ({
-    time: rule.type === 'time' ? bucket : trade.time, last: trade.time, side: trade.side, day: day!, bucket, open: tick, high: tick, low: tick, close: tick,
-    volume: 0, buy: 0, sell: 0, trades: 0, delta: 0, maxDelta: -Infinity, minDelta: Infinity, cells: new Map(),
+    time: rule.type === 'time' ? bucket : trade.time,
+    last: trade.time,
+    side: trade.side,
+    day: day!,
+    bucket,
+    open: tick,
+    high: tick,
+    low: tick,
+    close: tick,
+    volume: 0,
+    buy: 0,
+    sell: 0,
+    trades: 0,
+    delta: 0,
+    maxDelta: -Infinity,
+    minDelta: Infinity,
+    cells: new Map(),
   })
 
   const close = () => {
@@ -137,11 +153,22 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     bar.volume += trade.amount
     bar.trades += 1
     let cell = bar.cells.get(tick)
-    if (!cell) { cell = { volume: 0, trades: 0, buy: 0, sell: 0 }; bar.cells.set(tick, cell) }
+    if (!cell) {
+      cell = { volume: 0, trades: 0, buy: 0, sell: 0 }
+      bar.cells.set(tick, cell)
+    }
     cell.volume += trade.amount
     cell.trades += 1
-    if (trade.side === 'buy') { bar.buy += trade.amount; cell.buy += trade.amount; bar.delta += trade.amount }
-    if (trade.side === 'sell') { bar.sell += trade.amount; cell.sell += trade.amount; bar.delta -= trade.amount }
+    if (trade.side === 'buy') {
+      bar.buy += trade.amount
+      cell.buy += trade.amount
+      bar.delta += trade.amount
+    }
+    if (trade.side === 'sell') {
+      bar.sell += trade.amount
+      cell.sell += trade.amount
+      bar.delta -= trade.amount
+    }
     bar.maxDelta = Math.max(bar.maxDelta, bar.delta)
     bar.minDelta = Math.min(bar.minDelta, bar.delta)
   }
@@ -153,9 +180,15 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
       const down = dir > 0 ? last - size : last
       let from: number
       let to: number
-      if (tick >= up + size) { from = up; to = up + size; dir = 1 }
-      else if (tick <= down - size) { from = down; to = down - size; dir = -1 }
-      else return
+      if (tick >= up + size) {
+        from = up
+        to = up + size
+        dir = 1
+      } else if (tick <= down - size) {
+        from = down
+        to = down - size
+        dir = -1
+      } else return
       last = to
       if (first) {
         const bar = forming!
@@ -165,7 +198,19 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
         bar.low = Math.min(bar.low, from, to)
         close()
       } else {
-        bars.push({ time: trade.time, open: price(from), high: price(Math.max(from, to)), low: price(Math.min(from, to)), close: price(to), volume: 0, buyVolume: 0, priceVolumes: new Float64Array(0), maxDelta: 0, minDelta: 0, lastTime: trade.time })
+        bars.push({
+          time: trade.time,
+          open: price(from),
+          high: price(Math.max(from, to)),
+          low: price(Math.min(from, to)),
+          close: price(to),
+          volume: 0,
+          buyVolume: 0,
+          priceVolumes: new Float64Array(0),
+          maxDelta: 0,
+          minDelta: 0,
+          lastTime: trade.time,
+        })
       }
     }
   }
@@ -181,25 +226,49 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     }
     const bucket = rule.type === 'time' ? Math.floor(trade.time / rule.ms) * rule.ms : 0
     if (forming && rule.type === 'time' && forming.bucket !== bucket) close()
-    if (forming && rule.type === 'range' && Math.max(forming.high, tick) - Math.min(forming.low, tick) > rule.ticks) close()
-    if (forming && rule.type === 'trades' && !(rule.merge && trade.side !== 'unknown' && forming.side === trade.side && forming.last === trade.time)) close()
-    const bar = forming ??= open(trade, tick, bucket)
+    if (forming && rule.type === 'range' && Math.max(forming.high, tick) - Math.min(forming.low, tick) > rule.ticks)
+      close()
+    if (
+      forming &&
+      rule.type === 'trades' &&
+      !(rule.merge && trade.side !== 'unknown' && forming.side === trade.side && forming.last === trade.time)
+    )
+      close()
+    const bar = (forming ??= open(trade, tick, bucket))
     add(bar, trade, tick)
     switch (rule.type) {
-      case 'tick': if (bar.trades >= rule.trades) close(); break
-      case 'volume': if (bar.volume >= rule.volume) close(); break
-      case 'delta': if (Math.abs(bar.delta) >= rule.delta) close(); break
-      case 'range': if (bar.high - bar.low >= rule.ticks) close(); break
-      case 'reversal':
-        if ((bar.high - bar.open >= rule.probe && bar.high - tick >= rule.value) || (bar.open - bar.low >= rule.probe && tick - bar.low >= rule.value)) close()
+      case 'tick':
+        if (bar.trades >= rule.trades) close()
         break
-      case 'renko': bricks(trade, tick, rule.ticks); break
-      case 'time': case 'trades': break
+      case 'volume':
+        if (bar.volume >= rule.volume) close()
+        break
+      case 'delta':
+        if (Math.abs(bar.delta) >= rule.delta) close()
+        break
+      case 'range':
+        if (bar.high - bar.low >= rule.ticks) close()
+        break
+      case 'reversal':
+        if (
+          (bar.high - bar.open >= rule.probe && bar.high - tick >= rule.value) ||
+          (bar.open - bar.low >= rule.probe && tick - bar.low >= rule.value)
+        )
+          close()
+        break
+      case 'renko':
+        bricks(trade, tick, rule.ticks)
+        break
+      case 'time':
+      case 'trades':
+        break
     }
   }
 
   return {
-    get bars() { return bars },
+    get bars() {
+      return bars
+    },
     push(trades) {
       // 正在形成的那根总在最后：先拿掉它上一次的快照，收柱时、这批算完时再放回去。
       bars = forming ? bars.slice(0, -1) : [...bars]
@@ -221,11 +290,18 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
       const bar = forming
       if (!bar) return null
       switch (rule.type) {
-        case 'tick': return { unit: 'trades', left: rule.trades - bar.trades }
-        case 'volume': return { unit: 'volume', left: rule.volume - bar.volume }
-        case 'delta': return { unit: 'delta', left: rule.delta - Math.abs(bar.delta) }
+        case 'tick':
+          return { unit: 'trades', left: rule.trades - bar.trades }
+        case 'volume':
+          return { unit: 'volume', left: rule.volume - bar.volume }
+        case 'delta':
+          return { unit: 'delta', left: rule.delta - Math.abs(bar.delta) }
         // 高低差到 N 收：往上到 low + N、往下到 high − N。
-        case 'range': return { unit: 'ticks', left: Math.min(bar.low + rule.ticks - bar.close, bar.close - (bar.high - rule.ticks)) }
+        case 'range':
+          return {
+            unit: 'ticks',
+            left: Math.min(bar.low + rule.ticks - bar.close, bar.close - (bar.high - rule.ticks)),
+          }
         case 'renko': {
           // 跟 bricks() 同一个边：顺着走一块砖、反转两块砖。
           const up = (dir < 0 ? last + rule.ticks : last) + rule.ticks
@@ -238,7 +314,9 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
           if (bar.open - bar.low >= rule.probe) lefts.push(rule.value - (bar.close - bar.low))
           return lefts.length ? { unit: 'ticks', left: Math.min(...lefts) } : null
         }
-        case 'time': case 'trades': return null
+        case 'time':
+        case 'trades':
+          return null
       }
     },
   }

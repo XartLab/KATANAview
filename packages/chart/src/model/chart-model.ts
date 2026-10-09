@@ -4,7 +4,14 @@ import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars,
 import { formatValue } from './format'
 import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { AddedSeries, DEFAULT_SERIES_OPTIONS, LEFT_SCALE, MAIN_SCALE, type AddedSeriesType, type SeriesOptions } from './series'
+import {
+  AddedSeries,
+  DEFAULT_SERIES_OPTIONS,
+  LEFT_SCALE,
+  MAIN_SCALE,
+  type AddedSeriesType,
+  type SeriesOptions,
+} from './series'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from './types'
 
@@ -13,13 +20,26 @@ import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPa
 
 /** tick：算 output 时用的最小价位，变了就重算。 */
 /** tick、view：算的时候的最小价位与可见范围（按可见范围算的指标才有，别的是空串），变了就重算。 */
-export type StudyState = { spec: StudySpec; def: StudyDef; key: string; output: StudyOutput | null; tick: number; view: string }
+export type StudyState = {
+  spec: StudySpec
+  def: StudyDef
+  key: string
+  output: StudyOutput | null
+  tick: number
+  view: string
+}
 export type PaneState = { id: string; price: PriceScale; stretch: number; box: PaneBox; study: StudyState | null }
 export type Extent = { low: number; high: number }
 /** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
 export type ExtraExtent = (pane: string, from: number, to: number, range: Extent) => void
 
-const STUDY_SCALE: PriceScaleOptions = { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 }
+const STUDY_SCALE: PriceScaleOptions = {
+  mode: 'normal',
+  inverted: false,
+  autoScale: true,
+  marginTop: 0.1,
+  marginBottom: 0.1,
+}
 /** 叠加轴（加上的序列给了别的 priceScaleId）：常规坐标、一直自动缩放，上下各留 10%（跟副图一样）。 */
 const OVERLAY_SCALE: PriceScaleOptions = STUDY_SCALE
 const BAR_PLOTS = new Set(['histogram', 'columns'])
@@ -48,7 +68,10 @@ function studyExtent(output: StudyOutput, from: number, to: number, range: Exten
       if (Math.min(value, low) < range.low) range.low = Math.min(value, low)
       if (Math.max(value, high) > range.high) range.high = Math.max(value, high)
     }
-    if (BAR_PLOTS.has(plot.kind)) { range.low = Math.min(range.low, 0); range.high = Math.max(range.high, 0) }
+    if (BAR_PLOTS.has(plot.kind)) {
+      range.low = Math.min(range.low, 0)
+      range.high = Math.max(range.high, 0)
+    }
   }
 }
 
@@ -84,10 +107,20 @@ export class ChartModel {
     if (patch.timeScale) this.time.setOptions(patch.timeScale)
     if (patch.priceScale) this.price.setOptions(patch.priceScale)
     // 左价格轴上下留的边距跟主图价格轴一样。
-    if (patch.priceScale) this.overlays.get(LEFT_SCALE)?.setOptions({ marginTop: this.options.priceScale.marginTop, marginBottom: this.options.priceScale.marginBottom })
-    if (this.options.seriesType !== previous.seriesType || this.options.precision !== previous.precision) this.rebuildDisplay()
+    if (patch.priceScale)
+      this.overlays.get(LEFT_SCALE)?.setOptions({
+        marginTop: this.options.priceScale.marginTop,
+        marginBottom: this.options.priceScale.marginBottom,
+      })
+    if (this.options.seriesType !== previous.seriesType || this.options.precision !== previous.precision)
+      this.rebuildDisplay()
     const scale = this.options.priceScale
-    return { restyled: this.options.seriesType !== previous.seriesType || scale.mode !== previous.priceScale.mode || scale.inverted !== previous.priceScale.inverted }
+    return {
+      restyled:
+        this.options.seriesType !== previous.seriesType ||
+        scale.mode !== previous.priceScale.mode ||
+        scale.inverted !== previous.priceScale.inverted,
+    }
   }
 
   // —— 数据 ——
@@ -184,7 +217,10 @@ export class ChartModel {
 
   /** 左价格轴的数字格式：按放在左轴上的序列里最多的小数位。 */
   leftFormat(): (value: number) => string {
-    const digits = Math.max(0, ...this.added.filter((series) => series.options.priceScaleId === LEFT_SCALE).map((series) => series.precision))
+    const digits = Math.max(
+      0,
+      ...this.added.filter((series) => series.options.priceScaleId === LEFT_SCALE).map((series) => series.precision),
+    )
     return (value) => value.toFixed(digits)
   }
 
@@ -196,8 +232,14 @@ export class ChartModel {
   private prepareSeries(from: number, to: number, base: number) {
     const percent = this.price.mode === 'percent'
     for (const series of this.added) {
-      if (!series.options.visible) { series.prepare(from, to, null); continue }
-      if (!percent || series.options.priceScaleId !== MAIN_SCALE) { series.prepare(from, to, 1); continue }
+      if (!series.options.visible) {
+        series.prepare(from, to, null)
+        continue
+      }
+      if (!percent || series.options.priceScaleId !== MAIN_SCALE) {
+        series.prepare(from, to, 1)
+        continue
+      }
       const own = series.firstVisible(from, to)
       series.prepare(from, to, own ? base / own : null)
     }
@@ -215,9 +257,19 @@ export class ChartModel {
   seriesLabel(series: AddedSeries): { price: number; text: string; axis: 'right' | 'left' } | null {
     const value = series.lastValue
     const id = series.options.priceScaleId
-    if (value === null || !series.options.visible || !series.options.lastValueVisible || (id !== MAIN_SCALE && id !== LEFT_SCALE)) return null
+    if (
+      value === null ||
+      !series.options.visible ||
+      !series.options.lastValueVisible ||
+      (id !== MAIN_SCALE && id !== LEFT_SCALE)
+    )
+      return null
     if (id === LEFT_SCALE) return { price: value, text: value.toFixed(series.precision), axis: 'left' }
-    return { price: value, text: this.price.mode === 'percent' ? this.price.format(value, this.precision) : value.toFixed(series.precision), axis: 'right' }
+    return {
+      price: value,
+      text: this.price.mode === 'percent' ? this.price.format(value, this.precision) : value.toFixed(series.precision),
+      axis: 'right',
+    }
   }
 
   /** 显示用的最新一根。 */
@@ -235,13 +287,35 @@ export class ChartModel {
       if (!def) return []
       const key = JSON.stringify([spec.type, spec.inputs ?? {}])
       const kept = previous.get(spec.id)
-      return [{ spec: { ...spec }, def, key, output: kept && kept.key === key ? kept.output : null, tick: kept?.tick ?? 0, view: kept?.view ?? '' }]
+      return [
+        {
+          spec: { ...spec },
+          def,
+          key,
+          output: kept && kept.key === key ? kept.output : null,
+          tick: kept?.tick ?? 0,
+          view: kept?.view ?? '',
+        },
+      ]
     })
     const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
-    this.panes = [this.mainPane, ...this.studies.filter((state) => !state.def.overlay).map((state): PaneState => {
-      const kept = panes.get(state.spec.id)
-      return kept ? { ...kept, study: state } : { id: state.spec.id, price: new PriceScale(STUDY_SCALE), stretch: STUDY_STRETCH, box: { top: 0, height: 0 }, study: state }
-    })]
+    this.panes = [
+      this.mainPane,
+      ...this.studies
+        .filter((state) => !state.def.overlay)
+        .map((state): PaneState => {
+          const kept = panes.get(state.spec.id)
+          return kept
+            ? { ...kept, study: state }
+            : {
+                id: state.spec.id,
+                price: new PriceScale(STUDY_SCALE),
+                stretch: STUDY_STRETCH,
+                box: { top: 0, height: 0 },
+                study: state,
+              }
+        }),
+    ]
     this.layoutPanes()
   }
 
@@ -268,13 +342,21 @@ export class ChartModel {
   /** 按伸缩系数把 height（全部窗格的总高，不含时间轴）分给各格；不给 height 时用上次的。 */
   layoutPanes(height = this.paneHeight) {
     this.paneHeight = height
-    const boxes = layoutPanes(this.panes.map((pane) => pane.stretch), height)
-    this.panes.forEach((pane, index) => { pane.box = boxes[index]; pane.price.setHeight(pane.box.height) })
+    const boxes = layoutPanes(
+      this.panes.map((pane) => pane.stretch),
+      height,
+    )
+    this.panes.forEach((pane, index) => {
+      pane.box = boxes[index]
+      pane.price.setHeight(pane.box.height)
+    })
     for (const scale of this.overlays.values()) scale.setHeight(this.mainPane.box.height)
   }
 
   setStretches(stretches: readonly number[]) {
-    stretches.forEach((stretch, index) => { if (this.panes[index]) this.panes[index].stretch = stretch })
+    stretches.forEach((stretch, index) => {
+      if (this.panes[index]) this.panes[index].stretch = stretch
+    })
     this.layoutPanes()
   }
 
@@ -303,7 +385,9 @@ export class ChartModel {
   /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写。 */
   paneFormat(pane: PaneState): (value: number) => string {
     const study = pane.study
-    return study ? (value) => formatValue(value, this.studyPrecision(study)) : (value) => this.price.format(value, this.precision)
+    return study
+      ? (value) => formatValue(value, this.studyPrecision(study))
+      : (value) => this.price.format(value, this.precision)
   }
 
   /**
@@ -321,7 +405,9 @@ export class ChartModel {
       range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
     }
-    for (const state of this.studies) if (state.def.overlay && state.spec.visible !== false && state.output) studyExtent(state.output, from, future, range)
+    for (const state of this.studies)
+      if (state.def.overlay && state.spec.visible !== false && state.output)
+        studyExtent(state.output, from, future, range)
     const base = this.display[from].close
     this.prepareSeries(from, to, base)
     // 跟主序列共用主图价格轴的序列并进主图的范围；叠加轴各算各的。
@@ -329,21 +415,29 @@ export class ChartModel {
     for (const series of this.added) {
       if (!series.options.visible) continue
       const id = series.options.priceScaleId
-      if (id === MAIN_SCALE) { seriesExtent(series, from, to, range); continue }
+      if (id === MAIN_SCALE) {
+        seriesExtent(series, from, to, range)
+        continue
+      }
       const own = overlays.get(id) ?? { low: Infinity, high: -Infinity }
       seriesExtent(series, from, to, own)
       overlays.set(id, own)
     }
     extra('main', from, to, range)
     this.price.autoFit(range.low, range.high, base, how)
-    for (const [id, own] of overlays) if (Number.isFinite(own.low) && Number.isFinite(own.high)) this.overlays.get(id)!.autoFit(own.low, own.high, own.low, how)
+    for (const [id, own] of overlays)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high))
+        this.overlays.get(id)!.autoFit(own.low, own.high, own.low, how)
     for (const pane of this.panes) {
       // 画成表格的格没有价格轴可言，不缩放。
       if (!pane.study?.output || pane.study.output.table) continue
       const own: Extent = { low: Infinity, high: -Infinity }
       if (pane.study.spec.visible !== false) {
         studyExtent(pane.study.output, from, future, own)
-        for (const level of pane.study.output.levels) { own.low = Math.min(own.low, level.value); own.high = Math.max(own.high, level.value) }
+        for (const level of pane.study.output.levels) {
+          own.low = Math.min(own.low, level.value)
+          own.high = Math.max(own.high, level.value)
+        }
       }
       extra(pane.id, from, to, own)
       if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
@@ -358,7 +452,9 @@ export class ChartModel {
       const output = state.output!
       const digits = this.studyPrecision(state)
       // 叠加在主图的跟价格一样显示全数；副图的大数缩写。
-      const format = state.def.overlay ? (value: number) => value.toFixed(digits) : (value: number) => formatValue(value, digits)
+      const format = state.def.overlay
+        ? (value: number) => value.toFixed(digits)
+        : (value: number) => formatValue(value, digits)
       return {
         id: state.spec.id,
         pane: state.def.overlay ? 'main' : state.spec.id,
@@ -366,7 +462,12 @@ export class ChartModel {
         values: output.plots.map((plot) => {
           const k = at - (plot.offset ?? 0)
           const value = plot.values[k] ?? null
-          return { key: plot.key, title: plot.title, color: plot.colors?.[k] ?? plot.color, text: value === null ? '—' : format(value) }
+          return {
+            key: plot.key,
+            title: plot.title,
+            color: plot.colors?.[k] ?? plot.color,
+            text: value === null ? '—' : format(value),
+          }
         }),
       }
     })

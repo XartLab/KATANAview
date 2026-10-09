@@ -18,7 +18,14 @@ export type PaintHandle = {
   dispose(): void
 }
 
-export type PaintMountInit = { kind: string; canvas: OffscreenCanvas; source: string; symbol: string; size: PaintSize; view: unknown }
+export type PaintMountInit = {
+  kind: string
+  canvas: OffscreenCanvas
+  source: string
+  symbol: string
+  size: PaintSize
+  view: unknown
+}
 
 export type PaintClient = {
   mount(init: PaintMountInit, onStatus: (status: unknown) => void, onError?: (message: string) => void): PaintHandle
@@ -41,7 +48,9 @@ export function createPaintClient(port: PaintPort): PaintClient {
       listeners.set(id, { status: onStatus, error: onError })
       port.postMessage({ type: 'mount', id, ...init }, [init.canvas])
       let alive = true
-      const send = (message: ToPaint) => { if (alive) port.postMessage(message) }
+      const send = (message: ToPaint) => {
+        if (alive) port.postMessage(message)
+      }
       return {
         view: (view) => send({ type: 'view', id, view }),
         resize: (size) => send({ type: 'resize', id, size }),

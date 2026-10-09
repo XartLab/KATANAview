@@ -14,7 +14,11 @@ test('all-prices', async ({ page }) => {
 })
 
 test('all-prices-sorted', async ({ page }) => {
-  await openPanel(page, { kind: 'allPrices', settings: { grouping: 2000, sort: 'delta', sortDescending: false }, height: 360 })
+  await openPanel(page, {
+    kind: 'allPrices',
+    settings: { grouping: 2000, sort: 'delta', sortDescending: false },
+    height: 360,
+  })
   await expect(statusLine(page)).toContainText(' 档')
   await expect(page.getByRole('button', { name: 'Delta：从小到大，点一下反过来' })).toBeVisible()
   await expectPanel(page, 'all-prices-sorted.png')
@@ -22,7 +26,10 @@ test('all-prices-sorted', async ({ page }) => {
 
 test('all-prices-no-trades', async ({ page }) => {
   // 模拟行情从 2024-01-01 开始，之前没有成交。
-  await openPanel(page, { kind: 'allPrices', settings: { period: 'custom', customStart: '2023-06-01', customEnd: '2023-06-02' } })
+  await openPanel(page, {
+    kind: 'allPrices',
+    settings: { period: 'custom', customStart: '2023-06-01', customEnd: '2023-06-02' },
+  })
   await expect(statusLine(page)).toContainText('没有成交')
   await expectPanel(page, 'all-prices-no-trades.png')
 })

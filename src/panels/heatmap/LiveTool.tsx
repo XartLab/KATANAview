@@ -10,5 +10,14 @@ export const goLive = (ctx: PanelContext) => heatmapViews.get(ctx.instance.id)?.
 /** 工具条上的「回到实时」（离开实时后可点；双击热力区也一样）。 */
 export function LiveTool({ ctx }: { ctx: PanelContext }) {
   const following = useSelector(heatmapFollowing, (state) => state[ctx.instance.id] ?? true)
-  return <ToolButton label="回到实时" title={following ? '回到实时：正在跟随实时' : '回到实时（也可以双击热力区）'} disabled={following} onClick={() => goLive(ctx)}><ArrowRightToLine /></ToolButton>
+  return (
+    <ToolButton
+      label="回到实时"
+      title={following ? '回到实时：正在跟随实时' : '回到实时（也可以双击热力区）'}
+      disabled={following}
+      onClick={() => goLive(ctx)}
+    >
+      <ArrowRightToLine />
+    </ToolButton>
+  )
 }

@@ -9,23 +9,52 @@ function fakeCanvas() {
   let strokes = 0
   const noop = () => {}
   const g = {
-    fillStyle: '', strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineJoin: 'miter',
-    setTransform: noop, clearRect: noop, save: noop, restore: noop, beginPath: noop, closePath: noop, clip: noop,
-    moveTo: noop, lineTo: noop, bezierCurveTo: noop, arc: noop, fill: noop, fillRect: noop,
-    stroke() { strokes += 1 },
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    lineWidth: 1,
+    lineJoin: 'miter',
+    setTransform: noop,
+    clearRect: noop,
+    save: noop,
+    restore: noop,
+    beginPath: noop,
+    closePath: noop,
+    clip: noop,
+    moveTo: noop,
+    lineTo: noop,
+    bezierCurveTo: noop,
+    arc: noop,
+    fill: noop,
+    fillRect: noop,
+    stroke() {
+      strokes += 1
+    },
   }
   return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, strokes: () => strokes }
 }
 
-type Pending = { request: DepthHistoryRequest; resolve: (books: DepthSnapshot[]) => void; reject: (error: Error) => void }
+type Pending = {
+  request: DepthHistoryRequest
+  resolve: (books: DepthSnapshot[]) => void
+  reject: (error: Error) => void
+}
 
 function fakeFeed() {
   let depth: ((update: DepthUpdate) => void) | null = null
   let stopped = 0
   const requests: Pending[] = []
   const feed = {
-    subscribeDepth: (_request: unknown, onDepth: (update: DepthUpdate) => void) => { depth = onDepth; return () => { stopped += 1 } },
-    getDepthHistory: (request: DepthHistoryRequest) => new Promise<DepthSnapshot[]>((resolve, reject) => { requests.push({ request, resolve, reject }) }),
+    subscribeDepth: (_request: unknown, onDepth: (update: DepthUpdate) => void) => {
+      depth = onDepth
+      return () => {
+        stopped += 1
+      }
+    },
+    getDepthHistory: (request: DepthHistoryRequest) =>
+      new Promise<DepthSnapshot[]>((resolve, reject) => {
+        requests.push({ request, resolve, reject })
+      }),
   } as unknown as Datafeed
   return { feed, requests, depth: (update: DepthUpdate) => depth!(update), stopped: () => stopped }
 }
@@ -35,12 +64,18 @@ const NOW = Date.UTC(2026, 9, 8, 3, 10, 30)
 const LAST = Date.UTC(2026, 9, 8, 3)
 const FIRST = LAST - WINDOW * BUCKET_MS
 /** 买一 99、卖一 101：买 bid × 99、卖 ask × 101 都在 ±2.5% 里。 */
-const book = (time: number, bid: number, ask: number): DepthSnapshot => ({ time, bids: [{ price: 99, amount: bid }], asks: [{ price: 101, amount: ask }] })
+const book = (time: number, bid: number, ask: number): DepthSnapshot => ({
+  time,
+  bids: [{ price: 99, amount: bid }],
+  asks: [{ price: 101, amount: ask }],
+})
 /** 历史：上一格（02:30–03:00）每分钟买 1、卖 1；这一格（03:00 起）每分钟买 2、卖 1。 */
 const history = () => {
   const out: DepthSnapshot[] = []
   for (let time = FIRST; time <= Math.floor(NOW / SAMPLE_MS) * SAMPLE_MS; time += SAMPLE_MS) {
-    out.push(time >= LAST ? book(time, 2, 1) : time >= LAST - BUCKET_MS ? book(time, 1, 1) : { time, bids: [], asks: [] })
+    out.push(
+      time >= LAST ? book(time, 2, 1) : time >= LAST - BUCKET_MS ? book(time, 1, 1) : { time, bids: [], asks: [] },
+    )
   }
   return out
 }
@@ -49,17 +84,36 @@ function setup() {
   const { canvas, strokes } = fakeCanvas()
   const source = fakeFeed()
   const statuses: LiquidityStatsStatus[] = []
-  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as LiquidityStatsStatus), gpu: { draw: () => false, error: () => null } }
-  const painter = createLiquidityStatsPainter(env, { palette, group: 1, depth: 50 }, { width: 470, height: 200, ratio: 1 })
+  const env: PainterEnv = {
+    canvas,
+    feed: source.feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {},
+    report: (status) => statuses.push(status as LiquidityStatsStatus),
+    gpu: { draw: () => false, error: () => null },
+  }
+  const painter = createLiquidityStatsPainter(
+    env,
+    { palette, group: 1, depth: 50 },
+    { width: 470, height: 200, ratio: 1 },
+  )
   source.depth({ time: NOW, snapshot: true, bids: [{ price: 99, amount: 3 }], asks: [{ price: 101, amount: 1 }] })
   return { painter, source, statuses, strokes }
 }
 
-const flush = async () => { for (let i = 0; i < 3; i += 1) await Promise.resolve() }
+const flush = async () => {
+  for (let i = 0; i < 3; i += 1) await Promise.resolve()
+}
 
 describe('流动性统计的画家（Worker 里那一半）', () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('要 49 格里每分钟一本的盘口历史；没指着图时读数是现在的盘口，跟上一格的平均比', async () => {
     const { source, statuses } = setup()
@@ -111,7 +165,10 @@ describe('流动性统计的画家（Worker 里那一半）', () => {
   it('档宽变了（知道价格了）：作废上一次，按新档宽重新要', () => {
     const { painter, source } = setup()
     painter.view({ palette, group: 5, depth: 60 })
-    expect(source.requests.map(({ request }) => [request.group, request.depth])).toEqual([[1, 50], [5, 60]])
+    expect(source.requests.map(({ request }) => [request.group, request.depth])).toEqual([
+      [1, 50],
+      [5, 60],
+    ])
     expect(source.requests[0].request.signal.aborted).toBe(true)
     painter.view({ palette, group: 5, depth: 60 })
     expect(source.requests).toHaveLength(2)

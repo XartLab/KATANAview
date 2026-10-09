@@ -1,4 +1,12 @@
-import { tradeBars, type Bar, type BarProgress, type Datafeed, type Trade, type TradeBarRule, type TradeBars } from '@katanaview/chart'
+import {
+  tradeBars,
+  type Bar,
+  type BarProgress,
+  type Datafeed,
+  type Trade,
+  type TradeBarRule,
+  type TradeBars,
+} from '@katanaview/chart'
 
 // 逐笔建柱的数据服务（#101、#102）：在订单流 Worker 里按天取逐笔、建柱，再接着实时成交往下建；图表只收建好的柱。
 // 柱每个 UTC 日开头断开（图表包决策记录 0011），所以按整天取：先建今天（从 0 点到现在），出图，再一天一天往前补到「加载天数」
@@ -47,7 +55,12 @@ export type SeriesEnv = { now(): number; clock(): number; pause(): Promise<void>
 class TooDense extends Error {}
 
 /** 打开一条柱序列：订实时、建今天、往前补；返回关闭函数（取消进行中的请求、退订）。 */
-export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (event: SeriesEvent) => void, env: SeriesEnv): () => void {
+export function openTradeSeries(
+  feed: Datafeed,
+  options: SeriesOptions,
+  emit: (event: SeriesEvent) => void,
+  env: SeriesEnv,
+): () => void {
   const getTrades = feed.getTrades?.bind(feed)
   const subscribeTrades = feed.subscribeTrades?.bind(feed)
   if (!getTrades || !subscribeTrades) {
@@ -66,21 +79,32 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
   let edge = { time: start - 1, ids: new Set<string>() }
   let queue: Trade[] | null = []
 
-  const absorb = (batch: readonly Trade[]) => today.push(batch.filter((trade) => trade.time > edge.time || (trade.time === edge.time && !edge.ids.has(trade.id))))
+  const absorb = (batch: readonly Trade[]) =>
+    today.push(batch.filter((trade) => trade.time > edge.time || (trade.time === edge.time && !edge.ids.has(trade.id))))
   // 实时成交照数据源的约定从订阅那一刻起不重不漏（断线补齐由数据源负责，跟盘口一样），所以历史取到订阅之后的 end 就接得上。
   let unsubscribe = () => {}
   try {
-    unsubscribe = subscribeTrades({ symbol }, (batch) => {
-      if (signal.aborted) return
-      if (queue) { queue.push(...batch); return }
-      const from = absorb(batch)
-      if (today.bars.length > limit) {
-        today.trim(limit / 2)
-        emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
-        return
-      }
-      if (from < today.bars.length) emit({ type: 'update', from, bars: today.bars.slice(from), progress: today.progress() })
-    }, (live, message) => { if (!signal.aborted) emit({ type: 'live', live, message }) })
+    unsubscribe = subscribeTrades(
+      { symbol },
+      (batch) => {
+        if (signal.aborted) return
+        if (queue) {
+          queue.push(...batch)
+          return
+        }
+        const from = absorb(batch)
+        if (today.bars.length > limit) {
+          today.trim(limit / 2)
+          emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
+          return
+        }
+        if (from < today.bars.length)
+          emit({ type: 'update', from, bars: today.bars.slice(from), progress: today.progress() })
+      },
+      (live, message) => {
+        if (!signal.aborted) emit({ type: 'live', live, message })
+      },
+    )
   } catch (error) {
     emit({ type: 'error', message: reason(error) })
     return () => {}
@@ -91,7 +115,13 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
   }
 
   /** 把 [from, to] 的逐笔按时间窗取来建进 builder；onTrades 看每一批（今天用它记历史的边）。 */
-  const load = async (builder: TradeBars, day: number, from: number, to: number, onTrades?: (trades: readonly Trade[]) => void) => {
+  const load = async (
+    builder: TradeBars,
+    day: number,
+    from: number,
+    to: number,
+    onTrades?: (trades: readonly Trade[]) => void,
+  ) => {
     let at = from
     let span = WINDOW
     let slice = env.clock()
@@ -161,7 +191,9 @@ export function openTradeSeries(feed: Datafeed, options: SeriesOptions, emit: (e
 }
 
 function reason(error: unknown, rule?: TradeBarRule): string {
-  if (error instanceof TooDense && rule?.type === 'trades') return `成交太密：超过 ${MAX_TRADE_BARS.toLocaleString('en-US')} 笔。少加载一些分钟。`
-  if (error instanceof TooDense) return `柱太密：一天超过 ${MAX_BARS_PER_DAY.toLocaleString('en-US')} 根。把柱子调大一些。`
+  if (error instanceof TooDense && rule?.type === 'trades')
+    return `成交太密：超过 ${MAX_TRADE_BARS.toLocaleString('en-US')} 笔。少加载一些分钟。`
+  if (error instanceof TooDense)
+    return `柱太密：一天超过 ${MAX_BARS_PER_DAY.toLocaleString('en-US')} 根。把柱子调大一些。`
   return error instanceof Error ? error.message : String(error)
 }

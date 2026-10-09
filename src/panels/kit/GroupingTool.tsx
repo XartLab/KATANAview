@@ -7,11 +7,41 @@ import type { MenuEntry, PanelContext } from './types'
 export function GroupingTool({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready') {
-    return <button type="button" className="kc-tool kc-tool-text" disabled title="价位合并（选好品种后可用）">—<span className="kc-caret" aria-hidden="true">▾</span></button>
+    return (
+      <button type="button" className="kc-tool kc-tool-text" disabled title="价位合并（选好品种后可用）">
+        —
+        <span className="kc-caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+    )
   }
   const { instrument, quote } = resolved
-  const { tick, options, step } = resolveGrouping(instrument.tickSize, quote?.last ?? null, Number(ctx.settings.grouping))
+  const { tick, options, step } = resolveGrouping(
+    instrument.tickSize,
+    quote?.last ?? null,
+    Number(ctx.settings.grouping),
+  )
   const label = (value: number) => (value * tick).toFixed(priceDecimals(tick, instrument.precision, value))
-  const entries: MenuEntry[] = options.map((value) => ({ type: 'item', label: label(value), checked: value === step, onSelect: () => ctx.dispatch({ type: 'set', key: 'grouping', value }) }))
-  return <DropdownTool title={`价位合并：${label(step)}`} label={<>{label(step)}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={entries} className="kc-tool-text" />
+  const entries: MenuEntry[] = options.map((value) => ({
+    type: 'item',
+    label: label(value),
+    checked: value === step,
+    onSelect: () => ctx.dispatch({ type: 'set', key: 'grouping', value }),
+  }))
+  return (
+    <DropdownTool
+      title={`价位合并：${label(step)}`}
+      label={
+        <>
+          {label(step)}
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        </>
+      }
+      entries={entries}
+      className="kc-tool-text"
+    />
+  )
 }

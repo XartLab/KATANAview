@@ -6,7 +6,13 @@ import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
 const memory = (): StoragePort & { data: Map<string, string> } => {
   const data = new Map<string, string>()
-  return { data, getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value) } }
+  return {
+    data,
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
 }
 
 const setup = () => {
@@ -21,7 +27,10 @@ describe('控制台状态', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'H1' })).toEqual({ ok: true })
-    expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'X' })).toEqual({ ok: false, message: '时间框架：值不合法' })
+    expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'X' })).toEqual({
+      ok: false,
+      message: '时间框架：值不合法',
+    })
     const raw = storage.data.get(WORKSPACE_STORAGE_KEY)!
     const decoded = decodeWorkspaceState(raw)!
     expect(decoded.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timeframe: 'H1' })
@@ -52,12 +61,20 @@ describe('控制台状态', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const symbol = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol
-    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P' })).toEqual({ ok: false, message: '不认识这个品种：SIM1USDT.P（要写成「代码@交易所」）' })
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P' })).toEqual({
+      ok: false,
+      message: '不认识这个品种：SIM1USDT.P（要写成「代码@交易所」）',
+    })
     // 没连接：不知道数据源里有没有，先收下（连上以后面板显示空态）。
     expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: true })
     controller.setConnection('sim', true)
     loadDirectory(['sim'])
-    await vi.waitFor(() => expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: false, message: '数据源里没有这个品种：SIM1.P@sim' }))
+    await vi.waitFor(() =>
+      expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({
+        ok: false,
+        message: '数据源里没有这个品种：SIM1.P@sim',
+      }),
+    )
     expect(symbol()).toBe('SIM1.P@sim')
     expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
     expect(symbol()).toBe('SIM1USDT.P@sim')
@@ -76,7 +93,9 @@ describe('控制台状态', () => {
     expect(widgets.map((widget) => widget.config.template)).toEqual(['ES', 'ES'])
     controller.panelAction(a, { type: 'template', op: 'default', name: 'ES' })
     const c = controller.addWidget(workspaceId, 'p1', 'chart')!
-    const created = controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((widget) => widget.id === c)!
+    const created = controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find(
+      (widget) => widget.id === c,
+    )!
     expect(created.config).toMatchObject({ template: 'ES', settings: { session: 'rth' } })
   })
 
@@ -86,9 +105,17 @@ describe('控制台状态', () => {
     const added = api.addPanel('chart')
     expect(added.ok).toBe(true)
     expect(api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })).toEqual({ ok: true })
-    expect(api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })).toEqual({ ok: false, message: '品种 不能隐藏' })
+    expect(api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })).toEqual({
+      ok: false,
+      message: '品种 不能隐藏',
+    })
     const widget = api.describe().workspaces[0].panes[0].widgets[0]
-    expect(widget).toMatchObject({ kind: 'chart', status: 'no-symbol', settings: { timeframe: 'M5' }, toolbar: { hidden: ['screenshot'] } })
+    expect(widget).toMatchObject({
+      kind: 'chart',
+      status: 'no-symbol',
+      settings: { timeframe: 'M5' },
+      toolbar: { hidden: ['screenshot'] },
+    })
     expect(api.history().map((entry) => entry.result.ok)).toEqual([true, false])
     expect(api.addPanel('unknownKind').ok).toBe(false)
     expect(api.catalog('cn').some((item) => item.kind === 'tradesLiquidations')).toBe(false)
@@ -101,10 +128,14 @@ describe('控制台状态', () => {
     const original = controller.addWidget(workspaceId, 'p1', 'chart')!
     const source = structuredClone(controller.activeWorkspace())
     expect(controller.importWorkspaceTab('ws-imported', source)).toBe('ws-imported')
-    const copy = controller.store.state.workspace.workspaces.find((item) => item.id === 'ws-imported')!.layout.panes[0].widgets[0]
+    const copy = controller.store.state.workspace.workspaces.find((item) => item.id === 'ws-imported')!.layout.panes[0]
+      .widgets[0]
     expect(copy.id).not.toBe(original)
     expect(controller.panelAction(copy.id, { type: 'set', key: 'timeframe', value: 'H1' })).toEqual({ ok: true })
-    const widget = (id: string) => controller.store.state.workspace.workspaces.flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets)).filter((item) => item.id === id)
+    const widget = (id: string) =>
+      controller.store.state.workspace.workspaces
+        .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+        .filter((item) => item.id === id)
     expect(widget(original).map((item) => item.config.settings)).toEqual([{}])
     expect(widget(copy.id).map((item) => item.config.settings)).toEqual([{ timeframe: 'H1' }])
   })
@@ -127,7 +158,10 @@ describe('控制台状态', () => {
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
     controller.panelAction(a, { type: 'group', group: 'B' })
     controller.panelAction(b, { type: 'group', group: 'B' })
-    const tf = (id: string) => controller.store.state.workspace.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)!.config.settings.timeframe
+    const tf = (id: string) =>
+      controller.store.state.workspace.workspaces[0].layout.panes
+        .flatMap((pane) => pane.widgets)
+        .find((widget) => widget.id === id)!.config.settings.timeframe
     controller.panelAction(a, { type: 'set', key: 'timeframe', value: 'H1' })
     expect(tf(b)).toBeUndefined()
     controller.setSync(workspaceId, 'interval', true)
@@ -165,7 +199,9 @@ describe('控制台状态', () => {
     const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
     expect(controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: 21 } }).ok).toBe(true)
     expect(layers()[0].params).toEqual({ length: 21 })
-    expect(controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: [1] } as never })).toMatchObject({ ok: false, message: '参数不合法' })
+    expect(
+      controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: [1] } as never }),
+    ).toMatchObject({ ok: false, message: '参数不合法' })
     expect(layers()).toHaveLength(1)
   })
 
@@ -187,7 +223,10 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.agent).toEqual({ connected: null, url: 'http://127.0.0.1:47331' })
     controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app' })
     expect(controller.store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
-    expect(createConsoleController(storage).store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    expect(createConsoleController(storage).store.state.prefs.agent).toEqual({
+      connected: 'openalice',
+      url: 'http://localhost:47331',
+    })
     controller.setAgent({ connected: 'openalice', url: '不是地址' })
     expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
     controller.setAgent({ connected: null, url: 'http://localhost:47331' })
@@ -199,14 +238,22 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.watchlists).toEqual([{ id: 'w-default', name: '自选', items: [], sort: null }])
     const created = controller.watchlistAction({ type: 'create', name: '主力' })
     expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
-    expect(controller.watchlistAction({ type: 'add', list: created.ok ? created.id! : '', symbols: ['SIM1USDT.P@sim'] })).toEqual({ ok: true })
+    expect(
+      controller.watchlistAction({ type: 'add', list: created.ok ? created.id! : '', symbols: ['SIM1USDT.P@sim'] }),
+    ).toEqual({ ok: true })
     const reloaded = createConsoleController(storage)
-    expect(reloaded.store.state.prefs.watchlists.map((list) => [list.name, list.items.length])).toEqual([['自选', 0], ['主力', 1]])
+    expect(reloaded.store.state.prefs.watchlists.map((list) => [list.name, list.items.length])).toEqual([
+      ['自选', 0],
+      ['主力', 1],
+    ])
     const api = createAgentApi(reloaded)
     expect(api.watchlist({ type: 'delete', list: 'nope' })).toEqual({ ok: false, message: '列表不存在' })
     expect(api.watchlist({ type: 'rename', list: 'w-default', name: '观察' })).toEqual({ ok: true })
     expect(api.watchlists()[0].name).toBe('观察')
-    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([['delete', false], ['rename', true]])
+    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
+      ['delete', false],
+      ['rename', true],
+    ])
     // 失败的修改不写存储。
     const before = storage.data.get(PREFS_STORAGE_KEY)
     reloaded.watchlistAction({ type: 'delete', list: 'nope' })
@@ -235,7 +282,10 @@ describe('控制台状态', () => {
     b.alertAction({ type: 'create', symbol: 'SIM2USDT.P@sim', condition: 'below', price: 50 })
     a.recordAlerts([{ id: first.ok ? first.id! : '', at: 1, last: 101 }], [])
     const saved = createConsoleController(storage).store.state.prefs.alerts
-    expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([['SIM1USDT.P@sim', 'triggered'], ['SIM2USDT.P@sim', 'active']])
+    expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([
+      ['SIM1USDT.P@sim', 'triggered'],
+      ['SIM2USDT.P@sim', 'active'],
+    ])
     expect(saved.log).toHaveLength(1)
   })
 
@@ -267,6 +317,8 @@ describe('控制台状态', () => {
     controller.panelAction(id, { type: 'set', key: 'grid', value: 'none' })
     controller.panelAction(id, { type: 'set', key: 'timezone', value: 'utc' })
     controller.panelAction(id, { type: 'resetTab', tab: 'style' })
-    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timezone: 'utc' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
+      timezone: 'utc',
+    })
   })
 })

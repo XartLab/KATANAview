@@ -1,5 +1,13 @@
 import type { Datafeed } from '@katanaview/chart'
-import { createSimFeed, loadSimDirectory, parseSymbolRef, subscribeSimQuotes, type Instrument, type Quote24h, type SimClock } from '@katanaview/market'
+import {
+  createSimFeed,
+  loadSimDirectory,
+  parseSymbolRef,
+  subscribeSimQuotes,
+  type Instrument,
+  type Quote24h,
+  type SimClock,
+} from '@katanaview/market'
 import { currentReplay, replayTime } from './replay'
 
 // 应用里的数据源清单：连接窗里能开关的只读行情（决策记录 0009）。不碰 React 与 DOM，主线程与画图 Worker 共用：
@@ -32,20 +40,26 @@ export type DataSource = {
 let simFeed: Datafeed | null = null
 
 export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
-  ? [{
-      id: 'sim', venue: 'sim', name: '模拟行情', scope: '开发与测试',
-      note: '确定性的模拟市场，不是真实行情；正式构建里没有',
-      feed: () => simFeed ??= createSimFeed(),
-      now: () => Date.now(),
-      replay: false,
-      directory: async () => loadSimDirectory(),
-      subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes),
-    }]
+  ? [
+      {
+        id: 'sim',
+        venue: 'sim',
+        name: '模拟行情',
+        scope: '开发与测试',
+        note: '确定性的模拟市场，不是真实行情；正式构建里没有',
+        feed: () => (simFeed ??= createSimFeed()),
+        now: () => Date.now(),
+        replay: false,
+        directory: async () => loadSimDirectory(),
+        subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes),
+      },
+    ]
   : []
 
 export const DATA_SOURCE_IDS: readonly string[] = DATA_SOURCES.map((source) => source.id)
 
-export const connectedSources = (connections: readonly string[]) => DATA_SOURCES.filter((source) => connections.includes(source.id))
+export const connectedSources = (connections: readonly string[]) =>
+  DATA_SOURCES.filter((source) => connections.includes(source.id))
 
 /** 能不能回放：先只回放模拟市场，正式构建里没有。 */
 export const REPLAY_AVAILABLE = SIM_MARKET
@@ -53,8 +67,14 @@ export const REPLAY_AVAILABLE = SIM_MARKET
 const REPLAY_PREFIX = 'replay-'
 /** 回放的时钟：现在是回放的哪一刻（这个线程里的回放；没在回放时是现在）；定时照墙上时间走，速度快时每一下走得多。 */
 const replayClock: SimClock = {
-  now: () => { const replay = currentReplay(); return replay ? replayTime(replay, Date.now()) : Date.now() },
-  every: (ms, tick) => { const id = setInterval(tick, ms); return () => clearInterval(id) },
+  now: () => {
+    const replay = currentReplay()
+    return replay ? replayTime(replay, Date.now()) : Date.now()
+  },
+  every: (ms, tick) => {
+    const id = setInterval(tick, ms)
+    return () => clearInterval(id)
+  },
 }
 const replaySources = new Map<number, DataSource>()
 
@@ -64,9 +84,12 @@ export function replaySource(session: number): DataSource {
   if (!source) {
     let feed: Datafeed | null = null
     source = {
-      id: `${REPLAY_PREFIX}${session}`, venue: 'sim', name: '回放', scope: '市场回放',
+      id: `${REPLAY_PREFIX}${session}`,
+      venue: 'sim',
+      name: '回放',
+      scope: '市场回放',
       note: '按回放时刻重放的模拟市场，不是实时行情',
-      feed: () => feed ??= createSimFeed(replayClock),
+      feed: () => (feed ??= createSimFeed(replayClock)),
       now: replayClock.now,
       replay: true,
       directory: async () => loadSimDirectory(replayClock),

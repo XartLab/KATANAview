@@ -48,7 +48,7 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
     Object.assign(status, patch)
     env.report({ ...status })
   }
-  const rows = () => section === 'trades' ? tradeRows(trades, view.tiers) : liquidationRows(liquidations, view.tiers)
+  const rows = () => (section === 'trades' ? tradeRows(trades, view.tiers) : liquidationRows(liquidations, view.tiers))
 
   /** 收进一批（时间升序）；live 时过了门槛的要响。 */
   const take = (incoming: readonly (Trade | Liquidation)[], live: boolean) => {
@@ -57,7 +57,10 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
     else liquidations = mergeNewestFirst(liquidations, incoming as Liquidation[], MAX_LIQUIDATIONS)
     if (live && view.sound) {
       const newest = [...incoming].reverse()
-      const fresh = section === 'trades' ? tradeRows(newest as Trade[], view.tiers) : liquidationRows(newest as Liquidation[], view.tiers)
+      const fresh =
+        section === 'trades'
+          ? tradeRows(newest as Trade[], view.tiers)
+          : liquidationRows(newest as Liquidation[], view.tiers)
       const tier = Math.max(0, ...fresh.map((row) => row.tier))
       if (tier > 0) env.report({ type: 'sound', tier } satisfies FlowSoundEvent)
     }
@@ -66,13 +69,20 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
 
   const abort = new AbortController()
   let pending: (Trade | Liquidation)[] | null = []
-  const onLive = (batch: readonly (Trade | Liquidation)[]) => { if (pending) pending.push(...batch); else take(batch, true) }
-  const stop = section === 'trades'
-    ? env.feed.subscribeTrades!({ symbol: env.symbol }, onLive)
-    : env.feed.subscribeLiquidations!({ symbol: env.symbol }, onLive)
-  const history: Promise<readonly (Trade | Liquidation)[]> = section === 'trades'
-    ? env.feed.getTrades?.({ symbol: env.symbol, limit: HISTORY_TRADES, signal: abort.signal }) ?? Promise.resolve([])
-    : env.feed.getLiquidations?.({ symbol: env.symbol, limit: HISTORY_LIQUIDATIONS, signal: abort.signal }) ?? Promise.resolve([])
+  const onLive = (batch: readonly (Trade | Liquidation)[]) => {
+    if (pending) pending.push(...batch)
+    else take(batch, true)
+  }
+  const stop =
+    section === 'trades'
+      ? env.feed.subscribeTrades!({ symbol: env.symbol }, onLive)
+      : env.feed.subscribeLiquidations!({ symbol: env.symbol }, onLive)
+  const history: Promise<readonly (Trade | Liquidation)[]> =
+    section === 'trades'
+      ? (env.feed.getTrades?.({ symbol: env.symbol, limit: HISTORY_TRADES, signal: abort.signal }) ??
+        Promise.resolve([]))
+      : (env.feed.getLiquidations?.({ symbol: env.symbol, limit: HISTORY_LIQUIDATIONS, signal: abort.signal }) ??
+        Promise.resolve([]))
   const settle = (past: readonly (Trade | Liquidation)[]) => {
     const queued = pending ?? []
     pending = null
@@ -88,7 +98,9 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
       view = next as FlowPaintView
       env.invalidate()
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input() {},
     draw() {
       if (size.width === 0 || size.height === 0) return
@@ -97,10 +109,23 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawFlow(g, shown, {
-        section, width: size.width, height: size.height, rowHeight: view.rowHeight, palette: view.palette, family: view.family,
-        fontSize: view.fontSize, decimals: view.decimals, size: view.size, venueMark: view.venueMark, now: env.now(),
+        section,
+        width: size.width,
+        height: size.height,
+        rowHeight: view.rowHeight,
+        palette: view.palette,
+        family: view.family,
+        fontSize: view.fontSize,
+        decimals: view.decimals,
+        size: view.size,
+        venueMark: view.venueMark,
+        now: env.now(),
       })
     },
-    dispose() { abort.abort(); stop(); clearInterval(timer) },
+    dispose() {
+      abort.abort()
+      stop()
+      clearInterval(timer)
+    },
   }
 }

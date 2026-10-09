@@ -7,7 +7,15 @@ import type { AliceContentPart, AliceMessage } from '../../connections/alice'
 export type ChatBlock =
   | { kind: 'text'; text: string }
   | { kind: 'thinking'; text: string }
-  | { kind: 'tool'; id: string; name: string; summary: string | null; input: string; result: string | null; failed: boolean }
+  | {
+      kind: 'tool'
+      id: string
+      name: string
+      summary: string | null
+      input: string
+      result: string | null
+      failed: boolean
+    }
   | { kind: 'data'; json: string }
 
 export type ChatItem =
@@ -19,7 +27,11 @@ export type ChatItem =
 const json = (value: unknown): string => JSON.stringify(value, null, 2) ?? ''
 
 const plain = (content: readonly AliceContentPart[] | string): string =>
-  typeof content === 'string' ? content : content.flatMap((part) => (part.type === 'text' ? [part.text] : part.type === 'data' ? [json(part.value)] : [])).join('\n')
+  typeof content === 'string'
+    ? content
+    : content
+        .flatMap((part) => (part.type === 'text' ? [part.text] : part.type === 'data' ? [json(part.value)] : []))
+        .join('\n')
 
 /** 工具参数的一句话摘要：先找路径、命令、查询、品种这类字段，再退到第一个简单值；太长截断。 */
 export function summarizeInput(input: unknown): string | null {
@@ -40,7 +52,18 @@ function blocksOf(content: readonly AliceContentPart[]): ChatBlock[] {
   return content.flatMap((part): ChatBlock[] => {
     if (part.type === 'text') return part.text ? [{ kind: 'text', text: part.text }] : []
     if (part.type === 'thinking') return part.thinking ? [{ kind: 'thinking', text: part.thinking }] : []
-    if (part.type === 'toolCall') return [{ kind: 'tool', id: part.id, name: part.name, summary: summarizeInput(part.arguments), input: json(part.arguments ?? {}), result: null, failed: false }]
+    if (part.type === 'toolCall')
+      return [
+        {
+          kind: 'tool',
+          id: part.id,
+          name: part.name,
+          summary: summarizeInput(part.arguments),
+          input: json(part.arguments ?? {}),
+          result: null,
+          failed: false,
+        },
+      ]
     return [{ kind: 'data', json: json(part.value) }]
   })
 }
@@ -53,15 +76,32 @@ export function chatItems(messages: readonly AliceMessage[], streaming: AliceMes
     const key = `m${index}`
     const live = streaming !== null && index === all.length - 1
     if (message.role === 'assistant' || message.role === 'toolResult') {
-      if (!turn) { turn = { kind: 'assistant', key, blocks: [], streaming: false }; items.push(turn) }
+      if (!turn) {
+        turn = { kind: 'assistant', key, blocks: [], streaming: false }
+        items.push(turn)
+      }
       if (message.role === 'assistant') {
         turn.blocks.push(...blocksOf(message.content))
         if (live) turn.streaming = true
         return
       }
-      const call = turn.blocks.find((block): block is Extract<ChatBlock, { kind: 'tool' }> => block.kind === 'tool' && block.id === message.toolCallId)
-      if (call) { call.result = plain(message.content); call.failed = message.isError }
-      else turn.blocks.push({ kind: 'tool', id: message.toolCallId, name: message.toolName, summary: null, input: '', result: plain(message.content), failed: message.isError })
+      const call = turn.blocks.find(
+        (block): block is Extract<ChatBlock, { kind: 'tool' }> =>
+          block.kind === 'tool' && block.id === message.toolCallId,
+      )
+      if (call) {
+        call.result = plain(message.content)
+        call.failed = message.isError
+      } else
+        turn.blocks.push({
+          kind: 'tool',
+          id: message.toolCallId,
+          name: message.toolName,
+          summary: null,
+          input: '',
+          result: plain(message.content),
+          failed: message.isError,
+        })
       return
     }
     turn = null

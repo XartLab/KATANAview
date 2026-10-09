@@ -6,19 +6,25 @@ import type { Bar } from '../model/types'
 export type Source = 'close' | 'open' | 'high' | 'low' | 'hl2' | 'hlc3' | 'ohlc4'
 
 export const SOURCES: readonly (readonly [Source, string])[] = [
-  ['close', '收盘'], ['open', '开盘'], ['high', '最高'], ['low', '最低'], ['hl2', '(高+低)/2'], ['hlc3', '(高+低+收)/3'], ['ohlc4', '(开+高+低+收)/4'],
+  ['close', '收盘'],
+  ['open', '开盘'],
+  ['high', '最高'],
+  ['low', '最低'],
+  ['hl2', '(高+低)/2'],
+  ['hlc3', '(高+低+收)/3'],
+  ['ohlc4', '(开+高+低+收)/4'],
 ]
 
 /** legend：图例上要不要写这个参数的值（照 Pine 的 display.status_line）；默认写，样式、过滤一类的显示设置设成 false。 */
 type InputBase = { key: string; label: string; legend?: boolean }
 
 export type StudyInput =
-  | InputBase & { type: 'int' | 'float'; default: number; min: number; max: number; step?: number }
-  | InputBase & { type: 'source'; default: Source }
-  | InputBase & { type: 'bool'; default: boolean }
-  | InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
+  | (InputBase & { type: 'int' | 'float'; default: number; min: number; max: number; step?: number })
+  | (InputBase & { type: 'source'; default: Source })
+  | (InputBase & { type: 'bool'; default: boolean })
+  | (InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] })
   /** 表格行的先后（逗号分开的行键）：在图上拖行名改（见 StudyTable.order），参数窗里不出现。 */
-  | InputBase & { type: 'order'; default: string }
+  | (InputBase & { type: 'order'; default: string })
 
 export type StudyInputs = Record<string, number | string | boolean>
 
@@ -54,7 +60,15 @@ export type TableFormat = 'volume' | 'percent' | 'price' | 'time' | 'seconds' | 
  * 表格副图的一行（照 ATAS Cluster Statistics）：每根柱一格。values 是格子里写的数；weights 定底色的深浅（按这一行里的最大值归一）；
  * tones 定底色：1 用买方色（涨色）、−1 用卖方色（跌色）、0 用中性色。max 是全部柱里 weights 的最大值。
  */
-export type TableRow = { key: string; title: string; values: Series; weights: Series; tones: readonly (1 | -1 | 0)[]; max: number; format: TableFormat }
+export type TableRow = {
+  key: string
+  title: string
+  values: Series
+  weights: Series
+  tones: readonly (1 | -1 | 0)[]
+  max: number
+  format: TableFormat
+}
 
 /**
  * 指标画成表格（副图）：每根柱一列、每项统计一行，行高平分副图。scale：深浅按全部柱（all）还是只按看得见的柱（visible）里的最大值；
@@ -83,12 +97,29 @@ export type MarkCell = { index: number; price: number; color: string; side?: 'bi
  */
 export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
 /** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
-export type MarkDot = { index: number; price: number; color: string; size: number; offset?: number; shape?: 'circle' | 'square' }
+export type MarkDot = {
+  index: number
+  price: number
+  color: string
+  size: number
+  offset?: number
+  shape?: 'circle' | 'square'
+}
 /**
  * 贴着右边的水平线（照 ATAS MaxLevels）：在 price 处从图的右边往左画 length（CSS 像素），线宽 width；text 与 value（按成交量的写法缩写）
  * 写在线上方、右对齐到离右边 textOffset（再多留 4px）处；axis 为真时价格轴上用 color 标出价格。
  */
-export type MarkEdge = { price: number; color: string; width: number; length: number; text?: string; value?: number; textColor?: string; textOffset?: number; axis?: boolean }
+export type MarkEdge = {
+  price: number
+  color: string
+  width: number
+  length: number
+  text?: string
+  value?: number
+  textColor?: string
+  textOffset?: number
+  axis?: boolean
+}
 /**
  * 成交量分布（照 TradingView 的成交量分布、ATAS 的 Volume profile）：画在一个框里，框从第 from 根的左沿到第 to 根的右沿
  * （null 时到图的左边、右边）。每行从 price 起 step 高（行占 [price − tick/2, price + step − tick/2]，跟足迹的行一样），
@@ -112,10 +143,25 @@ export type MarkProfile = {
  * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
-export type StudyMarks = { lines?: MarkLine[]; edges?: MarkEdge[]; cells?: MarkCell[]; boxes?: MarkBox[]; dots?: MarkDot[]; profiles?: MarkProfile[]; barColors?: (string | null)[] }
+export type StudyMarks = {
+  lines?: MarkLine[]
+  edges?: MarkEdge[]
+  cells?: MarkCell[]
+  boxes?: MarkBox[]
+  dots?: MarkDot[]
+  profiles?: MarkProfile[]
+  barColors?: (string | null)[]
+}
 
 /** table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。 */
-export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[]; table?: StudyTable; marks?: StudyMarks }
+export type StudyOutput = {
+  plots: Plot[]
+  bands: Band[]
+  levels: Level[]
+  levelBands: LevelBand[]
+  table?: StudyTable
+  marks?: StudyMarks
+}
 
 export type StudyDef = {
   id: string

@@ -1,6 +1,15 @@
 import { TERRAIN_HEIGHT, groundProjector, type HeatCamera } from '@katanaview/chart/gpu'
 import { describe, expect, it } from 'vite-plus/test'
-import { MAX_DISTANCE, MAX_PITCH, MIN_DISTANCE, MIN_PITCH, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
+import {
+  MAX_DISTANCE,
+  MAX_PITCH,
+  MIN_DISTANCE,
+  MIN_PITCH,
+  defaultCamera,
+  dolly,
+  groundDrag,
+  orbit,
+} from './heatmap-camera'
 
 const DEFAULT_CAMERA = defaultCamera(800, 600)
 /** 默认镜头下地形离画面四边留的边距（CSS 像素）。 */
@@ -9,7 +18,14 @@ const PADDING = 24
 /** 地形的角在画面上的外框（画面 width × height，地面就是那一块：x 0–width，z −height–0；lift 是上方那四个角多高）。 */
 const frame = (camera: HeatCamera, width: number, height: number, lift: number) => {
   const { project } = groundProjector(camera, width, height)
-  const points = [0, lift].flatMap((y) => [[0, 0], [width, 0], [0, -height], [width, -height]].map(([x, z]) => project(x, y, z)))
+  const points = [0, lift].flatMap((y) =>
+    [
+      [0, 0],
+      [width, 0],
+      [0, -height],
+      [width, -height],
+    ].map(([x, z]) => project(x, y, z)),
+  )
   expect(points.every((point) => point !== null)).toBe(true)
   const xs = points.map((point) => point![0])
   const ys = points.map((point) => point![1])
@@ -18,7 +34,15 @@ const frame = (camera: HeatCamera, width: number, height: number, lift: number) 
 
 describe('热力图 3D 的镜头', () => {
   it('默认镜头按面板长宽比摆：宽、方、窄高、小的面板里，整块地形（地面连同最高的墙）都在画面里、居中，不空出一大圈', () => {
-    for (const [width, height] of [[1600, 300], [1200, 500], [800, 600], [600, 600], [360, 700], [300, 900], [300, 200]]) {
+    for (const [width, height] of [
+      [1600, 300],
+      [1200, 500],
+      [800, 600],
+      [600, 600],
+      [360, 700],
+      [300, 900],
+      [300, 200],
+    ]) {
       const camera = defaultCamera(width, height)
       const box = frame(camera, width, height, TERRAIN_HEIGHT * height)
       // 地面四个角与最高的墙顶都在画面里，离四边留出边距。
@@ -59,7 +83,11 @@ describe('热力图 3D 的镜头', () => {
     expect(dolly(DEFAULT_CAMERA, -300).distance).toBeLessThan(DEFAULT_CAMERA.distance)
     expect(dolly(DEFAULT_CAMERA, 1e6).distance).toBe(MAX_DISTANCE)
     expect(dolly(DEFAULT_CAMERA, -1e6).distance).toBe(MIN_DISTANCE)
-    expect(dolly(DEFAULT_CAMERA, 300)).toMatchObject({ yaw: DEFAULT_CAMERA.yaw, pitch: DEFAULT_CAMERA.pitch, target: DEFAULT_CAMERA.target })
+    expect(dolly(DEFAULT_CAMERA, 300)).toMatchObject({
+      yaw: DEFAULT_CAMERA.yaw,
+      pitch: DEFAULT_CAMERA.pitch,
+      target: DEFAULT_CAMERA.target,
+    })
   })
 
   it('右键拖动换成 2D 里的拖动：地形跟着手走（按镜头朝向换算），返回横向（时间）与竖直（价格）各拖了多少像素', () => {

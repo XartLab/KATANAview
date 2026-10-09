@@ -36,9 +36,15 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const [opening, setOpening] = useState<{ key: string; text: string } | null>(null)
 
   if (!client || !agent.connected) {
-    return <PanelState tag="未连接" title="没有连 Agent" actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-      <p>在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。</p>
-    </PanelState>
+    return (
+      <PanelState
+        tag="未连接"
+        title="没有连 Agent"
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+      >
+        <p>在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。</p>
+      </PanelState>
+    )
   }
   const name = AGENT_NAMES[agent.connected]
   if (!session) {
@@ -48,38 +54,88 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
       setOpening({ key: stored, text })
       ctx.dispatch({ type: 'set', key: 'session', value: stored })
     }
-    return <div className="kc-chat">
-      <div className="kc-chat-welcome">
-        <MessagesSquare aria-hidden="true" />
-        <h3>问 {name} 点什么</h3>
-        <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+    return (
+      <div className="kc-chat">
+        <div className="kc-chat-welcome">
+          <MessagesSquare aria-hidden="true" />
+          <h3>问 {name} 点什么</h3>
+          <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+        </div>
+        <ChatComposer busy={false} placeholder={`给 ${name} 写点什么`} onSend={start} onStop={async () => {}} />
       </div>
-      <ChatComposer busy={false} placeholder={`给 ${name} 写点什么`} onSend={start} onStop={async () => {}} />
-    </div>
+    )
   }
   const key = String(ctx.settings.session)
-  return <LiveChat key={key} client={client} session={session} name={name} opening={opening?.key === key ? opening.text : null}
-    onNew={() => ctx.dispatch({ type: 'set', key: 'session', value: '' })} />
+  return (
+    <LiveChat
+      key={key}
+      client={client}
+      session={session}
+      name={name}
+      opening={opening?.key === key ? opening.text : null}
+      onNew={() => ctx.dispatch({ type: 'set', key: 'session', value: '' })}
+    />
+  )
 }
 
-function LiveChat({ client, session, name, opening, onNew }: { client: AliceClient; session: AliceSession; name: string; opening: string | null; onNew: () => void }) {
+function LiveChat({
+  client,
+  session,
+  name,
+  opening,
+  onNew,
+}: {
+  client: AliceClient
+  session: AliceSession
+  name: string
+  opening: string | null
+  onNew: () => void
+}) {
   const live = useAliceSession(client, session)
   if (live.missing) {
-    return <PanelState tag="会话没了" title={`这个会话在 ${name} 里找不到了`} actions={<Button onClick={onNew}>新对话</Button>}>
-      <p>可能是在 {name} 里删掉了。开一个新对话接着聊。</p>
-    </PanelState>
+    return (
+      <PanelState
+        tag="会话没了"
+        title={`这个会话在 ${name} 里找不到了`}
+        actions={<Button onClick={onNew}>新对话</Button>}
+      >
+        <p>可能是在 {name} 里删掉了。开一个新对话接着聊。</p>
+      </PanelState>
+    )
   }
   const snapshot = live.snapshot
-  const items: ChatItem[] = snapshot ? chatItems(snapshot.messages, snapshot.streamingMessage) : opening ? [{ kind: 'user', key: 'opening', text: opening }] : []
+  const items: ChatItem[] = snapshot
+    ? chatItems(snapshot.messages, snapshot.streamingMessage)
+    : opening
+      ? [{ kind: 'user', key: 'opening', text: opening }]
+      : []
   const request: AliceRequest | undefined = snapshot?.requests[0]
   const note = snapshot ? PHASE_NOTES[snapshot.phase] : '正在打开会话…'
-  return <div className="kc-chat">
-    <ChatTranscript items={items} working={live.busy} />
-    <div className="kc-chat-dock">
-      {note && <p className="kc-chat-status" role="status">{note}</p>}
-      {live.error && <p className="kc-chat-error" role="alert">{live.error}</p>}
-      {request && <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />}
-      <ChatComposer busy={live.busy} disabled={!snapshot} placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`} onSend={live.send} onStop={live.stop} />
+  return (
+    <div className="kc-chat">
+      <ChatTranscript items={items} working={live.busy} />
+      <div className="kc-chat-dock">
+        {note && (
+          <p className="kc-chat-status" role="status">
+            {note}
+          </p>
+        )}
+        {live.error && (
+          <p className="kc-chat-error" role="alert">
+            {live.error}
+          </p>
+        )}
+        {request && (
+          <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />
+        )}
+        <ChatComposer
+          busy={live.busy}
+          disabled={!snapshot}
+          placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
+          onSend={live.send}
+          onStop={live.stop}
+        />
+      </div>
     </div>
-  </div>
+  )
 }

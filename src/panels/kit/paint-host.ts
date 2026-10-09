@@ -7,7 +7,9 @@ import type { Context2D, FromPaint, PaintGpu, PaintSize, Painter, PainterFactory
 // Worker 里唯一的 GPU 上下文也在这里管（决策记录 0006）：第一次有画家要画 GPU 层时才建，建好了把所有面板重画一遍。
 
 /** Worker 入口建的 GPU 舞台：@katanaview/chart/gpu 的 GpuStage 满足它，测试用假的。 */
-export type PaintStage = { draw(layer: unknown, target: Context2D, width: number, height: number, ratio: number): boolean }
+export type PaintStage = {
+  draw(layer: unknown, target: Context2D, width: number, height: number, ratio: number): boolean
+}
 
 /** 画家用的数据源：行情与数据的时钟。 */
 export type PaintSource = { feed: Datafeed; now(): number }
@@ -35,7 +37,14 @@ function sizeCanvas(canvas: OffscreenCanvas, size: PaintSize) {
   if (canvas.height !== height) canvas.height = height
 }
 
-export function createPaintHost({ painters, source: sourceOf, scheduler, post, stage: createStage, now }: PaintHostOptions) {
+export function createPaintHost({
+  painters,
+  source: sourceOf,
+  scheduler,
+  post,
+  stage: createStage,
+  now,
+}: PaintHostOptions) {
   const mounted = new Map<number, Mounted>()
   let stage: PaintStage | null = null
   let stageError: string | null = null
@@ -43,10 +52,13 @@ export function createPaintHost({ painters, source: sourceOf, scheduler, post, s
   const gpu: PaintGpu = {
     draw(layer, target, width, height, ratio) {
       if (stageError !== null) return false
-      stage ??= createStage(() => scheduler.invalidateAll(), (error) => {
-        stageError = error instanceof Error ? error.message : String(error)
-        scheduler.invalidateAll()
-      })
+      stage ??= createStage(
+        () => scheduler.invalidateAll(),
+        (error) => {
+          stageError = error instanceof Error ? error.message : String(error)
+          scheduler.invalidateAll()
+        },
+      )
       const begin = now()
       const drawn = stage.draw(layer, target, width, height, ratio)
       // 开发用的 stats 里叫 gpu：一层画完加拷贝花了多久。
@@ -62,20 +74,28 @@ export function createPaintHost({ painters, source: sourceOf, scheduler, post, s
         const factory = painters[message.kind]
         const source = sourceOf(message.source)
         if (!factory || !source) {
-          post({ type: 'error', id: message.id, message: !factory ? `没有这种面板的画家：${message.kind}` : `没有这个数据源：${message.source}` })
+          post({
+            type: 'error',
+            id: message.id,
+            message: !factory ? `没有这种面板的画家：${message.kind}` : `没有这个数据源：${message.source}`,
+          })
           return
         }
         const { id, canvas } = message
         sizeCanvas(canvas, message.size)
-        const painter = factory({
-          canvas,
-          feed: source.feed,
-          now: source.now,
-          symbol: message.symbol,
-          invalidate: () => scheduler.invalidate(id),
-          report: (status) => post({ type: 'status', id, status }),
-          gpu,
-        }, message.view, message.size)
+        const painter = factory(
+          {
+            canvas,
+            feed: source.feed,
+            now: source.now,
+            symbol: message.symbol,
+            invalidate: () => scheduler.invalidate(id),
+            report: (status) => post({ type: 'status', id, status }),
+            gpu,
+          },
+          message.view,
+          message.size,
+        )
         const item: Mounted = { painter, canvas, sized: null }
         mounted.set(id, item)
         scheduler.add(id, message.kind, () => {

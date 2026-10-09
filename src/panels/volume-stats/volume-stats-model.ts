@@ -13,16 +13,29 @@ const sum = (buckets: readonly FlowBucket[]) => buckets.reduce((total, bucket) =
 const percent = (now: number, before: number) => (before > 0 ? (now / before - 1) * 100 : null)
 
 /** buckets 是最近 24 小时，previous 是再往前 24 小时；hover 是指着第几格。 */
-export function volumeReadout(buckets: readonly FlowBucket[], previous: readonly FlowBucket[], hover: number | null): VolumeReadout {
+export function volumeReadout(
+  buckets: readonly FlowBucket[],
+  previous: readonly FlowBucket[],
+  hover: number | null,
+): VolumeReadout {
   if (hover === null || !buckets[hover]) {
     const total = sum(buckets)
     return {
-      time: null, total, change: previous.length ? percent(total, sum(previous)) : null,
-      buy: buckets.reduce((value, bucket) => value + bucket.buy, 0), sell: buckets.reduce((value, bucket) => value + bucket.sell, 0),
+      time: null,
+      total,
+      change: previous.length ? percent(total, sum(previous)) : null,
+      buy: buckets.reduce((value, bucket) => value + bucket.buy, 0),
+      sell: buckets.reduce((value, bucket) => value + bucket.sell, 0),
     }
   }
   const bucket = buckets[hover]
   const before = hover > 0 ? buckets[hover - 1] : previous[previous.length - 1]
   const total = bucket.buy + bucket.sell
-  return { time: bucket.time, total, change: before ? percent(total, before.buy + before.sell) : null, buy: bucket.buy, sell: bucket.sell }
+  return {
+    time: bucket.time,
+    total,
+    change: before ? percent(total, before.buy + before.sell) : null,
+    buy: bucket.buy,
+    sell: bucket.sell,
+  }
 }

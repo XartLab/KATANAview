@@ -14,7 +14,15 @@ const BASE = Number(baseText)
 const price = (cents: string) => (BASE + Number(cents)) / 100
 const amount = (thousandths: string) => Number(thousandths) / 1000
 
-const bar = (time: number, [o, h, l, c, v, b]: string[]): Bar => ({ time, open: price(o), high: price(h), low: price(l), close: price(c), volume: amount(v), buyVolume: amount(b) })
+const bar = (time: number, [o, h, l, c, v, b]: string[]): Bar => ({
+  time,
+  open: price(o),
+  high: price(h),
+  low: price(l),
+  close: price(c),
+  volume: amount(v),
+  buyVolume: amount(b),
+})
 
 export const HISTORY: Bar[] = historyText.split(';').map((row, index) => bar(T0 + index * MINUTE, row.split(',')))
 
@@ -35,8 +43,16 @@ export const FIVE_MINUTE: Bar[] = []
 for (const item of HISTORY) {
   const time = Math.floor(item.time / (5 * MINUTE)) * 5 * MINUTE
   const into = FIVE_MINUTE[FIVE_MINUTE.length - 1]
-  if (into?.time === time) FIVE_MINUTE[FIVE_MINUTE.length - 1] = { ...into, high: Math.max(into.high, item.high), low: Math.min(into.low, item.low), close: item.close, volume: into.volume + item.volume }
-  else FIVE_MINUTE.push({ time, open: item.open, high: item.high, low: item.low, close: item.close, volume: item.volume })
+  if (into?.time === time)
+    FIVE_MINUTE[FIVE_MINUTE.length - 1] = {
+      ...into,
+      high: Math.max(into.high, item.high),
+      low: Math.min(into.low, item.low),
+      close: item.close,
+      volume: into.volume + item.volume,
+    }
+  else
+    FIVE_MINUTE.push({ time, open: item.open, high: item.high, low: item.low, close: item.close, volume: item.volume })
 }
 
 /** 累计 Delta（主动买量减主动卖量，从第一根累加），开高低收都是它。单位跟价格不一样，放在叠加轴上。 */

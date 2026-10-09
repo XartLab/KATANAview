@@ -8,12 +8,27 @@ const DAY = 86_400_000
 const ALL = Object.fromEntries(CLUSTER_ROWS.map(([key]) => [key, true]))
 
 /** 一根柱：levels 是 [价位, 主动买, 主动卖, 笔数]。 */
-function bar(time: number, levels: readonly (readonly [number, number, number, number])[], extra: Partial<Bar> = {}): Bar {
+function bar(
+  time: number,
+  levels: readonly (readonly [number, number, number, number])[],
+  extra: Partial<Bar> = {},
+): Bar {
   const rows = new Float64Array(levels.length * PRICE_VOLUME.stride)
-  levels.forEach(([price, buy, sell, trades], index) => rows.set([price, buy + sell, trades, buy, sell], index * PRICE_VOLUME.stride))
+  levels.forEach(([price, buy, sell, trades], index) =>
+    rows.set([price, buy + sell, trades, buy, sell], index * PRICE_VOLUME.stride),
+  )
   const prices = levels.map(([price]) => price)
   const volume = levels.reduce((sum, [, buy, sell]) => sum + buy + sell, 0)
-  return { time, open: prices[0], high: Math.max(...prices), low: Math.min(...prices), close: prices[prices.length - 1], volume, priceVolumes: rows, ...extra }
+  return {
+    time,
+    open: prices[0],
+    high: Math.max(...prices),
+    low: Math.min(...prices),
+    close: prices[prices.length - 1],
+    volume,
+    priceVolumes: rows,
+    ...extra,
+  }
 }
 
 function table(bars: Bar[], inputs: StudyInputs = ALL) {
@@ -32,7 +47,14 @@ describe('集群统计（照 ATAS Cluster Statistics）', () => {
 
   it('Ask / Bid / Delta / 笔数按价位明细加；Delta/Volume 取绝对值；底色看 Delta 的正负（0 算卖方）', () => {
     const rows = table([
-      bar(0, [[100, 6, 2, 3], [101, 4, 0, 2]], { maxDelta: 9, minDelta: -1 }),
+      bar(
+        0,
+        [
+          [100, 6, 2, 3],
+          [101, 4, 0, 2],
+        ],
+        { maxDelta: 9, minDelta: -1 },
+      ),
       bar(60_000, [[101, 1, 4, 4]]),
       bar(120_000, [[101, 2, 2, 2]]),
     ])
@@ -66,7 +88,11 @@ describe('集群统计（照 ATAS Cluster Statistics）', () => {
   })
 
   it('会话：不清零时一直累计；自定开始时间按那个整点（UTC）清零', () => {
-    const bars = [bar(DAY - 60_000, [[100, 3, 0, 1]]), bar(DAY + 7 * 3_600_000, [[100, 3, 0, 1]]), bar(DAY + 8 * 3_600_000, [[100, 3, 0, 1]])]
+    const bars = [
+      bar(DAY - 60_000, [[100, 3, 0, 1]]),
+      bar(DAY + 7 * 3_600_000, [[100, 3, 0, 1]]),
+      bar(DAY + 8 * 3_600_000, [[100, 3, 0, 1]]),
+    ]
     expect(values(table(bars, { ...ALL, session: 'none' }).get('sessionDelta'))).toEqual([3, 6, 9])
     expect(values(table(bars, { ...ALL, session: 'custom', sessionStart: 8 }).get('sessionDelta'))).toEqual([3, 6, 3])
     expect(values(table(bars, ALL).get('sessionDelta'))).toEqual([3, 3, 6])
@@ -85,7 +111,15 @@ describe('集群统计（照 ATAS Cluster Statistics）', () => {
   })
 
   it('没有价位明细时 Ask / Bid 用 buyVolume；都没有时是空，会话 Delta 不动', () => {
-    const plain = (time: number, buyVolume?: number): Bar => ({ time, open: 1, high: 2, low: 1, close: 2, volume: 10, buyVolume })
+    const plain = (time: number, buyVolume?: number): Bar => ({
+      time,
+      open: 1,
+      high: 2,
+      low: 1,
+      close: 2,
+      volume: 10,
+      buyVolume,
+    })
     const rows = table([plain(0, 7), plain(60_000), plain(120_000, 1)])
     expect(values(rows.get('ask'))).toEqual([7, null, 1])
     expect(values(rows.get('bid'))).toEqual([3, null, 9])
@@ -95,15 +129,25 @@ describe('集群统计（照 ATAS Cluster Statistics）', () => {
   })
 
   it('行的先后：rowOrder 里排过的在前，没排过的接在后面按默认顺序；关着的行不出现', () => {
-    const titles = (inputs: StudyInputs) => computeStudy(CLUSTER_STATISTICS, [bar(0, [[100, 1, 2, 1]])], inputs).table!.rows.map((row) => row.key)
+    const titles = (inputs: StudyInputs) =>
+      computeStudy(CLUSTER_STATISTICS, [bar(0, [[100, 1, 2, 1]])], inputs).table!.rows.map((row) => row.key)
     expect(titles({ rowOrder: 'volume,delta,sessionDelta' })).toEqual(['volume', 'delta', 'sessionDelta'])
-    expect(titles({ rowOrder: 'volume,delta,sessionDelta', ask: true })).toEqual(['volume', 'delta', 'sessionDelta', 'ask'])
+    expect(titles({ rowOrder: 'volume,delta,sessionDelta', ask: true })).toEqual([
+      'volume',
+      'delta',
+      'sessionDelta',
+      'ask',
+    ])
     expect(titles({ rowOrder: 'volume,trades,nonsense', delta: false })).toEqual(['volume', 'sessionDelta'])
     expect(computeStudy(CLUSTER_STATISTICS, [], {}).table!.order).toBe('rowOrder')
   })
 
   it('显示选项：深浅按看得见的柱、数字居中、行名指着时才显示', () => {
-    const output = computeStudy(CLUSTER_STATISTICS, [bar(0, [[100, 1, 2, 1]])], { visibleProportion: true, centerAlign: true, hideHeaders: true })
+    const output = computeStudy(CLUSTER_STATISTICS, [bar(0, [[100, 1, 2, 1]])], {
+      visibleProportion: true,
+      centerAlign: true,
+      hideHeaders: true,
+    })
     expect(output.table).toMatchObject({ scale: 'visible', align: 'center', headers: 'hover' })
   })
 })

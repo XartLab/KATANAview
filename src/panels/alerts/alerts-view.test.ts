@@ -1,15 +1,39 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../kit/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'
-import { conditionText, expiryText, formatLevel, symbolCode, tapeAlertRows, timeText, visibleAlerts } from './alerts-view'
+import {
+  conditionText,
+  expiryText,
+  formatLevel,
+  symbolCode,
+  tapeAlertRows,
+  timeText,
+  visibleAlerts,
+} from './alerts-view'
 
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
-  id, symbol: 'SIM1USDT.P@sim', condition: 'above', price: 96500, repeat: 'once', expiresAt: null, note: '', status: 'active', createdAt: 0, armedAt: 0, triggeredAt: null, ...patch,
+  id,
+  symbol: 'SIM1USDT.P@sim',
+  condition: 'above',
+  price: 96500,
+  repeat: 'once',
+  expiresAt: null,
+  note: '',
+  status: 'active',
+  createdAt: 0,
+  armedAt: 0,
+  triggeredAt: null,
+  ...patch,
 })
 
 describe('告警面板的写法', () => {
   it('按状态筛，新建的在前', () => {
-    const alerts = [alert('a', { createdAt: 1 }), alert('b', { createdAt: 3, status: 'stopped' }), alert('c', { createdAt: 2 }), alert('d', { createdAt: 2 })]
+    const alerts = [
+      alert('a', { createdAt: 1 }),
+      alert('b', { createdAt: 3, status: 'stopped' }),
+      alert('c', { createdAt: 2 }),
+      alert('d', { createdAt: 2 }),
+    ]
     expect(visibleAlerts(alerts, 'all').map((item) => item.id)).toEqual(['b', 'd', 'c', 'a'])
     expect(visibleAlerts(alerts, 'active').map((item) => item.id)).toEqual(['d', 'c', 'a'])
     expect(visibleAlerts(alerts, 'expired')).toEqual([])
@@ -28,27 +52,116 @@ describe('告警面板的写法', () => {
 })
 
 describe('磁带提醒进告警列表', () => {
-  const widget = (id: string, kind: PanelInstance['kind'], layers: Layer[], patch: Partial<PanelInstance> = {}): PanelInstance => ({
-    id, kind, symbol: 'SIM1USDT.P@sim', group: null, config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers, template: null }, ...patch,
+  const widget = (
+    id: string,
+    kind: PanelInstance['kind'],
+    layers: Layer[],
+    patch: Partial<PanelInstance> = {},
+  ): PanelInstance => ({
+    id,
+    kind,
+    symbol: 'SIM1USDT.P@sim',
+    group: null,
+    config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers, template: null },
+    ...patch,
   })
   const layer = (id: string, params: LayerParams, hidden = false): Layer => ({ id, ref: 'alert', hidden, params })
 
   it('列出各工作区智能磁带的每条提醒（关着的也在），按先后；别的面板、别的图层不算', () => {
-    const rows = tapeAlertRows({ workspaces: [
-      { id: 'w1', name: '盯盘', layout: { panes: [{ widgets: [
-        widget('chart', 'chart', [{ id: 'ma', ref: 'ma', hidden: false }]),
-        widget('t1', 'smartTape', [layer('a1', { mode: 'cumulative', min: 5 }), layer('a2', { mode: 'bestBid', min: 1, max: 3, sound: true, tone: 'high', color: '#00ff00' }, true)]),
-      ] }, { widgets: [widget('t3', 'smartTape', [layer('c1', {})])] }] } },
-      { id: 'w2', name: '复盘', layout: { panes: [{ widgets: [] }, { widgets: [widget('t2', 'smartTape', [layer('b1', {})], { symbol: null, title: '大单', config: { settings: { units: 'base' }, columns: [], toolbar: { hidden: [], order: [] }, layers: [layer('b1', { min: 2 })], template: null } })] }] } },
-    ] })
+    const rows = tapeAlertRows({
+      workspaces: [
+        {
+          id: 'w1',
+          name: '盯盘',
+          layout: {
+            panes: [
+              {
+                widgets: [
+                  widget('chart', 'chart', [{ id: 'ma', ref: 'ma', hidden: false }]),
+                  widget('t1', 'smartTape', [
+                    layer('a1', { mode: 'cumulative', min: 5 }),
+                    layer('a2', { mode: 'bestBid', min: 1, max: 3, sound: true, tone: 'high', color: '#00ff00' }, true),
+                  ]),
+                ],
+              },
+              { widgets: [widget('t3', 'smartTape', [layer('c1', {})])] },
+            ],
+          },
+        },
+        {
+          id: 'w2',
+          name: '复盘',
+          layout: {
+            panes: [
+              { widgets: [] },
+              {
+                widgets: [
+                  widget('t2', 'smartTape', [layer('b1', {})], {
+                    symbol: null,
+                    title: '大单',
+                    config: {
+                      settings: { units: 'base' },
+                      columns: [],
+                      toolbar: { hidden: [], order: [] },
+                      layers: [layer('b1', { min: 2 })],
+                      template: null,
+                    },
+                  }),
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    })
     expect(rows).toEqual([
       // 序号跟磁带工具条里的一样；同一工作区有几台没改名的磁带，带上第几台。
-      { widgetId: 't1', layerId: 'a1', where: '盯盘 · 磁带 1', symbol: 'SIM1USDT.P@sim', label: '1. 累计成交 ≥ 5', unit: '美元', color: '#ffc03a', tone: null, on: true },
+      {
+        widgetId: 't1',
+        layerId: 'a1',
+        where: '盯盘 · 磁带 1',
+        symbol: 'SIM1USDT.P@sim',
+        label: '1. 累计成交 ≥ 5',
+        unit: '美元',
+        color: '#ffc03a',
+        tone: null,
+        on: true,
+      },
       // 挂单量总按币；关着的提醒也列出来，开关是关的。
-      { widgetId: 't1', layerId: 'a2', where: '盯盘 · 磁带 1', symbol: 'SIM1USDT.P@sim', label: '2. 买一挂单量 1–3', unit: '币', color: '#00ff00', tone: '高音', on: false },
-      { widgetId: 't3', layerId: 'c1', where: '盯盘 · 磁带 2', symbol: 'SIM1USDT.P@sim', label: '1. 累计成交（没设量）', unit: '美元', color: '#ffc03a', tone: null, on: true },
+      {
+        widgetId: 't1',
+        layerId: 'a2',
+        where: '盯盘 · 磁带 1',
+        symbol: 'SIM1USDT.P@sim',
+        label: '2. 买一挂单量 1–3',
+        unit: '币',
+        color: '#00ff00',
+        tone: '高音',
+        on: false,
+      },
+      {
+        widgetId: 't3',
+        layerId: 'c1',
+        where: '盯盘 · 磁带 2',
+        symbol: 'SIM1USDT.P@sim',
+        label: '1. 累计成交（没设量）',
+        unit: '美元',
+        color: '#ffc03a',
+        tone: null,
+        on: true,
+      },
       // 磁带改过名的带上名字；数量单位改成币的按币。
-      { widgetId: 't2', layerId: 'b1', where: '复盘 · 大单', symbol: null, label: '1. 累计成交 ≥ 2', unit: '币', color: '#ffc03a', tone: null, on: true },
+      {
+        widgetId: 't2',
+        layerId: 'b1',
+        where: '复盘 · 大单',
+        symbol: null,
+        label: '1. 累计成交 ≥ 2',
+        unit: '币',
+        color: '#ffc03a',
+        tone: null,
+        on: true,
+      },
     ])
   })
 })

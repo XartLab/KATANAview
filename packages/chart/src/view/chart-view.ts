@@ -8,7 +8,15 @@ import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion
 import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { tableRowsPrimitive } from '../primitives/table-rows'
-import { lastPriceColor, tickCandidates, type Crosshair, type Frame, type Layout, type PaneView, type SeriesView } from '../render/frame'
+import {
+  lastPriceColor,
+  tickCandidates,
+  type Crosshair,
+  type Frame,
+  type Layout,
+  type PaneView,
+  type SeriesView,
+} from '../render/frame'
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont } from '../render/price-labels'
@@ -74,7 +82,16 @@ export type ChartView = {
 
 export function createChartView(container: HTMLElement, model: ChartModel): ChartView {
   const { time } = model
-  const layout: Layout = { width: 0, height: 0, paneWidth: 0, paneHeight: 0, axisWidth: MIN_AXIS_WIDTH, axisHeight: AXIS_HEIGHT, leftWidth: 0, dpr: 1 }
+  const layout: Layout = {
+    width: 0,
+    height: 0,
+    paneWidth: 0,
+    paneHeight: 0,
+    axisWidth: MIN_AXIS_WIDTH,
+    axisHeight: AXIS_HEIGHT,
+    leftWidth: 0,
+    dpr: 1,
+  }
   let crosshair: Crosshair | null = null
   let hoverSeparator = -1
   let frameRequest = 0
@@ -111,24 +128,47 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
 
-  const surface = createSurface(container, (device) => { relayout(device); invalidate() }, () => { footprints.clear(); invalidate() })
+  const surface = createSurface(
+    container,
+    (device) => {
+      relayout(device)
+      invalidate()
+    },
+    () => {
+      footprints.clear()
+      invalidate()
+    },
+  )
   const latest = createLatestButton(surface.root, scrollToLatest, () => setCrosshair(null))
   const interaction = attachInteraction({
-    model, layout, overlay: surface.overlay,
+    model,
+    layout,
+    overlay: surface.overlay,
     primitives: () => primitives,
     moveCrosshair,
-    leave() { setCrosshair(null); setHoverSeparator(-1) },
+    leave() {
+      setCrosshair(null)
+      setHoverSeparator(-1)
+    },
     setHoverSeparator,
     invalidate: () => invalidate(),
     stopMotion,
     zoomTo,
     zoomBase: () => zoomTarget ?? time.barSpacing,
-    cancelZoom() { zoomTarget = null },
+    cancelZoom() {
+      zoomTarget = null
+    },
     animateReset,
     fling: (velocity) => fling.start(velocity),
-    wheelPanned() { wheelPanAt = performance.now() },
-    click(event) { for (const listener of clickListeners) listener(event) },
-    dblClick(event) { for (const listener of dblClickListeners) listener(event) },
+    wheelPanned() {
+      wheelPanAt = performance.now()
+    },
+    click(event) {
+      for (const listener of clickListeners) listener(event)
+    },
+    dblClick(event) {
+      for (const listener of dblClickListeners) listener(event)
+    },
   })
 
   /** 挂可画层：挂上就重画；返回的函数摘掉它（摘过再调不做事）。 */
@@ -147,18 +187,27 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   /** 画成表格的副图各挂一个拖行排序的可画层，副图没了就摘掉；松手时把新的先后作为参数发给宿主。 */
   function syncTableRows() {
     const wanted = new Set(model.panes.filter((pane) => pane.study?.def.table).map((pane) => pane.id))
-    for (const [id, detach] of tableRows) if (!wanted.has(id)) { detach(); tableRows.delete(id) }
+    for (const [id, detach] of tableRows)
+      if (!wanted.has(id)) {
+        detach()
+        tableRows.delete(id)
+      }
     for (const id of wanted) {
       if (tableRows.has(id)) continue
       const table = () => {
         const study = model.paneById(id)?.study
         if (!study || study.spec.visible === false) return null
-        return study.output ? study.output.table ?? null : undefined
+        return study.output ? (study.output.table ?? null) : undefined
       }
-      tableRows.set(id, attachPrimitive(tableRowsPrimitive(id, table, (keys) => {
-        const key = table()?.order
-        if (key) for (const listener of studyInputListeners) listener({ id, inputs: { [key]: keys.join(',') } })
-      })))
+      tableRows.set(
+        id,
+        attachPrimitive(
+          tableRowsPrimitive(id, table, (keys) => {
+            const key = table()?.order
+            if (key) for (const listener of studyInputListeners) listener({ id, inputs: { [key]: keys.join(',') } })
+          }),
+        ),
+      )
     }
   }
 
@@ -170,22 +219,41 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       price: pane.price,
       format: model.paneFormat(pane),
       main: pane.study === null,
-      studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay))
-        .map((state) => ({ id: state.spec.id, output: state.output ?? emptyOutput(), visible: state.spec.visible !== false })),
+      studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay)).map((state) => ({
+        id: state.spec.id,
+        output: state.output ?? emptyOutput(),
+        visible: state.spec.visible !== false,
+      })),
     }))
   }
 
   /** 加上的序列这一帧怎么画（点与最新值在 model.fit 里算好了）。蜡烛、美国线的标签按最后一根的涨跌上色，线、面积用序列的颜色。 */
   function seriesViews(): SeriesView[] {
     const colors = model.options.colors
-    return model.added.filter((series) => series.options.visible).map((series) => {
-      const up = series.options.up ?? colors.up
-      const down = series.options.down ?? colors.down
-      const label = model.seriesLabel(series)
-      const last = series.last()
-      const background = series.type === 'line' || series.type === 'area' || !last ? series.options.color : last.close >= last.open ? up : down
-      return { id: series.id, type: series.type, price: model.scaleOf(series), color: series.options.color, up, down, points: series.points, label: label && { ...label, background } }
-    })
+    return model.added
+      .filter((series) => series.options.visible)
+      .map((series) => {
+        const up = series.options.up ?? colors.up
+        const down = series.options.down ?? colors.down
+        const label = model.seriesLabel(series)
+        const last = series.last()
+        const background =
+          series.type === 'line' || series.type === 'area' || !last
+            ? series.options.color
+            : last.close >= last.open
+              ? up
+              : down
+        return {
+          id: series.id,
+          type: series.type,
+          price: model.scaleOf(series),
+          color: series.options.color,
+          up,
+          down,
+          points: series.points,
+          label: label && { ...label, background },
+        }
+      })
   }
 
   function leftAxis(): Frame['leftAxis'] {
@@ -199,15 +267,30 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     const instant = snapTicks
     snapTicks = false
     for (const id of priceFaders.keys()) if (!model.panes.some((pane) => pane.id === id)) priceFaders.delete(id)
-    leftFader.sync(raw.left.map((value) => [String(value), value] as const), now, instant)
+    leftFader.sync(
+      raw.left.map((value) => [String(value), value] as const),
+      now,
+      instant,
+    )
     const leftTicks = leftFader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
     const priceTicks = model.panes.map((pane, index) => {
       let fader = priceFaders.get(pane.id)
-      if (!fader) { fader = new Fader<number>(); priceFaders.set(pane.id, fader) }
-      fader.sync(raw.price[index].map((value) => [String(value), value] as const), now, instant || pane.price.mode === 'percent')
+      if (!fader) {
+        fader = new Fader<number>()
+        priceFaders.set(pane.id, fader)
+      }
+      fader.sync(
+        raw.price[index].map((value) => [String(value), value] as const),
+        now,
+        instant || pane.price.mode === 'percent',
+      )
       return fader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
     })
-    timeFader.sync(raw.time.map((tick) => [String(tick.time), { time: tick.time, label: tick.label }] as const), now, instant)
+    timeFader.sync(
+      raw.time.map((tick) => [String(tick.time), { time: tick.time, label: tick.label }] as const),
+      now,
+      instant,
+    )
     const timeTicks = timeFader.entries(now).flatMap((entry) => {
       const index = indexOfTime(shown, entry.value.time)
       return index < 0 ? [] : [{ index, label: entry.value.label, alpha: entry.alpha }]
@@ -215,15 +298,32 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     return { price: priceTicks, time: timeTicks, left: leftTicks }
   }
 
-  const ticksMoving = (now: number) => timeFader.active(now) || leftFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
+  const ticksMoving = (now: number) =>
+    timeFader.active(now) || leftFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
-      bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), series: seriesViews(), marks, footprints, primitives,
+      bars: shown,
+      time,
+      price: model.price,
+      options: model.options,
+      precision: model.precision,
+      layout,
+      now: Date.now(),
+      clock: now,
+      panes: paneViews(),
+      series: seriesViews(),
+      marks,
+      footprints,
+      primitives,
       leftAxis: leftAxis(),
       last: model.last(),
-      reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
-      labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
+      reveal: reveal
+        ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) }
+        : undefined,
+      labelFade: labelColor?.from
+        ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) }
+        : undefined,
     }
     return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
   }
@@ -236,7 +336,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   /** 实时 K 线补间照 OpenMarket：只有 1 秒周期在同一根被更新时，开高低收 200ms 线性滑过去；其他周期直接到位。 */
   function tweenLastBar(previous: Bar | undefined, now: number) {
     const target = model.last()
-    if (model.options.intervalMs !== 1000 || !previous || !target || previous.time !== target.time) { candle = null; shown = model.display; return }
+    if (model.options.intervalMs !== 1000 || !previous || !target || previous.time !== target.time) {
+      candle = null
+      shown = model.display
+      return
+    }
     candle = { from: previous, to: target, start: now, duration: MOTION.liveCandle1sMs }
     shown = [...model.display]
     shown[shown.length - 1] = previous
@@ -246,7 +350,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     if (!candle) return false
     const p = Math.min(1, (now - candle.start) / candle.duration)
     shown[shown.length - 1] = lerpBar(candle.from, candle.to, p)
-    if (p >= 1) { candle = null; shown = model.display; return false }
+    if (p >= 1) {
+      candle = null
+      shown = model.display
+      return false
+    }
     return true
   }
 
@@ -342,7 +450,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     if (zoomTarget !== null) {
       const current = Math.log(time.barSpacing)
       const target = Math.log(zoomTarget)
-      if (Math.abs(target - current) < 1e-3) { time.setSpacing(zoomTarget); zoomTarget = null } else time.setSpacing(Math.exp(approach(current, target, MOTION.zoomEaseRate, dt)))
+      if (Math.abs(target - current) < 1e-3) {
+        time.setSpacing(zoomTarget)
+        zoomTarget = null
+      } else time.setSpacing(Math.exp(approach(current, target, MOTION.zoomEaseRate, dt)))
       dirtyMain = true
       moving ||= zoomTarget !== null
     }
@@ -352,14 +463,28 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       dirtyMain = true
       moving ||= scroll !== null
     }
-    if (candle) { moving ||= stepCandle(now); dirtyMain = true }
-    if (reveal) { if (now - reveal.start >= MOTION.prependRevealMs) reveal = null; else moving = true; dirtyMain = true }
-    if (labelColor?.from) { if (now - labelColor.start >= MOTION.labelCrossfadeMs) labelColor.from = null; else moving = true; dirtyMain = true }
+    if (candle) {
+      moving ||= stepCandle(now)
+      dirtyMain = true
+    }
+    if (reveal) {
+      if (now - reveal.start >= MOTION.prependRevealMs) reveal = null
+      else moving = true
+      dirtyMain = true
+    }
+    if (labelColor?.from) {
+      if (now - labelColor.start >= MOTION.labelCrossfadeMs) labelColor.from = null
+      else moving = true
+      dirtyMain = true
+    }
     // 手势中价格轴走包络（照 OpenMarket），不跟着每根进出的 K 线抖；触控板横滑停下后再保持一会儿。
     const wheelHold = now - wheelPanAt < WHEEL_PAN_HOLD_MS
     const gesture = interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
     for (const scale of model.priceScales()) scale.hold(gesture)
-    if (wheelHold) { moving = true; dirtyMain = true }
+    if (wheelHold) {
+      moving = true
+      dirtyMain = true
+    }
     if (dirtyMain) {
       model.ensureStudies()
       const how = snapScales ? 'snap' : 'ease'
@@ -367,18 +492,28 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       model.fit(shown, how, layout.paneWidth, primitiveExtent)
       const width = measureAxis()
       const left = measureLeft()
-      if (Math.abs(width - layout.axisWidth) > 2 || Math.abs(left - layout.leftWidth) > 2) { applyAxisWidth(width, left); model.fit(shown, how, layout.paneWidth, primitiveExtent) }
+      if (Math.abs(width - layout.axisWidth) > 2 || Math.abs(left - layout.leftWidth) > 2) {
+        applyAxisWidth(width, left)
+        model.fit(shown, how, layout.paneWidth, primitiveExtent)
+      }
       for (const scale of model.priceScales()) if (scale.ease(dt)) moving = true
       drawMain(surface.mainCtx, frame(now, true))
       if (ticksMoving(now)) moving = true
       dirtyMain = false
       emitRange()
       emitPanes()
-      latest.sync(model.display.length > 0 && time.visibleRange().to < model.display.length - 1, layout.axisWidth, AXIS_HEIGHT)
+      latest.sync(
+        model.display.length > 0 && time.visibleRange().to < model.display.length - 1,
+        layout.axisWidth,
+        AXIS_HEIGHT,
+      )
     }
     const ghostAlpha = ghost ? 1 - (now - ghost.start) / MOTION.crossfadeMs : 0
     if (ghost && ghostAlpha <= 0) ghost = null
-    drawOverlay(surface.overlayCtx, frame(now), crosshair, { separator: hoverSeparator, ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null })
+    drawOverlay(surface.overlayCtx, frame(now), crosshair, {
+      separator: hoverSeparator,
+      ghost: ghost ? { image: ghost.canvas, alpha: ghostAlpha } : null,
+    })
     // 可画层还在动：顶层的只续上层画布，其余的续主层。
     let animatingTop = false
     let animatingMain = false
@@ -430,16 +565,27 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
 
   function emitCrosshair() {
-    const bar = crosshair ? model.raw[crosshair.index] ?? null : null
-    const hovered = crosshair ? model.panes[paneAt(model.boxes(), crosshair.y)] ?? null : null
-    const event: CrosshairEvent = crosshair && bar
-      ? { index: crosshair.index, bar, pane: hovered?.id ?? null, price: hovered ? hovered.price.priceAt(crosshair.y - hovered.box.top) : null, x: time.xOf(crosshair.index), y: crosshair.y }
-      : { index: null, bar: null, pane: null, price: null, x: null, y: null }
+    const bar = crosshair ? (model.raw[crosshair.index] ?? null) : null
+    const hovered = crosshair ? (model.panes[paneAt(model.boxes(), crosshair.y)] ?? null) : null
+    const event: CrosshairEvent =
+      crosshair && bar
+        ? {
+            index: crosshair.index,
+            bar,
+            pane: hovered?.id ?? null,
+            price: hovered ? hovered.price.priceAt(crosshair.y - hovered.box.top) : null,
+            x: time.xOf(crosshair.index),
+            y: crosshair.y,
+          }
+        : { index: null, bar: null, pane: null, price: null, x: null, y: null }
     for (const listener of crosshairListeners) listener(event)
   }
 
   function moveCrosshair(x: number, y: number) {
-    if (model.display.length === 0 || x >= layout.paneWidth || y >= layout.paneHeight || x < 0 || y < 0) { setCrosshair(null); return }
+    if (model.display.length === 0 || x >= layout.paneWidth || y >= layout.paneHeight || x < 0 || y < 0) {
+      setCrosshair(null)
+      return
+    }
     const index = Math.min(model.display.length - 1, Math.max(0, Math.round(time.indexAt(x))))
     setCrosshair({ index, y })
   }
@@ -474,13 +620,20 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }, 1000)
   relayout()
 
-  const subscribe = <T>(set: Set<T>, listener: T) => { set.add(listener); return () => { set.delete(listener) } }
+  const subscribe = <T>(set: Set<T>, listener: T) => {
+    set.add(listener)
+    return () => {
+      set.delete(listener)
+    }
+  }
 
   return {
     element: surface.root,
     invalidate,
     stopMotion,
-    cancelZoom() { zoomTarget = null },
+    cancelZoom() {
+      zoomTarget = null
+    },
     zoomTo,
     zoomBase: () => zoomTarget ?? time.barSpacing,
     animateReset,
@@ -517,7 +670,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       invalidate()
     },
     optionsChanged(restyled, colors) {
-      if (restyled) { crossfade(); snapTicks = true }
+      if (restyled) {
+        crossfade()
+        snapTicks = true
+      }
       if (colors) latest.paint(model.options.colors)
       syncShown()
       invalidate()

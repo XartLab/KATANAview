@@ -3,12 +3,26 @@ import { emptyFilter } from './catalog'
 import { searchInstruments, type Instrument, type Quote24h } from './instruments'
 import { parseSymbolQuery } from './query'
 
-const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument =>
-  ({ ref: `${code}@binance`, code, symbol: code.replace('.P', ''), venue: 'binance', category: 'crypto', product, base, quote, precision: 2, tickSize: 0.01 })
+const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument => ({
+  ref: `${code}@binance`,
+  code,
+  symbol: code.replace('.P', ''),
+  venue: 'binance',
+  category: 'crypto',
+  product,
+  base,
+  quote,
+  precision: 2,
+  tickSize: 0.01,
+})
 
 const INSTRUMENTS = [
-  inst('BTCUSDT', 'BTC', 'USDT', 'spot'), inst('BTCUSDT.P', 'BTC', 'USDT', 'perp'), inst('BTCUSDC', 'BTC', 'USDC', 'spot'), inst('BTCEUR', 'BTC', 'EUR', 'spot'),
-  inst('ETHUSDT', 'ETH', 'USDT', 'spot'), inst('ETHBTC', 'ETH', 'BTC', 'spot'),
+  inst('BTCUSDT', 'BTC', 'USDT', 'spot'),
+  inst('BTCUSDT.P', 'BTC', 'USDT', 'perp'),
+  inst('BTCUSDC', 'BTC', 'USDC', 'spot'),
+  inst('BTCEUR', 'BTC', 'EUR', 'spot'),
+  inst('ETHUSDT', 'ETH', 'USDT', 'spot'),
+  inst('ETHBTC', 'ETH', 'BTC', 'spot'),
   inst('BTTCUSDT', 'BTTC', 'USDT', 'spot'),
   inst('WBTCUSDT', 'WBTC', 'USDT', 'spot'),
 ]
@@ -21,13 +35,19 @@ const QUOTES = new Map<string, Quote24h>([
   ['WBTCUSDT@binance', { last: 62000, changePercent: 1, quoteVolume: 1e7 }],
 ])
 
-const search = (text: string, filter = emptyFilter()) => searchInstruments(INSTRUMENTS, QUOTES, parseSymbolQuery(text), filter)
+const search = (text: string, filter = emptyFilter()) =>
+  searchInstruments(INSTRUMENTS, QUOTES, parseSymbolQuery(text), filter)
 
 describe('品种搜索（按资产分组，照 OpenMarket）', () => {
   it('不输入时按成交额排资产，资产内按成交额排合约', () => {
     const rows = search('')
     expect(rows.map((row) => row.base)).toEqual(['BTC', 'ETH', 'WBTC', 'BTTC'])
-    expect(rows[0].instruments.map((item) => item.instrument.code)).toEqual(['BTCUSDT.P', 'BTCUSDT', 'BTCUSDC', 'BTCEUR'])
+    expect(rows[0].instruments.map((item) => item.instrument.code)).toEqual([
+      'BTCUSDT.P',
+      'BTCUSDT',
+      'BTCUSDC',
+      'BTCEUR',
+    ])
   })
 
   it('资产名完全相同排最前，其次开头相同，再次包含（含交易对里出现的）', () => {
@@ -36,7 +56,9 @@ describe('品种搜索（按资产分组，照 OpenMarket）', () => {
   })
 
   it('关键词筛：永续、计价货币', () => {
-    expect(search('btc perp').flatMap((row) => row.instruments.map((item) => item.instrument.code))).toEqual(['BTCUSDT.P'])
+    expect(search('btc perp').flatMap((row) => row.instruments.map((item) => item.instrument.code))).toEqual([
+      'BTCUSDT.P',
+    ])
     expect(search('usdc').flatMap((row) => row.instruments.map((item) => item.instrument.code))).toEqual(['BTCUSDC'])
   })
 

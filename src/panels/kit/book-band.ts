@@ -30,7 +30,8 @@ export function bandSides(bids: readonly DepthLevel[], asks: readonly DepthLevel
 }
 
 /** 实时整本（价格 → 量）换成档的列表。 */
-export const levelsOf = (side: ReadonlyMap<number, number>): DepthLevel[] => [...side].map(([price, amount]) => ({ price, amount }))
+export const levelsOf = (side: ReadonlyMap<number, number>): DepthLevel[] =>
+  [...side].map(([price, amount]) => ({ price, amount }))
 
 /**
  * 向数据源要历史时按多宽合并、每侧要几档：离中间价 2.5% 分成约 200 档，档宽是最小价位的整数倍。

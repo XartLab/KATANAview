@@ -7,7 +7,8 @@ module.exports = {
     {
       name: 'no-circular',
       severity: 'error',
-      comment: '不许运行时的循环依赖（加载顺序会出错，也说明职责没分清）。只经过 import type 的环不算：类型在编译后就没了。',
+      comment:
+        '不许运行时的循环依赖（加载顺序会出错，也说明职责没分清）。只经过 import type 的环不算：类型在编译后就没了。',
       from: {},
       to: { circular: true, viaOnly: { dependencyTypesNot: ['type-only'] } },
     },
@@ -35,7 +36,8 @@ module.exports = {
     {
       name: 'app-uses-package-entry',
       severity: 'error',
-      comment: '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market）引入，不许伸手进包的内部文件。',
+      comment:
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market）引入，不许伸手进包的内部文件。',
       from: { path: '^src/' },
       to: { path: '^packages/[^/]+/src/(?!index\\.ts$)', pathNot: '^packages/chart/src/gpu/index\\.ts$' },
     },
@@ -49,7 +51,8 @@ module.exports = {
     {
       name: 'app-gpu-in-paint-worker-only',
       severity: 'error',
-      comment: 'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
+      comment:
+        'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
       from: { path: '^src/main\\.tsx$' },
       to: { path: '^packages/chart/src/gpu/', reachable: true },
     },
@@ -79,7 +82,8 @@ module.exports = {
     {
       name: 'app-analysis-below-panels',
       severity: 'error',
-      comment: 'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
+      comment:
+        'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
       from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(?!analysis/|ui/|styles/|connections/)' },
     },
@@ -173,7 +177,8 @@ module.exports = {
     {
       name: 'chart-gpu-beside-render',
       severity: 'error',
-      comment: 'gpu（three.js 的舞台与层）跟 render 同一级：只用 model 的数据与计算，不碰 Canvas 画法、可画层、DOM、公开接口与数据源。',
+      comment:
+        'gpu（three.js 的舞台与层）跟 render 同一级：只用 model 的数据与计算，不碰 Canvas 画法、可画层、DOM、公开接口与数据源。',
       from: { path: '^packages/chart/src/gpu/', pathNot: '\\.test\\.ts$' },
       to: { path: '^packages/chart/src/(render|primitives|view|api|data|studies)/' },
     },

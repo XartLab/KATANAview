@@ -27,22 +27,33 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
     name: panelName(widget.kind),
     title: widget.title ?? null,
     built: isBuilt(widget.kind),
-    status: isBuilt(widget.kind) ? spec.status?.(widget) ?? 'disconnected' : 'unbuilt',
+    status: isBuilt(widget.kind) ? (spec.status?.(widget) ?? 'disconnected') : 'unbuilt',
     symbol: widget.symbol,
     group: widget.group,
     settings: resolveSettings(spec, widget.config.settings),
     overrides: widget.config.settings,
     columns: resolveColumns(spec.columns, widget.config.columns),
-    toolbar: { visible: tools.filter((entry) => !entry.hidden).map((entry) => entry.tool.id), hidden: tools.filter((entry) => entry.hidden).map((entry) => entry.tool.id) },
+    toolbar: {
+      visible: tools.filter((entry) => !entry.hidden).map((entry) => entry.tool.id),
+      hidden: tools.filter((entry) => entry.hidden).map((entry) => entry.tool.id),
+    },
     layers: widget.config.layers.map((layer) => ({ ...layer, name: spec.layerName?.(layer) ?? layer.ref })),
     template: widget.config.template,
     templateDirty: templateDirty(spec, book, widget.config),
   }
 }
 
-const flattenCatalog = (entries: readonly CatalogEntry[], path: string[] = []): { kind: string; name: string; path: string[]; built: boolean }[] =>
-  entries.flatMap((entry) => entry.type === 'item' ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
-    : entry.type === 'group' ? flattenCatalog(entry.entries, [...path, entry.name]) : [])
+const flattenCatalog = (
+  entries: readonly CatalogEntry[],
+  path: string[] = [],
+): { kind: string; name: string; path: string[]; built: boolean }[] =>
+  entries.flatMap((entry) =>
+    entry.type === 'item'
+      ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
+      : entry.type === 'group'
+        ? flattenCatalog(entry.entries, [...path, entry.name])
+        : [],
+  )
 
 export function createAgentApi(controller: ConsoleController) {
   const log: AgentLogEntry[] = []
@@ -83,7 +94,12 @@ export function createAgentApi(controller: ConsoleController) {
         tabs: spec.tabs,
         fields: spec.fields,
         columns: spec.columns ?? [],
-        tools: (spec.tools ?? []).map((tool) => ({ id: tool.id, label: tool.label, side: tool.side, keep: tool.keep ?? false })),
+        tools: (spec.tools ?? []).map((tool) => ({
+          id: tool.id,
+          label: tool.label,
+          side: tool.side,
+          keep: tool.keep ?? false,
+        })),
       }
     },
     exec: (widgetId: string, action: PanelAction): ActionResult => {
@@ -107,10 +123,16 @@ export function createAgentApi(controller: ConsoleController) {
       record({ at: new Date().toISOString(), source: 'agent', alerts: true, action, result })
       return result
     },
-    addPanel: (kind: string, target: { workspaceId?: string; paneId?: string } = {}): ActionResult & { widgetId?: string } => {
-      const workspace = target.workspaceId ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId) : controller.activeWorkspace()
+    addPanel: (
+      kind: string,
+      target: { workspaceId?: string; paneId?: string } = {},
+    ): ActionResult & { widgetId?: string } => {
+      const workspace = target.workspaceId
+        ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId)
+        : controller.activeWorkspace()
       if (!workspace) return { ok: false, message: '工作区不存在' }
-      if (!isPanelKind(kind)) return { ok: false, message: `没有面板 ${kind}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}` }
+      if (!isPanelKind(kind))
+        return { ok: false, message: `没有面板 ${kind}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}` }
       const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
     },
@@ -125,7 +147,9 @@ export function createAgentApi(controller: ConsoleController) {
 export type KatanaAgentApi = ReturnType<typeof createAgentApi>
 
 declare global {
-  interface Window { katana?: KatanaAgentApi }
+  interface Window {
+    katana?: KatanaAgentApi
+  }
 }
 
 export function installAgentBridge(controller: ConsoleController) {

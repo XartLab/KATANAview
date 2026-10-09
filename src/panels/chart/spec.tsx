@@ -1,4 +1,19 @@
-import { CalendarDays, Camera, ChartCandlestick, Eye, Grid3x3, LayoutGrid, Layers, Link2, ListTree, MousePointer2, PanelRight, Pencil, Scaling, Settings } from 'lucide-react'
+import {
+  CalendarDays,
+  Camera,
+  ChartCandlestick,
+  Eye,
+  Grid3x3,
+  LayoutGrid,
+  Layers,
+  Link2,
+  ListTree,
+  MousePointer2,
+  PanelRight,
+  Pencil,
+  Scaling,
+  Settings,
+} from 'lucide-react'
 import { parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -13,7 +28,35 @@ import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
-import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, ORDER_FLOW_MINUTES, ORDER_FLOW_SHAPES, ORDER_FLOW_TRADES, PRICE_MERGE, TPO_DISPLAY, TPO_PERIODS, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
+import {
+  AXIS_LABEL,
+  BAR_TYPES,
+  FOOTPRINT_COLORS,
+  FOOTPRINT_CONTENT,
+  FOOTPRINT_MODE,
+  ORDER_FLOW_MINUTES,
+  ORDER_FLOW_SHAPES,
+  ORDER_FLOW_TRADES,
+  PRICE_MERGE,
+  TPO_DISPLAY,
+  TPO_PERIODS,
+  CHART_TYPE_GROUPS,
+  CHART_TYPES,
+  choice,
+  chooseTimeframe,
+  COLOR_HINT,
+  CURSORS,
+  hideEntries,
+  labelOf,
+  scaleEntries,
+  SCALES,
+  SESSIONS,
+  set,
+  timeframeEntries,
+  timeframeLabel,
+  TIMEFRAMES,
+  toggle,
+} from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
@@ -26,27 +69,128 @@ import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompa
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
 const fields: FieldSpec[] = [
-  { key: 'barType', label: '柱类型', tab: 'interval', type: 'enum', default: 'time', options: BAR_TYPES, sync: 'interval' },
-  { key: 'timeframe', label: '时间框架', tab: 'interval', type: 'enum', default: 'M5', options: TIMEFRAMES, sync: 'interval' },
-  { key: 'barSize', label: '非时间柱大小', tab: 'source', type: 'number', default: 500, min: 1, max: 1_000_000, sync: 'interval', tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）' },
-  { key: 'reversalValue', label: 'Reversal 回撤', tab: 'source', type: 'number', default: 500, min: 1, max: 1_000_000, sync: 'interval', tip: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱' },
-  { key: 'loadDays', label: '加载天数', tab: 'source', type: 'number', default: 1, min: 1, max: 30, sync: 'interval', tip: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起' },
-  { key: 'priceMerge', label: '价位合并（几个最小价位并一档）', tab: 'source', type: 'enum', default: '1', options: PRICE_MERGE, tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上' },
-  { key: 'favoriteTimeframes', label: '收藏的时间框架', tab: 'interval', type: 'multi', default: ['M5', 'H1', 'D'], options: TIMEFRAMES.map(([id]) => [id, id] as const) },
+  {
+    key: 'barType',
+    label: '柱类型',
+    tab: 'interval',
+    type: 'enum',
+    default: 'time',
+    options: BAR_TYPES,
+    sync: 'interval',
+  },
+  {
+    key: 'timeframe',
+    label: '时间框架',
+    tab: 'interval',
+    type: 'enum',
+    default: 'M5',
+    options: TIMEFRAMES,
+    sync: 'interval',
+  },
+  {
+    key: 'barSize',
+    label: '非时间柱大小',
+    tab: 'source',
+    type: 'number',
+    default: 500,
+    min: 1,
+    max: 1_000_000,
+    sync: 'interval',
+    tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）',
+  },
+  {
+    key: 'reversalValue',
+    label: 'Reversal 回撤',
+    tab: 'source',
+    type: 'number',
+    default: 500,
+    min: 1,
+    max: 1_000_000,
+    sync: 'interval',
+    tip: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱',
+  },
+  {
+    key: 'loadDays',
+    label: '加载天数',
+    tab: 'source',
+    type: 'number',
+    default: 1,
+    min: 1,
+    max: 30,
+    sync: 'interval',
+    tip: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起',
+  },
+  {
+    key: 'priceMerge',
+    label: '价位合并（几个最小价位并一档）',
+    tab: 'source',
+    type: 'enum',
+    default: '1',
+    options: PRICE_MERGE,
+    tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+  },
+  {
+    key: 'favoriteTimeframes',
+    label: '收藏的时间框架',
+    tab: 'interval',
+    type: 'multi',
+    default: ['M5', 'H1', 'D'],
+    options: TIMEFRAMES.map(([id]) => [id, id] as const),
+  },
 
-  { key: 'scaleMode', label: '缩放', tab: 'pane', type: 'enum', default: 'auto', options: [['auto', '自动'], ['manual', '手动']] },
+  {
+    key: 'scaleMode',
+    label: '缩放',
+    tab: 'pane',
+    type: 'enum',
+    default: 'auto',
+    options: [
+      ['auto', '自动'],
+      ['manual', '手动'],
+    ],
+  },
   { key: 'panePadding', label: '窗格内边距', tab: 'pane', type: 'number', default: 8, min: 0, max: 40, unit: 'px' },
   { key: 'rightMarginBars', label: '右侧留白', tab: 'pane', type: 'number', default: 5, min: 0, max: 200, unit: '根' },
   { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
 
-  { key: 'precision', label: '价格精度', tab: 'source', type: 'enum', default: 'auto', options: [['auto', '自动'], ['0', '1'], ['1', '0.1'], ['2', '0.01'], ['3', '0.001'], ['4', '0.0001'], ['5', '0.00001'], ['6', '0.000001']] },
-  { key: 'countdown', label: 'K 线倒计时', tab: 'source', type: 'bool', default: true, tip: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）' },
+  {
+    key: 'precision',
+    label: '价格精度',
+    tab: 'source',
+    type: 'enum',
+    default: 'auto',
+    options: [
+      ['auto', '自动'],
+      ['0', '1'],
+      ['1', '0.1'],
+      ['2', '0.01'],
+      ['3', '0.001'],
+      ['4', '0.0001'],
+      ['5', '0.00001'],
+      ['6', '0.000001'],
+    ],
+  },
+  {
+    key: 'countdown',
+    label: 'K 线倒计时',
+    tab: 'source',
+    type: 'bool',
+    default: true,
+    tip: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）',
+  },
   { key: 'priceLine', label: '现价线', tab: 'source', type: 'bool', default: true },
   { key: 'weekendFilter', label: '过滤周末', tab: 'source', type: 'bool', default: false },
   { key: 'compactLegend', label: '紧凑图例', tab: 'source', type: 'bool', default: false },
-  { key: 'lightCharts', label: '轻量图表', tab: 'source', type: 'bool', default: false, tip: '关闭热力层与装饰动画，给没有独显的机器' },
+  {
+    key: 'lightCharts',
+    label: '轻量图表',
+    tab: 'source',
+    type: 'bool',
+    default: false,
+    tip: '关闭热力层与装饰动画，给没有独显的机器',
+  },
 
   { key: 'chartType', label: '图表类型', tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
   { key: 'upBody', label: '上涨实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
@@ -55,9 +199,33 @@ const fields: FieldSpec[] = [
   { key: 'downBorder', label: '下跌边框', tab: 'style', type: 'color', default: '' },
   { key: 'upWick', label: '上涨影线', tab: 'style', type: 'color', default: '' },
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
-  { key: 'grid', label: '网格', tab: 'style', type: 'enum', default: 'none', options: [['both', '纵横'], ['horizontal', '仅横线'], ['vertical', '仅竖线'], ['none', '无']] },
+  {
+    key: 'grid',
+    label: '网格',
+    tab: 'style',
+    type: 'enum',
+    default: 'none',
+    options: [
+      ['both', '纵横'],
+      ['horizontal', '仅横线'],
+      ['vertical', '仅竖线'],
+      ['none', '无'],
+    ],
+  },
   { key: 'background', label: '背景', tab: 'style', type: 'color', default: '' },
-  { key: 'maxima', label: '极值标注', tab: 'style', type: 'enum', default: 'basic', options: [['off', '关'], ['basic', '最高最低'], ['advanced', '波段高低点']], tip: '可见范围的最高最低价，或每个波段的高低点与涨跌幅' },
+  {
+    key: 'maxima',
+    label: '极值标注',
+    tab: 'style',
+    type: 'enum',
+    default: 'basic',
+    options: [
+      ['off', '关'],
+      ['basic', '最高最低'],
+      ['advanced', '波段高低点'],
+    ],
+    tip: '可见范围的最高最低价，或每个波段的高低点与涨跌幅',
+  },
   { key: 'cursor', label: '鼠标', tab: 'style', type: 'enum', default: 'crosshair', options: CURSORS },
   { key: 'showVolume', label: '成交量', tab: 'style', type: 'bool', default: true },
   { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
@@ -74,66 +242,346 @@ const fields: FieldSpec[] = [
   { key: 'axisBidAsk', label: '买一 / 卖一', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
 
-  { key: 'timezone', label: '时区', tab: 'timeAxis', type: 'enum', default: 'local', options: [['local', '本地'], ['utc', 'UTC'], ['exchange', '交易所']] },
+  {
+    key: 'timezone',
+    label: '时区',
+    tab: 'timeAxis',
+    type: 'enum',
+    default: 'local',
+    options: [
+      ['local', '本地'],
+      ['utc', 'UTC'],
+      ['exchange', '交易所'],
+    ],
+  },
   { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
   { key: 'sessionBands', label: '时段色带', tab: 'timeAxis', type: 'bool', default: false },
   { key: 'extendedShading', label: '盘前盘后阴影', tab: 'timeAxis', type: 'bool', default: true },
 
   { key: 'session', label: '交易会话', tab: 'sessions', type: 'enum', default: '24/7', options: SESSIONS },
-  { key: 'marketSessions', label: '显示市场时段', tab: 'sessions', type: 'multi', default: [], options: [['ny', '纽约'], ['london', '伦敦'], ['tokyo', '东京'], ['cme', 'CME Globex']] },
+  {
+    key: 'marketSessions',
+    label: '显示市场时段',
+    tab: 'sessions',
+    type: 'multi',
+    default: [],
+    options: [
+      ['ny', '纽约'],
+      ['london', '伦敦'],
+      ['tokyo', '东京'],
+      ['cme', 'CME Globex'],
+    ],
+  },
 
   { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
   { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
-  { key: 'footprintContent', group: '显示', label: '内容', tab: 'footprint', type: 'enum', default: 'bidAsk', options: FOOTPRINT_CONTENT },
-  { key: 'footprintMode', group: '显示', label: '显示方式', tab: 'footprint', type: 'enum', default: 'fullRow', options: FOOTPRINT_MODE },
-  { key: 'footprintColors', group: '显示', label: '配色', tab: 'footprint', type: 'enum', default: 'delta', options: FOOTPRINT_COLORS },
+  {
+    key: 'footprintContent',
+    group: '显示',
+    label: '内容',
+    tab: 'footprint',
+    type: 'enum',
+    default: 'bidAsk',
+    options: FOOTPRINT_CONTENT,
+  },
+  {
+    key: 'footprintMode',
+    group: '显示',
+    label: '显示方式',
+    tab: 'footprint',
+    type: 'enum',
+    default: 'fullRow',
+    options: FOOTPRINT_MODE,
+  },
+  {
+    key: 'footprintColors',
+    group: '显示',
+    label: '配色',
+    tab: 'footprint',
+    type: 'enum',
+    default: 'delta',
+    options: FOOTPRINT_COLORS,
+  },
   { key: 'footprintBorders', group: '显示', label: '簇边框', tab: 'footprint', type: 'bool', default: false },
-  { key: 'footprintAutoScale', group: '行', label: '自动行高', tab: 'footprint', type: 'bool', default: true, tip: '照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）' },
-  { key: 'footprintScale', group: '行', label: '每行几个最小价位', tab: 'footprint', type: 'number', default: 1, min: 1, max: 100_000, tip: '关了自动行高时用' },
-  { key: 'footprintValueArea', group: '显示', label: '价值区（70%）', tab: 'footprint', type: 'bool', default: true, tip: '在每根柱左边画一道竖条，标出成交量占七成的那段价位' },
+  {
+    key: 'footprintAutoScale',
+    group: '行',
+    label: '自动行高',
+    tab: 'footprint',
+    type: 'bool',
+    default: true,
+    tip: '照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
+  },
+  {
+    key: 'footprintScale',
+    group: '行',
+    label: '每行几个最小价位',
+    tab: 'footprint',
+    type: 'number',
+    default: 1,
+    min: 1,
+    max: 100_000,
+    tip: '关了自动行高时用',
+  },
+  {
+    key: 'footprintValueArea',
+    group: '显示',
+    label: '价值区（70%）',
+    tab: 'footprint',
+    type: 'bool',
+    default: true,
+    tip: '在每根柱左边画一道竖条，标出成交量占七成的那段价位',
+  },
   { key: 'pocHighlight', group: '显示', label: '高亮最大簇（POC）', tab: 'footprint', type: 'bool', default: true },
   { key: 'imbalance', group: '失衡', label: '失衡高亮', tab: 'footprint', type: 'bool', default: true },
-  { key: 'imbalanceRate', group: '失衡', label: '失衡比例', tab: 'footprint', type: 'number', default: 150, min: 100, max: 1000, unit: '%' },
-  { key: 'imbalanceVolumeFilter', group: '失衡', label: '失衡最小成交量', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
-  { key: 'imbalanceMinDiff', group: '失衡', label: '失衡最小差值', tab: 'footprint', type: 'number', default: 0, min: 0, max: 1_000_000 },
+  {
+    key: 'imbalanceRate',
+    group: '失衡',
+    label: '失衡比例',
+    tab: 'footprint',
+    type: 'number',
+    default: 150,
+    min: 100,
+    max: 1000,
+    unit: '%',
+  },
+  {
+    key: 'imbalanceVolumeFilter',
+    group: '失衡',
+    label: '失衡最小成交量',
+    tab: 'footprint',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1_000_000,
+  },
+  {
+    key: 'imbalanceMinDiff',
+    group: '失衡',
+    label: '失衡最小差值',
+    tab: 'footprint',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1_000_000,
+  },
   { key: 'imbalanceIgnoreZero', group: '失衡', label: '忽略零值价位', tab: 'footprint', type: 'bool', default: true },
   { key: 'imbalanceBold', group: '失衡', label: '失衡数值加粗', tab: 'footprint', type: 'bool', default: false },
-  { key: 'additionalFootprint', group: '叠加', label: '叠加第二足迹', tab: 'footprint', type: 'bool', default: false, tip: '照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面' },
-  { key: 'additionalMode', group: '叠加', label: '第二足迹 · 显示方式', tab: 'footprint', type: 'enum', default: 'volumeProfile', options: FOOTPRINT_MODE },
-  { key: 'additionalColors', group: '叠加', label: '第二足迹 · 配色', tab: 'footprint', type: 'enum', default: 'solid', options: FOOTPRINT_COLORS },
-  { key: 'additionalContent', group: '叠加', label: '第二足迹 · 内容', tab: 'footprint', type: 'enum', default: 'none', options: FOOTPRINT_CONTENT },
+  {
+    key: 'additionalFootprint',
+    group: '叠加',
+    label: '叠加第二足迹',
+    tab: 'footprint',
+    type: 'bool',
+    default: false,
+    tip: '照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面',
+  },
+  {
+    key: 'additionalMode',
+    group: '叠加',
+    label: '第二足迹 · 显示方式',
+    tab: 'footprint',
+    type: 'enum',
+    default: 'volumeProfile',
+    options: FOOTPRINT_MODE,
+  },
+  {
+    key: 'additionalColors',
+    group: '叠加',
+    label: '第二足迹 · 配色',
+    tab: 'footprint',
+    type: 'enum',
+    default: 'solid',
+    options: FOOTPRINT_COLORS,
+  },
+  {
+    key: 'additionalContent',
+    group: '叠加',
+    label: '第二足迹 · 内容',
+    tab: 'footprint',
+    type: 'enum',
+    default: 'none',
+    options: FOOTPRINT_CONTENT,
+  },
 
-  { key: 'tpoPeriod', group: '时段', label: '一个轮廓多长', tab: 'tpo', type: 'enum', default: 'day', options: TPO_PERIODS, tip: '照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓' },
-  { key: 'tpoSessionStart', group: '时段', label: '日、周从几点开始（UTC）', tab: 'tpo', type: 'number', default: 0, min: 0, max: 23 },
-  { key: 'tpoInitialBalance', group: '时段', label: '初始平衡（开头几块）', tab: 'tpo', type: 'number', default: 2, min: 0, max: 50, tip: '在轮廓左边画一道竖线，标出开头几块的高低；0 不画' },
-  { key: 'tpoDisplay', group: '显示', label: '写字母还是画色块', tab: 'tpo', type: 'enum', default: 'letters', options: TPO_DISPLAY, tip: '字母写不下时画色块' },
-  { key: 'tpoSplit', group: '显示', label: '拆开（每块放在自己的时间上）', tab: 'tpo', type: 'bool', default: false, tip: '照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排' },
-  { key: 'tpoValueArea', group: '显示', label: '价值区', tab: 'tpo', type: 'number', default: 70, min: 1, max: 100, unit: '%', tip: '按 TPO 数算，价值区外的字母淡一些' },
-  { key: 'tpoAutoRows', group: '行', label: '自动行高', tab: 'tpo', type: 'bool', default: true, tip: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）' },
-  { key: 'tpoRows', group: '行', label: '每行几个最小价位', tab: 'tpo', type: 'number', default: 1, min: 1, max: 100_000, tip: '关了自动行高时用' },
+  {
+    key: 'tpoPeriod',
+    group: '时段',
+    label: '一个轮廓多长',
+    tab: 'tpo',
+    type: 'enum',
+    default: 'day',
+    options: TPO_PERIODS,
+    tip: '照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓',
+  },
+  {
+    key: 'tpoSessionStart',
+    group: '时段',
+    label: '日、周从几点开始（UTC）',
+    tab: 'tpo',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 23,
+  },
+  {
+    key: 'tpoInitialBalance',
+    group: '时段',
+    label: '初始平衡（开头几块）',
+    tab: 'tpo',
+    type: 'number',
+    default: 2,
+    min: 0,
+    max: 50,
+    tip: '在轮廓左边画一道竖线，标出开头几块的高低；0 不画',
+  },
+  {
+    key: 'tpoDisplay',
+    group: '显示',
+    label: '写字母还是画色块',
+    tab: 'tpo',
+    type: 'enum',
+    default: 'letters',
+    options: TPO_DISPLAY,
+    tip: '字母写不下时画色块',
+  },
+  {
+    key: 'tpoSplit',
+    group: '显示',
+    label: '拆开（每块放在自己的时间上）',
+    tab: 'tpo',
+    type: 'bool',
+    default: false,
+    tip: '照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排',
+  },
+  {
+    key: 'tpoValueArea',
+    group: '显示',
+    label: '价值区',
+    tab: 'tpo',
+    type: 'number',
+    default: 70,
+    min: 1,
+    max: 100,
+    unit: '%',
+    tip: '按 TPO 数算，价值区外的字母淡一些',
+  },
+  {
+    key: 'tpoAutoRows',
+    group: '行',
+    label: '自动行高',
+    tab: 'tpo',
+    type: 'bool',
+    default: true,
+    tip: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
+  },
+  {
+    key: 'tpoRows',
+    group: '行',
+    label: '每行几个最小价位',
+    tab: 'tpo',
+    type: 'number',
+    default: 1,
+    min: 1,
+    max: 100_000,
+    tip: '关了自动行高时用',
+  },
 
-  { key: 'orderFlowTrades', group: '成交', label: '成交', tab: 'orderFlow', type: 'enum', default: 'cumulative', options: ORDER_FLOW_TRADES, tip: '照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样' },
-  { key: 'orderFlowMinutes', group: '成交', label: '加载最近', tab: 'orderFlow', type: 'enum', default: '15', options: ORDER_FLOW_MINUTES, tip: '一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来' },
-  { key: 'orderFlowMinVolume', group: '成交', label: '大单起点（量）', tab: 'orderFlow', type: 'number', default: 0, min: 0, max: 1e12, tip: '到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）' },
-  { key: 'orderFlowShape', group: '显示', label: '形状', tab: 'orderFlow', type: 'enum', default: 'circles', options: ORDER_FLOW_SHAPES },
-  { key: 'orderFlowSize', group: '显示', label: '大圆比字宽出', tab: 'orderFlow', type: 'number', default: 10, min: 1, max: 200, unit: 'px' },
+  {
+    key: 'orderFlowTrades',
+    group: '成交',
+    label: '成交',
+    tab: 'orderFlow',
+    type: 'enum',
+    default: 'cumulative',
+    options: ORDER_FLOW_TRADES,
+    tip: '照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样',
+  },
+  {
+    key: 'orderFlowMinutes',
+    group: '成交',
+    label: '加载最近',
+    tab: 'orderFlow',
+    type: 'enum',
+    default: '15',
+    options: ORDER_FLOW_MINUTES,
+    tip: '一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来',
+  },
+  {
+    key: 'orderFlowMinVolume',
+    group: '成交',
+    label: '大单起点（量）',
+    tab: 'orderFlow',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1e12,
+    tip: '到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）',
+  },
+  {
+    key: 'orderFlowShape',
+    group: '显示',
+    label: '形状',
+    tab: 'orderFlow',
+    type: 'enum',
+    default: 'circles',
+    options: ORDER_FLOW_SHAPES,
+  },
+  {
+    key: 'orderFlowSize',
+    group: '显示',
+    label: '大圆比字宽出',
+    tab: 'orderFlow',
+    type: 'number',
+    default: 10,
+    min: 1,
+    max: 200,
+    unit: 'px',
+  },
   { key: 'orderFlowSmall', group: '显示', label: '小单画成点', tab: 'orderFlow', type: 'bool', default: true },
   { key: 'orderFlowLine', group: '显示', label: '把各笔的价连成线', tab: 'orderFlow', type: 'bool', default: true },
 
-  { key: 'orderQty', label: '数量', tab: 'trading', type: 'number', default: 0, min: 0, max: 1_000_000, tip: '图表头的数量框（ATAS PART_RealEditor）' },
+  {
+    key: 'orderQty',
+    label: '数量',
+    tab: 'trading',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1_000_000,
+    tip: '图表头的数量框（ATAS PART_RealEditor）',
+  },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
   { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
 
   { key: 'showDrawingRail', label: '显示绘图栏', tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: '收起绘图栏', tab: 'drawing', type: 'bool', default: false },
-  { key: 'magnet', label: '磁吸', tab: 'drawing', type: 'enum', default: 'off', options: [['off', '关'], ['weak', '弱'], ['strong', '强']] },
+  {
+    key: 'magnet',
+    label: '磁吸',
+    tab: 'drawing',
+    type: 'enum',
+    default: 'off',
+    options: [
+      ['off', '关'],
+      ['weak', '弱'],
+      ['strong', '强'],
+    ],
+  },
   { key: 'keepDrawing', label: '保持绘图模式', tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: '锁定全部绘图', tab: 'drawing', type: 'bool', default: false },
   { key: 'hideDrawings', label: '隐藏绘图', tab: 'drawing', type: 'bool', default: false },
   { key: 'hideIndicators', label: '隐藏指标', tab: 'drawing', type: 'bool', default: false },
   { key: 'showFavoritesStrip', label: '收藏条', tab: 'drawing', type: 'bool', default: true },
-  { key: 'drawingFavorites', label: '收藏的绘图工具', tab: 'drawing', type: 'multi', default: [], options: ALL_DRAWING_TOOLS.map((tool) => [tool.id, tool.name] as const) },
+  {
+    key: 'drawingFavorites',
+    label: '收藏的绘图工具',
+    tab: 'drawing',
+    type: 'multi',
+    default: [],
+    options: ALL_DRAWING_TOOLS.map((tool) => [tool.id, tool.name] as const),
+  },
 ]
 
 /**
@@ -141,17 +589,36 @@ const fields: FieldSpec[] = [
  */
 function chooseChartType(ctx: PanelContext, id: string) {
   set(ctx, 'chartType', id)
-  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time') set(ctx, 'timeframe', 'M30')
+  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time')
+    set(ctx, 'timeframe', 'M30')
 }
 
-const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => CHART_TYPE_GROUPS.flatMap(([name, ids], index): MenuEntry[] => [
-  ...(index ? [{ type: 'separator' } as const] : []),
-  ...ids.map((id): MenuEntry => ({ type: 'item', label: labelOf(CHART_TYPES, id), hint: index === 0 && id === ids[0] ? name : undefined, checked: ctx.settings.chartType === id, onSelect: () => chooseChartType(ctx, id) })),
-])
+const chartTypeEntries = (ctx: PanelContext): MenuEntry[] =>
+  CHART_TYPE_GROUPS.flatMap(([name, ids], index): MenuEntry[] => [
+    ...(index ? [{ type: 'separator' } as const] : []),
+    ...ids.map((id): MenuEntry => ({
+      type: 'item',
+      label: labelOf(CHART_TYPES, id),
+      hint: index === 0 && id === ids[0] ? name : undefined,
+      checked: ctx.settings.chartType === id,
+      onSelect: () => chooseChartType(ctx, id),
+    })),
+  ])
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '叠加品种…', keys: 'Shift+C', onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }) },
-  { type: 'item', label: '订单簿热力', keys: 'Alt+Shift+H', checked: ctx.settings.heatmapLayer === true, onSelect: () => toggle(ctx, 'heatmapLayer') },
+  {
+    type: 'item',
+    label: '叠加品种…',
+    keys: 'Shift+C',
+    onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }),
+  },
+  {
+    type: 'item',
+    label: '订单簿热力',
+    keys: 'Alt+Shift+H',
+    checked: ctx.settings.heatmapLayer === true,
+    onSelect: () => toggle(ctx, 'heatmapLayer'),
+  },
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
@@ -161,121 +628,369 @@ const STATS: readonly { id: string; label: string; markets: readonly MarketScope
   { id: 'funding', label: '资金费率', markets: ['all', 'crypto'] },
   { id: 'nextEvent', label: '下一事件', markets: 'all' },
 ]
-const statsFor = (market: MarketScope) => STATS.filter((stat) => stat.markets === 'all' || stat.markets.includes(market))
+const statsFor = (market: MarketScope) =>
+  STATS.filter((stat) => stat.markets === 'all' || stat.markets.includes(market))
 
 const NO_DATA = '没有图表数据'
-
 
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
   {
-    id: 'qty', label: '数量', side: 'left',
-    render: (ctx) => <input className={`k-in sm kc-tool-qty${ctx.settings.orderQty === 0 ? ' err' : ''}`} aria-label="数量" title="数量" inputMode="decimal"
-      value={String(ctx.settings.orderQty)} onChange={(event) => { if (event.target.value !== '') set(ctx, 'orderQty', event.target.value) }} />,
-    menu: (ctx) => ({ type: 'item', label: `数量：${ctx.settings.orderQty}`, onSelect: () => ctx.openSettings('trading') }),
+    id: 'qty',
+    label: '数量',
+    side: 'left',
+    render: (ctx) => (
+      <input
+        className={`k-in sm kc-tool-qty${ctx.settings.orderQty === 0 ? ' err' : ''}`}
+        aria-label="数量"
+        title="数量"
+        inputMode="decimal"
+        value={String(ctx.settings.orderQty)}
+        onChange={(event) => {
+          if (event.target.value !== '') set(ctx, 'orderQty', event.target.value)
+        }}
+      />
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: `数量：${ctx.settings.orderQty}`,
+      onSelect: () => ctx.openSettings('trading'),
+    }),
   },
   {
-    id: 'quickTimeframes', label: '收藏的时间框架', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="收藏的时间框架" value={ctx.settings.barType === 'time' ? String(ctx.settings.timeframe) : null}
-      options={(ctx.settings.favoriteTimeframes as string[]).map((id) => [id, id] as const)} onValue={(id) => chooseTimeframe(ctx, id)} />,
-    menu: (ctx) => ({ type: 'submenu', label: '收藏的时间框架', entries: (ctx.settings.favoriteTimeframes as string[]).map((id): MenuEntry => ({ type: 'item', label: id, checked: ctx.settings.barType === 'time' && ctx.settings.timeframe === id, onSelect: () => chooseTimeframe(ctx, id) })) }),
+    id: 'quickTimeframes',
+    label: '收藏的时间框架',
+    side: 'left',
+    render: (ctx) => (
+      <Segmented
+        size="sm"
+        label="收藏的时间框架"
+        value={ctx.settings.barType === 'time' ? String(ctx.settings.timeframe) : null}
+        options={(ctx.settings.favoriteTimeframes as string[]).map((id) => [id, id] as const)}
+        onValue={(id) => chooseTimeframe(ctx, id)}
+      />
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label: '收藏的时间框架',
+      entries: (ctx.settings.favoriteTimeframes as string[]).map((id): MenuEntry => ({
+        type: 'item',
+        label: id,
+        checked: ctx.settings.barType === 'time' && ctx.settings.timeframe === id,
+        onSelect: () => chooseTimeframe(ctx, id),
+      })),
+    }),
   },
   {
-    id: 'timeframe', label: '时间框架', side: 'left',
-    render: (ctx) => <DropdownTool title="时间框架（数字键 1–0 切到收藏）" label={<>{timeframeLabel(ctx)}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={timeframeEntries(ctx)} className="kc-tool-text" />,
+    id: 'timeframe',
+    label: '时间框架',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        title="时间框架（数字键 1–0 切到收藏）"
+        label={
+          <>
+            {timeframeLabel(ctx)}
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={timeframeEntries(ctx)}
+        className="kc-tool-text"
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: `时间框架：${timeframeLabel(ctx)}`, entries: timeframeEntries(ctx) }),
   },
   {
-    id: 'chartType', label: '图表类型', side: 'left',
-    render: (ctx) => <DropdownTool title={`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`} label={<><ChartCandlestick /><span className="kc-caret" aria-hidden="true">▾</span></>} entries={chartTypeEntries(ctx)} />,
-    menu: (ctx) => ({ type: 'submenu', label: `图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`, entries: chartTypeEntries(ctx) }),
+    id: 'chartType',
+    label: '图表类型',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        title={`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`}
+        label={
+          <>
+            <ChartCandlestick />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={chartTypeEntries(ctx)}
+      />
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label: `图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
+      entries: chartTypeEntries(ctx),
+    }),
   },
   {
-    id: 'footprintSettings', label: 'Footprint 设置', side: 'left',
-    render: (ctx) => <ToolButton label="Footprint 设置" onClick={() => ctx.openSettings('footprint')}><Grid3x3 /></ToolButton>,
+    id: 'footprintSettings',
+    label: 'Footprint 设置',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton label="Footprint 设置" onClick={() => ctx.openSettings('footprint')}>
+        <Grid3x3 />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: 'Footprint 设置', onSelect: () => ctx.openSettings('footprint') }),
   },
   {
-    id: 'drawings', label: '绘制对象', side: 'left',
-    render: (ctx) => <ToolButton label="绘制对象" pressed={ctx.settings.showDrawingRail === true} onClick={() => toggle(ctx, 'showDrawingRail')}><Pencil /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '绘制对象', checked: ctx.settings.showDrawingRail === true, onSelect: () => toggle(ctx, 'showDrawingRail') }),
+    id: 'drawings',
+    label: '绘制对象',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="绘制对象"
+        pressed={ctx.settings.showDrawingRail === true}
+        onClick={() => toggle(ctx, 'showDrawingRail')}
+      >
+        <Pencil />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '绘制对象',
+      checked: ctx.settings.showDrawingRail === true,
+      onSelect: () => toggle(ctx, 'showDrawingRail'),
+    }),
   },
   {
-    id: 'indicators', label: '指标', side: 'left',
-    render: (ctx) => <button type="button" className="kc-tool kc-tool-text" title="指标（/）" onClick={() => ctx.openPanelDialog('indicators')}>
-      指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
-    </button>,
+    id: 'indicators',
+    label: '指标',
+    side: 'left',
+    render: (ctx) => (
+      <button
+        type="button"
+        className="kc-tool kc-tool-text"
+        title="指标（/）"
+        onClick={() => ctx.openPanelDialog('indicators')}
+      >
+        指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
+      </button>
+    ),
     menu: (ctx) => ({ type: 'item', label: '指标', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') }),
   },
   {
-    id: 'overlays', label: '覆盖层', side: 'left',
-    render: (ctx) => <DropdownTool title="覆盖层" label={<><Layers /><span>覆盖层</span></>} entries={overlayEntries(ctx)} className="kc-tool-text" />,
+    id: 'overlays',
+    label: '覆盖层',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        title="覆盖层"
+        label={
+          <>
+            <Layers />
+            <span>覆盖层</span>
+          </>
+        }
+        entries={overlayEntries(ctx)}
+        className="kc-tool-text"
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '覆盖层', entries: overlayEntries(ctx) }),
   },
   {
-    id: 'mouse', label: '鼠标', side: 'left',
+    id: 'mouse',
+    label: '鼠标',
+    side: 'left',
     render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={choice(ctx, 'cursor', CURSORS)} />,
     menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: choice(ctx, 'cursor', CURSORS) }),
   },
   {
-    id: 'hide', label: '隐藏', side: 'left',
+    id: 'hide',
+    label: '隐藏',
+    side: 'left',
     render: (ctx) => <DropdownTool title="隐藏绘图 / 指标" label={<Eye />} entries={hideEntries(ctx)} />,
     menu: (ctx) => ({ type: 'submenu', label: '隐藏', entries: hideEntries(ctx) }),
   },
   {
-    id: 'objects', label: '对象树', side: 'left',
-    render: (ctx) => <ToolButton label="对象树" title="对象树（Alt+Shift+O）" onClick={() => ctx.openPanelDialog('objects')}><ListTree /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '对象树', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') }),
+    id: 'objects',
+    label: '对象树',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton label="对象树" title="对象树（Alt+Shift+O）" onClick={() => ctx.openPanelDialog('objects')}>
+        <ListTree />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '对象树',
+      keys: 'Alt+Shift+O',
+      onSelect: () => ctx.openPanelDialog('objects'),
+    }),
   },
   {
-    id: 'templates', label: '模板', side: 'left',
-    render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,
+    id: 'templates',
+    label: '模板',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        label={
+          <>
+            <LayoutGrid />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
+        entries={templateEntries(ctx)}
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
   },
   {
-    id: 'tradingPanel', label: '交易面板', side: 'left',
-    render: (ctx) => <ToolButton label="交易面板" pressed={ctx.settings.showTradingPanel === true} onClick={() => toggle(ctx, 'showTradingPanel')}><PanelRight /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '交易面板', checked: ctx.settings.showTradingPanel === true, onSelect: () => toggle(ctx, 'showTradingPanel') }),
+    id: 'tradingPanel',
+    label: '交易面板',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="交易面板"
+        pressed={ctx.settings.showTradingPanel === true}
+        onClick={() => toggle(ctx, 'showTradingPanel')}
+      >
+        <PanelRight />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '交易面板',
+      checked: ctx.settings.showTradingPanel === true,
+      onSelect: () => toggle(ctx, 'showTradingPanel'),
+    }),
   },
   {
-    id: 'domTrader', label: 'DOM Trader', side: 'left',
-    render: (ctx) => <button type="button" className={`kc-tool kc-tool-text${ctx.settings.domTrader === true ? ' is-on' : ''}`} aria-pressed={ctx.settings.domTrader === true} onClick={() => toggle(ctx, 'domTrader')}>DOM Trader</button>,
-    menu: (ctx) => ({ type: 'item', label: 'DOM Trader', checked: ctx.settings.domTrader === true, onSelect: () => toggle(ctx, 'domTrader') }),
+    id: 'domTrader',
+    label: 'DOM Trader',
+    side: 'left',
+    render: (ctx) => (
+      <button
+        type="button"
+        className={`kc-tool kc-tool-text${ctx.settings.domTrader === true ? ' is-on' : ''}`}
+        aria-pressed={ctx.settings.domTrader === true}
+        onClick={() => toggle(ctx, 'domTrader')}
+      >
+        DOM Trader
+      </button>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: 'DOM Trader',
+      checked: ctx.settings.domTrader === true,
+      onSelect: () => toggle(ctx, 'domTrader'),
+    }),
   },
   {
-    id: 'marketStats', label: '市场统计', side: 'left',
-    render: (ctx) => <span className="kc-tool-stats" title="没有连接时显示「—」">{statsFor(ctx.market).map((stat) => <Lcd key={stat.id} inline label={stat.label} value={null} />)}</span>,
-    menu: (ctx) => ({ type: 'submenu', label: '市场统计', entries: statsFor(ctx.market).map((stat): MenuEntry => ({ type: 'item', label: stat.label, hint: '—', disabled: true, onSelect: () => {} })) }),
+    id: 'marketStats',
+    label: '市场统计',
+    side: 'left',
+    render: (ctx) => (
+      <span className="kc-tool-stats" title="没有连接时显示「—」">
+        {statsFor(ctx.market).map((stat) => (
+          <Lcd key={stat.id} inline label={stat.label} value={null} />
+        ))}
+      </span>
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label: '市场统计',
+      entries: statsFor(ctx.market).map((stat): MenuEntry => ({
+        type: 'item',
+        label: stat.label,
+        hint: '—',
+        disabled: true,
+        onSelect: () => {},
+      })),
+    }),
   },
   {
-    id: 'scale', label: '比例', side: 'right',
+    id: 'scale',
+    label: '比例',
+    side: 'right',
     render: (ctx) => <DropdownTool title="比例" label={<Scaling />} entries={scaleEntries(ctx)} />,
     menu: (ctx) => ({ type: 'submenu', label: '比例', entries: scaleEntries(ctx) }),
   },
   {
-    id: 'linkPriceAxis', label: '链接价格轴', side: 'right',
-    render: (ctx) => <ToolButton label="链接价格轴" pressed={ctx.settings.linkPriceAxis === true} onClick={() => toggle(ctx, 'linkPriceAxis')}><Link2 /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '链接价格轴', checked: ctx.settings.linkPriceAxis === true, onSelect: () => toggle(ctx, 'linkPriceAxis') }),
+    id: 'linkPriceAxis',
+    label: '链接价格轴',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton
+        label="链接价格轴"
+        pressed={ctx.settings.linkPriceAxis === true}
+        onClick={() => toggle(ctx, 'linkPriceAxis')}
+      >
+        <Link2 />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '链接价格轴',
+      checked: ctx.settings.linkPriceAxis === true,
+      onSelect: () => toggle(ctx, 'linkPriceAxis'),
+    }),
   },
   {
-    id: 'screenshot', label: '截图', side: 'right',
-    render: (ctx) => <ToolButton label="截图" title={ctx.instance.symbol ? '截图 Ctrl+Shift+S' : `截图（${NO_DATA}）`} disabled={ctx.instance.symbol === null} onClick={() => saveScreenshot(ctx)}><Camera /></ToolButton>,
-    menu: (ctx) => ({ type: 'item', label: '截图', keys: 'Ctrl+Shift+S', hint: ctx.instance.symbol ? undefined : NO_DATA, disabled: ctx.instance.symbol === null, onSelect: () => saveScreenshot(ctx) }),
+    id: 'screenshot',
+    label: '截图',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton
+        label="截图"
+        title={ctx.instance.symbol ? '截图 Ctrl+Shift+S' : `截图（${NO_DATA}）`}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => saveScreenshot(ctx)}
+      >
+        <Camera />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '截图',
+      keys: 'Ctrl+Shift+S',
+      hint: ctx.instance.symbol ? undefined : NO_DATA,
+      disabled: ctx.instance.symbol === null,
+      onSelect: () => saveScreenshot(ctx),
+    }),
   },
   {
-    id: 'goToDate', label: '转到日期', side: 'right',
-    render: () => <ToolButton label="转到日期" title={`转到日期 Alt+G（${NO_DATA}）`} disabled onClick={() => {}}><CalendarDays /></ToolButton>,
+    id: 'goToDate',
+    label: '转到日期',
+    side: 'right',
+    render: () => (
+      <ToolButton label="转到日期" title={`转到日期 Alt+G（${NO_DATA}）`} disabled onClick={() => {}}>
+        <CalendarDays />
+      </ToolButton>
+    ),
     menu: () => ({ type: 'item', label: '转到日期', hint: NO_DATA, disabled: true, onSelect: () => {} }),
   },
   {
-    id: 'session', label: '交易会话', side: 'right',
-    render: (ctx) => <DropdownTool title="交易会话" label={labelOf(SESSIONS, ctx.settings.session)} entries={choice(ctx, 'session', SESSIONS)} className="kc-tool-text" />,
+    id: 'session',
+    label: '交易会话',
+    side: 'right',
+    render: (ctx) => (
+      <DropdownTool
+        title="交易会话"
+        label={labelOf(SESSIONS, ctx.settings.session)}
+        entries={choice(ctx, 'session', SESSIONS)}
+        className="kc-tool-text"
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '交易会话', entries: choice(ctx, 'session', SESSIONS) }),
   },
   {
-    id: 'settings', label: '设置', side: 'right',
-    render: (ctx) => <ToolButton label="设置" title="设置（?）" onClick={() => ctx.openSettings()}><Settings /></ToolButton>,
+    id: 'settings',
+    label: '设置',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.openSettings()}>
+        <Settings />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: '设置', keys: '?', onSelect: () => ctx.openSettings() }),
   },
 ]
@@ -284,23 +999,37 @@ export const chartSpec: PanelSpec = {
   kind: 'chart',
   // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint、TPO、Order Flow 各单独一页。
   tabs: [
-    ['pane', '面板'], ['source', '来源'], ['style', '样式'], ['priceAxis', '价格轴'], ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'], ['events', '事件'], ['footprint', 'Footprint'], ['tpo', 'TPO'], ['orderFlow', 'Order Flow'], ['trading', '交易'], ['drawing', '绘图'],
+    ['pane', '面板'],
+    ['source', '来源'],
+    ['style', '样式'],
+    ['priceAxis', '价格轴'],
+    ['timeAxis', '时间轴'],
+    ['sessions', '市场时段'],
+    ['events', '事件'],
+    ['footprint', 'Footprint'],
+    ['tpo', 'TPO'],
+    ['orderFlow', 'Order Flow'],
+    ['trading', '交易'],
+    ['drawing', '绘图'],
   ],
   fields,
   settingsTitle: '主图',
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
-  layerName: (layer) => isCompare(layer) ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}` : indicatorDef(layer.ref)?.name ?? layer.ref,
+  layerName: (layer) =>
+    isCompare(layer)
+      ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`
+      : (indicatorDef(layer.ref)?.name ?? layer.ref),
   indicatorLayers: (ref) => ref !== COMPARE_REF,
-  layerInputs: (ref) => ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(ref),
+  layerInputs: (ref) => (ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(ref)),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
-    const color = getComputedStyle(document.documentElement).getPropertyValue(compareColorToken(config.layers.filter(isCompare).length)).trim()
+    const color = getComputedStyle(document.documentElement)
+      .getPropertyValue(compareColorToken(config.layers.filter(isCompare).length))
+      .trim()
     return compareActions(symbol, scale, color)
   },
   tools,
   Body: ChartBody,
   dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog },
-  status: (instance) => instance.symbol === null ? 'no-symbol' : 'disconnected',
+  status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }
-

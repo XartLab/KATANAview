@@ -1,4 +1,20 @@
-import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type PaneInfo, type SeriesApi, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
+import {
+  attachDatafeed,
+  createChart,
+  inferPrecision,
+  SERIES_TYPES,
+  type Bar,
+  type ChartApi,
+  type ChartOptions,
+  type Datafeed,
+  type DeepPartial,
+  type FeedStatus,
+  type PaneInfo,
+  type SeriesApi,
+  type SeriesType,
+  type StudyReadout,
+  type StudySpec,
+} from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
@@ -28,8 +44,8 @@ export function chartPriceAt(id: string, clientY: number): number | null {
 }
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
-export const chartLastPrice = (id: string): number | null => liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null
-
+export const chartLastPrice = (id: string): number | null =>
+  liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null
 
 export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYPES as readonly unknown[]).includes(type)
 
@@ -38,10 +54,14 @@ function token(name: string, fallback: string) {
   return value || fallback
 }
 
-const pick = (value: unknown, fallback: string) => typeof value === 'string' && value.trim() ? value : fallback
+const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
 /** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。 */
-export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid | null, replay = false): DeepPartial<ChartOptions> {
+export function chartOptions(
+  settings: Record<string, unknown>,
+  grid: PriceGrid | null,
+  replay = false,
+): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
@@ -52,7 +72,10 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
   const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
-    precision: settings.precision === 'auto' || settings.precision === undefined ? grid?.precision ?? null : Number(settings.precision),
+    precision:
+      settings.precision === 'auto' || settings.precision === undefined
+        ? (grid?.precision ?? null)
+        : Number(settings.precision),
     colors: {
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),
@@ -89,15 +112,21 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
-      label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
+      label:
+        settings.priceLine === false
+          ? 'off'
+          : ((['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both'),
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
-      countdown: !(replay && settings.barType === 'time') && settings.countdown !== false && settings.axisCountdown !== 'off',
+      countdown:
+        !(replay && settings.barType === 'time') && settings.countdown !== false && settings.axisCountdown !== 'off',
     },
-    maxima: rows ? 'off' : (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
+    maxima: rows
+      ? 'off'
+      : ((['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic'),
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
-    intervalMs: settings.barType === 'time' ? TIMEFRAME_MS[String(settings.timeframe)] ?? null : null,
+    intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
     footprint: footprintOptions(settings, grid),
@@ -110,16 +139,35 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
  * 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
  * compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
  */
-export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[]; compares: Record<string, { close: number | null; precision: number }>; latest: boolean }
+export type LegendValues = {
+  bar: Bar
+  previousClose: number | null
+  precision: number
+  studies: StudyReadout[]
+  compares: Record<string, { close: number | null; precision: number }>
+  latest: boolean
+}
 
-function readLegend(api: ChartApi, index: number | null, compares: ReadonlyMap<string, CompareEntry>): LegendValues | null {
+function readLegend(
+  api: ChartApi,
+  index: number | null,
+  compares: ReadonlyMap<string, CompareEntry>,
+): LegendValues | null {
   const bars = api.mainSeries().bars()
   const at = index ?? bars.length - 1
   const bar = bars[at]
   if (!bar) return null
   const values: LegendValues['compares'] = {}
-  for (const [id, { series }] of compares) values[id] = { close: series.barAt(at)?.close ?? null, precision: inferPrecision(series.bars()) }
-  return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at), compares: values, latest: index === null }
+  for (const [id, { series }] of compares)
+    values[id] = { close: series.barAt(at)?.close ?? null, precision: inferPrecision(series.bars()) }
+  return {
+    bar,
+    previousClose: bars[at - 1]?.close ?? null,
+    precision: api.options().precision ?? inferPrecision(bars),
+    studies: api.studyReadout(at),
+    compares: values,
+    latest: index === null,
+  }
 }
 
 /**
@@ -133,7 +181,19 @@ type CompareEntry = { key: string; series: SeriesApi; detach: (() => void) | nul
 /** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
 export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
 
-export function LiveChart({ ctx, connect, symbol, grid, replay, studies, compares, onLegend, onStatus, onCompareStatus, onPanes }: {
+export function LiveChart({
+  ctx,
+  connect,
+  symbol,
+  grid,
+  replay,
+  studies,
+  compares,
+  onLegend,
+  onStatus,
+  onCompareStatus,
+  onPanes,
+}: {
   ctx: PanelContext
   connect: ChartConnect
   symbol: string
@@ -159,12 +219,17 @@ export function LiveChart({ ctx, connect, symbol, grid, replay, studies, compare
     const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay))
     liveCharts.set(id, chart)
     setApi(chart)
-    return () => { liveCharts.delete(id); chart.remove() }
+    return () => {
+      liveCharts.delete(id)
+      chart.remove()
+    }
     // 引擎只建一次；设置变化走下面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, grid, replay)) }, [api, ctx.settings, grid, replay])
+  useEffect(() => {
+    api?.applyOptions(chartOptions(ctx.settings, grid, replay))
+  }, [api, ctx.settings, grid, replay])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
@@ -182,7 +247,10 @@ export function LiveChart({ ctx, connect, symbol, grid, replay, studies, compare
   useEffect(() => {
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
-    return connect(api, (status) => { api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } }); onStatus(status) })
+    return connect(api, (status) => {
+      api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } })
+      onStatus(status)
+    })
   }, [api, connect, onStatus])
 
   useEffect(() => {
@@ -198,28 +266,45 @@ export function LiveChart({ ctx, connect, symbol, grid, replay, studies, compare
     if (!api) return
     const entries = series.current
     const wanted = new Set(compares.map((compare) => compare.id))
-    const drop = (id: string, entry: CompareEntry) => { entry.detach?.(); entry.series.remove(); entries.delete(id) }
+    const drop = (id: string, entry: CompareEntry) => {
+      entry.detach?.()
+      entry.series.remove()
+      entries.delete(id)
+    }
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
       const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
       const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
       const entry = entries.get(compare.id)
-      if (entry?.key === key) { entry.series.applyOptions(options); continue }
+      if (entry?.key === key) {
+        entry.series.applyOptions(options)
+        continue
+      }
       if (entry) drop(compare.id, entry)
       const added = api.addSeries(compare.style, options)
-      const detach = compare.feed ? attachDatafeed(api, compare.feed, {
-        symbol: compare.symbol, interval: compare.interval, series: added,
-        onStatus: (status) => { compareStatus.current(compare.id, status); onLegend(readLegend(api, hovered.current, entries)) },
-      }).detach : null
+      const detach = compare.feed
+        ? attachDatafeed(api, compare.feed, {
+            symbol: compare.symbol,
+            interval: compare.interval,
+            series: added,
+            onStatus: (status) => {
+              compareStatus.current(compare.id, status)
+              onLegend(readLegend(api, hovered.current, entries))
+            },
+          }).detach
+        : null
       entries.set(compare.id, { key, series: added, detach })
     }
     onLegend(readLegend(api, hovered.current, entries))
   }, [api, compares, onLegend])
   // 图表拆掉时断开比较品种的数据源（序列跟着图表一起没了）。
-  useEffect(() => () => {
-    for (const entry of series.current.values()) entry.detach?.()
-    series.current.clear()
-  }, [api])
+  useEffect(
+    () => () => {
+      for (const entry of series.current.values()) entry.detach?.()
+      series.current.clear()
+    },
+    [api],
+  )
 
   useEffect(() => {
     if (!api) return
@@ -271,14 +356,18 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
   useEffect(() => {
     if (!api) return
     return api.subscribeDblClick((event) => {
-      if (event.hovered?.startsWith(ALERT_LINE)) openDialog({ type: 'alert', id: event.hovered.slice(ALERT_LINE.length) })
+      if (event.hovered?.startsWith(ALERT_LINE))
+        openDialog({ type: 'alert', id: event.hovered.slice(ALERT_LINE.length) })
     })
   }, [api, openDialog])
   // 图表一起拆掉时线不用一条条摘（引擎已经没了），只退订。
-  useEffect(() => () => {
-    for (const entry of lines.current.values()) entry.stop()
-    lines.current.clear()
-  }, [api])
+  useEffect(
+    () => () => {
+      for (const entry of lines.current.values()) entry.stop()
+      lines.current.clear()
+    },
+    [api],
+  )
 }
 
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */

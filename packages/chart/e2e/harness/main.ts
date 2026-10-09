@@ -28,11 +28,15 @@ export type Harness = {
   frames(count?: number): Promise<void>
 }
 
-const frames = (count = 2) => new Promise<void>((resolve) => {
-  let left = count
-  const tick = () => { if (--left <= 0) resolve(); else requestAnimationFrame(tick) }
-  requestAnimationFrame(tick)
-})
+const frames = (count = 2) =>
+  new Promise<void>((resolve) => {
+    let left = count
+    const tick = () => {
+      if (--left <= 0) resolve()
+      else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
 
 const harness: Harness = {
   chart: null,
@@ -43,9 +47,18 @@ const harness: Harness = {
   cvd: CVD,
   async mount(options = {}, setup = {}) {
     harness.chart?.remove()
-    await Promise.all(['400 11px', '600 11px', '700 12px'].map((font) => document.fonts.load(`${font} "Inter Variable"`)))
-    const chart = createChart(document.getElementById('chart')!, { ...STILL, ...options, lastPrice: { ...STILL.lastPrice, ...options.lastPrice }, timeScale: { ...options.timeScale, ...(setup.spacing ? { barSpacing: setup.spacing } : {}) } })
-    chart.subscribeVisibleRange((range) => { harness.range = range })
+    await Promise.all(
+      ['400 11px', '600 11px', '700 12px'].map((font) => document.fonts.load(`${font} "Inter Variable"`)),
+    )
+    const chart = createChart(document.getElementById('chart')!, {
+      ...STILL,
+      ...options,
+      lastPrice: { ...STILL.lastPrice, ...options.lastPrice },
+      timeScale: { ...options.timeScale, ...(setup.spacing ? { barSpacing: setup.spacing } : {}) },
+    })
+    chart.subscribeVisibleRange((range) => {
+      harness.range = range
+    })
     chart.mainSeries().setData(HISTORY)
     harness.chart = chart
     await frames(3)

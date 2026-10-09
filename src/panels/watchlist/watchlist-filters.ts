@@ -1,4 +1,12 @@
-import { CATEGORIES, PRODUCTS, categoryName, productName, venueById, type Category, type ProductType } from '@katanaview/market'
+import {
+  CATEGORIES,
+  PRODUCTS,
+  categoryName,
+  productName,
+  venueById,
+  type Category,
+  type ProductType,
+} from '@katanaview/market'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
 // 自选的筛选 chip（照 OpenMarket 控制条的 Asset class、Exchanges、Market type）：每个 chip 一个设置项，'all' 是不限。
@@ -9,10 +17,18 @@ export type FilterKind = 'assetClass' | 'venue' | 'product'
 const ALL_LABEL: Record<FilterKind, string> = { assetClass: '全部资产', venue: '全部交易所', product: '全部类型' }
 
 const optionName = (kind: FilterKind, id: string) =>
-  kind === 'assetClass' ? categoryName(id as Category) : kind === 'product' ? productName(id as ProductType) : venueById(id)?.name ?? id
+  kind === 'assetClass'
+    ? categoryName(id as Category)
+    : kind === 'product'
+      ? productName(id as ProductType)
+      : (venueById(id)?.name ?? id)
 
 const allOptions = (kind: FilterKind): string[] =>
-  kind === 'assetClass' ? CATEGORIES.map(([id]) => id).filter((id) => id !== 'all') : kind === 'product' ? PRODUCTS.map(([id]) => id) : []
+  kind === 'assetClass'
+    ? CATEGORIES.map(([id]) => id).filter((id) => id !== 'all')
+    : kind === 'product'
+      ? PRODUCTS.map(([id]) => id)
+      : []
 
 export const filterValue = (ctx: PanelContext, kind: FilterKind): string => String(ctx.settings[kind] ?? 'all')
 
@@ -31,6 +47,11 @@ export function filterEntries(ctx: PanelContext, kind: FilterKind, present: read
   return [
     { type: 'item', label: ALL_LABEL[kind], checked: value === 'all', onSelect: () => select('all') },
     ...(ids.length ? [{ type: 'separator' } as const] : []),
-    ...ids.map((id): MenuEntry => ({ type: 'item', label: optionName(kind, id), checked: value === id, onSelect: () => select(id) })),
+    ...ids.map((id): MenuEntry => ({
+      type: 'item',
+      label: optionName(kind, id),
+      checked: value === id,
+      onSelect: () => select(id),
+    })),
   ]
 }

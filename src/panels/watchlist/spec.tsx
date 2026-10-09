@@ -15,12 +15,37 @@ import { WatchlistListTool } from './WatchlistListTool'
 // 工具条就是 OpenMarket 的控制条：列表、筛选 chip、添加、齿轮。
 
 const fields: FieldSpec[] = [
-  { key: 'density', label: '行距', tab: 'table', type: 'enum', default: 'comfortable', options: [['comfortable', '宽松'], ['compact', '紧凑']], tip: '宽松：名字下面写交易所；紧凑：一行一个品种' },
+  {
+    key: 'density',
+    label: '行距',
+    tab: 'table',
+    type: 'enum',
+    default: 'comfortable',
+    options: [
+      ['comfortable', '宽松'],
+      ['compact', '紧凑'],
+    ],
+    tip: '宽松：名字下面写交易所；紧凑：一行一个品种',
+  },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
   { key: 'list', label: '列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
-  { key: 'assetClass', label: '资产类', tab: 'view', type: 'enum', default: 'all', options: [['all', '全部资产'], ...CATEGORIES.filter(([id]) => id !== 'all')] },
+  {
+    key: 'assetClass',
+    label: '资产类',
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: [['all', '全部资产'], ...CATEGORIES.filter(([id]) => id !== 'all')],
+  },
   { key: 'venue', label: '交易所', tab: 'view', type: 'text', default: 'all', maxLength: 32 },
-  { key: 'product', label: '市场类型', tab: 'view', type: 'enum', default: 'all', options: [['all', '全部类型'], ...PRODUCTS] },
+  {
+    key: 'product',
+    label: '市场类型',
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: [['all', '全部类型'], ...PRODUCTS],
+  },
 ]
 
 const columns: ColumnSpec[] = [
@@ -33,18 +58,28 @@ const columns: ColumnSpec[] = [
 ]
 
 const filterTool = (kind: FilterKind, label: string): ToolSpec => ({
-  id: kind, label, side: 'left',
+  id: kind,
+  label,
+  side: 'left',
   render: (ctx) => <WatchlistFilterTool ctx={ctx} kind={kind} />,
   // ⋮ 菜单里没法读列表，交易所列全部。
-  menu: (ctx) => ({ type: 'submenu', label, entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null) }),
+  menu: (ctx) => ({
+    type: 'submenu',
+    label,
+    entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null),
+  }),
 })
 
-const addSymbols = (ctx: PanelContext) => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
+const addSymbols = (ctx: PanelContext) =>
+  ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
 
 const tools: ToolSpec[] = [
   groupTool,
   {
-    id: 'list', label: '列表', side: 'left', keep: true,
+    id: 'list',
+    label: '列表',
+    side: 'left',
+    keep: true,
     render: (ctx) => <WatchlistListTool ctx={ctx} />,
     menu: (ctx): MenuEntry => ({ type: 'item', label: '列表…', onSelect: () => ctx.openPanelDialog('lists') }),
   },
@@ -52,13 +87,25 @@ const tools: ToolSpec[] = [
   filterTool('venue', '交易所'),
   filterTool('product', '市场类型'),
   {
-    id: 'add', label: '添加品种', side: 'right',
-    render: (ctx) => <ToolButton label="添加品种" title="添加品种：打开品种搜索，点一下加进这个列表" onClick={() => addSymbols(ctx)}><Plus /></ToolButton>,
+    id: 'add',
+    label: '添加品种',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton label="添加品种" title="添加品种：打开品种搜索，点一下加进这个列表" onClick={() => addSymbols(ctx)}>
+        <Plus />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: '添加品种…', onSelect: () => addSymbols(ctx) }),
   },
   {
-    id: 'settings', label: '设置', side: 'right',
-    render: (ctx) => <ToolButton label="设置" title="表格设置：列、行距" onClick={() => ctx.openSettings()}><Settings /></ToolButton>,
+    id: 'settings',
+    label: '设置',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton label="设置" title="表格设置：列、行距" onClick={() => ctx.openSettings()}>
+        <Settings />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.openSettings() }),
   },
 ]

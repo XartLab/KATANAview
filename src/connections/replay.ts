@@ -33,14 +33,30 @@ export function replayTime(replay: Replay, wall: number): number {
 /** 追上现在了没有。 */
 export const caughtUp = (replay: Replay, wall: number) => replayTime(replay, wall) >= wall
 
-export const startReplay = (session: number, start: number, speed: number, wall: number): Replay =>
-  ({ session, start, speed, playing: true, wall, time: Math.min(start, wall) })
+export const startReplay = (session: number, start: number, speed: number, wall: number): Replay => ({
+  session,
+  start,
+  speed,
+  playing: true,
+  wall,
+  time: Math.min(start, wall),
+})
 
 /** 播放或暂停：先按旧的走到现在再对齐，回放时刻不跳。 */
-export const playReplay = (replay: Replay, playing: boolean, wall: number): Replay => ({ ...replay, playing, wall, time: replayTime(replay, wall) })
+export const playReplay = (replay: Replay, playing: boolean, wall: number): Replay => ({
+  ...replay,
+  playing,
+  wall,
+  time: replayTime(replay, wall),
+})
 
 /** 换速度：同上，对齐以后按新的速度走。 */
-export const replaySpeed = (replay: Replay, speed: number, wall: number): Replay => ({ ...replay, speed, wall, time: replayTime(replay, wall) })
+export const replaySpeed = (replay: Replay, speed: number, wall: number): Replay => ({
+  ...replay,
+  speed,
+  wall,
+  time: replayTime(replay, wall),
+})
 
 // 这个线程里现在的回放。
 
@@ -57,7 +73,9 @@ export function setReplay(next: Replay | null): void {
 
 export function subscribeReplay(listener: () => void): () => void {
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 let sessions = 0

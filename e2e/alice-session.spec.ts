@@ -6,10 +6,17 @@ import { expectPanel, openPanel } from './support'
 
 const SIM_AGENT = { connected: 'sim', url: 'http://127.0.0.1:47331' }
 const input = (page: Page) => page.getByRole('textbox', { name: '给 Agent 的话' })
-const sessions = (page: Page) => page.evaluate(() => window.panelHarness.actions.flatMap((action) => (action.type === 'set' && action.key === 'session' ? [String(action.value)] : [])))
+const sessions = (page: Page) =>
+  page.evaluate(() =>
+    window.panelHarness.actions.flatMap((action) =>
+      action.type === 'set' && action.key === 'session' ? [String(action.value)] : [],
+    ),
+  )
 
 async function openChat(page: Page) {
-  await page.addInitScript((agent) => { Object.assign(window, { harnessAgent: agent }) }, SIM_AGENT)
+  await page.addInitScript((agent) => {
+    Object.assign(window, { harnessAgent: agent })
+  }, SIM_AGENT)
   await openPanel(page, { kind: 'aliceSession', symbol: null, width: 520, height: 520 })
 }
 
@@ -39,7 +46,9 @@ test('alice-session-request', async ({ page }) => {
   await expect(card).toHaveCount(0)
   // 字是一段一段写出来的：先看到写了一半（带光标），再看到写完。
   await expect(page.locator('.kc-chat-caret')).toHaveCount(1)
-  await expect(page.locator('.kc-chat-text').last()).toContainText('真正的分析要连上本机的 OpenAlice。', { timeout: 10_000 })
+  await expect(page.locator('.kc-chat-text').last()).toContainText('真正的分析要连上本机的 OpenAlice。', {
+    timeout: 10_000,
+  })
   await expect(page.locator('.kc-chat-caret')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '发送' })).toBeVisible()
   // 工具调用收成一行，点开看到参数与结果。

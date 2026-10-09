@@ -3,11 +3,30 @@ import type { Trade } from '@katanaview/chart'
 import { groupSide } from '../kit/grouping'
 import { TradeTally, bestBidIndex, domRows, formatAmount, formatDelta, heat, topForCenter } from './dom-model'
 
-const trade = (price: number, amount: number, side: Trade['side']): Trade => ({ id: `${price}-${amount}-${side}`, time: 0, price, amount, side })
+const trade = (price: number, amount: number, side: Trade['side']): Trade => ({
+  id: `${price}-${amount}-${side}`,
+  time: 0,
+  price,
+  amount,
+  side,
+})
 
 describe('DOM 模型', () => {
   it('买一所在的档位', () => {
-    expect(bestBidIndex(groupSide(new Map([[93_859.9, 1], [93_855.0, 2], [93_850.0, 4]]), 0.1, 100, 'bid'))).toBe(9385)
+    expect(
+      bestBidIndex(
+        groupSide(
+          new Map([
+            [93_859.9, 1],
+            [93_855.0, 2],
+            [93_850.0, 4],
+          ]),
+          0.1,
+          100,
+          'bid',
+        ),
+      ),
+    ).toBe(9385)
     expect(bestBidIndex(new Map())).toBeNull()
   })
 
@@ -26,9 +45,20 @@ describe('DOM 模型', () => {
     const tally = new TradeTally(0.1)
     tally.add([trade(93_870, 2.3, 'buy'), trade(93_870, 1.9, 'sell'), trade(93_860, 2, 'sell')])
     const rows = domRows({
-      bids: new Map([[93_860, 26.14], [93_850, 30.19]]),
-      asks: new Map([[93_870, 1.49], [93_880, 1.88]]),
-      tally, tick: 0.1, step: 100, units: 'base', top: 9388, count: 5,
+      bids: new Map([
+        [93_860, 26.14],
+        [93_850, 30.19],
+      ]),
+      asks: new Map([
+        [93_870, 1.49],
+        [93_880, 1.88],
+      ]),
+      tally,
+      tick: 0.1,
+      step: 100,
+      units: 'base',
+      top: 9388,
+      count: 5,
     })
     expect(rows.map((row) => Math.round(row.price))).toEqual([93_880, 93_870, 93_860, 93_850, 93_840])
     expect(rows.map((row) => row.best)).toEqual([false, false, true, false, false])
@@ -42,7 +72,16 @@ describe('DOM 模型', () => {
   it('美元单位：盘口按价位折算，成交按成交价折算；Delta 不随单位变', () => {
     const tally = new TradeTally(0.1)
     tally.add([trade(100, 1, 'buy'), trade(100, 3, 'sell')])
-    const [row] = domRows({ bids: new Map([[100, 2]]), asks: new Map(), tally, tick: 0.1, step: 1, units: 'usd', top: 1000, count: 1 })
+    const [row] = domRows({
+      bids: new Map([[100, 2]]),
+      asks: new Map(),
+      tally,
+      tick: 0.1,
+      step: 1,
+      units: 'usd',
+      top: 1000,
+      count: 1,
+    })
     expect(row.bid).toBeCloseTo(200)
     expect(row.buys).toBeCloseTo(100)
     expect(row.sells).toBeCloseTo(300)
@@ -51,7 +90,16 @@ describe('DOM 模型', () => {
 
   it('回中间：买一落在第 middle 行', () => {
     const top = topForCenter(9386, 3)
-    const rows = domRows({ bids: new Map([[93_860, 1]]), asks: new Map(), tally: new TradeTally(0.1), tick: 0.1, step: 100, units: 'base', top, count: 7 })
+    const rows = domRows({
+      bids: new Map([[93_860, 1]]),
+      asks: new Map(),
+      tally: new TradeTally(0.1),
+      tick: 0.1,
+      step: 100,
+      units: 'base',
+      top,
+      count: 7,
+    })
     expect(rows.findIndex((row) => row.best)).toBe(3)
   })
 

@@ -3,7 +3,20 @@ import { CLEAR_COMMAND } from '../kit/freeze-clear'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { alertMatches, firstAlert, type TapeAlert } from './tape-alerts'
 import { drawTape, layoutTapeColumns, type TapePalette } from './tape-draw'
-import { RECENT, emptyMeter, filterRows, inRange, mergeTrades, meterAdd, meterRate, meterStrength, quantityOf, recentStats, tapeRows, type TapeRow } from './tape-model'
+import {
+  RECENT,
+  emptyMeter,
+  filterRows,
+  inRange,
+  mergeTrades,
+  meterAdd,
+  meterRate,
+  meterStrength,
+  quantityOf,
+  recentStats,
+  tapeRows,
+  type TapeRow,
+} from './tape-model'
 import type { TapeView } from './tape-settings'
 
 // 逐笔成交带在画图 Worker 里的那一半：先订实时成交、同时拉最近 RECENT 笔历史，按 id 去重合并（跟图表接数据源的做法一样，
@@ -15,10 +28,22 @@ import type { TapeView } from './tape-settings'
 export const TAPE_PAINTER = 'tape'
 
 /** 主线程算好的画法参数：设置解析出的显示参数，加上从 CSS 变量读出的颜色、字体，与价格小数位、冻没冻结、开着的提醒。 */
-export type TapePaintView = TapeView & { palette: TapePalette; font: string; decimals: number; frozen: boolean; alerts: readonly TapeAlert[] }
+export type TapePaintView = TapeView & {
+  palette: TapePalette
+  font: string
+  decimals: number
+  frozen: boolean
+  alerts: readonly TapeAlert[]
+}
 
 /** 回报给主线程：有没有成交、是不是全被筛掉了、每秒几笔与买的占比（还没有成交时是 null）。 */
-export type TapeStatus = { type: 'status'; ready: boolean; filteredOut: boolean; rate: number | null; strength: number | null }
+export type TapeStatus = {
+  type: 'status'
+  ready: boolean
+  filteredOut: boolean
+  rate: number | null
+  strength: number | null
+}
 /** 实时成交合了一条要响的提醒。 */
 export type TapeAlertEvent = { type: 'alert'; id: string; tone: TapeAlert['tone'] }
 
@@ -61,7 +86,13 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
     if (view.cumulative) for (const [id, row] of rowOf) orders.set(id, row)
     else if (view.alerts.some((alert) => alert.mode === 'cumulative')) tapeRows(source, true, orders)
     const range = view.cumulative ? { min: view.cumulativeMin, max: view.cumulativeMax } : null
-    const visible = filterRows(rows, { side: view.side, minNotional: view.minNotional, level1Min: view.level1Min, units: view.units, range })
+    const visible = filterRows(rows, {
+      side: view.side,
+      minNotional: view.minNotional,
+      level1Min: view.level1Min,
+      units: view.units,
+      range,
+    })
     const orderOf = (row: TapeRow) => orders.get(row.id) ?? row
     return { rows, visible, rowOf, orderOf }
   }
@@ -90,9 +121,18 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
   let pending: Trade[] | null = []
   /** 历史回来之前就清空了：历史不要了，只接着收实时的。 */
   let discardHistory = false
-  const stop = env.feed.subscribeTrades!({ symbol: env.symbol }, (batch) => { if (pending) pending.push(...batch); else ring(take(batch)) })
-  const history = env.feed.getTrades ? env.feed.getTrades({ symbol: env.symbol, limit: RECENT, signal: abort.signal }) : Promise.resolve([])
-  const settle = (past: readonly Trade[]) => { const queued = pending ?? []; pending = null; take([...(discardHistory ? [] : past), ...queued]) }
+  const stop = env.feed.subscribeTrades!({ symbol: env.symbol }, (batch) => {
+    if (pending) pending.push(...batch)
+    else ring(take(batch))
+  })
+  const history = env.feed.getTrades
+    ? env.feed.getTrades({ symbol: env.symbol, limit: RECENT, signal: abort.signal })
+    : Promise.resolve([])
+  const settle = (past: readonly Trade[]) => {
+    const queued = pending ?? []
+    pending = null
+    take([...(discardHistory ? [] : past), ...queued])
+  }
   history.then(settle, () => settle([]))
   const timer = setInterval(() => {
     const now = env.now()
@@ -104,7 +144,10 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
   }, RATE_EVERY_MS)
 
   /** 单笔高亮：不累计、下限大于 0 时，量在范围里的那一行。 */
-  const marked = (row: TapeRow) => !view.cumulative && view.separatedMin > 0 && inRange(quantityOf(row, view.units), view.separatedMin, view.separatedMax)
+  const marked = (row: TapeRow) =>
+    !view.cumulative &&
+    view.separatedMin > 0 &&
+    inRange(quantityOf(row, view.units), view.separatedMin, view.separatedMax)
 
   return {
     view(next) {
@@ -122,31 +165,53 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
       if (!view.frozen) frozen = null
       env.invalidate()
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input(input) {
       if (input.type !== 'command' || input.name !== CLEAR_COMMAND) return
       trades = []
       meter = emptyMeter()
       clearedAt = env.now()
       if (frozen) frozen = []
-      if (pending) { pending = []; discardHistory = true }
+      if (pending) {
+        pending = []
+        discardHistory = true
+      }
       report({ rate: null, strength: null })
       env.invalidate()
     },
     draw() {
       if (size.width === 0 || size.height === 0) return
       const { rows, visible, orderOf } = layout(frozen ?? trades)
-      const alertOf = view.alerts.length ? (row: TapeRow) => firstAlert(view.alerts, row, orderOf(row), view.units) : undefined
+      const alertOf = view.alerts.length
+        ? (row: TapeRow) => firstAlert(view.alerts, row, orderOf(row), view.units)
+        : undefined
       const { average, max } = recentStats(rows)
       report({ filteredOut: rows.length > 0 && visible.length === 0 })
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawTape(g, visible, layoutTapeColumns(view.columns, size.width), {
-        width: size.width, height: size.height, rowHeight: view.rowHeight, palette: view.palette,
-        units: view.units, size: view.size, decimals: view.priceDigits ?? view.decimals, milliseconds: view.milliseconds,
-        previousLevel1: view.previousLevel1, average, max, font: view.font, marked, alertOf,
+        width: size.width,
+        height: size.height,
+        rowHeight: view.rowHeight,
+        palette: view.palette,
+        units: view.units,
+        size: view.size,
+        decimals: view.priceDigits ?? view.decimals,
+        milliseconds: view.milliseconds,
+        previousLevel1: view.previousLevel1,
+        average,
+        max,
+        font: view.font,
+        marked,
+        alertOf,
       })
     },
-    dispose() { abort.abort(); stop(); clearInterval(timer) },
+    dispose() {
+      abort.abort()
+      stop()
+      clearInterval(timer)
+    },
   }
 }

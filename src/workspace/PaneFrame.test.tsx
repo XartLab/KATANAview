@@ -5,13 +5,37 @@ import { PaneFrame, type PaneFrameActions } from './PaneFrame'
 
 const noop = () => {}
 const actions: PaneFrameActions = {
-  onFocus: noop, onChoose: noop, onSelectTab: noop, onCloseTab: noop, onMaximize: noop, onClose: noop,
-  onRename: noop, onReplace: noop, onClone: noop, onOpen: noop, onCloseOthers: noop, onCloseAll: noop,
+  onFocus: noop,
+  onChoose: noop,
+  onSelectTab: noop,
+  onCloseTab: noop,
+  onMaximize: noop,
+  onClose: noop,
+  onRename: noop,
+  onReplace: noop,
+  onClone: noop,
+  onOpen: noop,
+  onCloseOthers: noop,
+  onCloseAll: noop,
 }
 
 function emptyPane(position: number) {
-  return renderToStaticMarkup(<PaneFrame widgets={[]} activeWidgetIndex={0} position={position} catalog={[]} focused={false}
-    maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions} />)
+  return renderToStaticMarkup(
+    <PaneFrame
+      widgets={[]}
+      activeWidgetIndex={0}
+      position={position}
+      catalog={[]}
+      focused={false}
+      maximized={false}
+      canMaximize
+      canClose
+      canClone
+      canOpen
+      hasOtherPanes
+      actions={actions}
+    />,
+  )
 }
 
 describe('PaneFrame 的无障碍名字', () => {
@@ -32,11 +56,34 @@ describe('PaneFrame 的无障碍名字', () => {
   })
 })
 
-const panel = (id: string, title?: string): PanelInstance => ({ id, kind: 'dom', title, symbol: null, group: null, config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null } })
+const panel = (id: string, title?: string): PanelInstance => ({
+  id,
+  kind: 'dom',
+  title,
+  symbol: null,
+  group: null,
+  config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
+})
 
 function tabbedPane(active: number) {
-  return renderToStaticMarkup(<PaneFrame widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]} activeWidgetIndex={active} position={1}
-    catalog={[]} focused={false} maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+  return renderToStaticMarkup(
+    <PaneFrame
+      widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]}
+      activeWidgetIndex={active}
+      position={1}
+      catalog={[]}
+      focused={false}
+      maximized={false}
+      canMaximize
+      canClose
+      canClone
+      canOpen
+      hasOtherPanes
+      actions={actions}
+    >
+      <p>内容</p>
+    </PaneFrame>,
+  )
 }
 
 describe('PaneFrame 的 Tab 条（#22）', () => {
@@ -61,15 +108,49 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
   })
 
   it('只有一个面板时没有 Tab 条，内容也不是 tabpanel', () => {
-    const html = renderToStaticMarkup(<PaneFrame widgets={[panel('a', '甲')]} activeWidgetIndex={0} position={1} catalog={[]} focused={false}
-      maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+    const html = renderToStaticMarkup(
+      <PaneFrame
+        widgets={[panel('a', '甲')]}
+        activeWidgetIndex={0}
+        position={1}
+        catalog={[]}
+        focused={false}
+        maximized={false}
+        canMaximize
+        canClose
+        canClone
+        canOpen
+        hasOtherPanes
+        actions={actions}
+      >
+        <p>内容</p>
+      </PaneFrame>,
+    )
     expect(html).not.toContain('role="tablist"')
     expect(html).not.toContain('role="tabpanel"')
   })
 })
 
-const withPanel = (widget: PanelInstance, toolbar?: boolean) => renderToStaticMarkup(<PaneFrame widgets={[widget]} activeWidgetIndex={0} position={1}
-  toolbar={toolbar ? <div>工具条</div> : undefined} catalog={[]} focused={false} maximized={false} canMaximize canClose canClone canOpen hasOtherPanes actions={actions}><p>内容</p></PaneFrame>)
+const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
+  renderToStaticMarkup(
+    <PaneFrame
+      widgets={[widget]}
+      activeWidgetIndex={0}
+      position={1}
+      toolbar={toolbar ? <div>工具条</div> : undefined}
+      catalog={[]}
+      focused={false}
+      maximized={false}
+      canMaximize
+      canClose
+      canClone
+      canOpen
+      hasOtherPanes
+      actions={actions}
+    >
+      <p>内容</p>
+    </PaneFrame>,
+  )
 
 describe('PaneFrame 的二级标题（#27）', () => {
   // axe heading-order：空态的 h3 要有上级 h2。

@@ -28,7 +28,11 @@ function autoDigits(value: number, suffix: string, units: QuantityUnits): number
 const withCommas = (text: string) => text.replace(/^(\d+)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ','))
 
 /** 数量：按写法缩写、留小数；美元带 $。负数（例：Delta）按绝对值写，前面加负号。 */
-export function formatQuantity(value: number, units: QuantityUnits, { abbreviate, digits }: SizeFormat = AUTO_SIZE): string {
+export function formatQuantity(
+  value: number,
+  units: QuantityUnits,
+  { abbreviate, digits }: SizeFormat = AUTO_SIZE,
+): string {
   const sign = value < 0 ? '-' : ''
   const [scaled, suffix] = abbreviate ? scale(Math.abs(value), units) : [Math.abs(value), '']
   const places = digits ?? autoDigits(scaled, suffix, units)
@@ -52,7 +56,8 @@ export function formatCount(value: number, abbreviate: boolean): string {
 export function compactParts(value: number, units: QuantityUnits = 'usd'): { number: string; suffix: string } {
   const sign = value < 0 ? '-' : ''
   const size = Math.abs(value)
-  const [scaled, suffix] = size >= 1e9 ? [size / 1e9, 'B'] : size >= 1e6 ? [size / 1e6, 'M'] : size >= 1e3 ? [size / 1e3, 'K'] : [size, '']
+  const [scaled, suffix] =
+    size >= 1e9 ? [size / 1e9, 'B'] : size >= 1e6 ? [size / 1e6, 'M'] : size >= 1e3 ? [size / 1e3, 'K'] : [size, '']
   return { number: `${sign}${units === 'usd' ? '$' : ''}${scaled.toFixed(1)}`, suffix }
 }
 

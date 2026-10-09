@@ -20,7 +20,8 @@ export function tradeSide(bar: Bar): 1 | -1 | 0 {
   const buy = bar.buyVolume ?? 0
   let sell = 0
   const levels = bar.priceVolumes
-  if (levels) for (let at = 0; at < levels.length; at += PRICE_VOLUME.stride) sell += levels[at + PRICE_VOLUME.sellVolume]
+  if (levels)
+    for (let at = 0; at < levels.length; at += PRICE_VOLUME.stride) sell += levels[at + PRICE_VOLUME.sellVolume]
   else if (bar.buyVolume !== undefined) sell = bar.volume - bar.buyVolume
   return buy > sell ? 1 : sell > buy ? -1 : 0
 }
@@ -30,7 +31,10 @@ export function largeVolume(bars: readonly Bar[], from: number, to: number, minV
   if (minVolume > 0) return minVolume
   let sum = 0
   let count = 0
-  for (let index = Math.max(0, from); index <= Math.min(bars.length - 1, to); index++) { sum += bars[index].volume; count++ }
+  for (let index = Math.max(0, from); index <= Math.min(bars.length - 1, to); index++) {
+    sum += bars[index].volume
+    count++
+  }
   return count > 0 ? (sum / count) * LARGE_MULTIPLE : Infinity
 }
 
@@ -44,7 +48,10 @@ export function drawOrderFlow(ctx: Ctx, frame: Frame, extent: { from: number; to
   if (to < from) return
   const x = (index: number) => px(time.xOf(index), dpr)
   const y = (index: number) => Math.round(price.yOf(bars[index].open) * dpr)
-  const color = (bar: Bar) => { const side = tradeSide(bar); return side > 0 ? colors.up : side < 0 ? colors.down : colors.textMuted }
+  const color = (bar: Bar) => {
+    const side = tradeSide(bar)
+    return side > 0 ? colors.up : side < 0 ? colors.down : colors.textMuted
+  }
   const threshold = largeVolume(bars, extent.from, extent.to, flow.minVolume)
   if (flow.line) {
     ctx.strokeStyle = colors.textMuted
@@ -57,7 +64,10 @@ export function drawOrderFlow(ctx: Ctx, frame: Frame, extent: { from: number; to
   const large: number[] = []
   const radius = SMALL_RADIUS * dpr
   for (let index = from; index <= to; index++) {
-    if (bars[index].volume >= threshold) { large.push(index); continue }
+    if (bars[index].volume >= threshold) {
+      large.push(index)
+      continue
+    }
     if (!flow.small) continue
     ctx.fillStyle = color(bars[index])
     if (flow.shape === 'rectangles') ctx.fillRect(x(index) - radius, y(index) - radius, radius * 2, radius * 2)
@@ -82,7 +92,8 @@ export function drawOrderFlow(ctx: Ctx, frame: Frame, extent: { from: number; to
     const cy = y(index)
     ctx.fillStyle = color(bars[index])
     ctx.beginPath()
-    if (flow.shape === 'rectangles') ctx.rect(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size))
+    if (flow.shape === 'rectangles')
+      ctx.rect(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size))
     else ctx.arc(cx, cy, size / 2, 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()

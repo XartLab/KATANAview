@@ -4,7 +4,11 @@ import type { ColumnState } from './types'
 
 export type LaidColumn<T extends string> = { id: T; x: number; width: number }
 
-export function layoutColumns<T extends string>(columns: readonly ColumnState[], width: number, ids: readonly T[]): LaidColumn<T>[] {
+export function layoutColumns<T extends string>(
+  columns: readonly ColumnState[],
+  width: number,
+  ids: readonly T[],
+): LaidColumn<T>[] {
   const visible = columns.filter((column) => column.visible && (ids as readonly string[]).includes(column.id))
   const total = visible.reduce((sum, column) => sum + column.width, 0)
   let x = 0

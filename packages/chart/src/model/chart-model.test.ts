@@ -15,7 +15,10 @@ describe('按可见范围算的指标', () => {
     const model = new ChartModel({ footprint: { tickSize: 1 }, timeScale: { barSpacing: 10, rightOffset: 0 } })
     model.time.setWidth(100)
     model.setData(bars)
-    model.setStudies([{ id: 'vp', type: 'volume-profile-visible', inputs: { layout: 'ticks', rows: 1 } }, { id: 'sma', type: 'sma' }])
+    model.setStudies([
+      { id: 'vp', type: 'volume-profile-visible', inputs: { layout: 'ticks', rows: 1 } },
+      { id: 'sma', type: 'sma' },
+    ])
     model.ensureStudies()
     const [vp, sma] = model.studies
     const prices = () => vp.output!.marks!.profiles![0].rows.map((row) => row.price)

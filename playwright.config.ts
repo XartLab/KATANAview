@@ -10,7 +10,11 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
   use: { baseURL: 'http://127.0.0.1:5330', viewport: { width: 680, height: 360 }, timezoneId: 'UTC', locale: 'zh-CN' },
-  webServer: { command: 'vp dev --config e2e/vite.config.ts', url: 'http://127.0.0.1:5330/panel.html', reuseExistingServer: true },
+  webServer: {
+    command: 'vp dev --config e2e/vite.config.ts',
+    url: 'http://127.0.0.1:5330/panel.html',
+    reuseExistingServer: true,
+  },
   // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
   projects: [1, 1.75].map((dpr) => ({ name: `dpr-${dpr}`, use: { deviceScaleFactor: dpr } })),
 })

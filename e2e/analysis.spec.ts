@@ -6,12 +6,17 @@ import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
 
 const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
 const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
-const readout = (page: Page, label: string) => page.locator('.kc-an-readout').filter({ hasText: label }).locator('.kc-an-readout-value')
-const opened = (page: Page) => page.evaluate(() => window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])))
+const readout = (page: Page, label: string) =>
+  page.locator('.kc-an-readout').filter({ hasText: label }).locator('.kc-an-readout-value')
+const opened = (page: Page) =>
+  page.evaluate(() =>
+    window.panelHarness.actions.flatMap((action) => (action.type === 'symbol' ? [action.symbol] : [])),
+  )
 
 test('analysis-returns', async ({ page }) => {
   await openPanel(page, { kind: 'analysis', symbol: SIM1, group: 'A', width: 560, height: 360 })
-  for (const label of ['最新价', '24 小时涨跌', '区间涨跌', '每根收益的波动', '最大回撤']) await expect(readout(page, label)).not.toHaveText('—')
+  for (const label of ['最新价', '24 小时涨跌', '区间涨跌', '每根收益的波动', '最大回撤'])
+    await expect(readout(page, label)).not.toHaveText('—')
   // 用户看到的：最大回撤是负的、红的；波动不带正负号、不上色；分布有红有绿、标了 0。
   await expect(readout(page, '最大回撤')).toHaveText(/^−\d+\.\d\d%$/)
   await expect(readout(page, '最大回撤')).toHaveClass(/is-down/)
@@ -33,7 +38,15 @@ test('analysis-live', async ({ page }) => {
 })
 
 test('analysis-watchlist', async ({ page }) => {
-  await openPanel(page, { kind: 'analysis', symbol: SIM1, group: 'A', width: 560, height: 220, watchlists: lists, settings: { tool: 'watchlist-risk' } })
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: SIM1,
+    group: 'A',
+    width: 560,
+    height: 220,
+    watchlists: lists,
+    settings: { tool: 'watchlist-risk' },
+  })
   const rows = page.locator('.kc-an-table tbody tr.is-link')
   await expect(rows).toHaveCount(4)
   await expect(rows.first().locator('td.is-num').first()).not.toHaveText('—')
@@ -59,6 +72,11 @@ test('analysis-empty', async ({ page }) => {
   await openPanel(page, { kind: 'analysis', symbol: null })
   await expect(page.getByRole('status')).toContainText('选择一个品种看「收益与波动」')
   // 自选列表是空的。
-  await openPanel(page, { kind: 'analysis', symbol: null, settings: { tool: 'watchlist-risk' }, watchlists: [{ id: 'w-main', name: '主力', items: [], sort: null }] })
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    settings: { tool: 'watchlist-risk' },
+    watchlists: [{ id: 'w-main', name: '主力', items: [], sort: null }],
+  })
   await expect(page.getByRole('status')).toContainText('自选列表「主力」里还没有品种')
 })

@@ -72,7 +72,10 @@ const harness: HeatHarness = {
       const column = g.getImageData(Math.round((x + 0.5) * ratio), 0, 1, Math.round(height * ratio)).data
       let top: number | null = null
       for (let y = 0; y < column.length / 4; y += 1) {
-        if (bg.some((value, index) => Math.abs(column[y * 4 + index] - value) > 6)) { top = y / ratio; break }
+        if (bg.some((value, index) => Math.abs(column[y * 4 + index] - value) > 6)) {
+          top = y / ratio
+          break
+        }
       }
       out.push(top)
     }
@@ -88,7 +91,11 @@ const harness: HeatHarness = {
     const at = new Vector3(...point)
     const depth = -at.clone().applyMatrix4(eye.matrixWorldInverse).z
     const screen = at.project(eye)
-    return [((screen.x + 1) / 2) * width, ((1 - screen.y) / 2) * height, height / (2 * depth * Math.tan(((eye.fov / 2) * Math.PI) / 180))]
+    return [
+      ((screen.x + 1) / 2) * width,
+      ((1 - screen.y) / 2) * height,
+      height / (2 * depth * Math.tan(((eye.fov / 2) * Math.PI) / 180)),
+    ]
   },
 }
 

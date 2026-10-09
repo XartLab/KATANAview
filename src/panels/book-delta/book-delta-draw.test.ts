@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { BUCKETS, type DeltaRow } from './book-delta-model'
 import {
-  CHART_HEIGHT, HEAD_HEIGHT, PRICE_WIDTH, ROW_HEIGHT, drawBookDelta, hitLadder, layoutLadder, type BookDeltaDrawOptions, type BookDeltaPalette,
+  CHART_HEIGHT,
+  HEAD_HEIGHT,
+  PRICE_WIDTH,
+  ROW_HEIGHT,
+  drawBookDelta,
+  hitLadder,
+  layoutLadder,
+  type BookDeltaDrawOptions,
+  type BookDeltaPalette,
 } from './book-delta-draw'
 
 function recorder() {
@@ -9,25 +17,67 @@ function recorder() {
   const texts: { text: string; x: number; y: number; align: string; fill: string; font: string }[] = []
   let paths = 0
   const g = {
-    fillStyle: '', globalAlpha: 1, font: '', textAlign: 'left', textBaseline: 'alphabetic',
+    fillStyle: '',
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
     clearRect() {},
-    fillRect(x: number, y: number, w: number, h: number) { rects.push({ x, y, w, h, fill: String(this.fillStyle), alpha: this.globalAlpha }) },
-    fillText(text: string, x: number, y: number) { texts.push({ text, x, y, align: this.textAlign, fill: String(this.fillStyle), font: this.font }) },
-    measureText(text: string) { return { width: text.length * 7 } },
-    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, roundRect() {},
-    fill() { paths += 1 },
+    fillRect(x: number, y: number, w: number, h: number) {
+      rects.push({ x, y, w, h, fill: String(this.fillStyle), alpha: this.globalAlpha })
+    },
+    fillText(text: string, x: number, y: number) {
+      texts.push({ text, x, y, align: this.textAlign, fill: String(this.fillStyle), font: this.font })
+    },
+    measureText(text: string) {
+      return { width: text.length * 7 }
+    },
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    roundRect() {},
+    fill() {
+      paths += 1
+    },
   }
   return { g: g as unknown as CanvasRenderingContext2D, rects, texts, paths: () => paths }
 }
 
-const palette: BookDeltaPalette = { text: '#fff', price: '#ccc', muted: '#888', faint: '#444', edge: '#555', row: '#222', head: '#111', up: '#0f0', down: '#f00', contrast: '#000' }
-const row = (index: number, value: number | null, best = false, known = true): DeltaRow => ({ index, price: index * 10, value, known, best })
+const palette: BookDeltaPalette = {
+  text: '#fff',
+  price: '#ccc',
+  muted: '#888',
+  faint: '#444',
+  edge: '#555',
+  row: '#222',
+  head: '#111',
+  up: '#0f0',
+  down: '#f00',
+  contrast: '#000',
+}
+const row = (index: number, value: number | null, best = false, known = true): DeltaRow => ({
+  index,
+  price: index * 10,
+  value,
+  known,
+  best,
+})
 const WIDTH = 472
 const AXIS = PRICE_WIDTH + (WIDTH - PRICE_WIDTH) / 2
 const HALF = (WIDTH - PRICE_WIDTH) / 2
 const base: BookDeltaDrawOptions = {
-  width: WIDTH, height: 300, palette, font: '12px sans-serif', decimals: 0, lastDecimals: 1, units: 'base',
-  last: null, hover: null, selected: null, chart: null,
+  width: WIDTH,
+  height: 300,
+  palette,
+  font: '12px sans-serif',
+  decimals: 0,
+  lastDecimals: 1,
+  units: 'base',
+  last: null,
+  hover: null,
+  selected: null,
+  chart: null,
 }
 
 describe('订单簿 Delta 的画法', () => {
@@ -45,7 +95,9 @@ describe('订单簿 Delta 的画法', () => {
     expect(texts.find((text) => text.text === '+10.00')).toMatchObject({ x: AXIS - 6, align: 'right', fill: '#fff' })
     expect(texts.find((text) => text.text === '-5.00')).toMatchObject({ x: AXIS + 6, align: 'left' })
     // 没变的那一行只写价格。
-    expect(rects.some((rect) => rect.y === first + 2 * ROW_HEIGHT + 1 && (rect.fill === '#0f0' || rect.fill === '#f00'))).toBe(false)
+    expect(
+      rects.some((rect) => rect.y === first + 2 * ROW_HEIGHT + 1 && (rect.fill === '#0f0' || rect.fill === '#f00')),
+    ).toBe(false)
   })
 
   it('买一那一行加粗、铺底色、上下各一条线；指针下的行铺底色', () => {
@@ -67,11 +119,22 @@ describe('订单簿 Delta 的画法', () => {
 
   it('最新价写在最上面那一条；价格一变才铺涨跌色、画三角', () => {
     const plain = recorder()
-    drawBookDelta(plain.g, layoutLadder(rows, null, 300), { ...base, last: { price: 60012.34, direction: 1, flash: false } })
-    expect(plain.texts.find((text) => text.text === '60012.3')).toMatchObject({ x: WIDTH / 2, y: HEAD_HEIGHT / 2, align: 'center', font: '500 20px sans-serif' })
+    drawBookDelta(plain.g, layoutLadder(rows, null, 300), {
+      ...base,
+      last: { price: 60012.34, direction: 1, flash: false },
+    })
+    expect(plain.texts.find((text) => text.text === '60012.3')).toMatchObject({
+      x: WIDTH / 2,
+      y: HEAD_HEIGHT / 2,
+      align: 'center',
+      font: '500 20px sans-serif',
+    })
     expect(plain.paths()).toBe(0)
     const flashing = recorder()
-    drawBookDelta(flashing.g, layoutLadder(rows, null, 300), { ...base, last: { price: 60012.34, direction: -1, flash: true } })
+    drawBookDelta(flashing.g, layoutLadder(rows, null, 300), {
+      ...base,
+      last: { price: 60012.34, direction: -1, flash: true },
+    })
     expect(flashing.paths()).toBe(2)
   })
 
@@ -80,10 +143,21 @@ describe('订单簿 Delta 的画法', () => {
     const starts = Array.from({ length: BUCKETS }, (_, i) => new Date(2026, 9, 8, 9, 5 * i).getTime())
     const layout = layoutLadder(rows, 102, 400)
     expect(layout.chart).toEqual({ y: HEAD_HEIGHT + 2 * ROW_HEIGHT, index: 102 })
-    expect(layout.rows.map((entry) => entry.y)).toEqual([HEAD_HEIGHT, HEAD_HEIGHT + ROW_HEIGHT, HEAD_HEIGHT + 2 * ROW_HEIGHT + CHART_HEIGHT, HEAD_HEIGHT + 3 * ROW_HEIGHT + CHART_HEIGHT])
+    expect(layout.rows.map((entry) => entry.y)).toEqual([
+      HEAD_HEIGHT,
+      HEAD_HEIGHT + ROW_HEIGHT,
+      HEAD_HEIGHT + 2 * ROW_HEIGHT + CHART_HEIGHT,
+      HEAD_HEIGHT + 3 * ROW_HEIGHT + CHART_HEIGHT,
+    ])
     const slot = WIDTH / BUCKETS
     const { g, rects, texts } = recorder()
-    drawBookDelta(g, layout, { ...base, height: 400, selected: 102, chart: { values, starts }, hover: { x: slot * 2.5, y: layout.chart!.y + 50 } })
+    drawBookDelta(g, layout, {
+      ...base,
+      height: 400,
+      selected: 102,
+      chart: { values, starts },
+      hover: { x: slot * 2.5, y: layout.chart!.y + 50 },
+    })
     const top = layout.chart!.y + 12
     const zero = (top + layout.chart!.y + CHART_HEIGHT - 26) / 2
     const up = rects.find((rect) => rect.fill === '#0f0' && rect.x === slot + slot / 4)!
@@ -104,7 +178,10 @@ describe('订单簿 Delta 的画法', () => {
     expect(hitLadder(layout, 10, HEAD_HEIGHT + 1, WIDTH)).toEqual({ type: 'row', index: 103 })
     expect(hitLadder(layout, WIDTH - 1, layout.chart!.y + 3, WIDTH)).toEqual({ type: 'chart', bucket: BUCKETS - 1 })
     expect(hitLadder(layout, 10, HEAD_HEIGHT - 1, WIDTH)).toBeNull()
-    expect(hitLadder(layout, 10, HEAD_HEIGHT + 2 * ROW_HEIGHT + CHART_HEIGHT + 1, WIDTH)).toEqual({ type: 'row', index: 101 })
+    expect(hitLadder(layout, 10, HEAD_HEIGHT + 2 * ROW_HEIGHT + CHART_HEIGHT + 1, WIDTH)).toEqual({
+      type: 'row',
+      index: 101,
+    })
   })
 
   it('画面放不下的行不排', () => {

@@ -17,22 +17,51 @@ const fields: FieldSpec[] = [
 ]
 
 const statusLabel = (ctx: PanelContext) => STATUS_FILTERS.find(([id]) => id === ctx.settings.status)?.[1] ?? '全部'
-const statusEntries = (ctx: PanelContext): MenuEntry[] => STATUS_FILTERS.map(([id, label]): MenuEntry => ({
-  type: 'item', label, checked: ctx.settings.status === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'status', value: id }),
-}))
+const statusEntries = (ctx: PanelContext): MenuEntry[] =>
+  STATUS_FILTERS.map(([id, label]): MenuEntry => ({
+    type: 'item',
+    label,
+    checked: ctx.settings.status === id,
+    onSelect: () => ctx.dispatch({ type: 'set', key: 'status', value: id }),
+  }))
 
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
   {
-    id: 'status', label: '状态', side: 'left',
-    render: (ctx) => <DropdownTool className={`kc-tool-text${ctx.settings.status !== 'all' ? ' is-on' : ''}`} title={`状态：${statusLabel(ctx)}`}
-      label={<>{statusLabel(ctx)}<span className="kc-caret" aria-hidden="true">▾</span></>} entries={statusEntries(ctx)} />,
+    id: 'status',
+    label: '状态',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        className={`kc-tool-text${ctx.settings.status !== 'all' ? ' is-on' : ''}`}
+        title={`状态：${statusLabel(ctx)}`}
+        label={
+          <>
+            {statusLabel(ctx)}
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={statusEntries(ctx)}
+      />
+    ),
     menu: (ctx) => ({ type: 'submenu', label: '状态', entries: statusEntries(ctx) }),
   },
   {
-    id: 'add', label: '新建告警', side: 'right',
-    render: (ctx) => <ToolButton label="新建告警" title={ctx.instance.symbol ? `在 ${ctx.instance.symbol} 上新建告警` : '先选品种，再新建告警'} onClick={() => newAlert(ctx)}><Plus /></ToolButton>,
+    id: 'add',
+    label: '新建告警',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton
+        label="新建告警"
+        title={ctx.instance.symbol ? `在 ${ctx.instance.symbol} 上新建告警` : '先选品种，再新建告警'}
+        onClick={() => newAlert(ctx)}
+      >
+        <Plus />
+      </ToolButton>
+    ),
     menu: (ctx) => ({ type: 'item', label: '新建告警…', onSelect: () => newAlert(ctx) }),
   },
 ]

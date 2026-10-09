@@ -14,17 +14,40 @@ export function ChatTranscript({ items, working }: { items: readonly ChatItem[];
     const element = scroller.current
     if (element && atBottom.current) element.scrollTop = element.scrollHeight
   }, [items])
-  return <div className="kc-chat-scroll" ref={scroller} onScroll={(event) => {
-    const element = event.currentTarget
-    atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_PX
-  }}>
-    <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={working}>
-      {items.map((item) => {
-        if (item.kind === 'user') return <div key={item.key} className="kc-chat-user"><p>{item.text}</p></div>
-        if (item.kind === 'assistant') return <ChatTurn key={item.key} item={item} />
-        if (item.kind === 'notice') return <p key={item.key} className="kc-chat-notice">{item.text}</p>
-        return <details key={item.key} className="kc-chat-step"><summary><span>认不出的记录</span></summary><pre>{item.json}</pre></details>
-      })}
+  return (
+    <div
+      className="kc-chat-scroll"
+      ref={scroller}
+      onScroll={(event) => {
+        const element = event.currentTarget
+        atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_PX
+      }}
+    >
+      <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={working}>
+        {items.map((item) => {
+          if (item.kind === 'user')
+            return (
+              <div key={item.key} className="kc-chat-user">
+                <p>{item.text}</p>
+              </div>
+            )
+          if (item.kind === 'assistant') return <ChatTurn key={item.key} item={item} />
+          if (item.kind === 'notice')
+            return (
+              <p key={item.key} className="kc-chat-notice">
+                {item.text}
+              </p>
+            )
+          return (
+            <details key={item.key} className="kc-chat-step">
+              <summary>
+                <span>认不出的记录</span>
+              </summary>
+              <pre>{item.json}</pre>
+            </details>
+          )
+        })}
+      </div>
     </div>
-  </div>
+  )
 }

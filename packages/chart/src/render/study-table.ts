@@ -29,11 +29,20 @@ export function tableRate(weight: number, max: number): number {
 function rgb(color: string): [number, number, number] {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
   if (hex) {
-    const value = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1]
+    const value =
+      hex[1].length === 3
+        ? hex[1]
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : hex[1]
     const n = parseInt(value, 16)
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
   }
-  const parts = color.match(/^rgba?\(([^)]+)\)$/i)?.[1].split(',').map((part) => Number(part.trim()))
+  const parts = color
+    .match(/^rgba?\(([^)]+)\)$/i)?.[1]
+    .split(',')
+    .map((part) => Number(part.trim()))
   return parts ? [parts[0], parts[1], parts[2]] : [0, 0, 0]
 }
 
@@ -45,7 +54,10 @@ export function mixColor(color: string, background: string, amount: number): str
   return `rgb(${mix(0)},${mix(1)},${mix(2)})`
 }
 
-const luminance = (color: string) => { const [r, g, b] = rgb(color); return 0.299 * r + 0.587 * g + 0.114 * b }
+const luminance = (color: string) => {
+  const [r, g, b] = rgb(color)
+  return 0.299 * r + 0.587 * g + 0.114 * b
+}
 
 /** 各行的上下边（设备像素，相对这一格顶边）：行高平分，除不尽的像素给前几行（照 ATAS）。 */
 export function tableEdges(height: number, rows: number): number[] {
@@ -61,7 +73,8 @@ export function headerWidth(ctx: Ctx, font: string, dpr: number, rows: readonly 
 }
 
 /** 行名的底色：文字色 22% 混进背景。 */
-export const headerFill = (colors: { text: string; background: string }) => mixColor(colors.text, colors.background, 0.22)
+export const headerFill = (colors: { text: string; background: string }) =>
+  mixColor(colors.text, colors.background, 0.22)
 
 /** 表格的几何：列（设备像素的左右边）、行边、要不要写字、行名列宽。 */
 function geometry(ctx: Ctx, frame: Frame, table: StudyTable) {
@@ -76,7 +89,16 @@ function geometry(ctx: Ctx, frame: Frame, table: StudyTable) {
   const headerText = size * 0.9 <= rowHeight
   const header = headerWidth(ctx, options.font, dpr, table.rows)
   const right = Math.min(px(paneWidth, dpr), px(time.xOf(last) + spacing / 2, dpr))
-  return { from: Math.max(0, from), last, edges, headerText, values: spacing >= MIN_COLUMN && headerText, header, right, left: (index: number) => px(time.xOf(index) - spacing / 2, dpr) }
+  return {
+    from: Math.max(0, from),
+    last,
+    edges,
+    headerText,
+    values: spacing >= MIN_COLUMN && headerText,
+    header,
+    right,
+    left: (index: number) => px(time.xOf(index) - spacing / 2, dpr),
+  }
 }
 
 /**
@@ -85,7 +107,10 @@ function geometry(ctx: Ctx, frame: Frame, table: StudyTable) {
  */
 function palette(frame: Frame) {
   const { colors } = frame.options
-  const bases = { 1: rgb(colors.up), [-1]: rgb(colors.down), 0: rgb(colors.textMuted) } as Record<number, [number, number, number]>
+  const bases = { 1: rgb(colors.up), [-1]: rgb(colors.down), 0: rgb(colors.textMuted) } as Record<
+    number,
+    [number, number, number]
+  >
   const ground = rgb(colors.background)
   const cache = new Map<number, string>()
   return (row: TableRow, index: number, max: number): string | null => {
@@ -97,7 +122,7 @@ function palette(frame: Frame) {
     let color = cache.get(key)
     if (!color) {
       const base = bases[tone]
-      const mix = (i: number) => Math.round(ground[i] + (base[i] - ground[i]) * percent / 100)
+      const mix = (i: number) => Math.round(ground[i] + ((base[i] - ground[i]) * percent) / 100)
       color = `rgb(${mix(0)},${mix(1)},${mix(2)})`
       cache.set(key, color)
     }
@@ -110,7 +135,10 @@ function maxima(table: StudyTable, from: number, to: number): number[] {
   if (table.scale === 'all') return table.rows.map((row) => row.max)
   return table.rows.map((row) => {
     let max = 0
-    for (let index = from; index <= to; index++) { const weight = row.weights[index]; if (weight !== null && weight !== undefined && weight > max) max = weight }
+    for (let index = from; index <= to; index++) {
+      const weight = row.weights[index]
+      if (weight !== null && weight !== undefined && weight > max) max = weight
+    }
     return max
   })
 }
@@ -149,13 +177,22 @@ export function drawTable(ctx: Ctx, frame: Frame, table: StudyTable) {
   ctx.fillStyle = colors.axisLine
   ctx.beginPath()
   for (let r = 1; r < table.rows.length; r++) ctx.rect(0, g.edges[r], g.right, line)
-  if (frame.time.barSpacing * dpr >= 4) for (let index = g.from; index <= g.last + 1; index++) ctx.rect(Math.min(g.left(index), g.right - line), 0, line, height)
+  if (frame.time.barSpacing * dpr >= 4)
+    for (let index = g.from; index <= g.last + 1; index++)
+      ctx.rect(Math.min(g.left(index), g.right - line), 0, line, height)
   ctx.fill()
   if (g.values) paintValues(ctx, frame, table, g, max, shade)
   if (table.headers === 'always') paintHeaders(ctx, frame, table, g.edges, g.header, g.headerText)
 }
 
-function paintValues(ctx: Ctx, frame: Frame, table: StudyTable, g: ReturnType<typeof geometry>, max: number[], shade: ReturnType<typeof palette>) {
+function paintValues(
+  ctx: Ctx,
+  frame: Frame,
+  table: StudyTable,
+  g: ReturnType<typeof geometry>,
+  max: number[],
+  shade: ReturnType<typeof palette>,
+) {
   const { dpr } = frame.layout
   const { colors, timeZone } = frame.options
   ctx.textBaseline = 'middle'
@@ -181,7 +218,14 @@ function paintValues(ctx: Ctx, frame: Frame, table: StudyTable, g: ReturnType<ty
   }
 }
 
-function paintHeaders(ctx: Ctx, frame: Frame, table: StudyTable, edges: readonly number[], width: number, text: boolean) {
+function paintHeaders(
+  ctx: Ctx,
+  frame: Frame,
+  table: StudyTable,
+  edges: readonly number[],
+  width: number,
+  text: boolean,
+) {
   const { dpr } = frame.layout
   const { colors } = frame.options
   ctx.fillStyle = headerFill(colors)

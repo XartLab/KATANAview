@@ -14,15 +14,36 @@ const NOW = Date.UTC(2026, 9, 8, 3, 0, 15)
 function manualClock() {
   let time = NOW
   const ticks = new Set<() => void>()
-  const clock: SimClock = { now: () => time, every: (_ms, tick) => { ticks.add(tick); return () => { ticks.delete(tick) } } }
-  return { clock, ticks, advance: (ms: number) => { time += ms; for (const tick of [...ticks]) tick() } }
+  const clock: SimClock = {
+    now: () => time,
+    every: (_ms, tick) => {
+      ticks.add(tick)
+      return () => {
+        ticks.delete(tick)
+      }
+    },
+  }
+  return {
+    clock,
+    ticks,
+    advance: (ms: number) => {
+      time += ms
+      for (const tick of [...ticks]) tick()
+    },
+  }
 }
 
 function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): AnalysisEnv {
   const feed = createSimFeed(clock)
   const source = {
-    id: 'sim', venue: 'sim', name: '模拟行情', scope: '测试', note: '', replay: false,
-    feed: () => feed, now: clock.now,
+    id: 'sim',
+    venue: 'sim',
+    name: '模拟行情',
+    scope: '测试',
+    note: '',
+    replay: false,
+    feed: () => feed,
+    now: clock.now,
     directory: async () => ({ instruments: [], quotes: new Map() }),
     subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
   } satisfies DataSource
@@ -31,7 +52,8 @@ function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): Ana
 
 const byName = (functions: FunctionImplementation[], name: string) => functions.find((fn) => fn.name === name)!
 const context = {} as Parameters<FunctionImplementation['execute']>[1]
-const run = <T>(fn: FunctionImplementation, args: Record<string, unknown>, abort?: AbortSignal) => fn.execute(args, context, abort) as Signal<T> | T
+const run = <T>(fn: FunctionImplementation, args: Record<string, unknown>, abort?: AbortSignal) =>
+  fn.execute(args, context, abort) as Signal<T> | T
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('取数的平台函数（接模拟市场、固定时钟）', () => {
@@ -39,7 +61,11 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     const { clock, ticks, advance } = manualClock()
     const fns = createFunctions(simEnv(clock))
     const abort = new AbortController()
-    const out = run<number[] | undefined>(byName(fns, 'closes'), { symbol: SIM1.ref, interval: 'M1', count: 30 }, abort.signal) as Signal<number[] | undefined>
+    const out = run<number[] | undefined>(
+      byName(fns, 'closes'),
+      { symbol: SIM1.ref, interval: 'M1', count: 30 },
+      abort.signal,
+    ) as Signal<number[] | undefined>
     expect(peekValue(out)).toBeUndefined()
     await settle()
     const expected = simBars(SIM1, 'M1', { limit: 30, now: NOW }).map((bar) => bar.close)
@@ -60,8 +86,16 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     const { clock } = manualClock()
     const fns = createFunctions(simEnv(clock))
     let percent = Number.NaN
-    subscribeSimQuotes([SIM1.ref], (quotes) => { percent = quotes.get(SIM1.ref)!.changePercent }, clock)()
-    const change = run<number | undefined>(byName(fns, 'quote'), { symbol: SIM1.ref, field: 'change24h' }) as Signal<number | undefined>
+    subscribeSimQuotes(
+      [SIM1.ref],
+      (quotes) => {
+        percent = quotes.get(SIM1.ref)!.changePercent
+      },
+      clock,
+    )()
+    const change = run<number | undefined>(byName(fns, 'quote'), { symbol: SIM1.ref, field: 'change24h' }) as Signal<
+      number | undefined
+    >
     expect(peekValue(change)).toBeCloseTo(percent / 100, 12)
   })
 
@@ -78,7 +112,10 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
   it('stats：一行一个品种，数跟纯计算对得上', async () => {
     const { clock } = manualClock()
     const fns = createFunctions(simEnv(clock))
-    const out = run<{ symbol: string; last: number; change: number; volatility: number; maxDrawdown: number }[]>(byName(fns, 'stats'), { symbols: [SIM1.ref, SIM2.ref, 'X@nowhere'], interval: 'H1', count: 48 }) as Signal<{ symbol: string; last: number; change: number; volatility: number; maxDrawdown: number }[]>
+    const out = run<{ symbol: string; last: number; change: number; volatility: number; maxDrawdown: number }[]>(
+      byName(fns, 'stats'),
+      { symbols: [SIM1.ref, SIM2.ref, 'X@nowhere'], interval: 'H1', count: 48 },
+    ) as Signal<{ symbol: string; last: number; change: number; volatility: number; maxDrawdown: number }[]>
     await settle()
     const rows = peekValue(out)!
     expect(rows.map((row) => row.symbol)).toEqual([SIM1.ref, SIM2.ref])

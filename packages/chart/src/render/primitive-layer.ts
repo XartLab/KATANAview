@@ -10,10 +10,20 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
   const { dpr } = frame.layout
   const { time } = frame
   return {
-    ctx, dpr, width: frame.layout.paneWidth, height: pane.height, bars: frame.bars, visible: time.visibleRange(), barSpacing: time.barSpacing,
-    options: frame.options, precision: frame.precision, now: frame.clock ?? frame.now,
-    x: (logical) => time.xOf(logical), y: (price) => pane.price.yOf(price),
-    logicalAt: (x) => time.indexAt(x), priceAt: (y) => pane.price.priceAt(y),
+    ctx,
+    dpr,
+    width: frame.layout.paneWidth,
+    height: pane.height,
+    bars: frame.bars,
+    visible: time.visibleRange(),
+    barSpacing: time.barSpacing,
+    options: frame.options,
+    precision: frame.precision,
+    now: frame.clock ?? frame.now,
+    x: (logical) => time.xOf(logical),
+    y: (price) => pane.price.yOf(price),
+    logicalAt: (x) => time.indexAt(x),
+    priceAt: (y) => pane.price.priceAt(y),
     column: (index) => px(time.xOf(index), dpr) + (wickWidth(dpr) % 2) / 2,
     format: pane.format,
   }

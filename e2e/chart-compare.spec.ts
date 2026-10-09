@@ -8,19 +8,33 @@ const SIM2 = 'SIM2USDT.P@sim'
 const BLUE = '#3c86d8'
 
 async function openCompare(page: Page, params: Record<string, string>, settings: Record<string, unknown> = {}) {
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 360, settings, layers: [{ id: 'c1', ref: 'compare', hidden: false, params: { symbol: SIM2, color: BLUE, ...params } }] })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
-  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 360,
+    settings,
+    layers: [{ id: 'c1', ref: 'compare', hidden: false, params: { symbol: SIM2, color: BLUE, ...params } }],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
 }
 
 /** 主层画布上比较品种颜色（#3c86d8）的像素有多少。 */
-const blue = (page: Page) => page.evaluate(() => {
-  const canvas = document.querySelector('.kc-live-chart canvas') as HTMLCanvasElement
-  const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
-  let count = 0
-  for (let at = 0; at < data.length; at += 4) if (Math.abs(data[at] - 0x3c) < 10 && Math.abs(data[at + 1] - 0x86) < 10 && Math.abs(data[at + 2] - 0xd8) < 10) count++
-  return count
-})
+const blue = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('.kc-live-chart canvas') as HTMLCanvasElement
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let count = 0
+    for (let at = 0; at < data.length; at += 4)
+      if (Math.abs(data[at] - 0x3c) < 10 && Math.abs(data[at + 1] - 0x86) < 10 && Math.abs(data[at + 2] - 0xd8) < 10)
+        count++
+    return count
+  })
 
 test('chart-compare', async ({ page }) => {
   // 相同百分比坐标轴：SIM2 画成蓝线叠在 SIM1 上，价格轴是百分比；图例里 SIM2 一行，写它的收盘价。
@@ -54,7 +68,15 @@ test('chart-compare-scale', async ({ page }) => {
 
 test('chart-compare-unknown', async ({ page }) => {
   // 品种认不得：不画、图例里写原因。
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 360, layers: [{ id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'NOPE@sim' } }] })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 360,
+    layers: [{ id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'NOPE@sim' } }],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
   await expect(page.locator('.kc-legend-row.is-compare .kc-legend-note')).toHaveText('无此品种')
 })

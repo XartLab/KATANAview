@@ -10,7 +10,17 @@ import type { ChartPrimitive, PrimitiveScope } from './primitive'
  * 字 12px、700 粗；离图左边不到 100px 时标在点的右边，否则在左边。价格写全（不缩成 K / M），波段模式在后面带上相对上一点的涨跌幅（第一点写 0.0%）。
  * 点和引线对齐到影线那一列与整像素上（引线与影线一样粗），框和字跟着引线走。
  */
-const MAXIMA = { font: 12, weight: 700, padding: 6, height: 14, radius: 4, leader: 25, dot: 2, flip: 100, backdrop: 0.3 }
+const MAXIMA = {
+  font: 12,
+  weight: 700,
+  padding: 6,
+  height: 14,
+  radius: 4,
+  leader: 25,
+  dot: 2,
+  flip: 100,
+  backdrop: 0.3,
+}
 
 const fontFamily = (font: string) => font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')
 
@@ -19,14 +29,22 @@ export function maximaPrimitive(): ChartPrimitive {
     draw(scope) {
       const mode = scope.options.maxima
       if (mode === 'off') return
-      const points = mode === 'basic' ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to) : swingPoints(scope.bars, scope.visible.from, scope.visible.to)
+      const points =
+        mode === 'basic'
+          ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)
+          : swingPoints(scope.bars, scope.visible.from, scope.visible.to)
       const { ctx, dpr } = scope
       ctx.font = `${MAXIMA.weight} ${MAXIMA.font * dpr}px ${fontFamily(scope.options.font)}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       points.forEach((point, index) => {
         const price = point.price.toFixed(scope.precision)
-        const change = point.change === null ? '' : index === 0 ? ' (0.0%)' : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
+        const change =
+          point.change === null
+            ? ''
+            : index === 0
+              ? ' (0.0%)'
+              : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
         maximaLabel(scope, point.index, scope.y(point.price), price + change)
       })
     },

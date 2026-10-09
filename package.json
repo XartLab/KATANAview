@@ -3,14 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.20.0",
   "scripts": {
     "dev": "node scripts/sync-tokens.mjs && vp dev",
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vp build",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck",
     "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src",
     "lint:docs": "node scripts/check-docs.mjs",
-    "test": "pnpm lint:structure && pnpm lint:docs && vp test run",
+    "test": "vp check && pnpm lint:structure && pnpm lint:docs && vp test run",
     "test:e2e": "pnpm --filter @katanaview/chart e2e && playwright test",
     "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update && playwright test --update-snapshots=all"
   },
@@ -52,5 +51,6 @@
     "unified-engine": "11.2.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
-  }
+  },
+  "packageManager": "pnpm@11.20.0"
 }

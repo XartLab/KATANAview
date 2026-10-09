@@ -17,9 +17,15 @@ export function layoutPanes(stretches: readonly number[], total: number): PaneBo
   const pinned = new Set<number>()
   const roomy = available >= count * MIN_PANE_HEIGHT
   for (let round = 0; round <= count; round++) {
-    const free = stretches.reduce((sum, value, index) => pinned.has(index) ? sum : sum + Math.max(value, 0), 0)
+    const free = stretches.reduce((sum, value, index) => (pinned.has(index) ? sum : sum + Math.max(value, 0)), 0)
     const space = available - pinned.size * MIN_PANE_HEIGHT
-    heights = stretches.map((value, index) => pinned.has(index) ? MIN_PANE_HEIGHT : free > 0 ? (space * Math.max(value, 0)) / free : space / (count - pinned.size))
+    heights = stretches.map((value, index) =>
+      pinned.has(index)
+        ? MIN_PANE_HEIGHT
+        : free > 0
+          ? (space * Math.max(value, 0)) / free
+          : space / (count - pinned.size),
+    )
     if (!roomy) break
     const short = heights.findIndex((height, index) => !pinned.has(index) && height < MIN_PANE_HEIGHT)
     if (short < 0) break

@@ -16,7 +16,16 @@ import { createPaintClient, PaintContext, type PaintPort } from '../../src/panel
 import { createPaintHost } from '../../src/panels/kit/paint-host'
 import type { FromPaint } from '../../src/panels/kit/paint-protocol'
 import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
-import type { ActionResult, ColumnState, Layer, PanelAction, PanelContext, PanelInstance, Settings, ShellDialog } from '../../src/panels/kit/types'
+import type {
+  ActionResult,
+  ColumnState,
+  Layer,
+  PanelAction,
+  PanelContext,
+  PanelInstance,
+  Settings,
+  ShellDialog,
+} from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { liveCharts } from '../../src/panels/chart/LiveChart'
@@ -57,56 +66,115 @@ const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 
 const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
-const scheduler = new PaintScheduler((callback) => { requestAnimationFrame(() => callback()) }, () => performance.now())
+const scheduler = new PaintScheduler(
+  (callback) => {
+    requestAnimationFrame(() => callback())
+  },
+  () => performance.now(),
+)
 const paintHost = createPaintHost({
   painters: PAINTERS,
-  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
+  source: (id) => {
+    const source = sourceById(id)
+    return source && { feed: source.feed(), now: source.now }
+  },
   scheduler,
   // Worker 的回报是异步到的，这里也排到下一个微任务，免得画家在挂上的那一刻就回调到 React 的渲染里。
-  post: (message) => queueMicrotask(() => { for (const listener of listeners) listener({ data: message } as MessageEvent<FromPaint>) }),
+  post: (message) =>
+    queueMicrotask(() => {
+      for (const listener of listeners) listener({ data: message } as MessageEvent<FromPaint>)
+    }),
   stage: (onReady, onError) => new GpuStage(onReady, onError),
   now: () => performance.now(),
 })
-const port: PaintPort = { postMessage: (message) => paintHost.handle(message), addEventListener: (_type, listener) => { listeners.push(listener) } }
+const port: PaintPort = {
+  postMessage: (message) => paintHost.handle(message),
+  addEventListener: (_type, listener) => {
+    listeners.push(listener)
+  },
+}
 // 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
-  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
-  post: (message) => queueMicrotask(() => { for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>) }),
+  source: (id) => {
+    const source = sourceById(id)
+    return source && { feed: source.feed(), now: source.now }
+  },
+  post: (message) =>
+    queueMicrotask(() => {
+      for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>)
+    }),
   env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
 })
-const flowPort: FlowPort = { postMessage: (message) => flowHost.handle(message), addEventListener: (_type, listener) => { flowListeners.push(listener) } }
+const flowPort: FlowPort = {
+  postMessage: (message) => flowHost.handle(message),
+  addEventListener: (_type, listener) => {
+    flowListeners.push(listener)
+  },
+}
 
 const spec = specFor(kind)
 type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
-const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harnessWorkspaces ?? [])
-  .map(({ id, name, widgets }) => ({ id, name, layout: { panes: [{ widgets }] } }))
+const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harnessWorkspaces ?? []).map(
+  ({ id, name, widgets }) => ({ id, name, layout: { panes: [{ widgets }] } }),
+)
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
 const store = createStore({
-  prefs: { indicatorFavorites: [] as string[], indicatorRecents: [] as string[], connections, agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent), watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists), alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts), sound: DEFAULT_SOUND },
+  prefs: {
+    indicatorFavorites: [] as string[],
+    indicatorRecents: [] as string[],
+    connections,
+    agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
+    watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
+    alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
+    sound: DEFAULT_SOUND,
+  },
   workspace: { workspaces },
 })
 const host: PanelHost = {
   store,
   toggleIndicatorFavorite: () => {},
   watchlistAction: (action) => {
-    const { lists, result } = applyWatchlistAction(store.state.prefs.watchlists, action, () => `w-${Math.random().toString(36).slice(2, 10)}`)
+    const { lists, result } = applyWatchlistAction(
+      store.state.prefs.watchlists,
+      action,
+      () => `w-${Math.random().toString(36).slice(2, 10)}`,
+    )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
     return result
   },
   alertAction: (action) => {
-    const { book, result } = applyAlertAction(store.state.prefs.alerts, action, Date.now(), () => `a-${Math.random().toString(36).slice(2, 10)}`)
+    const { book, result } = applyAlertAction(
+      store.state.prefs.alerts,
+      action,
+      Date.now(),
+      () => `a-${Math.random().toString(36).slice(2, 10)}`,
+    )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
     return result
   },
   // 测试台只认图层的开关与删除（告警面板只发这个）。
   panelAction: (widgetId, action) => {
     if (action.type !== 'layer') return { ok: false, message: '测试台只认图层' }
-    const widget = store.state.workspace.workspaces.flatMap((item) => item.layout.panes[0].widgets).find((item) => item.id === widgetId)
+    const widget = store.state.workspace.workspaces
+      .flatMap((item) => item.layout.panes[0].widgets)
+      .find((item) => item.id === widgetId)
     if (!widget) return { ok: false, message: '面板不存在' }
     const config = updateLayer(widget.config, action.id, action)
     if (typeof config === 'string') return { ok: false, message: config }
-    store.setState((state) => ({ ...state, workspace: { workspaces: state.workspace.workspaces.map((item) => ({ ...item, layout: { panes: item.layout.panes.map((pane) => ({ widgets: pane.widgets.map((entry) => entry.id === widgetId ? { ...entry, config } : entry) })) } })) } }))
+    store.setState((state) => ({
+      ...state,
+      workspace: {
+        workspaces: state.workspace.workspaces.map((item) => ({
+          ...item,
+          layout: {
+            panes: item.layout.panes.map((pane) => ({
+              widgets: pane.widgets.map((entry) => (entry.id === widgetId ? { ...entry, config } : entry)),
+            })),
+          },
+        })),
+      },
+    }))
     return { ok: true }
   },
 }
@@ -118,37 +186,58 @@ function Harness() {
   const [state, setState] = useState({ symbol, settings, layers })
   const [dialog, setDialog] = useState<string | null>(null)
   const instance: PanelInstance = {
-    id: 'harness', kind, symbol: state.symbol, group,
-    config: { settings: state.settings, columns, toolbar: { hidden: [], order: [] }, layers: state.layers, template: null },
+    id: 'harness',
+    kind,
+    symbol: state.symbol,
+    group,
+    config: {
+      settings: state.settings,
+      columns,
+      toolbar: { hidden: [], order: [] },
+      layers: state.layers,
+      template: null,
+    },
   }
   const ctx: PanelContext = {
-    instance, workspaceId: 'harness', spec,
+    instance,
+    workspaceId: 'harness',
+    spec,
     settings: resolveSettings(spec, state.settings),
     market: 'all',
     sync: { interval: false, crosshair: false, time: false, drawings: false },
     dispatch: (action) => {
       actions.push(action)
       if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
-      if (action.type === 'set') setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
-      if (action.type === 'layer') setState((current) => {
-        const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
-        return typeof config === 'string' ? current : { ...current, layers: config.layers }
-      })
+      if (action.type === 'set')
+        setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+      if (action.type === 'layer')
+        setState((current) => {
+          const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
       return { ok: true }
     },
     openSettings: () => {},
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
-    openDialog: (next) => { dialogs.push(next) },
+    openDialog: (next) => {
+      dialogs.push(next)
+    },
     openPanelDialog: setDialog,
     clone: null,
   }
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
-  return <>
-    <PanelBoundary resetKey={state}><Crash><Body ctx={ctx} /></Crash></PanelBoundary>
-    {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
-  </>
+  return (
+    <>
+      <PanelBoundary resetKey={state}>
+        <Crash>
+          <Body ctx={ctx} />
+        </Crash>
+      </PanelBoundary>
+      {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
+    </>
+  )
 }
 
 /** 测面板出错用：window.harnessCrash 为真时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
@@ -162,7 +251,11 @@ createRoot(document.getElementById('root')!).render(
     <FlowContext value={createFlowClient(() => flowPort)}>
       <PanelHostContext value={host}>
         {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
-        <div className="kc-app"><div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}><Harness /></div></div>
+        <div className="kc-app">
+          <div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}>
+            <Harness />
+          </div>
+        </div>
       </PanelHostContext>
     </FlowContext>
   </PaintContext>,
@@ -195,7 +288,12 @@ const harness: PanelHarness = {
   chart: () => liveCharts.get('harness'),
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
-  layers: () => Object.fromEntries(store.state.workspace.workspaces.flatMap((item) => item.layout.panes[0].widgets).map((widget) => [widget.id, widget.config.layers])),
+  layers: () =>
+    Object.fromEntries(
+      store.state.workspace.workspaces
+        .flatMap((item) => item.layout.panes[0].widgets)
+        .map((widget) => [widget.id, widget.config.layers]),
+    ),
   replay(start, speed = 1) {
     setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))
     return currentReplay()

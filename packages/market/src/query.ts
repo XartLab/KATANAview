@@ -1,4 +1,14 @@
-import { QUOTES, SAVED_VIEWS, VENUES, categoryName, productName, venueById, type AssetClass, type ProductType, type Quote } from './catalog'
+import {
+  QUOTES,
+  SAVED_VIEWS,
+  VENUES,
+  categoryName,
+  productName,
+  venueById,
+  type AssetClass,
+  type ProductType,
+  type Quote,
+} from './catalog'
 
 // 搜索框里的关键词照 OpenMarket：类型 / 交易所 / 计价货币 / 资产类别 / 视图这些词可以直接打进去，顺序不限。
 // 认出来的词变成筛选条件，剩下的才是要搜的代码或名称。含 / 的词是比值（SPY/GLD），不拆。
@@ -13,7 +23,12 @@ export type ParsedQuery = {
   ratio: boolean
 }
 
-type Token = { kind: 'product'; value: ProductType } | { kind: 'venue'; value: string } | { kind: 'quote'; value: Quote } | { kind: 'class'; value: AssetClass } | { kind: 'view'; value: string }
+type Token =
+  | { kind: 'product'; value: ProductType }
+  | { kind: 'venue'; value: string }
+  | { kind: 'quote'; value: Quote }
+  | { kind: 'class'; value: AssetClass }
+  | { kind: 'view'; value: string }
 
 const PRODUCT_WORDS: Record<ProductType, readonly string[]> = {
   spot: ['spot', '现货'],
@@ -50,8 +65,11 @@ export const QUICK_TOKENS = ['perp', 'spot', 'futures', 'cme', 'usdt', 'binance'
 
 const DICTIONARY = (() => {
   const map = new Map<string, Token>()
-  const add = (words: readonly string[], token: Token) => { for (const word of words) if (!map.has(word.toLowerCase())) map.set(word.toLowerCase(), token) }
-  for (const [value, words] of Object.entries(PRODUCT_WORDS)) add(words, { kind: 'product', value: value as ProductType })
+  const add = (words: readonly string[], token: Token) => {
+    for (const word of words) if (!map.has(word.toLowerCase())) map.set(word.toLowerCase(), token)
+  }
+  for (const [value, words] of Object.entries(PRODUCT_WORDS))
+    add(words, { kind: 'product', value: value as ProductType })
   for (const quote of QUOTES) add([quote], { kind: 'quote', value: quote })
   for (const [value, words] of Object.entries(CLASS_WORDS)) add(words!, { kind: 'class', value: value as AssetClass })
   for (const [value, words] of Object.entries(VIEW_WORDS)) add(words, { kind: 'view', value })
@@ -59,15 +77,24 @@ const DICTIONARY = (() => {
   return map
 })()
 
-const push = <T,>(list: T[], value: T) => { if (!list.includes(value)) list.push(value) }
+const push = <T>(list: T[], value: T) => {
+  if (!list.includes(value)) list.push(value)
+}
 
 export function parseSymbolQuery(input: string): ParsedQuery {
   const parsed: ParsedQuery = { text: '', products: [], venues: [], quote: null, classes: [], views: [], ratio: false }
   const rest: string[] = []
   for (const word of input.trim().split(/\s+/).filter(Boolean)) {
-    if (word.includes('/')) { parsed.ratio = true; rest.push(word); continue }
+    if (word.includes('/')) {
+      parsed.ratio = true
+      rest.push(word)
+      continue
+    }
     const token = DICTIONARY.get(word.toLowerCase())
-    if (!token) { rest.push(word); continue }
+    if (!token) {
+      rest.push(word)
+      continue
+    }
     if (token.kind === 'product') push(parsed.products, token.value)
     if (token.kind === 'venue') push(parsed.venues, token.value)
     if (token.kind === 'quote') parsed.quote = token.value

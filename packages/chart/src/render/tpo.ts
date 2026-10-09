@@ -18,8 +18,14 @@ const LETTER_HEIGHT = 9
 /** 价值区外的透明度；色块在价值区里的透明度。 */
 const OUTSIDE = 0.45
 const BLOCK = 0.85
-const UPPER: [number[], number[]] = [[79, 140, 255], [46, 196, 182]]
-const LOWER: [number[], number[]] = [[179, 136, 255], [255, 138, 101]]
+const UPPER: [number[], number[]] = [
+  [79, 140, 255],
+  [46, 196, 182],
+]
+const LOWER: [number[], number[]] = [
+  [179, 136, 255],
+  [255, 138, 101],
+]
 
 /** 第 block 块的颜色：A–Z 从蓝渐变到青，a–z 从紫渐变到橙。 */
 export function tpoColor(block: number, alpha: number): string {

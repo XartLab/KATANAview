@@ -2,7 +2,15 @@ import { OrderBook } from '@katanaview/chart'
 import { bandSides, levelsOf } from '../kit/book-band'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/stats-chart'
-import { BUCKET_MS, SAMPLE_MS, WINDOW, bucketAverages, liquidityReadout, type LiquidityReadout, type Sample } from './liquidity-stats-model'
+import {
+  BUCKET_MS,
+  SAMPLE_MS,
+  WINDOW,
+  bucketAverages,
+  liquidityReadout,
+  type LiquidityReadout,
+  type Sample,
+} from './liquidity-stats-model'
 
 // 流动性统计在画图 Worker 里的那一半：先订实时盘口，再向数据源要 24 个半小时里每分钟一本的盘口历史（多要一格，
 // 第一格才有得比），每本只记离中间价 ±2.5% 以内的买、卖挂单额。之后每过一分钟从实时盘口采一本接上，不重新要。
@@ -59,12 +67,20 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
   function load() {
     request.abort()
     clearTimeout(retry)
-    const controller = request = new AbortController()
+    const controller = (request = new AbortController())
     const now = env.now()
     const start = Math.floor(now / BUCKET_MS) * BUCKET_MS - (COUNT - 1) * BUCKET_MS
     sampled = null
     report({ state: 'loading', message: undefined, readout: null })
-    env.feed.getDepthHistory!({ symbol: env.symbol, start, end: now, step: SAMPLE_MS, group: view.group, depth: view.depth, signal: controller.signal })
+    env.feed.getDepthHistory!({
+      symbol: env.symbol,
+      start,
+      end: now,
+      step: SAMPLE_MS,
+      group: view.group,
+      depth: view.depth,
+      signal: controller.signal,
+    })
       .then((books) => {
         if (controller.signal.aborted) return
         samples = []
@@ -73,7 +89,10 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
           if (sides) samples.push({ time: snapshot.time, ...sides })
         }
         sampled = books.length ? books[books.length - 1].time : Math.floor(now / SAMPLE_MS) * SAMPLE_MS
-        report({ state: samples.length ? 'ready' : 'missing', message: samples.length ? undefined : '数据源这 24 小时没有盘口记录。' })
+        report({
+          state: samples.length ? 'ready' : 'missing',
+          message: samples.length ? undefined : '数据源这 24 小时没有盘口记录。',
+        })
         readout()
         env.invalidate()
       })
@@ -109,7 +128,9 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
       if (view.group !== previous.group || view.depth !== previous.depth) load()
       env.invalidate()
     },
-    resize(next) { size = next },
+    resize(next) {
+      size = next
+    },
     input(input: PaintInput) {
       if (input.type !== 'pointer') return
       const next = input.phase === 'leave' ? null : statsIndex(input.x, size.width, WINDOW)
@@ -123,10 +144,24 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       const buckets = sampled === null ? [] : bucketAverages(samples, env.now(), COUNT).slice(-WINDOW)
-      drawStatsChart(g, buckets.map(({ bucket }) => bucket?.bid ?? NaN), buckets.map(({ bucket }) => bucket?.ask ?? NaN), {
-        width: size.width, height: size.height, palette: view.palette, hover, zero: false,
-      })
+      drawStatsChart(
+        g,
+        buckets.map(({ bucket }) => bucket?.bid ?? NaN),
+        buckets.map(({ bucket }) => bucket?.ask ?? NaN),
+        {
+          width: size.width,
+          height: size.height,
+          palette: view.palette,
+          hover,
+          zero: false,
+        },
+      )
     },
-    dispose() { request.abort(); stop(); clearInterval(timer); clearTimeout(retry) },
+    dispose() {
+      request.abort()
+      stop()
+      clearInterval(timer)
+      clearTimeout(retry)
+    },
   }
 }

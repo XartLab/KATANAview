@@ -6,7 +6,12 @@ import { SoundToggle } from './SoundToggle'
 
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
-  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value) } }
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
 }
 
 describe('顶栏的提示音开关', () => {

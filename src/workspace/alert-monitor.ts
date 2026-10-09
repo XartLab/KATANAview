@@ -20,7 +20,10 @@ const realClock: MonitorClock = {
 
 type Watch = { source: string; stop: () => void; last: number | null }
 
-export function startAlertMonitor(controller: Pick<ConsoleController, 'store' | 'recordAlerts'>, { clock = realClock, onFire = () => {} }: { clock?: MonitorClock; onFire?: () => void } = {}): () => void {
+export function startAlertMonitor(
+  controller: Pick<ConsoleController, 'store' | 'recordAlerts'>,
+  { clock = realClock, onFire = () => {} }: { clock?: MonitorClock; onFire?: () => void } = {},
+): () => void {
   const watches = new Map<string, Watch>()
 
   const take = (symbol: string, watch: Watch, ticks: readonly Tick[]) => {
@@ -52,11 +55,17 @@ export function startAlertMonitor(controller: Pick<ConsoleController, 'store' | 
       const feed = source.feed()
       try {
         watch.stop = feed.subscribeTrades
-          ? feed.subscribeTrades({ symbol }, (trades) => take(symbol, watch, trades.map((trade) => ({ time: trade.time, price: trade.price }))))
+          ? feed.subscribeTrades({ symbol }, (trades) =>
+              take(
+                symbol,
+                watch,
+                trades.map((trade) => ({ time: trade.time, price: trade.price })),
+              ),
+            )
           : source.subscribeQuotes([symbol], (quotes) => {
-            const quote = quotes.get(symbol)
-            if (quote) take(symbol, watch, [{ time: clock.now(), price: quote.last }])
-          })
+              const quote = quotes.get(symbol)
+              if (quote) take(symbol, watch, [{ time: clock.now(), price: quote.last }])
+            })
       } catch {
         // 数据源认不得这个品种：不盯它（watch 留着，免得每次变动都再试一遍），别的告警照常判断。
       }

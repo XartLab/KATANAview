@@ -104,9 +104,23 @@ export function drawLadder(g: Ctx2D, data: LadderData, width: number, height: nu
       g.fillRect(span - bar, y + 1, bar, ROW - 2)
       text(g, bid.toFixed(3), span * 0.9, mid, 'right', TEXT)
     }
-    text(g, data.buys[level] ? data.buys[level].toFixed(3) : '-', span * 1.5, mid, 'center', data.buys[level] ? BUY_COLOR : MUTED)
+    text(
+      g,
+      data.buys[level] ? data.buys[level].toFixed(3) : '-',
+      span * 1.5,
+      mid,
+      'center',
+      data.buys[level] ? BUY_COLOR : MUTED,
+    )
     text(g, (100_000 + level * 0.1).toFixed(1), span * 2.5, mid, 'center', level === data.mid ? TEXT : MUTED)
-    text(g, data.sells[level] ? data.sells[level].toFixed(3) : '-', span * 3.5, mid, 'center', data.sells[level] ? SELL_COLOR : MUTED)
+    text(
+      g,
+      data.sells[level] ? data.sells[level].toFixed(3) : '-',
+      span * 3.5,
+      mid,
+      'center',
+      data.sells[level] ? SELL_COLOR : MUTED,
+    )
     if (ask > 0) {
       const bar = (ask / depth) * span
       g.fillStyle = ASK_BAR
@@ -114,7 +128,14 @@ export function drawLadder(g: Ctx2D, data: LadderData, width: number, height: nu
       text(g, ask.toFixed(3), span * 4.9, mid, 'right', TEXT)
     }
     const delta = data.buys[level] - data.sells[level]
-    text(g, delta ? delta.toFixed(3) : '-', span * 5.5, mid, 'center', delta > 0 ? BUY_COLOR : delta < 0 ? SELL_COLOR : MUTED)
+    text(
+      g,
+      delta ? delta.toFixed(3) : '-',
+      span * 5.5,
+      mid,
+      'center',
+      delta > 0 ? BUY_COLOR : delta < 0 ? SELL_COLOR : MUTED,
+    )
   }
   const tapeLeft = ladder + 8
   const tapeWidth = width - tapeLeft - 8

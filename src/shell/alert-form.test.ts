@@ -3,7 +3,19 @@ import type { PriceAlert } from '../panels/kit/alerts'
 import { autoCondition, effectiveDraft, expiryAt, initialDraft, priceStep } from './alert-form'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
-const alert: PriceAlert = { id: 'a', symbol: 'X@sim', condition: 'below', price: 90, repeat: 'every', expiresAt: NOW + 1000, note: 'n', status: 'active', createdAt: 0, armedAt: 0, triggeredAt: null }
+const alert: PriceAlert = {
+  id: 'a',
+  symbol: 'X@sim',
+  condition: 'below',
+  price: 90,
+  repeat: 'every',
+  expiresAt: NOW + 1000,
+  note: 'n',
+  status: 'active',
+  createdAt: 0,
+  armedAt: 0,
+  triggeredAt: null,
+}
 
 describe('建告警窗的表单', () => {
   it('条件按价格在现价哪一边自动选；不知道现价时是上穿', () => {
@@ -18,18 +30,31 @@ describe('建告警窗的表单', () => {
     expect(effectiveDraft(draft, null, 1)).toEqual({ price: 0, condition: 'above' })
     expect(effectiveDraft(draft, 100.04, 1)).toEqual({ price: 100, condition: 'above' })
     expect(effectiveDraft({ ...draft, price: 95, priceSet: true }, 100, 1)).toEqual({ price: 95, condition: 'below' })
-    expect(effectiveDraft({ ...draft, price: 95, priceSet: true, condition: 'above', conditionSet: true }, 100, 1)).toEqual({ price: 95, condition: 'above' })
+    expect(
+      effectiveDraft({ ...draft, price: 95, priceSet: true, condition: 'above', conditionSet: true }, 100, 1),
+    ).toEqual({ price: 95, condition: 'above' })
   })
 
   it('右键给了价：价格不动，条件随现价（现价到了才知道在哪一边）；给了条件就用给的', () => {
     const draft = initialDraft({ type: 'alert', symbol: 'X@sim', price: 95 }, null)
     expect(effectiveDraft(draft, null, 1).condition).toBe('above')
     expect(effectiveDraft(draft, 100, 1)).toEqual({ price: 95, condition: 'below' })
-    expect(effectiveDraft(initialDraft({ type: 'alert', symbol: 'X@sim', price: 95, condition: 'above' }, null), 100, 1).condition).toBe('above')
+    expect(
+      effectiveDraft(initialDraft({ type: 'alert', symbol: 'X@sim', price: 95, condition: 'above' }, null), 100, 1)
+        .condition,
+    ).toBe('above')
   })
 
   it('改的时候是告警原来的值，到期默认「不变」；拖线没存上时带来的价优先', () => {
-    expect(initialDraft({ type: 'alert', id: 'a' }, alert)).toEqual({ condition: 'below', conditionSet: true, price: 90, priceSet: true, repeat: 'every', expiry: 'keep', note: 'n' })
+    expect(initialDraft({ type: 'alert', id: 'a' }, alert)).toEqual({
+      condition: 'below',
+      conditionSet: true,
+      price: 90,
+      priceSet: true,
+      repeat: 'every',
+      expiry: 'keep',
+      note: 'n',
+    })
     expect(initialDraft({ type: 'alert', id: 'a', price: 93 }, alert).price).toBe(93)
     expect(initialDraft({ type: 'alert', id: 'a' }, { ...alert, expiresAt: null }).expiry).toBe('never')
   })

@@ -15,7 +15,8 @@
 | `pnpm dev` | 同步设计 token，起开发服务器。 |
 | `pnpm lint:structure` | 结构检查：ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向。 |
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
-| `pnpm test` | 先跑结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
+| `pnpm test` | 先跑格式检查（`vp check`）、结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
+| `pnpm exec vp check --fix` | 按 `vite.config.ts` 的 `fmt` 格式化。 |
 | `pnpm typecheck` | 应用与图表的类型检查。 |
 | `pnpm test:e2e` | 浏览器测试：图表的，加上面板的截图对比（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |

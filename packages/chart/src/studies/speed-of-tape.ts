@@ -10,16 +10,27 @@ const n = (inputs: StudyInputs, key: string) => Number(inputs[key]) || 0
 /** ATAS 的颜色：柱青色、过滤线浅蓝（2px）、快过过滤线的黄色；信号线按 Delta 正负用涨跌色。 */
 const COLORS = { pace: '#00ffff', filter: '#add8e6', fast: '#ffff00', up: '#5bd36b', down: '#ff5a5a' }
 
-const TYPES = [['ticks', '笔数'], ['volume', '成交量'], ['buys', '主动买'], ['sells', '主动卖'], ['delta', 'Delta']] as const
+const TYPES = [
+  ['ticks', '笔数'],
+  ['volume', '成交量'],
+  ['buys', '主动买'],
+  ['sells', '主动卖'],
+  ['delta', 'Delta'],
+] as const
 
 /** 一根柱上要加的那个数（ATAS 的 Candle.Ticks / Volume / Ask / Bid / Delta）。 */
 function amount(bar: Bar, type: string): number {
   switch (type) {
-    case 'volume': return bar.volume
-    case 'buys': return sides(bar)?.[0] ?? 0
-    case 'sells': return sides(bar)?.[1] ?? 0
-    case 'delta': return barDelta(bar) ?? 0
-    default: return tradeCount(bar) ?? 0
+    case 'volume':
+      return bar.volume
+    case 'buys':
+      return sides(bar)?.[0] ?? 0
+    case 'sells':
+      return sides(bar)?.[1] ?? 0
+    case 'delta':
+      return barDelta(bar) ?? 0
+    default:
+      return tradeCount(bar) ?? 0
   }
 }
 
@@ -46,8 +57,11 @@ export function speedOfTape(bars: readonly Bar[], inputs: StudyInputs): StudyOut
     let value = 0
     for (let j = index; j >= 0; j--) {
       const seconds = (bar.time - bars[j].time) / 1000
-      if (seconds < sec) { value += amount(bars[j], type); continue }
-      value = value * sec / seconds
+      if (seconds < sec) {
+        value += amount(bars[j], type)
+        continue
+      }
+      value = (value * sec) / seconds
       break
     }
     const filterValue = type === 'delta' ? Math.abs(value) : value
@@ -61,7 +75,13 @@ export function speedOfTape(bars: readonly Bar[], inputs: StudyInputs): StudyOut
     colors.push(fast ? COLORS.fast : null)
     barColors.push(fast && inputs.paintBars !== false ? COLORS.fast : null)
     if (fast && inputs.lines !== false) {
-      lines.push({ from: index, to: index + length, price: (bar.high + bar.low) / 2, color: (barDelta(bar) ?? 0) >= 0 ? COLORS.up : COLORS.down, width })
+      lines.push({
+        from: index,
+        to: index + length,
+        price: (bar.high + bar.low) / 2,
+        color: (barDelta(bar) ?? 0) >= 0 ? COLORS.up : COLORS.down,
+        width,
+      })
     }
   })
   return {
@@ -75,13 +95,26 @@ export function speedOfTape(bars: readonly Bar[], inputs: StudyInputs): StudyOut
 }
 
 export const SPEED_OF_TAPE: StudyDef = {
-  id: 'speed-of-tape', title: '成交速度（Speed of Tape）', short: '成交速度', overlay: false, precision: null, needs: 'trades',
+  id: 'speed-of-tape',
+  title: '成交速度（Speed of Tape）',
+  short: '成交速度',
+  overlay: false,
+  precision: null,
+  needs: 'trades',
   inputs: [
     { key: 'type', label: '按什么算', type: 'enum', default: 'ticks', options: TYPES },
     { key: 'sec', label: '时间窗（秒）', type: 'int', default: 15, min: 1, max: 86_400 },
     { key: 'autoFilter', label: '自动过滤线（× 1.5 的均线）', type: 'bool', default: true },
     { key: 'period', label: '自动过滤线的均线根数', type: 'int', default: 10, min: 1, max: 10_000, legend: false },
-    { key: 'trades', label: '固定过滤线（关了自动过滤时）', type: 'int', default: 100, min: 1, max: 1e9, legend: false },
+    {
+      key: 'trades',
+      label: '固定过滤线（关了自动过滤时）',
+      type: 'int',
+      default: 100,
+      min: 1,
+      max: 1e9,
+      legend: false,
+    },
     { key: 'paintBars', label: '快的柱把 K 线涂黄', type: 'bool', default: true },
     { key: 'lines', label: '快的柱在主图画信号线', type: 'bool', default: true },
     { key: 'length', label: '信号线往右画几根', type: 'int', default: 10, min: 1, max: 10_000, legend: false },

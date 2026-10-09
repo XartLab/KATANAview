@@ -7,14 +7,30 @@ import { CLEAR_COMMAND } from '../kit/freeze-clear'
 import { BID_ASK_EXPORT, createBidAskPainter, type BidAskPaintView, type BidAskStatus } from './bid-ask-painter'
 
 const quote = (bid: number, ask: number): Quote => ({ bid, bidSize: 1, ask, askSize: 1 })
-const trade = (id: string, price: number, amount: number, side: Trade['side'], before?: Quote, time = 1000): Trade => ({ id, time, price, amount, side, before })
+const trade = (id: string, price: number, amount: number, side: Trade['side'], before?: Quote, time = 1000): Trade => ({
+  id,
+  time,
+  price,
+  amount,
+  side,
+  before,
+})
 
 function fakeCanvas() {
   const texts: string[] = []
   const g = {
-    fillStyle: '', font: '', textAlign: 'left', textBaseline: 'alphabetic',
-    setTransform() {}, clearRect() { texts.length = 0 }, fillRect() {},
-    fillText(text: string) { texts.push(text) },
+    fillStyle: '',
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    setTransform() {},
+    clearRect() {
+      texts.length = 0
+    },
+    fillRect() {},
+    fillText(text: string) {
+      texts.push(text)
+    },
   }
   return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts }
 }
@@ -25,29 +41,69 @@ function setup(history: Promise<Trade[]>) {
   let stopped = false
   let aborted: AbortSignal | null = null
   const feed = {
-    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => { push = onTrades; return () => { stopped = true } },
-    getTrades: ({ signal }: { signal: AbortSignal }) => { aborted = signal; return history },
+    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
+      push = onTrades
+      return () => {
+        stopped = true
+      }
+    },
+    getTrades: ({ signal }: { signal: AbortSignal }) => {
+      aborted = signal
+      return history
+    },
   } as unknown as Datafeed
   const reports: unknown[] = []
-  const env: PainterEnv = { canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => reports.push(status), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = {
+    canvas,
+    feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {},
+    report: (status) => reports.push(status),
+    gpu: { draw: () => false, error: () => null },
+  }
   const view: BidAskPaintView = {
     columns: SPREAD_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
     palette: { text: '#fff', muted: '#888', buy: '#0f0', sell: '#f00', between: '#00f', outside: '#fa0', altRow: null },
-    font: '12px sans-serif', rowHeight: 20, decimals: 1, size: AUTO_SIZE, milliseconds: false, frozen: false,
+    font: '12px sans-serif',
+    rowHeight: 20,
+    decimals: 1,
+    size: AUTO_SIZE,
+    milliseconds: false,
+    frozen: false,
   }
   const painter = createBidAskPainter(env, view, { width: 700, height: 100, ratio: 1 })
   const statuses = () => reports.filter((item): item is BidAskStatus => (item as BidAskStatus).type === 'status')
   /** 画出来的买一价，从上到下。 */
-  const bids = () => { painter.draw(); return texts.filter((text) => /^\d+\.\d$/.test(text) && Number(text) % 2 === 0) }
-  return { painter, view, push: (batch: Trade[]) => push(batch), reports, statuses, bids, stopped: () => stopped, aborted: () => aborted?.aborted }
+  const bids = () => {
+    painter.draw()
+    return texts.filter((text) => /^\d+\.\d$/.test(text) && Number(text) % 2 === 0)
+  }
+  return {
+    painter,
+    view,
+    push: (batch: Trade[]) => push(batch),
+    reports,
+    statuses,
+    bids,
+    stopped: () => stopped,
+    aborted: () => aborted?.aborted,
+  }
 }
 
-const settle = async () => { await Promise.resolve(); await Promise.resolve() }
+const settle = async () => {
+  await Promise.resolve()
+  await Promise.resolve()
+}
 
 describe('Bid/Ask Tape 的画家（Worker 里那一半）', () => {
   it('先订再拉：历史回来之前到的成交接在历史后面，跟历史重复的按 id 去掉', async () => {
     let resolve: (trades: Trade[]) => void = () => {}
-    const { push, statuses, bids, reports, painter } = setup(new Promise((done) => { resolve = done }))
+    const { push, statuses, bids, reports, painter } = setup(
+      new Promise((done) => {
+        resolve = done
+      }),
+    )
     push([trade('b', 103, 1, 'buy', quote(102, 103)), trade('c', 105, 1, 'buy', quote(104, 105))])
     expect(statuses()).toEqual([])
     resolve([trade('a', 101, 1, 'buy', quote(100, 101)), trade('b', 103, 1, 'buy', quote(102, 103))])
@@ -55,20 +111,43 @@ describe('Bid/Ask Tape 的画家（Worker 里那一半）', () => {
     expect(statuses().at(-1)).toMatchObject({ ready: true, rows: 3 })
     expect(bids()).toEqual(['104.0', '102.0', '100.0'])
     painter.input({ type: 'command', name: BID_ASK_EXPORT })
-    expect((reports.at(-1) as { text: string }).text.split('\r\n').slice(1, 4).map((line) => line.split(',')[3])).toEqual(['3', '2', '1'])
+    expect(
+      (reports.at(-1) as { text: string }).text
+        .split('\r\n')
+        .slice(1, 4)
+        .map((line) => line.split(',')[3]),
+    ).toEqual(['3', '2', '1'])
   })
 
   it('历史回来之后，订阅再推历史里已有的成交也不重复算', async () => {
-    const { push, painter, reports } = setup(Promise.resolve([trade('a', 101, 1, 'buy', quote(100, 101), 1000), trade('b', 103, 1, 'buy', quote(102, 103), 1001)]))
+    const { push, painter, reports } = setup(
+      Promise.resolve([
+        trade('a', 101, 1, 'buy', quote(100, 101), 1000),
+        trade('b', 103, 1, 'buy', quote(102, 103), 1001),
+      ]),
+    )
     await settle()
-    push([trade('a', 101, 1, 'buy', quote(100, 101), 1000), trade('b', 103, 1, 'buy', quote(102, 103), 1001), trade('c', 105, 1, 'buy', quote(104, 105), 1001)])
+    push([
+      trade('a', 101, 1, 'buy', quote(100, 101), 1000),
+      trade('b', 103, 1, 'buy', quote(102, 103), 1001),
+      trade('c', 105, 1, 'buy', quote(104, 105), 1001),
+    ])
     painter.input({ type: 'command', name: BID_ASK_EXPORT })
-    expect((reports.at(-1) as { text: string }).text.split('\r\n').slice(1, 4).map((line) => line.split(',').slice(1, 4).join(' '))).toEqual(['104.0 105.0 3', '102.0 103.0 2', '100.0 101.0 1'])
+    expect(
+      (reports.at(-1) as { text: string }).text
+        .split('\r\n')
+        .slice(1, 4)
+        .map((line) => line.split(',').slice(1, 4).join(' ')),
+    ).toEqual(['104.0 105.0 3', '102.0 103.0 2', '100.0 101.0 1'])
   })
 
   it('历史回来之前就清空：历史不要了，只接着收实时的', async () => {
     let resolve: (trades: Trade[]) => void = () => {}
-    const { painter, push, bids } = setup(new Promise((done) => { resolve = done }))
+    const { painter, push, bids } = setup(
+      new Promise((done) => {
+        resolve = done
+      }),
+    )
     push([trade('a', 101, 1, 'buy', quote(100, 101))])
     painter.input({ type: 'command', name: CLEAR_COMMAND })
     push([trade('b', 103, 1, 'buy', quote(102, 103), 1001)])
@@ -91,7 +170,9 @@ describe('Bid/Ask Tape 的画家（Worker 里那一半）', () => {
   })
 
   it('清空：行与累计 Delta 都清掉，之后的从零算；冻结时清空画面也空', async () => {
-    const { painter, view, push, bids, statuses, reports } = setup(Promise.resolve([trade('a', 101, 2, 'buy', quote(100, 101))]))
+    const { painter, view, push, bids, statuses, reports } = setup(
+      Promise.resolve([trade('a', 101, 2, 'buy', quote(100, 101))]),
+    )
     await settle()
     painter.input({ type: 'command', name: CLEAR_COMMAND })
     expect(bids()).toEqual([])

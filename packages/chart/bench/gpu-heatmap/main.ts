@@ -59,9 +59,13 @@ const ms = (value: number) => (Number.isFinite(value) ? value.toFixed(2) : '—'
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
 
 async function environment() {
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ info?: Record<string, string> } | null> } }).gpu
+  const gpu = (
+    navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ info?: Record<string, string> } | null> } }
+  ).gpu
   const adapter = gpu ? await gpu.requestAdapter().catch(() => null) : null
-  const info = adapter?.info ? `${adapter.info.vendor ?? ''} ${adapter.info.architecture ?? ''} ${adapter.info.description ?? ''}`.trim() : ''
+  const info = adapter?.info
+    ? `${adapter.info.vendor ?? ''} ${adapter.info.architecture ?? ''} ${adapter.info.description ?? ''}`.trim()
+    : ''
   return {
     userAgent: navigator.userAgent,
     devicePixelRatio: window.devicePixelRatio,
@@ -92,8 +96,35 @@ async function measure(arm: Arm, count: number, jank: boolean): Promise<Result> 
 }
 
 /** 中途被打断（页面到了后台、或卡了一下）就返回 null，由上面重来。 */
-const failed = (base: Omit<Result, 'backend' | 'thread' | 'frames' | 'fps' | 'cpuP50' | 'cpuP95' | 'frameP50' | 'frameP95' | 'latencyP50' | 'latencyP95'>, note: string): Result =>
-  ({ ...base, thread: '—', backend: '—', frames: 0, fps: NaN, cpuP50: NaN, cpuP95: NaN, frameP50: NaN, frameP95: NaN, latencyP50: NaN, latencyP95: NaN, note })
+const failed = (
+  base: Omit<
+    Result,
+    | 'backend'
+    | 'thread'
+    | 'frames'
+    | 'fps'
+    | 'cpuP50'
+    | 'cpuP95'
+    | 'frameP50'
+    | 'frameP95'
+    | 'latencyP50'
+    | 'latencyP95'
+  >,
+  note: string,
+): Result => ({
+  ...base,
+  thread: '—',
+  backend: '—',
+  frames: 0,
+  fps: NaN,
+  cpuP50: NaN,
+  cpuP95: NaN,
+  frameP50: NaN,
+  frameP95: NaN,
+  latencyP50: NaN,
+  latencyP95: NaN,
+  note,
+})
 
 async function measureOnce(arm: Arm, count: number, jank: boolean): Promise<Result | null> {
   const panels = Array.from({ length: count }, (_, index) => new PanelData(0x5eed + index))
@@ -186,9 +217,19 @@ async function measureOnce(arm: Arm, count: number, jank: boolean): Promise<Resu
 function show(result: Result) {
   const row = document.createElement('tr')
   const cells = [
-    result.label, String(result.panels), result.jank ? '忙' : '—', result.thread, result.backend,
-    ms(result.cpuP50), ms(result.cpuP95), ms(result.frameP50), ms(result.frameP95), ms(result.latencyP50), ms(result.latencyP95),
-    Number.isFinite(result.fps) ? result.fps.toFixed(1) : '—', result.note ?? '',
+    result.label,
+    String(result.panels),
+    result.jank ? '忙' : '—',
+    result.thread,
+    result.backend,
+    ms(result.cpuP50),
+    ms(result.cpuP95),
+    ms(result.frameP50),
+    ms(result.frameP95),
+    ms(result.latencyP50),
+    ms(result.latencyP95),
+    Number.isFinite(result.fps) ? result.fps.toFixed(1) : '—',
+    result.note ?? '',
   ]
   for (const text of cells) {
     const cell = document.createElement('td')
@@ -211,7 +252,17 @@ async function runAll(arms: readonly Arm[], counts: readonly number[], janks: re
       }
     }
   }
-  output.textContent = JSON.stringify({ environment: env, warmupMs: WARMUP_MS, measureMs: MEASURE_MS, jank: { everyMs: JANK_EVERY_MS, busyMs: JANK_MS }, results }, null, 2)
+  output.textContent = JSON.stringify(
+    {
+      environment: env,
+      warmupMs: WARMUP_MS,
+      measureMs: MEASURE_MS,
+      jank: { everyMs: JANK_EVERY_MS, busyMs: JANK_MS },
+      results,
+    },
+    null,
+    2,
+  )
   status.textContent = '量完了。'
 }
 
@@ -260,5 +311,6 @@ $<HTMLButtonElement>('#copy').addEventListener('click', async () => {
 })
 
 void environment().then((env) => {
-  $<HTMLParagraphElement>('#env').textContent = `WebGPU：${env.webgpu} · 设备像素比 ${env.devicePixelRatio} · 舞台 ${env.stage}`
+  $<HTMLParagraphElement>('#env').textContent =
+    `WebGPU：${env.webgpu} · 设备像素比 ${env.devicePixelRatio} · 舞台 ${env.stage}`
 })

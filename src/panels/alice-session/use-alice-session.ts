@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AliceGone, AliceMissing, aliceBusy, type AliceClient, type AliceSession, type AliceSnapshot } from '../../connections/alice'
+import {
+  AliceGone,
+  AliceMissing,
+  aliceBusy,
+  type AliceClient,
+  type AliceSession,
+  type AliceSnapshot,
+} from '../../connections/alice'
 
 // 一个会话的实况（#181）：拉快照、发问、停止、回答。照 OpenAlice 自己页面的做法（2026-10-10 读自其 useWebConversation，只照行为）：
 // - 忙时 350 毫秒拉一次，闲时 1.5 秒；只收 revision 更新的快照，晚到的旧回复不会把对话倒回去。
@@ -51,28 +58,50 @@ export function useAliceSession(client: AliceClient, session: AliceSession): Ali
         if (next) accept(next)
       } catch (cause) {
         if (!alive.current) return
-        if (cause instanceof AliceMissing) { setMissing(true); return }
+        if (cause instanceof AliceMissing) {
+          setMissing(true)
+          return
+        }
         if (cause instanceof AliceGone) {
           try {
             const reopened = await client.open(session)
             current.current = null
             accept(reopened)
-          } catch (reopen) { setError(reopen instanceof Error ? reopen.message : String(reopen)); wait = RETRY_MS }
-        } else { setError(cause instanceof Error ? cause.message : String(cause)); wait = RETRY_MS }
+          } catch (reopen) {
+            setError(reopen instanceof Error ? reopen.message : String(reopen))
+            wait = RETRY_MS
+          }
+        } else {
+          setError(cause instanceof Error ? cause.message : String(cause))
+          wait = RETRY_MS
+        }
       }
-      if (alive.current) timer = setTimeout(() => void poll(), aliceBusy(current.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
+      if (alive.current)
+        timer = setTimeout(() => void poll(), aliceBusy(current.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
     }
     void poll()
-    return () => { alive.current = false; clearTimeout(timer) }
+    return () => {
+      alive.current = false
+      clearTimeout(timer)
+    }
   }, [client, session.wsId, session.sessionId, accept])
 
-  const run = useCallback(async (action: () => Promise<AliceSnapshot>) => {
-    try { accept(await action()) }
-    catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : String(cause)); throw cause }
-  }, [accept])
+  const run = useCallback(
+    async (action: () => Promise<AliceSnapshot>) => {
+      try {
+        accept(await action())
+      } catch (cause) {
+        if (alive.current) setError(cause instanceof Error ? cause.message : String(cause))
+        throw cause
+      }
+    },
+    [accept],
+  )
 
   return {
-    snapshot, missing, error,
+    snapshot,
+    missing,
+    error,
     busy: aliceBusy(snapshot?.phase),
     send: (message) => run(() => client.prompt(session, message)),
     stop: () => run(() => client.abort(session)),

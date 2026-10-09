@@ -2,10 +2,32 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
 import { formatTime } from '../kit/time-format'
 import {
-  LARGE_MULTIPLE, MAX_TRADES, filterRows, formatAverage, formatSize, formatTick, isLarge, mergeTrades, placementOf, recentStats, tapeRows, emptyMeter, meterAdd, meterRate, MAX_SPEED_WINDOW_MS, type TapeFilter,
+  LARGE_MULTIPLE,
+  MAX_TRADES,
+  filterRows,
+  formatAverage,
+  formatSize,
+  formatTick,
+  isLarge,
+  mergeTrades,
+  placementOf,
+  recentStats,
+  tapeRows,
+  emptyMeter,
+  meterAdd,
+  meterRate,
+  MAX_SPEED_WINDOW_MS,
+  type TapeFilter,
 } from './tape-model'
 
-const trade = (id: string, time: number, price: number, amount: number, side: Trade['side'] = 'buy', before?: Quote): Trade => ({ id, time, price, amount, side, before })
+const trade = (
+  id: string,
+  time: number,
+  price: number,
+  amount: number,
+  side: Trade['side'] = 'buy',
+  before?: Quote,
+): Trade => ({ id, time, price, amount, side, before })
 const quote = (bid: number, ask: number, bidSize = 1, askSize = 1): Quote => ({ bid, bidSize, ask, askSize })
 /** 一笔成交单独成一行。 */
 const row = (item: Trade) => tapeRows([item], false)[0]
@@ -28,12 +50,19 @@ describe('Tape 模型', () => {
   })
 
   it('同一毫秒的几笔按撮合顺序倒过来：最后撮合的在前', () => {
-    expect(mergeTrades([], [trade('a', 1, 10, 1), trade('b', 1, 11, 1), trade('c', 2, 12, 1)]).map((item) => item.id)).toEqual(['c', 'b', 'a'])
-    expect(mergeTrades([trade('a', 1, 10, 1)], [trade('b', 1, 11, 1), trade('c', 1, 12, 1)]).map((item) => item.id)).toEqual(['c', 'b', 'a'])
+    expect(
+      mergeTrades([], [trade('a', 1, 10, 1), trade('b', 1, 11, 1), trade('c', 2, 12, 1)]).map((item) => item.id),
+    ).toEqual(['c', 'b', 'a'])
+    expect(
+      mergeTrades([trade('a', 1, 10, 1)], [trade('b', 1, 11, 1), trade('c', 1, 12, 1)]).map((item) => item.id),
+    ).toEqual(['c', 'b', 'a'])
   })
 
   it('筛选：方向与最小金额（按美元）', () => {
-    const rows = tapeRows([trade('c', 3, 100, 0.5, 'sell'), trade('b', 2, 100, 3, 'sell'), trade('a', 1, 100, 1, 'buy')], false)
+    const rows = tapeRows(
+      [trade('c', 3, 100, 0.5, 'sell'), trade('b', 2, 100, 3, 'sell'), trade('a', 1, 100, 1, 'buy')],
+      false,
+    )
     expect(filterRows(rows, ALL).map((item) => item.id)).toEqual(['c', 'b', 'a'])
     expect(filterRows(rows, { ...ALL, side: 'sell' }).map((item) => item.id)).toEqual(['c', 'b'])
     expect(filterRows(rows, { ...ALL, minNotional: 100 }).map((item) => item.id)).toEqual(['b', 'a'])
@@ -41,27 +70,40 @@ describe('Tape 模型', () => {
   })
 
   it('Level 1 过滤：被吃的那一边挂单量低于最小值的不显示；0 不过滤；没有报价的不过滤', () => {
-    const rows = tapeRows([
-      trade('thin-ask', 4, 101, 1, 'buy', quote(100, 101, 50, 2)),
-      trade('thick-ask', 3, 101, 1, 'buy', quote(100, 101, 1, 20)),
-      trade('thin-bid', 2, 100, 1, 'sell', quote(100, 101, 3, 50)),
-      trade('no-quote', 1, 100, 1, 'sell'),
-    ], false)
+    const rows = tapeRows(
+      [
+        trade('thin-ask', 4, 101, 1, 'buy', quote(100, 101, 50, 2)),
+        trade('thick-ask', 3, 101, 1, 'buy', quote(100, 101, 1, 20)),
+        trade('thin-bid', 2, 100, 1, 'sell', quote(100, 101, 3, 50)),
+        trade('no-quote', 1, 100, 1, 'sell'),
+      ],
+      false,
+    )
     expect(filterRows(rows, { ...ALL, level1Min: 5 }).map((item) => item.id)).toEqual(['thick-ask', 'no-quote'])
     expect(filterRows(rows, ALL)).toHaveLength(4)
     // 方向不明的分不出被吃的是哪一边，不猜、不过滤。
-    expect(filterRows(tapeRows([trade('unknown', 1, 100, 1, 'unknown', quote(100, 101, 1, 1))], false), { ...ALL, level1Min: 5 })).toHaveLength(1)
+    expect(
+      filterRows(tapeRows([trade('unknown', 1, 100, 1, 'unknown', quote(100, 101, 1, 1))], false), {
+        ...ALL,
+        level1Min: 5,
+      }),
+    ).toHaveLength(1)
   })
 
   it('累计成交的量范围：按数量单位，上限 0 不设限', () => {
     const rows = tapeRows([trade('big', 3, 100, 10), trade('mid', 2, 100, 4), trade('small', 1, 100, 1)], false)
     expect(filterRows(rows, { ...ALL, range: { min: 2, max: 5 } }).map((item) => item.id)).toEqual(['mid'])
     expect(filterRows(rows, { ...ALL, range: { min: 2, max: 0 } }).map((item) => item.id)).toEqual(['big', 'mid'])
-    expect(filterRows(rows, { ...ALL, units: 'usd', range: { min: 500, max: 0 } }).map((item) => item.id)).toEqual(['big'])
+    expect(filterRows(rows, { ...ALL, units: 'usd', range: { min: 500, max: 0 } }).map((item) => item.id)).toEqual([
+      'big',
+    ])
   })
 
   it('大单：金额到最近平均的 LARGE_MULTIPLE 倍才加粗；强度条按最近最大的一笔', () => {
-    const rows = tapeRows([trade('w', 9, 100, 20), ...Array.from({ length: 9 }, (_, index) => trade(`s${index}`, 8 - index, 100, 1))], false)
+    const rows = tapeRows(
+      [trade('w', 9, 100, 20), ...Array.from({ length: 9 }, (_, index) => trade(`s${index}`, 8 - index, 100, 1))],
+      false,
+    )
     const { average, max } = recentStats(rows)
     expect(average).toBeCloseTo((2000 + 900) / 10)
     expect(max).toBe(2000)
@@ -74,7 +116,17 @@ describe('Tape 模型', () => {
     const now = 100_000
     const meter = emptyMeter()
     // 升序记进去。
-    meterAdd(meter, [trade('e', now - 20_000, 1, 1), trade('d', now - 10_000, 1, 1), trade('c', now - 9_999, 1, 1), trade('b', now - 5_000, 1, 1), trade('a', now - 100, 1, 1)], 10_000)
+    meterAdd(
+      meter,
+      [
+        trade('e', now - 20_000, 1, 1),
+        trade('d', now - 10_000, 1, 1),
+        trade('c', now - 9_999, 1, 1),
+        trade('b', now - 5_000, 1, 1),
+        trade('a', now - 100, 1, 1),
+      ],
+      10_000,
+    )
     expect(meterRate(meter, now)).toBeCloseTo(0.3)
     expect(meterRate(meter, now, -Infinity, 30_000)).toBeCloseTo(5 / 30)
     expect(meterRate(emptyMeter(), now)).toBe(0)
@@ -87,21 +139,25 @@ describe('Tape 模型', () => {
   it('速率不受表里只留 2000 笔的限制：一分钟窗口、每秒 50 笔照样是 50', () => {
     const meter = emptyMeter()
     const now = 1_000_000
-    meterAdd(meter, Array.from({ length: 3000 }, (_, index) => trade(String(index), now - 60_000 + index * 20, 1, 1)), 10_000)
+    meterAdd(
+      meter,
+      Array.from({ length: 3000 }, (_, index) => trade(String(index), now - 60_000 + index * 20, 1, 1)),
+      10_000,
+    )
     expect(meterRate(meter, now, -Infinity, 60_000)).toBeCloseTo(50, 1)
     // 太老的时刻（超过最长窗口）会被丢掉。
     expect(meterRate(meter, now + MAX_SPEED_WINDOW_MS + 1, -Infinity, 60_000)).toBe(0)
   })
 
   it('时间是本地时间到秒；数量按单位', () => {
-      const date = new Date(2026, 9, 7, 9, 5, 3, 456)
-      expect(formatTime(date.getTime())).toBe('09:05:03')
-      expect(formatSize(row(trade('a', 0, 60_000, 0.5)), 'usd')).toBe('$30.0K')
-      expect(formatSize(row(trade('a', 0, 60_000, 4)), 'usd')).toBe('$240.0K')
-      expect(formatSize(row(trade('a', 0, 60_000, 40)), 'usd')).toBe('$2.40M')
-      expect(formatSize(row(trade('a', 0, 60_000, 0.0123)), 'base')).toBe('0.0123')
-      expect(formatSize(row(trade('a', 0, 0.5, 25_000)), 'base')).toBe('25.0K')
-      expect(formatSize(row(trade('a', 0, 1, 1_234)), 'base')).toBe('1,234')
+    const date = new Date(2026, 9, 7, 9, 5, 3, 456)
+    expect(formatTime(date.getTime())).toBe('09:05:03')
+    expect(formatSize(row(trade('a', 0, 60_000, 0.5)), 'usd')).toBe('$30.0K')
+    expect(formatSize(row(trade('a', 0, 60_000, 4)), 'usd')).toBe('$240.0K')
+    expect(formatSize(row(trade('a', 0, 60_000, 40)), 'usd')).toBe('$2.40M')
+    expect(formatSize(row(trade('a', 0, 60_000, 0.0123)), 'base')).toBe('0.0123')
+    expect(formatSize(row(trade('a', 0, 0.5, 25_000)), 'base')).toBe('25.0K')
+    expect(formatSize(row(trade('a', 0, 1, 1_234)), 'base')).toBe('1,234')
   })
 
   it('时间可带毫秒（ATAS 的「显示毫秒」）', () => {
@@ -129,18 +185,25 @@ describe('Tape 模型', () => {
   })
 
   it('累计成交：同一毫秒、同一方向、连续的几笔合成一笔，记首价、末价、量、笔数；跨毫秒、换方向、方向不明的不合', () => {
-    const trades = mergeTrades([], [
-      trade('a', 1, 100, 1, 'buy', quote(99, 100)),
-      trade('b', 1, 100.5, 2, 'buy', quote(99, 100)),
-      trade('c', 1, 101, 3, 'buy', quote(99, 100)),
-      trade('d', 1, 99, 1, 'sell', quote(99, 100)),
-      trade('e', 2, 99, 1, 'sell', quote(99, 100)),
-      trade('f', 3, 100, 1, 'unknown', quote(99, 100)),
-      trade('g', 3, 100, 1, 'unknown', quote(99, 100)),
-    ])
+    const trades = mergeTrades(
+      [],
+      [
+        trade('a', 1, 100, 1, 'buy', quote(99, 100)),
+        trade('b', 1, 100.5, 2, 'buy', quote(99, 100)),
+        trade('c', 1, 101, 3, 'buy', quote(99, 100)),
+        trade('d', 1, 99, 1, 'sell', quote(99, 100)),
+        trade('e', 2, 99, 1, 'sell', quote(99, 100)),
+        trade('f', 3, 100, 1, 'unknown', quote(99, 100)),
+        trade('g', 3, 100, 1, 'unknown', quote(99, 100)),
+      ],
+    )
     const merged = tapeRows(trades, true)
     expect(merged.map((item) => [item.id, item.firstPrice, item.price, item.amount, item.prints])).toEqual([
-      ['g', 100, 100, 1, 1], ['f', 100, 100, 1, 1], ['e', 99, 99, 1, 1], ['d', 99, 99, 1, 1], ['a', 100, 101, 6, 3],
+      ['g', 100, 100, 1, 1],
+      ['f', 100, 100, 1, 1],
+      ['e', 99, 99, 1, 1],
+      ['d', 99, 99, 1, 1],
+      ['a', 100, 101, 6, 3],
     ])
     expect(merged.at(-1)!.notional).toBe(100 + 201 + 303)
     // 合成的那一笔扫到了卖一之上：算价差外。
@@ -149,18 +212,31 @@ describe('Tape 模型', () => {
   })
 
   it('合成的一笔取最远的那种：价差外的之后又打回卖一上，仍算价差外；成交前的买一卖一取第一笔的，成交后的取最后一笔的', () => {
-    const [merged] = tapeRows(mergeTrades([], [
-      { ...trade('a', 1, 101, 1, 'buy', quote(99, 100)), after: quote(99, 100) },
-      { ...trade('b', 1, 100, 1, 'buy', quote(98, 100)), after: quote(100, 102) },
-    ]), true)
+    const [merged] = tapeRows(
+      mergeTrades(
+        [],
+        [
+          { ...trade('a', 1, 101, 1, 'buy', quote(99, 100)), after: quote(99, 100) },
+          { ...trade('b', 1, 100, 1, 'buy', quote(98, 100)), after: quote(100, 102) },
+        ],
+      ),
+      true,
+    )
     expect(merged.placement).toBe('outside')
     expect([merged.before?.bid, merged.after?.ask]).toEqual([99, 102])
   })
 
   it('+/-：跟上一行比价格，连续涨（跌）第几笔，价格不变沿用上一笔；最早那一笔不知道', () => {
     const prices = [100, 101, 102, 102, 101, 100, 100, 101]
-    const trades = mergeTrades([], prices.map((price, index) => trade(String(index), index, price, 1)))
-    expect(tapeRows(trades, false).reverse().map((item) => item.tick)).toEqual([0, 1, 2, 2, -1, -2, -2, 1])
+    const trades = mergeTrades(
+      [],
+      prices.map((price, index) => trade(String(index), index, price, 1)),
+    )
+    expect(
+      tapeRows(trades, false)
+        .reverse()
+        .map((item) => item.tick),
+    ).toEqual([0, 1, 2, 2, -1, -2, -2, 1])
     expect([formatTick(0), formatTick(2), formatTick(-3), formatTick(7)]).toEqual(['', '++', '---', '+7'])
   })
 

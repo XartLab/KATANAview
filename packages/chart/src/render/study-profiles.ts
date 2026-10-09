@@ -8,19 +8,32 @@ import type { Frame } from './frame'
 //   价值区里的行用 areaColors。
 // - POC、价值区上下沿的线画在那一行的中线，横贯框；extend 的一直画到图的右边。线宽按 CSS 像素。
 
-export function drawProfiles(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], extent: { from: number; to: number }) {
+export function drawProfiles(
+  ctx: Ctx,
+  frame: Frame,
+  list: readonly StudyMarks[],
+  extent: { from: number; to: number },
+) {
   const { dpr, paneWidth } = frame.layout
   const { time, price } = frame
   const half = time.barSpacing / 2
   const y = (value: number) => price.yOf(value) * dpr
   for (const marks of list) {
     for (const profile of marks.profiles ?? []) {
-      if ((profile.to !== null && profile.to < extent.from - 1) || (profile.from !== null && profile.from > extent.to + 1)) continue
+      if (
+        (profile.to !== null && profile.to < extent.from - 1) ||
+        (profile.from !== null && profile.from > extent.to + 1)
+      )
+        continue
       const left = profile.from === null ? 0 : time.xOf(profile.from) - half
       const right = profile.to === null ? paneWidth : time.xOf(profile.to) + half
       const span = (right - left) * profile.width
       let max = 0
-      for (const row of profile.rows) max = Math.max(max, row.values.reduce((sum, value) => sum + value, 0))
+      for (const row of profile.rows)
+        max = Math.max(
+          max,
+          row.values.reduce((sum, value) => sum + value, 0),
+        )
       const area = profile.valueArea
       const center = (start: number) => y(start + (profile.step - profile.tick) / 2)
       if (max > 0) {
@@ -47,7 +60,12 @@ export function drawProfiles(ctx: Ctx, frame: Frame, list: readonly StudyMarks[]
         const thick = Math.max(1, Math.round(width * dpr))
         const x0 = px(Math.max(0, left), dpr)
         ctx.fillStyle = color
-        ctx.fillRect(x0, Math.round(center(at) - thick / 2), Math.max(1, px(extend ? paneWidth : Math.min(right, paneWidth), dpr) - x0), thick)
+        ctx.fillRect(
+          x0,
+          Math.round(center(at) - thick / 2),
+          Math.max(1, px(extend ? paneWidth : Math.min(right, paneWidth), dpr) - x0),
+          thick,
+        )
       }
       if (area?.color) {
         line(area.high, area.color, 1, area.extendHigh)

@@ -29,7 +29,15 @@ export type SeriesOptions = {
   precision: number | null
 }
 
-export const DEFAULT_SERIES_OPTIONS: SeriesOptions = { color: '#4fa3ff', up: null, down: null, priceScaleId: 'right', lastValueVisible: true, visible: true, precision: null }
+export const DEFAULT_SERIES_OPTIONS: SeriesOptions = {
+  color: '#4fa3ff',
+  up: null,
+  down: null,
+  priceScaleId: 'right',
+  lastValueVisible: true,
+  visible: true,
+  precision: null,
+}
 
 /** 跟主序列共用主图价格轴的那个 id。 */
 export const MAIN_SCALE = 'right'
@@ -52,7 +60,14 @@ export function alignBars(main: readonly Bar[], bars: readonly Bar[]): (Bar | nu
     if (k < 0) continue
     const into = out[k]
     out[k] = into
-      ? { time: into.time, open: into.open, high: Math.max(into.high, bar.high), low: Math.min(into.low, bar.low), close: bar.close, volume: into.volume + bar.volume }
+      ? {
+          time: into.time,
+          open: into.open,
+          high: Math.max(into.high, bar.high),
+          low: Math.min(into.low, bar.low),
+          close: bar.close,
+          volume: into.volume + bar.volume,
+        }
       : { time: main[k].time, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume }
   }
   return out
@@ -74,7 +89,10 @@ export class AddedSeries {
   /** 价格轴上最新值标签的值（换算过）；不标、算不出来时是 null。fit 时算。 */
   lastValue: number | null = null
 
-  constructor(readonly type: AddedSeriesType, public options: SeriesOptions) {}
+  constructor(
+    readonly type: AddedSeriesType,
+    public options: SeriesOptions,
+  ) {}
 
   setData(bars: readonly Bar[], main: readonly Bar[]) {
     this.raw = normalizeBars(bars)
@@ -112,7 +130,10 @@ export class AddedSeries {
     this.points = []
     this.lastValue = null
     if (factor === null) return
-    const scaled = (bar: Bar): Bar => factor === 1 ? bar : { ...bar, open: bar.open * factor, high: bar.high * factor, low: bar.low * factor, close: bar.close * factor }
+    const scaled = (bar: Bar): Bar =>
+      factor === 1
+        ? bar
+        : { ...bar, open: bar.open * factor, high: bar.high * factor, low: bar.low * factor, close: bar.close * factor }
     let before = from - 1
     while (before >= 0 && !this.aligned[before]) before--
     if (before >= 0) this.points.push({ index: before, bar: scaled(this.aligned[before]!) })

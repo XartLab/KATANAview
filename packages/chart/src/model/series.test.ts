@@ -4,9 +4,18 @@ import { AddedSeries, DEFAULT_SERIES_OPTIONS, alignBars } from './series'
 import type { Bar } from './types'
 
 const MINUTE = 60_000
-const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({ time, open: close, high: close, low: close, close, volume: 1, ...extra })
+const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({
+  time,
+  open: close,
+  high: close,
+  low: close,
+  close,
+  volume: 1,
+  ...extra,
+})
 /** 主序列：第 i 根在 i 分钟、收盘 100 + i。 */
-const mainBars = (count: number, from = 0) => Array.from({ length: count }, (_, index) => bar((from + index) * MINUTE, 100 + from + index))
+const mainBars = (count: number, from = 0) =>
+  Array.from({ length: count }, (_, index) => bar((from + index) * MINUTE, 100 + from + index))
 
 describe('加上的序列对到主序列的 K 线上', () => {
   it('时间一样的一一对上；主序列有、序列没有的那根是空的', () => {
@@ -33,7 +42,13 @@ describe('加上的序列对到主序列的 K 线上', () => {
 
   it('早于主序列第一根的不显示；晚于最后一根的都落在最后一根里', () => {
     const main = mainBars(3, 10)
-    const aligned = alignBars(main, [bar(5 * MINUTE, 1), bar(11 * MINUTE, 2), bar(12 * MINUTE, 3), bar(13 * MINUTE, 4), bar(20 * MINUTE, 5)])
+    const aligned = alignBars(main, [
+      bar(5 * MINUTE, 1),
+      bar(11 * MINUTE, 2),
+      bar(12 * MINUTE, 3),
+      bar(13 * MINUTE, 4),
+      bar(20 * MINUTE, 5),
+    ])
     expect(aligned.map((item) => item?.close ?? null)).toEqual([null, 2, 5])
   })
 
@@ -82,12 +97,18 @@ describe('加上的序列在图上', () => {
     fit(model)
     const before = [model.price.priceAt(300), model.price.priceAt(0)]
     const high = model.addSeries('line', {})
-    high.setData(mainBars(20).map((item) => ({ ...item, close: item.close + 1000 })), model.raw)
+    high.setData(
+      mainBars(20).map((item) => ({ ...item, close: item.close + 1000 })),
+      model.raw,
+    )
     fit(model)
     expect(model.price.priceAt(0)).toBeGreaterThan(1100)
     model.removeSeries(high)
     const overlay = model.addSeries('line', { priceScaleId: 'cvd' })
-    overlay.setData(mainBars(20).map((item, index) => ({ ...item, close: -index })), model.raw)
+    overlay.setData(
+      mainBars(20).map((item, index) => ({ ...item, close: -index })),
+      model.raw,
+    )
     fit(model)
     expect([model.price.priceAt(300), model.price.priceAt(0)]).toEqual(before)
     const scale = model.scaleOf(overlay)
@@ -104,7 +125,10 @@ describe('加上的序列在图上', () => {
     const model = chart('percent')
     const series = model.addSeries('line', {})
     // 序列从 50 起每根涨 1%：可见第一根是 0%，第 10 根是 +10%（主序列第 10 根是 110 / 100，也是 +10%）。
-    series.setData(mainBars(20).map((item, index) => ({ ...item, close: 50 * (1 + index / 100) })), model.raw)
+    series.setData(
+      mainBars(20).map((item, index) => ({ ...item, close: 50 * (1 + index / 100) })),
+      model.raw,
+    )
     fit(model)
     const first = series.points.find((point) => point.index === 0)!
     const tenth = series.points.find((point) => point.index === 10)!
@@ -127,7 +151,10 @@ describe('加上的序列在图上', () => {
     expect(to).toBeLessThan(36)
     const series = model.addSeries('line', {})
     // 每 4 根一个点。
-    series.setData(mainBars(40).filter((_, index) => index % 4 === 0), model.raw)
+    series.setData(
+      mainBars(40).filter((_, index) => index % 4 === 0),
+      model.raw,
+    )
     fit(model)
     const indexes = series.points.map((point) => point.index)
     const inside = indexes.filter((index) => index >= from && index <= to)
@@ -161,10 +188,16 @@ describe('加上的序列在图上', () => {
     const model = chart('percent')
     expect(model.leftScale()).toBeNull()
     const series = model.addSeries('line', { priceScaleId: 'left' })
-    series.setData(mainBars(20).map((item) => ({ ...item, close: item.close / 100 })), model.raw)
+    series.setData(
+      mainBars(20).map((item) => ({ ...item, close: item.close / 100 })),
+      model.raw,
+    )
     const left = model.leftScale()!
     expect(left.mode).toBe('normal')
-    expect([left.marginTop, left.marginBottom]).toEqual([model.options.priceScale.marginTop, model.options.priceScale.marginBottom])
+    expect([left.marginTop, left.marginBottom]).toEqual([
+      model.options.priceScale.marginTop,
+      model.options.priceScale.marginBottom,
+    ])
     fit(model)
     // 百分比坐标只在主图价格轴上；左轴上的序列按原价、不换算。
     expect(series.points.find((point) => point.index === 0)!.bar.close).toBe(1)

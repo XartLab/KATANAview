@@ -11,7 +11,8 @@ function bar(second: number, trades: number, buy = 1, sell = 0): Bar {
   return { time: second * 1000, open: 100, high: 102, low: 98, close: 100, volume: buy + sell, priceVolumes: rows }
 }
 
-const run = (bars: Bar[], inputs: StudyInputs = {}) => speedOfTape(bars, resolveInputs(studyDef('speed-of-tape')!, inputs))
+const run = (bars: Bar[], inputs: StudyInputs = {}) =>
+  speedOfTape(bars, resolveInputs(studyDef('speed-of-tape')!, inputs))
 
 describe('成交速度（照 ATAS SpeedOfTape.cs）', () => {
   // 笔数 2、4、6、1，开始于 0、5、10、30 秒
@@ -35,7 +36,10 @@ describe('成交速度（照 ATAS SpeedOfTape.cs）', () => {
   it('均线根数改成 2 时都不快；关了自动过滤按固定的值比；不涂 K 线、不画线也能关', () => {
     expect(run(bars, { period: 2 }).plots[0].colors).toEqual([null, null, null, null])
     const fixed = run(bars, { autoFilter: false, trades: 5 })
-    expect([fixed.plots[1].values, fixed.plots[0].colors]).toEqual([[5, 5, 5, 5], [null, '#ffff00', '#ffff00', null]])
+    expect([fixed.plots[1].values, fixed.plots[0].colors]).toEqual([
+      [5, 5, 5, 5],
+      [null, '#ffff00', '#ffff00', null],
+    ])
     const quiet = run(bars, { paintBars: false, lines: false }).marks!
     expect([quiet.barColors, quiet.lines]).toEqual([[null, null, null, null], []])
   })

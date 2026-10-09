@@ -4,7 +4,13 @@ import { PRICE_VOLUME, type Bar } from '../model/types'
 // 成交量分布、足迹、集群统计的数都从同一份价位明细来。
 
 /** 并好的行，价格升序：price 是这一行最低的那个价位，四列分别是成交量、笔数、主动买量、主动卖量。 */
-export type ProfileRows = { price: Float64Array; volume: Float64Array; trades: Float64Array; buy: Float64Array; sell: Float64Array }
+export type ProfileRows = {
+  price: Float64Array
+  volume: Float64Array
+  trades: Float64Array
+  buy: Float64Array
+  sell: Float64Array
+}
 
 /**
  * bars[from..to]（含两头）的价位明细并成行：每 group 个最小价位一行，从 0 价位对齐（第 k 行是 [k·group·tick, (k+1)·group·tick)，
@@ -15,7 +21,10 @@ export function profileRows(bars: readonly Bar[], from: number, to: number, tick
   const sums = new Map<number, Float64Array>()
   const flush = (key: number, volume: number, trades: number, buy: number, sell: number) => {
     let entry = sums.get(key)
-    if (!entry) { entry = new Float64Array(4); sums.set(key, entry) }
+    if (!entry) {
+      entry = new Float64Array(4)
+      sums.set(key, entry)
+    }
     entry[0] += volume
     entry[1] += trades
     entry[2] += buy
@@ -47,7 +56,13 @@ export function profileRows(bars: readonly Bar[], from: number, to: number, tick
   }
   const keys = [...sums.keys()].sort((a, b) => a - b)
   const count = keys.length
-  const rows: ProfileRows = { price: new Float64Array(count), volume: new Float64Array(count), trades: new Float64Array(count), buy: new Float64Array(count), sell: new Float64Array(count) }
+  const rows: ProfileRows = {
+    price: new Float64Array(count),
+    volume: new Float64Array(count),
+    trades: new Float64Array(count),
+    buy: new Float64Array(count),
+    sell: new Float64Array(count),
+  }
   const places = Math.max(0, -Math.floor(Math.log10(tick) - 1e-9)) + 2
   keys.forEach((key, index) => {
     const entry = sums.get(key)!
@@ -63,7 +78,8 @@ export function profileRows(bars: readonly Bar[], from: number, to: number, tick
 /** POC：成交量最大的那一行（并列取价格最低的）；没有成交时 -1。 */
 export function pocIndex(volume: ArrayLike<number>): number {
   let poc = -1
-  for (let index = 0; index < volume.length; index++) if (volume[index] > 0 && (poc < 0 || volume[index] > volume[poc])) poc = index
+  for (let index = 0; index < volume.length; index++)
+    if (volume[index] > 0 && (poc < 0 || volume[index] > volume[poc])) poc = index
   return poc
 }
 
@@ -89,9 +105,18 @@ export function valueArea(volume: ArrayLike<number>, share: number, step = 1): {
     let down = 0
     let downTo = low
     for (let k = 0; k < step && downTo > 0; k++) down += volume[--downTo]
-    if (up === 0 && down === 0) { high = upTo; low = downTo; continue }
-    if (up >= down) { high = upTo; sum += up }
-    else { low = downTo; sum += down }
+    if (up === 0 && down === 0) {
+      high = upTo
+      low = downTo
+      continue
+    }
+    if (up >= down) {
+      high = upTo
+      sum += up
+    } else {
+      low = downTo
+      sum += down
+    }
     if (sum >= target) break
   }
   return { low, high }
@@ -100,7 +125,16 @@ export function valueArea(volume: ArrayLike<number>, share: number, step = 1): {
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
-const SPANS: Record<string, number> = { m1: MINUTE, m5: 5 * MINUTE, m15: 15 * MINUTE, m30: 30 * MINUTE, h1: HOUR, h2: 2 * HOUR, h4: 4 * HOUR, h6: 6 * HOUR }
+const SPANS: Record<string, number> = {
+  m1: MINUTE,
+  m5: 5 * MINUTE,
+  m15: 15 * MINUTE,
+  m30: 30 * MINUTE,
+  h1: HOUR,
+  h2: 2 * HOUR,
+  h4: 4 * HOUR,
+  h6: 6 * HOUR,
+}
 
 /**
  * 这个时间属于哪个时段（编号，换了就是下一个分布或 TPO 轮廓）：m1…h6 按 UTC 整点切；day 按 UTC 日、week 从周一起、month 从 1 号起，
@@ -111,7 +145,10 @@ export function periodKey(time: number, period: string, start: number): number {
   if (span) return Math.floor(time / span)
   const shifted = time - start * HOUR
   if (period === 'week') return Math.floor((shifted - 4 * DAY) / (7 * DAY))
-  if (period === 'month') { const date = new Date(shifted); return date.getUTCFullYear() * 12 + date.getUTCMonth() }
+  if (period === 'month') {
+    const date = new Date(shifted)
+    return date.getUTCFullYear() * 12 + date.getUTCMonth()
+  }
   return Math.floor(shifted / DAY)
 }
 
@@ -121,6 +158,9 @@ export function periodStart(time: number, period: string, start: number): number
   if (span) return Math.floor(time / span) * span
   const shifted = time - start * HOUR
   if (period === 'week') return Math.floor((shifted - 4 * DAY) / (7 * DAY)) * 7 * DAY + 4 * DAY + start * HOUR
-  if (period === 'month') { const date = new Date(shifted); return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) + start * HOUR }
+  if (period === 'month') {
+    const date = new Date(shifted)
+    return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) + start * HOUR
+  }
   return Math.floor(shifted / DAY) * DAY + start * HOUR
 }

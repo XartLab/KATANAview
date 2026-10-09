@@ -1,12 +1,56 @@
 import * as THREE from 'three/webgpu'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js'
-import { Discard, Fn, abs, atan, attribute, clamp, dot, float, max, mix, mod, positionGeometry, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
+import {
+  Discard,
+  Fn,
+  abs,
+  atan,
+  attribute,
+  clamp,
+  dot,
+  float,
+  max,
+  mix,
+  mod,
+  positionGeometry,
+  pow,
+  select,
+  smoothstep,
+  sqrt,
+  texture,
+  uniform,
+  uv,
+  varying,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
 import { HEAT_LUT_SIZE } from '../model/heat-color'
 import { frameDt } from '../motion/motion'
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, type HeatGrid, type HeatTile } from '../model/heat-grid'
 import type { StageLayer } from './stage'
-import { TERRAIN_HEIGHT, clipToGround, dashPolyline, drapePath, easeLift, lineTerrainGeometry, liftAt, placeCamera, showLevels, terrainLayers, terrainMaterial, terrainView, tileTerrainGeometry, shownAmount, type GroundPoint, type HeatCamera, type TerrainExtend, type TerrainGround, type TerrainSurface } from './heatmap-terrain'
+import {
+  TERRAIN_HEIGHT,
+  clipToGround,
+  dashPolyline,
+  drapePath,
+  easeLift,
+  lineTerrainGeometry,
+  liftAt,
+  placeCamera,
+  showLevels,
+  terrainLayers,
+  terrainMaterial,
+  terrainView,
+  tileTerrainGeometry,
+  shownAmount,
+  type GroundPoint,
+  type HeatCamera,
+  type TerrainExtend,
+  type TerrainGround,
+  type TerrainSurface,
+} from './heatmap-terrain'
 
 // 盘口热力图的 GPU 层（ATAS Heatmap 的 2D 模式）：挂单热力、线与网格、成交气泡，由 GPU 舞台画完拷进面板自己的画布。
 // 画面照 ATAS Web（2026-10-07 在用户的 Chrome 里对照 ES 量的，见 #32 的对照记录）。
@@ -136,7 +180,13 @@ const BUBBLE_GLOW_GAIN = 0.55
 const BUBBLE_GLOW_WHITE = 0.12
 
 type TileMesh = { mesh: THREE.Mesh; texture: THREE.DataTexture; version: number; terrain?: THREE.Mesh }
-type BubbleMesh = { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; center: THREE.InstancedBufferAttribute; radius: THREE.InstancedBufferAttribute; sell: THREE.InstancedBufferAttribute }
+type BubbleMesh = {
+  mesh: THREE.Mesh
+  geometry: THREE.InstancedBufferGeometry
+  center: THREE.InstancedBufferAttribute
+  radius: THREE.InstancedBufferAttribute
+  sell: THREE.InstancedBufferAttribute
+}
 
 const unitPlane = () => new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0)
 
@@ -189,7 +239,13 @@ export class HeatmapLayer implements StageLayer {
   /** 「现在」往右延伸那段（3D）的地面范围：画到画面右边为止。 */
   private readonly extendExtent = uniform(new THREE.Vector3())
   private readonly empty: THREE.DataTexture
-  private readonly rects: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; box: THREE.InstancedBufferAttribute; color: THREE.InstancedBufferAttribute; dash: THREE.InstancedBufferAttribute }
+  private readonly rects: {
+    mesh: THREE.Mesh
+    geometry: THREE.InstancedBufferGeometry
+    box: THREE.InstancedBufferAttribute
+    color: THREE.InstancedBufferAttribute
+    dash: THREE.InstancedBufferAttribute
+  }
   /** 颜色字符串换成工作色彩空间的 RGB，同一个字符串只换一次（线的颜色就那几种）。 */
   private readonly colorCache = new Map<string, THREE.Color>()
   private readonly bubbles: BubbleMesh
@@ -199,7 +255,13 @@ export class HeatmapLayer implements StageLayer {
   private readonly bubbleFar = new Float32Array(MAX_BUBBLES)
   private readonly bubbleOrder = new Uint32Array(MAX_BUBBLES)
   /** 3D 的贴地线：一份实线的线段（虚线在 CPU 上切成一截一截的实线），按段写颜色。 */
-  private readonly paths: { mesh: LineSegments2; geometry: LineSegmentsGeometry; material: THREE.Line2NodeMaterial; positions: Float32Array; colors: Float32Array }
+  private readonly paths: {
+    mesh: LineSegments2
+    geometry: LineSegmentsGeometry
+    material: THREE.Line2NodeMaterial
+    positions: Float32Array
+    colors: Float32Array
+  }
   /** 贴线时每帧复用的折线点。 */
   private readonly draped: number[] = []
   private readonly nowPlane: THREE.Mesh
@@ -211,7 +273,13 @@ export class HeatmapLayer implements StageLayer {
   private readonly sellColor = uniform(new THREE.Color(0xff0000))
 
   constructor() {
-    this.lut = new THREE.DataTexture(new Uint8Array(HEAT_LUT_SIZE * 4), HEAT_LUT_SIZE, 1, THREE.RGBAFormat, THREE.UnsignedByteType)
+    this.lut = new THREE.DataTexture(
+      new Uint8Array(HEAT_LUT_SIZE * 4),
+      HEAT_LUT_SIZE,
+      1,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType,
+    )
     this.lut.colorSpace = THREE.SRGBColorSpace
     this.lut.magFilter = THREE.LinearFilter
     this.lut.minFilter = THREE.LinearFilter
@@ -244,11 +312,28 @@ export class HeatmapLayer implements StageLayer {
       eased.generateMipmaps = false
       eased.needsUpdate = true
       const easedMap = texture(eased, vec2(0))
-      const terrain = new THREE.Mesh(terrainView(this.lineTerrain), this.makeTerrainMaterial((_u, v) => easedMap.sample(vec2(0.5, v)).level(float(0)).r, this.extendExtent, column.add(0.5).div(HEAT_TILE_COLUMNS)))
+      const terrain = new THREE.Mesh(
+        terrainView(this.lineTerrain),
+        this.makeTerrainMaterial(
+          (_u, v) => easedMap.sample(vec2(0.5, v)).level(float(0)).r,
+          this.extendExtent,
+          column.add(0.5).div(HEAT_TILE_COLUMNS),
+        ),
+      )
       terrain.visible = false
       terrain.frustumCulled = false
       this.terrain.add(terrain)
-      return { mesh, terrain, map, column, shown: new Float32Array(HEAT_ROWS).fill(HEAT_UNWRITTEN), target: new Float32Array(HEAT_ROWS), amounts, eased, band: null }
+      return {
+        mesh,
+        terrain,
+        map,
+        column,
+        shown: new Float32Array(HEAT_ROWS).fill(HEAT_UNWRITTEN),
+        target: new Float32Array(HEAT_ROWS),
+        amounts,
+        eased,
+        band: null,
+      }
     })
 
     this.rects = this.buildRects()
@@ -260,7 +345,11 @@ export class HeatmapLayer implements StageLayer {
     this.paths = this.buildPaths()
     this.terrain.add(this.paths.mesh)
 
-    const nowMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    const nowMaterial = new THREE.MeshBasicNodeMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
     nowMaterial.colorNode = this.nowColor
     nowMaterial.opacityNode = float(NOW_ALPHA).mul(float(1).sub(uv().y))
     this.nowPlane = new THREE.Mesh(this.plane, nowMaterial)
@@ -307,12 +396,12 @@ export class HeatmapLayer implements StageLayer {
     }
     scene.grids.forEach((grid, order) => {
       let meshes = this.tiles.get(grid)
-      if (!meshes) this.tiles.set(grid, meshes = new Map())
+      if (!meshes) this.tiles.set(grid, (meshes = new Map()))
       let perPixel = this.columnsPerPixel.get(grid)
-      if (!perPixel) this.columnsPerPixel.set(grid, perPixel = uniform(1))
+      if (!perPixel) this.columnsPerPixel.set(grid, (perPixel = uniform(1)))
       perPixel.value = (right - left) / width / grid.columnMs
       let extent = this.extents.get(grid)
-      if (!extent) this.extents.set(grid, extent = uniform(new THREE.Vector3()))
+      if (!extent) this.extents.set(grid, (extent = uniform(new THREE.Vector3())))
       // 上面那层画的那段让给它（见 terrainLayers）。
       const above = layers[order + 1]
       extent.value.set(width, height, above ? Math.min(width, xOf(above.from)) : width)
@@ -329,7 +418,7 @@ export class HeatmapLayer implements StageLayer {
           if (item?.terrain) item.terrain.visible = false
           continue
         }
-        if (!item) meshes.set(tile, item = this.tileMesh(tile, perPixel))
+        if (!item) meshes.set(tile, (item = this.tileMesh(tile, perPixel)))
         if (item.version !== tile.version) {
           item.texture.needsUpdate = true
           item.version = tile.version
@@ -341,7 +430,10 @@ export class HeatmapLayer implements StageLayer {
         if (this.mode3d) {
           if (!item.terrain) {
             const map = item.texture
-            item.terrain = new THREE.Mesh(this.spareViews.pop() ?? terrainView(this.tileTerrain), this.makeTerrainMaterial((u, v) => texture(map, vec2(u, v)).level(float(0)).r, extent))
+            item.terrain = new THREE.Mesh(
+              this.spareViews.pop() ?? terrainView(this.tileTerrain),
+              this.makeTerrainMaterial((u, v) => texture(map, vec2(u, v)).level(float(0)).r, extent),
+            )
             item.terrain.frustumCulled = false
             this.terrain.add(item.terrain)
           }
@@ -362,7 +454,8 @@ export class HeatmapLayer implements StageLayer {
     const extend = scene.extend
     const meshes = extend ? this.tiles.get(extend.grid) : undefined
     const from = extend ? Math.max(0, xOf(extend.from)) : width
-    const sources = extend && meshes && from < width ? extend.grid.tilesAt(extend.column).filter((tile) => meshes.has(tile)) : []
+    const sources =
+      extend && meshes && from < width ? extend.grid.tilesAt(extend.column).filter((tile) => meshes.has(tile)) : []
     // 墙升降按真实时间走：一帧最多算 50ms（frameDt）；上一帧停稳了，这一帧从 0 起算；没有时钟（或时钟不对）直接到位。
     const elapsed = scene.clock !== undefined && this.lastClock !== null ? scene.clock - this.lastClock : Number.NaN
     const dt = !Number.isFinite(elapsed) ? Infinity : this.settled ? 0 : frameDt(elapsed)
@@ -382,9 +475,20 @@ export class HeatmapLayer implements StageLayer {
         // 墙升降：显示着的位置往这一列的量缓动；换了价位段直接到位（不从别的价位段的量走过来）。
         for (let row = 0; row < HEAT_ROWS; row += 1) slot.target[row] = tile.data[row * HEAT_TILE_COLUMNS + column]
         const same = slot.band?.grid === extend.grid && slot.band.base === tile.base
-        if (easeLift(slot.shown, slot.target, this.lower.value, this.upper.value, this.terrainHeight.value, same ? dt : Infinity)) moving = true
+        if (
+          easeLift(
+            slot.shown,
+            slot.target,
+            this.lower.value,
+            this.upper.value,
+            this.terrainHeight.value,
+            same ? dt : Infinity,
+          )
+        )
+          moving = true
         slot.band = { grid: extend.grid, base: tile.base }
-        for (let row = 0; row < HEAT_ROWS; row += 1) slot.amounts[row] = shownAmount(slot.shown[row], this.lower.value, this.upper.value)
+        for (let row = 0; row < HEAT_ROWS; row += 1)
+          slot.amounts[row] = shownAmount(slot.shown[row], this.lower.value, this.upper.value)
         slot.eased.needsUpdate = true
       } else slot.band = null
       const y0 = yOf(tile.base - 0.5)
@@ -406,14 +510,25 @@ export class HeatmapLayer implements StageLayer {
     this.buyColor.value.set(scene.buy)
     this.sellColor.value.set(scene.sell)
     const shown = scene.bubbles
-    const list = shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
+    const list =
+      shown.length > MAX_BUBBLES ? [...shown].sort((a, b) => b.radius - a.radius).slice(0, MAX_BUBBLES) : shown
     const surface: TerrainSurface = {
-      layers, extend: scene.extend, lower: this.lower.value, upper: this.upper.value, height: this.terrainHeight.value,
+      layers,
+      extend: scene.extend,
+      lower: this.lower.value,
+      upper: this.upper.value,
+      height: this.terrainHeight.value,
       extendAmount: (level) => this.extendAmount(level) ?? scene.extend!.grid.amount(scene.extend!.column, level),
     }
     if (this.mode3d) {
       this.placeBubbles3d(scene, surface, list, xOf, yOf)
-      this.placePaths(scene.paths ?? [], { ...surface, xOf, zOf: (level) => -yOf(level) }, width, height, scene.background)
+      this.placePaths(
+        scene.paths ?? [],
+        { ...surface, xOf, zOf: (level) => -yOf(level) },
+        width,
+        height,
+        scene.background,
+      )
       this.placeNow(scene, xOf)
     } else {
       const { center } = this.bubbles
@@ -429,7 +544,8 @@ export class HeatmapLayer implements StageLayer {
   /** 当前盘口某档显示着的量（3D 里墙升降时的缓动值）；不在哪段延伸里给 null。 */
   private extendAmount(level: number): number | null {
     for (const slot of this.extends) {
-      if (slot.band && level >= slot.band.base && level < slot.band.base + HEAT_ROWS) return Math.max(0, slot.amounts[level - slot.band.base])
+      if (slot.band && level >= slot.band.base && level < slot.band.base + HEAT_ROWS)
+        return Math.max(0, slot.amounts[level - slot.band.base])
     }
     return null
   }
@@ -438,7 +554,13 @@ export class HeatmapLayer implements StageLayer {
    * 3D 的气泡：只画落在地面上的；球心在那一列那一档的地形之上一个半径（liftAt）。气泡半透明的边要跟后面的混，所以从远到近
    * 排好再画（跟地形照常比深度、不写深度）。每帧几千个，用复用的数组排，不新建对象。
    */
-  private placeBubbles3d(scene: HeatmapScene, surface: TerrainSurface, list: readonly HeatBubble[], xOf: (time: number) => number, yOf: (level: number) => number): void {
+  private placeBubbles3d(
+    scene: HeatmapScene,
+    surface: TerrainSurface,
+    list: readonly HeatBubble[],
+    xOf: (time: number) => number,
+    yOf: (level: number) => number,
+  ): void {
     const { bubbleAt: at, bubbleFar: far, bubbleOrder: order } = this
     const eye = this.perspective.position
     let count = 0
@@ -468,7 +590,13 @@ export class HeatmapLayer implements StageLayer {
    * 3D 的贴地线：每条先贴到地形顶面上（drapePath），再拆成线段；虚线沿线按地面上的长度切成一截一截的实线（每条线的虚线长短各自算）。
    * 颜色先按不透明度跟底色混好（线画成不透明的，免得半透明的线跟地形排先后）。
    */
-  private placePaths(paths: readonly HeatPath[], ground: TerrainGround, width: number, depth: number, background: string): void {
+  private placePaths(
+    paths: readonly HeatPath[],
+    ground: TerrainGround,
+    width: number,
+    depth: number,
+    background: string,
+  ): void {
     const { positions, colors, geometry } = this.paths
     const draped = this.draped
     const backdrop = this.colorOf(background)
@@ -537,7 +665,7 @@ export class HeatmapLayer implements StageLayer {
   /** 颜色字符串换成工作色彩空间的 RGB，同一个字符串只换一次。 */
   private colorOf(color: string): THREE.Color {
     let parsed = this.colorCache.get(color)
-    if (!parsed) this.colorCache.set(color, parsed = new THREE.Color(color))
+    if (!parsed) this.colorCache.set(color, (parsed = new THREE.Color(color)))
     return parsed
   }
 
@@ -625,8 +753,20 @@ export class HeatmapLayer implements StageLayer {
   }
 
   /** 3D 地形的材质：颜色跟 2D 同一套（不画档间浅缝，墙已经分开了档）。 */
-  private makeTerrainMaterial(amount: (u: THREE.Node<'float'>, v: THREE.Node<'float'>) => THREE.Node<'float'>, extent: THREE.Node<'vec3'>, sampleU?: THREE.Node<'float'>): THREE.MeshBasicNodeMaterial {
-    return terrainMaterial({ amount, sampleU, color: (value) => this.heatColor(value), lower: this.lower, upper: this.upper, height: this.terrainHeight, extent })
+  private makeTerrainMaterial(
+    amount: (u: THREE.Node<'float'>, v: THREE.Node<'float'>) => THREE.Node<'float'>,
+    extent: THREE.Node<'vec3'>,
+    sampleU?: THREE.Node<'float'>,
+  ): THREE.MeshBasicNodeMaterial {
+    return terrainMaterial({
+      amount,
+      sampleU,
+      color: (value) => this.heatColor(value),
+      lower: this.lower,
+      upper: this.upper,
+      height: this.terrainHeight,
+      extent,
+    })
   }
 
   private buildRects() {
@@ -634,7 +774,8 @@ export class HeatmapLayer implements StageLayer {
     const geometry = new THREE.InstancedBufferGeometry()
     geometry.index = base.index
     geometry.setAttribute('position', base.getAttribute('position'))
-    const instanced = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(MAX_RECTS * size), size).setUsage(THREE.DynamicDrawUsage)
+    const instanced = (size: number) =>
+      new THREE.InstancedBufferAttribute(new Float32Array(MAX_RECTS * size), size).setUsage(THREE.DynamicDrawUsage)
     const box = instanced(4)
     const color = instanced(4)
     const dash = instanced(2)
@@ -690,7 +831,8 @@ export class HeatmapLayer implements StageLayer {
     geometry.setPositions(positions)
     geometry.setColors(colors)
     geometry.instanceCount = 0
-    for (const name of ['instanceStart', 'instanceColorStart']) (geometry.attributes[name] as THREE.InterleavedBufferAttribute).data.setUsage(THREE.DynamicDrawUsage)
+    for (const name of ['instanceStart', 'instanceColorStart'])
+      (geometry.attributes[name] as THREE.InterleavedBufferAttribute).data.setUsage(THREE.DynamicDrawUsage)
     const material = new THREE.Line2NodeMaterial({ vertexColors: true, linewidth: PATH_WIDTH, depthWrite: false })
     const mesh = new LineSegments2(geometry, material)
     // 不写深度，所以要在地形之后画（不透明的东西 three.js 默认由近到远画，地形会盖住先画的线）。
@@ -709,7 +851,8 @@ export class HeatmapLayer implements StageLayer {
     const geometry = new THREE.InstancedBufferGeometry()
     geometry.index = base.index
     geometry.setAttribute('position', base.getAttribute('position'))
-    const instanced = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUBBLES * size), size).setUsage(THREE.DynamicDrawUsage)
+    const instanced = (size: number) =>
+      new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUBBLES * size), size).setUsage(THREE.DynamicDrawUsage)
     const center = instanced(dimensions)
     const radius = instanced(1)
     const sell = instanced(1)
@@ -750,7 +893,11 @@ export class HeatmapLayer implements StageLayer {
    * 气泡的颜色：local 是方块里的位置（−1–1，y 朝上），share 是卖出占比，pixel(r) 给 1 像素是半径的几分之一（最外 1 像素抗锯齿）。
    * 返回颜色与覆盖度。
    */
-  private bubbleColor(local: THREE.Node<'vec2'>, share: THREE.Node<'float'>, pixel: (r: THREE.Node<'float'>) => THREE.Node<'float'>): THREE.Node<'vec4'> {
+  private bubbleColor(
+    local: THREE.Node<'vec2'>,
+    share: THREE.Node<'float'>,
+    pixel: (r: THREE.Node<'float'>) => THREE.Node<'float'>,
+  ): THREE.Node<'vec4'> {
     const buyColor = this.buyColor
     const sellColor = this.sellColor
     return Fn(() => {
@@ -766,7 +913,9 @@ export class HeatmapLayer implements StageLayer {
       const facing = sqrt(max(float(1).sub(r.mul(r)), 0))
       const lit = base.mul(facing.mul(1 - BUBBLE_EDGE).add(BUBBLE_EDGE))
       // 中间略偏下一块宽而柔的亮区。
-      const glow = float(1).sub(smoothstep(BUBBLE_GLOW_INNER, BUBBLE_GLOW_RADIUS, local.sub(vec2(0, BUBBLE_GLOW_Y)).length()))
+      const glow = float(1).sub(
+        smoothstep(BUBBLE_GLOW_INNER, BUBBLE_GLOW_RADIUS, local.sub(vec2(0, BUBBLE_GLOW_Y)).length()),
+      )
       const color = mix(lit.mul(glow.mul(BUBBLE_GLOW_GAIN).add(1)), vec3(1), glow.mul(BUBBLE_GLOW_WHITE))
       // 最外 1 像素抗锯齿，不描边。
       const cover = float(1).sub(smoothstep(float(1).sub(px), 1, r))

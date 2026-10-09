@@ -30,10 +30,18 @@ export const INDICATOR_CATEGORIES: readonly (readonly [IndicatorCategory, string
   ['technical', '技术指标'],
 ]
 
-export const categoryName = (category: IndicatorCategory) => INDICATOR_CATEGORIES.find(([id]) => id === category)?.[1] ?? category
+export const categoryName = (category: IndicatorCategory) =>
+  INDICATOR_CATEGORIES.find(([id]) => id === category)?.[1] ?? category
 
-const def = (ref: string, name: string, en: string, category: IndicatorCategory, placement: Placement, source: IndicatorDef['source'] = 'ATAS', external?: string): IndicatorDef =>
-  ({ ref, name, en, category, placement, source, ...(external ? { external } : {}) })
+const def = (
+  ref: string,
+  name: string,
+  en: string,
+  category: IndicatorCategory,
+  placement: Placement,
+  source: IndicatorDef['source'] = 'ATAS',
+  external?: string,
+): IndicatorDef => ({ ref, name, en, category, placement, source, ...(external ? { external } : {}) })
 
 export const INDICATORS: readonly IndicatorDef[] = [
   def('ask-bid-volume-difference', '买卖量差柱', 'Ask/Bid Volume Difference Bars', 'bidask', '副图'),
@@ -64,7 +72,14 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('stacked-imbalance', '堆叠失衡', 'Stacked Imbalance', 'clusters', 'flow'),
   def('unfinished-auction', '未完成拍卖', 'Unfinished Auction', 'clusters', '标记'),
   def('volume-profile-tpo', '按时段成交量分布', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
-  def('volume-profile-visible', '可见范围成交量分布', 'Visible Range Volume Profile', 'clusters', '叠加', 'TradingView'),
+  def(
+    'volume-profile-visible',
+    '可见范围成交量分布',
+    'Visible Range Volume Profile',
+    'clusters',
+    '叠加',
+    'TradingView',
+  ),
   def('vwap-twap', 'VWAP / TWAP', 'VWAP/TWAP', 'clusters', '叠加'),
 
   def('absorption', '吸收', 'Absorption', 'orderflow', '标记'),
@@ -141,7 +156,8 @@ export function searchIndicators(query: string, pool: readonly IndicatorDef[] = 
     const name = item.name.toLowerCase()
     const en = item.en.toLowerCase()
     if (name.includes(needle)) hits.push({ item, alias: false, rank: name.startsWith(needle) ? 0 : 1 })
-    else if (en.includes(needle) || item.ref.includes(needle)) hits.push({ item, alias: true, rank: en.startsWith(needle) ? 2 : 3 })
+    else if (en.includes(needle) || item.ref.includes(needle))
+      hits.push({ item, alias: true, rank: en.startsWith(needle) ? 2 : 3 })
   }
   return hits.sort((a, b) => a.rank - b.rank).map(({ item, alias }) => ({ item, alias }))
 }
@@ -150,10 +166,40 @@ export type IndicatorPreset = { id: string; title: string; purpose: string; refs
 
 /** 「发现」页的常用组合：只是内置指标的成套添加，不带任何数据。 */
 export const PRESETS: readonly IndicatorPreset[] = [
-  { id: 'delta-divergence', title: 'Delta 背离', purpose: '看价格新高新低时主动买卖跟不跟', refs: ['cvd', 'delta', 'delta-turnaround'] },
-  { id: 'absorption', title: '吸收与衰竭', purpose: '找大单被吃掉、推不动的价位', refs: ['absorption', 'exhaustion', 'stacked-imbalance', 'unfinished-auction'] },
-  { id: 'big-money', title: '大单追踪', purpose: '跟踪大资金进出与成交节奏', refs: ['big-trades', 'adaptive-big-trades', 'speed-of-tape'] },
-  { id: 'value-area', title: '价值区与开盘', purpose: '日内结构：价值区、VWAP、初始平衡', refs: ['volume-profile-tpo', 'vwap-twap', 'initial-balance'] },
-  { id: 'book-pressure', title: '盘口压力', purpose: '挂单墙与盘口力量的变化', refs: ['depth-of-market', 'dom-power', 'heat-market-pressure'] },
-  { id: 'classic', title: '经典技术', purpose: '只要 K 线，不需要订单流数据', refs: ['ema', 'bollinger', 'rsi', 'macd'] },
+  {
+    id: 'delta-divergence',
+    title: 'Delta 背离',
+    purpose: '看价格新高新低时主动买卖跟不跟',
+    refs: ['cvd', 'delta', 'delta-turnaround'],
+  },
+  {
+    id: 'absorption',
+    title: '吸收与衰竭',
+    purpose: '找大单被吃掉、推不动的价位',
+    refs: ['absorption', 'exhaustion', 'stacked-imbalance', 'unfinished-auction'],
+  },
+  {
+    id: 'big-money',
+    title: '大单追踪',
+    purpose: '跟踪大资金进出与成交节奏',
+    refs: ['big-trades', 'adaptive-big-trades', 'speed-of-tape'],
+  },
+  {
+    id: 'value-area',
+    title: '价值区与开盘',
+    purpose: '日内结构：价值区、VWAP、初始平衡',
+    refs: ['volume-profile-tpo', 'vwap-twap', 'initial-balance'],
+  },
+  {
+    id: 'book-pressure',
+    title: '盘口压力',
+    purpose: '挂单墙与盘口力量的变化',
+    refs: ['depth-of-market', 'dom-power', 'heat-market-pressure'],
+  },
+  {
+    id: 'classic',
+    title: '经典技术',
+    purpose: '只要 K 线，不需要订单流数据',
+    refs: ['ema', 'bollinger', 'rsi', 'macd'],
+  },
 ]
