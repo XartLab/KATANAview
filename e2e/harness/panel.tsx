@@ -3,6 +3,7 @@ import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import type { PanelKind } from '../../src/panels/catalog'
 import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
@@ -37,6 +38,7 @@ import '../../src/styles/symbol.css'
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
 // connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组。
+// 市场回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
@@ -56,7 +58,7 @@ const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
 const scheduler = new PaintScheduler((callback) => { requestAnimationFrame(() => callback()) }, () => performance.now())
 const paintHost = createPaintHost({
   painters: PAINTERS,
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   scheduler,
   // Worker 的回报是异步到的，这里也排到下一个微任务，免得画家在挂上的那一刻就回调到 React 的渲染里。
   post: (message) => queueMicrotask(() => { for (const listener of listeners) listener({ data: message } as MessageEvent<FromPaint>) }),
@@ -67,9 +69,9 @@ const port: PaintPort = { postMessage: (message) => paintHost.handle(message), a
 // 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   post: (message) => queueMicrotask(() => { for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>) }),
-  env: { now: () => Date.now(), clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
 })
 const flowPort: FlowPort = { postMessage: (message) => flowHost.handle(message), addEventListener: (_type, listener) => { flowListeners.push(listener) } }
 
@@ -181,6 +183,8 @@ export type PanelHarness = {
   alert(action: AlertAction): ActionResult
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
   layers(): Record<string, Layer[]>
+  /** 市场回放（跟市场回放面板走同一个入口）：从 start 起、按 speed 放；start 是 null 时停。返回现在的回放。 */
+  replay(start: number | null, speed?: number): Replay | null
 }
 
 const harness: PanelHarness = {
@@ -190,6 +194,10 @@ const harness: PanelHarness = {
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
   layers: () => Object.fromEntries(store.state.workspace.workspaces.flatMap((item) => item.layout.panes[0].widgets).map((widget) => [widget.id, widget.config.layers])),
+  replay(start, speed = 1) {
+    setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))
+    return currentReplay()
+  },
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

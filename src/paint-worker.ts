@@ -1,6 +1,7 @@
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
 import { GpuStage } from '@katanaview/chart/gpu'
+import { setReplay, type ReplayMessage } from './connections/replay'
 import { sourceById } from './connections/sources'
 import { cappedFrames } from './panels/kit/frame-cap'
 import { createPaintHost } from './panels/kit/paint-host'
@@ -14,7 +15,7 @@ import { PAINTERS } from './painters'
 
 type Scope = {
   postMessage(message: FromPaint): void
-  onmessage: ((event: MessageEvent<ToPaint>) => void) | null
+  onmessage: ((event: MessageEvent<ToPaint | ReplayMessage>) => void) | null
   requestAnimationFrame?: (callback: (time: number) => void) => number
   fonts: FontFaceSet
 }
@@ -29,7 +30,7 @@ const frame = scope.requestAnimationFrame
 const scheduler = new PaintScheduler(frame, () => performance.now())
 const host = createPaintHost({
   painters: PAINTERS,
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   scheduler,
   post: (message) => scope.postMessage(message),
   stage: (onReady, onError) => new GpuStage(onReady, onError),
@@ -46,4 +47,5 @@ for (const face of [inter, mono]) {
   face.load().then(() => host.invalidateAll(), () => {})
 }
 
-scope.onmessage = ({ data }) => host.handle(data)
+// 回放变了（main.tsx 发来）：这个线程里的回放时钟跟着改，回放数据源按它出数。
+scope.onmessage = ({ data }) => { if (data.type === 'replay') setReplay(data.replay); else host.handle(data) }

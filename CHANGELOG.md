@@ -207,6 +207,12 @@ Nothing has been released yet. This entry describes what the application does to
   shows the aggressive buying and selling over the last 24 hours with the same kind of bar. Each
   part has a sparkline of the last 15 minutes in 10-second steps; point at them to read all three
   at that moment. The depth and flow numbers match Liquidity Stats and Volume Stats.
+- **Market replay.** After ATAS's Replay: pick a past moment (UTC) and the market plays back from
+  there at 1× to 60×, for now from the simulated market. While it runs, every panel on that market —
+  charts, market depth, tapes and the rest — follows the replay time instead of live data, and an
+  amber badge in the top bar shows the replay time and speed so it is never mistaken for live.
+  Pause, resume and change speed at any time; playback stops at the present, and stopping returns
+  every panel to live data. Price alerts keep watching live prices only.
 - **Watchlist.** OpenMarket's watchlist: lists of instruments with live prices, 24-hour change and
   24-hour volume, and prices that flash green or red as they move. Lists belong to your account and
   are shared by all workspaces — up to 50 lists of 250 instruments each, created, renamed,

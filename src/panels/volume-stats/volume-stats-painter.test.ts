@@ -40,7 +40,7 @@ function setup() {
   const { canvas, strokes } = fakeCanvas()
   const source = fakeFeed()
   const statuses: VolumeStatsStatus[] = []
-  const env: PainterEnv = { canvas, feed: source.feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as VolumeStatsStatus), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as VolumeStatsStatus), gpu: { draw: () => false, error: () => null } }
   const painter = createVolumeStatsPainter(env, { palette }, { width: 470, height: 200, ratio: 1 })
   return { painter, source, statuses, strokes }
 }

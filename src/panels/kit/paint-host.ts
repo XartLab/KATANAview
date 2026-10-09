@@ -9,10 +9,13 @@ import type { Context2D, FromPaint, PaintGpu, PaintSize, Painter, PainterFactory
 /** Worker 入口建的 GPU 舞台：@katanaview/chart/gpu 的 GpuStage 满足它，测试用假的。 */
 export type PaintStage = { draw(layer: unknown, target: Context2D, width: number, height: number, ratio: number): boolean }
 
+/** 画家用的数据源：行情与数据的时钟。 */
+export type PaintSource = { feed: Datafeed; now(): number }
+
 export type PaintHostOptions = {
   painters: Readonly<Record<string, PainterFactory>>
   /** 按数据源 id 取数据源；没有返回 null。 */
-  feed: (source: string) => Datafeed | null
+  source: (id: string) => PaintSource | null
   scheduler: PaintScheduler
   post: (message: FromPaint) => void
   /** 建 GPU 舞台；渲染器初始化好了调 onReady，建不起来调 onError。 */
@@ -32,7 +35,7 @@ function sizeCanvas(canvas: OffscreenCanvas, size: PaintSize) {
   if (canvas.height !== height) canvas.height = height
 }
 
-export function createPaintHost({ painters, feed, scheduler, post, stage: createStage, now }: PaintHostOptions) {
+export function createPaintHost({ painters, source: sourceOf, scheduler, post, stage: createStage, now }: PaintHostOptions) {
   const mounted = new Map<number, Mounted>()
   let stage: PaintStage | null = null
   let stageError: string | null = null
@@ -57,7 +60,7 @@ export function createPaintHost({ painters, feed, scheduler, post, stage: create
     switch (message.type) {
       case 'mount': {
         const factory = painters[message.kind]
-        const source = feed(message.source)
+        const source = sourceOf(message.source)
         if (!factory || !source) {
           post({ type: 'error', id: message.id, message: !factory ? `没有这种面板的画家：${message.kind}` : `没有这个数据源：${message.source}` })
           return
@@ -66,7 +69,8 @@ export function createPaintHost({ painters, feed, scheduler, post, stage: create
         sizeCanvas(canvas, message.size)
         const painter = factory({
           canvas,
-          feed: source,
+          feed: source.feed,
+          now: source.now,
           symbol: message.symbol,
           invalidate: () => scheduler.invalidate(id),
           report: (status) => post({ type: 'status', id, status }),

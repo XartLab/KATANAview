@@ -98,7 +98,7 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawFlow(g, shown, {
         section, width: size.width, height: size.height, rowHeight: view.rowHeight, palette: view.palette, family: view.family,
-        fontSize: view.fontSize, decimals: view.decimals, size: view.size, venueMark: view.venueMark, now: Date.now(),
+        fontSize: view.fontSize, decimals: view.decimals, size: view.size, venueMark: view.venueMark, now: env.now(),
       })
     },
     dispose() { abort.abort(); stop(); clearInterval(timer) },

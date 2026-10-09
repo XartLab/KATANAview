@@ -32,7 +32,7 @@ function setup() {
         }
       },
     },
-    feed: (id) => (id === 'sim' ? feed : null),
+    source: (id) => (id === 'sim' ? { feed, now: () => Date.now() } : null),
     scheduler,
     post: (message) => posted.push(message),
     stage: (onReady, onError) => {

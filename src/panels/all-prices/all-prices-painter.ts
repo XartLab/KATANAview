@@ -87,7 +87,7 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     request?.abort()
     request = null
     key = sourceKey(view)
-    range = periodRange(view.period, Date.now(), view.custom)
+    range = periodRange(view.period, env.now(), view.custom)
     tally = new Map()
     counted = Infinity
     queued = null
@@ -95,7 +95,7 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     changed()
     if (!range) return report({ state: 'invalid', start: null, end: null, live: false, rows: 0 })
     const current = range
-    const until = Math.min(current.end, Date.now())
+    const until = Math.min(current.end, env.now())
     // 自定义的起还没到：没有历史可要，从起那一刻开始实时加。
     if (until < current.start) {
       counted = current.start - 1
@@ -133,10 +133,10 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
   const roll = setInterval(() => {
     if (!range) return
     if (view.period !== 'custom') {
-      if (periodRange(view.period, Date.now(), view.custom)?.start !== range.start) load()
+      if (periodRange(view.period, env.now(), view.custom)?.start !== range.start) load()
       return
     }
-    if (range.live && Date.now() > range.end) { range = { ...range, live: false }; report({ live: false }) }
+    if (range.live && env.now() > range.end) { range = { ...range, live: false }; report({ live: false }) }
   }, ROLL_CHECK_MS)
   load()
 

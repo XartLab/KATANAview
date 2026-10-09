@@ -41,7 +41,7 @@ function setup(history: Promise<Trade[]>, settings = {}, alerts: TapeAlert[] = [
   const statuses: TapeStatus[] = []
   const rings: TapeAlertEvent[] = []
   const env: PainterEnv = {
-    canvas, feed, symbol: 'X', invalidate: () => {}, gpu: { draw: () => false, error: () => null },
+    canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, gpu: { draw: () => false, error: () => null },
     report: (message) => { if ((message as TapeAlertEvent).type === 'alert') rings.push(message as TapeAlertEvent); else statuses.push(message as TapeStatus) },
   }
   const base = tapeView({ ...resolveSettings(tapeSpec, {}), ...settings }, TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })))

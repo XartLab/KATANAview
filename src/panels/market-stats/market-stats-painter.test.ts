@@ -59,7 +59,7 @@ function setup() {
   const { canvas, lines } = fakeCanvas()
   const source = fakeFeed()
   const statuses: MarketStatsStatus[] = []
-  const env: PainterEnv = { canvas, feed: source.feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as MarketStatsStatus), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as MarketStatsStatus), gpu: { draw: () => false, error: () => null } }
   const painter = createMarketStatsPainter(env, view, { width: 302, height: 400, ratio: 1 })
   source.depth({ time: NOW, snapshot: true, bids: [{ price: 99, amount: 3 }], asks: [{ price: 101, amount: 1 }] })
   return { painter, source, statuses, lines }

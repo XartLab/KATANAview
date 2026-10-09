@@ -13,6 +13,7 @@ import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
+import { ReplayBadge } from './ReplayBadge'
 import { SoundToggle } from './SoundToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
@@ -130,6 +131,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
         </ContextMenu.Root>)}
       </nav>}
+      <ReplayBadge />
       <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
     </header>
     <WorkspaceCanvas workspace={workspace} controller={controller} openDialog={setDialog}

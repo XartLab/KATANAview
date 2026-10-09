@@ -40,7 +40,7 @@ function token(name: string, fallback: string) {
 const pick = (value: unknown, fallback: string) => typeof value === 'string' && value.trim() ? value : fallback
 
 /** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。 */
-export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid | null): DeepPartial<ChartOptions> {
+export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid | null, replay = false): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
@@ -89,7 +89,8 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
       label: settings.priceLine === false ? 'off' : (['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both',
-      countdown: settings.countdown !== false && settings.axisCountdown !== 'off',
+      // 回放时不显示倒计时：倒计时按墙上时间数，回放的 K 线不按墙上时间收（#132）。
+      countdown: !replay && settings.countdown !== false && settings.axisCountdown !== 'off',
     },
     maxima: rows ? 'off' : (['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic',
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
@@ -117,11 +118,13 @@ function readLegend(api: ChartApi, index: number | null): LegendValues | null {
 /** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
 export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
 
-export function LiveChart({ ctx, connect, symbol, grid, studies, onLegend, onStatus, onPanes }: {
+export function LiveChart({ ctx, connect, symbol, grid, replay, studies, onLegend, onStatus, onPanes }: {
   ctx: PanelContext
   connect: ChartConnect
   symbol: string
   grid: PriceGrid
+  /** 数据源是回放（不是实时行情）。 */
+  replay: boolean
   studies: readonly StudySpec[]
   onLegend: (values: LegendValues | null) => void
   onStatus: (status: ChartStatus) => void
@@ -133,7 +136,7 @@ export function LiveChart({ ctx, connect, symbol, grid, studies, onLegend, onSta
   const id = ctx.instance.id
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => { liveCharts.delete(id); chart.remove() }
@@ -141,7 +144,7 @@ export function LiveChart({ ctx, connect, symbol, grid, studies, onLegend, onSta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, grid)) }, [api, ctx.settings, grid])
+  useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, grid, replay)) }, [api, ctx.settings, grid, replay])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
@@ -151,7 +154,7 @@ export function LiveChart({ ctx, connect, symbol, grid, studies, onLegend, onSta
     if (!api || wasFootprint.current === footprint) return
     wasFootprint.current = footprint
     api.resetView()
-    api.applyOptions({ priceScale: chartOptions(ctx.settings, grid).priceScale })
+    api.applyOptions({ priceScale: chartOptions(ctx.settings, grid, replay).priceScale })
     // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, footprint])

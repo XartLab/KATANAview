@@ -30,7 +30,7 @@ function setup(section: FlowSection, settings: Settings = {}) {
   const statuses: FlowStatus[] = []
   const sounds: FlowSoundEvent[] = []
   const env: PainterEnv = {
-    canvas, feed, symbol: 'X', invalidate: () => {}, gpu: { draw: () => false, error: () => null },
+    canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, gpu: { draw: () => false, error: () => null },
     report: (message) => { if ((message as FlowSoundEvent).type === 'sound') sounds.push(message as FlowSoundEvent); else statuses.push(message as FlowStatus) },
   }
   const resolved = flowSettings(resolveSettings(tradesLiquidationsSpec, settings))

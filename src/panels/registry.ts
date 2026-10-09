@@ -7,6 +7,7 @@ import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
 import { heatmapSpec } from './heatmap/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
+import { marketReplaySpec } from './market-replay/spec'
 import { marketStatsSpec } from './market-stats/spec'
 import { tapeSpec } from './tape/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
@@ -16,7 +17,7 @@ import { UnbuiltBody } from './kit/UnbuiltBody'
 import type { PanelSpec } from './kit/types'
 
 // 已实装骨架的面板在这里登记；目录里其余条目都走统一的「未实装」卡（写功能名、参照来源，不给假数据）。
-const BUILT: readonly PanelSpec[] = [chartSpec, domSpec, tapeSpec, heatmapSpec, allPricesSpec, bidAskSpec, bookDeltaSpec, tradesLiquidationsSpec, volumeStatsSpec, liquidityStatsSpec, marketStatsSpec, watchlistSpec, alertsSpec]
+const BUILT: readonly PanelSpec[] = [chartSpec, domSpec, tapeSpec, heatmapSpec, allPricesSpec, bidAskSpec, bookDeltaSpec, tradesLiquidationsSpec, volumeStatsSpec, liquidityStatsSpec, marketStatsSpec, watchlistSpec, alertsSpec, marketReplaySpec]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 
 const unbuiltSpecs = new Map<PanelKind, PanelSpec>()

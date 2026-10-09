@@ -68,7 +68,7 @@ async function setup({ lastTrade = null, height = HEAD_HEIGHT + 11 * ROW_HEIGHT 
   const { canvas, texts, fills } = fakeCanvas()
   const source = fakeFeed(lastTrade)
   const statuses: BookDeltaStatus[] = []
-  const env: PainterEnv = { canvas, feed: source.feed, symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as BookDeltaStatus), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => statuses.push(status as BookDeltaStatus), gpu: { draw: () => false, error: () => null } }
   // 默认最新价那一条下面 11 行：买一 100 在第 6 行（中间），最上面一行是 105。
   const painter = createBookDeltaPainter(env, view, { width: WIDTH, height, ratio: 1 })
   source.live(true)

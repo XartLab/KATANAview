@@ -32,7 +32,7 @@ function setup(overrides: Partial<AllPricesPaintView> = {}) {
     getVolumeAtPrice: (request: VolumeAtPriceRequest) => new Promise<PriceVolume[]>((resolve, reject) => { requests.push({ request, resolve, reject }) }),
   } as unknown as Datafeed
   const reports: unknown[] = []
-  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => reports.push(status), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = { canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => reports.push(status), gpu: { draw: () => false, error: () => null } }
   const view: AllPricesPaintView = {
     period: 'today', custom: { start: '', end: '' }, tick: 0.1, step: 10, decimals: 0,
     sort: { key: 'price', descending: true },

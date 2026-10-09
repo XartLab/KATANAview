@@ -1,11 +1,14 @@
 import type { Datafeed } from '@katanaview/chart'
-import { createSimFeed, loadSimDirectory, parseSymbolRef, subscribeSimQuotes, type Instrument, type Quote24h } from '@katanaview/market'
+import { createSimFeed, loadSimDirectory, parseSymbolRef, subscribeSimQuotes, type Instrument, type Quote24h, type SimClock } from '@katanaview/market'
+import { currentReplay, replayTime } from './replay'
 
 // 应用里的数据源清单：连接窗里能开关的只读行情（决策记录 0009）。不碰 React 与 DOM，主线程与画图 Worker 共用：
 // Worker 按数据源 id 自己建一份数据源，直接收行情（图表包决策记录 0006）。
 // - 正式行情走我们自己的后端，还没接；正式构建里一个数据源都没有，面板显示空态。
 // - 模拟市场只给开发与测试：开发服务器里有；打包后的浏览器验证用 VITE_SIM_MARKET=on 构建打开。
 //   正式构建里这个常量是 false，模拟市场的代码整块被摇掉。
+// - 市场回放（replay.ts）是单独的数据源，不在连接窗里开关：回放开着时，它接管回放的交易所（不管实时的连没连），
+//   面板认品种、取数据都走它；关了回到实时。先只回放模拟市场：它是时间的纯函数，给一个虚拟时钟就是回放。
 
 const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on'
 
@@ -16,6 +19,10 @@ export type DataSource = {
   scope: string
   note: string
   feed: () => Datafeed
+  /** 数据的时钟（毫秒 epoch）：面板按它算「现在」（今天从几点起、最近 24 小时、多久以前）。实时数据源是墙上时间。 */
+  now: () => number
+  /** 是不是回放（不是实时行情）。 */
+  replay: boolean
   directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
   /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
   subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
@@ -28,6 +35,8 @@ export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
       id: 'sim', venue: 'sim', name: '模拟行情', scope: '开发与测试',
       note: '确定性的模拟市场，不是真实行情；正式构建里没有',
       feed: () => simFeed ??= createSimFeed(),
+      now: () => Date.now(),
+      replay: false,
       directory: async () => loadSimDirectory(),
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes),
     }]
@@ -37,11 +46,61 @@ export const DATA_SOURCE_IDS: readonly string[] = DATA_SOURCES.map((source) => s
 
 export const connectedSources = (connections: readonly string[]) => DATA_SOURCES.filter((source) => connections.includes(source.id))
 
-/** 品种对应的、已连接的数据源；没连接返回 null。 */
+/** 能不能回放：先只回放模拟市场，正式构建里没有。 */
+export const REPLAY_AVAILABLE = SIM_MARKET
+
+const REPLAY_PREFIX = 'replay-'
+/** 回放的时钟：现在是回放的哪一刻（这个线程里的回放；没在回放时是现在）；定时照墙上时间走，速度快时每一下走得多。 */
+const replayClock: SimClock = {
+  now: () => { const replay = currentReplay(); return replay ? replayTime(replay, Date.now()) : Date.now() },
+  every: (ms, tick) => { const id = setInterval(tick, ms); return () => clearInterval(id) },
+}
+const replaySources = new Map<number, DataSource>()
+
+/** 第 session 段回放的数据源：模拟市场接上回放的时钟。id 带编号，换一段面板就重接。同一段总是同一个对象。 */
+export function replaySource(session: number): DataSource {
+  let source = replaySources.get(session)
+  if (!source) {
+    let feed: Datafeed | null = null
+    source = {
+      id: `${REPLAY_PREFIX}${session}`, venue: 'sim', name: '回放', scope: '市场回放',
+      note: '按回放时刻重放的模拟市场，不是实时行情',
+      feed: () => feed ??= createSimFeed(replayClock),
+      now: replayClock.now,
+      replay: true,
+      directory: async () => loadSimDirectory(replayClock),
+      subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, replayClock),
+    }
+    replaySources.set(session, source)
+  }
+  return source
+}
+
+/** 现在供数的数据源：已连接的实时数据源；回放开着时，回放的交易所换成回放数据源（实时的没连也算）。 */
+export function activeSources(connections: readonly string[]): DataSource[] {
+  const live = connectedSources(connections)
+  const replay = REPLAY_AVAILABLE ? currentReplay() : null
+  if (!replay) return live
+  const source = replaySource(replay.session)
+  return [...live.filter((item) => item.venue !== source.venue), source]
+}
+
+const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id
+
+/** 品种现在由哪个数据源供数（回放开着时是回放）；没连接返回 null。面板认品种、取数据用它。 */
 export function sourceFor(ref: string, connections: readonly string[]): DataSource | null {
-  const venue = parseSymbolRef(ref).venue?.id
+  const venue = venueOf(ref)
+  return activeSources(connections).find((source) => source.venue === venue) ?? null
+}
+
+/** 品种的实时数据源，回放开着也是实时的：价格告警只按实时行情判断，回放的价格不该触发真告警。 */
+export function liveSourceFor(ref: string, connections: readonly string[]): DataSource | null {
+  const venue = venueOf(ref)
   return connectedSources(connections).find((source) => source.venue === venue) ?? null
 }
 
 /** 按 id 取数据源（画图 Worker 用：主线程告诉它用哪个数据源，它在自己的线程里建一份）。 */
-export const sourceById = (id: string): DataSource | null => DATA_SOURCES.find((source) => source.id === id) ?? null
+export function sourceById(id: string): DataSource | null {
+  if (REPLAY_AVAILABLE && id.startsWith(REPLAY_PREFIX)) return replaySource(Number(id.slice(REPLAY_PREFIX.length)))
+  return DATA_SOURCES.find((source) => source.id === id) ?? null
+}

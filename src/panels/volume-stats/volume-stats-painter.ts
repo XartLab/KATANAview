@@ -44,7 +44,7 @@ export function createVolumeStatsPainter(env: PainterEnv, initial: unknown, init
   const update = () => {
     if (queued) return
     if (!hasBuyVolume(bars)) return report({ state: 'no-split', readout: null })
-    const now = Date.now()
+    const now = env.now()
     const current = bucketsAt(bars, now)
     const readout = volumeReadout(current, bucketsAt(bars, now, WINDOW, WINDOW), hover)
     report({ state: current.some((bucket) => bucket.buy + bucket.sell > 0) ? 'ready' : 'empty', readout })
@@ -93,7 +93,7 @@ export function createVolumeStatsPainter(env: PainterEnv, initial: unknown, init
       if (size.width === 0 || size.height === 0) return
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
-      const buckets = queued || status.state === 'no-split' ? [] : bucketsAt(bars, Date.now())
+      const buckets = queued || status.state === 'no-split' ? [] : bucketsAt(bars, env.now())
       drawStatsChart(g, buckets.map((bucket) => bucket.buy), buckets.map((bucket) => bucket.sell), {
         width: size.width, height: size.height, palette: view.palette, hover, zero: true,
       })

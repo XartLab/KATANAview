@@ -95,7 +95,7 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
   const settle = (past: readonly Trade[]) => { const queued = pending ?? []; pending = null; take([...(discardHistory ? [] : past), ...queued]) }
   history.then(settle, () => settle([]))
   const timer = setInterval(() => {
-    const now = Date.now()
+    const now = env.now()
     const strength = view.showStrength ? meterStrength(meter, now, view.strengthHalfLifeMs) : null
     report({
       rate: trades.length ? Math.round(meterRate(meter, now, clearedAt, view.speedWindowMs) * 10) / 10 : null,
@@ -127,7 +127,7 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
       if (input.type !== 'command' || input.name !== CLEAR_COMMAND) return
       trades = []
       meter = emptyMeter()
-      clearedAt = Date.now()
+      clearedAt = env.now()
       if (frozen) frozen = []
       if (pending) { pending = []; discardHistory = true }
       report({ rate: null, strength: null })

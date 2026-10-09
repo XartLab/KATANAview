@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
+import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
@@ -63,9 +64,22 @@ if ('locks' in navigator) {
 } else stopAlerts = watchAlerts()
 import.meta.hot?.dispose(() => { releaseAlerts.abort(); stopAlerts() })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
-const paint = createPaintClient(new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' }))
+const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+const paint = createPaintClient(paintWorker)
 // 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。
 if (import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on') Object.assign(window, { katanaPaint: paint })
 // 订单流 Worker：非时间柱在它里面取逐笔、建柱（#101、#102）；第一次用到时才建。
-const flow = createFlowClient(() => new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' }))
+let flowWorker: Worker | null = null
+const flow = createFlowClient(() => {
+  flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)
+  return flowWorker
+})
+// 市场回放（#132）：回放变了，告诉两个 Worker，它们里面的回放数据源按同一组参数走。
+const stopReplay = subscribeReplay(() => {
+  const message: ReplayMessage = { type: 'replay', replay: currentReplay() }
+  paintWorker.postMessage(message)
+  flowWorker?.postMessage(message)
+})
+import.meta.hot?.dispose(stopReplay)
 createRoot(root).render(<PaintContext value={paint}><FlowContext value={flow}><RouterProvider router={createConsoleRouter(controller)} /></FlowContext></PaintContext>)

@@ -103,7 +103,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     const mid = midOf(column.bid, column.ask)
     if (mid === null) return
     latest = column
-    const now = Date.now()
+    const now = env.now()
     live.write(live.columnOf(now), column.levels, column.bid, column.ask, mid)
     history.write(history.columnOf(now), column.levels, column.bid, column.ask, mid, true)
     env.invalidate()
@@ -114,7 +114,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     loading.abort()
     loading = new AbortController()
     const { signal } = loading
-    const end = Date.now()
+    const end = env.now()
     const start = Math.floor((end - HISTORY_MS) / HISTORY_COLUMN_MS) * HISTORY_COLUMN_MS
     const levelPrice = view.tick * view.step
     if (env.feed.getDepthHistory) {
@@ -134,7 +134,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   }
   loadHistory()
 
-  const now = () => Date.now()
+  const now = () => env.now()
 
   return {
     view(next) {
