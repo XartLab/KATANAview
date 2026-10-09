@@ -45,9 +45,9 @@ export function expiryAt(choice: string, now: number): number | null | undefined
   return choice in EXPIRY_MS ? now + EXPIRY_MS[choice] : null
 }
 
-/** 数字框的步进：品种的最小价位；不知道精度时按价格的量级取五位有效数字那一位。 */
-export function priceStep(precision: number | null, price: number): number {
-  if (precision !== null) return 10 ** -precision
+/** 数字框的步进：品种的最小价位（品种目录的 tickSize）；不知道时按价格的量级取五位有效数字那一位。 */
+export function priceStep(tick: number | null, price: number): number {
+  if (tick !== null) return tick
   if (!(price > 0)) return 1
   return 10 ** (Math.floor(Math.log10(price)) - 4)
 }

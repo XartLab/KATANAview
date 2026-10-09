@@ -1,4 +1,3 @@
-import type { Datafeed } from '@katanaview/chart'
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { connectedSources, sourceFor, type DataSource } from './sources'
@@ -9,11 +8,6 @@ export { DATA_SOURCES, DATA_SOURCE_IDS } from './sources'
 
 /** 有没有连上任何数据源。 */
 export const anyConnected = (connections: readonly string[]): boolean => connectedSources(connections).length > 0
-
-/** 品种对应的数据源；没连接返回 null。 */
-export function feedFor(ref: string, connections: readonly string[]): Datafeed | null {
-  return sourceFor(ref, connections)?.feed() ?? null
-}
 
 export type DirectoryState = {
   status: 'idle' | 'loading' | 'ready' | 'error'

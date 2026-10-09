@@ -22,13 +22,13 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.subscribeTrades) {
     return <PanelState tag="不支持" title="这个数据源不提供盘口或逐笔"><p>市场深度要实时盘口与逐笔成交。</p></PanelState>
   }
-  return <DomLadder key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} price={quote?.last ?? null} />
+  return <DomLadder key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} tick={instrument.tickSize} price={quote?.last ?? null} />
 }
 
-function DomLadder({ ctx, source, symbol, precision, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; price: number | null }) {
+function DomLadder({ ctx, source, symbol, precision, tick, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; tick: number; price: number | null }) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false })
-  const grouping = resolveGrouping(precision, price, Number(settings.grouping))
+  const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const columns = resolveColumns(ctx.spec.columns, instance.config.columns)
   const theme = settings.theme === 'katana' ? 'katana' : 'ocean'
   const view = (element: HTMLElement): DomView => ({
@@ -36,7 +36,7 @@ function DomLadder({ ctx, source, symbol, precision, price }: { ctx: PanelContex
     sensitivity: Number(settings.sensitivity),
     step: grouping.step,
     tick: grouping.tick,
-    decimals: priceDecimals(precision, grouping.step),
+    decimals: priceDecimals(tick, precision, grouping.step),
     columns,
     palette: readPalette(element, theme),
     font: `12px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,

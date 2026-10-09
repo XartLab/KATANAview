@@ -1,4 +1,5 @@
 import { studyDef, type DeepPartial, type FootprintColors, type FootprintContent, type FootprintMode, type FootprintOptions, type OrderFlowOptions, type TpoOptions, type TradeBarRule } from '@katanaview/chart'
+import type { Instrument } from '@katanaview/market'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -62,14 +63,17 @@ const oneOf = <T extends string>(options: readonly (readonly [T, string])[], val
 /** 价位合并的选项：几个最小价位并成一档。 */
 export const PRICE_MERGE = [['1', '不合并'], ['2', '2 个'], ['5', '5 个'], ['10', '10 个'], ['25', '25 个'], ['50', '50 个'], ['100', '100 个']] as const
 
+/** 图上要用的品种信息：价格精度（显示几位）与最小价位（品种目录的 tickSize）。 */
+export type PriceGrid = Pick<Instrument, 'precision' | 'tickSize'>
+
 /**
- * 这张图的价格步长：品种的最小价位（按价格精度）乘价位合并（照 ATAS 在加密币上放大最小价位）。逐笔建柱按它汇总价位明细、
- * 足迹按它分行、订单流指标按它找相邻的价位；价格精度还不知道时 null。
+ * 这张图的价格步长：品种的最小价位乘价位合并（照 ATAS 在加密币上放大最小价位）。逐笔建柱按它汇总价位明细、
+ * 足迹按它分行、订单流指标按它找相邻的价位、Range / Renko / Reversal 按它数跳；品种信息还不知道时 null。
  */
-export function priceStep(settings: Record<string, unknown>, precision: number | null): number | null {
-  if (precision === null) return null
+export function priceStep(settings: Record<string, unknown>, grid: PriceGrid | null): number | null {
+  if (grid === null) return null
   const merge = Math.max(1, Math.round(Number(settings.priceMerge) || 1))
-  return Number((10 ** -precision * merge).toFixed(precision))
+  return Number((grid.tickSize * merge).toFixed(grid.precision))
 }
 
 export const TPO_PERIODS = [['day', '日'], ['week', '周'], ['month', '月']] as const satisfies readonly (readonly [TpoOptions['period'], string])[]
@@ -110,8 +114,8 @@ export function orderFlowWindow(settings: Settings): number | null {
   return settings.chartType === 'orderFlow' ? Number(oneOf(ORDER_FLOW_MINUTES, settings.orderFlowMinutes, '15')) * 60_000 : null
 }
 
-/** 足迹的设置换成引擎选项。precision 是品种的价格精度，最小价位按它与价位合并。 */
-export function footprintOptions(settings: Record<string, unknown>, precision: number | null): DeepPartial<FootprintOptions> {
+/** 足迹的设置换成引擎选项。一行的价格是品种的最小价位乘价位合并（priceStep）。 */
+export function footprintOptions(settings: Record<string, unknown>, grid: PriceGrid | null): DeepPartial<FootprintOptions> {
   return {
     content: oneOf(FOOTPRINT_CONTENT, settings.footprintContent, 'bidAsk'),
     mode: oneOf(FOOTPRINT_MODE, settings.footprintMode, 'fullRow'),
@@ -122,7 +126,7 @@ export function footprintOptions(settings: Record<string, unknown>, precision: n
       colors: oneOf(FOOTPRINT_COLORS, settings.additionalColors, 'solid'),
     } : null,
     rows: settings.footprintAutoScale === false ? Math.max(1, Math.round(Number(settings.footprintScale) || 1)) : null,
-    tickSize: priceStep(settings, precision),
+    tickSize: priceStep(settings, grid),
     imbalance: settings.imbalance === false ? null : {
       ratio: Number(settings.imbalanceRate ?? 150) / 100,
       minVolume: Number(settings.imbalanceVolumeFilter ?? 0),

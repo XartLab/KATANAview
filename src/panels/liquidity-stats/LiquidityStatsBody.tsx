@@ -22,7 +22,7 @@ export function LiquidityStatsBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     return <PanelState tag="不支持" title="这个数据源不提供盘口历史"><p>流动性统计要实时盘口，加上最近 24 小时每分钟的盘口。</p></PanelState>
   }
-  return <LiquidityStats key={symbol} source={source.id} symbol={symbol} tick={10 ** -instrument.precision} price={quote?.last ?? null} />
+  return <LiquidityStats key={symbol} source={source.id} symbol={symbol} tick={instrument.tickSize} price={quote?.last ?? null} />
 }
 
 function LiquidityStats({ source, symbol, tick, price }: { source: string; symbol: string; tick: number; price: number | null }) {

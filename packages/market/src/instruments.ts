@@ -15,7 +15,13 @@ export type Instrument = {
   product: ProductType
   base: string
   quote: string
+  /** 价格显示几位小数。 */
   precision: number
+  /**
+   * 最小价位（交易所的最小变动价位，币安是 exchangeInfo 的 PRICE_FILTER.tickSize）。价位合并、足迹的行、非时间柱的跳都按它算，
+   * 不从价格精度推：币安有的合约精度 2、最小价位 0.1，期货有 0.25、5。
+   */
+  tickSize: number
 }
 
 /**

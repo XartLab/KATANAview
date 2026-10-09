@@ -44,6 +44,12 @@ describe('足迹：失衡（斜对比）', () => {
     expect([...imbalances(rows([[100, 0, 10], [102, 50, 0]]), 1, 1, RULE)]).toEqual([0, 0])
   })
 
+  it('相邻按最小价位算：最小价位 0.25 时 5000 与 5000.25 是相邻两行；当成 0.01 时中间隔着空行，忽略零值就永远不触发', () => {
+    const quarter = levels([[5000, 0, 10], [5000.25, 15, 3], [5000.5, 2, 0]])
+    expect([...imbalances(footprintRows(quarter, 0.25, 1), 0.25, 1, RULE)]).toEqual([0, BUY_IMBALANCE | SELL_IMBALANCE, 0])
+    expect([...imbalances(footprintRows(quarter, 0.01, 1), 0.01, 1, RULE)]).toEqual([0, 0, 0])
+  })
+
   it('最小量、最小差值', () => {
     const list = [[100, 0, 2], [101, 6, 0]] as const
     expect([...imbalances(rows(list), 1, 1, { ...RULE, minVolume: 7 })]).toEqual([0, 0])

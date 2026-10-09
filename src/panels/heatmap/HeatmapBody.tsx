@@ -46,17 +46,17 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth) {
     return <PanelState tag="不支持" title="这个数据源不提供盘口"><p>热力图要实时盘口。</p></PanelState>
   }
-  return <HeatmapPlot key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} price={quote?.last ?? null} />
+  return <HeatmapPlot key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} tick={instrument.tickSize} price={quote?.last ?? null} />
 }
 
-function HeatmapPlot({ ctx, source, symbol, precision, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; price: number | null }) {
+function HeatmapPlot({ ctx, source, symbol, precision, tick, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; tick: number; price: number | null }) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<HeatmapStatus>(INITIAL)
-  const grouping = resolveGrouping(precision, price, Number(settings.grouping))
+  const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const view = (element: HTMLElement): HeatmapView => ({
     tick: grouping.tick,
     step: grouping.step,
-    decimals: priceDecimals(precision, grouping.step),
+    decimals: priceDecimals(tick, precision, grouping.step),
     palette: String(settings.palette),
     lowerPercentile: Number(settings.lowerCutoff),
     upperPercentile: Math.max(Number(settings.upperCutoff), Number(settings.lowerCutoff)),

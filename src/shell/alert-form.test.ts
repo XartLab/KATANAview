@@ -41,8 +41,9 @@ describe('建告警窗的表单', () => {
     expect(expiryAt('1w', NOW)).toBe(NOW + 7 * 86_400_000)
   })
 
-  it('步进：品种的最小价位；不知道精度时按量级取五位有效数字那一位', () => {
-    expect(priceStep(2, 100)).toBe(0.01)
+  it('步进：品种的最小价位；不知道时按量级取五位有效数字那一位', () => {
+    expect(priceStep(0.01, 100)).toBe(0.01)
+    expect(priceStep(0.25, 5000)).toBe(0.25)
     expect(priceStep(null, 96_512)).toBe(1)
     expect(priceStep(null, 0.00001234)).toBeCloseTo(1e-9, 15)
     expect(priceStep(null, 0)).toBe(1)

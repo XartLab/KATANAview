@@ -16,13 +16,23 @@ describe('图表什么时候从逐笔建柱', () => {
 })
 
 describe('价格步长（价位合并）', () => {
-  it('最小价位按价格精度，乘价位合并；精度还不知道时没有', () => {
-    expect(priceStep({}, 1)).toBe(0.1)
-    expect(priceStep({ priceMerge: '10' }, 1)).toBe(1)
-    expect(priceStep({ priceMerge: '25' }, 1)).toBe(2.5)
-    expect(priceStep({ priceMerge: '5' }, 2)).toBe(0.05)
+  it('品种的最小价位乘价位合并；品种信息还不知道时没有', () => {
+    const tenth = { precision: 1, tickSize: 0.1 }
+    expect(priceStep({}, tenth)).toBe(0.1)
+    expect(priceStep({ priceMerge: '10' }, tenth)).toBe(1)
+    expect(priceStep({ priceMerge: '25' }, tenth)).toBe(2.5)
+    expect(priceStep({ priceMerge: '5' }, { precision: 2, tickSize: 0.01 })).toBe(0.05)
     expect(priceStep({ priceMerge: '10' }, null)).toBeNull()
-    expect(footprintOptions({ priceMerge: '10' }, 1).tickSize).toBe(1)
+    expect(footprintOptions({ priceMerge: '10' }, tenth).tickSize).toBe(1)
+  })
+
+  it('最小价位不是精度的最后一位时按最小价位算（精度 2、最小价位 0.25；精度 2、最小价位 0.1）', () => {
+    const quarter = { precision: 2, tickSize: 0.25 }
+    expect(priceStep({}, quarter)).toBe(0.25)
+    expect(priceStep({ priceMerge: '2' }, quarter)).toBe(0.5)
+    expect(priceStep({ priceMerge: '5' }, quarter)).toBe(1.25)
+    expect(footprintOptions({}, quarter).tickSize).toBe(0.25)
+    expect(priceStep({}, { precision: 2, tickSize: 0.1 })).toBe(0.1)
   })
 })
 

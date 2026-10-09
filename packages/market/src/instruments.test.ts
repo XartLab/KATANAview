@@ -4,7 +4,7 @@ import { searchInstruments, type Instrument, type Quote24h } from './instruments
 import { parseSymbolQuery } from './query'
 
 const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument =>
-  ({ ref: `${code}@binance`, code, symbol: code.replace('.P', ''), venue: 'binance', category: 'crypto', product, base, quote, precision: 2 })
+  ({ ref: `${code}@binance`, code, symbol: code.replace('.P', ''), venue: 'binance', category: 'crypto', product, base, quote, precision: 2, tickSize: 0.01 })
 
 const INSTRUMENTS = [
   inst('BTCUSDT', 'BTC', 'USDT', 'spot'), inst('BTCUSDT.P', 'BTC', 'USDT', 'perp'), inst('BTCUSDC', 'BTC', 'USDC', 'spot'), inst('BTCEUR', 'BTC', 'EUR', 'spot'),
