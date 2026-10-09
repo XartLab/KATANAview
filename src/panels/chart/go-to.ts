@@ -141,17 +141,21 @@ export function connectChart(
 
 // ── 往前补历史 ──
 
-type Loaded = { reach: HistoryReach | null; error: string | null }
+/** 补历史的结果：补到哪（reach）、出的错（error）；补的时候这张图的数据连接换掉了（换周期、换品种）是 gone。 */
+type Loaded = { reach: HistoryReach | null; error: string | null; gone: boolean }
+const NOTHING: Loaded = { reach: null, error: null, gone: false }
 
 /** 补到最早一根不晚于 time；没有补历史的把手（逐笔建的柱）什么也不做；补失败了把原因带回来，已拉到的照样放进图里。 */
 async function loadBack(id: string, time: number): Promise<Loaded> {
   const history = histories.get(id)
-  if (!history) return { reach: null, error: null }
+  if (!history) return NOTHING
+  let loaded: Loaded = NOTHING
   try {
-    return { reach: await history.loadUntil(time), error: null }
+    loaded = { ...NOTHING, reach: await history.loadUntil(time) }
   } catch (error) {
-    return { reach: null, error: error instanceof Error ? error.message : String(error) }
+    loaded = { ...NOTHING, error: error instanceof Error ? error.message : String(error) }
   }
+  return { ...loaded, gone: histories.get(id) !== history }
 }
 
 /** 补到上限（十万根）为止的说明。 */
@@ -186,10 +190,10 @@ export async function goToTime(id: string, target: number, view: View): Promise<
   setViewNote(id, null)
   const chart = liveCharts.get(id)
   if (!chart || chart.mainSeries().bars().length === 0) return fail(NO_DATA)
-  let loaded: Loaded = { reach: null, error: null }
+  let loaded = NOTHING
   if (target < chart.mainSeries().bars()[0].time) {
     loaded = await loadBack(id, target)
-    if (stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
+    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
   }
   const times = chart
     .mainSeries()
@@ -216,10 +220,10 @@ export async function showCustomRange(id: string, from: number, to: number, view
   setViewNote(id, null)
   const chart = liveCharts.get(id)
   if (!chart || chart.mainSeries().bars().length === 0) return fail(NO_DATA)
-  let loaded: Loaded = { reach: null, error: null }
+  let loaded = NOTHING
   if (from < chart.mainSeries().bars()[0].time) {
     loaded = await loadBack(id, from)
-    if (stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
+    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
   }
   const times = chart
     .mainSeries()
@@ -276,9 +280,8 @@ async function rangePreset(id: string, request: Request): Promise<GoResult> {
   const before = chart?.mainSeries().bars()
   if (!chart || !before?.length) return fail(NO_DATA)
   const start = rangeStart(preset, before[before.length - 1].time, zone)
-  const loaded =
-    start === null || start < before[0].time ? await loadBack(id, start ?? -Infinity) : { reach: null, error: null }
-  if (stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
+  const loaded = start === null || start < before[0].time ? await loadBack(id, start ?? -Infinity) : NOTHING
+  if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
   const times = chart
     .mainSeries()
     .bars()
