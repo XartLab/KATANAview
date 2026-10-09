@@ -1,5 +1,7 @@
 import { createStore } from '@tanstack/react-store'
 import { DATA_SOURCE_IDS, unknownSymbol } from '../connections/data-sources'
+import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
+import { normalizeAliceUrl } from '../connections/alice'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
@@ -26,7 +28,7 @@ export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibra
 
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表、价格告警、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], watchlists: decodeWatchlists(null), alerts: decodeAlerts(null), sound: decodeSoundSettings(null) }
+  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [], agent: DEFAULT_AGENT, watchlists: decodeWatchlists(null), alerts: decodeAlerts(null), sound: decodeSoundSettings(null) }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
     const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
@@ -34,6 +36,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorFavorites: list(value.indicatorFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
+      agent: decodeAgentPref(value.agent),
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
       sound: decodeSoundSettings(value.sound),
@@ -264,6 +267,13 @@ export function createConsoleController(storage: StoragePort) {
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
       if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+    },
+    /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
+    setAgent: (next: AgentPref) => {
+      const prefs = freshPrefs()
+      const agent = decodeAgentPref({ connected: next.connected, url: normalizeAliceUrl(next.url) ?? prefs.agent.url })
+      if (agent.connected === prefs.agent.connected && agent.url === prefs.agent.url) return
+      commitPrefs({ ...prefs, agent })
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return

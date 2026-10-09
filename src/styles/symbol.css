@@ -196,6 +196,10 @@
 .kc-connection-name { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; align-items: center; }
 .kc-connection-name b { font-weight: 600; }
 .kc-connection-name small { grid-column: 2; color: var(--ink-300); font-size: 11px; }
+.kc-connection-name svg { width: 18px; height: 18px; color: var(--ink-300); }
+.kc-agent-connections { min-height: 0; }
+.kc-agent-connections .kc-table-row { grid-template-columns: 48px minmax(0, 1.3fr) minmax(0, 1.5fr) 84px; }
+.kc-agent-connections .k-in { width: 100%; }
 
 /* ── 图表实图层 ── */
 .kc-live-chart { position: absolute; inset: 0; }

@@ -12,6 +12,8 @@ import { Led } from '../ui/Led'
 import type { ConsoleController } from '../workspace/store'
 import { findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
+import type { AgentPref } from '../connections/agents'
+import { AgentConnections } from './AgentConnections'
 import { AlertDialog } from './AlertDialog'
 import { SoundDialog } from './SoundDialog'
 import { SymbolSearch } from './SymbolSearch'
@@ -21,6 +23,7 @@ import { SymbolSearch } from './SymbolSearch'
 export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: ShellDialog | null; controller: ConsoleController; onClose: () => void; onOpen: (dialog: ShellDialog) => void }) {
   const close = (open: boolean) => { if (!open) onClose() }
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const agent = useSelector(controller.store, (state) => state.prefs.agent)
   const directory = useDirectory(dialog?.type === 'instruments' ? connections : [])
   const instruments = dialog?.type === 'instruments' ? dialog : null
   const lists = useSelector(controller.store, (state) => state.prefs.watchlists)
@@ -36,7 +39,8 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
     return result.message ?? done
   }
   return <>
-    <ConnectionsDialog open={dialog?.type === 'connections'} onOpenChange={close} connections={connections} onToggle={(id, on) => controller.setConnection(id, on)} />
+    <ConnectionsDialog open={dialog?.type === 'connections'} onOpenChange={close} connections={connections} onToggle={(id, on) => controller.setConnection(id, on)}
+      agent={agent} onAgent={(next) => controller.setAgent(next)} />
     <SymbolSearch dialog={instruments} directory={directory} picked={picked} canCompare={compare !== undefined} onOpenChange={close} onConnect={() => onOpen({ type: 'connections' })}
       onFormula={() => onOpen({ type: 'unbuilt', name: '公式品种', reference: 'OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图' })}
       onRetry={() => loadDirectory(connections, true)}
@@ -61,9 +65,13 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
   </>
 }
 
-/** 照 ATAS X「菜单 › 连接」：数据源与账户列表，每行一个开关。现在只有只读行情；交易账户要经过 Execution Gateway，后续再接。 */
-function ConnectionsDialog({ open, onOpenChange, connections, onToggle }: { open: boolean; onOpenChange: (open: boolean) => void; connections: readonly string[]; onToggle: (id: string, on: boolean) => void }) {
-  return <ConsoleDialog open={open} onOpenChange={onOpenChange} title="连接" meta={`${connections.length} 个已连接`} description="管理行情数据源与交易账户连接。" width={640}
+/** 照 ATAS X「菜单 › 连接」：数据源与账户列表，每行一个开关。现在只有只读行情与对话里的 Agent；交易账户要经过 Execution Gateway，后续再接。 */
+function ConnectionsDialog({ open, onOpenChange, connections, onToggle, agent, onAgent }: {
+  open: boolean; onOpenChange: (open: boolean) => void; connections: readonly string[]; onToggle: (id: string, on: boolean) => void
+  agent: AgentPref; onAgent: (next: AgentPref) => void
+}) {
+  const count = connections.length + (agent.connected ? 1 : 0)
+  return <ConsoleDialog open={open} onOpenChange={onOpenChange} title="连接" meta={`${count} 个已连接`} description="管理行情数据源、对话里的 Agent 与交易账户连接。" width={640}
     footer={<Button disabled title="交易账户要先接 Execution Gateway 与全局交易锁">添加交易账户…</Button>}>
     <div className="k-dlg-body">
       <div className="kc-table kc-connections" role="table" aria-label="连接">
@@ -79,7 +87,8 @@ function ConnectionsDialog({ open, onOpenChange, connections, onToggle }: { open
           </div>
         })}
       </div>
-      <p className="k-help">交易账户还没有接：下单必须先经过唯一的 Execution Gateway 与全局交易锁。</p>
+      <AgentConnections agent={agent} open={open} onChange={onAgent} />
+      <p className="k-help">Agent 的话只是建议，不能下单。交易账户还没有接：下单必须先经过唯一的 Execution Gateway 与全局交易锁。</p>
     </div>
   </ConsoleDialog>
 }

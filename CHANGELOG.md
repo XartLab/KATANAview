@@ -272,6 +272,11 @@ Nothing has been released yet. This entry describes what the application does to
   pressing Enter) switches the linked panels to that instrument. Choose the interval and the
   number of bars in the settings. Every number comes from the data feed — with no connection the
   panel stays empty — and nothing in these views can place an order.
+- **Connect an agent.** The Connections dialog has an Agent section for OpenAlice running on the
+  same computer: turn it on, change the address if yours differs from the default
+  `http://127.0.0.1:47331`, and the status light shows the OpenAlice version once it is reachable
+  or says why it is not. Only one agent is connected at a time, and what it says is advice only — it
+  cannot place orders.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
