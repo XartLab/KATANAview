@@ -1,4 +1,4 @@
-import { formatValue, type ValueFormat } from '../format'
+import { formatValue, plainText, type ValueFormat } from '../format'
 import type { TableRow } from '../table-rows'
 
 export type TableColumn = {
@@ -64,7 +64,7 @@ export function TableView({
               {columns.map((column) => {
                 const value = row[column.key]
                 if (!column.format || column.format === 'text')
-                  return <td key={column.key}>{value === undefined || value === null ? '—' : String(value)}</td>
+                  return <td key={column.key}>{value === undefined || value === null ? '—' : plainText(value)}</td>
                 const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
                 return (
                   <td key={column.key} className={`is-num${cell.tone ? ` is-${cell.tone}` : ''}`}>
