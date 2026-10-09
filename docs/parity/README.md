@@ -33,10 +33,10 @@
 | issue | 工作包 | 缺口行 | ATAS | TV | OM | 建议 |
 |---|---|---|---|---|---|---|
 | [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 18 | 8 | 9 | 1 | 第 1 |
-| [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 228 | 72 | 139 | 17 | 第 2 |
+| [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 228 | 72 | 139 | 17 | 往后 |
 | [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 37 | 15 | 19 | 3 | 第 3 |
-| [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 351 | 207 | 140 | 4 | 第 4，分批 |
-| [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 63 | 54 | 9 | 0 | 第 4，跟经典指标交替 |
+| [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 351 | 207 | 140 | 4 | 往后，分批 |
+| [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 63 | 54 | 9 | 0 | 第 4 |
 | [#160](https://github.com/XartLab/KatanaConsole/issues/160) | 联动、工作区与外壳 | 79 | 35 | 10 | 34 | 第 5 |
 | [#161](https://github.com/XartLab/KatanaConsole/issues/161) | 图表补齐（图型、价格轴、时间轴、设置、交互） | 159 | 50 | 84 | 25 | 第 5 |
 | [#162](https://github.com/XartLab/KatanaConsole/issues/162) | 告警补齐 | 41 | 12 | 17 | 12 | 第 6 |
@@ -45,8 +45,8 @@
 | [#165](https://github.com/XartLab/KatanaConsole/issues/165) | 磁带、Bid/Ask Tape、所有价格补齐 | 10 | 10 | 0 | 0 | 第 6 |
 | [#166](https://github.com/XartLab/KatanaConsole/issues/166) | 热力图补齐 | 27 | 18 | 0 | 9 | 第 6 |
 | [#167](https://github.com/XartLab/KatanaConsole/issues/167) | 自选与 OpenMarket 面板补齐 | 23 | 1 | 0 | 22 | 第 6 |
-| [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 65 | 0 | 65 | 0 | 第 7 |
-| [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 55 | 4 | 23 | 28 | 第 7，先对齐架构 |
+| [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 65 | 0 | 65 | 0 | 往后 |
+| [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 55 | 4 | 23 | 28 | 并进 #176 |
 | [#170](https://github.com/XartLab/KatanaConsole/issues/170) | 参照未核实的项：先核实再定 | 46 | 13 | 17 | 16 | 做到时核实 |
 | [#171](https://github.com/XartLab/KatanaConsole/issues/171) | 建议不做（待定） | 75 | 32 | 10 | 33 | 等用户定 |
 | [#172](https://github.com/XartLab/KatanaConsole/issues/172) | 等后端：交易、账户与交易统计 | 215 | 180 | 20 | 15 | 等后端 |
@@ -54,6 +54,9 @@
 
 「建议」一列是 Claude 提的顺序，用户可以改。理由：先清掉点了没反应的假入口（量小、最伤信任）；绘图三个参照都有、我们一个都画不了，是最大的缺口；
 加大批指标之前先有样式、移格、告警这些通用能力；联动与图表细项、各面板小项随后；形态识别与脚本排后；等后端的不做前端空壳。
+
+2026-10-09 用户改了优先级（见 [decisions.md](../decisions.md)）：前期重点是量化分析与交互，先做工具组件与扩展（#176）、交易心理与风控手册（#177）；
+绘图（#156）、经典指标（#158）、形态识别（#168）往后放，脚本、策略与回测（#169）并进 #176。上表「建议」一列已按此改过。
 
 ## 怎么维护
 
