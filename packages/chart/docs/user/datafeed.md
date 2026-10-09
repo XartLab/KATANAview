@@ -139,6 +139,18 @@ const feed = attachDatafeed(chart, datafeed, {
 
 可见范围离左边 40 根以内时自动补下一页；补进来的部分淡入，视图不动。`feed.detach()` 取消订阅并取消进行中的请求。
 
+加上的序列（对比、叠加的品种，`chart.addSeries`）用同一个函数接，多给一个 `series`：
+
+```ts
+const eth = chart.addSeries('line', { color: '#4fa3ff' })
+const compare = attachDatafeed(chart, datafeed, { symbol: 'ETHUSDT', interval: '1m', series: eth })
+```
+
+- 先拉最新的 `initial` 根、订实时，然后往左补到主序列最早那一根：按 `start` = 主序列最早那一根、`end` = 自己最早一根之前，
+  一页一页补，补到盖住它，或者那段时间数据源没有了。
+- 不看可见范围：主序列往左翻了页（根数变了）就再看一次，跟着补到同一段时间。那段时间数据源没有的，主序列不再往左翻就不再问。
+- 状态报在它自己的 `onStatus` 里；它出错不影响主序列。
+
 ## 逐笔建柱
 
 `tradeBars(rule, tickSize)` 把逐笔建成柱：时间柱、ATAS 的六种非时间柱，以及 Order Flow 的一笔一根。每根柱同时累出价位明细与柱内 Delta 的高低，

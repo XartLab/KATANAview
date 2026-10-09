@@ -113,23 +113,34 @@ export type Datafeed = {
 
 export type FeedStatus = { state: 'loading' | 'ready' | 'empty' | 'error'; live: boolean; loadingHistory: boolean; exhausted: boolean; message?: string }
 
-/** 接数据的图：数据放进主序列，看到左边快到头时往左翻页。 */
+/** 接数据的序列：主序列或加上的序列（chart.mainSeries() / chart.addSeries() 给的）。 */
+type FeedSeries = { setData(bars: readonly Bar[]): void; prependData(bars: readonly Bar[]): number; update(bar: Bar): void }
+
+/** 接数据的图：看到左边快到头时主序列往左翻页；加上的序列看主序列最早那一根。 */
 type FeedChart = {
-  mainSeries(): { setData(bars: readonly Bar[]): void; prependData(bars: readonly Bar[]): number; update(bar: Bar): void }
+  mainSeries(): FeedSeries & { bars(): readonly Bar[] }
   subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void): () => void
 }
 
-export type AttachOptions = { symbol: string; interval: string; initial?: number; page?: number; onStatus?: (status: FeedStatus) => void }
+/**
+ * series：加上的序列（#145）；给了就把数据放进它，往左补到主序列最早那一根（主序列补了历史就跟着补），不看可见范围。
+ * 不给就放进主序列，看到左边快到头时往左翻一页。
+ */
+export type AttachOptions = { symbol: string; interval: string; initial?: number; page?: number; onStatus?: (status: FeedStatus) => void; series?: FeedSeries }
 
 const EDGE = 40
 
 export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: AttachOptions): { detach(): void } {
-  const series = chart.mainSeries()
+  const main = chart.mainSeries()
+  const series = options.series ?? main
   const abort = new AbortController()
   const initial = options.initial ?? 500
   const page = options.page ?? 500
+  const request = { symbol: options.symbol, interval: options.interval, signal: abort.signal }
   let status: FeedStatus = { state: 'loading', live: false, loadingHistory: false, exhausted: false }
   let firstTime = Infinity
+  /** 加上的序列：已经问过数据源、补到了哪个时刻（再往前没有）；主序列再往左翻页、早过它了才再问。 */
+  let reached = Infinity
   let pending: Bar[] | null = []
   let detached = false
 
@@ -139,26 +150,53 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   }
   report({})
 
+  /** 往左补一段：从 start（可不给）到自己最早一根之前，最多 page 根；返回补进去几根。 */
+  const loadOlder = async (start?: number): Promise<number> => {
+    const bars = await feed.getBars({ ...request, ...(start === undefined ? {} : { start }), end: firstTime - 1, limit: page })
+    if (detached) return 0
+    const added = bars.length ? series.prependData(bars) : 0
+    if (added > 0) firstTime = Math.min(firstTime, bars[0].time)
+    return added
+  }
+
   const unsubscribe = feed.subscribeBars({ symbol: options.symbol, interval: options.interval }, (bar) => {
     if (detached) return
     if (pending) pending.push(bar)
     else series.update(bar)
   }, (live, message) => report({ live, message }))
 
-  const stopRange = chart.subscribeVisibleRange((range) => {
-    if (detached || status.state !== 'ready' || status.loadingHistory || status.exhausted || range.from > EDGE) return
+  /** 主序列：看到左边快到头时往左翻一页。 */
+  const pageLeft = (from: number) => {
+    if (status.state !== 'ready' || status.loadingHistory || status.exhausted || from > EDGE) return
     report({ loadingHistory: true })
-    feed.getBars({ symbol: options.symbol, interval: options.interval, end: firstTime - 1, limit: page, signal: abort.signal })
-      .then((bars) => {
-        if (detached) return
-        const added = bars.length ? series.prependData(bars) : 0
-        if (added > 0) firstTime = Math.min(firstTime, bars[0].time)
-        report({ loadingHistory: false, exhausted: added === 0 })
-      })
+    loadOlder()
+      .then((added) => report({ loadingHistory: false, exhausted: added === 0 }))
       .catch((error: unknown) => { if (!detached) report({ loadingHistory: false, message: errorText(error) }) })
+  }
+
+  /** 加上的序列：主序列最早那一根比自己早，就往左一页一页补，补到盖住它，或者那段时间数据源没有了。 */
+  const follow = async () => {
+    if (status.state !== 'ready' || status.loadingHistory) return
+    report({ loadingHistory: true })
+    try {
+      while (!detached) {
+        const target = main.bars()[0]?.time
+        if (target === undefined || Math.min(firstTime, reached) <= target) break
+        if (await loadOlder(target) === 0) { reached = target; break }
+      }
+      report({ loadingHistory: false })
+    } catch (error: unknown) {
+      if (!detached) report({ loadingHistory: false, message: errorText(error) })
+    }
+  }
+
+  const stopRange = chart.subscribeVisibleRange((range) => {
+    if (detached) return
+    if (options.series) void follow()
+    else pageLeft(range.from)
   })
 
-  feed.getBars({ symbol: options.symbol, interval: options.interval, limit: initial, signal: abort.signal })
+  feed.getBars({ ...request, limit: initial })
     .then((bars) => {
       if (detached) return
       const queued = pending ?? []
@@ -168,6 +206,7 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       firstTime = bars[0]?.time ?? queued[0].time
       for (const bar of queued) series.update(bar)
       report({ state: 'ready', exhausted: bars.length < initial })
+      if (options.series) void follow()
     })
     .catch((error: unknown) => { if (!detached) report({ state: 'error', message: errorText(error) }) })
 

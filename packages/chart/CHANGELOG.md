@@ -156,7 +156,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   stochastic, CCI, MFI, OBV, ADL, ADX, volume, Delta, CVD, bid/ask volume and balance of power.
   Studies that need `buyVolume` report it as missing instead of drawing a guess.
 - **A datafeed contract.** `attachDatafeed` loads history into the main series, pages further back as you scroll left,
-  merges live bars and reports its status. Bars can also be fetched for a time range. A datafeed
+  merges live bars and reports its status. Given a `series` from `addSeries`, it feeds that series
+  instead and loads its history back to the main series' first bar, following along whenever the
+  main series pages further back; a failing compare feed reports its own error and leaves the main
+  series alone. Bars can also be fetched for a time range. A datafeed
   may additionally provide tick trades (history by time range and a live stream) and a live order
   book that starts with a full snapshot and then sends changed levels; `OrderBook` keeps a book up
   to date from those updates. Each trade can carry the best bid and ask, with their sizes, just
