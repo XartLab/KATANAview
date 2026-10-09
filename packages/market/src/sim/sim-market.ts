@@ -17,10 +17,10 @@ const DAY = 86_400_000
 const simInstrument = (base: string, product: 'spot' | 'perp', precision: number, sim: SimSpec): SimInstrument => {
   const symbol = `${base}USDT`
   const code = product === 'perp' ? `${symbol}.P` : symbol
-  return { ref: `${code}@sim`, code, symbol, venue: 'sim', category: 'crypto', product, base, quote: 'USDT', precision, sim }
+  return { ref: `${code}@sim`, code, symbol, venue: 'sim', category: 'crypto', product, base, quote: 'USDT', precision, tickSize: Number((10 ** -precision).toFixed(precision)), sim }
 }
 
-/** 代码写明是模拟的；价位与精度各不相同，用来看不同量级下的显示。 */
+/** 代码写明是模拟的；价位与精度各不相同，用来看不同量级下的显示。最小价位是精度的最后一位（0.1、0.01…）。 */
 export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
   simInstrument('SIM1', 'perp', 1, { price: 60000, volatility: 0.55, volume: 100, trades: 30, seed: 0x51a1 }),
   simInstrument('SIM2', 'perp', 2, { price: 3000, volatility: 0.7, volume: 1200, trades: 20, seed: 0x51a2 }),

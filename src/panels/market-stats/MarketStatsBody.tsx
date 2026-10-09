@@ -23,17 +23,17 @@ export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
     return <PanelState tag="不支持" title="这个数据源不提供逐笔或盘口历史"><p>市场统计要逐笔成交、实时盘口与盘口历史。</p></PanelState>
   }
-  return <MarketStats key={symbol} source={source.id} symbol={symbol} base={instrument.base} quote={instrument.quote} precision={instrument.precision} price={resolved.quote?.last ?? null} />
+  return <MarketStats key={symbol} source={source.id} symbol={symbol} base={instrument.base} quote={instrument.quote} precision={instrument.precision} tick={instrument.tickSize} price={resolved.quote?.last ?? null} />
 }
 
-type Props = { source: string; symbol: string; base: string; quote: string; precision: number; price: number | null }
+type Props = { source: string; symbol: string; base: string; quote: string; precision: number; tick: number; price: number | null }
 
-function MarketStats({ source, symbol, base, quote, precision, price }: Props) {
+function MarketStats({ source, symbol, base, quote, precision, tick, price }: Props) {
   const [status, setStatus] = useState<MarketStatsStatus>({ type: 'status', state: 'loading', readout: { time: null, price: null, tps: null, depth: null, flow: null } })
   const view = (element: HTMLElement): MarketStatsView => {
     const style = getComputedStyle(element)
     const css = (name: string) => style.getPropertyValue(name).trim()
-    return { palette: { up: css('--pnl-up'), down: css('--pnl-down'), guide: css('--ink-400'), background: css('--bg-100') }, ...bandGrouping(price, 10 ** -precision) }
+    return { palette: { up: css('--pnl-up'), down: css('--pnl-down'), guide: css('--ink-400'), background: css('--bg-100') }, ...bandGrouping(price, tick) }
   }
   const venue = parseSymbolRef(symbol)?.venue ?? null
   const { readout } = status

@@ -36,7 +36,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.getVolumeAtPrice) {
     return <PanelState tag="不支持" title="这个数据源不提供按价位汇总的成交"><p>所有价格要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。</p></PanelState>
   }
-  return <AllPricesTable key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} price={quote?.last ?? null} />
+  return <AllPricesTable key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} tick={instrument.tickSize} price={quote?.last ?? null} />
 }
 
 /** UTC 的「10-08 00:00」。 */
@@ -50,13 +50,13 @@ function statusText(label: string, status: AllPricesStatus): string {
   return `${label} · ${span} · ${tail}`
 }
 
-function AllPricesTable({ ctx, source, symbol, precision, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; price: number | null }) {
+function AllPricesTable({ ctx, source, symbol, precision, tick, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; tick: number; price: number | null }) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<AllPricesStatus>({ type: 'status', state: 'loading', start: null, end: null, live: false, rows: 0 })
   const [attempt, setAttempt] = useState(0)
   const handle = useRef<PaintHandle | null>(null)
   const appearance = tableAppearance(settings)
-  const grouping = resolveGrouping(precision, price, Number(settings.grouping))
+  const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const columns = resolveColumns(ctx.spec.columns, instance.config.columns)
   const period = (PERIODS.some(([id]) => id === settings.period) ? settings.period : 'today') as PricePeriod
   const periodLabel = PERIODS.find(([id]) => id === period)![1]
@@ -68,7 +68,7 @@ function AllPricesTable({ ctx, source, symbol, precision, price }: { ctx: PanelC
     custom: { start: String(settings.customStart ?? ''), end: String(settings.customEnd ?? '') },
     tick: grouping.tick,
     step: grouping.step,
-    decimals: appearance.priceDigits ?? priceDecimals(precision, grouping.step),
+    decimals: appearance.priceDigits ?? priceDecimals(tick, precision, grouping.step),
     sort,
     columns,
     csvColumns: layout.map((column) => [column.id, label(column.id)] as const),

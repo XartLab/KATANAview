@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
-import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions } from './shared'
+import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
 import type { ChartStatus } from './trade-feed'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -40,7 +40,7 @@ function token(name: string, fallback: string) {
 const pick = (value: unknown, fallback: string) => typeof value === 'string' && value.trim() ? value : fallback
 
 /** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。 */
-export function chartOptions(settings: Record<string, unknown>, precision: number | null): DeepPartial<ChartOptions> {
+export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid | null): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
@@ -51,7 +51,7 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
   const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
-    precision: settings.precision === 'auto' || settings.precision === undefined ? precision : Number(settings.precision),
+    precision: settings.precision === 'auto' || settings.precision === undefined ? grid?.precision ?? null : Number(settings.precision),
     colors: {
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),
@@ -97,7 +97,7 @@ export function chartOptions(settings: Record<string, unknown>, precision: numbe
     intervalMs: settings.barType === 'time' ? TIMEFRAME_MS[String(settings.timeframe)] ?? null : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
-    footprint: footprintOptions(settings, precision),
+    footprint: footprintOptions(settings, grid),
     tpo: tpoOptions(settings),
     orderFlow: orderFlowOptions(settings),
   }
@@ -117,11 +117,11 @@ function readLegend(api: ChartApi, index: number | null): LegendValues | null {
 /** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
 export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
 
-export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, onStatus, onPanes }: {
+export function LiveChart({ ctx, connect, symbol, grid, studies, onLegend, onStatus, onPanes }: {
   ctx: PanelContext
   connect: ChartConnect
   symbol: string
-  precision: number | null
+  grid: PriceGrid
   studies: readonly StudySpec[]
   onLegend: (values: LegendValues | null) => void
   onStatus: (status: ChartStatus) => void
@@ -133,7 +133,7 @@ export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, 
   const id = ctx.instance.id
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, precision))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => { liveCharts.delete(id); chart.remove() }
@@ -141,7 +141,7 @@ export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, precision)) }, [api, ctx.settings, precision])
+  useEffect(() => { api?.applyOptions(chartOptions(ctx.settings, grid)) }, [api, ctx.settings, grid])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
@@ -151,7 +151,7 @@ export function LiveChart({ ctx, connect, symbol, precision, studies, onLegend, 
     if (!api || wasFootprint.current === footprint) return
     wasFootprint.current = footprint
     api.resetView()
-    api.applyOptions({ priceScale: chartOptions(ctx.settings, precision).priceScale })
+    api.applyOptions({ priceScale: chartOptions(ctx.settings, grid).priceScale })
     // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, footprint])

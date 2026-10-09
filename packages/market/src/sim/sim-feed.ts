@@ -43,7 +43,7 @@ function resolve(ref: string): SimInstrument {
 }
 
 /** 价格桶换成几个最小价位，至少一个。 */
-const groupTicks = (instrument: SimInstrument, group: number | undefined) => (group === undefined ? 1 : Math.max(1, Math.round(group * 10 ** instrument.precision)))
+const groupTicks = (instrument: SimInstrument, group: number | undefined) => (group === undefined ? 1 : Math.max(1, Math.round(group / instrument.tickSize)))
 
 const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 

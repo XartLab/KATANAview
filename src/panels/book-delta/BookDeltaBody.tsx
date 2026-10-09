@@ -24,20 +24,20 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     return <PanelState tag="不支持" title="这个数据源不提供盘口历史"><p>订单簿 Delta 要实时盘口，加上时段起点那一刻的盘口。</p></PanelState>
   }
-  return <DeltaLadder key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} price={quote?.last ?? null} />
+  return <DeltaLadder key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} tick={instrument.tickSize} price={quote?.last ?? null} />
 }
 
-function DeltaLadder({ ctx, source, symbol, precision, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; price: number | null }) {
+function DeltaLadder({ ctx, source, symbol, precision, tick, price }: { ctx: PanelContext; source: string; symbol: string; precision: number; tick: number; price: number | null }) {
   const { settings, instance } = ctx
   const [status, setStatus] = useState<BookDeltaStatus>({ type: 'status', ready: false, live: false, history: 'loading', covered: true })
-  const grouping = resolveGrouping(precision, price, Number(settings.grouping))
+  const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const view = (element: HTMLElement): BookDeltaView => ({
     period: period(settings.period),
     units: settings.units === 'usd' ? 'usd' : 'base',
     tick: grouping.tick,
     step: grouping.step,
     depth: historyDepth(price, grouping.tick * grouping.step),
-    decimals: priceDecimals(precision, grouping.step),
+    decimals: priceDecimals(tick, precision, grouping.step),
     lastDecimals: precision,
     palette: readBookDeltaPalette(element),
     font: `12px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,

@@ -41,7 +41,7 @@
 | `footprint.additional` | `null` | 叠加第二足迹（ATAS 的 Additional Footprint）：`{ content, mode, colors }`，同一根柱上再画一层，画在第一层上面。 |
 | `footprint.rows` | `null` | 几个最小价位并一行；`null` 自动：一行至少 `rowHeight` 像素，挑 1、2、5、10…（照 ATAS 的 Scale · Auto）。 |
 | `footprint.rowHeight` | `16` | 自动行高时一行至少多高（CSS 像素）。 |
-| `footprint.tickSize` | `null` | 最小价位；`null` 按价格精度（10 的负精度次方）。 |
+| `footprint.tickSize` | `null` | 最小价位；`null` 按价格精度（10 的负精度次方）。最小价位不是精度最后一位的品种（精度 2、最小价位 0.25）要给。 |
 | `footprint.imbalance` | 150%，其余 0 / 忽略零值 / 不加粗 | 失衡，斜对比（照 ATAS）：一行的主动买 ≥ 比例 × 低一行的主动卖是买方失衡，一行的主动卖 ≥ 比例 × 高一行的主动买是卖方失衡；`{ ratio, minVolume, minDiff, ignoreZero, bold }`，`null` 不标。失衡的数用涨跌色写。 |
 | `footprint.poc` | `true` | 成交最多的那一行描框（并列都描）。 |
 | `footprint.valueArea` | `0.7` | 价值区占比：从 POC 往两边扩到七成，在柱左边画一道竖条；`null` 不画。 |

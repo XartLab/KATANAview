@@ -26,18 +26,19 @@ export function defaultGrouping(options: readonly number[], tick: number, price:
 
 /**
  * 这个品种现在用哪一档：设置里存的是「最小变动价位的倍数」，0 表示自动；存的档位不在当前可选里（换了品种）就用默认档。
- * 价格用 24 小时行情的最新价，盘口一跳一跳时可选档位不跟着变。
+ * tick 是品种的最小价位（品种目录的 tickSize）；价格用 24 小时行情的最新价，盘口一跳一跳时可选档位不跟着变。
  */
-export function resolveGrouping(precision: number, price: number | null, setting: number): { tick: number; options: number[]; step: number } {
-  const tick = 10 ** -precision
+export function resolveGrouping(tick: number, price: number | null, setting: number): { tick: number; options: number[]; step: number } {
   const options = price && price > 0 ? groupingOptions(tick, price) : [1]
   const step = options.includes(setting) ? setting : price && price > 0 ? defaultGrouping(options, tick, price) : 1
   return { tick, options, step }
 }
 
-/** 价位显示几位小数：合并后的一档是多少钱，就显示到那一位。 */
-export function priceDecimals(precision: number, step: number): number {
-  return Math.max(0, precision - Math.floor(Math.log10(step) + 1e-9))
+/** 价位显示几位小数：合并后的一档是多少钱（step 个最小价位），就显示到那一位，不超过品种的价格精度。 */
+export function priceDecimals(tick: number, precision: number, step: number): number {
+  const size = Number((tick * step).toFixed(precision))
+  for (let decimals = 0; decimals < precision; decimals++) if (Number(size.toFixed(decimals)) === size) return decimals
+  return precision
 }
 
 /** 买单、主动卖往下归到档位（落在买方一侧），卖单、主动买往上归（落在卖方一侧）。 */

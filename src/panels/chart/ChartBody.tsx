@@ -18,7 +18,7 @@ import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
-import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor } from './shared'
+import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -232,7 +232,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   const resolved = useResolvedSymbol(instance.symbol)
   const ready = resolved.state === 'ready' ? resolved : null
-  const precision = ready?.instrument.precision ?? null
+  const grid = ready?.instrument ?? null
   const [legend, setLegend] = useState<LegendValues | null>(null)
   const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -244,7 +244,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => hideIndicators ? [] : studySpecs(layers), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, precision)
+  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
 
@@ -294,7 +294,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
           className="kc-chart-plot" data-cursor={String(settings.cursor)}
           onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}>
-          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} connect={connect} symbol={instance.symbol!} precision={precision}
+          {live && grid && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} connect={connect} symbol={instance.symbol!} grid={grid}
             studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
           <Legend ctx={ctx} values={live ? legend : null} live={live} />
           {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
@@ -352,7 +352,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
  * 图表怎么接数据：时间柱接数据源（attachDatafeed）；非时间柱在订单流 Worker 里从逐笔建（要知道品种的最小价位）。
  * 接不了（没选品种、没连上、品种目录还没到、数据源里没有这个品种）时是 null。
  */
-function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafeed | null, precision: number | null): ChartConnect | null {
+function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafeed | null, grid: PriceGrid | null): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
   const symbol = instance.symbol
@@ -364,7 +364,7 @@ function useChartConnect(ctx: PanelContext, source: string | null, feed: Datafee
   const since = orderFlowWindow(settings)
   const days = rule ? (since === null ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 1) : 0
   // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：改价位合并时，接数据源 K 线的不用重接。
-  const tick = rule ? priceStep(settings, precision) : null
+  const tick = rule ? priceStep(settings, grid) : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
     if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach

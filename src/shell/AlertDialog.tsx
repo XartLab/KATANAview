@@ -41,7 +41,8 @@ export function AlertDialog({ target, controller, onClose }: { target: AlertTarg
   const live = useLiveQuotes(target && symbol ? [symbol] : [], connections)
   const connected = symbol !== null && sourceFor(symbol, connections) !== null
   const last = symbol && connected ? live.get(symbol)?.last ?? directory?.quotes.get(symbol)?.last ?? null : null
-  const precision = symbol ? directory?.byRef.get(symbol)?.precision ?? null : null
+  const instrument = symbol ? directory?.byRef.get(symbol) ?? null : null
+  const precision = instrument?.precision ?? null
 
   if (!shown || !draft || !symbol) return null
   const editing = editingId !== null
@@ -86,7 +87,7 @@ export function AlertDialog({ target, controller, onClose }: { target: AlertTarg
       </div>
       <div className="kc-alert-row">
         <span className="kc-alert-label">价格{side && <small>{side}</small>}</span>
-        <NumberInput label="价格" value={price} min={0} step={priceStep(precision, price)} width={120}
+        <NumberInput label="价格" value={price} min={0} step={priceStep(instrument?.tickSize ?? null, price)} width={120}
           invalid={!(price > 0)} onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })} />
       </div>
       <div className="kc-alert-row">
