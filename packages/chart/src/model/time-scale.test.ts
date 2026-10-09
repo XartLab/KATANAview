@@ -115,4 +115,22 @@ describe('时间轴：平移与缩放', () => {
     expect(scale.barSpacing).toBe(60)
     expect(scale.logicalRange().to).toBeCloseTo(501)
   })
+
+  it('设成「第 first 根到第 last 根」（边缘正好在柱边上）：可见范围就是这几根，不因浮点误差多出或少掉边上的一根', () => {
+    const bad: string[] = []
+    for (const width of [333, 640, 800, 937, 1000, 1280])
+      for (const first of [0, 7, 101, 523, 1990])
+        for (const span of [60, 143, 365, 720, 1000]) {
+          // 柱宽没被夹住（宽度 / 根数在 0.01 到 60 之间）才是设的那个范围。
+          if (width / span > 60 || width / span < 0.01) continue
+          const scale = new TimeScale({ barSpacing: 8, rightOffset: 5, minBarSpacing: 0.01, maxBarSpacing: 60 })
+          scale.setWidth(width)
+          scale.setCount(3000)
+          const last = first + span - 1
+          scale.setLogicalRange(first - 0.5, last + 0.5)
+          const { from, to } = scale.visibleRange()
+          if (from !== first || to !== last) bad.push(`${width}/${first}/${span}: ${from}..${to}`)
+        }
+    expect(bad).toEqual([])
+  })
 })
