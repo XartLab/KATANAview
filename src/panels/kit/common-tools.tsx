@@ -1,5 +1,6 @@
 import { Eraser } from 'lucide-react'
 import { LINK_GROUPS, Led } from '../../ui/Led'
+import { Segmented } from '../../ui/Segmented'
 import { clearPanel, toggleFreeze } from './freeze-clear'
 import { FreezeTool } from './FreezeTool'
 import { DropdownTool } from './MenuEntries'
@@ -8,7 +9,7 @@ import { SymbolBlock } from './SymbolBlock'
 import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from './types'
 
 // 各面板共用的工具条项：联动组与品种（照 OpenMarket 的 Link 与品种块），都是定位元素，不能隐藏；
-// 冻结与清空给成交带类面板用（freeze-clear.ts）。
+// 冻结与清空给成交带类面板用（freeze-clear.ts）；分段按钮切一个设置（单位、方向、视图……）。
 
 const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [['interval', '周期'], ['crosshair', '十字线'], ['time', '时间'], ['drawings', '绘图']]
 
@@ -47,3 +48,16 @@ export const clearTool = (what: string): ToolSpec => ({
   menu: (ctx) => ({ type: 'item', label: '清空', disabled: ctx.instance.symbol === null, onSelect: () => clearPanel(ctx.instance.id) }),
 })
 
+
+/**
+ * 工具条上切一个设置的分段按钮（照 OpenMarket 的分段切换），⋮ 菜单里是打勾的子菜单。工具的 id 就是设置键。
+ * menuLabels：菜单里的写法跟按钮上不一样时给（例：按钮写 $，菜单写美元）。
+ */
+export function segmentTool(key: string, label: string, options: readonly (readonly [string, string])[], menuLabels: Readonly<Record<string, string>> = {}): ToolSpec {
+  const set = (ctx: PanelContext, value: string) => ctx.dispatch({ type: 'set', key, value })
+  return {
+    id: key, label, side: 'left',
+    render: (ctx) => <Segmented size="sm" label={label} value={String(ctx.settings[key])} options={options} onValue={(value) => set(ctx, value)} />,
+    menu: (ctx) => ({ type: 'submenu', label, entries: options.map(([id, text]): MenuEntry => ({ type: 'item', label: menuLabels[id] ?? text, checked: ctx.settings[key] === id, onSelect: () => set(ctx, id) })) }),
+  }
+}

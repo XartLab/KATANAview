@@ -1,6 +1,5 @@
 import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
-import { Segmented } from '../../ui/Segmented'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -44,11 +43,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => <GroupingTool ctx={ctx} />,
     menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('display') }),
   },
-  {
-    id: 'units', label: '单位', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="单位" value={String(ctx.settings.units)} options={UNITS} onValue={(value) => ctx.dispatch({ type: 'set', key: 'units', value })} />,
-    menu: (ctx) => ({ type: 'submenu', label: '单位', entries: UNITS.map(([id, label]): MenuEntry => ({ type: 'item', label: id === 'usd' ? '美元' : label, checked: ctx.settings.units === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'units', value: id }) })) }),
-  },
+  segmentTool('units', '单位', UNITS, { usd: '美元' }),
   {
     id: 'templates', label: '模板', side: 'right',
     render: (ctx) => <DropdownTool label={<><LayoutGrid /><span className="kc-caret" aria-hidden="true">▾</span></>} title={`模板：${ctx.instance.config.template ?? '未命名'}`} entries={templateEntries(ctx)} />,

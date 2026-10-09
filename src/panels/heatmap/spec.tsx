@@ -1,11 +1,10 @@
 import { LayoutGrid, Settings } from 'lucide-react'
-import { Segmented } from '../../ui/Segmented'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
-import type { FieldSpec, MenuEntry, PanelSpec, ToolSpec } from '../kit/types'
+import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { HeatmapBody } from './HeatmapBody'
 import { LiveTool, goLive } from './LiveTool'
 import { DEFAULT_PALETTE, PALETTES, PALETTE_OPTIONS, paletteGradient } from './palettes'
@@ -45,11 +44,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => <GroupingTool ctx={ctx} />,
     menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('heat') }),
   },
-  {
-    id: 'mode', label: '视图', side: 'left',
-    render: (ctx) => <Segmented size="sm" label="视图" value={String(ctx.settings.mode)} options={MODES} onValue={(value) => ctx.dispatch({ type: 'set', key: 'mode', value })} />,
-    menu: (ctx) => ({ type: 'submenu', label: '视图', entries: MODES.map(([id, label]): MenuEntry => ({ type: 'item', label, checked: ctx.settings.mode === id, onSelect: () => ctx.dispatch({ type: 'set', key: 'mode', value: id }) })) }),
-  },
+  segmentTool('mode', '视图', MODES),
   {
     id: 'live', label: '回到实时', side: 'left',
     render: (ctx) => <LiveTool ctx={ctx} />,
