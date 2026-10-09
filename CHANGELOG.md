@@ -272,11 +272,16 @@ Nothing has been released yet. This entry describes what the application does to
   pressing Enter) switches the linked panels to that instrument. Choose the interval and the
   number of bars in the settings. Every number comes from the data feed — with no connection the
   panel stays empty — and nothing in these views can place an order.
-- **Connect an agent.** The Connections dialog has an Agent section for OpenAlice running on the
+- **Talk to OpenAlice.** The Connections dialog has an Agent section for OpenAlice running on the
   same computer: turn it on, change the address if yours differs from the default
   `http://127.0.0.1:47331`, and the status light shows the OpenAlice version once it is reachable
-  or says why it is not. Only one agent is connected at a time, and what it says is advice only — it
-  cannot place orders.
+  or says why it is not; only one agent is connected at a time. The new "会话" (Session) panel under OpenAlice is a conversation with it:
+  your first message starts a new session that the panel remembers across reloads, replies stream
+  in as formatted text, and the agent's thinking and tool calls fold into one line each that you
+  can open to see the arguments and results. When the agent needs your permission or an answer, a
+  card stays pinned above the message box with the agent's own choices; while it is working the
+  send button becomes Stop. Without a connected agent the panel stays empty. What the agent says is
+  advice only — nothing in this panel can place an order.
 - **Live panels that stay smooth.** Market depth, time and sales, the heatmap, all prices, the
   Bid/Ask Tape, Order Book Delta and the three stats panels receive their data and draw in a
   background worker, so they keep updating at full speed even while the rest of the interface is
