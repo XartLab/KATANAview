@@ -57,13 +57,17 @@ test('alice-session-deny-and-stop', async ({ page }) => {
   await page.getByRole('group', { name: '读取你的自选列表' }).getByRole('button', { name: '拒绝' }).click()
   await expect(page.locator('.kc-chat-notice')).toHaveText('你拒绝了这次读取，模拟 Agent 不读自选列表了。')
   await expect(page.locator('.kc-chat-text').last()).toContainText('真正的分析', { timeout: 10_000 })
-  // 再问一句，中途停下：留一条提示，回到能发的样子，没写完的字不留。
-  await input(page).fill('再说一遍')
+  // 最后一段字出来时这一轮还没收尾（还在写），这时回车不发；等回到「发送」再问。
+  await expect(page.getByRole('button', { name: '发送' })).toBeVisible()
+  // 再问一句，停在权限卡上时按停止：留一条提示，卡收掉，回到能发的样子。
+  // 停在卡上是为了不跟写字赛跑：模拟 Agent 按真时间写字，CI 慢时点到「停止」那一刻这一轮可能已经写完。写到一半停下不留半截字由单测管（时钟手拨）。
+  await input(page).fill('再确认一下')
   await page.keyboard.press('Enter')
-  await expect(page.locator('.kc-chat-caret')).toHaveCount(1)
+  const card = page.getByRole('group', { name: '读取你的自选列表' })
+  await expect(card).toBeVisible()
   await page.getByRole('button', { name: '停止' }).click()
   await expect(page.locator('.kc-chat-notice').last()).toHaveText('这一轮被你停下了。')
+  await expect(card).toHaveCount(0)
   await expect(page.getByRole('button', { name: '发送' })).toBeVisible()
-  await expect(page.locator('.kc-chat-caret')).toHaveCount(0)
   await expect(page.locator('.kc-chat-user')).toHaveCount(2)
 })
