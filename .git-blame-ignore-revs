@@ -1,0 +1,5 @@
+# git blame 跳过的提交（GitHub 的 blame 自动认这个文件；本地用 git config blame.ignoreRevsFile .git-blame-ignore-revs）。
+# 只放纯格式化这类不改行为的大提交。
+
+# 按 Oxfmt 全量格式化（#190，Vite+ 第二步）
+8272bb0036d8c8128a325fd8f081beaf65967f08
