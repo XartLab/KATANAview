@@ -61,11 +61,13 @@ export type PaintGpu = {
   error(): string | null
 }
 
-/** 画家拿到的东西：画布、数据源、要重画时喊一声、往主线程回报状态，以及 Worker 里的 GPU。 */
+/** 画家拿到的东西：画布、数据源与它的时钟、要重画时喊一声、往主线程回报状态，以及 Worker 里的 GPU。 */
 export type PainterEnv = {
   canvas: OffscreenCanvas
   feed: Datafeed
   symbol: string
+  /** 数据的时钟（毫秒 epoch）：画家按它算「现在」（不直接读墙上时间），市场回放时是回放的时刻。 */
+  now(): number
   /** 标脏：调度器在下一帧画它（可见时）。 */
   invalidate(): void
   report(status: unknown): void

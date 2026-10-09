@@ -56,7 +56,7 @@ const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
 const scheduler = new PaintScheduler((callback) => { requestAnimationFrame(() => callback()) }, () => performance.now())
 const paintHost = createPaintHost({
   painters: PAINTERS,
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   scheduler,
   // Worker 的回报是异步到的，这里也排到下一个微任务，免得画家在挂上的那一刻就回调到 React 的渲染里。
   post: (message) => queueMicrotask(() => { for (const listener of listeners) listener({ data: message } as MessageEvent<FromPaint>) }),
@@ -67,9 +67,9 @@ const port: PaintPort = { postMessage: (message) => paintHost.handle(message), a
 // 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   post: (message) => queueMicrotask(() => { for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>) }),
-  env: { now: () => Date.now(), clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
 })
 const flowPort: FlowPort = { postMessage: (message) => flowHost.handle(message), addEventListener: (_type, listener) => { flowListeners.push(listener) } }
 

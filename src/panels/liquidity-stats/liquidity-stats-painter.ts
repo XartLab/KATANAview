@@ -50,7 +50,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
   const live = () => (book.time === null ? null : bandSides(levelsOf(book.bids), levelsOf(book.asks)))
   const readout = () => {
     if (sampled === null) return
-    report({ readout: liquidityReadout(bucketAverages(samples, Date.now(), COUNT), live(), hover) })
+    report({ readout: liquidityReadout(bucketAverages(samples, env.now(), COUNT), live(), hover) })
   }
 
   let request = new AbortController()
@@ -60,7 +60,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
     request.abort()
     clearTimeout(retry)
     const controller = request = new AbortController()
-    const now = Date.now()
+    const now = env.now()
     const start = Math.floor(now / BUCKET_MS) * BUCKET_MS - (COUNT - 1) * BUCKET_MS
     sampled = null
     report({ state: 'loading', message: undefined, readout: null })
@@ -87,7 +87,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
 
   // 每过一分钟从实时盘口采一本；最早那一格之前的丢掉。
   const timer = setInterval(() => {
-    const minute = Math.floor(Date.now() / SAMPLE_MS) * SAMPLE_MS
+    const minute = Math.floor(env.now() / SAMPLE_MS) * SAMPLE_MS
     if (sampled !== null && minute > sampled) {
       const sides = live()
       if (sides) {
@@ -122,7 +122,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
       if (size.width === 0 || size.height === 0) return
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
-      const buckets = sampled === null ? [] : bucketAverages(samples, Date.now(), COUNT).slice(-WINDOW)
+      const buckets = sampled === null ? [] : bucketAverages(samples, env.now(), COUNT).slice(-WINDOW)
       drawStatsChart(g, buckets.map(({ bucket }) => bucket?.bid ?? NaN), buckets.map(({ bucket }) => bucket?.ask ?? NaN), {
         width: size.width, height: size.height, palette: view.palette, hover, zero: false,
       })

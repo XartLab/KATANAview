@@ -59,7 +59,7 @@ function setup(view: HeatmapView = VIEW, ratio = 2) {
   const gpu: PaintGpu = { draw: (_layer, target, width, height, ratio) => { calls.push('gpu'); drawn.push({ target, width, height, ratio }); return true }, error: () => null }
   const canvas = { width: 1200, height: 800, getContext: () => context } as unknown as OffscreenCanvas
   const invalidated = { count: 0 }
-  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => { invalidated.count += 1 }, report: (status) => statuses.push(status as HeatmapStatus), gpu }
+  const env: PainterEnv = { canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => { invalidated.count += 1 }, report: (status) => statuses.push(status as HeatmapStatus), gpu }
   const painter = createHeatmapPainter(env, view, { width: 600, height: 400, ratio })
   const book = (bid: number, ask: number) => onDepth({ time: Date.now(), snapshot: true, bids: [{ price: bid, amount: 5 }, { price: bid - 1, amount: 50 }], asks: [{ price: ask, amount: 7 }] })
   return { painter, statuses, calls, context, drawn, book, invalidated, trade: (trade: Trade) => onTrades([trade]) }

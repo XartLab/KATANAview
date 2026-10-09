@@ -9,9 +9,9 @@ type Scope = { postMessage(message: FromFlow): void; onmessage: ((event: Message
 const scope = self as unknown as Scope
 
 const host = createFlowHost({
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   post: (message) => scope.postMessage(message),
-  env: { now: () => Date.now(), clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
 })
 
 scope.onmessage = ({ data }) => host.handle(data)

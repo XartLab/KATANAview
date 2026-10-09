@@ -56,7 +56,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
   let size = initialSize
   const book = new OrderBook()
   let key = sourceKey(view)
-  let range: DeltaWindow = deltaWindow(view.period, Date.now())
+  let range: DeltaWindow = deltaWindow(view.period, env.now())
   /** 各格格初的那一本（数据源那一刻没有记录的是 null）；还没要到是 null。 */
   let snapshots: (Book | null)[] | null = null
   let request: AbortController | null = null
@@ -99,7 +99,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     request?.abort()
     clearTimeout(retry)
     const controller = request = new AbortController()
-    range = deltaWindow(view.period, Date.now())
+    range = deltaWindow(view.period, env.now())
     snapshots = null
     const group = width()
     report({ history: 'loading', message: undefined })
@@ -138,7 +138,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     .then(([trade]) => { if (trade && last === null) setLast(trade.price) }, () => {})
 
   const roll = setInterval(() => {
-    const current = Math.floor(Date.now() / range.step) * range.step
+    const current = Math.floor(env.now() / range.step) * range.step
     const lastStart = range.start + (BUCKETS - 1) * range.step
     if (current <= lastStart) return
     if (current === lastStart + range.step && snapshots && status.live && book.time !== null) {

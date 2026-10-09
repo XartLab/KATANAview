@@ -87,14 +87,14 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
     if (batch.length === 0) return
     addTrades(cells, batch)
     price = batch[batch.length - 1].price
-    const now = Date.now()
+    const now = env.now()
     times = [...times.filter((time) => time > now - TPS_WINDOW_MS), ...batch.filter((trade) => trade.time > now - TPS_WINDOW_MS).map((trade) => trade.time)]
     // 晚到的成交落进了已经走完、画在图上的格：重画，不等下一个格界。
     if (status.state === 'ready' && batch[0].time < Math.floor(now / SPARK_MS) * SPARK_MS) env.invalidate()
   }
 
   function readout(): MarketReadout {
-    const now = Date.now()
+    const now = env.now()
     if (hover !== null) {
       const { first } = sparkRange(now)
       const flow = flowPoints(cells, now, known)[hover]
@@ -130,7 +130,7 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
     clearTimeout(retry)
     const controller = request = new AbortController()
     const { signal } = controller
-    const now = Date.now()
+    const now = env.now()
     const { first, last } = sparkRange(now)
     if (queuedTrades) queuedTrades = queuedTrades.filter((trade) => trade.time >= first)
     report({ state: 'loading', message: undefined })
@@ -173,7 +173,7 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
   load()
 
   const timer = setInterval(() => {
-    const now = Date.now()
+    const now = env.now()
     const boundary = Math.floor(now / SPARK_MS) * SPARK_MS
     if (boundary > sampled) {
       const sides = live()
@@ -208,7 +208,7 @@ export function createMarketStatsPainter(env: PainterEnv, initial: unknown, init
       if (size.width === 0 || size.height === 0) return
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
-      const now = Date.now()
+      const now = env.now()
       const ready = status.state === 'ready'
       const flow = ready ? flowPoints(cells, now, known) : []
       const depth = ready ? depthPoints(samples, now) : []

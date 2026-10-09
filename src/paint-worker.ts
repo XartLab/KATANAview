@@ -29,7 +29,7 @@ const frame = scope.requestAnimationFrame
 const scheduler = new PaintScheduler(frame, () => performance.now())
 const host = createPaintHost({
   painters: PAINTERS,
-  feed: (id) => sourceById(id)?.feed() ?? null,
+  source: (id) => { const source = sourceById(id); return source && { feed: source.feed(), now: source.now } },
   scheduler,
   post: (message) => scope.postMessage(message),
   stage: (onReady, onError) => new GpuStage(onReady, onError),

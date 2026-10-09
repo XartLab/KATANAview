@@ -36,7 +36,7 @@ function setup() {
   const source = fakeFeed()
   const statuses: DomStatus[] = []
   let dirty = 0
-  const env: PainterEnv = { canvas, feed: source.feed, symbol: 'X', invalidate: () => { dirty += 1 }, report: (status) => statuses.push(status as DomStatus), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = { canvas, feed: source.feed, now: () => Date.now(), symbol: 'X', invalidate: () => { dirty += 1 }, report: (status) => statuses.push(status as DomStatus), gpu: { draw: () => false, error: () => null } }
   const painter = createDomPainter(env, view, { width: 600, height: 100, ratio: 1 })
   return { painter, source, texts, statuses, dirty: () => dirty }
 }

@@ -16,6 +16,8 @@ export type DataSource = {
   scope: string
   note: string
   feed: () => Datafeed
+  /** 数据的时钟（毫秒 epoch）：面板按它算「现在」（今天从几点起、最近 24 小时、多久以前）。实时数据源是墙上时间。 */
+  now: () => number
   directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
   /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
   subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
@@ -28,6 +30,7 @@ export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
       id: 'sim', venue: 'sim', name: '模拟行情', scope: '开发与测试',
       note: '确定性的模拟市场，不是真实行情；正式构建里没有',
       feed: () => simFeed ??= createSimFeed(),
+      now: () => Date.now(),
       directory: async () => loadSimDirectory(),
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes),
     }]

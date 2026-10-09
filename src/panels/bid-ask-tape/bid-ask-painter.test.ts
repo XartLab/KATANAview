@@ -29,7 +29,7 @@ function setup(history: Promise<Trade[]>) {
     getTrades: ({ signal }: { signal: AbortSignal }) => { aborted = signal; return history },
   } as unknown as Datafeed
   const reports: unknown[] = []
-  const env: PainterEnv = { canvas, feed, symbol: 'X', invalidate: () => {}, report: (status) => reports.push(status), gpu: { draw: () => false, error: () => null } }
+  const env: PainterEnv = { canvas, feed, now: () => Date.now(), symbol: 'X', invalidate: () => {}, report: (status) => reports.push(status), gpu: { draw: () => false, error: () => null } }
   const view: BidAskPaintView = {
     columns: SPREAD_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
     palette: { text: '#fff', muted: '#888', buy: '#0f0', sell: '#f00', between: '#00f', outside: '#fa0', altRow: null },
