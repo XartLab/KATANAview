@@ -130,6 +130,115 @@ describe('数据控制器', () => {
     expect(errors.at(-1)).toMatchObject({ state: 'error', message: 'HTTP 451' })
   })
 
+  describe('补历史到指定时刻（loadUntil）', () => {
+    // 1200 根：0–1199 分钟。先拉最新 500 根（700–1199）。
+    const open = async (source: Bar[] = history, statuses?: FeedStatus[]) => {
+      const chart = memoryChart()
+      const { feed } = memoryFeed(source)
+      const handle = attachDatafeed(chart, feed, {
+        symbol: 'BTCUSDT',
+        interval: '1m',
+        initial: 500,
+        onStatus: (status) => statuses?.push({ ...status }),
+      })
+      await settle()
+      return { chart, feed, handle }
+    }
+
+    it('往前拉到盖住那一刻，拉到的一次放进去', async () => {
+      const statuses: FeedStatus[] = []
+      const { chart, feed, handle } = await open(history, statuses)
+      const spy = vi.spyOn(chart.mainSeries(), 'prependData')
+      expect(await handle.loadUntil(100 * 60_000)).toBe('covered')
+      // 一页最多 1000 根：700 之前只有 700 根，一页拉完；只放进去一次。
+      expect(chart.bars[0].time).toBe(0)
+      expect(chart.bars).toHaveLength(1200)
+      expect(feed.getBars).toHaveBeenLastCalledWith(expect.objectContaining({ end: 700 * 60_000 - 1, limit: 1000 }))
+      expect(spy).toHaveBeenCalledTimes(1)
+      // 补的时候报在补历史，补完收回；不是「再往前没有了」。
+      expect(statuses.some((status) => status.loadingHistory)).toBe(true)
+      expect(statuses.at(-1)).toMatchObject({ loadingHistory: false, exhausted: false })
+    })
+
+    it('已经盖住就不再请求', async () => {
+      const { feed, handle } = await open()
+      const calls = vi.mocked(feed.getBars).mock.calls.length
+      expect(await handle.loadUntil(900 * 60_000)).toBe('covered')
+      expect(vi.mocked(feed.getBars).mock.calls.length).toBe(calls)
+    })
+
+    it('时刻在数据源的第一根之前：补光为止，报 exhausted 并标上再往前没有', async () => {
+      const statuses: FeedStatus[] = []
+      const { chart, handle } = await open(history, statuses)
+      expect(await handle.loadUntil(-60_000)).toBe('exhausted')
+      expect(chart.bars).toHaveLength(1200)
+      expect(statuses.at(-1)).toMatchObject({ loadingHistory: false, exhausted: true })
+    })
+
+    it('休市的空档：不带 start 往前拉，空档前的最后一根也拉到', async () => {
+      // 100–599 分钟没有成交（空档）；要的时刻在空档里。
+      const gap = history.filter((item) => item.time < 100 * 60_000 || item.time >= 600 * 60_000)
+      const { chart, handle } = await open(gap)
+      expect(await handle.loadUntil(300 * 60_000)).toBe('covered')
+      expect(chart.bars[0].time).toBe(0)
+    })
+
+    it('maxBars 封顶：补到根数上限就停，报 capped', async () => {
+      const { chart, handle } = await open()
+      expect(await handle.loadUntil(0, { maxBars: 800 })).toBe('capped')
+      expect(chart.bars).toHaveLength(800)
+      expect(chart.bars[0].time).toBe(400 * 60_000)
+    })
+
+    it('正在翻页时排在后面，不重复请求同一段', async () => {
+      const { chart, feed, handle } = await open()
+      chart.scroll(10)
+      expect(await handle.loadUntil(0)).toBe('covered')
+      expect(chart.bars).toHaveLength(1200)
+      // 初始一次 + 翻页一次（700→200）+ 补剩下的 200 根一次，没有哪一段拉了两遍。
+      const ends = vi.mocked(feed.getBars).mock.calls.map(([request]) => request.end)
+      expect(new Set(ends).size).toBe(ends.length)
+    })
+
+    it('数据还没到、没有数据、拉取出错时的行为', async () => {
+      const chart = memoryChart()
+      const early = attachDatafeed(chart, memoryFeed().feed, { symbol: 'X', interval: '1m', initial: 500 })
+      // 还在拉第一页：等它到了再补。
+      expect(await early.loadUntil(0)).toBe('covered')
+      expect(chart.bars).toHaveLength(1200)
+      const empty = attachDatafeed(memoryChart(), memoryFeed([]).feed, { symbol: 'X', interval: '1m' })
+      expect(await empty.loadUntil(0)).toBe('exhausted')
+      // 出错：已经拉到的先放进去，再抛错；状态里写原因。
+      const flaky = memoryFeed()
+      let calls = 0
+      const getBars = flaky.feed.getBars
+      flaky.feed.getBars = vi.fn(async (request) => {
+        if (++calls === 3) throw new Error('HTTP 429')
+        return getBars(request)
+      })
+      const statuses: FeedStatus[] = []
+      const failed = memoryChart()
+      const handle = attachDatafeed(failed, flaky.feed, {
+        symbol: 'X',
+        interval: '1m',
+        initial: 100,
+        onStatus: (status) => statuses.push({ ...status }),
+      })
+      await settle()
+      await expect(handle.loadUntil(0, { maxBars: 100_000 })).rejects.toThrow('HTTP 429')
+      expect(failed.bars.length).toBeGreaterThan(100)
+      expect(statuses.at(-1)).toMatchObject({ loadingHistory: false, message: 'HTTP 429' })
+    })
+
+    it('补的途中解除：不再往图里放', async () => {
+      const { chart, handle } = await open()
+      const pending = handle.loadUntil(0)
+      handle.detach()
+      await pending
+      expect(chart.bars).toHaveLength(500)
+    })
+  })
+
   describe('加上的序列', () => {
     /** 加上的序列：存在内存里。 */
     function memorySeries() {
