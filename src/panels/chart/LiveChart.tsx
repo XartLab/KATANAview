@@ -1,9 +1,10 @@
-import { createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type DeepPartial, type PaneInfo, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
+import { attachDatafeed, createChart, inferPrecision, SERIES_TYPES, type Bar, type ChartApi, type ChartOptions, type Datafeed, type DeepPartial, type FeedStatus, type PaneInfo, type SeriesApi, type SeriesType, type StudyReadout, type StudySpec } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import type { CompareView } from './compare'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
 import type { ChartStatus } from './trade-feed'
 
@@ -105,21 +106,34 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
   }
 }
 
-/** 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）和各指标在同一根上的值。latest：跟着最新一根（数字变化时滚动）。 */
-export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[]; latest: boolean }
+/**
+ * 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
+ * compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
+ */
+export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[]; compares: Record<string, { close: number | null; precision: number }>; latest: boolean }
 
-function readLegend(api: ChartApi, index: number | null): LegendValues | null {
+function readLegend(api: ChartApi, index: number | null, compares: ReadonlyMap<string, CompareEntry>): LegendValues | null {
   const bars = api.mainSeries().bars()
   const at = index ?? bars.length - 1
   const bar = bars[at]
   if (!bar) return null
-  return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at), latest: index === null }
+  const values: LegendValues['compares'] = {}
+  for (const [id, { series }] of compares) values[id] = { close: series.barAt(at)?.close ?? null, precision: inferPrecision(series.bars()) }
+  return { bar, previousClose: bars[at - 1]?.close ?? null, precision: api.options().precision ?? inferPrecision(bars), studies: api.studyReadout(at), compares: values, latest: index === null }
 }
+
+/**
+ * 一个比较的品种接到图上要的：图上怎么画（CompareView）、取哪个周期、数据源（没认出品种、没连上时 null，那时只占位不取数）。
+ * source 是数据源的 id，跟周期、品种、样式一起决定要不要重接。
+ */
+export type CompareFeed = CompareView & { interval: string; source: string | null; feed: Datafeed | null }
+
+type CompareEntry = { key: string; series: SeriesApi; detach: (() => void) | null }
 
 /** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
 export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
 
-export function LiveChart({ ctx, connect, symbol, grid, replay, studies, onLegend, onStatus, onPanes }: {
+export function LiveChart({ ctx, connect, symbol, grid, replay, studies, compares, onLegend, onStatus, onCompareStatus, onPanes }: {
   ctx: PanelContext
   connect: ChartConnect
   symbol: string
@@ -127,12 +141,17 @@ export function LiveChart({ ctx, connect, symbol, grid, replay, studies, onLegen
   /** 数据源是回放（不是实时行情）。 */
   replay: boolean
   studies: readonly StudySpec[]
+  compares: readonly CompareFeed[]
   onLegend: (values: LegendValues | null) => void
   onStatus: (status: ChartStatus) => void
+  /** 比较的品种各自的数据源状态（按比较图层的 id）。 */
+  onCompareStatus: (id: string, status: FeedStatus) => void
   onPanes: (panes: readonly PaneInfo[]) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const hovered = useRef<number | null>(null)
+  /** 图上的比较品种：按比较图层的 id。品种、样式、周期、数据源变了才重接，颜色、坐标轴、显示只改选项。 */
+  const series = useRef(new Map<string, CompareEntry>())
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
 
@@ -169,8 +188,38 @@ export function LiveChart({ ctx, connect, symbol, grid, replay, studies, onLegen
   useEffect(() => {
     if (!api) return
     api.setStudies(studies)
-    onLegend(readLegend(api, hovered.current))
+    onLegend(readLegend(api, hovered.current, series.current))
   }, [api, studies, onLegend])
+
+  // 比较的品种（#146）：每个一条加上的序列，接它自己的数据源（往左补到主序列最早那一根）。数据到了刷新一次图例。
+  const compareStatus = useRef(onCompareStatus)
+  compareStatus.current = onCompareStatus
+  useEffect(() => {
+    if (!api) return
+    const entries = series.current
+    const wanted = new Set(compares.map((compare) => compare.id))
+    const drop = (id: string, entry: CompareEntry) => { entry.detach?.(); entry.series.remove(); entries.delete(id) }
+    for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
+    for (const compare of compares) {
+      const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
+      const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
+      const entry = entries.get(compare.id)
+      if (entry?.key === key) { entry.series.applyOptions(options); continue }
+      if (entry) drop(compare.id, entry)
+      const added = api.addSeries(compare.style, options)
+      const detach = compare.feed ? attachDatafeed(api, compare.feed, {
+        symbol: compare.symbol, interval: compare.interval, series: added,
+        onStatus: (status) => { compareStatus.current(compare.id, status); onLegend(readLegend(api, hovered.current, entries)) },
+      }).detach : null
+      entries.set(compare.id, { key, series: added, detach })
+    }
+    onLegend(readLegend(api, hovered.current, entries))
+  }, [api, compares, onLegend])
+  // 图表拆掉时断开比较品种的数据源（序列跟着图表一起没了）。
+  useEffect(() => () => {
+    for (const entry of series.current.values()) entry.detach?.()
+    series.current.clear()
+  }, [api])
 
   useEffect(() => {
     if (!api) return
@@ -193,7 +242,7 @@ export function LiveChart({ ctx, connect, symbol, grid, replay, studies, onLegen
     if (!api) return
     return api.subscribeCrosshair((event) => {
       hovered.current = event.index
-      onLegend(readLegend(api, event.index))
+      onLegend(readLegend(api, event.index, series.current))
     })
   }, [api, onLegend])
 

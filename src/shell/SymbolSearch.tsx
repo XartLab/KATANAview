@@ -16,6 +16,8 @@ import { Led } from '../ui/Led'
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
 // 往自选里加（mode = watchlist）时照 OpenMarket「tick what you want」：点一下加、再点一下去掉，窗口不关，已在列表里的打勾。
+// 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」时选中的品种加到图上比较，不换品种；「新面板」还没做，置灰。
+// 只有能对比的面板（图表）出这一栏。
 
 const COMPARE = [['none', '无'], ['percent', '相同百分比坐标轴'], ['scale', '新价格坐标轴'], ['pane', '新面板']] as const
 type Compare = (typeof COMPARE)[number][0]
@@ -24,7 +26,7 @@ const VIEW_ICONS: Record<string, LucideIcon> = { all: LayoutGrid, hyperliquid: A
 
 type Instruments = Extract<ShellDialog, { type: 'instruments' }>
 
-export function SymbolSearch({ dialog, directory, picked, onOpenChange, onConnect, onFormula, onPick, onRetry }: {
+export function SymbolSearch({ dialog, directory, picked, canCompare, onOpenChange, onConnect, onFormula, onPick, onRetry }: {
   dialog: Instruments | null
   /** null = 没有连接任何数据源 */
   directory: DirectoryState | null
@@ -34,7 +36,10 @@ export function SymbolSearch({ dialog, directory, picked, onOpenChange, onConnec
   onConnect: () => void
   onFormula: () => void
   /** 返回一句话就显示在列表下面（窗口不关时说加上了没有）。 */
-  onPick: (ref: string) => string | void
+  /** 打开它的面板能对比（图表）：出「图表对比」那一栏。 */
+  canCompare: boolean
+  /** compare：选了「图表对比」的哪一项（null 是「无」，换品种）。 */
+  onPick: (ref: string, compare: 'percent' | 'scale' | null) => string | void
   onRetry: () => void
 }) {
   const [query, setQuery] = useState('')
@@ -57,8 +62,7 @@ export function SymbolSearch({ dialog, directory, picked, onOpenChange, onConnec
   const rows = useMemo(() => directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parsed, filter) : [], [directory, parsed, filter])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
-    if (compare !== 'none') { setNote('叠加对比还没做，现在只能切换品种；把「图表对比」改回「无」再选。'); return }
-    const message = onPick(ref)
+    const message = onPick(ref, compare === 'percent' || compare === 'scale' ? compare : null)
     if (message) setNote(message)
   }
   const adding = dialog?.mode === 'watchlist'
@@ -133,11 +137,12 @@ export function SymbolSearch({ dialog, directory, picked, onOpenChange, onConnec
                 </div>
               </div>}
             </section>
-            {!adding && <><hr />
+            {!adding && canCompare && <><hr />
             <section>
               <div className="kc-ss-eyebrow">图表对比</div>
               <div className="kc-ss-options" role="radiogroup" aria-label="图表对比">
-                {COMPARE.map(([id, label]) => <button type="button" role="radio" key={id} aria-checked={compare === id} onClick={() => setCompare(id)}>
+                {COMPARE.map(([id, label]) => <button type="button" role="radio" key={id} aria-checked={compare === id} onClick={() => setCompare(id)}
+                  disabled={id === 'pane'} title={id === 'pane' ? '还没做：引擎的副图现在只给指标用' : undefined}>
                   <span>{label}</span>{compare === id && <Check className="kc-ss-check" />}
                 </button>)}
               </div>

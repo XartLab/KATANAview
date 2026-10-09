@@ -2,12 +2,16 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { attachDatafeed, studyDef, type Datafeed, type PaneInfo, type StudyReadout } from '@katanaview/chart'
+import { attachDatafeed, studyDef, type Datafeed, type FeedStatus, type PaneInfo, type StudyReadout } from '@katanaview/chart'
+import { useSelector } from '@tanstack/react-store'
+import { useDirectory } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
+import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
@@ -17,7 +21,8 @@ import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
-import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type LegendValues } from './LiveChart'
+import { chartLastPrice, chartPriceAt, isNativeSeries, liveCharts, LiveChart, saveScreenshot, type ChartConnect, type CompareFeed, type LegendValues } from './LiveChart'
+import { compareViews, isCompare } from './compare'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
@@ -138,6 +143,44 @@ function LegendSymbol({ ctx }: { ctx: PanelContext }) {
 /** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
 const ownPane = (layer: Layer) => { const def = studyDef(layer.ref); return def?.overlay === false && def.table !== true }
 
+/** 图例行悬停出的三个按钮：设置、显示 / 隐藏、移除。 */
+function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Layer; settings: string }) {
+  return <span className="kc-legend-actions">
+    <button type="button" className="k-icon-btn" aria-label={settings} title={settings} onClick={() => ctx.openSettings(layer.id)}><Settings2 /></button>
+    <button type="button" className="k-icon-btn" aria-label={layer.hidden ? '显示' : '隐藏'} title={layer.hidden ? '显示' : '隐藏'} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}><Eye /></button>
+    <button type="button" className="k-icon-btn" aria-label="移除" title="移除" onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}><X /></button>
+  </span>
+}
+
+/**
+ * 比较的品种在图例里一行（照 TradingView 比较品种的图例）：代码（用它的线的颜色）、交易所 logo、十字线那根的收盘价（品种自己的小数位）；
+ * 接不上、没数据时写原因。悬停出设置 / 眼睛 / 移除。
+ */
+function CompareRow({ ctx, layer, value, note, color }: { ctx: PanelContext; layer: Layer; value: { close: number | null; precision: number } | undefined; note: string | undefined; color: string | undefined }) {
+  const ref = parseSymbolRef(String(layer.params?.symbol ?? ''))
+  let values: ReactNode = null
+  if (note) values = <span className="kc-legend-note">{note}</span>
+  else if (!layer.hidden) values = <span className="kc-legend-kv">{value?.close == null ? '—' : value.close.toFixed(value.precision)}</span>
+  return <div className={`kc-legend-row is-compare${layer.hidden ? ' is-hidden' : ''}`}>
+    <b style={{ color }}>{ref.code}</b>
+    {ref.venue && <span className="kc-legend-mark" title={ref.venue.name}><VenueLogo venue={ref.venue} size={14} /></span>}
+    {values}
+    <LayerActions ctx={ctx} layer={layer} settings="设置" />
+  </div>
+}
+
+/** 比较品种图例上写的原因：接不上（数据源、品种）优先，再是数据源报的（出错、没数据、加载中）。 */
+function compareNotes(resolved: ReadonlyMap<string, string>, statuses: ReadonlyMap<string, FeedStatus>): ReadonlyMap<string, string> {
+  const notes = new Map(resolved)
+  for (const [id, status] of statuses) {
+    if (notes.has(id)) continue
+    if (status.state === 'error') notes.set(id, status.message ? `出错：${status.message}` : '出错')
+    else if (status.state === 'empty') notes.set(id, '这个周期没有数据')
+    else if (status.state === 'loading') notes.set(id, '正在加载…')
+  }
+  return notes
+}
+
 /** 图例里的一个指标：名字照 TradingView（短名 + 参数），后面是各条线在十字线那根的值（用线的颜色）；悬停出设置 / 眼睛 / 移除。 */
 function LayerRow({ ctx, layer, readout, live }: { ctx: PanelContext; layer: Layer; readout: StudyReadout | undefined; live: boolean }) {
   const def = studyDef(layer.ref)
@@ -150,16 +193,15 @@ function LayerRow({ ctx, layer, readout, live }: { ctx: PanelContext; layer: Lay
   return <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
     <span title={indicatorDef(layer.ref)?.name}>{def ? studyLabel(def, layer.params) : indicatorDef(layer.ref)?.name ?? layer.ref}</span>
     {values}
-    <span className="kc-legend-actions">
-      <button type="button" className="k-icon-btn" aria-label="指标设置" title="指标设置" onClick={() => ctx.openSettings(layer.id)}><Settings2 /></button>
-      <button type="button" className="k-icon-btn" aria-label={layer.hidden ? '显示' : '隐藏'} title={layer.hidden ? '显示' : '隐藏'} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}><Eye /></button>
-      <button type="button" className="k-icon-btn" aria-label="移除" title="移除" onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}><X /></button>
-    </span>
+    <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
   </div>
 }
 
-/** 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 主图上的每个指标一行。没有数据一律「—」。 */
-function Legend({ ctx, values, live }: { ctx: PanelContext; values: LegendValues | null; live: boolean }) {
+/**
+ * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
+ * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。
+ */
+function Legend({ ctx, values, live, left, compares }: { ctx: PanelContext; values: LegendValues | null; live: boolean; left: number; compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> } }) {
   const { instance, settings } = ctx
   const bar = values?.bar
   const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
@@ -170,14 +212,16 @@ function Legend({ ctx, values, live }: { ctx: PanelContext; values: LegendValues
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
   const rolling = (value: number, text: string) => <RollingText text={text} value={value} animate={values?.latest === true} />
   const changeText = change === null ? '—' : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`
-  return <div className="kc-legend">
+  return <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
     <div className="kc-legend-row is-symbol">
       <LegendSymbol ctx={ctx} /><span>{timeframeLabel(ctx)}</span>
       {settings.compactLegend !== true && ohlc.map(([key, value]) => <span key={key} className="kc-legend-kv is-value"><i>{key}</i>{value === undefined ? '—' : rolling(value, fixed(value))}</span>)}
       <span className={`kc-legend-kv${tone}`}><i>涨跌</i>{change === null ? changeText : rolling(change, changeText)}</span>
       {settings.showVolume === true && <span className="kc-legend-kv"><i>量</i>{bar ? compactNumber(bar.volume) : '—'}</span>}
     </div>
-    {settings.hideIndicators !== true && instance.config.layers.filter((layer) => !live || !ownPane(layer))
+    {instance.config.layers.filter(isCompare).map((layer) => <CompareRow key={layer.id} ctx={ctx} layer={layer} value={live ? values?.compares[layer.id] : undefined}
+      note={live ? compares.notes.get(layer.id) : undefined} color={compares.colors.get(layer.id)} />)}
+    {settings.hideIndicators !== true && instance.config.layers.filter((layer) => !isCompare(layer) && (!live || !ownPane(layer)))
       .map((layer) => <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />)}
   </div>
 }
@@ -187,7 +231,7 @@ function PaneLegends({ ctx, panes, values }: { ctx: PanelContext; panes: readonl
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   return panes.slice(1).map((pane) => {
     const layer = ctx.instance.config.layers.find((item) => item.id === pane.id)
-    return layer && ownPane(layer) && <div key={pane.id} className="kc-legend is-pane" style={{ top: pane.top + 4 }}>
+    return layer && ownPane(layer) && <div key={pane.id} className="kc-legend is-pane" style={{ top: pane.top + 4, ...(pane.left ? { left: `calc(var(--space-2) + ${pane.left}px)` } : {}) }}>
       <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
     </div>
   })
@@ -245,6 +289,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => hideIndicators ? [] : studySpecs(layers), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
   const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const compares = useCompares(layers, timeBars ? String(settings.timeframe) : 'M1')
+  const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
+  const onCompareStatus = useCallback((id: string, next: FeedStatus) => setCompareStatus((current) => new Map(current).set(id, next)), [])
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
 
@@ -295,8 +342,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           className="kc-chart-plot" data-cursor={String(settings.cursor)}
           onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}>
           {live && grid && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} connect={connect} symbol={instance.symbol!} grid={grid} replay={ready?.source.replay ?? false}
-            studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
-          <Legend ctx={ctx} values={live ? legend : null} live={live} />
+            studies={studies} compares={compares.feeds} onLegend={onLegend} onStatus={onStatus} onCompareStatus={onCompareStatus} onPanes={onPanes} />}
+          <Legend ctx={ctx} values={live ? legend : null} live={live} left={panes[0]?.left ?? 0}
+            compares={{ colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])), notes: compareNotes(compares.notes, compareStatus) }} />
           {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
           <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
           {resolved.state !== 'ready'
@@ -346,6 +394,38 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers)) notes.push(`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；${chartType === 'footprint' ? '先按蜡烛画' : '先按 K 线算'}`)
   if (notes.length === 0) return null
   return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
+}
+
+/** 比较的品种还接不上时图例上写的原因（照面板的空态说法）；接得上是 null。 */
+function compareNote(resolved: ResolvedSymbol): string | null {
+  switch (resolved.state) {
+    case 'ready': case 'idle': return null
+    case 'offline': return '数据源没连接'
+    case 'loading': return '正在取品种目录…'
+    case 'failed': return '品种目录没取到'
+    case 'unknown': return '无此品种'
+  }
+}
+
+/**
+ * 比较的品种（#146）：图层 → 图上怎么画、接哪个数据源。
+ * 时间柱跟主图同一个周期；非时间柱时用 1 分钟 K 线，引擎按时间并到主序列的柱上。
+ */
+function useCompares(layers: readonly Layer[], interval: string): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const views = useMemo(() => compareViews(layers), [layers])
+  const directory = useDirectory(views.length > 0 ? connections : [])
+  return useMemo(() => {
+    const notes = new Map<string, string>()
+    const feeds = views.map((view): CompareFeed => {
+      const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections), directory)
+      const note = compareNote(resolved)
+      if (note) notes.set(view.id, note)
+      return resolved.state === 'ready' ? { ...view, interval, source: resolved.source.id, feed: resolved.feed } : { ...view, interval, source: null, feed: null }
+    })
+    return { feeds, notes }
+  }, [views, connections, directory, interval])
 }
 
 /**
