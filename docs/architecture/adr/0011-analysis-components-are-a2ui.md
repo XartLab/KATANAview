@@ -40,7 +40,30 @@
 
 ## 接入
 
-待 #179 补：用 `@a2ui/react` 还是只用 `@a2ui/web_core`、协议版本、平台函数（同步、异步、订阅）怎么接、包体积、放在哪一层。
+#179 接入验证的结论（2026-10-09，仓库外的尖刺：esbuild 打包、Playwright 的 Chromium 里跑；一个组件含标题、读数、迷你线、两个按钮，
+数来自两个平台函数，用定时器代替模拟市场）。
+
+- **用哪一层**：`@a2ui/web_core` 的版本无关部分（`MessageProcessor`、`Catalog`、函数、signals）加 `@a2ui/react` 的 `v0_9` 入口
+  （`A2uiSurface`、`createComponentImplementation`）。不注册它的基本目录，只注册我们的 `katana` 目录，组件全用我们的 UI 件画。
+  两个包钉精确版本 0.12.0；它们的 peer `zod` 3.25.76 跟着进来。
+- **协议版本用 1.0**：`MessageProcessor` 设 `version: 'v1.0'` 处理 1.0 消息，再用 `v0_9` 的 React 渲染器画，实测能画、能更新。
+  `@a2ui/react` 出了 1.0 的入口就换过去，不留两版。
+- **平台函数**：
+  - 参数的 schema 用 `DynamicString` / `DynamicNumber` 这类动态类型：参数可以是字面量、数据路径或别的函数调用，校验发生在解析之前。
+  - 返回 signal（`signal` + `setValue`），跟着行情更新；异步取数也是先返回 signal、取到再写。
+  - 用传进来的 `abortSignal` 退订。参数变了（数据模型里的品种改了）先中止旧的、再用新参数重跑；删掉组件全部中止，实测订阅数回到 0。
+  - 建组件时同一个函数会先被求值一次再被中止（校验那一遍），所以函数开头只能建订阅，不能有别的副作用。
+- **动作**：`functionCall` 调本地函数，联动图表做成带 `requiresUserActivation` 的函数（比如换品种）；`event` 交给处理器的
+  动作回调，用来「问 Agent」，上下文里的路径已解析成值。两种实测都通。
+- **出错**：函数抛错报到组件所在 surface 的 `onError`（`EXPRESSION_ERROR`），那个值显示为空，别的组件照常；目录外的组件报
+  `UNKNOWN_COMPONENT_TYPE`，渲染器画一个默认的错误提示，要换成我们的样式。消息校验不过时 `processMessages` 直接抛错，
+  一批里后面的也不处理，所以消息一条一条交、各自接住。
+- **类型**：写明 `MessageProcessor<ReactComponentImplementation>`、signal 用 `setValue` 写，就不用转类型。
+- **体积**：A2UI 这一摊（web_core、React 渲染器、zod、zod-to-json-schema、signals、validate-color）压缩后约 288 KB，gzip 约 78 KB
+  （同一个 React 基线从 69 KB 到 148 KB），其中含 0.8 / 0.9 的适配器。现在主入口 gzip 约 515 KB。分析组件按需加载
+  （动态 import、单独成块），不进首屏。
+- **放在哪一层**：新目录 `src/analysis/`（目录、平台函数、渲染），在 ui、connections 之上、panels 之下；分析组件面板与对话里的预览
+  都用它，它只依赖 ui、styles、connections 与包。规则随 #180 加进 `.dependency-cruiser.cjs`。
 
 ## 后果与取舍
 
