@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyConfig } from './config'
-import { PANEL_PAGE, locateSettings, settingsPages } from './settings-model'
-import type { FieldSpec, PanelSpec } from './types'
+import { PANEL_PAGE, locateSettings, resetLayerParams, settingsPages } from './settings-model'
+import type { FieldSpec, LayerInput, PanelSpec } from './types'
 
 const fields: FieldSpec[] = [
   { key: 'tf', label: '周期', tab: 'interval', type: 'enum', default: 'm5', options: [['m5', 'M5']] },
@@ -44,5 +44,11 @@ describe('设置窗结构', () => {
     expect(locateSettings(pages, 'style')).toEqual({ page: PANEL_PAGE, section: 'style' })
     expect(locateSettings(pages, 'templates')).toEqual({ page: PANEL_PAGE })
     expect(locateSettings(pages, undefined)).toEqual({ page: PANEL_PAGE })
+  })
+
+  it('图层页的重置只清页上的参数：比较图层的品种不在页上，留着', () => {
+    const inputs: LayerInput[] = [{ key: 'style', label: '样式', type: 'enum', default: 'line', options: [['line', '线'], ['area', '面积']] }, { key: 'color', label: '颜色', type: 'color', default: '#3c86d8' }]
+    expect(resetLayerParams({ symbol: 'SIM2USDT.P@sim', style: 'area', color: '#3fa652' }, inputs)).toEqual({ symbol: 'SIM2USDT.P@sim' })
+    expect(resetLayerParams({ length: 21 }, '这个图层没有参数')).toEqual({ length: 21 })
   })
 })

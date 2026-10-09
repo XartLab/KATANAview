@@ -1,4 +1,4 @@
-import type { FieldSpec, Layer, PanelConfig, PanelSpec } from './types'
+import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
 
 // 设置窗的结构（照 OpenMarket 高级设置）：左栏是对象——面板主页、单独成页的小节（Footprint）、图上每个图层；
 // 右边一页往下滚，分小节。纯函数，UI 与测试共用。
@@ -43,4 +43,10 @@ export function locateSettings(pages: readonly SettingsPage[], target: string | 
   if (pages.some((page) => page.id === target)) return { page: target }
   const owner = pages.find((page) => page.sections.some((section) => section.id === target))
   return owner ? { page: owner.id, section: target } : { page: PANEL_PAGE }
+}
+
+/** 图层页的「重置」：只清这一页上的参数，不在页上的（比较图层的品种）留着。 */
+export function resetLayerParams(params: LayerParams, inputs: readonly LayerInput[] | string): LayerParams {
+  const keys = typeof inputs === 'string' ? [] : inputs.map((input) => input.key)
+  return Object.fromEntries(Object.entries(params).filter(([key]) => !keys.includes(key)))
 }
