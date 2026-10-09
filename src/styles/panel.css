@@ -305,6 +305,15 @@
 .kc-strength-bar { display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--pnl-down); overflow: hidden; }
 .kc-strength-bar > span { display: block; height: 100%; background: var(--pnl-up); }
 
+/* 成交与强平：上面成交、下面强平，两段按设置的比例分高（flex-grow），中间一条能拖的分隔条（1px 线，上下各留 2px 好抓）。 */
+.kc-flow { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--table-bg, var(--bg-100)); }
+.kc-flow-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.kc-flow-caption { display: flex; flex: none; align-items: baseline; gap: 6px; height: 22px; padding: 0 8px; color: var(--table-head-fg, var(--ink-200)); background: var(--table-head-bg, transparent); font: 600 11.5px/22px var(--font-sans); }
+.kc-flow-caption span { color: var(--ink-300); font-weight: 500; font-variant-numeric: tabular-nums; }
+.kc-flow-pane > .kc-panel-state { flex: 1; }
+.kc-flow-divider { flex: none; height: 5px; border-block: 2px solid transparent; background: var(--line-100); background-clip: padding-box; cursor: row-resize; touch-action: none; }
+.kc-flow-divider:hover, .kc-flow-divider:focus-visible { background-color: var(--signal-orange); outline: none; }
+
 /* 自选：上面一行说明（没连数据源）、搜索框、表（ARIA grid，行用 subgrid 对齐列）、下面一行说明（没联动）。照 OpenMarket 的截图：
    名字一栏是币种图标（交易所角标）+ 基础币加粗、计价币写淡 + 市场类型字母，宽松时下面写交易所；数字右对齐。 */
 .kc-wl { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg-100); }

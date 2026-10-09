@@ -179,6 +179,15 @@ Nothing has been released yet. This entry describes what the application does to
   well as cancellations. Levels the book at the start of the period did not reach are shown faint
   with no bar, because their change is unknown; a note says so when that includes the current
   price.
+- **Trades & Liquidations.** OpenMarket's feed of large trades and forced liquidations, with
+  trades on top and liquidations below; drag the divider (or use the arrow keys) to share the
+  height, or show just one of them. Each row shows the direction, venue, price, dollar amount and
+  how long ago it happened; trades add the move in basis points from the previous order, and
+  liquidations say whether longs or shorts were liquidated. Rows are coloured by side, with
+  liquidations inverted as in OpenMarket: a long liquidation is a green row with an up arrow.
+  Four thresholds per section hide anything below the first and shade larger rows more deeply,
+  with the largest rows taller; a multiplier in the toolbar scales them all. Each section can
+  play a sound for new rows. Spot instruments have no liquidations.
 - **Volume Stats.** OpenMarket's 24-hour view of aggressive buying and selling. Two smoothed lines
   show the dollar volume bought and sold in each 30-minute step over the last 24 hours, with the
   space between them shaded in the colour of whichever side is ahead. The header shows the 24-hour
