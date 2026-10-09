@@ -141,7 +141,9 @@ Nothing has been released yet. This entry describes what the application does to
   double-click returns to live. When it opens, it fills in the last 15 minutes of the order book.
   Price grouping uses the same steps as market depth. A **2D / 3D** switch on the toolbar (also in
   the settings) lays the same picture flat and raises resting liquidity as terrain, so large orders
-  stand up as walls you can compare by height as well as colour. In 3D, drag to orbit the camera,
+  stand up as walls you can compare by height as well as colour. The 3D view opens framed so the
+  whole terrain, tallest walls included, fits in the panel whatever its shape, and it reframes when
+  the panel is resized until you move the camera. In 3D, drag to orbit the camera,
   scroll to move closer or further away, right-drag to move along time and price (moving along time
   stops following live data, as a sideways drag does in 2D), and double-click to reset the camera and
   return to live. Trade bubbles float on the terrain above the price level they traded at, look

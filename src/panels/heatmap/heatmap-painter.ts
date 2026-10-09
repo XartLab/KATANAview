@@ -3,7 +3,7 @@ import { HeatmapLayer, groundProjector, type GroundProjector, type HeatCamera, t
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
 import { TIME_AXIS_HEIGHT, drawOverlay, drawTicks3d, lineWidth, priceAxisWidth, snapTo, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
-import { DEFAULT_CAMERA, bubbleScale, dolly, groundDrag, orbit } from './heatmap-camera'
+import { bubbleScale, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
 import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 import { DRAG_THRESHOLD, followPrice, goLive, initialViewport, panPrice, panTime, stretchPrice, visibleWindow, zoomPrice, zoomTime } from './heatmap-viewport'
 import { paletteById } from './palettes'
@@ -77,8 +77,10 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   let drag: Drag | null = null
   /** 3D 刻度用的投影：镜头（整个换掉才算变）或画面大小变了才重做。 */
   let projector: { camera: HeatCamera; width: number; height: number; value: GroundProjector } | null = null
-  /** 3D 的镜头（不存进设置：每次打开都从默认的看起；切回 2D 再切回 3D 时接着上次的）。 */
-  let camera = DEFAULT_CAMERA
+  /** 3D 的镜头（不存进设置：每次打开都从默认的看起；切回 2D 再切回 3D 时接着上次的）。null 是默认镜头，按画面大小摆、面板大小变了跟着变。 */
+  let camera: HeatCamera | null = null
+  /** 默认镜头按哪个画面大小算的：大小不变就不重算。 */
+  let home: { width: number; height: number; camera: HeatCamera } | null = null
   let drag3d: Drag3d | null = null
   let plot = { width: 0, height: 0, axis: 0 }
 
@@ -241,8 +243,10 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const clustered = view.bubbles
         ? clusterTrades(visibleTrades, { tick: view.tick, step: view.step, windowMs, maxRadius: view.bubbleSize, calc: view.bubbleCalc, fill: view.bubbleFill })
         : []
-      const scale = bubbleScale(plot.width, plot.height)
-      const bubbles = deep ? clustered.map((bubble) => ({ ...bubble, radius: bubble.radius * scale })) : clustered
+      // 3D 的镜头：没动过就是这个画面大小下的默认镜头。气泡半径按默认镜头从屏幕像素换成地面上的长度。
+      const view3d = deep ? camera ?? homeCamera() : null
+      const scale = view3d ? bubbleScale(homeCamera(), plot.width, plot.height) : 1
+      const bubbles = view3d ? clustered.map((bubble) => ({ ...bubble, radius: bubble.radius * scale })) : clustered
       const newest = top.latest ?? history.latest
       const newestGrid = top.latest !== null ? top : history
       const xOf = (at: number) => ((at - window.left) / (window.right - window.left)) * plot.width
@@ -256,7 +260,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         rects: deep ? [] : [...gridRects(window, plot, msPerPx, xOf, size.ratio), ...quoteRects(steps, window, plot, size.ratio, view.colors, xOf)],
         bubbles,
         background: view.colors.background, buy: view.colors.buy, sell: view.colors.sell,
-        camera: deep ? camera : null,
+        camera: view3d,
         paths: deep ? quotePaths(steps, window, view.colors) : [],
         now: deep && status.ready ? { time, color: view.colors.now } : null,
         clock: time,
@@ -264,15 +268,15 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       // 当前盘口的墙还在升降（3D），下一帧接着画。
       if (moving) env.invalidate()
       env.gpu.draw(layer, g, plot.width, plot.height, size.ratio)
-      if (deep) {
+      if (view3d) {
         // 3D：刻度投影着画（跟 GPU 那层同一个镜头），时间刻度沿靠镜头的地面边；盘口条、成交量条、十字线不画。
-        if (projector?.camera !== camera || projector.width !== plot.width || projector.height !== plot.height) {
-          projector = { camera, width: plot.width, height: plot.height, value: groundProjector(camera, plot.width, plot.height) }
+        if (projector?.camera !== view3d || projector.width !== plot.width || projector.height !== plot.height) {
+          projector = { camera: view3d, width: plot.width, height: plot.height, value: groundProjector(view3d, plot.width, plot.height) }
         }
         drawTicks3d(g, {
           width: plot.width, height: plot.height, window, levelPrice, decimals: view.decimals, colors: view.colors, font: view.font,
           now: status.ready ? time : null, project: projector.value.project, eye: projector.value.eye,
-          target: { x: camera.target.x * plot.width, z: -camera.target.z * plot.height },
+          target: { x: view3d.target.x * plot.width, z: -view3d.target.z * plot.height },
         })
         return
       }
@@ -296,15 +300,21 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     },
   }
 
+  /** 这个画面大小下的默认镜头（整块地形都在画面里，见 defaultCamera）。 */
+  function homeCamera(): HeatCamera {
+    if (home?.width !== plot.width || home.height !== plot.height) home = { width: plot.width, height: plot.height, camera: defaultCamera(plot.width, plot.height) }
+    return home.camera
+  }
+
   /**
    * 3D 的输入（#60）：拖动旋转、滚轮缩放、右键拖动照 2D 的拖动挪时间与价格、双击复位镜头并回到实时。
    * 右键拖动跟 2D 一个规矩：时间方向攒够 DRAG_THRESHOLD 像素才挪时间（这时离开跟随实时），价格方向随手走、不离开跟随。
    */
   function input3d(input: Exclude<PaintInput, { type: 'command' }>) {
     if (input.type === 'wheel') {
-      camera = dolly(camera, input.deltaY)
+      camera = dolly(camera ?? homeCamera(), input.deltaY)
     } else if (input.type === 'dblclick') {
-      camera = DEFAULT_CAMERA
+      camera = null
       viewport = goLive(viewport)
     } else if (input.phase === 'down') {
       drag3d = { x: input.x, y: input.y, mode: input.button === 'secondary' ? 'pan' : 'orbit', pending: 0, timing: false }
@@ -314,9 +324,9 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       const dx = input.x - drag3d.x
       const dy = input.y - drag3d.y
       if (drag3d.mode === 'orbit') {
-        camera = orbit(camera, dx, dy, plot.height)
+        camera = orbit(camera ?? homeCamera(), dx, dy, plot.height)
       } else {
-        const moved = groundDrag(camera, dx, dy, plot.width, plot.height)
+        const moved = groundDrag(camera ?? homeCamera(), dx, dy, plot.width, plot.height)
         if (drag3d.timing) viewport = panTime(viewport, moved.time, now(), plot.width)
         else if (Math.abs(drag3d.pending += moved.time) >= DRAG_THRESHOLD) {
           drag3d.timing = true
