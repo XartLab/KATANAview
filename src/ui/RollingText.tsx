@@ -41,7 +41,7 @@ export function RollingText({ text, value, animate }: { text: string; value: num
   // 每次变化换一个 key，滚动与闪色的 CSS 动画从头播。
   return (
     <span className="k-roll" data-direction={direction ?? undefined} key={generation}>
-      {[...text].map((char, index) => {
+      {Array.from(text).map((char, index) => {
         const changed = direction !== null && from[index] !== char
         return (
           <span className="k-roll-slot" key={index}>

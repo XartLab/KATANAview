@@ -68,6 +68,7 @@ export class GpuStage {
 
   dispose(): void {
     this.disposed = true
-    this.renderer.dispose()
+    // three 的 WebGPU 渲染器 dispose 是异步的；拆掉时不等它。
+    void this.renderer.dispose()
   }
 }

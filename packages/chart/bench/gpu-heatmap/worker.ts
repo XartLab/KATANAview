@@ -52,7 +52,7 @@ async function heatJob(setup: Setup): Promise<Job> {
       draw: (time) => renderShared(renderer, items, panels, time),
       dispose() {
         release()
-        renderer.dispose()
+        void renderer.dispose()
       },
     }
   }
@@ -88,7 +88,7 @@ async function heatJob(setup: Setup): Promise<Job> {
     },
     dispose() {
       release()
-      for (const renderer of renderers) renderer.dispose()
+      for (const renderer of renderers) void renderer.dispose()
     },
   }
 }

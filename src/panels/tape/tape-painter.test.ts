@@ -121,7 +121,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     push([trade('c', 102, 1, 'buy', 3)])
     expect(statuses).toEqual([])
     resolve([trade('a', 100, 1, 'sell', 1), trade('b', 101, 1, 'buy', 2), trade('c', 102, 1, 'buy', 3)])
-    await vi.runAllTicks()
+    vi.runAllTicks()
     await Promise.resolve()
     expect(statuses.at(-1)).toMatchObject({ ready: true })
     painter.draw()

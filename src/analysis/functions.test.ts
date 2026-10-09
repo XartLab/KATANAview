@@ -28,7 +28,8 @@ function manualClock() {
     ticks,
     advance: (ms: number) => {
       time += ms
-      for (const tick of [...ticks]) tick()
+      // 先复制一份：tick 里可能退订。
+      for (const tick of Array.from(ticks)) tick()
     },
   }
 }

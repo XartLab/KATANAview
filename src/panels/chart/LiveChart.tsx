@@ -66,7 +66,7 @@ export function chartOptions(
   const down = token('--signal-red', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
-  const axisLastPrice = String(settings.axisLastPrice ?? 'both')
+  const axisLastPrice = typeof settings.axisLastPrice === 'string' ? settings.axisLastPrice : 'both'
   const footprint = settings.chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
   const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'

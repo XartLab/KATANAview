@@ -20,7 +20,8 @@ function useProbe(agent: AgentPref, open: boolean): Probe | null {
     }
     const controller = new AbortController()
     setProbe({ state: 'checking' })
-    client.probe(controller.signal).then((result) => {
+    // probe 自己接住错误、不会 reject。
+    void client.probe(controller.signal).then((result) => {
       if (!controller.signal.aborted)
         setProbe(result.ok ? { state: 'ok', version: result.version } : { state: 'down', message: result.message })
     })

@@ -42,9 +42,9 @@ describe('热力配色', () => {
   it('颜色表 256 档，两头是色板两端；反转时倒过来', () => {
     const lut = heatLut(STOPS)
     expect(lut).toHaveLength(HEAT_LUT_SIZE * 4)
-    expect([...lut.slice(0, 4)]).toEqual([0x18, 0x27, 0x2e, 255])
-    expect([...lut.slice(-4)]).toEqual([0xa3, 0x07, 0x00, 255])
+    expect(Array.from(lut.slice(0, 4))).toEqual([0x18, 0x27, 0x2e, 255])
+    expect(Array.from(lut.slice(-4))).toEqual([0xa3, 0x07, 0x00, 255])
     const inverted = heatLut(STOPS, true)
-    expect([...inverted.slice(0, 4)]).toEqual([0xa3, 0x07, 0x00, 255])
+    expect(Array.from(inverted.slice(0, 4))).toEqual([0xa3, 0x07, 0x00, 255])
   })
 })
