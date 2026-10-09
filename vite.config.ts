@@ -17,7 +17,8 @@ export default defineConfig({
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。
   lint: {
     plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
-    options: { typeAware: true },
+    // 有提示就算没过；用不上的豁免注释（oxlint-disable）也报，免得旧豁免留着。
+    options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'deny' },
     rules: {
       // 我们的对象多是工厂函数返回的闭包（createChartView 之类），接口里用方法写法但方法不读 this；这条规则分不出来，报的全是这种。
       'typescript/unbound-method': 'off',
