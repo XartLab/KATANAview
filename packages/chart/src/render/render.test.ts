@@ -89,9 +89,22 @@ describe('主层', () => {
     expect(texts).toContain('00:45')
   })
 
+  it('宿主给了第二行（非时间柱还差多少收柱）就写它，不写倒计时；没有周期时也写；倒计时关着时不写', () => {
+    const text = (patch: Parameters<typeof frame>[0]) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame(patch))
+      return calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    }
+    const note = { ...DEFAULT_OPTIONS.lastPrice, note: '还差 12 笔' }
+    expect(text({ lastPrice: note })).toContain('还差 12 笔')
+    expect(text({ lastPrice: note })).not.toContain('00:45')
+    expect(text({ lastPrice: note, intervalMs: null })).toContain('还差 12 笔')
+    expect(text({ lastPrice: { ...note, countdown: false } })).not.toContain('还差 12 笔')
+  })
+
   it('关掉倒计时就只有价格', () => {
     const { ctx, calls } = recorder()
-    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, pulse: true, momentum: true } }))
+    drawMain(ctx, frame({ lastPrice: { line: true, label: 'both', countdown: false, note: null, pulse: true, momentum: true } }))
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('00:45')
   })
 
@@ -102,7 +115,7 @@ describe('主层', () => {
       return calls.filter((call) => call.op === 'fillText' && call.fill === DEFAULT_OPTIONS.colors.text && call.args[1] === 400 + PILL.notch + PILL.padding)
         .map((call) => ({ text: call.args[0] as string, y: call.args[2] as number }))
     }
-    const plain = frame({ lastPrice: { line: true, label: 'line', countdown: true, pulse: true, momentum: true } })
+    const plain = frame({ lastPrice: { line: true, label: 'line', countdown: true, note: null, pulse: true, momentum: true } })
     const all = ticksDrawn(plain)
     const shown = ticksDrawn(frame())
     // 现价 99 的标签（价格 + 倒计时两行，高 32px）盖住的那几条刻度没了，其余照画。

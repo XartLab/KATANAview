@@ -19,7 +19,8 @@
 | `grid` | `'none'` | `both` / `horizontal` / `vertical` / `none`。 |
 | `volume.visible` / `volume.height` | `true` / `0.2` | 主图底部的成交量，占主图高的比例。 |
 | `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |
-| `lastPrice.countdown` | `true` | 现价标签下的本根倒计时（要给 `intervalMs`）。 |
+| `lastPrice.countdown` | `true` | 现价标签下的本根倒计时（要给 `intervalMs`）。关着时 `note` 也不写。 |
+| `lastPrice.note` | `null` | 现价标签的第二行由宿主给，给了就写它、不写倒计时（例：非时间柱还差几笔收柱，`tradeBars` 的 `progress()`）。价格轴按它加宽，数字变短时不缩。 |
 | `lastPrice.pulse` | `true` | 线类图最新一点的呼吸脉冲。 |
 | `lastPrice.momentum` | `true` | 最新价跳过可见范围 1% 时最新一根右侧的动量箭头。 |
 | `maxima` | `'basic'` | 极值标注：`off` / `basic`（可见范围最高最低）/ `advanced`（波段高低点与涨跌幅）。 |

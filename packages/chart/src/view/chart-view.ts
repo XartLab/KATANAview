@@ -231,16 +231,26 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     scroll = null
   }
 
+  /** 现价标签第二行（宿主给的）量宽用的样子：数字都换成 0，只增不减（还差 114 笔 → 99 笔时轴不跟着缩一下），没有第二行时清掉。 */
+  let noteSample: string | null = null
+
   function measureAxis() {
     const last = model.last()
     if (!last) return MIN_AXIS_WIDTH
-    surface.mainCtx.font = pillFont(model.options.font, layout.dpr)
+    const ctx = surface.mainCtx
+    ctx.font = pillFont(model.options.font, layout.dpr)
     const samples = ['00:00:00', model.price.format(last.close, model.precision)]
     for (const pane of model.panes) {
       const format = model.paneFormat(pane)
       samples.push(format(pane.price.priceAt(0)), format(pane.price.priceAt(pane.box.height)))
     }
-    const widest = Math.max(...samples.map((text) => surface.mainCtx.measureText(text).width)) / layout.dpr
+    const { countdown, note } = model.options.lastPrice
+    if (countdown && note) {
+      const sample = note.replace(/\d/g, '0')
+      if (noteSample === null || ctx.measureText(sample).width > ctx.measureText(noteSample).width) noteSample = sample
+      samples.push(noteSample)
+    } else noteSample = null
+    const widest = Math.max(...samples.map((text) => ctx.measureText(text).width)) / layout.dpr
     return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
   }
 

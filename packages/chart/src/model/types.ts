@@ -207,7 +207,11 @@ export type ChartOptions = {
   grid: GridMode
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
-  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; pulse: boolean; momentum: boolean }
+  /**
+   * note：现价标签的第二行由宿主给（例：非时间柱还差几笔收柱，照 ATAS 的 Bar Timer）；给了就写它、不写倒计时。
+   * countdown 关着时两样都不写。
+   */
+  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; note: string | null; pulse: boolean; momentum: boolean }
   /** 极值标注（照 OpenMarket 的 maximaMode，默认 basic）：basic 标可见范围的最高最低价，advanced 标波段高低点与涨跌幅。 */
   maxima: MaximaMode
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
@@ -250,7 +254,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   crosshair: { mode: 'normal' },
   grid: 'none',
   volume: { visible: true, height: 0.2 },
-  lastPrice: { line: true, label: 'both', countdown: true, pulse: true, momentum: true },
+  lastPrice: { line: true, label: 'both', countdown: true, note: null, pulse: true, momentum: true },
   maxima: 'basic',
   highLow: 'off',
   intervalMs: null,

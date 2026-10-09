@@ -148,7 +148,12 @@ const feed = attachDatafeed(chart, datafeed, {
 const builder = tradeBars({ type: 'renko', ticks: 10 }, 0.1)
 const from = builder.push(trades)   // 这批改到的第一根柱的序号
 builder.bars                         // 建出的柱，最后一根可能还在形成
+builder.progress()                   // 正在形成的那根还差多少收柱：{ unit: 'ticks', left: 3 }
 ```
+
+`progress()` 照 ATAS 开源的 Bar Timer：Tick 差几笔（`trades`）、Volume 差多少量（`volume`）、Delta 的绝对值差多少（`delta`）；
+Range、Renko 差几个最小价位（`ticks`，往上、往下收柱里近的那个）；Reversal 过了 Probe 之后差几个最小价位回撤到收柱，没过 Probe
+时不知道。没有正在形成的柱（刚收完、还没有新成交）、时间柱与一笔一根时是 `null`。
 
 | `rule` | 收柱（柱的定义照 ATAS 的图表周期） |
 |---|---|
