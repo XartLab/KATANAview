@@ -1,13 +1,17 @@
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { connectedSources, sourceFor, type DataSource } from './sources'
+import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
 export { DATA_SOURCES, DATA_SOURCE_IDS } from './sources'
 
-/** 有没有连上任何数据源。 */
-export const anyConnected = (connections: readonly string[]): boolean => connectedSources(connections).length > 0
+/** 有没有供数的数据源（连上的实时数据源，或者开着的回放）。 */
+export const anyConnected = (connections: readonly string[]): boolean => activeSources(connections).length > 0
+
+/** 这个线程里现在的回放（变了重新渲染）。 */
+export const useReplay = (): Replay | null => useSyncExternalStore(subscribeReplay, currentReplay)
 
 export type DirectoryState = {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -21,14 +25,14 @@ export type DirectoryState = {
   loadedAt: number
 }
 
-// 品种目录全局只拉一份（所有已连接数据源合在一起），一分钟内重复打开不重拉；拉失败保留上次的结果。
+// 品种目录全局只拉一份（所有供数的数据源合在一起，回放开着时含回放），一分钟内重复打开不重拉；拉失败保留上次的结果。
 let directory: DirectoryState = { status: 'idle', refreshing: false, instruments: [], quotes: new Map(), byRef: new Map(), sources: [], loadedAt: 0 }
 const listeners = new Set<() => void>()
 const publish = (next: DirectoryState) => { directory = next; for (const listener of listeners) listener() }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 
 export function loadDirectory(connections: readonly string[], force = false) {
-  const sources = connectedSources(connections)
+  const sources = activeSources(connections)
   const ids = sources.map((source) => source.id)
   const same = ids.join(',') === directory.sources.join(',')
   if (directory.status === 'loading' || directory.refreshing) return
@@ -67,24 +71,27 @@ export function unknownSymbol(ref: string, connections: readonly string[]): stri
 /** 连上时返回目录（自动拉取），没连返回 null。 */
 export function useDirectory(connections: readonly string[]): DirectoryState | null {
   const state = useSyncExternalStore(subscribe, () => directory)
+  const replay = useReplay()
   const connected = anyConnected(connections)
-  const key = connections.join(',')
+  const key = `${connections.join(',')}|${replay?.session ?? ''}`
   useEffect(() => { if (connected) loadDirectory(connections) }, [connected, key])
   return connected ? state : null
 }
 
 /**
- * 一组品种的实时 24 小时行情（自选这类同时看很多品种的面板用），按品种所属的已连接数据源分别订阅。
+ * 一组品种的实时 24 小时行情（自选这类同时看很多品种的面板用），按品种所属的数据源分别订阅；回放开着时是回放的。
+ * liveOnly 时只要实时的（价格告警按实时行情判断，建告警时的现价也要实时的）。
  * 只含这次订阅里收到过的：品种、连接一变就把不在订阅里的旧值扔掉（断开再连上时不拿断开前的价当现价）；
  * 没收到的，调用方回到目录里的那份或显示「—」。
  */
-export function useLiveQuotes(refs: readonly string[], connections: readonly string[]): ReadonlyMap<string, Quote24h> {
+export function useLiveQuotes(refs: readonly string[], connections: readonly string[], liveOnly = false): ReadonlyMap<string, Quote24h> {
   const [live, setLive] = useState<ReadonlyMap<string, Quote24h>>(() => new Map())
-  const key = `${connections.join(',')}|${refs.join(' ')}`
+  const replay = useReplay()
+  const key = `${connections.join(',')}|${liveOnly ? '' : replay?.session ?? ''}|${refs.join(' ')}`
   useEffect(() => {
     const groups = new Map<DataSource, string[]>()
     for (const ref of refs) {
-      const source = sourceFor(ref, connections)
+      const source = (liveOnly ? liveSourceFor : sourceFor)(ref, connections)
       if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
     }
     const covered = new Set([...groups.values()].flat())

@@ -1,4 +1,4 @@
-import { sourceFor } from '../connections/sources'
+import { liveSourceFor } from '../connections/sources'
 import { dueAlerts, findTriggers, type Tick } from '../panels/kit/alerts'
 import type { ConsoleController } from './store'
 
@@ -38,14 +38,14 @@ export function startAlertMonitor(controller: Pick<ConsoleController, 'store' | 
     const { alerts, connections } = controller.store.state.prefs
     const symbols = new Set(alerts.alerts.filter((alert) => alert.status === 'active').map((alert) => alert.symbol))
     for (const [symbol, watch] of watches) {
-      if (!symbols.has(symbol) || sourceFor(symbol, connections)?.id !== watch.source) {
+      if (!symbols.has(symbol) || liveSourceFor(symbol, connections)?.id !== watch.source) {
         watch.stop()
         watches.delete(symbol)
       }
     }
     for (const symbol of symbols) {
       if (watches.has(symbol)) continue
-      const source = sourceFor(symbol, connections)
+      const source = liveSourceFor(symbol, connections)
       if (!source) continue
       const watch: Watch = { source: source.id, stop: () => {}, last: null }
       watches.set(symbol, watch)

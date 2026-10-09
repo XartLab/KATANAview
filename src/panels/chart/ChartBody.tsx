@@ -294,7 +294,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
           className="kc-chart-plot" data-cursor={String(settings.cursor)}
           onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}>
-          {live && grid && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} connect={connect} symbol={instance.symbol!} grid={grid}
+          {live && grid && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} connect={connect} symbol={instance.symbol!} grid={grid} replay={ready?.source.replay ?? false}
             studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
           <Legend ctx={ctx} values={live ? legend : null} live={live} />
           {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}

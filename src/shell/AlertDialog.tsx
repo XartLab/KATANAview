@@ -1,8 +1,8 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { useDirectory, useLiveQuotes } from '../connections/data-sources'
-import { sourceFor } from '../connections/sources'
+import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
+import { liveSourceFor } from '../connections/sources'
 import { CONDITIONS, MAX_ALERT_NOTE, REPEATS, type AlertCondition, type AlertRepeat, type PriceAlert } from '../panels/kit/alerts'
 import { formatDayMinute } from '../panels/kit/time-format'
 import { Button } from '../ui/Button'
@@ -38,9 +38,11 @@ export function AlertDialog({ target, controller, onClose }: { target: AlertTarg
   const gone = editingId !== null && !alerts.some((alert) => alert.id === editingId)
   const symbol = shown?.editing?.symbol ?? shown?.target.symbol ?? null
   const directory = useDirectory(target ? connections : [])
-  const live = useLiveQuotes(target && symbol ? [symbol] : [], connections)
-  const connected = symbol !== null && sourceFor(symbol, connections) !== null
-  const last = symbol && connected ? live.get(symbol)?.last ?? directory?.quotes.get(symbol)?.last ?? null : null
+  // 告警按实时行情判断：现价也只拿实时的；回放开着时品种目录里的行情是回放的，不拿它垫。
+  const replay = useReplay()
+  const live = useLiveQuotes(target && symbol ? [symbol] : [], connections, true)
+  const connected = symbol !== null && liveSourceFor(symbol, connections) !== null
+  const last = symbol && connected ? live.get(symbol)?.last ?? (replay ? null : directory?.quotes.get(symbol)?.last) ?? null : null
   const instrument = symbol ? directory?.byRef.get(symbol) ?? null : null
   const precision = instrument?.precision ?? null
 
