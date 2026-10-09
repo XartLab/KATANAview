@@ -6,13 +6,13 @@ import { FIXED_TIME, SIM1, openPanel } from './support'
 
 async function openBars(page: Page, settings: Record<string, unknown>) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 360, settings })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
 }
 
 /** 现价标签的第二行，与最后一根柱：笔数、高低收（最小价位 0.1 换成整数跳）。 */
 const state = (page: Page) => page.evaluate(() => {
   const chart = window.panelHarness.chart()!
-  const bars = chart.bars()
+  const bars = chart.mainSeries().bars()
   const bar = bars[bars.length - 1]
   let trades = 0
   for (let at = 2; at < bar.priceVolumes!.length; at += 5) trades += bar.priceVolumes![at]

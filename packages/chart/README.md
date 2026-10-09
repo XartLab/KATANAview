@@ -76,8 +76,8 @@ export function mountChart(container: HTMLElement, datafeed: Datafeed, symbol: s
 }
 ```
 
-Managing loading yourself? Skip the datafeed and call `chart.setData(bars)`,
-`chart.prependData(bars)` and `chart.update(bar)`.
+Managing loading yourself? Skip the datafeed and call `setData(bars)`, `prependData(bars)` and
+`update(bar)` on `chart.mainSeries()`.
 
 A `Datafeed` implements two methods:
 

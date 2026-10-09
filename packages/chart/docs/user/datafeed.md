@@ -166,7 +166,7 @@ Range、Renko 差几个最小价位（`ticks`，往上、往下收柱里近的�
 | `{ type: 'reversal', probe, value }` | 从开盘往一个方向走出 Probe 个最小价位之后，从那个方向的极值回撤 Value 个最小价位收。 |
 | `{ type: 'trades', merge }` | 一笔一根（图型 `orderFlow` 用）；`merge` 时同一毫秒、同一方向连着的几笔合成一根（跟磁带一样，方向不明的不合），下一笔合不进来时收。 |
 
-- 收柱的那一笔算在这根柱里，下一笔开新柱。几根柱可以同一毫秒开，接到图上用 `update(bar, 'append' | 'replace')`。
+- 收柱的那一笔算在这根柱里，下一笔开新柱。几根柱可以同一毫秒开，接到图上用主序列的 `update(bar, 'append' | 'replace')`。
 - `priceVolumes` 是这根柱每个价位的成交：`PriceVolume` 的五个数（价位、成交量、笔数、主动买量、主动卖量）一行一行平铺在一个
   `Float64Array` 里，价格升序，第 i 行从 `i × PRICE_VOLUME.stride` 起；`priceVolumeRows` 把它展开成对象。一天的柱有几十万行，
   存成对象太占内存、跨线程传要拷几百毫秒，平铺的能整块转走。`maxDelta`、`minDelta` 是柱内 Delta 每一笔之后的最高与最低；

@@ -9,12 +9,12 @@ const LAYERS = ['delta', 'cvd', 'bid-ask', 'ask-bid-volume-difference', 'volume-
 test('chart-orderflow-studies', async ({ page }) => {
   await page.setViewportSize({ width: 680, height: 620 })
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 600, settings: { timeframe: 'M1' }, layers: LAYERS })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 6, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 6, undefined, { timeout: 20_000 })
   // 看用户看到的：Delta 那一格里，看得见的柱中 |Delta| 最大的那根蜡烛，实体中段的颜色跟 Delta 的正负对得上。
   // 副图的价格轴接上数据后会缓动一会儿，等它停下再看（取样对上为止）。
   const sample = () => page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()!
     const deltas = bars.map((bar) => {
       let delta = 0

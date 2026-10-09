@@ -5,7 +5,7 @@
 ## 一眼看完
 
 1. 给容器一个非零的宽高，`createChart(container, options)` 挂上图。
-2. 用 `attachDatafeed` 接上一个数据源，或者自己 `setData` / `update`。
+2. 用 `attachDatafeed` 接上一个数据源，或者自己往主序列里 `setData` / `update`。
 3. `setStudies` 加指标，`createPriceLine` 加价格线，`subscribeClick` 等订阅事件。
 4. 卸载时先摘数据源，再 `chart.remove()`。
 
@@ -39,9 +39,10 @@ const feed = attachDatafeed(chart, datafeed, {
 自己管加载时：
 
 ```ts
-chart.setData(bars)          // 整份换（换品种、换周期），视图复位
-chart.prependData(older)     // 往左补历史，视图不动，返回实际补了几根
-chart.update(latest)         // 同一根更新或新开一根；比最后一根旧的忽略
+const main = chart.mainSeries()
+main.setData(bars)           // 整份换（换品种、换周期），视图复位
+main.prependData(older)      // 往左补历史，视图不动，返回实际补了几根
+main.update(latest)          // 同一根更新或新开一根；比最后一根旧的忽略
 ```
 
 K 线的 `time` 是开盘时间（Unix 毫秒），按时间升序。没有数据就不画，引擎不放任何样本数据。

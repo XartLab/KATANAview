@@ -3,7 +3,7 @@ import { ChartModel } from '../model/chart-model'
 import type { ChartOptions, DeepPartial } from '../model/types'
 import { priceLine } from '../primitives/price-line'
 import { createChartView } from '../view/chart-view'
-import type { ChartApi } from './chart-api'
+import type { ChartApi, SeriesDataApi } from './chart-api'
 
 // createChart：把引擎挂到一个 DOM 容器上。数据与计算在 ChartModel（model/），画面、动效与输入在 ChartView（view/），
 // 这里只把公开接口接到两者上。
@@ -12,9 +12,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const model = new ChartModel(initial)
   const view = createChartView(container, model)
   const { time } = model
-
-  return {
-    element: view.element,
+  const main: SeriesDataApi = {
     setData(bars) {
       model.setData(bars)
       view.dataReset()
@@ -30,6 +28,11 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (kind !== 'ignored') view.dataUpdated(kind === 'update' ? previous : undefined)
     },
     bars: () => model.raw,
+  }
+
+  return {
+    element: view.element,
+    mainSeries: () => main,
     applyOptions(patch) {
       const { restyled } = model.applyOptions(patch)
       view.optionsChanged(restyled, Boolean(patch.colors))

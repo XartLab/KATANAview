@@ -88,7 +88,7 @@ test('看历史时来新 K 线，画面不被推走（照 TradingView）', async
   await page.evaluate(() => {
     const { chart, history } = window.harness
     const last = history[history.length - 1]
-    chart!.update({ ...last, time: last.time + 60_000, open: last.close, high: last.close, low: last.close, volume: 1 })
+    chart!.mainSeries().update({ ...last, time: last.time + 60_000, open: last.close, high: last.close, low: last.close, volume: 1 })
   })
   await page.waitForTimeout(300)
   const after = await range(page)

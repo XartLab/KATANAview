@@ -98,8 +98,8 @@ Nothing has been released yet. This entry describes what the engine does today.
   into one flat number array per bar (`PRICE_VOLUME` gives the layout, `priceVolumeRows` unpacks
   them), so a day of bars can be handed from a worker to the page without stalling it. Bars restart at the start of
   each UTC day, so a day's bars are the same however many days you load or whether you build them
-  from history or live. Several bars can open in the same millisecond; `update(bar, 'append')`
-  adds a new bar and `update(bar, 'replace')` changes the last one, and the chart keeps bars that
+  from history or live. Several bars can open in the same millisecond; the main series'
+  `update(bar, 'append')` adds a new bar and `update(bar, 'replace')` changes the last one, and the chart keeps bars that
   share a time as separate bars. Without a fixed interval (`intervalMs: null`), the crosshair time
   shows seconds.
 - **Draggable price lines.** Price lines created with `draggable: true` can be dragged up and down
@@ -127,8 +127,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   labels over the 3D picture. The GPU part ships as a separate entry (`@katanaview/chart/gpu`), so pages that only draw charts do not
   load three.js.
 - **A headless chart you drive from code.** `createChart` mounts the chart on a container and
-  returns the public API: data, options, viewport, coordinate conversion, events, studies and
-  primitives. The host application owns toolbars, legends, settings and instrument search.
+  returns the public API: options, viewport, coordinate conversion, events, studies and
+  primitives. Data goes into the main series from `chart.mainSeries()` (`setData`, `prependData`,
+  `update`, `bars`), as with a series in lightweight-charts; the time scale follows the main
+  series. The host application owns toolbars, legends, settings and instrument search.
 - **13 chart styles.** Candles, hollow candles, Heikin-Ashi, OHLC bars, volume-width candles,
   columns, high-low bars, line, line with markers, step line, HLC area, area and baseline.
   Switching style cross-fades the old picture out.
@@ -144,7 +146,7 @@ Nothing has been released yet. This entry describes what the engine does today.
 - **19 built-in studies.** SMA, EMA, Bollinger Bands, VWAP, Ichimoku, Parabolic SAR, RSI, MACD,
   stochastic, CCI, MFI, OBV, ADL, ADX, volume, Delta, CVD, bid/ask volume and balance of power.
   Studies that need `buyVolume` report it as missing instead of drawing a guess.
-- **A datafeed contract.** `attachDatafeed` loads history, pages further back as you scroll left,
+- **A datafeed contract.** `attachDatafeed` loads history into the main series, pages further back as you scroll left,
   merges live bars and reports its status. Bars can also be fetched for a time range. A datafeed
   may additionally provide tick trades (history by time range and a live stream) and a live order
   book that starts with a full snapshot and then sends changed levels; `OrderBook` keeps a book up

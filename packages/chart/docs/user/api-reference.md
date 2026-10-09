@@ -14,15 +14,21 @@
 | 接口 | 说明 |
 |---|---|
 | `createChart(container, options?)` | 挂到容器上，返回 `ChartApi`。 |
-| `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
-| `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
-| `update(bar, kind?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。 |
-| `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
+| `mainSeries()` | 主序列（`SeriesDataApi`），数据从这里给，见下表。时间轴按主序列排（照 TradingView），指标、足迹、TPO、Order Flow 都按它算。 |
 | `applyOptions(patch)` / `options()` | 改选项 / 读选项，见 [选项](options.md)。 |
 | `screenshot()` | 主层 + 上层合成的一张画布。 |
 | `remove()` | 摘掉图、停掉所有监听与动画。 |
 | `element` | 图的根元素。 |
-| `attachDatafeed(chart, feed, options)` | 接数据源，见 [数据源](datafeed.md)。返回 `{ detach() }`。 |
+| `attachDatafeed(chart, feed, options)` | 给主序列接数据源，见 [数据源](datafeed.md)。返回 `{ detach() }`。 |
+
+序列的数据（`SeriesDataApi`，照 lightweight-charts 的 `ISeriesApi`）：
+
+| 接口 | 说明 |
+|---|---|
+| `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
+| `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
+| `update(bar, kind?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。 |
+| `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
 
 ## 视图
 

@@ -5,7 +5,7 @@ import { SIM1, expectPanel, openPanel } from './support'
 
 async function openFootprint(page: Page, settings: Record<string, unknown> = {}) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'footprint', timeframe: 'M1', ...settings } })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
 }
 
@@ -14,7 +14,7 @@ test('chart-footprint', async ({ page }) => {
   await openFootprint(page)
   const check = await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const sums = bars.slice(-5).map((bar) => {
       let volume = 0
       for (let at = 1; at < bar.priceVolumes!.length; at += 5) volume += bar.priceVolumes![at]
@@ -50,7 +50,7 @@ test('chart-footprint-merge', async ({ page }) => {
   // 价位合并 10 个最小价位（#120）：SIM1 的最小价位 0.1，建柱时按 1 美元一档汇总，K 线的价也落在整数上。
   await openFootprint(page, { priceMerge: '10' })
   const check = await page.evaluate(() => {
-    const bars = window.panelHarness.chart()!.bars()
+    const bars = window.panelHarness.chart()!.mainSeries().bars()
     const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-9
     return {
       levels: bars.every((bar) => { for (let at = 0; at < bar.priceVolumes!.length; at += 5) if (!whole(bar.priceVolumes![at])) return false; return true }),

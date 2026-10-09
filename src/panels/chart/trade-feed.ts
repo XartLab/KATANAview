@@ -10,10 +10,9 @@ import type { FlowOpen } from '../kit/flow-protocol'
 /** 图表面板看的状态：数据源的状态，加上今天的柱建到了几成（0–1；不在建时没有），以及更早的柱为什么没补上。 */
 export type ChartStatus = FeedStatus & { building?: number; history?: string }
 
+/** 接柱的图：柱放进主序列，还差多少收柱写进现价标签的第二行。 */
 type TradeChart = {
-  setData(bars: readonly Bar[]): void
-  prependData(bars: readonly Bar[]): number
-  update(bar: Bar, kind?: UpdateKind): void
+  mainSeries(): { setData(bars: readonly Bar[]): void; prependData(bars: readonly Bar[]): number; update(bar: Bar, kind?: UpdateKind): void }
   applyOptions(patch: { lastPrice: { note: string | null } }): void
 }
 
@@ -38,8 +37,9 @@ export function attachTradeBars(chart: TradeChart, client: FlowClient, init: Omi
     if (!detached) onStatus(status)
   }
   report({})
+  const series = chart.mainSeries()
   // 先清掉上一种柱：今天的柱要建好几秒，这期间不该在新的周期名下显示旧的柱。
-  chart.setData([])
+  series.setData([])
   let note: string | null = null
   const showNote = (progress: BarProgress | null) => {
     const next = progressNote(progress)
@@ -53,7 +53,7 @@ export function attachTradeBars(chart: TradeChart, client: FlowClient, init: Omi
         else report({ loadingHistory: true })
         break
       case 'bars':
-        chart.setData(event.bars)
+        series.setData(event.bars)
         showNote(event.progress)
         today = event.bars.length
         report({ state: today > 0 ? 'ready' : 'empty', building: undefined })
@@ -61,14 +61,14 @@ export function attachTradeBars(chart: TradeChart, client: FlowClient, init: Omi
       case 'update':
         event.bars.forEach((bar, offset) => {
           const index = event.from + offset
-          chart.update(bar, index < today ? 'replace' : 'append')
+          series.update(bar, index < today ? 'replace' : 'append')
           today = Math.max(today, index + 1)
         })
         showNote(event.progress)
         if (status.state === 'empty') report({ state: 'ready' })
         break
       case 'older':
-        chart.prependData(event.bars)
+        series.prependData(event.bars)
         if (status.state === 'empty') report({ state: 'ready' })
         break
       case 'done':

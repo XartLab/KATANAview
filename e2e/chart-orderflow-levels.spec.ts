@@ -11,10 +11,10 @@ test('chart-orderflow-ratio', async ({ page }) => {
     settings: { timeframe: 'M1', chartType: 'footprint', footprintColors: 'none', footprintContent: 'none', pocHighlight: false, footprintValueArea: false },
     layers: [{ id: 'ratio', ref: 'imbalance-ratio', hidden: false, params: { ratio: 10000, ignoreZero: true } }],
   })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   const sample = () => page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()!
     const canvas = chart.screenshot()
     const ctx = canvas.getContext('2d')!
@@ -51,7 +51,7 @@ test('chart-orderflow-ratio-merge', async ({ page }) => {
     kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { timeframe: 'M1', chartType: 'footprint', priceMerge: '10' },
     layers: [{ id: 'ratio', ref: 'imbalance-ratio', hidden: false }],
   })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   await expect(page.locator('.kc-legend').first()).toContainText('失衡比率')
   await expectPanel(page, 'chart-orderflow-ratio-merge.png')
 })
@@ -60,10 +60,10 @@ test('chart-orderflow-max-level', async ({ page }) => {
   // 15 分钟柱看得见今天全部的柱。今天成交量最大的那一档：图的右边有一条 300px 的蓝线（CornflowerBlue），价格轴上标着它。
   // 线只有 2px 粗，价格轴上的标签上下都是蓝的：那一行从第一个蓝点到「往上 5px 也是蓝的」（标签）之间，减去标签 6px 的尖角，是线长。
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { timeframe: 'M15' }, layers: [{ id: 'max', ref: 'maximum-levels', hidden: false }] })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   const sample = () => page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const day = Math.floor(bars[bars.length - 1].time / 86_400_000) * 86_400_000
     const profile = new Map<number, { price: number; volume: number }>()
     for (const bar of bars) {
@@ -101,10 +101,10 @@ test('chart-orderflow-speed', async ({ page }) => {
   // 取每根柱零线上方 2px（太矮的柱跳过），主图取 K 线实体（实体太矮的跳过）。
   await page.setViewportSize({ width: 680, height: 520 })
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 480, settings: { timeframe: 'M1' }, layers: [{ id: 'speed', ref: 'speed-of-tape', hidden: false }] })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 2, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 2, undefined, { timeout: 20_000 })
   const sample = () => page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()!
     const canvas = chart.screenshot()
     const ctx = canvas.getContext('2d')!
