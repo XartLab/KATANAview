@@ -192,10 +192,25 @@ describe('数据控制器', () => {
 
     it('正在翻页时排在后面，不重复请求同一段', async () => {
       const { chart, feed, handle } = await open()
+      // 把翻页的那一次拉取拦住，在它还没回来时调 loadUntil。
+      const original = vi.mocked(feed.getBars).getMockImplementation()!
+      let release!: () => void
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      vi.mocked(feed.getBars).mockImplementationOnce(async (request) => {
+        await gate
+        return original(request)
+      })
       chart.scroll(10)
-      expect(await handle.loadUntil(0)).toBe('covered')
+      const until = handle.loadUntil(0)
+      await settle()
+      // 翻页还没回来：loadUntil 在等它，没有另发一份请求（初始一次 + 翻页一次）。
+      expect(feed.getBars).toHaveBeenCalledTimes(2)
+      release()
+      expect(await until).toBe('covered')
       expect(chart.bars).toHaveLength(1200)
-      // 初始一次 + 翻页一次（700→200）+ 补剩下的 200 根一次，没有哪一段拉了两遍。
+      // 翻页（700→200）之后 loadUntil 只补剩下的 200 根，没有哪一段拉了两遍。
       const ends = vi.mocked(feed.getBars).mock.calls.map(([request]) => request.end)
       expect(new Set(ends).size).toBe(ends.length)
     })
