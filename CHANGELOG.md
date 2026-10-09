@@ -93,6 +93,15 @@ Nothing has been released yet. This entry describes what the application does to
   switch back to time bars. Where a time bar shows its countdown, the last-price label says how
   far the forming bar is from closing, as ATAS's Bar Timer does: trades, volume or delta left, or
   the ticks to the nearer closing price for Range, Renko and Reversal.
+- **Compare symbols.** "叠加品种…" (Compare symbol) in the chart's overlay menu, or Shift+C, opens
+  symbol search in compare mode, as in TradingView. "相同百分比坐标轴" (same percent scale) lays the
+  chosen symbol over the chart and switches the price axis to percent, so every line starts from the
+  first visible bar; "新价格坐标轴" (new price scale) puts the first compared symbol on a left price
+  axis and later ones on scales of their own. Compared symbols follow the chart's bars, load older
+  history together with it when you scroll left, and take the series colours in a fixed order. Each
+  has a legend row with its close, where you can hide it, open its settings (axis, line, area,
+  candles or bars, colour) or remove it; the object tree lists them in their own section. Agents add
+  one with `addLayer` and `ref: 'compare'`.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate

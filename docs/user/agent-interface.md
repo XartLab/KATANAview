@@ -44,7 +44,11 @@ window.katana.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'abov
 
 品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。
 换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
-数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
+数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`），可以带 `params`（只写与默认值不同的项，
+如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
+比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
+样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
+如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`。
 
 ## 规矩
 

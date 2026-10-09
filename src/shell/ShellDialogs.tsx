@@ -10,6 +10,8 @@ import { Toggle } from '../ui/Toggle'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { Led } from '../ui/Led'
 import type { ConsoleController } from '../workspace/store'
+import { findWidget } from '../workspace/model'
+import { specFor } from '../panels/registry'
 import { AlertDialog } from './AlertDialog'
 import { SoundDialog } from './SoundDialog'
 import { SymbolSearch } from './SymbolSearch'
@@ -24,6 +26,9 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
   const lists = useSelector(controller.store, (state) => state.prefs.watchlists)
   const adding = instruments?.mode === 'watchlist' ? resolveWatchlist(lists, instruments.list) : null
   const picked = adding ? new Set(watchlistSymbols(adding)) : undefined
+  // 打开品种搜索的面板：能对比的（图表）出「图表对比」那一栏，选了就按面板自己的做法加上去。
+  const target = instruments?.widgetId ? findWidget(controller.store.state.workspace, instruments.widgetId)?.widget ?? null : null
+  const compare = target ? specFor(target.kind).compare : undefined
   // 往自选里加：点一下加、再点一下去掉（照 OpenMarket 的勾选），窗口不关，说一句加上了没有。
   const toggle = (list: Watchlist, ref: string): string => {
     const { action, done } = toggleSymbol(list, ref)
@@ -32,12 +37,17 @@ export function ShellDialogs({ dialog, controller, onClose, onOpen }: { dialog: 
   }
   return <>
     <ConnectionsDialog open={dialog?.type === 'connections'} onOpenChange={close} connections={connections} onToggle={(id, on) => controller.setConnection(id, on)} />
-    <SymbolSearch dialog={instruments} directory={directory} picked={picked} onOpenChange={close} onConnect={() => onOpen({ type: 'connections' })}
+    <SymbolSearch dialog={instruments} directory={directory} picked={picked} canCompare={compare !== undefined} onOpenChange={close} onConnect={() => onOpen({ type: 'connections' })}
       onFormula={() => onOpen({ type: 'unbuilt', name: '公式品种', reference: 'OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图' })}
       onRetry={() => loadDirectory(connections, true)}
-      onPick={(ref) => {
+      onPick={(ref, scale) => {
         if (adding) return toggle(adding, ref)
-        if (instruments?.widgetId) controller.panelAction(instruments.widgetId, { type: 'symbol', symbol: ref })
+        if (target && compare && scale) {
+          for (const action of compare(ref, scale, target.config)) {
+            const result = controller.panelAction(target.id, action)
+            if (!result.ok) return result.message
+          }
+        } else if (instruments?.widgetId) controller.panelAction(instruments.widgetId, { type: 'symbol', symbol: ref })
         onClose()
       }} />
     <SoundDialog open={dialog?.type === 'sound'} onOpenChange={close} controller={controller} />

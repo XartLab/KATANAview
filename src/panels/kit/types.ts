@@ -70,7 +70,8 @@ export type PanelAction =
   | { type: 'moveTool'; id: string; to: number }
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
-  | { type: 'addLayer'; ref: string }
+  /** params：只存与默认值不同的项（例：比较图层的品种）。 */
+  | { type: 'addLayer'; ref: string; params?: LayerParams }
   | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean; params?: LayerParams }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
@@ -141,13 +142,18 @@ export type PanelSpec = {
   /** 单独成页的小节（如 Footprint）：在左栏和主页并列，页内按字段 group 分小节。 */
   objectTabs?: readonly string[]
   /** 图层（如图上的指标）在设置左栏的名字。 */
-  layerName?: (ref: string) => string
+  layerName?: (layer: Layer) => string
   /** 图层页上两处说法：显示开关、移除按钮（省略时是图表的「在图上显示」「从图上移除」；磁带的提醒叫「启用」「删掉」）。 */
   layerCopy?: { show: string; remove: string }
-  /** 图层是指标：加图层时记进跨工作区的「最近使用的指标」（只有图表是）。 */
-  indicatorLayers?: boolean
+  /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
+  indicatorLayers?: (ref: string) => boolean
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (ref: string) => readonly LayerInput[] | string
+  /**
+   * 品种搜索里选了「图表对比」的一项（相同百分比坐标轴 / 新价格坐标轴）后怎么加到这个面板上，返回要执行的动作。
+   * 没有的面板不能对比，品种搜索里不出那一栏。
+   */
+  compare?: (symbol: string, scale: 'percent' | 'scale', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>

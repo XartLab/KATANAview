@@ -1,4 +1,4 @@
-import type { FieldSpec, Layer, PanelConfig, PanelSpec } from './types'
+import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
 
 // 设置窗的结构（照 OpenMarket 高级设置）：左栏是对象——面板主页、单独成页的小节（Footprint）、图上每个图层；
 // 右边一页往下滚，分小节。纯函数，UI 与测试共用。
@@ -8,7 +8,7 @@ export type SettingsPage = { id: string; name: string; kind: 'panel' | 'object' 
 
 export const PANEL_PAGE = 'panel'
 
-export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (ref: string) => string): SettingsPage[] {
+export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (layer: Layer) => string): SettingsPage[] {
   const objectTabs = new Set(spec.objectTabs ?? [])
   const fieldsOf = (tab: string) => spec.fields.filter((field) => field.tab === tab)
   const sections: SettingsSection[] = spec.tabs
@@ -29,7 +29,7 @@ export function settingsPages(spec: PanelSpec, config: PanelConfig, layerName: (
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，左栏才分得开。
   const seen = new Map<string, number>()
   for (const layer of config.layers) {
-    const name = layerName(layer.ref)
+    const name = layerName(layer)
     const count = (seen.get(name) ?? 0) + 1
     seen.set(name, count)
     pages.push({ id: layer.id, name: count > 1 ? `${name} ${count}` : name, kind: 'layer', sections: [], layer })
@@ -43,4 +43,10 @@ export function locateSettings(pages: readonly SettingsPage[], target: string | 
   if (pages.some((page) => page.id === target)) return { page: target }
   const owner = pages.find((page) => page.sections.some((section) => section.id === target))
   return owner ? { page: owner.id, section: target } : { page: PANEL_PAGE }
+}
+
+/** 图层页的「重置」：只清这一页上的参数，不在页上的（比较图层的品种）留着。 */
+export function resetLayerParams(params: LayerParams, inputs: readonly LayerInput[] | string): LayerParams {
+  const keys = typeof inputs === 'string' ? [] : inputs.map((input) => input.key)
+  return Object.fromEntries(Object.entries(params).filter(([key]) => !keys.includes(key)))
 }

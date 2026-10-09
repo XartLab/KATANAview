@@ -163,10 +163,11 @@ export function isLayer(value: unknown): value is Layer {
     && (layer.params === undefined || isLayerParams(layer.params))
 }
 
-export function addLayer(config: PanelConfig, ref: string, id: string): PanelConfig | string {
+export function addLayer(config: PanelConfig, ref: string, id: string, params?: LayerParams): PanelConfig | string {
   if (!ref) return '没有指定指标'
   if (config.layers.length >= MAX_LAYERS) return `最多 ${MAX_LAYERS} 个`
-  const layer: Layer = { id, ref, hidden: false }
+  if (params !== undefined && !isLayerParams(params)) return '参数不合法'
+  const layer: Layer = { id, ref, hidden: false, ...(params && Object.keys(params).length ? { params } : {}) }
   return { ...config, layers: [...config.layers, layer] }
 }
 

@@ -1,4 +1,5 @@
 import { CalendarDays, Camera, ChartCandlestick, Eye, Grid3x3, LayoutGrid, Layers, Link2, ListTree, MousePointer2, PanelRight, Pencil, Scaling, Settings } from 'lucide-react'
+import { parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
@@ -15,10 +16,14 @@ import { ObjectTreeDialog } from './ObjectTreeDialog'
 import { AXIS_LABEL, BAR_TYPES, FOOTPRINT_COLORS, FOOTPRINT_CONTENT, FOOTPRINT_MODE, ORDER_FLOW_MINUTES, ORDER_FLOW_SHAPES, ORDER_FLOW_TRADES, PRICE_MERGE, TPO_DISPLAY, TPO_PERIODS, CHART_TYPE_GROUPS, CHART_TYPES, choice, chooseTimeframe, COLOR_HINT, CURSORS, hideEntries, labelOf, scaleEntries, SCALES, SESSIONS, set, timeframeEntries, timeframeLabel, TIMEFRAMES, toggle } from './shared'
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
+import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
 // 没有行情连接时只显示空态，不画任何样本 K 线。
+
+/** 图上有几个指标（比较的品种不算）。 */
+const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
 const fields: FieldSpec[] = [
   { key: 'barType', label: '柱类型', tab: 'interval', type: 'enum', default: 'time', options: BAR_TYPES, sync: 'interval' },
@@ -199,7 +204,7 @@ const tools: ToolSpec[] = [
   {
     id: 'indicators', label: '指标', side: 'left',
     render: (ctx) => <button type="button" className="kc-tool kc-tool-text" title="指标（/）" onClick={() => ctx.openPanelDialog('indicators')}>
-      指标{ctx.instance.config.layers.length > 0 && <span className="kc-tool-count">{ctx.instance.config.layers.length}</span>}
+      指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
     </button>,
     menu: (ctx) => ({ type: 'item', label: '指标', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') }),
   },
@@ -285,9 +290,14 @@ export const chartSpec: PanelSpec = {
   fields,
   settingsTitle: '主图',
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
-  layerName: (ref) => indicatorDef(ref)?.name ?? ref,
-  indicatorLayers: true,
-  layerInputs,
+  layerName: (layer) => isCompare(layer) ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}` : indicatorDef(layer.ref)?.name ?? layer.ref,
+  indicatorLayers: (ref) => ref !== COMPARE_REF,
+  layerInputs: (ref) => ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(ref),
+  // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
+  compare: (symbol, scale, config) => {
+    const color = getComputedStyle(document.documentElement).getPropertyValue(compareColorToken(config.layers.filter(isCompare).length)).trim()
+    return compareActions(symbol, scale, color)
+  },
   tools,
   Body: ChartBody,
   dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog },

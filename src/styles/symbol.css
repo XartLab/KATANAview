@@ -30,7 +30,8 @@
 .kc-ss-eyebrow { padding: 0 4px 6px; color: var(--ink-300); font: 700 10px/1.4 var(--font-sans); }
 .kc-ss-options { display: flex; flex-direction: column; gap: 2px; }
 .kc-ss-options button { display: flex; align-items: center; gap: 9px; height: 30px; padding: 6px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-300); text-align: left; font: 500 12px/1 var(--font-sans); cursor: pointer; transition: background-color .1s, color .1s; }
-.kc-ss-options button:hover { background: rgba(255,255,255,.04); color: var(--ink-100); }
+.kc-ss-options button:hover:not(:disabled) { background: rgba(255,255,255,.04); color: var(--ink-100); }
+.kc-ss-options button:disabled { opacity: .45; cursor: not-allowed; }
 .kc-ss-options button[aria-checked="true"] { background: rgba(255,255,255,.09); color: var(--ink-100); font-weight: 600; }
 .kc-ss-options button span { flex: 1; }
 .kc-ss-options .kc-ss-check { color: var(--ink-100); }
@@ -128,6 +129,9 @@
 .kc-legend-venue { display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
 .kc-legend-venue:hover { filter: brightness(1.25); }
 .kc-legend-venue .kc-venue-logo, .kc-legend-venue .kc-venue-mark, .kc-qs-pill .kc-venue-logo, .kc-qs-pill .kc-venue-mark { border-radius: 4px; }
+/* 比较品种图例行里的交易所 logo：只标出来，不能点。 */
+.kc-legend-mark { display: inline-grid; place-items: center; }
+.kc-legend-mark .kc-venue-logo, .kc-legend-mark .kc-venue-mark { border-radius: 4px; }
 
 /* ── 搜索结果：中栏资产（asset-row）、右栏交易场所（venue-row）── */
 .kc-asset-icon { display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; }

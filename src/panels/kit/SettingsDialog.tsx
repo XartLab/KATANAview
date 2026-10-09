@@ -12,7 +12,7 @@ import { Toggle } from '../../ui/Toggle'
 import { Led } from '../../ui/Led'
 import { orderedTools, resolveColumns } from './config'
 import { PanelState } from './PanelState'
-import { PANEL_PAGE, locateSettings, settingsPages, type SettingsPage, type SettingsSection } from './settings-model'
+import { PANEL_PAGE, locateSettings, resetLayerParams, settingsPages, type SettingsPage, type SettingsSection } from './settings-model'
 import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 
 // 唯一的面板设置窗，照 OpenMarket 高级设置：左栏是对象（主图 / Footprint / 图上每个指标），右边一页往下滚、分小节，每节「↻ 重置」；
@@ -26,7 +26,7 @@ export function SettingsDialog({ ctx, open, target, onTarget, onOpenChange, titl
   onOpenChange: (open: boolean) => void
   title: string
 }) {
-  const pages = settingsPages(ctx.spec, ctx.instance.config, (ref) => ctx.spec.layerName?.(ref) ?? ref)
+  const pages = settingsPages(ctx.spec, ctx.instance.config, (layer) => ctx.spec.layerName?.(layer) ?? layer.ref)
   const spot = locateSettings(pages, target || undefined)
   const page = pages.find((item) => item.id === spot.page) ?? pages[0]
   const content = useRef<HTMLDivElement>(null)
@@ -99,6 +99,7 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
     else next[input.key] = value
     ctx.dispatch({ type: 'layer', id: layer.id, params: next })
   }
+  const kept = resetLayerParams(params, inputs)
   return <>
     <div className="kc-settings-section">
       <div className="kc-settings-section-head"><span className="k-label">显示</span></div>
@@ -111,7 +112,7 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
     <div className="kc-settings-section">
       <div className="kc-settings-section-head">
         <span className="k-label">参数</span>
-        {typeof inputs !== 'string' && inputs.length > 0 && <button type="button" className="kc-section-reset" disabled={Object.keys(params).length === 0} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, params: {} })}><RotateCcw />重置</button>}
+        {typeof inputs !== 'string' && inputs.length > 0 && <button type="button" className="kc-section-reset" disabled={Object.keys(params).length === Object.keys(kept).length} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, params: kept })}><RotateCcw />重置</button>}
       </div>
       {typeof inputs === 'string'
         ? <PanelState tag="无参数" title={inputs} />
