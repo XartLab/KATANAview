@@ -78,3 +78,14 @@ test('overlay-scale', async ({ page }) => {
   })
   await expect(page).toHaveScreenshot('overlay-scale.png')
 })
+
+test('left-axis', async ({ page }) => {
+  // 左价格轴：累计 Delta 画成线放在左轴上，左轴有刻度与最新值标签；主序列在右轴上不变。
+  await open(page)
+  await page.evaluate(async () => {
+    window.harness.chart!.addSeries('line', { color: '#4fa3ff', priceScaleId: 'left' }).setData(window.harness.cvd)
+    await window.harness.frames(3)
+  })
+  await page.waitForTimeout(800)
+  await expect(page).toHaveScreenshot('left-axis.png')
+})

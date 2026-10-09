@@ -39,7 +39,7 @@ function frame(flow: Partial<OrderFlowOptions> = {}): Frame {
   const price = new PriceScale(options.priceScale)
   price.setHeight(200)
   price.autoFit(98, 104, 101)
-  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, dpr: 1 } }
+  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
 }
 
 const extent = { from: 0, to: 4 }

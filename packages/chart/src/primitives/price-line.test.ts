@@ -34,7 +34,7 @@ function frame(primitives: Frame['primitives']): Frame {
   const price = new PriceScale(options.priceScale)
   price.setHeight(300)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 2, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, dpr: 1 }, primitives }
+  return { bars, time, price, options, precision: 2, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 }, primitives }
 }
 
 const strokes = (calls: Call[], color: string) => calls.filter((call) => call.op === 'stroke' && call.stroke === color)

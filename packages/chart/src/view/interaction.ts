@@ -6,10 +6,11 @@ import type { ChartPrimitive, PrimitiveDrag, PrimitiveHit } from '../primitives/
 import type { Layout } from '../render/frame'
 import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 
-// 指针与滚轮（照 TradingView）：拖图平移（竖直拖动转手动价格轴）、拖价格轴拉伸、拖时间轴缩放、拖分隔线调窗格高度；
+// 指针与滚轮（照 TradingView）：拖图平移（竖直拖动转手动价格轴）、拖价格轴（左右两边）拉伸、拖时间轴缩放、拖分隔线调窗格高度；
 // 双击价格轴回自动、双击时间轴复位、双击分隔线恢复默认高度；图表区域里的单击 / 双击发事件。
 // 按在能拖的可画层上（价格线开了 draggable）就拖它，不平移图表（照 TradingView 拖委托线、告警线）；Esc 取消。
 // 滚轮与触控板照 OpenMarket 分开处理（换算在 wheel.ts）。这里只把输入翻译成对视图的操作，状态与画法在 chart-view.ts。
+// 坐标一进来就换成相对绘图区（减掉左价格轴的宽），x 小于 0 是左价格轴。
 
 /** 视图给输入处理的操作。 */
 export type InteractionHost = {
@@ -35,17 +36,19 @@ export type InteractionHost = {
   dblClick(event: ChartMouseEvent): void
 }
 
-export type Region = 'pane' | 'price' | 'time' | 'corner' | 'separator'
+/** left：左价格轴（只有主图那一格的那一段，下面几格的左边是空的，算 corner）。 */
+export type Region = 'pane' | 'price' | 'left' | 'time' | 'corner' | 'separator'
 
 const VERTICAL_DEAD_ZONE = 6
 /** 按下后挪过 3px 以上的松手不算单击。 */
 const CLICK_SLOP = 3
-const CURSORS: Record<Region, string> = { pane: 'crosshair', price: 'ns-resize', time: 'ew-resize', corner: 'default', separator: 'row-resize' }
+const CURSORS: Record<Region, string> = { pane: 'crosshair', price: 'ns-resize', left: 'ns-resize', time: 'ew-resize', corner: 'default', separator: 'row-resize' }
 const LAYERS = ['top', 'normal', 'bottom'] as const
 
 type Drag =
   | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean; moved: boolean }
   | { kind: 'price'; pane: number; x: number; y: number }
+  | { kind: 'left'; x: number; y: number }
   | { kind: 'time'; x: number; y: number }
   | { kind: 'separator'; index: number; y: number; stretches: number[]; heights: number[] }
   | { kind: 'primitive'; pane: number; handle: PrimitiveDrag; x: number; y: number; moved: boolean }
@@ -70,8 +73,9 @@ export function attachInteraction(host: InteractionHost): Interaction {
 
   const region = (x: number, y: number): Region => {
     const right = x >= layout.paneWidth
-    if (y >= layout.paneHeight) return right ? 'corner' : 'time'
+    if (y >= layout.paneHeight) return right || x < 0 ? 'corner' : 'time'
     if (model.panes.length > 1 && separatorAt(model.boxes(), y) >= 0) return 'separator'
+    if (x < 0) return model.leftScale() && paneIndex(y) === 0 ? 'left' : 'corner'
     return right ? 'price' : 'pane'
   }
 
@@ -81,9 +85,10 @@ export function attachInteraction(host: InteractionHost): Interaction {
     return index >= 0 ? index : Math.max(0, model.panes.findIndex((pane) => y < pane.box.top) - 1)
   }
 
+  /** 指针在哪：x 相对绘图区（左价格轴右边），y 相对图表顶部。 */
   const local = (event: { clientX: number; clientY: number }) => {
     const rect = overlay.getBoundingClientRect()
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    return { x: event.clientX - rect.left - layout.leftWidth, y: event.clientY - rect.top }
   }
 
   /** 鼠标下面的可画层：从最上层、最后挂上的往下找，第一个命中的算。 */
@@ -150,6 +155,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
       if (!drag.vertical && Math.abs(drag.dy) > VERTICAL_DEAD_ZONE) { drag.vertical = true; scale.shift(drag.dy) } else if (drag.vertical) scale.shift(dy)
       host.moveCrosshair(point.x, point.y)
     } else if (drag.kind === 'price') model.panes[drag.pane].price.stretch(Math.exp(dy * 0.004))
+    else if (drag.kind === 'left') model.leftScale()?.stretch(Math.exp(dy * 0.004))
     else { host.cancelZoom(); model.time.setSpacing(model.time.barSpacing * Math.exp(dx * 0.004)) }
     host.invalidate()
   })
@@ -169,6 +175,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
       return
     }
     if (where === 'time') { drag = { kind: 'time', x: point.x, y: point.y }; return }
+    if (where === 'left') { drag = { kind: 'left', x: point.x, y: point.y }; return }
     const pane = paneIndex(point.y)
     const hit = where === 'pane' ? hitAt(point.x, point.y) : null
     if (hit?.drag) { drag = { kind: 'primitive', pane, handle: hit.drag, x: point.x, y: point.y, moved: false }; return }
@@ -210,6 +217,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
       return
     }
     if (where === 'price') model.panes[paneIndex(point.y)].price.setOptions({ autoScale: true })
+    else if (where === 'left') model.leftScale()?.setOptions({ autoScale: true })
     else if (where === 'time') host.animateReset()
     else if (where === 'separator') model.resetStretches()
     else return
@@ -221,6 +229,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'price') model.panes[paneIndex(point.y)].price.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
+    else if (where === 'left') model.leftScale()?.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
     else {
       const action = wheelAction(event, { ctrlHeld, windows, page: layout.height, now: event.timeStamp, residue })
       if (action.kind === 'pan') { host.stopMotion(); model.time.pan(-action.dx); host.wheelPanned() }

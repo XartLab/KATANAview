@@ -31,7 +31,7 @@ function frame(patch: DeepPartial<ChartOptions> = {}, spacing = 20): Frame {
   const price = new PriceScale(options.priceScale)
   price.setHeight(200)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, dpr: 1 } }
+  return { bars, time, price, options, precision: 0, now: 0, layout: { width: 460, height: 228, paneWidth: 400, paneHeight: 200, axisWidth: 60, axisHeight: 28, leftWidth: 0, dpr: 1 } }
 }
 
 const extent = { from: 0, to: 3 }

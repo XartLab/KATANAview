@@ -13,8 +13,11 @@ import { px } from './canvas'
 // 全部在设备像素里画（坐标 × dpr 再取整），线条与实体边缘清晰。窗格内容在平移到窗格顶部的坐标系里画，
 // 所以 K 线和指标的画法不用关心自己在第几格。
 
-/** paneHeight 是全部窗格加分隔线的总高（时间轴在它下面）。 */
-export type Layout = { width: number; height: number; paneWidth: number; paneHeight: number; axisWidth: number; axisHeight: number; dpr: number }
+/**
+ * paneHeight 是全部窗格加分隔线的总高（时间轴在它下面）。leftWidth 是左价格轴的宽（没有左轴时 0）：绘图区从它往右，
+ * 窗格里的东西都在平移到绘图区左边的坐标系里画（x 相对绘图区，照 lightweight-charts 的坐标相对窗格）。
+ */
+export type Layout = { width: number; height: number; paneWidth: number; paneHeight: number; axisWidth: number; axisHeight: number; leftWidth: number; dpr: number }
 
 /** 一个窗格：主图（K 线 + 叠加指标）或一个副图指标。format 是这格价格轴的数字格式。 */
 export type PaneView = {
@@ -39,7 +42,8 @@ export type SeriesView = {
   up: string
   down: string
   points: readonly SeriesPoint[]
-  label: { price: number; text: string; background: string } | null
+  /** 最新值标签，axis 是标在哪边的价格轴。 */
+  label: { price: number; text: string; background: string; axis: 'right' | 'left' } | null
 }
 
 export type Frame = {
@@ -55,8 +59,10 @@ export type Frame = {
   panes?: readonly PaneView[]
   /** 加上的序列（画在主图上，按加的先后）；省略时没有。 */
   series?: readonly SeriesView[]
-  /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组。 */
-  ticks?: { price: readonly (readonly FadedPriceTick[])[]; time: readonly FadedTimeTick[] }
+  /** 左价格轴（有序列放在左轴上才有）：只管主图那一格。format 是左轴的数字格式。 */
+  leftAxis?: { price: PriceScale; format: (value: number) => string }
+  /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组，left 是左价格轴的。 */
+  ticks?: { price: readonly (readonly FadedPriceTick[])[]; time: readonly FadedTimeTick[]; left?: readonly FadedPriceTick[] }
   /** 刚补进来的历史（序号 < before）还在淡入：盖一层 alpha 的背景色。 */
   reveal?: { before: number; alpha: number }
   /** 现价标签涨跌换色时，旧底色还在淡出（照 OpenMarket 200ms 交叉淡化）。 */
@@ -82,14 +88,15 @@ export type Crosshair = { index: number; y: number }
 const TIME_LABEL_DISTANCE = 90
 const PRICE_TICK_SPACING = 36
 
-/** 这一帧应该有的刻度（不带淡入淡出）：价格按窗格分组，时间带 K 线时间做键。 */
-export function tickCandidates(frame: Frame): { price: number[][]; time: { index: number; time: number; label: string }[] } {
-  if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [] }
+/** 这一帧应该有的刻度（不带淡入淡出）：价格按窗格分组，时间带 K 线时间做键，left 是左价格轴的（没有左轴是空的）。 */
+export function tickCandidates(frame: Frame): { price: number[][]; time: { index: number; time: number; label: string }[]; left: number[] } {
+  const left = frame.leftAxis ? frame.leftAxis.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price) : []
+  if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [], left }
   const extent = visibleExtent(frame)
   const marks = frame.marks ?? new TimeMarks()
   marks.sync(frame.bars, frame.options.timeZone)
   const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
-  return { price: panesOf(frame).map((pane) => paneTable(pane) ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time }
+  return { price: panesOf(frame).map((pane) => paneTable(pane) ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)), time, left }
 }
 
 /** 这一格画成表格时的表格（指标输出了 table）；不是返回 null。表格的格没有价格刻度、十字线不画横线。 */

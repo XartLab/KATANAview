@@ -1,9 +1,9 @@
 import { PANE_SEPARATOR } from '../model/panes'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import type { FadedPriceTick, FadedTimeTick, Frame, PaneView } from './frame'
-import { PILL } from './price-labels'
+import { labelBand, paintValueLabels, PILL, type PlacedLabel } from './price-labels'
 
-// 网格与坐标轴：轴底色与轴线、窗格分隔线、价格与时间刻度文字（带淡入淡出的透明度）。
+// 网格与坐标轴：轴底色与轴线、窗格分隔线、价格与时间刻度文字（带淡入淡出的透明度）；左价格轴（有序列放在左轴上才有）。
 
 /** 价格轴上被标签占着的竖向范围（窗格内的 y）。 */
 export type Band = { top: number; bottom: number }
@@ -63,4 +63,42 @@ export function drawAxes(ctx: Ctx, frame: Frame, panes: readonly PaneView[], pri
     ctx.fillText(tick.label, px(x, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))
   }
   ctx.globalAlpha = 1
+}
+
+/**
+ * 左价格轴（#144）：跟右轴镜像，在整张图的坐标系里画（左轴从 0 到 leftWidth）。底色铺满整列，靠绘图区那边一条轴线；
+ * 时间轴的线与窗格分隔线接过来。刻度与标签只在主图那一格（加上的序列只在主图上），字靠绘图区右对齐；被标签盖住的刻度不画。
+ */
+export function drawLeftAxis(ctx: Ctx, frame: Frame, panes: readonly PaneView[], ticks: readonly FadedPriceTick[], labels: readonly PlacedLabel[]) {
+  const { layout, options } = frame
+  const axis = frame.leftAxis
+  if (!axis || layout.leftWidth <= 0) return
+  const { dpr } = layout
+  const colors = options.colors
+  const line = Math.max(1, Math.floor(dpr))
+  const width = px(layout.leftWidth, dpr)
+  ctx.fillStyle = colors.background
+  ctx.fillRect(0, 0, width, px(layout.height, dpr))
+  ctx.fillStyle = colors.axisLine
+  ctx.fillRect(width - line, 0, line, px(layout.paneHeight, dpr))
+  ctx.fillRect(0, px(layout.paneHeight, dpr), width, line)
+  for (const pane of panes.slice(0, -1)) ctx.fillRect(0, px(pane.top + pane.height, dpr), width, Math.max(line, px(PANE_SEPARATOR, dpr)))
+  const main = panes[0]
+  ctx.font = scaleFont(options.font, dpr)
+  ctx.fillStyle = colors.text
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'right'
+  const size = fontSize(options.font)
+  const bands = labels.map(labelBand)
+  for (const tick of ticks) {
+    const y = axis.price.yOf(tick.price)
+    if (y < 6 || y > main.height - 6 || tickHidden(y, size, bands)) continue
+    ctx.globalAlpha = tick.alpha
+    ctx.fillText(axis.format(tick.price), px(layout.leftWidth - PILL.notch - PILL.padding, dpr), px(main.top + y, dpr))
+  }
+  ctx.globalAlpha = 1
+  ctx.save()
+  ctx.translate(0, px(main.top, dpr))
+  paintValueLabels(ctx, frame, labels, 'left')
+  ctx.restore()
 }

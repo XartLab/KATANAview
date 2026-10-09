@@ -63,6 +63,8 @@ export type ChartView = {
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
+  /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
+  paneInfo(): PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
@@ -72,7 +74,7 @@ export type ChartView = {
 
 export function createChartView(container: HTMLElement, model: ChartModel): ChartView {
   const { time } = model
-  const layout: Layout = { width: 0, height: 0, paneWidth: 0, paneHeight: 0, axisWidth: MIN_AXIS_WIDTH, axisHeight: AXIS_HEIGHT, dpr: 1 }
+  const layout: Layout = { width: 0, height: 0, paneWidth: 0, paneHeight: 0, axisWidth: MIN_AXIS_WIDTH, axisHeight: AXIS_HEIGHT, leftWidth: 0, dpr: 1 }
   let crosshair: Crosshair | null = null
   let hoverSeparator = -1
   let frameRequest = 0
@@ -99,6 +101,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let lastFrameAt = 0
   const priceFaders = new Map<string, Fader<number>>()
   const timeFader = new Fader<{ time: number; label: string }>()
+  const leftFader = new Fader<number>()
   const marks = new TimeMarks()
   const footprints = new FootprintCache()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
@@ -185,12 +188,19 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     })
   }
 
+  function leftAxis(): Frame['leftAxis'] {
+    const price = model.leftScale()
+    return price ? { price, format: model.leftFormat() } : undefined
+  }
+
   /** 这一帧的刻度，带淡入淡出。百分比坐标的刻度随基准变，不做淡入淡出。 */
   function fadedTicks(base: Frame, now: number): Frame['ticks'] {
     const raw = tickCandidates(base)
     const instant = snapTicks
     snapTicks = false
     for (const id of priceFaders.keys()) if (!model.panes.some((pane) => pane.id === id)) priceFaders.delete(id)
+    leftFader.sync(raw.left.map((value) => [String(value), value] as const), now, instant)
+    const leftTicks = leftFader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
     const priceTicks = model.panes.map((pane, index) => {
       let fader = priceFaders.get(pane.id)
       if (!fader) { fader = new Fader<number>(); priceFaders.set(pane.id, fader) }
@@ -202,14 +212,15 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const index = indexOfTime(shown, entry.value.time)
       return index < 0 ? [] : [{ index, label: entry.value.label, alpha: entry.alpha }]
     })
-    return { price: priceTicks, time: timeTicks }
+    return { price: priceTicks, time: timeTicks, left: leftTicks }
   }
 
-  const ticksMoving = (now: number) => timeFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
+  const ticksMoving = (now: number) => timeFader.active(now) || leftFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
       bars: shown, time, price: model.price, options: model.options, precision: model.precision, layout, now: Date.now(), clock: now, panes: paneViews(), series: seriesViews(), marks, footprints, primitives,
+      leftAxis: leftAxis(),
       last: model.last(),
       reveal: reveal ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) } : undefined,
       labelFade: labelColor?.from ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) } : undefined,
@@ -259,7 +270,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     }
     for (const series of model.added) {
       const label = model.seriesLabel(series)
-      if (label) samples.push(label.text)
+      if (label?.axis === 'right') samples.push(label.text)
     }
     const { countdown, note } = model.options.lastPrice
     if (countdown && note) {
@@ -271,17 +282,34 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
   }
 
+  /** 左价格轴要多宽：跟右轴一样按最宽的胶囊文字量（左轴的上下沿、左轴上序列的最新值），最少 56px；没有左轴是 0。 */
+  function measureLeft() {
+    const left = model.leftScale()
+    if (!left) return 0
+    const ctx = surface.mainCtx
+    ctx.font = pillFont(model.options.font, layout.dpr)
+    const format = model.leftFormat()
+    const samples = [format(left.priceAt(0)), format(left.priceAt(left.height))]
+    for (const series of model.added) {
+      const label = model.seriesLabel(series)
+      if (label?.axis === 'left') samples.push(label.text)
+    }
+    const widest = Math.max(...samples.map((text) => ctx.measureText(text).width)) / layout.dpr
+    return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
+  }
+
   function relayout(device?: DeviceSize) {
     const size = surface.measure(device)
     layout.dpr = size.dpr
     layout.width = size.width
     layout.height = size.height
-    applyAxisWidth(layout.axisWidth)
+    applyAxisWidth(layout.axisWidth, layout.leftWidth)
   }
 
-  function applyAxisWidth(width: number) {
+  function applyAxisWidth(width: number, left: number) {
     layout.axisWidth = width
-    layout.paneWidth = Math.max(0, layout.width - width)
+    layout.leftWidth = left
+    layout.paneWidth = Math.max(0, layout.width - width - left)
     layout.paneHeight = Math.max(0, layout.height - AXIS_HEIGHT)
     time.setWidth(layout.paneWidth)
     model.layoutPanes(layout.paneHeight)
@@ -338,7 +366,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       snapScales = false
       model.fit(shown, how, layout.paneWidth, primitiveExtent)
       const width = measureAxis()
-      if (Math.abs(width - layout.axisWidth) > 2) { applyAxisWidth(width); model.fit(shown, how, layout.paneWidth, primitiveExtent) }
+      const left = measureLeft()
+      if (Math.abs(width - layout.axisWidth) > 2 || Math.abs(left - layout.leftWidth) > 2) { applyAxisWidth(width, left); model.fit(shown, how, layout.paneWidth, primitiveExtent) }
       for (const scale of model.priceScales()) if (scale.ease(dt)) moving = true
       drawMain(surface.mainCtx, frame(now, true))
       if (ticksMoving(now)) moving = true
@@ -393,7 +422,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
 
   function emitPanes() {
-    const info = model.paneInfo()
+    const info = model.paneInfo(layout.leftWidth)
     const key = JSON.stringify(info)
     if (key === lastPanes) return
     lastPanes = key
@@ -501,6 +530,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribeStudyInputs: (listener) => subscribe(studyInputListeners, listener),
     subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
+    paneInfo: () => model.paneInfo(layout.leftWidth),
     subscribePanes: (listener) => subscribe(paneListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),

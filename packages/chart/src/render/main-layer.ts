@@ -1,8 +1,8 @@
 import { drawAddedSeries } from './added-series'
-import { drawAxes, drawGrid } from './axes'
+import { drawAxes, drawGrid, drawLeftAxis } from './axes'
 import { px, strokeRow, withAlpha, type Ctx } from './canvas'
 import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
-import { labelBand, paintValueLabels, placeValueLabels } from './price-labels'
+import { labelBand, paintValueLabels, placeLeftLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
 import { drawMarks, edgeLabels } from './study-marks'
@@ -12,6 +12,7 @@ import { drawStudy } from './study-plots'
 // 主层：背景、网格、各窗格内容（底层可画层、成交量分布、成交量、主序列、加上的序列、指标、现价线、普通层可画层）、补历史淡入、
 // 坐标轴、价格标签。
 // 十字线和一直在动的东西在上层（overlay-layer.ts），十字线移动只重画上层。
+// 有左价格轴时，除了左轴，别的都平移到绘图区左边画（x 相对绘图区）；左轴最后画在最左边。
 
 export function drawMain(ctx: Ctx, frame: Frame) {
   const { layout, options, time } = frame
@@ -23,8 +24,11 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   const panes = panesOf(frame)
   const ticks = frame.ticks ?? (() => {
     const raw = tickCandidates(frame)
-    return { price: raw.price.map((list) => list.map((price) => ({ price, alpha: 1 }))), time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })) }
+    const faded = (list: readonly number[]) => list.map((price) => ({ price, alpha: 1 }))
+    return { price: raw.price.map(faded), time: raw.time.map((tick) => ({ index: tick.index, label: tick.label, alpha: 1 })), left: faded(raw.left) }
   })()
+  ctx.save()
+  ctx.translate(px(layout.leftWidth, dpr), 0)
   // 指标的主图标注：不管指标在哪一格，都画在主图上。
   const marks = panes.flatMap((pane) => pane.studies).filter((study) => study.visible && study.output.marks).map((study) => study.output.marks!)
   panes.forEach((pane, index) => {
@@ -66,4 +70,6 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     paintValueLabels(ctx, scoped(frame, pane), labels[index])
     ctx.restore()
   })
+  ctx.restore()
+  if (frame.leftAxis) drawLeftAxis(ctx, frame, panes, ticks.left ?? [], placeLeftLabels(frame, panes[0]))
 }

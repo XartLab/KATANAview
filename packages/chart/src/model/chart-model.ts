@@ -4,7 +4,7 @@ import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars,
 import { formatValue } from './format'
 import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { AddedSeries, DEFAULT_SERIES_OPTIONS, MAIN_SCALE, type AddedSeriesType, type SeriesOptions } from './series'
+import { AddedSeries, DEFAULT_SERIES_OPTIONS, LEFT_SCALE, MAIN_SCALE, type AddedSeriesType, type SeriesOptions } from './series'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from './types'
 
@@ -83,6 +83,8 @@ export class ChartModel {
     this.options = mergeOptions(previous, patch)
     if (patch.timeScale) this.time.setOptions(patch.timeScale)
     if (patch.priceScale) this.price.setOptions(patch.priceScale)
+    // 左价格轴上下留的边距跟主图价格轴一样。
+    if (patch.priceScale) this.overlays.get(LEFT_SCALE)?.setOptions({ marginTop: this.options.priceScale.marginTop, marginBottom: this.options.priceScale.marginBottom })
     if (this.options.seriesType !== previous.seriesType || this.options.precision !== previous.precision) this.rebuildDisplay()
     const scale = this.options.priceScale
     return { restyled: this.options.seriesType !== previous.seriesType || scale.mode !== previous.priceScale.mode || scale.inverted !== previous.priceScale.inverted }
@@ -159,16 +161,31 @@ export class ChartModel {
     return series.options.priceScaleId === MAIN_SCALE ? this.price : this.overlays.get(series.options.priceScaleId)!
   }
 
-  /** 叠加轴跟着序列：有序列用的建出来，没人用的去掉。 */
+  /**
+   * 叠加轴与左价格轴跟着序列：有序列用的建出来，没人用的去掉（左轴也是，没有序列放在左轴上就不画，照 TradingView）。
+   * 左轴是常规坐标、自己缩放，上下边距跟主图价格轴一样；叠加轴见 OVERLAY_SCALE。
+   */
   private syncOverlays() {
     const wanted = new Set(this.added.map((series) => series.options.priceScaleId).filter((id) => id !== MAIN_SCALE))
     for (const id of this.overlays.keys()) if (!wanted.has(id)) this.overlays.delete(id)
     for (const id of wanted) {
       if (this.overlays.has(id)) continue
-      const scale = new PriceScale(OVERLAY_SCALE)
+      const { marginTop, marginBottom } = this.options.priceScale
+      const scale = new PriceScale(id === LEFT_SCALE ? { ...OVERLAY_SCALE, marginTop, marginBottom } : OVERLAY_SCALE)
       scale.setHeight(this.mainPane.box.height)
       this.overlays.set(id, scale)
     }
+  }
+
+  /** 左价格轴；没有序列放在左轴上时是 null。 */
+  leftScale(): PriceScale | null {
+    return this.overlays.get(LEFT_SCALE) ?? null
+  }
+
+  /** 左价格轴的数字格式：按放在左轴上的序列里最多的小数位。 */
+  leftFormat(): (value: number) => string {
+    const digits = Math.max(0, ...this.added.filter((series) => series.options.priceScaleId === LEFT_SCALE).map((series) => series.precision))
+    return (value) => value.toFixed(digits)
   }
 
   /**
@@ -192,13 +209,15 @@ export class ChartModel {
   }
 
   /**
-   * 序列在价格轴上的最新值标签：跟主序列共用主图价格轴、开着 lastValueVisible、算得出最新值的才有。
-   * 百分比坐标写百分比（值已换算到主序列的基准上），别的写价格（按序列自己的精度）。
+   * 序列在价格轴上的最新值标签：在主图价格轴或左价格轴上、开着 lastValueVisible、算得出最新值的才有（叠加轴没有坐标轴）。
+   * 主图价格轴是百分比坐标时写百分比（值已换算到主序列的基准上），别的写价格（按序列自己的精度）。
    */
-  seriesLabel(series: AddedSeries): { price: number; text: string } | null {
+  seriesLabel(series: AddedSeries): { price: number; text: string; axis: 'right' | 'left' } | null {
     const value = series.lastValue
-    if (value === null || !series.options.visible || !series.options.lastValueVisible || series.options.priceScaleId !== MAIN_SCALE) return null
-    return { price: value, text: this.price.mode === 'percent' ? this.price.format(value, this.precision) : value.toFixed(series.precision) }
+    const id = series.options.priceScaleId
+    if (value === null || !series.options.visible || !series.options.lastValueVisible || (id !== MAIN_SCALE && id !== LEFT_SCALE)) return null
+    if (id === LEFT_SCALE) return { price: value, text: value.toFixed(series.precision), axis: 'left' }
+    return { price: value, text: this.price.mode === 'percent' ? this.price.format(value, this.precision) : value.toFixed(series.precision), axis: 'right' }
   }
 
   /** 显示用的最新一根。 */
@@ -272,8 +291,9 @@ export class ChartModel {
     return this.panes.find((pane) => pane.id === id) ?? null
   }
 
-  paneInfo(): PaneInfo[] {
-    return this.panes.map((pane) => ({ id: pane.id, top: pane.box.top, height: pane.box.height }))
+  /** left：绘图区左边离图表左边多远（左价格轴的宽，视图量的）。 */
+  paneInfo(left: number): PaneInfo[] {
+    return this.panes.map((pane) => ({ id: pane.id, top: pane.box.top, height: pane.box.height, left }))
   }
 
   studyPrecision(state: StudyState): number {
