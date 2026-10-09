@@ -1,7 +1,48 @@
+import { TERRAIN_HEIGHT, groundProjector, type HeatCamera } from '@katanaview/chart/gpu'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CAMERA, MAX_DISTANCE, MAX_PITCH, MIN_DISTANCE, MIN_PITCH, dolly, groundDrag, orbit } from './heatmap-camera'
+import { MAX_DISTANCE, MAX_PITCH, MIN_DISTANCE, MIN_PITCH, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
+
+const DEFAULT_CAMERA = defaultCamera(800, 600)
+/** 默认镜头下地形离画面四边留的边距（CSS 像素）。 */
+const PADDING = 24
+
+/** 地形的角在画面上的外框（画面 width × height，地面就是那一块：x 0–width，z −height–0；lift 是上方那四个角多高）。 */
+const frame = (camera: HeatCamera, width: number, height: number, lift: number) => {
+  const { project } = groundProjector(camera, width, height)
+  const points = [0, lift].flatMap((y) => [[0, 0], [width, 0], [0, -height], [width, -height]].map(([x, z]) => project(x, y, z)))
+  expect(points.every((point) => point !== null)).toBe(true)
+  const xs = points.map((point) => point![0])
+  const ys = points.map((point) => point![1])
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
+}
 
 describe('热力图 3D 的镜头', () => {
+  it('默认镜头按面板长宽比摆：宽、方、窄高、小的面板里，整块地形（地面连同最高的墙）都在画面里、居中，不空出一大圈', () => {
+    for (const [width, height] of [[1600, 300], [1200, 500], [800, 600], [600, 600], [360, 700], [300, 900], [300, 200]]) {
+      const camera = defaultCamera(width, height)
+      const box = frame(camera, width, height, TERRAIN_HEIGHT * height)
+      // 地面四个角与最高的墙顶都在画面里，离四边留出边距。
+      expect(Math.min(box.left, box.top)).toBeGreaterThan(PADDING - 1)
+      expect(Math.max(box.right - width, box.bottom - height)).toBeLessThan(1 - PADDING)
+      // 是放得下的最近那个：有一边贴着边距。
+      expect(Math.min(box.left, box.top, width - box.right, height - box.bottom) - PADDING).toBeLessThan(1)
+      // 目标点在地面中间那一块；没顶到那一块的边时，外框在画面上居中。
+      const { x, z } = camera.target
+      expect([x, z].every((value) => value >= 0.25 && value <= 0.75)).toBe(true)
+      if ([x, z].every((value) => value > 0.25 && value < 0.75)) {
+        expect(Math.abs(box.left + box.right - width) / 2).toBeLessThan(1)
+        expect(Math.abs(box.top + box.bottom - height) / 2).toBeLessThan(1)
+      }
+    }
+    // 窄高的面板离得远、宽的离得近（距离按画面对角线算）；朝向都一样。
+    expect(defaultCamera(360, 700).distance).toBeGreaterThan(defaultCamera(800, 600).distance)
+    expect(defaultCamera(1600, 300).distance).toBeLessThan(defaultCamera(800, 600).distance)
+    expect(defaultCamera(360, 700)).toMatchObject({ yaw: DEFAULT_CAMERA.yaw, pitch: DEFAULT_CAMERA.pitch })
+    // 还没量到画面时给个有限的镜头，不算出 NaN。
+    const unsized = defaultCamera(0, 0)
+    expect([unsized.distance, unsized.target.x, unsized.target.z].every(Number.isFinite)).toBe(true)
+  })
+
   it('拖动转镜头：往右拖镜头往左绕（地形看着往右转），往下拖镜头升高；俯角有上下限', () => {
     const turned = orbit(DEFAULT_CAMERA, 100, 0, 400)
     expect(turned.yaw).toBeLessThan(DEFAULT_CAMERA.yaw)

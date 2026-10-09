@@ -3,7 +3,7 @@ import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
 import { TIME_AXIS_HEIGHT } from './heatmap-draw'
-import { DEFAULT_CAMERA } from './heatmap-camera'
+import { defaultCamera } from './heatmap-camera'
 import { createHeatmapPainter } from './heatmap-painter'
 import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
 
@@ -193,7 +193,7 @@ describe('热力图的画家（Worker 里那一半）', () => {
     // 气泡照交（层把它们摆到地形上），半径按默认镜头从屏幕像素换成地面上的长度：默认镜头下看着跟 2D 一样大。
     expect(flat.bubbles.length).toBe(1)
     expect(deep.bubbles).toEqual([{ ...flat.bubbles[0], radius: expect.any(Number) }])
-    expect(deep.bubbles[0].radius).toBeCloseTo(flat.bubbles[0].radius * groundPerPixel(DEFAULT_CAMERA, 600, 400))
+    expect(deep.bubbles[0].radius).toBeCloseTo(flat.bubbles[0].radius * groundPerPixel(defaultCamera(600, 400), 600, 400))
     // 时间范围与截断不变；价格范围跟着画面高度走（3D 铺满整块画布，没有 2D 的时间轴那一条）。
     expect([deep.left, deep.right, deep.lower, deep.upper]).toEqual([flat.left, flat.right, flat.lower, flat.upper])
     expect(drawn.at(-1)).toMatchObject({ width: 600, height: 400 })
@@ -251,11 +251,33 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)).toMatchObject({ following: false })
     painter.input({ type: 'dblclick', x: 300, y: 200 })
     painter.draw()
-    expect(scenes.at(-1)!.camera).toEqual(DEFAULT_CAMERA)
+    expect(scenes.at(-1)!.camera).toEqual(defaultCamera(600, 400))
     expect(statuses.at(-1)).toMatchObject({ following: true })
     // 右键拖动跟 2D 一个门槛：时间方向不到 4 像素不挪时间、不离开跟随。
     drag(300, 301, 'secondary')
     expect(statuses.at(-1)).toMatchObject({ following: true })
+  })
+
+  it('3D 的默认镜头按面板大小摆，面板大小变了跟着变；动过镜头后改大小不复位，双击回到这个大小下的默认镜头', async () => {
+    const { painter, book, drawn } = setup({ ...VIEW, mode: '3d' })
+    await vi.advanceTimersByTimeAsync(0)
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    expect(scenes.at(-1)!.camera).toEqual(defaultCamera(600, 400))
+    painter.resize({ width: 360, height: 700, ratio: 2 })
+    painter.draw()
+    expect(drawn.at(-1)).toMatchObject({ width: 360, height: 700 })
+    expect(scenes.at(-1)!.camera).toEqual(defaultCamera(360, 700))
+    painter.input({ type: 'wheel', deltaY: -300, x: 180, y: 350 })
+    painter.draw()
+    const moved = scenes.at(-1)!.camera
+    painter.resize({ width: 600, height: 400, ratio: 2 })
+    painter.draw()
+    expect(scenes.at(-1)!.camera).toEqual(moved)
+    painter.input({ type: 'dblclick', x: 300, y: 200 })
+    painter.draw()
+    expect(scenes.at(-1)!.camera).toEqual(defaultCamera(600, 400))
   })
 
   it('3D 跟随实时时镜头跟着最新时刻走：时间往前走，看的那一段跟着走，镜头不用动', async () => {
