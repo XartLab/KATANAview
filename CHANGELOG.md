@@ -90,7 +90,9 @@ Nothing has been released yet. This entry describes what the application does to
   progress note in the corner while the bars are built; "Days to load" adds earlier days, which
   appear on the left as they finish. Bars restart at midnight UTC and keep updating live. If the
   size is so small that a day would need more than 20,000 bars, the chart says so and offers to
-  switch back to time bars.
+  switch back to time bars. Where a time bar shows its countdown, the last-price label says how
+  far the forming bar is from closing, as ATAS's Bar Timer does: trades, volume or delta left, or
+  the ticks to the nearer closing price for Range, Renko and Reversal.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate
