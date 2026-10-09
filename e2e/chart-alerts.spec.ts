@@ -8,7 +8,7 @@ type Harness = Window['panelHarness']
 
 async function openChart(page: Page) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, group: 'A', width: 640, height: 360 })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0)
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
 }
 
@@ -19,7 +19,7 @@ async function pagePoint(page: Page, price: number, x = 200) {
   return { x: box.x + x, y: box.y + y }
 }
 
-const close = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.bars().at(-1)!.close)
+const close = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().at(-1)!.close)
 const dialogs = (page: Page) => page.evaluate(() => (window.panelHarness as Harness).dialogs)
 
 test('chart-alert-menu', async ({ page }) => {

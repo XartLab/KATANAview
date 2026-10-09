@@ -6,12 +6,12 @@ import { SIM1, expectPanel, openPanel } from './support'
 
 async function openBars(page: Page, settings: Record<string, unknown>) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 360, settings })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
 }
 
 /** 每根柱的笔数（价位明细里每行第三个数加起来）、开收与时间。 */
-const summary = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.bars().map((bar) => {
+const summary = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().map((bar) => {
   let trades = 0
   for (let at = 2; at < bar.priceVolumes!.length; at += 5) trades += bar.priceVolumes![at]
   return { time: bar.time, open: bar.open, close: bar.close, trades }

@@ -13,12 +13,12 @@ test('chart-orderflow-marks', async ({ page }) => {
       { id: 'delta', ref: 'delta', hidden: false, params: { divergenceDots: true } },
     ],
   })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   // 看用户看到的：看得见的、收完的柱里，最低价那一档两边都有成交（未完成拍卖）的涂蓝，最高价那一档两边都有成交的涂红
   // （取格子左边、数字写不到的地方；价格轴缓动停下后）。
   const sample = () => page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()!
     const canvas = chart.screenshot()
     const scale = canvas.width / chart.element.clientWidth

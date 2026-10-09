@@ -47,7 +47,7 @@ test('market-replay-start-check', async ({ page }) => {
 test('market-replay-chart', async ({ page }) => {
   // 图表：回放开着时最后一根 K 线是回放时刻那一分钟，按速度往前长；停了回到现在。
   await openPanel(page, { kind: 'chart', settings: { timeframe: 'M1' } })
-  const last = () => page.evaluate(() => { const bars = window.panelHarness.chart()?.bars() ?? []; return bars.length ? bars[bars.length - 1].time : null })
+  const last = () => page.evaluate(() => { const bars = window.panelHarness.chart()?.mainSeries().bars() ?? []; return bars.length ? bars[bars.length - 1].time : null })
   await expect.poll(last, { timeout: 20_000 }).toBe(FIXED_TIME)
   await page.evaluate((start) => { window.panelHarness.replay(start, 10) }, START)
   await expect.poll(last, { timeout: 20_000 }).toBe(START)

@@ -7,8 +7,12 @@ import type { StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types
 
 // 图表的公开接口（照 lightweight-charts 的 IChartApi，只参考设计不抄代码）。宿主应用只经它驱动引擎。
 
-export type ChartApi = {
-  readonly element: HTMLElement
+/**
+ * 一个序列的数据（照 lightweight-charts 的 ISeriesApi 的数据部分）。主序列由 chart.mainSeries() 给：时间轴按它排（照 TradingView，
+ * 主序列定时间轴），指标、足迹、TPO、Order Flow 都按它算。
+ */
+export type SeriesDataApi = {
+  /** 整份替换（换品种、换周期）。 */
   setData(bars: readonly Bar[]): void
   /** 往左补历史，返回实际补了几根。 */
   prependData(bars: readonly Bar[]): number
@@ -18,6 +22,12 @@ export type ChartApi = {
    */
   update(bar: Bar, kind?: UpdateKind): void
   bars(): readonly Bar[]
+}
+
+export type ChartApi = {
+  readonly element: HTMLElement
+  /** 主序列：数据从这里给。 */
+  mainSeries(): SeriesDataApi
   applyOptions(patch: DeepPartial<ChartOptions>): void
   options(): ChartOptions
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void

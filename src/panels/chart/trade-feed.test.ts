@@ -20,7 +20,7 @@ describe('非时间柱接到图上：还差多少收柱（#110）', () => {
     const client: FlowClient = { open: (_init, onEvent) => { emit = onEvent; return () => {} } }
     const notes: (string | null)[] = []
     const chart = {
-      setData() {}, prependData: () => 0, update() {},
+      mainSeries: () => ({ setData() {}, prependData: () => 0, update() {} }),
       applyOptions(patch: { lastPrice: { note: string | null } }) { notes.push(patch.lastPrice.note) },
     }
     const detach = attachTradeBars(chart, client, { source: 'sim', symbol: 'X', rule: { type: 'tick', trades: 5 }, tickSize: 1, days: 1, since: null }, () => {})

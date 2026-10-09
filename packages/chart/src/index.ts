@@ -1,7 +1,7 @@
 // 公开出口：包外只从这里引入（门禁里由 dependency-cruiser 把关）。
 
 export { createChart } from './api/create-chart'
-export type { ChartApi } from './api/chart-api'
+export type { ChartApi, SeriesDataApi } from './api/chart-api'
 export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, type DepthHistoryRequest, type DepthLevel, type DepthSnapshot, type DepthUpdate, type FeedStatus, type FeedStatusListener, type Liquidation, type Quote, type Trade, type TradesRequest, type VolumeAtPriceRequest } from './data/datafeed'
 export { OrderBook } from './data/order-book'
 export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'

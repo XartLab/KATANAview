@@ -3,15 +3,18 @@ import { applyBarUpdate, normalizeBars, prependBars } from '../model/bars'
 import { attachDatafeed, type Datafeed, type FeedStatus } from './datafeed'
 import type { Bar } from '../model/types'
 
-// 测试用的内存图表：只实现数据控制器用到的几个方法。
+// 测试用的内存图表：只实现数据控制器用到的几个方法（数据放进主序列）。
 function memoryChart() {
   let bars: Bar[] = []
   let range: ((event: { from: number; to: number; count: number }) => void) | null = null
-  return {
-    get bars() { return bars },
+  const main = {
     setData(next: readonly Bar[]) { bars = normalizeBars(next) },
     prependData(next: readonly Bar[]) { const result = prependBars(bars, next); bars = result.bars; return result.added },
     update(bar: Bar) { bars = applyBarUpdate(bars, bar).bars },
+  }
+  return {
+    get bars() { return bars },
+    mainSeries: () => main,
     subscribeVisibleRange(listener: (event: { from: number; to: number; count: number }) => void) { range = listener; return () => { range = null } },
     scroll(from: number) { range?.({ from, to: from + 50, count: bars.length }) },
   }

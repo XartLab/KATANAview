@@ -11,7 +11,7 @@ async function openClusters(page: Page, settings: Record<string, unknown>, param
     kind: 'chart', symbol: SIM1, width: 640, height: 480, settings: { timeframe: 'M1', ...settings },
     layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false, params }],
   })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 2, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0 && window.panelHarness.chart()!.panes().length === 2, undefined, { timeout: 20_000 })
   await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve)) })
 }
 
@@ -22,7 +22,7 @@ test('chart-cluster-statistics', async ({ page }) => {
   await page.evaluate(() => window.panelHarness.settle())
   const seen = await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
-    const bars = chart.bars()
+    const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()!
     const deltas = bars.map((bar) => {
       let delta = 0
@@ -55,13 +55,13 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
   // 面板比默认的视口高：指针要能移到图下面的表格上。
   await page.setViewportSize({ width: 680, height: 520 })
   await openClusters(page, { chartType: 'candles' }, { ...ROWS, hideHeaders: true })
-  const built = await page.evaluate(() => window.panelHarness.chart()!.bars().every((bar) => bar.priceVolumes !== undefined))
+  const built = await page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().every((bar) => bar.priceVolumes !== undefined))
   expect(built).toBe(true)
   const box = await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
     const rect = chart.element.getBoundingClientRect()
     const pane = chart.panes()[1]
-    return { x: rect.left + chart.logicalToCoordinate(chart.bars().length - 4), y: rect.top + pane.top + (pane.height / 7) * 2.5 }
+    return { x: rect.left + chart.logicalToCoordinate(chart.mainSeries().bars().length - 4), y: rect.top + pane.top + (pane.height / 7) * 2.5 }
   })
   await page.mouse.move(box.x, box.y)
   await expectPanel(page, 'chart-cluster-statistics-hover.png')

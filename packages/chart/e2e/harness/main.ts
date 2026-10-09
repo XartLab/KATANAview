@@ -41,7 +41,7 @@ const harness: Harness = {
     await Promise.all(['400 11px', '600 11px', '700 12px'].map((font) => document.fonts.load(`${font} "Inter Variable"`)))
     const chart = createChart(document.getElementById('chart')!, { ...STILL, ...options, lastPrice: { ...STILL.lastPrice, ...options.lastPrice }, timeScale: { ...options.timeScale, ...(setup.spacing ? { barSpacing: setup.spacing } : {}) } })
     chart.subscribeVisibleRange((range) => { harness.range = range })
-    chart.setData(HISTORY)
+    chart.mainSeries().setData(HISTORY)
     harness.chart = chart
     await frames(3)
   },

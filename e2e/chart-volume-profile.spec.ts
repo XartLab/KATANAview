@@ -7,7 +7,7 @@ import { SIM1, expectPanel, openPanel } from './support'
 /** 在页面里算：bars[from..to] 的 POC 那一行的中线价。 */
 const pocScript = ({ from, to }: { from: number; to: number }) => {
   const chart = window.panelHarness.chart()!
-  const bars = chart.bars()
+  const bars = chart.mainSeries().bars()
   const tick = chart.options().footprint.tickSize!
   let high = -Infinity
   let low = Infinity
@@ -47,11 +47,11 @@ async function redShare(page: Page, price: number, left: number, right: number) 
 
 test('chart-volume-profile-visible', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { timeframe: 'M1', priceMerge: '10' }, layers: [{ id: 'vp', ref: 'volume-profile-visible', hidden: false }] })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   const visible = () => page.evaluate(() => {
     const chart = window.panelHarness.chart()!
     const range = chart.visibleLogicalRange()!
-    return { from: Math.max(0, Math.floor(range.from + 0.5)), to: Math.min(chart.bars().length - 1, Math.ceil(range.to - 0.5)) }
+    return { from: Math.max(0, Math.floor(range.from + 0.5)), to: Math.min(chart.mainSeries().bars().length - 1, Math.ceil(range.to - 0.5)) }
   })
   const check = async () => {
     const { from, to } = await visible()
@@ -85,10 +85,10 @@ test('chart-volume-profile-session', async ({ page }) => {
   // 加载两天：每个 UTC 日一个分布，从这一天第一根的左沿往右画，POC 线横贯这一天的柱。前一天的逐笔要建一阵子。
   test.setTimeout(90_000)
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { timeframe: 'M15', loadDays: 2, priceMerge: '10' }, layers: [{ id: 'vp', ref: 'volume-profile-tpo', hidden: false }] })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 20, undefined, { timeout: 60_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 20, undefined, { timeout: 60_000 })
   await page.evaluate(() => window.panelHarness.chart()!.fitContent())
   const days = await page.evaluate(() => {
-    const bars = window.panelHarness.chart()!.bars()
+    const bars = window.panelHarness.chart()!.mainSeries().bars()
     const out: [number, number][] = []
     bars.forEach((bar, index) => {
       if (index > 0 && Math.floor(bar.time / 86_400_000) === Math.floor(bars[index - 1].time / 86_400_000)) out[out.length - 1][1] = index

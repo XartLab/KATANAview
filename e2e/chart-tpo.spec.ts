@@ -9,7 +9,7 @@ const SETTINGS = { chartType: 'tpo', timeframe: 'M30', priceMerge: '10', tpoAuto
 /** 今天的轮廓：第一根柱的序号、POC 那行的中线价与那行的块（柱的序号，时间先后）。 */
 const today = (page: Page) => page.evaluate(() => {
   const chart = window.panelHarness.chart()!
-  const bars = chart.bars()
+  const bars = chart.mainSeries().bars()
   const day = Math.floor(bars[bars.length - 1].time / 86_400_000)
   const from = bars.findIndex((bar) => Math.floor(bar.time / 86_400_000) === day)
   const step = 25
@@ -43,7 +43,7 @@ const lettered = (page: Page, price: number, x: number) => page.evaluate(({ pric
 
 test('chart-tpo', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: SETTINGS })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   const profile = await today(page)
   // POC 一条强调色的线横贯今天的柱，在 POC 那一行的中线上。
   const line = () => page.evaluate(({ price, from }) => {
@@ -51,7 +51,7 @@ test('chart-tpo', async ({ page }) => {
     const canvas = chart.screenshot()
     const scale = canvas.width / chart.element.clientWidth
     const left = chart.logicalToCoordinate(from) - 4
-    const width = chart.logicalToCoordinate(chart.bars().length - 1) - left
+    const width = chart.logicalToCoordinate(chart.mainSeries().bars().length - 1) - left
     const row = canvas.getContext('2d')!.getImageData(Math.round(left * scale), Math.round(chart.priceToCoordinate(price)! * scale), Math.round(width * scale), 1).data
     let orange = 0
     for (let at = 0; at < row.length; at += 4) if (row[at] > 230 && row[at + 1] > 80 && row[at + 1] < 130 && row[at + 2] < 60) orange++
@@ -71,7 +71,7 @@ test('chart-tpo', async ({ page }) => {
 test('chart-tpo-split', async ({ page }) => {
   // 拆开：每块写在它自己那根柱上。看最高那一行：只有后面几根碰到它，合并时会挤到今天第一根那一列，拆开时在碰到它的那根上。
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { ...SETTINGS, tpoSplit: true } })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, { timeout: 20_000 })
   const { from, top } = await today(page)
   expect(top.bars[0]).toBeGreaterThan(from)
   const [first, own] = await page.evaluate((indexes) => indexes.map((index) => window.panelHarness.chart()!.logicalToCoordinate(index)), [from, top.bars[0]])

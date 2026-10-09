@@ -9,7 +9,7 @@ import { SIM1, expectPanel, openPanel } from './support'
  */
 const check = (page: Page) => page.evaluate(() => {
   const chart = window.panelHarness.chart()!
-  const bars = chart.bars()
+  const bars = chart.mainSeries().bars()
   const range = chart.visibleLogicalRange()!
   const canvas = chart.screenshot()
   const ctx = canvas.getContext('2d')!
@@ -49,10 +49,10 @@ const check = (page: Page) => page.evaluate(() => {
 test('chart-order-flow', async ({ page }) => {
   // 大单门槛设成 0.06（模拟行情一笔的中位数约 0.04）：看得见的里面总有几个大圆。
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 640, height: 400, settings: { chartType: 'orderFlow', orderFlowMinVolume: 0.06 } })
-  await page.waitForFunction(() => (window.panelHarness.chart()?.bars().length ?? 0) > 100, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 100, undefined, { timeout: 20_000 })
   // 一笔一根：同一毫秒、同一方向的不会分在相邻的两根里；时间跨度是最近 15 分钟。
   const shape = await page.evaluate(() => {
-    const bars = window.panelHarness.chart()!.bars()
+    const bars = window.panelHarness.chart()!.mainSeries().bars()
     const sideOf = (bar: (typeof bars)[number]) => ((bar.buyVolume ?? 0) > 0 ? 'buy' : 'sell')
     let split = 0
     for (let index = 1; index < bars.length; index++) if (bars[index].time === bars[index - 1].time && sideOf(bars[index]) === sideOf(bars[index - 1])) split++

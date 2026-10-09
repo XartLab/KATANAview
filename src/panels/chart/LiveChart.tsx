@@ -22,12 +22,12 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   if (!main || y < main.top || y > main.top + main.height) return null
   const price = chart.coordinateToPrice(y - main.top, main.id)
   if (price === null) return null
-  const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.bars())))
+  const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.mainSeries().bars())))
   return rounded > 0 ? rounded : null
 }
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
-export const chartLastPrice = (id: string): number | null => liveCharts.get(id)?.bars().at(-1)?.close ?? null
+export const chartLastPrice = (id: string): number | null => liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null
 
 
 export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYPES as readonly unknown[]).includes(type)
@@ -109,7 +109,7 @@ export function chartOptions(settings: Record<string, unknown>, grid: PriceGrid 
 export type LegendValues = { bar: Bar; previousClose: number | null; precision: number; studies: StudyReadout[]; latest: boolean }
 
 function readLegend(api: ChartApi, index: number | null): LegendValues | null {
-  const bars = api.bars()
+  const bars = api.mainSeries().bars()
   const at = index ?? bars.length - 1
   const bar = bars[at]
   if (!bar) return null
