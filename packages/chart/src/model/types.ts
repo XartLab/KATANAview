@@ -373,7 +373,10 @@ export type ChartMouseEvent = {
   hovered: string | null
 }
 
-/** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。 */
+/**
+ * 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。
+ * external：这条十字线是宿主用 setCrosshair 摆的，不是图上的光标（宿主据此不把它再发出去）。
+ */
 export type CrosshairEvent = {
   index: number | null
   bar: Bar | null
@@ -381,7 +384,13 @@ export type CrosshairEvent = {
   price: number | null
   x: number | null
   y: number | null
+  external: boolean
 }
+
+/**
+ * 宿主摆的十字线（setCrosshair）：time 是某根 K 线的开盘时间；price 给了就连价格横线一起画（只在主图上），不给只画竖线与时间标签。
+ */
+export type ExternalCrosshair = { time: number; price: number | null }
 
 /** 可见范围变了：from / to 是可见的第一根、最后一根的序号，count 是总根数。 */
 export type VisibleRangeEvent = { from: number; to: number; count: number }

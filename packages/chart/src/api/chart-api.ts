@@ -1,7 +1,15 @@
 import type { UpdateKind } from '../model/bars'
 import type { PaneInfo } from '../model/panes'
 import type { AddedSeriesType, SeriesOptions } from '../model/series'
-import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
+import type {
+  Bar,
+  ChartMouseEvent,
+  ChartOptions,
+  CrosshairEvent,
+  DeepPartial,
+  ExternalCrosshair,
+  VisibleRangeEvent,
+} from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
 import type { StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
@@ -50,6 +58,12 @@ export type ChartApi = {
   applyOptions(patch: DeepPartial<ChartOptions>): void
   options(): ChartOptions
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
+  /**
+   * 摆一条宿主给的十字线（同组别的图的光标）：time 要正好是某根 K 线的开盘时间，对不上现有的柱就不画；price 给了就连价格横线
+   * 一起画（只在主图里，不在主图可见范围内只画竖线），不给只画竖线与时间标签。null 摘掉。图上有自己的光标时以光标为准，
+   * 摆的先留着，光标走了再露出来。订阅十字线的人收到的事件带 external: true（图例照样跟着走），宿主别把它再发出去。
+   */
+  setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void

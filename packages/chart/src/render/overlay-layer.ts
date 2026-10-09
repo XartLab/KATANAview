@@ -33,6 +33,7 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   if (
     !left ||
     !crosshair ||
+    crosshair.y === null ||
     options.crosshair.mode === 'hidden' ||
     frame.bars.length === 0 ||
     !main ||
@@ -68,7 +69,8 @@ function drawShifted(
   const { layout, options } = frame
   const { dpr } = layout
   // 指针所在的那一格画成表格时，表格自己提示（行名、写不下的数），画在顶层可画层下面（拖行排序的样子在上面）。
-  const pointed = crosshair && frame.bars.length > 0 ? paneAt(panes, crosshair.y) : -1
+  const pointedY = crosshair?.y ?? null
+  const pointed = pointedY !== null && frame.bars.length > 0 ? paneAt(panes, pointedY) : -1
   for (const [index, pane] of panes.entries()) {
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
@@ -76,7 +78,8 @@ function drawShifted(
     ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
     ctx.clip()
     const table = index === pointed ? paneTable(pane) : null
-    if (table && crosshair) drawTableHover(ctx, scoped(frame, pane), table, crosshair.index, crosshair.y - pane.top)
+    if (table && crosshair && pointedY !== null)
+      drawTableHover(ctx, scoped(frame, pane), table, crosshair.index, pointedY - pane.top)
     drawPrimitives(ctx, frame, pane, 'top')
     ctx.restore()
   }
@@ -96,7 +99,8 @@ function drawShifted(
   if (!bar) return
   const x = frame.time.xOf(crosshair.index)
   const colors = options.colors
-  const hovered = paneAt(panes, crosshair.y)
+  // 只有竖线（宿主摆的十字线没给价格）：没有指着的窗格，不画横线与价格标签。
+  const hovered = pointedY === null ? -1 : paneAt(panes, pointedY)
   ctx.strokeStyle = colors.crosshair
   ctx.lineWidth = Math.max(1, Math.floor(dpr))
   ctx.setLineDash([4 * dpr, 4 * dpr])
@@ -105,9 +109,9 @@ function drawShifted(
   ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
   let label: { pane: PaneView; y: number } | null = null
   // 表格那一格不画横线和价格标签。
-  if (hovered >= 0 && !paneTable(panes[hovered])) {
+  if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered])) {
     const pane = panes[hovered]
-    const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : crosshair.y - pane.top
+    const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : pointedY - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)
     ctx.lineTo(px(layout.paneWidth, dpr), px(pane.top + y, dpr) + 0.5)
     label = { pane, y }

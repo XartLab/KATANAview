@@ -179,3 +179,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   Labels on the price scale take priority: a tick label they would cover is not drawn.
 - **Coordinates, ranges and events.** Price, time and logical-index conversion, visible logical
   and time ranges, and click, double-click, crosshair and pane events.
+- **A crosshair the host can place.** `setCrosshair({ time, price })` draws a crosshair at a bar's
+  time, as a vertical line or with a price line when a price is given, and `setCrosshair(null)`
+  removes it. The pointer wins while it is over the chart, and the placed crosshair shows again
+  once the pointer leaves. Crosshair events carry `external` to tell a placed crosshair from the
+  pointer's, and fire again when the price under a still pointer changes because the price scale
+  moved. `subscribeVisibleRange` now also fires for movements smaller than a bar, so a host can
+  follow a pan or zoom frame by frame.
