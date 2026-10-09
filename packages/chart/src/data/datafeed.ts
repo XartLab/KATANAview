@@ -245,8 +245,13 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     }
   }
 
+  // 可见范围的事件在边缘挪了不到一根时也发（给宿主跟拖动用）；翻页只看整根序号变没变，跟以前一样。
+  let seenRange = ''
   const stopRange = chart.subscribeVisibleRange((range) => {
     if (detached) return
+    const key = `${range.from}:${range.to}:${range.count}`
+    if (key === seenRange) return
+    seenRange = key
     if (options.series) void follow()
     else pageLeft(range.from)
   })
