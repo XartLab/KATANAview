@@ -58,3 +58,16 @@ export function checkDefinition(value: unknown, names: readonly string[]): Defin
   if (strings(value).some((text) => URL.test(text))) problems.push('定义里有网址：分析组件不取外部地址，数据只走平台函数')
   return problems.length ? { ok: false, problems } : { ok: true, definition: value as AnalysisDefinition }
 }
+
+/** 定义里绑到哪些顶层数据（{ path: '/symbol' } 这样的绑定）：面板据此知道这份定义要不要品种、要不要自选列表。 */
+export function boundKeys(definition: AnalysisDefinition): Set<string> {
+  const keys = new Set<string>()
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) { for (const item of value) walk(item); return }
+    if (!isObject(value)) return
+    if (typeof value.path === 'string' && value.path.startsWith('/')) keys.add(value.path.slice(1).split('/')[0])
+    for (const key of Object.keys(value)) walk(value[key])
+  }
+  walk(definition.components)
+  return keys
+}

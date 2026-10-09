@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkDefinition } from './definition'
+import { boundKeys, checkDefinition } from './definition'
 
 const NAMES = ['Column', 'Text', 'Readout']
 const ok = {
@@ -45,5 +45,12 @@ describe('分析组件定义的校验', () => {
     expect(problems({ components: ok.components })).toEqual(['缺标题（title）'])
     expect(problems({ title: 't', components: [] })).toEqual(['没有组件（components）'])
     expect(problems({ ...ok, dataModel: [] })).toEqual(['dataModel 要是一个对象'])
+  })
+})
+
+describe('定义绑到哪些顶层数据', () => {
+  it('从 { path } 绑定里收集', () => {
+    expect([...boundKeys(ok)]).toEqual(['symbol'])
+    expect([...boundKeys({ title: 't', components: [{ id: 'root', component: 'Text', text: { path: '/a/b' } }, { id: 'x', component: 'Text', text: { path: 'rel' } }] })]).toEqual(['a'])
   })
 })
