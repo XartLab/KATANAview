@@ -23,6 +23,13 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
+- **Go to date, custom range and range shortcuts.** The chart has a Go to dialog (the toolbar's
+  Go to date, the Go to button under the chart, or Alt+G): pick a date and time, or a custom
+  start and end, read in the chart's time zone. If that moment is not loaded yet the chart loads
+  older history up to it, then keeps your zoom, centres the bar and parks the crosshair on it; if
+  there is no bar there (too early, not yet, a gap) it lands on the nearest one and says so. A row
+  of range shortcuts under the chart (1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, All) sets the visible range
+  and the interval together, as TradingView's do.
 - **Footprint charts.** Choosing Footprint as the chart type draws every bar as a column of
   price rows built from individual trades: seller-initiated volume on the left, buyer-initiated
   on the right, shaded by delta, with imbalances highlighted, the busiest row outlined and the

@@ -15,11 +15,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 22 | 20 | 242 | 81 |
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 9 | 16 | 17 | 22 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 8 | 8 | 14 | 4 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 11 | 8 | 11 | 4 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 29 | 22 | 33 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 13 | 1 |
-| **合计** | **763** | **95** | **84** | **467** | **117** |
+| **合计** | **763** | **98** | **84** | **464** | **117** |
 
 ## 1. Chart types（图表类型）
 
@@ -756,9 +756,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 设置里选本地 / UTC；图表底部没有时钟 | [#161] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
 | 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 没有 | 有入口：工具条「交易会话」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Session breaks | 时段分隔线 | 没有 | 有入口：设置 › 时间轴「时段分隔线」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000762935/ |
-| 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 没有 | 有入口：工具条「转到日期」置灰（Alt+G 只写在提示里） | [#155] | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
-| 28 | Custom range | 自定义区间（Go to → Custom range：From / To） | 没有 | — | [#161] | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
+| 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 有 | 图下方一排 1D 5D 1M 3M 6M YTD 1Y 5Y All，点了周期与范围一起变（RangeBar.tsx、go-to-date.ts）；区间 → 周期只有 1D→1 分钟、All→月线是官方写明的，其余照网页版表现，没逐条核对 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 有 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻，往前补历史，落到最近的一根并说明，十字线停在那根 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
+| 28 | Custom range | 自定义区间（Go to → Custom range：From / To） | 有 | 转到日期对话框的「自定义区间」页：起、止（日期 + 时刻），把可见范围设成这一段 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
 | 29 | Reset chart view | 重置视图（库 action `chartReset`、`timeScaleReset`；也有导航按钮） | 有 | 右键「重置图表视图」、Alt+R、双击时间轴 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 30 | Zoom in / out, scroll | 缩放与平移（导航按钮（Canvas 里可设显隐）） | 部分 | 滚轮 / 拖动 / Ctrl+↑↓ 缩放，←→ 滚动，Alt+Shift+→ 回到最新；没有导航按钮 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 31 | Bar spacing / right margin | K线间距与右侧留白（库 `setBarSpacing`、`min_bar_spacing`、右侧留白） | 有 | 拖时间轴改间距；设置 › 面板「右侧留白」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Time-Scale |
