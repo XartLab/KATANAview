@@ -170,7 +170,7 @@ test('go-to-date：自定义区间起在止之后不接受', async ({ page }) =>
 
 test('go-to-date：区间快捷键同时改周期和可见范围', async ({ page }) => {
   await openChart(page, { timeframe: 'H1' })
-  const rangeBar = page.getByRole('toolbar', { name: '区间' })
+  const rangeBar = page.getByRole('group', { name: '区间' })
   const last = async () => (await bars(page)).at(-1)!
 
   // 5D：5 分钟线，最新一根往回 5 天。
@@ -202,7 +202,7 @@ test('go-to-date：区间快捷键同时改周期和可见范围', async ({ page
 
 test('go-to-date：区间比数据源有的还长时写说明', async ({ page }) => {
   await openChart(page, { timeframe: 'D' })
-  await page.getByRole('toolbar', { name: '区间' }).getByRole('button', { name: '5Y' }).click()
+  await page.getByRole('group', { name: '区间' }).getByRole('button', { name: '5Y' }).click()
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
   await expect(page.locator('.kc-chart-badges')).toContainText('数据源最早只到 2024-01-01 周一', { timeout: 15_000 })
   expect((await visible(page))!.from).toBe((await bars(page))[0])

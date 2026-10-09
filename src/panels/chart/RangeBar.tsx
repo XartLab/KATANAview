@@ -23,7 +23,7 @@ export function RangeBar({ ctx }: { ctx: PanelContext }) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
   const fixed = ctx.settings.chartType === 'orderFlow'
   return (
-    <div className="kc-range-bar" role="toolbar" aria-label="区间">
+    <div className="kc-range-bar" role="group" aria-label="区间">
       {RANGE_PRESETS.map((preset) => (
         <button
           type="button"
