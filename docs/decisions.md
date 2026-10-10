@@ -635,3 +635,19 @@
   改一格动整张表）。我们自己的结构门禁照旧。
 - 分四步，一步一个 PR：换工具链（不格式化）→ 一次性全量格式化、格式检查进门禁 → 过代码检查的提示、代码检查进门禁 → 图表仓能单独装、单独测。
 
+## 2026-10-10 · 图型与足迹内容的快捷键、图型下拉、「隐藏」图型（#222，用户确认）
+
+- 用户定：图型下拉与工具条的结构照 TradingView，快捷键照 ATAS X，跟浏览器冲突的改成 Alt 组合。图表获得焦点时：Shift+C 蜡烛、Shift+K Footprint、
+  Shift+T 空心蜡烛、Shift+L 线、Shift+B 美国线、Shift+H 隐藏、Shift+M 面积；Alt+V / T / B 切到 Footprint 并选内容 Volume / Trades / Bid × Ask，
+  Alt+D 切到 Footprint 并把显示方式设成 Delta Profile。
+- 冲突处理（Claude 提议，按「照 ATAS」）：Alt+T（趋势线）、Alt+V（垂直线）让给足迹内容，两个工具还在绘图栏里，对齐表 TradingView 52 记「不做」；
+  Shift+C 不再开比较品种，比较留在「覆盖层」里；只有上面 7 个 Shift+字母切图型，其余大写字母照旧开品种搜索，小写不受影响；
+  Alt+R、`?` 与其他画线键不动。
+- 新图型「隐藏」：不画主图的价格，指标照画，价格轴仍按 K 线的高低缩放。
+- 图型下拉分七组、每行带星与键提示，点亮的星在工具条上出现图型按钮（照收藏周期）；Footprint 一行带「内容」子菜单。
+- Claude 定的（用户没单独说，按建议）：
+  - 「隐藏」只去掉主图的价格；成交量柱、现价线与标签、图例的 OHLC 照留（TradingView 没有这个图型，ATAS 的说明只写「只留指标与对象」）。
+  - ATAS 的 Transparent candles 对到空心蜡烛（沿用对齐表 ATAS 3）；TradingView 没有的 Order Flow 放进 Footprint · TPO 那一组。
+  - 点 Footprint 一行就切到 Footprint 并展开子菜单；Alt+V / T / B 只改内容，不动显示方式，Alt+D 只改显示方式，不动内容。
+  - 收藏的图型按下拉里的顺序排在工具条上；默认一个都不收藏，工具条跟现在一样。
+  - 键位按物理键（`event.code`）认，Alt 在 macOS 下不会变成别的字符；Ctrl、Meta 同按时不认，Alt+Shift 同按也不认（那是画线键的组合）。

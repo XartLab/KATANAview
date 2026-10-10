@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
 |---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 54 | 30 | 34 | 3 |
+| 2. Chart（图表） | 121 | 56 | 30 | 32 | 3 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **152** | **132** | **451** | **246** |
+| **合计** | **981** | **154** | **132** | **449** | **246** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -85,7 +85,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 3 | Transparent Candles | 空心蜡烛（透明实体） | 有 | 图表类型 › 空心蜡烛（hollow） | — | [KB-dispmodes] |
 | 4 | Line Chart | 折线（收盘价连线；8.0.14 时段间断开） | 部分 | 图表类型 › 线；时段之间不断开（没有时段概念） | [#161] | [KB-dispmodes]; [CL-14] |
 | 5 | Area (Mountain Chart) | 面积图（线下填充） | 有 | 图表类型 › 面积；另有 HLC 面积、基线 | — | [KB-dispmodes]; [KB-chartwin] |
-| 6 | Hidden | 隐藏价格（只保留指标与对象） | 没有 | 图表类型里没有 | [#161] | [KB-dispmodes] |
+| 6 | Hidden | 隐藏价格（只保留指标与对象） | 有 | 图表类型 › 隐藏（Shift+H）：不画主图的价格，指标、成交量柱、现价标签照画；价格轴仍按 K 线的高低缩放；绘图对象还没实装，见 #156 的各行 | — | [KB-dispmodes] |
 | 7 | Footprint (Clusters) | 足迹图（8.0.12 起统一称 Footprint） | 有 | 图表类型 › Footprint（逐笔建柱：时间柱到日线 + 六种非时间柱） | — | [KB-dispmodes]; [CL-12] |
 | 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 只有按开收比较着色一种；样式页可改涨跌实体/边框/影线色 | [#161] | [KB-visual]; [CL-12] |
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#161] | [KB-dispmodes]; [KB-visual] |
@@ -149,7 +149,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 67 | Bid/Ask Imbalance Settings | 失衡高亮（Enabled、Imbalance Rate (%) 默认 150、Volume Filter、Minimum Difference、Ignore Zero Values、Bold Text） | 有 | Footprint › 失衡：开关、比例（默认 150%）、最小成交量、最小差值、忽略零值、加粗 | — | [KB-fp] |
 | 68 | Filters (footprint) | 足迹过滤（Bid/Ask、Volume、Trades、Relative Volume %、Relative Trades %；Value、Background、Text Color） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-fp] |
 | 69 | Footprint cluster toolbar | 足迹快捷条（左侧快选 Volume / Delta Profile / Bid × Ask / Volume & Delta） | 没有 | 只有工具条「Footprint 设置」按钮打开设置页，没有快选条 | [#161] | [KB-dispmodes] |
-| 70 | Footprint mode hotkeys | 足迹模式热键（Volume、Trades、Bid/Ask、Delta（8.0.15）） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [CL-15] |
+| 70 | Footprint mode hotkeys | 足迹模式热键（Volume、Trades、Bid/Ask、Delta（8.0.15）） | 有 | 图表有焦点时 Alt+V Volume、Alt+T Trades、Alt+B Bid × Ask、Alt+D Delta Profile，先切到 Footprint 再设内容；图表类型 › Footprint ▸ 内容 里同样的项带键提示 | — | [CL-15] |
 | 71 | Footprint templates | 足迹模板（保存/选择（8.0.15 修复）） | 部分 | 图表模板整套保存（含 Footprint 页）；没有单独的足迹模板 | [#161] | [CL-15] |
 | 72 | Scale | 价格档合并（N 档合并为 1；同用于 DOM） | 有 | 来源 › 价位合并（2–100 个最小价位并一档，逐笔建柱时汇总）+ Footprint › 每行几个最小价位；市场深度也有价位合并 | — | [KB-scale] |
 | 73 | Scale by Lower Level | 按下档合并 | 没有 | 价位合并按四舍五入落档（trade-bars.ts Math.round），没有按下档合并 | [#161] | [KB-scale] |
@@ -602,9 +602,9 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Trend Line | 趋势线 | 没有 | 有入口：绘图栏「线条 · 通道 › 趋势线」（Alt+T），画不了 | [#156] | [KB-do-p1] |
+| 1 | Trend Line | 趋势线 | 没有 | 有入口：绘图栏「线条 · 通道 › 趋势线」（没有键，Alt+T 让给了足迹 Trades），画不了 | [#156] | [KB-do-p1] |
 | 2 | Trend angle | 角度线 | 没有 | 有入口：「线条 · 通道 › 趋势角」，画不了 | [#156] | [KB-do-p1] |
-| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 没有 | 有入口：「垂直线」（Alt+V），画不了 | [#156] | [KB-do-p1]; [CL-709] |
+| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 没有 | 有入口：「垂直线」（没有键，Alt+V 让给了足迹 Volume），画不了 | [#156] | [KB-do-p1]; [CL-709] |
 | 4 | Horizontal Line | 水平线（可设接近告警；可转入 Smart DOM） | 没有 | 有入口：「水平线」（Alt+H），画不了；图上能拖的水平线只有价格告警线（`alert-lines.ts`） | [#156] | [KB-do-p1]; [KB-alerts] |
 | 5 | Horizontal Ray | 水平射线（可转入 Smart DOM） | 没有 | 有入口：「水平射线」（Alt+J），画不了 | [#156] | [KB-do-p1]; [CL-15] |
 | 6 | Cross Line | 十字线对象 | 没有 | 有入口：「十字线」（Alt+C），画不了 | [#156] | [KB-do-p1] |
@@ -672,7 +672,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 24 | Horizontal price alert line (context menu) | 右键加告警线（7.0.9） | 有 | 图上右键「在 <价> 添加告警…」或 Alt+A → 琥珀色告警虚线，能拖着改价、双击编辑（`ChartBody.tsx`、`alert-lines.ts`） | — | [CL-709] |
 | 25 | Alert sound library with preview | 告警音库（8.0.12） | 部分 | 菜单 › 声音 能试听「告警」与三种「轻提醒」；音色固定，价格告警只有一种声，不能从音库里选 | [#156] | [CL-12] |
 | 26 | Quick-line delete button | 速画线删除钮（悬停/选中显示） | 没有 | 没有 | [#156] | [KB-quicklines] |
-| 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 没有 | 有入口：Alt+T/H/J/V/C/F/W、Alt+Shift+R 能选中工具，画不了；不能改键 | [#156] | [KB-domgmt]; [KB-hotkeys] |
+| 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具，画不了（Alt+T、Alt+V 让给了足迹内容）；不能改键 | [#156] | [KB-domgmt]; [KB-hotkeys] |
 | 28 | Double-click opens clicked object's settings | 双击开对应设置（与指标重叠时，8.0.15） | 没有 | 没有绘图；双击告警线能打开告警编辑 | [#156] | [CL-15] |
 | 29 | Drawings survive instrument outages | 断供保留（8.0.15） | 没有 | 没有绘图 | [#156] | [CL-15] |
 | 30 | Line thickness scales with DPI | 线宽随 DPI（8.0.14） | 没有 | 没有绘图 | [#156] | [CL-14] |
@@ -1057,9 +1057,9 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 18 | Hotkeys: Global category | 全局热键（模块/布局/回放/告警/工作区；X 8.0.14.602 加 Global 与 Screenshot 类） | 部分 | 有 ⌘/Ctrl+1–9、Ctrl+Tab 切工作区；没有热键设置页，不能改键 | [#160] | [KB-hotkeys]; [CL-X] |
 | 19 | Hotkeys: Trading category | 交易热键（第 7 节） | 等后端 | 要下单通道 | [#172] | [KB-hotkeys] |
 | 20 | Hotkeys: Smart DOM category | 盘口热键（第 5 节） | 没有 | 市场深度没有热键 | [#160] | [KB-hotkeys] |
-| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、Ctrl+↑↓ 缩放、Alt+R 重置、数字键收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C 比较、Alt+Shift+O 对象树、Ctrl+Alt+H 隐藏；不能改键，绘图热键画不了 | [#156] | [KB-hotkeys]; [CL-13] |
+| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、Ctrl+↑↓ 缩放、Alt+R 重置、数字键收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C/K/T/L/B/H/M 切图型、Alt+V/T/B/D 切足迹内容、Alt+Shift+O 对象树、Ctrl+Alt+H 隐藏；不能改键，绘图热键画不了 | [#156] | [KB-hotkeys]; [CL-13] |
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#160] | [KB-hotkeys] |
-| 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表数字键切收藏周期；热力图、足迹模式没有热键 | [#160] | [CL-15]; [CL-13] |
+| 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表数字键切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#160] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 部分 | 切工作区认 ⌘，磁带清空认 ⌘R；图表快捷键（截图、缩放）只认 Ctrl | [#160] | [KB-hotkeys] |
 | 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 声音：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#160] | [KB-sound] |
 | 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；「交易所」选项在但按 UTC 画；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
