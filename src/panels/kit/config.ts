@@ -53,6 +53,19 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
         return undefined
       return field.options.map(([option]) => option).filter((option) => list.includes(option))
     }
+    case 'list': {
+      const list = Array.isArray(value)
+        ? value
+        : typeof value === 'string'
+          ? value
+              .split(',')
+              .map((part) => part.trim())
+              .filter(Boolean)
+          : null
+      const shape = new RegExp(field.pattern)
+      if (!list || !list.every((entry) => typeof entry === 'string' && shape.test(entry))) return undefined
+      return [...new Set(list as string[])].slice(0, field.max ?? 100)
+    }
     case 'text':
       return typeof value === 'string' && value.length <= (field.maxLength ?? 200) ? value : undefined
     case 'color':

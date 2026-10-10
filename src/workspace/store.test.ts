@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { createAgentApi } from '../agent/bridge'
 import { loadDirectory } from '../connections/data-sources'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
+import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
 const memory = (): StoragePort & { data: Map<string, string> } => {
@@ -282,6 +283,34 @@ describe('控制台状态', () => {
       controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: [1] } as never }),
     ).toMatchObject({ ok: false, message: '参数不合法' })
     expect(layers()).toHaveLength(1)
+  })
+
+  it('周期面板的偏好：折叠的节、自定义的周期存进偏好，刷新后还在；重复的不加，删掉就没了', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.timeframeFolds).toEqual([])
+    expect(controller.store.state.prefs.customIntervals).toEqual([])
+    controller.toggleTimeframeFold('minutes')
+    controller.toggleTimeframeFold('range')
+    controller.toggleTimeframeFold('minutes')
+    expect(controller.store.state.prefs.timeframeFolds).toEqual(['range'])
+    controller.addCustomInterval('tick:37')
+    controller.addCustomInterval('reversal:20/8')
+    controller.addCustomInterval('tick:37')
+    expect(controller.store.state.prefs.customIntervals).toEqual(['tick:37', 'reversal:20/8'])
+    const reloaded = createConsoleController(storage).store.state.prefs
+    expect(reloaded.timeframeFolds).toEqual(['range'])
+    expect(reloaded.customIntervals).toEqual(['tick:37', 'reversal:20/8'])
+    controller.removeCustomInterval('tick:37')
+    controller.removeCustomInterval('nowhere')
+    expect(controller.store.state.prefs.customIntervals).toEqual(['reversal:20/8'])
+    expect(createConsoleController(storage).store.state.prefs.customIntervals).toEqual(['reversal:20/8'])
+  })
+
+  it('自定义的周期有个数上限，满了不再加', () => {
+    const { controller } = setup()
+    for (let size = 1; size <= MAX_CUSTOM_INTERVALS + 5; size++) controller.addCustomInterval(`tick:${size}`)
+    expect(controller.store.state.prefs.customIntervals).toHaveLength(MAX_CUSTOM_INTERVALS)
+    expect(controller.store.state.prefs.customIntervals.at(-1)).toBe(`tick:${MAX_CUSTOM_INTERVALS}`)
   })
 
   // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。

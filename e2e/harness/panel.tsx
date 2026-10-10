@@ -8,7 +8,7 @@ import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
 import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
-import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/flow-host'
@@ -168,6 +168,8 @@ const store = createStore({
   prefs: {
     indicatorFavorites: [] as string[],
     indicatorRecents: [] as string[],
+    timeframeFolds: [] as string[],
+    customIntervals: [] as string[],
     connections,
     agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
@@ -176,9 +178,27 @@ const store = createStore({
   },
   workspace: { workspaces },
 })
+const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
+  store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 const host: PanelHost = {
   store,
   toggleIndicatorFavorite: () => {},
+  // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
+  toggleTimeframeFold: (section) => {
+    const { timeframeFolds } = store.state.prefs
+    setPrefs({
+      timeframeFolds: timeframeFolds.includes(section)
+        ? timeframeFolds.filter((item) => item !== section)
+        : [...timeframeFolds, section],
+    })
+  },
+  addCustomInterval: (key) => {
+    const { customIntervals } = store.state.prefs
+    if (!customIntervals.includes(key) && customIntervals.length < MAX_CUSTOM_INTERVALS)
+      setPrefs({ customIntervals: [...customIntervals, key] })
+  },
+  removeCustomInterval: (key) =>
+    setPrefs({ customIntervals: store.state.prefs.customIntervals.filter((item) => item !== key) }),
   watchlistAction: (action) => {
     const { lists, result } = applyWatchlistAction(
       store.state.prefs.watchlists,

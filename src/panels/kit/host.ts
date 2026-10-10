@@ -12,10 +12,20 @@ import type { Watchlist, WatchlistAction } from './watchlists'
 // 改别的面板走 panelAction（跟 ctx.dispatch、Agent 的 exec 同一个入口）。
 // 面板只依赖这个接口，不依赖工作区的实现；工作区的控制器满足它，在路由里挂上。
 
-/** 跨工作区、跟账户走的个人数据：指标收藏与最近使用、开着的数据源连接、Agent 连接、自选列表、价格告警、提示音的总音量与静音。工作区负责存取，面板只读。 */
+/** 个人偏好里最多存多少个自定义的周期。 */
+export const MAX_CUSTOM_INTERVALS = 60
+
+/**
+ * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
+ * 价格告警、提示音的总音量与静音。工作区负责存取，面板只读。
+ */
 export type Prefs = {
   indicatorFavorites: string[]
   indicatorRecents: string[]
+  /** 周期面板里折叠着的节（节的 id）。 */
+  timeframeFolds: string[]
+  /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */
+  customIntervals: string[]
   connections: string[]
   agent: AgentPref
   watchlists: Watchlist[]
@@ -35,6 +45,11 @@ export type HostWorkspaces = {
 export type PanelHost = {
   store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
   toggleIndicatorFavorite: (ref: string) => void
+  /** 折叠 / 展开周期面板的一节（记在个人偏好里）。 */
+  toggleTimeframeFold: (section: string) => void
+  /** 加 / 删一个自定义的非时间柱周期（周期的存法）；已有的不重复加。 */
+  addCustomInterval: (key: string) => void
+  removeCustomInterval: (key: string) => void
   /** 自选列表的唯一修改入口，Agent 的 window.katana.watchlist 也走它。 */
   watchlistAction: (action: WatchlistAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
