@@ -4,7 +4,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import { lastPriceColor, type Frame, type PaneView, type SeriesView } from './frame'
+import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
@@ -965,6 +965,21 @@ describe('左价格轴', () => {
     // 标签底色是序列的颜色，右轴上照样有主序列的现价。
     expect(calls.slice(column).some((call) => call.op === 'fill' && call.fill === withAlpha(BLUE, 1))).toBe(true)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
+  })
+
+  it('主图收成细条（别的格最大化了）时，副价格轴只留底色，刻度与最新值标签不画', () => {
+    const view = withLeft()
+    const open = recorder()
+    drawMain(open.ctx, view)
+    const strip = recorder()
+    drawMain(strip.ctx, { ...view, panes: [{ ...panesOf(view)[0], collapsed: true }] })
+    const onLeft = (calls: typeof open.calls) =>
+      calls.filter((call) => call.op === 'fillText' && call.args[1] === -11).map((call) => call.args[0])
+    expect(onLeft(open.calls)).toContain('1.80')
+    expect(onLeft(strip.calls)).toEqual([])
+    const column = (calls: typeof open.calls) =>
+      calls.some((call) => call.op === 'fillRect' && call.args[0] === -60 && call.args[2] === 60)
+    expect(column(strip.calls)).toBe(true)
   })
 
   it('没有左轴时不平移、不画左轴', () => {

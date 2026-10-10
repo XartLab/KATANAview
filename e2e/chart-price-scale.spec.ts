@@ -12,14 +12,16 @@ const compare = (params: Record<string, unknown> = {}) => ({
   hidden: false,
   params: { symbol: SIM2, color: '#3c86d8', ...params },
 })
-type Layers = ReturnType<typeof compare>[]
+const rsi = { id: 'rsi', ref: 'rsi', hidden: false }
+type Layers = (ReturnType<typeof compare> | typeof rsi)[]
 
 async function openChart(page: Page, settings: Record<string, unknown> = {}, layers?: Layers) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, settings, layers, width: 640, height: 360 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  if (layers) await expect(page.locator('.kc-legend-row.is-compare')).toHaveCount(layers.length, { timeout: 20_000 })
+  const compares = layers?.filter((layer) => layer.ref === 'compare').length ?? 0
+  if (compares > 0) await expect(page.locator('.kc-legend-row.is-compare')).toHaveCount(compares, { timeout: 20_000 })
   await page.evaluate(() => window.panelHarness.settle())
 }
 
@@ -81,6 +83,14 @@ const plot = (page: Page) =>
     const box = chart.element.getBoundingClientRect()
     return { left: box.left, top: box.top, width: box.width, height: box.height, axisLeft: chart.panes()[0].left }
   })
+
+/** 画在右价格轴那一列里的数字（x 在绘图区右边，不含时间轴那一行）：副价格轴在右边时，刻度与最新价标签画在这里。 */
+async function rightColumn(page: Page, box: { width: number; height: number; axisLeft: number }) {
+  const right = box.width - box.axisLeft - 120
+  return (await painted(page)).filter(
+    (item) => /^\d[\d,]*(\.\d+)?$/.test(item.text) && item.x > right && item.y < box.height - 40,
+  )
+}
 
 const priceMenu = (page: Page) => page.getByRole('menu', { name: '价格轴菜单' })
 const chartMenu = (page: Page) => page.getByRole('menu', { name: '图表菜单' })
@@ -272,4 +282,38 @@ test('合并所有价格轴：新价格坐标轴上的比较品种并回主价�
   )
   // 现在比较品种跟主品种共用一条价格轴：SIM2 的几千把范围撑到一万以下。
   expect(Math.min(...axis.texts.map((text) => Number(text.replace(/,/g, ''))))).toBeLessThan(10_000)
+})
+
+test('主图被别的格最大化收成细条：那一格两边都没有价格轴（点不出价格轴菜单），副价格轴只剩底色没有刻度', async ({
+  page,
+}) => {
+  await openChart(page, { priceScaleSide: 'left', paneButtons: 'always' }, [compare({ axis: 'new' }), rsi])
+  // 主价格轴在左（它的刻度管所有格，副图的也在这一列），副价格轴在右：两列。
+  await expect.poll(async () => (await axes(page)).length).toBe(2)
+  const box = await plot(page)
+  const regionAt = (x: number, y: number) =>
+    page.evaluate(([px, py]) => window.panelHarness.chart()!.regionAt(px, py), [x, y])
+  expect((await rightColumn(page, box)).length).toBeGreaterThan(0)
+  const mainBox = (await page.evaluate(() => window.panelHarness.chart()!.panes()))[0]
+  expect(await regionAt(20, mainBox.top + 20)).toEqual({ kind: 'price', side: 'left', pane: 'main', secondary: false })
+  expect(await regionAt(box.width - 20, mainBox.top + 20)).toEqual({
+    kind: 'price',
+    side: 'right',
+    pane: 'main',
+    secondary: true,
+  })
+
+  await page.locator('[data-pane="rsi"]').getByRole('button', { name: '最大化窗格' }).click()
+  await page.evaluate(() => window.panelHarness.settle())
+  const strip = (await page.evaluate(() => window.panelHarness.chart()!.panes()))[0]
+  expect(strip.collapsed).toBe(true)
+  expect(await regionAt(20, strip.top + 5)).toEqual({ kind: 'corner' })
+  expect(await regionAt(box.width - 20, strip.top + 5)).toEqual({ kind: 'corner' })
+  // 细条上右键弹的是图表菜单。
+  await page.mouse.click(box.left + box.width - 20, box.top + strip.top + 5, { button: 'right' })
+  await expect(chartMenu(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  // 右边副价格轴里主图那格的刻度与最新价标签不画了（只剩底色）；左边主价格轴那一列画的是最大化的副图的刻度。
+  await expect.poll(async () => (await rightColumn(page, box)).length).toBe(0)
+  expect((await axes(page)).map((axis) => axis.x < 0)).toEqual([true])
 })
