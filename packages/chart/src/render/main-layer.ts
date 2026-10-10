@@ -8,8 +8,9 @@ import { drawSeries, drawVolume } from './series'
 import { drawMarks, edgeLabels } from './study-marks'
 import { drawProfiles } from './study-profiles'
 import { drawStudy } from './study-plots'
+import { drawWatermark } from './watermark'
 
-// 主层：背景、网格、各窗格内容（底层可画层、成交量分布、成交量、主序列、加上的序列、指标、现价线、普通层可画层）、补历史淡入、
+// 主层：背景、品种水印、网格、各窗格内容（底层可画层、成交量分布、成交量、主序列、加上的序列、指标、现价线、普通层可画层）、补历史淡入、
 // 坐标轴、价格标签。
 // 十字线和一直在动的东西在上层（overlay-layer.ts），十字线移动只重画上层。
 // 有左价格轴（主价格轴放在左边，或副价格轴在左边）时，全部平移到绘图区左边画（x 相对绘图区），左价格轴那一列在负的一边。
@@ -19,6 +20,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   const { dpr } = layout
   ctx.fillStyle = options.colors.background
   ctx.fillRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
+  drawWatermark(ctx, frame)
   if (frame.bars.length === 0) return
   const extent = visibleExtent(frame)
   const panes = panesOf(frame)
@@ -41,6 +43,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     .filter((study) => study.visible && study.output.marks)
     .map((study) => study.output.marks!)
   panes.forEach((pane, index) => {
+    if (pane.collapsed) return
     const view = scoped(frame, pane)
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
@@ -58,7 +61,15 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
     if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
-      strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
+      strokeRow(
+        ctx,
+        dpr,
+        layout.paneWidth,
+        view.price.yOf(view.bars[view.bars.length - 1].close),
+        lastColor(view),
+        1,
+        options.lastPrice.lineStyle,
+      )
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })
@@ -88,7 +99,15 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     paintValueLabels(ctx, scoped(frame, pane), labels[index], side)
     ctx.restore()
   })
+  // 主图收成细条（别的格最大化了）时副价格轴只留底色与分隔线（底色与分隔线在 drawAxes 里画）。
+  const mainOpen = !panes[0].collapsed
   if (frame.secondaryAxis)
-    drawSecondaryAxis(ctx, frame, panes, ticks.secondary ?? [], placeSecondaryLabels(frame, panes[0]))
+    drawSecondaryAxis(
+      ctx,
+      frame,
+      panes,
+      mainOpen ? (ticks.secondary ?? []) : [],
+      mainOpen ? placeSecondaryLabels(frame, panes[0]) : [],
+    )
   ctx.restore()
 }

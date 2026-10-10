@@ -7,6 +7,7 @@
 - 两张画布：**主层**（网格、K 线、成交量、指标、现价线、坐标轴、价格标签、底 / 中层可画层）与**上层**（换图型时淡出的旧画面、
   顶层可画层、分隔线高亮、十字线）。
 - 只有十字线动时只重画上层；数据、视图、选项变了重画主层。没有东西在动就不排帧。
+- 十字线只在 `crosshair.mode` 是 `normal` 时画，`dot`、`hidden` 上层只清空；吸附由 view 先把 y 换成吸附后的位置再交给 `drawOverlay`（画法不知道吸附，见 [交互](interaction.md)）。
 - 十字线有两个来源：光标，和宿主用 `setCrosshair` 摆的（联动组同步用）。两个来源不同时存在：摆上去顶掉光标的，指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉摆的，滚动、缩放、补历史、数据更新不摘；宿主摆的按时间找到那一根、按价格算 y（价格在主图里才有横线，没有价格只画竖线与时间标签），随价格轴一起动，不用重新摆。
 
 ## K 线（照 OpenMarket 的 WebGL K 线着色器）
@@ -39,6 +40,14 @@
 - 主价格轴的刻度与标签管全部窗格；副价格轴的刻度与标签只在主图那一格；网格照主图价格轴的刻度画，不跟副价格轴。
   十字线在主图时副价格轴上也有价格标签。
 
+## 折叠与最大化的窗格
+
+- 折叠的副图收成 `COLLAPSED_HEIGHT`（28px）的细条：`PaneView.collapsed` 为真时，主层不画这格的内容、网格、刻度，价格标签（现价、读数）不放，
+  上层不画这格的十字线与标签，可画层不画。分隔线、底色照画，这样细条仍是一格。
+- 最大化时被收起的格（含主图）同样是细条；主图收起时左价格轴那一段也不画。高度的分法见 `model/panes.ts` 的 `layoutPanes`：
+  细条占固定高度，其余格按伸缩系数分剩下的，整数像素，余数给第一格。
+- 细条里宿主的图例（DOM，贴在格的左上角）能放下一行；主图被收起时宿主只留品种行（图表面板就是这样做的）。
+
 ## 文字与标签
 
 - 字体 Inter（`11px "Inter Variable", Inter, …`），网页字体载完重画一次并重算坐标轴宽度。
@@ -49,6 +58,33 @@
   免得只露出半截。十字线的价格标签在上层画布，盖住刻度不算。
 - 价格轴宽按最宽的胶囊文字算，最少 56px；时间轴高 28px。
 - 性能数字、帧率、计时一律不画到图上（只给开发调试用）。
+
+## 画布外观
+
+照 TradingView 的 Chart settings → Canvas（2026-10-10 读自其[帮助页](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/)与图表库的水印文档）；默认值就是加这些选项之前的画法，不设就一个像素都不变。
+
+- **十字线**（上层）：颜色是 `colors.crosshair`（透明度写在颜色里），线宽 `crosshair.width`、线型 `crosshair.style`。线宽取整到设备像素（`max(1, floor(宽 × dpr))`），位置对齐照网格（+0.5）；
+  虚线 4 + 4、点线 1 + 2（间隔都按线宽放大），实线没有间隔。默认 1px 虚线，是 `[4 × dpr, 4 × dpr]`，跟以前一样。
+- **窗格分隔线**（主层，坐标轴那一步）：颜色是 `colors.paneSeparator`，`null` 时跟 `colors.axisLine`（默认）。右轴那段画满整张图宽，左价格轴那段接过来；只有图上有副图时才有分隔线。
+  悬停高亮的那条（上层）仍用十字线的颜色。
+- **坐标轴文字**：价格轴、时间轴的刻度字颜色是 `colors.axisText`，`null` 时跟 `colors.text`；足迹、TPO、表格里的字仍用 `colors.text`。字号就是 `font` 里的字号
+  （价格轴标签、十字线标签、足迹的数字上限也读它，价格胶囊行高 14px，所以别设到 14px 以上）。坐标轴线的颜色是 `colors.axisLine`。
+- **品种水印**（主层，`render/watermark.ts`）：画在背景之上、网格与 K 线之下，写在主图那一格的正中（有左价格轴时在绘图区正中）；没有数据时也画。48px、600 粗，
+  字体族同 `font`；字太长就按比例缩小，写到绘图区宽的 80% 为止，也不高过主图那一格的 40%，最小 12px（这几个数是 Claude 定的，TradingView 没给）。
+  文字由宿主经 `watermark` 给，引擎不知道品种；截图（`screenshot()`）里有它。
+
+## 样式补齐（网格、线类图、现价线、十字线标签）
+
+照 TradingView 的 Chart settings（2026-10-10 读自其[帮助页](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/)：Canvas → Grid lines 能选方向、颜色与透明度，Symbol 能调颜色、透明度、宽度，Scales and lines 的价格标签与线能调格式、显隐、颜色）与 ATAS 的 Visual settings（Line Chart 的 Color，Current Price 的 Color、Dash Style，Crosshair 的 Background、Text）；默认值就是加这些选项之前的画法，不设就一个像素都不变。
+
+- **网格**（主层，`render/axes.ts` 的 `drawGrid`）：颜色与透明度就是 `colors.grid`（`rgba(…)`），引擎本来就读它，面板把透明度并进颜色。
+- **线类图**（`render/series.ts`）：`line`、`lineMarkers`、`step`、`area` 的线、标记、面积渐变（顶 28%）和最新点的脉冲（`primitives/pulse.ts`）用 `colors.lineSeries`，`null` 时跟 `colors.line`；线宽是 `lineWidth × dpr`，默认 2。
+  `colors.line` 另外还给足迹 / TPO 的 POC、表格拖行的落点用，所以线类图的颜色单开一项，不然改了线色足迹的 POC 也跟着变。基线图（涨跌色）与 HLC 面积不读它们。
+  标记半径本来是 `max(2, min(4, 柱距 × 0.25))`，线宽超过它时取线宽，免得线粗了盖住标记。
+- **现价线**（主层）：颜色是 `colors.lastPrice`，`null` 时跟最新一根的涨跌色（`lastPriceColor`）；线型 `lastPrice.lineStyle`，线宽 1px。
+  给了颜色之后价格轴上的现价标签也用它做底（线与标签原来就是同一个颜色），涨跌换色时的 200ms 交叉淡化也就没有了（颜色不再变）。
+- **十字线标签**（上层，`render/overlay-layer.ts`）：价格轴（含左轴）与时间轴上的标签用 `colors.crosshairAxisLabel` / `crosshairAxisLabelText`，`null` 时跟 `crosshairLabel` / `crosshairLabelText`。
+  后一对还给极值标注的底与字、动量箭头、表格里的字用，所以十字线标签的颜色单开两项，不然改了十字线标签这些也跟着变。
 
 ## 默认外观（照 OpenMarket）
 

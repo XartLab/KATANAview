@@ -29,7 +29,10 @@ export type Layout = {
   dpr: number
 }
 
-/** 一个窗格：主图（K 线 + 叠加指标）或一个副图指标。format 是这格价格轴的数字格式。 */
+/**
+ * 一个窗格：主图（K 线 + 叠加指标）或一个副图指标。format 是这格价格轴的数字格式。
+ * collapsed：收成了细条（折叠，或别的格最大化了）：不画内容、刻度、价格标签和十字线的横线，只留分隔线。
+ */
 export type PaneView = {
   id: string
   top: number
@@ -37,6 +40,7 @@ export type PaneView = {
   price: PriceScale
   format: (value: number) => string
   main: boolean
+  collapsed: boolean
   studies: readonly { id: string; output: StudyOutput; visible: boolean }[]
 }
 
@@ -118,7 +122,7 @@ export function tickCandidates(frame: Frame): {
   const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
   return {
     price: panesOf(frame).map((pane) =>
-      paneTable(pane) ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),
+      paneTable(pane) || pane.collapsed ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),
     ),
     time,
     secondary,
@@ -140,6 +144,7 @@ export function panesOf(frame: Frame): readonly PaneView[] {
         price: frame.price,
         format: (value) => frame.price.format(value, frame.precision),
         main: true,
+        collapsed: false,
         studies: [],
       },
     ]
@@ -167,9 +172,9 @@ export function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
 export const barLeft = (frame: Frame, index: number, width: number) =>
   px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
 
-/** 现价线与现价标签的颜色：最新一根涨用涨色、跌用跌色。 */
+/** 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色。 */
 export const lastPriceColor = (options: ChartOptions, bar: Bar) =>
-  bar.close >= bar.open ? options.colors.up : options.colors.down
+  options.colors.lastPrice ?? (bar.close >= bar.open ? options.colors.up : options.colors.down)
 
 export function lastColor(frame: Frame) {
   return lastPriceColor(frame.options, frame.last ?? frame.bars[frame.bars.length - 1])

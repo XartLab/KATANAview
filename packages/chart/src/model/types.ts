@@ -243,21 +243,36 @@ export type BidAsk = { bid: number | null; ask: number | null }
 export type PriceScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
 /** 价格轴在哪一边。 */
 export type ScaleSide = 'left' | 'right'
-export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
+/**
+ * 光标的样子（照 TradingView 的 Cursors）：normal 十字线，指针也是十字；dot 一个圆点（指针换成点），不画十字线；
+ * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）。
+ */
+export type CrosshairMode = 'normal' | 'dot' | 'hidden'
+/**
+ * 十字线吸附（照 TradingView 的 Magnet、ATAS 的 Snap Crosshair to Price），只对画着的十字线（normal）、指针在主图时有效：
+ * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 10px 才吸过去；strong 一律吸到离指针最近的一个。
+ * 线类图型只有收盘价可吸。
+ */
+export type CrosshairSnap = 'off' | 'weak' | 'strong'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
 export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
 /** 线型：实线、虚线、点线。 */
 export type LineStyle = 'solid' | 'dashed' | 'dotted'
 /** 极值标注：off 不标；basic 标可见范围的最高最低价；advanced 标波段高低点。 */
 export type MaximaMode = 'off' | 'basic' | 'advanced'
+/** 图上按钮的显示方式（照 TradingView 的 Canvas › Buttons）：always 总是显示；hover 指针在图上（窗格按钮：在那一格上）才显示；hidden 不画。 */
+export type ButtonsMode = 'always' | 'hover' | 'hidden'
 
 export type ChartColors = {
   background: string
   text: string
   textMuted: string
   grid: string
+  /** 坐标轴的线（价格轴、时间轴）；窗格分隔线（colors.paneSeparator 没给时）、表格的格线、面积图的基线也用它。 */
   axisLine: string
+  /** 十字线的线（透明度写在颜色里）。 */
   crosshair: string
+  /** 十字线标签的底色与字色；极值标注的标签、动量箭头、表格里的字也用它们（图上标签共用的一对）。 */
   crosshairLabel: string
   crosshairLabelText: string
   up: string
@@ -272,6 +287,25 @@ export type ChartColors = {
   /** 买一、卖一的线与价格轴标签（订单流里买方、卖方的颜色，跟涨跌色脱钩）。 */
   bid: string
   ask: string
+  /** 价格轴、时间轴刻度文字的颜色（照 TradingView 的 Scales text）；null 跟 `text`，只管坐标轴，足迹等图上的字不受它管。 */
+  axisText: string | null
+  /**
+   * 十字线在价格轴与时间轴上的标签的底色与字色（照 ATAS 的 Visual settings → Crosshair 的 Background、Text）；null 跟
+   * `crosshairLabel`、`crosshairLabelText`。只管这两种标签，极值标注、动量箭头、表格仍用那一对。
+   */
+  crosshairAxisLabel: string | null
+  crosshairAxisLabelText: string | null
+  /**
+   * 线类图（折线、带标记折线、阶梯线、面积图）的线、面积渐变与最新点脉冲的颜色（照 ATAS 的 Visual settings → Line Chart 的 Color）；
+   * null 跟 `line`。`line` 另外还是足迹 / TPO 的 POC、表格拖行落点的颜色，不随它变。
+   */
+  lineSeries: string | null
+  /** 现价线与价格轴上现价标签的颜色（照 TradingView 的 Scales and lines → Symbol 的颜色）；null 跟最新一根的涨跌色（涨用 `up`、跌用 `down`）。 */
+  lastPrice: string | null
+  /** 窗格分隔线的颜色（照 TradingView 的 Pane separators，透明度写在颜色里）；null 跟 `axisLine`。 */
+  paneSeparator: string | null
+  /** 品种水印的文字颜色（透明度写在颜色里）。 */
+  watermark: string
 }
 
 export type ChartOptions = {
@@ -299,16 +333,23 @@ export type ChartOptions = {
     mainOnly: boolean
   }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
-  crosshair: { mode: CrosshairMode }
+  /**
+   * 十字线：mode 见 CrosshairMode；snap 吸附（见 CrosshairSnap）；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。
+   * 颜色在 colors.crosshair。
+   */
+  crosshair: { mode: CrosshairMode; snap: CrosshairSnap; width: number; style: LineStyle }
   grid: GridMode
+  /** 线类图（折线、带标记折线、阶梯线、面积图的线）的线宽，CSS 像素，默认 2。颜色见 colors.lineSeries。 */
+  lineWidth: number
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
   /**
    * note：现价标签的第二行由宿主给（例：非时间柱还差几笔收柱，照 ATAS 的 Bar Timer）；给了就写它、不写倒计时。
-   * countdown 关着时两样都不写。
+   * countdown 关着时两样都不写。lineStyle：现价线的线型（照 ATAS 的 Current Price 的 Dash Style），颜色见 colors.lastPrice。
    */
   lastPrice: {
     line: boolean
+    lineStyle: LineStyle
     label: AxisLabelMode
     countdown: boolean
     note: string | null
@@ -324,6 +365,16 @@ export type ChartOptions = {
    * chart.setBidAsk 给，没给（或那一侧没有）就不画，不拿现价顶。
    */
   bidAsk: AxisLabelMode
+  /**
+   * 品种水印（照 TradingView 的 Watermark）：写在主图正中、最底层的一行字，颜色在 colors.watermark。文字由宿主给（例：「BTCUSDT, 5m」），
+   * 引擎不知道品种；null 或空字符串不画（默认）。
+   */
+  watermark: string | null
+  /**
+   * 图上的按钮（照 TradingView 的 Canvas › Buttons，默认都是指针在图上时显示）：navigation 是图下方居中的缩放、左右滚动、重置视图；
+   * pane 是每个副图右上角的上移、下移、折叠、最大化。hidden 时按钮不在 DOM 里。
+   */
+  buttons: { navigation: ButtonsMode; pane: ButtonsMode }
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
@@ -353,6 +404,13 @@ export const DEFAULT_COLORS: ChartColors = {
   volumeDown: 'rgba(255,90,90,0.35)',
   bid: '#3c86d8',
   ask: '#e85a12',
+  axisText: null,
+  crosshairAxisLabel: null,
+  crosshairAxisLabelText: null,
+  lineSeries: null,
+  lastPrice: null,
+  paneSeparator: null,
+  watermark: 'rgba(237,230,214,0.1)',
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -370,13 +428,24 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     mainOnly: false,
   },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
-  crosshair: { mode: 'normal' },
+  crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },
   grid: 'none',
+  lineWidth: 2,
   volume: { visible: true, height: 0.2 },
-  lastPrice: { line: true, label: 'both', countdown: true, note: null, pulse: true, momentum: true },
+  lastPrice: {
+    line: true,
+    lineStyle: 'dashed',
+    label: 'both',
+    countdown: true,
+    note: null,
+    pulse: true,
+    momentum: true,
+  },
   maxima: 'basic',
   highLow: 'off',
   bidAsk: 'off',
+  watermark: null,
+  buttons: { navigation: 'hover', pane: 'hover' },
   intervalMs: null,
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
@@ -397,6 +466,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    buttons: { ...base.buttons, ...patch.buttons },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
     tpo: { ...base.tpo, ...patch.tpo },
     orderFlow: { ...base.orderFlow, ...patch.orderFlow },

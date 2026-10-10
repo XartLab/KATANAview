@@ -3,7 +3,8 @@ import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import type { FadedPriceTick, FadedTimeTick, Frame, Layout, PaneView } from './frame'
 import { labelBand, paintValueLabels, PILL, type PlacedLabel } from './price-labels'
 
-// 网格与坐标轴：轴底色与轴线、窗格分隔线、价格与时间刻度文字（带淡入淡出的透明度）；副价格轴（有序列放在主价格轴另一边才有）。
+// 网格与坐标轴：轴底色与轴线、窗格分隔线（颜色可单独设，照 TradingView 的 Pane separators）、价格与时间刻度文字（颜色可单独设，
+// 照 TradingView 的 Scales text；带淡入淡出的透明度）；副价格轴（有序列放在主价格轴另一边才有）。
 
 /** 价格轴上被标签占着的竖向范围（窗格内的 y）。 */
 export type Band = { top: number; bottom: number }
@@ -88,6 +89,7 @@ export function drawAxes(
   if (leftWidth > 0) ctx.fillRect(-line, 0, line, px(layout.paneHeight, dpr))
   ctx.fillRect(0, px(layout.paneHeight, dpr), px(layout.width, dpr), line)
   if (leftWidth > 0) ctx.fillRect(-leftWidth, px(layout.paneHeight, dpr), leftWidth, line)
+  ctx.fillStyle = colors.paneSeparator ?? colors.axisLine
   for (const pane of panes.slice(0, -1)) {
     const y = px(pane.top + pane.height, dpr)
     const thick = Math.max(line, px(PANE_SEPARATOR, dpr))
@@ -95,7 +97,7 @@ export function drawAxes(
     if (leftWidth > 0) ctx.fillRect(-leftWidth, y, leftWidth, thick)
   }
   ctx.font = scaleFont(options.font, dpr)
-  ctx.fillStyle = colors.text
+  ctx.fillStyle = colors.axisText ?? colors.text
   ctx.textBaseline = 'middle'
   const text = tickText(layout, options.priceScale.side)
   ctx.textAlign = text.align
@@ -137,7 +139,7 @@ export function drawSecondaryAxis(
   const colors = options.colors
   const main = panes[0]
   ctx.font = scaleFont(options.font, dpr)
-  ctx.fillStyle = colors.text
+  ctx.fillStyle = colors.axisText ?? colors.text
   ctx.textBaseline = 'middle'
   const text = tickText(layout, side)
   ctx.textAlign = text.align

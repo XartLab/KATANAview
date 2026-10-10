@@ -143,6 +143,7 @@ export function placeValueLabels(
   pane: PaneView,
   edges: readonly { price: number; color: string }[] = [],
 ): PlacedLabel[] {
+  if (pane.collapsed) return []
   const labels: AxisLabel[] = []
   for (const study of pane.studies) {
     if (!study.visible) continue

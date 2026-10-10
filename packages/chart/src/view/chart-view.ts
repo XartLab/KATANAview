@@ -1,6 +1,14 @@
 import { indexOfTime } from '../model/bars'
 import type { ChartModel, Extent } from '../model/chart-model'
-import { paneAt, type PaneInfo } from '../model/panes'
+import { snapPrice } from '../model/crosshair-snap'
+import {
+  paneAt,
+  toggleCollapsed,
+  toggleMaximized,
+  type PaneChange,
+  type PaneInfo,
+  type PaneLayout,
+} from '../model/panes'
 import { TimeMarks } from '../model/time-ticks'
 import { FootprintCache } from '../render/footprint'
 import type {
@@ -28,8 +36,11 @@ import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont } from '../render/price-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
+import { paneCursor } from './cursors'
 import { attachInteraction } from './interaction'
 import { createLatestButton } from './latest-button'
+import { createNavButtons, NAV_GAP } from './nav-buttons'
+import { createPaneButtons } from './pane-buttons'
 import { createSurface, type DeviceSize } from './surface'
 
 // 图表的视图：DOM 与两层画布、逐帧绘制、动效、十字线、事件。两层画布（主层 + 十字线层），按设备像素比清晰绘制；
@@ -39,6 +50,8 @@ import { createSurface, type DeviceSize } from './surface'
 
 const AXIS_HEIGHT = 28
 const MIN_AXIS_WIDTH = 56
+/** 导航按钮向左 / 右滚一次滚可见宽度的几分之几。 */
+const NAV_SCROLL = 0.25
 /** 触控板横滑停下后，价格轴的包络再多保持多久（毫秒）：横滑的事件是一阵一阵来的，中间不松开。 */
 const WHEEL_PAN_HOLD_MS = 200
 
@@ -64,6 +77,8 @@ export type ChartView = {
   zoomBase(): number
   /** 复位视图：间距和右侧留白都补间回默认。 */
   animateReset(): void
+  /** 重置视图（导航按钮、右键菜单、Alt+R）：复位间距与右侧留白，各格价格轴回自动缩放。 */
+  resetView(): void
   scrollToLatest(): void
   /** 这一帧画的最新一根（实时补间时是插值）。 */
   shownLast(): Bar | undefined
@@ -85,6 +100,14 @@ export type ChartView = {
   /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪。 */
   regionAt(x: number, y: number): ChartRegion
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  /** 现在的折叠与最大化。 */
+  paneLayout(): PaneLayout
+  /** 宿主把存下来的折叠与最大化放进来（不发 subscribePaneChanges）。 */
+  setPaneLayout(layout: PaneLayout): void
+  /** 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。 */
+  movePane(id: string, delta: -1 | 1): void
+  /** 在图上点窗格按钮改了窗格（见 PaneChange）。 */
+  subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
   screenshot(): HTMLCanvasElement
@@ -142,6 +165,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
+  const paneChangeListeners = new Set<(change: PaneChange) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
@@ -158,11 +182,41 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
   )
   const latest = createLatestButton(surface.root, scrollToLatest, () => setCrosshair(null))
+  /** 指针在图上的位置（相对图表左上角，CSS 像素），不在图上是 null：按钮的「悬停」显示方式据此。 */
+  let pointer: { x: number; y: number } | null = null
+  const nav = createNavButtons(surface.root, {
+    zoom: (factor) => zoomTo(zoomBase() * factor),
+    scroll: (direction) => scrollBy((direction * NAV_SCROLL * layout.paneWidth) / time.barSpacing),
+    reset: resetView,
+    enter: () => setCrosshair(null),
+  })
+  const paneButtons = createPaneButtons(surface.root, {
+    move: movePane,
+    collapse: (id) => changeLayout(toggleCollapsed(model.paneLayout(), id)),
+    maximize: (id) => changeLayout(toggleMaximized(model.paneLayout(), id)),
+    enter: () => setCrosshair(null),
+  })
+  /** 上次按钮据以显示的指针状态（在不在图上、在哪一格上）：没变就不重摆，指针一动一堆事件不要每次都碰 DOM。 */
+  let pointed = ''
+  const track = (event: PointerEvent | null) => {
+    if (event) {
+      const rect = surface.root.getBoundingClientRect()
+      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    } else pointer = null
+    const key = pointer ? (model.panes[paneAt(model.boxes(), pointer.y)]?.id ?? '-') : ''
+    if (key === pointed) return
+    pointed = key
+    syncButtons()
+  }
+  surface.root.addEventListener('pointerenter', track)
+  surface.root.addEventListener('pointermove', track)
+  surface.root.addEventListener('pointerleave', () => track(null))
   const interaction = attachInteraction({
     model,
     layout,
     overlay: surface.overlay,
     primitives: () => primitives,
+    paneCursor: () => paneCursor(model.options.crosshair.mode, model.options.colors),
     moveCrosshair,
     leave() {
       setCrosshair(null)
@@ -172,7 +226,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate: () => invalidate(),
     stopMotion,
     zoomTo,
-    zoomBase: () => zoomTarget ?? time.barSpacing,
+    zoomBase,
     cancelZoom() {
       zoomTarget = null
     },
@@ -188,6 +242,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       for (const listener of dblClickListeners) listener(event)
     },
   })
+  interaction.refreshCursor()
+
+  /** 当前要缩放到的间距（缩放动画中是目标值）。 */
+  function zoomBase() {
+    return zoomTarget ?? time.barSpacing
+  }
 
   /** 挂可画层：挂上就重画；返回的函数摘掉它（摘过再调不做事）。 */
   function attachPrimitive(primitive: ChartPrimitive) {
@@ -237,6 +297,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       price: pane.price,
       format: model.paneFormat(pane),
       main: pane.study === null,
+      collapsed: pane.collapsed,
       studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay)).map((state) => ({
         id: state.spec.id,
         output: state.output ?? emptyOutput(),
@@ -526,6 +587,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       dirtyMain = false
       emitRange()
       emitPanes()
+      syncButtons()
       refreshCrosshair()
       latest.sync(
         model.display.length > 0 && time.visibleRange().to < model.display.length - 1,
@@ -556,6 +618,58 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     fling.stop()
     scroll = new Tween(time.rightOffset, time.defaultRightOffset, performance.now(), MOTION.scrollTweenMs)
     invalidate()
+  }
+
+  /** 导航按钮的向左 / 右滚：补间滚过去，连点接着上一次的目标往下滚（正数看更新的，负数看更早的；滚到头就停在头）。 */
+  function scrollBy(bars: number) {
+    fling.stop()
+    const now = performance.now()
+    const target = time.clampOffset((scroll ? scroll.to : time.rightOffset) + bars)
+    scroll = new Tween(scroll ? scroll.value(now) : time.rightOffset, target, now, MOTION.scrollTweenMs)
+    invalidate()
+  }
+
+  function resetView() {
+    animateReset()
+    model.resetPanes()
+    invalidate()
+  }
+
+  /** 按钮的显示与摆放：显示方式、指针在不在图上 / 在哪一格上、窗格的位置都可能让它变，所以这几处变了都调。 */
+  function syncButtons() {
+    const { navigation, pane } = model.options.buttons
+    nav.sync({
+      mode: navigation,
+      hover: pointer !== null,
+      data: model.display.length > 0,
+      center: layout.leftWidth + layout.paneWidth / 2,
+      bottom: AXIS_HEIGHT + NAV_GAP,
+    })
+    const hovered = pointer ? paneAt(model.boxes(), pointer.y) : -1
+    paneButtons.sync({
+      mode: pane,
+      panes: model.paneInfo(layout.leftWidth),
+      hover: model.panes[hovered]?.id ?? null,
+      axisWidth: layout.axisWidth,
+    })
+  }
+
+  function emitPaneChange(change: PaneChange) {
+    for (const listener of paneChangeListeners) listener(change)
+  }
+
+  /** 点折叠 / 最大化按钮：图先改，再告诉宿主存下来。 */
+  function changeLayout(next: PaneLayout) {
+    model.setPaneLayout(next)
+    invalidate()
+    emitPaneChange({ type: 'layout', layout: model.paneLayout() })
+  }
+
+  function movePane(id: string, delta: -1 | 1) {
+    const over = model.movePane(id, delta)
+    if (over === null) return
+    invalidate()
+    emitPaneChange({ type: 'move', id, over })
   }
 
   function invalidate(mainLayer = true) {
@@ -591,9 +705,25 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     for (const listener of paneListeners) listener(info)
   }
 
+  /**
+   * 光标的十字线吸附（options.crosshair.snap）：画着十字线、指针在主图里时，横线挪到这根柱离指针最近的开高低收上，
+   * 画的和事件里报的价都是吸附后的（同组别的图拿它画横线）；指针在副图、宿主摆的、没吸上，原样。
+   * 存的 y 仍是指针的：价格轴动（自动缩放、实时 K 线变）时吸附的位置每帧跟着重算。
+   */
+  function snapped(at: Crosshair): Crosshair {
+    const { mode, snap } = model.options.crosshair
+    const main = model.panes[0]
+    const bar = shown[at.index]
+    if (mode !== 'normal' || snap === 'off' || at.y === null || !main || !bar) return at
+    if (paneAt(model.boxes(), at.y) !== 0) return at
+    const yOf = (value: number) => main.price.yOf(value)
+    const price = snapPrice(bar, model.options.seriesType, at.y - main.box.top, yOf, snap)
+    return price === null ? at : { index: at.index, y: main.box.top + yOf(price) }
+  }
+
   /** 画哪条十字线：光标的，或宿主摆的（两条不同时存在；时间对不上现有的柱就没有，价格不在主图里就只有竖线）。 */
   function shownCrosshair(): { crosshair: Crosshair | null; external: boolean } {
-    if (crosshair) return { crosshair, external: false }
+    if (crosshair) return { crosshair: snapped(crosshair), external: false }
     if (!external) return { crosshair: null, external: false }
     const index = indexOfTime(model.display, external.time)
     if (index < 0) return { crosshair: null, external: false }
@@ -684,6 +814,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
 
   latest.paint(model.options.colors)
+  nav.paint(model.options.colors)
+  paneButtons.paint(model.options.colors)
   const ticker = window.setInterval(() => {
     if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
   }, 1000)
@@ -704,8 +836,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       zoomTarget = null
     },
     zoomTo,
-    zoomBase: () => zoomTarget ?? time.barSpacing,
+    zoomBase,
     animateReset,
+    resetView,
     scrollToLatest,
     shownLast: () => shown[shown.length - 1],
     dataReset() {
@@ -745,7 +878,13 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
         crossfade()
         snapTicks = true
       }
-      if (colors) latest.paint(model.options.colors)
+      if (colors) {
+        latest.paint(model.options.colors)
+        nav.paint(model.options.colors)
+        paneButtons.paint(model.options.colors)
+      }
+      syncButtons()
+      interaction.refreshCursor()
       syncShown()
       invalidate()
     },
@@ -768,6 +907,13 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       return { kind: 'price', side, pane: pane.id, secondary: where === 'secondary' }
     },
     subscribePanes: (listener) => subscribe(paneListeners, listener),
+    paneLayout: () => model.paneLayout(),
+    setPaneLayout(layout) {
+      model.setPaneLayout(layout)
+      invalidate()
+    },
+    movePane,
+    subscribePaneChanges: (listener) => subscribe(paneChangeListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),
     screenshot() {
@@ -782,6 +928,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     remove() {
       interaction.dispose()
+      nav.dispose()
+      paneButtons.dispose()
       window.clearInterval(ticker)
       if (frameRequest) cancelAnimationFrame(frameRequest)
       surface.dispose()

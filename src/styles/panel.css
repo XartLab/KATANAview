@@ -701,6 +701,103 @@
   width: 12px;
   height: 12px;
 }
+/* 数据窗口开着时，图例一行写不下就在绘图区的边上截断，不盖到旁边的数据窗口上；关着时不动绘图区，默认外观跟没有这一栏之前一样。 */
+.kc-chart.has-data-window .kc-chart-plot {
+  overflow: hidden;
+}
+/* 数据窗口：停靠在图的右侧，照 TradingView 右侧栏里的 Data Window（2026-10-10 读自其帮助中心与 Charting Library 文档，只取行为与排版）。
+   底色、分隔线跟价格轴一致；宽度随面板，窄面板里最窄 176px，宽的不超过 240px。字体、数字宽度跟图例一致，读数才对得上。 */
+.kc-data-window {
+  display: flex;
+  flex: 0 0 clamp(176px, 30%, 240px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: var(--hairline);
+  background: var(--bg-300);
+  color: var(--ink-300);
+  font: 400 11px/18px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-dw-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-dw-title {
+  color: var(--ink-200);
+  font-weight: 500;
+}
+.kc-dw-tag {
+  color: var(--ink-300);
+}
+.kc-dw-head .k-icon-btn {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+}
+.kc-dw-head svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+.kc-dw-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+}
+.kc-dw-rows {
+  margin: 0;
+  padding: 0 var(--space-2);
+}
+.kc-dw-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+.kc-dw-row dt {
+  flex: none;
+}
+.kc-dw-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-100);
+  text-align: right;
+}
+.kc-dw-row dd.is-up {
+  color: var(--signal-green);
+}
+.kc-dw-row dd.is-down {
+  color: var(--signal-red);
+}
+.kc-dw-section {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--hairline);
+}
+.kc-dw-section.is-muted {
+  opacity: 0.55;
+}
+.kc-dw-section-title {
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-200);
+  font-weight: 500;
+}
+.kc-dw-note {
+  margin: 0;
+  padding: 0 var(--space-2);
+}
 .kc-favorites-strip {
   position: absolute;
   top: 48px;

@@ -25,15 +25,18 @@ import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { DataWindow } from './DataWindow'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
+  chartBarCount,
   chartLastPrice,
   chartPriceAt,
   chartRegionAt,
+  exportChartData,
   isNativeSeries,
   liveCharts,
   LiveChart,
@@ -43,8 +46,11 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { connectChart, useViewNote } from './go-to'
+import { RangeBar } from './RangeBar'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
-import { pendingNote, studyLabel, studySpecs } from './studies'
+import { barReadout, compareText, layerTitle, layerValues } from './readout'
+import { studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, scaleEntries, secondaryAxisEntries } from './price-scale'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
@@ -315,15 +321,6 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   )
 }
 
-const compactNumber = (value: number) =>
-  value >= 1e9
-    ? `${(value / 1e9).toFixed(2)}B`
-    : value >= 1e6
-      ? `${(value / 1e6).toFixed(2)}M`
-      : value >= 1e4
-        ? `${(value / 1e3).toFixed(2)}K`
-        : value.toFixed(value < 100 ? 3 : 1)
-
 /** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
 function LegendSymbol({ ctx }: { ctx: PanelContext }) {
   const symbol = ctx.instance.symbol
@@ -409,8 +406,7 @@ function CompareRow({
   const ref = parseSymbolRef(String(layer.params?.symbol ?? ''))
   let values: ReactNode = null
   if (note) values = <span className="kc-legend-note">{note}</span>
-  else if (!layer.hidden)
-    values = <span className="kc-legend-kv">{value?.close == null ? '—' : value.close.toFixed(value.precision)}</span>
+  else if (!layer.hidden) values = <span className="kc-legend-kv">{compareText(value)}</span>
   return (
     <div className={`kc-legend-row is-compare${layer.hidden ? ' is-hidden' : ''}`}>
       <b style={{ color }}>{ref.code}</b>
@@ -452,23 +448,19 @@ function LayerRow({
   readout: StudyReadout | undefined
   live: boolean
 }) {
-  const def = studyDef(layer.ref)
+  const shown = layerValues(layer, readout, live)
   let values: ReactNode = null
-  if (!def) values = <span className="kc-legend-note">{pendingNote(layer.ref)}</span>
-  else if (layer.hidden) values = null
-  else if (readout?.missing === 'trades') values = <span className="kc-legend-note">数据源没有主动买卖</span>
-  else if (!live || !readout) values = <span className="kc-legend-kv">—</span>
-  else
-    values = readout.values.map((value) => (
+  if (shown.kind === 'note') values = <span className="kc-legend-note">{shown.text}</span>
+  else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
+  else if (shown.kind === 'values')
+    values = shown.values.map((value) => (
       <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>
         {value.text}
       </span>
     ))
   return (
     <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
-      <span title={indicatorDef(layer.ref)?.name}>
-        {def ? studyLabel(def, layer.params) : (indicatorDef(layer.ref)?.name ?? layer.ref)}
-      </span>
+      <span title={indicatorDef(layer.ref)?.name}>{layerTitle(layer)}</span>
       {values}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
@@ -477,75 +469,75 @@ function LayerRow({
 
 /**
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
- * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。
+ * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
 function Legend({
   ctx,
   values,
   live,
   left,
+  folded,
   compares,
 }: {
   ctx: PanelContext
   values: LegendValues | null
   live: boolean
   left: number
+  folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
 }) {
   const { instance, settings } = ctx
-  const bar = values?.bar
-  const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
-  const change = bar && values?.previousClose != null ? bar.close - values.previousClose : null
-  const tone = change === null ? '' : change >= 0 ? ' is-up' : ' is-down'
-  const ohlc: [string, number | undefined][] = [
-    ['开', bar?.open],
-    ['高', bar?.high],
-    ['低', bar?.low],
-    ['收', bar?.close],
-  ]
+  const bar = barReadout(values)
+  const tone = bar.change.tone === null ? '' : ` is-${bar.change.tone}`
+  const ohlc = [
+    ['开', bar.ohlc.open],
+    ['高', bar.ohlc.high],
+    ['低', bar.ohlc.low],
+    ['收', bar.ohlc.close],
+  ] as const
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
   const rolling = (value: number, text: string) => (
     <RollingText text={text} value={value} animate={values?.latest === true} />
   )
-  const changeText =
-    change === null
-      ? '—'
-      : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`
   return (
     <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} />
         <span>{timeframeLabel(ctx)}</span>
         {settings.compactLegend !== true &&
-          ohlc.map(([key, value]) => (
+          ohlc.map(([key, { value, text }]) => (
             <span key={key} className="kc-legend-kv is-value">
               <i>{key}</i>
-              {value === undefined ? '—' : rolling(value, fixed(value))}
+              {value === undefined ? text : rolling(value, text)}
             </span>
           ))}
         <span className={`kc-legend-kv${tone}`}>
           <i>涨跌</i>
-          {change === null ? changeText : rolling(change, changeText)}
+          {bar.change.value === null ? bar.change.text : rolling(bar.change.value, bar.change.text)}
         </span>
         {settings.showVolume === true && (
           <span className="kc-legend-kv">
             <i>量</i>
-            {bar ? compactNumber(bar.volume) : '—'}
+            {bar.volume}
           </span>
         )}
       </div>
-      {instance.config.layers.filter(isCompare).map((layer) => (
-        <CompareRow
-          key={layer.id}
-          ctx={ctx}
-          layer={layer}
-          value={live ? values?.compares[layer.id] : undefined}
-          note={live ? compares.notes.get(layer.id) : undefined}
-          color={compares.colors.get(layer.id)}
-        />
-      ))}
-      {settings.hideIndicators !== true &&
+      {!folded &&
+        instance.config.layers
+          .filter(isCompare)
+          .map((layer) => (
+            <CompareRow
+              key={layer.id}
+              ctx={ctx}
+              layer={layer}
+              value={live ? values?.compares[layer.id] : undefined}
+              note={live ? compares.notes.get(layer.id) : undefined}
+              color={compares.colors.get(layer.id)}
+            />
+          ))}
+      {!folded &&
+        settings.hideIndicators !== true &&
         instance.config.layers
           .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer)))
           .map((layer) => (
@@ -590,8 +582,11 @@ const addAlert = (ctx: PanelContext, price?: number | null) =>
   ctx.instance.symbol &&
   ctx.openDialog({ type: 'alert', symbol: ctx.instance.symbol, ...(price != null ? { price } : {}) })
 
-/** 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）。 */
-function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
+/**
+ * 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）；
+ * loaded：右键那一刻图上有没有载入的柱（导出图表数据要有）。
+ */
+function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean): MenuEntry[] {
   const layers = ctx.instance.config.layers.length
   const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
   return [
@@ -627,6 +622,12 @@ function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
     { type: 'item', label: '对象树…', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
     {
       type: 'item',
+      label: '数据窗口',
+      checked: ctx.settings.showDataWindow === true,
+      onSelect: () => toggle(ctx, 'showDataWindow'),
+    },
+    {
+      type: 'item',
       label: '锁定纵向光标',
       checked: ctx.settings.lockCursor === true,
       onSelect: () => toggle(ctx, 'lockCursor'),
@@ -650,6 +651,13 @@ function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
     { type: 'submenu', label: '比例', entries: scaleEntries(ctx) },
     { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
     { type: 'separator' },
+    {
+      type: 'item',
+      label: '导出图表数据',
+      hint: loaded ? 'CSV' : NO_DATA,
+      disabled: !loaded,
+      onSelect: () => exportChartData(ctx),
+    },
     { type: 'item', label: '设置…', keys: '?', onSelect: () => ctx.openSettings() },
   ]
 }
@@ -660,6 +668,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
+  const [menuLoaded, setMenuLoaded] = useState(false)
   const resolved = useResolvedSymbol(instance.symbol)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
@@ -683,6 +692,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   )
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
+  // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
+  const compareInfo = {
+    colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
+    notes: compareNotes(compares.notes, compareStatus),
+  }
 
   // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -713,6 +727,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       if (code === 'KeyL') return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
       if (code === 'KeyI') return run(() => toggle(ctx, 'invertScale'))
       if (code === 'KeyA') return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+      if (code === 'KeyG' && live) return run(() => ctx.openPanelDialog('goToDate'))
       const tool = ALL_DRAWING_TOOLS.find((item) => item.hotkey === `Alt+${code.replace('Key', '')}`)
       if (tool) return run(() => setArmed({ tool: tool.id, sticky: false }))
     }
@@ -736,7 +751,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
   return (
-    <div className="kc-chart" onKeyDown={onKeyDown}>
+    <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
       {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
       <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
         <ContextMenu.Root>
@@ -755,6 +770,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     : 'primary'
                   : null,
               )
+              setMenuLoaded(live && chartBarCount(instance.id) > 0)
             }}
           >
             {live && grid && (
@@ -778,10 +794,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               values={live ? legend : null}
               live={live}
               left={panes[0]?.left ?? 0}
-              compares={{
-                colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
-                notes: compareNotes(compares.notes, compareStatus),
-              }}
+              folded={panes[0]?.collapsed === true}
+              compares={compareInfo}
             />
             {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
             <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
@@ -838,13 +852,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       ? priceAxisEntries(ctx, chart())
                       : axisMenu === 'secondary'
                         ? secondaryAxisEntries(ctx)
-                        : contextEntries(ctx, menuPrice)
+                        : contextEntries(ctx, menuPrice, menuLoaded)
                   }
                 />
               </ContextMenu.Popup>
             </ContextMenu.Positioner>
           </ContextMenu.Portal>
         </ContextMenu.Root>
+        {live && grid && <RangeBar ctx={ctx} />}
         {!live && (
           <>
             <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -853,6 +868,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           </>
         )}
       </div>
+      {settings.showDataWindow === true && (
+        <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
+      )}
     </div>
   )
 }
@@ -860,6 +878,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
   const { settings } = ctx
+  const viewNote = useViewNote(ctx.instance.id)
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
@@ -868,6 +887,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
   if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
   if (status?.history) notes.push(status.history)
+  if (viewNote) notes.push(viewNote)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
@@ -941,6 +961,7 @@ function useChartConnect(
   const flow = useFlow()
   const { settings, instance } = ctx
   const symbol = instance.symbol
+  const id = instance.id
   const rule = chartRule(settings, ctx.instance.config.layers)
   // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
   const interval = rule ? null : String(settings.timeframe)
@@ -952,11 +973,18 @@ function useChartConnect(
   const tick = rule ? priceStep(settings, grid) : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
-    if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach
+    // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
+    if (!rule)
+      return (chart, onStatus) =>
+        connectChart(id, interval!, onStatus, (report) =>
+          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+        )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
-    return (chart, onStatus) => attachTradeBars(chart, flow, init, onStatus)
+    const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
+    return (chart, onStatus) =>
+      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
 }
