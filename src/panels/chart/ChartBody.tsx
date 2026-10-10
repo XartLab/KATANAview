@@ -44,6 +44,8 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { connectChart, useViewNote } from './go-to'
+import { RangeBar } from './RangeBar'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 import { studySpecs } from './studies'
@@ -714,6 +716,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       if (code === 'KeyL') return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
       if (code === 'KeyI') return run(() => toggle(ctx, 'invertScale'))
       if (code === 'KeyA') return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+      if (code === 'KeyG' && live) return run(() => ctx.openPanelDialog('goToDate'))
       const tool = ALL_DRAWING_TOOLS.find((item) => item.hotkey === `Alt+${code.replace('Key', '')}`)
       if (tool) return run(() => setArmed({ tool: tool.id, sticky: false }))
     }
@@ -827,6 +830,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Positioner>
           </ContextMenu.Portal>
         </ContextMenu.Root>
+        {live && grid && <RangeBar ctx={ctx} />}
         {!live && (
           <>
             <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -845,6 +849,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
   const { settings } = ctx
+  const viewNote = useViewNote(ctx.instance.id)
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
@@ -853,6 +858,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
   if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
   if (status?.history) notes.push(status.history)
+  if (viewNote) notes.push(viewNote)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
@@ -925,6 +931,7 @@ function useChartConnect(
   const flow = useFlow()
   const { settings, instance } = ctx
   const symbol = instance.symbol
+  const id = instance.id
   const rule = chartRule(settings, ctx.instance.config.layers)
   // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
   const interval = rule ? null : String(settings.timeframe)
@@ -936,11 +943,18 @@ function useChartConnect(
   const tick = rule ? priceStep(settings, grid) : null
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
-    if (!rule) return (chart, onStatus) => attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus }).detach
+    // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
+    if (!rule)
+      return (chart, onStatus) =>
+        connectChart(id, interval!, onStatus, (report) =>
+          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+        )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
-    return (chart, onStatus) => attachTradeBars(chart, flow, init, onStatus)
+    const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
+    return (chart, onStatus) =>
+      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
 }

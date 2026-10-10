@@ -214,3 +214,6 @@ Nothing has been released yet. This entry describes what the engine does today.
   events carry `external` to tell a placed crosshair from the pointer's, and fire again when the
   price under a still pointer changes because the price scale moved. `subscribeVisibleRange` now also fires for movements smaller than a bar, so a host can
   follow a pan or zoom frame by frame.
+- **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages
+  back until the earliest bar is at or before that time, the datafeed has nothing older, or a bar
+  limit is reached, and puts everything it fetched in at once without moving the view.
