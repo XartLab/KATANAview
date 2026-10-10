@@ -3,17 +3,19 @@ import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/con
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { AlertAction } from '../panels/kit/alerts'
+import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 
 // Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走界面用的同一个入口
-// （面板走 panelAction，自选列表走 watchlistAction，价格告警走 alertAction）。每次 Agent 改动都记一条带来源的日志，供人回看。
+// （面板走 panelAction，自选列表走 watchlistAction，品种收藏走 symbolFavoriteAction，价格告警走 alertAction）。每次 Agent 改动都记一条带来源的日志，供人回看。
 
 type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { widgetId: string; action: PanelAction }
   | { watchlists: true; action: WatchlistAction }
+  | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
 )
 
@@ -113,6 +115,14 @@ export function createAgentApi(controller: ConsoleController) {
     watchlist: (action: WatchlistAction): ActionResult => {
       const result = controller.watchlistAction(action)
       record({ at: new Date().toISOString(), source: 'agent', watchlists: true, action, result })
+      return result
+    },
+    /** 收藏的资产（跟账户走，所有工作区共用一份）：资产代码，如 BTC。 */
+    symbolFavorites: () => [...controller.store.state.prefs.symbolFavorites],
+    /** 改品种收藏：`toggle`、`set`（带 on）、`clear`；最多 200 个。 */
+    symbolFavorite: (action: SymbolFavoriteAction): ActionResult => {
+      const result = controller.symbolFavoriteAction(action)
+      record({ at: new Date().toISOString(), source: 'agent', symbolFavorites: true, action, result })
       return result
     },
     /** 价格告警（跟账户走）与触发记录。 */

@@ -19,6 +19,11 @@ import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
 import { createLinkBus } from '../panels/kit/link-bus'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
+import {
+  applySymbolFavoriteAction,
+  decodeSymbolFavorites,
+  type SymbolFavoriteAction,
+} from '../panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
@@ -75,10 +80,11 @@ export type ConsoleState = {
   archiveStatus: ArchiveStatus
 }
 
-/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、已连接的数据源、自选列表、价格告警、提示音。 */
+/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
   const empty: Prefs = {
     indicatorFavorites: [],
+    symbolFavorites: [],
     indicatorRecents: [],
     timeframeFolds: [],
     customIntervals: [],
@@ -94,6 +100,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
     return {
       indicatorFavorites: list(value.indicatorFavorites),
+      symbolFavorites: decodeSymbolFavorites(value.symbolFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
@@ -398,6 +405,13 @@ export function createConsoleController(storage: StoragePort) {
         () => `w-${crypto.randomUUID().slice(0, 8)}`,
       )
       if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+      return result
+    },
+    /** UI 与 Agent 共用：品种收藏的任何修改都只走这里。 */
+    symbolFavoriteAction: (action: SymbolFavoriteAction): ActionResult => {
+      const prefs = freshPrefs()
+      const { favorites, result } = applySymbolFavoriteAction(prefs.symbolFavorites, action)
+      if (favorites !== prefs.symbolFavorites) commitPrefs({ ...prefs, symbolFavorites: [...favorites] })
       return result
     },
     /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */

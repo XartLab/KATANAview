@@ -877,13 +877,39 @@
 }
 .kc-ss-asset {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 22px 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
   min-height: 50px;
   padding: 0 8px;
   border-radius: 8px;
   cursor: pointer;
+}
+.kc-ss-star {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-400);
+  cursor: pointer;
+}
+.kc-ss-star:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-200);
+}
+.kc-ss-star.is-on {
+  color: var(--signal-amber);
+}
+.kc-ss-star svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.kc-ss-star.is-on svg.lucide {
+  fill: currentColor;
 }
 .kc-ss-asset[aria-selected='true'] {
   background: rgba(255, 255, 255, 0.06);
@@ -966,7 +992,7 @@
 }
 /* 往自选里加：行尾多一格勾，已在列表里的打勾。 */
 .kc-ss-asset:has(.kc-ss-picked) {
-  grid-template-columns: 28px minmax(0, 1fr) auto 14px;
+  grid-template-columns: 22px 28px minmax(0, 1fr) auto 14px;
 }
 .kc-ss-venue-row:has(.kc-ss-picked) {
   grid-template-columns: 24px minmax(0, 1fr) auto 14px;
