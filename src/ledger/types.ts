@@ -1,0 +1,173 @@
+// 交易台账的记录格式（决策记录 0014，#236）。台账只记已经发生的事：账户、品种规格、成交、委托、资金流水、批次；
+// 持仓与开平仓配对不存，每次从成交算（pairing.ts）。金额、价格、数量一律是规范化的十进制字符串（num.ts），
+// 库里、CSV 里、Agent 接口里都是同一个样子；时间是 UTC 毫秒。
+// 字段的取舍参照（2026-10-11，其中交易所的列名为凭文档记忆，待用真实导出文件核对）：ATAS X 的 Accounts / Orders / Trades /
+// Journal / Executions 列（#232 实测）、TradingView Broker API 的 Order / Position / Execution、币安 userTrades、OKX fills、
+// Bybit execution、A 股券商对账单、Beancount 的批次与记账方法。
+
+export const LEDGER_FORMAT = 1
+
+export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
+export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
+export type PositionMode = 'netting' | 'hedge'
+export type CostMethod = 'fifo' | 'average'
+export type Side = 'buy' | 'sell'
+export type PositionSide = 'long' | 'short' | 'both'
+/** 谁发起的写入：界面、Agent、导入器、适配器（OpenAlice 账户、交易所 API、模拟、回放）。 */
+export type Origin = 'ui' | 'agent' | 'import' | `adapter:${string}`
+
+/** 每条记录都有：写入时由存储层盖的递增版本号 rev（多标签页按它读增量）；删除是写 deletedAt 的墓碑。 */
+export type Meta = { rev: number; deletedAt: number | null }
+
+export type Account = Meta & {
+  id: string
+  name: string
+  source: AccountSource
+  currency: string
+  positionMode: PositionMode
+  costMethod: CostMethod
+  /** 以后接 API / OpenAlice 时写；手工与导入的账户是 null。 */
+  external: { provider: string; ref: string } | null
+  archivedAt: number | null
+  createdAt: number
+}
+
+export type InstrumentKind = 'spot' | 'linear' | 'inverse' | 'stock' | 'future'
+export const INSTRUMENT_KINDS: readonly InstrumentKind[] = ['spot', 'linear', 'inverse', 'stock', 'future']
+
+/**
+ * 品种规格：台账自带一份快照，因为导入的品种不一定在品种目录里（目录的 Instrument 也没有合约乘数）。
+ * tickSize 为 "0" 表示不知道（币安导出里没有）：不校验价位、不算跳数，不猜。
+ */
+export type InstrumentSpec = Meta & {
+  ref: string
+  kind: InstrumentKind
+  base: string
+  quote: string
+  tickSize: string
+  /** 每一个数量单位对应多少标的：币安 U 本位 1，OKX 永续是面值（张），币本位是面值（美元），股指期货是乘数。 */
+  contractSize: string
+  /** 数量的最小步长，"0" 表示不校验。 */
+  qtyStep: string
+  allowShort: boolean
+}
+
+export type FeeKind = 'commission' | 'tax' | 'exchange' | 'other'
+/** 扣费为正，返佣为负。 */
+export type Fee = { kind: FeeKind; amount: string; currency: string }
+export type Money = { currency: string; amount: string }
+
+export type Trade = Meta & {
+  id: string
+  accountId: string
+  instrument: string
+  /** fill：普通成交；opening：期初持仓（券商对账单只有持仓没有历史时，用来从非零仓位开始）。 */
+  kind: 'fill' | 'opening'
+  side: Side
+  qty: string
+  price: string
+  time: number
+  /** 台账内递增，同一时刻多笔时的次序：先 time，再 seq，最后 id。导入保持文件行序。 */
+  seq: number
+  execId: string | null
+  orderId: string | null
+  fees: Fee[]
+  liquidity: 'maker' | 'taker' | null
+  positionSide: PositionSide | null
+  /** 来源给的开 / 平提示，只是提示，真正的开平以配对为准。 */
+  effectHint: 'open' | 'close' | null
+  note: string
+  playbookId: string | null
+  batchId: string
+  origin: Origin
+  /** 去重键（ledger 内唯一）；墓碑上是 null，让同一笔以后还能再导入。 */
+  dedupeKey: string | null
+}
+
+export type OrderType = 'market' | 'limit' | 'stop' | 'stop_limit'
+export type OrderState = 'working' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
+export const TERMINAL_ORDER_STATES: readonly OrderState[] = ['filled', 'canceled', 'rejected', 'expired']
+
+export type Order = Meta & {
+  id: string
+  accountId: string
+  instrument: string
+  side: Side
+  type: OrderType
+  tif: string | null
+  qty: string
+  price: string | null
+  stopPrice: string | null
+  state: OrderState
+  filledQty: string
+  avgPrice: string | null
+  createdAt: number
+  endedAt: number | null
+  exchangeOrderId: string | null
+  comment: string
+  batchId: string
+  origin: Origin
+}
+
+export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
+
+export type Cashflow = Meta & {
+  id: string
+  accountId: string
+  time: number
+  kind: CashflowKind
+  currency: string
+  /** 带符号，进账为正。 */
+  amount: string
+  /** 资金费必填。 */
+  instrument: string | null
+  note: string
+  batchId: string
+  origin: Origin
+}
+
+export type BatchState = 'applied' | 'pending' | 'rejected' | 'undone'
+export type FileMeta = { name: string; rows: number; profile: string; timeZone: string }
+
+/** 每次写记录的动作一条。Agent 的补录先是 pending，人工接受后才进持仓与统计；撤销一次导入就是撤这个批次。 */
+export type Batch = Meta & {
+  id: string
+  time: number
+  origin: Origin
+  actionType: string
+  accountId: string
+  state: BatchState
+  added: number
+  skipped: number
+  file: FileMeta | null
+  ids: { trades: string[]; orders: string[]; cashflows: string[] }
+}
+
+export type RecordKind = 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches'
+export type LedgerRecords = {
+  accounts: Account[]
+  instruments: InstrumentSpec[]
+  trades: Trade[]
+  orders: Order[]
+  cashflows: Cashflow[]
+  batches: Batch[]
+}
+/** 一次写入要落的记录（全是 put；删除是带 deletedAt 的 put）。 */
+export type Changes = Partial<LedgerRecords>
+export const RECORD_KINDS: readonly RecordKind[] = [
+  'accounts',
+  'instruments',
+  'trades',
+  'orders',
+  'cashflows',
+  'batches',
+]
+
+export const emptyRecords = (): LedgerRecords => ({
+  accounts: [],
+  instruments: [],
+  trades: [],
+  orders: [],
+  cashflows: [],
+  batches: [],
+})
