@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { formatCrosshairTime, TimeMarks, timeWeight } from './time-ticks'
+import { formatBarTime, formatCrosshairTime, TimeMarks, timeWeight } from './time-ticks'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
@@ -80,5 +80,15 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
   it('十字线时间：日期 + 星期 + 时分', () => {
     expect(formatCrosshairTime(utc('2026-10-06T14:35'), 'utc', false)).toBe('2026-10-06 周二 14:35')
     expect(formatCrosshairTime(utc('2026-10-06T00:00'), 'utc', true)).toBe('2026-10-06 周二')
+  })
+
+  it('一根柱的时间跟十字线标签同一个写法：日线只写日期，分钟线到分，不到一分钟的周期与非时间柱带秒', () => {
+    const time = utc('2026-10-06T14:35:42')
+    const at = (intervalMs: number | null) => formatBarTime(time, { timeZone: 'utc', intervalMs })
+    expect(at(86_400_000)).toBe('2026-10-06 周二')
+    expect(at(300_000)).toBe('2026-10-06 周二 14:35')
+    expect(at(60_000)).toBe('2026-10-06 周二 14:35')
+    expect(at(15_000)).toBe('2026-10-06 周二 14:35:42')
+    expect(at(null)).toBe('2026-10-06 周二 14:35:42')
   })
 })

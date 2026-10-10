@@ -165,6 +165,20 @@ export function formatCrosshairTime(time: number, zone: TimeZoneMode, daily: boo
   return `${date} ${pad(p.hour)}:${pad(p.minute)}${seconds ? `:${pad(p.second)}` : ''}`
 }
 
+/**
+ * 一根 K 线的时间，写法跟十字线下面的时间标签一样：周期到日线及以上只写日期；没有固定周期（非时间柱，一根可能只有几秒）
+ * 或周期不到一分钟时带秒。宿主在图以外的地方（数据窗口）写同一根柱的时间用它，免得两处的规则各写一份。
+ */
+export function formatBarTime(time: number, options: { timeZone: TimeZoneMode; intervalMs: number | null }): string {
+  const { timeZone, intervalMs } = options
+  return formatCrosshairTime(
+    time,
+    timeZone,
+    intervalMs !== null && intervalMs >= 86_400_000,
+    intervalMs === null || intervalMs < 60_000,
+  )
+}
+
 /** 时刻（时:分:秒），集群统计的 Time 行用（照 ATAS 的 HH:mm:ss）。 */
 export function formatClock(time: number, zone: TimeZoneMode): string {
   const p = parts(time, zone)
