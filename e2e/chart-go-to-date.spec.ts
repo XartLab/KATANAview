@@ -223,17 +223,17 @@ test('go-to-date：区间快捷键同时改周期和可见范围', async ({ page
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'D' })
   await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
 
-  // 1Y：周线，一年前（按日历）起；周线的柱从周一起，所以第一根是起点之后的第一根，差不到一周。
+  // 1Y：日线（TradingView 的 1Y 是 1 day intervals），一年前（按日历）起，到最新一根。YTD 也是日线，周期不变，范围直接换。
   await rangeBar.getByRole('button', { name: '1Y' }).click()
-  await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
-  const weekly = new Date(await last())
-  const yearAgo = Date.UTC(weekly.getUTCFullYear() - 1, weekly.getUTCMonth(), weekly.getUTCDate())
-  await expect.poll(async () => (await visible(page))!.from >= yearAgo, { timeout: 15_000 }).toBe(true)
-  expect((await visible(page))!.from).toBeLessThan(yearAgo + 7 * DAY)
+  const daily = new Date(await last())
+  const yearAgo = Date.UTC(daily.getUTCFullYear() - 1, daily.getUTCMonth(), daily.getUTCDate())
+  await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(yearAgo)
+  expect(await timeframe(page)).toMatchObject({ value: 'D' })
   expect((await visible(page))!.to).toBe(await last())
 
-  // 5Y 也是周线：周期没变，范围直接换成 5 年（数据源没有那么早，从第一根起）。
+  // 5Y：周线，周期从日线换成周线，范围 5 年（数据源没有那么早，从第一根起）。
   await rangeBar.getByRole('button', { name: '5Y' }).click()
+  await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
   await expect
     .poll(async () => {
       const first = (await bars(page))[0]
@@ -306,9 +306,9 @@ test('go-to-date：窄面板区间收成下拉，「转到」始终看得见、�
   await page.getByRole('option', { name: /^YTD/ }).click()
   await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
 
-  // 1Y：周线。
+  // 5Y：周线。
   await select.click()
-  await page.getByRole('option', { name: /^1Y/ }).click()
+  await page.getByRole('option', { name: /^5Y/ }).click()
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
-  await expect(select).toHaveText(/^1Y/)
+  await expect(select).toHaveText(/^5Y/)
 })

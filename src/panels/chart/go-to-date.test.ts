@@ -5,6 +5,7 @@ import {
   centeredOn,
   dayBounds,
   firstFrom,
+  intervalName,
   isDaily,
   landingNote,
   lastUpTo,
@@ -29,7 +30,7 @@ describe('区间快捷键：区间 → 周期', () => {
     for (const item of RANGE_PRESETS) expect(item.timeframe in TIMEFRAME_MS || item.timeframe === 'MN').toBe(true)
   })
 
-  it('周期表：1D 用 1 分钟、1Y 用周线、All 用月线（TradingView 官方写明的三条），其余照表', () => {
+  it('周期表照 TradingView 按钮悬停提示：1 天 1 分钟、5 天 5 分钟、1 个月 30 分钟、3 个月 1 小时、6 个月 2 小时、今年以来日线、1 年日线、5 年周线、全部月线', () => {
     expect(Object.fromEntries(RANGE_PRESETS.map((item) => [item.id, item.timeframe]))).toEqual({
       '1D': 'M1',
       '5D': 'M5',
@@ -37,9 +38,23 @@ describe('区间快捷键：区间 → 周期', () => {
       '3M': 'H1',
       '6M': 'H2',
       YTD: 'D',
-      '1Y': 'W',
+      '1Y': 'D',
       '5Y': 'W',
       All: 'MN',
+    })
+  })
+
+  it('按钮提示里的周期名：日线、周线、月线，其余是「N 分钟线」「N 小时线」', () => {
+    expect(Object.fromEntries(RANGE_PRESETS.map((item) => [item.id, intervalName(item.timeframe)]))).toEqual({
+      '1D': '1 分钟线',
+      '5D': '5 分钟线',
+      '1M': '30 分钟线',
+      '3M': '1 小时线',
+      '6M': '2 小时线',
+      YTD: '日线',
+      '1Y': '日线',
+      '5Y': '周线',
+      All: '月线',
     })
   })
 })

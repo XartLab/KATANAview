@@ -1,15 +1,16 @@
 import { formatCrosshairTime } from '@katanaview/chart'
-import { TIMEFRAME_MS } from './shared'
+import { labelOf, TIMEFRAME_MS, TIMEFRAMES } from './shared'
 
 // 「转到日期」「自定义区间」和底部区间快捷键的纯逻辑（#194）：区间 → 周期的对应、日期与时刻的解读、落不到柱上时的取舍。
 // 不碰图表和 DOM，单测在 go-to-date.test.ts；怎么把结果用到图上在 go-to.ts。
 // 参照 TradingView（只参考行为，不抄代码），2026-10-10 读自它的帮助中心、博客与图表库文档：
 // - 底部「Go to」：Date 页选日期，Custom range 页选 From / To（blog/en/customizable-date-range-charts-26355）。
 // - 底部的区间快捷键 1D 5D 1M 3M 6M YTD 1Y 5Y All：点了同时改可见范围与周期（support/solutions/43000746464）。
-//   官方文字写明的对应有三条：帮助中心写 1D 用 1 分钟、All 用月线；图表库文档（charting-library-docs 的 Time-Scale 页）写 1Y 切到 1W。
-//   那页还说「每个时间范围都有默认周期」，但紧跟着的表格读到时是空的，所以其余几条官网没有成表：
-//   3M 1 小时、YTD 日线与第三方教程里的说法一致；5D 5 分钟、1M 30 分钟、6M 2 小时、5Y 周线是凭使用印象定的，没有出处，
-//   不一定逐条与 TradingView 一致，要改只改下面的 RANGE_PRESETS 一张表。
+//   区间 → 周期照这九个按钮悬停提示的原文（2026-10-10 读自 tradingview.com）：
+//   1D「1 day in 1 minute intervals」、5D「5 days in 5 minutes intervals」、1M「1 month in 30 minutes intervals」、
+//   3M「3 months in 1 hour intervals」、6M「6 months in 2 hours intervals」、YTD「Year to day in 1 day intervals」、
+//   1Y「1 year in 1 day intervals」、5Y「5 years in 1 week intervals」、All「All data in 1 month intervals」。
+//   对应表只有下面的 RANGE_PRESETS 一张。
 
 /** 图表的时区设置（settings.timezone）：「本地」按浏览器的本地时间，「UTC」和「交易所」按 UTC（图表现在就是这样画的）。 */
 export type Zone = 'local' | 'utc'
@@ -22,7 +23,7 @@ export type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | '
 type Back = { days: number } | { months: number } | 'ytd' | 'all'
 export type RangePreset = { id: RangeId; timeframe: string; back: Back }
 
-/** 底部区间快捷键：区间 → 周期（见文件开头的出处与说明）。 */
+/** 底部区间快捷键：区间 → 周期（出处见文件开头）。 */
 export const RANGE_PRESETS: readonly RangePreset[] = [
   { id: '1D', timeframe: 'M1', back: { days: 1 } },
   { id: '5D', timeframe: 'M5', back: { days: 5 } },
@@ -30,10 +31,20 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
   { id: '3M', timeframe: 'H1', back: { months: 3 } },
   { id: '6M', timeframe: 'H2', back: { months: 6 } },
   { id: 'YTD', timeframe: 'D', back: 'ytd' },
-  { id: '1Y', timeframe: 'W', back: { months: 12 } },
+  { id: '1Y', timeframe: 'D', back: { months: 12 } },
   { id: '5Y', timeframe: 'W', back: { months: 60 } },
   { id: 'All', timeframe: 'MN', back: 'all' },
 ]
+
+/** 周期写给人看的样子，跟在区间后面做按钮的提示：D 日线、W 周线、MN 月线，其余是「30 分钟线」「1 小时线」。 */
+export const intervalName = (timeframe: string): string =>
+  timeframe === 'D'
+    ? '日线'
+    : timeframe === 'W'
+      ? '周线'
+      : timeframe === 'MN'
+        ? '月线'
+        : `${labelOf(TIMEFRAMES, timeframe)}线`
 
 type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; ms: number }
 

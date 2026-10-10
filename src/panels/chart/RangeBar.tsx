@@ -2,12 +2,12 @@ import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { Select } from '../../ui/Select'
 import type { PanelContext } from '../kit/types'
-import { RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
+import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
 import { labelOf, TIMEFRAMES } from './shared'
 
 // 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
-// 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）。「转到」打开转到日期的对话框（Alt+G）。
+// 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
 // 面板窄得放不下一排按钮时（样式里的容器查询，阈值见 symbol.css 的 .kc-range-bar），九个区间收成一个下拉：
 // 触发器写最近点的区间，点开列全部；「转到」始终在。TradingView 自己的文档没写窄图里这一排怎么收
 // （多图布局下它是整个布局共用一条底栏，2026-10-10 读自其博客），这里照一般的溢出收纳做法。
@@ -46,9 +46,7 @@ export function RangeBar({ ctx }: { ctx: PanelContext }) {
             key={preset.id}
             className="kc-range-btn"
             title={
-              fixed
-                ? 'Order Flow 一笔一根，没有周期可换'
-                : `${NAMES[preset.id]}，${labelOf(TIMEFRAMES, preset.timeframe)}周期`
+              fixed ? 'Order Flow 一笔一根，没有周期可换' : `${NAMES[preset.id]}，${intervalName(preset.timeframe)}`
             }
             disabled={fixed}
             onClick={() => pick(preset)}
