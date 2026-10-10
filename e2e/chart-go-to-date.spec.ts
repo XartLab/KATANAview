@@ -8,9 +8,9 @@ import { SIM1, openPanel } from './support'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-async function openChart(page: Page, settings: Record<string, unknown> = {}) {
+async function openChart(page: Page, settings: Record<string, unknown> = {}, width = 1000) {
   await page.setViewportSize({ width: 1100, height: 560 })
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1000, height: 460, settings })
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width, height: 460, settings })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
@@ -254,4 +254,61 @@ test('go-to-date：区间比数据源有的还长时写说明', async ({ page })
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
   await expect(page.locator('.kc-chart-badges')).toContainText('数据源最早只到 2024-01-01 周一', { timeout: 15_000 })
   expect((await visible(page))!.from).toBe((await bars(page))[0])
+})
+
+test('go-to-date：宽面板区间条是一排按钮，没有下拉', async ({ page }) => {
+  await openChart(page, { timeframe: 'D' })
+  const rangeBar = page.getByRole('group', { name: '区间' })
+  await expect(rangeBar.getByRole('button', { name: '1Y' })).toBeVisible()
+  await expect(rangeBar.getByRole('combobox')).toHaveCount(0)
+})
+
+test('go-to-date：窄面板区间收成下拉，「转到」始终看得见、点得到；选一个区间周期和范围照样变', async ({ page }) => {
+  await openChart(page, { timeframe: 'H1' }, 320)
+  const rangeBar = page.getByRole('group', { name: '区间' })
+  const select = rangeBar.getByRole('combobox', { name: '区间' })
+
+  // 一排按钮收起来了（不在页面上）；下拉在，还没点过区间写「区间」。
+  await expect(rangeBar.getByRole('button', { name: '1Y' })).toHaveCount(0)
+  await expect(select).toBeVisible()
+  await expect(select).toHaveText('区间')
+
+  // 「转到」真的落在条里：整个按钮在条的范围内，它中心那个点点到的就是它（不是被截掉、盖住或要滚才看得见）。
+  const goTo = rangeBar.getByRole('button', { name: '转到' })
+  await expect(goTo).toBeVisible()
+  const placed = await page.evaluate(() => {
+    const bar = document.querySelector('.kc-range-bar')!.getBoundingClientRect()
+    const button = [...document.querySelectorAll<HTMLElement>('.kc-range-goto')].at(0)!
+    const box = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return {
+      inside: box.left >= bar.left && box.right <= bar.right && box.width > 0,
+      hit: hit === button || button.contains(hit),
+    }
+  })
+  expect(placed).toEqual({ inside: true, hit: true })
+  await goTo.click()
+  await expect(page.getByRole('dialog', { name: '转到日期' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '转到日期' })).toHaveCount(0)
+
+  // 从下拉里选 YTD：周期变日线，从今年 1 月 1 日起；触发器写最近点的区间。
+  await select.click()
+  await page.getByRole('option', { name: /^YTD/ }).click()
+  await expect.poll(() => timeframe(page)).toMatchObject({ value: 'D' })
+  await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
+  await expect(select).toHaveText(/^YTD/)
+
+  // 同一个区间再选一次：范围回到那一段（换了视图以后能一键回来）。
+  await page.evaluate(() => window.panelHarness.chart()!.setVisibleLogicalRange({ from: 200, to: 260 }))
+  expect((await visible(page))!.from).not.toBe(Date.UTC(2026, 0, 1))
+  await select.click()
+  await page.getByRole('option', { name: /^YTD/ }).click()
+  await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
+
+  // 1Y：周线。
+  await select.click()
+  await page.getByRole('option', { name: /^1Y/ }).click()
+  await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
+  await expect(select).toHaveText(/^1Y/)
 })

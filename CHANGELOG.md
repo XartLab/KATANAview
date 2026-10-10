@@ -29,7 +29,8 @@ Nothing has been released yet. This entry describes what the application does to
   older history up to it, then keeps your zoom, centres the bar and parks the crosshair on it; if
   there is no bar there (too early, not yet, a gap) it lands on the nearest one and says so. A row
   of range shortcuts under the chart (1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, All) sets the visible range
-  and the interval together, as TradingView's do.
+  and the interval together, as TradingView's do. When the panel is too narrow for the row, the
+  shortcuts fold into one drop-down that shows the range you picked last, and Go to stays in view.
 - **Linked charts follow each other's crosshair and time.** In the Group menu, "组内同步：十字线"
   (sync crosshair) makes hovering one chart draw the same moment on the other charts of its group:
   a vertical line on the bar that contains it (a 5-minute chart picks the bar around a 1-minute
