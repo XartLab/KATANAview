@@ -12,14 +12,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
 |---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 22 | 20 | 242 | 81 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 |
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 10 | 16 | 16 | 22 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 9 | 8 | 13 | 4 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 32 | 22 | 30 | 6 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 33 | 22 | 29 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 13 | 1 |
-| **合计** | **763** | **100** | **84** | **462** | **117** |
+| **合计** | **763** | **102** | **83** | **461** | **117** |
 
 ## 1. Chart types（图表类型）
 
@@ -457,8 +457,8 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 358 | Visual Order (indicators) | 指标图层顺序（右键 → Visual Order；对象树里也能调） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000474299/ |
 | 359 | Apply older version of an indicator | 使用旧版本指标 | 没有 | 建议不做：内置指标不分版本 | [#171] | https://www.tradingview.com/support/solutions/43000746752-how-to-apply-an-older-version-of-an-indicator-to-the-chart/ |
 | 360 | Source code of built-in script | 查看内置指标源码（内置指标的 Pine 源码可在 Pine Editor 里打开） | 没有 | 建议不做：Pine 专属；我们的指标源码就在仓库里 | [#171] | https://www.tradingview.com/support/solutions/43000481659-i-want-to-see-the-source-code-of-a-built-in-script/ |
-| 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 部分 | 图例跟十字线显示各指标在那一根的值；没有数据窗口 | [#157] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 没有 | — | [#157] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
+| 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 有 | 数据窗口（工具条、右键菜单、设置 › 面板里的「数据窗口」）：比较品种与每个指标各条线在那一根的值，副图里的也在；数字跟图例同一套格式 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 没有 | 停靠在图右侧的数据窗口有了（#197），浮动的这个还没做 | [#157] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 | 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 364 | Volume added by default | 成交量默认加载（库：有成交量的品种自动加 Volume，可关闭） | 有 | 主图默认叠成交量（设置 › 样式「成交量」，可关） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 365 | Compare or Add Symbol as series | 叠加品种作为新系列（库：可选价格轴，或放到新窗格） | 部分 | 比较品种可选主图价格轴 / 新价格坐标轴，样式线/面积/蜡烛/美国线（compare.ts）；「新面板」没做 | [#157] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
@@ -477,7 +477,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 4 | Demonstration | 演示光标（画上去的笔迹几秒后自动消失；按住 Alt 画自由线，单击放点） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000747626-how-to-draw-temporarily-on-the-chart-demonstration-cursor/ |
 | 5 | Magic | 魔术光标（帮助中心列在 Cursors 下，没有单独说明） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 没有 | 绘图栏「清除」是删全部的菜单，不是橡皮擦光标 | [#161] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 7 | Values tooltip (floating data window) toggle | 浮动数据窗开关（在 Cursors 菜单里） | 没有 | — | [#161] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
+| 7 | Values tooltip (floating data window) toggle | 浮动数据窗开关（在 Cursors 菜单里） | 没有 | 停靠的数据窗口有了（#197），浮动的数据窗和它的开关还没做 | [#161] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 
 ### 3.2 Trend tools（趋势线工具：线、通道、叉子线）
 
@@ -817,7 +817,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 45 | Publish | 发布观点 | 没有 | 建议不做：TradingView 社区功能 | [#171] | https://www.tradingview.com/support/solutions/43000591338-publishing-and-updating-ideas/ |
 | 46 | Right toolbar panels | 右侧面板（Watchlist/Details/News、Alerts、Object tree & data window、Screeners、Pine Editor、Calendars、News Flow 等） | 部分 | 工作区里能开自选、告警等面板（分格，不是右侧栏）；没有新闻、日历、筛选器、脚本编辑器 | [#169] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 47 | Object Tree | 对象树（列出图上的画图、指标、品种；可隐藏/显示/删除、分组、调图层顺序） | 部分 | 对象树：数据源、比较品种、指标，能显隐、移除（ObjectTreeDialog.tsx）；绘图一节空态；没有分组、图层顺序 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
-| 48 | Data Window | 数据窗口（与对象树同一面板） | 没有 | 图例跟十字线显示 OHLC 与各指标值，没有单独的数据窗口 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 48 | Data Window | 数据窗口（与对象树同一面板） | 有 | 图右侧停靠的一栏：十字线那根（不在图上读最新一根）的时间、开高低收、涨跌、量，比较品种与各指标（含副图）的值；对象树是单独的对话框，不在同一栏里 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 49 | Restore hidden objects | 恢复隐藏对象（在对象树里恢复） | 有 | 对象树和图例的眼睛按钮恢复显示 | — | https://www.tradingview.com/support/solutions/43000484389-how-to-restore-hidden-drawings-indicators-charts/ |
 | 50 | Crosshair cursor types | 光标类型（Cross、Dot、Arrow、Demonstration、Magic、Eraser，见 3.1） | 部分 | 工具条「鼠标」/ 绘图栏光标：十字线、圆点、箭头（圆点同十字线，箭头只藏十字线）；没有演示、魔术、橡皮擦 | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 51 | Keyboard shortcuts dialog | 快捷键列表（Ctrl/Cmd+/，或主菜单 Keyboard shortcuts；库没有这个对话框） | 没有 | 菜单项旁标了快捷键，没有快捷键总表 | [#160] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |

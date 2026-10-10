@@ -24,6 +24,7 @@ import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { DataWindow } from './DataWindow'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
@@ -605,6 +606,12 @@ function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
     { type: 'item', label: '对象树…', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
     {
       type: 'item',
+      label: '数据窗口',
+      checked: ctx.settings.showDataWindow === true,
+      onSelect: () => toggle(ctx, 'showDataWindow'),
+    },
+    {
+      type: 'item',
       label: '锁定纵向光标',
       checked: ctx.settings.lockCursor === true,
       onSelect: () => toggle(ctx, 'lockCursor'),
@@ -659,6 +666,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   )
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
+  // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
+  const compareInfo = {
+    colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
+    notes: compareNotes(compares.notes, compareStatus),
+  }
 
   // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -743,10 +755,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               values={live ? legend : null}
               live={live}
               left={panes[0]?.left ?? 0}
-              compares={{
-                colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
-                notes: compareNotes(compares.notes, compareStatus),
-              }}
+              compares={compareInfo}
             />
             {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
             <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
@@ -810,6 +819,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           </>
         )}
       </div>
+      {settings.showDataWindow === true && (
+        <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
+      )}
     </div>
   )
 }

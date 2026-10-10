@@ -1,6 +1,7 @@
 import {
   attachDatafeed,
   createChart,
+  formatBarTime,
   inferPrecision,
   SERIES_TYPES,
   type Bar,
@@ -142,11 +143,12 @@ export function chartOptions(
 }
 
 /**
- * 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
- * compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
+ * 图例读数（数据窗口读同一份）：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
+ * time：那根的时间，写法跟十字线下面的时间标签一样。compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
  */
 export type LegendValues = {
   bar: Bar
+  time: string
   previousClose: number | null
   precision: number
   studies: StudyReadout[]
@@ -168,6 +170,7 @@ function readLegend(
     values[id] = { close: series.barAt(at)?.close ?? null, precision: inferPrecision(series.bars()) }
   return {
     bar,
+    time: formatBarTime(bar.time, api.options()),
     previousClose: bars[at - 1]?.close ?? null,
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),
@@ -234,8 +237,11 @@ export function LiveChart({
   }, [id])
 
   useEffect(() => {
-    api?.applyOptions(chartOptions(ctx.settings, grid, replay))
-  }, [api, ctx.settings, grid, replay])
+    if (!api) return
+    api.applyOptions(chartOptions(ctx.settings, grid, replay))
+    // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
+    onLegend(readLegend(api, hovered.current, series.current))
+  }, [api, ctx.settings, grid, replay, onLegend])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
