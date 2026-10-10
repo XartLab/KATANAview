@@ -17,6 +17,7 @@ import type {
   ChartRegion,
   CrosshairEvent,
   ExternalCrosshair,
+  PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
 import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion'
@@ -95,6 +96,11 @@ export type ChartView = {
   /** 摆宿主给的十字线（null 摘掉）：摆上就是这张图现在的十字线（顶掉光标的）；光标在这张图上一动就摘掉。 */
   setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
+  /** 主图价格轴现在显示的价格范围；没贴合过是 null。 */
+  visiblePriceRange(): PriceRange | null
+  /** 摆价格范围到主图价格轴（转手动）；摆过去引起的变化不发 subscribeVisiblePriceRange。 */
+  setVisiblePriceRange(range: PriceRange): void
+  subscribeVisiblePriceRange(listener: (range: PriceRange) => void): () => void
   /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
   paneInfo(): PaneInfo[]
   /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪。 */
@@ -137,6 +143,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let frameRequest = 0
   let dirtyMain = true
   let lastRange = ''
+  let lastPriceRange = ''
   let lastCrosshair = ''
   let lastPanes = ''
   // 动效状态
@@ -164,6 +171,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const footprints = new FootprintCache()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
+  const priceRangeListeners = new Set<(range: PriceRange) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
   const paneChangeListeners = new Set<(change: PaneChange) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
@@ -586,6 +594,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       if (ticksMoving(now)) moving = true
       dirtyMain = false
       emitRange()
+      emitPriceRange()
       emitPanes()
       syncButtons()
       refreshCrosshair()
@@ -695,6 +704,32 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     if (key === lastRange) return
     lastRange = key
     for (const listener of rangeListeners) listener({ from, to, count: model.display.length })
+  }
+
+  function currentPriceRange(): PriceRange | null {
+    const main = model.panes[0]
+    return main?.price.isFitted ? main.price.priceRange() : null
+  }
+
+  function priceRangeKey(range: PriceRange | null): string {
+    return range ? `${range.low.toPrecision(9)}:${range.high.toPrecision(9)}` : ''
+  }
+
+  function emitPriceRange() {
+    const range = currentPriceRange()
+    const key = priceRangeKey(range)
+    if (key === lastPriceRange) return
+    lastPriceRange = key
+    if (range) for (const listener of priceRangeListeners) listener(range)
+  }
+
+  function setVisiblePriceRange(range: PriceRange) {
+    const main = model.panes[0]
+    if (!main) return
+    main.price.setPriceRange(range.low, range.high)
+    // 摆好之后的样子：它引起的变化是回声，不发回去。
+    lastPriceRange = priceRangeKey(currentPriceRange())
+    invalidate()
   }
 
   function emitPanes() {
@@ -897,6 +932,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
     setCrosshair: setExternalCrosshair,
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
+    visiblePriceRange: currentPriceRange,
+    setVisiblePriceRange,
+    subscribeVisiblePriceRange: (listener) => subscribe(priceRangeListeners, listener),
     paneInfo: () => model.paneInfo(layout.leftWidth),
     regionAt(x, y) {
       const where = interaction.region(x - layout.leftWidth, y)

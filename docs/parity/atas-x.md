@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 | 0 |
-| 2. Chart（图表） | 121 | 58 | 34 | 24 | 5 | 0 |
+| 2. Chart（图表） | 121 | 58 | 35 | 23 | 5 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
@@ -23,11 +23,11 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 18 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **156** | **136** | **441** | **248** | **0** |
+| **合计** | **981** | **156** | **138** | **439** | **248** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -193,7 +193,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
 | 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-gallery] |
 | 113 | Linked Windows (Create Linked Window) | 关联窗口（链出 Smart Tape、Bid/Ask Tape；Real-Time / Historical Mode） | 没有 | 只能手动开磁带放进同一联动组；没有一键链出与历史模式 | [#161] | [KB-chartwin]; [KB-histmode] |
-| 114 | Link Price Axis | 价格轴联动（同价同高；Display Price Panel；8.0.14 同品种多图） | 没有 | 有入口：工具条「链接价格轴」、设置 linkPriceAxis 没人读 | [#155] | [KB-lpa]; [CL-14] |
+| 114 | Link Price Axis | 价格轴联动（同价同高；Display Price Panel；8.0.14 同品种多图） | 部分 | 工具条「链接价格轴」、设置 `linkPriceAxis`：同联动组、两边都开了、同品种的图，拖价格轴或缩放，价格范围一起变（同价同高要两张图一样高）；ATAS 是在一个窗口里手动选邻居去链，我们按联动组；没有 Display Price Panel（只留一张图的价格轴），热力图、SmartDOM 不参与 | [#155] | [KB-lpa]; [CL-14] |
 | 115 | Screenshot (chart toolbar) | 图表截图（见第 11 节截图服务） | 部分 | 工具条「截图」/ Ctrl+Shift+S 存 PNG（LiveChart saveScreenshot）；没有链接、分享服务 | [#161] | [KB-chartwin]; [KB-shots] |
 | 116 | Volume selector | 下单数量选择（预设/自定义/热键） | 等后端 | 有入口：工具条数量框（orderQty）没人读；要下单 | [#172] | [KB-chartwin] |
 | 117 | Quick lines from scales | 坐标轴速画线（价格轴右键 = 水平线/射线；时间轴右键 = 竖线（8.0.14）） | 没有 | 坐标轴右键没有画线菜单；绘图还画不了 | [#156] | [KB-quicklines]; [CL-14] |
@@ -982,7 +982,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 12 | MBO Bundle in Heatmap | MBO 叠加（Icebergs/Stops/Sweeps；Display Mode Chart/Panel） | 等后端 | 要逐单（MBO） | [#173] | [CL-15]; [KB-heatmap] |
 | 13 | Crypto overlays (Aggregated Liquidations, Coinglass OI) | 加密叠加 | 没有 | 热力图没有叠加；强平数据模拟市场有（成交与强平面板在用），OI 历史等后端 | [#166] | [KB-heatmap] |
 | 14 | Price-axis synchronization (Perfect Sync) | 价格轴联动（与 Footprint/DOM 同价位范围） | 没有 | 没有 | [#166] | [KB-heatmap]; [ATAS-heatmap] |
-| 15 | Chart & SmartDOM axis linking | 图表/DOM 轴联（Stage 1 起） | 没有 | 有入口：图表「链接价格轴」设置与工具（`linkPriceAxis`）没人读 | [#166] | [CL-X] |
+| 15 | Chart & SmartDOM axis linking | 图表/DOM 轴联（Stage 1 起） | 没有 | 图表与图表之间的价格轴联动已有（见 2.114）；图表与热力图、SmartDOM 之间没有 | [#166] | [CL-X] |
 | 16 | Automatic history recording | 自动历史录制（Stage 2） | 部分 | 打开时从数据源补最近 15 分钟盘口，开着时持续记；关掉面板就没了，不跨会话 | [#166] | [CL-X] |
 | 17 | History depth by plan | 历史天数（Start 1 / Plus 2 / Pro 7 天 / Ultra 1 月） | 部分 | 固定回填 15 分钟（`HISTORY_MS`）+ 打开后的；建议不做资费分档 | [#171] | [ATAS-tariff] |
 | 18 | Stocks and dxFeed (incl. delay) support | 股票/dxFeed（Stage 2） | 等后端 | 要股票行情与 dxFeed 连接 | [#172] | [CL-X] |
@@ -1048,7 +1048,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 9 | Windows arranging (merge / dock left-right-top-bottom / tabs) | 窗口合并停靠（Classic） | 有 | 分格可拖分隔条；拖面板标签停靠到格子上下左右或并成标签（`WorkspaceCanvas.tsx` 的 dock）；最大化、关闭其他 | — | [KB-arrange] |
 | 10 | Tab architecture (ATAS X) | 标签页架构（任意数量图表与 widget） | 有 | 最多 8 个工作区标签、每个 16 格，格子里可叠多个面板标签；有上限 | — | [ATAS-X] |
 | 11 | Windows Linking (color groups) | 颜色联动组（同步品种；Chart、Smart DOM、Smart Tape、Bid/Ask Tape、All Prices、Heatmap、Forward Curve、Options Board） | 有 | 每个面板工具条 Group：A–D 四组，组内同步品种，可选同步周期 | — | [KB-link] |
-| 12 | Link Price Axis | 价格轴联动（见 2.114） | 没有 | 有入口：图表「链接价格轴」工具与设置（`linkPriceAxis`）没人读 | [#155] | [KB-lpa] |
+| 12 | Link Price Axis | 价格轴联动（见 2.114） | 部分 | 图表之间已联（见 2.114）；热力图、SmartDOM 不参与，没有 Display Price Panel | [#155] | [KB-lpa] |
 | 13 | Instruments Manager: Favorites / All / Info tabs | 合约管理器（搜索、加收藏、点开图表） | 部分 | 品种搜索：分类页签、交易所与产品筛选、右栏列出各交易所合约；「只看收藏」按钮在但不起作用；没有信息页；自选列表可当收藏用 | [#160] | [KB-instr] |
 | 14 | Instrument search by ID / load unlisted instruments | 按 ID 搜索（8.0.15；CQG 从首字母） | 没有 | 只搜数据源目录里有的；目录里没有的品种标「无此品种」 | [#160] | [CL-15] |
 | 15 | Search ranking / wrong-layout tolerance / dynamic category filter | 搜索优化（8.0.14） | 部分 | 有按匹配度再按 24h 成交额排序、分类与交易所筛选（`searchInstruments`）；没有错键盘布局容错 | [#160] | [CL-14] |

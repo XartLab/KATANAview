@@ -8,14 +8,23 @@ import type { SyncFlag } from './types'
 /**
  * 十字线：time 是发的那张图十字线所在那根的开盘时间；symbol、price 让同品种的图连价格横线一起画（在主图上才带价格）；
  * at 为 null 是光标离开了那张图。
+ * 价格范围（链接价格轴）：主图价格轴的低、高价，带品种，收的图只在同品种时才跟（不同品种价格不可比）。
  * 可见范围：from、to 是左右边缘的时刻（毫秒，可带小数，可在最早一根之前或最新一根之后），按时间对齐不同周期的图。
  */
 export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
   | { type: 'range'; from: number; to: number }
+  | { type: 'priceRange'; symbol: string | null; low: number; high: number }
 
-/** 一种消息归哪个同步开关管。 */
-export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag> = { crosshair: 'crosshair', range: 'time' }
+/**
+ * 一种消息归哪个工作区同步开关管；null 是不归工作区开关管，只看同组（价格范围：开关是每张图自己的设置「链接价格轴」，
+ * 由面板在发和收两头各自查，见 panels/chart/use-group-sync.ts）。
+ */
+export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
+  crosshair: 'crosshair',
+  range: 'time',
+  priceRange: null,
+}
 
 export type LinkBus = {
   /** widgetId 往同组别的面板发：开关没开、没进联动组就谁也收不到。发的人自己不会收到。 */
@@ -25,10 +34,10 @@ export type LinkBus = {
 }
 
 /**
- * peers(from, flag)：from 发一条归 flag 管的消息，该投递给哪些面板；开关关着就是空的。谁在同一组由宿主按工作区定
+ * peers(from, flag)：from 发一条归 flag 管的消息（flag 为 null 只看同组），该投递给哪些面板；开关关着就是空的。谁在同一组由宿主按工作区定
  * （控制器用 groupPeers 与工作区的同步开关）。同步投递，监听的人在收到的那一刻就能改自己的画面。
  */
-export function createLinkBus(peers: (from: string, flag: SyncFlag) => readonly string[]): LinkBus {
+export function createLinkBus(peers: (from: string, flag: SyncFlag | null) => readonly string[]): LinkBus {
   const listeners = new Map<string, Set<(message: LinkMessage) => void>>()
   return {
     publish(widgetId, message) {
