@@ -724,7 +724,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
   return (
-    <div className="kc-chart" onKeyDown={onKeyDown}>
+    <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
       {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
       <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
         <ContextMenu.Root>

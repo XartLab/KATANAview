@@ -205,7 +205,10 @@ test('chart-data-window: 开关——右键菜单打开、关闭按钮收起，�
   await openChart(page, { showDataWindow: false })
   await expect(page.locator('.kc-data-window')).toHaveCount(0)
   const width = () => page.evaluate(() => window.panelHarness.chart()!.element.getBoundingClientRect().width)
+  // 绘图区只在数据窗口开着时裁剪（图例太长不盖到数据窗口上）；关着时跟没有这一栏之前一样，什么都不裁。
+  const plotOverflow = () => page.evaluate(() => getComputedStyle(document.querySelector('.kc-chart-plot')!).overflow)
   const full = await width()
+  expect(await plotOverflow()).toBe('visible')
 
   await openMenu(page)
   const item = page.getByRole('menuitemcheckbox', { name: /数据窗口/ })
@@ -213,6 +216,7 @@ test('chart-data-window: 开关——右键菜单打开、关闭按钮收起，�
   await item.click()
   await expect(page.locator('.kc-data-window')).toBeVisible()
   await expect.poll(width).toBeLessThan(full - 150)
+  expect(await plotOverflow()).toBe('hidden')
   // 设置存下了：动作经 ctx.dispatch 发出，不走旁路。
   expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
     type: 'set',
@@ -227,6 +231,7 @@ test('chart-data-window: 开关——右键菜单打开、关闭按钮收起，�
   await page.getByRole('button', { name: '关闭数据窗口' }).click()
   await expect(page.locator('.kc-data-window')).toHaveCount(0)
   await expect.poll(width).toBe(full)
+  expect(await plotOverflow()).toBe('visible')
 })
 
 test('chart-data-window: 没连接时每一项是「—」，不放样本数', async ({ page }) => {
