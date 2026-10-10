@@ -156,6 +156,8 @@ export type MenuEntry =
   | {
       type: 'item'
       label: string
+      /** 行首的小图标（照 TradingView 图型下拉的图标列）。 */
+      icon?: ReactNode
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
@@ -166,6 +168,7 @@ export type MenuEntry =
   | {
       type: 'submenu'
       label: string
+      icon?: ReactNode
       entries: MenuEntry[]
       /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
       onSelect?: () => void

@@ -33,7 +33,10 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
             <Menu.SubmenuRoot key={index}>
               <Menu.SubmenuTrigger className="k-pop-item" onClick={entry.onSelect}>
                 {entry.checked !== undefined && <span className="k-pop-check">{entry.checked ? '✓' : ''}</span>}
-                <span className="k-pop-label">{entry.label}</span>
+                <span className="k-pop-label">
+                  {entry.icon}
+                  {entry.label}
+                </span>
                 {entry.keys && <Keys combo={entry.keys} />}
                 <span className="k-pop-more" aria-hidden="true">
                   <ChevronRight />
@@ -61,14 +64,20 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
                 {entry.checked ? '✓' : ''}
               </Menu.CheckboxItemIndicator>
-              <span className="k-pop-label">{entry.label}</span>
+              <span className="k-pop-label">
+                {entry.icon}
+                {entry.label}
+              </span>
               {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
               {entry.keys && <Keys combo={entry.keys} />}
             </Menu.CheckboxItem>
           )
         return (
           <Menu.Item key={index} className="k-pop-item" disabled={entry.disabled} onClick={entry.onSelect}>
-            <span className="k-pop-label">{entry.label}</span>
+            <span className="k-pop-label">
+              {entry.icon}
+              {entry.label}
+            </span>
             {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
             {entry.keys && <Keys combo={entry.keys} />}
           </Menu.Item>
