@@ -155,8 +155,9 @@ test('chart-canvas-pane-separator', async ({ page }) => {
   await remember(page, 'default')
   await change(page, { separatorColor: '#ff0000', separatorOpacity: 100 })
   expect((await options(page)).colors.paneSeparator).toBe('rgba(255,0,0,1)')
+  // 选项立刻就换了，主层画布要等下一次重画；机器忙时三帧不一定够，所以等到像素变了再读。
+  await expect.poll(async () => (await separator(page)).pixel).toEqual([255, 0, 0, 255])
   const red = await separator(page)
-  expect(red.pixel).toEqual([255, 0, 0, 255])
   expect(red.above).not.toEqual([255, 0, 0, 255])
   // 整张主层画布上的红色都在这一行里（占 1 个设备像素或 1.75 倍下的 2 个，宽到右轴）：竖的轴线与时间轴线还是原来的颜色。
   const everywhere = await count(page, 0, null, RED)
@@ -164,9 +165,9 @@ test('chart-canvas-pane-separator', async ({ page }) => {
   expect(line).toBeGreaterThan(400)
   expect(everywhere).toBe(line)
   await change(page, { separatorOpacity: 50 })
+  await expect.poll(async () => (await separator(page)).pixel[0]).toBeLessThan(155)
   const half = await separator(page)
   expect(half.pixel[0]).toBeGreaterThan(120)
-  expect(half.pixel[0]).toBeLessThan(155)
   await change(page, { separatorColor: '', separatorOpacity: 8 })
   await expectSame(page, 'default')
 })
