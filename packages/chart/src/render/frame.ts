@@ -95,8 +95,8 @@ export type Frame = {
 export type FadedPriceTick = { price: number; alpha: number }
 export type FadedTimeTick = { index: number; label: string; alpha: number }
 
-/** y 是整张图里的坐标（跨窗格）。 */
-export type Crosshair = { index: number; y: number }
+/** y 是整张图里的坐标（跨窗格）；null 是只有竖线（宿主摆的十字线没给价格时）。 */
+export type Crosshair = { index: number; y: number | null }
 
 const TIME_LABEL_DISTANCE = 90
 const PRICE_TICK_SPACING = 36

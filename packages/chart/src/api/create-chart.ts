@@ -77,6 +77,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     options: () => model.options,
     subscribeCrosshair: view.subscribeCrosshair,
+    setCrosshair: view.setCrosshair,
     subscribeVisibleRange: view.subscribeVisibleRange,
     scrollBars(bars) {
       view.stopMotion()

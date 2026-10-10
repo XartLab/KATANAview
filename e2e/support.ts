@@ -27,6 +27,10 @@ type Open = {
   alerts?: unknown
   /** 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）。 */
   workspaces?: { id: string; name: string; widgets: unknown[] }[]
+  /** 第二个面板（面板 id harness2，画在 #pane2，联动组内同步用）：没给的跟第一个一样（设置是在第一个上叠加）。 */
+  peer?: { symbol?: string | null; settings?: Record<string, unknown>; group?: string | null }
+  /** 联动组内的同步开关（工作区级）：初始值，运行中用 window.panelHarness.setSync 改。 */
+  sync?: { interval?: boolean; crosshair?: boolean; time?: boolean }
 }
 
 /** 固定时间（默认 FIXED_TIME）后打开测试台，挂一个面板。 */
@@ -46,6 +50,8 @@ export async function openPanel(
     watchlists,
     alerts,
     workspaces,
+    peer,
+    sync,
   }: Open,
 ) {
   await page.clock.setFixedTime(time)
@@ -57,6 +63,8 @@ export async function openPanel(
   if (width) params.set('width', String(width))
   if (height) params.set('height', String(height))
   if (group) params.set('group', group)
+  if (peer) params.set('peer', JSON.stringify(peer))
+  if (sync) params.set('sync', JSON.stringify(sync))
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists)
     await page.addInitScript((lists) => {

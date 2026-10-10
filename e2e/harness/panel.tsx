@@ -1,4 +1,4 @@
-import { createStore } from '@tanstack/react-store'
+import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -10,6 +10,7 @@ import type { PanelKind } from '../../src/panels/catalog'
 import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
+import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/flow-host'
 import type { FromFlow } from '../../src/panels/kit/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint-client'
@@ -25,6 +26,7 @@ import type {
   PanelInstance,
   Settings,
   ShellDialog,
+  SyncFlag,
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
@@ -53,6 +55,9 @@ import '../../src/styles/chat.css'
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
+// 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
+// 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
+// 两个面板之间走宿主的 link 通道（跟应用同一份 createLinkBus），谁跟谁一组、开关开没开在这里定。
 
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
@@ -64,6 +69,46 @@ const connections = params.get('connect') === 'off' ? [] : ['sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
+type PanelInit = {
+  id: string
+  symbol: string | null
+  settings: Settings
+  layers: Layer[]
+  group: LinkGroup | null
+  width: number
+  height: number
+}
+const peer = JSON.parse(params.get('peer') ?? 'null') as {
+  symbol?: string | null
+  settings?: Settings
+  group?: LinkGroup | null
+} | null
+const panels: PanelInit[] = [
+  { id: 'harness', symbol, settings, layers, group, width, height },
+  ...(peer
+    ? [
+        {
+          id: 'harness2',
+          symbol: peer.symbol === undefined ? symbol : peer.symbol,
+          settings: { ...settings, ...peer.settings },
+          layers: [],
+          group: peer.group === undefined ? group : peer.group,
+          width,
+          height,
+        },
+      ]
+    : []),
+]
+const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false, drawings: false }
+const syncStore = createStore<Record<SyncFlag, boolean>>({
+  ...SYNC_OFF,
+  ...(JSON.parse(params.get('sync') ?? '{}') as Partial<Record<SyncFlag, boolean>>),
+})
+const link = createLinkBus((from, flag) => {
+  const mine = panels.find((item) => item.id === from)
+  if (!mine || mine.group === null || !syncStore.state[flag]) return []
+  return panels.filter((item) => item.id !== from && item.group === mine.group).map((item) => item.id)
+})
 
 const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
 const scheduler = new PaintScheduler(
@@ -177,6 +222,7 @@ const host: PanelHost = {
     }))
     return { ok: true }
   },
+  link,
 }
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
@@ -184,20 +230,23 @@ const dialogs: ShellDialog[] = []
 /** 测试里改设置的入口（Harness 挂上后才有）。 */
 let patchSettings: ((patch: Settings) => void) | null = null
 
-function Harness() {
-  const [state, setState] = useState({ symbol, settings, layers })
+function Harness({ init }: { init: PanelInit }) {
+  const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
   const [dialog, setDialog] = useState<string | null>(null)
+  const sync = useSelector(syncStore)
+  // 改设置的入口只给第一个面板（并排两张图时，第二张不覆盖它）。
   useEffect(() => {
+    if (init.id !== 'harness') return
     patchSettings = (patch) => setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }))
     return () => {
       patchSettings = null
     }
-  }, [])
+  }, [init.id])
   const instance: PanelInstance = {
-    id: 'harness',
+    id: init.id,
     kind,
     symbol: state.symbol,
-    group,
+    group: init.group,
     config: {
       settings: state.settings,
       columns,
@@ -212,7 +261,7 @@ function Harness() {
     spec,
     settings: resolveSettings(spec, state.settings),
     market: 'all',
-    sync: { interval: false, crosshair: false, time: false, drawings: false },
+    sync,
     dispatch: (action) => {
       actions.push(action)
       if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
@@ -260,8 +309,17 @@ createRoot(document.getElementById('root')!).render(
       <PanelHostContext value={host}>
         {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
         <div className="kc-app">
-          <div id="pane" className="kc-pane-content" style={{ flex: 'none', width, height }}>
-            <Harness />
+          <div style={{ display: 'flex', flex: 'none', gap: 8 }}>
+            {panels.map((init, index) => (
+              <div
+                key={init.id}
+                id={index === 0 ? 'pane' : `pane${index + 1}`}
+                className="kc-pane-content"
+                style={{ flex: 'none', width: init.width, height: init.height }}
+              >
+                <Harness init={init} />
+              </div>
+            ))}
           </div>
         </div>
       </PanelHostContext>
@@ -278,8 +336,10 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
-  /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。 */
-  chart(): ChartApi | undefined
+  /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。id 不给是第一个面板，第二个是 harness2。 */
+  chart(id?: string): ChartApi | undefined
+  /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
+  setSync(patch: Partial<Record<SyncFlag, boolean>>): void
   /** 现在的价格告警（面板改过的也在里面）。 */
   alerts(): AlertBook
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
@@ -295,7 +355,8 @@ export type PanelHarness = {
 const harness: PanelHarness = {
   actions,
   dialogs,
-  chart: () => liveCharts.get('harness'),
+  chart: (id = 'harness') => liveCharts.get(id),
+  setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
   layers: () =>

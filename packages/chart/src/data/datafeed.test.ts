@@ -100,6 +100,26 @@ describe('数据控制器', () => {
     expect(feed.getBars).toHaveBeenCalledTimes(4)
   })
 
+  it('边缘挪了不到一根发来的重复事件不再翻页：整根序号没变就跟没来过一样', async () => {
+    const chart = memoryChart()
+    const { feed } = memoryFeed()
+    attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500, page: 500 })
+    await settle()
+    // 这一页没拿到（出错）：不算补完，翻页的开关放开了。
+    vi.mocked(feed.getBars).mockRejectedValueOnce(new Error('断了'))
+    chart.scroll(10)
+    await settle()
+    expect(feed.getBars).toHaveBeenCalledTimes(2)
+    // 图表为宿主跟拖动，边缘挪了不到一根也发事件，整根序号一样：不重试，范围真的挪了整根才再翻。
+    chart.scroll(10)
+    chart.scroll(10)
+    await settle()
+    expect(feed.getBars).toHaveBeenCalledTimes(2)
+    chart.scroll(9)
+    await settle()
+    expect(feed.getBars).toHaveBeenCalledTimes(3)
+  })
+
   it('加载期间来的实时 K 线不丢', async () => {
     const chart = memoryChart()
     const { feed, push } = memoryFeed()

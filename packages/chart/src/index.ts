@@ -55,6 +55,7 @@ export {
   type CrosshairEvent,
   type CrosshairMode,
   type DeepPartial,
+  type ExternalCrosshair,
   type FootprintColors,
   type FootprintContent,
   type FootprintMode,

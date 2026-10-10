@@ -313,6 +313,20 @@ describe('十字线层', () => {
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(String(text)))).toBe(true)
   })
 
+  it('只有竖线（宿主摆的十字线没给价格）：竖线和时间标签在，横线和价格标签没有', () => {
+    const withPrice = recorder()
+    drawOverlay(withPrice.ctx, frame(), { index: 1, y: 150 })
+    const verticalOnly = recorder()
+    drawOverlay(verticalOnly.ctx, frame(), { index: 1, y: null })
+    const lines = (calls: { op: string }[]) => calls.filter((call) => call.op === 'lineTo').length
+    // 有价格：竖线、横线，还有价格标签的外框；没有价格：只有一条竖线。
+    expect(lines(withPrice.calls)).toBeGreaterThan(2)
+    expect(lines(verticalOnly.calls)).toBe(1)
+    const texts = verticalOnly.calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+    expect(texts).toContain('1970-01-01 周四 00:01')
+    expect(texts.some((text) => /^\d+\.\d{2}$/.test(text))).toBe(false)
+  })
+
   it('隐藏模式不画十字线（上层只清空，没有可见的笔画）', () => {
     const { ctx, calls } = recorder()
     drawOverlay(ctx, frame({ crosshair: { mode: 'hidden' } }), { index: 1, y: 150 })

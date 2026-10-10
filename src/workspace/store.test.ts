@@ -169,6 +169,85 @@ describe('控制台状态', () => {
     expect(tf(b)).toBe('H4')
   })
 
+  describe('联动组内的十字线与时间同步（短暂通道）', () => {
+    const crosshair = { type: 'crosshair', at: { time: 1, symbol: 'A@x', price: 5 } } as const
+    const range = { type: 'range', from: 1, to: 2 } as const
+    /** 工作区里：a、b、c 同组 A 的图表，d 在组 B，e 不联动，f 同组 A 但不是图表。 */
+    const linked = () => {
+      const { controller, workspaceId, storage } = setup()
+      const ids = Object.fromEntries(
+        (
+          [
+            ['a', 'p1', 'chart', 'A'],
+            ['b', 'p1', 'chart', 'A'],
+            ['c', 'p2', 'chart', 'A'],
+            ['d', 'p2', 'chart', 'B'],
+            ['e', 'p2', 'chart', null],
+            ['f', 'p2', 'dom', 'A'],
+          ] as const
+        ).map(([name, pane, kind, group]) => {
+          const id = controller.addWidget(workspaceId, pane, kind)!
+          controller.panelAction(id, { type: 'group', group })
+          return [name, id]
+        }),
+      )
+      const got: Record<string, unknown[]> = Object.fromEntries(Object.keys(ids).map((name) => [name, []]))
+      for (const [name, id] of Object.entries(ids)) controller.link.subscribe(id, (message) => got[name].push(message))
+      return { controller, workspaceId, storage, ids, got }
+    }
+
+    it('开了开关，同一工作区、同组、同类的面板收到；别的组、不联动、别种面板、发的人自己收不到', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'crosshair', true)
+      controller.link.publish(ids.a, crosshair)
+      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [] })
+    })
+
+    it('开关关着不发也不收；十字线和时间各有各的开关', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.link.publish(ids.a, crosshair)
+      controller.link.publish(ids.a, range)
+      expect(Object.values(got).flat()).toEqual([])
+      controller.setSync(workspaceId, 'time', true)
+      controller.link.publish(ids.a, crosshair)
+      expect(Object.values(got).flat()).toEqual([])
+      controller.link.publish(ids.a, range)
+      expect(got.b).toEqual([range])
+      expect(got.c).toEqual([range])
+      controller.setSync(workspaceId, 'time', false)
+      controller.link.publish(ids.b, range)
+      expect(got.a).toEqual([])
+      expect(got.c).toEqual([range])
+    })
+
+    it('没进联动组的面板发不出去；刚改过联动组就按新的来', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'crosshair', true)
+      controller.link.publish(ids.e, crosshair)
+      expect(Object.values(got).flat()).toEqual([])
+      controller.panelAction(ids.e, { type: 'group', group: 'A' })
+      controller.link.publish(ids.e, crosshair)
+      expect(got.a).toEqual([crosshair])
+      controller.panelAction(ids.b, { type: 'group', group: null })
+      controller.link.publish(ids.a, crosshair)
+      expect(got.b).toEqual([crosshair])
+      expect(got.a).toEqual([crosshair])
+    })
+
+    it('不进存档：发再多也不改工作区状态、不写存储', () => {
+      const { controller, workspaceId, storage, ids } = linked()
+      controller.setSync(workspaceId, 'crosshair', true)
+      controller.setSync(workspaceId, 'time', true)
+      const before = { workspace: controller.store.state.workspace, saved: storage.data.get(WORKSPACE_STORAGE_KEY) }
+      for (let k = 0; k < 20; k++) {
+        controller.link.publish(ids.a, { type: 'crosshair', at: { time: k, symbol: null, price: null } })
+        controller.link.publish(ids.a, { type: 'range', from: k, to: k + 10 })
+      }
+      expect(controller.store.state.workspace).toBe(before.workspace)
+      expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBe(before.saved)
+    })
+  })
+
   it('指标实例：添加、隐藏、移除、清空；添加进「最近使用」，收藏跨工作区', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
