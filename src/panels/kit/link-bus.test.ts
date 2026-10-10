@@ -4,10 +4,11 @@ import type { SyncFlag } from './types'
 
 const crosshair: LinkMessage = { type: 'crosshair', at: { time: 1, symbol: 'A@x', price: 10 } }
 const range: LinkMessage = { type: 'range', from: 1, to: 2 }
+const priceRange: LinkMessage = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 }
 
 describe('联动组内的短暂通道', () => {
   it('发给宿主说的同组面板，发的人自己收不到，别的面板收不到', () => {
-    const peers = vi.fn((_from: string, _flag: SyncFlag) => ['b', 'c'])
+    const peers = vi.fn((_from: string, _flag: SyncFlag | null) => ['b', 'c'])
     const bus = createLinkBus(peers)
     const received: Record<string, LinkMessage[]> = { a: [], b: [], c: [], d: [] }
     for (const id of Object.keys(received)) bus.subscribe(id, (message) => received[id].push(message))
@@ -15,14 +16,16 @@ describe('联动组内的短暂通道', () => {
     expect(received).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [] })
   })
 
-  it('宿主要的消息归哪个开关：十字线归「十字线」，可见范围归「时间」', () => {
-    const peers = vi.fn((_from: string, _flag: SyncFlag) => [])
+  it('宿主要的消息归哪个开关：十字线归「十字线」，可见范围归「时间」，价格范围不归工作区开关管', () => {
+    const peers = vi.fn((_from: string, _flag: SyncFlag | null) => [])
     const bus = createLinkBus(peers)
     bus.publish('a', crosshair)
     bus.publish('a', range)
+    bus.publish('a', priceRange)
     expect(peers.mock.calls).toEqual([
       ['a', 'crosshair'],
       ['a', 'time'],
+      ['a', null],
     ])
   })
 

@@ -8,6 +8,10 @@ import { crosshairOptions } from './shared'
 // 联动组内同步十字线与可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
 // 两样都是视图状态：十字线随鼠标每秒几十次，范围拖动时每帧一次，所以不进存档，也不走 ctx.dispatch / panelAction
 // （那会写存储、记修改），走宿主的短暂通道 host.link（kit/link-bus.ts）。谁在同一组、开关开没开由宿主定，这里不查别的面板。
+// 链接价格轴（ATAS 的 Link Price Axis，help.atas.net「Link Price Axis」，2026-10-11 读）：帮助里的目的是「同一价位在同一水平线上」，
+// 用来对照同一品种在不同周期的图、热力图、SmartDOM；帮助里是在一个窗口里并排的几个模块之间手动选邻居去链，没有联动组的概念，
+// 也没写不同品种怎么办。这里照 issue #233 的建议套进联动组：同组、两边都开了「链接价格轴」、同品种才联动（不同品种价格不可比），
+// 价格范围（低、高）走同一条短暂通道，不另开一条（ADR 0012）。ATAS 的 Display Price Panel（只留一张图的价格轴）不在这一条里。
 // 防回声：十字线靠引擎事件的 external 标记，别人摆给我的不再发出去；范围靠「摆好之后的样子」，跟它一样的变化不发。
 
 /** 可见范围现在的样子，只用来认出「没变」（摆给别人的范围引起的变化不该再发回去）。 */
@@ -23,6 +27,7 @@ export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
   // 光标设成圆点、箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
   const crosshairOn = linked && ctx.sync.crosshair && crosshairOptions(ctx.settings).mode === 'normal'
   const timeOn = linked && ctx.sync.time
+  const priceAxisOn = linked && ctx.settings.linkPriceAxis === true
   const symbol = useEffectEvent(() => ctx.instance.symbol)
 
   useEffect(() => {
@@ -99,4 +104,22 @@ export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
       stopLink()
     }
   }, [chart, host, id, timeOn])
+
+  useEffect(() => {
+    if (!chart || !priceAxisOn) return
+    const stopRange = chart.subscribeVisiblePriceRange((range) => {
+      // 别人摆给我的范围引起的变化引擎不会再发出来，所以不会互相回声。
+      host.link.publish(id, { type: 'priceRange', symbol: symbol(), low: range.low, high: range.high })
+    })
+    const stopLink = host.link.subscribe(id, (message) => {
+      if (message.type !== 'priceRange') return
+      // 只跟同品种的图：不同品种价格不可比，联动没有意义。
+      if (message.symbol === null || message.symbol !== symbol()) return
+      chart.setVisiblePriceRange({ low: message.low, high: message.high })
+    })
+    return () => {
+      stopRange()
+      stopLink()
+    }
+  }, [chart, host, id, priceAxisOn])
 }

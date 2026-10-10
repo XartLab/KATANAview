@@ -178,6 +178,24 @@ export class PriceScale {
     return this.fromT(this.max - ratio * (this.max - this.min))
   }
 
+  /** 现在显示的价格范围（低、高，已换回价格；百分比、以 100 为基准按当前基准换回）。 */
+  priceRange(): { low: number; high: number } {
+    const a = this.fromT(this.min)
+    const b = this.fromT(this.max)
+    return { low: Math.min(a, b), high: Math.max(a, b) }
+  }
+
+  /** 宿主给定价格范围（别的图同价同高）：直接到位，转手动。范围不成立（非有限、低不小于高）什么也不做。 */
+  setPriceRange(low: number, high: number) {
+    const a = this.toT(Math.min(low, high))
+    const b = this.toT(Math.max(low, high))
+    if (!Number.isFinite(a) || !Number.isFinite(b) || !(b - a > TINY)) return
+    this.autoScale = false
+    this.fitted = true
+    this.min = a
+    this.max = b
+  }
+
   /** 拖价格轴：factor > 1 拉开（看得更细），以中心为准。转手动。 */
   stretch(factor: number) {
     this.autoScale = false

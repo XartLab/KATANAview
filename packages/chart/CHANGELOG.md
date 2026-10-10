@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Reading and setting the visible price range.** `visiblePriceRange()` returns the low and high the
+  main price axis shows, `setVisiblePriceRange({ low, high })` puts a range on it and switches the axis
+  to manual, and `subscribeVisiblePriceRange` reports each change. A change caused by
+  `setVisiblePriceRange` is not reported back, so two charts can mirror each other's price axis without
+  echoing.
 - **Hidden chart style.** `seriesType: 'hidden'` draws no price for the main series, after ATAS's
   Hidden: indicators, the last-price line and label and the volume bars stay, the maximum and
   minimum labels are left out, and the price axis still fits the bars' highs and lows rather than only

@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Link price axis.** The chart toolbar's "链接价格轴" button (also in the chart menu and settings) now
+  works: with it on in two charts of the same linked group that show the same symbol, dragging the
+  price axis, dragging the chart vertically or zooming in one chart sets the other chart's price range
+  to the same low and high, so the same prices sit at the same height. Charts of another symbol, or
+  with the button off, are left alone. The followed chart's price axis switches to manual scaling;
+  double-click the axis to go back to automatic. Unlike ATAS, where you pick neighbouring windows by
+  hand, the link follows the linked group; ATAS's "Display Price Panel" is not included.
 - **More price axis options.** The chart's price axis menu — the scale button in the toolbar, the
   "比例" submenu of the chart menu, and now the menu you get by right-clicking the price axis itself —
   gained what TradingView offers there: "以 100 为基准" (Indexed to 100, where the first visible bar is
