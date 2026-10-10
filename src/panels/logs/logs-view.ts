@@ -14,7 +14,6 @@ import {
 // 列与表现照 ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测（#232）：Time（倒序）、Source、Message，按级别着色。
 
 export const ROW_HEIGHT = 22
-const OVERSCAN = 8
 
 export const LEVEL_OPTIONS: readonly (readonly [LogLevel, string])[] = LOG_LEVELS.map((level) => [
   level,
@@ -44,13 +43,6 @@ export function visibleRows(entries: readonly LogEntry[], filter: LogFilter): Lo
     rows.push(entry)
   }
   return rows
-}
-
-/** 滚动区里要画的那一段 [start, end)：看得见的行加上下各几行余量。 */
-export function windowRange(scrollTop: number, viewport: number, total: number): { start: number; end: number } {
-  const first = Math.floor(scrollTop / ROW_HEIGHT)
-  const last = Math.ceil((scrollTop + viewport) / ROW_HEIGHT)
-  return { start: Math.max(0, Math.min(total, first - OVERSCAN)), end: Math.max(0, Math.min(total, last + OVERSCAN)) }
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createLog, LOG_LEVELS, type LogEntry } from '../../logging/log'
-import { ROW_HEIGHT, SOURCE_OPTIONS, addedAbove, exportFile, visibleRows, windowRange } from './logs-view'
+import { SOURCE_OPTIONS, addedAbove, exportFile, visibleRows } from './logs-view'
 
 const sample = () => {
   let time = 0
@@ -63,21 +63,6 @@ describe('哪些行显示', () => {
   it('来源筛选的选项是整棵树，子来源缩进', () => {
     expect(SOURCE_OPTIONS[0]).toEqual(['all', '全部来源'])
     expect(SOURCE_OPTIONS.find(([id]) => id === 'connections.data')?.[1]).toBe('　　数据源')
-  })
-})
-
-describe('只画看得见的一段', () => {
-  it('从滚动位置到视口底，上下各多画几行；夹在 0 到总行数之间', () => {
-    expect(windowRange(0, 220, 1000)).toEqual({ start: 0, end: 10 + 8 })
-    expect(windowRange(ROW_HEIGHT * 100, 220, 1000)).toEqual({ start: 92, end: 118 })
-    expect(windowRange(ROW_HEIGHT * 995, 220, 1000)).toEqual({ start: 987, end: 1000 })
-    expect(windowRange(0, 220, 3)).toEqual({ start: 0, end: 3 })
-    expect(windowRange(0, 0, 0)).toEqual({ start: 0, end: 0 })
-  })
-
-  it('一万行也只画几十行', () => {
-    const { start, end } = windowRange(ROW_HEIGHT * 5000, 440, 10_000)
-    expect(end - start).toBeLessThan(40)
   })
 })
 
