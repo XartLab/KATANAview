@@ -1049,7 +1049,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 10 | Tab architecture (ATAS X) | 标签页架构（任意数量图表与 widget） | 有 | 最多 8 个工作区标签、每个 16 格，格子里可叠多个面板标签；有上限 | — | [ATAS-X] |
 | 11 | Windows Linking (color groups) | 颜色联动组（同步品种；Chart、Smart DOM、Smart Tape、Bid/Ask Tape、All Prices、Heatmap、Forward Curve、Options Board） | 有 | 每个面板工具条 Group：A–D 四组，组内同步品种，可选同步周期 | — | [KB-link] |
 | 12 | Link Price Axis | 价格轴联动（见 2.114） | 没有 | 有入口：图表「链接价格轴」工具与设置（`linkPriceAxis`）没人读 | [#155] | [KB-lpa] |
-| 13 | Instruments Manager: Favorites / All / Info tabs | 合约管理器（搜索、加收藏、点开图表） | 部分 | 品种搜索：分类页签、交易所与产品筛选、右栏列出各交易所合约；「只看收藏」按钮在但不起作用；没有信息页；自选列表可当收藏用 | [#160] | [KB-instr] |
+| 13 | Instruments Manager: Favorites / All / Info tabs | 合约管理器（搜索、加收藏、点开图表） | 部分 | 品种搜索：分类页签、交易所与产品筛选、右栏列出各交易所合约；资产列表每行一颗星收藏 / 取消，「只看收藏」只列收藏的资产（账户级 symbolFavorites，Agent 经 `symbolFavorite` 也能改）；收藏的是资产不分交易所；没有 Favorites / All / Info 分页与信息页 | [#160] | [KB-instr] |
 | 14 | Instrument search by ID / load unlisted instruments | 按 ID 搜索（8.0.15；CQG 从首字母） | 没有 | 只搜数据源目录里有的；目录里没有的品种标「无此品种」 | [#160] | [CL-15] |
 | 15 | Search ranking / wrong-layout tolerance / dynamic category filter | 搜索优化（8.0.14） | 部分 | 有按匹配度再按 24h 成交额排序、分类与交易所筛选（`searchInstruments`）；没有错键盘布局容错 | [#160] | [CL-14] |
 | 16 | Symbol Info panel | 合约信息（8.0.13） | 没有 | 没有 | [#160] | [CL-13] |

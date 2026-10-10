@@ -13,6 +13,12 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Favorite symbols in symbol search.** Every asset row in the symbol search now has a star on its left:
+  click it to add the asset to your favorites, click again to remove it. The star in the list header
+  ("只看收藏") now works: turned on, the list shows only your favorites, and with none it tells you how to
+  add one. Favorites are per asset (BTC, not each exchange's contract), belong to your account so every
+  workspace shares them and they survive a reload, and an Agent can read and change them through
+  `window.katana.symbolFavorites()` and `window.katana.symbolFavorite(...)`.
 - **More price axis options.** The chart's price axis menu — the scale button in the toolbar, the
   "比例" submenu of the chart menu, and now the menu you get by right-clicking the price axis itself —
   gained what TradingView offers there: "以 100 为基准" (Indexed to 100, where the first visible bar is
