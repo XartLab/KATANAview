@@ -23,6 +23,8 @@ type Open = {
   height?: number
   /** 在主体上面画面板的工具条（默认不画）。 */
   toolbar?: boolean
+  /** 面板请求打开品种搜索时真的挂出品种搜索对话框（默认只记下请求）。 */
+  search?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -48,6 +50,7 @@ export async function openPanel(
     width,
     height,
     toolbar,
+    search,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -66,6 +69,7 @@ export async function openPanel(
   if (width) params.set('width', String(width))
   if (height) params.set('height', String(height))
   if (toolbar) params.set('toolbar', 'on')
+  if (search) params.set('search', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))

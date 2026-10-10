@@ -32,7 +32,10 @@ import type {
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { liveCharts } from '../../src/panels/chart/LiveChart'
+import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
+import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
+import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
 import { PAINTERS } from '../../src/painters'
@@ -56,6 +59,8 @@ import '../../src/styles/chat.css'
 // 市场回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
+// search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
+// 选品种照应用一样换面板的品种；不开时只把请求记下来。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
@@ -74,6 +79,7 @@ const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
+const showSearch = params.get('search') === 'on'
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
@@ -174,6 +180,7 @@ const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harne
 const store = createStore({
   prefs: {
     indicatorFavorites: [] as string[],
+    symbolFavorites: [] as string[],
     indicatorRecents: [] as string[],
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
@@ -262,6 +269,7 @@ let patchSettings: ((patch: Settings) => void) | null = null
 function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
   const [dialog, setDialog] = useState<string | null>(null)
+  const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
   const sync = useSelector(syncStore)
   // 改设置的入口只给第一个面板（并排两张图时，第二张不覆盖它）。
   useEffect(() => {
@@ -324,6 +332,7 @@ function Harness({ init }: { init: PanelInit }) {
     openTemplates: () => {},
     openDialog: (next) => {
       dialogs.push(next)
+      if (showSearch && next.type === 'instruments') setSearch(next)
     },
     openPanelDialog: setDialog,
     clone: null,
@@ -343,7 +352,50 @@ function Harness({ init }: { init: PanelInit }) {
         </Crash>
       </PanelBoundary>
       {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
+      {showSearch && init.id === 'harness' && (
+        <Search
+          dialog={search}
+          onClose={() => setSearch(null)}
+          onPick={(ref) => {
+            ctx.dispatch({ type: 'symbol', symbol: ref })
+            setSearch(null)
+          }}
+        />
+      )}
     </>
+  )
+}
+
+/** 品种搜索对话框：目录来自模拟行情，收藏走跟应用同一个纯函数。 */
+function Search({
+  dialog,
+  onClose,
+  onPick,
+}: {
+  dialog: Extract<ShellDialog, { type: 'instruments' }> | null
+  onClose: () => void
+  onPick: (ref: string) => void
+}) {
+  const favorites = useSelector(store, (state) => state.prefs.symbolFavorites)
+  const directory = useDirectory(dialog ? connections : [])
+  return (
+    <SymbolSearch
+      dialog={dialog}
+      directory={directory}
+      favorites={favorites}
+      canCompare={false}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      onConnect={() => {}}
+      onFormula={() => {}}
+      onRetry={() => loadDirectory(connections, true)}
+      onFavorite={(base) => {
+        const next = applySymbolFavoriteAction(store.state.prefs.symbolFavorites, { type: 'toggle', base })
+        setPrefs({ symbolFavorites: [...next.favorites] })
+      }}
+      onPick={onPick}
+    />
   )
 }
 
@@ -390,6 +442,8 @@ export type PanelHarness = {
   chart(id?: string): ChartApi | undefined
   /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
   setSync(patch: Partial<Record<SyncFlag, boolean>>): void
+  /** 现在收藏的资产（品种搜索里点过星的）。 */
+  symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
   alerts(): AlertBook
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
@@ -407,6 +461,7 @@ const harness: PanelHarness = {
   dialogs,
   chart: (id = 'harness') => liveCharts.get(id),
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
+  symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
   layers: () =>
