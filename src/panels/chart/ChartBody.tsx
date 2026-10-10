@@ -31,8 +31,10 @@ import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
+  chartBarCount,
   chartLastPrice,
   chartPriceAt,
+  exportChartData,
   isNativeSeries,
   liveCharts,
   LiveChart,
@@ -569,8 +571,11 @@ const addAlert = (ctx: PanelContext, price?: number | null) =>
   ctx.instance.symbol &&
   ctx.openDialog({ type: 'alert', symbol: ctx.instance.symbol, ...(price != null ? { price } : {}) })
 
-/** 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）。 */
-function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
+/**
+ * 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）；
+ * loaded：右键那一刻图上有没有载入的柱（导出图表数据要有）。
+ */
+function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean): MenuEntry[] {
   const layers = ctx.instance.config.layers.length
   const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
   return [
@@ -635,6 +640,13 @@ function contextEntries(ctx: PanelContext, price: number | null): MenuEntry[] {
     { type: 'submenu', label: '比例', entries: scaleEntries(ctx) },
     { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
     { type: 'separator' },
+    {
+      type: 'item',
+      label: '导出图表数据',
+      hint: loaded ? 'CSV' : NO_DATA,
+      disabled: !loaded,
+      onSelect: () => exportChartData(ctx),
+    },
     { type: 'item', label: '设置…', keys: '?', onSelect: () => ctx.openSettings() },
   ]
 }
@@ -643,6 +655,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const [armed, setArmed] = useState<Armed>(null)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
+  const [menuLoaded, setMenuLoaded] = useState(false)
   const resolved = useResolvedSymbol(instance.symbol)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
@@ -732,7 +745,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
             className="kc-chart-plot"
             data-cursor={String(settings.cursor)}
-            onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}
+            onContextMenu={(event) => {
+              setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
+              setMenuLoaded(live && chartBarCount(instance.id) > 0)
+            }}
           >
             {live && grid && (
               <LiveChart
@@ -806,7 +822,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           <ContextMenu.Portal>
             <ContextMenu.Positioner className="kc-menu-positioner">
               <ContextMenu.Popup className="k-pop" aria-label="图表菜单">
-                <MenuEntries entries={contextEntries(ctx, menuPrice)} />
+                <MenuEntries entries={contextEntries(ctx, menuPrice, menuLoaded)} />
               </ContextMenu.Popup>
             </ContextMenu.Positioner>
           </ContextMenu.Portal>

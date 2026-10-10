@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 13 | 17 | 11 | 23 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 9 | 8 | 12 | 5 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 33 | 22 | 29 | 6 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 34 | 22 | 28 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 |
-| **合计** | **763** | **105** | **84** | **454** | **120** |
+| **合计** | **763** | **106** | **84** | **453** | **120** |
 
 ## 1. Chart types（图表类型）
 
@@ -793,7 +793,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 21 | Rename layout | 重命名布局 | 有 | 工作区标签可改名 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 22 | Make a copy | 复制布局 | 有 | 工作区复制（model.ts duplicateWorkspace） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 23 | Sharing / Copy link | 分享布局链接（只读分享） | 没有 | 能导出 / 导入工作区 JSON 文件，没有只读分享链接 | [#160] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 24 | Export chart data | 导出图表数据（导出 CSV） | 没有 | 图表不能导出；所有价格、Bid/Ask Tape 能导 CSV | [#161] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 24 | Export chart data | 导出图表数据（导出 CSV） | 有 | 图上右键菜单「导出图表数据」：已载入的全部柱 + 看得见的指标的线，时间 ISO 8601 带时区；没有导出窗，不能选 UNIX 时间戳 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 25 | Open layout / Recently used | 打开布局/最近使用 | 有 | 菜单 › 工作区 › 工作区管理：列表、最近打开、加载 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 26 | Multi-chart layout (Select layout) | 多图布局（每屏最多 16 张图） | 有 | 工作区分格，一个工作区最多 16 格（model.ts MAX_PANES） | — | https://www.tradingview.com/features/ |
 | 27 | Layout grid patterns | 多图排列方式（2023 年新增 12 种（最多 9 图：一行、一列或 3×3）；后来又新增 12 种（4、5 图共 10 种，7 图 2 种，6、9、12 图各 1 种）；每个标签页超过 8 张图需要 Expert 及以上套餐） | 部分 | 自由左右 / 上下拆分、拖面板停靠；没有预设网格 | [#160] | https://www.tradingview.com/blog/en/more-chart-layout-options-52228/ |

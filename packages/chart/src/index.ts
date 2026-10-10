@@ -85,6 +85,7 @@ export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/regist
 export {
   SOURCES,
   type Source,
+  type StudyData,
   type StudyDef,
   type StudyInput,
   type StudyInputs,

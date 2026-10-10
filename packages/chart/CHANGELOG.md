@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Indicator values for export.** `chart.studyData()` returns, for every visible indicator, the raw value of each of its
+  lines on every bar the chart holds, aligned to the main series and `null` where there is none. Lines that an
+  indicator shifts (Ichimoku's lagging span and leading spans) line up with the bar they are drawn on, exactly as the
+  legend reads them, and large numbers are not abbreviated the way the legend abbreviates them in a sub-pane. A host
+  uses it, with `mainSeries().bars()`, to write the chart's data to a file.
 - **`formatBarTime()` writes a bar's time the way the crosshair label does.** Given a bar's time and
   the chart's `timeZone` and `intervalMs` options, it returns the date alone on daily charts and
   above, date and minutes on intraday charts, and seconds too when the interval is under a minute or

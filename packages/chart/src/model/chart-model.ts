@@ -1,5 +1,5 @@
 import { computeStudy, hasSides, studyDef } from '../studies/registry'
-import type { StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
+import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'
 import { formatValue } from './format'
 import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
@@ -471,5 +471,26 @@ export class ChartModel {
         }),
       }
     })
+  }
+
+  /** 图上看得见的指标每条线在每根 K 线上的原值（导出数据用）；隐藏的指标（visible: false）不在里面。 */
+  studyData(): StudyData[] {
+    this.ensureStudies()
+    const count = this.raw.length
+    return this.studies
+      .filter((state) => state.spec.visible !== false)
+      .map((state) => ({
+        id: state.spec.id,
+        pane: state.def.overlay ? 'main' : state.spec.id,
+        precision: this.studyPrecision(state),
+        plots: state.output!.plots.map((plot) => {
+          const offset = plot.offset ?? 0
+          return {
+            key: plot.key,
+            title: plot.title,
+            values: Array.from({ length: count }, (_, index) => plot.values[index - offset] ?? null),
+          }
+        }),
+      }))
   }
 }

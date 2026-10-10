@@ -23,6 +23,13 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
+- **Export chart data to CSV.** "导出图表数据" in the chart's right-click menu saves a CSV of every bar the chart
+  has loaded, not only the visible ones, one row per bar, oldest first: time, open, high, low, close and volume,
+  then one column per line of each visible indicator. Times are ISO 8601 with a time zone
+  offset, following the chart's time zone setting (`Z` for UTC, `+08:00` and the like for local time); prices use the
+  chart's decimals and indicator values the decimals their legend shows, with empty cells where there is no value.
+  The file is named after the symbol, interval and export time, like screenshots. The item is greyed out until the
+  chart has bars. Indicators that draw tables, marks or profiles rather than lines add no columns.
 - **Linked charts follow each other's crosshair and time.** In the Group menu, "组内同步：十字线"
   (sync crosshair) makes hovering one chart draw the same moment on the other charts of its group:
   a vertical line on the bar that contains it (a 5-minute chart picks the bar around a 1-minute

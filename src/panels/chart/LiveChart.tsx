@@ -4,6 +4,7 @@ import {
   barTimeParts,
   inferPrecision,
   SERIES_TYPES,
+  studyDef,
   type Bar,
   type BarTimeParts,
   type ChartApi,
@@ -20,19 +21,22 @@ import {
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
 import { canvasOptions } from './canvas-appearance'
+import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, timeframeLabel, tpoOptions, type PriceGrid } from './shared'
+import { studyLabel } from './studies'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
-// 工具条（截图、重置视图）与快捷键通过 liveCharts 拿到同一个引擎实例。
+// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts 拿到同一个引擎实例。
 
 export const liveCharts = new Map<string, ChartApi>()
 
@@ -48,6 +52,9 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.mainSeries().bars())))
   return rounded > 0 ? rounded : null
 }
+
+/** 图上已经载入的柱数（导出数据有没有东西可导）；图还没建出来是 0。 */
+export const chartBarCount = (id: string): number => liveCharts.get(id)?.mainSeries().bars().length ?? 0
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
 export const chartLastPrice = (id: string): number | null =>
@@ -400,12 +407,37 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
   )
 }
 
+/** 导出的文件名（截图、导出数据共用）：品种、周期、导出的时刻。 */
+const exportName = (ctx: PanelContext, extension: string) =>
+  `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.${extension}`
+
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */
 export function saveScreenshot(ctx: PanelContext) {
   const chart = liveCharts.get(ctx.instance.id)
   if (!chart) return
   const link = document.createElement('a')
   link.href = chart.screenshot().toDataURL('image/png')
-  link.download = `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.png`
+  link.download = exportName(ctx, 'png')
   link.click()
+}
+
+/**
+ * 导出图表数据照 TradingView 的 Export chart data（格式见 chart-data-csv.ts）：图上已载入的全部柱（不只是看得见的），
+ * 加上图上看得见的各指标；没有载入的柱什么也不导。
+ */
+export function exportChartData(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  const bars = chart?.mainSeries().bars()
+  if (!chart || !bars?.length) return
+  const layers = ctx.instance.config.layers
+  const studies = chart.studyData().flatMap((data) => {
+    const layer = layers.find((item) => item.id === data.id)
+    const def = layer && studyDef(layer.ref)
+    return def ? [{ label: studyLabel(def, layer.params), precision: data.precision, plots: data.plots }] : []
+  })
+  const { precision, timeZone } = chart.options()
+  downloadText(
+    chartCsv({ bars, precision: precision ?? inferPrecision(bars), timeZone, studies }),
+    exportName(ctx, 'csv'),
+  )
 }
