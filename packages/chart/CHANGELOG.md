@@ -11,6 +11,18 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Navigation and pane buttons.** The new `buttons.navigation` and `buttons.pane` options (`always`
+  / `hover` / `hidden`, `hover` by default) show TradingView's chart buttons inside the chart:
+  zoom out, zoom in, scroll left, scroll right and reset at the bottom, and move up, move down,
+  collapse and maximise in the corner of every indicator pane (on hover, only the pane under the
+  pointer shows them). They are real DOM buttons, so keyboards and screen readers reach them, and
+  they take the chart's colours.
+- **Collapsing, maximising and reordering panes.** `setPaneLayout({ collapsed, maximized })` shrinks
+  indicator panes to a thin strip (`COLLAPSED_HEIGHT`) or maximises one while the others, the main
+  pane included, become strips; `movePane(id, delta)` swaps a pane with its neighbour; `panes()`
+  reports `collapsed` and `maximized` for each pane. Clicking a button changes the chart at once and
+  `subscribePaneChanges` tells the host what to save; the host puts the saved state back with
+  `setStudies` and `setPaneLayout`, which change nothing when it already matches.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the

@@ -1,7 +1,7 @@
 # 选项
 
 `createChart(container, options)` 与 `applyOptions(patch)` 都收部分选项；嵌套的对象（`colors`、`priceScale`、`timeScale`、
-`crosshair`、`volume`、`lastPrice`、`footprint`、`tpo`、`orderFlow`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
+`crosshair`、`volume`、`lastPrice`、`buttons`、`footprint`、`tpo`、`orderFlow`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
@@ -27,6 +27,8 @@
 | `highLow` | `'off'` | 可见范围最高 / 最低价的价格轴标签与横线（`off` / `label` / `line` / `both`）。 |
 | `bidAsk` | `'off'` | 买一、卖一的横线与价格轴标签（照 TradingView 的 Bid and Ask lines / labels；`off` / `label` / `line` / `both`，线与标签各自能开）。价格从 `chart.setBidAsk` 来（或 `attachBidAsk` 接盘口），没有价（或那一侧没有）就不画，不拿现价顶。 |
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |
+| `buttons.navigation` | `'hover'` | 图下方居中的导航按钮（缩小、放大、向左滚、向右滚、重置视图；照 TradingView 的 Canvas › Buttons）：`always` 一直显示、`hover` 指针在图上才出现、`hidden` 不在 DOM 里。放大缩小一次 1.25 倍，滚一次滚可见宽度的四分之一。 |
+| `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（上移、下移、折叠 / 展开、最大化 / 还原）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
 | `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
 | `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
 

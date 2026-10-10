@@ -200,7 +200,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 118 | Instrument drag & drop between windows | 拖拽换品种（Chart→Chart/DOM/Tape、Watchlist→Chart） | 没有 | 用联动组换品种，不能拖 | [#161] | [KB-quicklines] |
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-common] |
 | 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 等后端 | 要订单 | [#172] | [CL-709] |
-| 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；缺折叠列表、最小化副图 | [#161] | [KB-indnav] |
+| 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#161] | [KB-indnav] |
 
 ## 3. Indicators（指标，逐个列出）
 
