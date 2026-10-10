@@ -5,7 +5,7 @@
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `seriesType` | `'candles'` | 16 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）。换图型时旧画面交叉淡出。 |
+| `seriesType` | `'candles'` | 17 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）、`hidden`（隐藏：不画主图的价格，指标、成交量柱、现价标签照画，价格轴仍按 K 线的高低缩放）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |

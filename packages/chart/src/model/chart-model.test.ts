@@ -33,3 +33,31 @@ describe('按可见范围算的指标', () => {
     expect(sma.output).toBe(before)
   })
 })
+
+describe('自动缩放看什么', () => {
+  /** 画面里这几根的高低各比收盘价宽出去一截：只看收盘价的图型缩不到高低，别的要缩到。 */
+  const wide: Bar[] = Array.from({ length: 5 }, (_, index) => ({
+    time: index * 60_000,
+    open: 100,
+    high: 120,
+    low: 80,
+    close: 100 + index,
+    volume: 1,
+  }))
+  const extent = (seriesType: 'line' | 'candles' | 'hidden') => {
+    const model = new ChartModel({ seriesType, timeScale: { barSpacing: 10, rightOffset: 0 } })
+    model.time.setWidth(100)
+    model.setData(wide)
+    let seen = { low: 0, high: 0 }
+    model.fit(model.display, 'snap', 100, (pane, _from, _to, range) => {
+      if (pane === 'main') seen = { low: range.low, high: range.high }
+    })
+    return seen
+  }
+
+  it('隐藏图型照常按 K 线的高低缩放（跟蜡烛一样），不像线类只看收盘价', () => {
+    expect(extent('line')).toEqual({ low: 100, high: 104 })
+    expect(extent('candles')).toEqual({ low: 80, high: 120 })
+    expect(extent('hidden')).toEqual({ low: 80, high: 120 })
+  })
+})

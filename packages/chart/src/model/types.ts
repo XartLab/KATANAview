@@ -68,6 +68,7 @@ export type SeriesType =
   | 'footprint'
   | 'tpo'
   | 'orderFlow'
+  | 'hidden'
 
 export const SERIES_TYPES: readonly SeriesType[] = [
   'candles',
@@ -86,6 +87,7 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'footprint',
   'tpo',
   'orderFlow',
+  'hidden',
 ]
 
 /**

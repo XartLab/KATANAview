@@ -107,6 +107,29 @@ describe('主层', () => {
     ).toBe(false)
   })
 
+  it('隐藏：不画主图的价格（蜡烛、极值标注），价格轴上的现价标签还在', () => {
+    // 现价线和标签也用涨跌色：对照时先关掉，才看得出主图上有没有画。
+    const noLast = { lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' as const } }
+    const shown = recorder()
+    drawMain(shown.ctx, frame(noLast))
+    const hidden = recorder()
+    drawMain(hidden.ctx, frame({ seriesType: 'hidden', ...noLast }))
+    const paintedWith = (calls: Call[], color: string) =>
+      calls.filter((call) => (call.op === 'fill' || call.op === 'fillRect') && call.fill === color)
+    // 对照：蜡烛图型下涨跌两色的实体、影线都画了，极值标注的圆点也有。
+    expect(paintedWith(shown.calls, DEFAULT_OPTIONS.colors.up).length).toBeGreaterThan(0)
+    expect(paintedWith(shown.calls, DEFAULT_OPTIONS.colors.down).length).toBeGreaterThan(0)
+    expect(shown.calls.filter((call) => call.op === 'arc')).toHaveLength(2)
+    // 隐藏：涨跌色一笔也没画，极值标注也没有。
+    expect(paintedWith(hidden.calls, DEFAULT_OPTIONS.colors.up)).toHaveLength(0)
+    expect(paintedWith(hidden.calls, DEFAULT_OPTIONS.colors.down)).toHaveLength(0)
+    expect(hidden.calls.filter((call) => call.op === 'arc')).toHaveLength(0)
+    // 价格轴不受影响：现价标签照写。
+    const labelled = recorder()
+    drawMain(labelled.ctx, frame({ seriesType: 'hidden' }))
+    expect(labelled.calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
+  })
+
   it('现价标签带倒计时', () => {
     const { ctx, calls } = recorder()
     drawMain(ctx, frame())

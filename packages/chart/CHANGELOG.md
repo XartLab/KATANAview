@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Hidden chart style.** `seriesType: 'hidden'` draws no price for the main series, after ATAS's
+  Hidden: indicators, the last-price line and label and the volume bars stay, the maximum and
+  minimum labels are left out, and the price axis still fits the bars' highs and lows rather than only
+  their closes.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
