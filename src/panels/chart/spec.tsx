@@ -171,25 +171,6 @@ const fields: FieldSpec[] = [
     default: false,
     tip: '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
   },
-  // 图上的按钮（照 TradingView 的 Canvas › Buttons；做成「面板」页的两项，等画布页（#207）合进来再挪过去）。
-  {
-    key: 'navButtons',
-    label: '导航按钮',
-    tab: 'pane',
-    type: 'enum',
-    default: 'hover',
-    options: BUTTON_MODES,
-    tip: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现',
-  },
-  {
-    key: 'paneButtons',
-    label: '窗格按钮',
-    tab: 'pane',
-    type: 'enum',
-    default: 'hover',
-    options: BUTTON_MODES,
-    tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
-  },
   // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
   { key: 'maximizedPane', label: '最大化的窗格', tab: 'layout', type: 'text', default: '', maxLength: 64 },
 
@@ -272,6 +253,25 @@ const fields: FieldSpec[] = [
 
   // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
   ...canvasFields,
+  // 图上的按钮（照 TradingView 的 Canvas › Buttons，排在画布页的最后）。
+  {
+    key: 'navButtons',
+    label: '导航按钮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现',
+  },
+  {
+    key: 'paneButtons',
+    label: '窗格按钮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+  },
 
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
   { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },

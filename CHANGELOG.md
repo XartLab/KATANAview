@@ -18,7 +18,7 @@ Nothing has been released yet. This entry describes what the application does to
   chart view), and every indicator pane gets buttons in its top-right corner: move up, move down,
   collapse and maximise. A collapsed pane shrinks to a thin strip that keeps its legend; a maximised
   pane takes the whole chart while the other panes, the main chart included, shrink to strips, and
-  restoring brings each pane back to its own state. Two settings on the chart's Panel page, "导航按钮"
+  restoring brings each pane back to its own state. Two settings on the chart's Canvas page, "导航按钮"
   and "窗格按钮", choose Always, Hover (the default: navigation buttons appear while the pointer is
   over the chart, pane buttons only on the pane under it) or Hidden. Collapsed state, the maximised
   pane and the order of panes are saved with the chart, its templates and the workspace.
