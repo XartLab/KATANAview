@@ -20,6 +20,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import { useBidAsk } from './bid-ask'
 import type { CompareView } from './compare'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
 import type { ChartStatus } from './trade-feed'
@@ -95,6 +96,9 @@ export function chartOptions(
       line: token('--signal-orange', '#ff6a1f'),
       volumeUp: 'rgba(91,211,107,0.28)',
       volumeDown: 'rgba(255,90,90,0.28)',
+      // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
+      bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
+      ask: pick(settings.askColor, token('--ask', '#e85a12')),
     },
     priceScale: {
       mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
@@ -126,6 +130,7 @@ export function chartOptions(
       ? 'off'
       : ((['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic'),
     highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
+    bidAsk: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisBidAsk) ?? 'off',
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
@@ -333,6 +338,7 @@ export function LiveChart({
   }, [api, onLegend])
 
   useAlertLines(api, symbol, ctx.openDialog)
+  useBidAsk(api, ctx.settings.axisBidAsk, symbol)
   useGroupSync(api, ctx)
 
   return <div ref={host} className="kc-live-chart" />

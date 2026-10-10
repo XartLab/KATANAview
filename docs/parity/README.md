@@ -6,9 +6,9 @@
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 |
 |---|---|---|---|---|---|---|
 | [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 981 | 152 | 132 | 451 | 246 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 763 | 98 | 84 | 464 | 117 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 763 | 100 | 84 | 462 | 117 |
 | [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 314 | 51 | 74 | 133 | 56 |
-| **合计** | | **2058** | **301** | **290** | **1048** | **419** |
+| **合计** | | **2058** | **303** | **290** | **1046** | **419** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -32,7 +32,7 @@
 
 | issue | 工作包 | 缺口行 | ATAS | TV | OM | 建议 |
 |---|---|---|---|---|---|---|
-| [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 14 | 6 | 7 | 1 | 第 1 |
+| [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 12 | 6 | 5 | 1 | 第 1 |
 | [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 228 | 72 | 139 | 17 | 往后 |
 | [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 37 | 15 | 19 | 3 | 第 3 |
 | [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 351 | 207 | 140 | 4 | 往后，分批 |

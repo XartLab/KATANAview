@@ -11,6 +11,13 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
+  default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
+  as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
+  `colors.bid` and `colors.ask` options set their colours. Prices come from `chart.setBidAsk()`, or
+  `attachBidAsk()` follows a data source's live order book for you: the lines move with every quote,
+  disappear while the book is disconnected and come back when its full snapshot arrives. A side with
+  no price is simply not drawn — the last price never stands in for it.
 - **Footprint chart style.** `seriesType: 'footprint'` draws each bar as a column of price
   rows, after ATAS's footprint: all ten of its contents (bid × ask in three layouts, volume,
   trades, volume with trades or delta, delta aligned right or centred, or nothing), its seven

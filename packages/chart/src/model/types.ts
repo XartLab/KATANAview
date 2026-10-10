@@ -233,6 +233,9 @@ export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
   line: true,
 }
 
+/** 买一、卖一的价格；某一侧没有（空盘口）是 null。 */
+export type BidAsk = { bid: number | null; ask: number | null }
+
 export type PriceScaleMode = 'normal' | 'log' | 'percent'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
@@ -260,6 +263,9 @@ export type ChartColors = {
   line: string
   volumeUp: string
   volumeDown: string
+  /** 买一、卖一的线与价格轴标签（订单流里买方、卖方的颜色，跟涨跌色脱钩）。 */
+  bid: string
+  ask: string
 }
 
 export type ChartOptions = {
@@ -289,6 +295,11 @@ export type ChartOptions = {
   maxima: MaximaMode
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
   highLow: AxisLabelMode
+  /**
+   * 买一、卖一的横线与价格轴标签（照 TradingView「Bid and Ask lines / labels」，线与标签各自能开，默认关）。价格由宿主经
+   * chart.setBidAsk 给，没给（或那一侧没有）就不画，不拿现价顶。
+   */
+  bidAsk: AxisLabelMode
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
@@ -316,6 +327,8 @@ export const DEFAULT_COLORS: ChartColors = {
   line: '#ff6a1f',
   volumeUp: 'rgba(91,211,107,0.35)',
   volumeDown: 'rgba(255,90,90,0.35)',
+  bid: '#3c86d8',
+  ask: '#e85a12',
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -330,6 +343,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   lastPrice: { line: true, label: 'both', countdown: true, note: null, pulse: true, momentum: true },
   maxima: 'basic',
   highLow: 'off',
+  bidAsk: 'off',
   intervalMs: null,
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',

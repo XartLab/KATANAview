@@ -3,6 +3,7 @@ import type { PaneInfo } from '../model/panes'
 import type { AddedSeriesType, SeriesOptions } from '../model/series'
 import type {
   Bar,
+  BidAsk,
   ChartMouseEvent,
   ChartOptions,
   CrosshairEvent,
@@ -106,4 +107,11 @@ export type ChartApi = {
   attachPrimitive(primitive: ChartPrimitive): () => void
   /** 加一条价格线（委托、持仓、告警等），返回可改、可删的句柄。 */
   createPriceLine(options: PriceLineInput): PriceLine
+  /**
+   * 买一、卖一（照 TradingView 的 Bid and Ask lines / labels）：线与价格轴标签由选项 `bidAsk` 决定画不画，价格从这里给，
+   * 每次给的是当下的最优买卖价。某一侧是 null 就不画那一侧，整个 null（断线、没有盘口）两条都不画——不拿现价顶。
+   */
+  setBidAsk(quote: BidAsk | null): void
+  /** 现在图上持有的买一、卖一；没有时 null。 */
+  bidAsk(): BidAsk | null
 }

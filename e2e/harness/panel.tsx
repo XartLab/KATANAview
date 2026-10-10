@@ -1,7 +1,7 @@
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
@@ -227,11 +227,21 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
+/** 测试里改设置的入口（Harness 挂上后才有）。 */
+let patchSettings: ((patch: Settings) => void) | null = null
 
 function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
   const [dialog, setDialog] = useState<string | null>(null)
   const sync = useSelector(syncStore)
+  // 改设置的入口只给第一个面板（并排两张图时，第二张不覆盖它）。
+  useEffect(() => {
+    if (init.id !== 'harness') return
+    patchSettings = (patch) => setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }))
+    return () => {
+      patchSettings = null
+    }
+  }, [init.id])
   const instance: PanelInstance = {
     id: init.id,
     kind,
@@ -336,6 +346,8 @@ export type PanelHarness = {
   alert(action: AlertAction): ActionResult
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
   layers(): Record<string, Layer[]>
+  /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
+  settings(patch: Settings): void
   /** 市场回放（跟市场回放面板走同一个入口）：从 start 起、按 speed 放；start 是 null 时停。返回现在的回放。 */
   replay(start: number | null, speed?: number): Replay | null
 }
@@ -353,6 +365,7 @@ const harness: PanelHarness = {
         .flatMap((item) => item.layout.panes[0].widgets)
         .map((widget) => [widget.id, widget.config.layers]),
     ),
+  settings: (patch) => patchSettings?.(patch),
   replay(start, speed = 1) {
     setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))
     return currentReplay()
