@@ -1,12 +1,12 @@
 # 选项
 
 `createChart(container, options)` 与 `applyOptions(patch)` 都收部分选项；嵌套的对象（`colors`、`priceScale`、`timeScale`、
-`crosshair`、`volume`、`lastPrice`、`footprint`、`tpo`、`orderFlow`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
+`crosshair`、`volume`、`lastPrice`、`buttons`、`footprint`、`tpo`、`orderFlow`）按字段合并。默认值照 OpenMarket（`DEFAULT_OPTIONS`）。
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
 | `seriesType` | `'candles'` | 16 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）。换图型时旧画面交叉淡出。 |
-| `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。 |
+| `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。另有三个只管一处的：`axisText`（价格轴、时间轴的刻度字，照 TradingView 的 Scales text）默认 `null` 跟 `text`，`paneSeparator`（窗格分隔线，照 Pane separators）默认 `null` 跟 `axisLine`，`watermark`（水印字）。十字线、分隔线、水印的透明度写在颜色里（`rgba(…)`）。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |
 | `priceScale.inverted` | `false` | 价格轴反转。 |
@@ -17,6 +17,7 @@
 | `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
 | `crosshair.mode` | `'normal'` | 光标的样子（照 TradingView 的 Cursors）：`normal` 十字线，鼠标指针也是十字；`dot` 一个圆点（鼠标指针换成点，颜色取十字线价格标签的底与字），不画十字线；`hidden` 不画十字线，指针是系统箭头。拖图时指针是抓手，坐标轴上照旧；改了选项，鼠标停着不动也马上换。十字线事件（图例读数）在三种下都照常发。 |
 | `crosshair.snap` | `'off'` | 十字线吸附（照 TradingView 的 Magnet）：`off` 横线跟着指针；`weak` 指针离这根柱的开高低收之一不到 10px 才吸过去；`strong` 一律吸到离指针最近的一个（按像素算，对数、百分比轴上也对）。只在 `mode: 'normal'`、指针在主图时有效；画着开高低收的图型吸这四个价，高低柱吸高低，线与面积类图型只吸收盘价。吸附后画的横线、价格标签和十字线事件里的 `price`、`y` 都是吸附后的；宿主用 `setCrosshair` 摆的不吸。 |
+| `crosshair.width` / `crosshair.style` | `1` / `'dashed'` | 十字线的线宽（CSS 像素，照 TradingView 取 1–4，按设备像素取整）与线型：`solid` / `dashed`（4 + 4）/ `dotted`（1 + 2），间隔都按线宽放大。颜色是 `colors.crosshair`。 |
 | `grid` | `'none'` | `both` / `horizontal` / `vertical` / `none`。 |
 | `volume.visible` / `volume.height` | `true` / `0.2` | 主图底部的成交量，占主图高的比例。 |
 | `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |
@@ -27,7 +28,10 @@
 | `maxima` | `'basic'` | 极值标注：`off` / `basic`（可见范围最高最低）/ `advanced`（波段高低点与涨跌幅）。 |
 | `highLow` | `'off'` | 可见范围最高 / 最低价的价格轴标签与横线（`off` / `label` / `line` / `both`）。 |
 | `bidAsk` | `'off'` | 买一、卖一的横线与价格轴标签（照 TradingView 的 Bid and Ask lines / labels；`off` / `label` / `line` / `both`，线与标签各自能开）。价格从 `chart.setBidAsk` 来（或 `attachBidAsk` 接盘口），没有价（或那一侧没有）就不画，不拿现价顶。 |
+| `watermark` | `null` | 品种水印（照 TradingView 的 Watermark）：主图正中、最底层写一行字，颜色是 `colors.watermark`。文字由宿主给（例：`'BTCUSDT, 5m'`），引擎不知道品种；`null` 或空字符串不画。48px、600 粗，写不下就缩小，见[渲染](../architecture/rendering.md#画布外观)。 |
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |
+| `buttons.navigation` | `'hover'` | 图下方居中的导航按钮（缩小、放大、向左滚、向右滚、重置视图；照 TradingView 的 Canvas › Buttons）：`always` 一直显示、`hover` 指针在图上才出现、`hidden` 不在 DOM 里。放大缩小一次 1.25 倍，滚一次滚可见宽度的四分之一。 |
+| `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（上移、下移、折叠 / 展开、最大化 / 还原）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
 | `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
 | `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
 
@@ -98,6 +102,6 @@ POC 与价值区照 ATAS 的 TPO 算法（见 [渲染](../architecture/rendering
 ## 默认颜色
 
 背景 `#141311`，文字 `#b8b0a0`，涨 `#5bd36b`，跌 `#ff5a5a`，线类图 `#ff6a1f`，十字线标签底 `#2b2823`、字 `#ede6d6`，
-成交量涨跌色为涨跌色的 35% 透明度，网格与轴线是 5% / 8% 白。完整列表见 `DEFAULT_COLORS`。
+成交量涨跌色为涨跌色的 35% 透明度，网格与轴线是 5% / 8% 白，水印是文字色（`#ede6d6`）的 10%。完整列表见 `DEFAULT_COLORS`。
 
 性能数字、帧率、计时一律不画到图上。

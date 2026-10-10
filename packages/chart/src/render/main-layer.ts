@@ -8,8 +8,9 @@ import { drawSeries, drawVolume } from './series'
 import { drawMarks, edgeLabels } from './study-marks'
 import { drawProfiles } from './study-profiles'
 import { drawStudy } from './study-plots'
+import { drawWatermark } from './watermark'
 
-// 主层：背景、网格、各窗格内容（底层可画层、成交量分布、成交量、主序列、加上的序列、指标、现价线、普通层可画层）、补历史淡入、
+// 主层：背景、品种水印、网格、各窗格内容（底层可画层、成交量分布、成交量、主序列、加上的序列、指标、现价线、普通层可画层）、补历史淡入、
 // 坐标轴、价格标签。
 // 十字线和一直在动的东西在上层（overlay-layer.ts），十字线移动只重画上层。
 // 有左价格轴时，除了左轴，别的都平移到绘图区左边画（x 相对绘图区）；左轴最后画在最左边。
@@ -19,6 +20,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   const { dpr } = layout
   ctx.fillStyle = options.colors.background
   ctx.fillRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
+  drawWatermark(ctx, frame)
   if (frame.bars.length === 0) return
   const extent = visibleExtent(frame)
   const panes = panesOf(frame)
@@ -41,6 +43,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     .filter((study) => study.visible && study.output.marks)
     .map((study) => study.output.marks!)
   panes.forEach((pane, index) => {
+    if (pane.collapsed) return
     const view = scoped(frame, pane)
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
@@ -88,5 +91,14 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     ctx.restore()
   })
   ctx.restore()
-  if (frame.leftAxis) drawLeftAxis(ctx, frame, panes, ticks.left ?? [], placeLeftLabels(frame, panes[0]))
+  // 主图收成细条（别的格最大化了）时左轴只留底色与分隔线。
+  const mainOpen = !panes[0].collapsed
+  if (frame.leftAxis)
+    drawLeftAxis(
+      ctx,
+      frame,
+      panes,
+      mainOpen ? (ticks.left ?? []) : [],
+      mainOpen ? placeLeftLabels(frame, panes[0]) : [],
+    )
 }

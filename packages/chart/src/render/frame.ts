@@ -28,7 +28,10 @@ export type Layout = {
   dpr: number
 }
 
-/** 一个窗格：主图（K 线 + 叠加指标）或一个副图指标。format 是这格价格轴的数字格式。 */
+/**
+ * 一个窗格：主图（K 线 + 叠加指标）或一个副图指标。format 是这格价格轴的数字格式。
+ * collapsed：收成了细条（折叠，或别的格最大化了）：不画内容、刻度、价格标签和十字线的横线，只留分隔线。
+ */
 export type PaneView = {
   id: string
   top: number
@@ -36,6 +39,7 @@ export type PaneView = {
   price: PriceScale
   format: (value: number) => string
   main: boolean
+  collapsed: boolean
   studies: readonly { id: string; output: StudyOutput; visible: boolean }[]
 }
 
@@ -115,7 +119,7 @@ export function tickCandidates(frame: Frame): {
   const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
   return {
     price: panesOf(frame).map((pane) =>
-      paneTable(pane) ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),
+      paneTable(pane) || pane.collapsed ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),
     ),
     time,
     left,
@@ -137,6 +141,7 @@ export function panesOf(frame: Frame): readonly PaneView[] {
         price: frame.price,
         format: (value) => frame.price.format(value, frame.precision),
         main: true,
+        collapsed: false,
         studies: [],
       },
     ]

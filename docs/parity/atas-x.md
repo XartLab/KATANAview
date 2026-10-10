@@ -11,23 +11,23 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
-|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 54 | 31 | 33 | 3 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
-| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
-| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 |
-| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 |
-| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 |
-| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
-| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
-| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **152** | **133** | **450** | **246** |
+| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 | 0 |
+| 2. Chart（图表） | 121 | 54 | 34 | 28 | 5 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
+| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
+| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
+| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 | 0 |
+| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
+| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 | 0 |
+| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
+| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
+| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
+| **合计** | **981** | **152** | **136** | **445** | **248** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -169,14 +169,14 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区本地或 UTC，不另写交易所时间 | [#161] | [CL-13] |
 | 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景；缺 OHLC 色、指标标签开关、分隔线（时段分隔线只定义没人读） | [#161] | [KB-visual] |
 | 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；不能改颜色、虚线、线宽、延伸 | [#161] | [KB-visual] |
-| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 没有 | 十字线颜色跟主题，不能改；Snap 见第 82 行 | [#161] | [KB-visual] |
+| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 部分 | 设置 › 画布能改十字线颜色、透明度、粗细、线型；吸附价格见第 82 行（绘图栏「磁吸」）；标签背景、标签文字色不能改 | [#161] | [KB-visual] |
 | 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 部分 | 样式 › 网格（纵横/仅横/仅竖/无）；缺线型、自定步长、新时段线 | [#161] | [KB-visual]; [CL-15] |
-| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 没有 | 坐标轴颜色、字号、时间格式、边框都不能改（只有时间轴 › 时区） | [#161] | [KB-visual] |
+| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 部分 | 设置 › 画布能改坐标轴文字大小（8–14px）、文字颜色、线颜色；背景色、时间格式、边框不能改（时间轴 › 时区另有） | [#161] | [KB-visual] |
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
 | 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 美国线用同一套涨跌色；缺线宽、十字星色、开收短横开关 | [#161] | [KB-visual] |
 | 95 | Visual settings: Line Chart | 折线外观（Color） | 没有 | 线类图颜色固定主题橙（LiveChart colors.line），不能改 | [#161] | [KB-visual] |
-| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 没有 | 有入口：市场时段页「交易会话」只定义没人读 | [#155] | [KB-visual] |
-| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 没有 | 有入口：工具条「交易会话」24/7 / 常规 / 延长，没人读 | [#155] | [CL-709]; [CL-14] |
+| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#173] | [KB-visual] |
+| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 等后端 | 没有；差交易时段（同第 96 行；见 #193） | [#173] | [CL-709]; [CL-14] |
 | 98 | Visual settings: Volume Visualization | 量值显示（Minimize Values、Digits After Comma、Volumes in USDT（7.0.9 加 USD）） | 部分 | 量自动缩写 K/M（model/format.ts）；不能关、不能设小数位、不能按 USDT 显示 | [#161] | [KB-visual]; [CL-709] |
 | 99 | Visual settings: Drawing Objects | 绘图对象外观（Keep Selected Objects、Selection 色、Magnet Sensitivity） | 没有 | 有入口：绘图页（磁吸、保持绘图模式、锁定）；绘图还画不了 | [#156] | [KB-visual] |
 | 100 | Visual settings: Other | 其他（Indicators Values on Mouse Over、Price Offset、Chart Vertical Offset、Smoothing、Mouse Wheel Behavior、Show Indicators List 等） | 部分 | 有：图例显示十字线那根的指标值、隐藏指标、上/下边距；缺 Price Offset、Smoothing、滚轮行为设置 | [#161] | [KB-visual] |
@@ -188,7 +188,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时顶栏琥珀色徽标；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#163] | [CL-15]; [KB-cross]; [CL-14] |
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
-| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 没有 | 有入口：工具条「转到日期」按钮永远置灰（spec.tsx） | [#155] | [KB-chartwin]; [CL-15] |
+| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按图表时区）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期框是浏览器自带的，没有双月日历 | [#161] | [KB-chartwin]; [CL-15] |
 | 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 格子头「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#161] | [KB-chartwin]; [CL-7010] |
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
 | 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-gallery] |
@@ -200,7 +200,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 118 | Instrument drag & drop between windows | 拖拽换品种（Chart→Chart/DOM/Tape、Watchlist→Chart） | 没有 | 用联动组换品种，不能拖 | [#161] | [KB-quicklines] |
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-common] |
 | 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 等后端 | 要订单 | [#172] | [CL-709] |
-| 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；缺折叠列表、最小化副图 | [#161] | [KB-indnav] |
+| 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#161] | [KB-indnav] |
 
 ## 3. Indicators（指标，逐个列出）
 
@@ -1062,7 +1062,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表数字键切收藏周期；热力图、足迹模式没有热键 | [#160] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 部分 | 切工作区认 ⌘，磁带清空认 ⌘R；图表快捷键（截图、缩放）只认 Ctrl | [#160] | [KB-hotkeys] |
 | 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 声音：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#160] | [KB-sound] |
-| 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；「交易所」选项在但按 UTC 画；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
+| 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；没有按交易所、按品种设（见 #193）；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
 | 27 | Settings: Commission | 佣金（第 7 节） | 等后端 | 要成交与 PnL | [#172] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#160] | [KB-settings] |
 | 29 | Common Settings: Value Area (Percent / Levels at a Time / Update Interval) | 价值区参数（默认 70%） | 部分 | 成交量分布指标能设价值区比例；足迹、TPO 固定 70%；没有全局设置，没有 Levels at a Time、更新间隔 | [#160] | [KB-common] |

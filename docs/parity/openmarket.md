@@ -10,20 +10,20 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
-|---|---|---|---|---|---|
-| 1. Panels（面板、终端与小组件） | 78 | 31 | 24 | 18 | 5 |
-| 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 |
-| 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 |
-| 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 |
-| 5. Trading（交易） | 9 | 0 | 0 | 2 | 7 |
-| 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 |
-| 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 2 |
-| 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 |
-| 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 |
-| 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 |
-| 未证实 / 旧版条目（不计入上面的行数） | 21 | 3 | 4 | 9 | 5 |
-| **合计** | **314** | **51** | **75** | **132** | **56** |
+| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|
+| 1. Panels（面板、终端与小组件） | 78 | 31 | 24 | 18 | 5 | 0 |
+| 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
+| 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
+| 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
+| 5. Trading（交易） | 9 | 0 | 0 | 2 | 7 | 0 |
+| 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 | 0 |
+| 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 2 | 0 |
+| 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 | 0 |
+| 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
+| 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
+| 未证实 / 旧版条目（不计入上面的行数） | 21 | 3 | 4 | 9 | 5 | 0 |
+| **合计** | **314** | **51** | **75** | **132** | **56** | **0** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -221,7 +221,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C63 | 保存位置 | 设置存哪里（明暗与主题存账号；单图覆盖存工作区；无保存按钮） | 部分 | 单图设置随工作区自动存在本机，无需保存；没有主题，也没有账号同步 | [#161] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 部分 | 惯性拖动、缓动缩放、触控板与滚轮区分（`packages/chart` 交互）；没有右键拖动平移 | [#161] | https://openmarket.xyz/blog/qol-updates |
 | C65 | Economic series on chart | 宏观数据上图（5,600+ 序列 / 40 家发布方） | 等后端 | 差经济数据源 | [#173] | https://openmarket.xyz/learn/getting-started/first-chart ；https://openmarket.xyz/ |
-| C66 | News markers on chart | 新闻上图（News 的 On chart 设置） | 等后端 | 差新闻数据；图表「事件」页 showEvents、eventGlyphs 只有入口 | [#173] | https://openmarket.xyz/learn/core/terminal/news-feed |
+| C66 | News markers on chart | 新闻上图（News 的 On chart 设置） | 等后端 | 没有；差新闻数据 | [#173] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | C67 | Options indicators on chart | 期权指标上图（12 个，见 10） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/learn/options |
 | C68 | Hyperliquid address overlay | Hyperliquid 地址叠加（成交、强平、挂单、充提；仅 Plus） | 等后端 | 有入口：目录「Hyperliquid 视图」未实装；差 Hyperliquid 地址数据 | [#172] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C69 | Top Callers / My List | 喊单追踪（图上追踪 X 账号喊单；仅 Plus） | 等后端 | 有入口：目录「喊单」未实装；差 X 帖子数据 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
@@ -445,11 +445,11 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | U05 | Screener（kScreener） | 筛选器（2025-10 博客与旧文档：四种视图、分类、官方筛选器、Hub；现行 /learn 已无） | 没有 | 有入口：目录「研究 › 选股」未实装 | [#170] | https://openmarket.xyz/blog/kscreener-khubs-launch ；https://www.kiyotaka.ai/user-guides/core/k-screener.md |
 | U06 | Dashboard（旧 Kiyotaka 小组件仪表盘） | 旧仪表盘（价量、OI 与资金费率、强平、CVD、板块、Coinbase 溢价、CME OI；现行没有） | 没有 | 无 | [#170] | https://www.kiyotaka.ai/user-guides/core/dashboard.md |
 | U07 | Liquidations 全市场矩形树图 | 强平树图（Total/Long/Short，1h–1w；现行没有） | 等后端 | 差全市场强平数据 | [#170] | https://www.kiyotaka.ai/user-guides/core/liquidations.md |
-| U08 | 旧图表界面元素 | 旧图表元素（Go To Date、Go To Latest、Screenshot 分享、延迟监测与时区、Tour、Release Notes、Chat、8 图；现行未写） | 部分 | 截图（下载 PNG，无分享链接）、回到最新（引擎按钮、Alt+Shift+→）、时区设置有；转到日期只有入口（按钮置灰）；没有延迟监测、导览、更新说明、聊天；多图最多 16 格 | [#170] | https://docs.kiyotaka.ai/user-guides/core/chart |
+| U08 | 旧图表界面元素 | 旧图表元素（Go To Date、Go To Latest、Screenshot 分享、延迟监测与时区、Tour、Release Notes、Chat、8 图；现行未写） | 部分 | 截图（下载 PNG，无分享链接）、回到最新（引擎按钮、Alt+Shift+→）、时区设置有；转到日期有（日期 + 时刻、自定义区间、Alt+G，另有图下方区间快捷键）；没有延迟监测、导览、更新说明、聊天；多图最多 16 格 | [#170] | https://docs.kiyotaka.ai/user-guides/core/chart |
 | U09 | 完整周期列表（5/15/30 秒、月、季、半年、年） | 完整周期（只有 iq.wiki；现行图表页说完整列表不在本页） | 部分 | 有 1 秒、1 月、3 月、1 年及分钟到周（`shared.ts` TIMEFRAMES）；没有 5/15/30 秒与半年 | [#170] | https://iq.wiki/wiki/openmarket ；https://openmarket.xyz/learn/charting |
 | U10 | Compare（多品种叠加对比） | 多品种对比（只有 findmymoat 提到） | 有 | 叠加品种：相同百分比坐标轴 / 新价格坐标轴，Shift+C（`chart/compare.ts`）；「新面板」置灰 | — | https://www.findmymoat.com/tools/openmarket |
 | U11 | Bar replay | K 线回放（任何来源都没找到） | 部分 | 市场回放（`panels/market-replay/`）：选过去时刻 1×–60× 重放，所有面板跟着走；没有逐根步进、在图上点起点 | [#170] | — |
-| U12 | Main 之外的图表设置页（坐标轴、十字线、水印、时区、会话分隔、倒计时等） | 其余图表设置页（主题页明说没覆盖） | 部分 | 价格轴、时间轴（时区）、倒计时、鼠标样式有；时段分隔线、市场时段、事件只有入口；没有水印 | [#170] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| U12 | Main 之外的图表设置页（坐标轴、十字线、水印、时区、会话分隔、倒计时等） | 其余图表设置页（主题页明说没覆盖） | 部分 | 价格轴、时间轴（时区）、倒计时、鼠标样式、十字线外观、水印（设置 › 画布）有；时段分隔线只有入口；没有市场时段、事件 | [#170] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | U13 | Telegram 告警投递 | Telegram 投递（只在首页营销文案） | 没有 | 见 A03，要后端 | [#170] | https://openmarket.xyz/ |
 | U14 | Volume Stats 按 Maker/Taker 或 1m/5m/1h 拆分 | 成交量统计的其他拆分（只在终端总览一句简介） | 没有 | 只有 30 分钟一格的主动买卖 | [#170] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/core/terminal/volume-stats |
 | U15 | Free 的多图数（1 还是 16） | Free 多图数（方案表与工作区页矛盾，见 $05） | 没有 | 建议不做：开源无分级（我们最多 16 格） | [#171] | 见 $05 |

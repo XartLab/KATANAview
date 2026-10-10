@@ -157,12 +157,44 @@ function lowerBound(sorted: Int32Array, value: number) {
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-/** 十字线下的完整时间；daily = 日线及以上只写日期。 */
-export function formatCrosshairTime(time: number, zone: TimeZoneMode, daily: boolean, seconds = false): string {
+/** 一根柱的时间拆成两截：日期（日期 + 星期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
+export type BarTimeParts = { date: string; clock: string | null }
+
+function crosshairTimeParts(time: number, zone: TimeZoneMode, daily: boolean, seconds: boolean): BarTimeParts {
   const p = parts(time, zone)
   const date = `${p.year}-${pad(p.month + 1)}-${pad(p.day)} ${WEEKDAYS[p.weekday]}`
-  if (daily) return date
-  return `${date} ${pad(p.hour)}:${pad(p.minute)}${seconds ? `:${pad(p.second)}` : ''}`
+  if (daily) return { date, clock: null }
+  return { date, clock: `${pad(p.hour)}:${pad(p.minute)}${seconds ? `:${pad(p.second)}` : ''}` }
+}
+
+const joinParts = ({ date, clock }: BarTimeParts) => (clock === null ? date : `${date} ${clock}`)
+
+/** 十字线下的完整时间；daily = 日线及以上只写日期。 */
+export function formatCrosshairTime(time: number, zone: TimeZoneMode, daily: boolean, seconds = false): string {
+  return joinParts(crosshairTimeParts(time, zone, daily, seconds))
+}
+
+/**
+ * 一根 K 线的时间拆成日期和时刻，规则跟十字线下面的时间标签一样：周期到日线及以上只有日期；没有固定周期（非时间柱，
+ * 一根可能只有几秒）或周期不到一分钟时时刻带秒。宿主在图以外的地方（数据窗口）把日期和时刻分行写同一根柱的时间用它，
+ * 免得两处的规则各写一份。
+ */
+export function barTimeParts(
+  time: number,
+  options: { timeZone: TimeZoneMode; intervalMs: number | null },
+): BarTimeParts {
+  const { timeZone, intervalMs } = options
+  return crosshairTimeParts(
+    time,
+    timeZone,
+    intervalMs !== null && intervalMs >= 86_400_000,
+    intervalMs === null || intervalMs < 60_000,
+  )
+}
+
+/** 一根 K 线的时间写成一行，就是 barTimeParts 的两截接起来，跟十字线下面的时间标签一字不差。 */
+export function formatBarTime(time: number, options: { timeZone: TimeZoneMode; intervalMs: number | null }): string {
+  return joinParts(barTimeParts(time, options))
 }
 
 /** 时刻（时:分:秒），集群统计的 Time 行用（照 ATAS 的 HH:mm:ss）。 */

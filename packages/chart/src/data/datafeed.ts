@@ -170,8 +170,23 @@ export type AttachOptions = {
 }
 
 const EDGE = 40
+/** loadUntil 一次拉多少根；图上最多放多少根。 */
+const HISTORY_PAGE = 1000
+const HISTORY_MAX_BARS = 100_000
 
-export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: AttachOptions): { detach(): void } {
+/** loadUntil 的结果：covered 最早一根不晚于要的时刻；exhausted 数据源没有更早的了；capped 补到了根数上限还没到。 */
+export type HistoryReach = 'covered' | 'exhausted' | 'capped'
+
+export type DatafeedHandle = {
+  detach(): void
+  /**
+   * 往左补历史，直到最早一根不晚于 time、数据源没有更早的，或图上有 maxBars 根（默认十万）为止；补到的一次放进去，视图不动。
+   * 数据还没到、出错、没有数据时直接返回 exhausted。补的时候状态报 loadingHistory；拉取失败时先把已拉到的放进去，再抛错。
+   */
+  loadUntil(time: number, options?: { maxBars?: number }): Promise<HistoryReach>
+}
+
+export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: AttachOptions): DatafeedHandle {
   const main = chart.mainSeries()
   const series = options.series ?? main
   const abort = new AbortController()
@@ -184,6 +199,22 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   let reached = Infinity
   let pending: Bar[] | null = []
   let detached = false
+  /** 图上这条序列大致有几根（loadUntil 按它封顶）。 */
+  let count = 0
+  /** 正在往左补的那一件事（翻页、跟着补、loadUntil 一次只做一件）。 */
+  let busy: Promise<unknown> | null = null
+  const hold = <T>(task: Promise<T>): Promise<T> => {
+    const settled: Promise<void> = task
+      .then(
+        () => {},
+        () => {},
+      )
+      .then(() => {
+        if (busy === settled) busy = null
+      })
+    busy = settled
+    return task
+  }
 
   const report = (patch: Partial<FeedStatus>) => {
     status = { ...status, ...patch }
@@ -201,7 +232,10 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     })
     if (detached) return 0
     const added = bars.length ? series.prependData(bars) : 0
-    if (added > 0) firstTime = Math.min(firstTime, bars[0].time)
+    if (added > 0) {
+      firstTime = Math.min(firstTime, bars[0].time)
+      count += added
+    }
     return added
   }
 
@@ -219,17 +253,22 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   const pageLeft = (from: number) => {
     if (status.state !== 'ready' || status.loadingHistory || status.exhausted || from > EDGE) return
     report({ loadingHistory: true })
-    loadOlder()
-      .then((added) => report({ loadingHistory: false, exhausted: added === 0 }))
-      .catch((error: unknown) => {
-        if (!detached) report({ loadingHistory: false, message: errorText(error) })
-      })
+    void hold(
+      loadOlder()
+        .then((added) => report({ loadingHistory: false, exhausted: added === 0 }))
+        .catch((error: unknown) => {
+          if (!detached) report({ loadingHistory: false, message: errorText(error) })
+        }),
+    )
   }
 
   /** 加上的序列：主序列最早那一根比自己早，就往左一页一页补，补到盖住它，或者那段时间数据源没有了。 */
-  const follow = async () => {
+  const follow = () => {
     if (status.state !== 'ready' || status.loadingHistory) return
     report({ loadingHistory: true })
+    void hold(followOlder())
+  }
+  const followOlder = async () => {
     try {
       while (!detached) {
         const target = main.bars()[0]?.time
@@ -252,11 +291,11 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     const key = `${range.from}:${range.to}:${range.count}`
     if (key === seenRange) return
     seenRange = key
-    if (options.series) void follow()
+    if (options.series) follow()
     else pageLeft(range.from)
   })
 
-  feed
+  const initialLoad = feed
     .getBars({ ...request, limit: initial })
     .then((bars) => {
       if (detached) return
@@ -267,14 +306,65 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
         return
       }
       series.setData(bars)
+      count = bars.length
       firstTime = bars[0]?.time ?? queued[0].time
       for (const bar of queued) series.update(bar)
       report({ state: 'ready', exhausted: bars.length < initial })
-      if (options.series) void follow()
+      if (options.series) follow()
     })
     .catch((error: unknown) => {
       if (!detached) report({ state: 'error', message: errorText(error) })
     })
+
+  /** 一页一页往左拉到 time 之前（不带 start：休市的空档里要看到空档前的最后一根），拉到的攒着，最后一次放进去。 */
+  const loadBack = async (time: number, maxBars: number): Promise<HistoryReach> => {
+    report({ loadingHistory: true })
+    const chunks: Bar[][] = []
+    let first = firstTime
+    let total = count
+    let capped = false
+    let drained = false
+    try {
+      while (!detached && first > time) {
+        if (total >= maxBars) {
+          capped = true
+          break
+        }
+        const bars = await feed.getBars({ ...request, end: first - 1, limit: Math.min(HISTORY_PAGE, maxBars - total) })
+        if (detached) break
+        if (bars.length === 0) {
+          drained = true
+          break
+        }
+        chunks.push(bars)
+        total += bars.length
+        first = bars[0].time
+      }
+    } catch (error: unknown) {
+      if (!detached) report({ loadingHistory: false, message: errorText(error) })
+      throw error
+    } finally {
+      const older = chunks.reverse().flat()
+      if (!detached && older.length > 0) {
+        const added = series.prependData(older)
+        if (added > 0) {
+          firstTime = Math.min(firstTime, older[0].time)
+          count += added
+        }
+      }
+    }
+    report({ loadingHistory: false, ...(drained ? { exhausted: true } : {}) })
+    if (firstTime <= time) return 'covered'
+    return capped ? 'capped' : 'exhausted'
+  }
+
+  const loadUntil: DatafeedHandle['loadUntil'] = async (time, { maxBars = HISTORY_MAX_BARS } = {}) => {
+    await initialLoad
+    while (busy) await busy
+    if (detached || status.state !== 'ready') return 'exhausted'
+    if (firstTime <= time) return 'covered'
+    return hold(loadBack(time, maxBars))
+  }
 
   return {
     detach() {
@@ -283,6 +373,7 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       unsubscribe()
       stopRange()
     },
+    loadUntil,
   }
 }
 

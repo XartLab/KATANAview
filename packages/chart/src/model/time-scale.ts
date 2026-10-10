@@ -4,6 +4,8 @@
 export type TimeScaleOptions = { barSpacing: number; rightOffset: number; minBarSpacing: number; maxBarSpacing: number }
 
 const MIN_VISIBLE_BARS = 2
+/** 一根柱露出这么少（根）不算可见：比任何屏幕上的一个像素都小得多，只是吃掉浮点误差。 */
+const EDGE_EPSILON = 1e-6
 
 export class TimeScale {
   width = 0
@@ -55,9 +57,10 @@ export class TimeScale {
 
   visibleRange(): { from: number; to: number } {
     if (this.count === 0) return { from: 0, to: -1 }
-    // 第 i 根占逻辑区间 [i - 0.5, i + 0.5)：露出一点就算可见。
-    const from = Math.max(0, Math.floor(this.indexAt(0) + 0.5))
-    const to = Math.min(this.base, Math.ceil(this.indexAt(this.width) - 0.5))
+    // 第 i 根占逻辑区间 [i - 0.5, i + 0.5)：露出一点就算可见。边缘正好在柱边上时（setLogicalRange(first - 0.5, last + 0.5)）
+    // 除法带来的浮点误差会让边上的一根多算或少算，所以露出不到 EDGE_EPSILON 根不算。
+    const from = Math.max(0, Math.floor(this.indexAt(0) + 0.5 + EDGE_EPSILON))
+    const to = Math.min(this.base, Math.ceil(this.indexAt(this.width) - 0.5 - EDGE_EPSILON))
     return { from, to }
   }
 
@@ -136,10 +139,15 @@ export class TimeScale {
     this.scrollToRealtime()
   }
 
-  private clamp() {
-    if (this.count === 0 || this.width === 0) return
+  /** 夹到允许范围后的右侧留白（滚到头就不能再往前）。 */
+  clampOffset(offset: number): number {
+    if (this.count === 0 || this.width === 0) return offset
     const max = this.width / this.barSpacing - MIN_VISIBLE_BARS
     const min = Math.min(0, MIN_VISIBLE_BARS - this.count)
-    this.rightOffset = Math.min(Math.max(this.rightOffset, min), Math.max(min, max))
+    return Math.min(Math.max(offset, min), Math.max(min, max))
+  }
+
+  private clamp() {
+    this.rightOffset = this.clampOffset(this.rightOffset)
   }
 }

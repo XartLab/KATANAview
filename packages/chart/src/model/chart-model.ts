@@ -1,8 +1,17 @@
 import { computeStudy, hasSides, studyDef } from '../studies/registry'
-import type { StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
+import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'
 import { formatValue } from './format'
-import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
+import {
+  isCollapsed,
+  layoutPanes,
+  MAIN_STRETCH,
+  NO_PANE_LAYOUT,
+  STUDY_STRETCH,
+  type PaneBox,
+  type PaneInfo,
+  type PaneLayout,
+} from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
 import {
   AddedSeries,
@@ -28,7 +37,15 @@ export type StudyState = {
   tick: number
   view: string
 }
-export type PaneState = { id: string; price: PriceScale; stretch: number; box: PaneBox; study: StudyState | null }
+/** collapsed：这一格现在收成细条（自己折叠了，或别的格最大化了），layoutPanes 时算好。 */
+export type PaneState = {
+  id: string
+  price: PriceScale
+  stretch: number
+  box: PaneBox
+  study: StudyState | null
+  collapsed: boolean
+}
 export type Extent = { low: number; high: number }
 /** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
 export type ExtraExtent = (pane: string, from: number, to: number, range: Extent) => void
@@ -91,12 +108,21 @@ export class ChartModel {
   /** 叠加轴：按 priceScaleId，有序列用才有。 */
   readonly overlays = new Map<string, PriceScale>()
   private paneHeight = 0
+  /** 宿主放进来的折叠与最大化（按副图指标 id）；指标还没建出来的 id 先留着，建出来就生效。 */
+  private layout: PaneLayout = NO_PANE_LAYOUT
 
   constructor(initial: DeepPartial<ChartOptions>) {
     this.options = mergeOptions(DEFAULT_OPTIONS, initial)
     this.time = new TimeScale(this.options.timeScale)
     this.price = new PriceScale(this.options.priceScale)
-    this.mainPane = { id: 'main', price: this.price, stretch: MAIN_STRETCH, box: { top: 0, height: 0 }, study: null }
+    this.mainPane = {
+      id: 'main',
+      price: this.price,
+      stretch: MAIN_STRETCH,
+      box: { top: 0, height: 0 },
+      study: null,
+      collapsed: false,
+    }
     this.panes = [this.mainPane]
   }
 
@@ -298,6 +324,12 @@ export class ChartModel {
         },
       ]
     })
+    this.buildPanes()
+    this.layoutPanes()
+  }
+
+  /** 窗格跟着指标走：主图 + 每个不叠加的指标一格，按指标的先后；还在的指标保留自己的价格轴与高度。 */
+  private buildPanes() {
     const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
     this.panes = [
       this.mainPane,
@@ -313,10 +345,10 @@ export class ChartModel {
                 stretch: STUDY_STRETCH,
                 box: { top: 0, height: 0 },
                 study: state,
+                collapsed: false,
               }
         }),
     ]
-    this.layoutPanes()
   }
 
   /** 图表的最小价位（指标按它找相邻的价位）：给了 footprint.tickSize 用它，没给按价格精度。 */
@@ -339,12 +371,52 @@ export class ChartModel {
     }
   }
 
-  /** 按伸缩系数把 height（全部窗格的总高，不含时间轴）分给各格；不给 height 时用上次的。 */
+  /** 最大化的那一格的 id；指标已经没有了（id 不认识）是 null。 */
+  private maximizedId(): string | null {
+    const id = this.layout.maximized
+    return id !== null && this.panes.some((pane) => pane.study && pane.id === id) ? id : null
+  }
+
+  /** 现在的折叠与最大化（宿主放进来的；最大化的指标已经没有时按没有最大化算）。 */
+  paneLayout(): PaneLayout {
+    return { collapsed: this.layout.collapsed, maximized: this.maximizedId() }
+  }
+
+  /** 宿主把存下来的折叠与最大化放进来；id 不认识的先留着。 */
+  setPaneLayout(layout: PaneLayout) {
+    this.layout = { collapsed: [...layout.collapsed], maximized: layout.maximized }
+    this.layoutPanes()
+  }
+
+  /**
+   * 副图上移（-1）、下移（1）一格：跟相邻的那一格换位（指标在 studies 里的位置也换，叠加指标的先后不动）。
+   * 已经在头 / 尾返回 null，否则返回换位的那一格的 id。高度跟着各自的格走。
+   */
+  movePane(id: string, delta: -1 | 1): string | null {
+    const subs = this.panes.filter((pane) => pane.study)
+    const at = subs.findIndex((pane) => pane.id === id)
+    if (at < 0) return null
+    const over = subs[at + delta]
+    if (!over) return null
+    const from = this.studies.findIndex((state) => state.spec.id === id)
+    const to = this.studies.findIndex((state) => state.spec.id === over.id)
+    ;[this.studies[from], this.studies[to]] = [this.studies[to], this.studies[from]]
+    this.buildPanes()
+    this.layoutPanes()
+    return over.id
+  }
+
+  /** 按伸缩系数把 height（全部窗格的总高，不含时间轴）分给各格；不给 height 时用上次的。收成细条的格不参与分配。 */
   layoutPanes(height = this.paneHeight) {
     this.paneHeight = height
+    const layout = this.paneLayout()
+    // 主图自己不能折叠，只在别的格最大化时跟着收起。
+    for (const pane of this.panes)
+      pane.collapsed = (pane.study !== null || layout.maximized !== null) && isCollapsed(layout, pane.id)
     const boxes = layoutPanes(
       this.panes.map((pane) => pane.stretch),
       height,
+      this.panes.map((pane) => pane.collapsed),
     )
     this.panes.forEach((pane, index) => {
       pane.box = boxes[index]
@@ -375,7 +447,15 @@ export class ChartModel {
 
   /** left：绘图区左边离图表左边多远（左价格轴的宽，视图量的）。 */
   paneInfo(left: number): PaneInfo[] {
-    return this.panes.map((pane) => ({ id: pane.id, top: pane.box.top, height: pane.box.height, left }))
+    const maximized = this.maximizedId()
+    return this.panes.map((pane) => ({
+      id: pane.id,
+      top: pane.box.top,
+      height: pane.box.height,
+      left,
+      collapsed: pane.collapsed,
+      maximized: pane.id === maximized,
+    }))
   }
 
   studyPrecision(state: StudyState): number {
@@ -471,5 +551,26 @@ export class ChartModel {
         }),
       }
     })
+  }
+
+  /** 图上看得见的指标每条线在每根 K 线上的原值（导出数据用）；隐藏的指标（visible: false）不在里面。 */
+  studyData(): StudyData[] {
+    this.ensureStudies()
+    const count = this.raw.length
+    return this.studies
+      .filter((state) => state.spec.visible !== false)
+      .map((state) => ({
+        id: state.spec.id,
+        pane: state.def.overlay ? 'main' : state.spec.id,
+        precision: this.studyPrecision(state),
+        plots: state.output!.plots.map((plot) => {
+          const offset = plot.offset ?? 0
+          return {
+            key: plot.key,
+            title: plot.title,
+            values: Array.from({ length: count }, (_, index) => plot.values[index - offset] ?? null),
+          }
+        }),
+      }))
   }
 }

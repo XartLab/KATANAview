@@ -7,7 +7,7 @@ import { currentReplay, nextSession, setReplay, startReplay, type Replay } from 
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
-import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
+import { addLayer, moveLayer, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
@@ -62,7 +62,11 @@ import '../../src/styles/chat.css'
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
 const symbol = params.get('symbol')
-const settings = JSON.parse(params.get('settings') ?? '{}') as Settings
+// 图上的按钮跟着指针出没，截图会随指针在不在图上变：图表面板默认不挂，测按钮的用例自己在 settings 里打开（navButtons、paneButtons）。
+const settings = {
+  ...(kind === 'chart' ? { navButtons: 'hidden', paneButtons: 'hidden' } : {}),
+  ...(JSON.parse(params.get('settings') ?? '{}') as Settings),
+}
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
@@ -227,6 +231,8 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
+/** 运行中加的图层的编号（图层 id 要唯一）。 */
+let addedLayers = 0
 /** 测试里改设置的入口（Harness 挂上后才有）。 */
 let patchSettings: ((patch: Settings) => void) | null = null
 
@@ -270,6 +276,22 @@ function Harness({ init }: { init: PanelInit }) {
       if (action.type === 'layer')
         setState((current) => {
           const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
+      if (action.type === 'addLayer')
+        setState((current) => {
+          const config = addLayer(
+            { ...instance.config, layers: current.layers },
+            action.ref,
+            `added-${++addedLayers}`,
+            action.params,
+          )
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      if (action.type === 'moveLayer')
+        setState((current) => {
+          const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
           return typeof config === 'string' ? current : { ...current, layers: config.layers }
         })
       return { ok: true }

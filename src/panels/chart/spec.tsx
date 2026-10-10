@@ -13,6 +13,7 @@ import {
   Pencil,
   Scaling,
   Settings,
+  TableProperties,
 } from 'lucide-react'
 import { parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
@@ -24,7 +25,9 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
+import { canvasFields } from './canvas-appearance'
 import { ALL_DRAWING_TOOLS } from './drawings'
+import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
@@ -51,7 +54,6 @@ import {
   labelOf,
   scaleEntries,
   SCALES,
-  SESSIONS,
   set,
   timeframeEntries,
   timeframeLabel,
@@ -68,6 +70,12 @@ import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompa
 
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
+
+const BUTTON_MODES = [
+  ['always', '总是'],
+  ['hover', '悬停'],
+  ['hidden', '隐藏'],
+] as const
 
 const fields: FieldSpec[] = [
   {
@@ -155,6 +163,16 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
+  {
+    key: 'showDataWindow',
+    label: '数据窗口',
+    tab: 'pane',
+    type: 'bool',
+    default: false,
+    tip: '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
+  },
+  // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
+  { key: 'maximizedPane', label: '最大化的窗格', tab: 'layout', type: 'text', default: '', maxLength: 64 },
 
   {
     key: 'precision',
@@ -241,6 +259,28 @@ const fields: FieldSpec[] = [
   { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
   { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
 
+  // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
+  ...canvasFields,
+  // 图上的按钮（照 TradingView 的 Canvas › Buttons，排在画布页的最后）。
+  {
+    key: 'navButtons',
+    label: '导航按钮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现',
+  },
+  {
+    key: 'paneButtons',
+    label: '窗格按钮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+  },
+
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
   { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'autoScale', label: '自动缩放', tab: 'priceAxis', type: 'bool', default: true },
@@ -270,30 +310,9 @@ const fields: FieldSpec[] = [
     options: [
       ['local', '本地'],
       ['utc', 'UTC'],
-      ['exchange', '交易所'],
     ],
   },
   { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
-  { key: 'sessionBands', label: '时段色带', tab: 'timeAxis', type: 'bool', default: false },
-  { key: 'extendedShading', label: '盘前盘后阴影', tab: 'timeAxis', type: 'bool', default: true },
-
-  { key: 'session', label: '交易会话', tab: 'sessions', type: 'enum', default: '24/7', options: SESSIONS },
-  {
-    key: 'marketSessions',
-    label: '显示市场时段',
-    tab: 'sessions',
-    type: 'multi',
-    default: [],
-    options: [
-      ['ny', '纽约'],
-      ['london', '伦敦'],
-      ['tokyo', '东京'],
-      ['cme', 'CME Globex'],
-    ],
-  },
-
-  { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
-  { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
   {
     key: 'footprintContent',
@@ -844,6 +863,27 @@ const tools: ToolSpec[] = [
     }),
   },
   {
+    id: 'dataWindow',
+    label: '数据窗口',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="数据窗口"
+        title="数据窗口：十字线那一根的读数，停靠在图的右侧"
+        pressed={ctx.settings.showDataWindow === true}
+        onClick={() => toggle(ctx, 'showDataWindow')}
+      >
+        <TableProperties />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '数据窗口',
+      checked: ctx.settings.showDataWindow === true,
+      onSelect: () => toggle(ctx, 'showDataWindow'),
+    }),
+  },
+  {
     id: 'templates',
     label: '模板',
     side: 'left',
@@ -981,26 +1021,24 @@ const tools: ToolSpec[] = [
     id: 'goToDate',
     label: '转到日期',
     side: 'right',
-    render: () => (
-      <ToolButton label="转到日期" title={`转到日期 Alt+G（${NO_DATA}）`} disabled onClick={() => {}}>
+    render: (ctx) => (
+      <ToolButton
+        label="转到日期"
+        title={ctx.instance.symbol ? '转到日期 Alt+G' : `转到日期（${NO_DATA}）`}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => ctx.openPanelDialog('goToDate')}
+      >
         <CalendarDays />
       </ToolButton>
     ),
-    menu: () => ({ type: 'item', label: '转到日期', hint: NO_DATA, disabled: true, onSelect: () => {} }),
-  },
-  {
-    id: 'session',
-    label: '交易会话',
-    side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        title="交易会话"
-        label={labelOf(SESSIONS, ctx.settings.session)}
-        entries={choice(ctx, 'session', SESSIONS)}
-        className="kc-tool-text"
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '交易会话', entries: choice(ctx, 'session', SESSIONS) }),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '转到日期',
+      keys: 'Alt+G',
+      hint: ctx.instance.symbol ? undefined : NO_DATA,
+      disabled: ctx.instance.symbol === null,
+      onSelect: () => ctx.openPanelDialog('goToDate'),
+    }),
   },
   {
     id: 'settings',
@@ -1022,10 +1060,9 @@ export const chartSpec: PanelSpec = {
     ['pane', '面板'],
     ['source', '来源'],
     ['style', '样式'],
+    ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'],
-    ['events', '事件'],
     ['footprint', 'Footprint'],
     ['tpo', 'TPO'],
     ['orderFlow', 'Order Flow'],
@@ -1050,6 +1087,6 @@ export const chartSpec: PanelSpec = {
   },
   tools,
   Body: ChartBody,
-  dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog },
+  dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog, goToDate: GoToDateDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }
