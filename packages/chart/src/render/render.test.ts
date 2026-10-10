@@ -11,7 +11,7 @@ import { tickHidden } from './axes'
 import { PILL, placeLabels } from './price-labels'
 import type { StudyOutput } from '../studies/types'
 import { TimeScale } from '../model/time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from '../model/types'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
 
 // 记录型画布：只记调用，不画像素。用来断言「画了什么、用什么颜色」。
 type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown }
@@ -40,7 +40,7 @@ const bars: Bar[] = [
   { time: 2 * MIN, open: 92, high: 100, low: 91, close: 99, volume: 20 },
 ]
 
-function frame(patch: Partial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame {
+function frame(patch: DeepPartial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame {
   const options = mergeOptions(DEFAULT_OPTIONS, { intervalMs: MIN, timeZone: 'utc', ...patch })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
