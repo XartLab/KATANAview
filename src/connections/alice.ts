@@ -6,6 +6,8 @@
 // - 只连本机：OpenAlice 对 loopback、来源是 localhost 的请求不要登录；远程要登录 cookie，跨站带不过去，等用到再做。
 // 不碰 React 与 DOM；模拟 Agent（alice-sim.ts）实现同一个接口。
 
+import { log } from '../logging/log'
+
 export type AliceContentPart =
   | { type: 'text'; text: string }
   | { type: 'thinking'; thinking: string }
@@ -109,6 +111,10 @@ export function createAliceClient(
   const sessionUrl = ({ wsId, sessionId }: AliceSession, tail = '') =>
     `${baseUrl}/api/workspaces/${encodeURIComponent(wsId)}/sessions/${encodeURIComponent(sessionId)}/web${tail}`
 
+  const probeFailed = (message: string) => {
+    log.error('connections.agent', `连不上 OpenAlice（${baseUrl}）：${message}`)
+    return { ok: false as const, message }
+  }
   const body = async (res: Response): Promise<Record<string, unknown> | null> => {
     const value: unknown = await res.json().catch(() => null)
     return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -140,11 +146,11 @@ export function createAliceClient(
       try {
         // currentOnly：不让它顺带去查新版本（那要连外网）。
         const res = await fetchImpl(`${baseUrl}/api/version?currentOnly=1`, { signal })
-        if (!res.ok) return { ok: false, message: `HTTP ${res.status}` }
+        if (!res.ok) return probeFailed(`HTTP ${res.status}`)
         const data = await body(res)
         return { ok: true, version: typeof data?.current === 'string' ? data.current : '' }
       } catch (error) {
-        return { ok: false, message: error instanceof Error ? error.message : String(error) }
+        return probeFailed(error instanceof Error ? error.message : String(error))
       }
     },
     async start(prompt) {

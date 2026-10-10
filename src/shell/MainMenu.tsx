@@ -1,5 +1,6 @@
 import { Menu } from '@base-ui/react/menu'
 import { useState, type ChangeEvent } from 'react'
+import { log } from '../logging/log'
 import type { ShellDialog } from '../panels/kit/types'
 import {
   decodeWorkspaceState,
@@ -49,8 +50,10 @@ export function MainMenu({
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       setMessage(`已导出 ${selected.name}`)
+      log.info('workspace', `导出工作区：${selected.name}`)
     } catch {
       setMessage('当前环境不允许下载文件')
+      log.error('workspace', `导出工作区失败：${selected.name}，当前环境不允许下载文件`)
     }
   }
   const importFromFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -62,6 +65,7 @@ export function MainMenu({
       imported?.workspaces.find((item) => item.id === imported.activeWorkspaceId) ?? imported?.workspaces[0]
     const id = source ? controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, source) : null
     if (!id) {
+      log.warn('workspace', `导入工作区失败：${file.name} 无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限`)
       setMessage(`文件无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限。原工作区未改动。`)
       return
     }

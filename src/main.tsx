@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
+import { installGlobalLogging } from './logging/global'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
@@ -49,6 +50,9 @@ const syncWindow = (event: StorageEvent) => {
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
 
+// 没人接住的异常（error、unhandledrejection）记进日志面板。
+const stopGlobalLogging = installGlobalLogging()
+import.meta.hot?.dispose(stopGlobalLogging)
 installAgentBridge(controller)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)

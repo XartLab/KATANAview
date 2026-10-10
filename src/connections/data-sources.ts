@@ -1,5 +1,6 @@
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { log } from '../logging/log'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
 
@@ -69,14 +70,11 @@ export function loadDirectory(connections: readonly string[], force = false) {
         loadedAt: Date.now(),
       })
     })
-    .catch((error: unknown) =>
-      publish({
-        ...directory,
-        status: hadData ? 'ready' : 'error',
-        refreshing: false,
-        message: error instanceof Error ? error.message : String(error),
-      }),
-    )
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error)
+      log.error('connections.data', `品种目录拉取失败（${ids.join('、') || '无数据源'}）：${message}`)
+      publish({ ...directory, status: hadData ? 'ready' : 'error', refreshing: false, message })
+    })
 }
 
 /**
