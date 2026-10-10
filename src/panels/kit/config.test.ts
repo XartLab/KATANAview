@@ -5,6 +5,7 @@ import {
   emptyConfig,
   isLayer,
   moveColumn,
+  moveLayer,
   moveTool,
   orderedTools,
   resolveColumns,
@@ -130,5 +131,30 @@ describe('设置模型', () => {
     expect(updateLayer(added, 'l1', { params: { length: Number.NaN } })).toBe('参数不合法')
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, params: { length: [1] } })).toBe(false)
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false })).toBe(true)
+  })
+
+  it('图层折叠只存 true（展开就去掉）；折叠的类型不对不收；moveLayer 按下标挪、超出夹到头尾、没有的 id 报错', () => {
+    const base = ['a', 'b', 'c'].reduce((config, id) => {
+      const next = addLayer(config, 'rsi', id)
+      if (typeof next === 'string') throw new Error(next)
+      return next
+    }, emptyConfig())
+    const folded = updateLayer(base, 'b', { collapsed: true })
+    if (typeof folded === 'string') throw new Error(folded)
+    expect(folded.layers[1]).toEqual({ id: 'b', ref: 'rsi', hidden: false, collapsed: true })
+    const open = updateLayer(folded, 'b', { collapsed: false })
+    if (typeof open === 'string') throw new Error(open)
+    expect('collapsed' in open.layers[1]).toBe(false)
+    expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, collapsed: true })).toBe(true)
+    expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, collapsed: 'yes' })).toBe(false)
+    const moved = moveLayer(folded, 'c', 0)
+    if (typeof moved === 'string') throw new Error(moved)
+    expect(moved.layers.map((layer) => layer.id)).toEqual(['c', 'a', 'b'])
+    expect(moved.layers[2].collapsed).toBe(true)
+    const clamped = moveLayer(base, 'a', 99)
+    if (typeof clamped === 'string') throw new Error(clamped)
+    expect(clamped.layers.map((layer) => layer.id)).toEqual(['b', 'c', 'a'])
+    expect(moveLayer(base, 'b', 1)).toBe(base)
+    expect(moveLayer(base, 'gone', 0)).toBe('没有图层 gone')
   })
 })

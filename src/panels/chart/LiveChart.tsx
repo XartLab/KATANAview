@@ -1,11 +1,16 @@
 import {
   attachDatafeed,
   createChart,
+  barTimeParts,
   inferPrecision,
   SERIES_TYPES,
+  studyDef,
   type Bar,
+  type BarTimeParts,
+  type ButtonsMode,
   type ChartApi,
   type ChartOptions,
+  type ChartRegion,
   type Datafeed,
   type DeepPartial,
   type FeedStatus,
@@ -15,20 +20,36 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
+import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
+import { canvasOptions } from './canvas-appearance'
+import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
-import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
+import { paneChangeActions, storedPaneLayout } from './pane-layout'
+import { priceScaleOptions } from './price-scale'
+import {
+  crosshairOptions,
+  footprintOptions,
+  orderFlowOptions,
+  TIMEFRAME_MS,
+  timeframeLabel,
+  tpoOptions,
+  type PriceGrid,
+} from './shared'
+import { studyLabel } from './studies'
+import { styleOptions } from './style-appearance'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
-// 工具条（截图、重置视图）与快捷键通过 liveCharts 拿到同一个引擎实例。
+// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts 拿到同一个引擎实例。
 
 export const liveCharts = new Map<string, ChartApi>()
 
@@ -45,6 +66,17 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   return rounded > 0 ? rounded : null
 }
 
+/** 图上已经载入的柱数（导出数据有没有东西可导）；图还没建出来是 0。 */
+export const chartBarCount = (id: string): number => liveCharts.get(id)?.mainSeries().bars().length ?? 0
+
+/** 图上 (clientX, clientY) 落在图的哪儿（价格轴、绘图区等；右键菜单按它选菜单）；还没有引擎时 null。 */
+export function chartRegionAt(id: string, clientX: number, clientY: number): ChartRegion | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const box = chart.element.getBoundingClientRect()
+  return chart.regionAt(clientX - box.left, clientY - box.top)
+}
+
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
 export const chartLastPrice = (id: string): number | null =>
   liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null
@@ -56,13 +88,16 @@ function token(name: string, fallback: string) {
   return value || fallback
 }
 
+const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
+
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
-/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。 */
+/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期）。 */
 export function chartOptions(
   settings: Record<string, unknown>,
   grid: PriceGrid | null,
   replay = false,
+  title = '',
 ): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
@@ -72,6 +107,14 @@ export function chartOptions(
   const footprint = settings.chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
   const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
+  // 设置 › 画布：十字线、分隔线、水印、坐标轴文字（canvas-appearance.ts）。
+  const canvas = canvasOptions(
+    settings,
+    { ink: token('--ink-100', '#ede6d6'), fontFamily: token('--font-sans', 'system-ui, sans-serif') },
+    title,
+  )
+  // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
+  const style = styleOptions(settings)
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
     precision:
@@ -82,9 +125,6 @@ export function chartOptions(
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),
       textMuted: token('--ink-400', '#4a453c'),
-      grid: 'rgba(255,255,255,0.045)',
-      axisLine: 'rgba(255,255,255,0.08)',
-      crosshair: 'rgba(237,230,214,0.4)',
       crosshairLabel: token('--bg-400', '#26231e'),
       crosshairLabelText: token('--ink-100', '#ede6d6'),
       up: upBody,
@@ -99,21 +139,19 @@ export function chartOptions(
       // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
+      ...canvas.colors,
+      ...style.colors,
     },
-    priceScale: {
-      mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
-      inverted: settings.invertScale === true,
-      autoScale: settings.autoScale !== false && settings.scaleMode !== 'manual',
-      marginTop: Number(settings.marginTop ?? 5) / 100,
-      marginBottom: Number(settings.marginBottom ?? 5) / 100,
-    },
+    priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
     // 其余照 OpenMarket（8、最宽 60）。
     timeScale: footprint
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
-    crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal' },
+    crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
+    buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
+    lineWidth: style.lineWidth,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
@@ -121,6 +159,7 @@ export function chartOptions(
         settings.priceLine === false
           ? 'off'
           : ((['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both'),
+      ...style.lastPrice,
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
       countdown:
@@ -134,7 +173,8 @@ export function chartOptions(
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
-    font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
+    font: canvas.font,
+    watermark: canvas.watermark,
     footprint: footprintOptions(settings, grid),
     tpo: tpoOptions(settings),
     orderFlow: orderFlowOptions(settings),
@@ -142,11 +182,12 @@ export function chartOptions(
 }
 
 /**
- * 图例读数：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
- * compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
+ * 图例读数（数据窗口读同一份）：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
+ * barTime：那根的时间拆成日期和时刻，写法跟十字线下面的时间标签一样（日线没有时刻）。compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
  */
 export type LegendValues = {
   bar: Bar
+  barTime: BarTimeParts
   previousClose: number | null
   precision: number
   studies: StudyReadout[]
@@ -168,6 +209,7 @@ function readLegend(
     values[id] = { close: series.barAt(at)?.close ?? null, precision: inferPrecision(series.bars()) }
   return {
     bar,
+    barTime: barTimeParts(bar.time, api.options()),
     previousClose: bars[at - 1]?.close ?? null,
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),
@@ -220,9 +262,11 @@ export function LiveChart({
   const series = useRef(new Map<string, CompareEntry>())
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
+  // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
+  const title = `${parseSymbolRef(symbol).code}, ${timeframeLabel(ctx)}`
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => {
@@ -234,8 +278,11 @@ export function LiveChart({
   }, [id])
 
   useEffect(() => {
-    api?.applyOptions(chartOptions(ctx.settings, grid, replay))
-  }, [api, ctx.settings, grid, replay])
+    if (!api) return
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title))
+    // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
+    onLegend(readLegend(api, hovered.current, series.current))
+  }, [api, ctx.settings, grid, replay, title, onLegend])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
@@ -329,6 +376,23 @@ export function LiveChart({
     })
   }, [api])
 
+  // 副图的折叠、最大化与先后（存法见 pane-layout.ts）：先后跟着图层走（上面 setStudies）；折叠与最大化整份放进图，
+  // 放在 setStudies 后面，id 才对得上。在图上点按钮时图先改，再存下来，存下来的放回去跟图上一样，什么也不变。
+  const { collapsed, maximized } = storedPaneLayout(ctx.instance.config.layers, ctx.settings)
+  const collapsedKey = collapsed.join(',')
+  useEffect(() => {
+    if (!api) return
+    const stored = storedPaneLayout(latest.current.instance.config.layers, latest.current.settings)
+    api.setPaneLayout(stored)
+  }, [api, studies, collapsedKey, maximized])
+  useEffect(() => {
+    if (!api) return
+    return api.subscribePaneChanges((change) => {
+      const { instance, settings, dispatch } = latest.current
+      for (const action of paneChangeActions(change, instance.config.layers, settings)) dispatch(action)
+    })
+  }, [api])
+
   useEffect(() => {
     if (!api) return
     return api.subscribeCrosshair((event) => {
@@ -382,12 +446,37 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
   )
 }
 
+/** 导出的文件名（截图、导出数据共用）：品种、周期、导出的时刻。 */
+const exportName = (ctx: PanelContext, extension: string) =>
+  `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.${extension}`
+
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */
 export function saveScreenshot(ctx: PanelContext) {
   const chart = liveCharts.get(ctx.instance.id)
   if (!chart) return
   const link = document.createElement('a')
   link.href = chart.screenshot().toDataURL('image/png')
-  link.download = `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.png`
+  link.download = exportName(ctx, 'png')
   link.click()
+}
+
+/**
+ * 导出图表数据照 TradingView 的 Export chart data（格式见 chart-data-csv.ts）：图上已载入的全部柱（不只是看得见的），
+ * 加上图上看得见的各指标；没有载入的柱什么也不导。
+ */
+export function exportChartData(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  const bars = chart?.mainSeries().bars()
+  if (!chart || !bars?.length) return
+  const layers = ctx.instance.config.layers
+  const studies = chart.studyData().flatMap((data) => {
+    const layer = layers.find((item) => item.id === data.id)
+    const def = layer && studyDef(layer.ref)
+    return def ? [{ label: studyLabel(def, layer.params), precision: data.precision, plots: data.plots }] : []
+  })
+  const { precision, timeZone } = chart.options()
+  downloadText(
+    chartCsv({ bars, precision: precision ?? inferPrecision(bars), timeZone, studies }),
+    exportName(ctx, 'csv'),
+  )
 }

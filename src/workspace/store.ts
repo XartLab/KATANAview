@@ -6,6 +6,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import {
   addLayer,
   moveColumn,
+  moveLayer,
   moveTool,
   resetTab,
   setSetting,
@@ -241,6 +242,8 @@ export function createConsoleController(storage: StoragePort) {
       }
       case 'layer':
         return withConfig(updateLayer(widget.config, action.id, action))
+      case 'moveLayer':
+        return withConfig(moveLayer(widget.config, action.id, action.to))
       case 'sync':
         update((current) => setSyncFlag(current, found.workspace.id, action.flag, action.value))
         return ok()

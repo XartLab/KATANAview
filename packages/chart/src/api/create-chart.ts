@@ -88,11 +88,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.zoomTo(view.zoomBase() * factor)
     },
     scrollToRealtime: view.scrollToLatest,
-    resetView() {
-      view.animateReset()
-      for (const pane of model.panes) pane.price.setOptions({ autoScale: true })
-      view.invalidate()
-    },
+    resetView: view.resetView,
     fitContent() {
       view.stopMotion()
       view.cancelZoom()
@@ -100,7 +96,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.invalidate()
     },
     setAutoScale(on) {
-      model.price.setOptions({ autoScale: on })
+      if (on) model.resetPane(0)
+      else model.price.setOptions({ autoScale: false })
       view.invalidate()
     },
     setStudies(specs) {
@@ -110,7 +107,12 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribeStudyInputs: view.subscribeStudyInputs,
     panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
+    paneLayout: view.paneLayout,
+    setPaneLayout: view.setPaneLayout,
+    movePane: view.movePane,
+    subscribePaneChanges: view.subscribePaneChanges,
     studyReadout: (index) => model.studyReadout(index),
+    studyData: () => model.studyData(),
     screenshot: view.screenshot,
     priceToCoordinate(value, id) {
       const pane = model.paneById(id)
@@ -120,6 +122,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const pane = model.paneById(id)
       return pane ? pane.price.priceAt(y) : null
     },
+    regionAt: view.regionAt,
     logicalToCoordinate: (logical) => time.xOf(logical),
     coordinateToLogical: (x) => time.indexAt(x),
     timeToCoordinate(target) {

@@ -3,7 +3,8 @@ import { createChart, type Bar, type ChartApi, type ChartOptions, type DeepParti
 import { CVD, FIVE_MINUTE, HISTORY, SAMPLES } from '../fixtures/btcusdt-1m'
 
 // e2e 测试台：测试经 window.harness 挂图表、喂数据、读状态。数据是录下的真实行情（见 fixtures），只用于测试。
-// 为了截图稳定，默认关掉倒计时（随时间变）和线图脉冲（一直在动）。
+// 为了截图稳定，默认关掉倒计时（随时间变）和线图脉冲（一直在动），也不挂图上的按钮（它们跟着指针出没，
+// 浏览器启动时指针默认落在左上角、正好在图上）；测按钮的用例自己打开。
 
 const STILL: DeepPartial<ChartOptions> = {
   font: '11px "Inter Variable", system-ui, sans-serif',
@@ -11,6 +12,7 @@ const STILL: DeepPartial<ChartOptions> = {
   timeZone: 'utc',
   precision: 2,
   lastPrice: { pulse: false },
+  buttons: { navigation: 'hidden', pane: 'hidden' },
 }
 
 export type Harness = {
@@ -54,6 +56,7 @@ const harness: Harness = {
       ...STILL,
       ...options,
       lastPrice: { ...STILL.lastPrice, ...options.lastPrice },
+      buttons: { ...STILL.buttons, ...options.buttons },
       timeScale: { ...options.timeScale, ...(setup.spacing ? { barSpacing: setup.spacing } : {}) },
     })
     chart.subscribeVisibleRange((range) => {

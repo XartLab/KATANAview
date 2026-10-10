@@ -10,14 +10,17 @@ export function Select({
   label,
   width,
   swatches,
+  placeholder,
 }: {
-  value: string
+  /** null：还没选，触发器里显示 placeholder。 */
+  value: string | null
   options: readonly (readonly [string, string])[]
   onValue: (value: string) => void
   label?: string
   width?: number
   /** 选项 id → CSS 背景：选项前面画一条色带（例：热力图的色板）。 */
   swatches?: Readonly<Record<string, string>>
+  placeholder?: string
 }) {
   const items = options.map(([id, text]) => ({ value: id, label: text }))
   return (
@@ -29,7 +32,7 @@ export function Select({
       }}
     >
       <BaseSelect.Trigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
-        <BaseSelect.Value />
+        <BaseSelect.Value placeholder={placeholder} />
         <BaseSelect.Icon className="k-sel-icon">
           <ChevronDown />
         </BaseSelect.Icon>

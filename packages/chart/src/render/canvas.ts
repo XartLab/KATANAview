@@ -1,4 +1,4 @@
-import type { LineStyle } from '../model/types'
+import type { ChartColors, LineStyle } from '../model/types'
 
 // 画布上的基本件：设备像素取整、字体按缩放放大、颜色加透明度、横贯窗格的线。
 
@@ -41,6 +41,15 @@ export function readableOn(color: string): string {
   const [r, g, b] = rgb.slice(1).map(Number)
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#141311' : '#ffffff'
 }
+
+/** 线类图（折线、带标记折线、阶梯线、面积图）的线、面积与最新点脉冲的颜色：colors.lineSeries，没给（null）跟 colors.line。 */
+export const lineSeriesColor = (colors: ChartColors) => colors.lineSeries ?? colors.line
+
+/** 十字线在价格轴与时间轴上的标签的底色与字色：colors.crosshairAxisLabel（Text），没给（null）跟 crosshairLabel（Text）。 */
+export const crosshairAxisColors = (colors: ChartColors) => ({
+  background: colors.crosshairAxisLabel ?? colors.crosshairLabel,
+  text: colors.crosshairAxisLabelText ?? colors.crosshairLabelText,
+})
 
 /**
  * 横贯窗格的一条线（现价线、最高 / 最低价线、价格线）：y 是窗格内 CSS 像素，线宽取整到设备像素并对齐到整像素。

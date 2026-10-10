@@ -1,9 +1,9 @@
-import { ADDED_SERIES_TYPES, type AddedSeriesType } from '@katanaview/chart'
+import { ADDED_SERIES_TYPES, type AddedSeriesType, type ScaleSide } from '@katanaview/chart'
 import type { Layer, LayerInput, LayerParams, PanelAction } from '../kit/types'
 
 // 比较 / 添加品种（#146）：比较的品种是图表的一个图层（ref 'compare'，参数里存品种、坐标轴、样式、颜色），跟指标一样存进工作区、
 // 在图例里显示、隐藏、移除、打开设置；照 TradingView Charting Library 里比较、叠加是一种指标（Compare / Overlay study）。
-// 画法与数据接到引擎的 addSeries（#143）、左价格轴（#144）、attachDatafeed 的 series（#145）。
+// 画法与数据接到引擎的 addSeries（#143）、副价格轴（#144，主价格轴另一边的那条）、attachDatafeed 的 series（#145）。
 
 export const COMPARE_REF = 'compare'
 
@@ -71,7 +71,10 @@ export function compareActions(symbol: string, scale: CompareScale, color: strin
   return scale === 'percent' ? [add, { type: 'set', key: 'priceScale', value: 'percent' }] : [add]
 }
 
-/** 一个比较品种在图上怎么画。priceScaleId：主图价格轴是 'right'；新价格坐标轴第一个在左轴，后面的各自一条叠加轴。 */
+/**
+ * 一个比较品种在图上怎么画。priceScaleId 是引擎里价格轴的 id，id 指的是边（见 SeriesOptions.priceScaleId）：
+ * 主图价格轴是它所在的那一边，新价格坐标轴第一个在主价格轴的另一边，后面的各自一条叠加轴。
+ */
 export type CompareView = {
   id: string
   symbol: string
@@ -81,19 +84,23 @@ export type CompareView = {
   hidden: boolean
 }
 
-/** 图层 → 图上的比较品种（按图层的先后）。没存的、存的值不合法的按默认（跟设置窗读参数一样）；没写品种的不画。 */
-export function compareViews(layers: readonly Layer[]): CompareView[] {
-  let left = false
+/**
+ * 图层 → 图上的比较品种（按图层的先后）。side：主价格轴放在哪一边（设置 priceScaleSide，默认右）。没存的、存的值不合法的按默认
+ * （跟设置窗读参数一样）；没写品种的不画。
+ */
+export function compareViews(layers: readonly Layer[], side: ScaleSide = 'right'): CompareView[] {
+  const other = side === 'right' ? 'left' : 'right'
+  let second = false
   return layers.filter(isCompare).flatMap((layer): CompareView[] => {
     const params = layer.params ?? {}
     if (typeof params.symbol !== 'string' || params.symbol === '') return []
     const style = ADDED_SERIES_TYPES.includes(params.style as AddedSeriesType)
       ? (params.style as AddedSeriesType)
       : 'line'
-    let priceScaleId = 'right'
+    let priceScaleId: string = side
     if (params.axis === 'new') {
-      priceScaleId = left ? `compare-${layer.id}` : 'left'
-      left = true
+      priceScaleId = second ? `compare-${layer.id}` : other
+      second = true
     }
     return [
       {
