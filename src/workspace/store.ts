@@ -15,6 +15,7 @@ import {
 } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import type { Prefs } from '../panels/kit/host'
+import { createLinkBus } from '../panels/kit/link-bus'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
@@ -306,6 +307,15 @@ export function createConsoleController(storage: StoragePort) {
     }
   }
 
+  /**
+   * 联动组内的短暂通道（十字线、可见时间范围）：同一工作区、同一联动组、同类面板，且这个工作区开了对应的同步开关才投递。
+   * 每次发都现查工作区，开关或联动组刚改过就按新的来。
+   */
+  const link = createLinkBus((from, flag) => {
+    const state = store.state.workspace
+    return findWidget(state, from)?.workspace.sync[flag] ? groupPeers(state, from).map((peer) => peer.id) : []
+  })
+
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
     const received = decodeWorkspaceState(raw)
@@ -322,6 +332,7 @@ export function createConsoleController(storage: StoragePort) {
     store,
     hasWorkspace,
     panelAction,
+    link,
     receiveArchive,
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */

@@ -14,7 +14,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 |---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 31 | 24 | 18 | 5 |
 | 2. Charting（图表） | 70 | 4 | 30 | 23 | 13 |
-| 3. Workspace（工作区、布局、同步、快捷键） | 21 | 4 | 10 | 7 | 0 |
+| 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 |
 | 5. Trading（交易） | 9 | 0 | 0 | 2 | 7 |
 | 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 |
@@ -23,7 +23,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 3 | 4 | 9 | 5 |
-| **合计** | **314** | **50** | **75** | **133** | **56** |
+| **合计** | **314** | **51** | **74** | **133** | **56** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -242,7 +242,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W07 | Export / import | 导出导入（Export 下载 JSON，可导入备份） | 有 | 工作区管理「导出… / 导入…」JSON | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W08 | 工作区数量 | 上限（Free 10，Plus 50） | 部分 | 上限 8 个（`MAX_WORKSPACES`），比 Free 还少；不分级 | [#160] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | W09 | Layout（多图） | 多图网格（Layout 按钮 4×4 点阵选形状；Monitor 网格最多 16 图；每图独立品种周期指标） | 部分 | 拖动停靠最多 16 格，每张图独立品种、周期、指标；没有 Layout 按钮与点阵选形状（`split-tree.ts` 有 7 种模板但界面没有入口） | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W10 | Sync：Symbol / Interval / Crosshair | 多图同步（Layout 下拉三个开关；Monitor 中品种独立、周期同步、十字线可选） | 部分 | 联动组同步品种；「组内同步：周期」能用（`store.ts` sync.interval）；十字线、时间、绘图三个开关只有入口（无代码读） | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W10 | Sync：Symbol / Interval / Crosshair | 多图同步（Layout 下拉三个开关；Monitor 中品种独立、周期同步、十字线可选） | 有 | 联动组同步品种；「组内同步：周期」（`store.ts` sync.interval）、「组内同步：十字线」（`panels/chart/use-group-sync.ts`）能用；另有「组内同步：时间」（可见时间范围）；「绘图」开关只有入口 | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W11 | Watch view | 16 图监控视图（盯资金费率、持仓量或 CVD） | 部分 | 可手动分 16 格放图、加 CVD；没有一键监控视图；资金费率、持仓量历史等后端 | [#160] | https://openmarket.xyz/ |
 | W12 | Community layouts：Browse / Favorites / Layouts | 社区布局（搜索、Top/Newest/Name 排序、标签、网格/列表；Apply、收藏、分享链接） | 没有 | 无；要服务端与账户；导出 / 导入 JSON 可代替分享 | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W13 | 布局详情页 | 社区布局详情（逐窗格预览、指标、市场与周期、使用统计、作者） | 没有 | 无 | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |

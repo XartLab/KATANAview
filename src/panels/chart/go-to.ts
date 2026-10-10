@@ -183,7 +183,7 @@ const post = (id: string, notes: readonly (string | null)[]) => {
 
 /**
  * 把图转到 target 那一刻：那一刻比图上最早一根还早就先往前补历史；落到那一根（落不到时取最近的，说明为什么），
- * 保持现在的缩放把它放在视野正中，十字线停在它上面（图例读那一根）。
+ * 保持现在的缩放把它放在视野正中，十字线摆在它上面（图例读那一根）。
  */
 export async function goToTime(id: string, target: number, view: View): Promise<GoResult> {
   const epoch = begin(id)
@@ -195,16 +195,15 @@ export async function goToTime(id: string, target: number, view: View): Promise<
     loaded = await loadBack(id, target)
     if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
   }
-  const times = chart
-    .mainSeries()
-    .bars()
-    .map((bar) => bar.time)
+  const bars = chart.mainSeries().bars()
+  const times = bars.map((bar) => bar.time)
   const landing = locate(times, target, barEnds(times, view.frame))
   if (!landing) return fail(NO_DATA)
   const landed = times[landing.index]
   const visible = chart.visibleLogicalRange() ?? { from: landing.index - 20, to: landing.index + 20 }
   chart.setVisibleLogicalRange(centeredOn(landing.index, visible))
-  chart.focusBar(landed)
+  // 十字线摆在落到的那根上，横线在它的收盘价：引擎按价格每帧算位置，价格轴怎么缓动都对得上；指针在图上一动就摘掉。
+  chart.setCrosshair({ time: landed, price: bars[landing.index].close })
   post(id, [
     landingNote(landing, target, landed, view.zone, view.frame),
     landing.kind === 'before' ? limit(id, loaded, times[0], view) : null,

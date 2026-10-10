@@ -21,6 +21,7 @@ export {
   type TradesRequest,
   type VolumeAtPriceRequest,
 } from './data/datafeed'
+export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
 export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'
 export { heikinAshi, inferPrecision, type UpdateKind } from './model/bars'
@@ -49,12 +50,14 @@ export {
   SERIES_TYPES,
   type AxisLabelMode,
   type Bar,
+  type BidAsk,
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
   type CrosshairEvent,
   type CrosshairMode,
   type DeepPartial,
+  type ExternalCrosshair,
   type FootprintColors,
   type FootprintContent,
   type FootprintMode,

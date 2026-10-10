@@ -11,6 +11,13 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
+  default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
+  as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
+  `colors.bid` and `colors.ask` options set their colours. Prices come from `chart.setBidAsk()`, or
+  `attachBidAsk()` follows a data source's live order book for you: the lines move with every quote,
+  disappear while the book is disconnected and come back when its full snapshot arrives. A side with
+  no price is simply not drawn — the last price never stands in for it.
 - **Footprint chart style.** `seriesType: 'footprint'` draws each bar as a column of price
   rows, after ATAS's footprint: all ten of its contents (bid × ask in three layouts, volume,
   trades, volume with trades or delta, delta aligned right or centred, or nothing), its seven
@@ -179,8 +186,15 @@ Nothing has been released yet. This entry describes what the engine does today.
   Labels on the price scale take priority: a tick label they would cover is not drawn.
 - **Coordinates, ranges and events.** Price, time and logical-index conversion, visible logical
   and time ranges, and click, double-click, crosshair and pane events.
-- **Loading history up to a moment, and parking the crosshair.** `attachDatafeed` now also returns
-  `loadUntil(time)`, which pages back until the earliest bar is at or before that time, the
-  datafeed has nothing older, or a bar limit is reached, and puts everything it fetched in at once
-  without moving the view. `chart.focusBar(time)` places the crosshair on a given bar, with its
-  horizontal line on the bar's close, until the pointer moves over the chart.
+- **A crosshair the host can place.** `setCrosshair({ time, price })` draws a crosshair at a bar's
+  time, as a vertical line or with a price line when a price is given, and `setCrosshair(null)`
+  removes it. A placed crosshair is the chart's crosshair at once, even with the pointer over the
+  chart, and it goes away as soon as the pointer moves over the chart (moving, dragging, the wheel,
+  or moving onto an axis): it never waits to reappear when the pointer leaves. Scrolling, zooming,
+  loading older history and live updates leave it alone, and it stays on the same bar. Crosshair
+  events carry `external` to tell a placed crosshair from the pointer's, and fire again when the
+  price under a still pointer changes because the price scale moved. `subscribeVisibleRange` now also fires for movements smaller than a bar, so a host can
+  follow a pan or zoom frame by frame.
+- **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages
+  back until the earliest bar is at or before that time, the datafeed has nothing older, or a bar
+  limit is reached, and puts everything it fetched in at once without moving the view.

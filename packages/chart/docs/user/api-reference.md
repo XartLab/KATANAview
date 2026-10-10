@@ -64,13 +64,12 @@
 | `scrollBars(n)` | 视图往右（未来方向）挪 n 根，负数往左看历史。 |
 | `zoom(factor)` | 缩放（大于 1 放大），以最新一根为锚平滑过去。 |
 | `scrollToRealtime()` | 平滑滚回最新一根。 |
-| `focusBar(time)` | 把十字线放到开盘时间为 `time` 的那根柱上（转到某个日期后用）：竖线与时间标签在那根，主图上的横线贴着收盘价，`subscribeCrosshair` 也发那一根；时间要正好是某根的开盘时间，否则不动；`null` 摘掉。光标在图上一动就跟着光标走，换数据时清掉。 |
 | `resetView()` | 间距、右侧留白、各格自动缩放全部复位。 |
 | `fitContent()` | 把全部数据放进视野。 |
 | `setAutoScale(on)` | 主图价格轴自动缩放开关。 |
 | `visibleLogicalRange()` / `setVisibleLogicalRange({ from, to })` | 左右边缘的逻辑序号；没有数据时读到 null。 |
 | `visibleTimeRange()` / `setVisibleTimeRange({ from, to })` | 第一根、最后一根可见 K 线的开盘时间。 |
-| `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。 |
+| `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。边缘挪了不到一根也发（拖动、缩放时每帧一次），宿主据此跟到停下的那一刻。 |
 
 ## 坐标换算
 
@@ -84,7 +83,8 @@
 
 | 接口 | 事件 |
 |---|---|
-| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。 |
+| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。 |
+| `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
 | `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左价格轴的宽，没有左轴是 0）。 |
 
@@ -164,6 +164,16 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。 |
+
+## 买一、卖一
+
+选项 `bidAsk` 决定画不画（线、价格轴标签各自能开，见 [选项](options.md)），价格从下面这里给。
+
+| 接口 | 说明 |
+|---|---|
+| `setBidAsk(quote)` | 给当下的最优买卖价 `{ bid, ask }`（都是正数或 `null`）。某一侧是 `null` 就不画那一侧，整个 `null`（断线、没有盘口）两条都不画——不拿现价顶。价没变不重画。 |
+| `bidAsk()` | 图上现在持有的买一、卖一；没有时 `null`。 |
+| `attachBidAsk(chart, feed, { symbol })` | 订阅数据源的实时盘口（`subscribeDepth`），每次把最优买卖价交给 `setBidAsk`；断线时摘掉、重连的整本到了再画。数据源没有盘口就什么也不画。返回 `{ detach() }`，`detach` 退订并摘掉价。见 [数据源](datafeed.md#买一卖一)。 |
 
 ## 盘口热力
 

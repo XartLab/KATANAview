@@ -32,6 +32,7 @@ import { ObjectTreeDialog } from './ObjectTreeDialog'
 import {
   AXIS_LABEL,
   BAR_TYPES,
+  BID_ASK_COLOR_HINT,
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
@@ -240,7 +241,17 @@ const fields: FieldSpec[] = [
   { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
   { key: 'axisPrevClose', label: '昨收', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
-  { key: 'axisBidAsk', label: '买一 / 卖一', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
+  {
+    key: 'axisBidAsk',
+    label: '买一 / 卖一',
+    tab: 'priceAxis',
+    type: 'enum',
+    default: 'off',
+    options: AXIS_LABEL,
+    tip: '实时盘口的最优买价、卖价：横线和价格轴上的标签各自能开；没有盘口（数据源没提供、断线）时不画',
+  },
+  { key: 'bidColor', label: '买一颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
+  { key: 'askColor', label: '卖一颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
   { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
 
   {

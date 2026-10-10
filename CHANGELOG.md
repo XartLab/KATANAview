@@ -30,6 +30,14 @@ Nothing has been released yet. This entry describes what the application does to
   there is no bar there (too early, not yet, a gap) it lands on the nearest one and says so. A row
   of range shortcuts under the chart (1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, All) sets the visible range
   and the interval together, as TradingView's do.
+- **Linked charts follow each other's crosshair and time.** In the Group menu, "组内同步：十字线"
+  (sync crosshair) makes hovering one chart draw the same moment on the other charts of its group:
+  a vertical line on the bar that contains it (a 5-minute chart picks the bar around a 1-minute
+  cursor), plus the price line when both charts show the same instrument. "组内同步：时间" (sync
+  time) makes panning or zooming one chart move the others to the same time window, whatever their
+  intervals. A chart outside the group, or with the switch off, neither sends nor follows, and a chart
+  set to the arrow cursor stays out of the crosshair sync. The shared window is not saved with the
+  workspace.
 - **Footprint charts.** Choosing Footprint as the chart type draws every bar as a column of
   price rows built from individual trades: seller-initiated volume on the left, buyer-initiated
   on the right, shaded by delta, with imbalances highlighted, the busiest row outlined and the
@@ -109,6 +117,13 @@ Nothing has been released yet. This entry describes what the application does to
   has a legend row with its close, where you can hide it, open its settings (axis, line, area,
   candles or bars, colour) or remove it; the object tree lists them in their own section. Agents add
   one with `addLayer` and `ref: 'compare'`.
+- **Bid and ask lines.** In the chart's settings, Price axis › "买一 / 卖一" (Bid / Ask) draws the best
+  bid and the best ask from the live order book as two dashed lines across the chart with named
+  labels on the price axis, as TradingView's Bid and Ask lines and labels do. Lines and labels switch
+  on separately (off, label, line or both; off by default) and the two colours are set next to it —
+  left empty they follow the order-flow bid and ask colours of the theme. The lines move with every
+  quote and disappear while the order book is disconnected or the source has none; the last price is
+  never drawn in their place.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate

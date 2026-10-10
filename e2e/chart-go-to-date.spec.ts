@@ -16,18 +16,22 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}) {
   })
 }
 
-type Seen = { crosshair: (number | null)[] }
+type Seen = { crosshair: (number | null)[]; price: (number | null)[]; external: boolean[] }
 declare global {
   interface Window {
     seen: Seen
   }
 }
 
-/** 记下十字线停过的柱（开盘时间；光标不在图上是 null）。 */
+/** 记下十字线停过的柱（开盘时间；没有十字线是 null）、横线的价格，以及它是不是宿主摆的（external）。 */
 const recordCrosshair = (page: Page) =>
   page.evaluate(() => {
-    window.seen = { crosshair: [] }
-    window.panelHarness.chart()!.subscribeCrosshair((event) => window.seen.crosshair.push(event.bar?.time ?? null))
+    window.seen = { crosshair: [], price: [], external: [] }
+    window.panelHarness.chart()!.subscribeCrosshair((event) => {
+      window.seen.crosshair.push(event.bar?.time ?? null)
+      window.seen.price.push(event.price)
+      window.seen.external.push(event.external)
+    })
   })
 
 const lastCrosshair = (page: Page) => page.evaluate(() => window.seen.crosshair.at(-1))
@@ -67,6 +71,22 @@ const column = (page: Page, time: number) =>
     return Array.from(data)
   }, time)
 
+/** 那一根收盘价的高度上、竖线左边一段的像素（整张图含十字线层）：横线画在收盘价上，这一段就比没有十字线时多了东西。 */
+const closeRow = (page: Page, time: number) =>
+  page.evaluate((barTime) => {
+    const chart = window.panelHarness.chart()!
+    const bar = chart
+      .mainSeries()
+      .bars()
+      .find((item) => item.time === barTime)!
+    const canvas = chart.screenshot()
+    const scale = canvas.width / chart.element.clientWidth
+    const y = Math.round((chart.priceToCoordinate(bar.close) ?? -1) * scale)
+    if (y < 0 || y >= canvas.height) return null
+    const x = Math.round((chart.timeToCoordinate(barTime) ?? 0) * scale)
+    return Array.from(canvas.getContext('2d')!.getImageData(Math.max(0, x - 120 * scale), y, 80 * scale, 1).data)
+  }, time)
+
 const frames = (page: Page) =>
   page.evaluate(async () => {
     for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -92,13 +112,27 @@ test('go-to-date：Alt+G 打开，补历史到那一刻，放进视野，十字�
   expect(range.from).toBeLessThan(barTime)
   expect(range.to).toBeGreaterThan(barTime)
   expect(Math.abs((range.from + range.to) / 2 - barTime)).toBeLessThan(3 * HOUR)
-  // 十字线停在 12:00 那一根（12:30 在它里面），图上那一列确实画了线。
+  // 十字线摆在 12:00 那一根（12:30 在它里面），横线在它的收盘价，图上那一列确实画了线。
   expect(await lastCrosshair(page)).toBe(barTime)
-  await frames(page)
+  expect(await page.evaluate(() => window.seen.external.at(-1))).toBe(true)
+  // 价格轴缓动到看得见那一根的收盘价以后，横线画在它的高度上（事件只在摆的那一刻发，那时轴还没到位，不读它）。
+  let drawn: number[] | null = null
+  await expect
+    .poll(
+      async () => {
+        const row = await closeRow(page, barTime)
+        const settled = row !== null && JSON.stringify(row) === JSON.stringify(drawn)
+        drawn = row
+        return settled
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true)
   const withLine = await column(page, barTime)
-  await page.evaluate(() => window.panelHarness.chart()!.focusBar(null))
+  await page.evaluate(() => window.panelHarness.chart()!.setCrosshair(null))
   await frames(page)
   expect(await column(page, barTime)).not.toEqual(withLine)
+  expect(await closeRow(page, barTime)).not.toEqual(drawn)
   // 正好落在一根里：不写说明。
   await expect(page.locator('.kc-chart-badges')).toHaveCount(0)
 })

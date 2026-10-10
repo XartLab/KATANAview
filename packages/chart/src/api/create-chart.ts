@@ -1,6 +1,7 @@
 import { indexOfTime } from '../model/bars'
 import { ChartModel } from '../model/chart-model'
 import type { ChartOptions, DeepPartial } from '../model/types'
+import { bidAskPrimitive } from '../primitives/bid-ask'
 import { priceLine } from '../primitives/price-line'
 import { createChartView } from '../view/chart-view'
 import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
@@ -12,6 +13,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const model = new ChartModel(initial)
   const view = createChartView(container, model)
   const { time } = model
+  // 买一卖一也是可画层，创建时挂上；价格从 setBidAsk 来，画不画看选项。
+  const quote = bidAskPrimitive()
+  view.attachPrimitive(quote.primitive)
   const main: SeriesDataApi = {
     setData(bars) {
       model.setData(bars)
@@ -73,7 +77,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     options: () => model.options,
     subscribeCrosshair: view.subscribeCrosshair,
-    focusBar: view.focusBar,
+    setCrosshair: view.setCrosshair,
     subscribeVisibleRange: view.subscribeVisibleRange,
     scrollBars(bars) {
       view.stopMotion()
@@ -164,6 +168,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       }
     },
     attachPrimitive: view.attachPrimitive,
+    setBidAsk: quote.setBidAsk,
+    bidAsk: quote.bidAsk,
     remove: view.remove,
   }
 }

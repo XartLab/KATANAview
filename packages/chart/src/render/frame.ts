@@ -95,8 +95,8 @@ export type Frame = {
 export type FadedPriceTick = { price: number; alpha: number }
 export type FadedTimeTick = { index: number; label: string; alpha: number }
 
-/** y 是整张图里的坐标（跨窗格）。snap：主图上的横线贴着这根柱的收盘价画（像磁吸），宿主摆十字线时用，价格轴怎么缓动都对得上。 */
-export type Crosshair = { index: number; y: number; snap?: boolean }
+/** y 是整张图里的坐标（跨窗格）；null 是只有竖线（宿主摆的十字线没给价格时）。 */
+export type Crosshair = { index: number; y: number | null }
 
 const TIME_LABEL_DISTANCE = 90
 const PRICE_TICK_SPACING = 36

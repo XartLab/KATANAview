@@ -1,7 +1,16 @@
 import type { UpdateKind } from '../model/bars'
 import type { PaneInfo } from '../model/panes'
 import type { AddedSeriesType, SeriesOptions } from '../model/series'
-import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
+import type {
+  Bar,
+  BidAsk,
+  ChartMouseEvent,
+  ChartOptions,
+  CrosshairEvent,
+  DeepPartial,
+  ExternalCrosshair,
+  VisibleRangeEvent,
+} from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
 import type { StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
@@ -51,10 +60,14 @@ export type ChartApi = {
   options(): ChartOptions
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
   /**
-   * 把十字线放到开盘时间为 time 的那根柱上（转到某个日期后用）：竖线与时间标签在那根，主图上的横线贴着它的收盘价，图例也读那一根。
-   * 时间要正好是某根的开盘时间，否则不动；null 摘掉。光标在图上一动就跟着光标走，换数据时清掉。
+   * 摆一条宿主给的十字线（同组别的图的光标）：time 要正好是某根 K 线的开盘时间，对不上现有的柱就不画；price 给了就连价格横线
+   * 一起画（只在主图里，不在主图可见范围内只画竖线），不给只画竖线与时间标签。null 摘掉。摆上去就是这张图现在的十字线
+   * （光标这时在图上也让位）；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）
+   * 就摘掉它，不留着等光标走了再露出来，要标记的得重新摆。滚动、缩放、补历史、数据更新不摘，它按时间记，仍对着原来那根柱。
+   * 摆一条、摘一条的用法照 lightweight-charts 的 setCrosshairPosition / clearCrosshairPosition；指针优先的规则是我们自己定的。
+   * 订阅十字线的人收到的事件带 external: true（图例照样跟着走），宿主别把它再发出去。
    */
-  focusBar(time: number | null): void
+  setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
@@ -97,4 +110,11 @@ export type ChartApi = {
   attachPrimitive(primitive: ChartPrimitive): () => void
   /** 加一条价格线（委托、持仓、告警等），返回可改、可删的句柄。 */
   createPriceLine(options: PriceLineInput): PriceLine
+  /**
+   * 买一、卖一（照 TradingView 的 Bid and Ask lines / labels）：线与价格轴标签由选项 `bidAsk` 决定画不画，价格从这里给，
+   * 每次给的是当下的最优买卖价。某一侧是 null 就不画那一侧，整个 null（断线、没有盘口）两条都不画——不拿现价顶。
+   */
+  setBidAsk(quote: BidAsk | null): void
+  /** 现在图上持有的买一、卖一；没有时 null。 */
+  bidAsk(): BidAsk | null
 }

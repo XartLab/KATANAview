@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
 |---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 53 | 30 | 35 | 3 |
+| 2. Chart（图表） | 121 | 54 | 31 | 33 | 3 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **151** | **132** | **452** | **246** |
+| **合计** | **981** | **152** | **133** | **450** | **246** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -159,8 +159,8 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 77 | Pointer | 指针（十字线菜单） | 有 | 鼠标 › 箭头（不画十字线） | — | [KB-crosshair] |
 | 78 | Crosshair | 十字线 | 有 | 鼠标 › 十字线（默认） | — | [KB-crosshair] |
 | 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-crosshair] |
-| 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 没有 | 有入口：联动组菜单「组内同步：十字线」只存开关，没人读 | [#155] | [KB-crosshair] |
-| 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 没有 | 有入口：联动组菜单「组内同步：时间」只存开关，没人读 | [#155] | [CL-13] |
+| 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
+| 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#160] | [CL-13] |
 | 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 没有 | 引擎有 crosshair magnet 类型，面板没接（LiveChart 只给 normal/hidden） | [#161] | [KB-visual] |
 | 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts） | — | [KB-crosshair] |
 | 84 | Mouse wheel: Scroll | 滚轮平移 | 部分 | Shift+滚轮或触控板横滑平移；不能把滚轮默认改成平移 | [#161] | [KB-crosshair] |
@@ -1157,7 +1157,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 | 10 | Smart DOM Design mode 细项、Depth Count / Flash Settings 等显示参数 | 来自前次笔记，本次未重抓 | 没有 | 同第 5 节 #48、#50：都没有 | [#170] | [KB-design]; [ATAS-domupd] |
 | 11 | 各模块在 ATAS X 中的实际可用性（Following Manager、Chart Strategies、Options Board X 版、策略回测） | 无官方对照表 | 等后端 | 复制交易、图表策略要下单通道，期权板要期权数据；目录「回测」是未实装卡 | [#170] | [CL-MBO]; completetradersedge 评测（前次笔记） |
 | 12 | 交易热键默认键 | 两篇 KB 互相矛盾 | 等后端 | 要下单通道 | [#170] | [KB-thk]; [KB-hotkeys] |
-| 13 | Windows Linking 颜色组数量与可同步内容 | KB 只写同步品种 | 部分 | 我们 4 组（A–D），组内同步品种、可选同步周期；「十字线」「时间」「绘图」三个同步开关在，没人读 | [#170] | [KB-link] |
+| 13 | Windows Linking 颜色组数量与可同步内容 | KB 只写同步品种 | 部分 | 我们 4 组（A–D），组内同步品种、可选同步周期、十字线、时间；「绘图」同步开关在，没人读 | [#170] | [KB-link] |
 | 14 | 资费门控数字（每图指标数、连接数、资产数、Heatmap/Big Trades 历史天数、Freeze 自 Plus 起） | 来自前次笔记，本次未重抓 | 没有 | 建议不做：资费分档 | [#171] | [ATAS-pricing]; [ATAS-tariff] |
 | 15 | Replay Account、T 键开 Chart Trader、回放许可的品种数与历史长度 | 来自较早的博文 | 等后端 | 回放账户、Chart Trader 要下单通道；我们回放整个模拟市场，起点不早于模拟市场的起点 | [#170] | [ATAS-replay-blog] |
 | 16 | Daily / Weekly 周期类型 | 来自 docs.atas.net 枚举，KB 只写日内 | 有 | 图表周期有 1 日、3 日、1 周、1 月、3 月、1 年 | — | [DOCS-enum] |

@@ -10,6 +10,8 @@
 5. **修改只走控制器**：面板里改设置、换品种、改图层，一律 `ctx.dispatch(action)`；要读跨工作区的个人偏好，用 `usePanelHost()`。
    要看见或改别的面板（少见，例如告警面板开关磁带提醒），也经 `usePanelHost()`：`store` 里的 `workspace` 只读，改用 `panelAction`。
    不引入 `workspace/`、`shell/`、`agent/`（依赖规则会拦）。
+   随鼠标、拖动每秒几十次的视图状态（同组的十字线、可见时间范围）不是修改：不存档，经 `usePanelHost().link` 发给同组别的面板，
+   别的面板、别的组、开关没开的，宿主都不会投递（ADR 0012，例：`panels/chart/use-group-sync.ts`）。
 6. **数据**：看一个品种的面板用 `kit/resolve-symbol.ts` 的 `useResolvedSymbol(ctx.instance.symbol)`：先认品种（数据源已连接、
    品种目录里有这一条，照 TradingView 先 resolveSymbol 再取数据），状态是 `ready` 才订阅；之前的各种状态（未选品种、未连接、
    目录在取、目录没取到、数据源里没有这个品种）交给 `kit/SymbolState.tsx` 画空态，面板只给两句话。不放样本数据。

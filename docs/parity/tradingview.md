@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 22 | 20 | 242 | 81 |
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 9 | 16 | 17 | 22 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 11 | 8 | 11 | 4 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 29 | 22 | 33 | 6 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 10 | 16 | 16 | 22 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 12 | 8 | 10 | 4 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 32 | 22 | 30 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 13 | 1 |
-| **合计** | **763** | **98** | **84** | **464** | **117** |
+| **合计** | **763** | **103** | **84** | **459** | **117** |
 
 ## 1. Chart types（图表类型）
 
@@ -670,7 +670,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 6 | Symbol → Dividends adjustment | 分红复权 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000590597-how-can-i-enable-data-adjustment-for-dividends/ |
 | 7 | Symbol → Precision | 价格精度（影响价格轴和状态行） | 有 | 设置 › 来源「价格精度」（自动、1…0.000001） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 8 | Symbol → Timezone | 时区（指定时区或 "Exchange"） | 部分 | 设置 › 时间轴「时区」：本地 / UTC；「交易所」按 UTC 算（LiveChart.tsx），没有时区列表 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 9 | Symbol → Bid and Ask lines | 买一/卖一价线（可设颜色） | 没有 | 有入口：设置 › 价格轴「买一 / 卖一」，没人读（数据有：逐笔带买一卖一、L2 盘口） | [#155] | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
+| 9 | Symbol → Bid and Ask lines | 买一/卖一价线（可设颜色） | 有 | 设置 › 价格轴「买一 / 卖一」选「线」或「两者」，下面两项改买一、卖一的颜色（留空用主题的买方 / 卖方色）；跟实时盘口（L2）的最优价动，没有盘口不画 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
 | 10 | Symbol → Pre/Post-Market Price Line | 盘前/盘后价线颜色 | 等后端 | 要带盘前盘后的股票行情 | [#173] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
 | 11 | Status line → Logo | 品种 Logo | 部分 | 图例品种后有交易所 logo（点开换品种）；没有品种 logo，不能关 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 部分 | 图例只写代码；不能选描述 / 代码加描述 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
@@ -743,7 +743,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 10 | Merge All Scales Into One | 合并所有价格轴（子菜单：On The Left / On The Right） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000485562/ |
 | 11 | Multiple price scales | 多个价格轴（库：最多 8 个（手机只显示 1 个）；从 Compare 选 "New price scale" 添加） | 部分 | 比较品种「新价格坐标轴」：第一个在左轴，后面的各占一条不显示的轴 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 12 | Labels → Countdown To Bar Close | 收线倒计时标签（任意周期可用） | 有 | 任意时间周期都有倒计时；非时间柱写还差多少 | — | https://www.tradingview.com/blog/en/countdown-on-any-time-interval-16488/ |
-| 13 | Labels → Bid and Ask Labels | 买卖价标签 | 没有 | 有入口：设置 › 价格轴「买一 / 卖一」，没人读 | [#155] | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
+| 13 | Labels → Bid and Ask Labels | 买卖价标签 | 有 | 设置 › 价格轴「买一 / 卖一」选「标签」或「两者」：价格轴上带「买一」「卖一」名字的标签，跟别的标签互相让位 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
 | 14 | Labels → Pre-/Post-Market Price Label | 盘前盘后价标签（已显示延长时段数据时不显示） | 等后端 | 要带盘前盘后的行情 | [#173] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
 | 15 | Labels → Symbol name / last value labels | 品种名与现价标签（库 `showSymbolLabels`、`showSeriesLastValue`） | 部分 | 现价标签有；没有品种名标签 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 16 | Labels → Indicator last value / name labels | 指标现值与名称标签（库 action `showStudyLastValue`、`showStudyPlotNamesAction`） | 部分 | 指标最新值固定画在价格轴上；没有指标名标签，没有开关 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
@@ -800,9 +800,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 28 | Resize charts in layout | 调整各图大小 | 有 | 拖分隔条调大小，双击恢复 | — | https://www.tradingview.com/support/solutions/43000629993-i-would-like-to-resize-the-charts-of-my-layout/ |
 | 29 | Sync in layout: Symbol | 同步品种 | 有 | 联动组 A–D：同组换品种一起换（model.ts setWidgetSymbol） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
 | 30 | Sync in layout: Interval | 同步周期 | 有 | 联动组菜单「组内同步：周期」（store.ts syncPeers） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
-| 31 | Sync in layout: Crosshair | 同步十字线 | 没有 | 有入口：联动组菜单「组内同步：十字线」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
-| 32 | Sync in layout: Time | 同步时间 | 没有 | 有入口：联动组菜单「组内同步：时间」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
-| 33 | Sync in layout: Date range | 同步可见区间（只支持按时间的图表类型（Bars、Candles、Hollow candles、Line、Area、Baseline、Heikin Ashi）） | 没有 | — | [#160] | https://www.tradingview.com/blog/en/date-range-synchronization-31642/ |
+| 31 | Sync in layout: Crosshair | 同步十字线 | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图画同一时刻的十字线（周期不同落到包含那一刻的柱；同品种连价格横线） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
+| 32 | Sync in layout: Time | 同步时间 | 有 | 联动组菜单「组内同步：时间」：平移、缩放一张图，同组别的图的可见时间范围跟着变（周期不同也按时间对齐） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
+| 33 | Sync in layout: Date range | 同步可见区间（只支持按时间的图表类型（Bars、Candles、Hollow candles、Line、Area、Baseline、Heikin Ashi）） | 有 | 同一个「组内同步：时间」开关：同组的图可见时间范围对齐；另一张图的间距到了上限放不下时尽量接近 | — | https://www.tradingview.com/blog/en/date-range-synchronization-31642/ |
 | 34 | Sync selected charts (emoji groups) | 分组同步（状态行或系列右键菜单的同步图标里选 emoji，同 emoji 的图按 Symbol/Interval 同步） | 有 | 联动组 A–D 就是分组同步（品种；周期按工作区开关） | — | https://www.tradingview.com/support/solutions/43000761094-how-to-sync-selected-charts/ |
 | 35 | Same symbol on different timeframes | 同品种多周期 | 有 | 开几个图表面板各设周期，同一联动组共享品种 | — | https://www.tradingview.com/support/solutions/43000762821-how-to-display-the-same-symbol-at-different-time-frames/ |
 | 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 部分 | 点哪格哪格成当前；没有 Shift+Tab | [#161] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
