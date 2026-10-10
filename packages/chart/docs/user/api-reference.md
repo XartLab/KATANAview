@@ -83,7 +83,7 @@
 
 | 接口 | 事件 |
 |---|---|
-| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。 |
+| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。开了 `crosshair.snap` 时，光标在主图里报的 `price`、`y` 是吸附后的（横线画在哪就报哪）；最新一根的开高低收变了、吸到的价跟着变，也再发一次。 |
 | `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
 | `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左价格轴的宽，没有左轴是 0）。 |

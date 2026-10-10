@@ -327,11 +327,16 @@ describe('十字线层', () => {
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(text))).toBe(false)
   })
 
-  it('隐藏模式不画十字线（上层只清空，没有可见的笔画）', () => {
-    const { ctx, calls } = recorder()
-    drawOverlay(ctx, frame({ crosshair: { mode: 'hidden' } }), { index: 1, y: 150 })
-    expect(calls[0].op).toBe('clearRect')
-    expect(calls.filter((call) => ['stroke', 'fill', 'fillRect', 'fillText'].includes(call.op))).toEqual([])
+  it('箭头（hidden）、圆点（dot）不画十字线（上层只清空，没有可见的笔画）；十字线（normal）画', () => {
+    for (const mode of ['hidden', 'dot'] as const) {
+      const { ctx, calls } = recorder()
+      drawOverlay(ctx, frame({ crosshair: { mode, snap: 'off' } }), { index: 1, y: 150 })
+      expect(calls[0].op).toBe('clearRect')
+      expect(calls.filter((call) => ['stroke', 'fill', 'fillRect', 'fillText'].includes(call.op))).toEqual([])
+    }
+    const shown = recorder()
+    drawOverlay(shown.ctx, frame({ crosshair: { mode: 'normal', snap: 'off' } }), { index: 1, y: 150 })
+    expect(shown.calls.filter((call) => call.op === 'stroke').length).toBeGreaterThan(0)
   })
 })
 

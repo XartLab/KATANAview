@@ -54,6 +54,7 @@ export {
   type ChartOptions,
   type CrosshairEvent,
   type CrosshairMode,
+  type CrosshairSnap,
   type DeepPartial,
   type ExternalCrosshair,
   type FootprintColors,

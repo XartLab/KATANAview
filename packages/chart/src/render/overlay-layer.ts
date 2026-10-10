@@ -34,16 +34,15 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     !left ||
     !crosshair ||
     crosshair.y === null ||
-    options.crosshair.mode === 'hidden' ||
+    options.crosshair.mode !== 'normal' ||
     frame.bars.length === 0 ||
     !main ||
     paneAt(panes, crosshair.y) !== 0 ||
     paneTable(main)
   )
     return
-  // 吸附模式下横线在收盘价上，左轴的标签跟着横线。
-  const bar = frame.bars[crosshair.index]
-  const y = options.crosshair.mode === 'magnet' && bar ? main.price.yOf(bar.close) : crosshair.y - main.top
+  // 吸附时传进来的 y 已经是吸附后的（chart-view 的 snapped），左轴的标签跟着横线。
+  const y = crosshair.y - main.top
   ctx.save()
   ctx.translate(0, px(main.top, dpr))
   axisLabel(
@@ -94,7 +93,7 @@ function drawShifted(
       px(PANE_SEPARATOR + 2, dpr),
     )
   }
-  if (!crosshair || options.crosshair.mode === 'hidden' || frame.bars.length === 0) return
+  if (!crosshair || options.crosshair.mode !== 'normal' || frame.bars.length === 0) return
   const bar = frame.bars[crosshair.index]
   if (!bar) return
   const x = frame.time.xOf(crosshair.index)
@@ -111,7 +110,7 @@ function drawShifted(
   // 表格那一格不画横线和价格标签。
   if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered])) {
     const pane = panes[hovered]
-    const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : pointedY - pane.top
+    const y = pointedY - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)
     ctx.lineTo(px(layout.paneWidth, dpr), px(pane.top + y, dpr) + 0.5)
     label = { pane, y }

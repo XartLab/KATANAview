@@ -15,7 +15,8 @@
 | `timeScale.barSpacing` | `8` | 每根的间距（CSS 像素）。 |
 | `timeScale.minBarSpacing` / `maxBarSpacing` | `0.5` / `60` | 缩放的上下限。 |
 | `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
-| `crosshair.mode` | `'normal'` | `normal` / `magnet`（吸到收盘价）/ `hidden`。 |
+| `crosshair.mode` | `'normal'` | 光标的样子（照 TradingView 的 Cursors）：`normal` 十字线，鼠标指针也是十字；`dot` 一个圆点（鼠标指针换成点，颜色取十字线价格标签的底与字），不画十字线；`hidden` 不画十字线，指针是系统箭头。拖图时指针是抓手，坐标轴上照旧；改了选项，鼠标停着不动也马上换。十字线事件（图例读数）在三种下都照常发。 |
+| `crosshair.snap` | `'off'` | 十字线吸附（照 TradingView 的 Magnet）：`off` 横线跟着指针；`weak` 指针离这根柱的开高低收之一不到 10px 才吸过去；`strong` 一律吸到离指针最近的一个（按像素算，对数、百分比轴上也对）。只在 `mode: 'normal'`、指针在主图时有效；画着开高低收的图型吸这四个价，高低柱吸高低，线与面积类图型只吸收盘价。吸附后画的横线、价格标签和十字线事件里的 `price`、`y` 都是吸附后的；宿主用 `setCrosshair` 摆的不吸。 |
 | `grid` | `'none'` | `both` / `horizontal` / `vertical` / `none`。 |
 | `volume.visible` / `volume.height` | `true` / `0.2` | 主图底部的成交量，占主图高的比例。 |
 | `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |
