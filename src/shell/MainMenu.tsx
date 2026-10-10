@@ -15,7 +15,8 @@ import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { Led, LINK_GROUPS } from '../ui/Led'
 
-// 「菜单」照 ATAS X：连接 · 工作区 › 工作区管理 · 学习。工作区管理五个按钮：导入 · 导出 · 添加 · 加载 · 保存。
+// 「菜单」照 ATAS X：连接 · 工作区 › 工作区管理 · 学习 · 帮助 › 日志（ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测，#232；
+// 我们没有浮动窗口，「日志」在当前格子里开成普通面板，#235）。工作区管理五个按钮：导入 · 导出 · 添加 · 加载 · 保存。
 
 export function MainMenu({
   controller,
@@ -25,6 +26,7 @@ export function MainMenu({
   onCreate,
   onLoad,
   openDialog,
+  onOpenLogs,
 }: {
   controller: ConsoleController
   workspaceId: string
@@ -33,6 +35,7 @@ export function MainMenu({
   onCreate: () => string | null
   onLoad: (id: string) => void
   openDialog: (dialog: ShellDialog) => void
+  onOpenLogs: () => void
 }) {
   const [managerOpen, setManagerOpen] = useState(false)
   const [selectedId, setSelectedId] = useState(workspaceId)
@@ -124,6 +127,20 @@ export function MainMenu({
               >
                 学习
               </Menu.Item>
+              <Menu.SubmenuRoot>
+                <Menu.SubmenuTrigger className="k-pop-item">
+                  帮助<span aria-hidden="true">›</span>
+                </Menu.SubmenuTrigger>
+                <Menu.Portal>
+                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
+                    <Menu.Popup className="k-pop" aria-label="帮助">
+                      <Menu.Item className="k-pop-item" onClick={onOpenLogs}>
+                        日志
+                      </Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.SubmenuRoot>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

@@ -71,6 +71,14 @@ describe('日志', () => {
     expect(log.settings().maxRows).toBe(10)
   })
 
+  it('已经记了很多，再调小保留行数，立刻裁掉最旧的', () => {
+    const log = createLog()
+    for (let index = 0; index < 30; index++) log.info('app', `第 ${index} 条`)
+    log.setMaxRows(12)
+    expect(log.entries()).toHaveLength(12)
+    expect(log.entries()[0].message).toBe('第 18 条')
+  })
+
   it('默认保留 1000 行', () => {
     const log = createLog()
     for (let index = 0; index < 1005; index++) log.info('app', String(index))

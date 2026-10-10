@@ -46,6 +46,16 @@ export const sourceDepth = (id: string): number => {
   return depth
 }
 
+/** source 是不是 ancestor 本身或它下面的子来源。 */
+export function sourceWithin(source: string, ancestor: string): boolean {
+  const seen = new Set<string>()
+  for (let id: string | null | undefined = source; id && !seen.has(id); id = SOURCE_BY_ID.get(id)?.parent) {
+    if (id === ancestor) return true
+    seen.add(id)
+  }
+  return false
+}
+
 export const DEFAULT_ROWS = 1000
 export const MIN_ROWS = 10
 export const MAX_ROWS = 50_000
