@@ -158,16 +158,27 @@ Nothing has been released yet. This entry describes what the application does to
   order-flow indicators all work on the coarser levels, and the bar prices land on the merged step.
 - **Non-time bars.** Charts can be drawn in any of the six ATAS bar types — Tick, Volume, Delta,
   Range, Renko (with wicks) and Reversal — built from individual trades in the background, so the
-  page stays smooth while a day of trades is processed. Pick one under "Non-time bars" in the
-  interval menu; the interval button then reads like "Tick 500" rather than a time, and sizes are
-  changed in the chart settings. By default a chart loads today's trades from midnight UTC, with a
-  progress note in the corner while the bars are built; "Days to load" adds earlier days, which
-  appear on the left as they finish. Bars restart at midnight UTC and keep updating live. If the
+  page stays smooth while a day of trades is processed. Pick one in the interval panel; the
+  interval button then reads like "Tick 500" rather than a time. By default a chart loads today's
+  trades from midnight UTC, with a progress note in the corner while the bars are built; "Days to
+  load" adds earlier days, which appear on the left as they finish. Bars restart at midnight UTC and keep updating live. If the
   size is so small that a day would need more than 20,000 bars, the chart says so and offers to
   switch back to time bars. Where a time bar shows its countdown, the last-price label says how
   far the forming bar is from closing, as ATAS's Bar Timer does: trades, volume or delta left, or
   the ticks to the nearer closing price for Range, Renko and Reversal.
 - **Compare symbols.** "叠加品种…" (Compare symbol) in the chart's overlay menu opens
+- **Interval panel.** The chart's interval button opens one scrollable panel instead of a stack of
+  submenus, laid out as in TradingView with the bar types of ATAS: sections for seconds, minutes,
+  hours and days and up, then Tick, Volume, Delta, Range, Renko and Reversal, each with ready-made
+  sizes. Click a row to switch to it. A star on every row, non-time bars included, puts that interval
+  on the toolbar and on the number keys 1–0. "添加自定义…" (Add custom) at the top adds a size of
+  your own — a type and a number, with Reversal also taking its pullback — as a new row you can
+  delete again. Sections fold, and the folded sections and your custom sizes are remembered. The
+  arrow keys move through the rows, Enter picks one and Esc closes the panel. When the chart builds
+  its bars from trades, "加载天数" (Days to load) sits at the bottom, the same setting as in the chart
+  settings. When the toolbar is too narrow for the interval button, the same panel opens from the
+  ⋮ menu.
+- **Compare symbols.** "叠加品种…" (Compare symbol) in the chart's overlay menu, or Shift+C, opens
   symbol search in compare mode, as in TradingView. "相同百分比坐标轴" (same percent scale) lays the
   chosen symbol over the chart and switches the price axis to percent, so every line starts from the
   first visible bar; "新价格坐标轴" (new price scale) puts the first compared symbol on a left price

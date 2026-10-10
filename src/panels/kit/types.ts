@@ -24,6 +24,8 @@ export type FieldSpec =
       swatches?: Readonly<Record<string, string>>
     })
   | (FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] })
+  /** 字符串列表，选项不是固定的（例：收藏的周期，非时间柱的大小是用户填的）：每项要整串匹配 pattern（正则源码），去重，最多 max 项。 */
+  | (FieldBase & { type: 'list'; default: string[]; pattern: string; max?: number })
   | (FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: string })
   | (FieldBase & { type: 'color'; default: string })
 

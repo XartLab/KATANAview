@@ -51,18 +51,28 @@ import {
   choice,
   chooseChartType,
   chooseFootprint,
-  chooseTimeframe,
   COLOR_HINT,
   CURSORS,
   hideEntries,
   labelOf,
   SCALES,
   set,
-  timeframeEntries,
   timeframeLabel,
   TIMEFRAMES,
   toggle,
 } from './shared'
+import { CustomIntervalDialog } from './CustomIntervalDialog'
+import { TimeframeDialog } from './TimeframeDialog'
+import { TimeframeTool } from './TimeframeTool'
+import {
+  chooseInterval,
+  currentInterval,
+  favoriteIntervals,
+  intervalKey,
+  INTERVAL_KEY_PATTERN,
+  parseInterval,
+  shortLabel,
+} from './timeframes'
 import { saveScreenshot } from './LiveChart'
 import { lastPriceFields, lineChartFields } from './style-appearance'
 import { layerInputs } from './studies'
@@ -147,9 +157,11 @@ const fields: FieldSpec[] = [
     key: 'favoriteTimeframes',
     label: '收藏的时间框架',
     tab: 'interval',
-    type: 'multi',
+    type: 'list',
     default: ['M5', 'H1', 'D'],
-    options: TIMEFRAMES.map(([id]) => [id, id] as const),
+    pattern: INTERVAL_KEY_PATTERN,
+    max: 30,
+    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4）；工具条上按周期从小到大排，数字键 1–0 切前十个',
   },
 
   {
@@ -840,19 +852,24 @@ const tools: ToolSpec[] = [
       <Segmented
         size="sm"
         label="收藏的时间框架"
-        value={ctx.settings.barType === 'time' ? String(ctx.settings.timeframe) : null}
-        options={(ctx.settings.favoriteTimeframes as string[]).map((id) => [id, id] as const)}
-        onValue={(id) => chooseTimeframe(ctx, id)}
+        value={intervalKey(currentInterval(ctx.settings))}
+        options={favoriteIntervals(ctx.settings.favoriteTimeframes).map(
+          (item) => [intervalKey(item), shortLabel(item)] as const,
+        )}
+        onValue={(key) => {
+          const interval = parseInterval(key)
+          if (interval) chooseInterval(ctx, interval)
+        }}
       />
     ),
     menu: (ctx) => ({
       type: 'submenu',
       label: '收藏的时间框架',
-      entries: (ctx.settings.favoriteTimeframes as string[]).map((id): MenuEntry => ({
+      entries: favoriteIntervals(ctx.settings.favoriteTimeframes).map((item): MenuEntry => ({
         type: 'item',
-        label: id,
-        checked: ctx.settings.barType === 'time' && ctx.settings.timeframe === id,
-        onSelect: () => chooseTimeframe(ctx, id),
+        label: shortLabel(item),
+        checked: intervalKey(item) === intervalKey(currentInterval(ctx.settings)),
+        onSelect: () => chooseInterval(ctx, item),
       })),
     }),
   },
@@ -860,22 +877,13 @@ const tools: ToolSpec[] = [
     id: 'timeframe',
     label: '时间框架',
     side: 'left',
-    render: (ctx) => (
-      <DropdownTool
-        title="时间框架（数字键 1–0 切到收藏）"
-        label={
-          <>
-            {timeframeLabel(ctx)}
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        entries={timeframeEntries(ctx)}
-        className="kc-tool-text"
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: `时间框架：${timeframeLabel(ctx)}`, entries: timeframeEntries(ctx) }),
+    render: (ctx) => <TimeframeTool ctx={ctx} />,
+    // 放不下时进 ⋮ 菜单：面板不能嵌在菜单里，打开同一块面板的对话框。
+    menu: (ctx) => ({
+      type: 'item',
+      label: `时间框架：${timeframeLabel(ctx)}…`,
+      onSelect: () => ctx.openPanelDialog('timeframes'),
+    }),
   },
   {
     id: 'chartType',
@@ -1210,6 +1218,12 @@ export const chartSpec: PanelSpec = {
   },
   tools,
   Body: ChartBody,
-  dialogs: { indicators: IndicatorDialog, objects: ObjectTreeDialog, goToDate: GoToDateDialog },
+  dialogs: {
+    indicators: IndicatorDialog,
+    objects: ObjectTreeDialog,
+    goToDate: GoToDateDialog,
+    timeframes: TimeframeDialog,
+    customInterval: CustomIntervalDialog,
+  },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

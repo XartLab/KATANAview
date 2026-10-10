@@ -1,0 +1,286 @@
+import { expect, test, type Page } from '@playwright/test'
+import { SIM1, openPanel } from './support'
+
+// 周期面板（#223）：工具条上的周期按钮点开是一列分节的面板（照 TradingView 的周期下拉，节按 ATAS 的柱种）。
+// 测试台挂上工具条（toolbar=on），模拟行情，时间固定在 03:00 UTC。断言的都是用户看得到的：按钮上的字、图例、面板里的行与星、
+// 工具条上出现的收藏、真实的点击与键盘。折叠的节、自定义的周期是个人偏好，测试台把它们存在页面里（存取本身在 store.test.ts 里测）。
+
+type Settings = Record<string, unknown>
+
+/** 宽一点，工具条上的周期按钮才不进 ⋮。 */
+async function openChart(page: Page, settings: Settings = {}, width = 1500) {
+  await page.setViewportSize({ width: width + 40, height: 520 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width,
+    height: 440,
+    settings: { favoriteTimeframes: ['H1', 'D'], ...settings },
+    toolbar: true,
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+}
+
+const trigger = (page: Page) => page.getByRole('button', { name: /^时间框架：/ })
+const panel = (page: Page) => page.getByRole('dialog', { name: '时间框架' })
+const favorites = (page: Page) => page.getByRole('group', { name: '收藏的时间框架' })
+const section = (page: Page, name: string) => panel(page).getByRole('group', { name, exact: true })
+
+async function openPanelFor(page: Page) {
+  await trigger(page).click()
+  await expect(panel(page)).toBeVisible()
+}
+
+const settingsNow = (page: Page) =>
+  page.evaluate(() => {
+    const sets: Record<string, unknown> = {}
+    for (const action of window.panelHarness.actions) if (action.type === 'set') sets[action.key] = action.value
+    return sets
+  })
+
+test('点一行就切过去：Range 100，按钮写 Range 100，图换成 Range 柱，面板关上', async ({ page }) => {
+  await openChart(page)
+  await expect(trigger(page)).toHaveText(/^M5/)
+  await openPanelFor(page)
+  await panel(page).getByRole('button', { name: 'Range 100', exact: true }).click()
+  await expect(panel(page)).toBeHidden()
+  await expect(trigger(page)).toHaveText(/^Range 100/)
+  await expect(page.locator('.kc-chart').getByText('Range 100', { exact: true })).toBeVisible()
+  // 图真的换成了 Range 柱：每根柱的高低差不超过 100 个最小价位（模拟行情最小价位 0.1），而且是从逐笔建的（带价位明细）。
+  await page.waitForFunction(
+    () => {
+      const bars = window.panelHarness.chart()?.mainSeries().bars() ?? []
+      return bars.length > 5 && bars.every((bar) => bar.priceVolumes !== undefined)
+    },
+    undefined,
+    { timeout: 20_000 },
+  )
+  const heights = await page.evaluate(() =>
+    window.panelHarness
+      .chart()!
+      .mainSeries()
+      .bars()
+      .slice(0, -1)
+      .map((bar) => bar.high - bar.low),
+  )
+  expect(heights.length).toBeGreaterThan(5)
+  expect(Math.max(...heights)).toBeLessThanOrEqual(10 + 1e-6)
+  expect(await settingsNow(page)).toMatchObject({ barType: 'range', barSize: 100 })
+})
+
+test('点「5 分钟」行的星：工具条上出现 M5，面板不关，周期不变', async ({ page }) => {
+  await openChart(page, { timeframe: 'M15' })
+  await expect(favorites(page).getByRole('button', { name: 'M5' })).toHaveCount(0)
+  await openPanelFor(page)
+  const star = panel(page).getByRole('button', { name: '收藏 5 分钟', exact: true })
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel(page)).toBeVisible()
+  await expect(trigger(page)).toHaveText(/^M15/)
+  await expect(favorites(page).getByRole('button')).toHaveText(['M5', 'H1', 'D'])
+  // 只改了收藏，没切周期。
+  const actions = await page.evaluate(() => window.panelHarness.actions)
+  expect(actions).toEqual([{ type: 'set', key: 'favoriteTimeframes', value: ['M5', 'H1', 'D'] }])
+  // 再点一下取消。
+  await star.click()
+  await expect(favorites(page).getByRole('button')).toHaveText(['H1', 'D'])
+})
+
+test('非时间柱也能收藏：Range 100 的星点下去，工具条上出现「Range 100」，点它切到 Range 柱', async ({ page }) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await panel(page).getByRole('button', { name: '收藏 Range 100', exact: true }).click()
+  await expect(favorites(page).getByRole('button')).toHaveText(['H1', 'D', 'Range 100'])
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await favorites(page).getByRole('button', { name: 'Range 100' }).click()
+  await expect(trigger(page)).toHaveText(/^Range 100/)
+  await expect(favorites(page).getByRole('button', { name: 'Range 100' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('数字键切收藏：收藏里有非时间柱时，第 N 个仍切对', async ({ page }) => {
+  await openChart(page, { favoriteTimeframes: ['range:100', 'H1', 'D'] })
+  // 排好的先后：H1、D、Range 100。
+  await expect(favorites(page).getByRole('button')).toHaveText(['H1', 'D', 'Range 100'])
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('3')
+  await expect(trigger(page)).toHaveText(/^Range 100/)
+  await page.keyboard.press('2')
+  await expect(trigger(page)).toHaveText(/^D/)
+  await page.keyboard.press('1')
+  await expect(trigger(page)).toHaveText(/^H1/)
+})
+
+test('添加自定义周期：Tick 37 出现在 Tick 节里并能选中，删掉后不见；Reversal 有 Probe 和回撤两个数', async ({
+  page,
+}) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+  const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
+  await expect(dialog).toBeVisible()
+  await expect(panel(page)).toBeHidden()
+  await dialog.getByRole('textbox', { name: '大小' }).fill('37')
+  await dialog.getByRole('button', { name: '添加', exact: true }).click()
+  await expect(dialog).toBeHidden()
+
+  await openPanelFor(page)
+  const tick = section(page, 'Tick')
+  await expect(tick.getByRole('button', { name: 'Tick 37', exact: true })).toBeVisible()
+  await expect(tick.getByRole('button', { name: '删除 Tick 37' })).toBeVisible()
+  // 预设行没有删除图标。
+  await expect(tick.getByRole('button', { name: /^删除 / })).toHaveCount(1)
+  await tick.getByRole('button', { name: 'Tick 37', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^Tick 37/)
+  expect(await settingsNow(page)).toMatchObject({ barType: 'tick', barSize: 37 })
+
+  // 当前选着它的时候，面板里它打勾；切到别的周期，再删。
+  await openPanelFor(page)
+  await expect(tick.getByRole('button', { name: 'Tick 37', exact: true })).toHaveAttribute('aria-current', 'true')
+  await panel(page).getByRole('button', { name: '5 分钟', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^M5/)
+  await openPanelFor(page)
+  await tick.getByRole('button', { name: '删除 Tick 37' }).click()
+  await expect(tick.getByRole('button', { name: 'Tick 37', exact: true })).toHaveCount(0)
+  await expect(panel(page)).toBeVisible()
+
+  // Reversal：多一个回撤。
+  await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+  await dialog.getByRole('combobox', { name: '类型' }).click()
+  await page.getByRole('option', { name: 'Reversal', exact: true }).click()
+  await dialog.getByRole('textbox', { name: 'Probe' }).fill('20')
+  await dialog.getByRole('textbox', { name: '回撤 Value' }).fill('8')
+  await dialog.getByRole('button', { name: '添加', exact: true }).click()
+  await openPanelFor(page)
+  await expect(section(page, 'Reversal').getByRole('button', { name: 'Reversal 20/8', exact: true })).toBeVisible()
+})
+
+test('添加自定义周期：不合法的、列表里已有的不能添加，写明原因', async ({ page }) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+  const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
+  const add = dialog.getByRole('button', { name: '添加', exact: true })
+  const size = dialog.getByRole('textbox', { name: '大小' })
+  // 刚打开：默认是 Tick 500，预设里已经有，所以不能添加；但还没改数字，不报错，只提示。
+  await expect(dialog.getByRole('status')).toHaveText('填一个大小，加进「Tick」一节')
+  await expect(add).toBeDisabled()
+  // 自己填了预设里已有的，才说「已经有」。
+  await size.fill('1000')
+  await expect(dialog.getByRole('status')).toHaveText('列表里已经有 Tick 1000')
+  await expect(add).toBeDisabled()
+  await size.fill('37.5')
+  await expect(dialog.getByRole('status')).toHaveText(/Tick 的大小要 1–1,000,000 的整数/)
+  await expect(add).toBeDisabled()
+  await size.fill('0')
+  await expect(add).toBeDisabled()
+  await size.fill('37')
+  await expect(add).toBeEnabled()
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toBeHidden()
+  // 取消了就没有加。
+  await openPanelFor(page)
+  await expect(panel(page).getByRole('button', { name: 'Tick 37', exact: true })).toHaveCount(0)
+})
+
+test('折叠「分钟」节，关掉再打开仍是折叠的；再点展开', async ({ page }) => {
+  await openChart(page)
+  await openPanelFor(page)
+  const head = panel(page).getByRole('button', { name: '分钟', exact: true })
+  await expect(head).toHaveAttribute('aria-expanded', 'true')
+  await expect(panel(page).getByRole('button', { name: '15 分钟', exact: true })).toBeVisible()
+  await head.click()
+  await expect(head).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel(page).getByRole('button', { name: '15 分钟', exact: true })).toBeHidden()
+  // 别的节不受影响。
+  await expect(panel(page).getByRole('button', { name: '1 小时', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await openPanelFor(page)
+  await expect(panel(page).getByRole('button', { name: '分钟', exact: true })).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel(page).getByRole('button', { name: '15 分钟', exact: true })).toBeHidden()
+  await panel(page).getByRole('button', { name: '分钟', exact: true }).click()
+  await expect(panel(page).getByRole('button', { name: '15 分钟', exact: true })).toBeVisible()
+})
+
+test('键盘：打开时焦点在当前行，↑ ↓ 在行间走，Enter 选中，Esc 关；星和删除图标用 Tab 到', async ({ page }) => {
+  await openChart(page, { timeframe: 'M15' })
+  await trigger(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(panel(page)).toBeVisible()
+  const current = panel(page).getByRole('button', { name: '15 分钟', exact: true })
+  await expect(current).toBeFocused()
+  await expect(current).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('ArrowDown')
+  await expect(panel(page).getByRole('button', { name: '30 分钟', exact: true })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(panel(page).getByRole('button', { name: '10 分钟', exact: true })).toBeFocused()
+  // Tab 先到这一行的星。
+  await page.keyboard.press('Tab')
+  await expect(panel(page).getByRole('button', { name: '收藏 10 分钟', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(favorites(page).getByRole('button', { name: 'M10' })).toBeVisible()
+  await expect(panel(page)).toBeVisible()
+  await expect(trigger(page)).toHaveText(/^M15/)
+  // 从星上按 ↓，到下一行的主按钮。
+  await page.keyboard.press('ArrowDown')
+  await expect(panel(page).getByRole('button', { name: '15 分钟', exact: true })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(panel(page)).toBeHidden()
+  await expect(trigger(page)).toHaveText(/^M30/)
+  await expect(trigger(page)).toBeFocused()
+  // Esc 关。
+  await page.keyboard.press('Enter')
+  await expect(panel(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  // Home / End 到头尾；节头也在 ↑ ↓ 的路上。
+  await page.keyboard.press('Enter')
+  await expect(panel(page).getByRole('button', { name: '30 分钟', exact: true })).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(panel(page).getByRole('button', { name: '添加自定义…' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(panel(page).getByRole('button', { name: '秒', exact: true })).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(panel(page).getByRole('button', { name: 'Reversal 1000/500', exact: true })).toBeFocused()
+})
+
+test('加载天数：从逐笔建柱时出现，改了立刻生效；接数据源 K 线的时间柱上不出现', async ({ page }) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await expect(panel(page).getByRole('textbox', { name: '加载天数' })).toHaveCount(0)
+  await panel(page).getByRole('button', { name: 'Range 1000', exact: true }).click()
+  await openPanelFor(page)
+  const days = panel(page).getByRole('textbox', { name: '加载天数' })
+  await expect(days).toHaveValue('1')
+  await panel(page).getByRole('button', { name: '加载天数加' }).click()
+  await expect(days).toHaveValue('2')
+  expect(await settingsNow(page)).toMatchObject({ loadDays: 2 })
+  // 回到 5 分钟（接 K 线）：不出现。
+  await panel(page).getByRole('button', { name: '5 分钟', exact: true }).click()
+  await openPanelFor(page)
+  await expect(panel(page).getByRole('textbox', { name: '加载天数' })).toHaveCount(0)
+})
+
+test('足迹图型让时间柱也从逐笔建：加载天数在 5 分钟上也出现', async ({ page }) => {
+  await openChart(page, { chartType: 'footprint' })
+  await openPanelFor(page)
+  await expect(panel(page).getByRole('textbox', { name: '加载天数' })).toBeVisible()
+})
+
+test('窄到周期按钮进了 ⋮：同一块面板在对话框里，照样能选', async ({ page }) => {
+  await openChart(page, {}, 300)
+  await expect(trigger(page)).toBeHidden()
+  await page.getByRole('button', { name: '更多工具' }).click()
+  await page.getByRole('menuitem', { name: '时间框架：M5…' }).click()
+  const dialog = page.getByRole('dialog', { name: '时间框架' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Volume 300', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  expect(await settingsNow(page)).toMatchObject({ barType: 'volume', barSize: 300 })
+})

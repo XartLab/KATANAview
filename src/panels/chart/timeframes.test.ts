@@ -1,0 +1,400 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { coerce } from '../kit/config'
+import type { FieldSpec, PanelAction, PanelContext, Settings } from '../kit/types'
+import { BAR_SIZES, REVERSAL_VALUE, TIMEFRAMES, timeframeLabel } from './shared'
+import {
+  BAR_KINDS,
+  INTERVAL_KEY_PATTERN,
+  SECTIONS,
+  barInterval,
+  chooseInterval,
+  compareIntervals,
+  currentInterval,
+  favoriteForDigit,
+  favoriteIntervals,
+  favoriteKeys,
+  intervalKey,
+  intervalLabel,
+  parseInterval,
+  presetsOf,
+  sectionRows,
+  shortLabel,
+  showsLoadDays,
+  toggleFavorite,
+  type Interval,
+} from './timeframes'
+
+const section = (id: string) => SECTIONS.find((item) => item.id === id)!
+const keysOf = (id: string, settings: Settings = {}, customs: string[] = []) =>
+  sectionRows(section(id), { settings: { barType: 'time', timeframe: 'M5', ...settings }, customs }).map(
+    (row) => row.key,
+  )
+
+describe('周期面板的节与预设', () => {
+  it('节的先后：秒、分钟、小时、日以上，再是 Tick、Volume、Delta、Range、Renko、Reversal', () => {
+    expect(SECTIONS.map((item) => item.name)).toEqual([
+      '秒',
+      '分钟',
+      '小时',
+      '日以上',
+      'Tick',
+      'Volume',
+      'Delta',
+      'Range',
+      'Renko',
+      'Reversal',
+    ])
+  })
+
+  it('时间柱的周期各归一节、不重不漏，现有的都在', () => {
+    const rows = SECTIONS.filter((item) => item.kind === 'time').flatMap((item) => keysOf(item.id))
+    expect(rows).toEqual(TIMEFRAMES.map(([id]) => id))
+    expect(keysOf('minutes')).toEqual(['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
+    expect(keysOf('days')).toEqual(['D', 'D3', 'W', 'MN', 'MN3', 'Y'])
+  })
+
+  it('非时间柱的预设：TradingView 有的用它的，没有的用 ATAS 的，再补上我们的默认大小', () => {
+    expect(keysOf('tick')).toEqual(['tick:1', 'tick:10', 'tick:100', 'tick:500', 'tick:1000'])
+    expect(keysOf('volume')).toEqual(['volume:100', 'volume:300', 'volume:500', 'volume:1000'])
+    expect(keysOf('delta')).toEqual(['delta:100', 'delta:500', 'delta:1000', 'delta:1500'])
+    expect(keysOf('range')).toEqual(['range:1', 'range:10', 'range:100', 'range:1000'])
+    expect(keysOf('renko')).toEqual(['renko:2', 'renko:4', 'renko:6', 'renko:1000'])
+    expect(keysOf('reversal')).toEqual(['reversal:7/4', 'reversal:10/5', 'reversal:1000/500'])
+  })
+
+  it('我们的默认大小一定在预设里（改了默认大小，面板跟着有）', () => {
+    for (const kind of BAR_KINDS) {
+      const defaults =
+        kind === 'reversal' ? barInterval(kind, BAR_SIZES[kind], REVERSAL_VALUE) : barInterval(kind, BAR_SIZES[kind])
+      expect(presetsOf(kind).map(intervalKey)).toContain(intervalKey(defaults!))
+    }
+  })
+
+  it('行上写全称，工具条上写简称', () => {
+    const rows = sectionRows(section('minutes'), { settings: { timeframe: 'M5' }, customs: [] })
+    expect(rows.find((row) => row.key === 'M5')!.label).toBe('5 分钟')
+    expect(intervalLabel({ kind: 'range', size: 100 })).toBe('Range 100')
+    expect(intervalLabel({ kind: 'reversal', size: 7, value: 4 })).toBe('Reversal 7/4')
+    expect(shortLabel({ kind: 'time', id: 'M5' })).toBe('M5')
+    expect(shortLabel({ kind: 'range', size: 100 })).toBe('Range 100')
+  })
+
+  it('周期按钮上的字跟工具条上的简称一致', () => {
+    const cases: Settings[] = [
+      { barType: 'time', timeframe: 'H4' },
+      { barType: 'range', barSize: 100 },
+      { barType: 'reversal', barSize: 7, reversalValue: 4 },
+      { barType: 'volume', barSize: 2.5 },
+    ]
+    for (const settings of cases)
+      expect(shortLabel(currentInterval(settings))).toBe(timeframeLabel({ settings } as unknown as PanelContext))
+  })
+})
+
+describe('当前的那一行', () => {
+  const rowsOf = (id: string, settings: Settings, customs: string[] = []) =>
+    sectionRows(section(id), { settings, customs })
+
+  it('时间柱：只有当前的周期打勾', () => {
+    const settings = { barType: 'time', timeframe: 'M15' }
+    expect(
+      rowsOf('minutes', settings)
+        .filter((row) => row.current)
+        .map((row) => row.key),
+    ).toEqual(['M15'])
+    expect(rowsOf('range', settings).some((row) => row.current)).toBe(false)
+  })
+
+  it('非时间柱：种类和大小都对得上的那一行打勾', () => {
+    const settings = { barType: 'range', barSize: 100 }
+    expect(
+      rowsOf('range', settings)
+        .filter((row) => row.current)
+        .map((row) => row.key),
+    ).toEqual(['range:100'])
+    expect(rowsOf('tick', settings).some((row) => row.current)).toBe(false)
+    expect(rowsOf('minutes', settings).some((row) => row.current)).toBe(false)
+  })
+
+  it('Reversal 要 Probe 和回撤都对上', () => {
+    const settings = { barType: 'reversal', barSize: 7, reversalValue: 4 }
+    expect(
+      rowsOf('reversal', settings)
+        .filter((row) => row.current)
+        .map((row) => row.key),
+    ).toEqual(['reversal:7/4'])
+    const other = { barType: 'reversal', barSize: 7, reversalValue: 9 }
+    // 设置里手改成不在列表里的 7/9：也列在 Reversal 一节里并打勾。
+    const rows = rowsOf('reversal', other)
+    expect(rows.map((row) => row.key)).toEqual(['reversal:7/4', 'reversal:7/9', 'reversal:10/5', 'reversal:1000/500'])
+    expect(rows.find((row) => row.current)).toMatchObject({ key: 'reversal:7/9', custom: false })
+  })
+
+  it('当前大小不在列表里（设置里手改的）：列在它那一节、按大小排好、打勾，也能点星，但不是自定义（没有删除）', () => {
+    const rows = rowsOf('tick', { barType: 'tick', barSize: 37 })
+    expect(rows.map((row) => row.key)).toEqual(['tick:1', 'tick:10', 'tick:37', 'tick:100', 'tick:500', 'tick:1000'])
+    expect(rows.find((row) => row.current)).toMatchObject({ key: 'tick:37', custom: false, favorite: false })
+  })
+})
+
+describe('自定义的周期', () => {
+  it('出现在对应种类的那一节里，按大小排，行上有删除；别的节里没有', () => {
+    const customs = ['tick:37', 'range:55', 'reversal:20/8', 'volume:2.5']
+    const settings = { barType: 'time', timeframe: 'M5' }
+    const tick = sectionRows(section('tick'), { settings, customs })
+    expect(tick.map((row) => row.key)).toEqual(['tick:1', 'tick:10', 'tick:37', 'tick:100', 'tick:500', 'tick:1000'])
+    expect(tick.filter((row) => row.custom).map((row) => row.key)).toEqual(['tick:37'])
+    expect(keysOf('range', settings, customs)).toContain('range:55')
+    expect(keysOf('volume', settings, customs)).toEqual([
+      'volume:2.5',
+      'volume:100',
+      'volume:300',
+      'volume:500',
+      'volume:1000',
+    ])
+    expect(keysOf('reversal', settings, customs)).toContain('reversal:20/8')
+    expect(keysOf('delta', settings, customs)).not.toContain('tick:37')
+    expect(keysOf('minutes', settings, customs)).toEqual(['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
+  })
+
+  it('删掉（从列表里去掉）后就不见了；和预设撞上的不当自定义；不合法的存法丢掉', () => {
+    const settings = { barType: 'time', timeframe: 'M5' }
+    expect(keysOf('tick', settings, ['tick:37'])).toContain('tick:37')
+    expect(keysOf('tick', settings, [])).not.toContain('tick:37')
+    const rows = sectionRows(section('tick'), { settings, customs: ['tick:100', 'tick:0', 'tick:x', 'foo', 'M5'] })
+    expect(rows.map((row) => row.key)).toEqual(['tick:1', 'tick:10', 'tick:100', 'tick:500', 'tick:1000'])
+    expect(rows.some((row) => row.custom)).toBe(false)
+  })
+
+  it('大小的范围：Tick、Range、Renko、Reversal 是 1–1,000,000 的整数，Volume、Delta 可以有小数', () => {
+    expect(barInterval('tick', 37)).toEqual({ kind: 'tick', size: 37 })
+    expect(barInterval('tick', 0)).toBeNull()
+    expect(barInterval('tick', 2.5)).toBeNull()
+    expect(barInterval('tick', 1_000_001)).toBeNull()
+    expect(barInterval('range', Number.NaN)).toBeNull()
+    expect(barInterval('volume', 2.5)).toEqual({ kind: 'volume', size: 2.5 })
+    expect(barInterval('delta', 0.5)).toBeNull()
+    expect(barInterval('reversal', 7, 4)).toEqual({ kind: 'reversal', size: 7, value: 4 })
+    expect(barInterval('reversal', 7)).toBeNull()
+    expect(barInterval('reversal', 7, 0)).toBeNull()
+  })
+
+  it('存法往返：时间柱写 id，非时间柱写 种类:大小，Reversal 写 Probe/Value', () => {
+    const cases: [string, Interval][] = [
+      ['M5', { kind: 'time', id: 'M5' }],
+      ['MN3', { kind: 'time', id: 'MN3' }],
+      ['tick:37', { kind: 'tick', size: 37 }],
+      ['volume:2.5', { kind: 'volume', size: 2.5 }],
+      ['reversal:7/4', { kind: 'reversal', size: 7, value: 4 }],
+    ]
+    for (const [key, interval] of cases) {
+      expect(parseInterval(key)).toEqual(interval)
+      expect(intervalKey(interval)).toBe(key)
+    }
+    for (const bad of [
+      '',
+      'M7',
+      'foo',
+      'tick',
+      'tick:',
+      'tick:-1',
+      'tick:1.5',
+      'tick:0',
+      'range:9999999',
+      'reversal:7',
+      'reversal:7/0',
+    ])
+      expect(parseInterval(bad)).toBeNull()
+  })
+})
+
+describe('收藏', () => {
+  it('读出来去重、丢掉不合法的，按时间柱在前、再 Tick、Volume、Delta、Range、Renko、Reversal，同一种按大小排', () => {
+    const stored = [
+      'reversal:7/4',
+      'range:100',
+      'H1',
+      'tick:500',
+      'foo',
+      'M5',
+      'range:10',
+      'tick:500',
+      'D',
+      'volume:300',
+    ]
+    expect(favoriteKeys(stored)).toEqual([
+      'M5',
+      'H1',
+      'D',
+      'tick:500',
+      'volume:300',
+      'range:10',
+      'range:100',
+      'reversal:7/4',
+    ])
+    expect(favoriteIntervals('not a list')).toEqual([])
+    expect(favoriteIntervals(undefined)).toEqual([])
+  })
+
+  it('点星：没收藏的加上、收藏的取消，结果是排好的；非时间柱也能收藏', () => {
+    let favorites = ['M5', 'H1', 'D']
+    favorites = toggleFavorite(favorites, 'range:100')
+    expect(favorites).toEqual(['M5', 'H1', 'D', 'range:100'])
+    favorites = toggleFavorite(favorites, 'M1')
+    expect(favorites).toEqual(['M1', 'M5', 'H1', 'D', 'range:100'])
+    favorites = toggleFavorite(favorites, 'tick:37')
+    expect(favorites).toEqual(['M1', 'M5', 'H1', 'D', 'tick:37', 'range:100'])
+    favorites = toggleFavorite(favorites, 'H1')
+    expect(favorites).toEqual(['M1', 'M5', 'D', 'tick:37', 'range:100'])
+    expect(toggleFavorite(favorites, 'range:100')).toEqual(['M1', 'M5', 'D', 'tick:37'])
+  })
+
+  it('面板里每一行知道自己收藏了没有', () => {
+    const settings = { barType: 'time', timeframe: 'M5', favoriteTimeframes: ['M5', 'range:100'] }
+    const rows = (id: string) => sectionRows(section(id), { settings, customs: [] })
+    expect(
+      rows('minutes')
+        .filter((row) => row.favorite)
+        .map((row) => row.key),
+    ).toEqual(['M5'])
+    expect(
+      rows('range')
+        .filter((row) => row.favorite)
+        .map((row) => row.key),
+    ).toEqual(['range:100'])
+  })
+
+  it('收藏了但不在预设里的（删掉了自定义的收藏）也列在它那一节里，才点得掉星', () => {
+    const settings = { barType: 'time', timeframe: 'M5', favoriteTimeframes: ['M5', 'tick:37'] }
+    const rows = sectionRows(section('tick'), { settings, customs: [] })
+    expect(rows.find((row) => row.key === 'tick:37')).toMatchObject({ favorite: true, custom: false })
+  })
+
+  it('数字键切第 N 个收藏：收藏格式换了（带非时间柱）以后，1–9、0 仍按工具条上从左到右的先后切对', () => {
+    const stored = ['range:100', 'M5', 'H1', 'D', 'tick:500', 'M1', 'M15', 'M30', 'H4', 'W', 'MN']
+    // 排好的先后：M1 M5 M15 M30 H1 H4 D W MN | tick:500 range:100（共 11 个，第 11 个没有数字键）
+    expect(favoriteIntervals(stored).map(intervalKey)).toEqual([
+      'M1',
+      'M5',
+      'M15',
+      'M30',
+      'H1',
+      'H4',
+      'D',
+      'W',
+      'MN',
+      'tick:500',
+      'range:100',
+    ])
+    expect(favoriteForDigit(stored, '1')).toEqual({ kind: 'time', id: 'M1' })
+    expect(favoriteForDigit(stored, '5')).toEqual({ kind: 'time', id: 'H1' })
+    expect(favoriteForDigit(stored, '9')).toEqual({ kind: 'time', id: 'MN' })
+    expect(favoriteForDigit(stored, '0')).toEqual({ kind: 'tick', size: 500 })
+    expect(favoriteForDigit(['M5', 'range:100'], '2')).toEqual({ kind: 'range', size: 100 })
+    expect(favoriteForDigit(['M5', 'range:100'], '3')).toBeUndefined()
+    expect(favoriteForDigit(['M5'], 'a')).toBeUndefined()
+  })
+})
+
+describe('favoriteTimeframes 字段', () => {
+  const field: FieldSpec = {
+    key: 'favoriteTimeframes',
+    label: '收藏',
+    tab: 'interval',
+    type: 'list',
+    default: ['M5'],
+    pattern: INTERVAL_KEY_PATTERN,
+    max: 30,
+  }
+
+  it('时间柱和非时间柱的存法都收，去重；形状不对的整个拒绝', () => {
+    expect(coerce(field, ['M5', 'range:100', 'reversal:7/4', 'M5'])).toEqual(['M5', 'range:100', 'reversal:7/4'])
+    expect(coerce(field, 'H1, tick:37')).toEqual(['H1', 'tick:37'])
+    expect(coerce(field, ['M5', 'M7'])).toBeUndefined()
+    expect(coerce(field, ['range:'])).toBeUndefined()
+    expect(coerce(field, ['reversal:7'])).toBeUndefined()
+    expect(coerce(field, 5)).toBeUndefined()
+    expect(coerce(field, [])).toEqual([])
+  })
+})
+
+describe('选一个周期', () => {
+  const dispatchTo = (actions: PanelAction[]) =>
+    ({
+      settings: {},
+      dispatch: (action: PanelAction) => (actions.push(action), { ok: true }),
+    }) as unknown as PanelContext
+  const sets = (actions: PanelAction[]) =>
+    actions.map((action) => (action.type === 'set' ? [action.key, action.value] : action.type))
+
+  it('时间柱：柱类型改回时间，周期换成它', () => {
+    const actions: PanelAction[] = []
+    chooseInterval(dispatchTo(actions), { kind: 'time', id: 'H1' })
+    expect(sets(actions)).toEqual([
+      ['barType', 'time'],
+      ['timeframe', 'H1'],
+    ])
+  })
+
+  it('非时间柱：大小先改、种类最后改；Reversal 连回撤一起改', () => {
+    const range: PanelAction[] = []
+    chooseInterval(dispatchTo(range), { kind: 'range', size: 100 })
+    expect(sets(range)).toEqual([
+      ['barSize', 100],
+      ['barType', 'range'],
+    ])
+    const reversal: PanelAction[] = []
+    chooseInterval(dispatchTo(reversal), { kind: 'reversal', size: 7, value: 4 })
+    expect(sets(reversal)).toEqual([
+      ['barSize', 7],
+      ['reversalValue', 4],
+      ['barType', 'reversal'],
+    ])
+  })
+})
+
+describe('加载天数什么时候出现', () => {
+  const layer = (ref: string) => ({ id: ref, ref, hidden: false })
+  const time = { barType: 'time', timeframe: 'M5', chartType: 'candles' }
+
+  it('非时间柱从逐笔建，出现', () => {
+    expect(showsLoadDays({ ...time, barType: 'tick', barSize: 500 }, [])).toBe(true)
+    expect(showsLoadDays({ ...time, barType: 'reversal', barSize: 7, reversalValue: 4 }, [])).toBe(true)
+  })
+
+  it('时间柱接数据源的 K 线时不出现；足迹或集群统计让它从逐笔建时出现（到日线）', () => {
+    expect(showsLoadDays(time, [])).toBe(false)
+    expect(showsLoadDays(time, [layer('rsi')])).toBe(false)
+    expect(showsLoadDays({ ...time, chartType: 'footprint' }, [])).toBe(true)
+    expect(showsLoadDays(time, [layer('cluster-statistics')])).toBe(true)
+    expect(showsLoadDays({ ...time, chartType: 'footprint', timeframe: 'W' }, [])).toBe(false)
+  })
+
+  it('Order Flow 只加载最近几分钟，不按天数，不出现', () => {
+    expect(showsLoadDays({ ...time, chartType: 'orderFlow' }, [])).toBe(false)
+    expect(showsLoadDays({ ...time, chartType: 'orderFlow', barType: 'tick', barSize: 500 }, [])).toBe(false)
+  })
+})
+
+describe('排序', () => {
+  it('时间柱在前（按 TIMEFRAMES 的先后），非时间柱按种类再按大小', () => {
+    const list: Interval[] = [
+      { kind: 'range', size: 100 },
+      { kind: 'time', id: 'H1' },
+      { kind: 'tick', size: 500 },
+      { kind: 'time', id: 'M1' },
+      { kind: 'range', size: 10 },
+      { kind: 'reversal', size: 7, value: 9 },
+      { kind: 'reversal', size: 7, value: 4 },
+    ]
+    expect([...list].sort(compareIntervals).map(intervalKey)).toEqual([
+      'M1',
+      'H1',
+      'tick:500',
+      'range:10',
+      'range:100',
+      'reversal:7/4',
+      'reversal:7/9',
+    ])
+  })
+})

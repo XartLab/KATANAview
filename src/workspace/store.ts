@@ -15,7 +15,7 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
-import type { Prefs } from '../panels/kit/host'
+import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
 import { createLinkBus } from '../panels/kit/link-bus'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -80,6 +80,8 @@ function loadPrefs(storage: StoragePort): Prefs {
   const empty: Prefs = {
     indicatorFavorites: [],
     indicatorRecents: [],
+    timeframeFolds: [],
+    customIntervals: [],
     connections: [],
     agent: DEFAULT_AGENT,
     watchlists: decodeWatchlists(null),
@@ -93,6 +95,8 @@ function loadPrefs(storage: StoragePort): Prefs {
     return {
       indicatorFavorites: list(value.indicatorFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
+      timeframeFolds: list(value.timeframeFolds),
+      customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
       connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
       agent: decodeAgentPref(value.agent),
       watchlists: decodeWatchlists(value.watchlists),
@@ -366,6 +370,24 @@ export function createConsoleController(storage: StoragePort) {
         ...prefs,
         indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref],
       })
+    },
+    toggleTimeframeFold: (section: string) => {
+      const prefs = freshPrefs()
+      const folds = prefs.timeframeFolds
+      commitPrefs({
+        ...prefs,
+        timeframeFolds: folds.includes(section) ? folds.filter((item) => item !== section) : [...folds, section],
+      })
+    },
+    addCustomInterval: (key: string) => {
+      const prefs = freshPrefs()
+      if (prefs.customIntervals.includes(key) || prefs.customIntervals.length >= MAX_CUSTOM_INTERVALS) return
+      commitPrefs({ ...prefs, customIntervals: [...prefs.customIntervals, key] })
+    },
+    removeCustomInterval: (key: string) => {
+      const prefs = freshPrefs()
+      if (prefs.customIntervals.includes(key))
+        commitPrefs({ ...prefs, customIntervals: prefs.customIntervals.filter((item) => item !== key) })
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
     watchlistAction: (action: WatchlistAction): ActionResult => {

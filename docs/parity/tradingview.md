@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 16 | 9 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 34 | 22 | 28 | 6 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 34 | 23 | 27 | 6 | 1 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **120** | **83** | **440** | **120** | **1** |
+| **合计** | **764** | **120** | **84** | **439** | **120** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -38,11 +38,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 11 | Columns | 柱状图（适合经济数据（GDP、利率等）） | 有 | 图表 › 图表类型「柱状」 | — | https://www.tradingview.com/support/solutions/43000673912-learn-to-use-column-charts/ |
 | 12 | High-low | 高低柱（每根柱只画高到低的区间） | 有 | 图表 › 图表类型「高低」 | — | https://www.tradingview.com/support/solutions/43000677196-understanding-high-low-charts/ |
 | 13 | Heikin Ashi | 平均K线（平滑后的蜡烛） | 有 | 图表 › 图表类型「Heikin Ashi」（model/bars.ts heikinAshi） | — | https://www.tradingview.com/support/solutions/43000619436-understanding-heikin-ashi-charts/ |
-| 14 | Renko | 砖形图（Box size assignment method：ATR / Traditional / Percentage (LTP)；ATR length 默认 14；Percentage 默认 1%；Source：close / OHLC；Up/Down/Projection bars 颜色；有 Renko wicks） | 部分 | 图表 › 周期菜单「非时间柱 › Renko」（砖高 N 跳、带影线、从逐笔建）；缺 ATR / 百分比定砖、Source、Projection 柱 | [#161] | https://www.tradingview.com/support/solutions/43000502284-understanding-renko-charts/ |
+| 14 | Renko | 砖形图（Box size assignment method：ATR / Traditional / Percentage (LTP)；ATR length 默认 14；Percentage 默认 1%；Source：close / OHLC；Up/Down/Projection bars 颜色；有 Renko wicks） | 部分 | 图表 › 周期面板「Renko」一节（砖高 N 跳、带影线、从逐笔建）；缺 ATR / 百分比定砖、Source、Projection 柱 | [#161] | https://www.tradingview.com/support/solutions/43000502284-understanding-renko-charts/ |
 | 15 | Line break | 新价线（三线反转）（Number of lines（常用 3）；Up/Down/Projection bars 颜色） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000502273-introduction-to-line-break-charts/ |
 | 16 | Kagi | 卡吉图（Box size assignment method：ATR / Traditional / Percentage (LTP)；Reversal amount；ATR length 默认 14） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000502272-learn-to-use-kagi-charts/ |
 | 17 | Point & figure | 点数图（X/O）（Source（默认 Close）；Box size assignment method：ATR / Traditional / Percentage (LTP)；Reversal amount；One step back building） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000502276-learn-using-point-and-figure-charts/ |
-| 18 | Range | 等幅K线（Range bars）（每根柱的价格幅度（1 range = 1 tick）；Phantom bars 补无成交的价位；可选柱线或蜡烛样式；选 Range 周期时图表类型自动切到 Range） | 部分 | 图表 › 周期菜单「非时间柱 › Range」（高低差 N 跳，图型任选）；缺 Phantom bars | [#161] | https://www.tradingview.com/support/solutions/43000474007-understanding-range-charts/ |
+| 18 | Range | 等幅K线（Range bars）（每根柱的价格幅度（1 range = 1 tick）；Phantom bars 补无成交的价位；可选柱线或蜡烛样式；选 Range 周期时图表类型自动切到 Range） | 部分 | 图表 › 周期面板「Range」一节（高低差 N 跳，图型任选）；缺 Phantom bars | [#161] | https://www.tradingview.com/support/solutions/43000474007-understanding-range-charts/ |
 | 19 | Volume footprint | 成交量足迹图（Type：Buy and Sell / Delta / Total / Ladder；Row size：Auto（0.2×归一化 ATR）/ Manual（Ticks per row）；Display：Cluster / Profile；Value area、POC；Imbalance（Ratio 默认 300%、高亮、Stacked levels）；Show summary info：Info Box / Table（可选字段含 Delta、CVD、POC、OI 等）；背景渐变） | 部分 | 图表 › 图表类型「Footprint」+ Footprint 设置页：内容 / 显示方式（含 Ladder、Profile）/ 配色、自动或手动行高、价值区、POC、失衡；堆叠失衡另有指标；缺 Summary Info Box（集群统计表格可部分代替，无 OI 行） | [#161] | https://www.tradingview.com/support/solutions/43000726164-volume-footprint-charts-a-complete-guide/ |
 | 20 | Time price opportunity (TPO) | 市场轮廓（TPO）图（Periods、Block size（5m–4h）、Row size、Ticks per row、Value area 70%、Blocks/Letters、Split by blocks、多时段（All/Each/Pre/Market/Post/Custom，最多 5 段）、POC、Poor high/low、Single prints、VAH/VAL、TPO midpoint、Open/Close、Initial balance、右侧附成交量分布、Summary info 面板） | 部分 | 图表 › 图表类型「TPO」+ TPO 设置页：日/周/月、块长=周期、行高、价值区 %、字母/色块、Split、POC、初始平衡；缺多时段、Poor high/low、Single prints、VAH/VAL 线、中点、开收盘标记、右侧成交量分布、Summary | [#161] | https://www.tradingview.com/support/solutions/43000725590-time-price-opportunity-charts-explained/ |
 | 21 | Session volume profile (SVP) | 按时段的成交量分布图（作为图表类型；分组：Indicator-based charts） | 部分 | 作为指标有：指标库「按时段成交量分布」（volume-profile-tpo）；不是图表类型 | [#161] | https://www.tradingview.com/support/solutions/43000745275-session-volume-profile-charts-explained/ |
@@ -773,14 +773,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 1 | Symbol search | 品种搜索 | 有 | 图表品种块；在图上直接打字也打开品种搜索（SymbolSearch.tsx） | — | https://www.tradingview.com/support/solutions/43000746682-tradingview-symbol-search-tips-for-finding-assets/ |
 | 2 | Data type switcher | 数据类型切换（Technical indicators rating、Seasonals、News、Trading ideas） | 没有 | 其中 News 要新闻数据 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 部分 | 覆盖层「叠加品种…」（没有键，Shift+C 切到了蜡烛）：相同百分比坐标轴、新价格坐标轴（compare.ts）；「新面板」置灰 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
-| 4 | Interval: Ticks | tick 周期（1 / 10 / 100 / 1000 ticks） | 有 | 周期菜单「非时间柱 › Tick」（每 N 笔，大小任意） | — | https://www.tradingview.com/support/solutions/43000709225-what-are-tick-based-intervals-for/ |
+| 4 | Interval: Ticks | tick 周期（1 / 10 / 100 / 1000 ticks） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000 笔，「添加自定义…」能加任意笔数 | — | https://www.tradingview.com/support/solutions/43000709225-what-are-tick-based-intervals-for/ |
 | 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒） | 部分 | 只有 1 秒；缺 5 / 10 / 15 / 30 / 45 秒 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 6 | Interval: Minutes | 分钟（1 / 2 / 3 / 5 / 10 / 15 / 30 / 45） | 有 | 1 / 2 / 3 / 5 / 10 / 15 / 30 / 45 分钟全有 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 7 | Interval: Hours | 小时（1 / 2 / 3 / 4） | 部分 | 1 / 2 / 4 / 6 / 8 / 12 小时；缺 3 小时 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 8 | Interval: Days / Weeks / Months | 日、周、月（1 日、1 周、1 / 3 / 6 / 12 月） | 部分 | 1 日、3 日、1 周、1 月、3 月、1 年；缺 6 月 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 9 | Interval: Ranges | Range 周期（1 / 10 / 100 / 1000；选中后图表类型切到 Range） | 有 | 周期菜单「非时间柱 › Range」（高低差 N 跳） | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 10 | Add custom interval… | 自定义周期（例如 205 分、82 天、37 周） | 没有 | 时间周期只能从列表选；非时间柱大小可任意设 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 11 | Favorite intervals | 收藏周期（星标后出现在顶部工具栏；也能从菜单删掉基础周期） | 有 | 周期菜单「收藏」，收藏的出现在工具条上；不能从菜单删基础周期 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 9 | Interval: Ranges | Range 周期（1 / 10 / 100 / 1000；选中后图表类型切到 Range） | 有 | 周期面板「Range」一节：1 / 10 / 100 / 1000 跳（高低差 N 跳），「添加自定义…」能加任意跳数 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 10 | Add custom interval… | 自定义周期（例如 205 分、82 天、37 周） | 部分 | 周期面板顶上「添加自定义…」：类型加大小，加进对应的节、行上有删除图标、按用户记住；只能加非时间柱（Tick / Volume / Delta / Range / Renko / Reversal），时间周期（205 分、82 天等）不能自定义，要从小周期合成（#225） | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 11 | Favorite intervals | 收藏周期（星标后出现在顶部工具栏；也能从菜单删掉基础周期） | 有 | 周期面板每行一颗星（时间周期和非时间柱都能收藏），收藏的出现在工具条上，数字键 1–0 切到第 N 个；不能从面板删基础周期 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 12 | Quick interval typing | 键盘直接输入周期（在图上直接敲数字（分钟），最大 1440） | 部分 | 数字键 1–0 切到第 N 个收藏周期；直接打字是搜品种，不能敲分钟数 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 14 | Indicator templates button | 指标模板按钮 | 部分 | 工具条「模板」存整套设置（含指标）；没有只存指标的模板 | [#160] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
