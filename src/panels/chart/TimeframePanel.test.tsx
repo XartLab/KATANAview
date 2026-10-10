@@ -1,0 +1,102 @@
+import { createStore } from '@tanstack/react-store'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vite-plus/test'
+import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
+import type { PanelContext, Settings } from '../kit/types'
+import { TimeframePanel } from './TimeframePanel'
+
+// 周期面板的结构与无障碍名字（行、星、删除图标、节头的折叠状态）；点击的行为在 e2e/chart-timeframe.spec.ts 里测。
+
+function render(settings: Settings, prefs: Partial<Prefs> = {}) {
+  const store = createStore({
+    prefs: { timeframeFolds: [], customIntervals: [], ...prefs } as Prefs,
+    workspace: { workspaces: [] },
+  })
+  const host = { store } as unknown as PanelHost
+  const ctx = {
+    settings: {
+      barType: 'time',
+      timeframe: 'M5',
+      favoriteTimeframes: ['M5', 'H1', 'D'],
+      loadDays: 1,
+      chartType: 'candles',
+      ...settings,
+    },
+    instance: { config: { layers: [] } },
+  } as unknown as PanelContext
+  return renderToStaticMarkup(
+    <PanelHostContext value={host}>
+      <TimeframePanel ctx={ctx} onPicked={() => {}} onAdd={() => {}} />
+    </PanelHostContext>,
+  )
+}
+
+/** 一节的 HTML：从它的 role=group 到下一节。 */
+const sectionOf = (html: string, name: string) => {
+  const start = html.indexOf(`role="group" aria-label="${name}"`)
+  expect(start).toBeGreaterThan(-1)
+  const next = html.indexOf('role="group"', start + 1)
+  return html.slice(start, next === -1 ? undefined : next)
+}
+
+describe('周期面板', () => {
+  it('顶上有「添加自定义…」，十个节按顺序排下来', () => {
+    const html = render({})
+    expect(html.indexOf('添加自定义…')).toBeLessThan(html.indexOf('role="group"'))
+    const names = [...html.matchAll(/role="group" aria-label="([^"]+)"/g)].map((match) => match[1])
+    expect(names).toEqual(['秒', '分钟', '小时', '日以上', 'Tick', 'Volume', 'Delta', 'Range', 'Renko', 'Reversal'])
+  })
+
+  it('行上写全称；当前的那行打勾、标 aria-current', () => {
+    const minutes = sectionOf(render({}), '分钟')
+    expect(minutes).toContain('5 分钟')
+    expect(minutes).toContain('45 分钟')
+    expect(minutes.match(/aria-current="true"/g)).toHaveLength(1)
+    expect(minutes).toMatch(/aria-current="true"[^>]*>(?:<span[^>]*>✓<\/span>)5 分钟/)
+  })
+
+  it('每行一颗星，有读得出的名字，收藏的按下；点星不是选行（星是行主按钮的兄弟，不是它的子元素）', () => {
+    const minutes = sectionOf(render({}), '分钟')
+    expect(minutes).toMatch(/aria-pressed="true" aria-label="收藏 5 分钟"/)
+    expect(minutes).toMatch(/aria-pressed="false" aria-label="收藏 15 分钟"/)
+    expect(minutes.match(/aria-label="收藏 /g)).toHaveLength(8)
+    expect(minutes).not.toMatch(/<button[^>]*kc-tf-pick[^>]*>(?:(?!<\/button>).)*kc-tf-star/)
+  })
+
+  it('非时间柱也能收藏，行上写「种类 大小」', () => {
+    const html = render({ favoriteTimeframes: ['M5', 'range:100'] })
+    const range = sectionOf(html, 'Range')
+    expect(range).toContain('Range 100')
+    expect(range).toMatch(/aria-pressed="true" aria-label="收藏 Range 100"/)
+    expect(range).toMatch(/aria-pressed="false" aria-label="收藏 Range 10"/)
+    expect(sectionOf(html, 'Reversal')).toContain('Reversal 7/4')
+  })
+
+  it('自定义的周期出现在对应的节里，带「删除」图标；预设行没有', () => {
+    const html = render({}, { customIntervals: ['tick:37'] })
+    const tick = sectionOf(html, 'Tick')
+    expect(tick).toContain('Tick 37')
+    expect(tick).toContain('aria-label="删除 Tick 37"')
+    expect(html.match(/aria-label="删除 /g)).toHaveLength(1)
+  })
+
+  it('折叠的节：节头 aria-expanded=false，列表 hidden；别的节展开', () => {
+    const html = render({}, { timeframeFolds: ['minutes'] })
+    expect(sectionOf(html, '分钟')).toMatch(/aria-expanded="false"/)
+    expect(sectionOf(html, '分钟')).toMatch(/<ul[^>]* hidden=""/)
+    expect(sectionOf(html, '小时')).toMatch(/aria-expanded="true"/)
+    expect(sectionOf(html, '小时')).not.toMatch(/<ul[^>]* hidden=""/)
+  })
+
+  it('当前大小不在预设里（设置里手改的）：列在它那一节里并打勾', () => {
+    const tick = sectionOf(render({ barType: 'tick', barSize: 37 }), 'Tick')
+    expect(tick).toMatch(/aria-current="true"[^>]*>(?:<span[^>]*>✓<\/span>)Tick 37/)
+  })
+
+  it('「加载天数」只在图从逐笔建柱时出现，是个有名字的数字框', () => {
+    expect(render({})).not.toContain('加载天数')
+    const html = render({ barType: 'tick', barSize: 500, loadDays: 3 })
+    expect(html).toContain('加载天数')
+    expect(html).toMatch(/aria-label="加载天数"[^>]*value="3"/)
+  })
+})
