@@ -19,18 +19,10 @@ const oldSave = {
 
 describe('图表设置里没有数据源给不了的入口', () => {
   it('设置页每一页都有字段：没有「市场时段」「事件」这种空页', () => {
-    expect(chartSpec.tabs.map(([id]) => id)).toEqual([
-      'pane',
-      'source',
-      'style',
-      'priceAxis',
-      'timeAxis',
-      'footprint',
-      'tpo',
-      'orderFlow',
-      'trading',
-      'drawing',
-    ])
+    // 只断言拿掉的页不在、每页都有字段，不列全页名：别的改动加页（如「画布」）不该让这条测试红。
+    const tabs = chartSpec.tabs.map(([id]) => id)
+    expect(tabs).not.toContain('sessions')
+    expect(tabs).not.toContain('events')
     for (const [id] of chartSpec.tabs) expect(chartSpec.fields.some((field) => field.tab === id)).toBe(true)
   })
 
