@@ -543,7 +543,7 @@ describe('加上的序列', () => {
     const base = frame({ maxima: 'off' })
     drawMain(ctx, {
       ...base,
-      series: [series({ label: { price: 104, text: '104.00', background: BLUE, axis: 'right' } }, base)],
+      series: [series({ label: { price: 104, text: '104.00', background: BLUE, axis: 'primary' } }, base)],
     })
     const label = calls.find((call) => call.op === 'fillText' && call.args[0] === '104.00')!
     expect(label.fill).toBe(readableOn(withAlpha(BLUE, 1)))
@@ -578,37 +578,37 @@ describe('左价格轴', () => {
       up: '#0a0',
       down: '#a00',
       points,
-      label: { price: 1.8, text: '1.80', background: BLUE, axis: 'left' },
+      label: { price: 1.8, text: '1.80', background: BLUE, axis: 'secondary' },
     }
     return {
       ...base,
       layout: { ...base.layout, width: 520, leftWidth: 60 },
-      leftAxis: { price: left, format: (value) => value.toFixed(2) },
+      secondaryAxis: { price: left, format: (value: number) => value.toFixed(2) },
       series: [series],
     }
   }
 
-  it('除了左轴，别的都平移到绘图区左边画；左轴最后画在最左边，刻度与标签的字靠绘图区右对齐', () => {
+  it('一切都平移到绘图区左边画，左列在平移后的负坐标里；左轴整列的底色在主序列之后铺，刻度与标签的字靠绘图区右对齐', () => {
     const { ctx, calls } = recorder()
     const view = withLeft()
     drawMain(ctx, view)
     expect(calls.find((call) => call.op === 'translate')!.args).toEqual([60, 0])
-    // 左轴整列的底色在主序列之后铺（盖住伸进来的东西）。
+    // 左轴整列（平移后从 −60 到 0）的底色在主序列之后铺（盖住伸进来的东西）。
     const column = calls.findIndex(
       (call) =>
         call.op === 'fillRect' &&
-        call.args[0] === 0 &&
+        call.args[0] === -60 &&
         call.args[2] === 60 &&
         call.fill === DEFAULT_OPTIONS.colors.background,
     )
     expect(column).toBeGreaterThan(calls.findIndex((call) => call.op === 'stroke' && call.stroke === BLUE))
-    // 刻度与最新值都写在 60 − 6（三角）− 5（留白）= 49 处，右对齐。
+    // 刻度与最新值都写在整张图的 60 − 6（三角）− 5（留白）= 49 处、也就是平移后的 49 − 60 = −11，右对齐。
     const texts = calls.slice(column).filter((call) => call.op === 'fillText')
-    expect(texts.find((call) => call.args[0] === '1.80')!.args[1]).toBe(49)
+    expect(texts.find((call) => call.args[0] === '1.80')!.args[1]).toBe(-11)
     expect(
       texts
         .filter((call) => /^\d\.\d{2}$/.test(String(call.args[0])) && call.args[0] !== '1.80')
-        .every((call) => call.args[1] === 49),
+        .every((call) => call.args[1] === -11),
     ).toBe(true)
     // 标签底色是序列的颜色，右轴上照样有主序列的现价。
     expect(calls.slice(column).some((call) => call.op === 'fill' && call.fill === withAlpha(BLUE, 1))).toBe(true)
@@ -626,7 +626,7 @@ describe('左价格轴', () => {
     const view = withLeft()
     drawOverlay(ctx, view, { index: 1, y: 150 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
-    expect(texts).toContain(view.leftAxis!.price.priceAt(150).toFixed(2))
+    expect(texts).toContain(view.secondaryAxis!.price.priceAt(150).toFixed(2))
   })
 })
 

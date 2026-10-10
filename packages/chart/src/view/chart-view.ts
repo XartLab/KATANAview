@@ -3,7 +3,14 @@ import type { ChartModel, Extent } from '../model/chart-model'
 import { paneAt, type PaneInfo } from '../model/panes'
 import { TimeMarks } from '../model/time-ticks'
 import { FootprintCache } from '../render/footprint'
-import type { Bar, ChartMouseEvent, CrosshairEvent, ExternalCrosshair, VisibleRangeEvent } from '../model/types'
+import type {
+  Bar,
+  ChartMouseEvent,
+  ChartRegion,
+  CrosshairEvent,
+  ExternalCrosshair,
+  VisibleRangeEvent,
+} from '../model/types'
 import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion'
 import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -75,6 +82,8 @@ export type ChartView = {
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
   paneInfo(): PaneInfo[]
+  /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪。 */
+  regionAt(x: number, y: number): ChartRegion
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
@@ -127,7 +136,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let lastFrameAt = 0
   const priceFaders = new Map<string, Fader<number>>()
   const timeFader = new Fader<{ time: number; label: string }>()
-  const leftFader = new Fader<number>()
+  const secondaryFader = new Fader<number>()
   const marks = new TimeMarks()
   const footprints = new FootprintCache()
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
@@ -265,23 +274,23 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       })
   }
 
-  function leftAxis(): Frame['leftAxis'] {
-    const price = model.leftScale()
-    return price ? { price, format: model.leftFormat() } : undefined
+  function secondaryAxis(): Frame['secondaryAxis'] {
+    const price = model.secondaryScale()
+    return price ? { price, format: model.secondaryFormat() } : undefined
   }
 
-  /** 这一帧的刻度，带淡入淡出。百分比坐标的刻度随基准变，不做淡入淡出。 */
+  /** 这一帧的刻度，带淡入淡出。百分比、以 100 为基准的坐标的刻度随基准变，不做淡入淡出。 */
   function fadedTicks(base: Frame, now: number): Frame['ticks'] {
     const raw = tickCandidates(base)
     const instant = snapTicks
     snapTicks = false
     for (const id of priceFaders.keys()) if (!model.panes.some((pane) => pane.id === id)) priceFaders.delete(id)
-    leftFader.sync(
-      raw.left.map((value) => [String(value), value] as const),
+    secondaryFader.sync(
+      raw.secondary.map((value) => [String(value), value] as const),
       now,
       instant,
     )
-    const leftTicks = leftFader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
+    const secondaryTicks = secondaryFader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
     const priceTicks = model.panes.map((pane, index) => {
       let fader = priceFaders.get(pane.id)
       if (!fader) {
@@ -291,7 +300,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       fader.sync(
         raw.price[index].map((value) => [String(value), value] as const),
         now,
-        instant || pane.price.mode === 'percent',
+        instant || pane.price.relative,
       )
       return fader.entries(now).map((entry) => ({ price: entry.value, alpha: entry.alpha }))
     })
@@ -304,11 +313,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const index = indexOfTime(shown, entry.value.time)
       return index < 0 ? [] : [{ index, label: entry.value.label, alpha: entry.alpha }]
     })
-    return { price: priceTicks, time: timeTicks, left: leftTicks }
+    return { price: priceTicks, time: timeTicks, secondary: secondaryTicks }
   }
 
   const ticksMoving = (now: number) =>
-    timeFader.active(now) || leftFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
+    timeFader.active(now) || secondaryFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
 
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
@@ -325,7 +334,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       marks,
       footprints,
       primitives,
-      leftAxis: leftAxis(),
+      secondaryAxis: secondaryAxis(),
       last: model.last(),
       reveal: reveal
         ? { before: reveal.before, alpha: 1 - Math.min(1, (now - reveal.start) / MOTION.prependRevealMs) }
@@ -387,7 +396,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     }
     for (const series of model.added) {
       const label = model.seriesLabel(series)
-      if (label?.axis === 'right') samples.push(label.text)
+      if (label?.axis === 'primary') samples.push(label.text)
     }
     const { countdown, note } = model.options.lastPrice
     if (countdown && note) {
@@ -399,20 +408,27 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
   }
 
-  /** 左价格轴要多宽：跟右轴一样按最宽的胶囊文字量（左轴的上下沿、左轴上序列的最新值），最少 56px；没有左轴是 0。 */
-  function measureLeft() {
-    const left = model.leftScale()
-    if (!left) return 0
+  /** 副价格轴要多宽：跟主价格轴一样按最宽的胶囊文字量（副轴的上下沿、副轴上序列的最新值），最少 56px；没有副轴是 0。 */
+  function measureSecondary() {
+    const secondary = model.secondaryScale()
+    if (!secondary) return 0
     const ctx = surface.mainCtx
     ctx.font = pillFont(model.options.font, layout.dpr)
-    const format = model.leftFormat()
-    const samples = [format(left.priceAt(0)), format(left.priceAt(left.height))]
+    const format = model.secondaryFormat()
+    const samples = [format(secondary.priceAt(0)), format(secondary.priceAt(secondary.height))]
     for (const series of model.added) {
       const label = model.seriesLabel(series)
-      if (label?.axis === 'left') samples.push(label.text)
+      if (label?.axis === 'secondary') samples.push(label.text)
     }
     const widest = Math.max(...samples.map((text) => ctx.measureText(text).width)) / layout.dpr
     return Math.max(MIN_AXIS_WIDTH, axisWidthFor(widest))
+  }
+
+  /** 左右两列价格轴各多宽：主价格轴在 `priceScale.side` 那一列，副价格轴在另一列；没有的那一列是 0（主价格轴放左边又没有副轴时右边没有轴）。 */
+  function measureColumns() {
+    const primary = measureAxis()
+    const secondary = measureSecondary()
+    return model.mainSide() === 'right' ? { right: primary, left: secondary } : { right: secondary, left: primary }
   }
 
   function relayout(device?: DeviceSize) {
@@ -499,10 +515,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const how = snapScales ? 'snap' : 'ease'
       snapScales = false
       model.fit(shown, how, layout.paneWidth, primitiveExtent)
-      const width = measureAxis()
-      const left = measureLeft()
-      if (Math.abs(width - layout.axisWidth) > 2 || Math.abs(left - layout.leftWidth) > 2) {
-        applyAxisWidth(width, left)
+      const columns = measureColumns()
+      if (Math.abs(columns.right - layout.axisWidth) > 2 || Math.abs(columns.left - layout.leftWidth) > 2) {
+        applyAxisWidth(columns.right, columns.left)
         model.fit(shown, how, layout.paneWidth, primitiveExtent)
       }
       for (const scale of model.priceScales()) if (scale.ease(dt)) moving = true
@@ -744,6 +759,14 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     setCrosshair: setExternalCrosshair,
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
     paneInfo: () => model.paneInfo(layout.leftWidth),
+    regionAt(x, y) {
+      const where = interaction.region(x - layout.leftWidth, y)
+      if (where === 'pane' || where === 'time' || where === 'separator' || where === 'corner')
+        return { kind: where === 'pane' ? 'plot' : where }
+      const side = x < layout.leftWidth ? 'left' : 'right'
+      const pane = where === 'secondary' ? model.mainPane : model.panes[interaction.paneAt(y)]
+      return { kind: 'price', side, pane: pane.id, secondary: where === 'secondary' }
+    },
     subscribePanes: (listener) => subscribe(paneListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),

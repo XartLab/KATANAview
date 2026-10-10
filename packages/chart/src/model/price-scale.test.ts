@@ -71,6 +71,79 @@ describe('价格轴：对数与百分比', () => {
   })
 })
 
+describe('价格轴：以 100 为基准', () => {
+  it('第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比；标签是普通的数，不带符号与百分号', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(90, 120, 100)
+    expect(scale.toT(100)).toBe(100)
+    expect(scale.toT(110)).toBeCloseTo(110)
+    expect(scale.toT(95)).toBeCloseTo(95)
+    expect(scale.format(110, 2)).toBe('110.00')
+    expect(scale.format(95, 2)).toBe('95.00')
+    expect(scale.format(100, 2)).toBe('100.00')
+  })
+
+  it('基准不是 100 时按涨跌幅换算：基准 50 的品种涨到 55 是 110，跌到 40 是 80', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(40, 60, 50)
+    expect(scale.format(55, 2)).toBe('110.00')
+    expect(scale.format(40, 2)).toBe('80.00')
+    expect(scale.fromT(scale.toT(47.5))).toBeCloseTo(47.5)
+    // 基准换了（可见范围平移），同一个价格的读数跟着变。
+    scale.autoFit(40, 60, 55)
+    expect(scale.format(55, 2)).toBe('100.00')
+  })
+
+  it('价格 ↔ 位置往返；刻度落在整齐的数上，y 对得上价格，基准那一格（100）有刻度', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(95, 130, 100)
+    expect(scale.priceAt(scale.yOf(117.3))).toBeCloseTo(117.3)
+    const ticks = scale.ticks(40)
+    expect(ticks.length).toBeGreaterThan(2)
+    for (const tick of ticks) {
+      const shown = scale.toT(tick.price)
+      expect(Number(shown.toPrecision(3))).toBeCloseTo(shown, 9)
+      expect(tick.y).toBeCloseTo(scale.yOf(tick.price))
+    }
+    expect(ticks.map((tick) => scale.format(tick.price, 2))).toContain('100.00')
+  })
+
+  it('跟百分比一样随基准直接到位：不走包络、不缓动', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(100, 110, 100)
+    scale.hold(true)
+    scale.autoFit(100, 140, 100, 'ease')
+    // 上边距 10%：140 往上再留 (140 − 100) ÷ 0.8 × 0.1 = 5，一步到位，没有包络多留的 8%。
+    expect(scale.toT(scale.priceAt(0))).toBeCloseTo(145)
+  })
+})
+
+describe('价格轴：锁定价格与 K 线比例', () => {
+  it('比例是每像素的价格范围乘每根 K 线的像素宽；按比例重定范围时中心不动、转手动', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150)
+    const [low, high] = [scale.priceAt(500), scale.priceAt(0)]
+    const ratio = scale.ratio(10)
+    expect(ratio).toBeCloseTo(((high - low) / 500) * 10)
+    // K 线间距放大一倍：范围缩一半，中心还是原来的中心。
+    scale.holdRatio(ratio, 20)
+    expect(scale.autoScale).toBe(false)
+    expect(scale.priceAt(0) - scale.priceAt(500)).toBeCloseTo((high - low) / 2)
+    expect((scale.priceAt(0) + scale.priceAt(500)) / 2).toBeCloseTo((high + low) / 2)
+    // 间距缩小到一半：范围放大一倍。
+    scale.holdRatio(ratio, 5)
+    expect(scale.priceAt(0) - scale.priceAt(500)).toBeCloseTo((high - low) * 2)
+  })
+
+  it('百分比坐标里比例按变换后的坐标算', () => {
+    const scale = make({ mode: 'percent' })
+    scale.autoFit(90, 120, 100)
+    const ratio = scale.ratio(8)
+    scale.holdRatio(ratio, 16)
+    expect(scale.toT(scale.priceAt(0)) - scale.toT(scale.priceAt(500))).toBeCloseTo((ratio * 500) / 16)
+  })
+})
+
 describe('价格刻度', () => {
   it('取整齐的步长，间距不小于给定像素', () => {
     const scale = make()

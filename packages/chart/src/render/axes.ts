@@ -1,9 +1,9 @@
 import { PANE_SEPARATOR } from '../model/panes'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
-import type { FadedPriceTick, FadedTimeTick, Frame, PaneView } from './frame'
+import type { FadedPriceTick, FadedTimeTick, Frame, Layout, PaneView } from './frame'
 import { labelBand, paintValueLabels, PILL, type PlacedLabel } from './price-labels'
 
-// 网格与坐标轴：轴底色与轴线、窗格分隔线、价格与时间刻度文字（带淡入淡出的透明度）；左价格轴（有序列放在左轴上才有）。
+// 网格与坐标轴：轴底色与轴线、窗格分隔线、价格与时间刻度文字（带淡入淡出的透明度）；副价格轴（有序列放在主价格轴另一边才有）。
 
 /** 价格轴上被标签占着的竖向范围（窗格内的 y）。 */
 export type Band = { top: number; bottom: number }
@@ -47,7 +47,24 @@ export function drawGrid(
   ctx.globalAlpha = 1
 }
 
-/** occupied：每格价格轴上被标签占着的范围，那里的刻度文字不画。 */
+/**
+ * 一列价格轴上刻度文字的位置：画在平移到绘图区之后的坐标系里，右列字靠左、从绘图区右边起留三角与内边距；左列字靠右、
+ * 靠绘图区那边（左列在整张图里从 0 到 leftWidth，位置按整张图取整再平移回来）。
+ */
+function tickText(layout: Layout, side: 'left' | 'right') {
+  const { dpr } = layout
+  return side === 'right'
+    ? { align: 'left' as const, x: px(layout.paneWidth + PILL.notch + PILL.padding, dpr) }
+    : {
+        align: 'right' as const,
+        x: px(layout.leftWidth - PILL.notch - PILL.padding, dpr) - px(layout.leftWidth, dpr),
+      }
+}
+
+/**
+ * 坐标轴：两列价格轴（右、左，没有的那列宽是 0 不画）与时间轴的底色、轴线、窗格分隔线，主价格轴的刻度文字（在 `priceScale.side`
+ * 那一列，管全部窗格）与时间刻度；副价格轴的在 drawSecondaryAxis。occupied：每格价格轴上被标签占着的范围，那里的刻度文字不画。
+ */
 export function drawAxes(
   ctx: Ctx,
   frame: Frame,
@@ -60,29 +77,35 @@ export function drawAxes(
   const { dpr } = layout
   const colors = options.colors
   const line = Math.max(1, Math.floor(dpr))
+  const hasRight = layout.axisWidth > 0
+  const leftWidth = px(layout.leftWidth, dpr)
   ctx.fillStyle = colors.background
-  ctx.fillRect(px(layout.paneWidth, dpr), 0, px(layout.axisWidth, dpr) + 1, px(layout.height, dpr))
+  if (hasRight) ctx.fillRect(px(layout.paneWidth, dpr), 0, px(layout.axisWidth, dpr) + 1, px(layout.height, dpr))
+  if (leftWidth > 0) ctx.fillRect(-leftWidth, 0, leftWidth, px(layout.height, dpr))
   ctx.fillRect(0, px(layout.paneHeight, dpr), px(layout.width, dpr), px(layout.axisHeight, dpr) + 1)
   ctx.fillStyle = colors.axisLine
-  ctx.fillRect(px(layout.paneWidth, dpr), 0, line, px(layout.paneHeight, dpr))
+  if (hasRight) ctx.fillRect(px(layout.paneWidth, dpr), 0, line, px(layout.paneHeight, dpr))
+  if (leftWidth > 0) ctx.fillRect(-line, 0, line, px(layout.paneHeight, dpr))
   ctx.fillRect(0, px(layout.paneHeight, dpr), px(layout.width, dpr), line)
-  for (const pane of panes.slice(0, -1))
-    ctx.fillRect(0, px(pane.top + pane.height, dpr), px(layout.width, dpr), Math.max(line, px(PANE_SEPARATOR, dpr)))
+  if (leftWidth > 0) ctx.fillRect(-leftWidth, px(layout.paneHeight, dpr), leftWidth, line)
+  for (const pane of panes.slice(0, -1)) {
+    const y = px(pane.top + pane.height, dpr)
+    const thick = Math.max(line, px(PANE_SEPARATOR, dpr))
+    ctx.fillRect(0, y, px(layout.width, dpr), thick)
+    if (leftWidth > 0) ctx.fillRect(-leftWidth, y, leftWidth, thick)
+  }
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = colors.text
   ctx.textBaseline = 'middle'
-  ctx.textAlign = 'left'
+  const text = tickText(layout, options.priceScale.side)
+  ctx.textAlign = text.align
   const size = fontSize(options.font)
   panes.forEach((pane, index) => {
     for (const tick of priceTicks[index] ?? []) {
       const y = pane.price.yOf(tick.price)
       if (y < 6 || y > pane.height - 6 || tickHidden(y, size, occupied[index] ?? [])) continue
       ctx.globalAlpha = tick.alpha
-      ctx.fillText(
-        pane.format(tick.price),
-        px(layout.paneWidth + PILL.notch + PILL.padding, dpr),
-        px(pane.top + y, dpr),
-      )
+      ctx.fillText(pane.format(tick.price), text.x, px(pane.top + y, dpr))
     }
   })
   ctx.textAlign = 'center'
@@ -96,10 +119,10 @@ export function drawAxes(
 }
 
 /**
- * 左价格轴（#144）：跟右轴镜像，在整张图的坐标系里画（左轴从 0 到 leftWidth）。底色铺满整列，靠绘图区那边一条轴线；
- * 时间轴的线与窗格分隔线接过来。刻度与标签只在主图那一格（加上的序列只在主图上），字靠绘图区右对齐；被标签盖住的刻度不画。
+ * 副价格轴（#144，有序列放在主价格轴另一边的价格轴上才有）：跟主价格轴镜像，在主价格轴的另一边那一列里（列的底色与轴线
+ * 在 drawAxes 里画）。刻度与标签只在主图那一格（加上的序列只在主图上），被标签盖住的刻度不画。画在平移到绘图区之后的坐标系里。
  */
-export function drawLeftAxis(
+export function drawSecondaryAxis(
   ctx: Ctx,
   frame: Frame,
   panes: readonly PaneView[],
@@ -107,35 +130,28 @@ export function drawLeftAxis(
   labels: readonly PlacedLabel[],
 ) {
   const { layout, options } = frame
-  const axis = frame.leftAxis
-  if (!axis || layout.leftWidth <= 0) return
+  const axis = frame.secondaryAxis
+  const side = options.priceScale.side === 'right' ? 'left' : 'right'
+  if (!axis || (side === 'left' ? layout.leftWidth : layout.axisWidth) <= 0) return
   const { dpr } = layout
   const colors = options.colors
-  const line = Math.max(1, Math.floor(dpr))
-  const width = px(layout.leftWidth, dpr)
-  ctx.fillStyle = colors.background
-  ctx.fillRect(0, 0, width, px(layout.height, dpr))
-  ctx.fillStyle = colors.axisLine
-  ctx.fillRect(width - line, 0, line, px(layout.paneHeight, dpr))
-  ctx.fillRect(0, px(layout.paneHeight, dpr), width, line)
-  for (const pane of panes.slice(0, -1))
-    ctx.fillRect(0, px(pane.top + pane.height, dpr), width, Math.max(line, px(PANE_SEPARATOR, dpr)))
   const main = panes[0]
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = colors.text
   ctx.textBaseline = 'middle'
-  ctx.textAlign = 'right'
+  const text = tickText(layout, side)
+  ctx.textAlign = text.align
   const size = fontSize(options.font)
   const bands = labels.map(labelBand)
   for (const tick of ticks) {
     const y = axis.price.yOf(tick.price)
     if (y < 6 || y > main.height - 6 || tickHidden(y, size, bands)) continue
     ctx.globalAlpha = tick.alpha
-    ctx.fillText(axis.format(tick.price), px(layout.leftWidth - PILL.notch - PILL.padding, dpr), px(main.top + y, dpr))
+    ctx.fillText(axis.format(tick.price), text.x, px(main.top + y, dpr))
   }
   ctx.globalAlpha = 1
   ctx.save()
   ctx.translate(0, px(main.top, dpr))
-  paintValueLabels(ctx, frame, labels, 'left')
+  paintValueLabels(ctx, frame, labels, side)
   ctx.restore()
 }

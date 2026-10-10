@@ -8,10 +8,13 @@
 | `seriesType` | `'candles'` | 16 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
-| `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`。 |
+| `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`（以第一根可见收盘为 0%）/ `indexed`（以 100 为基准：第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比，标签写成 104.32 这样的普通数）。 |
 | `priceScale.inverted` | `false` | 价格轴反转。 |
 | `priceScale.autoScale` | `true` | 自动缩放；拖价格轴会转成手动，双击价格轴回自动。 |
 | `priceScale.marginTop` / `marginBottom` | `0.05` / `0.05` | 自动缩放时上下留的比例。 |
+| `priceScale.side` | `'right'` | 主价格轴在哪一边（`right` / `left`）。序列的 `priceScaleId` 指的是边：跟它同一边的共用主价格轴，另一边的是副价格轴。 |
+| `priceScale.lockRatio` | `false` | 锁定价格与 K 线比例：缩放时间轴时价格范围按每根 K 线的宽度反比伸缩、中心不动，图形的纵横比不变；锁定时不再自动缩放，竖直拖图只平移，拖价格轴拉伸改的就是被锁的比例，双击价格轴、`resetView()` 重新贴合再锁。 |
+| `priceScale.mainOnly` | `false` | 只按主图缩放：主图价格轴的范围只看主序列的 K 线，不算进主图指标、共用主价格轴的序列和可画层给的范围。 |
 | `timeScale.barSpacing` | `8` | 每根的间距（CSS 像素）。 |
 | `timeScale.minBarSpacing` / `maxBarSpacing` | `0.5` / `60` | 缩放的上下限。 |
 | `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
@@ -38,8 +41,8 @@
 |---|---|---|
 | `color` | `'#4fa3ff'` | 线、面积的颜色，也是价格轴上最新值标签的底色。 |
 | `up` / `down` | `null` / `null` | 蜡烛、美国线的涨跌色；`null` 用图的涨跌色。标签按最后一根的涨跌上色。 |
-| `priceScaleId` | `'right'` | `'right'` 跟主序列共用主图价格轴；`'left'` 左价格轴（有序列放上去才画，自己缩放）；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
-| `lastValueVisible` | `true` | 在它的价格轴（右轴或左轴）上标出最新值。叠加轴上的不标。 |
+| `priceScaleId` | `'right'` | `'left'` / `'right'` 是边：跟主价格轴（`priceScale.side`）同一边的共用主图价格轴，另一边的是副价格轴（有序列放上去才画，自己缩放）；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
+| `lastValueVisible` | `true` | 在它的价格轴（主价格轴或副价格轴）上标出最新值。叠加轴上的不标。 |
 | `visible` | `true` | 关了不画、不算进自动缩放、不标最新值，数据照收。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 

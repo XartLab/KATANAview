@@ -4,16 +4,9 @@ import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars,
 import { formatValue } from './format'
 import { layoutPanes, MAIN_STRETCH, STUDY_STRETCH, type PaneBox, type PaneInfo } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import {
-  AddedSeries,
-  DEFAULT_SERIES_OPTIONS,
-  LEFT_SCALE,
-  MAIN_SCALE,
-  type AddedSeriesType,
-  type SeriesOptions,
-} from './series'
+import { AddedSeries, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './series'
 import { TimeScale } from './time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from './types'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial, type ScaleSide } from './types'
 
 // 图表的数据与状态：原始 K 线与显示用的 K 线（平均 K 时是换算后的）、精度、指标实例与输出、窗格（主图 + 每个副图指标一格，
 // 照 lightweight-charts 的窗格：伸缩系数分高度、每格自己的价格轴）、时间轴。只有数据与计算，不碰 DOM、画布与动画。
@@ -88,9 +81,11 @@ export class ChartModel {
   studies: StudyState[] = []
   /** 加上的序列（对比、叠加的品种），按加的先后画；对到主序列的 K 线上，见 model/series.ts。 */
   added: AddedSeries[] = []
-  /** 叠加轴：按 priceScaleId，有序列用才有。 */
+  /** 叠加轴：按 priceScaleId，有序列用才有（主价格轴那一边的 id 不在里面，它就是主价格轴）。 */
   readonly overlays = new Map<string, PriceScale>()
   private paneHeight = 0
+  /** 锁定价格与 K 线比例时被锁的比例（见 PriceScale.ratio）；没锁、锁了还没量到时是 null，下一次 fit 量。 */
+  private lockedRatio: number | null = null
 
   constructor(initial: DeepPartial<ChartOptions>) {
     this.options = mergeOptions(DEFAULT_OPTIONS, initial)
@@ -106,15 +101,17 @@ export class ChartModel {
     this.options = mergeOptions(previous, patch)
     if (patch.timeScale) this.time.setOptions(patch.timeScale)
     if (patch.priceScale) this.price.setOptions(patch.priceScale)
-    // 左价格轴上下留的边距跟主图价格轴一样。
+    const scale = this.options.priceScale
+    // 主价格轴换了边：序列的价格轴 id 指的是哪一边没变，谁是主价格轴、谁是副价格轴跟着换。
+    if (scale.side !== previous.priceScale.side) this.syncOverlays()
+    // 副价格轴上下留的边距跟主图价格轴一样。
     if (patch.priceScale)
-      this.overlays.get(LEFT_SCALE)?.setOptions({
-        marginTop: this.options.priceScale.marginTop,
-        marginBottom: this.options.priceScale.marginBottom,
-      })
+      this.secondaryScale()?.setOptions({ marginTop: scale.marginTop, marginBottom: scale.marginBottom })
+    // 锁定比例：刚锁上、或换了坐标（比例的单位变了）就在下一次 fit 重新量。
+    if (!scale.lockRatio || scale.mode !== previous.priceScale.mode || !previous.priceScale.lockRatio)
+      this.lockedRatio = null
     if (this.options.seriesType !== previous.seriesType || this.options.precision !== previous.precision)
       this.rebuildDisplay()
-    const scale = this.options.priceScale
     return {
       restyled:
         this.options.seriesType !== previous.seriesType ||
@@ -127,6 +124,8 @@ export class ChartModel {
 
   setData(bars: readonly Bar[]) {
     for (const pane of this.panes) pane.price.resetFit()
+    // 换了品种或周期：锁着的比例是上一份数据的价格尺度，重新量。
+    this.lockedRatio = null
     for (const scale of this.overlays.values()) scale.resetFit()
     this.raw = normalizeBars(bars)
     this.rebuildDisplay()
@@ -189,37 +188,53 @@ export class ChartModel {
     this.syncOverlays()
   }
 
+  /** 主价格轴在哪一边，也是序列用这个 priceScaleId 就跟主序列共用主价格轴。 */
+  mainSide(): ScaleSide {
+    return this.options.priceScale.side
+  }
+
+  /** 副价格轴在主价格轴的另一边。 */
+  secondarySide(): ScaleSide {
+    return this.mainSide() === 'right' ? 'left' : 'right'
+  }
+
   /** 序列画在哪个价格轴上。 */
   scaleOf(series: AddedSeries): PriceScale {
-    return series.options.priceScaleId === MAIN_SCALE ? this.price : this.overlays.get(series.options.priceScaleId)!
+    return series.options.priceScaleId === this.mainSide()
+      ? this.price
+      : this.overlays.get(series.options.priceScaleId)!
   }
 
   /**
-   * 叠加轴与左价格轴跟着序列：有序列用的建出来，没人用的去掉（左轴也是，没有序列放在左轴上就不画，照 TradingView）。
-   * 左轴是常规坐标、自己缩放，上下边距跟主图价格轴一样；叠加轴见 OVERLAY_SCALE。
+   * 叠加轴与副价格轴跟着序列：有序列用的建出来，没人用的去掉（副价格轴也是，没有序列放在上面就不画，照 TradingView）。
+   * 副价格轴是常规坐标、自己缩放，上下边距跟主图价格轴一样；叠加轴见 OVERLAY_SCALE。
    */
   private syncOverlays() {
-    const wanted = new Set(this.added.map((series) => series.options.priceScaleId).filter((id) => id !== MAIN_SCALE))
+    const main = this.mainSide()
+    const wanted = new Set(this.added.map((series) => series.options.priceScaleId).filter((id) => id !== main))
     for (const id of this.overlays.keys()) if (!wanted.has(id)) this.overlays.delete(id)
     for (const id of wanted) {
       if (this.overlays.has(id)) continue
       const { marginTop, marginBottom } = this.options.priceScale
-      const scale = new PriceScale(id === LEFT_SCALE ? { ...OVERLAY_SCALE, marginTop, marginBottom } : OVERLAY_SCALE)
+      const scale = new PriceScale(
+        id === this.secondarySide() ? { ...OVERLAY_SCALE, marginTop, marginBottom } : OVERLAY_SCALE,
+      )
       scale.setHeight(this.mainPane.box.height)
       this.overlays.set(id, scale)
     }
   }
 
-  /** 左价格轴；没有序列放在左轴上时是 null。 */
-  leftScale(): PriceScale | null {
-    return this.overlays.get(LEFT_SCALE) ?? null
+  /** 副价格轴（在主价格轴的另一边）；没有序列放在上面时是 null。 */
+  secondaryScale(): PriceScale | null {
+    return this.overlays.get(this.secondarySide()) ?? null
   }
 
-  /** 左价格轴的数字格式：按放在左轴上的序列里最多的小数位。 */
-  leftFormat(): (value: number) => string {
+  /** 副价格轴的数字格式：按放在上面的序列里最多的小数位。 */
+  secondaryFormat(): (value: number) => string {
+    const side = this.secondarySide()
     const digits = Math.max(
       0,
-      ...this.added.filter((series) => series.options.priceScaleId === LEFT_SCALE).map((series) => series.precision),
+      ...this.added.filter((series) => series.options.priceScaleId === side).map((series) => series.precision),
     )
     return (value) => value.toFixed(digits)
   }
@@ -227,16 +242,18 @@ export class ChartModel {
   /**
    * 各序列这一帧画的点（fit 时算）。百分比坐标照 lightweight-charts 的 Percentage 模式（「according the first visible value」）：
    * 跟主序列共用主图价格轴的序列按自己可见的第一个值算百分比，做法是把它的值乘上 主序列基准 / 自己的基准，
-   * 换算到主序列的基准上，价格轴、自动缩放、标签就都按主序列的一套算。可见范围里一个都没对上的这一帧不画。
+   * 换算到主序列的基准上，价格轴、自动缩放、标签就都按主序列的一套算。以 100 为基准同理（各品种的第一个值都记为 100，
+   * 照 TradingView：「set it to 100 for all the symbols that you want to compare」）。可见范围里一个都没对上的这一帧不画。
    */
   private prepareSeries(from: number, to: number, base: number) {
-    const percent = this.price.mode === 'percent'
+    const relative = this.price.relative
+    const main = this.mainSide()
     for (const series of this.added) {
       if (!series.options.visible) {
         series.prepare(from, to, null)
         continue
       }
-      if (!percent || series.options.priceScaleId !== MAIN_SCALE) {
+      if (!relative || series.options.priceScaleId !== main) {
         series.prepare(from, to, 1)
         continue
       }
@@ -251,24 +268,24 @@ export class ChartModel {
   }
 
   /**
-   * 序列在价格轴上的最新值标签：在主图价格轴或左价格轴上、开着 lastValueVisible、算得出最新值的才有（叠加轴没有坐标轴）。
-   * 主图价格轴是百分比坐标时写百分比（值已换算到主序列的基准上），别的写价格（按序列自己的精度）。
+   * 序列在价格轴上的最新值标签：在主价格轴或副价格轴上、开着 lastValueVisible、算得出最新值的才有（叠加轴没有坐标轴）。
+   * 主价格轴是百分比或以 100 为基准的坐标时写那种坐标的值（值已换算到主序列的基准上），别的写价格（按序列自己的精度）。
    */
-  seriesLabel(series: AddedSeries): { price: number; text: string; axis: 'right' | 'left' } | null {
+  seriesLabel(series: AddedSeries): { price: number; text: string; axis: 'primary' | 'secondary' } | null {
     const value = series.lastValue
     const id = series.options.priceScaleId
     if (
       value === null ||
       !series.options.visible ||
       !series.options.lastValueVisible ||
-      (id !== MAIN_SCALE && id !== LEFT_SCALE)
+      (id !== this.mainSide() && id !== this.secondarySide())
     )
       return null
-    if (id === LEFT_SCALE) return { price: value, text: value.toFixed(series.precision), axis: 'left' }
+    if (id === this.secondarySide()) return { price: value, text: value.toFixed(series.precision), axis: 'secondary' }
     return {
       price: value,
-      text: this.price.mode === 'percent' ? this.price.format(value, this.precision) : value.toFixed(series.precision),
-      axis: 'right',
+      text: this.price.relative ? this.price.format(value, this.precision) : value.toFixed(series.precision),
+      axis: 'primary',
     }
   }
 
@@ -399,32 +416,36 @@ export class ChartModel {
     if (to < from) return
     const future = Math.ceil(this.time.indexAt(paneWidth) - 0.5)
     const closeOnly = CLOSE_ONLY.has(this.options.seriesType)
+    // 只按主图缩放（TradingView 的 Scale price chart only）：主图价格轴的范围只看主序列，别的都不并进来。
+    const { mainOnly } = this.options.priceScale
     const range: Extent = { low: Infinity, high: -Infinity }
     for (let index = from; index <= to; index++) {
       const bar = bars[index]
       range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
     }
-    for (const state of this.studies)
-      if (state.def.overlay && state.spec.visible !== false && state.output)
-        studyExtent(state.output, from, future, range)
+    if (!mainOnly)
+      for (const state of this.studies)
+        if (state.def.overlay && state.spec.visible !== false && state.output)
+          studyExtent(state.output, from, future, range)
     const base = this.display[from].close
     this.prepareSeries(from, to, base)
     // 跟主序列共用主图价格轴的序列并进主图的范围；叠加轴各算各的。
     const overlays = new Map<string, Extent>()
+    const main = this.mainSide()
     for (const series of this.added) {
       if (!series.options.visible) continue
       const id = series.options.priceScaleId
-      if (id === MAIN_SCALE) {
-        seriesExtent(series, from, to, range)
+      if (id === main) {
+        if (!mainOnly) seriesExtent(series, from, to, range)
         continue
       }
       const own = overlays.get(id) ?? { low: Infinity, high: -Infinity }
       seriesExtent(series, from, to, own)
       overlays.set(id, own)
     }
-    extra('main', from, to, range)
-    this.price.autoFit(range.low, range.high, base, how)
+    if (!mainOnly) extra('main', from, to, range)
+    this.fitMain(range, base, how)
     for (const [id, own] of overlays)
       if (Number.isFinite(own.low) && Number.isFinite(own.high))
         this.overlays.get(id)!.autoFit(own.low, own.high, own.low, how)
@@ -442,6 +463,50 @@ export class ChartModel {
       extra(pane.id, from, to, own)
       if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
     }
+  }
+
+  /**
+   * 主图价格轴贴合。锁定价格与 K 线比例时（照 TradingView 的 Lock price to bar ratio）不自动贴合：锁上那一刻的比例被记下
+   * （没贴合过的先贴合一次再记），之后每次按现在的 K 线间距重定范围，所以缩放时间轴价格轴跟着伸缩、平移与竖直拖图不影响比例。
+   * 行为按 FYERS 帮助页对同一选项的描述（「locks the proportion between price movement on the Y-axis and time on the X-axis」，
+   * 2026-10-10 读自 support.fyers.in）；TradingView 自己的帮助中心只列了选项名（「price to bar ratio lock」），没写行为。
+   */
+  private fitMain(range: Extent, base: number, how: 'snap' | 'ease') {
+    const scale = this.price
+    if (!this.options.priceScale.lockRatio) {
+      this.lockedRatio = null
+      scale.autoFit(range.low, range.high, base, how)
+      return
+    }
+    const spacing = this.time.barSpacing
+    if (this.lockedRatio === null) {
+      if (scale.isFitted) scale.autoFit(range.low, range.high, base, how)
+      else scale.autoFit(range.low, range.high, base, 'snap', true)
+      this.lockedRatio = scale.ratio(spacing)
+    } else scale.autoFit(range.low, range.high, base, how)
+    scale.holdRatio(this.lockedRatio, spacing)
+  }
+
+  /** 拖价格轴、滚轮拉伸某一格：锁着比例时，主图这一格拉伸的就是被锁的比例（时间轴缩放之后照新比例走）。 */
+  stretchPane(index: number, factor: number) {
+    const pane = this.panes[index]
+    if (!pane) return
+    pane.price.stretch(factor)
+    if (pane === this.mainPane && this.lockedRatio !== null) this.lockedRatio = pane.price.ratio(this.time.barSpacing)
+  }
+
+  /** 双击价格轴、重置视图：回到自动缩放；主图锁着比例时重新贴合一次再锁（锁不被解开）。 */
+  resetPane(index: number) {
+    const pane = this.panes[index]
+    if (!pane) return
+    if (pane === this.mainPane && this.options.priceScale.lockRatio) {
+      pane.price.resetFit()
+      this.lockedRatio = null
+    } else pane.price.setOptions({ autoScale: true })
+  }
+
+  resetPanes() {
+    this.panes.forEach((_, index) => this.resetPane(index))
   }
 
   /** 某一根上各指标的读数（图例用）；index 为 null 时读最新一根。 */

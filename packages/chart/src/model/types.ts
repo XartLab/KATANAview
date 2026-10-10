@@ -236,7 +236,13 @@ export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
 /** 买一、卖一的价格；某一侧没有（空盘口）是 null。 */
 export type BidAsk = { bid: number | null; ask: number | null }
 
-export type PriceScaleMode = 'normal' | 'log' | 'percent'
+/**
+ * 价格轴的坐标：常规、对数、百分比（以可见的第一根收盘为 0%）、以 100 为基准（indexed，照 TradingView 的 Indexed to 100：
+ * 可见的第一根收盘记为 100，之后每个值是 100 加上相对它的涨跌百分比）。
+ */
+export type PriceScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
+/** 价格轴在哪一边。 */
+export type ScaleSide = 'left' | 'right'
 export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
 export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
@@ -273,7 +279,25 @@ export type ChartOptions = {
   colors: ChartColors
   /** 价格小数位；null = 从数据推断。 */
   precision: number | null
-  priceScale: { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
+  priceScale: {
+    mode: PriceScaleMode
+    inverted: boolean
+    autoScale: boolean
+    marginTop: number
+    marginBottom: number
+    /**
+     * 主价格轴（主图与副图的价格轴）放哪一边（照 TradingView 的 Move scale to left / right）；默认右。另一边留给副价格轴
+     * （加上的序列给了 priceScaleId 'left' / 'right' 中跟它相反的那个）。
+     */
+    side: ScaleSide
+    /**
+     * 锁定价格与 K 线的比例（照 TradingView 的 Lock price to bar ratio）：锁上那一刻每像素的价格范围与每根 K 线的像素宽之积被记下，
+     * 之后缩放时间轴（K 线间距变了）价格范围跟着按比例伸缩，K 线与趋势线的夹角不变。锁着时自动缩放不起作用；拖价格轴拉伸改的是被锁的比例。
+     */
+    lockRatio: boolean
+    /** 自动缩放只看主序列（照 TradingView 的 Scale price chart only）：叠加指标、比较品种、可画层要的价格范围都不再并进来。 */
+    mainOnly: boolean
+  }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
   crosshair: { mode: CrosshairMode }
   grid: GridMode
@@ -335,7 +359,16 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   seriesType: 'candles',
   colors: DEFAULT_COLORS,
   precision: null,
-  priceScale: { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.05, marginBottom: 0.05 },
+  priceScale: {
+    mode: 'normal',
+    inverted: false,
+    autoScale: true,
+    marginTop: 0.05,
+    marginBottom: 0.05,
+    side: 'right',
+    lockRatio: false,
+    mainOnly: false,
+  },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
   crosshair: { mode: 'normal' },
   grid: 'none',
@@ -386,6 +419,15 @@ export type ChartMouseEvent = {
   price: number | null
   hovered: string | null
 }
+
+/**
+ * 图表里某个点落在哪（宿主按它决定右键菜单等）：plot 绘图区；time 时间轴；separator 窗格之间的分隔条；
+ * corner 两条轴交界的角；price 价格轴——side 是它在图表的哪一边，pane 是哪一格，secondary 为 true 表示是主图的第二条价格轴
+ * （对比序列等不共用主价格轴的那条），不是跟主序列共用的那条。
+ */
+export type ChartRegion =
+  | { kind: 'plot' | 'time' | 'separator' | 'corner' }
+  | { kind: 'price'; side: ScaleSide; pane: string; secondary: boolean }
 
 /**
  * 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。

@@ -11,6 +11,18 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **More price scale options.** `priceScale.mode: 'indexed'` draws the scale as TradingView's "Indexed to
+  100": the first visible close is 100 and later values are 100 plus their percentage change from it,
+  written as plain numbers; series added on the main scale are indexed from their own first visible value,
+  so symbols start from the same 100. `priceScale.side` puts the main price axis on the left or the
+  right, and a series' `priceScaleId` of `'left'` or `'right'` now names a side: the series on the main
+  axis's side share it and the ones on the other side get their own axis. `priceScale.lockRatio` locks
+  the price-to-bar ratio — zooming the time axis stretches or squeezes the price range so the
+  chart keeps its shape, dragging the price axis changes the locked ratio, and a double-click re-fits
+  and locks again. `priceScale.mainOnly` keeps the range to the main series' bars, ignoring overlay
+  indicators, compared symbols and primitives. `chart.regionAt(x, y)` says whether a point is on the plot,
+  a price axis (which side, which pane, main or second axis), the time axis, a separator or the corner,
+  so a host can open a price-axis menu of its own.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
