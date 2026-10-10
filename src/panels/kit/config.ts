@@ -235,6 +235,7 @@ export function isLayer(value: unknown): value is Layer {
     typeof layer.ref === 'string' &&
     layer.ref.length <= 64 &&
     typeof layer.hidden === 'boolean' &&
+    (layer.collapsed === undefined || typeof layer.collapsed === 'boolean') &&
     (layer.params === undefined || isLayerParams(layer.params))
   )
 }
@@ -247,11 +248,11 @@ export function addLayer(config: PanelConfig, ref: string, id: string, params?: 
   return { ...config, layers: [...config.layers, layer] }
 }
 
-/** 改一个图层：显示、参数（整份替换，空对象 = 全部恢复默认）、移除。 */
+/** 改一个图层：显示、折叠、参数（整份替换，空对象 = 全部恢复默认）、移除。 */
 export function updateLayer(
   config: PanelConfig,
   id: string,
-  change: { hidden?: boolean; remove?: boolean; params?: LayerParams },
+  change: { hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams },
 ): PanelConfig | string {
   if (!config.layers.some((layer) => layer.id === id)) return `没有图层 ${id}`
   if (change.params !== undefined && !isLayerParams(change.params)) return '参数不合法'
@@ -259,12 +260,25 @@ export function updateLayer(
   const layers = config.layers.map((layer) => {
     if (layer.id !== id) return layer
     const next: Layer = { ...layer, ...(change.hidden !== undefined ? { hidden: change.hidden } : {}) }
+    if (change.collapsed === true) next.collapsed = true
+    else if (change.collapsed === false) delete next.collapsed
     if (change.params !== undefined) {
       if (Object.keys(change.params).length > 0) next.params = { ...change.params }
       else delete next.params
     }
     return next
   })
+  return { ...config, layers }
+}
+
+/** 图层挪到第 to 位（副图的先后）：跟 moveColumn 一样，下标超出夹到头 / 尾。 */
+export function moveLayer(config: PanelConfig, id: string, to: number): PanelConfig | string {
+  const from = config.layers.findIndex((layer) => layer.id === id)
+  if (from < 0) return `没有图层 ${id}`
+  const target = Math.max(0, Math.min(config.layers.length - 1, Math.trunc(to)))
+  if (target === from) return config
+  const layers = [...config.layers]
+  layers.splice(target, 0, layers.splice(from, 1)[0])
   return { ...config, layers }
 }
 

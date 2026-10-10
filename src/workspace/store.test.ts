@@ -272,6 +272,24 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
+  it('副图的折叠与先后走 panelAction：layer 的 collapsed、moveLayer；最大化存在设置 maximizedPane 里', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const config = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    controller.panelAction(id, { type: 'addLayer', ref: 'macd' })
+    const [rsi, macd] = config().layers.map((layer) => layer.id)
+    expect(controller.panelAction(id, { type: 'layer', id: rsi, collapsed: true }).ok).toBe(true)
+    expect(config().layers[0].collapsed).toBe(true)
+    expect(controller.panelAction(id, { type: 'moveLayer', id: macd, to: 0 }).ok).toBe(true)
+    expect(config().layers.map((layer) => layer.ref)).toEqual(['macd', 'rsi'])
+    expect(controller.panelAction(id, { type: 'moveLayer', id: 'gone', to: 0 })).toMatchObject({ ok: false })
+    expect(controller.panelAction(id, { type: 'set', key: 'maximizedPane', value: macd }).ok).toBe(true)
+    expect(config().settings.maximizedPane).toBe(macd)
+    controller.panelAction(id, { type: 'layer', id: rsi, collapsed: false })
+    expect('collapsed' in config().layers[1]).toBe(false)
+  })
+
   it('加图层可以带参数（只存与默认值不同的项）；参数不合法的不加', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

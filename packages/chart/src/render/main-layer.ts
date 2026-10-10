@@ -43,6 +43,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     .filter((study) => study.visible && study.output.marks)
     .map((study) => study.output.marks!)
   panes.forEach((pane, index) => {
+    if (pane.collapsed) return
     const view = scoped(frame, pane)
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
@@ -90,5 +91,14 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     ctx.restore()
   })
   ctx.restore()
-  if (frame.leftAxis) drawLeftAxis(ctx, frame, panes, ticks.left ?? [], placeLeftLabels(frame, panes[0]))
+  // 主图收成细条（别的格最大化了）时左轴只留底色与分隔线。
+  const mainOpen = !panes[0].collapsed
+  if (frame.leftAxis)
+    drawLeftAxis(
+      ctx,
+      frame,
+      panes,
+      mainOpen ? (ticks.left ?? []) : [],
+      mainOpen ? placeLeftLabels(frame, panes[0]) : [],
+    )
 }

@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Chart navigation and pane buttons.** As in TradingView's Canvas settings, a row of navigation
+  buttons sits at the bottom of the chart (zoom out, zoom in, scroll left, scroll right, reset the
+  chart view), and every indicator pane gets buttons in its top-right corner: move up, move down,
+  collapse and maximise. A collapsed pane shrinks to a thin strip that keeps its legend; a maximised
+  pane takes the whole chart while the other panes, the main chart included, shrink to strips, and
+  restoring brings each pane back to its own state. Two settings on the chart's Canvas page, "导航按钮"
+  and "窗格按钮", choose Always, Hover (the default: navigation buttons appear while the pointer is
+  over the chart, pane buttons only on the pane under it) or Hidden. Collapsed state, the maximised
+  pane and the order of panes are saved with the chart, its templates and the workspace.
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
   the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.

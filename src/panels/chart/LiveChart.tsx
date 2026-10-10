@@ -7,6 +7,7 @@ import {
   studyDef,
   type Bar,
   type BarTimeParts,
+  type ButtonsMode,
   type ChartApi,
   type ChartOptions,
   type Datafeed,
@@ -29,6 +30,7 @@ import { useBidAsk } from './bid-ask'
 import { canvasOptions } from './canvas-appearance'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
+import { paneChangeActions, storedPaneLayout } from './pane-layout'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, timeframeLabel, tpoOptions, type PriceGrid } from './shared'
 import { studyLabel } from './studies'
 import type { ChartStatus } from './trade-feed'
@@ -66,6 +68,8 @@ function token(name: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   return value || fallback
 }
+
+const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
@@ -130,6 +134,7 @@ export function chartOptions(
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal', ...canvas.crosshair },
+    buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
@@ -351,6 +356,23 @@ export function LiveChart({
     return api.subscribeStudyInputs(({ id, inputs }) => {
       const layer = latest.current.instance.config.layers.find((item) => item.id === id)
       if (layer) latest.current.dispatch({ type: 'layer', id, params: { ...layer.params, ...inputs } })
+    })
+  }, [api])
+
+  // 副图的折叠、最大化与先后（存法见 pane-layout.ts）：先后跟着图层走（上面 setStudies）；折叠与最大化整份放进图，
+  // 放在 setStudies 后面，id 才对得上。在图上点按钮时图先改，再存下来，存下来的放回去跟图上一样，什么也不变。
+  const { collapsed, maximized } = storedPaneLayout(ctx.instance.config.layers, ctx.settings)
+  const collapsedKey = collapsed.join(',')
+  useEffect(() => {
+    if (!api) return
+    const stored = storedPaneLayout(latest.current.instance.config.layers, latest.current.settings)
+    api.setPaneLayout(stored)
+  }, [api, studies, collapsedKey, maximized])
+  useEffect(() => {
+    if (!api) return
+    return api.subscribePaneChanges((change) => {
+      const { instance, settings, dispatch } = latest.current
+      for (const action of paneChangeActions(change, instance.config.layers, settings)) dispatch(action)
     })
   }, [api])
 

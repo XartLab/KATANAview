@@ -7,7 +7,7 @@ import { currentReplay, nextSession, setReplay, startReplay, type Replay } from 
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
-import { addLayer, resolveSettings, updateLayer } from '../../src/panels/kit/config'
+import { addLayer, moveLayer, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
@@ -62,7 +62,11 @@ import '../../src/styles/chat.css'
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
 const symbol = params.get('symbol')
-const settings = JSON.parse(params.get('settings') ?? '{}') as Settings
+// 图上的按钮跟着指针出没，截图会随指针在不在图上变：图表面板默认不挂，测按钮的用例自己在 settings 里打开（navButtons、paneButtons）。
+const settings = {
+  ...(kind === 'chart' ? { navButtons: 'hidden', paneButtons: 'hidden' } : {}),
+  ...(JSON.parse(params.get('settings') ?? '{}') as Settings),
+}
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
@@ -283,6 +287,11 @@ function Harness({ init }: { init: PanelInit }) {
             `added-${++addedLayers}`,
             action.params,
           )
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      if (action.type === 'moveLayer')
+        setState((current) => {
+          const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
           return typeof config === 'string' ? current : { ...current, layers: config.layers }
         })
       return { ok: true }

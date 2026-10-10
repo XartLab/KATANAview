@@ -244,6 +244,8 @@ export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
 export type LineStyle = 'solid' | 'dashed' | 'dotted'
 /** 极值标注：off 不标；basic 标可见范围的最高最低价；advanced 标波段高低点。 */
 export type MaximaMode = 'off' | 'basic' | 'advanced'
+/** 图上按钮的显示方式（照 TradingView 的 Canvas › Buttons）：always 总是显示；hover 指针在图上（窗格按钮：在那一格上）才显示；hidden 不画。 */
+export type ButtonsMode = 'always' | 'hover' | 'hidden'
 
 export type ChartColors = {
   background: string
@@ -314,6 +316,11 @@ export type ChartOptions = {
    * 引擎不知道品种；null 或空字符串不画（默认）。
    */
   watermark: string | null
+  /**
+   * 图上的按钮（照 TradingView 的 Canvas › Buttons，默认都是指针在图上时显示）：navigation 是图下方居中的缩放、左右滚动、重置视图；
+   * pane 是每个副图右上角的上移、下移、折叠、最大化。hidden 时按钮不在 DOM 里。
+   */
+  buttons: { navigation: ButtonsMode; pane: ButtonsMode }
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
@@ -362,6 +369,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   highLow: 'off',
   bidAsk: 'off',
   watermark: null,
+  buttons: { navigation: 'hover', pane: 'hover' },
   intervalMs: null,
   timeZone: 'local',
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
@@ -382,6 +390,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    buttons: { ...base.buttons, ...patch.buttons },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
     tpo: { ...base.tpo, ...patch.tpo },
     orderFlow: { ...base.orderFlow, ...patch.orderFlow },

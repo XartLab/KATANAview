@@ -36,7 +36,7 @@ export {
   type Rgb,
 } from './model/heat-color'
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
-export type { PaneInfo } from './model/panes'
+export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
 export { barTimeParts, formatBarTime, formatCrosshairTime, type BarTimeParts } from './model/time-ticks'
 export {
@@ -51,6 +51,7 @@ export {
   type AxisLabelMode,
   type Bar,
   type BidAsk,
+  type ButtonsMode,
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
