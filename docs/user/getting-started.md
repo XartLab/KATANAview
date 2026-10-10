@@ -35,7 +35,7 @@ Agent 说的只是建议，不能下单。
 ## 现在能用的
 
 - 图表面板：17 种图型（含足迹、隐藏）、价格轴与时间轴、往左翻页补历史、实时更新、主图与副图指标。
-  - 工具条的图表类型下拉照 TradingView 分七组（美国线 · 蜡烛 · 空心蜡烛 · 成交量柱 / 线 · 带标记的线 · 阶梯线 / 面积 · HLC 面积 · 基线 / 柱状 · 高低 / Footprint · TPO · Order Flow / Heikin Ashi / 隐藏），每行右边的星点亮后，这个图型的按钮出现在工具条上，点它直接切换（设置的「图表类型」页也能改收藏）。
+  - 工具条的图表类型下拉照 TradingView 分七组（美国线 · 蜡烛 · 空心蜡烛 · 成交量柱 / 线 · 带标记的线 · 阶梯线 / 面积 · HLC 面积 · 基线 / 柱状 · 高低 / Footprint · TPO · Order Flow / Heikin Ashi / 隐藏），每行左边有这个图型的图标，右边的星点亮后，工具条上出现只有图标的按钮（悬停看名字，当前这个按下），点它直接切换，后面跟一个只有 ▾ 的按钮打开这张菜单；只收藏一个时就一个按钮，点它打开菜单；一个都没收藏时，这个按钮是当前图型的图标加 ▾。面板窄了，收藏按钮和菜单按钮一起收进「⋮」。
   - 图表有焦点时按键切图型，照 ATAS X：Shift+C 蜡烛、Shift+K Footprint、Shift+T 空心蜡烛、Shift+L 线、Shift+B 美国线、Shift+H 隐藏、Shift+M 面积。其他大写字母照旧打开品种搜索。
   - Footprint 一行的子菜单「内容」切足迹里写什么，同样有键（先切到 Footprint）：Alt+V Volume、Alt+T Trades、Alt+B Bid × Ask、Alt+D Delta Profile（显示方式）；「Volume and Delta」没有键；「Footprint 设置…」打开设置的足迹页。
   - 图型选「隐藏」：照 ATAS 的 Hidden，不画主图的价格，指标、成交量柱和现价标签照画；价格轴仍按 K 线的高低缩放。

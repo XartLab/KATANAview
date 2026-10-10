@@ -37,8 +37,11 @@ Nothing has been released yet. This entry describes what the application does to
   Footprint first), as in ATAS X; any other capital letter still opens symbol search. Alt+T and Alt+V
   no longer arm the trend-line and vertical-line tools, which stay in the drawing rail, and Shift+C no
   longer opens Compare symbol, which stays in the overlay menu. The chart-type menu is grouped as in
-  TradingView, shows each key on its row and has a star on every row: a starred type gets a button on
-  the chart toolbar, like a favourite interval, and clicking it switches the chart type. The Footprint
+  TradingView, shows each key on its row and has an icon and a star on every row: a starred type gets an icon-only
+  button on the chart toolbar (hover for its name), followed by a ▾ button that opens the menu, as in
+  TradingView; with one starred type there is a single button that opens the menu, and with none the
+  button shows the current type's icon. The favourites and the menu button share one toolbar slot, so
+  a narrow panel moves them to the ⋮ menu together. The Footprint
   row has a "内容" submenu with the same contents and keys. The new "隐藏" (Hidden) type, after ATAS's
   Hidden, draws no price for the main series but keeps indicators, volume bars and the last-price label, and
   the price axis still fits the bars.
