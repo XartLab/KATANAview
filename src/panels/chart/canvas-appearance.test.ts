@@ -118,11 +118,15 @@ describe('画布设置 → 引擎选项', () => {
 })
 
 describe('画布设置页', () => {
-  it('设置主页有「画布」一节，字段就是 canvasFields；键不跟别的设置重名，默认值都在字段的范围里', () => {
+  it('设置主页有「画布」一节，字段是 canvasFields 加最后的两组图上按钮；键不跟别的设置重名，默认值都在字段的范围里', () => {
     const page = settingsPages(chartSpec, emptyConfig(), () => '')[0]
     const section = page.sections.find((item) => item.id === 'canvas')!
     expect(section.name).toBe('画布')
-    expect(section.fields.map((field) => field.key)).toEqual(canvasFields.map((field) => field.key))
+    expect(section.fields.map((field) => field.key)).toEqual([
+      ...canvasFields.map((field) => field.key),
+      'navButtons',
+      'paneButtons',
+    ])
     const keys = chartSpec.fields.map((field) => field.key)
     expect(new Set(keys).size).toBe(keys.length)
     for (const field of canvasFields)

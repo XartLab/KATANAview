@@ -621,11 +621,16 @@ describe('十字线层', () => {
     expect(used({ crosshairLabelText: '#fefefe' })).toContain('#fefefe')
   })
 
-  it('隐藏模式不画十字线（上层只清空，没有可见的笔画）', () => {
-    const { ctx, calls } = recorder()
-    drawOverlay(ctx, frame({ crosshair: { ...DEFAULT_OPTIONS.crosshair, mode: 'hidden' } }), { index: 1, y: 150 })
-    expect(calls[0].op).toBe('clearRect')
-    expect(calls.filter((call) => ['stroke', 'fill', 'fillRect', 'fillText'].includes(call.op))).toEqual([])
+  it('箭头（hidden）、圆点（dot）不画十字线（上层只清空，没有可见的笔画）；十字线（normal）画', () => {
+    for (const mode of ['hidden', 'dot'] as const) {
+      const { ctx, calls } = recorder()
+      drawOverlay(ctx, frame({ crosshair: { ...DEFAULT_OPTIONS.crosshair, mode } }), { index: 1, y: 150 })
+      expect(calls[0].op).toBe('clearRect')
+      expect(calls.filter((call) => ['stroke', 'fill', 'fillRect', 'fillText'].includes(call.op))).toEqual([])
+    }
+    const shown = recorder()
+    drawOverlay(shown.ctx, frame({ crosshair: { ...DEFAULT_OPTIONS.crosshair, mode: 'normal' } }), { index: 1, y: 150 })
+    expect(shown.calls.filter((call) => call.op === 'stroke').length).toBeGreaterThan(0)
   })
 })
 
@@ -655,6 +660,7 @@ describe('窗格', () => {
         price: base.price,
         format: (value) => value.toFixed(2),
         main: true,
+        collapsed: false,
         studies: [],
       },
       {
@@ -664,6 +670,7 @@ describe('窗格', () => {
         price: studyPrice,
         format: (value) => formatValue(value, 2),
         main: false,
+        collapsed: false,
         studies: [{ id: 'rsi', output: rsi, visible: true }],
       },
     ]
@@ -678,6 +685,24 @@ describe('窗格', () => {
     expect(calls.some((call) => call.op === 'fillRect' && call.fill === 'violet')).toBe(true)
     expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(true)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('62.50')
+  })
+
+  it('收成细条的副图不画内容：没有线、区间底色和价格轴上的值，分隔线还在；展开的格照画', () => {
+    const base = withPanes()
+    const open = recorder()
+    drawMain(open.ctx, base)
+    const strip = recorder()
+    drawMain(strip.ctx, { ...base, panes: [base.panes![0], { ...base.panes![1], collapsed: true }] })
+    expect(open.calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(true)
+    expect(strip.calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(false)
+    expect(strip.calls.some((call) => call.op === 'fillRect' && call.fill === 'violet')).toBe(false)
+    expect(strip.calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('62.50')
+    // 主图那一格没受影响：K 线还在画。
+    expect(strip.calls.filter((call) => call.op === 'fillText').length).toBeGreaterThan(0)
+    const separators = (calls: typeof open.calls) =>
+      calls.filter((call) => call.op === 'fillRect' && call.args[1] === 200).length
+    expect(separators(strip.calls)).toBe(separators(open.calls))
+    expect(separators(strip.calls)).toBeGreaterThan(0)
   })
 
   it('副图里的蜡烛（ATAS 的 Delta 蜡烛）：按开收用涨跌色，给了颜色的那根用它，收是空的那根不画；线可以按段换色', () => {

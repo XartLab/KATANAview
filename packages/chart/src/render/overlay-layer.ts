@@ -1,5 +1,5 @@
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
-import { formatCrosshairTime } from '../model/time-ticks'
+import { formatBarTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'
 import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx } from './canvas'
 import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
@@ -44,16 +44,16 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     !left ||
     !crosshair ||
     crosshair.y === null ||
-    options.crosshair.mode === 'hidden' ||
+    options.crosshair.mode !== 'normal' ||
     frame.bars.length === 0 ||
     !main ||
+    main.collapsed ||
     paneAt(panes, crosshair.y) !== 0 ||
     paneTable(main)
   )
     return
-  // 吸附模式下横线在收盘价上，左轴的标签跟着横线。
-  const bar = frame.bars[crosshair.index]
-  const y = options.crosshair.mode === 'magnet' && bar ? main.price.yOf(bar.close) : crosshair.y - main.top
+  // 吸附时传进来的 y 已经是吸附后的（chart-view 的 snapped），左轴的标签跟着横线。
+  const y = crosshair.y - main.top
   const tag = crosshairAxisColors(options.colors)
   ctx.save()
   ctx.translate(0, px(main.top, dpr))
@@ -75,6 +75,7 @@ function drawShifted(
   const pointedY = crosshair?.y ?? null
   const pointed = pointedY !== null && frame.bars.length > 0 ? paneAt(panes, pointedY) : -1
   for (const [index, pane] of panes.entries()) {
+    if (pane.collapsed) continue
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
     ctx.beginPath()
@@ -97,7 +98,7 @@ function drawShifted(
       px(PANE_SEPARATOR + 2, dpr),
     )
   }
-  if (!crosshair || options.crosshair.mode === 'hidden' || frame.bars.length === 0) return
+  if (!crosshair || options.crosshair.mode !== 'normal' || frame.bars.length === 0) return
   const bar = frame.bars[crosshair.index]
   if (!bar) return
   const x = frame.time.xOf(crosshair.index)
@@ -115,10 +116,10 @@ function drawShifted(
   ctx.moveTo(px(x, dpr) + 0.5, 0)
   ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
   let label: { pane: PaneView; y: number } | null = null
-  // 表格那一格不画横线和价格标签。
-  if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered])) {
+  // 表格那一格、收成细条的格不画横线和价格标签。
+  if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered]) && !panes[hovered].collapsed) {
     const pane = panes[hovered]
-    const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : pointedY - pane.top
+    const y = pointedY - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)
     ctx.lineTo(px(layout.paneWidth, dpr), px(pane.top + y, dpr) + 0.5)
     label = { pane, y }
@@ -138,14 +139,7 @@ function drawShifted(
     )
     ctx.restore()
   }
-  const daily = options.intervalMs !== null && options.intervalMs >= 86_400_000
-  // 没有固定周期（非时间柱，一根可能只有几秒）或周期不到一分钟时带秒。
-  const text = formatCrosshairTime(
-    bar.time,
-    options.timeZone,
-    daily,
-    options.intervalMs === null || options.intervalMs < 60_000,
-  )
+  const text = formatBarTime(bar.time, options)
   ctx.font = scaleFont(options.font, dpr)
   const width = ctx.measureText(text).width / dpr + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)
