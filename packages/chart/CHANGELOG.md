@@ -11,6 +11,14 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Canvas appearance options.** After TradingView's Chart settings → Canvas: `crosshair.width` (1–4
+  CSS pixels) and `crosshair.style` (solid, dashed or dotted) restyle the crosshair, whose colour and
+  opacity are `colors.crosshair`; `colors.paneSeparator` colours the lines between panes and
+  `colors.axisText` the price and time axis labels, each following `colors.axisLine` or `colors.text`
+  until set; and `watermark` writes a line of text, such as the symbol and interval, in the middle of
+  the main pane behind the grid and candles (`colors.watermark` sets its colour and opacity). The
+  engine does not know the symbol, so the host supplies the text. With none of them set the chart
+  is drawn exactly as before.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
