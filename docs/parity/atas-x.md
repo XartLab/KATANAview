@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
 |---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 54 | 30 | 34 | 3 |
+| 2. Chart（图表） | 121 | 54 | 32 | 30 | 5 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **152** | **132** | **451** | **246** |
+| **合计** | **981** | **152** | **134** | **447** | **248** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -169,14 +169,14 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区本地或 UTC，不另写交易所时间 | [#161] | [CL-13] |
 | 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景；缺 OHLC 色、指标标签开关、分隔线（时段分隔线只定义没人读） | [#161] | [KB-visual] |
 | 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；不能改颜色、虚线、线宽、延伸 | [#161] | [KB-visual] |
-| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 没有 | 十字线颜色跟主题，不能改 | [#161] | [KB-visual] |
+| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 部分 | 设置 › 画布能改十字线颜色、透明度、粗细、线型；标签背景、标签文字色、吸附价格不能改 | [#161] | [KB-visual] |
 | 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 部分 | 样式 › 网格（纵横/仅横/仅竖/无）；缺线型、自定步长、新时段线 | [#161] | [KB-visual]; [CL-15] |
-| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 没有 | 坐标轴颜色、字号、时间格式、边框都不能改（只有时间轴 › 时区） | [#161] | [KB-visual] |
+| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 部分 | 设置 › 画布能改坐标轴文字大小（8–14px）、文字颜色、线颜色；背景色、时间格式、边框不能改（时间轴 › 时区另有） | [#161] | [KB-visual] |
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
 | 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 美国线用同一套涨跌色；缺线宽、十字星色、开收短横开关 | [#161] | [KB-visual] |
 | 95 | Visual settings: Line Chart | 折线外观（Color） | 没有 | 线类图颜色固定主题橙（LiveChart colors.line），不能改 | [#161] | [KB-visual] |
-| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 没有 | 有入口：市场时段页「交易会话」只定义没人读 | [#155] | [KB-visual] |
-| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 没有 | 有入口：工具条「交易会话」24/7 / 常规 / 延长，没人读 | [#155] | [CL-709]; [CL-14] |
+| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#173] | [KB-visual] |
+| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 等后端 | 没有；差交易时段（同第 96 行；见 #193） | [#173] | [CL-709]; [CL-14] |
 | 98 | Visual settings: Volume Visualization | 量值显示（Minimize Values、Digits After Comma、Volumes in USDT（7.0.9 加 USD）） | 部分 | 量自动缩写 K/M（model/format.ts）；不能关、不能设小数位、不能按 USDT 显示 | [#161] | [KB-visual]; [CL-709] |
 | 99 | Visual settings: Drawing Objects | 绘图对象外观（Keep Selected Objects、Selection 色、Magnet Sensitivity） | 没有 | 有入口：绘图页（磁吸、保持绘图模式、锁定）；绘图还画不了 | [#156] | [KB-visual] |
 | 100 | Visual settings: Other | 其他（Indicators Values on Mouse Over、Price Offset、Chart Vertical Offset、Smoothing、Mouse Wheel Behavior、Show Indicators List 等） | 部分 | 有：图例显示十字线那根的指标值、隐藏指标、上/下边距；缺 Price Offset、Smoothing、滚轮行为设置 | [#161] | [KB-visual] |
@@ -1062,7 +1062,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表数字键切收藏周期；热力图、足迹模式没有热键 | [#160] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 部分 | 切工作区认 ⌘，磁带清空认 ⌘R；图表快捷键（截图、缩放）只认 Ctrl | [#160] | [KB-hotkeys] |
 | 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 声音：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#160] | [KB-sound] |
-| 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；「交易所」选项在但按 UTC 画；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
+| 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；没有按交易所、按品种设（见 #193）；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
 | 27 | Settings: Commission | 佣金（第 7 节） | 等后端 | 要成交与 PnL | [#172] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#160] | [KB-settings] |
 | 29 | Common Settings: Value Area (Percent / Levels at a Time / Update Interval) | 价值区参数（默认 70%） | 部分 | 成交量分布指标能设价值区比例；足迹、TPO 固定 70%；没有全局设置，没有 Levels at a Time、更新间隔 | [#160] | [KB-common] |

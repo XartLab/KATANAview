@@ -1,0 +1,193 @@
+import { DEFAULT_COLORS, type ChartColors, type ChartOptions, type LineStyle } from '@katanaview/chart'
+import type { FieldSpec } from '../kit/types'
+
+// 设置 › 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字。
+// 照 TradingView 的 Chart settings → Canvas（2026-10-10 读自
+// https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ 与图表库的水印文档
+// https://www.tradingview.com/charting-library-docs/latest/ui_elements/watermarks ）：
+// - Crosshair：颜色、透明度（0–100%）、粗细（1–4px）、线型（实线、虚线、点线）；
+// - Pane separators：颜色、透明度；
+// - Watermark：写品种与周期，颜色、透明度；
+// - Scales text：字号、文字颜色，另有线颜色。
+// 帮助页只列了名字没给取值：透明度、粗细、线型的范围是 TradingView 界面上的（0–100、1–4、三种线型）；字号范围（8–14px）是 Claude 定的——
+// 价格轴标签的胶囊行高只有 14px，再大放不下。
+// 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）；颜色留空用的主题色由调用方读 CSS 变量传进来。
+// 默认值就是加这些设置之前图上画的样子（十字线 40% 的正文色虚线 1px、分隔线 8% 的白、坐标轴线 8% 的白、字号 11px、水印关），
+// 所以默认设置下引擎拿到的选项跟以前一样（canvas-appearance.test.ts 对着以前的值断言）。
+
+export const CROSSHAIR_STYLES = [
+  ['solid', '实线'],
+  ['dashed', '虚线'],
+  ['dotted', '点线'],
+] as const satisfies readonly (readonly [LineStyle, string])[]
+
+/** 各项的默认值：字段的 default 与映射里的兜底都读这里，免得两处写岔。 */
+const DEFAULT = {
+  crosshairOpacity: 40,
+  crosshairWidth: 1,
+  crosshairStyle: 'dashed',
+  separatorOpacity: 8,
+  watermarkOpacity: 10,
+  fontSize: 11,
+} as const satisfies { crosshairStyle: LineStyle } & Record<string, number | string>
+
+const THEME_INK = '留空用主题的正文色'
+
+export const canvasFields: FieldSpec[] = [
+  { key: 'crosshairColor', label: '十字线颜色', tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
+  {
+    key: 'crosshairOpacity',
+    label: '十字线透明度',
+    tab: 'canvas',
+    type: 'number',
+    default: DEFAULT.crosshairOpacity,
+    min: 0,
+    max: 100,
+    unit: '%',
+  },
+  {
+    key: 'crosshairWidth',
+    label: '十字线粗细',
+    tab: 'canvas',
+    type: 'number',
+    default: DEFAULT.crosshairWidth,
+    min: 1,
+    max: 4,
+    unit: 'px',
+  },
+  {
+    key: 'crosshairStyle',
+    label: '十字线线型',
+    tab: 'canvas',
+    type: 'enum',
+    default: DEFAULT.crosshairStyle,
+    options: CROSSHAIR_STYLES,
+  },
+  {
+    key: 'separatorColor',
+    label: '窗格分隔线颜色',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到',
+  },
+  {
+    key: 'separatorOpacity',
+    label: '窗格分隔线透明度',
+    tab: 'canvas',
+    type: 'number',
+    default: DEFAULT.separatorOpacity,
+    min: 0,
+    max: 100,
+    unit: '%',
+  },
+  {
+    key: 'watermark',
+    label: '品种水印',
+    tab: 'canvas',
+    type: 'bool',
+    default: false,
+    tip: '在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）',
+  },
+  { key: 'watermarkColor', label: '水印颜色', tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
+  {
+    key: 'watermarkOpacity',
+    label: '水印透明度',
+    tab: 'canvas',
+    type: 'number',
+    default: DEFAULT.watermarkOpacity,
+    min: 0,
+    max: 100,
+    unit: '%',
+  },
+  {
+    key: 'scalesFontSize',
+    label: '坐标轴文字大小',
+    tab: 'canvas',
+    type: 'number',
+    default: DEFAULT.fontSize,
+    min: 8,
+    max: 14,
+    unit: 'px',
+    tip: '价格轴、时间轴和图上标签（现价、十字线、极值）的字号',
+  },
+  {
+    key: 'scalesTextColor',
+    label: '坐标轴文字颜色',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '价格轴、时间轴的刻度字；留空用主题色',
+  },
+  {
+    key: 'scalesLineColor',
+    label: '坐标轴线颜色',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白',
+  },
+]
+
+/** 主题里读出来的值（调用方读 CSS 变量，这个文件不碰 DOM）。 */
+export type CanvasTheme = {
+  /** 十字线、水印留空时的颜色：主题的正文色。 */
+  ink: string
+  /** 字体族：主题的无衬线字体。 */
+  fontFamily: string
+}
+
+/** 画布设置换成的那部分引擎选项。 */
+export type CanvasOptions = {
+  colors: Pick<ChartColors, 'crosshair' | 'axisLine' | 'axisText' | 'paneSeparator' | 'watermark'>
+  crosshair: Pick<ChartOptions['crosshair'], 'width' | 'style'>
+  font: string
+  watermark: string | null
+}
+
+const number = (value: unknown, fallback: number, min: number, max: number) => {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback
+}
+const color = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
+
+/**
+ * 颜色加透明度（percent 0–100），引擎的颜色把透明度写在里面。设置里的颜色是 #rrggbb，直接写成 rgba；
+ * 主题变量读出来不是 #rrggbb（别的色彩写法）时交给浏览器的 color-mix。
+ */
+export function withOpacity(base: string, percent: number): string {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(base.trim())
+  if (hex) return `rgba(${parseInt(hex[1], 16)},${parseInt(hex[2], 16)},${parseInt(hex[3], 16)},${percent / 100})`
+  return `color-mix(in srgb, ${base} ${percent}%, transparent)`
+}
+
+/**
+ * 设置 → 引擎选项。title 是水印要写的字（品种与周期，由面板拼）；水印没开或 title 是空的就是 null（不画）。
+ * 坐标轴文字颜色留空给 null：引擎里它跟 colors.text 走（主题色），不在这里重读一遍主题。
+ */
+export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTheme, title: string): CanvasOptions {
+  return {
+    colors: {
+      crosshair: withOpacity(
+        color(settings.crosshairColor) ?? theme.ink,
+        number(settings.crosshairOpacity, DEFAULT.crosshairOpacity, 0, 100),
+      ),
+      axisLine: color(settings.scalesLineColor) ?? DEFAULT_COLORS.axisLine,
+      axisText: color(settings.scalesTextColor),
+      paneSeparator: withOpacity(
+        color(settings.separatorColor) ?? '#ffffff',
+        number(settings.separatorOpacity, DEFAULT.separatorOpacity, 0, 100),
+      ),
+      watermark: withOpacity(
+        color(settings.watermarkColor) ?? theme.ink,
+        number(settings.watermarkOpacity, DEFAULT.watermarkOpacity, 0, 100),
+      ),
+    },
+    crosshair: {
+      width: Math.round(number(settings.crosshairWidth, DEFAULT.crosshairWidth, 1, 4)),
+      style: CROSSHAIR_STYLES.find(([id]) => id === settings.crosshairStyle)?.[0] ?? DEFAULT.crosshairStyle,
+    },
+    font: `${Math.round(number(settings.scalesFontSize, DEFAULT.fontSize, 8, 14))}px ${theme.fontFamily}`,
+    watermark: settings.watermark === true && title ? title : null,
+  }
+}

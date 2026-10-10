@@ -24,6 +24,7 @@ import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { DataWindow } from './DataWindow'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
@@ -44,7 +45,8 @@ import {
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
-import { pendingNote, studyLabel, studySpecs } from './studies'
+import { barReadout, compareText, layerTitle, layerValues } from './readout'
+import { studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
@@ -314,15 +316,6 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   )
 }
 
-const compactNumber = (value: number) =>
-  value >= 1e9
-    ? `${(value / 1e9).toFixed(2)}B`
-    : value >= 1e6
-      ? `${(value / 1e6).toFixed(2)}M`
-      : value >= 1e4
-        ? `${(value / 1e3).toFixed(2)}K`
-        : value.toFixed(value < 100 ? 3 : 1)
-
 /** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
 function LegendSymbol({ ctx }: { ctx: PanelContext }) {
   const symbol = ctx.instance.symbol
@@ -408,8 +401,7 @@ function CompareRow({
   const ref = parseSymbolRef(String(layer.params?.symbol ?? ''))
   let values: ReactNode = null
   if (note) values = <span className="kc-legend-note">{note}</span>
-  else if (!layer.hidden)
-    values = <span className="kc-legend-kv">{value?.close == null ? '—' : value.close.toFixed(value.precision)}</span>
+  else if (!layer.hidden) values = <span className="kc-legend-kv">{compareText(value)}</span>
   return (
     <div className={`kc-legend-row is-compare${layer.hidden ? ' is-hidden' : ''}`}>
       <b style={{ color }}>{ref.code}</b>
@@ -451,23 +443,19 @@ function LayerRow({
   readout: StudyReadout | undefined
   live: boolean
 }) {
-  const def = studyDef(layer.ref)
+  const shown = layerValues(layer, readout, live)
   let values: ReactNode = null
-  if (!def) values = <span className="kc-legend-note">{pendingNote(layer.ref)}</span>
-  else if (layer.hidden) values = null
-  else if (readout?.missing === 'trades') values = <span className="kc-legend-note">数据源没有主动买卖</span>
-  else if (!live || !readout) values = <span className="kc-legend-kv">—</span>
-  else
-    values = readout.values.map((value) => (
+  if (shown.kind === 'note') values = <span className="kc-legend-note">{shown.text}</span>
+  else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
+  else if (shown.kind === 'values')
+    values = shown.values.map((value) => (
       <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>
         {value.text}
       </span>
     ))
   return (
     <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
-      <span title={indicatorDef(layer.ref)?.name}>
-        {def ? studyLabel(def, layer.params) : (indicatorDef(layer.ref)?.name ?? layer.ref)}
-      </span>
+      <span title={indicatorDef(layer.ref)?.name}>{layerTitle(layer)}</span>
       {values}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
@@ -492,45 +480,39 @@ function Legend({
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
 }) {
   const { instance, settings } = ctx
-  const bar = values?.bar
-  const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
-  const change = bar && values?.previousClose != null ? bar.close - values.previousClose : null
-  const tone = change === null ? '' : change >= 0 ? ' is-up' : ' is-down'
-  const ohlc: [string, number | undefined][] = [
-    ['开', bar?.open],
-    ['高', bar?.high],
-    ['低', bar?.low],
-    ['收', bar?.close],
-  ]
+  const bar = barReadout(values)
+  const tone = bar.change.tone === null ? '' : ` is-${bar.change.tone}`
+  const ohlc = [
+    ['开', bar.ohlc.open],
+    ['高', bar.ohlc.high],
+    ['低', bar.ohlc.low],
+    ['收', bar.ohlc.close],
+  ] as const
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
   const rolling = (value: number, text: string) => (
     <RollingText text={text} value={value} animate={values?.latest === true} />
   )
-  const changeText =
-    change === null
-      ? '—'
-      : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`
   return (
     <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} />
         <span>{timeframeLabel(ctx)}</span>
         {settings.compactLegend !== true &&
-          ohlc.map(([key, value]) => (
+          ohlc.map(([key, { value, text }]) => (
             <span key={key} className="kc-legend-kv is-value">
               <i>{key}</i>
-              {value === undefined ? '—' : rolling(value, fixed(value))}
+              {value === undefined ? text : rolling(value, text)}
             </span>
           ))}
         <span className={`kc-legend-kv${tone}`}>
           <i>涨跌</i>
-          {change === null ? changeText : rolling(change, changeText)}
+          {bar.change.value === null ? bar.change.text : rolling(bar.change.value, bar.change.text)}
         </span>
         {settings.showVolume === true && (
           <span className="kc-legend-kv">
             <i>量</i>
-            {bar ? compactNumber(bar.volume) : '—'}
+            {bar.volume}
           </span>
         )}
       </div>
@@ -629,6 +611,12 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
     { type: 'item', label: '对象树…', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
     {
       type: 'item',
+      label: '数据窗口',
+      checked: ctx.settings.showDataWindow === true,
+      onSelect: () => toggle(ctx, 'showDataWindow'),
+    },
+    {
+      type: 'item',
       label: '锁定纵向光标',
       checked: ctx.settings.lockCursor === true,
       onSelect: () => toggle(ctx, 'lockCursor'),
@@ -691,6 +679,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   )
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
+  // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
+  const compareInfo = {
+    colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
+    notes: compareNotes(compares.notes, compareStatus),
+  }
 
   // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -744,7 +737,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
   return (
-    <div className="kc-chart" onKeyDown={onKeyDown}>
+    <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
       {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
       <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
         <ContextMenu.Root>
@@ -778,10 +771,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               values={live ? legend : null}
               live={live}
               left={panes[0]?.left ?? 0}
-              compares={{
-                colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
-                notes: compareNotes(compares.notes, compareStatus),
-              }}
+              compares={compareInfo}
             />
             {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
             <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
@@ -845,6 +835,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           </>
         )}
       </div>
+      {settings.showDataWindow === true && (
+        <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
+      )}
     </div>
   )
 }
