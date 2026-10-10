@@ -9,6 +9,7 @@ import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
 import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/flow-host'
@@ -50,7 +51,8 @@ import '../../src/styles/chat.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组。
+// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
+// 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
 // 市场回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
@@ -67,6 +69,7 @@ const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
+const showToolbar = params.get('toolbar') === 'on'
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
@@ -287,6 +290,11 @@ function Harness({ init }: { init: PanelInit }) {
   const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
   return (
     <>
+      {showToolbar && (
+        <header className="kc-panel-header has-toolbar">
+          <PanelToolbar ctx={ctx} />
+        </header>
+      )}
       <PanelBoundary resetKey={state}>
         <Crash>
           <Body ctx={ctx} />
