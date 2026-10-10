@@ -37,6 +37,7 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     options.crosshair.mode === 'hidden' ||
     frame.bars.length === 0 ||
     !main ||
+    main.collapsed ||
     paneAt(panes, crosshair.y) !== 0 ||
     paneTable(main)
   )
@@ -72,6 +73,7 @@ function drawShifted(
   const pointedY = crosshair?.y ?? null
   const pointed = pointedY !== null && frame.bars.length > 0 ? paneAt(panes, pointedY) : -1
   for (const [index, pane] of panes.entries()) {
+    if (pane.collapsed) continue
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
     ctx.beginPath()
@@ -108,8 +110,8 @@ function drawShifted(
   ctx.moveTo(px(x, dpr) + 0.5, 0)
   ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
   let label: { pane: PaneView; y: number } | null = null
-  // 表格那一格不画横线和价格标签。
-  if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered])) {
+  // 表格那一格、收成细条的格不画横线和价格标签。
+  if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered]) && !panes[hovered].collapsed) {
     const pane = panes[hovered]
     const y = pane.main && options.crosshair.mode === 'magnet' ? pane.price.yOf(bar.close) : pointedY - pane.top
     ctx.moveTo(0, px(pane.top + y, dpr) + 0.5)

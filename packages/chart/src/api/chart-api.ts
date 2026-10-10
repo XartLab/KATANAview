@@ -1,5 +1,5 @@
 import type { UpdateKind } from '../model/bars'
-import type { PaneInfo } from '../model/panes'
+import type { PaneChange, PaneInfo, PaneLayout } from '../model/panes'
 import type { AddedSeriesType, SeriesOptions } from '../model/series'
 import type {
   Bar,
@@ -79,6 +79,23 @@ export type ChartApi = {
   setStudies(specs: readonly StudySpec[]): void
   panes(): readonly PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  /**
+   * 副图窗格的顺序、折叠与最大化（照 TradingView 的窗格按钮）。顺序就是 setStudies 里副图指标的先后；折叠与最大化按副图指标 id，
+   * 用 setPaneLayout 放进来：折叠的格收成一条细条（不画内容，宿主的图例还能贴在上面），最大化的格占满，其余格（含主图）收成细条，
+   * 还原后各格自己的折叠还在。id 不认识的先留着，指标建出来就生效。主图自己不能折叠。
+   * 图上的按钮由选项 `buttons.pane` 决定显示不显示；点了按钮图先改，再经 subscribePaneChanges 告诉宿主，宿主存下来，
+   * 下次 setStudies / setPaneLayout 原样放回来（放回来的跟图上一样时什么也不变）。
+   */
+  paneLayout(): PaneLayout
+  /** 放进折叠与最大化；不发 subscribePaneChanges。 */
+  setPaneLayout(layout: PaneLayout): void
+  /** 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾、不是副图什么也不做。 */
+  movePane(id: string, delta: -1 | 1): void
+  /**
+   * 窗格改了：move 是副图跟相邻的一格换了位（宿主把指标的先后存成这样）；layout 是新的折叠与最大化。
+   * 只有在图上点按钮或调 movePane 才发；宿主自己 setStudies、setPaneLayout 放进来的不发。
+   */
+  subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   /** index 为 null 时读最新一根。 */
   studyReadout(index: number | null): StudyReadout[]
   /** 在图上直接改了指标参数（拖表格副图的行名排序）：宿主把 inputs 并进那个指标的参数，再 setStudies。 */

@@ -1,6 +1,6 @@
 import { indexOfTime } from '../model/bars'
 import type { ChartModel, Extent } from '../model/chart-model'
-import { paneAt, type PaneInfo } from '../model/panes'
+import { paneAt, type PaneChange, type PaneInfo, type PaneLayout } from '../model/panes'
 import { TimeMarks } from '../model/time-ticks'
 import { FootprintCache } from '../render/footprint'
 import type { Bar, ChartMouseEvent, CrosshairEvent, ExternalCrosshair, VisibleRangeEvent } from '../model/types'
@@ -76,6 +76,14 @@ export type ChartView = {
   /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
   paneInfo(): PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  /** 现在的折叠与最大化。 */
+  paneLayout(): PaneLayout
+  /** 宿主把存下来的折叠与最大化放进来（不发 subscribePaneChanges）。 */
+  setPaneLayout(layout: PaneLayout): void
+  /** 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。 */
+  movePane(id: string, delta: -1 | 1): void
+  /** 在图上点窗格按钮改了窗格（见 PaneChange）。 */
+  subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
   screenshot(): HTMLCanvasElement
@@ -133,6 +141,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
+  const paneChangeListeners = new Set<(change: PaneChange) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
@@ -228,6 +237,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       price: pane.price,
       format: model.paneFormat(pane),
       main: pane.study === null,
+      collapsed: pane.collapsed,
       studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay)).map((state) => ({
         id: state.spec.id,
         output: state.output ?? emptyOutput(),
@@ -543,6 +553,17 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate()
   }
 
+  function emitPaneChange(change: PaneChange) {
+    for (const listener of paneChangeListeners) listener(change)
+  }
+
+  function movePane(id: string, delta: -1 | 1) {
+    const over = model.movePane(id, delta)
+    if (over === null) return
+    invalidate()
+    emitPaneChange({ type: 'move', id, over })
+  }
+
   function invalidate(mainLayer = true) {
     if (mainLayer) dirtyMain = true
     if (!frameRequest) frameRequest = requestAnimationFrame(render)
@@ -745,6 +766,13 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
     paneInfo: () => model.paneInfo(layout.leftWidth),
     subscribePanes: (listener) => subscribe(paneListeners, listener),
+    paneLayout: () => model.paneLayout(),
+    setPaneLayout(layout) {
+      model.setPaneLayout(layout)
+      invalidate()
+    },
+    movePane,
+    subscribePaneChanges: (listener) => subscribe(paneChangeListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),
     screenshot() {
