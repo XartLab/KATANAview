@@ -449,7 +449,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | U09 | 完整周期列表（5/15/30 秒、月、季、半年、年） | 完整周期（只有 iq.wiki；现行图表页说完整列表不在本页） | 部分 | 有 1 秒、1 月、3 月、1 年及分钟到周（`shared.ts` TIMEFRAMES）；没有 5/15/30 秒与半年 | [#170] | https://iq.wiki/wiki/openmarket ；https://openmarket.xyz/learn/charting |
 | U10 | Compare（多品种叠加对比） | 多品种对比（只有 findmymoat 提到） | 有 | 叠加品种：相同百分比坐标轴 / 新价格坐标轴，Shift+C（`chart/compare.ts`）；「新面板」置灰 | — | https://www.findmymoat.com/tools/openmarket |
 | U11 | Bar replay | K 线回放（任何来源都没找到） | 部分 | 市场回放（`panels/market-replay/`）：选过去时刻 1×–60× 重放，所有面板跟着走；没有逐根步进、在图上点起点 | [#170] | — |
-| U12 | Main 之外的图表设置页（坐标轴、十字线、水印、时区、会话分隔、倒计时等） | 其余图表设置页（主题页明说没覆盖） | 部分 | 价格轴、时间轴（时区）、倒计时、鼠标样式有；时段分隔线只有入口；没有水印、市场时段、事件 | [#170] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| U12 | Main 之外的图表设置页（坐标轴、十字线、水印、时区、会话分隔、倒计时等） | 其余图表设置页（主题页明说没覆盖） | 部分 | 价格轴、时间轴（时区）、倒计时、鼠标样式、十字线外观、水印（设置 › 画布）有；时段分隔线只有入口；没有市场时段、事件 | [#170] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | U13 | Telegram 告警投递 | Telegram 投递（只在首页营销文案） | 没有 | 见 A03，要后端 | [#170] | https://openmarket.xyz/ |
 | U14 | Volume Stats 按 Maker/Taker 或 1m/5m/1h 拆分 | 成交量统计的其他拆分（只在终端总览一句简介） | 没有 | 只有 30 分钟一格的主动买卖 | [#170] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/core/terminal/volume-stats |
 | U15 | Free 的多图数（1 还是 16） | Free 多图数（方案表与工作区页矛盾，见 $05） | 没有 | 建议不做：开源无分级（我们最多 16 格） | [#171] | 见 $05 |

@@ -24,6 +24,7 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
+import { canvasFields } from './canvas-appearance'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
@@ -231,6 +232,9 @@ const fields: FieldSpec[] = [
   { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
   { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
   { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
+
+  // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
+  ...canvasFields,
 
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
   { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },
@@ -977,6 +981,7 @@ export const chartSpec: PanelSpec = {
     ['pane', '面板'],
     ['source', '来源'],
     ['style', '样式'],
+    ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
     ['footprint', 'Footprint'],

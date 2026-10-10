@@ -117,6 +117,14 @@ Nothing has been released yet. This entry describes what the application does to
   left empty they follow the order-flow bid and ask colours of the theme. The lines move with every
   quote and disappear while the order book is disconnected or the source has none; the last price is
   never drawn in their place.
+- **Canvas appearance.** The chart's settings have a new "画布" (Canvas) section, after TradingView's
+  Chart settings → Canvas. The crosshair takes a colour, an opacity, a width of 1 to 4 pixels and a
+  solid, dashed or dotted line; the separators between the main chart and indicator panes take a
+  colour and an opacity; the scales text takes a size (8 to 14 pixels, which also sizes the price
+  labels, the crosshair labels and the last-price label), a text colour and an axis line colour.
+  A symbol watermark, off by default, writes the symbol and interval in the middle of the main pane
+  behind the candles, with its own colour and opacity. Colours left empty follow the theme, and with
+  the defaults the chart looks exactly as before.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate

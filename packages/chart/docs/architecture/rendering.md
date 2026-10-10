@@ -47,6 +47,20 @@
 - 价格轴宽按最宽的胶囊文字算，最少 56px；时间轴高 28px。
 - 性能数字、帧率、计时一律不画到图上（只给开发调试用）。
 
+## 画布外观
+
+照 TradingView 的 Chart settings → Canvas（2026-10-10 读自其[帮助页](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/)与图表库的水印文档）；默认值就是加这些选项之前的画法，不设就一个像素都不变。
+
+- **十字线**（上层）：颜色是 `colors.crosshair`（透明度写在颜色里），线宽 `crosshair.width`、线型 `crosshair.style`。线宽取整到设备像素（`max(1, floor(宽 × dpr))`），位置对齐照网格（+0.5）；
+  虚线 4 + 4、点线 1 + 2（间隔都按线宽放大），实线没有间隔。默认 1px 虚线，是 `[4 × dpr, 4 × dpr]`，跟以前一样。
+- **窗格分隔线**（主层，坐标轴那一步）：颜色是 `colors.paneSeparator`，`null` 时跟 `colors.axisLine`（默认）。右轴那段画满整张图宽，左价格轴那段接过来；只有图上有副图时才有分隔线。
+  悬停高亮的那条（上层）仍用十字线的颜色。
+- **坐标轴文字**：价格轴、时间轴的刻度字颜色是 `colors.axisText`，`null` 时跟 `colors.text`；足迹、TPO、表格里的字仍用 `colors.text`。字号就是 `font` 里的字号
+  （价格轴标签、十字线标签、足迹的数字上限也读它，价格胶囊行高 14px，所以别设到 14px 以上）。坐标轴线的颜色是 `colors.axisLine`。
+- **品种水印**（主层，`render/watermark.ts`）：画在背景之上、网格与 K 线之下，写在主图那一格的正中（有左价格轴时在绘图区正中）；没有数据时也画。48px、600 粗，
+  字体族同 `font`；字太长就按比例缩小，写到绘图区宽的 80% 为止，也不高过主图那一格的 40%，最小 12px（这几个数是 Claude 定的，TradingView 没给）。
+  文字由宿主经 `watermark` 给，引擎不知道品种；截图（`screenshot()`）里有它。
+
 ## 默认外观（照 OpenMarket）
 
 柱宽 70%、右侧留白 5 根、上下边距 5%、不画网格、每根间距 8px（0.5–60）、成交量占 20% 高、

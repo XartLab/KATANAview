@@ -1,5 +1,6 @@
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatCrosshairTime } from '../model/time-ticks'
+import type { LineStyle } from '../model/types'
 import { px, scaleFont, withAlpha, type Ctx } from './canvas'
 import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
 import { axisLabel } from './price-labels'
@@ -11,6 +12,15 @@ import { drawTableHover } from './study-table'
 
 /** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面。 */
 export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null }
+
+/**
+ * 十字线的线型（CSS 像素的线宽 width，设备像素的线宽 line）：虚线 4 + 4、点线 1 + 2，都按线宽放大；实线没有间隔。
+ * 默认 1px 虚线是 [4 × dpr, 4 × dpr]，跟加线型选项之前画的一样。
+ */
+function crosshairDash(style: LineStyle, width: number, line: number, dpr: number): number[] {
+  if (style === 'solid') return []
+  return style === 'dotted' ? [line, 2 * line] : [4 * dpr * width, 4 * dpr * width]
+}
 
 /** 上层：旧画面淡出、顶层可画层、分隔线高亮、十字线（竖线贯穿所有窗格，横线和价格标签只在光标所在那格，照 TradingView）。 */
 export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null, extras: OverlayExtras = {}) {
@@ -101,9 +111,12 @@ function drawShifted(
   const colors = options.colors
   // 只有竖线（宿主摆的十字线没给价格）：没有指着的窗格，不画横线与价格标签。
   const hovered = pointedY === null ? -1 : paneAt(panes, pointedY)
+  // 线宽取整到设备像素，对齐照网格（+0.5）；线宽 1 时跟之前一样。
+  const { width: lineCss, style } = options.crosshair
+  const line = Math.max(1, Math.floor(lineCss * dpr))
   ctx.strokeStyle = colors.crosshair
-  ctx.lineWidth = Math.max(1, Math.floor(dpr))
-  ctx.setLineDash([4 * dpr, 4 * dpr])
+  ctx.lineWidth = line
+  ctx.setLineDash(crosshairDash(style, lineCss, line, dpr))
   ctx.beginPath()
   ctx.moveTo(px(x, dpr) + 0.5, 0)
   ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))

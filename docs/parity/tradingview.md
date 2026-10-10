@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 22 | 20 | 242 | 81 |
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 10 | 16 | 15 | 23 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 13 | 17 | 11 | 23 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 9 | 8 | 12 | 5 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 32 | 22 | 30 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 |
-| **合计** | **763** | **100** | **84** | **459** | **120** |
+| **合计** | **763** | **103** | **85** | **455** | **120** |
 
 ## 1. Chart types（图表类型）
 
@@ -693,10 +693,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 29 | Scales and lines → Time scale: keep chart pinned left on interval change | 换周期时图表靠左（帮助中心原文 "pin chart to the left when changing intervals"） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 30 | Canvas → Background | 背景（纯色或渐变） | 部分 | 设置 › 样式「背景」纯色；没有渐变 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 31 | Canvas → Grid lines | 网格线（只竖 / 只横 / 横竖 / 无；颜色与透明度） | 部分 | 设置 › 样式「网格」纵横 / 仅横 / 仅竖 / 无；不能改颜色和透明度 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 32 | Canvas → Pane separators | 窗格分隔线（颜色与透明度） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 33 | Canvas → Crosshair | 十字线样式（颜色、透明度、粗细、线型） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 34 | Canvas → Watermark | 品种水印（颜色与透明度） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 35 | Canvas → Scales text | 坐标文字（字号、文字颜色、线颜色） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 32 | Canvas → Pane separators | 窗格分隔线（颜色与透明度） | 有 | 设置 › 画布「窗格分隔线颜色」「窗格分隔线透明度」（默认 8% 的白）；有副图时主图与副图之间才看得到 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 33 | Canvas → Crosshair | 十字线样式（颜色、透明度、粗细、线型） | 有 | 设置 › 画布「十字线颜色」「透明度」「粗细」（1–4px）「线型」（实线、虚线、点线）；默认 40% 的主题正文色、1px、虚线 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 34 | Canvas → Watermark | 品种水印（颜色与透明度） | 有 | 设置 › 画布「品种水印」（默认关）：在主图正中、K 线下面写「代码, 周期」，「水印颜色」「水印透明度」可设；没有品种描述 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 35 | Canvas → Scales text | 坐标文字（字号、文字颜色、线颜色） | 部分 | 设置 › 画布「坐标轴文字大小」「坐标轴文字颜色」「坐标轴线颜色」；字号只到 14px（价格标签的胶囊再大放不下，8–14px 是 Claude 定的），TradingView 的字号档位没核实 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 36 | Canvas → Navigation buttons | 导航按钮（放大/缩小、左右滚动、重置视图） | 部分 | 只有「回到最新」按钮（view/latest-button.ts）；没有缩放、左右滚、重置按钮 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 37 | Canvas → Pane buttons | 窗格按钮（上移/下移、折叠、最大化、删除） | 部分 | 副图图例上有设置 / 隐藏 / 移除；没有上下移、折叠、最大化 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 38 | Canvas → Margins | 边距（价格线到上、下、右边缘的距离） | 有 | 设置 › 面板「上边距」「下边距」（%）、「右侧留白」（根） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
