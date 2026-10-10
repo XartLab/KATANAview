@@ -221,6 +221,15 @@ describe('控制台状态', () => {
       expect(got.c).toEqual([range])
     })
 
+    it('价格范围不归工作区开关管：开关全关着，同组同类的面板照收，别的组、不联动、发的人自己仍收不到', () => {
+      const { controller, ids, got } = linked()
+      const priceRange = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 } as const
+      controller.link.publish(ids.a, priceRange)
+      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [] })
+      controller.link.publish(ids.e, priceRange)
+      expect(got.a).toEqual([])
+    })
+
     it('没进联动组的面板发不出去；刚改过联动组就按新的来', () => {
       const { controller, workspaceId, ids, got } = linked()
       controller.setSync(workspaceId, 'crosshair', true)

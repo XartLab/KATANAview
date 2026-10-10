@@ -119,7 +119,7 @@ const syncStore = createStore<Record<SyncFlag, boolean>>({
 })
 const link = createLinkBus((from, flag) => {
   const mine = panels.find((item) => item.id === from)
-  if (!mine || mine.group === null || !syncStore.state[flag]) return []
+  if (!mine || mine.group === null || (flag !== null && !syncStore.state[flag])) return []
   return panels.filter((item) => item.id !== from && item.group === mine.group).map((item) => item.id)
 })
 

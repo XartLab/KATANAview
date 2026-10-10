@@ -520,5 +520,8 @@ export type CrosshairEvent = {
  */
 export type ExternalCrosshair = { time: number; price: number | null }
 
+/** 主图价格轴现在显示的价格范围（低、高）。 */
+export type PriceRange = { low: number; high: number }
+
 /** 可见范围变了：from / to 是可见的第一根、最后一根的序号，count 是总根数。 */
 export type VisibleRangeEvent = { from: number; to: number; count: number }

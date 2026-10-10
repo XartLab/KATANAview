@@ -10,6 +10,7 @@ import type {
   CrosshairEvent,
   DeepPartial,
   ExternalCrosshair,
+  PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
@@ -70,6 +71,14 @@ export type ChartApi = {
    */
   setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
+  /**
+   * 主图价格轴现在显示的价格范围；还没贴合过（没数据）时 null。拖价格轴、竖直拖图、自动缩放跟着数据挪、被 setVisiblePriceRange
+   * 摆过去，只要范围变了（精度到 9 位有效数字）就发一次；摆过去引起的变化不发回来（宿主据此做价格轴联动，不会互相回声）。
+   */
+  visiblePriceRange(): PriceRange | null
+  /** 摆一个价格范围到主图价格轴（别的图同价同高）：直接到位，价格轴转手动；范围不成立什么也不做。 */
+  setVisiblePriceRange(range: PriceRange): void
+  subscribeVisiblePriceRange(listener: (range: PriceRange) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
   scrollToRealtime(): void

@@ -322,12 +322,14 @@ export function createConsoleController(storage: StoragePort) {
   }
 
   /**
-   * 联动组内的短暂通道（十字线、可见时间范围）：同一工作区、同一联动组、同类面板，且这个工作区开了对应的同步开关才投递。
+   * 联动组内的短暂通道（十字线、可见时间范围、价格范围）：同一工作区、同一联动组、同类面板，且这个工作区开了对应的同步开关才投递
+   * （价格范围不归工作区开关管，开关是每张图的「链接价格轴」，由面板两头各自查）。
    * 每次发都现查工作区，开关或联动组刚改过就按新的来。
    */
   const link = createLinkBus((from, flag) => {
     const state = store.state.workspace
-    return findWidget(state, from)?.workspace.sync[flag] ? groupPeers(state, from).map((peer) => peer.id) : []
+    const found = findWidget(state, from)
+    return found && (flag === null || found.workspace.sync[flag]) ? groupPeers(state, from).map((peer) => peer.id) : []
   })
 
   const receiveArchive = (raw: string | null): boolean => {
