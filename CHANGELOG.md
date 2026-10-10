@@ -125,6 +125,16 @@ Nothing has been released yet. This entry describes what the application does to
   A symbol watermark, off by default, writes the symbol and interval in the middle of the main pane
   behind the candles, with its own colour and opacity. Colours left empty follow the theme, and with
   the defaults the chart looks exactly as before.
+- **More chart colours.** The chart's settings gain the colours TradingView and ATAS let you set.
+  Canvas takes a grid colour and opacity (4.5% white by default, as before; the grid itself is off
+  by default and switched on in Style) and a background and a text colour for the crosshair labels
+  on the price and time scales. Style takes a colour and a
+  width of 1 to 4 pixels for line, line-with-markers, step-line and area charts; the colour also
+  paints the area gradient and the pulse on the latest point. Price axis takes a colour and a solid,
+  dashed or dotted line for the last-price line and its label. Colours left empty follow the theme
+  (the last-price colour follows the latest bar's direction), the default look is unchanged, and
+  colours used elsewhere — the footprint and TPO point of control, extreme labels, tables — keep
+  following the theme.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate
