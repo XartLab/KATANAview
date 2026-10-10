@@ -324,11 +324,6 @@ export const CHART_TYPE_GROUPS: readonly (readonly [string, readonly string[]])[
   ['订单流', ['footprint', 'tpo', 'orderFlow']],
 ]
 
-export const SESSIONS = [
-  ['24/7', '24/7'],
-  ['rth', '常规时段'],
-  ['eth', '延长时段'],
-] as const
 export const SCALES = [
   ['normal', '常规'],
   ['log', '对数'],

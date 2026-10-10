@@ -25,6 +25,7 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
+import { canvasFields } from './canvas-appearance'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
@@ -52,7 +53,6 @@ import {
   labelOf,
   scaleEntries,
   SCALES,
-  SESSIONS,
   set,
   timeframeEntries,
   timeframeLabel,
@@ -242,6 +242,9 @@ const fields: FieldSpec[] = [
   { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
   { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
 
+  // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
+  ...canvasFields,
+
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
   { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'autoScale', label: '自动缩放', tab: 'priceAxis', type: 'bool', default: true },
@@ -271,30 +274,9 @@ const fields: FieldSpec[] = [
     options: [
       ['local', '本地'],
       ['utc', 'UTC'],
-      ['exchange', '交易所'],
     ],
   },
   { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
-  { key: 'sessionBands', label: '时段色带', tab: 'timeAxis', type: 'bool', default: false },
-  { key: 'extendedShading', label: '盘前盘后阴影', tab: 'timeAxis', type: 'bool', default: true },
-
-  { key: 'session', label: '交易会话', tab: 'sessions', type: 'enum', default: '24/7', options: SESSIONS },
-  {
-    key: 'marketSessions',
-    label: '显示市场时段',
-    tab: 'sessions',
-    type: 'multi',
-    default: [],
-    options: [
-      ['ny', '纽约'],
-      ['london', '伦敦'],
-      ['tokyo', '东京'],
-      ['cme', 'CME Globex'],
-    ],
-  },
-
-  { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
-  { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
   {
     key: 'footprintContent',
@@ -1010,20 +992,6 @@ const tools: ToolSpec[] = [
     menu: () => ({ type: 'item', label: '转到日期', hint: NO_DATA, disabled: true, onSelect: () => {} }),
   },
   {
-    id: 'session',
-    label: '交易会话',
-    side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        title="交易会话"
-        label={labelOf(SESSIONS, ctx.settings.session)}
-        entries={choice(ctx, 'session', SESSIONS)}
-        className="kc-tool-text"
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '交易会话', entries: choice(ctx, 'session', SESSIONS) }),
-  },
-  {
     id: 'settings',
     label: '设置',
     side: 'right',
@@ -1043,10 +1011,9 @@ export const chartSpec: PanelSpec = {
     ['pane', '面板'],
     ['source', '来源'],
     ['style', '样式'],
+    ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'],
-    ['events', '事件'],
     ['footprint', 'Footprint'],
     ['tpo', 'TPO'],
     ['orderFlow', 'Order Flow'],

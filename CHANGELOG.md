@@ -125,6 +125,14 @@ Nothing has been released yet. This entry describes what the application does to
   left empty they follow the order-flow bid and ask colours of the theme. The lines move with every
   quote and disappear while the order book is disconnected or the source has none; the last price is
   never drawn in their place.
+- **Canvas appearance.** The chart's settings have a new "画布" (Canvas) section, after TradingView's
+  Chart settings → Canvas. The crosshair takes a colour, an opacity, a width of 1 to 4 pixels and a
+  solid, dashed or dotted line; the separators between the main chart and indicator panes take a
+  colour and an opacity; the scales text takes a size (8 to 14 pixels, which also sizes the price
+  labels, the crosshair labels and the last-price label), a text colour and an axis line colour.
+  A symbol watermark, off by default, writes the symbol and interval in the middle of the main pane
+  behind the candles, with its own colour and opacity. Colours left empty follow the theme, and with
+  the defaults the chart looks exactly as before.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate
@@ -318,3 +326,15 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+
+### Removed
+
+- **Chart settings that had nothing behind them.** The chart's "交易会话" (trading session: 24/7,
+  regular, extended) button and setting, the "市场时段" (market sessions) page with "显示市场时段",
+  the time axis's "盘前盘后阴影" (pre- and post-market shading) and "时段色带" (session bands), the
+  "事件" (events) page with "显示市场事件" and "时间轴事件标记", and the "交易所" (exchange) choice
+  of the time zone are gone. Choosing them changed nothing on the chart: trading hours, pre-market
+  hours and market events have to come from the data source and no data source provides them, and
+  "交易所" simply drew times in UTC. The time zone is now local or UTC. Saved workspaces that still
+  carry these settings open as before and ignore them; a chart saved with the "交易所" time zone
+  shows local time. They can return once a data source supplies the information.

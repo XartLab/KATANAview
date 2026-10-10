@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 |
 | 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 10 | 16 | 16 | 22 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 9 | 8 | 13 | 4 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 13 | 17 | 11 | 23 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 9 | 8 | 12 | 5 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 33 | 22 | 29 | 6 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 |
-| 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 13 | 1 |
-| **合计** | **763** | **102** | **83** | **461** | **117** |
+| 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 |
+| **合计** | **763** | **105** | **84** | **454** | **120** |
 
 ## 1. Chart types（图表类型）
 
@@ -163,7 +163,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 103 | Supertrend | 超级趋势（趋势/止损） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 104 | Technical Ratings | 技术评级（汇总多个均线和振荡指标的买卖评级） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 105 | Time Weighted Average Price | 时间加权均价 TWAP（均价） | 没有 | 有入口：指标库「VWAP / TWAP」只算 VWAP | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 没有 | 有入口：指标库「时段着色」（session-color，CATALOG_ONLY）、设置 › 市场时段「显示市场时段」（没人读） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 没有 | 有入口：指标库「时段着色」（session-color，CATALOG_ONLY） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 107 | Trend Strength Index | 趋势强度指数（趋势） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 108 | Triple EMA | 三重指数均线 TEMA（均线） | 没有 | 库有 tema | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 109 | TRIX | 三重指数平滑振荡（动量） | 没有 | 库有 trix | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -664,12 +664,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Open settings (gear / double-click) | 打开设置 | 部分 | 工具条齿轮、? 键、右键「设置…」；双击 K 线 / 价格线不开设置 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 2 | Symbol → chart style | 主图样式（按图表类型不同：颜色、透明度、线宽等） | 部分 | 设置 › 样式：上涨/下跌的实体、边框、影线颜色；缺透明度、线宽，线/面积类没有颜色项 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 没有 | 有入口：设置 › 市场时段「交易会话」和工具条按钮（24/7、常规、延长），值没人读 | [#155] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 5 | Symbol → Use settlement as close on daily interval | 日线用结算价当收盘（期货默认开；日内周期不受影响） | 等后端 | 要期货结算价 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 6 | Symbol → Dividends adjustment | 分红复权 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000590597-how-can-i-enable-data-adjustment-for-dividends/ |
 | 7 | Symbol → Precision | 价格精度（影响价格轴和状态行） | 有 | 设置 › 来源「价格精度」（自动、1…0.000001） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 8 | Symbol → Timezone | 时区（指定时区或 "Exchange"） | 部分 | 设置 › 时间轴「时区」：本地 / UTC；「交易所」按 UTC 算（LiveChart.tsx），没有时区列表 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 8 | Symbol → Timezone | 时区（指定时区或 "Exchange"） | 部分 | 设置 › 时间轴「时区」：本地 / UTC；没有「交易所」，没有时区列表（见 #193） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 9 | Symbol → Bid and Ask lines | 买一/卖一价线（可设颜色） | 有 | 设置 › 价格轴「买一 / 卖一」选「线」或「两者」，下面两项改买一、卖一的颜色（留空用主题的买方 / 卖方色）；跟实时盘口（L2）的最优价动，没有盘口不画 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
 | 10 | Symbol → Pre/Post-Market Price Line | 盘前/盘后价线颜色 | 等后端 | 要带盘前盘后的股票行情 | [#173] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
 | 11 | Status line → Logo | 品种 Logo | 部分 | 图例品种后有交易所 logo（点开换品种）；没有品种 logo，不能关 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -693,10 +693,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 29 | Scales and lines → Time scale: keep chart pinned left on interval change | 换周期时图表靠左（帮助中心原文 "pin chart to the left when changing intervals"） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 30 | Canvas → Background | 背景（纯色或渐变） | 部分 | 设置 › 样式「背景」纯色；没有渐变 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 31 | Canvas → Grid lines | 网格线（只竖 / 只横 / 横竖 / 无；颜色与透明度） | 部分 | 设置 › 样式「网格」纵横 / 仅横 / 仅竖 / 无；不能改颜色和透明度 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 32 | Canvas → Pane separators | 窗格分隔线（颜色与透明度） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 33 | Canvas → Crosshair | 十字线样式（颜色、透明度、粗细、线型） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 34 | Canvas → Watermark | 品种水印（颜色与透明度） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 35 | Canvas → Scales text | 坐标文字（字号、文字颜色、线颜色） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 32 | Canvas → Pane separators | 窗格分隔线（颜色与透明度） | 有 | 设置 › 画布「窗格分隔线颜色」「窗格分隔线透明度」（默认 8% 的白）；有副图时主图与副图之间才看得到 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 33 | Canvas → Crosshair | 十字线样式（颜色、透明度、粗细、线型） | 有 | 设置 › 画布「十字线颜色」「透明度」「粗细」（1–4px）「线型」（实线、虚线、点线）；默认 40% 的主题正文色、1px、虚线 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 34 | Canvas → Watermark | 品种水印（颜色与透明度） | 有 | 设置 › 画布「品种水印」（默认关）：在主图正中、K 线下面写「代码, 周期」，「水印颜色」「水印透明度」可设；没有品种描述 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 35 | Canvas → Scales text | 坐标文字（字号、文字颜色、线颜色） | 部分 | 设置 › 画布「坐标轴文字大小」「坐标轴文字颜色」「坐标轴线颜色」；字号只到 14px（价格标签的胶囊再大放不下，8–14px 是 Claude 定的），TradingView 的字号档位没核实 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 36 | Canvas → Navigation buttons | 导航按钮（放大/缩小、左右滚动、重置视图） | 部分 | 只有「回到最新」按钮（view/latest-button.ts）；没有缩放、左右滚、重置按钮 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 37 | Canvas → Pane buttons | 窗格按钮（上移/下移、折叠、最大化、删除） | 部分 | 副图图例上有设置 / 隐藏 / 移除；没有上下移、折叠、最大化 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 38 | Canvas → Margins | 边距（价格线到上、下、右边缘的距离） | 有 | 设置 › 面板「上边距」「下边距」（%）、「右侧留白」（根） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -747,14 +747,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 14 | Labels → Pre-/Post-Market Price Label | 盘前盘后价标签（已显示延长时段数据时不显示） | 等后端 | 要带盘前盘后的行情 | [#173] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
 | 15 | Labels → Symbol name / last value labels | 品种名与现价标签（库 `showSymbolLabels`、`showSeriesLastValue`） | 部分 | 现价标签有；没有品种名标签 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 16 | Labels → Indicator last value / name labels | 指标现值与名称标签（库 action `showStudyLastValue`、`showStudyPlotNamesAction`） | 部分 | 指标最新值固定画在价格轴上；没有指标名标签，没有开关 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 17 | Lines → Pre/post-market price line | 盘前盘后价线（价格轴菜单 → Lines） | 等后端 | 有入口：设置 › 时间轴「盘前盘后阴影」，没人读；要延长时段行情 | [#173] | https://www.tradingview.com/support/solutions/43000762938/ |
+| 17 | Lines → Pre/post-market price line | 盘前盘后价线（价格轴菜单 → Lines） | 等后端 | 没有；要延长时段行情 | [#173] | https://www.tradingview.com/support/solutions/43000762938/ |
 | 18 | Currency conversion | 币种换算（库：Chart Settings → Scales 里有 Currency 菜单） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 19 | Unit display | 单位显示 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 20 | Price formatting (fractional / volume) | 价格格式（库：分数价、成交量格式 K/M/B/T、自定义格式器） | 部分 | 价格精度可设，图例的量缩写 K/M/B；没有分数价 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 21 | Plus button on price scale | 价格轴 + 按钮（在该价位快速建警报（交易时也可下单）） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 22 | Price scale settings button | 价格轴齿轮（图表右下角） | 部分 | 工具条右侧「比例」菜单和设置齿轮；图上没有价格轴齿轮 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 设置里选本地 / UTC；图表底部没有时钟 | [#161] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
-| 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 没有 | 有入口：工具条「交易会话」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Session breaks | 时段分隔线 | 没有 | 有入口：设置 › 时间轴「时段分隔线」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 没有 | 有入口：工具条「转到日期」置灰（Alt+G 只写在提示里） | [#155] | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
@@ -855,7 +855,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 83 | Alert at preset time | 定时警报 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000698959-how-do-i-set-an-alert-at-a-preset-time/ |
 | 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 部分 | 生效告警画成琥珀虚线，可拖改价、双击编辑（alert-lines.ts）；颜色固定，只画生效的 | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 85 | Manage alerts | 警报管理器（右侧面板，含触发日志） | 有 | 告警面板：状态筛选、停止 / 恢复 / 编辑 / 删除、触发记录页 | — | https://www.tradingview.com/support/solutions/43000595311-manage-alerts/ |
-| 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 有入口：设置「事件」页（显示市场事件、时间轴事件标记，没人读）；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 没有；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 没有 | 图上状态牌只报加载、断线，没有开收盘状态（加密 24/7） | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
@@ -910,7 +910,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 13 | Drawing context-menu sub-items of Visual Order | 图层子菜单项（Bring to front / Send to back / Bring forward / Send backward） | 没有 | — | [#170] | 未找到 |
 | 14 | Projection (drawing) | 投影工具（库 v27 列表有，latest 改为 Sector，可能是改名） | 没有 | — | [#170] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
 | 15 | Bottom date range preset list | 底部区间按钮完整列表（1D、5D、1M、3M、6M、YTD、1Y、5Y、All 是记忆，官方只写 "e.g., 1D, All"） | 没有 | — | [#170] | 未找到 |
-| 16 | ETH/RTH toggle button at bottom | 底部延长时段切换按钮 | 没有 | 有入口：工具条「交易会话」（24/7、常规、延长），值没人读 | [#170] | 未找到 |
+| 16 | ETH/RTH toggle button at bottom | 底部延长时段切换按钮 | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#170] | 未找到 |
 | 17 | Drag price scale to zoom / double-click to reset | 拖动价格轴缩放、双击重置 | 有 | 拖价格轴拉伸、双击回自动，滚轮在价格轴上也缩放（view/interaction.ts） | — | 未找到 |
 | 18 | Library-only indicators on tradingview.com | 2.7 那些指标在网页版是否存在（例如 Volume Oscillator、Accelerator Oscillator、52 Week High/Low） | 没有 | 2.7 那些我们都没有 | [#170] | 只有库文档 |
 | 19 | Max indicators per chart by plan | 各套餐单图指标数上限 | 有 | 我们不限指标个数（IndicatorDialog 没有槽位限制） | — | 未找到 |
