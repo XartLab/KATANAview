@@ -400,4 +400,39 @@ describe('控制台状态', () => {
       timezone: 'utc',
     })
   })
+
+  // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
+  it('旧存档里图表带着已拿掉的设置项、「交易所」时区和「交易会话」工具：工作区照常读出来，设置按默认、别的照旧', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    const widget = saved.workspaces[0].layout.panes[0].widgets[0]
+    widget.config.settings = {
+      session: 'rth',
+      marketSessions: ['ny'],
+      extendedShading: false,
+      sessionBands: true,
+      showEvents: false,
+      eventGlyphs: false,
+      timezone: 'exchange',
+      grid: 'both',
+    }
+    widget.config.toolbar = { hidden: ['session'], order: ['session', 'settings'] }
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].id).toBe(id)
+    const read = createAgentApi(reloaded).describe().workspaces[0].panes[0].widgets[0]
+    expect(read.settings).toMatchObject({ timezone: 'local', grid: 'both' })
+    for (const key of ['session', 'marketSessions', 'extendedShading', 'sessionBands', 'showEvents', 'eventGlyphs'])
+      expect(Object.keys(read.settings)).not.toContain(key)
+    expect([...read.toolbar.visible, ...read.toolbar.hidden]).not.toContain('session')
+    expect(read.toolbar.visible[0]).toBe('settings')
+    // 改一次设置：旧键从存档里掉，工具条里认得的留下。
+    expect(reloaded.panelAction(id, { type: 'set', key: 'cursor', value: 'dot' })).toEqual({ ok: true })
+    expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
+      grid: 'both',
+      cursor: 'dot',
+    })
+  })
 })
