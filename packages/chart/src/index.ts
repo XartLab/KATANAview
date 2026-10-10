@@ -75,6 +75,7 @@ export {
   type ScaleSide,
   type SeriesType,
   type TpoOptions,
+  type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
 export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'

@@ -221,6 +221,15 @@ describe('控制台状态', () => {
       expect(got.c).toEqual([range])
     })
 
+    it('价格范围不归工作区开关管：开关全关着，同组同类的面板照收，别的组、不联动、发的人自己仍收不到', () => {
+      const { controller, ids, got } = linked()
+      const priceRange = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 } as const
+      controller.link.publish(ids.a, priceRange)
+      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [] })
+      controller.link.publish(ids.e, priceRange)
+      expect(got.a).toEqual([])
+    })
+
     it('没进联动组的面板发不出去；刚改过联动组就按新的来', () => {
       const { controller, workspaceId, ids, got } = linked()
       controller.setSync(workspaceId, 'crosshair', true)
@@ -384,6 +393,30 @@ describe('控制台状态', () => {
     const before = storage.data.get(PREFS_STORAGE_KEY)
     reloaded.watchlistAction({ type: 'delete', list: 'nope' })
     expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+  })
+
+  it('品种收藏跟账户走：存进偏好、刷新后还在；Agent 走同一个入口并记日志；别处改了这边收到存储事件就换成存储里的', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.symbolFavorites).toEqual([])
+    expect(controller.symbolFavoriteAction({ type: 'toggle', base: 'BTC' }).ok).toBe(true)
+    expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC'])
+    const api = createAgentApi(controller)
+    expect(api.symbolFavorite({ type: 'set', base: 'ETH', on: true })).toMatchObject({ ok: true })
+    expect(api.symbolFavorites()).toEqual(['BTC', 'ETH'])
+    expect(api.symbolFavorite({ type: 'toggle', base: '' }).ok).toBe(false)
+    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
+      ['set', true],
+      ['toggle', false],
+    ])
+    // 失败的、没变化的修改不写存储。
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    controller.symbolFavoriteAction({ type: 'set', base: 'BTC', on: true })
+    controller.symbolFavoriteAction({ type: 'toggle', base: '' })
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+    // 别的标签页刚收藏：这里再收藏不会把它盖掉。
+    createConsoleController(storage).symbolFavoriteAction({ type: 'toggle', base: 'SOL' })
+    controller.symbolFavoriteAction({ type: 'toggle', base: 'DOGE' })
+    expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC', 'ETH', 'SOL', 'DOGE'])
   })
 
   it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {

@@ -16,6 +16,8 @@
 - 价格告警一样：用户与 Agent 的修改是 `AlertAction`，走 `controller.alertAction`（面板经 `PanelHost.alertAction`，Agent 经
   `window.katana.alert`）。判定的结果（触发、过期）不是用户的修改，由告警判定（`workspace/alert-monitor.ts`）经
   `controller.recordAlerts` 记进来；开着几个标签页时只有一个在判定（Web Locks）。
+- 品种收藏（#234）同理：`SymbolFavoriteAction` 交给 `controller.symbolFavoriteAction`，品种搜索（外壳对话框）经控制器调它，Agent 经
+  `window.katana.symbolFavorite` 调它；存在个人偏好的 `symbolFavorites`，纯函数在 `panels/kit/symbol-favorites.ts`。
 - 面板实例只记自己显示哪个列表（面板设置），不存列表的内容。
 - 别的标签页改了个人偏好，这边收到存储事件就换成存储里的那份，免得下次写入把它盖掉。
 

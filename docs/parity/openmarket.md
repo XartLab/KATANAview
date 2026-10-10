@@ -12,7 +12,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Panels（面板、终端与小组件） | 78 | 31 | 24 | 18 | 5 | 0 |
+| 1. Panels（面板、终端与小组件） | 78 | 31 | 25 | 17 | 5 | 0 |
 | 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
@@ -23,7 +23,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 3 | 4 | 9 | 5 | 0 |
-| **合计** | **314** | **51** | **75** | **132** | **56** | **0** |
+| **合计** | **314** | **51** | **76** | **131** | **56** | **0** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -69,7 +69,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P31 | 搜索与过滤 | 过滤条（名称搜索；Asset class、Exchanges、Market type、Favourites only；窄时收进 Filters） | 部分 | 名称搜索框 + 资产类、交易所、市场类型三个筛选 chip（`watchlist-filters.ts`），窄时进 ⋮ 菜单；缺 Favourites only；资产类分法不同（无 TradFi / Predictions） | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P32 | Flags | 旗标（7 色、跟随品种出现在所有列表、可命名） | 没有 | 无 | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P33 | Note… | 品种笔记（≤500 字符，图标与悬停） | 没有 | 无 | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P34 | Favourites | 收藏（星标或 Space，与品种搜索收藏同一套） | 没有 | 有入口：品种搜索的「只看收藏」星按钮在，但没接到筛选（`SymbolSearch.tsx` favoritesOnly 未使用）；自选行没有星 | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P34 | Favourites | 收藏（星标或 Space，与品种搜索收藏同一套） | 部分 | 品种搜索的收藏有了（每行星标 + 「只看收藏」，`symbolFavorites`）；自选行没有星，Space 不能收藏，自选与品种搜索的收藏不是同一套 | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P35 | Add alert… | 从行建告警（打开告警表单；有告警的行显示铃铛与数量，触发时高亮） | 有 | 行菜单「添加告警…」，铃铛与条数，触发后行亮 3 秒（`WatchlistTable.tsx`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P36 | Import / Export（TradingView） | 导入导出（粘贴或拖入 .txt、预览、保留分组、列未匹配、超 250 拆分；导出 .txt 或 .csv） | 没有 | 无（`ListsDialog.tsx` 注明放第二版） | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P37 | 与图表同步 / Chart N / Open in Chart | 点行切图（点行或 Enter 切当前图；多图时 Chart N 标签；Open in Chart 选其他图） | 部分 | 与图表同一联动组时，点行、Enter、上下键在图上打开（`WatchlistTable.tsx` open）；没有 Chart N 标签与 Open in Chart（靠联动组决定开到哪张） | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |

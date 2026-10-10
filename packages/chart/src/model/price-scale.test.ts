@@ -212,3 +212,39 @@ describe('价格刻度', () => {
     expect(scale.priceAt(0)).toBeCloseTo(160 + narrow * 0.1)
   })
 })
+
+describe('价格轴：宿主给定价格范围（价格轴联动）', () => {
+  it('摆进去的范围就是显示的范围，价格轴转手动，之后自动贴合不再覆盖', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150)
+    scale.setPriceRange(50, 300)
+    expect(scale.autoScale).toBe(false)
+    expect(scale.priceRange().low).toBeCloseTo(50)
+    expect(scale.priceRange().high).toBeCloseTo(300)
+    expect(scale.priceAt(0)).toBeCloseTo(300)
+    expect(scale.priceAt(500)).toBeCloseTo(50)
+    scale.autoFit(100, 200, 150)
+    expect(scale.priceRange().high).toBeCloseTo(300)
+  })
+
+  it('对数坐标往返不走样；反转时低高仍是低高', () => {
+    const log = make({ mode: 'log' })
+    log.autoFit(100, 200, 150)
+    log.setPriceRange(10, 1000)
+    expect(log.priceRange().low).toBeCloseTo(10)
+    expect(log.priceRange().high).toBeCloseTo(1000)
+    const inverted = make({ inverted: true })
+    inverted.setPriceRange(50, 300)
+    expect(inverted.priceRange()).toEqual({ low: 50, high: 300 })
+  })
+
+  it('范围不成立（低等于高、不是数）什么也不做', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150)
+    const before = scale.priceRange()
+    scale.setPriceRange(100, 100)
+    scale.setPriceRange(Number.NaN, 5)
+    expect(scale.priceRange()).toEqual(before)
+    expect(scale.autoScale).toBe(true)
+  })
+})

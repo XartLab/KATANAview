@@ -13,6 +13,19 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Link price axis.** The chart toolbar's "链接价格轴" button (also in the chart menu and settings) now
+  works: with it on in two charts of the same linked group that show the same symbol, dragging the
+  price axis, dragging the chart vertically or zooming in one chart sets the other chart's price range
+  to the same low and high, so the same prices sit at the same height. Charts of another symbol, or
+  with the button off, are left alone. The followed chart's price axis switches to manual scaling;
+  double-click the axis to go back to automatic. Unlike ATAS, where you pick neighbouring windows by
+  hand, the link follows the linked group; ATAS's "Display Price Panel" is not included.
+- **Favorite symbols in symbol search.** Every asset row in the symbol search now has a star on its left:
+  click it to add the asset to your favorites, click again to remove it. The star in the list header
+  ("只看收藏") now works: turned on, the list shows only your favorites, and with none it tells you how to
+  add one. Favorites are per asset (BTC, not each exchange's contract), belong to your account so every
+  workspace shares them and they survive a reload, and an Agent can read and change them through
+  `window.katana.symbolFavorites()` and `window.katana.symbolFavorite(...)`.
 - **Logs panel.** Menu › 帮助 › 日志, or "日志" in the Tools group of the new-widget list, opens a panel
   that records what happens in the app, newest first: data source and agent connections (connect,
   disconnect, failures), price alerts firing and expiring, workspace actions (create, clone, import,

@@ -53,6 +53,8 @@ import { Led } from '../ui/Led'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
+// 品种收藏（#234）：资产列表每行最左一颗星，点一下收藏、再点取消；列表头的星「只看收藏」打开时只列收藏的资产，没有收藏时说怎么收藏。
+// 收藏跟账户走，存在个人偏好里（见 panels/kit/symbol-favorites.ts）。
 // 往自选里加（mode = watchlist）时照 OpenMarket「tick what you want」：点一下加、再点一下去掉，窗口不关，已在列表里的打勾。
 // 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」时选中的品种加到图上比较，不换品种；「新面板」还没做，置灰。
 // 只有能对比的面板（图表）出这一栏。
@@ -80,11 +82,13 @@ export function SymbolSearch({
   dialog,
   directory,
   picked,
+  favorites,
   canCompare,
   onOpenChange,
   onConnect,
   onFormula,
   onPick,
+  onFavorite,
   onRetry,
 }: {
   dialog: Instruments | null
@@ -92,6 +96,9 @@ export function SymbolSearch({
   directory: DirectoryState | null
   /** 往自选里加时：已经在列表里的品种（打勾）。 */
   picked?: ReadonlySet<string>
+  /** 收藏的资产（跟账户走）；点星经 onFavorite 收藏 / 取消。 */
+  favorites: readonly string[]
+  onFavorite: (base: string) => void
   onOpenChange: (open: boolean) => void
   onConnect: () => void
   onFormula: () => void
@@ -121,11 +128,11 @@ export function SymbolSearch({
   }
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
-  const rows = useMemo(
-    () =>
-      directory?.status === 'ready' ? searchInstruments(directory.instruments, directory.quotes, parsed, filter) : [],
-    [directory, parsed, filter],
-  )
+  const rows = useMemo(() => {
+    if (directory?.status !== 'ready') return []
+    const found = searchInstruments(directory.instruments, directory.quotes, parsed, filter)
+    return favoritesOnly ? found.filter((row) => favorites.includes(row.base)) : found
+  }, [directory, parsed, filter, favoritesOnly, favorites])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'percent' || compare === 'scale' ? compare : null)
@@ -327,6 +334,9 @@ export function SymbolSearch({
                   rows={rows}
                   active={Math.min(active, rows.length - 1)}
                   picked={picked}
+                  favorites={favorites}
+                  favoritesOnly={favoritesOnly}
+                  onFavorite={onFavorite}
                   onActive={setActive}
                   onPick={pick}
                   onConnect={onConnect}
@@ -521,6 +531,9 @@ function AssetList({
   rows,
   active,
   picked,
+  favorites,
+  favoritesOnly,
+  onFavorite,
   onActive,
   onPick,
   onConnect,
@@ -530,6 +543,9 @@ function AssetList({
   rows: AssetRow[]
   active: number
   picked?: ReadonlySet<string>
+  favorites: readonly string[]
+  favoritesOnly: boolean
+  onFavorite: (base: string) => void
   onActive: (index: number) => void
   onPick: (ref: string) => void
   onConnect: () => void
@@ -553,6 +569,16 @@ function AssetList({
         <p>{directory.message}</p>
       </PanelState>
     )
+  if (rows.length === 0 && favoritesOnly)
+    return (
+      <PanelState tag="空" title={favorites.length === 0 ? '还没有收藏的品种' : '收藏里没有匹配的品种'}>
+        <p>
+          {favorites.length === 0
+            ? '点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。'
+            : '换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。'}
+        </p>
+      </PanelState>
+    )
   if (rows.length === 0)
     return (
       <PanelState tag="空" title="没有匹配的品种">
@@ -563,6 +589,7 @@ function AssetList({
     <div className="kc-ss-assets-list" role="listbox" aria-label="资产">
       {rows.map((row, index) => {
         const lead = row.instruments[0]
+        const starred = favorites.includes(row.base)
         return (
           <div
             key={row.base}
@@ -572,6 +599,18 @@ function AssetList({
             onMouseEnter={() => onActive(index)}
             onClick={() => onPick(lead.instrument.ref)}
           >
+            <button
+              type="button"
+              className={`kc-ss-star${starred ? ' is-on' : ''}`}
+              aria-label={starred ? `取消收藏：${row.base}` : `收藏：${row.base}`}
+              aria-pressed={starred}
+              onClick={(event) => {
+                event.stopPropagation()
+                onFavorite(row.base)
+              }}
+            >
+              <Star />
+            </button>
             <AssetIcon base={row.base} />
             <span className="kc-ss-asset-main">
               <b>{row.base}</b>
