@@ -157,7 +157,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | C01 | Symbol search | 品种搜索块（左上交易所/代码/类型；点击或打字即搜；悬停 quick search 带最近品种；范围加密、Polymarket、股票、宏观） | 部分 | 工具条品种块（交易所 + 代码）点开完整搜索、悬停快速搜索，图上打字预填（`SymbolBlock.tsx`、`ChartBody.tsx`）；快速搜索没有最近品种；行情只有模拟加密，股票 / 宏观 / Polymarket 等后端 | [#161] | https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/learn/charting |
-| C02 | Interval chips / dropdown | 周期切换（收藏小块；完整下拉记住收藏；数字键；最近用过的留在下拉） | 部分 | 收藏周期小块、分组下拉带收藏星、数字键 1–0 切收藏（`shared.ts` timeframeEntries）；缺「最近用过」 | [#161] | https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/learn/getting-started/first-chart |
+| C02 | Interval chips / dropdown | 周期切换（收藏小块；完整下拉记住收藏；数字键；最近用过的留在下拉） | 部分 | 收藏周期小块、分节的周期面板带收藏星（`TimeframePanel.tsx`）、数字键 1–0 切收藏；缺「最近用过」 | [#161] | https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/learn/getting-started/first-chart |
 | C03 | 1-second candles | 秒级 K 线（1 秒；按方案仅 Plus） | 有 | 时间框架 S1，模拟市场给秒线（`packages/market/src/sim/sim-market.ts`）；不分级 | — | https://openmarket.xyz/blog/second-candlesticks-and-orderbook-heatmaps ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C04 | Chart types（15 种） | 图表类型（candles…footprint、TPO 共 15；周期旁的类型选择器） | 部分 | 16 种（多 Order Flow），工具条图型下拉（`shared.ts` CHART_TYPES）；spline 我们是折线不是平滑曲线；Footprint / TPO 细节见下 | [#161] | https://openmarket.xyz/learn/charting |
 | C05 | Volume Footprint | 足迹图（作指标或图表类型；宽显示数字网格、窄折叠；左 bid 右 ask；POC 框；约 45 项设置 5 个标签） | 部分 | 图型 Footprint：宽写数、窄只留色块、再窄画蜡烛，左主动卖右主动买，POC 描框（`packages/chart/src/render/footprint.ts`）；不能作为指标加；设置约 20 项在一页 | [#157] | https://openmarket.xyz/learn/order-flow/footprint |

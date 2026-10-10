@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
 |---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 54 | 30 | 34 | 3 |
+| 2. Chart（图表） | 121 | 54 | 31 | 33 | 3 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **152** | **132** | **451** | **246** |
+| **合计** | **981** | **152** | **133** | **450** | **246** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -91,25 +91,25 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#161] | [KB-dispmodes]; [KB-visual] |
 | 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-chartwin] |
 | 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#161] | [CL-15]; [KB-chartwin] |
-| 12 | Minute | 分钟周期（例 3 = 3 分钟） | 部分 | 时间框架固定 1/2/3/5/10/15/30/45 分钟；不能自定 N 分钟 | [#161] | [KB-periods] |
+| 12 | Minute | 分钟周期（例 3 = 3 分钟） | 部分 | 周期面板「分钟」一节固定 1/2/3/5/10/15/30/45 分钟；「添加自定义…」只能加非时间柱，不能自定 N 分钟（#225） | [#161] | [KB-periods] |
 | 13 | Seconds | 秒周期（例 45 秒） | 部分 | 只有 1 秒（S1） | [#161] | [KB-periods] |
-| 14 | Tick | 笔数周期（例 144 笔一根） | 有 | 时间框架 › 非时间柱 › Tick（大小 = 笔数，trade-bars.ts） | — | [KB-periods] |
-| 15 | Volume | 成交量周期（例 500 手一根） | 有 | 非时间柱 › Volume | — | [KB-periods] |
-| 16 | Delta | Delta 周期（主动买卖差达值成柱） | 有 | 非时间柱 › Delta | — | [KB-periods] |
-| 17 | Range | 价格区间柱（价格移动固定距离成柱） | 有 | 非时间柱 › Range（大小 = 最小价位数） | — | [KB-periods] |
+| 14 | Tick | 笔数周期（例 144 笔一根） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000，「添加自定义…」任意大小（大小 = 笔数，trade-bars.ts） | — | [KB-periods] |
+| 15 | Volume | 成交量周期（例 500 手一根） | 有 | 周期面板「Volume」一节：100 / 300 / 500 / 1000，可添加自定义 | — | [KB-periods] |
+| 16 | Delta | Delta 周期（主动买卖差达值成柱） | 有 | 周期面板「Delta」一节：100 / 500 / 1000 / 1500，可添加自定义 | — | [KB-periods] |
+| 17 | Range | 价格区间柱（价格移动固定距离成柱） | 有 | 周期面板「Range」一节：1 / 10 / 100 / 1000，可添加自定义（大小 = 最小价位数） | — | [KB-periods] |
 | 18 | RangeX | RangeX（算法未公开） | 没有 | 建议不做：ATAS 未公开算法 | [#171] | [KB-periods] |
 | 19 | RangeXV | RangeXV（算法未公开） | 没有 | 建议不做：ATAS 未公开算法 | [#171] | [KB-periods] |
 | 20 | RangeUS | RangeUS（算法未公开） | 没有 | 建议不做：ATAS 未公开算法 | [#171] | [KB-periods] |
 | 21 | RangeZ | RangeZ（算法未公开） | 没有 | 建议不做：ATAS 未公开算法 | [#171] | [KB-periods] |
-| 22 | Renko | 砖形图（带影线保留全部成交价） | 有 | 非时间柱 › Renko（带影线） | — | [KB-periods] |
-| 23 | Reversal | 反转柱（Probe（最小移动）+ Value（回撤量）；SDK 名 ReversalX） | 有 | 非时间柱 › Reversal（Probe = 非时间柱大小，Value = Reversal 回撤） | — | [KB-periods]; [DOCS-enum] |
+| 22 | Renko | 砖形图（带影线保留全部成交价） | 有 | 周期面板「Renko」一节：2 / 4 / 6 / 1000，可添加自定义（带影线） | — | [KB-periods] |
+| 23 | Reversal | 反转柱（Probe（最小移动）+ Value（回撤量）；SDK 名 ReversalX） | 有 | 周期面板「Reversal」一节：7/4、10/5、1000/500，可添加自定义（Probe / Value 两个数；Probe = 非时间柱大小，Value = Reversal 回撤） | — | [KB-periods]; [DOCS-enum] |
 | 24 | Order Flow (chart type) | 订单流图（价差内成交分布；最小量过滤） | 部分 | 图表类型 › Order Flow：一笔一根、大单门槛（自动 5 倍均量或固定）、小单可不画；画法照 ATAS Order Flow 指标，图型的「价差内分布」未逐项核对 | [#161] | [KB-periods] |
 | 25 | Cumulative Trades (chart type) | 累积成交图（类 Smart Tape 的成交流；Min/Max 量过滤） | 部分 | Order Flow 图型选「合并（同一毫秒同方向）」即累积成交流；缺 Min/Max 量过滤（只有大单门槛） | [#161] | [KB-periods] |
-| 26 | Daily / Weekly | 日/周线（SDK `CandleSeriesPeriodType` 枚举） | 有 | 时间框架 1 日、3 日、1 周、1 月、3 月、1 年 | — | [DOCS-enum] |
-| 27 | Timeframe settings (Configure) | 周期设置窗（Timeframe、Label、Default loaded days count；增/改/排序/删） | 没有 | 周期是固定列表：不能新增/改名/排序/删除，没有每个周期的默认加载天数 | [#161] | [KB-periods] |
-| 28 | Favorite timeframes | 收藏周期（顶栏快捷组（8.0.13；X 8.0.14.602）） | 有 | 时间框架菜单 › 收藏（点星）；工具条「收藏的时间框架」分段按钮 | — | [CL-13]; [CL-X] |
+| 26 | Daily / Weekly | 日/周线（SDK `CandleSeriesPeriodType` 枚举） | 有 | 周期面板「日以上」一节：1 日、3 日、1 周、1 月、3 月、1 年 | — | [DOCS-enum] |
+| 27 | Timeframe settings (Configure) | 周期设置窗（Timeframe、Label、Default loaded days count；增/改/排序/删） | 部分 | 周期面板「添加自定义…」能新增、删除自定义的非时间柱周期（记在个人偏好里）；时间周期是固定列表，不能新增、改名、排序，没有每个周期自己的默认加载天数 | [#161] | [KB-periods] |
+| 28 | Favorite timeframes | 收藏周期（顶栏快捷组（8.0.13；X 8.0.14.602）） | 有 | 周期面板每行一颗星（非时间柱也能收藏）；工具条「收藏的时间框架」分段按钮 | — | [CL-13]; [CL-X] |
 | 29 | Timeframe hotkey groups | 周期热键组（自定义周期切换热键（8.0.13）） | 部分 | 图上按数字键 1–0 切第 1–10 个收藏周期（ChartBody.tsx）；热键不能自定 | [#161] | [CL-13] |
-| 30 | Chart time settings (Auto / Days / date range) | 历史加载范围（关 Auto 后设天数或自定义区间 → Apply） | 部分 | 时间柱往左滚自动补历史；非时间柱「加载天数」1–30；没有自定日期区间 | [#161] | [KB-charting] |
+| 30 | Chart time settings (Auto / Days / date range) | 历史加载范围（关 Auto 后设天数或自定义区间 → Apply） | 部分 | 时间柱往左滚自动补历史；周期面板底下一行「加载天数」1–30（跟设置 › 来源是同一项，只在图从逐笔建柱时出现）；没有自定日期区间 | [#161] | [KB-charting] |
 | 31 | Continuous contract | 连续合约（按日成交量自动换月；Instruments Manager 可选 "Continuous"） | 等后端 | 要期货交割月合约数据 | [#173] | [KB-charting]; [KB-instr] |
 | 32 | Footprint Content: Volume | 足迹内容：成交量（`FootprintContentModes`） | 有 | Footprint 设置 › 显示 › 内容（render/footprint.ts） | — | [KB-fp] |
 | 33 | Footprint Content: Trades | 内容：笔数 | 有 | Footprint 设置 › 显示 › 内容（render/footprint.ts） | — | [KB-fp] |
