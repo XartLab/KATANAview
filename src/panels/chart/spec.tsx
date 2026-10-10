@@ -2,6 +2,7 @@ import {
   CalendarDays,
   Camera,
   ChartCandlestick,
+  Download,
   Eye,
   Grid3x3,
   LayoutGrid,
@@ -58,7 +59,7 @@ import {
   TIMEFRAMES,
   toggle,
 } from './shared'
-import { saveScreenshot } from './LiveChart'
+import { exportChartData, saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 
@@ -966,6 +967,28 @@ const tools: ToolSpec[] = [
       hint: ctx.instance.symbol ? undefined : NO_DATA,
       disabled: ctx.instance.symbol === null,
       onSelect: () => saveScreenshot(ctx),
+    }),
+  },
+  {
+    id: 'exportData',
+    label: '导出图表数据',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton
+        label="导出图表数据"
+        title={ctx.instance.symbol ? '导出图表数据（CSV）' : `导出图表数据（${NO_DATA}）`}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => exportChartData(ctx)}
+      >
+        <Download />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '导出图表数据',
+      hint: ctx.instance.symbol ? 'CSV' : NO_DATA,
+      disabled: ctx.instance.symbol === null,
+      onSelect: () => exportChartData(ctx),
     }),
   },
   {

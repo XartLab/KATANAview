@@ -23,6 +23,8 @@
 - 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
   没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。
   两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
+- 要测导出的文件（CSV 这类）：点导出前 `page.waitForEvent('download')`，用 `download.path()` 读出内容跟图上的数据比（行数、首末行、文件名）；
+  测试台只挂面板的主体、没有工具条，入口测右键菜单。例子：`e2e/chart-export-data.spec.ts`。
 - 基线跟图表包一样在 Playwright 官方镜像里生成：先推分支，在 Actions 里对这个分支手动跑 Update screenshots，
   它把新基线推到 `ci/update-screenshots`，逐张看过再快进进自己的分支。
 
