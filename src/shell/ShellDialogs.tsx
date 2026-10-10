@@ -39,6 +39,7 @@ export function ShellDialogs({
   const directory = useDirectory(dialog?.type === 'instruments' ? connections : [])
   const instruments = dialog?.type === 'instruments' ? dialog : null
   const lists = useSelector(controller.store, (state) => state.prefs.watchlists)
+  const favorites = useSelector(controller.store, (state) => state.prefs.symbolFavorites)
   const adding = instruments?.mode === 'watchlist' ? resolveWatchlist(lists, instruments.list) : null
   const picked = adding ? new Set(watchlistSymbols(adding)) : undefined
   // 打开品种搜索的面板：能对比的（图表）出「图表对比」那一栏，选了就按面板自己的做法加上去。
@@ -66,6 +67,8 @@ export function ShellDialogs({
         dialog={instruments}
         directory={directory}
         picked={picked}
+        favorites={favorites}
+        onFavorite={(base) => controller.symbolFavoriteAction({ type: 'toggle', base })}
         canCompare={compare !== undefined}
         onOpenChange={close}
         onConnect={() => onOpen({ type: 'connections' })}

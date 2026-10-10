@@ -16,11 +16,13 @@ import type { Watchlist, WatchlistAction } from './watchlists'
 export const MAX_CUSTOM_INTERVALS = 60
 
 /**
- * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
+ * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
  * 价格告警、提示音的总音量与静音。工作区负责存取，面板只读。
  */
 export type Prefs = {
   indicatorFavorites: string[]
+  /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
+  symbolFavorites: string[]
   indicatorRecents: string[]
   /** 周期面板里折叠着的节（节的 id）。 */
   timeframeFolds: string[]
