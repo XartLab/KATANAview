@@ -11,6 +11,15 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Dot and arrow cursors, and a crosshair that snaps to prices.** `crosshair.mode` now picks the
+  cursor as TradingView's Cursors do: `normal` is the crosshair with a crosshair pointer, `dot` makes
+  the mouse pointer a small dot and draws no crosshair lines, and `hidden` draws no crosshair lines
+  and leaves the plain system arrow. The pointer changes at once when the option does, even while
+  the mouse rests on the chart. The new `crosshair.snap` option (`off` / `weak` / `strong`) works like
+  TradingView's magnet: the crosshair's horizontal line sticks to the open, high, low or close of the
+  bar under the pointer, with `weak` only when the pointer is within 10px of one and `strong` always
+  to the nearest. Line and area styles snap to the close only. The price label and the crosshair
+  events report the snapped price; a crosshair placed with `setCrosshair` is never snapped.
 - **Navigation and pane buttons.** The new `buttons.navigation` and `buttons.pane` options (`always`
   / `hover` / `hidden`, `hover` by default) show TradingView's chart buttons inside the chart:
   zoom out, zoom in, scroll left, scroll right and reset at the bottom, and move up, move down,

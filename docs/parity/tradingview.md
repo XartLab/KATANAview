@@ -13,13 +13,13 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 4 | 4 | 129 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 13 | 17 | 11 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 12 | 8 | 9 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 34 | 22 | 28 | 6 | 0 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **763** | **109** | **84** | **450** | **120** | **0** |
+| **合计** | **763** | **111** | **85** | **447** | **120** | **0** |
 
 ## 1. Chart types（图表类型）
 
@@ -472,8 +472,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Cross | 十字光标（默认） | 有 | 图表 › 绘图栏光标 / 工具条「鼠标」「十字线」 | — | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 2 | Dot | 点光标 | 没有 | 有入口：光标「圆点」；选了跟十字线一样（引擎没有点光标，panel.css 也没有 dot 样式） | [#161] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 3 | Arrow | 箭头光标 | 部分 | 光标「箭头」只藏起十字线（crosshair.mode hidden），鼠标指针仍是十字形 | [#161] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
+| 2 | Dot | 点光标 | 有 | 图表 › 绘图栏「光标」/ 工具条「鼠标」/ 设置 › 样式「鼠标」选「圆点」：鼠标指针换成一个点（图片指针，颜色跟主题），不画十字线；图例仍读指到的那根柱 | — | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
+| 3 | Arrow | 箭头光标 | 有 | 光标「箭头」：鼠标指针是系统箭头，不画十字线；图例仍读指到的那根柱 | — | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 4 | Demonstration | 演示光标（画上去的笔迹几秒后自动消失；按住 Alt 画自由线，单击放点） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000747626-how-to-draw-temporarily-on-the-chart-demonstration-cursor/ |
 | 5 | Magic | 魔术光标（帮助中心列在 Cursors 下，没有单独说明） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 没有 | 绘图栏「清除」是删全部的菜单，不是橡皮擦光标 | [#161] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
@@ -613,8 +613,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 101 | Measure | 测量（测价差、%、K线数、天数；按住 Shift 点图表也能测） | 没有 | 有入口：测量组「测量」；没有 Shift+点击测量 | [#156] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 102 | Zoom in | 框选放大 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 没有 | 有入口：绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」；没有绘图可吸 | [#156] | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
-| 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 没有 | 有入口：绘图栏「磁吸 › 弱」；没有绘图可吸 | [#156] | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
+| 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 部分 | 十字线已吸：绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」让十字线横线一律吸到指着那根柱最近的开高低收；绘图的点还没有绘图可吸 | [#156] | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
+| 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 部分 | 十字线已吸：绘图栏「磁吸 › 弱」让十字线横线在离开高低收不到 10px 时才吸（TradingView 没公布距离，这个数是我们定的）；绘图的点还没有绘图可吸 | [#156] | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 没有 | — | [#156] | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
 | 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 没有 | 有入口：绘图栏「保持绘图模式」、双击工具常驻 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 107 | Lock all drawings | 锁定全部画图 | 没有 | 有入口：绘图栏「锁定全部绘图」 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
@@ -819,7 +819,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 47 | Object Tree | 对象树（列出图上的画图、指标、品种；可隐藏/显示/删除、分组、调图层顺序） | 部分 | 对象树：数据源、比较品种、指标，能显隐、移除（ObjectTreeDialog.tsx）；绘图一节空态；没有分组、图层顺序 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
 | 48 | Data Window | 数据窗口（与对象树同一面板） | 有 | 图右侧停靠的一栏：十字线那根（不在图上读最新一根）的日期与时间（分两行）、开高低收、涨跌、量，比较品种与各指标（含副图）的值；对象树是单独的对话框，不在同一栏里 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 49 | Restore hidden objects | 恢复隐藏对象（在对象树里恢复） | 有 | 对象树和图例的眼睛按钮恢复显示 | — | https://www.tradingview.com/support/solutions/43000484389-how-to-restore-hidden-drawings-indicators-charts/ |
-| 50 | Crosshair cursor types | 光标类型（Cross、Dot、Arrow、Demonstration、Magic、Eraser，见 3.1） | 部分 | 工具条「鼠标」/ 绘图栏光标：十字线、圆点、箭头（圆点同十字线，箭头只藏十字线）；没有演示、魔术、橡皮擦 | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
+| 50 | Crosshair cursor types | 光标类型（Cross、Dot、Arrow、Demonstration、Magic、Eraser，见 3.1） | 部分 | 工具条「鼠标」/ 绘图栏光标：十字线、圆点（指针是点，不画线）、箭头（系统箭头，不画线）；没有演示、魔术、橡皮擦 | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 51 | Keyboard shortcuts dialog | 快捷键列表（Ctrl/Cmd+/，或主菜单 Keyboard shortcuts；库没有这个对话框） | 没有 | 菜单项旁标了快捷键，没有快捷键总表 | [#160] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
 | 52 | Shortcut: Alt+T / F / H / V / C | 画线快捷键（趋势线、斐波回撤、水平线、垂直线、十字线（Mac 用 ⌥）） | 没有 | 有入口：按了只让对应工具进入待画状态，画不了（ChartBody.tsx onKeyDown） | [#156] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 53 | Shortcut: Alt+Shift+R | 矩形 | 没有 | 有入口：Alt+Shift+R 让「矩形」进入待画状态，画不了 | [#156] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |

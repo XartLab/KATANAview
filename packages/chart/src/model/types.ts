@@ -237,7 +237,17 @@ export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
 export type BidAsk = { bid: number | null; ask: number | null }
 
 export type PriceScaleMode = 'normal' | 'log' | 'percent'
-export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
+/**
+ * 光标的样子（照 TradingView 的 Cursors）：normal 十字线，指针也是十字；dot 一个圆点（指针换成点），不画十字线；
+ * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）。
+ */
+export type CrosshairMode = 'normal' | 'dot' | 'hidden'
+/**
+ * 十字线吸附（照 TradingView 的 Magnet、ATAS 的 Snap Crosshair to Price），只对画着的十字线（normal）、指针在主图时有效：
+ * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 10px 才吸过去；strong 一律吸到离指针最近的一个。
+ * 线类图型只有收盘价可吸。
+ */
+export type CrosshairSnap = 'off' | 'weak' | 'strong'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
 export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
 /** 线型：实线、虚线、点线。 */
@@ -285,8 +295,11 @@ export type ChartOptions = {
   precision: number | null
   priceScale: { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
-  /** 十字线：mode 见 CrosshairMode；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。颜色在 colors.crosshair。 */
-  crosshair: { mode: CrosshairMode; width: number; style: LineStyle }
+  /**
+   * 十字线：mode 见 CrosshairMode；snap 吸附（见 CrosshairSnap）；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。
+   * 颜色在 colors.crosshair。
+   */
+  crosshair: { mode: CrosshairMode; snap: CrosshairSnap; width: number; style: LineStyle }
   grid: GridMode
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
@@ -361,7 +374,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   precision: null,
   priceScale: { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.05, marginBottom: 0.05 },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
-  crosshair: { mode: 'normal', width: 1, style: 'dashed' },
+  crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },
   grid: 'none',
   volume: { visible: true, height: 0.2 },
   lastPrice: { line: true, label: 'both', countdown: true, note: null, pulse: true, momentum: true },

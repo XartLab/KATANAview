@@ -182,7 +182,7 @@ test('chart-canvas-crosshair-width-and-style', async ({ page }) => {
   expect(thin.filled).toBeGreaterThan(0.97)
   await remember(page, 'thin')
   await change(page, { crosshairWidth: 3 })
-  expect((await options(page)).crosshair).toEqual({ mode: 'normal', width: 3, style: 'solid' })
+  expect((await options(page)).crosshair).toEqual({ mode: 'normal', snap: 'off', width: 3, style: 'solid' })
   const thick = await probeCrosshair(page)
   expect(thick.thickness).toBe(Math.floor(3 * thick.dpr))
   expect(thick.horizontal).toBe(Math.floor(3 * thick.dpr))
@@ -379,7 +379,7 @@ test('chart-canvas-defaults-unchanged', async ({ page }) => {
   const now = await options(page)
   expect(now.colors).toMatchObject(MAIN.colors)
   expect(now.font).toBe(MAIN.font)
-  expect(now.crosshair).toEqual({ mode: 'normal', width: 1, style: 'dashed' })
+  expect(now.crosshair).toEqual({ mode: 'normal', snap: 'off', width: 1, style: 'dashed' })
   // 新加的几项在默认下是「跟以前一样」的值：水印不画、坐标轴文字跟 text、分隔线与以前的轴线同色。
   expect(now.watermark).toBeNull()
   expect(now.colors.axisText).toBeNull()

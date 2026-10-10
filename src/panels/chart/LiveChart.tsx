@@ -31,7 +31,15 @@ import { canvasOptions } from './canvas-appearance'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
-import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, timeframeLabel, tpoOptions, type PriceGrid } from './shared'
+import {
+  crosshairOptions,
+  footprintOptions,
+  orderFlowOptions,
+  TIMEFRAME_MS,
+  timeframeLabel,
+  tpoOptions,
+  type PriceGrid,
+} from './shared'
 import { studyLabel } from './studies'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
@@ -133,7 +141,7 @@ export function chartOptions(
     timeScale: footprint
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
-    crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal', ...canvas.crosshair },
+    crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },

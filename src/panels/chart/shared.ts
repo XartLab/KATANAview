@@ -1,5 +1,6 @@
 import {
   studyDef,
+  type ChartOptions,
   type DeepPartial,
   type FootprintColors,
   type FootprintContent,
@@ -334,6 +335,17 @@ export const CURSORS = [
   ['dot', '圆点'],
   ['arrow', '箭头'],
 ] as const
+
+/**
+ * 光标与磁吸设置 → 引擎的十字线选项（照 TradingView 的 Cursors 与 Magnets）：十字线画线；圆点、箭头都不画线，指针各是点和系统箭头。
+ * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。
+ */
+export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartOptions['crosshair'], 'mode' | 'snap'> {
+  return {
+    mode: settings.cursor === 'dot' ? 'dot' : settings.cursor === 'arrow' ? 'hidden' : 'normal',
+    snap: settings.magnet === 'weak' || settings.magnet === 'strong' ? settings.magnet : 'off',
+  }
+}
 export const AXIS_LABEL = [
   ['off', '关'],
   ['label', '标签'],

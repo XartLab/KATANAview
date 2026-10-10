@@ -11,23 +11,23 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
-|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 54 | 33 | 29 | 5 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
-| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
-| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 |
-| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 |
-| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 |
-| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
-| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
-| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **152** | **135** | **446** | **248** |
+| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 | 0 |
+| 2. Chart（图表） | 121 | 54 | 34 | 28 | 5 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
+| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
+| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
+| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 | 0 |
+| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
+| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 | 0 |
+| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
+| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
+| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
+| **合计** | **981** | **152** | **136** | **445** | **248** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -156,12 +156,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 74 | Auto (scale) | 自动档距（按品种自动选） | 有 | Footprint / TPO › 自动行高：一行至少 16px，挑 1/2/5/10… 个最小价位 | — | [KB-scale] |
 | 75 | Manual scaling / Reset Manual Scaling / Return to latest bar | 手动缩放与复位（拖价格/时间轴；双击价格轴恢复自动） | 有 | 拖价格轴转手动、双击回自动；右键「重置图表视图」Alt+R；右下角「回到最新」按钮、Alt+Shift+→ | — | [KB-crosshair]; [KB-quicklines] |
 | 76 | Exponential base Y-axis scaling | 指数纵轴缩放（8.0.14） | 部分 | 价格轴 › 对数（Alt+L）；ATAS 这项的具体行为未核，拿不准 | [#161] | [CL-14] |
-| 77 | Pointer | 指针（十字线菜单） | 有 | 鼠标 › 箭头（不画十字线） | — | [KB-crosshair] |
+| 77 | Pointer | 指针（十字线菜单） | 有 | 鼠标 › 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
 | 78 | Crosshair | 十字线 | 有 | 鼠标 › 十字线（默认） | — | [KB-crosshair] |
 | 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-crosshair] |
-| 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
+| 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成圆点或箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
 | 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#160] | [CL-13] |
-| 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 没有 | 引擎有 crosshair magnet 类型，面板没接（LiveChart 只给 normal/hidden） | [#161] | [KB-visual] |
+| 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 部分 | 绘图栏「磁吸」（设置 › 绘图「磁吸」）关 / 弱 / 强：十字线横线吸到指着那根柱最近的开高低收（弱：10px 内才吸；线、面积类只吸收盘价），价格标签与联动组里别的图的价格线都是吸附后的价；ATAS 的 Snap 具体吸什么（价位格还是开高低收）没核实到（2026-10-10 帮助页没打开），这里按 TradingView 的磁吸做，没有单独的 Snap 开关 | [#170] | [KB-visual] |
 | 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts） | — | [KB-crosshair] |
 | 84 | Mouse wheel: Scroll | 滚轮平移 | 部分 | Shift+滚轮或触控板横滑平移；不能把滚轮默认改成平移 | [#161] | [KB-crosshair] |
 | 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 没有 | 滚轮在价格轴上只拉伸价格，没有两轴同时缩放 | [#161] | [KB-crosshair]; [CL-709]; [CL-7010] |
@@ -169,7 +169,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区本地或 UTC，不另写交易所时间 | [#161] | [CL-13] |
 | 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景；缺 OHLC 色、指标标签开关、分隔线（时段分隔线只定义没人读） | [#161] | [KB-visual] |
 | 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；不能改颜色、虚线、线宽、延伸 | [#161] | [KB-visual] |
-| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 部分 | 设置 › 画布能改十字线颜色、透明度、粗细、线型；标签背景、标签文字色、吸附价格不能改 | [#161] | [KB-visual] |
+| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 部分 | 设置 › 画布能改十字线颜色、透明度、粗细、线型；吸附价格见第 82 行（绘图栏「磁吸」）；标签背景、标签文字色不能改 | [#161] | [KB-visual] |
 | 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 部分 | 样式 › 网格（纵横/仅横/仅竖/无）；缺线型、自定步长、新时段线 | [#161] | [KB-visual]; [CL-15] |
 | 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 部分 | 设置 › 画布能改坐标轴文字大小（8–14px）、文字颜色、线颜色；背景色、时间格式、边框不能改（时间轴 › 时区另有） | [#161] | [KB-visual] |
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
@@ -662,7 +662,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Drawing panel (toolbar) | 绘图面板（选择工具、收藏、模板、尺寸 Small/Medium/Large） | 没有 | 有入口：左侧绘图栏（分组悬停展开、收藏星、收起，设置「绘图」页能隐藏），工具画不了；没有模板、没有尺寸 | [#156] | [KB-quicklines] |
 | 15 | Favorites quick access toolbar | 收藏快捷条（全局、可拖动、图标大小与宽度可调，8.0.14） | 没有 | 有入口：绘图栏「收藏条」列出收藏的工具，工具画不了；不能拖动、不能调大小 | [#156] | [CL-14] |
 | 16 | Drawing on several charts | 跨图绘制（一处选工具，在另一图上画） | 没有 | 没有 | [#156] | [KB-quicklines] |
-| 17 | Magnet Sensitivity | 磁吸灵敏度 | 没有 | 有入口：绘图栏「磁吸 关/弱/强」，`magnet` 设置没人读 | [#156] | [KB-visual] |
+| 17 | Magnet Sensitivity | 磁吸灵敏度 | 没有 | 绘图栏「磁吸 关/弱/强」：十字线读它（弱的距离固定 10px，不能调）；绘图的点还没有绘图可吸 | [#156] | [KB-visual] |
 | 18 | Keep Selected Objects / Selection colors | 保持选中/选中色 | 没有 | 没有 | [#156] | [KB-visual] |
 | 19 | Auto Transform Horizontal / Vertical Lines | 线自动变换 | 没有 | 没有 | [#156] | [KB-visual] |
 | 20 | Grouping | 对象分组（右键菜单或 Drawing Objects 按钮，7.0.9） | 没有 | 没有 | [#156] | [CL-709] |

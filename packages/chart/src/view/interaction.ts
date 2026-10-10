@@ -19,6 +19,8 @@ export type InteractionHost = {
   layout: Layout
   overlay: HTMLCanvasElement
   primitives(): readonly ChartPrimitive[]
+  /** 鼠标在绘图区里（没有压在可画层上）时的指针样式，随光标选项变：十字、圆点、箭头。 */
+  paneCursor(): string
   moveCrosshair(x: number, y: number): void
   /** 指针离开图表：藏起十字线与分隔线高亮。 */
   leave(): void
@@ -43,8 +45,8 @@ export type Region = 'pane' | 'price' | 'left' | 'time' | 'corner' | 'separator'
 const VERTICAL_DEAD_ZONE = 6
 /** 按下后挪过 3px 以上的松手不算单击。 */
 const CLICK_SLOP = 3
-const CURSORS: Record<Region, string> = {
-  pane: 'crosshair',
+/** 绘图区（pane）的指针由 host.paneCursor() 给，这里是其余几块。 */
+const CURSORS: Record<Exclude<Region, 'pane'>, string> = {
   price: 'ns-resize',
   left: 'ns-resize',
   time: 'ew-resize',
@@ -65,6 +67,8 @@ export type Interaction = {
   /** 正在拖图平移（拖动中价格轴走包络）。 */
   panning(): boolean
   region(x: number, y: number): Region
+  /** 光标选项变了：鼠标停在图上没动也按新的样子换指针（拖着时不换，松手时换）。 */
+  refreshCursor(): void
   dispose(): void
 }
 
@@ -76,6 +80,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
   let press: { x: number; y: number; moved: boolean } | null = null
   /** 鼠标下面命中的可画层（悬停时的鼠标样式）。 */
   let hovered: PrimitiveHit | null = null
+  /** 指针最后在图上的位置（相对绘图区）；不在图上是 null。 */
+  let pointer: { x: number; y: number } | null = null
   let ctrlHeld = false
   const windows = /win/i.test(
     (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
@@ -109,6 +115,9 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const rect = overlay.getBoundingClientRect()
     return { x: event.clientX - rect.left - layout.leftWidth, y: event.clientY - rect.top }
   }
+
+  /** 这块区域里的指针样式：绘图区的由光标选项定。 */
+  const cursorAt = (where: Region) => (where === 'pane' ? host.paneCursor() : CURSORS[where])
 
   /** 鼠标下面的可画层：从最上层、最后挂上的往下找，第一个命中的算。 */
   function hitAt(x: number, y: number): PrimitiveHit | null {
@@ -150,11 +159,12 @@ export function attachInteraction(host: InteractionHost): Interaction {
 
   overlay.addEventListener('pointermove', (event) => {
     const point = local(event)
+    pointer = point
     if (press && Math.hypot(point.x - press.x, point.y - press.y) > CLICK_SLOP) press.moved = true
     if (!drag) {
       const where = region(point.x, point.y)
       hovered = where === 'pane' ? hitAt(point.x, point.y) : null
-      overlay.style.cursor = hovered?.cursor ?? CURSORS[where]
+      overlay.style.cursor = hovered?.cursor ?? cursorAt(where)
       host.setHoverSeparator(where === 'separator' ? separatorIndex(point.y) : -1)
       host.moveCrosshair(point.x, point.y)
       return
@@ -250,11 +260,12 @@ export function attachInteraction(host: InteractionHost): Interaction {
     drag = null
     host.invalidate()
     const point = local(event)
-    overlay.style.cursor = CURSORS[region(point.x, point.y)]
+    overlay.style.cursor = cursorAt(region(point.x, point.y))
   }
   overlay.addEventListener('pointerup', endDrag)
   overlay.addEventListener('pointercancel', endDrag)
   overlay.addEventListener('pointerleave', () => {
+    pointer = null
     if (!drag) host.leave()
   })
 
@@ -327,6 +338,10 @@ export function attachInteraction(host: InteractionHost): Interaction {
   return {
     panning: () => drag?.kind === 'pan' && drag.moved,
     region,
+    refreshCursor() {
+      if (drag) return
+      overlay.style.cursor = pointer ? (hovered?.cursor ?? cursorAt(region(pointer.x, pointer.y))) : host.paneCursor()
+    },
     dispose() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onKey)

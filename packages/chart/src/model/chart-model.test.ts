@@ -38,7 +38,7 @@ describe('按可见范围算的指标', () => {
 describe('画布外观选项', () => {
   it('十字线只改线宽，模式和线型保留；水印、坐标轴文字色、分隔线色设了又能复位成默认（null）', () => {
     const model = new ChartModel({})
-    expect(model.options.crosshair).toEqual({ mode: 'normal', width: 1, style: 'dashed' })
+    expect(model.options.crosshair).toEqual({ mode: 'normal', snap: 'off', width: 1, style: 'dashed' })
     expect(model.options.watermark).toBeNull()
     expect(model.options.colors.axisText).toBeNull()
     expect(model.options.colors.paneSeparator).toBeNull()
@@ -47,7 +47,7 @@ describe('画布外观选项', () => {
       watermark: 'SIM1, M5',
       colors: { axisText: '#ffffff', paneSeparator: '#000000' },
     })
-    expect(model.options.crosshair).toEqual({ mode: 'normal', width: 3, style: 'dashed' })
+    expect(model.options.crosshair).toEqual({ mode: 'normal', snap: 'off', width: 3, style: 'dashed' })
     expect(model.options.watermark).toBe('SIM1, M5')
     expect(model.options.colors).toMatchObject({ axisText: '#ffffff', paneSeparator: '#000000' })
     model.applyOptions({
@@ -55,7 +55,7 @@ describe('画布外观选项', () => {
       watermark: null,
       colors: { axisText: null, paneSeparator: null },
     })
-    expect(model.options.crosshair).toEqual({ mode: 'hidden', width: 3, style: 'dashed' })
+    expect(model.options.crosshair).toEqual({ mode: 'hidden', snap: 'off', width: 3, style: 'dashed' })
     expect(model.options.watermark).toBeNull()
     expect(model.options.colors.axisText).toBeNull()
     expect(model.options.colors.paneSeparator).toBeNull()

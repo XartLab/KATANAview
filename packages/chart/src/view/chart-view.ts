@@ -1,5 +1,6 @@
 import { indexOfTime } from '../model/bars'
 import type { ChartModel, Extent } from '../model/chart-model'
+import { snapPrice } from '../model/crosshair-snap'
 import {
   paneAt,
   toggleCollapsed,
@@ -28,6 +29,7 @@ import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont } from '../render/price-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
+import { paneCursor } from './cursors'
 import { attachInteraction } from './interaction'
 import { createLatestButton } from './latest-button'
 import { createNavButtons, NAV_GAP } from './nav-buttons'
@@ -205,6 +207,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     layout,
     overlay: surface.overlay,
     primitives: () => primitives,
+    paneCursor: () => paneCursor(model.options.crosshair.mode, model.options.colors),
     moveCrosshair,
     leave() {
       setCrosshair(null)
@@ -230,6 +233,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       for (const listener of dblClickListeners) listener(event)
     },
   })
+  interaction.refreshCursor()
 
   /** 当前要缩放到的间距（缩放动画中是目标值）。 */
   function zoomBase() {
@@ -686,9 +690,25 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     for (const listener of paneListeners) listener(info)
   }
 
+  /**
+   * 光标的十字线吸附（options.crosshair.snap）：画着十字线、指针在主图里时，横线挪到这根柱离指针最近的开高低收上，
+   * 画的和事件里报的价都是吸附后的（同组别的图拿它画横线）；指针在副图、宿主摆的、没吸上，原样。
+   * 存的 y 仍是指针的：价格轴动（自动缩放、实时 K 线变）时吸附的位置每帧跟着重算。
+   */
+  function snapped(at: Crosshair): Crosshair {
+    const { mode, snap } = model.options.crosshair
+    const main = model.panes[0]
+    const bar = shown[at.index]
+    if (mode !== 'normal' || snap === 'off' || at.y === null || !main || !bar) return at
+    if (paneAt(model.boxes(), at.y) !== 0) return at
+    const yOf = (value: number) => main.price.yOf(value)
+    const price = snapPrice(bar, model.options.seriesType, at.y - main.box.top, yOf, snap)
+    return price === null ? at : { index: at.index, y: main.box.top + yOf(price) }
+  }
+
   /** 画哪条十字线：光标的，或宿主摆的（两条不同时存在；时间对不上现有的柱就没有，价格不在主图里就只有竖线）。 */
   function shownCrosshair(): { crosshair: Crosshair | null; external: boolean } {
-    if (crosshair) return { crosshair, external: false }
+    if (crosshair) return { crosshair: snapped(crosshair), external: false }
     if (!external) return { crosshair: null, external: false }
     const index = indexOfTime(model.display, external.time)
     if (index < 0) return { crosshair: null, external: false }
@@ -849,6 +869,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
         paneButtons.paint(model.options.colors)
       }
       syncButtons()
+      interaction.refreshCursor()
       syncShown()
       invalidate()
     },
