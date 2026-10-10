@@ -70,16 +70,16 @@ describe('模板九动作', () => {
   })
 
   it('默认模板改名后仍是默认，新面板自动套用（ATAS 验收 7）', () => {
-    const config = set(emptyConfig(), 'session', 'rth')
+    const config = set(emptyConfig(), 'cursor', 'dot')
     let { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: 'A' })
     ;({ book } = act(book, config, { type: 'template', op: 'default', name: 'A' }))
     ;({ book } = act(book, config, { type: 'template', op: 'rename', name: 'A', newName: 'B' }))
     expect(book.defaultName).toBe('B')
-    expect(configForNewPanel(spec, book)).toMatchObject({ template: 'B', settings: { session: 'rth' } })
+    expect(configForNewPanel(spec, book)).toMatchObject({ template: 'B', settings: { cursor: 'dot' } })
   })
 
   it('删除默认模板同时清掉默认；重置回出厂', () => {
-    const config = set(emptyConfig(), 'session', 'rth')
+    const config = set(emptyConfig(), 'cursor', 'dot')
     let { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: 'A' })
     ;({ book } = act(book, config, { type: 'template', op: 'default', name: 'A' }))
     const removed = act(book, config, { type: 'template', op: 'delete', name: 'A' })

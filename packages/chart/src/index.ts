@@ -38,7 +38,7 @@ export {
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export type { PaneInfo } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
-export { formatCrosshairTime } from './model/time-ticks'
+export { barTimeParts, formatBarTime, formatCrosshairTime, type BarTimeParts } from './model/time-ticks'
 export {
   DEFAULT_COLORS,
   DEFAULT_FOOTPRINT,
@@ -87,6 +87,7 @@ export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/regist
 export {
   SOURCES,
   type Source,
+  type StudyData,
   type StudyDef,
   type StudyInput,
   type StudyInputs,
