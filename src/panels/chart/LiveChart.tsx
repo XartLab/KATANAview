@@ -22,7 +22,14 @@ import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
 import type { CompareView } from './compare'
-import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
+import {
+  crosshairOptions,
+  footprintOptions,
+  orderFlowOptions,
+  TIMEFRAME_MS,
+  tpoOptions,
+  type PriceGrid,
+} from './shared'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
 
@@ -112,7 +119,7 @@ export function chartOptions(
     timeScale: footprint
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
-    crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal' },
+    crosshair: crosshairOptions(settings),
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {

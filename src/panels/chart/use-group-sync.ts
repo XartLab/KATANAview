@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { barContaining, rangeToTimes, timesToRange } from './group-sync'
+import { crosshairOptions } from './shared'
 
 // 联动组内同步十字线与可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
 // 两样都是视图状态：十字线随鼠标每秒几十次，范围拖动时每帧一次，所以不进存档，也不走 ctx.dispatch / panelAction
@@ -19,8 +20,8 @@ export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
   const host = usePanelHost()
   const id = ctx.instance.id
   const linked = ctx.instance.group !== null
-  // 光标设成箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
-  const crosshairOn = linked && ctx.sync.crosshair && ctx.settings.cursor !== 'arrow'
+  // 光标设成圆点、箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
+  const crosshairOn = linked && ctx.sync.crosshair && crosshairOptions(ctx.settings).mode === 'normal'
   const timeOn = linked && ctx.sync.time
   const symbol = useEffectEvent(() => ctx.instance.symbol)
 
@@ -62,7 +63,7 @@ export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
     }
   }, [chart, host, id, crosshairOn])
 
-  // 不同步了（关了开关、出了联动组、改成箭头光标）：收起别人摆在这张图上的十字线。
+  // 不同步了（关了开关、出了联动组、改成圆点或箭头光标）：收起别人摆在这张图上的十字线。
   // 不放在上面那个 effect 的清理里：图表整个拆掉时引擎已经没了，清理里不碰它。
   useEffect(() => {
     if (chart && !crosshairOn) chart.setCrosshair(null)

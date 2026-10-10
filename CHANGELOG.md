@@ -23,13 +23,21 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
+- **Dot and arrow cursors, and a magnet for the crosshair.** The chart's mouse setting (the rail's
+  cursor menu, the toolbar's mouse tool, Settings › Style) now really changes the cursor: the
+  crosshair, a small dot as the mouse pointer, or the plain system arrow. The dot and the arrow draw
+  no crosshair lines; the legend still follows the bar under the pointer. The magnet setting (the
+  rail's magnet menu, Settings › Drawing) makes the crosshair's horizontal line stick to the open,
+  high, low or close of the bar under the pointer: Weak only when the pointer is within 10px of
+  one, Strong always to the nearest. Line and area charts snap to the close. Linked charts show the
+  snapped price too.
 - **Linked charts follow each other's crosshair and time.** In the Group menu, "组内同步：十字线"
   (sync crosshair) makes hovering one chart draw the same moment on the other charts of its group:
   a vertical line on the bar that contains it (a 5-minute chart picks the bar around a 1-minute
   cursor), plus the price line when both charts show the same instrument. "组内同步：时间" (sync
   time) makes panning or zooming one chart move the others to the same time window, whatever their
   intervals. A chart outside the group, or with the switch off, neither sends nor follows, and a chart
-  set to the arrow cursor stays out of the crosshair sync. The shared window is not saved with the
+  set to the dot or arrow cursor stays out of the crosshair sync. The shared window is not saved with the
   workspace.
 - **Footprint charts.** Choosing Footprint as the chart type draws every bar as a column of
   price rows built from individual trades: seller-initiated volume on the left, buyer-initiated
