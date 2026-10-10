@@ -145,35 +145,100 @@ test('chart-hidden', async ({ page }) => {
 })
 
 test('chart-favorite-chart-types', async ({ page }) => {
-  // 图型下拉：每行一颗星，点星以后工具条上多出这个图型的按钮；点按钮切过去。
+  // 图型下拉：每行一个图标、一颗星。工具条照 TradingView 的 Bar's style：没收藏是当前图型的图标加 ▾；
+  // 收藏一个就这一个图标按钮（点它开下拉）；收藏两个以上是图标按钮依次排开，后面一个只有 ▾ 的下拉按钮。
   await openChart(page, {}, { toolbar: true, width: 960 })
-  const toolbar = page.getByRole('group', { name: '收藏的图表类型' })
-  await expect(toolbar).toHaveCount(0)
-  await page.getByRole('button', { name: '图表类型：蜡烛' }).click()
+  const bar = page.getByRole('toolbar', { name: '面板工具条' })
+  const group = bar.getByRole('group', { name: '收藏的图表类型' })
+  const icon = (name: string) => bar.getByRole('button', { name, exact: true }).locator('svg')
+
+  // 没收藏：一个按钮，当前（蜡烛）的图标加 ▾。
+  await expect(group).toHaveCount(0)
+  const dropdown = bar.getByRole('button', { name: '图表类型：蜡烛' })
+  await expect(dropdown.locator('svg')).toHaveClass(/lucide-chart-candles/)
+  await expect(dropdown).toContainText('▾')
+
+  await dropdown.click()
   const menu = page.getByRole('menu', { name: '图表类型：蜡烛' })
-  // 照 TradingView 分组：组间有分隔线（七组六条），有快捷键的行标出键。
+  // 照 TradingView 分组：组间有分隔线（七组六条），有快捷键的行标出键，每一行（17 个图型）左边一个图标。
   await expect(menu.getByRole('separator')).toHaveCount(6)
-  await expect(menu.getByRole('menuitemcheckbox', { name: '收藏：线', exact: true })).toBeVisible()
+  await expect(menu.locator('.k-pop-label svg')).toHaveCount(17)
   await expect(menu.getByRole('menuitem', { name: /Footprint.*Shift\+K/ })).toBeVisible()
   await menu.getByRole('menuitemcheckbox', { name: '收藏：线', exact: true }).click()
-  await menu.getByRole('menuitemcheckbox', { name: '收藏：隐藏', exact: true }).click()
-  // 点星只收藏：菜单没关，图型没变。
-  await expect(menu).toBeVisible()
+  // 点星只收藏：菜单没关（工具条上的按钮换成了「线」，菜单的名字跟着换），图型没变。
+  const open = page.getByRole('menu')
+  await expect(open).toBeVisible()
   expect((await engine(page)).seriesType).toBe('candles')
-  await expect(menu.getByRole('menuitemcheckbox', { name: '取消收藏：线', exact: true })).toBeVisible()
+  await expect(open.getByRole('menuitemcheckbox', { name: '取消收藏：线', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(toolbar.getByRole('button')).toHaveText(['线', '隐藏'])
-  await expect(toolbar.getByRole('button', { name: '线' })).toHaveAttribute('aria-pressed', 'false')
-  await toolbar.getByRole('button', { name: '线' }).click()
+
+  // 收藏了一个：只有这一个图标按钮（名字在 aria-label），没有 ▾；点它开下拉，不直接切。
+  await expect(group).toHaveCount(0)
+  await expect(bar.getByRole('button', { name: /^图表类型/ })).toHaveCount(0)
+  await expect(icon('线')).toHaveClass(/lucide-chart-line/)
+  await expect(bar.getByRole('button', { name: '线', exact: true })).not.toContainText('▾')
+  await bar.getByRole('button', { name: '线', exact: true }).click()
+  const one = page.getByRole('menu', { name: '线', exact: true })
+  await expect(one).toBeVisible()
+  expect((await engine(page)).seriesType).toBe('candles')
+  await one.getByRole('menuitemcheckbox', { name: '收藏：隐藏', exact: true }).click()
+  await page.keyboard.press('Escape')
+
+  // 收藏了两个：图标按钮排开（按下拉里的顺序），当前图型的按下，后面只有 ▾ 的下拉按钮。
+  await expect(group.getByRole('button')).toHaveText(['', ''])
+  for (const name of ['线', '隐藏'])
+    await expect(group.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
+  await expect(group.getByRole('button', { name: '线' }).locator('svg')).toHaveClass(/lucide-chart-line/)
+  await expect(group.getByRole('button', { name: '隐藏' }).locator('svg')).toHaveClass(/lucide-eye-off/)
+  const caret = bar.getByRole('button', { name: '图表类型：蜡烛' })
+  await expect(caret).toHaveText('▾')
+  await expect(caret.locator('svg')).toHaveCount(0)
+  await group.getByRole('button', { name: '线' }).click()
   await expect.poll(async () => (await engine(page)).seriesType).toBe('line')
-  await expect(toolbar.getByRole('button', { name: '线' })).toHaveAttribute('aria-pressed', 'true')
-  await toolbar.getByRole('button', { name: '隐藏' }).click()
+  await expect(group.getByRole('button', { name: '线' })).toHaveAttribute('aria-pressed', 'true')
+  await group.getByRole('button', { name: '隐藏' }).click()
   await expect.poll(async () => (await engine(page)).seriesType).toBe('hidden')
-  // 再点星取消：按钮没了。
-  await page.getByRole('button', { name: '图表类型：隐藏' }).click()
+  await expect(group.getByRole('button', { name: '隐藏' })).toHaveAttribute('aria-pressed', 'true')
+
+  // 再点星取消：回到一个，再回到没有。
+  await bar.getByRole('button', { name: '图表类型：隐藏' }).click()
   await page.getByRole('menuitemcheckbox', { name: '取消收藏：线', exact: true }).click()
   await page.keyboard.press('Escape')
-  await expect(toolbar.getByRole('button')).toHaveText(['隐藏'])
+  await expect(group).toHaveCount(0)
+  await bar.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '取消收藏：隐藏', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(bar.getByRole('button', { name: '图表类型：隐藏' }).locator('svg')).toHaveClass(/lucide-eye-off/)
+})
+
+test('chart-chart-type-slot', async ({ page }) => {
+  // 收藏三个，面板约 715 宽：图型下拉的按钮看得见。收藏与下拉是同一个工具槽：窄了一起进 ⋮，不会收藏还在、下拉没了。
+  await openChart(page, { favoriteChartTypes: ['candles', 'line', 'footprint'] }, { toolbar: true, width: 715 })
+  const group = page.getByRole('group', { name: '收藏的图表类型' })
+  const dropdown = page.getByRole('button', { name: /^图表类型：/ })
+  await expect(group.getByRole('button')).toHaveCount(3)
+  await expect(group.getByRole('button').nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await expect(dropdown).toBeVisible()
+  const pane = (await page.locator('#pane').boundingBox())!
+  const box = (await dropdown.boundingBox())!
+  expect(box.x).toBeGreaterThan(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(pane.x + pane.width)
+
+  // 把面板一点一点收窄：每个宽度上两者要么都在、要么都不在。
+  let hiddenAt = 0
+  for (let width = 700; width >= 200; width -= 10) {
+    await page.evaluate(async (next) => {
+      document.getElementById('pane')!.style.width = `${next}px`
+      for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+    }, width)
+    const shown = [await group.isVisible(), await dropdown.isVisible()]
+    expect(shown[0], `宽 ${width}：收藏按钮 ${shown[0]}，下拉 ${shown[1]}`).toBe(shown[1])
+    if (!shown[1] && !hiddenAt) hiddenAt = width
+  }
+  expect(hiddenAt, '收窄到 200 以前应该有一个宽度把它们收进 ⋮').toBeGreaterThan(0)
+  // 收进 ⋮ 以后里面是图型子菜单（带当前图型的名字）。
+  await page.getByRole('button', { name: '更多工具' }).click()
+  await expect(page.getByRole('menuitem', { name: /^图表类型：蜡烛/ })).toBeVisible()
 })
 
 test('chart-footprint-submenu', async ({ page }) => {
