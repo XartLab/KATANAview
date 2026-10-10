@@ -1,5 +1,7 @@
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPref } from '../../connections/agents'
+import type { LedgerAction, LedgerResult } from '../../ledger/actions'
+import type { Ledger } from '../../ledger/ledger-store'
 import { createContext, useContext } from 'react'
 import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
@@ -56,6 +58,10 @@ export type PanelHost = {
   watchlistAction: (action: WatchlistAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult
+  /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
+  ledger: Ledger
+  /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
+  ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */

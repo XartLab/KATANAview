@@ -2,6 +2,8 @@ import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketS
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import type { LedgerAction, LedgerResult } from '../ledger/actions'
+import type { LedgerQuery } from '../ledger/ledger-store'
 import type { AlertAction } from '../panels/kit/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import type { WatchlistAction } from '../panels/kit/watchlists'
@@ -17,6 +19,7 @@ type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
+  | { ledger: true; action: { type: string } }
 )
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
@@ -132,6 +135,28 @@ export function createAgentApi(controller: ConsoleController) {
       const result = controller.alertAction(action)
       record({ at: new Date().toISOString(), source: 'agent', alerts: true, action, result })
       return result
+    },
+    /**
+     * 交易台账（决策记录 0014）：读和界面看到的是同一份；写走 controller.ledgerAction，Agent 的补录进待确认批次，
+     * 人工接受后才进持仓与统计。导入的整批成交不记进操作日志，只记动作类型与结果。
+     */
+    ledger: {
+      status: () => {
+        const { status, version, formatFound } = controller.ledger.store.state
+        return { status, version, formatFound }
+      },
+      read: (query: LedgerQuery) => controller.ledger.query(query),
+      action: (action: LedgerAction): LedgerResult => {
+        const result = controller.ledgerAction(action, 'agent')
+        record({
+          at: new Date().toISOString(),
+          source: 'agent',
+          ledger: true,
+          action: { type: String(action?.type) },
+          result,
+        })
+        return result
+      },
     },
     addPanel: (
       kind: string,

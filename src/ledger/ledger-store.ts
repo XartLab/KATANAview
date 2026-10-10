@@ -76,6 +76,13 @@ export function createLedger(deps: LedgerDeps) {
     touch()
   }
 
+  async function reload(): Promise<void> {
+    if (!port) return
+    const loaded = await port.load()
+    install(loadData(loaded.records, loaded.rev))
+    touch()
+  }
+
   const ready = (async () => {
     try {
       port = await deps.open()
@@ -98,8 +105,11 @@ export function createLedger(deps: LedgerDeps) {
     touch()
     if (deps.channel) {
       channel = deps.channel()
-      channel.onmessage = () => {
-        sync().catch((error: unknown) => log('warn', `ledger: 读别的标签页的改动失败（${String(error)}）`))
+      channel.onmessage = (event) => {
+        const reset = typeof event.data === 'object' && event.data !== null && 'reset' in event.data
+        // 别的标签页清了库：这边整份重读；否则按 rev 读增量
+        const next = reset ? reload() : sync()
+        next.catch((error: unknown) => log('warn', `ledger: 读别的标签页的改动失败（${String(error)}）`))
       }
     }
   })()

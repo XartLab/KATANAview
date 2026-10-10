@@ -2,6 +2,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
+import { createBrowserLedger } from './ledger/browser'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
@@ -39,7 +40,10 @@ try {
   }
 }
 
-const controller = createConsoleController(storage)
+// 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
+const { ledger, dispose: disposeLedger } = createBrowserLedger((level, message) => console[level](message))
+const controller = createConsoleController(storage, ledger)
+import.meta.hot?.dispose(disposeLedger)
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)

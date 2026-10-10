@@ -16,6 +16,9 @@ import {
 } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
+import { createLedger, type Ledger } from '../ledger/ledger-store'
+import { createMemoryPort } from '../ledger/port'
+import type { LedgerAction, LedgerResult } from '../ledger/actions'
 import { createLinkBus } from '../panels/kit/link-bus'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -136,7 +139,14 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
-export function createConsoleController(storage: StoragePort) {
+/**
+ * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
+ * 不给就是只在本次会话里的内存台账（测试用；正式入口 main.tsx 给的是 IndexedDB 的）。
+ */
+export function createConsoleController(
+  storage: StoragePort,
+  ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) }),
+) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
     workspace: loaded.state,
@@ -416,6 +426,13 @@ export function createConsoleController(storage: StoragePort) {
       if (favorites !== prefs.symbolFavorites) commitPrefs({ ...prefs, symbolFavorites: [...favorites] })
       return result
     },
+    ledger,
+    /**
+     * UI 与 Agent 共用：交易台账的任何修改都只走这里（决策记录 0014）。origin 默认是界面；导入器传 import；
+     * Agent 传 agent，它的补录进待确认批次，人工接受后才算数。
+     */
+    ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui'): LedgerResult =>
+      ledger.action(action, origin),
     /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
     alertAction: (action: AlertAction): ActionResult => {
       const prefs = freshPrefs()
