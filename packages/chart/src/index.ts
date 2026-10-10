@@ -49,6 +49,7 @@ export {
   type AxisLabelMode,
   type Bar,
   type BidAsk,
+  type ButtonsMode,
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,

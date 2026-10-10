@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ChartModel } from './chart-model'
 import { COLLAPSED_HEIGHT } from './panes'
-import { PRICE_VOLUME, type Bar } from './types'
+import { DEFAULT_OPTIONS, mergeOptions, PRICE_VOLUME, type Bar } from './types'
 
 /** 第 index 根在价位 100 + index 有一笔主动买。 */
 const bars: Bar[] = Array.from({ length: 50 }, (_, index) => {
@@ -125,5 +125,13 @@ describe('副图窗格的顺序、折叠与最大化', () => {
       { id: 'cci', type: 'cci' },
     ])
     expect(model.panes.map((pane) => pane.collapsed)).toEqual([false, false, false])
+  })
+})
+
+describe('图上的按钮', () => {
+  it('默认都是悬停时显示；改一个不动另一个', () => {
+    expect(DEFAULT_OPTIONS.buttons).toEqual({ navigation: 'hover', pane: 'hover' })
+    const merged = mergeOptions(DEFAULT_OPTIONS, { buttons: { pane: 'hidden' } })
+    expect(merged.buttons).toEqual({ navigation: 'hover', pane: 'hidden' })
   })
 })

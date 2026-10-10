@@ -136,10 +136,15 @@ export class TimeScale {
     this.scrollToRealtime()
   }
 
-  private clamp() {
-    if (this.count === 0 || this.width === 0) return
+  /** 夹到允许范围后的右侧留白（滚到头就不能再往前）。 */
+  clampOffset(offset: number): number {
+    if (this.count === 0 || this.width === 0) return offset
     const max = this.width / this.barSpacing - MIN_VISIBLE_BARS
     const min = Math.min(0, MIN_VISIBLE_BARS - this.count)
-    this.rightOffset = Math.min(Math.max(this.rightOffset, min), Math.max(min, max))
+    return Math.min(Math.max(offset, min), Math.max(min, max))
+  }
+
+  private clamp() {
+    this.rightOffset = this.clampOffset(this.rightOffset)
   }
 }

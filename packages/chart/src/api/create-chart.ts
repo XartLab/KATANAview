@@ -88,11 +88,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.zoomTo(view.zoomBase() * factor)
     },
     scrollToRealtime: view.scrollToLatest,
-    resetView() {
-      view.animateReset()
-      for (const pane of model.panes) pane.price.setOptions({ autoScale: true })
-      view.invalidate()
-    },
+    resetView: view.resetView,
     fitContent() {
       view.stopMotion()
       view.cancelZoom()
