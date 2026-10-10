@@ -32,7 +32,7 @@ import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
-// 工具条（截图、导出数据、重置视图）、右键菜单与快捷键通过 liveCharts 拿到同一个引擎实例。
+// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts 拿到同一个引擎实例。
 
 export const liveCharts = new Map<string, ChartApi>()
 

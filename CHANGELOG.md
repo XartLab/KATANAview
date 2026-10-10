@@ -23,10 +23,9 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
-- **Export chart data to CSV.** The download icon next to the screenshot button in the chart toolbar, and
-  "导出图表数据" in the chart's right-click menu (and in the toolbar's ⋮ menu when the toolbar is narrow), save a CSV
-  of every bar the chart has loaded, not only the visible ones, one row per bar, oldest first: time, open, high,
-  low, close and volume, then one column per line of each visible indicator. Times are ISO 8601 with a time zone
+- **Export chart data to CSV.** "导出图表数据" in the chart's right-click menu saves a CSV of every bar the chart
+  has loaded, not only the visible ones, one row per bar, oldest first: time, open, high, low, close and volume,
+  then one column per line of each visible indicator. Times are ISO 8601 with a time zone
   offset, following the chart's time zone setting (`Z` for UTC, `+08:00` and the like for local time); prices use the
   chart's decimals and indicator values the decimals their legend shows, with empty cells where there is no value.
   The file is named after the symbol, interval and export time, like screenshots. The item is greyed out until the

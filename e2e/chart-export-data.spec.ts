@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
 // 导出图表数据（#199，照 TradingView 的 Export chart data）：右键菜单「导出图表数据」下载 CSV，已载入的全部柱各一行（不只是看得见的），
-// 加上图上看得见的各指标。测试台没有工具条，入口测右键菜单；文件内容经 Playwright 的下载事件读出来，跟图上的数据比。
+// 加上图上看得见的各指标。入口只在右键菜单里（测试台挂的就是面板主体）；文件内容经 Playwright 的下载事件读出来，跟图上的数据比。
 
 type Open = { settings?: Record<string, unknown>; layers?: { id: string; ref: string; hidden: boolean }[] }
 
