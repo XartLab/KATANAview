@@ -4,6 +4,7 @@ import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { CHART_TYPE_GROUPS, CHART_TYPE_KEYS, CHART_TYPES, FOOTPRINT_PRESETS } from './shared'
 import { chartSpec } from './spec'
+import { CHART_TYPE_ICONS, chartTypeIcon } from './chart-type-icons'
 
 // 图型下拉（#222，照 TradingView 的分组加收藏星）与工具条上的收藏图型。
 
@@ -153,48 +154,77 @@ describe('图型下拉', () => {
   })
 })
 
-describe('工具条上的收藏图型', () => {
+describe('工具条上的图型按钮', () => {
   it('收藏是设置里的一项，默认没有；设置页里不出现（在图型下拉里点星改）', () => {
     expect(resolveSettings(chartSpec, {}).favoriteChartTypes).toEqual([])
     const field = chartSpec.fields.find((item) => item.key === 'favoriteChartTypes')!
     expect(chartSpec.tabs.map(([id]) => id)).not.toContain(field.tab)
   })
 
-  it('没收藏时工具条上不画；⋮ 菜单里置灰说明怎么收藏', () => {
-    const { ctx } = fakeCtx()
-    expect(tool('quickChartTypes').render(ctx)).toBeNull()
-    const entry = tool('quickChartTypes').menu(ctx) as Item
-    expect(entry.disabled).toBe(true)
+  /** 工具条上画出来的按钮：可读名称、按下状态、有没有图标（svg）、有没有 ▾、是不是带菜单的按钮。 */
+  const buttons = (settings: Record<string, string | string[]>) => {
+    const html = renderToStaticMarkup(<>{tool('chartType').render(fakeCtx(settings).ctx)}</>)
+    return [...html.matchAll(/<button([^>]*)>([^]*?)<\/button>/g)].map((match) => ({
+      name: /aria-label="([^"]*)"/.exec(match[1])?.[1],
+      pressed: /aria-pressed="(true|false)"/.exec(match[1])?.[1],
+      on: /class="[^"]*is-on/.test(match[1]),
+      menu: /aria-haspopup="menu"/.test(match[1]),
+      icon: /lucide-([a-z-]+)/.exec(match[2])?.[1],
+      caret: match[2].includes('▾'),
+    }))
+  }
+
+  it('一个都没收藏：当前图型的图标加 ▾，一个带菜单的按钮', () => {
+    expect(buttons({ chartType: 'candles' })).toEqual([
+      { name: '图表类型：蜡烛', pressed: undefined, on: false, menu: true, icon: 'chart-candles', caret: true },
+    ])
+    expect(buttons({ chartType: 'line' })[0]).toMatchObject({ name: '图表类型：线', icon: 'chart-line', caret: true })
   })
 
-  it('收藏的图型按下拉里的顺序排成按钮（不按点星的先后），当前这个按下；点按钮切过去', () => {
-    const { ctx, actions } = fakeCtx({ chartType: 'candles', favoriteChartTypes: ['hidden', 'candles', 'line'] })
+  it('只收藏一个：只有这一个图标按钮（没有 ▾），点它开图型下拉；是当前图型时亮着', () => {
+    expect(buttons({ chartType: 'candles', favoriteChartTypes: ['line'] })).toEqual([
+      { name: '线', pressed: undefined, on: false, menu: true, icon: 'chart-line', caret: false },
+    ])
+    expect(buttons({ chartType: 'line', favoriteChartTypes: ['line'] })[0]).toMatchObject({ name: '线', on: true })
+  })
+
+  it('收藏两个以上：图标按钮按下拉里的顺序排开（名字在 aria-label，当前这个按下），后面一个只有 ▾ 的下拉按钮', () => {
     expect(
       resolveSettings(chartSpec, { favoriteChartTypes: ['hidden', 'candles', 'line'] }).favoriteChartTypes,
     ).toEqual(['candles', 'line', 'hidden'])
-    const html = renderToStaticMarkup(<>{tool('quickChartTypes').render!(ctx)}</>)
-    expect(html).toContain('aria-label="收藏的图表类型"')
-    const pressed = [...html.matchAll(/aria-pressed="(true|false)"[^]*?k-seg-text">([^<]*)</g)].map((match) => [
-      match[2],
-      match[1],
+    const list = buttons({ chartType: 'candles', favoriteChartTypes: ['hidden', 'candles', 'line'] })
+    expect(list).toEqual([
+      { name: '蜡烛', pressed: 'true', on: true, menu: false, icon: 'chart-candles', caret: false },
+      { name: '线', pressed: 'false', on: false, menu: false, icon: 'chart-line', caret: false },
+      { name: '隐藏', pressed: 'false', on: false, menu: false, icon: 'eye-off', caret: false },
+      { name: '图表类型：蜡烛', pressed: undefined, on: false, menu: true, icon: undefined, caret: true },
     ])
-    expect(pressed).toEqual([
-      ['蜡烛', 'true'],
-      ['线', 'false'],
-      ['隐藏', 'false'],
-    ])
-    const menu = menuOf('quickChartTypes', ctx)
-    expect(rows(menu.entries).map((entry) => [entry.label, entry.checked])).toEqual([
-      ['蜡烛', true],
-      ['线', false],
-      ['隐藏', false],
-    ])
-    rows(menu.entries)[2].onSelect!()
-    expect(actions).toEqual([{ type: 'set', key: 'chartType', value: 'hidden' }])
   })
 
-  it('收藏的图型在工具条上排在图型下拉前面（跟收藏周期、周期下拉一样）', () => {
-    const ids = chartSpec.tools!.map((item) => item.id)
-    expect(ids.indexOf('quickChartTypes')).toBe(ids.indexOf('chartType') - 1)
+  it('收藏与下拉是同一个工具槽：没有单独的收藏工具；放不下时一起进 ⋮，里面是图型子菜单（行带星）', () => {
+    expect(chartSpec.tools!.map((item) => item.id)).not.toContain('quickChartTypes')
+    const { ctx, actions } = fakeCtx({ chartType: 'candles', favoriteChartTypes: ['line', 'hidden'] })
+    const menu = menuOf('chartType', ctx)
+    expect(menu.label).toBe('图表类型：蜡烛')
+    expect(menu.icon).toBeTruthy()
+    const row = rows(menu.entries).find((entry) => entry.label === '隐藏')!
+    expect(row.favorite).toMatchObject({ on: true })
+    row.onSelect!()
+    expect(actions).toEqual([{ type: 'set', key: 'chartType', value: 'hidden' }])
+  })
+})
+
+describe('图型的图标', () => {
+  it('每个图型一个图标（含隐藏、Footprint、TPO、Order Flow），互不相同', () => {
+    const ids = CHART_TYPES.map(([id]) => id)
+    expect(Object.keys(CHART_TYPE_ICONS).sort()).toEqual([...ids].sort())
+    expect(new Set(ids.map((id) => chartTypeIcon(id))).size).toBe(ids.length)
+  })
+
+  it('图型下拉每一行（含 Footprint 那一行）左边有图标', () => {
+    const entries = menuOf('chartType', fakeCtx().ctx).entries
+    const list = rows(entries)
+    expect(list).toHaveLength(CHART_TYPES.length)
+    for (const entry of list) expect(entry.icon, entry.label).toBeTruthy()
   })
 })

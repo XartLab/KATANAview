@@ -1,7 +1,6 @@
 import {
   CalendarDays,
   Camera,
-  ChartCandlestick,
   Eye,
   Grid3x3,
   LayoutGrid,
@@ -24,6 +23,7 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
+import { ChartTypeIcon } from './ChartTypeIcon'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
@@ -636,6 +636,7 @@ const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
   const row = (id: string): MenuEntry => {
     const common = {
       label: labelOf(CHART_TYPES, id),
+      icon: <ChartTypeIcon id={id} />,
       keys: CHART_TYPE_KEYS[id],
       checked: ctx.settings.chartType === id,
       favorite: {
@@ -657,6 +658,69 @@ const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
     ...(index ? [{ type: 'separator' } as const] : []),
     ...ids.map(row),
   ])
+}
+
+/**
+ * 工具条上的图型按钮，照 TradingView 顶部的 Bar's style（2026-10-10 在 tradingview.com 读 DOM，记在 #226）：
+ * 收藏的图型是只有图标的按钮（悬停提示与 aria-label 写名字，当前这个按下），后面跟一个只有 ▾ 的下拉按钮；
+ * 只收藏一个时就这一个按钮，点它开图型下拉；一个都没收藏时是当前图型的图标加 ▾。
+ * 收藏与下拉是同一个工具槽：窄了一起进 ⋮（⋮ 里是图型子菜单），不会只剩一半。
+ */
+const chartTypeButtons = (ctx: PanelContext) => {
+  const favorites = ctx.settings.favoriteChartTypes as string[]
+  const current = String(ctx.settings.chartType)
+  const entries = chartTypeEntries(ctx)
+  if (favorites.length === 1)
+    return (
+      <DropdownTool
+        title={labelOf(CHART_TYPES, favorites[0])}
+        className={current === favorites[0] ? 'is-on' : undefined}
+        label={<ChartTypeIcon id={favorites[0]} />}
+        entries={entries}
+      />
+    )
+  const title = `图表类型：${labelOf(CHART_TYPES, current)}`
+  if (favorites.length === 0)
+    return (
+      <DropdownTool
+        title={title}
+        label={
+          <>
+            <ChartTypeIcon id={current} />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={entries}
+      />
+    )
+  return (
+    <>
+      <span role="group" aria-label="收藏的图表类型" className="kc-tool-favorites">
+        {favorites.map((id) => (
+          <ToolButton
+            key={id}
+            label={labelOf(CHART_TYPES, id)}
+            pressed={current === id}
+            onClick={() => chooseChartType(ctx, id)}
+          >
+            <ChartTypeIcon id={id} />
+          </ToolButton>
+        ))}
+      </span>
+      <DropdownTool
+        title={title}
+        className="kc-tool-caret"
+        label={
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        }
+        entries={entries}
+      />
+    </>
+  )
 }
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
@@ -757,58 +821,14 @@ const tools: ToolSpec[] = [
     menu: (ctx) => ({ type: 'submenu', label: `时间框架：${timeframeLabel(ctx)}`, entries: timeframeEntries(ctx) }),
   },
   {
-    id: 'quickChartTypes',
-    label: '收藏的图表类型',
-    side: 'left',
-    render: (ctx) => {
-      const favorites = ctx.settings.favoriteChartTypes as string[]
-      return favorites.length === 0 ? null : (
-        <Segmented
-          size="sm"
-          label="收藏的图表类型"
-          value={String(ctx.settings.chartType)}
-          options={favorites.map((id) => [id, labelOf(CHART_TYPES, id)] as const)}
-          onValue={(id) => chooseChartType(ctx, id)}
-        />
-      )
-    },
-    menu: (ctx) => {
-      const favorites = ctx.settings.favoriteChartTypes as string[]
-      return favorites.length === 0
-        ? { type: 'item', label: '收藏的图表类型', hint: '在图表类型菜单里点星', disabled: true, onSelect: () => {} }
-        : {
-            type: 'submenu',
-            label: '收藏的图表类型',
-            entries: favorites.map((id): MenuEntry => ({
-              type: 'item',
-              label: labelOf(CHART_TYPES, id),
-              checked: ctx.settings.chartType === id,
-              onSelect: () => chooseChartType(ctx, id),
-            })),
-          }
-    },
-  },
-  {
     id: 'chartType',
     label: '图表类型',
     side: 'left',
-    render: (ctx) => (
-      <DropdownTool
-        title={`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`}
-        label={
-          <>
-            <ChartCandlestick />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        entries={chartTypeEntries(ctx)}
-      />
-    ),
+    render: (ctx) => chartTypeButtons(ctx),
     menu: (ctx) => ({
       type: 'submenu',
       label: `图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
+      icon: <ChartTypeIcon id={String(ctx.settings.chartType)} />,
       entries: chartTypeEntries(ctx),
     }),
   },
