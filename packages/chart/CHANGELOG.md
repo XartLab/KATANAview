@@ -15,7 +15,8 @@ Nothing has been released yet. This entry describes what the engine does today.
   the chart's `timeZone` and `intervalMs` options, it returns the date alone on daily charts and
   above, date and minutes on intraday charts, and seconds too when the interval is under a minute or
   the bars are not time-based. Hosts that show the crosshair bar's time outside the chart, such as a
-  data window, use it so the two never disagree.
+  data window, use it so the two never disagree. `barTimeParts()` returns the same text split into
+  `date` and `clock` (no clock on daily charts and above), for hosts that put the two on separate rows.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the

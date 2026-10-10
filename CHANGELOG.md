@@ -33,7 +33,8 @@ Nothing has been released yet. This entry describes what the application does to
   workspace.
 - **Data window.** Turn on "数据窗口" (Data window) from the chart's toolbar, its right-click menu or
   Settings › Pane and a column of readings docks to the right of the chart, as in TradingView's Data
-  Window: the time of the bar under the crosshair with its open, high, low, close, change and volume,
+  Window: the date and time of the bar under the crosshair (on separate rows, so the time is never
+  cut off in a narrow column) with its open, high, low, close, change and volume,
   then every compared symbol and every indicator with each of its lines, sub-pane indicators
   included. With the crosshair off the chart it reads the latest bar and says so. Numbers are
   written exactly as in the legend, and the volume row follows the chart's volume setting. It is off

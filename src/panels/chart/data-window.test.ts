@@ -21,7 +21,7 @@ const bollinger = study('b1', 'main', [
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },
-  time: '2026-10-06 周二 14:35',
+  barTime: { date: '2026-10-06 周二', clock: '14:35' },
   previousClose: 100,
   precision: 2,
   studies: [bollinger, rsi],
@@ -50,10 +50,11 @@ const input = (patch: Partial<DataWindowInput> = {}): DataWindowInput => ({
 const texts = (rows: { key: string; text: string }[]) => Object.fromEntries(rows.map((row) => [row.key, row.text]))
 
 describe('数据窗口的 K 线读数', () => {
-  it('时间、开高低收、涨跌、量，数字跟图例同一套格式', () => {
+  it('日期、时间、开高低收、涨跌、量，数字跟图例同一套格式', () => {
     const model = dataWindowModel(input())
     expect(texts(model.rows)).toEqual({
-      time: '2026-10-06 周二 14:35',
+      date: '2026-10-06 周二',
+      time: '14:35',
       open: '100.00',
       high: '112.50',
       low: '98.25',
@@ -66,6 +67,16 @@ describe('数据窗口的 K 线读数', () => {
     expect(model.rows.find((row) => row.key === 'close')?.text).toBe(bar.ohlc.close.text)
     expect(model.rows.find((row) => row.key === 'change')?.text).toBe(bar.change.text)
     expect(model.rows.find((row) => row.key === 'volume')?.text).toBe(bar.volume)
+  })
+
+  it('日期和时刻分两行；日线及以上的柱只有日期，不列时间一行', () => {
+    const labels = (patch: Partial<LegendValues>) =>
+      dataWindowModel(input({ values: values(patch) })).rows.map((row) => row.label)
+    expect(labels({})).toEqual(['日期', '时间', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
+    const daily = values({ barTime: { date: '2026-10-06 周二', clock: null } })
+    const model = dataWindowModel(input({ values: daily }))
+    expect(model.rows.map((row) => row.label)).toEqual(['日期', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
+    expect(model.rows[0].text).toBe('2026-10-06 周二')
   })
 
   it('涨跌按正负着色；设置里关了成交量就不写量', () => {
@@ -84,6 +95,7 @@ describe('数据窗口的 K 线读数', () => {
   it('没有数据（没连接、图还没建好）时每一项都是「—」，不放样本数', () => {
     const model = dataWindowModel(input({ values: null, live: false }))
     expect(Object.values(texts(model.rows)).every((text) => text === '—')).toBe(true)
+    expect(model.rows.slice(0, 2).map((row) => row.label)).toEqual(['日期', '时间'])
     for (const section of model.sections) {
       expect(section.rows.map((row) => row.text).concat(section.note ?? '')).not.toContain('55.12')
     }

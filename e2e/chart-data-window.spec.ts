@@ -7,10 +7,14 @@ import { FIXED_TIME, SIM1, openPanel } from './support'
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const pad = (value: number) => String(value).padStart(2, '0')
-/** 一根柱的时间写成十字线标签的样子（日期 星期 时:分），页面时区是 UTC。 */
-const stamp = (time: number) => {
+/** 一根柱的日期（年-月-日 星期）和时刻（时:分），拼起来是十字线标签的样子；页面时区是 UTC。 */
+const stampDate = (time: number) => {
   const at = new Date(time)
-  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())} ${WEEKDAYS[at.getUTCDay()]} ${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}`
+  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())} ${WEEKDAYS[at.getUTCDay()]}`
+}
+const stampClock = (time: number) => {
+  const at = new Date(time)
+  return `${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}`
 }
 
 type Layer = { id: string; ref: string; hidden: boolean }
@@ -18,12 +22,12 @@ type Layer = { id: string; ref: string; hidden: boolean }
 async function openChart(
   page: Page,
   settings: Record<string, unknown> = {},
-  { layers = [] as Layer[], connect = true } = {},
+  { layers = [] as Layer[], connect = true, width = 640 } = {},
 ) {
   await openPanel(page, {
     kind: 'chart',
     symbol: SIM1,
-    width: 640,
+    width,
     height: 360,
     settings: { timeframe: 'M5', showDataWindow: true, ...settings },
     layers,
@@ -39,7 +43,7 @@ async function openChart(
   await page.evaluate(() => window.panelHarness.settle())
 }
 
-/** 数据窗口顶上那组（时间、开盘、最高、最低、收盘、涨跌、成交量）：标签 → 字。 */
+/** 数据窗口顶上那组（日期、时间、开盘、最高、最低、收盘、涨跌、成交量）：标签 → 字。 */
 const windowRows = (page: Page) =>
   page.evaluate(() =>
     Object.fromEntries(
@@ -49,6 +53,12 @@ const windowRows = (page: Page) =>
       ]),
     ),
   )
+
+/** 数据窗口里那根柱的日期和时刻拼成十字线标签的样子。 */
+const windowStamp = async (page: Page) => {
+  const rows = await windowRows(page)
+  return `${rows['日期']} ${rows['时间']}`
+}
 
 /** 图例品种行里的读数：标签（开、高、低、收、涨跌、量）→ 字（滚动的数字只取新的那一份）。 */
 const legendRows = (page: Page) =>
@@ -109,7 +119,7 @@ const barAt = (page: Page, back: number) =>
 async function hover(page: Page, back: number) {
   const bar = await barAt(page, back)
   await page.mouse.move(bar.x, bar.y)
-  await expect.poll(async () => (await windowRows(page))['时间'], { timeout: 10_000 }).toBe(stamp(bar.time))
+  await expect.poll(() => windowStamp(page), { timeout: 10_000 }).toBe(`${stampDate(bar.time)} ${stampClock(bar.time)}`)
   await expect(page.locator('.kc-dw-tag')).toHaveCount(0)
   await page.evaluate(() => window.panelHarness.settle())
   return bar
@@ -131,7 +141,8 @@ test('chart-data-window: 十字线不在图上时读最新一根，跟图例一�
   const last = await barAt(page, 1)
   const win = await expectSameAsLegend(page)
   expect(win).toMatchObject({
-    时间: stamp(last.time),
+    日期: stampDate(last.time),
+    时间: stampClock(last.time),
     开盘: last.open,
     最高: last.high,
     最低: last.low,
@@ -145,13 +156,20 @@ test('chart-data-window: 十字线移到哪一根就读哪一根，移开回到�
   await openChart(page)
   const bar = await hover(page, 12)
   const win = await expectSameAsLegend(page)
-  expect(win).toMatchObject({ 时间: stamp(bar.time), 开盘: bar.open, 最高: bar.high, 最低: bar.low, 收盘: bar.close })
+  expect(win).toMatchObject({
+    日期: stampDate(bar.time),
+    时间: stampClock(bar.time),
+    开盘: bar.open,
+    最高: bar.high,
+    最低: bar.low,
+    收盘: bar.close,
+  })
   const other = await hover(page, 25)
   expect(other.time).not.toBe(bar.time)
-  expect(await expectSameAsLegend(page)).toMatchObject({ 时间: stamp(other.time), 收盘: other.close })
+  expect(await expectSameAsLegend(page)).toMatchObject({ 时间: stampClock(other.time), 收盘: other.close })
   await leave(page)
   const last = await barAt(page, 1)
-  expect(await expectSameAsLegend(page)).toMatchObject({ 时间: stamp(last.time), 收盘: last.close })
+  expect(await expectSameAsLegend(page)).toMatchObject({ 时间: stampClock(last.time), 收盘: last.close })
 })
 
 test('chart-data-window: 改价格精度，光标不动数据窗口也跟着换写法', async ({ page }) => {
@@ -238,7 +256,42 @@ test('chart-data-window: 没连接时每一项是「—」，不放样本数', a
   await openChart(page, {}, { layers: [{ id: 'b1', ref: 'bollinger', hidden: false }], connect: false })
   const win = await windowRows(page)
   expect(Object.values(win).every((text) => text === '—')).toBe(true)
-  expect(Object.keys(win)).toEqual(['时间', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
+  expect(Object.keys(win)).toEqual(['日期', '时间', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
   await expect(page.locator('.kc-dw-tag')).toHaveCount(0)
   await expect(page.locator('.kc-dw-section[aria-label="BB 20 2 收盘"] .kc-dw-note')).toHaveText('—')
+})
+
+/** 数据窗口顶上那组里每一行的值有没有被截掉：写出来的字比盒子宽（scrollWidth > clientWidth）就是被省略号截了。 */
+const truncatedRows = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.kc-data-window .kc-dw-body > .kc-dw-rows .kc-dw-row')]
+      .filter((row) => {
+        const value = row.querySelector('dd')!
+        return value.scrollWidth > value.clientWidth
+      })
+      .map((row) => row.querySelector('dt')!.textContent),
+  )
+
+test('chart-data-window: 窄到最窄 176px，日期和时间也完整可读，不被截掉', async ({ page }) => {
+  // 面板 400 宽，数据窗口取最窄的 176px。时间单独一行，「时:分」不会被前面的日期挤掉。
+  await openChart(page, {}, { width: 400 })
+  const box = await page.locator('.kc-data-window').boundingBox()
+  expect(Math.round(box!.width)).toBe(176)
+  const last = await barAt(page, 1)
+  const win = await windowRows(page)
+  expect(win['日期']).toBe(stampDate(last.time))
+  expect(win['时间']).toBe(stampClock(last.time))
+  expect(await truncatedRows(page)).toEqual([])
+  // 看得见：时间那一行的值整个落在数据窗口里。
+  const time = await page.locator('.kc-data-window .kc-dw-row', { hasText: '时间' }).locator('dd').boundingBox()
+  expect(time!.width).toBeGreaterThan(20)
+  expect(time!.x + time!.width).toBeLessThanOrEqual(box!.x + box!.width)
+})
+
+test('chart-data-window: 日线只有日期一行，没有时间', async ({ page }) => {
+  await openChart(page, { timeframe: 'D' })
+  const win = await windowRows(page)
+  expect(Object.keys(win)).toEqual(['日期', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
+  const last = await barAt(page, 1)
+  expect(win['日期']).toBe(stampDate(last.time))
 })

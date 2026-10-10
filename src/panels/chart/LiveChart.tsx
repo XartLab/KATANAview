@@ -1,10 +1,11 @@
 import {
   attachDatafeed,
   createChart,
-  formatBarTime,
+  barTimeParts,
   inferPrecision,
   SERIES_TYPES,
   type Bar,
+  type BarTimeParts,
   type ChartApi,
   type ChartOptions,
   type Datafeed,
@@ -144,11 +145,11 @@ export function chartOptions(
 
 /**
  * 图例读数（数据窗口读同一份）：K 线（十字线所在那根，没有十字线时是最新一根）、各指标与比较的品种在同一根上的值。latest：跟着最新一根（数字变化时滚动）。
- * time：那根的时间，写法跟十字线下面的时间标签一样。compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
+ * barTime：那根的时间拆成日期和时刻，写法跟十字线下面的时间标签一样（日线没有时刻）。compares：按比较图层的 id，那一根上对上的收盘价（没对上是 null）与品种自己的小数位。
  */
 export type LegendValues = {
   bar: Bar
-  time: string
+  barTime: BarTimeParts
   previousClose: number | null
   precision: number
   studies: StudyReadout[]
@@ -170,7 +171,7 @@ function readLegend(
     values[id] = { close: series.barAt(at)?.close ?? null, precision: inferPrecision(series.bars()) }
   return {
     bar,
-    time: formatBarTime(bar.time, api.options()),
+    barTime: barTimeParts(bar.time, api.options()),
     previousClose: bars[at - 1]?.close ?? null,
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),

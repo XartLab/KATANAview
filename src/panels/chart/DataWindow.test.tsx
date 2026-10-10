@@ -7,7 +7,7 @@ import { chartSpec } from './spec'
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },
-  time: '2026-10-06 周二 14:35',
+  barTime: { date: '2026-10-06 周二', clock: '14:35' },
   previousClose: 100,
   precision: 2,
   studies: [
@@ -38,7 +38,18 @@ const render = (ctx: PanelContext, input: LegendValues | null, live = true) =>
 describe('数据窗口的画法', () => {
   it('K 线读数、指标一节和关闭按钮都在；指标的值带线色', () => {
     const html = render(context().ctx, values())
-    for (const text of ['数据窗口', '开盘', '100.00', '112.50', '+5.50 (+5.50%)', '25.00K', '2026-10-06 周二 14:35'])
+    for (const text of [
+      '数据窗口',
+      '开盘',
+      '100.00',
+      '112.50',
+      '+5.50 (+5.50%)',
+      '25.00K',
+      '日期',
+      '2026-10-06 周二',
+      '时间',
+      '14:35',
+    ])
       expect(html).toContain(text)
     expect(html).toContain('aria-label="RSI 14 收盘"')
     expect(html).toContain('style="color:#9a6fe0"')

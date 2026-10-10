@@ -4,7 +4,7 @@ import { isCompare } from './compare'
 import type { LegendValues } from './LiveChart'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 
-// 数据窗口（#197）：十字线那一根（十字线不在图上是最新一根）的时间、开高低收、涨跌、量，再往下是比较的品种与每个指标各条线的值，
+// 数据窗口（#197）：十字线那一根（十字线不在图上是最新一根）的日期与时刻、开高低收、涨跌、量，再往下是比较的品种与每个指标各条线的值，
 // 副图里的指标也在。照 TradingView 的 Data Window，2026-10-10 读自其帮助中心与 Charting Library 文档（只参考行为与排版）。
 // 数值一律来自 readout.ts，跟图例是同一套取值与格式。
 
@@ -60,8 +60,12 @@ export function dataWindowModel({
   compares,
 }: DataWindowInput): DataWindowModel {
   const bar = barReadout(values)
+  // 日期和时刻分两行（窄栏里一行写不下，时刻会被截掉）；日线及以上的柱只有日期，不列时刻；没有数据时两行都是「—」。
   const rows: DataRow[] = [
-    { key: 'time', label: '时间', text: values?.time ?? '—' },
+    { key: 'date', label: '日期', text: values?.barTime.date ?? '—' },
+    ...(values === null || values.barTime.clock !== null
+      ? [{ key: 'time', label: '时间', text: values?.barTime.clock ?? '—' }]
+      : []),
     { key: 'open', label: '开盘', text: bar.ohlc.open.text },
     { key: 'high', label: '最高', text: bar.ohlc.high.text },
     { key: 'low', label: '最低', text: bar.ohlc.low.text },
