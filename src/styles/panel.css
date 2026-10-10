@@ -106,6 +106,208 @@
   font-size: 9px;
 }
 
+/* 周期面板（chart/TimeframePanel）：外形照 TradingView 的周期下拉（2026-10-10 实测：一列可滚动的面板，行高 32、节头 24 大写、
+   右边折叠箭头，每行右边一颗星，顶上「添加自定义」），皮肤沿用菜单（.k-pop：圆角 10、7% 白边、阴影）。 */
+.k-pop.kc-tf {
+  display: flex;
+  flex-direction: column;
+  width: 216px;
+  min-width: 0;
+  max-height: min(var(--available-height, 100dvh), 480px);
+  padding: 0;
+  overflow: hidden;
+}
+.kc-tf-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-tf-panel button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-tf-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  margin: 6px 6px 4px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-100);
+  font: 500 12.5px/1 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-tf-add:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.kc-tf-add svg.lucide {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+}
+.kc-tf-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 6px 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  scrollbar-width: thin;
+}
+.kc-tf-section + .kc-tf-section {
+  margin-top: 4px;
+}
+.kc-tf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
+  font: 700 10px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.kc-tf-head:hover {
+  color: var(--ink-100);
+}
+.kc-tf-fold {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-tf-head[aria-expanded='false'] .kc-tf-fold {
+  transform: rotate(-90deg);
+}
+.kc-tf-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-tf-list[hidden] {
+  display: none;
+}
+.kc-tf-row {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 6px;
+}
+.kc-tf-row:hover,
+.kc-tf-row:focus-within {
+  background: rgba(255, 255, 255, 0.04);
+}
+.kc-tf-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
+  font: 400 12.5px/1 var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-tf-row:hover .kc-tf-pick,
+.kc-tf-pick[aria-current='true'] {
+  color: var(--ink-100);
+}
+.kc-tf-pick[aria-current='true'] {
+  font-weight: 500;
+}
+.kc-tf-check {
+  width: 10px;
+  color: var(--signal-orange);
+  font-size: 11px;
+}
+.kc-tf-star,
+.kc-tf-del {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-tf-star:hover,
+.kc-tf-del:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink-100);
+}
+.kc-tf-star svg.lucide,
+.kc-tf-del svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.kc-tf-star[aria-pressed='true'] {
+  color: var(--signal-orange);
+}
+.kc-tf-star[aria-pressed='true'] svg.lucide {
+  fill: currentColor;
+}
+.kc-tf-days {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  padding: 8px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--ink-200);
+  font: 400 12px/1 var(--font-sans);
+}
+.kc-tf-dialog {
+  padding: 8px 12px;
+  overflow: hidden;
+}
+.kc-tf-form {
+  gap: 4px;
+  padding: 12px 18px 6px;
+}
+.kc-tf-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+.kc-tf-form-label {
+  color: var(--ink-200);
+  font: 400 12.5px/16px var(--font-sans);
+}
+.kc-tf-form-message {
+  min-height: 16px;
+  margin: 4px 0 0;
+  color: var(--ink-300);
+  font: 400 11.5px/16px var(--font-sans);
+}
+.kc-tf-form-message.is-bad {
+  color: var(--signal-amber);
+}
+
 /* states.md「空」：点阵标签 + 一行说明 + 一个动作 */
 .kc-panel-state {
   display: flex;

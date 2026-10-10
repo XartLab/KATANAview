@@ -44,6 +44,7 @@ import { compareViews, isCompare } from './compare'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
+import { chooseInterval, favoriteForDigit } from './timeframes'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -682,7 +683,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
-    const favorites = settings.favoriteTimeframes as string[]
     const { key, code, altKey, shiftKey, ctrlKey, metaKey } = event
     const run = (action: () => void) => {
       event.preventDefault()
@@ -698,8 +698,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     if (live && ctrlKey && !altKey && (key === 'ArrowUp' || key === 'ArrowDown'))
       return run(() => chart()?.zoom(key === 'ArrowUp' ? 1.25 : 0.8))
     if (!altKey && !ctrlKey && !metaKey && /^[0-9]$/.test(key)) {
-      const index = key === '0' ? 9 : Number(key) - 1
-      if (favorites[index]) run(() => chooseTimeframe(ctx, favorites[index]))
+      const interval = favoriteForDigit(settings.favoriteTimeframes, key)
+      if (interval) run(() => chooseInterval(ctx, interval))
       return
     }
     if (altKey && !shiftKey && !ctrlKey) {

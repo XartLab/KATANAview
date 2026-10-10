@@ -37,11 +37,12 @@ export const TIMEFRAMES = [
   ['MN3', '3 月'],
   ['Y', '1 年'],
 ] as const
-export const TIMEFRAME_GROUPS: readonly (readonly [string, (id: string) => boolean])[] = [
-  ['秒', (id) => id.startsWith('S')],
-  ['分钟', (id) => id.startsWith('M') && !id.startsWith('MN')],
-  ['小时', (id) => id.startsWith('H')],
-  ['日以上', (id) => /^(D|W|MN|Y)/.test(id)],
+/** 周期面板里时间柱的节：id（折叠状态按它存）、名字、哪些周期归这一节。 */
+export const TIMEFRAME_GROUPS: readonly (readonly [string, string, (id: string) => boolean])[] = [
+  ['seconds', '秒', (id) => id.startsWith('S')],
+  ['minutes', '分钟', (id) => id.startsWith('M') && !id.startsWith('MN')],
+  ['hours', '小时', (id) => id.startsWith('H')],
+  ['days', '日以上', (id) => /^(D|W|MN|Y)/.test(id)],
 ]
 export const BAR_TYPES = [
   ['time', '时间'],
@@ -290,14 +291,6 @@ export function barRule(settings: Settings): TradeBarRule | null {
   }
 }
 
-/** 选一种非时间柱：换了种类就用它的默认大小，同一种保持现在的大小。 */
-export function chooseBarType(ctx: PanelContext, id: string) {
-  if (ctx.settings.barType === id) return
-  set(ctx, 'barType', id)
-  set(ctx, 'barSize', BAR_SIZES[id])
-  if (id === 'reversal') set(ctx, 'reversalValue', REVERSAL_VALUE)
-}
-
 export const CHART_TYPES = [
   ['candles', '蜡烛'],
   ['hollow', '空心蜡烛'],
@@ -372,54 +365,6 @@ export const timeframeLabel = (ctx: PanelContext) => {
 export const chooseTimeframe = (ctx: PanelContext, id: string) => {
   set(ctx, 'barType', 'time')
   set(ctx, 'timeframe', id)
-}
-
-/** 时间框架菜单照 OpenMarket：按秒 / 分 / 时 / 日分组，点星收藏（收藏的出现在工具条上）；再加 ATAS 的非时间柱。 */
-export const timeframeEntries = (ctx: PanelContext): MenuEntry[] => {
-  const favorites = ctx.settings.favoriteTimeframes as string[]
-  const groups = TIMEFRAME_GROUPS.map(([name, test]): MenuEntry => ({
-    type: 'submenu',
-    label: name,
-    entries: TIMEFRAMES.filter(([id]) => test(id)).map(([id, label]): MenuEntry => ({
-      type: 'item',
-      label: id,
-      hint: `${label}${favorites.includes(id) ? ' ★' : ''}`,
-      checked: ctx.settings.barType === 'time' && ctx.settings.timeframe === id,
-      onSelect: () => chooseTimeframe(ctx, id),
-    })),
-  }))
-  const star: MenuEntry = {
-    type: 'submenu',
-    label: '收藏',
-    entries: TIMEFRAMES.map(([id, label]): MenuEntry => ({
-      type: 'item',
-      label: id,
-      hint: label,
-      checked: favorites.includes(id),
-      onSelect: () =>
-        set(
-          ctx,
-          'favoriteTimeframes',
-          favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id],
-        ),
-    })),
-  }
-  return [
-    ...groups,
-    { type: 'separator' },
-    {
-      type: 'submenu',
-      label: '非时间柱',
-      entries: BAR_TYPES.filter(([id]) => id !== 'time').map(([id, label]): MenuEntry => ({
-        type: 'item',
-        label,
-        hint: ctx.settings.barType === id ? timeframeLabel(ctx).slice(label.length + 1) : String(BAR_SIZES[id]),
-        checked: ctx.settings.barType === id,
-        onSelect: () => chooseBarType(ctx, id),
-      })),
-    },
-    star,
-  ]
 }
 
 export const hideEntries = (ctx: PanelContext): MenuEntry[] => {
