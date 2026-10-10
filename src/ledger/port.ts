@@ -1,0 +1,71 @@
+import { emptyRecords, LEDGER_FORMAT, RECORD_KINDS, type Changes, type LedgerRecords, type RecordKind } from './types'
+
+// 存储接口：台账的数据怎么落盘。正式用 IndexedDB（idb-store.ts）；IndexedDB 用不了（隐私窗口等）或测试里用内存的。
+// commit 在一个事务里写一批记录，并在事务里给它们盖递增的 rev（直接写在传进来的记录对象上）；别的标签页按 rev 读增量。
+
+export type PortLoad = {
+  /** 库里记的格式版本；空库是 null；对不上 LEDGER_FORMAT 时不读记录（记录是空的），台账进入只读。 */
+  format: number | null
+  records: LedgerRecords
+  rev: number
+}
+
+export type LedgerPort = {
+  load: () => Promise<PortLoad>
+  commit: (changes: Changes) => Promise<{ firstRev: number; lastRev: number }>
+  /** rev 大于给定值的记录（含墓碑）。 */
+  since: (rev: number) => Promise<{ changes: Changes; rev: number }>
+  /** 清空整个库，格式记为当前版本（用户确认丢弃旧格式时用）。 */
+  reset: () => Promise<void>
+  close: () => void
+}
+
+/** 墓碑留多久：别的标签页读增量时要能看到删除，过了这个时间启动时清掉。 */
+export const TOMBSTONE_TTL = 30 * 24 * 3600_000
+
+export function createMemoryPort(initial?: { format?: number | null }): LedgerPort {
+  const stores = new Map<RecordKind, Map<string, { rev: number; deletedAt: number | null }>>()
+  for (const kind of RECORD_KINDS) stores.set(kind, new Map())
+  let rev = 0
+  let format: number | null = initial?.format ?? null
+  const keyOf = (kind: RecordKind, record: object) =>
+    kind === 'instruments' ? (record as { ref: string }).ref : (record as { id: string }).id
+  return {
+    load: () => {
+      const records = emptyRecords()
+      if (format === LEDGER_FORMAT)
+        for (const kind of RECORD_KINDS)
+          for (const record of stores.get(kind)!.values())
+            if (record.deletedAt === null) (records[kind] as unknown[]).push(structuredClone(record))
+      return Promise.resolve({ format, records, rev })
+    },
+    commit: (changes) => {
+      format = LEDGER_FORMAT
+      const firstRev = rev + 1
+      for (const kind of RECORD_KINDS)
+        for (const record of (changes[kind] ?? []) as { rev: number; deletedAt: number | null }[]) {
+          rev += 1
+          record.rev = rev
+          stores.get(kind)!.set(keyOf(kind, record), structuredClone(record))
+        }
+      return Promise.resolve({ firstRev, lastRev: rev })
+    },
+    since: (from) => {
+      const changes: Changes = {}
+      for (const kind of RECORD_KINDS) {
+        const list = [...stores.get(kind)!.values()]
+          .filter((record) => record.rev > from)
+          .map((record) => structuredClone(record))
+        if (list.length) (changes as Record<RecordKind, unknown[]>)[kind] = list
+      }
+      return Promise.resolve({ changes, rev })
+    },
+    reset: () => {
+      for (const store of stores.values()) store.clear()
+      rev = 0
+      format = LEDGER_FORMAT
+      return Promise.resolve()
+    },
+    close: () => {},
+  }
+}

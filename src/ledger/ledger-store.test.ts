@@ -1,0 +1,403 @@
+import { describe, expect, it, vi } from 'vite-plus/test'
+import type { LedgerAction, TradeInput } from './actions'
+import { createLedger, type ChannelLike, type Ledger } from './ledger-store'
+import { createMemoryPort, type LedgerPort } from './port'
+import { BTC_PERP, ETH_PERP, T0, trade, usdt } from './test-data'
+
+let counter = 0
+const make = async (port: LedgerPort = createMemoryPort(), extra: Partial<Parameters<typeof createLedger>[0]> = {}) => {
+  const ledger = createLedger({
+    open: () => Promise.resolve(port),
+    now: () => T0 + 24 * 3600_000,
+    newId: () => String(++counter),
+    ...extra,
+  })
+  await ledger.ready
+  return ledger
+}
+
+/** 一个手工账户 + 两个永续品种。 */
+async function setup(extra: Partial<Parameters<typeof createLedger>[0]> = {}, port?: LedgerPort) {
+  const ledger = await make(port, extra)
+  const account = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui')
+  expect(account.ok).toBe(true)
+  const id = (account as { id: string }).id
+  ledger.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
+  ledger.action({ type: 'instrument.upsert', spec: ETH_PERP }, 'ui')
+  return { ledger, id }
+}
+const add = (ledger: Ledger, account: string, trades: unknown[], origin: 'ui' | 'agent' = 'ui') =>
+  ledger.action({ type: 'trade.add', account, trades: trades as TradeInput[] }, origin)
+
+describe('台账：账户与成交', () => {
+  it('补录成交后能读到持仓、配对和账户汇总', async () => {
+    const { ledger, id } = await setup()
+    ledger.action(
+      {
+        type: 'cashflow.add',
+        account: id,
+        cashflows: [{ time: T0, kind: 'deposit', currency: 'USDT', amount: '1000' }],
+      },
+      'ui',
+    )
+    const result = add(ledger, id, [
+      trade(1, 'buy', '2', '100', { fees: [usdt('0.4')] }),
+      trade(2, 'sell', '2', '101.5', { fees: [usdt('0.6')] }),
+    ])
+    expect(result).toMatchObject({ ok: true, added: 2, skipped: 0 })
+    expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(2)
+    expect(ledger.query({ kind: 'matches', account: id })).toMatchObject([{ pnl: '3', ticks: '15', qty: '2' }])
+    expect(ledger.query({ kind: 'positions', account: id })).toMatchObject([{ qty: '0' }])
+    // 余额 = 入金 1000 + 已平 3 − 手续费 1
+    expect(ledger.query({ kind: 'summary', account: id })).toEqual([
+      {
+        accountId: id,
+        currency: 'USDT',
+        balance: '1002',
+        closedPnl: [{ currency: 'USDT', amount: '3' }],
+        fees: [{ currency: 'USDT', amount: '1' }],
+        cashflows: [{ currency: 'USDT', amount: '1000' }],
+      },
+    ])
+  })
+
+  it('资金费是资金流水，要写品种；不进配对', async () => {
+    const { ledger, id } = await setup()
+    const flow = (extra: Record<string, unknown>) =>
+      ledger.action(
+        {
+          type: 'cashflow.add',
+          account: id,
+          cashflows: [{ time: T0, kind: 'funding', currency: 'USDT', amount: '-1.25', ...extra }],
+        },
+        'ui',
+      )
+    expect(flow({}).ok).toBe(false)
+    expect(flow({ instrument: BTC_PERP.ref }).ok).toBe(true)
+    add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')])
+    expect(ledger.query({ kind: 'summary', account: id })).toMatchObject([{ balance: '8.75' }])
+    expect(ledger.query({ kind: 'matches', account: id })).toMatchObject([{ pnl: '10' }])
+  })
+
+  it('校验：数量步长、最小价位、未来时间、没有规格的品种；整批要么全写要么全不写', async () => {
+    const { ledger, id } = await setup()
+    const bad = (extra: Record<string, unknown>) =>
+      add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'buy', '1', '100', extra)])
+    expect(bad({ qty: '0.0005' })).toMatchObject({ ok: false, message: expect.stringContaining('数量步长') })
+    expect(bad({ price: '100.05' })).toMatchObject({ ok: false, message: expect.stringContaining('最小价位') })
+    expect(bad({ time: T0 + 48 * 3600_000 })).toMatchObject({ ok: false, message: expect.stringContaining('未来') })
+    expect(bad({ instrument: 'XYZ@nowhere' })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('instrument.upsert'),
+    })
+    expect(bad({ qty: 1 })).toMatchObject({ ok: false })
+    expect(bad({ qty: '1e3' })).toMatchObject({ ok: false })
+    expect(ledger.query({ kind: 'trades' })).toHaveLength(0)
+  })
+
+  it('对冲账户的成交要写 positionSide，多空两条腿各自配对', async () => {
+    const { ledger } = await setup()
+    const hedge = (
+      ledger.action({ type: 'account.create', name: '对冲', currency: 'USDT', positionMode: 'hedge' }, 'ui') as {
+        id: string
+      }
+    ).id
+    expect(add(ledger, hedge, [trade(1, 'buy', '1', '100')]).ok).toBe(false)
+    add(ledger, hedge, [
+      trade(1, 'buy', '1', '100', { positionSide: 'long' }),
+      trade(2, 'sell', '2', '100', { positionSide: 'short' }),
+      trade(3, 'sell', '1', '110', { positionSide: 'long' }),
+      trade(4, 'buy', '1', '90', { positionSide: 'short' }),
+    ])
+    const matches = ledger.query({ kind: 'matches', account: hedge }) as {
+      direction: string
+      pnl: string
+      leg: string
+    }[]
+    expect(matches.map((m) => [m.leg, m.direction, m.pnl])).toEqual([
+      ['long', 'long', '10'],
+      ['short', 'short', '10'],
+    ])
+    expect(ledger.query({ kind: 'positions', account: hedge })).toMatchObject([
+      { leg: 'long', qty: '0' },
+      { leg: 'short', qty: '-1' },
+    ])
+  })
+
+  it('来源与发起者：sim / replay / live 账户用户不能手写成交，只有适配器能；用户不能创建这些账户', async () => {
+    const { ledger } = await setup()
+    expect(ledger.action({ type: 'account.create', name: '实盘', currency: 'USDT', source: 'live' }, 'ui').ok).toBe(
+      false,
+    )
+    const live = ledger.action(
+      {
+        type: 'account.create',
+        name: '实盘',
+        currency: 'USDT',
+        source: 'live',
+        external: { provider: 'binance', ref: 'main' },
+      },
+      'adapter:binance',
+    ) as { id: string }
+    expect(live.ok).toBe(true)
+    expect(add(ledger, live.id, [trade(1, 'buy', '1', '100')])).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('适配器'),
+    })
+    expect(
+      ledger.action(
+        { type: 'trade.add', account: live.id, trades: [trade(1, 'buy', '1', '100')] as TradeInput[] },
+        'adapter:binance',
+      ).ok,
+    ).toBe(true)
+    // 实盘成交只读：用户不能改、不能删，但日志的备注可以写
+    const t = ledger.query({ kind: 'trades', account: live.id })[0] as { id: string }
+    expect(ledger.action({ type: 'trade.delete', ids: [t.id] }, 'ui').ok).toBe(false)
+    expect(ledger.action({ type: 'trade.annotate', id: t.id, note: '计划内' }, 'ui').ok).toBe(true)
+    // 手工账户的 external 必须是 null
+    expect(
+      ledger.action(
+        { type: 'account.create', name: 'x', currency: 'USDT', external: { provider: 'a', ref: 'b' } },
+        'ui',
+      ).ok,
+    ).toBe(false)
+  })
+
+  it('委托只记终态，挂单只由适配器写', async () => {
+    const { ledger, id } = await setup()
+    const order = (state: string) => ({
+      instrument: BTC_PERP.ref,
+      side: 'buy',
+      type: 'limit',
+      qty: '1',
+      price: '100',
+      state,
+      createdAt: T0,
+    })
+    expect(ledger.action({ type: 'order.add', account: id, orders: [order('working')] as never }, 'ui').ok).toBe(false)
+    expect(ledger.action({ type: 'order.add', account: id, orders: [order('canceled')] as never }, 'ui').ok).toBe(true)
+  })
+
+  it('改持仓模式、删账户、改记账方法的规矩', async () => {
+    const { ledger, id } = await setup()
+    add(ledger, id, [trade(1, 'buy', '1', '100')])
+    expect(ledger.action({ type: 'account.update', account: id, patch: { positionMode: 'hedge' } }, 'ui').ok).toBe(
+      false,
+    )
+    expect(ledger.action({ type: 'account.delete', account: id }, 'ui').ok).toBe(false)
+    expect(ledger.action({ type: 'account.delete', account: id }, 'agent').ok).toBe(false)
+    expect(ledger.action({ type: 'account.delete', account: id, withRecords: true }, 'ui').ok).toBe(true)
+    expect(ledger.query({ kind: 'accounts' })).toHaveLength(0)
+    expect(ledger.query({ kind: 'trades' })).toHaveLength(0)
+  })
+})
+
+describe('台账：待确认批次（Agent 补录）', () => {
+  it('Agent 的补录进待确认批次，接受前不进持仓与统计；接受后才算', async () => {
+    const { ledger, id } = await setup()
+    const result = add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')], 'agent')
+    expect(result).toMatchObject({ ok: true, added: 2, message: expect.stringContaining('待确认') })
+    const batchId = result.batchId!
+    expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(0)
+    expect(ledger.query({ kind: 'trades', account: id, pending: true })).toHaveLength(2)
+    expect(ledger.query({ kind: 'matches', account: id })).toHaveLength(0)
+    expect(ledger.action({ type: 'batch.accept', batch: batchId }, 'agent').ok).toBe(false)
+    expect(ledger.action({ type: 'batch.accept', batch: batchId }, 'ui').ok).toBe(true)
+    expect(ledger.query({ kind: 'matches', account: id })).toMatchObject([{ pnl: '10' }])
+    expect(ledger.query({ kind: 'trades', account: id, pending: true })).toHaveLength(0)
+  })
+
+  it('拒绝待确认批次：记录去掉，同一批以后还能再补', async () => {
+    const { ledger, id } = await setup()
+    const rows = [trade(1, 'buy', '1', '100', { execId: 'e1' })]
+    const first = add(ledger, id, rows, 'agent')
+    expect(add(ledger, id, rows, 'agent')).toMatchObject({ added: 0, skipped: 1 })
+    expect(ledger.action({ type: 'batch.reject', batch: first.batchId! }, 'ui').ok).toBe(true)
+    expect(ledger.query({ kind: 'trades', account: id, pending: true })).toHaveLength(0)
+    expect(add(ledger, id, rows, 'agent')).toMatchObject({ added: 1 })
+  })
+
+  it('Agent 只能补录：不能改、删已有记录，不能改记账方法', async () => {
+    const { ledger, id } = await setup()
+    add(ledger, id, [trade(1, 'buy', '1', '100')])
+    const t = ledger.query({ kind: 'trades', account: id })[0] as { id: string }
+    expect(ledger.action({ type: 'trade.delete', ids: [t.id] }, 'agent').ok).toBe(false)
+    expect(ledger.action({ type: 'trade.update', id: t.id, patch: { price: '101' } }, 'agent').ok).toBe(false)
+    expect(ledger.action({ type: 'account.update', account: id, patch: { costMethod: 'average' } }, 'agent').ok).toBe(
+      false,
+    )
+    expect(ledger.action({ type: 'instrument.upsert', spec: { ...BTC_PERP, contractSize: '10' } }, 'agent').ok).toBe(
+      false,
+    )
+    expect(ledger.action({ type: 'trade.annotate', id: t.id, note: '复盘' }, 'agent').ok).toBe(true)
+  })
+})
+
+describe('台账：重复导入与撤销', () => {
+  const file = { name: 'perp.csv', rows: 3, profile: 'katana', timeZone: 'UTC' }
+  const importAccount = async () => {
+    const { ledger } = await setup()
+    const id = (
+      ledger.action({ type: 'account.create', name: '导入', currency: 'USDT', source: 'import' }, 'ui') as {
+        id: string
+      }
+    ).id
+    return { ledger, id }
+  }
+  const commit = (ledger: Ledger, id: string, rows: unknown[]) =>
+    ledger.action({ type: 'import.commit', account: id, rows: rows as TradeInput[], file }, 'import')
+
+  it('同一份文件再导入：有成交号的和没有的都按键对上，全部跳过', async () => {
+    const { ledger, id } = await importAccount()
+    const rows = [
+      trade(1, 'buy', '1', '100', { execId: 'e1' }),
+      trade(2, 'sell', '1', '101'),
+      trade(3, 'sell', '0.5', '102'),
+    ]
+    expect(commit(ledger, id, rows)).toMatchObject({ ok: true, added: 3, skipped: 0 })
+    expect(commit(ledger, id, rows)).toMatchObject({ ok: true, added: 0, skipped: 3 })
+    expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(3)
+  })
+
+  it('一个文件里两笔一模一样的成交（没有成交号）仍是两笔，再导入一遍仍是两笔', async () => {
+    const { ledger, id } = await importAccount()
+    const rows = [trade(1, 'buy', '1', '100'), trade(1, 'buy', '1', '100')]
+    expect(commit(ledger, id, rows)).toMatchObject({ added: 2 })
+    expect(commit(ledger, id, rows)).toMatchObject({ added: 0, skipped: 2 })
+    // 有成交号的重复行才是重复
+    const dup = [trade(5, 'buy', '1', '100', { execId: 'x' }), trade(5, 'buy', '1', '100', { execId: 'x' })]
+    expect(commit(ledger, id, dup)).toMatchObject({ added: 1, skipped: 1 })
+  })
+
+  it('同一成交号但价格不同是冲突：不写入，也不覆盖', async () => {
+    const { ledger, id } = await importAccount()
+    commit(ledger, id, [trade(1, 'buy', '1', '100', { execId: 'e1' })])
+    const result = commit(ledger, id, [trade(1, 'buy', '1', '100.5', { execId: 'e1' })])
+    expect(result).toMatchObject({ added: 0, conflicts: 1 })
+    expect(ledger.query({ kind: 'trades', account: id })).toMatchObject([{ price: '100' }])
+  })
+
+  it('撤销一次导入：记录去掉，同样的文件以后可以再导', async () => {
+    const { ledger, id } = await importAccount()
+    const rows = [trade(1, 'buy', '1', '100', { execId: 'e1' }), trade(2, 'sell', '1', '110', { execId: 'e2' })]
+    const first = commit(ledger, id, rows)
+    expect(ledger.query({ kind: 'matches', account: id })).toHaveLength(1)
+    expect(ledger.action({ type: 'batch.undo', batch: first.batchId! }, 'ui').ok).toBe(true)
+    expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(0)
+    expect(ledger.query({ kind: 'matches', account: id })).toHaveLength(0)
+    expect(commit(ledger, id, rows)).toMatchObject({ added: 2 })
+  })
+
+  it('导入只进「导入」来源的账户，导入里带的品种规格只补不覆盖', async () => {
+    const { ledger, id } = await setup()
+    expect(commit(ledger, id, [trade(1, 'buy', '1', '100')]).ok).toBe(false)
+    const target = (
+      ledger.action({ type: 'account.create', name: '导入', currency: 'USDT', source: 'import' }, 'ui') as {
+        id: string
+      }
+    ).id
+    const result = ledger.action(
+      {
+        type: 'import.commit',
+        account: target,
+        rows: [{ ...trade(1, 'buy', '1', '5'), instrument: 'SOLUSDT.P@binance' }] as TradeInput[],
+        file,
+        instruments: [
+          { ref: 'SOLUSDT.P@binance', kind: 'linear', base: 'SOL', quote: 'USDT' },
+          { ...BTC_PERP, contractSize: '99' },
+        ],
+      },
+      'import',
+    )
+    expect(result.ok).toBe(true)
+    const specs = ledger.query({ kind: 'instruments' }) as { ref: string; contractSize: string; tickSize: string }[]
+    expect(specs.find((s) => s.ref === 'SOLUSDT.P@binance')).toMatchObject({ tickSize: '0', contractSize: '1' })
+    expect(specs.find((s) => s.ref === BTC_PERP.ref)?.contractSize).toBe('1')
+  })
+})
+
+describe('台账：派生缓存', () => {
+  it('补录一个品种的成交，只重算那个品种', async () => {
+    const { ledger, id } = await setup()
+    add(ledger, id, [trade(1, 'buy', '1', '100'), { ...trade(1, 'buy', '1', '50'), instrument: ETH_PERP.ref }])
+    ledger.query({ kind: 'positions', account: id })
+    const before = ledger.derive().stats.computed
+    expect(before).toBe(2)
+    ledger.query({ kind: 'positions', account: id })
+    expect(ledger.derive().stats.computed).toBe(before)
+    add(ledger, id, [trade(2, 'sell', '1', '110')])
+    ledger.query({ kind: 'positions', account: id })
+    expect(ledger.derive().stats.computed).toBe(before + 1)
+    // 改记账方法：账户下所有品种都要重算
+    ledger.action({ type: 'account.update', account: id, patch: { costMethod: 'average' } }, 'ui')
+    ledger.query({ kind: 'positions', account: id })
+    expect(ledger.derive().stats.computed).toBe(before + 3)
+  })
+})
+
+describe('台账：存储状态', () => {
+  it('存储打不开：只在本次会话里记，状态是 unavailable', async () => {
+    const ledger = createLedger({
+      open: () => Promise.reject(new Error('blocked')),
+      now: () => T0,
+      newId: () => String(++counter),
+    })
+    await ledger.ready
+    expect(ledger.store.state.status).toBe('unavailable')
+    expect(ledger.action({ type: 'account.create', name: 'x', currency: 'USDT' }, 'ui').ok).toBe(true)
+  })
+
+  it('落盘失败：改动留在内存，状态是 unsaved，并记日志', async () => {
+    const port = createMemoryPort()
+    const log = vi.fn()
+    const { ledger } = await setup({ log }, { ...port, commit: () => Promise.reject(new Error('quota')) })
+    await vi.waitFor(() => expect(ledger.store.state.status).toBe('unsaved'))
+    expect(ledger.query({ kind: 'accounts' })).toHaveLength(1)
+    expect(log).toHaveBeenCalledWith('error', expect.stringContaining('落盘失败'))
+  })
+
+  it('加载没完成前不收动作', async () => {
+    const ledger = createLedger({ open: () => new Promise(() => {}) })
+    expect(ledger.action({ type: 'account.create', name: 'x', currency: 'USDT' }, 'ui')).toMatchObject({ ok: false })
+  })
+
+  it('多个标签页：A 写的，B 收到通知后按 rev 读增量并进来；B 的删除 A 也看得见', async () => {
+    const port = createMemoryPort()
+    const bus: ChannelLike[] = []
+    const channel = (): ChannelLike => {
+      const self: ChannelLike = {
+        onmessage: null,
+        postMessage: (message) => {
+          for (const other of bus) if (other !== self) other.onmessage?.({ data: message })
+        },
+        close: () => {},
+      }
+      bus.push(self)
+      return self
+    }
+    const a = await make(port, { channel })
+    const b = await make(port, { channel })
+    const id = (a.action({ type: 'account.create', name: '共享', currency: 'USDT' }, 'ui') as { id: string }).id
+    a.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
+    add(a, id, [trade(1, 'buy', '1', '100', { execId: 'e1' })])
+    await vi.waitFor(() => expect(b.query({ kind: 'trades', account: id })).toHaveLength(1))
+    // B 在 A 的基础上也写（两边的 rev 交错）
+    add(b, id, [trade(2, 'sell', '1', '110', { execId: 'e2' })])
+    await vi.waitFor(() => expect(a.query({ kind: 'matches', account: id })).toHaveLength(1))
+    const t = b.query({ kind: 'trades', account: id })[0] as { id: string }
+    b.action({ type: 'trade.delete', ids: [t.id] }, 'ui')
+    await vi.waitFor(() => expect(a.query({ kind: 'trades', account: id })).toHaveLength(1))
+    // 同一成交号在 B 删掉以后，A 这边可以再补
+    expect(add(a, id, [trade(1, 'buy', '1', '100', { execId: 'e1' })])).toMatchObject({ added: 1 })
+  })
+})
+
+describe('台账：动作入口', () => {
+  it('不认识的动作、不合法的输入都返回 ok:false 和原因，不抛', async () => {
+    const { ledger } = await setup()
+    expect(ledger.action({ type: 'nope' } as unknown as LedgerAction, 'ui')).toMatchObject({ ok: false })
+    expect(ledger.action(null as unknown as LedgerAction, 'agent')).toMatchObject({ ok: false })
+    expect(ledger.action({ type: 'trade.add', account: 'x', trades: [] }, 'ui')).toMatchObject({ ok: false })
+    expect(ledger.action({ type: 'account.create', name: '', currency: 'USDT' }, 'ui')).toMatchObject({ ok: false })
+  })
+})
