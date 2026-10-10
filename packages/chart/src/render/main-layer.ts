@@ -60,7 +60,15 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
     if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
-      strokeRow(ctx, dpr, layout.paneWidth, view.price.yOf(view.bars[view.bars.length - 1].close), lastColor(view))
+      strokeRow(
+        ctx,
+        dpr,
+        layout.paneWidth,
+        view.price.yOf(view.bars[view.bars.length - 1].close),
+        lastColor(view),
+        1,
+        options.lastPrice.lineStyle,
+      )
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })

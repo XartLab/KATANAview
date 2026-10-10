@@ -164,9 +164,9 @@ export function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
 export const barLeft = (frame: Frame, index: number, width: number) =>
   px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
 
-/** 现价线与现价标签的颜色：最新一根涨用涨色、跌用跌色。 */
+/** 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色。 */
 export const lastPriceColor = (options: ChartOptions, bar: Bar) =>
-  bar.close >= bar.open ? options.colors.up : options.colors.down
+  options.colors.lastPrice ?? (bar.close >= bar.open ? options.colors.up : options.colors.down)
 
 export function lastColor(frame: Frame) {
   return lastPriceColor(frame.options, frame.last ?? frame.bars[frame.bars.length - 1])

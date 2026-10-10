@@ -61,6 +61,19 @@
   字体族同 `font`；字太长就按比例缩小，写到绘图区宽的 80% 为止，也不高过主图那一格的 40%，最小 12px（这几个数是 Claude 定的，TradingView 没给）。
   文字由宿主经 `watermark` 给，引擎不知道品种；截图（`screenshot()`）里有它。
 
+## 样式补齐（网格、线类图、现价线、十字线标签）
+
+照 TradingView 的 Chart settings（2026-10-10 读自其[帮助页](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/)：Canvas → Grid lines 能选方向、颜色与透明度，Symbol 能调颜色、透明度、宽度，Scales and lines 的价格标签与线能调格式、显隐、颜色）与 ATAS 的 Visual settings（Line Chart 的 Color，Current Price 的 Color、Dash Style，Crosshair 的 Background、Text）；默认值就是加这些选项之前的画法，不设就一个像素都不变。
+
+- **网格**（主层，`render/axes.ts` 的 `drawGrid`）：颜色与透明度就是 `colors.grid`（`rgba(…)`），引擎本来就读它，面板把透明度并进颜色。
+- **线类图**（`render/series.ts`）：`line`、`lineMarkers`、`step`、`area` 的线、标记、面积渐变（顶 28%）和最新点的脉冲（`primitives/pulse.ts`）用 `colors.lineSeries`，`null` 时跟 `colors.line`；线宽是 `lineWidth × dpr`，默认 2。
+  `colors.line` 另外还给足迹 / TPO 的 POC、表格拖行的落点用，所以线类图的颜色单开一项，不然改了线色足迹的 POC 也跟着变。基线图（涨跌色）与 HLC 面积不读它们。
+  标记半径本来是 `max(2, min(4, 柱距 × 0.25))`，线宽超过它时取线宽，免得线粗了盖住标记。
+- **现价线**（主层）：颜色是 `colors.lastPrice`，`null` 时跟最新一根的涨跌色（`lastPriceColor`）；线型 `lastPrice.lineStyle`，线宽 1px。
+  给了颜色之后价格轴上的现价标签也用它做底（线与标签原来就是同一个颜色），涨跌换色时的 200ms 交叉淡化也就没有了（颜色不再变）。
+- **十字线标签**（上层，`render/overlay-layer.ts`）：价格轴（含左轴）与时间轴上的标签用 `colors.crosshairAxisLabel` / `crosshairAxisLabelText`，`null` 时跟 `crosshairLabel` / `crosshairLabelText`。
+  后一对还给极值标注的底与字、动量箭头、表格里的字用，所以十字线标签的颜色单开两项，不然改了十字线标签这些也跟着变。
+
 ## 默认外观（照 OpenMarket）
 
 柱宽 70%、右侧留白 5 根、上下边距 5%、不画网格、每根间距 8px（0.5–60）、成交量占 20% 高、

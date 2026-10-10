@@ -1,7 +1,7 @@
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatCrosshairTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'
-import { px, scaleFont, withAlpha, type Ctx } from './canvas'
+import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx } from './canvas'
 import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
 import { axisLabel } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
@@ -54,17 +54,10 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   // 吸附模式下横线在收盘价上，左轴的标签跟着横线。
   const bar = frame.bars[crosshair.index]
   const y = options.crosshair.mode === 'magnet' && bar ? main.price.yOf(bar.close) : crosshair.y - main.top
+  const tag = crosshairAxisColors(options.colors)
   ctx.save()
   ctx.translate(0, px(main.top, dpr))
-  axisLabel(
-    ctx,
-    scoped(frame, main),
-    y,
-    [left.format(left.price.priceAt(y))],
-    options.colors.crosshairLabel,
-    options.colors.crosshairLabelText,
-    'left',
-  )
+  axisLabel(ctx, scoped(frame, main), y, [left.format(left.price.priceAt(y))], tag.background, tag.text, 'left')
   ctx.restore()
 }
 
@@ -109,6 +102,7 @@ function drawShifted(
   if (!bar) return
   const x = frame.time.xOf(crosshair.index)
   const colors = options.colors
+  const tag = crosshairAxisColors(colors)
   // 只有竖线（宿主摆的十字线没给价格）：没有指着的窗格，不画横线与价格标签。
   const hovered = pointedY === null ? -1 : paneAt(panes, pointedY)
   // 线宽取整到设备像素，对齐照网格（+0.5）；线宽 1 时跟之前一样。
@@ -139,8 +133,8 @@ function drawShifted(
       scoped(frame, label.pane),
       label.y,
       [label.pane.format(label.pane.price.priceAt(label.y))],
-      colors.crosshairLabel,
-      colors.crosshairLabelText,
+      tag.background,
+      tag.text,
     )
     ctx.restore()
   }
@@ -155,9 +149,9 @@ function drawShifted(
   ctx.font = scaleFont(options.font, dpr)
   const width = ctx.measureText(text).width / dpr + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)
-  ctx.fillStyle = colors.crosshairLabel
+  ctx.fillStyle = tag.background
   ctx.fillRect(px(left, dpr), px(layout.paneHeight, dpr), px(width, dpr), px(layout.axisHeight, dpr))
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = tag.text
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, px(left + width / 2, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))

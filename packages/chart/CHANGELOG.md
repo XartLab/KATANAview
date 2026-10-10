@@ -11,6 +11,17 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Style options for line charts, the last-price line and crosshair labels.** After TradingView's
+  Chart settings and ATAS's Visual settings: `colors.lineSeries` and `lineWidth` restyle the line,
+  line-with-markers, step and area charts (the line, the markers, the area fill and the pulse on the
+  latest point). `colors.lineSeries` follows `colors.line` until set, so the point of control of
+  footprint and TPO charts keeps its colour. `colors.lastPrice` and `lastPrice.lineStyle` (solid,
+  dashed or dotted) restyle the last-price line and its label on the price axis, following the colour
+  of the latest candle until set. `colors.crosshairAxisLabel` and `colors.crosshairAxisLabelText`
+  colour the crosshair's labels on the price and time axes, following `colors.crosshairLabel` and
+  `colors.crosshairLabelText` until set; those two still colour the extreme-value labels, the
+  momentum arrow and the tables. The grid's colour and opacity were already `colors.grid`. With none
+  of them set the chart is drawn exactly as before.
 - **Canvas appearance options.** After TradingView's Chart settings → Canvas: `crosshair.width` (1–4
   CSS pixels) and `crosshair.style` (solid, dashed or dotted) restyle the crosshair, whose colour and
   opacity are `colors.crosshair`; `colors.paneSeparator` colours the lines between panes and

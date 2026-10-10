@@ -1,6 +1,6 @@
 import type { ChartOptions } from '../model/types'
 import { easeOutCubic, MOTION } from '../motion/motion'
-import { withAlpha } from '../render/canvas'
+import { lineSeriesColor, withAlpha } from '../render/canvas'
 import type { ChartPrimitive } from './primitive'
 
 // 内置可画层：线类图最新一点的脉冲。
@@ -23,7 +23,7 @@ export function pulsePrimitive(): ChartPrimitive {
       const y = scope.y(bars[index].close)
       if (x < 0 || x > scope.width || y < 0 || y > scope.height) return
       const spec = MOTION.pulse
-      const color = options.colors.line
+      const color = lineSeriesColor(options.colors)
       const phase = scope.now % spec.intervalMs
       if (phase < spec.durationMs) {
         const p = easeOutCubic(phase / spec.durationMs)
