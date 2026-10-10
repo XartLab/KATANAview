@@ -43,8 +43,12 @@ async function openPair(
 
 const settle = (page: Page) => page.evaluate(() => window.panelHarness.settle())
 
-/** 鼠标移到 id 那张图里从右数第 back 根的收盘价上；返回那根的开盘时间与收盘价。 */
-async function hover(page: Page, id: string, back = 20) {
+/**
+ * 鼠标移到 id 那张图里从右数第 back 根的收盘价上；返回那根的开盘时间与收盘价。
+ * 鼠标事件在页面的下一帧才被处理（负载高时晚几帧），所以先等这张图自己的十字线画出来（光标设成箭头的图不画，传 drawn = false），
+ * 同组别的图收到的消息是同一个事件里发的，在同一帧画。
+ */
+async function hover(page: Page, id: string, back = 20, drawn = true) {
   const at = await page.evaluate(
     ([id, back]) => {
       const chart = window.panelHarness.chart(id)!
@@ -61,13 +65,23 @@ async function hover(page: Page, id: string, back = 20) {
     [id, back] as const,
   )
   await page.mouse.move(at.x, at.y)
+  if (drawn) await expect.poll(async () => (await ink(page, id)).total).toBeGreaterThan(0)
+  else await page.waitForTimeout(300)
   await settle(page)
   return at
 }
 
-/** 鼠标离开所有图。 */
+/** 鼠标离开所有图；等两张图的十字线层都清空（离开的事件同样在下一帧才被处理）。 */
 async function leave(page: Page) {
   await page.mouse.move(5, 340)
+  await expect.poll(async () => (await ink(page, A)).total + (await ink(page, B)).total).toBe(0)
+  await settle(page)
+}
+
+/** 改工作区的同步开关。开关经 React 的 effect 才落到各张图上（负载高时要好几帧），等它落定再往下做。 */
+async function setSync(page: Page, patch: { crosshair?: boolean; time?: boolean }) {
+  await page.evaluate((patch) => window.panelHarness.setSync(patch), patch)
+  await page.waitForTimeout(300)
   await settle(page)
 }
 
@@ -269,16 +283,16 @@ test.describe('十字线', () => {
     await hover(page, A)
     expect((await ink(page, B)).total).toBe(0)
     await hover(page, B)
-    expect((await ink(page, A)).total).toBe(0)
+    // 鼠标从第一张移到第二张：第一张自己的十字线随离开收起，也没有第二张发来的。
+    await expect.poll(async () => (await ink(page, A)).total).toBe(0)
 
-    await page.evaluate(() => window.panelHarness.setSync({ crosshair: true }))
+    await setSync(page, { crosshair: true })
     await hover(page, A)
     expect((await ink(page, B)).total).toBeGreaterThan(100)
 
     // 悬停着关掉：别人摆在这张图上的十字线收起来。
-    await page.evaluate(() => window.panelHarness.setSync({ crosshair: false }))
-    await settle(page)
-    expect((await ink(page, B)).total).toBe(0)
+    await setSync(page, { crosshair: false })
+    await expect.poll(async () => (await ink(page, B)).total).toBe(0)
   })
 
   test('不同组、不联动的图不跟', async ({ page }) => {
@@ -300,7 +314,8 @@ test.describe('十字线', () => {
     await leave(page)
     // 第一张是箭头光标：它不发，第二张也不画。
     await openPair(page, { settings: { cursor: 'arrow' }, peer: { settings: { cursor: 'crosshair' } } })
-    await hover(page, A)
+    await hover(page, A, 20, false)
+    expect((await ink(page, A)).total).toBe(0)
     expect((await ink(page, B)).total).toBe(0)
   })
 })
@@ -395,7 +410,7 @@ test.describe('时间', () => {
     await gesture(page, A, { deltaX: -400 })
     expect(await edges(page, B)).toEqual(before)
 
-    await page.evaluate(() => window.panelHarness.setSync({ time: true }))
+    await setSync(page, { time: true })
     await gesture(page, A, { deltaX: -400 })
     const followed = await edges(page, B)
     expect(followed).not.toEqual(before)
