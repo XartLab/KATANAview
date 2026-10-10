@@ -299,30 +299,68 @@ export function chooseBarType(ctx: PanelContext, id: string) {
   if (id === 'reversal') set(ctx, 'reversalValue', REVERSAL_VALUE)
 }
 
+// 图型的顺序与分组照 TradingView 的图型下拉（2026-10-10 在 tradingview.com 的图上读，记在 #221 的评论）：
+// 美国线 · 蜡烛 · 空心蜡烛 · 成交量柱 ｜ 线 · 带标记的线 · 阶梯线 ｜ 面积 · HLC 面积 · 基线 ｜ 柱状 · 高低 ｜ 足迹 · TPO ｜ Heikin Ashi。
+// TradingView 没有的 Order Flow（ATAS）放进最贴近的订单流一组，隐藏（ATAS 的 Hidden）单列一组放最后。
+// 收藏的图型在工具条上也照这个顺序排（多选字段存的就是选项的顺序）。
 export const CHART_TYPES = [
+  ['bars', '美国线'],
   ['candles', '蜡烛'],
   ['hollow', '空心蜡烛'],
-  ['heikinAshi', 'Heikin Ashi'],
-  ['bars', '美国线'],
   ['volumeBars', '成交量柱'],
-  ['columns', '柱状'],
-  ['highLow', '高低'],
   ['line', '线'],
   ['lineMarkers', '带标记的线'],
   ['step', '阶梯线'],
-  ['hlcArea', 'HLC 面积'],
   ['area', '面积'],
+  ['hlcArea', 'HLC 面积'],
   ['baseline', '基线'],
+  ['columns', '柱状'],
+  ['highLow', '高低'],
   ['footprint', 'Footprint'],
   ['tpo', 'TPO'],
   ['orderFlow', 'Order Flow'],
+  ['heikinAshi', 'Heikin Ashi'],
+  ['hidden', '隐藏'],
 ] as const
-export const CHART_TYPE_GROUPS: readonly (readonly [string, readonly string[]])[] = [
-  ['蜡烛', ['candles', 'hollow', 'heikinAshi']],
-  ['柱', ['bars', 'volumeBars', 'columns', 'highLow']],
-  ['线', ['line', 'lineMarkers', 'step']],
-  ['面积', ['hlcArea', 'area', 'baseline']],
-  ['订单流', ['footprint', 'tpo', 'orderFlow']],
+/** 图型下拉里组间画分隔线的分组（顺序同 CHART_TYPES）。 */
+export const CHART_TYPE_GROUPS: readonly (readonly string[])[] = [
+  ['bars', 'candles', 'hollow', 'volumeBars'],
+  ['line', 'lineMarkers', 'step'],
+  ['area', 'hlcArea', 'baseline'],
+  ['columns', 'highLow'],
+  ['footprint', 'tpo', 'orderFlow'],
+  ['heikinAshi'],
+  ['hidden'],
+]
+/**
+ * 图型的快捷键，照 ATAS X 图表右键菜单的 Mode 子菜单（2026-10-10 在 ATAS X 里读，记在 #221）：Shift + 字母，图表获得焦点时生效。
+ * 菜单上标的键与按键处理（chart-keys.ts）都读这一张表。ATAS 的 Clusters 是我们的 Footprint，Transparent candles 对到空心蜡烛（对齐表 ATAS 3）。
+ */
+export const CHART_TYPE_KEYS: Readonly<Record<string, string>> = {
+  candles: 'Shift+C',
+  footprint: 'Shift+K',
+  hollow: 'Shift+T',
+  line: 'Shift+L',
+  bars: 'Shift+B',
+  hidden: 'Shift+H',
+  area: 'Shift+M',
+}
+/**
+ * 图型下拉里 Footprint ▸ 的几项（照 ATAS 图型下拉的 Footprint ▸，2026-10-10 在 ATAS X 里读，记在 #221）：选了切到 Footprint，
+ * 再改内容（content）或显示方式（mode）；前四项有快捷键（Alt + 字母，跟浏览器冲突的 Ctrl 组合 ATAS 没用到）。
+ * ATAS 的 BidAsk 是我们的 Bid × Ask，Delta Profile 是显示方式不是内容。
+ */
+export const FOOTPRINT_PRESETS: readonly {
+  label: string
+  keys?: string
+  content?: FootprintContent
+  mode?: FootprintMode
+}[] = [
+  { label: 'Volume', keys: 'Alt+V', content: 'volume' },
+  { label: 'Trades', keys: 'Alt+T', content: 'trades' },
+  { label: 'Bid × Ask', keys: 'Alt+B', content: 'bidAsk' },
+  { label: 'Delta Profile', keys: 'Alt+D', mode: 'deltaProfile' },
+  { label: 'Volume and Delta', content: 'volumeDelta' },
 ]
 
 export const SCALES = [
@@ -368,6 +406,22 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
     checked: ctx.settings[key] === id,
     onSelect: () => set(ctx, key, id),
   }))
+
+/**
+ * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
+ */
+export function chooseChartType(ctx: PanelContext, id: string) {
+  set(ctx, 'chartType', id)
+  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time')
+    set(ctx, 'timeframe', 'M30')
+}
+
+/** 切到 Footprint，再按 FOOTPRINT_PRESETS 的一项改内容或显示方式（Alt+V / T / B / D 与图型下拉的 Footprint ▸ 共用）。 */
+export function chooseFootprint(ctx: PanelContext, preset: (typeof FOOTPRINT_PRESETS)[number]) {
+  chooseChartType(ctx, 'footprint')
+  if (preset.content) set(ctx, 'footprintContent', preset.content)
+  if (preset.mode) set(ctx, 'footprintMode', preset.mode)
+}
 
 /** 周期按钮上的字：时间柱写周期，非时间柱写种类加大小（Range 柱绝不标成 1m，KATANAview 定的）。 */
 export const timeframeLabel = (ctx: PanelContext) => {

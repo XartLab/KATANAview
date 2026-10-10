@@ -21,6 +21,8 @@ type Open = {
   connect?: boolean
   width?: number
   height?: number
+  /** 在主体上面画面板的工具条（默认不画）。 */
+  toolbar?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -45,6 +47,7 @@ export async function openPanel(
     connect = true,
     width,
     height,
+    toolbar,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -62,6 +65,7 @@ export async function openPanel(
   if (!connect) params.set('connect', 'off')
   if (width) params.set('width', String(width))
   if (height) params.set('height', String(height))
+  if (toolbar) params.set('toolbar', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))

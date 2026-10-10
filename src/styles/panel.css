@@ -100,6 +100,16 @@
 .kc-tool-stats .k-lcd .t {
   font-family: var(--font-mono);
 }
+.kc-tool-favorites {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* 收藏图型后面只有 ▾ 的下拉按钮：比普通工具钮窄（TradingView 的 Bar's style 下拉也是窄的） */
+.kc-tool.kc-tool-caret {
+  min-width: 20px;
+  padding: 0 4px;
+}
 .kc-caret {
   margin-left: 1px;
   color: var(--ink-300);

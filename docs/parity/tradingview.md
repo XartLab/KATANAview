@@ -11,15 +11,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 | 0 |
+| 1. Chart types（图表类型） | 26 | 15 | 7 | 4 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 16 | 9 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 34 | 22 | 28 | 6 | 0 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 34 | 22 | 28 | 6 | 1 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **763** | **119** | **83** | **441** | **120** | **0** |
+| **合计** | **764** | **120** | **83** | **440** | **120** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -47,7 +47,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 20 | Time price opportunity (TPO) | 市场轮廓（TPO）图（Periods、Block size（5m–4h）、Row size、Ticks per row、Value area 70%、Blocks/Letters、Split by blocks、多时段（All/Each/Pre/Market/Post/Custom，最多 5 段）、POC、Poor high/low、Single prints、VAH/VAL、TPO midpoint、Open/Close、Initial balance、右侧附成交量分布、Summary info 面板） | 部分 | 图表 › 图表类型「TPO」+ TPO 设置页：日/周/月、块长=周期、行高、价值区 %、字母/色块、Split、POC、初始平衡；缺多时段、Poor high/low、Single prints、VAH/VAL 线、中点、开收盘标记、右侧成交量分布、Summary | [#161] | https://www.tradingview.com/support/solutions/43000725590-time-price-opportunity-charts-explained/ |
 | 21 | Session volume profile (SVP) | 按时段的成交量分布图（作为图表类型；分组：Indicator-based charts） | 部分 | 作为指标有：指标库「按时段成交量分布」（volume-profile-tpo）；不是图表类型 | [#161] | https://www.tradingview.com/support/solutions/43000745275-session-volume-profile-charts-explained/ |
 | 22 | Spread charts | 价差/合成图（在品种搜索里写表达式，运算符 + − * /，一个表达式最多 10 个不同品种；实时与历史构造不同，可能重绘） | 没有 | 有入口：品种搜索认得「SPY/GLD」这类比值（market/query.ts ratio），但不出结果（instruments.ts 对比值返回空） | [#161] | https://www.tradingview.com/support/solutions/43000502298-spread-charts-explained/ |
-| 23 | Favorite chart types | 收藏图表类型（点星标后出现在顶部工具栏） | 没有 | 图表类型菜单没有星标；收藏只有周期和绘图工具 | [#161] | https://www.tradingview.com/support/solutions/43000662392/ |
+| 23 | Favorite chart types | 收藏图表类型（点星标后出现在顶部工具栏） | 有 | 图表类型菜单按 TV 分七组，每行有图标、键提示和星标；点亮的星在工具条上出现只有图标的按钮（悬停写名字，当前这个按下），后面一个只有 ▾ 的下拉；只收藏一个时就这一个按钮、点它开下拉；一个都没收藏时是当前图型的图标加 ▾；放不下时一起进 ⋮ | — | https://www.tradingview.com/support/solutions/43000662392/ |
 | 24 | Tick-interval restriction | 价格型图表不支持 tick 周期（Renko、Line break、Kagi、PnF 在 tick 周期上不可用） | 有 | 限制项：我们的 Renko、Tick 都是柱类型，二选一，不存在这个组合；Line break / Kagi / PnF 本来没有 | — | https://www.tradingview.com/support/solutions/43000711502-why-do-renko-line-break-kagi-and-pnf-chart-types-not-work-on-tick-based-intervals/ |
 | 25 | Advanced Charts vs Trading Platform chart types | 库版本差异（库：两个库都有 Bars、Candles、Hollow candles、Line、Line with markers、Step line、Area、HLC area、Baseline、Columns、High-low、Heikin Ashi；Renko、PnF、Line Break、Kagi 只有 Trading Platform 有；Range bars 两个库都不支持） | 部分 | 12 种基础类型全有；Renko、Range 作为非时间柱有；PnF、Line Break、Kagi 没有 | [#161] | https://tradingview.com/charting-library-docs/v28/getting_started/Key-Features |
 | 26 | Lightweight Charts series types | 开源轻量库的系列类型（库：Candles、Line、Bars、Area、Baseline、Histogram，再加插件自定义系列（示例有 Stacked area、Heatmap、HLC area）；没有内置指标） | 有 | 引擎 seriesType 覆盖这 6 种（Histogram 即「柱状」），可画层 primitives 相当于插件；addSeries 只支持线/面积/蜡烛/美国线 | — | https://www.tradingview.com/lightweight-charts/ |
@@ -483,14 +483,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 8 | Trend line | 趋势线（Alt+T；可显示统计（价差、%、K线数、角度等，具体项见 未核实）） | 没有 | 有入口：绘图栏「趋势线」，选中只提示「有图表数据后可绘制」；Alt+T 同 | [#156] | https://www.tradingview.com/support/solutions/43000518095/ |
+| 8 | Trend line | 趋势线（Alt+T；可显示统计（价差、%、K线数、角度等，具体项见 未核实）） | 没有 | 有入口：绘图栏「趋势线」，选中只提示「有图表数据后可绘制」；没有 Alt+T（让给了足迹 Trades） | [#156] | https://www.tradingview.com/support/solutions/43000518095/ |
 | 9 | Ray | 射线 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518113/ |
 | 10 | Info line | 信息线（自带测量信息的线段） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791601-info-line-drawing-tool/ |
 | 11 | Extended line | 延长线（两端无限延长） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518131-extended-line-drawing-tool/ |
 | 12 | Trend angle | 趋势角度线（显示角度） | 没有 | 有入口：绘图栏「趋势角」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000791602-trend-angle-drawing-tool/ |
 | 13 | Horizontal line | 水平线（Alt+H） | 没有 | 有入口：绘图栏「水平线」，选中只提示「有图表数据后可绘制」；Alt+H 同 | [#156] | https://www.tradingview.com/support/solutions/43000518124-horizontal-line-drawing-tool/ |
 | 14 | Horizontal ray | 水平射线 | 没有 | 有入口：绘图栏「水平射线」，选中只提示「有图表数据后可绘制」（我们给了 Alt+J） | [#156] | https://www.tradingview.com/support/solutions/43000518121-horizontal-ray-drawing-tool/ |
-| 15 | Vertical line | 垂直线（Alt+V） | 没有 | 有入口：绘图栏「垂直线」，选中只提示「有图表数据后可绘制」；Alt+V 同 | [#156] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
+| 15 | Vertical line | 垂直线（Alt+V） | 没有 | 有入口：绘图栏「垂直线」，选中只提示「有图表数据后可绘制」；没有 Alt+V（让给了足迹 Volume） | [#156] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
 | 16 | Cross line | 十字线（Alt+C） | 没有 | 有入口：绘图栏「十字线」，选中只提示「有图表数据后可绘制」；Alt+C 同 | [#156] | https://www.tradingview.com/support/solutions/43000477747-crossline-drawing-tool/ |
 | 17 | Parallel channel | 平行通道（可加文字；可设警报） | 没有 | 有入口：绘图栏「通道」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000518117-parallel-channel-drawing-tool/ |
 | 18 | Regression trend | 回归趋势通道（回放模式下不可用） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/ |
@@ -772,7 +772,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Symbol search | 品种搜索 | 有 | 图表品种块；在图上直接打字也打开品种搜索（SymbolSearch.tsx） | — | https://www.tradingview.com/support/solutions/43000746682-tradingview-symbol-search-tips-for-finding-assets/ |
 | 2 | Data type switcher | 数据类型切换（Technical indicators rating、Seasonals、News、Trading ideas） | 没有 | 其中 News 要新闻数据 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 部分 | 覆盖层「叠加品种…」/ Shift+C：相同百分比坐标轴、新价格坐标轴（compare.ts）；「新面板」置灰 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
+| 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 部分 | 覆盖层「叠加品种…」（没有键，Shift+C 切到了蜡烛）：相同百分比坐标轴、新价格坐标轴（compare.ts）；「新面板」置灰 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 4 | Interval: Ticks | tick 周期（1 / 10 / 100 / 1000 ticks） | 有 | 周期菜单「非时间柱 › Tick」（每 N 笔，大小任意） | — | https://www.tradingview.com/support/solutions/43000709225-what-are-tick-based-intervals-for/ |
 | 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒） | 部分 | 只有 1 秒；缺 5 / 10 / 15 / 30 / 45 秒 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 6 | Interval: Minutes | 分钟（1 / 2 / 3 / 5 / 10 / 15 / 30 / 45） | 有 | 1 / 2 / 3 / 5 / 10 / 15 / 30 / 45 分钟全有 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
@@ -821,7 +821,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 49 | Restore hidden objects | 恢复隐藏对象（在对象树里恢复） | 有 | 对象树和图例的眼睛按钮恢复显示 | — | https://www.tradingview.com/support/solutions/43000484389-how-to-restore-hidden-drawings-indicators-charts/ |
 | 50 | Crosshair cursor types | 光标类型（Cross、Dot、Arrow、Demonstration、Magic、Eraser，见 3.1） | 部分 | 工具条「鼠标」/ 绘图栏光标：十字线、圆点（指针是点，不画线）、箭头（系统箭头，不画线）；没有演示、魔术、橡皮擦 | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 51 | Keyboard shortcuts dialog | 快捷键列表（Ctrl/Cmd+/，或主菜单 Keyboard shortcuts；库没有这个对话框） | 没有 | 菜单项旁标了快捷键，没有快捷键总表 | [#160] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
-| 52 | Shortcut: Alt+T / F / H / V / C | 画线快捷键（趋势线、斐波回撤、水平线、垂直线、十字线（Mac 用 ⌥）） | 没有 | 有入口：按了只让对应工具进入待画状态，画不了（ChartBody.tsx onKeyDown） | [#156] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
+| 52 | Shortcut: Alt+T / V | 画线快捷键（趋势线、垂直线（Mac 用 ⌥）） | 不做 | 不做：照 ATAS 让给足迹内容（Alt+T 切 Trades、Alt+V 切 Volume，见 decisions.md）；两个工具还在绘图栏里，只是没有键 | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 53 | Shortcut: Alt+Shift+R | 矩形 | 没有 | 有入口：Alt+Shift+R 让「矩形」进入待画状态，画不了 | [#156] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
 | 54 | Shortcut: Alt+A | 新建警报 | 有 | Alt+A 在现价建告警（ChartBody.tsx） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 55 | Shortcut: Alt+S | 截图 | 部分 | 截图有，快捷键是 Ctrl+Shift+S；Alt+S 没用 | [#160] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
@@ -860,6 +860,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 没有 | 图上状态牌只报加载、断线，没有开收盘状态（加密 24/7） | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 90 | Change interval from status line | 在状态行改周期（库 `legend_inplace_edit`） | 没有 | 图例上的周期只是文字 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 91 | Shortcut: Alt+F / H / C | 画线快捷键（斐波回撤、水平线、十字线（Mac 用 ⌥）） | 没有 | 有入口：按了只让对应工具进入待画状态，画不了（ChartBody.tsx onKeyDown） | [#156] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 
 ## 7. Other chart experience（其他）
 

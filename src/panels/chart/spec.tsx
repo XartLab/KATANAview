@@ -1,7 +1,6 @@
 import {
   CalendarDays,
   Camera,
-  ChartCandlestick,
   Eye,
   Grid3x3,
   LayoutGrid,
@@ -26,6 +25,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
 import { canvasFields } from './canvas-appearance'
+import { ChartTypeIcon } from './ChartTypeIcon'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
@@ -38,6 +38,7 @@ import {
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
+  FOOTPRINT_PRESETS,
   ORDER_FLOW_MINUTES,
   ORDER_FLOW_SHAPES,
   ORDER_FLOW_TRADES,
@@ -45,8 +46,11 @@ import {
   TPO_DISPLAY,
   TPO_PERIODS,
   CHART_TYPE_GROUPS,
+  CHART_TYPE_KEYS,
   CHART_TYPES,
   choice,
+  chooseChartType,
+  chooseFootprint,
   chooseTimeframe,
   COLOR_HINT,
   CURSORS,
@@ -213,6 +217,14 @@ const fields: FieldSpec[] = [
   },
 
   { key: 'chartType', label: '图表类型', tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  {
+    key: 'favoriteChartTypes',
+    label: '收藏的图表类型',
+    tab: 'chartType',
+    type: 'multi',
+    default: [],
+    options: CHART_TYPES,
+  },
   { key: 'upBody', label: '上涨实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'downBody', label: '下跌实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'upBorder', label: '上涨边框', tab: 'style', type: 'color', default: '' },
@@ -652,32 +664,126 @@ const fields: FieldSpec[] = [
   },
 ]
 
-/**
- * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
- */
-function chooseChartType(ctx: PanelContext, id: string) {
-  set(ctx, 'chartType', id)
-  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time')
-    set(ctx, 'timeframe', 'M30')
+/** 图型下拉里 Footprint ▸ 的子菜单：内容与显示方式几项（带快捷键）、分隔线、Footprint 设置…。 */
+const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
+  const footprint = ctx.settings.chartType === 'footprint'
+  return [
+    ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
+      type: 'item',
+      label: preset.label,
+      keys: preset.keys,
+      checked:
+        footprint &&
+        (preset.content
+          ? ctx.settings.footprintContent === preset.content
+          : ctx.settings.footprintMode === preset.mode),
+      onSelect: () => chooseFootprint(ctx, preset),
+    })),
+    { type: 'separator' },
+    { type: 'item', label: 'Footprint 设置…', onSelect: () => ctx.openSettings('footprint') },
+  ]
 }
 
-const chartTypeEntries = (ctx: PanelContext): MenuEntry[] =>
-  CHART_TYPE_GROUPS.flatMap(([name, ids], index): MenuEntry[] => [
-    ...(index ? [{ type: 'separator' } as const] : []),
-    ...ids.map((id): MenuEntry => ({
-      type: 'item',
+/**
+ * 图型下拉照 TradingView：按组排、组间分隔线，每行右边一颗收藏星，有快捷键的标出键。Footprint 一项带子菜单（照 ATAS 的 Footprint ▸），
+ * 点这一行本身是切到 Footprint，子菜单里再选内容。
+ */
+const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
+  const favorites = ctx.settings.favoriteChartTypes as string[]
+  const row = (id: string): MenuEntry => {
+    const common = {
       label: labelOf(CHART_TYPES, id),
-      hint: index === 0 && id === ids[0] ? name : undefined,
+      icon: <ChartTypeIcon id={id} />,
+      keys: CHART_TYPE_KEYS[id],
       checked: ctx.settings.chartType === id,
+      favorite: {
+        on: favorites.includes(id),
+        onToggle: () =>
+          set(
+            ctx,
+            'favoriteChartTypes',
+            favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id],
+          ),
+      },
       onSelect: () => chooseChartType(ctx, id),
-    })),
+    }
+    return id === 'footprint'
+      ? { type: 'submenu', ...common, entries: footprintEntries(ctx) }
+      : { type: 'item', ...common }
+  }
+  return CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
+    ...(index ? [{ type: 'separator' } as const] : []),
+    ...ids.map(row),
   ])
+}
+
+/**
+ * 工具条上的图型按钮，照 TradingView 顶部的 Bar's style（2026-10-10 在 tradingview.com 读 DOM，记在 #226）：
+ * 收藏的图型是只有图标的按钮（悬停提示与 aria-label 写名字，当前这个按下），后面跟一个只有 ▾ 的下拉按钮；
+ * 只收藏一个时就这一个按钮，点它开图型下拉；一个都没收藏时是当前图型的图标加 ▾。
+ * 收藏与下拉是同一个工具槽：窄了一起进 ⋮（⋮ 里是图型子菜单），不会只剩一半。
+ */
+const chartTypeButtons = (ctx: PanelContext) => {
+  const favorites = ctx.settings.favoriteChartTypes as string[]
+  const current = String(ctx.settings.chartType)
+  const entries = chartTypeEntries(ctx)
+  if (favorites.length === 1)
+    return (
+      <DropdownTool
+        title={labelOf(CHART_TYPES, favorites[0])}
+        className={current === favorites[0] ? 'is-on' : undefined}
+        label={<ChartTypeIcon id={favorites[0]} />}
+        entries={entries}
+      />
+    )
+  const title = `图表类型：${labelOf(CHART_TYPES, current)}`
+  if (favorites.length === 0)
+    return (
+      <DropdownTool
+        title={title}
+        label={
+          <>
+            <ChartTypeIcon id={current} />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={entries}
+      />
+    )
+  return (
+    <>
+      <span role="group" aria-label="收藏的图表类型" className="kc-tool-favorites">
+        {favorites.map((id) => (
+          <ToolButton
+            key={id}
+            label={labelOf(CHART_TYPES, id)}
+            pressed={current === id}
+            onClick={() => chooseChartType(ctx, id)}
+          >
+            <ChartTypeIcon id={id} />
+          </ToolButton>
+        ))}
+      </span>
+      <DropdownTool
+        title={title}
+        className="kc-tool-caret"
+        label={
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        }
+        entries={entries}
+      />
+    </>
+  )
+}
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
     label: '叠加品种…',
-    keys: 'Shift+C',
     onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }),
   },
   {
@@ -775,23 +881,11 @@ const tools: ToolSpec[] = [
     id: 'chartType',
     label: '图表类型',
     side: 'left',
-    render: (ctx) => (
-      <DropdownTool
-        title={`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`}
-        label={
-          <>
-            <ChartCandlestick />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        entries={chartTypeEntries(ctx)}
-      />
-    ),
+    render: (ctx) => chartTypeButtons(ctx),
     menu: (ctx) => ({
       type: 'submenu',
       label: `图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
+      icon: <ChartTypeIcon id={String(ctx.settings.chartType)} />,
       entries: chartTypeEntries(ctx),
     }),
   },

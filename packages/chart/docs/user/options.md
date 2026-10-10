@@ -5,7 +5,7 @@
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `seriesType` | `'candles'` | 16 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）。换图型时旧画面交叉淡出。 |
+| `seriesType` | `'candles'` | 17 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）、`hidden`（隐藏：不画主图的价格，指标、成交量柱、现价标签照画，价格轴仍按 K 线的高低缩放）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。另有几个只管一处的：`axisText`（价格轴、时间轴的刻度字，照 TradingView 的 Scales text）默认 `null` 跟 `text`，`paneSeparator`（窗格分隔线，照 Pane separators）默认 `null` 跟 `axisLine`，`watermark`（水印字）；`lineSeries`（线类图的线、面积与最新点脉冲，照 ATAS 的 Line Chart 的 Color）默认 `null` 跟 `line`（`line` 还是足迹 / TPO 的 POC 描框色，不随它变）；`lastPrice`（现价线与现价标签）默认 `null` 跟最新一根的涨跌色；`crosshairAxisLabel` / `crosshairAxisLabelText`（十字线在价格轴与时间轴上的标签的底色与字色，照 ATAS 的 Crosshair 的 Background、Text）默认 `null` 跟 `crosshairLabel` / `crosshairLabelText`（那一对还是极值标注、动量箭头、表格共用的）。十字线、网格、分隔线、水印的透明度写在颜色里（`rgba(…)`）。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`（以第一根可见收盘为 0%）/ `indexed`（以 100 为基准：第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比，标签写成 104.32 这样的普通数）。 |

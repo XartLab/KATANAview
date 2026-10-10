@@ -1,6 +1,6 @@
 # 加一种图型
 
-图型是主图上 K 线本身的画法（蜡烛、线、面积……）。现在有 14 种（第 14 种是足迹，画法在 `render/footprint.ts`，计算在 `model/footprint.ts`）。
+图型是主图上 K 线本身的画法（蜡烛、线、面积……）。现在有 17 种（足迹的画法在 `render/footprint.ts`，计算在 `model/footprint.ts`；`hidden` 在 `drawSeries` 里什么都不画）。
 
 ## 步骤
 

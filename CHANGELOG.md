@@ -75,6 +75,20 @@ Nothing has been released yet. This entry describes what the application does to
   intervals. A chart outside the group, or with the switch off, neither sends nor follows, and a chart
   set to the dot or arrow cursor stays out of the crosshair sync. The shared window is not saved with the
   workspace.
+- **Chart-type shortcuts, a grouped chart-type menu and Hidden.** With the chart focused, Shift+C, K,
+  T, L, B, H and M switch to candles, Footprint, hollow candles, line, US bars, Hidden and area, and
+  Alt+V, T, B and D switch the footprint to Volume, Trades, Bid × Ask and Delta Profile (going to
+  Footprint first), as in ATAS X; any other capital letter still opens symbol search. Alt+T and Alt+V
+  no longer arm the trend-line and vertical-line tools, which stay in the drawing rail, and Shift+C no
+  longer opens Compare symbol, which stays in the overlay menu. The chart-type menu is grouped as in
+  TradingView, shows each key on its row and has an icon and a star on every row: a starred type gets an icon-only
+  button on the chart toolbar (hover for its name), followed by a ▾ button that opens the menu, as in
+  TradingView; with one starred type there is a single button that opens the menu, and with none the
+  button shows the current type's icon. The favourites and the menu button share one toolbar slot, so
+  a narrow panel moves them to the ⋮ menu together. The Footprint
+  row has a "内容" submenu with the same contents and keys. The new "隐藏" (Hidden) type, after ATAS's
+  Hidden, draws no price for the main series but keeps indicators, volume bars and the last-price label, and
+  the price axis still fits the bars.
 - **Data window.** Turn on "数据窗口" (Data window) from the chart's toolbar, its right-click menu or
   Settings › Pane and a column of readings docks to the right of the chart, as in TradingView's Data
   Window: the date and time of the bar under the crosshair (on separate rows, so the time is never
@@ -153,7 +167,7 @@ Nothing has been released yet. This entry describes what the application does to
   switch back to time bars. Where a time bar shows its countdown, the last-price label says how
   far the forming bar is from closing, as ATAS's Bar Timer does: trades, volume or delta left, or
   the ticks to the nearer closing price for Range, Renko and Reversal.
-- **Compare symbols.** "叠加品种…" (Compare symbol) in the chart's overlay menu, or Shift+C, opens
+- **Compare symbols.** "叠加品种…" (Compare symbol) in the chart's overlay menu opens
   symbol search in compare mode, as in TradingView. "相同百分比坐标轴" (same percent scale) lays the
   chosen symbol over the chart and switches the price axis to percent, so every line starts from the
   first visible bar; "新价格坐标轴" (new price scale) puts the first compared symbol on a left price

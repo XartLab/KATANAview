@@ -29,6 +29,8 @@ const SNAP_FIELDS: Record<SeriesType, readonly (keyof Pick<Bar, 'open' | 'high' 
   step: ['close'],
   area: ['close'],
   baseline: ['close'],
+  // 隐藏图型不画价格，没有能吸的价。
+  hidden: [],
 }
 
 /** 这根柱在这种图型下能吸的价（按开高低收的顺序，不是数的跳过）。 */

@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Hidden chart style.** `seriesType: 'hidden'` draws no price for the main series, after ATAS's
+  Hidden: indicators, the last-price line and label and the volume bars stay, the maximum and
+  minimum labels are left out, and the price axis still fits the bars' highs and lows rather than only
+  their closes.
 - **More price scale options.** `priceScale.mode: 'indexed'` draws the scale as TradingView's "Indexed to
   100": the first visible close is 100 and later values are 100 plus their percentage change from it,
   written as plain numbers; series added on the main scale are indexed from their own first visible value,

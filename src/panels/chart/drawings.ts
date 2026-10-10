@@ -14,7 +14,8 @@ import {
 } from 'lucide-react'
 
 // 绘图工具：清单用 ATAS 的绘图对象（atas.md §2.3），分组按 OpenMarket 左轨的组；OpenMarket 多出来的工具以后补。
-// 快捷键沿用 TradingView 的 Alt 组合（直接打字留给品种搜索）。
+// 快捷键沿用 TradingView 的 Alt 组合（直接打字留给品种搜索）。趋势线（Alt+T）、垂直线（Alt+V）的键让给了足迹内容
+// （Trades、Volume，照 ATAS X，见 shared.ts 的 FOOTPRINT_PRESETS）：两个工具还在绘图栏里，只是没有键。
 
 export type DrawingTool = { id: string; name: string; hotkey?: string }
 export type DrawingGroup = { id: string; name: string; icon: LucideIcon; tools: readonly DrawingTool[] }
@@ -36,11 +37,11 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '线条 · 通道',
     icon: TrendingUp,
     tools: [
-      { id: 'trend-line', name: '趋势线', hotkey: 'Alt+T' },
+      { id: 'trend-line', name: '趋势线' },
       { id: 'trend-angle', name: '趋势角' },
       { id: 'horizontal-line', name: '水平线', hotkey: 'Alt+H' },
       { id: 'horizontal-ray', name: '水平射线', hotkey: 'Alt+J' },
-      { id: 'vertical-line', name: '垂直线', hotkey: 'Alt+V' },
+      { id: 'vertical-line', name: '垂直线' },
       { id: 'cross-line', name: '十字线', hotkey: 'Alt+C' },
       { id: 'channel', name: '通道' },
     ],

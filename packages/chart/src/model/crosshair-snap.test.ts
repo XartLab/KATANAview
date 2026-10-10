@@ -17,8 +17,10 @@ describe('十字线吸附能吸哪些价', () => {
       expect(snapPrices(bar, type)).toEqual([140])
   })
 
-  it('每种图型都有取法（新加图型时这里会红，逼着定它吸什么）', () => {
-    for (const type of SERIES_TYPES) expect(snapPrices(bar, type).length).toBeGreaterThan(0)
+  it('每种图型都有取法（新加图型时这里会红，逼着定它吸什么）；隐藏图型不画价格，定成不吸', () => {
+    for (const type of SERIES_TYPES)
+      if (type === 'hidden') expect(snapPrices(bar, type)).toEqual([])
+      else expect(snapPrices(bar, type).length).toBeGreaterThan(0)
   })
 
   it('不是数的价（空着的那根）跳过', () => {
