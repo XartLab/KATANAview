@@ -11,6 +11,12 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **`formatBarTime()` writes a bar's time the way the crosshair label does.** Given a bar's time and
+  the chart's `timeZone` and `intervalMs` options, it returns the date alone on daily charts and
+  above, date and minutes on intraday charts, and seconds too when the interval is under a minute or
+  the bars are not time-based. Hosts that show the crosshair bar's time outside the chart, such as a
+  data window, use it so the two never disagree. `barTimeParts()` returns the same text split into
+  `date` and `clock` (no clock on daily charts and above), for hosts that put the two on separate rows.
 - **Canvas appearance options.** After TradingView's Chart settings → Canvas: `crosshair.width` (1–4
   CSS pixels) and `crosshair.style` (solid, dashed or dotted) restyle the crosshair, whose colour and
   opacity are `colors.crosshair`; `colors.paneSeparator` colours the lines between panes and

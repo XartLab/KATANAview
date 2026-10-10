@@ -13,6 +13,7 @@ import {
   Pencil,
   Scaling,
   Settings,
+  TableProperties,
 } from 'lucide-react'
 import { parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
@@ -155,6 +156,14 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
+  {
+    key: 'showDataWindow',
+    label: '数据窗口',
+    tab: 'pane',
+    type: 'bool',
+    default: false,
+    tip: '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
+  },
 
   {
     key: 'precision',
@@ -814,6 +823,27 @@ const tools: ToolSpec[] = [
       label: '对象树',
       keys: 'Alt+Shift+O',
       onSelect: () => ctx.openPanelDialog('objects'),
+    }),
+  },
+  {
+    id: 'dataWindow',
+    label: '数据窗口',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="数据窗口"
+        title="数据窗口：十字线那一根的读数，停靠在图的右侧"
+        pressed={ctx.settings.showDataWindow === true}
+        onClick={() => toggle(ctx, 'showDataWindow')}
+      >
+        <TableProperties />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '数据窗口',
+      checked: ctx.settings.showDataWindow === true,
+      onSelect: () => toggle(ctx, 'showDataWindow'),
     }),
   },
   {
