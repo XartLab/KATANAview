@@ -32,6 +32,13 @@ test('studies', async ({ page }) => {
   await expect(page).toHaveScreenshot('studies.png')
 })
 
+// 隐藏图型：主图不画价格，只剩 EMA、成交量和价格轴（价格轴仍按 K 线的高低缩放）。
+test('hidden', async ({ page }) => {
+  await open(page, { seriesType: 'hidden' })
+  await page.evaluate(() => window.harness.chart!.setStudies([{ id: 'ema', type: 'ema' }]))
+  await expect(page).toHaveScreenshot('hidden.png')
+})
+
 test('price-lines', async ({ page }) => {
   await open(page)
   await page.evaluate(async () => {

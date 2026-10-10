@@ -11,23 +11,23 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
-|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 54 | 31 | 33 | 3 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
-| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
-| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 |
-| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 |
-| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 |
-| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
-| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
-| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **152** | **133** | **450** | **246** |
+| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 | 0 |
+| 2. Chart（图表） | 121 | 58 | 34 | 24 | 5 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
+| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
+| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
+| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 | 0 |
+| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
+| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 | 0 |
+| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
+| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
+| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
+| **合计** | **981** | **156** | **136** | **441** | **248** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -85,7 +85,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 3 | Transparent Candles | 空心蜡烛（透明实体） | 有 | 图表类型 › 空心蜡烛（hollow） | — | [KB-dispmodes] |
 | 4 | Line Chart | 折线（收盘价连线；8.0.14 时段间断开） | 部分 | 图表类型 › 线；时段之间不断开（没有时段概念） | [#161] | [KB-dispmodes]; [CL-14] |
 | 5 | Area (Mountain Chart) | 面积图（线下填充） | 有 | 图表类型 › 面积；另有 HLC 面积、基线 | — | [KB-dispmodes]; [KB-chartwin] |
-| 6 | Hidden | 隐藏价格（只保留指标与对象） | 没有 | 图表类型里没有 | [#161] | [KB-dispmodes] |
+| 6 | Hidden | 隐藏价格（只保留指标与对象） | 有 | 图表类型 › 隐藏（Shift+H）：不画主图的价格，指标、成交量柱、现价标签照画；价格轴仍按 K 线的高低缩放；绘图对象还没实装，见 #156 的各行 | — | [KB-dispmodes] |
 | 7 | Footprint (Clusters) | 足迹图（8.0.12 起统一称 Footprint） | 有 | 图表类型 › Footprint（逐笔建柱：时间柱到日线 + 六种非时间柱） | — | [KB-dispmodes]; [CL-12] |
 | 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 只有按开收比较着色一种；样式页可改涨跌实体/边框/影线色 | [#161] | [KB-visual]; [CL-12] |
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#161] | [KB-dispmodes]; [KB-visual] |
@@ -149,34 +149,34 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 67 | Bid/Ask Imbalance Settings | 失衡高亮（Enabled、Imbalance Rate (%) 默认 150、Volume Filter、Minimum Difference、Ignore Zero Values、Bold Text） | 有 | Footprint › 失衡：开关、比例（默认 150%）、最小成交量、最小差值、忽略零值、加粗 | — | [KB-fp] |
 | 68 | Filters (footprint) | 足迹过滤（Bid/Ask、Volume、Trades、Relative Volume %、Relative Trades %；Value、Background、Text Color） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-fp] |
 | 69 | Footprint cluster toolbar | 足迹快捷条（左侧快选 Volume / Delta Profile / Bid × Ask / Volume & Delta） | 没有 | 只有工具条「Footprint 设置」按钮打开设置页，没有快选条 | [#161] | [KB-dispmodes] |
-| 70 | Footprint mode hotkeys | 足迹模式热键（Volume、Trades、Bid/Ask、Delta（8.0.15）） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [CL-15] |
+| 70 | Footprint mode hotkeys | 足迹模式热键（Volume、Trades、Bid/Ask、Delta（8.0.15）） | 有 | 图表有焦点时 Alt+V Volume、Alt+T Trades、Alt+B Bid × Ask、Alt+D Delta Profile，先切到 Footprint 再设内容；图表类型 › Footprint ▸ 内容 里同样的项带键提示 | — | [CL-15] |
 | 71 | Footprint templates | 足迹模板（保存/选择（8.0.15 修复）） | 部分 | 图表模板整套保存（含 Footprint 页）；没有单独的足迹模板 | [#161] | [CL-15] |
 | 72 | Scale | 价格档合并（N 档合并为 1；同用于 DOM） | 有 | 来源 › 价位合并（2–100 个最小价位并一档，逐笔建柱时汇总）+ Footprint › 每行几个最小价位；市场深度也有价位合并 | — | [KB-scale] |
 | 73 | Scale by Lower Level | 按下档合并 | 没有 | 价位合并按四舍五入落档（trade-bars.ts Math.round），没有按下档合并 | [#161] | [KB-scale] |
 | 74 | Auto (scale) | 自动档距（按品种自动选） | 有 | Footprint / TPO › 自动行高：一行至少 16px，挑 1/2/5/10… 个最小价位 | — | [KB-scale] |
 | 75 | Manual scaling / Reset Manual Scaling / Return to latest bar | 手动缩放与复位（拖价格/时间轴；双击价格轴恢复自动） | 有 | 拖价格轴转手动、双击回自动；右键「重置图表视图」Alt+R；右下角「回到最新」按钮、Alt+Shift+→ | — | [KB-crosshair]; [KB-quicklines] |
 | 76 | Exponential base Y-axis scaling | 指数纵轴缩放（8.0.14） | 部分 | 价格轴 › 对数（Alt+L）；ATAS 这项的具体行为未核，拿不准 | [#161] | [CL-14] |
-| 77 | Pointer | 指针（十字线菜单） | 有 | 鼠标 › 箭头（不画十字线） | — | [KB-crosshair] |
+| 77 | Pointer | 指针（十字线菜单） | 有 | 鼠标 › 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
 | 78 | Crosshair | 十字线 | 有 | 鼠标 › 十字线（默认） | — | [KB-crosshair] |
 | 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-crosshair] |
-| 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
+| 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成圆点或箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
 | 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#160] | [CL-13] |
-| 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 没有 | 引擎有 crosshair magnet 类型，面板没接（LiveChart 只给 normal/hidden） | [#161] | [KB-visual] |
+| 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 部分 | 绘图栏「磁吸」（设置 › 绘图「磁吸」）关 / 弱 / 强：十字线横线吸到指着那根柱最近的开高低收（弱：10px 内才吸；线、面积类只吸收盘价），价格标签与联动组里别的图的价格线都是吸附后的价；ATAS 的 Snap 具体吸什么（价位格还是开高低收）没核实到（2026-10-10 帮助页没打开），这里按 TradingView 的磁吸做，没有单独的 Snap 开关 | [#170] | [KB-visual] |
 | 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts） | — | [KB-crosshair] |
 | 84 | Mouse wheel: Scroll | 滚轮平移 | 部分 | Shift+滚轮或触控板横滑平移；不能把滚轮默认改成平移 | [#161] | [KB-crosshair] |
 | 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 没有 | 滚轮在价格轴上只拉伸价格，没有两轴同时缩放 | [#161] | [KB-crosshair]; [CL-709]; [CL-7010] |
 | 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放；没有 Page Up/Down、滚动条 | [#161] | [KB-crosshair] |
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区本地或 UTC，不另写交易所时间 | [#161] | [CL-13] |
 | 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景；缺 OHLC 色、指标标签开关、分隔线（时段分隔线只定义没人读） | [#161] | [KB-visual] |
-| 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；不能改颜色、虚线、线宽、延伸 | [#161] | [KB-visual] |
-| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 没有 | 十字线颜色跟主题，不能改 | [#161] | [KB-visual] |
-| 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 部分 | 样式 › 网格（纵横/仅横/仅竖/无）；缺线型、自定步长、新时段线 | [#161] | [KB-visual]; [CL-15] |
-| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 没有 | 坐标轴颜色、字号、时间格式、边框都不能改（只有时间轴 › 时区） | [#161] | [KB-visual] |
+| 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；价格轴「最新价颜色」「最新价线型」（实线、虚线、点线）可改；线宽（固定 1px）、延伸不能改 | [#161] | [KB-visual] |
+| 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 有 | 设置 › 画布能改十字线颜色、透明度、粗细、线型和十字线标签的背景色、文字色；吸附价格见第 82 行（绘图栏「磁吸」） | — | [KB-visual] |
+| 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 部分 | 样式 › 网格（纵横/仅横/仅竖/无）；画布 › 网格颜色、网格透明度；缺线型、自定步长、新时段线 | [#161] | [KB-visual]; [CL-15] |
+| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 部分 | 设置 › 画布能改坐标轴文字大小（8–14px）、文字颜色、线颜色；背景色、时间格式、边框不能改（时间轴 › 时区另有） | [#161] | [KB-visual] |
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
 | 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 美国线用同一套涨跌色；缺线宽、十字星色、开收短横开关 | [#161] | [KB-visual] |
-| 95 | Visual settings: Line Chart | 折线外观（Color） | 没有 | 线类图颜色固定主题橙（LiveChart colors.line），不能改 | [#161] | [KB-visual] |
-| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 没有 | 有入口：市场时段页「交易会话」只定义没人读 | [#155] | [KB-visual] |
-| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 没有 | 有入口：工具条「交易会话」24/7 / 常规 / 延长，没人读 | [#155] | [CL-709]; [CL-14] |
+| 95 | Visual settings: Line Chart | 折线外观（Color） | 有 | 设置 › 样式「线类图颜色」（折线、带标记折线、阶梯线、面积图；留空用主题橙），另有「线类图线宽」 | — | [KB-visual] |
+| 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#173] | [KB-visual] |
+| 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 等后端 | 没有；差交易时段（同第 96 行；见 #193） | [#173] | [CL-709]; [CL-14] |
 | 98 | Visual settings: Volume Visualization | 量值显示（Minimize Values、Digits After Comma、Volumes in USDT（7.0.9 加 USD）） | 部分 | 量自动缩写 K/M（model/format.ts）；不能关、不能设小数位、不能按 USDT 显示 | [#161] | [KB-visual]; [CL-709] |
 | 99 | Visual settings: Drawing Objects | 绘图对象外观（Keep Selected Objects、Selection 色、Magnet Sensitivity） | 没有 | 有入口：绘图页（磁吸、保持绘图模式、锁定）；绘图还画不了 | [#156] | [KB-visual] |
 | 100 | Visual settings: Other | 其他（Indicators Values on Mouse Over、Price Offset、Chart Vertical Offset、Smoothing、Mouse Wheel Behavior、Show Indicators List 等） | 部分 | 有：图例显示十字线那根的指标值、隐藏指标、上/下边距；缺 Price Offset、Smoothing、滚轮行为设置 | [#161] | [KB-visual] |
@@ -188,7 +188,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时顶栏琥珀色徽标；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#163] | [CL-15]; [KB-cross]; [CL-14] |
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
-| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 没有 | 有入口：工具条「转到日期」按钮永远置灰（spec.tsx） | [#155] | [KB-chartwin]; [CL-15] |
+| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按图表时区）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期框是浏览器自带的，没有双月日历 | [#161] | [KB-chartwin]; [CL-15] |
 | 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 格子头「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#161] | [KB-chartwin]; [CL-7010] |
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
 | 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-gallery] |
@@ -200,7 +200,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 118 | Instrument drag & drop between windows | 拖拽换品种（Chart→Chart/DOM/Tape、Watchlist→Chart） | 没有 | 用联动组换品种，不能拖 | [#161] | [KB-quicklines] |
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-common] |
 | 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 等后端 | 要订单 | [#172] | [CL-709] |
-| 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；缺折叠列表、最小化副图 | [#161] | [KB-indnav] |
+| 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#161] | [KB-indnav] |
 
 ## 3. Indicators（指标，逐个列出）
 
@@ -602,9 +602,9 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Trend Line | 趋势线 | 没有 | 有入口：绘图栏「线条 · 通道 › 趋势线」（Alt+T），画不了 | [#156] | [KB-do-p1] |
+| 1 | Trend Line | 趋势线 | 没有 | 有入口：绘图栏「线条 · 通道 › 趋势线」（没有键，Alt+T 让给了足迹 Trades），画不了 | [#156] | [KB-do-p1] |
 | 2 | Trend angle | 角度线 | 没有 | 有入口：「线条 · 通道 › 趋势角」，画不了 | [#156] | [KB-do-p1] |
-| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 没有 | 有入口：「垂直线」（Alt+V），画不了 | [#156] | [KB-do-p1]; [CL-709] |
+| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 没有 | 有入口：「垂直线」（没有键，Alt+V 让给了足迹 Volume），画不了 | [#156] | [KB-do-p1]; [CL-709] |
 | 4 | Horizontal Line | 水平线（可设接近告警；可转入 Smart DOM） | 没有 | 有入口：「水平线」（Alt+H），画不了；图上能拖的水平线只有价格告警线（`alert-lines.ts`） | [#156] | [KB-do-p1]; [KB-alerts] |
 | 5 | Horizontal Ray | 水平射线（可转入 Smart DOM） | 没有 | 有入口：「水平射线」（Alt+J），画不了 | [#156] | [KB-do-p1]; [CL-15] |
 | 6 | Cross Line | 十字线对象 | 没有 | 有入口：「十字线」（Alt+C），画不了 | [#156] | [KB-do-p1] |
@@ -662,7 +662,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Drawing panel (toolbar) | 绘图面板（选择工具、收藏、模板、尺寸 Small/Medium/Large） | 没有 | 有入口：左侧绘图栏（分组悬停展开、收藏星、收起，设置「绘图」页能隐藏），工具画不了；没有模板、没有尺寸 | [#156] | [KB-quicklines] |
 | 15 | Favorites quick access toolbar | 收藏快捷条（全局、可拖动、图标大小与宽度可调，8.0.14） | 没有 | 有入口：绘图栏「收藏条」列出收藏的工具，工具画不了；不能拖动、不能调大小 | [#156] | [CL-14] |
 | 16 | Drawing on several charts | 跨图绘制（一处选工具，在另一图上画） | 没有 | 没有 | [#156] | [KB-quicklines] |
-| 17 | Magnet Sensitivity | 磁吸灵敏度 | 没有 | 有入口：绘图栏「磁吸 关/弱/强」，`magnet` 设置没人读 | [#156] | [KB-visual] |
+| 17 | Magnet Sensitivity | 磁吸灵敏度 | 没有 | 绘图栏「磁吸 关/弱/强」：十字线读它（弱的距离固定 10px，不能调）；绘图的点还没有绘图可吸 | [#156] | [KB-visual] |
 | 18 | Keep Selected Objects / Selection colors | 保持选中/选中色 | 没有 | 没有 | [#156] | [KB-visual] |
 | 19 | Auto Transform Horizontal / Vertical Lines | 线自动变换 | 没有 | 没有 | [#156] | [KB-visual] |
 | 20 | Grouping | 对象分组（右键菜单或 Drawing Objects 按钮，7.0.9） | 没有 | 没有 | [#156] | [CL-709] |
@@ -672,7 +672,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 24 | Horizontal price alert line (context menu) | 右键加告警线（7.0.9） | 有 | 图上右键「在 <价> 添加告警…」或 Alt+A → 琥珀色告警虚线，能拖着改价、双击编辑（`ChartBody.tsx`、`alert-lines.ts`） | — | [CL-709] |
 | 25 | Alert sound library with preview | 告警音库（8.0.12） | 部分 | 菜单 › 声音 能试听「告警」与三种「轻提醒」；音色固定，价格告警只有一种声，不能从音库里选 | [#156] | [CL-12] |
 | 26 | Quick-line delete button | 速画线删除钮（悬停/选中显示） | 没有 | 没有 | [#156] | [KB-quicklines] |
-| 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 没有 | 有入口：Alt+T/H/J/V/C/F/W、Alt+Shift+R 能选中工具，画不了；不能改键 | [#156] | [KB-domgmt]; [KB-hotkeys] |
+| 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具，画不了（Alt+T、Alt+V 让给了足迹内容）；不能改键 | [#156] | [KB-domgmt]; [KB-hotkeys] |
 | 28 | Double-click opens clicked object's settings | 双击开对应设置（与指标重叠时，8.0.15） | 没有 | 没有绘图；双击告警线能打开告警编辑 | [#156] | [CL-15] |
 | 29 | Drawings survive instrument outages | 断供保留（8.0.15） | 没有 | 没有绘图 | [#156] | [CL-15] |
 | 30 | Line thickness scales with DPI | 线宽随 DPI（8.0.14） | 没有 | 没有绘图 | [#156] | [CL-14] |
@@ -1057,12 +1057,12 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 18 | Hotkeys: Global category | 全局热键（模块/布局/回放/告警/工作区；X 8.0.14.602 加 Global 与 Screenshot 类） | 部分 | 有 ⌘/Ctrl+1–9、Ctrl+Tab 切工作区；没有热键设置页，不能改键 | [#160] | [KB-hotkeys]; [CL-X] |
 | 19 | Hotkeys: Trading category | 交易热键（第 7 节） | 等后端 | 要下单通道 | [#172] | [KB-hotkeys] |
 | 20 | Hotkeys: Smart DOM category | 盘口热键（第 5 节） | 没有 | 市场深度没有热键 | [#160] | [KB-hotkeys] |
-| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、Ctrl+↑↓ 缩放、Alt+R 重置、数字键收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C 比较、Alt+Shift+O 对象树、Ctrl+Alt+H 隐藏；不能改键，绘图热键画不了 | [#156] | [KB-hotkeys]; [CL-13] |
+| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、Ctrl+↑↓ 缩放、Alt+R 重置、数字键收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C/K/T/L/B/H/M 切图型、Alt+V/T/B/D 切足迹内容、Alt+Shift+O 对象树、Ctrl+Alt+H 隐藏；不能改键，绘图热键画不了 | [#156] | [KB-hotkeys]; [CL-13] |
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#160] | [KB-hotkeys] |
-| 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表数字键切收藏周期；热力图、足迹模式没有热键 | [#160] | [CL-15]; [CL-13] |
+| 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表数字键切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#160] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 部分 | 切工作区认 ⌘，磁带清空认 ⌘R；图表快捷键（截图、缩放）只认 Ctrl | [#160] | [KB-hotkeys] |
 | 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 声音：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#160] | [KB-sound] |
-| 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；「交易所」选项在但按 UTC 画；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
+| 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；没有按交易所、按品种设（见 #193）；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
 | 27 | Settings: Commission | 佣金（第 7 节） | 等后端 | 要成交与 PnL | [#172] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#160] | [KB-settings] |
 | 29 | Common Settings: Value Area (Percent / Levels at a Time / Update Interval) | 价值区参数（默认 70%） | 部分 | 成交量分布指标能设价值区比例；足迹、TPO 固定 70%；没有全局设置，没有 Levels at a Time、更新间隔 | [#160] | [KB-common] |

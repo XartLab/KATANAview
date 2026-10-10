@@ -3,23 +3,24 @@
 拿参照产品的功能逐项对 KatanaConsole，看我们有什么、差什么，缺口按工作包拆成 issue 跟踪。
 范围是用户 2026-10-09 定的：**ATAS X 全量**（订单流与盯盘的上限，它有的我们都要有）、**TradingView 的图表**、**OpenMarket 的面板**。
 
-| 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 |
-|---|---|---|---|---|---|---|
-| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 981 | 152 | 133 | 450 | 246 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 763 | 100 | 85 | 461 | 117 |
-| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 314 | 51 | 74 | 133 | 56 |
-| **合计** | | **2058** | **303** | **292** | **1044** | **419** |
+| 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|---|
+| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 981 | 156 | 136 | 441 | 248 | 0 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 764 | 120 | 84 | 439 | 120 | 1 |
+| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 314 | 51 | 75 | 132 | 56 | 0 |
+| **合计** | | **2059** | **327** | **295** | **1012** | **424** | **1** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
 ## 状态怎么定
 
-每一行是参照产品里一个用户看得到的功能，「原名」保留参照的英文名，「出处」是读到它的那一页。我们这边只有四种状态：
+每一行是参照产品里一个用户看得到的功能，「原名」保留参照的英文名，「出处」是读到它的那一页。状态有五种：
 
 - **有**：在我们产品里真能用到（模拟行情下看得到、点得动），行为对得上参照。
 - **部分**：有，但缺参照的一些模式、参数或子功能，「我们这边」写缺什么。
 - **没有**：没有。只有入口（菜单、目录、设置项、按钮在，背后没实装）也算没有，写「有入口」。
 - **等后端**：要我们还没有的数据或后端（账户、订单、下单、券商连接、MBO、期权、新闻、持仓量历史等），写差什么。
+- **不做**：用户定了不做，「我们这边」写理由，决定记进 [decisions.md](../decisions.md)。
 
 说明里写「建议不做」的，是 Claude 的建议（参照的收费分级、只属于参照自己生态的东西、浏览器里没有的桌面能力等），归到 [#171](https://github.com/XartLab/KatanaConsole/issues/171) 等用户逐条定；定了不做的，状态改成「不做」并写理由。
 
@@ -32,13 +33,13 @@
 
 | issue | 工作包 | 缺口行 | ATAS | TV | OM | 建议 |
 |---|---|---|---|---|---|---|
-| [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 12 | 6 | 5 | 1 | 第 1 |
+| [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 6 | 3 | 2 | 1 | 第 1 |
 | [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 228 | 72 | 139 | 17 | 往后 |
-| [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 37 | 15 | 19 | 3 | 第 3 |
+| [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 36 | 15 | 18 | 3 | 第 3 |
 | [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 351 | 207 | 140 | 4 | 往后，分批 |
 | [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 63 | 54 | 9 | 0 | 第 4 |
 | [#160](https://github.com/XartLab/KatanaConsole/issues/160) | 联动、工作区与外壳 | 78 | 36 | 9 | 33 | 第 5 |
-| [#161](https://github.com/XartLab/KatanaConsole/issues/161) | 图表补齐（图型、价格轴、时间轴、设置、交互） | 159 | 50 | 84 | 25 | 第 5 |
+| [#161](https://github.com/XartLab/KatanaConsole/issues/161) | 图表补齐（图型、价格轴、时间轴、设置、交互） | 137 | 46 | 66 | 25 | 第 5 |
 | [#162](https://github.com/XartLab/KatanaConsole/issues/162) | 告警补齐 | 41 | 12 | 17 | 12 | 第 6 |
 | [#163](https://github.com/XartLab/KatanaConsole/issues/163) | 市场回放补齐 | 21 | 11 | 10 | 0 | 第 6 |
 | [#164](https://github.com/XartLab/KatanaConsole/issues/164) | 市场深度补齐 | 42 | 40 | 0 | 2 | 第 6 |
@@ -47,10 +48,10 @@
 | [#167](https://github.com/XartLab/KatanaConsole/issues/167) | 自选与 OpenMarket 面板补齐 | 23 | 1 | 0 | 22 | 第 6 |
 | [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 65 | 0 | 65 | 0 | 往后 |
 | [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 55 | 4 | 23 | 28 | 并进 #176 |
-| [#170](https://github.com/XartLab/KatanaConsole/issues/170) | 参照未核实的项：先核实再定 | 46 | 13 | 17 | 16 | 做到时核实 |
+| [#170](https://github.com/XartLab/KatanaConsole/issues/170) | 参照未核实的项：先核实再定 | 47 | 14 | 17 | 16 | 做到时核实 |
 | [#171](https://github.com/XartLab/KatanaConsole/issues/171) | 建议不做（待定） | 75 | 32 | 10 | 33 | 等用户定 |
 | [#172](https://github.com/XartLab/KatanaConsole/issues/172) | 等后端：交易、账户与交易统计 | 215 | 180 | 20 | 15 | 等后端 |
-| [#173](https://github.com/XartLab/KatanaConsole/issues/173) | 等后端：数据产品（期权、MBO、新闻、链上、外部数据） | 207 | 68 | 96 | 43 | 等后端 |
+| [#173](https://github.com/XartLab/KatanaConsole/issues/173) | 等后端：数据产品（期权、MBO、新闻、链上、外部数据） | 211 | 70 | 98 | 43 | 等后端 |
 
 「建议」一列是 Claude 提的顺序，用户可以改。理由：先清掉点了没反应的假入口（量小、最伤信任）；绘图三个参照都有、我们一个都画不了，是最大的缺口；
 加大批指标之前先有样式、移格、告警这些通用能力；联动与图表细项、各面板小项随后；形态识别与脚本排后；等后端的不做前端空壳。

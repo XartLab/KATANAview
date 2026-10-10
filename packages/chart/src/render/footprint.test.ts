@@ -127,6 +127,18 @@ describe('足迹画法', () => {
     )
   })
 
+  it('POC 描框用 colors.line，不随线类图的颜色 colors.lineSeries 变', () => {
+    const strokes = (colors: Partial<ChartOptions['colors']>) => {
+      const { ctx, calls } = recorder()
+      const f = frame(120)
+      drawFootprint(ctx, { ...f, options: mergeOptions(f.options, { colors }) }, extent(f))
+      return calls.filter((call) => call.op === 'stroke').map((call) => call.stroke)
+    }
+    expect(strokes({ lineSeries: '#336699' })).toContain(DEFAULT_OPTIONS.colors.line)
+    expect(strokes({ lineSeries: '#336699' })).not.toContain('#336699')
+    expect(strokes({ line: '#00ff00' })).toContain('#00ff00')
+  })
+
   it('Delta、成交量两种内容', () => {
     const delta = recorder()
     const f = frame(120, { footprint: { content: 'delta' } })

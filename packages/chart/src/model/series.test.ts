@@ -71,7 +71,7 @@ describe('加上的序列对到主序列的 K 线上', () => {
 
 describe('加上的序列在图上', () => {
   /** 主序列 20 根，画面正好放下（每根 10 像素、右边不留白）。 */
-  function chart(mode: 'normal' | 'percent' = 'normal') {
+  function chart(mode: 'normal' | 'percent' | 'indexed' = 'normal') {
     const model = new ChartModel({ priceScale: { mode }, timeScale: { barSpacing: 10, rightOffset: 0 } })
     model.time.setWidth(200)
     model.layoutPanes(300)
@@ -142,6 +142,23 @@ describe('加上的序列在图上', () => {
     expect(model.seriesLabel(series)!.text).toBe('59.5')
   })
 
+  it('以 100 为基准：序列按自己可见的第一个值记为 100，跟主序列在同一个轴上比涨跌', () => {
+    const model = chart('indexed')
+    const series = model.addSeries('line', {})
+    // 序列从 50 起每根涨 1%：可见第一根是 100，第 10 根是 110（主序列第 10 根是 110 / 100，也是 110）。
+    series.setData(
+      mainBars(20).map((item, index) => ({ ...item, close: 50 * (1 + index / 100) })),
+      model.raw,
+    )
+    fit(model)
+    const first = series.points.find((point) => point.index === 0)!
+    const tenth = series.points.find((point) => point.index === 10)!
+    expect(model.price.yOf(first.bar.close)).toBeCloseTo(model.price.yOf(model.display[0].close))
+    expect(model.price.format(tenth.bar.close, 2)).toBe('110.00')
+    expect(model.seriesLabel(series)!.text).toBe('119.00')
+    expect(model.price.format(model.display[0].close, 2)).toBe('100.00')
+  })
+
   it('这一帧画的点：可见范围里对上了的，加上两边各最近的一个；关掉的不画、不标', () => {
     const model = chart()
     model.setData(mainBars(40))
@@ -178,21 +195,21 @@ describe('加上的序列在图上', () => {
     expect(model.seriesLabel(series)).toBeNull()
     model.applySeriesOptions(series, { lastValueVisible: true })
     fit(model)
-    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119', axis: 'right' })
+    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119', axis: 'primary' })
     model.applySeriesOptions(series, { priceScaleId: 'left' })
     fit(model)
-    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119', axis: 'left' })
+    expect(model.seriesLabel(series)).toEqual({ price: 119, text: '119', axis: 'secondary' })
   })
 
   it('左价格轴：有序列放在左轴上才有；常规坐标、自己缩放，上下边距跟主图价格轴一样；数字按左轴上的序列里最多的小数位', () => {
     const model = chart('percent')
-    expect(model.leftScale()).toBeNull()
+    expect(model.secondaryScale()).toBeNull()
     const series = model.addSeries('line', { priceScaleId: 'left' })
     series.setData(
       mainBars(20).map((item) => ({ ...item, close: item.close / 100 })),
       model.raw,
     )
-    const left = model.leftScale()!
+    const left = model.secondaryScale()!
     expect(left.mode).toBe('normal')
     expect([left.marginTop, left.marginBottom]).toEqual([
       model.options.priceScale.marginTop,
@@ -204,10 +221,10 @@ describe('加上的序列在图上', () => {
     const inner = 1 - left.marginTop - left.marginBottom
     expect(left.yOf(1.19)).toBeCloseTo(300 * left.marginTop)
     expect(left.yOf(1)).toBeCloseTo(300 * (left.marginTop + inner))
-    expect(model.leftFormat()(1.5)).toBe('1.50')
+    expect(model.secondaryFormat()(1.5)).toBe('1.50')
     model.applyOptions({ priceScale: { marginTop: 0.2 } })
     expect(left.marginTop).toBe(0.2)
     model.removeSeries(series)
-    expect(model.leftScale()).toBeNull()
+    expect(model.secondaryScale()).toBeNull()
   })
 })

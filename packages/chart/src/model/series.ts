@@ -4,7 +4,7 @@ import type { Bar, SeriesType } from './types'
 // 加上的序列（对比、叠加的品种，#143）。时间轴照 TradingView 由主序列定，序列对到主序列的 K 线上：
 // TradingView Charting Library 文档「Extending the time scale」：「The tick marks on the time scale are defined by the times
 // in the main series」，主序列没有 K 线的时刻不显示（扩展时间轴不做）。数据接口照 lightweight-charts 的 ISeriesApi，
-// 价格轴照它的 priceScaleId：'right' 跟主序列共用，别的 id 是叠加轴。见决策记录 0014。
+// 价格轴照它的 priceScaleId：主价格轴那一边的 id 跟主序列共用，另一边是副价格轴，别的 id 是叠加轴。见决策记录 0014。
 
 /** 加上的序列能画成什么：线、面积、蜡烛、美国线（TradingView 比较、叠加品种的常用样式）。 */
 export type AddedSeriesType = Extract<SeriesType, 'line' | 'area' | 'candles' | 'bars'>
@@ -17,8 +17,9 @@ export type SeriesOptions = {
   up: string | null
   down: string | null
   /**
-   * 'right'：跟主序列共用主图价格轴，自动缩放一起算；'left'：左价格轴（自己缩放，图左边画坐标轴）；
-   * 别的 id：叠加轴（不画坐标轴、自己缩放）。几个序列给同一个 id 就共用。
+   * 'right' / 'left'：右、左价格轴（照 lightweight-charts，id 就是哪一边）。主价格轴在 `priceScale.side` 那一边（默认右）：
+   * 用主价格轴那一边的 id，跟主序列共用主图价格轴、自动缩放一起算；用另一边的 id，是副价格轴（自己缩放，图那一边画坐标轴，
+   * 有序列放上去才画）；别的 id：叠加轴（不画坐标轴、自己缩放）。几个序列给同一个 id 就共用。
    */
   priceScaleId: string
   /** 价格轴上标出最新值（照 lightweight-charts 的 lastValueVisible）。叠加轴没有坐标轴，不标。 */
@@ -38,11 +39,6 @@ export const DEFAULT_SERIES_OPTIONS: SeriesOptions = {
   visible: true,
   precision: null,
 }
-
-/** 跟主序列共用主图价格轴的那个 id。 */
-export const MAIN_SCALE = 'right'
-/** 左价格轴的 id：有序列放在上面时图左边画一条价格轴（#144）。 */
-export const LEFT_SCALE = 'left'
 
 /**
  * 把序列的 K 线对到主序列上：返回跟主序列一样长的数组，第 i 项是落在主序列第 i 根里的那些并成的一根，没有是 null。

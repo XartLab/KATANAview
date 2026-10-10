@@ -28,7 +28,8 @@ export function maximaPrimitive(): ChartPrimitive {
   return {
     draw(scope) {
       const mode = scope.options.maxima
-      if (mode === 'off') return
+      // 隐藏图型不画主图的价格，极值也是价格标注（见 render/series.ts 的 hidden）。
+      if (mode === 'off' || scope.options.seriesType === 'hidden') return
       const points =
         mode === 'basic'
           ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)

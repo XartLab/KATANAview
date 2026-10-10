@@ -318,6 +318,17 @@ test.describe('十字线', () => {
     expect((await ink(page, A)).total).toBe(0)
     expect((await ink(page, B)).total).toBe(0)
   })
+
+  test('光标设成圆点（也不画十字线）的图同样不发也不收', async ({ page }) => {
+    await openPair(page, { peer: { settings: { cursor: 'dot' } } })
+    await hover(page, A)
+    expect((await ink(page, B)).total).toBe(0)
+    await leave(page)
+    await openPair(page, { settings: { cursor: 'dot' }, peer: { settings: { cursor: 'crosshair' } } })
+    await hover(page, A, 20, false)
+    expect((await ink(page, A)).total).toBe(0)
+    expect((await ink(page, B)).total).toBe(0)
+  })
 })
 
 /** id 那张图上价格 price 的 y（相对主图顶边）。 */

@@ -139,6 +139,15 @@ const feed = attachDatafeed(chart, datafeed, {
 
 可见范围离左边 40 根以内时自动补下一页；补进来的部分淡入，视图不动。`feed.detach()` 取消订阅并取消进行中的请求。
 
+`feed.loadUntil(time, { maxBars? })` 往左补到指定时刻（转到某个日期、看一段更早的区间用）：一页 1000 根，一页页往前拉，直到最早一根不晚于 `time`、
+数据源没有更早的，或图上有 `maxBars` 根（默认十万）；拉到的攒着一次放进去，视图不动，补的时候 `loadingHistory` 为真。返回：
+
+- `'covered'`：最早一根不晚于 `time`。
+- `'exhausted'`：数据源没有更早的了（`status.exhausted` 同时为真）；数据还没到、没有数据时也是它。
+- `'capped'`：补到了 `maxBars` 还没到 `time`。
+
+请求不带 `start`，只带 `end` 与 `limit`：`time` 落在休市的空档里时，要把空档前的最后一根也拉到。已经在翻页的，等它做完再补；拉取出错时先把已拉到的放进去，再抛错。
+
 加上的序列（对比、叠加的品种，`chart.addSeries`）用同一个函数接，多给一个 `series`：
 
 ```ts

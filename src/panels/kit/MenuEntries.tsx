@@ -1,6 +1,6 @@
 import { Menu } from '@base-ui/react/menu'
 import type { ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import { Keys } from '../../ui/Keys'
 import type { MenuEntry } from './types'
 
@@ -10,11 +10,34 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
     <>
       {entries.map((entry, index) => {
         if (entry.type === 'separator') return <Menu.Separator key={index} className="k-pop-sep" />
+        // 带收藏星的行：行本身照常画（去掉星再走一遍），右边加一颗星；点星不选这一行、不关菜单。
+        if (entry.favorite) {
+          const { favorite, ...row } = entry
+          return (
+            <div key={index} className="kc-menu-row">
+              <MenuEntries entries={[row]} />
+              <Menu.CheckboxItem
+                className="kc-pin-item"
+                checked={favorite.on}
+                closeOnClick={false}
+                aria-label={`${favorite.on ? '取消收藏' : '收藏'}：${entry.label}`}
+                onCheckedChange={() => favorite.onToggle()}
+              >
+                <Star />
+              </Menu.CheckboxItem>
+            </div>
+          )
+        }
         if (entry.type === 'submenu')
           return (
             <Menu.SubmenuRoot key={index}>
-              <Menu.SubmenuTrigger className="k-pop-item">
-                <span className="k-pop-label">{entry.label}</span>
+              <Menu.SubmenuTrigger className="k-pop-item" onClick={entry.onSelect}>
+                {entry.checked !== undefined && <span className="k-pop-check">{entry.checked ? '✓' : ''}</span>}
+                <span className="k-pop-label">
+                  {entry.icon}
+                  {entry.label}
+                </span>
+                {entry.keys && <Keys combo={entry.keys} />}
                 <span className="k-pop-more" aria-hidden="true">
                   <ChevronRight />
                 </span>
@@ -41,14 +64,20 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
                 {entry.checked ? '✓' : ''}
               </Menu.CheckboxItemIndicator>
-              <span className="k-pop-label">{entry.label}</span>
+              <span className="k-pop-label">
+                {entry.icon}
+                {entry.label}
+              </span>
               {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
               {entry.keys && <Keys combo={entry.keys} />}
             </Menu.CheckboxItem>
           )
         return (
           <Menu.Item key={index} className="k-pop-item" disabled={entry.disabled} onClick={entry.onSelect}>
-            <span className="k-pop-label">{entry.label}</span>
+            <span className="k-pop-label">
+              {entry.icon}
+              {entry.label}
+            </span>
             {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
             {entry.keys && <Keys combo={entry.keys} />}
           </Menu.Item>

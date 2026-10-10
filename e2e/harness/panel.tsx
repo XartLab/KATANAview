@@ -7,7 +7,7 @@ import { currentReplay, nextSession, setReplay, startReplay, type Replay } from 
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
-import { resolveSettings, updateLayer } from '../../src/panels/kit/config'
+import { addLayer, moveLayer, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
@@ -51,7 +51,8 @@ import '../../src/styles/chat.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；toolbar=on 在面板上面挂工具条（测工具条上的下拉与面板）。
+// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
+// 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
 // 市场回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
@@ -63,12 +64,16 @@ import '../../src/styles/chat.css'
 const params = new URLSearchParams(location.search)
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
 const symbol = params.get('symbol')
-const settings = JSON.parse(params.get('settings') ?? '{}') as Settings
+// 图上的按钮跟着指针出没，截图会随指针在不在图上变：图表面板默认不挂，测按钮的用例自己在 settings 里打开（navButtons、paneButtons）。
+const settings = {
+  ...(kind === 'chart' ? { navButtons: 'hidden', paneButtons: 'hidden' } : {}),
+  ...(JSON.parse(params.get('settings') ?? '{}') as Settings),
+}
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connections = params.get('connect') === 'off' ? [] : ['sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
-const toolbar = params.get('toolbar') === 'on'
+const showToolbar = params.get('toolbar') === 'on'
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
@@ -249,6 +254,8 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
+/** 运行中加的图层的编号（图层 id 要唯一）。 */
+let addedLayers = 0
 /** 测试里改设置的入口（Harness 挂上后才有）。 */
 let patchSettings: ((patch: Settings) => void) | null = null
 
@@ -294,6 +301,22 @@ function Harness({ init }: { init: PanelInit }) {
           const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
           return typeof config === 'string' ? current : { ...current, layers: config.layers }
         })
+      // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
+      if (action.type === 'addLayer')
+        setState((current) => {
+          const config = addLayer(
+            { ...instance.config, layers: current.layers },
+            action.ref,
+            `added-${++addedLayers}`,
+            action.params,
+          )
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      if (action.type === 'moveLayer')
+        setState((current) => {
+          const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
       return { ok: true }
     },
     openSettings: () => {},
@@ -309,7 +332,7 @@ function Harness({ init }: { init: PanelInit }) {
   const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
   return (
     <>
-      {toolbar && (
+      {showToolbar && (
         <header className="kc-panel-header has-toolbar">
           <PanelToolbar ctx={ctx} />
         </header>

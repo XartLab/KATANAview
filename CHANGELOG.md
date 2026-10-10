@@ -13,6 +13,27 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **More price axis options.** The chart's price axis menu — the scale button in the toolbar, the
+  "比例" submenu of the chart menu, and now the menu you get by right-clicking the price axis itself —
+  gained what TradingView offers there: "以 100 为基准" (Indexed to 100, where the first visible bar is
+  100 and later values are 100 plus the percentage change), "锁定价格与 K 线比例" (lock the price-to-bar
+  ratio, so zooming the time axis keeps the shape of the chart), "只按主图缩放" (scale to the main
+  series only, ignoring indicators and compared symbols), "移到左边 / 移到右边" (move the price axis
+  to the other side) and "合并所有价格轴" (merge compared symbols on their own axis back onto the main
+  one, on the left or the right). Right-clicking the price axis opens its own menu, which also switches
+  the last price, high / low, bid / ask and countdown labels and lines and resets the axis; right-clicking
+  anywhere else opens the chart menu as before. Automatic scaling and the ratio lock exclude each other.
+  The same options are in the settings dialog under Price axis and can be set by an agent
+  (`priceScale`, `priceScaleSide`, `lockPriceRatio`, `scalePriceOnly`).
+- **Chart navigation and pane buttons.** As in TradingView's Canvas settings, a row of navigation
+  buttons sits at the bottom of the chart (zoom out, zoom in, scroll left, scroll right, reset the
+  chart view), and every indicator pane gets buttons in its top-right corner: move up, move down,
+  collapse and maximise. A collapsed pane shrinks to a thin strip that keeps its legend; a maximised
+  pane takes the whole chart while the other panes, the main chart included, shrink to strips, and
+  restoring brings each pane back to its own state. Two settings on the chart's Canvas page, "导航按钮"
+  and "窗格按钮", choose Always, Hover (the default: navigation buttons appear while the pointer is
+  over the chart, pane buttons only on the pane under it) or Hidden. Collapsed state, the maximised
+  pane and the order of panes are saved with the chart, its templates and the workspace.
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
   the keyboard: the arrow keys, Home and End switch tabs and Delete closes the focused one.
@@ -23,14 +44,59 @@ Nothing has been released yet. This entry describes what the application does to
   context menus and empty states come from the shared panel kit.
 - **The chart panel.** KatanaViewChart with chart styles, intervals, indicators (with an
   indicator dialog and an object tree), a symbol block and a legend.
+- **Dot and arrow cursors, and a magnet for the crosshair.** The chart's mouse setting (the rail's
+  cursor menu, the toolbar's mouse tool, Settings › Style) now really changes the cursor: the
+  crosshair, a small dot as the mouse pointer, or the plain system arrow. The dot and the arrow draw
+  no crosshair lines; the legend still follows the bar under the pointer. The magnet setting (the
+  rail's magnet menu, Settings › Drawing) makes the crosshair's horizontal line stick to the open,
+  high, low or close of the bar under the pointer: Weak only when the pointer is within 10px of
+  one, Strong always to the nearest. Line and area charts snap to the close. Linked charts show the
+  snapped price too.
+- **Go to date, custom range and range shortcuts.** The chart has a Go to dialog (the toolbar's
+  Go to date, the Go to button under the chart, or Alt+G): pick a date and time, or a custom
+  start and end, read in the chart's time zone. If that moment is not loaded yet the chart loads
+  older history up to it, then keeps your zoom, centres the bar and parks the crosshair on it; if
+  there is no bar there (too early, not yet, a gap) it lands on the nearest one and says so. A row
+  of range shortcuts under the chart (1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, All) sets the visible range
+  and the interval together, as TradingView's do. When the panel is too narrow for the row, the
+  shortcuts fold into one drop-down that shows the range you picked last, and Go to stays in view.
+- **Export chart data to CSV.** "导出图表数据" in the chart's right-click menu saves a CSV of every bar the chart
+  has loaded, not only the visible ones, one row per bar, oldest first: time, open, high, low, close and volume,
+  then one column per line of each visible indicator. Times are ISO 8601 with a time zone
+  offset, following the chart's time zone setting (`Z` for UTC, `+08:00` and the like for local time); prices use the
+  chart's decimals and indicator values the decimals their legend shows, with empty cells where there is no value.
+  The file is named after the symbol, interval and export time, like screenshots. The item is greyed out until the
+  chart has bars. Indicators that draw tables, marks or profiles rather than lines add no columns.
 - **Linked charts follow each other's crosshair and time.** In the Group menu, "组内同步：十字线"
   (sync crosshair) makes hovering one chart draw the same moment on the other charts of its group:
   a vertical line on the bar that contains it (a 5-minute chart picks the bar around a 1-minute
   cursor), plus the price line when both charts show the same instrument. "组内同步：时间" (sync
   time) makes panning or zooming one chart move the others to the same time window, whatever their
   intervals. A chart outside the group, or with the switch off, neither sends nor follows, and a chart
-  set to the arrow cursor stays out of the crosshair sync. The shared window is not saved with the
+  set to the dot or arrow cursor stays out of the crosshair sync. The shared window is not saved with the
   workspace.
+- **Chart-type shortcuts, a grouped chart-type menu and Hidden.** With the chart focused, Shift+C, K,
+  T, L, B, H and M switch to candles, Footprint, hollow candles, line, US bars, Hidden and area, and
+  Alt+V, T, B and D switch the footprint to Volume, Trades, Bid × Ask and Delta Profile (going to
+  Footprint first), as in ATAS X; any other capital letter still opens symbol search. Alt+T and Alt+V
+  no longer arm the trend-line and vertical-line tools, which stay in the drawing rail, and Shift+C no
+  longer opens Compare symbol, which stays in the overlay menu. The chart-type menu is grouped as in
+  TradingView, shows each key on its row and has an icon and a star on every row: a starred type gets an icon-only
+  button on the chart toolbar (hover for its name), followed by a ▾ button that opens the menu, as in
+  TradingView; with one starred type there is a single button that opens the menu, and with none the
+  button shows the current type's icon. The favourites and the menu button share one toolbar slot, so
+  a narrow panel moves them to the ⋮ menu together. The Footprint
+  row has a "内容" submenu with the same contents and keys. The new "隐藏" (Hidden) type, after ATAS's
+  Hidden, draws no price for the main series but keeps indicators, volume bars and the last-price label, and
+  the price axis still fits the bars.
+- **Data window.** Turn on "数据窗口" (Data window) from the chart's toolbar, its right-click menu or
+  Settings › Pane and a column of readings docks to the right of the chart, as in TradingView's Data
+  Window: the date and time of the bar under the crosshair (on separate rows, so the time is never
+  cut off in a narrow column) with its open, high, low, close, change and volume,
+  then every compared symbol and every indicator with each of its lines, sub-pane indicators
+  included. With the crosshair off the chart it reads the latest bar and says so. Numbers are
+  written exactly as in the legend, and the volume row follows the chart's volume setting. It is off
+  by default and saved with the chart.
 - **Footprint charts.** Choosing Footprint as the chart type draws every bar as a column of
   price rows built from individual trades: seller-initiated volume on the left, buyer-initiated
   on the right, shaded by delta, with imbalances highlighted, the busiest row outlined and the
@@ -100,6 +166,7 @@ Nothing has been released yet. This entry describes what the application does to
   switch back to time bars. Where a time bar shows its countdown, the last-price label says how
   far the forming bar is from closing, as ATAS's Bar Timer does: trades, volume or delta left, or
   the ticks to the nearer closing price for Range, Renko and Reversal.
+- **Compare symbols.** "叠加品种…" (Compare symbol) in the chart's overlay menu opens
 - **Interval panel.** The chart's interval button opens one scrollable panel instead of a stack of
   submenus, laid out as in TradingView with the bar types of ATAS: sections for seconds, minutes,
   hours and days and up, then Tick, Volume, Delta, Range, Renko and Reversal, each with ready-made
@@ -127,6 +194,24 @@ Nothing has been released yet. This entry describes what the application does to
   left empty they follow the order-flow bid and ask colours of the theme. The lines move with every
   quote and disappear while the order book is disconnected or the source has none; the last price is
   never drawn in their place.
+- **Canvas appearance.** The chart's settings have a new "画布" (Canvas) section, after TradingView's
+  Chart settings → Canvas. The crosshair takes a colour, an opacity, a width of 1 to 4 pixels and a
+  solid, dashed or dotted line; the separators between the main chart and indicator panes take a
+  colour and an opacity; the scales text takes a size (8 to 14 pixels, which also sizes the price
+  labels, the crosshair labels and the last-price label), a text colour and an axis line colour.
+  A symbol watermark, off by default, writes the symbol and interval in the middle of the main pane
+  behind the candles, with its own colour and opacity. Colours left empty follow the theme, and with
+  the defaults the chart looks exactly as before.
+- **More chart colours.** The chart's settings gain the colours TradingView and ATAS let you set.
+  Canvas takes a grid colour and opacity (4.5% white by default, as before; the grid itself is off
+  by default and switched on in Style) and a background and a text colour for the crosshair labels
+  on the price and time scales. Style takes a colour and a
+  width of 1 to 4 pixels for line, line-with-markers, step-line and area charts; the colour also
+  paints the area gradient and the pulse on the latest point. Price axis takes a colour and a solid,
+  dashed or dotted line for the last-price line and its label. Colours left empty follow the theme
+  (the last-price colour follows the latest bar's direction), the default look is unchanged, and
+  colours used elsewhere — the footprint and TPO point of control, extreme labels, tables — keep
+  following the theme.
 - **Market depth (DOM).** A price ladder modelled on OpenMarket's Order Book DOM, with bids,
   aggressive buys, price, aggressive sells, asks and delta columns. Resting orders are drawn as
   heat bars sized against the deepest visible level, and aggressive buys and sells accumulate
@@ -320,3 +405,15 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+
+### Removed
+
+- **Chart settings that had nothing behind them.** The chart's "交易会话" (trading session: 24/7,
+  regular, extended) button and setting, the "市场时段" (market sessions) page with "显示市场时段",
+  the time axis's "盘前盘后阴影" (pre- and post-market shading) and "时段色带" (session bands), the
+  "事件" (events) page with "显示市场事件" and "时间轴事件标记", and the "交易所" (exchange) choice
+  of the time zone are gone. Choosing them changed nothing on the chart: trading hours, pre-market
+  hours and market events have to come from the data source and no data source provides them, and
+  "交易所" simply drew times in UTC. The time zone is now local or UTC. Saved workspaces that still
+  carry these settings open as before and ignore them; a chart saved with the "交易所" time zone
+  shows local time. They can return once a data source supplies the information.

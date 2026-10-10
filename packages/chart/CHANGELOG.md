@@ -11,6 +11,73 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Hidden chart style.** `seriesType: 'hidden'` draws no price for the main series, after ATAS's
+  Hidden: indicators, the last-price line and label and the volume bars stay, the maximum and
+  minimum labels are left out, and the price axis still fits the bars' highs and lows rather than only
+  their closes.
+- **More price scale options.** `priceScale.mode: 'indexed'` draws the scale as TradingView's "Indexed to
+  100": the first visible close is 100 and later values are 100 plus their percentage change from it,
+  written as plain numbers; series added on the main scale are indexed from their own first visible value,
+  so symbols start from the same 100. `priceScale.side` puts the main price axis on the left or the
+  right, and a series' `priceScaleId` of `'left'` or `'right'` now names a side: the series on the main
+  axis's side share it and the ones on the other side get their own axis. `priceScale.lockRatio` locks
+  the price-to-bar ratio — zooming the time axis stretches or squeezes the price range so the
+  chart keeps its shape, dragging the price axis changes the locked ratio, and a double-click re-fits
+  and locks again. `priceScale.mainOnly` keeps the range to the main series' bars, ignoring overlay
+  indicators, compared symbols and primitives. `chart.regionAt(x, y)` says whether a point is on the plot,
+  a price axis (which side, which pane, main or second axis), the time axis, a separator or the corner,
+  so a host can open a price-axis menu of its own.
+- **Dot and arrow cursors, and a crosshair that snaps to prices.** `crosshair.mode` now picks the
+  cursor as TradingView's Cursors do: `normal` is the crosshair with a crosshair pointer, `dot` makes
+  the mouse pointer a small dot and draws no crosshair lines, and `hidden` draws no crosshair lines
+  and leaves the plain system arrow. The pointer changes at once when the option does, even while
+  the mouse rests on the chart. The new `crosshair.snap` option (`off` / `weak` / `strong`) works like
+  TradingView's magnet: the crosshair's horizontal line sticks to the open, high, low or close of the
+  bar under the pointer, with `weak` only when the pointer is within 10px of one and `strong` always
+  to the nearest. Line and area styles snap to the close only. The price label and the crosshair
+  events report the snapped price; a crosshair placed with `setCrosshair` is never snapped.
+- **Navigation and pane buttons.** The new `buttons.navigation` and `buttons.pane` options (`always`
+  / `hover` / `hidden`, `hover` by default) show TradingView's chart buttons inside the chart:
+  zoom out, zoom in, scroll left, scroll right and reset at the bottom, and move up, move down,
+  collapse and maximise in the corner of every indicator pane (on hover, only the pane under the
+  pointer shows them). They are real DOM buttons, so keyboards and screen readers reach them, and
+  they take the chart's colours.
+- **Collapsing, maximising and reordering panes.** `setPaneLayout({ collapsed, maximized })` shrinks
+  indicator panes to a thin strip (`COLLAPSED_HEIGHT`) or maximises one while the others, the main
+  pane included, become strips; `movePane(id, delta)` swaps a pane with its neighbour; `panes()`
+  reports `collapsed` and `maximized` for each pane. Clicking a button changes the chart at once and
+  `subscribePaneChanges` tells the host what to save; the host puts the saved state back with
+  `setStudies` and `setPaneLayout`, which change nothing when it already matches.
+- **Indicator values for export.** `chart.studyData()` returns, for every visible indicator, the raw value of each of its
+  lines on every bar the chart holds, aligned to the main series and `null` where there is none. Lines that an
+  indicator shifts (Ichimoku's lagging span and leading spans) line up with the bar they are drawn on, exactly as the
+  legend reads them, and large numbers are not abbreviated the way the legend abbreviates them in a sub-pane. A host
+  uses it, with `mainSeries().bars()`, to write the chart's data to a file.
+- **`formatBarTime()` writes a bar's time the way the crosshair label does.** Given a bar's time and
+  the chart's `timeZone` and `intervalMs` options, it returns the date alone on daily charts and
+  above, date and minutes on intraday charts, and seconds too when the interval is under a minute or
+  the bars are not time-based. Hosts that show the crosshair bar's time outside the chart, such as a
+  data window, use it so the two never disagree. `barTimeParts()` returns the same text split into
+  `date` and `clock` (no clock on daily charts and above), for hosts that put the two on separate rows.
+- **Style options for line charts, the last-price line and crosshair labels.** After TradingView's
+  Chart settings and ATAS's Visual settings: `colors.lineSeries` and `lineWidth` restyle the line,
+  line-with-markers, step and area charts (the line, the markers, the area fill and the pulse on the
+  latest point). `colors.lineSeries` follows `colors.line` until set, so the point of control of
+  footprint and TPO charts keeps its colour. `colors.lastPrice` and `lastPrice.lineStyle` (solid,
+  dashed or dotted) restyle the last-price line and its label on the price axis, following the colour
+  of the latest candle until set. `colors.crosshairAxisLabel` and `colors.crosshairAxisLabelText`
+  colour the crosshair's labels on the price and time axes, following `colors.crosshairLabel` and
+  `colors.crosshairLabelText` until set; those two still colour the extreme-value labels, the
+  momentum arrow and the tables. The grid's colour and opacity were already `colors.grid`. With none
+  of them set the chart is drawn exactly as before.
+- **Canvas appearance options.** After TradingView's Chart settings → Canvas: `crosshair.width` (1–4
+  CSS pixels) and `crosshair.style` (solid, dashed or dotted) restyle the crosshair, whose colour and
+  opacity are `colors.crosshair`; `colors.paneSeparator` colours the lines between panes and
+  `colors.axisText` the price and time axis labels, each following `colors.axisLine` or `colors.text`
+  until set; and `watermark` writes a line of text, such as the symbol and interval, in the middle of
+  the main pane behind the grid and candles (`colors.watermark` sets its colour and opacity). The
+  engine does not know the symbol, so the host supplies the text. With none of them set the chart
+  is drawn exactly as before.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
@@ -195,3 +262,6 @@ Nothing has been released yet. This entry describes what the engine does today.
   events carry `external` to tell a placed crosshair from the pointer's, and fire again when the
   price under a still pointer changes because the price scale moved. `subscribeVisibleRange` now also fires for movements smaller than a bar, so a host can
   follow a pan or zoom frame by frame.
+- **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages
+  back until the earliest bar is at or before that time, the datafeed has nothing older, or a bar
+  limit is reached, and puts everything it fetched in at once without moving the view.

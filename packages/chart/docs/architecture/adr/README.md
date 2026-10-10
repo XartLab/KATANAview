@@ -31,3 +31,4 @@
 | [0012](./0012-footprint-on-canvas2d-with-bitmap-cache.md) | 足迹用 Canvas2D 画在主层，画完的柱缓存成位图 | 已采纳 |
 | [0013](./0013-table-studies.md) | 表格副图是指标的一种输出，图例放进主图图例 | 已采纳 |
 | [0014](./0014-main-series-owns-time-scale.md) | 主序列定时间轴，加上的序列对到主序列的 K 线上 | 已采纳 |
+| [0015](./0015-price-scale-ids-are-sides.md) | 价格轴的 id 指边，主价格轴能放左或右，一边一列 | 已采纳 |

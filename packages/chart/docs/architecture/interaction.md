@@ -10,11 +10,33 @@
   - 增量超过 500 压成 `200 + ln`；行模式按 16px 一行；亚像素尾巴攒够 1 再算，150ms 没新增量或换向就重攒。
 - **手势中价格轴走包络**（拖动、甩、触控板横滑及其后 200ms、缩放动画、补间）：价格出界才往外扩并多留 8%，
   包络宽过目标 1.6 倍才收；手势结束后平滑回到贴合。
-- **价格轴**：拖动拉伸、滚轮拉伸（转手动），双击回自动；左价格轴一样（只有主图那一段，下面几格的左边是空的）。
+- **价格轴**：拖动拉伸、滚轮拉伸（转手动），双击回自动；副价格轴一样（只有主图那一段，下面几格的那一边是空的）。锁着价格与 K 线比例时，
+  拉伸改的是被锁的比例，双击重新贴合再锁。
   **时间轴**：拖动缩放，双击复位视图。**分隔线**：拖动调窗格高度，双击复位。
 - **时间刻度**照 TradingView / lightweight-charts：每根按跨过的时间边界分级（年 > 月 > 日 > 整点 > 分钟 > 秒），
   对整段数据从高级别到低级别、同级从左到右挑，两个刻度至少隔 90px；平移只取可见段，缩放到「至少隔几根」变了才重挑。
 - **回到最新**照 TradingView：最新一根滚出视野时主图右下角淡入圆形按钮（离价格轴、时间轴各 12px），点了平滑滚回。
+- **导航按钮与窗格按钮**（照 TradingView 的 Canvas › Buttons，`src/view/nav-buttons.ts`、`pane-buttons.ts`，图形与成组的底在 `button-kit.ts`）：
+  按钮是图表根元素里的 DOM，不是画布，键盘、读屏、测试都认得；颜色走 `ChartColors`。选项 `buttons.navigation` / `buttons.pane` 定显示：
+  `always`、`hover`、`hidden`（不在 DOM 里）。`hover` 时导航按钮在指针进了图根元素后出现，窗格按钮只出现指针所在那一格的；
+  指针移到按钮上时十字线藏起。导航按钮：缩小 / 放大一次 1.25 倍（跟键盘 Ctrl + ↑ / ↓ 一样）、向左 / 右滚可见宽度的四分之一（补间，连点接着上一次的目标滚）、
+  重置（同 `resetView`）。窗格按钮：上移 / 下移（跟相邻的副图换位）、折叠 / 展开、最大化 / 还原；首格不能上移，末格不能下移。
+  点按钮时图先改、再发 `PaneChange` 给宿主存；折叠的细条两边的分隔线拖不动，细条上的价格轴不响应。
 - **单击 / 双击**：拖过 3px 的松手不算单击；坐标轴上不发事件。
 - **拖可画层**（照 TradingView 拖委托线、告警线）：按在命中结果带 `drag` 的可画层上（如开了 `draggable` 的价格线），
   挪过 3px 才算拖，这时不平移图表，指针的位置交给它（限在窗格里）；松手调 `end`，Esc 或指针被打断调 `cancel`。没挪过算单击。
+- **光标**（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：绘图区里的鼠标指针由
+  `crosshair.mode` 定（`src/view/cursors.ts`）。`normal` 是十字线，指针是十字；`hidden` 是帮助中心说的 "The classic arrow without a crosshair"，
+  系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取
+  `colors.crosshairLabel`，随主题走）。圆点用 CSS 图片指针而不画在画布上：指针本身就是点，没有画布晚一帧的拖尾。
+  三种都不影响其余区域：命中的可画层用它自己的指针，拖图是抓手，价格轴、时间轴、分隔线照旧；选项改了（`optionsChanged`），
+  鼠标停着不动也马上换（`Interaction.refreshCursor`）。`dot`、`hidden` 不画十字线，十字线事件（图例读数）照常发。
+- **十字线吸附**（`crosshair.snap`，取价在 `src/model/crosshair-snap.ts`，应用在 `chart-view.ts` 的 `snapped`）：只在画着十字线（`normal`）、
+  指针在主图里时吸；横线挪到指针所在那根柱的开高低收之一，竖线仍在柱的正中。候选价全换成像素、按离指针的像素距离取最近的
+  （照 lightweight-charts 5.2.1 的 `Magnet` / `MagnetOHLC`，2026-10-10 读自它的 `src/model/magnet.ts`）；画着开高低收的图型候选是四个价，
+  高低柱是高低，`hlcArea` 是高低收，线与面积只有收盘价（吸到看不见的价没有意义）。`weak` 只在最近的候选离指针不到 10px 时吸，`strong` 一律吸
+  （弱 / 强的分法照 TradingView 的磁吸："Strong magnet" 无论多远，"Weak magnet" 靠近才吸，2026-10-10 读自帮助中心
+  "Drawing points don't snap to OHLC values correctly"；那页没给距离，10px 是我们自己定的，常量 `WEAK_SNAP_PX`）。
+  那页讲的是绘图的点，把同一套规则用在十字线上是我们的取舍。吸附在 view 里把十字线的 y 换成吸附后的位置，再交给 `drawOverlay` 与事件，
+  所以画出来的横线、价格标签和事件里的 `price`、`y` 是同一个价；存着的仍是指针的 y，价格轴动、最新一根变时每帧按新的位置重算。
+  宿主用 `setCrosshair` 摆的不吸，副图里不吸。

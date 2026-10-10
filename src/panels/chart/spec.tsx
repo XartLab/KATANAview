@@ -1,7 +1,6 @@
 import {
   CalendarDays,
   Camera,
-  ChartCandlestick,
   Eye,
   Grid3x3,
   LayoutGrid,
@@ -13,6 +12,7 @@ import {
   Pencil,
   Scaling,
   Settings,
+  TableProperties,
 } from 'lucide-react'
 import { parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
@@ -24,7 +24,10 @@ import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '..
 import { Segmented } from '../../ui/Segmented'
 import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
+import { canvasFields } from './canvas-appearance'
+import { ChartTypeIcon } from './ChartTypeIcon'
 import { ALL_DRAWING_TOOLS } from './drawings'
+import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
@@ -35,6 +38,7 @@ import {
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
+  FOOTPRINT_PRESETS,
   ORDER_FLOW_MINUTES,
   ORDER_FLOW_SHAPES,
   ORDER_FLOW_TRADES,
@@ -42,15 +46,16 @@ import {
   TPO_DISPLAY,
   TPO_PERIODS,
   CHART_TYPE_GROUPS,
+  CHART_TYPE_KEYS,
   CHART_TYPES,
   choice,
+  chooseChartType,
+  chooseFootprint,
   COLOR_HINT,
   CURSORS,
   hideEntries,
   labelOf,
-  scaleEntries,
   SCALES,
-  SESSIONS,
   set,
   timeframeLabel,
   TIMEFRAMES,
@@ -69,8 +74,10 @@ import {
   shortLabel,
 } from './timeframes'
 import { saveScreenshot } from './LiveChart'
+import { lastPriceFields, lineChartFields } from './style-appearance'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
+import { PRICE_SIDES, scaleEntries } from './price-scale'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -78,6 +85,12 @@ import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompa
 
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
+
+const BUTTON_MODES = [
+  ['always', '总是'],
+  ['hover', '悬停'],
+  ['hidden', '隐藏'],
+] as const
 
 const fields: FieldSpec[] = [
   {
@@ -167,6 +180,16 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
+  {
+    key: 'showDataWindow',
+    label: '数据窗口',
+    tab: 'pane',
+    type: 'bool',
+    default: false,
+    tip: '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
+  },
+  // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
+  { key: 'maximizedPane', label: '最大化的窗格', tab: 'layout', type: 'text', default: '', maxLength: 64 },
 
   {
     key: 'precision',
@@ -206,12 +229,22 @@ const fields: FieldSpec[] = [
   },
 
   { key: 'chartType', label: '图表类型', tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  {
+    key: 'favoriteChartTypes',
+    label: '收藏的图表类型',
+    tab: 'chartType',
+    type: 'multi',
+    default: [],
+    options: CHART_TYPES,
+  },
   { key: 'upBody', label: '上涨实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'downBody', label: '下跌实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'upBorder', label: '上涨边框', tab: 'style', type: 'color', default: '' },
   { key: 'downBorder', label: '下跌边框', tab: 'style', type: 'color', default: '' },
   { key: 'upWick', label: '上涨影线', tab: 'style', type: 'color', default: '' },
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
+  // 线类图的颜色与线宽（字段与映射在 style-appearance.ts）。
+  ...lineChartFields,
   {
     key: 'grid',
     label: '网格',
@@ -239,17 +272,73 @@ const fields: FieldSpec[] = [
     ],
     tip: '可见范围的最高最低价，或每个波段的高低点与涨跌幅',
   },
-  { key: 'cursor', label: '鼠标', tab: 'style', type: 'enum', default: 'crosshair', options: CURSORS },
+  {
+    key: 'cursor',
+    label: '鼠标',
+    tab: 'style',
+    type: 'enum',
+    default: 'crosshair',
+    options: CURSORS,
+    tip: '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+  },
   { key: 'showVolume', label: '成交量', tab: 'style', type: 'bool', default: true },
   { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
   { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
   { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
 
+  // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
+  ...canvasFields,
+  // 图上的按钮（照 TradingView 的 Canvas › Buttons，排在画布页的最后）。
+  {
+    key: 'navButtons',
+    label: '导航按钮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现',
+  },
+  {
+    key: 'paneButtons',
+    label: '窗格按钮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+  },
+
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
   { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'autoScale', label: '自动缩放', tab: 'priceAxis', type: 'bool', default: true },
+  {
+    key: 'lockPriceRatio',
+    label: '锁定价格与 K 线比例',
+    tab: 'priceAxis',
+    type: 'bool',
+    default: false,
+    tip: '缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例',
+  },
+  {
+    key: 'scalePriceOnly',
+    label: '只按主图缩放',
+    tab: 'priceAxis',
+    type: 'bool',
+    default: false,
+    tip: '价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去',
+  },
+  {
+    key: 'priceScaleSide',
+    label: '价格轴位置',
+    tab: 'priceAxis',
+    type: 'enum',
+    default: 'right',
+    options: PRICE_SIDES,
+  },
   { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
+  // 现价线的颜色与线型（字段与映射在 style-appearance.ts）。
+  ...lastPriceFields,
   { key: 'axisPrevClose', label: '昨收', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   {
@@ -274,30 +363,9 @@ const fields: FieldSpec[] = [
     options: [
       ['local', '本地'],
       ['utc', 'UTC'],
-      ['exchange', '交易所'],
     ],
   },
   { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
-  { key: 'sessionBands', label: '时段色带', tab: 'timeAxis', type: 'bool', default: false },
-  { key: 'extendedShading', label: '盘前盘后阴影', tab: 'timeAxis', type: 'bool', default: true },
-
-  { key: 'session', label: '交易会话', tab: 'sessions', type: 'enum', default: '24/7', options: SESSIONS },
-  {
-    key: 'marketSessions',
-    label: '显示市场时段',
-    tab: 'sessions',
-    type: 'multi',
-    default: [],
-    options: [
-      ['ny', '纽约'],
-      ['london', '伦敦'],
-      ['tokyo', '东京'],
-      ['cme', 'CME Globex'],
-    ],
-  },
-
-  { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
-  { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
   {
     key: 'footprintContent',
@@ -591,6 +659,7 @@ const fields: FieldSpec[] = [
       ['weak', '弱'],
       ['strong', '强'],
     ],
+    tip: '十字线的横线吸到指着那根柱的开高低收（弱：10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时有效；绘图的点还不能吸',
   },
   { key: 'keepDrawing', label: '保持绘图模式', tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: '锁定全部绘图', tab: 'drawing', type: 'bool', default: false },
@@ -607,32 +676,126 @@ const fields: FieldSpec[] = [
   },
 ]
 
-/**
- * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
- */
-function chooseChartType(ctx: PanelContext, id: string) {
-  set(ctx, 'chartType', id)
-  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time')
-    set(ctx, 'timeframe', 'M30')
+/** 图型下拉里 Footprint ▸ 的子菜单：内容与显示方式几项（带快捷键）、分隔线、Footprint 设置…。 */
+const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
+  const footprint = ctx.settings.chartType === 'footprint'
+  return [
+    ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
+      type: 'item',
+      label: preset.label,
+      keys: preset.keys,
+      checked:
+        footprint &&
+        (preset.content
+          ? ctx.settings.footprintContent === preset.content
+          : ctx.settings.footprintMode === preset.mode),
+      onSelect: () => chooseFootprint(ctx, preset),
+    })),
+    { type: 'separator' },
+    { type: 'item', label: 'Footprint 设置…', onSelect: () => ctx.openSettings('footprint') },
+  ]
 }
 
-const chartTypeEntries = (ctx: PanelContext): MenuEntry[] =>
-  CHART_TYPE_GROUPS.flatMap(([name, ids], index): MenuEntry[] => [
-    ...(index ? [{ type: 'separator' } as const] : []),
-    ...ids.map((id): MenuEntry => ({
-      type: 'item',
+/**
+ * 图型下拉照 TradingView：按组排、组间分隔线，每行右边一颗收藏星，有快捷键的标出键。Footprint 一项带子菜单（照 ATAS 的 Footprint ▸），
+ * 点这一行本身是切到 Footprint，子菜单里再选内容。
+ */
+const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
+  const favorites = ctx.settings.favoriteChartTypes as string[]
+  const row = (id: string): MenuEntry => {
+    const common = {
       label: labelOf(CHART_TYPES, id),
-      hint: index === 0 && id === ids[0] ? name : undefined,
+      icon: <ChartTypeIcon id={id} />,
+      keys: CHART_TYPE_KEYS[id],
       checked: ctx.settings.chartType === id,
+      favorite: {
+        on: favorites.includes(id),
+        onToggle: () =>
+          set(
+            ctx,
+            'favoriteChartTypes',
+            favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id],
+          ),
+      },
       onSelect: () => chooseChartType(ctx, id),
-    })),
+    }
+    return id === 'footprint'
+      ? { type: 'submenu', ...common, entries: footprintEntries(ctx) }
+      : { type: 'item', ...common }
+  }
+  return CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
+    ...(index ? [{ type: 'separator' } as const] : []),
+    ...ids.map(row),
   ])
+}
+
+/**
+ * 工具条上的图型按钮，照 TradingView 顶部的 Bar's style（2026-10-10 在 tradingview.com 读 DOM，记在 #226）：
+ * 收藏的图型是只有图标的按钮（悬停提示与 aria-label 写名字，当前这个按下），后面跟一个只有 ▾ 的下拉按钮；
+ * 只收藏一个时就这一个按钮，点它开图型下拉；一个都没收藏时是当前图型的图标加 ▾。
+ * 收藏与下拉是同一个工具槽：窄了一起进 ⋮（⋮ 里是图型子菜单），不会只剩一半。
+ */
+const chartTypeButtons = (ctx: PanelContext) => {
+  const favorites = ctx.settings.favoriteChartTypes as string[]
+  const current = String(ctx.settings.chartType)
+  const entries = chartTypeEntries(ctx)
+  if (favorites.length === 1)
+    return (
+      <DropdownTool
+        title={labelOf(CHART_TYPES, favorites[0])}
+        className={current === favorites[0] ? 'is-on' : undefined}
+        label={<ChartTypeIcon id={favorites[0]} />}
+        entries={entries}
+      />
+    )
+  const title = `图表类型：${labelOf(CHART_TYPES, current)}`
+  if (favorites.length === 0)
+    return (
+      <DropdownTool
+        title={title}
+        label={
+          <>
+            <ChartTypeIcon id={current} />
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={entries}
+      />
+    )
+  return (
+    <>
+      <span role="group" aria-label="收藏的图表类型" className="kc-tool-favorites">
+        {favorites.map((id) => (
+          <ToolButton
+            key={id}
+            label={labelOf(CHART_TYPES, id)}
+            pressed={current === id}
+            onClick={() => chooseChartType(ctx, id)}
+          >
+            <ChartTypeIcon id={id} />
+          </ToolButton>
+        ))}
+      </span>
+      <DropdownTool
+        title={title}
+        className="kc-tool-caret"
+        label={
+          <span className="kc-caret" aria-hidden="true">
+            ▾
+          </span>
+        }
+        entries={entries}
+      />
+    </>
+  )
+}
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
     label: '叠加品种…',
-    keys: 'Shift+C',
     onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }),
   },
   {
@@ -726,23 +889,11 @@ const tools: ToolSpec[] = [
     id: 'chartType',
     label: '图表类型',
     side: 'left',
-    render: (ctx) => (
-      <DropdownTool
-        title={`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`}
-        label={
-          <>
-            <ChartCandlestick />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        entries={chartTypeEntries(ctx)}
-      />
-    ),
+    render: (ctx) => chartTypeButtons(ctx),
     menu: (ctx) => ({
       type: 'submenu',
       label: `图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
+      icon: <ChartTypeIcon id={String(ctx.settings.chartType)} />,
       entries: chartTypeEntries(ctx),
     }),
   },
@@ -840,6 +991,27 @@ const tools: ToolSpec[] = [
       label: '对象树',
       keys: 'Alt+Shift+O',
       onSelect: () => ctx.openPanelDialog('objects'),
+    }),
+  },
+  {
+    id: 'dataWindow',
+    label: '数据窗口',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="数据窗口"
+        title="数据窗口：十字线那一根的读数，停靠在图的右侧"
+        pressed={ctx.settings.showDataWindow === true}
+        onClick={() => toggle(ctx, 'showDataWindow')}
+      >
+        <TableProperties />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '数据窗口',
+      checked: ctx.settings.showDataWindow === true,
+      onSelect: () => toggle(ctx, 'showDataWindow'),
     }),
   },
   {
@@ -980,26 +1152,24 @@ const tools: ToolSpec[] = [
     id: 'goToDate',
     label: '转到日期',
     side: 'right',
-    render: () => (
-      <ToolButton label="转到日期" title={`转到日期 Alt+G（${NO_DATA}）`} disabled onClick={() => {}}>
+    render: (ctx) => (
+      <ToolButton
+        label="转到日期"
+        title={ctx.instance.symbol ? '转到日期 Alt+G' : `转到日期（${NO_DATA}）`}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => ctx.openPanelDialog('goToDate')}
+      >
         <CalendarDays />
       </ToolButton>
     ),
-    menu: () => ({ type: 'item', label: '转到日期', hint: NO_DATA, disabled: true, onSelect: () => {} }),
-  },
-  {
-    id: 'session',
-    label: '交易会话',
-    side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        title="交易会话"
-        label={labelOf(SESSIONS, ctx.settings.session)}
-        entries={choice(ctx, 'session', SESSIONS)}
-        className="kc-tool-text"
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '交易会话', entries: choice(ctx, 'session', SESSIONS) }),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '转到日期',
+      keys: 'Alt+G',
+      hint: ctx.instance.symbol ? undefined : NO_DATA,
+      disabled: ctx.instance.symbol === null,
+      onSelect: () => ctx.openPanelDialog('goToDate'),
+    }),
   },
   {
     id: 'settings',
@@ -1021,10 +1191,9 @@ export const chartSpec: PanelSpec = {
     ['pane', '面板'],
     ['source', '来源'],
     ['style', '样式'],
+    ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'],
-    ['events', '事件'],
     ['footprint', 'Footprint'],
     ['tpo', 'TPO'],
     ['orderFlow', 'Order Flow'],
@@ -1052,6 +1221,7 @@ export const chartSpec: PanelSpec = {
   dialogs: {
     indicators: IndicatorDialog,
     objects: ObjectTreeDialog,
+    goToDate: GoToDateDialog,
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
   },

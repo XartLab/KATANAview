@@ -33,7 +33,7 @@ describe('比较的品种', () => {
     ])
   })
 
-  it('图上怎么画：主图价格轴的在 right；新价格坐标轴第一个在左轴、后面的各自一条叠加轴；没存的、存的值不合法按默认；没写品种的不画', () => {
+  it('图上怎么画：主图价格轴的在主价格轴那一边（默认 right）；新价格坐标轴第一个在另一边、后面的各自一条叠加轴；没存的、存的值不合法按默认；没写品种的不画', () => {
     const layers: Layer[] = [
       layer('a', { symbol: SIM2 }),
       { id: 'rsi', ref: 'rsi', hidden: false },
@@ -47,6 +47,16 @@ describe('比较的品种', () => {
       { id: 'b', symbol: 'SIM3USDT@sim', style: 'candles', color: '#123456', priceScaleId: 'left', hidden: true },
       { id: 'c', symbol: 'SIM4USDT@sim', style: 'line', color: '#3c86d8', priceScaleId: 'compare-c', hidden: false },
     ])
+  })
+
+  it('主价格轴在左边：主图价格轴的比较品种跟到 left，新价格坐标轴的第一个换到 right', () => {
+    const layers: Layer[] = [
+      layer('a', { symbol: SIM2 }),
+      layer('b', { symbol: 'SIM3USDT@sim', axis: 'new' }),
+      layer('c', { symbol: 'SIM4USDT@sim', axis: 'new' }),
+    ]
+    expect(compareViews(layers, 'left').map((view) => view.priceScaleId)).toEqual(['left', 'right', 'compare-c'])
+    expect(compareViews(layers, 'right').map((view) => view.priceScaleId)).toEqual(['right', 'left', 'compare-c'])
   })
 
   it('图表面板：比较图层叫「比较 代码」、不进「最近使用的指标」、设置里改坐标轴 / 样式 / 颜色', () => {

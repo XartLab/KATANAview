@@ -17,11 +17,11 @@ type Open = {
   symbol?: string | null
   settings?: Record<string, unknown>
   columns?: { id: string; visible: boolean; width: number }[]
-  layers?: { id: string; ref: string; hidden: boolean; params?: Record<string, unknown> }[]
+  layers?: { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: Record<string, unknown> }[]
   connect?: boolean
   width?: number
   height?: number
-  /** 在面板上面挂工具条（测工具条上的下拉与面板）。 */
+  /** 在主体上面画面板的工具条（默认不画）。 */
   toolbar?: boolean
   time?: number
   group?: string

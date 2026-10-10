@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   chartRule,
+  crosshairOptions,
   footprintOptions,
   orderFlowOptions,
   orderFlowWindow,
@@ -105,5 +106,25 @@ describe('Order Flow 的设置', () => {
         orderFlowLine: false,
       }),
     ).toEqual({ shape: 'rectangles', minVolume: 2.5, size: 200, small: false, line: false })
+  })
+})
+
+describe('光标与磁吸 → 十字线选项', () => {
+  it('默认是不吸附的十字线', () => {
+    expect(crosshairOptions({})).toEqual({ mode: 'normal', snap: 'off' })
+    expect(crosshairOptions({ cursor: 'crosshair', magnet: 'off' })).toEqual({ mode: 'normal', snap: 'off' })
+  })
+
+  it('圆点是 dot，箭头是 hidden（都不画线）；不认识的光标按十字线', () => {
+    expect(crosshairOptions({ cursor: 'dot' }).mode).toBe('dot')
+    expect(crosshairOptions({ cursor: 'arrow' }).mode).toBe('hidden')
+    expect(crosshairOptions({ cursor: 'demonstration' }).mode).toBe('normal')
+  })
+
+  it('磁吸的弱、强原样传给引擎，别的值当关', () => {
+    expect(crosshairOptions({ magnet: 'weak' }).snap).toBe('weak')
+    expect(crosshairOptions({ magnet: 'strong' }).snap).toBe('strong')
+    expect(crosshairOptions({ magnet: 'always' }).snap).toBe('off')
+    expect(crosshairOptions({ magnet: true }).snap).toBe('off')
   })
 })

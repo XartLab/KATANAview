@@ -2,7 +2,7 @@ import type { Bar } from '../model/types'
 import type { StudyMarks } from '../studies/types'
 import { wickWidth } from './candle-geometry'
 import { drawCandles } from './candles'
-import { px, withAlpha, type Ctx } from './canvas'
+import { lineSeriesColor, px, withAlpha, type Ctx } from './canvas'
 import { drawFootprint } from './footprint'
 import { drawOrderFlow } from './order-flow'
 import { barLeft, barWidth, type Frame } from './frame'
@@ -63,6 +63,10 @@ export function drawSeries(
       return drawTpo(ctx, frame, extent)
     case 'orderFlow':
       return drawOrderFlow(ctx, frame, extent)
+    case 'hidden':
+      // 照 ATAS 的 Hidden（help.atas.net「Chart display modes」，2026-10-10 读）：不画主图的价格，指标与对象照画；
+      // 主序列的数据还在，价格轴仍按 K 线的高低缩放（图型不在 CLOSE_ONLY 里）。
+      return
   }
 }
 
@@ -150,15 +154,17 @@ function padded(frame: Frame, extent: { from: number; to: number }) {
 function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr } = frame.layout
   const range = padded(frame, extent)
-  ctx.strokeStyle = frame.options.colors.line
-  ctx.lineWidth = 2 * dpr
+  const { colors, lineWidth } = frame.options
+  ctx.strokeStyle = lineSeriesColor(colors)
+  ctx.lineWidth = lineWidth * dpr
   ctx.lineJoin = 'round'
   ctx.beginPath()
   closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step')
   ctx.stroke()
   if (frame.options.seriesType !== 'lineMarkers') return
-  const radius = Math.max(2, Math.min(4, frame.time.barSpacing * 0.25)) * dpr
-  ctx.fillStyle = frame.options.colors.line
+  // 标记不小于线宽，不然线粗了标记被线盖住。
+  const radius = Math.max(2, lineWidth, Math.min(4, frame.time.barSpacing * 0.25)) * dpr
+  ctx.fillStyle = lineSeriesColor(colors)
   for (let index = range.from; index <= range.to; index++) {
     ctx.beginPath()
     ctx.arc(frame.time.xOf(index) * dpr, frame.price.yOf(frame.bars[index].close) * dpr, radius, 0, Math.PI * 2)
@@ -169,7 +175,7 @@ function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) 
 function drawArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr, paneHeight } = frame.layout
   const range = padded(frame, extent)
-  const color = frame.options.colors.line
+  const color = lineSeriesColor(frame.options.colors)
   const gradient = ctx.createLinearGradient(0, 0, 0, paneHeight * dpr)
   gradient.addColorStop(0, withAlpha(color, 0.28))
   gradient.addColorStop(1, withAlpha(color, 0))

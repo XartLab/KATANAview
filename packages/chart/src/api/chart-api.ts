@@ -1,11 +1,12 @@
 import type { UpdateKind } from '../model/bars'
-import type { PaneInfo } from '../model/panes'
+import type { PaneChange, PaneInfo, PaneLayout } from '../model/panes'
 import type { AddedSeriesType, SeriesOptions } from '../model/series'
 import type {
   Bar,
   BidAsk,
   ChartMouseEvent,
   ChartOptions,
+  ChartRegion,
   CrosshairEvent,
   DeepPartial,
   ExternalCrosshair,
@@ -13,7 +14,7 @@ import type {
 } from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
-import type { StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
+import type { StudyData, StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
 
 // 图表的公开接口（照 lightweight-charts 的 IChartApi，只参考设计不抄代码）。宿主应用只经它驱动引擎。
 
@@ -74,13 +75,33 @@ export type ChartApi = {
   scrollToRealtime(): void
   resetView(): void
   fitContent(): void
+  /** 主图价格轴开 / 关自动缩放；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 */
   setAutoScale(on: boolean): void
   /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
   setStudies(specs: readonly StudySpec[]): void
   panes(): readonly PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  /**
+   * 副图窗格的顺序、折叠与最大化（照 TradingView 的窗格按钮）。顺序就是 setStudies 里副图指标的先后；折叠与最大化按副图指标 id，
+   * 用 setPaneLayout 放进来：折叠的格收成一条细条（不画内容，宿主的图例还能贴在上面），最大化的格占满，其余格（含主图）收成细条，
+   * 还原后各格自己的折叠还在。id 不认识的先留着，指标建出来就生效。主图自己不能折叠。
+   * 图上的按钮由选项 `buttons.pane` 决定显示不显示；点了按钮图先改，再经 subscribePaneChanges 告诉宿主，宿主存下来，
+   * 下次 setStudies / setPaneLayout 原样放回来（放回来的跟图上一样时什么也不变）。
+   */
+  paneLayout(): PaneLayout
+  /** 放进折叠与最大化；不发 subscribePaneChanges。 */
+  setPaneLayout(layout: PaneLayout): void
+  /** 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾、不是副图什么也不做。 */
+  movePane(id: string, delta: -1 | 1): void
+  /**
+   * 窗格改了：move 是副图跟相邻的一格换了位（宿主把指标的先后存成这样）；layout 是新的折叠与最大化。
+   * 只有在图上点按钮或调 movePane 才发；宿主自己 setStudies、setPaneLayout 放进来的不发。
+   */
+  subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   /** index 为 null 时读最新一根。 */
   studyReadout(index: number | null): StudyReadout[]
+  /** 图上看得见的指标每条线在每根 K 线上的原值（导出数据用），不做图例上的缩写；见 StudyData。 */
+  studyData(): StudyData[]
   /** 在图上直接改了指标参数（拖表格副图的行名排序）：宿主把 inputs 并进那个指标的参数，再 setStudies。 */
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   screenshot(): HTMLCanvasElement
@@ -96,6 +117,8 @@ export type ChartApi = {
   timeToCoordinate(time: number): number | null
   /** x 处那根 K 线的开盘时间；那里没有 K 线返回 null。 */
   coordinateToTime(x: number): number | null
+  /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：绘图区、价格轴（哪一边、哪一格）、时间轴等。 */
+  regionAt(x: number, y: number): ChartRegion
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void

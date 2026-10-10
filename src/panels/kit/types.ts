@@ -50,8 +50,11 @@ export type LayerInput =
   | { key: string; label: string; type: 'bool'; default: boolean }
   | { key: string; label: string; type: 'color'; default: string }
 
-/** 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。 */
-export type Layer = { id: string; ref: string; hidden: boolean; params?: LayerParams }
+/**
+ * 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。
+ * collapsed：副图收成细条（只存 true；没有副图的图层上没有意义）。
+ */
+export type Layer = { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: LayerParams }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = {
@@ -92,7 +95,9 @@ export type PanelAction =
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
   | { type: 'addLayer'; ref: string; params?: LayerParams }
-  | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean; params?: LayerParams }
+  | { type: 'layer'; id: string; hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams }
+  /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
+  | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   | {
@@ -148,17 +153,36 @@ export type ShellDialog =
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
+/**
+ * 行右边的收藏星（照 TradingView 图型下拉的星）：点星只改收藏，不选这一行、不关菜单。
+ * 星的 aria-label 是「收藏：<行名>」/「取消收藏：<行名>」。
+ */
+export type MenuFavorite = { on: boolean; onToggle: () => void }
+
 export type MenuEntry =
   | {
       type: 'item'
       label: string
+      /** 行首的小图标（照 TradingView 图型下拉的图标列）。 */
+      icon?: ReactNode
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
       hint?: string
       keys?: string
+      favorite?: MenuFavorite
     }
-  | { type: 'submenu'; label: string; entries: MenuEntry[] }
+  | {
+      type: 'submenu'
+      label: string
+      icon?: ReactNode
+      entries: MenuEntry[]
+      /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
+      onSelect?: () => void
+      checked?: boolean
+      keys?: string
+      favorite?: MenuFavorite
+    }
   | { type: 'separator' }
 
 export type ToolSpec = {
