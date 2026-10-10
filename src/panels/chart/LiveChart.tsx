@@ -15,14 +15,16 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
+import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
+import { canvasOptions } from './canvas-appearance'
 import type { CompareView } from './compare'
-import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
+import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, timeframeLabel, tpoOptions, type PriceGrid } from './shared'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
 
@@ -58,11 +60,12 @@ function token(name: string, fallback: string) {
 
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
-/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。 */
+/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期）。 */
 export function chartOptions(
   settings: Record<string, unknown>,
   grid: PriceGrid | null,
   replay = false,
+  title = '',
 ): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
@@ -72,6 +75,12 @@ export function chartOptions(
   const footprint = settings.chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
   const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
+  // 设置 › 画布：十字线、分隔线、水印、坐标轴文字（canvas-appearance.ts）。
+  const canvas = canvasOptions(
+    settings,
+    { ink: token('--ink-100', '#ede6d6'), fontFamily: token('--font-sans', 'system-ui, sans-serif') },
+    title,
+  )
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
     precision:
@@ -83,8 +92,6 @@ export function chartOptions(
       text: token('--ink-300', '#8f887a'),
       textMuted: token('--ink-400', '#4a453c'),
       grid: 'rgba(255,255,255,0.045)',
-      axisLine: 'rgba(255,255,255,0.08)',
-      crosshair: 'rgba(237,230,214,0.4)',
       crosshairLabel: token('--bg-400', '#26231e'),
       crosshairLabelText: token('--ink-100', '#ede6d6'),
       up: upBody,
@@ -99,6 +106,7 @@ export function chartOptions(
       // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
+      ...canvas.colors,
     },
     priceScale: {
       mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
@@ -112,7 +120,7 @@ export function chartOptions(
     timeScale: footprint
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
-    crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal' },
+    crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal', ...canvas.crosshair },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
@@ -134,7 +142,8 @@ export function chartOptions(
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
-    font: `11px ${token('--font-sans', 'system-ui, sans-serif')}`,
+    font: canvas.font,
+    watermark: canvas.watermark,
     footprint: footprintOptions(settings, grid),
     tpo: tpoOptions(settings),
     orderFlow: orderFlowOptions(settings),
@@ -220,9 +229,11 @@ export function LiveChart({
   const series = useRef(new Map<string, CompareEntry>())
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
+  // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
+  const title = `${parseSymbolRef(symbol).code}, ${timeframeLabel(ctx)}`
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => {
@@ -234,8 +245,8 @@ export function LiveChart({
   }, [id])
 
   useEffect(() => {
-    api?.applyOptions(chartOptions(ctx.settings, grid, replay))
-  }, [api, ctx.settings, grid, replay])
+    api?.applyOptions(chartOptions(ctx.settings, grid, replay, title))
+  }, [api, ctx.settings, grid, replay, title])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
