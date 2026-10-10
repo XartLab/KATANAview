@@ -11,23 +11,23 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 ## 统计
 
-| 节 | 行数 | 有 | 部分 | 没有 | 等后端 |
-|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 |
-| 2. Chart（图表） | 121 | 56 | 30 | 32 | 3 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 |
-| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 |
-| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 |
-| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 |
-| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 |
-| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 |
-| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 |
-| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 |
-| **合计** | **981** | **154** | **132** | **449** | **246** |
+| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 6 | 15 | 14 | 0 |
+| 2. Chart（图表） | 121 | 56 | 30 | 32 | 3 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
+| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
+| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
+| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 | 0 |
+| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
+| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 17 | 23 | 4 | 0 |
+| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
+| 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
+| 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
+| **合计** | **981** | **154** | **132** | **449** | **246** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
