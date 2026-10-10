@@ -33,3 +33,74 @@ describe('按可见范围算的指标', () => {
     expect(sma.output).toBe(before)
   })
 })
+
+describe('指标逐根的原值（导出数据）', () => {
+  const closes = [10, 11, 12, 13, 14, 15]
+  const series: Bar[] = closes.map((close, index) => ({
+    time: index * 60_000,
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 20_000 + index,
+  }))
+  const modelWith = (specs: Parameters<ChartModel['setStudies']>[0]) => {
+    const model = new ChartModel({})
+    model.setData(series)
+    model.setStudies(specs)
+    return model
+  }
+
+  it('每条线一列、长度等于 K 线数；没有值的那几根是 null', () => {
+    const [sma] = modelWith([{ id: 'ma', type: 'sma', inputs: { length: 3 } }]).studyData()
+    // 叠加在主图的指标跟价格同一个小数位（这里的价都是整数，图的精度是 0）。
+    expect(sma).toMatchObject({ id: 'ma', pane: 'main', precision: 0 })
+    expect(sma.plots).toHaveLength(1)
+    expect(sma.plots[0]).toMatchObject({ key: 'sma', title: 'SMA' })
+    expect(sma.plots[0].values).toEqual([null, null, 11, 12, 13, 14])
+  })
+
+  it('副图指标给原值，不做图例上的 K / M 缩写；precision 是指标自己的小数位', () => {
+    const model = modelWith([{ id: 'obv', type: 'obv' }])
+    const [obv] = model.studyData()
+    expect(obv).toMatchObject({ id: 'obv', pane: 'obv', precision: 0 })
+    const last = obv.plots[0].values.at(-1)!
+    expect(last).toBeGreaterThanOrEqual(10_000)
+    expect(Number.isInteger(last)).toBe(true)
+    // 图例读数这时已经缩写成 "xxK"：导出不能拿它当值。
+    expect(model.studyReadout(null)[0].values[0].text).toMatch(/K$/)
+  })
+
+  it('平移过的线（一目均衡表的迟行线、先行带）按图例读数的意思对齐到它显示的那根', () => {
+    const model = modelWith([
+      { id: 'ich', type: 'ichimoku', inputs: { conversion: 2, base: 3, spanB: 4, displacement: 3 } },
+    ])
+    const [ichimoku] = model.studyData()
+    const lagging = ichimoku.plots.find((plot) => plot.key === 'lagging')!
+    const spanA = ichimoku.plots.find((plot) => plot.key === 'spanA')!
+    // 迟行线是收盘价往左挪 2 根：第 k 根上显示的是第 k + 2 根的收盘价，最后两根没有。
+    expect(lagging.values).toEqual([12, 13, 14, 15, null, null])
+    // 先行带往右挪 2 根：前两根没有；每一根上每条线的值都跟图例读数写的一致。
+    expect(spanA.values.slice(0, 2)).toEqual([null, null])
+    for (let index = 0; index < series.length; index++)
+      for (const plot of ichimoku.plots) {
+        const value = plot.values[index]
+        const text = model.studyReadout(index)[0].values.find((item) => item.key === plot.key)!.text
+        expect(text).toBe(value === null ? '—' : value.toFixed(ichimoku.precision))
+      }
+  })
+
+  it('隐藏的指标（visible: false）不在里面', () => {
+    const model = modelWith([
+      { id: 'a', type: 'sma', inputs: { length: 2 } },
+      { id: 'b', type: 'sma', inputs: { length: 3 }, visible: false },
+    ])
+    expect(model.studyData().map((study) => study.id)).toEqual(['a'])
+  })
+
+  it('没有数据时每条线是空的', () => {
+    const model = new ChartModel({})
+    model.setStudies([{ id: 'ma', type: 'sma' }])
+    expect(model.studyData()[0].plots[0].values).toEqual([])
+  })
+})

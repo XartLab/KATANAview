@@ -111,6 +111,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
     studyReadout: (index) => model.studyReadout(index),
+    studyData: () => model.studyData(),
     screenshot: view.screenshot,
     priceToCoordinate(value, id) {
       const pane = model.paneById(id)

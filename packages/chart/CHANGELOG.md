@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Indicator values for export.** `chart.studyData()` returns, for every visible indicator, the raw value of each of its
+  lines on every bar the chart holds, aligned to the main series and `null` where there is none. Lines that an
+  indicator shifts (Ichimoku's lagging span and leading spans) line up with the bar they are drawn on, exactly as the
+  legend reads them, and large numbers are not abbreviated the way the legend abbreviates them in a sub-pane. A host
+  uses it, with `mainSeries().bars()`, to write the chart's data to a file.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
