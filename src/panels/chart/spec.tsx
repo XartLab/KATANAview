@@ -51,7 +51,6 @@ import {
   labelOf,
   scaleEntries,
   SCALES,
-  SESSIONS,
   set,
   timeframeEntries,
   timeframeLabel,
@@ -262,30 +261,9 @@ const fields: FieldSpec[] = [
     options: [
       ['local', '本地'],
       ['utc', 'UTC'],
-      ['exchange', '交易所'],
     ],
   },
   { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
-  { key: 'sessionBands', label: '时段色带', tab: 'timeAxis', type: 'bool', default: false },
-  { key: 'extendedShading', label: '盘前盘后阴影', tab: 'timeAxis', type: 'bool', default: true },
-
-  { key: 'session', label: '交易会话', tab: 'sessions', type: 'enum', default: '24/7', options: SESSIONS },
-  {
-    key: 'marketSessions',
-    label: '显示市场时段',
-    tab: 'sessions',
-    type: 'multi',
-    default: [],
-    options: [
-      ['ny', '纽约'],
-      ['london', '伦敦'],
-      ['tokyo', '东京'],
-      ['cme', 'CME Globex'],
-    ],
-  },
-
-  { key: 'showEvents', label: '显示市场事件', tab: 'events', type: 'bool', default: true },
-  { key: 'eventGlyphs', label: '时间轴事件标记', tab: 'events', type: 'bool', default: true },
 
   {
     key: 'footprintContent',
@@ -980,20 +958,6 @@ const tools: ToolSpec[] = [
     menu: () => ({ type: 'item', label: '转到日期', hint: NO_DATA, disabled: true, onSelect: () => {} }),
   },
   {
-    id: 'session',
-    label: '交易会话',
-    side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        title="交易会话"
-        label={labelOf(SESSIONS, ctx.settings.session)}
-        entries={choice(ctx, 'session', SESSIONS)}
-        className="kc-tool-text"
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '交易会话', entries: choice(ctx, 'session', SESSIONS) }),
-  },
-  {
     id: 'settings',
     label: '设置',
     side: 'right',
@@ -1015,8 +979,6 @@ export const chartSpec: PanelSpec = {
     ['style', '样式'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
-    ['sessions', '市场时段'],
-    ['events', '事件'],
     ['footprint', 'Footprint'],
     ['tpo', 'TPO'],
     ['orderFlow', 'Order Flow'],
