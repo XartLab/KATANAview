@@ -630,6 +630,39 @@ describe('左价格轴', () => {
   })
 })
 
+describe('主价格轴在左边', () => {
+  /** 主价格轴在左：左列宽 60、右列没有（宽 0），绘图区还是 400。 */
+  function onLeft(): Frame {
+    const base = frame({ maxima: 'off', priceScale: { side: 'left' } })
+    return { ...base, layout: { ...base.layout, width: 460, axisWidth: 0, leftWidth: 60 } }
+  }
+
+  it('刻度字、现价标签画在左列：平移后的负坐标里，字靠绘图区右对齐；右边没有价格轴的底色', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, onLeft())
+    expect(calls.find((call) => call.op === 'translate')!.args).toEqual([60, 0])
+    const texts = calls.filter((call) => call.op === 'fillText')
+    // 刻度与现价都写在整张图的 60 − 6 − 5 = 49 处、也就是平移后的 −11。
+    expect(texts.find((call) => call.args[0] === '99.00')!.args[1]).toBe(-11)
+    const ticks = texts.filter((call) => /^\d+\.\d{2}$/.test(String(call.args[0])))
+    expect(ticks.length).toBeGreaterThan(3)
+    expect(ticks.every((call) => call.args[1] === -11)).toBe(true)
+    // 右列宽是 0：不在绘图区右边铺底色、画轴线。
+    expect(calls.some((call) => call.op === 'fillRect' && call.args[0] === 400)).toBe(false)
+    // 左列整列的底色在平移后从 −60 铺到 0。
+    expect(calls.some((call) => call.op === 'fillRect' && call.args[0] === -60 && call.args[2] === 60)).toBe(true)
+  })
+
+  it('十字线在主图里时，价格标签在左列', () => {
+    const { ctx, calls } = recorder()
+    const view = onLeft()
+    drawOverlay(ctx, view, { index: 1, y: 150 })
+    const label = calls.find((call) => call.op === 'fillText' && call.args[0] === view.price.priceAt(150).toFixed(2))
+    expect(label).toBeDefined()
+    expect(label!.args[1]).toBeLessThan(0)
+  })
+})
+
 describe('小工具', () => {
   it('副图数值：大数缩写', () => {
     expect(formatValue(1234.5, 2)).toBe('1234.50')

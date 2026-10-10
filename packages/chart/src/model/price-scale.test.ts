@@ -74,13 +74,13 @@ describe('价格轴：对数与百分比', () => {
 describe('价格轴：以 100 为基准', () => {
   it('第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比；标签是普通的数，不带符号与百分号', () => {
     const scale = make({ mode: 'indexed' })
-    scale.autoFit(90, 120, 100)
-    expect(scale.toT(100)).toBe(100)
-    expect(scale.toT(110)).toBeCloseTo(110)
-    expect(scale.toT(95)).toBeCloseTo(95)
-    expect(scale.format(110, 2)).toBe('110.00')
-    expect(scale.format(95, 2)).toBe('95.00')
-    expect(scale.format(100, 2)).toBe('100.00')
+    scale.autoFit(180, 240, 200)
+    expect(scale.toT(200)).toBe(100)
+    expect(scale.toT(220)).toBeCloseTo(110)
+    expect(scale.toT(190)).toBeCloseTo(95)
+    expect(scale.format(220, 2)).toBe('110.00')
+    expect(scale.format(190, 2)).toBe('95.00')
+    expect(scale.format(200, 2)).toBe('100.00')
   })
 
   it('基准不是 100 时按涨跌幅换算：基准 50 的品种涨到 55 是 110，跌到 40 是 80', () => {
@@ -96,8 +96,8 @@ describe('价格轴：以 100 为基准', () => {
 
   it('价格 ↔ 位置往返；刻度落在整齐的数上，y 对得上价格，基准那一格（100）有刻度', () => {
     const scale = make({ mode: 'indexed' })
-    scale.autoFit(95, 130, 100)
-    expect(scale.priceAt(scale.yOf(117.3))).toBeCloseTo(117.3)
+    scale.autoFit(237.5, 325, 250)
+    expect(scale.priceAt(scale.yOf(293.25))).toBeCloseTo(293.25)
     const ticks = scale.ticks(40)
     expect(ticks.length).toBeGreaterThan(2)
     for (const tick of ticks) {
@@ -105,7 +105,9 @@ describe('价格轴：以 100 为基准', () => {
       expect(Number(shown.toPrecision(3))).toBeCloseTo(shown, 9)
       expect(tick.y).toBeCloseTo(scale.yOf(tick.price))
     }
-    expect(ticks.map((tick) => scale.format(tick.price, 2))).toContain('100.00')
+    // 基准价 250 的那一格写 100，不是 250。
+    const base = ticks.find((tick) => scale.format(tick.price, 2) === '100.00')
+    expect(base?.price).toBeCloseTo(250)
   })
 
   it('跟百分比一样随基准直接到位：不走包络、不缓动', () => {
