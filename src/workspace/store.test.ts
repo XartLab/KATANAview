@@ -85,7 +85,7 @@ describe('控制台状态', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
-    controller.panelAction(a, { type: 'set', key: 'session', value: 'rth' })
+    controller.panelAction(a, { type: 'set', key: 'cursor', value: 'dot' })
     controller.panelAction(a, { type: 'template', op: 'add', name: '期货' })
     controller.panelAction(b, { type: 'template', op: 'load', name: '期货' })
     controller.panelAction(a, { type: 'template', op: 'rename', name: '期货', newName: 'ES' })
@@ -96,7 +96,7 @@ describe('控制台状态', () => {
     const created = controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find(
       (widget) => widget.id === c,
     )!
-    expect(created.config).toMatchObject({ template: 'ES', settings: { session: 'rth' } })
+    expect(created.config).toMatchObject({ template: 'ES', settings: { cursor: 'dot' } })
   })
 
   it('Agent 与 UI 走同一通道：describe 读到的就是界面状态，改动留日志', () => {
