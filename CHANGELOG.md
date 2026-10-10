@@ -318,3 +318,15 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+
+### Removed
+
+- **Chart settings that had nothing behind them.** The chart's "交易会话" (trading session: 24/7,
+  regular, extended) button and setting, the "市场时段" (market sessions) page with "显示市场时段",
+  the time axis's "盘前盘后阴影" (pre- and post-market shading) and "时段色带" (session bands), the
+  "事件" (events) page with "显示市场事件" and "时间轴事件标记", and the "交易所" (exchange) choice
+  of the time zone are gone. Choosing them changed nothing on the chart: trading hours, pre-market
+  hours and market events have to come from the data source and no data source provides them, and
+  "交易所" simply drew times in UTC. The time zone is now local or UTC. Saved workspaces that still
+  carry these settings open as before and ignore them; a chart saved with the "交易所" time zone
+  shows local time. They can return once a data source supplies the information.
