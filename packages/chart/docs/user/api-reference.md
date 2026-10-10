@@ -20,7 +20,7 @@
 | `screenshot()` | 主层 + 上层合成的一张画布。 |
 | `remove()` | 摘掉图、停掉所有监听与动画。 |
 | `element` | 图的根元素。 |
-| `attachDatafeed(chart, feed, options)` | 给主序列接数据源；`options.series` 给了就接到那个加上的序列上，往左补到主序列最早那一根。见 [数据源](datafeed.md#接到图上)。返回 `{ detach() }`。 |
+| `attachDatafeed(chart, feed, options)` | 给主序列接数据源；`options.series` 给了就接到那个加上的序列上，往左补到主序列最早那一根。见 [数据源](datafeed.md#接到图上)。返回 `{ detach(), loadUntil(time, options?) }`，后者往左补历史到指定时刻。 |
 
 序列的数据（`SeriesDataApi`，照 lightweight-charts 的 `ISeriesApi`）：
 
@@ -97,6 +97,7 @@
 |---|---|
 | `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible? }`；参数没变的不重算；注册表里没有的 `type` 忽略。 |
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
+| `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
 | `paneLayout()` / `setPaneLayout({ collapsed, maximized })` | 副图的折叠与最大化（照 TradingView 的窗格按钮），按副图指标的 id。`collapsed` 的格收成 28px 的细条：不画内容、刻度、价格标签、十字线，价格轴与它两边的分隔线不再响应，宿主的图例还能贴在细条上；`maximized` 的格占满，其余格（含主图）都收成细条，还原后各格自己的折叠还在。主图自己不能折叠。id 不认识的先留着，指标建出来就生效。`setPaneLayout` 不发 `subscribePaneChanges`，放进来的跟图上一样时什么也不变（宿主可以每次渲染都把存着的整份放进来）。 |
 | `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
@@ -192,7 +193,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 
 ## 其他导出
 
-`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
+`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
 `ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
 [数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、

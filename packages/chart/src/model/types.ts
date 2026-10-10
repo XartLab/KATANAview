@@ -252,7 +252,9 @@ export type ChartColors = {
   text: string
   textMuted: string
   grid: string
+  /** 坐标轴的线（价格轴、时间轴）；窗格分隔线（colors.paneSeparator 没给时）、表格的格线、面积图的基线也用它。 */
   axisLine: string
+  /** 十字线的线（透明度写在颜色里）。 */
   crosshair: string
   crosshairLabel: string
   crosshairLabelText: string
@@ -268,6 +270,12 @@ export type ChartColors = {
   /** 买一、卖一的线与价格轴标签（订单流里买方、卖方的颜色，跟涨跌色脱钩）。 */
   bid: string
   ask: string
+  /** 价格轴、时间轴刻度文字的颜色（照 TradingView 的 Scales text）；null 跟 `text`，只管坐标轴，足迹等图上的字不受它管。 */
+  axisText: string | null
+  /** 窗格分隔线的颜色（照 TradingView 的 Pane separators，透明度写在颜色里）；null 跟 `axisLine`。 */
+  paneSeparator: string | null
+  /** 品种水印的文字颜色（透明度写在颜色里）。 */
+  watermark: string
 }
 
 export type ChartOptions = {
@@ -277,7 +285,8 @@ export type ChartOptions = {
   precision: number | null
   priceScale: { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
-  crosshair: { mode: CrosshairMode }
+  /** 十字线：mode 见 CrosshairMode；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。颜色在 colors.crosshair。 */
+  crosshair: { mode: CrosshairMode; width: number; style: LineStyle }
   grid: GridMode
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
@@ -302,6 +311,11 @@ export type ChartOptions = {
    * chart.setBidAsk 给，没给（或那一侧没有）就不画，不拿现价顶。
    */
   bidAsk: AxisLabelMode
+  /**
+   * 品种水印（照 TradingView 的 Watermark）：写在主图正中、最底层的一行字，颜色在 colors.watermark。文字由宿主给（例：「BTCUSDT, 5m」），
+   * 引擎不知道品种；null 或空字符串不画（默认）。
+   */
+  watermark: string | null
   /**
    * 图上的按钮（照 TradingView 的 Canvas › Buttons，默认都是指针在图上时显示）：navigation 是图下方居中的缩放、左右滚动、重置视图；
    * pane 是每个副图右上角的上移、下移、折叠、最大化。hidden 时按钮不在 DOM 里。
@@ -336,6 +350,9 @@ export const DEFAULT_COLORS: ChartColors = {
   volumeDown: 'rgba(255,90,90,0.35)',
   bid: '#3c86d8',
   ask: '#e85a12',
+  axisText: null,
+  paneSeparator: null,
+  watermark: 'rgba(237,230,214,0.1)',
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -344,13 +361,14 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   precision: null,
   priceScale: { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.05, marginBottom: 0.05 },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
-  crosshair: { mode: 'normal' },
+  crosshair: { mode: 'normal', width: 1, style: 'dashed' },
   grid: 'none',
   volume: { visible: true, height: 0.2 },
   lastPrice: { line: true, label: 'both', countdown: true, note: null, pulse: true, momentum: true },
   maxima: 'basic',
   highLow: 'off',
   bidAsk: 'off',
+  watermark: null,
   buttons: { navigation: 'hover', pane: 'hover' },
   intervalMs: null,
   timeZone: 'local',

@@ -23,6 +23,25 @@ Nothing has been released yet. This entry describes what the engine does today.
   reports `collapsed` and `maximized` for each pane. Clicking a button changes the chart at once and
   `subscribePaneChanges` tells the host what to save; the host puts the saved state back with
   `setStudies` and `setPaneLayout`, which change nothing when it already matches.
+- **Indicator values for export.** `chart.studyData()` returns, for every visible indicator, the raw value of each of its
+  lines on every bar the chart holds, aligned to the main series and `null` where there is none. Lines that an
+  indicator shifts (Ichimoku's lagging span and leading spans) line up with the bar they are drawn on, exactly as the
+  legend reads them, and large numbers are not abbreviated the way the legend abbreviates them in a sub-pane. A host
+  uses it, with `mainSeries().bars()`, to write the chart's data to a file.
+- **`formatBarTime()` writes a bar's time the way the crosshair label does.** Given a bar's time and
+  the chart's `timeZone` and `intervalMs` options, it returns the date alone on daily charts and
+  above, date and minutes on intraday charts, and seconds too when the interval is under a minute or
+  the bars are not time-based. Hosts that show the crosshair bar's time outside the chart, such as a
+  data window, use it so the two never disagree. `barTimeParts()` returns the same text split into
+  `date` and `clock` (no clock on daily charts and above), for hosts that put the two on separate rows.
+- **Canvas appearance options.** After TradingView's Chart settings → Canvas: `crosshair.width` (1–4
+  CSS pixels) and `crosshair.style` (solid, dashed or dotted) restyle the crosshair, whose colour and
+  opacity are `colors.crosshair`; `colors.paneSeparator` colours the lines between panes and
+  `colors.axisText` the price and time axis labels, each following `colors.axisLine` or `colors.text`
+  until set; and `watermark` writes a line of text, such as the symbol and interval, in the middle of
+  the main pane behind the grid and candles (`colors.watermark` sets its colour and opacity). The
+  engine does not know the symbol, so the host supplies the text. With none of them set the chart
+  is drawn exactly as before.
 - **Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by
   default) draws the best bid and best ask as two dashed lines with named labels on the price axis,
   as TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the
@@ -207,3 +226,6 @@ Nothing has been released yet. This entry describes what the engine does today.
   events carry `external` to tell a placed crosshair from the pointer's, and fire again when the
   price under a still pointer changes because the price scale moved. `subscribeVisibleRange` now also fires for movements smaller than a bar, so a host can
   follow a pan or zoom frame by frame.
+- **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages
+  back until the earliest bar is at or before that time, the datafeed has nothing older, or a bar
+  limit is reached, and puts everything it fetched in at once without moving the view.

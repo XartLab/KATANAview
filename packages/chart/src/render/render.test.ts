@@ -14,7 +14,7 @@ import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from '../model/types'
 
 // 记录型画布：只记调用，不画像素。用来断言「画了什么、用什么颜色」。
-type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown }
+type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown; width?: unknown; font?: unknown }
 function recorder() {
   const calls: Call[] = []
   const state: Record<string, unknown> = {}
@@ -23,7 +23,15 @@ function recorder() {
       if (key in target) return target[key]
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
-      return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle, stroke: target.strokeStyle })
+      return (...args: unknown[]) =>
+        calls.push({
+          op: key,
+          args,
+          fill: target.fillStyle,
+          stroke: target.strokeStyle,
+          width: target.lineWidth,
+          font: target.font,
+        })
     },
     set(target, key: string, value) {
       target[key] = value
@@ -162,6 +170,29 @@ describe('主层', () => {
     expect(shown).toEqual(all.filter((tick) => !covered.includes(tick)))
   })
 
+  it('坐标轴文字颜色：colors.axisText 只管价格轴与时间轴的刻度字，默认（null）跟 colors.text', () => {
+    // 价格轴刻度写在 x = 400 + 三角 + 留白处，时间轴刻度写在时间轴正中（y = 300 + 14）；标签（现价等）的字不在其中，按自己的底色取字色。
+    const ticks = (view: Frame, fill: string) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, view)
+      return calls
+        .filter(
+          (call) =>
+            call.op === 'fillText' &&
+            call.fill === fill &&
+            (call.args[1] === 400 + PILL.notch + PILL.padding || call.args[2] === 300 + 14),
+        )
+        .map((call) => call.args)
+    }
+    const base = frame({ maxima: 'off' })
+    const text = DEFAULT_OPTIONS.colors.text
+    const plain = ticks(base, text)
+    expect(plain.length).toBeGreaterThan(3)
+    const custom = { ...base, options: mergeOptions(base.options, { colors: { axisText: '#336699' } }) }
+    expect(ticks(custom, '#336699')).toEqual(plain)
+    expect(ticks(custom, text)).toEqual([])
+  })
+
   it('没有数据时只画背景', () => {
     const { ctx, calls } = recorder()
     drawMain(ctx, { ...frame(), bars: [] })
@@ -188,6 +219,59 @@ describe('主层', () => {
       drawMain(ctx, frame({ seriesType }))
       expect(calls.length, seriesType).toBeGreaterThan(5)
     }
+  })
+})
+
+describe('品种水印', () => {
+  const family = DEFAULT_OPTIONS.font.replace(/^.*?\d+px\s*/, '')
+  const marks = (view: Frame) => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    return calls
+  }
+  const watermarkOf = (calls: ReturnType<typeof marks>, text: string) =>
+    calls.find((call) => call.op === 'fillText' && call.args[0] === text)
+
+  it('默认不画：一笔都不多画', () => {
+    const plain = marks(frame())
+    expect(marks(frame({ watermark: null })).map((call) => call.op)).toEqual(plain.map((call) => call.op))
+    expect(marks(frame({ watermark: '' })).map((call) => call.op)).toEqual(plain.map((call) => call.op))
+  })
+
+  it('写在主图正中，48px、600 粗、用 colors.watermark 的颜色；画在背景之上、K 线之下', () => {
+    const color = 'rgba(10,20,30,0.2)'
+    const view = frame({ watermark: 'BTCUSDT, 5m' })
+    const calls = marks({ ...view, options: mergeOptions(view.options, { colors: { watermark: color } }) })
+    const mark = watermarkOf(calls, 'BTCUSDT, 5m')!
+    expect(mark.args.slice(1)).toEqual([200, 150])
+    expect(mark.fill).toBe(color)
+    expect(mark.font).toBe(`600 48px ${family}`)
+    const at = calls.indexOf(mark)
+    expect(at).toBeGreaterThan(
+      calls.findIndex((call) => call.op === 'fillRect' && call.fill === DEFAULT_OPTIONS.colors.background),
+    )
+    expect(at).toBeLessThan(calls.findIndex((call) => call.op === 'fill' && call.fill === DEFAULT_OPTIONS.colors.up))
+  })
+
+  it('字太长就缩小到绘图区宽的 80%，不高过主图的 40%，最小 12px；按缩放放大字号', () => {
+    const size = (text: string, patch: Partial<Frame['layout']> = {}) => {
+      const view = frame({ watermark: text })
+      const calls = marks({ ...view, layout: { ...view.layout, ...patch } })
+      return Number(String(watermarkOf(calls, text)!.font).match(/^600 ([\d.]+)px/)![1])
+    }
+    // 记录型画布按每字 6px 量宽：100 个字 600px，放进 400 × 0.8 = 320px 要缩到 48 × 320 / 600。
+    expect(size('x'.repeat(100))).toBeCloseTo(25.6, 5)
+    expect(size('x'.repeat(2000))).toBe(12)
+    expect(size('BTC', { paneHeight: 80 })).toBe(32)
+    expect(size('BTC', { dpr: 2 })).toBe(96)
+  })
+
+  it('没有数据时也画（只有背景和水印）；有左价格轴时在绘图区正中，不是整张图正中', () => {
+    const empty = marks({ ...frame({ watermark: 'SIM1' }), bars: [] })
+    expect(empty.map((call) => call.op)).toContain('fillText')
+    const view = frame({ watermark: 'SIM1' })
+    const left = marks({ ...view, layout: { ...view.layout, width: 520, leftWidth: 60 } })
+    expect(watermarkOf(left, 'SIM1')!.args.slice(1)).toEqual([260, 150])
   })
 })
 
@@ -327,9 +411,39 @@ describe('十字线层', () => {
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(text))).toBe(false)
   })
 
+  it('线宽与线型：默认 1px 虚线 4 + 4，跟加选项之前画的一样；实线没有间隔，点线 1 + 2；都按线宽和缩放放大', () => {
+    const crosshairStroke = (patch: Partial<ChartOptions['crosshair']>, dpr = 1) => {
+      const { ctx, calls } = recorder()
+      const view = frame({ crosshair: { ...DEFAULT_OPTIONS.crosshair, ...patch } })
+      drawOverlay(ctx, { ...view, layout: { ...view.layout, dpr } }, { index: 1, y: 150 })
+      return {
+        width: calls.find((call) => call.op === 'stroke')!.width,
+        dash: calls.find((call) => call.op === 'setLineDash')!.args[0],
+      }
+    }
+    expect(crosshairStroke({})).toEqual({ width: 1, dash: [4, 4] })
+    // 1.75 倍：线宽取整到 1 个设备像素，虚线 7 + 7（4 × 1.75）。
+    expect(crosshairStroke({}, 1.75)).toEqual({ width: 1, dash: [7, 7] })
+    expect(crosshairStroke({ width: 3 })).toEqual({ width: 3, dash: [12, 12] })
+    expect(crosshairStroke({ width: 3, style: 'solid' })).toEqual({ width: 3, dash: [] })
+    expect(crosshairStroke({ width: 2, style: 'dotted' }, 2)).toEqual({ width: 4, dash: [4, 8] })
+  })
+
+  it('十字线用 colors.crosshair 的颜色画（透明度写在颜色里）', () => {
+    const color = 'rgba(10,200,30,0.5)'
+    const { ctx, calls } = recorder()
+    const view = frame()
+    drawOverlay(
+      ctx,
+      { ...view, options: mergeOptions(view.options, { colors: { crosshair: color } }) },
+      { index: 1, y: 150 },
+    )
+    expect(calls.find((call) => call.op === 'stroke')!.stroke).toBe(color)
+  })
+
   it('隐藏模式不画十字线（上层只清空，没有可见的笔画）', () => {
     const { ctx, calls } = recorder()
-    drawOverlay(ctx, frame({ crosshair: { mode: 'hidden' } }), { index: 1, y: 150 })
+    drawOverlay(ctx, frame({ crosshair: { ...DEFAULT_OPTIONS.crosshair, mode: 'hidden' } }), { index: 1, y: 150 })
     expect(calls[0].op).toBe('clearRect')
     expect(calls.filter((call) => ['stroke', 'fill', 'fillRect', 'fillText'].includes(call.op))).toEqual([])
   })
@@ -479,6 +593,39 @@ describe('窗格', () => {
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
     expect(texts.some((text) => /^\d{2}\.\d{2}$/.test(text))).toBe(true)
     expect(calls.filter((call) => call.op === 'moveTo' && call.args[0] === 0).length).toBe(1)
+  })
+
+  it('窗格分隔线：默认跟坐标轴线同色；colors.paneSeparator 单独设，坐标轴线不受影响；左价格轴上接过来的那段也一样', () => {
+    const withLeft = (view: Frame): Frame => ({
+      ...view,
+      layout: { ...view.layout, width: 520, leftWidth: 60 },
+      leftAxis: { price: view.price, format: (value) => value.toFixed(2) },
+    })
+    const colorsOf = (patch: Partial<ChartOptions['colors']>) => {
+      const view = withPanes()
+      return { ...view, options: mergeOptions(view.options, { colors: patch }) }
+    }
+    // 副图顶在 y = 201，分隔线在主图底边 y = 200：右轴那段从 0 画满整张图宽，左轴那段只画左轴宽。
+    const separators = (view: Frame) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, view)
+      const rows = calls.filter((call) => call.op === 'fillRect' && call.args[1] === 200 && call.args[3] === 1)
+      return {
+        right: rows.find((call) => call.args[2] === view.layout.width)?.fill,
+        left: rows.find((call) => call.args[2] === 60)?.fill,
+      }
+    }
+    const axisLine = DEFAULT_OPTIONS.colors.axisLine
+    expect(separators(withPanes()).right).toBe(axisLine)
+    expect(separators(colorsOf({ axisLine: 'red' })).right).toBe('red')
+    expect(separators(colorsOf({ paneSeparator: 'rgba(255,0,0,0.5)' })).right).toBe('rgba(255,0,0,0.5)')
+    // 分隔线单独设了，坐标轴自己的线还是原色。
+    const { ctx, calls } = recorder()
+    drawMain(ctx, colorsOf({ paneSeparator: 'rgba(255,0,0,0.5)' }))
+    expect(calls.some((call) => call.op === 'fillRect' && call.args[0] === 400 && call.fill === axisLine)).toBe(true)
+    const left = withLeft(colorsOf({ paneSeparator: 'rgba(255,0,0,0.5)' }))
+    expect(separators(left)).toEqual({ right: 'rgba(255,0,0,0.5)', left: 'rgba(255,0,0,0.5)' })
+    expect(separators(withLeft(colorsOf({ axisLine: 'red' })))).toEqual({ right: 'red', left: 'red' })
   })
 
   it('光标在分隔线上：只有竖线', () => {

@@ -206,3 +206,16 @@ export type StudyReadout = {
   /** 柱上没有这个指标要的主动买卖（数据源没给逐笔、也没给主动买入量），所以没有输出。 */
   missing: 'trades' | null
 }
+
+/**
+ * 一个指标每条线在每根 K 线上的原值（导出数据用）：values 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；
+ * 跟图例读数同一个意思（第 k 根上读这条线第 k − offset 个，一目均衡表的云平移后也对着它显示的那根）。
+ * precision 是图例上写这个指标的小数位；图例副图上的大数缩写（K / M / B）在这里不做，值是原值。
+ */
+export type StudyData = {
+  id: string
+  /** 'main' 或指标自己的副图 id（跟 StudyReadout 一样）。 */
+  pane: string
+  precision: number
+  plots: { key: string; title: string; values: (number | null)[] }[]
+}

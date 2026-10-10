@@ -7,12 +7,14 @@ export {
   type AttachOptions,
   type BarsRequest,
   type Datafeed,
+  type DatafeedHandle,
   type DepthHistoryRequest,
   type DepthLevel,
   type DepthSnapshot,
   type DepthUpdate,
   type FeedStatus,
   type FeedStatusListener,
+  type HistoryReach,
   type Liquidation,
   type Quote,
   type Trade,
@@ -36,7 +38,7 @@ export {
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
-export { formatCrosshairTime } from './model/time-ticks'
+export { barTimeParts, formatBarTime, formatCrosshairTime, type BarTimeParts } from './model/time-ticks'
 export {
   DEFAULT_COLORS,
   DEFAULT_FOOTPRINT,
@@ -86,6 +88,7 @@ export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/regist
 export {
   SOURCES,
   type Source,
+  type StudyData,
   type StudyDef,
   type StudyInput,
   type StudyInputs,
