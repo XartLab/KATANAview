@@ -4,14 +4,14 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import { lastPriceColor, type Frame, type PaneView, type SeriesView } from './frame'
+import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
 import { PILL, placeLabels } from './price-labels'
 import type { StudyOutput } from '../studies/types'
 import { TimeScale } from '../model/time-scale'
-import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions } from '../model/types'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
 
 // 记录型画布：只记调用，不画像素。用来断言「画了什么、用什么颜色」。
 type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown; width?: unknown; font?: unknown }
@@ -49,7 +49,7 @@ const bars: Bar[] = [
   { time: 2 * MIN, open: 92, high: 100, low: 91, close: 99, volume: 20 },
 ]
 
-function frame(patch: Partial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame {
+function frame(patch: DeepPartial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame {
   const options = mergeOptions(DEFAULT_OPTIONS, { intervalMs: MIN, timeZone: 'utc', ...patch })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
@@ -784,7 +784,7 @@ describe('窗格', () => {
     const withLeft = (view: Frame): Frame => ({
       ...view,
       layout: { ...view.layout, width: 520, leftWidth: 60 },
-      leftAxis: { price: view.price, format: (value) => value.toFixed(2) },
+      secondaryAxis: { price: view.price, format: (value) => value.toFixed(2) },
     })
     const colorsOf = (patch: Partial<ChartOptions['colors']>) => {
       const view = withPanes()
@@ -895,7 +895,7 @@ describe('加上的序列', () => {
     const base = frame({ maxima: 'off' })
     drawMain(ctx, {
       ...base,
-      series: [series({ label: { price: 104, text: '104.00', background: BLUE, axis: 'right' } }, base)],
+      series: [series({ label: { price: 104, text: '104.00', background: BLUE, axis: 'primary' } }, base)],
     })
     const label = calls.find((call) => call.op === 'fillText' && call.args[0] === '104.00')!
     expect(label.fill).toBe(readableOn(withAlpha(BLUE, 1)))
@@ -930,41 +930,56 @@ describe('左价格轴', () => {
       up: '#0a0',
       down: '#a00',
       points,
-      label: { price: 1.8, text: '1.80', background: BLUE, axis: 'left' },
+      label: { price: 1.8, text: '1.80', background: BLUE, axis: 'secondary' },
     }
     return {
       ...base,
       layout: { ...base.layout, width: 520, leftWidth: 60 },
-      leftAxis: { price: left, format: (value) => value.toFixed(2) },
+      secondaryAxis: { price: left, format: (value: number) => value.toFixed(2) },
       series: [series],
     }
   }
 
-  it('除了左轴，别的都平移到绘图区左边画；左轴最后画在最左边，刻度与标签的字靠绘图区右对齐', () => {
+  it('一切都平移到绘图区左边画，左列在平移后的负坐标里；左轴整列的底色在主序列之后铺，刻度与标签的字靠绘图区右对齐', () => {
     const { ctx, calls } = recorder()
     const view = withLeft()
     drawMain(ctx, view)
     expect(calls.find((call) => call.op === 'translate')!.args).toEqual([60, 0])
-    // 左轴整列的底色在主序列之后铺（盖住伸进来的东西）。
+    // 左轴整列（平移后从 −60 到 0）的底色在主序列之后铺（盖住伸进来的东西）。
     const column = calls.findIndex(
       (call) =>
         call.op === 'fillRect' &&
-        call.args[0] === 0 &&
+        call.args[0] === -60 &&
         call.args[2] === 60 &&
         call.fill === DEFAULT_OPTIONS.colors.background,
     )
     expect(column).toBeGreaterThan(calls.findIndex((call) => call.op === 'stroke' && call.stroke === BLUE))
-    // 刻度与最新值都写在 60 − 6（三角）− 5（留白）= 49 处，右对齐。
+    // 刻度与最新值都写在整张图的 60 − 6（三角）− 5（留白）= 49 处、也就是平移后的 49 − 60 = −11，右对齐。
     const texts = calls.slice(column).filter((call) => call.op === 'fillText')
-    expect(texts.find((call) => call.args[0] === '1.80')!.args[1]).toBe(49)
+    expect(texts.find((call) => call.args[0] === '1.80')!.args[1]).toBe(-11)
     expect(
       texts
         .filter((call) => /^\d\.\d{2}$/.test(String(call.args[0])) && call.args[0] !== '1.80')
-        .every((call) => call.args[1] === 49),
+        .every((call) => call.args[1] === -11),
     ).toBe(true)
     // 标签底色是序列的颜色，右轴上照样有主序列的现价。
     expect(calls.slice(column).some((call) => call.op === 'fill' && call.fill === withAlpha(BLUE, 1))).toBe(true)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('99.00')
+  })
+
+  it('主图收成细条（别的格最大化了）时，副价格轴只留底色，刻度与最新值标签不画', () => {
+    const view = withLeft()
+    const open = recorder()
+    drawMain(open.ctx, view)
+    const strip = recorder()
+    drawMain(strip.ctx, { ...view, panes: [{ ...panesOf(view)[0], collapsed: true }] })
+    const onLeft = (calls: typeof open.calls) =>
+      calls.filter((call) => call.op === 'fillText' && call.args[1] === -11).map((call) => call.args[0])
+    expect(onLeft(open.calls)).toContain('1.80')
+    expect(onLeft(strip.calls)).toEqual([])
+    const column = (calls: typeof open.calls) =>
+      calls.some((call) => call.op === 'fillRect' && call.args[0] === -60 && call.args[2] === 60)
+    expect(column(strip.calls)).toBe(true)
   })
 
   it('没有左轴时不平移、不画左轴', () => {
@@ -978,10 +993,10 @@ describe('左价格轴', () => {
     const view = withLeft()
     drawOverlay(ctx, view, { index: 1, y: 150 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
-    expect(texts).toContain(view.leftAxis!.price.priceAt(150).toFixed(2))
+    expect(texts).toContain(view.secondaryAxis!.price.priceAt(150).toFixed(2))
   })
 
-  it('左轴上的十字线价格标签也用十字线标签的新颜色', () => {
+  it('副价格轴（左）上的十字线价格标签也用十字线标签的新颜色', () => {
     const { ctx, calls } = recorder()
     const view = withLeft()
     drawOverlay(
@@ -994,13 +1009,46 @@ describe('左价格轴', () => {
       },
       { index: 1, y: 150 },
     )
-    const left = view.leftAxis!.price.priceAt(150).toFixed(2)
+    const left = view.secondaryAxis!.price.priceAt(150).toFixed(2)
     expect(calls.find((call) => call.op === 'fillText' && call.args[0] === left)!.fill).toBe('#ffcc00')
     // 左轴那个标签在整张图的坐标系里画；它的胶囊跟右轴那个一样用新底色。
     expect(calls.filter((call) => call.op === 'fill' && call.args.length === 0).map((call) => call.fill)).toEqual([
       '#336699',
       '#336699',
     ])
+  })
+})
+
+describe('主价格轴在左边', () => {
+  /** 主价格轴在左：左列宽 60、右列没有（宽 0），绘图区还是 400。 */
+  function onLeft(): Frame {
+    const base = frame({ maxima: 'off', priceScale: { side: 'left' } })
+    return { ...base, layout: { ...base.layout, width: 460, axisWidth: 0, leftWidth: 60 } }
+  }
+
+  it('刻度字、现价标签画在左列：平移后的负坐标里，字靠绘图区右对齐；右边没有价格轴的底色', () => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, onLeft())
+    expect(calls.find((call) => call.op === 'translate')!.args).toEqual([60, 0])
+    const texts = calls.filter((call) => call.op === 'fillText')
+    // 刻度与现价都写在整张图的 60 − 6 − 5 = 49 处、也就是平移后的 −11。
+    expect(texts.find((call) => call.args[0] === '99.00')!.args[1]).toBe(-11)
+    const ticks = texts.filter((call) => /^\d+\.\d{2}$/.test(String(call.args[0])))
+    expect(ticks.length).toBeGreaterThan(3)
+    expect(ticks.every((call) => call.args[1] === -11)).toBe(true)
+    // 右列宽是 0：不在绘图区右边铺底色、画轴线。
+    expect(calls.some((call) => call.op === 'fillRect' && call.args[0] === 400)).toBe(false)
+    // 左列整列的底色在平移后从 −60 铺到 0。
+    expect(calls.some((call) => call.op === 'fillRect' && call.args[0] === -60 && call.args[2] === 60)).toBe(true)
+  })
+
+  it('十字线在主图里时，价格标签在左列', () => {
+    const { ctx, calls } = recorder()
+    const view = onLeft()
+    drawOverlay(ctx, view, { index: 1, y: 150 })
+    const label = calls.find((call) => call.op === 'fillText' && call.args[0] === view.price.priceAt(150).toFixed(2))
+    expect(label).toBeDefined()
+    expect(label!.args[1]).toBeLessThan(0)
   })
 })
 

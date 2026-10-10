@@ -6,7 +6,7 @@
 
 - **CSS 像素**：公开接口、选项、事件里的 x / y 都是 CSS 像素。可画层画的时候用设备像素（乘 `scope.dpr`），见 [可画层](primitives.md)。
 - **逻辑序号**：第 i 根 K 线的中心在序号 i，占 [i − 0.5, i + 0.5)；可以带小数、小于 0、超出数据（右边的未来区域）。
-- **x** 相对绘图区左边（有左价格轴时是左轴的右边，照 lightweight-charts 的坐标相对窗格；没有左轴时就是图表左边）；**y** 相对所在窗格的顶边。
+- **x** 相对绘图区左边（价格轴在左边时是那一列的右边，照 lightweight-charts 的坐标相对窗格；左边没有价格轴时就是图表左边）；**y** 相对所在窗格的顶边。
   主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。宿主在图上摆 DOM 时，x 加上 `panes()` 里的 `left`。
 - **时间**：K 线的开盘时间，Unix 毫秒。柱按序号认，不按时间去重：非时间柱几根可以同一时间开（一张单扫出几根），是几根柱。
 
@@ -49,12 +49,13 @@
 | `barAt(index)` | 主序列第 `index` 根那里这个序列的 K 线（对齐后的，几根并成的那根；原价，不是百分比）；没对上是 `null`。图例读十字线那一根用。 |
 | `remove()` | 从图上拿掉；拿掉以后句柄再调不做事。 |
 
-- 价格轴：`priceScaleId` 默认 `'right'`，跟主序列共用主图价格轴，自动缩放一起算，价格轴上标出最新值（序列的颜色）。
-  `'left'` 放在左价格轴上：有序列放在左轴上时图左边才画一条价格轴（照 TradingView 把序列移到左侧刻度），常规坐标、自己缩放，
-  上下边距跟主图价格轴一样，有刻度与最新值标签，能拖、能滚轮拉伸，双击回自动。给别的 id 是叠加轴：
-  不画坐标轴、自己缩放、上下各留 10%，几个序列给同一个 id 就共用。
-- 比较：主图价格轴设成百分比坐标（`priceScale.mode: 'percent'`）时，共用主图价格轴的序列按自己可见的第一个值算百分比，
-  跟主序列从同一个 0% 起比涨跌（照 TradingView 的「比较」）。
+- 价格轴：`priceScaleId` 的 `'left'` / `'right'` 指的是边，不是哪条轴。跟主价格轴（`priceScale.side`，默认 `'right'`）同一边的，
+  跟主序列共用主图价格轴，自动缩放一起算，价格轴上标出最新值（序列的颜色）；另一边的放在副价格轴上：有序列放在上面时那一边才画一列
+  价格轴（照 TradingView 把序列移到另一侧刻度），常规坐标、自己缩放，上下边距跟主图价格轴一样，有刻度与最新值标签，
+  能拖、能滚轮拉伸，双击回自动。主价格轴换了边，谁共用主轴、谁在副轴跟着换。给别的 id 是叠加轴：
+  不画坐标轴、自己缩放、上下各留 10%，几个序列给同一个 id 就共用。一边只有一列价格轴，不像 TradingView 一边能叠好几条。
+- 比较：主图价格轴设成百分比坐标（`priceScale.mode: 'percent'`）或以 100 为基准的坐标（`'indexed'`）时，共用主图价格轴的序列按自己可见的第一个值
+  换算，跟主序列从同一个起点（0% 或 100）起比涨跌（照 TradingView 的「比较」）。`priceScale.mainOnly` 开着时共用主图价格轴的序列不算进自动缩放。
 - 线、面积跨过没对上的那几根直接连过去；蜡烛、美国线没对上的那根不画。
 
 ## 视图
@@ -64,9 +65,9 @@
 | `scrollBars(n)` | 视图往右（未来方向）挪 n 根，负数往左看历史。 |
 | `zoom(factor)` | 缩放（大于 1 放大），以最新一根为锚平滑过去。 |
 | `scrollToRealtime()` | 平滑滚回最新一根。 |
-| `resetView()` | 间距、右侧留白、各格自动缩放全部复位（导航按钮的「重置图表视图」就是它）。 |
+| `resetView()` | 间距、右侧留白、各格自动缩放全部复位（导航按钮的「重置图表视图」就是它）；锁着价格与 K 线比例的，主图重新贴合一次再按新的比例锁上。 |
 | `fitContent()` | 把全部数据放进视野。 |
-| `setAutoScale(on)` | 主图价格轴自动缩放开关。 |
+| `setAutoScale(on)` | 主图价格轴自动缩放开关；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 |
 | `visibleLogicalRange()` / `setVisibleLogicalRange({ from, to })` | 左右边缘的逻辑序号；没有数据时读到 null。 |
 | `visibleTimeRange()` / `setVisibleTimeRange({ from, to })` | 第一根、最后一根可见 K 线的开盘时间。 |
 | `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。边缘挪了不到一根也发（拖动、缩放时每帧一次），宿主据此跟到停下的那一刻。 |
@@ -86,8 +87,9 @@
 | `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。开了 `crosshair.snap` 时，光标在主图里报的 `price`、`y` 是吸附后的（横线画在哪就报哪）；最新一根的开高低收变了、吸到的价跟着变，也再发一次。 |
 | `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
-| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左价格轴的宽，没有左轴是 0）；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
+| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0）；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
 | `subscribePaneChanges(listener)` | 在图上点窗格按钮（或调 `movePane`）改了窗格时收到 `PaneChange`：`{ type: 'move', id, over }` 是副图 `id` 跟相邻的 `over` 换了位，`{ type: 'layout', layout }` 是新的折叠与最大化。宿主据此存下来；它自己 `setStudies`、`setPaneLayout` 放进来的不发。 |
+| `regionAt(x, y)` | 图表里一个点（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：`{ kind: 'plot' \| 'time' \| 'separator' \| 'corner' }`，或价格轴 `{ kind: 'price', side, pane, secondary }`（哪一边、哪一格；`secondary` 为真是副价格轴）。收成细条的格上没有价格轴，算 `corner`。宿主按它决定价格轴上右键弹什么菜单。 |
 
 每个 `subscribe…` 都返回取消订阅的函数。
 

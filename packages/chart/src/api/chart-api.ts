@@ -6,6 +6,7 @@ import type {
   BidAsk,
   ChartMouseEvent,
   ChartOptions,
+  ChartRegion,
   CrosshairEvent,
   DeepPartial,
   ExternalCrosshair,
@@ -74,6 +75,7 @@ export type ChartApi = {
   scrollToRealtime(): void
   resetView(): void
   fitContent(): void
+  /** 主图价格轴开 / 关自动缩放；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 */
   setAutoScale(on: boolean): void
   /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
   setStudies(specs: readonly StudySpec[]): void
@@ -115,6 +117,8 @@ export type ChartApi = {
   timeToCoordinate(time: number): number | null
   /** x 处那根 K 线的开盘时间；那里没有 K 线返回 null。 */
   coordinateToTime(x: number): number | null
+  /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：绘图区、价格轴（哪一边、哪一格）、时间轴等。 */
+  regionAt(x: number, y: number): ChartRegion
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void

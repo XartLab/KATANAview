@@ -7,7 +7,8 @@ import type { Layout } from '../render/frame'
 import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 
 // 指针与滚轮（照 TradingView）：拖图平移（竖直拖动转手动价格轴）、拖价格轴（左右两边）拉伸、拖时间轴缩放、拖分隔线调窗格高度；
-// 双击价格轴回自动、双击时间轴复位、双击分隔线恢复默认高度；图表区域里的单击 / 双击发事件。
+// 双击价格轴回自动（锁着价格与 K 线比例的主图价格轴是重新贴合再锁）、双击时间轴复位、双击分隔线恢复默认高度；
+// 图表区域里的单击 / 双击发事件。
 // 按在能拖的可画层上（价格线开了 draggable）就拖它，不平移图表（照 TradingView 拖委托线、告警线）；Esc 取消。
 // 收成细条的窗格（折叠、别的格最大化了）高度是定的：它的分隔线不能拖、价格轴不响应、里面的可画层点不到、拖图不挪它的价格轴。
 // 滚轮与触控板照 OpenMarket 分开处理（换算在 wheel.ts）。这里只把输入翻译成对视图的操作，状态与画法在 chart-view.ts。
@@ -39,8 +40,11 @@ export type InteractionHost = {
   dblClick(event: ChartMouseEvent): void
 }
 
-/** left：左价格轴（只有主图那一格的那一段，下面几格的左边是空的，算 corner）。 */
-export type Region = 'pane' | 'price' | 'left' | 'time' | 'corner' | 'separator'
+/**
+ * price：主价格轴（左边或右边，管全部窗格）；secondary：副价格轴（在主价格轴的另一边，只有主图那一格的那一段，下面几格的
+ * 那一边是空的，算 corner）。
+ */
+export type Region = 'pane' | 'price' | 'secondary' | 'time' | 'corner' | 'separator'
 
 const VERTICAL_DEAD_ZONE = 6
 /** 按下后挪过 3px 以上的松手不算单击。 */
@@ -48,7 +52,7 @@ const CLICK_SLOP = 3
 /** 绘图区（pane）的指针由 host.paneCursor() 给，这里是其余几块。 */
 const CURSORS: Record<Exclude<Region, 'pane'>, string> = {
   price: 'ns-resize',
-  left: 'ns-resize',
+  secondary: 'ns-resize',
   time: 'ew-resize',
   corner: 'default',
   separator: 'row-resize',
@@ -58,7 +62,7 @@ const LAYERS = ['top', 'normal', 'bottom'] as const
 type Drag =
   | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean; moved: boolean }
   | { kind: 'price'; pane: number; x: number; y: number }
-  | { kind: 'left'; x: number; y: number }
+  | { kind: 'secondary'; x: number; y: number }
   | { kind: 'time'; x: number; y: number }
   | { kind: 'separator'; index: number; y: number; stretches: number[]; heights: number[] }
   | { kind: 'primitive'; pane: number; handle: PrimitiveDrag; x: number; y: number; moved: boolean }
@@ -66,7 +70,10 @@ type Drag =
 export type Interaction = {
   /** 正在拖图平移（拖动中价格轴走包络）。 */
   panning(): boolean
+  /** x 相对绘图区左边（左价格轴里是负的），y 相对图表顶边。 */
   region(x: number, y: number): Region
+  /** y 所在的窗格序号；落在分隔线上算上面那格。 */
+  paneAt(y: number): number
   /** 光标选项变了：鼠标停在图上没动也按新的样子换指针（拖着时不换，松手时换）。 */
   refreshCursor(): void
   dispose(): void
@@ -99,9 +106,17 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const right = x >= layout.paneWidth
     if (y >= layout.paneHeight) return right || x < 0 ? 'corner' : 'time'
     if (model.panes.length > 1 && separatorIndex(y) >= 0) return 'separator'
-    if (x < 0) return model.leftScale() && paneIndex(y) === 0 && !model.panes[0].collapsed ? 'left' : 'corner'
-    if (!right) return 'pane'
-    return model.panes[paneIndex(y)]?.collapsed ? 'corner' : 'price'
+    if (x < 0) return column('left', y)
+    return right ? column('right', y) : 'pane'
+  }
+
+  /**
+   * 某一边那一列价格轴里 y 处是什么：主价格轴在的那一边是 price；另一边只有主图那一格有副价格轴；收成细条的那格没有价格轴。
+   */
+  const column = (side: 'left' | 'right', y: number): Region => {
+    const index = paneIndex(y)
+    if (model.panes[index]?.collapsed) return 'corner'
+    return model.mainSide() === side ? 'price' : model.secondaryScale() && index === 0 ? 'secondary' : 'corner'
   }
 
   /** y 所在的窗格；落在分隔线上算上面那格。 */
@@ -198,8 +213,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
         if (!pane.collapsed) pane.price.shift(drag.dy)
       } else if (drag.vertical && !pane.collapsed) pane.price.shift(dy)
       host.moveCrosshair(point.x, point.y)
-    } else if (drag.kind === 'price') model.panes[drag.pane].price.stretch(Math.exp(dy * 0.004))
-    else if (drag.kind === 'left') model.leftScale()?.stretch(Math.exp(dy * 0.004))
+    } else if (drag.kind === 'price') model.stretchPane(drag.pane, Math.exp(dy * 0.004))
+    else if (drag.kind === 'secondary') model.secondaryScale()?.stretch(Math.exp(dy * 0.004))
     else {
       host.cancelZoom()
       model.time.setSpacing(model.time.barSpacing * Math.exp(dx * 0.004))
@@ -231,8 +246,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
       drag = { kind: 'time', x: point.x, y: point.y }
       return
     }
-    if (where === 'left') {
-      drag = { kind: 'left', x: point.x, y: point.y }
+    if (where === 'secondary') {
+      drag = { kind: 'secondary', x: point.x, y: point.y }
       return
     }
     const pane = paneIndex(point.y)
@@ -284,8 +299,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
       if (info) host.dblClick(info)
       return
     }
-    if (where === 'price') model.panes[paneIndex(point.y)].price.setOptions({ autoScale: true })
-    else if (where === 'left') model.leftScale()?.setOptions({ autoScale: true })
+    if (where === 'price') model.resetPane(paneIndex(point.y))
+    else if (where === 'secondary') model.secondaryScale()?.setOptions({ autoScale: true })
     else if (where === 'time') host.animateReset()
     else if (where === 'separator') model.resetStretches()
     else return
@@ -299,11 +314,12 @@ export function attachInteraction(host: InteractionHost): Interaction {
       const point = local(event)
       const where = region(point.x, point.y)
       if (where === 'price')
-        model.panes[paneIndex(point.y)].price.stretch(
+        model.stretchPane(
+          paneIndex(point.y),
           Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002),
         )
-      else if (where === 'left')
-        model.leftScale()?.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
+      else if (where === 'secondary')
+        model.secondaryScale()?.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
       else {
         const action = wheelAction(event, { ctrlHeld, windows, page: layout.height, now: event.timeStamp, residue })
         if (action.kind === 'pan') {
@@ -338,6 +354,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   return {
     panning: () => drag?.kind === 'pan' && drag.moved,
     region,
+    paneAt: paneIndex,
     refreshCursor() {
       if (drag) return
       overlay.style.cursor = pointer ? (hovered?.cursor ?? cursorAt(region(pointer.x, pointer.y))) : host.paneCursor()

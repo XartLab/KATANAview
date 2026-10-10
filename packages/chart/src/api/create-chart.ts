@@ -96,7 +96,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.invalidate()
     },
     setAutoScale(on) {
-      model.price.setOptions({ autoScale: on })
+      if (on) model.resetPane(0)
+      else model.price.setOptions({ autoScale: false })
       view.invalidate()
     },
     setStudies(specs) {
@@ -121,6 +122,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const pane = model.paneById(id)
       return pane ? pane.price.priceAt(y) : null
     },
+    regionAt: view.regionAt,
     logicalToCoordinate: (logical) => time.xOf(logical),
     coordinateToLogical: (x) => time.indexAt(x),
     timeToCoordinate(target) {

@@ -13,6 +13,18 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **More price axis options.** The chart's price axis menu — the scale button in the toolbar, the
+  "比例" submenu of the chart menu, and now the menu you get by right-clicking the price axis itself —
+  gained what TradingView offers there: "以 100 为基准" (Indexed to 100, where the first visible bar is
+  100 and later values are 100 plus the percentage change), "锁定价格与 K 线比例" (lock the price-to-bar
+  ratio, so zooming the time axis keeps the shape of the chart), "只按主图缩放" (scale to the main
+  series only, ignoring indicators and compared symbols), "移到左边 / 移到右边" (move the price axis
+  to the other side) and "合并所有价格轴" (merge compared symbols on their own axis back onto the main
+  one, on the left or the right). Right-clicking the price axis opens its own menu, which also switches
+  the last price, high / low, bid / ask and countdown labels and lines and resets the axis; right-clicking
+  anywhere else opens the chart menu as before. Automatic scaling and the ratio lock exclude each other.
+  The same options are in the settings dialog under Price axis and can be set by an agent
+  (`priceScale`, `priceScaleSide`, `lockPriceRatio`, `scalePriceOnly`).
 - **Chart navigation and pane buttons.** As in TradingView's Canvas settings, a row of navigation
   buttons sits at the bottom of the chart (zoom out, zoom in, scroll left, scroll right, reset the
   chart view), and every indicator pane gets buttons in its top-right corner: move up, move down,

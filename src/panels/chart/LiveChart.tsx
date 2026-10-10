@@ -10,6 +10,7 @@ import {
   type ButtonsMode,
   type ChartApi,
   type ChartOptions,
+  type ChartRegion,
   type Datafeed,
   type DeepPartial,
   type FeedStatus,
@@ -31,6 +32,7 @@ import { canvasOptions } from './canvas-appearance'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
+import { priceScaleOptions } from './price-scale'
 import {
   crosshairOptions,
   footprintOptions,
@@ -66,6 +68,14 @@ export function chartPriceAt(id: string, clientY: number): number | null {
 
 /** 图上已经载入的柱数（导出数据有没有东西可导）；图还没建出来是 0。 */
 export const chartBarCount = (id: string): number => liveCharts.get(id)?.mainSeries().bars().length ?? 0
+
+/** 图上 (clientX, clientY) 落在图的哪儿（价格轴、绘图区等；右键菜单按它选菜单）；还没有引擎时 null。 */
+export function chartRegionAt(id: string, clientX: number, clientY: number): ChartRegion | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const box = chart.element.getBoundingClientRect()
+  return chart.regionAt(clientX - box.left, clientY - box.top)
+}
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
 export const chartLastPrice = (id: string): number | null =>
@@ -132,13 +142,7 @@ export function chartOptions(
       ...canvas.colors,
       ...style.colors,
     },
-    priceScale: {
-      mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
-      inverted: settings.invertScale === true,
-      autoScale: settings.autoScale !== false && settings.scaleMode !== 'manual',
-      marginTop: Number(settings.marginTop ?? 5) / 100,
-      marginBottom: Number(settings.marginBottom ?? 5) / 100,
-    },
+    priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
     // 其余照 OpenMarket（8、最宽 60）。
     timeScale: footprint

@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 14 | 16 | 11 | 23 | 0 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 12 | 8 | 9 | 5 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 16 | 9 | 23 | 0 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 34 | 22 | 28 | 6 | 0 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **763** | **112** | **84** | **447** | **120** | **0** |
+| **合计** | **763** | **119** | **83** | **441** | **120** | **0** |
 
 ## 1. Chart types（图表类型）
 
@@ -679,9 +679,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 能开关：紧凑图例、成交量、隐藏指标；没有逐项开关 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 16 | Status line on all charts | 布局内所有图都显示状态行 | 有 | 每个图表面板都有图例，不用开 | — | https://www.tradingview.com/support/solutions/43000665052-how-to-enable-status-line-on-all-charts-in-layout/ |
 | 17 | Scales and lines → Currency and Unit | 币种与单位显示 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 18 | Scales and lines → Scales mode | 坐标模式 | 部分 | 价格轴：常规 / 对数 / 百分比；缺「以 100 为基准」 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 19 | Scales and lines → Lock price to bar ratio | 锁定价格/K线比例 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 20 | Scales and lines → Scales placement | 坐标轴位置 | 没有 | 主价格轴固定在右；只有比较品种能上左轴 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 18 | Scales and lines → Scales mode | 坐标模式 | 有 | 设置 › 价格轴「价格轴」四种：常规 / 对数 / 百分比 / 以 100 为基准（比例菜单同） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 19 | Scales and lines → Lock price to bar ratio | 锁定价格/K线比例 | 有 | 设置 › 价格轴「锁定价格与 K 线比例」、比例菜单同名项：缩放时间轴时价格范围跟着伸缩，拖价格轴改被锁的比例；与自动缩放互斥 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 20 | Scales and lines → Scales placement | 坐标轴位置 | 部分 | 设置 › 价格轴「价格轴位置」右 / 左（主价格轴；新价格坐标轴在对面）；一边只有一列，没有「自动」 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 21 | Scales and lines → No overlapping labels | 标签防重叠 | 有 | 价格轴标签自动让位（render/price-labels.ts placeLabels），没有开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 23 | Scales and lines → Countdown to bar close | K线收盘倒计时 | 有 | 设置 › 来源「K 线倒计时」、价格轴「倒计时」；非时间柱写还差多少收柱 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -732,16 +732,16 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Auto (fits data to screen) | 自动缩放（价格轴菜单里有自动重置价格轴的选项；库 `setAutoScale`） | 有 | 设置 › 价格轴「自动缩放」、比例菜单「自动缩放」、双击价格轴回自动 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 2 | Lock price to bar ratio | 锁定价格/K线比例 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 3 | Scale price chart only | 只按主图缩放（自动缩放时不考虑指标和画图；库 action `scaleSeriesOnly`） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 2 | Lock price to bar ratio | 锁定价格/K线比例 | 有 | 设置 › 价格轴「锁定价格与 K 线比例」、比例菜单与价格轴右键菜单「锁定价格与 K 线比例」；行为按 FYERS 帮助页的描述（TradingView 帮助只列了名字） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 3 | Scale price chart only | 只按主图缩放（自动缩放时不考虑指标和画图；库 action `scaleSeriesOnly`） | 有 | 设置 › 价格轴「只按主图缩放」、比例菜单与价格轴右键菜单同名项：价格范围只看主序列，不算指标、比较品种、可画层 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Invert scale | 翻转坐标（Alt+I） | 有 | 比例菜单「反转」、Alt+I | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 5 | Regular | 普通坐标 | 有 | 比例菜单「常规」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 6 | Percent | 百分比坐标（Alt+P；以可见区第一根为基准） | 有 | 比例菜单「百分比」、Alt+P；从看得见的第一根起算 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 7 | Indexed to 100 | 以 100 为基准（第一个值记为 100，适合比较价位相差大的品种） | 没有 | — | [#161] | https://www.tradingview.com/blog/en/indexed-to-100-scale-new-compare-tool-8979/ |
+| 7 | Indexed to 100 | 以 100 为基准（第一个值记为 100，适合比较价位相差大的品种） | 有 | 设置 › 价格轴「以 100 为基准」、比例菜单同名项：看得见的第一根收盘记为 100，比较品种也各自从 100 起；标签写普通的数 | — | https://www.tradingview.com/blog/en/indexed-to-100-scale-new-compare-tool-8979/ |
 | 8 | Logarithmic | 对数坐标（Alt+L） | 有 | 比例菜单「对数」、Alt+L | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 9 | Move scale to left / right | 坐标轴左/右（库：价格轴右键菜单） | 部分 | 比较品种能放左价格轴（新价格坐标轴）；主价格轴固定在右 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
-| 10 | Merge All Scales Into One | 合并所有价格轴（子菜单：On The Left / On The Right） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000485562/ |
-| 11 | Multiple price scales | 多个价格轴（库：最多 8 个（手机只显示 1 个）；从 Compare 选 "New price scale" 添加） | 部分 | 比较品种「新价格坐标轴」：第一个在左轴，后面的各占一条不显示的轴 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
+| 9 | Move scale to left / right | 坐标轴左/右（库：价格轴右键菜单） | 有 | 设置 › 价格轴「价格轴位置」、价格轴右键菜单「移到左边 / 移到右边」；新价格坐标轴放在主价格轴的另一边 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
+| 10 | Merge All Scales Into One | 合并所有价格轴（子菜单：On The Left / On The Right） | 有 | 价格轴右键菜单与比例菜单「合并所有价格轴 › 放在左边 / 放在右边」：新价格坐标轴上的比较品种并回主价格轴，主价格轴放到选的那边 | — | https://www.tradingview.com/support/solutions/43000485562/ |
+| 11 | Multiple price scales | 多个价格轴（库：最多 8 个（手机只显示 1 个）；从 Compare 选 "New price scale" 添加） | 部分 | 比较品种「新价格坐标轴」：第一个在主价格轴的另一边，后面的各占一条不显示的轴；一边只有一列价格轴，不能像 TradingView 那样叠几条 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 12 | Labels → Countdown To Bar Close | 收线倒计时标签（任意周期可用） | 有 | 任意时间周期都有倒计时；非时间柱写还差多少 | — | https://www.tradingview.com/blog/en/countdown-on-any-time-interval-16488/ |
 | 13 | Labels → Bid and Ask Labels | 买卖价标签 | 有 | 设置 › 价格轴「买一 / 卖一」选「标签」或「两者」：价格轴上带「买一」「卖一」名字的标签，跟别的标签互相让位 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
 | 14 | Labels → Pre-/Post-Market Price Label | 盘前盘后价标签（已显示延长时段数据时不显示） | 等后端 | 要带盘前盘后的行情 | [#173] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
@@ -836,7 +836,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 64 | Shift+click measure | Shift 点击测量 | 没有 | — | [#161] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键：重置视图、在某价加告警、添加指标、对象树、删除 / 隐藏 / 比例 / 模板子菜单、设置；复制价格、交易置灰，「锁定纵向光标」只是入口（lockCursor 没人读）；缺「指标应用到整个布局」等 | [#162] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
 | 66 | Context menu: drawing / indicator | 画图/指标右键菜单（Visual Order、Add alert、Add indicator/Strategy on…、Move To 等） | 没有 | 指标只在图例上悬停出设置 / 隐藏 / 移除，没有右键菜单；绘图未实装 | [#156] | https://www.tradingview.com/support/solutions/43000474299/ |
-| 67 | Context menu: price scale | 价格轴菜单（Auto、Lock ratio、Scale price chart only、Invert、四种模式、Merge、Labels、Lines、Countdown） | 部分 | 价格轴上右键出的是同一个图表菜单，「比例」子菜单有常规 / 对数 / 百分比 / 反转 / 自动缩放；缺锁定比例、只按主图缩放、合并、Labels、Lines、倒计时 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 67 | Context menu: price scale | 价格轴菜单（Auto、Lock ratio、Scale price chart only、Invert、四种模式、Merge、Labels、Lines、Countdown） | 部分 | 价格轴上右键弹自己的菜单：自动缩放、锁定比例、只按主图缩放、反转、四种坐标、移到左 / 右边、合并所有价格轴、标签与线（最新价、最高 / 最低、买一 / 卖一、倒计时）、重置价格轴；缺品种名、昨收、指标名与值标签（昨收设置没人读）。指标副图的价格轴上右键仍是图表菜单 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 没有 | 时间轴上右键也是图表菜单；没有时段分隔线开关 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 69 | Chart templates | 图表设置模板 | 有 | 图表工具条「模板」：保存、另存、默认、出厂、管理、导入导出（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |

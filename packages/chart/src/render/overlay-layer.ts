@@ -7,8 +7,8 @@ import { axisLabel } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawTableHover } from './study-table'
 
-// 上层：换图型时淡出的旧画面、顶层可画层、分隔线高亮、十字线。有左价格轴时跟主层一样平移到绘图区左边画，
-// 左轴上的十字线价格标签在整张图的坐标系里画。
+// 上层：换图型时淡出的旧画面、顶层可画层、分隔线高亮、十字线。有左价格轴时跟主层一样平移到绘图区左边画；
+// 十字线的价格标签在光标所在窗格的价格轴那一列（主价格轴在 `priceScale.side` 那边），光标在主图里时副价格轴那边也标一个。
 
 /** 上层的附加物：悬停高亮的分隔线、换图型时淡出的旧画面。 */
 export type OverlayExtras = { separator?: number; ghost?: { image: CanvasImageSource; alpha: number } | null }
@@ -24,7 +24,7 @@ function crosshairDash(style: LineStyle, width: number, line: number, dpr: numbe
 
 /** 上层：旧画面淡出、顶层可画层、分隔线高亮、十字线（竖线贯穿所有窗格，横线和价格标签只在光标所在那格，照 TradingView）。 */
 export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null, extras: OverlayExtras = {}) {
-  const { layout, options } = frame
+  const { layout } = frame
   const { dpr } = layout
   ctx.clearRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
   const panes = panesOf(frame)
@@ -36,12 +36,17 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
   ctx.save()
   ctx.translate(px(layout.leftWidth, dpr), 0)
   drawShifted(ctx, frame, panes, crosshair, extras)
+  drawSecondaryLabel(ctx, frame, panes, crosshair)
   ctx.restore()
-  // 十字线在主图里时左轴上也标价格（照 TradingView 两边的价格轴都有十字线标签）。
-  const left = frame.leftAxis
+}
+
+/** 十字线在主图里时副价格轴上也标价格（照 TradingView 两边的价格轴都有十字线标签）；平移到绘图区之后画。 */
+function drawSecondaryLabel(ctx: Ctx, frame: Frame, panes: readonly PaneView[], crosshair: Crosshair | null) {
+  const { layout, options } = frame
+  const secondary = frame.secondaryAxis
   const main = panes[0]
   if (
-    !left ||
+    !secondary ||
     !crosshair ||
     crosshair.y === null ||
     options.crosshair.mode !== 'normal' ||
@@ -52,16 +57,24 @@ export function drawOverlay(ctx: Ctx, frame: Frame, crosshair: Crosshair | null,
     paneTable(main)
   )
     return
-  // 吸附时传进来的 y 已经是吸附后的（chart-view 的 snapped），左轴的标签跟着横线。
+  // 吸附时传进来的 y 已经是吸附后的（chart-view 的 snapped），副价格轴的标签跟着横线。
   const y = crosshair.y - main.top
   const tag = crosshairAxisColors(options.colors)
   ctx.save()
-  ctx.translate(0, px(main.top, dpr))
-  axisLabel(ctx, scoped(frame, main), y, [left.format(left.price.priceAt(y))], tag.background, tag.text, 'left')
+  ctx.translate(0, px(main.top, layout.dpr))
+  axisLabel(
+    ctx,
+    scoped(frame, main),
+    y,
+    [secondary.format(secondary.price.priceAt(y))],
+    tag.background,
+    tag.text,
+    options.priceScale.side === 'right' ? 'left' : 'right',
+  )
   ctx.restore()
 }
 
-/** 平移到绘图区之后画的：顶层可画层、分隔线高亮、十字线与右轴、时间轴上的标签。 */
+/** 平移到绘图区之后画的：顶层可画层、分隔线高亮、十字线与主价格轴上的标签、时间轴上的标签。 */
 function drawShifted(
   ctx: Ctx,
   frame: Frame,
@@ -136,6 +149,7 @@ function drawShifted(
       [label.pane.format(label.pane.price.priceAt(label.y))],
       tag.background,
       tag.text,
+      options.priceScale.side,
     )
     ctx.restore()
   }

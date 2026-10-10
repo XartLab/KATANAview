@@ -329,6 +329,7 @@ export const SCALES = [
   ['normal', '常规'],
   ['log', '对数'],
   ['percent', '百分比'],
+  ['indexed', '以 100 为基准'],
 ] as const
 export const CURSORS = [
   ['crosshair', '十字线'],
@@ -447,40 +448,3 @@ export const hideEntries = (ctx: PanelContext): MenuEntry[] => {
     },
   ]
 }
-
-export const scaleEntries = (ctx: PanelContext): MenuEntry[] => [
-  {
-    type: 'item',
-    label: '常规',
-    checked: ctx.settings.priceScale === 'normal',
-    onSelect: () => set(ctx, 'priceScale', 'normal'),
-  },
-  {
-    type: 'item',
-    label: '对数',
-    keys: 'Alt+L',
-    checked: ctx.settings.priceScale === 'log',
-    onSelect: () => set(ctx, 'priceScale', ctx.settings.priceScale === 'log' ? 'normal' : 'log'),
-  },
-  {
-    type: 'item',
-    label: '百分比',
-    keys: 'Alt+P',
-    checked: ctx.settings.priceScale === 'percent',
-    onSelect: () => set(ctx, 'priceScale', ctx.settings.priceScale === 'percent' ? 'normal' : 'percent'),
-  },
-  { type: 'separator' },
-  {
-    type: 'item',
-    label: '反转',
-    keys: 'Alt+I',
-    checked: ctx.settings.invertScale === true,
-    onSelect: () => toggle(ctx, 'invertScale'),
-  },
-  {
-    type: 'item',
-    label: '自动缩放',
-    checked: ctx.settings.autoScale === true,
-    onSelect: () => toggle(ctx, 'autoScale'),
-  },
-]

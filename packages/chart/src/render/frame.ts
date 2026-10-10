@@ -14,8 +14,9 @@ import { px } from './canvas'
 // 所以 K 线和指标的画法不用关心自己在第几格。
 
 /**
- * paneHeight 是全部窗格加分隔线的总高（时间轴在它下面）。leftWidth 是左价格轴的宽（没有左轴时 0）：绘图区从它往右，
- * 窗格里的东西都在平移到绘图区左边的坐标系里画（x 相对绘图区，照 lightweight-charts 的坐标相对窗格）。
+ * paneHeight 是全部窗格加分隔线的总高（时间轴在它下面）。leftWidth 是左价格轴的宽（没有左轴时 0）、axisWidth 是右价格轴的宽
+ * （没有右轴时 0）：绘图区从 leftWidth 往右，窗格里的东西都在平移到绘图区左边的坐标系里画（x 相对绘图区，
+ * 照 lightweight-charts 的坐标相对窗格）。主价格轴在哪一边是选项 `priceScale.side`，副价格轴在另一边。
  */
 export type Layout = {
   width: number
@@ -55,8 +56,8 @@ export type SeriesView = {
   up: string
   down: string
   points: readonly SeriesPoint[]
-  /** 最新值标签，axis 是标在哪边的价格轴。 */
-  label: { price: number; text: string; background: string; axis: 'right' | 'left' } | null
+  /** 最新值标签，axis 是标在主价格轴还是副价格轴上。 */
+  label: { price: number; text: string; background: string; axis: 'primary' | 'secondary' } | null
 }
 
 export type Frame = {
@@ -72,13 +73,13 @@ export type Frame = {
   panes?: readonly PaneView[]
   /** 加上的序列（画在主图上，按加的先后）；省略时没有。 */
   series?: readonly SeriesView[]
-  /** 左价格轴（有序列放在左轴上才有）：只管主图那一格。format 是左轴的数字格式。 */
-  leftAxis?: { price: PriceScale; format: (value: number) => string }
-  /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组，left 是左价格轴的。 */
+  /** 副价格轴（有序列放在主价格轴另一边的价格轴上才有）：只管主图那一格。format 是它的数字格式。 */
+  secondaryAxis?: { price: PriceScale; format: (value: number) => string }
+  /** 带透明度的刻度（淡入淡出）；省略时按当前范围现算、全不透明。price 按窗格分组，secondary 是副价格轴的。 */
   ticks?: {
     price: readonly (readonly FadedPriceTick[])[]
     time: readonly FadedTimeTick[]
-    left?: readonly FadedPriceTick[]
+    secondary?: readonly FadedPriceTick[]
   }
   /** 刚补进来的历史（序号 < before）还在淡入：盖一层 alpha 的背景色。 */
   reveal?: { before: number; alpha: number }
@@ -105,14 +106,16 @@ export type Crosshair = { index: number; y: number | null }
 const TIME_LABEL_DISTANCE = 90
 const PRICE_TICK_SPACING = 36
 
-/** 这一帧应该有的刻度（不带淡入淡出）：价格按窗格分组，时间带 K 线时间做键，left 是左价格轴的（没有左轴是空的）。 */
+/** 这一帧应该有的刻度（不带淡入淡出）：价格按窗格分组，时间带 K 线时间做键，secondary 是副价格轴的（没有副轴是空的）。 */
 export function tickCandidates(frame: Frame): {
   price: number[][]
   time: { index: number; time: number; label: string }[]
-  left: number[]
+  secondary: number[]
 } {
-  const left = frame.leftAxis ? frame.leftAxis.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price) : []
-  if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [], left }
+  const secondary = frame.secondaryAxis
+    ? frame.secondaryAxis.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price)
+    : []
+  if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [], secondary }
   const extent = visibleExtent(frame)
   const marks = frame.marks ?? new TimeMarks()
   marks.sync(frame.bars, frame.options.timeZone)
@@ -122,7 +125,7 @@ export function tickCandidates(frame: Frame): {
       paneTable(pane) || pane.collapsed ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),
     ),
     time,
-    left,
+    secondary,
   }
 }
 

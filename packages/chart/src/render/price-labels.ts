@@ -45,21 +45,25 @@ export function placeLabels(labels: readonly { y: number; lines: readonly string
 }
 
 /**
- * 画一个价格胶囊。side 'right'：右价格轴，小三角朝左指向绘图区（坐标在平移到绘图区的坐标系里）；'left'：左价格轴，跟右轴镜像，
- * 小三角朝右，字靠绘图区那边右对齐（坐标在整张图的坐标系里，左轴从 0 到 leftWidth）。带名字的标签只在右轴。
+ * 画一个价格胶囊。画在平移到绘图区之后的坐标系里（x 相对绘图区左边，左价格轴那一列在负的一边）。side 'right'：右价格轴，
+ * 小三角朝左指向绘图区；'left'：左价格轴，跟右轴镜像，小三角朝右，字靠绘图区那边右对齐，位置按整张图的坐标（左轴从 0 到 leftWidth）
+ * 算、取整之后再平移回来。带名字的标签（最高、买一……）两边都有，名字那一段伸进绘图区。主价格轴在哪一边是 `priceScale.side`，
+ * 调用的一方按它给 side。
  */
 function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side: 'right' | 'left' = 'right') {
   const { layout } = frame
   const { dpr } = layout
   const height = labelHeight(label.lines)
   ctx.font = pillFont(frame.options.font, dpr)
-  const title = side === 'right' && label.title ? ctx.measureText(label.title).width / dpr + PILL.padding * 2 : 0
+  const title = label.title ? ctx.measureText(label.title).width / dpr + PILL.padding * 2 : 0
   // 三角尖、胶囊靠绘图区的那条边、靠外的那条边；d 是从绘图区往轴外走的方向。
   const d = side === 'right' ? 1 : -1
   const edge = side === 'right' ? layout.paneWidth : layout.leftWidth
-  const tip = px(edge - d * title, dpr)
-  const body = px(edge - d * title + d * PILL.notch, dpr)
-  const outer = side === 'right' ? px(layout.paneWidth + layout.axisWidth - PILL.inset, dpr) : px(PILL.inset, dpr)
+  const x =
+    side === 'right' ? (value: number) => px(value, dpr) : (value: number) => px(value, dpr) - px(layout.leftWidth, dpr)
+  const tip = x(edge - d * title)
+  const body = x(edge - d * title + d * PILL.notch)
+  const outer = x(side === 'right' ? layout.paneWidth + layout.axisWidth - PILL.inset : PILL.inset)
   const y0 = px(top, dpr)
   const y1 = px(top + height, dpr)
   const r = Math.min(px(PILL.radius, dpr), (y1 - y0) / 2)
@@ -94,17 +98,18 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
   ctx.textAlign = side === 'right' ? 'left' : 'right'
   ctx.textBaseline = 'middle'
   if (title) {
-    ctx.fillText(label.title!, body + px(PILL.padding, dpr), px(top + 2 + LABEL_LINE / 2, dpr))
+    ctx.fillText(label.title!, body + d * px(PILL.padding, dpr), px(top + 2 + LABEL_LINE / 2, dpr))
     ctx.fillStyle = withAlpha(label.color, 0.25)
+    const line = Math.max(1, Math.floor(dpr))
     ctx.fillRect(
-      px(layout.paneWidth + PILL.notch, dpr),
+      side === 'right' ? x(edge + PILL.notch) : x(edge - PILL.notch) - line,
       y0 + px(3, dpr),
-      Math.max(1, Math.floor(dpr)),
+      line,
       y1 - y0 - px(6, dpr),
     )
     ctx.fillStyle = label.color
   }
-  const text = px(edge + d * (PILL.notch + PILL.padding), dpr)
+  const text = x(edge + d * (PILL.notch + PILL.padding))
   label.lines.forEach((line, index) => ctx.fillText(line, text, px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr)))
 }
 
@@ -173,7 +178,7 @@ export function placeValueLabels(
       })
     }
     for (const series of frame.series ?? []) {
-      if (series.label?.axis !== 'right') continue
+      if (series.label?.axis !== 'primary') continue
       const background = withAlpha(series.label.background, 1)
       labels.push({
         y: series.price.yOf(series.label.price),
@@ -197,11 +202,11 @@ export function paintValueLabels(
   for (const { label, top } of placed) paintLabel(ctx, frame, top, label, side)
 }
 
-/** 左价格轴上的标签：放在左轴上的序列的最新值，互相让位（左轴只管主图那一格）。 */
-export function placeLeftLabels(frame: Frame, main: PaneView): PlacedLabel[] {
+/** 副价格轴上的标签：放在副轴上的序列的最新值，互相让位（副轴只管主图那一格）。 */
+export function placeSecondaryLabels(frame: Frame, main: PaneView): PlacedLabel[] {
   const labels: AxisLabel[] = []
   for (const series of frame.series ?? []) {
-    if (series.label?.axis !== 'left') continue
+    if (series.label?.axis !== 'secondary') continue
     const background = withAlpha(series.label.background, 1)
     labels.push({
       y: series.price.yOf(series.label.price),

@@ -41,7 +41,8 @@ the direction of dependencies between layers is checked on every test run.
 - **Chart styles**: 13 of them. Candles, hollow candles, Heikin-Ashi, OHLC bars,
   volume-width candles, columns, high-low bars, line, line with markers, step line,
   HLC area, area and baseline.
-- **Scales and panes**: normal, logarithmic and percentage price scales, inverted scales,
+- **Scales and panes**: normal, logarithmic, percentage and indexed-to-100 price scales, inverted
+  scales, a price-to-bar ratio lock, scaling by the main series only, a price axis on either side,
   and resizable indicator panes, each with its own price scale.
 - **Studies**: a registry of 19 built-in studies, computed from the chart's own bars.
 - **Datafeed**: `attachDatafeed` loads history, pages further back as you scroll left,
