@@ -25,6 +25,7 @@ import { useBidAsk } from './bid-ask'
 import { canvasOptions } from './canvas-appearance'
 import type { CompareView } from './compare'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, timeframeLabel, tpoOptions, type PriceGrid } from './shared'
+import { styleOptions } from './style-appearance'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
 
@@ -81,6 +82,8 @@ export function chartOptions(
     { ink: token('--ink-100', '#ede6d6'), fontFamily: token('--font-sans', 'system-ui, sans-serif') },
     title,
   )
+  // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
+  const style = styleOptions(settings)
   return {
     seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
     precision:
@@ -91,7 +94,6 @@ export function chartOptions(
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),
       textMuted: token('--ink-400', '#4a453c'),
-      grid: 'rgba(255,255,255,0.045)',
       crosshairLabel: token('--bg-400', '#26231e'),
       crosshairLabelText: token('--ink-100', '#ede6d6'),
       up: upBody,
@@ -107,6 +109,7 @@ export function chartOptions(
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
       ...canvas.colors,
+      ...style.colors,
     },
     priceScale: {
       mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
@@ -122,6 +125,7 @@ export function chartOptions(
       : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { mode: settings.cursor === 'arrow' ? 'hidden' : 'normal', ...canvas.crosshair },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
+    lineWidth: style.lineWidth,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
@@ -129,6 +133,7 @@ export function chartOptions(
         settings.priceLine === false
           ? 'off'
           : ((['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both'),
+      ...style.lastPrice,
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
       countdown:

@@ -1,21 +1,24 @@
 import { DEFAULT_COLORS, type ChartColors, type ChartOptions, type LineStyle } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 
-// 设置 › 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字。
+// 设置 › 画布：网格颜色与透明度、十字线样式与标签颜色、窗格分隔线、品种水印、坐标轴文字。
 // 照 TradingView 的 Chart settings → Canvas（2026-10-10 读自
 // https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ 与图表库的水印文档
 // https://www.tradingview.com/charting-library-docs/latest/ui_elements/watermarks ）：
+// - Grid lines：颜色、透明度（0–100%）；方向（纵横、仅横、仅竖、无）是更早就有的「样式 › 网格」，帮助页把它们放在一起；
 // - Crosshair：颜色、透明度（0–100%）、粗细（1–4px）、线型（实线、虚线、点线）；
 // - Pane separators：颜色、透明度；
 // - Watermark：写品种与周期，颜色、透明度；
 // - Scales text：字号、文字颜色，另有线颜色。
 // 帮助页只列了名字没给取值：透明度、粗细、线型的范围是 TradingView 界面上的（0–100、1–4、三种线型）；字号范围（8–14px）是 Claude 定的——
 // 价格轴标签的胶囊行高只有 14px，再大放不下。
+// 十字线标签的背景色与文字色照 ATAS 的 Visual settings → Crosshair 的 Background、Text（对齐表 docs/parity/atas-x.md 第 2.90 行，2026-10-09 读自
+// https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ；2026-10-10 这页没能重新打开，没有再核对）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）；颜色留空用的主题色由调用方读 CSS 变量传进来。
-// 默认值就是加这些设置之前图上画的样子（十字线 40% 的正文色虚线 1px、分隔线 8% 的白、坐标轴线 8% 的白、字号 11px、水印关），
+// 默认值就是加这些设置之前图上画的样子（网格 4.5% 的白、十字线 40% 的正文色虚线 1px、十字线标签用主题色、分隔线 8% 的白、坐标轴线 8% 的白、字号 11px、水印关），
 // 所以默认设置下引擎拿到的选项跟以前一样（canvas-appearance.test.ts 对着以前的值断言）。
 
-export const CROSSHAIR_STYLES = [
+export const LINE_STYLES = [
   ['solid', '实线'],
   ['dashed', '虚线'],
   ['dotted', '点线'],
@@ -23,6 +26,7 @@ export const CROSSHAIR_STYLES = [
 
 /** 各项的默认值：字段的 default 与映射里的兜底都读这里，免得两处写岔。 */
 const DEFAULT = {
+  gridOpacity: 4.5,
   crosshairOpacity: 40,
   crosshairWidth: 1,
   crosshairStyle: 'dashed',
@@ -34,6 +38,25 @@ const DEFAULT = {
 const THEME_INK = '留空用主题的正文色'
 
 export const canvasFields: FieldSpec[] = [
+  {
+    key: 'gridColor',
+    label: '网格颜色',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
+  },
+  {
+    key: 'gridOpacity',
+    label: '网格透明度',
+    tab: 'canvas',
+    type: 'number',
+    default: DEFAULT.gridOpacity,
+    min: 0,
+    max: 100,
+    step: 0.5,
+    unit: '%',
+  },
   { key: 'crosshairColor', label: '十字线颜色', tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
   {
     key: 'crosshairOpacity',
@@ -61,7 +84,23 @@ export const canvasFields: FieldSpec[] = [
     tab: 'canvas',
     type: 'enum',
     default: DEFAULT.crosshairStyle,
-    options: CROSSHAIR_STYLES,
+    options: LINE_STYLES,
+  },
+  {
+    key: 'crosshairLabelBackground',
+    label: '十字线标签背景',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管',
+  },
+  {
+    key: 'crosshairLabelText',
+    label: '十字线标签文字',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '十字线在价格轴和时间轴上的标签的字色；留空用主题的正文色',
   },
   {
     key: 'separatorColor',
@@ -139,17 +178,29 @@ export type CanvasTheme = {
 
 /** 画布设置换成的那部分引擎选项。 */
 export type CanvasOptions = {
-  colors: Pick<ChartColors, 'crosshair' | 'axisLine' | 'axisText' | 'paneSeparator' | 'watermark'>
+  colors: Pick<
+    ChartColors,
+    | 'grid'
+    | 'crosshair'
+    | 'crosshairAxisLabel'
+    | 'crosshairAxisLabelText'
+    | 'axisLine'
+    | 'axisText'
+    | 'paneSeparator'
+    | 'watermark'
+  >
   crosshair: Pick<ChartOptions['crosshair'], 'width' | 'style'>
   font: string
   watermark: string | null
 }
 
-const number = (value: unknown, fallback: number, min: number, max: number) => {
+/** 设置里的数：夹在 [min, max] 里，不是数时用 fallback。 */
+export const clamped = (value: unknown, fallback: number, min: number, max: number) => {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback
 }
-const color = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
+/** 设置里的颜色：留空是 null（用主题色、或让引擎跟它原来跟的那个）。 */
+export const colorOrNull = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
 
 /**
  * 颜色加透明度（percent 0–100），引擎的颜色把透明度写在里面。设置里的颜色是 #rrggbb，直接写成 rgba；
@@ -162,32 +213,39 @@ export function withOpacity(base: string, percent: number): string {
 }
 
 /**
- * 设置 → 引擎选项。title 是水印要写的字（品种与周期，由面板拼）；水印没开或 title 是空的就是 null（不画）。
+ * 设置 → 引擎选项。网格的颜色留空是白色（以前就是 4.5% 的白）；十字线标签的背景与文字色留空给 null：引擎里它们跟
+ * crosshairLabel / crosshairLabelText（主题色），不在这里重读一遍主题。title 是水印要写的字（品种与周期，由面板拼）；水印没开或 title 是空的就是 null（不画）。
  * 坐标轴文字颜色留空给 null：引擎里它跟 colors.text 走（主题色），不在这里重读一遍主题。
  */
 export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTheme, title: string): CanvasOptions {
   return {
     colors: {
-      crosshair: withOpacity(
-        color(settings.crosshairColor) ?? theme.ink,
-        number(settings.crosshairOpacity, DEFAULT.crosshairOpacity, 0, 100),
+      grid: withOpacity(
+        colorOrNull(settings.gridColor) ?? '#ffffff',
+        clamped(settings.gridOpacity, DEFAULT.gridOpacity, 0, 100),
       ),
-      axisLine: color(settings.scalesLineColor) ?? DEFAULT_COLORS.axisLine,
-      axisText: color(settings.scalesTextColor),
+      crosshair: withOpacity(
+        colorOrNull(settings.crosshairColor) ?? theme.ink,
+        clamped(settings.crosshairOpacity, DEFAULT.crosshairOpacity, 0, 100),
+      ),
+      crosshairAxisLabel: colorOrNull(settings.crosshairLabelBackground),
+      crosshairAxisLabelText: colorOrNull(settings.crosshairLabelText),
+      axisLine: colorOrNull(settings.scalesLineColor) ?? DEFAULT_COLORS.axisLine,
+      axisText: colorOrNull(settings.scalesTextColor),
       paneSeparator: withOpacity(
-        color(settings.separatorColor) ?? '#ffffff',
-        number(settings.separatorOpacity, DEFAULT.separatorOpacity, 0, 100),
+        colorOrNull(settings.separatorColor) ?? '#ffffff',
+        clamped(settings.separatorOpacity, DEFAULT.separatorOpacity, 0, 100),
       ),
       watermark: withOpacity(
-        color(settings.watermarkColor) ?? theme.ink,
-        number(settings.watermarkOpacity, DEFAULT.watermarkOpacity, 0, 100),
+        colorOrNull(settings.watermarkColor) ?? theme.ink,
+        clamped(settings.watermarkOpacity, DEFAULT.watermarkOpacity, 0, 100),
       ),
     },
     crosshair: {
-      width: Math.round(number(settings.crosshairWidth, DEFAULT.crosshairWidth, 1, 4)),
-      style: CROSSHAIR_STYLES.find(([id]) => id === settings.crosshairStyle)?.[0] ?? DEFAULT.crosshairStyle,
+      width: Math.round(clamped(settings.crosshairWidth, DEFAULT.crosshairWidth, 1, 4)),
+      style: LINE_STYLES.find(([id]) => id === settings.crosshairStyle)?.[0] ?? DEFAULT.crosshairStyle,
     },
-    font: `${Math.round(number(settings.scalesFontSize, DEFAULT.fontSize, 8, 14))}px ${theme.fontFamily}`,
+    font: `${Math.round(clamped(settings.scalesFontSize, DEFAULT.fontSize, 8, 14))}px ${theme.fontFamily}`,
     watermark: settings.watermark === true && title ? title : null,
   }
 }

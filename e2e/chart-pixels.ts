@@ -36,25 +36,34 @@ export const options = (page: Page) => page.evaluate(() => window.panelHarness.c
 /** 记下这一刻两层画布的样子，之后 same 比对：改回默认后跟原来逐像素一样。 */
 export const remember = (page: Page, name: string) =>
   page.evaluate((key) => {
-    const store = ((window as unknown as { shots?: Record<string, string> }).shots ??= {})
-    store[key] = [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')]
-      .map((canvas) => canvas.toDataURL('image/png'))
-      .join('|')
+    const store = ((window as unknown as { shots?: Record<string, string[]> }).shots ??= {})
+    store[key] = [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')].map((canvas) =>
+      canvas.toDataURL('image/png'),
+    )
   }, name)
-export const matches = (page: Page, name: string) =>
-  page.evaluate((key) => {
-    const shots = (window as unknown as { shots: Record<string, string> }).shots
-    const now = [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')]
-      .map((canvas) => canvas.toDataURL('image/png'))
-      .join('|')
-    return now === shots[key]
-  }, name)
+/** only：只比这几层（0 主层、1 上层），默认两层都比。 */
+export const matches = (page: Page, name: string, only: readonly number[] = [0, 1]) =>
+  page.evaluate(
+    ({ key, only }) => {
+      const shots = (window as unknown as { shots: Record<string, string[]> }).shots
+      const now = [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')].map((canvas) =>
+        canvas.toDataURL('image/png'),
+      )
+      return only.every((layer) => now[layer] === shots[key][layer])
+    },
+    { key: name, only },
+  )
 /** 跟 remember 记下的逐像素一样。价格轴改了字号再改回来，纵轴的范围要缓动一阵才回到原位，所以轮询到一样为止（5 秒还不一样就是真不一样）。 */
-export const expectSame = (page: Page, name: string) =>
-  expect.poll(() => matches(page, name), { timeout: 5000 }).toBe(true)
+export const expectSame = (page: Page, name: string, only?: readonly number[]) =>
+  expect.poll(() => matches(page, name, only), { timeout: 5000 }).toBe(true)
 
-/** 要找的像素：named 是几类固定的颜色规则，near 是接近某个 [r, g, b] 的（每个通道差 ≤ 8）。 */
-export type Match = { rule: 'near'; rgb: number[] } | { rule: 'yellowish' | 'magenta' | 'red' | 'body' | 'faint' }
+/**
+ * 要找的像素：named 是几类固定的颜色规则，near 是接近某个 [r, g, b] 的（每个通道差 ≤ 8；opaque：只要不透明的，
+ * 上层画布上半透明的十字线跟标签同色时用它把线排除在外）。
+ */
+export type Match =
+  | { rule: 'near'; rgb: number[]; opaque?: boolean }
+  | { rule: 'yellowish' | 'magenta' | 'red' | 'body' | 'faint' | 'orangish' | 'cyanish' }
 
 /** 偏黄的像素（#ffcc00 压在暗底上，抗锯齿的边也算）：红绿都比蓝高得多、红绿相近；涨跌色、橙线、灰字都不满足。 */
 export const YELLOWISH: Match = { rule: 'yellowish' }
@@ -66,9 +75,14 @@ export const RED: Match = { rule: 'red' }
 export const UP_BODY: Match = { rule: 'body' }
 /** 水印默认颜色压在背景上的样子（比背景亮一点点的灰）。 */
 export const FAINT: Match = { rule: 'faint' }
-export const near = (hex: string): Match => ({
+/** 偏橙的像素（#ff6a1f 压在暗底上，抗锯齿的边也算）：红比绿比蓝依次高；涨跌色、灰字都不满足。 */
+export const ORANGISH: Match = { rule: 'orangish' }
+/** 偏青的像素（#00ccff 压在暗底上，抗锯齿的边也算）。 */
+export const CYANISH: Match = { rule: 'cyanish' }
+export const near = (hex: string, opaque = false): Match => ({
   rule: 'near',
   rgb: [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)),
+  opaque,
 })
 
 export type Scan = { hits: number; x0: number; y0: number; x1: number; y1: number; total: number }
@@ -85,10 +99,15 @@ export function scan(page: Page, canvas: 0 | 1, box: Box | null, match: Match): 
       const height = Math.min(el.height, Math.round((box?.y1 ?? el.height / scale) * scale)) - y0
       const result = { hits: 0, x0: Infinity, y0: Infinity, x1: -1, y1: -1, total: el.width / scale }
       if (width <= 0 || height <= 0) return result
-      const hit = (r: number, g: number, b: number) => {
+      const hit = (r: number, g: number, b: number, a: number) => {
         switch (match.rule) {
           case 'near':
-            return Math.abs(r - match.rgb[0]) <= 8 && Math.abs(g - match.rgb[1]) <= 8 && Math.abs(b - match.rgb[2]) <= 8
+            return (
+              (!match.opaque || a === 255) &&
+              Math.abs(r - match.rgb[0]) <= 8 &&
+              Math.abs(g - match.rgb[1]) <= 8 &&
+              Math.abs(b - match.rgb[2]) <= 8
+            )
           case 'yellowish':
             return r - b > 40 && g - b > 30 && Math.abs(r - g) < 60
           case 'magenta':
@@ -99,11 +118,15 @@ export function scan(page: Page, canvas: 0 | 1, box: Box | null, match: Match): 
             return g > 180 && r < 120 && b < 140
           case 'faint':
             return r > 24 && r < 60 && g > 24 && g < 60 && b > 22 && b < 58
+          case 'orangish':
+            return r - b > 20 && r > g + 8 && g > b + 4
+          case 'cyanish':
+            return b > 120 && g > 100 && r < g - 60 && Math.abs(g - b) < 80
         }
       }
       const data = el.getContext('2d')!.getImageData(x0, y0, width, height).data
       for (let at = 0; at < data.length; at += 4) {
-        if (!hit(data[at], data[at + 1], data[at + 2])) continue
+        if (!hit(data[at], data[at + 1], data[at + 2], data[at + 3])) continue
         const x = x0 + ((at / 4) % width)
         const y = y0 + Math.floor(at / 4 / width)
         result.hits++

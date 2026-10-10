@@ -60,6 +60,7 @@ import {
   toggle,
 } from './shared'
 import { saveScreenshot } from './LiveChart'
+import { lastPriceFields, lineChartFields } from './style-appearance'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 
@@ -201,6 +202,8 @@ const fields: FieldSpec[] = [
   { key: 'downBorder', label: '下跌边框', tab: 'style', type: 'color', default: '' },
   { key: 'upWick', label: '上涨影线', tab: 'style', type: 'color', default: '' },
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
+  // 线类图的颜色与线宽（字段与映射在 style-appearance.ts）。
+  ...lineChartFields,
   {
     key: 'grid',
     label: '网格',
@@ -242,6 +245,8 @@ const fields: FieldSpec[] = [
   { key: 'autoScale', label: '自动缩放', tab: 'priceAxis', type: 'bool', default: true },
   { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
+  // 现价线的颜色与线型（字段与映射在 style-appearance.ts）。
+  ...lastPriceFields,
   { key: 'axisPrevClose', label: '昨收', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   {
