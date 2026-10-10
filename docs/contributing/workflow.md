@@ -16,11 +16,31 @@
 - **每件事先开 issue。** 写目标、参考产品怎么做（带出处）、要定的决定与建议、验收标准。讨论和定下来的结论都回写到 issue 里。
 - **每个改动走 PR。** 从 `main` 拉分支（`feat/…`、`fix/…`、`docs/…`、`chore/…`），PR 照模板写背景、改了什么、怎么验证的，
   正文写 `Closes #N`。一个 PR 只做一件事。
-- **CI 全绿才合，用 squash 合并。** 合并后的提交说明照提交规范（前缀 + 中文主题）。
+- **CI 全绿才合，用 squash 合并。** 合并后的提交说明照提交规范（前缀 + 中文主题）。CI 跑不了的时候（例如 Actions 因账单被挡），
+  按本地门禁合并：跟 CI 同样的几项都过（截图比对除外），CI 恢复后在 `main` 上跑一次「Update screenshots」更新截图基线。
 - **要用户拍板的不自己合。** 方向、外观、取舍：在 issue / PR 里写清楚，对话里提醒用户，等回复再合。纯技术、门禁全绿的改动自己合。
 - **issue 与 PR 用中文写**（团队的工作记录）；问题与合并请求模板的标题保持英文，给外部贡献者用。
 - **图表的开发也在 KatanaConsole 开 issue 和 PR**（源头在这里）；合进 `main` 后再把图表历史同步到 KatanaViewChart。
 - 用 `gh` 时只走 REST 接口（`gh api repos/<owner>/<repo>/issues`、`…/pulls`、`…/pulls/<n>/merge`），会话里没有 GraphQL。
+
+## 看板
+
+工作排在 GitHub Projects 的 [KatanaConsole 看板](https://github.com/orgs/XartLab/projects/1)（XartLab 组织），用法照 Linear：
+
+- **状态（Status）：** Backlog → Ready → In progress → In review → Done。
+  - Ready 放写清楚了、能直接开工的单。
+  - 要用户拍板的留在 Backlog。
+- **字段：**
+  - Priority：组织的 issue 字段，Urgent / High / Medium / Low。
+  - Size：XS–XL。
+  - Estimate：数字。
+  - Iteration：一周一个迭代，周一开始。
+- **自动的部分：**
+  - 本仓库新开或更新的 open issue 自动进 Backlog；子 issue 跟着父 issue 进看板。
+  - PR 关联到 issue（正文写 `Closes #N`）时，那张 issue 进 In progress。
+  - issue 关闭、PR 合并后进 Done。
+  - PR 本身不进看板，看 issue 就够了。
+- **会话里改不了看板：** 会话里的 `gh` 只能调仓库范围的接口，看板的字段改不了。挪状态、设优先级、排迭代要在网页上做（或用浏览器）。
 
 ## 一次提交只做一件事
 
