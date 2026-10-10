@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Logs panel.** Menu › 帮助 › 日志, or "日志" in the Tools group of the new-widget list, opens a panel
+  that records what happens in the app, newest first: data source and agent connections (connect,
+  disconnect, failures), price alerts firing and expiring, workspace actions (create, clone, import,
+  export, delete, save, reset the archive), every `window.katana` action, panel errors, and exceptions
+  nobody caught. Rows are coloured by level; the toolbar has switches for errors, warnings, info and
+  debug, a source filter, a message search, auto-scroll, export to a text file and the log settings.
+  In the settings you set a level per source (a sub-source inherits from the one above it) and how many
+  rows to keep (1000 by default). Logs live in memory only and are gone when the page closes, so export
+  what you want to keep. Long logs stay smooth: only the rows in view are drawn.
 - **More price axis options.** The chart's price axis menu — the scale button in the toolbar, the
   "比例" submenu of the chart menu, and now the menu you get by right-clicking the price axis itself —
   gained what TradingView offers there: "以 100 为基准" (Indexed to 100, where the first visible bar is
