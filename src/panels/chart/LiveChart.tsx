@@ -6,6 +6,7 @@ import {
   type Bar,
   type ChartApi,
   type ChartOptions,
+  type ChartRegion,
   type Datafeed,
   type DeepPartial,
   type FeedStatus,
@@ -22,6 +23,7 @@ import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
 import type { CompareView } from './compare'
+import { priceScaleOptions } from './price-scale'
 import { footprintOptions, orderFlowOptions, TIMEFRAME_MS, tpoOptions, type PriceGrid } from './shared'
 import type { ChartStatus } from './trade-feed'
 import { useGroupSync } from './use-group-sync'
@@ -43,6 +45,14 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   if (price === null) return null
   const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.mainSeries().bars())))
   return rounded > 0 ? rounded : null
+}
+
+/** 图上 (clientX, clientY) 落在图的哪儿（价格轴、绘图区等；右键菜单按它选菜单）；还没有引擎时 null。 */
+export function chartRegionAt(id: string, clientX: number, clientY: number): ChartRegion | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const box = chart.element.getBoundingClientRect()
+  return chart.regionAt(clientX - box.left, clientY - box.top)
 }
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
@@ -100,13 +110,7 @@ export function chartOptions(
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
     },
-    priceScale: {
-      mode: settings.priceScale === 'log' || settings.priceScale === 'percent' ? settings.priceScale : 'normal',
-      inverted: settings.invertScale === true,
-      autoScale: settings.autoScale !== false && settings.scaleMode !== 'manual',
-      marginTop: Number(settings.marginTop ?? 5) / 100,
-      marginBottom: Number(settings.marginBottom ?? 5) / 100,
-    },
+    priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
     // 其余照 OpenMarket（8、最宽 60）。
     timeScale: footprint

@@ -8,6 +8,7 @@ import {
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
+  type ScaleSide,
   type StudyReadout,
 } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
@@ -32,6 +33,7 @@ import { RollingText } from '../../ui/RollingText'
 import {
   chartLastPrice,
   chartPriceAt,
+  chartRegionAt,
   isNativeSeries,
   liveCharts,
   LiveChart,
@@ -43,7 +45,8 @@ import {
 import { compareViews, isCompare } from './compare'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { pendingNote, studyLabel, studySpecs } from './studies'
-import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
+import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
+import { priceAxisEntries, priceScaleSide, scaleEntries, secondaryAxisEntries } from './price-scale'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -655,6 +658,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const [armed, setArmed] = useState<Armed>(null)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
+  /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
+  const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
   const resolved = useResolvedSymbol(instance.symbol)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
@@ -670,7 +675,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
   const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
-  const compares = useCompares(layers, timeBars ? String(settings.timeframe) : 'M1')
+  const compares = useCompares(layers, timeBars ? String(settings.timeframe) : 'M1', priceScaleSide(settings))
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
     (id: string, next: FeedStatus) => setCompareStatus((current) => new Map(current).set(id, next)),
@@ -739,7 +744,18 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
             className="kc-chart-plot"
             data-cursor={String(settings.cursor)}
-            onContextMenu={(event) => setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)}
+            onContextMenu={(event) => {
+              setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
+              // 价格轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
+              const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
+              setAxisMenu(
+                region?.kind === 'price' && region.pane === 'main'
+                  ? region.secondary
+                    ? 'secondary'
+                    : 'primary'
+                  : null,
+              )
+            }}
           >
             {live && grid && (
               <LiveChart
@@ -815,8 +831,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           </ContextMenu.Trigger>
           <ContextMenu.Portal>
             <ContextMenu.Positioner className="kc-menu-positioner">
-              <ContextMenu.Popup className="k-pop" aria-label="图表菜单">
-                <MenuEntries entries={contextEntries(ctx, menuPrice)} />
+              <ContextMenu.Popup className="k-pop" aria-label={axisMenu ? '价格轴菜单' : '图表菜单'}>
+                <MenuEntries
+                  entries={
+                    axisMenu === 'primary'
+                      ? priceAxisEntries(ctx, chart())
+                      : axisMenu === 'secondary'
+                        ? secondaryAxisEntries(ctx)
+                        : contextEntries(ctx, menuPrice)
+                  }
+                />
               </ContextMenu.Popup>
             </ContextMenu.Positioner>
           </ContextMenu.Portal>
@@ -884,10 +908,11 @@ function compareNote(resolved: ResolvedSymbol): string | null {
 function useCompares(
   layers: readonly Layer[],
   interval: string,
+  side: ScaleSide,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const views = useMemo(() => compareViews(layers), [layers])
+  const views = useMemo(() => compareViews(layers, side), [layers, side])
   const directory = useDirectory(views.length > 0 ? connections : [])
   return useMemo(() => {
     const notes = new Map<string, string>()

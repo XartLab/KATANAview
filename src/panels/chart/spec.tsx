@@ -49,7 +49,6 @@ import {
   CURSORS,
   hideEntries,
   labelOf,
-  scaleEntries,
   SCALES,
   SESSIONS,
   set,
@@ -61,6 +60,7 @@ import {
 import { saveScreenshot } from './LiveChart'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
+import { PRICE_SIDES, scaleEntries } from './price-scale'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -236,6 +236,30 @@ const fields: FieldSpec[] = [
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
   { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'autoScale', label: '自动缩放', tab: 'priceAxis', type: 'bool', default: true },
+  {
+    key: 'lockPriceRatio',
+    label: '锁定价格与 K 线比例',
+    tab: 'priceAxis',
+    type: 'bool',
+    default: false,
+    tip: '缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例',
+  },
+  {
+    key: 'scalePriceOnly',
+    label: '只按主图缩放',
+    tab: 'priceAxis',
+    type: 'bool',
+    default: false,
+    tip: '价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去',
+  },
+  {
+    key: 'priceScaleSide',
+    label: '价格轴位置',
+    tab: 'priceAxis',
+    type: 'enum',
+    default: 'right',
+    options: PRICE_SIDES,
+  },
   { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
   { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
   { key: 'axisPrevClose', label: '昨收', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
