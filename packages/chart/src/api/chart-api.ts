@@ -61,8 +61,11 @@ export type ChartApi = {
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
   /**
    * 摆一条宿主给的十字线（同组别的图的光标）：time 要正好是某根 K 线的开盘时间，对不上现有的柱就不画；price 给了就连价格横线
-   * 一起画（只在主图里，不在主图可见范围内只画竖线），不给只画竖线与时间标签。null 摘掉。图上有自己的光标时以光标为准，
-   * 摆的先留着，光标走了再露出来。订阅十字线的人收到的事件带 external: true（图例照样跟着走），宿主别把它再发出去。
+   * 一起画（只在主图里，不在主图可见范围内只画竖线），不给只画竖线与时间标签。null 摘掉。摆上去就是这张图现在的十字线
+   * （光标这时在图上也让位）；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）
+   * 就摘掉它，不留着等光标走了再露出来，要标记的得重新摆。滚动、缩放、补历史、数据更新不摘，它按时间记，仍对着原来那根柱。
+   * 摆一条、摘一条的用法照 lightweight-charts 的 setCrosshairPosition / clearCrosshairPosition；指针优先的规则是我们自己定的。
+   * 订阅十字线的人收到的事件带 external: true（图例照样跟着走），宿主别把它再发出去。
    */
   setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void

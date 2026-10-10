@@ -160,27 +160,120 @@ test.describe('宿主摆的十字线', () => {
     expect(await columnInk(page, placed.x)).toBe(0)
   })
 
-  test('图上有光标时以光标为准；光标走了，摆的那条露出来', async ({ page }) => {
-    const target = await barTime(page)
-    await page.evaluate((time) => {
-      const events: { index: number | null; external: boolean }[] = []
+  type Seen = { index: number | null; external: boolean }
+
+  /** 十字线层整张画布的不透明像素数：图上没有十字线（也没有别的顶层内容）时是 0。 */
+  const layerInk = (page: Page) =>
+    page.evaluate(() => {
+      const canvas = window.harness.chart!.element.querySelectorAll('canvas')[1]
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      let count = 0
+      for (let at = 3; at < data.length; at += 4) if (data[at] > 0) count++
+      return count
+    })
+
+  /** 开始记十字线事件（挂在 window.events 上），返回读取已记事件的函数。 */
+  const record = async (page: Page) => {
+    await page.evaluate(() => {
+      const events: Seen[] = []
       Object.assign(window, { events })
       window.harness.chart!.subscribeCrosshair((event) => events.push(event))
+    })
+    return () => page.evaluate(() => (window as unknown as { events: Seen[] }).events)
+  }
+
+  const settle = (page: Page) => page.evaluate(() => window.harness.frames(3))
+
+  test('指针在图上一动，摆的十字线就摘掉；指针走了，图上没有十字线', async ({ page }) => {
+    const target = await barTime(page)
+    const events = await record(page)
+    const x = await page.evaluate((time) => {
       window.harness.chart!.setCrosshair({ time, price: null })
+      return window.harness.chart!.timeToCoordinate(time)!
     }, target.time)
+    await settle(page)
+    expect((await events()).at(-1)).toMatchObject({ index: target.index, external: true })
+    expect(await columnInk(page, x)).toBeGreaterThan(50)
+
     const box = (await page.locator('canvas').nth(1).boundingBox())!
     await page.mouse.move(box.x + 100, box.y + 100)
     await page.mouse.move(box.x + 140, box.y + 120)
-    const events = () =>
-      page.evaluate(() => (window as unknown as { events: { index: number | null; external: boolean }[] }).events)
-    // 光标在图上：后来的事件都是光标的，不是摆的。
-    const during = (await events()).slice(1)
-    expect(during.length).toBeGreaterThan(0)
-    expect(during.every((event) => !event.external && event.index !== null)).toBe(true)
-    // 光标离开：回到摆的那条。
+    await settle(page)
+    // 指针一动：摆的那条摘掉，画的是指针的。
+    expect(await columnInk(page, x)).toBe(0)
+    const during = (await events()).at(-1)!
+    expect(during.external).toBe(false)
+    expect(during.index).not.toBeNull()
+
+    // 指针走了：图上什么都没有，摆的那条不再露出来。
     await page.mouse.move(box.x + box.width + 50, box.y + box.height + 50)
-    await page.evaluate(() => window.harness.frames(2))
+    await settle(page)
+    expect((await events()).at(-1)).toMatchObject({ index: null, external: false })
+    expect(await layerInk(page)).toBe(0)
+  })
+
+  test('指针只在价格轴上动也算在这张图上动：摆的十字线摘掉', async ({ page }) => {
+    const target = await barTime(page)
+    const events = await record(page)
+    await page.evaluate((time) => window.harness.chart!.setCrosshair({ time, price: null }), target.time)
+    await settle(page)
+    expect(await layerInk(page)).toBeGreaterThan(50)
+    const box = (await page.locator('canvas').nth(1).boundingBox())!
+    // 右边的价格轴上：不在绘图区，指针自己没有十字线。
+    await page.mouse.move(box.x + box.width - 20, box.y + 100)
+    await page.mouse.move(box.x + box.width - 20, box.y + 120)
+    await settle(page)
+    expect((await events()).at(-1)).toMatchObject({ index: null, external: false })
+    expect(await layerInk(page)).toBe(0)
+  })
+
+  test('摆在指针底下：马上画摆的那条；指针再一动，又是指针的', async ({ page }) => {
+    const target = await barTime(page)
+    const events = await record(page)
+    const box = (await page.locator('canvas').nth(1).boundingBox())!
+    await page.mouse.move(box.x + 100, box.y + 100)
+    await page.mouse.move(box.x + 140, box.y + 120)
+    await settle(page)
+    expect((await events()).at(-1)).toMatchObject({ external: false })
+    const x = await page.evaluate((time) => {
+      window.harness.chart!.setCrosshair({ time, price: null })
+      return window.harness.chart!.timeToCoordinate(time)!
+    }, target.time)
+    await settle(page)
     expect((await events()).at(-1)).toMatchObject({ index: target.index, external: true })
+    expect(await columnInk(page, x)).toBeGreaterThan(50)
+    await page.mouse.move(box.x + 150, box.y + 125)
+    await settle(page)
+    expect((await events()).at(-1)).toMatchObject({ external: false })
+    expect(await columnInk(page, x)).toBe(0)
+  })
+
+  test('不是指针引起的重算不摘：补历史、缩放、滚动之后还在原来那根柱上', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      const chart = window.harness.chart!
+      const bars = window.harness.history
+      const events: (Seen & { time: number | null })[] = []
+      const target = bars[bars.length - 20]
+      chart.subscribeCrosshair((event) => events.push({ ...event, time: event.bar?.time ?? null }))
+      // 先只有后一段数据，摆在其中一根上；再补前面的历史，序号整体后移，摆的还是那一根。
+      chart.mainSeries().setData(bars.slice(100))
+      await window.harness.frames(2)
+      chart.setCrosshair({ time: target.time, price: null })
+      await window.harness.frames(2)
+      const before = events.at(-1)!
+      chart.mainSeries().prependData(bars.slice(0, 100))
+      await window.harness.frames(3)
+      const prepended = events.at(-1)!
+      chart.zoom(1.2)
+      chart.scrollBars(3)
+      await window.harness.frames(40)
+      const moved = events.at(-1)!
+      return { time: target.time, before, prepended, moved, x: chart.timeToCoordinate(target.time) }
+    })
+    expect(result.before).toMatchObject({ index: result.before.index, external: true, time: result.time })
+    expect(result.prepended).toMatchObject({ index: result.before.index! + 100, external: true, time: result.time })
+    expect(result.moved).toMatchObject({ external: true, time: result.time })
+    expect(await columnInk(page, result.x!)).toBeGreaterThan(50)
   })
 
   /** 从右数第 20 根的开盘时间与序号。 */

@@ -70,7 +70,7 @@ export type ChartView = {
   attachPrimitive(primitive: ChartPrimitive): () => void
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
-  /** 摆宿主给的十字线（null 摘掉）；图上有光标时以光标为准，光标走了再露出来。 */
+  /** 摆宿主给的十字线（null 摘掉）：摆上就是这张图现在的十字线（顶掉光标的）；光标在这张图上一动就摘掉。 */
   setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
   /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
@@ -96,7 +96,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
   /** 图上光标的十字线。 */
   let crosshair: Crosshair | null = null
-  /** 宿主摆的十字线（同组别的图的光标）：按时间记，补历史、换数据后重新对到柱上。 */
+  /**
+   * 宿主摆的十字线（同组别的图的光标）：按时间记，补历史、换数据后重新对到柱上。跟光标的十字线不同时存在：
+   * 摆上去顶掉光标的，光标一动（moveCrosshair）又摘掉摆的；只有指针输入会摘，滚动、缩放、数据更新不会。
+   */
   let external: ExternalCrosshair | null = null
   let hoverSeparator = -1
   let frameRequest = 0
@@ -573,7 +576,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     for (const listener of paneListeners) listener(info)
   }
 
-  /** 画哪条十字线：光标在图上以光标为准；否则用宿主摆的（时间对不上现有的柱就没有，价格不在主图里就只有竖线）。 */
+  /** 画哪条十字线：光标的，或宿主摆的（两条不同时存在；时间对不上现有的柱就没有，价格不在主图里就只有竖线）。 */
   function shownCrosshair(): { crosshair: Crosshair | null; external: boolean } {
     if (crosshair) return { crosshair, external: false }
     if (!external) return { crosshair: null, external: false }
@@ -622,23 +625,27 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function setExternalCrosshair(next: ExternalCrosshair | null) {
     if (next?.time === external?.time && next?.price === external?.price) return
     external = next
-    // 图上有光标时它为准，摆的先留着：不改画面也不发事件。
-    if (crosshair) return
+    // 摆上去就是现在的十字线：光标这时在图上也让位，光标再动才拿回去。
+    if (next) crosshair = null
     emitCrosshair()
     invalidate(false)
   }
 
+  /** 指针输入（移动、拖、滚轮）到了这张图上：宿主摆的十字线摘掉，不留着等光标走了再露出来。 */
   function moveCrosshair(x: number, y: number) {
+    const released = external !== null
+    external = null
     if (model.display.length === 0 || x >= layout.paneWidth || y >= layout.paneHeight || x < 0 || y < 0) {
-      setCrosshair(null)
+      setCrosshair(null, released)
       return
     }
     const index = Math.min(model.display.length - 1, Math.max(0, Math.round(time.indexAt(x))))
     setCrosshair({ index, y })
   }
 
-  function setCrosshair(next: Crosshair | null) {
-    if (next === null && crosshair === null) return
+  /** changed：光标的十字线没变，但画面上的十字线变了（摘掉了宿主摆的），也要发事件、重画。 */
+  function setCrosshair(next: Crosshair | null, changed = false) {
+    if (next === null && crosshair === null && !changed) return
     crosshair = next
     emitCrosshair()
     invalidate(false)
@@ -702,6 +709,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     dataPrepended(added) {
       syncShown()
       if (crosshair) crosshair = { ...crosshair, index: crosshair.index + added }
+      // 宿主摆的按时间记，画面不用动；但事件里的序号后移了，要再发一次。
+      else if (external) emitCrosshair()
       reveal = { before: added, start: performance.now() }
       invalidate()
     },
