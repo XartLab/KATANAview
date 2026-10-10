@@ -12,7 +12,10 @@ describe('画布设置 → 引擎选项', () => {
   it('默认设置换成的选项，跟加这些设置之前图上画的一样（以前写死在 LiveChart 里的值）', () => {
     expect(canvasOptions(defaults, theme, 'SIM1, M5')).toEqual({
       colors: {
+        grid: 'rgba(255,255,255,0.045)',
         crosshair: 'rgba(237,230,214,0.4)',
+        crosshairAxisLabel: null,
+        crosshairAxisLabelText: null,
         axisLine: 'rgba(255,255,255,0.08)',
         axisText: null,
         paneSeparator: 'rgba(255,255,255,0.08)',
@@ -40,6 +43,40 @@ describe('画布设置 → 引擎选项', () => {
     expect(options({ crosshairOpacity: -5 }).colors.crosshair).toBe('rgba(237,230,214,0)')
     expect(options({ crosshairStyle: 'zigzag' }).crosshair.style).toBe('dashed')
     expect(options({ crosshairOpacity: 'abc' }).colors.crosshair).toBe('rgba(237,230,214,0.4)')
+  })
+
+  it('网格：留空是白色，默认 4.5% 透明度（以前写死的 rgba(255,255,255,0.045)）；颜色与透明度写进同一个颜色', () => {
+    const grid = (settings: Record<string, unknown>) =>
+      canvasOptions({ ...defaults, ...settings }, theme, '').colors.grid
+    expect(grid({})).toBe('rgba(255,255,255,0.045)')
+    expect(grid({ gridColor: '#336699' })).toBe('rgba(51,102,153,0.045)')
+    expect(grid({ gridOpacity: 20 })).toBe('rgba(255,255,255,0.2)')
+    expect(grid({ gridColor: '#ff8000', gridOpacity: 12.5 })).toBe('rgba(255,128,0,0.125)')
+    // 越界夹回 0–100，不是数就回到默认。
+    expect(grid({ gridOpacity: 300 })).toBe('rgba(255,255,255,1)')
+    expect(grid({ gridOpacity: -1 })).toBe('rgba(255,255,255,0)')
+    expect(grid({ gridOpacity: 'abc' })).toBe('rgba(255,255,255,0.045)')
+    // 网格的颜色不碰十字线、分隔线、坐标轴线。
+    const { colors } = canvasOptions({ ...defaults, gridColor: '#336699', gridOpacity: 50 }, theme, '')
+    expect(colors.crosshair).toBe('rgba(237,230,214,0.4)')
+    expect(colors.paneSeparator).toBe('rgba(255,255,255,0.08)')
+    expect(colors.axisLine).toBe('rgba(255,255,255,0.08)')
+  })
+
+  it('十字线标签：背景与文字色留空是 null（引擎里跟主题的标签色），设了原样给引擎；两个各管各的，不碰十字线的线色', () => {
+    const colors = (settings: Record<string, unknown>) => canvasOptions({ ...defaults, ...settings }, theme, '').colors
+    expect(colors({})).toMatchObject({ crosshairAxisLabel: null, crosshairAxisLabelText: null })
+    expect(colors({ crosshairLabelBackground: '#112233' })).toMatchObject({
+      crosshairAxisLabel: '#112233',
+      crosshairAxisLabelText: null,
+    })
+    expect(colors({ crosshairLabelText: '#ffcc00' })).toMatchObject({
+      crosshairAxisLabel: null,
+      crosshairAxisLabelText: '#ffcc00',
+    })
+    expect(colors({ crosshairLabelBackground: '#112233', crosshairLabelText: '#ffcc00' }).crosshair).toBe(
+      'rgba(237,230,214,0.4)',
+    )
   })
 
   it('窗格分隔线：留空是白色，颜色与透明度只管分隔线，不动坐标轴线', () => {
@@ -94,6 +131,8 @@ describe('画布设置页', () => {
     expect(new Set(keys).size).toBe(keys.length)
     for (const field of canvasFields)
       if (field.type === 'number') expect(field.default).toBeGreaterThanOrEqual(field.min ?? -Infinity)
+    // 网格透明度的默认 4.5% 不是整数，字段得允许半档的步进。
+    expect(canvasFields.find((field) => field.key === 'gridOpacity')).toMatchObject({ default: 4.5, step: 0.5 })
   })
 
   it('改设置存得进去（夹在范围里），非法的线型被拒', () => {

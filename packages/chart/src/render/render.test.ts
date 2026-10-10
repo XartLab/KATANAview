@@ -4,7 +4,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import type { Frame, PaneView, SeriesView } from './frame'
+import { lastPriceColor, type Frame, type PaneView, type SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
@@ -22,7 +22,8 @@ function recorder() {
     get(target, key: string) {
       if (key in target) return target[key]
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
-      if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+      if (key === 'createLinearGradient')
+        return () => ({ addColorStop: (...args: unknown[]) => calls.push({ op: 'addColorStop', args }) })
       return (...args: unknown[]) =>
         calls.push({
           op: key,
@@ -138,10 +139,7 @@ describe('主层', () => {
 
   it('关掉倒计时就只有价格', () => {
     const { ctx, calls } = recorder()
-    drawMain(
-      ctx,
-      frame({ lastPrice: { line: true, label: 'both', countdown: false, note: null, pulse: true, momentum: true } }),
-    )
+    drawMain(ctx, frame({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, countdown: false } }))
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('00:45')
   })
 
@@ -158,9 +156,7 @@ describe('主层', () => {
         )
         .map((call) => ({ text: call.args[0] as string, y: call.args[2] as number }))
     }
-    const plain = frame({
-      lastPrice: { line: true, label: 'line', countdown: true, note: null, pulse: true, momentum: true },
-    })
+    const plain = frame({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, label: 'line' } })
     const all = ticksDrawn(plain)
     const shown = ticksDrawn(frame())
     // 现价 99 的标签（价格 + 倒计时两行，高 32px）盖住的那几条刻度没了，其余照画。
@@ -272,6 +268,135 @@ describe('品种水印', () => {
     const view = frame({ watermark: 'SIM1' })
     const left = marks({ ...view, layout: { ...view.layout, width: 520, leftWidth: 60 } })
     expect(watermarkOf(left, 'SIM1')!.args.slice(1)).toEqual([260, 150])
+  })
+})
+
+describe('线类图的颜色与线宽', () => {
+  const line = DEFAULT_OPTIONS.colors.line
+  const draw = (patch: Partial<ChartOptions>, colors: Partial<ChartOptions['colors']> = {}, dpr = 1) => {
+    const { ctx, calls } = recorder()
+    const view = frame({ maxima: 'off', ...patch })
+    drawMain(ctx, {
+      ...view,
+      options: mergeOptions(view.options, { colors }),
+      layout: { ...view.layout, dpr },
+    })
+    return calls
+  }
+  /** 主序列那条线：描边色是线色的那几笔（现价线是涨跌色，不会混进来）。 */
+  const strokes = (calls: Call[], color: string) =>
+    calls.filter((call) => call.op === 'stroke' && call.stroke === color).map((call) => call.width)
+
+  it('默认（lineSeries 与 lineWidth 都没改）跟加这两个选项之前画的一样：线色 colors.line、线宽 2，按缩放放大', () => {
+    for (const seriesType of ['line', 'lineMarkers', 'step', 'area'] as const) {
+      expect(strokes(draw({ seriesType }), line)).toEqual([2])
+      expect(strokes(draw({ seriesType }, {}, 1.75), line)).toEqual([3.5])
+    }
+  })
+
+  it('lineSeries 换线类图的线色，lineWidth 换线宽；原来的线色不再出现', () => {
+    for (const seriesType of ['line', 'lineMarkers', 'step', 'area'] as const) {
+      const calls = draw({ seriesType, lineWidth: 4 }, { lineSeries: '#336699' })
+      expect(strokes(calls, '#336699')).toEqual([4])
+      expect(strokes(calls, line)).toEqual([])
+      expect(strokes(draw({ seriesType, lineWidth: 1 }, { lineSeries: '#336699' }, 2), '#336699')).toEqual([2])
+    }
+  })
+
+  it('带标记折线的标记、面积图的渐变也跟着 lineSeries 走；标记不小于线宽', () => {
+    const markers = draw({ seriesType: 'lineMarkers', lineWidth: 4 }, { lineSeries: '#336699' })
+    const dots = markers.filter((call) => call.op === 'arc')
+    expect(dots).toHaveLength(bars.length)
+    expect(markers.filter((call) => call.op === 'fill' && call.fill === '#336699')).toHaveLength(bars.length)
+    // 柱距 8px：标记半径本来是 2px；线宽 4 时不小于 4。
+    expect(dots.every((call) => call.args[2] === 4)).toBe(true)
+    const thin = draw({ seriesType: 'lineMarkers' })
+    expect(thin.filter((call) => call.op === 'arc').every((call) => call.args[2] === 2)).toBe(true)
+    const area = draw({ seriesType: 'area' }, { lineSeries: '#336699' })
+    expect(area.filter((call) => call.op === 'addColorStop').map((call) => call.args[1])).toEqual([
+      'rgba(51,102,153,0.28)',
+      'rgba(51,102,153,0)',
+    ])
+    const plain = draw({ seriesType: 'area' })
+    expect(plain.filter((call) => call.op === 'addColorStop').map((call) => call.args[1])).toEqual([
+      'rgba(255,106,31,0.28)',
+      'rgba(255,106,31,0)',
+    ])
+  })
+
+  it('只管线类图：蜡烛、基线图不读 lineSeries 与 lineWidth', () => {
+    const base = draw({ seriesType: 'candles' }).map((call) => call.op)
+    expect(draw({ seriesType: 'candles', lineWidth: 4 }, { lineSeries: '#336699' }).map((call) => call.op)).toEqual(
+      base,
+    )
+    const baseline = draw({ seriesType: 'baseline' })
+    const changed = draw({ seriesType: 'baseline', lineWidth: 4 }, { lineSeries: '#336699' })
+    expect(changed.map((call) => [call.op, call.stroke, call.width])).toEqual(
+      baseline.map((call) => [call.op, call.stroke, call.width]),
+    )
+  })
+})
+
+describe('现价线的颜色与线型', () => {
+  const draw = (patch: Partial<ChartOptions> = {}, colors: Partial<ChartOptions['colors']> = {}) => {
+    const { ctx, calls } = recorder()
+    const view = frame({ maxima: 'off', ...patch })
+    drawMain(ctx, { ...view, options: mergeOptions(view.options, { colors }) })
+    return calls
+  }
+  /** 现价线：横贯整个绘图区（0 → 400）的那一笔 moveTo / lineTo 之后的描边。 */
+  const lastLine = (calls: Call[]) => {
+    const at = calls.findIndex((call) => call.op === 'lineTo' && call.args[0] === 400)
+    const stroke = calls.slice(at).find((call) => call.op === 'stroke')!
+    const dash = calls
+      .slice(0, at)
+      .filter((call) => call.op === 'setLineDash')
+      .at(-1)!.args[0]
+    return { color: stroke.stroke, width: stroke.width, dash }
+  }
+  /** 价格轴上现价标签的底色：画标签外形之后的第一笔 fill。 */
+  const labelFill = (calls: Call[]) => calls.filter((call) => call.op === 'fill' && call.args.length === 0).at(-1)!.fill
+
+  it('默认：线与标签都跟最新一根的涨跌色（这里最新一根涨），虚线 2 + 3，1px', () => {
+    const calls = draw()
+    expect(lastLine(calls)).toEqual({ color: DEFAULT_OPTIONS.colors.up, width: 1, dash: [2, 3] })
+    expect(labelFill(calls)).toBe(DEFAULT_OPTIONS.colors.up)
+  })
+
+  it('colors.lastPrice 给了：线与价格轴上的现价标签都用它，涨跌色不再用；标签字色跟着底色挑', () => {
+    const calls = draw({}, { lastPrice: '#336699' })
+    expect(lastLine(calls).color).toBe('#336699')
+    expect(labelFill(calls)).toBe('#336699')
+    expect(calls.some((call) => call.op === 'fillText' && call.args[0] === '99.00' && call.fill === '#ffffff')).toBe(
+      true,
+    )
+    const pale = draw({}, { lastPrice: '#f0e68c' })
+    expect(pale.some((call) => call.op === 'fillText' && call.args[0] === '99.00' && call.fill === '#141311')).toBe(
+      true,
+    )
+    // 最新一根跌了，也还是这个颜色。
+    const falling = frame({ maxima: 'off' })
+    const down: Bar = { time: 2 * MIN, open: 100, high: 101, low: 90, close: 92, volume: 1 }
+    expect(lastPriceColor(falling.options, down)).toBe(DEFAULT_OPTIONS.colors.down)
+    expect(lastPriceColor(mergeOptions(falling.options, { colors: { lastPrice: '#336699' } }), down)).toBe('#336699')
+  })
+
+  it('lineStyle：实线没有间隔，虚线 2 + 3，点线 1 + 2；线宽不变', () => {
+    const style = (lineStyle: ChartOptions['lastPrice']['lineStyle']) =>
+      lastLine(draw({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, lineStyle } }))
+    expect(style('solid')).toMatchObject({ width: 1, dash: [] })
+    expect(style('dashed')).toMatchObject({ width: 1, dash: [2, 3] })
+    expect(style('dotted')).toMatchObject({ width: 1, dash: [1, 2] })
+  })
+
+  it('线关着（只开标签）时不画线，lineStyle 没有可画的；颜色照样管标签', () => {
+    const calls = draw(
+      { lastPrice: { ...DEFAULT_OPTIONS.lastPrice, label: 'label', lineStyle: 'solid' } },
+      { lastPrice: '#336699' },
+    )
+    // 现价线是图上唯一画虚线的（描边前总要设一次线型）。
+    expect(calls.some((call) => call.op === 'setLineDash')).toBe(false)
+    expect(labelFill(calls)).toBe('#336699')
   })
 })
 
@@ -439,6 +564,61 @@ describe('十字线层', () => {
       { index: 1, y: 150 },
     )
     expect(calls.find((call) => call.op === 'stroke')!.stroke).toBe(color)
+  })
+
+  it('标签的颜色：默认用 crosshairLabel / crosshairLabelText；crosshairAxisLabel / crosshairAxisLabelText 给了就换成它们（价格标签与时间标签）', () => {
+    const paint = (colors: Partial<ChartOptions['colors']> = {}) => {
+      const { ctx, calls } = recorder()
+      const view = frame({ maxima: 'off' })
+      drawOverlay(ctx, { ...view, options: mergeOptions(view.options, { colors }) }, { index: 1, y: 150 })
+      return {
+        // 价格标签的胶囊是一笔 fill，时间标签是时间轴那一行（y = 300）上的 fillRect；字都是 fillText。
+        price: calls.filter((call) => call.op === 'fill' && call.args.length === 0).map((call) => call.fill),
+        time: calls.filter((call) => call.op === 'fillRect' && call.args[1] === 300).map((call) => call.fill),
+        texts: calls.filter((call) => call.op === 'fillText').map((call) => call.fill),
+      }
+    }
+    const { crosshairLabel, crosshairLabelText } = DEFAULT_OPTIONS.colors
+    expect(paint()).toEqual({
+      price: [crosshairLabel],
+      time: [crosshairLabel],
+      texts: [crosshairLabelText, crosshairLabelText],
+    })
+    const custom = paint({ crosshairAxisLabel: '#336699', crosshairAxisLabelText: '#ffcc00' })
+    expect(custom).toEqual({ price: ['#336699'], time: ['#336699'], texts: ['#ffcc00', '#ffcc00'] })
+    // 底色与字色各管各的。
+    expect(paint({ crosshairAxisLabel: '#336699' })).toEqual({
+      price: ['#336699'],
+      time: ['#336699'],
+      texts: [crosshairLabelText, crosshairLabelText],
+    })
+    expect(paint({ crosshairAxisLabelText: '#ffcc00' })).toEqual({
+      price: [crosshairLabel],
+      time: [crosshairLabel],
+      texts: ['#ffcc00', '#ffcc00'],
+    })
+    // 老用法不变：只改 crosshairLabel / crosshairLabelText（它们没被新选项盖住）照样生效。
+    expect(paint({ crosshairLabel: '#101010', crosshairLabelText: '#fefefe' })).toEqual({
+      price: ['#101010'],
+      time: ['#101010'],
+      texts: ['#fefefe', '#fefefe'],
+    })
+  })
+
+  it('十字线标签的新颜色不动图上别的标签：极值标注的底与字、动量箭头仍用 crosshairLabel / crosshairLabelText', () => {
+    const used = (colors: Partial<ChartOptions['colors']>) => {
+      const { ctx, calls } = recorder()
+      const view = frame({ maxima: 'basic' })
+      drawMain(ctx, { ...view, options: mergeOptions(view.options, { colors }) })
+      return calls.flatMap((call) => [call.fill, call.stroke]).map(String)
+    }
+    const colors = { crosshairAxisLabel: '#336699', crosshairAxisLabelText: '#ffcc00' }
+    const seen = used(colors)
+    expect(seen).not.toContain('#336699')
+    expect(seen).not.toContain('#ffcc00')
+    // 极值标注的字与引线用的是 crosshairLabelText，没被换掉；换 crosshairLabelText 才会变。
+    expect(seen).toContain(DEFAULT_OPTIONS.colors.crosshairLabelText)
+    expect(used({ crosshairLabelText: '#fefefe' })).toContain('#fefefe')
   })
 
   it('箭头（hidden）、圆点（dot）不画十字线（上层只清空，没有可见的笔画）；十字线（normal）画', () => {
@@ -799,6 +979,28 @@ describe('左价格轴', () => {
     drawOverlay(ctx, view, { index: 1, y: 150 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
     expect(texts).toContain(view.leftAxis!.price.priceAt(150).toFixed(2))
+  })
+
+  it('左轴上的十字线价格标签也用十字线标签的新颜色', () => {
+    const { ctx, calls } = recorder()
+    const view = withLeft()
+    drawOverlay(
+      ctx,
+      {
+        ...view,
+        options: mergeOptions(view.options, {
+          colors: { crosshairAxisLabel: '#336699', crosshairAxisLabelText: '#ffcc00' },
+        }),
+      },
+      { index: 1, y: 150 },
+    )
+    const left = view.leftAxis!.price.priceAt(150).toFixed(2)
+    expect(calls.find((call) => call.op === 'fillText' && call.args[0] === left)!.fill).toBe('#ffcc00')
+    // 左轴那个标签在整张图的坐标系里画；它的胶囊跟右轴那个一样用新底色。
+    expect(calls.filter((call) => call.op === 'fill' && call.args.length === 0).map((call) => call.fill)).toEqual([
+      '#336699',
+      '#336699',
+    ])
   })
 })
 

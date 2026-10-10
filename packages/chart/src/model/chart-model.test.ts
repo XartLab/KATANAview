@@ -234,3 +234,60 @@ describe('图上的按钮', () => {
     expect(merged.buttons).toEqual({ navigation: 'hover', pane: 'hidden' })
   })
 })
+
+describe('样式补齐选项', () => {
+  it('线类图色与线宽、现价线色与线型、十字线标签色：默认值不变，设了又能复位成默认（null）', () => {
+    const model = new ChartModel({})
+    expect(model.options.lineWidth).toBe(2)
+    expect(model.options.lastPrice).toEqual({
+      line: true,
+      lineStyle: 'dashed',
+      label: 'both',
+      countdown: true,
+      note: null,
+      pulse: true,
+      momentum: true,
+    })
+    expect(model.options.colors).toMatchObject({
+      lineSeries: null,
+      lastPrice: null,
+      crosshairAxisLabel: null,
+      crosshairAxisLabelText: null,
+      grid: DEFAULT_COLORS.grid,
+      line: DEFAULT_COLORS.line,
+    })
+    model.applyOptions({
+      lineWidth: 4,
+      lastPrice: { lineStyle: 'dotted' },
+      colors: {
+        lineSeries: '#336699',
+        lastPrice: '#ffcc00',
+        crosshairAxisLabel: '#101010',
+        crosshairAxisLabelText: '#fefefe',
+      },
+    })
+    expect(model.options.lineWidth).toBe(4)
+    // 现价线只改线型，别的现价选项保留。
+    expect(model.options.lastPrice).toMatchObject({ line: true, lineStyle: 'dotted', label: 'both', countdown: true })
+    expect(model.options.colors).toMatchObject({
+      lineSeries: '#336699',
+      lastPrice: '#ffcc00',
+      crosshairAxisLabel: '#101010',
+      crosshairAxisLabelText: '#fefefe',
+      line: DEFAULT_COLORS.line,
+    })
+    model.applyOptions({
+      lineWidth: 2,
+      lastPrice: { lineStyle: 'dashed' },
+      colors: { lineSeries: null, lastPrice: null, crosshairAxisLabel: null, crosshairAxisLabelText: null },
+    })
+    expect(model.options.lineWidth).toBe(2)
+    expect(model.options.lastPrice.lineStyle).toBe('dashed')
+    expect(model.options.colors).toMatchObject({
+      lineSeries: null,
+      lastPrice: null,
+      crosshairAxisLabel: null,
+      crosshairAxisLabelText: null,
+    })
+  })
+})

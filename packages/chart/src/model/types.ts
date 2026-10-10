@@ -266,6 +266,7 @@ export type ChartColors = {
   axisLine: string
   /** 十字线的线（透明度写在颜色里）。 */
   crosshair: string
+  /** 十字线标签的底色与字色；极值标注的标签、动量箭头、表格里的字也用它们（图上标签共用的一对）。 */
   crosshairLabel: string
   crosshairLabelText: string
   up: string
@@ -282,6 +283,19 @@ export type ChartColors = {
   ask: string
   /** 价格轴、时间轴刻度文字的颜色（照 TradingView 的 Scales text）；null 跟 `text`，只管坐标轴，足迹等图上的字不受它管。 */
   axisText: string | null
+  /**
+   * 十字线在价格轴与时间轴上的标签的底色与字色（照 ATAS 的 Visual settings → Crosshair 的 Background、Text）；null 跟
+   * `crosshairLabel`、`crosshairLabelText`。只管这两种标签，极值标注、动量箭头、表格仍用那一对。
+   */
+  crosshairAxisLabel: string | null
+  crosshairAxisLabelText: string | null
+  /**
+   * 线类图（折线、带标记折线、阶梯线、面积图）的线、面积渐变与最新点脉冲的颜色（照 ATAS 的 Visual settings → Line Chart 的 Color）；
+   * null 跟 `line`。`line` 另外还是足迹 / TPO 的 POC、表格拖行落点的颜色，不随它变。
+   */
+  lineSeries: string | null
+  /** 现价线与价格轴上现价标签的颜色（照 TradingView 的 Scales and lines → Symbol 的颜色）；null 跟最新一根的涨跌色（涨用 `up`、跌用 `down`）。 */
+  lastPrice: string | null
   /** 窗格分隔线的颜色（照 TradingView 的 Pane separators，透明度写在颜色里）；null 跟 `axisLine`。 */
   paneSeparator: string | null
   /** 品种水印的文字颜色（透明度写在颜色里）。 */
@@ -301,14 +315,17 @@ export type ChartOptions = {
    */
   crosshair: { mode: CrosshairMode; snap: CrosshairSnap; width: number; style: LineStyle }
   grid: GridMode
+  /** 线类图（折线、带标记折线、阶梯线、面积图的线）的线宽，CSS 像素，默认 2。颜色见 colors.lineSeries。 */
+  lineWidth: number
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
   /**
    * note：现价标签的第二行由宿主给（例：非时间柱还差几笔收柱，照 ATAS 的 Bar Timer）；给了就写它、不写倒计时。
-   * countdown 关着时两样都不写。
+   * countdown 关着时两样都不写。lineStyle：现价线的线型（照 ATAS 的 Current Price 的 Dash Style），颜色见 colors.lastPrice。
    */
   lastPrice: {
     line: boolean
+    lineStyle: LineStyle
     label: AxisLabelMode
     countdown: boolean
     note: string | null
@@ -364,6 +381,10 @@ export const DEFAULT_COLORS: ChartColors = {
   bid: '#3c86d8',
   ask: '#e85a12',
   axisText: null,
+  crosshairAxisLabel: null,
+  crosshairAxisLabelText: null,
+  lineSeries: null,
+  lastPrice: null,
   paneSeparator: null,
   watermark: 'rgba(237,230,214,0.1)',
 }
@@ -376,8 +397,17 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
   crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },
   grid: 'none',
+  lineWidth: 2,
   volume: { visible: true, height: 0.2 },
-  lastPrice: { line: true, label: 'both', countdown: true, note: null, pulse: true, momentum: true },
+  lastPrice: {
+    line: true,
+    lineStyle: 'dashed',
+    label: 'both',
+    countdown: true,
+    note: null,
+    pulse: true,
+    momentum: true,
+  },
   maxima: 'basic',
   highLow: 'off',
   bidAsk: 'off',

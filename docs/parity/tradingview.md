@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 14 | 7 | 5 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 13 | 17 | 11 | 23 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 14 | 16 | 11 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 12 | 8 | 9 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 90 | 34 | 22 | 28 | 6 | 0 |
 | 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **763** | **111** | **85** | **447** | **120** | **0** |
+| **合计** | **763** | **112** | **84** | **447** | **120** | **0** |
 
 ## 1. Chart types（图表类型）
 
@@ -663,7 +663,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Open settings (gear / double-click) | 打开设置 | 部分 | 工具条齿轮、? 键、右键「设置…」；双击 K 线 / 价格线不开设置 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 2 | Symbol → chart style | 主图样式（按图表类型不同：颜色、透明度、线宽等） | 部分 | 设置 › 样式：上涨/下跌的实体、边框、影线颜色；缺透明度、线宽，线/面积类没有颜色项 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 2 | Symbol → chart style | 主图样式（按图表类型不同：颜色、透明度、线宽等） | 部分 | 设置 › 样式：上涨/下跌的实体、边框、影线颜色；线类图（折线、带标记折线、阶梯线、面积图）的「线类图颜色」「线类图线宽」（1–4px）；缺透明度，基线图没有单独的颜色项 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 5 | Symbol → Use settlement as close on daily interval | 日线用结算价当收盘（期货默认开；日内周期不受影响） | 等后端 | 要期货结算价 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
@@ -685,14 +685,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 21 | Scales and lines → No overlapping labels | 标签防重叠 | 有 | 价格轴标签自动让位（render/price-labels.ts placeLabels），没有开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 23 | Scales and lines → Countdown to bar close | K线收盘倒计时 | 有 | 设置 › 来源「K 线倒计时」、价格轴「倒计时」；非时间柱写还差多少收柱 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 部分 | 设置 › 价格轴「最新价」关/标签/线/两者、来源「现价线」；不能改颜色和格式 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 部分 | 设置 › 价格轴「最新价」关/标签/线/两者、来源「现价线」；「最新价颜色」（留空跟最新一根涨跌）「最新价线型」（实线、虚线、点线）可改；不能改格式 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Scales and lines → High and low | 最高/最低价标签与线 | 有 | 设置 › 价格轴「最高 / 最低」关/标签/线/两者（可见范围） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 26 | Scales and lines → Other values | 其他数值标签（格式、显隐、颜色） | 部分 | 指标最新值固定画在价格轴上；「昨收」只有入口（没人读） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 27 | Scales and lines → Time scale: Day of week on labels | 时间轴显示星期 | 部分 | 十字线的时间标签固定带星期（model/time-ticks.ts）；没有开关，刻度不带 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 28 | Scales and lines → Time scale: Date format / Time hours format | 日期与小时格式 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 29 | Scales and lines → Time scale: keep chart pinned left on interval change | 换周期时图表靠左（帮助中心原文 "pin chart to the left when changing intervals"） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 30 | Canvas → Background | 背景（纯色或渐变） | 部分 | 设置 › 样式「背景」纯色；没有渐变 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 31 | Canvas → Grid lines | 网格线（只竖 / 只横 / 横竖 / 无；颜色与透明度） | 部分 | 设置 › 样式「网格」纵横 / 仅横 / 仅竖 / 无；不能改颜色和透明度 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 31 | Canvas → Grid lines | 网格线（只竖 / 只横 / 横竖 / 无；颜色与透明度） | 有 | 设置 › 样式「网格」纵横 / 仅横 / 仅竖 / 无；设置 › 画布「网格颜色」「网格透明度」（0–100%，默认 4.5% 的白） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 32 | Canvas → Pane separators | 窗格分隔线（颜色与透明度） | 有 | 设置 › 画布「窗格分隔线颜色」「窗格分隔线透明度」（默认 8% 的白）；有副图时主图与副图之间才看得到 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 33 | Canvas → Crosshair | 十字线样式（颜色、透明度、粗细、线型） | 有 | 设置 › 画布「十字线颜色」「透明度」「粗细」（1–4px）「线型」（实线、虚线、点线）；默认 40% 的主题正文色、1px、虚线 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 34 | Canvas → Watermark | 品种水印（颜色与透明度） | 有 | 设置 › 画布「品种水印」（默认关）：在主图正中、K 线下面写「代码, 周期」，「水印颜色」「水印透明度」可设；没有品种描述 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
