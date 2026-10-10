@@ -69,6 +69,12 @@ import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompa
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
+const BUTTON_MODES = [
+  ['always', '总是'],
+  ['hover', '悬停'],
+  ['hidden', '隐藏'],
+] as const
+
 const fields: FieldSpec[] = [
   {
     key: 'barType',
@@ -155,6 +161,27 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
+  // 图上的按钮（照 TradingView 的 Canvas › Buttons；做成「面板」页的两项，等画布页（#207）合进来再挪过去）。
+  {
+    key: 'navButtons',
+    label: '导航按钮',
+    tab: 'pane',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现',
+  },
+  {
+    key: 'paneButtons',
+    label: '窗格按钮',
+    tab: 'pane',
+    type: 'enum',
+    default: 'hover',
+    options: BUTTON_MODES,
+    tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+  },
+  // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
+  { key: 'maximizedPane', label: '最大化的窗格', tab: 'layout', type: 'text', default: '', maxLength: 64 },
 
   {
     key: 'precision',

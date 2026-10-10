@@ -474,19 +474,21 @@ function LayerRow({
 
 /**
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
- * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。
+ * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
 function Legend({
   ctx,
   values,
   live,
   left,
+  folded,
   compares,
 }: {
   ctx: PanelContext
   values: LegendValues | null
   live: boolean
   left: number
+  folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
 }) {
   const { instance, settings } = ctx
@@ -532,17 +534,21 @@ function Legend({
           </span>
         )}
       </div>
-      {instance.config.layers.filter(isCompare).map((layer) => (
-        <CompareRow
-          key={layer.id}
-          ctx={ctx}
-          layer={layer}
-          value={live ? values?.compares[layer.id] : undefined}
-          note={live ? compares.notes.get(layer.id) : undefined}
-          color={compares.colors.get(layer.id)}
-        />
-      ))}
-      {settings.hideIndicators !== true &&
+      {!folded &&
+        instance.config.layers
+          .filter(isCompare)
+          .map((layer) => (
+            <CompareRow
+              key={layer.id}
+              ctx={ctx}
+              layer={layer}
+              value={live ? values?.compares[layer.id] : undefined}
+              note={live ? compares.notes.get(layer.id) : undefined}
+              color={compares.colors.get(layer.id)}
+            />
+          ))}
+      {!folded &&
+        settings.hideIndicators !== true &&
         instance.config.layers
           .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer)))
           .map((layer) => (
@@ -762,6 +768,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               values={live ? legend : null}
               live={live}
               left={panes[0]?.left ?? 0}
+              folded={panes[0]?.collapsed === true}
               compares={{
                 colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
                 notes: compareNotes(compares.notes, compareStatus),

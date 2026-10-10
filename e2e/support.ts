@@ -17,7 +17,7 @@ type Open = {
   symbol?: string | null
   settings?: Record<string, unknown>
   columns?: { id: string; visible: boolean; width: number }[]
-  layers?: { id: string; ref: string; hidden: boolean; params?: Record<string, unknown> }[]
+  layers?: { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: Record<string, unknown> }[]
   connect?: boolean
   width?: number
   height?: number
