@@ -24,6 +24,7 @@ import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { chartModeKey, runChartModeKey } from './chart-keys'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
@@ -679,7 +680,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const live = connect !== null
   const chart = () => liveCharts.get(instance.id)
 
-  // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
+  // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket（图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     const favorites = settings.favoriteTimeframes as string[]
@@ -695,6 +696,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       if (altKey && !shiftKey && code === 'KeyR') return run(() => chart()?.resetView())
     }
     if (live && ctrlKey && shiftKey && code === 'KeyS') return run(() => saveScreenshot(ctx))
+    // Shift+字母切图型、Alt+字母切到 Footprint 改内容（照 ATAS X）：排在其余键之前，Shift+C 不再开比较（让给蜡烛）。
+    const mode = chartModeKey(event)
+    if (mode) return run(() => runChartModeKey(ctx, mode))
     if (live && ctrlKey && !altKey && (key === 'ArrowUp' || key === 'ArrowDown'))
       return run(() => chart()?.zoom(key === 'ArrowUp' ? 1.25 : 0.8))
     if (!altKey && !ctrlKey && !metaKey && /^[0-9]$/.test(key)) {
@@ -720,8 +724,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         set(ctx, 'hideDrawings', !both)
         set(ctx, 'hideIndicators', !both)
       })
-    if (shiftKey && !altKey && !ctrlKey && code === 'KeyC')
-      return run(() => ctx.openDialog({ type: 'instruments', mode: 'compare' }))
     if (key === '/') return run(() => ctx.openPanelDialog('indicators'))
     if (key === '?') return run(() => ctx.openSettings())
     if (key === 'Escape' && armed) return run(() => setArmed(null))

@@ -35,6 +35,7 @@ import {
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
+  FOOTPRINT_PRESETS,
   ORDER_FLOW_MINUTES,
   ORDER_FLOW_SHAPES,
   ORDER_FLOW_TRADES,
@@ -42,8 +43,11 @@ import {
   TPO_DISPLAY,
   TPO_PERIODS,
   CHART_TYPE_GROUPS,
+  CHART_TYPE_KEYS,
   CHART_TYPES,
   choice,
+  chooseChartType,
+  chooseFootprint,
   chooseTimeframe,
   COLOR_HINT,
   CURSORS,
@@ -194,6 +198,14 @@ const fields: FieldSpec[] = [
   },
 
   { key: 'chartType', label: '图表类型', tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  {
+    key: 'favoriteChartTypes',
+    label: '收藏的图表类型',
+    tab: 'chartType',
+    type: 'multi',
+    default: [],
+    options: CHART_TYPES,
+  },
   { key: 'upBody', label: '上涨实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'downBody', label: '下跌实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'upBorder', label: '上涨边框', tab: 'style', type: 'color', default: '' },
@@ -595,32 +607,62 @@ const fields: FieldSpec[] = [
   },
 ]
 
-/**
- * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
- */
-function chooseChartType(ctx: PanelContext, id: string) {
-  set(ctx, 'chartType', id)
-  if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time')
-    set(ctx, 'timeframe', 'M30')
+/** 图型下拉里 Footprint ▸ 的子菜单：内容与显示方式几项（带快捷键）、分隔线、Footprint 设置…。 */
+const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
+  const footprint = ctx.settings.chartType === 'footprint'
+  return [
+    ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
+      type: 'item',
+      label: preset.label,
+      keys: preset.keys,
+      checked:
+        footprint &&
+        (preset.content
+          ? ctx.settings.footprintContent === preset.content
+          : ctx.settings.footprintMode === preset.mode),
+      onSelect: () => chooseFootprint(ctx, preset),
+    })),
+    { type: 'separator' },
+    { type: 'item', label: 'Footprint 设置…', onSelect: () => ctx.openSettings('footprint') },
+  ]
 }
 
-const chartTypeEntries = (ctx: PanelContext): MenuEntry[] =>
-  CHART_TYPE_GROUPS.flatMap(([name, ids], index): MenuEntry[] => [
-    ...(index ? [{ type: 'separator' } as const] : []),
-    ...ids.map((id): MenuEntry => ({
-      type: 'item',
+/**
+ * 图型下拉照 TradingView：按组排、组间分隔线，每行右边一颗收藏星，有快捷键的标出键。Footprint 一项带子菜单（照 ATAS 的 Footprint ▸），
+ * 点这一行本身是切到 Footprint，子菜单里再选内容。
+ */
+const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
+  const favorites = ctx.settings.favoriteChartTypes as string[]
+  const row = (id: string): MenuEntry => {
+    const common = {
       label: labelOf(CHART_TYPES, id),
-      hint: index === 0 && id === ids[0] ? name : undefined,
+      keys: CHART_TYPE_KEYS[id],
       checked: ctx.settings.chartType === id,
+      favorite: {
+        on: favorites.includes(id),
+        onToggle: () =>
+          set(
+            ctx,
+            'favoriteChartTypes',
+            favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id],
+          ),
+      },
       onSelect: () => chooseChartType(ctx, id),
-    })),
+    }
+    return id === 'footprint'
+      ? { type: 'submenu', ...common, entries: footprintEntries(ctx) }
+      : { type: 'item', ...common }
+  }
+  return CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
+    ...(index ? [{ type: 'separator' } as const] : []),
+    ...ids.map(row),
   ])
+}
 
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
     label: '叠加品种…',
-    keys: 'Shift+C',
     onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }),
   },
   {
@@ -713,6 +755,38 @@ const tools: ToolSpec[] = [
       />
     ),
     menu: (ctx) => ({ type: 'submenu', label: `时间框架：${timeframeLabel(ctx)}`, entries: timeframeEntries(ctx) }),
+  },
+  {
+    id: 'quickChartTypes',
+    label: '收藏的图表类型',
+    side: 'left',
+    render: (ctx) => {
+      const favorites = ctx.settings.favoriteChartTypes as string[]
+      return favorites.length === 0 ? null : (
+        <Segmented
+          size="sm"
+          label="收藏的图表类型"
+          value={String(ctx.settings.chartType)}
+          options={favorites.map((id) => [id, labelOf(CHART_TYPES, id)] as const)}
+          onValue={(id) => chooseChartType(ctx, id)}
+        />
+      )
+    },
+    menu: (ctx) => {
+      const favorites = ctx.settings.favoriteChartTypes as string[]
+      return favorites.length === 0
+        ? { type: 'item', label: '收藏的图表类型', hint: '在图表类型菜单里点星', disabled: true, onSelect: () => {} }
+        : {
+            type: 'submenu',
+            label: '收藏的图表类型',
+            entries: favorites.map((id): MenuEntry => ({
+              type: 'item',
+              label: labelOf(CHART_TYPES, id),
+              checked: ctx.settings.chartType === id,
+              onSelect: () => chooseChartType(ctx, id),
+            })),
+          }
+    },
   },
   {
     id: 'chartType',
