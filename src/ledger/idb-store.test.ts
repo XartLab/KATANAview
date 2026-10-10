@@ -6,7 +6,7 @@ import type { TradeInput } from './actions'
 import { openIdbPort } from './idb-store'
 import { createLedger } from './ledger-store'
 import { BTC_PERP, T0, trade } from './test-data'
-import { LEDGER_FORMAT } from './types'
+import { LEDGER_FORMAT, type Account, type Trade } from './types'
 
 // 每个用例一个全新的 IndexedDB（fake-indexeddb 是内存实现，测试里没有真浏览器的持久化）
 beforeEach(() => {
@@ -14,6 +14,45 @@ beforeEach(() => {
 })
 
 let counter = 0
+const row = (id: string, extra: Partial<Trade> = {}): Trade => ({
+  id,
+  accountId: 'a',
+  instrument: 'X',
+  kind: 'fill',
+  side: 'buy',
+  qty: '1',
+  price: '1',
+  time: 1,
+  seq: 1,
+  execId: null,
+  orderId: null,
+  fees: [],
+  liquidity: null,
+  positionSide: null,
+  effectHint: null,
+  note: '',
+  playbookId: null,
+  batchId: 'b',
+  origin: 'ui',
+  dedupeKey: null,
+  rev: 0,
+  deletedAt: null,
+  ...extra,
+})
+const account = (extra: Partial<Account> = {}): Account => ({
+  id: 'a1',
+  name: 'x',
+  source: 'manual',
+  currency: 'USDT',
+  positionMode: 'netting',
+  costMethod: 'fifo',
+  external: null,
+  archivedAt: null,
+  createdAt: 1,
+  rev: 0,
+  deletedAt: null,
+  ...extra,
+})
 const open = () => createLedger({ open: openIdbPort, now: () => T0 + 24 * 3600_000, newId: () => String(++counter) })
 
 describe('IndexedDB 存储', () => {
@@ -42,68 +81,18 @@ describe('IndexedDB 存储', () => {
 
   it('去重键在库里是唯一索引：同一账户同一键写两次会被库拒绝', async () => {
     const port = await openIdbPort()
-    const base = {
-      accountId: 'a',
-      instrument: 'X',
-      kind: 'fill',
-      side: 'buy',
-      qty: '1',
-      price: '1',
-      time: 1,
-      seq: 1,
-      execId: null,
-      orderId: null,
-      fees: [],
-      liquidity: null,
-      positionSide: null,
-      effectHint: null,
-      note: '',
-      playbookId: null,
-      batchId: 'b',
-      origin: 'ui',
-      dedupeKey: 'k',
-      rev: 0,
-      deletedAt: null,
-    } as const
-    await port.commit({ trades: [{ ...base, id: 't1' }] })
-    await expect(port.commit({ trades: [{ ...base, id: 't2' }] })).rejects.toThrow()
+    await port.commit({ trades: [row('t1', { dedupeKey: 'k' })] })
+    await expect(port.commit({ trades: [row('t2', { dedupeKey: 'k' })] })).rejects.toThrow()
     // 墓碑的去重键是 null，不占索引
-    await port.commit({ trades: [{ ...base, id: 't1', deletedAt: 5, dedupeKey: null }] })
-    await port.commit({ trades: [{ ...base, id: 't3' }] })
+    await port.commit({ trades: [row('t1', { deletedAt: 5 })] })
+    await port.commit({ trades: [row('t3', { dedupeKey: 'k' })] })
     port.close()
   })
 
   it('一次提交在一个事务里：中途失败，前面的也不落', async () => {
     const port = await openIdbPort()
-    const base = {
-      accountId: 'a',
-      instrument: 'X',
-      kind: 'fill',
-      side: 'buy',
-      qty: '1',
-      price: '1',
-      time: 1,
-      seq: 1,
-      execId: null,
-      orderId: null,
-      fees: [],
-      liquidity: null,
-      positionSide: null,
-      effectHint: null,
-      note: '',
-      playbookId: null,
-      batchId: 'b',
-      origin: 'ui',
-      rev: 0,
-      deletedAt: null,
-    } as const
     await expect(
-      port.commit({
-        trades: [
-          { ...base, id: 't1', dedupeKey: 'a' },
-          { ...base, id: 't2', dedupeKey: 'a' },
-        ],
-      }),
+      port.commit({ trades: [row('t1', { dedupeKey: 'a' }), row('t2', { dedupeKey: 'a' })] }),
     ).rejects.toThrow()
     expect((await port.load()).records.trades).toHaveLength(0)
     port.close()
@@ -111,21 +100,8 @@ describe('IndexedDB 存储', () => {
 
   it('墓碑：读增量能看到删除；加载只给活的', async () => {
     const port = await openIdbPort()
-    const account = {
-      id: 'a1',
-      name: 'x',
-      source: 'manual',
-      currency: 'USDT',
-      positionMode: 'netting',
-      costMethod: 'fifo',
-      external: null,
-      archivedAt: null,
-      createdAt: 1,
-      rev: 0,
-      deletedAt: null,
-    } as const
-    const { lastRev } = await port.commit({ accounts: [{ ...account }] })
-    await port.commit({ accounts: [{ ...account, deletedAt: 9 }] })
+    const { lastRev } = await port.commit({ accounts: [account()] })
+    await port.commit({ accounts: [account({ deletedAt: 9 })] })
     expect((await port.since(lastRev)).changes.accounts).toMatchObject([{ id: 'a1', deletedAt: 9 }])
     expect((await port.load()).records.accounts).toHaveLength(0)
     port.close()

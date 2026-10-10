@@ -139,7 +139,7 @@ describe('台账：账户与成交', () => {
       },
       'adapter:binance',
     ) as { id: string }
-    expect(live.ok).toBe(true)
+    expect(live.id).toBeTruthy()
     expect(add(ledger, live.id, [trade(1, 'buy', '1', '100')])).toMatchObject({
       ok: false,
       message: expect.stringContaining('适配器'),
