@@ -39,7 +39,7 @@ import {
   tableTsv,
   type Selection,
 } from './data-table-model'
-import type { MenuEntry, PanelContext } from './types'
+import type { ColumnSpec, MenuEntry, PanelContext } from './types'
 
 // 数据表：账户、仓位、订单、交易四张表共用的表格（#237）。列的排序、显隐、宽度、顺序交给 @tanstack/react-table（v9 的 headless 表），
 // 状态都由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
@@ -98,6 +98,10 @@ type Props<Row extends object> = {
   rowId: (row: Row) => string
   /** 屏幕阅读器念的表名。 */
   label: string
+  /** 这张表用面板列配置里的哪几列（一个面板里有几张表时各用各的，列 id 在面板里不重复）；省略时是面板的全部列。 */
+  columnSpecs?: readonly ColumnSpec[]
+  /** 排序存在面板设置的哪个键；省略时是 sort。 */
+  sortKey?: string
   /** 默认排序（「列:desc」）；有默认排序的表不允许“不排”，点到第三下回到正序。 */
   defaultSort?: string
   /** 点一行（不带修饰键）做的事：仓位、交易换联动组里图表的品种。 */
@@ -122,16 +126,20 @@ function useTableConfig<Row extends object>(
   ctx: PanelContext,
   columns: readonly DataColumn<Row>[],
   defaultSort: string,
+  specs: readonly ColumnSpec[] | undefined,
+  sortKey: string,
 ) {
   const known = useMemo(() => columns.map((column) => column.id), [columns])
-  const sort = parseSort(ctx.settings.sort, known) ?? parseSort(defaultSort, known)
-  const resolved = resolveColumns(ctx.spec.columns, ctx.instance.config.columns)
+  const sort = parseSort(ctx.settings[sortKey], known) ?? parseSort(defaultSort, known)
+  const resolved = resolveColumns(specs ?? ctx.spec.columns, ctx.instance.config.columns)
   return { sort, resolved }
 }
 
 export function DataTable<Row extends object>({
   ctx,
   columns,
+  columnSpecs,
+  sortKey = 'sort',
   rows,
   rowId,
   label,
@@ -146,7 +154,7 @@ export function DataTable<Row extends object>({
   foot,
 }: Props<Row>) {
   const id = useId()
-  const { sort, resolved } = useTableConfig(ctx, columns, defaultSort)
+  const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
   const labelOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const alignOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.align ?? 'left'
@@ -188,7 +196,7 @@ export function DataTable<Row extends object>({
       const next = typeof updater === 'function' ? updater(sorting) : updater
       ctx.dispatch({
         type: 'set',
-        key: 'sort',
+        key: sortKey,
         value: formatSort(next[0] ? { id: next[0].id, desc: next[0].desc } : null),
       })
     },
@@ -237,12 +245,12 @@ export function DataTable<Row extends object>({
     downloadText(tableCsv(header, lines(modelRows.map((row) => row.original))), `${exportName}.csv`)
   }
   const resetColumns = () => {
-    const specs = ctx.spec.columns ?? []
-    specs.forEach((spec, index) => {
+    const all = ctx.spec.columns ?? []
+    for (const spec of columnSpecs ?? all) {
       ctx.dispatch({ type: 'column', id: spec.id, visible: spec.visible ?? true, width: spec.width })
-      ctx.dispatch({ type: 'moveColumn', id: spec.id, to: index })
-    })
-    ctx.dispatch({ type: 'set', key: 'sort', value: defaultSort })
+      ctx.dispatch({ type: 'moveColumn', id: spec.id, to: all.findIndex((item) => item.id === spec.id) })
+    }
+    ctx.dispatch({ type: 'set', key: sortKey, value: defaultSort })
   }
 
   const open = (row: Row) => onOpen?.(row)

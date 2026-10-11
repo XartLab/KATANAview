@@ -10,13 +10,15 @@ import {
   type Changes,
   type InstrumentSpec,
   type Order,
+  type Playbook,
   type RecordKind,
   type Trade,
 } from './types'
 
 // IndexedDB 存储（idb 8.0.3：对 IndexedDB 的薄薄一层 Promise 包装，事务仍由我们掌控；选型比较见决策记录 0014）。
 // 库名 katana.console.ledger；每个对象仓库都有 rev 索引（读增量用）；trades 另有 [账户, 去重键] 的唯一索引，墓碑的去重键是 null 不进索引。
-// 库版本（IndexedDB 的 version）固定 1，格式版本（LEDGER_FORMAT）写在 meta 里：对不上就只读，不迁移、不清库（#236 决定 1）。
+// 库版本（IndexedDB 的 version）是 2：升级时只补建缺的对象仓库（2 比 1 多了 playbooks），不动已有的记录；
+// 格式版本（LEDGER_FORMAT）写在 meta 里：对不上就只读，不迁移、不清库（#236 决定 1）。
 
 const DB_NAME = 'katana.console.ledger'
 
@@ -27,6 +29,7 @@ interface LedgerDB extends DBSchema {
   orders: { key: string; value: Order; indexes: { rev: number } }
   cashflows: { key: string; value: Cashflow; indexes: { rev: number } }
   batches: { key: string; value: Batch; indexes: { rev: number } }
+  playbooks: { key: string; value: Playbook; indexes: { rev: number } }
   meta: { key: string; value: { key: string; value: number } }
 }
 
@@ -36,16 +39,17 @@ async function readMeta(db: IDBPDatabase, key: string): Promise<number | null> {
 
 /** 用全局的 indexedDB（测试里由 fake-indexeddb/auto 装上）。库的版本比这份代码新时 openDB 抛 VersionError，由调用方当「格式对不上」处理。 */
 export async function openIdbPort(): Promise<LedgerPort> {
-  const typed = await openDB<LedgerDB>(DB_NAME, 1, {
+  const typed = await openDB<LedgerDB>(DB_NAME, 2, {
     upgrade(upgrading) {
       // 按种类循环建仓库，类型系统管不到这种动态名字，这里按无类型的库来写
       const raw = upgrading as unknown as IDBPDatabase
       for (const kind of RECORD_KINDS) {
+        if (raw.objectStoreNames.contains(kind)) continue
         const store = raw.createObjectStore(kind, { keyPath: kind === 'instruments' ? 'ref' : 'id' })
         store.createIndex('rev', 'rev')
         if (kind === 'trades') store.createIndex('dedupe', ['accountId', 'dedupeKey'], { unique: true })
       }
-      raw.createObjectStore('meta', { keyPath: 'key' })
+      if (!raw.objectStoreNames.contains('meta')) raw.createObjectStore('meta', { keyPath: 'key' })
     },
   })
   const db = typed as unknown as IDBPDatabase

@@ -9,6 +9,7 @@ import { catalogItem, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
 import { heatmapSpec } from './heatmap/spec'
+import { journalSpec } from './journal/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
 import { logsSpec } from './logs/spec'
 import { marketReplaySpec } from './market-replay/spec'
@@ -39,6 +40,7 @@ const BUILT: readonly PanelSpec[] = [
   watchlistSpec,
   alertsSpec,
   logsSpec,
+  journalSpec,
   marketReplaySpec,
   analysisSpec,
   aliceSessionSpec,

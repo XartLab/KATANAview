@@ -31,6 +31,8 @@ async function populate(ledger: Ledger) {
   const id = (created as { id: string }).id
   ledger.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
   ledger.action({ type: 'instrument.upsert', spec: ETH_PERP }, 'ui')
+  const playbook = ledger.action({ type: 'playbook.create', name: '突破', icon: '🚀', description: '放量突破' }, 'ui')
+  const playbookId = (playbook as { id: string }).id
   ledger.action(
     {
       type: 'cashflow.add',
@@ -45,7 +47,7 @@ async function populate(ledger: Ledger) {
       account: id,
       trades: [
         trade(1, 'buy', '2', '100.2', { fees: [usdt('0.4')] }),
-        trade(2, 'sell', '2', '101.5', { fees: [usdt('0.6')] }),
+        trade(2, 'sell', '2', '101.5', { fees: [usdt('0.6')], playbookId, note: '按计划' }),
       ] as TradeInput[],
     },
     'ui',
@@ -189,7 +191,7 @@ describe('台账锁住时', () => {
     await populate(first)
     const expected = await snapshot(first)
     port.close()
-    const db = await openDB('katana.console.ledger', 1)
+    const db = await openDB('katana.console.ledger', 2)
     await db.put('meta', { key: 'format', value: LEDGER_FORMAT + 1 })
     db.close()
 

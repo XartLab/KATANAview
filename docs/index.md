@@ -31,7 +31,7 @@ flowchart TB
 
 ## 文档怎么组织
 
-- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [Agent 接口](user/agent-interface.md) · [分析组件](user/analysis-components.md)
+- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [交易日志](user/trading-journal.md) · [Agent 接口](user/agent-interface.md) · [分析组件](user/analysis-components.md)
 - **架构**：[总览](architecture/overview.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
 - **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) ·

@@ -4,6 +4,7 @@ import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import {
   TABLE_LIMIT,
@@ -50,14 +51,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
   ].filter((line) => line !== null)
   return (
     <LedgerFrame ctx={ctx}>
-      {pendingTrades > 0 && (
-        <div className="kc-lt-pending" role="status">
-          <span>Agent 补录了 {pendingTrades} 笔，待你确认</span>
-          <Button size="sm" variant="primary" onClick={() => ctx.openPanelDialog('pending')}>
-            查看…
-          </Button>
-        </div>
-      )}
+      <PendingNotice ctx={ctx} count={pendingTrades} />
       {accounts.length === 0 ? (
         <NoAccounts ctx={ctx} />
       ) : rows.length === 0 ? (

@@ -1,0 +1,112 @@
+import { NO_PLAYBOOK, PERIODS, rangeLabel, type JournalFilter } from '../../ledger/journal-filter'
+import { localClock } from '../../ledger/journal-clock'
+import type { Account, Playbook } from '../../ledger/types'
+import { Select } from '../../ui/Select'
+import { TextInput } from '../../ui/TextInput'
+import type { PanelContext } from '../kit/types'
+import { instrumentCode } from '../ledger-tables/ledger-view'
+import { playbookLabel } from './PlaybookCell'
+
+// 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、品种、剧本。
+// 改的都是面板自己的设置，经 ctx.dispatch。时段不是「自定义」时，起止日期显示这个时段对应的日子；
+// 手动改日期就切到「自定义」，从当前显示的这两天起。
+
+// 下拉的选项 id 不用空串（Base UI 里空串容易跟「没选」混），「全部」在下拉里是 ALL，存进设置时还是空串。
+const ALL = '__all'
+
+export function JournalFilterBar({
+  ctx,
+  filter,
+  now,
+  accounts,
+  instruments,
+  playbooks,
+}: {
+  ctx: PanelContext
+  filter: JournalFilter
+  now: number
+  accounts: readonly Account[]
+  instruments: readonly string[]
+  playbooks: readonly Playbook[]
+}) {
+  const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
+  const shown = rangeLabel(filter, now, localClock)
+  const dateValue = (side: 'from' | 'to') => (filter.period === 'custom' ? filter[side] : (shown[side] ?? ''))
+  const editDate = (side: 'from' | 'to', value: string) => {
+    if (filter.period !== 'custom') {
+      set('from', shown.from ?? '')
+      set('to', shown.to ?? '')
+      set('period', 'custom')
+    }
+    set(side, value)
+  }
+  // 选项里已经不存在的账户 / 品种 / 剧本（设置里还留着）：加一项占位，免得下拉里选中的东西凭空消失
+  const withCurrent = (list: (readonly [string, string])[], current: string, unknown: string) =>
+    current !== '' && !list.some(([id]) => id === current) ? [...list, [current, unknown] as const] : list
+  const accountOptions = withCurrent(
+    [[ALL, '全部账户'], ...accounts.map((a) => [a.id, a.name] as const)],
+    filter.account,
+    '（已删除的账户）',
+  )
+  const instrumentOptions = withCurrent(
+    [[ALL, '全部品种'], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
+    filter.instrument,
+    filter.instrument,
+  )
+  const playbookOptions = withCurrent(
+    [[ALL, '全部剧本'], [NO_PLAYBOOK, '没有剧本'], ...playbooks.map((p) => [p.id, playbookLabel(p)] as const)],
+    filter.playbook,
+    '（已删除的剧本）',
+  )
+  return (
+    <div className="kc-jr-filters" role="group" aria-label="过滤">
+      <Select
+        label="时段"
+        width={104}
+        value={filter.period}
+        options={PERIODS}
+        onValue={(value) => set('period', value)}
+      />
+      <TextInput
+        type="date"
+        size="sm"
+        aria-label="起始日期"
+        className="kc-jr-date"
+        value={dateValue('from')}
+        onChange={(event) => editDate('from', event.target.value)}
+      />
+      <span className="kc-jr-dash" aria-hidden="true">
+        –
+      </span>
+      <TextInput
+        type="date"
+        size="sm"
+        aria-label="截止日期"
+        className="kc-jr-date"
+        value={dateValue('to')}
+        onChange={(event) => editDate('to', event.target.value)}
+      />
+      <Select
+        label="账户"
+        width={136}
+        value={filter.account || ALL}
+        options={accountOptions}
+        onValue={(value) => set('account', value === ALL ? '' : value)}
+      />
+      <Select
+        label="品种"
+        width={148}
+        value={filter.instrument || ALL}
+        options={instrumentOptions}
+        onValue={(value) => set('instrument', value === ALL ? '' : value)}
+      />
+      <Select
+        label="剧本"
+        width={136}
+        value={filter.playbook || ALL}
+        options={playbookOptions}
+        onValue={(value) => set('playbook', value === ALL ? '' : value)}
+      />
+    </div>
+  )
+}

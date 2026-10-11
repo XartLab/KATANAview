@@ -21,6 +21,7 @@ import {
   type OrderType,
   type Origin,
   type PositionMode,
+  type Playbook,
   type PositionSide,
   type Side,
   type Trade,
@@ -34,6 +35,7 @@ export const MAX_ROWS = 100_000
 const MAX_ACCOUNTS = 100
 const MAX_NAME = 64
 const MAX_NOTE = 500
+const MAX_PLAYBOOKS = 200
 const MAX_ID = 64
 /** 允许的时钟误差：成交时间比现在晚超过这么久算在未来。 */
 const FUTURE_SKEW = 5 * 60_000
@@ -114,6 +116,10 @@ export type LedgerAction =
   | { type: 'trade.update'; id: string; patch: Partial<Omit<TradeInput, 'instrument'>> }
   | { type: 'trade.annotate'; id: string; note?: string; playbookId?: string | null }
   | { type: 'trade.delete'; ids: string[] }
+  /** 剧本（交易日志的分类，#238）：只在界面上建、改、删；删掉时指着它的成交的 playbookId 一并清空。 */
+  | { type: 'playbook.create'; name: string; icon?: string; description?: string }
+  | { type: 'playbook.update'; id: string; patch: { name?: string; icon?: string; description?: string } }
+  | { type: 'playbook.delete'; id: string }
   | { type: 'order.add'; account: string; orders: OrderInput[] }
   | { type: 'order.delete'; ids: string[] }
   | { type: 'cashflow.add'; account: string; cashflows: CashflowInput[] }
@@ -616,6 +622,48 @@ function batchAction(
   )
 }
 
+/** 剧本的名字不重名（不分大小写）；除了 except 自己。 */
+const nameTaken = (data: LedgerData, name: string, except?: string) =>
+  [...data.playbooks.values()].some((p) => p.id !== except && p.name.toLowerCase() === name.toLowerCase())
+
+function playbookAction(
+  data: LedgerData,
+  action: Extract<LedgerAction, { type: 'playbook.create' | 'playbook.update' | 'playbook.delete' }>,
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (ctx.origin !== 'ui') return fail('剧本只能在界面上建、改、删')
+  if (action.type === 'playbook.delete') {
+    const playbook = data.playbooks.get(action.id)
+    if (!playbook) return fail('没有这个剧本')
+    const trades = [...data.trades.values()].filter((t) => t.playbookId === playbook.id)
+    return done(
+      { playbooks: [dead(playbook, ctx.now)], trades: trades.map((t) => ({ ...t, playbookId: null })) },
+      { message: `已删剧本「${playbook.name}」，${trades.length} 笔成交不再属于任何剧本` },
+    )
+  }
+  const patch = action.type === 'playbook.create' ? action : action.patch
+  const existing = action.type === 'playbook.update' ? data.playbooks.get(action.id) : undefined
+  if (action.type === 'playbook.update' && !existing) return fail('没有这个剧本')
+  const name = patch.name === undefined && existing ? existing.name : text(patch.name, MAX_NAME)
+  if (!name) return fail('剧本要有名字（1 到 64 个字）')
+  if (nameTaken(data, name, existing?.id)) return fail(`已经有叫「${name}」的剧本`)
+  const icon = patch.icon === undefined ? (existing?.icon ?? '') : patch.icon
+  const description = patch.description === undefined ? (existing?.description ?? '') : patch.description
+  if (typeof icon !== 'string' || icon.trim().length > 16) return fail('图标是一个表情符号')
+  if (typeof description !== 'string' || description.length > MAX_NOTE) return fail('说明不超过 500 字')
+  if (!existing && data.playbooks.size >= MAX_PLAYBOOKS) return fail(`最多 ${MAX_PLAYBOOKS} 个剧本`)
+  const playbook: Playbook = {
+    id: existing?.id ?? `p-${ctx.newId()}`,
+    name,
+    icon: icon.trim(),
+    description,
+    createdAt: existing?.createdAt ?? ctx.now,
+    rev: existing?.rev ?? 0,
+    deletedAt: null,
+  }
+  return done({ playbooks: [playbook] }, { id: playbook.id, message: `${existing ? '已改' : '已建'}剧本「${name}」` })
+}
+
 export function applyLedgerAction(
   data: LedgerData,
   action: LedgerAction,
@@ -754,8 +802,14 @@ export function applyLedgerAction(
       const note = action.note === undefined ? trade.note : optText(action.note, MAX_NOTE)
       const playbookId = action.playbookId === undefined ? trade.playbookId : optText(action.playbookId, MAX_ID)
       if (note === undefined || playbookId === undefined) return fail('备注不超过 500 字，剧本 id 不超过 64 字')
+      if (action.playbookId !== undefined && playbookId !== null && !data.playbooks.has(playbookId))
+        return fail('没有这个剧本；先 playbook.create')
       return done({ trades: [{ ...trade, note: note ?? '', playbookId }] })
     }
+    case 'playbook.create':
+    case 'playbook.update':
+    case 'playbook.delete':
+      return playbookAction(data, action, ctx)
     case 'trade.delete':
       return deleteSimple(data, 'trades', action.ids, ctx)
     case 'order.add':

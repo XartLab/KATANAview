@@ -13,7 +13,7 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
-- **Trade ledger (no screen yet).** KATANA now keeps its own record of trades that already happened, in
+- **Trade ledger.** KATANA now keeps its own record of trades that already happened, in
   your browser, without a backend: accounts, executions, orders and cash movements such as deposits and
   funding fees. Open and close positions, profit and loss in money and in ticks, and commissions are
   worked out from the executions (first-in-first-out by default, average price per account), with
@@ -26,7 +26,7 @@ Nothing has been released yet. This entry describes what the application does to
   another format version it stays read-only instead of being cleared, and the whole ledger can still be
   exported as one file (`window.katana.ledger.export()`) before you reset it; a file exported at the
   same version imports back in full into an empty ledger, and resetting a ledger you have not exported
-  needs an explicit decision to discard it. The trading journal that shows it comes in a separate change.
+  needs an explicit decision to discard it.
 - **Accounts, Positions, Orders and Trades tables.** Under *New widget › Tables* there are now four
   panels that read the trade ledger, each placed on its own. Accounts shows balance, closed and open
   profit and loss and fees, with a privacy switch that hides the amounts (copies and exports are
@@ -44,6 +44,21 @@ Nothing has been released yet. This entry describes what the application does to
   "Agent 补录了 N 笔，待你确认" and a dialog lets you accept or reject each batch. The Trades toolbar
   menu exports, imports and resets the whole ledger; a reset needs an export first or an explicit
   choice to discard, confirmed in the page.
+- **Trading journal panel.** A new panel under *Tables* shows what the trade ledger holds, in the
+  style of ATAS X's Trading Journal. The statistics page has net profit, win rate, profit factor,
+  average win and loss, maximum drawdown, a cumulative or daily performance curve, a trading calendar
+  with weekly totals, profit by instrument, volume share by instrument, results by hour and by weekday,
+  and advanced statistics such as Sharpe ratio (worked out from daily profit amounts, because there is
+  no starting capital, so it differs from a Sharpe ratio worked out from returns), recovery factor,
+  streaks and average holding time. The journal page lists every open-and-close pair with its commission
+  and net result, lets you edit a note and pick a playbook in the cell, and highlights rows whose
+  opening trade is missing. Playbooks can be added, edited and deleted, each with its own results. A
+  filter row (period, dates, account, instrument, playbook) applies to every page, and accounts in
+  different currencies are shown separately without conversion. The Orders and Executions pages use the
+  same table as the Tables panels, and the panel offers the same Add execution, Import CSV, pending
+  Agent entries and whole-ledger menu; the filtered trades can also be exported to CSV. The ledger now
+  keeps playbooks too, so the saved ledger format moves to version 2: a ledger saved by an earlier
+  build stays read-only until you export and reset it, as before.
 - **Link price axis.** The chart toolbar's "链接价格轴" button (also in the chart menu and settings) now
   works: with it on in two charts of the same linked group that show the same symbol, dragging the
   price axis, dragging the chart vertically or zooming in one chart sets the other chart's price range

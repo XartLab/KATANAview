@@ -1,0 +1,127 @@
+import { dayKey, daysInMonth, parseDayKey, type Clock } from './journal-clock'
+import type { JournalRow } from './journal'
+
+// 交易日志顶上那一行过滤（#232 实测 ATAS X）：时段（全部 / 今天 / 近 7 天 / 近 30 天 / 近 3 月 / 近一年 / 自定义）、起止日期、
+// 账户、品种、剧本。时段按平仓时间算（盈亏是平仓时才落袋的），按本地日历的天切。
+
+export type Period = 'all' | 'today' | '7d' | '30d' | '3m' | '1y' | 'custom'
+export const PERIODS: readonly (readonly [Period, string])[] = [
+  ['all', '全部'],
+  ['today', '今天'],
+  ['7d', '近 7 天'],
+  ['30d', '近 30 天'],
+  ['3m', '近 3 月'],
+  ['1y', '近一年'],
+  ['custom', '自定义'],
+]
+
+/** 剧本过滤的两个特殊值：'' 是全部剧本，NO_PLAYBOOK 是没挂剧本的。 */
+export const NO_PLAYBOOK = '__none'
+
+export type JournalFilter = {
+  period: Period
+  /** 自定义时段的起止日（含两端），'YYYY-MM-DD'；空表示不限那一头。 */
+  from: string
+  to: string
+  /** 账户 id、品种 ref，空表示全部。 */
+  account: string
+  instrument: string
+  playbook: string
+}
+
+export const isPeriod = (value: unknown): value is Period => PERIODS.some(([id]) => id === value)
+
+/** 时段对应的 [from, to) 毫秒；null 是不限。 */
+export function periodRange(
+  filter: Pick<JournalFilter, 'period' | 'from' | 'to'>,
+  now: number,
+  clock: Clock,
+): { from: number | null; to: number | null } {
+  const today = clock.parts(now)
+  const startOf = (offsetDays: number) => clock.midnight(today.year, today.month, today.day + offsetDays)
+  switch (filter.period) {
+    case 'all':
+      return { from: null, to: null }
+    case 'today':
+      return { from: startOf(0), to: startOf(1) }
+    case '7d':
+      return { from: startOf(-6), to: startOf(1) }
+    case '30d':
+      return { from: startOf(-29), to: startOf(1) }
+    case '3m':
+    case '1y': {
+      const months = filter.period === '3m' ? 3 : 12
+      // 往前数 N 个月的同一天；那个月没有这一天（3 月 31 日往前 1 个月）落到那个月的最后一天
+      const total = today.year * 12 + (today.month - 1) - months
+      const year = Math.floor(total / 12)
+      const month = (total % 12) + 1
+      return { from: clock.midnight(year, month, Math.min(today.day, daysInMonth(year, month))), to: startOf(1) }
+    }
+    case 'custom': {
+      const from = parseDayKey(filter.from)
+      const to = parseDayKey(filter.to)
+      return {
+        from: from ? clock.midnight(from.year, from.month, from.day) : null,
+        to: to ? clock.midnight(to.year, to.month, to.day + 1) : null,
+      }
+    }
+  }
+}
+
+export type FilterKey = { time: number; accountId: string; instrument: string; playbookId?: string | null }
+
+/** 通用的过滤：日志行、成交、委托都用它。委托没有剧本（playbookId 不给），剧本过滤对它不起作用。 */
+export function filterBy<T>(
+  items: readonly T[],
+  keyOf: (item: T) => FilterKey,
+  filter: JournalFilter,
+  now: number,
+  clock: Clock,
+): T[] {
+  const { from, to } = periodRange(filter, now, clock)
+  return items.filter((item) => {
+    const key = keyOf(item)
+    return (
+      (from === null || key.time >= from) &&
+      (to === null || key.time < to) &&
+      (!filter.account || key.accountId === filter.account) &&
+      (!filter.instrument || key.instrument === filter.instrument) &&
+      (!filter.playbook ||
+        key.playbookId === undefined ||
+        (filter.playbook === NO_PLAYBOOK ? key.playbookId === null : key.playbookId === filter.playbook))
+    )
+  })
+}
+
+/** 日志行按平仓时间过滤。 */
+export const filterRows = (
+  rows: readonly JournalRow[],
+  filter: JournalFilter,
+  now: number,
+  clock: Clock,
+): JournalRow[] =>
+  filterBy(
+    rows,
+    (row) => ({
+      time: row.closeTime,
+      accountId: row.accountId,
+      instrument: row.instrument,
+      playbookId: row.playbookId,
+    }),
+    filter,
+    now,
+    clock,
+  )
+
+/** 过滤行上显示的时段范围（本地日期）；不限的那头是 null。 */
+export function rangeLabel(
+  filter: Pick<JournalFilter, 'period' | 'from' | 'to'>,
+  now: number,
+  clock: Clock,
+): { from: string | null; to: string | null } {
+  const { from, to } = periodRange(filter, now, clock)
+  return {
+    from: from === null ? null : dayKey(clock.parts(from)),
+    to: to === null ? null : dayKey(clock.parts(to - 1)),
+  }
+}

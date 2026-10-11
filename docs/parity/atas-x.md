@@ -13,21 +13,21 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 11 | 14 | 10 | 0 |
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 12 | 14 | 9 | 0 |
 | 2. Chart（图表） | 121 | 58 | 35 | 23 | 5 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
 | 7. Trading（交易） | 94 | 1 | 0 | 0 | 93 | 0 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 4 | 7 | 7 | 25 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 19 | 7 | 5 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 18 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **157** | **143** | **438** | **243** | **0** |
+| **合计** | **981** | **165** | **156** | **438** | **222** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -53,7 +53,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 18 | Economic Calendar | 经济日历（Market News 页；FinancialJuice 数据） | 等后端 | 有入口：目录「经济日历」未实装卡；没有日历数据 | [#173] | [KB-ecocal] |
 | 19 | RSS Reader | RSS 阅读器（Update / Settings / Add 频道） | 没有 | 目录里没有 | [#160] | [KB-rss] |
 | 20 | Traders Talk | 德语直播解盘（TradersTalk.LIVE 第三方节目表） | 没有 | 建议不做：德语第三方节目表，只属于 ATAS 生态 | [#171] | [KB-traderstalk] |
-| 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 等后端 | 有入口：目录「交易日志」未实装卡；要账户成交 | [#172] | [KB-journal]; [KB-stats] |
+| 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、日志、剧本、委托、成交五页，数据来自本机台账；没有券商实时账户，实时统计等后端 | [#172] | [KB-journal]; [KB-stats] |
 | 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 等后端 | 有入口：目录「风险管理」未实装卡；要账户与下单 | [#172] | [KB-risk]; [CL-15] |
 | 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；可用、购买力、占用保证金、杠杆台账算不出，手工和导入账户写「—」；没有券商账户 | [#172] | [CL-7010]; [CL-12] |
 | 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」：账户、品种、方向与数量、均价、浮动盈亏、已平盈亏、手续费，点一行联动的图换品种；SL/TP、设置 SL/TP、平仓是置灰的入口（不下单） | [#172] | [KB-tradingmain]; [CL-7010] |
@@ -914,7 +914,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 8. Market Replay; Statistics / Trading Journal（回放与交易统计）
 
-回放对应「市场回放」面板（`src/panels/market-replay/`）与 `src/connections/replay.ts`、顶栏 `ReplayBadge`：回放是全局的，选起点（UTC）后模拟市场按 ×1–×60 重放，模拟市场上的所有面板跟着走。统计 / 交易日志要成交记录，目录「交易日志」是未实装卡。
+回放对应「市场回放」面板（`src/panels/market-replay/`）与 `src/connections/replay.ts`、顶栏 `ReplayBadge`：回放是全局的，选起点（UTC）后模拟市场按 ×1–×60 重放，模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -940,26 +940,26 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 20 | Replay templates | 回放模板（7.0.10 回放中用模板；8.0.13 图表段存为回放模板） | 没有 | 没有 | [#163] | [CL-7010]; [CL-13] |
 | 21 | Drawing tools during replay | 回放中绘图（7.0.9） | 没有 | 没有绘图 | [#163] | [CL-709] |
 | 22 | Alerts routed via AlertManager in fast replay | 快放告警限流（8.0.14） | 部分 | 价格告警回放时不判断（只看实时）；磁带提醒在回放成交上照常高亮，同一音高 0.4 秒内只响一次 | [#163] | [CL-14] |
-| 23 | Trading statistics: RealTime / History modes | 实时/历史模式（History：时间/账户/品种 + Load） | 等后端 | 要成交记录；目录「交易日志」是未实装卡 | [#172] | [KB-stats] |
-| 24 | Statistics metrics (17) | 统计指标（Total trades、PnL、回撤、Recovery/Profit factor、盈亏笔数与金额、交易日、佣金） | 等后端 | 要成交记录 | [#172] | [KB-stats] |
-| 25 | Journal tab (columns) | 交易明细（开平仓时间/价/量、PnL、Profit Ticks、Comment） | 等后端 | 要成交记录 | [#172] | [KB-stats] |
-| 26 | Equity tab | 权益曲线 | 等后端 | 要账户 | [#172] | [KB-stats] |
-| 27 | Orders tab (columns) | 历史委托（Direction、Type、Fill/Trigger Price、State、OCO、Id 等） | 等后端 | 要订单 | [#172] | [KB-stats] |
-| 28 | Execution tab (columns) | 历史成交 | 等后端 | 要成交记录 | [#172] | [KB-stats] |
-| 29 | New execution (manual add) | 手工补录（Account、Instrument、Time、Direction、Price、Volume） | 等后端 | 要成交记录的存储 | [#172] | [KB-stats]; [KB-journal] |
-| 30 | Export statistics (Excel) / CSV export from orders | 导出（7.0.10 CSV） | 等后端 | 要成交记录 | [#172] | [KB-stats]; [CL-7010] |
-| 31 | Recalculate statistics | 重算 | 等后端 | 要成交记录 | [#172] | [KB-stats]; [KB-journal] |
-| 32 | Clear database | 清库 | 等后端 | 要成交记录 | [#172] | [KB-stats]; [KB-journal] |
-| 33 | Trading Journal: Statistics tab | 统计页（Net PnL、Win Rate、PF、均盈亏、回撤、Sharpe 等） | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 34 | Trading Journal: Trading Calendar + daily notes | 交易日历（日 PnL、笔数、胜率；盈亏日着色） | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 35 | Trading Journal: Journal tab (comments, playbooks, incomplete rows) | 日志页（含佣金、PnL ticks；缺数据行高亮） | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 36 | Trading Journal: Playbooks | 交易剧本（每剧本 Net PnL、Win Rate、笔数、PF、均盈亏） | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 37 | Trading Journal: Orders / Executions tabs | 原始委托/成交（用于核对） | 等后端 | 要订单与成交 | [#172] | [KB-journal] |
-| 38 | Filters: Period presets / Account / Instrument / Playbook | 过滤（All、Today、7/30 天、3 月、年、Custom） | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 39 | Charts: cumulative PnL / equity, daily PnL, profitable vs losing days | 统计图 | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 40 | Breakdown by day / instrument / account / trading time / playbook | 维度分析 | 等后端 | 要成交记录 | [#172] | [KB-journal] |
-| 41 | Volume distribution by instrument, hour and weekday | 量分布（X 8.0.14.602 按品种拆分） | 等后端 | 要成交记录 | [#172] | [ATAS-journal]; [CL-X] |
-| 42 | Remove accounts from statistics list | 移除账户（8.0.13） | 等后端 | 要账户 | [#172] | [CL-13] |
+| 23 | Trading statistics: RealTime / History modes | 实时/历史模式（History：时间/账户/品种 + Load） | 部分 | 交易日志面板的过滤行：时段（全部、今天、7 天、30 天、3 月、1 年、自定义起止日）、账户、品种、剧本，选好立即算；没有实时 / 历史两种模式与 Load 按钮（台账里的成交一直在） | [#172] | [KB-stats] |
+| 24 | Statistics metrics (17) | 统计指标（Total trades、PnL、回撤、Recovery/Profit factor、盈亏笔数与金额、交易日、佣金） | 部分 | 统计页五张卡与「高级统计」：净盈亏、笔数、胜率、盈亏比、均盈 / 均亏、最大回撤（金额，不含浮动）、恢复系数、最好 / 最差一笔、盈利天数、佣金合计、夏普、日均笔数、平均持仓时长、最多连赢 / 连亏、活跃周期、最后交易日；没有百分比回撤，不含浮动盈亏 | [#172] | [KB-stats] |
+| 25 | Journal tab (columns) | 交易明细（开平仓时间/价/量、PnL、Profit Ticks、Comment） | 有 | 日志页（`src/panels/journal/`）：一行一次开仓配一次平仓——账户、品种、开仓时间 / 价、方向与数量、平仓时间 / 价、盈亏（跳）、盈亏、佣金、净盈亏、备注（格子里直接改）、剧本（下拉选）；缺开仓数据的行整行高亮；点列头按开仓 / 平仓时间、盈亏排序 | — | [KB-stats] |
+| 26 | Equity tab | 权益曲线 | 部分 | 统计页「绩效曲线」：累计净盈亏（按平仓日）与每日净盈亏两种；只含已平仓盈亏，不含浮动盈亏与出入金 | [#172] | [KB-stats] |
+| 27 | Orders tab (columns) | 历史委托（Direction、Type、Fill/Trigger Price、State、OCO、Id 等） | 部分 | 委托页：账户、品种、交易所、方向（含类型）、价格（限价 / 触发价）、数量、状态、时间、备注；没有 OCO、Id 列，界面里也不能新建委托（台账里的委托来自 Agent 或导入） | [#172] | [KB-stats] |
+| 28 | Execution tab (columns) | 历史成交 | 有 | 成交页（通用表，跟交易表同一套列）：账户、品种、交易所、方向、数量、价格、时间、成交号、委托号；右键「删除」（点两下才删）；Agent 补录的待确认成交不在表里，在面板顶上的提示与对话框里 | — | [KB-stats] |
+| 29 | New execution (manual add) | 手工补录（Account、Instrument、Time、Direction、Price、Volume） | 有 | 补录成交对话框（工具条与成交页空态的「补录成交…」，跟交易表共用同一个）：账户（可当场新建）、品种（台账里没有就填规格）、时间（本地）、方向、价格、数量，另有手续费；「补录并继续」连着录 | — | [KB-stats]; [KB-journal] |
+| 30 | Export statistics (Excel) / CSV export from orders | 导出（7.0.10 CSV） | 部分 | 工具条「导出成交 CSV」：当前过滤条件下的成交，用台账的 CSV 格式（时间 UTC，能原样导回）；导入走交易表的「导入 CSV…」预览对话框；没有统计的 Excel 导出 | [#172] | [KB-stats]; [CL-7010] |
+| 31 | Recalculate statistics | 重算 | 有 | 统计随台账的每次改动现算，没有也不需要「重算」按钮 | — | [KB-stats]; [KB-journal] |
+| 32 | Clear database | 清库 | 部分 | 工具条「数据」菜单里的「重置台账…」（跟交易表同一个对话框：先导出或明确放弃才能重置）；重置的是整个台账，不只是统计 | [#172] | [KB-stats]; [KB-journal] |
+| 33 | Trading Journal: Statistics tab | 统计页（Net PnL、Win Rate、PF、均盈亏、回撤、Sharpe 等） | 有 | 统计页顶上五张卡（净盈亏、胜率、盈亏比、平均盈 / 亏、最大回撤）与下面的「高级统计」（夏普按日净盈亏算，年化天数在设置里改，默认 252） | — | [KB-journal] |
+| 34 | Trading Journal: Trading Calendar + daily notes | 交易日历（日 PnL、笔数、胜率；盈亏日着色） | 部分 | 交易日历：月网格，每天的净盈亏与笔数、盈利着绿亏损着红，每周一行汇总（净盈亏、有交易的天数），能前后翻月；日格里没有胜率，没有每日备注 | [#172] | [KB-journal] |
+| 35 | Trading Journal: Journal tab (comments, playbooks, incomplete rows) | 日志页（含佣金、PnL ticks；缺数据行高亮） | 有 | 同第 25 行：备注、剧本都能在格子里改，缺开仓数据的行高亮，顶上标出「N 笔缺开仓数据，没进统计」 | — | [KB-journal] |
+| 36 | Trading Journal: Playbooks | 交易剧本（每剧本 Net PnL、Win Rate、笔数、PF、均盈亏） | 有 | 剧本页：新建 / 改 / 删（图标、名称、说明），每个剧本一行——净盈亏、胜率、笔数、盈亏比、平均盈 / 亏；没挂剧本的成交归「没有剧本」一行；删剧本时挂着它的成交变回没有剧本 | — | [KB-journal] |
+| 37 | Trading Journal: Orders / Executions tabs | 原始委托/成交（用于核对） | 部分 | 成交页对得上；委托页缺的见第 27 行 | [#172] | [KB-journal] |
+| 38 | Filters: Period presets / Account / Instrument / Playbook | 过滤（All、Today、7/30 天、3 月、年、Custom） | 有 | 过滤行：时段（全部 / 今天 / 7 天 / 30 天 / 3 个月 / 1 年 / 自定义）、起止日期、账户、品种、剧本（含「没有剧本」）；区间按本地时区的日历日算 | — | [KB-journal] |
+| 39 | Charts: cumulative PnL / equity, daily PnL, profitable vs losing days | 统计图 | 部分 | 统计页有累计与每日净盈亏曲线；盈利天数与亏损天数只以数字写在高级统计里，没有画图 | [#172] | [KB-journal] |
+| 40 | Breakdown by day / instrument / account / trading time / playbook | 维度分析 | 部分 | 按日（日历）、按品种、按小时（平仓的本地小时）、按星期、按剧本都有；没有按账户拆分（账户是过滤项；币种不同的账户分开看，不换算） | [#172] | [KB-journal] |
+| 41 | Volume distribution by instrument, hour and weekday | 量分布（X 8.0.14.602 按品种拆分） | 部分 | 按品种的成交额占比有（开仓与平仓两边，同一币种内）；小时、星期两张图画的是净盈亏，不是成交量 | [#172] | [ATAS-journal]; [CL-X] |
+| 42 | Remove accounts from statistics list | 移除账户（8.0.13） | 部分 | 过滤行能选账户；台账可归档账户（归档的不进日志与统计），面板里没有归档入口 | [#172] | [CL-13] |
 | 43 | Online Statistics for ATAS sim | 网页统计（网站查看/分享/重置） | 等后端 | 要模拟账户与服务端；建议不做：ATAS 自家网站功能 | [#172] | [KB-simstats] |
 
 ## 9. Heatmap module（热力图模块）

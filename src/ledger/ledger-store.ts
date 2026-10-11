@@ -4,6 +4,7 @@ import { parseBackup, serializeBackup } from './backup'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions'
 import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data'
 import { createDerivation } from './derive'
+import { buildJournalRows, type JournalRow } from './journal'
 import { createMemoryPort, type LedgerPort } from './port'
 import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types'
 
@@ -37,7 +38,17 @@ export type LedgerDeps = {
 }
 
 export type LedgerQuery = {
-  kind: 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches' | 'positions' | 'matches' | 'summary'
+  kind:
+    | 'accounts'
+    | 'instruments'
+    | 'trades'
+    | 'orders'
+    | 'cashflows'
+    | 'batches'
+    | 'playbooks'
+    | 'positions'
+    | 'matches'
+    | 'summary'
   account?: string
   instrument?: string
   /** 起止 UTC 毫秒，含头不含尾。 */
@@ -167,7 +178,8 @@ export function createLedger(deps: LedgerDeps) {
     data.trades.size +
     data.orders.size +
     data.cashflows.size +
-    data.batches.size
+    data.batches.size +
+    data.playbooks.size
 
   /**
    * 整库导出成一个带版本的 JSON（backup.ts）。台账锁住（库是别的格式）时也能导：从库里原样读出，版本写库里的那个。
@@ -232,8 +244,7 @@ export function createLedger(deps: LedgerDeps) {
     return { ok: true, message: '台账已清空' }
   }
 
-  function query(request: LedgerQuery): unknown[] {
-    const limit = Math.min(Math.max(request.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT)
+  function run(request: LedgerQuery, limit: number): unknown[] {
     const inRange = (time: number) =>
       (request.from === undefined || time >= request.from) && (request.to === undefined || time < request.to)
     const pending = (batchId: string) => data.batches.get(batchId)?.state === 'pending'
@@ -286,6 +297,8 @@ export function createLedger(deps: LedgerDeps) {
         )
       case 'batches':
         return take([...data.batches.values()].filter((b) => byAccount(b.accountId)).sort((a, b) => b.time - a.time))
+      case 'playbooks':
+        return take([...data.playbooks.values()].sort((a, b) => a.createdAt - b.createdAt))
       case 'positions':
         return take(
           derivation
@@ -301,12 +314,39 @@ export function createLedger(deps: LedgerDeps) {
     }
   }
 
+  /** Agent 与外部读：条数有上限（默认 1000，最多 10000）。 */
+  const query = (request: LedgerQuery): unknown[] =>
+    run(request, Math.min(Math.max(request.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT))
+
+  /** 界面读：不设上限（日志、成交页要看全部）；返回的是内存里的副本。 */
+  const queryAll = (request: LedgerQuery): unknown[] => run(request, Infinity)
+
+  let journalMemo: { version: number; rows: JournalRow[] } | null = null
+  /**
+   * 交易日志的行（每笔开平仓一行，见 journal.ts），按平仓时间排；归档账户的不算。同一份快照只算一次。
+   * 界面订阅 store 的 version 再调它。
+   */
+  function journalRows(): JournalRow[] {
+    const version = store.state.version
+    if (journalMemo?.version === version) return journalMemo.rows
+    const rows = buildJournalRows({
+      matches: derivation.matches(),
+      tradeOf: (id) => data.trades.get(id),
+      specOf: (instrument) => data.instruments.get(instrument),
+      skipAccount: (id) => (data.accounts.get(id)?.archivedAt ?? null) !== null,
+    })
+    journalMemo = { version, rows }
+    return rows
+  }
+
   return {
     store,
     ready,
     action,
     preview,
     query,
+    queryAll,
+    journalRows,
     reset,
     exportAll,
     importAll,
