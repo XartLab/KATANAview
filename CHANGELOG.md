@@ -13,6 +13,21 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Trade ledger (no screen yet).** KATANA now keeps its own record of trades that already happened, in
+  your browser, without a backend: accounts, executions, orders and cash movements such as deposits and
+  funding fees. Open and close positions, profit and loss in money and in ticks, and commissions are
+  worked out from the executions (first-in-first-out by default, average price per account), with
+  partial closes, reversals, several commission currencies and spot fees paid in the base coin handled.
+  Each account is marked manual, imported, simulated, replay or live and the kinds are never mixed. An
+  Agent can read the ledger and enter missing trades through `window.katana.ledger`; what it enters waits
+  as a pending batch until you accept it. Trades can be exported to and imported from a CSV file (also
+  the Binance USDⓈ-M futures trade export), re-importing the same file adds nothing twice, and an
+  import can be undone as a whole. Open in two tabs, they stay in step. If the stored ledger comes from
+  another format version it stays read-only instead of being cleared, and the whole ledger can still be
+  exported as one file (`window.katana.ledger.export()`) before you reset it; a file exported at the
+  same version imports back in full into an empty ledger, and resetting a ledger you have not exported
+  needs an explicit decision to discard it. The tables and the trading
+  journal that show it come in separate changes.
 - **Link price axis.** The chart toolbar's "链接价格轴" button (also in the chart menu and settings) now
   works: with it on in two charts of the same linked group that show the same symbol, dragging the
   price axis, dragging the chart vertically or zooming in one chart sets the other chart's price range

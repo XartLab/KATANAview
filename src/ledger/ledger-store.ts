@@ -1,0 +1,313 @@
+import { createStore } from '@tanstack/react-store'
+import { log } from '../logging/log'
+import { parseBackup, serializeBackup } from './backup'
+import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions'
+import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data'
+import { createDerivation } from './derive'
+import { createMemoryPort, type LedgerPort } from './port'
+import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types'
+
+// 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
+// loading / ready / unsaved / unavailable / locked。别的标签页写了东西（BroadcastChannel 通知），按 rev 从存储读增量并进来。
+// 改它的唯一入口是 action()，由 controller.ledgerAction 调；读走 query()，界面和 Agent 读到的是同一份。
+
+export type LedgerStatus = 'loading' | 'ready' | 'unsaved' | 'unavailable' | 'locked'
+export type LedgerState = {
+  status: LedgerStatus
+  /** 每次内存快照变了加一；界面订阅它再调 query / derive 读。 */
+  version: number
+  /** locked 时库里的格式版本。 */
+  formatFound: number | null
+  /** 当前这份数据导出过了（之后再有改动就变回 false）：重置丢数据前要求导出过，或明确放弃。 */
+  exported: boolean
+}
+
+export type ChannelLike = {
+  postMessage: (message: unknown) => void
+  onmessage: ((event: { data: unknown }) => void) | null
+  close: () => void
+}
+
+export type LedgerDeps = {
+  open: () => Promise<LedgerPort>
+  /** 多标签页通知；不给就没有（测试、没有 BroadcastChannel 的环境）。 */
+  channel?: (() => ChannelLike) | null
+  now?: () => number
+  newId?: () => string
+}
+
+export type LedgerQuery = {
+  kind: 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches' | 'positions' | 'matches' | 'summary'
+  account?: string
+  instrument?: string
+  /** 起止 UTC 毫秒，含头不含尾。 */
+  from?: number
+  to?: number
+  /** trades / orders / cashflows：true 只看待确认批次里的，默认只看已生效的。 */
+  pending?: boolean
+  limit?: number
+}
+
+const DEFAULT_LIMIT = 1000
+const MAX_LIMIT = 10_000
+
+export function createLedger(deps: LedgerDeps) {
+  const now = deps.now ?? (() => Date.now())
+  const newId = deps.newId ?? (() => crypto.randomUUID())
+  const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null, exported: false })
+  let data: LedgerData = emptyData()
+  let derivation = createDerivation(data)
+  let port: LedgerPort | null = null
+  let channel: ChannelLike | null = null
+  let queue: Promise<unknown> = Promise.resolve()
+
+  const touch = () => store.setState((current) => ({ ...current, version: current.version + 1, exported: false }))
+  const setStatus = (status: LedgerStatus, formatFound: number | null = null) =>
+    store.setState((current) => ({ ...current, status, formatFound }))
+
+  const install = (next: LedgerData) => {
+    data = next
+    derivation = createDerivation(data)
+  }
+
+  async function sync(): Promise<void> {
+    if (!port) return
+    const { changes } = await port.since(data.rev)
+    applyChanges(data, changes)
+    touch()
+  }
+
+  async function reload(): Promise<void> {
+    if (!port) return
+    const loaded = await port.load()
+    install(loadData(loaded.records, loaded.rev))
+    touch()
+  }
+
+  const ready = (async () => {
+    try {
+      port = await deps.open()
+    } catch (error) {
+      log.warn('ledger', `存储打不开，只在本次会话里记（${String(error)}）`)
+      port = createMemoryPort()
+      await port.load()
+      setStatus('unavailable')
+      touch()
+      return
+    }
+    const loaded = await port.load()
+    if (loaded.format !== null && loaded.format !== LEDGER_FORMAT) {
+      log.warn('ledger', `库的格式版本是 ${loaded.format}，这份代码认 ${LEDGER_FORMAT}；台账只读，先导出再导入`)
+      setStatus('locked', loaded.format)
+      return
+    }
+    install(loadData(loaded.records, loaded.rev))
+    setStatus('ready')
+    touch()
+    if (deps.channel) {
+      channel = deps.channel()
+      channel.onmessage = (event) => {
+        const reset = typeof event.data === 'object' && event.data !== null && 'reset' in event.data
+        // 别的标签页清了库：这边整份重读；否则按 rev 读增量
+        const next = reset ? reload() : sync()
+        next.catch((error: unknown) => log.warn('ledger', `读别的标签页的改动失败（${String(error)}）`))
+      }
+    }
+  })()
+
+  function persist(changes: Changes) {
+    queue = queue
+      .then(async () => {
+        if (!port) return
+        const { firstRev, lastRev } = await port.commit(changes)
+        // 中间没有别的标签页插进来写，直接前进；否则读一遍增量（也会把自己写的再并一次，幂等）
+        if (firstRev === data.rev + 1) data.rev = lastRev
+        else await sync()
+        channel?.postMessage({ rev: lastRev })
+        if (store.state.status === 'unsaved') setStatus('ready')
+      })
+      .catch((error: unknown) => {
+        log.error('ledger', `落盘失败，改动只在本次会话里有（${String(error)}）`)
+        if (store.state.status === 'ready') setStatus('unsaved')
+      })
+  }
+
+  function action(request: LedgerAction, origin: Origin): LedgerResult {
+    const status = store.state.status
+    if (status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
+    if (status === 'locked')
+      return {
+        ok: false,
+        message: `台账是旧格式（${store.state.formatFound ?? '?'}），只读；请先用旧版导出，再重置后导入`,
+      }
+    const { changes, result } = applyLedgerAction(data, request, { origin, now: now(), newId })
+    const empty = !Object.values(changes).some((list) => list && list.length > 0)
+    if (!result.ok || empty) return result
+    applyChanges(data, changes)
+    touch()
+    persist(changes)
+    return result
+  }
+
+  const liveCount = () =>
+    data.accounts.size +
+    data.instruments.size +
+    data.trades.size +
+    data.orders.size +
+    data.cashflows.size +
+    data.batches.size
+
+  /**
+   * 整库导出成一个带版本的 JSON（backup.ts）。台账锁住（库是别的格式）时也能导：从库里原样读出，版本写库里的那个。
+   * 读不用发起者区分：Agent 也能导出（读），导入与重置只给人：它们在 controller.ledger 上，不进 window.katana。
+   */
+  async function exportAll(): Promise<
+    { ok: true; json: string; version: number; counts: Record<string, number> } | { ok: false; message: string }
+  > {
+    await ready
+    if (!port) return { ok: false, message: '台账还没准备好' }
+    let records: LedgerRecords
+    let version = LEDGER_FORMAT
+    if (store.state.status === 'locked') {
+      const raw = await port.dump()
+      records = raw.records
+      version = raw.format ?? store.state.formatFound ?? 0
+    } else {
+      records = emptyRecords()
+      for (const kind of RECORD_KINDS) (records[kind] as unknown[]).push(...structuredClone([...data[kind].values()]))
+    }
+    const counts: Record<string, number> = {}
+    for (const kind of RECORD_KINDS) counts[kind] = records[kind].length
+    store.setState((current) => ({ ...current, exported: true }))
+    return { ok: true, json: serializeBackup(records, version, now()), version, counts }
+  }
+
+  /** 从备份恢复：只收当前版本、结构对得上的，只进空台账（要覆盖先重置）。记录的 rev 在落盘时重新盖。 */
+  async function importAll(text: string): Promise<{ ok: boolean; message: string }> {
+    await ready
+    if (store.state.status === 'locked')
+      return { ok: false, message: '台账是旧格式，只读；先重置（需要先导出过）再导入' }
+    if (store.state.status === 'loading' || !port) return { ok: false, message: '台账还在加载，稍后再试' }
+    if (liveCount() > 0) return { ok: false, message: '台账里已经有记录；整库导入只进空台账，要覆盖先导出再重置' }
+    const parsed = parseBackup(text)
+    if (!parsed.ok) return parsed
+    const changes: Changes = parsed.records
+    applyChanges(data, changes)
+    touch()
+    persist(changes)
+    await queue
+    channel?.postMessage({ reset: true })
+    const total = RECORD_KINDS.reduce((sum, kind) => sum + parsed.records[kind].length, 0)
+    return { ok: true, message: `已导入 ${total} 条记录` }
+  }
+
+  /**
+   * 清库，台账回到空白。只由人主动做：有数据而这份数据没导出过时，要明确放弃（discard: true）才清；
+   * 旧格式锁住的库同理——这是 #236 决定 1 的底线，不静默清库。
+   */
+  async function reset(options: { discard?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+    await ready
+    if (!port) return { ok: false, message: '台账还没准备好' }
+    const hasData = store.state.status === 'locked' || liveCount() > 0
+    if (hasData && !store.state.exported && !options.discard)
+      return { ok: false, message: '这份台账还没导出过；先导出，或明确确认放弃（discard: true）' }
+    queue = queue.then(() => port?.reset())
+    await queue
+    install(emptyData())
+    setStatus(port ? 'ready' : 'unavailable')
+    touch()
+    channel?.postMessage({ reset: true })
+    return { ok: true, message: '台账已清空' }
+  }
+
+  function query(request: LedgerQuery): unknown[] {
+    const limit = Math.min(Math.max(request.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT)
+    const inRange = (time: number) =>
+      (request.from === undefined || time >= request.from) && (request.to === undefined || time < request.to)
+    const pending = (batchId: string) => data.batches.get(batchId)?.state === 'pending'
+    const wanted = (batchId: string) =>
+      request.pending ? pending(batchId) : data.batches.get(batchId)?.state === 'applied'
+    const take = <T>(list: T[]): unknown[] => structuredClone(list.slice(0, limit))
+    const byAccount = (accountId: string) => !request.account || accountId === request.account
+    switch (request.kind) {
+      case 'accounts':
+        return take([...data.accounts.values()].sort((a, b) => a.createdAt - b.createdAt))
+      case 'instruments':
+        return take([...data.instruments.values()].sort((a, b) => (a.ref < b.ref ? -1 : 1)))
+      case 'trades':
+        return take(
+          [...data.trades.values()]
+            .filter(
+              (t) =>
+                byAccount(t.accountId) &&
+                (!request.instrument || t.instrument === request.instrument) &&
+                inRange(t.time) &&
+                wanted(t.batchId),
+            )
+            .sort((a, b) => a.time - b.time || a.seq - b.seq || (a.id < b.id ? -1 : 1)),
+        )
+      case 'orders':
+        return take(
+          [...data.orders.values()]
+            .filter(
+              (o) =>
+                byAccount(o.accountId) &&
+                (!request.instrument || o.instrument === request.instrument) &&
+                inRange(o.createdAt) &&
+                wanted(o.batchId),
+            )
+            .sort((a, b) => a.createdAt - b.createdAt),
+        )
+      case 'cashflows':
+        return take(
+          [...data.cashflows.values()]
+            .filter((c) => byAccount(c.accountId) && inRange(c.time) && wanted(c.batchId))
+            .sort((a, b) => a.time - b.time),
+        )
+      case 'batches':
+        return take([...data.batches.values()].filter((b) => byAccount(b.accountId)).sort((a, b) => b.time - a.time))
+      case 'positions':
+        return take(
+          derivation
+            .positions(request.account)
+            .filter((p) => !request.instrument || p.instrument === request.instrument),
+        )
+      case 'matches':
+        return take(derivation.matches(request.account, request.instrument).filter((m) => inRange(m.closeTime)))
+      case 'summary':
+        return request.account
+          ? take([derivation.summary(request.account)].filter((s) => s !== null))
+          : take([...data.accounts.keys()].flatMap((id) => derivation.summary(id) ?? []))
+    }
+  }
+
+  return {
+    store,
+    ready,
+    action,
+    query,
+    reset,
+    exportAll,
+    importAll,
+    sync,
+    /** 等排着的落盘都做完（测试、关页面前用）。 */
+    flush: async () => {
+      await ready
+      await queue
+    },
+    /** 派生（持仓、配对、汇总、浮动盈亏）：读内存快照，按（账户，品种）缓存。 */
+    derive: () => derivation,
+    /** 只给测试：看快照。 */
+    snapshot: () => data,
+    isEffective: (id: string) => {
+      const trade = data.trades.get(id)
+      return trade ? isEffective(data, trade) : false
+    },
+    close: () => {
+      channel?.close()
+      port?.close()
+    },
+  }
+}
+
+export type Ledger = ReturnType<typeof createLedger>

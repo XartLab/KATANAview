@@ -3,6 +3,8 @@ import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketS
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import type { LedgerAction, LedgerResult } from '../ledger/actions'
+import type { LedgerQuery } from '../ledger/ledger-store'
 import type { AlertAction } from '../panels/kit/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import type { WatchlistAction } from '../panels/kit/watchlists'
@@ -18,6 +20,7 @@ type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
+  | { ledger: true; action: { type: string } }
 )
 
 /** 日志里一行的说法：动作类型、对象、结果。改成功是信息，被拒是警告。 */
@@ -29,7 +32,9 @@ function describeEntry(entry: AgentLogEntry): string {
         ? '自选列表'
         : 'symbolFavorites' in entry
           ? '品种收藏'
-          : '价格告警'
+          : 'ledger' in entry
+            ? '交易台账'
+            : '价格告警'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   return `Agent ${target} ${entry.action.type}：${outcome}`
 }
@@ -147,6 +152,30 @@ export function createAgentApi(controller: ConsoleController) {
       const result = controller.alertAction(action)
       record({ at: new Date().toISOString(), source: 'agent', alerts: true, action, result })
       return result
+    },
+    /**
+     * 交易台账（决策记录 0014）：读和界面看到的是同一份；写走 controller.ledgerAction，Agent 的补录进待确认批次，
+     * 人工接受后才进持仓与统计。导入的整批成交不记进操作日志，只记动作类型与结果。
+     */
+    ledger: {
+      status: () => {
+        const { status, version, formatFound, exported } = controller.ledger.store.state
+        return { status, version, formatFound, exported }
+      },
+      /** 整库导出成带版本的 JSON 文本。台账因格式对不上锁住时也能导。导入与重置不在这里：只给人（界面）。 */
+      export: () => controller.ledger.exportAll(),
+      read: (query: LedgerQuery) => controller.ledger.query(query),
+      action: (action: LedgerAction): LedgerResult => {
+        const result = controller.ledgerAction(action, 'agent')
+        record({
+          at: new Date().toISOString(),
+          source: 'agent',
+          ledger: true,
+          action: { type: String(action?.type) },
+          result,
+        })
+        return result
+      },
     },
     addPanel: (
       kind: string,

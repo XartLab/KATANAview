@@ -13,6 +13,9 @@
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格告警（跟账户走）与触发记录。 |
+| `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
+| `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
+| `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`positions`、`matches`（开平仓配对与盈亏）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |
 | `history()` | Agent 操作日志（这个页面里 Agent 的改动，同时在「日志」面板里；保留行数以日志设置为准）。 |
 
 ## 写
@@ -24,6 +27,7 @@
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
+| `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次。记日志（只记动作类型与结果）。 |
 
 ```js
 const id = window.katana.addPanel('chart').widgetId
@@ -56,6 +60,32 @@ window.katana.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'abov
 如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
 新价格坐标轴放在主价格轴的另一边；主价格轴在哪一边由设置 `priceScaleSide`（`right` 默认、`left`）定，`lockPriceRatio`（锁定价格与 K 线比例，`true` 时不再自动缩放）、
 `scalePriceOnly`（只按主图缩放）也在设置里。
+
+### 交易台账
+
+台账存在浏览器的 IndexedDB 里（不依赖后端），金额、价格、数量一律写成十进制字符串（`'0.001'`，不要用数字），时间是 UTC 毫秒。
+成交要先有品种规格（最小价位 `tickSize`、合约乘数 `contractSize` 等；`tickSize: '0'` 是不知道，跳数就算不出）：
+
+```js
+const ledger = window.katana.ledger
+const account = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }).id
+ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT.P@binance', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
+const added = ledger.action({
+  type: 'trade.add',
+  account,
+  trades: [
+    { instrument: 'BTCUSDT.P@binance', side: 'buy', qty: '2', price: '100', time: Date.now() - 60_000, fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }] },
+    { instrument: 'BTCUSDT.P@binance', side: 'sell', qty: '2', price: '101.5', time: Date.now() - 30_000 },
+  ],
+})
+// added.batchId 是待确认的批次；人在界面上接受后，下面才读得到
+ledger.read({ kind: 'trades', account, pending: true })
+ledger.read({ kind: 'matches', account })
+```
+
+账户的来源（`source`）是 `manual`（手工）、`import`（导入）、`sim`、`replay`、`live`，创建后不能改；Agent 只能建手工和导入的账户。
+同一笔成交再补一次（交易所成交号一样，或没有成交号但品种、时间、方向、价格、数量都一样）会被认出来跳过，结果里有 `skipped`。
+整批成交里任何一笔不合法（数量不是步长的整数倍、价格不是最小价位的整数倍、时间在未来、没有这个品种的规格……）就整批不写，返回哪一笔、为什么。
 
 ## 规矩
 

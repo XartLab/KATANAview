@@ -88,6 +88,22 @@ module.exports = {
       to: { path: '^src/(?!connections/|logging/)' },
     },
     {
+      name: 'app-ledger-below-analysis',
+      severity: 'error',
+      comment:
+        'ledger（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 connections、logging 与包；面板、工作区、Agent、外壳用它，它不知道他们。适配器（OpenAlice 账户、交易所 API）将来放在 ledger 里用 connections 的客户端。',
+      from: { path: '^src/ledger/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'no-test-data-in-product',
+      severity: 'error',
+      comment:
+        '台账的样本成交（src/ledger/test-data.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+      from: { pathNot: '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$' },
+      to: { path: '^src/ledger/test-data\\.ts$' },
+    },
+    {
       name: 'app-analysis-below-panels',
       severity: 'error',
       comment:

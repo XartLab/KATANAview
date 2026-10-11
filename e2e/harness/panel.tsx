@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
+import { createLedger } from '../../src/ledger/ledger-store'
+import { createMemoryPort } from '../../src/ledger/port'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
@@ -195,8 +197,12 @@ const store = createStore({
 })
 const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
+// 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
+const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
 const host: PanelHost = {
   store,
+  ledger,
+  ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
   toggleIndicatorFavorite: () => {},
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {
