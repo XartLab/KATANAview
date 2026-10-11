@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
-import { createLedger } from '../../src/ledger/ledger-store'
+import { createLedger, type Ledger } from '../../src/ledger/ledger-store'
 import { createMemoryPort } from '../../src/ledger/port'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
@@ -461,6 +461,10 @@ export type PanelHarness = {
   alerts(): AlertBook
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
   alert(action: AlertAction): ActionResult
+  /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
+  ledger: Ledger
+  /** 跟界面同一个入口改台账（origin 默认 ui）。 */
+  ledgerAction: PanelHost['ledgerAction']
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
   layers(): Record<string, Layer[]>
   /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
@@ -475,6 +479,8 @@ const harness: PanelHarness = {
   actions,
   dialogs,
   chart: (id = 'harness') => liveCharts.get(id),
+  ledger,
+  ledgerAction: host.ledgerAction,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,

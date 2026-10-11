@@ -1,0 +1,282 @@
+import { expect, test, type Page } from '@playwright/test'
+import { expectPanel, openPanel } from './support'
+
+// 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
+// 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT@binance，计价币 USDT，手续费只记在平仓那笔）：
+//   10-05（周一）多：100 买 1 → 110 卖 1，毛 +10，手续费 0.5，净 +9.5
+//   10-06（周二）多：50 买 2 → 45 卖 2，毛 −10，净 −10
+//   10-07（周三）空：200 卖 1 → 190 买 1，毛 +10，手续费 1，净 +9
+// 合计净 8.5；盈 2 亏 1，胜率 66.7%；盈亏比 (9.5 + 9) ÷ 10 = 1.85；累计 9.5 → −0.5 → 8.5，最大回撤 10。
+
+const BTC = 'BTCUSDT@binance'
+const at = (day: number, hour: number) => Date.UTC(2026, 9, day, hour)
+
+async function seed(page: Page) {
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  await page.evaluate(
+    ({ btc, t }) => {
+      const act = window.panelHarness.ledgerAction
+      const account = act({ type: 'account.create', name: '手工', currency: 'USDT' })
+      act({
+        type: 'instrument.upsert',
+        spec: {
+          ref: btc,
+          kind: 'linear',
+          base: 'BTC',
+          quote: 'USDT',
+          tickSize: '0.01',
+          contractSize: '1',
+          qtyStep: '0.001',
+        },
+      })
+      const fee = (amount: string) => [{ kind: 'commission' as const, amount, currency: 'USDT' }]
+      const trade = (
+        side: 'buy' | 'sell',
+        qty: string,
+        price: string,
+        time: number,
+        fees = [] as ReturnType<typeof fee>,
+      ) => ({
+        instrument: btc,
+        side,
+        qty,
+        price,
+        time,
+        fees,
+      })
+      act({
+        type: 'trade.add',
+        account: (account as { id: string }).id,
+        trades: [
+          trade('buy', '1', '100', t[0]),
+          trade('sell', '1', '110', t[1], fee('0.5')),
+          trade('buy', '2', '50', t[2]),
+          trade('sell', '2', '45', t[3]),
+          trade('sell', '1', '200', t[4]),
+          trade('buy', '1', '190', t[5], fee('1')),
+        ],
+      })
+    },
+    { btc: BTC, t: [at(5, 10), at(5, 11), at(6, 9), at(6, 15), at(7, 9), at(7, 12)] },
+  )
+}
+
+const cards = (page: Page) => page.locator('.kc-jr-card')
+const cardText = (page: Page, title: string) =>
+  page.locator('.kc-jr-card', { has: page.getByRole('heading', { name: title }) })
+
+test('journal-empty', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 900, height: 420 })
+  await expect(page.getByText('台账里还没有成交')).toBeVisible()
+  await expect(cards(page)).toHaveCount(0)
+  await expectPanel(page, 'journal-empty.png')
+})
+
+test('journal-stats', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 1100 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+  await expect(cardText(page, '净盈亏')).toContainText('3 笔')
+  await expect(cardText(page, '胜率')).toContainText('66.7%')
+  await expect(cardText(page, '胜率')).toContainText('2 盈 / 1 亏')
+  await expect(cardText(page, '盈亏比')).toContainText('1.85')
+  await expect(cardText(page, '平均盈 / 亏')).toContainText('+9.25')
+  await expect(cardText(page, '平均盈 / 亏')).toContainText('−10')
+  await expect(cardText(page, '最大回撤')).toContainText('−10')
+  // 日历默认落在最后一笔所在的月份（本地时区）：10 月，三天各有盈亏，周汇总加起来是 8.5
+  await expect(page.locator('.kc-jr-month')).toHaveText('2026 年 10 月')
+  const day = (n: number) => page.locator('.kc-jr-cal-day:not(.is-out)').filter({ hasText: new RegExp(`^${n}`) })
+  await expect(day(5)).toContainText('+9.5')
+  await expect(day(6)).toContainText('−10')
+  await expect(day(7)).toContainText('+9')
+  await expect(day(6)).toHaveClass(/has-down/)
+  await expect(day(5)).toHaveClass(/has-up/)
+  await expect(page.locator('.kc-jr-cal-week').filter({ hasText: '3 天' })).toContainText('+8.5')
+  // 上一月是空的
+  await page.getByRole('button', { name: '上一月' }).click()
+  await expect(page.locator('.kc-jr-month')).toHaveText('2026 年 9 月')
+  await expect(page.locator('.kc-jr-cal-day strong')).toHaveCount(0)
+  await page.getByRole('button', { name: '本月' }).click()
+  await expect(page.locator('.kc-jr-month')).toHaveText('2026 年 10 月')
+  // 按品种：BTC 净 +8.5；成交额 100 + 110 + 100 + 90 + 200 + 190 = 790
+  await expect(page.getByRole('list', { name: '按品种盈亏' })).toContainText('+8.5')
+  const share = page.getByRole('list', { name: '按品种成交额占比' }).locator('li').first()
+  await expect(share).toHaveAttribute('title', 'BTCUSDT@binance：成交额 790 USDT')
+  await expect(share).toContainText('100.0%')
+  // 按星期：周一 +9.5、周二 −10、周三 +9
+  const weekday = page.getByRole('img', { name: '按星期' })
+  await expect(weekday).toBeVisible()
+  // 高级统计
+  const adv = page.getByRole('region', { name: '高级统计' })
+  await expect(adv).toContainText('最多连赢')
+  await expect(adv).toContainText('1.5') // 手续费 0.5 + 1
+  await expectPanel(page, 'journal-stats.png')
+})
+
+test('journal-filters', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 700 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+  // 自定义区间 10-06..10-07：只剩 −10 与 +9 两笔，净 −1
+  await page.evaluate(() => window.panelHarness.settings({ period: 'custom', from: '2026-10-06', to: '2026-10-07' }))
+  await expect(cardText(page, '净盈亏')).toContainText('−1')
+  await expect(cardText(page, '净盈亏')).toContainText('2 笔')
+  // 区间之外没有平仓：空态说清是被筛掉的
+  await page.evaluate(() => window.panelHarness.settings({ period: 'custom', from: '2026-01-01', to: '2026-01-02' }))
+  await expect(page.getByText('被时段、账户、品种或剧本筛掉了')).toBeVisible()
+  // 今天（10-08）没有平仓；7 天（10-02..10-08）三笔都在
+  await page.evaluate(() => window.panelHarness.settings({ period: 'today', from: '', to: '' }))
+  await expect(page.getByText('被时段、账户、品种或剧本筛掉了')).toBeVisible()
+  await page.evaluate(() => window.panelHarness.settings({ period: '7d' }))
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+})
+
+test('journal-table', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'journal' }, width: 1400, height: 360 })
+  await seed(page)
+  const rows = page.locator('.kc-jr-row')
+  await expect(rows).toHaveCount(3)
+  // 默认按开仓时间新的在前：空头（10-07）、多头亏（10-06）、多头盈（10-05）
+  await expect(rows.nth(0)).toContainText('2026-10-07 09:00:00')
+  await expect(rows.nth(0)).toContainText('+10') // 毛盈亏
+  await expect(rows.nth(0)).toContainText('+9') // 净盈亏
+  await expect(rows.nth(1)).toContainText('−10')
+  await expect(rows.nth(2)).toContainText('+9.5')
+  // 备注：回车存到台账（挂在平仓那笔成交上），刷新数据后还在
+  const note = rows.nth(2).getByRole('textbox')
+  await note.fill('追高了')
+  await note.press('Enter')
+  await expect(note).toHaveValue('追高了')
+  const saved = await page.evaluate(
+    () => window.panelHarness.ledger.journalRows().find((r) => r.note === '追高了')?.closeTime ?? null,
+  )
+  expect(saved).toBe(Date.UTC(2026, 9, 5, 11))
+  // 点列头排序：第一下盈亏大的在前，再点一下反过来，亏的在最上
+  const sort = page.getByRole('button', { name: '盈亏', exact: true })
+  await sort.click()
+  await expect(page.locator('[role=columnheader][aria-sort=descending]')).toHaveText('盈亏')
+  await sort.click()
+  await expect(page.locator('[role=columnheader][aria-sort=ascending]')).toHaveText('盈亏')
+  await expect(rows.nth(0)).toContainText('−10')
+  await expectPanel(page, 'journal-table.png')
+})
+
+test('journal-missing-open', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'journal' }, width: 1400, height: 240 })
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  // 只有一笔卖出、没有开仓：日志里高亮，统计不算
+  await page.evaluate(() => {
+    const act = window.panelHarness.ledgerAction
+    const account = act({ type: 'account.create', name: '手工', currency: 'USDT' })
+    act({
+      type: 'instrument.upsert',
+      spec: {
+        ref: 'ETH@x',
+        kind: 'spot',
+        base: 'ETH',
+        quote: 'USDT',
+        tickSize: '0.01',
+        contractSize: '1',
+        qtyStep: '0.001',
+      },
+    })
+    act({
+      type: 'trade.add',
+      account: (account as { id: string }).id,
+      trades: [{ instrument: 'ETH@x', side: 'sell', qty: '1', price: '10', time: Date.UTC(2026, 9, 7, 9), fees: [] }],
+    })
+    // 先有一笔卖出，对不上开仓的那一手算「缺开仓」
+    act({
+      type: 'trade.add',
+      account: (account as { id: string }).id,
+      trades: [{ instrument: 'ETH@x', side: 'buy', qty: '3', price: '9', time: Date.UTC(2026, 9, 7, 10), fees: [] }],
+    })
+  })
+  await expect(page.locator('.kc-jr-row.is-missing')).toHaveCount(1)
+  await expect(page.locator('.kc-jr-incomplete')).toHaveText('1 笔缺开仓数据，没进统计')
+})
+
+test('journal-playbooks', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'playbooks' }, width: 1100, height: 420 })
+  await seed(page)
+  await expect(page.getByText('还没有剧本')).toBeVisible()
+  await page.getByRole('button', { name: '新建剧本' }).first().click()
+  await page.getByRole('textbox', { name: '图标' }).fill('🚀')
+  await page.getByRole('textbox', { name: '名称' }).fill('突破')
+  await page.getByRole('textbox', { name: '说明' }).fill('放量突破前高')
+  await page.getByRole('button', { name: '创建' }).click()
+  await expect(page.getByRole('row', { name: /突破/ })).toBeVisible()
+  // 名字不能重
+  await page.getByRole('button', { name: '新建剧本' }).first().click()
+  await page.getByRole('textbox', { name: '名称' }).fill('突破')
+  await page.getByRole('button', { name: '创建' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('button', { name: '取消' }).click()
+  // 把盈利的两笔归到「突破」：剧本页立刻按它统计，其余在「未归类」
+  await page.evaluate(() => {
+    const act = window.panelHarness.ledgerAction
+    const id = (window.panelHarness.ledger.queryAll({ kind: 'playbooks' })[0] as { id: string }).id
+    for (const r of window.panelHarness.ledger.journalRows())
+      if (r.pnl !== null && Number(r.pnl) > 0) act({ type: 'trade.annotate', id: r.closeId, playbookId: id })
+  })
+  const row = page.getByRole('row', { name: /突破/ })
+  // 净 9.5 + 9 = 18.5，2 笔，胜率 100%
+  await expect(row).toContainText('+18.5')
+  await expect(row).toContainText('100.0%')
+  await expect(page.locator('.kc-jr-pb-row.is-unfiled')).toContainText('−10')
+  await expectPanel(page, 'journal-playbooks.png')
+})
+
+test('journal-execution', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'executions' }, width: 1100, height: 520 })
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  // 空台账：从空态的按钮补录，新账户 + 新品种；买 1 @ 100，添加并继续，再卖 1 @ 110
+  await page.getByRole('button', { name: '补录成交' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  // 缺东西时说清缺什么，不写进台账
+  await dialog.getByRole('contentinfo').getByRole('button', { name: '添加', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('新账户要有名字和币种')
+  await dialog.getByRole('textbox', { name: '新账户名' }).fill('手工')
+  await dialog.getByRole('combobox', { name: '品种', exact: true }).fill('BTCUSDT@binance')
+  await dialog.getByRole('textbox', { name: '基础币' }).fill('BTC')
+  await dialog.getByRole('textbox', { name: '价格', exact: true }).fill('100')
+  await dialog.getByRole('textbox', { name: '数量', exact: true }).fill('1')
+  await dialog.getByRole('button', { name: '添加并继续' }).click()
+  await expect(dialog.getByRole('status')).toBeVisible()
+  await dialog.getByRole('group', { name: '方向' }).getByRole('button', { name: '卖出' }).click()
+  await dialog.getByRole('textbox', { name: '价格', exact: true }).fill('110')
+  await dialog.getByRole('textbox', { name: '数量', exact: true }).fill('1')
+  await dialog.getByRole('contentinfo').getByRole('button', { name: '添加', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  // 只建了一个账户；成交页两笔，统计页净盈亏 +10（毛，没有手续费）
+  const counts = await page.evaluate(() => ({
+    accounts: window.panelHarness.ledger.queryAll({ kind: 'accounts' }).length,
+    trades: window.panelHarness.ledger.queryAll({ kind: 'trades' }).length,
+  }))
+  expect(counts).toEqual({ accounts: 1, trades: 2 })
+  await expect(page.getByText('2 笔成交')).toBeVisible()
+  await page.evaluate(() => window.panelHarness.settings({ page: 'stats' }))
+  await expect(cardText(page, '净盈亏')).toContainText('+10')
+})
+
+test('journal-export', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'executions' },
+    width: 1100,
+    height: 520,
+    toolbar: true,
+  })
+  await seed(page)
+  await page.getByRole('button', { name: '导出 CSV' }).click()
+  const dialog = page.getByRole('dialog')
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: '下载' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('katana-trades-20261008.csv')
+  const text = await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8')
+  expect(text.split(/\r?\n/).filter(Boolean)).toHaveLength(8) // 格式行 + 列名 + 6 笔成交
+  expect(text.startsWith('\uFEFF') && !text.startsWith('\uFEFF\uFEFF')).toBe(true)
+})
