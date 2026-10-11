@@ -412,7 +412,7 @@ Nothing has been released yet. This entry describes what the application does to
   smaller one by hand), jumps back to real time, and closes. Replay either one chart or all charts;
   with all charts, every chart steps together and the market depth, tape and heatmap follow the replay
   time. Closing saves the session with the workspace, and the next time you open replay you can
-  continue where you stopped. Renko, Range, footprint and TPO charts cannot be replayed. The chart
+  continue where you stopped, with the symbol and interval of every replayed chart restored. Renko, Range, footprint and TPO charts cannot be replayed. The chart
   status area shows when a chart is replaying; price alerts keep watching live prices only.
 - **Watchlist.** OpenMarket's watchlist: lists of instruments with live prices, 24-hour change and
   24-hour volume, and prices that flash green or red as they move. Lists belong to your account and
