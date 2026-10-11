@@ -31,4 +31,4 @@
 | [0012](./0012-group-sync-uses-a-transient-channel.md) | 联动组内的十字线与可见时间范围走宿主的短暂通道，不进存档 | 已采纳 |
 | [0013](./0013-logs-live-in-the-bottom-layer.md) | 日志的写入接口放在最下层，只存内存，面板只读 | 已采纳 |
 | [0014](./0014-trade-ledger-has-its-own-layer-and-store.md) | 交易台账放在自己的一层，用 IndexedDB 存事实，改动走控制器的又一个入口 | 已采纳 |
-| [0015](./0015-hotkeys-live-in-one-table-in-the-bottom-layer.md) | 快捷键收进最下层的一张表，按键匹配用 @tanstack/hotkeys 的纯函数 | 提议中 |
+| [0015](./0015-hotkeys-live-in-one-table-in-the-bottom-layer.md) | 快捷键收进最下层的一张表，按键匹配用 @tanstack/hotkeys 的纯函数 | 已采纳 |
