@@ -68,23 +68,50 @@ export function periodRange(
   }
 }
 
-export function filterRows(
+export type FilterKey = { time: number; accountId: string; instrument: string; playbookId?: string | null }
+
+/** 通用的过滤：日志行、成交、委托都用它。委托没有剧本（playbookId 不给），剧本过滤对它不起作用。 */
+export function filterBy<T>(
+  items: readonly T[],
+  keyOf: (item: T) => FilterKey,
+  filter: JournalFilter,
+  now: number,
+  clock: Clock,
+): T[] {
+  const { from, to } = periodRange(filter, now, clock)
+  return items.filter((item) => {
+    const key = keyOf(item)
+    return (
+      (from === null || key.time >= from) &&
+      (to === null || key.time < to) &&
+      (!filter.account || key.accountId === filter.account) &&
+      (!filter.instrument || key.instrument === filter.instrument) &&
+      (!filter.playbook ||
+        key.playbookId === undefined ||
+        (filter.playbook === NO_PLAYBOOK ? key.playbookId === null : key.playbookId === filter.playbook))
+    )
+  })
+}
+
+/** 日志行按平仓时间过滤。 */
+export const filterRows = (
   rows: readonly JournalRow[],
   filter: JournalFilter,
   now: number,
   clock: Clock,
-): JournalRow[] {
-  const { from, to } = periodRange(filter, now, clock)
-  return rows.filter(
-    (row) =>
-      (from === null || row.closeTime >= from) &&
-      (to === null || row.closeTime < to) &&
-      (!filter.account || row.accountId === filter.account) &&
-      (!filter.instrument || row.instrument === filter.instrument) &&
-      (!filter.playbook ||
-        (filter.playbook === NO_PLAYBOOK ? row.playbookId === null : row.playbookId === filter.playbook)),
+): JournalRow[] =>
+  filterBy(
+    rows,
+    (row) => ({
+      time: row.closeTime,
+      accountId: row.accountId,
+      instrument: row.instrument,
+      playbookId: row.playbookId,
+    }),
+    filter,
+    now,
+    clock,
   )
-}
 
 /** 过滤行上显示的时段范围（本地日期）；不限的那头是 null。 */
 export function rangeLabel(
