@@ -19,7 +19,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
-| 7. Trading（交易） | 94 | 1 | 0 | 0 | 93 | 0 |
+| 7. Trading（交易） | 94 | 2 | 13 | 0 | 79 | 0 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 19 | 7 | 5 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **166** | **155** | **438** | **222** | **0** |
+| **合计** | **981** | **167** | **168** | **438** | **208** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -813,16 +813,16 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 7. Trading（交易）
 
-我们没有下单通道（产品底线：下单必须经唯一 Execution Gateway 与全局交易锁），也没有券商账户。有的是自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单是置灰的入口。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
+下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和待确认订单入口，Agent 只能提交待确认订单；但**界面上还没有下单入口**，没有券商账户，没有实盘。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Market order | 市价单 | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
-| 2 | Limit order | 限价单 | 等后端 | 有入口：图上右键「交易 › 买入 / 卖出限价…」置灰 | [#172] | [KB-tpclass] |
-| 3 | Stop order | 止损单 | 等后端 | 有入口：图上右键「交易 › 买入 / 卖出止损…」置灰 | [#172] | [KB-tfchart] |
-| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 等后端 | 要下单通道 | [#172] | [KB-tradeset]; [KB-domset] |
+| 1 | Market order | 市价单 | 部分 | Gateway 能下市价单（回放账户、回放到的真实逐笔成交，决策记录 0016）；界面上没有下单入口，Agent 只能提交待确认订单，人在顶栏接受 | [#172] | [KB-tpclass] |
+| 2 | Limit order | 限价单 | 部分 | Gateway 能下限价单（挂着等价格穿过，或可立即成交时当 taker）；图上右键「交易 › 买入 / 卖出限价…」仍置灰，只有回放账户 | [#172] | [KB-tpclass] |
+| 3 | Stop order | 止损单 | 部分 | Gateway 能下止损单（触发后变市价单）；图上右键入口仍置灰，只有回放账户 | [#172] | [KB-tfchart] |
+| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 部分 | Gateway 能下止损限价单（触发后变限价单）、市价与止损有滑点（账户设跳数）；没有界面入口，只有回放账户 | [#172] | [KB-tradeset]; [KB-domset] |
 | 5 | Conditional order | 条件单（Stop Price / Limit Price） | 等后端 | 要下单通道 | [#172] | [KB-domtp] |
-| 6 | OCO | 二选一单（客户端或服务端维持） | 等后端 | 要下单通道 | [#172] | [KB-tfchart]; [KB-tpclass] |
+| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 括号单里止盈止损二选一（一边成交另一边撤），做在回放场所里；没有任意两张单的 OCO，没有界面入口 | [#172] | [KB-tfchart]; [KB-tpclass] |
 | 7 | TIF: Day | 当日有效 | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
 | 8 | TIF: GTC | 撤销前有效 | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
 | 9 | TIF: FOK | 全成或撤（Replay 支持 FOK，7.0.9） | 等后端 | 要下单通道 | [#172] | [KB-tpclass]; [CL-709] |
@@ -841,9 +841,9 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Buy Market / Sell Market | 市价买/卖 | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
 | 23 | Buy Ask / Sell Ask | 挂卖一价（最优 Ask 限价） | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
 | 24 | Buy Bid / Sell Bid | 挂买一价（最优 Bid 限价） | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
-| 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 等后端 | 要订单 | [#172] | [KB-tpclass] |
-| 26 | Reverse | 反手 | 等后端 | 要持仓 | [#173] | [KB-tpclass] |
-| 27 | Close | 平仓（可同时撤单） | 等后端 | 要持仓 | [#173] | [KB-tpclass] |
+| 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 部分 | Gateway 有撤单与按品种全撤；按方向撤（Bids / Asks）与界面入口没有 | [#172] | [KB-tpclass] |
+| 26 | Reverse | 反手 | 部分 | Gateway 有反手（平掉再反向开同样多）；界面入口没有 | [#173] | [KB-tpclass] |
+| 27 | Close | 平仓（可同时撤单） | 部分 | Gateway 有平仓（先撤这个品种的挂单，再市价平）；仓位表里的平仓钮仍置灰 | [#173] | [KB-tpclass] |
 | 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 等后端 | 要持仓 | [#172] | [KB-tpclass] |
 | 29 | Flat / Position Size / Entry | 持仓与均价 | 等后端 | 仓位表有方向与数量、均价；交易面板里的这一行要下单通道 | [#172] | [KB-tpclass] |
 | 30 | Breakeven button | 保本按钮 | 等后端 | 要持仓 | [#173] | [KB-tpclass] |
@@ -861,7 +861,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 等后端 | 要订单 | [#172] | [KB-tradeset] |
 | 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 等后端 | 要持仓 | [#172] | [KB-tradeset] |
 | 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 等后端 | 要交易面板 | [#172] | [CL-15] |
-| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [KB-aes] |
+| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；没有 ticks、百分比，没有界面入口 | [#172] | [KB-sltp]; [KB-aes] |
 | 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 等后端 | 要下单通道 | [#172] | [KB-sltp] |
 | 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 等后端 | 要下单通道 | [#172] | [KB-sltp] |
 | 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 等后端 | 要下单通道 | [#172] | [KB-sltp] |
@@ -869,11 +869,11 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [KB-thk] |
 | 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [CL-14] |
 | 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [KB-aes] |
-| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 等后端 | 要下单通道 | [#172] | [CL-12]; [ATAS-8012] |
-| 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 等后端 | 要下单通道 | [#172] | [CL-709] |
+| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单请求可带止盈止损，随入场单一起提交（回放场所）；Chart Trader 里配置没有 | [#172] | [CL-12]; [ATAS-8012] |
+| 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 平仓、反手时 Gateway 先撤这个品种的挂单；做成选项没有 | [#172] | [CL-709] |
 | 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 等后端 | 要下单通道 | [#172] | [CL-709] |
 | 56 | Skip SL/TP confirmations / Do Not Show Warnings / Skip Confirmations in Tables | 跳过确认 | 等后端 | 要下单通道 | [#172] | [CL-709]; [KB-common] |
-| 57 | Lock trading (+ status indicator) | 锁定交易（7.0.9 状态指示） | 等后端 | 产品底线要求的全局交易锁，跟 Execution Gateway 一起做 | [#172] | [KB-domov]; [CL-709] |
+| 57 | Lock trading (+ status indicator) | 锁定交易（7.0.9 状态指示） | 有 | 顶栏的交易锁开关与状态灯（决策记录 0016）：锁上时下单、改单、撤单、平仓、反手、接受待确认订单全拒；ATAS 具体拦哪些读不到，选了更安全的做法，待核对 | — | [KB-domov]; [CL-709] |
 | 58 | Privacy mode | 隐私模式（隐藏余额/盈亏/佣金；X 账户表头开关） | 有 | 账户表工具条的眼睛：金额遮成圆点，复制与导出的也是遮住的 | — | [CL-709]; [CL-15]; [KB-tpclass] |
 | 59 | Close warning with active trades/orders | 退出持仓提醒（X 8.0.15） | 等后端 | 要订单与持仓 | [#172] | [CL-15] |
 | 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 等后端 | 订单表、仓位表能看台账里的记录；改撤与平仓是置灰的入口，要下单通道 | [#172] | [KB-tradingmain] |
@@ -901,7 +901,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 82 | Following Manager: Ratio (integer) | 数量倍数（8.0.15 改整数） | 等后端 | 要账户 | [#172] | [KB-follow]; [CL-15] |
 | 83 | Following Manager: Reverse (inverse copying) | 反向跟单（7.0.9） | 等后端 | 要账户 | [#172] | [KB-follow]; [CL-709] |
 | 84 | Following Manager: multiple providers per follower | 多来源跟单（7.0.9） | 等后端 | 要账户 | [#172] | [CL-709] |
-| 85 | Trading Commissions (Unified / per-instrument) | 佣金设置（单边填写；PnL 含费） | 等后端 | 要成交与 PnL | [#172] | [KB-comm] |
+| 85 | Trading Commissions (Unified / per-instrument) | 佣金设置（单边填写；PnL 含费） | 部分 | 回放账户开时设佣金（按成交额的比例加每单位固定额），写进每笔成交的费用；按品种分别设置没有 | [#172] | [KB-comm] |
 | 86 | Chart Strategies (C# ChartStrategy) | 图表策略（Strategies 文件夹；参数经 API；策略表启停钮） | 等后端 | 要下单通道；目录「脚本编辑器」「回测」是未实装卡 | [#172] | [KB-strat]; [CL-709] |
 | 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 等后端 | 要下单通道 | [#172] | [KB-thk]; [KB-hotkeys] |
 | 88 | Trading hotkeys: Buy/Sell Ask, Buy/Sell Bid | 热键：挂单（A / D） | 等后端 | 要下单通道 | [#172] | [KB-thk] |
@@ -910,7 +910,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 91 | Trading hotkeys: Volume Presets 1–5 / increase / decrease size | 热键：数量（8.0.13 增减仓位热键） | 等后端 | 要下单通道 | [#172] | [KB-thk]; [CL-13] |
 | 92 | Hotkey: close all positions & cancel all orders across accounts | 热键：全账户清仓（8.0.13） | 等后端 | 要账户 | [#172] | [CL-13] |
 | 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 等后端 | 有入口：图表工具条与设置的「DOM Trader」开关，没人读 | [#172] | [KB-domtrader] |
-| 94 | ATAS SIM / Crypto Sim accounts (reset, starting balance) | 模拟账户（7.0.9 可设起始资金） | 等后端 | 我们的模拟行情只给行情，没有模拟账户；模拟撮合也要走 Execution Gateway | [#172] | [KB-atassim]; [KB-cryptosim]; [CL-709] |
+| 94 | ATAS SIM / Crypto Sim accounts (reset, starting balance) | 模拟账户（7.0.9 可设起始资金） | 部分 | 回放账户（决策记录 0016）：起始资金、佣金、滑点可设，成交写台账；ATAS SIM 账户本身（重置等）没有 | [#172] | [KB-atassim]; [KB-cryptosim]; [CL-709] |
 
 ## 8. Market Replay; Statistics / Trading Journal（回放与交易统计）
 

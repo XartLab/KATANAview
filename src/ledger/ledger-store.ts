@@ -145,7 +145,21 @@ export function createLedger(deps: LedgerDeps) {
       })
   }
 
+  /** 适配器（回放场所、将来的实盘）写台账的入口，每个名字只能占一次：占下的人才写得了 adapter:名字 的记录（决策记录 0016）。 */
+  const claimed = new Set<string>()
+  function claimAdapter(name: string): (request: LedgerAction) => LedgerResult {
+    if (claimed.has(name)) throw new Error(`适配器「${name}」的台账写入口已经被占用`)
+    claimed.add(name)
+    return (request) => commit(request, `adapter:${name}`)
+  }
+
   function action(request: LedgerAction, origin: Origin): LedgerResult {
+    if (origin.startsWith('adapter:'))
+      return { ok: false, message: '适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）' }
+    return commit(request, origin)
+  }
+
+  function commit(request: LedgerAction, origin: Origin): LedgerResult {
     const status = store.state.status
     if (status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
     if (status === 'locked')
@@ -343,6 +357,7 @@ export function createLedger(deps: LedgerDeps) {
     store,
     ready,
     action,
+    claimAdapter,
     preview,
     query,
     queryAll,

@@ -3,6 +3,10 @@ import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { installAgentBridge } from '../../src/agent/bridge'
+import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
+import { createSimFeed } from '@katanaview/market'
+import { createConsoleController } from '../../src/workspace/store'
 import {
   currentReplay,
   nextSession,
@@ -243,6 +247,15 @@ const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 // 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
 const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+// 交易（Execution Gateway）：用真的回放来源（模拟市场按回放时刻放逐笔），锁存在内存里。window.katana 是 Agent 的接口，
+// harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
+const memoryStorage = new Map<string, string>()
+const storagePort = {
+  getItem: (key: string) => memoryStorage.get(key) ?? null,
+  setItem: (key: string, value: string) => void memoryStorage.set(key, value),
+}
+const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor })
+installAgentBridge(createConsoleController(storagePort, ledger, execution))
 const host: PanelHost = {
   store,
   ledger,
@@ -579,8 +592,12 @@ export type PanelHarness = {
   ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
   /** 台账里某一类记录现在的样子（读）。 */
   ledgerQuery(request: LedgerQuery): Promise<unknown[]>
-  /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）。返回现在的回放。 */
-  replay(start: number | null, speed?: number, owner?: string): Replay | null
+  /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
+  execution: ExecutionGateway
+  /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
+  simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
+  /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
+  replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
   /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
   savedReplay(): ReplaySave | null
 }
@@ -627,14 +644,20 @@ const harness: PanelHarness = {
     await ledger.ready
     return ledger.query(request)
   },
-  replay(start, speed = 1, owner = 'harness') {
+  execution,
+  simTrades: (symbol, start, end) =>
+    createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
+      symbol,
+      start,
+      end,
+      limit: 1_000_000,
+      signal: new AbortController().signal,
+    }),
+  replay(start, speed = 1, owner = 'harness', scope = 'all') {
     setReplay(
       start === null
         ? null
-        : startReplay(
-            { session: nextSession(), scope: 'all', owner, start, step: 1000, speed, playing: true },
-            Date.now(),
-          ),
+        : startReplay({ session: nextSession(), scope, owner, start, step: 1000, speed, playing: true }, Date.now()),
     )
     return currentReplay()
   },

@@ -14,7 +14,9 @@ import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
+import { PendingOrders } from './PendingOrders'
 import { SoundToggle } from './SoundToggle'
+import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
 const openWindow = (id: string) => window.open(workspaceUrl(id), '_blank', 'noopener,width=1280,height=800')
@@ -285,6 +287,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           </nav>
         )}
         <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
+        <PendingOrders controller={controller} />
+        <TradeLockToggle controller={controller} />
       </header>
       <WorkspaceCanvas
         workspace={workspace}

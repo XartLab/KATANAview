@@ -13,6 +13,9 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Trade lock.** A lock switch with a status light sits in the top bar. While it is on, no order can be placed, changed, cancelled, flattened or reversed, and no order an Agent suggested can be accepted.
+  Orders an Agent submits through `window.katana.execution` only wait in the "Pending orders" list until you accept them; the Agent can read orders and positions but cannot trade or touch the lock.
+  Behind it sits a replay order engine that fills replay-account orders from the real trades being replayed (market, limit, stop, stop-limit, partial fills, take-profit/stop-loss brackets, commission and slippage); there is no order entry in the interface yet.
 - **Keyboard shortcuts follow the Mac.** On macOS every Ctrl shortcut is ⌘ instead: chart screenshot
   (⌘⇧S), zooming with ⌘↑ and ⌘↓, hide-all (⌘⌥H), table copy, export and reset, clearing a tape, and
   switching workspaces. Menus and tooltips show the key that works on your system. Ctrl+Tab for the

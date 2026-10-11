@@ -185,6 +185,87 @@
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   overflow-x: auto;
 }
+/* 顶栏上的交易锁与待确认订单（决策记录 0016）：锁上时是红色小牌子；待确认订单有的时候才出现，琥珀色。排在提示音开关的右边。 */
+.kc-trade-lock,
+.kc-pending-orders {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-300);
+  font: 600 11.5px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-trade-lock:hover,
+.kc-pending-orders:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
+.kc-trade-lock.is-locked {
+  border-color: var(--signal-red);
+  color: var(--signal-red);
+}
+.kc-pending-orders {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+}
+.kc-trade-lock svg,
+.kc-pending-orders svg {
+  width: 13px;
+  height: 13px;
+}
+.kc-trade-lock:focus-visible,
+.kc-pending-orders:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-pending-list ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-pending-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-100);
+  border-radius: 7px;
+}
+.kc-pending-list li div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink-100);
+  font: 400 12.5px/16px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-pending-list li small {
+  color: var(--ink-300);
+  font-size: 11.5px;
+}
+.kc-pending-list li > span {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+.kc-pending-list ul.is-done {
+  margin-top: 10px;
+  opacity: 0.7;
+}
 /* 顶栏右端的提示音开关：关着时图标换成静音、带一点琥珀色，一眼看得出。 */
 .kc-sound-toggle {
   display: inline-flex;

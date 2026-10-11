@@ -12,7 +12,9 @@
 | `app-logging-is-base` | `logging/`（日志的写入接口与存放处，决策记录 0013）跟 `styles/` 并列在最底层，不依赖应用里的其他目录；谁都能往里写。 |
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-ledger-below-analysis` | `ledger/`（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
-| `no-test-data-in-product` | 台账的样本成交 `src/ledger/test-data.ts` 只给测试引入；产品代码不许引。 |
+| `app-execution-below-analysis` | `execution/`（Execution Gateway、交易锁、回放撮合，决策记录 0016）只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
+| `execution-venues-only-via-gateway` | 执行场所（`execution/replay-venue.ts`）只有 `execution/gateway.ts` 引入；别处要下单只能走 Gateway。 |
+| `no-test-data-in-product` | 台账的样本成交 `src/ledger/test-data.ts` 与假回放端口 `src/execution/test-port.ts` 只给测试引入；产品代码不许引。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖 `ui/`、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
 | `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
 | `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |
@@ -32,7 +34,9 @@
 - **不画假数据。** 没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。
 - **面板的任何修改都走 `controller.panelAction`**（界面与 `window.katana` 共用），不另开旁路。
 - **交易台账的任何修改都走 `controller.ledgerAction`**（界面与 `window.katana.ledger` 共用）；台账只记已经发生的事，Agent 的补录先进待确认批次（决策记录 0014）。
-- **下单只走唯一的 Execution Gateway 与全局交易锁。** 面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
+- **下单只走唯一的 Execution Gateway 与全局交易锁**（`controller.execution`，决策记录 0016）。面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
+  回放、实盘账户的委托与成交只有 Gateway 经台账的适配器写入口写得了（`single-entrance.test.ts` 与运行期检查守着）；台账的手工录入与导入记的是已经发生的事，不是下单，不经 Gateway、不受交易锁约束，只能写手工和导入账户。
+  每个账户绑一个场所，现在只有回放；来源与场所对不上就拒。Agent 只能提交待确认的订单，人接受后才进 Gateway。
 - **模型 / Agent 输出只能作为带来源的建议**，人工接受后才生效。
 - **分析组件只描述界面，显示的数只来自目录里的平台函数**；组件里没有下单动作，不执行 Agent 写的代码（决策记录 0011）。
 - **不提交 TradingView 受许可限制的 vendor bundle。**
