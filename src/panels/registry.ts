@@ -1,3 +1,4 @@
+import { accountsSpec } from './accounts/spec'
 import { alertsSpec } from './alerts/spec'
 import { aliceSessionSpec } from './alice-session/spec'
 import { analysisSpec } from './analysis/spec'
@@ -12,7 +13,10 @@ import { liquidityStatsSpec } from './liquidity-stats/spec'
 import { logsSpec } from './logs/spec'
 import { marketReplaySpec } from './market-replay/spec'
 import { marketStatsSpec } from './market-stats/spec'
+import { ordersSpec } from './orders/spec'
+import { positionsSpec } from './positions/spec'
 import { tapeSpec } from './tape/spec'
+import { tradesSpec } from './trades/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
 import { volumeStatsSpec } from './volume-stats/spec'
 import { watchlistSpec } from './watchlist/spec'
@@ -38,6 +42,10 @@ const BUILT: readonly PanelSpec[] = [
   marketReplaySpec,
   analysisSpec,
   aliceSessionSpec,
+  accountsSpec,
+  positionsSpec,
+  ordersSpec,
+  tradesSpec,
 ]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 

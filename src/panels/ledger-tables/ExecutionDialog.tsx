@@ -1,0 +1,372 @@
+import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
+import { lookupInstrument, useDirectory } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import type { InstrumentInput, TradeInput } from '../../ledger/actions'
+import { canon, D, normalize } from '../../ledger/num'
+import { INSTRUMENT_KINDS, type Account, type InstrumentKind, type InstrumentSpec } from '../../ledger/types'
+import { Button } from '../../ui/Button'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
+import { TextInput } from '../../ui/TextInput'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { FormMessage } from './FormMessage'
+import { FormRow } from './FormRow'
+import { guessPair, kindFromProduct, localInput, parseLocalInput } from './execution-form'
+import { readAccounts, readSpecs } from './ledger-view'
+import { useLedgerRead } from './use-ledger'
+
+// 补录成交：字段照 ATAS X 8.0.15 Journal › Executions 的 New execution（账户、品种、时间、方向、价、量），再加上手续费，2026-10-11 实测（#232）。
+// 账户可以在这里新建；台账里还没有的品种要补一份规格（连着数据源时从品种目录预填）。写入只经 host.ledgerAction（决策记录 0014）。
+
+const NEW_ACCOUNT = '__new'
+const KIND_NAMES: Record<InstrumentKind, string> = {
+  spot: '现货',
+  linear: '正向合约（计价币结算）',
+  inverse: '反向合约（币本位）',
+  stock: '股票',
+  future: '期货',
+}
+const KIND_OPTIONS = INSTRUMENT_KINDS.map((kind) => [kind, KIND_NAMES[kind]] as const)
+
+type SpecDraft = {
+  kind?: InstrumentKind
+  base?: string
+  quote?: string
+  tickSize?: string
+  contractSize?: string
+  qtyStep?: string
+}
+type Draft = {
+  account: string | null
+  newName: string
+  newCurrency: string | null
+  instrument: string
+  time: string
+  side: 'buy' | 'sell'
+  price: string
+  qty: string
+  fee: string
+  feeCurrency: string | null
+  spec: SpecDraft
+}
+
+export function ExecutionDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  return (
+    <ConsoleDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title="补录成交"
+      description="把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
+      width={520}
+      className="kc-lt-dialog"
+    >
+      <ExecutionForm ctx={ctx} onClose={onClose} />
+    </ConsoleDialog>
+  )
+}
+
+function ExecutionForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => void }) {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const accounts = useLedgerRead(readAccounts).filter(
+    (account: Account) => (account.source === 'manual' || account.source === 'import') && account.archivedAt === null,
+  )
+  const specs = useLedgerRead(readSpecs)
+  const [draft, setDraft] = useState<Draft>(() => ({
+    account: null,
+    newName: '',
+    newCurrency: null,
+    instrument: ctx.instance.symbol ?? '',
+    // 对话框打开那一刻的时间；挂载时算一次，不随渲染变。
+    time: localInput(Date.now()),
+    side: 'buy',
+    price: '',
+    qty: '',
+    fee: '',
+    feeCurrency: null,
+    spec: {},
+  }))
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const patch = (next: Partial<Draft>) => setDraft((current) => ({ ...current, ...next }))
+  const patchSpec = (next: SpecDraft) => setDraft((current) => ({ ...current, spec: { ...current.spec, ...next } }))
+
+  const instrument = draft.instrument.trim()
+  const known: InstrumentSpec | undefined = specs.get(instrument)
+  const source = instrument ? sourceFor(instrument, connections) : null
+  const directory = useDirectory(source ? connections : [])
+  const listed = source && directory ? lookupInstrument(directory, instrument, source.id) : null
+  const fromDirectory = listed && listed !== 'missing' ? listed : null
+  const guess = guessPair(instrument)
+  // 规格的建议值：连着数据源时来自品种目录，否则从代码猜；用户改过的优先。
+  const suggested = {
+    kind: fromDirectory ? kindFromProduct(fromDirectory.product) : ('linear' as InstrumentKind),
+    base: fromDirectory?.base ?? guess.base,
+    quote: fromDirectory?.quote ?? guess.quote,
+    tickSize: fromDirectory ? canon(new D(fromDirectory.tickSize)) : '',
+    contractSize: '1',
+    qtyStep: '',
+  }
+  const spec = { ...suggested, ...draft.spec }
+
+  const accountId = draft.account ?? accounts[0]?.id ?? NEW_ACCOUNT
+  const creating = accountId === NEW_ACCOUNT
+  const chosen = accounts.find((account) => account.id === accountId)
+  const currency = creating
+    ? (draft.newCurrency ?? (known?.quote || spec.quote || 'USDT'))
+    : (chosen?.currency ?? 'USDT')
+  const feeCurrency = draft.feeCurrency ?? (known?.quote || spec.quote || currency)
+
+  const submit = (again: boolean) => {
+    setMessage(null)
+    if (!instrument) return setMessage({ text: '品种要写成「代码@数据源」，例：BTCUSDT.P@binance', bad: true })
+    const time = parseLocalInput(draft.time)
+    if (time === null) return setMessage({ text: '时间不对：写 年-月-日 时:分:秒', bad: true })
+    const price = normalize(draft.price.trim())
+    const qty = normalize(draft.qty.trim())
+    if (price === null || qty === null) return setMessage({ text: '价格和数量要写成十进制数，例：3262.8', bad: true })
+    const feeText = draft.fee.trim()
+    const feeAmount = feeText === '' ? null : normalize(feeText)
+    if (feeText !== '' && feeAmount === null) return setMessage({ text: '手续费要写成十进制数；没有就留空', bad: true })
+    if (creating && draft.newName.trim() === '') return setMessage({ text: '新账户要有名字', bad: true })
+
+    setBusy(true)
+    let createdAccount: string | null = null
+    const fail = (text: string) => {
+      // 账户是这一次刚建的而成交没写进去：把空账户去掉，不留下半截
+      if (createdAccount) host.ledgerAction({ type: 'account.delete', account: createdAccount })
+      setMessage({ text, bad: true })
+      setBusy(false)
+    }
+    let target = accountId
+    if (creating) {
+      const made = host.ledgerAction({ type: 'account.create', name: draft.newName.trim(), currency, source: 'manual' })
+      if (!made.ok || !('id' in made) || made.id === undefined) return fail(made.message ?? '建不了账户')
+      createdAccount = made.id
+      target = made.id
+    }
+    if (!known) {
+      const input: InstrumentInput = {
+        ref: instrument,
+        kind: spec.kind,
+        base: spec.base,
+        quote: spec.quote,
+        tickSize: spec.tickSize === '' ? '0' : spec.tickSize,
+        contractSize: spec.contractSize === '' ? '1' : spec.contractSize,
+        qtyStep: spec.qtyStep === '' ? '0' : spec.qtyStep,
+      }
+      const saved = host.ledgerAction({ type: 'instrument.upsert', spec: input })
+      if (!saved.ok) return fail(saved.message)
+    }
+    const trade: TradeInput = {
+      instrument,
+      side: draft.side,
+      qty,
+      price,
+      time,
+      fees: feeAmount === null ? [] : [{ kind: 'commission', amount: feeAmount, currency: feeCurrency }],
+    }
+    const added = host.ledgerAction({ type: 'trade.add', account: target, trades: [trade] })
+    if (!added.ok) return fail(added.message)
+    setBusy(false)
+    if (again) {
+      // 连着补录：账户、品种、方向留着，清掉价和量，时间不动（同一天的成交往往时间相近）
+      setDraft((current) => ({ ...current, account: target, price: '', qty: '', fee: '' }))
+      setMessage({ text: `已记一笔${added.message ? `：${added.message}` : ''}`, bad: false })
+    } else onClose()
+  }
+
+  return (
+    <>
+      <div className="k-dlg-body kc-lt-form">
+        <FormRow
+          label="账户"
+          hint={creating ? '新账户记在这台电脑里' : chosen ? `${chosen.currency} · 手工记账` : undefined}
+        >
+          <Select
+            label="账户"
+            width={220}
+            value={accountId}
+            options={[
+              ...accounts.map((account) => [account.id, account.name] as const),
+              [NEW_ACCOUNT, '新建账户…'] as const,
+            ]}
+            onValue={(value) => patch({ account: value })}
+          />
+        </FormRow>
+        {creating && (
+          <>
+            <FormRow label="账户名">
+              <TextInput
+                aria-label="账户名"
+                placeholder="例：币安主账户"
+                maxLength={64}
+                value={draft.newName}
+                onChange={(event) => patch({ newName: event.target.value })}
+              />
+            </FormRow>
+            <FormRow label="账户币种" hint="盈亏和余额按它算">
+              <TextInput
+                aria-label="账户币种"
+                maxLength={16}
+                value={currency}
+                onChange={(event) => patch({ newCurrency: event.target.value.toUpperCase() })}
+              />
+            </FormRow>
+          </>
+        )}
+        <FormRow label="品种" hint="代码@数据源">
+          <TextInput
+            aria-label="品种"
+            list="kc-lt-instruments"
+            placeholder="例：BTCUSDT.P@binance"
+            value={draft.instrument}
+            onChange={(event) => patch({ instrument: event.target.value, spec: {}, feeCurrency: null })}
+          />
+          <datalist id="kc-lt-instruments">
+            {[...specs.keys()].map((ref) => (
+              <option key={ref} value={ref} />
+            ))}
+          </datalist>
+        </FormRow>
+        <FormRow label="时间" hint="你电脑的本地时间">
+          <TextInput
+            aria-label="时间"
+            type="datetime-local"
+            step={1}
+            value={draft.time}
+            onChange={(event) => patch({ time: event.target.value })}
+          />
+        </FormRow>
+        <FormRow label="方向">
+          <Segmented
+            size="sm"
+            label="方向"
+            value={draft.side}
+            options={[
+              ['buy', '买入'],
+              ['sell', '卖出'],
+            ]}
+            onValue={(value) => patch({ side: value as 'buy' | 'sell' })}
+          />
+        </FormRow>
+        <FormRow label="价格">
+          <TextInput
+            aria-label="价格"
+            inputMode="decimal"
+            placeholder="成交价"
+            value={draft.price}
+            onChange={(event) => patch({ price: event.target.value })}
+          />
+        </FormRow>
+        <FormRow label="数量">
+          <TextInput
+            aria-label="数量"
+            inputMode="decimal"
+            placeholder="成交量"
+            value={draft.qty}
+            onChange={(event) => patch({ qty: event.target.value })}
+          />
+        </FormRow>
+        <FormRow label="手续费" hint="没有就留空">
+          <TextInput
+            aria-label="手续费"
+            inputMode="decimal"
+            value={draft.fee}
+            onChange={(event) => patch({ fee: event.target.value })}
+          />
+          <TextInput
+            aria-label="手续费币种"
+            size="sm"
+            className="kc-lt-short"
+            maxLength={16}
+            value={feeCurrency}
+            onChange={(event) => patch({ feeCurrency: event.target.value.toUpperCase() })}
+          />
+        </FormRow>
+        {instrument !== '' && (
+          <fieldset className="kc-lt-spec">
+            <legend>品种规格</legend>
+            {known ? (
+              <p className="kc-lt-hint">
+                台账里已有这个品种：{KIND_NAMES[known.kind]}，{known.base}/{known.quote}
+                {known.tickSize !== '0' ? `，最小价位 ${known.tickSize}` : ''}。
+              </p>
+            ) : (
+              <>
+                <p className="kc-lt-hint">
+                  {fromDirectory
+                    ? '台账里还没有这个品种，规格从品种目录预填，核对一下。'
+                    : '台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。'}
+                </p>
+                <FormRow label="类型">
+                  <Select
+                    label="品种类型"
+                    width={220}
+                    value={spec.kind}
+                    options={KIND_OPTIONS}
+                    onValue={(value) => patchSpec({ kind: value as InstrumentKind })}
+                  />
+                </FormRow>
+                <FormRow label="基础币 / 计价币">
+                  <TextInput
+                    aria-label="基础币"
+                    size="sm"
+                    value={spec.base}
+                    onChange={(event) => patchSpec({ base: event.target.value.toUpperCase() })}
+                  />
+                  <TextInput
+                    aria-label="计价币"
+                    size="sm"
+                    value={spec.quote}
+                    onChange={(event) => patchSpec({ quote: event.target.value.toUpperCase() })}
+                  />
+                </FormRow>
+                <FormRow label="最小价位" hint="不知道留空，就不校验价位也不算跳数">
+                  <TextInput
+                    aria-label="最小价位"
+                    inputMode="decimal"
+                    value={spec.tickSize}
+                    onChange={(event) => patchSpec({ tickSize: event.target.value })}
+                  />
+                </FormRow>
+                <FormRow label="合约乘数" hint="每一个数量单位对应多少标的；币安 U 本位是 1">
+                  <TextInput
+                    aria-label="合约乘数"
+                    inputMode="decimal"
+                    value={spec.contractSize}
+                    onChange={(event) => patchSpec({ contractSize: event.target.value })}
+                  />
+                </FormRow>
+                <FormRow label="数量步长" hint="不知道留空，就不校验">
+                  <TextInput
+                    aria-label="数量步长"
+                    inputMode="decimal"
+                    value={spec.qtyStep}
+                    onChange={(event) => patchSpec({ qtyStep: event.target.value })}
+                  />
+                </FormRow>
+              </>
+            )}
+          </fieldset>
+        )}
+        <FormMessage text={message?.text ?? null} bad={message?.bad} />
+      </div>
+      <footer className="k-dlg-foot">
+        <Button onClick={onClose}>取消</Button>
+        <span className="k-spacer" />
+        <Button disabled={busy} onClick={() => submit(true)}>
+          补录并继续
+        </Button>
+        <Button variant="primary" disabled={busy} onClick={() => submit(false)}>
+          补录
+        </Button>
+      </footer>
+    </>
+  )
+}
