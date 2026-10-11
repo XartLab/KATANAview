@@ -64,6 +64,11 @@ import {
 } from './shared'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
+import { ReplayDateDialog } from './ReplayDateDialog'
+import { replayBlocker } from './replay'
+import { currentMode } from './replay-mode'
+import { enterReplay, exitReplay } from './replay-session'
+import { ReplayTool } from './ReplayTool'
 import { TimeframeTool } from './TimeframeTool'
 import {
   chooseInterval,
@@ -970,6 +975,31 @@ const tools: ToolSpec[] = [
     menu: (ctx) => ({ type: 'submenu', label: '覆盖层', entries: overlayEntries(ctx) }),
   },
   {
+    id: 'replay',
+    label: '回放',
+    side: 'left',
+    render: (ctx) => <ReplayTool ctx={ctx} />,
+    menu: (ctx) => {
+      const mode = currentMode()
+      const on = mode?.owner === ctx.instance.id
+      const problem = on
+        ? null
+        : mode
+          ? '另一张图正在回放'
+          : ctx.instance.symbol === null
+            ? NO_DATA
+            : replayBlocker(ctx.settings)
+      return {
+        type: 'item',
+        label: '回放',
+        checked: on,
+        hint: problem ?? undefined,
+        disabled: problem !== null,
+        onSelect: () => (on ? exitReplay(ctx) : enterReplay(ctx)),
+      }
+    },
+  },
+  {
     id: 'mouse',
     label: '鼠标',
     side: 'left',
@@ -1237,6 +1267,7 @@ export const chartSpec: PanelSpec = {
     indicators: IndicatorDialog,
     objects: ObjectTreeDialog,
     goToDate: GoToDateDialog,
+    replayDate: ReplayDateDialog,
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
   },

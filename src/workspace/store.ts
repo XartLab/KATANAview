@@ -58,6 +58,7 @@ import {
   selectWorkspace,
   setSplitRatio,
   setSyncFlag,
+  setWorkspaceReplay,
   setWidgetGroup,
   setWidgetSymbol,
   setWorkspaceMarket,
@@ -276,6 +277,9 @@ export function createConsoleController(
         return withConfig(moveLayer(widget.config, action.id, action.to))
       case 'sync':
         update((current) => setSyncFlag(current, found.workspace.id, action.flag, action.value))
+        return ok()
+      case 'replaySession':
+        update((current) => setWorkspaceReplay(current, found.workspace.id, action.session))
         return ok()
       case 'clearLayers':
         return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)

@@ -54,10 +54,13 @@ export function resolveSymbol(
   return { state: 'loading', symbol }
 }
 
-/** 面板当前品种的数据源与品种信息；连上了、目录没到时自动去取。 */
-export function useResolvedSymbol(symbol: string | null): ResolvedSymbol {
+/**
+ * 面板当前品种的数据源与品种信息；连上了、目录没到时自动去取。
+ * panelId：图表传自己的 id，单图回放时才只有发起的那张图换成回放的数据源；别的面板不传，只在全部图表的回放里跟着走。
+ */
+export function useResolvedSymbol(symbol: string | null, panelId?: string): ResolvedSymbol {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const source = symbol ? sourceFor(symbol, connections) : null
+  const source = symbol ? sourceFor(symbol, connections, panelId) : null
   return resolveSymbol(symbol, source, useDirectory(source ? connections : []))
 }

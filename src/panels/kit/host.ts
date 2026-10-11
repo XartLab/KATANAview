@@ -1,5 +1,6 @@
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPref } from '../../connections/agents'
+import type { ReplaySave } from '../../connections/replay'
 import type { LedgerAction, LedgerResult } from '../../ledger/actions'
 import type { Ledger } from '../../ledger/ledger-store'
 import { createContext, useContext } from 'react'
@@ -37,12 +38,13 @@ export type Prefs = {
   sound: SoundSettings
 }
 
-/** 面板看得到的工作区：每个工作区里有哪些面板（只读）。 */
+/** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
 export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
+    replay?: ReplaySave | null
   }[]
 }
 

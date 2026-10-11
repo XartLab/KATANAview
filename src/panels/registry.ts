@@ -12,7 +12,6 @@ import { heatmapSpec } from './heatmap/spec'
 import { journalSpec } from './journal/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
 import { logsSpec } from './logs/spec'
-import { marketReplaySpec } from './market-replay/spec'
 import { marketStatsSpec } from './market-stats/spec'
 import { ordersSpec } from './orders/spec'
 import { positionsSpec } from './positions/spec'
@@ -41,7 +40,6 @@ const BUILT: readonly PanelSpec[] = [
   alertsSpec,
   logsSpec,
   journalSpec,
-  marketReplaySpec,
   analysisSpec,
   aliceSessionSpec,
   accountsSpec,
