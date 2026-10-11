@@ -37,7 +37,17 @@ export type LedgerDeps = {
 }
 
 export type LedgerQuery = {
-  kind: 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches' | 'positions' | 'matches' | 'summary'
+  kind:
+    | 'accounts'
+    | 'instruments'
+    | 'trades'
+    | 'orders'
+    | 'cashflows'
+    | 'batches'
+    | 'playbooks'
+    | 'positions'
+    | 'matches'
+    | 'summary'
   account?: string
   instrument?: string
   /** 起止 UTC 毫秒，含头不含尾。 */
@@ -155,7 +165,8 @@ export function createLedger(deps: LedgerDeps) {
     data.trades.size +
     data.orders.size +
     data.cashflows.size +
-    data.batches.size
+    data.batches.size +
+    data.playbooks.size
 
   /**
    * 整库导出成一个带版本的 JSON（backup.ts）。台账锁住（库是别的格式）时也能导：从库里原样读出，版本写库里的那个。
@@ -266,6 +277,8 @@ export function createLedger(deps: LedgerDeps) {
         )
       case 'batches':
         return take([...data.batches.values()].filter((b) => byAccount(b.accountId)).sort((a, b) => b.time - a.time))
+      case 'playbooks':
+        return take([...data.playbooks.values()].sort((a, b) => a.createdAt - b.createdAt))
       case 'positions':
         return take(
           derivation

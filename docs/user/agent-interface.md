@@ -14,8 +14,8 @@
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格告警（跟账户走）与触发记录。 |
 | `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
-| `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
-| `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`positions`、`matches`（开平仓配对与盈亏）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |
+| `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次、剧本）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
+| `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`playbooks`、`positions`、`matches`（开平仓配对与盈亏）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |
 | `history()` | Agent 操作日志（这个页面里 Agent 的改动，同时在「日志」面板里；保留行数以日志设置为准）。 |
 
 ## 写
@@ -27,7 +27,7 @@
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
-| `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次。记日志（只记动作类型与结果）。 |
+| `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本（`playbook.create` / `playbook.update` / `playbook.delete` 只在界面上做）。记日志（只记动作类型与结果）。 |
 
 ```js
 const id = window.katana.addPanel('chart').widgetId

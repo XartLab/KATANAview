@@ -150,7 +150,7 @@ describe('IndexedDB 存储', () => {
       ],
     })
     port.close()
-    const db = await openDB('katana.console.ledger', 1)
+    const db = await openDB('katana.console.ledger', 2)
     await db.put('meta', { key: 'format', value: LEDGER_FORMAT + 1 })
     db.close()
     const ledger = open()
@@ -162,20 +162,48 @@ describe('IndexedDB 存储', () => {
       message: expect.stringContaining('只读'),
     })
     // 库里的记录没被动
-    const check = await openDB('katana.console.ledger', 1)
+    const check = await openDB('katana.console.ledger', 2)
     expect(await check.count('accounts')).toBe(1)
     check.close()
     // 没导出过就不让清（不静默清库）；先导出再清
     expect(await ledger.reset()).toMatchObject({ ok: false, message: expect.stringContaining('导出') })
-    expect(await openDB('katana.console.ledger', 1).then((d) => d.count('accounts'))).toBe(1)
+    expect(await openDB('katana.console.ledger', 2).then((d) => d.count('accounts'))).toBe(1)
     expect((await ledger.exportAll()).ok).toBe(true)
     expect(await ledger.reset()).toMatchObject({ ok: true })
     expect(ledger.store.state.status).toBe('ready')
     expect(ledger.action({ type: 'account.create', name: 'y', currency: 'USDT' }, 'ui').ok).toBe(true)
   })
 
+  it('1 版的库（没有 playbooks 仓库）：升级只补建缺的仓库，已有记录原样在，格式版本不对所以台账只读', async () => {
+    // 手工造一个 1 版的库：除 playbooks 外的仓库，格式记 1
+    const old = await openDB('katana.console.ledger', 1, {
+      upgrade(db) {
+        for (const kind of ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches']) {
+          const store = db.createObjectStore(kind, { keyPath: kind === 'instruments' ? 'ref' : 'id' })
+          store.createIndex('rev', 'rev')
+          if (kind === 'trades') store.createIndex('dedupe', ['accountId', 'dedupeKey'], { unique: true })
+        }
+        db.createObjectStore('meta', { keyPath: 'key' })
+      },
+    })
+    await old.put('accounts', account({ rev: 1 }))
+    await old.put('meta', { key: 'format', value: 1 })
+    await old.put('meta', { key: 'rev', value: 1 })
+    old.close()
+    const ledger = open()
+    await ledger.ready
+    expect(ledger.store.state).toMatchObject({ status: 'locked', formatFound: 1 })
+    const check = await openDB('katana.console.ledger', 2)
+    expect([...check.objectStoreNames].includes('playbooks')).toBe(true)
+    expect(await check.count('accounts')).toBe(1)
+    check.close()
+    // 导出得到库里原样的记录，playbooks 是空的
+    const exported = await ledger.exportAll()
+    expect(exported).toMatchObject({ ok: true, version: 1, counts: { accounts: 1, playbooks: 0 } })
+  })
+
   it('库的版本比这份代码新：打不开的错误由台账当作不可用处理', async () => {
-    const db = await openDB('katana.console.ledger', 2)
+    const db = await openDB('katana.console.ledger', 3)
     db.close()
     const ledger = open()
     await ledger.ready

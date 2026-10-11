@@ -5,7 +5,8 @@
 // Journal / Executions 列（#232 实测）、TradingView Broker API 的 Order / Position / Execution、币安 userTrades、OKX fills、
 // Bybit execution、A 股券商对账单、Beancount 的批次与记账方法。
 
-export const LEDGER_FORMAT = 1
+// 2：加了剧本（playbooks）这一类记录（#238）；1 的库按「格式对不上」处理（只读，先导出），不迁移。
+export const LEDGER_FORMAT = 2
 
 export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
@@ -126,6 +127,19 @@ export type Cashflow = Meta & {
   origin: Origin
 }
 
+/**
+ * 交易剧本（照 ATAS X Trading Journal 的 Playbooks，#232 实测：名称、图标 Emoji、说明）。成交的 playbookId 指向它；
+ * 剧本是用户自己的分类，不属于某个账户，所以不挂批次。删掉剧本时，指着它的成交的 playbookId 一并清空。
+ */
+export type Playbook = Meta & {
+  id: string
+  name: string
+  /** 一个表情符号，可空。 */
+  icon: string
+  description: string
+  createdAt: number
+}
+
 export type BatchState = 'applied' | 'pending' | 'rejected' | 'undone'
 export type FileMeta = { name: string; rows: number; profile: string; timeZone: string }
 
@@ -143,7 +157,7 @@ export type Batch = Meta & {
   ids: { trades: string[]; orders: string[]; cashflows: string[] }
 }
 
-export type RecordKind = 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches'
+export type RecordKind = 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches' | 'playbooks'
 export type LedgerRecords = {
   accounts: Account[]
   instruments: InstrumentSpec[]
@@ -151,6 +165,7 @@ export type LedgerRecords = {
   orders: Order[]
   cashflows: Cashflow[]
   batches: Batch[]
+  playbooks: Playbook[]
 }
 /** 一次写入要落的记录（全是 put；删除是带 deletedAt 的 put）。 */
 export type Changes = Partial<LedgerRecords>
@@ -161,6 +176,7 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   'orders',
   'cashflows',
   'batches',
+  'playbooks',
 ]
 
 export const emptyRecords = (): LedgerRecords => ({
@@ -170,4 +186,5 @@ export const emptyRecords = (): LedgerRecords => ({
   orders: [],
   cashflows: [],
   batches: [],
+  playbooks: [],
 })

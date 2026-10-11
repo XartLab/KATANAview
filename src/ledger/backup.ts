@@ -102,6 +102,14 @@ export function parseBackup(text: string): ParsedBackup {
     if (dup) return fail(dup)
     batches.add(b.id)
   }
+  const playbooks = new Set<string>()
+  for (const p of records.playbooks as unknown as Record<string, unknown>[]) {
+    if (!isRecord(p) || !str(p.id) || !str(p.name) || typeof p.icon !== 'string' || typeof p.description !== 'string')
+      return fail('playbooks 里有不合法的剧本')
+    const dup = seen('playbooks', p.id)
+    if (dup) return fail(dup)
+    playbooks.add(p.id)
+  }
   const common = (r: Record<string, unknown>, where: string): string | null => {
     if (
       !isRecord(r) ||
@@ -129,6 +137,8 @@ export function parseBackup(text: string): ParsedBackup {
       !Array.isArray(t.fees)
     )
       return fail(`trades 里有不合法的成交：${String(t.id)}`)
+    if (typeof t.playbookId === 'string' && !playbooks.has(t.playbookId))
+      return fail(`trades 里的成交 ${String(t.id)} 指着不存在的剧本`)
     if (typeof t.dedupeKey === 'string') {
       const key = `${String(t.accountId)}\u0000${t.dedupeKey}`
       if (keys.has(key)) return fail(`trades 里有去重键重复的成交：${String(t.id)}`)
