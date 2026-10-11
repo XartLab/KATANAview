@@ -3,7 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 // 交易台账（#236，决策记录 0014）没有界面：在真页面里验证 window.katana.ledger 能补录、刷新后还在、
 // 开着两个标签页时一边写另一边看得到。台账存在真的 IndexedDB 里，每个用例是全新的浏览器上下文。
 
-const BTC = { ref: 'BTCUSDT.P@binance', kind: 'linear' as const, base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' }
+const BTC = {
+  ref: 'BTCUSDT.P@binance',
+  kind: 'linear' as const,
+  base: 'BTC',
+  quote: 'USDT',
+  tickSize: '0.1',
+  qtyStep: '0.001',
+}
 const T0 = Date.UTC(2026, 9, 1)
 
 async function openLedger(page: Page) {

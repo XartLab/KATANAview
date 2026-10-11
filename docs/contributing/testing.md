@@ -25,6 +25,8 @@
   两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
 - 要测导出的文件（CSV 这类）：点导出前 `page.waitForEvent('download')`，用 `download.path()` 读出内容跟图上的数据比（行数、首末行、文件名）；
   测试台只挂面板的主体、没有工具条，入口在右键菜单里的，就测右键菜单。例子：`e2e/chart-export-data.spec.ts`。
+- 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录）；
+  每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
 - 基线跟图表包一样在 Playwright 官方镜像里生成：先推分支，在 Actions 里对这个分支手动跑 Update screenshots，
   它把新基线推到 `ci/update-screenshots`，逐张看过再快进进自己的分支。
 
