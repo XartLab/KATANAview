@@ -18,6 +18,7 @@ import {
 } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
+import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from '../execution'
 import { createLedger, type Ledger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
@@ -148,6 +149,12 @@ const fail = (message: string): ActionResult => ({ ok: false, message })
 export function createConsoleController(
   storage: StoragePort,
   ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) }),
+  execution: ExecutionGateway = createGateway({
+    ledger,
+    storage,
+    replay: appReplayPort(),
+    specFor: appSpecFor,
+  }),
 ) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
@@ -438,6 +445,11 @@ export function createConsoleController(
       return result
     },
     ledger,
+    /**
+     * Execution Gateway（决策记录 0006、0016）：下单、改单、撤单、平仓、全局交易锁、Agent 的待确认订单都只经它。
+     * 界面用它的全部入口；Agent 只能经 window.katana.execution 读和提交待确认订单。
+     */
+    execution,
     /**
      * UI 与 Agent 共用：交易台账的任何修改都只走这里（决策记录 0014）。origin 默认是界面；导入器传 import；
      * Agent 传 agent，它的补录进待确认批次，人工接受后才算数。

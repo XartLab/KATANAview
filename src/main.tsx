@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { installGlobalLogging } from './logging/global'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
+import { TRADE_LOCK_KEY } from './execution'
 import { createBrowserLedger } from './ledger/browser'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
@@ -45,11 +46,13 @@ try {
 const { ledger, dispose: disposeLedger } = createBrowserLedger()
 const controller = createConsoleController(storage, ledger)
 import.meta.hot?.dispose(disposeLedger)
+import.meta.hot?.dispose(() => controller.execution.dispose())
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
   if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
+  if (event.key === TRADE_LOCK_KEY) controller.execution.refreshLock()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))

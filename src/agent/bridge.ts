@@ -3,6 +3,7 @@ import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketS
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import type { GatewayResult, OrderRequest } from '../execution'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
 import type { LedgerQuery } from '../ledger/ledger-store'
 import type { AlertAction } from '../panels/kit/alerts'
@@ -21,6 +22,7 @@ type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
   | { ledger: true; action: { type: string } }
+  | { execution: true; action: { type: string } }
 )
 
 /** 日志里一行的说法：动作类型、对象、结果。改成功是信息，被拒是警告。 */
@@ -34,7 +36,9 @@ function describeEntry(entry: AgentLogEntry): string {
           ? '品种收藏'
           : 'ledger' in entry
             ? '交易台账'
-            : '价格告警'
+            : 'execution' in entry
+              ? '交易'
+              : '价格告警'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   return `Agent ${target} ${entry.action.type}：${outcome}`
 }
@@ -176,6 +180,35 @@ export function createAgentApi(controller: ConsoleController) {
         })
         return result
       },
+    },
+    /**
+     * 交易（Execution Gateway，决策记录 0006、0016）：Agent 能读订单、持仓、交易锁的状态，能提交**待确认**的订单；
+     * 下单要人接受（界面上「待确认订单」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
+     */
+    execution: {
+      status: () => {
+        const { locked, pending } = controller.execution.store.state
+        return { locked, pending: pending.filter((item) => item.state === 'pending').length }
+      },
+      /** 订单（台账里的委托，含回放账户的挂单），和订单表看到的是同一份。 */
+      orders: (query: { account?: string; instrument?: string; limit?: number } = {}) =>
+        controller.ledger.query({ kind: 'orders', ...query }),
+      /** 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 */
+      positions: (account?: string) => controller.execution.positions(account),
+      /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+      submit: (request: OrderRequest, note = ''): GatewayResult => {
+        const result = controller.execution.submitPending(request, note)
+        record({
+          at: new Date().toISOString(),
+          source: 'agent',
+          execution: true,
+          action: { type: 'order.submit' },
+          result: result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message },
+        })
+        return result
+      },
+      /** 待确认的订单（含最近处理过的）。 */
+      pending: () => structuredClone(controller.execution.store.state.pending),
     },
     addPanel: (
       kind: string,
