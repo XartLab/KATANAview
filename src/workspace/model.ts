@@ -1,3 +1,4 @@
+import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isLayer } from '../panels/kit/config'
 import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
@@ -40,6 +41,8 @@ export type ConsoleWorkspace = {
   pinned: PanelKind[]
   sync: SyncFlags
   openedAt?: number
+  /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
+  replay?: ReplaySave
 }
 export type WorkspaceState = { version: 1; activeWorkspaceId: string; workspaces: ConsoleWorkspace[] }
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>
@@ -633,6 +636,23 @@ export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: L
   }))
 }
 
+/** 存下（或清掉）这个工作区的回放会话。 */
+export function setWorkspaceReplay(
+  state: WorkspaceState,
+  workspaceId: string,
+  session: ReplaySave | null,
+): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    if (session === null) {
+      if (workspace.replay === undefined) return workspace
+      const next = { ...workspace }
+      delete next.replay
+      return next
+    }
+    return { ...workspace, replay: session }
+  })
+}
+
 // ---- 存档 ----
 
 export function serializeWorkspaceState(state: WorkspaceState): string {
@@ -803,6 +823,8 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       !(['interval', 'crosshair', 'time', 'drawings'] as const).every((flag) => typeof sync[flag] === 'boolean')
     )
       return null
+    // 会话读不出来（形状不对）就当没有，不拦整个存档。
+    const replay = decodeReplaySave(item.replay)
     workspaces.push({
       id: item.id,
       name: item.name,
@@ -811,6 +833,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       pinned: [...item.pinned],
       sync: { ...sync } as SyncFlags,
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
+      ...(replay ? { replay } : {}),
     })
   }
   if (!ids.has(candidate.activeWorkspaceId)) return null

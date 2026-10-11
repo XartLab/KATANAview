@@ -75,6 +75,9 @@ export const HOTKEYS = [
   { id: 'chart.zoomOut', name: '缩小', category: 'chart', scope: 'chart', keys: ['Mod+ArrowDown'] },
   { id: 'chart.resetView', name: '重置图表视图', category: 'chart', scope: 'chart', keys: ['Alt+R'] },
   { id: 'chart.goToDate', name: '转到日期', category: 'chart', scope: 'chart', keys: ['Alt+G'] },
+  // 回放（照 TradingView 的 Bar Replay，2026-10-11 读自帮助中心 support/solutions/43000712747）：回放开着时才拦这两个键。
+  { id: 'chart.replayPlay', name: '回放：播放 / 暂停', category: 'chart', scope: 'chart', keys: ['Shift+ArrowDown'] },
+  { id: 'chart.replayStep', name: '回放：前进一根', category: 'chart', scope: 'chart', keys: ['Shift+ArrowRight'] },
   ...FAVORITE_DIGITS.map(
     (digit) =>
       ({

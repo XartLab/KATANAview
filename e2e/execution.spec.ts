@@ -16,8 +16,11 @@ const dataRows = (page: Page) =>
     .filter({ has: page.getByRole('gridcell') })
 
 /** 开回放（×10），开回放账户，挑一个起点价之下的限价（会被后面的逐笔穿过）。 */
-async function prepare(page: Page) {
-  await page.evaluate((start) => window.panelHarness.replay(start, 10), START)
+async function prepare(page: Page, scope: 'single' | 'all' = 'all') {
+  await page.evaluate(
+    ([start, scope]) => window.panelHarness.replay(start as number, 10, 'harness', scope as 'single' | 'all'),
+    [START, scope] as const,
+  )
   const account = await page.evaluate(async () => {
     const opened = window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
@@ -76,43 +79,48 @@ const orders = (page: Page, account: string) =>
     account,
   )
 
-test('execution-replay-limit-fill: Agent 提交 → 人接受 → 回放播放到成交 → 交易表里有这笔成交', async ({ page }) => {
-  await openPanel(page, { kind: 'trades', symbol: null, width: 900, height: 260 })
-  const { account, limit, through } = await prepare(page)
-  await agentSubmitsAndHumanAccepts(page, account, limit)
+// 回放范围两种都要成交：回放账户接的是这一段回放自己的数据源，不管是全部图表还是只有发起的那张图在回放。
+for (const scope of ['all', 'single'] as const) {
+  test(`execution-replay-limit-fill-${scope}: Agent 提交 → 人接受 → 回放播放到成交 → 交易表里有这笔成交`, async ({
+    page,
+  }) => {
+    await openPanel(page, { kind: 'trades', symbol: null, width: 900, height: 260 })
+    const { account, limit, through } = await prepare(page, scope)
+    await agentSubmitsAndHumanAccepts(page, account, limit)
 
-  // 回放还没走：挂着，没有成交
-  expect(await orders(page, account)).toMatchObject([{ state: 'working', filledQty: '0', price: limit }])
-  await expect(page.getByText('还没有成交')).toBeVisible()
+    // 回放还没走：挂着，没有成交
+    expect(await orders(page, account)).toMatchObject([{ state: 'working', filledQty: '0', price: limit }])
+    await expect(page.getByText('还没有成交')).toBeVisible()
 
-  // 墙上过 24 秒，×10 走 240 秒：最低价那一笔已经放过了
-  await page.clock.setFixedTime(FIXED_TIME + 24_000)
-  await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
-  expect(await orders(page, account)).toMatchObject([{ filledQty: QTY }])
+    // 墙上过 24 秒，×10 走 240 秒：最低价那一笔已经放过了
+    await page.clock.setFixedTime(FIXED_TIME + 24_000)
+    await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
+    expect(await orders(page, account)).toMatchObject([{ filledQty: QTY }])
 
-  // 成交写进了台账：买、数量、价格不比限价差，时间在回放起点之后、不晚于第一笔穿过限价的逐笔
-  const trades = (await page.evaluate(
-    (id) => window.katana!.ledger.read({ kind: 'trades', account: id }),
-    account,
-  )) as { side: string; qty: string; price: string; time: number; fees: { amount: string }[] }[]
-  expect(trades.length).toBeGreaterThanOrEqual(1)
-  expect(trades.every((t) => t.side === 'buy')).toBe(true)
-  expect(trades.reduce((sum, t) => sum + Number(t.qty), 0)).toBeCloseTo(Number(QTY), 8)
-  for (const t of trades) {
-    expect(Number(t.price)).toBeLessThanOrEqual(Number(limit))
-    expect(t.time).toBeGreaterThan(START)
-    expect(t.time).toBeLessThanOrEqual(through.time + 1)
-    // 手续费 = 价格 × 数量 × 万四
-    expect(Number(t.fees[0].amount)).toBeCloseTo(Number(t.price) * Number(t.qty) * 0.0004, 8)
-  }
+    // 成交写进了台账：买、数量、价格不比限价差，时间在回放起点之后、不晚于第一笔穿过限价的逐笔
+    const trades = (await page.evaluate(
+      (id) => window.katana!.ledger.read({ kind: 'trades', account: id }),
+      account,
+    )) as { side: string; qty: string; price: string; time: number; fees: { amount: string }[] }[]
+    expect(trades.length).toBeGreaterThanOrEqual(1)
+    expect(trades.every((t) => t.side === 'buy')).toBe(true)
+    expect(trades.reduce((sum, t) => sum + Number(t.qty), 0)).toBeCloseTo(Number(QTY), 8)
+    for (const t of trades) {
+      expect(Number(t.price)).toBeLessThanOrEqual(Number(limit))
+      expect(t.time).toBeGreaterThan(START)
+      expect(t.time).toBeLessThanOrEqual(through.time + 1)
+      // 手续费 = 价格 × 数量 × 万四
+      expect(Number(t.fees[0].amount)).toBeCloseTo(Number(t.price) * Number(t.qty) * 0.0004, 8)
+    }
 
-  // 交易表里能看到：账户、买入、数量、价格
-  await expect(dataRows(page)).toHaveCount(trades.length)
-  const cells = (await dataRows(page).last().getByRole('gridcell').allInnerTexts()).map((c) =>
-    c.replace(/\s+/g, ' ').trim(),
-  )
-  expect(cells.slice(0, 3)).toEqual(['回放账户', 'SIM1USDT.P', '买入'])
-})
+    // 交易表里能看到：账户、买入、数量、价格
+    await expect(dataRows(page)).toHaveCount(trades.length)
+    const cells = (await dataRows(page).last().getByRole('gridcell').allInnerTexts()).map((c) =>
+      c.replace(/\s+/g, ' ').trim(),
+    )
+    expect(cells.slice(0, 3)).toEqual(['回放账户', 'SIM1USDT.P', '买入'])
+  })
+}
 
 test('execution-replay-position: 成交后仓位表里有多头持仓，有回放到的最新价就有浮动盈亏；平仓经 Gateway', async ({
   page,

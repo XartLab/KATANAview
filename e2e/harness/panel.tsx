@@ -7,7 +7,14 @@ import { installAgentBridge } from '../../src/agent/bridge'
 import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
 import { createSimFeed } from '@katanaview/market'
 import { createConsoleController } from '../../src/workspace/store'
-import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
+import {
+  currentReplay,
+  nextSession,
+  setReplay,
+  startReplay,
+  type Replay,
+  type ReplaySave,
+} from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
@@ -64,7 +71,7 @@ import '../../src/styles/chat.css'
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
 // connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
 // 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
-// 市场回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
+// 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
@@ -181,9 +188,45 @@ const flowPort: FlowPort = {
 
 const spec = specFor(kind)
 type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
-const workspaces = ((window as { harnessWorkspaces?: HarnessWorkspace[] }).harnessWorkspaces ?? []).map(
-  ({ id, name, widgets }) => ({ id, name, layout: { panes: [{ widgets }] } }),
-)
+// 测试台自己的工作区（id harness）：放着台上的面板（全部图表的回放要看同一个工作区里的图）和存着的回放会话。
+const ownWorkspace: {
+  id: string
+  name: string
+  layout: { panes: { widgets: PanelInstance[] }[] }
+  replay: ReplaySave | null
+} = {
+  id: 'harness',
+  name: '测试台',
+  layout: {
+    panes: [
+      {
+        widgets: panels.map((init) => ({
+          id: init.id,
+          kind,
+          symbol: init.symbol,
+          group: init.group,
+          config: {
+            settings: init.settings,
+            columns,
+            toolbar: { hidden: [], order: [] },
+            layers: init.layers,
+            template: null,
+          },
+        })),
+      },
+    ],
+  },
+  replay: null,
+}
+const workspaces = [
+  ...((window as { harnessWorkspaces?: HarnessWorkspace[] }).harnessWorkspaces ?? []).map(({ id, name, widgets }) => ({
+    id,
+    name,
+    layout: { panes: [{ widgets }] },
+    replay: null as ReplaySave | null,
+  })),
+  ownWorkspace,
+]
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
 const store = createStore({
   prefs: {
@@ -255,7 +298,52 @@ const host: PanelHost = {
   },
   // 测试台只认图层的开关与删除（告警面板只发这个）。
   panelAction: (widgetId, action) => {
-    if (action.type !== 'layer') return { ok: false, message: '测试台只认图层' }
+    if (action.type === 'replaySession') {
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) =>
+            item.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === widgetId))
+              ? { ...item, replay: action.session }
+              : item,
+          ),
+        },
+      }))
+      return { ok: true }
+    }
+    if (action.type === 'symbol' || action.type === 'set') {
+      // 全部图表的「继续」把别的图的品种与周期换回去：改台上那张图自己的状态，也改工作区里存着的那份（算回放周期要读它）。
+      const apply = appliers.get(widgetId)
+      if (!apply) return { ok: false, message: '面板不存在' }
+      apply(action)
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) => ({
+            ...item,
+            layout: {
+              panes: item.layout.panes.map((pane) => ({
+                widgets: pane.widgets.map((entry) =>
+                  entry.id !== widgetId
+                    ? entry
+                    : action.type === 'symbol'
+                      ? { ...entry, symbol: action.symbol }
+                      : {
+                          ...entry,
+                          config: {
+                            ...entry.config,
+                            settings: { ...entry.config.settings, [action.key]: action.value },
+                          },
+                        },
+                ),
+              })),
+            },
+          })),
+        },
+      }))
+      return { ok: true }
+    }
+    if (action.type !== 'layer') return { ok: false, message: '测试台只认图层、回放会话、品种与设置' }
     const widget = store.state.workspace.workspaces
       .flatMap((item) => item.layout.panes[0].widgets)
       .find((item) => item.id === widgetId)
@@ -284,6 +372,9 @@ const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
 /** 运行中加的图层的编号（图层 id 要唯一）。 */
 let addedLayers = 0
+/** 每张台上面板自己改品种与设置的入口，按面板 id。 */
+const appliers = new Map<string, (action: PanelAction) => void>()
+
 /** 测试里改设置的入口（Harness 挂上后才有）。 */
 let patchSettings: ((patch: Settings) => void) | null = null
 
@@ -292,6 +383,17 @@ function Harness({ init }: { init: PanelInit }) {
   const [dialog, setDialog] = useState<string | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
   const sync = useSelector(syncStore)
+  const applyOwn = (action: PanelAction) => {
+    if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
+    if (action.type === 'set')
+      setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+  }
+  useEffect(() => {
+    appliers.set(init.id, applyOwn)
+    return () => {
+      appliers.delete(init.id)
+    }
+  })
   // 改设置的入口只给第一个面板（并排两张图时，第二张不覆盖它）。
   useEffect(() => {
     if (init.id !== 'harness') return
@@ -322,9 +424,8 @@ function Harness({ init }: { init: PanelInit }) {
     sync,
     dispatch: (action) => {
       actions.push(action)
-      if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
-      if (action.type === 'set')
-        setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+      if (action.type === 'replaySession') host.panelAction(init.id, action)
+      applyOwn(action)
       // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
       if (action.type === 'resetTab')
         setState((current) => {
@@ -482,7 +583,11 @@ export type PanelHarness = {
   /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
   log: LogStore
   /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
-  settings(patch: Settings): void
+  settings(patch: Settings, id?: string): void
+  /** 改某张台上面板的品种（跟「继续」换回别的图的品种走同一个入口）。 */
+  symbol(symbol: string, id: string): void
+  /** 工作区里存着的某个面板现在的品种与设置（读）。 */
+  widget(id: string): { symbol: string | null; settings: Record<string, unknown> } | null
   /** 台账（测试台里是内存的）：测交易表时往里写固定的账户与成交，走跟界面同一个动作入口；origin 默认 ui，Agent 的补录传 agent。 */
   ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
   /** 台账里某一类记录现在的样子（读）。 */
@@ -491,8 +596,10 @@ export type PanelHarness = {
   execution: ExecutionGateway
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
-  /** 市场回放（跟市场回放面板走同一个入口）：从 start 起、按 speed 放；start 是 null 时停。返回现在的回放。 */
-  replay(start: number | null, speed?: number): Replay | null
+  /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
+  replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
+  /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
+  savedReplay(): ReplaySave | null
 }
 
 const harness: PanelHarness = {
@@ -505,13 +612,29 @@ const harness: PanelHarness = {
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
   layers: () =>
+    // 台上自己的工作区（回放要用）不算「别的面板」。
     Object.fromEntries(
       store.state.workspace.workspaces
+        .filter((item) => item.id !== ownWorkspace.id)
         .flatMap((item) => item.layout.panes[0].widgets)
         .map((widget) => [widget.id, widget.config.layers]),
     ),
   log,
-  settings: (patch) => patchSettings?.(patch),
+  settings: (patch, id = 'harness') => {
+    if (id === 'harness') patchSettings?.(patch)
+    else
+      for (const [key, value] of Object.entries(patch))
+        host.panelAction(id, { type: 'set', key, value: value as never })
+  },
+  symbol: (symbol, id) => {
+    host.panelAction(id, { type: 'symbol', symbol })
+  },
+  widget: (id) => {
+    const found = store.state.workspace.workspaces
+      .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+      .find((item) => item.id === id)
+    return found ? { symbol: found.symbol, settings: found.config.settings } : null
+  },
   ledgerAction: async (action, origin = 'ui') => {
     await ledger.ready
     // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。
@@ -530,10 +653,15 @@ const harness: PanelHarness = {
       limit: 1_000_000,
       signal: new AbortController().signal,
     }),
-  replay(start, speed = 1) {
-    setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))
+  replay(start, speed = 1, owner = 'harness', scope = 'all') {
+    setReplay(
+      start === null
+        ? null
+        : startReplay({ session: nextSession(), scope, owner, start, step: 1000, speed, playing: true }, Date.now()),
+    )
     return currentReplay()
   },
+  savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

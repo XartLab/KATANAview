@@ -25,6 +25,13 @@ const realClock: SimClock = {
 
 /** 实时那一根多久重算一次。 */
 const LIVE_TICK_MS = 250
+/**
+ * 逐笔、强平一次最多补推多久的：时钟一下跳得很远（回放一步一个回放周期，日线图一步一天）时，只推最近这一段，
+ * 免得一次算出几十万笔卡住（模拟成交约每秒 40 笔，一小时 16 万笔算一次要一秒多，2026-10-12 量）。
+ */
+const STREAM_CATCHUP_MS = 10 * MINUTE
+/** 一次最多补推多少根（时钟一下跳得很远时，只推最近的这些）。 */
+const BAR_CATCHUP = 2000
 /** 逐笔与盘口多久推一次：盘口照 KATANAview DOM 规格的 100ms，逐笔跟它一样勤，Tape 才连贯。 */
 const STREAM_TICK_MS = 100
 /**
@@ -81,10 +88,17 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
       const instrument = resolve(symbol)
       let last: Bar | null = null
       const tick = () => {
-        const bar = simLiveBar(instrument, interval, clock.now())
-        if (!bar || (last && sameBar(last, bar))) return
-        last = bar
-        onBar(bar)
+        const now = clock.now()
+        // 上次那一根起到现在的柱都推：时钟一下走过好几根（回放一步一个回放周期、速度快时一次走好几步）时，中间的不能漏；
+        // 实时行情里就是正在走的那一根（跨过整点时多一根：上一根最后的样子）。
+        const bars = last
+          ? simBars(instrument, interval, { start: last.time, limit: BAR_CATCHUP, now })
+          : [simLiveBar(instrument, interval, now)]
+        for (const bar of bars) {
+          if (!bar || (last && sameBar(last, bar))) continue
+          last = bar
+          onBar(bar)
+        }
       }
       onStatus?.(true)
       tick()
@@ -102,7 +116,12 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
       return clock.every(STREAM_TICK_MS, () => {
         const now = Math.floor(clock.now())
         if (now <= sent) return
-        const trades = simTrades(instrument, { start: sent + 1, end: now, limit: Infinity, now })
+        const trades = simTrades(instrument, {
+          start: Math.max(sent + 1, now - STREAM_CATCHUP_MS),
+          end: now,
+          limit: Infinity,
+          now,
+        })
         sent = now
         if (trades.length) onTrades(trades)
       })
@@ -119,7 +138,12 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
       return clock.every(STREAM_TICK_MS, () => {
         const now = Math.floor(clock.now())
         if (now <= sent) return
-        const items = simLiquidations(instrument, { start: sent + 1, end: now, limit: Infinity, now })
+        const items = simLiquidations(instrument, {
+          start: Math.max(sent + 1, now - STREAM_CATCHUP_MS),
+          end: now,
+          limit: Infinity,
+          now,
+        })
         sent = now
         if (items.length) onLiquidations(items)
       })

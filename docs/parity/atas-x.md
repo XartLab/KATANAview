@@ -43,7 +43,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8 | Options Strategy Analyzer (Beta) | 期权策略分析（从 Option Board 打开；P&L 曲线、情景价） | 等后端 | 没有期权数据 | [#173] | [KB-optstrat]; [CL-MBO] |
 | 9 | Alerts | 告警窗口（Home → Alerts，显示全部已触发告警） | 有 | 告警面板（alerts）「触发记录」页列出全部已触发告警，另有告警列表与磁带提醒页 | — | [KB-alerts] |
 | 10 | Following Manager | 跟单管理（Provider → Followers；Positions/Orders 模式） | 等后端 | 有入口：目录「复制交易」是未实装卡；要账户与下单 | [#172] | [KB-follow] |
-| 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 部分 | 市场回放面板（marketReplay）：选 UTC 时刻 ×1–×60、全部面板跟随、顶栏回放徽标；只能回放模拟市场，回放里不能模拟下单 | [#163] | [KB-home]; [ATAS-replay] |
+| 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 部分 | 图表回放（照 TradingView 的 Bar Replay，#251）：图表工具条的回放按钮、底部控制条；单图或全部图表；只能回放模拟市场，回放里不能模拟下单 | [#163] | [KB-home]; [ATAS-replay] |
 | 12 | Connection | 连接管理（配置交易账户与行情源） | 部分 | 菜单 › 连接：只有行情源（模拟行情）开关；交易账户等后端 | [#172] | [KB-home]; [KB-connwin] |
 | 13 | Workspaces | 工作区窗口（保存工作层与窗口集合） | 有 | 工作区：分格、标签、联动组；菜单 › 工作区 › 工作区管理（添加、加载、导入、导出） | — | [KB-home]; [KB-ws] |
 | 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私）；画图 Worker 里的错误还没转进来 | [#160] | [KB-home]; [CL-12] |
@@ -185,7 +185,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 103 | OHLC info toggle / status line colors | OHLC 信息条（可关闭；状态行数字可着色（7.0.9/8.0.13）） | 有 | 来源 › 紧凑图例（隐藏开高低收）；涨跌按涨跌色 | — | [CL-709]; [CL-13] |
 | 104 | Instrument selector + window group | 品种选择/联动组（换品种时同组窗口同步） | 有 | 工具条品种块 + Group 联动组，同组换品种 | — | [KB-chartwin]; [KB-link] |
 | 105 | Instrument full name in header | 标题显示全名（8.0.13） | 没有 | 品种块与图例只写交易所 + 代码 | [#161] | [CL-13] |
-| 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时顶栏琥珀色徽标；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#163] | [CL-15]; [KB-cross]; [CL-14] |
+| 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时图表状态区写「回放 · 暂停 / ×速度」（顶栏不再挂徽标）；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#163] | [CL-15]; [KB-cross]; [CL-14] |
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
 | 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按图表时区）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期框是浏览器自带的，没有双月日历 | [#161] | [KB-chartwin]; [CL-15] |
@@ -790,7 +790,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 25 | Alerts: Selection Background Color / Highlight full row | 告警高亮 | 有 | 每条的底色、整行高亮开关 | — | [KB-tapealert] |
 | 26 | Alerts: Enable Sound Alert / Sound File | 告警声音（sounds 文件夹） | 部分 | 每条可「响一声」，选低 / 中 / 高三个音高；不能选声音文件 | [#165] | [KB-tapealert] |
 | 27 | Templates (Add / Save) | 成交带模板 | 有 | 工具条模板（九个动作） | — | [KB-tape] |
-| 28 | Historical mode (via Linked Windows) | 历史模式（图上两点选区间、Esc 重选、←→ 平移） | 没有 | 不能在图上选一段看那段的成交；市场回放时磁带跟着回放走是另一回事 | [#165] | [KB-histmode] |
+| 28 | Historical mode (via Linked Windows) | 历史模式（图上两点选区间、Esc 重选、←→ 平移） | 没有 | 不能在图上选一段看那段的成交；行情回放时全部图表范围内磁带跟着回放走是另一回事 | [#165] | [KB-histmode] |
 | 29 | Real Time mode (Linked Windows) | 实时模式 | 有 | 默认实时；同联动组换品种跟着换 | — | [KB-histmode] |
 | 30 | Freeze Feature (plan) | 冻结功能（Plus 起） | 有 | 工具条「冻结」（画面停住、成交照收）；不分资费 | — | [ATAS-pricing] |
 | 31 | Bid/Ask Tape: Time | 时间 | 有 | Bid/Ask Tape › 时间列 | — | [KB-batape] |
@@ -914,7 +914,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 8. Market Replay; Statistics / Trading Journal（回放与交易统计）
 
-回放对应「市场回放」面板（`src/panels/market-replay/`）与 `src/connections/replay.ts`、顶栏 `ReplayBadge`：回放是全局的，选起点（UTC）后模拟市场按 ×1–×60 重放，模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
+回放对应图表工具条上的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx` 等，照 TradingView 的 Bar Replay，#251）与 `src/connections/replay.ts`：点图上一根 K 线、选日期或随机 K 线定起点（UTC），模拟市场按 ×1–×60 一步一步重放；范围选「单图」只有这张图走，选「全部图表」时模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -922,18 +922,18 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 2 | Data mode: Ticks + generated DOM | 真实逐笔+生成盘口 | 等后端 | 要真实历史逐笔 | [#173] | [ATAS-replay] |
 | 3 | Data mode: Ticks + DOM | 真实逐笔+L2（最精确） | 部分 | 回放模拟市场的逐笔 + 盘口；真实行情的历史逐笔与盘口等后端（面板里写明） | [#163] | [ATAS-replay] |
 | 4 | Playback speed x1–x1000 | 回放倍速 | 部分 | ×1、×2、×5、×10、×30、×60（`REPLAY_SPEEDS`），最高 60 倍 | [#163] | [ATAS-replay] |
-| 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 市场回放面板：播放 / 暂停、停止、随时换速度 | — | [ATAS-replay] |
-| 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数 | — | [ATAS-replay] |
-| 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 有 | 图表（含足迹、非时间柱、指标）、市场深度、磁带、热力图等都跟回放时刻走；回放时图表不显示 K 线倒计时 | — | [ATAS-replay] |
+| 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
+| 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数；范围选「全部图表」时各图同步 | — | [ATAS-replay] |
+| 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |
 | 8 | Replay Account + statistics | 回放账户（回放交易进统计；T 键开 Chart Trader） | 等后端 | 要下单通道与账户 | [#172] | [ATAS-replay-blog] |
-| 9 | Reimagined Replay (compact control strip) | 紧凑控制条（可放屏幕任意处，Classic 8.0.15） | 部分 | 控制在「市场回放」面板里，可放任意格子，但占一格、不能浮动；顶栏另挂琥珀色回放徽标 | [#163] | [CL-15] |
-| 10 | Module picker (Chart / Smart DOM / Smart Tape / Heatmap) | 首次选模块（再选品种） | 没有 | 建议不做：我们回放整个市场，所有面板一起跟着走，不用先选模块 | [#171] | [CL-15] |
+| 9 | Reimagined Replay (compact control strip) | 紧凑控制条（可放屏幕任意处，Classic 8.0.15） | 部分 | 控制条在发起回放那张图的底部（照 TradingView），不能浮动、不能放到别处 | [#163] | [CL-15] |
+| 10 | Module picker (Chart / Smart DOM / Smart Tape / Heatmap) | 首次选模块（再选品种） | 没有 | 建议不做：范围选「全部图表」时所有面板一起跟着走，不用先选模块 | [#171] | [CL-15] |
 | 11 | Playback modes Bar / Period / Date | 步进模式 | 部分 | 只有按日期时刻起播（Date）；没有按柱、按时段步进 | [#172] | [CL-15] |
 | 12 | Progress bar navigation | 进度条 | 部分 | 有进度条（起点到现在），只显示，不能拖动跳转 | [#172] | [CL-15] |
 | 13 | Replay in ATAS X (standard view) | X 中回放（8.0.15） | 有 | 回放就在主界面里，面板照常布局 | — | [CL-15] |
 | 14 | Cross-trading in replay | 回放交叉交易（8.0.15） | 等后端 | 要下单通道 | [#172] | [CL-15] |
 | 15 | Open Interest streaming in replay | 回放 OI 流（8.0.15） | 等后端 | 要持仓量历史序列 | [#173] | [CL-15] |
-| 16 | Historical status in chart header | 标题历史状态（8.0.15） | 部分 | 顶栏琥珀色「回放 · 速度 · 时刻 UTC」徽标一直挂着；图表标题里没有 | [#163] | [CL-15] |
+| 16 | Historical status in chart header | 标题历史状态（8.0.15） | 有 | 图表状态区写「回放 · 暂停 / ×速度」，指上去看回放时刻 UTC，跟随回放的每张图都有 | — | [CL-15] |
 | 17 | Connection settings locked during replay | 回放锁连接（8.0.15；8.0.14 回放中禁换品种） | 没有 | 建议不做：回放源独立于实时连接，回放中换品种、开关连接都不影响回放 | [#171] | [CL-15]; [CL-14] |
 | 18 | Loop playback | 循环播放（8.0.12） | 没有 | 放到追上现在就停 | [#172] | [CL-12] |
 | 19 | Replay time zone selection | 回放时区（8.0.12） | 没有 | 起点与读数只用 UTC | [#163] | [CL-12] |

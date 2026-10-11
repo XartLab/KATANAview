@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
@@ -100,6 +101,8 @@ export type PanelAction =
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
+  /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
+  | { type: 'replaySession'; session: ReplaySave | null }
   | {
       type: 'template'
       op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'

@@ -114,6 +114,33 @@ describe('模拟数据源', () => {
     expect(active()).toBe(0)
   })
 
+  it('实时 K 线：时钟一下走过好几根（回放一步跳几根）时，中间的每一根都推，按时间先后，不漏', () => {
+    const { clock, advance } = manualClock(Date.UTC(2026, 9, 6, 12, 34, 0))
+    const received: Bar[] = []
+    createSimFeed(clock).subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => received.push(bar))
+    const first = received[0].time
+    advance(3 * 60_000)
+    // 上一根最后的样子、中间两根、现在这一根。
+    const fresh = received.slice(1).map((bar) => bar.time)
+    expect(fresh).toEqual([first, first + 60_000, first + 120_000, first + 180_000])
+    // 中间走完的那几根是完整的一分钟，跟直接取历史的一样。
+    const history = createSimFeed(clock).getBars({ symbol: SIM1, interval: 'M1', limit: 4, signal: signal() })
+    return history.then((bars) => {
+      for (const bar of received.slice(2, 4)) expect(bar).toEqual(bars.find((item) => item.time === bar.time))
+    })
+  })
+
+  it('实时逐笔：时钟一下跳得很远时，只补推最近十分钟的成交，不一次算出几十万笔', () => {
+    const { clock, advance } = manualClock(START)
+    const batches: Trade[][] = []
+    createSimFeed(clock).subscribeTrades!({ symbol: SIM1 }, (trades) => batches.push(trades))
+    advance(3_600_000)
+    const pushed = batches.flat()
+    expect(pushed.length).toBeGreaterThan(0)
+    expect(pushed[0].time).toBeGreaterThanOrEqual(START + 3_600_000 - 600_000)
+    expect(pushed.at(-1)!.time).toBeLessThanOrEqual(START + 3_600_000)
+  })
+
   it('逐笔历史：按时间段取；取消的请求会抛出', async () => {
     const feed = createSimFeed(manualClock(START).clock)
     const trades = await feed.getTrades!({ symbol: SIM1, end: START - 1000, limit: 300, signal: signal() })

@@ -213,14 +213,20 @@ export function toggleFavorite(value: unknown, key: string): string[] {
 
 /** 切到一个周期（点一行、点工具条上的收藏、数字键都走这里）。类型最后改，免得先换了种类还带着上一种的大小。 */
 export function chooseInterval(ctx: PanelContext, interval: Interval) {
-  if (interval.kind === 'time') {
-    set(ctx, 'barType', 'time')
-    set(ctx, 'timeframe', interval.id)
-    return
-  }
-  set(ctx, 'barSize', interval.size)
-  if (interval.kind === 'reversal') set(ctx, 'reversalValue', interval.value)
-  set(ctx, 'barType', interval.kind)
+  for (const [key, value] of intervalSettings(interval)) set(ctx, key, value)
+}
+
+/** 切到一个周期要改的几项设置（按这个先后改；别的面板用 panelAction 改时也是这几项）。 */
+export function intervalSettings(interval: Interval): [string, string | number][] {
+  if (interval.kind === 'time')
+    return [
+      ['barType', 'time'],
+      ['timeframe', interval.id],
+    ]
+  const out: [string, string | number][] = [['barSize', interval.size]]
+  if (interval.kind === 'reversal') out.push(['reversalValue', interval.value])
+  out.push(['barType', interval.kind])
+  return out
 }
 
 /**

@@ -45,6 +45,31 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState('not json')).toBeNull()
   })
 
+  it('回放会话跟着工作区存档：存、读回、清掉；形状不对的读不出', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const session = {
+      scope: 'all',
+      symbol: 'BTCUSDT@binance',
+      timeframe: 'M5',
+      start: 1000,
+      time: 5000,
+      step: null,
+      speed: 10,
+      peers: [],
+    }
+    expect(controller.panelAction(id, { type: 'replaySession', session: session as never })).toEqual({ ok: true })
+    expect(controller.store.state.workspace.workspaces[0].replay).toEqual(session)
+    const raw = storage.data.get(WORKSPACE_STORAGE_KEY)!
+    expect(decodeWorkspaceState(raw)!.workspaces[0].replay).toEqual(session)
+    const broken = JSON.parse(raw)
+    broken.workspaces[0].replay = { ...session, speed: -1 }
+    expect(decodeWorkspaceState(JSON.stringify(broken))!.workspaces[0].replay).toBeUndefined()
+    controller.panelAction(id, { type: 'replaySession', session: null })
+    expect(controller.store.state.workspace.workspaces[0].replay).toBeUndefined()
+    expect(decodeWorkspaceState(storage.data.get(WORKSPACE_STORAGE_KEY)!)!.workspaces[0].replay).toBeUndefined()
+  })
+
   it('联动组：同组面板共用品种，加入组时继承组内品种', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!

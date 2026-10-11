@@ -15,7 +15,6 @@ import { AlertToasts } from './AlertToasts'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
 import { PendingOrders } from './PendingOrders'
-import { ReplayBadge } from './ReplayBadge'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -287,7 +286,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             ))}
           </nav>
         )}
-        <ReplayBadge />
         <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
         <PendingOrders controller={controller} />
         <TradeLockToggle controller={controller} />

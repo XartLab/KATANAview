@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 16 | 9 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 34 | 23 | 27 | 6 | 1 |
-| 7. Other chart experience（其他） | 25 | 6 | 4 | 14 | 1 | 0 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 23 | 26 | 6 | 1 |
+| 7. Other chart experience（其他） | 25 | 13 | 3 | 8 | 1 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **120** | **84** | **439** | **120** | **1** |
+| **合计** | **764** | **128** | **83** | **432** | **120** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -785,7 +785,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 14 | Indicator templates button | 指标模板按钮 | 部分 | 工具条「模板」存整套设置（含指标）；没有只存指标的模板 | [#160] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、自选行菜单；图表工具条没有告警按钮，没有价格轴 +、画图告警 | [#156] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
-| 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 市场回放面板（market-replay），见第 7 节 | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx`），细项见第 7 节；回放里交易等后端 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 18 | Create new layout | 新建布局 | 有 | 工作区标签「添加」/ 工作区管理「添加」（最多 8 个） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 19 | Save layout | 保存布局（Ctrl/Cmd+S；有改动时布局名下出现 "Save"） | 有 | 改动自动存本机；工作区管理有「保存」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -831,7 +831,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 59 | Shortcut: Ctrl+Alt+H | 隐藏全部画图 | 部分 | 我们的 Ctrl+Alt+H 是「全部隐藏」（绘图加指标），TV 只隐藏绘图 | [#156] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 60 | Shortcut: Ctrl+K | 命令搜索 | 没有 | — | [#160] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 61 | Shortcut: Ctrl+S | 保存布局 | 没有 | 工作区改动自动存，没有 Ctrl+S | [#160] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 没有 | — | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#160] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 64 | Shift+click measure | Shift 点击测量 | 没有 | — | [#161] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键：重置视图、在某价加告警、添加指标、对象树、删除 / 隐藏 / 比例 / 模板子菜单、设置；复制价格、交易置灰，「锁定纵向光标」只是入口（lockCursor 没人读）；缺「指标应用到整个布局」等 | [#162] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
@@ -866,19 +866,19 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Bar Replay: Select bar | 选起点K线（鼠标变成带剪刀的蓝色竖线，点击定起点） | 没有 | — | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 2 | Bar Replay: Select date… | 选日期 | 有 | 市场回放面板「起始时刻（UTC）」，到分钟 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 3 | Bar Replay: Select the first available day | 从最早数据开始 | 没有 | — | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 4 | Bar Replay: Random bar | 随机起点 | 没有 | — | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 5 | Bar Replay: Play / Pause | 播放/暂停（Shift+↓） | 有 | 市场回放面板「播放 / 暂停」；没有 Shift+↓ | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 6 | Bar Replay: Forward | 前进一根（Shift+→） | 没有 | — | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 7 | Bar Replay: speed | 回放速度（9 档） | 部分 | ×1 / 2 / 5 / 10 / 30 / 60 六档（connections/replay.ts REPLAY_SPEEDS） | [#163] | https://www.tradingview.com/features/ |
-| 8 | Bar Replay: update interval | 更新粒度（可选更新间隔；有分钟级和秒级历史） | 没有 | — | [#163] | https://www.tradingview.com/features/ |
-| 9 | Bar Replay: Jump to real-time | 回到实时 | 有 | 市场回放面板「停止」即回到实时；追上现在自动停 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 10 | Bar Replay: Continue / session memory | 续播（保存品种、周期、最后一根、回放状态；不保存图表类型和样式） | 没有 | 回放状态不存档，刷新就没了 | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 11 | Bar Replay: current chart / All charts | 单图/全部图回放（多图按时间同步；大周期等小周期） | 部分 | 回放是全局的：模拟市场上所有面板一起跟；不能只回放一张图 | [#163] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 1 | Bar Replay: Select bar | 选起点K线（鼠标变成带剪刀的蓝色竖线，点击定起点） | 有 | 进回放后鼠标是剪刀，所在那根柱上画蓝色竖线，点一下就从那根开始；回放中能重选 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 2 | Bar Replay: Select date… | 选日期 | 有 | 控制条「选择日期…」：日期加时刻（UTC），落在哪根柱就从哪根开始；晚于最新一根给原因 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 3 | Bar Replay: Select the first available day | 从最早数据开始 | 有 | 「选第一个可用日」；选的日期早于最早数据时也跳到第一根可用的 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 4 | Bar Replay: Random bar | 随机起点 | 有 | 控制条「随机 K 线」：最早数据到最新一根之间随机一根 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 5 | Bar Replay: Play / Pause | 播放/暂停（Shift+↓） | 有 | 控制条「播放 / 暂停」与 Shift+↓；选好起点后先是暂停的 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 6 | Bar Replay: Forward | 前进一根（Shift+→） | 有 | 控制条「前进一根」与 Shift+→：推进一个回放周期 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 7 | Bar Replay: speed | 回放速度（9 档） | 部分 | ×1 / 2 / 5 / 10 / 30 / 60 六档（connections/replay.ts REPLAY_SPEEDS），每秒走几步；TradingView 的具体档位帮助中心没写，待核对 | [#163] | https://www.tradingview.com/features/ |
+| 8 | Bar Replay: update interval | 更新粒度（可选更新间隔；有分钟级和秒级历史） | 有 | 控制条「回放周期」：自动选择（单图用图表周期，全部图表取各图能整除的最大周期）或手选；秒级图最小 1 秒，分钟和日线最小 1 分钟，周线、月线只有 1 天 | — | https://www.tradingview.com/features/ |
+| 9 | Bar Replay: Jump to real-time | 回到实时 | 有 | 控制条「跳回实时」，不留会话；追上现在自动停 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 10 | Bar Replay: Continue / session memory | 续播（保存品种、周期、最后一根、回放状态；不保存图表类型和样式） | 有 | 退出（X）时会话存进工作区（随工作区存档），再按回放按钮时控制条有「继续」：品种、周期、回放时刻、速度回到当时（全部图表时每张参与的图的品种与周期也都回到当时），暂停着 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 11 | Bar Replay: current chart / All charts | 单图/全部图回放（多图按时间同步；大周期等小周期） | 有 | 控制条「单图 / 全部图表」：单图只有发起的图走；全部图表时各图同步，市场深度、磁带、热力图也跟着走 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 12 | Bar Replay: replay trading | 回放中交易（订单按实时数据执行（Paper Trading 与券商）） | 等后端 | 要账户与下单 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 13 | Bar Replay: unsupported chart types | 不支持的类型（Renko、Kagi、PnF、Range、Line break、Volume footprint、TPO、价差图、tick 周期） | 有 | 限制项：我们回放时足迹、TPO、非时间柱照常（订单流 Worker 也接回放，flow-worker.ts）；没在浏览器逐个验证 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 13 | Bar Replay: unsupported chart types | 不支持的类型（Renko、Kagi、PnF、Range、Line break、Volume footprint、TPO、价差图、tick 周期） | 有 | 我们有的 Renko、Range、足迹、TPO 不能进回放，按钮置灰并写原因；Kagi、PnF、Line break、价差图、tick 周期我们没有 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 14 | Bar Replay: indicators recalc | 指标随回放重算（Regression trend 和 FRVP 在回放中不可用） | 有 | 指标按回放出来的柱照常算 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000745201/ |
 | 16 | Technical indicators rating | 技术评级视图 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000614331/ |
