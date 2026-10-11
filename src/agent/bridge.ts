@@ -142,9 +142,11 @@ export function createAgentApi(controller: ConsoleController) {
      */
     ledger: {
       status: () => {
-        const { status, version, formatFound } = controller.ledger.store.state
-        return { status, version, formatFound }
+        const { status, version, formatFound, exported } = controller.ledger.store.state
+        return { status, version, formatFound, exported }
       },
+      /** 整库导出成带版本的 JSON 文本。台账因格式对不上锁住时也能导。导入与重置不在这里：只给人（界面）。 */
+      export: () => controller.ledger.exportAll(),
       read: (query: LedgerQuery) => controller.ledger.query(query),
       action: (action: LedgerAction): LedgerResult => {
         const result = controller.ledgerAction(action, 'agent')

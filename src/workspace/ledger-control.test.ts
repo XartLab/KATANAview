@@ -63,3 +63,15 @@ describe('台账：控制器与 Agent 接口', () => {
     })
   })
 })
+
+describe('台账：整库导出导入的发起者', () => {
+  it('Agent 能导出（读），但接口上没有导入与重置；状态里有 exported', async () => {
+    const { controller, api } = await setup()
+    controller.ledgerAction({ type: 'account.create', name: '手工', currency: 'USDT' })
+    expect(api.ledger.status().exported).toBe(false)
+    const out = await api.ledger.export()
+    expect(out).toMatchObject({ ok: true, counts: { accounts: 1 } })
+    expect(api.ledger.status().exported).toBe(true)
+    expect(Object.keys(api.ledger).sort()).toEqual(['action', 'export', 'read', 'status'])
+  })
+})

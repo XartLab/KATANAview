@@ -1,0 +1,219 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { openDB } from 'idb'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import type { TradeInput } from './actions'
+import { parseBackup } from './backup'
+import { openIdbPort } from './idb-store'
+import { createLedger, type Ledger } from './ledger-store'
+import { createMemoryPort, type LedgerPort } from './port'
+import { BTC_PERP, ETH_PERP, T0, trade, usdt } from './test-data'
+import { LEDGER_FORMAT, RECORD_KINDS, type LedgerRecords } from './types'
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory()
+})
+
+let counter = 0
+const make = async (port: LedgerPort) => {
+  const ledger = createLedger({
+    open: () => Promise.resolve(port),
+    now: () => T0 + 24 * 3600_000,
+    newId: () => `id${++counter}`,
+  })
+  await ledger.ready
+  return ledger
+}
+
+/** 每种记录都有：账户、两个品种、含手续费的成交、委托、资金流水，一个人工应用的批次、一个 Agent 的待确认批次、一个已撤销的批次。 */
+async function populate(ledger: Ledger) {
+  const created = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui')
+  const id = (created as { id: string }).id
+  ledger.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
+  ledger.action({ type: 'instrument.upsert', spec: ETH_PERP }, 'ui')
+  ledger.action(
+    {
+      type: 'cashflow.add',
+      account: id,
+      cashflows: [{ time: T0, kind: 'deposit', currency: 'USDT', amount: '1000.5' }],
+    },
+    'ui',
+  )
+  const filled = ledger.action(
+    {
+      type: 'trade.add',
+      account: id,
+      trades: [
+        trade(1, 'buy', '2', '100.2', { fees: [usdt('0.4')] }),
+        trade(2, 'sell', '2', '101.5', { fees: [usdt('0.6')] }),
+      ] as TradeInput[],
+    },
+    'ui',
+  )
+  expect(filled, JSON.stringify(filled)).toMatchObject({ ok: true })
+  ledger.action(
+    {
+      type: 'order.add',
+      account: id,
+      orders: [
+        {
+          instrument: BTC_PERP.ref,
+          side: 'buy',
+          type: 'limit',
+          qty: '1',
+          price: '99',
+          createdAt: T0,
+          endedAt: T0 + 1000,
+          state: 'canceled',
+        },
+      ],
+    } as never,
+    'ui',
+  )
+  ledger.action({ type: 'trade.add', account: id, trades: [trade(3, 'buy', '1', '102')] as TradeInput[] }, 'agent')
+  const undone = ledger.action(
+    { type: 'trade.add', account: id, trades: [trade(4, 'buy', '1', '103')] as TradeInput[] },
+    'ui',
+  ) as { batchId?: string }
+  if (undone.batchId) ledger.action({ type: 'batch.undo', batch: undone.batchId }, 'ui')
+  await ledger.flush()
+  return id
+}
+
+/** 派生结果里带记录的 rev，导入时重新盖，比较时去掉。 */
+const noRev = (value: unknown): unknown[] | Record<string, unknown[]> =>
+  JSON.parse(JSON.stringify(value), (key, v) => (key === 'rev' ? 0 : v))
+
+const keyOf = (row: { id?: string; ref?: string }) => row.id ?? row.ref ?? ''
+
+/** 导出的记录，去掉导入时重新盖的 rev，按 id 排序，方便逐条比。 */
+async function snapshot(ledger: Ledger): Promise<LedgerRecords> {
+  const out = await ledger.exportAll()
+  if (!out.ok) throw new Error(out.message)
+  const parsed = parseBackup(out.json)
+  if (!parsed.ok) throw new Error(parsed.message)
+  const records = parsed.records as unknown as Record<string, Array<{ id?: string; ref?: string; rev?: number }>>
+  for (const kind of RECORD_KINDS)
+    records[kind] = records[kind].map((row) => ({ ...row, rev: 0 })).sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
+  return records as unknown as LedgerRecords
+}
+
+const ports: Array<[string, () => Promise<LedgerPort>]> = [
+  ['内存', () => Promise.resolve(createMemoryPort())],
+  ['IndexedDB', () => openIdbPort()],
+]
+
+describe.each(ports)('整库导出导入（%s）', (_name, openPort) => {
+  it('导出、清空、导入：前后逐条一致，持仓与配对也一样；别的标签页重开也读得到', async () => {
+    const port = await openPort()
+    const ledger = await make(port)
+    const id = await populate(ledger)
+    const before = await snapshot(ledger)
+    for (const kind of RECORD_KINDS) expect(before[kind].length, kind).toBeGreaterThan(0)
+    const derivedBefore = noRev({
+      positions: ledger.query({ kind: 'positions', account: id }),
+      matches: ledger.query({ kind: 'matches', account: id }),
+      pending: ledger.query({ kind: 'trades', account: id, pending: true }),
+    })
+    const exported = await ledger.exportAll()
+    if (!exported.ok) throw new Error(exported.message)
+
+    expect(await ledger.reset()).toMatchObject({ ok: true })
+    for (const kind of RECORD_KINDS) expect(ledger.query({ kind } as never), kind).toHaveLength(0)
+    expect(await ledger.importAll(exported.json)).toMatchObject({ ok: true })
+
+    expect(await snapshot(ledger)).toEqual(before)
+    expect(
+      noRev({
+        positions: ledger.query({ kind: 'positions', account: id }),
+        matches: ledger.query({ kind: 'matches', account: id }),
+        pending: ledger.query({ kind: 'trades', account: id, pending: true }),
+      }),
+    ).toEqual(derivedBefore)
+    expect((derivedBefore as unknown as Record<string, unknown[]>).matches.length).toBeGreaterThan(0)
+
+    // 落盘了：重开一个台账读同一个库，内容还在
+    await ledger.flush()
+    if (_name === 'IndexedDB') {
+      const reopened = await make(await openPort())
+      expect(await snapshot(reopened)).toEqual(before)
+    }
+  })
+
+  it('重置：有数据而没导出过就拒绝；导出过、或明确放弃才清；导出后又改了就再要求导出', async () => {
+    const ledger = await make(await openPort())
+    await populate(ledger)
+    expect(await ledger.reset()).toMatchObject({ ok: false, message: expect.stringContaining('导出') })
+    expect(ledger.query({ kind: 'accounts' })).toHaveLength(1)
+
+    await ledger.exportAll()
+    ledger.action({ type: 'account.create', name: '另一个', currency: 'USDT' }, 'ui')
+    expect(ledger.store.state.exported).toBe(false)
+    expect(await ledger.reset()).toMatchObject({ ok: false })
+
+    expect(await ledger.reset({ discard: true })).toMatchObject({ ok: true })
+    expect(ledger.query({ kind: 'accounts' })).toHaveLength(0)
+    // 空台账随时能重置
+    expect(await ledger.reset()).toMatchObject({ ok: true })
+  })
+
+  it('导入只进空台账；不是备份、版本不对、结构坏了都拒绝，台账原样', async () => {
+    const source = await make(await openPort())
+    await populate(source)
+    const out = await source.exportAll()
+    if (!out.ok) throw new Error(out.message)
+
+    // 源和目标共用同一个 IndexedDB 名字，目标用独立的内存口
+    const target = await make(createMemoryPort())
+    expect(await target.importAll('不是 json')).toMatchObject({ ok: false })
+    expect(await target.importAll('{"kind":"别的"}')).toMatchObject({ ok: false })
+    const wrongVersion = JSON.stringify({ ...JSON.parse(out.json), version: LEDGER_FORMAT + 1 })
+    expect(await target.importAll(wrongVersion)).toMatchObject({ ok: false, message: expect.stringContaining('版本') })
+    const broken = JSON.parse(out.json)
+    broken.records.trades[0].accountId = 'nope'
+    expect(await target.importAll(JSON.stringify(broken))).toMatchObject({ ok: false })
+    expect(target.query({ kind: 'accounts' })).toHaveLength(0)
+
+    expect(await target.importAll(out.json)).toMatchObject({ ok: true })
+    expect(await target.importAll(out.json)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('已经有记录'),
+    })
+  })
+})
+
+describe('台账锁住时', () => {
+  it('能导出库里原样的记录（版本写库里的）；不能导入；重置要先导出；导出的旧版本文件新代码不收', async () => {
+    const port = await openIdbPort()
+    const first = await make(port)
+    await populate(first)
+    const expected = await snapshot(first)
+    port.close()
+    const db = await openDB('katana.console.ledger', 1)
+    await db.put('meta', { key: 'format', value: LEDGER_FORMAT + 1 })
+    db.close()
+
+    const locked = await make(await openIdbPort())
+    expect(locked.store.state).toMatchObject({ status: 'locked', formatFound: LEDGER_FORMAT + 1 })
+    expect(await locked.importAll('{}')).toMatchObject({ ok: false })
+    expect(await locked.reset()).toMatchObject({ ok: false })
+
+    const out = await locked.exportAll()
+    if (!out.ok) throw new Error(out.message)
+    expect(out.version).toBe(LEDGER_FORMAT + 1)
+    const file = JSON.parse(out.json)
+    expect(file.version).toBe(LEDGER_FORMAT + 1)
+    expect(file.counts.trades).toBe(expected.trades.length)
+    for (const kind of RECORD_KINDS)
+      expect(file.records[kind].map((row: { id?: string; ref?: string }) => keyOf(row)).sort(), kind).toEqual(
+        expected[kind].map(keyOf),
+      )
+    expect(parseBackup(out.json)).toMatchObject({ ok: false })
+    expect(locked.store.state.exported).toBe(true)
+
+    // 导出过了，人才能重置；之后台账可写，库里是空的
+    expect(await locked.reset()).toMatchObject({ ok: true })
+    expect(locked.store.state.status).toBe('ready')
+    expect(locked.action({ type: 'account.create', name: 'y', currency: 'USDT' }, 'ui').ok).toBe(true)
+  })
+})

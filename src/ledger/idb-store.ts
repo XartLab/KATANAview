@@ -77,6 +77,17 @@ export async function openIdbPort(): Promise<LedgerPort> {
       }
       return { format, records, rev }
     },
+    async dump() {
+      const format = await readMeta(db, 'format')
+      const rev = (await readMeta(db, 'rev')) ?? 0
+      const records = emptyRecords()
+      for (const kind of RECORD_KINDS) {
+        const all = (await db.getAll(kind)) as { deletedAt?: number | null }[]
+        for (const record of all)
+          if (record.deletedAt === null || record.deletedAt === undefined) (records[kind] as unknown[]).push(record)
+      }
+      return { format, records, rev }
+    },
     async commit(changes: Changes) {
       const kinds = RECORD_KINDS.filter((kind) => (changes[kind]?.length ?? 0) > 0)
       const tx = db.transaction([...kinds, 'meta'], 'readwrite')

@@ -13,6 +13,10 @@ export type PortLoad = {
 export type LedgerPort = {
   load: () => Promise<PortLoad>
   commit: (changes: Changes) => Promise<{ firstRev: number; lastRev: number }>
+  /**
+   * 整库原样读出，**不看格式版本**：库是旧格式（台账只读）时用来导出。只给活的记录（没有 deletedAt 或为 null）。
+   */
+  dump: () => Promise<PortLoad>
   /** rev 大于给定值的记录（含墓碑）。 */
   since: (rev: number) => Promise<{ changes: Changes; rev: number }>
   /** 清空整个库，格式记为当前版本（用户确认丢弃旧格式时用）。 */
@@ -49,6 +53,14 @@ export function createMemoryPort(initial?: { format?: number | null }): LedgerPo
           stores.get(kind)!.set(keyOf(kind, record), structuredClone(record))
         }
       return Promise.resolve({ firstRev, lastRev: rev })
+    },
+    dump: () => {
+      const records = emptyRecords()
+      for (const kind of RECORD_KINDS)
+        for (const record of stores.get(kind)!.values())
+          if (record.deletedAt === null || record.deletedAt === undefined)
+            (records[kind] as unknown[]).push(structuredClone(record))
+      return Promise.resolve({ format, records, rev })
     },
     since: (from) => {
       const changes: Changes = {}

@@ -165,7 +165,11 @@ describe('IndexedDB 存储', () => {
     const check = await openDB('katana.console.ledger', 1)
     expect(await check.count('accounts')).toBe(1)
     check.close()
-    await ledger.reset()
+    // 没导出过就不让清（不静默清库）；先导出再清
+    expect(await ledger.reset()).toMatchObject({ ok: false, message: expect.stringContaining('导出') })
+    expect(await openDB('katana.console.ledger', 1).then((d) => d.count('accounts'))).toBe(1)
+    expect((await ledger.exportAll()).ok).toBe(true)
+    expect(await ledger.reset()).toMatchObject({ ok: true })
     expect(ledger.store.state.status).toBe('ready')
     expect(ledger.action({ type: 'account.create', name: 'y', currency: 'USDT' }, 'ui').ok).toBe(true)
   })

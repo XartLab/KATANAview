@@ -1,9 +1,10 @@
 import { createStore } from '@tanstack/react-store'
+import { parseBackup, serializeBackup } from './backup'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions'
 import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data'
 import { createDerivation } from './derive'
 import { createMemoryPort, type LedgerPort } from './port'
-import { LEDGER_FORMAT, type Changes, type Origin } from './types'
+import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types'
 
 // 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
 // loading / ready / unsaved / unavailable / locked。别的标签页写了东西（BroadcastChannel 通知），按 rev 从存储读增量并进来。
@@ -16,6 +17,8 @@ export type LedgerState = {
   version: number
   /** locked 时库里的格式版本。 */
   formatFound: number | null
+  /** 当前这份数据导出过了（之后再有改动就变回 false）：重置丢数据前要求导出过，或明确放弃。 */
+  exported: boolean
 }
 
 export type ChannelLike = {
@@ -53,14 +56,14 @@ export function createLedger(deps: LedgerDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const log = deps.log ?? (() => {})
-  const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null })
+  const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null, exported: false })
   let data: LedgerData = emptyData()
   let derivation = createDerivation(data)
   let port: LedgerPort | null = null
   let channel: ChannelLike | null = null
   let queue: Promise<unknown> = Promise.resolve()
 
-  const touch = () => store.setState((current) => ({ ...current, version: current.version + 1 }))
+  const touch = () => store.setState((current) => ({ ...current, version: current.version + 1, exported: false }))
   const setStatus = (status: LedgerStatus, formatFound: number | null = null) =>
     store.setState((current) => ({ ...current, status, formatFound }))
 
@@ -148,15 +151,75 @@ export function createLedger(deps: LedgerDeps) {
     return result
   }
 
-  /** 用户确认丢弃旧格式 / 想清空时用：清库，台账回到空白。 */
-  async function reset(): Promise<void> {
+  const liveCount = () =>
+    data.accounts.size +
+    data.instruments.size +
+    data.trades.size +
+    data.orders.size +
+    data.cashflows.size +
+    data.batches.size
+
+  /**
+   * 整库导出成一个带版本的 JSON（backup.ts）。台账锁住（库是别的格式）时也能导：从库里原样读出，版本写库里的那个。
+   * 读不用发起者区分：Agent 也能导出（读），导入与重置只给人：它们在 controller.ledger 上，不进 window.katana。
+   */
+  async function exportAll(): Promise<
+    { ok: true; json: string; version: number; counts: Record<string, number> } | { ok: false; message: string }
+  > {
     await ready
+    if (!port) return { ok: false, message: '台账还没准备好' }
+    let records: LedgerRecords
+    let version = LEDGER_FORMAT
+    if (store.state.status === 'locked') {
+      const raw = await port.dump()
+      records = raw.records
+      version = raw.format ?? store.state.formatFound ?? 0
+    } else {
+      records = emptyRecords()
+      for (const kind of RECORD_KINDS) (records[kind] as unknown[]).push(...structuredClone([...data[kind].values()]))
+    }
+    const counts: Record<string, number> = {}
+    for (const kind of RECORD_KINDS) counts[kind] = records[kind].length
+    store.setState((current) => ({ ...current, exported: true }))
+    return { ok: true, json: serializeBackup(records, version, now()), version, counts }
+  }
+
+  /** 从备份恢复：只收当前版本、结构对得上的，只进空台账（要覆盖先重置）。记录的 rev 在落盘时重新盖。 */
+  async function importAll(text: string): Promise<{ ok: boolean; message: string }> {
+    await ready
+    if (store.state.status === 'locked')
+      return { ok: false, message: '台账是旧格式，只读；先重置（需要先导出过）再导入' }
+    if (store.state.status === 'loading' || !port) return { ok: false, message: '台账还在加载，稍后再试' }
+    if (liveCount() > 0) return { ok: false, message: '台账里已经有记录；整库导入只进空台账，要覆盖先导出再重置' }
+    const parsed = parseBackup(text)
+    if (!parsed.ok) return parsed
+    const changes: Changes = parsed.records
+    applyChanges(data, changes)
+    touch()
+    persist(changes)
+    await queue
+    channel?.postMessage({ reset: true })
+    const total = RECORD_KINDS.reduce((sum, kind) => sum + parsed.records[kind].length, 0)
+    return { ok: true, message: `已导入 ${total} 条记录` }
+  }
+
+  /**
+   * 清库，台账回到空白。只由人主动做：有数据而这份数据没导出过时，要明确放弃（discard: true）才清；
+   * 旧格式锁住的库同理——这是 #236 决定 1 的底线，不静默清库。
+   */
+  async function reset(options: { discard?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+    await ready
+    if (!port) return { ok: false, message: '台账还没准备好' }
+    const hasData = store.state.status === 'locked' || liveCount() > 0
+    if (hasData && !store.state.exported && !options.discard)
+      return { ok: false, message: '这份台账还没导出过；先导出，或明确确认放弃（discard: true）' }
     queue = queue.then(() => port?.reset())
     await queue
     install(emptyData())
     setStatus(port ? 'ready' : 'unavailable')
     touch()
     channel?.postMessage({ reset: true })
+    return { ok: true, message: '台账已清空' }
   }
 
   function query(request: LedgerQuery): unknown[] {
@@ -226,6 +289,8 @@ export function createLedger(deps: LedgerDeps) {
     action,
     query,
     reset,
+    exportAll,
+    importAll,
     sync,
     /** 等排着的落盘都做完（测试、关页面前用）。 */
     flush: async () => {
