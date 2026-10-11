@@ -68,9 +68,18 @@ module.exports = {
     {
       name: 'app-ui-is-base',
       severity: 'error',
-      comment: 'ui 是组件卡的实现，只依赖 styles；不知道面板、工作区、外壳。',
+      comment:
+        'ui 是组件卡的实现，只依赖 styles 与最底层的 hotkeys（快捷键方块按平台显示键）；不知道面板、工作区、外壳。',
       from: { path: '^src/ui/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ui/|styles/)' },
+      to: { path: '^src/(?!ui/|styles/|hotkeys/)' },
+    },
+    {
+      name: 'app-hotkeys-is-base',
+      severity: 'error',
+      comment:
+        'hotkeys（快捷键表：动作、默认键、作用范围，以及按键匹配与显示）是跟 styles、logging 并列的最底层：各层都能读它，它自己不依赖应用里的任何目录。',
+      from: { path: '^src/hotkeys/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!hotkeys/)' },
     },
     {
       name: 'app-logging-is-base',

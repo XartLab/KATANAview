@@ -1,3 +1,4 @@
+import { hotkeyText } from '../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { Select } from '../../ui/Select'
@@ -73,7 +74,7 @@ export function RangeBar({ ctx }: { ctx: PanelContext }) {
       <button
         type="button"
         className="kc-range-btn kc-range-goto"
-        title="转到日期 Alt+G"
+        title={`转到日期 ${hotkeyText('chart.goToDate')}`}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
         <CalendarDays />

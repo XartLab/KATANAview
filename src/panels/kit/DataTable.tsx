@@ -1,3 +1,4 @@
+import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import {
@@ -255,16 +256,17 @@ export function DataTable<Row extends object>({
 
   const open = (row: Row) => onOpen?.(row)
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || event.altKey) return
-    if (event.ctrlKey || event.metaKey) {
-      const key = event.key.toLowerCase()
-      if (key === 'c') copy()
-      else if (key === 's') save()
-      else if (key === 'r') resetColumns()
-      else return
+    if (event.target !== event.currentTarget) return
+    const action = matchHotkey(event, ['table'])
+    if (action === 'table.copy') copy()
+    else if (action === 'table.save') save()
+    else if (action === 'table.resetColumns') resetColumns()
+    if (action === 'table.copy' || action === 'table.save' || action === 'table.resetColumns') {
       event.preventDefault()
       return
     }
+    // 其余的键是选行与导航：带 Alt、Ctrl、⌘ 的不是。
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
       event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
     ]
@@ -282,7 +284,7 @@ export function DataTable<Row extends object>({
       if (row) open(row.original)
       return
     }
-    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    if (action === 'table.contextMenu') {
       event.preventDefault()
       const target = (cursor !== null ? document.getElementById(rowDomId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
@@ -319,9 +321,9 @@ export function DataTable<Row extends object>({
   }
 
   const standard = (hasRows: boolean): MenuEntry[] => [
-    { type: 'item', label: '复制', keys: 'Ctrl+C', disabled: !hasRows, onSelect: copy },
-    { type: 'item', label: '导出 CSV…', keys: 'Ctrl+S', onSelect: save },
-    { type: 'item', label: '重置列', keys: 'Ctrl+R', onSelect: resetColumns },
+    { type: 'item', label: '复制', keys: hotkeyKeys('table.copy'), disabled: !hasRows, onSelect: copy },
+    { type: 'item', label: '导出 CSV…', keys: hotkeyKeys('table.save'), onSelect: save },
+    { type: 'item', label: '重置列', keys: hotkeyKeys('table.resetColumns'), onSelect: resetColumns },
   ]
   const entries = (): MenuEntry[] => {
     if (menuOn === 'panel' || targetRows().length === 0) {
@@ -387,7 +389,7 @@ export function DataTable<Row extends object>({
               role="grid"
               aria-multiselectable="true"
               aria-rowcount={modelRows.length + 1}
-              aria-label={`${label}：上下键挑一行，Ctrl+C 复制，Ctrl+S 导出，Ctrl+R 重置列，右键或 Shift+F10 打开菜单`}
+              aria-label={`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
               aria-activedescendant={cursor !== null ? rowDomId(cursor) : undefined}
             />
           }

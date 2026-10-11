@@ -1,0 +1,164 @@
+// 快捷键表：全应用所有键盘命令的唯一出处（#239 第一步）。动作 ID、中文名、分类、作用范围、默认键都写在这里；
+// 按键处理（match.ts 的 matchHotkey）、菜单与提示上标的键（hotkeyKeys / hotkeyText）都从这张表读，别处不再写死键。
+// 键的写法照 @tanstack/hotkeys：'Mod' 在 macOS 是 ⌘、别处是 Ctrl；字母用大写，其余用 KeyboardEvent.key 的名字（'ArrowLeft'、'Escape'、'F10'）。
+//
+// 不在这张表里的：控件自己的方向键与回车（列表、表格选行、标签条、分隔条、输入框里的 Enter / Esc、对话框的确认与取消）。
+// 它们是控件的 ARIA 操作约定，不是用户会去改的命令（ATAS 的 Hot keys 里也没有）。
+// 图表"直接打字开品种搜索"是兜底，不是一个键，也不在表里。
+//
+// 依赖：本目录是最底层（跟 styles、logging 并列），不依赖应用里的其他目录。
+
+/** 分类：设置窗口里分组的依据，顺序即显示顺序。分类名照 ATAS X 的 Hot keys，实际有的才列（出处待在 ATAS X 里核对，#239）。 */
+export const HOTKEY_CATEGORIES = {
+  global: '全局',
+  chart: '图表',
+  drawing: '绘图',
+  screenshot: '截图',
+  watchlist: '自选',
+  tape: '磁带',
+  table: '表格',
+} as const
+export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
+
+/** 作用范围：哪里按这个键才算数。global 是整个窗口；其余是对应那一类面板获得焦点时。 */
+export const HOTKEY_SCOPES = {
+  global: '全局',
+  chart: '图表面板',
+  table: '表格面板',
+  watchlist: '自选面板',
+  tape: '磁带面板',
+} as const
+export type HotkeyScope = keyof typeof HOTKEY_SCOPES
+
+export type HotkeyDef = {
+  /** 动作 ID：`<范围或模块>.<动作>`，稳定，将来个人偏好里按它存改过的键。 */
+  readonly id: string
+  readonly name: string
+  readonly category: HotkeyCategory
+  readonly scope: HotkeyScope
+  /** 默认键；第一个是菜单与提示上标的，其余是同一动作的别名。空数组 = 没有默认键。 */
+  readonly keys: readonly string[]
+}
+
+const WORKSPACE_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+/** 数字键 1–9、0 对应第 1–10 个收藏周期。 */
+const FAVORITE_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
+
+export const HOTKEYS = [
+  // 全局
+  ...WORKSPACE_DIGITS.map(
+    (n) =>
+      ({
+        id: `workspace.switch.${n}`,
+        name: `切到第 ${n} 个工作区`,
+        category: 'global',
+        scope: 'global',
+        keys: [`Mod+${n}`],
+      }) as const,
+  ),
+  { id: 'workspace.next', name: '下一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Tab'] },
+  { id: 'workspace.previous', name: '上一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Shift+Tab'] },
+
+  // 图表：视图
+  { id: 'chart.scrollLeft', name: '向左滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowLeft'] },
+  { id: 'chart.scrollRight', name: '向右滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowRight'] },
+  { id: 'chart.scrollLeftFar', name: '向左滚动 10 根', category: 'chart', scope: 'chart', keys: ['Alt+ArrowLeft'] },
+  { id: 'chart.scrollRightFar', name: '向右滚动 10 根', category: 'chart', scope: 'chart', keys: ['Alt+ArrowRight'] },
+  {
+    id: 'chart.scrollToRealtime',
+    name: '回到最新一根',
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Alt+Shift+ArrowRight'],
+  },
+  { id: 'chart.zoomIn', name: '放大', category: 'chart', scope: 'chart', keys: ['Mod+ArrowUp'] },
+  { id: 'chart.zoomOut', name: '缩小', category: 'chart', scope: 'chart', keys: ['Mod+ArrowDown'] },
+  { id: 'chart.resetView', name: '重置图表视图', category: 'chart', scope: 'chart', keys: ['Alt+R'] },
+  { id: 'chart.goToDate', name: '转到日期', category: 'chart', scope: 'chart', keys: ['Alt+G'] },
+  ...FAVORITE_DIGITS.map(
+    (digit) =>
+      ({
+        id: `chart.favorite.${digit}`,
+        name: `切到第 ${digit === '0' ? 10 : digit} 个收藏周期`,
+        category: 'chart',
+        scope: 'chart',
+        keys: [digit],
+      }) as const,
+  ),
+
+  // 图表：价格轴、图层、对话框
+  { id: 'chart.priceScalePercent', name: '价格轴：百分比', category: 'chart', scope: 'chart', keys: ['Alt+P'] },
+  { id: 'chart.priceScaleLog', name: '价格轴：对数', category: 'chart', scope: 'chart', keys: ['Alt+L'] },
+  { id: 'chart.invertScale', name: '价格轴：反转', category: 'chart', scope: 'chart', keys: ['Alt+I'] },
+  { id: 'chart.addAlert', name: '在现价添加告警', category: 'chart', scope: 'chart', keys: ['Alt+A'] },
+  { id: 'chart.heatmapLayer', name: '订单簿热力', category: 'chart', scope: 'chart', keys: ['Alt+Shift+H'] },
+  { id: 'chart.hideAll', name: '隐藏全部绘图和指标', category: 'chart', scope: 'chart', keys: ['Mod+Alt+H'] },
+  { id: 'chart.objects', name: '对象树', category: 'chart', scope: 'chart', keys: ['Alt+Shift+O'] },
+  { id: 'chart.indicators', name: '添加指标', category: 'chart', scope: 'chart', keys: ['/'] },
+  { id: 'chart.settings', name: '图表设置', category: 'chart', scope: 'chart', keys: ['?'] },
+
+  // 图表：图型（照 ATAS X 图表右键菜单的 Mode 子菜单）
+  { id: 'chart.type.candles', name: '图型：蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+C'] },
+  { id: 'chart.type.footprint', name: '图型：Footprint', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
+  { id: 'chart.type.hollow', name: '图型：空心蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+T'] },
+  { id: 'chart.type.line', name: '图型：线', category: 'chart', scope: 'chart', keys: ['Shift+L'] },
+  { id: 'chart.type.bars', name: '图型：美国线', category: 'chart', scope: 'chart', keys: ['Shift+B'] },
+  { id: 'chart.type.hidden', name: '图型：隐藏', category: 'chart', scope: 'chart', keys: ['Shift+H'] },
+  { id: 'chart.type.area', name: '图型：面积', category: 'chart', scope: 'chart', keys: ['Shift+M'] },
+  // 图表：Footprint 内容与显示方式
+  { id: 'chart.footprint.volume', name: '足迹内容：Volume', category: 'chart', scope: 'chart', keys: ['Alt+V'] },
+  { id: 'chart.footprint.trades', name: '足迹内容：Trades', category: 'chart', scope: 'chart', keys: ['Alt+T'] },
+  { id: 'chart.footprint.bidAsk', name: '足迹内容：Bid × Ask', category: 'chart', scope: 'chart', keys: ['Alt+B'] },
+  {
+    id: 'chart.footprint.deltaProfile',
+    name: '足迹显示：Delta Profile',
+    category: 'chart',
+    scope: 'chart',
+    keys: ['Alt+D'],
+  },
+
+  // 绘图（沿用 TradingView 的 Alt 组合；id 的最后一段是绘图工具的 id）
+  { id: 'chart.draw.horizontal-line', name: '水平线', category: 'drawing', scope: 'chart', keys: ['Alt+H'] },
+  { id: 'chart.draw.horizontal-ray', name: '水平射线', category: 'drawing', scope: 'chart', keys: ['Alt+J'] },
+  { id: 'chart.draw.cross-line', name: '十字线', category: 'drawing', scope: 'chart', keys: ['Alt+C'] },
+  { id: 'chart.draw.fib-retracement', name: '斐波那契回撤', category: 'drawing', scope: 'chart', keys: ['Alt+F'] },
+  { id: 'chart.draw.anchored-vwap', name: '锚定 VWAP', category: 'drawing', scope: 'chart', keys: ['Alt+W'] },
+  { id: 'chart.draw.rectangle', name: '矩形', category: 'drawing', scope: 'chart', keys: ['Alt+Shift+R'] },
+  { id: 'chart.cancelTool', name: '取消正在用的绘图工具', category: 'drawing', scope: 'chart', keys: ['Escape'] },
+
+  // 截图
+  { id: 'chart.screenshot', name: '图表截图', category: 'screenshot', scope: 'chart', keys: ['Mod+Shift+S'] },
+
+  // 自选
+  {
+    id: 'watchlist.remove',
+    name: '从列表移除所选',
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Delete', 'Backspace'],
+  },
+  {
+    id: 'watchlist.contextMenu',
+    name: '打开行菜单',
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Shift+F10', 'ContextMenu'],
+  },
+
+  // 磁带（智能磁带、Bid/Ask Tape）
+  { id: 'tape.clear', name: '清空成交', category: 'tape', scope: 'tape', keys: ['Mod+R'] },
+
+  // 表格（账户、仓位、订单、交易、日志等用 DataTable 的面板）
+  { id: 'table.copy', name: '复制所选行', category: 'table', scope: 'table', keys: ['Mod+C'] },
+  { id: 'table.save', name: '导出 CSV', category: 'table', scope: 'table', keys: ['Mod+S'] },
+  { id: 'table.resetColumns', name: '重置列', category: 'table', scope: 'table', keys: ['Mod+R'] },
+  {
+    id: 'table.contextMenu',
+    name: '打开行菜单',
+    category: 'table',
+    scope: 'table',
+    keys: ['Shift+F10', 'ContextMenu'],
+  },
+] as const satisfies readonly HotkeyDef[]
+
+export type HotkeyId = (typeof HOTKEYS)[number]['id']

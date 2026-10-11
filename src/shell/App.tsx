@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { matchHotkey } from '../hotkeys/match'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
@@ -39,19 +40,25 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // WorkspaceTabs 卡：⌘1–9 直达（Windows / Linux 用 Ctrl），Ctrl+Tab 循环。
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && /^[1-9]$/.test(event.key)) {
-        const target = state.workspaces[Number(event.key) - 1]
+      // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
+      const action = matchHotkey(event, ['global'])
+      if (action === null) return
+      if (action.startsWith('workspace.switch.')) {
+        const target = state.workspaces[Number(action.slice('workspace.switch.'.length)) - 1]
         if (target) {
           event.preventDefault()
           go(target.id)
         }
         return
       }
-      if (!event.ctrlKey || event.key !== 'Tab' || state.workspaces.length < 2) return
+      if (state.workspaces.length < 2) return
       event.preventDefault()
       const index = state.workspaces.findIndex((item) => item.id === workspaceId)
-      go(state.workspaces[(index + (event.shiftKey ? -1 : 1) + state.workspaces.length) % state.workspaces.length].id)
+      go(
+        state.workspaces[
+          (index + (action === 'workspace.previous' ? -1 : 1) + state.workspaces.length) % state.workspaces.length
+        ].id,
+      )
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

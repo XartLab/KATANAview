@@ -1,3 +1,4 @@
+import { hotkeyKeys, matchHotkey } from '../../hotkeys/match'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useEffect, type KeyboardEvent } from 'react'
 import type { PaintHandle } from './paint-client'
@@ -20,15 +21,15 @@ export const toggleFreeze = (id: string) => {
 }
 export const clearPanel = (id: string) => clearers.get(id)?.()
 
-/** 右键菜单里的两项：冻结（打勾）、清空（Ctrl+R）。 */
+/** 右键菜单里的两项：冻结（打勾）、清空（Mod+R）。 */
 export const freezeClearEntries = (id: string, frozen: boolean): MenuEntry[] => [
   { type: 'item', label: '冻结', checked: frozen, onSelect: () => toggleFreeze(id) },
-  { type: 'item', label: '清空', keys: 'Ctrl+R', onSelect: () => clearPanel(id) },
+  { type: 'item', label: '清空', keys: hotkeyKeys('tape.clear'), onSelect: () => clearPanel(id) },
 ]
 
 /**
  * 主体用：读冻结状态；register 交给 PaintSurface 的 onHandle，清空才找得到画家；onKeyDown 挂在表与右键菜单上，
- * Ctrl+R 清空（浏览器默认是刷新页面，面板或菜单有焦点时拦下）。卸下时把这个面板的记录删掉。
+ * Mod+R 清空（键在快捷键表里；浏览器默认是刷新页面，面板或菜单有焦点时拦下）。卸下时把这个面板的记录删掉。
  */
 export function useFreezeClear(id: string) {
   const frozen = useSelector(frozenPanels, (state) => state[id] ?? false)
@@ -47,7 +48,7 @@ export function useFreezeClear(id: string) {
     } else clearers.delete(id)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyR') {
+    if (matchHotkey(event, ['tape']) === 'tape.clear') {
       event.preventDefault()
       clearPanel(id)
     }

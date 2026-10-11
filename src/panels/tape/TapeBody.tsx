@@ -1,3 +1,4 @@
+import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useState } from 'react'
 import { resolveColumns } from '../kit/config'
@@ -87,7 +88,13 @@ function TapeList({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        render={<div tabIndex={0} role="group" aria-label={`${symbol} 逐笔成交：Ctrl+R 清空，右键打开菜单`} />}
+        render={
+          <div
+            tabIndex={0}
+            role="group"
+            aria-label={`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
+          />
+        }
         className="kc-canvas-table"
         style={tableStyle(view)}
         onKeyDown={onKeyDown}
@@ -129,7 +136,7 @@ function TapeList({
           )}
         </PaintSurface>
       </ContextMenu.Trigger>
-      {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上写着 Ctrl+R，也在这里拦下。 */}
+      {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着清空的键，也在这里拦下。 */}
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
           <ContextMenu.Popup className="k-pop" aria-label="逐笔成交菜单" onKeyDown={onKeyDown}>

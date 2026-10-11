@@ -13,6 +13,10 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Keyboard shortcuts follow the Mac.** On macOS every Ctrl shortcut is ⌘ instead: chart screenshot
+  (⌘⇧S), zooming with ⌘↑ and ⌘↓, hide-all (⌘⌥H), table copy, export and reset, clearing a tape, and
+  switching workspaces. Menus and tooltips show the key that works on your system. Ctrl+Tab for the
+  next workspace stays Ctrl.
 - **Trade ledger.** KATANA now keeps its own record of trades that already happened, in
   your browser, without a backend: accounts, executions, orders and cash movements such as deposits and
   funding fees. Open and close positions, profit and loss in money and in ticks, and commissions are

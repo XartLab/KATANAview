@@ -1,3 +1,4 @@
+import { hotkeyKeys } from '../../hotkeys/match'
 import type { ChartApi, ChartOptions, DeepPartial, PriceScaleMode, ScaleSide } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { isCompare } from './compare'
@@ -114,15 +115,27 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
     {
       type: 'item',
       label: '反转',
-      keys: 'Alt+I',
+      keys: hotkeyKeys('chart.invertScale'),
       checked: settings.invertScale === true,
       onSelect: () => toggle(ctx, 'invertScale'),
     },
     { type: 'separator' },
     { type: 'item', label: '常规', checked: mode === 'normal', onSelect: () => choose('normal') },
-    { type: 'item', label: '百分比', keys: 'Alt+P', checked: mode === 'percent', onSelect: () => flip('percent') },
+    {
+      type: 'item',
+      label: '百分比',
+      keys: hotkeyKeys('chart.priceScalePercent'),
+      checked: mode === 'percent',
+      onSelect: () => flip('percent'),
+    },
     { type: 'item', label: '以 100 为基准', checked: mode === 'indexed', onSelect: () => flip('indexed') },
-    { type: 'item', label: '对数', keys: 'Alt+L', checked: mode === 'log', onSelect: () => flip('log') },
+    {
+      type: 'item',
+      label: '对数',
+      keys: hotkeyKeys('chart.priceScaleLog'),
+      checked: mode === 'log',
+      onSelect: () => flip('log'),
+    },
     { type: 'separator' },
     {
       type: 'item',

@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { PanelAction, PanelContext } from '../kit/types'
-import { chartModeKey, runChartModeKey, type ChartKeyEvent } from './chart-keys'
+import type { KeyEventLike } from '../../hotkeys/match'
+import { chartModeKey, runChartModeKey } from './chart-keys'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { CHART_TYPE_KEYS, FOOTPRINT_PRESETS } from './shared'
 import { chartSpec } from './spec'
 
 // 图型与足迹内容的快捷键（#222，照 ATAS X）。按键的判断是纯函数；"按下去真的改了设置"这一步在浏览器测试里再走一遍（e2e/chart-types.spec.ts）。
 
-const press = (combo: string): ChartKeyEvent => {
+const press = (combo: string): KeyEventLike => {
   const parts = combo.split('+')
   const letter = parts.at(-1)!
   return {
+    key: parts.includes('Shift') ? letter : letter.toLowerCase(),
     code: `Key${letter}`,
     shiftKey: parts.includes('Shift'),
     altKey: parts.includes('Alt'),
@@ -111,8 +113,8 @@ describe('不是这些键的，不当图型键处理', () => {
   })
 
   it('不是字母键（数字、方向键）不是', () => {
-    expect(chartModeKey({ ...press('Shift+C'), code: 'Digit1' })).toBeNull()
-    expect(chartModeKey({ ...press('Alt+V'), code: 'ArrowLeft' })).toBeNull()
+    expect(chartModeKey({ ...press('Shift+C'), key: '1', code: 'Digit1' })).toBeNull()
+    expect(chartModeKey({ ...press('Alt+V'), key: 'ArrowLeft', code: 'ArrowLeft' })).toBeNull()
   })
 })
 
