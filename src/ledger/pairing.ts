@@ -74,14 +74,13 @@ const addBag = (into: FeeBag, from: FeeBag) => {
 }
 
 /**
- * 从 bag 里拿走 part / left 的一份。拿的刚好是剩下的全部（part >= left）时取剩余值：
- * 一笔手续费被拆成几段时，各段加起来恰好等于原值，不丢不多（尾差归最后一段）。
+ * 从 bag 里拿走 part / left 的一份，剩下的留在 bag 里。每次都从剩余里按比例拿、再把拿走的减掉，
+ * 所以一笔手续费被拆成几段时各段加起来恰好等于原值，不丢不多（舍入的尾差自然落在后面的段里，最后一段拿走的就是剩下的全部）。
  */
 function takeShare(bag: FeeBag, part: Dec, left: Dec): FeeBag {
   const taken: FeeBag = new Map()
-  const whole = part.gte(left)
   for (const [currency, amount] of bag) {
-    const share = whole ? amount : amount.times(part).div(left)
+    const share = amount.times(part).div(left)
     taken.set(currency, share)
     bag.set(currency, amount.minus(share))
   }
