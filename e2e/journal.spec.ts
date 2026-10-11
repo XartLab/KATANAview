@@ -14,10 +14,10 @@ const at = (day: number, hour: number) => Date.UTC(2026, 9, day, hour)
 async function seed(page: Page) {
   await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
   await page.evaluate(
-    ({ btc, t }) => {
+    async ({ btc, t }) => {
       const act = window.panelHarness.ledgerAction
-      const account = act({ type: 'account.create', name: '手工', currency: 'USDT' })
-      act({
+      const account = await act({ type: 'account.create', name: '手工', currency: 'USDT' })
+      await act({
         type: 'instrument.upsert',
         spec: {
           ref: btc,
@@ -44,7 +44,7 @@ async function seed(page: Page) {
         time,
         fees,
       })
-      act({
+      await act({
         type: 'trade.add',
         account: (account as { id: string }).id,
         trades: [
@@ -134,7 +134,7 @@ test('journal-filters', async ({ page }) => {
 test('journal-table', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'journal' }, width: 1400, height: 360 })
   await seed(page)
-  const rows = page.locator('.kc-jr-row')
+  const rows = page.locator('.kc-dt-row')
   await expect(rows).toHaveCount(3)
   // 默认按开仓时间新的在前：空头（10-07）、多头亏（10-06）、多头盈（10-05）
   await expect(rows.nth(0)).toContainText('2026-10-07 09:00:00')
@@ -165,10 +165,10 @@ test('journal-missing-open', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'journal' }, width: 1400, height: 240 })
   await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
   // 只有一笔卖出、没有开仓：日志里高亮，统计不算
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const act = window.panelHarness.ledgerAction
-    const account = act({ type: 'account.create', name: '手工', currency: 'USDT' })
-    act({
+    const account = await act({ type: 'account.create', name: '手工', currency: 'USDT' })
+    await act({
       type: 'instrument.upsert',
       spec: {
         ref: 'ETH@x',
@@ -180,19 +180,19 @@ test('journal-missing-open', async ({ page }) => {
         qtyStep: '0.001',
       },
     })
-    act({
+    await act({
       type: 'trade.add',
       account: (account as { id: string }).id,
       trades: [{ instrument: 'ETH@x', side: 'sell', qty: '1', price: '10', time: Date.UTC(2026, 9, 7, 9), fees: [] }],
     })
     // 先有一笔卖出，对不上开仓的那一手算「缺开仓」
-    act({
+    await act({
       type: 'trade.add',
       account: (account as { id: string }).id,
       trades: [{ instrument: 'ETH@x', side: 'buy', qty: '3', price: '9', time: Date.UTC(2026, 9, 7, 10), fees: [] }],
     })
   })
-  await expect(page.locator('.kc-jr-row.is-missing')).toHaveCount(1)
+  await expect(page.locator('.kc-dt-row.is-missing')).toHaveCount(1)
   await expect(page.locator('.kc-jr-incomplete')).toHaveText('1 笔缺开仓数据，没进统计')
 })
 
@@ -213,11 +213,11 @@ test('journal-playbooks', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeVisible()
   await page.getByRole('button', { name: '取消' }).click()
   // 把盈利的两笔归到「突破」：剧本页立刻按它统计，其余在「未归类」
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const act = window.panelHarness.ledgerAction
     const id = (window.panelHarness.ledger.queryAll({ kind: 'playbooks' })[0] as { id: string }).id
     for (const r of window.panelHarness.ledger.journalRows())
-      if (r.pnl !== null && Number(r.pnl) > 0) act({ type: 'trade.annotate', id: r.closeId, playbookId: id })
+      if (r.pnl !== null && Number(r.pnl) > 0) await act({ type: 'trade.annotate', id: r.closeId, playbookId: id })
   })
   const row = page.getByRole('row', { name: /突破/ })
   // 净 9.5 + 9 = 18.5，2 笔，胜率 100%
@@ -230,24 +230,28 @@ test('journal-playbooks', async ({ page }) => {
 test('journal-execution', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'executions' }, width: 1100, height: 520 })
   await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
-  // 空台账：从空态的按钮补录，新账户 + 新品种；买 1 @ 100，添加并继续，再卖 1 @ 110
-  await page.getByRole('button', { name: '补录成交' }).first().click()
-  const dialog = page.getByRole('dialog')
+  // 空台账：从空态的按钮补录（跟交易表共用同一个对话框），新账户 + 新品种；买 1 @ 100，补录并继续，再卖 1 @ 110
+  await page
+    .getByRole('button', { name: /^补录成交/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: '补录成交' })
   await expect(dialog).toBeVisible()
   // 缺东西时说清缺什么，不写进台账
-  await dialog.getByRole('contentinfo').getByRole('button', { name: '添加', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText('新账户要有名字和币种')
-  await dialog.getByRole('textbox', { name: '新账户名' }).fill('手工')
-  await dialog.getByRole('combobox', { name: '品种', exact: true }).fill('BTCUSDT@binance')
-  await dialog.getByRole('textbox', { name: '基础币' }).fill('BTC')
-  await dialog.getByRole('textbox', { name: '价格', exact: true }).fill('100')
-  await dialog.getByRole('textbox', { name: '数量', exact: true }).fill('1')
-  await dialog.getByRole('button', { name: '添加并继续' }).click()
-  await expect(dialog.getByRole('status')).toBeVisible()
-  await dialog.getByRole('group', { name: '方向' }).getByRole('button', { name: '卖出' }).click()
-  await dialog.getByRole('textbox', { name: '价格', exact: true }).fill('110')
-  await dialog.getByRole('textbox', { name: '数量', exact: true }).fill('1')
-  await dialog.getByRole('contentinfo').getByRole('button', { name: '添加', exact: true }).click()
+  await dialog.getByLabel('品种', { exact: true }).fill('BTCUSDT@binance')
+  await dialog.getByLabel('价格', { exact: true }).fill('100')
+  await dialog.getByLabel('数量', { exact: true }).fill('1')
+  await dialog.getByRole('button', { name: '补录', exact: true }).click()
+  await expect(dialog.getByRole('status')).toContainText('新账户要有名字')
+  await dialog.getByLabel('账户名').fill('手工')
+  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07 09:00:01')
+  await dialog.getByRole('button', { name: '补录并继续' }).click()
+  await expect(dialog.getByRole('status')).toContainText('已记一笔')
+  await dialog.getByRole('button', { name: '卖出' }).click()
+  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07 10:00:02')
+  await dialog.getByLabel('价格', { exact: true }).fill('110')
+  await dialog.getByLabel('数量', { exact: true }).fill('1')
+  await dialog.getByRole('button', { name: '补录', exact: true }).click()
   await expect(dialog).toBeHidden()
   // 只建了一个账户；成交页两笔，统计页净盈亏 +10（毛，没有手续费）
   const counts = await page.evaluate(() => ({
@@ -255,9 +259,39 @@ test('journal-execution', async ({ page }) => {
     trades: window.panelHarness.ledger.queryAll({ kind: 'trades' }).length,
   }))
   expect(counts).toEqual({ accounts: 1, trades: 2 })
-  await expect(page.getByText('2 笔成交')).toBeVisible()
+  await expect(page.locator('.kc-dt-row')).toHaveCount(2)
   await page.evaluate(() => window.panelHarness.settings({ page: 'stats' }))
   await expect(cardText(page, '净盈亏')).toContainText('+10')
+})
+
+test('journal-pending: Agent 补录的待确认，面板顶部提示，接受后才进统计', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 700 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+  await page.evaluate(async () => {
+    const accounts = (await window.panelHarness.ledgerQuery({ kind: 'accounts' })) as { id: string }[]
+    await window.panelHarness.ledgerAction(
+      {
+        type: 'trade.add',
+        account: accounts[0].id,
+        trades: [
+          { instrument: 'BTCUSDT@binance', side: 'buy', qty: '1', price: '120', time: Date.UTC(2026, 9, 8, 1) },
+          { instrument: 'BTCUSDT@binance', side: 'sell', qty: '1', price: '121', time: Date.UTC(2026, 9, 8, 2) },
+        ],
+      },
+      'agent',
+    )
+  })
+  await expect(page.getByText('Agent 补录了 2 笔，待你确认')).toBeVisible()
+  // 还没接受：统计不动
+  await expect(cardText(page, '净盈亏')).toContainText('3 笔')
+  await page.getByRole('button', { name: /^查看/ }).click()
+  const dialog = page.getByRole('dialog', { name: '待确认的补录' })
+  await dialog.getByRole('button', { name: '接受' }).click()
+  await expect(page.getByText(/Agent 补录了/)).toHaveCount(0)
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(cardText(page, '净盈亏')).toContainText('4 笔')
+  await expect(cardText(page, '净盈亏')).toContainText('+9.5')
 })
 
 test('journal-export', async ({ page }) => {
@@ -270,7 +304,7 @@ test('journal-export', async ({ page }) => {
     toolbar: true,
   })
   await seed(page)
-  await page.getByRole('button', { name: '导出 CSV' }).click()
+  await page.getByRole('button', { name: '导出成交 CSV' }).click()
   const dialog = page.getByRole('dialog')
   const download = page.waitForEvent('download')
   await dialog.getByRole('button', { name: '下载' }).click()
