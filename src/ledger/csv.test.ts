@@ -43,6 +43,16 @@ describe('CSV：币安 U 本位永续', () => {
     expect(parsed.warnings.join()).toContain('没有成交号')
   })
 
+  it('新→旧的文件里同一毫秒的几笔，按交易所实际的先后（文件里靠后的先发生）', async () => {
+    const same = `Date(UTC),Symbol,Side,Price,Quantity,Fee,Fee Coin
+2026-10-01 00:05:00,BTCUSDT,SELL,101,1,0,USDT
+2026-10-01 00:01:00,BTCUSDT,BUY,100,3,0,USDT
+2026-10-01 00:01:00,BTCUSDT,BUY,100,2,0,USDT
+`
+    const parsed = await parseCsv(same, { fileName: 'same.csv' })
+    expect(parsed.rows.map((r) => r.qty)).toEqual(['2', '3', '1'])
+  })
+
   it('导入进台账：配对盈亏跟交易所报的已实现盈亏对得上；同一份文件再导入全部跳过', async () => {
     const { ledger, id } = await importAccount()
     const parsed = await parseCsv(BINANCE, { fileName: 'b.csv' })

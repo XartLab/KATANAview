@@ -79,6 +79,29 @@ describe('IndexedDB 存储', () => {
     expect(second.snapshot().rev).toBeGreaterThan(0)
   })
 
+  it('撤销一次导入后同一份文件可以再导，落盘不被唯一索引拦住', async () => {
+    const ledger = open()
+    await ledger.ready
+    const id = (
+      ledger.action({ type: 'account.create', name: '导入', currency: 'USDT', source: 'import' }, 'ui') as {
+        id: string
+      }
+    ).id
+    ledger.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
+    const file = { name: 'a.csv', rows: 1, profile: 'katana', timeZone: 'UTC' }
+    const rows = [trade(1, 'buy', '1', '100', { execId: 'e1' })] as TradeInput[]
+    const first = ledger.action({ type: 'import.commit', account: id, rows, file }, 'import')
+    await ledger.flush()
+    ledger.action({ type: 'batch.undo', batch: first.batchId! }, 'ui')
+    expect(ledger.action({ type: 'import.commit', account: id, rows, file }, 'import')).toMatchObject({ added: 1 })
+    await ledger.flush()
+    expect(ledger.store.state.status).toBe('ready')
+    ledger.close()
+    const reopened = open()
+    await reopened.ready
+    expect(reopened.query({ kind: 'trades', account: id })).toHaveLength(1)
+  })
+
   it('去重键在库里是唯一索引：同一账户同一键写两次会被库拒绝', async () => {
     const port = await openIdbPort()
     await port.commit({ trades: [row('t1', { dedupeKey: 'k' })] })
