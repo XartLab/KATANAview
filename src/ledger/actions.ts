@@ -75,6 +75,18 @@ export type OrderInput = {
   comment?: string
 }
 
+/** 委托的改动（只由适配器写：挂单的状态是场所的状态）。已结束的委托不能再改。 */
+export type OrderPatch = {
+  state?: OrderState
+  filledQty?: string
+  avgPrice?: string | null
+  qty?: string
+  price?: string | null
+  stopPrice?: string | null
+  endedAt?: number | null
+  comment?: string
+}
+
 export type CashflowInput = {
   time: number
   kind: CashflowKind
@@ -121,6 +133,8 @@ export type LedgerAction =
   | { type: 'playbook.update'; id: string; patch: { name?: string; icon?: string; description?: string } }
   | { type: 'playbook.delete'; id: string }
   | { type: 'order.add'; account: string; orders: OrderInput[] }
+  /** 挂单的成交进度、改价改量、撤销、过期：只由适配器写（决策记录 0016）。 */
+  | { type: 'order.update'; updates: { id: string; patch: OrderPatch }[] }
   | { type: 'order.delete'; ids: string[] }
   | { type: 'cashflow.add'; account: string; cashflows: CashflowInput[] }
   | { type: 'cashflow.delete'; ids: string[] }
@@ -137,6 +151,8 @@ export type LedgerAction =
 
 /** 形状同 panels/kit 的 ActionResult（台账在面板之下，不引用它）。 */
 export type LedgerResult = ({ ok: true; message?: string; id?: string } | { ok: false; message: string }) & {
+  /** 新增了多条记录（order.add 等）时，按输入顺序给出新记录的 id；只有一条时 id 也是它。 */
+  ids?: string[]
   batchId?: string
   added?: number
   skipped?: number
@@ -556,9 +572,66 @@ function addSimple<K extends 'orders' | 'cashflows'>(
   batchRecord.id = batch
   return done({ [kind]: records, batches: [batchRecord] } as Changes, {
     batchId: batch,
+    ids: records.map((record) => record.id),
+    ...(records.length === 1 ? { id: records[0].id } : {}),
     added: records.length,
     message: `${batchRecord.state === 'pending' ? '待确认：' : ''}新增 ${records.length} 条`,
   })
+}
+
+function updateOrders(
+  data: LedgerData,
+  updates: unknown,
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (!isAdapter(ctx.origin)) return fail('改委托只由适配器做（挂单的状态是场所的状态）')
+  if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_ROWS) return fail('没有指定要改的委托')
+  const out: Order[] = []
+  const touched = new Map<string, Order>()
+  for (const entry of updates as unknown[]) {
+    if (!isRecord(entry) || typeof entry.id !== 'string' || !isRecord(entry.patch)) return fail('更新要有 id 与 patch')
+    const order = touched.get(entry.id) ?? data.orders.get(entry.id)
+    if (!order) return fail(`没有这张委托：${entry.id}`)
+    const account = data.accounts.get(order.accountId)
+    if (!account) return fail('委托所属的账户不存在')
+    const denied = writeDenied(account, ctx.origin)
+    if (denied) return fail(denied)
+    if (TERMINAL_ORDER_STATES.includes(order.state)) return fail(`委托 ${order.id} 已结束（${order.state}），不能再改`)
+    const patch = entry.patch
+    const next: Order = { ...order }
+    if (patch.state !== undefined) {
+      if (!['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].includes(patch.state as string))
+        return fail('state 不合法')
+      next.state = patch.state as OrderState
+    }
+    for (const field of ['qty', 'filledQty'] as const) {
+      if (patch[field] === undefined) continue
+      const value = normalize(patch[field])
+      if (value === null || parseDec(value)!.lt(0) || (field === 'qty' && !parseDec(value)!.gt(0)))
+        return fail(`${field} 是十进制字符串（qty 大于 0）`)
+      next[field] = value
+    }
+    for (const field of ['price', 'stopPrice', 'avgPrice'] as const) {
+      if (patch[field] === undefined) continue
+      const value = patch[field] === null ? null : normalize(patch[field])
+      if (patch[field] !== null && value === null) return fail(`${field} 是十进制字符串或 null`)
+      next[field] = value
+    }
+    if (patch.endedAt !== undefined) {
+      if (patch.endedAt !== null && (typeof patch.endedAt !== 'number' || !Number.isSafeInteger(patch.endedAt)))
+        return fail('endedAt 是 UTC 毫秒或 null')
+      next.endedAt = patch.endedAt as number | null
+    }
+    if (patch.comment !== undefined) {
+      const comment = optText(patch.comment, MAX_NOTE)
+      if (comment === undefined) return fail('comment 不超过 500 字')
+      next.comment = comment ?? ''
+    }
+    if (parseDec(next.filledQty)!.gt(parseDec(next.qty)!)) return fail('已成交量不能大于委托量')
+    touched.set(next.id, next)
+    out.push(next)
+  }
+  return done({ orders: [...touched.values()] }, { message: `更新 ${touched.size} 张委托` })
 }
 
 function deleteSimple(
@@ -814,6 +887,8 @@ export function applyLedgerAction(
       return deleteSimple(data, 'trades', action.ids, ctx)
     case 'order.add':
       return addSimple(data, 'orders', action.account, action.orders, ctx, action.type)
+    case 'order.update':
+      return updateOrders(data, action.updates, ctx)
     case 'order.delete':
       return deleteSimple(data, 'orders', action.ids, ctx)
     case 'cashflow.add':

@@ -130,26 +130,26 @@ describe('台账：账户与成交', () => {
     expect(ledger.action({ type: 'account.create', name: '实盘', currency: 'USDT', source: 'live' }, 'ui').ok).toBe(
       false,
     )
-    const live = ledger.action(
-      {
-        type: 'account.create',
-        name: '实盘',
-        currency: 'USDT',
-        source: 'live',
-        external: { provider: 'binance', ref: 'main' },
-      },
-      'adapter:binance',
-    ) as { id: string }
+    const binance = ledger.claimAdapter('binance')
+    // 适配器的写入口只能占一次，也不能绕过它直接传 adapter 来源
+    expect(() => ledger.claimAdapter('binance')).toThrow('已经被占用')
+    expect(
+      ledger.action({ type: 'account.create', name: 'x', currency: 'USDT', source: 'live' }, 'adapter:binance').ok,
+    ).toBe(false)
+    const live = binance({
+      type: 'account.create',
+      name: '实盘',
+      currency: 'USDT',
+      source: 'live',
+      external: { provider: 'binance', ref: 'main' },
+    }) as { id: string }
     expect(live.id).toBeTruthy()
     expect(add(ledger, live.id, [trade(1, 'buy', '1', '100')])).toMatchObject({
       ok: false,
       message: expect.stringContaining('适配器'),
     })
     expect(
-      ledger.action(
-        { type: 'trade.add', account: live.id, trades: [trade(1, 'buy', '1', '100')] as TradeInput[] },
-        'adapter:binance',
-      ).ok,
+      binance({ type: 'trade.add', account: live.id, trades: [trade(1, 'buy', '1', '100')] as TradeInput[] }).ok,
     ).toBe(true)
     // 实盘成交只读：用户不能改、不能删，但日志的备注可以写
     const t = ledger.query({ kind: 'trades', account: live.id })[0] as { id: string }
@@ -177,6 +177,69 @@ describe('台账：账户与成交', () => {
     })
     expect(ledger.action({ type: 'order.add', account: id, orders: [order('working')] as never }, 'ui').ok).toBe(false)
     expect(ledger.action({ type: 'order.add', account: id, orders: [order('canceled')] as never }, 'ui').ok).toBe(true)
+  })
+
+  it('order.update 只由适配器写，已结束的委托不能再改；order.add 返回新委托的 id', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const account = writer({
+      type: 'account.create',
+      name: '回放',
+      currency: 'USDT',
+      source: 'replay',
+      external: { provider: 'venue', ref: 'x' },
+    }) as { id: string }
+    writer({ type: 'instrument.upsert', spec: BTC_PERP })
+    const added = writer({
+      type: 'order.add',
+      account: account.id,
+      orders: [
+        {
+          instrument: BTC_PERP.ref,
+          side: 'buy',
+          type: 'limit',
+          qty: '2',
+          price: '100',
+          state: 'working',
+          createdAt: T0,
+        },
+        {
+          instrument: BTC_PERP.ref,
+          side: 'sell',
+          type: 'limit',
+          qty: '1',
+          price: '110',
+          state: 'working',
+          createdAt: T0,
+        },
+      ] as never,
+    })
+    expect(added.ids).toHaveLength(2)
+    const [first] = added.ids!
+    expect(
+      ledger.action({ type: 'order.update', updates: [{ id: first, patch: { state: 'partial' } }] }, 'ui').ok,
+    ).toBe(false)
+    expect(
+      writer({
+        type: 'order.update',
+        updates: [{ id: first, patch: { state: 'partial', filledQty: '1', avgPrice: '100' } }],
+      }).ok,
+    ).toBe(true)
+    expect(ledger.query({ kind: 'orders', account: account.id })[0]).toMatchObject({
+      state: 'partial',
+      filledQty: '1',
+      avgPrice: '100',
+    })
+    // 已成交量不能超过委托量
+    expect(writer({ type: 'order.update', updates: [{ id: first, patch: { filledQty: '3' } }] }).ok).toBe(false)
+    expect(
+      writer({
+        type: 'order.update',
+        updates: [{ id: first, patch: { state: 'filled', filledQty: '2', endedAt: T0 + 1 } }],
+      }).ok,
+    ).toBe(true)
+    // 结束了就不能再改
+    expect(writer({ type: 'order.update', updates: [{ id: first, patch: { state: 'canceled' } }] }).ok).toBe(false)
   })
 
   it('改持仓模式、删账户、改记账方法的规矩', async () => {
