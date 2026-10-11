@@ -19,7 +19,7 @@
    [架构总览 · 画图 Worker](../architecture/overview.md#画图-worker)）。
    - 在面板目录里写一个画家 `<kind>-painter.ts`：订数据、记状态、`draw()` 里画，有新数据就 `env.invalidate()`，要显示的状态用
      `env.report()` 回报；画法函数接 `Context2D`，主线程与 Worker 都能用。
-   - 「现在」用 `env.now()`（数据源的时钟），不读 `Date.now()`：今天从几点起、最近 24 小时、多久以前都按它算，市场回放时它是回放的时刻。
+   - 「现在」用 `env.now()`（数据源的时钟），不读 `Date.now()`：今天从几点起、最近 24 小时、多久以前都按它算，行情回放时它是回放的时刻。
    - 在 `src/painters.ts` 里登记它（画图 Worker 与面板的截图测试台共用这张表）。
    - 主体组件里用 `PaintSurface`：传面板种类、数据源 id、品种，和一个按元素算画法参数的函数（颜色、字体从 CSS 变量读）。
      要滚轮、指针、双击的加 `wheel`、`pointer`（输入带画布里的坐标转给画家的 `input()`）；还要右键拖动的加 `secondary`

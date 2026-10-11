@@ -404,12 +404,16 @@ Nothing has been released yet. This entry describes what the application does to
   shows the aggressive buying and selling over the last 24 hours with the same kind of bar. Each
   part has a sparkline of the last 15 minutes in 10-second steps; point at them to read all three
   at that moment. The depth and flow numbers match Liquidity Stats and Volume Stats.
-- **Market replay.** After ATAS's Replay: pick a past moment (UTC) and the market plays back from
-  there at 1× to 60×, for now from the simulated market. While it runs, every panel on that market —
-  charts, market depth, tapes and the rest — follows the replay time instead of live data, and an
-  amber badge in the top bar shows the replay time and speed so it is never mistaken for live.
-  Pause, resume and change speed at any time; playback stops at the present, and stopping returns
-  every panel to live data. Price alerts keep watching live prices only.
+- **Bar replay.** After TradingView's Bar Replay: press the replay button in a chart's toolbar to go
+  back in time, for now on the simulated market. The pointer turns into scissors with a blue vertical
+  line; click a bar to start there, or use "Select date…" (including the first available day) or a
+  random bar, and pick a different start at any time. A control bar under the chart plays and pauses
+  (Shift+↓), steps one bar forward (Shift+→), sets the speed and the replay interval (automatic, or a
+  smaller one by hand), jumps back to real time, and closes. Replay either one chart or all charts;
+  with all charts, every chart steps together and the market depth, tape and heatmap follow the replay
+  time. Closing saves the session with the workspace, and the next time you open replay you can
+  continue where you stopped. Renko, Range, footprint and TPO charts cannot be replayed. The chart
+  status area shows when a chart is replaying; price alerts keep watching live prices only.
 - **Watchlist.** OpenMarket's watchlist: lists of instruments with live prices, 24-hour change and
   24-hour volume, and prices that flash green or red as they move. Lists belong to your account and
   are shared by all workspaces — up to 50 lists of 250 instruments each, created, renamed,
@@ -477,6 +481,11 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+
+### Changed
+
+- **The Market Replay panel is gone.** Replay now lives in the chart (see Bar replay), and the amber
+  replay badge in the top bar is replaced by a replay mark in the chart's status area.
 
 ### Removed
 
